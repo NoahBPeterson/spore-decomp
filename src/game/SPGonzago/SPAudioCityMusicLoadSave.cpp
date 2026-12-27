@@ -18,6 +18,8 @@ using EA::UTFWin::IWinProc;
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "SP/cString.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct cCityMusicEditor {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
@@ -173,6 +175,9 @@ class cSPUILayout_s00e3_6150;
 class cSPUITooltipPanel {  // defined in SPGonzago/_at_00e30000.cpp
 public:
     cSPUITooltipPanel(float fScale, cSPUILayout_s00e3_6150* pLayout, void* a, void* b);   // 0x00e36150
+    virtual int AddRef();                    // +0x00
+    virtual int Release();                   // +0x04
+    unsigned char mPad04[0x30 - 0x04];
 };
 struct cSPUILayout_s00ea_28f0;
 struct LoadSaveKey {                     // 12-byte resource key
@@ -648,81 +653,110 @@ void LoadSaveIface8::LoadKeyAndClear(LoadSaveKey* key)
     mFlag_1c = 0;
 }
 
+// ---- the thumbnail render and the save dialog
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern int g_140e35c;                    // 0x0140e35c render-target format
+struct ThumbnailRaster { void* mpRaster; void* mId; };
+struct IThumbnailDevice {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual ThumbnailRaster CreateTarget(int width, int height, int format, int levels, int a, int b);   // +0x10
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void SetName(ThumbnailRaster raster, const char* name);                                      // +0x48
+};
+// The message the renderer sends back when the thumbnail is drawn (0x18 bytes).
+struct __declspec(novtable) ThumbnailMessageRefCount {
+    virtual void s0();
+    virtual int AddRef();                // +0x04
+    virtual int Release();               // +0x08
+    long mRefCount;                      // +0x04
+};
+struct ThumbnailMessageData {
+    void* mpOwner;                       // +0x08
+    int mPad0c;
+    int mField10;                        // +0x10
+    int mPad14;
+    ThumbnailMessageData() : mField10(0) {}
+};
+struct ThumbnailMessageBase : ThumbnailMessageRefCount, ThumbnailMessageData {   // vtable 0x013eb90c
+    ThumbnailMessageBase() { _InterlockedExchange(&mRefCount, 0); }
+    virtual void s0();
+};
+struct ThumbnailMessage : ThumbnailMessageBase { virtual void s0(); };           // vtable 0x01452a38
+struct ThumbnailRequest {
+    unsigned mKind;                      // +0x00
+    unsigned mField04;
+    bool mFlag08;
+    unsigned mField0c, mField10;
+    unsigned mMessageId;                 // +0x14
+    ThumbnailMessage* mpMessage;         // +0x18
+    unsigned mField1c, mField20, mField24, mField28;
+    ThumbnailRequest()
+        : mKind(1), mField04(0), mFlag08(true), mField0c(0), mField10(0), mField1c(0), mField20(0), mField24(0), mField28(0) {}
+};
+struct IThumbnailRenderer {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void* Submit(cSPUITooltipPanel* panel, int zero, ThumbnailRequest* request);   // +0x78
+};
+struct INameTextEdit {                   // interface 0xcf428691
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void SetText(const wchar_t* text, int a);      // +0x60
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void SetSelection(int first, int last);        // +0x8c
+    virtual void s36(); virtual void s37(); virtual void s38();
+    virtual void SetFlags(int a, int b, int c);            // +0x9c
+};
+struct CityMusicText {                   // eastl::wstring
+    const wchar_t* mpBegin;
+    char mPad04[0x10 - 0x04];
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct CityMusicTexts {
+    char mPad00[0x178];
+    CityMusicText mName;                 // +0x178
+    CityMusicText mDescription;          // +0x188
+};
+
 // @ 0x00ea2a60
+// Starts the render of the thumbnail and opens the save dialog with the music's name and description.
 void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
 {
     if (mFlag_25 || mFlag_26)
         return;
 
-    ((cSPUILayout*)mpLayout_1c)->SetParentWin(0, true, 0x5b598fa);
-    ((cSPUILayout*)mpLayout_1c)->SetVisibility(true);
+    cCityMusicLoadSave* const self = (cCityMusicLoadSave*)this;
+    self->mpThumbnailLayout->SetParentWin(0, true, 0x5b598fa);
+    self->mpThumbnailLayout->SetVisibility(true);
     ((cCityMusicEditor*)mpViewer_18)->UpdatePulseWindows();
-    ((cSPUILayout*)mpLayout_1c)->SetParentWin(0, false, 0x5b598fa);
+    self->mpThumbnailLayout->SetParentWin(0, false, 0x5b598fa);
 
-    // ask the window manager for the thumbnail-sized rect of the music viewer
-    void* pm = GraphicsSystem_0067dda0();
-    u32 rect[2];
-    ((void (__thiscall*)(void*, u32*, u32, s32, s32, s32, u32, u32))VTP(pm)[0x10 / 4])(
-        pm, rect, 0x80, 0x80, 1, -1, 0, 0);
-    mField_2c = rect[0];
-    mField_30 = rect[1];
+    ThumbnailRaster& raster = *(ThumbnailRaster*)&self->mThumbnailSize;
+    raster = ((IThumbnailDevice*)GraphicsSystem_0067dda0())->CreateTarget(128, 128, g_140e35c, 1, -1, 0);
+    ((IThumbnailDevice*)GraphicsSystem_0067dda0())->SetName(raster, "CityMusicThumbnail");
 
-    // create the "CityMusicThumbnail" property on the music object
-    void* pw = GraphicsSystem_0067dda0();
-    ((void (__thiscall*)(void*, u32, u32, const char*))VTP(pw)[0x48 / 4])(
-        pw, mField_2c, mField_30, "CityMusicThumbnail");
-
-    // tooltip panel over the thumbnail
-    void* mem = operator new(0x30);
-    void* tooltip = 0;
-    if (mem)
-        tooltip = new (mem) cSPUITooltipPanel(128.0f, (cSPUILayout_s00e3_6150*)mpLayout_1c, (void*)(uintptr_t)mField_2c, (void*)(uintptr_t)mField_30);
-    if (tooltip)
-        ((void (__thiscall*)(void*))VTP(tooltip)[0])(tooltip);
-
-    // a small behaviour object that forwards the thumbnail click
-    void* mem2 = operator new(0x18);
-    void* behavior = 0;
-    if (mem2) {
-        *(u32*)((char*)mem2 + 0x10) = 0;
-        *(void**)mem2 = vtbl_UI_BehaviorMessage;
-        *(u32*)((char*)mem2 + 4) = 0;
-        *(void**)mem2 = vtbl_Behavior;
-        behavior = mem2;
-        ((void (__thiscall*)(void*))VTP(behavior)[1])(behavior);
-    }
-    *(void**)((char*)behavior + 8) = this;
-
-    struct DialogMsg {
-        u32 mPad_00[4];
-        u32 mType_10;
-        void* mpObj_14;
-        u32 mPad_18[4];
-    } msg;
-    msg.mPad_00[0] = 0;
-    msg.mPad_00[1] = 0;
-    msg.mPad_00[2] = 1;
-    msg.mPad_00[3] = 0;
-    msg.mType_10 = 0x50b4709;
-    msg.mpObj_14 = behavior;
-    msg.mPad_18[0] = 0;
-    msg.mPad_18[1] = 0;
-    msg.mPad_18[2] = 0;
-    msg.mPad_18[3] = 0;
-
-    void* pmgr = Renderer_0067dd50();
-    mField_2c = (u32)((void* (__thiscall*)(void*, void*, void*, void*))VTP(pmgr)[0x78 / 4])(
-        pmgr, tooltip, 0, &msg);
+    EA::AutoRefCount<cSPUITooltipPanel> panel(new ("Audio", 0, 0, 0, 0) cSPUITooltipPanel(
+        128.0f, (cSPUILayout_s00e3_6150*)(cSPUILayout*)self->mpThumbnailLayout, raster.mpRaster, raster.mId));
+    EA::AutoRefCount<ThumbnailMessage> message(new ("Audio", 0, 0, 0, 0) ThumbnailMessage);
+    message->mpOwner = this;
+    ThumbnailRequest request;
+    request.mMessageId = 0x50b4709;
+    request.mpMessage = message;
+    mpWindow_28 = ((IThumbnailRenderer*)Renderer_0067dd50())->Submit(panel, 0, &request);
     mFlag_26 = 1;
 
-    cSPUILayout_s00ea_28f0* dlg = ((cSPUILayout_s00ea_28f0*)((cSPUILayout*)mpLayout_20)->FindWindowByID(0x50232c0, 1));
-    void* btn = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x50229a8, 0);
-
-    void* label = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x5023398, 0);
-    ((void (__thiscall*)(void*, u32))VTP(label)[0x80 / 4])(label, mField_30);
-
-    ((cCityMusicLoadSave*)this)->StartDialog((EA::UTFWin::IWindow*)dlg);
-    ((void (__thiscall*)(void*))VTP(behavior)[2])(behavior);
-    if (btn)
-        ((void (__thiscall*)(void*))VTP(btn)[1])(btn);
+    IWindow* const dialog = self->mpSaveDialogLayout->FindWindowByID(0x50232c0, true);
+    IWindow* const name = dialog->GetChild(0x50229a8, false);
+    if (*((const CityMusicTexts*)mpField_14)->mName.c_str() == 0) {
+        INameTextEdit* const edit = name ? (INameTextEdit*)name->AsInterface((EA::COM::InterfaceId)0xcf428691) : 0;
+        SP::cString prompt(0xc047e881, 0x58c84e6, 0);
+        edit->SetText(prompt.c_str(), 0);
+        edit->SetSelection(0, 0);
+        edit->SetFlags(9, 0, 1);
+        SP::WindowManager()->SetFocus(0, name);
+    } else {
+        name->SetText(((const CityMusicTexts*)mpField_14)->mName.c_str());
+    }
+    dialog->GetChild(0x5023398, false)->SetText(((const CityMusicTexts*)mpField_14)->mDescription.c_str());
+    self->StartDialog(dialog);
 }

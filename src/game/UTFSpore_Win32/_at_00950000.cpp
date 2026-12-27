@@ -733,18 +733,28 @@ bool __cdecl FUN_009576f0(SerObj* pDst, SerObj* pSrc, SerDesc* pDesc)
     return true;
 }
 
+struct il2c_vc0_s00957710 {
+    virtual int s0(int, int);
+};
+struct il2c_gm1_s00957710 { int m(unsigned int); };
+typedef int (il2c_gm1_s00957710::*il2c_gp1_s00957710)(unsigned int);
+extern "C" unsigned char g_0154eea0[];
 // @ 0x00957710
 bool __cdecl FUN_00957710(SerObj* a, SerObj* pObj, SerDesc* pDesc, SerValue* pOut)
 {
-    void* pTarget = pObj->mpData;
-    SerOps* pOps = pDesc->mpOps;
-    Int2* pDest = (Int2*)pOut->Alloc(pDesc->mCount * 8, 4);
-    if (pDest) {
-        Int2 v = ((GetInt2Fn)pOps->fn[3])(pTarget);
-        *pDest = v;
-        pOut->mpData = pDest;
-        pOut->mCount = pDesc->mCount;
-        *(void**)pOut = g_pSerTypeTable[pDesc->mTypeId & 0xfff];
+    int t1011 = *(int*)((char*)pDesc + 4);
+    int t1006 = *(int*)((char*)pObj + 4);
+    int t1012 = ((int)(*(int*)((char*)pDesc + 20))) + ((int)(*(int*)((char*)pDesc + 20)));
+    int t1013 = t1012 + t1012;
+    int t1018 = ((int)((il2c_vc0_s00957710*)pOut)->s0((int)(((int)(t1013 + t1013))), 4));
+    if (t1018 != 0) {
+        int v_l8[2];
+        int t1022 = (int)(((il2c_gm1_s00957710*)t1006)->*(*(il2c_gp1_s00957710*)&(*(int*)((char*)t1011 + 12))))((unsigned int)(((int)((int)&v_l8))));
+        *(int*)t1018 = (int)(((int)(*(int*)t1022)));
+        *(int*)((char*)t1018 + 4) = (int)(((int)(*(int*)((char*)t1022 + 4))));
+        *(int*)((char*)a + 4) = t1018;
+        *(int*)((char*)a + 8) = (int)(((int)(*(int*)((char*)pDesc + 20))));
+        *(int*)(char*)a = (int)(((int)(*(int*)((char*)((((int)(((int)(*(unsigned short*)((char*)pDesc + 12))) & 4095)))*4) + (int)g_0154eea0))));
     }
     return true;
 }
@@ -816,18 +826,28 @@ void** __cdecl FUN_00957880(int a, int b)
     return g_154edd8;
 }
 
+struct il2c_vc0_s009578c0 {
+    virtual int s0(int, int);
+};
+struct il2c_gm1_s009578c0 { int m(unsigned int); };
+typedef int (il2c_gm1_s009578c0::*il2c_gp1_s009578c0)(unsigned int);
+extern "C" unsigned char g_0154eea0[];
 // @ 0x009578c0
 bool __cdecl FUN_009578c0(SerObj* a, SerObj* pObj, SerDesc* pDesc, SerValue* pOut)
 {
-    void* pTarget = pObj->mpData;
-    SerOps* pOps = pDesc->mpOps;
-    Float4* pDest = (Float4*)pOut->Alloc(pDesc->mCount << 4, 4);
-    if (pDest) {
-        Float4 v = ((GetFloat4Fn)pOps->fn[3])(pTarget);
-        *pDest = v;
-        pOut->mpData = pDest;
-        pOut->mCount = pDesc->mCount;
-        *(void**)pOut = g_pSerTypeTable[pDesc->mTypeId & 0xfff];
+    int v_l16[4];
+    int t1011 = *(int*)((char*)pDesc + 4);
+    int t1006 = *(int*)((char*)pObj + 4);
+    int t1016 = ((int)((il2c_vc0_s009578c0*)pOut)->s0((int)(((int)(((int)(*(int*)((char*)pDesc + 20))) << 4))), 4));
+    if (t1016 != 0) {
+        int t1020 = (int)(((il2c_gm1_s009578c0*)t1006)->*(*(il2c_gp1_s009578c0*)&(*(int*)((char*)t1011 + 12))))((unsigned int)(((int)((int)&v_l16))));
+        *(float*)t1016 = (float)(*(float*)t1020);
+        *(float*)((char*)t1016 + 4) = (float)(*(float*)((char*)t1020 + 4));
+        *(float*)((char*)t1016 + 8) = (float)(*(float*)((char*)t1020 + 8));
+        *(float*)((char*)t1016 + 12) = (float)(*(float*)((char*)t1020 + 12));
+        *(int*)((char*)a + 4) = t1016;
+        *(int*)((char*)a + 8) = (int)(((int)(*(int*)((char*)pDesc + 20))));
+        *(int*)(char*)a = (int)(((int)(*(int*)((char*)((((int)(((int)(*(unsigned short*)((char*)pDesc + 12))) & 4095)))*4) + (int)g_0154eea0))));
     }
     return true;
 }

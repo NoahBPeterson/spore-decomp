@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/Audio/VoiceContainer.h"
 #include "EA/Audio/Command.h"
 #include "EA/Audio/Submix.h"
@@ -427,20 +428,23 @@ void VoiceContainer_s00a2_af30::CommitBoundProperties()
 }
 }}  // namespace EA::Audio
 
+struct il2c_vr_s00a33e90 { __forceinline int d4_s00a33e90() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00a33e90() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00a33e90
 namespace EA { namespace Audio {
 __declspec(noinline) bool VoiceContainer_s00a2_af30::HasPropertyBinding(uint32_t property)
 {
-    int count = (int)(mpBindingsEnd - mpBindingsBegin);
-    int i = 0;
-    if (count > 0) {
-        Binding* pBinding = mpBindingsBegin;
+    int t1009 = (((il2c_vr_s00a33e90*)((char*)this + 388))->d4_s00a33e90()) / 36;
+    int t1010 = 0;
+    if (t1009 > 0) {
+        int t1012 = *(int*)&mpBindingsBegin;
         do {
-            if (pBinding->mProperty == property)
+            if (*(int*)t1012 != (int)property) {
+                t1010 = t1010 + 1;
+                t1012 = t1012 + 36;
+            } else {
                 return true;
-            ++i;
-            ++pBinding;
-        } while (i < count);
+            }
+        } while (t1010 < t1009);
     }
     return false;
 }
@@ -724,28 +728,43 @@ bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::AttributeSet* 
 }
 }}  // namespace EA::Audio
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00a34760
 namespace EA { namespace Audio {
 VoiceContainer_s00a2_6e10::VoiceContainer_s00a2_6e10()
 {
-    mpVoice = 0;
-    mppPlugins = 0;
-    mChain.mpEnd = (rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)this + 0x1c);
-    mChain.mpBegin = mChain.mpEnd;
-    mChain.mpCapacity = (rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)mChain.mpEnd + 0x168);
-    mBindings.mpBegin = (tBinding_s00a3_3ee0*)((char*)this + 0x198);
-    mBindings.mpEnd = mBindings.mpBegin;
-    mBindings.mpCapacity = (tBinding_s00a3_3ee0*)((char*)mBindings.mpBegin + 0x708);
-    mpSendBuf = (uint32_t*)((char*)this + 0x8b8);
-    mpSendEnd = mpSendBuf;
-    mpSendBegin = mpSendBuf;
-    mpSendCap = (uint32_t*)((char*)mpSendBuf + 0x14);
-    mpIdBuf = (uint32_t*)((char*)this + 0x8e4);
-    mpIdEnd = mpIdBuf;
-    mpIdBegin = mpIdBuf;
-    mpIdCap = (uint32_t*)((char*)mpIdBuf + 0x78);
-    mbCreated = false;
-    mbConnected = false;
+    int t1001 = (int)this;
+    *(int*)t1001 = 0;
+    *(int*)((char*)t1001 + 4) = 0;
+    _ReadWriteBarrier();
+    int t1003 = t1001 + 28;
+    *(int*)((char*)t1001 + 12) = t1003;
+    *(int*)((char*)t1001 + 8) = t1003;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 16) = (t1003 + 360);
+    _ReadWriteBarrier();
+    int t1005 = t1001 + 408;
+    *(int*)((char*)t1001 + 392) = t1005;
+    *(int*)((char*)t1001 + 388) = t1005;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 396) = (t1005 + 1800);
+    _ReadWriteBarrier();
+    int t1007 = t1001 + 2232;
+    *(int*)((char*)t1001 + 2224) = t1007;
+    *(int*)((char*)t1001 + 2212) = t1007;
+    *(int*)((char*)t1001 + 2208) = t1007;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 2216) = (t1007 + 20);
+    _ReadWriteBarrier();
+    int t1009 = t1001 + 2276;
+    *(int*)((char*)t1001 + 2268) = t1009;
+    *(int*)((char*)t1001 + 2256) = t1009;
+    *(int*)((char*)t1001 + 2252) = t1009;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 2260) = (t1009 + 120);
+    *(unsigned char*)((char*)t1001 + 2396) = (unsigned char)(0);
+    *(unsigned char*)((char*)t1001 + 2397) = (unsigned char)(0);
 }
 }}  // namespace EA::Audio
 
@@ -806,34 +825,48 @@ bool VoiceContainer_s00a2_6e10::Disconnect()
 namespace EA { namespace Audio {
 void BindingVector::DoInsertValue(tBinding_s00a3_3ee0* position, const tBinding_s00a3_3ee0& value)
 {
-    if (mpEnd != mpCapacity) {
-        const tBinding_s00a3_3ee0* pv = &value;
-        if (pv >= position && pv < mpEnd)
-            ++pv;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        tBinding_s00a3_3ee0* dst = mpEnd;
-        tBinding_s00a3_3ee0* src = mpEnd - 1;
-        while (src != position) {
-            --src;
-            --dst;
-            *dst = *src;
+    int t1004 = (int)this;
+    int t1006 = *(int*)((char*)t1004 + 4);
+    if (t1006 != *(int*)((char*)t1004 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1006) {
+                pa8 = (int)(pa8 + 36);
+            }
         }
-        *position = *pv;
-        ++mpEnd;
-    } else {
-        int nPrev = (int)(mpEnd - mpBegin);
-        int nNew = nPrev ? nPrev * 2 : 1;
-        tBinding_s00a3_3ee0* const pNewData = 0;                 // fixed allocator: no overflow
-        tBinding_s00a3_3ee0* pNewEnd = pNewData;
-        pNewEnd = FUN_00a33d90(mpBegin, position, pNewEnd);
-        if (pNewEnd)
-            *pNewEnd = value;
-        pNewEnd = FUN_00a33d90(position, mpEnd, pNewEnd + 1);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNew;
+        if (t1006 != 0) {
+            memcpy((void*)t1006, (const void*)((t1006 + (-36))), 36);
+        }
+        int t1015 = *(int*)((char*)t1004 + 4);
+        int t1016 = t1015 + (-36);
+        if (t1016 != (int)position) {
+            do {
+                t1016 = t1016 - 36;
+                t1015 = t1015 - 36;
+                memcpy((void*)t1015, (const void*)(t1016), 36);
+            } while (t1016 != (int)position);
+        }
+        memcpy((void*)position, (const void*)(pa8), 36);
+        *(int*)((char*)t1004 + 4) += 36;
+        return;
     }
+    int t1033 = *(int*)t1004;
+    int t1041 = (t1006 - t1033) / 36;
+    int t1042 = t1041 + t1041;
+    if (t1041 == 0) {
+        t1042 = 1;
+    }
+    int t1044 = (int)((int(__cdecl*)(...))&FUN_00a33d90)(t1033, position, 0);
+    if (t1044 != 0) {
+        memcpy((void*)t1044, (const void*)((int)&value), 36);
+    }
+    int t1053 = *(int*)((char*)t1004 + 4);
+    int t1056 = (int)((int(__cdecl*)(...))&FUN_00a33d90)(position, t1053, (unsigned int)(t1044 + 36));
+    int t1059 = t1042 + (t1042 * 8);
+    int t1061 = t1059 + t1059;
+    *(int*)t1004 = 0;
+    *(int*)((char*)t1004 + 4) = t1056;
+    *(int*)((char*)t1004 + 8) = (t1061 + t1061);
 }
 }}  // namespace EA::Audio
 

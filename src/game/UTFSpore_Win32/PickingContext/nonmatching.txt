@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-008ee240 234 PickingContext::PickingContext (from rect): complete; the base-ctor call and all field inits match, but cl orders the zero fills differently (177 vs 175) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

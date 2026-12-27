@@ -5,3 +5,4 @@
 ../src/game/Havok/_at_010bfe20.cpp  ?getMaximumProjection@hkConvexTranslateShape@@UBEMABVhkVector4@@@Z  010bff00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010bfe20.cpp  ?getSupportingVertex@hkConvexTranslateShape@@UBEXABVhkVector4@@AAVhkCdVertex@@@Z  010bff30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010bfe20.cpp  ?convertVertexIdsToVertices@hkConvexTranslateShape@@UBEXPBGHPAVhkCdVertex@@@Z  010bff70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010bfe20.cpp  ??0hkConvexTranslateShape@@QAE@PBVhkConvexShape@@ABVhkVector4@@@Z  010bfeb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

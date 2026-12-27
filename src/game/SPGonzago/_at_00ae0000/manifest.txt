@@ -1,11 +1,21 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00ae0000.cpp  ?TerraformPass@Sim@Ns00ae2e20@@QAEXXZ  00ae3d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?AssignMarkerNode@tMarkerNode_s00ae3ed0@Ns00ae3ed0@@QAEPAU12@PAU12@@Z  00ae4430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?DestroyMarkerNodeRange_s00ae3ed0@Ns00ae3ed0@@YAPAUtMarkerNode_s00ae3ed0@1@PAU21@00@Z  00ae4520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?RemoveMarker@cGameplayMarkerView_s00ae3ed0@Ns00ae3ed0@@QAEXXZ  00ae4610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FreeMarkerNodeRange_s00ae3ed0@Ns00ae3ed0@@YGXPAUtMarkerNode_s00ae3ed0@1@0@Z  00ae4930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?Destroy@SimSingleton_s00ae4fd0@Ns00ae4fd0@@QAEXXZ  00ae5740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?SetIsEnabled@SimSingleton_s00ae4fd0@Ns00ae4fd0@@QAEXPAUOpaqueObj_s00ae4fd0@2@PAX1@Z  00ae5840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae6650@@YGPBDH@Z  00ae6650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  _FUN_00ae9040@16  00ae9040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?Serialize_00ae9260@GO_00ae9260@Ns00ae9260@@QAEXPAX@Z  00ae9260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Write@E12@Ns00ae9490@@QAE_NPAX@Z  00ae9680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Read@E12@Ns00ae9490@@QAE_NPAX@Z  00ae9700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?ctor@Entry@Ns00ae9490@@QAEPAU12@XZ  00aea250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Advance@SpaceTool@Ns00aea5d0@@QAEXHH@Z  00aea8e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?RemoveByPtrAndUpdate@SpaceTool@Ns00aea5d0@@QAEXPAX@Z  00aea9e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  @FUN_00aeaa80@24  00aeaa80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?RemoveByKey@SpaceTool@Ns00aea5d0@@QAEXH@Z  00aeab40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  _FUN_00aeabe0  00aeabe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?GetName@cCitySimulator@Ns00ae6240@@QAEPB_WH@Z  00ae6500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?PostMsg@cCitySimulator@Ns00ae6240@@QAEXXZ  00ae6570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -23,6 +33,7 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?VecTB_clear_cb@Ns00ae6240@@YAXPAX@Z  00ae7230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?CollectSubsystemB@Ns00ae6240@@YAXPAXPAUIQuery0C@1@@Z  00ae7250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?AttachSubsystems@cCitySimulator@Ns00ae6240@@QAEXXZ  00ae7350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?erase@Vec12@Ns00aea5d0@@QAEPAUE12@2@PAU32@0@Z  00aeae10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?Init@cDebugBehaviorThunk@SP@@QAEXI@Z  00aef2c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?Shutdown@cDebugBehaviorThunk@SP@@QAEXI@Z  00aef2d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?GetOwner@cDebugBehavior@@QAEPAXXZ  00aef2e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -30,6 +41,7 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?SetTransform@cDebugBehavior@@QAEXPBUVec4@@_N@Z  00aef530  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?AddToWorld@cHavokLocomotiveController@SP@@QAEXXZ  00aef6e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?SetPosition@cHavokLocomotiveController@SP@@QAEXABUhkVector4_s00ae_f610@@@Z  00aef7e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aef8c0@cHavokLocomotiveController@SP@@QAEXPAVhkWorld_s00ae_f610@@0@Z  00aef8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aefae0@cHavokLocomotiveController@SP@@QAEXXZ  00aefae0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aefb30@cHavokLocomotiveCollisionListener@SP@@QAEPAXI@Z  00aefb30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aef6b0@cHavokLocomotiveController@SP@@QAEXHM@Z  00aef6b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

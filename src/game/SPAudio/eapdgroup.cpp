@@ -185,18 +185,24 @@ unsigned int __thiscall EA::Audio::Eapd::PgGroup::Size()
   return (int)(*(char**)(s + 4) - *(char**)s) >> 3;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0167589c[];
+extern "C" unsigned char g_016758a0[];
 // @ 0x00a52bc0
 void __thiscall IdxVec::Get(t_symbol* __restrict out, unsigned idx)
 {
-  const char* emptyName = *(const char* const*)&EA::Audio::Eapd::gEmptySymbol;
-  out->s_name = emptyName;
-  unsigned count = (unsigned)((end - begin) >> 3);
-  out->s_thing = (int)EA::Audio::Eapd::gEmptySymbol.mpName;
-  if (idx < count) {
-    const t_symbol* e = (const t_symbol*)(begin + idx * 8);
-    out->s_name = e->s_name;
-    out->s_thing = e->s_thing;
-  }
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a4 = (char*)out;
+    *(int*)rp_a4 = (int)(*(int*)g_0167589c);
+    int t1002 = (int)(*(int*)g_016758a0);
+    _ReadWriteBarrier();
+    *(int*)(rp_a4 + 4) = t1002;
+    int t1006 = *(int*)rp_self;
+    if ((unsigned int)idx < (unsigned int)((*(int*)(rp_self + 4) - t1006) >> 3)) {
+        *(int*)rp_a4 = *(int*)((char*)t1006 + (int)idx*8);
+        *(int*)(rp_a4 + 4) = *(int*)((char*)t1006 + (int)idx*8 + 4);
+    }
 }
 
 // @ 0x00a52c00

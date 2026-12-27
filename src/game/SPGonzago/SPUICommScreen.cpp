@@ -1255,6 +1255,7 @@ public:
     void UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool a3, bool a4, bool a5, bool a6, bool a7, bool a8);  // 0x00dd4b20 (cSPUICommScreen::UpdateSpaceInfo)
     bool DoMessage(IWindow_s00dd_4b20* window, UIMessage* msg);               // 0x00dd5160
 };
+unsigned int ColorRGBToU32(float const *);
 // ---- items of slice s00dd4b20 end
 
 // @ 0x00dd1ce0
@@ -1314,62 +1315,93 @@ tUiKey* __stdcall FUN_00dd1ce0(int mode, int variant)
 }
 }  // namespace SP
 
+struct C_00bf0f40_s00dd1e30 { int FUN_00bf0f40(); };
+struct C_00bf1e20_s00dd1e30 { int FUN_00bf1e20(); };
 // @ 0x00dd1e30
 namespace SP {
 uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
 {
-    if (pState) {
-        switch (pState->mState) {
-        case 0:
-        case 9:
-            return 0xda1ea6be;
-        case 1:
-        case 10:
-            return 0x640de9b4;
-        case 2:
-        case 11:
-            return 0x276bc752;
-        case 3:
-        case 12:
-            return 0xd405ce46;
-        case 4:
-        case 13:
-            return 0x34362b79;
-        case 5:
-        case 14:
-            return 0x7f672cad;
-        case 6:
-        case 15:
-            return 0x45ae2034;
-        case 7:
-        case 16:
-            return 0x1a45c621;
-        case 8:
-        case 18:
-            return 0x388199a4;
-        default:
-            return 0xbe7dc896;
+    int t1002, t1003, t1004, t1005, t1006, t1007, t1008, t1009, t1010;
+    if ((int)pState != 0) {
+        switch ((unsigned int)(*(int*)((char*)pState + 88))) {
+          case 0:
+            t1002 = (-635525442);
+            return (uint32_t)(t1002);
+          case 9:
+            t1002 = (-635525442);
+            return (uint32_t)(t1002);
+          case 1:
+            t1003 = 1678633396;
+            return (uint32_t)(t1003);
+          case 10:
+            t1003 = 1678633396;
+            return (uint32_t)(t1003);
+          case 2:
+            t1004 = 661374802;
+            return (uint32_t)(t1004);
+          case 11:
+            t1004 = 661374802;
+            return (uint32_t)(t1004);
+          case 3:
+            t1005 = (-737817018);
+            return (uint32_t)(t1005);
+          case 12:
+            t1005 = (-737817018);
+            return (uint32_t)(t1005);
+          case 4:
+            t1006 = 875965305;
+            return (uint32_t)(t1006);
+          case 13:
+            t1006 = 875965305;
+            return (uint32_t)(t1006);
+          case 5:
+            t1007 = 2137468077;
+            return (uint32_t)(t1007);
+          case 14:
+            t1007 = 2137468077;
+            return (uint32_t)(t1007);
+          case 6:
+            t1008 = 1169039412;
+            return (uint32_t)(t1008);
+          case 15:
+            t1008 = 1169039412;
+            return (uint32_t)(t1008);
+          case 7:
+            t1009 = 440780321;
+            return (uint32_t)(t1009);
+          case 16:
+            t1009 = 440780321;
+            return (uint32_t)(t1009);
+          case 8:
+            t1010 = 948017572;
+            return (uint32_t)(t1010);
+          case 18:
+            t1010 = 948017572;
+            return (uint32_t)(t1010);
+        }
+        return (uint32_t)((-1099052906));
+    }
+    switch ((unsigned int)((int)((int(__cdecl*)(...))&FUN_00bef920)((unsigned int)(((int)((C_00bf0f40_s00dd1e30*)(int)unused)->FUN_00bf0f40()))))) {
+      case 0:
+        switch ((unsigned int)(((int)((C_00bf1e20_s00dd1e30*)unused)->FUN_00bf1e20()))) {
+          default:
+            return (uint32_t)(1038567929);
+          case 2:
+            return (uint32_t)((-639482121));
+          case 1:
+            return (uint32_t)((-635525442));
+        }
+      case 1:
+        switch ((unsigned int)(((int)((C_00bf1e20_s00dd1e30*)unused)->FUN_00bf1e20()))) {
+          default:
+            return (uint32_t)((-313533683));
+          case 2:
+            return (uint32_t)(875965305);
+          case 1:
+            return (uint32_t)(2137468077);
         }
     }
-
-    int value = FUN_00bef920(FUN_00bf0f40());
-    if (value == 0) {
-        int sub = FUN_00bf1e20();
-        if (sub == 1)
-            return 0xda1ea6be;
-        if (sub != 2)
-            return 0x3de749f9;
-        return 0xd9e246f7;
-    }
-    if (value != 1)
-        return 0x5f1d97d7;
-    int sub = FUN_00bf1e20();
-    if (sub != 1) {
-        if (sub != 2)
-            return 0xed4fdb0d;
-        return 0x34362b79;
-    }
-    return 0x7f672cad;
+    return (uint32_t)(1595774935);
 }
 }  // namespace SP
 

@@ -26,6 +26,8 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ??0PaintSystemHost@@QAE@XZ  00b1d870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ??1PaintSystemHost@@QAE@XZ  00b1d970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?ClearTransition@PaintSystemHost@@QAEXXZ  00b1da20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Fn1@Host@@QAEXXZ  00b1db60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Fn2@Host@@QAEXXZ  00b1dbd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?SetTransitionData@PaintSystemHost@@QAEXPAUIEditorData@@@Z  00b1dee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?IsAvailableInCurrentPlanet@cSpaceInventoryItem@Simulator@@QAE_NXZ  00b1e4d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?CheckId@@YA_NPAUVObj@@H@Z  00b1e520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -91,4 +93,5 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b16490@@YAXPAMM@Z  00b16490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b16520@@YADPAX000PAM@Z  00b16520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?IntVecDoCopySubtree_s00b1b6c0@IntVecMap@@QAEPAUIntVecNode@@PBU2@PAU2@@Z  00b1b6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?AddTransition@cStateMachineHost_s00b1c8d0@@QAEXHHHHHHHHHHABVstring_s00b1c8d0@eastl@@_N@Z  00b1c8d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b12dd0@cTerrainCameraController_b12890@@QAEXPAMH_N@Z  00b12dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

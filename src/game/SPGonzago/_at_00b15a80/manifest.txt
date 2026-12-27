@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b15a80.cpp  ?OnMouseWheel@cTerrainCameraController_b148c0@@QAE_NHMMH@Z  00b15a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

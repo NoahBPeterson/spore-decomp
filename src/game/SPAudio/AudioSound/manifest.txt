@@ -20,7 +20,9 @@
 ../src/game/SPAudio/AudioSound.cpp  ?SetDataImpl@Sound2@@QAEXIPAXI@Z  00a1d310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?GetPropertyInternalImpl@Sound2@@QAE_NIPAM@Z  00a1d400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?DispatchHasProperty@IRetailAudioMixable@@QAE_NI@Z  00a1d6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?AddCellImpl@Sound2@@QAEXPAU1@@Z  00a1e5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ReleaseAllCells@Sound2@@QAEXXZ  00a1e660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?CopyStateFromImpl@Sound2@@QAEXPAU1@@Z  00a1f960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Release@Sound@Audio@EA@@UAEHXZ  00a37c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?PauseStateAllowed@Sound2@@QAE_NID@Z  00a1adc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ClearFlag1@Sound2@@QAE_NXZ  00a1acd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

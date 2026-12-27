@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b30240@S_s00b2f870@@QAEPAXXZ  00b30240  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b303e0@S_s00b2f870@@QAEXXZ  00b303e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetNounOffset@@YG?AUVec3@@I@Z  00b35b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b30010@S_s00b2f870@@QAEDPAX@Z  00b30010  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b300c0@S_s00b2f870@@QAEDPAX@Z  00b300c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -85,5 +87,7 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b33c30@@YAXNHH@Z  00b33c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b33c70@@YIXPAD@Z  00b33c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b33ca0@StateObj_s00b33ca0@@QAEXHHH@Z  00b33ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ??_GcGameTimeManager_s00b318d0@ns00b318d0@@UAEPAXI@Z  00b32140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b307e0@S_s00b2f870@@QAEXPAXD@Z  00b307e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?ParseLine@cSetTimeCommand_s00b318d0@ns00b318d0@@UAEXPAUcArguments_s00b318d0@2@@Z  00b31cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b389f0@@YAXPAURefPair_s00b3_8190@@0USortCmp@@@Z  00b389f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

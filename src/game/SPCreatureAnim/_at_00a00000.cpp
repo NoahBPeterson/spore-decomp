@@ -426,30 +426,40 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
 // @ 0x00a00c40
 void QueuedBlender_s00a0_0980::FUN_00a00c40(uint param)
 {
-    uint v = mActive[param];
-    if (v != mDefault) {
-        AnimCommand* src = &mCommands[v];
-        AnimCommand* dst = &mCommands[mDefault];
-        mActive[param] = mDefault;
-        uint i = 0;
+    int t1004 = *(int*)((char*)this + (int)param*4 + 3852);
+    if (t1004 != mDefault) {
+        int t1019 = ((t1004 * 240) + (int)this) + 8;
+        int t1013 = (((int)mDefault * 240) + (int)this) + 8;
+        *(int*)((char*)this + (int)param*4 + 3852) = (int)mDefault;
+        int t1014 = 0;
+        int t1015 = (int)this + 3852;
         do {
-            if (i != param && mActive[i] == mDefault)
-                mActive[i] = 0xffffffffu;
-            i++;
-        } while (i < 0x10);
-        if (dst->mStatus == 3)
-            dst->mStatus = 1;
-        uint h = src->mLinkedHandle;
-        if (h != 0) {
-            dst->mLinkedHandle = h;
-            AnimCommand* s = &mCommands[(h & 0xff) - 1];
-            if ((h & 0xff) - 1 < 0x10 && s->mSeqGen == (h >> 8))
-                s->mHandle = dst->mSeqGen * 0x100 + 1 + (mDefault & 0xff);
-            ((AnimGoal_s009f_fa00*)dst)->Reset();
-        } else {
-            dst->mLinkedHandle = src->mSeqGen * 0x100 + 1 + (v & 0xff);
-            src->mLinkedHandle = dst->mSeqGen * 0x100 + 1 + (mDefault & 0xff);
+            if (t1014 != (int)param) {
+                if (*(int*)t1015 == mDefault) {
+                    *(int*)t1015 = (int)((-1));
+                }
+            }
+            t1014 = t1014 + 1;
+            t1015 = t1015 + 4;
+        } while ((unsigned int)t1014 < 16);
+        if (*(int*)((char*)t1013 + 192) == 3) {
+            *(int*)((char*)t1013 + 192) = 1;
         }
+        int t1020 = *(int*)((char*)t1019 + 108);
+        if (t1020 != 0) {
+            int t1023 = (t1020 & 255) - 1;
+            *(int*)((char*)t1013 + 108) = t1020;
+            if ((unsigned int)t1023 < 16) {
+                int t1025 = (t1023 * 240) + (int)this;
+                if (*(int*)((char*)t1025 + 188) == ((unsigned int)t1020 >> 8)) {
+                    *(int*)((char*)t1025 + 116) = (((((int)(*(int*)((char*)t1013 + 180))) << 8) + (*(unsigned char*)&mDefault)) + 1);
+                }
+            }
+            ((AnimGoal_s009f_fa00*)t1019)->Reset();
+            return;
+        }
+        *(int*)((char*)t1013 + 108) = (((((int)(*(int*)((char*)t1019 + 180))) << 8) + (unsigned char)t1004) + 1);
+        *(int*)((char*)t1019 + 108) = (((*(int*)((char*)t1013 + 180) << 8) + (*(unsigned char*)&mDefault)) + 1);
     }
 }
 

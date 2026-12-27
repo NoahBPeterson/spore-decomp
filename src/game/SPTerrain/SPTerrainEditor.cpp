@@ -19,6 +19,7 @@ extern "C" char g_148f598[];
 #include <intrin.h>
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "SP/cCubeMapCoord.h"
 #include "cSPQuaternion.h"
 #include "EA/RectT.h"
 #include "eastl/allocator.h"
@@ -1024,7 +1025,7 @@ struct cTerrainEditorObj {
     float GetDepth();              // 0x00f678d0
     void MergeRectA(int slot, float* r);  // 0x00f67900
     void MergeRectB(int slot, float* r);  // 0x00f679b0
-    float ProjectDir(float dx, float dy, float dz);  // 0x00f67aa0
+    float ProjectDir(cSPVector3 position);  // 0x00f67aa0
     void ClearSprites();           // 0x00f67da0
 };
 inline float cTerrainEditor_s00f4_c300::GetWaterLevel() { return ((cTerrainEditorObj*)this)->GetDepth(); }   // 0x00f678d0
@@ -1562,18 +1563,64 @@ BrushCreate_00f4b220::BrushCreate_00f4b220(void* param)
       mcc(0)
 {
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct F7;
+F7 * CopyF7(F7 *, F7 *, F7 *);
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
 
+struct R_s00f4b3a0 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f21d4[];
+extern "C" unsigned char g_0148e710[];
+extern "C" unsigned char g_0148e714[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00f4b3a0 { virtual void f();  __forceinline il2c_bc0_s00f4b3a0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00f4b3a0 { virtual void f();  __forceinline il2c_bc1_s00f4b3a0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00f4b3a0 { virtual void f();  __forceinline il2c_bc2_s00f4b3a0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc3_s00f4b3a0 { virtual void f();  __forceinline il2c_bc3_s00f4b3a0() {  } };
+#pragma pack(pop)
 // @ 0x00f4b3a0
 SWARM_TerrainBrushCreate::~SWARM_TerrainBrushCreate()
 {
-    vtbl = (void*)&kBrushCreateVtbl;
-    vtbl2 = (void*)&kBrushCreateVtbl2;
-    if (mPc4 != 0 && *(int*)((char*)mPc4 - 4) != 0)
-        operator delete[](mPc4);
-    if (mPc0 != 0)
-        ReleaseNoRef_00f4b3a0(mPc0);
-    vtbl = (void*)&kGmeIComponentVtbl;
-    vtbl2 = (void*)&kRefCountBaseVtbl;
+    int t1002 = (int)this;
+    ((il2c_bc0_s00f4b3a0*)((char*)t1002 + 0))->il2c_bc0_s00f4b3a0::il2c_bc0_s00f4b3a0();
+    ((il2c_bc1_s00f4b3a0*)((char*)t1002 + 4))->il2c_bc1_s00f4b3a0::il2c_bc1_s00f4b3a0();
+    int t1003 = *(int*)((char*)t1002 + 196);
+    if (t1003 != 0) {
+        if (*(int*)((char*)t1003 - 4) != 0) {
+            operator delete[]((void *)t1003);
+        }
+    }
+    int t1007 = *(int*)((char*)t1002 + 192);
+    if (t1007 != 0) {
+        int t1008 = t1007 + 8;
+        int t1010 = (-1);
+        _InterlockedDecrement((long volatile*)(t1008));
+        if ((int)_InterlockedExchangeAdd((long volatile*)(t1008), (long)(0)) < 1) {
+            int t1015 = 1;
+            _InterlockedIncrement((long volatile*)(t1008));
+            ((il2c_bc2_s00f4b3a0*)((char*)t1002 + 0))->il2c_bc2_s00f4b3a0::il2c_bc2_s00f4b3a0();
+            ((il2c_bc3_s00f4b3a0*)((char*)t1002 + 4))->il2c_bc3_s00f4b3a0::il2c_bc3_s00f4b3a0();
+            return;
+        }
+        _InterlockedExchangeAdd((long volatile*)(t1008), (long)(0));
+    }
+    *(int*)t1002 = (int)g_013f21d4;
+    *(int*)((char*)t1002 + 4) = (int)g_013ef094;
 }
 
 // @ 0x00f4b420
@@ -2015,34 +2062,88 @@ __declspec(noinline) void cTerrainBrushEffect_s00f4_baa0::ApplyGlobalBrush(float
     ((cTerrainEditor_s00f4_baa0*)SP::TerrainEditor())->ApplyGlobalBrush(&texInfo, &heightInfo, 0, localVary);
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00f4bf30 {
+    __forceinline void f_s00f4bf30() {
+        int t1059;
+        t1059 = (int)(*(int*)((char*)this));
+        if (t1059 != (int)0) {
+            if ((int)*(int*)((char*)(t1059) - 4) != (int)0) {
+                operator delete[]((void *)t1059);
+            }
+        }
+    }
+};
 // @ 0x00f4bf30
 void BrushVertexVector_s00f4_baa0::DoInsertValue(SP::cBrushVertex_s00f4_baa0* position, const SP::cBrushVertex_s00f4_baa0& value)
 {
-    if (this->mpEnd != this->mpCapacity) {
-        const SP::cBrushVertex_s00f4_baa0* pValue = &value;
-        if (pValue >= position && pValue < this->mpEnd)
-            ++pValue;
-        ::new ((void*)this->mpEnd) SP::cBrushVertex_s00f4_baa0(*(this->mpEnd - 1));
-        CopyBackward(position, this->mpEnd - 1, this->mpEnd);
-        *position = *pValue;
-        ++this->mpEnd;
+    int t1038, t1046;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 28);
+            }
+        }
+        if (t1003 != 0) {
+            char* il2c_s1 = (char*)t1003 - 28;
+            *(float*)t1003 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1003 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1003 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1003 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)t1003 + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)t1003 + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)t1003 + 24) = (float)(*(float*)(il2c_s1 + 24));
+        }
+        int t1010 = *(int*)((char*)t1002 + 4);
+        int t1011 = t1010 + (-28);
+        if (t1011 != (int)position) {
+            do {
+                t1011 = t1011 - 28;
+                t1010 = t1010 - 28;
+                memcpy((void*)t1010, (const void*)(t1011), 28);
+            } while (t1011 != (int)position);
+        }
+        memcpy((void*)position, (const void*)(pa8), 28);
+        *(int*)((char*)t1002 + 4) += 28;
         return;
     }
-
-    unsigned int nPrevSize = (unsigned int)(this->mpEnd - this->mpBegin);
-    unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
-    SP::cBrushVertex_s00f4_baa0* pNewData = nNewSize
-        ? (SP::cBrushVertex_s00f4_baa0*)operator new[](nNewSize * sizeof(SP::cBrushVertex_s00f4_baa0), gSimulatorName, 0, 0,
-                                    kEastlAllocFile, 0xd1)
-        : 0;
-    SP::cBrushVertex_s00f4_baa0* pNewEnd = (SP::cBrushVertex_s00f4_baa0 *)(CopyF7((F7 *)this->mpBegin, (F7 *)position, (F7 *)pNewData));
-    ::new ((void*)pNewEnd) SP::cBrushVertex_s00f4_baa0(value);
-    pNewEnd = (SP::cBrushVertex_s00f4_baa0 *)(CopyF7((F7 *)position, (F7 *)this->mpEnd, (F7 *)(++pNewEnd)));
-    if (this->mpBegin != 0 && ((int*)this->mpBegin)[-1] != 0)
-        ::operator delete[](this->mpBegin);
-    this->mpEnd = pNewEnd;
-    this->mpBegin = pNewData;
-    this->mpCapacity = pNewData + nNewSize;
+    int t1037 = (t1003 - *(int*)t1002) / 28;
+    if (t1037 != 0) {
+        t1038 = t1037 + t1037;
+    } else {
+        t1038 = 1;
+    }
+    if (t1038 != 0) {
+        int t1040 = (t1038 * 8) - t1038;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1046 = (int)operator new[]((unsigned int)t1042, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1046 = 0;
+    }
+    int t1048 = *(int*)t1002;
+    int t1049 = (int)CopyF7((F7 *)t1048, (F7 *)position, (F7 *)t1046);
+    if (t1049 != 0) {
+        *(float*)t1049 = (float)(*(float*)((char*)&value));
+        *(float*)((char*)t1049 + 4) = (float)(*(float*)((char*)&value + 4));
+        *(float*)((char*)t1049 + 8) = (float)(*(float*)((char*)&value + 8));
+        *(float*)((char*)t1049 + 12) = (float)(*(float*)((char*)&value + 12));
+        *(float*)((char*)t1049 + 16) = (float)(*(float*)((char*)&value + 16));
+        *(float*)((char*)t1049 + 20) = (float)(*(float*)((char*)&value + 20));
+        *(float*)((char*)t1049 + 24) = (float)(*(float*)((char*)&value + 24));
+    }
+    int t1053 = *(int*)((char*)t1002 + 4);
+    int t1058 = (int)CopyF7((F7 *)position, (F7 *)t1053, (F7 *)(t1049 + 28));
+    ((il2c_m1_00f4bf30*)t1002)->f_s00f4bf30();
+    *(int*)t1002 = t1046;
+    *(int*)((char*)t1002 + 4) = t1058;
+    *(int*)((char*)t1002 + 8) = (int)(((int)(t1046 + (((t1038 * 8) - t1038) * 4))));
 }
 
 // @ 0x00f4c150
@@ -2577,46 +2678,85 @@ void* __cdecl AllocTerrainDraw(void* a, void* b, void* c)
     return r;
 }
 
+struct il2c_vc0_s00f67360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc1_s00f67360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc2_s00f67360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int);
+};
+struct il2c_ns4_s00f67360 { char d[4]; static __forceinline void* operator new[](unsigned int n, int) { return (void*)n; } };
+struct il2c_vc4_s00f67360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc5_s00f67360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc6_s00f67360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int);
+};
+extern "C" unsigned char g_0140fa50[];
+extern "C" unsigned char g_0140fa7c[];
+extern "C" unsigned char g_0148f64c[];
+extern "C" unsigned char g_0148f660[];
+extern "C" unsigned char g_0148f674[];
+extern "C" unsigned char g_0148f688[];
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00f67360
 char TempExtract::Build(int size)
 {
-    unsigned texA, texB, nameA, nameB;
-    if (size == 0x20) {
-        texA = 0x860dfc11;
-        nameA = 0x0148f660;   // "TerrainTempExtract0"
-        texB = 0x860dfc10;
-        nameB = 0x0148f64c;   // "TerrainTempExtract1"
+    int t1007, t1021, t1051, t1061;
+    int v_l8[2];
+    int t1006 = (int)this;
+    if ((int)size != 32) {
+        t1007 = (-2045903853);
+        t1021 = (int)g_0148f688;
+        t1051 = (-2045903854);
+        t1061 = (int)g_0148f674;
     } else {
-        texA = 0x860dfc13;
-        nameA = 0x0148f688;   // "TerrainTempExtract2"
-        texB = 0x860dfc12;
-        nameB = 0x0148f674;   // "TerrainTempExtract3"
+        t1007 = (-2045903855);
+        t1021 = (int)g_0148f660;
+        t1051 = (-2045903856);
+        t1061 = (int)g_0148f64c;
     }
-
-    TexFactory* svc = (TexFactory*)GraphicsSystem_0067dda0();
-    void** vt = svc->mpVtbl;
-
-    unsigned out[2];
-    ((void*(__thiscall*)(void*, unsigned*, int, int, int, int, int, int))vt[0x10 / 4])(
-        svc, out, size, size, 0x15, 0, (int)texA, 0);
-    hA_handle = (void*)out[0];
-    hA_id = (int)out[1];
-    ((void(__thiscall*)(void*, unsigned, unsigned, unsigned))vt[0x48 / 4])(svc, out[0], out[1], nameA);
-    if (hA_id != -1)
-        hA_tex = (int)((void*(__thiscall*)(void*, unsigned, int))vt[0x18 / 4])(svc, out[0], out[1]);
-
-    buf0 = operator new[](size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer0", 0, 0, 0, 0);
-
-    ((void*(__thiscall*)(void*, unsigned*, int, int, int, int, int, int))vt[0x10 / 4])(
-        svc, out, size, size, 0x15, 0, (int)texB, 0);
-    hB_handle = (void*)out[0];
-    hB_id = (int)out[1];
-    ((void(__thiscall*)(void*, unsigned, unsigned, unsigned))vt[0x48 / 4])(svc, out[0], out[1], nameB);
-    if (hB_id != -1)
-        hB_tex = (int)((void*(__thiscall*)(void*, unsigned, int))vt[0x18 / 4])(svc, out[0], out[1]);
-
-    buf1 = operator new[](size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer1", 0, 0, 0, 0);
-    return 1;
+    int t1008 = (int)GraphicsSystem_0067dda0();
+    int t1016 = (int)((il2c_vc0_s00f67360*)t1008)->s4((int)(((int)((int)&v_l8))), (int)size, (int)size, 21, 0, t1007, 0);
+    *(int*)t1006 = (int)(((int)(*(int*)t1016)));
+    *(int*)((char*)t1006 + 4) = (int)(((int)(*(int*)((char*)t1016 + 4))));
+    ((il2c_vc1_s00f67360*)t1008)->s18((int)(((int)(*(int*)t1016))), (int)(((int)(*(int*)((char*)t1016 + 4)))), t1021);
+    if (*(int*)((char*)t1006 + 4) != (-1)) {
+        *(int*)((char*)t1006 + 16) = ((int)((il2c_vc2_s00f67360*)t1008)->s6((int)(((int)(*(int*)t1006))), (int)(((int)(*(volatile int*)((char*)t1006 + 4))))));
+    }
+    int t1039 = (int)size * (int)size;
+    int t1048 = (int)operator new[]((unsigned int)(((int)new (0) il2c_ns4_s00f67360[(unsigned int)t1039])), (char const *)g_0140fa7c, 0, 0, (char const *)0, 0);
+    *(int*)((char*)t1006 + 24) = t1048;
+    int t1056 = (int)((il2c_vc4_s00f67360*)t1008)->s4((int)(((int)((int)&v_l8))), (int)size, (int)size, 21, 0, t1051, 0);
+    *(int*)((char*)t1006 + 8) = (int)(((int)(*(int*)t1056)));
+    *(int*)((char*)t1006 + 12) = (int)(((int)(*(int*)((char*)t1056 + 4))));
+    ((il2c_vc5_s00f67360*)t1008)->s18((int)(((int)(*(int*)t1056))), (int)(((int)(*(int*)((char*)t1056 + 4)))), t1061);
+    if (*(int*)((char*)t1006 + 12) != (-1)) {
+        int t1075 = (int)((il2c_vc6_s00f67360*)t1008)->s6((int)(((int)(*(int*)((char*)t1006 + 8)))), (int)(((int)(*(volatile int*)((char*)t1006 + 12)))));
+        *(int*)((char*)t1006 + 20) = t1075;
+    }
+    int t1086 = (int)operator new[]((unsigned int)(((int)new (0) il2c_ns4_s00f67360[(unsigned int)t1039])), (char const *)g_0140fa50, 0, 0, (char const *)0, 0);
+    *(int*)((char*)t1006 + 28) = t1086;
+    return true;
 }
 
 // @ 0x00f674c0
@@ -2824,112 +2964,211 @@ __declspec(noinline) float cTerrainEditorObj::GetDepth()
     return ((DepthCtx*)r)->Read();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00f67900
 __declspec(noinline) void cTerrainEditorObj::MergeRectA(int slot, float* r)
 {
-    Vector4* v = (Vector4*)((char*)this + ((slot + 8) << 4));
-    if (v->x == v->z || v->y == v->w) {
-        *v = *(Vector4*)r;
+    int t1001 = (int)slot + 8;
+    int il2c_f1 = 0;
+    if (!(*(float*)((char*)this + ((int)(t1001 << 4))) == *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8))) {
+        if (*(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4) != *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12)) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4)))))) = *(float*)r;
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4) = *(float*)((char*)r + 4);
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8) = *(float*)((char*)r + 8);
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12) = *(float*)((char*)r + 12);
         return;
     }
-    if (r[0] < v->x) v->x = r[0];
-    if (r[1] < v->y) v->y = r[1];
-    if (r[2] > v->z) v->z = r[2];
-    if (r[3] > v->w) v->w = r[3];
+    float t1011 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))));
+    float t1012 = *(float*)r;
+    if (!(t1012 > t1011)) {
+        t1011 = t1012;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4)))))) = t1011;
+    _ReadWriteBarrier();
+    float t1013 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4);
+    float t1014 = *(float*)((char*)r + 4);
+    if (!(t1014 > t1013)) {
+        t1013 = t1014;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4) = t1013;
+    _ReadWriteBarrier();
+    float t1015 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8);
+    float t1016 = *(float*)((char*)r + 8);
+    if (!(t1015 > t1016)) {
+        t1015 = t1016;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8) = t1015;
+    _ReadWriteBarrier();
+    float t1017 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12);
+    float t1018 = *(float*)((char*)r + 12);
+    if (!(t1017 > t1018)) {
+        t1017 = t1018;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12) = t1017;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00f679b0
 __declspec(noinline) void cTerrainEditorObj::MergeRectB(int slot, float* r)
 {
-    Vector4* v = (Vector4*)((char*)this + ((slot + 0xe) << 4));
-    if (v->x == v->z || v->y == v->w) {
-        *v = *(Vector4*)r;
+    int t1001 = (int)slot + 14;
+    int il2c_f1 = 0;
+    if (!(*(float*)((char*)this + ((int)(t1001 << 4))) == *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8))) {
+        if (*(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4) != *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12)) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4)))))) = *(float*)r;
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4) = *(float*)((char*)r + 4);
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8) = *(float*)((char*)r + 8);
+        *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12) = *(float*)((char*)r + 12);
         return;
     }
-    if (r[0] < v->x) v->x = r[0];
-    if (r[1] < v->y) v->y = r[1];
-    if (r[2] > v->z) v->z = r[2];
-    if (r[3] > v->w) v->w = r[3];
+    float t1011 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))));
+    float t1012 = *(float*)r;
+    if (!(t1012 > t1011)) {
+        t1011 = t1012;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4)))))) = t1011;
+    _ReadWriteBarrier();
+    float t1013 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4);
+    float t1014 = *(float*)((char*)r + 4);
+    if (!(t1014 > t1013)) {
+        t1013 = t1014;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 4) = t1013;
+    _ReadWriteBarrier();
+    float t1015 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8);
+    float t1016 = *(float*)((char*)r + 8);
+    if (!(t1015 > t1016)) {
+        t1015 = t1016;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 8) = t1015;
+    _ReadWriteBarrier();
+    float t1017 = *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12);
+    float t1018 = *(float*)((char*)r + 12);
+    if (!(t1017 > t1018)) {
+        t1017 = t1018;
+    }
+    *(float*)((char*)(((int)((int)this + ((int)(t1001 << 4))))) + 12) = t1017;
+}
+
+// ---- reading one texel of a height raster back
+struct IHeightSurface {                  // IDirect3DSurface9
+    virtual long __stdcall QueryInterface(const void* id, void** out);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();                                         // +0x08
+};
+struct IHeightTexture {                  // IDirect3DTexture9
+    virtual void __stdcall s0(); virtual void __stdcall s1(); virtual void __stdcall s2(); virtual void __stdcall s3(); virtual void __stdcall s4(); virtual void __stdcall s5();
+    virtual void __stdcall s6(); virtual void __stdcall s7(); virtual void __stdcall s8(); virtual void __stdcall s9(); virtual void __stdcall s10(); virtual void __stdcall s11();
+    virtual void __stdcall s12(); virtual void __stdcall s13(); virtual void __stdcall s14(); virtual void __stdcall s15(); virtual void __stdcall s16(); virtual void __stdcall s17();
+    virtual long __stdcall GetSurfaceLevel(unsigned level, IHeightSurface** surface);  // +0x48
+};
+struct IHeightDevice {                   // IDirect3DDevice9
+    virtual void __stdcall s0(); virtual void __stdcall s1(); virtual void __stdcall s2(); virtual void __stdcall s3(); virtual void __stdcall s4(); virtual void __stdcall s5();
+    virtual void __stdcall s6(); virtual void __stdcall s7(); virtual void __stdcall s8(); virtual void __stdcall s9(); virtual void __stdcall s10(); virtual void __stdcall s11();
+    virtual void __stdcall s12(); virtual void __stdcall s13(); virtual void __stdcall s14(); virtual void __stdcall s15(); virtual void __stdcall s16(); virtual void __stdcall s17();
+    virtual void __stdcall s18(); virtual void __stdcall s19(); virtual void __stdcall s20(); virtual void __stdcall s21(); virtual void __stdcall s22(); virtual void __stdcall s23();
+    virtual void __stdcall s24(); virtual void __stdcall s25(); virtual void __stdcall s26(); virtual void __stdcall s27(); virtual void __stdcall s28(); virtual void __stdcall s29();
+    virtual void __stdcall s30(); virtual void __stdcall s31(); virtual void __stdcall s32(); virtual void __stdcall s33();
+    virtual long __stdcall StretchRect(IHeightSurface* source, const void* sourceRect, IHeightSurface* dest,
+                                       const void* destRect, int filter);              // +0x88
+};
+struct IDirect3DDevice9;
+extern IDirect3DDevice9* g_d3dDevice;    // 0x016f89d0
+struct HeightRaster {
+    int mPad00[2];
+    IHeightTexture* mpTexture;           // +0x08
+    unsigned short mWidth, mHeight;      // +0x0c, +0x0e
+    unsigned char mDepth;                // +0x10 bits per texel
+};
+struct HeightTexel { int mX, mY, mFace; };
+struct HeightRect { int left, top, right, bottom; };
+struct HeightRasters {                   // the raster members of cTerrainEditorObj
+    char mPad00[0x20];
+    HeightRaster* mpFaces[6];            // +0x20
+    char mPad38[0x1b4 - 0x38];
+    HeightRaster* mpReadback[4];         // +0x1b4 two are used, in turn
+    int mReadbackIndex;                  // +0x1c4
+    __forceinline HeightRaster* NextReadback()
+    {
+        HeightRaster* const raster = mpReadback[mReadbackIndex];
+        int& index = mReadbackIndex;     // two uses through a reference: cl reads the index again
+        index = 1 - index;
+        return raster;
+    }
+};
+static __forceinline cSPVector3 NormalizedDirection(const cSPVector3 v)
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+static __forceinline SP::cCubeMapCoord DirectionToCubeMapCoord(const cSPVector3& v)
+{
+    const float &x = v.x, &y = v.y, &z = v.z;
+    SP::cCubeMapCoord coord;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        coord.mU = (x / z + 1.0f) * 0.5f;
+        coord.mV = (y / az + 1.0f) * 0.5f;
+        coord.mFace = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        coord.mU = (z / y + 1.0f) * 0.5f;
+        coord.mV = (x / ay + 1.0f) * 0.5f;
+        coord.mFace = (y >= 0.0f) ? 4 : 5;
+    } else {
+        coord.mU = (y / x + 1.0f) * 0.5f;
+        coord.mV = (z / ax + 1.0f) * 0.5f;
+        coord.mFace = (x >= 0.0f) ? 2 : 3;
+    }
+    return coord;
 }
 
 // @ 0x00f67aa0
-float cTerrainEditorObj::ProjectDir(float dx, float dy, float dz)
+// SP::cTerrainEditor::GetRasterHeightValueAtPosition: the height raster's value, from -1 to 1, in a direction.
+float cTerrainEditorObj::ProjectDir(cSPVector3 position)
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x20) == 0)
+    HeightRasters* const rasters = (HeightRasters*)this;
+    if (rasters->mpFaces[0] == 0)
         return 0.0f;
 
-    float invLen = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
-    float nx = dx * invLen;
-    float ny = dy * invLen;
-    float nz = dz * invLen;
-    float ax = fabsf(nx);
-    float ay = fabsf(ny);
-    float az = fabsf(nz);
+    const cSPVector3 direction = NormalizedDirection(position);
+    SP::cCubeMapCoord coord = DirectionToCubeMapCoord(direction);
+    HeightTexel texel;
+    CoordToIndex(&texel.mX, 0x200, &coord.mU);
 
-    float u, v;
-    int face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            u = (ny / nx + 1.0f) * 0.5f;
-            v = (nz / ax + 1.0f) * 0.5f;
-            face = (nx < 0.0f) ? 3 : 2;
-        } else {
-            u = (nz / ny + 1.0f) * 0.5f;
-            v = (nx / ay + 1.0f) * 0.5f;
-            face = (ny < 0.0f) ? 5 : 4;
-        }
-    } else {
-        u = (nx / nz + 1.0f) * 0.5f;
-        v = (ny / az + 1.0f) * 0.5f;
-        face = (nz < 0.0f) ? 1 : 0;
+    HeightRaster* const source = rasters->mpFaces[coord.mFace];
+    const unsigned char depth = source->mDepth;
+    const HeightRect destRect = { 0, 0, 32, 32 };
+    const HeightRect sourceRect = { texel.mX, texel.mY, texel.mX + 1, texel.mY + 1 };
+    HeightRaster* const dest = rasters->NextReadback();
+
+    unsigned pixels[32 * 32];
+    IHeightTexture* const destTexture = dest->mpTexture;
+    IHeightSurface* destSurface = 0;
+    destTexture->GetSurfaceLevel(0, &destSurface);
+    IHeightTexture* const sourceTexture = source->mpTexture;
+    IHeightSurface* sourceSurface = 0;
+    sourceTexture->GetSurfaceLevel(0, &sourceSurface);
+    if (destSurface && sourceSurface) {
+        ((IHeightDevice*)g_d3dDevice)->StretchRect(sourceSurface, &sourceRect, destSurface, &destRect, 1);
+        ((SpriteRaster*)dest)->FillSpriteTexture(pixels, depth >> 3, 0);
     }
-
-    int idx[2];
-    CoordToIndex(idx, 0x200, &u);
-
-    unsigned* sprite = *(unsigned**)(p + 0x20 + face * 4);
-    unsigned char c = *(unsigned char*)(sprite + 0x10 / 4);
-
-    unsigned rect[8];
-    rect[0] = 0x20;
-    rect[1] = 0x20;
-    rect[2] = *(unsigned*)&u;
-    rect[3] = *(unsigned*)&v;
-    rect[4] = (unsigned)(int)u + 1;
-    rect[5] = (unsigned)(int)v + 1;
-    rect[6] = 0;
-    rect[7] = 0;
-
-    int slot = *(int*)(p + 0x1c4);
-    void* tex = *(void**)(p + 0x1b4 + slot * 4);
-    *(int*)(p + 0x1c4) = 1 - slot;
-
-    void* a = *(void**)((char*)tex + 8);
-    void* b = *(void**)((char*)sprite + 8);
-    unsigned h1 = 0, h2 = 0;
-    void** vta = *(void***)a;
-    ((void(__thiscall*)(void*, void*, int, unsigned*))vta[0x48 / 4])(vta, a, 0, &h1);
-    void** vtb = *(void***)b;
-    ((void(__thiscall*)(void*, void*, int, unsigned*))vtb[0x48 / 4])(vtb, b, 0, &h2);
-
-    if (h1 != 0) {
-        if (h2 != 0) {
-            void* dev = *(void**)0x016f89d0;
-            void** devVt = *(void***)dev;
-            ((void(__thiscall*)(void*, void*, unsigned, void*, unsigned, void*, int))devVt[0x88 / 4])(
-                devVt, dev, h2, rect, h1, &rect[4], 1);
-            ((SpriteRaster*)tex)->FillSpriteTexture(rect, c >> 3, 0);
-        }
-        void** vh1 = *(void***)h1;
-        ((void(__thiscall*)(void*, void*))vh1[8 / 4])(vh1, (void*)h1);
-    }
-    if (h2 != 0) {
-        void** vh2 = *(void***)h2;
-        ((void(__thiscall*)(void*, void*))vh2[8 / 4])(vh2, (void*)h2);
-    }
-
-    return ((float)((rect[0] >> 8) & 0xffff) * g_c_148f6a0) * 2.0f - 1.0f;
+    if (destSurface)
+        destSurface->Release();
+    if (sourceSurface)
+        sourceSurface->Release();
+    return (float)(unsigned short)(pixels[0] >> 8) * g_c_148f6a0 * 2.0f - 1.0f;
 }
 
 // @ 0x00f67da0
@@ -3894,40 +4133,65 @@ bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapse
     return true;
 }
 
+struct il2c_vc0_s00f6a3a0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc1_s00f6a3a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int);
+};
 // @ 0x00f6a3a0
 bool cTerrainEditor_s00f6_9a30::DrawBrushLayer(u32 param)
 {
-    if (!mTerrainSphere.mpObject)
-        return false;
-    ITerrainSphere* ts = (ITerrainSphere*)mTerrainSphere.mpObject;
-    TE::HeightMap* hm = ((TE::HeightMap*(__thiscall*)(void*))(*(void***)ts)[0xc / 4])(ts);
-    TE::HeightData* hd = hm->mpData;
-    int side = hd->mSide;
-
-    for (int i = 0; i < 6; ++i) {
-        if (!mGPUDirtyFace[i])
-            continue;
-
-        SP::cTextureInstance* tex = mTempExtract.mpTexture;
-        u16* src = hd->mSamples + side * side * i;
-        if ((tex->mFlags & 1) == 0) {
-            IResolver* res = GetResolver();
-            res->Resolve(tex);
+    int v_l28[7];
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 116);
+    if (t1003 != 0) {
+        int t27 = *(int*)((char*)((int)((il2c_vc0_s00f6a3a0*)t1003)->s3()) + 8);
+        int t1037 = *(int*)((char*)t27 + 8);
+        int t1013 = 0;
+        for (;;) {
+            if (*(unsigned char*)((char*)t1002 + t1013 + 120) != 0) {
+                int t1015 = *(int*)((char*)t27 + 8);
+                int t1016 = *(int*)((char*)t1002 + 380);
+                int t1021 = *(int*)((char*)t27 + 16) + (((t1015 * t1015) * t1013) * 2);
+                if ((unsigned char)(*(unsigned char*)((char*)t1016 + 4) & 1) == 0) {
+                    ((il2c_vc1_s00f6a3a0*)(int)SP::TextureManager())->s13(t1016);
+                }
+                int t1031 = *(int*)t1016;
+                if (((int)((rw::graphics::Raster*)t1031)->Lock(2, (unsigned char)0, *(rw::graphics::Raster::Locked*)((unsigned int)&v_l28))) == 0) {
+                    break;
+                }
+                int t1039 = t1037 * t1037;
+                memcpy((void*)(unsigned int)(*(int*)&v_l28), (const void*)t1021, (unsigned int)(t1039 + t1039));
+                ((rw::graphics::Raster*)t1031)->Unlock(*(rw::graphics::Raster::Locked*)((unsigned int)&v_l28));
+                int t1052 = (int)((SP::cTerrainEditor_s00fc1d0*)t1002)->DrawUnitQuad((int)t1013, (unsigned int)t1031, (unsigned int)param);
+                if ((unsigned char)t1052 == (unsigned char)0) {
+                    break;
+                }
+                if (t1013 < 0) {
+                    *(unsigned char*)&mGPUDirtyFace = 0;
+                    *(unsigned char*)((char*)t1002 + 121) = 0;
+                    *(unsigned char*)((char*)t1002 + 122) = 0;
+                    *(unsigned char*)((char*)t1002 + 123) = 0;
+                    *(unsigned char*)((char*)t1002 + 124) = 0;
+                    *(unsigned char*)((char*)t1002 + 125) = 0;
+                } else {
+                    *(unsigned char*)((char*)t1002 + t1013 + 120) = 0;
+                }
+            }
+            t1013 = t1013 + 1;
+            if (t1013 >= 6) {
+                return true;
+                break;
+            }
         }
-
-        rw::graphics::Raster* handle = tex->mRaster;
-        u32 state[7];
-        if (!((LockableRaster*)handle)->Lock(2, 0, state))
-            return false;
-        memcpy((void*)state[0], src, (size_t)(side * side * 2));
-        ((LockableRaster*)handle)->Unlock(state);
-
-        if (!DrawUnitQuad(i, (u32)handle, param))
-            return false;
-
-        mGPUDirtyFace[i] = 0;
+        return false;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00f6a4b0

@@ -12,6 +12,7 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?DoVcallF0@cUICard_s00e1_2f80@@QAEPAUIWindow_s00e1_2f80@@H@Z  00e13390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Expand@cUIMissionCard_s00e1_2f80@@QAEX_N@Z  00e13b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?ResizeToStyle0@CardLayout@@QAEX_N@Z  00e14180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?InitA@CardLayout@@QAEPAU1@XZ  00e141a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?RefreshChildWindows@CardLayout@@QAEXXZ  00e14220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?GetContentWinID@CardLayout@@QAEIXZ  00e14590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateButtonStateA@CardLayout@@QAEXPAUIWindow_s00e1_3b50@@@Z  00e145b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -40,6 +41,7 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  _cSortMissionsByMode@8  00e19dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?CompareWString@@YG_NPAX0@Z  00e19f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?CompareMissionsByDistanceToReference@@YG_NPAUcIObject@@0@Z  00e1a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e1a1a0@@YIIPAUCIndexedArray@@@Z  00e1a1a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a1d0@@@@YAXPAUSortRef@@0USortFwd_s00e1a1d0@@@Z  00e1a1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e14e60@USortFwd_s00e1a1d0@@@@YAXPAUSortRef@@0USortFwd_s00e1a1d0@@@Z  00e1a2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSort_s00e14d90@USortFwd_s00e1a370@@@@YAXPAUSortRef@@0USortFwd_s00e1a370@@@Z  00e1a370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

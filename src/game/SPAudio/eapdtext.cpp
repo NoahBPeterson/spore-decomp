@@ -1210,27 +1210,33 @@ void text_activate(t_text* x, t_glist* glist, int state)
         rtext_activate(r, state);
 }
 
+struct il2c_bf2_s00a50c70 { unsigned f : 2; };
+extern "C" unsigned char g_01554364[];
+extern "C" unsigned char g_01675490[];
 // @ 0x00a50c70
 int text_shouldvis(t_text* x, t_glist* glist)
 {
-    unsigned f = *(unsigned*)((char*)glist + 0x78);
-    do {
-        if ((f & 1) != 0)
-            break;
-        if (x->g_pd == gpCanvasClass) {
-            if ((((int*)x)[0x1e] & 0x100) != 0)
-                break;
-        }
-        else {
-            if (x->g_pd->c_wb != &text_widgetbehavior)
-                break;
-        }
-        if ((char)f >= 0)
+    int t1001 = *(int*)((char*)glist + 120);
+    if ((unsigned char)((unsigned char)t1001 & 1) == 0) {
+        int t1003 = *(int*)(char*)x;
+        do {
+            if (t1003 != (int)(*(int*)g_01675490)) {
+                if (*(int*)((char*)t1003 + 60) != (int)g_01554364) {
+                    continue;
+                }
+            } else {
+                if ((*(int*)((char*)x + 120) & 256) != 0) {
+                    break;
+                }
+            }
+            if ((t1001 & 128) != 0) {
+                if (((il2c_bf2_s00a50c70*)((char*)x + 28))->f != 1) {
+                    break;
+                }
+            }
             return 0;
-        if (((unsigned char)((int*)x)[7] & 3) != 1)
-            break;
-        return 0;
-    } while (0);
+        } while (0);
+    }
     return 1;
 }
 

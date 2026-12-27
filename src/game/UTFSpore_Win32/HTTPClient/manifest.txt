@@ -11,6 +11,7 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?SetURL@RetailHTTPRequest@@QAEXPBD@Z  00942f70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?SetUserAgent@HTTPClient@Internet@EA@@QAEXPBD@Z  00942fb0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?HeaderDestroyRange@@YGXPAUJob@@0@Z  00943420  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ListDestroy@@YIXPAUJobNode@@@Z  00943480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?HeaderDestroyRangeDst@@YAPAUJob@@PAU1@00@Z  00943500  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?assign@?$FixedString@$0EA@@eastl@@QAEPAU12@PBD@Z  00943570  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?insertAtNext@JobList@@QAEXABURetailJob@@@Z  009435b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -20,6 +20,7 @@ extern "C" char g_146c8e4[];
 extern "C" char g_146c8f0[];
 
 #include "EA/IO/StreamAdapter.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/LoadSaveHelp.h"
@@ -84,6 +85,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/SpeciesManagerTypes.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
+#include "SP/cInteractionAgent.h"
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x0059c190
 namespace ba5650 { struct cEmpire; void* FUN_00ba5bc0(cEmpire* empire, int n); }  // 0x00ba5bc0
 struct cCombatant { ~cCombatant(); };                             // 0x00bfcd00
@@ -882,48 +884,69 @@ void cGameBundle::Set12c134(uint32_t a, float f)
     mField134 = f;
 }
 
+extern "C" unsigned char g_015812d0[];
+extern "C" unsigned char g_015812d4[];
+extern "C" unsigned char g_015812d8[];
+extern "C" unsigned char g_015812dc[];
+extern "C" unsigned char g_015812e0[];
 // @ 0x00c35b60
 uint32_t cGameBundle::ComputeState()
 {
-    if (mField130 == 0)
-    {
-        float base = g_Zero15812d0;
-        switch (mField12c)
-        {
-        case 1: base = g_Zero15812d4; break;
-        case 2: base = g_Zero15812d8; break;
-        case 3: base = g_Zero15812dc; break;
-        case 4: base = g_Zero15812e0; break;
+    float t1006, t1007;
+    int t1009;
+    float t1010;
+    int t1011, t1012;
+    if ((int)mField130 == 0) {
+        float t1002 = (float)(*(float*)g_015812d0);
+        switch ((unsigned int)(((int)mField12c - 1))) {
+          case 0:
+            t1002 = (float)(*(float*)g_015812d4);
+            break;
+          case 1:
+            t1002 = (float)(*(float*)g_015812d8);
+            break;
+          case 2:
+            t1002 = (float)(*(float*)g_015812dc);
+            break;
+          case 3:
+            t1002 = (float)(*(float*)g_015812e0);
+            break;
         }
-        float v = mField134;
-        if (base * g_kThreeTenths <= v)
-        {
-            if (base * g_kSixTenths <= v)
-                return 3;
-            return 2;
-        }
-        if (base * g_kTwoHundredths <= v)
-            return 1;
-        return 0;
-    }
-    if (mField124 != 0)
-        return 6;
-    float v = mField134;
-    if (g_f1486110 <= v)
-    {
-        if (g_kTen <= v)
-        {
-            if (g_kTwentyFive <= v)
-            {
-                if (g_kFifty <= v)
-                    return 5;
-                return 4;
+        if (((float)(t1002 * (float)(0.3f))) > mField134) {
+            if (((float)(t1002 * (float)(0.02f))) > mField134) {
+                return (uint32_t)(0);
             }
-            return 3;
+            t1009 = 1;
+            return (uint32_t)(t1009);
         }
-        return 2;
+        if (((float)(t1002 * (float)(0.6f))) > mField134) {
+            t1011 = 2;
+            return (uint32_t)(t1011);
+        }
+        t1012 = 3;
+        return (uint32_t)(t1012);
+    } else {
+        if (mField124 != 0) {
+            return (uint32_t)(6);
+        }
+        if ((float)(5.0f) > mField134) {
+            t1009 = 1;
+            return (uint32_t)(t1009);
+        }
+        if ((float)(10.0f) > mField134) {
+            t1011 = 2;
+            return (uint32_t)(t1011);
+        }
+        if ((float)(25.0f) > mField134) {
+            t1012 = 3;
+            return (uint32_t)(t1012);
+        }
+        int t1019 = 4;
+        if (!((float)(50.0f) > mField134)) {
+            t1019 = 5;
+        }
+        return (uint32_t)(t1019);
     }
-    return 1;
 }
 
 // @ 0x00c35c60
@@ -1499,28 +1522,58 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
   }
 }
 
+extern "C" unsigned char g_013f94d4[];
 // @ 0x00c3e2c0
 void* CCastOwner::Cast(int type)
 {
-    if (type <= 0x11c0ba3) {
-        if (type == 0x11c0ba3) {
-            if (this != 0) return (char*)this + 0x5e8;
-            return 0;
+    int t1011;
+    int il2c_f1 = 0;
+    do {
+        int il2c_f2 = 0;
+        int il2c_f3 = 0;
+        if ((int)type <= 18615203) {
+            if ((int)type != 18615203) {
+                if ((int)type == (-1363986764) || (int)type == (-297840274)) {
+                    return (void*)this;
+                }
+            } else {
+                if ((int)this == 0) {
+                    break;
+                }
+                return (void*)((int)this + 1512);
+            }
+        } else {
+            if ((int)type == (int)g_013f94d4) {
+                il2c_f3 = 1;
+            }
+            if (il2c_f3 == 0) {
+                if ((int)type == 271189018) {
+                    il2c_f2 = 1;
+                }
+            }
         }
-        if (type == (int)0xaeb336b4 || type == (int)0xee3f516e) {
-            return this;
+        if (il2c_f3 == 0) {
+            if (il2c_f2 == 0) {
+                t1011 = (int)((cGameData_s00b1_8460*)this)->AsInterface((unsigned int)type);
+                if (t1011 != 0) {
+                    il2c_f1 = 1;
+                    break;
+                }
+                return (void*)((int)((PropHost_s00c4_1d00*)((int)this + 52))->Get34b((unsigned int)type));
+            }
+            if ((int)this == 0) {
+                break;
+            }
+            return (void*)((int)this + 1284);
         }
-    } else if (type == 0x13f94d4) {
-        if (this != 0) return (char*)this + 0x520;
-        return 0;
-    } else if (type == 0x102a041a) {
-        if (this != 0) return (char*)this + 0x504;
-        return 0;
+        if ((int)this != 0) {
+            return (void*)((int)this + 1312);
+        }
+    } while (0);
+    if (il2c_f1 == 0) {
+        t1011 = 0;
     }
-    void* r = ((cGameData_s00b1_8460*)this)->AsInterface(type);
-    if (r != 0) return r;
-    ((PropHost_s00c4_1d00*)((char*)this + 0x34))->Get34b(type);
-    return 0;
+    return (void*)t1011;
 }
 
 // @ 0x00c3e350
@@ -1646,28 +1699,35 @@ GamePlantObject::GamePlantObject()
     mbFlag71 = true;
 }
 
+extern "C" unsigned char g_0146c100[];
+extern "C" unsigned char g_0146c168[];
+extern "C" unsigned char g_0146c1d0[];
+extern "C" unsigned char g_0146c1ec[];
+extern "C" unsigned char g_0146c1f8[];
+extern "C" unsigned char g_0146c2f4[];
+extern "C" unsigned char g_0146c308[];
+struct C_00a05270_s00c3e700 { void FUN_00a05270(); };
 // @ 0x00c3e700
 void C3e700::f()
 {
-    char* self = (char*)this;
-    char* p34 = self + 0x34;
-    char* p504 = self + 0x504;
-    char* p520 = self + 0x520;
-    *(int*)(self) = 0x146c308;
-    *(int*)(self + 4) = 0x146c2f4;
-    *(int*)(p34) = 0x146c1f8;
-    *(int*)(self + 0x108) = 0x146c1ec;
-    *(int*)(p504) = 0x146c1d0;
-    *(int*)(p520) = 0x146c168;
-    *(int*)(self + 0x5e8) = 0x146c100;
-
-    void* p = *(void**)(self + 0x670);
-    if (p != 0) ((FnA05270*)p)->f();
-    ((FnAbfec0*)(self + 0x5e8))->f();
-    ((cCombatant*)p520)->cCombatant::~cCombatant();
-    ((cInteractionTarget*)p504)->FUN_00ac0520();
-    ((FnC432e0*)p34)->f();
-    ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
+    int t1004 = (int)this;
+    *(int*)t1004 = (int)g_0146c308;
+    *(int*)((char*)t1004 + 4) = (int)g_0146c2f4;
+    *(int*)((char*)(((int)(t1004 + 52)))) = (int)g_0146c1f8;
+    *(int*)((char*)t1004 + 264) = (int)g_0146c1ec;
+    *(int*)((char*)(((int)(t1004 + 1284)))) = (int)g_0146c1d0;
+    *(int*)((char*)(((int)(t1004 + 1312)))) = (int)g_0146c168;
+    *(int*)((char*)t1004 + 1512) = (int)g_0146c100;
+    int* lq1 = (int*)((char*)t1004 + 1648);
+    int t1009 = *lq1;
+    if (t1009 != 0) {
+        ((C_00a05270_s00c3e700*)t1009)->FUN_00a05270();
+    }
+    ((SP::cInteractionAgent*)(((int)(t1004 + 1512))))->SP::cInteractionAgent::~cInteractionAgent();
+    ((cCombatant*)((int)(t1004 + 1312)))->cCombatant::~cCombatant();
+    ((cInteractionTarget*)((int)(t1004 + 1284)))->FUN_00ac0520();
+    ((SP::cLocomotiveObject*)((int)(t1004 + 52)))->SP::cLocomotiveObject::~cLocomotiveObject();
+    ((SP::cGameData_s00b1_81d0*)t1004)->DtorBody();
 }
 
 struct PlantVec3_s00c3_e8e0
@@ -1792,29 +1852,40 @@ void* __cdecl FUN_00c3ea80()
     return &g_168e568;
 }
 
+struct il2c_vc0_s00c3eac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00c3eac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc2_s00c3eac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc3_s00c3eac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int);
+};
 // @ 0x00c3eac0
 void* C3eac0::f(void* other_)
 {
-    char* self = (char*)this;
-    char* other = (char*)other_;
-    *(int*)(self + 0x108) = *(int*)(other + 0x108);
-    *(int*)(self + 0x10c) = *(int*)(other + 0x10c);
-    char* sSub = *(char**)(self + 0x34);
-    *(volatile int*)(self + 0x110) = *(int*)(other + 0x110);
-    memcpy(self + 0x114, other + 0x114, 0x22 * 4);
-
-    char* oSub = *(char**)(other + 0x34);
-    char* oBase = other + 0x34;
-    char* sBase = self + 0x34;
-    typedef void* (__thiscall* G)(void*);
-    typedef void  (__thiscall* S)(void*, void*);
-    void* a = ((G)(*(void**)(oSub + 0x2c)))(oBase);
-    ((S)(*(void**)(sSub + 0x38)))(sBase, a);
-    oSub = *(char**)(other + 0x34);
-    sSub = *(char**)(self + 0x34);
-    void* b = ((G)(*(void**)(oSub + 0x30)))(oBase);
-    ((S)(*(void**)(sSub + 0x3c)))(sBase, b);
-    return self;
+    *(int*)((char*)this + 264) = (int)(((int)(*(int*)((char*)other_ + 264))));
+    *(int*)((char*)this + 268) = (int)(((int)(*(int*)((char*)other_ + 268))));
+    *(int*)((char*)this + 272) = (int)(((int)(*(int*)((char*)other_ + 272))));
+    memcpy((void*)(((int)((int)this + 276))), (const void*)(((int)((int)other_ + 276))), 136);
+    ((il2c_vc1_s00c3eac0*)(((int)(((int)((int)this + 52))))))->s14((int)(((int)((il2c_vc0_s00c3eac0*)(((int)(((int)((int)other_ + 52))))))->s11())));
+    ((il2c_vc3_s00c3eac0*)(((int)(((int)((int)this + 52))))))->s15((int)(((int)((il2c_vc2_s00c3eac0*)(((int)(((int)((int)other_ + 52))))))->s12())));
+    return (void*)this;
 }
 
 // @ 0x00c3f160

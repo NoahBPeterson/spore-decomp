@@ -1635,6 +1635,8 @@ struct CPL {
     void SetFlag(bool value);
     virtual bool func24h();
 };
+class cSPUILayoutManager;
+namespace SPUIHelpers { cSPUILayoutManager * GetLayoutManager(); }
 struct cSPUIPropertyLayout_s0082_8010 { void SetAutoUpdateInterval(float seconds); };
 
 namespace mig599040 {
@@ -1677,45 +1679,107 @@ void cSpaceInventory599040::FUN_00599460()
     ((CPL*)this)->CPL::func24h();
 }
 
+struct il2c_vc0_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+    virtual void s54(int);
+};
+struct il2c_vc2_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s005995d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s005995d0 {
+    virtual void s0();
+};
+struct il2c_vc6_s005995d0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00810620_s005995d0 { int FUN_00810620(unsigned int); };
+struct C_00828250_s005995d0 { bool FUN_00828250(); };
 // @ 0x005995d0
 bool cSpaceInventory599040::FUN_005995d0()
 {
-    bool ok = FUN_00828250();
-    if (!ok)
-        return false;
-
-    void* root = mLayout.FindWindowByID(0, 1);
-    if (root) {
-        ((CPL*)this)->SetFlag(false);
-        if (mpA8) {
-            void** vt = *(void***)mpA8;
-            ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(mpA8, 1, 0);
+    int t1029;
+    int t1003 = (int)this;
+    bool t1007 = ((C_00828250_s005995d0*)this)->FUN_00828250();
+    if (t1007 != 0) {
+        int t1010 = t1003 + 12;
+        int t1012 = (int)((cSPUILayout*)t1010)->FindWindowByID(0, true);
+        if (t1012 != 0) {
+            ((CPL*)t1003)->SetFlag(false);
+            int t1020 = *(int*)&mpA8;
+            if (t1020 != 0) {
+                ((il2c_vc0_s005995d0*)t1020)->s31(1, 0);
+            }
+            ((il2c_vc1_s005995d0*)((int)((C_00810620_s005995d0*)(((int)SPUIHelpers::GetLayoutManager())))->FUN_00810620(95787254)))->s54(t1012);
+            int t1042 = (int)((il2c_vc2_s005995d0*)t1012)->s14();
+            *(float*)((char*)t1003 + 120) = (float)(*(float*)t1042);
+            *(float*)((char*)t1003 + 124) = (float)(*(float*)((char*)t1042 + 4));
+            *(float*)((char*)t1003 + 128) = (float)(*(float*)((char*)t1042 + 8));
+            *(float*)((char*)t1003 + 132) = (float)(*(float*)((char*)t1042 + 12));
+            int t1046 = (int)((cSPUILayout*)t1010)->FindWindowByID(53595150, true);
+            if (t1046 != 0) {
+                int t1052 = (int)((il2c_vc3_s005995d0*)t1046)->s14();
+                *(float*)((char*)t1003 + 136) = (float)(*(float*)t1052);
+                *(float*)((char*)t1003 + 140) = (float)(*(float*)((char*)t1052 + 4));
+                *(float*)((char*)t1003 + 144) = (float)(*(float*)((char*)t1052 + 8));
+                *(float*)((char*)t1003 + 148) = (float)(*(float*)((char*)t1052 + 12));
+            }
+            int t1056 = (int)((cSPUILayout*)t1010)->FindWindowByID(53595151, true);
+            if (t1056 != 0) {
+                int t1062 = (int)((il2c_vc4_s005995d0*)t1056)->s14();
+                *(float*)((char*)t1003 + 152) = (float)(*(float*)t1062);
+                *(float*)((char*)t1003 + 156) = (float)(*(float*)((char*)t1062 + 4));
+                *(float*)((char*)t1003 + 160) = (float)(*(float*)((char*)t1062 + 8));
+                *(float*)((char*)t1003 + 164) = (float)(*(float*)((char*)t1062 + 12));
+            }
         }
-        cSPUILayoutManager599040* manager = (cSPUILayoutManager599040*)SPUIHelpers::GetLayoutManager();
-        void* world = manager->GetWorldMainWindow(0x5b598f6);
-        ((void(__thiscall*)(void*, void*))(*(void***)world)[0xd8 / 4])(world, root);
-
-        mArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)root)[0x38 / 4])(root));
-
-        void* titleWindow = mLayout.FindWindowByID(0x331cc0e, 1);
-        if (titleWindow)
-            mTitleArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)titleWindow)[0x38 / 4])(titleWindow));
-
-        void* descWindow = mLayout.FindWindowByID(0x331cc0f, 1);
-        if (descWindow)
-            mDescriptionArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)descWindow)[0x38 / 4])(descWindow));
+        int t1066 = (int)((cSPUILayout*)t1010)->FindWindowByID(109106496, true);
+        int t1069 = *(int*)&mpA8;
+        if (t1066 != t1069) {
+            if (t1066 != 0) {
+                ((il2c_vc5_s005995d0*)t1066)->s0();
+            }
+            *(int*)&mpA8 = t1066;
+            if (t1069 != 0) {
+                ((il2c_vc6_s005995d0*)t1069)->s1();
+            }
+        }
     }
-
-    void* window = mLayout.FindWindowByID(0x680d540, 1);
-    void* old = mpA8;
-    if (window != old) {
-        if (window)
-            ((void(__thiscall*)(void*))(*(void***)window)[0])(window);
-        mpA8 = window;
-        if (old)
-            ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
-    }
-    return ok;
+    return t1007;
 }
 
 class IWindow599040 { public: void* unused; };
@@ -1795,7 +1859,7 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x00597650
 // @ 0x005976d0
 // @ 0x00597910
-// @ 0x00597a20
+// 0x00597a20
 // @ 0x00597b80
 // @ 0x00597e00
 

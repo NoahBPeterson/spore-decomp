@@ -4,9 +4,12 @@
 ../src/game/Spui/SPUIPopupMenu.cpp  ?SomeFunc@cSPUIPopupMenuItemWin@@QAEXXZ  0081ae40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?OnMouseWheel@cSPUIPopupMenuScrollButton@@QAEXMMHH@Z  0081af30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?OnFocusAcquired@cSPUIPopupMenuScrollButton@@QAEXHH@Z  0081afb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPopupMenu.cpp  ?OnDetach@cSPUIPopupMenuWin@@QAEXXZ  0081b510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?FindChild@cSPUIPopupMenuWin@@QAEPAXH@Z  0081b750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?RemoveChild@cSPUIPopupMenuWin@@QAEXH@Z  0081b7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?HideMenuItems@cSPUIPopupMenuWin@@QAEX_N0@Z  0081b8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPopupMenu.cpp  ?Method@C1@@QAE_NPAH@Z  0081bce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUIPopupMenu.cpp  ?Method2@C2@@QAE_NHPAUEvt@@@Z  0081bd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?OnMenuItemSelected@cSPUIPopupMenuWin@@QAEXPAV1@PAVcSPUIPopupMenuItemWin@@@Z  0081bef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?Update@cAutoPropertyBaseLink@@QAEXPAX@Z  0081bfb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?OnAttach@cSPUIPopupMenuWin@@QAEXXZ  0081c9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

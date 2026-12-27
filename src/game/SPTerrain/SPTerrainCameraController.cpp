@@ -806,31 +806,51 @@ bool SP::cTerrainCameraController::HandleMouse(float, float, int)
 {
   return false;
 }
+namespace SP { class cTerrainSphere; }
+namespace SP { SP::cTerrainSphere * ActiveTerrainSphere(); }
 
+extern "C" unsigned char g_0167bd60[];
+extern "C" unsigned char g_0167bd64[];
+extern "C" unsigned char g_0167bd68[];
+extern "C" unsigned char g_0167bd6c[];
+struct il2c_Vf_s00b10200 { float x, y, z; };
 // @ 0x00b10200
 float* cTerrainCameraController_s00b1_0200::FUN_00b10200()
 {
-    if ((gCurrentOffset.lazyInitFlag & 1) == 0)
-        gCurrentOffset.lazyInitFlag |= 1;
-    float s = m28;
-    float x = m54, y = m58, z = m5c;
-    gCurrentOffset.x = x * s;
-    gCurrentOffset.y = y * s;
-    gCurrentOffset.z = z * s;
-    return &gCurrentOffset.x;
+    il2c_Vf_s00b10200 il2c_v0;
+    if ((unsigned char)((unsigned char)(*(unsigned char*)g_0167bd6c) & (unsigned char)1) == (unsigned char)0) {
+        *(int*)g_0167bd6c = (int)((int)(*(int*)g_0167bd6c) | 1);
+    }
+    float t1002 = m28;
+    il2c_v0.x = (float)m54;
+    il2c_v0.y = (float)m58;
+    il2c_v0.z = (float)m5c;
+    *(float*)g_0167bd60 = (float)(il2c_v0.x * t1002);
+    *(float*)g_0167bd64 = (float)(il2c_v0.y * t1002);
+    *(float*)g_0167bd68 = (float)(il2c_v0.z * t1002);
+    return (float*)g_0167bd60;
 }
 
+extern "C" unsigned char g_0167bd70[];
+extern "C" unsigned char g_0167bd74[];
+extern "C" unsigned char g_0167bd78[];
+extern "C" unsigned char g_0167bd7c[];
+struct il2c_Vf_s00b10260 { float x, y, z; };
 // @ 0x00b10260
 float* cTerrainCameraController_s00b1_0200::FUN_00b10260()
 {
-    if ((gTargetOffset.lazyInitFlag & 1) == 0)
-        gTargetOffset.lazyInitFlag |= 1;
-    float s = m30;
-    float x = m6c, y = m70, z = m74;
-    gTargetOffset.x = x * s;
-    gTargetOffset.y = y * s;
-    gTargetOffset.z = z * s;
-    return &gTargetOffset.x;
+    il2c_Vf_s00b10260 il2c_v0;
+    if ((unsigned char)((unsigned char)(*(unsigned char*)g_0167bd7c) & (unsigned char)1) == (unsigned char)0) {
+        *(int*)g_0167bd7c = (int)((int)(*(int*)g_0167bd7c) | 1);
+    }
+    float t1002 = m30;
+    il2c_v0.x = (float)m6c;
+    il2c_v0.y = (float)m70;
+    il2c_v0.z = (float)m74;
+    *(float*)g_0167bd70 = (float)(il2c_v0.x * t1002);
+    *(float*)g_0167bd74 = (float)(il2c_v0.y * t1002);
+    *(float*)g_0167bd78 = (float)(il2c_v0.z * t1002);
+    return (float*)g_0167bd70;
 }
 
 // @ 0x00b102c0

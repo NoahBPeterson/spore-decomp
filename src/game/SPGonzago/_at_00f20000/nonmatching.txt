@@ -3,7 +3,6 @@
 00f29170  0  other: moved from match/slices/s00f28680/s00f28680.cpp
 00f29330  0  other: moved from match/slices/s00f28680/s00f28680.cpp
 00f2a6a0  951  FIXED vector lives at +0x4cc (was +0x4d0); added the initial erase(begin,end); restored the mode 1/2/4/5 switch and the insert(end)/push_back thiscall calls; equiv WEAK (221 valid, 55.0% coverage, no mismatch). flags /O2 /MD /Gy /TP
-00f2aac0  0  other: moved from match/slices/s00f2a490/s00f2a490.cpp
 00f2ae60  0  other: moved from match/slices/s00f2a490/s00f2a490.cpp
 00f21a90  0  other: moved from match/slices/s00f21850/s00f21850.cpp
 00f21d30  55  other: moved from match/slices/s00f21850/s00f21850.cpp; this file's build gives 249 bytes where the slice's gave 304 (ICF/codegen differs in the larger TU); removed its manifest row so the byte-exact gate passes.
@@ -19,9 +18,7 @@
 00f2bd50  537  complete (XML export of model assets); string/writer temp layout and short-circuit shape differ
 00f2c070  570  complete (resolve keys through browser, rewrite refs); inline map/vector code differs (760 vs 700 bytes)  ; difftest WEAK (operator_delete__ mapped; 18.5% coverage, browser Resolve rarely succeeds)
 00f2c470  ?FUN_00f2c470@@YIXPAUCtx2c60@@@Z  diff=287  scenario resource copy/serialize; complete, smaller than original (347). Three eastl append/insert helper call sites now used instead of the original inlined resize+copy chains; remaining diff is register allocation and the inlined-vs-called eastl growth paths. [equiv: FAIL]
-00f2c5d0  0  other: moved from match/slices/s00f2c470/s00f2c470.cpp
 00f2c6a0  0  other: moved from match/slices/s00f2c470/s00f2c470.cpp
-00f2d330  0  other: moved from match/slices/s00f2c470/s00f2c470.cpp
 00f2dde0  0  other: moved from match/slices/s00f2d680/s00f2d680.cpp
 00f2df80  0  other: moved from match/slices/s00f2d680/s00f2d680.cpp
 00f2e5d0  0  other: moved from match/slices/s00f2d680/s00f2d680.cpp

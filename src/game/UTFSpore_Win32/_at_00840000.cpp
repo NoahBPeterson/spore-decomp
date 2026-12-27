@@ -624,38 +624,102 @@ int __stdcall FUN_00847950(HINSTANCE hInstance, void* p2, LPCSTR name, WNDCLASSE
     return 0;
 }
 
+struct il2c_vc0_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+    virtual int s37();
+};
+struct il2c_vc1_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual int s25();
+};
+struct il2c_vc2_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual int s25();
+};
+struct il2c_vc3_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc4_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual int s25();
+};
+struct il2c_vc5_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual int s25();
+};
+struct il2c_vc6_s0084a230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+extern "C" void __stdcall FUN_012094e6(unsigned int, unsigned int);
+extern "C" void __stdcall FUN_012094ec(unsigned int, unsigned int, unsigned int);
+extern "C" int __stdcall FUN_012094f2(unsigned int);
 // @ 0x0084a230
 void IMEServerWin32::SetEnabled(bool b)
 {
-    if (mbEnabled != b) {
-        mbEnabled = b;
-        if (b == false) {
-            if (mpCanvas != 0) {
-                if (mpCanvas->c25() != 0) {
-                    IMECompositionTarget* q = (IMECompositionTarget*)mpCanvas->c25();
-                    q->q11((void*)((char*)this + 0xbc), 0x1ee100c, 0xffffd8f1);
+    unsigned char t1001 = (unsigned char)((unsigned char)b);
+    if (*(unsigned char*)&mbEnabled != t1001) {
+        *(unsigned char*)&mbEnabled = (unsigned char)t1001;
+        if (t1001 != 0) {
+            if (*(int*)&mhWnd == 0) {
+                int t1006 = *(int*)&mpCanvas;
+                if (t1006 != 0) {
+                    *(int*)&mhWnd = ((int)((il2c_vc0_s0084a230*)t1006)->s37());
                 }
             }
-            mhWnd = 0;
-        } else {
-            if (mhWnd == 0) {
-                if (mpCanvas != 0)
-                    mhWnd = mpCanvas->c37();
-            }
-            if (mpCanvas != 0) {
-                if (mpCanvas->c25() != 0) {
-                    IMECompositionTarget* q = (IMECompositionTarget*)mpCanvas->c25();
-                    q->q09((void*)((char*)this + 0xbc), 0x1ee100c);
+            int t1012 = *(int*)&mpCanvas;
+            if (t1012 != 0) {
+                if (((int)((il2c_vc1_s0084a230*)t1012)->s25()) != 0) {
+                    int t1021 = (int)((int)this + 188); int& ax1 = t1021;
+                    ((il2c_vc3_s0084a230*)((int)((il2c_vc2_s0084a230*)(((int)(*(int*)&mpCanvas))))->s25()))->s9((int)ax1, 32378892);
                 }
             }
-            if (mD0 == 0)
-                mD0 = FUN_008d3110();
-            HIMC h = ImmGetContext(mhWnd);
-            if (h != 0) {
-                ImmGetConversionStatus(h, (LPDWORD)((char*)this + 0xc4), (LPDWORD)((char*)this + 0xc8));
-                ImmReleaseContext(mhWnd, h);
+            if (*(int*)&mD0 == 0) {
+                *(int*)&mD0 = (int)((int(__cdecl*)(...))&FUN_008d3110)();
+            }
+            int t1035 = (int)FUN_012094f2((unsigned int)(((int)(*(int*)&mhWnd))));
+            if (t1035 == 0) {
+                return;
+            }
+            FUN_012094ec(t1035, (unsigned int)((int)this + 196), (unsigned int)((int)this + 200));
+            FUN_012094e6((unsigned int)(((int)(*(int*)&mhWnd))), t1035);
+            return;
+        }
+        int t1050 = *(int*)&mpCanvas;
+        if (t1050 != 0) {
+            if (((int)((il2c_vc4_s0084a230*)t1050)->s25()) != 0) {
+                int t1059 = (int)((int)this + 188); int& ax2 = t1059;
+                ((il2c_vc6_s0084a230*)((int)((il2c_vc5_s0084a230*)(((int)(*(int*)&mpCanvas))))->s25()))->s11((int)ax2, 32378892, (int)((-9999)));
             }
         }
+        *(int*)&mhWnd = 0;
     }
 }
 

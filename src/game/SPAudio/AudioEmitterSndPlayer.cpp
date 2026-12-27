@@ -353,7 +353,8 @@ typedef char sizeof_check_VoiceTemplateBinding[(sizeof(VoiceTemplateBinding) == 
 struct BitGetter {
     uint8_t* mpBitBuffer;   // 0x00
     uint32_t mBitPosition;  // 0x04
-    uint32_t GetBits(uint32_t n);
+    // noinline: retail calls it from 0x011376d0, whose register use depends on seeing this body.
+    __declspec(noinline) uint32_t GetBits(uint32_t n);
 };
 
 struct PlugInConfigVector {
@@ -596,24 +597,86 @@ struct ResourceHandle {
     }
 };
 
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00a10ef0
 uint32_t BitGetter::GetBits(uint32_t n)
 {
-    uint32_t result = 0;
-    if (n > 0) {
+    int t1003 = (int)this;
+    int t1028 = 0;
+    if ((unsigned int)n > 0) {
         do {
-            uint32_t pos = mBitPosition;
-            uint32_t avail = 8 - (pos & 7);
-            uint32_t take = avail;
-            if (take > n)
-                take = n;
-            uint8_t b = mpBitBuffer[pos >> 3];
-            result = ((b >> (8 - (pos & 7) - take)) & ((1u << take) - 1)) | (result << take);
-            mBitPosition = pos + take;
-            n -= take;
+            int t1008 = mBitPosition;
+            int t1009 = mBitPosition;
+            t1009 = t1009 & 7;
+            int t1011 = mBitPosition;
+            t1011 = (unsigned int)t1011 >> 3;
+            int t1013 = 8;
+            t1013 = t1013 - t1009;
+            if ((unsigned int)t1013 > n) t1013 = (int)n;
+            int t1019 = *(unsigned char*)((char*)(*(int*)&mpBitBuffer) + t1011);
+            t1019 = (unsigned int)t1019 >> (unsigned char)((unsigned char)((unsigned char)8 - (unsigned char)(hs_bind(t1009))) - (unsigned char)t1013);
+            int t1022 = t1013;
+            int t1023 = 1;
+            t1023 = t1023 << t1022;
+            t1008 = t1008 + t1013;
+            int t1026 = t1023 - 1;
+            t1026 = t1019 & t1026;
+            t1022 = t1028 << t1022;
+            t1028 = t1026 | t1022;
+            n = (int)(n - t1013);
+            mBitPosition = t1008;
+            mBitPosition = t1008;
         } while (n != 0);
     }
-    return result;
+    return (uint32_t)(t1028);
+}
+
+// The part of rw::audio::core::SndPlayer1 (plugins/sndplayer1.cpp) that the header reader below uses. The reader
+// is here because it only matches where the bit reader's body is visible.
+namespace rw { namespace audio { namespace core {
+class SndPlayer1 {
+public:
+    char m_pad00[0x58];
+    char* mpRequestExternal;                  // +0x58
+    char m_pad5c[0x1c4 - 0x5c];
+    unsigned short mRequestInternalOffset;    // +0x1c4
+    void FUN_011376d0(int index, int header);
+};
+} } }
+
+// The two records the header reader fills, as it sees them: RequestExternal and RequestInternal.
+struct SndInfo_s011376d0 { int pad0[2]; int mDataOffset; int mLoopOffset; int mLoopStart; char pad14[0x34]; unsigned char mCodec; char mLayout; char pad4a[6]; };
+struct VoiceInfo_s011376d0 { int pad0[4]; float mSampleRate; int mSampleCount; int mLoop; char pad1c[0xf]; char mChannels; int pad2c; };
+
+// @ 0x011376d0
+// Reads a sound's header bits into the request's two records.
+void rw::audio::core::SndPlayer1::FUN_011376d0(int index, int header)
+{
+    VoiceInfo_s011376d0* const v = (VoiceInfo_s011376d0*)((char*)this + mRequestInternalOffset) + index;
+    SndInfo_s011376d0* const re = (SndInfo_s011376d0*)mpRequestExternal + index;
+    BitGetter bits;
+    bits.mpBitBuffer = (uint8_t*)header;
+    bits.mBitPosition = 0;
+    bits.GetBits(4);
+    re->mCodec = (unsigned char)bits.GetBits(4);
+    v->mChannels = (char)(bits.GetBits(6) + 1);
+    v->mSampleRate = (float)bits.GetBits(0x12);
+    re->mLayout = (char)bits.GetBits(2);
+    const char looped = (char)bits.GetBits(1);
+    v->mSampleCount = bits.GetBits(0x1d);
+    if (looped != 0)
+        v->mLoop = bits.GetBits(0x20);
+    else
+        v->mLoop = -1;
+    if (re->mLayout == 2)
+        re->mLoopStart = bits.GetBits(0x20);
+    if (looped != 0) {
+        if (re->mLayout == 1 || (re->mLayout == 2 && v->mLoop >= re->mLoopStart))
+            re->mLoopOffset = bits.GetBits(0x20);
+        else
+            re->mLoopOffset = 0;
+    }
+    re->mDataOffset = (bits.mBitPosition >> 3) + header;
 }
 
 // @ 0x00a10f70
@@ -1264,73 +1327,70 @@ bool EmitterSndPlayer::Load()
     return true;
 }
 
+namespace {
+// A vector and the listener's axes, as the listener query writes them.
+struct EmitterVector {
+    float x, y, z;
+    __forceinline EmitterVector() {}
+    __forceinline EmitterVector(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct ListenerMatrix { float m[9]; };
+__forceinline float Magnitude(const EmitterVector& v) { return SqrtFloat(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+__forceinline EmitterVector ToListenerSpace(const ListenerMatrix& axes, const EmitterVector& v)
+{
+    return EmitterVector(v.x * axes.m[0] + v.y * axes.m[3] + v.z * axes.m[6],
+                         v.x * axes.m[1] + (v.y * axes.m[4] + v.z * axes.m[7]),
+                         v.x * axes.m[2] + (v.y * axes.m[5] + v.z * axes.m[8]));
+}
+__forceinline void ClearFlags(uint32_t& flags, uint32_t mask) { flags &= ~mask; }
+}  // namespace
+
+// Hands the emitter's position to the voices: distance and attenuation from its own listener, then angle, near ratio and
+// far ratio from listener 1.
 // @ 0x00a12770
 bool EmitterSndPlayer::CommitPosition(float* pos)
 {
-    const uint32_t keep = ~0x40u;
-    mDirtyFlags &= ~0x30u;
-    mDirtyFlags &= keep;
-    mFlags &= keep;
+    ClearFlags(mDirtyFlags, 0x30);
+    ClearFlags(mDirtyFlags, 0x40);
+    ClearFlags(mFlags, 0x40);
 
     AudioSystemAT* sys = GetSystemAT();
     if (!sys) return false;
 
-    float lp[3];        // listener position
-    float lr[3];        // rotated listener->source offset
-    float lm[9];        // listener basis
-    float dist;
-
-    sys->GetListenerPositionAndOrientation(mListenerIndex, lp, lm);
-
-    float dx = pos[0] - lp[0];
-    float dy = pos[1] - lp[1];
-    float dz = pos[2] - lp[2];
-
-    lr[0] = dz * lm[6] + dy * lm[3] + dx * lm[0];
-    lr[1] = dz * lm[7] + dy * lm[4] + dx * lm[1];
-    lr[2] = dz * lm[8] + dy * lm[5] + dx * lm[2];
-
-    dist = SqrtFloat(lr[2] * lr[2] + lr[1] * lr[1] + lr[0] * lr[0]);
-    SetDistance(dist);
+    EmitterVector listener;
+    ListenerMatrix axes;
+    sys->GetListenerPositionAndOrientation(mListenerIndex, &listener.x, axes.m);
+    const EmitterVector offset(pos[0] - listener.x, pos[1] - listener.y, pos[2] - listener.z);
+    EmitterVector local = ToListenerSpace(axes, offset);
+    float distance = Magnitude(local);
+    SetDistance(distance);
 
     if (mFlags & 0x100u) {
-        dist = ComputeGainAttenuation(dist, mRolloff, mMinDistance, mMaxDistance);
-        if (mDistanceAttenuation == dist)
+        distance = ComputeGainAttenuation(distance, mRolloff, mMinDistance, mMaxDistance);
+        if (mDistanceAttenuation == distance)
             mDirtyFlags &= ~0x80u;
         else
             mDirtyFlags |= 0x80u;
-        mDistanceAttenuation = dist;
+        mDistanceAttenuation = distance;
     }
 
-    sys->GetListenerPositionAndOrientation(1, lp, lm);
+    sys->GetListenerPositionAndOrientation(1, &listener.x, axes.m);
+    const EmitterVector mainOffset(pos[0] - listener.x, pos[1] - listener.y, pos[2] - listener.z);
+    local = ToListenerSpace(axes, mainOffset);
+    distance = Magnitude(local);
 
-    dx = pos[0] - lp[0];
-    dy = pos[1] - lp[1];
-    dz = pos[2] - lp[2];
-
-    lr[0] = dy * lm[3] + dz * lm[6] + dx * lm[0];
-    lr[1] = dy * lm[4] + dz * lm[7] + dx * lm[1];
-    lr[2] = dy * lm[5] + dz * lm[8] + dx * lm[2];
-
-    dist = SqrtFloat(lr[2] * lr[2] + lr[1] * lr[1] + lr[0] * lr[0]);
-
-    float angle = Atan2Float(lr[0], lr[1]);
+    float angle = Atan2Float(local.x, local.y);
     if (angle < 0.0f) angle += kTwoPi;      // wrap to [0, 2pi)
     mVoiceContainer.AsCanonical()->SetProperty(0x4a77693au, angle * kRadToDeg);
+    mVoiceContainer.AsCanonical()->SetProperty(0x6eb7a717u, distance < mMinDistance ? distance / mMinDistance : 1.0f);
 
-    float atten = mMinDistance;
-    mVoiceContainer.AsCanonical()->SetProperty(
-        0x6eb7a717u, dist < atten ? dist / atten : 1.0f);
-
-    if (mNumChannels > 1) {
-        float eff = mMaxDistance;
-        if (atten != eff) {
-            float v = eff;
-            if (atten > dist) v = atten;
-            else if (!(dist > eff)) v = dist;
-            mVoiceContainer.AsCanonical()->SetProperty(
-                0xce78d695u, 1.0f - (v - atten) / (eff - atten));
-        }
+    if (mNumChannels > 1 && mMaxDistance != mMinDistance) {
+        float reach = mMaxDistance;
+        if (mMinDistance > distance)
+            reach = mMinDistance;
+        else if (!(distance > reach))
+            reach = distance;
+        mVoiceContainer.AsCanonical()->SetProperty(0xce78d695u, 1.0f - (reach - mMinDistance) / (mMaxDistance - mMinDistance));
     }
 
     return true;

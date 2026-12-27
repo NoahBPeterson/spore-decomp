@@ -2576,11 +2576,22 @@ void TableRow::Build(Table* pTable)
 // @ 0x008f1850
 void Table::Dispose()
 {
-    EA::XHTML::Layout::copy_Rec20(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
-    mCols.mpEnd -= (mCols.mpEnd - mCols.mpBegin);
-    memcpy(mRows.mpBegin, mRows.mpEnd, 0);
-    mRows.mpEnd -= (mRows.mpEnd - mRows.mpBegin);
-    Item::Dispose();
+    char* il2c_e0;
+    int t1004 = *(int*)((char*)this + 216);
+    int t1006 = *(int*)((char*)this + 220);
+    copy_Rec20((TableColumn*)t1006, (TableColumn*)t1006, (TableColumn*)t1004);
+    int t1017 = (t1006 - t1004) / (-20);
+    int t1018 = t1017 + (t1017 * 4);
+    int t1019 = t1018 + t1018;
+    *(int*)((char*)this + 220) += (t1019 + t1019);
+    il2c_e0 = (char*)this + 236;
+    int t1021 = *(int*)(il2c_e0 + 4);
+    int t1022 = *(int*)il2c_e0;
+    memcpy((void*)t1022, (const void*)t1021, (unsigned int)(*(int*)((char*)this + 240) - t1021));
+    int t1030 = -((t1021 - t1022) >> 2);
+    int t1031 = t1030 + t1030;
+    *(int*)((char*)this + 240) += (t1031 + t1031);
+    ((EA::XHTML::Layout::Item*)this)->Dispose();
 }
 
 // @ 0x008f18c0

@@ -707,30 +707,34 @@ extern "C" CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this) throw(...
 // @ 0x00ff34c0
 extern "C" CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx, float radius) throw(...)
 {
-    ecx_this->mId = -1;
-    ecx_this->mOwner = 0x53dbcf2;
-    _mm_store_ss((float*)&ecx_this->mRadius, _mm_load_ss(&radius));
-    ecx_this->mEntries = 0;
-    ecx_this->mEntriesEnd = 0;
-    ecx_this->mEntriesCap = 0;
-    ecx_this->mTallyA = 0;
-    ecx_this->mTallyB = 0;
-    ecx_this->mV28.mBegin = 0;
-    ecx_this->mV28.mEnd = 0;
-    ecx_this->mV28.mCap = 0;
-    ecx_this->mV3C.mBegin = 0;
-    ecx_this->mV3C.mEnd = 0;
-    ecx_this->mV3C.mCap = 0;
-
-    ((D_004548d0*)ecx_this)->FUN_004548d0(0x10);
-    u32 off = 0;
+    float t1000;
+    int t1003 = (int)ecx_this;
+    char* op1 = (char*)t1003 + 20;
+    *(int*)op1 = (int)((-1));
+    *(int*)(op1 + 4) = 87932146;
+    *(float*)(op1 + 8) = radius;
+    int t1005 = 0;
+    *(int*)t1003 = t1005;
+    *(int*)((char*)t1003 + 4) = t1005;
+    *(int*)((char*)t1003 + 8) = t1005;
+    char* il2c_mp1 = (char*)t1003 + 32;
+    *(int*)il2c_mp1 = t1005;
+    *(int*)(il2c_mp1 + 4) = t1005;
+    *(int*)(il2c_mp1 + 8) = t1005;
+    *(int*)(il2c_mp1 + 12) = t1005;
+    *(int*)(il2c_mp1 + 16) = t1005;
+    char* il2c_mp2 = (char*)t1003 + 60;
+    *(int*)il2c_mp2 = t1005;
+    *(int*)(il2c_mp2 + 4) = t1005;
+    *(int*)(il2c_mp2 + 8) = t1005;
+    ((D_004548d0*)ecx_this)->FUN_004548d0(16);
+    int t1009 = 0;
     do {
-        *(u32*)((char*)ecx_this->mEntries + off) = 0xffffffff;
-        off += 0xc;
-    } while (off < 0xc0);
-
-    ecx_this->mId = ((PlanetObj*)SP::StarManager())->AllocID(0);
-    return ecx_this;
+        *(int*)((char*)t1009 + ((int)(*(int*)t1003))) = (int)((-1));
+        t1009 = t1009 + 12;
+    } while ((unsigned int)t1009 < 192);
+    *(int*)((char*)t1003 + 20) = ((int)((PlanetObj*)((int)SP::StarManager()))->AllocID((char)t1005));
+    return (CitySummary*)t1003;
 }
 
 // @ 0x00ff3540

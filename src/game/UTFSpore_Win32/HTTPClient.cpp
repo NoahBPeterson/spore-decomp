@@ -1556,16 +1556,51 @@ void __stdcall HeaderDestroyRange(Job* first, Job* last)
     }
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s00943480 {
+    __forceinline int il2c_release4_s00943480() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s00943480();
+};
+struct il2c_vc1_s00943480 {
+    __forceinline int il2c_release4_s00943480() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc1_s00943480();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x00943480
 void __fastcall ListDestroy(JobNode* head)
 {
-    JobNode* n = head->mpNext;
-    while (n != head) {
-        JobNode* next = n->mpNext;
-        ReleaseRefCountedObj(n->mData.mpResponse.mpObject);
-        ReleaseRefCountedObj(n->mData.mpRequest.mpObject);
-        operator delete[](n);
-        n = next;
+    int t1004 = *(int*)&head->mpNext;
+    if (t1004 != (int)head) {
+        do {
+            int t1007 = t1004;
+            t1004 = *(int*)t1004;
+            if (((int)(*(int*)((char*)t1007 + 44))) != 0) {
+                ((il2c_vc0_s00943480*)(((int)(*(int*)((char*)t1007 + 44)))))->il2c_release4_s00943480();
+            }
+            if (((int)(*(int*)((char*)t1007 + 36))) != 0) {
+                ((il2c_vc1_s00943480*)(*(int*)((char*)t1007 + 36)))->il2c_release4_s00943480();
+            }
+            operator delete[]((void *)t1007);
+        } while (t1004 != (int)head);
     }
 }
 

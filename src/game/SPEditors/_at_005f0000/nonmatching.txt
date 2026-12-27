@@ -1,5 +1,2 @@
 # va  diff-bytes  reason
-005fdbb0  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 203, retail 197
-005fdeb0  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 92, retail 106
 005fdf40  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 284, retail 268
-005fe050  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 383, retail 372

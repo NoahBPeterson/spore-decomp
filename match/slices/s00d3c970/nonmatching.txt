@@ -1,2 +1,1 @@
 00d3cdc0  1112  SignalCreatureEvent: complete (76/76 calls, 75 direct targets in order, all constants); diff from float-cast spill ([esp+0x10]) regalloc and local layout
-00d3d4f0  556  Fn_00d3d4f0 (__stdcall, 5 args): all calls/constants/vtable slots match; diff is vector-math regalloc (`pos + unit*scale` stores interleaved) and re-pushed args. equiv WEAK 191 valid, 47.8% cov (module flags; default /fp:fast absence makes sqrtf import a false FAIL)

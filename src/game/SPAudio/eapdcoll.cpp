@@ -194,7 +194,30 @@ struct CollTableAllocator {
     ~CollTableAllocator();                                        // 0xa67d30
 };
 
-struct CollLookupKey;
+// What the table is searched by: an unlinked list node with the key atom, the start of a CollNode.
+struct CollLookupKey {
+    CollNode* mPrev;
+    CollNode* mNext;
+    Atom      mKey;
+
+    CollLookupKey(const Atom& key)
+    {
+        mPrev = mNext = 0;
+        mKey = key;
+    }
+};
+
+// What the table stores: a CollNode without its hash chain.
+struct CollEntry {
+    CollLookupKey mKey;
+    uint32_t      mCount;
+    void*         mData;
+
+    CollEntry(const CollLookupKey& key, uint32_t count, void* data) : mKey(key), mCount(count), mData(data) {}
+};
+
+struct UniqueKeysTag {};   // the empty tag eastl::hashtable passes to its unique-key insert
+
 class CollTable {
 public:
     uint32_t           mReserved0;                                // +0x00
@@ -238,7 +261,8 @@ public:
     CollNode*  AllocNode(CollNode* src);                          // 0xa57aa0
     void       FreeList(CollNode** v, unsigned n);                // 0xa57af0
     Pair       EraseNode(Pair it);                                // 0xa583e0
-    InsResult  InsertIns(CollNode* key, unsigned unused); // 0xa58480
+    CollNode*  End() { return mBuckets[mBucketCount]; }
+    InsResult  InsertIns(const CollEntry& entry, UniqueKeysTag);  // 0xa58480
 };
 
 struct FixedVectorBuffer {
@@ -482,8 +506,9 @@ NOINLINE bool CollReadClassNew()
 
 // @ 0x00a58480
 namespace EA { namespace Audio { namespace Eapd {
-InsResult CollTable::InsertIns(CollNode* key, unsigned)
+InsResult CollTable::InsertIns(const CollEntry& entry, UniqueKeysTag)
 {
+    CollNode* const key = (CollNode*)&entry;
     const unsigned h = HashOf(key);
     const unsigned nCount = mBucketCount;
     unsigned b = h % nCount;
@@ -700,33 +725,40 @@ NOINLINE bool CollRecv::Init(unsigned a, unsigned b, void* alloc)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+static __forceinline void ReportFull(const Atom& key)
+{
+    char text[30];
+    atom_string(reinterpret_cast<const t_atom*>(&key), text, sizeof(text));
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a58ba0
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
 {
-    if (count <= mMaxB) {
-        const Pair p = mTable.Lookup(reinterpret_cast<const CollLookupKey&>(key));
-        if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
-            CollNode* n = p.node;
-            n->mCount = count;
-            memcpy(n->mData, data, count * 12);
-            return;
-        }
-        if (mTable.mElems != mMaxA) {
-            CollNode* n = static_cast<CollNode*>(mPool.Alloc());
-            memcpy(n, data, count * 12);
-            InsResult ins;
-            ins = mTable.InsertIns(reinterpret_cast<CollNode*>(&key), 0);
-            CollList* head = &mList;
-            n->mPrev = reinterpret_cast<CollNode*>(head->prev);
-            n->mNext = reinterpret_cast<CollNode*>(head);
-            head->prev->next = reinterpret_cast<CollList*>(n);
-            head->prev = reinterpret_cast<CollList*>(n);
-            return;
-        }
+    const CollLookupKey lookupKey(key);
+    const Pair found = mTable.Lookup(lookupKey);
+    if (count > mMaxB) {
+        ReportFull(key);
+    } else if (found.node != mTable.End()) {
+        found.node->mCount = count;
+        memcpy(found.node->mData, data, count * sizeof(Atom));
+    } else if (mTable.mElems == mMaxA) {
+        ReportFull(key);
+    } else {
+        void* const atoms = mPool.Alloc();
+        memcpy(atoms, data, count * sizeof(Atom));
+        const InsResult inserted = mTable.InsertIns(CollEntry(lookupKey, count, atoms), UniqueKeysTag());
+
+        // Append the new node to the list that keeps the keys in order.
+        CollList* const node = reinterpret_cast<CollList*>(inserted.node);
+        CollList* const head = &mList;
+        node->prev = mList.prev;
+        node->next = head;
+        head->prev = node;
+        node->prev->next = node;
     }
-    Atom out;
-    atom_string(reinterpret_cast<const t_atom*>(&key), reinterpret_cast<char*>(&out), 0x1e);
 }
 }}}  // namespace EA::Audio::Eapd
 

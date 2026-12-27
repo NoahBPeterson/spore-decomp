@@ -80,6 +80,7 @@ struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
 struct cSPPlayModeBGMgr_s0062_f6e0 {  // defined in SPEditors/SPPlayModeBGMgr.cpp
     bool HandleButton(unsigned int);  // 0x0062f7f0
     void Init(uint32_t ui, uint32_t entryEffectID, uint32_t crossFadeEffectID, uint32_t lightingWorld, uint8_t retailFlag);  // 0x0062fc90
+    void Shutdown();
 };
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -470,6 +471,7 @@ struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global sc
   void UpdateButtonEffects(int unused);            // 0x00634c80
   void SetHideOut(unsigned id, bool v);            // 0x00634f50
   void ToggleNameAndDescribe(bool v);              // 0x00635390
+    void SetTagField(unsigned int);
 };
 namespace SP {
 class cAppModeEditorBase_s0063_54c0;
@@ -862,6 +864,22 @@ bool cSPPlayMode::OnKeyUp(unsigned int key, unsigned int modifiers)
             handled |= mSubModes[i]->OnKeyUp(key, modifiers);
     }
     return handled;
+}
+}  // namespace SP
+
+// @ 0x00628500
+namespace SP {
+int cSPPlayMode_s0062_7d50::FindFreeBabyAnimSlot()
+{
+    unsigned i = 0;
+    int* p = mBabyAnimIds;
+    do {
+        if (*p == 0)
+            return i;
+        ++i;
+        ++p;
+    } while (i < 3);
+    return -1;
 }
 }  // namespace SP
 
@@ -1323,23 +1341,57 @@ void cSPPlayMode::SetAllBabySitUp()
     v[i].timer = 0.0f;
   }
 }
+void __fastcall FUN_0062b000(void *);
+namespace SP { struct AppBase { void SwitchToEditorCamera(); }; }
 
+struct il2c_vc0_s006292b0 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int, int);
+};
+struct il2c_vc1_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc2_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc3_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, float);
+};
+struct il2c_vc4_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual float s24(int);
+};
 // @ 0x006292b0
 void cSPPlayMode::SetAllOtherBabiesToIdle(uint32_t id, uint32_t anim, float f)
 {
-  cAppModeEditorBasePhoto* e = mEditor;
-  BabyVec* pv = &e->babies;
-  BabyVec& v = *pv;
-  uint32_t idx = GetAnimatedBabyIndex(id);
-  if (idx < v.size() && v[idx].state == 1) {
-    v[idx].state = 2;
-    Creature* c = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mEditor->mgr)->GetCreature(id));
-    uint32_t h = c->A(anim, 0);
-    c->B(h, 1);
-    c->C(h);
-    c->D(h, f);
-    v[idx].timer = c->E(anim) * f * 0.5f;
-  }
+    int t1006 = (int)this;
+    int t1008 = (*(int*)&mEditor) + 876;
+    int t1009 = (int)((cSPPlayMode*)this)->GetAnimatedBabyIndex((unsigned int)id);
+    int t1012 = *(int*)t1008;
+    if ((unsigned int)t1009 < (unsigned int)((*(int*)((char*)t1008 + 4) - t1012) / 48)) {
+        int t1024 = (t1009 + (t1009 * 2)) * 16;
+        if (*(unsigned char*)((char*)t1012 + t1024 + 27) == 1) {
+            *(unsigned char*)((char*)t1012 + t1024 + 27) = 2;
+            int t1026 = *(int*)((char*)(*(int*)&mEditor) + 864);
+            int t1027 = (int)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)t1026)->GetCreature((unsigned int)id);
+            int t1035 = (int)((il2c_vc0_s006292b0*)t1027)->s2((int)anim, 0);
+            ((il2c_vc1_s006292b0*)t1027)->s3(t1035, 1);
+            ((il2c_vc2_s006292b0*)t1027)->s6(t1035);
+            ((il2c_vc3_s006292b0*)t1027)->s14(t1035, (float)((float)f));
+            int t1062 = *(int*)t1008 + t1024;
+            *(float*)((char*)t1062 + 36) = (float)(((((float)((il2c_vc4_s006292b0*)t1027)->s24((int)anim)) * (float)f) * (float)(0.5f)));
+        }
+    }
 }
 
 // @ 0x00629380
@@ -1696,22 +1748,40 @@ void SP::cSPPlayMode::SetBabyPath(unsigned int babyID, cSPVector3 babyPos)
 // @ 0x0062a360
 bool cSPPlayMode_s0062_9c50::HasActivePath(int creatureID)
 {
-  cSPPlayMode_s0062_9c50* m = this;
-  char** begin = *(char***)((char*)m + 0x7c);                    // mCreaturesBegin
-  unsigned n = (unsigned)(*(char***)((char*)m + 0x80) - begin); // mCreaturesEnd
-  if (n == 0) return false;
-  unsigned i = 0;
-  while (*(int*)(begin[i] + 0x1c) != creatureID) {
-    ++i;
-    if (i >= n) return false;
-  }
-  if (i < n) {
-    char* c = begin[i];
-    if (*(float*)(c + 0x34) > 0.0f) return true;
-    char* c0 = begin[0];
-    if (*(char*)(c0 + 0x24) != 0 && *(char*)(c + 0x24) != 0) return true;
-  }
-  return false;
+    char* il2c_v0;
+    int t1001;
+    bool t1020;
+    il2c_v0 = (char*)this + 124;
+    int t1004 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    int t1006 = 0;
+    if ((unsigned int)t1004 > 0) {
+        int t1008 = *(int*)&mCreaturesBegin;
+        int t1010 = t1008;
+        for (;;) {
+            if (*(int*)((char*)*(int*)t1010 + 28) != (int)creatureID) {
+                t1006 = t1006 + 1;
+                t1010 = t1010 + 4;
+                if ((unsigned int)t1006 < t1004) {
+                    continue;
+                }
+                return false;
+            }
+            break;
+        }
+        if ((unsigned int)t1006 < t1004) {
+            int t1016 = *(int*)((char*)t1008 + t1006*4);
+            if (*(float*)((char*)t1016 + 52) > (float)(0.0f)) {
+                t1020 = true;
+                return t1020;
+            }
+            int t1022 = *(int*)t1008;
+            if (*(unsigned char*)((char*)t1022 + 36) != 0 && *(unsigned char*)((char*)t1016 + 36) != 0) {
+                t1020 = true;
+                return t1020;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x0062a3d0
@@ -2025,18 +2095,76 @@ float __stdcall FUN_0062ace0(void* p, char b)
   return d * 0.5f;
 }
 
-// @ 0x0062ad70
-namespace SP {
-void cSPPlayMode::CheckBabySpawnPosition(cSPVector3* pPos, unsigned int babyID, unsigned int index, float radius,
-                                         cSPVector3 offset)
+struct CreatureModel {               // the model of SP::cAnimatingCreature (+0x180 in retail)
+  char pad0[6];
+  uint8_t mLoadFlags;                // +0x06, bit 0: loaded
+  char pad7[0x70 - 7];
+  BBox_0062ace0 mBounds;             // +0x70
+};
+struct CreatureView {                // SP::cAnimatingCreature, retail offsets
+  char pad0[0x3c];
+  float mScale;                      // +0x3c
+  char pad40[0x180 - 0x40];
+  CreatureModel* mModel;             // +0x180
+};
+
+typedef rw::math::fpu::Vector3Template<float, 0> PlayVector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> PlayMatrix33;
+// the hidden result pointer is written out: the caller reads the matrix through the returned address
+extern "C" PlayMatrix33* Matrix33FromAxisAngle(PlayMatrix33* result, const V3* axis, float angle);  // 0x00453b20
+struct SpawnRotation : public PlayMatrix33 {
+  __forceinline SpawnRotation(const PlayMatrix33& m) { Assign(m); }
+};
+static inline V3 Scaled(const V3& v, float s) { return V3(v.x * s, v.y * s, v.z * s); }
+static inline V3 Added(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline void SetSum(V3& sum, const V3& a, const V3& b) { sum.x = a.x + b.x; sum.y = a.y + b.y; sum.z = a.z + b.z; }
+static inline float Component(const V3& v, int i) { return (&v.x)[i]; }
+static inline float VectorLength(const V3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline V3 Rotated(const V3& v, const PlayMatrix33& m)
 {
-  (void)pPos;
-  (void)babyID;
-  (void)index;
-  (void)radius;
-  (void)offset;
+  V3 r;
+  r.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
+  r.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
+  r.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+  return r;
 }
-}  // namespace SP
+
+// Keeps a baby near the mother: a position further than 5 units from the origin is pulled back to 5 units, and one that
+// is too close to the mother is replaced by a place on a circle around her, chosen by the baby's index.
+// @ 0x0062ad70
+void SP::cSPPlayMode::CheckBabySpawnPosition(cSPVector3* pPos, unsigned int babyID, unsigned int index, float radius,
+                                             cSPVector3 offset)
+{
+  cSPPlayMode_Creature* const mom = mPlayModeCreatures[0];
+  V3 position(*(V3*)pPos);
+  float distance = VectorLength(position);
+  if (distance > 5.0f)
+    position = Scaled(Scaled(position, 1.0f / distance), 5.0f);
+
+  cSPEditorAnimatedCreatureManager_s0059_c4c0* const manager =
+      (cSPEditorAnimatedCreatureManager_s0059_c4c0*)RetailEditor(mEditorBaseMode)->mgr;
+  const CreatureView* const baby = (const CreatureView*)manager->GetCreature(babyID);
+  // the smallest allowed distance: the mother's collision radius plus the same radius at the baby's scale, at most 3.75
+  float babyRadius = baby->mScale;
+  distance = mom->mCollisionRadius;
+  babyRadius *= distance;
+  distance += babyRadius;
+  if (distance > 3.75f)
+    distance = 3.75f;
+
+  const cSPEditorAnimatedCreatureData* const momData = mom->mAnimatedCreatureData;
+  const PlayVector3 momPosition = momData->mActualPosition;
+  const float dx = momPosition.x - position.x, dy = momPosition.y - position.y, dz = momPosition.z - Component(position, 2);
+  if (distance > sqrtf(dx * dx + dy * dy + dz * dz)) {
+    const float angle = (float)index / (mCurrentNumberOfBabies + 1) * gAngleScale;
+    PlayMatrix33 matrix;
+    const SpawnRotation rotation(*Matrix33FromAxisAngle(&matrix, (const V3*)&gAngleRef, angle));
+    const V3 rotated = Rotated(Scaled(-gUpAxis, radius), rotation);
+    const V3 spot = Added(rotated, *(const V3*)&momPosition);
+    SetSum(position, spot, *(const V3*)&offset);
+  }
+  *(PlayVector3*)pPos = *(PlayVector3*)&position;
+}
 
 // @ 0x0062b000
 void __fastcall FUN_0062b000(void* self)
@@ -2432,18 +2560,6 @@ void SP::cSPPlayMode::SubtractBaby(int index)
   }
 }
 
-struct CreatureModel {               // the model of SP::cAnimatingCreature (+0x180 in retail)
-  char pad0[6];
-  uint8_t mLoadFlags;                // +0x06, bit 0: loaded
-  char pad7[0x70 - 7];
-  BBox_0062ace0 mBounds;             // +0x70
-};
-struct CreatureView {                // SP::cAnimatingCreature, retail offsets
-  char pad0[0x3c];
-  float mScale;                      // +0x3c
-  char pad40[0x180 - 0x40];
-  CreatureModel* mModel;             // +0x180
-};
 static inline float CollisionRadius(CreatureView* creature, bool scaled)
 {
   BBox_0062ace0 box;

@@ -12,6 +12,7 @@
 ../src/game/SPGonzago/_at_00b80000.cpp  ?EraseAllRules@cPropertyList@@QAEXXZ  00b8e830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?AssignCopy@PropertyList@port_00b8f030@@QAEXABU12@@Z  00b8f030  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8f860@S@@QAEHXZ  00b8f860  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8f9b0@S@@QAEXPAH@Z  00b8f9b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?IsAvailableInCurrentPlanet@S@@QAEDXZ  00b8fb70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?DoCreateNode@HintTree@hint_00b8fdd0@@QAEPAUHintNode@2@ABUHintValue@2@@Z  00b8fbb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?DoInsertValue@HintTree@hint_00b8fdd0@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00b8fdd0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

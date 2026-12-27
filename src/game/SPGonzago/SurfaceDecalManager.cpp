@@ -507,31 +507,56 @@ void cSurfaceDecal::EmitGrid(float spacing)
 	}
 }
 
+struct il2c_vc0_s00afec00 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00afbe80_s00afec00 { void FUN_00afbe80(unsigned int); };
 // @ 0x00afec00
 void cCommunityLayout::EmitCopy(void* pOwner, float scale)
 {
-	char* self = (char*)this;
-	int** sel = (int**)pOwner;
-	ArrayVT* vec = (ArrayVT*)(self + 0x50);
-
-	*(u32*)(self + 0x24) = 6;
-	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x50)), (tSlot*)(*(void**)(self + 0x54)));
-	*(float*)(self + 0x10) = scale;
-
-	int* first = sel[0];
-	int* last  = sel[1];
-	if (first == last)
-		return;
-
-	int count = (int)((char*)last - (char*)first) / 0xc;
-	vec->reserve(count);
-
-	if (count > 0) {
-		for (int i = 0; i < count; ++i) {
-			const float* p = (const float*)((char*)first + i * 0xc);
-			decalAppend(self, p[0], p[1], p[2]);
-		}
-	}
+    int v_l24[6];
+    int t1004 = (int)this + 80;
+    *(int*)((char*)this + 36) = 6;
+    ((cSlotVec*)t1004)->EraseRange((tSlot *)(((int)(*(int*)t1004))), (tSlot *)(((int)(*(int*)((char*)t1004 + 4)))));
+    *(float*)((char*)this + 16) = (float)(float)scale;
+    if (((int)(*(int*)(char*)pOwner)) != ((int)(*(int*)((char*)pOwner + 4)))) {
+        int t1024 = (((int)(*(int*)((char*)pOwner + 4))) - ((int)(*(int*)(char*)pOwner))) / 12;
+        ((C_00afbe80_s00afec00*)t1004)->FUN_00afbe80(t1024);
+        if (t1024 > 0) {
+            int t1031 = 0;
+            do {
+                float t1034 = *(float*)((char*)(((int)(*(int*)(char*)pOwner))) + t1031);
+                float t1035 = *(float*)((char*)(((int)(*(int*)(char*)pOwner))) + t1031 + 4);
+                float t1036 = *(float*)((char*)(((int)(*(int*)(char*)pOwner))) + t1031 + 8);
+                int t1038 = *(int*)((char*)t1004 + 4);
+                *(unsigned char*)&v_l24[0] = (unsigned char)(0);
+                (v_l24[1]) = 0;
+                (v_l24[2]) = 0;
+                (*(float*)&v_l24[3]) = (float)t1034;
+                (*(float*)&v_l24[4]) = (float)t1035;
+                (*(float*)&v_l24[5]) = (float)t1036;
+                if ((unsigned int)t1038 < (unsigned int)*(int*)((char*)t1004 + 8)) {
+                    *(int*)((char*)t1004 + 4) = (t1038 + 24);
+                    if (t1038 != 0) {
+                        *(unsigned char*)t1038 = (unsigned char)(0);
+                        *(int*)((char*)t1038 + 4) = 0;
+                        *(int*)((char*)t1038 + 8) = 0;
+                        *(float*)((char*)t1038 + 12) = (float)t1034;
+                        *(float*)((char*)t1038 + 16) = (float)t1035;
+                        *(float*)((char*)t1038 + 20) = (float)t1036;
+                    }
+                } else {
+                    ((cSlotVec*)t1004)->InsertOne((tSlot *)t1038, (tSlot *)((unsigned int)&v_l24));
+                    int t1045 = (v_l24[1]);
+                    if (t1045 != 0) {
+                        ((il2c_vc0_s00afec00*)t1045)->s1();
+                    }
+                }
+                t1031 = t1031 + 12;
+                t1024 = t1024 - 1;
+            } while (t1024 != 0);
+        }
+    }
 }
 
 // The same emitter is reached through two other stand-in classes in SPCityVisualizer.cpp and

@@ -47,6 +47,7 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebd340@cPlanetHelper68_s00ff9800@@QAEXXZ  00ebd340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebebc0@@YAHXZ  00ebebc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebecc0@@YAXPAMH@Z  00ebecc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf160@@YAXXZ  00ebf160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?swap@EastlIntVector@@QAEXAAU1@@Z  00ebf480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf530@@YAXPAUBadge_ebf530@@0@Z  00ebf530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?cull@WpCuller@@QAEXUWpObjArg_s00ebbfb0@@@Z  00ebbfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

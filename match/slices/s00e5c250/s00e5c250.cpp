@@ -40,7 +40,6 @@ struct CellLookup_s00e5c250 {
   void* FUN_00b72210(int id);                                   // 0x00b72210 (this=ecx)
 };
 extern "C" void* __cdecl FUN_00b72160_thunk(void* self);
-extern "C" int   __cdecl FUN_00e5c4f0_naked_guard();
 extern "C" int   __cdecl FUN_00e57340(void* p);
 extern int gCfg_16b3c04b;
 extern "C" void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x93aa70
@@ -134,23 +133,6 @@ float* FUN_00e5c250(float* out, int a) {
   out[2] = gInvalidKey_15a83a4[2];
   local.FUN_00E82130();
   return out;
-}
-
-// 0x00e4fac0: same-TU static helper taking self (+0x5164) in edi and state (+0x5190+0x34) on stack.
-static __declspec(noinline) void __cdecl FUN_00e4fac0(void* self, void* state) {
-  FUN_00e57340(state);
-  int* p = (int*)self;
-  for (int i = 0; i < 16; ++i) {
-    FUN_00e57340((void*)p[i]);
-  }
-  FUN_00e57340(state);
-}
-
-// @ 0x00e5c4f0
-int __stdcall FUN_00e5c4f0() {
-  void* g = gCellGame_16b3c04;
-  FUN_00e4fac0(*(void**)((char*)g + 0x5164), *(char**)((char*)g + 0x5190) + 0x34);
-  return *(int*)((char*)gCellGame_16b3c04 + 0x5164);
 }
 
 // @ 0x00e5c660

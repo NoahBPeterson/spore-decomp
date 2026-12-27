@@ -57,7 +57,7 @@ struct C_00b5c980 { bool Get(); };                                    // 0x00b5c
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };         // 0x00ce6950
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);       // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);       // 0x00ba4520
-struct WStr_s0042_92a0 { WStr_s0042_92a0* Append(const unsigned short* begin, const unsigned short* end); };  // 0x00429580
+struct WStr_s0042_92a0 { __declspec(noalias) WStr_s0042_92a0* Append(const unsigned short* begin, const unsigned short* end); };  // 0x00429580
 u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
 extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self) throw(...);              // 0x00bd7e20
 namespace SP { void* GetActivePlanet(); }                        // 0x01021260 GetActivePlanet
@@ -312,90 +312,142 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
   return (u8)(anySet ? 0 : 1);
 }
 
+// Views of the objects PrepareCityHallPieMenu works with.
+extern "C" void* __cdecl memset(void* dst, int value, size_t n);
+#pragma intrinsic(memset)
+extern wchar_t gEmptyString16[];                                      // 0x01667bac
+struct C_00ad92d0 { void Run(); };                                    // 0x00ad92d0 the destructor of a selection
+template <int N> struct MenuSlots : MenuSlots<N - 1> { virtual void Slot(MenuSlots<N>*); };
+template <> struct MenuSlots<0> {};
+struct MenuObject : MenuSlots<19> {
+    virtual int GetPoliticalID();                                     // +0x4c
+};
+struct MenuVehicle : MenuObject {
+    char pad004[0xb20 - 4];
+    int  mPurpose;                                                    // +0xb20
+};
+struct SelectedObject : MenuSlots<46> {
+    virtual MenuVehicle* AsInterface(u32 type);                       // +0xb8
+    virtual void SlotBc();
+    virtual void Release();                                           // +0xc0
+};
+struct SelectedRef {                                                  // EA::AutoRefCount
+    SelectedObject* mpObject;
+    __forceinline ~SelectedRef() { if (mpObject) mpObject->Release(); }
+};
+struct SelectedRefs {
+    SelectedRef* mpBegin;
+    SelectedRef* mpEnd;
+    SelectedRef* mpCapacity;
+    int mAllocator[2];
+    SelectedRefs() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    bool empty() const { return mpBegin == mpEnd; }
+    __forceinline void Free()
+    {
+        SelectedRef* const last = mpEnd;
+        for (SelectedRef* object = mpBegin; object < last; ++object)
+            object->~SelectedRef();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct SelectionCursor : MenuSlots<24> {
+    virtual void GetSelection(SelectedRefs* selection, u32 type);     // +0x60
+};
+struct MenuText : eastl::basic_string<wchar_t, eastl::allocator> {
+    __forceinline MenuText()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    __forceinline ~MenuText()
+    {
+        if (((char*)mpCapacity - (char*)mpBegin & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void Append(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)pBegin, (const unsigned short*)pEnd);
+    }
+    __forceinline void Append(const wchar_t* pText)
+    {
+        const wchar_t* pEnd = pText;
+        while (*pEnd)
+            ++pEnd;
+        Append(pText, pText + (pEnd - pText));
+    }
+};
+struct MenuColor {
+    float r, g, b;
+    __forceinline MenuColor(float red, float green, float blue) : r(red), g(green), b(blue) {}
+};
+struct cCityHallMenuView {                                            // SP::cCityInputStrategy
+    char           pad000[0x68];
+    int*           mpMenu;                                            // +0x68
+    char           pad06c[0x11c - 0x6c];
+    MenuObject*    mpMenuTarget;                                      // +0x11c
+};
+typedef void (__thiscall *MenuClearFn)(int* menu);
+typedef void (__thiscall *MenuAddItemFn)(int* menu, const wchar_t* text, int command, int flags);
+
+// SP::cCityInputStrategy::PrepareCityHallPieMenu: fills the menu for the selected vehicles.  Returns whether it has an item.
 // @ 0x00ce87c0
 u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
 {
-  char* p = (char*)self;
-  char* param2 = (char*)arg;
-  ButtonVec* buttons = (ButtonVec*)*(void**)(p + 0x68);
-  FUN_00b7d390(*(int**)(p + 0x68));
+    cCityHallMenuView* const strategy = (cCityHallMenuView*)self;
+    MenuObject* const target = (MenuObject*)arg;
+    ((MenuClearFn)FUN_00b7d390)(strategy->mpMenu);
 
-  u32 vec[3];
-  vec[0] = 0; vec[1] = 0; vec[2] = 0;
-  char* tc = (char*)SP_GetGameTerrainCursor();
-  ((void(__thiscall*)(void*, void*, u32))(*(void***)tc)[0x60 / 4])(tc, vec, 0x137e8e0);
-  char* beg = (char*)vec[0];
-  char* end = (char*)vec[1];
-  if (beg == end) {
-    ((ObjVec_s00ad_92d0*)vec)->Destroy();
-    return 0;
-  }
-  p[0x11c] = (char)param2;
-  s32 counts[6];
-  for (int k = 0; k < 6; k++) counts[k] = 0;
-  s32 last = 0;
-  for (char* it = beg; it != end; it += 4) {
-    char* sp = *(char**)it;
-    char* noun = 0;
-    if (sp != 0) {
-      noun = (char*)((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0x137e8e0);
+    SelectedRefs selection;
+    ((SelectionCursor*)SP_GetGameTerrainCursor())->GetSelection(&selection, 0x137e8e0);
+    if (selection.empty()) {
+        ((C_00ad92d0*)&selection)->Run();
+        return false;
     }
-    u8 c = ((CStub*)noun)->CanTargetCity(*(VehicleFields**)(p + 0x11c));
-    if (c != 0) {
-      counts[*(s32*)(noun + 0xb20)]++;
-    }
-    last = ((s32(__thiscall*)(void*))(*(void***)noun)[0x4c / 4])(noun);
-  }
-  void* nm = SP::NounManager();
-  char* city = (char*)((SP::cGameNounManager*)nm)->GetCivilizationById((u32)last);
-  u8 anySet = 1;
 
-  if (counts[2] != 0) {
-    s32 id = ((s32(__thiscall*)(void*))(*(void***)param2)[0x4c / 4])(param2);
-    if (id != -1 && last != id) {
-      u32 strbuf[3];
-      strbuf[0] = 0x01667bac;
-      strbuf[1] = 0x01667bac;
-      strbuf[2] = 0x01667bae;
-      float price = (float)((CStub*)city)->FUN_00bf06d0((int)param2);
-      SP::cString cs(0xbeb528cb, 0x6a56b8f, (const wchar_t*)0x01477de0);
-      const wchar_t* txt = cs.c_str();
-      const wchar_t* txtEnd = txt;
-      while (*txtEnd) txtEnd++;
-      ((WStr_s0042_92a0*)strbuf)->Append((const unsigned short*)txt, (const unsigned short*)txtEnd);
-      wchar_t out[0x40];
-      out[0] = 0;
-      u32 fmtArg = 0;
-      SetMoneyString_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
-      u32 fmtd[3];
-      fmtd[0] = 0x01667bac;
-      fmtd[1] = 0x01667bac;
-      fmtd[2] = 0x01667bae;
-      eastl::basic_string<wchar_t, eastl::allocator>* fmtdStr =
-          (eastl::basic_string<wchar_t, eastl::allocator>*)fmtd;
-      fmtdStr->sprintf((const wchar_t*)0x01477dd0, out);
-      ((WStr_s0042_92a0*)strbuf)->Append((const unsigned short*)fmtd[0], (const unsigned short*)fmtd[1]);
-
-      FUN_00b7d2e0(*(void**)(p + 0x68), 0, (short*)strbuf[0], 0x51b40a4, 0);
-      SP::cGameNounManager* nm2 = SP::NounManager();
-      SP::cCivilization* civ = nm2->GetPlayerCivilization();
-      float money = (float)((SP::cCivilization_s00be_eb70*)civ)->GetMoney();
-      if (money < price) {
-        u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-        buttons->SetItemTextColor(0x51b40a4, ColorRGBToU32((const float *)rgb));
-      }
-      anySet = 0;
+    strategy->mpMenuTarget = target;
+    int counts[5];                                                    // the vehicles that can target it, by purpose
+    memset(counts, 0, sizeof(counts));
+    int owner;                                                        // set by the loop: the selection is not empty
+    for (SelectedRef* it = selection.mpBegin, * const last = selection.mpEnd; it != last; ++it) {
+        MenuVehicle* const vehicle = it->mpObject ? it->mpObject->AsInterface(0x137e8e0) : 0;
+        if (((CStub*)vehicle)->CanTargetCity((VehicleFields*)strategy->mpMenuTarget))
+            counts[vehicle->mPurpose]++;
+        owner = vehicle->GetPoliticalID();
     }
-  }
 
-  for (char* it = beg; it != end; it += 4) {
-    char* sp = *(char**)it;
-    if (sp != 0) {
-      ((void(__thiscall*)(void*))(*(void***)sp)[0xc0 / 4])(sp);
+    SP::cCivilization* const civilization = SP::NounManager()->GetCivilizationById(owner);
+    bool bEmpty = true;
+    if (counts[2] != 0) {
+        const int targetOwner = target->GetPoliticalID();
+        if (targetOwner != -1 && owner != targetOwner) {
+            MenuText text;
+            const float price = ((CStub*)civilization)->FUN_00bf06d0((int)target);
+            SP::cString label(0xbeb528cb, 0x6a56b8f, L"!!!Bribe the Workers");
+            text.Append(label.c_str());
+
+            wchar_t amount[64];
+            wchar_t symbol[2] = {0x268a, 0};
+            SetMoneyString_008822e0((double)price, amount, 64, (int)g_13ec5a0, (int)symbol);
+            amount[63] = 0;
+            MenuText money;
+            money.sprintf(L" (%ls)", amount);
+            text.Append(money.mpBegin, money.mpEnd);
+
+            ((MenuAddItemFn)FUN_00b7d2e0)(strategy->mpMenu, text.c_str(), 0x51b40a4, 0);
+            SP::cCivilization* const player = SP::NounManager()->GetPlayerCivilization();
+            if (price > ((SP::cCivilization_s00be_eb70*)player)->GetMoney()) {
+                MenuColor red(1.0f, 0.0f, 0.0f);
+                ((ButtonVec*)strategy->mpMenu)->SetItemTextColor(0x51b40a4, ColorRGBToU32(&red.r));
+            }
+            bEmpty = false;
+        }
     }
-  }
-  ((ObjVec_s00ad_92d0*)vec)->Destroy();
-  return (u8)(anySet ? 0 : 1);
+
+    const bool bHasItems = !bEmpty;
+    selection.Free();
+    return bHasItems;
 }
 
 // Views of the objects ShowMenu works with, and of the calls it makes.

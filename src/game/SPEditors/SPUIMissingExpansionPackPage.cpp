@@ -144,28 +144,75 @@ MissingPage* MissingPage::Destroy(unsigned flags)
     return this;
 }
 
+struct il2c_vc0_s00671690 {
+    virtual void s0();
+};
+struct il2c_vc1_s00671690 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00671690 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc3_s00671690 {
+    virtual void s0();
+};
+struct il2c_vc4_s00671690 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_015282e4[];
 // @ 0x00671690
 bool MissingPage::Init(void* w)
 {
-    void* old = mpContentWin;
-    if (w != old) {
-        if (w) ((FnV1)((VObj*)w)->vt[0])(w);
-        mpContentWin = w;
-        if (old) ((FnV1)((VObj*)old)->vt[1])(old);
+    int t1039;
+    bool t1056;
+    int t1004 = *(int*)&mpContentWin;
+    if ((int)w != t1004) {
+        if ((int)w != 0) {
+            ((il2c_vc0_s00671690*)w)->s0();
+        }
+        *(int*)&mpContentWin = (int)w;
+        if (t1004 != 0) {
+            ((il2c_vc1_s00671690*)t1004)->s1();
+        }
     }
-    if (!mpContentWin) return false;
-    ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
-    ((FnV1)((VObj*)w)->vt[0x104 / 4])(w);
-    if (!((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->Attach((WindowOps*)w, 0x34a5bc79)) return false;
-    void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
-    void* nw = fr ? (char*)fr + 4 : 0;
-    void* old2 = mpXHTMLWin;
-    if (nw != old2) {
-        if (nw) ((FnV1)((VObj*)nw)->vt[0])(nw);
-        mpXHTMLWin = nw;
-        if (old2) ((FnV1)((VObj*)old2)->vt[1])(old2);
+    if ((int)mpContentWin != 0) {
+        int t1019 = (int)this + 12;
+        ((EA::UTFWinExtras::cXHTMLFrameSet*)t1019)->SetCursors(4098, 4102, 4099, 4132);
+        ((il2c_vc2_s00671690*)w)->s65((int)this);
+        if ((unsigned char)((int)((EA::UTFWinExtras::cXHTMLFrameSet*)t1019)->Attach((WindowOps *)w, 883276921)) != (unsigned char)0) {
+            int t1036 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)t1019)->GetFrame((wchar_t const *)(((int)((int)(*(int*)g_015282e4)))));
+            if (t1036 != 0) {
+                t1039 = t1036 + 4;
+            } else {
+                t1039 = 0;
+            }
+            int t1040 = *(int*)&mpXHTMLWin;
+            if (t1039 != t1040) {
+                if (t1039 != 0) {
+                    ((il2c_vc3_s00671690*)t1039)->s0();
+                }
+                *(int*)&mpXHTMLWin = t1039;
+                if (t1040 != 0) {
+                    ((il2c_vc4_s00671690*)t1040)->s1();
+                }
+            }
+            return (((int)mpXHTMLWin != 0));
+        }
     }
-    return mpXHTMLWin != 0;
+    return false;
 }
 
 // @ 0x00671760

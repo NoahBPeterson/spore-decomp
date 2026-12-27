@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   [flags + difftest verdict]
-00d1d740 175 cRotationBall::Read: read the type tag, the base fields and re-bind the model reference. Ours reproduces the impl/iface descent, the ReadInt32 tag read, the base Read and the cast/AddRef/Release handoff, but the scratch object slot is reused from the incoming-argument stack slot in the original (an MSVC allocator artefact we cannot reproduce) and the reference-release ordering differs; equiv UNSUPPORTED only 0/400 inputs valid (fault(read)=392, fake-arity=8) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

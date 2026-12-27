@@ -15,7 +15,6 @@
 0079fa70  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00799110 276 complete equivalence PASS; case-body register schedule differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007994d0 306 complete equivalence FAIL-KEPT dead eax residue (orig leaves dest ptr in eax); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-0079ac70  0  other: restored from match/slices/s00799cc0/s00799cc0.cpp; flags: /O2 /MD /Gy /EHsc /TP /fp:fast
 0079d190  2399  two-sided plane split of a triangle list, all 4 modes complete; frame 0x54 vs 0x2c, regalloc/spills and tail-merging differ; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 007a0110  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a07b0  0  other: restored from match/slices/s007a07b0/s007a07b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

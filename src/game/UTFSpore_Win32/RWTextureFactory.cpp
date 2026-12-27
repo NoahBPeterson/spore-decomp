@@ -197,22 +197,32 @@ bool EA::UTFWinTools::RWTextureFactory::CanConvert(unsigned int a, unsigned int 
     return id == (int)0xef7d16e1;
 }
 
+struct il2c_vc0_s00998200 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int);
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x00998200
 int RWTexFactory::Release()
 {
-    char* t = (char*)this;
-    int old = (int)_InterlockedExchangeAdd((volatile long*)(t + 0xc), 0);
-    if (old == 1 && *(int*)(t + 4) != 0)
-        Fn00957c20(t, 0);
-    char* p = t + 8;
-    volatile long* rc = (volatile long*)(p + 4);
-    int n = (int)_InterlockedExchangeAdd(rc, -1) - 1;
-    if (n == 0) {
-        _InterlockedExchange(rc, 1);
-        if (p != 0)
-            (*(void(__thiscall**)(void*, int))((char*)*(void**)p + 8))(p, 1);
+    if ((int)_InterlockedExchangeAdd((long volatile*)(((int)((int)this + 12))), (long)(0)) == 1) {
+        if (*(int*)((char*)this + 4) != 0) {
+            Fn00957c20((void*)this, 0);
+        }
     }
-    return n;
+    int t1009 = (int)this + 8;
+    int t1010 = t1009 + 4;
+    int t1014 = (int)_InterlockedDecrement((long volatile*)(t1010));
+    if (t1014 == 0) {
+        _InterlockedExchange((long volatile*)(t1010), (long)(1));
+        if (t1009 != 0) {
+            ((il2c_vc0_s00998200*)t1009)->s2(1);
+        }
+    }
+    return t1014;
 }
 
 // @ 0x00998250

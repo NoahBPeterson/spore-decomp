@@ -277,23 +277,31 @@ unsigned int fnt_RoundToHalfGrid(int unused, int d, int a)
     r = (d > 0) ? 0x20u : 0xffffffe0u;
   return r;
 }
+struct TTZone;
+unsigned char * fnt_YMovePoint(int, TTZone *, int, int);
+unsigned char * fnt_XMovePoint(int, TTZone *, int, int);
 
 // @ 0x008ac0b0
 int fnt_SuperRound(TTExecCtx* st, int d, int a)
 {
-  TTGraphicsState* gs = st->mGS;
-  int threshold = gs->mThreshold - gs->mPhase;
-  int mask = gs->mPeriodMask;
-  int phase = gs->mPhase;
-  int r;
-  if (d >= 0) {
-    r = static_cast<int>((static_cast<unsigned int>(threshold + d + a) & static_cast<unsigned int>(mask)) + phase);
-  } else {
-    r = static_cast<int>(0u - ((static_cast<unsigned int>(threshold - d + a) & static_cast<unsigned int>(mask)) + phase));
-  }
-  if ((r ^ d) < 0 && d != 0)
-    r = (d > 0) ? phase : -phase;
-  return r;
+    int t1011;
+    int t1004 = *(int*)((char*)st + 40) + 88;
+    if ((int)d >= 0) {
+        int t1010 = ((((int)(((int)(*(short*)((char*)t1004 + 40))) - ((int)(*(short*)((char*)t1004 + 38))))) + (int)d) + (int)a) & *(int*)((char*)t1004 + 28);
+        t1011 = t1010 + ((int)(*(short*)((char*)t1004 + 38)));
+    } else {
+        int t1014 = ((((int)(((int)(*(short*)((char*)t1004 + 40))) - ((int)(*(short*)((char*)t1004 + 38))))) - (int)d) + (int)a) & *(int*)((char*)t1004 + 28);
+        t1011 = -(t1014 + ((int)(*(short*)((char*)t1004 + 38))));
+    }
+    if ((t1011 ^ (int)d) < 0) {
+        if ((int)d != 0) {
+            t1011 = *(short*)((char*)t1004 + 38);
+            if ((int)d <= 0) {
+                t1011 = -t1011;
+            }
+        }
+    }
+    return t1011;
 }
 
 struct Round_8ac100 { char pad0[0x20]; int mPeriod45; short pad1; short mPhase; short mThreshold; };
@@ -573,30 +581,38 @@ static void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* s)
   s->mAaField = c;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void __cdecl FUN_010cca50(...);
 // @ 0x008ac800
 void fnt_SVTCA_0(TTExecCtx* s)
 {
-  s->mVecX = 0;
-  s->mSingleX = 0;
-  s->mVecY = 0x4000;
-  s->mProjFnAddr = 0x10cca50;
-  s->mDualFnAddr = 0x10cca50;
-  s->mSingleY = 0x4000;
-  s->mMoveFnAddr = 0x8ac2d0;
-  s->mAaField = 0x4000;
+    *(unsigned short*)((char*)s + 20) = (unsigned short)(0);
+    _ReadWriteBarrier();
+    *(unsigned short*)((char*)s + 24) = (unsigned short)(0);
+    *(unsigned short*)((char*)s + 22) = (unsigned short)(16384);
+    int t1005 = (int)&FUN_010cca50;
+    *(unsigned short*)((char*)s + 26) = (unsigned short)(16384);
+    *(unsigned short*)((char*)s + 64) = (unsigned short)(16384);
+    *(int*)((char*)s + 72) = t1005;
+    *(int*)((char*)s + 76) = t1005;
+    *(int*)((char*)s + 68) = (int)((int)&fnt_YMovePoint);
+    *(unsigned short*)((char*)s + 64) = (unsigned short)(16384);
 }
 
 // @ 0x008ac840
 void fnt_SVTCA_1(TTExecCtx* s)
 {
-  s->mVecX = 0x4000;
-  s->mVecY = 0;
-  s->mSingleX = 0x4000;
-  s->mProjFnAddr = 0x8ac360;
-  s->mDualFnAddr = 0x8ac360;
-  s->mSingleY = 0;
-  s->mMoveFnAddr = 0x8ac2a0;
-  s->mAaField = 0x4000;
+    *(unsigned short*)((char*)s + 20) = (unsigned short)(16384);
+    *(unsigned short*)((char*)s + 24) = (unsigned short)(16384);
+    *(unsigned short*)((char*)s + 22) = (unsigned short)(0);
+    int t1004 = (int)&FUN_008ac360;
+    int* hs_p1 = (int*)((char*)s + 72);
+    *hs_p1 = t1004;
+    *(int*)((char*)s + 76) = t1004;
+    *(unsigned short*)((char*)s + 26) = (unsigned short)(0);
+    *(int*)((char*)s + 68) = (int)((int)&fnt_XMovePoint);
+    *(unsigned short*)((char*)s + 64) = (unsigned short)(16384);
 }
 
 // @ 0x008ac880

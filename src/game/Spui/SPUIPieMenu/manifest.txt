@@ -2,11 +2,14 @@
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetCallback@cSPUIPieMenu@@QAE_NP6AXHPAX@Z0@Z  00817eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetTextColor@cSPUIPieMenuItem@@QAEXH@Z  00817ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetEnabled@cSPUIPieMenuItem@@QAEXH@Z  00817fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?SetItemTextColor@cSPUIPieMenu@@QAE_NIH@Z  00818250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?SetHoverCallback@cSPUIPieMenu@@QAE_NP6AXHPAX_N@Z0@Z  008182c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?Hide@cSPUIPieMenu@@QAEXXZ  00818330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?ContainsWindow@cSPUIPieMenu@@QAE_NPAVPieWindow@@@Z  00818370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ??0cSPUIPieMenuItem@@QAE@ABV0@@Z  00818650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ??4cSPUIPieMenuItem@@QAEAAV0@ABV0@@Z  008186f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ??0cSPUIPieMenuItem@@QAE@XZ  00818820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?SetId@cSPUIPieMenuItem@@QAEXI@Z  008188d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?MarkUnused@cSPUIPieMenuItem@@QAEXXZ  00818950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?RemoveAllItems@cSPUIPieMenu@@QAEXXZ  00818c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?CopyItemsFwd@@YAPAUcPieMenuItemInfo@@PAU1@00@Z  008190f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

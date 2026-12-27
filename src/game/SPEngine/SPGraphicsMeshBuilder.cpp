@@ -991,30 +991,56 @@ void cMeshBuilder_s0071_9e10::ClearMeshInfo()
     v3->erase(v3->mpBegin, v3->mpEnd);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0071aa20 {
+    virtual ~il2c_vc0_s0071aa20();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x0071aa20
 void cMeshBuilder_s0071_9e10::BeginMesh()
 {
-    mInMesh = true;
-    if (mMeshData == 0)
-        ClearMeshInfo();
-    if (mMeshData != 0) {
-        RefCounted* p = mMeshData;
-        mMeshData = 0;
-        p->Release();
+    int t1002 = (int)this;
+    *(unsigned char*)&mInMesh = 1;
+    if (*(int*)&mMeshData == 0) {
+        ((cMeshBuilder_s0071_9e10*)this)->ClearMeshInfo();
     }
-    mKey = 0x9f84a565;
-    m164 = (int)(mSections.v.mpEnd - mSections.v.mpBegin);
-    m168 = (int)(mPositions.v.mpEnd - mPositions.v.mpBegin);
-    m16c = (int)(mNormals.v.mpEnd - mNormals.v.mpBegin);
-    m170 = (int)(mTexCoords[0].v.mpEnd - mTexCoords[0].v.mpBegin);
-    m174 = (int)(mTexCoords[1].v.mpEnd - mTexCoords[1].v.mpBegin);
-    m178 = (int)(mTexCoords[2].v.mpEnd - mTexCoords[2].v.mpBegin);
-    m17c = (int)(mTexCoords[3].v.mpEnd - mTexCoords[3].v.mpBegin);
-    m180 = (int)(mColors[0].v.mpEnd - mColors[0].v.mpBegin);
-    m184 = (int)(mColors[1].v.mpEnd - mColors[1].v.mpBegin);
-    m158 = -1;
-    m15c = -1;
-    m160 = -1;
+    int t1006 = *(int*)&mMeshData;
+    if (t1006 != 0) {
+        int t1007 = t1006 + 4;
+        *(int*)&mMeshData = 0;
+        int t1012 = (int)_InterlockedDecrement((long volatile*)(t1007));
+        if (t1012 == 0) {
+            _InterlockedExchange((long volatile*)(t1007), (long)(1));
+            delete (il2c_vc0_s0071aa20*)t1006;
+        }
+    }
+    mKey = (int)((-1618696859));
+    int* lq1 = (int*)((char*)t1002 + 212);
+    m164 = ((*lq1 - *(int*)((char*)t1002 + 208)) / 208);
+    int* lq2 = (int*)((char*)t1002 + 12);
+    m168 = ((*lq2 - *(int*)((char*)t1002 + 8)) / 12);
+    int* lq3 = (int*)((char*)t1002 + 32);
+    m16c = ((*lq3 - *(int*)((char*)t1002 + 28)) / 12);
+    int* lq4 = (int*)((char*)t1002 + 52);
+    m170 = ((*lq4 - *(int*)&mTexCoords) >> 3);
+    int* lq5 = (int*)((char*)t1002 + 72);
+    m174 = ((*lq5 - *(int*)((char*)t1002 + 68)) >> 3);
+    int* lq6 = (int*)((char*)t1002 + 92);
+    m178 = ((*lq6 - *(int*)((char*)t1002 + 88)) >> 3);
+    int* lq7 = (int*)((char*)t1002 + 112);
+    m17c = ((*lq7 - *(int*)((char*)t1002 + 108)) >> 3);
+    int* lq8 = (int*)((char*)t1002 + 132);
+    m180 = ((*lq8 - *(int*)&mColors) >> 2);
+    int* lq9 = (int*)((char*)t1002 + 152);
+    m184 = ((*lq9 - *(int*)((char*)t1002 + 148)) >> 2);
+    _ReadWriteBarrier();
+    m158 = (int)((-1));
+    m15c = (int)((-1));
+    m160 = (int)((-1));
 }
 
 // @ 0x0071ab60

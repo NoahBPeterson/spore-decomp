@@ -5,6 +5,8 @@
 ../src/game/SPEngine/SPLocaleManager.cpp  ?addThing@Ctl@@QAEXPAX0@Z  00695d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?check@Ctl@@QAE_NPAX@Z  00695d70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ??1LocaleManagerDtorView@@UAE@XZ  00695e80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  @ShutdownLocaleManagerLists@4  00695f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  @ClearLocaleDeque@4  00695fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ??0FixedString16@eastl@@QAE@ABU01@@Z  00696230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ??0FixedString16@eastl@@QAE@PB_W@Z  006962a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ??4FixedString16@eastl@@QAEAAU01@ABU01@@Z  00696320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -343,14 +343,23 @@ bool WinEvent::IsWinState(unsigned v) {
   return mMessageWinId == v ? 1 : 0;
 }
 
+struct il2c_vc0_s007feb40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+extern "C" unsigned char g_014161f4[];
 // @ 0x007feb40
 bool SerReadB(SerItem* out, void* src) {
-  void* p = *reinterpret_cast<void**>(reinterpret_cast<char*>(src) + 4);
-  reinterpret_cast<IBehaviorTargetObj*>(reinterpret_cast<char*>(p) + 4)->s5();
-  out->mpBase = p;
-  out->mCount = 1;
-  out->mpType = &gBoolStateEventSerTypeInfo;
-  return true;
+    int t1000 = (int)src;
+    int t1001 = *(int*)((char*)t1000 + 4);
+    t1000 = t1001 + 4;
+    t1001 = t1000 + (-4);
+    ((il2c_vc0_s007feb40*)t1000)->s5();
+    t1000 = (int)out;
+    *(int*)((char*)t1000 + 4) = t1001;
+    *(int*)((char*)t1000 + 8) = 1;
+    *(int*)t1000 = (int)g_014161f4;
+    return true;
 }
 
 // @ 0x007feb70

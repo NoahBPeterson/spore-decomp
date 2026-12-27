@@ -591,22 +591,37 @@ bool cRock::InitFromDefinition(int a, int b, int c)
     return false;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_014731d0[];
+extern "C" unsigned char g_01473294[];
+extern "C" unsigned char g_014732a8[];
+extern "C" unsigned char g_01694b24[];
+extern "C" unsigned char g_01694b28[];
+extern "C" unsigned char g_01694b2c[];
 // @ 0x00c7cde0
 cRock::cRock()
 {
+    int t1002 = (int)this;
     ((cInteractableObject_00c3f9b0*)this)->cInteractableObject_00c3f9b0::cInteractableObject_00c3f9b0();
-    mpVtbl00 = (void*)0x14732a8;
-    mpVtbl04 = (void*)0x1473294;
-    mSpatial.mpVtbl = (void*)0x14731d0;
-    mOriginalPosition.x = gDefaultRockPosition.x;
-    mOriginalPosition.y = gDefaultRockPosition.y;
-    mOriginalPosition.z = gDefaultRockPosition.z;
-    mp13C = 0;
-    mField140 = 0xffffffff;
-    ((Op_s00c3_f9a0*)this)->M3f9a0(5);
-    mField88 = 4;
-    mBoolA5 = 0;
-    mFlags84 |= 0x200;
+    *(int*)t1002 = (int)g_014732a8;
+    *(int*)((char*)t1002 + 4) = (int)g_01473294;
+    *(int*)((char*)t1002 + 52) = (int)g_014731d0;
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 304) = (float)(float)(*(float*)g_01694b24);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 308) = (float)(float)(*(float*)g_01694b28);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 312) = (float)(float)(*(float*)g_01694b2c);
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 316) = 0;
+    *(int*)((char*)t1002 + 320) = (int)((-1));
+    ((Op_s00c3_f9a0*)t1002)->M3f9a0(5);
+    *(int*)((char*)t1002 + 136) = 4;
+    *(unsigned char*)((char*)t1002 + 165) = 0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 132) |= 512;
+    int t1013 = t1002;
 }
 
 // @ 0x00c7ce70
@@ -998,23 +1013,67 @@ bool cTargetList::HasKey(void* obj)
     return eastl::find_sorted(mTargetKeys.mpBegin, mTargetKeys.mpEnd, key, (const eastl::less<u32>&)m4c) != mTargetKeys.mpEnd;
 }
 
+struct il2c_m1_00c7dba0 {
+    __forceinline void f_s00c7dba0() {
+        int t1004;
+        int t1005;
+        t1004 = (int)(*(int*)((char*)this + 4));
+        t1005 = (int)(*(int*)((char*)this));
+        ((cSpatialVec*)((int)this))->erase((cGameObject **)t1005, (cGameObject **)t1004);
+    }
+};
+struct il2c_m2_00c7dba0 {
+    __forceinline void f_s00c7dba0(int t1003, int t1011, int t1012) {
+        int t1018;
+        int t1019;
+        int t1020;
+        int t1021;
+        int t1023;
+        int t1024;
+        int t1025;
+        t1018 = (int)(t1011 - t1012);
+        t1019 = (int)(t1018 >> (int)2);
+        t1020 = (int)(-t1019);
+        t1021 = (int)(t1020 + t1020);
+        t1023 = (int)(t1021 + t1021);
+        *(int*)((char*)(t1003) + 60) += t1023;
+        t1024 = (int)(*(int*)((char*)((int)this) + 4));
+        t1025 = (int)(*(int*)((char*)((int)this)));
+        ((cSpatialVec*)((int)this))->erase((cGameObject **)t1025, (cGameObject **)t1024);
+    }
+};
 // @ 0x00c7dba0
 void cTargetList::ClearAll()
 {
-    AutoVec* v1 = (AutoVec*)((char*)this + 0x68);
-    ((cSpatialVec*)v1)->erase((cGameObject**)v1->begin, (cGameObject**)v1->end);
-    EraseU32Vec((u32**)&mTargetKeys.mpBegin);
-    AutoVec* v2 = (AutoVec*)((char*)this + 0x280);
-    ((cSpatialVec*)v2)->erase((cGameObject**)v2->begin, (cGameObject**)v2->end);
-    EraseU32Vec((u32**)&mOtherKeys.mpBegin);
+    char* il2c_e1;
+    char* il2c_e0;
+    ((il2c_m1_00c7dba0*)((int)((int)this + 104)))->f_s00c7dba0();
+    il2c_e0 = (char*)this + 56;
+    int t1011 = *(int*)(il2c_e0 + 4);
+    int t1012 = *(int*)il2c_e0;
+    memcpy((void*)t1012, (const void*)t1011, (unsigned int)(*(int*)((char*)this + 60) - t1011));
+    ((il2c_m2_00c7dba0*)((int)((int)this + 640)))->f_s00c7dba0((int)this, t1011, t1012);
+    il2c_e1 = (char*)this + 80;
+    int t1029 = *(int*)(il2c_e1 + 4);
+    int t1030 = *(int*)il2c_e1;
+    memcpy((void*)t1030, (const void*)t1029, (unsigned int)(*(int*)((char*)this + 84) - t1029));
+    int t1038 = -((t1029 - t1030) >> 2);
+    int t1039 = t1038 + t1038;
+    *(int*)((char*)this + 84) += (t1039 + t1039);
 }
 
 // @ 0x00c7dc20
 void cTargetList::ClearOne()
 {
-    AutoVec* v = (AutoVec*)((char*)this + 0x280);
-    ((cSpatialVec*)v)->erase((cGameObject**)v->begin, (cGameObject**)v->end);
-    EraseU32Vec((u32**)&mOtherKeys.mpBegin);
+    char* il2c_e0;
+    ((cSpatialVec*)((int)this + 640))->erase((cGameObject **)((unsigned int)*(int*)((char*)this + 640)), (cGameObject **)((unsigned int)*(int*)((char*)this + 644)));
+    il2c_e0 = (char*)this + 80;
+    int t1011 = *(int*)(il2c_e0 + 4);
+    int t1012 = *(int*)il2c_e0;
+    memcpy((void*)t1012, (const void*)t1011, (unsigned int)(*(int*)((char*)this + 84) - t1011));
+    int t1020 = -((t1011 - t1012) >> 2);
+    int t1021 = t1020 + t1020;
+    *(int*)((char*)this + 84) += (t1021 + t1021);
 }
 
 // @ 0x00c7dc70

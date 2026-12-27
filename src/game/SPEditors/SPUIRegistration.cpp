@@ -967,7 +967,7 @@ bool cRegistrationDialog_s0061_fbd0::HandleMessage(uint32_t messageID, void* pMe
 
 // @ 0x006204b0
 namespace SP { namespace Pollen {
-cCancelConfirmationDialog::cCancelConfirmationDialog()
+__declspec(noinline) cCancelConfirmationDialog::cCancelConfirmationDialog()
 {}
 }}  // namespace SP::Pollen
 
@@ -1218,35 +1218,188 @@ void cRegDialog::DialogUiNotify()
   self->SubmitRegistrationForm();
 }
 
-// @ 0x00620ef0
-int TOSDialog_DoMessage(int param_1, void* param_2, int* msg)
+// ---- helpers for 0x00620ef0 ----
+struct WideStr { void DeallocateSelf(); };                 // 0x00933960, UTFSpore_Win32/EAInifile.cpp
+namespace EA { namespace COM { class IRefCount; } }
+struct IRefCountPtr {                                      // 0x00572660, SPTribeDisplayStrategy.cpp
+  EA::COM::IRefCount* mp;
+  __declspec(noalias) IRefCountPtr(EA::COM::IRefCount* p);
+};
+struct D_00475930 {                                        // eastl::string8 from a format, SPGameCameraController.cpp
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int   mAllocator;
+  D_00475930(int unused, const char* p, ...);              // 0x00472f50
+  __forceinline ~D_00475930() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+namespace RegistrationMessages {
+using namespace SP::Pollen;
+typedef EA::UTFWin::IWindow_s0061_fbd0 DialogWindow;
+struct FramePart { virtual void AsInterface(); };
+struct Frame : FramePart, DialogWindow {};                       // the frame's window interface follows its first base, at +4
+struct UrlString {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int      mAllocator;
+  __forceinline UrlString() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+  __forceinline ~UrlString() { ((WideStr*)this)->DeallocateSelf(); }
+};
+union SprintfTag {                                         // string8::CtorSprintf, whose one byte is passed as an int
+  char mByte;
+  int  mValue;
+  __forceinline SprintfTag() : mByte(0) {}
+};
+struct AuthView {                                          // IAuthManager, taking the strings above
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+  virtual void SetUserPassword(const D_00475930& user, const D_00475930& password);
+};
+struct DialogRef : IRefCountPtr {
+  __forceinline DialogRef(cCancelConfirmationDialog* p) : IRefCountPtr((EA::COM::IRefCount*)p) {}
+  __forceinline ~DialogRef() { if (mp) ((cCancelConfirmationDialog*)mp)->Release(); }
+  __forceinline cCancelConfirmationDialog* operator->() const { return (cCancelConfirmationDialog*)mp; }
+};
+__forceinline cCancelConfirmationDialog* NewCancelDialog()
 {
-  int type = msg[2];
-  if (type == 0x3326e8a) return 1;
-  if (type == 0x51a1a2d) return 1;
-  if (type == 0x43b0aee) return 1;
-  if (type == 0x287259f6) {
-    int code = ((int(__thiscall*)(int))Vt((void*)*msg)[7])(*msg);   // +0x1c
-    if (code == -0xe) {
-      int sub = ((int(__thiscall*)(int))Vt((void*)*msg)[8])(*msg);  // +0x20
-      (void)sub;
-      ((SP::Pollen::cRegistrationDialog_s0061_fbd0*)param_1)->ConfirmLogin();
-      return 1;
-    }
-    if (code == 0x519d9b8) {
-      ((cRegDialog*)param_1)->DialogUiNotify();
-      return 1;
-    }
-    if (code == 0x519e168) {
-      *(uint8_t*)(param_1 + 0x30) = 1;
-      ((SP::Pollen::cRegistrationDialog_s0061_fbd0*)param_1)->Show(false);
-      return 1;
-    }
-    if (code == 0x65d20a8) return 1;
-  }
-  (void)param_2;
-  return 0;
+  cCancelConfirmationDialog* p = (cCancelConfirmationDialog*)AllocAligned(0x24, 4, "UI/cCancelConfirmationDialog", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
+  return p ? &p->cCancelConfirmationDialog::cCancelConfirmationDialog() : 0;
 }
+__forceinline DialogWindow* Find(cSPUILayout& layout, uint32_t id) { return (DialogWindow*)layout.FindWindowByID(id, true); }
+}
+
+// @ 0x00620ef0
+namespace SP { namespace Pollen {
+bool cRegistrationDialog_s0061_fbd0::HandleUIMessage(IWindow_s0061_fbd0* pWindow, const Message_s0061_fbd0& msg)
+{
+  using namespace ::RegistrationMessages;
+  if (msg.mEventType == 0x3326e8a)
+  {
+    const wchar_t* const uri = *(const wchar_t**)msg.mpData;
+    cXHTMLFrameSet* const frameSet = (cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject;
+    return frameSet->HandleLocationChange((EA::UTFWin::IWindow*)msg.mpSource, uri, 0, false);
+  }
+
+  if (msg.mEventType == 0x51a1a2d) {
+    DialogWindow* const frame = (Frame*)((cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->GetFrame(gMainFrameName);
+    if (frame) frame->SetFlag(1, true);
+    DialogWindow* w = Find(mLayout, 0x451d381);
+    if (w) w->SetFlag(1, false);
+    DomElement* const root = (DomElement*)((RegDocument*)msg.mpData)->mpRoot;
+    if (!((cXHTMLRegistrationHandler*)this)->FindFirstTaggedElement(root)) {
+      SetControlsEnabled(false);
+      w = Find(mLayout, 0xfffffff2);
+      if (w) w->SetFlag(1, false);
+      w = Find(mLayout, 0x519d9b8);
+      if (w) {
+        w->SetState(1);
+        w->SetFlag(2, true);
+      }
+      w = Find(mLayout, 0x6555770);
+      if (w && (w->GetFlags() & 4)) {
+        ((IConfigManager_s0062_0ef0*)SP::ConfigManager())->SetValue(0x5de7b4a, 1);
+        StandInMessageServer()->PostMSG(0x5de7b4a, 0, 0);
+      }
+      IAuthManager* auth = AuthManager();
+      if (auth) {
+        ((AuthView*)auth)->SetUserPassword(D_00475930(SprintfTag().mValue, "%ls", mUserName.c_str()), D_00475930(SprintfTag().mValue, "%ls", mPassword.c_str()));
+        mPassword.clear();
+        auth->SetRememberPassword(true);
+        auth->Login();
+        mbAutoExitAfterLogin = false;
+        return true;
+      }
+    } else {
+      w = Find(mLayout, 0x519d9b8);
+      if (w) {
+        w->SetFlag(1, true);
+        w->SetState(0);
+      }
+      w = Find(mLayout, 0x65d20a8);
+      if (w) w->SetFlag(1, false);
+      w = Find(mLayout, 0xfffffff2);
+      if (w) w->SetState(mbFlag65 ? 3 : 2);
+      SetControlsEnabled(true);
+      SetButtonsEnabled(true);
+    }
+    return true;
+  }
+
+  if (msg.mEventType == 0x43b0aee) {
+    DialogWindow* w = Find(mLayout, 0x451d381);
+    if (w) {
+      cXHTMLFrameSet* const frames = (cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject;
+      Frame* const frame = (Frame*)frames->GetFrame(gMainFrameName);
+      SPUIHelpers::AnchorWindowToWindow_00807340(frame, w, 0x300, 0);
+      w->SetFlag(1, true);
+      frame->SetFlag(1, false);
+    }
+    SetControlsEnabled(false);
+    SetButtonsEnabled(true);
+    w = Find(mLayout, 0x519d9b8);
+    if (w) w->SetFlag(1, false);
+    w = Find(mLayout, 0x65d20a8);
+    if (w) w->SetFlag(1, true);
+    w = Find(mLayout, 0xfffffff2);
+    if (w) w->SetState(2);
+    return true;
+  }
+
+  if (msg.mEventType == 0x287259f6) {
+    const uint32_t id = msg.mpSource->GetControlID();
+    if (id == 0xfffffff2) {
+      if (msg.mpSource->GetState() == 3) {
+        DialogRef dialog(NewCancelDialog());
+        if (dialog->Init()) {
+          dialog->ShowModal(this);
+          mState = 1;
+          return true;
+        }
+      }
+      ConfirmLogin();
+      return true;
+    }
+    if (id == 0x519d9b8) {
+      switch (msg.mpSource->GetState()) {
+        case 1:
+          End();
+          break;
+        case 0:
+          ((cRegDialog*)this)->DialogUiNotify();
+          break;
+      }
+      return true;
+    }
+    if (id == 0x519e168) {
+      mbAutoExitAfterLogin = true;
+      Show(false);
+      AuthManager()->ShowLoginLayout(false);
+      return true;
+    }
+    if (id == 0x65d20a8) {
+      UrlString url;
+      GetURL(0x538766b, (string16&)url);
+      if (((cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->HandleLocationChange(0, url.mpBegin, gMainFrameName, true))
+        SetButtonsEnabled(false);
+      return true;
+    }
+  } else if (msg.mEventType == 1) {
+    if (msg.mKey == 0xd && !mbEnterPressed) {
+      mbEnterPressed = true;
+      ((cRegDialog*)this)->DialogUiNotify();
+      return true;
+    }
+    if (msg.mKey == 0x42)
+      return true;
+  } else if (msg.mEventType == 2) {
+    if (msg.mKey == 0xd) {
+      mbEnterPressed = false;
+      return true;
+    }
+  }
+  return false;
+}
+}}  // namespace SP::Pollen
 
 // @ 0x008e4a70
 void Element::OnAdded()

@@ -471,6 +471,7 @@ public:
     void Start(int);                                        // 0x0045afc0
     void Stop(int);                                         // 0x0045b000
     void Remove(int);                                       // 0x0045b150
+    struct IEffect* Find(int);                              // 0x0045b210
     __forceinline void ClearEditorEffects() { ClearAll(); }
 };
 struct Counted_s0047_8930;
@@ -7106,6 +7107,9 @@ class cEditorCameraController {
 public:
     void SetCameraOffsetPosition(Vector3 position, bool instant);     // @ 0x5a2010
     void UpdateAutoZoom(cSPEditorModel_s004a_c610* model, unsigned int deltaMS);              // @ 0x5a33c0
+    void SetCenterCameraOffset();                                  // 0x005a2370
+    void SetPartModeCameraOffset();                                // 0x005a2400
+    void SetPaintModeCameraOffset();                               // 0x005a24c0
 };
 }
 namespace SP {
@@ -8588,7 +8592,117 @@ template <typename T> static inline T Value(void* self, uint32_t off) {
 static inline char& ByteRef(void* self, uint32_t off) {
     return *(char*)((char*)self + off);
 }
-void cAppModeEditorBase_s0057_5270::ToggleCameraMode() {}
+namespace SP { class cIMovieSystem; cIMovieSystem* MovieSystem(); }   // 0x0067cb10
+// Views of the objects the three camera-UI members below reach; only the slots and members they use.
+struct cCheck_s00575eb0 { bool FUN_00628930(); };                  // 0x00628930
+struct cMovieSystem_s00575eb0 { PVPV8 PVPV4 virtual bool IsSomething(); };                  // +0x30
+struct cAppSystem_s00575eb0 { PVPV8 PVPV4 PVPV virtual bool IsSomething(); };               // +0x34
+struct cAssetBrowser_s00575eb0 { char pad00[0x1c]; bool mbActive; };
+struct cLightingView_s00575eb0 { char pad00[0x3709]; bool mbBusy; };
+struct cWindowManager_s00575f20 { PVPV8 PVPV8 PVPV4 PVPV PVPV virtual void SetVisible(int visible, void* window); };   // +0x58
+struct cPaletteWindow_s00575f20 { PVPV8 PVPV8 PVPV8 PVPV4 PVPV PVPV PVPV virtual void SetMode(int a, int b); };       // +0x7c
+struct cDevUI_s00575f20 { char pad00[0x8c]; cPaletteWindow_s00575f20* mpInner; };
+struct cCameraHost_s00575f70 { PVPV8 PVPV4 PVPV PVPV virtual void* GetActiveCamera(); };    // +0x38
+struct cModeHost_s00575f70 { PVPV8 PVPV8 PVPV4 virtual cCameraHost_s00575f70* GetCameraHost(); };   // +0x50
+struct cCameraSource_s00575f70 { PVPV PVPV PVPV virtual ::SP::cEditorCameraController* QueryCamera(uint32_t id); };   // +0x0c
+struct cModelHandle_s00575f70 { uint32_t pad00; uint32_t mFlags; };
+struct cEditorView_s00575eb0 {
+    char                      pad00[0x20];
+    cModeHost_s00575f70*      mpModeHost;          // +0x20
+    char                      pad24[0x74 - 0x24];
+    bool                      mbCameraMode;        // +0x74
+    char                      pad75[0x78 - 0x75];
+    cDevUI_s00575f20*         mpDevUI;             // +0x78
+    cLightingView_s00575eb0*  mpCheck;             // +0x7c, also the object of 0x00628930
+    char                      pad80[0xa0 - 0x80];
+    cModelHandle_s00575f70*   mpModelA;            // +0xa0
+    cModelHandle_s00575f70*   mpModelB;            // +0xa4
+    cModelHandle_s00575f70*   mpModelC;            // +0xa8
+    char                      padac[0x27c - 0xac];
+    uint32_t                  mEffectID1;          // +0x27c
+    uint32_t                  mEffectID2;          // +0x280
+    char                      pad284[0x2b0 - 0x284];
+    bool                      mbCameraModeActive;  // +0x2b0
+    char                      pad2b1[0x31c - 0x2b1];
+    int                       mCameraTargetMode;   // +0x31c
+};
+
+// @ 0x00575eb0
+bool cAppModeEditorBase_s0057_5270::SomeBool(char param)
+{
+    cEditorView_s00575eb0* view = (cEditorView_s00575eb0*)this;
+    if (param == 0) {
+        if (((cAssetBrowser_s00575eb0*)::SP::AssetBrowser())->mbActive == 0) {
+            if (!((cMovieSystem_s00575eb0*)::SP::MovieSystem())->IsSomething()) {
+                if (view->mpCheck->mbBusy == 0) {
+                    if (!((cAppSystem_s00575eb0*)::SP::AppSystem())->IsSomething()) {
+                        if (view->mCameraTargetMode == 2) {
+                            if (((cCheck_s00575eb0*)view->mpCheck)->FUN_00628930())
+                                return true;
+                        } else {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// @ 0x00575f20
+void cAppModeEditorBase_s0057_5270::SetupCameraUI()
+{
+    cEditorView_s00575eb0* view = (cEditorView_s00575eb0*)this;
+    cWindowManager_s00575f20* wm = (cWindowManager_s00575f20*)::SP::WindowManager();
+    view->mpDevUI->mpInner->SetMode(1, 1);
+    wm->SetVisible(1, view->mpDevUI->mpInner);
+    wm->SetVisible(0, view->mpDevUI->mpInner);
+}
+
+// @ 0x00575f70
+void cAppModeEditorBase_s0057_5270::ToggleCameraMode()
+{
+    cEditorView_s00575eb0* view = (cEditorView_s00575eb0*)this;
+    if (view->mbCameraModeActive == 0)
+        return;
+    cCameraSource_s00575f70* source = (cCameraSource_s00575f70*)view->mpModeHost->GetCameraHost()->GetActiveCamera();
+    if (source == 0)
+        return;
+    ::SP::cEditorCameraController* cam = source->QueryCamera(0x29da727);
+    if (cam == 0)
+        return;
+    int mode = view->mCameraTargetMode;
+    if (mode != 1 && mode != 0)
+        return;
+    if (view->mbCameraMode != 0) {
+        cam->SetCenterCameraOffset();
+        if (view->mpModelA) view->mpModelA->mFlags &= ~1u;
+        if (view->mpModelC) view->mpModelC->mFlags &= ~1u;
+        if (view->mpModelB) view->mpModelB->mFlags &= ~1u;
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID1))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID1);
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID2))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID2);
+    } else {
+        if (mode == 0)
+            cam->SetPartModeCameraOffset();
+        else if (mode == 1)
+            cam->SetPaintModeCameraOffset();
+        if (view->mpModelA) view->mpModelA->mFlags |= 1u;
+        if (view->mpModelC) view->mpModelC->mFlags |= 1u;
+        if (view->mpModelB) view->mpModelB->mFlags |= 1u;
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID1))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID1);
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID2))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID2);
+        if (view->mEffectID1)
+            ((::D_0045ae10*)::SP::EditorEffects())->FUN_0045ae10(view->mEffectID1, 1);
+        if (view->mEffectID2)
+            ((::D_0045ae10*)::SP::EditorEffects())->FUN_0045ae10(view->mEffectID2, 1);
+    }
+    view->mbCameraMode = (view->mbCameraMode == 0);
+}
 void cAppModeEditorBase_s0057_5270::UpdateSpineVertebra(float) {}
 // ---- items of slice s00575270 end
 
@@ -11026,6 +11140,17 @@ __declspec(noinline) cEditorBlock* cAppModeEditorBase_s0057_3520::GetSelectableB
     return b->mFlags.Get(7) ? 0 : b;
 }
 }  // namespace SP
+struct Block2;
+bool FUN_4a2060(Block2 *);
+namespace SP { struct cSPEditorBlock_s004a_5970; }
+namespace SP { namespace EditorUtils { bool AreInSameLimb(SP::cSPEditorBlock_s004a_5970 *, SP::cSPEditorBlock_s004a_5970 *); } }
+void KillSeti(int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); } }
 
 // @ 0x00573a60
 namespace SP {
@@ -11053,50 +11178,83 @@ __declspec(noinline) bool cAppModeEditorBase_s0057_3520::IsMousedOverModel(float
 }
 }  // namespace SP
 
+struct il2c_vc0_s00573c00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_0047e6c0_s00573c00 { int FUN_0047e6c0(); };
+struct C_004b09b0_s00573c00 { void FUN_004b09b0(unsigned int); };
+struct C_005ca920_s00573c00 { int FUN_005ca920(); };
 // @ 0x00573c00
 namespace SP {
 __declspec(noinline) void cAppModeEditorBase_s0057_3520::SetActiveBlock(cEditorBlock* block, int handle)
 {
-    cEditorBlock* const old = mActiveBlock.mpObject;
-    if (block != old || (block && handle != mActiveHandle)) {
-        mActiveHandle = handle;
-        mLastHandle = handle;
-        if (old != block) {
-            if (old) {
-                const bool differs = !IsSameAssembly(block, old);
-                if (mpRolloverHandle && differs)
-                    IsSameAssembly(mpRolloverHandle->GetBlock(), mActiveBlock.mpObject);
-                ((SP::cSPEditorBlock_s0043_a460*)mActiveBlock.mpObject)->F830(0);
-            }
-            if (!block) {
-                if (mActiveBlock.mpObject->mFlags.Get(3))
-                    mActiveBlock.mpObject->OnDeselect();
-                if (mActiveBlock.mpObject) {
-                    cEditorBlock* p = mActiveBlock.mpObject;
-                    mActiveBlock.mpObject = 0;
-                    p->Release();
+    int t1062;
+    unsigned char t37;
+    int t1004 = *(int*)((char*)this + 204);
+    int t1006 = (int)this + 204;
+    if ((int)block != t1004 || !((int)block == 0 || (int)handle == (int)mActiveHandle)) {
+        mActiveHandle = (int)handle;
+        mLastHandle = (int)handle;
+        if (t1004 != (int)block) {
+            if (t1004 != 0) {
+                unsigned char t1013 = (unsigned char)((int)((unsigned char)(int)SP::EditorUtils::AreInSameLimb((SP::cSPEditorBlock_s004a_5970 *)block, (SP::cSPEditorBlock_s004a_5970 *)t1004)) == 0);
+                if ((int)mpRolloverHandle != 0) {
+                    if (t1013 != 0) {
+                        int t1014 = (int)((C_0047e6c0_s00573c00*)mpRolloverHandle)->FUN_0047e6c0();
+                        SP::EditorUtils::AreInSameLimb((SP::cSPEditorBlock_s004a_5970 *)t1014, (SP::cSPEditorBlock_s004a_5970 *)(((int)(*(int*)t1006))));
+                    }
                 }
-                if (mpHint)
+                ((SP::cSPEditorBlock_s0043_a460*)(((int)(*(int*)t1006))))->F830((unsigned char)0);
+            }
+            if ((int)block == 0) {
+                if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)(((int)(*(int*)t1006))) + 3528) >> 3) & (unsigned char)1) != (unsigned char)0) {
+                    ((mig_0043e2b0::cEditorBlock*)(((int)(*(int*)t1006))))->OnDeselect();
+                }
+                int t1031 = *(int*)t1006;
+                if (t1031 != 0) {
+                    *(int*)t1006 = 0;
+                    ((il2c_vc0_s00573c00*)t1031)->s2();
+                }
+                if ((int)mpHint != 0) {
                     ((cSellBackRollover*)mpHint)->HideWin();
-            } else if (!block->mFlags.Get(1)) {
-                mActiveBlock = block;
-                if (!FUN_4a2060((Block2*)block) && mpHint)
-                    ((cSellBackRollover*)mpHint)->HideWin();
-                bool activate;
-                if (mEditorMode == 1)
-                    activate = mpSymmetry && mpSymmetry->IsReady();
-                else
-                    activate = !mActiveBlock.mpObject->mFlags.Get(11) || !mActiveBlock.mpObject->mFlags.Get(10);
-                if (activate) {
-                    PlayEditorEvent(0xbb58117e);
-                    ((SP::cSPEditorBlock_s0043_a460*)mActiveBlock.mpObject)->F830(1);
+                }
+            } else {
+                if ((unsigned char)((unsigned char)((unsigned int)(((int)(*(int*)((char*)block + 3528)))) >> 1) & (unsigned char)1) == (unsigned char)0) {
+                    ((C_004b09b0_s00573c00*)t1006)->FUN_004b09b0((unsigned int)block);
+                    if ((unsigned char)(int)FUN_4a2060((Block2 *)block) == 0) {
+                        if ((int)mpHint != 0) {
+                            ((cSellBackRollover*)mpHint)->HideWin();
+                        }
+                    }
+                    do {
+                        if ((int)mEditorMode == 1) {
+                            int t1054 = *(int*)&mpSymmetry;
+                            if (t1054 == 0) {
+                                continue;
+                            }
+                            if ((unsigned char)((int)((C_005ca920_s00573c00*)t1054)->FUN_005ca920()) == (unsigned char)0) {
+                                continue;
+                            }
+                        } else {
+                            int t1059 = *(int*)((char*)(((int)(*(int*)t1006))) + 3528);
+                            unsigned char t35 = (unsigned char)((unsigned char)((unsigned int)t1059 >> 11) & (unsigned char)1);
+                            if (t35 != 0 && (t1062 = (int)((unsigned int)t1059 >> 10), t37 = (unsigned char)((unsigned char)t1062 & 1), t37 != 0)) {
+                                break;
+                            }
+                        }
+                        KillSeti((int)(-1151856258));
+                        ((SP::cSPEditorBlock_s0043_a460*)(((int)(*(int*)t1006))))->F830((unsigned char)1);
+                    } while (0);
                 }
             }
-            if (mEditorMode == 0 && (mStateFlags & 0x100))
-                ShowBlockAbilities(mActiveBlock.mpObject);
+            if ((int)mEditorMode == 0) {
+                if (((int)mStateFlags & 256) != 0) {
+                    ((SP::cAppModeEditorBase_s0057_3520*)this)->ShowBlockAbilities((SP::cEditorBlock *)(((int)(*(int*)t1006))));
+                }
+            }
         }
     }
-    mbHasActiveBlock = mActiveBlock.mpObject != 0;
+    mbHasActiveBlock = (unsigned char)(unsigned char)((int)(*(int*)t1006) != 0);
 }
 }  // namespace SP
 
@@ -11278,9 +11436,10 @@ void cAppModeEditorBase_s0057_3520::EmitEmotion(uint32_t type, int param, float 
         mEffectsBegin[i].mBaseSize = size;
         if (count >= 3)
             mEffectsBegin[i].mSize = bigSize;
-        float* __restrict sizePtr = &mEffectsBegin[i].mSize;
+        volatile float* __restrict sizePtr = &mEffectsBegin[i].mSize;
         *sizePtr += RandomRangeClamped(1.0f, 4.0f);
-        mEffectsBegin[i].mbActive = true;
+        volatile EffectEntry& effect = mEffectsBegin[i];
+        effect.mbActive = true;
         if (msg)
             msg->Release();
     }
@@ -11909,16 +12068,55 @@ __declspec(noinline) cAtomicRefPtr& cAtomicRefPtr::operator=(cAtomicRefObject* p
     return *this;
 }
 
+struct il2c_vc0_s005767f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s005767f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s005767f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s005767f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s005767f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
 // @ 0x005767f0
 void WriteBoolVector(cSerializer* s, const BoolVector& v)
 {
-    uint32_t count = (uint32_t)(v.mpEnd - v.mpBegin);
-    EA::IO::WriteUint32(s->GetProvider()->GetStream(), &count, 1, 0);
-    for (const uint8_t* it = v.mpBegin; it != v.mpEnd; ++it) {
-        bool b = *it != 0;
-        EA::IO::WriteBool8(s->GetProvider()->GetStream(), &b, 1);
+    int x8;
+    int t1001 = (int)((int)&v);
+    int t1005 = *(int*)((char*)t1001 + 4) - *(int*)t1001;
+    int t1011 = (int)((il2c_vc0_s005767f0*)s)->s8();
+    int t1015 = t1011;
+    il2c_vc1_s005767f0* __restrict rq1 = (il2c_vc1_s005767f0*)t1011;
+    *(int*)&(x8) = t1005;
+    int t1017 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1017, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1024 = *(int*)t1001;
+    int t1025 = *(int*)((char*)t1001 + 4);
+    if (t1024 != t1025) {
+        do {
+            int t1029 = (int)((il2c_vc2_s005767f0*)s)->s8();
+            unsigned char t1033 = (unsigned char)(*(unsigned char*)t1024);
+            int t1036 = (int)((il2c_vc3_s005767f0*)t1029)->s6();
+            *(unsigned char*)&(x8) = (unsigned char)(unsigned char)((int)t1033 != 0);
+            EA::IO::StreamWrite((EA::IO::IStream *)t1036, (void const *)((unsigned int)&x8), 1);
+            t1024 = t1024 + 1;
+        } while (t1024 != t1025);
     }
-    s->EndBlock();
+    ((il2c_vc4_s005767f0*)s)->s7();
 }
 
 // @ 0x00576880
@@ -11963,9 +12161,35 @@ extern "C" void uninitialized_fill_n_ref(EA::AutoRefCount_s0057_6140<IRefCounted
 // @ 0x00576a10
 cEditorSnapshot* uninitialized_copy_snapshot(const cEditorSnapshot* first, const cEditorSnapshot* last, cEditorSnapshot* dest)
 {
-    for (; first != last; ++first, ++dest)
-        ::new(dest) cEditorSnapshot(*first);
-    return dest;
+    if ((*(int*)&first) != (int)last) {
+        int t1006 = (*(int*)&dest) + 20;
+        int t1007 = (*(int*)&first) + 20;
+        do {
+            if ((*(int*)&dest) != 0) {
+                *(int*)((char*)((*(int*)&dest))) = *(int*)((char*)((*(int*)&first)));
+                *(float*)((char*)t1006 - 16) = (float)(*(float*)((char*)t1007 - 16));
+                *(float*)((char*)t1006 - 12) = (float)(*(float*)((char*)t1007 - 12));
+                *(float*)((char*)t1006 - 8) = (float)(*(float*)((char*)t1007 - 8));
+                *(float*)((char*)t1006 - 4) = (float)(*(float*)((char*)t1007 - 4));
+                *(float*)t1006 = (float)(*(float*)t1007);
+                *(unsigned char*)((char*)t1006 + 4) = (unsigned char)(*(unsigned char*)((char*)t1007 + 4));
+                *(unsigned char*)((char*)t1006 + 5) = (unsigned char)(*(unsigned char*)((char*)t1007 + 5));
+                *(unsigned char*)((char*)t1006 + 6) = (unsigned char)(*(unsigned char*)((char*)t1007 + 6));
+                *(unsigned char*)((char*)t1006 + 7) = (unsigned char)(*(unsigned char*)((char*)t1007 + 7));
+                *(unsigned char*)((char*)t1006 + 8) = (unsigned char)(*(unsigned char*)((char*)t1007 + 8));
+                *(float*)((char*)t1006 + 12) = (float)(*(float*)((char*)t1007 + 12));
+                *(float*)((char*)t1006 + 16) = (float)(*(float*)((char*)t1007 + 16));
+                *(float*)((char*)t1006 + 20) = (float)(*(float*)((char*)t1007 + 20));
+                *(int*)((char*)t1006 + 24) = *(int*)((char*)t1007 + 24);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 48);
+            t1007 = t1007 + 48;
+            (*(int*)&dest) = (int)((*(int*)&dest) + 48);
+            t1006 = t1006 + 48;
+        } while ((*(int*)&first) != (int)last);
+        return (cEditorSnapshot*)(*(int*)&dest);
+    }
+    return (cEditorSnapshot*)((int)((*(int*)&dest)));
 }
 
 // @ 0x00576ab0
@@ -14833,30 +15057,75 @@ bool __cdecl PopulateScriptList(ListUI* ui, const char* name, CharVec* v)
     return ok;
 }
 
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00576a10(...);
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_0057f0f0 {
+    __forceinline void f_s0057f0f0() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if ((int)*(int*)((char*)(t1065) - 4) != (int)0) {
+                operator delete[]((void *)t1065);
+            }
+        }
+    }
+};
 // @ 0x0057f0f0
 namespace eastl {
 template <> void vector_s0057_e480<Rec30>::DoInsertValue(Rec30* position, const Rec30& value)
 {
-    if (mpEnd != mpCapacity) {
-        const Rec30* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        ::new (mpEnd) Rec30(*(mpEnd - 1));
-        copy_backward_impl(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nNewSize = GetNewCapacity(nPrevSize);
-        Rec30* const pNewData = DoAllocate(nNewSize);
-        Rec30* pNewEnd = uninitialized_copy_ool(mpBegin, position, pNewData);
-        ::new (pNewEnd) Rec30(value);
-        pNewEnd = uninitialized_copy_ool(position, mpEnd, pNewEnd + 1);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+    int t1069, t1047;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 48);
+            }
+        }
+        if (t1003 != 0) {
+            ((cEditorSnapshot*)t1003)->operator=(*(cEditorSnapshot const*)(((int)(t1003 + (-48)))));
+        }
+        int t1014 = *(int*)((char*)t1002 + 4);
+        int t1015 = t1014 + (-48);
+        if (t1015 != (int)position) {
+            do {
+                t1015 = t1015 - 48;
+                t1014 = t1014 - 48;
+                memcpy((void*)t1014, (const void*)(t1015), 48);
+            } while (t1015 != (int)position);
+        }
+        memcpy((void*)position, (const void*)(pa8), 48);
+        *(int*)((char*)t1002 + 4) += 48;
+        return;
     }
+    int t1040 = (t1003 - *(int*)t1002) / 48;
+    if (t1040 != 0) {
+        t1069 = t1040 + t1040;
+    } else {
+        t1069 = 1;
+    }
+    if (t1069 != 0) {
+        int t1042 = t1069 + (t1069 * 2);
+        int t1044 = (int)operator new[]((unsigned int)(t1042 * 16), (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+        t1047 = t1044;
+    } else {
+        t1047 = 0;
+    }
+    int t1049 = *(int*)t1002;
+    int t1050 = (int)FUN_00576a10(t1049, position, t1047);
+    if (t1050 != 0) {
+        ((cEditorSnapshot*)t1050)->operator=(*(cEditorSnapshot const*)((unsigned int)&value));
+    }
+    int t1059 = *(int*)((char*)t1002 + 4);
+    int t1064 = (int)FUN_00576a10(position, t1059, (unsigned int)(t1050 + 48));
+    ((il2c_m1_0057f0f0*)t1002)->f_s0057f0f0();
+    *(int*)t1002 = t1047;
+    *(int*)((char*)t1002 + 4) = t1064;
+    *(int*)((char*)t1002 + 8) = (((t1069 + (t1069 * 2)) * 16) + t1047);
 }
 }  // namespace eastl
 

@@ -670,26 +670,71 @@ void WideStr::DeallocateSelf()
         operator delete[](p);
     }
 }
+namespace EA { namespace Text { struct WStr; } }
+namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const *, unsigned int, unsigned int, EA::Text::WStr *); } }
+struct StrPair;
+struct PairStr;
+void * eastl_do_move_commit(PairStr *, PairStr *, PairStr *);
+void * eastl_do_copy_backward(PairStr *, PairStr *, PairStr *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct StrPair { StrPair(StrPair const &); };
 
+struct il2c_vc0_s00933980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual bool s22(int);
+};
+struct il2c_vc1_s00933980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual int s21(int);
+};
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+extern "C" int __cdecl FUN_0093c920(...);
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00933980
 bool IniFileImpl::GetFileLine(WideStr* out)
 {
-    if (out->mpBegin != out->mpEnd) { *out->mpBegin = 0; out->mpEnd = out->mpBegin; }
-    int cs = EA_Text_GetCharacterSize(mEncoding);
-    if (cs == 2) {
-        return reinterpret_cast<bool(__fastcall*)(void*, WideStr*)>(V(0x58))(this, out) != 0;
+    int t1013;
+    int v_l16[4];
+    int t1026;
+    int t1002 = *(int*)(char*)out;
+    if (t1002 != *(int*)((char*)out + 4)) {
+        *(unsigned short*)t1002 = (unsigned short)(0);
+        *(int*)((char*)out + 4) = *(int*)(char*)out;
     }
-    void* loc[3];
-    loc[0] = gEmptyString16; loc[1] = gEmptyString16; loc[2] = reinterpret_cast<char*>(gEmptyString16) + 1;
-    char ok = static_cast<char>(reinterpret_cast<int(__fastcall*)(void*, void*)>(V(0x54))(this, loc));
-    if (ok) {
-        EA_Text_ConvertEncoding8(loc[0], static_cast<int>(static_cast<char*>(loc[1]) - static_cast<char*>(loc[0])), 8, out);
-        if (static_cast<int>(reinterpret_cast<int>(loc[1]) - reinterpret_cast<int>(loc[0])) > 1 && loc[0])
-            operator delete[](loc[0]);
+    if (((int)FUN_0093c920(mEncoding)) == 2) {
+        t1013 = (int)this;
+        return (bool)((unsigned char)(((bool)((il2c_vc0_s00933980*)t1013)->s22((int)out))));
+    }
+    t1013 = (int)this;
+    (v_l16[0]) = (int)g_01667bac;
+    (v_l16[1]) = (int)g_01667bac;
+    (v_l16[2]) = (int)g_01667bad;
+    if ((unsigned char)(((int)((il2c_vc1_s00933980*)t1013)->s21(((int)&v_l16)))) != 0) {
+        t1026 = (v_l16[0]);
+        EA::Text::ConvertEncoding((wchar_t const *)t1026, (unsigned int)((v_l16[1]) - t1026), 8, (EA::Text::WStr *)out);
+        int t1033 = (v_l16[0]);
+        if (((v_l16[2]) - t1033) > 1) {
+            if (t1033 != 0) {
+                operator delete[]((void *)t1033);
+            }
+        }
         return true;
     }
-    if (static_cast<int>(reinterpret_cast<int>(loc[1]) - reinterpret_cast<int>(loc[0])) > 1 && loc[0])
-        operator delete[](loc[0]);
+    t1026 = (v_l16[0]);
+    if (((v_l16[2]) - t1026) > 1) {
+        if (t1026 != 0) {
+            operator delete[]((void *)t1026);
+        }
+    }
     return false;
 }
 

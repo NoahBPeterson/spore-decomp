@@ -30,100 +30,10 @@ extern const float hk_identityBasis[12];                       // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378
 #pragma intrinsic(fabs)
 
-// ---- items of slice s01091a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct __declspec(align(16)) PulleyJacobianData {
-    float posA[4];      // +0x00  transformed pivot A (w = 0)
-    float posB[4];      // +0x10  transformed pivot B (w = 0)
-    int   p[4];         // +0x20  this+0x40 .. this+0x4c
-    int   q[4];         // +0x30  this+0x50 .. this+0x5c
-    float f0;           // +0x40  this+0x0c
-    float f1;           // +0x44  this+0x10
-};
-extern int vtbl_014a1aa8;
-extern int vtbl_013ef094;
-extern "C" double __cdecl fabs(double);
-extern const float hk_identityBasis[12];                       // 0x015b9b20
-extern const float hk_zero;                                    // 0x01485378
-// ---- items of slice s01091a60 end
-
-// ---- items of slice s01092e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
-class __declspec(align(16)) hkVector4_s0109_2e10
-{
-public:
-	float x, y, z, w;
-	__forceinline void addTranslation(const hkVector4_s0109_2e10& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
-};
-class __declspec(align(16)) hkQuaternion_s0109_2e10
-{
-public:
-	float x, y, z, w;
-};
-// ---- items of slice s01092e10 end
-
-// ---- items of slice s01094510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class __declspec(align(16)) hkVector4_s0109_4510
-{
-public:
-	float x, y, z, w;
-	float& operator[](int i) { return (&x)[i]; }
-	const float& operator[](int i) const { return (&x)[i]; }
-
-	void setTransformedPos(const class hkTransform_s0109_4510& t, const hkVector4_s0109_4510& v);          // 0x01081360
-	void setTransformedInversePos(const class hkTransform_s0109_4510& t, const hkVector4_s0109_4510& v);   // 0x010813d0
-	void setRotatedDir(const struct hkRotation_s0109_4510& r, const hkVector4_s0109_4510& v);               // 0x010814a0
-};
-class hkMatrix3_s0109_4510
-{
-public:
-	hkVector4_s0109_4510 m_col[3];
-};
-class hkRotation_s0109_4510 : public hkMatrix3_s0109_4510 {};
-class hkTransform_s0109_4510
-{ public:
-	hkRotation_s0109_4510 m_rotation;     // +0x00
-	hkVector4_s0109_4510 m_translation;   // +0x30
-	void setMul(const hkTransform_s0109_4510& a, const hkTransform_s0109_4510& b);   // 0x01080ef0
-};
-// ---- items of slice s01094510 end
-
-// ---- items of slice s01095320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-// 0x01088500 is hkRigidMotion::hkRigidMotion(position, rotation): a base constructor, so it takes `this` in ecx,
-// takes the two references on the stack and pops them itself (ret 8).  The same member also names the two fields the
-// keyframed-motion constructor clears by hand afterwards.
-// ---- items of slice s01095320 end
-
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int16_t hkInt16;
 typedef uint16_t hkUint16;
 typedef uint32_t hkUint32;
-class __declspec(align(16)) hkVector4_s0109_60e0
-{
-public:
-	float x, y, z, w;
-	__forceinline void addTranslation(const hkVector4_s0109_60e0& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
-};
-class hkMatrix3_s0109_60e0 { public: hkVector4_s0109_60e0 m_col0, m_col1, m_col2; };   // 0x30 bytes
-class hkQuaternion_s0109_60e0
-{
-public:
-	float x, y, z, w;
-	void setMul(const hkQuaternion_s0109_60e0& a, const hkQuaternion_s0109_60e0& b);   // 0x01082210: this = a * b
-	void normalize();                                            // 0x010821A0
-};
-class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
-{
-public:
-	void set(const hkQuaternion_s0109_60e0& q);                             // 0x010824A0
-};
-__forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109_60e0& r, const hkVector4_s0109_60e0& v)
-{
-	const float vx = v.x, vy = v.y, vz = v.z;
-	d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;
-	d.y = (vz * r.m_col2.y + vy * r.m_col1.y) + vx * r.m_col0.y;
-	d.z = (vz * r.m_col2.z + vy * r.m_col1.z) + vx * r.m_col0.z;
-	d.w = 0.0f;
-}
 // ---- items of slice s010960e0 end
 
 // ---- items of slice s01098200 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -424,6 +334,19 @@ public:
     const hkVector4_s0109_8e50& angularVelocity() const { return m_angularVelocity; }
     void setLinearVelocity(const hkVector4_s0109_8e50& v) { m_linearVelocity = v; }
     void setAngularVelocity(const hkVector4_s0109_8e50& v) { m_angularVelocity = v; }
+    hkVector4_s0109_8e50 m_inertiaAndMassInv;        // +0xf0
+};
+class hkVector4_s00b6_5b10   // defined in Havok/_at_01080000.cpp
+{ public:
+    void setRotatedDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);         // 0x010814a0
+    void setRotatedInverseDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);  // 0x01081440
+};
+// Keeps the angular momentum over the step instead of taking the angular velocity from the solver.
+class hkStabilizedBoxMotion_s0109_8e50 : public hkBoxMotion_s0109_8e50
+{
+public:
+    virtual const hkVelocityAccumulator_s0109_8e50* applyAccumulator(const hkStepInfo_s0109_8e50& stepInfo,
+                                                          const hkVelocityAccumulator_s0109_8e50* acc);     // 0x0108f420
 };
 // ---- items of slice s01098e50 end
 
@@ -484,6 +407,29 @@ namespace hkMotionStep
         self.x = r * a.x; self.y = r * a.y; self.z = r * a.z; self.w = r * a.w;
     }
 
+    // self *= a, component by component
+    template <class V> __forceinline void mul4(V& self, const V& a)
+    {
+        self.x *= a.x; self.y *= a.y; self.z *= a.z; self.w *= a.w;
+    }
+
+    // How stepMotionState sums the squared length of the half angle quaternion: cl 13.10 loads the terms in another
+    // order for the stabilized box motion than for the other motions.
+    struct SumInOrder
+    {
+        template <class V> static __forceinline float lengthSquared3(const V& a) { return hkFpu::lengthSquared3(a); }
+    };
+    struct SumMiddleLast
+    {
+        template <class V> static __forceinline float lengthSquared3(const V& a)
+        {
+            float sum = a.x * a.x;
+            sum += a.z * a.z;
+            sum += a.y * a.y;
+            return sum;
+        }
+    };
+
     // hkSweptTransformUtil::calcTransAtT1: the body transform at the end of the step
     template <class V, class SweptTransform, class Transform>
     __forceinline void calcTransAtT1(const V& centerOfMassLocal, const SweptTransform& swept, Transform& transform)
@@ -495,7 +441,7 @@ namespace hkMotionStep
     }
 
     // Clamp the velocities, advance the centre of mass and the rotation by one step, and rebuild the transform.
-    template <class StepInfo, class V, class MotionState>
+    template <class Sum, class StepInfo, class V, class MotionState>
     __forceinline void stepMotionState(const StepInfo& info, V& linearVelocity, V& angularVelocity, MotionState& motionState)
     {
         typename MotionState::hkSweptTransform& swept = motionState.m_sweptTransform;
@@ -516,7 +462,7 @@ namespace hkMotionStep
             // the half angle quaternion of this step; its squared length is measured in units of (pi / 2)^2
             __declspec(align(16)) V deltaRotation;
             setMul4(deltaRotation, info.m_deltaTime * 0.5f, angularVelocity);
-            float angleSquared = hkFpu::lengthSquared3(deltaRotation) * 0.4052847f;
+            float angleSquared = Sum::lengthSquared3(deltaRotation) * 0.4052847f;
             const float maxAngle = min2(0.9f, motionState.m_maxAngularVelocity * info.m_deltaTime);
             const float maxAngleSquared = maxAngle * maxAngle;
             if (!(angleSquared <= maxAngleSquared))
@@ -805,7 +751,7 @@ void hkBoxMotion::applyForcesAndStep(const hkStepInfo_s0109_8200& stepInfo, cons
         hkFpu::mul4(m_linearVelocity, hkMotionStep::max2(0.0f, 1.0f - deltaTime * m_linearDamping));
         hkFpu::mul4(m_angularVelocity, hkMotionStep::max2(0.0f, 1.0f - deltaTime * m_angularDamping));
     }
-    hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+    hkMotionStep::stepMotionState<hkMotionStep::SumInOrder>(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
 }
 
 // @ 0x01098c50
@@ -845,10 +791,43 @@ const hkVelocityAccumulator_s0109_8e50* hkBoxMotion_s0109_8e50::applyAccumulator
     hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity2);
     hkMotionStep::setRotatedDirNested(m_angularVelocity, m_motionState.m_transform.m_rotation, acc->m_angularVelocity2);
     m_motionState.m_deactivationCounter = (hkUint16)acc->m_deactivationClass;
-    hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+    hkMotionStep::stepMotionState<hkMotionStep::SumInOrder>(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
 
     // the velocities the motion keeps for the next step
     hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity);
     hkMotionStep::setRotatedDirByRow(m_angularVelocity, m_motionState.m_transform.m_rotation, acc->m_angularVelocity);
+    return (const hkVelocityAccumulator_s0109_8e50*)&acc->m_centerOfMass;   // the next accumulator (0x80 bytes further)
+}
+
+// @ 0x0108f420
+const hkVelocityAccumulator_s0109_8e50* hkStabilizedBoxMotion_s0109_8e50::applyAccumulator(const hkStepInfo_s0109_8e50& stepInfo, const hkVelocityAccumulator_s0109_8e50* acc)
+{
+    // step with the solver's integrated velocities; the angular ones are in the body's core space
+    hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity2);
+    hkMotionStep::setRotatedDir(m_angularVelocity, m_motionState.m_transform.m_rotation, acc->m_angularVelocity2);
+    m_motionState.m_deactivationCounter = (hkUint16)acc->m_deactivationClass;
+
+    __declspec(align(16)) hkVector4_s0109_8e50 angularMomentum;
+    {
+        __declspec(align(16)) hkVector4_s0109_8e50 local;
+        ((hkVector4_s00b6_5b10*)&local)->setRotatedInverseDir(*(const hkRotation_s010a6b50*)m_motionState.m_transform.m_rotation, *(const hkVector4_s00b6_5b10*)&m_angularVelocity);
+        __declspec(align(16)) hkVector4_s0109_8e50 inertia;
+        inertia.x = 1.0f / m_inertiaAndMassInv.x;
+        inertia.y = 1.0f / m_inertiaAndMassInv.y;
+        inertia.z = 1.0f / m_inertiaAndMassInv.z;
+        inertia.w = 0.0f;
+        hkMotionStep::mul4(local, inertia);
+        ((hkVector4_s00b6_5b10*)&angularMomentum)->setRotatedDir(*(const hkRotation_s010a6b50*)m_motionState.m_transform.m_rotation, *(const hkVector4_s00b6_5b10*)&local);
+    }
+    hkMotionStep::stepMotionState<hkMotionStep::SumMiddleLast>(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+
+    // the velocities the motion keeps for the next step: the angular one is what the momentum gives in the new pose
+    hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity);
+    {
+        __declspec(align(16)) hkVector4_s0109_8e50 local;
+        ((hkVector4_s00b6_5b10*)&local)->setRotatedInverseDir(*(const hkRotation_s010a6b50*)m_motionState.m_transform.m_rotation, *(const hkVector4_s00b6_5b10*)&angularMomentum);
+        hkMotionStep::mul4(local, m_inertiaAndMassInv);
+        ((hkVector4_s00b6_5b10*)&m_angularVelocity)->setRotatedDir(*(const hkRotation_s010a6b50*)m_motionState.m_transform.m_rotation, *(const hkVector4_s00b6_5b10*)&local);
+    }
     return (const hkVelocityAccumulator_s0109_8e50*)&acc->m_centerOfMass;   // the next accumulator (0x80 bytes further)
 }

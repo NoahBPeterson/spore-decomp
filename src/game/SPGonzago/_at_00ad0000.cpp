@@ -68,6 +68,7 @@ struct CCB_s00c0_ce80 { void d660(float* outPos); };   // SPGonzago/SPCreatureBa
 namespace Simulator { extern unsigned char gGameModeByte; }   // 0x01654c01
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "eastl/hash_map.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
 class cAllocPool { public: void Allocate(void** ppValue); };            // SPGonzago/SPCreatureDisplayStrategy.cpp
 class cSPUIEventLog { public: void SetVisibility(bool bVisible); };     // SPGonzago/_at_00dd85c0.cpp
 struct CLocoObject { bool IsNearGoal(); };                             // SPGonzago/SPLocomotiveObject.cpp
@@ -879,6 +880,12 @@ void* cSpatialDerived::FUN_00ad33a0(unsigned int flags)
 }
 } // namespace s00ad33a0
 namespace SP { void* ThumbnailManager(); }
+namespace s00ad5ac0 { char * __fastcall ResCtor30(char *); }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+struct ObjVec_s00ad_92d0 { void Destroy(); };
 
 namespace s00ad33d0 {
 // Slice s00ad33d0. Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
@@ -1377,29 +1384,40 @@ struct HashOwner {
     void FUN_00ad3e90();                                              // 0x00AD3E90
 };
 
+struct C_005687d0_s00ad3e90 { int FUN_005687d0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d4e0(...);
+struct C_00bc5040_s00ad3e90 { void FUN_00bc5040(unsigned int); };
 // @ 0x00ad3e90
 void HashOwner::FUN_00ad3e90()
 {
-    NodeReleaser* releaser = PrepareClear();
-    void** bucket = &mTable.mpBuckets[0];
-    HashNode* node = (HashNode*)*bucket;
-    if (node == 0) {
-        do {
-            bucket++;
-            node = (HashNode*)*bucket;
-        } while (node == 0);
-    }
-    HashNode* end = (HashNode*)mTable.mpBuckets[mTable.mBucketCount];
-    while (node != end) {
-        releaser->ReleaseValue(node->mpValue);
-        node = node->mpNext;
-        while (node == 0) {
-            bucket++;
-            node = (HashNode*)*bucket;
+    int t1016 = (int)FUN_00b3d4e0();
+    int t1009 = *(int*)((char*)this + 20);
+    int t1010 = *(int*)t1009;
+    if (t1010 == 0) {
+        t1009 = t1009 + 4;
+        if (*(int*)t1009 == t1010) {
+            do {
+                t1009 = t1009 + 4;
+            } while (*(int*)t1009 == 0);
         }
+        t1010 = *(int*)t1009;
     }
-    mTable.DoFreeNodes(mTable.mpBuckets, mTable.mBucketCount);
-    mTable.mElementCount = 0;
+    int t1014 = (int)this + 16;
+    int t1013 = *(int*)((char*)*(int*)((char*)t1014 + 4) + *(int*)((char*)t1014 + 8)*4);
+    if (t1010 != t1013) {
+        do {
+            ((C_00bc5040_s00ad3e90*)t1016)->FUN_00bc5040((unsigned int)*(int*)((char*)t1010 + 4));
+            t1010 = *(int*)((char*)t1010 + 8);
+            if (t1010 == 0) {
+                do {
+                    t1010 = *(int*)((char*)t1009 + 4);
+                    t1009 = t1009 + 4;
+                } while (t1010 == 0);
+            }
+        } while (t1010 != t1013);
+    }
+    ((C_005687d0_s00ad3e90*)t1014)->FUN_005687d0((unsigned int)*(int*)((char*)t1014 + 4), (unsigned int)*(int*)((char*)t1014 + 8));
+    *(int*)((char*)t1014 + 12) = 0;
 }
 } // namespace s00ad33d0
 
@@ -1884,20 +1902,32 @@ char* __fastcall ResCtor30(char* self) {
     return self;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0145ad28[];
+extern "C" unsigned char g_0145ad38[];
 // @ 0x00ad5ec0
 VigInfo0* __fastcall FUN_00ad5ec0(VigInfo0* p) {
-    char* self = (char*)p;
-    *(void* volatile*)(self + 4) = (void*)&g_13ec458;
-    *(int*)(self + 8) = 0;
-    *(void**)self = (void*)&vtbl_ResBase;
-    *(void**)(self + 4) = (void*)&vtbl_ResRefCount;
-    *(int*)(self + 0xc) = 0;
-    *(void**)(self + 0x10) = self + 0x28; *(void**)(self + 0x14) = self + 0x28;
-    *(int*)(self + 0x24) = 0;
-    *(void**)(self + 0x18) = self + 0x30;
-    ResCtor30(self + 0x30);
-    *(int*)(self + 0x78) = 0; *(int*)(self + 0x7c) = 3;
-    return p;
+    int t1002 = (int)p;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_013ec458;
+    *(int*)((char*)t1002 + 8) = 0;
+    *(int*)t1002 = (int)g_0145ad38;
+    int* vp2 = (int*)((char*)t1002 + 4);
+    *vp2 = (int)g_0145ad28;
+    *(int*)((char*)t1002 + 12) = 0;
+    _ReadWriteBarrier();
+    int t1005 = t1002 + 40;
+    *(int*)((char*)t1002 + 16) = t1005;
+    *(int*)((char*)t1002 + 20) = t1005;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 36) = 0;
+    *(int*)((char*)t1002 + 24) = (t1005 + 8);
+    s00ad5ac0::ResCtor30((char *)(t1002 + 48));
+    *(int*)((char*)t1002 + 120) = 0;
+    *(int*)((char*)t1002 + 124) = 3;
+    return (VigInfo0*)t1002;
 }
 
 // @ 0x00ad5f40
@@ -3384,17 +3414,22 @@ extern "C" bool __cdecl FUN_00ad71f0(const void* p)
 // @ 0x00ad7200
 int FUN_00ad7200(const char* s)
 {
-    uint32 h = EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
-    if (h < 0x6f0f5a3e) {
-        if (h == 0x6f0f5a3d) return 8;
-        if (h == 0x419c2c6e) return 0x17;
-        if (h == 0x4e846817) return 7;
-        if (h == 0x6e13411a) return 4;
-    } else {
-        if (h == 0xa9d28bb0) return 2;
-        if (h == 0xff5e06be) return 1;
+    switch ((unsigned int)((int)EA::Hash::FNV1_String8((char const *)s, (unsigned int)(-2128831035), 1))) {
+      case 1846755610:
+        return 4;
+      case 1317300247:
+        return 7;
+      case 1100754030:
+        return 23;
+      case 1863277117:
+        return 8;
+      default:
+        return 0;
+      case -10615106:
+        return 1;
+      case -1445819472:
+        return 2;
     }
-    return 0;
 }
 
 // @ 0x00ad72e0

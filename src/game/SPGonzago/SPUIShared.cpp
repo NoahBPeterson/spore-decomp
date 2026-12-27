@@ -755,32 +755,96 @@ void TC::f_e2f480(void* pSpec)
     ((tIWindowEx*)pWindow)->v5c(0xffffffff);
 }
 
+struct il2c_vc0_s00e2f5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41();
+    virtual int s42();
+};
+struct il2c_vc1_s00e2f5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41();
+    virtual int s42();
+};
+struct il2c_vc2_s00e2f5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00e2f5c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e2f5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc5_s00e2f5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc6_s00e2f5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35();
+    virtual int s36();
+};
+struct il2c_vc7_s00e2f5c0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00e2f5c0
 extern "C" void __cdecl SetImageFromKey(tIWindow* pWindow, uint32_t* pImageKey) throw(...)
 {
-    tRefObj* pImage = 0;
-    if (pWindow != 0 && ((tIWindowEx*)pWindow)->va8() != 0)
-    {
-        tIWindowEx* pOwner = (tIWindowEx*)((tIWindowEx*)pWindow)->va8();
-        tIWindowEx* pImage2 = (tIWindowEx*)pOwner->v0c(0xef3c47cfu);
-        if (*pImageKey != 0)
-        {
-            if (pImage != 0)
-            {
-                pImage = 0;
-                pImage->v04();
+    int t1022, t16;
+    if ((int)pWindow != 0) {
+        int x4;
+        int t1004 = (int)pWindow;
+        il2c_vc0_s00e2f5c0* __restrict rq1 = (il2c_vc0_s00e2f5c0*)pWindow;
+        *(int*)&(x4) = 0;
+        int t1005 = (int)rq1->s42();
+        if (t1005 != 0) {
+            int t1013 = (int)((il2c_vc1_s00e2f5c0*)pWindow)->s42();
+            if (t1013 != 0) {
+                t1022 = ((int)((il2c_vc2_s00e2f5c0*)t1013)->s3((int)((-281262129))));
+            } else {
+                t1022 = 0;
             }
-            CreateImageFromResource2(pWindow, (void**)&pImage, 0, -1, -1);
-            pImage2->v14(pImage);
+            if (*(int*)pImageKey != 0) {
+                if ((int)x4 != 0) {
+                    int t1024 = (int)x4;
+                    *(int*)&(x4) = 0;
+                    ((il2c_vc3_s00e2f5c0*)t1024)->s1();
+                }
+                CreateImageFromResource2((tIWindow*)pImageKey, (void**)(((int)((int)&x4))), (char)0, (int)(-1), (int)(-1));
+                t16 = (int)x4;
+                ((il2c_vc4_s00e2f5c0*)t1022)->s5(t16);
+            } else {
+                t16 = 0;
+                ((il2c_vc5_s00e2f5c0*)t1022)->s5(t16);
+            }
+            t1005 = (int)((il2c_vc6_s00e2f5c0*)pWindow)->s36();
         }
-        else
-        {
-            pImage2->v14((void*)0);
+        if ((int)x4 != 0) {
+            ((il2c_vc7_s00e2f5c0*)x4)->s1();
+            return;
         }
-        pWindow->v90();
     }
-    if (pImage != 0)
-        pImage->v04();
 }
 
 // What a card shows: the asset's key and the discovery it comes from (SP::sAssetData, filled in line).

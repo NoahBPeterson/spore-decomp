@@ -3519,33 +3519,43 @@ void CardLayout::ResizeToStyle0(bool animate)
     ((cUICard_s00e1_3b50*)this)->ResizeToContent(animate, 0);
     ((CardVtblView*)this)->v13();
 }
+namespace SP { void * MissionUI(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+namespace SP { void * TribeModeStrategy(); }
 
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147fe04[];
+extern "C" unsigned char g_0147fe14[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00e141a0 { virtual void f(); int m0; __forceinline il2c_bc0_s00e141a0(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x00e141a0
 CardLayout* CardLayout::InitA()
 {
-    mpVtbl1 = (void*)&g_13ec458;
-    m08 = 0;
-    m0C = 0;
-    m10 = 0;
-    m11 = 0;
-    m14 = 0.0f;
-    m18 = 0.0f;
-    m1C = 0;
-    m20 = 0;
-    mpMainWin = 0;
-    mpAnimator = 0;
-    mpDescWin = 0;
-    mpTextWin = 0;
-    mp34 = 0;
-    mpWinA = 0;
-    mpWinB = 0;
-    mp40 = 0;
-    mpWinC = 0;
-    mpVtbl0 = (void*)0x0147fe14;
-    mpVtbl1 = (void*)0x0147fe04;
-    m98.f = 0.0f;
-    mpMission = 0;
-    return this;
+    int t1003 = (int)this;
+    int t1004 = 0;
+    ((il2c_bc0_s00e141a0*)((char*)t1003 + 4))->il2c_bc0_s00e141a0::il2c_bc0_s00e141a0(t1004);
+    *(int*)((char*)t1003 + 12) = t1004;
+    *(unsigned char*)((char*)t1003 + 16) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 17) = (unsigned char)((unsigned char)t1004);
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(float*)((char*)t1003 + 24) = (float)(float)0;
+    *(int*)((char*)t1003 + 28) = t1004;
+    *(int*)((char*)t1003 + 32) = t1004;
+    *(int*)((char*)t1003 + 36) = t1004;
+    *(int*)((char*)t1003 + 40) = t1004;
+    *(int*)((char*)t1003 + 44) = t1004;
+    *(int*)((char*)t1003 + 48) = t1004;
+    *(int*)((char*)t1003 + 52) = t1004;
+    *(int*)((char*)t1003 + 56) = t1004;
+    *(int*)((char*)t1003 + 60) = t1004;
+    *(int*)((char*)t1003 + 64) = t1004;
+    *(int*)((char*)t1003 + 68) = t1004;
+    *(int*)t1003 = (int)g_0147fe14;
+    *(int*)((char*)t1003 + 4) = (int)g_0147fe04;
+    *(float*)((char*)t1003 + 152) = (float)(float)0;
+    *(int*)((char*)t1003 + 156) = t1004;
+    return (CardLayout*)t1003;
 }
 
 // @ 0x00e14220
@@ -6062,10 +6072,16 @@ bool __stdcall CompareMissionsByDistanceToReference(cIObject* a, cIObject* b)
 // @ 0x00e1a1a0
 uint32_t __fastcall FUN_00e1a1a0(CIndexedArray* pThis)
 {
-    int32_t iIndex = pThis->mIndex_90;
-    if ((iIndex >= 0) && (iIndex < (int32_t)(pThis->mEnd_48 - pThis->mBegin_44)))
-        return pThis->mBegin_44[iIndex];
-    return 0;
+    char* il2c_v0;
+    int t1002;
+    int t1001 = pThis->mIndex_90;
+    if (t1001 >= 0) {
+        il2c_v0 = (char*)pThis + 68;
+        if (t1001 < ((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2)) {
+            return (uint32_t)(*(int*)((char*)(*(int*)&pThis->mBegin_44) + t1001*4));
+        }
+    }
+    return (uint32_t)(0);
 }
 
 // the comparators of the insertion sorts below: each forwards to the function that compares two objects

@@ -220,7 +220,7 @@ const SymbolEntry* UpperBound(const SymbolEntry* begin, const SymbolEntry* end,
                               const wchar_t* const* key);                     // 0x008f3530
 const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end,
                               const wchar_t* const* key);                     // 0x008f3580
-__declspec(noinline) void EqualRange(const SymbolEntry** out, const SymbolEntry* first,
+__declspec(noinline) const SymbolEntry** EqualRange(const SymbolEntry** out, const SymbolEntry* first,
                                      const SymbolEntry* last, const wchar_t* const* key); // 0x008f3790
 uint32_t MakeColor(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4);           // 0x008f2ce0
 void __fastcall ClearStylesheet(Stylesheet* pSheet);                          // 0x008f9ed0
@@ -1505,10 +1505,32 @@ bool CSSTokenReader::SkipUntilAscii(const char* pred)
 }
 
 // @ 0x008f3790
-void EqualRange(const SymbolEntry** out, const SymbolEntry* first, const SymbolEntry* last, const wchar_t* const* key)
+// A binary search for any match, then the two bounds on either side of it.
+const SymbolEntry** EqualRange(const SymbolEntry** out, const SymbolEntry* first, const SymbolEntry* last, const wchar_t* const* key)
 {
-    out[0] = LowerBound(first, last, key);
-    out[1] = UpperBound(first, last, key);
+    int n = last - first;
+    if (n > 0) {
+        do {
+            int mid = n >> 1;
+            const SymbolEntry* elem = first + mid;
+            if (WStrLess_ElemKey(elem, *key)) {
+                first = elem + 1;
+                n = n + (-1 - mid);
+            } else if (WStrLess_KeyElem(*key, elem)) {
+                n = mid;
+                last = elem;
+            } else {
+                const SymbolEntry* upper = UpperBound(elem + 1, last, key);
+                const SymbolEntry* lower = LowerBound(first, elem, key);
+                out[1] = upper;
+                out[0] = lower;
+                return out;
+            }
+        } while (n > 0);
+    }
+    out[0] = first;
+    out[1] = first;
+    return out;
 }
 
 // @ 0x008f3830

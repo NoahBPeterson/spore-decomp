@@ -9,6 +9,7 @@
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?Update@cCameraManager@SP@@UAEXI@Z  007c63a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?SetActiveControllerByIndex@cCameraManager@SP@@UAEXH@Z  007c6420  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?VariantGetTPTR@@YAPAXXZ  007c65a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppCameraManager.cpp  ?HandleMessage@cCameraManager@@QAE_NHH@Z  007c6610  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?SetActiveControllerByID@cCameraManager@@QAE_NH@Z  007c66b0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?Controller@cCameraManager@@QAEPAXH@Z  007c6700  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ??0cCameraManager_007c75e0@@QAE@XZ  007c75e0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include

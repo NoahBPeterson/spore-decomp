@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cAppModeEditorBase.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -448,7 +449,6 @@ extern const float kRealOne;         // 0x01485720 1.0f
 extern const float kRealZero;        // 0x01485378 0.0f
 extern "C" float g_1488874;          // 0x01488874 0.1f
 extern const float kDirEps;          // 0x014950e4
-extern float const g_13ec4b8;        // 0x013ec4b8
 extern const float kFive;            // 0x01486110
 extern const float kThousand;        // 0x013ec5b4
 extern const float g_13ec4d0;         // 0x013ec4d0
@@ -488,31 +488,31 @@ public:
     void*  __thiscall FUN_005c65e0();                              // 0x005c65e0 cCivData::GetCities
     void*  __thiscall FUN_00f67d90();                              // 0x00f67d90 GetCurrentTerrainSphere
     __forceinline void FUN_00c77bf0(uint32_t key) { ((SP::cPlayer_s00c7_7380*)this)->HasFlagOrInsert(key); }                  // 0x00c77bf0
-    __forceinline void FUN_00b5cde0(uint32_t key) { ((cSelf_s00fd_cd40*)this)->f(key); }                  // 0x00b5cde0
     __forceinline void FUN_01017000() { ((tHost_s0101_7000*)this)->FUN_01017000(); }   // 0x01017000
-    __forceinline void FUN_010170e0() { ((cSPCameraControllerSolarSystem*)this)->FUN_010170e0(); }   // 0x010170e0
 };
 __declspec(noinline) void* __thiscall tHost::FUN_00f67d90() { return ((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
+struct tUFOQuaternion {
+    float x, y, z, w;
+    tUFOQuaternion() {}
+    tUFOQuaternion(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    tUFOQuaternion(const tUFOQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
 class cSPGameDataUFO {
 public:
     uint8_t mPad000[0x5ec];   // +0x000
     float   mf5ec;            // +0x5ec
     uint8_t mPad5f0[0x04];    // +0x5f0
-    float   mf5f4;            // +0x5f4 facing x
-    float   mf5f8;            // +0x5f8 facing y
-    float   mf5fc;            // +0x5fc facing z
+    cSPVector3 mFacing;       // +0x5f4
     uint8_t mPad600[0x04];    // +0x600
     float   mf604;            // +0x604
     uint8_t mPad608[0x04];    // +0x608
-    float   mf60c;            // +0x60c
-    float   mf610;            // +0x610
-    float   mf614;            // +0x614
+    cSPVector3 mv60c;         // +0x60c
     uint8_t mPad618[0x30];    // +0x618
     SP::cSPTimer mTimer648;   // +0x648
     SP::cSPTimer mTimer668;   // +0x668
     uint8_t mPad688[0xa8];    // +0x688
-    float   mf730[4];         // +0x730 quaternion
+    tUFOQuaternion mOrientation;  // +0x730
     uint8_t mPad740[0x08];    // +0x740
     public: void PopToDestination();  // 0x00c37e60
     public: void SetDestinationFromCities(int);  // 0x00c3c360
@@ -1713,35 +1713,158 @@ extern "C" int __fastcall FUN_00ffc5b0(SP::cSPSimulatorPlayerUFO_s00ff_c230* p) 
     }
     return 0;
 }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+float FUN_00b0f060(float, float, float);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { void * GetActivePlanet(); }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
+struct R_s00ffc6d0 {
+    static int __cdecl FUN_01002bd0(...);
+};
+struct il2c_vc0_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc1_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc2_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc3_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc4_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc5_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc6_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc7_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc8_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc9_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc10_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc11_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_016dba9c[];
+extern "C" unsigned char g_016dbaa8[];
+extern "C" unsigned char g_016dbab4[];
+extern "C" unsigned char g_016dbac0[];
+extern "C" unsigned char g_016dbacc[];
+extern "C" unsigned char g_016dbad8[];
+extern "C" unsigned char g_016dbae4[];
+extern "C" unsigned char g_016dbaf0[];
+extern "C" unsigned char g_016dbafc[];
+extern "C" unsigned char g_016dbb08[];
+extern "C" unsigned char g_016dbb14[];
 // @ 0x00ffc6d0
 __declspec(noinline) void SP::cSPSimulatorPlayerUFO_s00ff_c230::CalcMaxTravelDistance()
 {
-    void* sg = SpaceGameGet();
-    if (sg != 0) {
-        IInventory* inv = (IInventory*)((SP::cSPSimulatorSpaceGame*)sg)->GetPlayerInventory();
-        if (inv != 0) {
-            void* item = 0;
-            if (item == 0) item = inv->FindItem(&g_id16dbb14);
-            if (item == 0) item = inv->FindItem(&g_id16dbb08);
-            if (item == 0) item = inv->FindItem(&g_id16dbafc);
-            if (item == 0) item = inv->FindItem(&g_id16dbaf0);
-            if (item == 0) item = inv->FindItem(&g_id16dbae4);
-            if (item == 0) item = inv->FindItem(&g_id16dbad8);
-            if (item == 0) item = inv->FindItem(&g_id16dbacc);
-            if (item == 0) item = inv->FindItem(&g_id16dbac0);
-            if (item == 0) item = inv->FindItem(&g_id16dbab4);
-            if (item == 0) item = inv->FindItem(&g_id16dbaa8);
-            if (item == 0) item = inv->FindItem(&g_id16dba9c);
-            if (item != 0) {
-                mHandler = ((InventoryItem*)item)->iface.Get(0x707459f0);
-                return;
-            }
-        }
+    int t1007, t1008, t1011, t1014, t1015, t1020, t1025, t1030, t1035, t1040, t1045, t1050, t1055, t1060, t1065, t1071, t1076;
+    int t1003 = (int)this;
+    int t1004 = (int)SpaceGameGet();
+    if (t1004 != 0 && (t1007 = t1004, t1008 = (int)((SP::cSPSimulatorSpaceGame*)t1007)->GetPlayerInventory(), t1011 = t1008, t1011 != 0) && (t1014 = t1011, t1015 = (int)((il2c_vc0_s00ffc6d0*)t1014)->s26((int)g_016dbb14), t1015 != 0 || (t1020 = t1011, t1015 = (int)((il2c_vc1_s00ffc6d0*)t1020)->s26((int)g_016dbb08), !(t1015 == 0 && (t1025 = t1011, t1015 = (int)((il2c_vc2_s00ffc6d0*)t1025)->s26((int)g_016dbafc), (t1015 == 0 && (t1030 = t1011, t1015 = (int)((il2c_vc3_s00ffc6d0*)t1030)->s26((int)g_016dbaf0), (t1015 == 0 && (t1035 = t1011, t1015 = (int)((il2c_vc4_s00ffc6d0*)t1035)->s26((int)g_016dbae4), (t1015 == 0 && (t1040 = t1011, t1015 = (int)((il2c_vc5_s00ffc6d0*)t1040)->s26((int)g_016dbad8), (t1015 == 0 && (t1045 = t1011, t1015 = (int)((il2c_vc6_s00ffc6d0*)t1045)->s26((int)g_016dbacc), (t1015 == 0 && (t1050 = t1011, t1015 = (int)((il2c_vc7_s00ffc6d0*)t1050)->s26((int)g_016dbac0), (t1015 == 0 && (t1055 = t1011, t1015 = (int)((il2c_vc8_s00ffc6d0*)t1055)->s26((int)g_016dbab4), (t1015 == 0 && (t1060 = t1011, t1015 = (int)((il2c_vc9_s00ffc6d0*)t1060)->s26((int)g_016dbaa8), (t1015 == 0 && (t1065 = t1011, t1015 = (int)((il2c_vc10_s00ffc6d0*)t1065)->s26((int)g_016dba9c), t1015 == 0))))))))))))))))))))) {
+        t1071 = (int)((il2c_vc11_s00ffc6d0*)(((int)(t1015 + 12))))->s3(1886673392);
+    } else {
+        t1071 = 0;
     }
-    mHandler = 0;
+    *(int*)&mHandler = t1071;
 }
 
+struct R_s00ffc7f0 {
+    static float __cdecl FUN_00b0f060(float, float, float);
+    static int __cdecl FUN_00b3d2a0(...);
+    static int __cdecl FUN_00b3d300(...);
+    static float __cdecl FUN_010434e0(...);
+};
+extern "C" unsigned char g_016dba18[];
+struct C_00c772c0_s00ffc7f0 { int FUN_00c772c0(unsigned int); };
+struct C_00f67d90_s00ffc7f0 { int FUN_00f67d90(); };
+struct C_0104be30_s00ffc7f0 { float FUN_0104be30(); };
 // @ 0x00ffc7f0
 __declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::ScaledTravelTime(void* param)
 {
@@ -2037,90 +2160,144 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd280()
     }
 }
 
+// ---- helpers of cSPSimulatorPlayerUFO::InitForPlanet
+struct IUFOViewModes {              // what the state manager returns: the current mode, asked for its cameras
+    virtual void v00();   virtual void v04();   virtual void v08();
+    virtual void* AsInterface(uint32_t id);               // +0x0c
+};
+struct IUFOStateManager {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();
+    virtual IUFOViewModes* GetCurrentMode();              // +0x38
+};
+struct IUFOApp {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();   virtual void v38();   virtual void v3c();
+    virtual void v40();   virtual void v44();   virtual void v48();   virtual void v4c();
+    virtual IUFOStateManager* GetStateManager();          // +0x50
+};
+struct IUFOActivePlanet {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual const tUFOQuaternion* GetOrientation();       // +0x30
+};
+struct cPlanetCameraView {          // interface 0x303154cc of the current mode
+    uint8_t mPad00[0x68];     // +0x00
+    float   mSpherical[3];    // +0x68 radius, azimuth, polar angle of the camera target
+};
+static __forceinline IUFOViewModes* CurrentViewModes()
+{
+    return ((IUFOApp*)SP::App())->GetStateManager()->GetCurrentMode();
+}
+// The sums are written one term at a time: that fixes the order cl adds the squares in.
+static __forceinline float LengthSquaredYXWZ(const tUFOQuaternion& q)
+{
+    float sum = q.y * q.y;
+    sum += q.x * q.x;
+    sum += q.w * q.w;
+    sum += q.z * q.z;
+    return sum;
+}
+static __forceinline float SafeLengthZYX(const cSPVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sqrtf(sum + 1e-8f);
+}
+static __forceinline tUFOQuaternion InverseOf(const tUFOQuaternion& source)
+{
+    const tUFOQuaternion q = source;
+    const float scale = 1.0f / LengthSquaredYXWZ(q);
+    return tUFOQuaternion(-(q.x * scale), -(q.y * scale), -(q.z * scale), q.w * scale);
+}
+static __forceinline cSPVector3 SafeNormalized(cSPVector3 v)
+{
+    const float scale = 1.0f / SafeLengthZYX(v);
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    return v;
+}
+static __forceinline cSPVector3 CrossOf(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+// The same product, returned in the copy of `b`.
+static __forceinline cSPVector3 CrossInPlace(const cSPVector3& a, cSPVector3 b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    b.z = a.x * b.y - a.y * b.x;
+    b.x = x;
+    b.y = y;
+    return b;
+}
+// The two callees return their value through a pointer to the caller's temporary.
+static __forceinline const cSPVector3& RotatedBy(cSPVector3& out, const cSPVector3& v, const tUFOQuaternion& q)
+{
+    return *(const cSPVector3*)FUN_0059aed0(&out, &v, &q);
+}
+static __forceinline const tUFOQuaternion& OrientationOf(tUFOQuaternion& out, const cSPVector3& facing, const cSPVector3& up)
+{
+    return *(const tUFOQuaternion*)QuaternionFromFacingAndUp_0069b600(&out, &facing, &up);
+}
+static __forceinline void CopyComponents(cSPVector3& to, const cSPVector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
 // @ 0x00ffd390
+// Puts the UFO above the point of the active planet the camera looks at.
 void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
 {
-    float vUp[3];
-    float vPos[3];
-    float vConj[4];
-    float vRes[3];
-    float vFacing[3];
-    float vQuat[4];
+    cSPVector3 up(1.0f, 1.0f, 0.0f);
 
-    vUp[0] = kRealOne;
-    vUp[1] = kRealOne;
-    vUp[2] = 0.0f;
+    IUFOViewModes* const modes = CurrentViewModes();
+    if (modes != 0) {
+        const cPlanetCameraView* const view = (const cPlanetCameraView*)modes->AsInterface(0x303154cc);
+        if (view != 0) {
+            cSPVector3 position;
+            FUN_010424c0(&position.x, view->mSpherical);
 
-    tHost* pApp = (tHost*)SP::App();
-    tHost* pA = (tHost*)((void*(__thiscall*)(void*))VFN(pApp, 0x50))(pApp);
-    void* pB = ((void*(__thiscall*)(void*))VFN(pA, 0x38))(pA);
-    if (pB != 0) {
-        void* pC = ((void*(__thiscall*)(void*, uint32_t))VFN(pB, 0x0c))(pB, 0x303154cc);
-        if (pC != 0) {
-            FUN_010424c0(vPos, (const float*)((char*)pC + 0x68));
-
-            void* pPlanet = SP::GetActivePlanet();
-            void* pQuat = ((void*(__thiscall*)(void*))VFN(pPlanet, 0x30))(pPlanet);
-            float q0 = *(float*)((char*)pQuat + 0x00);
-            float q1 = *(float*)((char*)pQuat + 0x04);
-            float q2 = *(float*)((char*)pQuat + 0x08);
-            float q3 = *(float*)((char*)pQuat + 0x0c);
-            float fInv = kRealOne / (q3 * q3 + q2 * q2 + q1 * q1 + q0 * q0);
-            vConj[3] = q3 * fInv;
-            vConj[1] = -(q1 * fInv);
-            vConj[2] = -(q2 * fInv);
-            vConj[0] = -(q0 * fInv);
-            FUN_0059aed0(vRes, vPos, vConj);
-            if (sqrtf(vRes[0] * vRes[0] + vRes[1] * vRes[1] + vRes[2] * vRes[2]) > kDirEps) {
-                vUp[0] = vRes[0];
-                vUp[1] = vRes[1];
-                vUp[2] = vRes[2];
-            }
+            const tUFOQuaternion& planetOrientation = *((IUFOActivePlanet*)SP::GetActivePlanet())->GetOrientation();
+            cSPVector3 rotated;
+            CopyComponents(position, RotatedBy(rotated, position, InverseOf(planetOrientation)));
+            if (sqrtf(position.x * position.x + position.y * position.y + position.z * position.z) > kDirEps)
+                up = position;
         }
     }
 
-    float fNorm = kRealOne / sqrtf(vUp[0] * vUp[0] + vUp[1] * vUp[1] + vUp[2] * vUp[2] + g_13ec4b8);
-    vUp[0] = fNorm * vUp[0];
-    vUp[1] = vUp[1] * fNorm;
-    vUp[2] = vUp[2] * fNorm;
+    up = SafeNormalized(up);
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination(&up.x, 0, 1, 0, 0);
 
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination(vUp, 0, 1, 0, 0);
+    const cSPVector3 facing = CrossOf(up, CrossInPlace(cSPVector3(kFwdX, kFwdY, kFwdZ), up));
+    {
+        tUFOQuaternion orientation;
+        cSPGameDataUFO* const ufo = (cSPGameDataUFO*)mpGameDataUFO;
+        ufo->mOrientation = OrientationOf(orientation, facing, up);
+    }
+    ((cSPGameDataUFO*)mpGameDataUFO)->mFacing = facing;
+    ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Restart();
+    ((cSPGameDataUFO*)mpGameDataUFO)->mf604 = 0.0f;
+    ((cSPGameDataUFO*)mpGameDataUFO)->mf5ec = 0.0f;
+    ((cSPGameDataUFO*)mpGameDataUFO)->mTimer668.Reset();
+    ((cSPGameDataUFO*)mpGameDataUFO)->mv60c = *(const cSPVector3*)g_vecA;
 
-    float f0 = vUp[2] * kFwdY - vUp[1] * kFwdZ;
-    float f1 = kFwdZ * vUp[0] - vUp[2] * kFwdX;
-    float f2 = vUp[1] * kFwdX - kFwdY * vUp[0];
-    vFacing[0] = f2 * vUp[1] - f1 * vUp[2];
-    vFacing[1] = vUp[2] * f0 - f2 * vUp[0];
-    vFacing[2] = f1 * vUp[0] - vUp[1] * f0;
+    ((cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103193);
 
-    QuaternionFromFacingAndUp_0069b600(vQuat, vFacing, vUp);
-
-    cSPGameDataUFO* pData = (cSPGameDataUFO*)mpGameDataUFO;
-    pData->mf730[0] = vQuat[0];
-    pData->mf730[1] = vQuat[1];
-    pData->mf730[2] = vQuat[2];
-    pData->mf730[3] = vQuat[3];
-    pData->mf5f4 = vFacing[0];
-    pData->mf5f8 = vFacing[1];
-    pData->mf5fc = vFacing[2];
-
-    pData->mTimer648.Restart();
-    pData->mf604 = 0.0f;
-    pData->mf5ec = 0.0f;
-    pData->mTimer668.Reset();
-    pData->mf60c = g_vecA[0];
-    pData->mf610 = g_vecA[1];
-    pData->mf614 = g_vecA[2];
-
-    ((tHost*)SP::GonzagoSystem())->FUN_00b5cde0(0x1103193);
-
-    tHost* pApp2 = (tHost*)SP::App();
-    tHost* pA2 = (tHost*)((void*(__thiscall*)(void*))VFN(pApp2, 0x50))(pApp2);
-    void* pB2 = ((void*(__thiscall*)(void*))VFN(pA2, 0x38))(pA2);
-    if (pB2 != 0) {
-        void* pC2 = ((void*(__thiscall*)(void*, uint32_t))VFN(pB2, 0x0c))(pB2, 0x303154cd);
-        if (pC2 != 0)
-            ((tHost*)pC2)->FUN_010170e0();
+    IUFOViewModes* const currentModes = CurrentViewModes();
+    if (currentModes != 0) {
+        cSPCameraControllerSolarSystem* const camera = (cSPCameraControllerSolarSystem*)currentModes->AsInterface(0x303154cd);
+        if (camera != 0)
+            camera->FUN_010170e0();
     }
 }
 
@@ -4526,7 +4703,6 @@ struct CReg_s01001700 {
     void  FUN_01001700(u32_s01001700 key, u8_s01001700 flag);
     void  FUN_010019a0();
     void* FUN_01001b60();
-    void  FUN_01001cd0(u32_s01001700 a, float b);
 };
 struct Entry_s01001700 {
     u8_s01001700 mGap00[0x68c];
@@ -4746,80 +4922,213 @@ void* CReg_s01001700::FUN_01001b60()
     return res;
 }
 
-// @ 0x01001cd0
-void CReg_s01001700::FUN_01001cd0(u32_s01001700 arg1, float arg2)
+// ---- helpers for 0x01001cd0 (cSPSimulatorPlayerUFO::OnTick) ----
+struct CtxObj;
+struct Vec3_s00b82470;
+void __cdecl FUN_00cb6960(void* origin, void* direction, float distance, void* hit, void* point, CtxObj* ignored, void*, char);   // 0x00cb6960, defined in SPGonzago/SPWeapons.cpp (its result comes back in eax)
+bool IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
+                                  float radius, float* pDistance);                      // 0x005a9c40, defined in SPEditors/SPEditorManipulationRotationHandle.cpp
+struct cTickSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();              // +0x2c
+};
+struct cTickCombatant {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                           // +0x2c
+};
+struct cTickCreature {
+    uint8_t pad000[0x130];
+    bool    mbIsAlive;                                    // +0x130
+    uint8_t pad131[0xb5e - 0x131];
+    bool    mbIsDead;                                     // +0xb5e
+    uint8_t padb5f[0xf90 - 0xb5f];
+    bool    mbIsAdult;                                    // +0xf90
+};
+struct cTickTarget {
+    virtual void v00();   virtual void v04();
+    virtual cTickSpatial* GetSpatial();                   // +0x08
+    virtual cTickCombatant* GetCombatant();               // +0x0c
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();   virtual void v38();   virtual void v3c();
+    virtual void v40();   virtual void v44();   virtual void v48();   virtual void v4c();
+    virtual void v50();   virtual void v54();   virtual void v58();
+    virtual cTickCreature* AsCreature(uint32_t typeID);   // +0x5c
+    virtual void AddRef();                                // +0x60
+    virtual void Release();                               // +0x64
+};
+struct cTickPlanet {
+    virtual void AddRef();                                // +0x00
+    virtual void Release();                               // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                           // +0x2c
+    uint8_t      pad004[0x120 - 4];
+    cTickSpatial mSpatial;                                // +0x120
+    uint8_t      pad124[0x748 - 0x124];
+    cTickSpatial& GetSpatial() { return mSpatial; }
+    float        mConquest;                               // +0x748
+    int          mOwnerID;                                // +0x74c
+};
+struct cTickUFO {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48();
+    virtual int  GetOwnerID();                            // +0x4c
+    uint8_t      pad004[0x34 - 4];
+    cTickSpatial mSpatial;                                // +0x34
+    uint8_t      pad038[0x508 - 0x38];
+    cTickSpatial& GetSpatial() { return mSpatial; }
+    bool IsOwner(int owner) { return owner == GetOwnerID(); }
+    uint32_t     mCombatant;                              // +0x508
+    uint8_t      pad50c[0x74c - 0x50c];
+    bool         mbIsOnPlanet;                            // +0x74c
+    uint8_t      pad74d[0x7f8 - 0x74d];
+    float        mMaxEnergy;                              // +0x7f8
+};
+struct cTickPicked {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual uint32_t Cast(uint32_t typeID);               // +0x0c
+};
+struct cTickCastable {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint32_t typeID);                  // +0x0c
+};
+struct cTickViews {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18();
+    virtual SP::cViewer* GetViewer();                     // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual cTickCastable* GetCurrentMode();              // +0x38
+};
+struct cTickApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual cTickViews* GetViews();                       // +0x50
+};
+struct cKinestheticsRadius { float FUN_00c37430(); };     // 0x00c37430: how far from its target the cursor keeps the selection
+struct cReticleTuning { float FUN_0102a450(); };          // 0x0102a450: the reticle's range
+static __forceinline float DistanceBetween(cTickSpatial* from, cTickSpatial* to)
 {
-    u32_s01001700 mode = (u32_s01001700)GetUniverseContext();
+    const cSPVector3& b = to->GetPosition();
+    const cSPVector3& a = from->GetPosition();
+    float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    float s = x * x; s += y * y; s += z * z;
+    return sqrtf(s);
+}
+static __forceinline float DistanceBetweenPoints(const cSPVector3& a, const cSPVector3& b)
+{
+    float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    float s = x * x; s += z * z; s += y * y;
+    return sqrtf(s);
+}
+static __forceinline bool IsUnavailable(cTickTarget* target)
+{
+    if (target->GetCombatant()->IsDestroyed())
+        return true;
+    cTickCreature* creature = target->AsCreature(0xce9f6639);
+    return creature && (creature->mbIsDead || !creature->mbIsAlive || !creature->mbIsAdult);
+}
+
+class cPlayerUFOTick {
+public:
+    uint8_t   mPad00[0x40];
+    cTickUFO* mpUFO;                                      // +0x40
+    uint8_t   mPad44[0xcc - 0x44];
+    uint32_t  mTimeSinceRecharge;                         // +0xcc
+    EA::AutoRefCount<cTickTarget> mpHoverTarget;          // +0xd0
+    EA::AutoRefCount<cTickTarget> mpTarget;               // +0xd4
+    EA::AutoRefCount<cTickTarget> mpWeaponTarget;         // +0xd8
+    EA::AutoRefCount<cTickPlanet> mpPlanetTarget;         // +0xdc
+
+    void FUN_00ffc2e0(uint32_t target);                   // 0x00ffc2e0: sets the hover target
+    void FUN_00ffc330();                                  // 0x00ffc330: drops the planet target
+    void SetTarget(int tool, void* target) { ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffd710(tool, target); }
+    cTickUFO* GetUFO() { return mpUFO; }
+    void OnTick(uint64_t deltaTime);                      // 0x01001cd0
+};
+
+// @ 0x01001cd0
+void cPlayerUFOTick::OnTick(uint64_t deltaTime)
+{
+    int context = GetUniverseContext();
     SP::GetActivePlanet();
-    void* mgr = SELF_s01001700(SpaceGameGet())->FUN_00a1ad60();
-    void* tgt = SELF_s01001700(mgr)->FUN_00ff3f00();
+    int tool = (int)((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld();
 
-    if (tgt && !SELF_s01001700(tgt)->FUN_0104cce0())
-    {
-        void* q = SP::App();
-        void* s = VRet0_s01001700(VRet0_s01001700(q, 0x50), 0x1c);
-        u8_s01001700 blobA[0x40];
-        u8_s01001700 blobB[0x40];
-        SELF_s01001700(s)->FUN_007c4900(blobA, blobB);
-        if (!tgt) { /* keep */ }
-
-        u32_s01001700 ap = (u32_s01001700)(size_t)(mp40 ? (u8_s01001700*)mp40 + 0x508 : 0);
-        if (!FUN_00cb6960_s01001700(0, 0, 0, (void*)(size_t)ap, 0, 0, 0, 0)) {
-            if (mpD0) {
-                void* e = mpD0;
-                mpD0 = 0;
-                VRet0_s01001700(e, 0x64);
+    if (tool && !((S_0104cce0*)tool)->get()) {
+        cSPVector3 origin, direction, point;
+        SP::cViewer* viewer = ((cTickApp*)SP::App())->GetViews()->GetViewer();
+        viewer->GetWorldRayFromCursor(&direction, &origin);
+        EA::AutoRefCount<cTickPicked> picked;
+        if (!((int (__cdecl*)(void*, void*, float, void*, void*, void*, void*, int))FUN_00cb6960)(
+                &direction, &origin, 3000.0f, &picked, &point, mpUFO ? &mpUFO->mCombatant : 0, 0, 1)) {
+            FUN_00ffc2e0(picked ? picked->Cast(0x13f94d4) : 0);
+        } else {
+            cTickTarget* hover = mpHoverTarget;
+            if (hover) {
+                float radius = ((cKinestheticsRadius*)GetUFOKinestheticsTuning())->FUN_00c37430();
+                if (!IntersectRaySphere((const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)origin,
+                                        (const Vec3_s00b82470&)hover->GetSpatial()->GetPosition(), radius, 0))
+                    mpHoverTarget = 0;
             }
         }
+    } else {
+        mpHoverTarget = 0;
     }
 
-    if (mpD0) {
-        void* e = mpD0;
-        mpD0 = 0;
-        VRet0_s01001700(e, 0x64);
+    cTickTarget* target = mpTarget;
+    if (target) {
+        float distance = DistanceBetween(target->GetSpatial(), &mpUFO->mSpatial);
+        if (distance > ((cReticleTuning*)GetSpaceCombatTuning())->FUN_0102a450() || IsUnavailable(target))
+            SetTarget(0, 0);
+        target = mpTarget;
+        if (target && !mpWeaponTarget && FUN_0102af80(tool, target->GetCombatant()))
+            SetTarget(tool, target);
     }
 
-    mWcc += arg1;
-    if (mWcc > SELF_s01001700(SP::GetSpaceEconomyTuning())->FUN_0102fbf0()) {
-        float s = SELF_s01001700(SP::GetSpaceEconomyTuning())->FUN_0102fc60();
-        float k = *(float*)((u8_s01001700*)mp40 + 0x7f8) * kFloatHundredth;
-        SELF_s01001700(mp40)->FUN_00c389f0(
-            (float)((double)arg1 - (double)(u32_s01001700)((*(u32_s01001700*)&arg2) & 0x7fffffff)) * s * k);
+    if (mpPlanetTarget) {
+        float distance = DistanceBetweenPoints(mpPlanetTarget->GetSpatial().GetPosition(), mpUFO->GetSpatial().GetPosition());
+        if (distance > ((cReticleTuning*)GetSpaceCombatTuning())->FUN_0102a450())
+            mpPlanetTarget = 0;
+        else if (mpPlanetTarget->IsDestroyed())
+            mpPlanetTarget = 0;
+        else if (GetUFO()->IsOwner(mpPlanetTarget->mOwnerID) && mpPlanetTarget->mConquest >= 100.0f)
+            FUN_00ffc330();
     }
 
-    if (mode == 0) {
-        void* q = SP::App();
-        void* s = VRet0_s01001700(VRet0_s01001700(q, 0x50), 0x38);
-        if (s && VRet1_s01001700(s, 0xc, (void*)0x303154cd))
-            SP::GameTimeManager();
-    } else if (mode == 1) {
-        if (*(u8_s01001700*)((u8_s01001700*)mp40 + 0x74c))
+    if (mpWeaponTarget && !FUN_0102af80(tool, target->GetCombatant()))
+        mpWeaponTarget = 0;
+
+    mTimeSinceRecharge += (uint32_t)deltaTime;
+    if (mTimeSinceRecharge > ((cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetEnergyRechargeDelayMS()) {
+        float recharge = ((cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetEnergyRechargePerMS() * (float)deltaTime;
+        ((SP::cSpaceshipUFO*)mpUFO)->IncrementEnergy(recharge * (mpUFO->mMaxEnergy * 0.01f));
+    }
+
+    if (context == 0) {
+        cTickCastable* mode = ((cTickApp*)SP::App())->GetViews()->GetCurrentMode();
+        void* spaceMode = mode ? mode->Cast(0x303154cd) : 0;
+        if (!spaceMode)
+            return;
+        SP::GameTimeManager();
+    }
+    if (context == 0 || context == 1) {
+        if (mpUFO->mbIsOnPlanet)
             SP::GetActivePlanet();
     }
 
-    {
-        void* e = mpD0;
-        if (e) {
-            void* q = VRet1_s01001700(e, 0x5c, (void*)0xce9f6639);
-            int bad = 1;
-            if (q) {
-                u8_s01001700 b0 = *(u8_s01001700*)((u8_s01001700*)q + 0xb5e);
-                u8_s01001700 b1 = *(u8_s01001700*)((u8_s01001700*)q + 0x130);
-                u8_s01001700 b2 = *(u8_s01001700*)((u8_s01001700*)q + 0xf90);
-                bad = (b0 != 0) || (b1 == 0) || (b2 == 0);
-            }
-            if (bad) {
-                void* ec = mpD0;
-                if (ec) {
-                    mpD0 = 0;
-                    VRet0_s01001700(ec, 0x64);
-                }
-            }
-        }
-    }
+    if (mpHoverTarget && IsUnavailable(mpHoverTarget))
+        mpHoverTarget = 0;
 
-    SELF_s01001700(this)->FUN_01000eb0();
-    FUN_01000dc0();
+    ((cSPSimulatorPlayerUFO_s01000eb0*)this)->UpdateUFO();
+    ((void (__thiscall*)(void*))FUN_01000dc0)(this);
 }
 #pragma warning(pop)
 

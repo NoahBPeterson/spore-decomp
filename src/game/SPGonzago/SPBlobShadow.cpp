@@ -160,20 +160,26 @@ FixedVector<Bytes>::FixedVector(uint32_t n) : VectorBase(FixedAllocator(mBuffer)
     InlineScratch();
     Reserve(n);
 }
+#pragma optimize("y", off)
+struct U32Vector { void insert(unsigned int *, unsigned int, unsigned int const *); };
+struct C_004769b0_s00454b80 { int FUN_004769b0(unsigned int, unsigned int); };
 // @ 0x00454b80  (vector<ptr> resize) -- retail spelling: FixedVector<256>::Reserve
 void FixedVector<256>::Reserve(uint32_t n)
 {
-    uint32_t size = (uint32_t)((mpEnd - mpBegin) / 4);
-    if (n > size) {
-        uint32_t extra = n - size;
-        uint32_t* p = (uint32_t*)mpEnd;
-        for (uint32_t i = 0; i < extra; ++i)
-            p[i] = 0;
-        mpEnd += extra * 4;
+    int v_l8;
+    int dead_0_38[4];
+    int v_l16;
+    int v_l12;
+    if ((unsigned int)n > (unsigned int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) >> 2)) {
+        v_l8 = 0;
+        v_l16 = (int)(n - (int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) >> 2));
+        v_l12 = *(int*)((char*)this + 4);
+        ((U32Vector*)this)->insert((unsigned int *)v_l12, (unsigned int)v_l16, (unsigned int const *)((unsigned int)&v_l8));
     } else {
-        mpEnd = mpBegin + n * 4;
+        ((C_004769b0_s00454b80*)this)->FUN_004769b0((unsigned int)(*(int*)(char*)this + (n << 2)), (unsigned int)*(int*)((char*)this + 4));
     }
 }
+#pragma optimize("", on)
 template FixedVector<0x180>::FixedVector();
 struct InsertTag {};
 // The retail value_type is 16 bytes (the node's mpNext sits at +0x10 and the node

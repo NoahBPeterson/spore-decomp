@@ -1066,18 +1066,32 @@ void cElemVec::push_back(const cElem* v)
     }
     Insert(p, v);
 }
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct PtrVec { EA::Swarm::cIVisualEffect ** erase(EA::Swarm::cIVisualEffect **, EA::Swarm::cIVisualEffect **); };
 
+struct C_004aa350_s00a9a7f0 { void FUN_004aa350(unsigned int, unsigned int); };
 // @ 0x00a9a7f0
 cElemVector* cElemVector::operator=(const cElemVector* src)
 {
-    m_elem = src->m_elem;
-    int count = src->m_end - src->m_begin;
-    ::new (src->m_alloc) SP::evector<SP::cSPEditorPart*>(count, *reinterpret_cast<const uint32_t*>(src->m_alloc));
-    unsigned bytes = count * sizeof(float);
-    float* p = CopyFloatRange(m_begin, src->m_begin, bytes);
-    m_end = p + count;
-    m_30 = src->m_30;
-    return this;
+    int t1006 = (int)this;
+    *(float*)t1006 = (float)(*(float*)(char*)src);
+    *(float*)((char*)t1006 + 4) = (float)(*(float*)((char*)src + 4));
+    int t1008 = t1006 + 28;
+    *(float*)((char*)t1006 + 8) = (float)(*(float*)((char*)src + 8));
+    *(float*)((char*)t1006 + 12) = (float)(*(float*)((char*)src + 12));
+    *(float*)((char*)t1006 + 16) = (float)(*(float*)((char*)src + 16));
+    *(float*)((char*)t1006 + 20) = (float)(*(float*)((char*)src + 20));
+    *(float*)((char*)t1006 + 24) = (float)(*(float*)((char*)src + 24));
+    ((C_004aa350_s00a9a7f0*)t1008)->FUN_004aa350((unsigned int)((*(int*)((char*)src + 32) - *(int*)((char*)src + 28)) >> 2), (unsigned int)((int)src + 40));
+    int t1016 = *(int*)((char*)src + 28);
+    int t1018 = *(int*)t1008;
+    int t1019 = *(int*)((char*)src + 32) - t1016;
+    int t1020 = (int)memcpy((void*)t1018, (const void*)t1016, t1019);
+    int t1024 = t1020 + ((t1019 >> 2) * 4);
+    int& t1024_r = t1024;
+    *(int*)((char*)t1008 + 4) = (int)t1024_r;
+    *(unsigned char*)((char*)t1006 + 48) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)src + 48));
+    return (cElemVector*)t1006;
 }
 
 // Declarations the functions below use (from _at_00aa0000.cpp).
@@ -1380,34 +1394,48 @@ void GObj::dtor()
     at<int>(this, 4) = (int)kRefCountBaseVtbl;
 }
 
+struct il2c_vc0_s00aa0600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00aa0600 {
+    virtual void s0();
+};
+struct il2c_vc2_s00aa0600 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vr_s00aa0600 { __forceinline int d4_s00aa0600() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00aa0600() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00aa0600
 void GObj::compact()
 {
-    int* vec = (int*)op(this, 0x250);
-    unsigned i = 0;
-    unsigned j = 0;
-
-    if (((vec[1] - vec[0]) >> 2) != 0) {
+    int t1001, t1034;
+    int t1002 = ((il2c_vr_s00aa0600*)((char*)this + 592))->d4_s00aa0600();
+    int t1004 = (int)this + 592;
+    int t1027 = 0;
+    int t15 = 0;
+    if ((unsigned int)(t1002 >> 2) > 0) {
         do {
-            void* e = ((void**)vec[0])[i];
-            if (((uchar (__thiscall*)(void*))((void**)*(void**)e)[0x10 / 4])(e)) {
-                if (i > j) {
-                    void* a = ((void**)vec[0])[i];
-                    void* b = ((void**)vec[0])[j];
-                    if (a != b) {
-                        if (a != 0)
-                            ((VFn)((void**)*(void**)a)[0 / 4])(a);
-                        ((void**)vec[0])[j] = a;
-                        if (b != 0)
-                            ((VFn)((void**)*(void**)b)[4 / 4])(b);
+            if ((unsigned char)((int)((il2c_vc0_s00aa0600*)*(int*)((char*)*(int*)t1004 + t15*4))->s4()) != (unsigned char)0) {
+                if ((unsigned int)t15 > t1027) {
+                    int t1018 = *(int*)t1004;
+                    int t1019 = *(int*)((char*)t1018 + t15*4);
+                    int t1020 = *(int*)((char*)t1018 + t1027*4);
+                    if (t1019 != t1020) {
+                        if (t1019 != 0) {
+                            ((il2c_vc1_s00aa0600*)t1019)->s0();
+                        }
+                        *(int*)((char*)t1018 + t1027*4) = t1019;
+                        if (t1020 != 0) {
+                            ((il2c_vc2_s00aa0600*)t1020)->s1();
+                        }
                     }
                 }
-                j++;
+                t1027 = t1027 + 1;
             }
-            i++;
-        } while (i < (unsigned)((vec[1] - vec[0]) >> 2));
+            t15 = t15 + 1;
+        } while ((unsigned int)t15 < (unsigned int)((((il2c_vr_s00aa0600*)(char*)t1004)->d4_s00aa0600()) >> 2));
     }
-    ((RefVecObj*)vec)->erase((void*)((int*)vec[0] + j), (void*)vec[1]);
+    ((PtrVec*)t1004)->erase((EA::Swarm::cIVisualEffect **)(*(int*)t1004 + (t1027 * 4)), (EA::Swarm::cIVisualEffect **)((unsigned int)*(int*)((char*)this + 596)));
 }
 
 // Declarations the functions below use (from _at_00aa0000.cpp).
@@ -2264,37 +2292,126 @@ void cParticleFramesCommand::Execute(EA::ArgScript::cArguments& args)
         mState->mDesc.mRandom = Parser()->ParseUInt(p[0]);
 }
 
+struct il2c_vc0_s00aa48e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct il2c_vc1_s00aa48e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct il2c_vc2_s00aa48e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct il2c_vc3_s00aa48e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+extern "C" unsigned char g_0145620c[];
+extern "C" unsigned char g_014581ec[];
+extern "C" unsigned char g_01458274[];
+extern "C" unsigned char g_01458284[];
+extern "C" unsigned char g_01458290[];
+struct C_008380b0_s00aa48e0 { int FUN_008380b0(unsigned int); };
 // @ 0x00aa48e0
 void cParticleSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    const char* const* a = args.MainArguments(1);
-    cParticlesDescription& desc = mState->mDesc;
-    desc.mSurface = mState->mpParser->LookupSurface(a[0]);
-
-    if (args.HasFlag("pinToSurface"))
-        desc.mFlags |= 0x20u;
-
-    const char* const* p = args.OptionArguments("belowHeight", 1);
-    if (p != 0) {
-        desc.mFlags |= 0x40u;
-        desc.mHeightRange.y = Parser()->ParseFloat(p[0]);
+    int t1006, t1007, t1008, t1011, t1012;
+    __int64 t5;
+    int t1014;
+    __int64 t6;
+    int t1016, t1017, t1018, t1019, t1022, t1023, t1024, t1027, t1031, t1033;
+    float t16;
+    int t1037, t1038, t1045, t1047;
+    float t23;
+    int t1051, t1052, t1055, t1060, t1062;
+    float t30;
+    int t1069, t1071;
+    float t33;
+    int t1075, t1076, t1079;
+    t1006 = (int)(this);
+    t1007 = (int)((int)&args);
+    t1008 = (int)((EA::ArgScript::cArguments*)(t1007))->MainArguments(1);
+    t1011 = *(int*)t1008;
+    t1012 = *(int*)&mState;
+    t5 = (__int64)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)t1012 + 632)))))->EffectsMapID((char const *)t1011);
+    t1017 = *(int*)&mState;
+    *(__int64*)((char*)t1017 + 504) = t5;
+    t1018 = (int)((int)&args);
+    t1019 = (int)((EA::ArgScript::cArguments*)((C_008380b0_s00aa48e0*)(t1018)))->HasFlag((char const *)g_01458274);
+    if ((unsigned char)(t1019) != (unsigned char)0) {
+        t1022 = *(int*)&mState;
+        *(int*)((char*)t1022 + 16) |= 32;
     }
-
-    p = args.OptionArguments("aboveHeight", 1);
-    if (p != 0) {
-        desc.mFlags |= 0x40u;
-        desc.mHeightRange.x = Parser()->ParseFloat(p[0]);
+    t1023 = (int)((int)&args);
+    t1024 = (int)((EA::ArgScript::cArguments*)(t1023))->OptionArguments((char const *)g_01458290, 1);
+    if (t1024 != 0) {
+        t1027 = *(int*)&mState;
+        *(int*)((char*)t1027 + 16) |= 64;
+        t1031 = *(int*)&mState;
+        t1033 = t1031 + 488;
+        t16 = (float)((il2c_vc0_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)t1024))));
+        *(float*)t1033 = (float)(t16);
     }
-
-    const char* const* q = args.OptionArguments("heightRange", 2);
-    if (q != 0) {
-        desc.mFlags |= 0x40u;
-        desc.mHeightRange.x = Parser()->ParseFloat(q[0]);
-        desc.mHeightRange.y = Parser()->ParseFloat(q[1]);
+    t1037 = (int)((int)&args);
+    t1038 = (int)((EA::ArgScript::cArguments*)(t1037))->OptionArguments((char const *)g_01458284, 1);
+    if (t1038 != 0) {
+        *(int*)((char*)(((int)(mState))) + 16) |= 64;
+        t1045 = *(int*)&mState;
+        t1047 = t1045 + 484;
+        t23 = (float)((il2c_vc1_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)t1038))));
+        *(float*)t1047 = (float)(t23);
     }
-
-    if (args.HasFlag("density"))
-        desc.mFlags |= 0x80u;
+    t1051 = (int)((int)&args);
+    t1052 = (int)((EA::ArgScript::cArguments*)(t1051))->OptionArguments((char const *)g_0145620c, 2);
+    t1055 = t1052;
+    if (t1055 != 0) {
+        *(int*)((char*)(((int)(mState))) + 16) |= 64;
+        t1060 = *(int*)&mState;
+        t1062 = t1060 + 484;
+        t30 = (float)((il2c_vc2_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)t1055))));
+        *(float*)t1062 = (float)(t30);
+        t1069 = *(int*)&mState;
+        t1071 = t1069 + 488;
+        t33 = (float)((il2c_vc3_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)((char*)t1055 + 4)))));
+        *(float*)t1071 = (float)(t33);
+    }
+    t1075 = (int)((int)&args);
+    t1076 = (int)((EA::ArgScript::cArguments*)((C_008380b0_s00aa48e0*)(t1075)))->HasFlag((char const *)g_014581ec);
+    if ((unsigned char)(t1076) != (unsigned char)0) {
+        t1079 = *(int*)&mState;
+        *(int*)((char*)t1079 + 16) |= 128;
+    }
+    return;
 }
 
 // @ 0x00aa4a10
@@ -3005,26 +3122,72 @@ void cCommand::ExecuteLoopBoxColor(EA::ArgScript::cArguments* args)
   args->HasFlag("orient");
 }
 
+struct il2c_vc0_s00aa6a60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+extern "C" unsigned char g_013cc538[];
+extern "C" unsigned char g_01414598[];
+extern "C" unsigned char g_01457fe4[];
+struct C_00455660_s00aa6a60 { void FUN_00455660(unsigned int, unsigned int); };
 // @ 0x00aa6a60
 // Meta-particle loop-box colour: colour list at +0x1a0, optional 1/255 rescale,
 // flag 0x40000000, "orient".
 void cCommand::ExecuteMetaLoopBoxColor(EA::ArgScript::cArguments* args)
 {
-  int count = 0;
-  const char* const* main = args->MainArguments(&count, 1, 0x7fffffff);
-  Desc* d = mDesc;
-  d->clearFloat(0x1a0);
-  for (int i = 0; i < count; ++i)
-    d->pushFloat(0x1a4, 0x1a8, mEval->Evaluate(main[i]));
-  const char* a0 = (*args)[0];
-  if (a0 && strstr(a0, "255")) {
-    float* begin = d->at<float*>(0x1a0);
-    int n = (int)(d->at<float*>(0x1a4) - begin);
-    for (int i = 0; i < n; ++i)
-      begin[i] = begin[i] * 0.003921569f;
-  }
-  d->at<uint32_t>(0x10) |= 0x40000000;
-  args->HasFlag("orient");
+    char* il2c_e0;
+    int v_l8[2];
+    int t1006 = (int)this;
+    int t1008 = (int)((EA::ArgScript::cArguments*)(int)args)->MainArguments((int *)((int)&v_l8), 1, 2147483647);
+    int t1014 = (*(int*)&mDesc) + 416;
+    il2c_e0 = (char*)t1014 + 0;
+    int t1012 = *(int*)(il2c_e0 + 4);
+    int t1013 = *(int*)il2c_e0;
+    int t1016 = *(int*)((char*)t1014 + 4) - t1012;
+    (v_l8[1]) = t1008;
+    memcpy((void*)t1013, (const void*)t1012, t1016);
+    int t1022 = -((t1012 - t1013) >> 2);
+    int t1023 = t1022 + t1022;
+    *(int*)((char*)t1014 + 4) += (t1023 + t1023);
+    int t1025 = 0;
+    if ((v_l8[0]) > t1025) {
+        do {
+            float v_l12 = (float)((float)((il2c_vc0_s00aa6a60*)(*(int*)&mEval))->s38((int)((int)(*(int*)((char*)(v_l8[1]) + t1025*4)))));
+            int t1036 = (*(int*)&mDesc) + 416;
+            int t1035 = *(int*)((char*)t1036 + 4);
+            if ((unsigned int)t1035 < (unsigned int)*(int*)((char*)t1036 + 8)) {
+                *(int*)((char*)t1036 + 4) = (t1035 + 4);
+                if (t1035 != 0) {
+                    *(float*)t1035 = (float)v_l12;
+                }
+            } else {
+                ((C_00455660_s00aa6a60*)t1036)->FUN_00455660(t1035, (unsigned int)((int)((int)&v_l12)));
+            }
+            t1025 = t1025 + 1;
+        } while (t1025 < (v_l8[0]));
+    }
+    int t1045 = (int)((EA::ArgScript::cArguments*)args)->operator[](0);
+    if ((int)((int (__cdecl*)(...))(*(int*)g_013cc538))(t1045, (int)g_01414598) != 0) {
+        int t1054 = (*(int*)&mDesc) + 416;
+        int t1052 = *(int*)t1054;
+        int t1057 = 0;
+        if ((unsigned int)((*(int*)((char*)t1054 + 4) - t1052) >> 2) > 0) {
+            do {
+                *(float*)((char*)t1052 + t1057*4) = (float)(*(float*)((char*)t1052 + t1057*4) * (float)(0.003921569f));
+                t1052 = *(int*)t1054;
+                t1057 = t1057 + 1;
+            } while ((unsigned int)t1057 < (unsigned int)((*(int*)((char*)t1054 + 4) - t1052) >> 2));
+        }
+    }
+    *(int*)((char*)(*(int*)&mDesc) + 16) |= 1073741824;
+    ((EA::ArgScript::cArguments*)args)->HasFlag((char const *)g_01457fe4);
 }
 
 extern "C" char g_1458dfc[];      // 0x01458dfc ParticleEffect command vftable

@@ -10,6 +10,7 @@ extern "C" char g_13fa750[];
 extern "C" char g_1417bc0[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
@@ -1354,6 +1355,9 @@ void* UTFWin::SeqStub::DeletingDtor(char flags) {
         EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x0080a390
 void ModalBind::Fn(IWin* w)
@@ -1494,30 +1498,46 @@ WinRec* WinRecOps::DeletingDtor(unsigned int flags)
     return self;
 }
 
+struct il2c_vc0_s0080b400 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15();
+};
+struct il2c_vr_s0080b400 { __forceinline int d4_s0080b400() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0080b400() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0080b400
 bool AtlasState::Validate()
 {
-    if (mReady == 0)
+    int t1005;
+    int t1035;
+    if (mReady == 0) {
         return false;
-    for (unsigned int i = 0; i < (unsigned int)(((char*)mpEnd - (char*)mpBegin) / 0x34); i++) {
-        AtlasEntry* e = mpBegin + i;
-        bool checkFlags = false;
-        if (e->mpOwner != 0) {
-            if (((e->mFlags >> 10) & 1) != 0) {
-                const unsigned short* s = e->mpOwner->Title();
-                if (s != 0) {
-                    const unsigned short* q = s;
-                    while (*q != 0)
-                        ++q;
-                    if ((int)(q - s) >= 1)
-                        checkFlags = true;
-                }
-            } else {
-                checkFlags = true;
+    }
+    int t1015 = 0;
+    if (((((il2c_vr_s0080b400*)((char*)this + 452))->d4_s0080b400()) / 52) != 0) {
+        int t1018 = 0;
+        do {
+            int t1021 = (*(int*)&mpBegin) + t1018;
+            int t1020 = *(int*)((char*)t1021 + 44);
+            if (t1020 != 0) {
+                do {
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1021 + 48) >> 10) & (unsigned char)1) != (unsigned char)0) {
+                        int t1026 = (int)((il2c_vc0_s0080b400*)t1020)->s15();
+                        if (t1026 == 0) {
+                            continue;
+                        }
+                        if ((unsigned int)wcslen((const wchar_t*)(t1026)) < 1) {
+                            break;
+                        }
+                    }
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1021 + 48) >> 8) & (unsigned char)1) == (unsigned char)0) {
+                        return true;
+                    }
+                } while (0);
             }
-        }
-        if (checkFlags && ((e->mFlags >> 8) & 1) == 0)
-            return true;
+            t1015 = t1015 + 1;
+            t1018 = t1018 + 52;
+        } while ((unsigned int)t1015 < (unsigned int)((((il2c_vr_s0080b400*)((char*)this + 452))->d4_s0080b400()) / 52));
     }
     return false;
 }

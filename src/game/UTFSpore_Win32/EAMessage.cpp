@@ -202,6 +202,14 @@ struct MessageDequeIter : public MessageDequeIterBase {
         --mpCurrent;
         return *this;
     }
+    // The element before this position.
+    const Message& previous() const
+    {
+        const Message* p = mpCurrent;
+        if (p == mpBegin)
+            p = mpCurrentArrayPtr[-1] + 8;
+        return p[-1];
+    }
     MessageDequeIter add(int n) const;
     __declspec(noalias) MessageDequeIter* addInto(MessageDequeIter* out, int n) const; // 0x00883d90
     void SetSubarray(Message** pNewArrayPtr)
@@ -240,6 +248,23 @@ struct MessageDeque : public MessageDequeBase {
     MessageDequeIter insert(MessageDequeIter position, const Message* value); // 0x00885610
     MessageDequeIter DoInsertValue(MessageDequeIter position, const Message* value); // 0x00885010
     void destroy();                                                         // 0x008841f0
+
+    MessageDequeIter begin() const { return static_cast<const MessageDequeIter&>(mItBegin); }
+    MessageDequeIter end() const { return static_cast<const MessageDequeIter&>(mItEnd); }
+    bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    Message& front() { return *mItBegin.mpCurrent; }
+    Message& back() { return *MessageDequeIter(mItEnd, DequeDecrement()).mpCurrent; }
+    __forceinline void push_back(const Message& value)
+    {
+        Message* const pEnd = mItEnd.mpCurrent;
+        if (pEnd + 1 != mItEnd.mpEnd) {
+            mItEnd.mpCurrent = pEnd + 1;
+            if (pEnd != 0)
+                CopyMessage(*pEnd, value);
+        }
+        else
+            pushBackAux(&value);
+    }
 };
 
 // fixed_vector<HandlerInfo, 128>: the handlers are copied here so they can be called without the lock
@@ -1181,77 +1206,38 @@ MessageDequeIter MessageDeque::insert(MessageDequeIter position, const Message* 
 // @ 0x00885710
 void EA::Messaging::MessageQueue::InsertMessage(const Message& msg)
 {
-    MessageDeque& d = static_cast<MessageDeque&>(this->mQueue);
-    Message* e = d.mItEnd.mpCurrent;
-    Message* b = d.mItBegin.mpCurrent;
-    if (b != e) {
-        Message* pe = d.mItEnd.mpBegin;
-        Message* last = e;
-        if (e == pe)
-            last = d.mItEnd.mpCurrentArrayPtr[-1] + 8;
-        int prio = msg.mnPriority;
-        if (last[-1].mnPriority < prio) {
-            if (prio <= b->mnPriority) {
-                if (prio > 0) {
-                    Message* cur = d.mItBegin.mpBegin;
-                    Message** arr = d.mItBegin.mpCurrentArrayPtr;
-                    Message* be = d.mItBegin.mpEnd;
-                    while (b != d.mItEnd.mpCurrent) {
-                        if (b->mnPriority < prio) {
-                            MessageDequeIter it;
-                            it.mpCurrent = b;
-                            it.mpBegin = cur;
-                            it.mpEnd = be;
-                            it.mpCurrentArrayPtr = arr;
-                            d.insert(it, &msg);
-                            return;
-                        }
-                        ++b;
-                        if (b == be) {
-                            ++arr;
-                            b = *arr;
-                            be = b + 8;
-                            cur = b;
-                        }
-                    }
-                    d.pushBack(&msg);
-                    return;
-                }
-                Message* ee = d.mItEnd.mpEnd;
-                Message** arr2 = d.mItEnd.mpCurrentArrayPtr;
-                Message* pb2 = d.mItEnd.mpBegin;
-                while (e != d.mItBegin.mpCurrent) {
-                    Message* last2 = e;
-                    if (e == pb2)
-                        last2 = arr2[-1] + 8;
-                    if (prio <= last2[-1].mnPriority) {
-                        MessageDequeIter it;
-                        it.mpCurrent = e;
-                        it.mpBegin = pb2;
-                        it.mpEnd = ee;
-                        it.mpCurrentArrayPtr = arr2;
-                        d.insert(it, &msg);
-                        return;
-                    }
-                    if (e == pb2) {
-                        pb2 = arr2[-1];
-                        --arr2;
-                        e = pb2 + 8;
-                        ee = e;
-                    }
-                    --e;
-                }
+    MessageDeque& queue = static_cast<MessageDeque&>(mQueue);
+
+    if (queue.empty() || queue.back().mnPriority >= msg.mnPriority)
+        queue.push_back(msg);
+    else if (queue.front().mnPriority < msg.mnPriority)
+        queue.pushFront(&msg);
+    else if (msg.mnPriority <= 0)
+    {
+        // Search from the back for the first message that is not of a lower priority.
+        MessageDequeIter it;
+        it = queue.end();
+        for (; it.mpCurrent != queue.begin().mpCurrent; it.dec())
+        {
+            if (msg.mnPriority <= MessageDequeIter(it).previous().mnPriority)
+            {
+                queue.insert(it, &msg);
+                return;
             }
-            d.pushFront(&msg);
-            return;
         }
+        queue.pushFront(&msg);
     }
-    if (e + 1 == d.mItEnd.mpEnd) {
-        d.pushBackAux(&msg);
-    } else {
-        d.mItEnd.mpCurrent = e + 1;
-        if (e != 0)
-            CopyMessage(*e, msg);
+    else
+    {
+        for (MessageDequeIter it(queue.begin()); it.mpCurrent != queue.end().mpCurrent; it.next())
+        {
+            if (msg.mnPriority > it.mpCurrent->mnPriority)
+            {
+                queue.insert(it, &msg);
+                return;
+            }
+        }
+        queue.pushBack(&msg);
     }
 }
 

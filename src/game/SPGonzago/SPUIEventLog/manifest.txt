@@ -15,6 +15,7 @@
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?SetEventDuration@cSPUIEventLog@SP@@QAEXIM@Z  00dd6ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?RegisterCallback@cSPUIEventLog@SP@@QAEHI@Z  00dd6b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?RegisterCloseCallback@cSPUIEventLog@SP@@QAE_NIH@Z  00dd6b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ?remove_event@cSPUIEventLog@SP@@QAEXI@Z  00dd6bc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?RemoveEvent@cSPUIEventLog@SP@@QAEXID@Z  00dd6d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?clear_events@cSPUIEventLog@SP@@QAEXXZ  00dd6d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?Shutdown@EventLogShutdownBase@@QAEXXZ  00dd6da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -29,4 +30,5 @@
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?show_text@cSPUIEventLog@SP@@QAEXPAVcFeedbackEvent@@_N@Z  00dd6570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?Fn@EventLog_s00dd_7620@@QAE_NI_NI@Z  00dd7620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?update_event_ui_state@cSPUIEventLog@SP@@QAEXPAVcFeedbackEvent@@@Z  00dd60c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ?HandleUIMessage@EventLogWindowProc@EventLogMessages@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  00dd71e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ??0cFeedbackEvent@@QAE@XZ  00dd5e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

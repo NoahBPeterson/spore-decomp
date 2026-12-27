@@ -1178,33 +1178,67 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
     }
     return InvalidPosition(out);
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_0168c420[];
+extern "C" unsigned char g_0168c424[];
+extern "C" unsigned char g_0168c428[];
 // @ 0x00bec660
 Vector3* cCityWalls::FindNearestPosition(Vector3* out, const Vector3* ref, int kind)
 {
-    float best = g1468fd4;
-    out->x = g168c420;
-    out->y = g168c424;
-    out->z = g168c428;
-    for (int i = 0; i < 6; ++i) {
-        Vector3 p;
-        RequestGatePosition(&p, i, kind);
-        if (!(p.x == g168c420 && p.y == g168c424 && p.z == g168c428)) {
-            float dx = p.x - ref->x;
-            float dy = p.y - ref->y;
-            float dz = p.z - ref->z;
-            float d = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-            if (d < best) {
-                out->x = p.x;
-                out->y = p.y;
-                out->z = p.z;
-                best = d;
+    int v_l12[3];
+    float t1020;
+    float t1022;
+    float v_l16 = (float)(float)(3.402823466e38f);
+    int t1007 = (int)(*(int*)&(*(float*)&out));
+    *(float*)t1007 = (float)(float)(*(float*)g_0168c420);
+    *(float*)((char*)t1007 + 4) = (float)(float)(*(float*)g_0168c424);
+    *(float*)((char*)t1007 + 8) = (float)(float)(*(float*)g_0168c428);
+    int t1012 = 0;
+    do {
+        ((cCityWalls*)this)->RequestGatePosition((rw::math::fpu::Vector3Template<float, 0> *)((unsigned int)&v_l12), (int)t1012, (int)kind);
+        float t1018 = (*(float*)&v_l12);
+        if (t1018 != (float)(*(float*)g_0168c420) || (t1020 = (float)((*(float*)&v_l12[1])), !(!(t1020 != (float)(*(float*)g_0168c424)) && (t1022 = (float)((*(float*)&v_l12[2])), t1022 == (float)(*(float*)g_0168c428))))) {
+            float t8 = (*(float*)&v_l12) - *(float*)(char*)ref;
+            float t9 = (*(float*)&v_l12[1]) - *(float*)((char*)ref + 4);
+            float t10 = (*(float*)&v_l12[2]) - *(float*)((char*)ref + 8);
+            double t16 = (double)sqrt((double)(((t8 * t8) + ((t9 * t9) + (t10 * t10)))));
+            *(float*)&((*(float*)&out)) = (float)t16;
+            if (v_l16 > (float)t16) {
+                *(int*)t1007 = (v_l12[0]);
+                *(int*)((char*)t1007 + 4) = (v_l12[1]);
+                v_l16 = (float)(float)((*(float*)&out));
+                *(int*)((char*)t1007 + 8) = (v_l12[2]);
             }
         }
-    }
-    return out;
+        t1012 = t1012 + 1;
+    } while (t1012 < 6);
+    return (Vector3*)t1007;
 }
 
+struct il2c_vc0_s00bec790 {
+    virtual void s0();
+};
+struct il2c_vc1_s00bec790 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00bec790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+    virtual void s37(int);
+};
+extern "C" unsigned char g_018c88e4[];
+struct C_00b20c60_s00bec790 { int FUN_00b20c60(unsigned int); };
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00c6f770_s00bec790 { int FUN_00c6f770(unsigned int, unsigned int, unsigned int); };
 // @ 0x00bec790
 void cCityWalls::UpdateGatePosition(int idx)
 {
@@ -2170,32 +2204,71 @@ void* __cdecl FUN_00befc00(void* dest, void* context)
     return dest;
 }
 
+struct il2c_vc0_s00befc40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc1_s00befc40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int);
+};
+struct il2c_vc2_s00befc40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int, int);
+};
+struct il2c_vc3_s00befc40 {
+    virtual void s0();
+};
+struct il2c_vc4_s00befc40 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013f09b4[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00b21410_s00befc40 { void FUN_00b21410(unsigned int); };
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00eb0ea0_s00befc40 { int FUN_00eb0ea0(); };
 // @ 0x00befc40
 void CStub::FUN_00befc40(CivObject* src)
 {
-    NounMgrStub* nm = (NounMgrStub*)SP::NounManager();
-    int specialty = (**(int(__thiscall**)(CivObject*))(*(void***)src + 0x4c / 4))(src);
-    (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
-    nm->FUN_00b21410(src);
-    if (((FeedbackMgr*)nm)->ClassifyById(specialty) < 5)
-        ((cListenerBase*)nm)->FUN_00b23560((cInteractable*)this);
-
-    m40 = src->m234;
-    int* cr = (int*)&SP::cSPIdentity::GetIDColor(src->m234);
-    mc4 = *(float*)(cr + 0);
-    mc8 = *(float*)(cr + 1);
-    mcc = *(float*)(cr + 2);
-
-    if (m274 == 0) {
-        void* ms = SP::MessageServer();
-        (**(void(__thiscall**)(void*, void*, int))(*(void***)ms + 0x20 / 4))(ms, (char*)this + 0x38, 0x20c089c);
-        void* p = operator new[](0x220, g_13f09b4, 0, 0, 0, 0);
-        if (p) ((CtorStub*)p)->CityMusic_ctor();
-        if (p != m274) {
-            if (p) ((RefObj*)p)->AddRef();
-            void* old = m274;
-            m274 = p;
-            if (old) ((RefObj*)old)->Release();
+    int t1060;
+    int t1006 = (int)SP::NounManager();
+    int t1014 = (int)((il2c_vc0_s00befc40*)src)->s19();
+    ((il2c_vc1_s00befc40*)this)->s18(t1014);
+    ((C_00b21410_s00befc40*)t1006)->FUN_00b21410((unsigned int)src);
+    if (((int)((FeedbackMgr*)t1006)->ClassifyById((unsigned int)t1014)) <= 4) {
+        ((cListenerBase*)t1006)->FUN_00b23560((cInteractable *)this);
+    }
+    int t1036 = *(int*)((char*)src + 564);
+    m40 = t1036;
+    int t1037 = (int)&SP::cSPIdentity::GetIDColor((unsigned int)t1036);
+    *(int*)&mc4 = (int)(((int)(*(int*)t1037)));
+    *(int*)&mc8 = (int)(((int)(*(int*)((char*)t1037 + 4))));
+    *(int*)&mcc = (int)(((int)(*(int*)((char*)t1037 + 8))));
+    if (*(int*)&m274 == 0) {
+        int t1043 = (int)((int)this + 56); int& ax1 = t1043;
+        ((il2c_vc2_s00befc40*)FUN_0067dcc0())->s8((int)ax1, 34343068);
+        int t1053 = (int)operator new[](544, (char const *)g_013f09b4, 0, 0, (char const *)0, 0);
+        if (t1053 != 0) {
+            t1060 = ((int)((C_00eb0ea0_s00befc40*)t1053)->FUN_00eb0ea0());
+        } else {
+            t1060 = 0;
+        }
+        int t1061 = *(int*)&m274;
+        if (t1060 != t1061) {
+            if (t1060 != 0) {
+                ((il2c_vc3_s00befc40*)t1060)->s0();
+            }
+            *(int*)&m274 = t1060;
+            if (t1061 != 0) {
+                ((il2c_vc4_s00befc40*)t1061)->s1();
+            }
         }
     }
 }

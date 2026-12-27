@@ -771,16 +771,31 @@ void DatabasePackedFile::ValidateIndex()
     mpIndex->Validate(0, 0, lo, hi);
 }
 
+extern "C" unsigned char g_0140a088[];
+struct C_00929100_s006bca90 { int FUN_00929100(unsigned int, unsigned int); };
+struct C_00929900_s006bca90 { int FUN_00929900(unsigned int, unsigned int, unsigned int); };
+struct G0_006bca90 {
+    int v_l16;
+    __forceinline G0_006bca90(int t1005) {
+        v_l16 = (int)(t1005);
+        ((EA::Thread::Mutex*)(t1005))->Lock(*(unsigned int const*)g_0140a088);
+    }
+    __forceinline ~G0_006bca90() {
+        ((EA::Thread::Mutex*)((v_l16)))->Unlock();
+    }
+};
 // @ 0x006bca90
 bool DatabasePackedFile::ReadFileSpan(uint32 a, uint32 b, uint32 c, uint32 d)
 {
-    EA::Thread::AutoLock lock(mReadWriteMutex, kMutexTimeout);
-    if (mnAccessFlags != 0) {
-        if (mFile.SetPosition(b, c, 0)) {
-            return mFile.Read((void*)a, d) != -1;
+    G0_006bca90 o0(((int)this + 1192));
+    if ((int)mnAccessFlags != 0) {
+        int t1012 = (int)this + 48;
+        int t1014 = (int)((C_00929900_s006bca90*)t1012)->FUN_00929900(b, c, 0);
+        if ((unsigned char)t1014 != (unsigned char)0) {
+            return (((int)((C_00929100_s006bca90*)t1012)->FUN_00929100(a, d)) != (int)((-1)));
         }
     }
-    return false;
+    return (bool)(0);
 }
 
 // @ 0x006bcb50

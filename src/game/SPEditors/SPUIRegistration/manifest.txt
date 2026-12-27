@@ -26,3 +26,4 @@
 ../src/game/SPEditors/SPUIRegistration.cpp  ?Init@cCancelConfirmationDialog@Pollen@SP@@QAE_NXZ  00620270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?SubmitRegistrationForm@cRegDialog@@QAEXXZ  00620bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?FindFirstTaggedElement@cXHTMLRegistrationHandler@Pollen@SP@@QAEPAUDomElement@23@PAU423@@Z  00620690  /O1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIRegistration.cpp  ?HandleUIMessage@cRegistrationDialog_s0061_fbd0@Pollen@SP@@UAE_NPAVIWindow_s0061_fbd0@UTFWin@EA@@ABVMessage_s0061_fbd0@56@@Z  00620ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

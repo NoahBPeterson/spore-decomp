@@ -234,8 +234,6 @@ struct cSPPlayMode {
   WStr16     mStringsA[0x104];      // 0x370c..0x474b
   WStr16     mStringsB[0x104];      // 0x474c..0x578b
 
-  void     ad70(float* param_2, unsigned param_3, unsigned param_4,
-                float p5, float p6, float p7, float p8);
   unsigned HandleMessage(unsigned param_2, int param_3);
   void     IsEventForBaby(int param_2);
   void     FUN_0062b980(int id);    // 0x0062b980  thiscall, ret 4
@@ -371,57 +369,6 @@ float __stdcall FUN_0062ace0(void* p, char b) {
   if (dy > dx) d = dy;
   if (b) d = *(float*)((char*)p + 0x3c) * d;
   return d * gHalf;
-}
-
-// @ 0x0062ad70
-// Clamp/reposition a point toward the creature's reference position.
-void cSPPlayMode::ad70(float* param_2, unsigned param_3, unsigned param_4,
-                       float p5, float p6, float p7, float p8) {
-  float local_60 = param_2[0];
-  float local_5c = param_2[1];
-  float local_58 = param_2[2];
-  SPPlayMode_7cNode* n = *(SPPlayMode_7cNode**)mVec7cBegin;
-  float len = sqrtf(local_58 * local_58 + local_5c * local_5c + local_60 * local_60);
-  if (5.0f < len) {
-    float inv = g_1485720 / len;
-    // Retail order: (inv * x) * 5.0f, three 32-bit multiplies. /fp:fast would reassociate to
-    // (5.0f * inv) * x, which rounds differently for denormals; the volatile stores pin the order.
-    volatile float s0 = inv * local_60;
-    volatile float s1 = inv * local_5c;
-    volatile float s2 = local_58 * inv;
-    local_60 = s0 * g_13fe0c0;
-    local_5c = s1 * g_13fe0c0;
-    local_58 = s2 * g_13fe0c0;
-  }
-  SPPlayMode_MgrSlot* w = (SPPlayMode_MgrSlot*)m3614;
-  SPPlayMode_Creature* c =
-      (SPPlayMode_Creature*)((TC_59ca70*)w->mCreatureManager)->FUN_0059ca70(param_3);
-  float lim = c->m3c * n->m20 + n->m20;
-  if (3.75f < lim) lim = 3.75f;
-  SPPlayMode_7cPos* q = (SPPlayMode_7cPos*)n->m10;
-  float f8 = q->m38;
-  float f2 = q->m3c;
-  float f3 = q->m40;
-  float d0 = f8 - local_60;
-  float d1 = f2 - local_5c;
-  float d2 = f3 - local_58;
-  float dist = sqrtf(d2 * d2 + d1 * d1 + d0 * d0);
-  if (dist < lim) {
-    unsigned char tmp24[0x24];
-    float ang = ((float)param_4 / (float)(m36d0 + 1)) * g_015f6ee4;
-    unsigned mtxArg = FUN_00453b20(tmp24, (void*)&g_015f6e6c_, ang);
-    Matrix33 mtx;
-    ((TC_41cb40*)&mtx)->FUN_0041cb40(mtxArg);
-    float a0 = -g_015f6ee8 * p5;
-    float a1 = -g_015f6eec * p5;
-    float a2 = -g_015f6ef0 * p5;
-    local_60 = (((mtx.z[0] * a2 + mtx.y[0] * a1) + mtx.x[0] * a0) + f8) + p6;
-    local_5c = p7 + (((mtx.z[1] * a2 + mtx.y[1] * a1) + mtx.x[1] * a0) + f2);
-    local_58 = p8 + (((mtx.z[2] * a2 + mtx.y[2] * a1) + mtx.x[2] * a0) + f3);
-  }
-  param_2[0] = local_60;
-  param_2[1] = local_5c;
-  param_2[2] = local_58;
 }
 
 // @ 0x0062b000

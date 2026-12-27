@@ -539,31 +539,99 @@ void WinComboBoxIface::SetDrawable(void* pDrawable)
     VCALL1(reinterpret_cast<uint8_t*>(this) - 0x208, 0xb0, arg);
     VCALL1(reinterpret_cast<uint8_t*>(this) - 0x20c, 0x8c, 1);
 }
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 
+struct il2c_vc0_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10();
+};
+struct il2c_vc1_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39(float, float);
+};
+struct il2c_vc2_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual int s21(int);
+};
+struct il2c_vc3_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc4_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual int s21(int);
+};
+struct il2c_vc5_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc6_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+};
+struct il2c_vc7_s00967b10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+};
 // @ 0x00967b10
 bool WinComboBox::OnMouseDown(uint32_t a, uint32_t b, uint32_t flags, int btn)
 {
-    (void)flags;
-    if (btn != 8)
-        return false;
-    uint8_t* s4 = reinterpret_cast<uint8_t*>(this) + 4;
-    uint32_t u = VCALL0R(s4, 0x28);
-    if ((u & 2) == 0)
+    if ((int)btn == 8) {
+        int t1006 = (int)this + 4;
+        if ((unsigned char)((unsigned char)((int)((il2c_vc0_s00967b10*)t1006)->s10()) & (unsigned char)2) != (unsigned char)0) {
+            int t1014 = (int)((il2c_vc1_s00967b10*)this)->s39((float)((float)((*(float*)&a))), (float)((float)((*(float*)&b))));
+            mPressedComponent = t1014;
+            if (t1014 != (-1)) {
+                if (((int)((il2c_vc2_s00967b10*)(*(int*)&mpWinMgr))->s21(1)) != t1006) {
+                    ((il2c_vc3_s00967b10*)(*(int*)&mpWinMgr))->s22(1, t1006);
+                }
+                if (((int)((il2c_vc4_s00967b10*)(*(int*)&mpWinMgr))->s21(0)) != t1006) {
+                    ((il2c_vc5_s00967b10*)(*(int*)&mpWinMgr))->s22(0, t1006);
+                }
+                ((il2c_vc6_s00967b10*)this)->s37();
+                ((il2c_vc7_s00967b10*)t1006)->s36();
+            }
+        }
         return true;
-
-    uint32_t r = VCALL2R(this, 0x9c, a, b);
-    this->mPressedComponent = static_cast<int32_t>(r);
-    if (r != 0xffffffff) {
-        uint8_t* list = reinterpret_cast<uint8_t*>(this->mpWinMgr);
-        void** lvt = *reinterpret_cast<void***>(list);
-        if (((void* (__thiscall*)(void*, int))lvt[0x54 / 4])(list, 1) != s4)
-            ((void (__thiscall*)(void*, int, void*))lvt[0x58 / 4])(list, 1, s4);
-        if (((void* (__thiscall*)(void*, int))lvt[0x54 / 4])(list, 0) != s4)
-            ((void (__thiscall*)(void*, int, void*))lvt[0x58 / 4])(list, 0, s4);
-        VCALL0(this, 0x94);
-        VCALL0(s4, 0x90);
     }
-    return true;
+    return false;
 }
 
 // the virtual members of the combo box and its window half that the mouse handlers call
@@ -726,28 +794,87 @@ void WinComboBox::OnPropValue(uint32_t value)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41(int, int);
+};
+struct il2c_vc2_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual void s17(int, int);
+};
+struct il2c_vc3_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc4_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc5_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55();
+    virtual void s56(int);
+};
+struct il2c_vc6_s00967d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35();
+    virtual int s36();
+};
 // @ 0x00967d80
 void WinComboBoxIface::OnModalWindowEnd(void* pModal, void* pUnused)
 {
-    (void)pUnused;
-    IModalVtbl* modal = static_cast<IModalVtbl*>(pModal);
-    WinComboBox* combo = reinterpret_cast<WinComboBox*>(reinterpret_cast<char*>(this) - 0x210);
-    combo->mbDropdownOpen = 0;
-    if (modal) {
-        IModalSelVtbl* p = static_cast<IModalSelVtbl*>(modal->AsInterface(0xaf1ee902));
-        if (p) {
-            float a;
-            if (p->GetSel(&a, reinterpret_cast<float*>(&pModal)))
-                reinterpret_cast<IComboPrimaryVtbl*>(&combo->mComboVptr)->SetSel(*reinterpret_cast<int*>(&pModal), 1);
+    int v_l4;
+    int t1002 = (int)pModal;
+    _ReadWriteBarrier();
+    *(unsigned char*)((char*)this + 53) = 0;
+    if (t1002 != 0) {
+        int t1008 = (int)((il2c_vc0_s00967d80*)t1002)->s3((int)((-1356928766)));
+        if (t1008 != 0) {
+            if ((unsigned char)((int)((il2c_vc1_s00967d80*)t1008)->s41(((int)&v_l4), ((int)&pModal))) != (unsigned char)0) {
+                ((il2c_vc2_s00967d80*)(((int)this + (-4))))->s17((int)pModal, 1);
+            }
         }
-        if (modal->GetParent()) {
-            IModalParentVtbl* r = static_cast<IModalParentVtbl*>(modal->GetParent());
-            r->RemoveChild(modal);
+        if (((int)((il2c_vc3_s00967d80*)t1002)->s4()) != 0) {
+            ((il2c_vc5_s00967d80*)((int)((il2c_vc4_s00967d80*)t1002)->s4()))->s56(t1002);
         }
     }
-    combo->mPressedComponent = -1;
-    combo->mHoverComponent = -1;
-    ((void (__thiscall*)(void*))reinterpret_cast<void**>(combo->mVptr1)[0x90 / 4])(&combo->mVptr1);
+    int t1045 = (-1);
+    *(int*)((char*)this + 8) = t1045;
+    *(int*)((char*)this + 4) = t1045;
+    ((il2c_vc6_s00967d80*)(((int)this + (-524))))->s36();
 }
 
 // @ 0x00967e20
@@ -1030,39 +1157,68 @@ void WinComboBox::ShowListBox()
 // @ 0x00968c10
 uint32_t WinComboBoxIface::GetValue(uint32_t index)
 {
-    WinComboBox* s = OwnerCombo(this);
-    if (index < static_cast<uint32_t>((reinterpret_cast<char*>(s->mValueList.mpEnd) - reinterpret_cast<char*>(s->mValueList.mpBegin)) >> 4))
-        return reinterpret_cast<uint32_t>(s->mValueList.mpBegin[index].mpBegin);
-    return 0;
+    char* il2c_v0;
+    int t1001;
+    il2c_v0 = (char*)this + 60;
+    if ((unsigned int)index < (unsigned int)((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 4)) {
+        return (uint32_t)(*(int*)((char*)((int)index * 16) + *(int*)((char*)this + 60)));
+    }
+    return (uint32_t)(0);
 }
 
+struct il2c_vc0_s00968c50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68();
+    virtual void s69(int);
+};
+struct il2c_vc1_s00968c50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+};
 // @ 0x00968c50
 void WinComboBoxIface::SetCurrentSelection(int index, uint8_t notify)
 {
-    WinComboBox* s = OwnerCombo(this);
-    if (index == s->mSelectedIndex)
-        return;
-    uint32_t count = s->mValueList.size();
-    if (static_cast<uint32_t>(index) >= count)
-        index = static_cast<int>(count) - 1;
-    s->mSelectedIndex = index;
-    if (notify) {
-        struct ComboSelectMsg {
-            void* pSrc;
-            void* pDst;
-            uint32_t key;
-            void* value;
-            int idx;
-        } msg;
-        msg.key = 0x4f5527e8;
-        void* p = s->mpData084;
-        if (!p)
-            p = s->mpData080;
-        msg.value = p;
-        msg.idx = index;
-        reinterpret_cast<IWindowVtbl*>(&s->mVptr1)->HandleMsg(&msg);
+    char* il2c_v0;
+    int t1004;
+    int v_l28[7];
+    int t8 = (int)index;
+    if (t8 != *(int*)((char*)this + 16)) {
+        il2c_v0 = (char*)this + 60;
+        if ((unsigned int)t8 >= (unsigned int)((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 4)) {
+            t8 = ((*(volatile int*)((char*)this + 64) - *(int*)((char*)this + 60)) >> 4) - 1;
+        }
+        *(int*)((char*)this + 16) = t8;
+        if (notify != 0) {
+            int t1010 = *(int*)((char*)this - 392);
+            (v_l28[2]) = 1330980840;
+            if (t1010 != 0) {
+                (v_l28[3]) = t1010;
+            } else {
+                (v_l28[3]) = *(int*)((char*)this - 396);
+            }
+            (v_l28[4]) = t8;
+            ((il2c_vc0_s00968c50*)(((int)this + (-520))))->s69(((int)&v_l28));
+        }
+        ((il2c_vc1_s00968c50*)(((int)this + (-520))))->s36();
     }
-    reinterpret_cast<IWindowVtbl*>(&s->mVptr1)->Update();
 }
 
 // @ 0x00968da0
@@ -1129,25 +1285,39 @@ ComboBoxDrawable::ComboBoxDrawable()
     mpComponentImages[2] = 0;
 }
 
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_01441670[];
+extern "C" unsigned char g_01441688[];
+extern "C" unsigned char g_014416a0[];
+extern "C" unsigned char g_014416c8[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00969060 { virtual void f();  __forceinline il2c_bc0_s00969060() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00969060 { virtual void f();  __forceinline il2c_bc1_s00969060() {  } };
+#pragma pack(pop)
 // @ 0x00969060
 void* __stdcall ComboBoxDrawable::CreateInstance(void* unused, void* ctx)
 {
-    (void)unused;
-    if (ctx == 0)
-        ctx = GetDefaultAllocator_009512c0();
-    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(AllocAligned(sizeof(ComboBoxDrawable), 4, g_szComboBoxDrawable, (EA::Allocator::ICoreAllocator*)ctx));
-    if (p) {
-        p->mpSerializableTable = g_vtbl_ResourceAsync;
-        p->mnRefCount = 0;
-        p->mpComponentImageTable = g_vtbl_ResourceAsync;
-        p->mpDrawableTable = g_vtbl_ComboBoxDrawable0;
-        p->mpSerializableTable = g_vtbl_ComboBoxDrawable1;
-        p->mpComponentImageTable = g_vtbl_ComboBoxDrawable2;
-        p->mpComponentImages[0] = 0;
-        p->mpComponentImages[1] = 0;
-        p->mpComponentImages[2] = 0;
+    int t7 = (int)ctx;
+    if (t7 == 0) {
+        t7 = (int)GetDefaultAllocator_009512c0();
     }
-    return p;
+    int t1006 = (int)AllocAligned(28, 4, (char const *)g_014416c8, (EA::Allocator::ICoreAllocator *)t7);
+    if (t1006 != 0) {
+        ((il2c_bc0_s00969060*)((char*)t1006 + 4))->il2c_bc0_s00969060::il2c_bc0_s00969060();
+        *(int*)((char*)t1006 + 8) = 0;
+        ((il2c_bc1_s00969060*)((char*)t1006 + 12))->il2c_bc1_s00969060::il2c_bc1_s00969060();
+        *(int*)t1006 = (int)g_014416a0;
+        *(int*)((char*)t1006 + 4) = (int)g_01441688;
+        char* op1 = (char*)t1006 + 12;
+        *(int*)op1 = (int)g_01441670;
+        *(int*)((char*)t1006 + 16) = 0;
+        *(int*)((char*)t1006 + 20) = 0;
+        *(int*)((char*)t1006 + 24) = 0;
+        return (void*)t1006;
+    }
+    return (void*)0;
 }
 
 static inline void CopyRect(EA::RectT<float>& to, const EA::RectT<float>& from)

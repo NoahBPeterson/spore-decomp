@@ -41,6 +41,7 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?UpdatePopulation@PopulationDB@SP@@QAEXII@Z  0055fe60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?slot_26@cSPObjectTemplateDB@SP@@UAEXXZ  0055fed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00560880@EcxStubFc@SP@@QAE_NPAXPAI@Z  00560880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsKeyMatching@cSPObjectTemplateDB_s0056_1970@SP@@QAE_NABUResourceKey_s0056_1970@@ABUConstraint_s0056_1970@FunctionalMatch@2@@Z  005608d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DecreasePopulation@cSPObjectTemplateDB_s0056_1970@SP@@QAEXH@Z  00561970  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?CheckForMinPopulations@cSPObjectTemplateDB_s0056_1970@SP@@QAEXXZ  00561bd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RebuildFreeList@cSPObjectTemplateDB_s0056_1970@SP@@QAEXXZ  00561cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -56,6 +57,7 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RemovePriorityConstraint@cSPObjectTemplateDB_s0056_1970@SP@@QAEXI@Z  00562710  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SetExcludedParameter@cSPObjectTemplateDB_s0056_1970@SP@@QAEXH@Z  00562790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?ClearExcludedParameter@cSPObjectTemplateDB_s0056_1970@SP@@QAEXXZ  005628b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?TryFilterCandidates@CandidateDBStub@SP@@QAE_NPAX00@Z  00562ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562d50@LookupDB@SP@@QAEXPAX0@Z  00562d50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562e90@LookupDB@SP@@QAE_NPAX00@Z  00562e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FindAssetIndex@LookupDB@SP@@QAEHABUResourceKey@@@Z  005631e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

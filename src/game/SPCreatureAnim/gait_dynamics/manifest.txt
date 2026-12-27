@@ -23,9 +23,14 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?GetPositionXYBits@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAH0@Z  009ce720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SetClampedRestY@RetailDynamicsFoot@nSPCreatureAnim@@QAEXM@Z  009ce740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  @FUN_009ce790@12  009ce790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?PromoteFootHeap@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@HHU12@@Z  009ced30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?getExtentAndCentre@nSPCreatureAnimDynamics@@QBEXAAUVec4@@0@Z  009d12c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?adjust_heap@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@HHHU12@USAGreater@2@@Z  009d40c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?pop_heap@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@0USAGreater@2@@Z  009d4230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?DoInsertValue@VecU32@@QAEXPAIABI@Z  009d6ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?DoInsertValue@VecSA@@QAEXPAUSA@@ABU2@@Z  009d7000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?AddElem@TOwner@nSPCreatureAnim@@QAEHPAXPBUGaitVector3@2@PBUGaitVector4@2@@Z  009d7d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  _CopyItemsBackward  009d7fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A1d0@GaitAnim@nSPCreatureAnim@@QAEXXZ  009db1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcBendBlendFactor@RetailDynamicsFoot@nSPCreatureAnim@@QAEMPAURetailGaitParams@2@M@Z  009cf740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?MedianFoot@@YAPAURetailDynamicsFoot@nSPCreatureAnim@@PAU12@00@Z  009ceb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

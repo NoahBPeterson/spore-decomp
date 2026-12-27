@@ -434,23 +434,61 @@ SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
     return this;
 }
 
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+struct C_007611f0_s00998eb0 { int FUN_007611f0(unsigned int, unsigned int); };
+struct il2c_m1_00998eb0 {
+    __forceinline void f_s00998eb0() {
+        int t1012;
+        int t1013;
+        int t1019;
+        t1012 = (int)(*(int*)((char*)this + 8));
+        t1013 = (int)(*(int*)((char*)this + 4));
+        ((HashTable*)((int)this))->vecRelease((void *)t1013, (unsigned int)t1012);
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
+            t1019 = (int)(*(int*)((char*)((int)this) + 4));
+            operator delete[]((void *)t1019);
+        }
+    }
+};
+struct il2c_m2_00998eb0 {
+    __forceinline void f_s00998eb0() {
+        int t1023;
+        int t1024;
+        int t1030;
+        t1023 = (int)(*(int*)((char*)this + 8));
+        t1024 = (int)(*(int*)((char*)this + 4));
+        ((C_007611f0_s00998eb0*)((int)this))->FUN_007611f0((unsigned int)(t1024), (unsigned int)(t1023));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
+            t1030 = (int)(*(int*)((char*)((int)this) + 4));
+            operator delete[]((void *)t1030);
+        }
+    }
+};
+struct il2c_m3_00998eb0 {
+    __forceinline void f_s00998eb0() {
+        int t1008;
+        t1008 = (int)(*(int*)((char*)this));
+        if (t1008 != (int)0) {
+            if ((int)*(int*)((char*)(t1008) - 4) != (int)0) {
+                operator delete[]((void *)t1008);
+            }
+        }
+    }
+};
 // @ 0x00998eb0
 void SerAutoUpdate::dtor()
 {
-    ((EA::Thread::Mutex*)&mMutex)->~Mutex();
-    void** p = mListeners.b;
-    if (p && ((int*)p)[-1])
-        operator delete[](p);
-    mChanged.DoFreeNodes(mChanged.buckets, mChanged.bcount);
-    mChanged.count = 0;
-    if (mChanged.bcount > 1)
-        operator delete[](mChanged.buckets);
-    mFiles.DoFreeNodes(mFiles.buckets, mFiles.bcount);
-    mFiles.count = 0;
-    if (mFiles.bcount > 1)
-        operator delete[](mFiles.buckets);
-    *(void**)((char*)this + 0) = (void*)0x13eb938;
-    *(void**)((char*)this + 4) = (void*)0x13ef094;
+    int t1003 = (int)this;
+    ((EA::Thread::Mutex*)(t1003 + 104))->EA::Thread::Mutex::~Mutex();
+    ((il2c_m3_00998eb0*)((int)(t1003 + 76)))->f_s00998eb0();
+    ((il2c_m1_00998eb0*)((int)(t1003 + 44)))->f_s00998eb0();
+    ((il2c_m2_00998eb0*)((int)(t1003 + 12)))->f_s00998eb0();
+    *(int*)t1003 = (int)g_013eb938;
+    int* vp1 = (int*)((char*)t1003 + 4);
+    *vp1 = (int)g_013ef094;
 }
 
 // @ 0x00998f80

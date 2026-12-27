@@ -71,7 +71,7 @@ struct HashUIntARC {              // +0x28 hashtable header (eastl::hash_map<uin
     unsigned      mnElementCount; // +0x0c
     void*         mHashPolicy;    // +0x10
 
-    IRefLite** __thiscall Lookup(unsigned* key);   // 0x00b6ff20 operator[]: the value slot for key, inserted if missing
+    __declspec(noalias) IRefLite** __thiscall Lookup(unsigned* key);   // 0x00b6ff20 operator[]: the value slot for key, inserted if missing
 };
 struct HashTripleARC {
     void*           mAlloc;         // +0x00
@@ -92,7 +92,7 @@ virtual void v5();
     virtual IStreamHandle* GetStream();               // slot 6 (+0x18)
 };
 struct HashFind {
-    HashIt* find(HashIt* out, const unsigned* key);                                  // 0x00645ed0
+    __declspec(noalias) HashIt* find(HashIt* out, const unsigned* key);                                  // 0x00645ed0
 };
 struct MissionStrategy {              // AutoRefCount payload of the +0x28 map
     virtual int  AddRef();            // +0x00

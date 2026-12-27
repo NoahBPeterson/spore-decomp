@@ -1065,22 +1065,32 @@ void RefreshCreatureEffects(CreatureEffectContext* ctx)
     }
 }
 
+struct il2c_vc0_s00a66890 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s00a66890 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int);
+};
 // @ 0x00a66890
 bool EapdSystemOverflow::Init(uint32_t size, uint32_t a3, uint32_t a4)
 {
-    if (mpArena) {
-        void* a = &mpAlloc;
-        ((void (__thiscall*)(void*, void*))(*(void***)a)[3])(a, mpArena);
+    bool t1026;
+    int t1003 = *(int*)&mpArena;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00a66890*)(((int)this + 4)))->s3(t1003);
         mpArena = 0;
     }
-    mField08 = *(uint32_t*)(a3 + 4);
-    mField14 = *(uint32_t*)(a4 + 4);
-    void* p = ((void* (__thiscall*)(void*, uint32_t))(*(void***)&mpAlloc)[2])(&mpAlloc, size);
-    mpArena = p;
-    mpCursor = p;
-    mpLimit = (char*)p + size;
+    mField08 = (int)(((int)(*(int*)((char*)a3 + 4))));
+    int* hs_p1 = (int*)((char*)this + 20);
+    *hs_p1 = (int)(((int)(*(int*)((char*)a4 + 4))));
+    int t1019 = (int)((il2c_vc1_s00a66890*)(((int)this + 4)))->s2((int)size);
+    *(int*)&mpArena = t1019;
+    *(int*)&mpCursor = t1019;
+    *(int*)&mpLimit = (int)(((int)(t1019 + (int)size)));
     mUsed = 0;
-    return p != 0;
+    return (((t1019 != 0)));
 }
 
 // @ 0x00a66900

@@ -57,6 +57,8 @@ using EA::Messaging::IHandler;
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cCivData.h"
+#include "SPGonzago/SPToolManager.h"
 #include "SP/cSPSpaceToolData.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/GonzagoAccessor.h"
@@ -131,6 +133,7 @@ struct SimGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
 struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
     float GetLootUFOMoneyChance(int);  // 0x0102a1d0
     int GetWeaponLevel(float, float, float);  // 0x0102a360
+    int GetWeaponLevel(cSPVector3);  // 0x0102a360
     float GetUFOHealth(int, int);  // 0x0102a630
 };
 struct cSPUISpace_s0106_da70 {  // defined in SPGonzago/SPUISpace.cpp
@@ -2407,28 +2410,48 @@ extern "C" void __fastcall FUN_00c37130(Ufo* self, void* dummy, u8 v) throw(...)
     self->b77d = 1;
   }
 }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { class cSPToolManager; }
+namespace SP { SP::cSPToolManager * ToolManager(); }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const *, unsigned int, int *, float **); }
+struct cRoad { void RemoveInt(int); };
+struct cSPSimulatorPlayerUFO_s00ff_d220 { float CalculateMaxHealth(); float CalculateMaxEnergy(); };
 
+struct il2c_S3_s00c37180 { int m[3]; };
+struct il2c_vc0_s00c37180 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x00c37180
 extern "C" void __fastcall SetDesiredModel(Ufo* self, void* dummy, u32* key, u8 flag) throw(...)
 {
-  (void)dummy;
-  if (self->k780 == key[0]) {
-    if (self->k784 == key[1] && self->k788 == key[2]) return;
-  }
-  bool initial = (self->state714 == 0);
-  self->k780 = key[0];
-  self->k784 = key[1];
-  self->k788 = key[2];
-  self->b78c = flag;
-  self->b78d = 1;
-  if (initial) {
-    Empire* e = (Empire*)SP::GetPlayerEmpire();
-    if (e != 0) {
-      ((cEmpire_s00c3_49e0*)e)->SetUFOKey((int*)key);
-      void* ms = SP::MessageServer();
-      ((IMessageServerVtbl*)*(void**)ms)->Post(ms, 0x5da932eu, 0, 0, 0);
+    int t1007;
+    if (((int)(self->k780)) == *(int*)(char*)key) {
+        if (((int)(self->k784)) == *(int*)((char*)key + 4)) {
+            if (((int)(self->k788)) == *(int*)((char*)key + 8)) {
+                return;
+            }
+        }
     }
-  }
+    *(il2c_S3_s00c37180*)&self->k780 = *(il2c_S3_s00c37180*)(char*)key;
+    self->b78c = (unsigned char)(((unsigned char)((unsigned char)flag)));
+    self->b78d = 1;
+    if ((int)self->state714 == 0) {
+        int t1010 = (int)SP::GetPlayerEmpire();
+        if (t1010 != 0) {
+            ((cEmpire_s00c3_49e0*)t1010)->SetUFOKey((int *)key);
+            ((il2c_vc0_s00c37180*)FUN_0067dcc0())->s6(98210606, 0, 0, 0);
+        }
+    }
 }
 
 // @ 0x00c37230
@@ -2557,32 +2580,92 @@ void* __fastcall FUN_00c37740(Ufo* self, void* dummy, ParamObj* param)
   return 0;
 }
 
+extern "C" void __cdecl FUN_0137e8e0(...);
+struct il2c_vc0_s00c37890 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
+struct il2c_vc1_s00c37890 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
+struct il2c_vc2_s00c37890 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc3_s00c37890 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc4_s00c37890 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct C_0104be20_s00c37890 { float FUN_0104be20(); };
+struct C_0104be30_s00c37890 { float FUN_0104be30(); };
 // @ 0x00c37890
 u8 __fastcall FUN_00c37890(Ufo* self, void* dummy, ParamObj* param, s32 which)
 {
-  (void)dummy;
-  void* t;
-  if (which == 1) t = self->p798;
-  else if (which == 2) t = self->p79c;
-  else if (which == 3) t = self->p7a0;
-  else return 0;
-  if (t == 0) return 0;
-  if (FUN_0104fff0(t) == 0) return 0;
-  if (param == 0) return 0;
-
-  void* a = ((TFpk)((void**)param->vtbl)[0x5c / 4])(param, 0xb033b403u);
-  void* b = ((TFpk)((void**)param->vtbl)[0x5c / 4])(param, 0x137e8e0u);
-  if (a != 0 || (b != 0 && ((Cand*)b)->b1c == 2)) {
-    void* o = ((TFp0)((void**)param->vtbl)[0x08 / 4])(param);
-    float* p1 = ((TFfp0)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco);
-    float* p2 = ((TFfp0)((void**)o)[0x2c / 4])(o);
-    float dx = p2[0] - p1[0];
-    float dy = p2[1] - p1[1];
-    float dz = p2[2] - p1[2];
-    float d = sqrtf(dx * dx + dy * dy + dz * dz);
-    if (((SP::cSPSpaceToolData*)t)->GetMinRange() <= d && d <= ((SP::cSPSpaceToolData*)t)->GetMaxRange()) return 1;
-  }
-  return 0;
+    int t1008, t1019, t1026, t1032, t1039, t1046;
+    float t18, t19, t20;
+    bool t1065;
+    switch ((unsigned int)(((int)((int)(*(int*)&(*(float*)&which)))))) {
+      case 3:
+        t1008 = *(int*)&self->p7a0;
+        do {
+            break;
+          case 2:
+            t1008 = *(int*)&self->p79c;
+            break;
+          case 1:
+            t1008 = *(int*)&self->p798;
+        } while (0);
+        if (t1008 != 0) {
+            if ((unsigned char)((int)FUN_0104fff0((void*)t1008)) != (unsigned char)0) {
+                if ((int)param != 0) {
+                    t1019 = (int)((il2c_vc0_s00c37890*)(int)param)->s23((int)((-1338788861)));
+                    t1026 = (int)((il2c_vc1_s00c37890*)(int)param)->s23((int)((int)&FUN_0137e8e0));
+                    if (t1019 == 0) {
+                        if (t1026 == 0) {
+                            t1065 = false;
+                            return (u8)((bool)t1065);
+                        }
+                        if (*(int*)((char*)t1026 + 2844) != 2) {
+                            t1065 = false;
+                            return (u8)((bool)t1065);
+                        }
+                    }
+                    t1032 = (int)((il2c_vc2_s00c37890*)(int)param)->s2();
+                    t1039 = (int)((il2c_vc3_s00c37890*)(((int)((int)self + 52))))->s11();
+                    t1046 = (int)((il2c_vc4_s00c37890*)t1032)->s11();
+                    t18 = (float)*(float*)t1046 - (float)*(float*)t1039;
+                    t19 = (float)*(float*)((char*)t1046 + 4) - (float)*(float*)((char*)t1039 + 4);
+                    t20 = (float)*(float*)((char*)t1046 + 8) - (float)*(float*)((char*)t1039 + 8);
+                    *(float*)&((*(float*)&which)) = (float)(double)sqrt((double)((((t18 * t18) + (t20 * t20)) + (t19 * t19))));
+                    if ((float)((*(float*)&which)) >= ((float)((C_0104be20_s00c37890*)t1008)->FUN_0104be20())) {
+                        if (((float)((C_0104be30_s00c37890*)t1008)->FUN_0104be30()) >= (float)((*(float*)&which))) {
+                            return (u8)((bool)true);
+                        }
+                    }
+                }
+                t1065 = false;
+                return (u8)((bool)t1065);
+            }
+        }
+    }
+    return (u8)((bool)false);
 }
 
 // @ 0x00c379a0
@@ -3517,6 +3600,8 @@ extern "C" void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180*
 }
 
 // ---- migrated from slice s00c3a180 ----
+#include "EA/AutoRefCount.h"
+struct cSPToolManager_s0105_0070 { bool UseToolStop(cSPToolManager_s0105_0070*); };                   // 0x0104fa90
 void FUN_00b4c850(void*, void*);   // 0x00b4c850, defined in SPGonzago/_at_00b40000.cpp
 struct cRefCountedPtr { cRefCountedPtr& operator=(const cRefCountedPtr&); };   // defined in SPEditors/_at_00576140.cpp
 struct RefObj4;
@@ -3533,7 +3618,6 @@ struct Vector3_s00c3a180 { float x, y, z; Vector3_s00c3a180() {} Vector3_s00c3a1
 struct IRefObject_s00c3a180 { virtual void q00(); virtual int AddRef(); virtual int Release(); };
 extern float gF_146bb70;
 __forceinline int GetUniverseContext() { return ::GetUniverseContext(); }
-void* __cdecl IsArchivedState();
 struct cEmpireRef;
 struct cStarManager { cEmpireRef* __thiscall GetEmpireByID(unsigned int id); };
 __forceinline cStarManager* StarManager() { return (cStarManager*)::SP::StarManager(); }
@@ -3551,8 +3635,6 @@ __forceinline void* FUN_0069b440(void* m, const void* facing, const void* up)
 __forceinline void* FUN_00472b80(void* q, void* m, int e)
 { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)q, (const ::rw::math::fpu::Matrix33Template<float, 0>*)m, (float)e); }
 struct cSPSpaceCombatTuning { int __thiscall GetWeaponLevel(float x, float y, float z); };
-int   __fastcall cEmpire_GetWeaponryLevel(void* pEmpire);
-float* __cdecl cCivData_GetCities(void* pCiv);
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase);
 struct Fn0104bd50 { char __thiscall f(); };
 struct Fn0104e340 { char __thiscall f(unsigned int toolId); };
@@ -3654,68 +3736,84 @@ struct cSPGameDataUFO_s00c3a180 {
     float GetContextScale();
 };
 
-void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3a180** ppSlot)
+static __forceinline EA::AutoRefCount<IRefObject_s00c3a180>& ToolSlot_s00c3a2b0(IRefObject_s00c3a180*& slot)
 {
-    int base  = 0;
-    int count = 0;
-    void* pTuning = GetSpaceCombatTuning();
-    FUN_006a0ae0(*(void**)((U8a*)pTuning + 8), toolID, &count, &base);
-    if (count <= weaponLevel)
-    {
-        if (count > 0) weaponLevel = count - 1;
-        if (count <= weaponLevel) return;
-    }
-    void* pEntry = (void*)(base + weaponLevel * 0xc);
-    IRefObject_s00c3a180* pOld = *ppSlot;
-    if (pOld != 0) { *ppSlot = 0; vcall_release8(pOld); }
-    void* pEntryResult = (void*)ToolManager();
-    ((Fn0104e340*)pEntryResult)->f((unsigned int)(U32a)pEntry);
+    return (EA::AutoRefCount<IRefObject_s00c3a180>&)slot;
+}
+static __forceinline int WeaponLevelAt_s00c3a2b0(void* planet)
+{
+    // retail shares one getter for "+0x3c": here it is the star's position, not a list of cities
+    const cSPVector3& position = *(const cSPVector3*)&((const ::SP::cCivData*)planet)->GetCities();   // 0x005c65e0
+    return ((::cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetWeaponLevel(position);
+}
+static __forceinline void EnableWeapon_s00c3a2b0(int toolID, int weaponLevel, IRefObject_s00c3a180*& slot)
+{
+    ::enableWeapon(toolID, weaponLevel, (::IRefObject_s00c3_a180**)&slot);
 }
 
 // @ 0x00c3a2b0
 void cSPGameDataUFO_s00c3a180::OnContextChange(int context)
 {
-    void* pCiv = IsArchivedState();
-    int objID = (*(int (__thiscall**)(cSPGameDataUFO_s00c3a180*))((U8a*)this->mpVftbl0 + 0x4c))(this);
-    cEmpireRef* pEmpire = StarManager()->GetEmpireByID((unsigned int)objID);
+    void* const activePlanet = (void*)::FUN_01021240();
+    const unsigned int politicalID = ((SP::cGameData*)this)->GetPoliticalID();
+    void* const empire = (void*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(politicalID);
+
     int weaponLevel;
-    if (pEmpire != 0) {
-        weaponLevel = cEmpire_GetWeaponryLevel(pEmpire);
-    } else if (this->mp7b0 != 0) {
-        float* pPos = cCivData_GetCities(this->mp7b0);
-        void* pTuning = GetSpaceCombatTuning();
-        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
-    } else if (pCiv != 0) {
-        float* pPos = cCivData_GetCities(pCiv);
-        void* pTuning = GetSpaceCombatTuning();
-        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
-    } else {
+    if (empire != 0)
+        weaponLevel = ::cEmpireGetWeaponryLevel(empire);
+    else if (mp7b0 != 0)
+        weaponLevel = WeaponLevelAt_s00c3a2b0(mp7b0);
+    else if (activePlanet != 0)
+        weaponLevel = WeaponLevelAt_s00c3a2b0(activePlanet);
+    else
         weaponLevel = 0;
+
+    if (mp790 != 0 && (bool)(unsigned char)((::SP::cSPSpaceToolData_s0104_bcc0*)mp790)->IsInUse()) {
+        IRefObject_s00c3a180* const tool = mp790;
+        ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((::cSPToolManager_s0105_0070*)tool);
     }
-    if (this->mp790 != 0 && ((Fn0104bd50*)this->mp790)->f()) {
-        IRefObject_s00c3a180* pTool = this->mp790;
-        ToolManager()->UseToolStop(pTool);
-    }
-    HolderAssign(&this->mp7a0, this->mp7a0);
-    HolderAssign(&this->mp79c, this->mp7a0);
-    HolderAssign(&this->mp798, this->mp79c);
-    HolderAssign(&this->mp794, this->mp798);
-    HolderAssign(&this->mp790, this->mp794);
-    if (context == 0) {
-        if (this->mUFOType == 3) {
-            enableWeapon(kPropWeaponSet01, weaponLevel, &this->mp7a0);
-            enableWeapon(kPropWeaponSet02, weaponLevel, &this->mp798);
-        } else if (this->mUFOType == 8) {
-            enableWeapon(kPropWeaponSet03, weaponLevel, &this->mp7a0);
-            enableWeapon(kPropWeaponSet04, weaponLevel, &this->mp798);
-            enableWeapon(kPropWeaponSet05, weaponLevel, &this->mp79c);
+
+    // every tool gives way to the next one, and the last place becomes free
+    ToolSlot_s00c3a2b0(mp7a0).Reset();
+    ToolSlot_s00c3a2b0(mp79c) = ToolSlot_s00c3a2b0(mp7a0);
+    ToolSlot_s00c3a2b0(mp798) = ToolSlot_s00c3a2b0(mp79c);
+    ToolSlot_s00c3a2b0(mp794) = ToolSlot_s00c3a2b0(mp798);
+    ToolSlot_s00c3a2b0(mp790) = ToolSlot_s00c3a2b0(mp794);
+
+    switch (context) {
+    case 0:
+        switch (mUFOType) {
+        case 8:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet03, weaponLevel, mp798);
+            EnableWeapon_s00c3a2b0(kPropWeaponSet04, weaponLevel, mp79c);
+            EnableWeapon_s00c3a2b0(kPropWeaponSet05, weaponLevel, mp7a0);
+            break;
+        case 3:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet01, weaponLevel, mp798);
+            EnableWeapon_s00c3a2b0(kPropWeaponSet02, weaponLevel, mp794);
+            break;
         }
-    } else if (context == 1) {
-        if (this->mUFOType == 3) enableWeapon(kPropWeaponSet06, weaponLevel, &this->mp7a0);
-        else if (this->mUFOType == 8) enableWeapon(kPropWeaponSet07, weaponLevel, &this->mp7a0);
-    } else if (context == 2) {
-        if (this->mUFOType == 3) enableWeapon(kPropWeaponSet08, weaponLevel, &this->mp7a0);
-        else if (this->mUFOType == 8) enableWeapon(kPropWeaponSet09, weaponLevel, &this->mp7a0);
+        break;
+    case 1:
+        switch (mUFOType) {
+        case 8:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet07, weaponLevel, mp798);
+            break;
+        case 3:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet06, weaponLevel, mp798);
+            break;
+        }
+        break;
+    case 2:
+        switch (mUFOType) {
+        case 8:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet09, weaponLevel, mp798);
+            break;
+        case 3:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet08, weaponLevel, mp798);
+            break;
+        }
+        break;
     }
 }
 
@@ -4188,56 +4286,108 @@ void cSPGameDataUFO_s00c3_ae70::SetNPCTool(void* pTool)
 
 extern "C" U32 gUFOKinestheticsMessageIds[]; // 0x0146bb64
 
+struct il2c_vc0_s00c3b630 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00c3b630 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00c3b630 {
+    virtual void s0();
+};
+struct il2c_vc3_s00c3b630 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c3b630
 int cSPGameDataUFO_s00c3_ae70::ClearAttackBehaviorTarget(IRefObject_s00c3_ae70* pTarget)
 {
-    IRefObject_s00c3_ae70* pAttack = 0;
-    IRefObject_s00c3_ae70* pDefense = 0;
-    if (pTarget != 0) {
-        typedef void* (__thiscall* VQI)(void*, unsigned int);
-        pAttack = (IRefObject_s00c3_ae70*)((VQI)(*(void**)(*(char**)pTarget + 0x0c)))(pTarget, 0xee9b2232);
-        pDefense = (IRefObject_s00c3_ae70*)((VQI)(*(void**)(*(char**)pTarget + 0x0c)))(pTarget, 0x4e3faaf);
+    int t1013, t1020;
+    if ((int)pTarget != 0) {
+        t1013 = ((int)((il2c_vc0_s00c3b630*)pTarget)->s3((int)((-291823054))));
+        t1020 = ((int)((il2c_vc1_s00c3b630*)pTarget)->s3(82049711));
+    } else {
+        t1013 = 0;
+        t1020 = 0;
     }
-    int saved = 0;
-    if (pAttack != 0) saved = *(int*)((char*)pAttack + 0x224);
-    else if (pDefense != 0) saved = *(int*)((char*)pDefense + 0x63c);
-    if (mRef7a8.mpObject != 0)
-        ((::UFOThing*)this)->FUN_00c38b10();
-    if (pTarget != 0 && pTarget != mRef7a8.mpObject) {
-        IRefObject_s00c3_ae70* pOld = mRef7a8.mpObject;
-        pTarget->AddRef();
-        mRef7a8.mpObject = pTarget;
-        if (pOld != 0) pOld->Release();
+    int t1047 = 0;
+    if (t1013 != 0) {
+        t1047 = *(int*)((char*)t1013 + 548);
+    } else if (t1020 != 0) {
+        t1047 = *(int*)((char*)t1020 + 1596);
     }
-    if (pAttack != 0) { ++*(int*)((char*)pAttack + 0x224); return saved; }
-    if (pDefense != 0) ++*(int*)((char*)pDefense + 0x63c);
-    return saved;
+    if (*(int*)((char*)this + 1960) != 0) {
+        ((UFOThing*)((UFOThing*)this))->FUN_00c38b10();
+    }
+    if ((int)pTarget != 0) {
+        int t1027 = *(int*)((char*)this + 1960);
+        if ((int)pTarget != t1027) {
+            ((il2c_vc2_s00c3b630*)pTarget)->s0();
+            *(int*)((char*)this + 1960) = (int)pTarget;
+            if (t1027 != 0) {
+                ((il2c_vc3_s00c3b630*)t1027)->s1();
+            }
+        }
+    }
+    if (t1013 != 0) {
+        *(int*)((char*)t1013 + 548) += 1;
+    } else if (t1020 != 0) {
+        *(int*)((char*)t1020 + 1596) += 1;
+    }
+    return t1047;
 }
 
+struct il2c_vc0_s00c3b700 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00c3b700 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00c3b700 {
+    virtual void s0();
+};
+struct il2c_vc3_s00c3b700 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c3b700
 int cSPGameDataUFO_s00c3_ae70::ClearDefenseBehaviorTarget(IRefObject_s00c3_ae70* pTarget)
 {
-    IRefObject_s00c3_ae70* pAttack = 0;
-    IRefObject_s00c3_ae70* pDefense = 0;
-    if (pTarget != 0) {
-        typedef void* (__thiscall* VQI)(void*, unsigned int);
-        pAttack = (IRefObject_s00c3_ae70*)((VQI)(*(void**)(*(char**)pTarget + 0x0c)))(pTarget, 0xee9b2232);
-        pDefense = (IRefObject_s00c3_ae70*)((VQI)(*(void**)(*(char**)pTarget + 0x0c)))(pTarget, 0x4e3faaf);
+    int t1013, t1020;
+    if ((int)pTarget != 0) {
+        t1013 = ((int)((il2c_vc0_s00c3b700*)pTarget)->s3((int)((-291823054))));
+        t1020 = ((int)((il2c_vc1_s00c3b700*)pTarget)->s3(82049711));
+    } else {
+        t1013 = 0;
+        t1020 = 0;
     }
-    int saved = 0;
-    if (pAttack != 0) saved = *(int*)((char*)pAttack + 0x228);
-    else if (pDefense != 0) saved = *(int*)((char*)pDefense + 0x638);
-    if (mRef7ac.mpObject != 0)
-        ((::UFOThing*)this)->FUN_00c38b90();
-    if (pTarget != 0 && pTarget != mRef7ac.mpObject) {
-        IRefObject_s00c3_ae70* pOld = mRef7ac.mpObject;
-        pTarget->AddRef();
-        mRef7ac.mpObject = pTarget;
-        if (pOld != 0) pOld->Release();
+    int t1047 = 0;
+    if (t1013 != 0) {
+        t1047 = *(int*)((char*)t1013 + 552);
+    } else if (t1020 != 0) {
+        t1047 = *(int*)((char*)t1020 + 1592);
     }
-    if (pAttack != 0) { ++*(int*)((char*)pAttack + 0x228); return saved; }
-    if (pDefense != 0) ++*(int*)((char*)pDefense + 0x638);
-    return saved;
+    if (*(int*)((char*)this + 1964) != 0) {
+        ((UFOThing*)this)->FUN_00c38b90();
+    }
+    if ((int)pTarget != 0) {
+        int t1027 = *(int*)((char*)this + 1964);
+        if ((int)pTarget != t1027) {
+            ((il2c_vc2_s00c3b700*)pTarget)->s0();
+            *(int*)((char*)this + 1964) = (int)pTarget;
+            if (t1027 != 0) {
+                ((il2c_vc3_s00c3b700*)t1027)->s1();
+            }
+        }
+    }
+    if (t1013 != 0) {
+        *(int*)((char*)t1013 + 552) += 1;
+    } else if (t1020 != 0) {
+        *(int*)((char*)t1020 + 1592) += 1;
+    }
+    return t1047;
 }
 
 // @ 0x00c3b7f0
@@ -4487,32 +4637,132 @@ void cSPGameDataUFO::SetDestination(cPlanet* pPlanet)
     EmitDestParam(this);
 }
 
+struct il2c_vc0_s00c3c360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc1_s00c3c360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc2_s00c3c360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc3_s00c3c360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct C_005c65e0_s00c3c360 { int FUN_005c65e0(); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_rs3_s00c3c360 { int m[3]; };
 // @ 0x00c3c360
 void cSPGameDataUFO::SetDestinationFromCities(int param)
 {
-    mRef75C = (IRefObject*)0;
-    mRef760 = mRef75C;
-    mInt764 = param;
-    Vector3* pd = GetCities();
-    mDestination = *pd;
-    mbWarping = 0;
-    ((::SP::cSPTimer*)((char*)this + 0x648))->Stop();
-    EmitDestParam(this);
+    int t1031, t1032, t1033;
+    float t1038, t1039, t1042, t1043, t1044, t1045;
+    int v_l116[29];
+    float t1048;
+    float t1049;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 1884);
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        *(int*)((char*)t1003 + 1884) = t1005;
+        ((il2c_vc0_s00c3c360*)t1004)->s48();
+    }
+    int t1012 = *(int*)((char*)t1003 + 1888);
+    int t1014 = *(int*)((char*)t1003 + 1884);
+    if (t1014 != t1012) {
+        if (t1014 != t1005) {
+            ((il2c_vc1_s00c3c360*)t1014)->s47();
+        }
+        *(int*)((char*)t1003 + 1888) = t1014;
+        if (t1012 != t1005) {
+            ((il2c_vc2_s00c3c360*)t1012)->s48();
+        }
+    }
+    mInt764 = (int)param;
+    *(il2c_rs3_s00c3c360*)((char*)t1003 + 1872) = *(il2c_rs3_s00c3c360*)((int)((C_005c65e0_s00c3c360*)param)->FUN_005c65e0());
+    mbWarping = (unsigned char)((unsigned char)t1005);
+    ((SP::cSPTimer*)(t1003 + 1608))->Stop();
+    (v_l116[0]) = t1005;
+    (v_l116[1]) = t1005;
+    (v_l116[2]) = t1005;
+    (*(float*)&v_l116[5]) = (*(float*)((char*)t1003 + 1872));
+    (*(float*)&v_l116[6]) = (*(float*)((char*)t1003 + 1876));
+    (*(float*)&v_l116[7]) = (*(float*)((char*)t1003 + 1880));
+    (*(float*)&v_l116[8]) = (1.0f);
+    (v_l116[9]) = t1005;
+    (*(unsigned char*)&v_l116[19]) = (unsigned char)((unsigned char)t1005);
+    (*(float*)&v_l116[20]) = ((float)0);
+    (*(float*)&v_l116[21]) = ((float)0);
+    (*(float*)&v_l116[22]) = ((float)0);
+    (v_l116[23]) = 1;
+    (*(float*)&v_l116[24]) = (2.0f);
+    (*(float*)&v_l116[25]) = (0.9f);
+    (*(float*)&v_l116[26]) = (3.402823466e38f);
+    (*(float*)&v_l116[27]) = ((float)0);
+    (v_l116[28]) = t1005;
+    ((il2c_vc3_s00c3c360*)((t1003 + 52)))->s55(((int)&v_l116));
+    int t1053 = (v_l116[0]);
+    if (t1053 != t1005) {
+        if (*(int*)((char*)t1053 - 4) != t1005) {
+            operator delete[]((void *)t1053);
+        }
+    }
 }
 
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00c3c4d0
 int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
 {
-    ListNodeBase* pHead = &mCollisions;
-    if (pHead->mpNext != pHead) {
-        CollisionInfo* pInfo = &((CollisionNode*)pHead->mpNext)->mValue;
-        int nounID = pInfo->mNounID;
-        *pOut = pInfo->mPosition;
-        CollisionNode* pNode = (CollisionNode*)pHead->mpNext;
-        pNode->mpPrev->mpNext = pNode->mpNext;
-        pNode->mpNext->mpPrev = pNode->mpPrev;
-        operator delete[](pNode);
-        return nounID;
+    int t1001 = (int)this + 1904;
+    if (*(int*)t1001 != t1001) {
+        int t1004 = ((int)(*(volatile int*)t1001)) + 8;
+        int t1006 = *(int*)t1004;
+        *(int*)(char*)pOut = (int)(((int)(*(int*)((char*)t1004 + 4))));
+        *(int*)((char*)pOut + 4) = (int)(((int)(*(int*)((char*)t1004 + 8))));
+        *(int*)((char*)pOut + 8) = (int)(((int)(*(int*)((char*)t1004 + 12))));
+        int t1011 = *(int*)t1001;
+        *(int*)((char*)(((int)(*(int*)((char*)t1011 + 4))))) = (int)(((int)(*(int*)t1011)));
+        *(int*)((char*)(((int)(*(int*)t1011))) + 4) = (int)(((int)(*(int*)((char*)t1011 + 4))));
+        operator delete[]((void *)t1011);
+        return t1006;
     }
     return 0;
 }
@@ -4613,7 +4863,6 @@ struct cEmpire_s0108_db30 { void* GetShipList(); };                             
 namespace SP {
 struct cSPUISpace_s0106_6a40 { void FUN_01066d60(); };                                                // 0x01066d60
 }
-struct cSPToolManager_s0105_0070 { bool UseToolStop(cSPToolManager_s0105_0070*); };                   // 0x0104fa90
 
 // @ 0x00c3c520
 void DyingShip_00c3c520::StartPlayerDeathSequence()

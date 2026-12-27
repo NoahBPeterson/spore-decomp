@@ -55,6 +55,7 @@ void __cdecl FUN_00eee760(void*, ListRange*);  // 0x00eee760 (defined in _at_00e
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/UTFWin/AllocAligned.h"
 #include "SP/GlobalProperty.h"
+#include "EA/Stopwatch.h"
 extern wchar_t gEmptyString16[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" void* const kRefCountBaseVtbl[];
@@ -1244,6 +1245,39 @@ void UI::SyncPlacement(int handle, float dt)
     char chk = reinterpret_cast<STut&>(gScenarioTutorials).CheckObject((void*)handle);
     ((Simulator*)gpGlobalUI)->p74->F3BBD0(handle, chk == 0);
 }
+namespace SP { class cGameInputManager; }
+namespace SP { SP::cGameInputManager * GameInputManager(); }
+void * f_00eec0d0(void *);
+void __fastcall FUN_00efcde0(void *);
+struct COrn;
+void __fastcall F68840(COrn *);
+struct Wnd_s00f07c90;
+float ScoreFacing_s00f07c90(Wnd_s00f07c90 *, Wnd_s00f07c90 *);
+void AttachTaskRecord(int, int, unsigned int);
+struct RecDB_s00f07c90;
+bool IsCounterValid(RecDB_s00f07c90 *, int);
+void UpdateScenarioState(void *, int *);
+void CoerceCounter(RecDB_s00f07c90 *, int *);
+void NextValidCounter(void *, int *);
+struct ScenarioCoordinatePair;
+void SetScenarioCoordinates(void *, ScenarioCoordinatePair const *);
+struct Rec_s00f0ac40;
+Rec_s00f0ac40 * GetSlotRecord(int);
+struct ResourceKey;
+bool PropertyPairRead(ResourceKey const *, float *, float *);
+void SetCreatureDisplayMode(int, char);
+void RefreshUITooltips();
+namespace SP { class cIApp; }
+namespace SP { SP::cIApp * App(); }
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); } }
+int HasActiveModalWindow();
 
 // @ 0x00f00790
 char UI::ApplyPlacement(void* p)
@@ -1534,29 +1568,60 @@ char UI::UpdatePlacement(void* p)
     return 1;
 }
 
+struct R_s00f00f80 {
+    static unsigned char g_016c7b88[];
+    static int __cdecl FUN_00b18e00(...);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00f00f80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+};
+struct il2c_vc1_s00f00f80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int);
+};
+struct C_00efc4c0_s00f00f80 { float FUN_00efc4c0(); };
 // @ 0x00f00f80
 void UI::Dispatch()
 {
-    Mgr* m = (Mgr*)g_mgr;
-    void* obj = m->mp10;
-    if (obj == 0 || m->mpSelected == 0) return;
-    ((ThV0)vslot(obj, 0x5c))(obj);
-    if (obj == m->mp20) {
-        void* a = FUN_00b18e00((VObj*)m->mpSelected);
-        ((ThP1)vslot(a, 0x3c))(a, (char*)obj + 0x1a4);
-        return;
-    }
-    if (obj == m->mp5c) {
-        float v = ((Mp10Obj*)obj)->F_efc4c0() + g_0148cfe8;
-        uint8_t old = b5;
-        b5 = 1;
-        ((UI_s00ef_ee60*)this)->f_eff4c0(m->mpSelected, v);
-        b5 = old;
-        return;
-    }
-    if (obj == m->mp60) {
-        float v = ((Mp10Obj*)obj)->F_efc4c0();
-        *(float*)((char*)pGame->f1b0 + 0xc) = v;
+    int t1000, t1002, t1012, t1022, t1028;
+    float t10;
+    unsigned char t1033;
+    int t1036, t1043;
+    t1000 = (int)(*(int*)R_s00f00f80::g_016c7b88);
+    t1002 = *(int*)((char*)t1000 + 16);
+    if (t1002 != 0) {
+        if (*(int*)((char*)t1000 + 12) != 0) {
+            ((il2c_vc0_s00f00f80*)t1002)->s23();
+            t1012 = (int)(*(int*)R_s00f00f80::g_016c7b88);
+            if (t1002 == *(int*)((char*)t1012 + 32)) {
+                t1022 = (int)FUN_00b18e00((VObj *)((unsigned int)*(int*)((char*)t1012 + 12)));
+                ((il2c_vc1_s00f00f80*)t1022)->s15((*(int*)((char*)(*(int*)R_s00f00f80::g_016c7b88) + 32) + 420));
+                return;
+            }
+            t1028 = *(int*)((char*)t1012 + 92);
+            if (t1002 == t1028) {
+                t10 = (float)((C_00efc4c0_s00f00f80*)t1028)->FUN_00efc4c0();
+                t1033 = (unsigned char)b5;
+                b5 = 1;
+                _ReadWriteBarrier();
+                t1036 = (int)this;
+                ((UI_s00ef_ee60*)t1036)->f_eff4c0((void *)((unsigned int)*(int*)((char*)(*(int*)R_s00f00f80::g_016c7b88) + 12)), (float)((t10 + (float)(3.0f))));
+                b5 = (unsigned char)t1033;
+                return;
+            }
+            t1043 = *(int*)((char*)t1012 + 96);
+            if (*(int*)((char*)t1012 + 16) == t1043) {
+                *(float*)((char*)*(int*)((char*)(*(int*)&pGame) + 432) + 12) = (float)((float)((C_00efc4c0_s00f00f80*)t1043)->FUN_00efc4c0());
+            }
+        }
     }
 }
 
@@ -3024,17 +3089,35 @@ void UI_s00f0_31a0::f03fc0(int b)
     w->v7c(1, *(bool*)&b);
 }
 
+struct il2c_vc0_s00f03ff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int);
+};
 // @ 0x00f03ff0
 bool UI_s00f0_31a0::f03ff0(unsigned idx, Vector3* out, char alt)
 {
-    bool ok = idx < (unsigned)(mHandlesEnd - mHandlesBegin);    if (ok) {
-        void** base = alt ? mAltHandlesBegin : mHandlesBegin;
-        void* h = base[idx];
-        Vector3 tmp;
-        Vector3* r = ((Q2c*)SP::TextureManager())->v2c(&tmp, h);
-        *out = *r;
+    char* il2c_v0;
+    int t1001;
+    int t1008, t1011;
+    int v_l12[3];
+    int t1019;
+    il2c_v0 = (char*)this + 208;
+    bool t1006 = ((unsigned int)idx < (unsigned int)((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2));
+    if (t1006 != 0) {
+        if (alt != 0) {
+            t1008 = (*(int*)&mAltHandlesBegin) + ((int)idx * 4);
+        } else {
+            t1008 = (*(int*)&mHandlesBegin) + ((int)idx * 4);
+        }
+        t1011 = *(int*)t1008;
+        t1019 = (int)((il2c_vc0_s00f03ff0*)(int)SP::TextureManager())->s11(((int)&v_l12), t1011);
+        *(int*)(char*)out = *(int*)t1019;
+        *(int*)((char*)out + 4) = *(int*)((char*)t1019 + 4);
+        *(int*)((char*)out + 8) = *(int*)((char*)t1019 + 8);
     }
-    return ok;
+    return t1006;
 }
 
 // @ 0x00f04070
@@ -4690,24 +4773,44 @@ IWin_s00f08c20** __stdcall TaskNodeAlloc(int* src)
 // @ 0x00f08d10
 void SiftDownTaskHeap(int* base, void* ctx, int end, int idx, void* a5, void* a6)
 {
-    int child;
-    for (;;) {
-        int twoIdx = idx * 2;
-        child = twoIdx + 2;
-        if (end <= child)
-            break;
-        int up = *(int*)(base[child] + 0x24);
-        int dn = *(int*)(base[child - 1] + 0x24);
-        if (TaskRank_s00f08c20(up) <= TaskRank_s00f08c20(dn))
-            child = twoIdx + 1;
-        base[idx] = base[child];
-        idx = child;
-    }
-    if (child == end) {
-        base[idx] = base[child - 1];
-        idx = child - 1;
-    }
-    FUN_00f07c10_s08c20(base, ctx, idx, a5, a6);
+    int t1011;
+    int t1016;
+    int t1002 = (idx + idx) + 2;
+    do {
+        if (t1002 >= (int)end) {
+            if (t1002 != (int)end) {
+                break;
+            }
+        } else {
+            do {
+                int t1009 = *(int*)((char*)*(int*)((char*)base + t1002*4) + 36);
+                int t1010 = *(int*)((char*)base + t1002*4 - 4);
+                if (t1009 == 2) {
+                    t1011 = 0;
+                } else {
+                    t1011 = ((int)(unsigned char)(t1009 != 9) + 1);
+                }
+                int t1015 = *(int*)((char*)t1010 + 36);
+                if (t1015 == 2) {
+                    t1016 = 0;
+                } else {
+                    t1016 = ((int)(unsigned char)(t1015 != 9) + 1);
+                }
+                if (t1011 <= t1016) {
+                    t1002 = t1002 - 1;
+                }
+                *(int*)((char*)base + (idx)*4) = *(int*)((char*)base + t1002*4);
+                idx = t1002;
+                t1002 = (t1002 + t1002) + 2;
+            } while (t1002 < (int)end);
+            if (t1002 != (int)end) {
+                break;
+            }
+        }
+        *(int*)((char*)base + (idx)*4) = *(int*)((char*)base + t1002*4 - 4);
+        idx = (int)(t1002 + (-1));
+    } while (0);
+    ((int(__cdecl*)(...))&FUN_00f07c10)(base, ctx, idx, a5, a6);
 }
 
 // @ 0x00f08db0
@@ -6817,33 +6920,160 @@ void FUN_00f0ab50_s00f0bb90(IWindow_s00f0bb90*);
 int FUN_00edc9e0(void*, int);
 float FUN_00f07960_s00f0bb90(float, float, uint32_t_s00f0bb90);
 
+struct il2c_vc0_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc3_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc4_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc5_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc6_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_bi_ff_s00f0bec0 { float m0; float m1; __forceinline il2c_bi_ff_s00f0bec0(float p0, float p1) { m0 = p0; m1 = p1; } il2c_bi_ff_s00f0bec0(const il2c_bi_ff_s00f0bec0&); };
+struct il2c_vc8_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+    virtual int s48(int, il2c_bi_ff_s00f0bec0);
+};
+struct il2c_vc9_s00f0bec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual int s31(int, int);
+};
+extern "C" unsigned char g_016c7d90[];
+struct C_008105b0_s00f0bec0 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00f0bec0
 void EditTextSlot(IWindow_s00f0bb90* param) {
-    IWindow_s00f0bb90* parent = param->GetParent();
-    cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
-    cMarkerTextDialog_s00f0bb90::Slot* slot = d->mSlots;
-    int i = 0;
-    while (slot->mpWindow != parent) {
-        i++;
-        slot++;
-        if (i >= 5) { slot = 0; break; }
+    int t1008, t1011, t1012, t1013, t1014, t1015, t5, t1018, t1022, t1027, t1030, t1039, t1041, t1043, t1044, t1048, t1050, t1054, t1059, t1062;
+    int t1070;
+    int v_l8[2];
+    int t1071;
+    int t1072;
+    float t1075;
+    int v_l16[2];
+    float t1076;
+    int t1077;
+    int t1081;
+    int t1084;
+    int t1088;
+    int il2c_f1;
+    t1008 = (int)((il2c_vc0_s00f0bec0*)(int)param)->s4();
+    t1011 = (int)(*(int*)g_016c7d90);
+    t1012 = 0;
+    t1013 = t1011 + 16;
+    il2c_f1 = 0;
+    do {
+        if (*(int*)t1013 == t1008) {
+            il2c_f1 = 1;
+            break;
+        }
+        t1012 = t1012 + 1;
+        t1013 = t1013 + 16;
+    } while (t1012 < 5);
+    if (il2c_f1 != 0) {
+        t1014 = ((t1012 + 1) * 16) + t1011;
+    } else {
+        t1014 = 0;
     }
-    int id = slot->mIndex < 3 ? 0x1742be58 : 0x1742be59;
-    IWindow_s00f0bb90* win = (IWindow_s00f0bb90 *)(d->mpLayout->FindWindowByID(id, true));
-    cSlotInfo_s00f0bb90* info = (cSlotInfo_s00f0bb90*)FUN_00f0b420_s00f0bb90(slot->mIndex);
-    IWindow_s00f0bb90* w2 = param->Cast(0x8ed27e7a);
-    if (w2 != 0) w2->v28(4, 1);
-    IWindow_s00f0bb90* w3 = win->FindWindowByID(info->field40 + 0x742cbe0, true);
-    if (w3 != 0) {
-        IWindow_s00f0bb90* w4 = w3->Cast(0x8ed27e7a);
-        if (w4 != 0) w4->v28(4, 1);
+    t1015 = *(int*)t1011;
+    if (*(int*)((char*)t1014 + 4) >= 3) {
+        t5 = 390250073;
+        t1018 = (int)((cSPUILayout*)((C_008105b0_s00f0bec0*)t1015))->FindWindowByID((unsigned int)t5, true);
+    } else {
+        t5 = 390250072;
+        t1018 = (int)((cSPUILayout*)((C_008105b0_s00f0bec0*)t1015))->FindWindowByID((unsigned int)t5, true);
     }
-    IWindow_s00f0bb90* w5 = slot->mpWindow->FindWindowByID(0x742bed0, true);
-    Vector2_s00f0bb90 v = w5->vC0(Vector2_s00f0bb90());
-    SetScenarioCoordinates(win, (const ScenarioCoordinatePair *)&v);
-    d->mpSelectedWindow = param;
-    win->SetFlag(1, 1);
-    d->mpSlot70 = slot;
+    t1027 = (int)GetSlotRecord((int)(((int)(*(int*)((char*)t1014 + 4)))));
+    t1030 = (int)((il2c_vc1_s00f0bec0*)(int)param)->s3((int)((-1898807686)));
+    if (t1030 != 0) {
+        ((il2c_vc2_s00f0bec0*)t1030)->s10(4, 1);
+    }
+    t1039 = *(int*)((char*)t1027 + 64);
+    t1041 = t1039 + 121818080;
+    t1043 = t1018;
+    t1044 = (int)((il2c_vc3_s00f0bec0*)t1043)->s60(t1041, 1);
+    if (t1044 != 0) {
+        t1048 = t1044;
+        t1050 = (int)((il2c_vc4_s00f0bec0*)t1048)->s3((int)((-1898807686)));
+        if (t1050 != 0) {
+            t1054 = t1050;
+            ((il2c_vc5_s00f0bec0*)t1054)->s10(4, 1);
+        }
+    }
+    t1059 = *(int*)t1014;
+    t1062 = (int)((il2c_vc6_s00f0bec0*)t1059)->s60(121814736, 1);
+    t1070 = (int)&v_l8;
+    t1071 = t1062;
+    t1072 = (int)((il2c_vc8_s00f0bec0*)t1071)->s48(t1070, il2c_bi_ff_s00f0bec0((float)0, (float)0));
+    t1075 = *(float*)t1072;
+    (*(float*)&v_l16[0]) = t1075;
+    t1076 = *(float*)((char*)t1072 + 4);
+    t1077 = (int)&v_l16;
+    (*(float*)&v_l16[1]) = t1076;
+    SetScenarioCoordinates((void *)t1018, (ScenarioCoordinatePair const *)t1077);
+    t1081 = (int)(*(int*)g_016c7d90);
+    *(int*)((char*)t1081 + 116) = (int)param;
+    t1084 = t1018;
+    ((il2c_vc9_s00f0bec0*)t1084)->s31(1, 1);
+    t1088 = (int)(*(int*)g_016c7d90);
+    *(int*)((char*)t1088 + 112) = t1014;
+    return;
 }
 
 static inline cMarkerTextDialog_s00f0bb90::Slot* FindSlot(cMarkerTextDialog_s00f0bb90* d, int index) {

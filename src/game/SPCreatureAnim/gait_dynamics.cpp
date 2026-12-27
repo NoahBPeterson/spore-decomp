@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/gait_dynamics.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -1961,6 +1962,7 @@ float RetailDynamicsFoot_009ce150::CalcAxisAngle(int idx, RootAxisHolder** ptr, 
     }
     return res;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x009ce370
 float* RetailDynamicsFoot::CalcDeltaRootRotation(float* out, RootAxisHolder** ptr, float a, float b, float c)
@@ -2275,22 +2277,30 @@ RetailDynamicsFoot* __cdecl MedianFoot(RetailDynamicsFoot* a, RetailDynamicsFoot
     }
 }
 
+struct C_009ce790_s009ced30 { int FUN_009ce790(unsigned int); };
 // @ 0x009ced30
 void __cdecl PromoteFootHeap(RetailDynamicsFoot* base, int low, int index, RetailDynamicsFoot value)
 {
-    RetailDynamicsFoot key;
-    int parent = (index - 1) >> 1;
-    while (index > low) {
-        RetailDynamicsFoot pv;
-        value.CopyFrom(&key);
-        base[parent].CopyFrom(&pv);
-        if (pv.f_ac <= key.f_ac)
+    float t1020;
+    int t1006 = (index + (-1)) >> 1;
+    if (index > (int)low) {
+        int v_l528[66];
+        for (;;) {
+            int v_l264[66];
+            ((C_009ce790_s009ced30*)&v_l264)->FUN_009ce790((unsigned int)(((int)((int)&value))));
+            ((C_009ce790_s009ced30*)&v_l528)->FUN_009ce790((unsigned int)(((int)((t1006 * 264) + (int)base))));
+            if ((float)((*(float*)&v_l528[43])) > (*(float*)&v_l264[43])) {
+                ((C_009ce790_s009ced30*)((index * 264) + (int)base))->FUN_009ce790((unsigned int)(((int)((t1006 * 264) + (int)base))));
+                index = t1006;
+                t1006 = (t1006 - 1) >> 1;
+                if (index > (int)low) {
+                    continue;
+                }
+            }
             break;
-        base[index].CopyFrom(&base[parent]);
-        index = parent;
-        parent = (index - 1) >> 1;
+        }
     }
-    base[index].CopyFrom(&value);
+    ((C_009ce790_s009ced30*)((index * 264) + (int)base))->FUN_009ce790((unsigned int)(((int)((int)&value))));
 }
 
 // @ 0x009cede0
@@ -3462,25 +3472,42 @@ void nSPCreatureAnimDynamics::computeBounds(AnimBone** bones)
         m_sum[2] = 0.0f;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x009d12c0
 void nSPCreatureAnimDynamics::getExtentAndCentre(Vec4& extent, Vec4& centre) const
 {
-    float cx = m_boundMin[0] + m_boundMax[0];
-    float cy = m_boundMin[1] + m_boundMax[1];
-    float cz = m_boundMin[2] + m_boundMax[2];
-    centre.x = cx * 0.5f;
-    centre.y = cy * 0.5f;
-    centre.z = cz * 0.5f;
-
-    extent.x = m_boundMax[0] - m_boundMin[0];
-    extent.y = m_boundMax[1] - m_boundMin[1];
-    extent.z = m_boundMax[2] - m_boundMin[2];
-
-    int n = (int)(m_activeBonesEnd - m_activeBones);
-    if (extent.x < 0.01f || (n == 2 && extent.y > extent.x))
-        extent.x = 0.0f;
-    if (extent.y < 0.01f || (n == 2 && extent.x > extent.y))
-        extent.y = 0.0f;
+    float t1002 = (*(float*)&m_boundMin) + *(float*)&m_boundMax;
+    _ReadWriteBarrier();
+    float t1003 = *(float*)((char*)this + 228);
+    float t1004 = t1003 + *(float*)((char*)this + 240);
+    _ReadWriteBarrier();
+    float t1005 = *(float*)((char*)this + 232);
+    float t1006 = t1005 + *(float*)((char*)this + 244);
+    float t1007 = (float)(0.5f);
+    _ReadWriteBarrier();
+    *(float*)((char*)((int)((int)&centre)) + 8) = (float)(t1006 * t1007);
+    *(float*)((char*)((int)((int)&centre))) = (float)(t1002 * t1007);
+    *(float*)((char*)((int)((int)&centre)) + 4) = (float)(t1004 * t1007);
+    float t1017 = (*(float*)&m_boundMax) - *(float*)&m_boundMin;
+    float t1019 = *(float*)((char*)this + 240) - *(float*)((char*)this + 228);
+    *(float*)((char*)((int)((int)&extent)) + 8) = (float)(*(float*)((char*)this + 244) - *(float*)((char*)this + 232));
+    float t1020 = (float)(0.01f);
+    *(float*)((char*)((int)((int)&extent))) = (float)t1017;
+    *(float*)((char*)((int)((int)&extent)) + 4) = (float)t1019;
+    int t1023 = ((*(int*)&m_activeBonesEnd) - (int)m_activeBones) >> 2;
+    if (t1020 > t1017 || !(t1023 != 2 || !(t1019 > t1017))) {
+        *(float*)((char*)((int)((int)&extent))) = (float)(float)0;
+    }
+    if (!(t1020 > t1019)) {
+        if (t1023 != 2) {
+            return;
+        }
+        if (!(*(float*)((char*)((int)((int)&extent))) > t1019)) {
+            return;
+        }
+    }
+    *(float*)((char*)((int)((int)&extent)) + 4) = (float)(float)0;
 }
 
 // @ 0x009d13a0
@@ -5914,71 +5941,151 @@ void __cdecl FUN_009d6e00(SA* first, SA* middle, SA* last, LessFac cmp)
     FUN_009d6b50(first, middle, cmp);
 }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_014479f4[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_009d6ef0 {
+    __forceinline void f_s009d6ef0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x009d6ef0
 void VecU32::DoInsertValue(u32* pos, const u32& v)
 {
-    if (e != c) {
-        const u32* pv = &v;
-        if (pv >= pos && pv < e)
-            ++pv;
-        if (e)
-            *e = *(e - 1);
-        u32* last = e - 1;
-        memmove(e - (last - pos), pos, (char*)last - (char*)pos);
-        *pos = *pv;
-        ++e;
-    } else {
-        u32 cnt = (u32)(e - b);
-        u32 n = cnt > 0 ? 2 * cnt : 1;
-        u32* nb = n ? (u32*)GAIT_ALLOC(n * 4) : 0;
-        int n1 = (int)((char*)pos - (char*)b);
-        u32* np = (u32*)FUN_011e0744(nb, b, (unsigned)n1);
-        np += n1 >> 2;
-        if (np)
-            *np = v;
-        ++np;
-        int n2 = (int)((char*)e - (char*)pos);
-        np = (u32*)FUN_011e0744(np, pos, (unsigned)n2);
-        np += n2 >> 2;
-        if (b && ((int*)b)[-1])
-            operator delete[](b);
-        b = nb;
-        e = np;
-        c = nb + n;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&v));
+        if ((unsigned int)((int)((int)&v)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&v)) < t1004) {
+                t1008 = (int)((int)((int)&v) + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
     }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_014479f4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)((char*)((int)((int)&v))))));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_009d6ef0*)t1003)->f_s009d6ef0();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
+struct R_s009d7000 {
+    static unsigned char g_013ebb38[];
+    static unsigned char g_014479f4[];
+    static int __cdecl FUN_009cec70(...);
+    static void __cdecl FUN_009cecf0(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct C_009ce790_s009d7000 { void FUN_009ce790(unsigned int); };
+struct il2c_m1_009d7000 {
+    __forceinline void f_s009d7000() {
+        int t1059;
+        t1059 = (int)(*(int*)((char*)this));
+        if (t1059 != (int)0) {
+            if ((int)*(int*)((char*)(t1059) - 4) != (int)0) {
+                operator delete[]((void *)t1059);
+            }
+        }
+    }
+};
 // @ 0x009d7000
 void VecSA::DoInsertValue(SA* pos, const SA& v)
 {
-    if (e != c) {
-        const SA* pv = &v;
-        if (pv >= pos && pv < e)
-            ++pv;
-        if (e)
-            e->FUN_009ce790(e - 1);
-        FUN_009cecf0(pos, e - 1, e);
-        pos->FUN_009ce790((SA*)pv);
-        ++e;
-    } else {
-        int cnt = (int)(e - b);
-        int n = cnt != 0 ? 2 * cnt : 1;
-        SA* nb;
-        if (n != 0)
-            nb = (SA*)operator new((unsigned)(n * 0x108), "Anim/gait/untagged", 0, 0,
-                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        else
-            nb = 0;
-        SA* r = FUN_009cec70(b, pos, nb);
-        if (r)
-            r->FUN_009ce790((SA*)&v);
-        r = FUN_009cec70(pos, e, r + 1);
-        if (b && ((int*)b)[-1])
-            operator delete[](b);
-        b = nb;
-        e = r;
-        c = nb + n;
+    int t1034, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)&v);
+        if ((unsigned int)((int)((int)&v)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&v)) < t1004) {
+                t1008 = (int)((int)&v) + 264;
+            }
+        }
+        if (t1004 != 0) {
+            ((C_009ce790_s009d7000*)t1004)->FUN_009ce790((unsigned int)(t1004 + (-264)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        R_s009d7000::FUN_009cecf0(pos, (unsigned int)(t1013 + (-264)), t1013);
+        ((C_009ce790_s009d7000*)pos)->FUN_009ce790(t1008);
+        *(int*)((char*)t1003 + 4) += 264;
+        return;
     }
+    int t1032 = (t1004 - *(int*)t1003) / 264;
+    if (t1032 != 0) {
+        t1034 = t1032 + t1032;
+    } else {
+        t1034 = 1;
+    }
+    if (t1034 != 0) {
+        int t1035 = t1034;
+        int t1037 = (int)operator new[]((unsigned int)(t1035 * 264), (char const *)((int)R_s009d7000::g_014479f4), 0, 0, (char const *)((int)R_s009d7000::g_013ebb38), 209);
+        t1040 = t1037;
+    } else {
+        t1040 = 0;
+    }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)R_s009d7000::FUN_009cec70(t1042, pos, t1040);
+    if (t1043 != 0) {
+        ((C_009ce790_s009d7000*)t1043)->FUN_009ce790((unsigned int)((int)((int)&v)));
+    }
+    int t1052 = *(int*)((char*)t1003 + 4);
+    int t1058 = (int)R_s009d7000::FUN_009cec70(pos, t1052, (unsigned int)(t1043 + 264));
+    ((il2c_m1_009d7000*)t1003)->f_s009d7000();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1058;
+    *(int*)((char*)t1003 + 8) = ((t1034 * 264) + t1040);
 }
 
 namespace port_009d7480 {
@@ -6329,15 +6436,28 @@ Item* __cdecl CopyAnimItems(Item* first, Item* last, Item* dst)
 // @ 0x009d7fa0
 extern "C" Item* __cdecl CopyItemsBackward(Item* first, Item* last, Item* dst) throw(...)
 {
-    if (last != first) {
+    int t1017;
+    if ((*(int*)&last) != (int)first) {
+        int t1006 = (*(int*)&dst) + 32;
+        int t1007 = (*(int*)&last) + 32;
         do {
-            --last;
-            --dst;
-            *dst = *last;
-        } while (last != first);
-        return dst;
+            (*(int*)&last) = (int)((*(int*)&last) - 56);
+            t1007 = t1007 - 56;
+            t1006 = t1006 - 56;
+            (*(int*)&dst) = (int)((*(int*)&dst) - 56);
+            *(int*)((char*)((*(int*)&dst))) = (int)(((int)(*(int*)((char*)((*(int*)&last))))));
+            ((PtrVec*)(t1006 + (-28)))->Assign(*(PtrVec const*)(((int)(t1007 + (-28)))));
+            *(float*)((char*)t1006 - 8) = (float)(*(float*)((char*)t1007 - 8));
+            *(float*)((char*)t1006 - 4) = (float)(*(float*)((char*)t1007 - 4));
+            *(float*)t1006 = (float)(*(float*)t1007);
+            *(unsigned char*)((char*)t1006 + 4) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)t1007 + 4))));
+            *(float*)((char*)t1006 + 8) = (float)(*(float*)((char*)t1007 + 8));
+            *(float*)((char*)t1006 + 12) = (float)(*(float*)((char*)t1007 + 12));
+            *(float*)((char*)t1006 + 16) = (float)(*(float*)((char*)t1007 + 16));
+            *(float*)((char*)t1006 + 20) = (float)(*(float*)((char*)t1007 + 20));
+        } while ((*(int*)&last) != (int)first);
     }
-    return dst;
+    return (Item*)((int)((*(int*)&dst)));
 }
 
 // ---- declarations shared with the gait sorting functions (from _at_009d0000.cpp) ----

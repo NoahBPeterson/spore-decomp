@@ -175,22 +175,6 @@ struct cPropertyList {
 };
 
 namespace SP {
-class cString {
-public:
-    cString();
-    ~cString();
-    void Load(uint32_t id, uint32_t arg, const wchar_t* text);  // 0x6b54b0
-    const wchar_t* GetText();                                   // 0x6b55c0
-    const wchar_t* c_str();                                     // 0x6b5240
-    // Opaque storage; spelled as words (not an array) so a local cString whose
-    // address is taken does not pull in a /GS cookie.
-    uint32_t mField00;
-    uint32_t mField04;
-    uint32_t mField08;
-    uint32_t mField0c;
-    uint32_t mField10;
-};
-
 struct cSPColorRGB {
     float r, g, b;
     cSPColorRGB() {}
@@ -216,23 +200,6 @@ void RgbToHsl(uint8_t r, uint8_t g, uint8_t b,
 cSPColorRGB* HSLToRGB(cSPColorRGB* out, float h, float s, float l);  // 0x67fe30
 
 }  // namespace SP
-
-// Heap allocation behind the tooltip: FUN_009512c0 fetches the owning heap,
-// FUN_009512d0 allocates a block from it (size, flags, name, heap).
-void* FUN_009512c0();                                                    // 0x9512c0
-void* FUN_009512d0(size_t size, int flags, const char* pName, void* pHeap);  // 0x9512d0
-
-// Tooltip window procedure created for the swatch (definition lives in the
-// tooltip slice; only AddRef/Release and the constructor are used here).
-class cSPUITooltipWinProc {
-public:
-    virtual int AddRef();    // +0x00
-    virtual int Release();   // +0x04
-    cSPUITooltipWinProc(const wchar_t* pName, uint32_t id, const wchar_t* pText,
-                        const EA::Point* pOffset, uint32_t arg, const wchar_t* pClass,
-                        uint32_t flags);                     // 0x835e30
-    char mData[0x64];
-};
 
 using SP::cSPColorRGB;
 
@@ -406,33 +373,6 @@ void cSPColorSwatch::CollapseExpansion() {
     if (mWinExpansion)
         mWinExpansion->SetFlag(1, false);
     mExpanded = false;
-}
-
-// @ 0x005a4680
-void cSPColorSwatch::AddTooltip(uint32_t id) {
-    IWindow* pRoot = mWinRoot;
-    EA::Point offset;       // where the tooltip pops up, relative to the swatch
-    offset.x = 5.0f;
-    offset.y = -9.0f;
-    if (!pRoot)
-        return;
-
-    SP::cString text;
-    text.Load(0x496bfb26, id, L"Color swatch Placeholder");
-
-    cSPUITooltipWinProc* pTooltip = 0;
-    void* pMemory = FUN_009512d0(0x68, 4, "UI/Tooltip", FUN_009512c0());
-    if (pMemory != 0) {
-        cSPUITooltipWinProc* pProc = new (pMemory) cSPUITooltipWinProc(
-            L"Tooltips", 0x3754e6c, text.GetText(), &offset, 0, L"Tooltip", 0);
-        if (pProc != 0) {
-            pProc->AddRef();
-            pTooltip = pProc;
-        }
-    }
-    pRoot->pv65(pTooltip);
-    if (pTooltip)
-        pTooltip->Release();
 }
 
 // @ 0x005a4750

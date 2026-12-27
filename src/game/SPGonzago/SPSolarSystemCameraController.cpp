@@ -17,7 +17,9 @@ extern "C" char g_13ec458[];
 #include <math.h>
 #include <string.h>
 #include "cSPMatrix4.h"
+#include "EA/Audio/ISystem.h"
 #include "EA/Stopwatch.h"
+#include "eastl/memory.h"
 #include "SP/cViewer.h"
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
@@ -949,14 +951,42 @@ struct UFO_Sample {
     };
 };
 struct UFO_SampleVec {
-    UFO_Sample* begin;
-    UFO_Sample* end;
-    UFO_Sample* cap;
+    UFO_Sample* mpBegin;
+    UFO_Sample* mpEnd;
+    UFO_Sample* mpCapacity;
+    UFO_Sample* begin() const { return mpBegin; }
+    UFO_Sample* end() const { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    UFO_Sample& back() { return mpEnd[-1]; }
+    static void destroy(UFO_Sample* first, UFO_Sample* last)
+    {
+        for (; first != last; ++first)
+            ;
+    }
+    __forceinline UFO_Sample* erase(UFO_Sample* first, UFO_Sample* last)
+    {
+        UFO_Sample* const position = eastl::copy(last, mpEnd, first);
+        destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
     void FUN_00B534C0(UFO_Sample* e, UFO_Sample* s);   // 0x00b534c0
     void FUN_Erase(UFO_Sample* first, UFO_Sample* last); // 0x00d018d0 eastl::vector::erase
 };
 struct UFO {
-    u8 raw[0x300];
+    union {
+        u8 raw[0x300];
+        struct {
+            u8            mPad00[0x30];
+            EA::Stopwatch mWheelStopwatch;    // +0x30
+            UFO_SampleVec mWheelSamples;      // +0x48
+            u32           mPad54[2];
+            int           mnWheelDirection;   // +0x5c  0 none, 1 forward, 2 back
+            float         mfWheel;            // +0x60
+            float         mfPreviousWheel;    // +0x64
+        };
+    };
     void  aea0(float delta);   // UpdateMouseWheel
     void  b0f0();
     void  b160(float, float);
@@ -2452,108 +2482,95 @@ void cSPSpacePlanetCameraController_s0101_9f50::UpdateEffects()
     msg.Destruct();
 }
 
+static __forceinline float GetElapsedSeconds(const EA::Stopwatch& stopwatch)
+{
+    return (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
+}
+
+// Moves the wheel value towards full speed while the wheel turns and back to 0 when it has stopped, and starts and
+// stops the zoom sound.
 // @ 0x0101aea0
 void UFO::aea0(float delta)
 {
-    char* s = (char*)raw;
-    long long lVar = E_s0101_aea0(s + 0x30)->FUN_0093a3a0();
-    float fVar12 = (float)lVar * *(float*)(s + 0x44);
-    *(float*)(s + 0x64) = *(float*)(s + 0x60);
+    const float fNow = GetElapsedSeconds(mWheelStopwatch);
+    mfPreviousWheel = mfWheel;
 
-    // drop the stale prefix of the sample vector (8-byte {float t; char keep;} elements)
-    UFO_Sample* begin = *(UFO_Sample**)(s + 0x48);
-    UFO_Sample* end = *(UFO_Sample**)(s + 0x4c);
-    if (begin != end) {
-        char dl = ((char*)end)[-4];
-        UFO_Sample* mark = begin;
-        bool found = false;
-        for (UFO_Sample* it = begin; it != end; ++it) {
-            if (it->keep != dl || (fVar12 - it->t) > gWheelSampleMaxAge) {
-                mark = it + 1;
-                found = true;
-            }
+    // Drop the samples up to the last one that is too old or turns the other way.
+    if (!mWheelSamples.empty()) {
+        const char bForward = mWheelSamples.end()[-1].keep;
+        UFO_Sample* pLastStale = mWheelSamples.end();
+        for (UFO_Sample* p = mWheelSamples.begin(); p != mWheelSamples.end(); ++p) {
+            if (p->keep != bForward || (fNow - p->t) > gWheelSampleMaxAge)
+                pLastStale = p;
         }
-        if (found) {
-            UFO_Sample* dst = begin;
-            for (UFO_Sample* src = mark; src != end; ++src) *dst++ = *src;
-            *(UFO_Sample**)(s + 0x4c) = end - (mark - begin);
-        }
+        if (pLastStale != mWheelSamples.end())
+            mWheelSamples.erase(mWheelSamples.begin(), ++pLastStale);
     }
 
-    int mode = *(int*)(s + 0x5c);
-    if (mode != 0) {
-        float k = (mode == 1) ? kOne : kMinusOne;
-        int n = *(int*)(s + 0x4c) - *(int*)(s + 0x48);
-        n >>= 3;
-        float q = (float)(unsigned)n / DAT_015b6da0;
-        q = q * delta;
-        q = q * DAT_013fdf1c;
-        float z = *(float*)(s + 0x60);
-        *(float*)(s + 0x60) = z + (1.0f - expf(q)) * (k - z);
-    } else {
-        bool run = true;
-        if (*(int*)(s + 0x48) != *(int*)(s + 0x4c)) {
-            float d = fVar12 - (*(UFO_Sample**)(s + 0x4c))[-1].t;
-            if (!(d > gWheelDecayDelay)) run = false;
-        }
-        if (run) {
-            if (gWheelSmoothDecayEnabled != 0) {
-                float z = *(float*)(s + 0x60);
-                float q = delta / gWheelDecayTimeConstant;
-                q = q * DAT_013fdf1c;
-                *(float*)(s + 0x60) = z - (1.0f - expf(q)) * z;
-            } else {
-                *(float*)(s + 0x60) = 0.0f;
-            }
-        }
+    if (mnWheelDirection != 0) {
+        float fTarget;
+        if (mnWheelDirection == 1)
+            fTarget = 1.0f;
+        else
+            fTarget = -1.0f;
+        const float fRate = (float)mWheelSamples.size() / DAT_015b6da0;
+        mfWheel += (1.0f - expf(DAT_013fdf1c * (fRate * delta))) * (fTarget - mfWheel);
+    } else if (mWheelSamples.empty() || (fNow - mWheelSamples.back().t) > gWheelDecayDelay) {
+        if (gWheelSmoothDecayEnabled)
+            mfWheel -= (1.0f - expf(DAT_013fdf1c * (delta / gWheelDecayTimeConstant))) * mfWheel;
+        else
+            mfWheel = 0.0f;
     }
 
-    float z = *(float*)(s + 0x60);
-    if (z > kCameraEpsilon && kCameraEpsilon > *(float*)(s + 0x64)) {
-        void* a = GetSystemAT();
-        int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
-        void* b = GetSystemAT();
-        if (b) {
-            ((void(__thiscall*)(void*, int))VTP(b)[0x38 / 4])(b, 0x3475365);
-            ((void(__thiscall*)(void*, int, int))VTP(b)[0x40 / 4])(b, 0x3475381, 0xfeb2337b);
-            ((void(__thiscall*)(void*, int, int))VTP(b)[0x40 / 4])(b, 0x3475385, r);
-            ((void(__thiscall*)(void*))VTP(b)[0x58 / 4])(b);
+    if (mfWheel > kCameraEpsilon && kCameraEpsilon > mfPreviousWheel) {
+        EA::Audio::ISystem* const pIdSystem = (EA::Audio::ISystem*)GetSystemAT();
+        const unsigned nSoundId = pIdSystem ? pIdSystem->GenerateUniqueId() : 0;
+        EA::Audio::ISystem* const pSystem = (EA::Audio::ISystem*)GetSystemAT();
+        if (pSystem) {
+            pSystem->CommandStart(0x3475365);
+            pSystem->CommandAddUint32(0x3475381, 0xfeb2337b);
+            pSystem->CommandAddUint32(0x3475385, nSoundId);
+            pSystem->CommandEnd();
         }
-        *(int*)(s + 0x5c) = 0;
-        return;
+    } else if (DAT_013f89b8 > mfWheel && mfPreviousWheel >= DAT_013f89b8) {
+        EA::Audio::ISystem* const pSystem = (EA::Audio::ISystem*)GetSystemAT();
+        RecordEvent2(0x5677db96, pSystem ? pSystem->GenerateUniqueId() : 0);
     }
-    if (DAT_013f89b8 > z && *(float*)(s + 0x64) >= DAT_013f89b8) {
-        void* a = GetSystemAT();
-        int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
-        RecordEvent2(0x5677db96, r);
-    }
-    *(int*)(s + 0x5c) = 0;
+    mnWheelDirection = 0;
 }
 
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+extern "C" unsigned char g_013cc2b8[];
+struct C_00d018d0_s0101b0f0 { int FUN_00d018d0(unsigned int, unsigned int); };
 // @ 0x0101b0f0
 void UFO::b0f0()
 {
-    char* s = (char*)raw;
-    char* sw = s + 0x30;
-    ((EA::Stopwatch*)E_s0101_aea0(sw))->SetUnits(5);
-    u32 hi;
-    if (*(int*)(sw + 0x10) == 1) {
-        unsigned long long t = __rdtsc();
-        *(u32*)sw = (u32)t;
-        hi = (u32)(t >> 32);
+    unsigned __int64 t4;
+    unsigned __int64 t5;
+    unsigned int t1010;
+    int v_l8[2];
+    int t1004 = (int)this + 48;
+    ((EA::Stopwatch*)t1004)->SetUnits(5);
+    if (*(int*)((char*)t1004 + 16) == 1) {
+        t4 = (unsigned __int64)__rdtsc();
+        t5 = (unsigned __int64)(t4 >> 32);
+        t1010 = (unsigned int)t5;
+        *(int*)t1004 = (int)(unsigned int)t4;
     } else {
-        unsigned long long t;
-        QueryPerformanceCounter((long long*)&t);
-        *(u32*)sw = (u32)t;
-        hi = (u32)(t >> 32);
+        ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2b8))((unsigned int)(((int)&v_l8)));
+        t1010 = (int)((v_l8[1]));
+        *(int*)t1004 = (v_l8[0]);
     }
-    *(u32*)(sw + 4) = hi;
-    *(u32*)(sw + 8) = 0;
-    *(u32*)(sw + 0xc) = 0;
-    UFO_SampleVec* vec = (UFO_SampleVec*)(s + 0x48);
-    vec->FUN_Erase(vec->begin, vec->end);   // 0x00d018d0 eastl::vector::erase
-    *(u32*)(s + 0x5c) = 0;
-    *(float*)(s + 0x60) = 0.0f;
+    int t1016 = (int)this + 72;
+    *(int*)((char*)t1004 + 4) = (int)t1010;
+    *(int*)((char*)t1004 + 8) = 0;
+    *(int*)((char*)t1004 + 12) = 0;
+    int t1017 = *(int*)((char*)t1016 + 4);
+    int& t1017_r = t1017;
+    ((C_00d018d0_s0101b0f0*)t1016)->FUN_00d018d0((unsigned int)*(int*)t1016, t1017_r);
+    *(int*)((char*)this + 92) = 0;
+    *(float*)((char*)this + 96) = (float)(float)0;
 }
 
 // @ 0x0101b160
@@ -2824,9 +2841,9 @@ char UFO::bb10(int a, int b, int c, int d)
     smp.t = fElapsed * sw->mfSecondsPerTick;
     smp.keep = (a > 0);
     UFO_SampleVec* vec = (UFO_SampleVec*)(s + 0x48);
-    UFO_Sample* __restrict end = vec->end;
-    if (end < vec->cap) {
-        vec->end = end + 1;
+    UFO_Sample* __restrict end = vec->mpEnd;
+    if (end < vec->mpCapacity) {
+        vec->mpEnd = end + 1;
         int n = 0;
         if (end) end[n] = smp;
     } else {

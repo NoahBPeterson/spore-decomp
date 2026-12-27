@@ -3,6 +3,7 @@
 ../src/game/SPEngine/_at_007c0000.cpp  ?Notify@SerializedArray@@QAEPAXXZ  007c5490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveOne@@YAPAXPAXPAUResourceHolder@@@Z  007c54b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveOneToObject@@YAXPAXHPAUResMgr1@@@Z  007c54f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ResolveMany@@YAPAXPAXPAUResourceHolder@@@Z  007c5560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveManyToObject@@YAXPAXHPAUResMgr1@@@Z  007c55d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveManyToObject2@@YAHPAXPAUResMgr1@@@Z  007c5630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?SerializeArray@@YAHHPAH@Z  007c56a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

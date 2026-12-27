@@ -7,6 +7,7 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?find_last_not_of@String8@Pollen@SP@@QBEIPBDI@Z  0061e3c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?ConvertToString8@Pollen@SP@@YAXPAXPB_W@Z  0061e430  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Dtor@PaintSystem@Pollen@SP@@QAEXXZ  0061e540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?Pump@cFeedManager@@QAE_NPAX@Z  0061f530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Init@cFeedManager@@QAEXXZ  0061faf0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Dispatch2@cFeedManager@@QAE_NIPAX@Z  0061fbc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?FindLastNotOf@Pollen@SP@@YAPBDPBD000@Z  0061dfa0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -7,6 +7,7 @@
 ../src/game/SPGonzago/_at_00410000.cpp  ?reserve@Vec3Vec@@QAEXI@Z  0041e4d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??1ByteBuf@@QAE@XZ  0041e5d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??1WorldArray_00753900@@QAE@XZ  0041e640  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?push_back@WorldArray_00753900@@QAEXXZ  0041e6a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??0RefVector@@QAE@ABU0@@Z  0041eae0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??1RefVector@@QAE@XZ  0041eb80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??4RefVector@@QAEAAU0@ABU0@@Z  0041ebe0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

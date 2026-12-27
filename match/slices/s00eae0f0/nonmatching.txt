@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00eae0f0  773  cPlayerCityMusic::DeselectAmbience: the audio-emit sequence is factored into NoteEvent helpers in our source, but retail inlines all four GetSystemAT blocks (two per branch) plus the intrusive-list splice, so our body is 331 vs retail 817 bytes; the inlined virtual-call blocks and the emitted schedule differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv: UNSUPPORTED (??2@YAPAXI@Z unresolved)

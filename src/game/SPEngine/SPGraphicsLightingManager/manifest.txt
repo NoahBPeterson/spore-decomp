@@ -18,6 +18,8 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?get@W6870@@QAEHI@Z  00706870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?get@W6890@@QAEHI@Z  00706890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0cEnvLightingCacheEntry@SP@@QAE@ABU01@@Z  007068c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?init@Vec20@@QAEPAU1@HH@Z  00706af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?init@Vec10@@QAEPAU1@HH@Z  00706d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  _FUN_00706d60  00706d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CreateEnvLightSample@cLightingWorld@@QAEXPAUcEnvLightingCacheEntry@SP@@PBUcSPVector3@@H@Z  007074e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DestroyAll@SlotDeque@@QAEXH@Z  007075e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -103,3 +105,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?NotifyLightAdded@cRetailLightingWorld@@QAEXPAUcLocalLightInfo@SP@@@Z  00705f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4cRetailLightingConfig@SP@@QAEAAV01@ABV01@@Z  007089a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??1cLightingManager@SP@@UAE@XZ  00708900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?AddLight@cRetailLightingWorld@@UAEIABUcSPVector3@@ABUcSPColorRGB@@MM@Z  0070d850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

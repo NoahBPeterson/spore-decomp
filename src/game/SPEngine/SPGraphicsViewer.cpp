@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "SP/cIRenderer.h"
@@ -32,9 +33,18 @@ void operator delete[](void*);  // 0x00f47380
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
-struct Mat44 {  // defined in SPEngine/_at_00770000.cpp
+struct __declspec(align(16)) Mat44 {  // defined in SPEngine/_at_00770000.cpp
+    __m128 r[4];
     void assignTo(Mat44*) const;  // 0x007779e0
 };
+// cl sees this body in cViewer::Copy: the call there is known to write the destination matrix only.
+inline __declspec(noinline) void Mat44::assignTo(Mat44* dst) const
+{
+    dst->r[0] = r[0];
+    dst->r[1] = r[1];
+    dst->r[2] = r[2];
+    dst->r[3] = r[3];
+}
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
@@ -1034,19 +1044,20 @@ void SP::cViewer::SetViewWindow(float a, float b)
     UpdateTransformsInternal();
 }
 
+struct C_007c4940_s007c4b50 { int FUN_007c4940(); };
 // @ 0x007c4b50
 void SP::cViewer::SetAspectRatio(float a)
 {
-    Camera* c = mCamera;
-    float h = c->m_viewWindow.y;
-    float w = h * a;
-    float invW = 1.0f / w;
-    float invH = 1.0f / h;
-    c->m_viewWindow.x = w;
-    c->m_viewWindow.y = h;
-    c->m_recipViewWindow.x = invW;
-    c->m_recipViewWindow.y = invH;
-    UpdateTransformsInternal();
+    int t1001 = *(int*)&mCamera;
+    float* hs_p1 = (float*)((char*)t1001 + 96);
+    float t1002 = *hs_p1;
+    float t1003 = (float)(1.0f);
+    float t1005 = t1002 * (float)a;
+    *(float*)((char*)t1001 + 92) = (float)t1005;
+    *(float*)((char*)t1001 + 96) = (float)t1002;
+    *(float*)((char*)t1001 + 100) = (float)(t1003 / t1005);
+    *(float*)((char*)t1001 + 104) = (float)(t1003 / t1002);
+    ((C_007c4940_s007c4b50*)this)->FUN_007c4940();
 }
 
 // @ 0x007c4ba0
@@ -1201,72 +1212,99 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
     return true;
 }
 
+// Mat44::assignTo leaves the destination in eax.
+typedef const ::Mat4* (Mat44::*CopyMatrixFn)(Mat44*) const;
+
+static __forceinline void SetCameraViewOffset(Camera* camera, float x, float y)
+{
+    camera->m_viewOffset.x = x;
+    camera->m_viewOffset.y = y;
+}
+
 // @ 0x007c50b0
 __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZBuffer, bool keepRaster)
 {
-    if (this == src) return true;
-    if (src == 0 || src->mCamera == 0 || mCamera == 0) return false;
+    if (this != src) {
+        if (src == 0)
+            return false;
+        if (src->mCamera == 0 || mCamera == 0)
+            return false;
 
-    Camera* sc = src->mCamera;
-    mTileRender = src->mTileRender;
-    mRenderTypeVariation = src->mRenderTypeVariation;
-    mRenderType = src->mRenderType;
-    mCamera->m_projectionType = sc->m_projectionType;
-    mCamera->m_nearPlane = sc->m_nearPlane;
-    mCamera->m_farPlane  = sc->m_farPlane;
-    mCamera->m_viewOffset.x = sc->m_viewOffset.x;
-    mCamera->m_viewOffset.y = sc->m_viewOffset.y;
+        const Camera* camera = src->mCamera;
+        mTileRender = src->mTileRender;
+        SetRenderType(src->mRenderType, src->mRenderTypeVariation);
+        mCamera->m_projectionType = camera->m_projectionType;
+        mCamera->m_nearPlane = src->mCamera->m_nearPlane;
+        mCamera->m_farPlane = src->mCamera->m_farPlane;
+        SetCameraViewOffset(mCamera, camera->m_viewOffset.x, camera->m_viewOffset.y);
 
-    char local[0x40];
-    ((Mat44*)sc)->assignTo((Mat44*)local);
-    ((::Mat4*)mCamera)->CopyMat4((Mat4 const*)local);
+        Mat44 transform;
+        const Mat44* cameraTransform = (const Mat44*)&camera->m_transform;
+        ((::Mat4*)mCamera)->CopyMat4((cameraTransform->*(CopyMatrixFn)&Mat44::assignTo)(&transform));
+        memcpy(&mCameraToWorldTransform, &src->mCameraToWorldTransform, sizeof(mCameraToWorldTransform));
 
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
-    mCamera->m_raster[0] = sc->m_raster[0];
-    if (!copyZBuffer)
-        mCamera->m_zbuffer = sc->m_zbuffer;
-    if (!keepRaster && sc->m_raster[1] != 0)
-        ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)sc->m_raster[1]);
+        mCamera->m_raster[0] = camera->m_raster[0];
+        if (!copyZBuffer)
+            mCamera->m_zbuffer = camera->m_zbuffer;
+        if (!keepRaster && camera->m_raster[1] != 0)
+            ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)camera->m_raster[1]);
 
-    EA::RectT<int> r = src->GetViewport();
-    ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
+        EA::RectT<int> r = src->GetViewport();
+        ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
 
-    float vx = sc->m_viewWindow.x;
-    float vy = sc->m_viewWindow.y;
-    Camera* dc = mCamera;
-    dc->m_viewWindow.x = vx;
-    dc->m_viewWindow.y = vy;
-    dc->m_recipViewWindow.x = 1.0f / vx;
-    dc->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsInternal();
+        float x = src->mCamera->m_viewWindow.x;
+        float y = src->mCamera->m_viewWindow.y;
+        Camera* target = mCamera;
+        target->m_viewWindow.x = x;
+        target->m_viewWindow.y = y;
+        target->m_recipViewWindow.x = g_one / x;
+        target->m_recipViewWindow.y = g_one / y;
+        UpdateTransformsInternal();
+    }
     return true;
 }
 
+struct C_007c4940_s007c5240 { void FUN_007c4940(); };
 // @ 0x007c5240
 __declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
 {
-    if (this == src) return;
-    mTileRender = src->mTileRender;
-    {
-        float* s = (float*)&src->mCamera->m_transform;
-        float* d = (float*)&mCamera->m_transform;
-        for (int i = 0; i < 16; i++) d[i] = s[i];
+    __m128 t1009, t1010, t1011, t1012;
+    if ((int)this != (int)src) {
+        *(unsigned char*)&mTileRender = (unsigned char)(unsigned char)(*(unsigned char*)((char*)src + 364));
+        int t1008 = *(int*)((char*)src + 368);
+        t1009 = (__m128)(*(__m128*)t1008);
+        t1010 = (__m128)(*(__m128*)((char*)t1008 + 16));
+        t1011 = (__m128)(*(__m128*)((char*)t1008 + 32));
+        t1012 = (__m128)(*(__m128*)((char*)t1008 + 48));
+        t1008 = *(int*)&mCamera;
+        *(__m128*)t1008 = (__m128)(t1009);
+        *(__m128*)((char*)t1008 + 48) = (__m128)(t1012);
+        *(__m128*)((char*)t1008 + 16) = (__m128)(t1010);
+        *(__m128*)((char*)t1008 + 32) = (__m128)(t1011);
+        float t1014 = (float)(1.0f);
+        t1008 = (int)src;
+        int t1016 = (int)this;
+        memcpy((void*)t1016, (const void*)(t1008), 64);
+        t1008 = *(int*)((char*)src + 368);
+        t1016 = *(int*)&mCamera;
+        float t1023 = t1014;
+        *(float*)((char*)t1016 + 112) = (float)(*(float*)((char*)t1008 + 112));
+        t1008 = *(int*)((char*)src + 368);
+        t1016 = *(int*)&mCamera;
+        *(float*)((char*)t1016 + 116) = (float)(*(float*)((char*)t1008 + 116));
+        t1008 = *(int*)((char*)src + 368);
+        float t1027 = *(float*)((char*)t1008 + 92);
+        float t1028 = *(float*)((char*)t1008 + 96);
+        t1016 = *(int*)&mCamera;
+        float t1030 = t1023 / t1027;
+        t1023 = t1014 / t1028;
+        *(float*)((char*)t1016 + 92) = (float)t1027;
+        *(float*)((char*)t1016 + 96) = (float)t1028;
+        *(float*)((char*)t1016 + 100) = (float)t1030;
+        *(float*)((char*)t1016 + 104) = (float)t1023;
+        t1008 = (int)this;
+        ((C_007c4940_s007c5240*)t1008)->FUN_007c4940();
     }
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
-    mCamera->m_nearPlane = src->mCamera->m_nearPlane;
-    mCamera->m_farPlane  = src->mCamera->m_farPlane;
-    float vx = src->mCamera->m_viewWindow.x;
-    float vy = src->mCamera->m_viewWindow.y;
-    Camera* d = mCamera;
-    d->m_viewWindow.x = vx;
-    d->m_viewWindow.y = vy;
-    d->m_recipViewWindow.x = 1.0f / vx;
-    d->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsInternal();
 }
 
 // Render-state globals the viewer teardown resets (names by address; roles from the code below).
@@ -1358,22 +1396,32 @@ __declspec(noinline) void SP::cViewer::SetViewport(unsigned short x, unsigned sh
     SetViewport(r);
 }
 
+extern "C" unsigned char g_0153c7a8[];
+struct C_007c4940_s007c5350 { int FUN_007c4940(); };
 // @ 0x007c5350
 __declspec(noinline) void SP::cViewer::SetViewAngle(float a)
 {
-    double arg = (double)g_tanScaleA * (double)g_tanScaleB * (double)a;
-    float one = g_one;
-    mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
-    Camera* cam = mCamera;
-    float ratio = cam->m_viewWindow.x / cam->m_viewWindow.y;
-    float t = (float)tan(arg);
-    if (ratio != one) t *= g_viewAngleScale;
-    float w = ratio * t;
-    cam->m_viewWindow.x = w;
-    cam->m_viewWindow.y = t;
-    cam->m_recipViewWindow.x = one / w;
-    cam->m_recipViewWindow.y = one / t;
-    UpdateTransformsInternal();
+    int t1001 = *(int*)&mCamera;
+    float t1 = (float)(*(float*)g_0153c7a8) * (float)(0.0027777778f);
+    float t1002 = (float)(1.0f);
+    *(int*)((char*)t1001 + 108) = 1;
+    t1001 = *(int*)&mCamera;
+    float t1004 = *(float*)((char*)t1001 + 92);
+    float t1005 = t1004 / *(float*)((char*)t1001 + 96);
+    *(float*)&(a) = (float)(double)tan((double)((t1 * (float)a)));
+    t1 = (float)a;
+    if (!(t1005 == t1002)) {
+        t1 = t1 * (float)(0.75f);
+    }
+    t1004 = t1005 * t1;
+    t1005 = t1002;
+    float t1010 = t1005 / t1004;
+    t1005 = t1002 / t1;
+    *(float*)((char*)t1001 + 92) = (float)t1004;
+    *(float*)((char*)t1001 + 96) = (float)t1;
+    *(float*)((char*)t1001 + 100) = (float)t1010;
+    *(float*)((char*)t1001 + 104) = (float)t1005;
+    ((C_007c4940_s007c5350*)this)->FUN_007c4940();
 }
 
 // @ 0x007c53d0

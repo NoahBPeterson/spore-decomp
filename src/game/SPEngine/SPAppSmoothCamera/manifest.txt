@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?Init@cSmoothCameraController@@UAE_NPAVcICameraManager@SP@@@Z  007db920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?HandleMessage@cSmoothCameraController@@QAE_NHPAX@Z  007db950  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnKeyDown@cSmoothCameraController@@UAE_NII@Z  007dbc30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetFocus@cSmoothCameraController@@UAEX_N@Z  007dbcb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetZoomDuration@cSmoothCameraController@@UAEXI@Z  007dbd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -26,3 +27,4 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnUpdateTargetSet@cSmoothCameraController@@UAEXXZ  007dca30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?StopMotion@cSmoothCameraController@@UAEXXZ  007dbe50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SaveCameraPosition@cSmoothCameraController@@UAEXH@Z  007dbea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ViewerOrientationFromPositionAndLookAt@cSmoothCameraController@@UBEXABUcSPVector3@@0ABUMatrix3@@PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@@Z  007dc7b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

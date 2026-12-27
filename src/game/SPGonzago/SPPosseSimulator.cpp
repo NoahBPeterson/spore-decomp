@@ -368,6 +368,8 @@ extern "C" void __cdecl FUN_00d52cb0(int* arr, int start, int hole, int value, C
     }
     arr[hole] = value;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
 // stream interface used by the serializers below (slots as retail calls them)
 struct PsIo;
@@ -383,14 +385,29 @@ struct PsStream {
 };
 extern "C" char g_1583d30[];  // serializer field list for the posse simulator
 
+struct il2c_vc0_s00d52d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d52d80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_01583d30[];
 // @ 0x00d52d80
 void __fastcall F52d80(void* self, int, int* stream)
 {
-    PsStream* s = (PsStream*)stream;
-    uint32_t tag = 0x70dbc9ed;
-    EA::IO::WriteUint32((EA::IO::IStream*)s->GetSub()->GetIO(), &tag, 1, 0);
-    SP::cVarListSerializer ser((char*)self - 8, (SP::cDataSerializerGeneric*)g_1583d30, 0x1a80d26);
-    ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
+    int v_l2580[645];
+    int t1008 = (int)((il2c_vc0_s00d52d80*)stream)->s8();
+    int t1012 = t1008;
+    il2c_vc1_s00d52d80* __restrict rq1 = (il2c_vc1_s00d52d80*)t1008;
+    int v_l2584 = 1893452269;
+    int t1014 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1014, (unsigned int const *)((unsigned int)&v_l2584), 1, 0);
+    ((SP::cVarListSerializer*)&v_l2580)->SP::cVarListSerializer::cVarListSerializer((void const *)((int)self + (-8)), (SP::cDataSerializerGeneric *)g_01583d30, 27790630);
+    ((SP::cVarListSerializer*)&v_l2580)->Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x00d52df0

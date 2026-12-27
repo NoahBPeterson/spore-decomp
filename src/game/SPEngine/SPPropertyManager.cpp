@@ -1468,34 +1468,55 @@ String8Local& String8Local::assign(const char* p)
 {
     return assign(p, p + strlen(p));
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s006a43b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_m1_006a43b0 {
+    __forceinline void f_s006a43b0() {
+        int t1021;
+        t1021 = (int)(*(int*)((char*)this));
+        if (t1021 != (int)0) {
+            ((il2c_vc0_s006a43b0*)(t1021))->s1();
+        }
+    }
+};
 // @ 0x006a43b0
 uint32_t HMap::EraseKey(const unsigned __int64* key)
 {
-    const uint32_t before = mnElementCount;
-    const HKey64* pKey = reinterpret_cast<const HKey64*>(key);
-    const uint32_t lo = pKey->lo;
-    const uint32_t hi = pKey->hi;
-    HNode** pLink = (HNode**)&mpBuckets[lo % mnBucketCount];
-    if (*pLink) {
-        while (!((*pLink)->mKeyLo == lo && (*pLink)->mKeyHi == hi)) {
-            HNode* node = *pLink;
-            pLink = &node->mpNext;
-            if (!node->mpNext)
+    int t1015;
+    int t1002 = (int)this;
+    int t1031 = mnElementCount;
+    int t1006 = *(int*)(char*)key;
+    ((unsigned int)t1006 / mnBucketCount);
+    unsigned int t1009 = (unsigned int)((unsigned int)t1006 % mnBucketCount);
+    int t1012 = (int)mpBuckets + ((int)t1009 * 4);
+    if (*(int*)((char*)mpBuckets + (int)t1009*4) != 0) {
+        int t1013 = *(volatile int*)(char*)key;
+        int t1014 = *(int*)((char*)key + 4);
+        do {
+            t1015 = *(int*)t1012;
+        } while ((t1013 != *(int*)t1015 || t1014 != *(int*)((char*)t1015 + 4)) && (t1012 = (int)(t1015 + 16), *(int*)((char*)t1015 + 16) != 0));
+        if (*(int*)t1012 != 0) {
+            for (;;) {
+                int t1017 = *(volatile int*)t1012;
+                if (*(int*)(char*)key == *(int*)t1017) {
+                    if (((int)(*(int*)((char*)key + 4))) == *(int*)((char*)t1017 + 4)) {
+                        *(int*)t1012 = (int)(((int)(*(int*)((char*)t1017 + 16))));
+                        ((il2c_m1_006a43b0*)((int)(t1017 + 8)))->f_s006a43b0();
+                        operator delete[]((void *)t1017);
+                        mnElementCount -= 1;
+                        if (*(int*)t1012 != 0) {
+                            continue;
+                        }
+                    }
+                }
                 break;
-        }
-        while (*pLink) {
-            HNode* node = *pLink;
-            if (!(node->mKeyLo == lo && node->mKeyHi == hi))
-                break;
-            *pLink = node->mpNext;
-            if (node->mpValue)
-                static_cast<IReleasable*>(node->mpValue)->Release();
-            operator delete[](node);
-            --mnElementCount;
+            }
         }
     }
-    return before - mnElementCount;
+    return (uint32_t)((t1031 - (int)mnElementCount));
 }
 
 // @ 0x006a4450
@@ -1602,27 +1623,41 @@ Vec10* Vec10::Init(int n, const void* value)
     return this;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+struct il2c_Vf_s006a46a0 { float x, y, z; };
 // @ 0x006a46a0
 VecC* VecC::InitValue(unsigned n, const float* value)
 {
-    char* p = n ? (char*)operator new[](n * 0xc, "App", 0, 0, kAllocPath, 0xd1) : 0;
-    begin = p;
-    end = p;
-    cap = p + n * 0xc;
-    float v0 = value[0];
-    float v1 = value[1];
-    float v2 = value[2];
-    unsigned cnt = n;
-    while (cnt--) {
-        if (p) {
-            *(float*)(p + 0) = v0;
-            *(float*)(p + 4) = v1;
-            *(float*)(p + 8) = v2;
-        }
-        p += 0xc;
+    int t1008;
+    il2c_Vf_s006a46a0 il2c_v0;
+    int t1004 = (int)this;
+    if ((int)n != 0) {
+        int t1005 = (int)n + ((int)n * 2);
+        int t1006 = t1005 + t1005;
+        int t1007 = t1006 + t1006;
+        t1008 = (int)operator new[]((unsigned int)t1007, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1008 = 0;
     }
-    end = p;
-    return this;
+    int t1012 = t1008 + (((int)n + ((int)n * 2)) * 4);
+    *(int*)t1004 = t1008;
+    *(int*)((char*)t1004 + 4) = t1008;
+    *(int*)((char*)t1004 + 8) = t1012;
+    int t1013 = (int)n;
+    if ((unsigned int)n > 0) {
+        do {
+            if (t1008 != 0) {
+                *(float*)t1008 = (float)il2c_v0.x;
+                *(float*)((char*)t1008 + 4) = (float)il2c_v0.y;
+                *(float*)((char*)t1008 + 8) = (float)il2c_v0.z;
+            }
+            t1013 = t1013 - 1;
+            t1008 = t1008 + 12;
+        } while ((unsigned int)t1013 > 0);
+    }
+    *(int*)((char*)t1004 + 4) = t1012;
+    return (VecC*)t1004;
 }
 
 // @ 0x006a4730

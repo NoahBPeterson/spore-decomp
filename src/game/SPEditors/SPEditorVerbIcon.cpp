@@ -1819,72 +1819,195 @@ void VehicleTray::SetList(void* list)
     }
 }
 
+struct il2c_fr0_s005e12c0 {
+    int v_l64[3];
+    float v_l52;
+    int v_l48[4];
+    int v_l32[4];
+    int v_l16[4];
+};
+struct il2c_vc0_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc1_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc2_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc4_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc6_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc7_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc8_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc9_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc10_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc11_s005e12c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct C_005e63b0_s005e12c0 { int FUN_005e63b0(unsigned int); };
+struct il2c_Vf_s005e12c0 { float x, y, z, w; };
 // @ 0x005e12c0
 void VehicleTray::Layout()
 {
-    float origin = mMaxArea.x1;
-    float range = (mGutters.x1 - mMaxArea.x2) - origin * 3.0f;
-    float level0 = m98 * range + origin;
-    float level1 = m90 * range + origin;
-    float level2 = m94 * range + origin;
-    float centerX = mMaxArea.y2;
-
-    Math::Rectangle_s005e_0930 r0 = m68->GetArea();
-    r0.y1 = r0.y2 - level0;
-    m68->SetArea(r0);
-
-    Math::Rectangle_s005e_0930 r1 = m64->GetArea();
-    r1.y1 = r1.y2 - level0 - level1;
-    m64->SetArea(r1);
-
-    Math::Rectangle_s005e_0930 r2 = m60->GetArea();
-    r2.y1 = r2.y2 - level0 - level1 - level2;
-    m60->SetArea(r2);
-
-    float bottom = r2.y1;
-    float top = r1.y1;
-    IVerbTray* tray = m84;
-    {
-        IEditorWidget* window = tray->GetWindow();
-        Math::Rectangle_s005e_0930 area = window->GetArea();
-        float width = area.x2 - area.x1;
-        float height = area.y2 - area.y1;
-        area.y1 = (top - bottom) * 0.5f + bottom - height * 0.5f;
-        area.y2 = area.y1 + height;
-        area.x1 = centerX - width * 0.5f;
-        area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
-    }
-
-    bottom = r1.y1;
-    top = r0.y1;
-    tray = m88;
-    {
-        IEditorWidget* window = tray->GetWindow();
-        Math::Rectangle_s005e_0930 area = window->GetArea();
-        float width = area.x2 - area.x1;
-        float height = area.y2 - area.y1;
-        area.y1 = (top - bottom) * 0.5f + bottom - height * 0.5f;
-        area.y2 = area.y1 + height;
-        area.x1 = centerX - width * 0.5f;
-        area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
-    }
-
-    bottom = r0.y1;
-    top = r0.y2;
-    tray = m8c;
-    {
-        IEditorWidget* window = tray->GetWindow();
-        Math::Rectangle_s005e_0930 area = window->GetArea();
-        float width = area.x2 - area.x1;
-        float height = area.y2 - area.y1;
-        area.y1 = (top - bottom) * 0.5f + bottom - height * 0.5f;
-        area.y2 = area.y1 + height;
-        area.x1 = centerX - width * 0.5f;
-        area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
-    }
+    il2c_Vf_s005e12c0 il2c_v0;
+    il2c_fr0_s005e12c0 fr0;
+    int t1002 = (int)this;
+    float t1003 = *(float*)((char*)t1002 + 168);
+    float t1011 = (*(float*)((char*)t1002 + 184) - *(float*)((char*)t1002 + 176)) - (t1003 * (float)(3.0f));
+    il2c_v0.x = (float)((m98 * t1011) + t1003);
+    il2c_v0.w = (float)((m90 * t1011) + t1003);
+    il2c_v0.z = (float)((m94 * t1011) + t1003);
+    il2c_v0.y = *(float*)((char*)t1002 + 180);
+    int t1023 = (int)((il2c_vc0_s005e12c0*)*(int*)((char*)t1002 + 104))->s14();
+    (*(float*)&fr0.v_l64[0]) = *(float*)t1023;
+    (*(float*)&fr0.v_l64[1]) = *(float*)((char*)t1023 + 4);
+    (*(float*)&fr0.v_l64[2]) = *(float*)((char*)t1023 + 8);
+    float t1030 = *(float*)((char*)t1023 + 12);
+    fr0.v_l52 = (float)t1030;
+    (*(float*)&fr0.v_l64[1]) = (float)(t1030 - il2c_v0.x);
+    ((il2c_vc1_s005e12c0*)*(int*)((char*)t1002 + 104))->s27(((int)&fr0.v_l64));
+    int t1041 = (int)((il2c_vc2_s005e12c0*)*(int*)((char*)t1002 + 100))->s14();
+    (*(float*)&fr0.v_l32[0]) = *(float*)t1041;
+    (*(float*)&fr0.v_l32[1]) = *(float*)((char*)t1041 + 4);
+    (*(float*)&fr0.v_l32[2]) = *(float*)((char*)t1041 + 8);
+    float t1048 = *(float*)((char*)t1041 + 12);
+    (*(float*)&fr0.v_l32[3]) = (float)t1048;
+    (*(float*)&fr0.v_l32[1]) = (float)((t1048 - il2c_v0.x) - il2c_v0.z);
+    ((il2c_vc3_s005e12c0*)*(int*)((char*)t1002 + 100))->s27(((int)&fr0.v_l32));
+    int t1060 = (int)((il2c_vc4_s005e12c0*)*(int*)((char*)t1002 + 96))->s14();
+    (*(float*)&fr0.v_l16[0]) = *(float*)t1060;
+    (*(float*)&fr0.v_l16[1]) = *(float*)((char*)t1060 + 4);
+    (*(float*)&fr0.v_l16[2]) = *(float*)((char*)t1060 + 8);
+    float t1067 = *(float*)((char*)t1060 + 12);
+    (*(float*)&fr0.v_l16[3]) = (float)t1067;
+    (*(float*)&fr0.v_l16[1]) = (float)(((t1067 - il2c_v0.x) - il2c_v0.z) - il2c_v0.w);
+    ((il2c_vc5_s005e12c0*)*(int*)((char*)t1002 + 96))->s27(((int)&fr0.v_l16));
+    int t1077 = *(int*)&m84;
+    il2c_v0.z = (float)(*(float*)&fr0.v_l16[1]);
+    il2c_v0.w = (float)(*(float*)&fr0.v_l32[1]);
+    int t1089 = (int)((il2c_vc7_s005e12c0*)((int)((il2c_vc6_s005e12c0*)t1077)->s12()))->s14();
+    float t1092 = *(float*)t1089;
+    float t1093 = il2c_v0.z;
+    (*(float*)&fr0.v_l48[0]) = (float)t1092;
+    float t1094 = *(float*)((char*)t1089 + 4);
+    (*(float*)&fr0.v_l48[1]) = (float)t1094;
+    float t1095 = *(float*)((char*)t1089 + 8);
+    (*(float*)&fr0.v_l48[2]) = (float)t1095;
+    float t1098 = (float)(0.5f);
+    float t1099 = *(float*)((char*)t1089 + 12) - t1094;
+    float t1100 = (t1095 - t1092);
+    float t1107 = (((il2c_v0.w - t1093) * t1098) + t1093) - (t1099 * t1098);
+    (*(float*)&fr0.v_l48[1]) = (float)t1107;
+    (*(float*)&fr0.v_l48[3]) = (float)(t1107 + t1099);
+    float t1112 = il2c_v0.y - (t1100 * t1098);
+    (*(float*)&fr0.v_l48[0]) = (float)t1112;
+    (*(float*)&fr0.v_l48[2]) = (float)(t1112 + t1100);
+    ((C_005e63b0_s005e12c0*)t1077)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
+    int t1119 = *(int*)&m88;
+    il2c_v0.z = (float)(*(float*)&fr0.v_l32[1]);
+    il2c_v0.w = (float)(*(float*)&fr0.v_l64[1]);
+    int t1131 = (int)((il2c_vc9_s005e12c0*)((int)((il2c_vc8_s005e12c0*)t1119)->s12()))->s14();
+    float t1134 = *(float*)t1131;
+    float t1135 = il2c_v0.z;
+    (*(float*)&fr0.v_l48[0]) = (float)t1134;
+    float t1136 = *(float*)((char*)t1131 + 4);
+    (*(float*)&fr0.v_l48[1]) = (float)t1136;
+    float t1137 = *(float*)((char*)t1131 + 8);
+    (*(float*)&fr0.v_l48[2]) = (float)t1137;
+    float t1140 = (float)(0.5f);
+    float t1141 = *(float*)((char*)t1131 + 12) - t1136;
+    float t1142 = (t1137 - t1134);
+    float t1149 = (((il2c_v0.w - t1135) * t1140) + t1135) - (t1141 * t1140);
+    (*(float*)&fr0.v_l48[1]) = (float)t1149;
+    (*(float*)&fr0.v_l48[3]) = (float)(t1149 + t1141);
+    float t1154 = il2c_v0.y - (t1142 * t1140);
+    (*(float*)&fr0.v_l48[0]) = (float)t1154;
+    (*(float*)&fr0.v_l48[2]) = (float)(t1154 + t1142);
+    ((C_005e63b0_s005e12c0*)t1119)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
+    int t1161 = *(int*)&m8c;
+    il2c_v0.z = (float)(*(float*)&fr0.v_l64[1]);
+    il2c_v0.w = (float)fr0.v_l52;
+    int t1173 = (int)((il2c_vc11_s005e12c0*)((int)((il2c_vc10_s005e12c0*)t1161)->s12()))->s14();
+    float t1176 = *(float*)t1173;
+    float t1177 = il2c_v0.z;
+    (*(float*)&fr0.v_l48[0]) = (float)t1176;
+    float t1178 = *(float*)((char*)t1173 + 4);
+    (*(float*)&fr0.v_l48[1]) = (float)t1178;
+    float t1179 = *(float*)((char*)t1173 + 8);
+    (*(float*)&fr0.v_l48[2]) = (float)t1179;
+    float t1182 = (float)(0.5f);
+    float t1183 = *(float*)((char*)t1173 + 12) - t1178;
+    float t1184 = (t1179 - t1176);
+    float t1191 = (((il2c_v0.w - t1177) * t1182) + t1177) - (t1183 * t1182);
+    (*(float*)&fr0.v_l48[1]) = (float)t1191;
+    (*(float*)&fr0.v_l48[3]) = (float)(t1191 + t1183);
+    float t1196 = il2c_v0.y - (t1184 * t1182);
+    (*(float*)&fr0.v_l48[0]) = (float)t1196;
+    (*(float*)&fr0.v_l48[2]) = (float)(t1196 + t1184);
+    ((C_005e63b0_s005e12c0*)t1161)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
 }
 
 // @ 0x005e16c0

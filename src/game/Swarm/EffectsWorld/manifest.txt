@@ -4,13 +4,16 @@
 ../src/game/Swarm/EffectsWorld.cpp  ?Reset@cSmoothTrail@@QAEXXZ  00a6ff20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Apply@ParamUpdate@@QAEXXZ  00a6ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?StopStopped@cDistributeWorldExt_00a92d90@@QAEXXZ  00a70330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?ForEachActive@cDistributeWorldExt_00a92d90@@QAEXP6AXPAVcVisualEffect@Swarm@EA@@PAX@Z1H@Z  00a70370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??0cGlobalParams@Swarm@EA@@QAE@ABU012@@Z  00a704b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a70730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??1cDistributeWorldExt_00a92d90@@QAE@XZ  00a70870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Init@cComponentRecOps@@QAEPAU1@XZ  00a70910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?DestroyRange@@YGXPAUcComponentRec@cVisualEffect@Swarm@EA@@0@Z  00a70980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Teardown@cDistributeWorldExt_00a92d90@@QAE_NXZ  00a709e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?DeactivateUnusedVisualEffects@cDistributeWorldExt_00a92d90@@QAEXXZ  00a70a40  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?SetRenderer@cDistributeWorldExt_00a92d90@@QAEXPAUGmeRefCount@@@Z  00a70da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?CreateInternalEffect@cDistributeWorldExt_00a92d90@@QAEPAXIIPBX@Z  00a70ec0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??4cComponentRec@cVisualEffect@Swarm@EA@@QAEAAU0123@ABU0123@@Z  00a70f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyTransformRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a71260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyTransformBackward@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a712e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

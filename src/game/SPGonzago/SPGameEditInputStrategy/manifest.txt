@@ -1,12 +1,14 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?Destroy@cScenarioEditModeInputStrategy@Simulator@@QAEPAXE@Z  00cd1750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15100@@YGXHH@Z  00d15100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15160@@YGXPBV?$Vector3Template@M$0A@@fpu@math@rw@@H@Z  00d15160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?Deactivate@cGameEditInputStrategyForRotate@SP@@QAEXXZ  00d15550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15600@cGameEditInputStrategyForRotate@SP@@QAEXXZ  00d15600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?DoObjectDeletion@cGameEditInputStrategyForRotate@SP@@QAEXPAX0@Z  00d15980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15a10@cGameEditInputStrategyForRotate@SP@@QAEXPAX@Z  00d15a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?StartSelection@cGameEditInputStrategy@SP@@QAEHPAVcGameData@2@HABUcSPVector3@@@Z  00d15ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?UpdateSelection@cGameEditInputStrategyForRotate@SP@@QAEIPAXEI@Z  00d15af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?GetGameplayMarkerTypeFromUI@cGameEditInputStrategyForRotate@SP@@QAEIXZ  00d15fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d16620@@YADIPAH@Z  00d16620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?cStrCmp_Destroy@@YIXPAUcStrCmp@@@Z  00d167e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?SetPlanet@cGameEditInputStrategy@@QAEXPBUcVec3i@@@Z  00d16b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -43,3 +45,5 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?AddComboBox@cGameEditInputStrategyForProperties@SP@@QAEIIAAM0@Z  00d15780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?CommitChangesToGameplayMarker@cGameEditInputStrategyForMarkerValues@@QAEXPAVcGameEditModeStrategy@@D@Z  00d172d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?Init@cGameEditInputStrategy@SP@@UAEXXZ  00d18200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?SetButtonHighlight@cGameEditInputStrategy@SP@@QAEXV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@@Z  00d18860  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?GetSaveFileName@cGameEditInputStrategy@SP@@QAE_NAAV?$basic_string@_WVallocator@eastl@@@eastl@@_N@Z  00d18b40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

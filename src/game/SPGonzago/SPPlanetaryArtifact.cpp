@@ -340,18 +340,46 @@ void cPlanetaryArtifact::FUN_00c74ba0()
     ((COrn*)this)->F030();
 }
 
+struct il2c_vc0_s00c74bd0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01472a08[];
+extern "C" unsigned char g_01472a70[];
+extern "C" unsigned char g_01472ad8[];
+extern "C" unsigned char g_01472ae0[];
+extern "C" unsigned char g_01472bdc[];
+extern "C" unsigned char g_01472bf0[];
+struct C_00c68ed0_s00c74bd0 { void FUN_00c68ed0(); };
+#pragma pack(push, 1)
+struct il2c_bc0_s00c74bd0 { virtual void f();  __forceinline il2c_bc0_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00c74bd0 { virtual void f();  __forceinline il2c_bc1_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00c74bd0 { virtual void f();  __forceinline il2c_bc2_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc3_s00c74bd0 { virtual void f();  __forceinline il2c_bc3_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc4_s00c74bd0 { virtual void f();  __forceinline il2c_bc4_s00c74bd0() {  } };
+#pragma pack(pop)
 // @ 0x00c74bd0
 void cPlanetaryArtifact::FUN_00c74bd0()
 {
-    mVtbl0 = (void*)0x1472bf0;
-    mVtbl4 = (void*)0x1472bdc;
-    p34 = (void*)0x1472ae0;
-    mVtbl108 = (void*)0x1472ad8;
-    mVtbl508 = (void*)0x1472a70;
-    mVtbl5d0 = (void*)0x1472a08;
-    if (m63c != 0)
-        ((RefObj*)m63c)->v1();
-    ((MovableOrn*)this)->cMovOrnDtor();
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01472bf0;
+    ((il2c_bc0_s00c74bd0*)((char*)t1002 + 4))->il2c_bc0_s00c74bd0::il2c_bc0_s00c74bd0();
+    ((il2c_bc1_s00c74bd0*)((char*)t1002 + 52))->il2c_bc1_s00c74bd0::il2c_bc1_s00c74bd0();
+    ((il2c_bc2_s00c74bd0*)((char*)t1002 + 264))->il2c_bc2_s00c74bd0::il2c_bc2_s00c74bd0();
+    ((il2c_bc3_s00c74bd0*)((char*)t1002 + 1288))->il2c_bc3_s00c74bd0::il2c_bc3_s00c74bd0();
+    ((il2c_bc4_s00c74bd0*)((char*)t1002 + 1488))->il2c_bc4_s00c74bd0::il2c_bc4_s00c74bd0();
+    int t1003 = *(int*)((char*)t1002 + 1596);
+    if (t1003 != 0) {
+        ((il2c_vc0_s00c74bd0*)t1003)->s1();
+    }
+    ((C_00c68ed0_s00c74bd0*)t1002)->FUN_00c68ed0();
 }
 
 // @ 0x00c74c20
@@ -414,6 +442,142 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     modelKey.mInstance = 0;
     SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mPropertyList, 0xfadf5aadu, (EA::ResourceMan::Key*)&modelKey);
     mModel.SetModelKey(modelKey);
+}
+
+// ---- the tool objects placed on a planet
+#include "EA/AutoRefCount.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/cGameTimeManager.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/MathUtilities.h"
+#include "SPGonzago/VectorOperators.h"
+namespace EA { namespace Messaging { Server* GetServer(); } }                  // 0x00883860
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }  // 0x010212a0
+namespace SP { extern "C" void* SpaceGameGet() throw(...); }                              // 0x01002bd0
+void __cdecl FUN_00ff5a10(void* toolObject, void* planetRecord);               // 0x00ff5a10  removes the object from the planet
+void __cdecl FUN_00ff63e0();                                                   // 0x00ff63e0
+
+extern const rw::math::fpu::Matrix33Template<float, 0> g_ToolIdentityRotation;     // 0x01694530
+extern const rw::math::fpu::Vector3Template<float, 0> g_ToolIdentityTranslation;   // 0x01694554
+
+__forceinline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = g_ToolIdentityTranslation.x;
+    mTranslation.y = g_ToolIdentityTranslation.y;
+    mTranslation.z = g_ToolIdentityTranslation.z;
+    mScale = 1.0f;
+    mRotation.xAxis = rw::math::fpu::Vector3Value(g_ToolIdentityRotation.xAxis);
+    mRotation.yAxis = rw::math::fpu::Vector3Value(g_ToolIdentityRotation.yAxis);
+    mRotation.zAxis = rw::math::fpu::Vector3Value(g_ToolIdentityRotation.zAxis);
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+
+// The notification a tool object sends when it is hit. The payload base is constructed first and laid out after the interface.
+struct ToolMessageData {
+    union Value { unsigned int mUint32; unsigned __int64 mUint64; };
+    Value mData[5];                         // +0x08
+    unsigned int mId;                       // +0x30
+    ToolMessageData() { mId = 0; }
+};
+struct ToolMessageInterface {
+    virtual void Slot0() = 0;
+    virtual void Slot1();
+};
+struct ToolMessageCounted : ToolMessageInterface {
+    volatile long mRefCount;                // +0x04
+    ToolMessageCounted() { _InterlockedExchange(&mRefCount, 0); }
+    virtual void Slot0() = 0;
+};
+struct ToolMessage : ToolMessageData, ToolMessageCounted {
+    unsigned int mField38;                  // +0x38
+    virtual void Slot0();
+    ToolMessage() : mField38(0) {}
+    ~ToolMessage();                         // 0x00421cf0
+};
+
+struct ToolRecord {                         // a tool object as the planet record stores it
+    int mPlaceRef;                          // +0x00
+    int m04[4];
+    float mHealth;                          // +0x14
+    int m18[5];
+};
+struct ToolPlanetRecord {
+    char m000[0x134];
+    ToolRecord* mpTools;                    // +0x134
+    ToolRecord* mpToolsEnd;                 // +0x138
+};
+// The combatant part of SP::cSPToolObject (+0x508) and what follows it.
+struct cSPToolObjectCombat : cCombatant {
+    char m000[0x38];
+    float mHealth;                          // +0x38
+    char m03c[0x144 - 0x3c];
+    int mPlaceRef;                          // +0x144
+    unsigned __int64 mLastHitMessageTime;   // +0x148
+
+    enum { kCombatOffset = 0x508, kSpatialOffset = 0x34 };
+    void* Object() { return (char*)this - kCombatOffset; }
+    SP::cSpatialObject* Spatial() { return (SP::cSpatialObject*)((char*)this - kCombatOffset + kSpatialOffset); }
+    void TakeHit(float damage, int attacker, int a, int b, int c);
+};
+
+// @ 0x00c74e80
+void cSPToolObjectCombat::TakeHit(float damage, int attacker, int a, int b, int c)
+{
+    cCombatant::TakeHit(damage, attacker, a, b, c);
+
+    // keep the health the planet record remembers up to date
+    ToolPlanetRecord* const record = (ToolPlanetRecord*)SP::GetActivePlanetRecord();
+    for (ToolRecord* tool = record->mpTools; tool != record->mpToolsEnd; ++tool) {
+        if (tool->mPlaceRef == mPlaceRef) {
+            tool->mHealth = mHealth;
+            break;
+        }
+    }
+
+    // tell the player, but not more than once in 20 seconds
+    const unsigned __int64 now = SP::GameTimeManager()->GetTimeAtStartOfFrame();
+    if (now <= 20000 || now - mLastHitMessageTime >= 20000) {
+        ToolMessage message;
+        message.mId = 0x5c3bed8;
+        message.mData[0].mUint32 = (unsigned int)Object();
+        message.mData[1].mUint32 = 0xffff0000;
+        EA::Messaging::GetServer()->MessageSend(message.mId, &message, 0);
+    }
+    mLastHitMessageTime = SP::GameTimeManager()->GetTimeAtStartOfFrame();
+
+    if (((SP::cCombatant*)this)->GetDamageState() == 2) {
+        // destroyed: play the explosion and take the object off the planet
+        EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+        if (SP::EffectsManager()->CreateVisualEffect(0x3cd72eef, 0, effect.AsPPTypeParam())) {
+            EA::Swarm::cTransform transform;
+            rw::math::fpu::Matrix33Template<float, 0> rotation;
+            transform.SetRotation(*SP::Matrix3FromQuaternion(&rotation, Spatial()->GetOrientation()));
+            transform.SetTranslation(Spatial()->GetPosition());
+            effect->SetSourceTransform(transform);
+            effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+        }
+        FUN_00ff5a10(Object(), SP::GetActivePlanetRecord());
+        if (mPlaceRef == 0x405dc1df) {
+            void* const avatar = ((SP::cGameNounManager*)SP::SpaceGameGet())->GetAvatar();
+            if (avatar)
+                ((void (__fastcall*)(void*))FUN_00ff63e0)(avatar);
+        }
+    }
 }
 
 // globals this file uses, with the values the game starts with

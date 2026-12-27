@@ -67,7 +67,7 @@ extern "C" void* CreatureModeStrategy();   // 0x00d38840
 class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy;   // 0x0169e294
 }
 struct Vec3_s00cb2770;
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
 struct ObjHdr;
 int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled);   // 0x00d2ffd0
 void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj);   // 0x00d2f940
@@ -394,6 +394,8 @@ public:
 
     unsigned char mPad00[8];
     unsigned char mIface8;                 // +0x08
+public:
+    void CleanUpCreatureHitBoxes();
 };
 void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
@@ -1267,7 +1269,7 @@ namespace SP {
 RwVector3 normalized_safe(const RwVector3& v) { RwVector3 r; normalized_safe(&r, &v); return r; }    // 0x00449c20
 }
 namespace SP {
-float Dot3(const RwVector3& a, const RwVector3& b) { return ::Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }   // 0x00455cc0
+float Dot3(const RwVector3& a, const RwVector3& b) { return ::Dot3_s00455cc0((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }   // 0x00455cc0
 }
 namespace SP {
 }
@@ -4348,41 +4350,305 @@ extern "C" void FUN_00d34fc0(void* first, void* last, Compare7 compare) throw(..
 {
     FUN_00d340d0(first, last, compare);
 }
+namespace SP { class cIModelManager; }
+namespace SP { SP::cIModelManager * ModelManager(); }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
+extern "C" void __cdecl FUN_00eb9968(...);
+struct il2c_vc0_s00d35030 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc1_s00d35030 {
+    virtual void s0();
+};
+struct il2c_vc2_s00d35030 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int, int);
+};
+struct il2c_vc3_s00d35030 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void s59();
+    virtual void s60();
+    virtual void s61();
+    virtual void s62();
+    virtual void s63();
+    virtual void s64();
+    virtual void s65();
+    virtual void s66();
+    virtual void s67();
+    virtual void s68();
+    virtual void s69();
+    virtual void s70();
+    virtual void s71();
+    virtual void s72();
+    virtual void s73();
+    virtual void s74();
+    virtual void s75();
+    virtual void s76();
+    virtual void s77();
+    virtual void s78();
+    virtual void s79();
+    virtual void s80();
+    virtual void s81();
+    virtual void s82();
+    virtual void s83();
+    virtual void s84();
+    virtual void s85();
+    virtual void s86();
+    virtual void s87();
+    virtual void s88();
+    virtual void s89();
+    virtual void s90();
+    virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc4_s00d35030 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void s59();
+    virtual void s60();
+    virtual void s61();
+    virtual void s62();
+    virtual void s63();
+    virtual void s64();
+    virtual void s65();
+    virtual void s66();
+    virtual void s67();
+    virtual void s68();
+    virtual void s69();
+    virtual void s70();
+    virtual void s71();
+    virtual void s72();
+    virtual void s73();
+    virtual void s74();
+    virtual void s75();
+    virtual void s76();
+    virtual void s77();
+    virtual void s78();
+    virtual void s79();
+    virtual void s80();
+    virtual void s81();
+    virtual void s82();
+    virtual void s83();
+    virtual void s84();
+    virtual void s85();
+    virtual void s86();
+    virtual void s87();
+    virtual void s88();
+    virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc5_s00d35030 {
+    virtual void s0();
+    virtual void s1();
+};
+extern "C" unsigned char g_0169e17c[];
+extern "C" unsigned char g_0169e180[];
+extern "C" unsigned char g_0169e184[];
+extern "C" unsigned char g_0169e1c8[];
+extern "C" unsigned char g_0169e1cc[];
+struct C_00473270_s00d35030 { void FUN_00473270(unsigned int); };
 // @ 0x00d35030
 void cCreatureModeInputStrategy_s00d3_4f90::InitSubstate()
 {
-    MWModelVector& hitBoxes = mCreatureHitBoxes;
-
-    if (hitBoxes.mpEnd - hitBoxes.mpBegin)
-        CleanUpCreatureHitBoxes();
-
-    void* mm = ::SP::ModelManager();
-    void* pWorld = ((VFn_pi)VSLOT(mm, 0x1c))(mm, 0xeb9968);
-    if (pWorld)
-        ((VFn_v)VSLOT(pWorld, 0))(pWorld);
-
-    hitBoxes.resize(5);
-
-    size_t count = hitBoxes.mpEnd - hitBoxes.mpBegin;
-    for (size_t i = 0; i < count; i++) {
-        if (hitBoxes.mpBegin[i].get() == 0) {
-            hitBoxes.mpBegin[i] =
-                (cMWModel*)((VFn_piii)VSLOT(pWorld, 0xc))(pWorld, 0x2e81370,
-                                                          g_modelCreateArg, 0x10);
-            cMWModel* model = hitBoxes.mpBegin[i].get();
-            model->mTransform.mRotation = sIdentityMatrix3;
-            model->mTransform.mScale = 1.0f;
-            model->mTransform.mOffset = sZeroVector;
-            model->mTransform.mFlags = 0;
-            model->mTransform.mnChanges = 0;
-            model->mFlags &= ~1;
-            ((VFn_vpi)VSLOT(model->mpWorld, 0x16c))(model->mpWorld, model, 0);
-        }
+    int t1002;
+    int t1005;
+    int t1011;
+    int t1032;
+    int t10;
+    int t1038;
+    int t1047;
+    int t1051;
+    unsigned char t1052;
+    int t1055;
+    int t1060;
+    float t1061;
+    int t1063;
+    int t1065;
+    int t1069;
+    int t1070;
+    int t1071;
+    int t1072;
+    int t1073;
+    int t1075;
+    int t1004 = (int)this + 88;
+    if ((unsigned int)(*(int*)((char*)this + 92) - *(int*)((char*)this + 88) >> 2) > 0) {
+        ((SP::cCreatureModeInputStrategy*)this)->CleanUpCreatureHitBoxes();
     }
-
-    if (pWorld)
-        ((VFn_v)VSLOT(pWorld, 4))(pWorld);
+    int t1017 = (int)((il2c_vc0_s00d35030*)(int)SP::ModelManager())->s7((int)&FUN_00eb9968);
+    if (t1017 != 0) {
+        ((il2c_vc1_s00d35030*)t1017)->s0();
+    }
+    ((C_00473270_s00d35030*)t1004)->FUN_00473270(5);
+    int t1033 = 0;
+    int t32 = *(int*)((char*)t1004 + 4) - *(int*)(char*)t1004 >> 2;
+    if ((unsigned int)t32 > 0) {
+        do {
+            int t1037 = *(int*)(char*)t1004 + t1033 * 4;
+            if (*(int*)((char*)*(int*)(char*)t1004 + t1033 * 4) == 0) {
+                int t1042 = (int)((il2c_vc2_s00d35030*)t1017)->s3(48763760, *(int*)g_0169e1c8, 16);
+                int t1045 = *(int*)(char*)t1037;
+                if (t1042 != t1045) {
+                    if (t1042 != 0) {
+                        *(int*)((char*)t1042 + 64) += 1;
+                    }
+                    *(int*)(char*)t1037 = t1042;
+                    if (t1045 != 0) {
+                        if (*(int*)((char*)t1045 + 64) > 1) {
+                            *(int*)((char*)t1045 + 64) = *(int*)((char*)t1045 + 64) - 1;
+                        } else {
+                            ((il2c_vc3_s00d35030*)*(int*)(char*)t1045)->s92(t1045, (unsigned char)(unsigned char)((unsigned char)(int)((unsigned int)*(int*)((char*)t1045 + 4) >> 31) & (unsigned char)1));
+                        }
+                    }
+                }
+                int t1062 = *(int*)((char*)*(int*)(char*)t1004 + t1033 * 4) + 8;
+                memcpy((void*)(t1062 + 20), (const void*)(int)g_0169e1cc, 36);
+                *(float*)((char*)t1062 + 16) = 1.0f;
+                *(int*)((char*)t1062 + 4) = *(int*)g_0169e17c;
+                *(int*)((char*)t1062 + 8) = *(int*)g_0169e180;
+                *(int*)((char*)t1062 + 12) = *(int*)g_0169e184;
+                *(unsigned short*)(char*)t1062 = 0;
+                *(unsigned short*)((char*)t1062 + 2) = 0;
+                *(int*)((char*)*(int*)((char*)*(int*)(char*)t1004 + t1033 * 4) + 4) &= -2;
+                int t1077 = *(int*)((char*)*(int*)(char*)t1004 + t1033 * 4);
+                ((il2c_vc4_s00d35030*)*(int*)(char*)t1077)->s91(t1077, 0);
+            }
+            t1033 = t1033 + 1;
+        } while ((unsigned int)t1033 < t32);
+    }
+    if (t1017 != 0) {
+        ((il2c_vc5_s00d35030*)t1017)->s1();
+        return;
+    }
 }
 
 // @ 0x00d35190

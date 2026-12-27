@@ -1,0 +1,3 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPEditors/_at_00628100.cpp  ?SetLocalExtents@cCreatureCameraDepends@SP@@QAEXXZ  00628100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00628100.cpp  ??0cCreatureCameraDepends@SP@@QAE@XZ  006281c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

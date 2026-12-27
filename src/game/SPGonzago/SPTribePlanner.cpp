@@ -30,6 +30,7 @@
 #include "SP/cSPUIEventLog.h"
 #include "SP/cGameTimeManager.h"
 #include "eastl/string.h"
+#include "nSPBehaviorTree/behavior_stimuli.h"
 
 class cCreatureCitizen { public: void* GiveOrder(void*, void*, void*); };  // 0x00c275b0, SPCreatureCitizen.cpp
 struct Node { uint32_t SpawnToolIcon(); float GetTimeSinceLastUse(); };   // defined in SPGonzago/SPTribeTool.cpp
@@ -1495,6 +1496,22 @@ PlanTableEntry* __fastcall GetPlanData(PlanTable* pTable, int iUnused, uint32_t 
     }
     return 0;
 }
+struct PlannerGroup;
+PlannerGroup * FUN_00ce2c10(PlannerGroup *, PlannerGroup *, PlannerGroup *);
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager * RelationshipManager(); }
+struct cTribePlanData_s00ce_1390;
+void __fastcall FUN_00ce0f70(cTribePlanData_s00ce_1390 *);
+struct cTribePlanConfiguration_s00ce_2330;
+namespace SP { cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int); }
+struct Tribe;
+bool __fastcall FUN_00c8e850(Tribe *);
+bool __fastcall FUN_00c8e870(Tribe *);
+struct cTribePlannerContext_s00ce_2330;
+unsigned int FindFirstEligiblePlanStep(cTribePlannerContext_s00ce_2330 *, unsigned int, char);
+struct PlannerGroup;
+PlannerGroup * FUN_00ce2c10(PlannerGroup *, PlannerGroup *, PlannerGroup *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // the hash table's operator[]: finds the configuration for a key, inserting a default one when it is missing
 struct PlanConfigTable {
@@ -1506,24 +1523,38 @@ struct PlanConfigPair {
     uint32_t mKey;                  // +0x00
     PlanEntry mValue;               // +0x04
 };
+struct il2c_fr0_s00ce0ed0 {
+    int v_l152;
+    char pad0[8];
+    int v_l140;
+    int v_l136[17];
+    int v_l68[17];
+};
+struct il2c_vc0_s00ce0ed0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00ce0bf0_s00ce0ed0 { void FUN_00ce0bf0(unsigned int, unsigned int); };
+struct C_00ce0c50_s00ce0ed0 { void FUN_00ce0c50(unsigned int, unsigned int, unsigned int); };
 // @ 0x00ce0ed0
 uint32_t* __fastcall FUN_00ce0ed0(PlanConfigTable* pTable, int iUnused, const uint32_t* pKey)
 {
-    uint32_t* pFound;
-    FUN_00ce0bf0(pTable, 0, &pFound, pKey);
-    if (pFound != (uint32_t*)pTable->mpBuckets[pTable->mBucketCount])
-        return pFound + 1;
-
-    PlanEntry entry;
-    PlanConfigPair pair;
-    pair.mKey = *pKey;
-    pair.mValue.Assign(&entry);
-    pFound = (uint32_t*)((uint32_t)pFound & 0xffffff00u);
-    FUN_00ce0c50(pTable, 0, &pFound, &pair, (uint32_t)pFound);
-    uint32_t* pResult = pFound + 1;
-    if (pair.mValue.mpObject)
-        (*(void (__thiscall**)(void*))(*(int*)pair.mValue.mpObject + 4)) (pair.mValue.mpObject);
-    return pResult;
+    il2c_fr0_s00ce0ed0 fr0;
+    ((C_00ce0bf0_s00ce0ed0*)pTable)->FUN_00ce0bf0((unsigned int)((int)&fr0.v_l152), (unsigned int)pKey);
+    int t1011 = fr0.v_l152;
+    if (t1011 != *(int*)((char*)(*(int*)&pTable->mpBuckets) + (pTable->mBucketCount)*4)) {
+        return (uint32_t*)(t1011 + 4);
+    }
+    (fr0.v_l68[16]) = 0;
+    fr0.v_l140 = *(int*)(char*)pKey;
+    ((PlanEntry*)((int)&fr0.v_l136))->Assign((PlanEntry const *)((int)&fr0.v_l68));
+    *(unsigned char*)&(fr0.v_l152) = 0;
+    ((C_00ce0c50_s00ce0ed0*)pTable)->FUN_00ce0c50((unsigned int)((int)&fr0.v_l152), (unsigned int)((int)&fr0.v_l140), (unsigned int)fr0.v_l152);
+    int t1029 = (fr0.v_l136[16]);
+    int t1030 = fr0.v_l152 + 4;
+    if (t1029 != 0) {
+        ((il2c_vc0_s00ce0ed0*)t1029)->s1();
+    }
+    return (uint32_t*)t1030;
 }
 
 // @ 0x00ce0f70
@@ -2290,7 +2321,7 @@ extern "C" bool FUN_00ce2330(cTribePlannerContext_s00ce2330_lift* pContext, uint
     return false;
 }
 
-// helpers of cTribePlanner::Write below (addresses in the comments)
+// helpers of cTribePlanner::Write and Read below (addresses in the comments)
 extern char DAT_01581000;               // 0x01581000 the planner's own fields
 // the steps' own fields are g_01580de0
 class cVarListSerializer_s00ce2420 {
@@ -2300,57 +2331,6 @@ public:
 private:
     uint8_t mPad[0xa14];
 };
-struct cBehaviorTreeData_s00ce2420 { void Write(int* pSerializer); };  // 0x00bc9a80
-struct cTribePlanner_s00ce2420 {
-    void* mpVtable[3];                                  // +0x00
-    uint8_t mbPaused;                                   // +0x0c
-    uint8_t mPad0d[3];
-    cBehaviorTreeData_s00ce2420* mpBehaviorTreeData;    // +0x10
-    PlannerGroup* mpPlansBegin;                         // +0x14
-    PlannerGroup* mpPlansEnd;                           // +0x18
-    PlannerGroup* mpPlansCapacity;                      // +0x1c
-};
-// @ 0x00ce2420
-unsigned char cTribePlanner_Write_s00ce2420(cTribePlanner_s00ce2420* pThis, int* pSerializer)
-{
-    ISerializer* pSer = (ISerializer*)pSerializer;
-    uint32_t uVersion = 0x9098aeb2;
-    EA::IO::WriteUint32((EA::IO::IStream*)pSer->GetIO()->GetStream(), &uVersion, 1, 0);
-
-    cVarListSerializer_s00ce2420 varList;
-    varList.ctor(pThis, &DAT_01581000, 0x1a80d26);
-    unsigned char bResult = varList.Serialize(pSerializer);
-
-    if (pThis->mpBehaviorTreeData)
-        pThis->mpBehaviorTreeData->Write(pSerializer);
-
-    uint32_t uGroupCount = (uint32_t)(pThis->mpPlansEnd - pThis->mpPlansBegin);
-    EA::IO::WriteUint32((EA::IO::IStream*)pSer->GetIO()->GetStream(), &uGroupCount, 1, 0);
-
-    PlannerGroup* pGroup = pThis->mpPlansBegin;
-    PlannerGroup* pGroupEnd = pThis->mpPlansEnd;
-    if (pGroup != pGroupEnd) {
-        do {
-            uint32_t uPlanType = pGroup->mPlanType;
-            uint32_t uStepCount = (uint32_t)(pGroup->mSteps.mpEnd - pGroup->mSteps.mpBegin);
-            EA::IO::WriteUint32((EA::IO::IStream*)pSer->GetIO()->GetStream(), &uPlanType, 1, 0);
-            EA::IO::WriteUint32((EA::IO::IStream*)pSer->GetIO()->GetStream(), &uStepCount, 1, 0);
-            if (uStepCount != 0) {
-                cTribePlanData_s00ce_2330* pStep = pGroup->mSteps.mpBegin;
-                cTribePlanData_s00ce_2330* pStepEnd = pGroup->mSteps.mpEnd;
-                do {
-                    cVarListSerializer_s00ce2420 stepList;
-                    stepList.ctor(pStep, &g_01580de0, 0x1a80d26);
-                    stepList.Serialize(pSerializer);
-                    ++pStep;
-                } while (pStep != pStepEnd);
-            }
-            ++pGroup;
-        } while (pGroup != pGroupEnd);
-    }
-    return bResult;
-}
-
 // @ 0x00ce23b0
 wchar_t const * SP::cTribePlanner::GetStatString(SP::cGonzagoSimulator::eStatStringType nWhich)
 {
@@ -4477,53 +4457,73 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
     PlanInsert::DoInsertValues((PlanInsert::PlanGroupVector*)this, (PlanInsert::PlanGroup*)pPos, nCount, *(const PlanInsert::PlanGroup*)pValue);
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" void __cdecl FUN_00ce2c10(...);
+struct C_00ce4c40_s00ce5e90 { void FUN_00ce4c40(unsigned int); };
+struct il2c_m1_00ce5e90 {
+    __forceinline void f_s00ce5e90() {
+        int t1072;
+        t1072 = (int)(*(int*)((char*)this));
+        if (t1072 != (int)0) {
+            operator delete[]((void *)t1072);
+        }
+    }
+};
 // @ 0x00ce5e90
 void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGroup_s00ce_4e10* pValue)
 {
-    PlannerGroupVector* pVec = this;
-    PlannerGroup_s00ce_4e10* pEnd = pVec->mpEnd;
-    if (pEnd != pVec->mpCapacity) {
-        if (pPos <= pValue && pValue < pEnd)
-            ++pValue;
-        if (pEnd) {
-            pEnd->mPlanType = pEnd[-1].mPlanType;
-            ((PlannerGroupVector*)&pEnd->mpStepsBegin)->CopyFrom(
-                (const PlannerGroupVector*)&pEnd[-1].mpStepsBegin);
+    int t1078, t1079;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)pValue;
+        if ((unsigned int)pa8 >= (unsigned int)pPos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
         }
-        FUN_00ce5a40(pPos, pVec->mpEnd - 1, pVec->mpEnd);
-        pPos->mPlanType = pValue->mPlanType;
-        ((PlannerGroupVector*)&pPos->mpStepsBegin)->FUN_00ce5050(
-                     (const PlannerGroupVector*)&pValue->mpStepsBegin);
-        pVec->mpEnd = pVec->mpEnd + 1;
+        if (t1004 != 0) {
+            *(int*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 24))));
+            ((C_00ce4c40_s00ce5e90*)(((int)(t1004 + 4))))->FUN_00ce4c40((unsigned int)(((int)(t1004 + (-20)))));
+        }
+        int t1014 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00ce5a40)(pPos, (unsigned int)(t1014 + (-24)), t1014);
+        *(int*)(char*)pPos = (int)(((int)(*(int*)pa8)));
+        ((PlannerGroupVector*)(((int)((int)pPos + 4))))->FUN_00ce5050((PlannerGroupVector const *)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 24;
         return;
     }
-
-    uint32_t nNewCapacity = (uint32_t)((char*)pEnd - (char*)pVec->mpBegin) / 0x18;
-    PlannerGroup_s00ce_4e10* pNew = nullptr;
-    if (nNewCapacity == 0) {
-        nNewCapacity = 1;
+    int t1036 = (t1004 - *(int*)t1003) / 24;
+    if (t1036 != 0) {
+        t1078 = t1036 + t1036;
     } else {
-        nNewCapacity *= 2;
+        t1078 = 1;
     }
-    if (nNewCapacity != 0)
-        pNew = (PlannerGroup_s00ce_4e10*)operator new[](nNewCapacity * 0x18, "Simulator", 0, 0,
-                                           kEastlAllocFile, 0xd1);
-    PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
-    PlannerGroup_s00ce_4e10* pMid = (PlannerGroup_s00ce_4e10*)FUN_00ce4e10((const FixEntry*)pOldBegin, (const FixEntry*)pPos, (FixEntry*)(pNew));
-    FUN_00ce2c10((PlannerGroup*)pOldBegin, (PlannerGroup*)pPos, (PlannerGroup*)(pNew));
-    if (pMid) {
-        pMid->mPlanType = pValue->mPlanType;
-        ((PlannerGroupVector*)&pMid->mpStepsBegin)->CopyFrom(
-            (const PlannerGroupVector*)&pValue->mpStepsBegin);
+    if (t1078 != 0) {
+        int t1038 = t1078 + (t1078 * 2);
+        int t1039 = t1038 + t1038;
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        t1079 = (int)operator new[]((unsigned int)t1041, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1079 = 0;
     }
-    PlannerGroup_s00ce_4e10* pOldEnd = pVec->mpEnd;
-    void* pTail = FUN_00ce4e10((const FixEntry*)pPos, (const FixEntry*)pOldEnd, (FixEntry*)(pMid + 1));
-    FUN_00ce2c10((PlannerGroup*)pPos, (PlannerGroup*)pOldEnd, (PlannerGroup*)(pMid + 1));
-    if (pVec->mpBegin)
-        operator delete[](pVec->mpBegin);
-    pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
-    pVec->mpBegin = pNew;
-    pVec->mpCapacity = (PlannerGroup_s00ce_4e10*)((char*)pNew + nNewCapacity * 0x18);
+    int t1048 = *(int*)t1003;
+    int t1052 = (int)((int(__cdecl*)(...))&FUN_00ce4e10)(t1048, pPos, t1079);
+    FUN_00ce2c10((PlannerGroup *)((PlannerGroup *)t1048), (PlannerGroup *)((PlannerGroup *)pPos), (PlannerGroup *)((PlannerGroup *)t1079));
+    if (t1052 != 0) {
+        *(int*)t1052 = (int)(((int)(*(int*)(char*)pValue)));
+        ((C_00ce4c40_s00ce5e90*)(((int)(t1052 + 4))))->FUN_00ce4c40((unsigned int)((int)pValue + 4));
+    }
+    int t1065 = t1052 + 24;
+    int t1064 = *(int*)((char*)t1003 + 4);
+    int t1077 = (int)((int(__cdecl*)(...))&FUN_00ce4e10)(pPos, t1064, t1065);
+    FUN_00ce2c10((PlannerGroup *)((PlannerGroup *)pPos), (PlannerGroup *)((PlannerGroup *)t1064), (PlannerGroup *)((PlannerGroup *)t1065));
+    ((il2c_m1_00ce5e90*)t1003)->f_s00ce5e90();
+    *(int*)t1003 = t1079;
+    *(int*)((char*)t1003 + 4) = t1077;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1079 + ((t1078 + (t1078 * 2)) * 8))));
 }
 
 // @ 0x00ce5ff0
@@ -4826,6 +4826,7 @@ struct cTribePlannerSerializable_s00ce63f0 {
     Tribe_s00ce6260*   mpTribe;                  // +0x74
 
     __forceinline TribePlanner_s00ce6260* GetPlanner() { return (TribePlanner_s00ce6260*)((char*)this - 8); }
+    bool Write(int* pSerializer);
     bool Read(int* pSerializer);
 };
 
@@ -4863,6 +4864,111 @@ bool cTribePlannerSerializable_s00ce63f0::Read(int* pSerializer)
     }
     mWeights.resize(12);
     planner->Attach(mpTribe, true);
+    return result;
+}
+
+// ---- 0x00ce2420: the write half
+// The citizens that carry out a plan step.
+struct PlanWorkerRef {                              // EA::AutoRefCount<cSPCreatureCitizen>
+    cCitizen* mpObject;
+    ~PlanWorkerRef() { if (mpObject) ((IPlanRef*)mpObject)->Release(); }
+    operator cCitizen*() const { return mpObject; }
+};
+struct CopyImpl {
+    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);   // 0x006782c0
+};
+namespace SP { void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl* pred)(void*)); }   // 0x00c6ae70 eastl::remove_copy_if
+static __forceinline bool CanWork(cCitizen* pWorker)
+{
+    uint64_t u;
+    return pWorker != 0
+           && !((IBool11*)pWorker)->IsBusy()
+           && pWorker->mByte135 != 0
+           && pWorker->mByteB5e == 0
+           && (u = *(const uint64_t*)&pWorker->mpAIFlags->mFlags1cc & 0x2000000ULL,
+               (uint32_t)(u >> 32) == 0 && (uint32_t)u == 0);
+}
+struct GO_00bc9a80 { void Serialize_00bc9a80(void* stream); };  // 0x00bc9a80, defined in SPAIHelpers.cpp
+// 0x00cdfe40, which _at_00cdfe40.cpp has out of line; its body is here too because the search below inlines it.
+inline bool __cdecl FUN_00cdfe40(cCitizen* pWorker) { return !CanWork(pWorker); }
+
+struct PlanWorkerVector {
+    PlanWorkerRef* mpBegin;
+    PlanWorkerRef* mpEnd;
+    PlanWorkerRef* begin() { return mpBegin; }
+    PlanWorkerRef* end() { return mpEnd; }
+    static __forceinline PlanWorkerRef* copy(PlanWorkerRef* first, PlanWorkerRef* last, PlanWorkerRef* result)
+    {
+        return (PlanWorkerRef*)CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)first,
+            (const EA::AutoRefCount<EA::COM::IUnknown32>*)last, (EA::AutoRefCount<EA::COM::IUnknown32>*)result);
+    }
+    static void destroy(PlanWorkerRef* first, PlanWorkerRef* last)
+    {
+        for (; first < last; ++first)
+            first->~PlanWorkerRef();
+    }
+    static __forceinline PlanWorkerRef* remove_if(PlanWorkerRef* first, PlanWorkerRef* last, bool (__cdecl* predicate)(cCitizen*))
+    {
+        for (; first != last; ++first) {
+            if (predicate(*first))
+                break;
+        }
+        if (first != last) {
+            PlanWorkerRef* i = first;
+            return (PlanWorkerRef*)SP::FUN_00c6ae70((void**)++i, (void**)last, (void**)first, (char (__cdecl*)(void*))predicate);
+        }
+        return first;
+    }
+    __forceinline PlanWorkerRef* erase(PlanWorkerRef* first, PlanWorkerRef* last)
+    {
+        PlanWorkerRef* const position = copy(last, mpEnd, first);
+        destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+};
+static __forceinline void WriteUint32_s00ce2420(EA::IO::IStream* target, uint32_t value)
+{
+    EA::IO::WriteUint32(target, &value, 1, 0);
+}
+static __forceinline void WriteUint32_s00ce2420(ISerializer* stream, uint32_t value)
+{
+    WriteUint32_s00ce2420((EA::IO::IStream*)stream->GetIO()->GetStream(), value);
+}
+struct WritablePlanStep : cTribePlanData_s00ce_2330 {
+    PlanWorkerVector& Workers() { return (PlanWorkerVector&)mWorkers; }
+    // Drops the workers that can no longer work, then writes the step's own fields.
+    __forceinline void Write(ISerializer* stream)
+    {
+        PlanWorkerRef* const newEnd = PlanWorkerVector::remove_if(Workers().begin(), Workers().end(), FUN_00cdfe40);
+        Workers().erase(newEnd, Workers().end());
+        SP::cVarListSerializer varList(this, (SP::cDataSerializerGeneric*)&g_01580de0, 0x1a80d26);
+        varList.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+    }
+};
+
+// @ 0x00ce2420
+bool cTribePlannerSerializable_s00ce63f0::Write(int* pSerializer)
+{
+    ISerializer* const stream = (ISerializer*)pSerializer;
+    WriteUint32_s00ce2420(stream, 0x9098aeb2);
+
+    SP::cVarListSerializer varList(GetPlanner(), (SP::cDataSerializerGeneric*)&DAT_01581000, 0x1a80d26);
+    const bool result = varList.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+    ((GO_00bc9a80*)mpBehaviorTreeData)->Serialize_00bc9a80(stream);
+
+    WriteUint32_s00ce2420(stream, (uint32_t)(mPlans.mpEnd - mPlans.mpBegin));
+    for (PlannerGroup* it = (PlannerGroup*)mPlans.mpBegin, *itEnd = (PlannerGroup*)mPlans.mpEnd; it != itEnd; ++it) {
+        const uint32_t planType = it->mPlanType;
+        const uint32_t stepCount = (uint32_t)(it->mSteps.mpEnd - it->mSteps.mpBegin);
+        WriteUint32_s00ce2420(stream, planType);
+        WriteUint32_s00ce2420(stream, stepCount);
+        if (planType != 0) {
+            for (uint32_t i = 0; i < stepCount; ++i)
+                ((WritablePlanStep&)it->mSteps.mpBegin[i]).Write(stream);
+        }
+    }
     return result;
 }
 // ---- items of slice s00ce6260 end

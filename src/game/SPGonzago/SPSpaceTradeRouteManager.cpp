@@ -713,12 +713,13 @@ __declspec(noinline) cRouteNode** cTradeRouteTree::DoInsertValue(cRouteNode** pp
     return ppOut;
 }
 
+extern "C" unsigned char g_01499a3c[];
 // @ 0x01038250
 void cSpaceTradeRouteManager::Destroy()
 {
-    mpVtable = (void*)0x1499a3c;
-    cRBNodeBase* pRoot = mRoutes.mAnchor.mpNodeParent;
-    mRoutes.erase(pRoot);
+    *(int*)&mpVtable = (int)g_01499a3c;
+    int t1002 = (int)this + 4;
+    ((cTradeRouteTree*)t1002)->erase((cRBNodeBase *)((unsigned int)*(int*)((char*)t1002 + 12)));
 }
 
 // @ 0x01038270
@@ -1491,6 +1492,12 @@ SP::cSpaceTradeRouteManager::cSpaceTradeRouteManager()
     TradeRouteMap_s01038410* const routes = (TradeRouteMap_s01038410*)&mTradeRoutes;
     routes->TradeRouteMap_s01038410::TradeRouteMap_s01038410();
     mLastStarID = 0;
+}
+
+// @ 0x010390a0 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
+SP::cSpaceTradeRouteManager::~cSpaceTradeRouteManager()
+{
+    ((TradeRouteMap_s01038410*)&mTradeRoutes)->~TradeRouteMap_s01038410();
 }
 
 // @ 0x010390d0

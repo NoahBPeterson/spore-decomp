@@ -4,6 +4,8 @@
 ../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ?Destroy@SharedPointer_s0093_b9e0@IO@EA@@QAEPAXE@Z  0093bd90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ?FUN_0093bde0@@YIXPAVMemoryStreamOps@IO@EA@@@Z  0093bde0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ?Attach@MemoryStreamOps@IO@EA@@QAE_NPAXI@Z  0093bf70  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ?Grow@MemoryStream_s0093_b9e0@IO@EA@@QAE_NI@Z  0093c000  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ?SetPosition@MemoryStream_s0093_b9e0@IO@EA@@UAE_NHH@Z  0093c0c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ?SetSizeEx@MemoryStream_s0093_b9e0@IO@EA@@QAE_NI@Z  0093c130  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ??0MemoryStreamOps@IO@EA@@QAE@PAX0H@Z  0093c270  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamMemory.cpp  ??0MemoryStream_s0093_b9e0@IO@EA@@QAE@PAXIEH0H@Z  0093c2c0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

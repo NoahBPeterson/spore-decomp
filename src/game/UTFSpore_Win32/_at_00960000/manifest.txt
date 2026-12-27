@@ -2,6 +2,7 @@
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?f@S962d10@@QAEXXZ  00962d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?f@BlobObj@@QAE_NXZ  00962da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?f@S962f00@@QAEXXZ  00962f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00960000.cpp  ?FadeEffect_Ctor@@YIPAXPAX@Z  00963db0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?AllocBlock@S_967690@@QAEXXZ  00967690  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?AllocBlock@S_9676f0@@QAEXIPBD@Z  009676f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?AllocBlock@S_967770@@QAEII@Z  00967770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

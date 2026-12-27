@@ -7,6 +7,7 @@
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetIdentityNodes@@YAXPAXPAUControllerFormat@oldanimation@rw@@IH@Z  0075a980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?RecalcWeights@cMultiBlender@SP@@QAEXXZ  0075ac40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?ResetAll@cMultiBlender@SP@@QAEXXZ  0075b410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?AddTimeAll@cMultiBlender@SP@@QAEHM@Z  0075b440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?GetMySizeThis@cMultiBlender@SP@@QAEPAXXZ  0075b4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetAnimTime@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@M@Z  0075b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetWeight@cMultiBlender@SP@@QAEXPAVKeyframeAnimation@oldanimation@rw@@M@Z  0075b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

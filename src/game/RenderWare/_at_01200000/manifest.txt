@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/RenderWare/_at_01200000.cpp  ?InitFixupTable@@YAHPAUFixupTable@@PAUArenaCtx@@@Z  01200ee0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?FixupCallback@@YAHHPAUFixup4@@@Z  01200f80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?RebaseOneReversed@@YAPAUBase20Ctx@@PAHPAU1@@Z  01200fb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?RebaseDeltaFrom@@YAXPAH0@Z  01200fd0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

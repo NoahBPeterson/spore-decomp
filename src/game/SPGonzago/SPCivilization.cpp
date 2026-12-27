@@ -173,6 +173,7 @@ struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
 };
 struct cCity_s00bd_91e0 : cCity_s00bd_81d0 {  // defined in SPGonzago/SPCity.cpp
     bool HasTradePartner(unsigned int);  // 0x00bd9260
+    int IsCultureActive();
 };
 struct Vec3_s00bdca30;
 struct cCity_s00bdca30 : cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
@@ -1131,20 +1132,31 @@ int cCivilization::FUN_00bf0cf0(int continent, int flag, int zero)
 {
     return FUN_00bf0c60(continent, flag, zero, 1);
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
 
+struct il2c_vc0_s00bf0d10 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
 // @ 0x00bf0d10
 int cCivilization::FUN_00bf0d10(cNounEntity* v)
 {
-    cNounEntity** it = mVehiclesBegin;
-    cNounEntity** end = mVehiclesEnd;
-    int count = 0;
-    while (it != end) {
-        cNounEntity* veh = *it;
-        volatile int x = Slot08(&v->mSpatial120);
-        if (((int)((::CStub*)veh)->GetChaseTarget()) == x) ++count;
-        ++it;
+    int t1021;
+    int t1018;
+    int t1002 = *(int*)&mVehiclesEnd;
+    int t1004 = *(int*)&mVehiclesBegin;
+    int t7 = 0;
+    if (t1004 != t1002) {
+        do {
+            int t1012 = *(int*)(char*)t1004;
+            if ((int)((CStub*)t1012)->GetChaseTarget() == (int)((il2c_vc0_s00bf0d10*)((int)v + 288))->s2()) {
+                t7 = t7 + 1;
+            }
+            t1004 = t1004 + 4;
+        } while (t1004 != t1002);
     }
-    return count;
+    return t7;
 }
 
 // @ 0x00bf0db0
@@ -1189,43 +1201,74 @@ int cCivilization::FUN_00bf0f10()
 // @ 0x00bf0f40
 __declspec(noinline) int cCivilization::FUN_00bf0f40()
 {
-    int n = (int)mCitiesEnd - (int)mCitiesBegin;
-    if (n & 0xfffffffc) {
-        cNounEntity* c = *mCitiesBegin;
-        if (c != 0) {
-            switch (((cCity_s00bd_81d0*)c)->GetVehicleSpecialty()) {
-            case 0: return 0;
-            case 1: return 2;
-            case 2: return 1;
-            default: return -1;
+    char* il2c_v0;
+    int t1001;
+    il2c_v0 = (char*)this + 156;
+    if (((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) & (-4)) != 0) {
+        int t1004 = *(int*)(*(int*)&mCitiesBegin);
+        if (t1004 != 0) {
+            switch ((unsigned int)(((int)((cCity_s00bd_81d0*)t1004)->GetVehicleSpecialty()))) {
+              default:
+                return (-1);
+              case 2:
+                return 1;
+              case 1:
+                return 2;
+              case 0:
+                break;
             }
         }
     }
     return 0;
 }
 
+struct il2c_vc0_s00bf0f90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int);
+};
+struct il2c_vc1_s00bf0f90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_gm2_s00bf0f90 { void m(unsigned int); };
+typedef void (il2c_gm2_s00bf0f90::*il2c_gp2_s00bf0f90)(unsigned int);
+struct il2c_gm3_s00bf0f90 { void m(unsigned int); };
+typedef void (il2c_gm3_s00bf0f90::*il2c_gp3_s00bf0f90)(unsigned int);
+extern "C" unsigned char g_01654c04[];
+struct C_00b5f950_s00bf0f90 { void FUN_00b5f950(unsigned int); };
 // @ 0x00bf0f90
 void cCivilization::UpdateCityMusicPosition()
 {
-    void* sys = GetSystemAT();
-    if (mpCityMusic == 0) return;
-    if (mCitiesBegin == mCitiesEnd) return;
-    if (sys == 0) return;
-
-    const Vector3* p = (const Vector3*)((VFP)((*(void***)sys)[0x10 / 4]))(sys);
-    Vector3 pos;
-    pos.x = p->x;
-    pos.y = p->y;
-    pos.z = p->z;
-
-    ((ThisCall*)&mp454)->FUN_00b5f950(((CStub*)this)->FUN_00befee0((float*)&pos, 0));
-    Obj454* o = (Obj454*)mp454;
-    if (o == 0) return;
-
-    CityMusic* mus = (CityMusic*)mpCityMusic;
-    mus->v30((void*)GetPos(&o->mSpatial120));
-    if (SP::GetCurrentGameMode() == SP::kCivMode)
-        mus->v2c(Slot08(&o->mSpatial120));
+    int v_l12[3];
+    int t1036;
+    int t1003 = (int)GetSystemAT();
+    if (mpCityMusic != 0) {
+        if (mCitiesBegin != mCitiesEnd) {
+            if (t1003 != 0) {
+                int t1011 = (int)((il2c_vc0_s00bf0f90*)t1003)->s4(0);
+                *(float*)&v_l12[0] = *(float*)(char*)t1011;
+                *(float*)&v_l12[1] = *(float*)((char*)t1011 + 4);
+                *(float*)&v_l12[2] = *(float*)((char*)t1011 + 8);
+                int t1019 = (int)this + 1108;
+                int t1020 = (int)((CStub*)this)->FUN_00befee0((float *)((unsigned int)&v_l12), 0);
+                ((C_00b5f950_s00bf0f90*)t1019)->FUN_00b5f950(t1020);
+                int t1027 = *(int*)(char*)t1019;
+                if (t1027 != 0) {
+                    int t1035 = *(int*)(char*)mpCityMusic + 48;
+                    int t1040 = *(int*)&mpCityMusic;
+                    (((il2c_gm2_s00bf0f90*)t1040)->*(*(il2c_gp2_s00bf0f90*)&(*(int*)t1035)))((unsigned int)(((il2c_vc1_s00bf0f90*)((t1027 + 288)))->s11()));
+                    if ((int)SP::GetCurrentGameMode() == (int)g_01654c04) {
+                        int t1047 = *(int*)&mpCityMusic;
+                        int t1050 = *(int*)(char*)t1047 + 44;
+                        int t1051 = (int)((cCity_s00bd_91e0*)*(int*)(char*)t1019)->IsCultureActive();
+                        (((il2c_gm3_s00bf0f90*)t1047)->*(*(il2c_gp3_s00bf0f90*)&(*(int*)t1050)))((unsigned int)(((int)((unsigned char)t1051))));
+                    }
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00bf1070

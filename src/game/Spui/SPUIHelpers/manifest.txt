@@ -23,10 +23,12 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_GetMainWindowArea@@YAPAUWindowAreaVec4@@PAU1@@Z  00805ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _GetImageFromLayout_008061c0  008061c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateImageFromResource@@YAXHHHPAPAXDHH@Z  00806320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?CreateDefaultWindow@@YAPAUUIWindowInterface@@PAU1@@Z  00806370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _CreateButtonWithDrawable  00806780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetWindowDrawableImage@@YAPAXPAUUIWindowInterface@@H@Z  008067f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _GetWindowIconImage  00806880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SetWindowImageFromLayout@@YADPAUUIWindowInterface@@PAVcSPUILayout@@HH@Z  00806a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SetWindowIconImage@@YADPAUUIWindowInterface@@HPAX@Z  00806aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetWindowLocation@@YA?AUcVec2@@PAUUIWindowInterface@@@Z  00806c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _Pollinator_00806d10  00806d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SetWindowShaderCallback@@YAEPAUUIWindowInterface@@PAUShaderCallbackCtx@@@Z  00806db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -66,6 +68,8 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?set8a0@@YAXI@Z  00809950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?HasActiveModalWindow@@YAHXZ  00809970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?EndModal@SPUIHelpers@@YA_NPAVIWindow@UTFWin@EA@@H_N@Z  00809c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?FUN_00809e40@@YIXPAUHelperObj@@@Z  00809e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?OnEndModal@cModalCallbackProxy@@UAEXPAUUIWindowInterface@@PAX@Z  00809f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?DeleteThis@Holder@@QAEPAU1@E@Z  00809fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetScrollOffset@SFV@@QAEMXZ  0082a4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateFromName@SFV@@QAE_NPBG_N1@Z  0082aa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

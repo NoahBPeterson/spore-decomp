@@ -568,18 +568,30 @@ PageRecord* __fastcall CopyCtorPageRecord(PageRecord* self, int /*unused*/, cons
     return self;
 }
 
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x0076d9e0
 bool cRTTManager::ReleasePage(int index, void* arg)
 {
-    if (index >= 0 && index < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
-        PageInfo* p = mTexturePages.mBegin + index;
-        if (p->mRefCount > 0) {
-            ((::C20Obj*)p)->Reap((int)(arg));
-            --p->mRefCount;
-            return true;
+    bool t1034;
+    if ((int)(hs_bind(index)) >= 0) {
+        if ((int)index < ((((int)(*(int*)((char*)this + 28))) - *(int*)((char*)this + 24)) / 60)) {
+            int t1019 = ((int)(*(volatile int*)((char*)this + 24))) + ((int)(((int)(((int)index * 16) - (int)index)) * 4));
+            if (*(int*)((char*)t1019 + 52) <= 0) {
+                t1034 = false;
+                return t1034;
+            }
+            ((C20Obj*)t1019)->Reap((int)arg);
+            int t1026 = (int)index;
+            *(int*)((char*)(((int)(*(int*)((char*)this + 24)))) + (((int)((t1026 * 16) - (int)index)))*4 + 52) -= 1;
+        } else {
+            t1034 = false;
+            return t1034;
         }
+    } else {
+        t1034 = false;
+        return t1034;
     }
-    return false;
+    return true;
 }
 
 // @ 0x0076da50
@@ -633,13 +645,20 @@ void* cRTTManager::GetTextureHandle(int i, int)
     return t->mRaster;
 }
 
+struct il2c_vr_s0076dbb0 { __forceinline int d4_s0076dbb0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0076dbb0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0076dbb0
 void* cRTTManager::GetTexture(int i, int)
 {
-    if (i < 0) return 0;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return 0;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return 0;
-    return mTexturePages.mBegin[i].mTexture;
+    int t1004;
+    if ((int)i >= 0) {
+        if ((int)i < ((((il2c_vr_s0076dbb0*)((char*)this + 24))->d4_s0076dbb0()) / 60)) {
+            int t1019 = *(int*)((char*)this + 24) + ((((int)i * 16) - (int)i) * 4);
+            if (*(int*)((char*)t1019 + 52) > 0) {
+                return (void*)*(int*)((char*)t1019 + 56);
+            }
+        }
+    }
+    return (void*)0;
 }
 
 struct SpriteRect { int left, top, right, bottom; SpriteRect() {} SpriteRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} SpriteRect& operator=(const SpriteRect& x) { left = x.left; top = x.top; right = x.right; bottom = x.bottom; return *this; } };
@@ -658,27 +677,44 @@ bool cRTTManager::GetRect(int i, int sub, int* out)
     return false;
 }
 
+struct il2c_vr_s0076dc70 { __forceinline int d4_s0076dc70() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0076dc70() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0076dc70
 bool cRTTManager::GetRectSizes(int i, int sub, int* a, int* b, int* c, int* d)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    int* src = (int*)((char*)mTexturePages.mBegin[i].mData + sub * 0x20);
-    *a = src[0]; *b = src[1]; *c = src[2] - src[0]; *d = src[3] - src[1];
-    return true;
+    int t1004;
+    if ((int)i >= 0) {
+        if ((int)i < ((((il2c_vr_s0076dc70*)((char*)this + 24))->d4_s0076dc70()) / 60)) {
+            int t1018 = *(int*)((char*)this + 24) + ((((int)i * 16) - (int)i) * 4);
+            if (*(int*)((char*)t1018 + 52) > 0) {
+                int t1022 = ((int)sub * 32) + *(int*)t1018;
+                int t1023 = *(int*)t1022;
+                int t1024 = *(int*)((char*)t1022 + 4);
+                int t1025 = *(int*)((char*)t1022 + 8);
+                int t1026 = *(int*)((char*)t1022 + 12);
+                *(int*)(char*)a = t1023;
+                *(int*)(char*)b = t1024;
+                *(int*)(char*)c = (t1025 - t1023);
+                *(int*)(char*)d = (t1026 - t1024);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x0076dcf0
 bool cRTTManager::GetAB(int i, int, int* a, int* b)
 {
-    if (i >= 0 && i < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
-        _ReadWriteBarrier();
-        if (mTexturePages.mBegin[i].mRefCount > 0) {
-            *a = mTexturePages.mBegin[i].mA;
-            _ReadWriteBarrier();
-            *b = mTexturePages.mBegin[i].mB;
-            return true;
+    if ((int)i >= 0) {
+        int t1013 = (*(int*)((char*)this + 28) - *(int*)((char*)this + 24)) / 60;
+        if ((int)i < t1013) {
+            int t1019 = (((int)i * 16) - (int)i) * 4;
+            int t1020 = ((int)(*(int*)((char*)this + 24))) + t1019;
+            if (*(int*)((char*)(((int)(((int)(*(int*)((char*)this + 24))) + t1019))) + 52) > 0) {
+                *(int*)(char*)a = (int)(((int)(*(int*)((char*)t1020 + 44))));
+                *(int*)(char*)b = (int)(((int)(*(int*)((char*)t1019 + ((int)(*(int*)((char*)this + 24))) + 48))));
+                return true;
+            }
         }
     }
     return false;
@@ -695,21 +731,23 @@ bool cRTTManager::FillSprite(int i, int a, int b)
     return true;
 }
 
+struct il2c_vr_s0076ddb0 { __forceinline int d4_s0076ddb0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0076ddb0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0076ddb0
 bool cRTTManager::FindPage(int a, int b, int c, int* out)
 {
-    unsigned count = (unsigned)(mTexturePages.mEnd - mTexturePages.mBegin);
-    unsigned idx = 0;
-    if (count != 0) {
-        PageInfo* p = mTexturePages.mBegin;
+    int t1003;
+    int t1012 = (((il2c_vr_s0076ddb0*)((char*)this + 24))->d4_s0076ddb0()) / 60;
+    int t1014 = 0;
+    if (t1012 != 0) {
+        int t1019 = ((int)(*(int*)((char*)this + 24))) + 44;
         do {
-            if (p->mRefCount == 0 && p->mA == a && p->mB == b && p->mC == c) {
-                *out = idx;
+            if (*(int*)((char*)t1019 + 8) == 0 && (*(int*)t1019 == (int)a && (*(int*)((char*)t1019 + 4) == (int)b && *(int*)((char*)t1019 - 4) == (int)c))) {
+                *(int*)(char*)out = t1014;
                 return true;
             }
-            ++idx;
-            ++p;
-        } while (idx < count);
+            t1014 = t1014 + 1;
+            t1019 = t1019 + 60;
+        } while ((unsigned int)t1014 < t1012);
     }
     return false;
 }
@@ -992,29 +1030,85 @@ int __cdecl CopyBigRecRange(BigRec* first, BigRec* last, BigRec* out)
     return (int)(size_t)out;
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+struct C_0076e4b0_s0076e900 { void FUN_0076e4b0(unsigned int); };
 // @ 0x0076e900
 void* __cdecl CopyBigRecRange2(void* first_, void* last_, void* out_)
 {
-    BigRec* first = (BigRec*)first_;
-    BigRec* last = (BigRec*)last_;
-    BigRec* out = (BigRec*)out_;
-    for (; first != last; ++first, ++out)
-        *out = *first;
-    return out;
+    int t1023, t1027, t1029, t1032, t1034, t1036;
+    if ((*(int*)&first_) != (int)last_) {
+        do {
+            ((C_0076e4b0_s0076e900*)(((int)((*(int*)&out_)))))->FUN_0076e4b0((unsigned int)((*(int*)&first_)));
+            ((FloatVec*)(((int)((*(int*)&out_) + 20))))->operator=(*(FloatVec const*)(((int)((*(int*)&first_) + 20))));
+            *(int*)((char*)((*(int*)&out_)) + 40) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 40))));
+            *(int*)((char*)((*(int*)&out_)) + 44) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 44))));
+            *(int*)((char*)((*(int*)&out_)) + 48) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 48))));
+            *(int*)((char*)((*(int*)&out_)) + 52) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 52))));
+            int t1020 = *(int*)((char*)((*(int*)&first_)) + 56);
+            int t1021 = *(int*)((char*)((*(int*)&out_)) + 56);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    _InterlockedIncrement((long volatile*)(((int)(t1020 + 8))));
+                }
+                *(int*)((char*)((*(int*)&out_)) + 56) = t1020;
+                if (t1021 != 0) {
+                    int t1025 = t1021 + 8;
+                    _InterlockedDecrement((long volatile*)(t1025));
+                    if (((int)_InterlockedExchangeAdd((long volatile*)(t1025), 0)) < 1) {
+                        _InterlockedIncrement((long volatile*)(t1025));
+                    } else {
+                        _InterlockedExchangeAdd((long volatile*)(t1025), 0);
+                    }
+                }
+            }
+            (*(int*)&first_) = (int)((*(int*)&first_) + 60);
+            (*(int*)&out_) = (int)((*(int*)&out_) + 60);
+        } while ((*(int*)&first_) != (int)last_);
+    }
+    return (void*)((int)((*(int*)&out_)));
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+struct C_0050d4e0_s0076e9b0 { void FUN_0050d4e0(unsigned int); };
+struct C_0076e4b0_s0076e9b0 { void FUN_0076e4b0(unsigned int); };
 // @ 0x0076e9b0
 void* __cdecl CopyBigRecRangeBack(void* first_, void* last_, void* out_)
 {
-    BigRec* first = (BigRec*)first_;
-    BigRec* last = (BigRec*)last_;
-    BigRec* out = (BigRec*)out_;
-    while (first != last) {
-        --first;
-        --out;
-        *out = *first;
+    int t1023, t1027, t1029, t1032, t1034, t1036;
+    if ((*(int*)&last_) != (int)first_) {
+        do {
+            (*(int*)&last_) = (int)((*(int*)&last_) - 60);
+            (*(int*)&out_) = (int)((*(int*)&out_) - 60);
+            ((C_0076e4b0_s0076e9b0*)(((int)((*(int*)&out_)))))->FUN_0076e4b0((unsigned int)((*(int*)&last_)));
+            ((FloatVec*)((C_0050d4e0_s0076e9b0*)(((int)((*(int*)&out_) + 20)))))->operator=(*(FloatVec const*)(((int)((*(int*)&last_) + 20))));
+            *(int*)((char*)((*(int*)&out_)) + 40) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 40))));
+            *(int*)((char*)((*(int*)&out_)) + 44) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 44))));
+            *(int*)((char*)((*(int*)&out_)) + 48) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 48))));
+            *(int*)((char*)((*(int*)&out_)) + 52) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 52))));
+            int t1020 = *(int*)((char*)((*(int*)&last_)) + 56);
+            int t1021 = *(int*)((char*)((*(int*)&out_)) + 56);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    _InterlockedIncrement((long volatile*)(((int)(t1020 + 8))));
+                }
+                *(int*)((char*)((*(int*)&out_)) + 56) = t1020;
+                if (t1021 != 0) {
+                    int t1025 = t1021 + 8;
+                    _InterlockedDecrement((long volatile*)(t1025));
+                    if (((int)_InterlockedExchangeAdd((long volatile*)(t1025), 0)) < 1) {
+                        _InterlockedIncrement((long volatile*)(t1025));
+                    } else {
+                        _InterlockedExchangeAdd((long volatile*)(t1025), 0);
+                    }
+                }
+            }
+        } while ((*(int*)&last_) != (int)first_);
     }
-    return out;
+    return (void*)((int)((*(int*)&out_)));
 }
 
 // @ 0x0076ea60

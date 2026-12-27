@@ -289,31 +289,48 @@ struct cTerrainDistributeCommand {                    // 0x124
     void OnEndBlock(char end);                        // 0x00f63850
     void Execute(cArguments* args);                   // 0x00f63b40
 };
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
 // @ 0x00f62bc0
 void __cdecl SP_WriteLevel(void* writer, const SP::cLevelInfo* level)
 {
-    int v;
-    const int* raw = (const int*)level;
-    v = raw[0]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[1]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[2]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[3]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = raw[4]; EA_IO_WriteUint32(writer, &v, 1, 0);
-    v = (int)level->mEffectInfo.size();
-    EA_IO_WriteUint32(writer, &v, 1, 0);
-    int n = (int)level->mEffectInfo.size();
-    const SP::RunInfo* entry = level->mEffectInfo.mpBegin;
-    while (n > 0) {
-        const int* entryRaw = (const int*)entry;
-        v = entryRaw[0]; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entryRaw[1]; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entryRaw[2]; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entry->mDistributeType; EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entry->mResourceType;   EA_IO_WriteUint32(writer, &v, 1, 0);
-        v = entry->mOverrideSet;    EA_IO_WriteUint32(writer, &v, 1, 0);
-        ++entry;
-        --n;
+    int v_l8;
+    int v_l4;
+    int t1001 = (int)level;
+    *(float*)&(level) = *(float*)t1001;
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 4);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 8);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 12);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(float*)&(level) = *(float*)((char*)t1001 + 16);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    *(int*)&(level) = ((*(int*)((char*)t1001 + 24) - *(int*)((char*)t1001 + 20)) >> 4);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+    int t1039 = (*(int*)((char*)t1001 + 24) - *(int*)((char*)t1001 + 20)) >> 4;
+    if (t1039 > 0) {
+        int t1042 = 0;
+        int t1043 = t1039;
+        do {
+            *(int*)&(level) = *(int*)((char*)t1042 + *(int*)((char*)t1001 + 20));
+            EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&level), 1, 0);
+            *(float*)&(v_l8) = *(float*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 4);
+            EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&v_l8), 1, 0);
+            *(float*)&(v_l4) = *(float*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 8);
+            EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)((unsigned int)&v_l4), 1, 0);
+            *(unsigned char*)&(level) = (unsigned char)(*(unsigned char*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 12));
+            EA::IO::StreamWrite((EA::IO::IStream *)writer, (void const *)((unsigned int)&level), 1);
+            *(unsigned char*)&(level) = (unsigned char)(*(unsigned char*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 13));
+            EA::IO::StreamWrite((EA::IO::IStream *)writer, (void const *)((unsigned int)&level), 1);
+            *(unsigned char*)&(level) = (unsigned char)(*(unsigned char*)((char*)*(int*)((char*)t1001 + 20) + t1042 + 14));
+            EA::IO::StreamWrite((EA::IO::IStream *)writer, (void const *)((unsigned int)&level), 1);
+            t1042 = t1042 + 16;
+            t1043 = t1043 - 1;
+        } while (t1043 != 0);
     }
 }
 
@@ -372,23 +389,60 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0148f288[];
 // @ 0x00f63000
 __declspec(noinline) SP::cTerrainDistributeDescription::cTerrainDistributeDescription()
 {
-    mpVtbl = &g_vtblTerrainDistributeDesc;
-    mRefCount = 0;
-    mFlags = 0;
-    for (int i = 0; i < 5; ++i) {
-        SP::cLevelInfo* l = &mLevelInfo[i];
-        l->mEffectInfo.mpBegin = 0;
-        l->mEffectInfo.mpEnd = 0;
-        l->mEffectInfo.mpCapacity = 0;
-        l->mActiveDist = 0.0f;
-        l->mChildActiveDist = 0.0f;
-        l->mActiveFacing = 1.0f;
-        l->mChildActiveFacing = 0.0f;
-        l->mScale = 0.0f;
-    }
+    int t1001 = (int)this;
+    *(int*)t1001 = (int)g_0148f288;
+    _ReadWriteBarrier();
+    float t1003 = (float)0;
+    float t1004 = (float)(1.0f);
+    int t1005 = 0;
+    *(int*)((char*)t1001 + 4) = t1005;
+    *(int*)((char*)t1001 + 8) = t1005;
+    *(int*)((char*)t1001 + 32) = t1005;
+    *(int*)((char*)t1001 + 72) = t1005;
+    *(int*)((char*)t1001 + 36) = t1005;
+    *(int*)((char*)t1001 + 40) = t1005;
+    *(int*)((char*)t1001 + 76) = t1005;
+    *(int*)((char*)t1001 + 80) = t1005;
+    *(int*)((char*)t1001 + 112) = t1005;
+    *(int*)((char*)t1001 + 116) = t1005;
+    *(int*)((char*)t1001 + 120) = t1005;
+    *(int*)((char*)t1001 + 152) = t1005;
+    *(int*)((char*)t1001 + 156) = t1005;
+    *(int*)((char*)t1001 + 160) = t1005;
+    *(int*)((char*)t1001 + 192) = t1005;
+    *(int*)((char*)t1001 + 196) = t1005;
+    *(float*)((char*)t1001 + 12) = (float)t1003;
+    *(float*)((char*)t1001 + 16) = (float)t1003;
+    *(float*)((char*)t1001 + 20) = (float)t1004;
+    *(float*)((char*)t1001 + 24) = (float)t1003;
+    *(float*)((char*)t1001 + 28) = (float)t1003;
+    *(float*)((char*)t1001 + 52) = (float)t1003;
+    *(float*)((char*)t1001 + 56) = (float)t1003;
+    *(float*)((char*)t1001 + 60) = (float)t1004;
+    *(float*)((char*)t1001 + 64) = (float)t1003;
+    *(float*)((char*)t1001 + 68) = (float)t1003;
+    *(float*)((char*)t1001 + 92) = (float)t1003;
+    *(float*)((char*)t1001 + 96) = (float)t1003;
+    *(float*)((char*)t1001 + 100) = (float)t1004;
+    *(float*)((char*)t1001 + 104) = (float)t1003;
+    *(float*)((char*)t1001 + 108) = (float)t1003;
+    *(float*)((char*)t1001 + 132) = (float)t1003;
+    *(float*)((char*)t1001 + 136) = (float)t1003;
+    *(float*)((char*)t1001 + 140) = (float)t1004;
+    *(float*)((char*)t1001 + 144) = (float)t1003;
+    *(float*)((char*)t1001 + 148) = (float)t1003;
+    *(float*)((char*)t1001 + 172) = (float)t1003;
+    *(float*)((char*)t1001 + 176) = (float)t1003;
+    *(float*)((char*)t1001 + 180) = (float)t1004;
+    *(float*)((char*)t1001 + 184) = (float)t1003;
+    *(float*)((char*)t1001 + 188) = (float)t1003;
+    *(int*)((char*)t1001 + 200) = t1005;
 }
 
 // @ 0x00f63120

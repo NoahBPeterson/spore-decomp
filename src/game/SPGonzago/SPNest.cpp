@@ -21,6 +21,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cSPCreatureAnimal.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cNest.h"
+#include "SP/cStarRecord.h"
+#include "SP/cCityData.h"
 #include "SP/cEgg.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
@@ -46,10 +48,6 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
     bool GetReplacementKey(EA::ResourceMan::Key const&, unsigned int, EA::ResourceMan::Key&);  // 0x004df7d0
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
-}; }
-namespace SP {
-struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
@@ -663,6 +661,7 @@ class cHerd_s00c6_b660 : public HerdGameData
     void SetPosition(const Vec3* pos);  // 0x00c6ba20 (SP::cHerd::SetPosition)
     // 0x00c6bdc0
     Vec3* GetWateringHolePosition();  // 0x00c6bdc0 (SP::cHerd::GetWateringHolePosition)
+    void Shutdown();                 // 0x00c6c8c0 (SP::cHerd::Shutdown)
 
     ISpatial_s00c6_b660* NestSpatial() { return reinterpret_cast<ISpatial_s00c6_b660*>((void*)mpNest); }
     const Vec3* OwnPosition() { return reinterpret_cast<const Vec3*>(this); }
@@ -1716,6 +1715,10 @@ u32 __stdcall SP_CreatePlanetAndSnap(u32 a, u32 b)
     ((cPlanetModel*)SP::PlanetModel())->SnapB(a, b, 0);
     return a;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
 
 // ---- moved from slice s00c69be0 (0x00c69be0)
 namespace mig_c69be0 {
@@ -1742,21 +1745,45 @@ int cNest_be0::WriteAsText(void* pData)
 
 // ---- moved from slice s00c69420 (0x00c69c60, 0x00c69d00)
 namespace mig_c69420 {
+struct il2c_vc0_s00c69c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c69c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_01577a98[];
+struct C_00b18590_s00c69c60 { int FUN_00b18590(unsigned int); };
 // @ 0x00c69c60
 char cSimObject_69420::WriteSimple(void* s)
 {
-    u32_69420 ver;
-    void* x = ((void*(__thiscall*)(void*))VF69420(s, 8))(s);
-    void* (__thiscall* f6)(void*) = (void*(__thiscall*)(void*))VF69420(x, 6);
-    ver = 0x1b92b27;
-    void* w = f6(x);
-    EA::IO::WriteUint32((EA::IO::IStream*)w, &ver, 1, 0);
-    bool ok = ((cGameData_69420*)this)->Write(s) != 0 &&
-              MEMBER69420(SP::cSpatialObject, 0x34)->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)s);
-    SP::cVarListSerializer vl(this, reinterpret_cast<SP::cDataSerializerGeneric*>(g_1577a98), 0x1a80d26);
-    if (ok && vl.Serialize(*(SP::cIObjectDatabaseOStream*)s))
-        return 1;
-    return 0;
+    unsigned char t1030;
+    int v_l2580[645];
+    int t1009 = (int)((il2c_vc0_s00c69c60*)s)->s8();
+    int t1013 = t1009;
+    il2c_vc1_s00c69c60* __restrict rq1 = (il2c_vc1_s00c69c60*)t1009;
+    int v_l2584 = 28912423;
+    int t1015 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)((unsigned int)&v_l2584), 1, 0);
+    do {
+        if ((unsigned char)((int)((C_00b18590_s00c69c60*)(int)this)->FUN_00b18590((unsigned int)s)) != (unsigned char)0) {
+            if ((unsigned char)((int)((SP::cSpatialObject*)((int)this + 52))->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)s)) != (unsigned char)0) {
+                t1030 = 1;
+                break;
+            }
+        }
+        t1030 = 0;
+    } while (0);
+    ((SP::cVarListSerializer*)&v_l2580)->SP::cVarListSerializer::cVarListSerializer((void const *)this, (SP::cDataSerializerGeneric *)g_01577a98, 27790630);
+    if (t1030 != 0) {
+        if ((unsigned char)((int)((SP::cVarListSerializer*)((int)&v_l2580))->Serialize(*(SP::cIObjectDatabaseOStream*)s)) != (unsigned char)0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00c69d00
@@ -2123,17 +2150,23 @@ u8 __fastcall FUN_00c6aa10(void* ecx_this, void* edx)
 }
 }  // namespace SP
 
+struct C_00ba3f90_s00c6aa50 { int FUN_00ba3f90(unsigned int, unsigned int, unsigned int); };
 // @ 0x00c6aa50
 namespace SP {
 bool SP::cNest_s00c6_a550::CanSpawn()
 {
-    cHerd_s00c6_a550* h = (cHerd_s00c6_a550*)mpOwner128;
-    int prof = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-    if (h->mSpeciesKey != (u32)prof && !((cHerd_s00c6_a550*)mpOwner128)->mb191 &&
-        !((cHerd_s00c6_a550*)mpOwner128)->mbEnabled) {
-        void* p = FUN_00b3d4c0((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
-        if (((int(__thiscall*)(void*))FUN_00ba3f90)(p) != 4)
-            return false;
+    int t1002 = (int)this;
+    int t1004 = *(int*)&mpOwner128;
+    if (*(int*)((char*)t1004 + 164) != ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)(int)SP::GetSpeciesManagerInstance())->GetAvatarProfile())) {
+        if (*(unsigned char*)((char*)mpOwner128 + 401) == 0) {
+            if (*(unsigned char*)((char*)mpOwner128 + 400) == 0) {
+                int t1013 = (int)mpOwner128 + 152;
+                int t1018 = (int)((C_00ba3f90_s00c6aa50*)((int)((int(__cdecl*)(...))&FUN_00b3d4c0)()))->FUN_00ba3f90(t1013, 0, 0);
+                if (t1018 != 4) {
+                    return false;
+                }
+            }
+        }
     }
     return true;
 }
@@ -2799,9 +2832,205 @@ bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
     return false;
 }
 
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
+struct CopyImpl {   // UTFSpore_Win32/ealog_imp.cpp
+    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);  // 0x006782c0
+};
+struct V_00b93c60 {                                 // SPGonzago/SPLinkMissingB.cpp
+    __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator);   // 0x00b93c60
+};
+// What Shutdown needs of the herd's members.
+struct HerdNoun {                                // an animal, nest or egg layer as the herd calls it
+    virtual void AddRef();
+    virtual void Release();                      // +0x04
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+    virtual void Slot28(); virtual void Slot2c(); virtual void Slot30(); virtual void Slot34();
+    virtual void Slot38(); virtual void Slot3c(); virtual void Slot40();
+    virtual void RemoveOwner();                  // +0x44
+    virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54();
+    virtual void Slot58(); virtual void Slot5c(); virtual void Slot60(); virtual void Slot64();
+    virtual void Slot68(); virtual void Slot6c(); virtual void Slot70(); virtual void Slot74();
+    virtual void Slot78(); virtual void Slot7c(); virtual void Slot80(); virtual void Slot84();
+    virtual void Slot88(); virtual void Slot8c(); virtual void Slot90(); virtual void Slot94();
+    virtual void Slot98(); virtual void Slot9c(); virtual void SlotA0(); virtual void SlotA4();
+    virtual void SlotA8(); virtual void SlotAc(); virtual void SlotB0(); virtual void SlotB4();
+    virtual void SlotB8(); virtual void SlotBc(); virtual void SlotC0(); virtual void SlotC4();
+    virtual void SetExtinct(bool bExtinct);      // +0xc8
+};
+struct HerdNounRef {                             // EA::AutoRefCount
+    HerdNoun* mpObject;
+    __forceinline ~HerdNounRef() { if (mpObject) mpObject->Release(); }
+    __forceinline HerdNoun* operator->() const { return mpObject; }
+    __forceinline HerdNounRef& operator=(HerdNoun* object)
+    {
+        if (object != mpObject) {
+            HerdNoun* const old = mpObject;
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct HerdNounIterator {                        // eastl::generic_iterator
+    HerdNounRef* mpNoun;
+    __forceinline explicit HerdNounIterator(HerdNounRef* noun) : mpNoun(noun) {}
+};
+struct HerdFalseType { HerdFalseType() {} };
+extern "C" __declspec(noalias) HerdNounIterator UninitCopyRefs_00829110(HerdNounIterator first, HerdNounIterator last,
+    HerdNounIterator dest, HerdFalseType);       // 0x00829110 uninitialized_copy_impl
+struct HerdNounVector {                          // eastl::vector<EA::AutoRefCount>
+    HerdNounRef* mpBegin;
+    HerdNounRef* mpEnd;
+    HerdNounRef* mpCapacity;
+    unsigned char mAllocator[8];
+    HerdNounRef* begin() { return mpBegin; }
+    HerdNounRef* end() { return mpEnd; }
+    static __forceinline void Destroy(HerdNounRef* first, HerdNounRef* last)
+    {
+        for (; first < last; ++first)
+            first->~HerdNounRef();
+    }
+    __forceinline HerdNounRef* erase(HerdNounRef* first, HerdNounRef* last)
+    {
+        typedef EA::AutoRefCount<EA::COM::IUnknown32> Ref;
+        HerdNounRef* const position = (HerdNounRef*)CopyImpl::do_copy((const Ref*)last, (const Ref*)mpEnd, (Ref*)first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void ClearShared() { ((SP::PtrVec_s00c6_c760*)this)->erase((void**)mpBegin, (void**)mpEnd); }
+};
+struct HerdNounList : HerdNounVector {           // a copy of the vector, held while its nouns shut down
+    static __forceinline HerdNounRef* Copy(HerdNounRef* first, HerdNounRef* last, HerdNounRef* dest)
+    {
+        const HerdNounIterator i(UninitCopyRefs_00829110(HerdNounIterator(first), HerdNounIterator(last),
+                                                         HerdNounIterator(dest), HerdFalseType()));
+        return i.mpNoun;
+    }
+    __forceinline HerdNounList(const HerdNounVector& other)
+    {
+        ((V_00b93c60*)this)->init(other.mpEnd - other.mpBegin, (int)&other.mAllocator);
+        mpEnd = Copy(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    __forceinline ~HerdNounList()
+    {
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+template <typename T> struct HerdPlainVector {   // eastl::vector of a trivial type
+    T* mpBegin;
+    T* mpEnd;
+    __forceinline T* erase(T* first, T* last)
+    {
+        memmove(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct FeedingGround {                           // a position, copied as three words
+    int x, y, z;
+    ~FeedingGround() {}
+};
+struct FeedingGroundVector {
+    FeedingGround* mpBegin;
+    FeedingGround* mpEnd;
+    static inline FeedingGround* Copy(FeedingGround* first, FeedingGround* last, FeedingGround* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static inline void Destroy(FeedingGround* first, FeedingGround* last)
+    {
+        for (; first != last; ++first)
+            first->~FeedingGround();
+    }
+    __forceinline FeedingGround* erase(FeedingGround* first, FeedingGround* last)
+    {
+        FeedingGround* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct BabyFollowerNode {
+    BabyFollowerNode* mpNext;
+    BabyFollowerNode* mpPrev;
+    HerdNounRef mValue;
+};
+struct BabyFollowerList {                        // eastl::list whose allocator keeps the freed nodes
+    BabyFollowerNode* mpNext;
+    BabyFollowerNode* mpPrev;
+    u32 mPool[4];
+    BabyFollowerNode* mpFreeNodes;               // +0x18
+    __forceinline void clear()
+    {
+        BabyFollowerNode* node = mpNext;
+        while (node != (BabyFollowerNode*)this) {
+            BabyFollowerNode* const old = node;
+            node = node->mpNext;
+            old->mValue.~HerdNounRef();
+            old->mpNext = mpFreeNodes;
+            mpFreeNodes = old;
+        }
+        mpNext = (BabyFollowerNode*)this;
+        mpPrev = (BabyFollowerNode*)this;
+    }
+};
+
 // @ 0x00c6c8c0
-void __cdecl RemoveOwner()
+void SP::cHerd_s00c6_b660::Shutdown()
 {
+    SP::cGameNounManager* const nouns = SP::NounManager();
+
+    HerdNounList animals((HerdNounVector&)mHerd);
+    for (HerdNounRef* animal = animals.begin(); animal != animals.end(); ++animal)
+        (*animal)->SetExtinct(true);
+    animals.clear();
+    ((HerdNounVector&)mHerd).ClearShared();
+    ((BabyFollowerList&)mBabyFollowers).clear();
+
+    if (mpEggLayer) {
+        ((HerdNounRef&)mpEggLayer)->SetExtinct(true);
+        (HerdNounRef&)mpEggLayer = 0;
+    }
+    if (mpHerdMom) {
+        ((HerdNounRef&)mpHerdMom)->SetExtinct(true);
+        (HerdNounRef&)mpHerdMom = 0;
+    }
+
+    ((HerdPlainVector<u8>&)mLocationStatus).clear();
+    ((HerdPlainVector<int>&)mValidLocations).clear();
+    mbCheckedForForests = false;
+    mCurrentFeedingGrounds = -1;
+    ((FeedingGroundVector&)mFeedingGroundsBegin).clear();
+    mbCheckedForWateringHole = false;
+
+    if (mpNest) {
+        ((HerdNounRef&)mpNest)->RemoveOwner();
+        nouns->RemoveNoun((SP::cGameData*)(void*)mpNest);
+        (HerdNounRef&)mpNest = 0;
+    }
+    // cGameNounManager::GetAvatarHerd: retail folded it with this function (0x00989360)
+    if ((SP::cHerd_s00c6_b660*)((SP::cStarRecord*)nouns)->GetStarterWorldID() == this)
+        nouns->SetAvatarHerd(0);
+
+    HerdNounVector& eggs = (HerdNounVector&)mEggs;
+    for (HerdNounRef* it = eggs.begin(), * const last = eggs.end(); it != last; ++it) {
+        SP::cEgg_s00c6_a550* const egg = (SP::cEgg_s00c6_a550*)it->mpObject;
+        (HerdNounRef&)egg->mpHerd = 0;
+        (HerdNounRef&)egg->mpToHatch = 0;
+        nouns->RemoveNoun((SP::cGameData*)it->mpObject);
+    }
+    eggs.clear();
 }
 
 // @ 0x00c6cbf0
@@ -2811,7 +3040,6 @@ __declspec(noinline) void __cdecl FUN_00c6cbf0()
     _ReadWriteBarrier();
 }
 
-extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
 struct IntVec_s00c6_ce30 {
     int* begin;
     int* end;
@@ -3687,10 +3915,6 @@ using EA::UTFWinControls::IWinText;
 // The egg layer is assigned through the out-of-line AutoRefCount<IWinText>::operator= (0x00b5f950), with which
 // retail's linker folded the creature instance.
 template <> EA::AutoRefCount<IWinText>& EA::AutoRefCount<IWinText>::operator=(IWinText* pObject);
-struct CopyImpl {   // UTFSpore_Win32/ealog_imp.cpp
-    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
-        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);  // 0x006782c0
-};
 struct cCreature_s00c0_2c70 { int GetValue2c70(); };                        // SPGonzago/SmallFunctions.cpp
 struct cEmpire_s00c3_0f90 { int* GetCityKey(); };                           // SPGonzago/SmallFunctions.cpp
 struct Simulator_cCreatureBase { void* GetTargetAsCreature(); };            // SPGonzago/SPCreatureBase.cpp

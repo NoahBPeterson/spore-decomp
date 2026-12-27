@@ -298,87 +298,66 @@ __forceinline void __cdecl FUN_00c495c0(void* self)
 __forceinline void __fastcall Simulator_cGenericPressureEvent_ctor(void* pThis)
 { static_cast<SP::cSPMission*>(pThis)->SP::cSPMission::cSPMission(); }
 
+struct CleanupHolder { void FUN_00b9a630(); };                                                  // 0x00b9a630
+struct V_00d01790 { void f(unsigned int n); };                                                 // 0x00d01790
+struct ArrayElement { };
+typedef void (ArrayElement::*ElementCtorDtor)();
+void __stdcall VectorConstructorIterator(void* p, unsigned int size, int count, ElementCtorDtor ctor);  // 0x00401930
+
+static const int kMaxClueCount = 128;          // 0x0146596c
+static const int kProcNodeCount = 0xc000;
+static const int kProcNodeSize = 0x18;
+
+template <class T> __forceinline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> __forceinline const T& MaxOf(const T& a, const T& b) { return a < b ? b : a; }
+
+// The element constructor clears the first byte of a node; the array constructor takes it as a member function.
+__forceinline ElementCtorDtor ProcNodeConstructor()
+{
+    union {
+        char* (__fastcall* mpFunction)(char*);
+        ElementCtorDtor mpMember;
+    } constructor;
+    constructor.mpFunction = &mig_s00b90480::FUN_00b90720;
+    return constructor.mpMember;
+}
+
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
 {
-    Reset();                                                          // 0xb9a630
+    reinterpret_cast<CleanupHolder*>(this)->FUN_00b9a630();
     mFlag04 = 1;
-    mType00 = g_pAppProperties->GetIntProperty(0x4f421d6);             // 0x6a2660
-    if (mType00 < 0 || mType00 > 2) mType00 = 0;
+    mType00 = g_pAppProperties->GetIntProperty(0x4f421d6);
+    if (mType00 < 0 || mType00 > 2)
+        mType00 = 0;
 
-    mC08.Init(0xc000);                                                // 0xd01790
+    reinterpret_cast<V_00d01790*>(&mC08)->f(kProcNodeCount);
+    unsigned char* nodes = (unsigned char*)operator new[](kProcNodeCount * kProcNodeSize, kProcLevelGenName, 0, 0, 0, 0);
+    if (nodes)
+        VectorConstructorIterator(nodes, kProcNodeSize, kProcNodeCount, ProcNodeConstructor());
+    else
+        nodes = 0;
+    mProc54 = nodes;
+    for (int i = 0; i < kProcNodeCount; i++)
+        mProc54[i * kProcNodeSize] = 0;
 
-    unsigned char* proc = (unsigned char*)operator_new(
-        0x120000, kProcLevelGenName, 0, 0, 0, 0);                     // 0xf473a0
-    if (proc != 0) {
-        FUN_00401930(proc, 0x18, 0xc000, (void*)&mig_s00b90480::FUN_00b90720);       // 0x401930
-    }
-    mProc54 = proc;
-    for (int i = 0; i < 0xc000; i++) {
-        mProc54[i * 0x18] = 0;
-    }
-
-    m24 = (count < 0x80) ? count : kMaxClueCount;
+    m24 = MinOf(kMaxClueCount, count);
     m28 = value;
-
-    float scaled = src->m3c * kI16Scale;
-    int biased = _mm_cvt_ss2si(*(__m128*)&scaled) + 0x8000;
-    m40 = (biased > 0) ? (int)(unsigned short)biased : 0;
+    m40 = (unsigned short)MaxOf(0, SseRoundToInt(src->m3c * 32767.0f) + 0x8000);
     m44 = src->m38;
     m4c = src->m34;
 
-    GenRecord* recA = src->mA08;
-    int size = recA->mSize;
-    m38 = size;
-    m3c = size * size;
-    m48 = (int)(((unsigned)size / (unsigned)(2 * count)) *
-                (unsigned)(size + 1));
+    GenRecord* first = src->mA08;
+    m38 = first->mSize;
+    m3c = m38 * m38;
+    GenRecord* second = src->mB0c;
+    m48 = ((unsigned int)m38 / (unsigned int)(2 * count)) * (m38 + 1);
 
-    if (recA != mRef1c) {
-        recA->mRefCount += 1;
-        GenRecord* old = mRef1c;
-        mRef1c = recA;
-        if (old != 0) {
-            int c = old->mRefCount - 1;
-            old->mRefCount = c;
-            if (c == 0) {
-                old->mRefCount = 1;
-                ((void(__thiscall*)(GenRecord*, int))
-                    old->mVtable[0])(old, 1);
-            }
-        }
-    }
-    GenRecord* recB = src->mB0c;
-    if (recB != mRef20) {
-        if (recB != 0) recB->mRefCount += 1;
-        GenRecord* old = mRef20;
-        mRef20 = recB;
-        if (old != 0) {
-            int c = old->mRefCount - 1;
-            old->mRefCount = c;
-            if (c == 0) {
-                old->mRefCount = 1;
-                ((void(__thiscall*)(GenRecord*, int))
-                    old->mVtable[0])(old, 1);
-            }
-        }
-    }
+    mRef1c = first;
+    mRef20 = second;
     m2c = mRef1c->mValue10;
     m30 = mRef20->mValue10;
-
-    int total = count * count * 6;
-    unsigned bytes = (unsigned)total * 12u;
-    if (bytes / 12u != (unsigned)total) bytes = 0xffffffffu;
-    Elem12* arr = (Elem12*)operator_new(bytes, kProcLevelGenName,
-                                        0, 0, 0, 0);                  // 0xf473a0
-    if (arr != 0) {
-        for (int i = 0; i < total; i++) {
-            arr[i].m00 = 0;
-            arr[i].m04 = 0;
-            arr[i].m08 = kNegOne;
-        }
-    }
-    m34 = arr;
+    m34 = new (kProcLevelGenName, 0, 0, 0, 0) Elem12[count * count * 6];
 }
 
 // @ 0x00c44a20
@@ -660,6 +639,13 @@ void cSPMission::SetEmpire(cEmpire* p)
             VT_04_0(old);
     }
 }
+namespace SP { void * GetCommManager(); }
+struct WStr_s0042_92a0;
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+namespace Ns00aea5d0 { struct SpaceTool { void RemoveByPtr(void *); }; }
+struct WStr_s0042_92a0 { WStr_s0042_92a0 * Append(unsigned short const *, unsigned short const *); };
+namespace SP { struct cAchievementsController { char AwardAchievement(unsigned int); }; }
 
 // @ 0x00c452a0
 __declspec(noinline) cEmpire* cSPMission::GetEmpire()
@@ -990,30 +976,71 @@ EA::ResourceMan::Key_s00c45760 SP::cSPMission_s00c45760::PickRewardTool() const
     return kInvalidToolKey;
 }
 
+struct il2c_vc0_s00c45860 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc1_s00c45860 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc2_s00c45860 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct C_00c451e0_s00c45860 { int FUN_00c451e0(); };
 // @ 0x00c45860
 f32 cSPMission_s00c4_5860::GetRewardRelation()
 {
-    u32 relation = 0;
-    cEntity* owner = (cEntity*)GetOwnerEmpire();
-    if (owner != 0)
-        relation = owner->mRelation;
-    f32 result = 0.0f;
-    if (mpMissionPropList == 0)
-        return result;
-    u32 key = 0x6fa6f0f4;
-    MissionPropList* list = (MissionPropList*)mpMissionPropList;
-    if (relation >= 1 && relation <= 3) {
-        u32 alt = relation == 1 ? 0x5cf5e5e0 : (relation == 2 ? 0xaef74c9a : 0xe3833365);
-        if (list->HasProperty(alt))
-            key = alt;
+    int t1014;
+    int t1017;
+    int t1026;
+    int t1029;
+    int t1003 = (int)this;
+    int t1004 = 0;
+    int t1005 = (int)((C_00c451e0_s00c45860*)this)->FUN_00c451e0();
+    if (t1005 != 0) {
+        t1004 = *(int*)((char*)t1005 + 84);
     }
-    if (list->HasProperty(key) && mpMissionPropList != 0) {
-        cProperty_s00c4_5860* prop = 0;
-        if (list->GetProperty(key, &prop) && prop->mType == 0xd) {
-            result = *prop->GetFloat();
+    int t1008 = *(int*)&mpMissionPropList;
+    float v_l8 = (float)(float)0;
+    if (t1008 != 0) {
+        int t1011 = t1004;
+        t1014 = 1873211636;
+        switch ((unsigned int)(t1011)) {
+          case 3:
+            t1017 = (-477940891);
+            do {
+                break;
+              case 2:
+                t1017 = (-1359524710);
+                break;
+              case 1:
+                t1017 = 1559619040;
+            } while (0);
+            if ((unsigned char)((int)((il2c_vc0_s00c45860*)t1008)->s7(t1017)) != (unsigned char)0) {
+                t1014 = t1017;
+            }
+        }
+        t1026 = (int)((il2c_vc1_s00c45860*)mpMissionPropList)->s7(t1014);
+        if ((unsigned char)t1026 != (unsigned char)0) {
+            if ((int)mpMissionPropList != 0) {
+                t1029 = *(int*)&mpMissionPropList;
+                int v_l4;
+                t1026 = (int)((il2c_vc2_s00c45860*)t1029)->s9(t1014, (int)(((int)((int)&v_l4))));
+                if ((unsigned char)t1026 != (unsigned char)0) {
+                    if (*(unsigned short*)((char*)v_l4 + 18) == 13) {
+                        t1026 = (int)((EA::Variant*)v_l4)->GetFloat();
+                        v_l8 = *(float*)t1026;
+                    }
+                }
+            }
         }
     }
-    return result;
+    return (f32)((float)v_l8);
 }
 
 static inline bool ReadFloat(void* props, u32 id, f32& value)
@@ -1327,47 +1354,101 @@ void cSPMission_s00c4_5860::RemoveToolVector194()
         }
     }}
 
+struct R_s00c461d0 {
+    static int __cdecl FUN_010666a0(...);
+};
+struct il2c_vc0_s00c461d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual int s25(int, int);
+};
+struct il2c_vc1_s00c461d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24(int);
+};
+struct C_00a1ad60_s00c461d0 { int FUN_00a1ad60(); };
+extern "C" int __cdecl FUN_01002bd0(...);
+struct C_0106f120_s00c461d0 { void FUN_0106f120(unsigned int); };
 // @ 0x00c461d0
 void cSPMission_s00c4_5860::RemoveToolVector1bc()
 {
-    cSimSpaceGame* game = (cSimSpaceGame*)SpaceGameGet();
-    cPlayerInventory* inv = game->GetPlayerInventory();
-    i32 n = (i32)(mVec1bc.mpEnd - mVec1bc.mpBegin);
-    if (n > 0) {
-        i32 off = 0;
+    int t1004 = (int)((C_00a1ad60_s00c461d0*)(((int)FUN_01002bd0())))->FUN_00a1ad60();
+    int t1007 = *(int*)((char*)this + 448);
+    int t1012 = t1007 - *(int*)((char*)this + 444);
+    t1007 = t1004;
+    t1004 = t1012 / 12;
+    if (t1004 > 0) {
+        t1012 = 0;
+        int t1024 = t1004;
         do {
-            void* key = (void*)((char*)mVec1bc.mpBegin + off);
-            void* item = VSlot<void*(__thiscall*)(void*, u32, void*)>(inv, 0x64)(inv, 0, key);
-            item = VSlot<void*(__thiscall*)(void*, void*)>(inv, 0x60)(inv, item);
-            if (item != 0) {
-                void* r = FUN_010666a0(item);
-                FUN_0106f120(r);
+            t1004 = *(int*)((char*)this + 444);
+            int t1027 = t1004 + t1012;
+            t1004 = t1007;
+            int t1030 = (int)((il2c_vc0_s00c461d0*)t1004)->s25(0, t1027);
+            t1027 = t1007;
+            t1004 = (int)((il2c_vc1_s00c461d0*)t1027)->s24(t1030);
+            if (t1004 != 0) {
+                ((C_0106f120_s00c461d0*)((int)R_s00c461d0::FUN_010666a0()))->FUN_0106f120(t1004);
             }
-            off += 0xc;
-            --n;
-        } while (n != 0);
+            t1012 = t1012 + 12;
+            t1024 = t1024 - 1;
+        } while (t1024 != 0);
     }
 }
 
+struct R_s00c46250 {
+    static int __cdecl FUN_010666a0(...);
+};
+struct il2c_vc0_s00c46250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual int s25(int, int);
+};
+struct il2c_vc1_s00c46250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24(int);
+};
+struct C_00a1ad60_s00c46250 { int FUN_00a1ad60(); };
+extern "C" int __cdecl FUN_01002bd0(...);
+struct C_0106f120_s00c46250 { void FUN_0106f120(unsigned int); };
 // @ 0x00c46250
 void cSPMission_s00c4_5860::RemoveToolVector1a8()
 {
-    cSimSpaceGame* game = (cSimSpaceGame*)SpaceGameGet();
-    cPlayerInventory* inv = game->GetPlayerInventory();
-    i32 n = (i32)(mVec1a8.mpEnd - mVec1a8.mpBegin);
-    if (n > 0) {
-        i32 off = 0;
+    int t1004 = (int)((C_00a1ad60_s00c46250*)(((int)FUN_01002bd0())))->FUN_00a1ad60();
+    int t1007 = *(int*)((char*)this + 428);
+    int t1012 = t1007 - *(int*)((char*)this + 424);
+    t1007 = t1004;
+    t1004 = t1012 / 12;
+    if (t1004 > 0) {
+        t1012 = 0;
+        int t1024 = t1004;
         do {
-            void* key = (void*)((char*)mVec1a8.mpBegin + off);
-            void* item = VSlot<void*(__thiscall*)(void*, u32, void*)>(inv, 0x64)(inv, 1, key);
-            item = VSlot<void*(__thiscall*)(void*, void*)>(inv, 0x60)(inv, item);
-            if (item != 0) {
-                void* r = FUN_010666a0(item);
-                FUN_0106f120(r);
+            t1004 = *(int*)((char*)this + 424);
+            int t1027 = t1004 + t1012;
+            t1004 = t1007;
+            int t1030 = (int)((il2c_vc0_s00c46250*)t1004)->s25(1, t1027);
+            t1027 = t1007;
+            t1004 = (int)((il2c_vc1_s00c46250*)t1027)->s24(t1030);
+            if (t1004 != 0) {
+                ((C_0106f120_s00c46250*)((int)R_s00c46250::FUN_010666a0()))->FUN_0106f120(t1004);
             }
-            off += 0xc;
-            --n;
-        } while (n != 0);
+            t1012 = t1012 + 12;
+            t1024 = t1024 - 1;
+        } while (t1024 != 0);
     }
 }
 
@@ -3951,20 +4032,51 @@ void cSPMissionAdventureBase::InitAdventure()
     }
 }
 
+struct il2c_fr0_s00c4b310 {
+    int v_l48[3];
+    int v_l36[3];
+    int v_l24[3];
+    int v_l12[3];
+};
+extern "C" unsigned char g_01574e28[];
+extern "C" int __cdecl FUN_00675250(...);
+struct C_00676e90_s00c4b310 { int FUN_00676e90(unsigned int, unsigned int); };
+struct C_00c46b80_s00c4b310 { void FUN_00c46b80(); };
+extern "C" void __cdecl FUN_00e39ab0(...);
+extern "C" int __cdecl FUN_00f27e00(...);
 // @ 0x00c4b310
 void __fastcall Simulator_StartMission(Simulator::cMissionAdventure* pMission)
 {
-    FUN_00c46b80(pMission);
-    ResourceKey_s00c4_a850 aKeys[4] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
-    FUN_00e39ab0(0x1af2f7b7, 0, &aKeys[3], &aKeys[2], pMission->mpData1f4, 0, &aKeys[1], &aKeys[0]);
-    Achievements::GetController(0x51684fd3)->AwardAchievement();
-    Achievements::GetController(0x9c119e6b, 1)->AutoTest();
-    if (pMission->mpData1f4) {
-        ResourceKey_s00c4_a850 key;
-        key.mInstanceID = (uint32_t)pMission->mpData1f4;
-        key.mGroupID = 0x366a930d;
-        key.mTypeID = g_missionKeyGroup;
-        FUN_00f27e00(&key);
+    il2c_fr0_s00c4b310 fr0;
+    int t1003 = (int)pMission;
+    ((C_00c46b80_s00c4b310*)pMission)->FUN_00c46b80();
+    int t1007 = *(int*)&pMission->mpData1f4;
+    int t1008 = 0;
+    int t1009 = (int)&fr0.v_l48;
+    int t1010 = (int)&fr0.v_l36;
+    int t1011 = (int)&fr0.v_l24;
+    int t1012 = (int)&fr0.v_l12;
+    (fr0.v_l48[0]) = t1008;
+    (fr0.v_l48[1]) = t1008;
+    (fr0.v_l48[2]) = t1008;
+    (fr0.v_l36[0]) = t1008;
+    (fr0.v_l36[1]) = t1008;
+    (fr0.v_l36[2]) = t1008;
+    (fr0.v_l24[0]) = t1008;
+    (fr0.v_l24[1]) = t1008;
+    (fr0.v_l24[2]) = t1008;
+    (fr0.v_l12[0]) = t1008;
+    (fr0.v_l12[1]) = t1008;
+    (fr0.v_l12[2]) = t1008;
+    FUN_00e39ab0(452130743, t1008, t1012, t1011, t1007, t1008, t1010, t1009);
+    ((SP::cAchievementsController*)((int)FUN_00675250()))->AwardAchievement(1365790675);
+    ((C_00676e90_s00c4b310*)((int)FUN_00675250()))->FUN_00676e90((unsigned int)((-1676566933)), 1);
+    int t1030 = *(int*)&pMission->mpData1f4;
+    if (t1030 != t1008) {
+        (fr0.v_l12[0]) = t1030;
+        (fr0.v_l12[1]) = 912954125;
+        (fr0.v_l12[2]) = (int)(*(int*)g_01574e28);
+        FUN_00f27e00((unsigned int)((int)&fr0.v_l12));
     }
 }
 

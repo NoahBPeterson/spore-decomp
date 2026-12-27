@@ -4,6 +4,7 @@
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherSetBlendIndex@@YIXPAVcWeatherManager@SP@@HI@Z  00fc2f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherSetAmbientLoopbox@@YIXPAVcWeatherManager@SP@@HI@Z  00fc2f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?WeatherGetTerraClass@@YIIPAVcWeatherManager@SP@@@Z  00fc2f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ??1cTerraRefOwner@@QAE@XZ  00fc2f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ??1cJetStreamMap@@UAE@XZ  00fc30f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?SetValuesPressure@cJetStreamMap@@QAE_NPAVcTerrainMapSet@SP@@II@Z  00fc3150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?UpdateProperties@cWeatherManager@SP@@QAEXXZ  00fc31f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,9 +1,11 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?FUN_00fe3b10@@YA_NPAVcGalaxyPlanet@@@Z  00fe3b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?FUN_00fe3b30@@YA_NPAVcGalaxyPlanet@@@Z  00fe3b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00fe0000.cpp  ?FUN_00fe3b90@@YA_NPAVtBadgeVec@@@Z  00fe3b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?RefreshNumbers_73c0@@YAXXZ  00fe73c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?RefreshPips_74a0@@YAXXZ  00fe74a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?ForwardWindowMessage_7590@@YAXII@Z  00fe7590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00fe0000.cpp  ??0cSimOwner@@QAE@XZ  00fe75d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?Destroy@cSimOwner@@QAEPAXH@Z  00fe7680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?f7d70@CBr@@QAEXXZ  00fe7d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?f7e10@CBr@@QAEXXZ  00fe7e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

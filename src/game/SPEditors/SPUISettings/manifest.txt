@@ -19,7 +19,9 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?HandleMessage@SettingsMsgSink_s00600a30@@QAEXPAXI@Z  00600a30  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ??4SettingsRecord@@QAEAAU0@ABU0@@Z  00601c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?RemoveTab@SPUISettingsStub@@QAEXI@Z  00601da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?Shutdown@SPUISettingsStub@@QAE_NXZ  00601e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?HandleMessage@Handler13@@QAE_NIH@Z  00603170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?ShowSettingsWindow@@YA_NH@Z  006035d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Init@cOnlineTab_s0060_2940@@UAEXPB_WPAXI@Z  00603780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?F10@GraphicsTabF10@@QAEXXZ  00603f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?FE0@GraphicsTabF10@@QAEXXZ  00603fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

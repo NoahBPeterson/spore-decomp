@@ -689,6 +689,11 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
     ((cSPUILayout*)layout)->SetVisibility(1);
     return layout;
 }
+namespace SPUIHelpers { float GetElapsedSeconds(); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
 
 // @ 0x00dd5a30
 void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
@@ -1300,42 +1305,87 @@ bool SP::cSPUIEventLog::RegisterCloseCallback(unsigned id, int cb)
     return false;
 }
 
+struct il2c_vc0_s00dd6bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00dd6bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s00dd6bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_gm3_s00dd6bc0 { void m(unsigned int); };
+typedef void (il2c_gm3_s00dd6bc0::*il2c_gp3_s00dd6bc0)(unsigned int);
+struct il2c_vc4_s00dd6bc0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_008105b0_s00dd6bc0 { int FUN_008105b0(unsigned int, unsigned int); };
+struct C_00e5c780_s00dd6bc0 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00dd6bc0
 __declspec(noinline) void SP::cSPUIEventLog::remove_event(unsigned id)
 {
-    unsigned key = id;
-    EventNode_s00dd_6a70* node = ((EventTree&)mEvents).find(key).mpNode;
-    if (node == (EventNode_s00dd_6a70*)&((EventTree&)mEvents).mAnchor)
-        return;
-    cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)node->mValue;
-    if ((ev->mFlags >> 9) & 1)
-        this->mHistorySize--;
-    if (this->mpAnimator != 0)
-        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)ev, -1);
-    if (ev->mCallback != 0)
-        ev->mCallback(ev->m48, ev->m5c);
-
-    cSPUILayout_s00dd_6a70* layout = ev->mpLayout;
-    IWindow_s00dd_6a70* wins[4];
-    wins[0] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x2b7a911, 1));
-    wins[1] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x47d4388, 1));
-    wins[2] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x4000548, 1));
-    wins[3] = 0;
-    IWindow_s00dd_6a70* w = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x35ee914, 1));
-    for (int i = 0; i < 4 && w != 0; ++i) {
-        w->Slot7C(1, 1);
-        unsigned wid = w->Slot1C();
-        w->Slot5C(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
-        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)w, -1);
-        w = wins[i];
+    int v_l28[2];
+    int v_l20[5];
+    int t1005 = (int)this + 40;
+    (v_l28[1]) = t1005;
+    ((C_00e5c780_s00dd6bc0*)t1005)->FUN_00e5c780((unsigned int)&v_l28, (unsigned int)&id);
+    int t1009 = (v_l28[0]);
+    if (t1009 != ((int)this + 44)) {
+        int t1014 = *(int*)((char*)t1009 + 20);
+        if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1014 + 12) >> 9) & (unsigned char)1) != (unsigned char)0) {
+            mHistorySize -= 1;
+        }
+        int t1017 = *(int*)&mpAnimator;
+        if (t1017 != 0) {
+            ((cSPUIAnimator*)t1017)->RemoveAnimation((EA::COM::IRefCount *)t1014, (unsigned int)(-1));
+        }
+        int t1021 = *(int*)((char*)t1014 + 100);
+        if (t1021 != 0) {
+            ((void (__cdecl*)(int, int))(t1021))(*(int*)((char*)t1014 + 72), *(int*)((char*)t1014 + 92));
+        }
+        int t1032 = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)*(int*)((char*)t1014 + 120)))->FindWindowByID(56551700, true));
+        (v_l20[0]) = t1032;
+        (v_l20[1]) = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)((int)(*(int*)((char*)t1014 + 120)))))->FindWindowByID(45590801, true));
+        (v_l20[2]) = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)((int)(*(int*)((char*)t1014 + 120)))))->FindWindowByID(75318152, true));
+        (v_l20[3]) = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)((int)(*(int*)((char*)t1014 + 120)))))->FindWindowByID(67110216, true));
+        (v_l20[4]) = 0;
+        int t1044 = (int)&v_l20;
+        if (t1032 != 0) {
+            do {
+                ((il2c_vc0_s00dd6bc0*)t1032)->s31(1, 1);
+                int t1051 = *(int*)t1032;
+                int t1062 = ((((int)((il2c_vc1_s00dd6bc0*)t1032)->s7()) - 67110216) != 0) ? (int)((-1)) : 16777215;
+                (((il2c_gm3_s00dd6bc0*)t1032)->*(*(il2c_gp3_s00dd6bc0*)&(*(int*)((char*)t1051 + 92))))(t1062);
+                ((cSPUIAnimator*)(*(int*)&mpAnimator))->RemoveAnimation((EA::COM::IRefCount *)t1032, (unsigned int)(-1));
+                t1044 = t1044 + 4;
+                t1032 = *(int*)t1044;
+            } while (t1032 != 0);
+        }
+        int t1071 = (v_l28[0]);
+        int t1072 = *(volatile int*)&v_l28[1];
+        *(int*)((char*)t1072 + 20) -= 1;
+        RBTreeIncrement((RBNode *)t1071);
+        eastl::RBTreeErase((eastl::rbtree_node_base *)t1071, (eastl::rbtree_node_base *)(t1072 + 4));
+        int t1080 = *(int*)((char*)t1071 + 20);
+        if (t1080 != 0) {
+            ((il2c_vc4_s00dd6bc0*)t1080)->s1();
+        }
+        operator delete[]((void *)t1071);
     }
-
-    ((EventTree&)mEvents).mnSize--;
-    RBTreeIncrement((RBNode*)node);
-    eastl::RBTreeErase((rbtree_node_base*)node, (rbtree_node_base*)&((EventTree&)mEvents).mAnchor);
-    if (node->mValue != 0)
-        ((IRefCount*)node->mValue)->Release();
-    operator delete[](node);
 }
 
 // @ 0x00dd6d10
@@ -1536,6 +1586,146 @@ Manager_s00dd_7160::~Manager_s00dd_7160()
     ShutdownLayoutStack();
     if (mpHelper)
         mpHelper->Release();
+}
+
+// ---- helpers for 0x00dd71e0 ----
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
+extern uint32_t g_16a0acc;                                      // 0x016a0acc
+int GetRecorderState();                                         // 0x00435e90
+void RecordEvent2(uint32_t a, uint32_t b);                      // 0x00435ed0
+struct VObj;
+extern "C" void* FUN_00ad7360(VObj* const& p) throw(...);       // 0x00ad7360, the event's object as a camera target
+struct Quat_b137d0;
+struct cTerrainCameraController_b137d0 { void FUN_00b13bb0(Quat_b137d0* out, int blend); };   // 0x00b13bb0
+class cTribeModeStrategy;
+void __fastcall FUN_00cd4b70(cTribeModeStrategy* self, int, int v);   // 0x00cd4b70
+namespace SP { void* TribeModeStrategy(); }                     // 0x00cd40b0
+namespace SP { class cGameCameraController; cGameCameraController* ActiveGameCamera(); }   // 0x00b3d280
+namespace rw { namespace math { namespace fpu {
+uint8_t operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);   // 0x004232c0
+} } }
+namespace EventLogMessages {
+struct LogMessage {   // EA::UTFWin::Message with the arguments the event log reads
+    EA::UTFWin::IWindow* mSrc;
+    EA::UTFWin::IWindow* mDst;
+    uint32_t             mType;
+    union {
+        struct { int mFocusKind; int mWindowID; int mUnused; EA::UTFWin::IWindow* mFocusWindow; };
+        struct { float mX; float mY; int mWheel; uint32_t mButtons; };
+    };
+};
+struct CameraTarget {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual Quat_b137d0* GetTargetPosition();   // +0x2c
+    char pad04[0x75 - 0x04];
+    bool mbActive;                              // +0x75
+};
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct WindowQuery : Slots<17> {                // EA::UTFWin::IWindowMgr
+    virtual EA::UTFWin::IWindow* GetWindowFromPoint(const EA::Point2DT<float>& point);   // +0x44
+};
+// Each group of buttons has seven ids in a row.
+template <typename T> __forceinline bool IsButtonOf(T id, T first) {
+    if (id < first)
+        return false;
+    if (id >= first + 7)
+        return false;
+    return true;
+}
+typedef bool (__cdecl* ClickCallback)(uint32_t instanceID, uint32_t data);
+class EventLogWindowProc : public SP::cSPUIEventLog {   // the event log as the window procedure of its windows
+public:
+    bool HandleUIMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);   // 0x00dd71e0
+};
+}
+
+// @ 0x00dd71e0
+bool EventLogMessages::EventLogWindowProc::HandleUIMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
+{
+    const LogMessage& msg = (const LogMessage&)message;
+    if (msg.mType != 8 && msg.mType != 6 && msg.mType != 7 && msg.mType != 9) {
+        if (msg.mType == 0x287259f6) {
+            const int id = msg.mWindowID;
+            if (id == 0x4000548) {
+                RecordEvent2(g_16a0acc, GetRecorderState());
+                if (window->GetId() == 0x35ee914) {
+                    if (msg.mButtons & 1)
+                        clear_events();
+                    else
+                        remove_event(window->GetChild(0x35eef1c, true)->GetCommandId());
+                    return true;
+                }
+            } else if (IsButtonOf(id, 0x3ffb8f0)) {
+                if (window->GetId() == 0x35ee914) {
+                    RecordEvent2(0x87da9107, GetRecorderState());
+                    cFeedbackEvent* const ev = find_event(window->GetChild(0x35eef1c, true)->GetCommandId());
+                    if (ev) {
+                        if (ev->m60 && ((ClickCallback)ev->m60)(ev->mInstanceID, ev->mData3))
+                            return true;
+                        ev->mTimeCreated = SPUIHelpers::GetElapsedSeconds();
+                        CameraTarget* const target = (CameraTarget*)FUN_00ad7360((VObj* const&)ev->mpUserData);
+                        if (target && target->mbActive) {
+                            if (SP::ActiveGameCamera())
+                                ((cTerrainCameraController_b137d0*)SP::ActiveGameCamera())->FUN_00b13bb0(target->GetTargetPosition(), 0);
+                            ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(SP::TribeModeStrategy(), 0);
+                            return true;
+                        }
+                        if ((const Vector3&)ev->mPosition == (const Vector3&)gDefaultEventPosition)
+                            return true;
+                        if (SP::ActiveGameCamera()) {
+                            ((cTerrainCameraController_b137d0*)SP::ActiveGameCamera())->FUN_00b13bb0((Quat_b137d0*)&ev->mPosition, 0);
+                            return true;
+                        }
+                    }
+                }
+            }
+        } else if (msg.mType == 10 && msg.mFocusKind == 1) {
+            const uint32_t id = window->GetId();
+            if (IsButtonOf(id, 0x3ffb8f0u) || IsButtonOf(id, 0x3fe9970u) || id == 0x3fffadc) {
+                EA::UTFWin::IWindow* item = window->GetParent();
+                while (item->GetId() != 0x35ee914)
+                    item = item->GetParent();
+                cFeedbackEvent* const ev = find_event(item->GetChild(0x35eef1c, true)->GetCommandId());
+                if (ev) {
+                    if (id == 0x3fffadc) {
+                        if (window == msg.mFocusWindow && !ev->test(kfHistory)) {
+                            update_ui(ev, true);
+                            show_iconic_text(ev, true);
+                        }
+                    } else {
+                        if (ev->test(kfIconicMode)) {
+                            show_text(ev, window == msg.mFocusWindow);
+                            show_iconic_text(ev, window == msg.mFocusWindow);
+                        }
+                        if (window == msg.mFocusWindow) {
+                            update_ui(ev, true);
+                            show_iconic_text(ev, true);
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // Let the window under the cursor have the mouse message instead.
+    window->SetFlag(0x10, true);
+    EA::Point2DT<float> point(msg.mX, msg.mY);
+    point = window->WindowToScreen(point);
+    EA::UTFWin::IWindow* const under = ((WindowQuery*)window->GetManager())->GetWindowFromPoint(point);
+    if (under && under != window && !window->AsInterface((EA::COM::InterfaceId)0x8ed27e7a)) {
+        point = under->ScreenToWindow(point);
+        LogMessage forwarded = msg;
+        forwarded.mX = point.x;
+        forwarded.mY = point.y;
+        under->GetManager()->SendMsg(0, under, (const EA::UTFWin::Message&)forwarded, false);
+    }
+    window->SetFlag(0x10, false);
+    return false;
 }
 
 // globals this file uses, with the values the game starts with

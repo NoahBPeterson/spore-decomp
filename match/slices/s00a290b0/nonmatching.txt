@@ -1,5 +1,0 @@
-# va  diff-bytes  reason
-# NOTE: all 12 functions are complete and equivalence-checked. Deltas are systemic: inlined EASTL
-# hashtable find/insert/erase shapes, x87 selection under /fp:fast, and register colouring/block
-# ordering of the "single-object compile cannot match" class described in docs/matching.md.
-00a29be0  838  complete; wide-string hashtable lookups, IConfiguration vtable slots and x87/branch shapes differ; size 1039 vs 1086. difftest WEAK (400/400 valid, 5.8% coverage)

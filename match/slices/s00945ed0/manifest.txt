@@ -16,6 +16,5 @@ slices/s00945ed0/s00945ed0.cpp  ?WriteField@HTTPMultipartFormDataPostBodyStream@
 slices/s00945ed0/s00945ed0.cpp  ?WriteEndBoundary@HTTPMultipartFormDataPostBodyStream@Internet@EA@@QAE_NXZ  00946aa0  /O2 /MD /Gy /TP /GS- /arch:SSE2
 slices/s00945ed0/s00945ed0.cpp  ?SetPosition@HTTPMultipartRelatedPostBodyStream@Internet@EA@@QAE_NHH@Z  00946b30  /O2 /MD /Gy /TP /GS- /arch:SSE2
 slices/s00945ed0/s00945ed0.cpp  ?Fn946cc0@HTTPFormURLEncodedPostBodyStream@Internet@EA@@QAE_NXZ  00946cc0  /O2 /MD /Gy /TP /GS- /arch:SSE2
-slices/s00945ed0/s00945ed0.cpp  ??_GHTTPFormURLEncodedPostBodyStream@Internet@EA@@UAEPAXI@Z  00946ce0  /O2 /MD /Gy /TP /GS- /arch:SSE2
 slices/s00945ed0/s00945ed0.cpp  ?GetContentTypeString@HTTPFormURLEncodedPostBodyStream@Internet@EA@@QAE_NPAUStrStub@eastl@@@Z  00946d20  /O2 /MD /Gy /TP /GS- /arch:SSE2
 slices/s00945ed0/s00945ed0.cpp  ?Write@HTTPFormURLEncodedPostBodyStream@Internet@EA@@QAE_NPBD0@Z  00946d40  /O2 /MD /Gy /TP /GS- /arch:SSE2

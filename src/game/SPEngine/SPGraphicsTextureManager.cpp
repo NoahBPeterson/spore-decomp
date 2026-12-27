@@ -1185,69 +1185,138 @@ struct ArenaNode_007a9eb0 {
 ArenaNode_007a9eb0::~ArenaNode_007a9eb0()
 {
 }
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 struct LockedSurface { int* mpData; char mRest[0x18]; };
+extern "C" void __cdecl FUN_007f7fff(...);
+extern "C" void __cdecl FUN_00806464(...);
+struct il2c_vc0_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc1_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15(int, int, int, int, int, int, int, int);
+};
+struct il2c_vc2_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int);
+};
+struct il2c_vc3_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int);
+};
+struct il2c_vc4_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15(int, int, int, int, int, int, int, int);
+};
+struct il2c_vc5_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int);
+};
+struct il2c_vc6_s007a9f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int);
+};
+extern "C" unsigned char g_0140e174[];
+extern "C" unsigned char g_0140e18c[];
+extern "C" unsigned char g_015fd918[];
+struct C_011ef750_s007a9f30 { int FUN_011ef750(unsigned int, unsigned int, unsigned int); };
+struct C_011ef880_s007a9f30 { void FUN_011ef880(unsigned int); };
+struct il2c_m1_007a9f30 {
+    __forceinline int f_s007a9f30(int t1004, int t1025, int t1030) {
+        int t1032;
+        int t1040;
+        int t1044;
+        unsigned char t23;
+        int t1039;
+        t1032 = (int)((il2c_vc1_s007a9f30*)(t1030))->s15((int)(t1025), (int)((int)1073751808), (int)(t1004), (int)(t1004), (int)(t1004), (int)((int)8), (int)((int)21), (int)((int)0));
+        ((cAtomicRefPtr*)((int)this))->operator=((cAtomicRefObject *)t1032);
+        t1039 = (int)(*(int*)((char*)((int)this)));
+        t23 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1039) + 4) & (unsigned char)(t1004));
+        if (t23 == (unsigned char)0) {
+            t1040 = (int)SP::TextureManager();
+            t1044 = (int)(t1040);
+            ((il2c_vc2_s007a9f30*)(t1044))->s13((int)(t1039));
+        }
+        return t1039;
+    }
+};
+struct il2c_m2_007a9f30 {
+    __forceinline int f_s007a9f30(int t1004, int t1071, int t1076) {
+        int t1078;
+        int t1086;
+        int t1090;
+        unsigned char t52;
+        int t1085;
+        t1078 = (int)((il2c_vc4_s007a9f30*)(t1076))->s15((int)(t1071), (int)((int)1073751808), (int)(t1004), (int)(t1004), (int)(t1004), (int)((int)8), (int)((int)21), (int)((int)0));
+        ((cAtomicRefPtr*)((int)this))->operator=((cAtomicRefObject *)t1078);
+        t1085 = (int)(*(int*)((char*)((int)this)));
+        t52 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1085) + 4) & (unsigned char)(t1004));
+        if (t52 == (unsigned char)0) {
+            t1086 = (int)SP::TextureManager();
+            t1090 = (int)(t1086);
+            ((il2c_vc5_s007a9f30*)(t1090))->s13((int)(t1085));
+        }
+        return t1085;
+    }
+};
 // @ 0x007a9f30
 extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dummy)
 {
-    (void)dummy;
-    if (!self->mIsInitialized) {
-        self->mIsInitialized = true;
-        self->mInvalidRaster = FUN_00761b40();
-        self->mLoadingRaster = FUN_00761c00();
-        if ((*(void**)&SP::sAppProperties)) {
-            int out;
-            if (((bool(__thiscall*)(void*, int, void*))VT((*(void**)&SP::sAppProperties))[9])((*(void**)&SP::sAppProperties), 0x2840048, &out)
-                && *(short*)((char*)out + 0x12) == 9)
-                self->mCurrentMipLodSetting = *((EA::Variant*)(size_t)out)->GetInt();
-        }
-        self->mLoadQueue.mpManager = self;
-
-        {
-            unsigned h1 = EA::Hash::FNV1_String8("PlaceholderNormalMap", 0x811c9dc5, 1);
-            void** pSlot = (void**)&self->mPlaceholderNormalMap;
-            void* created = ((FnP8)VT(self)[15])(self, h1, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-            ((cAtomicRefPtr*)pSlot)->operator=((cAtomicRefObject*)created);
-            void* o = *pSlot;
-            if (!(*(unsigned char*)((char*)o + 4) & 1)) {
-                void* im = SP::TextureManager();
-                ((FnVP)VT(im)[13])(im, o);
-            }
-            LockedSurface out;
-            if (((int(__thiscall*)(void*, int, int, void*))OpenTextureSurface)(*(void**)o, 2, 0, &out)) {
-                *out.mpData = 0x7f7fff;
-                void* o2 = *pSlot;
-                if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
-                    void* im = SP::TextureManager();
-                    ((FnVP)VT(im)[13])(im, o2);
+    if ((unsigned char)self->mIsInitialized == 0) {
+        int v_l28[7];
+        self->mIsInitialized = (unsigned char)(1);
+        *(int*)&self->mInvalidRaster = (int)((int(__cdecl*)(...))&FUN_00761b40)();
+        *(int*)&self->mLoadingRaster = (int)((int(__cdecl*)(...))&FUN_00761c00)();
+        if (((int)((int)(*(int*)g_015fd918))) != 0) {
+            int v_l32;
+            if ((unsigned char)((int)((il2c_vc0_s007a9f30*)(((int)((int)(*(int*)g_015fd918)))))->s9(42205256, (int)(((int)((int)&v_l32))))) != (unsigned char)0) {
+                if (*(unsigned short*)((char*)v_l32 + 18) == 9) {
+                    self->mCurrentMipLodSetting = (int)(((int)(*(int*)((int)((EA::Variant*)v_l32)->GetInt()))));
                 }
-                ((void(__thiscall*)(void*, void*))CloseTextureSurface)(*(void**)o2, &out);
             }
         }
-        {
-            unsigned h2 = EA::Hash::FNV1_String8("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
-            void** pSlot = (void**)&self->mPlaceholderSpecGlossMap;
-            void* created = ((FnP8)VT(self)[15])(self, h2, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-            ((cAtomicRefPtr*)pSlot)->operator=((cAtomicRefObject*)created);
-            void* o = *pSlot;
-            if (!(*(unsigned char*)((char*)o + 4) & 1)) {
-                void* im = SP::TextureManager();
-                ((FnVP)VT(im)[13])(im, o);
+        *(int*)((char*)self + 212) = (int)self;
+        int t1025 = (int)EA::Hash::FNV1_String8((char const *)g_0140e174, (unsigned int)(-2128831035), 1);
+        int nn1 = (int)(((int)(*(int*)(((il2c_m1_007a9f30*)((int)((int)self + 24)))->f_s007a9f30(1, t1025, (int)self)))));
+        if (((int)((C_011ef750_s007a9f30*)nn1)->FUN_011ef750(2, 0, (unsigned int)(((int)((int)&v_l28))))) != 0) {
+            *(int*)((char*)(((int)((v_l28[0]))))) = (int)((int)&FUN_007f7fff);
+            int t1056 = *(int*)((int)self + 24);
+            if ((unsigned char)(*(unsigned char*)((char*)t1056 + 4) & 1) == 0) {
+                ((il2c_vc3_s007a9f30*)(int)SP::TextureManager())->s13(t1056);
             }
-            LockedSurface out;
-            if (((int(__thiscall*)(void*, int, int, void*))OpenTextureSurface)(*(void**)o, 2, 0, &out)) {
-                *out.mpData = 0x806464;
-                void* o2 = *pSlot;
-                if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
-                    void* im = SP::TextureManager();
-                    ((FnVP)VT(im)[13])(im, o2);
-                }
-                ((void(__thiscall*)(void*, void*))CloseTextureSurface)(*(void**)o2, &out);
-            }
+            ((C_011ef880_s007a9f30*)(((int)(*(int*)t1056))))->FUN_011ef880((unsigned int)(((int)((int)&v_l28))));
         }
-        return true;
+        int t1071 = (int)EA::Hash::FNV1_String8((char const *)g_0140e18c, (unsigned int)(-2128831035), 1);
+        int nn2 = (int)(((int)(*(int*)(((il2c_m2_007a9f30*)((int)((int)self + 28)))->f_s007a9f30(1, t1071, (int)self)))));
+        if (((int)((C_011ef750_s007a9f30*)nn2)->FUN_011ef750(2, 0, (unsigned int)(((int)((int)&v_l28))))) != 0) {
+            *(int*)((char*)(((int)((v_l28[0]))))) = (int)((int)&FUN_00806464);
+            int t1101 = *(int*)((int)self + 28);
+            if ((unsigned char)(*(unsigned char*)((char*)t1101 + 4) & 1) == 0) {
+                ((il2c_vc6_s007a9f30*)(int)SP::TextureManager())->s13(t1101);
+            }
+            ((C_011ef880_s007a9f30*)(((int)(*(int*)t1101))))->FUN_011ef880((unsigned int)(((int)((int)&v_l28))));
+        }
+        return (bool)((unsigned char)(unsigned char)(1));
     }
-    return false;
+    return (bool)((unsigned char)false);
 }
 
 // retail thiscall member declared here with its address
@@ -1360,67 +1429,96 @@ bool TextureManagerImpl::ReloadTextureResource(SP::cTextureInstance* texture)
     return false;
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s007aa320 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s007aa320 {
+    virtual void s0(); virtual void s1();
+};
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x007aa320
 void JobSlots::Clear()
 {
-    int* self = (int*)this;
-    if (self[1]) {
-        void* old = (void*)self[1];
-        self[1] = 0;
-        ((cJob*)old)->Release();
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != 0) {
+        *(int*)((char*)t1002 + 4) = 0;
+        ((SP::cJob*)t1003)->Release();
     }
-    if (self[0]) {
-        volatile long* rc = (volatile long*)((char*)self[0] + 0x10);
-        self[0] = 0;
-        _InterlockedExchangeAdd(rc, -1);
-        long cur = _InterlockedExchangeAdd(rc, 0);
-        if (cur < 1) _InterlockedExchangeAdd(rc, 1); else _InterlockedExchangeAdd(rc, 0);
+    int t1007 = *(int*)t1002;
+    if (t1007 != 0) {
+        int t1008 = t1007 + 16;
+        *(int*)t1002 = 0;
+        _InterlockedDecrement((long volatile*)(t1008));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1008), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1008));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1008), (long)(0));
+        }
     }
-    if (self[2]) {
-        int* p = (int*)self[2];
-        self[2] = 0;
-        void** vt = *(void***)p;
-        ((void(__thiscall*)(void*))vt[1])(p);
+    int t1019 = *(int*)((char*)t1002 + 8);
+    if (t1019 != 0) {
+        *(int*)((char*)t1002 + 8) = 0;
+        ((il2c_vc0_s007aa320*)t1019)->s1();
     }
-    if (self[3]) {
-        int* p = (int*)self[3];
-        self[3] = 0;
-        void** vt = *(void***)p;
-        ((void(__thiscall*)(void*))vt[1])(p);
+    int t1025 = *(int*)((char*)t1002 + 12);
+    if (t1025 != 0) {
+        *(int*)((char*)t1002 + 12) = 0;
+        ((il2c_vc1_s007aa320*)t1025)->s1();
+        return;
     }
 }
 
+struct il2c_vc0_s007aa3a0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s007aa3a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int);
+};
+struct il2c_vc2_s007aa3a0 {
+    virtual void s0();
+    virtual int s1();
+};
 // @ 0x007aa3a0
 char JobSlots::Transfer(int param_2)
 {
-    int self = (int)this;
-    int* a = *(int**)(self + 0xc);
-    if (a && *(int*)(self + 8) == 0) {
-        int* b = *(int**)(self + 8);
-        if (b) {
-            *(int*)(self + 8) = 0;
-            void** vt = *(void***)b;
-            ((void(__thiscall*)(void*))vt[1])(b);
+    int t1005 = *(int*)((char*)this + 12);
+    if (t1005 != 0) {
+        int t1006 = (int)this + 8;
+        if (*(int*)((char*)this + 8) == 0) {
+            int t1007 = *(int*)t1006;
+            if (t1007 != 0) {
+                *(int*)t1006 = 0;
+                ((il2c_vc0_s007aa3a0*)t1007)->s1();
+            }
+            ((il2c_vc1_s007aa3a0*)t1005)->s5(t1006);
         }
-        void** vt = *(void***)a;
-        ((void(__thiscall*)(void*, int*))vt[0x14 / 4])(a, (int*)(self + 8));
     }
-    int* c = *(int**)(self + 0xc);
-    if (c) {
-        *(int*)(self + 0xc) = 0;
-        void** vt = *(void***)c;
-        ((void(__thiscall*)(void*))vt[1])(c);
+    int t1019 = *(int*)((char*)this + 12);
+    if (t1019 != 0) {
+        *(int*)((char*)this + 12) = 0;
+        ((il2c_vc2_s007aa3a0*)t1019)->s1();
     }
-    int* d = *(int**)(self + 8);
-    if (d && d[6]) {
-        void (*cb)(int) = *(void(**)(int))(param_2 + 0x24);
-        int old = *(int*)(param_2 + 0x20);
-        *(int*)(param_2 + 0x20) = d[6];
-        *(int*)(param_2 + 0x24) = 0;
-        if (cb) cb(old);
-        return 1;
+    int t1024 = *(int*)((char*)this + 8);
+    if (t1024 != 0) {
+        int t1025 = *(int*)((char*)t1024 + 24);
+        if (t1025 != 0) {
+            int t1026 = (int)param_2;
+            int t1027 = *(int*)((char*)t1026 + 36);
+            int t1028 = *(int*)((char*)t1026 + 32);
+            *(int*)((char*)t1026 + 32) = t1025;
+            *(int*)((char*)t1026 + 36) = 0;
+            if (t1027 != 0) {
+                t1026 = (int)((int (__cdecl*)(int))(t1027))(t1028);
+            }
+            return true;
+        }
     }
-    return 0;
+    return false;
 }
 
 // @ 0x007aa430
@@ -2674,22 +2772,47 @@ UI_Image::UI_Image(void* img)
     f4 = 0;
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0141aa9c[];
+extern "C" unsigned char g_0141aaa0[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00833400 { virtual void f();  __forceinline il2c_bc0_s00833400() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00833400 { virtual void f();  __forceinline il2c_bc1_s00833400() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00833400 { virtual void f();  __forceinline il2c_bc2_s00833400() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc3_s00833400 { virtual void f();  __forceinline il2c_bc3_s00833400() {  } };
+#pragma pack(pop)
 // @ 0x00833400
 void UI_Image::Dtor()
 {
-    *(void* volatile*)((char*)this + 0x00) = &g_vtblImg0;
-    *(void* volatile*)((char*)this + 0x08) = &g_vtblImg8;
-    void* p = *(void* volatile*)((char*)this + 0x10);
-    if (p != 0) {
-        volatile long* rc = (volatile long*)((char*)p + 8);
-        _InterlockedExchangeAdd(rc, -1);
-        if (_InterlockedExchangeAdd(rc, 0) < 1)
-            _InterlockedExchangeAdd(rc, 1);
-        else
-            _InterlockedExchangeAdd(rc, 0);
+    ((il2c_bc0_s00833400*)((char*)this + 0))->il2c_bc0_s00833400::il2c_bc0_s00833400();
+    ((il2c_bc1_s00833400*)((char*)this + 8))->il2c_bc1_s00833400::il2c_bc1_s00833400();
+    int t1001 = *(int*)&mpImage;
+    if (t1001 != 0) {
+        int t1002 = t1001 + 8;
+        int t1005 = (-1);
+        _InterlockedDecrement((long volatile*)(t1002));
+        if ((int)_InterlockedExchangeAdd((long volatile*)(t1002), (long)(0)) < 1) {
+            int t1011 = 1;
+            _InterlockedIncrement((long volatile*)(t1002));
+            ((il2c_bc2_s00833400*)((char*)this + 8))->il2c_bc2_s00833400::il2c_bc2_s00833400();
+            ((il2c_bc3_s00833400*)((char*)this + 0))->il2c_bc3_s00833400::il2c_bc3_s00833400();
+            return;
+        }
+        _InterlockedExchangeAdd((long volatile*)(t1002), (long)(0));
     }
-    *(void* volatile*)((char*)this + 0x08) = &kRefCountBaseVtbl;
-    *(void* volatile*)((char*)this + 0x00) = ((char*)vtbl_cEditorResource);
+    *(int*)&vptr8 = (int)g_013ef094;
+    *(int*)&vptr0 = (int)g_013eb938;
 }
 
 // @ 0x00833460

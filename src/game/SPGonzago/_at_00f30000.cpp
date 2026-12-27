@@ -1131,6 +1131,11 @@ struct CopyImpl { static EA::AutoRefCount<EA::COM::IUnknown32>* __cdecl do_copy(
 struct V4 { __declspec(noalias) V4* assign(V4*); };   // 0x00f00b00
 int FUN_00ecc100(int);
 void f_00eec2b0(float*, float*, int, int*, int);
+int GetRecorderState();
+void RecordEvent2(unsigned int, unsigned int);
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
+void f_00eec440(int *);
 namespace s00f338c0 {
 
 struct Vector3_s00f338c0 { float x, y, z; };
@@ -1755,44 +1760,131 @@ cTerrainSphere::cTerrainSphere()
     m1b8 = 0;
 }
 
+struct il2c_vc0_s00f340e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00f340e0 {
+    virtual ~il2c_vc1_s00f340e0();
+};
+struct il2c_vc2_s00f340e0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0148d020[];
+extern "C" unsigned char g_0148d030[];
+extern "C" void __cdecl FUN_00571db0(...);
+struct C_006a4950_s00f340e0 { void FUN_006a4950(unsigned int, unsigned int); };
+struct C_00f33760_s00f340e0 { void FUN_00f33760(); };
 // @ 0x00f340e0
 cTerrainSphere::~cTerrainSphere()
 {
-    mV19c.DestroyRange(mV19c.mpBegin, mV19c.mpEnd);
-
-    if (m178) {
-        void* handler = (void*)m178;
-        m178 = 0;
-        ::EA::Messaging::RemoveHandler((::EA::Messaging::Server*)handler, (::EA::Messaging::IHandler*)m17c, (unsigned int const*)m180, (unsigned int)m184, (int)m188);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_0148d030;
+    *(int*)((char*)t1002 + 4) = (int)g_0148d020;
+    ((C_00f33760_s00f340e0*)(t1002 + 412))->FUN_00f33760();
+    int t1007 = *(int*)((char*)t1002 + 376);
+    if (t1007 != 0) {
+        int t1009 = *(int*)((char*)t1002 + 388);
+        int t1010 = *(int*)((char*)t1002 + 384);
+        int t1011 = *(int*)((char*)t1002 + 380);
+        *(int*)((char*)t1002 + 376) = 0;
+        FUN_00571db0(t1007, t1011, t1010, t1009, (unsigned int)*(int*)((char*)t1002 + 392));
     }
-
-    FreeVectorBuffer(mV164.mpBegin);
-    FreeVectorBuffer(mV11c.mpBegin);
-    FreeVectorBuffer(mV108.mpBegin);
-    if (mp100) {
-        IRefcounted* p = (IRefcounted*)mp100;
-        p->Release();
-    }
-    FreeVectorBuffer(mVb4.mpBegin);
-    FreeVectorBuffer(mVa0.mpBegin);
-    FreeVectorBuffer(mV8c.mpBegin);
-    mV78.DestroyRange(mV78.mpBegin, mV78.mpEnd);
-    FreeVectorBuffer(mV78.mpBegin);
-    FreeVectorBuffer(mV64.mpBegin);
-    FreeVectorBuffer(mV50.mpBegin);
-    FreeVectorBuffer(mV3c.mpBegin);
-    FreeVectorBuffer(mV28.mpBegin);
-    FreeVectorBuffer(mV14.mpBegin);
-
-    if (mp10) {
-        CustomRef* p = (CustomRef*)mp10;
-        if (--p->mRefCount == 0) {
-            p->mRefCount = 1;
-            p->Destroy(1);
+    int t1015 = *(int*)((char*)t1002 + 356);
+    if (t1015 != 0) {
+        if (*(int*)((char*)t1015 - 4) != 0) {
+            operator delete[]((void *)t1015);
         }
     }
-    if (mpProps)
-        mpProps->Release();
+    int t1019 = *(int*)((char*)t1002 + 284);
+    if (t1019 != 0) {
+        if (*(int*)((char*)t1019 - 4) != 0) {
+            operator delete[]((void *)t1019);
+        }
+    }
+    int t1023 = *(int*)((char*)t1002 + 264);
+    if (t1023 != 0) {
+        if (*(int*)((char*)t1023 - 4) != 0) {
+            operator delete[]((void *)t1023);
+        }
+    }
+    int t1027 = *(int*)((char*)t1002 + 256);
+    if (t1027 != 0) {
+        ((il2c_vc0_s00f340e0*)t1027)->s1();
+    }
+    int t1033 = *(int*)((char*)t1002 + 180);
+    if (t1033 != 0) {
+        if (*(int*)((char*)t1033 - 4) != 0) {
+            operator delete[]((void *)t1033);
+        }
+    }
+    int t1037 = *(int*)((char*)t1002 + 160);
+    if (t1037 != 0) {
+        if (*(int*)((char*)t1037 - 4) != 0) {
+            operator delete[]((void *)t1037);
+        }
+    }
+    int t1041 = *(int*)((char*)t1002 + 140);
+    if (t1041 != 0) {
+        if (*(int*)((char*)t1041 - 4) != 0) {
+            operator delete[]((void *)t1041);
+        }
+    }
+    int t1048 = t1002 + 120;
+    ((C_006a4950_s00f340e0*)t1048)->FUN_006a4950((unsigned int)*(int*)((char*)t1002 + 120), (unsigned int)*(int*)((char*)t1002 + 124));
+    int t1053 = *(int*)t1048;
+    if (t1053 != 0) {
+        if (*(int*)((char*)t1053 - 4) != 0) {
+            operator delete[]((void *)t1053);
+        }
+    }
+    int t1057 = *(int*)((char*)t1002 + 100);
+    if (t1057 != 0) {
+        if (*(int*)((char*)t1057 - 4) != 0) {
+            operator delete[]((void *)t1057);
+        }
+    }
+    int t1062 = *(int*)((char*)t1002 + 80);
+    if (t1062 != 0) {
+        if (*(int*)((char*)t1062 - 4) != 0) {
+            operator delete[]((void *)t1062);
+        }
+    }
+    int t1066 = *(int*)((char*)t1002 + 60);
+    if (t1066 != 0) {
+        if (*(int*)((char*)t1066 - 4) != 0) {
+            operator delete[]((void *)t1066);
+        }
+    }
+    int t1070 = *(int*)((char*)t1002 + 40);
+    if (t1070 != 0) {
+        if (*(int*)((char*)t1070 - 4) != 0) {
+            operator delete[]((void *)t1070);
+        }
+    }
+    int t1074 = *(int*)((char*)t1002 + 20);
+    if (t1074 != 0) {
+        if (*(int*)((char*)t1074 - 4) != 0) {
+            operator delete[]((void *)t1074);
+        }
+    }
+    int t1078 = *(int*)((char*)t1002 + 16);
+    if (t1078 != 0) {
+        int t1079 = *(int*)((char*)t1078 + 4);
+        *(int*)((char*)t1078 + 4) = (int)(t1079 + (-1));
+        if (t1079 + (-1) == 0) {
+            *(int*)((char*)t1078 + 4) = 1;
+            delete (il2c_vc1_s00f340e0*)t1078;
+        }
+    }
+    int t1086 = *(int*)((char*)t1002 + 12);
+    if (t1086 != 0) {
+        ((il2c_vc2_s00f340e0*)t1086)->s1();
+    }
+    *(int*)t1002 = (int)g_013eb394;
+    int* hs_p1 = (int*)((char*)t1002 + 4);
+    *hs_p1 = (int)g_013ec458;
 }
 
 // @ 0x00f342d0
@@ -5102,18 +5194,22 @@ void SpaceObj::f38b90(int v) {
     do { ((V24v*)*p)->q(v); p++; } while (p != *(int**)(self + 0x30));
 }
 
+struct C_00f38ab0_s00f38bc0 { void FUN_00f38ab0(unsigned int); };
+struct il2c_vr_s00f38bc0 { __forceinline int d4_s00f38bc0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00f38bc0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00f38bc0
 void SpaceObj::f38bc0(int v) {
-    int self = (int)this;
-    if (((*(int*)(self + 0x30) - *(int*)(self + 0x2c)) & 0xfffffffc) != 0x10)
-        return;
-    int* pDigits = *(int**)(self + 0x2c);
-    int nSeconds = v % 0x3c;
-    int nMinutes = v / 0x3c;
-    ((SpaceObj*)pDigits[0])->f388b0(nSeconds % 10);
-    ((SpaceObj*)pDigits[1])->f388b0(nSeconds / 10);
-    ((SpaceObj*)pDigits[2])->f388b0(nMinutes % 10);
-    ((SpaceObj*)pDigits[3])->f388b0(nMinutes / 10);
+    if (((((il2c_vr_s00f38bc0*)((char*)this + 44))->d4_s00f38bc0()) & (-4)) == 16) {
+        int t1016 = (int)v / 60;
+        int t1024 = t1016 / 10;
+        int t1027 = (t1016 * 16) - t1016;
+        int t1028 = t1027 + t1027;
+        int t1030 = (int)v - (t1028 + t1028);
+        int t1037 = t1030 / 10;
+        ((C_00f38ab0_s00f38bc0*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)this + 44)))))))))->FUN_00f38ab0((unsigned int)(t1030 - (t1037 * 10)));
+        ((C_00f38ab0_s00f38bc0*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)this + 44)))) + 4)))))->FUN_00f38ab0(t1037);
+        ((C_00f38ab0_s00f38bc0*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)this + 44)))) + 8)))))->FUN_00f38ab0((unsigned int)(t1016 - (t1024 * 10)));
+        ((C_00f38ab0_s00f38bc0*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)this + 44)))) + 12)))))->FUN_00f38ab0(t1024);
+    }
 }
 
 struct BigAssetView {
@@ -7993,21 +8089,33 @@ void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c)
     *c = GetPropertyT_float(propList, 0x6219412b, 10.0f);
 }
 
-// @ 0x00F3C2C0
+// @ 0x00f3c2c0
 void TutorialManager::FUN_00f3c2c0()
 {
-    ElemList* L = (ElemList*)m10;
-    char* p = (L->mCur < 0x3fffffff) ? (char*)L->mpBase + L->mCur * 0x238 : (char*)L->mpEnd;
-    char* end = (char*)L->mpEnd;
-    while (p != end) {
-        f_00eec440((int *)(p + 4));
+    int t1005;
+    int t1003 = (int)m10 + 11280;
+    int t1002 = *(int*)((char*)t1003 + 20);
+    if ((unsigned int)t1002 < 1073741823) {
+        t1005 = ((int)(t1002 * 568)) + *(int*)t1003;
+    } else {
+        t1005 = *(int*)((char*)t1003 + 4);
+    }
+    int t1008 = *(int*)((char*)t1003 + 4);
+    int t1009 = t1005;
+    if (t1008 != t1005) {
         do {
-            unsigned f = *(unsigned*)p;
-            p += 0x238;
-            bool stop = (f >> 30) & 1;
-            if (stop)
+            f_00eec440((int *)(((int)(t1009 + 4))));
+            for (;;) {
+                int t1014 = t1009;
+                t1009 = t1009 + 568;
+                if (((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)t1014))) >> 30))) & (unsigned char)1)) == (unsigned char)0) {
+                    if (((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)t1009))) >> 31))) & (unsigned char)1)) != (unsigned char)0) {
+                        continue;
+                    }
+                }
                 break;
-        } while ((*(unsigned*)p >> 31) & 1);
+            }
+        } while (t1008 != t1009);
     }
 }
 

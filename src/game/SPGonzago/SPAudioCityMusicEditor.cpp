@@ -928,6 +928,10 @@ void cCityMusicEditor_s00ea_0910::SetVisibility(int b)
     }
     self->mpLayout->SetVisibility(((BoolUInt&)param_2).b);
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+struct cCityMusicEditor_s00ea_0910;
+void __fastcall FUN_00ea1570(cCityMusicEditor_s00ea_0910 *);
 
 // Alias used by SPCommunityEditor.cpp for the same editor method.
 struct Any { void CityMusicSetVisibility(int b); };
@@ -936,36 +940,75 @@ void Any::CityMusicSetVisibility(int b)
     ((cCityMusicEditor_s00ea_0910*)this)->SetVisibility(b);
 }
 
+struct il2c_gm0_s00ea0200 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm0_s00ea0200::*il2c_gp0_s00ea0200)(unsigned int, unsigned int);
+struct il2c_gm1_s00ea0200 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm1_s00ea0200::*il2c_gp1_s00ea0200)(unsigned int, unsigned int);
+struct il2c_vc2_s00ea0200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int, int);
+};
+struct il2c_vc3_s00ea0200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int, int);
+};
+struct il2c_vc4_s00ea0200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+};
+extern "C" unsigned char g_01487198[];
 // @ 0x00ea0200
 __declspec(noinline) void cCityMusicEditor_s00ea_0910::Update()
 {
-    cCityMusicEditor* self = (cCityMusicEditor*)this;
-    IWnd* w1 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2b2, 1);
-    int v1 = ((Thiscall_s00ea_d820*)(void*)self->mpMusic)->FUN_00ead820();
-    w1->Slot7c(2, v1);
-    IWnd* w2 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2bd, 1);
-    int v2 = ((cQuery840*)(void*)self->mpMusic)->FUN_00ead840();
-    w2->Slot7c(2, v2);
-    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->Update();
-    int n = (int)(self->mpPulsesEnd - self->mpPulsesBegin);
-    for (int i = 0; i < n; ++i) {
-        cWindowPulse* e = self->mpPulsesBegin[i];
-        if (e->mpWindow) {
-            float a = 0.0f;
-            float b = 0.0f;
-            AudioSystem* sys = (AudioSystem*)GetSystemAT();
-            if (sys)
-                sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xad57725a, (void**)&a);
-            sys = (AudioSystem*)GetSystemAT();
-            if (sys)
-                sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xdf08e251, (void**)&b);
-            float v = (b + a) * gConst1486110 + DAT_01485720;
-            if (v != e->mValue) {
-                e->mValue = v;
-                if (e->mpWindow)
-                    e->mpWindow->Slot98();
+    int t1006 = (int)((cSPUILayout*)mpLayout)->FindWindowByID(83411634, true);
+    int t1012 = ((int)(*(int*)t1006)) + 124;
+    int t1013 = (int)((Thiscall_s00ea_d820*)mpPlayer)->FUN_00ead820();
+    (((il2c_gm0_s00ea0200*)t1006)->*(*(il2c_gp0_s00ea0200*)&(*(int*)t1012)))(2, (unsigned int)(((int)((unsigned char)t1013))));
+    int t1023 = (int)((cSPUILayout*)mpLayout)->FindWindowByID(83411645, true);
+    int t1029 = ((int)(*(int*)t1023)) + 124;
+    int t1030 = (int)((cQuery840*)mpPlayer)->FUN_00ead840();
+    (((il2c_gm1_s00ea0200*)t1023)->*(*(il2c_gp1_s00ea0200*)&(*(int*)t1029)))(2, (unsigned int)(((int)((unsigned char)t1030))));
+    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Update();
+    int t1045 = 0;
+    int t1046 = ((int)(((int)(*(int*)((char*)this + 232))) - *(int*)((char*)this + 228))) >> 2;
+    if (t1046 > 0) {
+        do {
+            float t1050 = (float)0;
+            if (*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)this + 228)))) + t1045*4)))) + 12) != 0) {
+                int t1051 = *(int*)((char*)(t1045*4) + (int)g_01487198);
+                float v_l4 = (float)t1050;
+                float v_l8 = (float)t1050;
+                int t1052 = (int)GetSystemAT();
+                if (t1052 != 0) {
+                    ((il2c_vc2_s00ea0200*)t1052)->s12(t1051, (int)((-1386778022)), (int)(((int)((int)&v_l4))));
+                }
+                int t1062 = *(int*)((char*)(t1045*4) + (int)g_01487198);
+                int t1063 = (int)GetSystemAT();
+                if (t1063 != 0) {
+                    ((il2c_vc3_s00ea0200*)t1063)->s12(t1062, (int)((-553065903)), (int)(((int)((int)&v_l8))));
+                }
+                int t1076 = *(int*)((char*)(((int)(*(int*)((char*)this + 228)))) + t1045*4);
+                t1050 = ((float)(((float)(((float)v_l8) + v_l4)) * (float)(5.0f))) + (float)(1.0f);
+                if (!(t1050 == *(float*)((char*)t1076 + 16))) {
+                    *(float*)((char*)t1076 + 16) = (float)t1050;
+                    int t1079 = *(int*)((char*)t1076 + 12);
+                    if (t1079 != 0) {
+                        ((il2c_vc4_s00ea0200*)t1079)->s38();
+                    }
+                }
             }
-        }
+            t1045 = t1045 + 1;
+        } while (t1045 < t1046);
     }
 }
 

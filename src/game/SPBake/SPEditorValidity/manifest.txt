@@ -12,8 +12,10 @@
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004edf40  004edf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestUnloadableBlocks@@YA_NPADPAUFlags128@@@Z  004ee3b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ee930@@YAPAVcPropertyList_s00dd_85c0@@IPAUModel@@@Z  004ee930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  _CheckBlockParts  004ef880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _CheckRequiredParts  004efb20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestComplexity@@YA_NPAUcEditorModel_s004f_1350@@PAUValidityBits_s004f_1350@@@Z  004f1350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f1ff0@@YAMH@Z  004f1ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f3c40  004f3c40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f3d60  004f3d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?CalculateValidity@cSPEditorModelValidity_s004f_3de0@SP@@SA?AU?$bitset@$0IA@@@PAUcEditorModel_s004f_3de0@2@U3@_N@Z  004f3de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
