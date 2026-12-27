@@ -2055,7 +2055,7 @@ extern "C" const char g_1654c00[];            // 0x01654c00
 extern const uint32_t kResetWindowIDs[5] = { 0x5a72f76, 0x6149c87, 0x5a72f77, 0x5a72f78, 0x5a72f79 };       // 0x0147e51c
 extern const uint32_t kButtonWindowIDs[6] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9, 0x61492b9 };      // 0x0147e4d8
 extern const wchar_t kEmptyString16[];         // 0x013ec468
-extern const float kfZoomDuration;              // 0x015a2df4
+extern float kfZoomDuration;                    // 0x015a2df4, set from the new-game property list
 extern const wchar_t* const gpSporePathBegin;   // 0x015689a8
 extern "C" const uint32_t kAssetKey;                // 0x015a3e90
 extern "C" const uint32_t kNotFoundText;            // 0x015a3dc8
@@ -5161,7 +5161,7 @@ static __forceinline void* FUN_00b3d4d0() { return ::SP::TribeRelationshipManage
 static __forceinline void* FUN_0067dd10() { return SP::App(); }
 static __forceinline void* FUN_0067ddd0() { return SP::EffectsManager(); }
 uint8_t g_bGalaxyActive = 0;                // 0x016a1348
-void* g_p16a0d18 = 0;                     // 0x016a0d18
+EA::ResourceMan::Key gGameEntryLightingKey;   // 0x016a0d18
 extern uint32_t        g_dw1897c18;                    // 0x01897c18
 extern uint32_t        g_dw15a38b8;                    // 0x015a38b8
 extern uint32_t        g_dw15a41d4;                    // 0x015a41d4
@@ -5790,11 +5790,18 @@ template <typename T> struct basic_string_s00df_10d0 {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
             FreeNode(mpBegin);
     }
+    basic_string_s00df_10d0& operator=(const basic_string_s00df_10d0& other)
+    {
+        if (&other != this)
+            ((::WString*)this)->Assign((const wchar_t*)other.mpBegin, (const wchar_t*)other.mpEnd);
+        return *this;
+    }
     const T* c_str() const { return mpBegin; }
 };
 }
 namespace eastl {
 typedef basic_string_s00df_10d0<wchar_t> string16_s00df_10d0;
+__declspec(noalias) string16_s00df_10d0 operator+(const string16_s00df_10d0& a, const wchar_t* b);   // 0x0057cba0
 }
 struct SpUIntVector { void DoInsertValue(unsigned* position, const unsigned& value); };   // UTFSpore_Win32/instantiate.cpp
 namespace eastl {
@@ -5879,6 +5886,7 @@ template <typename T> struct intrusive_ptr {
             pTemp->Release();
         }
     }
+    intrusive_ptr& AsOutParam() { reset_null(); return *this; }
     T* get() const { return mpObject; }
 };
 typedef intrusive_ptr<cPropList> PropListPtr;
@@ -11900,7 +11908,7 @@ void __thiscall cGalaxyGameEntryImpl::OnActivate()
         ((void(__thiscall*)(void*, int, int))VFN(pEM, 0x98))(pEM, 10, 1);
     }
     mcc = ((cSPUILayerManager*)SP::Canvas_0067cad0())->GetLightingState();
-    ((::cSPUILayerManager*)SP::Canvas_0067cad0())->SetLightingState((unsigned int)(g_p16a0d18));
+    ((::cSPUILayerManager*)SP::Canvas_0067cad0())->SetLightingState(gGameEntryLightingKey.mInstance);
     if (m168 != 0)
         ((void(__thiscall*)(void*, int))VFN(m168, 0x0c))(m168, 1);
     ((cSelf_s00fd_cd40*)FUN_00b3d230_s00de_41b0())->f(0x780786fd);
@@ -17287,6 +17295,195 @@ void StateMachine::Init(int flowId)
     const int nValue = kGUI_PanelIDs_s00df_2d80->mPanelIds[nColumn * 3 + nRow];
     this->m5e8 = 0x54045ce;
     ((SP::GalaxyUI*)this)->FUN_00deef20(this->mEntry->mA8, pSlot, nValue);
+}
+
+// The game-entry screen as its set-up reads it.
+struct Handler;
+namespace MapIndex { template <class K, class V> struct Map { __declspec(noalias) V& operator[](const K&); }; }
+struct cFlowPanelMap_00df3410 {                          // hash_map<uint32_t, uint32_t>
+    uint32_t mWords[7];
+    uint32_t& operator[](const int& key) { return (uint32_t&)(*(MapIndex::Map<int, Handler*>*)this)[key]; }   // 0x00de7630
+};
+struct cEditorButtonMap_00df3410 {                       // map<uint32_t, bool>
+    uint32_t          mCompare;
+    eastl::rbtree_node_base mAnchor;
+    uint32_t          mnSize;
+    uint32_t          mAllocator;
+
+    bool& operator[](const uint32_t& key) { return (*(MapIndex::Map<uint32_t, bool>*)this)[key]; }            // 0x005841b0
+    void DoNukeSubtree(eastl::rbtree_node_base* node)
+    {
+        while (node) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(node->mpNodeRight);
+            eastl::rbtree_node_base* const left = node->mpNodeLeft;
+            FreeNode(node);
+            node = left;
+        }
+    }
+    void clear()
+    {
+        DoNukeSubtree(mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct cMessageServer_00df3410 {
+    PV8 PV
+    virtual void AddHandler(void* handler, uint32_t messageID);   // +0x24
+};
+struct cHandlerRegistration_00df3410 {
+    cMessageServer_00df3410* mpServer;
+    void*                    mpHandler;
+    const uint32_t*          mpIds;
+    uint32_t                 mnCount;
+    int                      mnPriority;
+
+    void Unregister()
+    {
+        cMessageServer_00df3410* const server = mpServer;
+        if (server) {
+            mpServer = 0;
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, mpIds, mnCount, mnPriority);
+        }
+    }
+    __forceinline void Register(cMessageServer_00df3410* server, void* handler, const uint32_t* ids, uint32_t count)
+    {
+        mpServer = server;
+        mpHandler = handler;
+        mpIds = ids;
+        mnCount = count;
+        mnPriority = 0;
+        if (server && handler)
+            for (uint32_t i = 0; i < count; ++i)
+                server->AddHandler(handler, ids[i]);
+    }
+};
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+struct cGameEntryScreen_00df3410;
+class cEvoAdvantageCheat : public EA::ArgScript::cCommandBase {   // vtable 0x0147e56c
+public:
+    cEvoAdvantageCheat(cGameEntryScreen_00df3410* screen) : mpScreen(screen) {}
+    virtual void Execute(EA::ArgScript::cArguments* arguments);
+    uint32_t                   mPad0c;                    // +0x0c
+    cGameEntryScreen_00df3410* mpScreen;                  // +0x10
+};
+struct cCheatManager_00df3410 {
+    PV4 PV2
+    virtual void AddCheat(const char* name, EA::ArgScript::cICommand* command, bool replace);   // +0x18
+};
+struct cAppSystem_00df3410 {
+    PV16 PV4
+    virtual bool IsTrial();                                // +0x50
+};
+struct cGameEntryObject_00df3410 { virtual int AddRef(); };
+struct cGameEntryHandler_00df3410 { virtual bool HandleMessage(uint32_t messageID, void* message); };
+struct cGameEntryScreen_00df3410 : cGameEntryObject_00df3410, cGameEntryHandler_00df3410 {
+    uint8_t                       pad08[0x0c];
+    cHandlerRegistration_00df3410 mMessages;              // +0x14
+    uint8_t                       pad28[0x18];            // +0x28  the layout
+    cEditorButtonMap_00df3410     mEditorButtons;         // +0x40
+    uint8_t                       pad5c[0x1c];
+    unsigned int                  mnStarterWorlds;        // +0x78
+    unsigned int*                 mpStarterWorlds;        // +0x7c
+    uint8_t                       pad80[4];
+    SP::tNewGameFlow              mFlow[6];               // +0x84
+    uint8_t                       pad504[0x1c];
+    cFlowPanelMap_00df3410        mStepEffects[4];        // +0x520  effect of each step: no diet, herbivore, carnivore, omnivore
+    cFlowPanelMap_00df3410        mFirstStepEffects[3];   // +0x590  the other set for the three diets
+    uint8_t                       pad5e4[0x48];
+    bool                          mb62c;                  // +0x62c
+
+    void Init();
+};
+uint32_t kGameEntryMessageIDs[5] = { 0x05b5c745, 0x04360e14, 0x030c11c7, 0x05b5c746, 0x0625e26a };   // 0x015a41c0
+static __forceinline bool GetFloatProperty_00df3410(const cPropList* list, uint32_t id, float& value)
+{
+    Property_s00df_10d0* prop;
+    if (list && ((cPropList*)list)->GetProperty(id, prop) && prop->mType == 13) {
+        value = *((const EA::Variant*)prop)->GetFloat();
+        return true;
+    }
+    return false;
+}
+// The same as GetBoolProperty_s00df10d0, with the value read inline.
+static __forceinline bool GetBoolProperty_00df3410(const cPropList* list, uint32_t id, bool& value)
+{
+    Property_s00df_10d0* prop;
+    if (list && ((cPropList*)list)->GetProperty(id, prop) && prop->mType == 1) {
+        value = *((prop->mFlags & 0x30) ? *(bool**)prop : (bool*)prop);
+        return true;
+    }
+    return false;
+}
+extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* list, uint32_t id, EA::ResourceMan::Key* key);   // 0x006a1250
+
+// @ 0x00df3410
+// Sets the game-entry screen up: reads the names of the effects the new-game steps play, the
+// order of the steps for each level and the starter worlds, listens for the messages it needs, and shows the layout at its first step.
+void cGameEntryScreen_00df3410::Init()
+{
+    uint32_t effectIDs[5] = { 0x35ff77a6, 0xb4e88828, 0x670e1cab, 0x3ae9dcbc, 0x918cdafa };
+    if (((cAppSystem_00df3410*)SP::AppSystem())->IsTrial())
+        effectIDs[4] = 0x2ac73d0b;
+    const int states[5] = { 0, 1, 2, 4, 5 };
+
+    PropListPtr propList;
+    if (PropertyManager_s00df_10d0()->GetPropertyListImpl(gNewGameFlowPropListID, 0, propList.AsOutParam())) {
+        string16_s00df_10d0 effect;
+        GetPropertyAsKey_006a1250((const SP::cPropertyList*)propList.get(), 0xa4ff3982, &gGameEntryLightingKey);
+        GetFloatProperty_00df3410(propList.get(), 0x9f6853b6, kfZoomDuration);
+        for (uint32_t i = 0; i < 5; i++) {
+            if (SP::GetPropertyAsString16(propList.get(), effectIDs[i], &effect)) {
+                mStepEffects[0][states[i]] = id(effect.c_str());
+                string16_s00df_10d0 dietEffect(effect + L"Herbivores");
+                mStepEffects[1][states[i]] = id(dietEffect.c_str());
+                dietEffect = effect + L"Carnivores";
+                mStepEffects[2][states[i]] = id(dietEffect.c_str());
+                dietEffect = effect + L"Omnivores";
+                mStepEffects[3][states[i]] = id(dietEffect.c_str());
+            }
+        }
+    }
+
+    ((cCheatManager_00df3410*)SP::CheatManager())->AddCheat("evoadvantage", new ("Editor", 0, 0, 0, 0) cEvoAdvantageCheat(this), true);
+    mFirstStepEffects[0][1] = 0x25b450c4;
+    mFirstStepEffects[1][1] = 0x6f1519d3;
+    mFirstStepEffects[2][1] = 0x35b404b3;
+
+    if (FUN_00685520(2)) {
+        mFlow[0].ReadPropList(0xdfe6bc0f);
+        mFlow[1].ReadPropList(0xc69ed394);
+        mFlow[2].ReadPropList(0x6d9c8927);
+        mFlow[4].ReadPropList(0x86fe0da5);
+        mFlow[5].ReadPropList(0xb3761e19);
+    } else {
+        mFlow[0].ReadPropList(0x4d4cd89c);
+        mFlow[1].ReadPropList(0x6af43b57);
+        mFlow[2].ReadPropList(0xb9014044);
+        mFlow[4].ReadPropList(0x08be04b2);
+        mFlow[5].ReadPropList(0x90a4a136);
+    }
+
+    mMessages.Unregister();
+    mMessages.Register((cMessageServer_00df3410*)SP::MessageServer(), (cGameEntryHandler_00df3410*)this, kGameEntryMessageIDs, 5);
+
+    const uint32_t buttonIDs[17] = {
+        0x54045ce, 0x54045e3, 0x5404617, 0x54045cf, 0x54045e4, 0x5404618, 0x5951103, 0x53f06e1, 0x53f06ee,
+        0x53f06f5, 0x53f06fc, 0x53f0707, 0x6775e1f, 0x6775e20, 0x6775e21, 0x6775e22, 0x6775e23 };
+    mEditorButtons.clear();
+    for (int i = 0; i < 17; i++)
+        mEditorButtons[buttonIDs[i]] = false;
+
+    PropListPtr worldList;
+    if (PropertyManager_s00df_10d0()->GetPropertyListImpl(0xb33d24db, 0, worldList.AsOutParam()))
+        SP::GetPropertyAsUint32Array((const SP::cPropertyList*)worldList.get(), 0x994c3a79, mnStarterWorlds, mpStarterWorlds);
+    GetBoolProperty_00df3410((const cPropList*)SP::sAppProperties, 0x64a44a8, mb62c);
+
+    ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->SetLayout(sNewGameFlowLayout);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0);
 }
 
 // @ 0x00df3a70
