@@ -235,13 +235,6 @@ public:
 }
 }
 }
-namespace EA {
-namespace XHTML {
-namespace Layout {
-void Fn8e61b0(void** pp, RectT_s008e_6340<float> r, void* p6, RectT_s008e_6340<float>* p7);
-}
-}
-}
 // ---- items of slice s008e6340 end
 
 // The 2D renderer a rendering context starts with; only the slot used here is named.
@@ -285,6 +278,17 @@ void Fn8e61b0(IRenderer2D** context, RectF rect, void* image, RectF* clip)
     (*context)->DrawRect(&area, image, &uv);
 }
 
+// Fn8e61b0 with this file's types for its arguments (the rectangle is passed by its constructor).
+typedef void (*DrawClippedFn)(EA::XHTML::Layout::RenderingContext&, EA::RectT_s008e_6340<float>, void*, EA::RectT_s008e_6340<float>&);
+
+// Draws one tile at (x, y), clipped to the destination rectangle.
+static inline void DrawTile(EA::XHTML::Layout::RenderingContext& ctx, float x, float y, float w, float h, void* pImage, EA::RectT_s008e_6340<float>& clip)
+{
+    const float bottom = y + h;
+    const float right = x + w;
+    reinterpret_cast<DrawClippedFn>(&Fn8e61b0)(ctx, EA::RectT_s008e_6340<float>(x, y, right, bottom), pImage, clip);
+}
+
 // @ 0x008e6340
 namespace EA { namespace XHTML { namespace Layout {
 void BltTiled(RenderingContext& ctx, RectT_s008e_6340<float> rect, COM::IUnknown32_s008e_6340* pImage, Point2DT<float> scale, Point2DT<float> offset, Style::BackgroundRepeat repeat)
@@ -296,8 +300,10 @@ void BltTiled(RenderingContext& ctx, RectT_s008e_6340<float> rect, COM::IUnknown
     if (pSize == 0)
         return;
 
-    float tileW = scale.mX * (float)pSize->w;
-    float tileH = scale.mY * (float)pSize->h;
+    const float imageW = (float)pSize->w;
+    const float imageH = (float)pSize->h;
+    const float tileW = scale.mX * imageW;
+    const float tileH = scale.mY * imageH;
     if (tileW < 1.0f)
         return;
     if (tileH < 1.0f)
@@ -323,27 +329,27 @@ void BltTiled(RenderingContext& ctx, RectT_s008e_6340<float> rect, COM::IUnknown
     rect.mRight += ctx.mContextRect.mLeft;
     rect.mBottom += ctx.mContextRect.mTop;
 
-    float x = rect.mLeft + offset.mX;
-    float y = rect.mTop + offset.mY;
+    const float y = rect.mTop + offset.mY;
+    const Point2DT<float> pos(rect.mLeft + offset.mX, y);
 
     switch (repeat) {
     case Style::kNoRepeat:
-        Fn8e61b0((void**)&ctx, RectT_s008e_6340<float>(x, y, x + tileW, y + tileH), pImage, &rect);
+        DrawTile(ctx, pos.mX, y, tileW, tileH, pImage, rect);
         break;
     case Style::kRepeatX:
-        for (float cx = x; cx < rect.mRight; cx += tileW)
-            Fn8e61b0((void**)&ctx, RectT_s008e_6340<float>(cx, y, cx + tileW, y + tileH), pImage, &rect);
+        for (float cx = pos.mX; cx < rect.mRight; cx += tileW)
+            DrawTile(ctx, cx, y, tileW, tileH, pImage, rect);
         break;
     case Style::kRepeatY:
         // Retail (and dev) bug: y is never advanced inside the loop, so once entered this
         // degenerate loop re-blits the same tile forever.  Kept verbatim to match the bytes.
         for (float cy = y; cy < rect.mBottom; )
-            Fn8e61b0((void**)&ctx, RectT_s008e_6340<float>(x, cy, x + tileW, cy + tileH), pImage, &rect);
+            DrawTile(ctx, pos.mX, cy, tileW, tileH, pImage, rect);
         break;
     case Style::kRepeatXY:
         for (float cy = y; cy < rect.mBottom; cy += tileH)
-            for (float cx = x; cx < rect.mRight; cx += tileW)
-                Fn8e61b0((void**)&ctx, RectT_s008e_6340<float>(cx, cy, cx + tileW, cy + tileH), pImage, &rect);
+            for (float cx = pos.mX; cx < rect.mRight; cx += tileW)
+                DrawTile(ctx, cx, cy, tileW, tileH, pImage, rect);
         break;
     }
 }

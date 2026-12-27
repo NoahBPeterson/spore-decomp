@@ -33,3 +33,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteIndex@DatabasePackedFile@@QAE_NXZ  006bcea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  __unwindfunclet$?CompressData@DatabasePackedFile@@QAE_NPAXIPAPAXPAIPAG@Z$0  0120ea10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteRecordRaw@DatabasePackedFile@@QAE_NABVKey@ResourceMan@EA@@PBXIIG@Z  006be350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?OpenRecord@DatabasePackedFile@@QAE_NPAVKey@ResourceMan@EA@@PAPAUPFRecordV2@@IHIPAUPFRecordInfoOut@@@Z  006bde30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

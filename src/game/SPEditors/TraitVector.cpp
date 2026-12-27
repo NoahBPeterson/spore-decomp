@@ -45,7 +45,15 @@ struct KeyVector {
     Key12* mpCapacity;
     Allocator mAllocator;
 
-    ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
+    inline void deallocate(void* p, uint32_t n) { void* pMem = p; operator delete[](pMem); }
+    // 0x5719a0 (frees the buffer). The two order checks make no code, but they count towards the size c2
+    // weighs when it inlines this destructor (cTraitQuery::Compute, 0x005709b0).
+    ~KeyVector() {
+        (void)((mpEnd >= mpBegin) & (mpCapacity >= mpEnd));
+        (void)((mpEnd - mpBegin) <= (mpCapacity - mpBegin));
+        if (mpBegin)
+            deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(Key12));
+    }
 };
 struct InsertResult {
     Key12* position;      // +0x0
@@ -98,7 +106,6 @@ struct cTraitQuery {
 static const float kfSimilarityError = 4294967296.0f;       // 0x13f4fd0 == (float)0xFFFFFFFF, "no such operator"
 struct TraitData_s0057_09b0 {
     unsigned char mFlag;                                      // +0x00
-    TraitData_s0057_09b0() { mFlag = 0; }
     __forceinline float Intersect(cFeatureVector* a, cFeatureVector* b);   // 0x005704c0 (ignores this)
 };
 
@@ -368,15 +375,10 @@ void TraitData::Blend(bool positive, FeatureVector* vec, uint32_t amount)
 // @ 0x005709b0
 float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
 {
-    if (mWeighted == 0)
-    {
-        switch (mMode)
-        {
+    if (!mWeighted) {
+        switch (mMode) {
         case 0:
-        {
-            TraitData_s0057_09b0 data;
-            return data.Intersect(a, b);
-        }
+            return TraitData_s0057_09b0().Intersect(a, b);
         case 1:
             return Op1(a, b);
         case 2:
@@ -384,29 +386,23 @@ float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
         case 3:
             return Op3(a, b);
         }
-        return kfSimilarityError;
-    }
-
-    cFeatureVector fa;
-    cFeatureVector fb;
-    fa.assign(*a);
-    fb.assign(*b);
-    OTDB_IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fa, &mWeights);
-    OTDB_IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fb, &mWeights);
-
-    switch (mMode)
-    {
-    case 0:
-    {
-        TraitData_s0057_09b0 data;
-        return data.Intersect(&fa, &fb);
-    }
-    case 1:
-        return Op1(&fa, &fb);
-    case 2:
-        return Op2(&fa, &fb);
-    case 3:
-        return Op3(&fa, &fb);
+    } else {
+        cFeatureVector lhs;
+        cFeatureVector rhs;
+        lhs.assign(*a);
+        rhs.assign(*b);
+        OTDB_IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&lhs, &mWeights);
+        OTDB_IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&rhs, &mWeights);
+        switch (mMode) {
+        case 0:
+            return TraitData_s0057_09b0().Intersect(&lhs, &rhs);
+        case 1:
+            return Op1(&lhs, &rhs);
+        case 2:
+            return Op2(&lhs, &rhs);
+        case 3:
+            return Op3(&lhs, &rhs);
+        }
     }
     return kfSimilarityError;
 }

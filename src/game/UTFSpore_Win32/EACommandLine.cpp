@@ -7,10 +7,14 @@
 #include "SP/EditorBaseHelpers.h"
 #include <intrin.h>
 #include <ctype.h>
+#include <new>
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);  // 0x011e0744
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);  // 0x0092c130 uses this
 namespace eastl { class allocator; }
 eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
@@ -40,16 +44,18 @@ struct WStr6 {
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
-    WStr6& Erase(unsigned pos, unsigned n);                        // 0x004228e0
+    __declspec(noalias) WStr6& Erase(unsigned pos, unsigned n);                        // 0x004228e0
     unsigned length() const { return (unsigned)(mpEnd - mpBegin); }
     const wchar_t& operator[](unsigned i) const { return mpBegin[i]; }
 };
 extern "C" char g_143e404[] = " \t\n\rGetModuleFileNameW";
+struct WString_s00849f70;
 struct WStringVector {
     int pad0;
     WStr6* mpEnd;
     WStr6* mpCap;
     WStr6* Erase(WStr6* pos);
+    void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);  // 0x0084aad0, defined in SPGonzago/SPCinematicManager.cpp
 };
 
 struct CommandLine {
@@ -80,7 +86,6 @@ struct WString_s0092_b840 {
     char mAllocator;        // +0x0c (empty allocator, padding)
     WString_s0092_b840() : mpBegin(gEmptyString16), mpEnd(gEmptyString16),
                 mpCapacity(gEmptyString16 + 1) {}
-    void Construct(const WString_s0092_b840& other);                     // 0x0056E2D0 copy ctor (placement)
     __forceinline void assign(const wchar_t* first, const wchar_t* last) {          // 0x00423650
         reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(this)->assign(first, last);
     }
@@ -105,7 +110,6 @@ struct WStringVec {
         return reinterpret_cast<WString_s0092_b840*>(
             reinterpret_cast<WStringVector*>(this)->Erase(reinterpret_cast<WStr6*>(pos)));
     }
-    void DoInsertValue(WString_s0092_b840* pos, const WString_s0092_b840& value); // 0x00554C30
 };
 struct SplitBase {
     WStringVec mArgs;       // +0x04
@@ -350,43 +354,136 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
         operator delete[](tmp.mpBegin);
 }
 
+namespace eastl {
+class allocator_s0056_df80;
+template <class T, class Allocator> class basic_string_s0056_df80 {  // instantiated in SPGonzago/SPCastingManager.cpp
+public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    struct { const char* mpName; } mAllocator;
+    basic_string_s0056_df80() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    basic_string_s0056_df80(const basic_string_s0056_df80& other);  // 0x0056e2d0
+    void RangeInitialize(const T* first, const T* last)
+    {
+        reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf((unsigned)(last - first) + 1);
+        memcpy(mpBegin, first, (last - first) * sizeof(T));
+        mpEnd = mpBegin + (last - first);
+        *mpEnd = 0;
+    }
+};
+template <class T, class Allocator>
+inline basic_string_s0056_df80<T, Allocator>::basic_string_s0056_df80(const basic_string_s0056_df80& other)
+    : mpBegin(0), mpEnd(0), mpCapacity(0)
+{
+    RangeInitialize(other.mpBegin, other.mpEnd);
+}
+// Like WStr6::Erase, these only write through their pointer arguments: Split_s0092b840 keeps the begin of its strings in a
+// register over the calls.
+template <> __declspec(noalias) basic_string<wchar_t>& basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+template <> __declspec(noalias) void vector<basic_string<wchar_t>, sp_vector_allocator>::DoInsertValue(iterator position, const value_type& value);  // 0x00554c30
+}  // namespace eastl
+
 namespace mig_0092b840 {
 
+template <class T> static inline const T& MinAlt(const T& a, const T& b) { return b < a ? b : a; }
+
+typedef eastl::basic_string<wchar_t> Text;
+typedef eastl::vector<Text, eastl::sp_vector_allocator> TextVector;
+typedef eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80> NewText;
+
+// A string16 with the eastl members Split_s0092b840 needs inline.
+struct ArgumentText : NewText {
+    ArgumentText() {}
+    ArgumentText(const WString_s0092_b840& other) : NewText(reinterpret_cast<const NewText&>(other)) {}
+    ~ArgumentText()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    wchar_t& operator[](unsigned i) { return mpBegin[i]; }
+    void assign(const wchar_t* first, unsigned count) { reinterpret_cast<Text*>(this)->assign(first, first + count); }
+    void erase(unsigned position, unsigned count) { reinterpret_cast<WStr6*>(this)->Erase(position, count); }
+    ArgumentText& eraseRange(unsigned position, unsigned count)
+    {
+        eraseSpan(mpBegin + position, mpBegin + position + MinAlt(count, size() - position));
+        return *this;
+    }
+    wchar_t* eraseSpan(wchar_t* first, wchar_t* last)
+    {
+        if (first != last) {
+            memmove(first, last, ((mpEnd - last) + 1) * sizeof(wchar_t));
+            mpEnd -= last - first;
+        }
+        return first;
+    }
+    void StripQuotes()
+    {
+        if (mpBegin[0] == L'"' && mpBegin[size() - 1] == L'"') {
+            erase(size() - 1, 1);
+            if (size() != 0)
+                erase(0, 1);
+        }
+    }
+};
+
+struct ArgumentList : WStringVec {
+    void push_back(const ArgumentText& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) NewText(value);
+        else
+            reinterpret_cast<TextVector*>(this)->DoInsertValue(reinterpret_cast<Text*>(mpEnd), reinterpret_cast<const Text&>(value));
+    }
+    WString_s0092_b840* erase(WString_s0092_b840* first, WString_s0092_b840* last)
+    {
+        WString_s0092_b840* const position = reinterpret_cast<WString_s0092_b840*>(
+            CopyWStrings(reinterpret_cast<Text*>(last), reinterpret_cast<Text*>(mpEnd), reinterpret_cast<Text*>(first)));
+        reinterpret_cast<WStringVector*>(this)->DestroyValues(reinterpret_cast<WString_s00849f70*>(position), reinterpret_cast<WString_s00849f70*>(mpEnd));
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+// Splits a command line at white space that is not inside double quotes.  An argument loses its enclosing quotes.
 // @ 0x0092b840
-__declspec(noinline, nothrow) void Split_s0092b840(WString_s0092_b840* text, WStringVec* args)
+__declspec(noinline, nothrow) void Split_s0092b840(WString_s0092_b840* text, WStringVec* argumentStrings)
 {
-    args->mpEnd = args->mpBegin;
-    const wchar_t* p = text->mpBegin;
-    const wchar_t* end = text->mpEnd;
-    while (p < end) {
-        while (p < end && (*p == L' ' || *p == L'\t' || *p == L'\r' || *p == L'\n'))
-            ++p;
-        if (p >= end)
-            break;
-        const wchar_t* start = p;
-        wchar_t quote = 0;
-        while (p < end) {
-            wchar_t c = *p;
-            if (quote != 0) {
-                if (c == quote) quote = 0;
-            } else if (c == L'"' || c == L'\'') {
-                quote = c;
-            } else if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n') {
-                break;
+    ArgumentList* const args = static_cast<ArgumentList*>(argumentStrings);
+    ArgumentText argument;
+    ArgumentText line(*text);
+
+    args->clear();
+    while (line.size() != 0 && IsArgumentSeparator(line[line.size() - 1]))
+        line.eraseRange(line.size() - 1, 1);
+    while (line.size() != 0 && IsArgumentSeparator(line[0]))
+        line.eraseRange(0, 1);
+
+    const unsigned length = line.size();
+    if (length != 0) {
+        unsigned i = 0;
+        unsigned start = 0;
+        unsigned quotes = 0;
+        for (; i < length; ++i) {
+            const wchar_t c = line[i];
+            if (!IsArgumentSeparator(c)) {
+                if (c == L'"')
+                    ++quotes;
+            } else if ((quotes & 1) == 0) {
+                quotes = 0;
+                argument.assign(line.mpBegin + start, i - start);
+                argument.StripQuotes();
+                args->push_back(argument);
+                while (IsArgumentSeparator(line[i + 1]))
+                    ++i;
+                start = i + 1;
             }
-            ++p;
         }
-        const wchar_t* b = start;
-        const wchar_t* e = p;
-        if (e - b >= 2 && ((*b == L'"' && e[-1] == L'"') || (*b == L'\'' && e[-1] == L'\''))) {
-            ++b;
-            --e;
-        }
-        WString_s0092_b840* dst = args->mpEnd++;
-        dst->mpBegin = 0;
-        dst->mpEnd = 0;
-        dst->mpCapacity = 0;
-        dst->assign(b, e);
+        argument.assign(line.mpBegin + start, i - start);
+        argument.StripQuotes();
+        args->push_back(argument);
     }
 }
 

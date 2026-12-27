@@ -465,7 +465,7 @@ struct DatabasePackedFile : public DbpfBase {
     void* Construct(const wchar_t* path, ICoreAllocator* alloc);    // 0x006bdc50
 
     bool OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desiredAccess, int createDisposition,
-                    char flag, PFRecordInfoOut* pInfo);             // 0x006bde30
+                    uint32 flag, PFRecordInfoOut* pInfo);             // 0x006bde30
     bool ReadIndex();                                               // 0x006be1d0
 };
 #pragma pack(pop)
@@ -884,7 +884,14 @@ struct RecordLock_006bcd70 {
 };
 
 // the record's position is 64-bit, so the structure is 0x18 bytes
-struct RecordInfo_006bcd70 { uint64 mPosition; uint32 mSize; uint32 mMemorySize; uint16 mFlags; uint8 mCompressed; };
+struct RecordInfo_006bcd70 {
+    uint64 mPosition;
+    uint32 mSize;
+    uint32 mMemorySize;
+    uint16 mFlags;
+    uint8  mCompressed;
+    RecordInfo_006bcd70() : mPosition(0), mSize(0), mMemorySize(0), mFlags(0), mCompressed(0) {}
+};
 
 // @ 0x006bcd70
 bool DatabasePackedFile::RemoveRecord(const Key* key)
@@ -1509,110 +1516,106 @@ void* DatabasePackedFile::Construct(const wchar_t* path, ICoreAllocator* alloc)
     return new (this) DbpfCtorView(path, alloc);
 }
 
+// Opens the record with the given key, or creates it, as `disposition` says: 1 create only when missing, 2 create in any
+// case, 3 open only when present, 4 open or create, 5 replace one that is present, 6 four for writing and three for
+// reading.  Without `ppRecord` it only tells whether the record exists.
 // @ 0x006bde30
 bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desiredAccess,
-                              int createDisposition, char flag, PFRecordInfoOut* pInfo)
+                              int disposition, uint32 flags, PFRecordInfoOut* pInfo)
 {
     PFRecordV2* record = 0;
     if ((desiredAccess & 3) != 0) {
-        EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-        if (mnAccessFlags == 0)
-            AutoOpen();
-        if (mnAccessFlags != 0) {
-            PFRecordInfoV2* rec = mpIndex->FindRecord(key);
-            bool found = (rec != 0);
-            bool create = false;
+        {
+            IndexLock_006bc1b0 lock(mIndexMutex, kMutexTimeout);
+            if (mnAccessFlags == 0)
+                AutoOpen();
+            if (mnAccessFlags != 0) {
+                PFRecordInfoV2* const info = mpIndex->FindRecord(key);
+                const bool found = info != 0;
+                bool create = false;
 
-            if (found && pInfo != 0) {
-                pInfo->mFormat = 0xffffffff;
-                pInfo->mOffset = rec->size;
-                pInfo->mSize = rec->usize;
-                pInfo->mCompression = rec->flags;
-            }
-            if (ppRecord == 0)
-                return found;
-
-            int disposition = createDisposition;
-            if (disposition == 6)
-                disposition = ((desiredAccess & 2) != 0) + 3;
-
-            bool reject;
-            if (found)
-                reject = (disposition == 1);
-            else
-                reject = (disposition == 3 || disposition == 5);
-            if (reject || (mnAccessFlags & desiredAccess) != desiredAccess)
-                return false;
-
-            if (disposition == 2 || disposition == 5)
-                create = true;
-            RecNode* end = mOpenRecords.Anchor();
-            bool addEmpty = false;
-
-            if (!found) {
-                record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
-                if (record != 0) {
-                    MakeIndexModifiableV();
-                    addEmpty = true;
+                if (found && pInfo != 0) {
+                    pInfo->mFormat = 0xffffffff;
+                    pInfo->mOffset = info->size;
+                    pInfo->mSize = info->usize;
+                    pInfo->mCompression = info->flags;
                 }
-            } else {
-                if (((desiredAccess & 2) == 0 || !create) &&
-                    rec->flags != 0 && (flag & 1) == 0)
-                    return false;
+                if (ppRecord == 0)
+                    return found;
 
-                RecNode* node = 0;
-                if ((desiredAccess & 2) == 0) {
-                    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&node), (void*)(key)));
-                    if (*it == end) {
-                        record = CreateReadRecord(desiredAccess, rec, key);
-                    } else {
-                        PFRecordV2* openInfo = (*it)->mpValue;
-                        if (openInfo->mnMagic == 0x6492fe4)
-                            record = CreateSharedRecord(desiredAccess, openInfo, key);
-                    }
+                if (disposition == 6)
+                    disposition = (desiredAccess & 2) ? 4 : 3;
+                if (found) {
+                    if (disposition == 1)
+                        return false;
                 } else {
-                    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&node), (void*)(key)));
-                    if (*it == end) {
-                        if (create) {
-                            record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
-                            if (record != 0) {
-                                MakeIndexModifiableV();
-                                DeleteRecordByKey(key);
-                                addEmpty = true;
-                            }
-                        } else if (rec->flags == 0) {
-                            record = CreateWriteRecord(desiredAccess, rec->posLo, rec->posHi, rec->size, key);
-                        } else {
-                            void* buffer = mpAllocator->Alloc(rec->usize, "Resource/Raw", 0);
-                            if (buffer != 0) {
-                                if (DecompressRecord(rec->flags, rec->posLo,
-                                                     rec->posHi, rec->size,
-                                                     rec->usize, buffer))
-                                    record = CreateMemoryRecord(desiredAccess, buffer, rec->usize, key);
-                                if (record == 0)
-                                    mpAllocator->Free(buffer, 0);
+                    if (disposition == 3)
+                        return false;
+                    if (disposition == 5)
+                        return false;
+                }
+                if ((mnAccessFlags & desiredAccess) != desiredAccess)
+                    return false;
+                if (disposition == 2 || disposition == 5)
+                    create = true;
+
+                bool addEmpty = false;
+                if (found) {
+                    if (!((desiredAccess & 2) != 0 && create) && info->flags != 0 && (flags & 1) == 0)
+                        return false;
+                    if ((desiredAccess & 2) != 0) {
+                        if (mOpenRecords.find(*key) == mOpenRecords.end()) {
+                            if (create) {
+                                record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
+                                if (record != 0) {
+                                    MakeIndexModifiableV();
+                                    DeleteRecordByKey(key);
+                                    addEmpty = true;
+                                }
+                            } else if (info->flags != 0) {
+                                void* const buffer = mpAllocator->Alloc(info->usize, "Resource/Raw", 0);
+                                if (buffer != 0) {
+                                    if (DecompressRecord(info->flags, info->posLo, info->posHi, info->size, info->usize, buffer))
+                                        record = CreateMemoryRecord(desiredAccess, buffer, info->usize, key);
+                                    if (record == 0)
+                                        mpAllocator->Free(buffer, 0);
+                                }
+                            } else {
+                                record = CreateWriteRecord(desiredAccess, info->posLo, info->posHi, info->size, key);
                             }
                         }
+                    } else {
+                        RbIter it;
+                        ((RbTree_00a21dc0*)&mOpenRecords)->Find((void**)&it.p, (void*)key);
+                        if (it != mOpenRecords.end()) {
+                            if (it.p->mpValue->mnMagic == 0x6492fe4)
+                                record = CreateSharedRecord(desiredAccess, it.p->mpValue, key);
+                        } else {
+                            record = CreateReadRecord(desiredAccess, info, key);
+                        }
+                    }
+                } else {
+                    record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
+                    if (record != 0) {
+                        MakeIndexModifiableV();
+                        addEmpty = true;
                     }
                 }
-            }
-
-            if (addEmpty) {
-                PFRecordInfoV2 empty = {};
-                mpIndex->AddRecord(key, &empty);
-            }
-            if (record != 0) {
-                record->AddRef();
-                PFPair pair(*key, record);
-                ((::T008da3a0*)&mOpenRecords)->FUN_008da3a0(&desiredAccess, (int)(&pair));
+                if (addEmpty)
+                    mpIndex->AddRecord(key, (const PFRecordInfoV2*)&RecordInfo_006bcd70());
+                if (record != 0) {
+                    record->AddRef();
+                    ((::T008da3a0*)&mOpenRecords)->FUN_008da3a0(&desiredAccess, (int)&PFPair(*key, record));
+                }
             }
         }
+        if (record != 0)
+            record->AddRef();
     }
 
-    if (record != 0)
-        record->AddRef();
-    if (ppRecord != 0)
-        *ppRecord = record;
+    if (ppRecord == 0)
+        return record != 0;
+    *ppRecord = record;
     return record != 0;
 }
 
