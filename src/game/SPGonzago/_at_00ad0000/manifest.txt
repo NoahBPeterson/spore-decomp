@@ -127,3 +127,10 @@
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00adde90@s00addb50@@YIXPAUTriggerMgr_s00adde90@1@HIPBUStringValue_s00adde90@1@I@Z  00adde90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?sendXform@Sim@s00ad79d0@@QAEXABUCameraTransform@2@E@Z  00ad89b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad9a30@s00ad9a30@@YIXPAXHPAVcArguments_s00ad9a30@1@@Z  00ad9a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00adde00@s00addb50@@YIXPAXHI@Z  00adde00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00addfa0@s00addb50@@YIIPAXHPAI@Z  00addfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ade680@s00addb50@@YIXPAXH@Z  00ade680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad9090@Self@s00ad8b10@@QAE?AUNodeResult_s00ad9090@2@PAXI@Z  00ad9090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad9200@Self@s00ad8b10@@QAE?AUNodeResult_s00ad9090@2@PAXI@Z  00ad9200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?init@Screen@s00ad79d0@@QAEXXZ  00ad8300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?enterMode@Sim@s00adf840@@QAEHHEEEH@Z  00adfd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

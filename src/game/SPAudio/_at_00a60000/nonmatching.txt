@@ -2,8 +2,4 @@
 # ---- round-3 migration: slice bodies copied into this file; byte-exactness in src/game not yet verified (shell/check unavailable)
 00a632e0  0  migrate: byte-exact in match/slices/s00a62ec0/s00a62ec0.cpp, not yet in src/game: check unavailable
 00a69630  1078  Ctx::Serialize: complete; now declared `bool` (original sets al=1 before ret 4; pointer-only callers so caller-deps UNKNOWN); large serializer (two tables 0x01675ec0/0x01675a00), register/flow shape differs; flags /O2 /MD /Gy /EHsc /TP; difftest WEAK after fix (207 valid, 36.2% cov)
-00a69c80  0  other: moved from match/slices/s00a691c0/s00a691c0.cpp
-00a6b760  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
-00a6bc30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
-00a6bf30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
 00a6c190  1196  Ctx2::Read: complete; two dispatch tables (gTblB stride 0x20, gTblA stride 0x24) with tag-word loops, refcounted slot vectors at +0x0c/+0x20, 0x58-byte record vector at +0x34, 8-byte-key and EString-key node tables at +0x68/+0x48 (each value is the loop count), then the 8-byte record vector at +0x88; stream version gate is a u16 == 4; bool return (the original only ever writes al); remaining diff is frame/register allocation and cold-block order on the early exit; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (309 valid, 4.4% cov, no mismatch)

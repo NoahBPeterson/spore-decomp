@@ -470,7 +470,8 @@ struct Job {
     eastl::FixedString<0x40> first;     // +0x00
     eastl::FixedString<0x40> second;    // +0x54
 
-    Job(const Job& s);                  // 0x00943650
+    Job(const Job& s);                  // inlined into its callers
+    Job* CopyConstruct(const Job& s);   // 0x00943650, the out-of-line copy constructor
     Job& operator=(const Job& s);       // 0x009436b0
 };
 
@@ -1124,7 +1125,6 @@ bool HTTPClientImpl::DoJobUpdate(int job, unsigned doneLo, unsigned doneHi, unsi
     return true;
 }
 
-// @ 0x00942630
 struct Cookie40 {
     int m00, m04, m08, m0c, m10, m14, m18;
     RetailAutoRefCount<RefCountedObj> mp1c;
@@ -1134,9 +1134,50 @@ struct Cookie40 {
     unsigned __int64 m30;
     unsigned __int64 m38;
     ~Cookie40();
+    void ReleaseRefs();      // 0x00942630
 };
 #pragma auto_inline(off)
 Cookie40::~Cookie40() {}
+
+struct il2c_vc0_s00942630 {
+    __forceinline int il2c_release4() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s00942630();
+};
+struct il2c_vc1_s00942630 {
+    __forceinline int il2c_release4() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc1_s00942630();
+};
+
+// @ 0x00942630
+void Cookie40::ReleaseRefs()
+{
+    int t1002;
+    int t1003;
+    int t1018;
+    t1002 = (int)this;
+    t1003 = (int)(*(int*)((char*)(t1002) + 36));
+    if (t1003 != (int)0) {
+        ((il2c_vc0_s00942630*)(*(int*)((char*)(t1002) + 36)))->il2c_release4();
+    }
+    t1018 = (int)(*(int*)((char*)(t1002) + 28));
+    if (t1018 != (int)0) {
+        ((il2c_vc1_s00942630*)(*(int*)((char*)(t1002) + 28)))->il2c_release4();
+    }
+}
 
 void rwForceEmit_Cookie40_dtor(Cookie40* p)
 {
@@ -1648,9 +1689,53 @@ void JobNode::insertBeforeSelf(const RetailJob& src)
     InsertJobBefore(this, src);
 }
 
-// @ 0x00943650
 Job::Job(const Job& s)
 : first(s.first), second(s.second) {}
+
+// @ 0x00943650
+Job* Job::CopyConstruct(const Job& s)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1022;
+    int a4 = (int)&s;
+    t1002 = (int)this;
+    t1003 = (int)(t1002 + (int)20);
+    int* hs_p1 = (int*)((char*)(t1002) + 16);
+    *hs_p1 = (int)(t1003);
+    t1004 = (int)(t1003 + (int)64);
+    *(int*)((char*)(t1002) + 8) = (int)(t1004);
+    *(int*)((char*)(t1002) + 4) = (int)(t1003);
+    *(int*)((char*)(t1002)) = (int)(t1003);
+    *(unsigned char*)((char*)(t1003)) = (unsigned char)((int)0);
+    t1007 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1008 = (int)(*(int*)((char*)((int)(a4))));
+    t1009 = (int)(t1002);
+    ((eastl::String8*)(t1009))->assignRange((const char*)t1008, (const char*)t1007);
+    t1013 = (int)(t1002 + (int)84);
+    t1014 = (int)(t1013 + (int)20);
+    *(int*)((char*)(t1013) + 16) = (int)(t1014);
+    _ReadWriteBarrier();
+    t1015 = (int)(t1014 + (int)64);
+    *(int*)((char*)(t1013) + 4) = (int)(t1014);
+    *(int*)((char*)(t1013)) = (int)(t1014);
+    *(int*)((char*)(t1013) + 8) = (int)(t1015);
+    *(unsigned char*)((char*)(t1014)) = (unsigned char)((int)0);
+    t1016 = (int)(*(int*)((char*)((int)(a4)) + 88));
+    t1017 = (int)(*(int*)((char*)((int)(a4)) + 84));
+    ((eastl::String8*)(t1013))->assignRange((const char*)t1017, (const char*)t1016);
+    t1022 = (int)(t1002);
+    return this;
+}
 
 // @ 0x009436b0
 Job& Job::operator=(const Job& s)
@@ -2355,6 +2440,101 @@ struct HeaderVec {
     void        push_back_empty();                     // 0x00944af0
 };
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct il2c_m1_009448c0 {
+    __forceinline void f() {
+        int t1063;
+        t1063 = (int)(*(int*)((char*)this));
+        if (t1063 != (int)0) {
+            if (t1063 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1063);
+            }
+        }
+    }
+};
+
+// @ 0x009448c0
+void HeaderVec::insert(HeaderPair* pos, const HeaderPair& v)
+{
+    int a4 = (int)pos;
+    int a8 = (int)&v;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1025;
+    int t1032;
+    int t1068;
+    int t1034;
+    int t1069;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1051;
+    int t1055;
+    int t1056;
+    int t1071;
+    int t1070;
+    int t1072;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)168);
+            }
+        }
+        if (t1004 != (int)0) {
+            t1009 = (int)(t1004 + (int)(-168));
+            ((Job*)(t1004))->Job::Job(*(const Job*)(t1009));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-168));
+        CopyBackwardHeaders((Job*)a4, (Job*)t1014, (Job*)t1013);
+        t1018 = (int)((int)(a4));
+        *(Job*)(t1018) = *(const Job*)(t1008);
+        *(int*)((char*)(t1003) + 4) += (int)168;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1032 = (int)(t1025 / (int)168);
+    if (t1032 != (int)0) {
+        t1068 = (int)(t1032 + t1032);
+    } else {
+        t1068 = (int)((int)1);
+    }
+    if (t1068 != (int)0) {
+        t1034 = (int)(t1068 * (int)168);
+        t1069 = (int)operator new[]((size_t)t1034, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+    } else {
+        t1069 = (int)((int)0);
+    }
+    t1041 = (int)(*(int*)((char*)(t1003)));
+    t1042 = (int)UninitializedCopyHeaders((Job*)(t1041), (Job*)((int)(a4)), (Job*)t1069);
+    t1046 = (int)(t1042);
+    HeaderDestroyRangeDst((Job*)(t1041), (Job*)((int)(a4)), (Job*)t1069);
+    if (t1046 != (int)0) {
+        t1051 = (int)(t1046);
+        ((Job*)(t1051))->Job::Job(*(const Job*)((int)(a8)));
+    }
+    t1056 = (int)(t1046 + (int)168);
+    t1055 = (int)(*(int*)((char*)(t1003) + 4));
+    t1071 = (int)UninitializedCopyHeaders((Job*)((int)(a4)), (Job*)(t1055), (Job*)t1056);
+    HeaderDestroyRangeDst((Job*)((int)(a4)), (Job*)(t1055), (Job*)t1056);
+    ((il2c_m1_009448c0*)(t1003))->f();
+    t1070 = (int)(t1068 * (int)168);
+    t1072 = (int)(t1070 + t1069);
+    *(int*)((char*)(t1003)) = (int)(t1069);
+    *(int*)((char*)(t1003) + 4) = (int)(t1071);
+    *(int*)((char*)(t1003) + 8) = (int)(t1072);
+    return;
+}
+
 struct UTFHTTPRequest {
     void*       mpVtbl;                                // +0x000
     int         mnRefCount;                            // +0x004
@@ -2581,49 +2761,132 @@ void RetailHTTPResponse::Clear() {
     }
 }
 namespace EA { namespace Internet {
-// @ 0x00944e10  EA::Internet::HTTPClient::AddCookie (slice spelling HTTPClientEx::AddCookie)
+struct il2c_vc0_s00944e10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual signed char s10(int, int);
+};
+struct il2c_vc1_s00944e10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual signed char s10(int, int);
+};
+struct il2c_vc2_s00944e10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual signed char s8(int);
+};
+
+
+// @ 0x00944e10
 bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)
 {
-    if (pJob == 0)
-        return false;
-    CookieWorker_s00944e10* w = reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c);
-    if (w == 0)
-        return false;
-    if (w->m10 > 2)
-        return false;
-    if (w->m04 != 5)
-        return false;
-    if (pJob->b28 == 0)
-        return false;
-
-    ++w->m10;
-    reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->m14 = 0;
-    reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->m04 = 1;
-
-    void* r1 = reinterpret_cast<RetailHTTPRequest*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c)->mpRequestBodyStream;
-    if (r1 != 0 && !reinterpret_cast<bool(__thiscall*)(void*, int, int)>((*reinterpret_cast<void***>(r1))[0x28 / 4])(r1, 0, 0))
-        return false;
-    void* r2 = reinterpret_cast<RetailHTTPRequest*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c)->mpResponseBodyStream;
-    if (r2 != 0) {
-        if (!reinterpret_cast<bool(__thiscall*)(void*, int, int)>((*reinterpret_cast<void***>(r2))[0x28 / 4])(r2, 0, 0))
-            return false;
-        void* r3 = reinterpret_cast<RetailHTTPRequest*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c)->mpResponseBodyStream;
-        if (!reinterpret_cast<bool(__thiscall*)(void*, int)>((*reinterpret_cast<void***>(r3))[0x20 / 4])(r3, 0))
-            return false;
+    int t1005;
+    int a4 = (int)pJob;
+    char a8 = bKeep;
+    char* self = (char*)this;
+    int t90000;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    signed char t1013;
+    int t1016;
+    int t1017;
+    int t1018;
+    signed char t1021;
+    int t1024;
+    int t1025;
+    int t1026;
+    signed char t1029;
+    int t1032;
+    int t1033;
+    int t1038;
+    int t1044;
+    int t1053;
+    if ((int)(a4) != (int)0) {
+        t1005 = (int)(*(int*)((char*)((int)(a4)) + 44));
+        if (t1005 != (int)0) {
+            if ((unsigned int)*(int*)((char*)(t1005) + 16) <= (unsigned int)2) {
+                if ((int)*(int*)((char*)(t1005) + 4) == (int)5) {
+                    if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 40) != (unsigned char)0) {
+                        t90000 = (int)&*(int*)((char*)(t1005) + 16);
+                        *(int*)((char*)(t90000)) += (int)1;
+                        t1006 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        *(int*)((char*)(t1006) + 20) = (int)((int)0);
+                        t1007 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        *(int*)((char*)(t1007) + 4) = (int)((int)1);
+                        t1008 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        t1009 = (int)(*(int*)((char*)(t1008) + 28));
+                        t1010 = (int)(*(int*)((char*)(t1009) + 3468));
+                        if (t1010 != (int)0) {
+                            t1013 = (signed char)((il2c_vc0_s00944e10*)(t1010))->s10((int)((int)0), (int)((int)0));
+                            if ((unsigned char)(t1013) == (unsigned char)0) {
+                                return false;
+                            }
+                        }
+                        t1016 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        t1017 = (int)(*(int*)((char*)(t1016) + 28));
+                        t1018 = (int)(*(int*)((char*)(t1017) + 3472));
+                        if (t1018 != (int)0) {
+                            t1021 = (signed char)((il2c_vc1_s00944e10*)(t1018))->s10((int)((int)0), (int)((int)0));
+                            if ((unsigned char)(t1021) == (unsigned char)0) {
+                                return false;
+                            }
+                            t1024 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                            t1025 = (int)(*(int*)((char*)(t1024) + 28));
+                            t1026 = (int)(*(int*)((char*)(t1025) + 3472));
+                            t1029 = (signed char)((il2c_vc2_s00944e10*)(t1026))->s8((int)((int)0));
+                            if ((unsigned char)(t1029) == (unsigned char)0) {
+                                return false;
+                            }
+                        }
+                        t1032 = (int)(*(int*)((char*)((int)(a4)) + 44));
+                        t1033 = (int)(*(int*)((char*)(t1032) + 36));
+                        if (t1033 != (int)0) {
+                            ((RetailHTTPResponse*)(t1033))->Clear();
+                        }
+                        t1038 = (int)&*(int*)((char*)((int)(self)) + 96);
+                        ((EA::Thread::Mutex*)(t1038))->Lock(*(const unsigned int*)&kTimeoutForever);
+                        t1044 = (int)&*(int*)((char*)((int)(self)) + 148);
+                        ((CookieList_s00944570*)(t1044))->insertAtNext(*(const Cookie40*)(*(int*)((char*)((int)(a4)) + 44)));
+                        ((EA::Thread::Mutex*)(t1038))->Unlock();
+                        if ((unsigned char)(a8) != (unsigned char)0) {
+                            t1053 = (int)&*(int*)((char*)((int)(a4)) + 12);
+                            ((SP::Pollen::String8*)(t1053))->erase(0, 0xffffffff);
+                            *(unsigned short*)((char*)((int)(a4)) + 28) = (unsigned short)((unsigned short)0);
+                            ((HTTPClientImpl*)self)->Pump((StreamSocketProxy*)*(int*)((char*)((int)(a4)) + 32));
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
     }
-    void* resp = reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp24;
-    if (resp != 0)
-        reinterpret_cast<RetailHTTPResponse*>(resp)->Clear();
-    reinterpret_cast<EA::Thread::Mutex*>(&mMutex)->Lock(*(const unsigned int*)&kTimeoutForever);
-    mCookieList.insertAtNext(*reinterpret_cast<Cookie40*>(pJob->mp2c));
-    mMutex.Unlock();
-
-    if (bKeep) {
-        pJob->mStr0c.Erase(0, 0xffffffff);
-        pJob->m1c = 0;
-        reinterpret_cast<HTTPClientImpl*>(this)->Pump(reinterpret_cast<StreamSocketProxy*>(pJob->m20));
-    }
-    return true;
+    return false;
 }
 
 } } // namespace EA::Internet

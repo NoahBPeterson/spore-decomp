@@ -227,3 +227,15 @@
 ../src/game/SPGonzago/SPCity.cpp  ??0cCity_s00be_6310@@QAE@XZ  00be6310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be6d90@cCity_s00be_6310@@QAEMXZ  00be6d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?Setup@cCity_s00be_7bf0@@QAEXABUcSPVector3@@MHH_NHHHPBUcSPQuaternion@@1@Z  00be8680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8810@@YIDPAUcCity@@PAX1@Z  00bd8810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd88c0@@YIXPAUcCity@@PAX@Z  00bd88c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?DoCityAction@cCity_s00bd_91e0@@QAEXPAUcActionTarget@@@Z  00bd9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdb3b0@CStub@@QAEXHH@Z  00bdb3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdb7f0@CStub@@QAEXHH@Z  00bdb7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdd780@@YIXPAUCCity@@@Z  00bdd780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?DoInsertValue@Vec50@@QAEXPAUCityBubble@@0@Z  00bdeb80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?F73d0@City@@QAEXIE@Z  00be73d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?F_be9250@City_s00be_88d0__g7@@QAEMH@Z  00be9250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  _FUN_00be9b20  00be9b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?sub_beaa30@Sim_s00be_a930@@QAEXXZ  00beaa30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbf10@CStub@@QAEXXZ  00bdbf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

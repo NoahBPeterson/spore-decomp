@@ -1876,7 +1876,6 @@ cMeshClusterer::cMeshClusterer()
     mCostType = 0;
 }
 
-// @ 0x007220c0
 void __cdecl FreeChartThing(ChartHash* this_)
 {
     if (this_->mBuckets != 0 && ((int*)this_->mBuckets)[-1] != 0)
@@ -1935,14 +1934,12 @@ void cMeshClusterer::CollapseEdges()
     }
 }
 
-// @ 0x007222f0
 void* __cdecl Insert34Vec(void* v, void* pos, void* val)
 {
     (void)v; (void)pos; (void)val;
     return 0;
 }
 
-// @ 0x00722410
 void __cdecl VectorAppend8Impl(void* dstEnd, void* val)
 {
     (void)dstEnd; (void)val;
@@ -2001,7 +1998,6 @@ Xform56* Vec56::AllocateAndCopy(uint32_t count, const Xform56* first, const Xfor
     return destination;
 }
 
-// @ 0x00722b20
 int __cdecl FindOrInsertF(void* hash, float* key)
 {
     (void)hash;
@@ -2009,13 +2005,13 @@ int __cdecl FindOrInsertF(void* hash, float* key)
     return *p;
 }
 
-// @ 0x00722ba0
 void __cdecl SwapVecIfOwned(int* a, int* b)
 {
     int* t0 = (int*)a[0]; int* t1 = (int*)a[1]; int* t2 = (int*)a[2];
     a[0] = b[0]; a[1] = b[1]; a[2] = b[2];
     b[0] = (int)t0; b[1] = (int)t1; b[2] = (int)t2;
 }
+
 
 // @ 0x00722c60
 void __thiscall VecAny::Push8(Vec8* val)
@@ -2599,16 +2595,6 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
     }
 }
 
-// @ 0x00724700
-void __fastcall DestroyChartPacker(SP::cChartPacker* self, int /*unused*/)
-{
-    SP::SpFree(self->mHorizon.mpBegin);
-    DestroyRange58(self->mHorizonBuckets.mpBegin, self->mHorizonBuckets.mpEnd);
-    SP::SpFree(self->mHorizonBuckets.mpBegin);
-    SP::SpFree(self->mCharts.mpBegin);
-    VecElt16_dtor(&self->mTexCoords);
-    RefVector_dtor(&self->mMeshes);
-}
 
 // @ 0x007247c0
 __declspec(noinline) void __cdecl SP::FindConvexHull(const cSPVector2* points, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* result)
@@ -3586,27 +3572,97 @@ void cMeshClusterer::CreateClusterInfo()
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct G0_007289a0 {
+    int v_l116[26];
+    __forceinline G0_007289a0(float t1011) {
+        (*(int*)&v_l116[0]) = (int)((int)((int)(-1)));
+        (*(float*)&v_l116[1]) = (float)(t1011);
+        (*(float*)&v_l116[2]) = (float)(t1011);
+        (*(int*)&v_l116[3]) = (int)((int)((int)(-1)));
+        (*(int*)&v_l116[4]) = (int)((int)((int)(-1)));
+        (*(int*)&v_l116[5]) = (int)((int)(0));
+        (*(int*)&v_l116[6]) = (int)((int)(0));
+        (*(int*)&v_l116[7]) = (int)((int)(0));
+        (*(float*)&v_l116[10]) = (float)(t1011);
+        (*(float*)&v_l116[11]) = (float)(t1011);
+        (*(unsigned char*)&v_l116[12]) = (unsigned char)((unsigned char)((int)(0)));
+        (*(int*)&v_l116[13]) = (int)((int)(0));
+        (*(int*)&v_l116[14]) = (int)((int)(0));
+        (*(int*)&v_l116[15]) = (int)((int)(0));
+        (*(int*)&v_l116[18]) = (int)((int)(0));
+        (*(int*)&v_l116[19]) = (int)((int)(0));
+        (*(int*)&v_l116[20]) = (int)((int)(0));
+        (*(int*)&v_l116[23]) = (int)((int)((int)(-1)));
+        (*(int*)&v_l116[24]) = (int)((int)(0));
+        (*(int*)&v_l116[25]) = (int)((int)(0));
+    }
+    __forceinline ~G0_007289a0() {
+        int t1017;
+        int t1021;
+        int t1025;
+        t1017 = (int)((*(int*)&v_l116[18]));
+        if (t1017 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1017) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1017));
+            }
+        }
+        t1021 = (int)((*(int*)&v_l116[13]));
+        if (t1021 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1021) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1021));
+            }
+        }
+        t1025 = (int)((*(int*)&v_l116[5]));
+        if (t1025 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1025) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1025));
+            }
+        }
+    }
+};
 // @ 0x007289a0
 void UV::ChartVec::push_back0()
 {
-    Vec68* vec = (Vec68*)this;
-    if (vec->mpEnd < vec->mpCap) {
-        Elem68* p = vec->mpEnd++;
-        if (p)
-            p->Init();
+    int t1002 = *(int*)&mpEnd;
+    if ((unsigned int)t1002 < (unsigned int)mpCapacity) {
+        *(int*)&mpEnd = (t1002 + 104);
+        if (t1002 == 0) {
+            return;
+        }
+        *(float*)((char*)t1002 + 4) = (float)(float)0;
+        *(float*)((char*)t1002 + 8) = (float)(float)0;
+        _ReadWriteBarrier();
+        *(int*)t1002 = (int)((int)((-1)));
+        *(int*)((char*)t1002 + 12) = (int)((int)((-1)));
+        *(int*)((char*)t1002 + 16) = (int)((int)((-1)));
+        _ReadWriteBarrier();
+        *(int*)((char*)t1002 + 20) = 0;
+        *(int*)((char*)t1002 + 24) = 0;
+        *(int*)((char*)t1002 + 28) = 0;
+        *(float*)((char*)t1002 + 40) = (float)(float)0;
+        *(float*)((char*)t1002 + 44) = (float)(float)0;
+        _ReadWriteBarrier();
+        *(unsigned char*)((char*)t1002 + 48) = (unsigned char)(0);
+        *(int*)((char*)t1002 + 52) = 0;
+        *(int*)((char*)t1002 + 56) = 0;
+        *(int*)((char*)t1002 + 60) = 0;
+        *(int*)((char*)t1002 + 72) = 0;
+        *(int*)((char*)t1002 + 76) = 0;
+        *(int*)((char*)t1002 + 80) = 0;
+        *(int*)((char*)t1002 + 92) = (int)((int)((-1)));
+        _ReadWriteBarrier();
+        *(int*)((char*)t1002 + 96) = 0;
+        *(int*)((char*)t1002 + 100) = 0;
         return;
     }
-
-    Elem68 temp;
-    temp.Init();
-    vec->Insert(vec->mpEnd, &temp);
+    {
+        G0_007289a0 o0((float)0);
+        ((Vec68*)(int)this)->Insert((Elem68 *)t1002, (Elem68 *)((int)&o0.v_l116));
+    }
 }
 
-// @ 0x00728af0
-void FUN_00728af0(void* self, void* meshData, int n)
-{
-    (void)self; (void)meshData; (void)n;
-}
 
 // @ 0x00728c90
 void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* scales, const UV::MeshXform* info)
@@ -3682,15 +3738,9 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
 }
 
 struct UVJob_s7292f0 {
-    int Run(int unused);
+    bool Run(int unused);
 };
 
-// @ 0x00729290
-__declspec(noinline) int UVJob_s7292f0::Run(int)
-{
-    _ReadWriteBarrier();
-    return 1;
-}
 
 // ---- the factory that installs the UV job thunk (0x00729300) ----
 extern "C" int FUN_007292f0(void* mesh, void* self);   // 0x007292f0 (the __cdecl adjustor thunk)
@@ -3813,7 +3863,7 @@ int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b)
 // @ 0x007292f0
 int FUN_007292f0(void* mesh, UVJob_s7292f0* self)
 {
-    return self->Run((int)mesh);
+    return (self->*reinterpret_cast<int (UVJob_s7292f0::*)(int)>(&UVJob_s7292f0::Run))((int)mesh);
 }
 
 // ---- shared declarations for the 0x0072f8xx / 0x0072ffxx functions ----
@@ -4292,8 +4342,9 @@ extern "C" void __cdecl FUN_007320f0(int a4)
 }
 
 // @ 0x00735470
-void FUN_00735470(void)
+__declspec(noinline) void FUN_00735470(void)
 {
+    _ReadWriteBarrier();   // keeps the call in SP::cMeshClusterer::Cluster while the body is a skeleton
     // PARTIAL: ~1.2 KB container routine; skeleton only.
 }
 
@@ -4305,13 +4356,6 @@ __declspec(noinline) void FUN_00735960(int* param_1, int* param_2)
     (void)param_1; (void)param_2;
 }
 
-// @ 0x007366e0
-__declspec(noinline) void SP::PushIndices(SP::cMeshData* meshData)
-{
-    _ReadWriteBarrier();
-    // PARTIAL: rebuild per-cluster index arrays (0x8c-byte records, refcounted); skeleton only.
-    (void)meshData;
-}
 
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
 static __forceinline void EA_dealloc(void* p) { ::operator delete[](p); }
@@ -6643,20 +6687,6 @@ uint32_t* FUN_00733510(uint32_t* first1, uint32_t* last1, uint32_t* first2, uint
     return CopyIndices(first2, last2, CopyIndices(first1, last1, result));
 }
 
-// @ 0x00733640
-void CtorObj_s0073_30000::ctor_640(int arg)
-{
-    mVT0 = g_vtblEditor;
-    mVT1 = (void*)kRefCountBaseVtbl;
-    mRef = 0;
-    mVT0 = g_vtblA;
-    mVT1 = g_vtblB;
-    char buf[16];
-    FUN_007c7a40(arg, &arg);
-    FUN_0047cae0(mArr, arg, buf, arg);
-    mArrEnd = arg * 0x10 + mArr;
-    mLast = 0;
-}
 
 // @ 0x007336e0
 ResObj6e0::ResObj6e0(const int arg)
@@ -7154,23 +7184,6 @@ void Vec::resize24(uint32_t param_2, int param_3)
     FUN_00b85500((int*)(v->mB + param_2 * 0x24), (int*)v->mE);
 }
 
-// @ 0x007353c0
-void Vec::FUN_007353c0(Vec* other)
-{
-    // SSO fast path: both share the inline sentinel, so swap the three pointers.
-    if ((char*)this + 0xc == (char*)other + 0xc) {
-        int* t = mBegin;   mBegin = other->mBegin;   other->mBegin = t;
-        t = mEnd;          mEnd = other->mEnd;       other->mEnd = t;
-        t = mCap;          mCap = other->mCap;       other->mCap = t;
-        return;
-    }
-    Vec tmp;
-    ((SpanHolder*)&tmp)->Init((int const*)this);
-    ((Vec3Vec*)this)->AssignInts((Vec3Vec*)other);
-    ((Vec3Vec*)other)->AssignInts((Vec3Vec*)&tmp);
-    if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
-        operator delete[](tmp.mBegin);
-}
 
 struct KeyVector {
     struct Key { uint32_t words[8]; };
@@ -10528,4 +10541,808 @@ void* ChartRecord_s007229f0::CopyFrom(const void* src)
     *(int*)(d + 0x4c) = *(const int*)(s + 0x4c);
     ((Vec8Buf*)(d + 0x50))->assign(*(const Vec8Buf*)(s + 0x50));
     return this;
+}
+
+// Machine-lifted, byte-exact functions, kept at the end so their declarations do not disturb the code above.
+
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s007220c0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s007220c0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s007220c0 {
+    __forceinline int il2c_release4() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc2_s007220c0();
+};
+
+struct C_00721810_s007220c0 { void FUN_00721810(unsigned int, unsigned int) throw(); };
+struct S0_007220c0 { virtual void v0(); char pad[4]; __forceinline ~S0_007220c0() {} };
+struct S1_007220c0 { char pad[4]; __forceinline ~S1_007220c0() {
+        char* self = (char*)this - 8;
+        int t1040;
+        t1040 = (int)(*(int*)((char*)((int)(self)) + 8));
+        if (t1040 != (int)0) {
+            ((il2c_vc2_s007220c0*)(*(int*)((char*)((int)(self)) + 8)))->il2c_release4();
+        }
+    } };
+struct S2_007220c0 { char pad[20]; __forceinline ~S2_007220c0() {
+        char* self = (char*)this - 12;
+        int t1029;
+        int t1030;
+        int t1031;
+        int t1036;
+        t1029 = (int)(*(int*)((char*)((int)(self)) + 16));
+        t1030 = (int)(*(int*)((char*)((int)(self)) + 12));
+        t1031 = (int)((int)(self) + (int)12);
+        ((C_00721810_s007220c0*)(t1031))->FUN_00721810((unsigned int)(t1030), (unsigned int)(t1029));
+        t1036 = (int)(*(int*)((char*)(t1031)));
+        if (t1036 != (int)0) {
+            if ((int)*(int*)((char*)(t1036) - 4) != (int)0) {
+                operator delete[]((void*)(t1036));
+            }
+        }
+    } };
+struct S3_007220c0 { char pad[4]; __forceinline ~S3_007220c0() {
+        char* self = (char*)this - 32;
+        int t1023;
+        t1023 = (int)(*(int*)((char*)((int)(self)) + 44));
+        if (t1023 != (int)0) {
+            ((il2c_vc1_s007220c0*)(t1023))->s1();
+        }
+    } };
+struct __declspec(novtable) ChartOwner_s007220c0 : public S0_007220c0 { virtual void v0(); S1_007220c0 m1; S2_007220c0 m2; S3_007220c0 m3; ~ChartOwner_s007220c0(); };
+
+// @ 0x007220c0
+ChartOwner_s007220c0::~ChartOwner_s007220c0()
+{
+    char* self = (char*)this;
+    int t1005;
+    int t1009;
+    int t1013;
+    int t1017;
+    t1005 = (int)(*(int*)((char*)((int)(self)) + 112));
+    if (t1005 != (int)0) {
+        if ((int)*(int*)((char*)(t1005) - 4) != (int)0) {
+            operator delete[]((void*)(t1005));
+        }
+    }
+    t1009 = (int)(*(int*)((char*)((int)(self)) + 92));
+    if (t1009 != (int)0) {
+        if ((int)*(int*)((char*)(t1009) - 4) != (int)0) {
+            operator delete[]((void*)(t1009));
+        }
+    }
+    t1013 = (int)(*(int*)((char*)((int)(self)) + 72));
+    if (t1013 != (int)0) {
+        if ((int)*(int*)((char*)(t1013) - 4) != (int)0) {
+            operator delete[]((void*)(t1013));
+        }
+    }
+    t1017 = (int)(*(int*)((char*)((int)(self)) + 64));
+    if (t1017 != (int)0) {
+        ((il2c_vc0_s007220c0*)(t1017))->s1();
+    }
+}
+
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct Rec13 { Rec13& operator=(const Rec13& src); };   // 0x006de7f0 (SPGraphicsChartPacker.cpp)
+// eastl::vector of the 0x34-byte chart rectangles.
+struct ChartRectVec_s007222f0 { void DoInsertValue(int position, int value); };
+struct il2c_m1_007222f0 {
+    __forceinline void f() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if ((int)*(int*)((char*)(t1065) - 4) != (int)0) {
+                operator delete[]((void*)(t1065));
+            }
+        }
+    }
+};
+
+// @ 0x007222f0
+void ChartRectVec_s007222f0::DoInsertValue(int a4, int a8)
+{
+    int pa8;
+    int t1002;
+    int t1003;
+    int t1014;
+    int t1015;
+    int t1017;
+    int t1018;
+    int t1023;
+    int t1032;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1043;
+    int t1046;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t1054;
+    int t1058;
+    int t1060;
+    int t1061;
+    int t1064;
+    int t1069;
+    int t1070;
+    t1002 = (int)this;
+    t1003 = (int)(*(int*)((char*)(t1002) + 4));
+    if (t1003 != (int)*(int*)((char*)(t1002) + 8)) {
+        pa8 = a8;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1003)) {
+                pa8 = (int)(pa8 + (int)52);
+            }
+        }
+        if (t1003 != (int)0) {
+            *(Rec13*)t1003 = *(const Rec13*)(t1003 - 52);
+        }
+        t1014 = (int)(*(int*)((char*)(t1002) + 4));
+        t1015 = (int)(t1014 + (int)(-52));
+        if (t1015 != (int)(a4)) {
+            do {
+                t1015 = (int)(t1015 - (int)52);
+                t1014 = (int)(t1014 - (int)52);
+                t1017 = (int)(t1015);
+                t1018 = (int)(t1014);
+                memcpy((void*)(t1018), (const void*)(t1017), (unsigned int)((int)52));
+            } while (t1015 != (int)(a4));
+        }
+        t1023 = (int)((int)(a4));
+        memcpy((void*)(t1023), (const void*)(pa8), (unsigned int)((int)52));
+        *(int*)((char*)(t1002) + 4) += (int)52;
+        return;
+    }
+    t1032 = (int)(t1003 - (int)*(int*)((char*)(t1002)));
+    t1039 = (int)(t1032 / (int)52);
+    if (t1039 != (int)0) {
+        t1040 = (int)(t1039 + t1039);
+    } else {
+        t1040 = (int)((int)1);
+    }
+    if (t1040 != (int)0) {
+        t1041 = (int)(t1040);
+        t1043 = (int)operator new[]((unsigned int)(((int)(t1041) * 52)), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 209);
+        t1046 = (int)(t1043);
+    } else {
+        t1046 = (int)((int)0);
+    }
+    t1048 = (int)(*(int*)((char*)(t1002)));
+    t1049 = (int)MoveCopy34((const UV::ChartRect*)t1048, (const UV::ChartRect*)a4, (UV::ChartRect*)t1046);
+    t1052 = (int)(t1049);
+    if (t1052 != (int)0) {
+        t1054 = (int)(t1052);
+        *(Rec13*)t1054 = *(const Rec13*)a8;
+    }
+    t1058 = (int)(*(int*)((char*)(t1002) + 4));
+    t1060 = (int)(t1052 + (int)52);
+    t1061 = (int)MoveCopy34((const UV::ChartRect*)a4, (const UV::ChartRect*)t1058, (UV::ChartRect*)t1060);
+    t1064 = (int)(t1061);
+    ((il2c_m1_007222f0*)(t1002))->f();
+    t1069 = (int)(t1040 * (int)52);
+    t1070 = (int)(t1069 + t1046);
+    *(int*)((char*)(t1002) + 8) = (int)(t1070);
+    *(int*)((char*)(t1002) + 4) = (int)(t1064);
+    *(int*)((char*)(t1002)) = (int)(t1046);
+    return;
+}
+
+struct E8;
+extern "C" E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);   // 0x004763a0
+struct il2c_m1_00722410 {
+    __forceinline void f() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            if (t1039 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)(t1039));
+            }
+        }
+    }
+};
+
+// @ 0x00722410
+void VecAppend8::Append(void* a4, void* a8)
+{
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1018;
+    int t1020;
+    int t1021;
+    int t9;
+    int t1022;
+    int t1023;
+    int t1026;
+    int t1029;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t26;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)8);
+            }
+        }
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 8;
+            *(float*)((char*)(t1004)) = (float)(*(float*)(il2c_s1));
+            *(float*)((char*)(t1004) + 4) = (float)(*(float*)(il2c_s1 + 4));
+        }
+        t1009 = (int)(*(int*)((char*)(t1003) + 4));
+        t1010 = (int)(t1009 + (int)(-8));
+        if (t1010 != (int)(a4)) {
+            do {
+                t1010 = (int)(t1010 - (int)8);
+                t1011 = (int)(*(int*)((char*)(t1010)));
+                t1009 = (int)(t1009 - (int)8);
+                *(int*)((char*)(t1009)) = (int)(t1011);
+                t1012 = (int)(*(int*)((char*)(t1010) + 4));
+                *(int*)((char*)(t1009) + 4) = (int)(t1012);
+            } while (t1010 != (int)(a4));
+        }
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(t1008)))));
+        *(int*)((char*)((int)(a4)) + 4) = (int)(((int)(*(int*)((char*)(t1008) + 4))));
+        *(int*)((char*)(t1003) + 4) += (int)8;
+        return;
+    }
+    t1018 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1020 = (int)(t1018 >> (int)3);
+    if ((unsigned int)(t1020) > (unsigned int)0) {
+        t1021 = (int)(t1020 + t1020);
+    } else {
+        t1021 = (int)((int)1);
+    }
+    if (t1021 != (int)0) {
+        t9 = (int)(t1021 * (int)8);
+        t1022 = (int)(t9);
+        t1023 = (int)operator new[]((unsigned int)(t1022), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 209);
+        t1026 = (int)(t1023);
+    } else {
+        t1026 = (int)((int)0);
+    }
+    t1029 = (int)UninitCopy8Destruct((E8*)*(int*)((char*)(t1003)), (E8*)a4, (E8*)t1026);
+    if (t1029 != (int)0) {
+        *(float*)((char*)(t1029)) = (float)(*(float*)((char*)((int)(a8))));
+        *(float*)((char*)(t1029) + 4) = (float)(*(float*)((char*)((int)(a8)) + 4));
+    }
+    t1034 = (int)(t1029 + (int)8);
+    t1035 = (int)UninitCopy8Destruct((E8*)a4, (E8*)*(int*)((char*)(t1003) + 4), (E8*)t1034);
+    t1038 = (int)(t1035);
+    ((il2c_m1_00722410*)(t1003))->f();
+    t26 = (int)(t1021 * (int)8);
+    *(int*)((char*)(t1003)) = (int)(t1026);
+    *(int*)((char*)(t1003) + 4) = (int)(t1038);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1026 + t26)));
+    return;
+}
+
+// ChartHash lookup by 3-float key that inserts a missing key; returns the address of the mapped value.
+struct ChartHashFind_s00722b20 { int FindOrInsert(int key); };
+struct il2c_fr0_s00722b20 {
+    int v_l28;
+    char pad0[8];
+    int v_l16[4];
+};
+
+// @ 0x00722b20
+int ChartHashFind_s00722b20::FindOrInsert(int a4)
+{
+    int x4;
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    float t1012;
+    int t1013;
+    int t1014;
+    float t1015;
+    int t1016;
+    int t1017;
+    float t1018;
+    int t1019;
+    int t1024;
+    il2c_fr0_s00722b20 fr0;
+    t1002 = (int)((int)(a4));
+    int& t1002_r = t1002;
+    t1003 = (int)((int)&fr0.v_l28);
+    t1005 = (int)this;
+    (((ChartHash*)this)->*reinterpret_cast<void (ChartHash::*)(int, int)>(&ChartHash::FindF))(t1003, t1002_r);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)(fr0.v_l28);
+    if (t1011 == (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1012 = (float)(*(float*)((char*)(t1002_r)));
+        t1013 = (int)((int)0);
+        (*(int*)&fr0.v_l16[3]) = (int)(t1013);
+        *(unsigned char*)&(x4) = (unsigned char)((unsigned char)(t1013));
+        t1014 = (int)((int)(x4));
+        (*(float*)&fr0.v_l16[0]) = (float)(t1012);
+        t1015 = (float)(*(float*)((char*)(t1002_r) + 4));
+        t1016 = (int)((int)&fr0.v_l16);
+        t1017 = (int)((int)&fr0.v_l28);
+        (*(float*)&fr0.v_l16[1]) = (float)(t1015);
+        t1018 = (float)(*(float*)((char*)(t1002_r) + 8));
+        t1019 = (int)(t1005);
+        (*(float*)&fr0.v_l16[2]) = (float)(t1018);
+        (((ChartHash*)t1019)->*reinterpret_cast<void (ChartHash::*)(int, int, int)>(&ChartHash::InsertF))(t1017, t1016, t1014);
+        t1011 = (int)(fr0.v_l28);
+    }
+    t1024 = (int)(t1011 + (int)12);
+    return (int)(t1024);
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00473a60_s00722ba0 { void FUN_00473a60(unsigned int); };
+void il2c_release_s00722ba0();
+__forceinline void il2c_gone_s00722ba0(int x) { if (x) il2c_release_s00722ba0(); }
+struct Pair8;
+template <class T, int A> struct vector { vector& operator=(const vector&); };   // 0x00473b00
+// Swaps two of those vectors (three pointers), going through a copy when either uses its own inline storage.
+struct ChartVecSwap_s00722ba0 { void SwapIfOwned(int other); };
+struct G0_s00722ba0 {
+    int v_l32[5];
+    __forceinline G0_s00722ba0(char* self) {
+        ((C_00473a60_s00722ba0*)((int)((int)&v_l32)))->FUN_00473a60((unsigned int)((int)(self)));
+    }
+    __forceinline ~G0_s00722ba0() {
+        il2c_gone_s00722ba0(0);
+    }
+};
+
+// @ 0x00722ba0
+void ChartVecSwap_s00722ba0::SwapIfOwned(int a4)
+{
+    int t1004;
+    int t1007;
+    int t1021;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    char* self = (char*)this;
+    t1004 = (int)(*(int*)((char*)((int)(self))));
+    if (!(t1004 == (int)0 || (int)*(int*)((char*)(t1004) - 4) != (int)0) || (t1007 = (int)(*(int*)((char*)((int)(a4)))), !(t1007 == (int)0 || (int)*(int*)((char*)(t1007) - 4) != (int)0))) {
+        G0_s00722ba0 o0(self);
+        *(vector<Pair8, 4>*)self = *(const vector<Pair8, 4>*)a4;
+        *(vector<Pair8, 4>*)a4 = *(const vector<Pair8, 4>*)&o0.v_l32;
+        t1021 = (int)((*(int*)&o0.v_l32[0]));
+        if (t1021 == (int)0) {
+            return;
+        }
+        if ((int)*(int*)((char*)(t1021) - 4) == (int)0) {
+            return;
+        }
+        operator delete[]((void*)(t1021));
+        return;
+    }
+    *(int*)((char*)((int)(self))) = (int)(t1007);
+    *(int*)((char*)((int)(a4))) = (int)(t1004);
+    _ReadWriteBarrier();
+    t1028 = (int)(*(int*)((char*)((int)(self)) + 4));
+    _ReadWriteBarrier();
+    t1029 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    *(int*)((char*)((int)(self)) + 4) = (int)(t1029);
+    *(int*)((char*)((int)(a4)) + 4) = (int)(t1028);
+    _ReadWriteBarrier();
+    t1030 = (int)(*(int*)((char*)((int)(a4)) + 8));
+    t1031 = (int)(*(int*)((char*)((int)(self)) + 8));
+    *(int*)((char*)((int)(self)) + 8) = (int)(t1030);
+    *(int*)((char*)((int)(a4)) + 8) = (int)(t1031);
+    return;
+}
+
+// Destructor of the chart packer: its member at +4 is the mesh list (RefVector).
+struct ChartPackerDtor_s00724700 { char p0[4]; RefVector m0; ~ChartPackerDtor_s00724700(); };
+
+// @ 0x00724700
+ChartPackerDtor_s00724700::~ChartPackerDtor_s00724700()
+{
+    char* self = (char*)this;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1020;
+    int t1025;
+    int t1030;
+    t1004 = (int)(*(int*)((char*)((int)(self)) + 604));
+    if (t1004 != (int)0) {
+        if ((int)*(int*)((char*)(t1004) - 4) != (int)0) {
+            operator delete[]((void*)(t1004));
+        }
+    }
+    t1008 = (int)(*(int*)((char*)((int)(self)) + 588));
+    t1009 = (int)(*(int*)((char*)((int)(self)) + 584));
+    t1011 = (int)((int)(self) + (int)584);
+    union { void (__stdcall* f)(Elem58*, Elem58*); void (ChartPackerDtor_s00724700::*m)(int, int); } destroy;
+    destroy.f = &DestroyRange58;
+    (((ChartPackerDtor_s00724700*)t1011)->*destroy.m)(t1009, t1008);
+    t1016 = (int)(*(int*)((char*)(t1011)));
+    if (t1016 != (int)0) {
+        if ((int)*(int*)((char*)(t1016) - 4) != (int)0) {
+            operator delete[]((void*)(t1016));
+        }
+    }
+    t1020 = (int)(*(int*)((char*)((int)(self)) + 564));
+    if (t1020 != (int)0) {
+        if ((int)*(int*)((char*)(t1020) - 4) != (int)0) {
+            operator delete[]((void*)(t1020));
+        }
+    }
+    t1025 = (int)((int)(self) + (int)24);
+    ((Elem16VecView_6df3b0*)t1025)->~Elem16VecView_6df3b0();
+}
+
+extern "C" unsigned char g_015fd918[];
+void FUN_00735470(void);
+struct il2c_vc0_s00728af0 {
+    virtual ~il2c_vc0_s00728af0();
+};
+
+struct C_00721810_s00728af0 { void FUN_00721810(unsigned int, unsigned int); };
+int __cdecl FUN_00722a80(...);
+void il2c_release_s00728af0();
+__forceinline void il2c_gone_s00728af0(int x) { if (x) il2c_release_s00728af0(); }
+struct G1_s00728af0 {
+    int v_l32[5];
+    __forceinline G1_s00728af0() {
+        (*(int*)&v_l32[0]) = (int)((int)(0));
+        (*(int*)&v_l32[1]) = (int)((int)(0));
+        (*(int*)&v_l32[2]) = (int)((int)(0));
+    }
+    __forceinline ~G1_s00728af0() {
+        int t1089;
+        t1089 = (int)((*(int*)&v_l32[0]));
+        if (t1089 != (int)(0)) {
+            if ((int)*(int*)((char*)(t1089) - 4) != (int)(0)) {
+                operator delete[]((void*)(t1089));
+            }
+        }
+    }
+};
+struct G0_s00728af0 {
+    int v_l48[4];
+    __forceinline G0_s00728af0() {
+        (*(int*)&v_l48[0]) = (int)((int)(0));
+        (*(int*)&v_l48[1]) = (int)((int)(0));
+        (*(unsigned short*)&v_l48[2]) = (unsigned short)((unsigned short)((int)(4)));
+        (*(unsigned short*)((char*)&v_l48[0] + 10)) = (unsigned short)((unsigned short)((int)((int)(4))));
+        (*(int*)&v_l48[3]) = (int)((int)(0));
+    }
+    __forceinline ~G0_s00728af0() {
+        il2c_gone_s00728af0(0);
+    }
+};
+
+struct il2c_m1_s00728af0 {
+    __forceinline void f() {
+        int t1011;
+        int t1012;
+        int t1014;
+        int t1030;
+        t1011 = (int)(*(int*)((char*)this));
+        t1012 = (int)(*(int*)((char*)this + 4));
+        t1014 = (int)FUN_00722a80((unsigned int)(t1012), (unsigned int)(t1012), (unsigned int)(t1011));
+        ((C_00721810_s00728af0*)((int)this))->FUN_00721810((unsigned int)(t1014), (unsigned int)(((int)(*(int*)((char*)((int)this) + 4)))));
+        t1030 = (int)(((int)(((int)(t1012 - t1011)) / (int)(-100))) * (int)100);
+        *(int*)((char*)((int)this) + 4) += t1030;
+    }
+};
+
+// @ 0x00728af0
+void SP::cMeshClusterer::Cluster(SP::cMeshData* a4, float a8)
+{
+    char* self = (char*)this;
+    int t1007;
+    int t1008;
+    int t1039;
+    int t1041;
+    int t1044;
+    int t1048;
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1070;
+    int t1079;
+    int t1080;
+    int t33;
+    t1007 = (int)((int)(*(int*)g_015fd918));
+    t1008 = ((const SP::cDirectPropertyList*)t1007)->GetIntProperty(95775120);
+    *(int*)((char*)((int)(self)) + 140) = (int)(t1008);
+    ((il2c_m1_s00728af0*)((int)((int)(self) + (int)12)))->f();
+    *(int*)((char*)((int)(self)) + 48) = (int)((int)(0));
+    {
+        G0_s00728af0 o0;
+        Handle* __restrict handle = (Handle*)((int)(self) + (int)32);
+        handle->Assign((const Handle*)&o0.v_l48);
+    }
+    t1039 = (int)(*(int*)((char*)((int)(self)) + 8));
+    if ((int)(a4) != t1039) {
+        if ((int)(a4) != (int)(0)) {
+            t1041 = (int)((int)(a4) + (int)4);
+            _InterlockedExchangeAdd((long volatile*)(t1041), (long)((int)(1)));
+        }
+        *(int*)((char*)((int)(self)) + 8) = (int)((int)(a4));
+        if (t1039 != (int)(0)) {
+            t1044 = (int)(t1039 + (int)4);
+            t1048 = (int)_InterlockedDecrement((long volatile*)(t1044));
+            if (t1048 == (int)0) {
+                _InterlockedExchange((long volatile*)(t1044), (long)((int)(1)));
+                delete (il2c_vc0_s00728af0*)(t1039);
+            }
+        }
+    }
+    t1056 = (int)(*(int*)((char*)((int)(self)) + 8));
+    *(float*)((char*)((int)(self)) + 132) = a8;
+    if (((int)(*(int*)((char*)(t1056) + 28))) == (int)*(int*)((char*)(t1056) + 32)) {
+        return;
+    }
+    ::SP::PushIndices((SP::cMeshData*)t1056);
+    t1062 = (int)(*(int*)((char*)((int)(self)) + 8));
+    ((void (__cdecl*)(int, int))&::FUN_00735470)(t1062, 1);
+    t1066 = (int)(*(int*)((char*)((int)(self)) + 8));
+    ::ExportSubMeshRemap((SP::cMeshData*)t1066);
+    G1_s00728af0 o1;
+    t1070 = (int)(*(int*)((char*)((int)(self)) + 8));
+    ::CollectVertexIndices((const ::Mesh20*)t1070, (::VecInt*)&o1.v_l32, 22, 15, 14);
+    ::SetupMeshClusterer(this);
+    t1079 = (int)(*(int*)((char*)((int)(self)) + 116));
+    t1080 = (int)(t1079 - (int)*(int*)((char*)((int)(self)) + 112));
+    t33 = (int)(t1080 & (int)(-4));
+    if (t33 == (int)0) {
+        return;
+    }
+    CollapseEdges();
+    CreateClusterInfo();
+    return;
+}
+
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0140a660[];
+extern "C" unsigned char g_0140d178[];
+struct C_007c7a40_s00733640 { void FUN_007c7a40(unsigned int, unsigned int); };
+struct S0_s00733640 { char pad[4]; __forceinline S0_s00733640(char* self, int a4) {
+
+        *(int*)((char*)((int)(self))) = (int)((int)g_013eb938);
+    } ~S0_s00733640(); };
+struct S1_s00733640 { char pad[4]; __forceinline S1_s00733640(char* self, int a4) {
+        int t1006;
+        *(int*)((char*)((int)(self)) + 4) = (int)((int)g_013ef094);
+        t1006 = (int)((int)(self) + (int)8);
+        _InterlockedExchange((long volatile*)(t1006), (long)((int)(0)));
+    } ~S1_s00733640(); };
+struct CtorObj_s00733640 { S0_s00733640 m0; S1_s00733640 m1; CtorObj_s00733640(int a4); };
+
+// @ 0x00733640
+CtorObj_s00733640::CtorObj_s00733640(int a4) : m0((char*)this, a4), m1((char*)this, a4)
+{
+    char* self = (char*)this;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1017;
+    int t1018;
+    int v_l28[4];
+    int t1023;
+    int t1024;
+    int t1025;
+    t1009 = (int)((int)(a4));
+    t1010 = (int)((int)&a4);
+    t1011 = (int)((int)(self) + (int)12);
+    *(int*)((char*)((int)(self))) = (int)((int)g_0140a660);
+    *(int*)((char*)((int)(self)) + 4) = (int)((int)g_0140d178);
+    ((C_007c7a40_s00733640*)(t1011))->FUN_007c7a40((unsigned int)(t1009), (unsigned int)(t1010));
+    t1016 = (int)((int)(a4));
+    t1017 = (int)(*(int*)((char*)(t1011)));
+    int& t1017_r = t1017;
+    t1018 = (int)((int)&v_l28);
+    FUN_0047cae0(t1017_r, t1009, (void*)t1018, t1016);
+    t1023 = (int)(t1009 * (int)16);
+    t1024 = (int)(t1023 + (int)*(int*)((char*)(t1011)));
+    *(int*)((char*)(t1011) + 4) = (int)(t1024);
+    *(int*)((char*)((int)(self)) + 32) = (int)((int)0);
+    return;
+}
+
+template<class T> __forceinline void il2c_swap_s007353c0(T& a, T& b) { T x = a; a = b; b = x; }
+struct G0_s007353c0 {
+    int v_l36[6];
+    __forceinline G0_s007353c0(char* self) {
+        ((SpanHolder*)&v_l36)->Init((const int*)self);
+    }
+    __forceinline ~G0_s007353c0() {
+        int t1030;
+        t1030 = (int)((*(int*)&v_l36[0]));
+        if (t1030 != (int)0) {
+            if (t1030 != (*(int*)&v_l36[4])) {
+                operator delete[]((void*)t1030);
+            }
+        }
+    }
+};
+
+// @ 0x007353c0
+void Vec::FUN_007353c0(Vec* a4)
+{
+    char* self = (char*)this;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    t1006 = (int)((int)(a4) + (int)12);
+    if (((int)((int)(self) + (int)12)) == t1006) {
+        il2c_swap_s007353c0(*(int*)((char*)((int)(self))), *(int*)((char*)((int)(a4))));
+        il2c_swap_s007353c0(*(int*)((char*)((int)(self)) + 4), *(int*)((char*)((int)(a4)) + 4));
+        il2c_swap_s007353c0(*(int*)((char*)((int)(self)) + 8), *(int*)((char*)((int)(a4)) + 8));
+        return;
+    }
+    G0_s007353c0 o0(self);
+    ((Vec3Vec*)self)->AssignInts((Vec3Vec*)a4);
+    ((Vec3Vec*)a4)->AssignInts((Vec3Vec*)&o0.v_l36);
+    return;
+}
+
+extern "C" unsigned char g_013eb8a4[];
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+struct il2c_vc0_s007366e0 {
+    virtual void s0();
+};
+struct il2c_vc1_s007366e0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s007366e0 {
+    virtual void s0();
+};
+struct il2c_vc3_s007366e0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc4_s007366e0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct G1_s007366e0 {
+    int v_l28[4];
+    __forceinline G1_s007366e0(int t1017, int t1061, int& t1069) {
+        int t1062;
+        t1062 = (((ContV*)t1061)->*reinterpret_cast<int (ContV::*)(void*)>(&ContV::Make4))((void*)&v_l28);
+        *(int*)((char*)(t1017)) = (int)(((int)(*(int*)((char*)(t1062)))));
+        *(int*)((char*)(t1017) + 4) = (int)(((int)(*(int*)((char*)(t1062) + 4))));
+        *(unsigned short*)((char*)(t1017) + 8) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1062) + 8))));
+        *(unsigned short*)((char*)(t1017) + 10) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1062) + 10))));
+        t1069 = (int)(*(int*)((char*)(t1062) + 12));
+    }
+    __forceinline ~G1_s007366e0() {
+        if (((int)((*(int*)&v_l28[3]))) != (int)0) {
+            ((il2c_vc4_s007366e0*)(((int)((*(int*)&v_l28[3])))))->s1();
+        }
+    }
+};
+// @ 0x007366e0
+__declspec(noinline) void SP::PushIndices(SP::cMeshData* a4)
+{
+    int t1002;
+    int t1012;
+    int t1017;
+    int t1019;
+    int t1024;
+    int t1029;
+    int t1030;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t1054;
+    int t1058;
+    int t1061;
+    int t1069;
+    int t1070;
+    t1002 = (int)((int)(a4));
+    t1012 = (int)(((int)(((int)(*(int*)((char*)(t1002) + 32))) - (int)*(int*)((char*)(t1002) + 28))) / (int)140);
+    if (t1012 > (int)0) {
+        int v_l36;
+        int v_l40;
+        v_l40 = (int)((int)0);
+        v_l36 = (int)(t1012);
+        for (;;) {
+            t1017 = (int)(((int)(*(int*)((char*)(t1002) + 28))) + v_l40);
+            t1019 = (int)(t1017 + (int)68);
+            if (((int)(*(int*)((char*)(t1017) + 68))) == (int)*(int*)((char*)(t1019) + 4)) {
+                ((::Vec16*)t1019)->resize(1);
+                t1024 = (int)(*(int*)((char*)(t1019)));
+                *(int*)((char*)(t1024)) = (int)(((int)(*(int*)((char*)(t1017)))));
+                *(int*)((char*)(t1024) + 4) = (int)(((int)(*(int*)((char*)(t1017) + 4))));
+                *(unsigned short*)((char*)(t1024) + 8) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1017) + 8))));
+                *(unsigned short*)((char*)(t1024) + 10) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1017) + 10))));
+                t1029 = (int)(*(int*)((char*)(t1017) + 12));
+                char* op1 = (char*)(t1024) + 12;
+                t1030 = (int)(*(int*)(op1));
+                if (t1029 != t1030) {
+                    if (t1029 != (int)0) {
+                        ((il2c_vc0_s007366e0*)(t1029))->s0();
+                    }
+                    *(int*)((char*)(t1024) + 12) = (int)(t1029);
+                    if (t1030 != (int)0) {
+                        ((il2c_vc1_s007366e0*)(t1030))->s1();
+                    }
+                }
+                t1045 = (int)((int)0);
+                t1046 = (int)(((int)(((int)(*(int*)((char*)(t1017) + 24))) - (int)*(int*)((char*)(t1017) + 20))) >> (int)2);
+                if (t1046 > (int)0) {
+                    do {
+                        *(unsigned short*)((char*)(((int)(*(int*)((char*)(t1017) + 20)))) + (t1045)*4 + 2) = (unsigned short)((unsigned short)((int)(0)));
+                        t1045 = (int)(t1045 + (int)1);
+                    } while (t1045 < t1046);
+                }
+                t1049 = (int)(*(int*)((char*)(t1017)));
+                *(int*)((char*)(t1017) + 16) = (int)(t1049);
+                t1054 = (int)(new ((const char*)g_013eb8a4, 0, 0u, (const char*)0, 0) ::IntArray_00723680(t1049));
+                t1058 = (int)((int)0);
+                if (t1049 > (int)0) {
+                    do {
+                        *(int*)((char*)(((int)(*(int*)((char*)(t1054) + 12)))) + (t1058)*4) = (int)(t1058);
+                        t1058 = (int)(t1058 + (int)1);
+                    } while (t1058 < t1049);
+                }
+                t1061 = (int)(t1054);
+                G1_s007366e0 o1(t1017, t1061, t1069);
+                char* op2 = (char*)(t1017) + 12;
+                t1070 = (int)(*(int*)(op2));
+                if (t1069 != t1070) {
+                    if (t1069 != (int)0) {
+                        ((il2c_vc2_s007366e0*)(t1069))->s0();
+                    }
+                    *(int*)((char*)(t1017) + 12) = (int)(t1069);
+                    if (t1070 != (int)0) {
+                        ((il2c_vc3_s007366e0*)(t1070))->s1();
+                    }
+                }
+            }
+            v_l40 = (int)(v_l40 + (int)140);
+            v_l36 = (int)(v_l36 - (int)1);
+            if (v_l36 == (int)0) {
+                break;
+            }
+            t1002 = (int)((int)(a4));
+        }
+    }
+    return;
 }

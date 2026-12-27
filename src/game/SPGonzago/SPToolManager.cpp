@@ -874,7 +874,13 @@ struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
 };
 struct Key3 { uint32_t a, b, c; };
 extern Key3 gDefaultToolKey;                  // 0x016e12d8 the empty tool key
-void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
+struct CargoItem;
+extern "C" void __stdcall FUN_00ac0cb0(CargoItem** out, const EA::ResourceMan::Key* key, int count, int fromCargo);   // 0x00ac0cb0
+struct SpeciesManagerThis_s0104_e570 {};
+union CargoMakeCast_s0104_e570 {
+    void (__stdcall* f)(CargoItem**, const EA::ResourceMan::Key*, int, int);
+    void (SpeciesManagerThis_s0104_e570::*m)(IToolSelection_s0104_e570**, const Key*, int, int);
+};
 class cSPToolManager : public IRefCounted {
 public:
     bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);   // 0x0104e340 (ret 8)
@@ -974,7 +980,7 @@ struct CPropertyList
     virtual void     vfn40();
     virtual uint32_t vfn44(uint32_t nValue);
 };
-bool __fastcall FUN_0104ff10(CToolObject* pThis);   // 0x0104ff10
+int __fastcall FUN_0104ff10(CToolObject* pThis);   // 0x0104ff10
 bool __fastcall FUN_0104fe50(CToolObject* pThis);   // 0x0104fe50
 bool __fastcall FUN_0104feb0(CToolObject* pThis);   // 0x0104feb0
 #define kDefaultPropertyID 0xB0DA49D9u
@@ -2451,27 +2457,29 @@ bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_
         pOld->v1();
     }
     pPropertyManager->GetPropertyList(pToolKey->instance, 0x30608f0bu, &pPropList);
-    if (pPropList == nullptr)
-        return false;
+    if (pPropList != nullptr) {
+        void* pMemory = operator new[](0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+        ToolDataInit_s0104_e340* pTool = pMemory != nullptr ? (ToolDataInit_s0104_e340*)new (pMemory) SP::cSPSpaceToolData_s0104_bcc0() : nullptr;
+        pTool->SetKey(pToolKey);
+        pTool->mbField1c = 1;
+        pTool->mnField10 = 1;
+        ((cSpaceInventoryItem*)pTool)->SetPropList((cPropertyList*)pPropList);
 
-    void* pMemory = operator new[](0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
-    ToolDataInit_s0104_e340* pTool = pMemory != nullptr ? (ToolDataInit_s0104_e340*)new (pMemory) SP::cSPSpaceToolData_s0104_bcc0() : nullptr;
-    pTool->SetKey(pToolKey);
-    pTool->mbField1c = 1;
-    pTool->mnField10 = 1;
-    ((cSpaceInventoryItem*)pTool)->SetPropList((cPropertyList*)pPropList);
+        if (pPropList != nullptr) {
+            PropertyValue* pProperty;
+            if (pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
+                pTool->mnField18 = *((EA::Variant*)pProperty)->GetUint32();
+            if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
+                pTool->mnCharges = *((EA::Variant*)pProperty)->GetInt();
+        }
 
-    PropertyValue* pProperty;
-    if (pPropList != nullptr && pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
-        pTool->mnField18 = *((EA::Variant*)pProperty)->GetUint32();
-    if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
-        pTool->mnCharges = *((EA::Variant*)pProperty)->GetInt();
-
-    *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
-    pTool->AddRef();
-    if (pPropList != nullptr)
-        pPropList->v1();
-    return true;
+        *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
+        pTool->AddRef();
+        if (pPropList != nullptr)
+            pPropList->v1();
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0104e570
@@ -2481,15 +2489,18 @@ void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, 
         return;
 
     IToolSelection_s0104_e570* pSelection = nullptr;
-    FUN_00ac0cb0(SP::AnimalSpeciesManager(), nArg4, &pSelection, pKey, nArg4, 0);
+    CargoMakeCast_s0104_e570 make = { &FUN_00ac0cb0 };
+    (((SpeciesManagerThis_s0104_e570*)SP::AnimalSpeciesManager())->*make.m)(&pSelection, pKey, nArg4, 0);
     if (pSelection != nullptr) {
-        bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
+        IToolSelection_s0104_e570* pItem = pSelection;
+        unsigned char bHandled = pOwner->v70(pItem->mnKey14, pItem->v18());
         if (*pnCount > 0 || bHandled) {
             pOwner->v80(pSelection, 0, 1);
             if (!bHandled)
-                --*pnCount;
+                *pnCount -= 1;
         }
-        pSelection->Release();
+        if (pSelection != nullptr)
+            pSelection->Release();
     }
 }
 
@@ -3300,49 +3311,67 @@ CPropertyList* __fastcall FUN_0104f930(CToolObject* pThis)
     return GetToolProperty(pThis->mPropertyID_178);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_0149add0[];
+extern "C" unsigned char g_0149add8[];
+extern "C" unsigned char g_0149ade0[];
+extern "C" unsigned char g_0154df28[];
+extern "C" unsigned char g_016e12cc[];
+extern "C" unsigned char g_016e12d0[];
+extern "C" unsigned char g_016e12d4[];
 // @ 0x0104f960
 CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
 {
-    reinterpret_cast<::cGonzagoSubsystem*>(pThis)->::cGonzagoSubsystem::cGonzagoSubsystem();
-
-    pThis->mvfn1c = (void*)g_13eb394;
-    pThis->mvfn00 = (void*)g_149ade0;
-    pThis->mvfn04 = (void*)g_149add8;
-    pThis->mvfn1c = (void*)g_149add0;
-
-    pThis->mp20 = 0;
-    pThis->mp24 = 0;
-    pThis->mp28 = 0;
-    pThis->mf2c = gDefaultToolVector[0];
-    pThis->mf30 = gDefaultToolVector[1];
-    pThis->mf34 = gDefaultToolVector[2];
-    pThis->mf48 = 1.0f;
-    pThis->mf4c = g_f1470f1c;
-
-    pThis->mBucketCount = 1;
-    pThis->mpBuckets = (void*)eastl::gpEmptyBucketArray;
-    pThis->mu44 = 0;
-    pThis->mu50 = 0;
-
-    pThis->mEffects.mAnchor.mpNodeRight = &pThis->mEffects.mAnchor;
-    pThis->mEffects.mAnchor.mpNodeLeft  = &pThis->mEffects.mAnchor;
-    pThis->mEffects.mAnchor.mpNodeParent = 0;
-    pThis->mEffects.mAnchor.mColor = 0;
-    pThis->mEffects.mnSize = 0;
-
-    for (int i = 0; i < 26; ++i)
-        new (&pThis->mStrings[i]) SP::cString;
-
-    pThis->mpHandlerServer = 0;
-    pThis->mpHandler = 0;
-    pThis->mpHandlerIds = 0;
-    pThis->mHandlerIdCount = 0;
-    pThis->mHandlerPriority = 0;
-    pThis->mf290 = gDefaultToolVector[0];
-    pThis->mf294 = gDefaultToolVector[1];
-    pThis->mf298 = gDefaultToolVector[2];
-
-    return pThis;
+    int t1005 = (int)pThis;
+    ((::cGonzagoSubsystem*)pThis)->::cGonzagoSubsystem::cGonzagoSubsystem();
+    int* vp1 = (int*)((char*)t1005 + 28);
+    *vp1 = (int)g_013eb394;
+    *(int*)t1005 = (int)g_0149ade0;
+    int* vp2 = (int*)((char*)t1005 + 4);
+    *vp2 = (int)g_0149add8;
+    int* vp3 = (int*)((char*)t1005 + 28);
+    *vp3 = (int)g_0149add0;
+    int t1009 = 0;
+    *(int*)((char*)t1005 + 32) = t1009;
+    *(int*)((char*)t1005 + 36) = t1009;
+    *(int*)((char*)t1005 + 40) = t1009;
+    *(float*)((char*)t1005 + 44) = (float)(float)(*(float*)g_016e12cc);
+    *(float*)((char*)t1005 + 48) = (float)(float)(*(float*)g_016e12d0);
+    *(float*)((char*)t1005 + 52) = (float)(float)(*(float*)g_016e12d4);
+    *(float*)((char*)t1005 + 72) = (float)(float)(1.0f);
+    *(float*)((char*)t1005 + 76) = (float)(float)(2.0f);
+    *(int*)((char*)t1005 + 64) = 1;
+    int* vp4 = (int*)((char*)t1005 + 60);
+    *vp4 = (int)g_0154df28;
+    *(int*)((char*)t1005 + 68) = t1009;
+    *(int*)((char*)t1005 + 80) = t1009;
+    _ReadWriteBarrier();
+    int t1015 = t1005 + 92;
+    memset((void*)t1015, 0, 16);
+    *(int*)t1015 = t1015;
+    *(int*)((char*)t1005 + 96) = t1015;
+    *(int*)((char*)t1005 + 100) = t1009;
+    *(unsigned char*)((char*)t1005 + 104) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1005 + 108) = t1009;
+    _ReadWriteBarrier();
+    int t1017 = t1005 + 116;
+    int t1018 = t1009 + 25;
+    do {
+        ((SP::cString*)t1017)->SP::cString::cString();
+        t1017 = t1017 + 20;
+        t1018 = t1018 - 1;
+    } while (t1018 >= 0);
+    *(int*)((char*)t1005 + 636) = t1009;
+    *(int*)((char*)t1005 + 640) = t1009;
+    *(int*)((char*)t1005 + 644) = t1009;
+    *(int*)((char*)t1005 + 648) = t1009;
+    *(int*)((char*)t1005 + 652) = t1009;
+    *(float*)((char*)t1005 + 656) = (float)(float)(*(float*)g_016e12cc);
+    *(float*)((char*)t1005 + 660) = (float)(float)(*(float*)g_016e12d0);
+    *(float*)((char*)t1005 + 664) = (float)(float)(*(float*)g_016e12d4);
+    return (CToolManager*)t1005;
 }
 
 // @ 0x0104fa90
@@ -3602,40 +3631,42 @@ bool __fastcall FUN_0104feb0(CToolObject* pThis)
     return (pList ? pList->vfn0c(0x061D959Au) : 0) != 0;
 }
 
-// @ 0x0104ff10
-bool __fastcall FUN_0104ff10(CToolObject* pThis)
+__forceinline bool InFirstUseWindow_s0104ff10(CToolObject* pThis)
 {
-    if (FUN_0104fe50(pThis))
-        return false;
-    if (FUN_0104feb0(pThis))
-        return false;
-
     if (pThis->mTimerA_088.IsRunning())
     {
-        uint32_t threshold = (uint32_t)(pThis->mField_1c0 * kToolTimerScale);
-        if ((int32_t)threshold < 0)
-            threshold = 0xffffffffu;
-
-        uint64_t elapsed = pThis->mTimerA_088.GetElapsedTime();
-        if (elapsed < (uint64_t)threshold)
-            return true;
-    }
-
-    if (pThis->mTimerB_0a8.IsRunning())
-    {
-        int32_t threshold = (int32_t)(pThis->mField_1c4 * kToolTimerScale);
+        int threshold = (int)(pThis->mField_1c0 * 1000.0f);
         if (threshold < 0)
             threshold = -1;
-
-        uint64_t elapsed = pThis->mTimerB_0a8.GetElapsedTime();
-        if (elapsed < (uint64_t)(int64_t)threshold)
+        if (pThis->mTimerA_088.GetElapsedTime() < (unsigned __int64)threshold)
+            return true;
+    }
+    return false;
+}
+__forceinline bool InSecondUseWindow_s0104ff10(CToolObject* pThis)
+{
+    if (pThis->mTimerB_0a8.IsRunning())
+    {
+        int threshold = (int)(pThis->mField_1c4 * 1000.0f);
+        if (threshold < 0)
+            threshold = -1;
+        if (pThis->mTimerB_0a8.GetElapsedTime() < (unsigned __int64)threshold)
         {
-            int32_t check = (int32_t)(pThis->mField_1c4 * kToolTimerScale);
+            int check = (int)(pThis->mField_1c4 * 1000.0f);
             if (check >= 0 && check != -1)
                 return true;
         }
     }
-
+    return false;
+}
+// @ 0x0104ff10
+int __fastcall FUN_0104ff10(CToolObject* pThis)
+{
+    if (!FUN_0104fe50(pThis) && !FUN_0104feb0(pThis))
+    {
+        if (InFirstUseWindow_s0104ff10(pThis) || InSecondUseWindow_s0104ff10(pThis))
+            return true;
+    }
     return false;
 }
 
@@ -3644,7 +3675,7 @@ extern "C" int32_t __fastcall FUN_0104fff0(CToolObject* pThis) throw(...)
 {
     if (!IsFlagSet(pThis->mFlags_174, 5) || pThis->mField_07c > 0)
     {
-        if (!FUN_0104ff10(pThis))
+        if (!((bool (__fastcall*)(CToolObject*))&FUN_0104ff10)(pThis))
             return 1;
     }
     return 0;

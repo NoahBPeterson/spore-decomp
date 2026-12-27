@@ -136,3 +136,8 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?Update@cBeamUpdate_s0b40@@UAE_NXZ  00cc0b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FindProjectilePath@@YAXPAUObject_cbf120@@0PAUPath_cbf120@@UV_cbf120@@HM@Z  00cbf120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?LaunchProjectile@cCulturalProjectile_cbda10@@QAEXPAUcGameData_cbda10@@0PAUcSpaceToolData_cbda10@@PAUcCombatant_cbda10@@ABUV_cbda10@@M_N4@Z  00cbda10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?E431@@YAXXZ  0135ba30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb6090@cDefaultAoEArea@@QAEXXZ  00cb6090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb61d0@cDefaultAoEArea@@QAEXXZ  00cb61d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8cd0@cDefaultAoEArea_s00cb_7e50@@QAEPAXXZ  00cb8cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb9010@cResourceProjectile@@QAEPAXXZ  00cb9010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

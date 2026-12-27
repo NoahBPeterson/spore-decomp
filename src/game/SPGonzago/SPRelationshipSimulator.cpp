@@ -1160,12 +1160,12 @@ struct cRelationshipManager_s00d0_3860 {
     tVectorMap_s00d0_3f60 mVectorMap;                     // +0xcc
 
     void FUN_00d03860(uint32_t, uint32_t, bool);                       // 0x00d03860
-    void CalculateRelationshipEvent(uint32_t, uint32_t);               // 0x00d03d70
+    float CalculateRelationshipEvent(uint32_t, uint32_t, uint32_t);    // 0x00d03d70
     void FUN_00d03f60();                                               // 0x00d03f60
-    void FUN_00d03fd0();                                               // 0x00d03fd0
+    int FUN_00d03fd0(void* tree, uint32_t id);                         // 0x00d03fd0
     void FUN_00d04080(SP::tRelEntry*);                                 // 0x00d04080
     void FUN_00d04210();                                               // 0x00d04210
-    void FUN_00d04290(uint32_t);                                       // 0x00d04290
+    int FUN_00d04290(uint32_t);                                        // 0x00d04290
     float CalculateRelationshipCityProximity(cEmpire_s00d0_07f0*, cEmpire_s00d0_07f0*);   // 0x00d04320
 };
 }  // namespace SP
@@ -1955,42 +1955,89 @@ namespace ContainerWriter {
 template bool WriteTree<Map<unsigned, Object<AlignedRecord<8> > > >(Writer*, const char*, const Tree*);
 }  // namespace ContainerWriter
 
+struct il2c_vc0_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc7_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00d02440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct C_00ba8420_s00d02440 { void FUN_00ba8420(unsigned int, unsigned int, unsigned int); };
 // @ 0x00d02440
 void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 {
-  ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)tree->count));
-  void** head = (void**)((char*)tree + 4);
-  *head = head;
-  tree->root = head;
-  tree->count = 0;
-  tree->pad10 = 0;
-  tree->f14 = 0;
-
-  s32 count = 0;
-  EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&count, 1, 0);
-
-  u32 i = 0;
-  while (i < (u32)count) {
-    s32 id;
-    EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&id, 1, 0);
-    stream->v1c();
-
-    s32 value;
-    EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&value, 1, 0);
-    stream->v1c();
-
-    cWorldIn in;
-    in.value = *(float*)&id;
-    in.flag = 0;
-    in.id = (u32)value;
-    cWorldOut out;
-    tree->FUN_00ba8420(&out, &in, 0);
-    if (out.added == 0)
-      *(float*)((char*)out.node + 0x14) = *(float*)&id;
-
-    i++;
-  }
-  stream->v1c();
+    int v_l28[2];
+    int v_l36[2];
+    int v_l20[2];
+    int v_l12[2];
+    int t1085;
+    ((::WorldMapStorage*)tree)->DoNukeSubtree((::eastl::rbtree_node_base*)*(int*)((char*)tree + 12));
+    int t1012 = 0;
+    *(int*)((char*)(((int)((int)tree + 4)))) = (int)(((int)((int)tree + 4)));
+    *(int*)((char*)tree + 8) = (int)(((int)((int)tree + 4)));
+    *(int*)((char*)tree + 12) = t1012;
+    *(unsigned char*)((char*)tree + 16) = (unsigned char)((unsigned char)t1012);
+    *(int*)((char*)tree + 20) = t1012;
+    int v_l40 = t1012;
+    int t1023 = (int)((il2c_vc1_s00d02440*)((int)((il2c_vc0_s00d02440*)stream)->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1023, (int *)((unsigned int)&v_l40), 1, (int)t1012);
+    (v_l36[1]) = t1012;
+    if ((unsigned int)v_l40 > t1012) {
+        do {
+            int t1039 = (int)((il2c_vc3_s00d02440*)((int)((il2c_vc2_s00d02440*)stream)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1039, (int *)((unsigned int)&v_l28), 1, (int)t1012);
+            ((il2c_vc4_s00d02440*)stream)->s7();
+            int t1061 = (int)((il2c_vc6_s00d02440*)((int)((il2c_vc5_s00d02440*)stream)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1061, (int *)((unsigned int)&v_l36), 1, (int)t1012);
+            ((il2c_vc7_s00d02440*)stream)->s7();
+            *(unsigned char*)&v_l28[1] = (unsigned char)((unsigned char)t1012);
+            (v_l20[0]) = (v_l28[0]);
+            (*(float*)&v_l20[1]) = (float)(*(float*)&v_l36);
+            ((C_00ba8420_s00d02440*)tree)->FUN_00ba8420((unsigned int)&v_l12, (unsigned int)&v_l20, (unsigned int)(v_l28[1]));
+            if ((*(unsigned char*)&v_l12[1]) == (unsigned char)t1012) {
+                *(float*)((char*)(v_l12[0]) + 20) = (float)(*(float*)&v_l36);
+            }
+            t1085 = (v_l36[1]);
+            (v_l36[1]) = (int)(((int)(t1085 + 1)));
+        } while ((unsigned int)(((int)(t1085 + 1))) < v_l40);
+    }
+    ((il2c_vc8_s00d02440*)stream)->s7();
 }
 
 // @ 0x00d02570 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
@@ -2266,17 +2313,27 @@ void* __cdecl GetPropertyListForPersonality(uint32_t personalityId)
         return found->list;
     PlPropList* list = 0;
     PlPropMgr* mgr = (PlPropMgr*)SP::PropertyManager();
-    if (list) { PlPropList* t = list; list = 0; t->Release(); }
+    PlPropList* t = list;
+    if (t) {
+        PlPropList* __restrict released = t;
+        list = 0;
+        _ReadWriteBarrier();
+        released->Release();
+    }
     mgr->GetList(personalityId, 0x568de14, &list);
     PlPropList** slot = g_1581f30.Subscript(&personalityId);
-    PlPropList* old = *slot;
-    if (list != old) {
-        if (list) list->AddRef();
-        *slot = list;
+    PlPropList* value = list;
+    PlPropList** s = slot;
+    PlPropList* old = *s;
+    PlPropList* keep = value;
+    if (value != old) {
+        if (value) value->AddRef();
+        *s = keep;
         if (old) old->Release();
+        value = list;
     }
-    PlPropList* result = list;
-    if (list) list->Release();
+    PlPropList* result = value;
+    if (value) value->Release();
     return result;
 }
 }  // namespace SP
@@ -2313,11 +2370,29 @@ void port_00d03c40_s00d0::RelationshipManager::Recalculate()
     }
 }
 
+struct cEmpire;
+unsigned int __fastcall cEmpireFUN_00c30e80(cEmpire* self);   // 0x00c30e80
+extern "C" unsigned char g_01654c05[];
+
 // @ 0x00d03d70
-void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipEvent(uint32_t a1, uint32_t a2)
+float __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipEvent(uint32_t a, uint32_t b, uint32_t event)
 {
-    (void)a1;
-    (void)a2;
+    NormalizePair(&a, &b);
+    uint32_t species = 1314411961;
+    int mode = (int)SP::GetCurrentGameMode();
+    uint32_t first = a;
+    if (mode == (int)g_01654c05) {
+        int empire = ((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(first);
+        if (empire != 0) {
+            species = cEmpireFUN_00c30e80((::cEmpire*)empire);
+        }
+    }
+    RelTuningKey key;
+    key.species = species;
+    key.event = event;
+    Tuning* tuning = &((RelBook*)this)->mTuning[key];
+    uint32_t second = b;
+    return ((RelBook*)this)->FindRelScaled(((RelBook*)this)->A1ab0(first, second), first, second, event, tuning);
 }
 
 // @ 0x00d03e00
@@ -2341,9 +2416,50 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03f60()
     }
 }
 
+namespace eastl { void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor); }   // 0x00921880
+struct il2c_m1_00d03fd0 {
+    __forceinline void f() {
+        int node = *(int*)((char*)this + 12);
+        if (node != 0) {
+            int next;
+            do {
+                int child = *(int*)node;
+                ((::WorldMapStorage*)this)->DoNukeSubtree((::eastl::rbtree_node_base*)child);
+                next = *(int*)(node + 4);
+                operator delete[]((void*)node);
+                node = next;
+            } while (next != 0);
+        }
+    }
+};
+
 // @ 0x00d03fd0
-void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03fd0()
+int __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03fd0(void* tree, uint32_t id)
 {
+    int node = *(int*)((char*)tree + 8);
+    int erased = 0;
+    int anchor = (int)tree + 4;
+    if (node != anchor) {
+        do {
+            do {
+                if (*(int*)(node + 16) != (int)id) {
+                    if (*(int*)(node + 20) != (int)id) {
+                        node = (int)RBTreeIncrement((RBNode*)node);
+                        break;
+                    }
+                }
+                *(int*)((char*)tree + 20) -= 1;
+                int next = (int)RBTreeIncrement((RBNode*)node);
+                ::eastl::RBTreeErase((::eastl::rbtree_node_base*)node, (::eastl::rbtree_node_base*)anchor);
+                ((il2c_m1_00d03fd0*)(node + 32))->f();
+                operator delete[]((void*)node);
+                node = next;
+                erased = erased + 1;
+            } while (0);
+            anchor = (int)tree + 4;
+        } while (node != anchor);
+    }
+    return erased;
 }
 
 // @ 0x00d04080
@@ -2418,9 +2534,30 @@ void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04210()
 }
 
 // @ 0x00d04290
-void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t a1)
+int __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t id)
 {
-    (void)a1;
+    int self = (int)this;
+    int total = FUN_00d03fd0((void*)(self + 36), id);
+    if (total > 0) {
+        *(int*)(self + 64) = *(int*)(self + 44);
+    }
+    int end = *(int*)(self + 160);
+    int entry = *(int*)(self + 156);
+    int range[2];
+    range[1] = end;
+    if (entry != end) {
+        do {
+            range[0] = *(int*)entry;
+            int erased = FUN_00d03fd0((void*)(entry + 4), id);
+            if (erased > 0) {
+                int value = *(int*)(entry + 12);
+                *(int*)((SP::WarFlagMap*)(self + 180))->operator[]((const unsigned int*)range) = value;
+            }
+            total = total + erased;
+            entry = entry + 32;
+        } while (entry != range[1]);
+    }
+    return total;
 }
 
 #include "SP/GameDataListOf.h"
@@ -2887,53 +3024,6 @@ cSPUILayoutManager_s00d04750* __fastcall FUN_00d05010(cSPUILayoutManager_s00d047
     return (cSPUILayoutManager_s00d04750*)t1001;
 }
 
-// @ 0x00d05240
-void Vec20::FUN_00d05240(Elem20* pos, Pair* value)
-{
-    Elem20* end = mpEnd;
-    Elem20* src = (Elem20*)value;
-
-    if (end != mpCap) {
-        if (pos <= src && src < end)
-            src = (Elem20*)((char*)src + 0x20);
-        if (end != 0) {
-            end->mKey = end[-1].mKey;
-            end->mSub.FUN_00d048a0(&end[-1].mSub);
-        }
-        FUN_00d04fd0(pos, end - 1, end);
-        pos->mKey = src->mKey;
-        pos->mSub.FUN_00d049d0(&src->mSub);
-        mpEnd = end + 1;
-        return;
-    }
-
-    int32_t cap = (int32_t)(end - mpBegin);
-    if (cap == 0)
-        cap = 1;
-    else
-        cap <<= 1;
-
-    Elem20* fresh = 0;
-    if (cap != 0)
-        fresh = (Elem20*)FUN_00f473a0((uint32_t)cap << 5, "Simulator", 0, 0,
-                                      kAllocFile_s00d04750, 0xd1);
-
-    Elem20* dst = FUN_00d04cd0(mpBegin, pos, fresh);
-    FUN_00d041d0(mpBegin, pos, dst);
-    if (dst != 0) {
-        dst->mKey = src->mKey;
-        dst->mSub.FUN_00d048a0(&src->mSub);
-    }
-    Elem20* newEnd = FUN_00d04cd0(pos, mpEnd, dst + 1);
-    FUN_00d041d0(pos, mpEnd, newEnd);
-    if (mpBegin)
-        operator_delete_array(mpBegin);
-
-    mpBegin = fresh;
-    mpEnd = newEnd;
-    mpCap = fresh + cap;
-}
-
 // A relationship map (0x00d03b10 frees its nodes).
 struct RelationshipMap {
     uint32_t mCompare; eastl::rbtree_node_base mAnchor; uint32_t mnSize;
@@ -2949,6 +3039,71 @@ struct RelationshipMap {
     ~RelationshipMap() { ((SP::tRelSub*)this)->FUN_00d03b10((SP::tRelNode*)mAnchor.mpNodeParent); }
 };
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00d049d0_s00d05240 { void FUN_00d049d0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00d05240 {
+    __forceinline void f_s00d05240() {
+        int t1062;
+        t1062 = (int)(*(int*)((char*)this));
+        if (t1062 != (int)0) {
+            operator delete[]((void *)t1062);
+        }
+    }
+};
+// @ 0x00d05240
+void Vec20::FUN_00d05240(Elem20* pos, Pair* value)
+{
+    int t1067, t1068;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 32);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 32))));
+            ((RelationshipMap*)(t1004 + 4))->RelationshipMap::RelationshipMap(*(const RelationshipMap*)(t1004 - 28));
+        }
+        int t1014 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00d04fd0)(pos, (unsigned int)(t1014 + (-32)), t1014);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        ((C_00d049d0_s00d05240*)(((int)((int)pos + 4))))->FUN_00d049d0((unsigned int)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 32;
+        return;
+    }
+    int t1029 = (t1004 - *(int*)t1003) >> 5;
+    if ((unsigned int)t1029 > 0) {
+        t1067 = t1029 + t1029;
+    } else {
+        t1067 = 1;
+    }
+    if (t1067 != 0) {
+        int t1031 = t1067 * 32;
+        t1068 = (int)((int(__cdecl*)(...))&FUN_00f473a0)(t1031, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1068 = 0;
+    }
+    int t1038 = *(int*)t1003;
+    int t1043 = (int)((int(__cdecl*)(...))&FUN_00d04cd0)(t1038, pos, t1068);
+    ((void(__cdecl*)(...))&FUN_00d041d0)(t1038, pos, t1068);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)(char*)value)));
+        ((RelationshipMap*)(t1043 + 4))->RelationshipMap::RelationshipMap(*(const RelationshipMap*)((int)value + 4));
+    }
+    int t1055 = t1043 + 32;
+    int t1054 = *(int*)((char*)t1003 + 4);
+    int t1069 = (int)((int(__cdecl*)(...))&FUN_00d04cd0)(pos, t1054, t1055);
+    ((void(__cdecl*)(...))&FUN_00d041d0)(pos, t1054, t1055);
+    ((il2c_m1_00d05240*)t1003)->f_s00d05240();
+    *(int*)t1003 = t1068;
+    *(int*)((char*)t1003 + 4) = t1069;
+    *(int*)((char*)t1003 + 8) = ((t1067 * 32) + t1068);
+}
 
 __forceinline void Sub04::FUN_00d048a0(void* src) { ((RelationshipMap*)this)->RelationshipMap::RelationshipMap(*(const RelationshipMap*)src); }
 
@@ -3051,39 +3206,57 @@ cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
     return w;
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01478e18[];
+extern "C" unsigned char g_01478e3c[];
+extern "C" unsigned char g_01478e4c[];
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00d04d10
 void __fastcall FUN_00d04d10(cSPUILayoutManager_s00d04750* self)
 {
-    self->mpVtbl = (MgrVtbl_s00d04750*)0x1478e4c;
-    self->mpVt08 = (void*)0x1478e3c;
-    self->mpVt0C = (void*)0x1478e18;
-
-    wt_clear_outer_s00d04750(&self->mWorlds);
-    FUN_009a9600((WorldTree*)&self->mClassTree, 0,
-                 self->mClassTree.mAnchor.mpParent);
-
-    if (self->mpVecCC)
-        operator_delete_array(self->mpVecCC);
-    if (self->mpVecB4)
-        operator_delete_array(self->mpVecB4);
-    FUN_00d04a60(&self->mEmbassies);
-
-    int h = self->mHandler;
-    if (h != 0) {
-        self->mHandler = 0;
-        RemoveHandler_s00d0_4d10(h, self->mpHandlerArg0, self->mpHandlerArg1,
-                      self->mpHandlerArg2, self->mpHandlerArg3);
+    int t1005 = (int)self + 36;
+    *(int*)(char*)self = (int)g_01478e4c;
+    *(int*)((char*)self + 8) = (int)g_01478e3c;
+    *(int*)((char*)self + 12) = (int)g_01478e18;
+    ((SP::tRelSub*)t1005)->FUN_00d03b10((SP::tRelNode *)(((int)(*(int*)((char*)t1005 + 12)))));
+    int t1013 = (int)self + 228;
+    *(int*)((char*)(((int)(t1005 + 4)))) = (int)(((int)(t1005 + 4)));
+    *(int*)((char*)t1005 + 8) = (int)(((int)(t1005 + 4)));
+    *(int*)((char*)t1005 + 12) = 0;
+    *(unsigned char*)((char*)t1005 + 16) = (unsigned char)(0);
+    *(int*)((char*)t1005 + 20) = 0;
+    ((::WorldMapStorage*)t1013)->DoNukeSubtree((::eastl::rbtree_node_base*)*(int*)((char*)t1013 + 12));
+    int t1018 = *(int*)((char*)self + 204);
+    if (t1018 != 0) {
+        operator delete[]((void *)t1018);
     }
-    if (self->mpBits60)
-        operator_delete_array(self->mpBits60);
-    if (self->mpBits48)
-        operator_delete_array(self->mpBits48);
-
-    FUN_00d03b10(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
-
-    self->mpVt0C = (void*)0x13eb938;
-    self->mpVt08 = (void*)0x13eb394;
-    self->mpVtbl = (MgrVtbl_s00d04750*)0x13ef094;
+    int t1022 = *(int*)((char*)self + 180);
+    if (t1022 != 0) {
+        operator delete[]((void *)t1022);
+    }
+    FUN_00d04a60((Vec20 *)((((int)((int)self + 156)))));
+    int t1030 = *(int*)((char*)self + 136);
+    if (t1030 != 0) {
+        int t1032 = *(int*)((char*)self + 148);
+        int t1033 = *(int*)((char*)self + 144);
+        int t1034 = *(int*)((char*)self + 140);
+        *(int*)((char*)self + 136) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1030, (EA::Messaging::IHandler *)t1034, (unsigned int const *)t1033, (unsigned int)t1032, (int)((unsigned int)*(int*)((char*)self + 152)));
+    }
+    int t1038 = *(int*)((char*)self + 96);
+    if (t1038 != 0) {
+        operator delete[]((void *)t1038);
+    }
+    int t1042 = *(int*)((char*)self + 72);
+    if (t1042 != 0) {
+        operator delete[]((void *)t1042);
+    }
+    ((SP::tRelSub*)t1005)->FUN_00d03b10((SP::tRelNode *)(((int)(*(int*)((char*)t1005 + 12)))));
+    *(int*)((char*)self + 12) = (int)g_013eb938;
+    *(int*)((char*)self + 8) = (int)g_013eb394;
+    *(int*)(char*)self = (int)g_013ef094;
 }
 
 // @ 0x00d04e60
