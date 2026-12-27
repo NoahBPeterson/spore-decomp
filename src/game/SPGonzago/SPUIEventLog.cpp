@@ -259,7 +259,7 @@ struct IUnknown32 : Object {
 };
 struct IRigHost : Object {
     virtual void* QueryInterface(uint32_t id);
-    char pad0c[0x75 - 0x0c];
+    char pad04[0x75 - 0x04];
     uint8_t mByte75;   // +0x75
 };
 struct IWindow : Object {
@@ -844,94 +844,166 @@ cFeedbackEvent::cFeedbackEvent()
     }
 }
 
+extern int gChildLinkOffset;             // 0x01440aec  from a child list's link to its window
+struct RectF_s00dd60c0 {
+    float mLeft, mTop, mRight, mBottom;
+    RectF_s00dd60c0(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+    RectF_s00dd60c0(const RectF_s00dd60c0& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+    RectF_s00dd60c0& operator=(const RectF_s00dd60c0& x) { mLeft = x.mLeft; mTop = x.mTop; mRight = x.mRight; mBottom = x.mBottom; return *this; }
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct ChildLink_s00dd60c0 { ChildLink_s00dd60c0* mpNext; };
+struct ChildIterator_s00dd60c0 {
+    ChildLink_s00dd60c0* mpLink;
+    ChildIterator_s00dd60c0(const ChildIterator_s00dd60c0& x) : mpLink(x.mpLink) {}
+    IWindow* operator*() const { return (IWindow*)((char*)mpLink + gChildLinkOffset); }
+    ChildIterator_s00dd60c0 operator++(int)
+    {
+        ChildIterator_s00dd60c0 previous(*this);
+        mpLink = mpLink->mpNext;
+        return previous;
+    }
+    bool operator!=(const ChildIterator_s00dd60c0& x) const { return mpLink != x.mpLink; }
+};
+// The window slots this function calls with other arguments than IWindow declares.
+struct IEventWindow : Object {
+    virtual void* QueryInterface(uint32_t id);              // +0x0c
+    virtual IEventWindow* GetParent();                      // +0x10
+    virtual void s14();
+    virtual void SetAutoSize(int mode);                     // +0x18
+    virtual uint32_t GetControlID();                        // +0x1c
+    virtual void s20(); virtual void s24();
+    virtual int GetFlags();                                 // +0x28
+    virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual const RectF_s00dd60c0& GetArea();               // +0x38
+    virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50();
+    virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
+    virtual void SetArea(const RectF_s00dd60c0& area);      // +0x6c
+    virtual void s70();
+    virtual void SetSize(float width, float height);        // +0x74
+    virtual void s78();
+    virtual void SetFlag(int flag, bool value);             // +0x7c
+    virtual void SetCaption(const wchar_t* text);           // +0x80
+    virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual void Invalidate();                              // +0x90
+    virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4();
+    virtual IUnknown32* GetDrawable();                      // +0xa8
+    virtual void SetShadeColor(uint32_t color);             // +0xac
+    virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+    virtual void sc0(); virtual void sc4(); virtual void sc8();
+    virtual ChildIterator_s00dd60c0 ChildrenBegin();        // +0xcc
+    virtual ChildIterator_s00dd60c0 ChildrenEnd();          // +0xd0
+    virtual void sd4(); virtual void sd8(); virtual void sdc();
+    virtual void se0(); virtual void se4(); virtual void se8(); virtual void sec();
+    virtual IEventWindow* FindWindowByID(uint32_t id, bool recursive);   // +0xf0
+    virtual void sf4(); virtual void sf8(); virtual void sfc(); virtual void s100();
+    virtual void AddWinProc(cSPUIEventLog* proc);           // +0x104
+};
+static __forceinline IEventWindow* FindEventWindow(cFeedbackEvent* ev, uint32_t id)
+{
+    return (IEventWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(id, 1);
+}
+static __forceinline bool HasLocation(cFeedbackEvent* ev)
+{
+    return ev->m60 != 0 || ev->mPosition[0] != gDefaultEventPosition[0] || ev->mPosition[1] != gDefaultEventPosition[1] ||
+           ev->mPosition[2] != gDefaultEventPosition[2];
+}
+
+// Fills in the event's window: its text, its background and the icon of its category.
 // @ 0x00dd60c0
 void SP::cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
 {
-    IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x47d4388, 1));
-    if (!win)
+    IEventWindow* textWindow = FindEventWindow(ev, 0x47d4388);
+    if (!textWindow)
         return;
-    IWindow* ctl = (IWindow*)win->QueryInterface(0xf15f4bd);
-    if (!ctl)
+    IEventWindow* text = (IEventWindow*)textWindow->QueryInterface(0xf15f4bd);
+    if (!text)
         return;
-    if (((ev->mEventString.mpEnd - ev->mEventString.mpBegin) >> 1) == 0)
+    const uint32_t length = (uint32_t)(ev->mEventString.mpEnd - ev->mEventString.mpBegin);
+    if (length <= 0)
         return;
-    IWindow* item = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35ee914, 1));
+    IEventWindow* item = FindEventWindow(ev, 0x35ee914);
 
-    bool flag;
-    if (ev->m60 != 0 ||
-        ev->mPosition[0] != gDefaultEventPosition[0] ||
-        ev->mPosition[1] != gDefaultEventPosition[1] ||
-        ev->mPosition[2] != gDefaultEventPosition[2]) {
-        flag = true;
-    } else if (ev->mpUserData) {
-        IRigHost* q = (IRigHost*)ev->mpUserData->QueryInterface(0x1186577);
-        flag = (q && q->mByte75 != 0);
+    bool bClickable;
+    if (HasLocation(ev)) {
+        bClickable = true;
     } else {
-        flag = false;
-    }
-    (void)flag;
-
-    IWindow* owner = ctl->GetOwner();
-    owner->SetPosition(mLogPosition[0], 0.0f);
-    IWindow* inner = owner->GetOwner();
-    const float* r = inner->GetRealArea();
-    float area[4] = { r[0], r[1], r[2], r[3] };
-    if ((ev->mFlags >> 3) & 1) {
-        ctl->SetShadeColor(0);
-        inner->SetSize(area[2] - area[0], area[3] - area[1]);
-    }
-    ev->mBackGroundId = 0x3fffadc;
-    if (ev->mFlags & 1) {
-        ctl->s18();
-        const float* ir = inner->GetRealArea();
-        float size[4] = { 0.0f, 0.0f, (ir[2] - ir[0]) + g_01486110, ir[3] - ir[1] };
-        inner->SetArea(size[0], size[1], size[2], size[3]);
-        const float* ir2 = inner->GetRealArea();
-        float w = ir2[2] - ir2[0];
-        float h = ir2[3] - ir2[1];
-        inner->GetOwner()->SetSize(w, h);
-        ev->m90 = w;
-    }
-    IWindow* target = inner->GetOwner();
-    IWindow* hit = target->FindWindowByID(0x3fffadc, 1);
-    bool isTarget = (ev->mBackGroundId == 0x3fffadc);
-    hit->SetFlag(1, isTarget);
-    target->GetRealArea();
-    IWindow* iconWnd = hit->FindWindowByID(0x35f06c8, 1);
-    iconWnd->SetShadeColor(0xffffff);
-    IWindow* anchor = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x40005d8, 1));
-    anchor->SetShadeColor(0xffffff);
-    SPUIHelpers::AnchorWindowToWindow_00807340(iconWnd, anchor, 0x300, 0);
-    IWindow* root = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35f06c8, 1));
-    root->SetShadeColor(0xffffff);
-    void* it;
-    root->ChildrenBegin(&it);
-    for (IWindow* ch = (IWindow*)root->ChildrenNext(&it); ch;
-         ch = (IWindow*)root->ChildrenNext(&it)) {
-        void* draw = ch->GetDrawable();
-        int id = ch->GetControlID();
-        bool want;
-        if (draw) {
-            want = (ev->m60b == 1) && (id - 0x3ffb8f0 == (int)ev->mCategory);
-        } else {
-            want = (ev->m60b != 0) ? false : (id - 0x3fe9970 == (int)ev->mCategory);
+        bClickable = false;
+        if (ev->mpUserData) {
+            IRigHost* host = (IRigHost*)ev->mpUserData->QueryInterface(0x1186577);
+            if (host && host->mByte75)
+                bClickable = true;
         }
-        ch->SetFlag(1, want);
-        if (ev->mCategory == 6 && ch->IsFlagSet() && gpAwardIconLayout) {
-            void* img = SPUIHelpers::GetImageFromLayout_008061c0((uint32_t)gpAwardIconLayout, ev->mScaleIndex);
-            if (img)
-                ((Drawable*)img)->AddRef();
-            void* d = ch->GetDrawable();
-            if (d)
-                d = ((Drawable*)d)->QueryInterface(0x53eb526);
-            if (img) {
-                if (d)
-                    ((SPUIStdDrawable*)d)->SetImageIcon(0, (EA::UTFWin::Image*)img);
-                ((Drawable*)img)->Release();
+    }
+
+    const wchar_t* caption = ev->mEventString.mpBegin;
+    IEventWindow* window = text->GetParent();
+    window->SetCaption(caption);
+    {
+        RectF_s00dd60c0 area = window->GetParent()->GetArea();
+        if (ev->test(3)) {
+            item->SetShadeColor(0);
+            window->SetSize(area.Width(), area.Height());
+        }
+    }
+    const bool bResize = ev->test(kfNew);
+    ev->mBackGroundId = 0x3fffadc;
+    if (bResize) {
+        text->SetAutoSize(0);
+        const RectF_s00dd60c0& textArea = window->GetArea();
+        const float left = textArea.mLeft, top = textArea.mTop, right = textArea.mRight, bottom = textArea.mBottom;
+        RectF_s00dd60c0 area(0.0f, 0.0f, right - left + 5.0f, bottom - top);
+        window->SetArea(area);
+        area = window->GetArea();
+        IEventWindow* parent = window->GetParent();
+        const float width = area.Width();
+        parent->SetSize(width, area.Height());
+        ev->m90 = width;
+    }
+    IEventWindow* parent = window->GetParent();
+    IEventWindow* background = 0;
+    const uint32_t backgrounds[2] = { 0x3fffadc, 0 };
+    for (const uint32_t* id = backgrounds; *id; id++) {
+        IEventWindow* candidate = FindEventWindow(ev, *id);
+        if (*id == ev->mBackGroundId)
+            background = candidate;
+        candidate->SetFlag(1, *id == ev->mBackGroundId);
+    }
+    parent->GetArea();
+    IEventWindow* icons = background->FindWindowByID(0x35f06c8, true);
+    icons->SetShadeColor(0xffffff);
+    IEventWindow* anchor = FindEventWindow(ev, 0x40005d8);
+    anchor->SetShadeColor(0xffffff);
+    SPUIHelpers::AnchorWindowToWindow_00807340((IWindow*)icons, (IWindow*)anchor, 0x300, 0);
+
+    IEventWindow* root = FindEventWindow(ev, 0x35f06c8);
+    root->SetShadeColor(0xffffff);
+    ChildIterator_s00dd60c0 it = root->ChildrenBegin();
+    while (it != root->ChildrenEnd()) {
+        IEventWindow* child = (IEventWindow*)*it++;
+        IEventWindow* icon = (IEventWindow*)*child->ChildrenBegin();
+        const uint32_t id = icon->GetControlID();
+        if (icon->QueryInterface(0x8ed27e7a))
+            icon->SetFlag(1, bClickable == true && id - 0x3ffb8f0 == ev->mCategory);
+        else
+            icon->SetFlag(1, bClickable == false && id - 0x3fe9970 == ev->mCategory);
+        if (ev->mCategory == 6 && (icon->GetFlags() & 1) && gpAwardIconLayout) {
+            Drawable* image = (Drawable*)SPUIHelpers::GetImageFromLayout_008061c0((uint32_t)gpAwardIconLayout, ev->mScaleIndex);
+            if (image)
+                image->AddRef();
+            IUnknown32* drawable = icon->GetDrawable();
+            SPUIStdDrawable* standard = drawable ? (SPUIStdDrawable*)drawable->QueryInterface(0x53eb526) : 0;
+            if (image) {
+                if (standard) {
+                    standard->SetImageIcon(0, (EA::UTFWin::Image*)image);
+                    icon->Invalidate();
+                }
+                image->Release();
             }
         }
-        if ((ev->mFlags >> 3) & 1) {
-            ch->AddWinProc(it);
+        if (ev->test(3)) {
+            icon->AddWinProc(this);
             ev->mFlags &= ~8u;
         }
     }
