@@ -22,6 +22,7 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0cModelAnimData@SP@@QAE@XZ  007400f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1cBindingContainer@@QAE@XZ  007402e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetArray@cModelInstanceRetail@SP@@QAEXPAUcDynArray@@@Z  00740370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertRange@PairVec@@QAEXPAUInsBE@@00UcIterTag@@@Z  00740cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?push_back@cVecInt3Vector@@QAEXABUcVecInt3@@@Z  007411b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?StallUntilLoaded@cLoadQueue_s0074_3b20@@QAEXPAUSpUIntVector@@@Z  00741710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertValue@cRefPairVector@@QAEXPAUcRefPair@@PBU2@@Z  007418f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

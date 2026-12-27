@@ -24,6 +24,25 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?FindEventSample@EapdMapBase@Eapd@Audio@EA@@QAE_NUSymKeyPair@234@UEventSampleKey_00a63900@234@PAI2@Z  00a63900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?EraseEvent@EapdMapBase@Eapd@Audio@EA@@QAE_NIPAUPgSymbol@234@@Z  00a63860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?ReleaseNodeAt34@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAE_NI@Z  00a642f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?RandomFloat@RandomLinearCongruential_s00a6_8fe0@@QAEMXZ  00a68fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?UninitCopyRef@@YA?AURefIt_a69490@@U1@00@Z  00a69490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?FillRef@@YAXPAPAURefObject_s00a6_91c0@@I0@Z  00a695a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?assign_rec@StrRec@@QAEPAU1@PBU1@@Z  00a69c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?DestroySlotRange@@YAPAURefVecSlot@@PAU1@00@Z  00a69d60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?assign@RefVec_s00a6_91c0@@QAEAAU1@ABU1@@Z  00a69e50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?Destroy@BigThing@@QAEXXZ  00a69f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?insert@RefVec_s00a6_91c0@@QAEXPAPAURefObject_s00a6_91c0@@0@Z  00a69f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?DestroySlotRange2@@YGXPAURefVecSlot@@0@Z  00a6a0e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??0Rec84@@QAE@ABU0@@Z  00a6a2f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?DestroyRecs24@@YAPAHPAH00@Z  00a6a4c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?FillSlots20@@YAPAUSlot20@@PAU1@00@Z  00a6a530  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?FreeRecs58@@YAPADPAD00@Z  00a6a610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?assign@Vec12@@QAEAAU1@ABU1@@Z  00a6a6a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?DoInsertValue@HashTable@port_00a6a810@@QAE?AUInsertResult@2@ABUHashValue@2@UTrueType_s00a6_a810@2@@Z  00a6a810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?FreeRecs58Std@@YGXII@Z  00a6a940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?FillSlots20N@@YAXU?$GenericIter_a6aa00@USlotCopy20@@@@IABUSlotCopy20@@UFalseType_a6aa00@@@Z  00a6aa00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?insert_n@U64Vec@@QAEXPAUT8@@IPBU2@@Z  00a6aaa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??0Rec84B@@QAE@ABU0@@Z  00a6ac70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?init@SlotVec@@QAEPAU1@II@Z  00a6afe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ??$do_copy@UBigRec_s00a6_b650@@@copy_impl@eastl@@SAPAUBigRec_s00a6_b650@@PAU2@00@Z  00a6bbf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?menu_float@Eapd@@YA_NPAUt_menu@1@M@Z  00a619e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

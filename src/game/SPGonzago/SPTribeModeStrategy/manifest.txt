@@ -69,9 +69,11 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdafb0@cVec16@@QAEXPAURec16@@@Z  00cdafb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb3a0@cTribeModeStrategy_s00cd_ab10@@QAEXII@Z  00cdb3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb430@cVec1c@@QAEXXZ  00cdb430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?InsertValues@ElementVector@port_00cdb6a0@@QAEXPAUElement@2@IABU32@@Z  00cdb6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdba50@cTribeModeStrategy_s00cd_ab10@@QAEIXZ  00cdba50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdba90@cTribeModeStrategy_s00cd_ab10@@QAEXXZ  00cdba90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FindClosestNPCHut@cTribeModeStrategy_s00cd_bb10@SP@@QAEPAUcHut@@I@Z  00cdbcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?SetTargets@Strategy@port_00cdce40@@QAEXPAUCreature@2@ABUCreatureVector@2@@Z  00cdce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdd960@@YAHXZ  00cdd960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_0135db90@@YAXXZ  0135db90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00ccec20@cSPUITCCCursorStrategy@@QAEXI@Z  00ccec20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

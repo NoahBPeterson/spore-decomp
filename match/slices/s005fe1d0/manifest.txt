@@ -1,6 +1,5 @@
 slices/s005fe1d0/s005fe1d0.cpp  ?HandleMessage@cSPUIIDCollector@@UAE_NIPAX@Z  005fe2b0  /O2 /MD /Gy /TP /GS-
 slices/s005fe1d0/s005fe1d0.cpp  ?GetCreditNameTable@cSPUICredits@SP@@QAEIG@Z  005fe300  /O2 /MD /Gy /TP /GS-
-slices/s005fe1d0/s005fe1d0.cpp  ?Reset@?$AutoRefCount@VcPropertyList@SP@@@EA@@QAEXXZ  005fe320  /O2 /MD /Gy /TP /GS-
 slices/s005fe1d0/s005fe1d0.cpp  ?LoadNamesFromProp@cSPUICredits@SP@@QAEXXZ  005fe340  /O2 /MD /Gy /TP /GS-
 slices/s005fe1d0/s005fe1d0.cpp  ??0cSPUICredits@SP@@QAE@XZ  005fe470  /O2 /MD /Gy /TP /GS-
 slices/s005fe1d0/s005fe1d0.cpp  ??1cSPUICredits@SP@@QAE@XZ  005fe4b0  /O2 /MD /Gy /TP /GS-

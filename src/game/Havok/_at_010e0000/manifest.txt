@@ -24,6 +24,7 @@
 ../src/game/Havok/_at_010e0000.cpp  ?calcStatistics@hkBvTreeAgent@@UBEXPAVhkStatisticsCollector@@@Z  010e2110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?linearCast@?$hkSymmetricAgent@VhkMoppAgent@@@@UAEXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector_s010e0000@@PAV4@@Z  010e1ae0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?getClosestPoints@?$hkSymmetricAgent@VhkMoppAgent@@@@UAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@AAVhkCdPointCollector_s010e0000@@@Z  010e5390  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?createBvTreeShapeAgent@hkBvTreeAgent@@SAPAVhkCollisionAgent@@ABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@PAVhkContactMgr@@@Z  010e5450  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?createBvBvAgent@hkBvTreeAgent@@SAPAVhkCollisionAgent@@ABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@PAVhkContactMgr@@@Z  010e54b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?hkBvTreeAgent_registerBvTreeAgents@@YAXPAVhkCollisionDispatcher_s010e0000@@@Z  010e5540  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?cleanup@hkShapeCollectionAgent@@UAEXXZ  010e5600  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

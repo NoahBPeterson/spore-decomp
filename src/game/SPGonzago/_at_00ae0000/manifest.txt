@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FreeMarkerNodeRange_s00ae3ed0@Ns00ae3ed0@@YGXPAUtMarkerNode_s00ae3ed0@1@0@Z  00ae4930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Destroy@SimSingleton_s00ae4fd0@Ns00ae4fd0@@QAEXXZ  00ae5740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?SetIsEnabled@SimSingleton_s00ae4fd0@Ns00ae4fd0@@QAEXPAUOpaqueObj_s00ae4fd0@2@PAX1@Z  00ae5840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae6650@@YGPBDH@Z  00ae6650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  _FUN_00ae9040@16  00ae9040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?Serialize_00ae9260@GO_00ae9260@Ns00ae9260@@QAEXPAX@Z  00ae9260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

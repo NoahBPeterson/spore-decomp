@@ -17,20 +17,14 @@
 00ec5de0  0  other: moved from match/slices/s00ec51a0/s00ec51a0.cpp
 00ec6ee0  0  other: moved from match/slices/s00ec6e00/s00ec6e00.cpp
 00ec7580  0  other: moved from match/slices/s00ec6e00/s00ec6e00.cpp
-00ec81b0  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: the local WorldMgr/ObjPool stand-ins make the loop 181 bytes vs retail 191
-00ec8270  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: the local WorldMgr/ObjPool stand-ins make the loop 234 bytes vs retail 247
-00ec86b0  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: the local WorldMgr/TutorialFlags stand-ins make the loop 178 bytes vs retail 194
-00ec8780  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: the local WorldMgr/TutorialFlags stand-ins make the loop 324 bytes vs retail 338
 00eca670  632  completed reconstruction; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid: reads the zeroed region table) -- palette window setup (679 B): cdfb10xx family wiring through vcall slots 0xf0/0x7c and the FUN_00eca4b0 dispatcher; vcall and argument schedules differ
 00ecad70  476  ban-mode update: x87/SSE mix, float spills and loop register assignment differ; equiv UNSUPPORTED: only 0/400 inputs valid (discards: import:GetSystemMetrics=400)
 00ecbb10  1508  message dispatcher: complete; 1101 diff, one-time init guard, vtable-slot dispatch registers and float-store scheduling differ; equivalence WEAK (10.7% coverage)
 00ecb1f0  0  other: moved from match/slices/s00ecad70/s00ecad70.cpp
 00ec6250   476  schedule: SP::cTestScript::HandleMessage has both inbound messages implemented end to end (0x68cd252: eastl::find + FUN_00eeee40 + ResourceMan key build FUN_00f2b4f0/FUN_00540520 + auth key compare; 0x1dd7bda9: vtable[0x10] key check, FUN_00ec48c0 buffer test, FUN_00ec4f00/FUN_00ec4d30/FUN_00ec4e50 erase loop, mState++ then Dispatch), but MSVC lays the 0x1dd7bda9 body inline and jumps (`je` at 0xec6262) over it to the 0x68cd252 body, while our source's else-if order makes 0x68cd252 fall through (jne layout). That also leaves this in esi (retail edi) and a 0xc frame (retail 0x14), so every branch displacement differs; size 599 vs 598. Next: reorder the two cases and force the 0x14 frame by keeping the 3-word key and the zeroed temp block live together.; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00ec8d20  0  other: restored from match/slices/s00ec8d20/s00ec8d20.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ec7e90  0  other: restored from match/slices/s00ec7d00/s00ec7d00.cpp; flags: /O2 /MD /Gy /TP
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2a70  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ec2ce0  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ec7320  0  other: restored from match/slices/s00ec6e00/s00ec6e00.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ec78e0  0  other: restored from match/slices/s00ec6e00/s00ec6e00.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
