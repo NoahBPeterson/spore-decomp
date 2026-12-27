@@ -5702,7 +5702,7 @@ void __cdecl FUN_00b65b10_s00b82470(const RadialRay_s00b82470* ray, hkWorld_s00b
 struct C103;
 void FUN_00b672e0(unsigned int, unsigned int, unsigned int, C103*);   // 0x00b672e0
 static __forceinline void FUN_00b672e0_s00b82470(const ProjRay_s00b82470* ray, void* self, hkWorld_s00b82470* world, RayHitResult_s00b82470* out) { ((void (*)(const ProjRay_s00b82470*, void*, hkWorld_s00b82470*, RayHitResult_s00b82470*))FUN_00b672e0)(ray, self, world, out); }
-bool __cdecl IntersectRaySphere_s00b82470(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance);   // 0x005a9c40
+bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance);   // 0x005a9c40
 struct cPlanetModel_s00b82470 {
     char pad00[0x20];
     void* mpSphere;
@@ -5875,7 +5875,7 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Ve
     }
     float fx = from->x;
     if (waterProbe * waterProbe <= (from->y * from->y + from->z * from->z) + fx * fx &&
-        IntersectRaySphere_s00b82470(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
+        IntersectRaySphere(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
         float ny = from->y + dir->y * waterProbe;
         float nz = from->z + dir->z * waterProbe;
         float nx = fx + dir->x * waterProbe;

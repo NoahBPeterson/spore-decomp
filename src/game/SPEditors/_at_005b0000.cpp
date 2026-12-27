@@ -168,7 +168,7 @@ struct SPVectorU {
   uint32_t* me;                        // +0x4 end
   uint32_t* mc;                        // +0x8 capacity
 };
-bool __cdecl IntersectRaySphere_s00b82470(Vec3_s00b82470 const &origin, Vec3_s00b82470 const &dir, Vec3_s00b82470 const &point, float t, float *tOut);                     // 0x5a9c40
+bool __cdecl IntersectRaySphere(Vec3_s00b82470 const &origin, Vec3_s00b82470 const &dir, Vec3_s00b82470 const &point, float t, float *tOut);                     // 0x5a9c40
 int  __cdecl FUN_011e0810(void);                                          // 0x11e0810
 struct S80 {
   float m0, m1, m2, m3, m4, m5;   // +0x0..+0x14
@@ -1182,7 +1182,7 @@ void Sd0::FUN_005b1130(float a, float b, float c, float t)
   local[0] = a;
   local[1] = b;
   local[2] = c;
-  if (IntersectRaySphere_s00b82470(*(const Vec3_s00b82470*)&mOriginX, *(const Vec3_s00b82470*)&mDirX, (const Vec3_s00b82470 &)local, t, &t)) {
+  if (IntersectRaySphere(*(const Vec3_s00b82470*)&mOriginX, *(const Vec3_s00b82470*)&mDirX, (const Vec3_s00b82470 &)local, t, &t)) {
     const Vec3_005b1130& origin = *(const Vec3_005b1130*)&mOriginX;
     Vec3_005b1130 v = *(const Vec3_005b1130*)&mDirX;
     _ReadWriteBarrier();

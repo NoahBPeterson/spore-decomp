@@ -4533,7 +4533,6 @@ struct CReg_s01001700 {
     void  FUN_01001700(u32_s01001700 key, u8_s01001700 flag);
     void  FUN_010019a0();
     void* FUN_01001b60();
-    void  FUN_01001cd0(u32_s01001700 a, float b);
 };
 struct Entry_s01001700 {
     u8_s01001700 mGap00[0x68c];
@@ -4739,80 +4738,217 @@ void* CReg_s01001700::FUN_01001b60()
     return res;
 }
 
-// @ 0x01001cd0
-void CReg_s01001700::FUN_01001cd0(u32_s01001700 arg1, float arg2)
+// ---- helpers for 0x01001cd0 (cSPSimulatorPlayerUFO::OnTick) ----
+struct CtxObj;
+namespace SP {
+class cSPEditorPhysicsWorld;
+struct cAppModeEditorBase { SP::cSPEditorPhysicsWorld* GetPhysicsWorld(); };   // 0x00ff3f00, defined in SPGonzago/SPClassGetters.cpp
+}
+struct Vec3_s00b82470;
+void __cdecl FUN_00cb6960(void* origin, void* direction, float distance, void* hit, void* point, CtxObj* ignored, void*, char);   // 0x00cb6960, defined in SPGonzago/SPWeapons.cpp (its result comes back in eax)
+bool IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
+                                  float radius, float* pDistance);                      // 0x005a9c40, defined in SPEditors/SPEditorManipulationRotationHandle.cpp
+struct cTickSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();              // +0x2c
+};
+struct cTickCombatant {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                           // +0x2c
+};
+struct cTickCreature {
+    uint8_t pad000[0x130];
+    bool    mbIsAlive;                                    // +0x130
+    uint8_t pad131[0xb5e - 0x131];
+    bool    mbIsDead;                                     // +0xb5e
+    uint8_t padb5f[0xf90 - 0xb5f];
+    bool    mbIsAdult;                                    // +0xf90
+};
+struct cTickTarget {
+    virtual void v00();   virtual void v04();
+    virtual cTickSpatial* GetSpatial();                   // +0x08
+    virtual cTickCombatant* GetCombatant();               // +0x0c
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();   virtual void v38();   virtual void v3c();
+    virtual void v40();   virtual void v44();   virtual void v48();   virtual void v4c();
+    virtual void v50();   virtual void v54();   virtual void v58();
+    virtual cTickCreature* AsCreature(uint32_t typeID);   // +0x5c
+    virtual void AddRef();                                // +0x60
+    virtual void Release();                               // +0x64
+};
+struct cTickPlanet {
+    virtual void AddRef();                                // +0x00
+    virtual void Release();                               // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                           // +0x2c
+    uint8_t      pad004[0x120 - 4];
+    cTickSpatial mSpatial;                                // +0x120
+    uint8_t      pad124[0x748 - 0x124];
+    cTickSpatial& GetSpatial() { return mSpatial; }
+    float        mConquest;                               // +0x748
+    int          mOwnerID;                                // +0x74c
+};
+struct cTickUFO {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48();
+    virtual int  GetOwnerID();                            // +0x4c
+    uint8_t      pad004[0x34 - 4];
+    cTickSpatial mSpatial;                                // +0x34
+    uint8_t      pad038[0x508 - 0x38];
+    cTickSpatial& GetSpatial() { return mSpatial; }
+    bool IsOwner(int owner) { return owner == GetOwnerID(); }
+    uint32_t     mCombatant;                              // +0x508
+    uint8_t      pad50c[0x74c - 0x50c];
+    bool         mbIsOnPlanet;                            // +0x74c
+    uint8_t      pad74d[0x7f8 - 0x74d];
+    float        mMaxEnergy;                              // +0x7f8
+};
+struct cTickPicked {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual uint32_t Cast(uint32_t typeID);               // +0x0c
+};
+struct cTickCastable {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint32_t typeID);                  // +0x0c
+};
+struct cTickViews {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18();
+    virtual SP::cViewer* GetViewer();                     // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual cTickCastable* GetCurrentMode();              // +0x38
+};
+struct cTickApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual cTickViews* GetViews();                       // +0x50
+};
+struct cKinestheticsRadius { float FUN_00c37430(); };     // 0x00c37430: how far from its target the cursor keeps the selection
+struct cReticleTuning { float FUN_0102a450(); };          // 0x0102a450: the reticle's range
+static __forceinline float DistanceBetween(cTickSpatial* from, cTickSpatial* to)
 {
-    u32_s01001700 mode = (u32_s01001700)GetUniverseContext();
+    const cSPVector3& b = to->GetPosition();
+    const cSPVector3& a = from->GetPosition();
+    float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    float s = x * x; s += y * y; s += z * z;
+    return sqrtf(s);
+}
+static __forceinline float DistanceBetweenPoints(const cSPVector3& a, const cSPVector3& b)
+{
+    float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    float s = x * x; s += z * z; s += y * y;
+    return sqrtf(s);
+}
+static __forceinline bool IsUnavailable(cTickTarget* target)
+{
+    if (target->GetCombatant()->IsDestroyed())
+        return true;
+    cTickCreature* creature = target->AsCreature(0xce9f6639);
+    return creature && (creature->mbIsDead || !creature->mbIsAlive || !creature->mbIsAdult);
+}
+
+class cPlayerUFOTick {
+public:
+    uint8_t   mPad00[0x40];
+    cTickUFO* mpUFO;                                      // +0x40
+    uint8_t   mPad44[0xcc - 0x44];
+    uint32_t  mTimeSinceRecharge;                         // +0xcc
+    EA::AutoRefCount<cTickTarget> mpHoverTarget;          // +0xd0
+    EA::AutoRefCount<cTickTarget> mpTarget;               // +0xd4
+    EA::AutoRefCount<cTickTarget> mpWeaponTarget;         // +0xd8
+    EA::AutoRefCount<cTickPlanet> mpPlanetTarget;         // +0xdc
+
+    void FUN_00ffc2e0(uint32_t target);                   // 0x00ffc2e0: sets the hover target
+    void FUN_00ffc330();                                  // 0x00ffc330: drops the planet target
+    void SetTarget(int tool, void* target) { ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffd710(tool, target); }
+    cTickUFO* GetUFO() { return mpUFO; }
+    void OnTick(uint64_t deltaTime);                      // 0x01001cd0
+};
+
+// @ 0x01001cd0
+void cPlayerUFOTick::OnTick(uint64_t deltaTime)
+{
+    int context = GetUniverseContext();
     SP::GetActivePlanet();
-    void* mgr = SELF_s01001700(SpaceGameGet())->FUN_00a1ad60();
-    void* tgt = SELF_s01001700(mgr)->FUN_00ff3f00();
+    int tool = (int)((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld();
 
-    if (tgt && !SELF_s01001700(tgt)->FUN_0104cce0())
-    {
-        void* q = SP::App();
-        void* s = VRet0_s01001700(VRet0_s01001700(q, 0x50), 0x1c);
-        u8_s01001700 blobA[0x40];
-        u8_s01001700 blobB[0x40];
-        SELF_s01001700(s)->FUN_007c4900(blobA, blobB);
-        if (!tgt) { /* keep */ }
-
-        u32_s01001700 ap = (u32_s01001700)(size_t)(mp40 ? (u8_s01001700*)mp40 + 0x508 : 0);
-        if (!FUN_00cb6960_s01001700(0, 0, 0, (void*)(size_t)ap, 0, 0, 0, 0)) {
-            if (mpD0) {
-                void* e = mpD0;
-                mpD0 = 0;
-                VRet0_s01001700(e, 0x64);
+    if (tool && !((S_0104cce0*)tool)->get()) {
+        cSPVector3 origin, direction, point;
+        SP::cViewer* viewer = ((cTickApp*)SP::App())->GetViews()->GetViewer();
+        viewer->GetWorldRayFromCursor(&direction, &origin);
+        EA::AutoRefCount<cTickPicked> picked;
+        if (!((int (__cdecl*)(void*, void*, float, void*, void*, void*, void*, int))FUN_00cb6960)(
+                &direction, &origin, 3000.0f, &picked, &point, mpUFO ? &mpUFO->mCombatant : 0, 0, 1)) {
+            FUN_00ffc2e0(picked ? picked->Cast(0x13f94d4) : 0);
+        } else {
+            cTickTarget* hover = mpHoverTarget;
+            if (hover) {
+                float radius = ((cKinestheticsRadius*)GetUFOKinestheticsTuning())->FUN_00c37430();
+                if (!IntersectRaySphere((const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)origin,
+                                        (const Vec3_s00b82470&)hover->GetSpatial()->GetPosition(), radius, 0))
+                    mpHoverTarget = 0;
             }
         }
+    } else {
+        mpHoverTarget = 0;
     }
 
-    if (mpD0) {
-        void* e = mpD0;
-        mpD0 = 0;
-        VRet0_s01001700(e, 0x64);
+    cTickTarget* target = mpTarget;
+    if (target) {
+        float distance = DistanceBetween(target->GetSpatial(), &mpUFO->mSpatial);
+        if (distance > ((cReticleTuning*)GetSpaceCombatTuning())->FUN_0102a450() || IsUnavailable(target))
+            SetTarget(0, 0);
+        target = mpTarget;
+        if (target && !mpWeaponTarget && FUN_0102af80(tool, target->GetCombatant()))
+            SetTarget(tool, target);
     }
 
-    mWcc += arg1;
-    if (mWcc > SELF_s01001700(SP::GetSpaceEconomyTuning())->FUN_0102fbf0()) {
-        float s = SELF_s01001700(SP::GetSpaceEconomyTuning())->FUN_0102fc60();
-        float k = *(float*)((u8_s01001700*)mp40 + 0x7f8) * kFloatHundredth;
-        SELF_s01001700(mp40)->FUN_00c389f0(
-            (float)((double)arg1 - (double)(u32_s01001700)((*(u32_s01001700*)&arg2) & 0x7fffffff)) * s * k);
+    if (mpPlanetTarget) {
+        float distance = DistanceBetweenPoints(mpPlanetTarget->GetSpatial().GetPosition(), mpUFO->GetSpatial().GetPosition());
+        if (distance > ((cReticleTuning*)GetSpaceCombatTuning())->FUN_0102a450())
+            mpPlanetTarget = 0;
+        else if (mpPlanetTarget->IsDestroyed())
+            mpPlanetTarget = 0;
+        else if (GetUFO()->IsOwner(mpPlanetTarget->mOwnerID) && mpPlanetTarget->mConquest >= 100.0f)
+            FUN_00ffc330();
     }
 
-    if (mode == 0) {
-        void* q = SP::App();
-        void* s = VRet0_s01001700(VRet0_s01001700(q, 0x50), 0x38);
-        if (s && VRet1_s01001700(s, 0xc, (void*)0x303154cd))
-            SP::GameTimeManager();
-    } else if (mode == 1) {
-        if (*(u8_s01001700*)((u8_s01001700*)mp40 + 0x74c))
+    if (mpWeaponTarget && !FUN_0102af80(tool, target->GetCombatant()))
+        mpWeaponTarget = 0;
+
+    mTimeSinceRecharge += (uint32_t)deltaTime;
+    if (mTimeSinceRecharge > ((cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetEnergyRechargeDelayMS()) {
+        float recharge = ((cSPSpaceEconomyTuning*)SP::GetSpaceEconomyTuning())->GetEnergyRechargePerMS() * (float)deltaTime;
+        ((SP::cSpaceshipUFO*)mpUFO)->IncrementEnergy(recharge * (mpUFO->mMaxEnergy * 0.01f));
+    }
+
+    if (context == 0) {
+        cTickCastable* mode = ((cTickApp*)SP::App())->GetViews()->GetCurrentMode();
+        void* spaceMode = mode ? mode->Cast(0x303154cd) : 0;
+        if (!spaceMode)
+            return;
+        SP::GameTimeManager();
+    }
+    if (context == 0 || context == 1) {
+        if (mpUFO->mbIsOnPlanet)
             SP::GetActivePlanet();
     }
 
-    {
-        void* e = mpD0;
-        if (e) {
-            void* q = VRet1_s01001700(e, 0x5c, (void*)0xce9f6639);
-            int bad = 1;
-            if (q) {
-                u8_s01001700 b0 = *(u8_s01001700*)((u8_s01001700*)q + 0xb5e);
-                u8_s01001700 b1 = *(u8_s01001700*)((u8_s01001700*)q + 0x130);
-                u8_s01001700 b2 = *(u8_s01001700*)((u8_s01001700*)q + 0xf90);
-                bad = (b0 != 0) || (b1 == 0) || (b2 == 0);
-            }
-            if (bad) {
-                void* ec = mpD0;
-                if (ec) {
-                    mpD0 = 0;
-                    VRet0_s01001700(ec, 0x64);
-                }
-            }
-        }
-    }
+    if (mpHoverTarget && IsUnavailable(mpHoverTarget))
+        mpHoverTarget = 0;
 
-    SELF_s01001700(this)->FUN_01000eb0();
-    FUN_01000dc0();
+    ((cSPSimulatorPlayerUFO_s01000eb0*)this)->UpdateUFO();
+    ((void (__thiscall*)(void*))FUN_01000dc0)(this);
 }
 #pragma warning(pop)
 
