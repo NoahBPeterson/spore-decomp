@@ -74,11 +74,14 @@ struct BasicString {
     __forceinline void erase(unsigned int pos, unsigned int n) {
         ((SP::Pollen::String8*)this)->erase(pos, n);                     // 0x0061e200
     }
+    // The same as find(p, pos), for the places where cl inlined it.
+    __forceinline unsigned int findInline(const char* p, unsigned int pos, unsigned int n) const;
     static const unsigned int& MinAlt(const unsigned int& a, const unsigned int& b) { return b < a ? b : a; }
     // The same as erase(pos, n), for the places where cl inlined it.
     __forceinline void eraseInline(unsigned int pos, unsigned int n) {
-        char* const first = mpBegin + pos;
-        char* const last = mpBegin + pos + MinAlt(n, size() - pos);
+        eraseRange(mpBegin + pos, mpBegin + pos + MinAlt(n, size() - pos));
+    }
+    __forceinline void eraseRange(char* first, char* last) {
         if (first != last) {
             memmove(first, last, (unsigned int)(mpEnd - last) + 1);
             mpEnd -= (last - first);
@@ -144,8 +147,42 @@ template <class T> bool operator==(const basic_string<T, allocator>& lhs, const 
 __forceinline bool operator==(const string& lhs, const char* rhs) { return operator==<char>(*(const string8*)&lhs, rhs); }
 }
 namespace eastl {
-const char* search_char(const char* first, const char* last,
-                        const char* pBegin, const char* pEnd);
+// eastl::search for characters (0x00609d90); the caller below is compiled with its body in view.
+inline __declspec(noinline) const char* search_char(const char* first, const char* last,
+                                                    const char* pBegin, const char* pEnd)
+{
+    const int n = (int)(pEnd - pBegin);
+    if (n == 0)
+        return first;
+    for (; last - first >= n; ++first) {
+        int i = 0;
+        while (i < n && first[i] == pBegin[i])
+            ++i;
+        if (i == n)
+            return first;
+    }
+    return last;
+}
+}
+inline unsigned int BasicString::findInline(const char* p, unsigned int pos, unsigned int n) const
+{
+    if (pos + n <= size()) {
+        const char* const found = eastl::search_char(mpBegin + pos, mpEnd, p, p + n);
+        if (found != mpEnd)
+            return (unsigned int)(found - mpBegin);
+    }
+    return 0xffffffffu;
+}
+inline __declspec(noinline) unsigned int BasicString::rfind(char c, unsigned int pos) const
+{
+    if (size() != 0) {
+        const char* p = mpBegin + MinAlt(size() - 1, pos) + 1;
+        for (; p > mpBegin; --p) {
+            if (p[-1] == c)
+                return (unsigned int)(p - 1 - mpBegin);
+        }
+    }
+    return 0xffffffffu;
 }
 using eastl::string;
 namespace EA {
@@ -329,6 +366,7 @@ void EA::Internet::URL::SetPort(unsigned int port)
 
 // @ 0x0094a7a0
 namespace EA { namespace Internet {
+// Removes the "./" and "/../" steps of a path, and a "." or "/.." at its end.
 bool RetailURL::CanonicalizePath(const char* pszPath, string* pstr)
 {
     if (pstr->mpBegin != pszPath)
@@ -337,101 +375,48 @@ bool RetailURL::CanonicalizePath(const char* pszPath, string* pstr)
     if (pstr->length() >= 1) {
         unsigned int pos = 0;
         for (;;) {
-            const char* begin = pstr->mpBegin;
-            const char* end = pstr->mpEnd;
-            unsigned int len = (unsigned int)(end - begin);
-            unsigned int idx;
-            if (pos + 2 > len) {
-                idx = 0xffffffff;
-            } else {
-                const char* found = (const char*)eastl::search_char(
-                    begin + pos, end, "./", "./" + 2);
-                idx = (found == end) ? 0xffffffff : (unsigned int)(found - begin);
-            }
-            if (idx >= len)
+            const unsigned int i = pstr->findInline("./", pos, 2);
+            if (i >= pstr->length())
                 break;
-            pos = idx + 1;
-            if (idx != 0 && begin[idx - 1] == '.')
-                continue;
-            unsigned int remaining = len - idx;
-            unsigned int n = (remaining < 2) ? remaining : 2;
-            const char* dst = begin + idx;
-            const char* src = begin + idx + n;
-            if (dst != src) {
-                memmove((void*)dst, src, (unsigned int)(end - src) + 1);
-                pstr->mpEnd = (char*)(pstr->mpEnd + (dst - src));
-            }
+            pos = i + 1;
+            if (i == 0 || (*pstr)[i - 1] != '.')
+                pstr->eraseInline(i, 2);
         }
     }
 
     {
-        const char* end = pstr->mpEnd;
-        unsigned int len = (unsigned int)(end - pstr->mpBegin);
-        if (len >= 1 && end[-1] == '.' && (len == 1 || end[-2] == '/'))
+        const unsigned int len = pstr->length();
+        if (len >= 1 && pstr->mpEnd[-1] == '.' && (len == 1 || pstr->mpEnd[-2] == '/'))
             pstr->erase(len - 1, 1);
     }
 
-    {
-        const char* begin = pstr->mpBegin;
-        const char* end = pstr->mpEnd;
-        unsigned int len = (unsigned int)(end - begin);
-        if (len >= 4) {
-            if (len >= 2)
-                iswctype((unsigned short)begin[0], 0x103);
-            for (;;) {
-                begin = pstr->mpBegin;
-                end = pstr->mpEnd;
-                unsigned int l = (unsigned int)(end - begin);
-                unsigned int idx;
-                if (l < 4) {
-                    idx = 0xffffffff;
-                } else {
-                    const char* found = (const char*)eastl::search_char(
-                        begin, end, "/../", "/../" + 4);
-                    idx = (found == end) ? 0xffffffff : (unsigned int)(found - begin);
-                }
-                if (idx >= l)
-                    break;
-                if (idx == 0) {
-                    unsigned int remaining = l;
-                    unsigned int n = (remaining < 3) ? remaining : 3;
-                    const char* dst = begin;
-                    const char* src = begin + n;
-                    if (dst != src) {
-                        memmove((void*)dst, src, (unsigned int)(end - src) + 1);
-                        pstr->mpEnd = (char*)(pstr->mpEnd + (dst - src));
-                    }
-                } else {
-                    unsigned int start = idx - 1;
-                    while (start != 0xffffffff && begin[start] != '/')
-                        --start;
-                    ++start;
-                    unsigned int remaining = l - start;
-                    unsigned int n2 = (idx - start) + 4;
-                    unsigned int n = (remaining < n2) ? remaining : n2;
-                    const char* dst = begin + start;
-                    const char* src = begin + start + n;
-                    if (dst != src) {
-                        memmove((void*)dst, src, (unsigned int)(end - src) + 1);
-                        pstr->mpEnd = (char*)(pstr->mpEnd + (dst - src));
-                    }
-                }
+    if (pstr->length() >= 4) {
+        if (pstr->length() >= 2)
+            iswctype((unsigned short)(*pstr)[0], 0x103);
+        for (;;) {
+            const unsigned int i = pstr->findInline("/../", 0, 4);
+            if (i >= pstr->length())
+                break;
+            if (i == 0) {
+                pstr->eraseInline(0, 3);
+            } else {
+                unsigned int start = i - 1;
+                while (start != 0xffffffff && (*pstr)[start] != '/')
+                    --start;
+                ++start;
+                pstr->eraseInline(start, i - start + 4);
             }
         }
     }
 
-    {
-        const char* begin = pstr->mpBegin;
-        unsigned int len = (unsigned int)(pstr->mpEnd - begin);
-        if (len >= 4) {
-            unsigned int last = len - 3;
-            if (pstr->rfind('/', 0xffffffff) == last && begin[last + 1] == '.'
-                && begin[last + 2] == '.') {
-                unsigned int i = last - 1;
-                while (i != 0xffffffff && begin[i] != '/')
-                    --i;
-                pstr->erase(i + 1, (last - (i + 1)) + 3);
-            }
+    if (pstr->length() >= 4) {
+        const unsigned int i = pstr->length() - 3;
+        if (pstr->rfind('/', 0xffffffff) == i && (*pstr)[i + 1] == '.' && (*pstr)[i + 2] == '.') {
+            unsigned int start = i - 1;
+            while (start != 0xffffffff && (*pstr)[start] != '/')
+                --start;
+            ++start;
+            pstr->erase(start, i - start + 3);
         }
     }
     return true;

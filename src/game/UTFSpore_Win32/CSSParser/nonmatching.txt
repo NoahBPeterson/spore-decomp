@@ -14,4 +14,3 @@
 008f6da0  202  CSSParser::ParseBackground: equivalent to retail (equiv WEAK: 398 valid inputs, coverage 45.0% < 60%); byte diff is cl block/register-allocation image. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
 
 # migrated from match/slices/s008f7690 and s008f85e0 (verbatim slice notes)
-008f55f0 650  complete MatchColor (#-hex/rgb(); makes the color with MakeColor); frame layout (push ebp), MakeColor argument staging and mulss operand order differ; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

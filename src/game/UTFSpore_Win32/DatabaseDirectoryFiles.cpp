@@ -167,6 +167,7 @@ struct DDFRecordListData {
         };
     };
     ListAnchor mRecords;    // +0x18  list<AutoRefCount<DDFRecord>>
+    uint32_t mRecordsAllocator; // +0x20
 
     DDFRecordListData* Construct(const DDFRecordListData* pSrc); // 0x008d6970
 };
@@ -284,6 +285,14 @@ inline RBNode* AllocTreeNode(RBTree* pTree, unsigned int nSize)
     return static_cast<RBNode*>(pTree->mAlloc.mp->Alloc(nSize, 0, pTree->mAlloc.mnName));
 }
 
+inline void AssignName(eastl::string16& name, const wchar_t* pText)
+{
+    const wchar_t* pEnd = pText;
+    while (*pEnd != 0)
+        ++pEnd;
+    name.assign(pText, pText + (pEnd - pText));
+}
+
 RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
 void    RBTreeDoInsertValueImpl(RBTree* pTree, RBNode* pNode, bool bLeft, const Key& key, const void* pValue);
 void    RBTreeNukeSubtree(RBTree* pTree, RBNode* pNode);
@@ -377,7 +386,7 @@ public:
     bool ReadExtensionToTypeMapFile();                                                               // 0x008d6ed0
     bool Close();                                                                                    // 0x008d72f0
     bool DeleteRecord(const Key& key);                                                               // 0x008d7350
-    void DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, ListAnchor* pList); // 0x008d7610
+    void AddFile(const Key& key, const wchar_t* pName, uint64_t nFileTime, DDFRecord* pRecord);        // 0x008d7610
     int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pKeys);      // 0x008d77a0
     int  UpdateAllRecordData(int pKeys);                                             // 0x008d7960
     int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
@@ -634,9 +643,11 @@ ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
 
 namespace EA { namespace ResourceMan {
 // list<AutoRefCount<T>>::insert(end, first, last); the iterators are classes passed by value
-struct IListObject_008d65e0 { virtual void v0(); virtual void AddRef(); };
+struct IListObject_008d65e0 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
 struct ListValue_008d65e0 {
     IListObject_008d65e0* mpObject;
+    explicit ListValue_008d65e0(IListObject_008d65e0* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    ~ListValue_008d65e0() { if (mpObject) mpObject->Release(); }
     ListValue_008d65e0(const ListValue_008d65e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     static void* operator new(unsigned int, void* p) { return p; }
     static void operator delete(void*, void*) {}
@@ -661,6 +672,10 @@ static __forceinline void InsertBefore_008d65e0(ListNodeBase_008d65e0* position,
     position->mpPrev->mpNext = node;
     position->mpPrev = node;
 }
+
+struct RecordList : ListNodeBase_008d65e0 {
+    __forceinline void push_front(const ListValue_008d65e0& value) { InsertBefore_008d65e0(mpNext, value); }
+};
 
 // @ 0x008d65e0 ?ListInsertRange_008d65e0@ResourceMan@EA@@YGXPAUListNodeBase_008d65e0@12@UListIter_008d65e0@12@1_N@Z
 void __stdcall ListInsertRange_008d65e0(ListNodeBase_008d65e0* position, ListIter_008d65e0 first, ListIter_008d65e0 last, bool)
@@ -1548,54 +1563,51 @@ DatabaseDirectoryFiles::~DatabaseDirectoryFiles()
 }
 }}  // namespace EA::ResourceMan
 
+namespace EA { namespace ResourceMan {
+// The value a new record starts with: no name yet, the file time, an empty record list.
+struct NewRecordListData : DDFRecordListData {
+    explicit NewRecordListData(uint64_t nFileTime)
+    {
+        mName.mpBegin    = gEmptyString16;
+        mName.mpEnd      = gEmptyString16;
+        mName.mpCapacity = const_cast<wchar_t*>(g_1667bae);
+        mFileTime        = nFileTime;
+        mRecords         = ListAnchor();
+        mRecords.mpNext  = &mRecords;
+        mRecords.mpPrev  = &mRecords;
+    }
+    NewRecordListData(const NewRecordListData& x) { Construct(&x); }
+    ~NewRecordListData()
+    {
+        reinterpret_cast< ::List*>(&mRecords)->clear_0060c4a0();
+        FreeString16(&mName);
+    }
+};
+// eastl::pair<const Key, DDFRecordListData>
+struct NewRecordPair {
+    Key first;                   // +0x00
+    NewRecordListData second;    // +0x10
+    NewRecordPair(const Key& key, const NewRecordListData& data) : first(key), second(data) {}
+};
+}}  // namespace EA::ResourceMan
+
 // @ 0x008d7610
 namespace EA { namespace ResourceMan {
-void DatabaseDirectoryFiles::DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, ListAnchor* pList)
+void DatabaseDirectoryFiles::AddFile(const Key& key, const wchar_t* pName, uint64_t nFileTime, DDFRecord* pRecord)
 {
-    // Mark the record's type in the 0xb8 hash bitmap (key word 1 = mType).
-    uint32_t nType = pKey->mType;
-    mKnownTypesBits[(nType >> 5) & 0x1f] |= 1u << (nType & 0x1f);
+    mKnownTypesBits[(key.mType >> 5) & 0x1f] |= 1u << (key.mType & 0x1f);
 
-    struct InsertResult { RBNode* pNode; uint32_t bInserted; };
-    InsertResult result;
-    result.pNode     = 0;
-    result.bInserted = 0;
-    {
-        KeyPair pair;
-        pair.mKey = *pKey;
+    const NewRecordListData data(nFileTime);
+    const NewRecordPair value(key, data);
+    const InsertResult_008d7220 result = reinterpret_cast<RecordTree_008d7220*>(&mRecordDataMap)->DoInsertValue(
+        reinterpret_cast<const Key&>(value), UniqueTag_008d7220());
 
-        DDFRecordListData raw;
-        raw.mName.mpBegin    = gEmptyString16;
-        raw.mName.mpEnd      = gEmptyString16;
-        raw.mName.mpCapacity = gEmptyString16 + 2;
-        raw.mnTimeHigh       = nHighTime;
-        raw.mnTimeLow        = nLowTime;
-        raw.mRecords.mpNext  = &raw.mRecords;
-        raw.mRecords.mpPrev  = &raw.mRecords;
-        pair.mValue.Construct(&raw);
-
-        mRecordDataMap.InsertValue(&result.pNode, &pair, pKey);
-    }
-    RBNode* pNode = result.pNode;
-
-    if (pNode != 0)
-    {
-        DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
-        if (pValue->mName.mpBegin == pValue->mName.mpEnd)
-        {
-            const wchar_t* pEnd = pName;
-            while (*pEnd != 0)
-                ++pEnd;
-            pValue->mName.assign(pName, pEnd);
-        }
-    }
-
-    if (pList != 0)
-    {
-        DDFRecord* pRecord = static_cast<ListRefNode*>(pList)->mpRef;
-        if (pRecord != 0)
-            pRecord->AddRef();
-    }
+    KeyRBNode* const pNode = reinterpret_cast<KeyRBNode*>(result.first.mpNode);
+    if (pNode->mValue.mValue.mName.empty())
+        AssignName(pNode->mValue.mValue.mName, pName);
+    if (pRecord)
+        reinterpret_cast<RecordList*>(&pNode->mValue.mValue.mRecords)->push_front(
+            ListValue_008d65e0(reinterpret_cast<IListObject_008d65e0*>(pRecord)));
 }
 }}  // namespace EA::ResourceMan
 
@@ -1629,7 +1641,7 @@ int DatabaseDirectoryFiles::AddFileRecord(const wchar_t* pFileName, int64_t nWri
         {
             if (nWriteTime == 0)
                 nWriteTime = EA::IO::File::GetTime(fullPath, EA::IO::kFileTimeTypeLastModification);
-            DoCreateNode(&key, pFileName, static_cast<uint32_t>(nWriteTime), static_cast<uint32_t>(static_cast<uint64_t>(nWriteTime) >> 32), 0);
+            AddFile(key, pFileName, nWriteTime, 0);
             if (mpManager != 0)
             {
                 typedef void (__thiscall* NotifyFn)(Manager*, const Key*, const wchar_t*);
@@ -1794,7 +1806,7 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
                 uint64_t nTime = EA::IO::File::GetTime(fullPath, EA::IO::kFileTimeTypeLastModification);
                 if ((nFlags & 2) && !bFound)
                 {
-                    DoCreateNode(&key, pFileName, static_cast<uint32_t>(nTime), static_cast<uint32_t>(nTime >> 32), 0);
+                    AddFile(key, pFileName, nTime, 0);
                     if (mpManager != 0)
                     {
                         typedef void (__thiscall* NotifyFn)(Manager*, const Key*, const wchar_t*);

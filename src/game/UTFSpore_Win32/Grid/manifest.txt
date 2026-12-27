@@ -186,3 +186,4 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellFormat@WinGridView@@QAE_NHHPBUCellFormat@@@Z  00977f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?RecalculateAll@WinGrid@UTFWinControls@EA@@QAE_NXZ  0097bc80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ??0Grid_00977600@@QAE@XZ  009770e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?DoArrowKey@WinGrid@UTFWinControls@EA@@QAEXII@Z  00972e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

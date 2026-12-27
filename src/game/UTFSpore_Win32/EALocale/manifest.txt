@@ -32,3 +32,4 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  @FUN_0087f0e0@8  0087f0e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetLocaleTraits@?A0xfc5c30d7@Locale@EA@@YA_NPAULocaleFormatObj@@ABUFixedString16@eastl@@@Z  00882380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?LocaleFormatter_UpdateFormatElements@Locale@EA@@YADPAUFormatField@@HPB_W@Z  0087f370  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?GetClosestLanguageId@Locale@EA@@YA?AULocaleText@12@ABU312@@Z  0087ee50  /O2 /MD /Gy /TP /GS- /Isrc/game/include

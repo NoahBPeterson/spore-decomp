@@ -33,7 +33,6 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode18@HashTable@@QAE?AUHashInsert18Result@@PAX0@Z  008e02b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode20@HashTable@@QAE?AUHashInsert18Result@@PAX0@Z  008e0390  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?RegisterChangeNotification@ManagerImpl@@QAE_N_NPAXVKey@ResourceMan@EA@@@Z  008e04a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode1c@HashTable@@QAE?AUHashInsert18Result@@PAX0@Z  008e0550  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?eraseKey@HashTable@@QAEHPAI@Z  008e0630  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoFreeNodes18@HashTable@@QAEXPAPAXI@Z  008e06d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoFreeNodes20@HashTable@@QAEXPAPAXI@Z  008e0740  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -65,3 +64,8 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValue@DictionaryWords@@QAEXPAUDictionaryWord@@ABU2@@Z  00889610  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?GetDatabaseList@ManagerImpl@@QAEHPAUAllocList_s008e00b0@@H@Z  008e00b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?find@FactoryMap@@QAE?AUFactoryMapIterator@@ABI@Z  00aea1b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?RegisterFactory@Manager@ResourceMan@EA@@UAE_N_NPAVFactory@23@H@Z  008e1a50  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?GetResourceInternal@ManagerImpl@@QAE_N_NABVKey@ResourceMan@EA@@PAPAVResource@34@PAXPAVDatabase@34@PAVFactory@34@PBV234@@Z  008df0b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?GetResourceAsync@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAPAVIAsyncRequest@34@PAPAVResource@34@FPAXPAVDatabase@34@PAVFactory@34@PBV234@@Z  008df460  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode1c@HashTable@@QAE?AUHashInsert18Result@@PAXUHashTag1_s008e0e10@@@Z  008e0550  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?CheckCacheInternal@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAPAVResource@34@PAPAVIAsyncRequest@34@_N@Z  008de9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
