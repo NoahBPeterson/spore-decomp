@@ -66,3 +66,4 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?LoadConfigFile@cModeManager@@QAE_NIIPAUICommandLine@@_N@Z  007e22c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  __unwindfunclet$?Init@cAppStateManager@SP@@UAE_NPBD@Z$0  01216890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?grow@AVec@@QAEPAUAutoRef@@IPBU2@0@Z  007e25a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  __unwindfunclet$?LoadConfigFile@cModeManager@@QAE_NPB_WPAUICommandLine@@_N@Z$0  012165b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -7,7 +7,6 @@
 01080e70  0  other: restored from match/slices/s01080450/s01080450.cpp; flags: /vc71 /O2 /MD /Gy /TP
 01080ef0 461 regalloc: (2026-12-19) 134 diff lines left. Earlier: setMul: volatile destination reads force the real x87 translation adds and the float rounding at the destination (and keep &A in eax); equiv PASS 400/100%
 010810f0 446 havok-equivalent
-01081520 0 schedule: matrix transpose has an L1 equivalence proof. Each swap matches retail except that the x87 load precedes the independent raw word load. Qualifying all four accesses as volatile matches the instruction order but allocates eax instead of edx for the center swap.
 010815a0  -  schedule: complete body (unrolled three columns, w difference computed then masked out); same calls and branches, retail loads eps per compare and orders the x87 compares differently (504 vs 544 bytes)
 01081810 0 other: moved from match/slices/s010813d0/s010813d0.cpp
 01081990 0 other: moved from match/slices/s010813d0/s010813d0.cpp

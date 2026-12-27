@@ -69,7 +69,9 @@ struct fnt_RoundState {
     uint8     pad1c[0x0e]; // +0x1c
     uint16    rp0;       // +0x2a reference point 0
     uint16    rp1;       // +0x2c reference point 1
-    uint8     pad2e[0x02]; // +0x2e
+    uint8     pad2e[0x04]; // +0x2e
+    uint8     autoFlip;  // +0x32 flip auto-flip flag
+    uint8     pad33;     // +0x33
 };
 
 // Glyph/face state block (ctx+0x28).
@@ -78,9 +80,7 @@ struct fnt_State {
     uint16      cvtCount;     // +0x0c number of CVT entries
     uint8       pad0e[0x4a];  // +0x0e
     fnt_RoundState round;        // +0x58
-    uint8       pad88[0x02];  // +0x88
-    uint8       autoFlip;     // +0x8a flip auto-flip flag
-    uint8       pad8b[0x05];  // +0x8b
+    uint8       pad8c[0x04];  // +0x8c
     fnt_FuncDef* funcs;       // +0x90 functions called by CALL/LOOPCALL
     fnt_FuncDef* zones;       // +0x94 functions reachable by SHC/SHZ
     PF_FNT_REF  projRef;      // +0x98 projection used by MD on the unscaled zone
@@ -128,6 +128,26 @@ struct fnt_Ctx {
     void*        anglePoint;   // +0xc0
     void*        angleDistance;// +0xc4
 };
+
+// Replaces a distance by the single width when it is within the single-width cut-in.
+static __forceinline int32 fnt_CheckSingleWidth(int32 value, fnt_Ctx* ctx)
+{
+    fnt_RoundState* rs = &ctx->state->round;
+    int32 width = ctx->compute(ctx);
+    if (value >= 0) {
+        int32 delta = value - width;
+        if (delta < 0) delta = -delta;
+        if (delta < rs->enabled) value = width;
+    }
+    else {
+        value = -value;
+        int32 delta = value - width;
+        if (delta < 0) delta = -delta;
+        if (delta < rs->enabled) value = width;
+        value = -value;
+    }
+    return value;
+}
 
 // --- helpers implemented outside this slice -----------------------------
 extern "C" {
@@ -213,141 +233,97 @@ void fnt_If(fnt_Ctx* ctx)
 void fnt_MD(fnt_Ctx* ctx)
 {
     fnt_State* state = ctx->state;
-    ctx->stackTop--;
     int32     np    = ctx->np;
+    int32     point = *--ctx->stackTop;
     fnt_Zone* zp2   = ctx->zp2;
-    int32     point = ctx->stackTop[0];
-    fnt_Zone* zp1   = ctx->zp1;
     int32     dist;
-    if (zp1 == (fnt_Zone*)ctx->stackLimit || zp2 == (fnt_Zone*)ctx->stackLimit) {
-        dist = ctx->project2(ctx,
-                             zp2->curX[point] - zp1->curX[np],
-                             zp2->curY[point] - zp1->curY[np]);
+    if (ctx->zp1 != (fnt_Zone*)ctx->stackLimit && zp2 != (fnt_Zone*)ctx->stackLimit) {
+        dist = state->projRef(state,
+                              ctx->project2(ctx, zp2->orUS[point] - ctx->zp1->orUS[np],
+                                                 zp2->orVS[point] - ctx->zp1->orVS[np]));
     }
     else {
-        dist = state->projRef(state,
-                              ctx->project2(ctx,
-                                            (int32)zp2->orUS[point] - (int32)zp1->orUS[np],
-                                            (int32)zp2->orVS[point] - (int32)zp1->orVS[np]));
+        dist = ctx->project2(ctx, zp2->curX[point] - ctx->zp1->curX[np],
+                                  zp2->curY[point] - ctx->zp1->curY[np]);
     }
-    if (state->round.enabled != 0) {
-        int32 comp = ctx->compute(ctx);
-        if (dist < 0) {
-            int32 d = -dist - comp;
-            if (d < 0) d = -d;
-            dist = -dist;
-            if (d < state->round.enabled) dist = comp;
-            dist = -dist;
-        }
-        else {
-            int32 d = dist - comp;
-            if (d < 0) d = -d;
-            if (d < state->round.enabled) dist = comp;
-        }
-    }
-    int32 value = dist;
-    if ((ctx->opcode & 4) != 0) {
-        value = state->round.roundFn(ctx, dist, 0);
-    }
+    if (state->round.enabled != 0)
+        dist = fnt_CheckSingleWidth(dist, ctx);
+    int32 original = dist;
+    if ((ctx->opcode & 4) != 0)
+        dist = state->round.roundFn(ctx, dist, 0);
     if ((ctx->opcode & 8) != 0) {
         int32 lim = state->round.minDist;
-        if (dist < 0) {
-            lim = -lim;
-            if (value > lim) value = lim;
+        if (original >= 0) {
+            if (dist < lim) dist = lim;
         }
-        else if (value < lim) {
-            value = lim;
+        else {
+            lim = -lim;
+            if (dist > lim) dist = lim;
         }
     }
-    int32 proj = ctx->project(ctx,
-                              zp2->orgX[point] - zp1->orgX[np],
-                              zp2->orgY[point] - zp1->orgY[np]);
-    ctx->movePoint(ctx, zp2, point, value - proj);
+    int32 proj = ctx->project(ctx, zp2->orgX[point] - ctx->zp1->orgX[np],
+                                   zp2->orgY[point] - ctx->zp1->orgY[np]);
+    ctx->movePoint(ctx, zp2, point, dist - proj);
     ctx->savedNp    = np;
     ctx->savedPoint = point;
-    if ((ctx->opcode & 0x10) != 0) {
+    if ((ctx->opcode & 0x10) != 0)
         ctx->np = point;
-    }
 }
 
 // @ 0x008aeeb0
 void fnt_MIRP(fnt_Ctx* ctx)
 {
-    fnt_Zone*  zp1   = ctx->zp1;
-    fnt_State* state = ctx->state;
-    ctx->stackTop--;
-    uint32     op    = ctx->opcode;
     fnt_Zone*  zp2   = ctx->zp2;
-    fnt_RoundState* rs    = &state->round;
-    int32      d     = ctx->readCvt(ctx, ctx->stackTop[0]);
-    if (rs->enabled != 0) {
-        int32 comp = ctx->compute(ctx);
-        if (d < 0) {
-            int32 t = -d - comp;
-            if (t < 0) t = -t;
-            d = -d;
-            if (t < rs->enabled) d = comp;
-            d = -d;
-        }
-        else {
-            int32 t = d - comp;
-            if (t < 0) t = -t;
-            if (t < rs->enabled) d = comp;
-        }
-    }
-    ctx->stackTop--;
-    int32 point = ctx->stackTop[0];
+    fnt_Zone*  zp1   = ctx->zp1;
+    fnt_RoundState* rs = &ctx->state->round;
+    uint32     op    = ctx->opcode;
+    int32      d     = ctx->readCvt(ctx, *--ctx->stackTop);
+    if (rs->enabled != 0)
+        d = fnt_CheckSingleWidth(d, ctx);
+    int32 point = *--ctx->stackTop;
     int32 np    = ctx->np;
     ctx->savedNp    = np;
     ctx->savedPoint = point;
-    if ((op & 0x10) != 0) {
+    if ((op & 0x10) != 0)
         ctx->np = point;
-    }
     if (zp2 == (fnt_Zone*)ctx->stackLimit) {
-        zp2->curX[point] = util_ShortFracMul(d, (int32)ctx->vecX) + zp1->curX[np];
+        zp2->curX[point] = zp1->curX[np] + util_ShortFracMul(d, (int32)ctx->vecX);
         zp2->orgX[point] = zp2->curX[point];
-        zp2->curY[point] = util_ShortFracMul(d, (int32)ctx->vecY) + zp1->curY[np];
+        zp2->curY[point] = zp1->curY[np] + util_ShortFracMul(d, (int32)ctx->vecY);
         zp2->orgY[point] = zp2->curY[point];
     }
     int32 dx;
-    if (ctx->project2 == fnt_Project) {
+    if (ctx->project2 == fnt_Project)
         dx = zp2->curX[point] - zp1->curX[np];
-    }
-    else if (ctx->project2 == fnt_OldProject) {
+    else if (ctx->project2 == fnt_OldProject)
         dx = zp2->curY[point] - zp1->curY[np];
-    }
-    else {
+    else
         dx = ctx->project2(ctx, zp2->curX[point] - zp1->curX[np],
                                 zp2->curY[point] - zp1->curY[np]);
-    }
     int32 along;
-    if (ctx->project == fnt_Project) {
+    if (ctx->project == fnt_Project)
         along = zp2->orgX[point] - zp1->orgX[np];
-    }
-    else if (ctx->project == fnt_OldProject) {
+    else if (ctx->project == fnt_OldProject)
         along = zp2->orgY[point] - zp1->orgY[np];
-    }
-    else {
+    else
         along = ctx->project(ctx, zp2->orgX[point] - zp1->orgX[np],
                                   zp2->orgY[point] - zp1->orgY[np]);
-    }
-    if (state->autoFlip != 0 && (int32)((uint32)dx ^ (uint32)d) < 0) {
+    if (rs->autoFlip != 0 && (dx ^ d) < 0)
         d = -d;
-    }
     if ((op & 4) != 0) {
         int32 t = d - dx;
         if (t < 0) t = -t;
-        if (rs->cutIn < t) d = dx;
+        if (t > rs->cutIn) d = dx;
         d = rs->roundFn(ctx, d, 0);
     }
     if ((op & 8) != 0) {
         int32 lim = rs->minDist;
-        if (dx < 0) {
+        if (dx >= 0) {
+            if (d < lim) d = lim;
+        }
+        else {
             lim = -lim;
             if (d > lim) d = lim;
-        }
-        else if (d < lim) {
-            d = lim;
         }
     }
     ctx->movePoint(ctx, zp2, point, d - along);

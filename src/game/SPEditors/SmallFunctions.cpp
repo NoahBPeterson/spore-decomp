@@ -929,3 +929,18 @@ void* PaletteCtx_s00f0_d3e0::NounId() { return (void*)&field; }
 
 // Globals this file owns
 unsigned int g_016c7a28;   // 0x016c7a28
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct AssetData : VirtualSlots<24>
+{
+    virtual void target();
+    void forward();
+};
+// @ 0x00641400
+void AssetData::forward() { return target(); }
+}  // namespace forwarding

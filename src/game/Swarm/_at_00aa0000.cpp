@@ -2374,6 +2374,10 @@ struct SwarmInitBlock {
 };
 SwarmInitBlock g_swarmInitBlock;           // 0x016793a0
 
+static __forceinline void AddScaled(Vec3& a, const Vec3& b, float s) { const float x = a.x + b.x * s, y = a.y + b.y * s, z = a.z + b.z * s; a.x = x; a.y = y; a.z = z; }
+static __forceinline void Scale(Vec3& a, float s) { const float x = a.x * s, y = a.y * s, z = a.z * s; a.x = x; a.y = y; a.z = z; }
+static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b) { Vec3 r = { a.x - b.x, a.y - b.y, a.z - b.z }; return r; }
+static __forceinline bool TestFlag(const volatile uint32_t& flags, unsigned bit) { return ((flags >> bit) & 1) != 0; }
 } // namespace s00aae8c0b_ns
 
 // @ 0x00aae8c0
@@ -2390,37 +2394,27 @@ void s00aae8c0b_ns::SwarmModuleInit(char flag)
 // @ 0x00aae900
 bool s00aae8c0b_ns::UpdatePhysicsTimeStep(s00aae8c0b_ns::Particle* p, float dt, s00aae8c0b_ns::Desc* d, s00aae8c0b_ns::ParticleEffectB* e)
 {
-    float age = dt + p->age;
-    p->age = age;
-    if (p->life <= age)
+    p->age += dt;
+    if (p->age >= p->life)
         return false;
 
     do {
-        float step = Min(dt, kMaxStep);
-        Vec3 oldPos = p->pos;
-        p->pos.x = p->pos.x + p->vel.x * step;
-        p->pos.y = p->pos.y + p->vel.y * step;
-        p->pos.z = p->pos.z + p->vel.z * step;
+        const float step = Min(dt, kMaxStep);
+        Vec3 oldPos = { p->pos.x, p->pos.y, p->pos.z };
+        AddScaled(p->pos, p->vel, step);
         Vec3 force = e->directionalForces;
-        if ((d->flags.lo >> 23) & 1) {
-            Vec3 attr;
-            attr.x = e->attractorLocation.x - p->pos.x;
-            attr.y = e->attractorLocation.y - p->pos.y;
-            attr.z = e->attractorLocation.z - p->pos.z;
-            if (!ApplyDirectedImpulse(&d->impulseTable, &attr, e->attractorIntensity, &force))
+        if (TestFlag(d->flags.lo, 23)) {
+            Vec3 toAttractor = { e->attractorLocation.x - p->pos.x, e->attractorLocation.y - p->pos.y, e->attractorLocation.z - p->pos.z };
+            if (!ApplyDirectedImpulse(&d->impulseTable, &toAttractor, e->attractorIntensity, &force))
                 return false;
         }
-        p->vel.x = p->vel.x + force.x * step;
-        p->vel.y = p->vel.y + force.y * step;
-        p->vel.z = p->vel.z + force.z * step;
-        float damp = kOne - d->drag * step;
-        p->vel.x = p->vel.x * damp;
-        p->vel.y = p->vel.y * damp;
-        p->vel.z = p->vel.z * damp;
-        if ((((d->flags.lo >> 12) & 1) && !e->ApplyForceMap(p, &oldPos)) ||
-            (e->forceMap != 0 && !e->SampleForceMap(p, step)))
+        AddScaled(p->vel, force, step);
+        Scale(p->vel, kOne - d->drag * step);
+        if (TestFlag(d->flags.lo, 12) && !e->ApplyForceMap(p, &oldPos))
             return false;
-        dt = dt - step;
+        if (e->forceMap != 0 && !e->SampleForceMap(p, step))
+            return false;
+        dt -= step;
     } while (dt > g_zero);
     return true;
 }

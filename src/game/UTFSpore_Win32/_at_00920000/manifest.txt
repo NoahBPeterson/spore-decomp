@@ -99,3 +99,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?WaitForEnd@RetailThread@@QAE?AW4Status@1@ABIPAH@Z  00922940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00929a70@BigFile@mig_00928b00@@QAE_NPBXI@Z  00929a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Release@RefHolder@@QAEHXZ  0092a860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FindArgument@CommandLine_s0092abb0@mig_0092abb0@@QAEIPB_W_N1PAUWString_s0092abb0@2@H@Z  0092b200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

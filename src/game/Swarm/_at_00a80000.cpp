@@ -699,27 +699,33 @@ void* __fastcall FUN_00a81530(void* table)
     } while (i < 16);
     return table;}
 
+struct EllipsoidBounds { cSPVector3 mMin, mMax; };
+static inline cSPVector3 Midpoint(const cSPVector3& a, const cSPVector3& b) { return cSPVector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f); }
+static inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Weigh(float weight, float distance) { return weight * (distance * distance); }
+
+// Picks a random point in the box until it lies inside the box's ellipsoid.
 // @ 0x00a81580
 extern "C" float* FUN_00a81580(float* p, float* box) throw(...)
 {
-    float cx = (box[3] + box[0]) * 0.5f;
-    float cy = (box[4] + box[1]) * 0.5f;
-    float cz = (box[5] + box[2]) * 0.5f;
-    float ex = box[3] - cx;
-    float ey = box[4] - cy;
-    float ez = box[5] - cz;
-    ex *= ex; ey *= ey; ez *= ez;
-    float ix = ex <= 0.0f ? 0.0f : 1.0f / ex;
-    float iy = ey <= 0.0f ? 0.0f : 1.0f / ey;
-    float iz = ez <= 0.0f ? 0.0f : 1.0f / ez;
-    float dx, dy, dz;
-    do {
+    const EllipsoidBounds& bounds = *(const EllipsoidBounds*)box;
+    const cSPVector3& point = *(const cSPVector3*)p;
+    cSPVector3 center = Midpoint(bounds.mMax, bounds.mMin);
+    cSPVector3 half = Difference(bounds.mMax, center);
+    cSPVector3 inverse;
+    inverse.x = half.x * half.x;
+    inverse.y = half.y * half.y;
+    inverse.z = half.z * half.z;
+    inverse.x = inverse.x > 0.0f ? 1.0f / inverse.x : 0.0f;
+    inverse.y = inverse.y > 0.0f ? 1.0f / inverse.y : 0.0f;
+    inverse.z = inverse.z > 0.0f ? 1.0f / inverse.z : 0.0f;
+    for (;;) {
         cConfigManagerUnnamedBE0(p, box);
-        dx = p[0] - cx;
-        dy = p[1] - cy;
-        dz = p[2] - cz;
-    } while (1.0f < ix * (dx * dx) + iy * (dy * dy) + iz * (dz * dz));
-    return p;
+        cSPVector3 delta = Difference(point, center);
+        float total = Weigh(inverse.x, delta.x) + Weigh(inverse.y, delta.y) + Weigh(inverse.z, delta.z);
+        if (total <= 1.0f)
+            return p;
+    }
 }
 
 // @ 0x00a816d0

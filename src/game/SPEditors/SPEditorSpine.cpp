@@ -533,14 +533,6 @@ namespace EditorUtils {
 }
 }
 namespace SP {
-class cSPEditorSpine_s005d_02d0 {
- public:
-  char pad00[0xe8];
-  void* mpLimbs;  // +0xe8
-
-  Leg* GetFirstLeg();   // 0x005d0ce0 0x005d0ce0
-  Leg* GetLastLeg();    // 0x005d0d90 0x005d0d90
-};
 }
 // ---- items of slice s005d02d0 end
 
@@ -3128,10 +3120,10 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
 
 // @ 0x005d0ce0
 namespace SP {
-Leg* cSPEditorSpine_s005d_02d0::GetFirstLeg()
+cSPEditorBlock* cSPEditorSpine::GetFirstLeg()
 {
   LimbVector limbs;
-  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mpLimbs, (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mFirstVertebra.get(), (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
@@ -3140,16 +3132,16 @@ Leg* cSPEditorSpine_s005d_02d0::GetFirstLeg()
         best = leg;
     }
   }
-  return best;
+  return (cSPEditorBlock*)best;
 }
 }  // namespace SP
 
 // @ 0x005d0d90
 namespace SP {
-Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
+cSPEditorBlock* cSPEditorSpine::GetLastLeg()
 {
   LimbVector limbs;
-  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mpLimbs, (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
+  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mFirstVertebra.get(), (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, true);
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
@@ -3158,7 +3150,7 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
         best = leg;
     }
   }
-  return best;
+  return (cSPEditorBlock*)best;
 }
 }  // namespace SP
 

@@ -187,7 +187,10 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { Server* GetServer(); } }  // 0x00883860
 struct IRefV_s00cab550;
-struct Vec3_s00cab550 { float x, y, z; };
+struct Vec3_s00cab550 {
+    float x, y, z;
+    Vec3_s00cab550(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+};
 struct VehicleExt_s00cab550 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00cac000(IRefV_s00cab550*, int, int);  // 0x00cac000
     void MoveOrder(Vec3_s00cab550, unsigned int);  // 0x00cac0e0
@@ -762,7 +765,6 @@ struct Vehicle {                   // SP::cVehicle (fields used here)
     int  mState;                   // +0xb20
     __forceinline bool Func_C9FE40(void* o) { return ((CStub*)this)->CanTargetCity((VehicleFields*)o) != 0; }  // 0x00c9fe40
     __forceinline void Func_CAC000(void* o, int a, int b) { ((VehicleExt_s00cab550*)this)->FUN_00cac000((IRefV_s00cab550*)o, a, b); }  // 0x00cac000
-    __forceinline void Func_CAC0E0(cSPVector3 pos, int n) { ((VehicleExt_s00cab550*)this)->MoveOrder(*(const Vec3_s00cab550*)&pos, n); }  // 0x00cac0e0
     bool Func_CA8340(void* x);                    // 0x00ca8340 (ret 4)
 };
 struct TerrainSphere {
@@ -830,6 +832,7 @@ struct VehVec {                    // eastl::vector<AutoRefCount<cVehicle>, sp_v
     Vehicle** mpBegin; Vehicle** mpEnd; Vehicle** mpCap;
     void erase(Vehicle** first, Vehicle** last);          // 0x00e25bd0 (ret 8)
     bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct CityInputStrategy_s00cf_2fd0 {
     char   pad[0xe8];
@@ -856,6 +859,8 @@ struct PathMgr {                       // singleton behind 0x00b3d290
     void NextStamp();                  // 0x00ac15e0 (++[(this)+0x48])
 };
 void __cdecl SortVehicles(Vehicle** first, Vehicle** last, cSPVector3 pos);   // 0x00cf2440
+// Orders the vehicles by their distance to pos.
+inline void SortByDistance(Vehicle** first, Vehicle** last, cSPVector3 pos) { SortVehicles(first, last, pos); }
 struct Zero16 { int a, b, c, d; };
 extern Vector3 gSelectionPoint;              // 0x0169cc8c (position meaning "keep the current order")
 // ---- items of slice s00cf2fd0 end
@@ -2047,19 +2052,19 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
 // @ 0x00cf30b0
 void CityInputStrategy_s00cf_2fd0::Func_CF30B0(void* target, cSPVector3 pos, int flag)
 {
-    VehVec& sel = mSelected;
-    if (sel.mpBegin == sel.mpEnd)
+    if (mSelected.empty())
         return;
-    int count = (int)(sel.mpEnd - sel.mpBegin);
+    VehVec& sel = mSelected;
+    int count = mSelected.size();
     if (count > 1) {
         ((PathMgr*)SP::GamePathManager())->NextStamp();
         if (!(pos.x == gSelectionPoint.x && pos.y == gSelectionPoint.y
               && pos.z == gSelectionPoint.z))
-            SortVehicles(sel.mpBegin, sel.mpEnd, pos);
+            SortByDistance(mSelected.mpBegin, mSelected.mpEnd, pos);
     }
     if (flag == 6) {
         for (int i = 0; i < count; ++i) {
-            sel.mpBegin[i]->Func_CAC0E0(pos, (i >= 10) + 1);
+            ((VehicleExt_s00cab550*)sel.mpBegin[i])->MoveOrder(pos, (i >= 10) + 1);
             ((cVehicle*)sel.mpBegin[i])->SetTimer(0);
         }
     } else {

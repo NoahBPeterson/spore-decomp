@@ -5264,52 +5264,69 @@ struct Unknown;
 extern "C" void* __cdecl QueryB(Unknown** ref) throw(...);
 static __forceinline void* FUN_00421f60(AutoRef_s2a490* ref) throw() { return QueryB((Unknown**)ref); }
 }
+struct ResourceManager_s2a490 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual bool GetResource(const ResKey_s2a490& key, AutoRefCount* resource, int, int, int, int);  // +0x0c
+};
+struct ResourceRef_s2a490 : AutoRefCount {
+    void* mpObject;
+    struct Object { virtual void AddRef(); virtual void Release(); };
+    ResourceRef_s2a490() { mpObject = 0; }
+    ~ResourceRef_s2a490() { if (mpObject) ((Object*)mpObject)->Release(); }
+};
+static inline SP::Pollen::PollinatorAssetDirectory* Directory_s2a490() { return ((Pollinator_s2a490*)FUN_0067cb30())->mDirectory; }
 typedef char (__thiscall* ResolveFn_s2a490)(void*, const ResKey_s2a490*, AutoRef_s2a490*, int, int, int, int);
 
 // @ 0x00f2ac30
 bool __cdecl FUN_00f2ac30(DeclareParam_s2a490* param_1, int* param_2, DeclareVec_s2a490* param_3)
 {
-    unsigned __int64* out = (unsigned __int64*)param_2;
-    if (param_1->mId != 0) *out = (unsigned __int64)-1;
-    if (!FUN_004bbe20(param_1->mAssetData, 0)) return true;
-    if (param_1->mId == 0) return true;
-    Pollinator_s2a490* poll = (Pollinator_s2a490*)FUN_0067cb30();
-    unsigned __int64 local;
-    if (poll->mDirectory->GetServerId(*(const EA::ResourceMan::Key*)((const ResKey_s2a490*)param_1), &local, 0)) {
-        param_1->mId = 0; *out = local; return true;
-    }
-    int mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)((int*)param_1));
-    if (mode == 0) return true;
-    if (mode < 0 || mode > 2) return false;
-    ResKey_s2a490 key;
-    key.mId = param_1->mId; key.mType = 0x30bdee3; key.mSub = param_1->mSub;
-    AutoRef_s2a490 ref;
-    ref.mpObject = 0;
-    void* manager = SP::ResourceManager();
-    char ok = (*(ResolveFn_s2a490*)(*(void***)manager + 3))(
-        manager, &key, ref.AsPPTypeParam(), 0, 0, 0, 0);
-    bool result = false;
-    if (ok) {
-        AssetMeta_s2a490* meta = (AssetMeta_s2a490*)FUN_00421f60(&ref);
-        if (meta) {
-            unsigned __int64* id = meta->GetAssetID();
-            unsigned int lo = *(unsigned int*)id;
-            unsigned int hi = *((unsigned int*)id + 1);
-            if ((lo & hi) != 0xffffffff) {
-                param_1->mId = 0;
-                unsigned __int64* id2 = meta->GetAssetID();
-                *out = *id2;
-                result = true;
+    bool resolved = true;
+    unsigned __int64* const serverId = (unsigned __int64*)param_2;
+    if (param_1->mId != 0)
+        *serverId = (unsigned __int64)-1;
+    if (FUN_004bbe20(param_1->mAssetData, 0) && param_1->mId != 0) {
+        SP::Pollen::PollinatorAssetDirectory* const directory = Directory_s2a490();
+        unsigned __int64 local;
+        if (directory->GetServerId(*(const EA::ResourceMan::Key*)((const ResKey_s2a490*)param_1), &local, 0)) {
+            param_1->mId = 0;
+            *serverId = local;
+        } else {
+            const int mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)((int*)param_1));
+            switch (mode) {
+            case 0:
+                break;
+            case 1:
+            case 2: {
+                ResKey_s2a490 key;
+                key.mId = param_1->mId;
+                key.mType = 0x30bdee3;
+                key.mSub = param_1->mSub;
+                ResourceRef_s2a490 ref;
+                bool found = false;
+                if (((ResourceManager_s2a490*)SP::ResourceManager())->GetResource(key, ref.AsPPTypeParam(), 0, 0, 0, 0)) {
+                    AssetMeta_s2a490* const meta = (AssetMeta_s2a490*)QueryB((Unknown**)&ref);
+                    if (meta && *meta->GetAssetID() != (unsigned __int64)-1) {
+                        param_1->mId = 0;
+                        *serverId = *meta->GetAssetID();
+                        found = true;
+                    }
+                }
+                if (found) {
+                    resolved = true;
+                } else {
+                    if ((mode == 1 || mode == 2) && param_3)
+                        param_3->push_back(param_1);
+                    resolved = false;
+                }
+                break;
+            }
+            default:
+                resolved = false;
+                break;
             }
         }
     }
-    if (!result && (mode == 1 || mode == 2) && param_3)
-        param_3->push_back(param_1);
-    if (ref.mpObject) {
-        void** vt = *(void***)ref.mpObject;
-        ((void(__thiscall*)(void*))vt[1])(ref.mpObject);
-    }
-    return result;
+    return resolved;
 }
 
 struct E38;
@@ -6112,6 +6129,29 @@ static inline void DestroyScenarioValue_s2c470(Val_s2c470& value)
 }
 struct Ctx2c60_s2c470 { char pad[0x2c60]; __forceinline void* collect(void* out, int a, int b) { return (void*)((BigObj_s2a490*)this)->collect((int)out, a, b); } }; // 0x00f2b040
 struct CtxList_s2c470 { void insert(void* first, void* last); };                    // 0x00f2ba80
+void* __cdecl operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+namespace EA { namespace IO {
+class IStream_s0067_d550;
+class StreamCompressionZLib_s0067_d550 : public IStream {
+public:
+    StreamCompressionZLib_s0067_d550(IStream_s0067_d550* output, int hint);  // 0x0067da60
+    virtual bool SetCompressedFormat(int format);                            // +0x3c
+    virtual bool SetBufferSize(unsigned int size);                           // +0x40
+    virtual bool SetCompressionHint(int hint);                               // +0x44
+    virtual bool SetOutputStream(IStream* output, int hint);                 // +0x48
+    char mFields[0x2c];
+};
+} }
+struct ScenarioSerializer_s2c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual EA::IO::IStream* GetStream();                                    // +0x18
+};
+struct ZLibStreamPtr_s2c470 {
+    EA::IO::StreamCompressionZLib_s0067_d550* mpObject;
+    ZLibStreamPtr_s2c470(EA::IO::StreamCompressionZLib_s0067_d550* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ZLibStreamPtr_s2c470() { mpObject->Release(); }
+    EA::IO::StreamCompressionZLib_s0067_d550* operator->() const { return mpObject; }
+};
 struct ZLibStream_s2c470 { ZLibStream_s2c470* ctor(int a, int b); };                 // 0x0067da60
 struct Man_s2c470 {
     virtual void s00(); virtual void Release(); virtual void s08();
@@ -6223,26 +6263,25 @@ void __fastcall FUN_00f2c6a0(void* self, int edx, Rec_s2c470* position, Rec_s2c4
 }
 
 // @ 0x00f2c810
-bool __stdcall FUN_00f2c810(VObj_s2c470* a0, void* a1, VObj_s2c470* a2, int type)
+bool __stdcall FUN_00f2c810(VObj_s2c470* a0, ScenarioSerializer_s2c470* a2, void* a1, int type)
 {
-    (void)a1;
-    if (!a0) return false;
-    VObj_s2c470* r = a0->Query(0xe742574a);
-    if (!r) return false;
-    if (type == 0x191c3c61) {
-        VObj_s2c470* o = a2->V18();
-        if (!FUN_00f2bd50_s2c470(r, o, 1)) return false;
-        return o->V18() != 0;
+    if (a0) {
+        VObj_s2c470* const r = a0->Query(0xe742574a);
+        if (r) {
+            bool ok;
+            if (type != 0x191c3c61 && type != 0xe22261b7) {
+                ok = ((TC1r_s2c470)ScenarioResourceFile::WriteAddress())(r, a2->GetStream()) != 0;
+            } else if (type == 0x191c3c61) {
+                EA::IO::IStream* const stream = a2->GetStream();
+                ok = FUN_00f2bd50_s2c470(r, stream, 1) && stream->Close();
+            } else {
+                ZLibStreamPtr_s2c470 zip(new ("Simulator", 0, 0, (const char*)0, 0) EA::IO::StreamCompressionZLib_s0067_d550(0, -1));
+                ok = zip->SetCompressedFormat(1) && zip->SetOutputStream(a2->GetStream(), -1) && FUN_00f2bd50_s2c470(r, zip.mpObject, 0) && zip->Close();
+            }
+            return ok;
+        }
     }
-    if (type != 0xe22261b7)
-        return ((TC1r_s2c470)ScenarioResourceFile::WriteAddress())(r, a2->V18()) != 0;
-    VObj_s2c470* o = (VObj_s2c470*)operator new[](0x30, "Simulator", 0, 0, 0, 0);
-    if (o) o = (VObj_s2c470*)((ZLibStream_s2c470*)o)->ctor(0, -1);
-    if (o)
-        ((TC0_s2c470)(*(void***)o)[1])(o);
-    bool ok = o->V3c(1) && o->V48(a2->V18(), -1) && FUN_00f2bd50_s2c470(r, o, 0) && o->V18();
-    o->s08();
-    return ok;
+    return false;
 }
 
 // @ 0x00f2c950
@@ -6684,12 +6723,37 @@ extern "C" int __fastcall FUN_00f2ecd0(char* self, int edx_unused)
 }
 
 // ---- moved from match/slices/s00f2d680/s00f2d680.cpp (0x00f2d680 .. 0x00f2e5d0)
-struct CString_s2d680 { char pad[0x14]; void ctor(); };  // 0x006b5060
 
+static inline void SetVector(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+struct ScenarioString_s2d680 : eastl::basic_string<wchar_t, eastl::allocator> {
+    ScenarioString_s2d680() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+};
+struct ScenarioText_s2d680 {
+    SP::cString mString;
+    ScenarioString_s2d680 mSource;
+    unsigned int mTableId, mInstanceId;
+    ScenarioString_s2d680 mText;
+    ScenarioText_s2d680() : mTableId(0), mInstanceId(0) {}
+};
+struct ScenarioRecords_s2d680 : RecVec_s00f0ac40 {
+    ScenarioRecords_s2d680() { Init(); }
+    ScenarioRecords_s2d680(int count) { Init(); resize5(count); }
+    void Init() { mZero14 = 0; mpBegin = mBuf; mpEnd = mpBegin; mpCapacity = mpBegin + 5; }
+};
 struct E4e0_s2d680 {
-    unsigned char mData[0x4e0];
+    bool mFlag0, mFlag1, mFlag2;
+    ScenarioRecords_s2d680 mRecords;
+    ScenarioRecords_s2d680 mRecords170;
+    ScenarioRecords_s2d680 mRecords2dc;
+    ScenarioText_s2d680 mText;
+    float mField484, mField488;
+    cSPVector3 mScale;
+    cSPVector3 mSize;
+    int mField4a4, mField4a8, mField4ac, mField4b0, mField4b4, mField4b8, mField4bc, mField4c0, mField4c4;
+    bool mField4c8;
+    int mField4cc, mField4d0, mField4d4, mField4d8, mField4dc;
     E4e0_s2d680();
-    void Nuke();                            // 0x00dfbba0
+    ~E4e0_s2d680();                         // 0x00dfbba0
     void CopyCtor(const E4e0_s2d680& src);     // 0x00dfd080
     void Assign(const E4e0_s2d680& src);       // 0x00dfcce0
     __forceinline void Serialize(void* reader) { ((void(__thiscall*)(void*, void*))&FUN_00f2d090)(this, reader); }
@@ -6700,60 +6764,13 @@ void  __cdecl MoveBackward4e0_s2d680(E4e0_s2d680* first, E4e0_s2d680* last, E4e0
 
 // @ 0x00f2d680
 E4e0_s2d680::E4e0_s2d680()
+    : mFlag0(true), mFlag1(false), mFlag2(false), mRecords(5), mRecords170(5),
+      mField484(50.0f), mField488(20.0f),
+      mScale(1.0f, 1.0f, 1.0f),
+      mField4a4(-1), mField4a8(0), mField4ac(0), mField4b0(0), mField4b4(0), mField4b8(0), mField4bc(-1), mField4c0(-1), mField4c4(-1), mField4c8(false)
 {
-    unsigned char* b = mData;
-    b[0] = 1;
-    b[1] = 0;
-    b[2] = 0;
-
-    *(void**)(b + 0x04) = b + 0x1c;
-    *(void**)(b + 0x08) = b + 0x1c;
-    *(void**)(b + 0x0c) = b + 0x170;
-    *(int*)(b + 0x18) = 0;
-    ((RecVec_s00f0ac40*)(b + 0x04))->resize5(5);
-
-    *(void**)(b + 0x170) = b + 0x188;
-    *(void**)(b + 0x174) = b + 0x188;
-    *(void**)(b + 0x178) = b + 0x2dc;
-    *(int*)(b + 0x184) = 0;
-    ((RecVec_s00f0ac40*)(b + 0x170))->resize5(5);
-
-    *(void**)(b + 0x2dc) = b + 0x2f4;
-    *(void**)(b + 0x2e0) = b + 0x2f4;
-    *(void**)(b + 0x2e4) = b + 0x448;
-    *(int*)(b + 0x2f0) = 0;
-
-    ((CString_s2d680*)(b + 0x448))->ctor();
-    *(wchar_t**)(b + 0x45c) = gEmptyString16;
-    *(wchar_t**)(b + 0x460) = gEmptyString16;
-    *(wchar_t**)(b + 0x464) = (gEmptyString16 + 1);
-    *(int*)(b + 0x46c) = 0;
-    *(int*)(b + 0x470) = 0;
-    *(wchar_t**)(b + 0x474) = gEmptyString16;
-    *(wchar_t**)(b + 0x478) = gEmptyString16;
-    *(wchar_t**)(b + 0x47c) = (gEmptyString16 + 1);
-
-    *(float*)(b + 0x484) = 50.0f;
-    *(float*)(b + 0x488) = 20.0f;
-    *(float*)(b + 0x48c) = 1.0f;
-    *(float*)(b + 0x490) = 1.0f;
-    *(float*)(b + 0x494) = 1.0f;
-    *(int*)(b + 0x4a4) = -1;
-    *(int*)(b + 0x4a8) = 0;
-    *(int*)(b + 0x4ac) = 0;
-    *(int*)(b + 0x4b0) = 0;
-    *(int*)(b + 0x4b4) = 0;
-    *(int*)(b + 0x4b8) = 0;
-    *(int*)(b + 0x4bc) = -1;
-    *(int*)(b + 0x4c0) = -1;
-    *(int*)(b + 0x4c4) = -1;
-    b[0x4c8] = 0;
-    *(float*)(b + 0x498) = 10.0f;
-    *(float*)(b + 0x49c) = 10.0f;
-    *(float*)(b + 0x4a0) = 10.0f;
-    *(int*)(b + 0x4cc) = 0;
-    *(int*)(b + 0x4d0) = 0;
-    *(int*)(b + 0x4d4) = 0;
+    SetVector(mSize, 10.0f, 10.0f, 10.0f);
+    mField4cc = 0; mField4d0 = 0; mField4d4 = 0;
 }
 
 struct Vec4e0_s2d680 {
@@ -6878,7 +6895,6 @@ void __cdecl SerializeVec4e0(void* reader, Vec4e0_s2d680* vec)
         } else {
             vec->Insert(vec->mpEnd, tmp);
         }
-        tmp.Nuke();
     }
     pReader->Finish();
 }

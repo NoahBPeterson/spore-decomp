@@ -3,3 +3,4 @@ slices/s0075ee90/s0075ee90.cpp  ?assign@ARVector@port_0075fe50@@QAEXPBUAR_s00a2_
 slices/s0075ee90/s0075ee90.cpp  ?DoInsertValue@ElementVector@port_0075fc70@@QAEXPAUElement@2@ABU32@@Z  0075fc70  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0075ee90/s0075ee90.cpp  ?AddFirstJob@Renderer@port_0075f510@@QAEHPAUObject@2@HABUJobState@2@@Z  0075f510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s0075ee90/s0075ee90.cpp  ?AddSecondJob@Renderer@port_0075f640@@QAEHPAUObject@2@HABUJobState@2@@Z  0075f640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s0075ee90/s0075ee90.cpp  __unwindfunclet$?AddSecondJob@Renderer@port_0075f640@@QAEHPAUObject@2@HABUJobState@2@@Z$0  01212a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

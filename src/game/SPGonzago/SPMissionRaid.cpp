@@ -2859,45 +2859,67 @@ bool RaidHandler::HandleMessage_F50(uint32_t msg, void* m)
 namespace SP {
 bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
 {
-    if (msg == 0x2489760) {
-        if (*(int*)((char*)m + 8) == (int)((SP::cSPMission*)Mis())->GetTargetPlanet()) {
-            if (F<uint8_t>(0x200) == 0) {
-                int local = 0;
-                FUN_00c5d640(Mis(), (RecVec*)&F<void*>(0x204), (int*)&F<void*>(0x1c4),
-                             (int*)&F<void*>(0x1c8), &local);
-            } else {
-                ((void(__thiscall*)(void*))&::FUN_00c485e0)(Mis());
-            }
-        }
-    } else if (msg == 0x248975f) {
-        if (*(int*)((char*)m + 0x10) == (int)((SP::cSPMission*)Mis())->GetTargetPlanet()) {
+    struct RaidMessage {
+        unsigned mHeader[2];
+        void* mpObject;
+        unsigned mValue;
+        void* mpTarget;
+    };
+    const RaidMessage* event = static_cast<const RaidMessage*>(m);
+    switch (msg) {
+    case 0x248975f: {
+        void* target = event->mpTarget;
+        if (target == ((SP::cSPMission*)Mis())->GetTargetPlanet()) {
             FUN_00c5d140(Mis(), (ElemVec_s00c5_c860__g7*)&F<void*>(0x204), F<int>(0x1fc), &F<void*>(0x1cc),
                          gDefaultVec3, 0, (int)F<uint8_t>(0x1e8));
         }
+        break;
+    }
+    case 0x2489760: {
+        void* target = event->mpObject;
+        if (target == ((SP::cSPMission*)Mis())->GetTargetPlanet()) {
+            if (F<uint8_t>(0x200)) {
+                ((void(__thiscall*)(void*))&::FUN_00c485e0)(Mis());
+            } else {
+                int local = 0;
+                FUN_00c5d640(Mis(), (RecVec*)&F<void*>(0x204), (int*)&F<void*>(0x1c4),
+                             (int*)&F<void*>(0x1c8), &local);
+            }
+        }
+        break;
+    }
     }
 
-    if (BaseHandleMessage(msg, m) != 0) return false;
-    if (F<uint32_t>(0x44) != 0xd646c543) return false;
-    if (((SP::cSPMission*)Mis())->GetTargetPlanet() != SP::GetActivePlanet()) return false;
-    if (GetUniverseContext() != 0) return false;
-    if (msg != 0x1622184) return false;
+    if (((SP::cSPMission*)Mis())->SP::cSPMission::HandleMessage(msg, m) ||
+        F<uint32_t>(0x44) != 0xd646c543 ||
+        SP::GetActivePlanet() != ((SP::cSPMission*)Mis())->GetTargetPlanet() ||
+        GetUniverseContext() != 0 || msg != 0x1622184)
+        return false;
 
-    void* c = *(void**)((char*)m + 8);
-    int   x = *(int*)((char*)m + 0x10);
+    void* c = event->mpObject;
+    void* x = event->mpTarget;
     void* inv = ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
     if (inv) inv = (char*)inv + 0x508; else inv = 0;
-    if (x == (int)inv) {
+    if (x == inv) {
         if (((SP::cCombatant*)c)->GetDamageState() == 2) {
-            bool b = FUN_00c5b430((VObj*)c) != 0;
+            bool b = false;
+            if (FUN_00c5b430((VObj*)c))
+                b = true;
             void* r = FUN_00ae3370(c);
             if (((r != 0) && (*(int*)((char*)r + 0x714) == 6)) || b) {
                 if (++F<int>(0x1e4) == 3) {
-                    WStr_s00c5_d640 text;
+                    struct FeedbackText : WideStr {
+                        wchar_t* mpBegin;
+                        wchar_t* mpEnd;
+                        wchar_t* mpCapacity;
+                        eastl::allocator mAllocator;
+                        FeedbackText() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+                        ~FeedbackText() { DeallocateSelf(); }
+                    } text;
                     ((SP::cSPMission*)Mis())->SP::cSPMission::GetText(0xdb458701, (eastl::basic_string<wchar_t, eastl::allocator>*)(&text));
                     uint32_t ev = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     (SP::EventLog())->ModifyEventText(ev, (wchar_t const*)(text.mpBegin));
                     (SP::EventLog())->EventDoNotAddToHistory((unsigned int)(ev), 1);
-                    ((WideStr*)&text)->DeallocateSelf();
                 }
             }
         }

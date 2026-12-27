@@ -2391,6 +2391,15 @@ struct cString_s00f1_bcf0 {
     const wchar_t* GetText() const;                                        // 0x006b55c0
     bool Load(uint32_t tableID, uint32_t instanceID, int flag);            // 0x006b54b0
 };
+// An eastl::vector as the scenario code indexes it. size() has to be this member: written out, cl folds its load of
+// mpBegin into the loop's.
+template <class T> struct ScenarioVector {
+    T* mpBegin;
+    T* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t n) { return *(mpBegin + n); }
+    const T& operator[](uint32_t n) const { return *(mpBegin + n); }
+};
 struct Rec1ac {
     uint8_t mFlag;      // +0x00
     uint8_t mPad01[0x24 - 1];
@@ -2412,6 +2421,7 @@ struct G74 {
     void* Lookup(int arg);                    // 0x00f3e8a0 thiscall 1
     bool  Test(void* p);                      // 0x00f25670 thiscall 0
     bool  Query3(void* a, int b, void* c);    // 0x00f41dc0 thiscall 3
+    __forceinline bool CheckGoal(Rec1ac* goal, int act) { return Query3(&goal->mType, act, goal); }
     bool  Cmp2(void* a, void* b);             // 0x00f3b3b0 thiscall 2
     bool  Find(int a, int b, int c, void* d, void* e);  // 0x00f420d0 thiscall 5
 };
@@ -2429,8 +2439,7 @@ struct Simulator_cCreatureBase { public: unsigned int FindNextValid(int); class 
 struct cSPEditorVerbTray {
     uint8_t mPad00[0x54];
     WString_s00f1_bcf0 mText54;        // +0x54
-    Rec1ac* mBegin64;       // +0x64
-    Rec1ac* mEnd68;         // +0x68
+    ScenarioVector<Rec1ac> mGoals;     // +0x64
     uint8_t mPad6c[0x90 - 0x6c];
     int     mField90;       // +0x90
     uint8_t mPad94[0xb0 - 0x94];
@@ -2976,8 +2985,7 @@ struct cScenarioActEntry                             // 0x188 bytes
 struct cScenarioAct
 {
     char pad[0x84];
-    cScenarioActEntry* mEntriesBegin;                 // +0x84
-    cScenarioActEntry* mEntriesEnd;                   // +0x88
+    ScenarioVector<cScenarioActEntry> mEntries;       // +0x84
 };
 struct cScenarioResource_s00f1_9e70
 {
@@ -3123,8 +3131,7 @@ public:
     /* 08h */ int   mnRefCount;
     /* 0Ch */ cScenarioPlaySummary_s00f1_9e70 mSummary;
     /* 54h */ char  mFailReason[0x10];
-    /* 64h */ cScenarioPlayModeGoal* mCurrentGoalsBegin;
-    /* 68h */ cScenarioPlayModeGoal* mCurrentGoalsEnd;
+    /* 64h */ ScenarioVector<cScenarioPlayModeGoal> mCurrentGoals;
     /* 6Ch */ char  pad6c[0x24];
     /* 90h */ int   mCurrentPlayModeState;
     /* 94h */ int   mCurrentEndCinematicState;
@@ -8162,13 +8169,13 @@ int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who
             if (obj)
                 classRef = obj->QueryClassId(0x17f243b);
 
-            unsigned count = (unsigned)(mCurrentGoalsEnd - mCurrentGoalsBegin);
+            unsigned count = (unsigned)(mCurrentGoals.mpEnd - mCurrentGoals.mpBegin);
             unsigned n = 0;
             if (count != 0)
             {
                 for (;;)
                 {
-                    cScenarioPlayModeGoal* goal = mCurrentGoalsBegin + n;
+                    cScenarioPlayModeGoal* goal = mCurrentGoals.mpBegin + n;
                     if (goal->mGoal.mType == 9 && !goal->mIsCompleted)
                     {
                         int* a = (int*)((SP::cCivData*)classRef)->GetColorID();
@@ -8207,81 +8214,59 @@ int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who
 // @ 0x00f1a440
 bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* target)
 {
-    Avatar_s00f1_9e70* avatar = ((Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar());
-    ObjHdr* obj = avatar->At(idx);
-    void* ref = 0;
-    if (obj)
-        ref = obj->QueryClassId(0x17f243b);
-    int* a = (int*)((SP::cCivData*)ref)->GetColorID();
-    if (!a)
+    bool result = false;
+    Avatar_s00f1_9e70* const avatar = (Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar();
+    ObjHdr* const obj = avatar->At(idx);
+    void* const ref = obj ? obj->QueryClassId(0x17f243b) : 0;
+    const int* const key = (const int*)((SP::cCivData*)ref)->GetColorID();
+    if (!key)
         return false;
-    int id1 = *a;
+    const int id = *key;
 
-    int* b = (int*)((SP::cCivData*)target)->GetColorID();
-    if (!b)
+    const int* const targetKey = (const int*)((SP::cCivData*)target)->GetColorID();
+    if (!targetKey)
         return false;
-    int id2 = *b;
+    const int targetID = *targetKey;
 
-    DB* data = GlobalUIAs<cScenarioMode>()->mpData;
-    void* holder = data->FUN_00f3e8a0(id2);
+    DB* const data = GlobalUIAs<cScenarioMode>()->mpData;
+    void* const holder = data->FUN_00f3e8a0(targetID);
     if (holder && !((IScenarioHolder*)holder)->fn25330())
         return false;
 
-    bool typeMatch = false;
-    uint32_t type = target->GetTypeID();
-    if (type != 0x70703b3)
-    {
-        type = target->GetTypeID();
-        typeMatch = type == 0x18c6de8;
-    }
-    else
-        typeMatch = true;
+    const bool isVehicle = target->GetTypeID() == 0x70703b3 || target->GetTypeID() == 0x18c6de8;
 
-    unsigned count = (unsigned)(mCurrentGoalsEnd - mCurrentGoalsBegin);
     bool sawTarget = false;
     bool sawPair = false;
-    cScenarioPlayModeGoal* goal = mCurrentGoalsBegin;
-    for (unsigned n = 0; n < count; ++n, ++goal)
-    {
-        if (((goal->mGoal.mType == 9 && !goal->mIsCompleted)
-             || (goal->mGoal.mType == 8 && goal->mIsCompleted))
-            && goal->mGoal.mTargetID == id1)
-        {
+    for (uint32_t n = 0, goalCount = mCurrentGoals.size(); n < goalCount; ++n) {
+        const cScenarioPlayModeGoal& goal = mCurrentGoals[n];
+        if (((goal.mGoal.mType == 9 && !goal.mIsCompleted) || (goal.mGoal.mType == 8 && goal.mIsCompleted))
+            && goal.mGoal.mTargetID == id) {
             sawTarget = true;
-            if (goal->field_2c == id2)
+            if (goal.field_2c == targetID)
                 sawPair = true;
         }
     }
-    if (sawTarget)
-    {
-        if (!sawPair)
-            return false;
-        return true;
-    }
 
-    bool result = false;
-    if (!typeMatch)
-    {
-        result = true;
-        int actIndex = mCurrentActIndex + 1;
-        int actCount = data->GetActCount();
-        while (actIndex < actCount)
-        {
-            cScenarioAct* act = data->GetAct(actIndex);
-            unsigned n = (unsigned)(act->mEntriesEnd - act->mEntriesBegin);
-            cScenarioActEntry* e = act->mEntriesBegin;
-            for (unsigned i = 0; i < n; ++i, ++e)
-            {
-                if ((e->mType == 9 || e->mType == 8) && e->mTargetID == id1)
-                {
-                    result = false;
-                    i = n;
-                    break;
-                }
+    if (!sawTarget) {
+        if (!isVehicle) {
+            result = true;
+            int actIndex = mCurrentActIndex + 1;
+            if (actIndex < data->GetActCount()) {
+                do {
+                    const cScenarioAct* const act = data->GetAct(actIndex);
+                    for (uint32_t i = 0, count = act->mEntries.size(); i < count; ++i) {
+                        const cScenarioActEntry& entry = act->mEntries[i];
+                        if ((entry.mType == 9 || entry.mType == 8) && entry.mTargetID == id) {
+                            result = false;
+                            break;
+                        }
+                    }
+                    ++actIndex;
+                } while (actIndex < data->GetActCount());
             }
-            ++actIndex;
-            actCount = data->GetActCount();
         }
+    } else if (sawPair) {
+        result = true;
     }
     return result;
 }
@@ -8290,51 +8275,40 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
 bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a640(int idx)
 {
     bool result = true;
-    Avatar_s00f1_9e70* avatar = ((Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar());
-    ObjHdr* obj = avatar->At(idx);
-    void* ref = 0;
-    if (obj)
-        ref = obj->QueryClassId(0x17f243b);
-    int* a = (int*)((SP::cCivData*)ref)->GetColorID();
-    if (!a)
+    Avatar_s00f1_9e70* const avatar = (Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar();
+    ObjHdr* const obj = avatar->At(idx);
+    void* const ref = obj ? obj->QueryClassId(0x17f243b) : 0;
+    const int* const key = (const int*)((SP::cCivData*)ref)->GetColorID();
+    if (!key)
         return true;
-    int id = *a;
+    const int id = *key;
 
-    DB* data = GlobalUIAs<cScenarioMode>()->mpData;
-    void* holder = data->FUN_00f3e8a0(id);
+    void* const holder = GlobalUIAs<cScenarioMode>()->mpData->FUN_00f3e8a0(id);
     if (holder && ((IScenarioHolder*)holder)->FUN_00f27730())
         return false;
 
-    unsigned count = (unsigned)(mCurrentGoalsEnd - mCurrentGoalsBegin);
-    cScenarioPlayModeGoal* goal = mCurrentGoalsBegin;
-    for (unsigned n = 0; n < count; ++n, ++goal)
-    {
-        if (goal->mGoal.mTargetID != id)
-            continue;
-        if (goal->mGoal.mType == 9 && !goal->mIsCompleted)
-            return false;
-        if (goal->mGoal.mType == 8 && goal->mIsCompleted)
-            return false;
-    }
-
-    int actIndex = mCurrentActIndex + 1;
-    int actCount = data->GetActCount();
-    while (actIndex < actCount)
-    {
-        cScenarioAct* act = data->GetAct(actIndex);
-        unsigned n = (unsigned)(act->mEntriesEnd - act->mEntriesBegin);
-        cScenarioActEntry* e = act->mEntriesBegin;
-        for (unsigned i = 0; i < n; ++i, ++e)
-        {
-            if ((e->mType == 9 || e->mType == 8) && e->mTargetID == id)
-            {
+    for (uint32_t n = 0, goalCount = mCurrentGoals.size(); n < goalCount; ++n) {
+        const cScenarioPlayModeGoal& goal = mCurrentGoals[n];
+        if (goal.mGoal.mTargetID == id) {
+            if ((goal.mGoal.mType == 9 && !goal.mIsCompleted) || (goal.mGoal.mType == 8 && goal.mIsCompleted)) {
                 result = false;
-                i = n;
                 break;
             }
         }
-        ++actIndex;
-        actCount = data->GetActCount();
+    }
+
+    if (result) {
+        DB* const data = GlobalUIAs<cScenarioMode>()->mpData;
+        for (int actIndex = mCurrentActIndex + 1; actIndex < data->GetActCount(); ++actIndex) {
+            const cScenarioAct* const act = data->GetAct(actIndex);
+            for (uint32_t i = 0, count = act->mEntries.size(); i < count; ++i) {
+                const cScenarioActEntry& entry = act->mEntries[i];
+                if ((entry.mType == 9 || entry.mType == 8) && entry.mTargetID == id) {
+                    result = false;
+                    break;
+                }
+            }
+        }
     }
     return result;
 }
@@ -8344,7 +8318,7 @@ __declspec(noinline) bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7a0(
 {
     if (target && ((cScenarioClassRef*)target)->mClassID >= 0)
     {
-        for (cScenarioPlayModeGoal* g = mCurrentGoalsBegin; g != mCurrentGoalsEnd; ++g)
+        for (cScenarioPlayModeGoal* g = mCurrentGoals.mpBegin; g != mCurrentGoals.mpEnd; ++g)
         {
             if (!g->mIsCompleted && g->mGoal.mType == type
                 && ((cScenarioClassRef*)target)->mClassID == g->mGoal.mTargetID)
@@ -8366,8 +8340,8 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
             int id = *(int*)((SP::cCivData*)target)->GetColorID();
 
             bool matched = false;
-            cScenarioPlayModeGoal* g = mCurrentGoalsBegin;
-            if (g != mCurrentGoalsEnd)
+            cScenarioPlayModeGoal* g = mCurrentGoals.mpBegin;
+            if (g != mCurrentGoals.mpEnd)
             {
                 do
                 {
@@ -8381,7 +8355,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
                             matched = ((((ICreatureFlags50*)comp)->mFlags >> 8) & 1) == 0;
                     }
                     ++g;
-                } while (g != mCurrentGoalsEnd);
+                } while (g != mCurrentGoals.mpEnd);
             }
             if (matched)
                 UI::cScenarioPlayProgressBar_SetAttr(target);
@@ -9025,50 +8999,48 @@ void PB_s00f1_ae10::GetNameB(EditorObject* out)
     if (o) AssignStr(*out, ((ObjName*)(o + 0x3c))->Text());
 }
 
+// The instance ids of a goal's info text by goal type, one table per kind of mission.
+extern "C" const uint g_148c1d4[];
+extern "C" const uint g_148c204[];
+extern "C" const uint g_148c234[];
+
 // @ 0x00f1ba50
 void PB_s00f1_ae10::GetInfo(int idx, EditorObject* out)
 {
-    char* w = (char*)GlobalUIAs<GBlock>()->f7c;
-    if (!w) return;
-    *(int*)(w + 0xc) = idx;
-    PBEl* e = (PBEl*)((char*)begin + idx * 0x1ac);
-    int type = e->type;
-    CString s;
-    void* mission = GlobalUIAs<GBlock>()->f74->Lookup(e->id);
-    bool defaultPath = true;
-    if (e->id != -2 && mission) {
-        switch ((uint)ResourceKeyToIcon((int*)mission)) {
-        case 0xb10e526f:
-        case 0xd37c1045:
-        case 0x5b3d1d0d:
-            s.Load(0x21851ebe, ((const uint*)0x148c204)[type], 0);
-            defaultPath = false;
-            break;
-        case 0xcf56099a:
-        case 0x6031c03a:
-            s.Load(0x21851ebe, ((const uint*)0x148c234)[type], 0);
-            defaultPath = false;
-            break;
-        }
-    }
-    bool skipTail = false;
-    if (defaultPath) {
-        s.Load(0x21851ebe, ((const uint*)0x148c1d4)[type], 0);
-        if (type == 2) {
-            if (mission) {
-                int t;
-                if (GlobalUIAs<GBlock>()->fcc == 2) t = f_b8;
-                else t = FUN_00efc520();
-                t = t * 0x4e0 + *(int*)((char*)mission + 0x70);
-                if (t && *(char*)(t + 2))
-                    s.Load(0x21851ebe, 0x7b55060, 0);
+    char* const w = (char*)GlobalUIAs<GBlock>()->f7c;
+    if (w) {
+        *(int*)(w + 0xc) = idx;
+        const int type = begin[idx].type;
+        const int id = begin[idx].id;
+        CString text;
+        void* const mission = GlobalUIAs<GBlock>()->f74->Lookup(id);
+        int kind = (int)0xe34e8a60;
+        if (id != -2 && mission)
+            kind = (int)ResourceKeyToIcon((int*)mission);
+        switch (kind) {
+        case (int)0xe34e8a60:
+            text.Load(0x21851ebe, g_148c1d4[type], 0);
+            if (type == 2 && mission) {
+                const int act = GlobalUIAs<GBlock>()->fcc == 2 ? f_b8 : FUN_00efc520();
+                const char* const entry = *(char**)((char*)mission + 0x70) + act * 0x4e0;
+                if (entry && entry[2])
+                    text.Load(0x21851ebe, 0x7b55060, 0);
             }
-            skipTail = true;
+            break;
+        case (int)0xb10e526f:
+        case (int)0xd37c1045:
+        case (int)0x5b3d1d0d:
+            text.Load(0x21851ebe, g_148c204[type], 0);
+            break;
+        case (int)0xcf56099a:
+        case (int)0x6031c03a:
+            text.Load(0x21851ebe, g_148c234[type], 0);
+            break;
         }
+        if (type == 9 && !begin[idx].disabled && !((::cScenarioPlayProgressBar_s00f1_9660*)this)->EachChild((unsigned int)begin[idx].id, 0))
+            text.Load(0x21851ebe, 0x79e8291, 0);
+        AssignStr(*out, text.GetText());
     }
-    if (!skipTail && type == 9 && !e->disabled && !EachChild(e->id, 0))
-        s.Load(0x21851ebe, 0x79e8291, 0);
-    AssignStr(*out, s.GetText());
 }
 
 // @ 0x00f1bc00
@@ -9185,7 +9157,7 @@ void cSPEditorVerbTray::Refresh(void* pSel, void* target)
     int sel = *(int*)((char*)pSel + 0x1c);
     if (sel == -1)
         return;
-    for (Rec1ac *p = mBegin64, *e = mEnd68; p != e; ++p) {
+    for (Rec1ac *p = mGoals.mpBegin, *e = mGoals.mpEnd; p != e; ++p) {
         if (p->mFlag == 0) {
             switch (p->mType) {
             case 1:
@@ -9213,7 +9185,7 @@ void cSPEditorVerbTray::Refresh(void* pSel, void* target)
                 } else {
                     void* reg = *(void**)((char*)gpGlobalUI + 0x7c);
                     if (reg)
-                        *(int*)((char*)reg + 0xc) = p - mBegin64;
+                        *(int*)((char*)reg + 0xc) = p - mGoals.mpBegin;
                     cString_s00f1_bcf0 cs;
                     if (p->mType == 10)
                         cs.Load(0x21851ebe, 0x796cfe1, 0);
@@ -9387,62 +9359,44 @@ __declspec(noinline) void cSPEditorVerbTray::Toggle()
 // @ 0x00f1c4b0
 __declspec(noinline) bool cSPEditorVerbTray::Step()
 {
-    void* g = gpGlobalUI;
-    G74* g74 = (G74*)*(void**)((char*)g + 0x74);
-
-    uint32_t n = (uint32_t)(((char*)mEnd68 - (char*)mBegin64) / 0x1ac);
-    char found = 1;
-    uint32_t count = 0;
-    if (n != 0) {
-        uint32_t off = 0;
-        do {
-            if (!found)
-                return 0;
-            Rec1ac* p = (Rec1ac*)((char*)mBegin64 + off);
-            bool handled = false;
-            if (p->mFlag == 0) {
-                if (!g74->Query3((char*)p + 0x24, mFieldB8, p)) {
-                    int type = p->mType;
-                    int t = 3;
-                    if (type == 10 || type == 0xb)
-                        t = 2;
-                    Sub1b730((int)count, p, t);
-                    found = 0;
-                    handled = true;
-                }
-            }
-            if (!handled && count != 0) {
-                for (uint32_t j = 0; j < count; ++j) {
-                    if (g74->Cmp2((char*)p + 0x24, (char*)((char*)mBegin64 + j * 0x1ac) + 0x24)) {
-                        mFieldB0 = 4;
-                        cString_s00f1_bcf0 cs;
-                        cs.Load(0x21851ebe, 0x7c50b5f, 0);
-                        const wchar_t* t = cs.GetText();
-                        mText54.assign(t, wend(t));
-                        Sub1aae0(6);
-                        found = 0;
-                        break;
+    G74* const g74 = *(G74**)((char*)gpGlobalUI + 0x74);
+    bool valid = true;
+    uint32_t i = 0;
+    uint32_t n = mGoals.size();
+    for (; i < n && valid; ++i) {
+        Rec1ac* const goal = &mGoals[i];
+        if (goal->mFlag == 0 && !g74->CheckGoal(goal, mFieldB8)) {
+            int state = 3;
+            if (goal->mType == 10 || goal->mType == 0xb)
+                state = 2;
+            Sub1b730((int)i, goal, state);
+            valid = false;
+        } else {
+            for (uint32_t j = 0; j < i; ++j) {
+                if (g74->Cmp2(&goal->mType, &mGoals[j].mType)) {
+                    mFieldB0 = 4;
+                    {
+                        cString_s00f1_bcf0 text;
+                        text.Load(0x21851ebe, 0x7c50b5f, 0);
+                        const wchar_t* const p = text.GetText();
+                        mText54.assign(p, p + (wend(p) - p));
                     }
+                    Sub1aae0(6);
+                    valid = false;
+                    break;
                 }
             }
-            off += 0x1ac;
-            ++count;
-        } while (count < n);
-        if (!found)
-            return 0;
+        }
     }
-
-    if (g74->Find(mFieldB8, 0, -1, &n, &mBegin64)) {
-        int idx = (int)n;
-        Rec1ac* p = (Rec1ac*)((char*)mBegin64 + idx * 0x1ac);
-        int type = p->mType;
-        int t = 3;
-        if (type == 10 || type == 0xb)
-            t = 2;
-        Sub1b730(idx, p, t);
-        return 0;
+    if (valid && g74->Find(mFieldB8, 0, -1, &n, &mGoals)) {
+        Rec1ac* const goal = &mGoals[n];
+        int state = 3;
+        if (goal->mType == 10 || goal->mType == 0xb)
+            state = 2;
+        Sub1b730((int)n, goal, state);
+        valid = false;
     }
-    return found;
+    return valid;
 }
 
 // @ 0x00f1c690
@@ -11736,7 +11690,8 @@ __forceinline void StepBody::destroy() { ((CStr*)this)->~CStr(); }
 __forceinline void ObjName::FinalizeString(void* a0) { ((::BigObj*)this)->FinalizeString((WStr*)a0); }
 __forceinline void ActStep::ctor() { ((Container188*)this)->Container188::Container188(); }
 __forceinline void CardLayout::FUN_00f347e0() { ((::s00f347e0::CLayoutObj*)this)->Refresh(); }
-__forceinline bool G74::Cmp2(void* a0, void* a1) { return s00f3b0c0::FUN_00f3b3b0((int*)a0, (int*)a1); }
+// The caller passes this in ecx, which the function (written as a free one where it is defined) never reads.
+__forceinline bool G74::Cmp2(void* a0, void* a1) { return ((bool (__thiscall*)(G74*, int*, int*))&s00f3b0c0::FUN_00f3b3b0)(this, (int*)a0, (int*)a1); }
 __forceinline int CardLayout::FUN_00f3be30() { return ((::s00f3b0c0::CardLayout*)this)->FUN_00f3be30(); }
 __forceinline int DB::GetActCount() { return ((::s00f3b0c0::CardLayout*)this)->FUN_00f3be30(); }
 __forceinline uint cScenarioData_s00f1_c690::GetActCount() { return ((::s00f3b0c0::CardLayout*)this)->FUN_00f3be30(); }

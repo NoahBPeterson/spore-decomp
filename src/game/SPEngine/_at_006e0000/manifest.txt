@@ -10,3 +10,4 @@
 ../src/game/SPEngine/_at_006e0000.cpp  ?SetActiveColor@@YAXPBM@Z  006e6500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006e0000.cpp  ?SetGlobalColor@@YAXPBM@Z  006e6570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006e0000.cpp  ?SetSamplerState@@YAXHHI@Z  006e65a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006e0000.cpp  __unwindfunclet$?CreateBufferCheats@@YAXXZ$0  0120ee40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

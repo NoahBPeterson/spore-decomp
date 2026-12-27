@@ -2430,28 +2430,20 @@ __declspec(noinline) void hkVector4_s00b6_5b10::setRotatedDir(const hkRotation_s
     static_cast<volatile float&>(w) = 0.0f;
 }
 
+static inline void swapElements(float& a, float& b)
+{
+    const float old = b;
+    b = a;
+    a = old;
+}
+
 // @ 0x01081520
 void hkInertiaMatrix::transpose()
 {
-    uint32_t* words = reinterpret_cast<uint32_t*>(m_el);
-    const uint32_t word1 = words[1];
-    const float element4 = m_el[4];
-    words[4] = word1;
-    _ReadWriteBarrier();
-    m_el[1] = element4;
-    _ReadWriteBarrier();
-    const uint32_t word2 = words[2];
-    const float element8 = m_el[8];
-    words[8] = word2;
-    _ReadWriteBarrier();
-    m_el[2] = element8;
-    _ReadWriteBarrier();
-    const uint32_t word6 = words[6];
-    const float element9 = m_el[9];
-    words[9] = word6;
-    _ReadWriteBarrier();
-    m_el[6] = element9;
-    _ReadWriteBarrier();
+    // rows and columns of the 3x4 storage change places
+    swapElements(m_el[1], m_el[4]);
+    swapElements(m_el[2], m_el[8]);
+    swapElements(m_el[6], m_el[9]);
 }
 
 // @ 0x01081550

@@ -1,3 +1,1 @@
 # Complete behavioral ports; differences are /Od stack-slot and inlined-helper frame layout.
-005111b0   688  MedianCmp: complete median; keyed compare is strict greater (desc swaps the key roles); /Od stack-slot layout differs
-005114f0   354  GetPartitionCmp: complete Hoare partition with the retail strict-greater loops; /Od frame slots differ

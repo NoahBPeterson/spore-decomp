@@ -1462,44 +1462,52 @@ extern "C" __declspec(noinline) u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBas
 // @ 0x00c289b0
 void __cdecl f_00c289b0(Timing_s00c289b0* timing, cCreatureFactory* self, Body_s00c289b0* body, char flag, float thresh)
 {
-	if (thresh < body->m68 && (*(unsigned char*)((char*)self + 0x330) & 0xb) == 0)
+	if (thresh >= body->m68 || (self->m330 & 0xb) != 0)
 	{
-		body->m6c = 0.0f;
-		return;
-	}
-
-	float t = timing->step + body->m6c;
-	body->m6c = t;
-	if (t > 0.25f)
-	{
-		if ((self->m110 & 0x1000) == 0)
+		body->m6c += timing->step;
+		if (body->m6c > 0.25f)
 		{
-			Vec3_s00c289b0 tmp;
-			body->pos = *((Pm_s00c289b0*)SP::PlanetModel())->Transform(&tmp, &body->pos);
-		}
-
-		if (body->m6c > 2.0f)
-		{
-			if (flag == '\0' || body->m5c != 3)
+			if ((self->m110 & 0x1000) == 0)
 			{
-				self->m330 |= 1;
-				return;
+				Vec3_s00c289b0 tmp;
+				body->pos = *((Pm_s00c289b0*)SP::PlanetModel())->Transform(&tmp, &body->pos);
 			}
 
-			void* bodyObj = (char*)self + 0xc0;
-			float s = BodyFlt(bodyObj);
-			Vec3_s00c289b0 p;
-			p.x = body->pos.x + s * body->vel.x;
-			p.y = body->pos.y + s * body->vel.y;
-			p.z = body->pos.z + s * body->vel.z;
-			Vec3_s00c289b0* bp = BodyPos(bodyObj);
-			p.x -= bp->x;
-			p.y -= bp->y;
-			p.z -= bp->z;
-			Vec3_s00c289b0 tmp2;
-			body->vel = *(Vec3_s00c289b0*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tmp2, (rw::math::fpu::Vector3Template<float, 0> const*)&p);
-			self->m330 &= 0xfffffff4;
+			if (body->m6c > 2.0f)
+			{
+				if (flag == 0 || body->m5c != 3)
+				{
+					self->m330 |= 1;
+				}
+				else
+				{
+					void* const bodyObj = (char*)self + 0xc0;
+					const float s = BodyFlt(bodyObj);
+					Vec3_s00c289b0 step;
+					step.y = s * body->vel.y;
+					step.z = s * body->vel.z;
+					step.x = s * body->vel.x;
+					Vec3_s00c289b0 p;
+					p.x = body->pos.x + step.x;
+					p.y = body->pos.y + step.y;
+					p.z = body->pos.z + step.z;
+					const Vec3_s00c289b0* const center = BodyPos(bodyObj);
+					const float x = p.x - center->x;
+					const float y = p.y - center->y;
+					const float z = p.z - center->z;
+					p.x = x;
+					p.y = y;
+					p.z = z;
+					Vec3_s00c289b0 direction;
+					body->vel = *(Vec3_s00c289b0*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&direction, (rw::math::fpu::Vector3Template<float, 0> const*)&p);
+					self->m330 &= 0xfffffff4;
+				}
+			}
 		}
+	}
+	else
+	{
+		body->m6c = 0.0f;
 	}
 }
 

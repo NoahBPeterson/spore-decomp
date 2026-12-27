@@ -600,6 +600,11 @@ namespace SP {
 class cSPEditorLimbStructure_s005b_85d0;
 }
 namespace SP {
+struct SpineCoords_s005b_85d0 {  // position along and around the spine
+  float x, y;
+  SpineCoords_s005b_85d0() {}
+  SpineCoords_s005b_85d0(const SpineCoords_s005b_85d0& o) : x(o.x), y(o.y) {}
+};
 class IMessageManager {
  public:
   void RefreshLinked(IMessageManager* child);   // 0x00438a40
@@ -614,7 +619,8 @@ class IMessageManager {
   char pad54[0x340 - 0x54];
   IMessageManager** mChildrenBegin;  // +0x340
   IMessageManager** mChildrenEnd;    // +0x344
-  char pad348[0xdc8 - 0x348];
+  char pad348[0xdc0 - 0x348];
+  SpineCoords_s005b_85d0 mSpineCoords;          // +0xdc0
   eastl_bitset54 mFlags;            // +0xdc8
   void SetUIState(int color, int a, int b, int c);
 };
@@ -1283,8 +1289,8 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float 
     if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
       mHasRoutes = true;
       ((cSpine76*)mSpine)->UpdateBlockCoordinates();
-      mFrontAnchor = *(float*)((char*)mSpine->mFrontBlock + 0xdc0);
-      mBackAnchor = *(float*)((char*)mSpine->mBackBlock + 0xdc0);
+      mFrontAnchor = mSpine->mFrontBlock->mSpineCoords.x;
+      mBackAnchor = mSpine->mBackBlock->mSpineCoords.x;
     }
     ((cSpine75*)mSpine)->SetFlag(true, true);
     ((cSPEditorSpinePart*)((cSpineHelper*)mSpine)->GetHandle((int)mBlock))->SetState(2, 1);
@@ -1349,10 +1355,113 @@ EA::AutoRefCount_s005b_85d0<SP::cSPEditorSkinPart_s005b_85d0>* BlockLimbMap_s005
 }
 }  // namespace eastl
 
+struct SPVecFloat_s004553b0 {  // defined in SPBake/_at_004553b0_b.cpp
+  void VectorPushBack3(float* position, const float& value);  // 0x00455660
+};
+struct FloatVector {  // defined in SPEngine/_at_00454330_b.cpp
+  void push_back(const float& value);  // 0x004547f0
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  int mAllocator[2];
+};
+namespace SP {
+struct Vec2;
+struct SpineNode;
+struct SpineHandle {  // defined in SPEditors/SPEditorSpine.cpp
+  Vec2* NearestParam(Vec2* result, SpineNode* block);  // 0x005cf110
+};
+
+// Positions along the spine, 0 at its front and 1 at its back.
+struct SpinePositions : public eastl::sp_vector_s005b_85d0<float> {
+  void push_back(const float& value) {
+    if (mpEnd < mpCapacity) {
+      float* p = mpEnd++;
+      if (p) *p = value;
+    } else {
+      ((SPVecFloat_s004553b0*)this)->VectorPushBack3(mpEnd, value);
+    }
+  }
+  // The same push_back where retail calls it.
+  void Append(const float& value) { ((FloatVector*)this)->push_back(value); }
+  eastl::vector<float, eastl::sp_vector_allocator>& AsVector() { return *(eastl::vector<float, eastl::sp_vector_allocator>*)this; }
+};
+
+static __forceinline void AddPosition(SpinePositions& from, SpinePositions& to, const float& oldPosition, const float& newPosition) {
+  from.push_back(oldPosition);
+  to.push_back(newPosition);
+}
+}  // namespace SP
+
+// Stretches the blocks along the spine after its end block moved: the leg next to that end keeps its place, and the
+// blocks between it and the end are spread over the new length.
 // @ 0x005b8950
 namespace SP {
 bool cSPEditorManipulationSpineResize_s005b_85d0::RepinBlocks()
 {
+  ((cSPEditorSkinManager*)mSkinManager.mpObject)->UpdateTorso(cEditorUIState());
+  if (!mHasRoutes) {
+    if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
+      ((cSpine76*)mSpine)->UpdateBlockCoordinates();
+      mFrontAnchor = mSpine->mFrontBlock->mSpineCoords.x;
+      mBackAnchor = mSpine->mBackBlock->mSpineCoords.x;
+      mHasRoutes = true;
+    }
+    return false;
+  }
+
+  SpinePositions from;
+  SpinePositions to;
+  from.push_back(0.0f);
+  from.push_back(1.0f);
+  to.push_back(0.0f);
+  to.push_back(1.0f);
+  if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
+    IMessageManager* frontBlock = mSpine->mFrontBlock;
+    IMessageManager* backBlock = mSpine->mBackBlock;
+    float first = 0.0f;
+    float last = 1.0f;
+    bool keepFront = true;
+    bool keepBack = true;
+    if (mBlock == frontBlock) {
+      IMessageManager* leg = (IMessageManager*)((cSPEditorSpine*)mSpine)->GetFirstLeg();
+      if (leg) {
+        SpineCoords_s005b_85d0 position(leg->mSpineCoords);
+        SpineCoords_s005b_85d0 nearest;
+        ((SpineHandle*)mSpine)->NearestParam((Vec2*)&nearest, (SpineNode*)leg);
+        if (mFrontAnchor + 1.52587890625e-05f >= position.x)
+          keepFront = false;
+        from.Append(position.x);
+        to.Append(nearest.x);
+        last = nearest.x - 1.52587890625e-05f;
+      }
+    } else {
+      IMessageManager* leg = (IMessageManager*)((cSPEditorSpine*)mSpine)->GetLastLeg();
+      if (leg) {
+        SpineCoords_s005b_85d0 position(leg->mSpineCoords);
+        SpineCoords_s005b_85d0 nearest;
+        ((SpineHandle*)mSpine)->NearestParam((Vec2*)&nearest, (SpineNode*)leg);
+        if (position.x >= mBackAnchor - 1.52587890625e-05f)
+          keepBack = false;
+        from.Append(position.x);
+        to.Append(nearest.x);
+        first = nearest.x + 1.52587890625e-05f;
+      }
+    }
+    if (keepFront) {
+      AddPosition(from, to, mFrontAnchor, frontBlock->mSpineCoords.x);
+    }
+    if (keepBack) {
+      AddPosition(from, to, mBackAnchor, backBlock->mSpineCoords.x);
+    }
+    eastl::quick_sort<float*>(from.mpBegin, from.mpEnd);
+    eastl::quick_sort<float*>(to.mpBegin, to.mpEnd);
+    ((cSPEditorSpine*)mSpine)->StretchArea(from.AsVector(), to.AsVector());
+    ((cSPEditorSpine*)mSpine)->RepinArea(first, last, (cSPEditorSkinManager*)mSkinManager.mpObject);
+    mFrontAnchor = mSpine->mFrontBlock->mSpineCoords.x;
+    mBackAnchor = mSpine->mBackBlock->mSpineCoords.x;
+    return true;
+  }
   return false;
 }
 }  // namespace SP

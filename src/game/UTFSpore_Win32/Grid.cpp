@@ -16,6 +16,8 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/CustomWindow.h"
 #include <string.h>
@@ -3239,7 +3241,6 @@ class WinGrid_s0097_4c60 { public:
     bool SearchCellsForText(const unsigned short* pText, int textLen,
                             int colStart, int colSpan, int rowStart, int rowSpan,
                             int* pOutCol, int* pOutRow, bool bExactLength);
-    bool ProcessCellAction(int action, unsigned arg, float a, float b, int* pCell);
     __forceinline bool AddScrollBar(bool bHorizontal, bool bVertical) { return ((::WinGrid*)this)->AddScrollBar(bHorizontal, bVertical); }  // 0x00973490 (EA::UTFWinControls::WinGrid::AddScrollBar)
     __forceinline void RemoveScrollBar(bool bHorizontal, bool bVertical) { ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->RemoveScrollBar(bHorizontal, bVertical); }  // 0x00972600 (EA::UTFWinControls::WinGrid::RemoveScrollBar)
     __forceinline void SetScrollBarValues() { ((::EA::UTFWinControls::WinGrid_s0097_1eb0*)this)->SetScrollBarValues(); }  // 0x009726c0 (EA::UTFWinControls::WinGrid::SetScrollBarValues)
@@ -7127,26 +7128,140 @@ void* EA::UTFWinControls::CellRbtree_s0097_4c60::DoInsertValue(void** pOut, cons
     return pOut;
 }
 
-// @ 0x00975680
-bool EA::UTFWinControls::WinGrid_s0097_4c60::ProcessCellAction(int action, unsigned arg, float a, float b, int* pCell)
-{
-    EA::UTFWinControls::IWinGrid_s0097_4c60* pGrid = Grid();
+namespace EA {
+namespace UTFWinControls {
+struct GridWindowState {  // the members of retail's EA::UTFWin::Window this file reads
+    char pad000[0x34];
+    EA::UTFWin::IWindowMgr* mpWindowMgr;   // +0x034
+    char pad038[0x80 - 0x38];
+    unsigned int mControlID;               // +0x080
+    unsigned int mCommandID;               // +0x084
+    unsigned int GetNotifyID() const { return mCommandID ? mCommandID : mControlID; }
+};
+struct GridMessage {  // EA::UTFWin::Message as the grid fills it
+    EA::UTFWin::IWindow* mSrc;             // +0x00
+    EA::UTFWin::IWindow* mDst;             // +0x04
+    unsigned int mType;                    // +0x08
+    unsigned int mWindowID;                // +0x0c
+    unsigned int mUnused[2];               // +0x10
+    const void* mpData;                    // +0x18
+    operator const EA::UTFWin::Message&() const { return *(const EA::UTFWin::Message*)this; }
+};
+}  // namespace UTFWinControls
+}  // namespace EA
 
-    if ((pGrid->mGridFlags & 0x400000) == 0 && (action & 0xfffffffc) != 8)
+// Selects cells: a click on a cell selects it, with Ctrl it switches that cell, with Shift it selects the rectangle
+// up to the cell selected last; a click on a heading selects its column or row. Tells the owner about the click, the
+// double click and the new selection.
+// @ 0x00975680
+bool EA::UTFWinControls::WinGrid::OnMouseDown(float x, float y, unsigned int, unsigned int modifiers)
+{
+    if (!(mGridFlags & 0x400000) &&
+        (modifiers & ~(EA::UTFWin::Message::kModifierShift | EA::UTFWin::Message::kModifierCtrl)) != EA::UTFWin::Message::kModifierLMB)
         return false;
 
-    int area[4] = { 0, 0, 0, 0 };
-    // placeholder body: the two calls keep the slots this stub used before IWinGrid_s0097_4c60 gained its missing slot
-    ((bool(__thiscall*)(void*, int*))(*(void***)pGrid)[0x1c / 4])(pGrid, area);
-
-    int kind = *(int*)((char*)pCell + 0);
-    (void)kind;
-
-    // Simplified: dispatch on the action kind.
-    if ((action & 1) != 0) {
-        ((void(__thiscall*)(void*))(*(void***)pGrid)[0x168 / 4])(pGrid);
+    const bool isShiftDown = (modifiers & 1) != 0;
+    const bool isCtrlDown = ((modifiers >> 1) & 1) != 0;
+    bool isDoubleClick = false;
+    if (mTimerDoubleClick.mnStartTime == 0) {
+        mTimerDoubleClick.Restart();
+    } else {
+        if (mTimerDoubleClick.GetElapsedTime() < kDoubleClickInterval) {
+            isDoubleClick = true;
+            mTimerDoubleClick.Stop();
+        }
+        mTimerDoubleClick.Restart();
     }
 
+    CursorHitTestResult result;
+    CellCoordinates cell;
+    IWinGrid* const grid = this;
+    grid->DoCursorHitTest(x, y, result, cell);
+
+    switch (result) {
+    case kCursorHitTestResultCellArea:
+        if (isShiftDown) {
+            if (!isCtrlDown) {
+                eastl::ListNodeBase* const selection = &mCurrentSelection.mNode;
+                if (selection->mpNext == selection) {
+                    ((CellList_s0097_4c60*)&mCurrentSelection)->push_back(&cell.nColumn);
+                } else {
+                    const CellCoordinates& last = *(const CellCoordinates*)(mCurrentSelection.mNode.mpPrev + 1);
+                    CRect range = { cell.nColumn, cell.nRow, last.nColumn, last.nRow };
+                    range.NormalizeRect();
+                    for (int column = range.left; column <= range.right; ++column)
+                        for (int row = range.top; row <= range.bottom; ++row)
+                            grid->AddCellToSelection(column, row, true);
+                }
+            }
+        } else if (isCtrlDown) {
+            const bool isSelected = grid->GetCellIsSelected(cell.nColumn, cell.nRow);
+            grid->AddCellToSelection(cell.nColumn, cell.nRow, !isSelected);
+        } else {
+            grid->ClearSelection();
+            grid->AddCellToSelection(cell.nColumn, cell.nRow, true);
+        }
+        break;
+    case kCursorHitTestResultColumnHeadingArea: {
+        ((CellList*)&mCurrentSelection)->clear();
+        EA::RectT<int> used = { 0, 0, 0, 0 };
+        grid->GetCellUsedRange(used);
+        const unsigned int lastRow = mnRowCount == kCountUnused ? used.mBottom : mnRowCount;
+        for (unsigned int row = 0; row <= lastRow; ++row)
+            grid->AddCellToSelection(cell.nColumn, row, true);
+        break;
+    }
+    case kCursorHitTestResultRowHeadingArea: {
+        ((CellList*)&mCurrentSelection)->clear();
+        EA::RectT<int> used = { 0, 0, 0, 0 };
+        grid->GetCellUsedRange(used);
+        const unsigned int lastColumn = mnColumnCount == kCountUnused ? used.mRight : mnColumnCount;
+        for (unsigned int column = 0; column <= lastColumn; ++column)
+            grid->AddCellToSelection(column, cell.nRow, true);
+        break;
+    }
+    }
+
+    bool isNewCell;
+    if (mLastCursorHitTestResultData.cursorHitTestResult == result && mLastCursorHitTestResultData.nColumn == cell.nColumn &&
+        mLastCursorHitTestResultData.nRow == cell.nRow) {
+        isNewCell = false;
+    } else {
+        isDoubleClick = false;
+        isNewCell = true;
+    }
+    mLastCursorHitTestResultData.cursorHitTestResult = result;
+    mLastCursorHitTestResultData.nColumn = cell.nColumn;
+    mLastCursorHitTestResultData.nRow = cell.nRow;
+
+    const GridWindowState* const state = (const GridWindowState*)this;
+    if (state->mpWindowMgr && state->mpWindowMgr->IsModal(this)) {
+        if (result == kCursorHitTestResultCellArea || result == kCursorHitTestResultNone)
+            state->mpWindowMgr->EndModal(this, 0);
+        return true;
+    }
+
+    if (isDoubleClick) {
+        GridMessage message;
+        message.mType = kMessageDoubleClick;
+        message.mWindowID = state->GetNotifyID();
+        message.mpData = &mLastCursorHitTestResultData;
+        Notify(message);
+    } else {
+        GridMessage message;
+        message.mType = kMessageSingleClick;
+        message.mWindowID = state->GetNotifyID();
+        message.mpData = &mLastCursorHitTestResultData;
+        Notify(message);
+        if (isNewCell) {
+            GridMessage selectionMessage;
+            selectionMessage.mType = kMessageSelectionChanged;
+            selectionMessage.mWindowID = state->GetNotifyID();
+            selectionMessage.mpData = &cell;
+            Notify(selectionMessage);
+            Invalidate();
+        }
+    }
     return true;
 }
 

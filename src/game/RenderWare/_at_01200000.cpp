@@ -1810,17 +1810,18 @@ int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const v
     __m128 v0, v1, v2;
     GetWorldVertices(&v0, &v1, &v2, xf);
     out->mpVolume = this;
-    Real radius = { *(const float*)(m + 0x50) };
-    if (radius.f == 0.0f) {
+    if (((const Real*)(m + 0x50))->f == 0.0f) {
         __m128 dir = _mm_sub_ps(*to, *from);
         int hit = FUN_01201a20(out, (float*)from, (float*)&dir, (float*)&v0, (float*)&v1, (float*)&v2);
         if (hit != 0)
             GetWorldNormal(&out->mNormal, xf);
         return hit;
     }
-    GetWorldNormal(&out->mNormal, xf);
-    __m128 dir = _mm_sub_ps(*to, *from);
-    return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, radius);
+    else {
+        GetWorldNormal(&out->mNormal, xf);
+        __m128 dir = _mm_sub_ps(*to, *from);
+        return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, *(const Real*)(m + 0x50));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

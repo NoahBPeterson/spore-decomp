@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPSaveAsync.cpp  ?Complete@AsyncSave@@UAE_NXZ  006b4ce0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPSaveAsync.cpp  _WriteTextureAsyncFallback  006b4b60  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPSaveAsync.cpp  __unwindfunclet$_WriteTextureAsyncFallback$0  0120e6a0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPSaveAsync.cpp  __unwindfunclet$?Complete@AsyncSave@@UAE_NXZ$0  0120e6d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

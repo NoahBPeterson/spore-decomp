@@ -56,7 +56,8 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?SwapAssign@SurfaceSpec_s00a7d540@@QAEPAU1@ABU1@@Z  00a7d580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?CopyRefElements@@YAPAURefElement_s00a7d5e0@@PBU1@0PAU1@@Z  00a7d5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?CopyRefElementsBackward@@YAPAURefElement_s00a7d5e0@@PBU1@0PAU1@@Z  00a7d640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  @FUN_00a7f2e0@16  00a7f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?DoInsertValue@SurfaceEntryVector@@QAEXPAUSurfaceEntry@@ABU2@@Z  00a7f2e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?DestroySurfaceEntries@@YAPAUSurfaceEntry@@PAU1@00@Z  00a7eb60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fd60@@YAXPAXPAI@Z  00a7fd60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?PolarAnglesFromVector@Swarm@EA@@YAXABV?$Vector3Template@M$0A@@fpu@math@rw@@PAM1@Z  00a78fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?AccumulateForce@cRWState@Swarm@EA@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a79300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -73,4 +74,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?WriteElem@@YAXPAXPBUSwarmElem@@@Z  00a7f1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e3b0@@YG_NPBUVec3_00a7e3b0@@PAU1@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAUcShell_00a7e3b0@@H@Z  00a7e3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e740@@YGXHHPAUcSPTransform@@0@Z  00a7e740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7eb60@@YAHPAH0H@Z  00a7eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fc10@@YAXPAUIObjC_s00a7fc10@@PAPAUSrc58_s00a7fc10@@PAUVec24_s00a7f2e0@@PAH3PAD@Z  00a7fc10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

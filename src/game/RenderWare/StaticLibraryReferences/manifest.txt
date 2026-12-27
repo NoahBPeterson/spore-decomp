@@ -1,0 +1,12 @@
+# source  symbol  va  flags
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_15f8c36@@YAXXZ  013be3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_1620204@@YAXXZ  013bf3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_167a2d9@@YAXXZ  013c1be0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_16a2021@@YAXXZ  013c70d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_16c8dfd@@YAXXZ  013c9a20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_16d6e09@@YAXXZ  013c9e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_16e0cd1@@YAXXZ  013cab30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_170a5e8@@YAXXZ  013cb740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_170a758@@YAXXZ  013cb820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_170a845@@YAXXZ  013cb8a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/StaticLibraryReferences.cpp  ??__Fg_171861d@@YAXXZ  013cb950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

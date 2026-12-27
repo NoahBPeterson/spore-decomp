@@ -488,3 +488,26 @@ void ResourceRequest_s0083_6480::SetStream(RefObj* q) {
 
 // Globals this file owns
 unsigned int g_015fcc48;   // 0x015fcc48
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct IMECandidateListWindow : VirtualSlots<36>
+{
+    virtual int target(int a);
+    int forward(int a);
+};
+// @ 0x007f31a0
+int IMECandidateListWindow::forward(int a) { return target(a); }
+
+struct PopupMenuWindow : VirtualSlots<41>
+{
+    virtual bool target(int a, int b);        // slot 20 of cSPUIPopupMenuWin; slot 41 measures an item's height
+    bool forward(int a, int b);
+};
+// @ 0x0081aac0
+bool PopupMenuWindow::forward(int a, int b) { return target(a, b); }
+}  // namespace forwarding

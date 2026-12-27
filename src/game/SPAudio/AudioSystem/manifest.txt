@@ -249,3 +249,9 @@
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?Update@Sys_s00a2_bfa0@@QAEXXZ$1  012189c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?Init@Submix_s00a2_af30@@QAE_NPAX@Z$0  01218950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ??_GResDerived@@UAEPAXI@Z  00a25050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?MakeSound@@YG_NPAPAUSound2@@@Z$0  01218520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?LoadShared@@YG_NPAUIStream_@@PAUItem@@HH@Z$0  012185b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?AttachEffect@Mgr@@QAE_NHHPAUIRC@@PAPAUIZ@@@Z$0  012185e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?StopAllSounds@System@Audio@EA@@UAEX_N@Z$0  01218980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?FUN_00a2d880@AudioSystem@@QAE_NIPAX@Z$0  01218a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?BuildKeyToDatabaseMap@System@Audio@EA@@QAEXXZ$0  01218aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

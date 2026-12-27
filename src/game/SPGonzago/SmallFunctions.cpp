@@ -4600,3 +4600,106 @@ unsigned int g_0167eb68;   // 0x0167eb68
 unsigned int g_0169d3cc;   // 0x0169d3cc
 char g_016a0810;   // 0x016a0810
 unsigned int g_016e394c;   // 0x016e394c
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct GameData4c : VirtualSlots<19>
+{
+    virtual void target();
+    void forward();
+};
+// @ 0x00b20050
+void GameData4c::forward() { return target(); }
+
+struct City88 : VirtualSlots<34>
+{
+    virtual void target();        // cCity::Initialize calls it last
+    void forward();
+};
+// @ 0x00c00490
+void City88::forward() { return target(); }
+
+struct SpatialObjectCc : VirtualSlots<51>
+{
+    virtual float target();        // slot 51 returns a float
+    float forward();
+};
+// @ 0x00c420e0
+float SpatialObjectCc::forward() { return target(); }
+
+struct CommunityEditorA4 : VirtualSlots<41>
+{
+    virtual int target();
+    int forward();
+};
+// @ 0x00c8e6f0
+int CommunityEditorA4::forward() { return target(); }
+
+struct PosseItem40 : VirtualSlots<16>
+{
+    virtual int target(int a);
+    int forward(int a);
+};
+// @ 0x00e21740
+int PosseItem40::forward(int a) { return target(a); }
+
+struct CinematicsCamera58 : VirtualSlots<22>
+{
+    virtual void target();
+    void forward();
+};
+// @ 0x00eb2f40
+void CinematicsCamera58::forward() { return target(); }
+
+struct Listener08Member : VirtualSlots<2> { virtual int target(int a); };
+struct Listener08
+{
+    int mOther[1];
+    Listener08Member mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258c0
+int Listener08::forward(int a) { return mMember.target(a); }
+
+struct Listener0cMember : VirtualSlots<3> { virtual int target(int a); };
+struct Listener0c
+{
+    int mOther[1];
+    Listener0cMember mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258d0
+int Listener0c::forward(int a) { return mMember.target(a); }
+
+struct Listener18Member : VirtualSlots<6> { virtual int target(int a); };
+struct Listener18
+{
+    int mOther[1];
+    Listener18Member mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258e0
+int Listener18::forward(int a) { return mMember.target(a); }
+
+struct Listener20Member : VirtualSlots<8> { virtual int target(int a); };
+struct Listener20
+{
+    int mOther[1];
+    Listener20Member mMember;                 // +0x4
+    int forward(int a);
+};
+// @ 0x00f258f0
+int Listener20::forward(int a) { return mMember.target(a); }
+
+struct SpaceTool4c : VirtualSlots<19>
+{
+    virtual int target(int a);
+    int forward(int a);
+};
+// @ 0x01052f80
+int SpaceTool4c::forward(int a) { return target(a); }
+}  // namespace forwarding

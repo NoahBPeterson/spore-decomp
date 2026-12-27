@@ -2480,28 +2480,8 @@ void __stdcall FUN_00a7e740(int unused, int unused2, cSPTransform* src, cSPTrans
     *dst = *src;
 }
 
-// @ 0x00a7eb60
-__declspec(noinline) int __cdecl FUN_00a7eb60(int* begin, int* end, int count)
-{
-    while (begin != end)
-    {
-        int obj = *begin;
-        if (obj != 0)
-        {
-            int* vtbl = *(int**)obj;
-            typedef void (__thiscall *Fn)(void*);
-            Fn fn = (Fn)vtbl[0];
-            fn((void*)obj);
-        }
-        begin += 6;
-        count += 0x18;
-    }
-    return count;
-}
-
 // ---- items of slice s00a7f2e0 begin
 extern "C" char const kEastlAllocFile[];
-extern "C" char const kEastlTag[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" void __cdecl ReadVec3Vec(void*, void*);           // 0x007ed920
 extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
@@ -2511,10 +2491,6 @@ extern float DAT_01677654;      // 0x01677654
 extern const rw::math::fpu::Matrix33Template<float, 0> kIdentityRotation;  // 0x016776f8
 extern unsigned int DAT_01564c98_s00a7fc10;   // 0x01564c98
 
-struct ElemOps_s00a7f2e0 {
-    void FUN_00a7d540(void* src);  // copy-construct (dst = this)
-    void FUN_00a7d580(void* src);  // construct from value
-};
 inline void* operator new(size_t, void* p);
 typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> EffectRef;
 EffectRef* __cdecl CopyEffectsBackward(EffectRef* first, EffectRef* last, EffectRef* resultEnd);   // 0x00ac97a0
@@ -2547,12 +2523,7 @@ struct EffectRefVector {
             operator delete[](mpBegin);
     }
 };
-struct Vec24_s00a7f2e0 {
-    char* begin;
-    char* end;
-    char* cap;
-    void FUN_00a7f2e0(char* pos, char* val);
-};
+struct Vec24_s00a7f2e0;  // the SurfaceEntryVector below, as the callers name it
 struct Elem6_s00a7f2e0 {
     void* obj;  // +0
     char* par;  // +4
@@ -2589,7 +2560,7 @@ struct IObjB_s00a7f5a0 {
     virtual void v14(void*, void*, float*, int, int, int);
 };
 struct IObjC_s00a7fc10 {
-    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void Release(); virtual void AddRef(); virtual void c08(); virtual void c0c();
     virtual void c10(); virtual void c14(); virtual void c18(); virtual int v1c();
     virtual void c20(); virtual void c24(); virtual int v28(); virtual void c2c();
     virtual void c30(); virtual void c34(); virtual void c38(); virtual void c3c();
@@ -2599,107 +2570,87 @@ struct IObjC_s00a7fc10 {
     virtual void c70(); virtual void c74(); virtual void c78();
     virtual IObjC_s00a7fc10* v7c(int, int);
 };
-struct Src58_s00a7fc10 { char pad[8]; int k8; int kc; };
+struct SurfaceFlags {
+    unsigned int mWord;
+    SurfaceFlags& operator&=(const SurfaceFlags& x) { mWord &= x.mWord; return *this; }
+    bool any() const { return mWord != 0; }
+};
+inline SurfaceFlags operator&(const SurfaceFlags& a, const SurfaceFlags& b) { SurfaceFlags r(a); r &= b; return r; }
+struct Src58_s00a7fc10 { SurfaceFlags flags; char pad4[4]; int k8; int kc; char pad10[0x48]; };
+struct SurfaceEntry {
+    EA::AutoRefCount<IObjC_s00a7fc10> mpEffect;  // +0x00
+    const Src58_s00a7fc10* mpSource;             // +0x04
+    int mFirst;                                  // +0x08
+    int mFirstStart;                             // +0x0c
+    int mSecond;                                 // +0x10
+    int mSecondStart;                            // +0x14
+};
 
-// Lifted byte-exact from retail's machine code (vs2005-cpp lift2il + il2c_lift); machine-shaped on purpose.
-struct il2c_m1_00a7f2e0 {
-    __forceinline void f() {
-        int t1066;
-        t1066 = (int)(*(int*)((char*)this));
-        if (t1066 != (int)0) {
-            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
-                operator delete[]((void*)(t1066));
-            }
-        }
+// @ 0x00a7eb60
+__declspec(noinline) SurfaceEntry* __cdecl DestroySurfaceEntries(SurfaceEntry* first, SurfaceEntry* last,
+                                                                  SurfaceEntry* dest)
+{
+    for (; first != last; ++first, ++dest)
+        first->~SurfaceEntry();
+    return dest;
+}
+
+// eastl::vector<SurfaceEntry>
+struct SurfaceEntryVector {
+    SurfaceEntry* mpBegin;
+    SurfaceEntry* mpEnd;
+    SurfaceEntry* mpCapacity;
+    __declspec(noinline) void DoInsertValue(SurfaceEntry* position, const SurfaceEntry& value);
+    void push_back(const SurfaceEntry& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) SurfaceEntry(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    static SurfaceEntry* Allocate(size_t n)
+    {
+        return n ? (SurfaceEntry*)operator new[](n * sizeof(SurfaceEntry), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    static SurfaceEntry* Relocate(SurfaceEntry* first, SurfaceEntry* last, SurfaceEntry* dest)
+    {
+        SurfaceEntry* const end = (SurfaceEntry*)CopyRefElements((RefElement_s00a7d5e0*)first, (RefElement_s00a7d5e0*)last, (RefElement_s00a7d5e0*)dest);
+        DestroySurfaceEntries(first, last, dest);
+        return end;
+    }
+    void Free()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
     }
 };
+
+
 // @ 0x00a7f2e0
-extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int a8)
+void SurfaceEntryVector::DoInsertValue(SurfaceEntry* position, const SurfaceEntry& value)
 {
-    int t1003;
-    int t1004;
-    int t1008;
-    int t1009;
-    int t1013;
-    int t1014;
-    int t1018;
-    int t1025;
-    int t1032;
-    int t1072;
-    int t14;
-    int t1034;
-    int t1035;
-    int t1036;
-    int t1037;
-    int t1073;
-    int t1044;
-    int t1045;
-    int t1048;
-    int t1054;
-    int t1058;
-    int t1059;
-    int t1071;
-    int t39;
-    int t1074;
-    int t40;
-    t1003 = (int)((int)(self));
-    t1004 = (int)(*(int*)((char*)(t1003) + 4));
-    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
-        t1008 = (int)((int)(a8));
-        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
-            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
-                t1008 = (int)((int)(a8) + (int)24);
-            }
-        }
-        if (t1004 != (int)0) {
-            t1009 = (int)(t1004 + (int)(-24));
-            ((SurfaceSpec_s00a7d540*)(t1004))->Assign(*(const SurfaceSpec_s00a7d540*)(t1009));
-        }
-        t1013 = (int)(*(int*)((char*)(t1003) + 4));
-        t1014 = (int)(t1013 + (int)(-24));
-        CopyRefElementsBackward((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1014), (RefElement_s00a7d5e0*)(t1013));
-        t1018 = (int)((int)(a4));
-        ((SurfaceSpec_s00a7d540*)(t1018))->SwapAssign(*(const SurfaceSpec_s00a7d540*)(t1008));
-        *(int*)((char*)(t1003) + 4) += (int)24;
-        return;
-    }
-    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
-    t1032 = (int)(t1025 / (int)24);
-    if (t1032 != (int)0) {
-        t1072 = (int)(t1032 + t1032);
+    if (mpEnd != mpCapacity) {
+        const SurfaceEntry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ((SurfaceSpec_s00a7d540*)mpEnd)->Assign(*(const SurfaceSpec_s00a7d540*)(mpEnd - 1));
+        CopyRefElementsBackward((RefElement_s00a7d5e0*)position, (RefElement_s00a7d5e0*)(mpEnd - 1), (RefElement_s00a7d5e0*)mpEnd);
+        ((SurfaceSpec_s00a7d540*)position)->SwapAssign(*(const SurfaceSpec_s00a7d540*)pValue);
+        ++mpEnd;
     } else {
-        t1072 = (int)((int)1);
+        const size_t prevSize = (size_t)(mpEnd - mpBegin);
+        const size_t newSize = prevSize > 0 ? 2 * prevSize : 1;
+        SurfaceEntry* const newData = Allocate(newSize);
+        SurfaceEntry* newEnd = Relocate(mpBegin, position, newData);
+        if (newEnd)
+            ((SurfaceSpec_s00a7d540*)newEnd)->Assign(*(const SurfaceSpec_s00a7d540*)&value);
+        newEnd = Relocate(position, mpEnd, ++newEnd);
+        Free();
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newSize;
     }
-    if (t1072 != (int)0) {
-        t14 = (int)(t1072 * (int)2);
-        t1034 = (int)(t1072 + t14);
-        t1035 = (int)(t1034 + t1034);
-        t1036 = (int)(t1035 + t1035);
-        t1037 = (int)(t1036 + t1036);
-        t1073 = (int)::operator new[]((unsigned int)((unsigned int)(t1037)), (const char*)((unsigned int)((int)kEastlTag)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)kEastlAllocFile)), (int)((unsigned int)((int)209)));
-    } else {
-        t1073 = (int)((int)0);
-    }
-    t1044 = (int)(*(int*)((char*)(t1003)));
-    t1045 = (int)CopyRefElements((RefElement_s00a7d5e0*)(t1044), (RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1073));
-    t1048 = (int)(t1045);
-    FUN_00a7eb60((int*)(t1044), (int*)((int)(a4)), t1073);
-    if (t1048 != (int)0) {
-        t1054 = (int)(t1048);
-        ((SurfaceSpec_s00a7d540*)(t1054))->Assign(*(const SurfaceSpec_s00a7d540*)((int)(a8)));
-    }
-    t1059 = (int)(t1048 + (int)24);
-    t1058 = (int)(*(int*)((char*)(t1003) + 4));
-    t1071 = (int)CopyRefElements((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1058), (RefElement_s00a7d5e0*)(t1059));
-    FUN_00a7eb60((int*)((int)(a4)), (int*)(t1058), t1059);
-    ((il2c_m1_00a7f2e0*)(t1003))->f();
-    *(int*)((char*)(t1003)) = (int)(t1073);
-    *(int*)((char*)(t1003) + 4) = (int)(t1071);
-    t39 = (int)(t1072 * (int)2);
-    t1074 = (int)(t1072 + t39);
-    t40 = (int)(t1074 * (int)8);
-    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1073 + t40)));
-    return;
 }
 
 // @ 0x00a0a360
@@ -2901,61 +2852,25 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
 void __cdecl FUN_00a7fc10(IObjC_s00a7fc10* param_1, Src58_s00a7fc10** param_2,
                           Vec24_s00a7f2e0* param_3, int* param_4, int* param_5, char* param_6)
 {
-    IObjC_s00a7fc10* cur = 0;
-    Elem6_s00a7f2e0 rec;
-    rec.obj = 0;
+    SurfaceEntry entry;
     if (param_6 != 0)
         *param_6 = 0;
 
-    Src58_s00a7fc10* p = *param_2;
-    if (p != (Src58_s00a7fc10*)param_2[1]) {
-        do {
-            IObjC_s00a7fc10* nw = param_1->v7c(p->k8, p->kc);
-            if (nw != cur) {
-                IObjC_s00a7fc10* old = cur;
-                if (nw != 0)
-                    nw->c04();
-                cur = nw;
-                rec.obj = nw;
-                if (old != 0)
-                    old->c00();
-            }
-            if (cur != 0) {
-                if (param_6 != 0 && (DAT_01564c98_s00a7fc10 & *(unsigned int*)p) != 0)
-                    *param_6 = 1;
+    for (Src58_s00a7fc10* p = param_2[0]; p != param_2[1]; ++p) {
+        entry.mpEffect = param_1->v7c(p->k8, p->kc);
+        if (entry.mpEffect != 0) {
+            if (param_6 != 0 && (*(const SurfaceFlags*)&DAT_01564c98_s00a7fc10 & p->flags).any())
+                *param_6 = 1;
 
-                rec.par = (char*)p;
-                int iVar3 = cur->v1c();
-                rec.b = *param_4;
-                rec.a = iVar3;
-                int iVar4 = cur->v28();
-                rec.d = *param_5;
-                *param_4 = *param_4 + iVar3;
-                *param_5 = *param_5 + iVar4;
-                rec.c = iVar4;
-
-                char* e = param_3->end;
-                if (e < param_3->cap) {
-                    param_3->end = e + 0x18;
-                    if (e != 0) {
-                        *(IObjC_s00a7fc10**)e = cur;
-                        cur->c04();
-                        *(void**)(e + 4) = p;
-                        *(int*)(e + 8) = rec.a;
-                        *(int*)(e + 0xc) = rec.b;
-                        *(int*)(e + 0x10) = rec.c;
-                        *(int*)(e + 0x14) = rec.d;
-                    }
-                } else {
-                    param_3->FUN_00a7f2e0(e, (char*)&rec);
-                    cur = (IObjC_s00a7fc10*)rec.obj;
-                }
-            }
-            p = (Src58_s00a7fc10*)((char*)p + 0x58);
-        } while (p != (Src58_s00a7fc10*)param_2[1]);
-
-        if (cur != 0)
-            cur->c00();
+            entry.mpSource = p;
+            entry.mFirst = entry.mpEffect->v1c();
+            entry.mFirstStart = *param_4;
+            entry.mSecond = entry.mpEffect->v28();
+            entry.mSecondStart = *param_5;
+            *param_4 += entry.mFirst;
+            *param_5 += entry.mSecond;
+            ((SurfaceEntryVector*)param_3)->push_back(entry);
+        }
     }
 }
 

@@ -1,2 +1,1 @@
 00f2c470  ?FUN_00f2c470@@YIXPAUCtx2c60@@@Z  diff=287  scenario resource copy/serialize; complete, smaller than original (347). Three eastl append/insert helper call sites now used instead of the original inlined resize+copy chains; remaining diff is register allocation and the inlined-vs-called eastl growth paths. [equiv: FAIL]
-00f2c810  ?FUN_00f2c810@@YG_NPAUVObj@@PAX0H@Z  diff=238  __stdcall 4-arg predicate (ret 0x10); complete, original 315 bytes. Restructured as multi-exit; remaining diff is register allocation and branch folding across the lookup sequence. [equiv: WEAK]
