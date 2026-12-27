@@ -2346,8 +2346,6 @@ struct UTFHTTPRequest {
 }; namespace EA { namespace Internet { using ::MapStr;
 // @ 0x00944850
 
-// @ 0x009448c0
-
 // @ 0x00944a10  UTFInternet::HTTPRequest::AddRequestParameterStr (thunk)
 bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapString& value) {
     const char* v = value.mpBegin;
