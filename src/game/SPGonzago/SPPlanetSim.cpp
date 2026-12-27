@@ -1901,19 +1901,24 @@ struct cResourceOutRef {
 bool fn27990(const cScenarioResource* resource, int flags)
 {
     bool result = true;
+    // Reading the flags through a reference keeps their stack slot in use for the whole function.
+    const int& flagsRef = flags;
     uint64_t serverId = resource->mServerId;
     EA::ResourceMan::Key key = resource->mKey;
-    unsigned int assetId = resource->mAssetId;
-    int kind = flags & 0xf;
-    if (kind == 0)
-        kind = 0xf;
+    int kind;
+    {
+        unsigned int assetId = resource->mAssetId;
+        kind = flagsRef & 0xf;
+        if (kind == 0)
+            kind = 0xf;
 
-    if (serverId == (uint64_t)-1) {
-        if (assetId != 0)
-            fn25a40((AssetKey3*)&key, &assetId);
-        SP::cPollinator* pollinator = Pollinator_0067cb30();
-        reinterpret_cast<SP::Pollen::PollinatorAssetDirectory*>(pollinator->mpAsssetDirectory)
-            ->GetServerId(key, &serverId, true);
+        if (serverId == (uint64_t)-1) {
+            if (assetId != 0)
+                fn25a40((AssetKey3*)&key, &assetId);
+            SP::cPollinator* pollinator = Pollinator_0067cb30();
+            reinterpret_cast<SP::Pollen::PollinatorAssetDirectory*>(pollinator->mpAsssetDirectory)
+                ->GetServerId(key, &serverId, true);
+        }
     }
 
     if (serverId != (uint64_t)-1) {
@@ -1935,7 +1940,7 @@ bool fn27990(const cScenarioResource* resource, int flags)
     }
 
     if (result) {
-        int source = flags & 0xf00;
+        int source = flagsRef & 0xf00;
         if (source != 0 && source != 0xf00) {
             if (serverId != (uint64_t)-1) {
                 EA::ResourceMan::Key localKey;
@@ -1962,7 +1967,7 @@ bool fn27990(const cScenarioResource* resource, int flags)
     }
 
     if (result) {
-        int validity = flags & 0x30000;
+        int validity = flagsRef & 0x30000;
         if (validity != 0 && validity != 0x30000) {
             if (IsBakeableType(key.mType, 0)) {
                 EA::ResourceMan::Key localKey = key;

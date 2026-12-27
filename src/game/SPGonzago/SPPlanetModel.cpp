@@ -749,11 +749,6 @@ struct CellRec {                       // 0x18
     char    _p00[0x14];
     int32_t mId;                       // +0x14
 };
-struct GameDataVec {                   // returned by cGameNounManager::GetGameDataVector
-    char      _p00[4];
-    int32_t*  mpBegin;                 // +0x04
-    int32_t*  mpEnd;                   // +0x08
-};
 class cCellGrid {
  public:
     char        _p00[0x80];
@@ -4695,71 +4690,74 @@ uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
 }
 }  // namespace SP
 
+struct GameDataList {                  // returned by cGameNounManager::GetGameDataVector
+    char _p00[4];
+    struct Items {
+        int32_t* mpBegin;
+        int32_t* mpEnd;
+        int32_t* begin() const { return mpBegin; }
+        int32_t* end() const { return mpEnd; }
+    } mItems;                          // +0x04
+};
+inline float DistanceSquaredTo(const float* a, const float* b)
+{
+    const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return x * x + y * y + z * z;
+}
+
 // @ 0x00b894a0
 int32_t cCellGrid::CellFromDirection(float* dir)
 {
-    float x = dir[0];
-    float ax = Abs(x);
-    float y = dir[1];
-    float ay = Abs(y);
-    float z = dir[2];
-    float az = Abs(z);
+    const float x = dir[0], ax = Abs(x);
+    const float y = dir[1], ay = Abs(y);
+    const float z = dir[2], az = Abs(z);
 
     int iX, iY, iFace;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            iX = (int)((y / x + 1.0f) * 32.0f);
-            iY = (int)((z / ax + 1.0f) * 32.0f);
-            if (x < kZero)
-                iFace = 3;
-            else
-                iFace = 2;
-        } else {
-            iX = (int)((z / y + 1.0f) * 32.0f);
-            iY = (int)((x / ay + 1.0f) * 32.0f);
-            if (y < kZero)
-                iFace = 5;
-            else
-                iFace = 4;
-        }
+    if (az >= ax && az >= ay) {
+        iX = SseTruncToInt((x / z + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[1] / az + 1.0f) * 32.0f);
+        iFace = dir[2] >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        iX = SseTruncToInt((z / y + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[0] / ay + 1.0f) * 32.0f);
+        iFace = dir[1] >= 0.0f ? 4 : 5;
     } else {
-        iX = (int)((x / z + 1.0f) * 32.0f);
-        iY = (int)((y / az + 1.0f) * 32.0f);
-        if (z < kZero)
-            iFace = 1;
-        else
-            iFace = 0;
+        iX = SseTruncToInt((y / x + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[2] / ax + 1.0f) * 32.0f);
+        iFace = dir[0] >= 0.0f ? 2 : 3;
     }
     if (iX == 0x40) iX = 0x3f;
     if (iY == 0x40) iY = 0x3f;
 
-    int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
-    if (result == 0) {
+    const CellRec& cell = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]];
+    if (cell.mId == 0) {
+        // An unowned cell belongs to the nearest city.
         void* nounMgr = FUN_00b3d300();
-        GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
+        const GameDataList* list = (const GameDataList*)((NounMgrOps*)nounMgr)->GetGameDataVector(
             (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
-        int32_t* it = gv->mpBegin;
-        if (it != gv->mpEnd) {
+        const GameDataList::Items& cities = list->mItems;
+        int32_t* it = cities.begin();
+        int32_t* const end = cities.end();
+        if (it != end) {
             Vec3 local;
-            float* c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
-            result = *it;
-            float best = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
-                         (dir[0] - c[0]) * (dir[0] - c[0]);
-            while (++it != gv->mpEnd) {
-                c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
-                float d = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
-                          (dir[0] - c[0]) * (dir[0] - c[0]);
+            const float* c = (const float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
+            int32_t nearest = *it;
+            const float dx = dir[0] - c[0], dz = dir[2] - c[2], dy = dir[1] - c[1];
+            float best = dx * dx + dy * dy + dz * dz;
+            while (++it != end) {
+                c = (const float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
+                const float d = DistanceSquaredTo(dir, c);
                 if (best > d) {
-                    result = *it;
+                    nearest = *it;
                     best = d;
                 }
             }
-            return result;
+            return nearest;
         }
-        result = 0;
+        return 0;
     }
-    return result;
+    return cell.mId;
 }
 
 // @ 0x00b89770
@@ -5892,6 +5890,20 @@ struct cPlanetModel_s00b82470 {
 
 template <class T> static inline const T& MinRef_s00b82470(const T& a, const T& b) { return (b < a) ? b : a; }
 
+// A ray from the planet's centre; retail aligns it to 16 bytes, too.
+__declspec(align(16)) struct SurfaceRay {
+    struct { float x, y, z, w; } mPos;
+    float mLength;
+    float mMaxT;
+    SurfaceRay() : mLength(0.0f), mMaxT(0.0f) { mPos.w = 0.0f; }
+};
+
+static __forceinline float DistanceSquaredFrom(const Vec3_s00b82470& a, float x, const Vec3_s00b82470& b)
+{
+    const Vec3_s00b82470 d = { a.x - x, a.y - b.y, a.z - b.z };
+    return d.z * d.z + d.y * d.y + d.x * d.x;
+}
+
 // A ray and its length; retail aligns it to 16 bytes.
 struct RayVector_s00b82470 { float x, y, z, w; };
 __declspec(align(16)) struct SegmentRay_s00b82470 {
@@ -5918,9 +5930,10 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectRay(Vec3_s00b82470* out, const Ve
             d.x = from->x - p.x;
             d.y = from->y - p.y;
             d.z = from->z - p.z;
-            const float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            const float dist = sqrtf(d.y * d.y + (d.x * d.x + d.z * d.z));
 
-            SegmentRay_s00b82470 ray(*from, *dir, dist);
+            const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
+            SegmentRay_s00b82470 ray(*from, direction, dist);
             ray.mMaxT = *(const uint32_t*)&maxT;
 
             RayHitResult_s00b82470 hit;
@@ -5999,105 +6012,103 @@ float cPlanetModel_s00b82470::SampleTerrainHeight(const Vec3_s00b82470* dir)
 // @ 0x00b82620
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, SnapOpt_s00b82470* opt)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        Project(out, from, dir);
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 p;
+        RayCast(&p, from, dir);
+        float length = kProjRange_s00b82470;
+        if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
+            Vec3_s00b82470 d;
+            d.x = from->x - p.x;
+            d.y = from->y - p.y;
+            d.z = from->z - p.z;
+            length = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
+        }
+        const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
+        const Vec3_s00b82470 origin = { from->x, from->y, from->z };
+        SegmentRay_s00b82470 ray(origin, direction, length);
+        ray.mMaxT = (uint32_t)opt;
+        RayHitResult_s00b82470 hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, gWorld_s00b82470, &hit);
+        if (hit.status != 0)
+            p = hit.pos;
+
+        float water;
+        if (mpISphere != 0) {
+            cTerrainMapSet_s00b82470* const m = mpISphere->GetMapSet();
+            water = m->mWaterHeight * m->mMaxHeight + m->mRadius;
+        } else {
+            water = 0.0f;
+        }
+        const float x = from->x;
+        if (x * x + (from->y * from->y + from->z * from->z) >= water * water &&
+            IntersectRaySphere(*from, *dir, kFallback_s00b82470, water, &water)) {
+            const Vec3_s00b82470 step = { dir->x * water, dir->y * water, dir->z * water };
+            Vec3_s00b82470 q;
+            q.z = from->z + step.z;
+            q.y = from->y + step.y;
+            q.x = x + step.x;
+            if ((p.x == kFallback_s00b82470.x && p.y == kFallback_s00b82470.y && p.z == kFallback_s00b82470.z) ||
+                DistanceSquaredFrom(q, x, *from) < DistanceSquaredFrom(p, x, *from)) {
+                out->x = q.x;
+                out->y = q.y;
+                out->z = q.z;
+                return out;
+            }
+        }
+        out->x = p.x;
+        out->y = p.y;
+        out->z = p.z;
         return out;
     }
-    Vec3_s00b82470 p;
-    RayCast(&p, from, dir);
-    float span = kProjRange_s00b82470;
-    float waterProbe = 0.0f;
-    if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-        span = (float)sqrt((double)((from->z - p.z) * (from->z - p.z) +
-                                    (from->y - p.y) * (from->y - p.y)) +
-                           (from->x - p.x) * (from->x - p.x));
-        waterProbe = span;
-    }
-    ProjRay_s00b82470 ray;
-    ray.pos.x = from->x;
-    ray.pos.y = from->y;
-    ray.pos.z = from->z;
-    ray.pad0 = 0.0f;
-    ray.dir.x = dir->x;
-    ray.dir.y = dir->y;
-    ray.dir.z = dir->z;
-    ray.pad1 = 0.0f;
-    ray.h0 = span;
-    ray.tail = (uint32_t)opt;
-    RayHitResult_s00b82470 hit;
-    FUN_00b672e0_s00b82470(&ray, this, (hkWorld_s00b82470*)gWorld_s00b82470, &hit);
-    if (hit.status != 0)
-        p = hit.pos;
-    if (mpISphere == 0) {
-        waterProbe = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        waterProbe = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    float fx = from->x;
-    if (waterProbe * waterProbe <= (from->y * from->y + from->z * from->z) + fx * fx &&
-        IntersectRaySphere(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
-        float ny = from->y + dir->y * waterProbe;
-        float nz = from->z + dir->z * waterProbe;
-        float nx = fx + dir->x * waterProbe;
-        if ((p.x == kFallback_s00b82470.x && p.y == kFallback_s00b82470.y && p.z == kFallback_s00b82470.z) ||
-            (((nz - from->z) * (nz - from->z) + (ny - from->y) * (ny - from->y)) +
-             (nx - from->x) * (nx - from->x) <
-             ((kFallback_s00b82470.z - from->z) * (kFallback_s00b82470.z - from->z) +
-              (kFallback_s00b82470.y - from->y) * (kFallback_s00b82470.y - from->y)) +
-                 (kFallback_s00b82470.x - from->x) * (kFallback_s00b82470.x - from->x))) {
-            out->x = nx;
-            out->y = ny;
-            out->z = nz;
-            return out;
-        }
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
+    Project(out, from, dir);
     return out;
 }
 
 // @ 0x00b82970
 Vec3_s00b82470* cPlanetModel_s00b82470::SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        DirectionToSurfacePosition(out, in);
-        return out;
-    }
-    Vec3_s00b82470 local;
-    DirectionToSurfacePosition(&local, in);
-    float len2 = local.x * local.x + (local.z * local.z + local.y * local.y);
-    float len = (float)sqrt((double)len2);
-    Vec3_s00b82470 p;
-    float h0, h1;
-    if (flag == 0) {
-        p = local;
-        h0 = GetRadiusX2() - len;
-        h1 = 0.0f;
-    } else {
-        p = *in;
-        h0 = kPoolStep_s00b82470;
-        h1 = len - (float)sqrt((double)(p.x * p.x + (in->y * in->y + in->z * in->z)));
-    }
-    RadialRay_s00b82470 ray;
-    ray.pos = p;
-    ray.pad0 = 0.0f;
-    ray.h0 = h0;
-    ray.h1 = h1;
-    RayHitResult_s00b82470 hit;
-    FUN_00b65b10_s00b82470(&ray, (hkWorld_s00b82470*)gWorld_s00b82470, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        if (len2 < (hit.pos.y * hit.pos.y + hit.pos.z * hit.pos.z) + hit.pos.x * hit.pos.x) {
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 local;
+        DirectionToSurfacePosition(&local, in);
+        SurfaceRay ray;
+        const float len2 = local.x * local.x + (local.z * local.z + local.y * local.y);
+        const float len = sqrtf(len2);
+        if (flag != 0) {
+            ray.mMaxT = len - sqrtf(in->x * in->x + (in->y * in->y + in->z * in->z));
+            const Vec3_s00b82470 start = { in->x, in->y, in->z };
+            ray.mPos.x = start.x;
+            ray.mPos.y = start.y;
+            ray.mPos.z = start.z;
+            ray.mLength = kPoolStep_s00b82470;
+        } else {
+            ray.mPos.x = local.x;
+            ray.mPos.y = local.y;
+            ray.mPos.z = local.z;
+            ray.mLength = GetRadiusX2() - len;
+            ray.mMaxT = 0.0f;
+        }
+        RayHitResult_s00b82470 hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10_s00b82470((const RadialRay_s00b82470*)&ray, gWorld_s00b82470, 0, true, 6, &hit);
+        if (hit.status != 0 && len2 < hit.pos.x * hit.pos.x + (hit.pos.z * hit.pos.z + hit.pos.y * hit.pos.y)) {
             out->x = hit.pos.x;
             out->y = hit.pos.y;
             out->z = hit.pos.z;
             return out;
         }
+        out->x = local.x;
+        out->y = local.y;
+        out->z = local.z;
+        return out;
     }
-    out->x = local.x;
-    out->y = local.y;
-    out->z = local.z;
+    DirectionToSurfacePosition(out, in);
     return out;
 }
 

@@ -7,7 +7,6 @@
 00ba1280 611 complete (star-record re-index: stack SimObj hash map filled from NounManager game-data vector, per-key sort/link/refcount pass, map teardown); size 758 vs 774, diff 629; EQUIV UNSUPPORTED 0/400 valid (fault(read)=400); NounManager singleton at 0xb3d300 returns image .data value 0x1d, so the original faults on every default input flags: /O2 /MD /Gy /EHsc /TP
 00ba1590 1130 complete; call sequence identical (56/56, 0 non-equal); regalloc differs (original keeps gd/loop vars in stack slots, ebx as zero), frame 0x814 vs 0x81c; needs /GS-  [cl2] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00ba3860 219 callback-driven scenegoal sync loop transcribed structurally; scheduler/register allocation diverges heavily flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ba3ca0 378 PlayerPlanetData copy ctor; five vector-block copies inlined vs out-of-line, field order differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba3f90 708 goal-state resolver; large multi-branch fn, register pressure and branch layout diverge flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba5e10 0 migrate: byte-exact in slices/s00ba5650/s00ba5650.cpp, not yet in src/game: source moved verbatim into namespace ba5650 but no longer reproduces retail's bytes in the combined file (vtable/stack layout context differ). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00ba6800 103 non-byte-exact; heap sift-up with a 4-arg predicate function pointer; call-shape and predicate-hoisting differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
