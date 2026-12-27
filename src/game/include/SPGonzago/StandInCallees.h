@@ -444,6 +444,11 @@ public:
 };
 }
 
+#ifdef STANDIN_PLANETDATA                // callees of SPPlanet.cpp; their definers have these stand-ins themselves
+struct cCity_s00bd_81d0 { void SetCityData(int data); };                      // SPGonzago/SmallFunctions.cpp, 0x00bd81e0
+struct cVehicle_s00a1_10b0 { void SetVehicleData(int data); };                // SPAudio/SmallFunctions.cpp, 0x00a110b0
+struct cVehicle_s00c9_eae0 { void SetCivData(int data); };                    // SPGonzago/SmallFunctions.cpp, 0x00c9eae0
+#endif
 #ifdef STANDIN_CGAMEDATA_00B184C0        // other files have their own stand-in of this name
 namespace SP {
 struct cGameData_s00b1_81d0 {            // SPGonzago/SPGameData.cpp

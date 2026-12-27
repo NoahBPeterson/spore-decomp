@@ -6166,94 +6166,120 @@ RBNode* RBTree_s0097_3dd0::CreateNodeCopy(const RBNode* src, RBNode* parent)
     return n;
 }
 
+namespace EA {
+namespace UTFWinControls {
+struct GridWindowState {  // the members of retail's EA::UTFWin::Window this file reads
+    char pad000[0x34];
+    EA::UTFWin::IWindowMgr* mpWindowMgr;   // +0x034
+    char pad038[0x80 - 0x38];
+    unsigned int mControlID;               // +0x080
+    unsigned int mCommandID;               // +0x084
+    unsigned int GetNotifyID() const { return mCommandID ? mCommandID : mControlID; }
+};
+struct GridMessage {  // EA::UTFWin::Message as the grid fills it
+    EA::UTFWin::IWindow* mSrc;             // +0x00
+    EA::UTFWin::IWindow* mDst;             // +0x04
+    unsigned int mType;                    // +0x08
+    unsigned int mWindowID;                // +0x0c
+    unsigned int mUnused[2];               // +0x10
+    const void* mpData;                    // +0x18
+    operator const EA::UTFWin::Message&() const { return *(const EA::UTFWin::Message*)this; }
+};
+}  // namespace UTFWinControls
+}  // namespace EA
+
+// Virtual key codes of the arrow keys.
+enum ArrowKey { kArrowKeyLeft = 0x25, kArrowKeyUp, kArrowKeyRight, kArrowKeyDown };
+
+// Moves the selection by one cell and scrolls that cell into view. With Shift the old selection stays.
 // @ 0x00972e90
-void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExtend)
+void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int key, unsigned int modifiers)
 {
-    bool ext = (bExtend & 1) != 0;
-    struct { int col, row; } cur = {0, 0};   // CellCoordinates: msg.pCur points at both
-    int vis[4] = {0, 0, 0, 0};
-    void* view = (char*)this + 0x20c;
-    VCALL1(void, view, 0xc4, vis);
-    RBNode* sel = (RBNode*)((char*)this + 0x2b4);
-    if (sel->right != sel) {                 // list not empty: start from the first selected cell
-        RBNode* first = (RBNode*)sel->left;
-        cur.col = FLD(int, first, 8);
-        cur.row = FLD(int, first, 0xc);
+    const bool isShiftDown = (modifiers & 1) != 0;
+    CellCoordinates cell = { 0, 0 };
+    EA::RectT<int> used = { 0, 0, 0, 0 };
+    GetCellUsedRange(used);
+    if (mCurrentSelection.mNode.mpNext != &mCurrentSelection.mNode) {
+        // the list stores the last selected cell behind its last node
+        cell.nColumn = ((const CellCoordinates*)(mCurrentSelection.mNode.mpPrev + 1))->nColumn;
+        cell.nRow = ((const CellCoordinates*)(mCurrentSelection.mNode.mpPrev + 1))->nRow;
     }
-    switch (vk) {
-    case 0x25:
-        if (cur.col <= 0) return;
-        cur.col--;
+
+    switch (key) {
+    case kArrowKeyLeft:
+        if (cell.nColumn <= 0)
+            return;
+        cell.nColumn--;
         break;
-    case 0x26:
-        if (cur.row <= 0) return;
-        cur.row--;
+    case kArrowKeyUp:
+        if (cell.nRow <= 0)
+            return;
+        cell.nRow--;
         break;
-    case 0x27: {
-        int t = mnColumnCount;
-        if ((t == -1 || t == 0) && (mGridFlags & 0x8000)) {
-            cur.col++;
+    case kArrowKeyRight:
+        if ((mnColumnCount != kCountUnused && mnColumnCount != 0) || !(mGridFlags & kFlagsDrawPastLastColumn)) {
+            int lastColumn = mnColumnCount;
+            if (!(mGridFlags & kFlagsDrawPastLastColumn))
+                lastColumn = used.mRight + 1;
+            --lastColumn;
+            if (cell.nColumn < lastColumn)
+                cell.nColumn++;
+            else if (mGridFlags & kFlagsDrawPastLastColumn)
+                return;
             break;
         }
-        unsigned bit = mGridFlags & 0x8000;
-        if (!bit) t = vis[2] + 1;
-        if (cur.col >= t - 1) {
-            if (bit) return;
-            break;
-        }
-        cur.col++;
+        cell.nColumn++;
         break;
-    }
-    case 0x28: {
-        int t = mnRowCount;
-        if ((t == -1 || t == 0) && (mGridFlags & 0x10000)) {
-            cur.row++;
+    case kArrowKeyDown:
+        if ((mnRowCount != kCountUnused && mnRowCount != 0) || !(mGridFlags & kFlagsDrawPastLastRow)) {
+            int lastRow = mnRowCount;
+            if (!(mGridFlags & kFlagsDrawPastLastRow))
+                lastRow = used.mBottom + 1;
+            --lastRow;
+            if (cell.nRow < lastRow)
+                cell.nRow++;
+            else if (mGridFlags & kFlagsDrawPastLastRow)
+                return;
             break;
         }
-        unsigned bit = mGridFlags & 0x10000;
-        if (!bit) t = vis[3] + 1;
-        if (cur.row >= t - 1) {
-            if (bit) return;
-            break;
-        }
-        cur.row++;
+        cell.nRow++;
         break;
-    }
     default:
         return;
     }
-    if (sel->right != sel && !ext) ((ListHead*)sel)->Clear();
-    VCALL3(void, view, 0xac, cur.col, cur.row, 1);
-    Msg msg;
-    msg.id = 0x9a1552d2;
-    msg.tmp = FLD(int, this, 0x84);
-    if (msg.tmp == 0) msg.tmp = FLD(int, this, 0x80);
-    msg.pCur = &cur.col;
-    void* win = (char*)this + 4;
-    VCALL1(void, win, 0x114, &msg);
-    switch (vk - 0x25) {
-    case 0:
-        if (cur.col < mnFirstVisibleColumn) VCALL1(void, view, 0x88, cur.col);
+
+    if (mCurrentSelection.mNode.mpNext != &mCurrentSelection.mNode && !isShiftDown)
+        ((CellList*)&mCurrentSelection)->clear();
+    AddCellToSelection(cell.nColumn, cell.nRow, true);
+
+    GridMessage message;
+    message.mType = kMessageSelectionChanged;
+    message.mWindowID = ((const GridWindowState*)this)->GetNotifyID();
+    message.mpData = &cell;
+    Notify(message);
+
+    switch (key) {
+    case kArrowKeyLeft:
+        if (cell.nColumn < mnFirstVisibleColumn)
+            ScrollToColumn(cell.nColumn);
         break;
-    case 1:
-        if (cur.row < mnFirstVisibleRow) VCALL1(void, view, 0x8c, cur.row);
+    case kArrowKeyUp:
+        if (cell.nRow < mnFirstVisibleRow)
+            ScrollToRow(cell.nRow);
         break;
-    case 2: {
-        float vc = mfVisibleColumnCount;
-        if ((float)cur.col >= (float)mnFirstVisibleColumn + vc)
-            VCALL1(void, view, 0x88, cur.col - (int)vc + 1);
+    case kArrowKeyRight:
+        if (cell.nColumn >= mnFirstVisibleColumn + mfVisibleColumnCount)
+            ScrollToColumn(cell.nColumn - (int)mfVisibleColumnCount + 1);
+        break;
+    case kArrowKeyDown:
+        if (cell.nRow >= mnFirstVisibleRow + mfVisibleRowCount)
+            ScrollToRow(cell.nRow - (int)mfVisibleRowCount + 1);
         break;
     }
-    case 3: {
-        float vr = mfVisibleRowCount;
-        if ((float)cur.row >= (float)mnFirstVisibleRow + vr)
-            VCALL1(void, view, 0x8c, cur.row - (int)vr + 1);
-        break;
-    }
-    }
-    SetScrollBarValues();
+
+    ((WinGrid_s0097_1eb0*)this)->SetScrollBarValues();
     mbRecalculateAllNeeded = true;
-    VCALL2(void, win, 0x7c, 8, 1);
+    SetFlag(8, true);
 }
 
 // @ 0x00973100
@@ -7986,28 +8012,6 @@ void* EA::UTFWinControls::CellRbtree_s0097_4c60::DoInsertValue(void** pOut, cons
             *((unsigned char*)pOut + 4) = 0;
             return pOut;
 }
-
-namespace EA {
-namespace UTFWinControls {
-struct GridWindowState {  // the members of retail's EA::UTFWin::Window this file reads
-    char pad000[0x34];
-    EA::UTFWin::IWindowMgr* mpWindowMgr;   // +0x034
-    char pad038[0x80 - 0x38];
-    unsigned int mControlID;               // +0x080
-    unsigned int mCommandID;               // +0x084
-    unsigned int GetNotifyID() const { return mCommandID ? mCommandID : mControlID; }
-};
-struct GridMessage {  // EA::UTFWin::Message as the grid fills it
-    EA::UTFWin::IWindow* mSrc;             // +0x00
-    EA::UTFWin::IWindow* mDst;             // +0x04
-    unsigned int mType;                    // +0x08
-    unsigned int mWindowID;                // +0x0c
-    unsigned int mUnused[2];               // +0x10
-    const void* mpData;                    // +0x18
-    operator const EA::UTFWin::Message&() const { return *(const EA::UTFWin::Message*)this; }
-};
-}  // namespace UTFWinControls
-}  // namespace EA
 
 // Selects cells: a click on a cell selects it, with Ctrl it switches that cell, with Shift it selects the rectangle
 // up to the cell selected last; a click on a heading selects its column or row. Tells the owner about the click, the

@@ -80,3 +80,4 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Serialize_00ff0550@GO_00ff0550@@QAEXPAX@Z  00ff0550  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Serialize_00ff0590@GO_00ff0590@@QAEXPAX@Z  00ff0590  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn27990@@YA_NPBUcScenarioResource@@H@Z  00f27990  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff2810@@YIXPAUcCityData_s00ff_21d0@@PAXPAUcCity@@H@Z  00ff2810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

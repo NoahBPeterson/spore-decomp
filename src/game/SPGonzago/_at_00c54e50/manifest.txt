@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00c54e50.cpp  ?FindNearestNoun@@YAHPAUKey_s00c5_4110@@PAX@Z  00c54e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

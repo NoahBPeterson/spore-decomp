@@ -1645,23 +1645,36 @@ __declspec(noinline) SharedRefBlock* __stdcall AllocSharedRef(const SharedRefSrc
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" int __cdecl FUN_00921580(...);
 // @ 0x01045120
 namespace SP {
 uint32_t cStarMap_s0104_4360::FindValue(uint32_t bucket, int key)
 {
-    if (bucket == 0) {
-        uint32_t* value = FindNode(key);
-        if (value)
-            return *value;
-        return 0;
+    int v_l8[2];
+    if ((int)bucket != 0) {
+        ((RBTree*)((int)this + 88))->equal_range((RBNode**)&v_l8, (uint32_t*)&bucket);
+        int t1009 = (v_l8[0]);
+        _ReadWriteBarrier();
+        int t1010 = (v_l8[1]);
+        _ReadWriteBarrier();
+        if (t1009 != t1010) {
+            do {
+                if (*(int*)((char*)t1009 + 24) != (int)key) {
+                    t1009 = (int)RBTreeIncrement((RBNode *)t1009);
+                } else {
+                    return (uint32_t)(*(int*)((char*)t1009 + 20));
+                }
+            } while (t1009 != t1010);
+        }
+    } else {
+        int t1021 = (int)((SP::cStarMap_s0104_4360*)this)->FindNode((int)key);
+        if (t1021 != 0) {
+            return (uint32_t)(*(int*)t1021);
+        }
     }
-    NodeRange_s0104_4360 range;
-    mTree.equal_range(&range, &bucket);
-    for (RBNode_s0104_4360* node = range.mpFirst; node != range.mpSecond; node = RBTreeIncrement_s0104_4360(node)) {
-        if ((int)node->mKey == key)
-            return node->mValue;
-    }
-    return 0;
+    return (uint32_t)(0);
 }
 }  // namespace SP
 
@@ -1827,30 +1840,55 @@ void Deque64<cStarRecord*>::DoPushBack_01045370(cStarRecord* const& value)
   mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
+struct il2c_vc0_s010453f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s010453f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s010453f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int, int);
+};
+struct il2c_vc3_s010453f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
 // @ 0x010453f0
 void FUN_010453f0(SeqReader* reader, Deque64<cStarRecord*>* d)
 {
-  Deque64<cStarRecord*>& q = *d;
-  DequeClear(d);
-  int32_t& count = (int32_t&)d;
-  count = 0;
-  EA::IO::IStream* handle = reader->Stream()->Handle();
-  EA::IO::ReadInt32(handle, &count, 1, 0);
-
-  for (uint32_t i = 0; i < count; ++i) {
-    cStarRecord* rec;
-    reader->ReadItem(0x3e4353b, (void**)&rec, 0);
-    cStarRecord** slot = q.mItEnd.mpCurrent;
-    cStarRecord** next = slot + 1;
-    if (next != q.mItEnd.mpEnd) {
-      q.mItEnd.mpCurrent = next;
-      if (slot != 0)
-        *slot = rec;
-    } else {
-      q.DoPushBack_01045370(rec);
+    int x8;
+    int t1004 = (int)d;
+    ((StarDeque*)t1004)->clear();
+    int t1011 = (int)reader;
+    il2c_vc0_s010453f0* __restrict rq1 = (il2c_vc0_s010453f0*)reader;
+    *(int*)&(x8) = 0;
+    int t1018 = (int)((il2c_vc1_s010453f0*)((int)rq1->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1018, (int *)(((int)((int)&x8))), 1, 0);
+    int t1025 = 0;
+    if ((unsigned int)x8 > t1025) {
+        do {
+            int x4;
+            ((il2c_vc2_s010453f0*)reader)->s10(65287483, (int)(((int)((int)&x4))), 0);
+            int t1033 = *(int*)((char*)d + 24);
+            int t1034 = t1033 + 4;
+            if (t1034 != *(int*)((char*)d + 32)) {
+                *(int*)((char*)d + 24) = t1034;
+                if (t1033 != 0) {
+                    *(int*)t1033 = (int)x4;
+                }
+            } else {
+                ((Deque64<cStarRecord*>*)d)->DoPushBack_01045370(*(cStarRecord* const*)&x4);
+            }
+            t1025 = t1025 + 1;
+        } while ((unsigned int)t1025 < x8);
     }
-  }
-  reader->End();
+    ((il2c_vc3_s010453f0*)reader)->s7();
 }
 
 // @ 0x01045490
@@ -2060,32 +2098,74 @@ void cStarMap::RemoveVisual(VEffect* object, bool destroy)
   }
 }
 
+struct il2c_vc0_s01045ae0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual unsigned __int64 s24();
+};
+struct il2c_vc1_s01045ae0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc2_s01045ae0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_00921580(...);
+struct il2c_m1_01045ae0 {
+    __forceinline void f_s01045ae0() {
+        int t1038;
+        t1038 = (int)(*(int*)((char*)this));
+        if (t1038 != (int)0) {
+            ((il2c_vc2_s01045ae0*)(t1038))->s1();
+        }
+    }
+};
 // @ 0x01045ae0
 void cStarMap::RemoveVisual(uint32_t mapKey, uint32_t keyLo, uint32_t keyHi, bool destroy)
 {
-  NodeRange range;
-  this->mObjectVisuals.equal_range(&range, &mapKey);
-  RBNode* node = range.mpFirst;
-  while (node != range.mpSecond) {
-    if (node->mValue.mpObject == 0) {
-      // fall through to erase
-    } else {
-      int64_t k = node->mValue.mpObject->GetKey();
-      int64_t want = ((int64_t)keyHi << 32) | keyLo;
-      if (k != want) {
-        node = RBTreeIncrement(node);
-        continue;
-      }
-      node->mValue.mpObject->Destroy(destroy);
+    int v_l8[2];
+    unsigned __int64 t7;
+    unsigned __int64 t8;
+    int t1003 = (int)this + 88;
+    typedef int (RBTree::*EqualRange_s01045ae0)(RBNode**, uint32_t*);
+    int t1007 = (((RBTree*)t1003)->*reinterpret_cast<EqualRange_s01045ae0>(static_cast<void (RBTree::*)(RBNode**, uint32_t*)>(&RBTree::equal_range)))((RBNode**)v_l8, (uint32_t*)&mapKey);
+    int t1010 = (v_l8[0]);
+    if (t1010 != (v_l8[1])) {
+        do {
+            if ((int)(*(int*)((char*)t1010 + 20)) != 0) {
+                int t1014 = *(int*)((char*)t1010 + 20);
+                t7 = (unsigned __int64)((il2c_vc0_s01045ae0*)t1014)->s24();
+                int t1017 = t7;
+                t8 = (unsigned __int64)(t7 >> 32);
+                int t1019 = t8;
+                int il2c_f1 = 0;
+                if (t1017 == (int)keyLo) {
+                    if (t1019 == (int)keyHi) {
+                        il2c_f1 = 1;
+                    }
+                }
+                if (il2c_f1 == 0) {
+                    t1007 = (int)RBTreeIncrement((RBNode *)t1010);
+                    t1010 = t1007;
+                    continue;
+                }
+                if ((int)(*(int*)((char*)t1010 + 20)) != 0) {
+                    int t1022 = *(int*)((char*)t1010 + 20);
+                    ((il2c_vc1_s01045ae0*)t1022)->s3((int)(unsigned char)((int)((unsigned char)destroy) != (int)((unsigned char)0)));
+                }
+            }
+            *(int*)((char*)t1003 + 20) -= 1;
+            int t1033 = (int)RBTreeIncrement((RBNode *)t1010);
+            eastl::RBTreeErase((eastl::rbtree_node_base *)t1010, (eastl::rbtree_node_base *)(((int)(t1003 + 4))));
+            il2c_m1_01045ae0* mp1 = (il2c_m1_01045ae0*)(t1010 + 20);
+            mp1->f_s01045ae0();
+            t1007 = ((int (__cdecl*)(void*))static_cast<void (__cdecl*)(void*)>(&::operator delete[]))((void*)t1010);
+            t1010 = t1033;
+        } while (t1010 != (v_l8[1]));
     }
-    this->mObjectVisuals.mnSize = this->mObjectVisuals.mnSize - 1;
-    RBNode* next = RBTreeIncrement(node);
-    RBTreeErase(node, (RBNode**)&this->mObjectVisuals.mpAnchorLeft);
-    if (node->mValue.mpObject != 0)
-      node->mValue.mpObject->Release();
-    operator_delete__(node);
-    node = next;
-  }
 }
 
 struct VEffect_01045b90 {

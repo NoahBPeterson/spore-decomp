@@ -1,0 +1,1 @@
+../src/game/SPEditors/_at_00f07e10.cpp  ?CanOpenProgressPanel@@YA_NPAUWnd_s00f07e10@@@Z  00f07e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

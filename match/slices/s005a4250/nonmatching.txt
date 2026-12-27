@@ -1,1 +1,0 @@
-005a4800  297  cSPEditorColorPicker::SetArea: complete; Property::GetFloat is inlined in the original loop

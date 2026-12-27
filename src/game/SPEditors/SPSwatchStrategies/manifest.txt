@@ -131,4 +131,5 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitAdditionalModels@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitStaticEffects@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?ShrinkTransformVector@TransformVec@SP@@QAEXXZ  005f5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ??0cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAE@XZ  005f6bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Migrated_00ece4d0@@YI_NPADHHPAXH@Z  00ece4d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

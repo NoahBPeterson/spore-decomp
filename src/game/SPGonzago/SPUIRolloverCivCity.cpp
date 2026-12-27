@@ -2272,26 +2272,25 @@ void SortEvents(uint32_t* pFirst, uint32_t* pLast, RelMap less)
     void RelationshipInsertionSort(uint32_t*, uint32_t*, RelMap); // 0x00e2cd70
     void RelationshipInsertionSortTail(uint32_t*, uint32_t*, RelMap); // 0x00e2ce30
 
-    if (pFirst == pLast)
-        return;
-
-    struct Depth {
-        static __forceinline int32_t Limit(int32_t length) {
-            int32_t depth = 0;
-            while (length) {
-                length >>= 1;
-                ++depth;
+    if (pFirst != pLast) {
+        struct Depth {
+            static int32_t Limit(int32_t length) {
+                int32_t depth = 0;
+                while (length) {
+                    length >>= 1;
+                    ++depth;
+                }
+                return depth * 2 - 2;
             }
-            return depth * 2 - 2;
+        };
+        RelationshipIntrosortLoop(pFirst, pLast, Depth::Limit(pLast - pFirst), less);
+        int32_t nLength = (int32_t)(pLast - pFirst);
+        if (nLength > 0x1c) {
+            RelationshipInsertionSort(pFirst, pFirst + 0x1c, less);
+            RelationshipInsertionSortTail(pFirst + 0x1c, pLast, less);
+        } else {
+            RelationshipInsertionSort(pFirst, pLast, less);
         }
-    };
-    RelationshipIntrosortLoop(pFirst, pLast, Depth::Limit(pLast - pFirst), less);
-    int32_t nLength = (int32_t)(pLast - pFirst);
-    if (nLength > 0x1c) {
-        RelationshipInsertionSort(pFirst, pFirst + 0x1c, less);
-        RelationshipInsertionSortTail(pFirst + 0x1c, pLast, less);
-    } else {
-        RelationshipInsertionSort(pFirst, pLast, less);
     }
 }
 

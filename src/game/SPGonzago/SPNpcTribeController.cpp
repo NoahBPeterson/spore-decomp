@@ -589,7 +589,6 @@ public:
     cNpcTribeController();                                // 0x00cc5a70
     void PurgeTimersAndSerialize(void* pStream);          // 0x00cc5700
     void Reset();                                         // 0x00cc5b50
-    void CollectResourceKeys(cSPVectorKeys* pOut);        // 0x00cc5bc0
     const wchar_t* GetStatString(int type);              // 0x00cc6f50
     void RebuildResourceObjects(int unused);             // 0x00cc6fc0
 
@@ -1485,9 +1484,39 @@ void __declspec(noinline) SerializeTimerMap(cSerializer* pSerializer, cTimerMap*
     ((il2c_vc6_s00cc54f0*)pSerializer)->s7();
 }
 
+extern "C" char g_013eb938[];
+extern "C" char g_013ec458[];
+extern "C" char g_01476894[];
+extern "C" char g_014768b8[];
+extern "C" char g_014768d4[];
+extern "C" char g_014768f8[];
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void FUN_00b5b690(int v);                  // SPGonzago/SPGonzagoSimulator.cpp
+
+// The destructor body. cNpcTribeController above does not have retail's base-class layout, so the members are
+// reached by their retail offsets.
 // @ 0x00cc5610
-cNpcTribeController::~cNpcTribeController()
+void __fastcall DestroyNpcTribeController_00cc5610(char* self)
 {
+    *(void**)self = g_014768f8;
+    *(void**)(self + 8) = g_014768d4;
+    ((cSpVector<void*>*)(self + 0xd0))->~cSpVector();      // mResourceObjects
+    ((cSpVector<cVector3>*)(self + 0x7c))->~cSpVector();   // mHerdPoints
+    ((cTimerMap*)(self + 0x60))->~cTimerMap();
+    wchar_t* pString = *(wchar_t**)(self + 0x50);          // mStatusString
+    if ((int)((*(int*)(self + 0x58) - (int)pString) & ~1) > 2 && pString)
+        operator delete[](pString);
+    ((cGonzagoTimer*)(self + 0x30))->~cGonzagoTimer();
+    ((cGonzagoTimer*)(self + 0x10))->~cGonzagoTimer();
+    *(void**)self = g_014768b8;
+    *(void**)(self + 8) = g_01476894;
+    FUN_00b5b690((int)self);
+    if (g_pSimSingleton_0169b054 == (cNpcTribeController*)self)
+        g_pSimSingleton_0169b054 = 0;
+    *(void**)self = g_013ec458;
+    _ReadWriteBarrier();
+    *(void**)(self + 8) = g_013eb938;
 }
 
 // @ 0x00cc5700
@@ -1676,33 +1705,75 @@ void __declspec(noinline) cNpcTribeController::Reset()
 }
 
 // @ 0x00cc5bc0
-void __declspec(noinline) cNpcTribeController::CollectResourceKeys(cSPVectorKeys* pOut)
+void __fastcall CollectResourceKeys_00cc5bc0(char* self, int, int pOut)
 {
-    SP::cSPEditorSpeciesManager* pManager = SP::GetSpeciesManagerInstance();
-    void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)pManager)->GetAvatarProfile();
-
-    uint32_t nCount = (uint32_t)(pOut->mpEnd - pOut->mpBegin)
-                    + (uint32_t)(mResourceObjects.mpEnd - mResourceObjects.mpBegin);
-    pOut->Reserve(nCount);
-
-    for (void** ppObject = mResourceObjects.mpBegin;
-         ppObject != mResourceObjects.mpEnd; ++ppObject)
-    {
-        cGameObject* pObject = (cGameObject*)*ppObject;
-        if (!pObject || pObject == pAvatarProfile)
-            continue;
-
-        if (pOut->mpEnd < pOut->mpCapacity)
-        {
-            cResourceKey* pKey = pOut->mpEnd;
-            pOut->mpEnd = pKey + 1;
-            if (pKey)
-                *pKey = pObject->mKey;
-        }
-        else
-        {
-            pOut->DoInsertKey(pOut->mpEnd, pObject->mKey);
-        }
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1022;
+    int t1024;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    t1005 = (int)self;
+    t1006 = (int)SP::GetSpeciesManagerInstance();
+    t1009 = (int)(t1006);
+    t1010 = (int)(int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)t1009)->GetAvatarProfile();
+    t1014 = (int)(*(int*)((char*)((int)(pOut)) + 4));
+    t1015 = (int)(t1014 - (int)*(int*)((char*)((int)(pOut))));
+    t1016 = (int)(*(int*)((char*)(t1005) + 212));
+    t1017 = (int)(t1016 - (int)*(int*)((char*)(t1005) + 208));
+    t1018 = (int)(t1010);
+    t1022 = (int)(t1015 / (int)12);
+    t1024 = (int)(t1017 >> (int)2);
+    t1026 = (int)(t1024 + t1022);
+    t1027 = (int)(t1026);
+    t1028 = (int)((int)(pOut));
+    ((cSPVectorKeys*)t1028)->Reserve((uint32_t)t1027);
+    t1032 = (int)(*(int*)((char*)(t1005) + 208));
+    t1033 = (int)(*(int*)((char*)(t1005) + 212));
+    if (t1032 != t1033) {
+        do {
+            t1034 = (int)(*(int*)((char*)(t1032)));
+            if (t1034 != (int)0) {
+                if (t1034 != t1018) {
+                    t1035 = (int)(t1034 + (int)1284);
+                    t1036 = (int)(*(int*)((char*)((int)(pOut)) + 4));
+                    if ((unsigned int)(t1036) < (unsigned int)*(int*)((char*)((int)(pOut)) + 8)) {
+                        t1037 = (int)(t1036 + (int)12);
+                        *(int*)((char*)((int)(pOut)) + 4) = (int)(t1037);
+                        if (t1036 != (int)0) {
+                            t1038 = (int)(*(int*)((char*)(t1035)));
+                            *(int*)((char*)(t1036)) = (int)(t1038);
+                            t1039 = (int)(*(int*)((char*)(t1035) + 4));
+                            *(int*)((char*)(t1036) + 4) = (int)(t1039);
+                            t1040 = (int)(*(int*)((char*)(t1035) + 8));
+                            *(int*)((char*)(t1036) + 8) = (int)(t1040);
+                        }
+                    } else {
+                        t1041 = (int)((int)(pOut));
+                        ((KeyVector*)t1041)->DoInsertValue((EA::ResourceMan::Key*)t1036, *(const EA::ResourceMan::Key*)t1035);
+                    }
+                }
+            }
+            t1032 = (int)(t1032 + (int)4);
+        } while (t1032 != t1033);
     }
 }
 
@@ -1784,19 +1855,23 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
     return *(cGonzagoTimer*)t1008;
 }
 
+extern "C" unsigned char g_018c6d19[];
+struct C_00b21340_s00cc5f80 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00cc5f80
 void __declspec(noinline) ValidateAllTribes()
 {
-    SP::NounManager()->GetPlayerTribe();
-
-    cGameDataVector* pVector = ((cGameNounManager*)SP::NounManager())->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accbb0,
-        (void*)0x00b1e500, (const char*)0x018c6d19);
-
-    uint32_t* pBegin = pVector->mpBegin;
-    uint32_t nCount = (uint32_t)(pVector->mpEnd - pBegin);
-    for (uint32_t i = 0; i < nCount; ++i)
-        ValidateHerdLocationsForTribe((cTribe*)pBegin[i]);
+    ((SP::cGameNounManager*)(int)SP::NounManager())->GetPlayerTribe();
+    int t1014 = (int)SP::NounManager();
+    int t1015 = (int)((C_00b21340_s00cc5f80*)t1014)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00accbb0, (unsigned int)&FUN_00b1e500, (unsigned int)g_018c6d19);
+    int t1021 = t1015 + 4;
+    int t1022 = (*(int*)((char*)t1021 + 4) - *(int*)t1021) >> 2;
+    int t1023 = 0;
+    if ((unsigned int)t1022 > 0) {
+        do {
+            t1015 = (int)((int (__cdecl*)(...))&ValidateHerdLocationsForTribe)((unsigned int)*(int*)((char*)*(int*)t1021 + t1023*4));
+            t1023 = t1023 + 1;
+        } while ((unsigned int)t1023 < t1022);
+    }
 }
 
 // @ 0x00cc5fe0

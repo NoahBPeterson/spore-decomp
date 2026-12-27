@@ -5,3 +5,7 @@
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcHGPhaseZH@@YAPBMMPBMHPAM@Z  00784330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcHGPhaseZHAdd@@YAPBMMPBMHPAM@Z  007843a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SP_AddGroundBounce  00784420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcAtmosphereZH@@YAXHPBMHPAX@Z  00796420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?ApplyDiffuseReflection@@YAXHABVVector4@vpu@math@rw@@0PAV1234@@Z  00783b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?SP_MultiplySH@@YAXHPBX0PAXPBUSHTriple@@@Z  00783cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _AddSphereLighting  007961d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

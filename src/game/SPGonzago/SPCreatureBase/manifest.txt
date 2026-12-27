@@ -275,6 +275,8 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ManageSpeedBoost@SP@@YA_NPAUSPThing@1@@Z  00c11090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ApplyDamageOverTime@SP@@YA_NPAUSPThing@1@@Z  00c110e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Assign@cGoalVector@@QAEAAU1@ABU1@@Z  00c1b790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?Execute@C_s00c0_bd70@@QAEX_NABHAAH2@Z  00c0c630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?GetBodyPartPositionAndOrientation@cSPCreatureBase@SP@@QBE_NAAUcSPVector3@@AAUcSPQuaternion@@I_N@Z  00c11b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c06630@@YAXPAPAX00USortKey_s00c06630@@@Z  00c06630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Ctor@CCAnimal@@QAEHXZ  00c06800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffectByIndex@CreatureBase_s00c1_4350@@QAEPAXHII@Z  00c14f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -646,23 +646,32 @@ extern "C" void* GetDefaultAllocatorX();
 struct OSGlobalNode;
 bool ReleaseOSGlobal(OSGlobalNode *);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0143a094[];
+struct C_0093bd50_s00900990 { void FUN_0093bd50(unsigned int); };
 // @ 0x00900990
 XmlReader::XmlReader(void* pAllocator)
 {
-    XmlReader* t = this;
-    t->vftable = (void**)&g_vtblXmlReader;
-    t->mResultCode = 0;
-    t->mAllocatorContextName = 0;
-    if (pAllocator == 0)
-        pAllocator = EA::Trace::GetDefaultAllocatorX();
-    t->mAllocatorContextAlloc = (int)pAllocator;
-    ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Construct(0, 0xffffffff, 0, 0, 0);
-    t->mpInputStream = 0;
-    t->mpFirstToken = 0;
-    t->mpLastToken = 0;
-    t->mpCurrentToken = 0;
-    t->mpSourcePath = 0;
-    ((MemoryStream_s0090_0410*)t->mMemoryStream)->FUN_0093bd50(0);
+    int t1003 = (int)this;
+    int t1005 = 0;
+    *(int*)t1003 = (int)g_0143a094;
+    *(int*)((char*)t1003 + 4) = t1005;
+    int* hs_p1 = (int*)((char*)t1003 + 8);
+    *hs_p1 = t1005;
+    if ((*(int*)&pAllocator) == t1005) {
+        (*(int*)&pAllocator) = (int)GetDefaultAllocatorX();
+    }
+    *(int*)((char*)t1003 + 12) = (int)((*(int*)&pAllocator));
+    ((EA::Allocator::LinearAllocator*)(t1003 + 16))->EA::Allocator::LinearAllocator::LinearAllocator((void*)t1005, (unsigned int)(-1), (void* (*)(unsigned int, unsigned int*, void*))t1005, (void (*)(void*, void*))t1005, (void*)t1005);
+    *(int*)((char*)t1003 + 52) = t1005;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1003 + 56) = t1005;
+    *(int*)((char*)t1003 + 60) = t1005;
+    *(int*)((char*)t1003 + 64) = t1005;
+    *(int*)((char*)t1003 + 68) = t1005;
+    ((C_0093bd50_s00900990*)(((int)(t1003 + 72))))->FUN_0093bd50(t1005);
+    int t1017 = t1003;
 }
 
 // @ 0x009009e0
@@ -1150,16 +1159,31 @@ bool cScreen::FUN_00f46d60(int a1, int* msg) {
     return false;
 }
 
+struct R_s00f46dd0 {
+    static unsigned char g_0148d69c[];
+    static unsigned char g_0148d6ac[];
+};
+struct il2c_vc0_s00f46dd0 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ec458[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00f46dd0 { virtual void f(); int m0; __forceinline il2c_bc0_s00f46dd0(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x00f46dd0
 void* cScreen::FUN_00f46dd0() {
-    *(void**)((char*)this + 4) = (void*)g_13ec458;
-    *(void**)((char*)this + 8) = 0;
-    *(void**)((char*)this + 0) = (void*)g_0148d6ac;
-    *(void**)((char*)this + 4) = (void*)g_0148d69c;
-    FrameAt(this, 0xc)->cXHTMLFrameSet::cXHTMLFrameSet((cXHTMLFrameSet::FrameFactoryFn)(void*)FUN_00623f40);
-    mpWindow70 = 0; mpFrame74 = 0; mpFrame78 = 0; mpFrame7c = 0;
-    (*(FnP)Vslot(FrameAt(this, 0xc), 0))(FrameAt(this, 0xc));
-    return this;
+    int t1003 = (int)this;
+    ((il2c_bc0_s00f46dd0*)((char*)t1003 + 4))->il2c_bc0_s00f46dd0::il2c_bc0_s00f46dd0(0);
+    int t1006 = t1003 + 12;
+    *(int*)t1003 = (int)((int)R_s00f46dd0::g_0148d6ac);
+    *(int*)((char*)t1003 + 4) = (int)((int)R_s00f46dd0::g_0148d69c);
+    ((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->EA::UTFWinExtras::cXHTMLFrameSet::cXHTMLFrameSet((EA::UTFWinExtras::cXHTMLFrameSet::FrameFactoryFn)(void*)FUN_00623f40);
+    *(int*)((char*)t1003 + 112) = 0;
+    *(int*)((char*)t1003 + 116) = 0;
+    *(int*)((char*)t1003 + 120) = 0;
+    *(int*)((char*)t1003 + 124) = 0;
+    ((il2c_vc0_s00f46dd0*)t1006)->s0();
+    return (void*)t1003;
 }
 
 // @ 0x00f46e30

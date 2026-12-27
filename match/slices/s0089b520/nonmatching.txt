@@ -1,3 +1,2 @@
-0089b520 691 Typesetter shaping driver (FUN_0089b520): complete; run-splitting loops and RunInfo push_back schedule differ
 0089ba90 168 vector<uint32,EASTLCoreAllocator>::operator=: complete; register allocation / load order differ; difftest WEAK (196 valid, 39.4% coverage, many inputs discarded at memcpy; no difference); body moved into force-inlined cvec::DoAssign so this wrapper carries it
 0089bc80 159 vector<uint16,EASTLCoreAllocator>::operator=: complete; register allocation / load order differ; difftest WEAK (177 valid, 40.2% coverage, many inputs discarded at memcpy; no difference); body moved into force-inlined cvec::DoAssign so this wrapper carries it

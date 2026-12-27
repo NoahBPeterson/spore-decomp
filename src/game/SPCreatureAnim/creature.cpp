@@ -2094,7 +2094,7 @@ struct Solver {
     void  SortRange(int* a, int* b);
     void  SortFlaggedRuns();
     void  ShutdownAnims();
-    void  UpdateAvgSegLen();
+    static void UpdateAvgSegLen(Solver* self);
     void  BuildOrderPairs();
     float SegmentLengthSum2(Bone* b);
 };
@@ -2352,7 +2352,6 @@ void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x00
 float FUN_009b39e0(float angle);                                          // 0x009b39e0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl FUN_009d0460(void* out, float a);                          // 0x009d0460
-void  __cdecl FUN_009d0a40(void* out, void* obj);                        // 0x009d0a40
 int   __cdecl GetPoliticalID(void* g);                                   // 0x0097e850
 __forceinline float GetFootprintRadius(void* o) { return ((C_00c37030*)o)->Get(); }                               // 0x00c37030
 void __cdecl FUN_009b95d0(void* a, int b, int c, float d);
@@ -2643,7 +2642,7 @@ nSPCreatureAnim::Transform30_s009b_3e40* CopyTransform30Guarded(nSPCreatureAnim:
 nSPCreatureAnim::Transform30_s009b_3e40* CopyTransform30Backward(nSPCreatureAnim::Transform30_s009b_3e40* first, nSPCreatureAnim::Transform30_s009b_3e40* last, nSPCreatureAnim::Transform30_s009b_3e40* result);
 nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesGuarded(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result);
 nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesBackward(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result);
-void CopyXform12Guarded(nSPCreatureAnim::xform12* first, nSPCreatureAnim::xform12* last, nSPCreatureAnim::xform12* result);
+nSPCreatureAnim::xform12* CopyXform12Guarded(nSPCreatureAnim::xform12* first, nSPCreatureAnim::xform12* last, nSPCreatureAnim::xform12* result);
 void FillXform12(nSPCreatureAnim::xform12* dest, uint32_t n, const nSPCreatureAnim::xform12* value);
 nSPCreatureAnim::bone_xform_s009b_3e40* CopyBoneXformsBackward(nSPCreatureAnim::bone_xform_s009b_3e40* first, nSPCreatureAnim::bone_xform_s009b_3e40* last, nSPCreatureAnim::bone_xform_s009b_3e40* result);
 void FillBoneXforms(nSPCreatureAnim::bone_xform_s009b_3e40* first, nSPCreatureAnim::bone_xform_s009b_3e40* last, const nSPCreatureAnim::bone_xform_s009b_3e40* value);
@@ -2724,7 +2723,7 @@ struct HTable {
     float growthFactor;                 // 0x14
     void* freeList;                     // 0x18
 
-    void DoInsertValue(void** out, void* key, u32_s009c_0f60* value, char reuse);   // 009c1560
+    struct InsertedNode_s009c1560 DoInsertValue(void* key, u32_s009c_0f60* value, char reuse);   // 009c1560
 };
 extern "C" void fixed_pool_base_init(void* pool, void* begin, u32_s009c_0f60 size,
                                      u32_s009c_0f60 nodeSize, u32_s009c_0f60 alignment, u32_s009c_0f60 flags);
@@ -3688,8 +3687,23 @@ void __cdecl FUN_009b3bc0(int obj)
 }  // namespace nSPCreatureAnim
 
 // @ 0x009b3c10
-void __fastcall FUN_009b3c10(void* self)
-{ (void)self; }
+float __cdecl WrapAngle(float value, float period)
+{
+    float v = value;
+    float p = period;
+    float half = p * 0.5f;
+    if (v > half) {
+        int n = (int)((half + v) / p);
+        return value - n * period;
+    }
+    float h = half;
+    float neg = -h;
+    if (neg >= v) {
+        int n = (int)((v - half) / p);
+        return value - n * period;
+    }
+    return value;
+}
 
 // @ 0x009b3c80
 namespace nSPCreatureAnim {
@@ -3943,10 +3957,35 @@ __declspec(noinline) nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigg
 }
 
 // @ 0x009b4910
-__declspec(noinline) void CopyXform12Guarded(nSPCreatureAnim::xform12* first, nSPCreatureAnim::xform12* last, nSPCreatureAnim::xform12* result)
+__declspec(noinline) nSPCreatureAnim::xform12* CopyXform12Guarded(nSPCreatureAnim::xform12* first, nSPCreatureAnim::xform12* last, nSPCreatureAnim::xform12* result)
 {
-    for (; first != last; ++first, ++result)
-        if (result) *result = *first;
+    int& src = *(int*)&first;
+    int& dst = *(int*)&result;
+    if (src != (int)last) {
+        int dstHigh = dst + 44;
+        int srcHigh = src + 44;
+        do {
+            if (dst != 0) {
+                *(float*)dst = *(float*)src;
+                *(float*)(dstHigh - 32) = *(float*)(srcHigh - 32);
+                *(float*)(dstHigh - 20) = *(float*)(srcHigh - 20);
+                *(float*)(dstHigh - 40) = *(float*)(srcHigh - 40);
+                *(float*)(dstHigh - 28) = *(float*)(srcHigh - 28);
+                *(float*)(dstHigh - 16) = *(float*)(srcHigh - 16);
+                *(float*)(dstHigh - 36) = *(float*)(srcHigh - 36);
+                *(float*)(dstHigh - 24) = *(float*)(srcHigh - 24);
+                *(float*)(dstHigh - 12) = *(float*)(srcHigh - 12);
+                *(float*)(dstHigh - 8) = *(float*)(srcHigh - 8);
+                *(float*)(dstHigh - 4) = *(float*)(srcHigh - 4);
+                *(float*)dstHigh = *(float*)srcHigh;
+            }
+            src += 48;
+            srcHigh += 48;
+            dst += 48;
+            dstHigh += 48;
+        } while (src != (int)last);
+    }
+    return (nSPCreatureAnim::xform12*)dst;
 }
 
 // @ 0x009b4990
@@ -4614,22 +4653,27 @@ void Bone_IntegrateVelocity(unsigned int* p, float dt, float* accel, float* quat
     *flag |= (unsigned char)(2 << ((idx * 2) & 7));
 }
 
+extern "C" int __cdecl FUN_009f9ce0(int layout);                    // jiggles.cpp
 // @ 0x009b5c50
-void nSPCreatureAnim::Solver::UpdateAvgSegLen()
+void nSPCreatureAnim::Solver::UpdateAvgSegLen(Solver* self)
 {
-    Solver* self = this;
-    int n = (int)((char*)self->mBonesEnd - (char*)self->mBones) / 0x468;
-    if (0 < n) {
+    int count = (*(int*)((char*)self + 904) - (int)*(int*)((char*)self + 900)) / 1128;
+    if (count > 0) {
         int off = 0;
+        int n = count;
         do {
-            Solver* b = (Solver*)((char*)self->mBones + off);
-            b->mAvgSegLen = (float)animLayoutScale((AnimLayout*)b);
-            if (gAutoJiggleDisabled == 0)
-                b->mJiggle = nSPCreatureAnim_ShouldJiggle(b) ? 1 : 0;
-            if (b->mSizeA <= 0.001f && b->mSizeA != 0.001f)
-                b->mJiggle = 0;
-            off += 0x468;
-            --n;
+            int bone = *(int*)((char*)self + 900) + off;
+            *(float*)((char*)bone + 884) = (float)animLayoutScale((AnimLayout*)bone);
+            if (gAutoJiggleDisabled == 0) {
+                int jiggle = FUN_009f9ce0(bone);
+                *(unsigned char*)((char*)bone + 880) = (unsigned char)jiggle;
+            }
+            float minLen = 0.001f;
+            if (minLen > *(float*)((char*)bone + 872)) {
+                *(unsigned char*)((char*)bone + 880) = 0;
+            }
+            off += 1128;
+            n -= 1;
         } while (n != 0);
     }
 }
@@ -4927,30 +4971,87 @@ __declspec(noinline) CA::Vec3* CA::Creature::workspace_origin_for(CA::Vec3* out,
   return out;
 }
 
+template <class HsT> __forceinline HsT& hs_bind_s009b6360(HsT& x) { HsT& r = x; return r; }
 // @ 0x009b6360
 void CA::Creature::update_part_states()
 {
-  CA::u32 count = (CA::u32)(mpBonesEnd - mpBonesBegin);
-  if (count == 0)
-    return;
-
-  CA::u32 off = 0;
-  for (CA::u32 i = 0; i < count; ++i) {
-    CA::BoneMesh* bm = (CA::BoneMesh*)((char*)mpBonesBegin + off);
-    CA::CreaturePart* part = (CA::CreaturePart*)bm->mpShape;
-    if (part->m150 & 4) {
-      CA::Vec3 local;
-      local.x = part->mA.x * m70;
-      local.y = part->mA.y * m70;
-      local.z = part->mA.z * m70;
-      CA::u32 id = mPool.addPart(this, &local, &part->mB);
-      m1640 = id + 1;
-      CA::BoneRecord* rec = (CA::BoneRecord*)((char*)*mPool.storage() + id * 0x108);
-      rec->mIndex = i;
-      rec->finish();
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1012;
+    int v_l16;
+    int t1013;
+    int t11;
+    int t1016;
+    int t1017;
+    int t1007;
+    unsigned char t2;
+    float t1018;
+    float t1019;
+    float t1020;
+    float t1021;
+    int t1022;
+    int t1023;
+    int v_l12[3];
+    int t1024;
+    float t1025;
+    float t1026;
+    float t1027;
+    int t1028;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t1039;
+    int t1040;
+    t1003 = (int)((int)(this));
+    t1004 = (int)(*(int*)((char*)(t1003) + 744));
+    t1005 = (int)(t1004 - (int)*(int*)((char*)(t1003) + 740));
+    t1012 = (int)(t1005 / (int)700);
+    v_l16 = (int)(t1012);
+    t1013 = (int)((int)0);
+    if (t1012 != (int)0) {
+        t11 = (int)(t1013);
+        do {
+            t1016 = (int)(*(int*)((char*)(t1003) + 740));
+            t1017 = (int)(t1016 + t11);
+            t1007 = (int)(*(int*)((char*)(hs_bind_s009b6360(t1017))));
+            t2 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1007) + 336) & (unsigned char)4);
+            if (t2 != (unsigned char)0) {
+                t1018 = (float)(*(float*)((char*)(t1007) + 272));
+                t1019 = (float)(*(float*)((char*)(t1007) + 276));
+                t1020 = (float)(*(float*)((char*)(t1007) + 268));
+                t1021 = (float)(*(float*)((char*)(t1003) + 112));
+                t1022 = (int)(t1007 + (int)280);
+                t1023 = (int)((int)&v_l12);
+                t1024 = (int)(t1003 + (int)5560);
+                t1025 = (float)(t1018 * t1021);
+                t1026 = (float)(t1019 * t1021);
+                t1027 = (float)(t1020 * t1021);
+                t1028 = (int)(t1024);
+                *(float*)&v_l12[0] = (float)(t1027);
+                (*(float*)&v_l12[1]) = (float)(t1025);
+                (*(float*)&v_l12[2]) = (float)(t1026);
+                t1029 = (int)((nSPCreatureAnim::TOwner*)t1028)->AddElem((void*)t1003, (const nSPCreatureAnim::GaitVector3*)t1023, (const nSPCreatureAnim::GaitVector4*)t1022);
+                t1032 = (int)(t1029);
+                t1033 = (int)(t1032 + (int)1);
+                *(int*)((char*)(t1003) + 5696) = (int)(t1033);
+                t1034 = (int)(t1024);
+                t1035 = (int)((SP::cTerrainSphere*)t1034)->GetConfigPtr();
+                t1038 = (int)(t1032 * (int)264);
+                t1039 = (int)(t1038 + (int)*(int*)((char*)(t1035)));
+                t1040 = (int)(t1039);
+                *(int*)((char*)(t1040) + 88) = (int)(t1013);
+                ((nSPCreatureAnim::RetailDynamicsFoot*)t1040)->UpdateStance();
+                t1012 = (int)(v_l16);
+            }
+            t11 = (int)(t11 + (int)700);
+            t1013 = (int)(t1013 + (int)1);
+        } while ((unsigned int)(t1013) < (unsigned int)(t1012));
     }
-    off += 0x2bc;
-  }
+    return;
 }
 
 // Every caller in retail pushes an eighth argument (0), which the function does not read.
@@ -5430,33 +5531,80 @@ void __fastcall FUN_009b83b0(int param_1, int dummy, float param_2)
 }
 
 // @ 0x009b8650
-void __fastcall FUN_009b8650(int param_1, int dummy, float param_2)
+int __fastcall FUN_009b8650(int self, int dummy, float a4)
 {
-    (void)dummy;
-    param_2 = param_2 - *(float*)(*(int*)(param_1 + 0x2e4) + 0x48);
-    if (1e-06f < param_2) {
-        *(float*)(*(int*)(param_1 + 0x2e4) + 0x4c) = param_2;
-        int* piVar2 = GetPoliticalID(param_1 + 0x15b8);
-        int iVar1 = (piVar2[1] - *piVar2) / 0x104;
-        int ebp = 0;
-        while (iVar1 != 0) {
-            int esi = *GetPoliticalID(param_1 + 0x15b8) + ebp;
-            int* piVar2b = ((C_00ff3ba0*)esi)->Get();
-            int iVar3 = (piVar2b[1] - *piVar2b) / 0x38;
-            if (iVar3 != 0) {
-                int iVar4 = 0;
-                do {
-                    piVar2b = ((C_00ff3ba0*)esi)->Get();
-                    int* p = (int*)(iVar4 + *piVar2b);
-                    iVar4 = iVar4 + 0x38;
-                    iVar3 = iVar3 + -1;
-                    *(float*)(*p + 0x4c) = param_2;
-                } while (iVar3 != 0);
-            }
-            ebp = ebp + 0x104;
-            iVar1 = iVar1 + -1;
+    int t1001;
+    float t1002;
+    float t1003;
+    float v_l8;
+    int t1005;
+    int t1006;
+    int v_l4;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1047;
+    float t1048;
+    t1001 = (int)(*(int*)((char*)(self) + 740));
+    t1002 = (float)((float)(a4));
+    t1003 = (float)(t1002 - (float)*(float*)((char*)(t1001) + 72));
+    v_l8 = (float)(t1003);
+    if (t1003 > (float)(1.0e-6f)) {
+        t1005 = (int)(self + (int)5560);
+        t1006 = (int)(t1005);
+        *(float*)((char*)(t1001) + 76) = (float)(t1003);
+        v_l4 = (int)(t1005);
+        t1007 = (int)GetPoliticalID(t1006);
+        t1010 = (int)(*(int*)((char*)(t1007) + 4));
+        t1011 = (int)(t1010 - (int)*(int*)((char*)(t1007)));
+        t1001 = (int)(t1011 / (int)260);
+        if (t1001 != (int)0) {
+            t1021 = (int)((int)0);
+            *(int*)&(a4) = (int)(t1001);
+            do {
+                t1022 = (int)(t1005);
+                t1023 = (int)GetPoliticalID(t1022);
+                t1026 = (int)(*(int*)((char*)(t1023)));
+                t1027 = (int)(t1026 + t1021);
+                t1028 = (int)(t1027);
+                t1029 = (int)((C_00ff3ba0*)(t1028))->Get();
+                t1032 = (int)(*(int*)((char*)(t1029) + 4));
+                t1033 = (int)(t1032 - (int)*(int*)((char*)(t1029)));
+                t1001 = (int)(t1033 / (int)56);
+                if (t1001 != (int)0) {
+                    t1041 = (int)((int)0);
+                    t1042 = (int)(t1001);
+                    do {
+                        t1043 = (int)(t1027);
+                        t1044 = (int)((C_00ff3ba0*)(t1043))->Get();
+                        t1001 = (int)(*(int*)((char*)(t1044)));
+                        t1047 = (int)(*(int*)((char*)(t1041) + t1001));
+                        t1048 = (float)(v_l8);
+                        t1041 = (int)(t1041 + (int)56);
+                        t1042 = (int)(t1042 - (int)1);
+                        *(float*)((char*)(t1047) + 76) = (float)(t1048);
+                    } while (t1042 != (int)0);
+                    t1005 = (int)(v_l4);
+                }
+                t1021 = (int)(t1021 + (int)260);
+                *(int*)&(a4) = (int)((int)(*(int*)&a4) - (int)1);
+            } while ((int)(*(int*)&a4) != (int)0);
         }
     }
+    return t1001;
 }
 
 // The three speed-limit helpers take this and the elapsed time (defined above as __fastcall with a dead edx).
@@ -5479,7 +5627,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8720(float para
     if (*(char*)(*(int*)this + 0x3f4) != 0) {
         CallSpeedLimit_s009b8720(this, ::FUN_009b83b0, param_2);
     } else {
-        CallSpeedLimit_s009b8720(this, ::FUN_009b8650, param_2);
+        CallSpeedLimit_s009b8720(this, (void (__fastcall*)(int, int, float))&::FUN_009b8650, param_2);
     }
 }
 
@@ -5557,24 +5705,31 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8760(float para
     flag_261 = result;
 }
 
+struct C_009d3b50_s009b8d50 { void FUN_009d3b50(float); };
+struct C_009d6700_s009b8d50 { int FUN_009d6700(float); };
 // @ 0x009b8d50
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8d50(float param_2)
 {
-    if (1e-06f < param_2) {
-        float local_c = accum_1660;
-        float uVar1 = accum_166c;
-        float local_8 = accum_1664;
-        float local_4 = accum_1668;
-        ::FUN_009b7da0((int)this, 0, param_2);
-        ((nSPCreatureAnim::dynamics_walking*)&anim_15b8)->UpdateVelocities(*(const checkerlib::vector_3*)&accum_1660, accum_166c);
-        FUN_009b7c00(param_2, &local_c, uVar1);
+    int v_l12[3];
+    int t1004 = (int)this;
+    if ((float)param_2 > (float)(1.0e-6f)) {
+        int t1006 = t1004 + 5728;
+        float v_l16 = (float)(*(float*)((char*)t1004 + 5740));
+        (*(float*)&v_l12[0]) = (float)(*(float*)&pad_1600);
+        (*(float*)&v_l12[1]) = *(float*)((char*)t1006 + 4);
+        (*(float*)&v_l12[2]) = *(float*)((char*)t1006 + 8);
+        ((void(__thiscall*)(void*, float))&::FUN_009b7da0)(this, (float)param_2);
+        ((nSPCreatureAnim::dynamics_walking*)(t1004 + 5560))->UpdateVelocities(*(checkerlib::vector_3 const*)t1006, (float)(*(float*)((char*)t1004 + 5740)));
+        ((nSPCreatureAnim::creature_instance_data_s009b_8720*)t1004)->FUN_009b7c00((float)((float)param_2), (float *)((unsigned int)&v_l12), (float)v_l16);
     }
-    anim_15b8.FUN_009d3f70((Obj2*)this);
-    ((nSPCreatureAnim::dynamics_walking*)&anim_15b8)->WidenTrackWidth();
-    float f = gait_2f8.FUN_009dbd50();
-    f = anim_15b8.FUN_009d3a20((Obj2*)this, f, (int)&root_1670, root_167c);
-    anim_15b8.FUN_009d3b50(f);
-    anim_15b8.FUN_009d6700(param_2);
+    int t1021 = t1004 + 5560;
+    ((::GaitState*)t1021)->FUN_009d3f70((::Obj2*)t1004);
+    ((nSPCreatureAnim::dynamics_walking*)t1021)->WidenTrackWidth();
+    float t15 = (float)((nSPCreatureAnim::gait_record*)(t1004 + 760))->CalcGaitStepLength();
+    int t1034 = t1004 + 5744;
+    float t21 = (float)((::AnimDyn*)t1021)->FUN_009d3a20((::Obj2*)t1004, (float)t15, t1034, (float)(*(float*)((char*)t1004 + 5756)));
+    ((C_009d3b50_s009b8d50*)t1021)->FUN_009d3b50((float)t21);
+    ((C_009d6700_s009b8d50*)t1021)->FUN_009d6700((float)((float)param_2));
 }
 
 // @ 0x009b8e40
@@ -5791,51 +5946,62 @@ void __fastcall UpdateRootPosition(int* inst, int* unused, float dt, int* owner,
     }
 }
 
-// @ 0x009b97c0
-int* BuildOrientation(int* out, int* inst, char* so, void* self, float scale)
+inline checkerlib::vector_4::vector_4(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
+
+// ComputeBendRatio takes the walking dynamics in ecx as well.
+static __forceinline float BendRatio(nSPCreatureAnim::dynamics_walking* pWalking, float speed)
 {
-    Quat ext;
-    ext.x = *(float*)(so + 0x3c);
-    ext.y = *(float*)(so + 0x40);
-    ext.z = *(float*)(so + 0x44);
-    int* b = *(int**)((char*)inst + 0);
-    float s = *(float*)(*(int*)((char*)((char*)b + 0)) + 0x70);
-    Quat ax;
-    ax.x = (float)b[0x10c / 4] * s;
-    ax.y = (float)b[0x110 / 4] * s;
-    ax.z = (float)b[0x114 / 4] * s;
-    float lim = (ext.z <= 0.1f) ? 0.1f : ext.z;
-    float r = lim * 0.75f;
-    if (r <= 0.01f)
-        r = 0.01f;
-    float dia = GetFootprintRadius(so) * 2.0f;
-    if (r <= dia)
-        r = 0;
-    if (r != 0) { /* keep r */ }
-    float ratio = (r != 0 ? r : dia) / r;
-    if (ratio > 1.0f)
-        ratio = 1.0f;
-    double t = ((nSPCreatureAnim::dynamics_walking*)((char*)self + 0x15b8))->GetSpeed();
-    float bendArg; *(void**)&bendArg = (char*)self + 0x15b8;  // spelling: pass the same bits to ComputeBendRatio
-    double st = ComputeBendRatio(bendArg);
-    (void)t; (void)st;
-    float k = ratio;
-    float px, py, pz;
-    FUN_009d0a40((void*)&px, so);
-    (void)py;
-    ext.x = ((ext.x * gExtentAngleScaleX) * k) * ext.x;
-    ext.y = ((ext.y * gExtentAngleScaleY) * k) * ext.y;
-    ext.z = ((ext.z * gExtentAngleScaleZ) * k) * ext.z;
-    float lo = -gMaxExtentAngle;
-    if (ext.x < lo) ext.x = lo;
-    if (gMaxExtentAngle < ext.x) ext.x = gMaxExtentAngle;
-    if (ext.y < lo) ext.y = lo;
-    if (gMaxExtentAngle < ext.y) ext.y = gMaxExtentAngle;
-    if (ext.z < lo) ext.z = lo;
-    if (gMaxExtentAngle < ext.z) ext.z = gMaxExtentAngle;
-    out[0] = (int)0;
-    out[0] = 0;
-    return out;
+    return ((float (__thiscall*)(nSPCreatureAnim::dynamics_walking*, float))&::ComputeBendRatio)(pWalking, speed);
+}
+
+// Turns the extents along the three axes into the rotation about them.
+static __forceinline checkerlib::vector_4 RotationFromExtents_009b97c0(float x, float y, float z)
+{
+    const float cosX = (float)cos(x);
+    const float cosZ = (float)cos(z);
+    return checkerlib::vector_4((float)sin(y) * cosZ * cosX, (float)sin(z) * cosX, (float)sin(x), (float)cos(y) * cosZ * cosX);
+}
+static __forceinline checkerlib::vector_3 Scaled_009b97c0(const checkerlib::vector_3& v, float s) { return checkerlib::vector_3(v.x * s, v.y * s, v.z * s); }
+static __forceinline const float& Larger_009b97c0(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline const float& Smaller_009b97c0(const float& a, const float& b) { return a < b ? a : b; }
+static __forceinline float Scaled_009b97c0(const float& v, const float& s) { return v * s; }
+static __forceinline float ClampExtent_009b97c0(float v, float lo, float hi)
+{
+    const float t = v > lo ? v : lo;
+    return t > hi ? hi : t;
+}
+
+// @ 0x009b97c0
+checkerlib::vector_4 nSPCreatureAnim::creature_instance_data::CalcRootGoalRotDelta(nSPCreatureAnim::dynamics_root* pRoot,
+                                                                                   nSPCreatureAnim::dynamics_phasegroup* pGroup)
+{
+    const int axisX = 0;
+    const int axisY = 1;
+    const int axisZ = 2;
+    const float reachPerSpan = 0.75f;
+    const nSPCreatureAnim::creature_body_instance_data* const pBody = pRoot->mBody;
+    const float extentX = ((float*)pGroup->mRetail_03c)[axisX];
+    const float extentY = ((float*)pGroup->mRetail_03c)[axisY];
+    const float extentZ = ((float*)pGroup->mRetail_03c)[axisZ];
+    float span;
+    {
+        const float minSpan = 0.1f;
+        const checkerlib::vector_3 offset = Scaled_009b97c0(pBody->static_data->rest_center__SCALABLE, pBody->creature->requested_scale);
+        span = Larger_009b97c0(offset.z, minSpan) * reachPerSpan;
+    }
+    const float reach = Larger_009b97c0(span, 0.01f);
+    const float share = Smaller_009b97c0(GetFootprintRadius(pGroup) * 2.0f, reach) / reach;
+    const float& ratio = Smaller_009b97c0(share, 1.0f);
+    const float bend = BendRatio((dynamics_walking*)mWalk, ((dynamics_walking*)mWalk)->GetSpeed()) * ratio;
+    checkerlib::vector_3 rot;
+    ((nSPCreatureAnim::HostF*)pRoot)->ComputeRootDeltaRot(&rot.x, (nSPCreatureAnim::RootMotionInput*)pGroup);
+    const float x = Scaled_009b97c0(rot.x, gExtentAngleScaleX) * bend * extentX;
+    float y = Scaled_009b97c0(rot.y, gExtentAngleScaleY) * bend * extentY;
+    float z = Scaled_009b97c0(rot.z, gExtentAngleScaleZ) * bend * extentZ;
+    const float turnX = ClampExtent_009b97c0(x, -gMaxExtentAngle, gMaxExtentAngle);
+    y = ClampExtent_009b97c0(y, -gMaxExtentAngle, gMaxExtentAngle);
+    z = ClampExtent_009b97c0(z, -gMaxExtentAngle, gMaxExtentAngle);
+    return RotationFromExtents_009b97c0(turnX, y, z);
 }
 
 struct Axis_9b9a {
@@ -5867,8 +6033,9 @@ float* QuatFromAxisAngle(float angle, float* __restrict out, float unused)
 void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
 {
     Body* body = *(Body**)((char*)inst + 0);
-    Quat a;
-    BuildOrientation((int*)&a, inst, (char*)prim, self, dt);
+    const checkerlib::vector_4 goal = ((nSPCreatureAnim::creature_instance_data*)self)->CalcRootGoalRotDelta(
+        (nSPCreatureAnim::dynamics_root*)inst, (nSPCreatureAnim::dynamics_phasegroup*)prim);
+    const Quat& a = (const Quat&)goal;
     Quat b;
     QuatFromAxisAngle(*(float*)((char*)self + 0x15c4), (float*)&b, 0.0f);
     Quat q = qmul(b, a);
@@ -6014,23 +6181,30 @@ int __fastcall FindRootChain(int* self, int* out, int a, int b, int node, char d
     return 0;
 }
 
+struct il2c_vr_s009ba4c0 { __forceinline int d4_s009ba4c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s009ba4c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x009ba4c0
 namespace nSPCreatureAnim {
 bool CreateWiggle(creature_anim* anim, unsigned index, wiggle_data* out, int a4, int a5, int a6, int a7, int a8, int a9)
 {
-    if (index < (unsigned)(anim->anim_bodies_end - anim->anim_bodies_begin)) {
-        wiggle_data w;
-        w.pos.x = w.pos.y = w.pos.z = 0.0f;
-        w.rot.x = w.rot.y = w.rot.z = 0.0f;
-        w.rot.w = 1.0f;
-        anim_body_data* body = &anim->anim_bodies_begin[index];
-        if (CalcWiggle(anim, body, &w, a4, a5, a6, a7, a8, a9)) {
-            out->CopyFrom(&w);
+    if ((unsigned int)index < (unsigned int)((((il2c_vr_s009ba4c0*)((char*)anim + 900))->d4_s009ba4c0()) / 1128)) {
+        int v_l60[15];
+        int t1017 = ((int)index * 1128) + *(int*)((char*)anim + 900);
+        (*(float*)&v_l60[9]) = (float)0;
+        (*(float*)&v_l60[8]) = (float)0;
+        (*(float*)&v_l60[7]) = (float)0;
+        (*(float*)&v_l60[12]) = (float)0;
+        (*(float*)&v_l60[11]) = (float)0;
+        (*(float*)&v_l60[10]) = (float)0;
+        (*(float*)&v_l60[13]) = 1.0f;
+        int t1024 = (int)((int(__cdecl*)(...))&::FindRootChain)(anim, t1017, (unsigned int)(((int)((int)&v_l60))), a4, a5, a6, a7, a8, a9);
+        if ((unsigned char)t1024 != (unsigned char)0) {
+            ((nSPCreatureAnim::CopyBlock*)out)->operator=(*(nSPCreatureAnim::CopyBlock const*)(((int)((int)&v_l60))));
             return true;
         }
-        out->body_a = -1;
-        out->body_b = -1;
-        out->body_c = -1;
+        int t1035 = (-1);
+        *(int*)(char*)out = t1035;
+        *(int*)((char*)out + 4) = t1035;
+        *(int*)((char*)out + 8) = t1035;
     }
     return false;
 }
@@ -7520,50 +7694,72 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
 }
 }  // namespace nSPCreatureAnim
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fr0_s009c0860 {
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    float v_l24;
+    float v_l20;
+    int v_l16;
+    float v_l12;
+    float v_l8;
+    float v_l4;
+};
 // @ 0x009c0860
 namespace nSPCreatureAnim {
 void creature_instance_data_s009b_fc20::UpdateGoalGround(creature_body_ref* pRef)
 {
-    Vector4 rot;
-    checkerlib::vector_3_s009b_fc20 pos;
-    float baseHeight;
-    float rate;
-
-    ((creature_instance_data_s009b_8720*)this)->FUN_009b8fd0(&baseHeight, &rate);
-    if (!(rate > 1.0e-6f))
-        return;
-    creature_body_instance_data_s009b_fc20* pBody = pRef->body;
-    if (pBody->goal_b.pos_weight == 0.0f && pBody->goal_b.rot_weight == 0.0f)
-        return;
-    if (!ground_placement_valid)
-        return;
-    pos.z = 0.0f;
-    pos.y = 0.0f;
-    pos.x = 0.0f;
-    rot.z = 0.0f;
-    rot.y = 0.0f;
-    rot.x = 0.0f;
-    rot.w = 1.0f;
-    pBody->GroundGoal(&pos, &rot, this, baseHeight, rate, false);
-    float w = pBody->goal_b.pos_weight;
-    if (w > 0.0f) {
-        float x = w * pos.x;
-        float y = w * pos.y;
-        float z = w * pos.z;
-        pBody->goal_b.pos.x = x;
-        pBody->goal_b.pos.y = y;
-        pBody->goal_b.pos.z = z;
-    }
-    w = pBody->goal_b.rot_weight;
-    if (w > 0.0f) {
-        float x = w * rot.x;
-        float y = w * rot.y;
-        float z = w * rot.z;
-        float qw = w * rot.w;
-        pBody->goal_b.rot.x = x;
-        pBody->goal_b.rot.y = y;
-        pBody->goal_b.rot.z = z;
-        pBody->goal_b.rot.w = qw;
+    il2c_fr0_s009c0860 fr0;
+    int t1002 = (int)this;
+    ((nSPCreatureAnim::creature_instance_data_s009b_8720*)t1002)->FUN_009b8fd0((float *)((int)&fr0.v_l32), (float *)((int)&fr0.v_l36));
+    if ((*(float*)&fr0.v_l36) > (float)(1.0e-6f)) {
+        int t1013 = *(int*)((char*)pRef + 4);
+        if (!(*(float*)((char*)t1013 + 136) != (float)0)) {
+            if (*(float*)((char*)t1013 + 156) == (float)0) {
+                return;
+            }
+        }
+        if (ground_placement_valid != 0) {
+            int t1018 = (int)&fr0.v_l16;
+            int t1019 = (int)&fr0.v_l28;
+            fr0.v_l20 = (float)(float)0;
+            fr0.v_l24 = (float)(float)0;
+            *(float*)&(fr0.v_l28) = (float)(float)0;
+            fr0.v_l8 = (float)(float)0;
+            fr0.v_l12 = (float)(float)0;
+            *(float*)&(fr0.v_l16) = (float)(float)0;
+            int t1021 = t1013;
+            fr0.v_l4 = (float)(float)(1.0f);
+            union { void (creature_body_instance_data_s009b_fc20::*m)(checkerlib::vector_3_s009b_fc20*, Vector4*, creature_instance_data_s009b_fc20*, float, float, bool); void (__thiscall* f)(void*, int, int, int, float, float, unsigned int); } ground;
+            ground.m = &creature_body_instance_data_s009b_fc20::GroundGoal;
+            ground.f((void*)t1021, t1019, t1018, t1002, *(float*)&fr0.v_l32, *(float*)&fr0.v_l36, 0);
+            float t1025 = *(float*)((char*)t1013 + 136);
+            if (t1025 > (float)0) {
+                float t1029 = t1025 * (*(float*)&fr0.v_l28);
+                _ReadWriteBarrier();
+                float t1031 = t1025 * fr0.v_l24;
+                float t1032 = t1025 * fr0.v_l20;
+                _ReadWriteBarrier();
+                *(float*)((char*)t1013 + 124) = (float)t1029;
+                *(float*)((char*)t1013 + 128) = (float)t1031;
+                *(float*)((char*)t1013 + 132) = (float)t1032;
+            }
+            float t1033 = *(float*)((char*)t1013 + 156);
+            if (t1033 > (float)0) {
+                float t1035 = t1033 * (*(float*)&fr0.v_l16);
+                _ReadWriteBarrier();
+                float t1037 = t1033 * fr0.v_l12;
+                float t1039 = t1033 * fr0.v_l8;
+                float t1040 = t1033 * fr0.v_l4;
+                _ReadWriteBarrier();
+                *(float*)((char*)t1013 + 140) = (float)t1035;
+                *(float*)((char*)t1013 + 144) = (float)t1037;
+                *(float*)((char*)t1013 + 148) = (float)t1039;
+                *(float*)((char*)t1013 + 152) = (float)t1040;
+            }
+        }
     }
 }
 }  // namespace nSPCreatureAnim
@@ -7901,27 +8097,53 @@ void Vec44::InsertFill(u8_s009c_0f60* pos, unsigned n, const void* value)
     }
 }
 
+struct InsertedNode_s009c1560 { int m0; InsertedNode_s009c1560(int a0) : m0(a0) {} };
+struct ValueSlot_s009c1560 {
+    __forceinline void f(int a12) {
+        if ((int)this != 0) {
+            *(int*)this = *(int*)a12;
+        }
+    }
+};
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int side);   // 0x009216a0
 // @ 0x009c1560
-void HTable::DoInsertValue(void** out, void* key, u32_s009c_0f60* value, char reuse)
+InsertedNode_s009c1560 HTable::DoInsertValue(void* key, u32_s009c_0f60* value, char reuse)
 {
-    // a key that is already stored and sorts before the incoming value keeps
-    // its node; everything else links a fresh one
-    u32_s009c_0f60 keep = 0;
-    if (reuse == 0 && key != (void*)((u8_s009c_0f60*)this + 4) &&
-        *(u32_s009c_0f60*)((u8_s009c_0f60*)key + 0x10) <= *value)
-        keep = 1;
-
-    void** node = (void**)*(void**)((u8_s009c_0f60*)this + 0x18);
-    if (node == 0)
-        node = (void**)EASTL_NEW(*(u32_s009c_0f60*)((u8_s009c_0f60*)this + 0x28));
-    else
-        *(void**)((u8_s009c_0f60*)this + 0x18) = *node;
-
-    if (node != 0) node[4] = (void*)*value;
-
-    RBTreeInsert(node, key, (u8_s009c_0f60*)this + 4, keep);
-    ((u32_s009c_0f60*)((u8_s009c_0f60*)this + 0x14))[0]++;
-    *out = node;
+    int pa8;
+    int t1006;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int a8 = (int)key;
+    int a12 = (int)value;
+    pa8 = a8;
+    t1006 = (int)((int)(this));
+    do {
+        if ((unsigned char)(reuse) == (unsigned char)0) {
+            if ((int)(pa8) != ((int)(t1006 + (int)4))) {
+                if ((unsigned int)(((int)(*(int*)((char*)((int)(a12)))))) >= (unsigned int)*(int*)((char*)((int)(pa8)) + 16)) {
+                    t1010 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1010 = (int)((int)0);
+    } while (0);
+    t1011 = (int)(*(int*)((char*)(t1006) + 24));
+    if (t1011 != (int)0) {
+        t1012 = (int)(*(int*)((char*)(t1011)));
+        *(int*)((char*)(t1006) + 24) = (int)(t1012);
+    } else {
+        t1013 = (int)(*(int*)((char*)(t1006) + 40));
+        t1014 = (int)EASTL_NEW(t1013);
+        t1011 = (int)(t1014);
+    }
+    ((ValueSlot_s009c1560*)((int)(t1011 + (int)16)))->f(a12);
+    ((void (__cdecl*)(int, int, int, int))&RBTreeInsert_009216a0)(t1011, pa8, t1006 + 4, t1010);
+    *(int*)((char*)(t1006) + 20) += (int)1;
+    return InsertedNode_s009c1560(t1011);
 }
 
 // The parts of eastl::fixed_hash_map that the constructor below uses. The names follow EASTL; hash and predicate are

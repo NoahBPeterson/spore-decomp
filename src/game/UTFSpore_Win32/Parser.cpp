@@ -613,20 +613,20 @@ struct cMacroRefPtr {
         }
     }
     ~cMacroRefPtr() { Release(); }
-    cMacroRefPtr& operator=(T* p)
+    T* operator->() const { return mpObject; }
+    cMacroRefPtr& operator=(T* pObject)
     {
-        if (p != mpObject) {
-            T* const old = mpObject;
-            if (p) ++p->mRefCount;
-            mpObject = p;
-            if (old) {
-                if (old->mRefCount == 1) { old->~T(); ::operator delete(old); }
-                else --old->mRefCount;
+        T* const pOld = mpObject;
+        if (pObject != pOld) {
+            if (pObject) ++pObject->mRefCount;
+            mpObject = pObject;
+            if (pOld) {
+                if (pOld->mRefCount == 1) { pOld->~T(); ::operator delete(pOld); }
+                else --pOld->mRefCount;
             }
         }
         return *this;
     }
-    T* operator->() const { return mpObject; }
 };
 
 // Retail cIParser interface (vtable 0x0141c930): ParseFileNoThrow 0x00841220 is slot 18 (+0x48) and
@@ -941,10 +941,10 @@ struct MacroHashIterator {
     MacroHashIterator() {}
     MacroHashIterator(MacroHashNode* n, MacroHashNode** b) : mpNode(n), mpBucket(b) {}
     explicit MacroHashIterator(MacroHashNode** b) : mpNode(*b), mpBucket(b) {}
-    bool operator!=(const MacroHashIterator& o) const { return mpNode != o.mpNode; }
     MacroHashIterator(const MacroHashIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
     void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
     void operator++() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    bool operator!=(const MacroHashIterator& o) const { return mpNode != o.mpNode; }
 };
 
 struct MacroInsertTag { bool b; MacroInsertTag() : b(false) {} };
@@ -2753,35 +2753,15 @@ void string_insert::insert(char* p, const char* first, const char* last, const f
 void cDefineCommand::ExecuteRef(cArguments& args)
 {
     const char* const* a = args.MainArguments(2);
-    const char* name = a[0];
-    const char* nameEnd = name + CharStrlen(name);
-    MacroHashIterator it;
-    {
-        cString8 key(name, nameEnd);
-        it = mState->mMacroDefinitions.find(key);
-    }
-    MacroHashtable& t = mState->mMacroDefinitions;
-    if (it.mpNode != t.mpBucketArray[t.mnBucketCount])
+    MacroHashIterator it = mState->mMacroDefinitions.findReadOnly(cString8(a[0], 0));
+    if (it != mState->mMacroDefinitions.end())
         throw cError("Already defined");
     mParser->StartMetaBlock(this, "enddef");
-    EA::ArgScript::cMacroDefinition* m = new ("ArgScript", 0, 0, 0, 0) EA::ArgScript::cMacroDefinition;
-    EA::ArgScript::cMacroDefinition* old = mpMacro.mpObject;
-    if (m != old) {
-        if (m) ++m->mRefCount;
-        mpMacro.mpObject = m;
-        if (old) {
-            if (old->mRefCount == 1) { old->~cMacroDefinition(); operator delete(old); }
-            else --old->mRefCount;
-        }
-    }
-    const char* s = a[0];
-    const char* e = s + CharStrlen(s);
-    mpMacro.mpObject->mName.assign(s, e);
-    mpMacro.mpObject->mParams.SplitIntoArguments(a[1]);
-    cString8* cur = &mState->mCurrentPath;
-    if (cur != &mpMacro.mpObject->mPath)
-        mpMacro.mpObject->mPath.assign(cur->mpBegin, cur->mpEnd);
-    mpMacro.mpObject->mStartLine = mState->mCurrentLine;
+    mpMacro = new ("ArgScript", 0, 0, 0, 0) EA::ArgScript::cMacroDefinition;
+    mpMacro->mName = a[0];
+    mpMacro->mParams.SplitIntoArguments(a[1]);
+    mpMacro->mPath = mState->mCurrentPath;
+    mpMacro->mStartLine = mState->mCurrentLine;
 }
 
 // @ 0x00844e50

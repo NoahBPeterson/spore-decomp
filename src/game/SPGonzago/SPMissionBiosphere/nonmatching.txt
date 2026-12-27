@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00c4d150 737 UpdateStateMachine: complete; residual is call/stack scheduling across the large switch and register allocation.  equiv WEAK (252 valid, 8.3% coverage, no mismatch).
 00c4d590 348 DispatchMessage: complete; residual is call/stack scheduling and register allocation.  equiv WEAK (398 valid, 28.8% coverage, no mismatch).

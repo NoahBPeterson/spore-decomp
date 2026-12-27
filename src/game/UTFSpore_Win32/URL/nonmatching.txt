@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0094a7a0 462 URL::CanonicalizePath: complete (./, /../ and trailing /.. removal); compiler picked ebp/ebx opposite to original for the two live string pointers, so every reload differs

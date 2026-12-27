@@ -1714,25 +1714,37 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
     }
 }
 
+struct il2c_vc0_s0107bc30 {
+    virtual void s0();
+};
+struct il2c_vc1_s0107bc30 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00e30a60_s0107bc30 { void FUN_00e30a60(unsigned int); };
 // @ 0x0107bc30
 bool cToolsMessage::OnMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
-    if (nMessage == 0xb3d53f95) {
-        ((cNounManager*)SP::MissionUI())->mpSelection->Select(mpSelectedMission->mpParentMission);
-
-        cMissionCard* pNewCard = (cMissionCard*)pEvent->mpCard;
-        cMissionCard* pOldCard = mpSelectedMission;
-        if (pNewCard != pOldCard) {
-            if (pNewCard != 0)
-                pNewCard->AddRef();
-            mpSelectedMission = pNewCard;
-            if (pOldCard != 0)
-                pOldCard->Release();
+    if ((int)nMessage == (-1277870187)) {
+        int t1007 = *(int*)((char*)(*(int*)&mpSelectedMission) + 380);
+        int t1008 = (int)((int (__thiscall*)(void*))&SP::MissionUI)(this);
+        ((C_00e30a60_s0107bc30*)*(int*)((char*)t1008 + 92))->FUN_00e30a60(t1007);
+        int t1016 = *(int*)((char*)pEvent + 16);
+        int t1017 = *(int*)&mpSelectedMission;
+        if (t1016 != t1017) {
+            if (t1016 != 0) {
+                ((il2c_vc0_s0107bc30*)t1016)->s0();
+            }
+            *(int*)&mpSelectedMission = t1016;
+            if (t1017 != 0) {
+                ((il2c_vc1_s0107bc30*)t1017)->s1();
+            }
         }
-        ((cSPUITools_s0107_b260*)((char*)this - 0xc))->PopulateRight();
+        ((cSPUITools_s0107_b260*)((int)this + (-12)))->PopulateRight();
         return true;
     }
-    return cUIMissionCardPanel_s0107_b260::OnMessage(nMessage, pEvent);
+    typedef bool (cPanelMsg0c::*PanelOnMessage)(u32, void*);
+    PanelOnMessage onMessage = reinterpret_cast<PanelOnMessage>(&cPanelMsg0c::OnMessage);
+    return (((cPanelMsg0c*)this)->*onMessage)(nMessage, (void*)pEvent);
 }
 
 // constant getter: mov eax, imm32; ret 4 (one stack arg, __stdcall)

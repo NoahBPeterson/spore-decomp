@@ -80,3 +80,6 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetTextPositionFromDisplayPosition@LineLayout@Text@EA@@QBEIMM_NW4PickType@23@AAW4GlyphSide@23@W4Direction@23@@Z  00897e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphSelection@LineLayoutExt@Text@EA@@QAEIIIPAURectSet@23@@Z  0089c110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphDecoration@LineLayoutExt@Text@EA@@QAEIHIIPAURectSet@23@@Z  0089c2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ReorderBidiRunInfoArray@Typesetter@Text@EA@@QAEXAAV?$fixed_vector@URunInfo@Typesetter@Text@EA@@$03$00Vallocator@eastl@@@eastl@@@Z  0089d3b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?OrderGlyphs@Typesetter@Text@EA@@QAEXXZ  0089d610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ShapeText@Typesetter@Text@EA@@QAEXXZ  0089b520  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

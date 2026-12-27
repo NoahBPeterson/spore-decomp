@@ -1045,25 +1045,49 @@ void SP::cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, cWString& strOut)
     ((eastl::basic_string<wchar_t>&)strOut).assign(pszText, pszText + WStrLen(pszText));
 }
 
+extern "C" unsigned char g_016e0d08[];
+
+
+struct C_00e5c780_s00fe4830 { int FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00fe4830
 void SP::cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, cWString& strOut) const
 {
-    tPairNode* pBadge;
-    tPairNode** ppBadge = mBadgeMap.find(&pBadge, &nBadge);
-    if (*ppBadge == mBadgeMap.end())
-        return;
-    ::cPropertyList* pList = (::cPropertyList*)(*ppBadge)->mValue;
-    if (pList == 0)
-        return;
-    *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
-    cString text;
-    tPairNode* pEvent;
-    tPairNode** ppEvent = mEventCounts.find(&pEvent, &nBadge);
-    uint32_t propertyId = (*ppEvent != mEventCounts.end() && (*ppEvent)->mValue <= 1)
-                        ? 0x04a37dfb : 0x04a37dfc;
-    SP::GetPropertyAsText((SP::cPropertyList const*)pList, propertyId, (SP::cString*)&text);
-    const wchar_t* pszText = text.c_str();
-    ((eastl::basic_string<wchar_t>&)strOut).assign(pszText, pszText + WStrLen(pszText));
+    int x4;
+    int v_l24;
+    int t29;
+    *(int*)&(x4) = (int)nBadge;
+    int t1011 = *(int*)((int)((C_00e5c780_s00fe4830*)((int)this + 16))->FUN_00e5c780((unsigned int)(((int)((int)&v_l24))), (unsigned int)(((int)((int)&x4)))));
+    if (t1011 != ((int)((int)this + 20))) {
+        int t1014 = *(int*)((char*)t1011 + 20);
+        if (t1014 != 0) {
+            int v_l20[5];
+            *(int*)((char*)(((int)((int)(*(int*)g_016e0d08)))) + 68) = (int)nBadge;
+            ((SP::cString*)&v_l20)->SP::cString::cString();
+            *(int*)&(x4) = (int)nBadge;
+            int t1023 = (int)((C_00e5c780_s00fe4830*)(((int)((int)this + 44))))->FUN_00e5c780((unsigned int)(((int)((int)&v_l24))), (unsigned int)(((int)((int)&x4))));
+            int t1026 = *(int*)t1023;
+            do {
+                if (t1026 != ((int)this + 48)) {
+                    if ((unsigned int)*(int*)((char*)t1026 + 20) <= 1) {
+                        t29 = 77823483;
+                        SP::GetPropertyAsText((SP::cPropertyList const*)t1014, t29, (SP::cString*)&v_l20);
+                        break;
+                    }
+                }
+                t29 = 77823484;
+                SP::GetPropertyAsText((SP::cPropertyList const*)t1014, t29, (SP::cString*)&v_l20);
+            } while (0);
+            int t1034 = (int)((SP::cString*)&v_l20)->c_str();
+            int t1037 = t1034;
+            if (*(unsigned short*)t1034 != 0) {
+                do {
+                    t1037 = t1037 + 2;
+                } while (*(unsigned short*)t1037 != 0);
+            }
+            ((eastl::basic_string<wchar_t>*)&strOut)->assign((const wchar_t*)t1034, (const wchar_t*)(t1034 + (((t1037 - t1034) >> 1) * 2)));
+            ((SP::cString*)&v_l20)->SP::cString::~cString();
+        }
+    }
 }
 
 // @ 0x00fe4900

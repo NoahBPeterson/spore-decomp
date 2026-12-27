@@ -1,0 +1,1 @@
+../src/game/SPEditors/_at_00f07f50.cpp  ?GetCounterEntry@@YAPAURec_s00f07f50@@PAUWnd_s00f07f50@@HD@Z  00f07f50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
