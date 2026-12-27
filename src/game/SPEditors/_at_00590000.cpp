@@ -948,8 +948,7 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
     for (cItemSetNode* node = mItemSetAnchor.mpNodeLeft; node != (cItemSetNode*)&mItemSetAnchor; node = RBTreeIncrement(node)) {
         ItemVector& items = node->mValue;
         if (IsItemUnlocked(items.mpEnd[-1])) {
-            const int count = (int)(items.mpEnd - items.mpBegin);
-            for (int i = 0; i < count; ++i) {
+            for (int i = 0, count = (int)(items.mpEnd - items.mpBegin); i < count; ++i) {
                 uint64_t id = items.mpBegin[i];
                 ItemLevelMap::iterator it = mItemLevels.find(id);
                 if (it != mItemLevels.end()) {

@@ -2210,7 +2210,8 @@ uint32_t CNode_s00ec30e0::Compare(Holder_s00ec30e0* a, Holder_s00ec30e0* b, bool
                         }
                         if (x == y)
                             return 0;
-                        return x > y ? 0xffffffff : 1;
+                        int result = x > y ? -1 : 1;
+                        return result;
                     }
                     return 0xffffffff;
                 }
