@@ -137,7 +137,7 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8c850@@YAMPAUcAICreature@@HHHPAUcStimuli_s00d8_bd30@@PAE@Z  00d8c850  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8c9c0@@YAMPAUcAICreature@@HHHPAUcStimuli_s00d8_bd30@@PAE@Z  00d8c9c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8cab0@@YAMPAUcAICreature@@HHHPAUcStimuli_s00d8_bd30@@PAE@Z  00d8cab0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d896f0@@YAXPAUcSPCreatureBase_s00d8_96f0@@@Z  00d896f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d896f0@@YAXPAVcSPCreatureBase@@@Z  00d896f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ae20@@YAMPAUCB@@HHIPAXPAD@Z  00d7ae20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7e910@@YAMPAUcGameObj@@PAX11PAUcOutRec@@PAE1PAUcKeySrc@@@Z  00d7e910  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7aed0@@YAMPAUCB@@HHIPAXPAD@Z  00d7aed0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -243,3 +243,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  _FUN_00d81480  00d81480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SelectRecord@BehaviorTextSelector@@QAE_NPBUBehaviorTextRecords@@PBUBehaviorTextMask@@PAVcString@SP@@@Z  00aee680  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00aed580@RelationBuilder@@QAE_NPAUOuterEntry@@PAI@Z  00aed580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7eab0@@YA_NPAVcSPCreatureBase@@IIIIPAUtCocoonCtx_s00d7eab0@@IM@Z  00d7eab0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
