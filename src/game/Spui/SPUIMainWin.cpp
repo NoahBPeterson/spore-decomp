@@ -708,7 +708,7 @@ bool __stdcall sGlobalPauseKeyHandler(void* unused, UIKeyMessage* msg)
 }
 
 // @ 0x00812c30
-__declspec(noinline) unsigned SPUIMainWin::GetFlags()
+inline unsigned SPUIMainWin::GetFlags()
 {
     unsigned flags = 0;
     if (mbLmbDown) flags = 8;
@@ -845,8 +845,7 @@ bool SPUIMainWin::BuildMouseMsg(const RawInputMessage* in, UIInputMessage* out)
         out->mFlags = MapFlags(in->mKeyFlags);
         return true;
     case 3: {
-        int type = 1;
-        if (in->mAxisValue <= 0.5f) type = 2;
+        int type = in->mAxisValue > 0.5f ? 1 : 2;
         out->mType = type;
         out->mDevice = in->mDevice + 2;
         out->mKey = in->mKeyOrButton;
@@ -858,25 +857,24 @@ bool SPUIMainWin::BuildMouseMsg(const RawInputMessage* in, UIInputMessage* out)
         out->mMouseX = in->mMouseX * sMouseXScale;
         out->mMouseY = in->mMouseY * sMouseYScale;
         out->mButtonOrDelta = in->mKeyOrButton;
-        break;
+        out->mFlags = GetFlags() | MapFlags(in->mMouseFlags);
+        return true;
     case 6:
         out->mType = 9;
         out->mMouseX = in->mMouseX * sMouseXScale;
         out->mMouseY = in->mMouseY * sMouseYScale;
         out->mButtonOrDelta = in->mKeyOrButton;
-        break;
+        out->mFlags = GetFlags() | MapFlags(in->mMouseFlags);
+        return true;
     case 7:
         out->mType = 8;
         out->mMouseX = in->mMoveX * sMouseXScale;
         out->mMouseY = in->mMoveY * sMouseYScale;
-        break;
+        out->mFlags = GetFlags() | MapFlags(in->mMouseFlags);
+        return true;
     default:
         return false;
     }
-    unsigned flags = MapFlags(in->mMouseFlags);
-    flags |= GetFlags();
-    out->mFlags = flags;
-    return true;
 }
 
 // ---- declarations used by the scaled-mouse helpers ----
