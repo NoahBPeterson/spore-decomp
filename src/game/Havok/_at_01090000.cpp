@@ -1452,7 +1452,7 @@ __declspec(align(16)) class hkVector4
 public:
 	float x, y, z, w;
 	__forceinline hkVector4() {}
-	__forceinline hkVector4& operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+	__forceinline void copy4(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 	__forceinline float& operator()(int i) { return (&x)[i]; }
 	__forceinline const float& operator()(int i) const { return (&x)[i]; }
 	__forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
@@ -2415,7 +2415,9 @@ __forceinline void hkSetRotated_s0109(hkVector4& o, const hkRotation_s0109_38e0_
 __forceinline void hkRotatePoints_s0109(const hkRotation_s0109_38e0__motors& rotation, const hkVector4* in, int count, hkVector4* out)
 {
     hkRotation_s0109_38e0__motors r;
-    r = rotation;
+    r.m_col0.copy4(rotation.m_col0);
+    r.m_col1.copy4(rotation.m_col1);
+    r.m_col2.copy4(rotation.m_col2);
     for (int i = 0; i < count; i++)
         hkSetRotated_s0109(out[i], r, in[i]);
 }
@@ -2504,8 +2506,8 @@ void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQuery
     } else if (m_maxFrictionForce > 0.0f) {
         hkBeginConstraints(in, out, runtime->m_solverResults, 8);
         hk1dLinearFrictionInfo_s0109 friction;
-        friction.m_pivot = pointsA[PIVOT_A];
-        friction.m_constrainedDofW = basisB.m_shaft;
+        friction.m_pivot.copy4(pointsA[PIVOT_A]);
+        friction.m_constrainedDofW.copy4(basisB.m_shaft);
         friction.m_maxFrictionForce = m_maxFrictionForce;
         friction.m_lastSolverResults = runtime->m_solverResults;
         hk1dLinearFrictionBuildJacobian(friction, in, out);
@@ -2516,20 +2518,20 @@ void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQuery
     {
         hk1dAngularBilateralConstraintInfo_s0109 first;
         const hkRotation_s0109_38e0__motors& rotB = in.m_transformB->m_rotation;
-        first.m_zeroErrorAxisAinW = pointsA[OFFSET_A0];
-        first.m_perpZeroErrorAxisBinW = rotB.m_col1;
-        first.m_constrainedDofW = pointsA[OFFSET_A2];
+        first.m_zeroErrorAxisAinW.copy4(pointsA[OFFSET_A0]);
+        first.m_perpZeroErrorAxisBinW.copy4(rotB.m_col1);
+        first.m_constrainedDofW.copy4(pointsA[OFFSET_A2]);
         hk1dAngularBilateralConstraintBuildJacobian(first, in, out);
 
         hk1dAngularBilateralConstraintInfo_s0109 second;
-        second.m_zeroErrorAxisAinW = pointsA[OFFSET_A1];
-        second.m_perpZeroErrorAxisBinW = rotB.m_col2;
-        second.m_constrainedDofW = first.m_zeroErrorAxisAinW;
+        second.m_zeroErrorAxisAinW.copy4(pointsA[OFFSET_A1]);
+        second.m_perpZeroErrorAxisBinW.copy4(rotB.m_col2);
+        second.m_constrainedDofW.copy4(first.m_zeroErrorAxisAinW);
         hk1dAngularBilateralConstraintBuildJacobian(second, in, out);
 
-        second.m_constrainedDofW = second.m_zeroErrorAxisAinW;
-        second.m_zeroErrorAxisAinW = first.m_constrainedDofW;
-        second.m_perpZeroErrorAxisBinW = rotB.m_col0;
+        second.m_constrainedDofW.copy4(second.m_zeroErrorAxisAinW);
+        second.m_zeroErrorAxisAinW.copy4(first.m_constrainedDofW);
+        second.m_perpZeroErrorAxisBinW.copy4(rotB.m_col0);
         hk1dAngularBilateralConstraintBuildJacobian(second, in, out);
     }
     {
@@ -2537,20 +2539,20 @@ void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQuery
         diff.setSub4(pointsA[PIVOT_A], basisB.m_pivot);
         const float distance = diff.dot3(basisB.m_shaft);
         hk1dLinearBilateralConstraintInfo_s0109_38e0 linear;
-        linear.m_pivotA = pointsA[PIVOT_A];
+        linear.m_pivotA.copy4(pointsA[PIVOT_A]);
         linear.m_pivotB.setAddMul4(basisB.m_pivot, basisB.m_shaft, distance);
-        linear.m_constrainedDofW = basisB.m_perpToShaft;
+        linear.m_constrainedDofW.copy4(basisB.m_perpToShaft);
         hk1dLinearBilateralConstraintBuildJacobian(linear, in, out);
         linear.m_constrainedDofW.setCross(basisB.m_shaft, linear.m_constrainedDofW);
         hk1dLinearBilateralConstraintBuildJacobian(linear, in, out);
     }
     {
         hk1dLinearLimitInfo_s0109 limit;
-        limit.m_pivotA = pointsA[PIVOT_A];
-        limit.m_pivotB = basisB.m_pivot;
+        limit.m_pivotA.copy4(pointsA[PIVOT_A]);
+        limit.m_pivotB.copy4(basisB.m_pivot);
         limit.m_min = m_minLimit;
         limit.m_max = m_maxLimit;
-        limit.m_constrainedDofW = basisB.m_shaft;
+        limit.m_constrainedDofW.copy4(basisB.m_shaft);
         hk1dLinearLimitBuildJacobian(limit, in, out);
     }
 }
