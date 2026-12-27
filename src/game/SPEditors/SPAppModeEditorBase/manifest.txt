@@ -199,3 +199,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Init@cAppModeEditorBase_s0058_4300@@QAE_NPAUcIApp_s0058_4300@@@Z  00584300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Serialize_005724e0@GO_005724e0@@QAEXPAX@Z  005724e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?trim@?$basic_string_s0057_e480@_WUallocator_s0057_e480@eastl@@@eastl@@QAEXXZ  0057eda0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EmitEmotion@cAppModeEditorBase_s0057_3520@SP@@QAEXIHMM@Z  00574110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
