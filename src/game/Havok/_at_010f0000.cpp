@@ -8977,16 +8977,10 @@ static const float HK_REAL_MAX = 3.40282e+38f;   // 0x7f7fffee in this build (no
 
 template <typename T> class hkArray { public: T* m_data; int m_size; int m_capacityAndFlags; };
 
-class __declspec(align(16)) hkVector4_s010fc700
-{ public:
-	float x, y, z, w;
-	__forceinline void copy4(const hkVector4_s010fc700& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
-};
+class __declspec(align(16)) hkVector4_s010fc700 { public: float x, y, z, w; };
 class hkTransform_s010fc700
 { public:
 	float col0[4]; float col1[4]; float col2[4]; float trans[4];
-	__forceinline float& operator()(int row, int col) { return (&col0[0])[col * 4 + row]; }
-	__forceinline const float& operator()(int row, int col) const { return (&col0[0])[col * 4 + row]; }
 	__forceinline void setMulInverseMul(const hkTransform_s010fc700& a, const hkTransform_s010fc700& b) { ((::hkTransform_s00b6_5b10*)this)->setMulInverseMul((const ::hkTransform_s00b6_5b10&)a, (const ::hkTransform_s00b6_5b10&)b); }   // 0x010810F0
 };
 class hkSweptTransform
@@ -9446,14 +9440,14 @@ namespace mig_s010fc700 { typedef ::hkCollideTriangleUtil_s0110_5630::PointTrian
 struct hkCapsuleShapeData
 {
 	char      m_pad00[0xc];      // +0x00
-	float     m_radius;          // +0x0c
+	hkUint32  m_shapeKey;        // +0x0c
 	hkVector4 m_endA;            // +0x10
 	hkVector4 m_endB;            // +0x20
 };
 struct hkTriangleShapeData
 {
 	char      m_pad00[0xc];      // +0x00
-	float     m_radius;          // +0x0c
+	hkUint32  m_shapeKey;        // +0x0c
 	hkVector4 m_vertex0;         // +0x10
 	hkVector4 m_vertex1;         // +0x20
 	hkVector4 m_vertex2;         // +0x30
@@ -9539,68 +9533,47 @@ extern "C" void* __cdecl hkCapsuleTriangleAgent3_cleanup(hkAgentEntry* entry, hk
 	return pointIds + 0x10;
 }
 
-} struct hkContactPointF { float m_position[4]; float m_separatingNormal[4]; };
-void hkCollideCapsuleUtilManifoldCapsVsTriangle(const float* capsulePoints, float capsuleRadius, const float* trianglePoints, float triangleRadius,
-                                                const float* cache, float maxDistance, int flags, hkContactPointF* manifold);   // 0x01107270
-namespace mig_s010fc700 {
+void __cdecl hkCollideCapsuleUtilManifoldCapsVsTriangle(
+    const hkVector4* capsulePoints, hkUint32 capsuleShapeKey,
+    const hkVector4* trianglePoints, hkUint32 triangleShapeKey,
+    const PointTriangleDistanceCache& cache, float maxDistance, int flags,
+    hkVector4* manifold);                                                       // 0x01107270
 
-struct hkContactPoint_s010fc700 { hkVector4 m_position; hkVector4 m_separatingNormal; };   // 0x20, the distance is m_separatingNormal.w
-
-// copies the transform without the unused w components
-static __forceinline void copyTransform(hkTransform& t, const hkTransform& in)
+static __forceinline hkVector4 transformPoint(const hkTransform& t, const hkVector4& p)
 {
-	t(0, 0) = in(0, 0); t(1, 0) = in(1, 0); t(2, 0) = in(2, 0);
-	t(0, 1) = in(0, 1); t(1, 1) = in(1, 1); t(2, 1) = in(2, 1);
-	t(0, 2) = in(0, 2); t(1, 2) = in(1, 2); t(2, 2) = in(2, 2);
-	t(0, 3) = in(0, 3); t(1, 3) = in(1, 3); t(2, 3) = in(2, 3);
-}
-
-static __forceinline void transformPoint(hkVector4& out, const hkTransform& t, const float& x, const float& y, const float& z)
-{
-	out.x = (t(0, 0) * x + (t(0, 1) * y + t(0, 2) * z)) + t(0, 3);
-	out.y = (t(1, 0) * x + (t(1, 1) * y + t(1, 2) * z)) + t(1, 3);
-	out.z = (t(2, 0) * x + (t(2, 1) * y + t(2, 2) * z)) + t(2, 3);
+	hkVector4 out;
+	out.x = (t.col0[0] * p.x + (t.col1[0] * p.y + t.col2[0] * p.z)) + t.trans[0];
+	out.y = (t.col0[1] * p.x + (t.col1[1] * p.y + t.col2[1] * p.z)) + t.trans[1];
+	out.z = (t.col0[2] * p.x + (t.col1[2] * p.y + t.col2[2] * p.z)) + t.trans[2];
 	out.w = 0.0f;
+	return out;
 }
 
-// @ 0x010fd0f0 ?sepNormal@hkCapsuleTriangleAgent3_s010fc700@mig_s010fc700@@SAXABUhkAgent3Input@2@PAXAAVhkVector4_s010fc700@2@@Z
+// @ 0x010fd0f0
 void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& normal)
 {
-	const hkAgent3Pair* pairA = input.m_pairA;
-	const hkAgent3Pair* pairB = input.m_pairB;
-	const hkCapsuleShapeData* capsule = (const hkCapsuleShapeData*)pairA->m_shape;
-	const hkTriangleShapeData* triangle = (const hkTriangleShapeData*)pairB->m_shape;
+	const hkCapsuleShapeData* capsule = (const hkCapsuleShapeData*)input.m_pairA->m_shape;
+	const hkTransform& capTransform = *input.m_pairA->m_transform;
+	const hkTriangleShapeData* triangle = (const hkTriangleShapeData*)input.m_pairB->m_shape;
+	const hkTransform& triTransform = *input.m_pairB->m_transform;
 
 	hkVector4 capsulePoints[2];
 	hkVector4 trianglePoints[3];
-	{
-		float x, y, z;
-		hkTransform t;
-		copyTransform(t, *pairA->m_transform);
-		x = capsule->m_endA.x; y = capsule->m_endA.y; z = capsule->m_endA.z;
-		transformPoint(capsulePoints[0], t, x, y, z);
-		x = capsule->m_endB.x; y = capsule->m_endB.y; z = capsule->m_endB.z;
-		transformPoint(capsulePoints[1], t, x, y, z);
-	}
-	{
-		float x, y, z;
-		hkTransform t;
-		copyTransform(t, *pairB->m_transform);
-		x = triangle->m_vertex0.x; y = triangle->m_vertex0.y; z = triangle->m_vertex0.z;
-		transformPoint(trianglePoints[0], t, x, y, z);
-		x = triangle->m_vertex1.x; y = triangle->m_vertex1.y; z = triangle->m_vertex1.z;
-		transformPoint(trianglePoints[1], t, x, y, z);
-		x = triangle->m_vertex2.x; y = triangle->m_vertex2.y; z = triangle->m_vertex2.z;
-		transformPoint(trianglePoints[2], t, x, y, z);
-	}
+	capsulePoints[0] = transformPoint(capTransform, capsule->m_endA);
+	capsulePoints[1] = transformPoint(capTransform, capsule->m_endB);
+	trianglePoints[0] = transformPoint(triTransform, triangle->m_vertex0);
+	trianglePoints[1] = transformPoint(triTransform, triangle->m_vertex1);
+	trianglePoints[2] = transformPoint(triTransform, triangle->m_vertex2);
 
-	hkContactPoint_s010fc700 manifold[3];
-	hkCollideCapsuleUtilManifoldCapsVsTriangle(&capsulePoints[0].x, capsule->m_radius, &trianglePoints[0].x, triangle->m_radius,
-	                                           (const float*)((char*)agentData + 8), HK_REAL_MAX, 0, (hkContactPointF*)manifold);
-	if (manifold[0].m_separatingNormal.w < manifold[1].m_separatingNormal.w)
-		normal.copy4(manifold[0].m_separatingNormal);
+	hkVector4 manifold[2];
+	hkCollideCapsuleUtilManifoldCapsVsTriangle(capsulePoints, capsule->m_shapeKey,
+	                                           trianglePoints, triangle->m_shapeKey,
+	                                           *(const PointTriangleDistanceCache*)((char*)agentData + 8),
+	                                           HK_REAL_MAX, 0, manifold);
+	if (manifold[0].w < manifold[1].w)
+		normal = manifold[0];
 	else
-		normal.copy4(manifold[1].m_separatingNormal);
+		normal = manifold[1];
 }
 
 } // namespace mig_s010fc700

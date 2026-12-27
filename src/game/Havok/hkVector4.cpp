@@ -4,24 +4,9 @@
 // Object file: Havok/hkVector4.obj.  Each function keeps its '// @ 0xVA' marker.
 #include "game/types.h"
 
-class hkTransform_s00b6_5b10;
-class hkRotation_s010a6b50;
-class hkTransform_s0108_13d0;
+#include "hkVector4/Transforms.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-
-class hkVector4_s00b6_5b10
-{
-public:
-    float x, y, z, w;
-    void setTransformedPos(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& p);        // 0x01081360
-    void setTransformedInversePos(const hkTransform_s0108_13d0& t, const hkVector4_s00b6_5b10& v); // 0x010813d0
-    void setRotatedInverseDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);       // 0x01081440
-    void setRotatedDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);              // 0x010814a0
-};
-class hkTransform_s00b6_5b10 { public: float m[16]; };
-class hkTransform_s0108_13d0 { public: hkVector4_s00b6_5b10 m_rot[3]; hkVector4_s00b6_5b10 m_trans; };
-class hkRotation_s010a6b50 { public: float m_el[12]; };
 
 // @ 0x01081360
 void hkVector4_s00b6_5b10::setTransformedPos(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& p)
