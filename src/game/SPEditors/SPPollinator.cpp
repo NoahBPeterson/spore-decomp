@@ -2992,35 +2992,142 @@ void cPollinator_s0060_f910::PostGetAssetFeed(void* a, void* b)
 }
 }  // namespace SP
 
+struct il2c_vc0_s00610460 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00610460 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00610460 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_0060db40_s00610460 { void FUN_0060db40(unsigned int); };
+struct C_00610140_s00610460 { int FUN_00610140(); };
+extern "C" int __cdecl FUN_006158e0(...);
+struct C_0061c5e0_s00610460 { int FUN_0061c5e0(unsigned int); };
+struct il2c_m1_00610460 {
+    __forceinline void f_s00610460(int t1013) {
+        int t1017;
+        int t1021;
+        int t1022;
+        int t1025;
+        int t1036;
+        if (t1013 != (int)0) {
+            int x4;
+            t1017 = (int)(t1013);
+            *(int*)&(x4) = (int)(t1013);
+            ((il2c_vc0_s00610460*)(t1017))->s1();
+            t1021 = (int)(*(int*)((char*)((int)this) + 8));
+            if (t1021 != (int)*(int*)((char*)((int)this) + 12)) {
+                t1022 = (int)(t1021 + (int)(-4));
+                *(int*)((char*)((int)this) + 8) = (int)(t1022);
+                if (t1022 != (int)0) {
+                    *(int*)((char*)(t1022)) = (int)(t1013);
+                    t1025 = (int)(t1013);
+                    ((il2c_vc1_s00610460*)(t1025))->s1();
+                }
+            } else {
+                ((C_0060db40_s00610460*)((int)this))->FUN_0060db40((unsigned int)(((int)((int)&x4))));
+            }
+            t1036 = (int)(t1013);
+            ((il2c_vc2_s00610460*)(t1036))->s2();
+        }
+    }
+};
 // @ 0x00610460
 namespace SP {
 void cPollinator_s0060_f910::PostEatFeed(void* a)
 {
-    if (mEnabled == 0) return;
-    cITransaction* t = 0;
-    void* const mem = Alloc0xf0(0xf0);
-    if (mem) t = ((TxnMem*)mem)->EatFeed(a);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_front(ref);
+    int t1013;
+    if (mEnabled != 0) {
+        int t1005 = (int)FUN_006158e0(240);
+        if (t1005 != 0) {
+            t1013 = ((int)((C_0061c5e0_s00610460*)t1005)->FUN_0061c5e0((unsigned int)a));
+        } else {
+            t1013 = 0;
+        }
+        ((il2c_m1_00610460*)((int)((int)this + 8)))->f_s00610460(t1013);
+        ((C_00610140_s00610460*)this)->FUN_00610140();
     }
-    ProcessTransactionQueue();
 }
 }  // namespace SP
 
+struct il2c_vc0_s006104f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s006104f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s006104f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013ef064[];
+extern "C" void __cdecl FUN_00472fe0(...);
+struct C_0060db40_s006104f0 { void FUN_0060db40(unsigned int); };
+struct C_0060f0d0_s006104f0 { void FUN_0060f0d0(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00610140_s006104f0 { int FUN_00610140(); };
+extern "C" int __cdecl FUN_00615940(...);
+struct C_0061a970_s006104f0 { int FUN_0061a970(unsigned int); };
+struct il2c_m1_006104f0 {
+    __forceinline void f_s006104f0(int t1012) {
+        int t1036;
+        int t1040;
+        int t1041;
+        int t1044;
+        int t1055;
+        if (t1012 != (int)0) {
+            int x4;
+            t1036 = (int)(t1012);
+            *(int*)&(x4) = (int)(t1012);
+            ((il2c_vc0_s006104f0*)(t1036))->s1();
+            t1040 = (int)(*(int*)((char*)((int)this) + 8));
+            if (t1040 != (int)*(int*)((char*)((int)this) + 12)) {
+                t1041 = (int)(t1040 + (int)(-4));
+                *(int*)((char*)((int)this) + 8) = (int)(t1041);
+                if (t1041 != (int)0) {
+                    *(int*)((char*)(t1041)) = (int)(t1012);
+                    t1044 = (int)(t1012);
+                    ((il2c_vc1_s006104f0*)(t1044))->s1();
+                }
+            } else {
+                ((C_0060db40_s006104f0*)((int)this))->FUN_0060db40((unsigned int)(((int)((int)&x4))));
+            }
+            t1055 = (int)(t1012);
+            ((il2c_vc2_s006104f0*)(t1055))->s2();
+        }
+    }
+};
 // @ 0x006104f0
 namespace SP {
 void cPollinator_s0060_f910::CreateMyFeed(void* a, void* b, int c)
 {
-    if (mEnabled == 0) return;
-    cITransaction* t = 0;
-    void* const mem = Alloc0x70(0x70);
-    if (mem) t = ((TxnMem*)mem)->EditFeed(0);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_front(ref);
+    int t1012;
+    if (mEnabled != 0) {
+        int t1005 = (int)FUN_00615940(112);
+        if (t1005 != 0) {
+            t1012 = ((int)((C_0061a970_s006104f0*)t1005)->FUN_0061a970(0));
+        } else {
+            t1012 = 0;
+        }
+        FUN_00472fe0((unsigned int)(t1012 + 16), g_013ef064, a);
+        FUN_00472fe0((unsigned int)(t1012 + 32), g_013ef064, b);
+        int t1024 = *(int*)((char*)c + 4);
+        int t1027 = t1024 + (*(int*)((char*)c + 8) * 4);
+        int t1026 = *(int*)t1027;
+        int t1028 = *(int*)t1024;
+        if (t1028 == 0) {
+            t1024 = t1024 + 4;
+            if (*(int*)t1024 == t1028) {
+                do {
+                    t1024 = t1024 + 4;
+                } while (*(int*)t1024 == 0);
+            }
+            t1028 = *(volatile int*)t1024;
+        }
+        ((C_0060f0d0_s006104f0*)(t1012 + 48))->FUN_0060f0d0(t1028, t1024, t1026, t1027);
+        ((il2c_m1_006104f0*)((int)((int)this + 8)))->f_s006104f0(t1012);
+        ((C_00610140_s006104f0*)this)->FUN_00610140();
     }
-    ProcessTransactionQueue();
 }
 }  // namespace SP
 
@@ -3086,19 +3193,62 @@ void cPollinator_s0060_f910::DeleteMyFeed(void* a)
 }
 }  // namespace SP
 
+struct il2c_vc0_s00610780 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00610780 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00610780 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_0060db40_s00610780 { void FUN_0060db40(unsigned int); };
+struct C_00610140_s00610780 { int FUN_00610140(); };
+struct C_00618da0_s00610780 { int FUN_00618da0(unsigned int, unsigned int, unsigned int); };
+struct il2c_m1_00610780 {
+    __forceinline void f_s00610780(int t1013) {
+        int t1017;
+        int t1021;
+        int t1022;
+        int t1025;
+        int t1036;
+        if (t1013 != (int)0) {
+            int x4;
+            t1017 = (int)(t1013);
+            *(int*)&(x4) = (int)(t1013);
+            ((il2c_vc0_s00610780*)(t1017))->s1();
+            t1021 = (int)(*(int*)((char*)((int)this) + 8));
+            if (t1021 != (int)*(int*)((char*)((int)this) + 12)) {
+                t1022 = (int)(t1021 + (int)(-4));
+                *(int*)((char*)((int)this) + 8) = (int)(t1022);
+                if (t1022 != (int)0) {
+                    *(int*)((char*)(t1022)) = (int)(t1013);
+                    t1025 = (int)(t1013);
+                    ((il2c_vc1_s00610780*)(t1025))->s1();
+                }
+            } else {
+                ((C_0060db40_s00610780*)((int)this))->FUN_0060db40((unsigned int)(((int)((int)&x4))));
+            }
+            t1036 = (int)(t1013);
+            ((il2c_vc2_s00610780*)(t1036))->s2();
+        }
+    }
+};
 // @ 0x00610780
 namespace SP {
 void cPollinator_s0060_f910::SubscribeToFeed(void* a)
 {
-    if (mEnabled == 0) return;
-    cITransaction* t = 0;
-    void* const mem = Alloc0xf0(0xf0);
-    if (mem) t = ((TxnMem*)mem)->SubscribeFeed(1, a, 0);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_front(ref);
+    int t1013;
+    if (mEnabled != 0) {
+        int t1005 = (int)((int(__cdecl*)(...))&FUN_006158b0)((unsigned int)(240));
+        if (t1005 != 0) {
+            t1013 = ((int)((C_00618da0_s00610780*)t1005)->FUN_00618da0(1, (unsigned int)a, 0));
+        } else {
+            t1013 = 0;
+        }
+        ((il2c_m1_00610780*)((int)((int)this + 8)))->f_s00610780(t1013);
+        ((C_00610140_s00610780*)this)->FUN_00610140();
     }
-    ProcessTransactionQueue();
 }
 }  // namespace SP
 
@@ -3189,19 +3339,63 @@ void cPollinator_s0061_08a0::PostGetAssetFeedEx(void* a, void* b)
 }
 }  // namespace SP
 
+struct il2c_vc0_s00610cb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00610cb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00610cb0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_0060db40_s00610cb0 { void FUN_0060db40(unsigned int); };
+struct C_00610140_s00610cb0 { int FUN_00610140(); };
+extern "C" int __cdecl FUN_00615970(...);
+struct C_00616260_s00610cb0 { int FUN_00616260(unsigned int, unsigned int, unsigned int); };
+struct il2c_m1_00610cb0 {
+    __forceinline void f_s00610cb0(int t1015) {
+        int t1019;
+        int t1023;
+        int t1024;
+        int t1027;
+        int t1038;
+        if (t1015 != (int)0) {
+            int x12;
+            t1019 = (int)(t1015);
+            *(int*)&(x12) = (int)(t1015);
+            ((il2c_vc0_s00610cb0*)(t1019))->s1();
+            t1023 = (int)(*(int*)((char*)((int)this) + 8));
+            if (t1023 != (int)*(int*)((char*)((int)this) + 12)) {
+                t1024 = (int)(t1023 + (int)(-4));
+                *(int*)((char*)((int)this) + 8) = (int)(t1024);
+                if (t1024 != (int)0) {
+                    *(int*)((char*)(t1024)) = (int)(t1015);
+                    t1027 = (int)(t1015);
+                    ((il2c_vc1_s00610cb0*)(t1027))->s1();
+                }
+            } else {
+                ((C_0060db40_s00610cb0*)((int)this))->FUN_0060db40((unsigned int)(((int)((int)&x12))));
+            }
+            t1038 = (int)(t1015);
+            ((il2c_vc2_s00610cb0*)(t1038))->s2();
+        }
+    }
+};
 // @ 0x00610cb0
 namespace SP {
 void cPollinator_s0061_08a0::PostTxn0x18(void* a, void* b, void* c)
 {
-    if (mEnabled == 0) return;
-    void* const mem = AllocSmallA(0x18);
-    cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitSmallA(a, b, c) : 0;
-    TransactionDeque_s0061_08a0* const pQueue = &mTransactionQueue;
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        pQueue->push_front(ref);
+    int t1015;
+    if (mEnabled != 0) {
+        int t1005 = (int)FUN_00615970(24);
+        if (t1005 != 0) {
+            t1015 = ((int)((C_00616260_s00610cb0*)t1005)->FUN_00616260((unsigned int)a, (unsigned int)b, (unsigned int)c));
+        } else {
+            t1015 = 0;
+        }
+        ((il2c_m1_00610cb0*)((int)((int)this + 8)))->f_s00610cb0(t1015);
+        ((C_00610140_s00610cb0*)this)->FUN_00610140();
     }
-    ProcessTransactionQueue();
 }
 }  // namespace SP
 
@@ -3546,43 +3740,153 @@ PollinatorRaw_s0061_1580::PollinatorRaw_s0061_1580()
 {
 }
 
+struct il2c_vc0_s006116c0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013eb394[];
+struct C_00547840_s006116c0 { void FUN_00547840(); };
+struct C_0060e660_s006116c0 { int FUN_0060e660(); };
+struct il2c_m1_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1051;
+        t1051 = (int)(*(int*)((char*)this + 12));
+        ((FreeCtx*)((int)this))->FreeNodes((void *)t1051);
+    }
+};
+struct il2c_m2_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1060;
+        t1060 = (int)(*(int*)((char*)this + 12));
+        ((ActiveTransactionMap*)((int)this))->DoNukeSubtree((ActiveNode *)t1060);
+    }
+};
+struct il2c_m3_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1003;
+        int t1004;
+        int t1005;
+        t1003 = (int)(*(int*)((char*)this));
+        t1004 = (int)(*(int*)((char*)this + 8));
+        t1005 = (int)(t1004 - t1003);
+        if (t1005 > (int)1) {
+            if (t1003 != (int)0) {
+                FUN_00f47380((unsigned int)(t1003));
+            }
+        }
+    }
+};
+struct il2c_m4_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1009;
+        t1009 = (int)(*(int*)((char*)this));
+        if (t1009 != (int)0) {
+            FUN_00f47380((unsigned int)(t1009));
+        }
+    }
+};
+struct il2c_m5_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1021;
+        t1021 = (int)(*(int*)((char*)this));
+        if (t1021 != (int)0) {
+            if ((int)*(int*)((char*)(t1021) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1021));
+            }
+        }
+    }
+};
+struct il2c_m6_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1031;
+        t1031 = (int)(*(int*)((char*)this));
+        if (t1031 != (int)0) {
+            if ((int)*(int*)((char*)(t1031) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1031));
+            }
+        }
+    }
+};
+struct il2c_m7_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1041;
+        t1041 = (int)(*(int*)((char*)this));
+        if (t1041 != (int)0) {
+            if ((int)*(int*)((char*)(t1041) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1041));
+            }
+        }
+    }
+};
+struct il2c_m8_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1047;
+        t1047 = (int)(*(int*)((char*)this));
+        if (t1047 != (int)0) {
+            FUN_00f47380((unsigned int)(t1047));
+        }
+    }
+};
+struct il2c_m9_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if ((int)*(int*)((char*)(t1056) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1056));
+            }
+        }
+    }
+};
+struct il2c_m10_006116c0 {
+    __forceinline void f_s006116c0() {
+        int t1069;
+        t1069 = (int)(*(int*)((char*)this));
+        if (t1069 != (int)0) {
+            ((il2c_vc0_s006116c0*)(t1069))->s1();
+        }
+    }
+};
 // @ 0x006116c0
 void PollinatorRaw_s0061_1580::Destroy()
 {
-    char* const p = (char*)this;
-    {
-        char* const beg = *(char**)(p + 0x110);
-        const int n = (int)(*(char**)(p + 0x118) - beg);
-        if (n > 1 && beg) operator delete[](beg);
+    int t1002 = (int)this;
+    ((il2c_m3_006116c0*)((int)(t1002 + 272)))->f_s006116c0();
+    ((il2c_m4_006116c0*)((int)(t1002 + 244)))->f_s006116c0();
+    int t1014 = *(int*)((char*)t1002 + 224);
+    int t1016 = *(int*)((char*)t1002 + 220);
+    if ((unsigned int)t1016 < t1014) {
+        do {
+            ((C_00547840_s006116c0*)t1016)->FUN_00547840();
+            t1016 = t1016 + 112;
+        } while ((unsigned int)t1016 < t1014);
     }
-    if (*(void**)(p + 0xf4)) operator delete[](*(void**)(p + 0xf4));
-#define TEARDOWN_FEEDVEC(OFF)                                                                  \
-    {                                                                                          \
-        PollinatorFeedDesc_s0061_1580* const end = *(PollinatorFeedDesc_s0061_1580**)(p + (OFF) + 4); \
-        PollinatorFeedDesc_s0061_1580* it = *(PollinatorFeedDesc_s0061_1580**)(p + (OFF));     \
-        while (it < end) { it->~PollinatorFeedDesc_s0061_1580(); ++it; }                       \
-        char* const beg = *(char**)(p + (OFF));                                                \
-        if (beg && *(int*)(beg - 4) != 0) operator delete[](beg);                     \
+    ((il2c_m5_006116c0*)((int)(t1002 + 220)))->f_s006116c0();
+    int t1025 = *(int*)((char*)t1002 + 204);
+    int t1026 = *(int*)((char*)t1002 + 200);
+    if ((unsigned int)t1026 < t1025) {
+        do {
+            ((C_00547840_s006116c0*)t1026)->FUN_00547840();
+            t1026 = t1026 + 112;
+        } while ((unsigned int)t1026 < t1025);
     }
-    TEARDOWN_FEEDVEC(0xdc)
-    TEARDOWN_FEEDVEC(0xc8)
-    TEARDOWN_FEEDVEC(0xb4)
-#undef TEARDOWN_FEEDVEC
-    if (*(void**)(p + 0x98)) operator delete[](*(void**)(p + 0x98));
-    {
-        ((FreeCtx*)(p + 0x7c))->FreeNodes(*(void**)(p + 0x88));
+    ((il2c_m6_006116c0*)((int)(t1002 + 200)))->f_s006116c0();
+    int t1035 = *(int*)((char*)t1002 + 184);
+    int t1036 = *(int*)((char*)t1002 + 180);
+    if ((unsigned int)t1036 < t1035) {
+        do {
+            ((C_00547840_s006116c0*)t1036)->FUN_00547840();
+            t1036 = t1036 + 112;
+        } while ((unsigned int)t1036 < t1035);
     }
-    if (*(void**)(p + 0x68) && *(int*)(*(char**)(p + 0x68) - 4) != 0)
-        operator delete[](*(void**)(p + 0x68));
-    {
-        ((ActiveTransactionMap*)(p + 0x34))->DoNukeSubtree(*(ActiveNode**)(p + 0x40));
-    }
-    ((PollinatorDeque8_s0061_1580*)(p + 8))->Dtor();
-    {
-        void* const o = *(void**)(p + 4);
-        if (o) ((IPollinatorField4_s0061_1580*)o)->Release();
-    }
-    *(void**)p = (void*)g_13eb394;
+    ((il2c_m7_006116c0*)((int)(t1002 + 180)))->f_s006116c0();
+    ((il2c_m8_006116c0*)((int)(t1002 + 152)))->f_s006116c0();
+    ((il2c_m1_006116c0*)((int)(t1002 + 124)))->f_s006116c0();
+    ((il2c_m9_006116c0*)((int)(t1002 + 104)))->f_s006116c0();
+    ((il2c_m2_006116c0*)((int)(t1002 + 52)))->f_s006116c0();
+    ((C_0060e660_s006116c0*)(t1002 + 8))->FUN_0060e660();
+    ((il2c_m10_006116c0*)((int)(t1002 + 4)))->f_s006116c0();
+    *(int*)t1002 = (int)g_013eb394;
 }
 
 // @ 0x00611860

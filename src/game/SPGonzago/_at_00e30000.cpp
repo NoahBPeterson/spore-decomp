@@ -229,6 +229,7 @@ extern uint8_t gGameModeTribe;
 
 // ---- items of slice s00e30790 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SPGonzago/cGonzagoSubsystem.h"
+#include "SP/cViewer.h"
 extern void* g_vt_flash0;    // 0x1481948  vtbl_UI::cUIFlashWindowManager
 extern void* g_vt_flash1;    // 0x1481940
 extern void* g_vt_sim;       // 0x13ec458
@@ -1261,49 +1262,116 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
         pCard->Release();
     (void)nFlags;
 }
+void * __fastcall FUN_0066bd40(void *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
+struct cRelationshipPanel { void FUN_00e2f1c0(); };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void __cdecl FUN_00f62def(...);
+struct il2c_vc0_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc2_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc3_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int);
+};
+struct il2c_vc4_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc6_s00e300f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc7_s00e300f0 {
+    virtual ~il2c_vc7_s00e300f0();
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00e300f0
 void cSPUIAssetDiscoveryManager::Shutdown()
 {
-    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
-    pServer->v2c((cMessageTarget*)this, 0xf62defu, 0xffffd8f1);
-    pServer = (cMessageServer*)SP::MessageServer();
-    pServer->v2c((cMessageTarget*)this, 0xd33b6aa2u, 0xffffd8f1);
-    pServer = (cMessageServer*)SP::MessageServer();
-    pServer->v2c((cMessageTarget*)this, 0x533b6aa4u, 0xffffd8f1);
-
-    if (mpSelectedCard != nullptr) {
-        ((IRefCounted*)mpSelectedCard)->Release();
-        ResetCardState();
-        cSPUIAssetDiscoveryCard* pOldCard = mpSelectedCard;
-        if (pOldCard != nullptr) {
-            mpSelectedCard = nullptr;
-            ((IRefCounted*)pOldCard)->Release();
+    int t1004, t1014, t1024;
+    if ((int)this != 0) {
+        t1004 = (int)this + 28;
+    } else {
+        t1004 = 0;
+    }
+    ((il2c_vc0_s00e300f0*)FUN_0067dcc0())->s11(t1004, (int)&FUN_00f62def, -9999);
+    if ((int)this != 0) {
+        t1014 = (int)this + 28;
+    } else {
+        t1014 = 0;
+    }
+    ((il2c_vc1_s00e300f0*)FUN_0067dcc0())->s11(t1014, -751080798, -9999);
+    if ((int)this != 0) {
+        t1024 = (int)this + 28;
+    } else {
+        t1024 = 0;
+    }
+    ((il2c_vc2_s00e300f0*)FUN_0067dcc0())->s11(t1024, 1396402852, -9999);
+    if (mnRotateStart != 0) {
+        ((il2c_vc3_s00e300f0*)*(int*)((char*)mnRotateStart + 16))->s10(0);
+        ((cRelationshipPanel*)((cRelationshipPanel*)mnRotateStart))->FUN_00e2f1c0();
+        int t1046 = mnRotateStart;
+        if (t1046 != 0) {
+            mnRotateStart = 0;
+            _ReadWriteBarrier();
+            ((il2c_vc4_s00e300f0*)t1046)->s2();
         }
     }
-
-    while (mpCardsBegin != mpCardsEnd) {
-        ResetCardState();
-        cSPUIAssetDiscoveryCard** ppCurrent = mpCardsBegin;
-        if (ppCurrent + 1 == mpCardsEnd) {
-            if (*ppCurrent != nullptr)
-                (*ppCurrent)->Release();
-            if (mpCardsCur != nullptr)
-                operator delete[](mpCardsCur);
-            mpCardsCap = mpCardsEnd + 1;
-            mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*mpCardsCap;
-            mpCardsCur = mpCardsEnd;
-            mpCardsBegin = mpCardsCur;
-        } else {
-            mpCardsBegin = ppCurrent + 1;
-            if (*ppCurrent != nullptr)
-                (*ppCurrent)->Release();
-        }
+    if (*(int*)((char*)this + 44) != *(int*)((char*)this + 60)) {
+        do {
+            ((cRelationshipPanel*)((cRelationshipPanel*)(((int)(*(int*)((char*)(((int)(*(volatile int*)&mpCurrentCard)))))))))->FUN_00e2f1c0();
+            int t1058 = *(int*)&mpCurrentCard;
+            int t1059 = t1058 + 4;
+            if (t1059 != mnPaused) {
+                *(int*)&mpCurrentCard = t1059;
+                _ReadWriteBarrier();
+                if (*(int*)(char*)t1058 != 0) {
+                    ((il2c_vc5_s00e300f0*)*(int*)(char*)t1058)->s2();
+                }
+            } else {
+                if (*(int*)(char*)t1058 != 0) {
+                    ((il2c_vc6_s00e300f0*)*(int*)(char*)t1058)->s2();
+                }
+                if (mpSelectedCard != 0) {
+                    operator delete[]((void *)mpSelectedCard);
+                }
+                int t1079 = mnAnimationState + 4;
+                mnAnimationState = t1079;
+                _ReadWriteBarrier();
+                int t1080 = *(int*)(char*)t1079;
+                *(int*)&mpSelectedCard = t1080;
+                mnPaused = t1080 + 256;
+                _ReadWriteBarrier();
+                *(int*)&mpCurrentCard = (int)(((int)(*(volatile int*)&mpSelectedCard)));
+            }
+        } while ((*(int*)&mpCurrentCard) != *(int*)((char*)this + 60));
     }
-
-    if (mpAnimator != nullptr) {
-        ((cSPUIAnimator*)mpAnimator)->Update();
-        mpAnimator = nullptr;
+    if (mnStopHigh != 0) {
+        delete (il2c_vc7_s00e300f0*)mnStopHigh;
+        mnStopHigh = 0;
     }
 }
 
@@ -1442,39 +1510,66 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
     ((cSPUIAnimator*)mpAnimator)->Update();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00e30680 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int);
+};
+struct il2c_vc1_s00e30680 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00e30680 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s00e30680 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00e30680
 void cSPUIAssetDiscoveryManager::Reset()
 {
-    if (mpSelectedCard != nullptr) {
-        ((IRefCounted*)mpSelectedCard)->Release();
-        ResetCardState();
-        cSPUIAssetDiscoveryCard* pOldCard = mpSelectedCard;
-        if (pOldCard != nullptr) {
-            mpSelectedCard = nullptr;
-            ((IRefCounted*)pOldCard)->Release();
+    if (mnRotateStart != 0) {
+        ((il2c_vc0_s00e30680*)*(int*)((char*)mnRotateStart + 16))->s10(0);
+        ((cRelationshipPanel*)((cRelationshipPanel*)mnRotateStart))->FUN_00e2f1c0();
+        int t1014 = mnRotateStart;
+        if (t1014 != 0) {
+            mnRotateStart = 0;
+            _ReadWriteBarrier();
+            ((il2c_vc1_s00e30680*)t1014)->s2();
         }
     }
-
-    while (mpCardsBegin != mpCardsEnd) {
-        ResetCardState();
-        cSPUIAssetDiscoveryCard** ppCurrent = mpCardsBegin;
-        if (ppCurrent + 1 == mpCardsEnd) {
-            if (*ppCurrent != nullptr)
-                (*ppCurrent)->Release();
-            if (mpCardsCur != nullptr)
-                operator delete[](mpCardsCur);
-            mpCardsCap = mpCardsEnd + 1;
-            mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*mpCardsCap;
-            mpCardsCur = mpCardsEnd;
-            mpCardsBegin = mpCardsCur;
-        } else {
-            mpCardsBegin = ppCurrent + 1;
-            if (*ppCurrent != nullptr)
-                (*ppCurrent)->Release();
-        }
+    if (*(int*)((char*)this + 44) != *(int*)((char*)this + 60)) {
+        do {
+            ((cRelationshipPanel*)((cRelationshipPanel*)(((int)(*(int*)((char*)(((int)(*(volatile int*)&mpCurrentCard)))))))))->FUN_00e2f1c0();
+            int t1026 = *(int*)&mpCurrentCard;
+            int t1027 = t1026 + 4;
+            if (t1027 != mnPaused) {
+                *(int*)&mpCurrentCard = t1027;
+                _ReadWriteBarrier();
+                if (*(int*)(char*)t1026 != 0) {
+                    ((il2c_vc2_s00e30680*)*(int*)(char*)t1026)->s2();
+                }
+            } else {
+                if (*(int*)(char*)t1026 != 0) {
+                    ((il2c_vc3_s00e30680*)*(int*)(char*)t1026)->s2();
+                }
+                if (mpSelectedCard != 0) {
+                    operator delete[]((void *)mpSelectedCard);
+                }
+                int t1047 = mnAnimationState + 4;
+                mnAnimationState = t1047;
+                _ReadWriteBarrier();
+                int t1048 = *(int*)(char*)t1047;
+                *(int*)&mpSelectedCard = t1048;
+                mnPaused = t1048 + 256;
+                _ReadWriteBarrier();
+                *(int*)&mpCurrentCard = (int)(((int)(*(volatile int*)&mpSelectedCard)));
+            }
+        } while ((*(int*)&mpCurrentCard) != *(int*)((char*)this + 60));
     }
-
-    mnAnimationState = 0;
+    mnStopLow = 0;
 }
 
 // @ 0x00e30790
@@ -1614,17 +1709,29 @@ void VecHolder::remove_head(uint32_t key)
 // @ 0x00e30ae0
 void VecHolder::remove_off8(uint32_t key)
 {
-    if (begin == end) return;
-    Elem1c* cur = begin;
-    while (cur != end) {
-        if (cur->f8 == key) {
-            ((TC*)this)->f_e2f480(cur);
-            for (Elem1c* q = cur; q + 1 != end; ++q)
-                q[0] = q[1];
-            end = (Elem1c*)((char*)end - 0x1c);
-        } else {
-            cur += 1;
-        }
+    char* t1007;
+    int t12 = (int)(*(int*)((char*)this + 16));
+    if (t12 != *(int*)((char*)this + 20)) {
+        t1007 = (char*)t12;
+        do {
+            if (*(int*)((char*)t1007 + 8) == (int)key) {
+                ((TC*)this)->f_e2f480((void *)t12);
+                int t1013 = (int)(*(int*)((char*)this + 20));
+                if ((unsigned int)(((int)t1007 + 28)) < t1013) {
+                    int t1014 = (int)(((int)t1007 + 28));
+                    int t1015 = (int)t1007;
+                    do {
+                        memcpy((void*)t1015, (const void*)(int)t1014, 28);
+                        t1014 = (int)(t1014 + 28);
+                        t1015 = (int)(t1015 + 28);
+                    } while (t1014 != t1013);
+                }
+                *(int*)((char*)this + 20) += (-28);
+            } else {
+                t12 = (int)(t12 + 28);
+                t1007 = t1007 + (28);
+            }
+        } while (t12 != *(int*)((char*)this + 20));
     }
 }
 
@@ -2076,42 +2183,190 @@ void cUISporepediaPlanetLargeAssetView::ReleaseWindows()
     mbInitialized = false;
 }
 
+struct il2c_vc0_s00e34020 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e34020 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc3_s00e34020 {
+    virtual void s0();
+};
+struct il2c_vc4_s00e34020 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc6_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc7_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc8_s00e34020 {
+    virtual void s0();
+};
+struct il2c_vc9_s00e34020 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc11_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc12_s00e34020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc13_s00e34020 {
+    virtual void s0();
+};
+struct il2c_vc14_s00e34020 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc15_s00e34020 {
+    virtual ~il2c_vc15_s00e34020();
+};
+extern "C" unsigned char g_013f6b3c[];
+extern "C" unsigned char g_013ffd4c[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00e34020
 void cUISporepediaPlanetLargeAssetView::LoadLayout()
 {
-    if (mbInitialized)
-        return;
-
-    mpIconWindow = mpLayout->FindWindowByID(0xf3c6dc19, true);
-    if (mpIconWindow.Get()) {
-        mpIconWindow->AddProc((EA::UTFWin::IWinProc*)(PA_Agg*)this);
-        SetWindowAreaToParent_00806bf0((UIWindowInterface*)(mpIconWindow.Get()));
+    int t1061, t1097, t1130;
+    int t1002 = (int)this;
+    if (mbInitialized == 0) {
+        int t1006 = (int)((cSPUILayout*)*(int*)((char*)t1002 + 16))->FindWindowByID((unsigned int)(-205071335), true);
+        int t1009 = *(int*)((char*)t1002 + 24);
+        if (t1006 != t1009) {
+            if (t1006 != 0) {
+                ((il2c_vc0_s00e34020*)t1006)->s0();
+            }
+            *(int*)((char*)t1002 + 24) = t1006;
+            if (t1009 != 0) {
+                ((il2c_vc1_s00e34020*)t1009)->s1();
+            }
+        }
+        int t1023 = *(int*)((char*)t1002 + 24);
+        if (t1023 != 0) {
+            int t1025 = t1002 + 4;
+            ((il2c_vc2_s00e34020*)t1023)->s65((int)(hs_bind(t1025)));
+            SetWindowAreaToParent_00806bf0((UIWindowInterface*)((unsigned int)*(int*)((char*)t1002 + 24)));
+        }
+        int t1035 = (int)((cSPUILayout*)*(int*)((char*)t1002 + 16))->FindWindowByID(1406598697, true);
+        int t1038 = *(int*)((char*)t1002 + 28);
+        if (t1035 != t1038) {
+            if (t1035 != 0) {
+                ((il2c_vc3_s00e34020*)t1035)->s0();
+            }
+            *(int*)((char*)t1002 + 28) = t1035;
+            if (t1038 != 0) {
+                ((il2c_vc4_s00e34020*)t1038)->s1();
+            }
+        }
+        if (*(int*)((char*)t1002 + 28) != 0) {
+            int t1052 = *(int*)((char*)t1002 + 44);
+            if (t1052 != 0) {
+                if (((int)((il2c_vc5_s00e34020*)t1052)->s3()) != 0) {
+                    t1061 = (int)((il2c_vc6_s00e34020*)*(int*)((char*)t1002 + 44))->s3();
+                } else {
+                    t1061 = (int)g_013ffd4c;
+                }
+                ((il2c_vc7_s00e34020*)*(int*)((char*)t1002 + 28))->s32(t1061);
+            }
+        }
+        int t1071 = (int)((cSPUILayout*)*(int*)((char*)t1002 + 16))->FindWindowByID(1406598698, true);
+        int t1074 = *(int*)((char*)t1002 + 32);
+        if (t1071 != t1074) {
+            if (t1071 != 0) {
+                ((il2c_vc8_s00e34020*)t1071)->s0();
+            }
+            *(int*)((char*)t1002 + 32) = t1071;
+            if (t1074 != 0) {
+                ((il2c_vc9_s00e34020*)t1074)->s1();
+            }
+        }
+        if (*(int*)((char*)t1002 + 32) != 0) {
+            int t1088 = *(int*)((char*)t1002 + 44);
+            if (t1088 != 0) {
+                if (((int)((il2c_vc10_s00e34020*)t1088)->s4()) != 0) {
+                    t1097 = (int)((il2c_vc11_s00e34020*)*(int*)((char*)t1002 + 44))->s4();
+                } else {
+                    t1097 = (int)g_013ffd4c;
+                }
+                ((il2c_vc12_s00e34020*)*(int*)((char*)t1002 + 32))->s32(t1097);
+            }
+        }
+        int t1107 = (int)((cSPUILayout*)*(int*)((char*)t1002 + 16))->FindWindowByID(98970160, true);
+        int t1110 = *(int*)((char*)t1002 + 36);
+        if (t1107 != t1110) {
+            if (t1107 != 0) {
+                ((il2c_vc13_s00e34020*)t1107)->s0();
+            }
+            *(int*)((char*)t1002 + 36) = t1107;
+            if (t1110 != 0) {
+                ((il2c_vc14_s00e34020*)t1110)->s1();
+            }
+        }
+        int t1124 = (int)operator new[](32, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
+        if (t1124 != 0) {
+            t1130 = (int)FUN_0066bd40((void *)t1124);
+        } else {
+            t1130 = 0;
+        }
+        int t1133 = *(int*)((char*)t1002 + 40);
+        if (t1130 != t1133) {
+            if (t1130 != 0) {
+                *(int*)((char*)t1130 + 4) += 1;
+            }
+            *(int*)((char*)t1002 + 40) = t1130;
+            if (t1133 != 0) {
+                int t1134 = *(int*)((char*)t1133 + 4);
+                *(int*)((char*)t1133 + 4) = (int)(t1134 + (-1));
+                if (t1134 + (-1) == 0) {
+                    *(int*)((char*)t1133 + 4) = 1;
+                    delete (il2c_vc15_s00e34020*)t1133;
+                }
+            }
+        }
+        ((ColourCfg*)*(int*)((char*)t1002 + 40))->FUN_0066bd80((cSPUILayout_s0066_afd0 *)((unsigned int)*(int*)((char*)t1002 + 16)));
+        mbInitialized = 1;
     }
-
-    mpTitleWindow = mpLayout->FindWindowByID(0x53d6fe29, true);
-    if (mpTitleWindow.Get() && mpNameProvider) {
-        const wchar_t* pText = mpNameProvider->GetTitle();
-        if (!pText)
-            pText = gMissingText;
-        mpTitleWindow->SetText(pText);
-    }
-
-    mpDescriptionWindow = mpLayout->FindWindowByID(0x53d6fe2a, true);
-    if (mpDescriptionWindow.Get() && mpNameProvider) {
-        const wchar_t* pText = mpNameProvider->GetDescription();
-        if (!pText)
-            pText = gMissingText;
-        mpDescriptionWindow->SetText(pText);
-    }
-
-    mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
-
-    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, kAllocNameUI, 0, 0, 0, 0);
-    if (pCfg)
-        pCfg = new (pCfg) ColourCfg();
-    mpColourCfg = pCfg;
-    mpColourCfg->FUN_0066bd80((cSPUILayout_s0066_afd0*)(mpLayout.Get()));
-    mbInitialized = true;
 }
 
 // @ 0x00e34220
@@ -2801,28 +3056,49 @@ bool cUITimedTooltip::Init(EA::ResourceMan::Key nKey, uint32_t nId, uint32_t nTi
     return m_pLayout != nullptr;
 }
 
+struct il2c_fs4_s00e39ec0 { float f0; float f1; float f2; float f3; };
+struct il2c_vc0_s00e39ec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
 // @ 0x00e39ec0
 bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
 {
-    Variant_s00e3_9ab0* pValue;
-    if (!pList->GetProperty(mPropertyId, &pValue))
-        return false;
-    uint16_t type = pValue->mTypeId;
-    float* pData;
-    if (type == 0x34 || type == 0x10)
-        pData = (pValue->mFlags & 0x30) ? (float*)pValue->mpData
-              : (float*)((type != 0 ? -1 : 0) & (int32_t)pValue);
-    else
-        pData = DefaultColor();
-    float value[4] = { pData[0], pData[1], pData[2], pData[3] };
-    if (mValue[0] == value[0] && mValue[1] == value[1]
-        && mValue[2] == value[2] && mValue[3] == value[3])
-        return false;
-    mValue[0] = value[0];
-    mValue[1] = value[1];
-    mValue[2] = value[2];
-    mValue[3] = value[3];
-    return true;
+    il2c_fs4_s00e39ec0 v_g16;
+    int t1013;
+    float t1025, t1027, t1029;
+    int t1002 = (int)this;
+    if ((unsigned char)(((int)((il2c_vc0_s00e39ec0*)pList)->s9((int)mPropertyId, (int)(((int)((int)&pList)))))) != 0) {
+        int t1012 = *(unsigned short*)((char*)pList + 18);
+        do {
+            if ((unsigned short)t1012 != 52) {
+                if ((unsigned short)t1012 != 16) {
+                    t1013 = (int)DefaultColor();
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)pList + 16) & 48)) != 0) {
+                t1013 = *(int*)pList;
+            } else {
+                t1013 = ((int)(((int)((unsigned short)t1012))) != 0) ? (int)pList : 0;
+            }
+        } while (0);
+        float t1019 = *(float*)t1013;
+        float t1020 = *(float*)((char*)t1013 + 4);
+        float t1021 = *(float*)((char*)t1013 + 8);
+        float t1022 = *(float*)((char*)t1013 + 12);
+        float t1023 = *(float*)&mValue;
+        v_g16.f0 = (float)t1019;
+        v_g16.f1 = (float)t1020;
+        v_g16.f2 = (float)t1021;
+        v_g16.f3 = (float)t1022;
+        if (t1023 != t1019 || (t1025 = (float)(*(float*)((char*)t1002 + 16)), !(!(t1025 != t1020) && (t1027 = (float)(*(float*)((char*)t1002 + 20)), (!(t1027 != t1021) && (t1029 = (float)(*(float*)((char*)t1002 + 24)), t1029 == t1022)))))) {
+            *(il2c_fs4_s00e39ec0*)&mValue = v_g16;
+            return true;
+        }
+    }
+    return false;
 }
 
 // globals this file uses, with the values the game starts with

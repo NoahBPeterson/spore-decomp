@@ -5,7 +5,6 @@
 00eeaf00 913 View::Rebuild: complete; the in-place store is guarded by a non-null slot and increments the end pointer first, the grow path goes through the retail vector helper, and the tail (Release, NotifyEntryChanged, MessageServer vtable slot 0x14) is thiscall-faithful; size 1031 vs 882 because retail folds the interpolation into fewer registers; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (944 valid, 58.2% cov, no mismatch)
 00eeb280  0  other: moved from match/slices/s00eea7c0/s00eea7c0.cpp
 00eec0f0 290 complete; surface position/radius (x87); x87/SSE scheduling differs; equiv=PASS (236 valid, 82.6% cov) flags: /O2 /MD /Gy /TP /arch:SSE2
-00eecf10  0  other: moved from match/slices/s00eec5c0/s00eec5c0.cpp
 00eede20 46 noun-from-key factory complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- ; only the ResourceKey.typeID store is scheduled before the vcall setup instead of after
 00eee530 357 quaternion + cross-product helper complete; equiv PASS 400/400 (100% cov); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- ; x87 fld/fstp copies emitted as SSE movss and the -0.0 sign mask is a local constant instead of the shared 0x13eb8b0 load
 00eee970  0  other: moved from match/slices/s00eede20/s00eede20.cpp (Vec12::Assign)
@@ -13,5 +12,4 @@
 00eef170  373  Editor-model record refresh: colour/type lookup, point-list erase, transformed-point append through the real 0x4b5ad0 DoInsertValue path, planet-surface BuildPoint/BuildFrame; struct layout and field offsets matched; equiv WEAK (43 valid, 96.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00eef570  584  Apply the current gadget to every model record and the selection, append Entry32 via Build/Select/0x00eee530; thiscall 0x006c0200 and selection base-pointer argument matched; equiv WEAK (205 valid, 36.6% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00eef810  1285  complete; frame/block placement differs (group push_back blocks duplicated, locals at other offsets); all calls/vtable slots in same order; goto-free spelling
-00eeffc0  0  other: moved from match/slices/s00eef810/s00eef810.cpp
 00eeba40  1311  complete; large message handler (switch 0/1/2/4/7 + special id); thiscall helper shapes modelled; equiv=WEAK (399 valid, 11.6% cov)

@@ -4331,52 +4331,73 @@ void nSPCreatureAnim::Solver::BuildOrderPairs()
             return;
     }
 }
+namespace nSPCreatureAnim { struct Transform30_s009b_3e40; }
+nSPCreatureAnim::Transform30_s009b_3e40 * CopyTransform30Guarded(nSPCreatureAnim::Transform30_s009b_3e40 *, nSPCreatureAnim::Transform30_s009b_3e40 *, nSPCreatureAnim::Transform30_s009b_3e40 *);
+nSPCreatureAnim::Transform30_s009b_3e40 * CopyTransform30Backward(nSPCreatureAnim::Transform30_s009b_3e40 *, nSPCreatureAnim::Transform30_s009b_3e40 *, nSPCreatureAnim::Transform30_s009b_3e40 *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace nSPCreatureAnim { struct creature_body_wiggle_static_data; }
+nSPCreatureAnim::creature_body_wiggle_static_data * CopyWigglesGuarded(nSPCreatureAnim::creature_body_wiggle_static_data *, nSPCreatureAnim::creature_body_wiggle_static_data *, nSPCreatureAnim::creature_body_wiggle_static_data *);
+nSPCreatureAnim::creature_body_wiggle_static_data * CopyWigglesBackward(nSPCreatureAnim::creature_body_wiggle_static_data *, nSPCreatureAnim::creature_body_wiggle_static_data *, nSPCreatureAnim::creature_body_wiggle_static_data *);
 
+extern "C" unsigned char g_01550d3c[];
+extern "C" unsigned char g_01550d40[];
+extern "C" unsigned char g_01550d44[];
+extern "C" unsigned char g_01550d48[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x009b5580
 void nSPCreatureAnim::Solver::MarkDeepBones()
 {
-    Solver* self = this;
-    float f = (self->mSizeA / self->mSizeB - 1.0f) * gSolverDeepBoneClamp[3] + gSolverDeepBoneClamp[2];
-    if (f <= gSolverDeepBoneClamp[1])
-        f = gSolverDeepBoneClamp[1];
-    if (gSolverDeepBoneClamp[0] < f)
-        f = gSolverDeepBoneClamp[0];
-    float limit = f * self->mSizeB;
-    unsigned int count = (unsigned int)((int)((char*)self->mOrderPairsEnd - (char*)self->mOrderPairs) >> 3);
-    unsigned int i = 0;
-    if (3 < (int)count) {
-        int* p = self->mOrderPairs;
-        do {
-            Bone* b0 = *(Bone**)((char*)p + 0);
-            if (b0->mOffsetZ - b0->mParentOffZ < limit) {
-                *(unsigned char*)((char*)p + 4) = 1;
-                self->mFlaggedCount = self->mFlaggedCount + 1;
-            }
-            Bone* b1 = *(Bone**)((char*)p + 8);
-            if (b1->mOffsetZ - b1->mParentOffZ < limit) {
-                *(unsigned char*)((char*)p + 12) = 1;
-                self->mFlaggedCount = self->mFlaggedCount + 1;
-            }
-            Bone* b2 = *(Bone**)((char*)p + 16);
-            if (b2->mOffsetZ - b2->mParentOffZ < limit) {
-                *(unsigned char*)((char*)p + 20) = 1;
-                self->mFlaggedCount = self->mFlaggedCount + 1;
-            }
-            Bone* b3 = *(Bone**)((char*)p + 24);
-            if (b3->mOffsetZ - b3->mParentOffZ < limit) {
-                *(unsigned char*)((char*)p + 28) = 1;
-                self->mFlaggedCount = self->mFlaggedCount + 1;
-            }
-            p = (int*)((char*)p + 32);
-            i = i + 4;
-        } while (i < count - 3);
+    float t1001 = mSizeB;
+    float t1003 = *(float*)g_01550d40;
+    float hs_v1 = mSizeA;
+    float t1007 = (hs_v1 / t1001 - 1.0f) * *(float*)g_01550d48 + *(float*)g_01550d44;
+    if (!(t1007 > t1003)) {
+        t1007 = t1003;
     }
-    for (; i < count; ++i) {
-        Bone* b0 = *(Bone**)((char*)self->mOrderPairs + i * 8);
-        if (b0->mOffsetZ - b0->mParentOffZ < limit) {
-            *(unsigned char*)((char*)self->mOrderPairs + i * 8 + 4) = 1;
-            self->mFlaggedCount = self->mFlaggedCount + 1;
-        }
+    float t1008 = *(float*)g_01550d3c;
+    if (t1007 > t1008) {
+        t1007 = t1008;
+    }
+    int t1014 = ((int)((int)mOrderPairsEnd - (int)mOrderPairs)) >> 3;
+    int t1015 = 0;
+    float t1016 = t1007 * t1001;
+    int t1017 = t1015 + 1;
+    if (t1014 >= 4) {
+        do {
+            int t1020 = ((int)(t1015 << 3));
+            int t1024 = (*(int*)&mOrderPairs) + t1020;
+            if (t1016 > (float)(*(float*)((char*)(((int)(*(int*)t1024))) + 276) - *(float*)((char*)(((int)(*(int*)t1024))) + 320))) {
+                *(unsigned char*)((char*)t1024 + 4) = (unsigned char)((unsigned char)t1017);
+                mFlaggedCount += t1017;
+            }
+            int t1026 = ((int)(t1020 + (int)mOrderPairs)) + 8;
+            if (t1016 > (float)(*(float*)((char*)(((int)(*(int*)t1026))) + 276) - *(float*)((char*)(((int)(*(int*)t1026))) + 320))) {
+                *(unsigned char*)((char*)t1026 + 4) = (unsigned char)((unsigned char)t1017);
+                mFlaggedCount += t1017;
+            }
+            int t1030 = t1020 + 24;
+            int t1035 = ((int)(t1030 + (int)mOrderPairs)) + (-8);
+            if (t1016 > (float)(*(float*)((char*)(((int)(*(int*)((char*)t1030 + (int)mOrderPairs - 8)))) + 276) - *(float*)((char*)(((int)(*(int*)((char*)t1030 + (int)mOrderPairs - 8)))) + 320))) {
+                *(unsigned char*)((char*)(hs_bind(t1035)) + 4) = (unsigned char)((unsigned char)t1017);
+                mFlaggedCount += t1017;
+            }
+            int t1040 = (*(int*)&mOrderPairs) + t1030;
+            if (t1016 > (float)(*(float*)((char*)(((int)(*(int*)t1040))) + 276) - *(float*)((char*)(((int)(*(int*)t1040))) + 320))) {
+                *(unsigned char*)((char*)t1040 + 4) = (unsigned char)((unsigned char)t1017);
+                mFlaggedCount += t1017;
+            }
+            t1015 = t1015 + 4;
+        } while ((unsigned int)t1015 < (unsigned int)(((int)(t1014 + (-3)))));
+    }
+    if ((unsigned int)t1015 < t1014) {
+        do {
+            int t1044 = (int)mOrderPairs + ((int)(t1015 << 3));
+            if (t1016 > (float)(*(float*)((char*)(((int)(*(int*)t1044))) + 276) - *(float*)((char*)(((int)(*(int*)t1044))) + 320))) {
+                *(unsigned char*)((char*)t1044 + 4) = (unsigned char)((unsigned char)t1017);
+                mFlaggedCount += t1017;
+            }
+            t1015 = t1015 + t1017;
+        } while ((unsigned int)t1015 < t1014);
     }
 }
 
@@ -4855,12 +4876,13 @@ void CA::FUN_009b5f90(CA::u32 index, CA::Creature* c)
 // @ 0x009b61f0
 CA::Vec3* CA::Creature::get_workspace_origin(CA::Vec3* out, CA::u32 unused)
 {
-  float* o = &out->x;
-  const CA::Vec3* c = &mpBonesBegin->mCenter;
-  o[0] = c->x;
-  o[1] = c->y;
-  o[2] = c->z;
-  return out;
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a4 = (char*)out;
+    int t1003 = *(int*)(rp_self + 740) + 16;
+    *(float*)rp_a4 = (float)(*(float*)t1003);
+    *(float*)(rp_a4 + 4) = (float)(*(float*)((char*)t1003 + 4));
+    *(float*)(rp_a4 + 8) = (float)(*(float*)((char*)t1003 + 8));
+    return (CA::Vec3*)(int)out;
 }
 
 // @ 0x009b6220
@@ -5898,47 +5920,52 @@ void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
     }
 }
 
+extern "C" unsigned char g_015509e4[];
+extern "C" unsigned char g_015509e8[];
+struct C_0097e850_s009ba040 { int FUN_0097e850(); };
+struct C_009b95d0_s009ba040 { void FUN_009b95d0(unsigned int, unsigned int, float, float); };
+struct C_009b9ac0_s009ba040 { void FUN_009b9ac0(unsigned int, unsigned int, float); };
 // @ 0x009ba040
 void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unused, float dt, float scale)
 {
-    if (CA::kWorkspaceDirEps > dt)
-        return;
-    if (self->reset_262 == 0)
-        return;
-    {
-        int* p = FUN_0097e850((int)self + 0x15b8);
-        int n = (p[1] - p[0]) / 0x104;
-        if (n <= 0)
-            return;
-        {
-            int stride = 0;
-            do {
-                p = FUN_0097e850((int)self + 0x15b8);
-                int owner = p[0] + stride;
-                p = ((C_00ff3ba0*)owner)->Get();
-                int cnt = (p[1] - p[0]) / 0x38;
-                if (0 < cnt) {
-                    int off = 0;
-                    do {
-                        p = ((C_00ff3ba0*)owner)->Get();
-                        int node = *(int*)(p[0] + off);
-                        int ptr = p[0] + off;
-                        if (0.0f < *(float*)(node + 0x4c)) {
-                            unsigned short alt = (unsigned short)((*(unsigned int*)(*(int*)(node) + 0x150) >> 4) & 1);
-                            if (alt == 0) {
-                                if (gRootUpdateEnabled != 0)
-                                    self->FUN_009b95d0((void*)ptr, owner, scale, 1.0f);
-                                if (gExtraUpdateEnabled != 0)
-                                    self->FUN_009b9ac0((void*)ptr, owner, scale);
+    int t1003 = (int)self;
+    if (!((float)(1.0e-6f) > (float)dt)) {
+        if (*(unsigned char*)((char*)t1003 + 610) != 0) {
+            int t1005 = (int)((C_0097e850_s009ba040*)(t1003 + 5560))->FUN_0097e850();
+            int t1016 = (*(int*)((char*)t1005 + 4) - *(int*)t1005) / 260;
+            if (t1016 > 0) {
+                *(int*)&(dt) = 0;
+                int v_l4 = t1016;
+                do {
+                    int t1025 = *(int*)((int)((C_0097e850_s009ba040*)(t1003 + 5560))->FUN_0097e850()) + (int)(*(int*)&dt);
+                    int t1027 = (int)((C_00ff3ba0*)t1025)->Get();
+                    int t1039 = (*(int*)((char*)t1027 + 4) - *(int*)t1027) / 56;
+                    if (t1039 > 0) {
+                        int t1040 = 0;
+                        int t1041 = t1039;
+                        do {
+                            int t1049 = *(int*)((int)((C_00ff3ba0*)t1025)->Get()) + t1040;
+                            int t1047 = *(int*)t1049;
+                            if (*(float*)((char*)t1047 + 76) > (float)(0.0f)) {
+                                if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)*(int*)t1047 + 336) >> 4) & (unsigned char)1) == (unsigned char)0) {
+                                    if ((int)(*(int*)g_015509e4) != 0) {
+                                        int t1053 = t1003;
+                                        ((C_009b95d0_s009ba040*)t1053)->FUN_009b95d0(t1049, t1025, (float)((float)scale), (float)((float)1));
+                                    }
+                                    if ((int)(*(int*)g_015509e8) != 0) {
+                                        ((C_009b9ac0_s009ba040*)t1003)->FUN_009b9ac0(t1049, t1025, (float)((float)scale));
+                                    }
+                                }
                             }
-                        }
-                        off += 0x38;
-                        --cnt;
-                    } while (cnt != 0);
-                }
-                stride += 0x104;
-                --n;
-            } while (n != 0);
+                            t1040 = t1040 + 56;
+                            t1041 = t1041 - 1;
+                        } while (t1041 != 0);
+                        t1003 = t1003;
+                    }
+                    *(int*)&(dt) = (int)((int)(*(int*)&dt) + 260);
+                    v_l4 = (int)(v_l4 - 1);
+                } while (v_l4 != 0);
+            }
         }
     }
 }
@@ -7651,52 +7678,143 @@ nSPCreatureAnim::sp_body_static_vector* nSPCreatureAnim::sp_body_static_vector::
     return this;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_009c0f60 {
+    __forceinline void f_s009c0f60() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if ((int)*(int*)((char*)(t1056) - 4) != (int)0) {
+                operator delete[]((void *)t1056);
+            }
+        }
+    }
+};
 // @ 0x009c0f60
 void Vec30::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
 {
-    if (end != cap) {
-        // the value may live inside the range we are about to shift
-        if (pos <= value && value < end) value += 0x30;
-        if (end != 0) ((nSPCreatureAnim::Transform30*)end)->operator=(*(const nSPCreatureAnim::Transform30*)(end - 0x30));
-        CopyTransform30Backward((nSPCreatureAnim::Transform30_s009b_3e40*)pos, (nSPCreatureAnim::Transform30_s009b_3e40*)(end - 0x30), (nSPCreatureAnim::Transform30_s009b_3e40*)end);
-        for (int i = 0; i < 12; i++) ((u32_s009c_0f60*)pos)[i] = ((u32_s009c_0f60*)value)[i];
-        end += 0x30;
+    int t1061, t1037;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 48);
+            }
+        }
+        if (t1003 != 0) {
+            ((nSPCreatureAnim::Transform30*)t1003)->operator=(*(nSPCreatureAnim::Transform30 const*)(((int)(t1003 + (-48)))));
+        }
+        int t1012 = *(int*)((char*)t1002 + 4);
+        CopyTransform30Backward((nSPCreatureAnim::Transform30_s009b_3e40 *)pos, (nSPCreatureAnim::Transform30_s009b_3e40 *)(t1012 + (-48)), (nSPCreatureAnim::Transform30_s009b_3e40 *)t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(float*)((char*)pos + 8) = (float)(*(float*)((char*)pa8 + 8));
+        *(float*)((char*)pos + 12) = (float)(*(float*)((char*)pa8 + 12));
+        *(float*)((char*)pos + 16) = (float)(*(float*)((char*)pa8 + 16));
+        *(float*)((char*)pos + 20) = (float)(*(float*)((char*)pa8 + 20));
+        *(float*)((char*)pos + 24) = (float)(*(float*)((char*)pa8 + 24));
+        *(float*)((char*)pos + 28) = (float)(*(float*)((char*)pa8 + 28));
+        *(float*)((char*)pos + 32) = (float)(*(float*)((char*)pa8 + 32));
+        *(float*)((char*)pos + 36) = (float)(*(float*)((char*)pa8 + 36));
+        *(float*)((char*)pos + 40) = (float)(*(float*)((char*)pa8 + 40));
+        *(float*)((char*)pos + 44) = (float)(*(float*)((char*)pa8 + 44));
+        *(int*)((char*)t1002 + 4) += 48;
         return;
     }
-
-    unsigned n = grow_count((unsigned)((end - begin) / 0x30));
-    u8_s009c_0f60* mem = (u8_s009c_0f60*)EASTL_NEW(n * 0x30);
-    u8_s009c_0f60* mid = (u8_s009c_0f60*)CopyTransform30Guarded((nSPCreatureAnim::Transform30_s009b_3e40*)begin, (nSPCreatureAnim::Transform30_s009b_3e40*)pos, (nSPCreatureAnim::Transform30_s009b_3e40*)mem);
-    if (mem != 0) ((nSPCreatureAnim::Transform30*)mid)->operator=(*(const nSPCreatureAnim::Transform30*)value);
-    u8_s009c_0f60* newEnd = (u8_s009c_0f60*)CopyTransform30Guarded((nSPCreatureAnim::Transform30_s009b_3e40*)pos, (nSPCreatureAnim::Transform30_s009b_3e40*)end, (nSPCreatureAnim::Transform30_s009b_3e40*)(mem + 0x30));
-    EASTL_FREE(begin);
-    begin = mem;
-    end = newEnd;
-    cap = mem + n * 0x30;
-    (void)mid;
+    int t1030 = (t1003 - *(int*)t1002) / 48;
+    if (t1030 != 0) {
+        t1061 = t1030 + t1030;
+    } else {
+        t1061 = 1;
+    }
+    if (t1061 != 0) {
+        int t1032 = t1061 + (t1061 * 2);
+        int t1034 = (int)operator new[]((unsigned int)(t1032 * 16), (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+        t1037 = t1034;
+    } else {
+        t1037 = 0;
+    }
+    int t1038 = *(int*)t1002;
+    int t1041 = (int)CopyTransform30Guarded((nSPCreatureAnim::Transform30_s009b_3e40 *)t1038, (nSPCreatureAnim::Transform30_s009b_3e40 *)pos, (nSPCreatureAnim::Transform30_s009b_3e40 *)t1037);
+    if (t1041 != 0) {
+        ((nSPCreatureAnim::Transform30*)t1041)->operator=(*(nSPCreatureAnim::Transform30 const*)value);
+    }
+    int t1050 = *(int*)((char*)t1002 + 4);
+    int t1055 = (int)CopyTransform30Guarded((nSPCreatureAnim::Transform30_s009b_3e40 *)pos, (nSPCreatureAnim::Transform30_s009b_3e40 *)t1050, (nSPCreatureAnim::Transform30_s009b_3e40 *)(t1041 + 48));
+    ((il2c_m1_009c0f60*)t1002)->f_s009c0f60();
+    *(int*)t1002 = t1037;
+    *(int*)((char*)t1002 + 4) = t1055;
+    *(int*)((char*)t1002 + 8) = (((t1061 + (t1061 * 2)) * 16) + t1037);
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct C_009b3ab0_s009c10c0 { void FUN_009b3ab0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_009c10c0 {
+    __forceinline void f_s009c10c0() {
+        int t1063;
+        t1063 = (int)(*(int*)((char*)this));
+        if (t1063 != (int)0) {
+            if ((int)*(int*)((char*)(t1063) - 4) != (int)0) {
+                operator delete[]((void *)t1063);
+            }
+        }
+    }
+};
 // @ 0x009c10c0
 void Vec3c::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
 {
-    if (end != cap) {
-        if (pos <= value && value < end) value += 0x3c;
-        if (end != 0) ((nSPCreatureAnim::CopyBlock*)end)->operator=(*(const nSPCreatureAnim::CopyBlock*)(end - 0x3c));
-        CopyWigglesBackward((nSPCreatureAnim::creature_body_wiggle_static_data*)pos, (nSPCreatureAnim::creature_body_wiggle_static_data*)(end - 0x3c), (nSPCreatureAnim::creature_body_wiggle_static_data*)end);
-        ((nSPCreatureAnim::CopyBlock*)pos)->operator=(*(const nSPCreatureAnim::CopyBlock*)value);
-        end += 0x3c;
+    int t1068, t1044;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 60;
+            }
+        }
+        if (t1004 != 0) {
+            ((nSPCreatureAnim::CopyBlock*)((C_009b3ab0_s009c10c0*)t1004))->operator=(*(nSPCreatureAnim::CopyBlock const*)(t1004 + (-60)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        CopyWigglesBackward((nSPCreatureAnim::creature_body_wiggle_static_data *)pos, (nSPCreatureAnim::creature_body_wiggle_static_data *)(t1013 + (-60)), (nSPCreatureAnim::creature_body_wiggle_static_data *)t1013);
+        ((nSPCreatureAnim::CopyBlock*)((C_009b3ab0_s009c10c0*)pos))->operator=(*(nSPCreatureAnim::CopyBlock const*)t1008);
+        char* op1 = (char*)t1003 + 4;
+        *(int*)op1 += 60;
         return;
     }
-
-    unsigned n = grow_count((unsigned)((end - begin) / 0x3c));
-    u8_s009c_0f60* mem = (u8_s009c_0f60*)EASTL_NEW(n * 0x3c);
-    u8_s009c_0f60* mid = (u8_s009c_0f60*)CopyWigglesGuarded((nSPCreatureAnim::creature_body_wiggle_static_data*)begin, (nSPCreatureAnim::creature_body_wiggle_static_data*)pos, (nSPCreatureAnim::creature_body_wiggle_static_data*)mem);
-    ((nSPCreatureAnim::CopyBlock*)mid)->operator=(*(const nSPCreatureAnim::CopyBlock*)value);
-    u8_s009c_0f60* newEnd = (u8_s009c_0f60*)CopyWigglesGuarded((nSPCreatureAnim::creature_body_wiggle_static_data*)pos, (nSPCreatureAnim::creature_body_wiggle_static_data*)end, (nSPCreatureAnim::creature_body_wiggle_static_data*)(mem + 0x3c));
-    EASTL_FREE(begin);
-    begin = mem;
-    end = newEnd;
-    cap = mem + n * 0x3c;
+    int t1034 = (t1004 - *(int*)t1003) / 60;
+    if (t1034 != 0) {
+        t1068 = t1034 + t1034;
+    } else {
+        t1068 = 1;
+    }
+    if (t1068 != 0) {
+        int t1038 = (t1068 * 16) - t1068;
+        int t1039 = t1038 + t1038;
+        int t1040 = t1039 + t1039;
+        t1044 = (int)operator new[]((unsigned int)t1040, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1044 = 0;
+    }
+    int t1045 = *(int*)t1003;
+    int t1048 = (int)CopyWigglesGuarded((nSPCreatureAnim::creature_body_wiggle_static_data *)t1045, (nSPCreatureAnim::creature_body_wiggle_static_data *)pos, (nSPCreatureAnim::creature_body_wiggle_static_data *)t1044);
+    if (t1048 != 0) {
+        ((nSPCreatureAnim::CopyBlock*)((C_009b3ab0_s009c10c0*)t1048))->operator=(*(nSPCreatureAnim::CopyBlock const*)value);
+    }
+    int t1062 = (int)CopyWigglesGuarded((nSPCreatureAnim::creature_body_wiggle_static_data *)pos, (nSPCreatureAnim::creature_body_wiggle_static_data *)(((int)(*(int*)((char*)t1003 + 4)))), (nSPCreatureAnim::creature_body_wiggle_static_data *)(t1048 + 60));
+    ((il2c_m1_009c10c0*)t1003)->f_s009c10c0();
+    *(int*)t1003 = t1044;
+    *(int*)((char*)t1003 + 4) = t1062;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1044 + (((t1068 * 16) - t1068) * 4))));
 }
 
 // @ 0x009c11e0
@@ -8010,20 +8128,42 @@ void BoolVec::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* first, u8_s009c_0f60* la
     cap = mem + need * 4;
 }
 
+struct C_009a0c50_s009c1d30 { void FUN_009a0c50(unsigned int, unsigned int); };
 // @ 0x009c1d30
 void CreatureStaticData::CollectFlagged()
 {
-    int n = (int)(Bodies.end - Bodies.begin);
-    if (n == 0) return;
-
-    for (int off = 0; n != 0; off += 0x468, n--) {
-        AnimNode* node = (AnimNode*)((char*)Bodies.begin + off);
-        if ((node->flags & 8) != 0) {
-            PendingRec rec;
-            rec.node = node;
-            rec.flag = 0;
-            pending.Push(rec);
-        }
+    int v_l8[2];
+    int t1003 = *(int*)((char*)this + 904);
+    int t1004 = t1003 - *(int*)((char*)this + 900);
+    t1003 = t1004 / 1128;
+    if (t1003 != 0) {
+        t1004 = 0;
+        int t1016 = t1003;
+        do {
+            t1003 = *(int*)((char*)this + 900);
+            int t1018 = t1003 + t1004;
+            if ((unsigned char)(*(unsigned char*)((char*)t1018 + 336) & 8) != 0) {
+                t1003 = (int)this + 972;
+                int t1020 = t1018;
+                t1018 = *(int*)((char*)t1003 + 4);
+                (v_l8[0]) = t1020;
+                *(unsigned char*)&v_l8[1] = 0;
+                if ((unsigned int)t1018 < (unsigned int)*(int*)((char*)t1003 + 8)) {
+                    int t1022 = t1018 + 8;
+                    *(int*)((char*)t1003 + 4) = t1022;
+                    if (t1018 != 0) {
+                        t1022 = (v_l8[1]);
+                        *(int*)t1018 = t1020;
+                        *(int*)((char*)t1018 + 4) = t1022;
+                    }
+                } else {
+                    t1020 = (int)&v_l8;
+                    ((C_009a0c50_s009c1d30*)t1003)->FUN_009a0c50(t1018, t1020);
+                }
+            }
+            t1004 = t1004 + 1128;
+            t1016 = t1016 - 1;
+        } while (t1016 != 0);
     }
 }
 
