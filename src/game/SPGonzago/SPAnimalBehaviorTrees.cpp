@@ -15958,62 +15958,55 @@ bool FUN_00d8b4c0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     return false;
 }
 
+struct cPlayedAnim { i32 mPad00[3]; i32 mStart; i32 mPad10; i32 mLoop; i32 mFinish; };
+
 // @ 0x00d8b5f0
 bool FUN_00d8b5f0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* pStimuli, cChargeState* pState)
 {
-    i32 anim = self->mpBehaviorTree->mStimuli.Play(0, 0x00020000);
-    if (anim == 0)
-        return false;
-
-    if (pState->mStage != 2 && *(i32*)(anim + 0x0c) != pState->mAnimA) {
-        pState->mAnimA = *(i32*)(anim + 0x0c);
-        pState->mAnimB = *(i32*)(anim + 0x14);
-        pState->mAnimC = *(i32*)(anim + 0x18);
-        pState->mbInterrupted = 0;
-        pState->mStage = 0;
-    }
-
-    if (pState->mStage == 0) {
-        if (!pState->mbInterrupted && (self->mb137 != 0 || (self->mFlags110 & 0x1000) != 0)) {
-            cLocoRequest req;
-            self->mLoco.IssueRequest(InitLocoRequest(&req));
-
-            SpReleaseVectorBuffer(req.mpBegin);
-
-            pState->mCurrentAnim = self->InterruptAnimation(*(i32*)(anim + 0x0c), -1, 0);
-            pState->mbInterrupted = 1;
-            if (self->mbFlagB59)
-                self->m1670 = DAT_0158446c;
+    const cPlayedAnim* anim = (const cPlayedAnim*)self->mpBehaviorTree->mStimuli.Play(0, 0x00020000);
+    if (anim != 0) {
+        if (pState->mStage != 2 && anim->mStart != pState->mAnimA) {
+            pState->mAnimA = anim->mStart;
+            pState->mAnimB = anim->mLoop;
+            pState->mAnimC = anim->mFinish;
+            pState->mbInterrupted = 0;
+            pState->mStage = 0;
         }
-        if (pState->mbInterrupted && self->AnimationFinishedA(pState->mCurrentAnim)) {
-            if (self->mCombatant.GetDamageState() == 2) {
-                if (pState->mAnimC == -1)
-                    return false;
-                pState->mCurrentAnim = self->InterruptAnimation(pState->mAnimC, -1, 0);
-                pState->mStage = 2;
-            } else {
-                if (pState->mAnimB == -1)
-                    return false;
-                pState->mCurrentAnim = self->InterruptAnimation(pState->mAnimB, -1, 0);
-                pState->mStage = 1;
+
+        if (pState->mStage == 0) {
+            if (!pState->mbInterrupted && (self->mb137 != 0 || (self->mFlags110 & 0x1000) != 0)) {
+                ((cLocoRequestTarget*)&self->mLoco)->IssueRequest(cDefaultLocoRequest());
+                pState->mCurrentAnim = ((::cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(anim->mStart, -1, 0);
+                pState->mbInterrupted = 1;
+                const bool flagged = self->mbFlagB59;
+                if (flagged)
+                    self->m1670 = DAT_0158446c;
             }
-            pState->mbInterrupted = 1;
+            if (pState->mbInterrupted && self->AnimationFinishedA(pState->mCurrentAnim)) {
+                if (self->mCombatant.GetDamageState() == 2) {
+                    if (pState->mAnimC == -1)
+                        return false;
+                    pState->mCurrentAnim = self->InterruptAnimation(pState->mAnimC, -1, 0);
+                    pState->mStage = 2;
+                } else {
+                    if (pState->mAnimB == -1)
+                        return false;
+                    pState->mCurrentAnim = self->InterruptAnimation(pState->mAnimB, -1, 0);
+                    pState->mStage = 1;
+                }
+                pState->mbInterrupted = 1;
+            }
         }
-    }
 
-    if (pState->mStage == 2) {
-        if (!pState->mbInterrupted)
-            return true;
-        if (!self->AnimationFinished(pState->mAnimC))
-            return true;
-        return false;
+        if (pState->mStage == 2) {
+            if (pState->mbInterrupted && self->AnimationFinished(pState->mAnimC))
+                return false;
+        } else if (pState->mStage == 1) {
+            if (pState->mbInterrupted && self->AnimationFinished(pState->mAnimB))
+                return false;
+        }
+        return true;
     }
-    if (pState->mStage != 1)
-        return true;
-    if (!pState->mbInterrupted)
-        return true;
-    if (!self->AnimationFinished(pState->mAnimB))
-        return true;
     return false;
 }
 
