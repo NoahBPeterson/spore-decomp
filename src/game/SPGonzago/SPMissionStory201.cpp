@@ -40,6 +40,7 @@ extern "C" char g_1470128[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SPGonzago/MissionCallees.h"
 #include "SP/GameNounManagerHelpers.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::cStar;
@@ -1069,15 +1070,6 @@ void cSPMissionStory201::GetUIShortDescription()
 {}
 
 // ---- helpers for 0x00c5f770 ----
-struct cSPMissionMultiDelivery_s00c4_5b80 { float ReadMinRange(); };   // 0x00c45b80, SmallFunctions.cpp
-struct cSPMissionMultiDelivery_s00c4_5bd0 { float ReadMaxRange(); };   // 0x00c45bd0, SmallFunctions.cpp
-struct H_00c45c20 { unsigned int f(); };                               // 0x00c45c20, ReadNumJumps, SmallFunctions.cpp
-struct cSPMission_s00c4_5860 { unsigned char ReadPickClosestStar(); }; // 0x00c45c60, SPMission.cpp
-struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned mask); };       // 0x00bb9af0, SmallFunctions.cpp
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };            // 0x00b8dab0, the planet's tech level, SmallFunctions.cpp
-struct GamePoint_00df7ce0;
-struct GameStar_00df7ce0 { const GamePoint_00df7ce0* GetPosition(); }; // folded into 0x005c65e0, SPClassGetters.cpp
-struct StarState_00df7f60 { int GetState(); };                         // the star's tech level, folded into 0x00bb9ae0, SPClassGetters.cpp
 struct T12;
 struct Vec12 { T12* erase(T12*, T12*); };                              // 0x0050f740, SPStarManager.cpp
 struct cStarManager { void UpdateItem(void* pItem, void* pConfig); };  // 0x00badd10, SPUIGlobalUICiv.cpp
