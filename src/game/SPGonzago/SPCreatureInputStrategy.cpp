@@ -1790,6 +1790,8 @@ namespace SP {
 const float kGoalBlend = 0.6f;
 }
 namespace SP {
+// How fast the avatar turns in a scenario: the slower it moves, the closer to the turn speed at rest.
+// @ 0x00d2f2a0
 static float GetScenarioTurnSpeed(cCreatureAnimal_s00d3_2330* avatar)
 {
   cLocomotiveObject_s00d3_2330* loco = &avatar->mLoco;

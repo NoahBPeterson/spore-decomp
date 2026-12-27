@@ -36,6 +36,7 @@ struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
 };
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    ~cArguments();  // 0x00837fa0
     void GatherUnprocessed(void*);  // 0x00838350
 };
 extern "C" int Sprintf16(short*, wchar_t const*, ...) throw(...);  // 0x009399c0
@@ -50,7 +51,32 @@ inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
 inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
 namespace eastl { struct string16_s006b_5770; }
-namespace App { class cStringDetokenizer { public: virtual bool ProcessString(unsigned short const*, eastl::string16_s006b_5770&); }; }   // SPEngine/SPStringDetokenizer.cpp
+namespace App {   // SPEngine/SPStringDetokenizer.cpp
+struct SPCString;
+struct TokenEntry;
+struct ITokenTranslator {
+    virtual void* DeletingDestructor(unsigned) { return 0; }
+    virtual int AddRef() { return 1; }
+    virtual int Release() { return 0; }
+    virtual void* Cast(uint32_t) { return 0; }
+    virtual bool TranslateToken(unsigned short const*, eastl::string16_s006b_5770&) { return false; }
+};
+struct cStringDetokenizer : ITokenTranslator {
+    virtual void func18h();
+    virtual void AddTranslator(ITokenTranslator*);
+    virtual void RemoveTranslator(ITokenTranslator*);
+    virtual bool HasTokens(unsigned short const*);
+    virtual bool func28h(void*, eastl::string16_s006b_5770&);
+    virtual bool ProcessString(unsigned short const*, eastl::string16_s006b_5770&);
+    virtual bool func30h(SPCString*, TokenEntry*, uint32_t);
+    virtual void func34h(unsigned short const*, uint32_t);
+    virtual bool ProcessStringEx(unsigned short const*, eastl::string16_s006b_5770&, TokenEntry*, uint32_t);
+    virtual bool FindTokenTranslation(unsigned short const*, eastl::string16_s006b_5770&);
+    virtual bool TranslateToken(unsigned short const*, eastl::string16_s006b_5770&);
+    cStringDetokenizer();                                                      // 0x006b6490
+    uint32_t mData[0x58 / 4];
+};
+}
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
   __forceinline void Assign(unsigned short* a, unsigned short* b) { ((Str16*)this)->f((wchar_t const*)a, (wchar_t const*)b); }   // 0x00672750
@@ -1506,12 +1532,134 @@ struct cGuideDocument {                                                        /
         ((Str16*)this)->f(text, text + (end - text));
     }
 };
-struct cGuideDetokenizer {
-    unsigned mData[0xc850 / 4];
-    __forceinline cGuideDetokenizer(void* properties) { FUN_00673c50(properties); }
-    __forceinline ~cGuideDetokenizer() { FUN_00673710(); }
-    void FUN_00673c50(void* properties);                                       // 0x00673c50, the constructor
+typedef detok_s0067_3870::cVar cDetokenizerVar;
+typedef detok_s0067_3870::cVar::cAction cDetokenizerAction;
+template <class T> inline const T& GuideMax(const T& a, const T& b) { return a < b ? b : a; }
+struct WString_s0042_f160 { void SetCapacity(uint32_t n); };                    // 0x0042f360, defined in SPGonzago/SPCinematicManager.cpp
+struct cGuideText {                                                            // a cGuideString that its owner frees
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    cGuideText() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void reserve(unsigned n)
+    {
+        n = GuideMax(n, size());
+        if (n + 1 > (unsigned)(mpCapacity - mpBegin))
+            ((WString_s0042_f160*)this)->SetCapacity(n + 1);
+    }
+};
+template <class T> struct cGuideVector {                                       // eastl::vector<T, sp_vector_allocator>
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    cGuideVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cGuideVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    T& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    int mAllocator[2];
+};
+struct cGuideProperties : cGuideObject {
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void GetPropertyIDs(cGuideVector<unsigned>& ids);                  // +0x44
+};
+struct cGuidePropertiesRef {
+    cGuideProperties* mpObject;
+    cGuidePropertiesRef(cGuideProperties* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    cGuideProperties* operator->() const { return mpObject; }
+};
+struct cArgumentsEH {                                                          // EA::ArgScript::cArguments, built from a command line
+    int mData[0x44 / 4];
+    cArgumentsEH(int text);                                                    // 0x008386d0
+    __forceinline ~cArgumentsEH() { ((cArguments*)this)->cArguments::~cArguments(); }
+};
+struct cDetokenizerVars {                                                      // eastl::fixed_vector<cVar, 16>, which its owner frees
+    cDetokenizerVar* mpBegin;
+    cDetokenizerVar* mpEnd;
+    cDetokenizerVar* mpCapacity;
+    int              mOverflowAllocator;
+    void*            mpPoolBegin;
+    int              mPad14;
+    int              mBuffer[16 * sizeof(cDetokenizerVar) / sizeof(int)];
+    cDetokenizerVars()
+    {
+        cDetokenizerVar* const pool = (cDetokenizerVar*)mBuffer;
+        mpPoolBegin = pool;
+        mpEnd = pool;
+        mpBegin = pool;
+        mpCapacity = pool + 16;
+    }
+};
+typedef detok_s0067_3870::fixed_vector<cDetokenizerAction, 8, true> cDetokenizerActions;
+extern "C" void __fastcall FUN_00673410(char* self, int edx_unused, int position, int value);   // 0x00673410, the actions' DoInsertValue
+inline void PushBack(cDetokenizerVars& vars, const cDetokenizerVar& value)
+{
+    cDetokenizerVar* const end = vars.mpEnd;
+    if (end < vars.mpCapacity) {
+        vars.mpEnd = end + 1;
+        if (end)
+            end->detok_s0067_3870::cVar::cVar(value);
+    } else {
+        ((void(__thiscall*)(cDetokenizerVars*, cDetokenizerVar*, const cDetokenizerVar*))&FUN_00673b00)(&vars, end, &value);
+    }
+}
+inline void PushBack(cDetokenizerActions& actions, const cDetokenizerAction& value)
+{
+    cDetokenizerAction* const end = actions.mpEnd;
+    if (end < actions.mpCapacity) {
+        actions.mpEnd = end + 1;
+        ::new ((void*)end) cDetokenizerAction(value);
+    } else {
+        ((void(__thiscall*)(cDetokenizerActions*, cDetokenizerAction*, const cDetokenizerAction*))&FUN_00673410)(&actions, end, &value);
+    }
+}
+inline void PopBack(cDetokenizerActions& actions)
+{
+    --actions.mpEnd;
+    actions.mpEnd->~cAction();
+}
+inline void AssignText(detok_s0067_3870::fixed_string<wchar_t, 32, true>& to, const wchar_t* text)
+{
+    if (to.mpBegin != text) {
+        if (to.mpBegin != to.mpEnd) {
+            *to.mpBegin = 0;
+            to.mpEnd = to.mpBegin;
+        }
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        to.assign(text, text + (end - text));
+    }
+}
+// Replaces the guide's tokens. Its actions come from properties whose text starts with '-': an option and its argument.
+struct cGuideDetokenizer : App::cStringDetokenizer {
+    cGuidePropertiesRef mpProperties;                                          // +0x5c
+    int                 mState;                                                // +0x60
+    cGuideText          mActionText;                                           // +0x64
+    cGuideText          mToken;                                                // +0x74
+    cGuideText          mText;                                                 // +0x84
+    void*               mpTextResult;                                          // +0x94
+    cDetokenizerVar*    mpCurrentVar;                                          // +0x98
+    void*               mpCurrentAction;                                       // +0x9c
+    cDetokenizerVars    mVars;                                                 // +0xa0
+    cDetokenizerVars    mDefinitions;                                          // +0x6478
+
+    cGuideDetokenizer(cGuideProperties* properties);                           // 0x00673c50
     void FUN_00673710();                                                       // 0x00673710, the destructor
+    virtual bool TranslateToken(unsigned short const* token, eastl::string16_s006b_5770& out)
+    { return ((Detokenizer_s0067_4640*)this)->TranslateToken((const wchar_t*)token, (WString&)out); }
+    virtual bool ProcessString(unsigned short const* text, eastl::string16_s006b_5770& out)
+    { ((Detok2*)this)->Detokenize(text, &out); return true; }
+};
+typedef char cGuideDetokenizerSizeCheck[sizeof(cGuideDetokenizer) == 0xc850 ? 1 : -1];
+struct __declspec(novtable) cLocalGuideDetokenizer : cGuideDetokenizer {       // one on the stack, destroyed with its scope
+    __forceinline cLocalGuideDetokenizer(cGuideProperties* properties) : cGuideDetokenizer(properties) {}
+    __forceinline ~cLocalGuideDetokenizer() { FUN_00673710(); }
 };
 
 // @ 0x00674dc0
@@ -1529,7 +1677,7 @@ bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
     if (!table)
         return false;
 
-    cGuideDetokenizer detokenizer(properties.mpObject);
+    cLocalGuideDetokenizer detokenizer((cGuideProperties*)properties.mpObject);
     cGuideString text;
     cGuideString header;
     SP::GetPropertyAsString16((const SP::cPropertyList*)properties.mpObject, 0x14d9cf40, (eastl::basic_string<wchar_t, eastl::allocator>*)&header);
@@ -1549,18 +1697,56 @@ bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
     return true;
 }
 
-// The detokenizer's constructor, as far as it is known: the properties it keeps, then its strings, all empty. The variables are not read yet.
 // @ 0x00673c50
-__declspec(noinline) void cGuideDetokenizer::FUN_00673c50(void* properties)
+__declspec(noinline) cGuideDetokenizer::cGuideDetokenizer(cGuideProperties* properties)
+    : mpProperties(properties), mState(0), mpTextResult(0), mpCurrentVar(0), mpCurrentAction(0)
 {
-    mData[0x5c / 4] = (unsigned)properties;
-    if (properties)
-        ((cGuideObject*)properties)->AddRef();
-    mData[0x60 / 4] = 0;
-    new (&mData[0x64 / 4]) cGuideString;
-    new (&mData[0x74 / 4]) cGuideString;
-    new (&mData[0x84 / 4]) cGuideString;
-    mData[0x94 / 4] = 0;
+    mToken.reserve(1000);
+    mText.reserve(1000);
+    mActionText.reserve(1000);
+
+    cGuideVector<unsigned> ids;
+    mpProperties->GetPropertyIDs(ids);
+    while (!ids.empty()) {
+        const unsigned id = ids.back();
+        ids.pop_back();
+        SP::GetPropertyAsString16((const SP::cPropertyList*)mpProperties.mpObject, id, (eastl::basic_string<wchar_t, eastl::allocator>*)&mActionText);
+        if (mActionText.empty() || *mActionText.mpBegin != L'-')
+            continue;
+
+        {
+            TVar temp;
+            PushBack(mDefinitions, *(const cDetokenizerVar*)temp.Init());
+            temp.Destroy();
+        }
+        cDetokenizerVar* const definition = mDefinitions.mpEnd - 1;
+        definition->mId = id;
+
+        TCStr narrow;
+        EA::ConvertToString8((eastl::string8*)&narrow, *(const eastl::string16*)&mActionText);
+        cArgumentsEH arguments((int)narrow.mpBegin);
+        cGuideVector<const char*> options;
+        ((cArguments*)&arguments)->GatherUnprocessed(&options);
+        for (unsigned i = 0; i < options.size(); ++i) {
+            PushBack(definition->mActions, cDetokenizerAction());
+            const char* const option = options.mpBegin[i];
+            cDetokenizerAction& action = *(definition->mActions.mpEnd - 1);
+            if (strcmp(option, "copy") == 0) {
+                (void (Detokenizer::*&)(void*, unsigned short*))action.mX = &Detokenizer::token_action_copy;
+            } else if (strcmp(option, "replace") == 0) {
+                (void (Detokenizer_s0067_2f70::*&)(TVar*, const wchar_t* const*))action.mX = &Detokenizer_s0067_2f70::token_action_replace;
+            } else {
+                PopBack(definition->mActions);
+                continue;
+            }
+            int count;
+            const char* const* values = ((EA::ArgScript::cArguments*)&arguments)->OptionArguments(options.mpBegin[i], &count, 0, 0x7fffffff);
+            if (count > 0) {
+                TWStrLocal wide;
+                AssignText(action.mString, EA::ConvertToString16((eastl::string16*)&wide, values[0], strlen(values[0]))->mpBegin);
+            }
+        }
+    }
 }
 
 // The guide page's text: an eastl::fixed_string<wchar_t, 1024> (inline buffer).

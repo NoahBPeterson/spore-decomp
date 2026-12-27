@@ -39,6 +39,7 @@
 #include "cSPVector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/MathUtilities.h"
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
@@ -168,7 +169,7 @@ extern const float g_13ec478;                     // 0x013ec478 0.05f
 extern const float g_1470f1c;                     // 0x01470f1c 2.0f
 extern const cSPVector3 g_162992c;                // 0x0162992c
 extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 identity template
-extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
+namespace EA { namespace Hash { uint32_t FNV1_String8(const char* str, uint32_t hash, int mode); } }  // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
 extern "C" const float  DAT_01485720;                 // 0x01485720  1.0f
@@ -311,7 +312,9 @@ struct LightCfg {
     float m130;                      // +0x130
     char  m134;                      // +0x134
     char  pad135[3];                 // +0x135
-    float m138, m13c, m140;          // +0x138
+    float mDecalColourScale;         // +0x138
+    float mDecalRadius;              // +0x13c
+    float m140;                      // +0x140
     LightCfg();
 };
 struct EnvSample {
@@ -1393,7 +1396,7 @@ struct LWDecalManagerView {
     virtual bool Shutdown();
     virtual int AddRef();
     virtual int Release();
-    virtual EA::Swarm::cDecal* AddDecal(int type, const EA::Swarm::cIRenderer::cDrawInfo& info, const EA::Swarm::cTransform& xform);
+    virtual EA::Swarm::cDecal* AddDecal(int type, const EA::Swarm::cIRenderer::cDrawInfo& info, const EA::Swarm::cTransform& xform, float lifetime);
     virtual void DecalUpdated(EA::Swarm::cDecal* decal);
     virtual void RemoveDecal(EA::Swarm::cDecal* decal);
 };
@@ -2380,11 +2383,81 @@ void W5ef0::dtor()
         operator delete[](q);
 }
 
+__forceinline EA::Swarm::cTransform::cTransform()
+{
+    mFlags = 0;
+    mModificationCount = 0;
+    mTranslation.x = g_162992c.x;
+    mTranslation.y = g_162992c.y;
+    mTranslation.z = g_162992c.z;
+    mScale = 1.0f;
+    mRotation.Assign(g_1629a74);
+}
+inline void EA::Swarm::cTransform::SetTranslation(const Vector3& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+inline EA::Swarm::cIRenderer::cDrawInfo::cDrawInfo()
+    : mResourceID(~0ui64), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
+      mResourceID2(~0ui64)
+{
+}
+inline cSPVector3 ScaleColour(const Vector3& colour, const float& scale)
+{
+    return cSPVector3(colour.x * scale, colour.y * scale, colour.z * scale);
+}
+
+// How far from the light the ground stays bright enough for its decal; zero when the light is too weak.
+inline float LightDecalSize(float invRadius, float strength, const float& size)
+{
+    float falloff = invRadius * strength * 2.0f - invRadius * invRadius;
+    float strengthSquared = strength * strength;
+    float sizeSquared = size * size;
+    float reach = (strengthSquared - falloff) * (sizeSquared / falloff);
+    if (reach > 4.0f)
+        return (float)sqrt(reach - 4.0f);
+    return 0.0f;
+}
+
+// Draws a point light on the ground as an "effects-point" decal, sized by how far its light reaches.
 // @ 0x00705f40
 __declspec(noinline) void cRetailLightingWorld::NotifyLightAdded(SP::cLocalLightInfo* info)
 {
-    (void)info;
-    _ReadWriteBarrier();
+    float decalSize = LightDecalSize(1.0f / mLightingState->mDecalRadius, info->mStrength, info->mSize);
+    if (decalSize > 0.05f) {
+        EA::Swarm::cTransform transform;
+        transform.SetScale(decalSize);
+        transform.SetTranslation(info->mPosition);
+        if (mMode == 2) {
+            rw::math::fpu::Matrix33Template<float, 0> orientation;
+            SP::PositionToCanonicalOrientation(info->mPosition, &orientation);
+            transform.SetRotation(orientation);
+        }
+        EA::Swarm::cIRenderer::cDrawInfo drawInfo;
+        drawInfo.mResourceID = EA::Hash::FNV1_String8("effects-point", 0x811c9dc5, 1);
+        drawInfo.mDrawMode = 4;
+        drawInfo.mDrawFlags |= 1;
+        EA::Swarm::cDecal* decal = mDecalManager.mp->AddDecal(4, drawInfo, transform, 0.0f);
+        info->mDecal = decal;
+        const cSPVector3 colour = ScaleColour(info->mColour, mLightingState->mDecalColourScale);
+        decal->mColorAlpha.x = colour.x;
+        decal->mColorAlpha.y = colour.y;
+        decal->mColorAlpha.z = colour.z;
+        mDecalManager.mp->DecalUpdated(info->mDecal);
+    }
 }
 
 // @ 0x00706170
@@ -2764,8 +2837,8 @@ LightCfg::LightCfg()
     m12c = v12c;
     const float v138 = g_f1471064;
     m130 = 0.0f;
-    m138 = v138;
-    m13c = g_f13f08c0;
+    mDecalColourScale = v138;
+    mDecalRadius = g_f13f08c0;
     m134 = 1;
     m140 = 0.0f;
     me4.x = g_litQuad.x;
