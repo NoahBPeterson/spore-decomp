@@ -7407,7 +7407,7 @@ void* SpaceTool::CreateEntry(void* obj, void* a2, int a3, int a4, int a5, int a6
 }
 }  // namespace Ns00aea5d0
 
-// @ 0x00aebe90
+// 0x00aebe90
 // CommDialogHost::ShowDialog stays in match/slices/s00aebe90/s00aebe90.cpp: complete
 // reconstruction, but size 3409 vs retail 4337 with different register allocation,
 // inlining and ordering; not duplicated here.

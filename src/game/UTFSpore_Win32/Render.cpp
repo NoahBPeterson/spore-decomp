@@ -3,6 +3,7 @@
 #include "game/types.h"
 #include "hkMonitorStreamAnalyzer.h"
 #include "EA/UTFWin/IRenderable.h"
+#include "SPGonzago/StandInCallees.h"
 namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
 namespace EA {
 namespace UTFWin {
@@ -35,18 +36,18 @@ struct IRenderMode {
     virtual void End();                                             // +0x18
     virtual bool vFlag();                                           // +0x1c
 };
-struct Base2D {                                                  // size 0x24
-    Base2D(void* a);                                             // 0x9520a0
-    virtual ~Base2D();                                           // 0x951ba0
+// The base's constructor and destructor are the functions src/game names Draw2DConstructionView::Init
+// (UTFSpore_Win32/Draw2D.cpp) and Unknown_14403C0's destructor (UTFSpore_Win32/_at_00950000.cpp).
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+struct Draw2DConstructionView { Draw2DConstructionView* Init(EA::UTFWin::IWindowMgr* owner); };  // 0x9520a0
+class Unknown_14403C0 { public: ~Unknown_14403C0(); };                                            // 0x951ba0
+struct __declspec(novtable) Base2D {                             // size 0x24
+    Base2D(void* a) { ((Draw2DConstructionView*)this)->Init((EA::UTFWin::IWindowMgr*)a); }
+    virtual ~Base2D() { ((Unknown_14403C0*)this)->~Unknown_14403C0(); }
     u32 d[8];
 };
-struct Builder {
-    Builder();                                                   // 0x952aa0
-    ~Builder();                                                  // 0x952f80
-    u32 d[40];
-};
 struct Batch2D : Base2D {
-    Builder b;                                                       // +0x24
+    EA::UTFWin::Renderable2DBuilder_s0095_2390 b;                    // +0x24
     Batch2D(void* a) : Base2D(a) {}
 };
 struct RenderCtx {
@@ -64,6 +65,7 @@ struct RenderCtx {
     Chunk* chunks;      // 0x54
     Batch2D batch;      // 0x58
 
+    RenderCtx(void* a);
     // @ 0x95bb20
     void __thiscall End2D();
     // @ 0x95bbc0
@@ -92,6 +94,11 @@ void __thiscall RenderCtx::End2D()
         c->items[i].b = (u32)mode;
     }
 }
+
+// @ 0x0095bb80
+RenderCtx::RenderCtx(void* a) : mode(0), defMode(0), mat(0), colorMod(0xffffffff), chunks(0), batch(a) {}
+
+// @ 0x0095baf0 is the compiler-written scalar deleting destructor (??_G) of Batch2D.
 
 // @ 0x0095bbc0
 void __thiscall RenderCtx::AddRenderable(IRenderable* r)

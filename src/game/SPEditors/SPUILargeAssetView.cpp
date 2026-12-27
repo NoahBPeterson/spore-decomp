@@ -4,6 +4,8 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/UTFWin/CustomWinProc.h"
+#include "SPGonzago/StandInCallees.h"
 #include "cSPUILayout.h"
 #include "SP/eModelType.h"
 #include "EA/ResourceMan/Key.h"
@@ -1083,6 +1085,28 @@ struct cSPUILargeAssetViewHandler {
 // The cISPLargeAssetView sub-object (view + 8).
 struct cSPUILargeAssetViewAux {
     void FUN_0066f090(uint32_t unused, uint32_t messageID); // 0x0066f090
+};
+// The sub-object at view + 0xc: the members the update reads, at their offsets from it (the view's are 0xc higher).
+struct cSPUILargeAssetViewAux2 {
+    char pad00[0x24];
+    void* mWin30;                   // +0x24
+    char pad28[0x3c - 0x28];
+    void* mWinBakingForeground;     // +0x3c
+    char pad40[0x48 - 0x40];
+    void* mWinShareIcon;            // +0x48
+    char pad4c[0x5c - 0x4c];
+    void* mVerbIcons;               // +0x5c
+    char pad60[0x64 - 0x60];
+    void* mAssetVerbs;              // +0x64
+    char pad68[0x70 - 0x68];
+    void* mSwatch;                  // +0x70
+    void* mRollover;                // +0x74
+    char pad78[0x80 - 0x78];
+    void* mStats;                   // +0x80
+    char pad84[0xa8 - 0x84];
+    uint32_t mPlayingAnimation;     // +0xa8
+    bool mbBusy;                    // +0xac
+    void FUN_0066ee50(int deltaTime);                       // 0x0066ee50
 };
 }  // namespace SP
 
@@ -2317,9 +2341,77 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 }
 }  // namespace SP
 
+// Views of the objects the update below drives.
+struct cUpdated_s0066ee50 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void Update(int deltaTime); };   // +0x1c
+struct cFlagged_s0066ee50 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual void s24(); virtual unsigned char GetFlags(); };                                             // +0x28
+struct cAppSystem_s0066ee50 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual void s38(); virtual void s3c(); virtual void SetBusy(int busy); };                           // +0x40
+struct cSwatch_s0066ee50 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual void s38(); virtual void* GetCreature(); };                                                  // +0x3c
+namespace SPUIHelpers { float GetElapsedSeconds(); }                                                     // 0x00805080
+struct F4;
+void SetWindowRotation(UIWindowInterface* window, const F4* rotation);                                   // 0x00808230
+extern const float g_13ef61c;     // 0x013ef61c  -2.0f
+extern const float g_FloatOne;    // 0x01485720  1.0f
+
+// The per-frame update, on the sub-object at view + 0xc.
 // @ 0x0066ee50
-void __fastcall FUN_0066ee50(void* self)
-{ (void)self; }
+void SP::cSPUILargeAssetViewAux2::FUN_0066ee50(int deltaTime)
+{
+    if (mVerbIcons)
+        ((cUpdated_s0066ee50*)mVerbIcons)->Update(deltaTime);
+    if (mAssetVerbs)
+        ((EA::UTFWin::CustomWinProc*)mAssetVerbs)->EA::UTFWin::CustomWinProc::OnAdd((IWindow*)deltaTime);
+    if (mStats)
+        ((cUpdated_s0066ee50*)mStats)->Update(deltaTime);
+
+    if (mWin30 && mWinBakingForeground &&
+        (((cFlagged_s0066ee50*)mWinBakingForeground)->GetFlags() & 1)) {
+        float rotation[4];
+        rotation[3] = ::SPUIHelpers::GetElapsedSeconds() * g_13ef61c;
+        rotation[0] = 0.0f;
+        rotation[1] = 0.0f;
+        rotation[2] = g_FloatOne;
+        ::SetWindowRotation((UIWindowInterface*)mWin30, (const F4*)rotation);
+        if (!mbBusy) {
+            mbBusy = true;
+            ((cAppSystem_s0066ee50*)SP::AppSystem())->SetBusy(1);
+        }
+    } else if (mbBusy) {
+        mbBusy = false;
+        ((cAppSystem_s0066ee50*)SP::AppSystem())->SetBusy(0);
+    }
+
+    if (mWinShareIcon &&
+        (((cFlagged_s0066ee50*)mWinShareIcon)->GetFlags() & 1)) {
+        float rotation[4];
+        rotation[3] = ::SPUIHelpers::GetElapsedSeconds() * g_13ef61c;
+        rotation[0] = 0.0f;
+        rotation[1] = 0.0f;
+        rotation[2] = g_FloatOne;
+        ::SetWindowRotation((UIWindowInterface*)mWinShareIcon, (const F4*)rotation);
+    }
+
+    if (mRollover)
+        FUN_0066bf70((cViewContext_s0066bf70*)mRollover);
+
+    if (mSwatch) {
+        if (((cSwatch_s0066ee50*)mSwatch)->GetCreature()) {
+            if (((cAnimatingCreature_s00a0_3da0*)((cSwatch_s0066ee50*)mSwatch)->GetCreature())->FUN_00a049f0(mPlayingAnimation) >= 1.0f)
+                ((cSPUILargeAssetView_s0066_daf0*)((char*)this - 0xc))->PlayRandomAnimation();
+        }
+    }
+
+    if (SP::sAppProperties->BoolProp(0xb4daca6a))
+        ((cSPUILargeAssetView_s0066_daf0*)((char*)this - 0xc))->UpdateDescription();
+}
 
 // @ 0x0066efe0  InitLayout  (receiver = cSPUILayout* at this+0x18 holder)
 void __fastcall FUN_0066efe0(void* self, void* a)

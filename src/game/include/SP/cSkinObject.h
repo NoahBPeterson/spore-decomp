@@ -26,6 +26,7 @@ namespace SP {
 
 // dev size 0x98 -> retail size 0xbc (override)
 // evidence: override applied: retail cSkinObject is 0xbc: both constructors store a float the dev PDB lacks at +0x3c (0x004c6ba0 `movss [eax+0x3c]` of 0.0f from 0x1485378; 0x004c6df0 the same at 0x004c6ec0), between mSurface (+0x38) and mNodes (+0x40); the byte-exact destructor 0x004c72f0 (_at_004c0000 and slice s004c6df0 rows) releases mSpecMatInfo +0xb8 and destroys mBakedParts +0xa4, mTextureSubRects +0x90, mVertexWeights +0x7c, mBoneTransforms +0x68, mBones +0x54, mNodes +0x40, mSurface +0x38, mMesh +0x34, mNodeBlockMap +0x20, mBlockProps +0xc; the float's name is invented (no reader found)
+// evidence: extra method bool Raycast(cSPVector3, cSPVector3, int, int, int, bool): retail 0x004ccae0: thiscall on a cSkinObject (tests mMesh +0x34), two vectors by value and four more arguments; the dev PDB has no such method, the name is the one the slice used
 #pragma pack(push, 8)
 class cSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* +0x0 */ {
  public:
@@ -39,6 +40,7 @@ class cSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* 
   bool BuildWeights();                                                   // dev only
   bool UpdateBlocks(SP::cSPEditorBlock *const *, int, eastl::vector<SP::cSPEditorBlock *, eastl::sp_vector_allocator> *); // dev only
   bool BuildSkeleton();                                                  // dev only
+  bool Raycast(cSPVector3, cSPVector3, int, int, int, bool);             // 0x004ccae0
 
  public:  // data (retail offsets)
   EA::AutoRefCount<SP::cRuntimeCreatureResource> mResource;    // 0x008 relaid

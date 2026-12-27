@@ -558,8 +558,7 @@ cX::cX() : mPtr10(0), mFloat14(0.0f), mFloat18(0.0f),
            mColor1c(SP::gDefaultPaintColor), mInt28(0xffffffff), mInt2c(0xffffffff),
            mPtr44(0), mPtr4c(0) {}
 
-// @ 0x005a5b10
-cX::~cX() {}
+// The destructor is in src/game/SPEditors/SPEditorColorPicker.cpp.
 
 // @ 0x005a5ae0  SP::cSPColorSwatch::SetFromSwatch
 void cSPColorSwatch::SetFromSwatch(cSPColorSwatch* other) {

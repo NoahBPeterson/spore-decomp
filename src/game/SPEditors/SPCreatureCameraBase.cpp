@@ -105,7 +105,7 @@ struct cSPBoundingBox_s0062_4fb0 {
     cSPVector3_s0062_4fb0 mMin;
     cSPVector3_s0062_4fb0 mMax;
 };
-extern const cSPVector3_s0062_4fb0 kZeroVector;           // 0x15f65fc
+extern const cSPVector3_s0062_4fb0 kCameraZeroVector;           // 0x15f65fc
 extern const Quaternion kIdentityQuat;      // 0x1521a70
 extern const cSPVector3_s0062_4fb0 kAvatarCameraOffset;   // 0x15f6774
 extern const cSPVector3_s0062_4fb0 kAvatarUp;             // 0x15f66f8
@@ -869,20 +869,20 @@ __forceinline void SetVector(cSPVector3_s0062_4fb0& out, const Vector3Copy& v) {
 namespace SP {
 __declspec(noinline) void cCreatureCameraBase_s0062_4fb0::InitCameraData()
 {
-    mCameraData.newPlatformPosition = kZeroVector;
-    mCameraData.newPlatformVelocity = kZeroVector;
+    mCameraData.newPlatformPosition = kCameraZeroVector;
+    mCameraData.newPlatformVelocity = kCameraZeroVector;
     mCameraData.newPlatformOrientation = kIdentityQuat;
-    mCameraData.currentPreTranslate = kZeroVector;
-    mCameraData.desiredPreTranslate = kZeroVector;
+    mCameraData.currentPreTranslate = kCameraZeroVector;
+    mCameraData.desiredPreTranslate = kCameraZeroVector;
     cCreatureCameraDepends_s0062_4fb0* pDep = &mDepends;
     pDep->InitAvatarData();
     if (!pDep->mAnimCreature) {
-        pDep->mActualCameraPositionOffset = kZeroVector;
-        pDep->mTargetCameraPositionOffset = kZeroVector;
+        pDep->mActualCameraPositionOffset = kCameraZeroVector;
+        pDep->mTargetCameraPositionOffset = kCameraZeroVector;
     }
     SetVector(mCameraData.platformPosition, Subtract(pDep->mAvatar.mPosition, kAvatarCameraOffset));
     mCameraData.platformOrientation = mDepends.mAvatar.mOrientaion;
-    mCameraData.platformVelocity = kZeroVector;
+    mCameraData.platformVelocity = kCameraZeroVector;
     SetVector(mCameraData.avatarPosition, Add(pDep->mAvatar.mPosition, Scale(mDepends.mAvatar.mLocalExtents.mMax.z, kAvatarUp)));
     mCameraData.desiredLookAt = mCameraData.avatarPosition;
     mCameraData.mDesiredLookAtYOffset = 0.0f;
@@ -952,7 +952,7 @@ void cCreatureCameraBase_s0062_4fb0::UpdateVelocity()
 {
     SetVector((cSPVector3&)mCameraData.newPlatformVelocity, ScaledVector((cSPVector3&)mCameraData.platformVelocity, (float)exp(mCameraData.dt / kHalfLifeTime * -0.30103f)));
     if (VectorLength((cSPVector3&)mCameraData.newPlatformVelocity) < 0.01f)
-        mCameraData.newPlatformVelocity = kZeroVector;
+        mCameraData.newPlatformVelocity = kCameraZeroVector;
 
     // Accelerate towards the velocity that reaches the desired position, by at most kVelocityAccel.
     cSPVector3 change = VectorDifference((cSPVector3&)mCameraData.desiredPosition, (cSPVector3&)mCameraData.platformPosition);
@@ -1171,8 +1171,8 @@ void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_
   t.mScale = 1.0f;
   t.mRotation.Assign(*(const cMat33*)&gMat3);
   Depends* dep = (Depends*)((char*)this + 0x10);
-  dep->mActualCameraPositionOffset = *(const cVec3*)&kZeroVector;
-  dep->mTargetCameraPositionOffset = *(const cVec3*)&kZeroVector;
+  dep->mActualCameraPositionOffset = *(const cVec3*)&kCameraZeroVector;
+  dep->mTargetCameraPositionOffset = *(const cVec3*)&kCameraZeroVector;
   mCameraData.currentPreTranslate = *(const cSPVector3*)v;
   mCameraData.desiredPreTranslate.x = 0.0f;
   mCameraData.desiredPreTranslate.y = -mCameraData.desiredPlayerDistance;

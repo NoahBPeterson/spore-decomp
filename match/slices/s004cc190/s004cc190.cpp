@@ -290,7 +290,6 @@ public:
     ~cSkinObject();                                  // 0x004C72F0
     void BuildBlocks(cSPEditorBlock** blocks, int count, eastl::vector<cSPEditorBlock*>* ordered); // 0x004C73F0
     void Tessellate(float resolution);               // 0x004CA430
-    bool Raycast(Vector3 origin, Vector3 dir, int a, int a2, int c, bool b);
 
     uint32_t pad8;
     uint32_t padC[5];                                // 0x0C mBlockProps
@@ -392,16 +391,6 @@ void cSPEditorSkinPart::UpdateSceneObject(cIModelWorld* world)
             mModel->mGroupFlags.set(manager->GetGroupIndex(0x0FEB8DF2, 0), true);
         }
     }
-}
-
-// @ 0x004CCAE0
-bool cSkinObject::Raycast(Vector3 origin, Vector3 dir, int a, int a2, int c, bool b)
-{
-    dir = normalized_safe(dir);
-    ScratchSlots<6>();
-    if (mMesh && !mMesh->mVerts.empty())
-        return mMesh->Raycast(origin, dir, b, 0, c, 0, a, a2);
-    return false;
 }
 
 // @ 0x004CCB70

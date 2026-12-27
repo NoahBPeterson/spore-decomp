@@ -20,11 +20,11 @@ struct tAvatarData {
   void SetOrientation(cSPQuaternion &);                                  // dev only
   cSPBoundingBox GetLocalExtents();                                      // dev only
   void SetPosition(float, float, float);                                 // dev only
-  tAvatarData();                                                         // dev only
+  tAvatarData() {}                                                       // dev only
 
  public:  // data (retail offsets)
   cSPVector3 mPosition;                                        // 0x000 exact:s00624fb0
-  cSPQuaternion mOrientaion;                                   // 0x00c exact:s00624fb0
+  rw::math::fpu::QuaternionTemplate<float, 0> mOrientaion;     // 0x00c exact:s00624fb0
   cSPBoundingBox mLocalExtents;                                // 0x01c exact:s00624fb0
   cSPVector3 mVelocity;                                        // 0x034 exact:s00624fb0
   cSPVector3 mDestination;                                     // 0x040 exact:s00624fb0

@@ -1953,6 +1953,7 @@ extern "C" extern u32 g_zeroSpeciesKey[3];   // 0x0168e844
 class VEffect;
 struct cStarMap {
     void RemoveVisual(u32 handle, u32 flag);             // 0x01045a60
+    void RemoveVisual(VEffect* visual, bool destroy);    // 0x01045a60 (its definition's signature)
     void* Lookup(u32 a, u32 b);                          // 0x01045120
     void* CreatePlanetRecordVisual(void* star, void* planet, void* extra, bool a, bool b); // 0x01045910
     VEffect* CreateStarRecordVisual(cStarRecord* rec, int key, int group);               // 0x010458f0
@@ -1967,6 +1968,8 @@ struct cCommManager {
     void* FindEntry(u32 a, u32 b, u32 c, u32 d, u32 e);  // 0x00ae93f0
     void  RemoveByPtr(void* entry);                      // 0x00aea7f0
     void  Add(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g); // 0x00aeb7a0
+    void  OpenComm(int empireID, int planetID);          // 0x00aed2c0
+    void  FUN_00aebe90(void* event);                     // 0x00aebe90 shows an event's dialog
 };
 u32   __cdecl GetPlayerEmpireID();                       // 0x01021090
 void* __cdecl GetPlayerEmpire();                         // 0x01021300

@@ -83,3 +83,4 @@
 ../src/game/Havok/_at_01090000.cpp  ?stepDeltaTime@hkAsynchronousSimulation@@UAEHPAVhkWorld@@MM@Z  0109bed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?stepDeltaTime@hkDiscreteSimulation@@UAEIPAVhkWorld@@MM@Z  0109a8d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?recoverFromStepFailure@hkDiscreteSimulation@@UAEIPAVhkWorld@@H@Z  0109aca0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?reintegrateAndRecollideEntities@hkDiscreteSimulation@@UAEXPAPAVhkEntity@@HPAVhkWorld@@@Z  0109a6a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

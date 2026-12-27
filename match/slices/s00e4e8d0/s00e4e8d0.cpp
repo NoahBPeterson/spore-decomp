@@ -74,7 +74,6 @@ struct EffectObj {
     cGfxObj* mpMain;                                    // 0x24
     char pad28[4];
     cGfxObj* mSlots[1];                                 // 0x2c (one per entry)
-    void FUN_00e4f100(int arg, float v, bool bReverse, int p4);   // 0x00e4f100
     void FUN_00e4f330(int a, float b, float c, float d, int e);  // 0x00e4f330
 };
 
@@ -365,54 +364,6 @@ void FUN_00e4e8d0(int param_1)
         --outer;
     } while (outer != 0);
     for (int i = 0; i < 0x5dc; ++i) FUN_00e4e660((void*)param_1, i);
-}
-
-// =====================================================================
-// @ 0x00e4f100
-// =====================================================================
-void EffectObj::FUN_00e4f100(int arg, float v, bool bReverse, int p4)
-{
-    cVecTmp guard;
-    guard.FUN_00743b50();
-    sEntryList* list = FUN_00e4cc40(mKey, &guard);
-    for (int i = 0; i < list->mCount; ++i) {
-        const sEntry& entry = list->mpEntries[i];
-        if (entry.kind == 3) {
-            cGfxObj* o = mSlots[i];
-            if (o && !o->FUN_00a02b40(arg)) {
-                int h = o->vAdd(arg, 0);
-                o->vSetMode(h, 2);
-                o->vSetFloat14(h, 0.0f);
-                o->vSlot18(h);
-                o->vSetFloat34(h, v);
-                o->vSetFloat28(h, 0.0f);
-                o->vSetFloat2c(h, 0.0f);
-                o->vSetFloat30(h, 0.0f);
-                if (bReverse)
-                    o->vSetFloat24(h, -1.0f);
-                else
-                    o->vSetFloat24(h, 1.0f);
-                o->vSetFloat1c(h, 1000.0f);
-                o->vSlot3c(h, p4);
-            }
-        }
-    }
-    if (mpMain && !mpMain->FUN_00a02b40(arg)) {
-        int h = mpMain->vAdd(arg, 0);
-        mpMain->vSetMode(h, 2);
-        mpMain->vSetFloat14(h, 0.0f);
-        mpMain->vSlot18(h);
-        mpMain->vSetFloat34(h, v);
-        mpMain->vSetFloat28(h, 0.0f);
-        mpMain->vSetFloat2c(h, 0.0f);
-        mpMain->vSetFloat30(h, 0.0f);
-        if (bReverse)
-            mpMain->vSetFloat24(h, -1.0f);
-        else
-            mpMain->vSetFloat24(h, 1.0f);
-        mpMain->vSetFloat1c(h, 1000.0f);
-    }
-    guard.FUN_00e82130();
 }
 
 // =====================================================================
