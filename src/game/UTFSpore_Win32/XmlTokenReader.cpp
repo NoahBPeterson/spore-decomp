@@ -433,35 +433,102 @@ wchar_t* EA::XML::DuplicateTokenString(const wchar_t* str, TokenIOContext* ctx)
     } while (1);
     return p;
 }
+namespace EA { namespace XML { class TokenIOContext; } }
+namespace EA { namespace XML { wchar_t * DuplicateTokenString(wchar_t const *, EA::XML::TokenIOContext *); } }
 
+extern "C" unsigned char g_0154df28[];
+struct il2c_m1_00902460 {
+    __forceinline int f_s00902460(int t1003, int t1006, int t1018, int t1022) {
+        int t1020;
+        int t1021;
+        int t1025;
+        int t1026;
+        float t1027;
+        float t1028;
+        int t1030;
+        int t1033;
+        int t1042;
+        int t1044;
+        t1020 = (int)(t1018 - (int)32);
+        do {
+            if (t1020 >= (int)0 || (t1021 = (int)((int)this), t1022 = (int)((EA::Allocator::LinearAllocator*)(t1021))->AllocateNewBlock(32), (unsigned char)(t1022) != (unsigned char)0)) {
+                t1025 = (int)(*(int*)((char*)((int)this) + 12));
+                t1026 = (int)(t1025 + (int)32);
+                *(int*)((char*)((int)this) + 12) = (int)(t1026);
+                *(int*)((char*)((int)this) + 16) = (int)(t1026);
+                if (t1025 != t1006) {
+                    t1027 = (float)((float)(1.0f));
+                    *(float*)((char*)(t1025) + 16) = (float)(t1027);
+                    t1028 = (float)((float)(2.0f));
+                    *(float*)((char*)(t1025) + 20) = (float)(t1028);
+                    *(int*)((char*)(t1025) + 8) = (int)((int)1);
+                    *(int*)((char*)(t1025) + 4) = (int)((int)g_0154df28);
+                    *(int*)((char*)(t1025) + 12) = (int)(t1006);
+                    *(int*)((char*)(t1025) + 24) = (int)(t1006);
+                    break;
+                }
+            }
+            t1025 = (int)((int)0);
+        } while (0);
+        *(int*)((char*)(t1003) + 44) = (int)(t1025);
+        char* op1 = (char*)(t1003) + 48;
+        t1030 = (int)(*(int*)(op1));
+        if (t1030 != t1006) {
+            t1033 = (int)(t1030);
+            ((WideHashtable*)(t1033))->DoFreeNodes((void **)(((int)(*(int*)((char*)(t1030) + 4)))), (unsigned int)(((int)(*(int*)((char*)(t1030) + 8)))));
+            *(int*)((char*)(t1030) + 12) = (int)(t1006);
+            if ((unsigned int)*(int*)((char*)(t1030) + 8) > (unsigned int)1) {
+                operator delete[]((void *)(((int)(*(int*)((char*)(t1030) + 4)))));
+            }
+        }
+        t1042 = (int)(((int)(*(int*)((char*)((int)this) + 8))) - (int)*(int*)((char*)((int)this) + 12));
+        t1044 = (int)(t1042 - (int)32);
+        return t1044;
+    }
+};
+struct il2c_m2_00902460 {
+    __forceinline int f_s00902460() {
+        int t1005;
+        int t1009;
+        int t1006;
+        t1005 = (int)(*(int*)((char*)this));
+        t1006 = (int)((int)0);
+        if (t1005 != t1006) {
+            t1009 = (int)(t1005);
+            ((WideHashtable*)(t1009))->DoFreeNodes((void **)(((int)(*(int*)((char*)(t1005) + 4)))), (unsigned int)(((int)(*(int*)((char*)(t1005) + 8)))));
+            *(int*)((char*)(t1005) + 12) = (int)(t1006);
+            if ((unsigned int)*(int*)((char*)(t1005) + 8) > (unsigned int)1) {
+                operator delete[]((void *)(((int)(*(int*)((char*)(t1005) + 4)))));
+            }
+        }
+        return t1006;
+    }
+};
 // @ 0x00902460
 void TokenIOContext::ClearStrings()
 {
-    Hashtable* h = mStringsA;
-    if (h != 0) {
-        ((WideHashtable*)h)->DoFreeNodes(h->mpBucket, h->mnBucketCount);
-        h->mnElementCount = 0;
-        if (h->mnBucketCount > 1)
-            operator delete[](h->mpBucket);
+    int t1022, t1045, t1046;
+    int t1006 = ((il2c_m2_00902460*)((int)((int)this + 44)))->f_s00902460();
+    int t1019 = (int)this + 8;
+    int t1044 = ((il2c_m1_00902460*)((int)((int)this + 8)))->f_s00902460((int)this, t1006, (((int)(*(int*)((char*)this + 16))) - *(int*)((char*)this + 20)), t1022);
+    if (t1044 >= 0 || (t1045 = t1019, t1046 = (int)((EA::Allocator::LinearAllocator*)t1045)->AllocateNewBlock(32), (unsigned char)t1046 != (unsigned char)0)) {
+        int t1049 = *(int*)((char*)t1019 + 12);
+        int t1050 = t1049 + 32;
+        *(int*)((char*)t1019 + 12) = t1050;
+        *(int*)((char*)t1019 + 16) = t1050;
+        if (t1049 != t1006) {
+            *(float*)((char*)t1049 + 16) = (float)(float)(1.0f);
+            char* op2 = (char*)t1049 + 20;
+            *(float*)op2 = (float)(float)(2.0f);
+            *(int*)((char*)t1049 + 12) = t1006;
+            *(int*)((char*)t1049 + 24) = t1006;
+            *(int*)((char*)t1049 + 8) = 1;
+            *(int*)((char*)t1049 + 4) = (int)g_0154df28;
+            *(int*)&mStringsB = t1049;
+            return;
+        }
     }
-    {
-        Hashtable* n = (Hashtable*)mAllocator.Allocate(0x20);
-        if (n) n->InitEmpty();
-        mStringsA = (HashA*)n;
-    }
-
-    h = mStringsB;
-    if (h != 0) {
-        ((WideHashtable*)h)->DoFreeNodes(h->mpBucket, h->mnBucketCount);
-        h->mnElementCount = 0;
-        if (h->mnBucketCount > 1)
-            operator delete[](h->mpBucket);
-    }
-    {
-        Hashtable* n = (Hashtable*)mAllocator.Allocate(0x20);
-        if (n) n->InitEmpty();
-        mStringsB = (HashB*)n;
-    }
+    *(int*)&mStringsB = t1006;
 }
 
 // @ 0x00902590

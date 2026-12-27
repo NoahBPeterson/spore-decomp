@@ -618,24 +618,42 @@ void __cdecl DynLockDestroy(EA::Thread::Mutex* m)
     }
 }
 
+struct R_s0094f870 {
+    static void __cdecl FUN_011815d0(...);
+};
+struct il2c_bi_i_s0094f870 { int m0; __forceinline il2c_bi_i_s0094f870(int p0) { m0 = p0; } il2c_bi_i_s0094f870(const il2c_bi_i_s0094f870&); };
+extern "C" unsigned char g_0143fe48[];
+struct C_00898b20_s0094f870 { void FUN_00898b20(unsigned int, il2c_bi_i_s0094f870); };
+struct C_00e5c780_s0094f870 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x0094f870
 void* EA::SSL::SSLManager::GetSession(const char* name, bool remove)
 {
-    unsigned h = Fnv1(name);
-    void* node = 0;
-    RTreeU* tree = (RTreeU*)mNameToSessionMap;
-    tree->find(&node, &h);
-    if ((char*)node == (char*)mNameToSessionMap + 4)
-        return 0;
-    int v = *(int*)((char*)node + 0x14);
-    if (v == 0)
-        return 0;
-    if (!remove) {
-        CRYPTO_add_lock((int*)(v + 0x9c), 1, 0xe, g_szFileName, 0x566);
-        return (void*)v;
+    int v_l4;
+    int t1001 = (int)name;
+    int t1002 = *(unsigned char*)t1001;
+    int t1006 = (-2128831035);
+    if (t1002 != 0) {
+        do {
+            t1001 = t1001 + 1;
+            t1006 = (t1006 * 16777619) ^ t1002;
+            t1002 = *(unsigned char*)t1001;
+        } while (t1002 != 0);
     }
-    tree->erase(&h, node);
-    return (void*)v;
+    *(int*)&(name) = t1006;
+    int t1010 = (int)this + 72;
+    ((C_00e5c780_s0094f870*)t1010)->FUN_00e5c780((unsigned int)&v_l4, (unsigned int)&name);
+    if (v_l4 != ((int)this + 76)) {
+        int t1017 = *(int*)((char*)v_l4 + 20);
+        if (t1017 != 0) {
+            if (remove != 0) {
+                ((C_00898b20_s0094f870*)t1010)->FUN_00898b20((unsigned int)&remove, (il2c_bi_i_s0094f870(v_l4)));
+                return (void*)t1017;
+            }
+            R_s0094f870::FUN_011815d0((unsigned int)(t1017 + 156), 1, 14, g_0143fe48, 1382);
+            return (void*)t1017;
+        }
+    }
+    return (void*)0;
 }
 
 // @ 0x0094f910

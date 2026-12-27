@@ -2122,20 +2122,32 @@ void cEditorModelParser::FUN_004bd9f0(int param)
     mCursor = 0;
 }
 
+extern __declspec(thread) int tls_4;
+#pragma pack(push, 1)
+struct Fr0_004bdae0 {
+    int dead0[4];
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void il2c_d_FUN_00f47380_s004bdae0(int p, int fl) { if (fl & 1) operator delete[]((void *)p); }
 // @ 0x004bdae0
 void cEditorModelParser::FUN_004bdae0()
 {
-    if (mpXMLParser != 0) {
-        g_pCurrentParser = this;
-        FUN_009055d0(mpXMLParser);
+    Fr0_004bdae0 fb;
+    if ((int)mpXMLParser != 0) {
+        tls_4 = (int)this;
+        ((void(__cdecl*)(...))&FUN_009055d0)((unsigned int)(int)mpXMLParser);
         mpXMLParser = 0;
-        g_pCurrentParser = 0;
-        FBAStub* fba = (FBAStub*)this;
-        if (fba->mpBufferInfo != 0 &&
-            (*(int*)((char*)fba->mpBufferInfo + 0x10) & 0x40000000) != 0)
-            fba->destroy_shared();
-        fba->mpBufferInfo = 0;
-        fba->Create((char*)this + 4, 0x3a98, 0);
+        tls_4 = 0;
+        if (*(int*)(char*)this != 0) {
+            if ((int)(*(int*)((char*)*(int*)(char*)this + 16) & 1073741824) != 0) {
+                ((EA::Allocator::cStreamBuffer*)this)->destroy_shared();
+            }
+        }
+        *(int*)(char*)this = 0;
+        il2c_d_FUN_00f47380_s004bdae0((int)this, 0);
+        fb.v_l8 = (int)this;
+        fb.v_l8 != 0 ? (((EA::Allocator::cStreamBuffer*)fb.v_l8)->Create((void *)(fb.v_l8 + 4), 15000, (unsigned char)0), (int)(fb.v_l8)) : 0;
     }
     m3aa0 = 0;
 }

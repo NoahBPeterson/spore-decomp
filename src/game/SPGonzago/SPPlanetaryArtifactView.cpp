@@ -220,8 +220,9 @@ static __forceinline float Approach(float from, float to, float t)
 // @ 0x00e90e00
 void cSpatialObjectView::Update_90e00(int a, int b)
 {
+    struct ScaleState { float farDistance, oldScale; } state;
     cModel* const model = GetModel();
-    const float oldScale = model ? model->mField18 : 1.0f;
+    state.oldScale = model ? model->mField18 : 1.0f;
     HandleSimulationUpdate(a, b);
 
     void* const object = *(void**)((char*)this + 0xc);
@@ -234,7 +235,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
         scale = artifact->mField648;
 
     if (artifact->mbField65d) {
-        const float farDistance = ((SpaceModeSettings*)AppModeSpace())->mFarDistance;
+        state.farDistance = ((SpaceModeSettings*)AppModeSpace())->mFarDistance;
         float farScale = ((SpaceModeSettings*)AppModeSpace())->mFarScale;
         if (artifact->mField644 > g_thr)
             farScale = artifact->mField644;
@@ -250,13 +251,13 @@ void cSpatialObjectView::Update_90e00(int a, int b)
         float square = (camera.y - surface.y) * (camera.y - surface.y);
         square += (camera.z - surface.z) * (camera.z - surface.z);
         square += (camera.x - surface.x) * (camera.x - surface.x);
-        if (sqrtf(square) > farDistance)
+        if (sqrtf(square) > state.farDistance)
             scale = farScale * scale;
     }
 
     if (artifact->mField660 >= 0.0f)
         scale = artifact->mField660 * scale;
-    ((cSPTransform*)&model->mField08)->SetScale(Approach(oldScale, scale, (uint32_t)a * 0.008f));
+    ((cSPTransform*)&model->mField08)->SetScale(Approach(state.oldScale, scale, (uint32_t)a * 0.008f));
 
     if (artifact->mField640 != 0) {
         const uint32_t now = (uint32_t)(((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 1000);

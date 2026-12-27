@@ -1466,30 +1466,51 @@ int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditor
     return 0;
 }
 
+struct C_00440f60_s004b3660 { void FUN_00440f60(); };
+struct C_00564f50_s004b3660 { int FUN_00564f50(); };
+struct C_00566c50_s004b3660 { void FUN_00566c50(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004b3660 {
+    int dead0[3];
+    int v_l80;
+    int v_l76;
+    int v_l72[7];
+    int v_l44;
+    int v_l40;
+    int v_l36[7];
+    int v_l8;
+};
+struct Fr1_004b3660 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct S7_s004b3660 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; };
+__forceinline bool il2c_cc_ne_s004b3660(int a, int b) { return a != b; }
 // @ 0x004b3660
 bool SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintForRegion(SP::tSPEditorPaint* out, int regionKey)
 {
-    if (out == 0)
-        return false;
-    int bestCount = 0;
-    PaintScratch best;
-    PaintCountIter it(mModelTheme.mAnchor.mpNodeLeft);
-    PaintCountIter end(&mModelTheme.mAnchor);
-    while (it.mpNode != end.mpNode) {
-        PaintMapVector* list = (PaintMapVector*)(reinterpret_cast<uint32_t*>(it.Get()) + 1);
-        PaintScratch candidate;
-        int n = GetMostFrequentPaintFromMapList(candidate.Paint(), list, regionKey);
-        if (n > bestCount) {
-            best.Set(candidate.Paint());
-            bestCount = n;
+    Fr0_004b3660 fb;
+    Fr1_004b3660 fa;
+    if (out != 0) {
+        fb.v_l8 = 0;
+        ((C_00440f60_s004b3660*)(int)&fb.v_l36)->FUN_00440f60();
+        ((C_00566c50_s004b3660*)(int)&fb.v_l40)->FUN_00566c50((unsigned int)*(int*)((char*)this + 304));
+        ((C_00566c50_s004b3660*)(int)&fb.v_l44)->FUN_00566c50((unsigned int)((int)this + 300));
+        for (; (int)(unsigned char)il2c_cc_ne_s004b3660(fb.v_l40, fb.v_l44) != 0; ((NodeCursor*)(int)&fb.v_l40)->Advance()) {
+            fb.v_l80 = ((C_00564f50_s004b3660*)(int)&fb.v_l40)->FUN_00564f50() + 4;
+            ((C_00440f60_s004b3660*)(int)&fb.v_l72)->FUN_00440f60();
+            fb.v_l76 = (int)((SP::cSPEditorPaintThemeRetail*)this)->GetMostFrequentPaintFromMapList((SP::tSPEditorPaint *)((unsigned int)&fb.v_l72), (PaintMapVector *)((unsigned int)fb.v_l80), (int)regionKey);
+            if (fb.v_l76 > fb.v_l8) {
+                *(S7_s004b3660*)(int)&fb.v_l36 = *(S7_s004b3660*)(int)&fb.v_l72;
+                fb.v_l8 = fb.v_l76;
+            }
         }
-        ((NodeCursor*)&it)->Advance();
+        if (fb.v_l8 > 0) {
+            *(S7_s004b3660*)out = *(S7_s004b3660*)(int)&fb.v_l36;
+            return (bool)(1);
+        }
     }
-    if (bestCount > 0) {
-        best.CopyTo(out);
-        return true;
-    }
-    return false;
+    return (bool)(0);
 }
 
 struct PropReqBits_004b3730 {

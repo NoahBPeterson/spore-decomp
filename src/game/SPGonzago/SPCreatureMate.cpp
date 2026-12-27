@@ -247,6 +247,8 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
     }
     return 1;
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
 
 // ---- items of slice s00d6ca30 (needed by FUN_00d6cb80) ----
 struct cAvatar_s00d6ca30 {
@@ -263,9 +265,14 @@ struct cCreatureAI_s00d6cb80 {
 // @ 0x00d6cb80
 float FUN_00d6cb80(cCreatureAI_s00d6cb80* c)
 {
-    cAvatar_s00d6ca30* a = (cAvatar_s00d6ca30*)SP::NounManager()->GetAvatar();
-    if (a && !a->mbBusy) { int b = c->Bit4(); return (float)b; }
-    return 0.0f;
+    char* __restrict rp_a4 = (char*)c;
+    int t1005 = (int)((SP::cGameNounManager*)(int)SP::NounManager())->GetAvatar();
+    if (t1005 != 0) {
+        if (*(unsigned char*)((char*)t1005 + 2910) == 0) {
+            return (float)(unsigned char)((unsigned char)((unsigned int)*(int*)(rp_a4 + 2904) >> 4) & (unsigned char)1);
+        }
+    }
+    return (float)((float)0);
 }
 
 // @ 0x00d6cbc0

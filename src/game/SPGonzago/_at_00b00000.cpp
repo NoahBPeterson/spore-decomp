@@ -525,16 +525,56 @@ __declspec(noinline) void CopySlotObjects(cSlotObject** ppDst, u32 nCount, cSlot
         }
     }
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+struct il2c_vc0_s00b0cef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00b0cef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00b0cef0 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int);
+};
+struct il2c_vc3_s00b0cef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+extern "C" unsigned char g_0179c807[];
 // @ 0x00b0cef0
 void WriteObjectList(IObjectPipe* pPipe, const cSlotObjectList& objects)
 {
-    int nCount = (int)(objects.mEnd - objects.mBegin);
-    IStreamAccess* pAccess = pPipe->Stream();
-    EA::IO::IStream* pStream = pAccess->GetBytes();
-    EA::IO::WriteUint32(pStream, (const u32*)&nCount, 1, 0);
-    for (u32 i = 0; i < (u32)(objects.mEnd - objects.mBegin); ++i) {
-        cSlotObject* pObject = objects.mBegin[i];
-        pPipe->WriteObject(pObject != 0 ? pObject->SaveToTag(0x179c807) : 0);
+    int x8;
+    int t1033;
+    int t1006 = (int)((int)&objects);
+    int t1010 = (*(int*)((char*)t1006 + 4) - *(int*)t1006) >> 2;
+    int t1011 = (int)((il2c_vc0_s00b0cef0*)pPipe)->s8();
+    int t1015 = t1011;
+    il2c_vc1_s00b0cef0* __restrict rq1 = (il2c_vc1_s00b0cef0*)t1011;
+    *(int*)&(x8) = t1010;
+    int t1017 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1017, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1024 = *(int*)t1006;
+    int t1028 = 0;
+    if ((unsigned int)((*(int*)((char*)t1006 + 4) - t1024) >> 2) > 0) {
+        do {
+            int t1029 = *(int*)((char*)t1024 + t1028*4);
+            if (t1029 != 0) {
+                t1033 = (int)((il2c_vc2_s00b0cef0*)t1029)->s2((int)g_0179c807);
+            } else {
+                t1033 = 0;
+            }
+            ((il2c_vc3_s00b0cef0*)pPipe)->s11(t1033);
+            t1024 = *(int*)t1006;
+            t1028 = t1028 + 1;
+        } while ((unsigned int)t1028 < (unsigned int)((*(int*)((char*)t1006 + 4) - t1024) >> 2));
     }
 }
 // @ 0x00b0d250
@@ -1223,21 +1263,62 @@ void SlotRecordVector::DoInsertValue(SlotRecord* position, const SlotRecord& val
         if (mpBegin) operator delete[](mpBegin); mpBegin = pNewData; mpEnd = pNewEnd; mpCapacity = pNewData + nNewSize;
     }
 }
+struct il2c_vc0_s00b0e1d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+};
+struct il2c_vc1_s00b0e1d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+};
+struct il2c_vc2_s00b0e1d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+};
+struct il2c_vc3_s00b0e1d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+};
 // @ 0x00b0e1d0
 bool cSkinner::RemoveAgent(void* agent)
 {
-    AgentVec* vec = (AgentVec*)((char*)this + 0x24); void** begin = vec->mpBegin; void** end = vec->mpEnd; void** it = begin;
-    if (it != end) {
-        for (;;) { if (*it == agent) break; ++it; if (it == end) break; }
-        if (it != end) {
-            if (agent != 0) ((void(__fastcall*)(void*))(*(void***)agent)[0x34 / 4])(agent);
-            ((void(__fastcall*)(void*))(*(void***)agent)[0x60 / 4])(agent);
-            void** curEnd = vec->mpEnd; if (it + 1 < curEnd) FUN_00b0d0d0((S_00b0d0d0**)(it + 1), (S_00b0d0d0**)curEnd, (S_00b0d0d0**)it); vec->mpEnd = curEnd - 1;
-            void** last = vec->mpEnd; if (*last != 0) ((void(__fastcall*)(void*))(*(void***)*last)[0x5c / 4])(*last);
-            ((void(__fastcall*)(void*))(*(void***)agent)[0x5c / 4])(agent); return true;
+    int t1005 = (int)this;
+    int t1006 = *(int*)&mpAgentEnd;
+    int t1007 = *(int*)&mpAgentBegin;
+    for (; t1007 != t1006; t1007 = (int)(t1007 + 4)) {
+        if (*(int*)t1007 == (int)agent) {
+            break;
         }
     }
-    return false;
+    if (t1007 == (int)mpAgentEnd) {
+        return false;
+    }
+    if ((int)agent != 0) {
+        ((il2c_vc0_s00b0e1d0*)agent)->s13();
+    }
+    ((il2c_vc1_s00b0e1d0*)agent)->s24();
+    int t1025 = t1007 + 4;
+    if ((unsigned int)t1025 < (unsigned int)mpAgentEnd) {
+        ((void(__cdecl*)(...))&FUN_00b0d0d0)(t1025, mpAgentEnd, t1007);
+    }
+    *(int*)&mpAgentEnd += (-4);
+    int t1029 = *(volatile int*)&mpAgentEnd;
+    int t1030 = *(int*)t1029;
+    if (t1030 != 0) {
+        ((il2c_vc2_s00b0e1d0*)t1030)->s23();
+    }
+    ((il2c_vc3_s00b0e1d0*)agent)->s23();
+    return true;
 }
 inline void SlotVec::Insert(KeySlot* at, KeySlot* val) { ((SlotRecordVector*)this)->DoInsertValue((SlotRecord*)at, *(const SlotRecord*)val); }
 // @ 0x00b0e2d0

@@ -765,34 +765,54 @@ void EA::XHTML::Layout::Page::SetResource(unsigned int index, EA::COM::IUnknown3
         pOld->Release();
 }
 
+struct il2c_vc0_s008eb980 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc1_s008eb980 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc2_s008eb980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
 // @ 0x008eb980
 void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::JobInfo* pMsg)
 {
-    if (!mpImagesLoading)
-        return;
-    ImageRequester** pSlot = &mpImagesLoading;
-    uint32_t jobId = static_cast<uint32_t>(pMsg->mJobId);
-    ImageRequester* pNode;
-    for (;;) {
-        pNode = *pSlot;
-        if (pNode->mnJobId == jobId)
+    int t1008, t5;
+    int v_l8[2];
+    int t1004 = (int)this + 600;
+    if ((int)mpImagesLoading != 0) {
+        for (;;) {
+            t1008 = *(int*)t1004;
+            if (*(int*)((char*)t1008 + 8) != *(int*)((char*)pMsg + 4)) {
+                t1004 = t1008 + 4;
+                if (*(int*)((char*)t1008 + 4) != 0) {
+                    continue;
+                }
+                return;
+            }
             break;
-        if (pNode->mpNextLoading == 0)
-            return;
-        pSlot = &pNode->mpNextLoading;
+        }
+        if (*(int*)(char*)pMsg == 2) {
+            t5 = *(int*)((char*)pMsg + 16);
+            ((il2c_vc0_s008eb980*)t1008)->s1(t5);
+        } else {
+            t5 = 0;
+            ((il2c_vc1_s008eb980*)t1008)->s1(t5);
+        }
+        if (*(int*)(char*)pMsg != 4) {
+            if (*(unsigned char*)((char*)pMsg + 8) == 0) {
+                int t1020 = (int)((DocumentExt*)*(int*)((char*)this + 36))->FindBody();
+                (v_l8[1]) = 6;
+                (v_l8[0]) = t1020;
+                ((il2c_vc2_s008eb980*)t1020)->s9(((int)&v_l8), 1);
+            }
+        }
+        *(int*)t1004 = *(int*)((char*)*(int*)t1004 + 4);
     }
-    if (pMsg->mStatus == 2)
-        pNode->OnImageLoaded(pMsg->mResult);
-    else
-        pNode->OnImageLoaded(0);
-    if (pMsg->mStatus != 4 && pMsg->mFlag8 == 0) {
-        DOM::DocumentSelectionHost* pHost = (DOM::DocumentSelectionHost*)((::DocumentExt*)mpDocument.mpObject)->FindBody();
-        int eventData[2];
-        eventData[0] = 6;
-        eventData[1] = reinterpret_cast<int>(pHost);
-        pHost->DispatchNotification(eventData, 1);
-    }
-    *pSlot = (*pSlot)->mpNextLoading;
 }
 
 // @ 0x008eba20
@@ -839,34 +859,48 @@ __declspec(noinline) bool EA::XHTML::Layout::RuleVec_NotEqual(const RuleVec* a, 
                            reinterpret_cast<IntRange*>(const_cast<RuleVec*>(b))) != 0;
 }
 
+struct C_00894440_s008ebb30 { int FUN_00894440(unsigned int); };
+struct C_008ebac0_s008ebb30 { int FUN_008ebac0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x008ebb30
 void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCount)
 {
-    TextStyleHashNode** pBucketsNew =
-        reinterpret_cast<TextStyleHashNode**>(Hashtable_GetNextBucketCount(nNewBucketCount));
-    for (unsigned int i = 0; i < mnBucketCount; i++) {
-        TextStyleHashNode* pNode = mpBuckets[i];
-        while (pNode) {
-            unsigned int h = EA::Text::ComputeStyleHash(&pNode->mStyle);
-            mpBuckets[i] = pNode->mpNext;
-            pNode->mpNext = pBucketsNew[h % nNewBucketCount];
-            pBucketsNew[h % nNewBucketCount] = pNode;
-            pNode = mpBuckets[i];
+    int t1007 = (int)((C_008ebac0_s008ebb30*)this)->FUN_008ebac0(nNewBucketCount);
+    int t1010 = 0;
+    if ((unsigned int)*(int*)((char*)this + 8) > t1010) {
+        do {
+            int t1013 = *(int*)((char*)(((int)(*(volatile int*)((char*)this + 4)))) + t1010*4);
+            if (t1013 != 0) {
+                do {
+                    int t1015 = (int)((C_00894440_s008ebb30*)(((int)((int)this + 2))))->FUN_00894440(t1013);
+                    unsigned int t1020 = (unsigned int)((unsigned int)t1015 % nNewBucketCount);
+                    *(int*)((char*)(((int)(*(volatile int*)((char*)this + 4)))) + t1010*4) = (int)(((int)(*(int*)((char*)t1013 + 632))));
+                    *(int*)((char*)t1013 + 632) = (int)(((int)(*(int*)((char*)t1007 + (int)t1020*4))));
+                    *(int*)((char*)t1007 + (int)t1020*4) = t1013;
+                    t1013 = *(int*)((char*)(((int)(*(volatile int*)((char*)this + 4)))) + t1010*4);
+                } while (t1013 != 0);
+            }
+            t1010 = t1010 + 1;
+        } while ((unsigned int)t1010 < (unsigned int)*(int*)((char*)this + 8));
+    }
+    int t1025 = *(int*)((char*)this + 4);
+    if ((unsigned int)*(int*)((char*)this + 8) > 1) {
+        if (t1025 != *(int*)((char*)this + 48)) {
+            if ((unsigned int)t1025 >= (unsigned int)*(int*)((char*)this + 36)) {
+                if ((unsigned int)t1025 < (unsigned int)*(int*)((char*)this + 40)) {
+                    *(int*)t1025 = (int)(((int)(*(int*)((char*)this + 28))));
+                    *(int*)((char*)this + 28) = t1025;
+                    char* op1 = (char*)this + 4;
+                    *(int*)op1 = t1007;
+                    *(int*)((char*)this + 8) = (int)nNewBucketCount;
+                    return;
+                }
+            }
+            operator delete[]((void *)t1025);
         }
     }
-    TextStyleHashNode** pOld = mpBuckets;
-    if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
-        if (mpPoolBegin <= pOld && pOld < mpPoolEnd) {
-            *reinterpret_cast<void**>(pOld) = mpFreeList;
-            mpFreeList = pOld;
-            mpBuckets = pBucketsNew;
-            mnBucketCount = nNewBucketCount;
-            return;
-        }
-        operator delete[](pOld);
-    }
-    mpBuckets = pBucketsNew;
-    mnBucketCount = nNewBucketCount;
+    *(int*)((char*)this + 4) = t1007;
+    *(int*)((char*)this + 8) = (int)nNewBucketCount;
 }
 
 // @ 0x008ebc50
@@ -1257,21 +1291,36 @@ void EA::XHTML::Layout::Page::Layout()
     }
 }
 
+struct il2c_vc0_s008ec4f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual bool s6(int, int);
+};
+struct C_0089c540_s008ec4f0 { void FUN_0089c540(); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x008ec4f0
 char EA::XHTML::Layout::PagePicker::Pick(const void* screenRect, uint32_t* out)
 {
-    out[0] = 0;
-    out[1] = 0;
-    out[4] = 0;
-    out[5] = 0;
-    out[6] = 0;
-    if (!mpRootItem)
-        return 0;
-    PickingContext ctx((const Vec2*)screenRect);
-    char result = mpRootItem->Pick(&ctx, out);
-    if (ctx.mpPickBegin && ctx.mpPickBegin != ctx.mpInlineBuffer)
-        operator delete(ctx.mpPickBegin);
-    return result;
+    int v_l2948[737];
+    int t1006 = (int)this;
+    *(int*)(char*)out = 0;
+    *(int*)((char*)out + 4) = 0;
+    *(int*)((char*)out + 16) = 0;
+    *(int*)((char*)out + 20) = 0;
+    *(int*)((char*)out + 24) = 0;
+    if ((int)mpRootItem != 0) {
+        ((EA::XHTML::Layout::PickingContext*)&v_l2948)->EA::XHTML::Layout::PickingContext::PickingContext((EA::XHTML::Layout::Vec2 const *)screenRect);
+        bool t1020 = ((il2c_vc0_s008ec4f0*)(*(int*)&mpRootItem))->s6(((int)&v_l2948), (int)out);
+        int t1021 = (v_l2948[345]);
+        if (t1021 != 0) {
+            if (t1021 != (v_l2948[349])) {
+                operator delete[]((void *)t1021);
+            }
+        }
+        ((C_0089c540_s008ec4f0*)&v_l2948)->FUN_0089c540();
+        return t1020;
+    }
+    return false;
 }
 
 // @ 0x008ec580

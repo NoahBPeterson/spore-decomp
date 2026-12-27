@@ -1874,40 +1874,45 @@ int Holder::Get()
         return p->v5();
     return 0;
 }
+void ShutdownShaders();
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb8a4[];
 // @ 0x0070e4e0
 void SP::cMaterialManager::RecreateShaders()
 {
-    int self = (int)this;
-    D3D_FlushSomeStates();
-    int n = (*(int*)(self + 0x9c) - *(int*)(self + 0x98)) >> 2;
-    for (int i = 0; i < n; i++)
-    {
-        char* p = (char*)(*(int*)(*(int*)(self + 0x98) + i * 4) + 0x88);
-        for (int j = 0; j < 0x10; j++)
-        {
-            if (*(void**)(p - 0x40) != 0)
-            {
-                int sz = ResSize(*(void**)(p - 0x40));
-                void* nb = EAlloc8(sz, 0x10, 0, 0, "Graphics", 0, 0, 0);
-                ResCopy(*(void**)(p - 0x40), sz, nb);
-                void* obj = *(void**)(p - 0x40);
-                void** vt = *(void***)obj;
-                ((void(__thiscall*)(void*))vt[2])(obj);
-                *(void**)(p - 0x40) = nb;
-            }
-            if (*(void**)p != 0)
-            {
-                int sz = ResSize(*(void**)p);
-                void* nb = EAlloc8(sz, 0x10, 0, 0, "Graphics", 0, 0, 0);
-                ResCopy(*(void**)p, sz, nb);
-                void* obj2 = *(void**)p;
-                void** vt2 = *(void***)obj2;
-                ((void(__thiscall*)(void*))vt2[2])(obj2);
-                *(void**)p = nb;
-            }
-            p += 4;
-        }
+    ShutdownShaders();
+    int t1055 = 0;
+    int t28 = (((int)(*(int*)((char*)this + 156))) - *(int*)((char*)this + 152)) >> 2;
+    if (t28 > 0) {
+        do {
+            int t1014 = *(volatile int*)((char*)(((int)(*(int*)((char*)this + 152)))) + t1055*4);
+            int t1015 = t1014 + 136;
+            int t1016 = 16;
+            do {
+                int t1017 = *(int*)((char*)t1015 - 64);
+                if (t1017 != 0) {
+                    int t1018 = (int)((int(__cdecl*)(...))&FUN_00777740)((unsigned int)(t1017));
+                    int t1022 = (int)operator new[]((unsigned int)t1018, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+                    ((void(__cdecl*)(...))&FUN_00777720)((unsigned int)*(int*)((char*)t1015 - 64), t1018, t1022);
+                    int t1030 = *(int*)((char*)t1015 - 64);
+                    ((void (__stdcall*)(unsigned int))(*(int*)((char*)(((int)(*(int*)t1030))) + 8)))((unsigned int)(t1030));
+                    *(int*)((char*)t1015 - 64) = t1022;
+                }
+                int t1036 = *(int*)t1015;
+                if (t1036 != 0) {
+                    int t1037 = (int)((int(__cdecl*)(...))&FUN_00777740)((unsigned int)(t1036));
+                    int t1041 = (int)operator new[]((unsigned int)t1037, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+                    ((void(__cdecl*)(...))&FUN_00777720)((unsigned int)*(int*)t1015, t1037, t1041);
+                    int t1049 = *(int*)t1015;
+                    ((void (__stdcall*)(unsigned int))(*(int*)((char*)(((int)(*(int*)t1049))) + 8)))((unsigned int)(t1049));
+                    *(int*)t1015 = t1041;
+                }
+                t1015 = t1015 + 4;
+                t1016 = t1016 - 1;
+            } while (t1016 != 0);
+            t1055 = t1055 + 1;
+        } while (t1055 < t28);
     }
 }
 
@@ -2054,25 +2059,40 @@ AtomicIt UninitCopyAtomic8(AtomicIt first, AtomicIt last, AtomicIt dest)
         new (&*result) AtomicRef(*first);
     return result;}
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x0070eac0
 void FillAtomic8(void** first, void** last, void** value)
 {
-    while (first != last)
-    {
-        void* s = *value;
-        void* old = *first;
-        if (s != old)
-        {
-            if (s != 0)
-                ++*(volatile long*)((char*)s + 8);
-            *first = s;
-            if (old != 0)
-            {
-                volatile long* rc = (volatile long*)((char*)old + 8);
-                --*rc;
+    int t1009, t1016, t1018, t1021;
+    int t17 = (int)first;
+    if (t17 != (int)last) {
+        do {
+            int t1007 = *(int*)(char*)value;
+            int t1008 = *(int*)(char*)t17;
+            if (t1007 != t1008) {
+                if (t1007 != 0) {
+                    int t1010 = 1;
+                    _InterlockedIncrement((long volatile*)(((int)(t1007 + 8))));
+                }
+                *(int*)(char*)t17 = t1007;
+                if (t1008 != 0) {
+                    int t1012 = t1008 + 8;
+                    int t1014 = -1;
+                    _InterlockedDecrement((long volatile*)(t1012));
+                    if (((int)_InterlockedExchangeAdd((long volatile*)(t1012), (long)(0))) < 1) {
+                        int t1019 = 1;
+                        _InterlockedIncrement((long volatile*)(t1012));
+                    } else {
+                        _InterlockedExchangeAdd((long volatile*)(t1012), (long)(0));
+                    }
+                }
             }
-        }
-        ++first;
+            t17 = t17 + 4;
+        } while (t17 != (int)last);
     }
 }
 

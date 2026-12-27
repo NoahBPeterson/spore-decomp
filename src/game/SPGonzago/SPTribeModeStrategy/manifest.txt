@@ -1,4 +1,8 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cceca0@cSPUITCCCursorStrategy@@QAEIPAX0@Z  00cceca0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?WriteSTLSequenceT@@YAXPAUStream@@PAE@Z  00cd58d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?WritePairsT@@YAXPAUStream@@PAE@Z  00cd5980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?SP_cTribeModeStrategy_ContinueLoading@@YAXXZ  00cd5f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ??$uninitialized_copy_ptr@UWString_s00cd7010@@@eastl@@YAPAUWString_s00cd7010@@PAU1@00@Z  00cd70c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ??$uninitialized_copy@USpVectorV@@@eastl@@YA?AU?$generic_iterator@USpVectorV@@@0@U10@00@Z  00cd7080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?ClearNodeField4@HashOwner_s00cd6e90@@QAEXXZ  00cd6e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -66,6 +70,7 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?CreateGameDataVector@@YAPAUtGameDataVectorT@Simulator@@XZ  00cd7d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?GetSelectedCreatureCount@cTribeModeStrategy_s00cd_8e70@SP@@QAEIXZ  00cd91b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?push_back@Vec12@SP@@QAEXABUElem12@2@@Z  00cd92b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?InsertOne@Vec16@SP@@QAEXPAUElem16_s00cd_8e70@2@0@Z  00cd9490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdafb0@cVec16@@QAEXPAURec16@@@Z  00cdafb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb3a0@cTribeModeStrategy_s00cd_ab10@@QAEXII@Z  00cdb3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdb430@cVec1c@@QAEXXZ  00cdb430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

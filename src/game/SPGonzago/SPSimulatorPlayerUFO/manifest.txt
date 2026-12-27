@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffc030@cSPSimPlanetHighLOD@@QAEXXZ  00ffc030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?CheckAndReplaceData@cSPSimPlanetHighLOD@@QAE_NPAX00@Z  00ffc160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffc230@@YIXPAUcSPSimulatorPlayerUFO_s00ff_c230@SP@@@Z  00ffc230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?CalcMaxTravelDistance@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAEXXZ  00ffc6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffd220@cSPSimulatorPlayerUFO_s00ff_d220@@QAEMH@Z  00ffd220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffca20@@YIXPAUcSPSimulatorPlayerUFO_s00ff_c230@SP@@@Z  00ffca20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffd280@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXXZ  00ffd280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

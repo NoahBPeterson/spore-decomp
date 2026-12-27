@@ -1619,19 +1619,30 @@ float* MapInfo::EvalVec4b(float* out, int id)
     return out;
 }
 
+struct il2c_vc0_s00a77b70 {
+    virtual void s0();
+};
+struct il2c_vc1_s00a77b70 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00a77b70
 __declspec(noinline) void MapInfo::Set(int kind, float* rect, IPxSource* src)
 {
-    m14 = kind;
-    m18 = rect[0];
-    m1c = rect[1];
-    m20 = rect[2];
-    m24 = rect[3];
-    IPxSource* pOld = mp7c;
-    if (src != pOld) {
-        if (src) src->AddRef();
-        mp7c = src;
-        if (pOld) pOld->Release();
+    m14 = (int)kind;
+    m18 = (float)(*(float*)(char*)rect);
+    m1c = (float)(*(float*)((char*)rect + 4));
+    m20 = (float)(*(float*)((char*)rect + 8));
+    m24 = (float)(*(float*)((char*)rect + 12));
+    int* lq1 = (int*)((char*)this + 124);
+    int t1008 = *lq1;
+    if ((int)src != t1008) {
+        if ((int)src != 0) {
+            ((il2c_vc0_s00a77b70*)src)->s0();
+        }
+        *(int*)&mp7c = (int)src;
+        if (t1008 != 0) {
+            ((il2c_vc1_s00a77b70*)t1008)->s1();
+        }
     }
 }
 

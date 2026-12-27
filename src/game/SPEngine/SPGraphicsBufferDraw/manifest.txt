@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?SetActiveVertexDescriptor@@YAXPAVVertexDescriptor@graphics@rw@@@Z  006dd2a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?Unlock@CBufferDraw@@QAEXXZ  006dd8b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  _FUN_006ddcc0  006ddcc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?SetPrimitive@@YAXHH@Z  006ddde0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  _FUN_006dde30  006dde30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

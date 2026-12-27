@@ -1,5 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?FUN_00ab22f0@RibbonBase_s00ab22f0@SP@@QAEXPAUIRes@2@@Z  00ab22f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  _FUN_00ab3250  00ab3250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?FUN_00ab9320@SwarmXformPair@@QAEXPBX0@Z  00ab9320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?SetActive@D@s00abc1a0_ns@@QAEXH@Z  00abc440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?Start@cAbilityFeedback@@QAEXPAX@Z  00abe480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?Stop@cAbilityFeedback@@QAEXH@Z  00abe540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?GetNumStackedInteractions@cInteractionAgent@SP@@UBEHXZ  00abf860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?pop_back@?$deque@V?$AutoRefCount@VcInteraction@SP@@@EA@@Vallocator@eastl@@$0EA@@eastl@@QAEXXZ  00abf980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??1cInteractionAgent@SP@@UAE@XZ  00abfec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

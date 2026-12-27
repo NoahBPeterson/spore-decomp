@@ -1850,28 +1850,36 @@ extern const float gkSettleTime;
 extern const float kNegPoint8_s00a7c630;  // 0x01457c90  (-0.8f)
 extern const float g_13f11c8;             // 0x013f11c8  (1e-6f)
 
+struct il2c_Vf_s00a7c7c0 { float x, y, z; };
 // @ 0x00a7c7c0
 int __cdecl OctantClassify(float a, float b, float c)
 {
-    float ac = fabsf(c);
-    float aa = fabsf(a);
-    float ab = fabsf(b);
-    if (aa > ab) {
-        if (aa > ac) {
-            if (a > DAT_01485378)
+    il2c_Vf_s00a7c7c0 il2c_v0;
+    double t1 = (double)fabs((double)((float)a));
+    il2c_v0.x = (float)t1;
+    double t2 = (double)fabs((double)((float)b));
+    il2c_v0.y = (float)t2;
+    il2c_v0.z = (float)(double)fabs((double)((float)c));
+    if (t1 > t2) {
+        if (il2c_v0.x > il2c_v0.z) {
+            if ((float)a > (float)(0.0f)) {
                 return 0;
+            }
             return 3;
         }
     } else {
-        if (ab > ac) {
-            if (b > DAT_01485378)
+        if (il2c_v0.y > il2c_v0.z) {
+            if ((float)b > (float)(0.0f)) {
                 return 1;
+            }
             return 4;
         }
     }
-    if (c > DAT_01485378)
-        return 2;
-    return 5;
+    int t1009 = 2;
+    if (!((float)c > (float)(0.0f))) {
+        t1009 = 5;
+    }
+    return t1009;
 }
 
 // @ 0x00a7c860

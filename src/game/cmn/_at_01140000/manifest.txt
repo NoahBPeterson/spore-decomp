@@ -4,6 +4,7 @@
 ../src/game/cmn/_at_01140000.cpp  ?F_01140290@@YAMPAX@Z  01140290  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?SetState@SndDecoder@@QAEXPAF@Z  01140380  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Dtor@SndDecoder@@QAEPAXE@Z  011404f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Setup@SndDecoder@@QAEHPAXHH@Z  01140530  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  _F_011405e0  011405e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140760@@YAHXZ  01140760  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  _FUN_01141920  01141920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -64,6 +65,7 @@
 ../src/game/cmn/_at_01140000.cpp  ?F_01140110@@YAPADPADIH@Z  01140110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140190@@YANPAE@Z  01140190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  _FUN_01141270  01141270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?FE20@cLightFilter@@QAEXHH@Z  0114fe20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F900@cLightFilter@@QAEXPAXM@Z  0114ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?FFD0@cLightFilter@@QAEXPAMMM@Z  0114ffd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ??0HELPER_CEALayer3DecF_s01148050@@QAE@XZ  01148e80  /O2 /MD /Gy /TP /Isrc/game/include

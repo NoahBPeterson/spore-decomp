@@ -4510,25 +4510,54 @@ struct hkpSerializedDisplayMarkerList : hkReferencedObject_s01127ee0 {
     virtual ~hkpSerializedDisplayMarkerList();
 };
 
+struct il2c_vc0_s011289f0 {
+    virtual ~il2c_vc0_s011289f0();
+};
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014a6ed8[];
+extern "C" unsigned char g_016e4174[];
+struct il2c_m1_011289f0 {
+    __forceinline void f_s011289f0(int t1002) {
+        int t1013;
+        int t1014;
+        int t1015;
+        int t1020;
+        int t1021;
+        int t1022;
+        int t8;
+        t1013 = (int)(*(int*)((char*)this));
+        t8 = (int)(t1013 & (int)(-2147483648));
+        if (t8 == (int)0) {
+            t1014 = (int)((int)(*(int*)g_016e4174));
+            t1015 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc2bc))((unsigned int)(t1014));
+            t1020 = (int)(((int)(*(int*)((char*)this))) & (int)1073741823);
+            t1021 = (int)(t1020 * (int)4);
+            t1022 = (int)(t1015);
+            ((hkThreadMemory*)(t1022))->deallocateChunk((void *)(((int)(*(int*)((char*)(t1002) + 8)))), (int)t1021, 20);
+        }
+    }
+};
 // @ 0x011289f0
 hkpSerializedDisplayMarkerList::~hkpSerializedDisplayMarkerList()
 {
-    for (int i = 0; i < m_size; ++i) {
-        hkpSerializedDisplayMarker* m = m_data[i];
-        if (m->m_memSizeAndFlags != 0) {
-            if (--m->m_referenceCount == 0) {
-#if _MSC_VER >= 1400
-                (*(void(__thiscall**)(hkpSerializedDisplayMarker*, int))*(void**)m)(m, 1);
-#else
-                delete m;
-#endif
+    int t1002 = (int)this;
+    int t1005 = 0;
+    *(int*)t1002 = (int)g_014a6ed8;
+    if (*(int*)((char*)t1002 + 12) > 0) {
+        do {
+            int t1007 = *(int*)((char*)*(int*)((char*)t1002 + 8) + t1005*4);
+            if (*(unsigned short*)((char*)t1007 + 4) != 0) {
+                *(unsigned short*)((char*)t1007 + 6) -= 1;
+                if (*(unsigned short*)((char*)t1007 + 6) == 0) {
+                    delete (il2c_vc0_s011289f0*)t1007;
+                }
             }
-        }
+            t1005 = t1005 + 1;
+        } while (t1005 < *(int*)((char*)t1002 + 12));
     }
-    if (m_capacity >= 0) {
-        hkThreadMemory_s01127ee0* mem = (hkThreadMemory_s01127ee0*)TlsGetValue(g_hkThreadMemoryTlsIndex);
-        mem->deallocateChunk(m_data, (m_capacity & 0x3fffffff) * 4, 0x14);
-    }
+    ((il2c_m1_011289f0*)((int)(t1002 + 16)))->f_s011289f0(t1002);
+    *(int*)t1002 = (int)g_013ef094;
 }
 
 // ---------------------------------------------------------------- reorient action
@@ -6708,35 +6737,94 @@ hkPackfileObjectUpdateTracker::~hkPackfileObjectUpdateTracker()
     m_pointersTo.destruct();
 }
 
+struct R_s0112b6c0 {
+    static unsigned char g_014a7134[];
+    static unsigned char g_016e4178[];
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0112b6c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+extern "C" unsigned char g_014a710c[];
 // @ 0x0112b6c0
 hkBinaryPackfileReader::hkBinaryPackfileReader()
 {
-    m_header = 0;
-    m_sections = 0;
-    m_sectionDataArr.m_size = 0;
-    m_sectionDataArr.m_capacityAndFlags = (int)0x80000010;
-    m_sectionDataArr.m_data = m_sectionDataStorage;
-    m_streamOffset = 0;
-    m_loadedObjects = 0;
-    m_tracker = 0;
-    hkPackfileData* d = (hkPackfileData*)HK_MEMORY_AS(hkMemory)->allocateObject(0x20, 0x12);
-    *(uint16_t*)((char*)d + 4) = 0x20;
-    d->m_referenceCount = 1;
-    d->m_memory.m_data = 0; d->m_memory.m_size = 0; d->m_memory.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE_ADF0;
-    d->m_chunks.m_data = 0; d->m_chunks.m_size = 0; d->m_chunks.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE_ADF0;
-    m_packfileData = d;
+    int t1002 = (int)this;
+    int t1004 = 0;
+    *(unsigned short*)((char*)t1002 + 6) = 1;
+    *(int*)t1002 = (int)((int)R_s0112b6c0::g_014a7134);
+    *(int*)((char*)t1002 + 12) = t1004;
+    *(int*)((char*)t1002 + 16) = t1004;
+    *(int*)((char*)t1002 + 24) = t1004;
+    *(int*)((char*)t1002 + 28) = (int)((-2147483632));
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 20) = (t1002 + 32);
+    *(int*)((char*)t1002 + 96) = t1004;
+    *(int*)((char*)t1002 + 100) = t1004;
+    *(int*)((char*)t1002 + 104) = t1004;
+    int t1008 = (int)((il2c_vc0_s0112b6c0*)(int)(*(int*)R_s0112b6c0::g_016e4178))->s4(32, 18);
+    int& t1008_r = t1008;
+    *(unsigned short*)((char*)t1008_r + 4) = 32;
+    *(unsigned short*)((char*)t1008_r + 6) = 1;
+    *(int*)((char*)t1008_r + 8) = t1004;
+    *(int*)((char*)t1008_r + 12) = t1004;
+    int t1011 = (-2147483648);
+    *(int*)((char*)t1008_r + 16) = t1011;
+    *(int*)((char*)t1008_r + 20) = t1004;
+    *(int*)((char*)t1008_r + 24) = t1004;
+    *(int*)((char*)t1008_r + 28) = t1011;
+    *(int*)t1008_r = (int)g_014a710c;
+    *(int*)((char*)t1002 + 8) = (int)t1008_r;
+    int t1013 = t1002;
 }
 
+struct il2c_vc0_s0112b740 {
+    virtual ~il2c_vc0_s0112b740();
+};
+struct il2c_vc1_s0112b740 {
+    virtual ~il2c_vc1_s0112b740();
+};
+struct il2c_vc2_s0112b740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014a7134[];
+extern "C" unsigned char g_016e4174[];
+extern "C" unsigned char g_016e4178[];
 // @ 0x0112b740
 hkBinaryPackfileReader::~hkBinaryPackfileReader()
 {
-    m_packfileData->removeReference();
-    if (m_tracker != 0) delete m_tracker;
-    if (m_loadedObjects != 0) {
-        m_loadedObjects->quickFree(0x14);
-        HK_MEMORY_AS(hkMemory)->deallocateObject(m_loadedObjects, 0xc, 0x14);
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 8);
+    *(int*)t1003 = (int)g_014a7134;
+    if (*(unsigned short*)((char*)t1004 + 4) != 0) {
+        *(unsigned short*)((char*)t1004 + 6) -= 1;
+        if (*(unsigned short*)((char*)t1004 + 6) == 0) {
+            delete (il2c_vc0_s0112b740*)t1004;
+        }
     }
-    m_sectionDataArr.quickFree(0x14);
+    int t1010 = *(int*)((char*)t1003 + 104);
+    if (t1010 != 0) {
+        delete (il2c_vc1_s0112b740*)t1010;
+    }
+    int t1015 = *(int*)((char*)t1003 + 100);
+    int t1016 = (int)(*(int*)g_013cc2bc);
+    if (t1015 != 0) {
+        if (((int)(((int)(*(int*)((char*)t1015 + 8))) & (-2147483648))) == 0) {
+            int t1019 = (int)((int (__stdcall*)(unsigned int))(t1016))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+            ((hkThreadMemory*)t1019)->deallocateChunk((void *)(((int)(*(int*)t1015))), (int)(((int)(((int)(((int)(*(int*)((char*)t1015 + 8))) & 1073741823)) * 8))), 20);
+        }
+        ((il2c_vc2_s0112b740*)(((int)((int)(*(int*)g_016e4178)))))->s5(t1015, 12, 20);
+    }
+    if (((int)(((int)(*(int*)((char*)t1003 + 28))) & (-2147483648))) == 0) {
+        int t1037 = (int)((int (__stdcall*)(unsigned int))(t1016))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        ((hkThreadMemory*)t1037)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 20)))), (int)(((int)(((int)(((int)(*(int*)((char*)t1003 + 28))) & 1073741823)) * 4))), 20);
+    }
+    *(int*)t1003 = (int)g_013ef094;
 }
 
 // @ 0x0112b7f0
@@ -7312,23 +7400,29 @@ void hkVtableClassRegistry::registerClass(hkClass* cls, hkPointerMap* map)
         hkStructureLayout_computeMemberOffsets(cls, (u8*)this, map);
 }
 
+struct il2c_vc0_s0112c4f0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int);
+};
 // @ 0x0112c4f0
 void hkVtableClassRegistry::registerList(hkTypeInfo const* const* types,
                                          hkClass const* const* classes)
 {
-    if (*types == 0)
-        return;
-    int delta = (int)((const char*)classes - (const char*)types);
-    hkTypeInfo const* const* p = types;
-    do
-    {
-        hkClass* c = *(hkClass**)((const char*)p + delta);
-        if (c == 0)
+    if (*(int*)((char*)((*(int*)&types))) != 0) {
+        int t1007 = (int)classes - (*(int*)&types);
+        for (;;) {
+            int t1008 = *(int*)((char*)t1007 + (*(int*)&types));
+            if (t1008 != 0) {
+                ((il2c_vc0_s0112c4f0*)this)->s2(*(int*)((char*)*(int*)((char*)((*(int*)&types))) + 8), t1008);
+                int t1016 = *(int*)((char*)((*(int*)&types)) + 4);
+                (*(int*)&types) = (int)((*(int*)&types) + 4);
+                if (t1016 != 0) {
+                    continue;
+                }
+            }
             break;
-        hkTypeInfo* ti = (hkTypeInfo*)*p;
-        registerOne(*(void**)((char*)ti + 8), c);
-        ++p;
-    } while (*p != 0);
+        }
+    }
 }
 
 // @ 0x0112c560

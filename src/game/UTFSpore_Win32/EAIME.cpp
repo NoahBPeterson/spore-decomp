@@ -738,26 +738,37 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
     mCompData.mnDataLength = (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin);
     ImmReleaseContext(hwnd, h);
 }
+eastl::basic_string<wchar_t, eastl::allocator> * CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const *, eastl::basic_string<wchar_t, eastl::allocator> const *, eastl::basic_string<wchar_t, eastl::allocator> *);
 
+struct C_00999fb0_s0084af40 { void FUN_00999fb0(unsigned int); };
 // @ 0x0084af40
 void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
 {
-    if (mCandidates.mpBegin == mCandidates.mpEnd) {
-        mpStringDataArray = 0;
-        mnStringDataArrayLength = 0;
+    int t1009, t1021, t1022;
+    int t1002 = (int)this;
+    if (*(int*)((char*)t1002 + 36) == *(int*)((char*)t1002 + 40)) {
+        *(int*)t1002 = 0;
+        *(int*)((char*)t1002 + 4) = 0;
         return;
     }
-    unsigned nCount = (unsigned)(mCandidates.mpEnd - mCandidates.mpBegin);
-    mnStringDataArrayLength = nCount;
-    ((::V_00999fb0*)&mPtrs)->FUN_00999fb0(nCount);
-
-    for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
-        WStr_s0042_92a0* pStr = &mCandidates.mpBegin[i];
-        if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[pStr->mpEnd - pStr->mpBegin] != 0)
-            ((wstring*)pStr)->push_back(0);
-        mPtrs.mpBegin[i] = pStr->mpBegin;
+    int t1008 = (((int)(*(volatile int*)((char*)t1002 + 40))) - *(int*)((char*)t1002 + 36)) >> 4;
+    C_00999fb0_s0084af40* __restrict er1 = (C_00999fb0_s0084af40*)(t1002 + 56);
+    *(int*)((char*)t1002 + 4) = t1008;
+    er1->FUN_00999fb0(t1008);
+    int t1013 = 0;
+    if ((unsigned int)*(int*)((char*)t1002 + 4) > t1013) {
+        int t1016 = 0;
+        do {
+            int t1020 = *(int*)((char*)t1002 + 36) + t1016;
+            if (((int)(*(int*)t1020)) == ((int)(*(int*)((char*)t1020 + 4))) || (t1021 = (int)(((int)(*(int*)((char*)t1020 + 4))) - ((int)(*(int*)t1020))), t1022 = (int)(t1021 >> 1), *(unsigned short*)((char*)(((int)(*(int*)t1020))) + t1022*2) != 0)) {
+                ((wstring*)t1020)->push_back((wchar_t)0);
+            }
+            *(int*)((char*)(((int)(*(int*)((char*)t1002 + 56)))) + t1013*4) = (int)(((int)(*(int*)t1020)));
+            t1013 = t1013 + 1;
+            t1016 = t1016 + 16;
+        } while ((unsigned int)t1013 < (unsigned int)*(int*)((char*)t1002 + 4));
     }
-    mpStringDataArray = mPtrs.mpBegin;
+    *(int*)t1002 = (int)(((int)(*(int*)((char*)t1002 + 56))));
 }
 
 // Declarations the functions below use (from s0084af40.cpp).
@@ -938,17 +949,41 @@ IMECompositionStringDataEx_s0084_af40* IMECompositionStringDataEx_s0084_af40::Re
     return this;
 }
 
+struct il2c_m1_0084b1f0 {
+    __forceinline void f_s0084b1f0() {
+        int t1006;
+        int t1007;
+        int t1009;
+        int t1012;
+        int t1017;
+        int t1018;
+        int t1019;
+        int t1020;
+        t1006 = (int)(*(int*)((char*)this));
+        t1007 = (int)(*(int*)((char*)this + 4));
+        t1009 = (int)CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const *)t1007, (eastl::basic_string<wchar_t, eastl::allocator> const *)t1007, (eastl::basic_string<wchar_t, eastl::allocator> *)t1006);
+        t1012 = (int)(*(int*)((char*)((int)this) + 4));
+        ((WStringVector*)((int)this))->DestroyValues((WString_s00849f70 *)t1009, (WString_s00849f70 *)t1012);
+        t1017 = (int)(t1007 - t1006);
+        t1018 = (int)(t1017 >> (int)4);
+        t1019 = (int)(-t1018);
+        t1020 = (int)(t1019 * (int)16);
+        *(int*)((char*)((int)this) + 4) += t1020;
+    }
+};
 // @ 0x0084b1f0
 void IMECompositionStringDataEx_s0084_af40::Clear()
 {
-    WStr_s0042_92a0* pBegin = mCandidates.mpBegin;
-    WStr_s0042_92a0* pEnd = mCandidates.mpEnd;
-    eastl_VectorResize(&mCandidates, 0);
-    (void)pBegin; (void)pEnd;
-    mCandidates.mpEnd = mCandidates.mpBegin;
-    memcpy(mPtrs.mpEnd, mPtrs.mpEnd, (size_t)0);
-    mPtrs.mpEnd = mPtrs.mpBegin;
-    RebuildCandidates();
+    char* il2c_e0;
+    ((il2c_m1_0084b1f0*)((int)((int)this + 36)))->f_s0084b1f0();
+    il2c_e0 = (char*)this + 56;
+    int t1021 = *(int*)(il2c_e0 + 4);
+    int t1022 = *(int*)il2c_e0;
+    memcpy((void*)t1022, (const void*)t1021, (unsigned int)(*(int*)((char*)this + 60) - t1021));
+    int t1030 = -((t1021 - t1022) >> 2);
+    int t1031 = t1030 + t1030;
+    *(int*)((char*)this + 60) += (t1031 + t1031);
+    ((IMECompositionStringDataEx_s0084_af40*)this)->RebuildCandidates();
 }
 
 // 0x0084b260: not byte-exact; the byte-exact version is the lifted one in match/slices/s0084b260/s0084b260.cpp

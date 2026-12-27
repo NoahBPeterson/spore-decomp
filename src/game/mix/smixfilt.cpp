@@ -49,17 +49,29 @@ struct MpegListNode {
 }
 // ---- items of slice s01159630 end
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
+namespace rw { namespace audio { namespace core { void MpegList_Insert(void **, rw::audio::core::MpegListNode *); } } }
+int F_0113f720(int);
+void GrowScratch(void **, int *, int, int);
+extern "C" unsigned char g_014ce834[];
+extern "C" unsigned char g_016e61a8[];
+extern "C" unsigned char g_016e8174[];
 // @ 0x01156b40
 extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 {
-    char* v = (char*)g_mixvoices + voice * 0x5c;
-    char* st = (char*)((rw::audio::core::System*)rw::audio::core::gSystem)->Alloc(desc[1], g_strUserFilter, 0x10, 0);
-    ((void (__cdecl*)(void*, int, int))desc[3])(st, desc[0], unused);
-    *(u16*)(st + 0x18) = *(u16*)((char*)desc + 8);
-    *(u32*)st = desc[4];
-    *(u32*)(st + 4) = desc[5];
-    st[0x1a] = 0;
-    rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)st);
+    int t1008 = ((int)voice * 92) + (int)(*(int*)g_016e8174);
+    int hs_v1 = *(int*)((char*)desc + 4);
+    int t1009 = (int)((rw::audio::core::System*)(((int)((int)(*(int*)g_016e61a8)))))->Alloc((unsigned int)hs_v1, (char const *)g_014ce834, 16, (EA::Allocator::ICoreAllocator *)0);
+    int t1014 = t1009;
+    ((void (__cdecl*)(int, int, int))(((int)(*(int*)((char*)desc + 12)))))(t1014, (int)(((int)(*(int*)(char*)desc))), (int)unused);
+    *(unsigned short*)((char*)t1014 + 24) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)desc + 8))));
+    *(int*)t1014 = (int)(((int)(*(int*)((char*)desc + 16))));
+    *(int*)((char*)t1014 + 4) = (int)(((int)(*(int*)((char*)desc + 20))));
+    *(unsigned char*)((char*)t1014 + 26) = 0;
+    rw::audio::core::MpegList_Insert((void **)(t1008 + 64), (rw::audio::core::MpegListNode *)t1014);
+    _ReadWriteBarrier();
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).

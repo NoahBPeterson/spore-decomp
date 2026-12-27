@@ -2539,30 +2539,38 @@ void UFO::aea0(float delta)
     mnWheelDirection = 0;
 }
 
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+extern "C" unsigned char g_013cc2b8[];
+struct C_00d018d0_s0101b0f0 { int FUN_00d018d0(unsigned int, unsigned int); };
 // @ 0x0101b0f0
 void UFO::b0f0()
 {
-    char* s = (char*)raw;
-    char* sw = s + 0x30;
-    ((EA::Stopwatch*)E_s0101_aea0(sw))->SetUnits(5);
-    u32 hi;
-    if (*(int*)(sw + 0x10) == 1) {
-        unsigned long long t = __rdtsc();
-        *(u32*)sw = (u32)t;
-        hi = (u32)(t >> 32);
+    unsigned __int64 t4;
+    unsigned __int64 t5;
+    unsigned int t1010;
+    int v_l8[2];
+    int t1004 = (int)this + 48;
+    ((EA::Stopwatch*)t1004)->SetUnits(5);
+    if (*(int*)((char*)t1004 + 16) == 1) {
+        t4 = (unsigned __int64)__rdtsc();
+        t5 = (unsigned __int64)(t4 >> 32);
+        t1010 = (unsigned int)t5;
+        *(int*)t1004 = (int)(unsigned int)t4;
     } else {
-        unsigned long long t;
-        QueryPerformanceCounter((long long*)&t);
-        *(u32*)sw = (u32)t;
-        hi = (u32)(t >> 32);
+        ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2b8))((unsigned int)(((int)&v_l8)));
+        t1010 = (int)((v_l8[1]));
+        *(int*)t1004 = (v_l8[0]);
     }
-    *(u32*)(sw + 4) = hi;
-    *(u32*)(sw + 8) = 0;
-    *(u32*)(sw + 0xc) = 0;
-    UFO_SampleVec* vec = (UFO_SampleVec*)(s + 0x48);
-    vec->FUN_Erase(vec->mpBegin, vec->mpEnd);   // 0x00d018d0 eastl::vector::erase
-    *(u32*)(s + 0x5c) = 0;
-    *(float*)(s + 0x60) = 0.0f;
+    int t1016 = (int)this + 72;
+    *(int*)((char*)t1004 + 4) = (int)t1010;
+    *(int*)((char*)t1004 + 8) = 0;
+    *(int*)((char*)t1004 + 12) = 0;
+    int t1017 = *(int*)((char*)t1016 + 4);
+    int& t1017_r = t1017;
+    ((C_00d018d0_s0101b0f0*)t1016)->FUN_00d018d0((unsigned int)*(int*)t1016, t1017_r);
+    *(int*)((char*)this + 92) = 0;
+    *(float*)((char*)this + 96) = (float)(float)0;
 }
 
 // @ 0x0101b160

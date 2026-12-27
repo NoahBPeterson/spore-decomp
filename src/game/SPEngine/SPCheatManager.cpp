@@ -1123,6 +1123,7 @@ NodeHdr** StrTree::InsertAt(NodeHdr** out, NodeHdr* at, const PairB* val, char f
     *pOut = nn;
     return pOut;
 }
+namespace EA { namespace Trace { void * GetServer(); } }
 
 namespace port_0067f260 {
 struct EmptyTag {};
@@ -1222,31 +1223,69 @@ __forceinline void StrTree::InsertPair(InsResult* out, const PairB* v, char)
     out->it = (NodeHdr*)r.first.mpNode;
 }
 
+struct il2c_vc0_s0067f390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int);
+};
+struct il2c_vc1_s0067f390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc2_s0067f390 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0067f390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct il2c_vc4_s0067f390 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01401b64[];
+int __cdecl FUN_009234c0(...);
+struct C_00eb6280_s0067f390 { void FUN_00eb6280(unsigned int); };
+struct G0_0067f390 {
+    int v_l16;
+    __forceinline G0_0067f390() {
+        v_l16 = (int)((int)(0));
+    }
+    __forceinline ~G0_0067f390() {
+        if (((int)(v_l16)) != (int)(0)) {
+            ((il2c_vc2_s0067f390*)(((int)(v_l16))))->s1();
+        }
+    }
+};
 // @ 0x0067f390
 bool CheatMgr::Shutdown()
 {
-    if (!mParser.p)
-        return false;
-    void* tr = EA::Trace::GetServer();
-    if (tr) {
-        IRef* c = 0;
-        if (TC2(bool, tr, 0x2c, const char*, "AppConsole", IRef**, &c))
-            TC1(void, tr, 0x20, IRef*, c);
-        if (c) c->Release();
+    int t1005 = *(int*)((char*)this + 68);
+    if (t1005 != 0) {
+        int t1008 = (int)EA::Trace::GetServer();
+        if (t1008 != 0) {
+            G0_0067f390 o0;
+            if ((unsigned char)(((int)((il2c_vc0_s0067f390*)t1008)->s11((int)g_01401b64, (int)((int)((int)&o0.v_l16))))) != 0) {
+                ((il2c_vc1_s0067f390*)t1008)->s8(o0.v_l16);
+            }
+        }
+        ((il2c_vc3_s0067f390*)*(int*)((char*)this + 68))->s3();
+        int t1038 = *(int*)((char*)this + 68);
+        if (t1038 != 0) {
+            *(int*)((char*)this + 68) = 0;
+            ((il2c_vc4_s0067f390*)t1038)->s1();
+        }
+        int t1046 = (int)this + 72;
+        ((C_00eb6280_s0067f390*)t1046)->FUN_00eb6280((unsigned int)*(int*)((char*)t1046 + 12));
+        int t1051 = t1046 + 4;
+        *(int*)((char*)t1046 + 8) = t1051;
+        *(int*)((char*)t1046 + 12) = 0;
+        *(unsigned char*)((char*)t1046 + 16) = (unsigned char)(0);
+        *(int*)((char*)t1046 + 20) = 0;
+        *(int*)t1051 = t1051;
+        return (bool)(1);
     }
-    TC0(void, mParser.p, 0xc);
-    void* p = mParser.p;
-    if (p) {
-        mParser.p = 0;
-        TC0(void, p, 4);
-    }
-    mConsoles.Nuke(mConsoles.a.parent);
-    mConsoles.a.left = &mConsoles.a;
-    mConsoles.a.parent = 0;
-    mConsoles.a.color = 0;
-    mConsoles.count = 0;
-    mConsoles.a.right = &mConsoles.a;
-    return true;
+    return (bool)(0);
 }
 
 // @ 0x0067f470

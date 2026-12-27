@@ -3846,20 +3846,30 @@ void S2::FUN_006855a0(cArguments_s0068_4ee0* pArgs) {
   }
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s006855f0 {
+    __forceinline int il2c_release4_s006855f0() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s006855f0();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x006855f0
 void S2::FUN_006855f0() {
-  int* pObj = *(int**)this;
-  if (pObj != 0) {
-    int* pHolder = pObj + 1;
-    int* pRef = pObj + 2;
-    long old = _InterlockedExchangeAdd((volatile long*)pRef, -1);
-    if (--old == 0) {
-      _InterlockedExchange((volatile long*)pRef, 1);
-      if (pHolder != 0) {
-        ((IRefTarget*)pHolder)->Release(1);
-      }
+    int t1001 = *(int*)(char*)this;
+    if (t1001 != 0) {
+        ((il2c_vc0_s006855f0*)(t1001 + 4))->il2c_release4_s006855f0();
     }
-  }
 }
 
 // @ 0x00685620

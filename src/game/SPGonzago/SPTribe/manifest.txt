@@ -1,7 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribe.cpp  ?F8e310@@YAPAUIOObject@@PAU1@PBI@Z  00c8e310  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  _FUN_00c8e3a0  00c8e3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Tribe_AsInterface@@YIPAXPAUTribe@@HI@Z  00c8e420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Community_IsPlayer@@YI_NPAUTribe@@@Z  00c8e4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?Tribe_InitRelationships@@YIXPAUTribe@@@Z  00c8e4f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e570@@YGXPAX@Z  00c8e570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Tribe_GetPlayer@@YIPAHPAUTribe@@@Z  00c8e650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e680@@YIXPAXHH@Z  00c8e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -23,14 +25,18 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?Init@cPointerVector@@QAEPAV1@HH@Z  00c8ed30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8ed90@@YAPAUcPointerBlockIter@@PAU1@UV4@@11UcCopyTag_s00c8ed90@@@Z  00c8ed90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8ee40@@YAPAPAXPAPAX00@Z  00c8ee40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8eeb0@@YAPAPAXPAPAX00@Z  00c8eeb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  @FUN_00c8efc0@8  00c8efc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?func58h@cCommunity@@QAEXH@Z  00c8f2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f2e0@@YGPAVcSPVector3_s00c8_ec60@@PAV1@PAVcSpatialThing@@@Z  00c8f2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetAdultPopulation@cTribe@@QAEHXZ  00c8f370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f3a0@cTribe@@QAEHXZ  00c8f3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f3d0@cTribe@@QAEXHPAXM0PAVcSPVector3_s00c8_ec60@@I@Z  00c8f3d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?SetStimuli@cTribe@@QAEXHHMPAX@Z  00c8f470  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f540@cTribe@@QAEXPAVcSPVector3_s00c8_ec60@@MHPAXM1@Z  00c8f540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetToolOfType@cTribe@@QAEPAVcTool@@H@Z  00c8f6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f730@cTribe@@QAE_NH@Z  00c8f730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?ResetDefaultToolPlacement@cTribe@@QAEXH@Z  00c8f770  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fa60@cTribe@@QAE_NXZ  00c8fa60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fb50@cTribe@@QAEXXZ  00c8fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateRoboTribeness@cTribe_s00c8_fbb0@SP@@QAEXXZ  00c8fbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -64,6 +70,7 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FindToolSlot@@YAPAPAHPAPAH00@Z  00c93640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93690@@YGXII@Z  00c93690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  _FUN_00c93700@8  00c93700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93750@Thing@@QAEPAV1@PAH@Z  00c93750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93810@Thing@@QAEPAV1@PAH@Z  00c93810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c938f0@@YAXPAUcSPVector3@@0UCmpPos@@@Z  00c938f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93980@@YAXPAUV3_c93980@@0UCmpPos_c93980@@@Z  00c93980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -72,6 +79,8 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?findHotSpot@@YAPAUcFishingHotSpot@@I@Z  00c94430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?QuickSortImpl_c94ec0@eastl@@YAXPAUPoint_c94ec0@1@0HUNearerTo_c94ec0@1@@Z  00c94ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??4cFishingHotSpot_s00c9_47d0@@QAEAAU0@ABU0@@Z  00c95010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?RemoveRefObject@cTribe_s00c9_47d0@@QAEXPAX@Z  00c950f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?RemoveToolSlot@cTribe_s00c9_47d0@@QAEXPAX@Z  00c95150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?AddPanicBubble@cTribe_s00c9_47d0@@QAEXABUcSPVector3@@MH@Z  00c95540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?resize@?$SpVector@UcTribeChatArea_s00c9_47d0@@@@QAEXI@Z  00c955e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Insert@cTextureAsyncQueue@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@port_00c95660@@$0EA@@port_00c95660@@U23@@Z  00c95660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -89,6 +98,7 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?Sub120Query@cTribe_s00c9_7220@@QAE_NXZ  00c98080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?AllocateRegion@cTribe_s00c9_7220@@QAEII@Z  00c98230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ReserveToolSlot@cTribe_s00c9_82a0@SP@@QAEPAXHPAHPAUcGameData_s00c9_82a0@2@@Z  00c986d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?InsertAt@ToolVec@@QAEXPAUTribeToolRef@@PBU2@@Z  00c993f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?NotifyToolSelection@cTribe_s00c9_9140@@QAEXXZ  00c99840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?PushBackAt@ToolVec@@QAEPAUTribeToolRef@@PAU2@PBU2@@Z  00c9a000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?HotSpotsShutdown@@YAXXZ  00c9a080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

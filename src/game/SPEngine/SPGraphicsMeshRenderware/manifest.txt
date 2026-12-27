@@ -8,6 +8,8 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?LockIndexBufferData@@YAPAXPAUIBuf@@PAXPAPAX@Z  00729bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ReleaseSmallVector@@YIXPAH@Z  0072a180  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@SpanAlloc@@QAEPAU1@HPAH@Z  0072a1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?DoInsertValue@Vec4@@QAEXPAHPBH@Z  0072aaf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@SpanHolder@@QAEPAU1@PBH@Z  0072ac10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ??0RefObjView@@QAE@H@Z  0072ac60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?BuildMeshListFromModels@@YAXPAHPAX1111111@Z  0072c040  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _BuildMeshFromModel  0072c0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

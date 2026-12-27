@@ -1396,79 +1396,105 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
     // IWinProc::DoMessage (0x00950ef0): the base message handler.
     return IWinProc::DoMessage(pWindow, pMessageRaw);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00e33850 {
+    __forceinline void f_s00e33850() {
+        int t1061;
+        t1061 = (int)(*(int*)((char*)this));
+        if (t1061 != (int)0) {
+            if (t1061 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1061);
+            }
+        }
+    }
+};
 // @ 0x00e33850
 void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
 {
-    if (mpEnd != mpCapacity) {
-        const cRound* pValue = &value;
-        if (pValue >= position && pValue < mpEnd)
-            ++pValue;
-        cRound* pLast = mpEnd;
-        if (pLast) {
-            const cRound* pPrev = pLast - 1;
-            pLast->mArcTo = pPrev->mArcTo;
-            pLast->mNumSegments = pPrev->mNumSegments;
-            pLast->mColor = pPrev->mColor;
-            pLast->mRate = pPrev->mRate;
-            pLast->mMinRate = pPrev->mMinRate;
-        }
-        FUN_00c50ad0(position, pLast - 1, pLast);
-        position->mArcTo = pValue->mArcTo;
-        position->mNumSegments = pValue->mNumSegments;
-        position->mColor = pValue->mColor;
-        position->mRate = pValue->mRate;
-        position->mMinRate = pValue->mMinRate;
-        ++mpEnd;
-    } else {
-        int nSize = (int)(mpEnd - mpBegin);
-        int nNewCapacity;
-        cRound* pNewData;
-        if (nSize == 0)
-            nNewCapacity = 1;
-        else
-            nNewCapacity = nSize * 2;
-        if (nNewCapacity == 0)
-            pNewData = 0;
-        else
-            pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
-                                             kEastlAllocFile, 0xd1);
-        {
-            cRound* pSlot = (cRound*)uninitialized_copy_Rec20((Rec20 const*)mpBegin, (Rec20 const*)position, (Rec20*)pNewData);
-            if (pSlot) {
-                pSlot->mArcTo = value.mArcTo;
-                pSlot->mNumSegments = value.mNumSegments;
-                pSlot->mColor = value.mColor;
-                pSlot->mRate = value.mRate;
-                pSlot->mMinRate = value.mMinRate;
+    int t1036, t1043;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
             }
-            cRound* pNewEnd = (cRound*)uninitialized_copy_Rec20((Rec20 const*)position, (Rec20 const*)mpEnd, (Rec20*)(pSlot + 1));
-            if (mpBegin && mpBegin != mpInlineStorage)
-                operator delete[](mpBegin);
-            mpBegin = pNewData;
-            mpEnd = pNewEnd;
-            mpCapacity = pNewData + nNewCapacity;
         }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 20;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00c50ad0)(position, (unsigned int)(t1013 + (-20)), t1013);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)position + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)position + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)position + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)t1003 + 4) += 20;
+        return;
     }
+    int t1035 = (t1004 - *(int*)t1003) / 20;
+    if (t1035 != 0) {
+        t1036 = t1035 + t1035;
+    } else {
+        t1036 = 1;
+    }
+    if (t1036 != 0) {
+        int t1037 = t1036 + (t1036 * 4);
+        int t1038 = t1037 + t1037;
+        int t1039 = t1038 + t1038;
+        t1043 = (int)operator new[]((unsigned int)t1039, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1043 = 0;
+    }
+    int t1045 = *(int*)t1003;
+    int t1046 = (int)uninitialized_copy_Rec20((Rec20 const*)t1045, (Rec20 const*)position, (Rec20*)t1043);
+    if (t1046 != 0) {
+        *(int*)t1046 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1046 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        *(int*)((char*)t1046 + 8) = (int)(((int)(*(int*)((char*)&value + 8))));
+        *(int*)((char*)t1046 + 12) = (int)(((int)(*(int*)((char*)&value + 12))));
+        *(int*)((char*)t1046 + 16) = *(int*)((char*)&value + 16);
+    }
+    int t1055 = *(int*)((char*)t1003 + 4);
+    int t1060 = (int)uninitialized_copy_Rec20((Rec20 const*)position, (Rec20 const*)t1055, (Rec20*)(t1046 + 20));
+    ((il2c_m1_00e33850*)t1003)->f_s00e33850();
+    *(int*)t1003 = t1043;
+    *(int*)((char*)t1003 + 4) = t1060;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1043 + (((int)(t1036 + (t1036 * 4))) * 4))));
 }
 
+struct il2c_vc0_s00e33990 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00e33990
 void cSideInfo::Clear()
 {
-    cRound* pBegin = mRounds.mpBegin;
-    cRound* pEnd = mRounds.mpEnd;
-    copy_Rec20(pBegin, pEnd, pEnd);
-    // equivalent to "mpEnd = mpBegin"; the retail build updates the end pointer by the signed
-    // byte count -((pEnd - pBegin) / sizeof(cRound)) * sizeof(cRound).
-    int nBytes = (int)(pEnd - pBegin) / -(int)sizeof(cRound) * (int)sizeof(cRound);
-    mRounds.mpEnd = (cRound*)((char*)pEnd + nBytes);
-    mArcSize = 0.0f;
-    mArcSizeTarget = 0.0f;
-    mbStopBarAnimation = false;
-    if (mpDraw) {
-        IViewEffect* pOld = mpDraw;
-        mpDraw = 0;
-        pOld->Release();
+    int t1004 = *(int*)this;
+    int t1006 = *(int*)((char*)this + 4);
+    copy_Rec20((const cRound*)t1006, (const cRound*)t1006, (cRound*)t1004);
+    int t1019 = (t1006 - t1004) / (-20);
+    int t1020 = t1019 + (t1019 * 4);
+    int t1021 = t1020 + t1020;
+    *(int*)((char*)this + 4) += (t1021 + t1021);
+    mArcSize = (float)(float)0;
+    mArcSizeTarget = (float)(float)0;
+    mbStopBarAnimation = (unsigned char)(0);
+    int* lq1 = (int*)((char*)this + 160);
+    int t1024 = *lq1;
+    if (t1024 != 0) {
+        *(int*)&mpDraw = 0;
+        ((il2c_vc0_s00e33990*)t1024)->s1();
+        return;
     }
 }
 

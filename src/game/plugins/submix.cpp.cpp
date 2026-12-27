@@ -14,44 +14,51 @@ extern "C" char g_014ab18c[];  // 0x014ab18c rw::audio::core::SubMix vtable
 extern "C" int  FUN_011373e0(int);                              // 0x011373e0
 
 
+extern "C" unsigned char g_014ab19c[];
 // @ 0x01137590  rw::audio::core::SubMix::CreateInstance
 bool __cdecl FUN_01137590(int* param_1, int* param_2)
 {
-	if (param_1 != 0)
-	{
-		*param_1 = (int)g_014ab18c;
-		param_1[10] = 0;
-	}
-	*(uint8_t*)((char*)param_1 + 0x8e) = 0;
-	if (param_2 == 0)
-		*(uint8_t*)(param_1 + 0x13) = 0;
-	else
-	{
-		char* src = (char*)*param_2;
-		char* dst = (char*)(param_1 + 0x13);
-		char c;
-		do
-		{
-			c = *src;
-			*dst = c;
-			src++;
-			dst++;
-		} while (c != 0);
-	}
-	uint32_t size = (uint32_t)*(uint8_t*)((char*)param_1 + 0x21) << 10;
-	*(uint16_t*)(param_1 + 0x23) = 0;
-	void* buf = ((rw::audio::core::System*)*(int*)((char*)param_1 + 4))->Alloc(size, "rw::audio::core::SubMix::mpSubMixBuffer", 0x80, 0);
-	param_1[9] = (int)buf;
-	if (buf == 0)
-		return 0;
-	memset(buf, 0, size);
-	int iVar2 = param_1[1];
-	int* p = (int*)(*(int*)(iVar2 + 0x20) + *(int*)(iVar2 + 0xb4));
-	*(int*)(iVar2 + 0xb4) += 8;
-	p[1] = (int)param_1;
-	p[0] = (int)&FUN_011373e0;
-	*(uint8_t*)((char*)param_1 + 0x8f) = 0;
-	for (int i = 0xd; i <= 0x12; i++)
-		param_1[i] = 0;
-	return 1;
+    unsigned char t1008;
+    int t1003 = 0;
+    if ((int)param_1 != t1003) {
+        *(int*)(char*)param_1 = (int)((int)(*(unsigned char(*)[1])&g_014ab18c));
+        *(int*)((char*)param_1 + 40) = t1003;
+    }
+    *(unsigned char*)((char*)param_1 + 142) = (unsigned char)((unsigned char)t1003);
+    if ((int)param_2 != t1003) {
+        int t1006 = *(int*)(char*)param_2;
+        int t1007 = (int)param_1 + 76;
+        do {
+            t1008 = (unsigned char)(*(unsigned char*)t1006);
+            *(unsigned char*)t1007 = (unsigned char)t1008;
+            t1006 = t1006 + 1;
+            t1007 = t1007 + 1;
+        } while (t1008 != (unsigned char)t1003);
+    } else {
+        *(unsigned char*)((char*)param_1 + 76) = (unsigned char)((unsigned char)t1003);
+    }
+    int t1010 = *(int*)((char*)param_1 + 4);
+    *(unsigned short*)((char*)param_1 + 140) = (unsigned short)(0);
+    int t1012 = *(unsigned char*)((char*)param_1 + 33) * 1024;
+    int t1013 = (int)((rw::audio::core::System*)t1010)->Alloc((unsigned int)t1012, (char const *)g_014ab19c, 128, (EA::Allocator::ICoreAllocator *)t1003);
+    *(int*)((char*)param_1 + 36) = t1013;
+    if (t1013 == t1003) {
+        return false;
+    }
+    memset((void*)t1013, (int)t1003, t1012);
+    int t1023 = *(int*)((char*)param_1 + 4);
+    int t1024 = *(int*)((char*)t1023 + 180);
+    int t1028 = *(int*)((char*)t1023 + 32) + t1024;
+    *(int*)((char*)t1023 + 180) = (t1024 + 8);
+    *(int*)((char*)t1028 + 4) = (int)param_1;
+    *(int*)t1028 = (int)((int)&FUN_011373e0);
+    unsigned char* hs_p1 = (unsigned char*)((char*)param_1 + 143);
+    *hs_p1 = (unsigned char)((unsigned char)t1003);
+    *(float*)((char*)param_1 + 52) = (float)(float)0;
+    *(float*)((char*)param_1 + 56) = (float)(float)0;
+    *(float*)((char*)param_1 + 60) = (float)(float)0;
+    *(float*)((char*)param_1 + 64) = (float)(float)0;
+    *(float*)((char*)param_1 + 68) = (float)(float)0;
+    *(float*)((char*)param_1 + 72) = (float)(float)0;
+    return true;
 }

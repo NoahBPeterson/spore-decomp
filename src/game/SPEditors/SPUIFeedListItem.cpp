@@ -1864,22 +1864,36 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
     }
 }
 
+struct C_004aa350_s00669360 { void FUN_004aa350(unsigned int, unsigned int); };
+struct il2c_m1_00669360 {
+    __forceinline void f_s00669360(int a8) {
+        int t1008;
+        int t1009;
+        int t1010;
+        int t1016;
+        int t1017;
+        int t1018;
+        int t1025;
+        t1008 = (int)(((int)(*(int*)((char*)((int)(a8)) + 4))) - (int)*(int*)((char*)((int)(a8))));
+        t1009 = (int)((int)(a8) + (int)12);
+        t1010 = (int)(t1008 >> (int)2);
+        ((C_004aa350_s00669360*)((int)this))->FUN_004aa350((unsigned int)(t1010), (unsigned int)(t1009));
+        t1016 = (int)(*(int*)((char*)((int)(a8)) + 4));
+        t1017 = (int)(*(int*)((char*)((int)(a8))));
+        t1018 = (int)(*(int*)((char*)((int)this)));
+        t1025 = (int)(((int)memcpy((void*)((unsigned int)(t1018)), (const void*)((unsigned int)(t1017)), (unsigned int)((unsigned int)(((int)(t1016 - t1017)))))) + ((int)(((int)(((int)(t1016 - t1017)) >> (int)2)) * (int)4)));
+        *(int*)((char*)((int)this) + 4) = (int)(t1025);
+    }
+};
 // @ 0x00669360
 Obj9360* Obj9360::init(int p2, Vec* p3)
 {
-    vt = &g_014002a8;
-    int count = (int)((char*)p3->end - (char*)p3->begin) >> 2;
-    Vec4& target = v;
-    target.FUN_004aa350(count, (char*)p3 + 0xc);
-    char* last = (char*)p3->end;
-    // Keep the source bounds loads in order.
-    _ReadWriteBarrier();
-    char* first = (char*)p3->begin;
-    int nbytes = last - first;
-    void* r = memcpy(target.begin, first, (unsigned int)nbytes);
-    target.end = (char*)r + (nbytes >> 2) * 4;
-    m18 = (void*)p2;
-    return this;
+    int t1006 = (int)this;
+    *(int*)t1006 = (int)((int)(*(unsigned char(*)[1])&g_014002a8));
+    il2c_m1_00669360* mp1 = (il2c_m1_00669360*)(t1006 + 4);
+    mp1->f_s00669360((int)p3);
+    *(int*)((char*)t1006 + 24) = (int)p2;
+    return (Obj9360*)t1006;
 }
 
 // @ 0x006693c0

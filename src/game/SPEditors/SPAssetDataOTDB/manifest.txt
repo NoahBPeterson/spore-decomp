@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPAssetDataOTDB.cpp  ?GetThumbnailBackdrop@cSPAssetDataOTDB@@QAEPAUResourceKey@@PAU2@@Z  00641500  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -516,29 +516,28 @@ void FUN_0112eab0(int p)
 }
 }}}  // namespace rw::audio::core
 
+struct C_011e7c70_s0112eb70 { void FUN_011e7c70(unsigned int); };
 // @ 0x0112eb70
 namespace rw { namespace audio { namespace core {
 void FUN_0112eb70(int id, int p)
 {
-    int i = 0;
-    int* q = (int*)(p + 0xc8);
-    while (i < 4)
-    {
-        if (id == *q) break;
-        ++i;
-        ++q;
+    int t1004 = 0;
+    int t1005 = (int)p + 200;
+    while ((int)id != *(int*)t1005 && (t1004 = (int)(t1004 + 1), t1005 = (int)(t1005 + 4), t1004 < 4)) {
     }
-    *(int*)(p + 0xc4) -= 1;
-    int chunk = *(int*)(p + 0xd8 + i * 4);
-    if (chunk != 0)
-    {
-        ((Stream*)*(void**)(p + 0x94))->ReleaseChunk((void*)chunk);
-        *(int*)(p + 0xd8 + i * 4) = 0;
+    *(int*)((char*)p + 196) -= 1;
+    int t1006 = *(int*)((char*)p + t1004*4 + 216);
+    if (t1006 != 0) {
+        ((C_011e7c70_s0112eb70*)*(int*)((char*)p + 148))->FUN_011e7c70(t1006);
+        *(int*)((char*)p + t1004*4 + 216) = 0;
     }
-    *(int*)(p + 0xe8 + i * 4) = 0;
-    if (*(int*)(p + 0xc4) == 0 && *(int*)(p + 0x90) == 0)
-        *(int*)(p + 0xc) = 3;
-    FUN_0112eab0(p);
+    *(int*)((char*)p + t1004*4 + 232) = 0;
+    if (*(int*)((char*)p + 196) == 0) {
+        if ((unsigned int)*(int*)((char*)p + 144) <= 0) {
+            *(int*)((char*)p + 12) = 3;
+        }
+    }
+    ((int(__cdecl*)(...))&FUN_0112eab0)((unsigned int)((int)(p)));
 }
 }}}  // namespace rw::audio::core
 

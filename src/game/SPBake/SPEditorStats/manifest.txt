@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPEditorStats.cpp  ?GetVerbCategory@@YAHPAUVerbObject@@@Z  004e58c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?IsDietCategory@EditorUtils@SP@@YA_NW4eVerbIconCategory@2@@Z  004e5910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?AccumulateVerbIconData@@YAXPAUVerbObject2@@PAHPAI@Z  004e5960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _BuildDispatch6c10  004e6c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _FillRefVec18  004e7990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _BuildAndDispatch3  004e87f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

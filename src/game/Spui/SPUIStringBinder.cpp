@@ -199,16 +199,69 @@ uint8_t C_801d80::f(void* param_2, int param_3, int param_4)
   }
   return result;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_014175ac[];
+extern "C" unsigned char g_014175d8[];
+extern "C" unsigned char g_014175e8[];
+extern "C" unsigned char g_01417604[];
+extern "C" unsigned char g_014426a0[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00803020 { virtual void f();  __forceinline il2c_bc0_s00803020() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00803020 { virtual void f(); int m0; __forceinline il2c_bc1_s00803020(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x00803020
 C_803020* C_803020::Ctor()
 {
-  char* p = (char*)this;
-  *(void**)(p + 4) = (void*)sb_a;
-  *(void**)(p + 8) = (void*)sb_b;
-  *(void**)(p + 0xc) = 0;
-  (void)sb_c;
-  return this;
+    int t1002 = (int)this;
+    ((il2c_bc0_s00803020*)((char*)t1002 + 4))->il2c_bc0_s00803020::il2c_bc0_s00803020();
+    int t1004 = 0;
+    ((il2c_bc1_s00803020*)((char*)t1002 + 8))->il2c_bc1_s00803020::il2c_bc1_s00803020(t1004);
+    int t1005 = (int)(t1002 + 16); int& ax1 = t1005;
+    *(int*)t1002 = (int)g_01417604;
+    *(int*)((char*)t1002 + 4) = (int)g_014175e8;
+    *(int*)((char*)t1002 + 8) = (int)g_014175d8;
+    ((cSPUILayout*)ax1)->cSPUILayout::cSPUILayout();
+    char* op1 = (char*)t1002 + 40;
+    *(int*)op1 = t1004;
+    *(int*)(op1 + 4) = t1004;
+    char* il2c_mp1 = (char*)t1002 + 48;
+    *(int*)il2c_mp1 = t1004;
+    *(int*)(il2c_mp1 + 4) = t1004;
+    *(int*)(il2c_mp1 + 8) = t1004;
+    *(int*)((char*)t1002 + 68) = t1004;
+    int t1009 = (int)operator new[](64000, (char const *)g_014175ac, (int)t1004, (unsigned int)t1004, (char const *)t1004, (int)t1004);
+    *(int*)((char*)t1002 + 76) = t1009;
+    int t1012 = (int)operator new[](4, (char const *)g_014175ac, (int)t1004, (unsigned int)t1004, (char const *)t1004, (int)t1004);
+    if (t1012 != t1004) {
+        int t1015 = *(int*)((char*)t1002 + 76);
+        *(int*)t1012 = t1015;
+        if (t1015 != t1004) {
+            *(int*)t1015 = (int)((-2042490025));
+            *(int*)((char*)*(int*)t1012 + 4) = 63984;
+            int t1017 = *(int*)t1012;
+            *(int*)((char*)t1017 + 20) = t1004;
+            *(int*)((char*)t1017 + 16) = 8;
+            int t1020 = t1017 + 16;
+            int t1021 = t1020 + 8;
+            *(int*)t1021 = (*(int*)((char*)*(int*)t1012 + 4) - 8);
+            char* op2 = (char*)t1021 + 4;
+            *(int*)op2 = t1020;
+            int t1023 = *(int*)t1012;
+            *(int*)((char*)t1023 + 8) = (*(int*)((char*)t1023 + 4) - 8);
+            *(int*)((char*)*(int*)t1012 + 12) = t1021;
+            *(int*)((char*)t1002 + 72) = t1012;
+            return (C_803020*)t1002;
+        }
+        *(int*)t1012 = t1004;
+        *(int*)((char*)t1002 + 72) = t1012;
+        return (C_803020*)t1002;
+    }
+    *(int*)((char*)t1002 + 72) = t1004;
+    return (C_803020*)t1002;
 }
 
 // @ 0x00803220

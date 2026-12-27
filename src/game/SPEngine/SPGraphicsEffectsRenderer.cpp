@@ -2732,36 +2732,43 @@ void ShaderHost::SetMode(int mode, int value)
         }
     }
 }
+void DestroyVertexBufferEntry(void *);
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
+struct EffectReleaseRecord;
+EffectReleaseRecord * f94a0(EffectReleaseRecord *, EffectReleaseRecord *, EffectReleaseRecord *);
+struct cEffectsModelR;
+void Release(cEffectsModelR *);
+void * operator new[](unsigned int, unsigned int, unsigned int, char const *, int, unsigned int, char const *, int);
+struct EmbeddedStateView { unsigned int SetVertexDescriptor(); };
 
 // @ 0x006e6a20
 int ShaderHost::ComputeSize(int a, int b, int c)
 {
-    switch (*(int*)((char*)this + 0x164)) {
-    case 0:
-    case 2:
-    case 3:
-    case 4: {
-        int r = FUN_006dde90(a * 4, b, c, *(int*)((char*)this + 0x368));
-        int q = (r + (r >> 31 & 3)) >> 2;
-        *(int*)((char*)this + 0x160) = q * 4;
-        return q;
+    int t1015, t1023;
+    char* __restrict rp_self = (char*)this;
+    int t1002 = (int)this;
+    switch ((unsigned int)(*(int*)(rp_self + 356))) {
+      case 0:
+      case 2:
+      case 3:
+      case 4:
+        t1015 = (int)((int(__cdecl*)(...))&FUN_006dde90)((unsigned int)((int)a * 4), b, c, (unsigned int)*(int*)(rp_self + 872)) / 4;
+        *(int*)(rp_self + 352) = (t1015 * 4);
+        return t1015;
+      case 5:
+      case 6:
+      case 7:
+        t1023 = (int)((int(__cdecl*)(...))&FUN_006dde90)(a, b, c, (unsigned int)*(int*)(rp_self + 872));
+        *(int*)(rp_self + 352) = t1023;
+        return t1023;
+      case 8:
+        int t1032 = (int)((int(__cdecl*)(...))&FUN_006dde90)((unsigned int)((int)a + (int)a), b, c, (unsigned int)*(int*)(rp_self + 872));
+        int t1036 = t1032 / 2;
+        *(int*)(rp_self + 352) = (t1036 + t1036);
+        return t1036;
     }
-    case 5:
-    case 6:
-    case 7: {
-        int r = FUN_006dde90(a, b, c, *(int*)((char*)this + 0x368));
-        *(int*)((char*)this + 0x160) = r;
-        return r;
-    }
-    case 8: {
-        int r = FUN_006dde90(a * 2, b, c, *(int*)((char*)this + 0x368));
-        int q = (r - (r >> 31)) >> 1;
-        *(int*)((char*)this + 0x160) = q * 2;
-        return q;
-    }
-    default:
-        return 0;
-    }
+    return 0;
 }
 
 // Stand-ins moved with 0x006e6b00 (local, not header classes).
@@ -2954,50 +2961,61 @@ __declspec(noinline) void AbsArray9(const float* in, float* out)
     }
 }
 
+extern "C" unsigned char g_0140af10[];
 // @ 0x006e6ee0
 // Six basis rows are expanded from the 6-float source matrix `m` into a
 // 24-float table, then 6 output records (0x10 bytes each) are emitted.
 void BuildMatrix4x4(float* m, void* a2, int a3, void* a4)
 {
-    float tab[24];
-    tab[0]  = m[0];
-    tab[1]  = m[1];
-    tab[2]  = m[2];
-    tab[3]  = m[3];
-    tab[4]  = m[4];
-    tab[5]  = m[5];
-    tab[6]  = tab[1];
-    tab[7]  = tab[2];
-    tab[8]  = tab[0];
-    tab[9]  = tab[2];
-    tab[10] = tab[3];
-    tab[11] = tab[4];
-    tab[12] = tab[2];
-    tab[13] = tab[0];
-    tab[14] = tab[1];
-    tab[15] = tab[3];
-    tab[16] = tab[1];
-    tab[17] = tab[5];
-    tab[18] = tab[0];
-    tab[19] = tab[4];
-    tab[20] = tab[5];
-    tab[21] = tab[3];
-    tab[22] = tab[4];
-    tab[23] = tab[5];
-
-    char ok = FUN_006ddcc0(0, 0x18, (void*)&m, tab);
-    if (ok != 0) {
-        static const int kRows[6] = { 0, 1, 2, 3, 4, 5 };
-        float* out = m;
-        for (int r = 0; r < 6; ++r) {
-            int base = kRows[r] * 3;
-            out[0] = tab[base + 0];
-            out[1] = tab[base + 1];
-            out[2] = tab[base + 2];
-            *(int*)(out + 3) = a3;
-            out += 4;
-        }
-        FUN_006ddd40(1, a2, a4);
+    int x4;
+    int v_l100;
+    int v_l96[24];
+    float t1002 = *(float*)m;
+    float t1003 = *(float*)((char*)m + 4);
+    float t1001 = *(float*)((char*)m + 8);
+    float t1004 = *(float*)((char*)m + 12);
+    float t1005 = *(float*)((char*)m + 16);
+    (*(float*)&v_l96[2]) = t1001;
+    (*(float*)&v_l96[5]) = t1001;
+    (*(float*)&v_l96[8]) = t1001;
+    (*(float*)&v_l96[11]) = t1001;
+    float t1006 = *(float*)((char*)m + 20);
+    (*(float*)&v_l96[0]) = t1002;
+    (*(float*)&v_l96[1]) = t1003;
+    (*(float*)&v_l96[3]) = t1004;
+    (*(float*)&v_l96[4]) = t1003;
+    (*(float*)&v_l96[6]) = t1002;
+    (*(float*)&v_l96[7]) = t1005;
+    (*(float*)&v_l96[9]) = t1004;
+    (*(float*)&v_l96[10]) = t1005;
+    (*(float*)&v_l96[12]) = t1002;
+    (*(float*)&v_l96[13]) = t1003;
+    (*(float*)&v_l96[14]) = t1006;
+    (*(float*)&v_l96[15]) = t1004;
+    (*(float*)&v_l96[16]) = t1003;
+    (*(float*)&v_l96[17]) = t1006;
+    (*(float*)&v_l96[18]) = t1002;
+    (*(float*)&v_l96[19]) = t1005;
+    (*(float*)&v_l96[20]) = t1006;
+    (*(float*)&v_l96[21]) = t1004;
+    (*(float*)&v_l96[22]) = t1005;
+    (*(float*)&v_l96[23]) = t1006;
+    int t1009 = (int)((int(__cdecl*)(...))&FUN_006ddcc0)(0, 24, (unsigned int)(((int)((int)&x4))), (unsigned int)(((int)((int)&v_l100))));
+    if ((unsigned char)t1009 != (unsigned char)0) {
+        int t1015 = 0;
+        int t1016 = 0;
+        do {
+            int t1017 = *(int*)((char*)t1016 + (int)g_0140af10);
+            int t1020 = ((int)&v_l96) + (t1017 * 12);
+            int t1021 = (int)x4 + t1015;
+            *(float*)t1021 = *(float*)((char*)&v_l96 + ((t1017 * 3))*4);
+            t1016 = t1016 + 4;
+            t1015 = t1015 + 16;
+            *(float*)((char*)t1021 + 4) = *(float*)((char*)t1020 + 4);
+            *(float*)((char*)t1021 + 8) = *(float*)((char*)t1020 + 8);
+            *(int*)((char*)t1015 + (int)x4 - 4) = (int)a3;
+        } while ((unsigned int)t1016 < 96);
+        t1009 = (int)((int(__cdecl*)(...))&FUN_006ddd40)(1, a2, a4);
     }
 }
 
@@ -3785,23 +3803,38 @@ void Host3::Method7fa0(int index, int value)
         Elements_006e7fa0(&m1b8)[index].mbFlag = (char)value;
 }
 
+struct il2c_vc0_s006e8000 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, float);
+};
 // @ 0x006e8000
 void Host3::Method8000(int index, float* v, float w)
 {
-    char* base = (char*)(*(int*)((char*)this + 0x1b8));
-    char* e = base + index * 0x68;
-    void* p = *(void**)(e + 0x60);
-    if (p != 0) {
-        VSet fn = (VSet)((void**)(*(void**)p))[0x18 / 4];
-        fn(p, index, v, w);
+    int t1013;
+    int t1001 = *(volatile int*)&m1b8;
+    int t1005 = (int)index;
+    int t1006 = t1005 * 104;
+    t1005 = t1006 + t1001;
+    t1001 = *(int*)((char*)t1005 + 96);
+    if (t1001 != 0) {
+        t1013 = t1001;
+        ((il2c_vc0_s006e8000*)t1013)->s6((int)index, (int)v, w);
         return;
     }
-    _ReadWriteBarrier();
-    if (index >= 0) {
-        int count = (*(int*)((char*)this + 0x1bc) - *(int*)((char*)this + 0x1b8)) / 0x68;
-        if (index < count) {
-            *(Vec3*)(e + 4) = *(Vec3*)v;
-            *(float*)((char*)(*(int*)((char*)this + 0x1b8) + index * 0x68) + 0x10) = w;
+    if ((int)index >= 0) {
+        t1001 = *(int*)&m1bc;
+        t1013 = t1001 - (int)m1b8;
+        t1001 = t1013 / 104;
+        if ((int)index < t1001) {
+            t1013 = *(int*)(char*)v;
+            *(int*)((char*)t1005 + 4) = t1013;
+            t1001 = *(int*)((char*)v + 4);
+            *(int*)((char*)t1005 + 8) = t1001;
+            t1013 = *(int*)((char*)v + 8);
+            *(int*)((char*)t1005 + 12) = t1013;
+            t1005 = *(int*)&m1b8;
+            *(float*)((char*)t1006 + t1005 + 16) = w;
         }
     }
 }
@@ -4297,24 +4330,38 @@ int S5::m9120(uint a, uint b)
     return 0;
 }
 
+struct il2c_vc0_s006e9150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
+struct il2c_vr_s006e9150 { __forceinline int d4_s006e9150() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s006e9150() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x006e9150
 void S5::m9150(int i)
 {
-    int cnt = mCameraManager.mpCameraStackEnd - mCameraManager.mpCameraStackBegin;
-    if (i < cnt - 1) {
-        mCameraManager.mpCameraStackBegin[i] = -1;
-    } else {
-        --mCameraManager.mpCameraStackEnd;
-        int v = mCameraManager.mpCameraStackEnd[-1];
-        while (v < 0) {
-            --mCameraManager.mpCameraStackEnd;
-            v = mCameraManager.mpCameraStackEnd[-1];
-        }
-        void* o = mCameraManager.mpCameraManager;
-        ((void(__thiscall*)(void*, int))VFN(o, 0x54))(
-            o, mCameraManager.mpCameraStackEnd[-1]);
-        if (mCameraManager.mpCameraStackEnd - mCameraManager.mpCameraStackBegin == 1)
-            --mCameraManager.mpCameraStackEnd;
+    char* il2c_v0;
+    int t1004;
+    int t1003 = (int)this;
+    il2c_v0 = (char*)t1003 + 16;
+    if ((int)i < ((int)(((int)(((int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0)) >> 2)) - 1))) {
+        *(int*)((char*)(((int)(*(int*)((char*)t1003 + 16)))) + (int)i*4) = (int)((-1));
+        return;
+    }
+    int t1011 = (-4);
+    *(int*)((char*)t1003 + 20) += t1011;
+    int* vq1232 = (int*)((char*)t1003 + 20);
+    if (*(int*)((char*)(((int)(*vq1232))) - 4) < 0) {
+        do {
+            *(int*)((char*)t1003 + 20) += t1011;
+        } while (*(int*)((char*)(((int)(*(volatile int*)((char*)t1003 + 20)))) - 4) < 0);
+    }
+    int* vq1585 = (int*)((char*)t1003 + 20);
+    ((il2c_vc0_s006e9150*)(((int)(*(int*)((char*)t1003 + 12)))))->s21((int)(((int)(*(int*)((char*)(((int)(*vq1585))) - 4)))));
+    if (((int)((((il2c_vr_s006e9150*)((char*)t1003 + 16))->d4_s006e9150()) & t1011)) == 4) {
+        *(int*)((char*)t1003 + 20) += t1011;
     }
 }
 
@@ -5074,28 +5121,57 @@ inline void SetScale_006ead40(E6* transform, float scale)
     transform->mFlags |= 1;
     transform->mCount++;
 }
+struct il2c_vc0_s006ead40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc1_s006ead40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(float, int);
+};
+struct il2c_vc2_s006ead40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(float, int, int);
+};
+struct il2c_m1_006ead40 {
+    __forceinline void f_s006ead40(int a8, int t1009) {
+        float t1036;
+        float t1037;
+        ((cSPTransform*)((int)this))->operator=(*(cSPTransform const*)a8);
+        t1036 = *(float*)((char*)(t1009) + 20);
+        t1037 = (float)(t1036 * (float)*(float*)((char*)((int)this) + 16));
+        *(unsigned short*)((char*)((int)this)) |= (unsigned short)1;
+        *(unsigned short*)((char*)((int)this) + 2) += (unsigned short)1;
+        *(float*)((char*)((int)this) + 16) = t1037;
+    }
+};
 // @ 0x006ead40
 void S6::mad40(int idx, void* xf)
 {
-    Effects_006ead40* self = (Effects_006ead40*)this;
-    if (self->mRecords[idx].mpOwner) {
-        self->mRecords[idx].mpOwner->SetTransform(idx, xf);
+    int t1009 = ((int)idx * 104) + ((int)(*(int*)((char*)this + 440)));
+    int t1010 = *(int*)((char*)(((int)(((int)idx * 104) + ((int)(*(int*)((char*)this + 440)))))) + 96);
+    if (((int)(*(int*)((char*)(((int)(((int)idx * 104) + ((int)(*(int*)((char*)this + 440)))))) + 96))) != 0) {
+        ((il2c_vc0_s006ead40*)t1010)->s5((int)idx, (int)xf);
         return;
     }
-    if (idx < 0 || idx >= self->mRecords.size()) return;
-    Record_006ead40& record = self->mRecords[idx];
-    E6& transform = record.mXform;
-    *(cSPTransform*)&transform = *(const cSPTransform*)xf;
-    SetScale_006ead40(&transform, record.mStart * transform.mScale);
-    HandleOwner_006ead40* const handles = self->mpHandles;
-    if (handles) {
-        const int handle = record.mHandle;
-        const Vec3_006ead40 position(*(const Vec3_006ead40*)((char*)xf + 4));
-        _ReadWriteBarrier();
-        if (handle == 0)
-            record.mHandle = handles->Create(1.0f, &position.x);
-        else
-            handles->Move(1.0f, &position.x, handle);
+    if ((int)idx >= 0) {
+        if ((int)idx < ((((int)(*(int*)((char*)this + 444))) - *(int*)((char*)this + 440)) / 104)) {
+            ((il2c_m1_006ead40*)((int)(t1009 + 24)))->f_s006ead40((int)xf, t1009);
+            int t1038 = *(int*)((char*)this + 480);
+            if (((int)(*(int*)((char*)this + 480))) != 0) {
+                int v_l12[3];
+                (*(float*)&v_l12[0]) = *(float*)((char*)xf + 4);
+                (*(float*)&v_l12[1]) = *(float*)((char*)xf + 8);
+                (*(float*)&v_l12[2]) = *(float*)((char*)xf + 12);
+                if (((int)(*(int*)((char*)t1009 + 92))) == 0) {
+                    *(int*)((char*)t1009 + 92) = ((int)((il2c_vc1_s006ead40*)(((int)(*(int*)((char*)this + 480)))))->s6((float)1, (int)(((int)((int)&v_l12)))));
+                    return;
+                }
+                ((il2c_vc2_s006ead40*)t1038)->s7((float)1, (int)(((int)((int)&v_l12))), *(int*)((char*)t1009 + 92));
+            }
+        }
     }
 }
 
@@ -5542,28 +5618,44 @@ void fbea0(port_006ebea0::SortEntry* begin, port_006ebea0::SortEntry* mid, port_
     }
     FUN_006eb9d0((int)begin, (int)mid, c);
 }
+extern "C" unsigned char g_0140afd4[];
+extern "C" unsigned char g_01533c74[];
 // @ 0x006ebf50
 S7* S7::mebf50()
 {
-    char* p = (char*)this;
-    float C = g1533c74;
-    *(void**)p = (void*)0x140afd4;
-    *(int*)(p + 4) = 0;
-    char* q = p + 0x20;
-    *(void**)(p + 0x18) = q;
-    *(void**)(p + 0xc) = q;
-    *(void**)(p + 8) = q;
-    *(void**)(p + 0x10) = p + 0x50;
-    *(Vec3*)(p + 0x50) = MakeV3(C);
-    *(Vec3*)(p + 0x5c) = MakeV3(-C);
-    *(float*)(p + 0x68) = 0.0f;
-    *(int*)(p + 0x6c) = 0;
-    char* q2 = p + 0x88;
-    *(void**)(p + 0x80) = q2;
-    *(void**)(p + 0x74) = q2;
-    *(void**)(p + 0x70) = q2;
-    *(void**)(p + 0x78) = p + 0x98;
-    return this;
+    float t1000 = (float)(*(float*)g_01533c74);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_0140afd4;
+    *(int*)((char*)t1002 + 4) = 0;
+    int t1004 = t1002 + 32;
+    char* op1 = (char*)t1002 + 8;
+    *(int*)(op1 + 16) = t1004;
+    *(int*)(op1 + 4) = t1004;
+    *(int*)op1 = t1004;
+    *(int*)(op1 + 8) = (t1004 + 48);
+    float v_l12 = (float)t1000;
+    *(int*)((char*)t1002 + 80) = (int)(((int)((*(int*)&v_l12))));
+    float v_l8 = (float)t1000;
+    *(int*)((char*)t1002 + 84) = (int)(((int)((*(int*)&v_l8))));
+    float v_l4 = (float)t1000;
+    *(int*)((char*)t1002 + 88) = (int)(((int)((*(int*)&v_l4))));
+    float t1009 = -t1000;
+    v_l12 = (float)t1009;
+    *(int*)((char*)t1002 + 92) = (int)(((int)((*(int*)&v_l12))));
+    v_l8 = (float)t1009;
+    *(int*)((char*)t1002 + 96) = (int)(((int)((*(int*)&v_l8))));
+    v_l4 = (float)t1009;
+    *(int*)((char*)t1002 + 100) = (int)(((int)((*(int*)&v_l4))));
+    char* op3 = (char*)t1002 + 104;
+    *(float*)op3 = (float)(float)0;
+    int t1014 = t1002 + 136;
+    *(int*)((char*)t1002 + 108) = 0;
+    char* op2 = (char*)t1002 + 112;
+    *(int*)(op2 + 16) = t1014;
+    *(int*)(op2 + 4) = t1014;
+    *(int*)op2 = t1014;
+    *(int*)((char*)t1002 + 120) = (t1014 + 16);
+    return (S7*)t1002;
 }
 
 // @ 0x006ec000
@@ -5579,116 +5671,222 @@ void S7::mec090()
         operator delete[]((void*)i);
 }
 
+struct R_s006ec0c0 {
+    static unsigned char g_013eb8a4[];
+};
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_vr_s006ec0c0 { __forceinline int d4_s006ec0c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s006ec0c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x006ec0c0
 bool S8::m0c0(int skip, int idx, int unused, int count, const void* data)
 {
-    struct Block256 { char b[0x100]; };
-    struct TypedItem { int r0; unsigned short mType; unsigned short pad6; Block256* mpData; };
-    struct ItemVec { char r0[8]; TypedItem** mpBegin; TypedItem** mpEnd; };
-    struct Slot { char r0[0x60]; ItemVec* mpItems; void* mpBuffer; char r1[8]; };
-    struct Head { char r0[0x48]; Slot* mpBegin; Slot* mpEnd; };
-    Head* h = (Head*)this;
-    (void)unused;
-    if (skip)
+    char* il2c_v0;
+    int t1031;
+    int t26 = (int)this;
+    if ((int)skip != 0) {
         return false;
-    if (idx >= 0 && idx < (h->mpEnd - h->mpBegin)) {
-        Slot* sl = h->mpBegin + idx;
-        if (sl->mpBuffer == 0) {
-            sl->mpBuffer = operator new[](0x100, g_13eb8a4, 0, 0, 0, 0);
-            memset(sl->mpBuffer, 0, 0x100);
-            ItemVec* items = sl->mpItems;
-            if (items) {
-                int n = items->mpEnd - items->mpBegin;
-                for (int i = 0; i < n; ++i) {
-                    if (items->mpBegin[i]->mType == 0x206) {
-                        *(Block256*)sl->mpBuffer = *items->mpBegin[i]->mpData;
-                        break;
+    }
+    if ((int)idx >= 0) {
+        if ((int)idx < ((((il2c_vr_s006ec0c0*)((char*)t26 + 72))->d4_s006ec0c0()) / 112)) {
+            int t1019 = (int)idx;
+            int t1023 = *(int*)((char*)t26 + 72) + (t1019 * 112);
+            if (*(int*)((char*)t1023 + 100) == 0) {
+                int t1024 = (int)FUN_00f473a0(256, (unsigned int)((int)R_s006ec0c0::g_013eb8a4), 0, 0, 0, 0);
+                *(int*)((char*)t1023 + 100) = t1024;
+                memset((void*)t1024, (int)0, 256);
+                if (((int)(*(int*)((char*)t1023 + 96))) != 0) {
+                    int t1030 = *(int*)((char*)t1023 + 96);
+                    il2c_v0 = (char*)t1030 + 8;
+                    int t1033 = 0;
+                    int t1034 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+                    if (t1034 > 0) {
+                        int t1039 = *(int*)((char*)t1030 + 8);
+                        int t1036 = t1039;
+                        for (;;) {
+                            if (*(unsigned short*)((char*)(((int)(*(int*)t1036))) + 4) != 518) {
+                                t1033 = t1033 + 1;
+                                t1036 = t1036 + 4;
+                                if (t1033 < t1034) {
+                                    continue;
+                                }
+                            } else {
+                                int t1041 = *(int*)((char*)*(int*)((char*)t1039 + t1033*4) + 8);
+                                memcpy((void*)*(int*)((char*)t1023 + 100), (const void*)(t1041), 256);
+                            }
+                            break;
+                        }
                     }
                 }
             }
+            int t1049 = ((int)count * 4);
+            memcpy((void*)((unsigned int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t26 + 72)))) + (t1019 * 112) + 100))))), (const void*)data, t1049);
         }
-        MoveShorts(h->mpBegin[idx].mpBuffer, data, count * 4);
     }
     return true;
 }
 
+struct R_s006ec260 {
+    static unsigned char g_013eb8a4[];
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_006ec260 {
+    __forceinline void f_s006ec260() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if (t1056 != (int)*(int*)((char*)this + 16)) {
+                R_s006ec260::FUN_00f47380((unsigned int)(t1056));
+            }
+        }
+    }
+};
 // @ 0x006ec260
 void VecC::DoInsert(int* pos, int* v)
 {
-    int* end = e;
-    if (end != cap) {
-        if (pos <= v && v < end)
-            v += 3;
-        if (end) {
-            end[0] = end[-3];
-            end[1] = end[-2];
-            end[2] = end[-1];
+    int t1033, t1040, t1042, t1043, t1050, t1055;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)v;
+        if ((unsigned int)v >= (unsigned int)pos) {
+            if ((unsigned int)v < t1004) {
+                t1008 = (int)v + 12;
+            }
         }
-        int* d = e;
-        int* s = e;
-        while (s - 3 != pos) {
-            d[-3] = s[-6];
-            d[-2] = s[-5];
-            d[-1] = s[-4];
-            d -= 3;
-            s -= 3;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
         }
-        pos[0] = v[0];
-        pos[1] = v[1];
-        pos[2] = v[2];
-        e = e + 3;
+        int t1012 = *(int*)((char*)t1003 + 4);
+        int t1013 = t1012 + (-12);
+        if (t1013 != (int)pos) {
+            do {
+                t1013 = t1013 - 12;
+                t1012 = t1012 - 12;
+                *(int*)t1012 = *(int*)t1013;
+                *(int*)((char*)t1012 + 4) = *(int*)((char*)t1013 + 4);
+                *(int*)((char*)t1012 + 8) = *(int*)((char*)t1013 + 8);
+            } while (t1013 != (int)pos);
+        }
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    int n = ((int)end - (int)b) / 0xc;
-    if (n == 0)
-        n = 1;
-    else
-        n = n * 2;
-    int* dst = (int*)malloc(n * 0xc);
-    memcpy(dst, b, (int)pos - (int)b);
-    int* mid = dst + ((int)pos - (int)b) / 4;
-    if (mid) {
-        mid[0] = v[0];
-        mid[1] = v[1];
-        mid[2] = v[2];
+    int t1032 = (t1004 - *(int*)t1003) / 12;
+    if (t1032 != 0) {
+        t1033 = t1032 + t1032;
+    } else {
+        t1033 = 1;
     }
-    memcpy(mid + 3, pos, (int)end - (int)pos);
-    if (b != 0)
-        free(b);
-    int* ne = (int*)((char*)mid + 0xc + ((int)end - (int)pos));
-    b = dst;
-    e = ne;
-    cap = (int*)((char*)dst + n * 0xc);
+    if (t1033 != 0) {
+        int t1034 = t1033 + (t1033 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = (int)FUN_00f473a0(t1036, (unsigned int)((int)R_s006ec260::g_013eb8a4), 0, 0, g_013ebb38, 209);
+        t1040 = t1037;
+    } else {
+        t1040 = 0;
+    }
+    t1042 = *(int*)t1003;
+    t1043 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)t1042, (rw::audio::core::PlugInConfig const *)pos, (rw::audio::core::PlugInConfig *)t1040);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)(char*)v)));
+        *(int*)((char*)t1043 + 4) = (int)(((int)(*(int*)((char*)v + 4))));
+        *(int*)((char*)t1043 + 8) = *(int*)((char*)v + 8);
+    }
+    t1050 = *(int*)((char*)t1003 + 4);
+    t1055 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)pos, (rw::audio::core::PlugInConfig const *)t1050, (rw::audio::core::PlugInConfig *)(t1043 + 12));
+    ((il2c_m1_006ec260*)t1003)->f_s006ec260();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1033 + (t1033 * 2))) * 4))));
 }
 
+struct R_s006ec4a0 {
+    static unsigned char g_013cc480[];
+    static unsigned char g_013eb8a4[];
+    static unsigned char g_013ebb38[];
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct il2c_m1_006ec4a0 {
+    __forceinline void f_s006ec4a0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                R_s006ec4a0::FUN_00f47380((unsigned int)(t1054));
+            }
+        }
+    }
+};
 // @ 0x006ec4a0
 void S8::m4a0(int* pos, int* pValue)
 {
-    VecU32* v = (VecU32*)this;
-    if (v->e != v->cap) {
-        const int* src = pValue;
-        if (pValue >= pos && pValue < v->e)
-            ++src;
-        if (v->e)
-            *v->e = v->e[-1];
-        memmove(pos + 1, pos, (unsigned)((char*)(v->e - 1) - (char*)pos));
-        *pos = *src;
-        ++v->e;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)pValue;
+        if ((unsigned int)pValue >= (unsigned int)pos) {
+            if ((unsigned int)pValue < t1004) {
+                t1008 = (int)((int)pValue + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)R_s006ec4a0::g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    unsigned n = (unsigned)(v->e - v->b);
-    n = n ? n * 2 : 1;
-    int* nb = n ? (int*)operator new[](n * 4, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
-    int* old = v->b;
-    int* mid = (int*)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
-    if (mid)
-        *mid = *pValue;
-    int* ne = (int*)((char*)MoveShorts(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
-    if (v->b && v->b[-1])
-        operator delete[](v->b);
-    v->b = nb;
-    v->e = ne;
-    v->cap = nb + n;
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        int t1031 = (int)R_s006ec4a0::FUN_00f473a0(t1030, (unsigned int)((int)R_s006ec4a0::g_013eb8a4), 0, 0, (unsigned int)((int)R_s006ec4a0::g_013ebb38), 209);
+        t1034 = (int)t1031;
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)pValue)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_006ec4a0*)t1003)->f_s006ec4a0();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 // 8-byte {key, value} entries ordered by key, largest first, with a stateless comparator; median is the inline template
@@ -5776,29 +5974,40 @@ extern "C" int __cdecl f6d0_006ec6d0(int p1, int p2, int p3) throw(...)
     return p3;
 }
 
+struct il2c_m1_006ec730 {
+    __forceinline void f_s006ec730(int t1003) {
+        int t1006;
+        *(int*)((char*)(t1003) + 20) = (int)((int)this);
+        *(int*)((char*)(t1003) + 8) = (int)((int)this);
+        char* op1 = (char*)(t1003) + 4;
+        *(int*)(op1) = (int)((int)this);
+        *(int*)((char*)(t1003) + 12) = (int)(((int)((int)this + (int)128)));
+        t1006 = (int)((int)0);
+        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1006));
+    }
+};
 // @ 0x006ec730
 S8* S8::m730()
 {
-    char* p = (char*)this;
-    *(uchar*)p = 0;
-    char* q = p + 0x18;
-    *(void**)(p + 0x14) = q;
-    *(void**)(p + 8) = q;
-    *(void**)(p + 4) = q;
-    *(void**)(p + 0xc) = p + 0x98;
-    *(ushort*)q = 0;
-    *(int*)(p + 0x98) = 0;
-    *(int*)(p + 0x9c) = 0;
-    *(float*)(p + 0xa8) = 12.0f;
-    *(int*)(p + 0xa0) = -1;
-    *(int*)(p + 0xa4) = -1;
-    float one = 1.0f;
-    *(float*)(p + 0xac) = one;
-    *(float*)(p + 0xb0) = one;
-    *(float*)(p + 0xb4) = one;
-    *(float*)(p + 0xb8) = one;
-    *(float*)(p + 0xbc) = one;
-    return this;
+    int t1003 = (int)this;
+    *(unsigned char*)t1003 = 0;
+    il2c_m1_006ec730* mp1 = (il2c_m1_006ec730*)(t1003 + 24);
+    mp1->f_s006ec730(t1003);
+    char* op2 = (char*)t1003 + 152;
+    *(float*)op2 = (float)0;
+    *(float*)(op2 + 4) = (float)0;
+    *(float*)(op2 + 16) = 12.0f;
+    float t1008 = 1.0f;
+    int t1009 = (-1);
+    *(int*)(op2 + 8) = t1009;
+    *(int*)((char*)t1003 + 164) = t1009;
+    char* il2c_mp1 = (char*)t1003 + 172;
+    *(float*)il2c_mp1 = t1008;
+    *(float*)(il2c_mp1 + 4) = t1008;
+    *(float*)(il2c_mp1 + 8) = t1008;
+    *(float*)(il2c_mp1 + 12) = t1008;
+    *(float*)(il2c_mp1 + 16) = t1008;
+    return (S8*)t1003;
 }
 
 // @ 0x006ec840
@@ -6459,42 +6668,73 @@ struct vectorCMod {
     void FUN_006eeae0(const cModelParticleSet& v);                               // 0x006eeae0 push_back
 };
 
+struct R_s006ed5b0 {
+    static unsigned char g_013eb8a4[];
+    static int __cdecl FUN_006e9460(...);
+    static void __cdecl FUN_006ebb00(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_006ed5b0 {
+    __forceinline void f_s006ed5b0() {
+        int t1064;
+        t1064 = (int)(*(int*)((char*)this));
+        if (t1064 != (int)0) {
+            if ((int)*(int*)((char*)(t1064) - 4) != (int)0) {
+                R_s006ed5b0::FUN_00f47380((unsigned int)(t1064));
+            }
+        }
+    }
+};
 // @ 0x006ed5b0
 void vectorCTex::DoInsertValue(cTextureParticleSet* pos, const cTextureParticleSet& value)
 {
-    cTextureParticleSet* end = mpEnd;
-    if (end != mpCapacity) {
-        cTextureParticleSet* v = const_cast<cTextureParticleSet*>(&value);
-        if (v >= pos && v < end)
-            v += 1;
-        if (end)
-            ((S5*)end)->m9330(end - 1);
-        FUN_006ebb00(pos, end - 1, end);
-        pos->mabc0(*v);
-        mpEnd = end + 1;
+    int t1069, t1070;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)&value);
+        if ((unsigned int)((int)((int)&value)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&value)) < t1004) {
+                t1008 = (int)((int)&value) + 112;
+            }
+        }
+        if (t1004 != 0) {
+            ((S5*)t1004)->m9330((void *)(t1004 + (-112)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        R_s006ed5b0::FUN_006ebb00(pos, (unsigned int)(t1013 + (-112)), t1013);
+        ((R70*)pos)->mabc0(*(R70 const*)t1008);
+        *(int*)((char*)t1003 + 4) += 112;
         return;
     }
-    unsigned n = (unsigned)(end - mpBegin);
-    n = (n == 0) ? 1 : (n * 2);
-    cTextureParticleSet* mem = 0;
-    if (n != 0) {
-        mem = (cTextureParticleSet*)operator new[](n * 0x70, (char const*)("Graphics"), 0, 0,
-                (char const*)((int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
+    int t1033 = (t1004 - *(int*)t1003) / 112;
+    if (t1033 != 0) {
+        t1069 = t1033 + t1033;
+    } else {
+        t1069 = 1;
     }
-    {
-        cTextureParticleSet* begin = mpBegin;
-        cTextureParticleSet* mid = (cTextureParticleSet*)FUN_006e9460(begin, pos, mem);
-        f94a0((EffectReleaseRecord*)begin, (EffectReleaseRecord*)pos, (EffectReleaseRecord*)mem);
-        if (mid)
-            ((S5*)mid)->m9330((void*)&value);
-        cTextureParticleSet* newEnd = (cTextureParticleSet*)FUN_006e9460(pos, end, mid + 1);
-        f94a0((EffectReleaseRecord*)pos, (EffectReleaseRecord*)end, (EffectReleaseRecord*)(mid + 1));
-        if (begin && ((int*)begin)[-1] != 0)
-            operator delete[](begin);
-        mpBegin = mem;
-        mpEnd = newEnd;
-        mpCapacity = mem + n;
+    if (t1069 != 0) {
+        int t1035 = t1069 * 112;
+        t1070 = (int)FUN_00f473a0(t1035, (unsigned int)((int)R_s006ed5b0::g_013eb8a4), 0, 0, g_013ebb38, 209);
+    } else {
+        t1070 = 0;
     }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)R_s006ed5b0::FUN_006e9460(t1042, pos, t1070);
+    f94a0((EffectReleaseRecord *)t1042, (EffectReleaseRecord *)pos, (EffectReleaseRecord *)t1070);
+    if (t1043 != 0) {
+        ((S5*)t1043)->m9330((void *)((int)&value));
+    }
+    int t1057 = t1043 + 112;
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1072 = (int)R_s006ed5b0::FUN_006e9460(pos, t1056, t1057);
+    f94a0((EffectReleaseRecord *)pos, (EffectReleaseRecord *)t1056, (EffectReleaseRecord *)t1057);
+    ((il2c_m1_006ed5b0*)t1003)->f_s006ed5b0();
+    *(int*)t1003 = t1070;
+    *(int*)((char*)t1003 + 4) = t1072;
+    *(int*)((char*)t1003 + 8) = ((t1069 * 112) + t1070);
 }
 
 // ---- 0x006ed6f0 --------------------------------------------------------------
@@ -7117,9 +7357,32 @@ bool cEffectsRendererSystem::Shutdown() {
     return true;
 }
 
+extern "C" unsigned char g_0140b2e4[];
+extern "C" unsigned char g_01618d10[];
 // @ 0x006efb90
 void CreateEffectsRendererSystem()
 {
+    int t1001 = 0;
+    int t1003 = (int)operator new[](200080, 16, (unsigned int)t1001, (char const *)g_0140b2e4, (int)t1001, (unsigned int)t1001, (char const *)t1001, (int)t1001);
+    if (t1003 != t1001) {
+        *(int*)t1003 = t1001;
+        *(int*)((char*)t1003 + 4) = t1001;
+        *(int*)((char*)t1003 + 200016) = t1001;
+        *(int*)((char*)t1003 + 200020) = t1001;
+        *(int*)((char*)t1003 + 200024) = t1001;
+        *(int*)((char*)t1003 + 200028) = t1001;
+        *(int*)((char*)t1003 + 200040) = t1001;
+        *(int*)((char*)t1003 + 200044) = t1001;
+        *(int*)((char*)t1003 + 200048) = t1001;
+        *(int*)((char*)t1003 + 200060) = t1001;
+        *(int*)((char*)t1003 + 200064) = t1001;
+        *(int*)((char*)t1003 + 200068) = t1001;
+    } else {
+        t1003 = 0;
+    }
+    *(int*)g_01618d10 = t1003;
+    t1001 = t1003;
+    ((SP::cEffectsRendererSystem*)t1001)->Init();
 }
 
 // @ 0x006efc10
@@ -7837,48 +8100,81 @@ void EltVector::Insert(Elt* pos, const Elt* val)
     mpEnd = tail;
 }
 
+struct C_006ec730_s006f16c0 { int FUN_006ec730(); };
+void __cdecl FUN_00f47380(...) throw();
+struct G0_006f16c0 {
+    int v_l204[48];
+    __forceinline G0_006f16c0(int& t1012) {
+        t1012 = (int)((C_006ec730_s006f16c0*)((int)((int)&v_l204)))->FUN_006ec730();
+    }
+    __forceinline ~G0_006f16c0() {
+        int t1020;
+        int t1021;
+        int t1022;
+        int t1023;
+        t1020 = (int)((*(int*)&v_l204[3]));
+        t1021 = (int)((*(int*)&v_l204[1]));
+        t1022 = (int)(t1020 - t1021);
+        t1023 = (int)(t1022 & (int)(-2));
+        if (t1023 > (int)2) {
+            if (t1021 != (int)0) {
+                if (t1021 != (*(int*)&v_l204[5])) {
+                    FUN_00f47380((unsigned int)(t1021));
+                }
+            }
+        }
+    }
+};
 // @ 0x006f16c0
 __declspec(noinline) void EltVector::PushBack()
 {
-    if (mpEnd < mpCapacity) {
-        Elt* p = mpEnd;
-        mpEnd = p + 1;
-        if (p)
-            new (p) Elt();
+    int t1012;
+    int t1004 = *(int*)&mpEnd;
+    if ((unsigned int)t1004 < (unsigned int)mpCapacity) {
+        *(int*)&mpEnd = (t1004 + 192);
+        if (t1004 == 0) {
+            return;
+        }
+        ((C_006ec730_s006f16c0*)t1004)->FUN_006ec730();
         return;
     }
-    Elt tmp;
-    Insert(mpEnd, &tmp);
+    {
+        G0_006f16c0 o0(t1012);
+        ((EltVector*)this)->Insert((Elt *)(*(int*)&mpEnd), (Elt const *)t1012);
+    }
 }
 
+struct C_006ebd20_s006f1770 { void FUN_006ebd20(unsigned int, unsigned int); };
 // @ 0x006f1770
 bool PSetOwner::AddParticleSet(wchar_t* name, int b, int c, float d, unsigned* out)
 {
-    int* begin = mFree.begin;
-    if (mFree.end != begin)
-    {
-        *out = (unsigned)mFree.end[-1];
-        mFree.end -= 1;
+    if (((int)(*(int*)((char*)this + 568))) != *(int*)((char*)this + 572)) {
+        *(int*)(char*)out = (int)(((int)(*(int*)((char*)(((int)(*(volatile int*)((char*)this + 572)))) - 4))));
+        *(int*)((char*)this + 572) += (-4);
+    } else {
+        *(int*)(char*)out = (int)(((int)(((int)(((int)(*(int*)((char*)this + 552))) - *(int*)((char*)this + 548))) / 192)));
+        ((EltVector*)(((int)((int)this + 548))))->PushBack();
     }
-    else
-    {
-        *out = (unsigned)(mVec.end - mVec.begin);
-        mVec.PushBack();
-    }
-    PSetElem* e = &mVec.begin[*out];
-    StrSlot* s = &e->mStr;
-    if (s->mpBegin != name)
-    {
-        if (s->mpBegin != s->mpEnd)
-        {
-            s->mpBegin[0] = 0;
-            s->mpEnd = s->mpBegin;
+    int t1021 = *(int*)(char*)out;
+    int t1025 = ((int)(((int)(t1021 + ((int)(t1021 << 1)))) << 6)) + *(int*)((char*)this + 548);
+    int t1026 = *(int*)((char*)t1025 + 4);
+    int t1027 = t1025 + 4;
+    if (t1026 != (int)name) {
+        if (t1026 != *(int*)((char*)t1027 + 4)) {
+            *(unsigned short*)t1026 = (unsigned short)(0);
+            *(int*)((char*)t1027 + 4) = (int)(((int)(*(int*)t1027)));
         }
-        s->assign(name, name + WStrLen(name));
+        int t1030 = (int)name;
+        if (*(unsigned short*)(char*)name != 0) {
+            do {
+                t1030 = t1030 + 2;
+            } while (*(unsigned short*)t1030 != 0);
+        }
+        ((C_006ebd20_s006f1770*)t1027)->FUN_006ebd20((unsigned int)name, (unsigned int)(((int)((int)name + ((int)(((int)(((int)(t1030 - (int)name)) >> 1)) * 2))))));
     }
-    e->ma0 = b;
-    e->ma4 = c;
-    e->ma8 = d;
+    *(int*)((char*)t1025 + 160) = (int)b;
+    *(int*)((char*)t1025 + 164) = (int)c;
+    *(float*)((char*)t1025 + 168) = (float)(((float)((float)d)));
     return true;
 }
 
@@ -8225,78 +8521,111 @@ struct RefHolder8 {
 };
 
 // ---- 0x006f1df0 -------------------------------------------------------------
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s006f1df0 {
+    __forceinline int il2c_release4_s006f1df0() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s006f1df0();
+};
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x006f1df0
 void RefHolder4::Release()
 {
-    RefObjA* p = mpRef;
-    if (p)
-    {
-        long n = _InterlockedDecrement(&p->mRefCount);
-        if (n == 0)
-        {
-            _InterlockedExchange(&p->mRefCount, 1);
-            if (p) p->Destroy(1);
-        }
+    if ((*(int*)&mpRef) != 0) {
+        ((il2c_vc0_s006f1df0*)mpRef)->il2c_release4_s006f1df0();
     }
 }
 
 // ---- 0x006f1e20 -------------------------------------------------------------
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s006f1e20 {
+    __forceinline int il2c_release4_s006f1e20() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s006f1e20();
+};
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x006f1e20
 void RefHolder8::Release()
 {
-    RefObjA* p = mpRef;
-    if (p)
-    {
-        long n = _InterlockedDecrement(&p->mRefCount);
-        if (n == 0)
-        {
-            _InterlockedExchange(&p->mRefCount, 1);
-            if (p) p->Destroy(1);
-        }
+    if ((*(int*)&mpRef) != 0) {
+        ((il2c_vc0_s006f1e20*)mpRef)->il2c_release4_s006f1e20();
     }
 }
 
 // ---- 0x006f1f20 -------------------------------------------------------------
+struct il2c_vc0_s006f1f20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct C_00685f30_s006f1f20 { void FUN_00685f30(unsigned int, unsigned int); };
 // @ 0x006f1f20
 int EffectsRenderer::ClassifyVertexDesc(unsigned key, unsigned, unsigned a)
 {
-    int result = a;
-    if (a == 0)
-    {
-        unsigned k = key;
-        HtIter it = mTable88.find_00685f30(k);
-        HtNode* end = mTable88.mBuckets[mTable88.mBucketCount];
-        void* v;
-        if (it.node != end)
-            v = it.node->mValue;
-        else
-            v = mpMaterial->LookupDesc(k);
-        if (v)
-        {
-            void* st = *(void**)((char*)v + 4);
-            if ((*(unsigned*)((char*)st + 8) & 0x100000) != 0)
-            {
-                const VtxDesc* vd = ((VdState*)st)->GetVertexDescriptor();
-                int n = vd->count;
-                char has2 = 0, has13 = 0, has5 = 0;
-                for (int i = 0; i < n; i++)
-                {
-                    int ty = vd->streams[i].type;
-                    if (ty == 2) has2 = 1;
-                    if (ty == 0x13) has13 = 1;
-                    else if (ty == 5) has5 = 1;
-                }
-                if (has2)
-                {
-                    if (has5)
-                        result = (has13 ? 1 : 0) + 3;
-                    else
-                        result = 2;
+    int x4;
+    int t1018;
+    if ((int)a == 0) {
+        int x12;
+        int t1010 = (int)this + 136;
+        *(int*)&(x12) = (int)key;
+        ((C_00685f30_s006f1f20*)t1010)->FUN_00685f30((unsigned int)(((int)((int)&x4))), (unsigned int)(((int)((int)&x12))));
+        if ((int)x4 != *(int*)((char*)(((int)(*(int*)((char*)t1010 + 4)))) + (((int)(*(int*)((char*)t1010 + 8))))*4)) {
+            t1018 = *(int*)((char*)x4 + 4);
+        } else {
+            t1018 = (int)((il2c_vc0_s006f1f20*)mpMaterial)->s10((int)key);
+        }
+        if (t1018 != 0) {
+            int t1024 = *(int*)((char*)t1018 + 4);
+            if ((*(int*)((char*)(((int)(*(int*)((char*)t1018 + 4)))) + 8) & 1048576) != 0) {
+                int t1025 = (int)((EmbeddedStateView*)(((int)(*(int*)((char*)t1018 + 4)))))->SetVertexDescriptor();
+                int t1028 = *(unsigned short*)((char*)t1025 + 12);
+                unsigned char t1029 = 0;
+                *(unsigned char*)&(x4) = (unsigned char)t1029;
+                *(unsigned char*)&(x12) = (unsigned char)t1029;
+                if (t1028 > 0) {
+                    int t1030 = t1028;
+                    int t1031 = t1025 + 32;
+                    do {
+                        if (((int)(*(int*)t1031)) == 2) {
+                            t1029 = (unsigned char)(1);
+                        }
+                        if (((int)(*(int*)t1031)) == 19) {
+                            *(unsigned char*)&(x4) = (unsigned char)(1);
+                        } else if (*(int*)t1031 == 5) {
+                            *(unsigned char*)&(x12) = (unsigned char)(1);
+                        }
+                        t1031 = t1031 + 12;
+                        t1030 = t1030 - 1;
+                    } while (t1030 != 0);
+                    if (t1029 != 0) {
+                        if ((unsigned char)x12 != (unsigned char)0) {
+                            return ((int)(unsigned char)((int)((unsigned char)x4) != (int)((unsigned char)0)) + 3);
+                        }
+                        return 2;
+                    }
                 }
             }
         }
     }
-    return result;
+    return a;
 }
 
 // ---- 0x006f2000 -------------------------------------------------------------

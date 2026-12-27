@@ -3,7 +3,9 @@
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50aa0@@YIHPAX0@Z  00c50aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50ac0@@YI_NPAX0@Z  00c50ac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50b10@@YAPAXPAVcIObjectDatabaseIStream@SP@@PAURec20f@@@Z  00c50b10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50ba0@@YAPAXPAVcIObjectDatabaseOStream@SP@@PAURec20f@@@Z  00c50ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50dd0@@YIXPAX00@Z  00c50dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?InsertAtEnd@tCityVisitInfoVector@SP@@QAEXPAUtCityVisitInfo@2@PBU32@@Z  00c512f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c5bd00@@YIPAXPAUcRaidPlunderEvent@@PAXI@Z  00c5bd00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50eb0@Mob@@QAEHXZ  00c50eb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  _FUN_00c50ad0  00c50ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

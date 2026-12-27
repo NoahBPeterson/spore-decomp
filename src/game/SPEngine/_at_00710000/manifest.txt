@@ -1,8 +1,10 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_00710000.cpp  ?CollectTextures@@YAXPAX0P6A_N0@Z@Z  007140e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _DispatchAll  007141e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?SetName@ResourceAdapter@@QAEXPBX@Z  00714310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?SetNameAndCall@ResourceAdapter@@QAEXPBX0@Z  00714350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?SetFlag@ResourceAdapter@@QAEXH@Z  007143a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?Dispatch@ResourceAdapter@@QAEXEIII@Z  007143e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?Copy24@@YAXPAI0PBI@Z  007144b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$insertion_sort@HURecordCmp@@@eastl@@YAXPAH0URecordCmp@@@Z  00714780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?MinOfThree@@YAPAIPAI00URecordCmp@@@Z  00714880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -18,6 +20,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  _f714f20@8  00714f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f714fa0@@YAPAHPAH0HURecordCmp@@@Z  00714fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f715010@@YAPAHPAH0000PAPAH@Z  00715010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?insert@Vec4_s0071_4f20@@QAEXPAHPBH@Z  00715350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?insert_range@Vec4_s0071_4f20@@QAEXPAHPBH1UcIterTag@@@Z  00715ec0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV8@MeshBuilder@@QAEXABUVec3@@@Z  00716700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV1c@MeshBuilder@@QAEXABUVec3@@@Z  00716740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -36,6 +39,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  _fill28  00719200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?copyEraseRange@MeshVec50@@QAEPAEPAE0@Z  00719390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec50@@QAEXI@Z  00719d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  _SimCmd_exec_c900  0071c900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@VecInt@@QAEXI@Z  0071ef50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??1AdapterTeardown@@QAE@XZ  007146c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec28_s0071_9e10@@QAEXI@Z  0071a930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

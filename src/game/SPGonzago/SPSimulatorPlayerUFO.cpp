@@ -1713,35 +1713,158 @@ extern "C" int __fastcall FUN_00ffc5b0(SP::cSPSimulatorPlayerUFO_s00ff_c230* p) 
     }
     return 0;
 }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+float FUN_00b0f060(float, float, float);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { void * GetActivePlanet(); }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
+struct R_s00ffc6d0 {
+    static int __cdecl FUN_01002bd0(...);
+};
+struct il2c_vc0_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc1_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc2_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc3_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc4_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc5_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc6_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc7_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc8_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc9_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc10_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+    virtual int s26(int);
+};
+struct il2c_vc11_s00ffc6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_016dba9c[];
+extern "C" unsigned char g_016dbaa8[];
+extern "C" unsigned char g_016dbab4[];
+extern "C" unsigned char g_016dbac0[];
+extern "C" unsigned char g_016dbacc[];
+extern "C" unsigned char g_016dbad8[];
+extern "C" unsigned char g_016dbae4[];
+extern "C" unsigned char g_016dbaf0[];
+extern "C" unsigned char g_016dbafc[];
+extern "C" unsigned char g_016dbb08[];
+extern "C" unsigned char g_016dbb14[];
 // @ 0x00ffc6d0
 __declspec(noinline) void SP::cSPSimulatorPlayerUFO_s00ff_c230::CalcMaxTravelDistance()
 {
-    void* sg = SpaceGameGet();
-    if (sg != 0) {
-        IInventory* inv = (IInventory*)((SP::cSPSimulatorSpaceGame*)sg)->GetPlayerInventory();
-        if (inv != 0) {
-            void* item = 0;
-            if (item == 0) item = inv->FindItem(&g_id16dbb14);
-            if (item == 0) item = inv->FindItem(&g_id16dbb08);
-            if (item == 0) item = inv->FindItem(&g_id16dbafc);
-            if (item == 0) item = inv->FindItem(&g_id16dbaf0);
-            if (item == 0) item = inv->FindItem(&g_id16dbae4);
-            if (item == 0) item = inv->FindItem(&g_id16dbad8);
-            if (item == 0) item = inv->FindItem(&g_id16dbacc);
-            if (item == 0) item = inv->FindItem(&g_id16dbac0);
-            if (item == 0) item = inv->FindItem(&g_id16dbab4);
-            if (item == 0) item = inv->FindItem(&g_id16dbaa8);
-            if (item == 0) item = inv->FindItem(&g_id16dba9c);
-            if (item != 0) {
-                mHandler = ((InventoryItem*)item)->iface.Get(0x707459f0);
-                return;
-            }
-        }
+    int t1007, t1008, t1011, t1014, t1015, t1020, t1025, t1030, t1035, t1040, t1045, t1050, t1055, t1060, t1065, t1071, t1076;
+    int t1003 = (int)this;
+    int t1004 = (int)SpaceGameGet();
+    if (t1004 != 0 && (t1007 = t1004, t1008 = (int)((SP::cSPSimulatorSpaceGame*)t1007)->GetPlayerInventory(), t1011 = t1008, t1011 != 0) && (t1014 = t1011, t1015 = (int)((il2c_vc0_s00ffc6d0*)t1014)->s26((int)g_016dbb14), t1015 != 0 || (t1020 = t1011, t1015 = (int)((il2c_vc1_s00ffc6d0*)t1020)->s26((int)g_016dbb08), !(t1015 == 0 && (t1025 = t1011, t1015 = (int)((il2c_vc2_s00ffc6d0*)t1025)->s26((int)g_016dbafc), (t1015 == 0 && (t1030 = t1011, t1015 = (int)((il2c_vc3_s00ffc6d0*)t1030)->s26((int)g_016dbaf0), (t1015 == 0 && (t1035 = t1011, t1015 = (int)((il2c_vc4_s00ffc6d0*)t1035)->s26((int)g_016dbae4), (t1015 == 0 && (t1040 = t1011, t1015 = (int)((il2c_vc5_s00ffc6d0*)t1040)->s26((int)g_016dbad8), (t1015 == 0 && (t1045 = t1011, t1015 = (int)((il2c_vc6_s00ffc6d0*)t1045)->s26((int)g_016dbacc), (t1015 == 0 && (t1050 = t1011, t1015 = (int)((il2c_vc7_s00ffc6d0*)t1050)->s26((int)g_016dbac0), (t1015 == 0 && (t1055 = t1011, t1015 = (int)((il2c_vc8_s00ffc6d0*)t1055)->s26((int)g_016dbab4), (t1015 == 0 && (t1060 = t1011, t1015 = (int)((il2c_vc9_s00ffc6d0*)t1060)->s26((int)g_016dbaa8), (t1015 == 0 && (t1065 = t1011, t1015 = (int)((il2c_vc10_s00ffc6d0*)t1065)->s26((int)g_016dba9c), t1015 == 0))))))))))))))))))))) {
+        t1071 = (int)((il2c_vc11_s00ffc6d0*)(((int)(t1015 + 12))))->s3(1886673392);
+    } else {
+        t1071 = 0;
     }
-    mHandler = 0;
+    *(int*)&mHandler = t1071;
 }
 
+struct R_s00ffc7f0 {
+    static float __cdecl FUN_00b0f060(float, float, float);
+    static int __cdecl FUN_00b3d2a0(...);
+    static int __cdecl FUN_00b3d300(...);
+    static float __cdecl FUN_010434e0(...);
+};
+extern "C" unsigned char g_016dba18[];
+struct C_00c772c0_s00ffc7f0 { int FUN_00c772c0(unsigned int); };
+struct C_00f67d90_s00ffc7f0 { int FUN_00f67d90(); };
+struct C_0104be30_s00ffc7f0 { float FUN_0104be30(); };
 // @ 0x00ffc7f0
 __declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::ScaledTravelTime(void* param)
 {

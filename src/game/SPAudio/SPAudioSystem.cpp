@@ -2058,42 +2058,109 @@ namespace SP {
 static __forceinline AudioListNode* ToNode(AudioListLink* p) { return static_cast<AudioListNode*>(p); }
 }
 
+struct il2c_vc0_s00a43190 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int);
+};
+struct il2c_vc1_s00a43190 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_vc2_s00a43190 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_vc3_s00a43190 {
+    virtual void s0();
+};
+struct C_00a1adb0_s00a43190 { float FUN_00a1adb0(); };
 // @ 0x00a43190
 bool SP::cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
-    if (!out)
-        return false;
-    float best = 0;
-    float cur = sel->m10;
-    AudioListNode* found = 0;
-    AudioListNode* node = ToNode(&mSounds);
-    AudioListNode* const first = ToNode(mSounds.mpNext);
-    while (node != first) {
-        node = ToNode(node->mpPrev);
-        if (node->Predicate())
-            continue;
-        if (node->Vfn8(0xffffffff, 0))
-            continue;
-        if (node->ReadValueA() > sel->m10)
-            continue;
-        if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14)
-            continue;
-        if (sel->m28 >= sel->m2c && node->Vfn17() != sel->m14)
-            continue;
-        if (sel->m34 >= sel->m38 && node->ReadValueB() != sel->m30)
-            continue;
-        if (sel->m40 >= sel->m44 && node->ReadValueC() != sel->m3c)
-            continue;
-        if ((node->ReadValueD() >= best && node->ReadValueA() <= cur) || node->ReadValueA() < cur) {
-            best = node->ReadValueD();
-            cur = node->ReadValueA();
-            found = node;
+    int t1012;
+    int t1015;
+    int t1058;
+    float t31;
+    bool il2c_r = true;
+    if ((int)out == 0) {
+        il2c_r = false;
+    } else {
+        int t1009 = (int)this + 1406008;
+        int t1010 = 0;
+        float v_l4 = (float)0;
+        float t43 = *(float*)((char*)sel + 16);
+        if (t1009 != 0) {
+            t1012 = t1009 + (-16);
+        } else {
+            t1012 = 0;
+        }
+        int t1013 = *(int*)t1009;
+        if (t1013 != 0) {
+            t1015 = t1013 + (-16);
+        } else {
+            t1015 = 0;
+        }
+        if (t1012 == t1015) {
+            il2c_r = false;
+        } else {
+            do {
+                int t1016 = *(int*)((char*)t1012 + 20);
+                if (t1016 != 0) {
+                    t1012 = t1016 + (-16);
+                } else {
+                    t1012 = 0;
+                }
+                if ((unsigned char)((int)((Sound_s00ef_6410*)t1012)->Check_ef6410()) == (unsigned char)0) {
+                    if ((unsigned char)((int)((il2c_vc0_s00a43190*)t1012)->s8((int)((-1)), 0)) == (unsigned char)0) {
+                        if (!(((float)((SoundOrd_s00a1_af70*)t1012)->Key1()) > *(float*)((char*)sel + 16))) {
+                            if (*(int*)((char*)sel + 36) == (-293386320)) {
+                                if (((int)((il2c_vc1_s00a43190*)t1012)->s17()) == *(int*)((char*)sel + 20)) {
+                                    continue;
+                                }
+                            }
+                            if ((unsigned int)*(int*)((char*)sel + 40) >= (unsigned int)*(int*)((char*)sel + 44)) {
+                                if (((int)((il2c_vc2_s00a43190*)t1012)->s17()) != *(int*)((char*)sel + 20)) {
+                                    continue;
+                                }
+                            }
+                            if ((unsigned int)*(int*)((char*)sel + 52) >= (unsigned int)*(int*)((char*)sel + 56)) {
+                                if (((int)((SoundObj_s00a1_ad80*)t1012)->FUN_00a1ad80()) != *(int*)((char*)sel + 48)) {
+                                    continue;
+                                }
+                            }
+                            if ((unsigned int)*(int*)((char*)sel + 64) >= (unsigned int)*(int*)((char*)sel + 68)) {
+                                if (((int)((SoundObj_s00a1_ad90*)t1012)->FUN_00a1ad90()) != *(int*)((char*)sel + 60)) {
+                                    continue;
+                                }
+                            }
+                            float t28 = (float)((C_00a1adb0_s00a43190*)t1012)->FUN_00a1adb0();
+                            if (!(t28 >= v_l4) || (t1058 = t1012, t31 = (float)((SoundOrd_s00a1_af70*)t1058)->Key1(), !(t43 >= t31))) {
+                                if (!(t43 > ((float)((SoundOrd_s00a1_af70*)t1012)->Key1()))) {
+                                    continue;
+                                }
+                            }
+                            v_l4 = ((float)((C_00a1adb0_s00a43190*)t1012)->FUN_00a1adb0());
+                            t43 = ((float)((SoundOrd_s00a1_af70*)t1012)->Key1());
+                            t1010 = t1012;
+                        }
+                    }
+                }
+            } while (t1012 != t1015);
+            if (t1010 == 0) {
+                il2c_r = false;
+            } else {
+                *(int*)(char*)out = t1010;
+                ((il2c_vc3_s00a43190*)t1010)->s0();
+            }
         }
     }
-    if (!found)
-        return false;
-    *out = found;
-    found->vs0();
-    return true;
+    return il2c_r;
 }
 
 // @ 0x00a43300

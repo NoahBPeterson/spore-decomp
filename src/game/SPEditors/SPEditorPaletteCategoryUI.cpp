@@ -1931,22 +1931,31 @@ int PaletteHolder::GetPageIndexForPackID(uint32_t packID)
 }
 }  // namespace SP
 
+struct C_00572590_s005c2a30 { int FUN_00572590(); };
 // @ 0x005c2a30
 namespace SP {
 int PaletteHolder::GetChunkIndexForPackID(uint32_t packID)
 {
-  int index = 0;
-  int i = 0;
-  eastl::sp_vector<PackInfo*>* packs = &PackageManager()->GetPacks();
-  int numPacks = (int)(packs->mpEnd - packs->mpBegin);
-  for (; i < numPacks; i++) {
-    PackInfo* pack = packs->mpBegin[i];
-    if (packID == pack->mPackID)
-      return index;
-    if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(pack->mPackID) > 0)
-      index++;
-  }
-  return -1;
+    int t1005 = 0;
+    int t1006 = (int)this;
+    int t1034 = t1005;
+    int t1011 = (int)((C_00572590_s005c2a30*)(int)PackageManager())->FUN_00572590();
+    int t1017 = (*(int*)((char*)t1011 + 4) - *(int*)t1011) >> 2;
+    if (t1017 > t1005) {
+        do {
+            int t1021 = ((int)(*(int*)t1011)) + (t1005 * 4);
+            if ((int)packID == *(int*)*(int*)((char*)(((int)(*(int*)t1011))) + t1005*4)) {
+                return t1034;
+            }
+            int t1024 = *(int*)&mData;
+            if (((int)((SP::cSPPaletteCategory_s005c_0c00*)t1024)->CountPagesInCategory((unsigned int)(*(int*)((char*)(((int)(*(int*)t1021))))))) > 0) {
+                t1034 = t1034 + 1;
+            }
+            t1005 = t1005 + 1;
+        } while (t1005 < t1017);
+    }
+    return (-1);
+    return t1034;
 }
 }  // namespace SP
 
@@ -2475,24 +2484,103 @@ __declspec(noinline) PaintLikeThisRef_s005c_3cb0* PaintLikeThisVec::erase(PaintL
 }
 }  // namespace SP
 
+struct il2c_vc0_s005c4210 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50();
+    virtual void s51(int);
+};
+struct il2c_vc1_s005c4210 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51();
+    virtual int s52(int);
+};
+struct il2c_vc2_s005c4210 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s005c4210 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc4_s005c4210 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51();
+    virtual int s52(int);
+};
+extern "C" unsigned char g_01440aec[];
+struct C_00630b30_s005c4210 { void FUN_00630b30(unsigned int, unsigned int); };
 // @ 0x005c4210
 namespace SP {
 __declspec(noinline) void CategoryUI::GetWindowsWithMatchingID(EA::UTFWin::IWindow_s005c_3cb0* window, uint32_t id, IWindowPtrVec* out)
 {
-  if (window) {
-    ChildIter it, tmp;
-    window->GetChildBegin(&it);
-    if (it.mpLink != window->GetChildEnd(&tmp)->mpLink) {
-      do {
-        IWindowQI* node = (IWindowQI*)((char*)it.mpLink + gChildLinkOffset);
-        IWindow_s005c_3cb0* child = node ? node->QueryInterface(0xeeee8218) : 0;
-        if (child->GetCommandID() == id)
-          out->push_back(child);
-        GetWindowsWithMatchingID(child, id, out);
-        it.mpLink = it.mpLink->mpNext;
-      } while (it.mpLink != window->GetChildEnd(&tmp)->mpLink);
+    int t1030;
+    if ((int)window != 0) {
+        int x4;
+        int v_l4;
+        ((il2c_vc0_s005c4210*)window)->s51(((int)&x4));
+        int t1014 = (int)((il2c_vc1_s005c4210*)window)->s52(((int)&v_l4));
+        int t1017 = (int)x4;
+        if (t1017 != *(int*)t1014) {
+            do {
+                int x12;
+                int t1024 = t1017 + ((int)((int)(*(int*)g_01440aec)));
+                if (t1024 != 0) {
+                    t1030 = ((int)((il2c_vc2_s005c4210*)t1024)->s3((int)((-286359016))));
+                } else {
+                    t1030 = 0;
+                }
+                int t1033 = t1030;
+                il2c_vc3_s005c4210* __restrict rq1 = (il2c_vc3_s005c4210*)t1030;
+                *(int*)&(x12) = t1030;
+                if (((int)rq1->s7()) == (int)id) {
+                    int t1037 = *(int*)((char*)out + 4);
+                    if ((unsigned int)t1037 < (unsigned int)*(int*)((char*)out + 8)) {
+                        *(int*)((char*)out + 4) = (int)(((int)(t1037 + 4)));
+                        if (t1037 != 0) {
+                            *(int*)t1037 = t1030;
+                        }
+                    } else {
+                        ((C_00630b30_s005c4210*)out)->FUN_00630b30(t1037, (unsigned int)(((int)((int)&x12))));
+                        t1030 = (int)x12;
+                    }
+                }
+                ((SP::CategoryUI*)this)->GetWindowsWithMatchingID((EA::UTFWin::IWindow_s005c_3cb0 *)t1030, (unsigned int)id, (SP::IWindowPtrVec *)out);
+                il2c_vc4_s005c4210* __restrict rq2 = (il2c_vc4_s005c4210*)window;
+                *(int*)&(x4) = (int)(((int)(*(int*)x4)));
+                int t1053 = (int)window;
+                t1014 = (int)rq2->s52((int)(((int)((int)&v_l4))));
+                t1017 = (int)x4;
+            } while (t1017 != *(int*)t1014);
+        }
     }
-  }
 }
 }  // namespace SP
 

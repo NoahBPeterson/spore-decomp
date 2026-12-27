@@ -538,30 +538,55 @@ int32_t QueryStimulus(cStimulusContext* pContext, uint32_t nStimulusID)
     }
     return 0;
 }
+class cSPCreatureBase;
+cSPCreatureBase * ExtinguishTarget(cSPCreatureBase *);
 
+struct il2c_gm0_s00d998f0 { int m(); };
+typedef int (il2c_gm0_s00d998f0::*il2c_gp0_s00d998f0)();
+struct il2c_gm1_s00d998f0 { int m(); };
+typedef int (il2c_gm1_s00d998f0::*il2c_gp1_s00d998f0)();
+struct il2c_vc2_s00d998f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_gm3_s00d998f0 { int m(); };
+typedef int (il2c_gm3_s00d998f0::*il2c_gp3_s00d998f0)();
+extern "C" int __cdecl FUN_00f19200(...);
 // @ 0x00d998f0
 void* GetExtinguishAnchor(cSPCreatureBase* pCreature)
 {
-    if (pCreature != 0 && pCreature->mf38 > 0.0000152587890625f) {
-        if (pCreature->GetDamageState() != 2) {
-            cCreatureStatus* pStatus = pCreature->GetStatus();
-            if (pStatus == 0 || pStatus->mIsAlive) {
-                cCreatureOwner* pOwner = pCreature->GetOwner();
-                if (pOwner == 0)
-                    return pCreature;
-                if (!pOwner->IsUnavailable()) {
-                    void* pResolved = ResolveObject((void*)pCreature->GetOwner());
-                    if (pResolved == 0)
-                        return pCreature;
-                    cSPCreatureBase* pOther = ExtinguishTarget((cSPCreatureBase*)pResolved);
-                    if (pOther == 0)
-                        return 0;
-                    return &pOther->mB5a8;
+    int t1041;
+    if ((int)pCreature != 0) {
+        if (((float)(*(float*)((char*)pCreature + 56))) > (float)(1.5258789e-5f)) {
+            if (((int)((SP::cCombatant*)pCreature)->GetDamageState()) != 2) {
+                int t1010 = (int)(((il2c_gm0_s00d998f0*)pCreature)->*(*(il2c_gp0_s00d998f0*)&(*(int*)((char*)(((int)(*(int*)(char*)pCreature))) + 8))))();
+                if (t1010 == 0 || *(unsigned char*)((char*)t1010 + 117) != 0) {
+                    int t1016 = (int)(((il2c_gm1_s00d998f0*)pCreature)->*(*(il2c_gp1_s00d998f0*)&(*(int*)((char*)(((int)(*(int*)(char*)pCreature))) + 12))))();
+                    if (t1016 != 0) {
+                        if ((unsigned char)((int)((il2c_vc2_s00d998f0*)t1016)->s11()) != (unsigned char)0) {
+                            t1041 = 0;
+                            return (void*)t1041;
+                        }
+                        int t1028 = (int)(((il2c_gm3_s00d998f0*)pCreature)->*(*(il2c_gp3_s00d998f0*)&(*(int*)((char*)(((int)(*(int*)(char*)pCreature))) + 12))))();
+                        int t1031 = (int)FUN_00f19200(t1028);
+                        if (t1031 != 0) {
+                            int t1034 = (int)ExtinguishTarget((cSPCreatureBase *)t1031);
+                            if (t1034 == 0) {
+                                t1041 = 0;
+                                return (void*)t1041;
+                            }
+                            return (void*)((int)(((int)(t1034 + 1448))));
+                        }
+                    }
+                    return (void*)pCreature;
                 }
             }
         }
     }
-    return 0;
+    t1041 = 0;
+    return (void*)t1041;
 }
 
 // @ 0x00d99980

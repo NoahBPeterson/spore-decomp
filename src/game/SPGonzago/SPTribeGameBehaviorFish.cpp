@@ -1066,25 +1066,39 @@ void* SP::cTribeGameBehaviorFish::DeleteDtor(unsigned flags)
         operator delete[](this);
     return this;
 }
+unsigned char * SP_CopyCells(unsigned char *, unsigned char *, unsigned char *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct R_s00d72fd0 {
+    static unsigned char g_013ebb38[];
+    static unsigned char g_013f09b4[];
+};
 // @ 0x00d72fd0
 void SP::CellVector::reserve(unsigned n)
 {
-    int cap = (int)(mpCapacity - mpBegin) / 0x1c;
-    if (n > (unsigned)cap) {
-        byte* mem;
-        if (n == 0)
-            mem = 0;
-        else
-            mem = (byte*)operator new[](n * 0x1c, (const char*)0x013f09b4u, 0, 0,
-                                    (const char*)0x013ebb38u, 0xd1);
-        SP_CopyCells(mpBegin, mpEnd, mem);
-        if (mpBegin != 0 && *(int*)(mpBegin - 4) != 0)
-            operator delete[](mpBegin);
-        byte* oldBegin = mpBegin;
-        mpBegin = mem;
-        mpEnd = mem + ((mpEnd - oldBegin) / 0x1c) * 0x1c;
-        mpCapacity = mem + n * 0x1c;
+    int t1023;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 28)) {
+        if ((int)n != 0) {
+            int t1017 = ((int)n * 8) - (int)n;
+            int t1018 = t1017 + t1017;
+            int t1019 = t1018 + t1018;
+            int t1020 = (int)operator new[]((unsigned int)t1019, (char const *)((int)R_s00d72fd0::g_013f09b4), 0, 0, (char const *)((int)R_s00d72fd0::g_013ebb38), 209);
+            t1023 = t1020;
+        } else {
+            t1023 = 0;
+        }
+        SP_CopyCells((unsigned char *)((unsigned int)*(int*)t1004), (unsigned char *)((unsigned int)*(int*)((char*)t1004 + 4)), (unsigned char *)t1023);
+        int t1029 = *(int*)t1004;
+        if (t1029 != 0) {
+            if (*(int*)((char*)t1029 - 4) != 0) {
+                operator delete[]((void *)t1029);
+            }
+        }
+        int t1042 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 28;
+        *(int*)t1004 = t1023;
+        *(int*)((char*)t1004 + 4) = (t1023 + (((t1042 * 8) - t1042) * 4));
+        *(int*)((char*)t1004 + 8) = (t1023 + ((((int)n * 8) - (int)n) * 4));
     }
 }
 

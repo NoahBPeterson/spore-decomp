@@ -1149,39 +1149,60 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::sub_b1b0(void* p2, int p3, 
 void Simulator::cSpatialObject::sub_b210(void* p)
 { sub_b1b0(p, 0, p); }
 
+struct il2c_vc0_s00c8b220 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00c8b220 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc2_s00c8b220 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00c8b130_s00c8b220 { int FUN_00c8b130(unsigned int, unsigned int, unsigned int); };
 // @ 0x00c8b220
 bool Simulator::cSpatialObject::sub_b220(int param2, int id, char create, void** out)
 {
-    tEffectInfo* it = mEffects.pBegin;
-    tEffectInfo* end = mEffects.pEnd;
-    while (it != end && it->mId != id) it = (tEffectInfo*)((char*)it + 0x3c);
-
-    bool created = false;
-    void* found = 0;
-    if (create) {
-        if (it == end) {
-            found = CreateEffectInternal((void*)param2, 0, (void*)id, 1);
-            created = found != 0;
-        } else {
-            found = it->mpEffect;
-        }
-    } else if (it != end) {
-        if (it->mpEffect) {
-            char c = ((char(__thiscall*)(void*))(*(void***)it->mpEffect)[0x10 / 4])(it->mpEffect);
-            if (c || it->mFlag8) {
-                ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, 0);
-            }
-        }
-        if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd) {
-            FUN_00c88d10((char*)it + 0x3c, mEffects.pEnd, it);
-        }
-        mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
-        if (mEffects.pEnd->mpEffect) {
-            ((void(__thiscall*)(void*))(*(void***)mEffects.pEnd->mpEffect)[4 / 4])(mEffects.pEnd->mpEffect);
+    int t1006 = *(int*)((char*)this + 192);
+    int t1007 = *(int*)((char*)this + 196);
+    bool t1009 = false;
+    int t1010 = 0;
+    if (t1006 != t1007) {
+        while (*(int*)t1006 != (int)id && (t1006 = (int)(t1006 + 60), t1006 != t1007)) {
         }
     }
-    if (out) *out = found;
-    return created;
+    if (create != 0) {
+        if (t1006 == t1007) {
+            t1010 = ((int)((C_00c8b130_s00c8b220*)this)->FUN_00c8b130(param2, 0, id));
+            t1009 = (t1010 != 0);
+        } else {
+            t1010 = *(int*)((char*)t1006 + 56);
+        }
+    } else if (t1006 != t1007) {
+        int t1016 = *(int*)((char*)t1006 + 56);
+        if (t1016 != 0) {
+            int t1019 = (int)((il2c_vc0_s00c8b220*)t1016)->s4();
+            if ((unsigned char)t1019 != (unsigned char)0 || (unsigned char)*(unsigned char*)((char*)t1006 + 8) != (unsigned char)t1019) {
+                ((il2c_vc1_s00c8b220*)*(int*)((char*)t1006 + 56))->s3(0);
+            }
+        }
+        int t1029 = t1006 + 60;
+        int t1028 = *(int*)((char*)this + 196);
+        if ((unsigned int)t1029 < t1028) {
+            ((void(__cdecl*)(...))&FUN_00c88d10)(t1029, t1028, t1006);
+        }
+        *(int*)((char*)this + 196) += (-60);
+        int t1033 = *(volatile int*)((char*)this + 196);
+        int t1034 = *(int*)((char*)t1033 + 56);
+        if (t1034 != 0) {
+            ((il2c_vc2_s00c8b220*)t1034)->s1();
+        }
+    }
+    if ((int)out != 0) {
+        *(int*)(char*)out = t1010;
+    }
+    return t1009;
 }
 
 // @ 0x00c8b2e0
@@ -1280,78 +1301,239 @@ __declspec(noinline) void cSpatialObjectView::SetModel_926d0(void* model)
     ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)go, true);
 }
 
+extern "C" void __cdecl FUN_01186577(...);
+struct il2c_gm0_s00e92740 { int m(unsigned int); };
+typedef int (il2c_gm0_s00e92740::*il2c_gp0_s00e92740)(unsigned int);
+struct il2c_vc1_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47();
+};
+struct il2c_vc2_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc3_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc4_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual int s38();
+};
+struct il2c_vc5_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual int s34();
+};
+struct il2c_vc6_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+    virtual void s37(int);
+};
+struct il2c_vc7_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual int s40(int);
+};
+struct il2c_vc8_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc9_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39();
+};
+struct il2c_gm10_s00e92740 { void m(); };
+typedef void (il2c_gm10_s00e92740::*il2c_gp10_s00e92740)();
+struct il2c_vc11_s00e92740 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_gm12_s00e92740 { int m(); };
+typedef int (il2c_gm12_s00e92740::*il2c_gp12_s00e92740)();
+struct il2c_vc13_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(int);
+};
+struct il2c_vc14_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc15_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+};
+struct il2c_vc16_s00e92740 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+};
+extern "C" unsigned char g_013f94d4[];
 // @ 0x00e92740
 void cSpatialObjectView::MakeView_740(void* a, void* b, void* c, void* d)
 {
-    void* newObj = 0;
-    if (a != 0)
-        newObj = (void*)VC1(void*, a, 0xc, uint32_t, 0x1186577);
-
-    if (newObj != mpObject) {
-        if (newObj != 0)
-            VC0(void, newObj, 0xbc);
-        cSpatialObject* old = mpObject;
-        mpObject = (Simulator::cSpatialObject*)newObj;
-        if (old != 0)
-            VC0(void, old, 0xc0);
+    int t1013, t1035, t1038, t1041, t1042, t1043, t1044, t1047;
+    int t1121;
+    if ((int)a != 0) {
+        int t1010 = (int)(((il2c_gm0_s00e92740*)a)->*(*(il2c_gp0_s00e92740*)&(*(int*)((char*)(((int)(*(int*)(char*)a))) + 12))))((unsigned int)&FUN_01186577);
+        t1013 = t1010;
+    } else {
+        t1013 = 0;
     }
-    if (mpObject == 0)
-        return;
-
-    void* sub = (void*)VC0(void*, mpObject, 0xac);
-    bool doSet = false;
-    if (sub != 0) {
-        void* have = (void*)VC0(void*, mpObject, 0x98);
-        bool same = (*(uint32_t*)have == *(uint32_t*)d)
-                 && (*(uint32_t*)((char*)have + 4) == *(uint32_t*)((char*)d + 4))
-                 && (*(uint32_t*)((char*)have + 8) == *(uint32_t*)((char*)d + 8));
-        if (!same || VC0(bool, mpObject, 0x88)) {
-            VC1(void, mpObject, 0x94, void*, d);
-            if (VC1(bool, mpObject, 0xa0, void*, a)) {
-                void* s2 = (void*)VC0(void*, mpObject, 0xac);
-                if (s2 != 0) {
-                    bool vis = VC0(bool, mpObject, 0x9c);
-                    mbField30 = !vis;
-                    if (vis)
-                        SetModel_926d0(s2);
+    int t1014 = *(int*)&mpObject;
+    if (t1013 != t1014) {
+        if (t1013 != 0) {
+            ((il2c_vc1_s00e92740*)t1013)->s47();
+        }
+        *(int*)&mpObject = t1013;
+        if (t1014 != 0) {
+            ((il2c_vc2_s00e92740*)t1014)->s48();
+        }
+    }
+    int t1027 = *(int*)&mpObject;
+    if (t1027 != 0) {
+        int t1034 = ((int)((il2c_vc3_s00e92740*)t1027)->s43());
+        do {
+            if (t1034 == 0 || (t1035 = (int)mpObject, t1038 = (int)((il2c_vc4_s00e92740*)t1035)->s38(), t1041 = (int)(*(int*)t1038), !(t1041 == *(int*)(char*)c && (t1042 = (int)(*(int*)((char*)t1038 + 4)), (t1042 == *(int*)((char*)c + 4) && (t1043 = (int)(*(int*)((char*)t1038 + 8)), (t1043 == *(int*)((char*)c + 8) && (t1044 = (int)mpObject, t1047 = (int)((il2c_vc5_s00e92740*)t1044)->s34(), (unsigned char)t1047 == (unsigned char)0)))))))) {
+                ((il2c_vc6_s00e92740*)mpObject)->s37((int)c);
+                if ((unsigned char)((int)((il2c_vc7_s00e92740*)(int)mpObject)->s40((int)b)) != (unsigned char)0) {
+                    t1034 = ((int)((il2c_vc8_s00e92740*)mpObject)->s43());
+                    if (t1034 == 0) {
+                        break;
+                    }
+                    unsigned char t1075 = (unsigned char)((int)((unsigned char)((int)((il2c_vc9_s00e92740*)(int)mpObject)->s39())) == 0);
+                    mbField30 = (unsigned char)t1075;
+                    if (t1075 == 0) {
+                        ((Simulator::cSpatialObjectView*)this)->SetModel_926d0((void *)t1034);
+                    }
                 }
             }
-            doSet = true;
+            if (t1034 != 0) {
+                if (mField14 != 0) {
+                    *(int*)((char*)this + 24) = (int)(((int)(*(int*)((char*)t1034 + 76))));
+                    *(int*)((char*)this + 28) = (int)(((int)(*(int*)((char*)t1034 + 80))));
+                    *(int*)((char*)this + 32) = (int)(((int)(*(int*)((char*)t1034 + 84))));
+                } else {
+                    *(int*)((char*)this + 24) = (int)(((int)(*(int*)(char*)d)));
+                    *(int*)((char*)this + 28) = (int)(((int)(*(int*)((char*)d + 4))));
+                    *(int*)((char*)this + 32) = (int)(((int)(*(int*)((char*)d + 8))));
+                    *(int*)((char*)t1034 + 76) = (int)(((int)(*(int*)(char*)d)));
+                    *(int*)((char*)t1034 + 80) = (int)(((int)(*(int*)((char*)d + 4))));
+                    *(int*)((char*)t1034 + 84) = (int)(((int)(*(int*)((char*)d + 8))));
+                }
+                int t1090 = *(int*)((char*)t1034 + 100);
+                if ((int)a != t1090) {
+                    if ((int)a != 0) {
+                        (((il2c_gm10_s00e92740*)a)->*(*(il2c_gp10_s00e92740*)&(*(int*)((char*)(((int)(*(int*)(char*)a)))))))();
+                    }
+                    *(int*)((char*)t1034 + 100) = (int)a;
+                    if (t1090 != 0) {
+                        ((il2c_vc11_s00e92740*)t1090)->s1();
+                    }
+                }
+                *(int*)((char*)t1034 + 96) = (int)(((il2c_gm12_s00e92740*)a)->*(*(il2c_gp12_s00e92740*)&(*(int*)((char*)(((int)(*(int*)(char*)a))) + 32))))();
+                ((il2c_vc13_s00e92740*)mpObject)->s35(0);
+                mbField31 = 0;
+            }
+        } while (0);
+        int t1115 = *(int*)&mpObject;
+        if (t1115 != 0) {
+            t1121 = ((int)((il2c_vc14_s00e92740*)t1115)->s46((int)g_013f94d4));
+        } else {
+            t1121 = 0;
         }
-    }
-
-    if (doSet) {
-        if (mField14) {
-            *(Vector3*)((char*)this + 0x18) = *(Vector3*)((char*)sub + 0x4c);
-        }
-        else {
-            *(Vector3*)((char*)this + 0x18) = *(Vector3*)c;
-            *(Vector3*)((char*)sub + 0x4c) = *(Vector3*)c;
-        }
-        void* oldc = *(void**)((char*)sub + 0x64);
-        if (a != oldc) {
-            if (a != 0)
-                (*(void(__thiscall**)(void*))a)(a);
-            *(void**)((char*)sub + 0x64) = a;
-            if (oldc != 0)
-                (*(void(__thiscall**)(void*, int))(*(void**)oldc))(oldc, 0);
-        }
-        *(uint32_t*)((char*)sub + 0x60) = VC0(uint32_t, a, 0x20);
-        VC1(void, mpObject, 0x8c, int, 0);
-        mbField31 = 0;
-    }
-
-    {
-        void* v = 0;
-        if (mpObject != 0)
-            v = (void*)VC1(void*, mpObject, 0xb8, uint32_t, 0x13f94d4);
-        void* oldv = mpObjectCombatant;
-        if (v != oldv) {
-            if (v != 0)
-                VC0(void, v, 0x60);
-            mpObjectCombatant = v;
-            if (oldv != 0)
-                VC0(void, oldv, 0x64);
+        int t1122 = *(int*)&mpObjectCombatant;
+        if (t1121 != t1122) {
+            if (t1121 != 0) {
+                ((il2c_vc15_s00e92740*)t1121)->s24();
+            }
+            *(int*)&mpObjectCombatant = t1121;
+            if (t1122 != 0) {
+                ((il2c_vc16_s00e92740*)t1122)->s25();
+            }
         }
     }
 }

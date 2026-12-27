@@ -236,34 +236,62 @@ void FUN_006be6e0(uint32* first, uint32* last)
         *end = value;
     }
 }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
 // @ 0x006be730
 void* FUN_006be730(uint32** a, uint32** b, uint32** c)
 {
-    uint32 u1 = *(uint32*)((char*)*a + 0x10), v1 = *(uint32*)((char*)*a + 0x14);
-    uint32 u2 = *(uint32*)((char*)*b + 0x10), v2 = *(uint32*)((char*)*b + 0x14);
-    uint32 u3, v3;
-    if (!(v2 < v1) && !(v2 <= v1 && u2 <= u1)) {
-        u3 = *(uint32*)((char*)*c + 0x10);
-        v3 = *(uint32*)((char*)*c + 0x14);
-        if (v2 <= v3 && (v2 < v3 || u2 < u3))
-            return b;
-        if (v1 <= v3 && (v1 < v3 || u1 < u3))
-            return c;
-        return a;
-    }
-    u3 = *(uint32*)((char*)*c + 0x10);
-    v3 = *(uint32*)((char*)*c + 0x14);
-    if (v3 < v1 || (v3 <= v1 && u3 <= u1)) {
-        if (v2 <= v3) {
-            if (v2 < v3)
-                return c;
-            if (u2 < u3)
-                return c;
+    int t1001 = *(int*)(char*)a;
+    int t1002 = (int)b;
+    int t1003 = *(int*)t1002;
+    int t1005 = *(int*)((char*)t1001 + 16);
+    int t1006 = *(int*)((char*)t1001 + 20);
+    int t1008 = *(int*)((char*)t1003 + 16);
+    int t1009 = *(int*)((char*)t1003 + 20);
+    if ((unsigned int)t1006 <= t1009) {
+        if ((unsigned int)t1006 < (unsigned int)t1009 || (unsigned int)t1005 < t1008) {
+            int t1013 = *(int*)(char*)c;
+            int t1014 = *(int*)((char*)t1013 + 16);
+            int t1015 = *(int*)((char*)t1013 + 20);
+            if ((unsigned int)t1009 <= t1015) {
+                if ((unsigned int)t1009 < t1015) {
+                    return (void*)t1002;
+                }
+                if ((unsigned int)t1008 < t1014) {
+                    return (void*)t1002;
+                }
+            }
+            if ((unsigned int)t1006 <= t1015) {
+                if ((unsigned int)t1006 < (unsigned int)t1015 || (unsigned int)t1005 < t1014) {
+                    return (void*)c;
+                }
+            }
+            return (void*)a;
         }
-        return b;
     }
-    return a;
+    t1002 = (int)c;
+    int t1026 = *(int*)t1002;
+    int t1027 = *(int*)((char*)t1026 + 16);
+    int t1028 = *(int*)((char*)t1026 + 20);
+    if ((unsigned int)t1006 <= t1028) {
+        if ((unsigned int)t1006 < t1028) {
+            return (void*)a;
+        }
+        if ((unsigned int)t1005 < t1027) {
+            return (void*)a;
+        }
+    }
+    if ((unsigned int)t1009 <= t1028) {
+        if ((unsigned int)t1009 < t1028) {
+            return (void*)t1002;
+        }
+        if ((unsigned int)t1008 < t1027) {
+            return (void*)t1002;
+        }
+    }
+    t1002 = (int)b;
+    return (void*)t1002;
 }
 
 // @ 0x006be7c0
@@ -279,11 +307,41 @@ void FUN_006be7c0(uint32* a, int first, int last, uint32 value)
     a[last] = value;
 }
 
+struct il2c_vc0_s006be820 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
 // @ 0x006be820
 uint32* HT::eraseNode(uint32* out, uint32 node, uint32* buckets)
 {
-    // TODO(partial).
-    return out;
+    int t1011;
+    int t1001 = *(int*)((char*)node + 40);
+    int t1008 = (int)this;
+    *(int*)((char*)out + 4) = (int)buckets;
+    *(int*)(char*)out = t1001;
+    if (t1001 == 0) {
+        do {
+            *(int*)((char*)out + 4) += 4;
+            t1011 = *(int*)((char*)(((int)(*(volatile int*)((char*)out + 4)))));
+            *(int*)(char*)out = t1011;
+        } while (t1011 == 0);
+    }
+    int t1012 = *(int*)(char*)buckets;
+    if (t1012 == (int)node) {
+        *(int*)(char*)buckets = (int)(((int)(*(int*)((char*)t1012 + 40))));
+    } else {
+        int t1014 = *(int*)((char*)t1012 + 40);
+        if (t1014 != (int)node) {
+            do {
+                t1012 = t1014;
+                t1014 = *(int*)((char*)t1014 + 40);
+            } while (t1014 != (int)node);
+        }
+        *(int*)((char*)t1012 + 40) = (int)(((int)(*(int*)((char*)t1014 + 40))));
+    }
+    ((il2c_vc0_s006be820*)mAllocator)->s3((int)node, 48);
+    mnElementCount -= 1;
+    return (uint32*)out;
 }
 
 // @ 0x006be890

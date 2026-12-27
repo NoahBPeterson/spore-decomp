@@ -3243,43 +3243,55 @@ public:
 cSPToolManagerImpl::~cSPToolManagerImpl()
 {
 }
+namespace SP { rw::math::fpu::Matrix33Template<float, 0> & QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0> &, rw::math::fpu::QuaternionTemplate<float, 0> const &); }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const *, unsigned int, unsigned int *); }
 
+struct il2c_vc0_s0104f850 {
+    virtual void s0();
+};
+struct il2c_vc1_s0104f850 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s0104f850 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00645ed0_s0104f850 { void FUN_00645ed0(unsigned int, unsigned int); };
+struct C_00b6ff20_s0104f850 { int FUN_00b6ff20(unsigned int); };
+struct C_0104c510_s0104f850 { void FUN_0104c510(unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x0104f850
 CPropertyList* CStrategyMap::Find(uint32_t nID)
 {
-    void* pIter[2];
-    pIter[0] = 0;
-    pIter[1] = 0;
-    uint32_t key = nID;
-    ((void(__thiscall*)(void*, void**, uint32_t*))FUN_00645ed0)(
-        &this->mHash_038, pIter, &key);
-
-    if (pIter[0] != ((void**)this->mpBuckets_03c)[this->mBucketCount_040])
-        return (CPropertyList*)*(void**)((char*)pIter[0] + 4);
-
-    void* pValue = 0;
-    void* pCreated = ((void*(__stdcall*)(uint32_t, void**, uint32_t, uint32_t))
-        FUN_00920090)(nID, &pValue, 0, 0);
-    ((void(__thiscall*)(void*))FUN_0104c510)(pCreated);
-
-    if (pValue == 0)
-        return 0;
-
-    uint32_t pairKey = nID;
-    void** pSlot = (void**)
-        ((void*(__thiscall*)(void*, uint32_t*))FUN_00b6ff20)(
-            &this->mHash_038, &pairKey);
-
-    void* pOld = *pSlot;
-    if (pValue != pOld)
-    {
-        ((void(__thiscall*)(void*))(*(void***)pValue)[0])(pValue);
-        *pSlot = pValue;
-        if (pOld != 0)
-            ((void(__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
+    int x4;
+    int v_l8[2];
+    int t1001 = (int)nID;
+    int t1004 = (int)this + 56;
+    *(int*)&(x4) = t1001;
+    ((C_00645ed0_s0104f850*)t1004)->FUN_00645ed0((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)((int)&x4))));
+    int t1013 = (v_l8[0]);
+    if (t1013 != *(int*)((char*)(((int)(*(int*)((char*)t1004 + 4)))) + (((int)(*(int*)((char*)t1004 + 8))))*4)) {
+        return (CPropertyList*)*(int*)((char*)t1013 + 4);
     }
-    ((void(__thiscall*)(void*))(*(void***)pValue)[1])(pValue);
-    return (CPropertyList*)pValue;
+    *(int*)&(x4) = 0;
+    ((C_0104c510_s0104f850*)((int)((int(__cdecl*)(...))&FUN_00920090)()))->FUN_0104c510(t1001, (unsigned int)(((int)((int)&x4))), 0, 0);
+    int t1026 = (int)x4;
+    if (t1026 != 0) {
+        *(int*)&(x4) = t1001;
+        int t1032 = ((int)((C_00b6ff20_s0104f850*)t1004)->FUN_00b6ff20((unsigned int)(((int)((int)&x4)))));
+        int t1033 = *(int*)t1032;
+        if (t1026 != t1033) {
+            ((il2c_vc0_s0104f850*)t1026)->s0();
+            *(int*)t1032 = t1026;
+            if (t1033 != 0) {
+                ((il2c_vc1_s0104f850*)t1033)->s1();
+            }
+        }
+        ((il2c_vc2_s0104f850*)t1026)->s1();
+        return (CPropertyList*)t1026;
+    }
+    return (CPropertyList*)0;
 }
 
 // @ 0x0104f930
@@ -3820,64 +3832,143 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
   return flag;
 }
 
+struct il2c_vc0_s01050640 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct il2c_vc3_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc4_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc5_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc6_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc7_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual float s13();
+};
+struct il2c_vc8_s01050640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc9_s01050640 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int);
+};
+struct il2c_vc10_s01050640 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc11_s01050640 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00434040_s01050640 { void FUN_00434040(); };
+struct C_00a1ad60_s01050640 { int FUN_00a1ad60(); };
+struct C_00ad7ec0_s01050640 { void FUN_00ad7ec0(unsigned int); };
+extern "C" int __cdecl FUN_00ffbe50(...);
+struct C_0104fcd0_s01050640 { int FUN_0104fcd0(unsigned int); };
+struct il2c_sm3_s01050640 { int m[3]; };
 // @ 0x01050640
 int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_0070* self)
 {
-  if (!self->m30)
-    return 0;
-  int local64[5];
-  if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)((int)self->m30), 0x306c86ef, (unsigned int*)local64))
-    return 0;
-
-  void* src = 0;
-  void* effects = (IEffectsManager*)SP::EffectsManager();
-  if (src) {
-    src = 0;
-    ((void(__thiscall*)(void*))VT(src, 4))(src);
-  }
-  if (!((char(__thiscall*)(void*, int, int, void**))VT(effects, 0x2c))
-          (effects, local64[0], 0, &src))
-    return 0;
-
-  ((void(__thiscall*)(void*, int, void*))VT(src, 0x4c))(src, 1, self->m0c_sub);
-
-  Msg msg;
-  msg.ctor();                                       // 0x00434040
-
-  void* m114 = self->m114.mpObject;
-  void* quat = ((void*(__thiscall*)(void*))VT(m114, 0x30))(m114);
-  SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)&msg.m1c[0], *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(int)quat);
-  msg.m10 = (ushort)(msg.m10 | 2);
-  msg.m12 = (short)(msg.m12 + 1);
-
-  int* v3 = (int*)((int*(__thiscall*)(void*))VT(m114, 0x2c))(m114);
-  msg.m14 = v3[0];
-  msg.m18 = v3[1];
-  msg.m04 = (float)v3[2];
-  msg.m10 = (ushort)(msg.m10 | 4);
-  msg.m12 = (short)(msg.m12 + 1);
-
-  ((void(__thiscall*)(void*, Msg*))VT(src, 0x18))(src, &msg);
-
-  float fMsgValue = 1.0f;
-  if (m114 &&
-      ((int(__thiscall*)(void*, uint))VT(m114, 0xb8))(m114, 0xb033b403) != 0) {
-    cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-    int* inv = ((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
-    void* ph = inv ? ((cInventory*)inv)->m34 : 0;
-    fMsgValue = ((float(__thiscall*)(void*))VT(ph, 0x34))(ph);
-  }
-  msg.m0e = (ushort)(msg.m0e + 1);
-  msg.m04 = fMsgValue;
-  ((void(__thiscall*)(void*, Msg*))VT(src, 0x18))(src, &msg);
-  ((void(__thiscall*)(void*, int))VT(src, 8))(src, 0);
-
-  int local1c = 0;
-  FUN_0104fcd0(&local1c);
-  PtrField_assign(&self->m114);
-  if (local1c)
-    ((void(__thiscall*)(void*))VT((void*)local1c, 4))((void*)local1c);
-  return (int*)local1c;
+    int x4;
+    int v_l56[14];
+    int v_l100[2];
+    int t1027;
+    int v_l92[9];
+    int t1063;
+    int t1064;
+    int t1066;
+    int t1002 = *(int*)((char*)self + 48);
+    (v_l100[1]) = (int)this;
+    if (t1002 != 0) {
+        if ((unsigned char)(((int)SP::GetPropertyAsKeyInstance((SP::cPropertyList const *)t1002, 812418799, (unsigned int *)(((int)((int)&v_l100)))))) != 0) {
+            *(int*)&(x4) = 0;
+            int t1013 = ((int)SP::EffectsManager());
+            if ((int)x4 != 0) {
+                int r1012 = (int)x4;
+                *(int*)&(x4) = 0;
+                if (r1012 != 0) {
+                    ((il2c_vc0_s01050640*)r1012)->s1();
+                }
+            }
+            if ((unsigned char)(((int)((il2c_vc1_s01050640*)t1013)->s11((int)(((int)((v_l100[0])))), 0, (int)(((int)((int)&x4)))))) != 0) {
+                t1027 = (int)x4;
+                int ab1 = (int)((int)self + 12); int& ar1 = ab1;
+                ((il2c_vc2_s01050640*)t1027)->s19(1, (int)ar1);
+                ((C_00434040_s01050640*)(((int)((int)&v_l56))))->FUN_00434040();
+                int t1042 = (int)self + 276;
+                int t1043 = (int)((il2c_vc3_s01050640*)(((int)(*(int*)((char*)self + 276)))))->s12();
+                int t1047 = (int)&SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)(((int)((int)&v_l92))), *(rw::math::fpu::QuaternionTemplate<float, 0> const*)t1043);
+                memcpy((void*)(((int)((int)&v_l56[5]))), (const void*)(t1047), 36);
+                *(unsigned short*)&v_l56[0] = (unsigned short)((unsigned short)((v_l56[0])) | 2);
+                *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l56 + 2)) + 1);
+                *(il2c_sm3_s01050640*)((char*)&v_l56 + 4) = *(il2c_sm3_s01050640*)((char*)((int)((il2c_vc4_s01050640*)*(int*)t1042)->s11()) + 0);
+                *(unsigned short*)&v_l56[0] = (unsigned short)((unsigned short)((v_l56[0])) | 4);
+                *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l56 + 2)) + 1);
+                ((il2c_vc5_s01050640*)x4)->s6((int)(((int)((int)&v_l56))));
+                int t1073 = *(int*)t1042;
+                float v_l104 = (1.0f);
+                if (t1073 != 0) {
+                    if (((int)((il2c_vc6_s01050640*)t1073)->s46((int)((-1338788861)))) != 0) {
+                        v_l104 = ((float)((il2c_vc7_s01050640*)(((int)(((int)((C_00a1ad60_s01050640*)FUN_00ffbe50())->FUN_00a1ad60()) + 52))))->s13());
+                    }
+                }
+                *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)((*(unsigned short*)((char*)&v_l56 + 2)) + 1);
+                (*(float*)&v_l56[4]) = v_l104;
+                ((il2c_vc8_s01050640*)x4)->s6((int)(((int)((int)&v_l56))));
+                ((il2c_vc9_s01050640*)x4)->s2(0);
+                ((C_00ad7ec0_s01050640*)((int)((C_0104fcd0_s01050640*)(((int)(((int)((v_l100[1]))) + 88))))->FUN_0104fcd0((unsigned int)(((int)((int)&x4))))))->FUN_00ad7ec0(t1042);
+                int t1118 = (int)x4;
+                if ((int)x4 != 0) {
+                    ((il2c_vc10_s01050640*)x4)->s1();
+                }
+                return (int*)t1118;
+            }
+            t1027 = (int)x4;
+            if (t1027 != 0) {
+                ((il2c_vc11_s01050640*)t1027)->s1();
+            }
+        }
+    }
+    return (int*)0;
 }
 
 // @ 0x01050850

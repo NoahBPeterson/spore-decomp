@@ -2915,41 +2915,60 @@ FixedHashtableAllocator* FixedHashtableAllocator::CopyFrom(const FixedHashtableA
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00a65b10 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
 // @ 0x00a65b10
 namespace EA { namespace Audio { namespace Eapd {
 InstanceMapIter* InstanceHashTable::EraseNode(InstanceMapIter* out, InstanceMapNode* node, InstanceMapNode** bucket)
 {
-    InstanceMapNode* next = node->mpNext;
-    out->mpBucket = bucket;
-    out->mpNode = next;
-    while (next == 0) {
-        ++out->mpBucket;
-        next = *out->mpBucket;
-        out->mpNode = next;
+    int t1011;
+    int t1000 = (int)node;
+    int t1001 = *(int*)((char*)t1000 + 20);
+    int t1003 = (int)bucket;
+    int t1005 = (int)out;
+    *(int*)((char*)t1005 + 4) = t1003;
+    *(int*)t1005 = t1001;
+    if (t1001 == 0) {
+        do {
+            *(int*)((char*)t1005 + 4) += 4;
+            int* lq1 = (int*)((char*)t1005 + 4);
+            t1011 = *(int*)*lq1;
+            *(int*)t1005 = t1011;
+        } while (t1011 == 0);
     }
-    InstanceMapNode* prev = *bucket;
-    if (prev == node) {
-        *bucket = prev->mpNext;
+    int t1012 = *(int*)t1003;
+    if (t1012 == t1000) {
+        *(int*)t1003 = *(int*)((char*)t1012 + 20);
     } else {
-        InstanceMapNode* cur = prev->mpNext;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->mpNext;
+        int t1014 = *(int*)((char*)t1012 + 20);
+        if (t1014 != t1000) {
+            do {
+                t1012 = t1014;
+                t1014 = *(int*)((char*)t1014 + 20);
+            } while (t1014 != t1000);
         }
-        prev->mpNext = cur->mpNext;
+        *(int*)((char*)t1012 + 20) = *(int*)((char*)t1014 + 20);
     }
-    if (node != mAlloc.mpBucketBuffer) {
-        --mAlloc.mnCurrentSize;
-        if (node >= mAlloc.mpPoolBegin && node < mAlloc.mpPoolEnd) {
-            node->mFreeNode.mpNext = mAlloc.mpHead;
-            mAlloc.mpHead = &node->mFreeNode;
-            --mnElementCount;
-            return out;
+    int t1016 = (-1);
+    if (t1000 != *(int*)((char*)this + 80)) {
+        *(int*)((char*)this + 68) += t1016;
+        if ((unsigned int)t1000 >= (unsigned int)*(int*)((char*)this + 56)) {
+            if ((unsigned int)t1000 < (unsigned int)*(int*)((char*)this + 60)) {
+                *(int*)t1000 = *(int*)((char*)this + 64);
+                *(int*)((char*)this + 64) = t1000;
+                _ReadWriteBarrier();
+                mnElementCount += t1016;
+                return (InstanceMapIter*)t1005;
+            }
         }
-        mAlloc.mOverflowAllocator.Free(node);
+        ((il2c_vc0_s00a65b10*)(((int)this + 40)))->s3(t1000);
     }
-    --mnElementCount;
-    return out;
+    mnElementCount += t1016;
+    return (InstanceMapIter*)t1005;
 }
 }}}  // namespace EA::Audio::Eapd
 

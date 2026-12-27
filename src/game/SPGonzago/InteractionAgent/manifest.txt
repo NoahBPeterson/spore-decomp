@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?reserve@?$vector_s0047_3e40@UElem16@@$03@@QAEXI@Z  004744d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@Vec16@@QAEXI@Z  004751a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@Vec32@@QAEXI@Z  00475260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  _UninitCopy12_00475ef0  00475ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@Str8@@QAEXI@Z  00478930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??4RefPtr@@QAEAAU0@PAUCounted_s0047_8930@@@Z  00478db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00478e00@D_00478e00@@QAEXHHH@Z  00478e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

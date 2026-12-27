@@ -4339,10 +4339,103 @@ void cGetAssetFeedTransaction::Dtor()
     }
     vtbl = kBaseVtbl;
 }
+struct RetailHTTPRequest;
+namespace EA { namespace Internet { bool CreateHTTPGetRequest(char const *, void *, RetailHTTPRequest **); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct FixedString512;
+struct FixedString512 { FixedString512 & assign(char const *, char const *); };
 
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s00617b10 {
+    __forceinline int il2c_release4_s00617b10() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s00617b10();
+};
+struct il2c_vc1_s00617b10 {
+    __forceinline int il2c_release4_s00617b10() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc1_s00617b10();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" unsigned char g_013f3d78[];
+extern "C" unsigned char g_013fc670[];
+extern "C" unsigned char g_015206f0[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct C_0060d210_s00617b10 { void FUN_0060d210(); };
+struct C_0093c430_s00617b10 { int FUN_0093c430(); };
+struct C_00944660_s00617b10 { int FUN_00944660(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00617b10
 bool cFeedGetTx::ConstructRequestA(HTTPRequest** ppOut)
-{ return BuildGetRequest(this, 0x539f69d, ppOut); }
+{
+    int t1017, t1046;
+    if (((int)(*(int*)((char*)this + 8))) != *(int*)((char*)this + 12)) {
+        int v_l16[4];
+        (v_l16[0]) = (int)g_01667bac;
+        (v_l16[1]) = (int)g_01667bac;
+        (v_l16[2]) = (int)g_01667bad;
+        MapLookup(87684765, (String8*)(((int)((int)&v_l16))));
+        int v_l24 = 0;
+        int t1010 = (int)operator new[](8, (char const *)g_013f3d78, 0, 0, (char const *)0, 0);
+        if (t1010 != 0) {
+            t1017 = ((int)((C_0093c430_s00617b10*)t1010)->FUN_0093c430());
+        } else {
+            t1017 = 0;
+        }
+        if ((int)v_l24 != 0) {
+            il2c_vc0_s00617b10* __restrict rq1 = (il2c_vc0_s00617b10*)v_l24;
+            v_l24 = 0;
+            rq1->il2c_release4_s00617b10();
+        }
+        if ((unsigned char)(int)EA::Internet::CreateHTTPGetRequest((char const *)(((int)((v_l16[0])))), (void *)t1017, (RetailHTTPRequest **)((unsigned int)&v_l24)) != 0) {
+            int t1038 = *(int*)((char*)this + 8);
+            if ((unsigned char)((int)((C_00944660_s00617b10*)v_l24)->FUN_00944660((unsigned int)g_013fc670, (unsigned int)t1038)) != (unsigned char)0) {
+                *(int*)((char*)v_l24 + 3476) = (int)g_015206f0;
+                _InterlockedIncrement((long volatile*)((v_l24 + 4)));
+                *(int*)(char*)ppOut = (int)v_l24;
+                ((C_0060d210_s00617b10*)&v_l24)->FUN_0060d210();
+                int t1055 = (v_l16[0]);
+                if ((((int)((v_l16[2]))) - t1055) > 1) {
+                    if (t1055 != 0) {
+                        operator delete[]((void *)t1055);
+                    }
+                }
+                return true;
+            }
+        }
+        if ((int)v_l24 != 0) {
+            ((il2c_vc1_s00617b10*)v_l24)->il2c_release4_s00617b10();
+        }
+        int t1077 = (v_l16[0]);
+        if ((((int)((v_l16[2]))) - t1077) > 1) {
+            if (t1077 != 0) {
+                operator delete[]((void *)t1077);
+            }
+        }
+    }
+    return false;
+}
 
 // @ 0x00617c90
 bool cFeedGetTx::ConstructRequestB(HTTPRequest** ppOut)
@@ -5585,28 +5678,39 @@ void quick_sort_impl(unsigned int* first, unsigned int* last, int kRecursionCoun
 }
 }}  // namespace SP::Pollen
 
+struct il2c_A_s0061bc50 { int x; };
+inline bool operator==(const il2c_A_s0061bc50& a, const il2c_A_s0061bc50& b) { return &a == &b; }
+struct il2c_V_s0061bc50 { int p[3]; il2c_A_s0061bc50 a; };
+template<class T> __forceinline void il2c_swap_s0061bc50(T& a, T& b) { T x = a; a = b; b = x; }
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x0061bc50
 namespace SP { namespace Pollen {
 void FixedString8::swap(FixedString8& x)
 {
-  if ((char*)this + 0xc == (char*)&x + 0xc) {
-    char* p0 = mpBegin;
-    mpBegin = x.mpBegin;
-    x.mpBegin = p0;
-    char* p1 = mpEnd;
-    mpEnd = x.mpEnd;
-    x.mpEnd = p1;
-    char* p2 = mpCapacity;
-    mpCapacity = x.mpCapacity;
-    x.mpCapacity = p2;
-    return;
-  }
-  FixedString8 tmp(*this);
-  if (&x != this) assign(x.mpBegin, x.mpEnd);
-  if (&tmp != &x) x.assign(tmp.mpBegin, tmp.mpEnd);
-  if ((tmp.mpCapacity - tmp.mpBegin) > 1 && tmp.mpBegin &&
-      tmp.mpBegin != (char*)tmp.mAllocator.mpPoolBegin)
-    operator delete[](tmp.mpBegin);
+    int t1008, t1009, t1012;
+    int v_l20[5];
+    if (((il2c_V_s0061bc50*)this)->a == ((il2c_V_s0061bc50*)&x)->a) {
+        il2c_swap_s0061bc50(*(int*)&mpBegin, *(int*)((char*)((int)((int)&x))));
+        il2c_swap_s0061bc50(*(int*)&mpEnd, *(int*)((char*)((int)((int)&x)) + 4));
+        il2c_swap_s0061bc50(*(int*)&mpCapacity, *(int*)((char*)((int)((int)&x)) + 8));
+        return;
+    }
+    ((SP::Pollen::string8N*)&v_l20)->SP::Pollen::string8N::string8N(*(SP::Pollen::string8N const*)this);
+    if ((int)((int)&x) != (int)this) {
+        int t1021 = (int)this;
+        ((FixedString512*)t1021)->assign((char const *)(((int)(*(int*)((char*)((int)((int)&x)))))), (char const *)((unsigned int)*(int*)((char*)((int)((int)&x)) + 4)));
+    }
+    int t1025 = (v_l20[0]);
+    if (((int)((int)&v_l20)) != (int)((int)&x)) {
+        ((FixedString512*)(int)((int)&x))->assign((char const *)t1025, (char const *)(((int)((v_l20[1])))));
+    }
+    if ((((int)((v_l20[2]))) - t1025) > 1) {
+        if (t1025 != 0) {
+            if (t1025 != (v_l20[4])) {
+                operator delete[]((void *)t1025);
+            }
+        }
+    }
 }
 }}  // namespace SP::Pollen
 
@@ -6093,31 +6197,54 @@ void SP::Pollen::FeedDescriptionVector::DoAssign(FeedReverseIterator first, Feed
   }
 }
 
+struct C_0060e910_s0061c760 { void FUN_0060e910(unsigned int, unsigned int); };
+struct C_0061c220_s0061c760 { int FUN_0061c220(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x0061c760
 namespace SP { namespace Pollen {
 void FDVec::Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int)
 {
-  unsigned n = (unsigned)(last - first);
-  if (n > (unsigned)(mpCapacity - mpBegin)) {
-    FeedDescription_s0061_c350* nb = AllocCopy(n, first, last);
-    DestroyAndFree(this);
-    mpEnd = nb + n;
-    mpCapacity = nb + n;
-    mpBegin = nb;
-    return;
-  }
-  unsigned sz = (unsigned)(mpEnd - mpBegin);
-  if (n <= sz) {
-    FeedDescription_s0061_c350* ne = FUN_0060ee50(first, last, mpBegin);
-    DestructRange(ne, mpEnd);
-    mpEnd = ne;
-    return;
-  }
-  FeedDescription_s0061_c350* mid = first + sz;
-  FUN_0060ee50(first, mid, mpBegin);
-  FeedDescription_s0061_c350* res;
-  FUN_00619610(&res, mid, last, mpEnd, last);
-  mpEnd = res;
+    int t1082;
+    int t1005 = (int)this;
+    int t1007 = *(int*)t1005;
+    int t1018 = ((int)last - (int)first) / 112;
+    if ((unsigned int)t1018 > (unsigned int)((*(int*)((char*)t1005 + 8) - t1007) / 112)) {
+        int t1030 = (int)((C_0061c220_s0061c760*)t1005)->FUN_0061c220((unsigned int)t1018, (unsigned int)first, (unsigned int)last);
+        int t1033 = *(int*)((char*)t1005 + 4);
+        int t1034 = *(int*)t1005;
+        *(int*)&(last) = t1030;
+        if ((unsigned int)t1034 < t1033) {
+            do {
+                ((SP::Feed::FeedDescription*)t1034)->SP::Feed::FeedDescription::~FeedDescription();
+                t1034 = t1034 + 112;
+            } while ((unsigned int)t1034 < t1033);
+        }
+        int t1039 = *(int*)t1005;
+        if (t1039 != 0) {
+            if (*(int*)((char*)t1039 - 4) != 0) {
+                operator delete[]((void *)t1039);
+            }
+        }
+        int t1045 = (t1018 * 112) + (int)last;
+        *(int*)((char*)t1005 + 4) = t1045;
+        *(int*)((char*)t1005 + 8) = t1045;
+        *(int*)t1005 = (int)last;
+        return;
+    }
+    int t1059 = (*(int*)((char*)t1005 + 4) - t1007) / 112;
+    if ((unsigned int)t1018 <= t1059) {
+        int t1061 = (int)((int(__cdecl*)(...))&FUN_0060ee50)(first, last, t1007);
+        ((C_0060e910_s0061c760*)t1005)->FUN_0060e910(t1061, (unsigned int)*(int*)((char*)t1005 + 4));
+        *(int*)((char*)t1005 + 4) = t1061;
+        return;
+    }
+    int t1076 = ((t1059 * 112) + (int)first);
+    ((int(__cdecl*)(...))&FUN_0060ee50)(first, t1076, t1007);
+    int t1080 = (int)last;
+    int t1081 = *(int*)((char*)t1005 + 4);
+    int t1083 = (int)&last;
+    ((void(__cdecl*)(...))&FUN_00619610)(t1083, t1076, (unsigned int)(((int)((int)*(volatile int*)&(last)))), t1081, t1080);
+    *(int*)((char*)t1005 + 4) = (int)last;
 }
 }}  // namespace SP::Pollen
 

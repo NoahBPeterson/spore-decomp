@@ -3,6 +3,7 @@
 // eastl::deque instantiations it holds (SP/InteractionDeques.h).  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/InteractionDeques.h"
 #include "SP/cInteraction.h"
@@ -345,6 +346,11 @@ void deque<basic_string<char, allocator>, allocator, 16>::clear()
 }
 
 }  // namespace eastl
+struct IdRange;
+struct IdEntry;
+void EmitRanges(IdRange const *, bool, int *, IdEntry **, int *);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
 
 namespace SP {
 
@@ -394,31 +400,47 @@ struct Slotted {
 // @ 0x00ab3250
 extern "C" int __cdecl FUN_00ab3250(void* unused, Slotted* self, Entry16* out, int max)
 {
-    int n = 0;
-    EmitRanges((unsigned int *)self->mSub, 0, &n, (unsigned int **)&out, &max);
-    int lo = self->mA0;
-    int hi = self->mA1;
-    if ((lo & hi) != -1) {
-        ++n;
-        if (max > 0) {
-            out->mLo = lo;
-            out->mHi = hi;
-            out->mType = 5;
-            ++out;
-            --max;
+    int v_l4;
+    int t1005 = (int)&out;
+    int t1004 = (int)&max;
+    int t1006 = (int)&v_l4;
+    int t1007 = (int)self + 240;
+    v_l4 = 0;
+    EmitRanges((IdRange const *)t1007, false, (int *)t1006, (IdEntry **)t1005, (int *)t1004);
+    t1004 = *(volatile int*)((char*)self + 312);
+    t1005 = *(int*)((char*)self + 316);
+    t1006 = t1004;
+    t1007 = t1006 & t1005;
+    t1006 = 5;
+    if (t1007 != (-1)) {
+        v_l4 = (int)(v_l4 + 1);
+        if ((int)max > 0) {
+            t1007 = (int)out;
+            *(int*)t1007 = t1004;
+            t1004 = (int)out;
+            *(int*)((char*)t1004 + 4) = t1005;
+            t1005 = (int)out;
+            *(int*)((char*)t1005 + 8) = t1006;
+            *(int*)&(out) = (int)((int)out + 16);
+            *(int*)&(max) = (int)((int)max - 1);
         }
     }
-    lo = self->mB0;
-    hi = self->mB1;
-    if ((lo & hi) != -1) {
-        ++n;
-        if (max > 0) {
-            out->mLo = lo;
-            out->mHi = hi;
-            out->mType = 5;
+    t1007 = *(int*)((char*)self + 320);
+    t1004 = *(int*)((char*)self + 324);
+    t1005 = t1007;
+    if ((t1005 & t1004) != (-1)) {
+        v_l4 = (int)(v_l4 + 1);
+        if ((int)max > 0) {
+            t1005 = (int)out;
+            *(int*)t1005 = t1007;
+            t1007 = (int)out;
+            *(int*)((char*)t1007 + 4) = t1004;
+            t1004 = (int)out;
+            *(int*)((char*)t1004 + 8) = t1006;
         }
     }
-    return n;
+    t1006 = v_l4;
+    return t1006;
 }
 
 // ---- items of slice s00ab3300 begin ----
@@ -1267,23 +1289,30 @@ struct SwarmXformPair {
     cSPTransformOps mWorld; cSPTransformOps mLocal;
     void FUN_00ab9320(const void* a2, const void* a3);
 };
+struct il2c_so3_s00ab9320 { int m0; int m1; int m2; };
+extern "C" unsigned char g_016797dc[];
+extern "C" unsigned char g_016797e0[];
+extern "C" unsigned char g_016797e4[];
+extern "C" unsigned char g_01679888[];
 // @ 0x00ab9320
 void SwarmXformPair::FUN_00ab9320(const void* a2, const void* a3)
 {
-    if ((((unsigned)mCfg->m008 >> 0xd) & 1) == 0) {
-        mWorld.Assign(a2);
-        mLocal.Assign(a3);
+    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)mCfg + 8) >> 13) & (unsigned char)1) != (unsigned char)0) {
+        int v_l56[14];
+        int t1011 = (int)((int(__cdecl*)(...))&FUN_007d5590)((unsigned int)&v_l56, a2, a3);
+        ((cSPTransform*)(((int)&*(int*)((char*)this + 120))))->operator=(*(cSPTransform const*)t1011);
+        memcpy((void*)((int)&*(int*)((char*)this + 196)), (const void*)(int)g_01679888, 36);
+        *(float*)((char*)this + 192) = 1.0f;
+        *(il2c_so3_s00ab9320*)((char*)this + 180) = *(il2c_so3_s00ab9320*)g_016797dc;
+        *(unsigned short*)((char*)this + 176) = (unsigned short)(0);
+        *(unsigned short*)((char*)this + 178) = (unsigned short)(0);
     } else {
-        cSPTransformOps product;
-        mWorld.Assign(FUN_007d5590(&product, a2, a3));
-        mLocal.mRotation = g_1679888;
-        mLocal.mScale = 1.0f;
-        mLocal.mTranslation = g_16797dc;
-        mLocal.mFlags = 0;
-        mLocal.mModificationCount = 0;
+        ((cSPTransform*)(((int)&*(int*)((char*)this + 120))))->operator=(*(cSPTransform const*)a2);
+        ((cSPTransform*)(((int)&*(int*)((char*)this + 176))))->operator=(*(cSPTransform const*)a3);
     }
-    mPoint = mWorld.mTranslation;
-    mVector = mWorld.mRotation.r0;
+    *(il2c_so3_s00ab9320*)((char*)this + 96) = *(il2c_so3_s00ab9320*)((char*)this + 124);
+    int t1045 = (int)&*(int*)((char*)this + 140);
+    *(il2c_so3_s00ab9320*)((char*)(((int)&*(int*)((char*)this + 108)))) = *(il2c_so3_s00ab9320*)t1045;
 }
 // @ 0x00ab9410  -- reserve@V12 (match/slices/s00ab9220)
 // @ 0x00ab9550  -- insert_n@V12 (match/slices/s00ab9220)
@@ -2462,31 +2491,55 @@ struct EmbedRec {
     uint   f14;
     uint   pad14;
 };
+struct il2c_vc0_s00abc440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(int, int);
+};
+struct il2c_vc1_s00abc440 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(int);
+};
 // @ 0x00abc440
 void D::SetActive(int on)
 {
-    mFlag19 = (uint8)on;
-    if (mFlag18 == 0)
-        return;
-    void* res = mRes14;
-    if (res == 0)
-        return;
-    if ((uint8)on == 0) {
-        int idx = mIdx1c;
-        if (idx >= 0)
-            (*(void(__thiscall**)(void*, int))(*(uint*)res + 0x70))(res, idx);
-        mIdx1c = -1;
-        return;
+    int v_l24[6];
+    unsigned char t1001 = (unsigned char)((unsigned char)on);
+    mFlag19 = (unsigned char)t1001;
+    if (mFlag18 != 0) {
+        int t1006 = *(int*)&mRes14;
+        if (t1006 != 0) {
+            if (t1001 != 0) {
+                *(unsigned short*)((char*)&v_l24 + 2) = (unsigned short)(0);
+                int t1008 = (-1);
+                (v_l24[2]) = t1008;
+                (v_l24[3]) = t1008;
+                int t1009 = *(int*)&mDesc0c;
+                *(unsigned char*)&v_l24[0] = (unsigned char)(0);
+                (v_l24[4]) = 0;
+                *(unsigned char*)((char*)&v_l24 + 1) = (unsigned char)(0);
+                *(unsigned char*)&v_l24[0] = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1009 + 8));
+                *(unsigned short*)((char*)&v_l24 + 2) = (unsigned short)(unsigned short)(*(unsigned short*)((char*)t1009 + 104));
+                (v_l24[2]) = *(int*)((char*)t1009 + 96);
+                (v_l24[3]) = *(int*)((char*)t1009 + 100);
+                (v_l24[4]) = (t1009 + 108);
+                ((il2c_vc0_s00abc440*)t1006)->s25(((int)&v_l24), ((int)this + 28));
+                return;
+            }
+            if (mIdx1c >= 0) {
+                ((il2c_vc1_s00abc440*)t1006)->s28(mIdx1c);
+            }
+            mIdx1c = (int)((-1));
+        }
     }
-    char* d = (char*)mDesc0c;
-    EmbedRec r;
-    r.f04 = 0; r.f05 = 0; r.f06 = 0; r.f0c = 0xffffffff; r.f10 = 0xffffffff; r.f14 = 0;
-    r.f04 = *(uint8*)(d + 8);
-    r.f06 = *(uint16*)(d + 0x68);
-    r.f0c = *(uint*)(d + 0x60);
-    r.f10 = *(uint*)(d + 0x64);
-    r.f14 = (uint)(d + 0x6c);
-    (*(void(__thiscall**)(void*, EmbedRec*, char*))(*(uint*)res + 0x64))(res, &r, (char*)this + 0x1c);
 }
 
 // @ 0x00abc4e0
@@ -4532,52 +4585,79 @@ int __cdecl CollectSoundResourceReferences(void* context, const SoundResourceDes
   return result;
 }
 
+extern "C" void __cdecl FUN_00ff0ec1(...);
+struct il2c_vc0_s00abe480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb90c[];
+extern "C" unsigned char g_01452a38[];
+extern "C" int __cdecl FUN_00883860(...);
 // @ 0x00abe480
 void cAbilityFeedback::Start(void* arg) {
-  if (!mActive) {
-    mAccum = 0.0f;
-    mThreshold = 0.0f;
-    mReported = ::kOne;
-    void* owner = this;
-    if ((mpConfig->mFlags >> 4) & 1) owner = mpConfig->mpOwner;
-    mpOwner = owner;
-    MessageServer* server = EA_Messaging_GetServer();
-    if (server) {
-      cFeedbackMessage msg;
-      msg.mField58 = 0;
-      msg.mpVtbl = (void*)&g_vtbl_13eb90c;
-      msg.mpVtbl2 = 0;
-      msg.mpVtbl = (void*)&g_vtbl_1452a38;
-      msg.mField08 = 0;
-      msg.mId = (int)mpConfig->mField10;
-      msg.mpOwner = mpOwner;
-      msg.mField20 = mpConfig->mFlags & 1;
-      msg.mFlag = (mpConfig->mFlags >> 1) & 1;
-      ((SendMsgFn)server->mSlots[5])(server, 0xff0ec1, &msg, 0);
-      mActive = 1;
+    int t1009;
+    int v_l96;
+    int v_l92[23];
+    if (mActive == 0) {
+        int t1005 = *(int*)&mpConfig;
+        mAccum = (float)(float)0;
+        mThreshold = (float)(float)0;
+        mReported = (float)(float)(1.0f);
+        if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1005 + 8) >> 4) & (unsigned char)1) != (unsigned char)0) {
+            t1009 = *(int*)((char*)t1005 + 24);
+        } else {
+            t1009 = (int)this;
+        }
+        *(int*)&mpOwner = t1009;
+        int t1010 = (int)EA::Messaging::GetServer();
+        if (t1010 != 0) {
+            (v_l92[21]) = 0;
+            v_l96 = (int)g_013eb90c;
+            _InterlockedExchange((long volatile*)(((int)&v_l92)), (long)(0));
+            int t1016 = *(int*)&mpConfig;
+            v_l96 = (int)g_01452a38;
+            (v_l92[1]) = 0;
+            (v_l92[3]) = *(int*)((char*)t1016 + 16);
+            (v_l92[5]) = (*(int*)&mpOwner);
+            (v_l92[7]) = (*(unsigned char*)((char*)t1016 + 8) & 1);
+            (v_l92[9]) = (((unsigned int)*(int*)((char*)t1016 + 8) >> 1) & 1);
+            t1010 = (int)((il2c_vc0_s00abe480*)t1010)->s5((int)((int)&FUN_00ff0ec1), ((int)&v_l96), 0);
+            mActive = 1;
+        }
     }
-  }
-  (void)arg;
 }
 
+extern "C" void __cdecl FUN_00ff0ed1(...);
+struct il2c_vc0_s00abe540 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb90c[];
+extern "C" unsigned char g_01452a38[];
+extern "C" int __cdecl FUN_00883860(...);
 // @ 0x00abe540
 void cAbilityFeedback::Stop(int arg) {
-  if (mActive) {
-    mActive = 0;
-    if ((mpConfig->mFlags >> 3) & 1) {
-      MessageServer* server = EA_Messaging_GetServer();
-      if (server) {
-        cFeedbackMessage msg;
-        msg.mField58 = 0;
-        msg.mpVtbl = (void*)&g_vtbl_13eb90c;
-        msg.mpVtbl2 = 0;
-        msg.mpVtbl = (void*)&g_vtbl_1452a38;
-        msg.mField0c = (u32)mpOwner;
-        msg.mId = arg != 0;
-        ((SendMsgFn)server->mSlots[5])(server, 0xff0ed1, &msg, 0);
-      }
+    int v_l92[23];
+    int t1002 = (int)this;
+    if (mActive != 0) {
+        mActive = 0;
+        if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)(*(int*)&mpConfig) + 8) >> 3) & (unsigned char)1) != (unsigned char)0) {
+            int t1006 = (int)EA::Messaging::GetServer();
+            if (t1006 != 0) {
+                (v_l92[21]) = 0;
+                int v_l96 = (int)g_013eb90c;
+                _InterlockedExchange((long volatile*)(((int)&v_l92)), (long)(0));
+                il2c_vc0_s00abe540* __restrict rq1 = (il2c_vc0_s00abe540*)t1006;
+                (v_l92[1]) = (*(int*)&mpOwner);
+                v_l96 = (int)g_01452a38;
+                (v_l92[3]) = (int)(unsigned char)((int)arg != 0);
+                int t1018 = t1006;
+                rq1->s5((int)((int)&FUN_00ff0ed1), ((int)&v_l96), 0);
+            }
+        }
     }
-  }
 }
 
 // @ 0x00abe700

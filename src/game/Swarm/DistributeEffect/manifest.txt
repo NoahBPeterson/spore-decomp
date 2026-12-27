@@ -13,6 +13,8 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?CopyTransforms@port_00a89f70@@YAPAUcSPTransform_s00a8_9f70@1@PBU21@0PAU21@@Z  00a89f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CopyDistributeSamples@Swarm@EA@@YAPAUcDistributeSample@12@PAU312@00@Z  00a8a0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CopyBackwardDistributeSamples@Swarm@EA@@YAPAUcDistributeSample@12@PAU312@00@Z  00a8a0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?reserve@cSurfaceRecVector@Swarm@EA@@QAEXI@Z  00a8bf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?UninitCopyVertex@Swarm@EA@@YAPAUcSurfaceRec@12@PAU312@00@Z  00a8c070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Destroy@cSurfaceRecVector@Swarm@EA@@QAEXXZ  00a8c440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ??1cDistributeEffect@Swarm@EA@@UAE@XZ  00a8cb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  @FUN_00a8d020@16  00a8d020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -43,6 +45,7 @@
 ../src/game/Swarm/DistributeEffect.cpp  _FUN_00a87fb0  00a87fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ??0Effect_00a8c850@migrated_00a8c850@@QAE@PAXH@Z  00a8c850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Resize@SimVector58@@QAEXI@Z  00a87e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?ClearSamples@cDistributeEffect@Swarm@EA@@QAEXH@Z  00a8d350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Start@cDistributeEffect_s00a91860@migrated_00a91860@@QAEXH@Z  00a92310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?UninitCopyDistributeSamples@port_00a89f70@@YA?AUCopyTransformIter@1@U21@00UNotTrivialTag@1@@Z  00a89e40  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Stream_Quad_V4F_N4F_G3F_C4B_T4B@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8b940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -580,34 +580,35 @@ void* __cdecl ControllerCreateSimple(void** handle, u32 size, u32 desc, u32 hasD
 }
 
 // 011fe100 -- evaluate the current frame into the key table
+struct il2c_gm0_s011fe100 { void m(); };
+typedef void (il2c_gm0_s011fe100::*il2c_gp0_s011fe100)();
+struct C_011fd860_s011fe100 { int FUN_011fd860(unsigned int); };
 // @ 0x011fe100
 int cMultiBlender::BuildKeys(u32 handle)
 {
-    u8* s = (u8*)this;
-    *(u32*)(s + 0x1c) = handle;
-    *(float*)(s + 0x20) = 0.0f;
-    if (*(u32*)s != 0 && *(u32*)*(u32*)s != 0)
-    {
-        typedef void (__fastcall *Fn)(void*, void*);
-        ((Fn)*(void**)(*(u32*)(s + 4) + 0x28))((void*)s, 0);
+    int t1006 = (int)this;
+    *(int*)((char*)t1006 + 28) = (int)handle;
+    int* lq1 = (int*)(char*)t1006;
+    int t1007 = *lq1;
+    int t1008 = 0;
+    *(float*)((char*)t1006 + 32) = (float)0;
+    if (t1007 != t1008) {
+        if (*(int*)t1007 != t1008) {
+            (((il2c_gm0_s011fe100*)t1006)->*(*(il2c_gp0_s011fe100*)&(*(int*)((char*)(((int)(*(int*)((char*)t1006 + 4)))) + 40))))();
+        }
     }
-    u32* out = (u32*)*(u32*)(s + 0x28);
-    *(u32*)(s + 0x18) = 0;
-    u32 count = *(u32*)(s + 0x14);
-    u32 i = 0;
-    if (count != 0)
-    {
-        do
-        {
-            u32* k = (u32*)((cMultiBlender*)handle)->KeyOf(i);
-            typedef int (__cdecl *Emit)(u32, u32, u32);
-            int r = ((Emit)*(void**)(s + 0x30))(k[2], *(u32*)(handle + 0x1c), *(u32*)(handle + 0xc));
-            u32 v = k[0];
-            *out = v;
-            out[1] = v + (u32)r;
-            out += 2;
-            ++i;
-        } while (i < count);
+    int t1015 = *(int*)((char*)t1006 + 40);
+    *(int*)((char*)t1006 + 24) = t1008;
+    if ((unsigned int)*(int*)((char*)t1006 + 20) > t1008) {
+        do {
+            int t1021 = ((int)((C_011fd860_s011fe100*)handle)->FUN_011fd860(t1008));
+            int t1022 = *(int*)((char*)t1006 + 28);
+            int t1026 = (int)((int (__cdecl*)(int, int, int))(*(int*)((char*)t1006 + 48)))((int)(((int)(*(int*)((char*)t1021 + 8)))), (int)(((int)(*(int*)((char*)t1022 + 28)))), (int)(((int)(*(int*)((char*)t1022 + 12)))));
+            *(int*)t1015 = (((int)(*(int*)t1021)) + (int)handle);
+            *(int*)((char*)t1015 + 4) = ((int)(*(int*)t1015) + t1026);
+            t1015 = t1015 + 8;
+            t1008 = t1008 + 1;
+        } while ((unsigned int)t1008 < (unsigned int)*(int*)((char*)t1006 + 20));
     }
     return 1;
 }

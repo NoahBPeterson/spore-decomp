@@ -9,6 +9,9 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ??0C_e6e0@@QAE@PBUKey3@@PAX1_N2@Z  0064e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ??0C_e740@@QAE@PAX_NH11@Z  0064e740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?Reset@R7a0@@QAEXXZ  0064e7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Test@R7d0@@QAE_NI@Z  0064e7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Update@R880@@QAEXII@Z  0064e880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Layout@R980@@QAEXPAX00_N@Z  0064e980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?SetVisible@Eaf0@@QAEX_N@Z  0064eaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?GetEntry@cSPUIAssetGrid_s0064_eb60@SP@@QAEPAUcSPAssetGridEntry_s0064_eb60@2@H@Z  0064f2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?CheckFlag@cSPUIAssetGrid_s0064_eb60@SP@@QAE_NXZ  0064f320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -19,6 +22,8 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?PromoteHeapEntries@@YAXPAUcSPAssetGridEntry_s0064_eb60@SP@@HHU12@PAUTypeGridEntrySort@2@@Z  0064f990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ??1cSPUIAssetGrid_s0065_15a0@@UAE@XZ  00651c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?erase@GridVec_s0065_25d0@@QAEPAUGridEntry_s0065_25d0@@PAU2@@Z  006534c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?swap@GridVec_s0065_25d0@@QAEXAAU1@@Z  00653510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?DoInsertValue@GridVec_s0065_35b0@@QAEXPAUGridEntry_s0065_35b0@@ABU2@@Z  006535b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?GridShutdown@cSPUIAssetGrid_s0065_35b0@@QAEXXZ  00654650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?IndexOfView@cSPUIAssetGrid_s0064_eb60@SP@@QAEHPAUcSPAssetView@2@@Z  0064f280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?Find@Grid@@QAEPAUGridEntry@@I@Z  006505d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

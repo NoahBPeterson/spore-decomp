@@ -1234,15 +1234,32 @@ inline void cPlanet_s00c8_6aa0::SetPlanetVisibility(int vis) { ((VPlanet*)this)-
 inline SP::cPropertyList** StarProperties() { return (SP::cPropertyList**)gStarPropertySlots.mpBegin; }
 // ---- items of slice s00c84950 end
 
+#pragma optimize("y", off)
 // @ 0x004238c0
 Elem38* Elem38Vector::erase(Elem38* first, Elem38* last)
 {
-    Elem38* position = CopyElems(last, mpEnd, first);
-    for (Elem38* p = position; p < mpEnd; ++p) {
+    int v_l28_w;
+    int v_l24_m;
+    int v_l20_j;
+    int v_l16;
+    unsigned char v_l11_j;
+    v_l24_m = (int)mpEnd;
+    unsigned char v_l10 = 0;
+    unsigned char v_l9 = 0;
+    v_l11_j = 0;
+    v_l20_j = (int)first;
+    v_l16 = (int)last;
+    for (; v_l16 != v_l24_m; v_l20_j = v_l20_j + 56, v_l16 = v_l16 + 56) {
+        ((cSPTransform*)v_l20_j)->operator=(*(cSPTransform const*)v_l16);
     }
-    mpEnd -= (last - first);
-    return first;
+    int v_l8 = v_l20_j;
+    v_l28_w = v_l8;
+    for (; (unsigned int)v_l28_w < (unsigned int)mpEnd; v_l28_w = v_l28_w + 56) {
+    }
+    *(int*)&mpEnd = (int)(*(int*)&mpEnd - ((int)last - (int)first) / 56 * 56);
+    return (Elem38*)first;
 }
+#pragma optimize("", on)
 
 // Declarations the functions below use (from s00423960.cpp).
 // Allocator entry points (callees; resolved at link time).
@@ -1817,26 +1834,31 @@ void SP::SolarSystem::FUN_00c84950(SimPlanet* planet)
     }
 }
 
+extern "C" unsigned char g_01444434[];
+extern "C" unsigned char g_01473478[];
+extern "C" unsigned char g_0147349c[];
 // @ 0x00c84b50
 namespace Simulator {
 cSolarSystem::cSolarSystem()
 {
-    mRefCount = 0;
-    mpVtable1 = (void*)0x01444434;
-    mpVtable0 = (void*)0x0147349c;
-    mpVtable1 = (void*)0x01473478;
-    mpOwnerStar = 0;
-    mPlanets.mpBegin = 0;
-    mPlanets.mpEnd = 0;
-    mPlanets.mpCapacity = 0;
-    mCelestialBodies.mpBegin = 0;
-    mCelestialBodies.mpEnd = 0;
-    mCelestialBodies.mpCapacity = 0;
-    mModels.mpBegin = 0;
-    mModels.mpEnd = 0;
-    mModels.mpCapacity = 0;
-    mpStar1 = 0;
-    mpStar2 = 0;
+    int t1001 = (int)this;
+    int t1002 = 0;
+    *(int*)((char*)t1001 + 4) = t1002;
+    *(volatile int*)((char*)t1001 + 8) = (int)g_01444434;
+    *(int*)t1001 = (int)g_0147349c;
+    *(int*)((char*)t1001 + 8) = (int)g_01473478;
+    *(int*)((char*)t1001 + 12) = t1002;
+    *(int*)((char*)t1001 + 16) = t1002;
+    *(int*)((char*)t1001 + 20) = t1002;
+    *(int*)((char*)t1001 + 24) = t1002;
+    *(int*)((char*)t1001 + 36) = t1002;
+    *(int*)((char*)t1001 + 40) = t1002;
+    *(int*)((char*)t1001 + 44) = t1002;
+    *(int*)((char*)t1001 + 56) = t1002;
+    *(int*)((char*)t1001 + 60) = t1002;
+    *(int*)((char*)t1001 + 64) = t1002;
+    *(int*)((char*)t1001 + 68) = t1002;
+    *(int*)((char*)t1001 + 72) = t1002;
 }
 }  // namespace Simulator
 

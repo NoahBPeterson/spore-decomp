@@ -532,37 +532,53 @@ void EA::Input::InputMan::SetConfig(int id, float v)
         return;
     }
 }
+short * StrIStrW(short *, short *);
 
 static inline bool NotNull(void* p) { return p != 0; }
 
+struct il2c_vc0_s008d21a0 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc1_s008d21a0 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc2_s008d21a0 {
+    virtual void s0();
+    virtual void s1(int);
+};
 // @ 0x008d21a0
 unsigned EA::Input::InputMan::EnumDevices(void* out, unsigned count)
 {
-    unsigned i = 0;
-    char* dst = (char*)out;
-    EA::Input::Controller* c = &mController[0];
-    for (int k = 0; k < 4; ++k) {
-        if (i < count) {
-            if (NotNull(out)) {
-                (*(void (__thiscall**)(void*, void*))((char*)*(void**)c + 4))(c, dst + i * 0x8c);
+    int t1006 = 0;
+    int t1007 = (int)out;
+    int t1008 = (int)this + 52;
+    int t14 = 4;
+    do {
+        if ((unsigned int)t1006 < count) {
+            if ((int)out != 0) {
+                ((il2c_vc0_s008d21a0*)t1008)->s1(t1007);
             }
-            i++;
+            t1006 = t1006 + 1;
+            t1007 = t1007 + 140;
         }
-        c++;
-    }
-    if (i < count) {
-        if (NotNull(out)) {
-            (*(void (__thiscall**)(void*, void*))((char*)*(void**)&mKeyboard + 4))(&mKeyboard, dst + i * 0x8c);
+        t1008 = t1008 + 192;
+        t14 = t14 - 1;
+    } while (t14 != 0);
+    if ((unsigned int)t1006 < count) {
+        if ((int)out != 0) {
+            ((il2c_vc1_s008d21a0*)(((int)this + 820)))->s1(((t1006 * 140) + (int)out));
         }
-        i++;
-        if (i < count) {
-            if (NotNull(out)) {
-                (*(void (__thiscall**)(void*, void*))((char*)*(void**)&mMouse + 4))(&mMouse, dst + i * 0x8c);
+        t1006 = t1006 + 1;
+        if ((unsigned int)t1006 < count) {
+            if ((int)out != 0) {
+                ((il2c_vc2_s008d21a0*)((int)this + 836))->s1(((t1006 * 140) + (int)out));
             }
-            i++;
+            t1006 = t1006 + 1;
         }
     }
-    return i;
+    return (unsigned)(t1006);
 }
 
 // @ 0x008d2250
@@ -627,44 +643,93 @@ void EA::Input::InputMan::FireEventCallback(void* p)
         ((void (__cdecl*)(void*, void*))mpEventCallback)(p, mpEventCallbackContext);
 }
 
+struct il2c_fr0_s008d2330 {
+    int v_l1676;
+    int v_l1672[143];
+    int v_l1100;
+    int v_l1096[9];
+    int v_l1060[265];
+};
+struct il2c_gm0_s008d2330 { int m(unsigned int, unsigned int); };
+typedef int (il2c_gm0_s008d2330::*il2c_gp0_s008d2330)(unsigned int, unsigned int);
+extern "C" unsigned char g_013cc4f0[];
+extern "C" unsigned char g_014357f0[];
+extern "C" unsigned char g_014357f8[];
+extern "C" unsigned char g_01435804[];
+extern "C" unsigned char g_01435828[];
 // @ 0x008d2330
 void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, DeviceInfo* info)
 {
-    info->type = 1;
-    info->unused = 6;
-    info->index = idx;
-    wcscpy(info->name, L"Controller");
-    EA::Input::Controller_s008d_1b30* c = &mController[idx];
-    if (c->mbXInputDevice) {
-        wcscpy(info->name, L"XInput Controller");
-        info->unused = 3;
+    int t1010, t1018;
+    il2c_fr0_s008d2330 fr0;
+    int t1006 = (int)info + 12;
+    int t1007 = (int)g_01435828;
+    *(int*)(char*)info = 1;
+    *(int*)((char*)info + 4) = 6;
+    *(int*)((char*)info + 8) = (int)idx;
+    int t5001 = t1006;
+    do {
+        t1010 = *(unsigned short*)t1007;
+        *(unsigned short*)t5001 = (unsigned short)((unsigned short)t1010);
+        t1007 = t1007 + 2;
+        t5001 = t5001 + 2;
+    } while ((unsigned short)t1010 != 0);
+    int t1014 = ((int)idx * 192) + (int)this;
+    if (*(unsigned char*)((char*)((int)idx * 192) + (int)this + 216) != (unsigned char)t1010) {
+        int t1015 = (int)g_01435804;
+        int t5002 = t1006;
+        do {
+            t1018 = *(unsigned short*)t1015;
+            *(unsigned short*)t5002 = (unsigned short)((unsigned short)t1018);
+            t1015 = t1015 + 2;
+            t5002 = t5002 + 2;
+        } while ((unsigned short)t1018 != 0);
+        *(int*)((char*)info + 4) = 3;
         return;
     }
-    if (!c->mpDIController)
-        return;
-
-    unsigned char caps[0x448];
-    memset(caps, 0, 0x448);
-    *(unsigned*)(caps + 4) = 0x44c;
-    if (c->mpDIController->GetCapabilities(caps) < 0)
-        return;
-    wcsncpy(info->name, *(wchar_t**)(caps + 0x40), 0x40);
-    info->name[0x40 - 1] = 0;
-    if (StrIStrW((short*)info->name, (short*)L"xbox") && StrIStrW((short*)info->name, (short*)L"360")) {
-        wcscpy(info->name, L"XInput Controller");
-        info->unused = 3;
-        return;
+    if (*(int*)((char*)t1014 + 224) != 0) {
+        fr0.v_l1100 = 1100;
+        ((void(__cdecl*)(void*, int, unsigned int))&memset)((void*)((int)&fr0.v_l1096), 0, 1096);
+        int t1027 = *(int*)((char*)t1014 + 224);
+        int t1030 = (int)&fr0.v_l1100;
+        if ((int)(((il2c_gm0_s008d2330*)t1030)->*(*(il2c_gp0_s008d2330*)&(*(int*)((char*)*(int*)t1027 + 60))))(t1027, t1030) >= 0) {
+            ((void (__cdecl*)(...))(*(int*)g_013cc4f0))(t1006, ((int)&fr0.v_l1060), 64);
+            *(unsigned short*)((char*)info + 138) = (unsigned short)(0);
+            if ((int)StrIStrW((short *)t1006, (short *)g_014357f8) != 0) {
+                if ((int)StrIStrW((short *)t1006, (short *)g_014357f0) != 0) {
+                    *(int*)((char*)info + 4) = 3;
+                    return;
+                }
+            }
+            fr0.v_l1676 = 576;
+            memset((void*)((int)&fr0.v_l1672), 0, 572);
+            int t1049 = *(int*)((char*)t1014 + 224);
+            int t1050 = *(int*)t1049;
+            int t1051 = (int)&fr0.v_l1676;
+            int t1053 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1050 + 56)))(t1049, t1051, 12, 1);
+            if (t1053 >= 0) {
+                int t1056 = *(int*)((char*)t1014 + 224);
+                int t1057 = *(int*)t1056;
+                int t1058 = (int)&fr0.v_l1676;
+                int t1060 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1057 + 56)))(t1056, t1058, 16, 1);
+                if (t1060 >= 0) {
+                    return;
+                }
+            }
+            int t1063 = *(int*)((char*)t1014 + 224);
+            int t1064 = *(int*)t1063;
+            int t1065 = (int)&fr0.v_l1676;
+            int t1067 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1064 + 56)))(t1063, t1065, 8, 1);
+            if (t1067 >= 0) {
+                int t1070 = *(int*)((char*)t1014 + 224);
+                int t1073 = (int)&fr0.v_l1676;
+                int t1074 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)(((int)(*(int*)t1070))) + 56)))(t1070, t1073, 20, 1);
+                if (t1074 >= 0) {
+                    *(int*)((char*)info + 4) = 1;
+                }
+            }
+        }
     }
-    unsigned char fmt[0x23c];
-    memset(fmt, 0, 0x23c);
-    *(unsigned*)(fmt + 4) = 0x240;
-    if (c->mpDIController->SetDataFormat(fmt) < 0 ||
-        c->mpDIController->SetProperty(0, (void*)0x10) < 0) {
-        if (c->mpDIController->SetProperty(0, (void*)0x8) < 0 ||
-            c->mpDIController->SetProperty(0, (void*)0x14) < 0)
-            return;
-    }
-    info->unused = 1;
 }
 
 // @ 0x008d24e0

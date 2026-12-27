@@ -1522,30 +1522,100 @@ void eastl::PropVector::assign(const PropPair* first, const PropPair* last, east
     mpEnd = UninitializedCopyNoTag(position, last, mpEnd);
   }
 }
+eastl::pair<unsigned int, EA::Variant> * DestructRange(eastl::pair<unsigned int, EA::Variant> *, eastl::pair<unsigned int, EA::Variant> *, eastl::pair<unsigned int, EA::Variant> *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00612b60(...);
+extern "C" int __cdecl FUN_00612d50(...);
+struct il2c_m1_00613240 {
+    __forceinline void f_s00613240(int t1004) {
+        int t1010;
+        int t1011;
+        t1010 = (int)((int)0);
+        t1011 = (int)(t1004 + (int)(-20));
+        *(unsigned short*)((char*)((int)this) + 16) = (unsigned short)((unsigned short)(t1010));
+        *(unsigned short*)((char*)((int)this) + 18) = (unsigned short)((unsigned short)(t1010));
+        ((EA::Variant*)((int)this))->operator=(*(EA::Variant const*)t1011);
+    }
+};
+struct il2c_m2_00613240 {
+    __forceinline void f_s00613240(int a8) {
+        int t1061;
+        int t1062;
+        t1061 = (int)((int)0);
+        t1062 = (int)(a8 + (int)4);
+        *(unsigned short*)((char*)((int)this) + 16) = (unsigned short)((unsigned short)(t1061));
+        *(unsigned short*)((char*)((int)this) + 18) = (unsigned short)((unsigned short)(t1061));
+        ((EA::Variant*)((int)this))->operator=(*(EA::Variant const*)t1062);
+    }
+};
+struct il2c_m3_00613240 {
+    __forceinline void f_s00613240() {
+        int t1074;
+        t1074 = (int)(*(int*)((char*)this));
+        if (t1074 != (int)0) {
+            if (t1074 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1074);
+            }
+        }
+    }
+};
 // @ 0x00613240
 void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, const PropPair_s0061_3240& value)
 {
-  if (mpEnd != mpCapacity) {
-    const PropPair_s0061_3240* pValue = &value;
-    if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
-    ::new (mpEnd) PropPair_s0061_3240(*(mpEnd - 1));
-    CopyBackward(position, mpEnd - 1, mpEnd);
-    *position = *pValue;
-    ++mpEnd;
-  } else {
-    const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-    const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-    PropPair_s0061_3240* const pNewData = DoAllocate(nNewSize);
-    PropPair_s0061_3240* pNewEnd = RelocatePairs_3240(mpBegin, position, pNewData);
-    ::new (pNewEnd) PropPair_s0061_3240(value);
-    ++pNewEnd;
-    pNewEnd = RelocatePairs_3240(position, mpEnd, pNewEnd);
-    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) operator delete[](mpBegin);
-    mpEnd = pNewEnd;
-    mpBegin = pNewData;
-    mpCapacity = pNewData + nNewSize;
-  }
+    int t1081, t1080;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)t1004 = *(int*)((char*)t1004 - 24);
+            ((il2c_m1_00613240*)((int)(t1004 + 4)))->f_s00613240(t1004);
+        }
+        int t1015 = *(int*)((char*)t1003 + 4);
+        FUN_00612b60(position, (unsigned int)(t1015 + (-24)), t1015);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        ((EA::Variant*)(((int)((int)position + 4))))->operator=(*(EA::Variant const*)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
+    }
+    int t1037 = (t1004 - *(int*)t1003) / 24;
+    if (t1037 != 0) {
+        t1081 = t1037 + t1037;
+    } else {
+        t1081 = 1;
+    }
+    if (t1081 != 0) {
+        int t1039 = t1081 + (t1081 * 2);
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1080 = (int)operator new[]((unsigned int)t1042, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1080 = 0;
+    }
+    int t1049 = *(int*)t1003;
+    int t1053 = (int)FUN_00612d50(t1049, position, t1080);
+    DestructRange((eastl::pair<unsigned int, EA::Variant> *)t1049, (eastl::pair<unsigned int, EA::Variant> *)position, (eastl::pair<unsigned int, EA::Variant> *)t1080);
+    if (t1053 != 0) {
+        *(int*)t1053 = *(int*)((char*)&value);
+        ((il2c_m2_00613240*)((int)(t1053 + 4)))->f_s00613240((int)&value);
+    }
+    int t1067 = t1053 + 24;
+    int t1066 = *(int*)((char*)t1003 + 4);
+    int t1079 = (int)FUN_00612d50(position, t1066, t1067);
+    DestructRange((eastl::pair<unsigned int, EA::Variant> *)position, (eastl::pair<unsigned int, EA::Variant> *)t1066, (eastl::pair<unsigned int, EA::Variant> *)t1067);
+    ((il2c_m3_00613240*)t1003)->f_s00613240();
+    *(int*)t1003 = t1080;
+    *(int*)((char*)t1003 + 4) = t1079;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1080 + (((int)(t1081 + (t1081 * 2))) * 8))));
 }
 
 namespace mig_00613240 {

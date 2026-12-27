@@ -248,22 +248,32 @@ void StrField::release()
         operator delete[](b);
 }
 
+extern "C" unsigned char g_013cc52c[];
 // @ 0x008d4c80
 uint8 TokenReader::SkipSpace(void* pred)
 {
-    (void)pred;
-    uint8 r = 0;
-    if (scanPos >= scanEnd)
-        return 0;
-    do {
-        int8 c = *scanPos;
-        if (iswctype(c, 8) == 0) return r;
-        if (c == '\n') return r;
-        if (c == '\r') return r;
-        scanPos++;
-        r = 1;
-    } while (scanPos < scanEnd);
-    return 1;
+    bool t1021;
+    int t1003 = (int)this;
+    bool t1005 = false;
+    if ((unsigned int)(((int)(*(int*)t1003))) < (unsigned int)*(int*)((char*)t1003 + 4)) {
+        int t1007 = (int)(*(int*)g_013cc52c);
+        for (;;) {
+            int t1010 = *(signed char*)((char*)(((int)(*(volatile int*)t1003))));
+            if ((int)((int (__cdecl*)(int, int))(t1007))(t1010, 8) != 0) {
+                if (t1010 != 10) {
+                    if (t1010 != 13) {
+                        *(int*)t1003 += 1;
+                        t1005 = true;
+                        if ((unsigned int)(((int)(*(volatile int*)t1003))) < (unsigned int)*(int*)((char*)t1003 + 4)) {
+                            continue;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+    }
+    return (uint8)(t1005);
 }
 
 // @ 0x008d4ef0

@@ -1442,6 +1442,14 @@ RBNode** RelTree::find(RBNode** out, const uint32_t* key)
         *out = (&anchor);
     return out;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+struct Vec20;
+void __fastcall FUN_00d04a60(Vec20 *);
 
 inline void PutU32_s00d0_1110(ISerializer* ser, uint32_t value)
 {
@@ -1458,18 +1466,82 @@ inline void PutF32_s00d0_1110(ISerializer* ser, float value)
     WriteUint32(raw, (uint32_t*)&tmp, 1, 0);
 }
 
+struct il2c_vc0_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc7_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00d01110 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
 // @ 0x00d01110
 void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t)
 {
-    PutU32_s00d0_1110(ser, t->size);
-    RBNode* end = &t->anchor;
-    for (RBNode* it = t->anchor.left; it != end; it = (RBNode*)RBTreeIncrement(it)) {
-        PutU32_s00d0_1110(ser, *(uint32_t*)((char*)it + 0x10));
-        ser->EndRecord();
-        PutF32_s00d0_1110(ser, *(float*)((char*)it + 0x14));
-        ser->EndRecord();
+    int x8;
+    int x4;
+    int t1007 = *(int*)((char*)t + 20);
+    int t1009 = (int)((il2c_vc0_s00d01110*)ser)->s8();
+    int t1013 = t1009;
+    il2c_vc1_s00d01110* __restrict rq1 = (il2c_vc1_s00d01110*)t1009;
+    *(int*)&(x8) = t1007;
+    int t1015 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)((int)&x8), 1, 0);
+    int t1022 = *(int*)((char*)(((int)((int)t + 4))) + 4);
+    if (t1022 != ((int)((int)t + 4))) {
+        do {
+            int t1027 = (int)((il2c_vc2_s00d01110*)ser)->s8();
+            il2c_vc3_s00d01110* __restrict rq2 = (il2c_vc3_s00d01110*)t1027;
+            *(int*)&(x8) = *(int*)((char*)t1022 + 16);
+            int t1032 = t1027;
+            int t1034 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1034, (unsigned int const *)((int)&x8), 1, 0);
+            ((il2c_vc4_s00d01110*)ser)->s7();
+            int t1050 = (int)((il2c_vc5_s00d01110*)ser)->s8();
+            int t1055 = t1050;
+            il2c_vc6_s00d01110* __restrict rq3 = (il2c_vc6_s00d01110*)t1050;
+            *(float*)&(x4) = *(float*)((char*)t1022 + 20);
+            int t1057 = (int)rq3->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1057, (unsigned int const *)((int)&x4), 1, 0);
+            ((il2c_vc7_s00d01110*)ser)->s7();
+            int t1070 = (int)((int(__cdecl*)(...))&FUN_00921580)((unsigned int)(t1022));
+            t1022 = t1070;
+        } while (t1022 != ((int)((int)t + 4)));
     }
-    ser->EndRecord();
+    ((il2c_vc8_s00d01110*)ser)->s7();
 }
 
 // @ 0x00d011e0
@@ -2741,59 +2813,78 @@ void FUN_00d04aa0(SP::cIObjectDatabaseIStream& stream, WorldTree* tree)
     stream.IsGood();
 }
 
+struct R_s00d05010 {
+    static unsigned char g_01478e18[];
+    static unsigned char g_01478e3c[];
+    static unsigned char g_01478e4c[];
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01444434[];
 // @ 0x00d05010
 cSPUILayoutManager_s00d04750* __fastcall FUN_00d05010(cSPUILayoutManager_s00d04750* self)
 {
-    self->mpVt04 = 0;
-    self->mpVt08 = (void*)0x13eb384;
-    self->mpVt0C = (void*)0x1444434;
-    self->mpVtbl = (MgrVtbl_s00d04750*)0x1478e4c;
-    self->mpVt08 = (void*)0x1478e3c;
-    self->mpVt0C = (void*)0x1478e18;
-
-    self->mFlag20 = 0;
-    self->mF10 = 0.0f;
-    self->mF14 = 0.0f;
-    self->mF18 = 0.0f;
-    self->mF1C = 0.0f;
-
-    wt_reset_s00d04750(&self->mWorlds);
-    self->mWorlds.mAnchor.mColor = 0;
-    self->mWorlds.mAnchor.mPad0d[0] = 0;
-    self->mWorlds.mAnchor.mPad0d[1] = 0;
-    self->mWorlds.mAnchor.mPad0d[2] = 0;
-    self->mpCurrent = 0;
-    self->mp44 = 0;
-    self->mpBits48 = 0;
-    self->mpBits4C = 0;
-    self->mpBits50 = 0;
-    self->mpBits60 = 0;
-    self->mpBits64 = 0;
-    self->mp68 = 0;
-    self->mp78 = 0;
-    self->mp80 = 0;
-    self->mp84 = 0;
-    self->mHandler = 0;
-    self->mpHandlerArg0 = 0;
-    self->mpHandlerArg1 = 0;
-    self->mpHandlerArg2 = 0;
-    self->mpHandlerArg3 = 0;
-    self->mEmbassies.mpBegin = 0;
-    self->mEmbassies.mpEnd = 0;
-    self->mEmbassies.mpCap = 0;
-    self->mpVecB4 = 0;
-    self->mpVecB8 = 0;
-    self->mpVecBC = 0;
-    self->mpVecCC = 0;
-    self->mpVecD0 = 0;
-    self->mpVecD4 = 0;
-
-    wt_reset_s00d04750((WorldTree*)&self->mClassTree);
-    self->mClassTree.mAnchor.mColor = 0;
-    self->mClassTree.mAnchor.mPad0d[0] = 0;
-    self->mClassTree.mAnchor.mPad0d[1] = 0;
-    self->mClassTree.mAnchor.mPad0d[2] = 0;
-    return self;
+    int t1001 = (int)self;
+    int t1002 = 0;
+    *(int*)((char*)t1001 + 4) = t1002;
+    *(volatile int*)((char*)t1001 + 8) = (int)g_013eb384;
+    *(volatile int*)((char*)t1001 + 12) = (int)g_01444434;
+    *(int*)t1001 = (int)((int)R_s00d05010::g_01478e4c);
+    *(int*)((char*)t1001 + 8) = (int)((int)R_s00d05010::g_01478e3c);
+    *(int*)((char*)t1001 + 12) = (int)((int)R_s00d05010::g_01478e18);
+    *(unsigned char*)((char*)t1001 + 32) = (unsigned char)((unsigned char)t1002);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1001 + 16) = (float)(float)0;
+    *(float*)((char*)t1001 + 20) = (float)(float)0;
+    *(float*)((char*)t1001 + 24) = (float)(float)0;
+    *(float*)((char*)t1001 + 28) = (float)(float)0;
+    *(volatile int*)((char*)t1001 + 44) = t1002;
+    *(volatile int*)((char*)t1001 + 48) = t1002;
+    *(int*)((char*)t1001 + 52) = t1002;
+    *(int*)((char*)t1001 + 48) = t1002;
+    *(unsigned char*)((char*)t1001 + 52) = (unsigned char)((unsigned char)t1002);
+    *(int*)((char*)t1001 + 56) = t1002;
+    _ReadWriteBarrier();
+    int t1005 = t1001 + 40;
+    *(int*)t1005 = t1005;
+    *(int*)((char*)t1001 + 44) = t1005;
+    *(int*)((char*)t1001 + 64) = t1002;
+    *(int*)((char*)t1001 + 68) = t1002;
+    *(int*)((char*)t1001 + 72) = t1002;
+    *(int*)((char*)t1001 + 76) = t1002;
+    *(int*)((char*)t1001 + 80) = t1002;
+    *(int*)((char*)t1001 + 96) = t1002;
+    *(int*)((char*)t1001 + 100) = t1002;
+    *(int*)((char*)t1001 + 104) = t1002;
+    *(int*)((char*)t1001 + 120) = t1002;
+    *(int*)((char*)t1001 + 128) = t1002;
+    *(int*)((char*)t1001 + 132) = t1002;
+    *(int*)((char*)t1001 + 136) = t1002;
+    *(int*)((char*)t1001 + 140) = t1002;
+    *(int*)((char*)t1001 + 144) = t1002;
+    *(int*)((char*)t1001 + 148) = t1002;
+    *(int*)((char*)t1001 + 152) = t1002;
+    *(int*)((char*)t1001 + 156) = t1002;
+    *(int*)((char*)t1001 + 160) = t1002;
+    *(int*)((char*)t1001 + 164) = t1002;
+    *(int*)((char*)t1001 + 180) = t1002;
+    *(int*)((char*)t1001 + 184) = t1002;
+    *(int*)((char*)t1001 + 188) = t1002;
+    *(int*)((char*)t1001 + 204) = t1002;
+    *(int*)((char*)t1001 + 208) = t1002;
+    *(int*)((char*)t1001 + 212) = t1002;
+    _ReadWriteBarrier();
+    int t1006 = t1001 + 232;
+    *(int*)((char*)t1006 + 4) = t1002;
+    *(int*)((char*)t1006 + 8) = t1002;
+    *(int*)((char*)t1006 + 12) = t1002;
+    *(int*)t1006 = t1006;
+    *(int*)((char*)t1001 + 236) = t1006;
+    *(int*)((char*)t1001 + 240) = t1002;
+    *(unsigned char*)((char*)t1001 + 244) = (unsigned char)((unsigned char)t1002);
+    *(int*)((char*)t1001 + 248) = t1002;
+    return (cSPUILayoutManager_s00d04750*)t1001;
 }
 
 // @ 0x00d05240
@@ -3015,27 +3106,35 @@ cWorld* __fastcall FUN_00d04e90(WorldTree* self, uint32_t scratch, const Key8* k
     return &it.mpNode->mWorld;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00d05140
 void Vec20::FUN_00d05140(uint32_t n)
 {
-    if (n <= (uint32_t)(mpCap - mpBegin))
-        return;
-
-    Elem20* fresh = 0;
-    if (n != 0)
-        fresh = (Elem20*)FUN_00f473a0(n << 5, "Simulator", 0, 0, kAllocFile_s00d04750, 0xd1);
-
-    Elem20* oldBegin = mpBegin;
-    Elem20* oldEnd = mpEnd;
-    FUN_00d04cd0(oldBegin, oldEnd, fresh);
-    FUN_00d041d0(oldBegin, oldEnd, fresh);
-    if (oldBegin)
-        operator_delete_array(oldBegin);
-
-    uint32_t count = (uint32_t)(oldEnd - oldBegin);
-    mpBegin = fresh;
-    mpEnd = fresh + count;
-    mpCap = (Elem20*)((char*)fresh + (n << 5));
+    int t1014;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) >> 5)) {
+        if ((int)n != 0) {
+            int t1010 = (int)n * 32;
+            int t1011 = (int)((int(__cdecl*)(...))&FUN_00f473a0)(t1010, g_013f09b4, 0, 0, g_013ebb38, 209);
+            t1014 = t1011;
+        } else {
+            t1014 = 0;
+        }
+        int t1017 = *(int*)((char*)t1004 + 4);
+        int t1021 = *(int*)t1004;
+        ((void(__cdecl*)(...))&FUN_00d04cd0)(t1021, t1017, t1014);
+        ((void(__cdecl*)(...))&FUN_00d041d0)(t1021, t1017, t1014);
+        int t1025 = *(int*)t1004;
+        if (t1025 != 0) {
+            operator delete[]((void *)t1025);
+        }
+        int t1035 = (((*(int*)((char*)t1004 + 4) - *(int*)t1004) >> 5) * 32) + t1014;
+        *(int*)t1004 = t1014;
+        *(int*)((char*)t1004 + 4) = t1035;
+        *(int*)((char*)t1004 + 8) = (((int)n * 32) + t1014);
+    }
 }
 
 // @ 0x00d051e0

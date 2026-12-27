@@ -408,10 +408,60 @@ void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
     c = pNewData + nNewSize;
   }
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_014782b4[];
+struct C_006a4950_s007f1d90 { int FUN_006a4950(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f47380(...);
 // @ 0x007f1d90
 void cArithmeticaProgram::Destroy()
-{}
+{
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_014782b4;
+    int* lq1 = (int*)((char*)t1002 + 128);
+    int t1003 = *lq1;
+    if (t1003 != 0) {
+        if (*(int*)((char*)t1003 - 4) != 0) {
+            operator delete[]((void *)t1003);
+        }
+    }
+    int t1008 = *(int*)((char*)t1002 + 108);
+    if (t1008 != 0) {
+        if (*(int*)((char*)t1008 - 4) != 0) {
+            operator delete[]((void *)t1008);
+        }
+    }
+    int t1012 = *(int*)((char*)t1002 + 88);
+    if (t1012 != 0) {
+        if (*(int*)((char*)t1012 - 4) != 0) {
+            operator delete[]((void *)t1012);
+        }
+    }
+    int t1016 = *(int*)((char*)t1002 + 64);
+    if (t1016 != 0) {
+        if (*(int*)((char*)t1016 - 4) != 0) {
+            operator delete[]((void *)t1016);
+        }
+    }
+    int t1020 = *(int*)((char*)t1002 + 44);
+    if (t1020 != 0) {
+        if (*(int*)((char*)t1020 - 4) != 0) {
+            operator delete[]((void *)t1020);
+        }
+    }
+    int t1026 = t1002 + 24;
+    ((C_006a4950_s007f1d90*)t1026)->FUN_006a4950((unsigned int)*(int*)((char*)t1002 + 24), (unsigned int)*(int*)((char*)t1002 + 28));
+    int t1031 = *(int*)t1026;
+    if (t1031 != 0) {
+        if (*(int*)((char*)t1031 - 4) != 0) {
+            operator delete[]((void *)t1031);
+        }
+    }
+    *(int*)t1002 = (int)g_013eb938;
+}
 
 // @ 0x007f1e60
 cArithmeticaProgram::cArithmeticaProgram()
@@ -438,18 +488,20 @@ bool VFactory::Create(void* param2, void* out, void* param4, void* param5)
 // @ 0x007f1f60
 void ArithCodeVec::resize(unsigned n)
 {
-  unsigned size = (unsigned)(e - b);
-  if (n > size) {
-    ArithCode fill;           // a nop record; the last field is left as it is
-    fill.op = 9;
-    fill.f1 = 0.0f;
-    fill.f2 = 0xffffffffu;
-    insert(e, n - size, &fill);
-  } else {
-    ArithCode* newEnd = b + n;
-    copy_705250((Quad16 const*)e, (Quad16 const*)e, (Quad16*)newEnd);
-    e = newEnd;
-  }
+    int v_l16[4];
+    int t1005 = *(int*)&e;
+    int t1006 = *(int*)&b;
+    int t1009 = (t1005 - t1006) >> 4;
+    if ((unsigned int)n > t1009) {
+        (v_l16[0]) = 9;
+        (*(float*)&v_l16[1]) = (float)(float)0;
+        (v_l16[2]) = (int)((-1));
+        ((ArithCodeVec*)this)->insert((ArithCode *)t1005, (unsigned int)((int)n - t1009), (ArithCode const *)((unsigned int)&v_l16));
+        return;
+    }
+    int t1022 = ((int)n * 16) + t1006;
+    copy_705250((Quad16 const*)t1005, (Quad16 const*)t1005, (Quad16*)t1022);
+    *(int*)&e += (-((t1005 - t1022) >> 4) * 16);
 }
 
 // @ 0x007f1fe0
@@ -719,25 +771,48 @@ unsigned VarMap_s00b2f870::GetTokenIndex(const char* name)
     return self.mNames.size() - 1;
 }
 
+void il2c_release_s007f2500();
+__forceinline void il2c_gone_s007f2500(int x) { if (x) il2c_release_s007f2500(); }
+struct G0_007f2500 {
+    int v_l52[5]; int v_l32[5];
+    __forceinline G0_007f2500() {
+        (*(int*)&v_l52[0]) = (int)((int)(0));
+        (*(int*)&v_l52[1]) = (int)((int)(0));
+        (*(int*)&v_l52[2]) = (int)((int)(0));
+        (*(int*)&v_l32[0]) = (int)((int)(0));
+        (*(int*)&v_l32[1]) = (int)((int)(0));
+        (*(int*)&v_l32[2]) = (int)((int)(0));
+    }
+    __forceinline ~G0_007f2500() {
+        il2c_gone_s007f2500(0);
+    }
+};
 // @ 0x007f2500
 extern "C" void __fastcall ArithReset(VarMap_s00b2f870* self) throw(...)
 {
-  Vec4 emptyF;
-  emptyF.b = emptyF.e = emptyF.c = 0;
-  SpUIntVector emptyU;
-  emptyU.b = emptyU.e = emptyU.c = 0;
-  self->mVM.fs.sub_50d4e0(emptyF);
-  self->mVM.us.sub_50d4e0(emptyU);
-  self->mVM.Execute(&self->mCode, self->mVariables.b, -1, -1);
+    int t1007;
+    {
+        G0_007f2500 o0;
+        t1007 = (int)self + 88;
+        ((FloatVec*)t1007)->operator=(*(FloatVec const*)((int)&o0.v_l52));
+        int t1013 = t1007 + 20;
+        ((FloatVec*)t1013)->operator=(*(FloatVec const*)((int)&o0.v_l32));
+    }
+    int t1018 = (int)self + 64;
+    ((VMContext*)t1007)->Execute((ArithCodeVec const *)t1018, (float *)((unsigned int)*(int*)((char*)self + 44)), (int)(-1), (int)(-1));
 }
 
 // @ 0x007f2590
 float VarMap_s00b2f870::GetVar(const char* name)
 {
-  unsigned i = GetTokenIndex(name);
-  if (i <= (unsigned)(mVariables.e - mVariables.b))
-    return mVariables.b[i];
-  return 0.0f;
+    char* il2c_v0;
+    int t1007;
+    int t1004 = (int)((VarMap_s00b2f870*)this)->GetTokenIndex((char const *)name);
+    il2c_v0 = (char*)this + 44;
+    if ((unsigned int)t1004 <= (unsigned int)((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2)) {
+        return (float)(*(float*)((char*)*(int*)((char*)this + 44) + t1004*4));
+    }
+    return (float)((float)0);
 }
 
 // @ 0x007f25c0
@@ -842,16 +917,39 @@ bool VarMap_s00b2f870::LoadProgram(const uint32_t* const* program)
   return true;
 }
 
+struct R_s007f2960 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fr0_s007f2960 {
+    int v_l8;
+    int v_l4;
+};
+struct il2c_ns4_s007f2960 { char d[4]; static __forceinline void* operator new[](unsigned int n, int) { return (void*)n; } };
+struct il2c_vc1_s007f2960 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
+extern "C" unsigned char g_013ebc58[];
 // @ 0x007f2960
 bool __cdecl ArithReadThing(void* self, void* reader)
 {
-  int count = 0;                   // written by ReadInt32
-  EA::IO::ReadInt32((EA::IO::IStream*)reader, &count, 1, 0);
-  uint32_t* buf = (uint32_t*)operator new[](count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
-  ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
-  ((VarMap_s00b2f870*)self)->LoadProgram((const uint32_t* const*)&buf);
-  operator delete[](buf);
-  return true;
+    il2c_fr0_s007f2960 fr0;
+    EA::IO::ReadInt32((EA::IO::IStream *)reader, (int *)((int)&fr0.v_l4), 1, 0);
+    int t5 = fr0.v_l4;
+    _ReadWriteBarrier();
+    int t1014 = (int)new (0) il2c_ns4_s007f2960[(unsigned int)t5];
+    int t1015 = (int)operator new[]((unsigned int)t1014, (char const *)g_013ebc58, 0, 0, (char const *)0, 0);
+    int t1018 = fr0.v_l4;
+    int t1021 = t1018 + t1018;
+    fr0.v_l8 = t1015;
+    ((il2c_vc1_s007f2960*)reader)->s12(t1015, (t1021 + t1021));
+    ((VarMap_s00b2f870*)self)->LoadProgram((unsigned int const *const *)((int)&fr0.v_l8));
+    operator delete[]((void *)((unsigned int)fr0.v_l8));
+    return true;
 }
 
 // @ 0x007f29e0

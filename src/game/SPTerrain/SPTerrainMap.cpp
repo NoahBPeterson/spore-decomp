@@ -2093,11 +2093,12 @@ float cTerrainProbe::distance(const float* pos, int a, int b)
 // @ 0x00f71f90
 void __stdcall SetTransformHeight(cTerrainHeightSource* src, const void* unused, const void* blob, cSPTransformOps* xf)
 {
-    xf->Assign(blob);
-    xf->mHeight = 0;
-    const float* p = src->mBegin;
-    if (p != src->mEnd)
-        xf->mHeight = *p;
+    ((cSPTransform*)xf)->operator=(*(cSPTransform const*)blob);
+    *(float*)((char*)xf + 56) = (float)0;
+    int t1010 = *(int*)((char*)src + 64);
+    if (((int)(*(int*)((char*)src + 64))) != *(int*)((char*)src + 68)) {
+        *(float*)((char*)xf + 56) = *(float*)((int)(*(int*)((char*)src + 64)));
+    }
 }
 
 // The sphere the terrain probes push a point out of; the block it belongs to carries its transform and an extra radius.

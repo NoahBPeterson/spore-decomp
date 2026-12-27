@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPResourceAsync.cpp  ?AsInterface@cAsyncResourceRequest@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  006ae060  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae0d0@@YIEPAPAX@Z  006ae0d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae0f0@@YIEPAPAX@Z  006ae0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae110@@YIXPAPAX@Z  006ae110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

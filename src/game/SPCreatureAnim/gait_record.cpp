@@ -1019,40 +1019,65 @@ __declspec(noinline) Rec58* Rec58::Assign(const Rec58* src)
     d[3] = src->d[3];
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_01447cc0[];
 // @ 0x009dc0f0
 Rec44* Copy44(const Rec44* first, const Rec44* last, Rec44* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst != 0) {
-            const int* ref = first ? &first->ref : 0;
-            dst->ref = *ref;
-            dst->vtbl = kGaitPosKeyVtbl;
-            dst->x = first->x;
-            dst->y = first->y;
-            dst->z = first->z;
-            memcpy(dst->d, first->d, sizeof dst->d);
-        }
+    int t1008;
+    if ((*(int*)&first) != (int)last) {
+        int t1007 = (*(int*)&dst) + 16;
+        do {
+            if ((*(int*)&dst) != 0) {
+                if ((*(int*)&first) != 0) {
+                    t1008 = (*(int*)&first) + 4;
+                } else {
+                    t1008 = 0;
+                }
+                *(int*)((char*)t1007 - 12) = (int)(((int)(*(int*)t1008)));
+                *(int*)((char*)((*(int*)&dst))) = (int)g_01447cc0;
+                *(float*)((char*)t1007 - 8) = (float)(*(float*)((char*)((*(int*)&first)) + 8));
+                *(float*)((char*)t1007 - 4) = (float)(*(float*)((char*)((*(int*)&first)) + 12));
+                *(float*)t1007 = (float)(*(float*)((char*)((*(int*)&first)) + 16));
+                memcpy((void*)(t1007 + 4), (const void*)(((*(int*)&first) + 20)), 48);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 68);
+            (*(int*)&dst) = (int)((*(int*)&dst) + 68);
+            t1007 = t1007 + 68;
+        } while ((*(int*)&first) != (int)last);
     }
-    return dst;
+    return (Rec44*)((int)((*(int*)&dst)));
 }
 
+extern "C" unsigned char g_01447cc4[];
 // @ 0x009dc160
 __declspec(noinline) Rec58* Copy58(const Rec58* first, const Rec58* last, Rec58* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst != 0) {
-            const int* ref = first ? &first->ref : 0;
-            dst->ref = *ref;
-            dst->vtbl = kGaitRotKeyVtbl;
-            dst->x = first->x;
-            dst->y = first->y;
-            dst->z = first->z;
-            dst->w = first->w;
-            memcpy(dst->d, first->d, sizeof dst->d);
-        }
+    int t1008;
+    if ((*(int*)&first) != (int)last) {
+        int t1007 = (*(int*)&dst) + 16;
+        do {
+            if ((*(int*)&dst) != 0) {
+                if ((*(int*)&first) != 0) {
+                    t1008 = (*(int*)&first) + 4;
+                } else {
+                    t1008 = 0;
+                }
+                *(int*)((char*)t1007 - 12) = (int)(((int)(*(int*)t1008)));
+                *(int*)((char*)((*(int*)&dst))) = (int)g_01447cc4;
+                *(float*)((char*)t1007 - 8) = (float)(*(float*)((char*)((*(int*)&first)) + 8));
+                *(float*)((char*)t1007 - 4) = (float)(*(float*)((char*)((*(int*)&first)) + 12));
+                *(float*)t1007 = (float)(*(float*)((char*)((*(int*)&first)) + 16));
+                *(float*)((char*)t1007 + 4) = (float)(*(float*)((char*)((*(int*)&first)) + 20));
+                memcpy((void*)(t1007 + 8), (const void*)(((*(int*)&first) + 24)), 64);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 88);
+            (*(int*)&dst) = (int)((*(int*)&dst) + 88);
+            t1007 = t1007 + 88;
+        } while ((*(int*)&first) != (int)last);
     }
-    return dst;
+    return (Rec58*)((int)((*(int*)&dst)));
 }
 
 // @ 0x009dc1d0
@@ -1343,20 +1368,26 @@ void Blend9::All(const Blend9* a, float t, const Blend9* b)
     }
 }
 
+struct R_s009dc4f0 {
+    static int __cdecl FUN_0099cc70(unsigned int, unsigned int, unsigned int, float);
+};
 // @ 0x009dc4f0
 void BlendQ::All(const BlendQ* a, float t, const BlendQ* b)
 {
-    float buf[4];
-    float* res = FUN_0099cc70(buf, a->q, b->q, t);
-    q[0] = res[0];
-    q[1] = res[1];
-    q[2] = res[2];
-    q[3] = res[3];
-    float inv = 1.0f - t;
-    for (int i = 0; i < 4; ++i) {
-        r[i][0] = a->r[i][0] * inv + b->r[i][0] * t;
-        r[i][1] = a->r[i][1] * inv + b->r[i][1] * t;
-    }
+    int v_l16[4];
+    int t1011 = (int)FUN_0099cc70((float*)((unsigned int)&v_l16), (const float*)(((int)((int)a + 8))), (const float*)(((int)((int)b + 8))), t);
+    *(float*)&q = *(float*)t1011;
+    float t1015 = t;
+    *(float*)((char*)this + 12) = *(float*)((char*)t1011 + 4);
+    *(float*)((char*)this + 16) = *(float*)((char*)t1011 + 8);
+    *(float*)((char*)this + 20) = *(float*)((char*)t1011 + 12);
+    float t1024 = 1.0f - t1015;
+    int t5004 = 0;
+    do {
+        *(float*)((char*)this + t5004*16 + 24) = (*(float*)((char*)a + t5004*16 + 24) * t1024 + *(float*)((char*)b + t5004*16 + 24) * t1015);
+        *(float*)((char*)this + t5004*16 + 28) = (*(float*)((char*)a + t5004*16 + 28) * t1024 + *(float*)((char*)b + t5004*16 + 28) * t1015);
+        t5004 = t5004 + 1;
+    } while (t5004 < 4);
 }
 
 // @ 0x009dc6a0

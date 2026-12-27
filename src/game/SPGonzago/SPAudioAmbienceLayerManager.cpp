@@ -29,6 +29,7 @@
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ArgScript/cCommandBase.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -1257,37 +1258,50 @@ void cAmbienceCheat_s00e9_de00::Execute(cArguments_s00e9_de00* args)
     if (a->HasArgument("disable"))
         ((cAudioSystem_s00e9_de00*)SP::AudioSystem())->GetAmbienceLayerManager()->Enable(false);
 }
+namespace SP { class cICheatManager; }
+namespace SP { SP::cICheatManager * CheatManager(); }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_gm0_s00e9df00 { void m(); };
+typedef void (il2c_gm0_s00e9df00::*il2c_gp0_s00e9df00)();
+struct il2c_vc1_s00e9df00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_0140a5a0[];
+extern "C" unsigned char g_014870d8[];
+extern "C" unsigned char g_01487100[];
 // @ 0x00e9df00
 bool cAmbienceLayerManager_s00e9_da00::Startup()
 {
-    OnStartup();
-
-    cAmbienceMessageHandler_s00e9_da00* target = static_cast<cAmbienceMessageHandler_s00e9_da00*>(this);
-    cMessageServer_s00e9_da00* server = (cMessageServer_s00e9_da00 *)EA::Messaging::GetServer();
-
-    mpMsgServer = server;
-    mpMsgTarget = target;
-    mpMsgIds = kAmbienceMsgIds;
-    mnMsgIdCount = 14;
-    mnMsgPriority = 0;
-
-    if (server != 0 && target != 0)
-    {
-        const uint32_t* pId = kAmbienceMsgIds;
-        const uint32_t* pEnd = kAmbienceMsgIds + 14;
-        while (pId != pEnd)
-        {
-            server->Subscribe(target, *pId);
-            ++pId;
+    char* il2c_r0;
+    (((il2c_gm0_s00e9df00*)this)->*(*(il2c_gp0_s00e9df00*)&(*(int*)((char*)*(int*)this + 20))))();
+    int t1010 = (int)this + 4;
+    int t1011 = (int)EA::Messaging::GetServer();
+    il2c_r0 = (char*)this + 20;
+    *(int*)il2c_r0 = t1011;
+    *(int*)(il2c_r0 + 4) = t1010;
+    *(int*)(il2c_r0 + 8) = (int)g_01487100;
+    *(int*)(il2c_r0 + 12) = 14;
+    *(int*)(il2c_r0 + 16) = 0;
+    if (*(int*)il2c_r0 != 0) {
+        if (*(int*)(il2c_r0 + 4) != 0) {
+            int t1015 = 0;
+            do {
+                ((il2c_vc1_s00e9df00*)t1011)->s9(t1010, *(int*)((char*)t1015 + (int)g_01487100));
+                t1015 = t1015 + 4;
+            } while ((unsigned int)t1015 < 56);
         }
     }
-
-    if (SP::CheatManager() != 0)
-    {
-        cAmbienceCheat_s00e9_de00* cheat = (cAmbienceCheat_s00e9_de00*)operator new[](0x10, "Audio", 0, 0, 0, 0);
-        if (cheat != 0)
-            new (cheat) cAmbienceCheat_s00e9_de00();
+    if ((int)SP::CheatManager() != 0) {
+        int t1029 = (int)operator new[](16, (char const *)g_0140a5a0, 0, 0, (char const *)0, 0);
+        if (t1029 != 0) {
+            ((EA::ArgScript::cCommandBase*)t1029)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)t1029 = (int)g_014870d8;
+        }
     }
     return false;
 }

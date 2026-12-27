@@ -75,33 +75,42 @@ class cSPPaletteItemRollover_s005e_cf80 {
 }
 // ---- items of slice s005ecf80 end
 
+extern "C" unsigned char g_013f9810[];
+extern "C" unsigned char g_013f9844[];
+extern "C" unsigned char g_013f9854[];
+struct C_00c87bc0_s005ed360 { void FUN_00c87bc0(unsigned int); };
+#pragma pack(push, 1)
+struct il2c_bc0_s005ed360 { virtual void f();  __forceinline il2c_bc0_s005ed360() {  } };
+#pragma pack(pop)
 // @ 0x005ed360
 namespace SP {
 cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(bool flag)
 {
-  // Base layout ctor (receiver in ecx).
-  new (this) CPL;
-  mWinPrice = 0;
-  mWinVerbIcons = 0;
-  mWinAbilityLines = 0;
-  mWinName = 0;
-  mWinHeader = 0;
-  mInfo = 0;
-  mAbilities = 0;
-  mInitFlags = 0;
-  mField9c = 0;
-  mIconImageGroup = 0;
-  mFieldA4 = 0;
-  mFieldAc = 0;
-  *(void**)this = (void*)g_13f9854;
-  *(void**)((char*)this + 4) = (void*)g_13f9844;
-  mFieldB0 = 0;
-  mFieldB4 = 0;
-  mFieldB8 = true;
-  mFieldB9 = flag;
-  mFieldBc = 0.0f;
-  ((CPL*)this)->SetKey(L"EditorPaletteItemRollover", 0x40464100);
-  ((cSPUIPropertyLayout*)this)->SetRootWindowId(0x5011ad2);
+    int t1002 = (int)this;
+    ((CPL*)this)->CPL::CPL();
+    int t1008 = 0;
+    *(int*)((char*)t1002 + 120) = t1008;
+    *(int*)((char*)t1002 + 124) = t1008;
+    *(int*)((char*)t1002 + 128) = t1008;
+    *(int*)((char*)t1002 + 132) = t1008;
+    *(int*)((char*)t1002 + 136) = t1008;
+    *(int*)((char*)t1002 + 144) = t1008;
+    *(int*)((char*)t1002 + 148) = t1008;
+    *(int*)((char*)t1002 + 152) = t1008;
+    *(int*)((char*)t1002 + 156) = t1008;
+    *(int*)((char*)t1002 + 160) = t1008;
+    *(int*)((char*)t1002 + 164) = t1008;
+    *(int*)((char*)t1002 + 172) = t1008;
+    *(int*)t1002 = (int)g_013f9854;
+    ((il2c_bc0_s005ed360*)((char*)t1002 + 4))->il2c_bc0_s005ed360::il2c_bc0_s005ed360();
+    *(int*)((char*)t1002 + 176) = t1008;
+    *(int*)((char*)t1002 + 180) = t1008;
+    *(unsigned char*)((char*)t1002 + 184) = 1;
+    *(unsigned char*)((char*)t1002 + 185) = (unsigned char)(unsigned char)((unsigned char)flag);
+    *(float*)((char*)t1002 + 188) = (float)(float)0;
+    ((CPL*)t1002)->SetKey((wchar_t const *)g_013f9810, 1078345984);
+    ((C_00c87bc0_s005ed360*)t1002)->FUN_00c87bc0(83958482);
+    int t1018 = t1002;
 }
 }  // namespace SP
 

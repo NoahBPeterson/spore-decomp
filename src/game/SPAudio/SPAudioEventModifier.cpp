@@ -778,17 +778,28 @@ cEventModifierPrimitive_s00a3_8e40::~cEventModifierPrimitive_s00a3_8e40()
 }
 }}  // namespace SP::Audio
 
+struct il2c_gm0_s00a39280 { int m(); };
+typedef int (il2c_gm0_s00a39280::*il2c_gp0_s00a39280)();
 // @ 0x00a39280
 namespace SP { namespace Audio {
 bool cEventModifier_s00a3_8e40::AddPrimitive(uint32_t idx, cEventModifierPrimitive_s00a3_8e40* p)
 {
-    if (!p) return false;
-    if (idx < 6 && !mEventModifiers.mpBegin[idx]) {
-        if (!p->Initialise()) return false;
-        mEventModifiers.mpBegin[idx] = p;
-        return true;
+    if ((int)p == 0) {
+        return false;
     }
-    return false;
+    int il2c_f1 = 0;
+    if ((unsigned int)idx < 6) {
+        if (*(int*)((char*)(((int)(*(int*)((char*)this + 8)))) + (int)idx*4) == 0) {
+            if ((unsigned char)(((int)(((il2c_gm0_s00a39280*)p)->*(*(il2c_gp0_s00a39280*)&(*(int*)((char*)(((int)(*(int*)(char*)p))) + 4))))())) != 0) {
+                il2c_f1 = 1;
+            }
+        }
+    }
+    if (il2c_f1 == 0) {
+        return false;
+    }
+    *(int*)((char*)(((int)(*(int*)((char*)this + 8)))) + (int)idx*4) = (int)p;
+    return true;
 }
 }}  // namespace SP::Audio
 

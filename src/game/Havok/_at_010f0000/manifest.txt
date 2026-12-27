@@ -67,3 +67,11 @@
 ../src/game/Havok/_at_010f0000.cpp  ?hkLs_doSimpleCollisionResponse@@YAXPAVhkWorld_s010e_f580@@ABUhkToiEvent@@MAAUhkArrayEntity@@@Z  010f03d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkLs_updateManifold@mig_s010f0580@@YAXPAUhkAgentNnEntry_s010f0580@1@AAUhkProcessCollisionInput_s010f0580@1@@Z  010f0580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?calcStatistics@hk3AxisSweep@mig_s010f5340@@QBEXPAVhkStatisticsCollector@@@Z  010f6bb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkBoxBoxAgent3_process  010fdbe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?FUN_010f7100@@YAXHHPAGGIIPAH1@Z  010f7100  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?FUN_010f7480@@YAXHHPAFGIIPAH1@Z  010f7480  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_toiCheckValidityOfConstraints@mig_s010f0580@@YAXAAUhkConstraintSolverResources@1@AAUhkProcessCollisionInput_s010f0580@1@AAV?$hkArray@UhkConstraintSchemaInfo@mig_s010f0580@@@1@AAHW4ConstraintPriority@hkConstraintInstance_s010f0580@1@AAV?$hkFixedArray@E@1@ABV?$hkArray@PAUhkEntity@mig_s010f0580@@@1@AAV81@@Z  010f0f90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ??0hk3AxisSweep@mig_s010f94c0@@QAE@ABVhkVector4_s010f94c0@1@0H@Z  010f94c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?addObject@hk3AxisSweep@mig_s010f5340@@UAEXPAVhkBroadPhaseHandle_s010f5340@2@ABVhkAabb_s010f5340@2@AAV?$hkArray@VhkBroadPhaseHandlePair_d0b0@mig_s010f5340@@@2@@Z  010f58e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?queryBatchAabbSub@hk3AxisSweep@mig_s010f94c0@@IBEXPAIAAV?$hkArray@VhkBroadPhaseHandlePair_d0b0@mig_s010f94c0@@@2@VhkBool_s010f94c0@2@@Z  010f9ac0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?stepDeltaTime@hkContinuousSimulation@mig_s010f43c0@@UAE?AW4hkStepResult@2@PAVhkWorld_s010f43c0@2@MM@Z  010f43c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

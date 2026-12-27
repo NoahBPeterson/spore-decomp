@@ -7,6 +7,7 @@ extern "C" char g_13f5c04[];
 extern "C" char g_146f688[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <math.h>
 #include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
@@ -1331,42 +1332,72 @@ extern "C" char g_057e2933[];     // "space_turret_b"
 extern "C" char g_057e293d[];     // "space_turret_c"
 // ---- items moved from slice s00bd0510 end
 
+struct il2c_fr0_s00bd15a0 {
+    int v_l20;
+    int v_l16[4];
+};
+struct il2c_vc0_s00bd15a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc1_s00bd15a0 {
+    virtual void s0();
+    virtual int s1();
+};
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager * RelationshipManager(); }
+namespace SP { unsigned int GetPlayerEmpireID(); }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const *, unsigned int, float &); }
+int GetUniverseContext();
+struct MissionElement;
+MissionElement * CopyMissionElementsBackward(MissionElement *, MissionElement *, MissionElement *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+extern "C" unsigned char g_01654c05[];
+struct C_0075e620_s00bd15a0 { int FUN_0075e620(); };
+extern "C" int __cdecl FUN_00b3d2a0(...);
 // @ 0x00bd15a0
 // Configure the space-stage turret weapons of this building and pick the turret
 // health for the given tuning parameter.
 void TurretOwner_s00bd_15a0::ConfigureTurretWeapons(void* pTuning)
 {
-    float value = 0.0f;
-    int bOwnsTemp = 0;
-    port_00bd0ce0::PropertyInfoF_s00bd0ce0 temp;
-
-    mpTurretTuning = pTuning;
-    enableWeapon(g_057e291e, pTuning, &mF698);
-    enableWeapon(g_057e2933, pTuning, &mF69c);
-    enableWeapon(g_057e293d, pTuning, &mF694);
-
-    bool bFromTuning = false;
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
-        void* pEmpireId = ((void* (__thiscall*)(void*))
-                           (*(void***)mF688)[0x4c / 4])(mF688);
-        if (((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((int)pEmpireId) != 0) {
-            value = ((cSPSpaceCombatTuning_s00bd_15a0*)GetSpaceCombatTuning())->GetTurretHealth(pTuning);
-            bFromTuning = true;
+    int t1025;
+    float t1041;
+    il2c_fr0_s00bd15a0 fr0;
+    int t1005 = (int)(*(int*)&(*(float*)&pTuning));
+    int t1007 = 0;
+    fr0.v_l20 = t1007;
+    *(int*)&mpTurretTuning = t1005;
+    enableWeapon((char*)92154142, (void*)t1005, (void*)((int)this + 1688));
+    enableWeapon((char*)92154163, (void*)t1005, (void*)((int)this + 1692));
+    enableWeapon((char*)92154173, (void*)t1005, (void*)((int)this + 1684));
+    do {
+        if ((int)SP::GetCurrentGameMode() == (int)g_01654c05) {
+            if (((int)((cStarManager_s00ba_8830*)((int)SP::StarManager()))->GetEmpireByID((unsigned int)(((il2c_vc0_s00bd15a0*)(*(int*)&mF688))->s19()))) != 0) {
+                *(float*)&((*(float*)&pTuning)) = (float)((float)((cSPSpaceCombatTuning_s0102_97e0*)((int)GetSpaceCombatTuning()))->GetTurretHealth((int)t1005));
+                t1041 = (float)((*(float*)&pTuning));
+                break;
+            }
         }
-    }
-
-    if (!bFromTuning) {
-        bOwnsTemp = 1;
-        port_00bd0ce0::PropertyInfoF_s00bd0ce0* pTemp = temp.Ctor((void*)0xa4c2f6bd, 0xc5291fee, SP::gFloat_013ec5b4);
-        FUN_0075e620(pTemp);
-        value = pTemp->mValue;
-    }
-
-    mF5b4 = value;
-    mF5c0 = value;
-    if ((bOwnsTemp & 1) != 0 && temp.mpObject != 0) {
-        void* pObj = temp.mpObject;
-        ((void (__thiscall*)(void*))(*(void***)pObj)[1])(pObj);
+        int t1042 = (int)&fr0.v_l16;
+        t1007 = 1;
+        int t1043 = (int)((port_00bd0ce0::PropertyInfoF_s00bd0ce0*)t1042)->Ctor((void *)(-1530726723), (unsigned int)(-987160594), (float)((float)(1000.0f)));
+        ((C_0075e620_s00bd15a0*)t1043)->FUN_0075e620();
+        t1041 = *(float*)t1043;
+    } while (0);
+    mF5b4 = (float)t1041;
+    mF5c0 = (float)t1041;
+    if ((unsigned char)((unsigned char)t1007 & 1) != 0) {
+        int t1053 = (fr0.v_l16[1]);
+        if (t1053 != 0) {
+            ((il2c_vc1_s00bd15a0*)t1053)->s1();
+        }
     }
 }
 
@@ -1858,66 +1889,86 @@ void* __fastcall FUN_00c5bea0(cRaidEvent* self, void* dummy, u32 flags)
   return self;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" unsigned char g_0146f688[];
+struct il2c_m1_00c5bf80 {
+    __forceinline void f_s00c5bf80() {
+        int t1047;
+        t1047 = (int)(*(int*)((char*)this));
+        if (t1047 != (int)0) {
+            if ((int)*(int*)((char*)(t1047) - 4) != (int)0) {
+                operator delete[]((void *)t1047);
+            }
+        }
+    }
+};
 // @ 0x00c5bf80
 void ElemVec::Insert(MissionElem* pos, MissionElem* val)
 {
-  ElemVec* const vec = this;
-  MissionElem* p = vec->end;
-
-  if (p != vec->cap) {
-    if (val >= pos && val < p)
-      val++;
-    if (p != 0) {
-      p->vtbl  = 0x0146f688;
-      p->id    = p[-1].id;
-      p->pos.x = p[-1].pos.x;
-      p->pos.y = p[-1].pos.y;
-      p->pos.z = p[-1].pos.z;
-      p->f14   = p[-1].f14;
-      p->f18   = p[-1].f18;
-      p->i1c   = p[-1].i1c;
+    int t1025, t1031;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)val;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 32);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)t1004 = (int)g_0146f688;
+            char* il2c_s1 = (char*)t1004 - 32;
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(float*)((char*)t1004 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1004 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)t1004 + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)t1004 + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)t1004 + 24) = (float)(*(float*)(il2c_s1 + 24));
+            *(int*)((char*)t1004 + 28) = (int)(((int)(*(int*)(il2c_s1 + 28))));
+        }
+        int t1010 = *(int*)((char*)t1003 + 4);
+        CopyMissionElementsBackward((MissionElement *)pos, (MissionElement *)(t1010 + (-32)), (MissionElement *)t1010);
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(float*)((char*)pos + 20) = (float)(*(float*)((char*)pa8 + 20));
+        *(float*)((char*)pos + 24) = (float)(*(float*)((char*)pa8 + 24));
+        *(int*)((char*)pos + 28) = (int)(((int)(*(int*)((char*)pa8 + 28))));
+        *(int*)((char*)t1003 + 4) += 32;
+        return;
     }
-    CopyMissionElementsBackward((MissionElement*)pos, (MissionElement*)(p - 1), (MissionElement*)p);
-    pos->id    = val->id;
-    pos->pos.x = val->pos.x;
-    pos->pos.y = val->pos.y;
-    pos->pos.z = val->pos.z;
-    pos->f14   = val->f14;
-    pos->f18   = val->f18;
-    pos->i1c   = val->i1c;
-    ++vec->end;
-    return;
-  }
-
-  {
-    s32 n = (s32)(vec->end - vec->begin);
-    s32 cap = n ? n * 2 : 1;
-    MissionElem* buf;
-    MissionElem* mid;
-
-    if (cap != 0)
-      buf = (MissionElem*)operator new[]((u32)(cap * 0x20), "Simulator", 0, 0,
-                                       (const char*)0x013ebb38, 0xd1);
-    else
-      buf = 0;
-
-    mid = FUN_00c5bbc0(vec->begin, pos, buf);
-    if (mid != 0) {
-      mid->vtbl  = 0x0146f688;
-      mid->id    = val->id;
-      mid->pos.x = val->pos.x;
-      mid->pos.y = val->pos.y;
-      mid->pos.z = val->pos.z;
-      mid->f14   = val->f14;
-      mid->f18   = val->f18;
-      mid->i1c   = val->i1c;
+    int t1024 = (t1004 - *(int*)t1003) >> 5;
+    if ((unsigned int)t1024 > 0) {
+        t1025 = t1024 + t1024;
+    } else {
+        t1025 = 1;
     }
-    vec->end = FUN_00c5bbc0(pos, vec->end, mid + 1);
-    if (vec->begin != 0 && ((u32*)vec->begin)[-1] != 0)
-      operator delete[](vec->begin);
-    vec->cap = buf + cap;
-    vec->begin = buf;
-  }
+    if (t1025 != 0) {
+        int t1026 = t1025;
+        int t1028 = (int)operator new[]((unsigned int)(t1026 * 32), (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+        t1031 = t1028;
+    } else {
+        t1031 = 0;
+    }
+    int t1035 = (int)((int(__cdecl*)(...))&FUN_00c5bbc0)((unsigned int)(((int)(*(int*)t1003))), pos, t1031);
+    if (t1035 != 0) {
+        *(int*)t1035 = (int)g_0146f688;
+        *(int*)((char*)t1035 + 4) = (int)(((int)(*(int*)((char*)val + 4))));
+        *(float*)((char*)t1035 + 8) = (float)(*(float*)((char*)val + 8));
+        *(float*)((char*)t1035 + 12) = (float)(*(float*)((char*)val + 12));
+        *(float*)((char*)t1035 + 16) = (float)(*(float*)((char*)val + 16));
+        *(float*)((char*)t1035 + 20) = (float)(*(float*)((char*)val + 20));
+        *(float*)((char*)t1035 + 24) = (float)(*(float*)((char*)val + 24));
+        *(int*)((char*)t1035 + 28) = *(int*)((char*)val + 28);
+    }
+    int t1041 = *(int*)((char*)t1003 + 4);
+    int t1046 = (int)((int(__cdecl*)(...))&FUN_00c5bbc0)(pos, t1041, (unsigned int)(t1035 + 32));
+    ((il2c_m1_00c5bf80*)t1003)->f_s00c5bf80();
+    *(int*)((char*)t1003 + 4) = t1046;
+    *(int*)((char*)t1003 + 8) = ((t1025 * 32) + t1031);
+    *(int*)t1003 = t1031;
 }
 
 struct RaidPosition {

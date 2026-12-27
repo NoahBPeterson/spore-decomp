@@ -694,6 +694,7 @@ void* CreateTracerPtr()
     return 0;
 }
 }}  // namespace EA::Trace
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x009257a0
 namespace EA { namespace Trace {
@@ -705,37 +706,82 @@ void TempTraceHelperMap_s0092_5770::Destroy()
 }
 }}  // namespace EA::Trace
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_0143e000[];
+struct il2c_m1_009257e0 {
+    __forceinline void f_s009257e0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x009257e0
 namespace EA { namespace Trace {
 void HelperVec_s0092_5770::DoInsertValue(TraceHelper_s0092_5770** pos, TraceHelper_s0092_5770* const* val)
 {
-    if (mpEnd != mpCapacity) {
-        TraceHelper_s0092_5770** e0 = mpEnd;
-        TraceHelper_s0092_5770* const* v = val;
-        if (v >= pos && v < e0) ++v;
-        if (e0) *e0 = e0[-1];
-        TraceHelper_s0092_5770** last = mpEnd - 1;
-        size_t bytes = (size_t)((char*)last - (char*)pos);
-        memmove(mpEnd - (last - pos), pos, bytes);
-        *pos = *v;
-        ++mpEnd;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)val;
+        if ((unsigned int)val >= (unsigned int)pos) {
+            if ((unsigned int)val < t1004) {
+                t1008 = (int)((int)val + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    unsigned cap = (unsigned)(mpEnd - mpBegin);
-    cap = (cap > 0u) ? cap * 2 : 1;
-    TraceHelper_s0092_5770** buf = cap ? (TraceHelper_s0092_5770**)operator new[](cap * 4, "EATrace", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    int off = (int)((char*)pos - (char*)mpBegin);
-    TraceHelper_s0092_5770** p = ((TraceHelper_s0092_5770**)memcpy(buf, (const void*)(mpBegin), off));
-    p = p + (off >> 2);
-    if (p) *p = *val;
-    int tail = (int)((char*)mpEnd - (char*)pos);
-    TraceHelper_s0092_5770** e = ((TraceHelper_s0092_5770**)memcpy(p + 1, (const void*)(pos), tail));
-    e = e + (tail >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
-    mpBegin = buf;
-    mpEnd = e;
-    mpCapacity = buf + cap;
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_0143e000, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)val)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_009257e0*)t1003)->f_s009257e0();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 }}  // namespace EA::Trace
 

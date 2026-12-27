@@ -69,6 +69,8 @@ namespace eastl {
 class cString8 {  // defined in UTFSpore_Win32/Parser.cpp
 public:
     int comparei(unsigned pos, unsigned n, const char* s) const;  // 0x008417c0
+public:
+    void RangeInitialize(int);
 };
 }
 template <class T, int A> struct vector_s0047_3e40 {  // defined in SPGonzago/_at_00470000.cpp
@@ -643,36 +645,39 @@ void MapFile::FreeStringsB()
     if ((int)((u32)mpStr0Cap - (u32)b) > 1 && b != 0)
         operator delete[](b);
 }
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // @ 0x0091c140
 void* MapNode::DoCreateNode(const void* source)
 {
-    u8* self = (u8*)this;
-    const u8* src = (const u8*)source;
-    *(u32*)self = *(u32*)src;
-    *(u32*)(self + 4) = *(u32*)(src + 4);
-    u8* s0 = self + 8;
-    *(u32*)s0 = 0;
-    *(u32*)(s0 + 4) = 0;
-    *(u32*)(s0 + 8) = 0;
-    u32 len0 = *(u32*)(src + 0xc) - *(u32*)(src + 8);
-    reinterpret_cast<cString8*>(s0)->RangeInitialize(len0 + 1);
-    char* p0 = *(char**)s0;
-    memcpy(p0, *(void**)(src + 8), len0);
-    *(char**)(s0 + 4) = p0 + len0;
-    *p0 = 0;
-    *(u32*)(self + 0x18) = *(u32*)(src + 0x18);
-    u8* s1 = self + 0x1c;
-    *(u32*)s1 = 0;
-    *(u32*)(s1 + 4) = 0;
-    *(u32*)(s1 + 8) = 0;
-    u32 len1 = *(u32*)(src + 0x20) - *(u32*)(src + 0x1c);
-    reinterpret_cast<cString8*>(s1)->RangeInitialize(len1 + 1);
-    char* p1 = *(char**)s1;
-    memcpy(p1, *(void**)(src + 0x1c), len1);
-    *(char**)(s1 + 4) = p1 + len1;
-    *p1 = 0;
-    return self;
+    int t1004 = (int)this;
+    *(int*)t1004 = *(int*)(char*)source;
+    *(int*)((char*)t1004 + 4) = *(int*)((char*)source + 4);
+    int t1010 = t1004 + 8;
+    *(int*)t1010 = 0;
+    *(int*)((char*)t1010 + 4) = (int)((int)(*(int*)t1010));
+    *(int*)((char*)t1010 + 8) = 0;
+    int t1026 = *(int*)((char*)source + 12);
+    int t1020 = *(int*)((char*)source + 8);
+    ((cString8*)t1010)->RangeInitialize((int)(((int)(t1026 - t1020)) + 1));
+    int t1021 = *(int*)t1010;
+    memcpy((void*)t1021, (const void*)t1020, (unsigned int)((unsigned int)(((int)(t1026 - t1020)))));
+    *(int*)((char*)t1010 + 4) = ((t1021 - t1020) + t1026);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1010 + 4)))) = 0;
+    *(int*)((char*)t1004 + 24) = *(int*)((char*)source + 24);
+    int t1030 = t1004 + 28;
+    *(int*)t1030 = 0;
+    *(int*)((char*)t1030 + 4) = (int)((int)(*(int*)t1030));
+    *(int*)((char*)t1030 + 8) = 0;
+    int t1044 = *(int*)((char*)source + 32);
+    int t1032 = *(int*)((char*)source + 28);
+    ((cString8*)t1030)->RangeInitialize((int)(((int)(t1044 - t1032)) + 1));
+    int t1040 = *(int*)t1030;
+    memcpy((void*)t1040, (const void*)t1032, (unsigned int)((unsigned int)(((int)(t1044 - t1032)))));
+    *(int*)((char*)t1030 + 4) = ((t1040 - t1032) + t1044);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1030 + 4)))) = 0;
+    return (void*)t1004;
 }
 
 // @ 0x0091c2d0

@@ -4152,50 +4152,47 @@ extern "C" int __fastcall FUN_0115d600(int param_1)
 // @ 0x0115d610
 void DelayBuffer_0113cbf0::FUN_0115d610(int param_2, int param_3, int param_4)
 {
-    int self = (int)this;
-    if (*(int*)(self + 0x24) < *(int*)(self + 0x14)) {
-        unsigned uVar1 = param_2 - 1 + *(int*)(self + 0x10);
-        unsigned uVar2 = (*(int*)(self + 0x28) - *(int*)(self + 0x24)) - param_3;
-        if ((int)uVar1 <= (int)uVar2) {
-            uVar2 = uVar1;
-        }
-        uVar2 = ((int)uVar2 < 1) - 1 & uVar2;
-        int iVar3 = 0;
-        if ((int)uVar2 > 3) {
+    if (*(int*)((char*)this + 36) < *(int*)((char*)this + 20)) {
+        float t1006 = (float)0;
+        int t1012 = *(int*)((char*)this + 40) - *(int*)((char*)this + 36) - param_3;
+        if ((int)t1012 >= (int)(((int)(((int)((int)param_2 + ((int)(*(int*)((char*)this + 16))))) + (-1))))) t1012 = (int)(((int)(((int)((int)param_2 + ((int)(*(int*)((char*)this + 16))))) + (-1))));
+        int t1020 = (int)(unsigned char)(t1012 <= 0) - 1 & t1012;
+        int t1021 = 0;
+        if (t1020 >= 4) {
             do {
-                *(int*)(*(int*)(param_4 + 4) + iVar3 * 4) = 0;
-                *(int*)(*(int*)(param_4 + 4) + 4 + iVar3 * 4) = 0;
-                *(int*)(*(int*)(param_4 + 4) + 8 + iVar3 * 4) = 0;
-                *(int*)(*(int*)(param_4 + 4) + 0xc + iVar3 * 4) = 0;
-                iVar3 = iVar3 + 4;
-            } while (iVar3 < (int)(uVar2 - 3));
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4) = t1006;
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4 + 4) = t1006;
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4 + 8) = t1006;
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4 + 12) = t1006;
+                t1021 = t1021 + 4;
+            } while (t1021 < t1020 + -3);
         }
-        for (; iVar3 < (int)uVar2; iVar3 = iVar3 + 1) {
-            *(int*)(*(int*)(param_4 + 4) + iVar3 * 4) = 0;
+        if (t1021 < t1020) {
+            do {
+                *(float*)((char*)*(int*)((char*)param_4 + 4) + t1021 * 4) = t1006;
+                t1021 = t1021 + 1;
+            } while (t1021 < t1020);
         }
-        if (*(int*)(param_4 + 8) != 0) {
-            uVar2 = (*(int*)(self + 0x2c) - param_3) - *(int*)(self + 0x24);
-            uVar1 = *(int*)(self + 0x10) + 0x7f;
-            if ((int)uVar1 <= (int)uVar2) {
-                uVar2 = uVar1;
-            }
-            uVar1 = *(int*)(self + 0x10) + -1 + param_2;
-            if ((int)uVar1 <= (int)uVar2) {
-                uVar2 = uVar1;
-            }
-            uVar2 = uVar2 & ((int)uVar2 < 1) - 1;
-            iVar3 = 0;
-            if ((int)uVar2 > 3) {
+        if (*(int*)((char*)param_4 + 8) != 0) {
+            int t1032 = *(int*)((char*)this + 44) - param_3 - *(int*)((char*)this + 36);
+            t1032 = (int)(t1032 >= *(int*)((char*)this + 16) + 127 ? *(int*)((char*)this + 16) + 127 : t1032);
+            t1032 = (int)(t1032 >= *(int*)((char*)this + 16) + param_2 + -1 ? *(int*)((char*)this + 16) + param_2 + -1 : t1032);
+            int t1042 = t1032 & (int)(unsigned char)(t1032 <= 0) - 1;
+            int t1043 = 0;
+            if (t1042 >= 4) {
                 do {
-                    *(int*)(*(int*)(param_4 + 8) + iVar3 * 4) = 0;
-                    *(int*)(*(int*)(param_4 + 8) + 4 + iVar3 * 4) = 0;
-                    *(int*)(*(int*)(param_4 + 8) + 8 + iVar3 * 4) = 0;
-                    *(int*)(*(int*)(param_4 + 8) + 0xc + iVar3 * 4) = 0;
-                    iVar3 = iVar3 + 4;
-                } while (iVar3 < (int)(uVar2 - 3));
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4) = t1006;
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4 + 4) = t1006;
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4 + 8) = t1006;
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4 + 12) = t1006;
+                    t1043 = t1043 + 4;
+                } while (t1043 < t1042 + -3);
             }
-            for (; iVar3 < (int)uVar2; iVar3 = iVar3 + 1) {
-                *(int*)(*(int*)(param_4 + 8) + iVar3 * 4) = 0;
+            if (t1043 < t1042) {
+                do {
+                    *(float*)((char*)*(int*)((char*)param_4 + 8) + t1043 * 4) = t1006;
+                    t1043 = t1043 + 1;
+                } while (t1043 < t1042);
             }
         }
     }

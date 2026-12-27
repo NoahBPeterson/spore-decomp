@@ -9,4 +9,5 @@
 ../src/game/SPGonzago/_at_00d00000.cpp  ?FUN_00d07590@cCountedSlot2@SP@@QAEPAXI@Z  00d07590  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  ?FUN_00d06d80@SP@@YI_NPAXHPAVcIObjectDatabaseOStream@1@@Z  00d06d80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  ?FillCounts@C103@@QAEXXZ  00d07770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d00000.cpp  ?CreateLayout@C103@@QAEEPAX@Z  00d078d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  ?GetValue@C103@@QAEHH@Z  00d07bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

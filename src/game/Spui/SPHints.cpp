@@ -506,17 +506,29 @@ cHint* cUIHints::FindHint(int id) {
   }
   return 0;
 }
+namespace SP { class cIConfigManager; }
+namespace SP { SP::cIConfigManager * ConfigManager(); }
 
+struct il2c_vc0_s0067af10 {
+    virtual int s0(int);
+};
+struct il2c_vr_s0067af10 { __forceinline int d4_s0067af10() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s0067af10() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x0067af10
 __declspec(noinline) bool cUIHints::All(HintConditionVector* v) {
-  unsigned n = static_cast<unsigned>(v->mpEnd - v->mpBegin);
-  for (unsigned i = 0; i < n; ++i) {
-    unsigned cnt = static_cast<unsigned>(
-        (reinterpret_cast<char*>(mCondEnd) - reinterpret_cast<char*>(mCondBegin)) >> 2);
-    if (cnt <= 0) return false;
-    if (!(*(mCondEnd - 1))->Evaluate(v->mpBegin[i])) return false;
-  }
-  return true;
+    int t1004, t1011, t1016, t1017, t1020;
+    int t1006 = 0;
+    int t1007 = (((il2c_vr_s0067af10*)(char*)v)->d4_s0067af10()) >> 2;
+    if ((unsigned int)t1007 > 0) {
+        do {
+            int t1014 = *(int*)((char*)*(int*)(char*)v + t1006*4);
+            int t1015 = (((il2c_vr_s0067af10*)((char*)this + 12))->d4_s0067af10()) >> 2;
+            if ((unsigned int)t1015 <= (unsigned int)0 || (t1016 = (int)mCondEnd, t1017 = (int)(*(int*)((char*)t1016 - 4)), t1020 = (int)((il2c_vc0_s0067af10*)t1017)->s0(t1014), (unsigned char)t1020 == (unsigned char)0)) {
+                return false;
+            }
+            t1006 = t1006 + 1;
+        } while ((unsigned int)t1006 < t1007);
+    }
+    return true;
 }
 
 // @ 0x0067af70
@@ -1038,26 +1050,40 @@ void cUIHints::UpdateHints(char b, char c) {
   mCur = 0;
 }
 
+struct C_0067c350_s0067c3b0 { void FUN_0067c350(unsigned int, unsigned int); };
 // @ 0x0067c3b0
 void cUIHints::Next(int a, char b) {
-  cHint** it = mHintList.mpBegin;
-  cHint** end = mHintList.mpEnd;
-  if (it != end) {
-    cHint* e;
-    while ((e = *it, static_cast<int>(e->mTriggerID) != a)) {
-      ++it;
-      if (it == end) return;
+    int t1006;
+    int t1001 = *(int*)((char*)this + 32);
+    int t1002 = *(int*)((char*)this + 36);
+    if (t1001 != t1002) {
+        for (;;) {
+            t1006 = *(int*)t1001;
+            if (*(int*)((char*)t1006 + 8) != (int)a) {
+                t1001 = t1001 + 4;
+                if (t1001 != t1002) {
+                    continue;
+                }
+                return;
+            }
+            break;
+        }
+        if (b != 0) {
+            if (*(int*)((char*)t1006 + 144) == 1) {
+                return;
+            }
+            *(int*)((char*)t1006 + 144) = 1;
+        } else {
+            if (*(int*)((char*)t1006 + 144) == 0) {
+                return;
+            }
+            if ((int)mCur == t1006) {
+                ((C_0067c350_s0067c3b0*)this)->FUN_0067c350(0, 1);
+            }
+            *(int*)((char*)t1006 + 144) = 0;
+        }
+        *(float*)((char*)t1006 + 148) = (float)(float)0;
     }
-    if (b == 0) {
-      if (e->mState == 0) return;
-      if (mCur == e) UpdateHints(0, 1);
-      e->mState = 0;
-    } else {
-      if (e->mState == 1) return;
-      e->mState = 1;
-    }
-    e->mTimer = 0.0f;
-  }
 }
 
 // @ 0x0067c420
@@ -1176,23 +1202,38 @@ void cUIHints::UpdateHintTimers(float dt) {
   }
 }
 
+struct il2c_vc0_s0067c790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);
+};
+struct il2c_vc1_s0067c790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+extern "C" int __cdecl FUN_0067cac0(...);
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x0067c790
 void __stdcall DisableAllHints(int /*unused*/) {
-  cUIHints* pThis = ((class cUIHints* (*)())&SP::HintManager)();
-  if (pThis->mState <= 2) {
-    cHint* pVisible = pThis->mCur;
-    pThis->mState = 2;
-    if (pVisible != 0) {
-      pThis->mCur->mState = (pThis->mCur->mTypeInstance == 0x1f9e21e8) ? 0 : 1;
-      pThis->mCur->mTimer = 0.0f;
-      pThis->SetVisibility(0, pThis->mCur);
+    int t1002 = (int)FUN_0067cac0();
+    if ((unsigned int)*(volatile int*)((char*)t1002 + 72) <= 2) {
+        int t1007 = *(int*)((char*)t1002 + 76);
+        unsigned char t1008 = 0;
+        *(int*)((char*)t1002 + 72) = 2;
+        if (t1007 != 0) {
+            if (*(int*)((char*)t1007 + 112) == 530457064) {
+                t1008 = 1;
+            }
+            *(int*)((char*)t1007 + 144) = (int)(unsigned char)((int)t1008 == 0);
+            *(float*)((char*)*(int*)((char*)t1002 + 76) + 148) = (float)(float)0;
+            ((cUIHints*)t1002)->SetVisibility(false, (cHint *)((unsigned int)*(int*)((char*)t1002 + 76)));
+        }
+        *(int*)((char*)t1002 + 76) = 0;
     }
-    pThis->mCur = 0;
-  }
-  pThis = ((class cUIHints* (*)())&SP::HintManager)();
-  pThis->mState = 3;
-  ((IConfigManagerOps*)SP::ConfigManager())->SetBool(0x4ea96cb, 0);
-  ((IMessageServerOps*)SP::MessageServer())->PostMsg(0x670eccd, 0, 0);
+    *(int*)((char*)FUN_0067cac0() + 72) = 3;
+    ((il2c_vc0_s0067c790*)(int)SP::ConfigManager())->s11(82482891, 0);
+    ((il2c_vc1_s0067c790*)FUN_0067dcc0())->s5(108063949, 0, 0);
 }
 
 // @ 0x0067c830
@@ -1260,29 +1301,41 @@ void cUIHints::Update() {
   }
 }
 
+struct C_0067bc30_s0067c9b0 { void FUN_0067bc30(unsigned int, unsigned int); };
 // @ 0x0067c9b0
 void cUIHints::Refresh() {
-  cHint* pVisible = mCur;
-  if (pVisible != 0) {
-    pVisible->mState = (pVisible->mTypeInstance != 0x1f9e21e8);
-    pVisible->mTimer = 0.0f;
-    SetVisibility(0, pVisible);
-  }
-  mCur = 0;
-  cHint** pCurrent = mHintList.mpBegin;
-  cHint** pRangeEnd = mHintList.mpEnd;
-  do {
-    if (pCurrent == pRangeEnd) return;
-    cHint* pHint = *pCurrent;
-    int state = pHint->mState;
-    if (state == 1) {
-      pHint->mTimer = 0.0f;
-    } else if (static_cast<unsigned int>(state - 2) < 2) {
-      pHint->mState = (pHint->mTypeInstance != 0x1f9e21e8);
-      pHint->mTimer = 0.0f;
+    int t1019;
+    float t1001 = (float)0;
+    int t1005 = *(int*)&mCur;
+    unsigned char t1006 = 0;
+    if (t1005 != 0) {
+        if (*(int*)((char*)t1005 + 112) == 530457064) {
+            t1006 = 1;
+        }
+        *(int*)((char*)t1005 + 144) = (int)(unsigned char)((int)t1006 == 0);
+        *(float*)((char*)(*(int*)&mCur) + 148) = (float)t1001;
+        ((cUIHints*)((C_0067bc30_s0067c9b0*)this))->SetVisibility(false, (cHint *)(*(int*)&mCur));
+        t1001 = (float)0;
     }
-    ++pCurrent;
-  } while (true);
+    int t1015 = *(int*)((char*)this + 32);
+    mCur = 0;
+    int t1016 = *(int*)((char*)this + 36);
+    if (t1015 != t1016) {
+        do {
+            int t1017 = *(int*)t1015;
+            int t1018 = *(int*)((char*)t1017 + 144);
+            do {
+                if (t1018 != 1) {
+                    if (t1018 < 2 || t1018 > 3) {
+                        break;
+                    }
+                    *(int*)((char*)t1017 + 144) = (int)(unsigned char)((int)(*(int*)((char*)t1017 + 112)) != 530457064);
+                }
+                *(float*)((char*)t1017 + 148) = (float)t1001;
+            } while (0);
+            t1015 = t1015 + 4;
+        } while (t1015 != t1016);
+    }
 }
 
 // @ 0x0067ca40

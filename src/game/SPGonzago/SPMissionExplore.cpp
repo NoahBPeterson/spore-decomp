@@ -285,16 +285,63 @@ __declspec(noinline) void* __cdecl FUN_00c50b10(SP::cIObjectDatabaseIStream* str
     }
     return stream;
 }
+struct Rec20f;
+Rec20f * FUN_00c50e70(Rec20f *, Rec20f *, Rec20f *);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+struct Rec20f;
+Rec20f * FUN_00c50e70(Rec20f *, Rec20f *, Rec20f *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00c50ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c50ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c50ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c50ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00c50ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc5_s00c50ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
 // @ 0x00c50ba0
 void* __cdecl FUN_00c50ba0(SP::cIObjectDatabaseOStream* self, Rec20f* rec)
 {
-    bool b = rec->b != 0;
-    EA::IO::StreamWrite(self->GetRecord()->GetStream(), &b, 1);
-    uint32_t f = rec->wu;
-    EA::IO::WriteUint32(self->GetRecord()->GetStream(), &f, 1, 0);
-    EA::IO::WriteUint32(self->GetRecord()->GetStream(), rec->uv, 3, 0);
-    return self;
+    int x4;
+    int t1007 = (int)((il2c_vc0_s00c50ba0*)self)->s8();
+    unsigned char t1012 = (unsigned char)(*(unsigned char*)((char*)rec + 12));
+    int t1015 = (int)((il2c_vc1_s00c50ba0*)t1007)->s6();
+    *(unsigned char*)&(x4) = (unsigned char)(unsigned char)((int)t1012 != 0);
+    EA::IO::StreamWrite((EA::IO::IStream *)t1015, (void const *)(((int)((int)&x4))), 1);
+    int t1026 = (int)((il2c_vc2_s00c50ba0*)self)->s8();
+    int t1031 = t1026;
+    il2c_vc3_s00c50ba0* __restrict rq1 = (il2c_vc3_s00c50ba0*)t1026;
+    *(float*)&(x4) = *(float*)((char*)rec + 16);
+    int t1033 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1033, (unsigned int const *)(((int)((int)&x4))), 1, 0);
+    int t1049 = (int)((il2c_vc5_s00c50ba0*)((int)((il2c_vc4_s00c50ba0*)self)->s8()))->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1049, (unsigned int const *)rec, 3, 0);
+    return (void*)self;
 }
 
 // @ 0x00c50c30
@@ -899,46 +946,81 @@ bool cSPMissionExplore::Init()
 }
 
 // 0x00c512f0 -- InsertAtEnd
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" void __cdecl FUN_00c50ad0(...);
+extern "C" int __cdecl FUN_00c50e70(...);
+struct il2c_m1_00c512f0 {
+    __forceinline void f_s00c512f0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x00c512f0
 void tCityVisitInfoVector::InsertAtEnd(tCityVisitInfo* position, const tCityVisitInfo* value)
 {
-    tCityVisitInfo* end = mpEnd;
-    if (end != mpCapacity) {
-        const tCityVisitInfo* source = value;
-        if (position <= source && source < end)
-            ++source;
-        if (end) {
-            end->mPosition.x = end[-1].mPosition.x;
-            end->mPosition.y = end[-1].mPosition.y;
-            end->mPosition.z = end[-1].mPosition.z;
-            end->mbVisited = end[-1].mbVisited;
-            end->mEffectHeight = end[-1].mEffectHeight;
+    int t29, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
+            }
         }
-        ::FUN_00c50ad0((Rec20*)position, (Rec20*)(end - 1), (Rec20*)end);
-        *position = *source;
-        mpEnd = end + 1;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 20;
+            *(float*)t1004 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1004 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1004 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(unsigned char*)((char*)t1004 + 12) = (unsigned char)(((unsigned char)(*(unsigned char*)(il2c_s1 + 12))));
+            *(float*)((char*)t1004 + 16) = (float)(*(float*)(il2c_s1 + 16));
+        }
+        int t1009 = *(int*)((char*)t1003 + 4);
+        FUN_00c50ad0(position, (unsigned int)(t1009 + (-20)), t1009);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)position + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)position + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)position + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)t1003 + 4) += 20;
         return;
     }
-
-    uint32_t count = (uint32_t)(end - mpBegin) / sizeof(tCityVisitInfo);
-    uint32_t capacity = count ? count * 2 : 1;
-    tCityVisitInfo* block = capacity
-        ? (tCityVisitInfo*)operator new[](capacity * sizeof(tCityVisitInfo), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1)
-        : 0;
-    tCityVisitInfo* first = (tCityVisitInfo*)::FUN_00c50e70((Rec20f*)mpBegin, (Rec20f*)position, (Rec20f*)block);
-    if (first) {
-        first->mPosition.x = value->mPosition.x;
-        first->mPosition.y = value->mPosition.y;
-        first->mPosition.z = value->mPosition.z;
-        first->mbVisited = value->mbVisited;
-        first->mEffectHeight = value->mEffectHeight;
+    int t1032 = (t1004 - *(int*)t1003) / 20;
+    if (t1032 != 0) {
+        t29 = t1032 + t1032;
+    } else {
+        t29 = 1;
     }
-    tCityVisitInfo* last = (tCityVisitInfo*)::FUN_00c50e70((Rec20f*)position, (Rec20f*)mpEnd, (Rec20f*)(first + 1));
-    if (mpBegin && ((tAllocHeader_s00c50f00*)mpBegin)[-1].mCount != 0)
-        operator delete[](mpBegin);
-    mpBegin = block;
-    mpEnd = last;
-    mpCapacity = block + capacity;
+    if (t29 != 0) {
+        int t1034 = t29 + (t29 * 4);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        t1040 = (int)operator new[]((unsigned int)t1036, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1040 = 0;
+    }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)(Rec20f *)FUN_00c50e70((Rec20f *)((Rec20f *)t1042), (Rec20f *)((Rec20f *)position), (Rec20f *)((Rec20f *)t1040));
+    if (t1043 != 0) {
+        *(float*)t1043 = (float)(*(float*)(char*)value);
+        *(float*)((char*)t1043 + 4) = (float)(*(float*)((char*)value + 4));
+        *(float*)((char*)t1043 + 8) = (float)(*(float*)((char*)value + 8));
+        *(unsigned char*)((char*)t1043 + 12) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)value + 12))));
+        *(float*)((char*)t1043 + 16) = (float)(*(float*)((char*)value + 16));
+    }
+    int t1048 = *(int*)((char*)t1003 + 4);
+    int t1053 = (int)(Rec20f *)FUN_00c50e70((Rec20f *)((Rec20f *)position), (Rec20f *)((Rec20f *)t1048), (Rec20f *)((Rec20f *)(t1043 + 20)));
+    ((il2c_m1_00c512f0*)t1003)->f_s00c512f0();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t29 + (t29 * 4))) * 4))));
 }
 
 // 0x00c51590 -- GetProgressString

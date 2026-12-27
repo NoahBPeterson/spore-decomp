@@ -1070,24 +1070,30 @@ bool EA::ResourceMan::DatabasePackedFile::AllocateSpace(long & pOut, unsigned in
     }
     return r;
 }
+extern "C" void ZoneObject_delete(void*);
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 
 // @ 0x008d84d0
 bool EA::ResourceMan::DatabasePackedFile::FreeSpace(long pos, unsigned int size, bool flag)
 {
-    if (pos == 0 || size == 0)
-        return true;
-    if (mnHoleUsageFlags & 0x10) {
-        if (flag) {
-            reinterpret_cast<HoleSet_s008d_aff0*>(&mActiveHoleTable)->Release(pos, size);
-            mbHolesHaveChanged = true;
+    if ((int)pos != 0) {
+        if ((int)size != 0) {
+            int il2c_f1 = 0;
+            if ((unsigned char)(*(unsigned char*)((char*)this + 820) & 16) != 0) {
+                if (flag == 0) {
+                    il2c_f1 = 1;
+                }
+            }
+            if (il2c_f1 == 0) {
+                ((HoleSet_s008d_aff0*)((int)this + 828))->Release((unsigned int)pos, (int)size);
+                *(unsigned char*)((char*)this + 892) = (unsigned char)true;
+                return true;
+            }
+            ((HoleSet_s008d_aff0*)((int)this + 860))->Release((unsigned int)pos, (int)size);
+            *(unsigned char*)((char*)this + 892) = (unsigned char)true;
             return true;
         }
-        reinterpret_cast<HoleSet_s008d_aff0*>(&mDelayedHoleTable)->Release(pos, size);
-        mbHolesHaveChanged = true;
-        return true;
     }
-    reinterpret_cast<HoleSet_s008d_aff0*>(&mActiveHoleTable)->Release(pos, size);
-    mbHolesHaveChanged = true;
     return true;
 }
 
@@ -1216,19 +1222,25 @@ unsigned int EA::ResourceMan::DatabasePackedFile::GetKeyListSortedByPosition(eas
     return 0;
 }
 
+extern "C" unsigned char g_01436788[];
 // @ 0x008d87c0
 bool EA::ResourceMan::DatabasePackedFile::Verify()
 {
-    mMutex.Lock(EA::Thread::kTimeoutNone);
-    bool r = false;
-    if (mOpenRecordMultiMap.mnSize == 0 && mnAccessFlags != 0) {
-        int div = mActiveHoleTable.mExtent;
-        int total = reinterpret_cast<HoleSet_s008d_a140*>(&mActiveHoleTable)->GetTotalSize();
-        if ((float)total / (float)div > mfHoleCompactionMinimumRatio)
-            r = true;
+    int t1005 = (int)this + 624;
+    ((EA::Thread::Mutex*)t1005)->Lock(*(unsigned int const*)g_01436788);
+    bool t1010 = false;
+    if (*(int*)((char*)this + 764) == 0) {
+        if (*(int*)((char*)this + 20) != 0) {
+            int t1011 = (int)this + 828;
+            int t1013 = *(int*)t1011;
+            float t1018 = ((int)((HoleSet_s008d_a140*)t1011)->GetTotalSize());
+            if ((t1018 / t1013) > *(float*)((char*)this + 824)) {
+                t1010 = true;
+            }
+        }
     }
-    mMutex.Unlock();
-    return r;
+    ((EA::Thread::Mutex*)t1005)->Unlock();
+    return t1010;
 }
 
 // @ 0x008d8820
@@ -1657,38 +1669,66 @@ DatabasePackedFile::~DatabasePackedFile()
     Dispose();
 }
 
+struct il2c_vc0_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_vc1_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+};
+struct il2c_vc2_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s008d94a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual void s34(int);
+};
+struct C_008db3a0_s008d94a0 { void FUN_008db3a0(unsigned int); };
 // @ 0x008d94a0
 bool EA::ResourceMan::DatabasePackedFile::CloseInternal(bool bFlush)
 {
-    bool r;
-    if (mnAccessFlags != 0) {
-        if (mnAccessFlags & 2) {
-            r = CloseOpenRecords();
-            if (bFlush && r) {
-                Flush();
+    bool t1010;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 20);
+    if (t1004 != 0) {
+        if ((unsigned char)((unsigned char)t1004 & 2) != 0) {
+            t1010 = ((EA::ResourceMan::DatabasePackedFile*)this)->CloseOpenRecords();
+            if (bFlush != 0) {
+                if (t1010 != 0) {
+                    ((il2c_vc0_s008d94a0*)t1003)->s9();
+                }
             }
         } else {
-            r = true;
+            t1010 = true;
         }
-        if (mpMemoryLocation != 0) {
-            mnMemoryOffset = 0;
-            mnAccessFlags = 0;
+        if (*(int*)((char*)t1003 + 612) != 0) {
+            *(int*)((char*)t1003 + 620) = 0;
         } else {
-            mpStream.mpObject->Close();
-            mnAccessFlags = 0;
+            ((il2c_vc1_s008d94a0*)(((int)(*(int*)((char*)t1003 + 608)))))->s6();
         }
+        *(int*)((char*)t1003 + 20) = 0;
     } else {
-        r = true;
+        t1010 = true;
     }
-    if (mpStream.mpObject == (EA::IO::IStream*)&mFile)
-        mpStream = 0;
-    {
-        DestroyIndex(mpIndex);
+    if (*(int*)((char*)t1003 + 608) == ((int)(t1003 + 48))) {
+        int t1024 = *(volatile int*)((char*)t1003 + 608);
+        if (t1024 != 0) {
+            *(int*)((char*)t1003 + 608) = 0;
+            ((il2c_vc2_s008d94a0*)t1024)->s2();
+        }
     }
-    mpIndex = 0;
-    reinterpret_cast<HoleSet_s008d_aff0*>(&mActiveHoleTable)->Reset(0);
-    reinterpret_cast<HoleSet_s008d_aff0*>(&mDelayedHoleTable)->Reset(0);
-    return r;
+    ((il2c_vc3_s008d94a0*)t1003)->s34(*(int*)((char*)t1003 + 720));
+    *(int*)((char*)t1003 + 720) = 0;
+    ((C_008db3a0_s008d94a0*)(((int)(t1003 + 828))))->FUN_008db3a0(0);
+    ((C_008db3a0_s008d94a0*)(((int)(t1003 + 860))))->FUN_008db3a0(0);
+    return t1010;
 }
 
 // @ 0x008d9560
@@ -2766,24 +2806,45 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
     *(void**)((char*)this + 0x2c) = (void*)eastl::gpEmptyBucketArray;
 }
 
+struct il2c_vc0_s008db7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+extern "C" unsigned char g_013effb8[];
+struct il2c_m1_008db7b0 {
+    __forceinline void f_s008db7b0() {
+        int t1004;
+        int t1005;
+        int t1011;
+        int t1012;
+        int t1015;
+        int t1016;
+        int t5;
+        t1004 = (int)(*(int*)((char*)this + 8));
+        t1005 = (int)(*(int*)((char*)this + 4));
+        ((BmpGlyphHash*)((int)this))->DoFreeNodes((void **)t1005, (unsigned int)t1004);
+        t1011 = (int)(*(int*)((char*)((int)this) + 8));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)(t1011) > (unsigned int)1) {
+            t1012 = (int)(*(int*)((char*)((int)this) + 28));
+            t5 = (int)(t1011 * (int)4);
+            t1015 = (int)(t5 + (int)4);
+            t1016 = (int)(*(int*)((char*)((int)this) + 4));
+            ((il2c_vc0_s008db7b0*)(t1012))->s3((int)(t1016), (int)(t1015));
+        }
+    }
+};
 // @ 0x008db7b0
 void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
 {
-    reinterpret_cast<BmpGlyphHash*>((char*)this + 0x28)->DoFreeNodes((void**)*(void**)((char*)this + 0x2c),
-                 *(unsigned*)((char*)this + 0x30));
-    *(unsigned*)((char*)this + 0x34) = 0;
-    unsigned n = *(unsigned*)((char*)this + 0x30);
-    if (n > 1) {
-        void* a = *(void**)((char*)this + 0x44);
-        void* bucket = *(void**)((char*)this + 0x2c);
-        unsigned sz = n * 4 + 4;
-        ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)a))[0xc / 4]))(a, bucket, sz);
+    int t1003 = (int)this;
+    ((il2c_m1_008db7b0*)((int)(t1003 + 40)))->f_s008db7b0();
+    ((WinProcPool*)(t1003 + 8))->Destroy();
+    *(int*)t1003 = (int)g_013effb8;
+    if ((unsigned char)((unsigned char)flags & 1) != 0) {
+        ZoneObject_delete((void*)t1003);
     }
-    reinterpret_cast<WinProcPool*>((char*)this + 8)->Destroy();
-    *(void**)this = (void*)0x13effb8;
-    if (flags & 1)
-        EA::Trace::ZoneObject_delete(this);
-    return this;
+    return (void*)t1003;
 }
 
 // @ 0x008db810
@@ -3294,32 +3355,39 @@ __declspec(noinline) bool HoleSet_s008d_c1a0::Insert(int pos, int size)
     return true;
 }
 
+struct C_008dc1a0_s008dc2b0 { int FUN_008dc1a0(unsigned int, unsigned int); };
 // @ 0x008dc2b0
 bool PFIndexModifiable_s008d_c1a0::ReserveRange(HoleSet_s008d_c1a0* holes, unsigned pos, unsigned end)
 {
-    char** pBucket = mpBucketArray;
-    char* node = *pBucket;
-    if (node == 0) {
-        ++pBucket;
-        while (*pBucket == 0)
-            ++pBucket;
-        node = *pBucket;
+    int t1013, t1014, t1015, t1017;
+    int t1003 = (int)this;
+    int t1004 = *(int*)&mpBucketArray;
+    int t1006 = *(int*)t1004;
+    if (t1006 == 0) {
+        t1004 = t1004 + 4;
+        if (*(int*)t1004 == t1006) {
+            do {
+                t1004 = t1004 + 4;
+            } while (*(int*)t1004 == 0);
+        }
+        t1006 = *(volatile int*)t1004;
     }
-    char* last = mpBucketArray[mnBucketCount];
-    while (node != last) {
-        unsigned holeSize = *(unsigned*)(node + 0x10);
-        if (holeSize != 0) {
-            unsigned holePos = *(unsigned*)(node + 0xc);
-            if (holePos < pos || end <= holePos || end - holePos < holeSize)
+    int t1009 = t1004;
+    int t1010 = mnBucketCount;
+    if (t1006 != *(int*)((char*)(*(volatile int*)&mpBucketArray) + t1010*4)) {
+        do {
+            int t1012 = *(int*)((char*)t1006 + 16);
+            if (t1012 != 0 && (t1013 = (int)(*(int*)((char*)t1006 + 12)), ((((unsigned int)t1013 < (unsigned int)pos || (unsigned int)t1013 >= end) || (t1014 = (int)end, t1015 = (int)(t1014 - t1013), (unsigned int)t1012 > t1015)) || (t1017 = (int)((C_008dc1a0_s008dc2b0*)(int)holes)->FUN_008dc1a0(t1013, t1012), (unsigned char)t1017 == (unsigned char)0)))) {
                 return false;
-            if (!holes->Insert((int)holePos, (int)holeSize))
-                return false;
-        }
-        node = *(char**)(node + 0x1c);
-        while (node == 0) {
-            ++pBucket;
-            node = *pBucket;
-        }
+            }
+            t1006 = *(int*)((char*)t1006 + 28);
+            if (t1006 == 0) {
+                do {
+                    t1006 = *(int*)((char*)t1009 + 4);
+                    t1009 = t1009 + 4;
+                } while (t1006 == 0);
+            }
+        } while (t1006 != *(int*)((char*)(*(int*)&mpBucketArray) + mnBucketCount*4));
     }
     return true;
 }

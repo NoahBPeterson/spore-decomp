@@ -340,18 +340,46 @@ void cPlanetaryArtifact::FUN_00c74ba0()
     ((COrn*)this)->F030();
 }
 
+struct il2c_vc0_s00c74bd0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01472a08[];
+extern "C" unsigned char g_01472a70[];
+extern "C" unsigned char g_01472ad8[];
+extern "C" unsigned char g_01472ae0[];
+extern "C" unsigned char g_01472bdc[];
+extern "C" unsigned char g_01472bf0[];
+struct C_00c68ed0_s00c74bd0 { void FUN_00c68ed0(); };
+#pragma pack(push, 1)
+struct il2c_bc0_s00c74bd0 { virtual void f();  __forceinline il2c_bc0_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00c74bd0 { virtual void f();  __forceinline il2c_bc1_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00c74bd0 { virtual void f();  __forceinline il2c_bc2_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc3_s00c74bd0 { virtual void f();  __forceinline il2c_bc3_s00c74bd0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc4_s00c74bd0 { virtual void f();  __forceinline il2c_bc4_s00c74bd0() {  } };
+#pragma pack(pop)
 // @ 0x00c74bd0
 void cPlanetaryArtifact::FUN_00c74bd0()
 {
-    mVtbl0 = (void*)0x1472bf0;
-    mVtbl4 = (void*)0x1472bdc;
-    p34 = (void*)0x1472ae0;
-    mVtbl108 = (void*)0x1472ad8;
-    mVtbl508 = (void*)0x1472a70;
-    mVtbl5d0 = (void*)0x1472a08;
-    if (m63c != 0)
-        ((RefObj*)m63c)->v1();
-    ((MovableOrn*)this)->cMovOrnDtor();
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01472bf0;
+    ((il2c_bc0_s00c74bd0*)((char*)t1002 + 4))->il2c_bc0_s00c74bd0::il2c_bc0_s00c74bd0();
+    ((il2c_bc1_s00c74bd0*)((char*)t1002 + 52))->il2c_bc1_s00c74bd0::il2c_bc1_s00c74bd0();
+    ((il2c_bc2_s00c74bd0*)((char*)t1002 + 264))->il2c_bc2_s00c74bd0::il2c_bc2_s00c74bd0();
+    ((il2c_bc3_s00c74bd0*)((char*)t1002 + 1288))->il2c_bc3_s00c74bd0::il2c_bc3_s00c74bd0();
+    ((il2c_bc4_s00c74bd0*)((char*)t1002 + 1488))->il2c_bc4_s00c74bd0::il2c_bc4_s00c74bd0();
+    int t1003 = *(int*)((char*)t1002 + 1596);
+    if (t1003 != 0) {
+        ((il2c_vc0_s00c74bd0*)t1003)->s1();
+    }
+    ((C_00c68ed0_s00c74bd0*)t1002)->FUN_00c68ed0();
 }
 
 // @ 0x00c74c20

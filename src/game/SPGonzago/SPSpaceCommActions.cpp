@@ -821,68 +821,88 @@ void GiveGift(void* pPlanet, uint32_t nGiftType)
                                                         0x8efa19dc, 0, 0);
     }
 }
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { void * GetCommManager(); }
+namespace SP { void * GetMissionManager(); }
 
+struct il2c_vc0_s0102cc30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41();
+};
 // @ 0x0102cc30
 extern "C" __declspec(noinline) void CreateNewRaid(void* pPlanet, cMissionData* pMission) throw(...)
 {
-    ResolveNoun(pPlanet);
-    void* pLanguage = (void*)GetLanguageOwner(0);
-    uint32_t nMission = 0xffffffff;
-    switch (*(uint32_t*)((uint8_t*)pLanguage + 0x58)) {
-    case 0:
-    case 9:
-    case 0x12:
-        nMission = 0x5d182075;
-        break;
-    case 1:
-    case 10:
-        nMission = 0x2b795e0d;
-        break;
-    case 2:
-    case 0xb:
-        nMission = 0x4b708009;
-        break;
-    case 3:
-    case 0xc:
-        nMission = 0xc052cccf;
-        break;
-    case 4:
-    case 0xd:
-        nMission = 0x29e235c0;
-        break;
-    case 5:
-    case 0xe:
-        nMission = 0xf46a1fc4;
-        break;
-    case 6:
-    case 0xf:
-    case 0x11:
-        nMission = 0x34ca76bf;
-        break;
-    case 7:
-    case 0x10:
-        nMission = 0xb9656f6;
-        break;
-    default:
-        break;
+    int t1008, t1021, t1028, t1031, t1033, t1039;
+    int t1009 = (int)((cStarManager_s00ba_8830*)(((int)SP::StarManager())))->GetEmpireByID((unsigned int)pPlanet);
+    int t1013 = (-1);
+    switch ((unsigned int)(*(int*)((char*)t1009 + 88))) {
+      case 0:
+      case 9:
+      case 18:
+        t1013 = 1561862261;
+        for (;;) {
+            break;
+          case 1:
+          case 10:
+            t1013 = 729374221;
+            break;
+          case 2:
+          case 11:
+            t1013 = 1265664009;
+            break;
+          case 3:
+          case 12:
+            t1013 = (-1068315441);
+            break;
+          case 4:
+          case 13:
+            t1013 = 702690752;
+            break;
+          case 5:
+          case 14:
+            t1013 = (-194371644);
+            break;
+          case 6:
+          case 15:
+          case 17:
+            t1013 = 885683903;
+            break;
+          case 7:
+          case 16:
+            t1013 = 194402038;
+          case 8:
+          default:
+            break;
+        }
+        int t1016 = 0;
+        for (;;) {
+            if (t1013 != 0) {
+                int t1017 = *(int*)((char*)pMission + 316);
+                int t1022 = (int)((C_00fec590_s01012910*)(((int)SP::GetMissionManager())))->CreateMissionFromID((unsigned int)t1013, (unsigned int)t1017, (unsigned int)t1009, (unsigned int)t1016);
+                t1016 = t1022;
+                if (t1016 != 0) {
+                    t1028 = (int)((il2c_vc0_s0102cc30*)t1016)->s41();
+                    t1031 = (-1955238069);
+                    break;
+                }
+            }
+            t1028 = (-923011113);
+            t1031 = (-2142018002);
+            break;
+        }
+        int t1032 = *(int*)((char*)pMission + 316);
+        ((SpaceTool*)(((int)SP::GetCommManager())))->FUN_00aeb720((int)pPlanet, (int)((int)((cStarRecordRef_s00ce_6950*)t1032)->GetCommContext()), (int)t1028, (int)t1031, (int)t1016, 0);
+        return;
     }
-
-    void* pResult = nullptr;
-    if (nMission != 0) {
-        void* pMissionKey = pMission->mpMissionKey;
-        SP::GetMissionManager();
-        pResult = CreateWantedMission((void*)(intptr_t)nMission, pMissionKey);
-        if (pResult != nullptr)
-            ((void* (*)(void*))((void**)*(void**)pResult)[0xa4 >> 2])(pResult);
-    }
-
-    void* pLookup = MissionResultLookup(pResult == nullptr ? (void*)0xc8fbf7d7
-                                                          : (void*)0xc8fbf7d7,
-                                        pResult == nullptr ? (void*)0x8053662e
-                                                           : (void*)0x8b756f4b);
-    SetMissionResult(pPlanet, pLookup);
-    CompleteMissionStep(pPlanet, pLookup, 0xc8fbf7d7,
-                        pResult == nullptr ? 0x8053662e : 0x8b756f4b);
 }
 
 // @ 0x0102cd30

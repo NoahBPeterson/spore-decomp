@@ -18,6 +18,9 @@
 #include "EA/AutoRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "Spui/cUIHints.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPCreatureBase.h"
 #include <new>
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
@@ -337,32 +340,70 @@ void cSPSimulatorWalkAround::RemoveHighLODPlant(void* plant, char flag)
         ((WalkRef_01016540*)plant)->Release();
 }
 
+struct il2c_vc0_s01016630 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s01016630 {
+    virtual void s0(); virtual void s1();
+};
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+void PostSoundMessage(unsigned int, unsigned int);
+namespace SP { class cIApp; }
+namespace SP { SP::cIApp * App(); }
+namespace SP { class cIConfigManager; }
+namespace SP { SP::cIConfigManager * ConfigManager(); }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+namespace SP { class cGonzagoSystem; }
+namespace SP { SP::cGonzagoSystem * GonzagoSystem(); }
+namespace SP { class cGonzagoPhysics; }
+namespace SP { SP::cGonzagoPhysics * GonzagoPhysics(); }
+namespace SP { class cObstacleManager; }
+namespace SP { SP::cObstacleManager * ObstacleManager(); }
+void __fastcall FUN_00b78860(void *);
+void * EffectRegistry_s00ff9800();
+struct cSelf_s00fd_cd40 { bool f(int); };
+struct cModeTuning { void UpdateFromGameMode(void *); };
+struct SPUISpace { void ShowCameraControls(int); };
 // @ 0x01016630
 u8 cSPSimulatorWalkAround::ClearOldestPlant()
 {
-    if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
-        mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
-        void* plant = *mHighLODPlantsBegin;
-        SP::NounManager()->RemoveNoun((SP::cGameData*)plant);
-        void** p5 = mHighLODPlantsBegin;
-        void** p6 = mHighLODPlantsEnd;
-        if ((char*)p5 + 4 < (char*)p6)
-            copy_impl((char*)p5 + 4, p6, p5);
-        mHighLODPlantsEnd = (void**)((char*)mHighLODPlantsEnd - 4);
-        void* q = *(void**)mHighLODPlantsEnd;
-        if (q != 0)
-            (**(void(__thiscall**)(void*))(*(void***)q + 1))(q);
-        void** r5 = mHighLODObstaclesBegin;
-        void** r6 = mHighLODObstaclesEnd;
-        if ((char*)r5 + 4 < (char*)r6)
-            copy_impl((char*)r5 + 4, r6, r5);
-        mHighLODObstaclesEnd = (void**)((char*)mHighLODObstaclesEnd - 4);
-        void* t = *(void**)mHighLODObstaclesEnd;
-        if (t != 0)
-            (**(void(__thiscall**)(void*))(*(void***)t + 1))(t);
-        return 1;
+    int t1003 = *(int*)&mHighLODPlantsBegin;
+    if ((int)mHighLODPlantsBegin != (int)mHighLODPlantsEnd) {
+        if ((int)mHighLODObstaclesBegin != (int)mHighLODObstaclesEnd) {
+            int t1006 = *(int*)(char*)mHighLODPlantsBegin;
+            ((SP::cGameNounManager*)((int)SP::NounManager()))->RemoveNoun((SP::cGameData *)t1006);
+            int t1014 = *(int*)&mHighLODPlantsBegin;
+            int t1016 = t1014 + 4;
+            if ((unsigned int)t1016 < (unsigned int)mHighLODPlantsEnd) {
+                CopyImpl::do_copy((EA::AutoRefCount<EA::COM::IUnknown32> const *)t1016, (EA::AutoRefCount<EA::COM::IUnknown32> const *)(*(int*)&mHighLODPlantsEnd), (EA::AutoRefCount<EA::COM::IUnknown32> *)t1014);
+            }
+            int t90000 = (int)&mHighLODPlantsEnd;
+            *(int*)t90000 += (-4);
+            int t1020 = *(int*)&mHighLODPlantsEnd;
+            int t1021 = *(int*)t1020;
+            if (((int)(*(int*)t1020)) != 0) {
+                ((il2c_vc0_s01016630*)(((int)(*(int*)t1020))))->s1();
+            }
+            int* hs_p1 = (int*)((char*)this + 92);
+            int t1027 = *hs_p1;
+            int t1028 = *(int*)&mHighLODObstaclesEnd;
+            int t1029 = (int)&*(int*)((char*)mHighLODObstaclesBegin + 4);
+            if ((unsigned int)t1029 < (unsigned int)mHighLODObstaclesEnd) {
+                CopyImpl::do_copy((EA::AutoRefCount<EA::COM::IUnknown32> const *)t1029, (EA::AutoRefCount<EA::COM::IUnknown32> const *)mHighLODObstaclesEnd, (EA::AutoRefCount<EA::COM::IUnknown32> *)mHighLODObstaclesBegin);
+            }
+            int t90001 = (int)&mHighLODObstaclesEnd;
+            *(int*)t90001 += (-4);
+            int t1033 = *(int*)&mHighLODObstaclesEnd;
+            int t1034 = *(int*)t1033;
+            if (((int)(*(int*)t1033)) != 0) {
+                ((il2c_vc1_s01016630*)(((int)(*(int*)t1033))))->s1();
+            }
+            return (u8)(true);
+        }
     }
-    return 0;
+    return (u8)(false);
 }
 
 // The parts of a game plant's obstacle that copy its state to the high-LOD plant.
@@ -564,7 +605,6 @@ struct WalkAvatar : WalkAvatarBase {
     u8 mPadC4[0xb54 - 0xc4];
     WalkBeamModel* mpBeamModel;                                           // +0xb54
 };
-struct cModeTuning { void UpdateFromGameMode(void* mode); };              // 0x00b72640
 typedef void (__thiscall* AddObstacle)(void* manager, const WalkPoint* centre, float radius, int kind, bool a, bool b);
 static __forceinline bool IsBusy() { const int state = ((TriggerMgr*)SP::TribeRelationshipManager())->mState_2c; return state == 1 || state == 2; }
 struct WalkShip { u8 mPad00[0x74c]; bool mAtDestination; };               // +0x74c

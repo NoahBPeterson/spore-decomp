@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0d10@cCivilization@@QAEHPAVcNounEntity@@@Z  00bf0d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf0f40@cCivilization@@QAEHXZ  00bf0f40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?UpdateCityMusicPosition@cCivilization@@QAEXXZ  00bf0f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bfb8f0@@YAXXZ  00bfb8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?InitSerializerList@@YAXXZ  0132ffd0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?ResetValues@cCivilization_s00be_eb70@SP@@QAEXXZ  00bef5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

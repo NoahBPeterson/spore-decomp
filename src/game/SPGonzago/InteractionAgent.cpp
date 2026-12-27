@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/RefCountTemplate.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
@@ -1448,16 +1449,52 @@ int D_00475d00::FUN_00475d00(int a4, int a8)
     *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4 >> 2 << 2));
     return a4;
 }
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
+rw::math::fpu::Matrix44Template<float, 0> * CopyM44Range(rw::math::fpu::Matrix44Template<float, 0> *, rw::math::fpu::Matrix44Template<float, 0> *, rw::math::fpu::Matrix44Template<float, 0> *);
+struct Handle;
+void * Copy16(void const *, void const *, void *);
+struct Handle { Handle * Assign(Handle const *); };
 
+#pragma optimize("y", off)
+__forceinline bool il2c_cc_ne_s00475ef0(int a, int b) { return a != b; }
 // @ 0x00475ef0
 extern "C" E12* UninitCopy12_00475ef0(E12* first, E12* last, E12* dest) throw(...)
 {
-    E12* result = dest;
-    for (E12* p = first; p != last; ++p, ++result) {
-        if (result) { *result = *p; }
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int dead_0_15;
+    int v_l36_i;
+    int v_l32;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    v_l16_i = (int)dest;
+    v_l20_q = (int)last;
+    v_l24 = (int)first;
+    v_l52 = v_l16_i;
+    v_l48_y = v_l20_q;
+    v_l44_e = v_l24;
+    int v_l28 = v_l52;
+    for (; (int)(unsigned char)il2c_cc_ne_s00475ef0(v_l44_e, v_l48_y) != 0; v_l44_e = v_l44_e + 12, v_l28 = v_l28 + 12) {
+        v_l36_i = v_l28;
+        v_l32 = v_l36_i;
+        if (v_l32 != 0) {
+            v_l40 = v_l44_e;
+            *(float*)(char*)v_l32 = *(float*)(char*)v_l40;
+            *(float*)((char*)v_l32 + 4) = *(float*)((char*)v_l40 + 4);
+            *(float*)((char*)v_l32 + 8) = *(float*)((char*)v_l40 + 8);
+            v_l56_b = v_l32;
+        } else {
+            v_l56_b = 0;
+        }
     }
-    return result;
+    int v_l8 = v_l28;
+    return (E12*)v_l8;
 }
+#pragma optimize("", on)
 
 // @ 0x00478620
 void IntrosortRange(char* first, char* last, char pred)

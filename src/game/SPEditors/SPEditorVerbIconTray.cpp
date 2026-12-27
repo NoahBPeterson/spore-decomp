@@ -1238,6 +1238,7 @@ void cSPEditorVerbIconTray_s005e_7830::SetLevelText(float level)
   mWinLevel->SetFlag(1, show);
 }
 }  // namespace SP
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x005e71d0
 namespace SP {
@@ -1304,18 +1305,29 @@ struct VerbByteVector {
 };
 }  // namespace SP
 
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
 // @ 0x005e7390
 namespace SP {
 VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const VerbByteAllocator&)
 {
-  unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
-  mpBegin = p;
-  mpEnd = p;
-  mpCapacity = p + n;
-  const unsigned char v = value;
-  if (n > 0)
-    memset(p, v, n);
-  mpEnd = mpBegin + n;
+    int x4;
+    int t1005;
+    int t1004 = (int)this;
+    if ((int)n != 0) {
+        t1005 = (int)operator new[]((unsigned int)n, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1005 = 0;
+    }
+    *(int*)t1004 = t1005;
+    *(int*)((char*)t1004 + 4) = t1005;
+    *(int*)((char*)t1004 + 8) = (t1005 + (int)n);
+    *(unsigned char*)&(x4) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)((int)((int)&value))));
+    if ((unsigned int)n > 0) {
+        memset((void*)t1005, (int)x4, n);
+    }
+    *(int*)((char*)t1004 + 4) = (*(int*)t1004 + (int)n);
+    int t1018 = t1004;
 }
 }  // namespace SP
 
@@ -1393,7 +1405,31 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
 
 // @ 0x005e75c0
 void SP::cSPEditorVerbIconTray::SetBaseStat(float value)
-{ (void)value; }
+{
+    float t1005;
+    int t1002 = (int)this;
+    *(unsigned char*)((char*)t1002 + 217) = 1;
+    if (*(unsigned char*)((char*)t1002 + 113) != 0) {
+        double t3 = (double)fabs((double)(((float)value - *(float*)((char*)t1002 + 244))));
+        float v_l4 = (float)t3;
+        if ((float)(3.0f) > (float)t3) {
+            t1005 = (v_l4 * (float)(0.15555555f)) + (float)(0.23333333f);
+        } else {
+            t1005 = (float)(0.7f);
+        }
+        v_l4 = (float)t1005;
+        int t1007 = t1002 + 240;
+        if ((float)value == *(float*)((char*)t1002 + 240)) {
+            return;
+        }
+        ((SP::cVerbIconInterpolationValue_s005e_16c0*)t1007)->Init((float)(*(float*)((char*)t1002 + 244)), (float)((float)value), (float)v_l4, (float)((float)0), (float)((float)0));
+        ((SP::cSPEditorVerbIconTray_s005e_7830*)t1002)->SetLevelText((float)(*(float*)((char*)t1002 + 244)));
+        return;
+    }
+    ((SP::cVerbIconInterpolationValue_s005e_16c0*)(t1002 + 240))->Init((float)((float)value), (float)((float)value), (float)((float)0), (float)((float)0), (float)((float)0));
+    ((SP::cSPEditorVerbIconTray_s005e_7830*)t1002)->SetLevelText((float)((float)value));
+    return;
+}
 
 // @ 0x005e76b0
 namespace SP {

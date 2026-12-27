@@ -698,19 +698,32 @@ int cStreamVec::size() const
 int cSectionVec::size()
 { return (mpEnd - mpBegin) / 0x8c; }
 
+#pragma optimize("y", off)
+struct C_0041f940_s00475430 { int FUN_0041f940(); };
+struct C_0046f1b0_s00475430 { int FUN_0046f1b0(); };
+#pragma pack(push, 1)
+struct Fr0_00475430 {
+    int dead0[19];
+    int v_l152;
+    int v_l148;
+    int v_l144[35];
+};
+#pragma pack(pop)
 // @ 0x00475430
 void cSectionVec::push_back_default()
 {
-    Elem8c tmp;
-    if (mpEnd < mpCapacity) {
-        Elem8c* p = (Elem8c*)mpEnd;
-        mpEnd += 0x8c;
-        void* r = p ? p->Construct() : 0;
+    Fr0_00475430 fb;
+    if ((unsigned int)mpEnd < (unsigned int)mpCapacity) {
+        fb.v_l152 = (int)mpEnd;
+        *(int*)&mpEnd = (int)(*(int*)&mpEnd + 140);
+        fb.v_l148 = fb.v_l152;
+        fb.v_l148 != 0 ? ((int)(((C_0046f1b0_s00475430*)fb.v_l148)->FUN_0046f1b0())) : 0;
     } else {
-        ((VecBig8c_s00476dd0*)this)->InsertValue((Big8c_s00476dd0*)mpEnd, *(const Big8c_s00476dd0*)tmp.Construct());
-        tmp.Fixup();
+        ((VecBig8c_s00476dd0*)this)->InsertValue((Big8c_s00476dd0 *)mpEnd, *(Big8c_s00476dd0 const*)((unsigned int)((C_0046f1b0_s00475430*)(int)&fb.v_l144)->FUN_0046f1b0()));
+        ((C_0041f940_s00475430*)(int)&fb.v_l144)->FUN_0041f940();
     }
 }
+#pragma optimize("", on)
 
 // @ 0x004754e0
 void cSectionVec::push_back_fixed(void* v)
@@ -923,16 +936,45 @@ struct Vec29_s00475da0 {
 };
 // ---- 0x00476290: 8-byte uninitialised copy ----
 struct E8_s00476290 { uint32_t a, b; };
+#pragma optimize("y", off)
+__forceinline bool il2c_cc_ne_s00476290(int a, int b) { return a != b; }
 // @ 0x00476290
 E8_s00476290* UninitCopy8(E8_s00476290* first, E8_s00476290* last, E8_s00476290* dest)
 {
-    while (first != last) {
-        if (dest) { *dest = *first; }
-        ++first;
-        ++dest;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int dead_0_15;
+    int v_l36_i;
+    int v_l32;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    v_l16_i = (int)dest;
+    v_l20_q = (int)last;
+    v_l24 = (int)first;
+    v_l52 = v_l16_i;
+    v_l48_y = v_l20_q;
+    v_l44_e = v_l24;
+    int v_l28 = v_l52;
+    for (; (int)(unsigned char)il2c_cc_ne_s00476290(v_l44_e, v_l48_y) != 0; v_l44_e = v_l44_e + 8, v_l28 = v_l28 + 8) {
+        v_l36_i = v_l28;
+        v_l32 = v_l36_i;
+        if (v_l32 != 0) {
+            v_l40 = v_l44_e;
+            *(float*)(char*)v_l32 = *(float*)(char*)v_l40;
+            *(float*)((char*)v_l32 + 4) = *(float*)((char*)v_l40 + 4);
+            v_l56_b = v_l32;
+        } else {
+            v_l56_b = 0;
+        }
     }
-    return dest;
+    int v_l8 = v_l28;
+    return (E8_s00476290*)v_l8;
 }
+#pragma optimize("", on)
 
 // ---- 0x004769b0: 4-byte vector erase ----
 namespace eastl {
@@ -964,17 +1006,33 @@ struct Vec64_s00476a40 {
     E64_s00476a40* mpBegin; E64_s00476a40* mpEnd; E64_s00476a40* mpCapacity; void* mAllocator;
     E64_s00476a40* erase(E64_s00476a40* first, E64_s00476a40* last);
 };
+#pragma optimize("y", off)
+struct S16_s00476a40 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; };
 // @ 0x00476a40
 E64_s00476a40* Vec64_s00476a40::erase(E64_s00476a40* first, E64_s00476a40* last)
 {
-    E64_s00476a40* newEnd = first;
-    for (E64_s00476a40* q = last; q != mpEnd; ++q, ++newEnd)
-        *newEnd = *q;
-    for (E64_s00476a40* r = newEnd; r < mpEnd; ++r)
-        r->~E64_s00476a40();
-    mpEnd -= (last - first);
-    return first;
+    int v_l28_w;
+    int v_l24_m;
+    int v_l20_j;
+    int v_l16;
+    unsigned char v_l11_j;
+    v_l24_m = (int)mpEnd;
+    unsigned char v_l10 = 0;
+    unsigned char v_l9 = 0;
+    v_l11_j = 0;
+    v_l20_j = (int)first;
+    v_l16 = (int)last;
+    for (; v_l16 != v_l24_m; v_l20_j = v_l20_j + 64, v_l16 = v_l16 + 64) {
+        *(S16_s00476a40*)v_l20_j = *(S16_s00476a40*)v_l16;
+    }
+    int v_l8 = v_l20_j;
+    v_l28_w = v_l8;
+    for (; (unsigned int)v_l28_w < (unsigned int)mpEnd; v_l28_w = v_l28_w + 64) {
+    }
+    *(int*)&mpEnd = (int)(*(int*)&mpEnd - ((int)last - (int)first >> 6 << 6));
+    return (E64_s00476a40*)first;
 }
+#pragma optimize("", on)
 
 // ---- 0x00477820: matrix scale ----
 struct Row3 { float x, y, z; Row3() {} };

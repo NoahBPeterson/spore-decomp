@@ -710,32 +710,52 @@ bool VisualEffectRetail::CheckIfStopped()
     }
     return true;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00a82500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc1_s00a82500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int);
+};
 // @ 0x00a82500
 void VisualEffectRetail::SelectDescriptionState(int idx)
 {
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-        if (!rec->Component())
-            continue;
-        if (!((rec->Flags() >> 3) & 0x1))
-            continue;
-        if (idx < 0)
-            continue;
-        if (idx >= static_cast<int>(rec->mStateDescIndices.mpEnd - rec->mStateDescIndices.mpBegin))
-            continue;
-        if (idx > 0)
-            mFlags |= 8;
-        int descRecIndex = rec->mStateDescIndices.mpBegin[idx];
-        int descId = mDescID;
-        EffectsDirectoryLayout* dir = mWorld->GetDirectory();
-        EffectsBundleLayout* bundle = dir->mBundles[descId >> 24];
-        EA::Swarm::cVisualEffectDescription::cDescriptionRec* entry =
-            &bundle->mEffectDescs[descId & 0xffffff].mDescriptionRecs.mpBegin[descRecIndex];
-        EA::Swarm::cDescription* desc =
-            bundle->mComponentDescs[entry->mCmptType].mpBegin[entry->mDescIndex];
-        if (desc)
-            rec->Component()->SwitchDescription(desc);
+    int t14 = *(int*)((char*)this + 328);
+    int t1005 = *(int*)((char*)this + 324);
+    if (t1005 != t14) {
+        do {
+            if (*(int*)((char*)t1005 + 56) != 0) {
+                if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1005 + 68) >> 3) & (unsigned char)1) != (unsigned char)0) {
+                    if ((int)idx >= 0) {
+                        if ((int)idx < ((*(int*)((char*)t1005 + 76) - *(int*)((char*)t1005 + 72)) >> 2)) {
+                            if ((int)idx > 0) {
+                                mFlags |= 8;
+                            }
+                            int t1015 = *(int*)((char*)*(int*)((char*)t1005 + 72) + (int)idx*4);
+                            int t1019 = mDescID;
+                            int t1020 = (int)((il2c_vc0_s00a82500*)(*(int*)&mWorld))->s12();
+                            int t1028 = t1019 >> 24;
+                            int t1030 = *(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1020 + 44)))) + t1028*4)))) + 52);
+                            int t1031 = (t1015 * 132) + *(int*)((char*)((t1019 & 16777215) * 88) + t1030 + 68);
+                            int t1035 = ((int)(*(int*)t1031)) + (((int)(*(int*)t1031)) * 4);
+                            int t1036 = *(int*)((char*)*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1020 + 44)))) + t1028*4)))) + 12) + t1035*4);
+                            int t1037 = *(int*)((char*)t1036 + *(int*)((char*)t1031 + 128)*4);
+                            if (t1037 != 0) {
+                                ((il2c_vc1_s00a82500*)*(int*)((char*)t1005 + 56))->s12(t1037);
+                            }
+                        }
+                    }
+                }
+            }
+            t1005 = t1005 + 92;
+        } while (t1005 != t14);
     }
 }
 
@@ -1820,87 +1840,127 @@ bool VisualEffectRetail::IsRunning() const
     return running || paused;
 }
 
+struct il2c_vc0_s00a840c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int, int);
+};
+extern "C" unsigned char g_01456024[];
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00a840c0
 bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int count)
 {
-    if (mWorld == 0)
-        return false;
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    if (desc != 0 && ((ReadBitset32(desc->mFlags) >> 7) & 1))
-        return false;
-    if (count < 1)
-        return false;
-    if (type > 0x19) {
-        if (type == 0x101) {
-            mLODSizeScale.x = data[1];
-            mLODSizeScale.y = data[4];
-        }
-        return false;
-    }
-    if (mParams == 0) {
-        void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
-        if (mem)
-            new (mem) cRetailEffectParams();
-        mParams = static_cast<EffectParamsRetail*>(mem);
-    }
-    if (!reinterpret_cast<SP::EffectParamsRetail*>(mParams)->FloatStore(static_cast<int>(type), data, count))
-        return false;
-    if (type == 0xb) {
-        if ((mFlags >> 13) & 1)
-            ApplyCursorControl(reinterpret_cast<const Vector3f*>(data));
-    } else if (type == 0x13) {
-        mLODDistanceScale = *data;
-    }
-    ComponentRecLayout* rec = mComponentRecs.mpBegin;
-    bool changed = false;
-    if (rec != mComponentRecs.mpEnd) {
-        do {
-            if (((rec->Flags() >> 5) & 1) == 0) {
-                bool r = rec->Component()->SetFloatParams(type, data, count);
-                if (r || changed)
-                    changed = true;
+    int t1004, t1005;
+    unsigned char t3;
+    int t1022;
+    if ((int)mWorld != 0) {
+        int t1003 = *(int*)&mDesc;
+        if (t1003 == 0 || (t1004 = (int)(*(int*)t1003), t1005 = (int)((unsigned int)t1004 >> 7), t3 = (unsigned char)((unsigned char)t1005 & 1), t3 == 0)) {
+            if ((int)count <= 0) {
+                return false;
             }
-            ++rec;
-        } while (rec != mComponentRecs.mpEnd);
+            if ((unsigned int)type > 25) {
+                if ((int)type == 257) {
+                    *(float*)((char*)this + 360) = (float)(*(float*)((char*)data + 4));
+                    *(float*)((char*)this + 364) = (float)(*(float*)((char*)data + 16));
+                }
+                return false;
+            }
+            if ((int)mParams == 0) {
+                int t1018 = (int)operator new[](216, (char const *)g_01456024, 0, 0, (char const *)0, 0);
+                if (t1018 != 0) {
+                    t1022 = (int)(int)&((cRetailEffectParams*)t1018)->cRetailEffectParams::cRetailEffectParams();
+                } else {
+                    t1022 = 0;
+                }
+                *(int*)&mParams = t1022;
+            }
+            bool t1028 = (bool)((SP::EffectParamsRetail*)(*(volatile int*)&mParams))->FloatStore((int)type, (float const *)data, (int)count);
+            if (t1028 == 0) {
+                return (bool)((unsigned char)t1028);
+            }
+            if ((int)type == 11) {
+                if ((unsigned char)((unsigned char)((unsigned int)mFlags >> 13) & (unsigned char)1) != (unsigned char)0) {
+                    ((VisualEffectRetail*)this)->ApplyCursorControl((rw::math::fpu::Vector3Template<float, 0> const *)data);
+                }
+            } else if ((int)type == 19) {
+                mLODDistanceScale = (float)(*(float*)(char*)data);
+            }
+            int t1041 = *(int*)((char*)this + 324);
+            bool t1042 = false;
+            if (t1041 != *(int*)((char*)this + 328)) {
+                do {
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1041 + 68) >> 5) & (unsigned char)1) == (unsigned char)0) {
+                        int t1050 = (int)((il2c_vc0_s00a840c0*)*(int*)((char*)t1041 + 56))->s7((int)type, (int)data, (int)count);
+                        if ((unsigned char)t1050 != (unsigned char)0 || t1042 != (unsigned char)0) {
+                            t1042 = true;
+                        }
+                    }
+                    t1041 = t1041 + 92;
+                } while (t1041 != *(int*)((char*)this + 328));
+            }
+            return t1042;
+        }
     }
-    return changed;
+    return false;
 }
 
+struct il2c_vc0_s00a84200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+extern "C" unsigned char g_01456024[];
+struct C_007d55e0_s00a84200 { int FUN_007d55e0(); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00a84200
 bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
 {
-    if (mWorld == 0)
-        return false;
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    if (desc != 0 && ((ReadBitset32(desc->mFlags) >> 7) & 1))
-        return false;
-    if (count < 1)
-        return false;
-    if (type > 0xa)
-        return false;
-    if (mParams == 0) {
-        void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
-        if (mem)
-            new (mem) cRetailEffectParams();
-        mParams = static_cast<EffectParamsRetail*>(mem);
-    }
-    if (!reinterpret_cast<SP::EffectParamsRetail*>(mParams)->IntStore(static_cast<int>(type), data, count))
-        return false;
-    if (type == 3)
-        SelectDescriptionState(data[0]);
-    ComponentRecLayout* rec = mComponentRecs.mpBegin;
-    bool changed = false;
-    if (rec != mComponentRecs.mpEnd) {
-        do {
-            if (((rec->Flags() >> 5) & 1) == 0) {
-                bool r = rec->Component()->SetIntParams(type, data, count);
-                if (r || changed)
-                    changed = true;
+    int t1004, t1005;
+    unsigned char t3;
+    int t1021;
+    if ((int)mWorld != 0) {
+        int t1003 = *(int*)&mDesc;
+        if (t1003 == 0 || (t1004 = (int)(*(int*)t1003), t1005 = (int)((unsigned int)t1004 >> 7), t3 = (unsigned char)((unsigned char)t1005 & 1), t3 == 0)) {
+            if ((int)count <= 0) {
+                return false;
             }
-            ++rec;
-        } while (rec != mComponentRecs.mpEnd);
+            if ((unsigned int)type > 10) {
+                return false;
+            }
+            if ((int)mParams == 0) {
+                int t1017 = (int)operator new[](216, (char const *)g_01456024, 0, 0, (char const *)0, 0);
+                if (t1017 != 0) {
+                    t1021 = (int)(int)&((cRetailEffectParams*)((C_007d55e0_s00a84200*)t1017))->cRetailEffectParams::cRetailEffectParams();
+                } else {
+                    t1021 = 0;
+                }
+                *(int*)&mParams = t1021;
+            }
+            bool t1027 = (bool)((SP::EffectParamsRetail*)(*(volatile int*)&mParams))->IntStore((int)type, (int const *)data, (int)count);
+            if (t1027 == 0) {
+                return (bool)((unsigned char)t1027);
+            }
+            if ((int)type == 3) {
+                ((VisualEffectRetail*)this)->SelectDescriptionState((int)((unsigned int)*(int*)(char*)data));
+            }
+            int t1039 = *(int*)((char*)this + 324);
+            bool t1040 = false;
+            if (t1039 != *(int*)((char*)this + 328)) {
+                do {
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1039 + 68) >> 5) & (unsigned char)1) == (unsigned char)0) {
+                        int t1048 = (int)((il2c_vc0_s00a84200*)*(int*)((char*)t1039 + 56))->s8((int)type, (int)data, (int)count);
+                        if ((unsigned char)t1048 != (unsigned char)0 || t1040 != (unsigned char)0) {
+                            t1040 = true;
+                        }
+                    }
+                    t1039 = t1039 + 92;
+                } while (t1039 != *(int*)((char*)this + 328));
+            }
+            return t1040;
+        }
     }
-    return changed;
+    return false;
 }
 
 // @ 0x00a84330

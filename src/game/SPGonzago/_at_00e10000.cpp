@@ -127,6 +127,9 @@ namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void ShutdownCard();  // 0x00e18810
     void OnNotify(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00e186d0
+    void SetSlotAndMission(unsigned int);
+    void * FindMission(unsigned int);
+    void ShutdownB();
 };
 struct cPaletteFilter {  // defined in SPEditors/_at_005c0000.cpp
     cPaletteFilter();  // 0x005c64e0
@@ -915,33 +918,84 @@ void cUIMissionCardPanel::ShutdownB()
         n2 = RBTreeIncrement((RBNode*)n2);
     }
 }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+void RecordEvent2(unsigned int, unsigned int);
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace EA { namespace UTFWin { class IModalWindowCallback; } }
+namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow *, EA::UTFWin::IModalWindowCallback *, bool); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace SP { class cGameTimeManager; }
+namespace SP { SP::cGameTimeManager * GameTimeManager(); }
+namespace SP { void * TribeRelationshipManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00e18bb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_014426a0[];
+extern "C" unsigned char g_01480098[];
+extern "C" unsigned char g_014800a0[];
+extern "C" unsigned char g_014800bc[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct il2c_m1_00e18bb0 {
+    __forceinline void f_s00e18bb0(int t1003, int t1005) {
+        *(int*)((char*)(t1003) + 32) = (int)(t1005);
+        *(int*)((char*)(t1003) + 36) = (int)(t1005);
+        *(int*)((char*)(t1003) + 40) = (int)(t1005);
+        *(int*)((char*)(t1003) + 44) = (int)(t1005);
+        *(int*)((char*)(t1003) + 48) = (int)(t1005);
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+    }
+};
 // @ 0x00e18bb0
 void *cUIMissionCardPanel::Construct()
 {
-    m_sub04 = 0;
-    m_slotVtbl08 = (void *)0x14426a0;
-    m_slotVtbl0c = (void *)0x13eb394;
-    m_vtbl00 = (void **)vtbl_14800bc;
-    m_slotVtbl08 = (void *)vtbl_14800a0;
-    m_slotVtbl0c = (void *)vtbl_1480098;
-    m_field10 = 0xffffffff;
-    m_field14 = 0;
-    m_layout = 0;
-    m_card = 0;
-    m_treeBegin34 = (u8 *)this + 0x34;
-    m_curMission = (u8 *)this + 0x34;
-    u32 hash = 0x65ff54a;
-    void *ms = SP::MessageServer();
-    m_handlerObj = ms;
-    m_handlerArg1 = (void *)((u8 *)this + 0xc);
-    m_handlerArg2 = &hash;
-    m_handlerN = 1;
-    m_handlerArg4 = 0;
-    if (ms != 0 && m_handlerArg1 != 0) {
-        ((void (__thiscall *)(void *, void *, void *))(*(void ***)ms)[0x24 / 4])(ms, m_handlerArg1, &hash);
+    char* il2c_r0;
+    int t1003 = (int)this;
+    char* il2c_mp1 = (char*)t1003 + 4;
+    *(int*)il2c_mp1 = 0;
+    char* op1 = (char*)t1003 + 8;
+    *(volatile int*)(op1) = (int)g_014426a0;
+    *(volatile int*)(il2c_mp1 + 8) = (int)g_013eb394;
+    *(int*)t1003 = (int)g_014800bc;
+    *(int*)(il2c_mp1 + 4) = (int)g_014800a0;
+    *(int*)(il2c_mp1 + 8) = (int)g_01480098;
+    *(int*)(il2c_mp1 + 12) = (int)((-1));
+    *(int*)(il2c_mp1 + 16) = 0;
+    *(int*)(il2c_mp1 + 20) = 0;
+    *(int*)(il2c_mp1 + 24) = 0;
+    int t1006 = t1003 + 12;
+    _ReadWriteBarrier();
+    il2c_m1_00e18bb0* mp1 = (il2c_m1_00e18bb0*)(t1003 + 52);
+    mp1->f_s00e18bb0(t1003, 0);
+    int v_l4 = 106952010;
+    int t1008 = (int)FUN_0067dcc0();
+    il2c_r0 = (char*)t1003 + 32;
+    *(int*)il2c_r0 = t1008;
+    *(int*)(il2c_r0 + 4) = t1006;
+    *(int*)(il2c_r0 + 8) = (int)(((int)((int)&v_l4)));
+    *(int*)(il2c_r0 + 12) = 1;
+    *(int*)(il2c_r0 + 16) = 0;
+    if (*(int*)il2c_r0 != 0) {
+        if (*(int*)(il2c_r0 + 4) != 0) {
+            ((il2c_vc0_s00e18bb0*)t1008)->s9(t1006, (int)v_l4);
+        }
     }
-    return this;
+    return (void *)t1003;
 }
 
 // @ 0x00e18c70
@@ -1013,81 +1067,183 @@ cFeedbackTree::iterator cFeedbackTree::FUN_00e18d40(void* pos, int* value, char 
     return iterator(node);
 }
 
-// @ 0x00e18dd0
-void cPanel::FUN_00e18dd0(void* p, int)
-{
-    int state = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
-    if (state == 1 || state == 2) return;
-
-    void* wm = SP::WindowManager();
-    int r = (*(int(__thiscall**)(void*))((char*)Vt(wm) + 0x84))(wm);
-    if (r != 0) {
-        void* wm2 = SP::WindowManager();
-        void* a = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
-        int r2 = (*(int(__thiscall**)(void*))((char*)Vt(wm2) + 0x84))(wm2);
-        if (a != (void*)r2) return;
-    }
-    if (mLayout && ((cSPUILayout*)mLayout)->IsVisible() && p) {
-        if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
-        ShowMissionUI(p);
-        if (mScrollRoot) {
-            (*(void(__thiscall**)(void*, void*))((char*)Vt(mScrollRoot) + 0x1c))(mScrollRoot, p);
+struct R_s00e18dd0 {
+    static void __cdecl FUN_00435ed0(...);
+    static int __cdecl FUN_00921580(...);
+    static int __cdecl FUN_00a206f0(...);
+};
+struct S1_00e18dd0;
+struct il2c_vc0_s00e18dd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
+    virtual int s33();
+};
+struct il2c_vc1_s00e18dd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
+    virtual int s33();
+};
+struct il2c_vc2_s00e18dd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+};
+struct il2c_vc4_s00e18dd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00e18dd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_gm7_s00e18dd0 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm7_s00e18dd0::*il2c_gp7_s00e18dd0)(unsigned int, unsigned int);
+struct il2c_vc8_s00e18dd0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s00e18dd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc10_s00e18dd0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int);
+};
+struct il2c_gm11_s00e18dd0 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm11_s00e18dd0::*il2c_gp11_s00e18dd0)(unsigned int, unsigned int);
+extern "C" unsigned char g_01654c05[];
+struct C_00b32220_s00e18dd0 { void FUN_00b32220(unsigned int); };
+struct il2c_m1_00e18dd0 {
+    __forceinline void f_s00e18dd0(int t1123) {
+        int t1126;
+        int t1128;
+        int t1136;
+        t1126 = (int)(*(int*)((char*)this));
+        t1128 = (int)(t1123);
+        if (t1126 != (int)0) {
+            *(int*)((char*)((int)this)) = (int)((int)0);
+            ((il2c_vc8_s00e18dd0*)(t1126))->s1();
         }
-        return;
+        t1136 = (int)(t1128);
+        if ((unsigned char)((int)((il2c_vc9_s00e18dd0*)(t1136))->s11((int)((int)1280024745), (int)((int)0), (int)((int)this))) != (unsigned char)0) {
+            ((il2c_vc10_s00e18dd0*)(((int)(*(int*)((char*)((int)this))))))->s2((int)((int)0));
+        }
     }
-    if (!mLayout) return;
-    if (mWinMgr) {
-        if (!((tRecordList*)mWinMgr)->FUN_00e2f3c0(0x6244208))
-            ((cUIMissionCardPanel*)this)->ShutdownB();
+};
+struct il2c_m2_00e18dd0 {
+    __forceinline void f_s00e18dd0() {
+        int t1038;
+        t1038 = (int)(*(int*)((char*)this));
+        if (t1038 != (int)0) {
+            ((il2c_vc2_s00e18dd0*)(t1038))->s8();
+        }
     }
-    ((cSPUILayout*)mLayout)->SetVisibility(1);
-    void* at = GetSystemAT();
-    uint32_t a = at ? (*(uint32_t(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
-    RecordEvent2(0xea8555f2, a);
-    if (p) ShowMissionUI(p);
-    if (mScrollRoot) {
-        (*(void(__thiscall**)(void*, void*))((char*)Vt(mScrollRoot) + 0x1c))(mScrollRoot, p);
-    }
-    {
-        void* node = *(void**)((char*)this + 0x44);
-        char* end = (char*)this + 0x40;
-        while (node != end) {
-            int* ev = *(int**)((char*)node + 0x14);
-            void* win = ((cSPUILayout*)mLayout)->FindWindowByID(*(int*)((char*)node + 0x10), 1);
-            if (win) {
-                unsigned char c = (*(unsigned char(__thiscall**)(int*))((char*)(*(int**)ev) + 0x24))(ev);
-                (*(void(__thiscall**)(void*, int, unsigned char))((char*)Vt(win) + 0x7c))(win, 2, c);
+};
+struct il2c_m3_00e18dd0 {
+    __forceinline void f_s00e18dd0(int t1002) {
+        int t1059;
+        int t1060;
+        int t1063;
+        t1059 = (int)(*(int*)((char*)this));
+        if (t1059 != (int)0) {
+            t1060 = (int)((tRecordList*)(t1059))->FUN_00e2f3c0(103039496);
+            if ((unsigned char)(t1060) == (unsigned char)0) {
+                t1063 = (int)(t1002);
+                ((cUIMissionCardPanel*)(t1063))->ShutdownB();
             }
-            node = RBTreeIncrement((RBNode*)node);
         }
     }
-    {
-        void* em = SP::EffectsManager();
-        void* slot = (char*)this + 0x58;
-        void* old = *(void**)slot;
-        if (old) {
-            *(void**)slot = 0;
-            (*(void(__thiscall**)(void*))((char*)Vt(old) + 4))(old);
+};
+struct S1_00e18dd0 {
+    int f_0;
+};
+struct S2_00e18dd0 {
+    bool FUN_00810070();
+};
+struct S3_00e18dd0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(int);
+};
+struct S5_00e18dd0 {
+    S5_00e18dd0* f_0;
+    char pad_4[4];
+    int f_8;
+};
+// @ 0x00e18dd0
+void cPanel::FUN_00e18dd0(void* p, int arg4)
+{
+    int r1;
+    int t1002 = (int)this;
+    int n2 = *(int*)((char*)(int)SP::TribeRelationshipManager() + 0x2c);
+    if (n2 != 1) {
+        if (n2 != 2) {
+            if (((il2c_vc0_s00e18dd0*)(int)SP::WindowManager())->s33() != 0) {
+                if ((int)(S1_00e18dd0*)((cSPUILayout*)*(int*)((char*)t1002 + 0x30))->FindWindowByID((unsigned int)(-1), true) != ((il2c_vc1_s00e18dd0*)(int)SP::WindowManager())->s33()) {
+                    return;
+                }
+            }
+            S2_00e18dd0* obj1 = (S2_00e18dd0*)*(int*)((char*)t1002 + 0x30);
+            if (obj1 != 0) {
+                if (((cSPUILayout*)obj1)->IsVisible()) {
+                    if ((int)p != 0) {
+                        ((il2c_m2_00e18dd0*)(t1002 + 56))->f_s00e18dd0();
+                        ((cUIMissionCardPanel*)t1002)->SetSlotAndMission((unsigned int)p);
+                        S3_00e18dd0* obj2 = (S3_00e18dd0*)*(int*)((char*)t1002 + 0x38);
+                        if (obj2 == 0) {
+                            return;
+                        }
+                        obj2->v7(arg4);
+                        return;
+                    }
+                }
+            }
+            if (*(int*)((char*)t1002 + 0x30) != 0) {
+                ((il2c_m3_00e18dd0*)(t1002 + 92))->f_s00e18dd0(t1002);
+                ((cSPUILayout*)*(int*)((char*)t1002 + 0x30))->SetVisibility(true);
+                il2c_vc4_s00e18dd0* obj3 = (il2c_vc4_s00e18dd0*)(int)GetSystemAT();
+                if (obj3 != 0) {
+                    r1 = obj3->s8();
+                } else {
+                    r1 = 0;
+                }
+                RecordEvent2((unsigned int)(-360360462), (unsigned int)r1);
+                if ((int)p != 0) {
+                    ((cUIMissionCardPanel*)t1002)->SetSlotAndMission((unsigned int)p);
+                }
+                S3_00e18dd0* obj4 = (S3_00e18dd0*)*(int*)((char*)t1002 + 0x38);
+                if (obj4 != 0) {
+                    obj4->v7(arg4);
+                }
+                int n3 = *(int*)((char*)t1002 + 0x44);
+                if (n3 != t1002 + 64) {
+                    do {
+                        int n4 = *(int*)((char*)n3 + 0x10);
+                        int t1104 = *(int*)((char*)n3 + 0x14);
+                        S1_00e18dd0* obj5 = (S1_00e18dd0*)((cSPUILayout*)*(int*)((char*)t1002 + 0x30))->FindWindowByID((unsigned int)n4, true);
+                        if (obj5 != 0) {
+                            int t1108 = obj5->f_0 + 124;
+                            int t1114 = (int)obj5;
+                            (((il2c_gm7_s00e18dd0*)t1114)->*(*(il2c_gp7_s00e18dd0*)&(*(int*)t1108)))(2, (unsigned int)(((int)((unsigned char)(((int)((il2c_vc6_s00e18dd0*)t1104)->s9()))))));
+                        }
+                        n3 = (int)RBTreeIncrement((RBNode *)n3);
+                    } while (n3 != (t1002 + 64));
+                }
+                ((il2c_m1_00e18dd0*)(t1002 + 88))->f_s00e18dd0((int)SP::EffectsManager());
+                if (*(int*)((char*)t1002 + 0x2c) != (int)g_01654c05) {
+                    SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)((S1_00e18dd0*)((cSPUILayout*)*(int*)((char*)t1002 + 0x30))->FindWindowByID((unsigned int)(-1), true)), (EA::UTFWin::IModalWindowCallback *)0, true);
+                }
+                int r2 = (int)SP::WindowManager();
+                int t1159 = *(int*)r2 + 76;
+                int t1164 = r2;
+                (((il2c_gm11_s00e18dd0*)t1164)->*(*(il2c_gp11_s00e18dd0*)&(*(int*)t1159)))(0, (unsigned int)(((int)(S1_00e18dd0*)((cSPUILayout*)mLayout)->FindWindowByID((unsigned int)(-1), true))));
+                C_00b32220_s00e18dd0* obj6 = (C_00b32220_s00e18dd0*)(int)SP::GameTimeManager();
+                ((SP::cGameTimeManager*)obj6)->IncPauseGate(79640740);
+                S5_00e18dd0* obj7 = (S5_00e18dd0*)*(int*)((char*)t1002 + 0x74);
+                S5_00e18dd0* obj8 = (S5_00e18dd0*)(t1002 + 116);
+                if (obj7 != obj8) {
+                    do {
+                        ((MgrCard*)*(int*)((char*)t1002 + 0x5c))->AddOrUpdate((int)(obj7->f_8), (void *)103039496, (unsigned int)(-838203550), (unsigned char)1, 109795912);
+                        obj7 = obj7->f_0;
+                    } while (obj7 != obj8);
+                }
+            }
         }
-        char ok = (*(char(__thiscall**)(void*, int, int, void*))((char*)Vt(em) + 0x2c))(em, 0x4c4ba0a9, 0, slot);
-        if (ok) {
-            void* cur = *(void**)slot;
-            (*(void(__thiscall**)(void*, int))((char*)Vt(cur) + 8))(cur, 0);
-        }
-    }
-    if (mMode != (int)0x1654c05) {
-        void* win = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
-        SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)win, 0, 1);
-    }
-    {
-        void* wm = SP::WindowManager();
-        void* win = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
-        (*(void(__thiscall**)(void*, int, void*))((char*)Vt(wm) + 0x4c))(wm, 0, win);
-    }
-    cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
-    gt->IncPauseGate(0x4bf38a4);
-    for (void* n = *(void**)((char*)this + 0x74); n != (void*)((char*)this + 0x74); n = *(void**)n) {
-        ((MgrCard*)mWinMgr)->AddOrUpdate(*(int*)((char*)n + 8), (void*)0x6244208, 0xce0a0762, 1, 0x68b5a48);
     }
 }
 
@@ -1186,33 +1342,61 @@ void cMissionLog::FUN_00e19250(int value)
     *(void**)(sentinel + 4) = node;
 }
 
+struct il2c_vc0_s00e192a0 {
+    enum { il2c_ecxfirst_s00e192a0 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc1_s00e192a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+extern "C" void __cdecl FUN_00435ed0(...);
+extern "C" int __cdecl FUN_00a206f0(...);
 // @ 0x00e192a0
 bool cPanel::FUN_00e192a0(int, void* msg)
 {
-    int* m = (int*)msg;
-    char bl = 0;
-    int tag = m[2];
-    if (tag == 1) {
-        if (m[5] == 0 && (m[4] == 0x1b || m[4] == 0x4c)) {
-            FUN_00e19010();
-            return true;
+    int t1013, t1027;
+    bool t1057;
+    bool t1006 = false;
+    switch ((unsigned int)(*(int*)((char*)msg + 8))) {
+      case 678582774:
+        t1013 = (int)((il2c_vc0_s00e192a0*)(((int)(*(int*)(char*)msg))))->s7();
+        if (t1013 != (-16)) {
+            if (((int)((cUIMissionCardPanel*)this)->FindMission((unsigned int)t1013)) != 0) {
+                int t1021 = (int)GetSystemAT();
+                if (t1021 != 0) {
+                    t1027 = (int)((il2c_vc1_s00e192a0*)t1021)->s8();
+                } else {
+                    t1027 = 0;
+                }
+                RecordEvent2((unsigned int)(-1040622502), (unsigned int)t1027);
+                ((cPanel*)this)->FUN_00e18dd0((void *)t1013, 0);
+                t1006 = true;
+                break;
+            }
+            t1006 = t1006;
+            break;
         }
-    } else if (tag == (int)0x287259f6) {
-        int v = (*(int(__thiscall**)(int))((char*)Vt((void*)m[0]) + 0x1c))(m[0]);
-        if (v == -0x10) {
-            FUN_00e19010();
-            return true;
+        ((cPanel*)this)->FUN_00e19010();
+        t1006 = true;
+        break;
+      case 1:
+        if (*(int*)((char*)msg + 20) == 0) {
+            int t1048 = *(int*)((char*)msg + 16);
+            if (t1048 != 27) {
+                if (t1048 != 76) {
+                    break;
+                }
+            }
+            ((cPanel*)this)->FUN_00e19010();
+            t1006 = true;
+            break;
         }
-        if (((cUIMissionCardPanel*)this)->FindMission(v) == 0)
-            return false;
-        void* at = GetSystemAT();
-        if (at)
-            (*(void(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at);
-        RecordEvent2(0xc1f95c5a, (uint32_t)at);
-        FUN_00e18dd0((void*)v, 0);
-        return true;
     }
-    return bl != 0;
+    return t1006;
 }
 
 static inline void* FindKey(void* tree, unsigned key)
@@ -1289,44 +1473,85 @@ cPanel::~cPanel()
     *(void**)this = vtbl_cEditorResource;
 }
 
+struct il2c_vc0_s00e19590 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e19590 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e19590 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s00e19590 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_gm4_s00e19590 { int m(unsigned int, unsigned int, unsigned int, unsigned int); };
+typedef int (il2c_gm4_s00e19590::*il2c_gp4_s00e19590)(unsigned int, unsigned int, unsigned int, unsigned int);
+struct C_008105b0_s00e19590 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00e19590
 void cPanel::FUN_00e19590(int id, void* obj)
 {
-    if (obj) (*(void(__thiscall**)(void*))((char*)Vt(obj) + 4))(obj);
-    int local10 = id;
-    void* localc = obj;
-    if (obj) (*(void(__thiscall**)(void*))((char*)Vt(obj) + 4))(obj);
-    unsigned flag = (unsigned)obj & 0xffffff00u;
-    mTree.FUN_00e191a0(&local10, &localc, &flag);
-    if (obj) {
-        (*(void(__thiscall**)(void*))((char*)Vt(obj) + 8))(obj);
-        (*(void(__thiscall**)(void*))((char*)Vt(obj) + 8))(obj);
+    int x8;
+    int v_l16[2];
+    int v_l8[2];
+    int t1041;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1003 = (int)obj;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00e19590*)t1003)->s1();
     }
-    cSPUILayout_s00e1_8d40* layout = mLayout;
-    void* w1 = ((cSPUILayout*)layout)->FindWindowByID(-0xa, 1);
-    void* w2 = ((cSPUILayout*)layout)->FindWindowByID(-4, 1);
-    int mode = mMode;
-    (*(void(__thiscall**)(void*, int, unsigned, void*, void*))((char*)Vt(obj) + 0x10))(obj, mode, flag, w2, w1);
+    (v_l16[0]) = (int)id;
+    (v_l16[1]) = t1003;
+    if (t1003 != 0) {
+        ((il2c_vc1_s00e19590*)t1003)->s1();
+    }
+    *(unsigned char*)&(x8) = 0;
+    ((cFeedbackTree*)(((int)((int)this + 60))))->FUN_00e191a0((void *)(((int)((int)&v_l8))), (void *)(((int)((int)&v_l16))), (void *)x8);
+    if (t1003 != 0) {
+        ((il2c_vc2_s00e19590*)t1003)->s2();
+        ((il2c_vc3_s00e19590*)t1003)->s2();
+    }
+    int t1039 = *(int*)&mLayout;
+    int t1042 = *(int*)t1003 + 16;
+    int t1053 = t1003;
+    (((il2c_gm4_s00e19590*)t1053)->*(*(il2c_gp4_s00e19590*)&(*(int*)t1042)))(mMode, id, (unsigned int)(((int)(S1_00e18dd0*)((cSPUILayout*)((C_008105b0_s00e19590*)t1039))->FindWindowByID((unsigned int)(-4), true))), (unsigned int)(((int)(S1_00e18dd0*)((cSPUILayout*)((C_008105b0_s00e19590*)t1039))->FindWindowByID((unsigned int)(-10), true))));
 }
 
+struct il2c_vc0_s00e19630 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+extern "C" int __cdecl FUN_00921580(...);
+struct il2c_m1_00e19630 {
+    __forceinline void f_s00e19630() {
+        int t1016;
+        int t1022;
+        int t1023;
+        t1016 = (int)(*(int*)((char*)this + 12));
+        ((Tree00e19160*)((int)this))->Erase((Node00e19160 *)t1016);
+        t1022 = (int)((int)this + (int)4);
+        *(int*)((char*)((int)this) + 8) = (int)(t1022);
+        *(int*)((char*)(t1022)) = (int)(t1022);
+        t1023 = (int)((int)0);
+        *(int*)((char*)((int)this) + 12) = (int)(t1023);
+        *(unsigned char*)((char*)((int)this) + 16) = (unsigned char)((unsigned char)(t1023));
+        *(int*)((char*)((int)this) + 20) = (int)(t1023);
+    }
+};
 // @ 0x00e19630
 void cPanel::FUN_00e19630()
 {
-    char* self = (char*)this;
-    void* it = *(void**)(self + 0x44);
-    char* end = self + 0x40;
-    while (it != end) {
-        void* ev = *(void**)((char*)it + 0x14);
-        (*(void(__thiscall**)(void*))((char*)Vt(ev) + 0x14))(ev);
-        it = RBTreeIncrement((RBNode*)it);
+    int t1004 = *(int*)((char*)this + 68);
+    int t1006 = (int)this + 64;
+    if (t1004 != t1006) {
+        do {
+            ((il2c_vc0_s00e19630*)*(int*)((char*)t1004 + 20))->s5();
+            t1004 = (int)RBTreeIncrement((RBNode *)t1004);
+        } while (t1004 != t1006);
     }
-    ((::Tree00e19160*)&mTree)->Erase((Node00e19160*)(*(void**)(self + 0x48)));
-    void* a = self + 0x40;
-    *(void**)(self + 0x44) = a;
-    *(void**)a = a;
-    *(int*)(self + 0x48) = 0;
-    *(char*)(self + 0x4c) = 0;
-    *(int*)(self + 0x50) = 0;
+    ((il2c_m1_00e19630*)((int)((int)this + 60)))->f_s00e19630();
 }
 
 // @ 0x00e19680

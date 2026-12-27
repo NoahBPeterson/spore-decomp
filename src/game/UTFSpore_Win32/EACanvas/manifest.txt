@@ -41,6 +41,7 @@
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnMButtonUp@Canvas_s0084_8210@@QAEXPAXHHI@Z  00848ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnRButtonUp@Canvas_s0084_8210@@QAEXPAXHHI@Z  00848b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnClose@Canvas_s0084_8210@@QAEXPAX@Z  00848b60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?FUN_00848bb0@Canvas_s0084_8210@@QAEXIPAH@Z  00848bb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnSize@Canvas_s0084_8210@@QAEXPAXHHH@Z  00848c20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnExitSizeMove@Canvas_s0084_8210@@QAEXH@Z  00848cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnActivate@Canvas_s0084_8210@@QAEXHH@Z  00848d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

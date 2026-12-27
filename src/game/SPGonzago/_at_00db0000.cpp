@@ -645,20 +645,60 @@ bool f_00dbf210(Behaviour* self, int a1, int a2, int a3, int a4, BehaviourState*
     *(uint32*)&out->f08 = 0;
     return true;
 }
+void RecordEvent2(unsigned int, unsigned int);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
+struct C_00ac0730_s00dbf230 { int FUN_00ac0730(unsigned int, unsigned int); };
 // @ 0x00dbf230
 void* f_00dbf230(const void* a1, const void* a2, const void* a3, Comparator cmp)
 {
-    if (cmp.Less(prio(a1), prio(a2))) {
-        if (!cmp.Less(prio(a2), prio(a3)))
-            return cmp.Less(prio(a1), prio(a3)) ? (void*)a3 : (void*)a1;
-        return (void*)a2;
+    signed char t1010;
+    int t1014;
+    signed char t1019;
+    signed char t1027;
+    signed char t1042;
+    signed char t1050;
+    int t31 = (int)a3;
+    int t1002 = *(int*)(char*)a2;
+    int t1005 = (t1002 != 0) ? ((int)&*(int*)((char*)t1002 + 288)) : (0);
+    int t1007 = *(int*)(char*)a1;
+    t1010 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1007 != 0) ? ((int)&*(int*)((char*)t1007 + 288)) : (0))), t1005);
+    if (t1010 != 0) {
+        t1014 = *(int*)t31;
+        int t1015 = (t1014 != 0) ? ((int)&*(int*)((char*)t1014 + 288)) : (0);
+        int t1016 = *(int*)(char*)a2;
+        t1019 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1016 != 0) ? ((int)&*(int*)((char*)t1016 + 288)) : (0))), t1015);
+        if (t1019 == 0) {
+            int t1022 = *(int*)t31;
+            int t1023 = (t1022 != 0) ? ((int)&*(int*)((char*)t1022 + 288)) : (0);
+            int t1024 = *(int*)(char*)a1;
+            t1027 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1024 != 0) ? ((int)&*(int*)((char*)t1024 + 288)) : (0))), t1023);
+            if (t1027 != 0) {
+                return (void*)t31;
+            }
+            return (void*)a1;
+        }
+    } else {
+        t1014 = *(int*)t31;
+        int t1038 = (t1014 != 0) ? ((int)&*(int*)((char*)t1014 + 288)) : (0);
+        int t1039 = *(int*)(char*)a1;
+        t1042 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1039 != 0) ? ((int)&*(int*)((char*)t1039 + 288)) : (0))), t1038);
+        if (t1042 != 0) {
+            return (void*)a1;
+        }
+        int t1045 = *(int*)t31;
+        int t1046 = (t1045 != 0) ? ((int)&*(int*)((char*)t1045 + 288)) : (0);
+        int t1047 = *(int*)(char*)a2;
+        t1050 = (signed char)((C_00ac0730_s00dbf230*)(((int)((int)&cmp))))->FUN_00ac0730((unsigned int)(((t1047 != 0) ? ((int)&*(int*)((char*)t1047 + 288)) : (0))), t1046);
+        if (t1050 != 0) {
+            return (void*)t31;
+        }
     }
-    if (cmp.Less(prio(a1), prio(a3)))
-        return (void*)a1;
-    if (cmp.Less(prio(a2), prio(a3)))
-        return (void*)a3;
-    return (void*)a2;
+    t31 = (int)a2;
+    return (void*)t31;
 }
 
 // @ 0x00dbf340
@@ -1142,54 +1182,138 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     return true;
 }
 
+struct il2c_vc0_s00dbfe80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
+struct il2c_vc1_s00dbfe80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s00dbfe80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00dbfe80 {
+    virtual void s0();
+};
+struct il2c_vc4_s00dbfe80 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_00ffbe50(...);
 // @ 0x00dbfe80
 bool f_00dbfe80(Behaviour* self)
 {
-    void* sim = SP::GetUFOSimulator();
-    void* ufo = ((Opaque_s00bd_dd10*)sim)->F_bddd10();
-    void* best;
-    if (ufo == 0)
-        best = 0;
-    else
-        best = ((Component*)ufo)->Cast(0xb033b403);
-
-    sim = SP::GetUFOSimulator();
-    void* player = ((cUFOSimulator_s00ff_c320*)sim)->GetPlayerShip();
-
-    Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
-    uint32 empireId = (uint32)((Component*)self)->Slot4c();
-
-    void* empire = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId);
-    if (empire != 0) {
-        int t = *(int*)((char*)empire + 0x58);
-        uint32 setId;
-        if ((unsigned)t <= 8)
-            setId = kSetiByType[t];
-        else
-            setId = (void*)empire == SP::GetPlayerEmpire() ? 0xea351526u : 0u;
-
-        void* aud = GetSystemAT();
-        void* audSys = 0;
-        if (aud != 0)
-            audSys = ((Component*)aud)->Slot20();
-        RecordEvent2(setId, (uint32)audSys);
+    int t1018, t1031, t1053;
+    int t1009 = (int)((Opaque_s00bd_dd10*)FUN_00ffbe50())->F_bddd10();
+    if (t1009 != 0) {
+        t1018 = ((int)((il2c_vc0_s00dbfe80*)t1009)->s23((int)((-1338788861))));
+    } else {
+        t1018 = 0;
     }
-
-    if (best != 0) {
-        void* old = self->mpTarget;
-        if (best != old) {
-            ((Component*)best)->slot00();
-            self->mpTarget = best;
-            if (old != 0)
-                ((Component*)old)->slot04();
+    int t1023 = (int)((cUFOSimulator_s00ff_c320*)FUN_00ffbe50())->GetPlayerShip();
+    int t1038 = (int)((cStarManager_s00ba_8830*)((int)SP::StarManager()))->GetEmpireByID((unsigned int)(((il2c_vc1_s00dbfe80*)self)->s19()));
+    if (t1038 != 0) {
+        int t1043 = 0;
+        int il2c_f1 = 0;
+        int il2c_f2 = 0;
+        int il2c_f3 = 0;
+        int il2c_f4 = 0;
+        int il2c_f5 = 0;
+        int il2c_f6 = 0;
+        int il2c_f7 = 0;
+        int il2c_f8 = 0;
+        int il2c_f9 = 0;
+        switch ((unsigned int)(*(int*)((char*)t1038 + 88))) {
+          case 0:
+            t1043 = (-282080792);
+            il2c_f1 = 1;
+            break;
+          case 1:
+            t1043 = (-1800965591);
+            il2c_f2 = 1;
+            break;
+          case 2:
+            t1043 = (-468545264);
+            il2c_f3 = 1;
+            break;
+          case 3:
+            t1043 = 1631180647;
+            il2c_f4 = 1;
+            break;
+          case 4:
+            t1043 = 1650701569;
+            il2c_f5 = 1;
+            break;
+          case 5:
+            t1043 = 913971520;
+            il2c_f6 = 1;
+            break;
+          case 6:
+            t1043 = 1658043985;
+            il2c_f7 = 1;
+            break;
+          case 7:
+            t1043 = 26863361;
+            il2c_f8 = 1;
+            break;
+          case 8:
+            t1043 = 2057802048;
+            il2c_f9 = 1;
+            break;
+        }
+        if (il2c_f9 == 0) {
+            if (il2c_f8 == 0) {
+                if (il2c_f7 == 0) {
+                    if (il2c_f6 == 0) {
+                        if (il2c_f5 == 0) {
+                            if (il2c_f4 == 0) {
+                                if (il2c_f3 == 0) {
+                                    if (il2c_f2 == 0) {
+                                        if (il2c_f1 == 0) {
+                                            if (t1038 == (int)SP::GetPlayerEmpire()) {
+                                                t1043 = (-365619930);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        int t1047 = (int)GetSystemAT();
+        if (t1047 != 0) {
+            t1053 = (int)((il2c_vc2_s00dbfe80*)t1047)->s8();
+        } else {
+            t1053 = 0;
+        }
+        RecordEvent2((unsigned int)t1043, (unsigned int)t1053);
+    }
+    if (t1018 != 0) {
+        int t1059 = *(int*)((char*)self + 1676);
+        if (t1018 != t1059) {
+            ((il2c_vc3_s00dbfe80*)t1018)->s0();
+            *(int*)((char*)self + 1676) = t1018;
+            if (t1059 != 0) {
+                ((il2c_vc4_s00dbfe80*)t1059)->s1();
+            }
         }
         return true;
     }
-    if (player != 0) {
-        UfoData(self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70*)player);
+    if (t1023 != 0) {
+        ((cSPGameDataUFO_s00c3_ae70*)self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70 *)t1023);
         return true;
     }
-    (void)svc;
     return false;
 }
 

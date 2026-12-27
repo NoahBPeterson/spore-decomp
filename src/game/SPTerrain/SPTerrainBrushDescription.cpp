@@ -1137,21 +1137,114 @@ void cBrushEffectCommand_s00f4aaf0::Build(char whenZero)
         ((DescInstaller*)mParser)->InstallA((const char*)mDescName.mpBegin, 0x20, (int)p);
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00f4ac10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc1_s00f4ac10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc2_s00f4ac10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int);
+};
+struct il2c_vc3_s00f4ac10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int);
+};
+struct il2c_vc4_s00f4ac10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int);
+};
+struct il2c_vc5_s00f4ac10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int);
+};
+extern "C" unsigned char g_0148deb0[];
+extern "C" unsigned char g_0148decc[];
+extern "C" unsigned char g_0148e234[];
+extern "C" unsigned char g_0148e24c[];
+extern "C" unsigned char g_015b099c[];
+extern "C" unsigned char g_015b09a0[];
+extern "C" unsigned char g_015b09a4[];
+extern "C" unsigned char g_015b09a8[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct C_00f49040_s00f4ac10 { void FUN_00f49040(); };
 // @ 0x00f4ac10
 void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10* groups, Registrar_s00f4ac10* commands)
 {
-    cBrushEffectCommand_s00f4aaf0* c =
-        new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand_s00f4aaf0;
-    commands->RegisterKey(g15b09a4, c);
-
-    c = new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand_s00f4aaf0;
-    commands->RegisterKey(g15b09a8, c);
-
-    groups->RegisterGroup(g15b099c, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
-    groups->RegisterGroup(g15b09a4, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
-    groups->RegisterGroup(g15b09a0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
-    groups->RegisterGroup(g15b09a8, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    int t1052;
+    int t1007 = (int)operator new[](352, (char const *)g_0148e24c, 0, 0, (char const *)0, 0);
+    if (t1007 != 0) {
+        ((AppPropsFields*)t1007)->AppPropsFields::AppPropsFields();
+        *(int*)t1007 = (int)g_0148decc;
+        _ReadWriteBarrier();
+        *(int*)((char*)t1007 + 56) = (int)((int)&FUN_00b51bc6);
+        ((C_00f49040_s00f4ac10*)(t1007 + 64))->FUN_00f49040();
+        *(int*)((char*)t1007 + 336) = (int)g_01667bac;
+        *(int*)((char*)t1007 + 340) = (int)g_01667bac;
+        *(int*)((char*)t1007 + 344) = (int)g_01667bad;
+    } else {
+        t1007 = 0;
+    }
+    ((il2c_vc0_s00f4ac10*)commands)->s5((int)(*(int*)g_015b09a4), t1007);
+    int t1028 = (int)operator new[](352, (char const *)g_0148e24c, 0, 0, (char const *)0, 0);
+    if (t1028 != 0) {
+        ((AppPropsFields*)t1028)->AppPropsFields::AppPropsFields();
+        *(int*)t1028 = (int)g_0148decc;
+        _ReadWriteBarrier();
+        *(int*)((char*)t1028 + 56) = (int)((int)&FUN_00b51bc6);
+        ((C_00f49040_s00f4ac10*)(t1028 + 64))->FUN_00f49040();
+        *(int*)((char*)t1028 + 336) = (int)g_01667bac;
+        *(int*)((char*)t1028 + 340) = (int)g_01667bac;
+        *(int*)((char*)t1028 + 344) = (int)g_01667bad;
+    } else {
+        t1028 = 0;
+    }
+    ((il2c_vc1_s00f4ac10*)commands)->s5((int)(*(int*)g_015b09a8), t1028);
+    int t1047 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
+    if (t1047 != 0) {
+        ((EA::ArgScript::cCommandBase*)t1047)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(int*)t1047 = (int)g_0148deb0;
+        t1052 = t1047;
+    } else {
+        t1052 = 0;
+    }
+    ((il2c_vc2_s00f4ac10*)groups)->s6((int)(*(int*)g_015b099c), t1052);
+    int t1064 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
+    if (t1064 != 0) {
+        ((EA::ArgScript::cCommandBase*)t1064)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(int*)t1064 = (int)g_0148deb0;
+    } else {
+        t1064 = 0;
+    }
+    ((il2c_vc3_s00f4ac10*)groups)->s6((int)(*(int*)g_015b09a4), t1064);
+    int t1079 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
+    if (t1079 != 0) {
+        ((EA::ArgScript::cCommandBase*)t1079)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(int*)t1079 = (int)g_0148deb0;
+    } else {
+        t1079 = 0;
+    }
+    ((il2c_vc4_s00f4ac10*)groups)->s6((int)(*(int*)g_015b09a0), t1079);
+    int t1094 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
+    if (t1094 != 0) {
+        ((EA::ArgScript::cCommandBase*)t1094)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(int*)t1094 = (int)g_0148deb0;
+    } else {
+        t1094 = 0;
+    }
+    ((il2c_vc5_s00f4ac10*)groups)->s6((int)(*(int*)g_015b09a8), t1094);
 }
 
 // @ 0x00f4adf0

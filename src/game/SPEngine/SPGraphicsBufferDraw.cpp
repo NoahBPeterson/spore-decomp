@@ -340,30 +340,31 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
 // @ 0x006dd8b0
 void CBufferDraw::Unlock()
 {
-  if (mbVertexLocked != 0) {
-    int slot = mActiveSlot;
-    if (mStripTailPtr[slot] == 0) {
-      mStripLastVertex[slot] = 0;
-    } else {
-      uint32_t stride = mVertexDescs[slot]->m_stride;
-      if (mStripHeadPtr[slot] != 0) {
-        memcpy((void*)mStripHeadPtr[slot], (void*)mStripLastVertex[slot], stride);
-        uint32_t headPtr = mStripHeadPtr[mActiveSlot];
-        memcpy((void*)(headPtr + stride), (void*)(headPtr + stride * 2), stride);
-        mStripHeadPtr[mActiveSlot] = 0;
-      }
-      mStripLastVertex[mActiveSlot] = mStripPrevVertex[mActiveSlot];
-      memcpy((void*)mStripLastVertex[mActiveSlot],
-                            (void*)mStripTailPtr[mActiveSlot], stride);
-      mStripTailPtr[mActiveSlot] = 0;
+    int t1003 = (int)this;
+    if (mbVertexLocked != 0) {
+        int t1005 = mActiveSlot;
+        if (*(int*)((char*)t1003 + t1005*4 + 352) != 0) {
+            int t1008 = *(unsigned char*)((char*)(((int)(*(int*)((char*)t1003 + t1005*4 + 52)))) + 15);
+            if (*(int*)((char*)t1003 + t1005*4 + 304) != 0) {
+                memcpy((void*)((unsigned int)(((int)(*(volatile int*)((char*)t1003 + t1005*4 + 304))))), (const void*)((unsigned int)(((int)(*(int*)((char*)t1003 + t1005*4 + 208))))), t1008);
+                int t1015 = *(int*)((char*)t1003 + (int)mActiveSlot*4 + 304);
+                memcpy((void*)((unsigned int)(((int)(t1015 + t1008)))), (const void*)((unsigned int)(((int)(t1015 + ((int)(t1008 << 1)))))), t1008);
+                *(int*)((char*)t1003 + (int)mActiveSlot*4 + 304) = 0;
+            }
+            *(int*)((char*)t1003 + mActiveSlot*4 + 208) = (int)(((int)(*(int*)((char*)t1003 + mActiveSlot*4 + 256))));
+            int t1024 = mActiveSlot;
+            memcpy((void*)((unsigned int)(((int)(*(int*)((char*)t1003 + t1024*4 + 208))))), (const void*)((unsigned int)(((int)(*(int*)((char*)t1003 + t1024*4 + 352))))), t1008);
+            *(int*)((char*)t1003 + (int)mActiveSlot*4 + 352) = 0;
+        } else {
+            *(int*)((char*)t1003 + t1005*4 + 208) = 0;
+        }
+        ((rw::graphics::VertexBuffer*)(((int)(*(int*)((char*)t1003 + (int)mActiveSlot*4)))))->Unlock();
+        mbVertexLocked = (unsigned char)(0);
     }
-    mVertexBuffers[mActiveSlot]->Unlock();
-    mbVertexLocked = 0;
-  }
-  if (mbIndexLocked != 0) {
-    ((IBuf*)mpIndexBuffer)->Unlock((void**)&mIndexLocked);
-    mbIndexLocked = 0;
-  }
+    if (mbIndexLocked != 0) {
+        ((IBuf*)mpIndexBuffer)->Unlock((void **)(((int)(t1003 + 100))));
+        mbIndexLocked = (unsigned char)(0);
+    }
 }
 
 // @ 0x006dd9b0

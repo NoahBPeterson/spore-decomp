@@ -307,29 +307,39 @@ struct GroundCoverTransform {
 };
 
 struct Vec3_007cdee0 { float x, y, z; };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fv3_s007cdee0 { float x, y, z; __forceinline il2c_fv3_s007cdee0(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
 // @ 0x007cdee0
 void GroundCoverTransform::TransformVectorByMatrix(float* p)
 {
-    Vec3_007cdee0* const v = (Vec3_007cdee0*)p;
-    if ((mFlags & 2) != 0) {
-        float z = v->z;
-        float y = v->y;
-        float x = v->x;
-        Vec3_007cdee0 t;
-        t.x = (mBasis[2][0] * z + mBasis[1][0] * y) + mBasis[0][0] * x;
-        t.y = (mBasis[0][1] * x + mBasis[1][1] * y) + mBasis[2][1] * z;
-        t.z = (mBasis[0][2] * x + mBasis[1][2] * y) + mBasis[2][2] * z;
-        *v = t;
+    if ((unsigned char)((unsigned char)mFlags & 2) != 0) {
+        float t1003 = *(float*)((char*)p + 8);
+        float t1002 = *(float*)((char*)p + 4);
+        float t1004 = *(float*)(char*)p;
+        float t1012 = ((float)(((float)(((float)(*(float*)((char*)this + 32))) * t1002)) + ((float)(((float)(*(float*)((char*)this + 44))) * t1003)))) + ((float)(((float)(*(float*)&mBasis)) * t1004));
+        float t1013 = *(float*)((char*)this + 36);
+        float t1021 = ((float)(((float)(((float)(*(float*)((char*)this + 24))) * t1004)) + ((float)(t1013 * t1002)))) + ((float)(((float)(*(float*)((char*)this + 48))) * t1003));
+        float t1023 = ((float)(*(float*)((char*)this + 28))) * t1004;
+        float t1025 = ((float)(*(float*)((char*)this + 40))) * t1002;
+        float t1026 = *(float*)((char*)this + 52);
+        *(il2c_fv3_s007cdee0*)(char*)p = il2c_fv3_s007cdee0((float)t1012, (float)t1021, (float)(((float)(((float)(t1023 + t1025)) + ((float)(t1026 * t1003))))));
     }
-    float s = mScale;
-    float y = v->y * s;
-    float z = s * v->z;
-    float x = v->x * s;
-    v->y = y;
-    v->z = z;
-    v->x = x;
-    float oy = mOrigin[1] + y, oz = mOrigin[2] + z, ox = mOrigin[0] + x;
-    v->x = ox; v->y = oy; v->z = oz;
+    float t1032 = mScale;
+    float t1034 = *(float*)(char*)p;
+    float t1035 = *(float*)((char*)p + 4) * t1032;
+    _ReadWriteBarrier();
+    float t1037 = ((float)t1032) * *(float*)((char*)p + 8);
+    _ReadWriteBarrier();
+    float t1038 = t1034 * t1032;
+    *(float*)((char*)p + 4) = (float)t1035;
+    *(float*)((char*)p + 8) = (float)t1037;
+    *(float*)(char*)p = (float)t1038;
+    float t1040 = *(float*)((char*)this + 8) + t1035;
+    float t1042 = *(float*)((char*)this + 12) + t1037;
+    *(float*)(char*)p = (float)((*(float*)&mOrigin) + t1038);
+    *(float*)((char*)p + 4) = (float)t1040;
+    *(float*)((char*)p + 8) = (float)t1042;
 }
 
 // @ 0x007cdff0

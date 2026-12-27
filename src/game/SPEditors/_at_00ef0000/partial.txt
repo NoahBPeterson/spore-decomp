@@ -1,2 +1,0 @@
-# va  diff-bytes  reason  (incomplete / approximate source; not counted as decompiled)
-00ef8770  fixed_pool ctor: field init reproduced but the pool-init call (0x00ef7c50 family) is substituted flags: /O2 /MD /Gy /EHsc /TP

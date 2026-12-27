@@ -2198,6 +2198,16 @@ static __forceinline void WriteTangentVertexPx(uint8_t*& pPos, uint8_t*& pNrm, u
 
     AdvanceTangentVertex(pPos, pNrm, pTan, pCol, pTex, stride);
 }
+namespace EA { namespace Swarm { struct cSurfaceRec; } }
+namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec * UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec *, EA::Swarm::cSurfaceRec *, EA::Swarm::cSurfaceRec *); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+namespace EA { namespace Swarm { struct cDistributeSample; } }
+namespace EA { namespace Swarm { EA::Swarm::cDistributeSample * CopyDistributeSamples(EA::Swarm::cDistributeSample *, EA::Swarm::cDistributeSample *, EA::Swarm::cDistributeSample *); } }
+namespace port_00a89f70 { struct cSPTransform_s00a8_9f70; }
+namespace port_00a89f70 { port_00a89f70::cSPTransform_s00a8_9f70 * CopyTransforms(port_00a89f70::cSPTransform_s00a8_9f70 const *, port_00a89f70::cSPTransform_s00a8_9f70 const *, port_00a89f70::cSPTransform_s00a8_9f70 *); }
+namespace EA { namespace Swarm { EA::Swarm::cDistributeSample * CopyBackwardDistributeSamples(EA::Swarm::cDistributeSample *, EA::Swarm::cDistributeSample *, EA::Swarm::cDistributeSample *); } }
 
 // @ 0x00a8b940
 namespace EA { namespace Swarm {
@@ -2266,49 +2276,75 @@ void Stream_Quad_V4F_N4F_G3F_C4B_T4B(cDistributeEffect* effect, cITextureParticl
 }
 }}  // namespace EA::Swarm
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00a8bf60
 namespace EA { namespace Swarm {
 void cSurfaceRecVector::reserve(unsigned n)
 {
-    if (size() < n) {
-        cSurfaceRec* pNew = 0;
-        if (n)
-            pNew = static_cast<cSurfaceRec*>(EAAllocate(n * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1));
-        UninitCopySurfaceRecs(mpBegin, mpEnd, pNew);
-        FreeBlock(mpBegin);
-        unsigned nOld = size();
-        mpBegin = pNew;
-        mpEnd = pNew + nOld;
-        mpCapacity = pNew + n;
+    int t1022;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 24)) {
+        if ((int)n != 0) {
+            int t1015 = (int)n + ((int)n * 2);
+            int t1016 = t1015 + t1015;
+            int t1017 = t1016 + t1016;
+            int t1018 = t1017 + t1017;
+            t1022 = (int)operator new[]((unsigned int)t1018, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+        } else {
+            t1022 = 0;
+        }
+        EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec *)((unsigned int)*(int*)t1004), (EA::Swarm::cSurfaceRec *)((unsigned int)*(int*)((char*)t1004 + 4)), (EA::Swarm::cSurfaceRec *)t1022);
+        int t1028 = *(int*)t1004;
+        if (t1028 != 0) {
+            if (*(int*)((char*)t1028 - 4) != 0) {
+                operator delete[]((void *)t1028);
+            }
+        }
+        int t1040 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 24;
+        *(int*)t1004 = t1022;
+        *(int*)((char*)t1004 + 4) = (t1022 + ((t1040 + (t1040 * 2)) * 8));
+        *(int*)((char*)t1004 + 8) = (t1022 + (((int)n + ((int)n * 2)) * 8));
     }
 }
 }}  // namespace EA::Swarm
 
+struct il2c_vc0_s00a8c070 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a8c070 {
+    virtual void s0();
+};
 // @ 0x00a8c070
 namespace EA { namespace Swarm {
 cSurfaceRec* UninitCopyVertex(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dst)
 {
-    if (first == last)
-        return dst;
-    do {
-        cSurfaceObject* nv = first->mpSurface;
-        cSurfaceObject* ov = dst->mpSurface;
-        if (nv != ov) {
-            if (nv)
-                nv->AddRef();
-            dst->mpSurface = nv;
-            if (ov)
-                ov->Release();
-        }
-        dst->mSurfaceInfo = first->mSurfaceInfo;
-        dst->mNumStateBytes = first->mNumStateBytes;
-        dst->mStateDataOffset = first->mStateDataOffset;
-        dst->mNumParticleBytes = first->mNumParticleBytes;
-        dst->mParticleDataOffset = first->mParticleDataOffset;
-        ++first;
-        ++dst;
-    } while (first != last);
-    return dst;
+    if ((*(int*)&first) != (int)last) {
+        do {
+            int t1006 = *(int*)((char*)((*(int*)&first)));
+            int t1007 = *(int*)((char*)((*(int*)&dst)));
+            if (t1006 != t1007) {
+                if (t1006 != 0) {
+                    ((il2c_vc0_s00a8c070*)t1006)->s1();
+                }
+                *(int*)((char*)((*(int*)&dst))) = t1006;
+                if (t1007 != 0) {
+                    ((il2c_vc1_s00a8c070*)t1007)->s0();
+                }
+            }
+            *(int*)((char*)((*(int*)&dst)) + 4) = *(int*)((char*)((*(int*)&first)) + 4);
+            *(int*)((char*)((*(int*)&dst)) + 8) = *(int*)((char*)((*(int*)&first)) + 8);
+            *(int*)((char*)((*(int*)&dst)) + 12) = *(int*)((char*)((*(int*)&first)) + 12);
+            *(int*)((char*)((*(int*)&dst)) + 16) = *(int*)((char*)((*(int*)&first)) + 16);
+            *(int*)((char*)((*(int*)&dst)) + 20) = *(int*)((char*)((*(int*)&first)) + 20);
+            (*(int*)&first) = (int)((*(int*)&first) + 24);
+            (*(int*)&dst) = (int)((*(int*)&dst) + 24);
+        } while ((*(int*)&first) != (int)last);
+        return (cSurfaceRec*)(*(int*)&dst);
+    }
+    return (cSurfaceRec*)((int)((*(int*)&dst)));
 }
 }}  // namespace EA::Swarm
 
@@ -6082,10 +6118,47 @@ __forceinline void cDistributeEffect_s00a8c850::ClearSamples(char force)
 
 }  // namespace migrated_00a8c850
 
+struct il2c_vc0_s00a8d350 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
 // @ 0x00a8d350
 __declspec(noinline) void EA::Swarm::cDistributeEffect::ClearSamples(int keepData)
 {
-  reinterpret_cast<migrated_00a8c850::cDistributeEffect_s00a8c850*>(this)->ClearSamples((char)keepData);
+    int t1008;
+    if (*(int*)((char*)mDesc + 348) != 0) {
+        if (*(int*)((char*)this + 188) != *(int*)((char*)this + 192) || (t1008 = (int)(*(int*)((char*)this + 168)), t1008 != *(int*)((char*)this + 172))) {
+            int t1009 = (int)EA::Messaging::GetServer();
+            if (t1009 != 0) {
+                int v_l64[16];
+                int t1012 = mOverrideIDLo;
+                int t1013 = mOverrideIDHi;
+                if ((mOverrideIDLo & t1013) == (-1)) {
+                    int t1016 = *(int*)&mDesc;
+                    t1012 = *(int*)((char*)t1016 + 312);
+                    t1013 = *(int*)((char*)t1016 + 316);
+                }
+                (v_l64[6]) = t1012;
+                (v_l64[8]) = (int)mSeqID;
+                (v_l64[10]) = (int)mSeqCount;
+                (v_l64[14]) = 0;
+                il2c_vc0_s00a8d350* __restrict rq1 = (il2c_vc0_s00a8d350*)t1009;
+                (v_l64[0]) = 0;
+                (v_l64[12]) = (int)(unsigned char)((int)((unsigned char)keepData) != (int)((unsigned char)0));
+                (v_l64[2]) = 0;
+                (v_l64[4]) = (int)this;
+                (v_l64[7]) = t1013;
+                int t1026 = t1009;
+                rq1->s5((int)(((int)(*(int*)((char*)mDesc + 348)))), (int)(((int)((int)&v_l64))), 0);
+            }
+        }
+    }
+    mRenderSampleCount = 0;
+    int t1030 = *(int*)((char*)this + 188);
+    char* op1 = (char*)this + 192;
+    int t1031 = *(int*)op1;
+    EA::Swarm::CopyDistributeSamples((EA::Swarm::cDistributeSample *)t1031, (EA::Swarm::cDistributeSample *)t1031, (EA::Swarm::cDistributeSample *)t1030);
+    *(int*)((char*)this + 192) += (((t1031 - t1030) / (-76)) * 76);
 }
 
 using migrated_00a8c850::cDistributeSample_s00a8c850;

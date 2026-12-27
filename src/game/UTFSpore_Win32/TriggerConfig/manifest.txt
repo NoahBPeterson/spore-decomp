@@ -4,6 +4,7 @@
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?make_lower@ByteRange@@QAEXXZ  008d4aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4ad0  008d4ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4b30  008d4b30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?SkipSpace@TokenReader@@QAEEPAX@Z  008d4c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?LookupNumpadName@Input@EA@@YA_NPBUKeyDef@12@PBDPAI@Z  008d4cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?LookupKeyName@Input@EA@@YA_NPBUKeyDef@12@PBDPAI@Z  008d4d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?LookupSymbol@TriggerConfigParser@Input@EA@@QAE_NABUstring@eastl@@PAI@Z  008d4d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

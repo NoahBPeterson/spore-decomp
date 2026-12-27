@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <math.h>
@@ -424,18 +425,20 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
     out->BuildMat33(inverse);
     return out;
 }
+void BuildRotation(float *, float *, float);
 
+extern "C" int __cdecl FUN_0045eac0(...);
 // @ 0x0095f5c0
 void CM::SetRotationAtLeast2(float* axis, float angle)
 {
-    if (((int*)m)[16] < 2)
-        ((int*)m)[16] = 2;
-    float rot[16];
-    BuildRotation(rot, axis, angle);
-    float tmp[16];
-    FUN_0045EAC0(tmp, this, rot);
-    for (int i = 0; i < 16; i++)
-        m[i] = tmp[i];
+    int v_l128[16];
+    int v_l64[16];
+    if (*(int*)((char*)this + 64) < 2) {
+        *(int*)((char*)this + 64) = 2;
+    }
+    BuildRotation((float *)((unsigned int)&v_l128), (float *)axis, (float)((float)angle));
+    FUN_0045eac0((unsigned int)&v_l64, this, (unsigned int)&v_l128);
+    memcpy((void*)this, (const void*)(((int)&v_l64)), 64);
 }
 
 // The rows of a Transform: the last one is assigned as a whole or component by component.

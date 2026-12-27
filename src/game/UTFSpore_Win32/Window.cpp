@@ -754,64 +754,119 @@ struct WindowAreaLayout {
   void SetPhysicalSize(float w, float h);                 // 0x0095ffd0
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0095fe40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+};
 // @ 0x0095fe40
 void WindowAreaLayout::SetArea(float* area)
 {
-  float x = area[0];
-  if (mArea.mLeft == x &&
-      mArea.mTop == area[1] &&
-      mArea.mRight == area[2] &&
-      mArea.mBottom == area[3])
-    return;
-  mArea.mLeft = x;
-  mArea.mTop = area[1];
-  mArea.mRight = area[2];
-  mArea.mBottom = area[3];
-  mpVoidSlots[37](this);
+    float t1001 = *(float*)(char*)area;
+    if (!(*(float*)((char*)this + 148) != t1001)) {
+        if (!(*(float*)((char*)this + 152) != *(float*)((char*)area + 4))) {
+            if (!(*(float*)((char*)this + 156) != *(float*)((char*)area + 8))) {
+                if (*(float*)((char*)this + 160) == *(float*)((char*)area + 12)) {
+                    return;
+                }
+            }
+        }
+    }
+    *(float*)((char*)this + 148) = (float)t1001;
+    *(float*)((char*)this + 152) = (float)(*(float*)((char*)area + 4));
+    *(float*)((char*)this + 156) = (float)(*(float*)((char*)area + 8));
+    *(float*)((char*)this + 160) = (float)(*(float*)((char*)area + 12));
+    _ReadWriteBarrier();
+    ((il2c_vc0_s0095fe40*)this)->s37();
 }
 
+struct il2c_vc0_s0095fec0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24(int);
+};
 // @ 0x0095fec0
 void WindowAreaLayout::SetPosition(float x, float y)
 {
-  float area[4];
-  area[0] = x;
-  area[1] = y;
-  area[2] = (mArea.mRight - mArea.mLeft) + x;
-  area[3] = (mArea.mBottom - mArea.mTop) + y;
-  mpAreaSlots[24](this, area);
+    int v_l16[4];
+    (*(float*)&v_l16[0]) = (float)(float)x;
+    (*(float*)&v_l16[1]) = (float)(float)y;
+    (*(float*)&v_l16[2]) = (float)((*(float*)((char*)this + 156) - *(float*)((char*)this + 148)) + (float)x);
+    (*(float*)&v_l16[3]) = (float)((*(float*)((char*)this + 160) - *(float*)((char*)this + 152)) + (float)y);
+    ((il2c_vc0_s0095fec0*)this)->s24(((int)&v_l16));
 }
 
+struct il2c_vc0_s0095ff20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24(int);
+};
 // @ 0x0095ff20
 void WindowAreaLayout::SetSize(float w, float h)
 {
-  float a[4];
-  a[0] = mArea.mLeft;
-  a[1] = mArea.mTop;
-  a[2] = a[0] + w;
-  a[3] = a[1] + h;
-  mpAreaSlots[24](this, a);
+    int v_l16[4];
+    float t1001 = *(float*)((char*)this + 148);
+    float t1002 = *(float*)((char*)this + 152);
+    *(float*)&v_l16[0] = (float)t1001;
+    (*(float*)&v_l16[1]) = (float)t1002;
+    (*(float*)&v_l16[2]) = (float)(t1001 + (float)w);
+    (*(float*)&v_l16[3]) = (float)(t1002 + (float)h);
+    ((il2c_vc0_s0095ff20*)this)->s24(((int)&v_l16));
 }
 
+struct il2c_vc0_s0095ff70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual int s27(int);
+};
 // @ 0x0095ff70
 void WindowAreaLayout::SetPhysicalPosition(float x, float y)
 {
-  float a[4];
-  a[0] = x;
-  a[1] = y;
-  a[2] = (mPhysicalArea.mRight - mPhysicalArea.mLeft) + x;
-  a[3] = (mPhysicalArea.mBottom - mPhysicalArea.mTop) + y;
-  mpAreaSlots[27](this, a);
+    int v_l16[4];
+    (*(float*)&v_l16[0]) = (float)(float)x;
+    (*(float*)&v_l16[1]) = (float)(float)y;
+    (*(float*)&v_l16[2]) = (float)((*(float*)((char*)this + 140) - *(float*)((char*)this + 132)) + (float)x);
+    (*(float*)&v_l16[3]) = (float)((*(float*)((char*)this + 144) - *(float*)((char*)this + 136)) + (float)y);
+    ((il2c_vc0_s0095ff70*)this)->s27(((int)&v_l16));
 }
 
+struct il2c_vc0_s0095ffd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual int s27(int);
+};
 // @ 0x0095ffd0
 void WindowAreaLayout::SetPhysicalSize(float w, float h)
 {
-  float a[4];
-  a[0] = mPhysicalArea.mLeft;
-  a[1] = mPhysicalArea.mTop;
-  a[2] = a[0] + w;
-  a[3] = a[1] + h;
-  mpAreaSlots[27](this, a);
+    int v_l16[4];
+    float t1001 = *(float*)((char*)this + 132);
+    float t1002 = *(float*)((char*)this + 136);
+    *(float*)&v_l16[0] = (float)t1001;
+    (*(float*)&v_l16[1]) = (float)t1002;
+    (*(float*)&v_l16[2]) = (float)(t1001 + (float)w);
+    (*(float*)&v_l16[3]) = (float)(t1002 + (float)h);
+    ((il2c_vc0_s0095ffd0*)this)->s27(((int)&v_l16));
 }
 
 // @ 0x00960020
@@ -2021,28 +2076,53 @@ void WindowLayout::EndFading()
   }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00961990 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int);
+};
+struct il2c_vc1_s00961990 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00961990 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+extern "C" unsigned char g_0154ef48[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00961990
 void WindowLayout::RemoveProcInternal(EA::UTFWin::IWinProc* proc)
 {
-  WinProcNodeBase* head = &mWinProcList.mAnchor;
-  WinProcNode* node = mWinProcList.mAnchor.mpNext;
-  while (node != head && node->mpProc != proc)
-    node = node->mpNext;
-  if (node == head)
-    return;
-  EA::UTFWin::Message msg(0x1001);
-  proc->DoMessage(this, msg);
-  proc->Release();
-  if (mProcIterDepth == 0) {
-    WinProcNode* nextNode = node->mpNext;
-    WinProcNode* prevNode = node->mpPrev;
-    prevNode->mpNext = nextNode;
-    nextNode->mpPrev = prevNode;
-    mWinProcList.mpAllocator->Free(node, sizeof(WinProcNode));
-    return;
-  }
-  node->mpProc = &sDeletedWinProcSentinel;
-  node->mEventMask = 0;
+    int v_l28[7];
+    int t1003 = (int)this + 100;
+    int t1005 = *(int*)t1003;
+    if (t1005 != t1003) {
+        while (*(int*)((char*)t1005 + 8) != (int)proc) {
+            t1005 = *(int*)t1005;
+            if (t1005 != t1003) {
+                continue;
+            }
+            return;
+        }
+        int t1014 = (int)this + 4;
+        (v_l28[2]) = 4097;
+        ((il2c_vc0_s00961990*)proc)->s6((int)(hs_bind(t1014)), ((int)&v_l28));
+        ((il2c_vc1_s00961990*)proc)->s1();
+        if ((int)mProcIterDepth == 0) {
+            int t1025 = *(int*)t1005;
+            _ReadWriteBarrier();
+            int t1026 = *(int*)((char*)t1025 + 4);
+            int t1027 = *(int*)((char*)t1026 + 4);
+            *(int*)t1027 = *(int*)t1026;
+            *(int*)((char*)*(int*)t1026 + 4) = *(int*)((char*)t1026 + 4);
+            ((il2c_vc2_s00961990*)*(int*)((char*)this + 108))->s3(t1026, 16);
+            return;
+        }
+        *(int*)((char*)t1005 + 8) = (int)g_0154ef48;
+        *(int*)((char*)t1005 + 12) = 0;
+    }
 }
 
 // @ 0x00961a30
@@ -2052,31 +2132,54 @@ void WindowLayout::RemoveProc(EA::UTFWin::IWinProc* proc)
   CheckWinProcsForTick();
 }
 
+struct il2c_vc0_s00961a50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int);
+};
+struct il2c_vc1_s00961a50 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00961a50 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+extern "C" unsigned char g_0154ef48[];
 // @ 0x00961a50
 void WindowLayout::RemoveAllProcsInternal()
 {
-  WinProcNodeBase* head = &mWinProcList.mAnchor;
-  for (WinProcNode* node = mWinProcList.mAnchor.mpNext; node != head; node = node->mpNext) {
-    EA::UTFWin::IWinProc* proc = node->mpProc;
-    if (proc == &sDeletedWinProcSentinel)
-      continue;
-    EA::UTFWin::Message msg(0x1001);
-    proc->DoMessage(this, msg);
-    proc->Release();
-    node->mpProc = &sDeletedWinProcSentinel;
-    node->mEventMask = 0;
-  }
-  if (mProcIterDepth == 0) {
-    WinProcNode* node = mWinProcList.mAnchor.mpNext;
-    while (node != head) {
-      WinProcNode* nextNode = node->mpNext;
-      mWinProcList.mpAllocator->Free(node, sizeof(WinProcNode));
-      node = nextNode;
+    int t1005 = (int)this + 100;
+    int t1007 = *(int*)t1005;
+    if (t1007 != t1005) {
+        do {
+            int t1008 = *(int*)((char*)t1007 + 8);
+            if (t1008 != (int)g_0154ef48) {
+                int v_l28[7];
+                int t1012 = (int)((int)this + 4); int& ax1 = t1012;
+                int t1013 = t1008;
+                il2c_vc0_s00961a50* __restrict rq1 = (il2c_vc0_s00961a50*)t1008;
+                (v_l28[2]) = 4097;
+                rq1->s6((int)ax1, ((int)&v_l28));
+                ((il2c_vc1_s00961a50*)t1008)->s1();
+                *(int*)((char*)t1007 + 8) = (int)g_0154ef48;
+                *(int*)((char*)t1007 + 12) = 0;
+            }
+            t1007 = *(int*)t1007;
+        } while (t1007 != t1005);
     }
-    mWinProcList.mAnchor.mpNext = static_cast<WinProcNode*>(head);
-    mWinProcList.mAnchor.mpPrev = static_cast<WinProcNode*>(head);
-  }
-  CheckWinProcsForTick();
+    if ((int)mProcIterDepth == 0) {
+        int t1023 = *(int*)t1005;
+        if (t1023 != t1005) {
+            do {
+                int t1026 = t1023;
+                t1023 = *(int*)t1023;
+                ((il2c_vc2_s00961a50*)*(int*)((char*)t1005 + 8))->s3(t1026, 16);
+            } while (t1023 != t1005);
+        }
+        *(int*)t1005 = t1005;
+        *(int*)((char*)t1005 + 4) = t1005;
+    }
+    ((WindowLayout*)this)->CheckWinProcsForTick();
 }
 
 // @ 0x00961ae0

@@ -1756,22 +1756,45 @@ void TribeStrategy_s00cc_8ed0::SetResourceIcon(IWinText* entity, Vector3f pos, i
         icon.mOwner.mPtr->pv1();
     }
 }
+namespace SP { void * TribeModeStrategy(); }
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 
+struct il2c_vc0_s00cc9830 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual int s27();
+};
+struct il2c_vc1_s00cc9830 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00cc9830 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct il2c_vc3_s00cc9830 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
 // @ 0x00cc9830
 void FUN_00cc9830(int id, int value)
 {
-    ModeStrategy* inst = (ModeStrategy*)SP::TribeModeStrategy();
-    ModeView* view = inst->pv27();
-    cSPUILayout* layout = (cSPUILayout*)((cUILayeredObject_s0093_b6c0*)view->m4C)->GetBuffer();
-    WinIface* window = (WinIface*)layout->FindWindowByID(id, 1);
-    WinIface* child;
-    if (window != 0) {
-        child = (WinIface*)window->pv3(0x8ed27e7a);
-        child->pv10(4, value);
+    int t1022, t1033, t1036;
+    int t1015 = ((int)((cUILayeredObject_s0093_b6c0*)*(int*)((char*)((int)((il2c_vc0_s00cc9830*)(int)SP::TribeModeStrategy())->s27()) + 76))->GetBuffer());
+    int t1016 = (int)((cSPUILayout*)t1015)->FindWindowByID((unsigned int)id, true);
+    if (t1016 != 0) {
+        t1022 = (int)((il2c_vc1_s00cc9830*)t1016)->s3((int)((-1898807686)));
     } else {
-        child = 0;
-        child->pv10(4, value);
+        t1022 = 0;
     }
+    ((il2c_vc2_s00cc9830*)t1022)->s10(4, (int)value);
 }
 
 // @ 0x00cc9890
@@ -2800,37 +2823,97 @@ extern "C" bool __cdecl FUN_00ccaf60(int a4, int a8)
     return (bool)(t1056);
 }
 
+struct il2c_vc0_s00ccaff0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00ccaff0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s00ccaff0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00ccaff0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00ccaff0 {
+    virtual void s0();
+};
+struct il2c_vc5_s00ccaff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int, int);
+};
+struct il2c_vc6_s00ccaff0 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb844[];
+extern "C" unsigned char g_013eb90c[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00e5c780_s00ccaff0 { int FUN_00e5c780(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00ccaff0 {
+    __forceinline void f_s00ccaff0() {
+        int t1038;
+        t1038 = (int)(*(int*)((char*)this));
+        if (t1038 != (int)0) {
+            ((il2c_vc3_s00ccaff0*)(t1038))->s1();
+        }
+    }
+};
 // @ 0x00ccaff0
 void cTDS::SendSelectMessage(void* key, uint32_t kind)
 {
-    AddRefOf(key);
-    uint32_t k = (uint32_t)(uintptr_t)key;
-    TreeIter it = mEffectTree.Find(&k);
-    ReleaseOf(key);
-    if (it.mpNode == (RBNode*)((uint8_t*)this + 0x98))
-        return;
-    void* m = operator new[](0x40, "UI", 0, 0, 0, 0);
-    if (m) {
-        *(uint32_t*)((uint8_t*)m + 0x30) = 0x3e41916;
-        *(void**)m = (void*)0x13eb90c;
-        *(uint32_t*)((uint8_t*)m + 4) = 0;
-        *(void**)m = (void*)0x13eb844;
-        *(uint32_t*)((uint8_t*)m + 0x38) = 0;
-        (*(void (__thiscall*)(void*))VF(m, 4))(m);
-    } else {
-        m = 0;
+    int t1023, t1031;
+    {
+        int x4;
+        int v_l4;
+        *(int*)&(x4) = (int)key;
+        if ((int)key != 0) {
+            ((il2c_vc0_s00ccaff0*)key)->s0();
+        }
+        ((C_00e5c780_s00ccaff0*)((int)this + 148))->FUN_00e5c780((unsigned int)(((int)((int)&v_l4))), (unsigned int)(((int)((int)&x4))));
+        if ((int)key != 0) {
+            ((il2c_vc1_s00ccaff0*)key)->s1();
+        }
+        t1023 = v_l4;
     }
-    void* owner = it.mpNode->mValue.mpPosseObject;
-    if ((*(uint8_t*)((uint8_t*)m + 0x38) & 1) && *(void**)((uint8_t*)m + 8))
-        (*(void (__thiscall*)(void*))VF(*(void**)((uint8_t*)m + 8), 4))(*(void**)((uint8_t*)m + 8));
-    *(void**)((uint8_t*)m + 8) = owner;
-    AddRefOf(owner);
-    *(uint32_t*)((uint8_t*)m + 0x38) |= 1;
-    *(uint32_t*)((uint8_t*)m + 0x10) = kind;
-    void* ms = SP::MessageServer();
-    (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(
-        ms, *(uint32_t*)((uint8_t*)m + 0x30), m, 0, 0);
-    (*(void (__thiscall*)(void*))VF(m, 8))(m);
+    if (t1023 == ((int)((int)this + 152))) {
+        return;
+    }
+    int t1024 = (int)FUN_00f473a0(64, g_013f6b3c, 0, 0, 0, 0);
+    if (t1024 != 0) {
+        char* op1 = (char*)t1024 + 48;
+        *(int*)op1 = 65280278;
+        *(volatile int*)t1024 = (int)g_013eb90c;
+        _InterlockedExchange((long volatile*)(((int)(t1024 + 4))), (long)(0));
+        *(int*)t1024 = (int)g_013eb844;
+        char* op2 = (char*)t1024 + 56;
+        *(int*)op2 = 0;
+        (*(int*)t1024);
+        t1031 = t1024;
+    } else {
+        t1031 = 0;
+    }
+    if (t1031 != 0) {
+        ((il2c_vc2_s00ccaff0*)t1024)->s1();
+    }
+    int t1037 = *(int*)((char*)t1023 + 20);
+    if ((unsigned char)(*(unsigned char*)((char*)t1031 + 56) & 1) != 0) {
+        ((il2c_m1_00ccaff0*)((int)(t1031 + 8)))->f_s00ccaff0();
+    }
+    *(int*)((char*)t1031 + 8) = t1037;
+    if (t1037 != 0) {
+        ((il2c_vc4_s00ccaff0*)t1037)->s0();
+    }
+    *(int*)((char*)t1031 + 56) |= 1;
+    *(int*)((char*)t1031 + 16) = (int)kind;
+    ((il2c_vc5_s00ccaff0*)FUN_0067dcc0())->s6((int)(((int)(*(int*)((char*)t1031 + 48)))), t1031, 0, 0);
+    ((il2c_vc6_s00ccaff0*)t1031)->s2();
 }
 
 inline CitizenNode* EffectTree::LowerBound(const uint32_t* keyRef) const

@@ -398,6 +398,7 @@ struct WindowLayout : public WindowSerializable, public WindowInterface {     //
     virtual ~WindowLayout();                                                 // 0x00962740
     virtual void SetFlag(unsigned int flag, bool on);                        // 0x00961760
     u8 mPad08[0x20c - 0x08];
+    virtual bool Shutdown();
 };
 static inline void VT_00_0(void* p)
 {
@@ -2149,17 +2150,31 @@ __declspec(noinline) float cPaletteGrid::RemapX(float x, float y)
         range = 0x100;
     return (p + (range - (p + p)) * m21C * x / range) * m220;
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+void * CopyRecRange(void *, void *, void *);
+void * DestroyRecRange(void *, void *, void *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x00e0ab30
 bool __fastcall FUN_00e0ab30(cPaletteGrid* ecx_this, void* edx, float a, float b, u8* out)
 {
-    if (ecx_this->RemapX(0.0, b) <= (double)a) {
-        if ((double)a < ecx_this->RemapX((float)ecx_this->m23C, b)) {
-            *out = 1;
-            return false;
-        }
+    float t1006;
+    int t1007;
+    float t9;
+    int t1012;
+    int t1016;
+    bool t1017;
+    char* __restrict rp_self = (char*)ecx_this;
+    char* __restrict rp_a12 = (char*)out;
+    float t4 = (float)((cPaletteGrid*)ecx_this)->RemapX((float)0, b);
+    if (a >= t4 && (t1006 = (float)(*(int*)(rp_self + 572)), t1007 = (int)ecx_this, t9 = (float)((cPaletteGrid*)t1007)->RemapX(t1006, b), t9 > a)) {
+        t1012 = 1;
+    } else {
+        t1012 = 0;
     }
-    *out = 0;
+    *(unsigned char*)rp_a12 = (unsigned char)((unsigned char)t1012);
     return false;
 }
 
@@ -2890,20 +2905,42 @@ struct cRec14CopyB {
     cRecSubCopy mSub;                   // +0x04
 };
 
+struct il2c_vc0_s00e0c710 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e0c710 {
+    virtual void s0();
+};
 // @ 0x00e0c710
 void* __cdecl CopyRecRange(void* first, void* last, void* dst)
 {
-    if (first != last) {
+    if ((*(int*)&first) != (int)last) {
+        int t1006 = (*(int*)&first) + 12;
+        int t1007 = (*(int*)&dst) + 12;
         do {
-            if (dst != 0) {
-                ((cRec14CopyB*)dst)->mField00 = ((const cRec14CopyB*)first)->mField00;
-                ((cRec14CopyB*)dst)->mSub = ((const cRec14CopyB*)first)->mSub;
+            if ((*(int*)&dst) != 0) {
+                *(int*)((char*)((*(int*)&dst))) = *(int*)((char*)((*(int*)&first)));
+                *(int*)((char*)t1007 - 8) = *(int*)((char*)t1006 - 8);
+                *(unsigned char*)((char*)t1007 - 4) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1006 - 4));
+                int t1011 = *(int*)t1006;
+                *(int*)t1007 = t1011;
+                if (t1011 != 0) {
+                    ((il2c_vc0_s00e0c710*)t1011)->s0();
+                }
+                int t1017 = *(int*)((char*)t1006 + 4);
+                *(int*)((char*)t1007 + 4) = t1017;
+                if (t1017 != 0) {
+                    ((il2c_vc1_s00e0c710*)t1017)->s0();
+                }
             }
-            first = (char*)first + 0x14;
-            dst = (char*)dst + 0x14;
-        } while (first != last);
+            (*(int*)&first) = (int)((*(int*)&first) + 20);
+            t1006 = t1006 + 20;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 20);
+            t1007 = t1007 + 20;
+        } while ((*(int*)&first) != (int)last);
+        return (void*)(*(int*)&dst);
     }
-    return dst;
+    return (void*)((int)((*(int*)&dst)));
 }
 
 // @ 0x00e0c780

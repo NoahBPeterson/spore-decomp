@@ -81,33 +81,51 @@ Sym2* atom_gensym(Sym2* out, Atom* in)
     EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, (char const*)buf);
     return out;
 }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol * gensym(EA::Audio::Eapd::t_symbol *, char const *); } } }
 
+extern "C" unsigned char g_0140d4f4[];
+extern "C" unsigned char g_01454374[];
+extern "C" unsigned char g_01454378[];
+int __cdecl FUN_0107f390(unsigned int, unsigned int, unsigned int);
+int __cdecl FUN_0107f390(unsigned int, unsigned int, unsigned int, double);
+int __cdecl FUN_0107f390(unsigned int, unsigned int, unsigned int, unsigned int);
 // @ 0x00a46830
 extern "C" Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms) throw(...)
 {
-    char buf[1008];
-    int used = 0;
-    int remain = 1000;
-    int n = count;
-    Atom* p = atoms;
-    while (n > 0) {
-        int w;
-        if (p->type == 1)
-            w = hk_snprintf(buf + used, remain, "%g ", (double)p->f);
-        else if (p->type == 2)
-            w = hk_snprintf(buf + used, remain, "%s ", p->s);
-        else
-            w = hk_snprintf(buf + used, remain, "??? ");
-        if (w > 0) {
-            used += w;
-            remain -= w;
-        }
-        ++p;
-        --n;
+    int v_l1012[252];
+    int t1015;
+    int t1018;
+    int t1006 = 0;
+    int t1007 = 1000;
+    if ((int)count > 0) {
+        int t1009 = (int)atoms + 4;
+        int v_l1016 = (int)count;
+        do {
+            switch ((unsigned int)(*(int*)((char*)t1009 - 4))) {
+              default:
+                t1015 = (int)FUN_0107f390((unsigned int)(((int)&v_l1012) + t1006), (unsigned int)t1007, (unsigned int)g_01454378);
+                do {
+                    break;
+                  case 2:
+                    t1018 = *(int*)((char*)t1009 + 4);
+                    t1015 = (int)FUN_0107f390((unsigned int)(((int)&v_l1012) + t1006), (unsigned int)t1007, (unsigned int)g_01454374, (unsigned int)t1018);
+                    break;
+                  case 1:
+                    t1015 = (int)FUN_0107f390((unsigned int)(((int)&v_l1012) + t1006), (unsigned int)t1007, (unsigned int)g_0140d4f4, (double)((*(float*)t1009)));
+                } while (0);
+                if (t1015 > 0) {
+                    t1006 = t1006 + t1015;
+                    t1007 = t1007 - t1015;
+                }
+                t1009 = t1009 + 12;
+                v_l1016 = (int)(v_l1016 - 1);
+            }
+        } while (v_l1016 != 0);
     }
-    buf[1000] = 0;   // retail terminates the buffer at its end, not after the last write
-    EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, (char const*)buf);
-    return out;
+    (*(unsigned char*)&v_l1012[250]) = 0;
+    EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol *)out, (char const *)((unsigned int)&v_l1012));
+    return (Sym2*)out;
 }
 
 // @ 0x00a468f0
