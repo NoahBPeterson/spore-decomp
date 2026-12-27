@@ -12,8 +12,8 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/Allocator/ZoneObject.h"
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
-struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
-    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
+struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool CompressIfSmaller(void* src, int size, void** ppMem, uint32_t* pSize, uint16_t* pFlags);  // 0x006bd580
 };
 namespace mig_00614f20 { struct cSubHolder { void ReleaseStream(); }; }  // 0x00615bb0, SPEditors/_at_00610000.cpp
 struct TemplateRef_af30_s007a_9610 { void Rel(); };  // 0x007a9610, SPEngine/SmallFunctions.cpp
@@ -411,7 +411,7 @@ static __forceinline bool TryPack(Job6B& job, unsigned char* data)
     svc = a;
   } else if (job.m1c.p && (b = (SvcB6*)job.m1c.p->sec.Query(0x6492c5f)) != 0) {
     ok = b->Check(&job.m10, job.m50)
-        && ((::DatabasePackedFile_s006b_d150*)b)->FUN_006bd580((unsigned int)data, job.m50, (void**)&job.m48, &job.m4c, (unsigned int)&job.m54);
+        && ((::DatabasePackedFile*)b)->CompressIfSmaller(data, job.m50, (void**)&job.m48, &job.m4c, (uint16_t*)&job.m54);
     svc = b;
   } else {
     return false;

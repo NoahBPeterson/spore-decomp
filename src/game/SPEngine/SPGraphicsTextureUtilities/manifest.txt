@@ -62,3 +62,4 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?eadxt@@YAXPAXPBXHHHH@Z  007af490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?InterpolatedAlphaBlock@@YAXPBEHHPAE@Z  007ae660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DXTCompressRow@DxtJobData@@QAEHH@Z  007afb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?PremultiplyAlphaDownsample@@YA_NPAUcImageDataRaw@SP@@0@Z  007ad0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

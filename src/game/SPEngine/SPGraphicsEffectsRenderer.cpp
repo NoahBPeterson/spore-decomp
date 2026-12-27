@@ -7266,7 +7266,7 @@ namespace s006ee6f0 {
     };
     struct ModelColor { uint32_t r, g, b, a; };                     // the four floats, copied as words
     void  FUN_005291f0(DrawMatrix* matrix, unsigned mode);          // EffectsDispatch
-    void  FUN_006e7020(cSPTransformCopy t, DrawMatrix* out);        // scaled-matrix writer
+    typedef void (*ScaledMatrixWriter)(cSPTransformCopy, DrawMatrix*);   // WriteScaledMatrix, with the copying transform type
 }
 
 // @ 0x006ee6f0
@@ -7294,7 +7294,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, void** v
         pushShaderDataNull();
         float color[4] = { entry.mColor.x, entry.mColor.y, entry.mColor.z, entry.mAlpha };
         DrawMatrix matrix;
-        FUN_006e7020(*(const cSPTransformCopy*)&entry.mTransform, &matrix);
+        ((ScaledMatrixWriter)WriteScaledMatrix)(*(const cSPTransformCopy*)&entry.mTransform, &matrix);
         if (entry.mMaterialInfo != 0)
             ((ShaderDataItem*)entry.mMaterialInfo)->Push();
         if (entry.mCullNode != 0)

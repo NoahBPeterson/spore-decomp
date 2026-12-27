@@ -655,12 +655,6 @@ struct DxtColorBlock {
     uint16_t mColor1;
     uint32_t mIndices;
 };
-static __forceinline void AccWeighted(uint8_t& dest, int srcByte, int weight)
-{
-    int v = srcByte * weight + 0x80;
-    uint8_t add = (uint8_t)(((unsigned)(v >> 8) + (unsigned)v) >> 8);
-    dest = (uint8_t)(dest + add);
-}
 
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
@@ -859,41 +853,45 @@ bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src)
     }
 }
 
+// value / 255, rounded
+static __forceinline int DivideBy255(int value)
+{
+    value += 0x80;
+    return (value + (value >> 8)) >> 8;
+}
+// Adds the source colour, weighted by the destination's transparency, to the destination pixel.
+static __forceinline void AddUnder(uint8_t* dest, const uint8_t* source)
+{
+    const int weight = 0xff - dest[3];
+    dest[0] += DivideBy255(source[0] * weight);
+    dest[1] += DivideBy255(source[1] * weight);
+    dest[2] += DivideBy255(source[2] * weight);
+}
+
+// Puts each pixel of the smaller image under the 2x2 pixels it covers in the larger one.
 // @ 0x007ad0c0
 bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image)
 {
-    if (params->mFormat != 2)
-        return false;
-    int nRows = params->mHeight;
-    int nCols = params->mWidth;
-    if (nRows <= 0)
-        return true;
-    uint8_t* pSrc = params->mData;
-    uint8_t* pDst = image->mData;
-    int rowBytes = image->mWidth * 4;
-    uint8_t* pFirst = pSrc + 2;
-    for (int y = 0; y < nRows; ++y) {
-        uint8_t* pA = pDst + 2 * rowBytes * y;
-        uint8_t* pB = pDst + rowBytes + 2 * rowBytes * y;
-        uint8_t* pS = pFirst + 4 * nCols * y;
-        for (int x = 0; x < nCols; ++x) {
-            int s0 = pS[-2];
-            int s1 = pS[-1];
-            int s2 = pS[0];
-            uint8_t* pA0 = pA + 8 * x;
-            uint8_t* pB0 = pB + 8 * x;
-            int w = 0xff - pA0[3];
-            AccWeighted(pA0[0], s0, w); AccWeighted(pA0[1], s1, w); AccWeighted(pA0[2], s2, w);
-            w = 0xff - pA0[7];
-            AccWeighted(pA0[4], s0, w); AccWeighted(pA0[5], s1, w); AccWeighted(pA0[6], s2, w);
-            w = 0xff - pB0[3];
-            AccWeighted(pB0[0], s0, w); AccWeighted(pB0[1], s1, w); AccWeighted(pB0[2], s2, w);
-            w = 0xff - pB0[7];
-            AccWeighted(pB0[4], s0, w); AccWeighted(pB0[5], s1, w); AccWeighted(pB0[6], s2, w);
-            pS += 4;
+    const SP::cImageDataRaw& larger = *image;
+    const int height = params->mHeight;
+    const int width = params->mWidth;
+    if (params->mFormat == 2) {
+        uint8_t* dest = larger.mData;
+        const uint8_t* source = params->mData;
+        const int rowBytes = larger.mWidth * 4;
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                const int offset = 2 * rowBytes * y + x * 8;
+                AddUnder(dest + offset, source + x * 4);
+                AddUnder(dest + offset + 4, source + x * 4);
+                AddUnder(dest + rowBytes + offset, source + x * 4);
+                AddUnder(dest + rowBytes + offset + 4, source + x * 4);
+            }
+            source += width * 4;
         }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // The palette entry nearest to the pixel over all four channels; returns the squared distance.

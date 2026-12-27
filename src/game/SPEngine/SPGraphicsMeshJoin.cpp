@@ -7622,39 +7622,70 @@ bool MeshDataLoad(void* stream, cMeshData_s0071f8f0** out)
 }
 }  // namespace s0071f8f0
 
-// @ 0x00732cb0
-void FUN_00732cb0(float* param_1, float* param_2, float* param_3, float* param_4, float* param_5,
-                  float* param_6, float* param_7)
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+namespace triangle_frame {
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
 {
-    float fVar4 = *param_3 - *param_1;
-    float fVar5 = *param_2 - *param_1;
-    float fVar1 = param_3[2] - param_1[2];
-    float fVar6 = param_2[1] - param_1[1];
-    float fVar8 = param_3[1] - param_1[1];
-    float fVar7 = param_2[2] - param_1[2];
-    float fVar3 = param_5[1] - param_4[1];
-    float fVar2 = param_6[1] - param_4[1];
-    float local_24, local_20, local_1c;
-    local_1c = fVar2 * (*param_5 - *param_4) - fVar3 * (*param_6 - *param_4);
-    if ((double)local_1c <= 1e-06)
-    {
-        local_24 = 1.0f;
-        local_20 = 0.0f;
-        local_1c = 0.0f;
+    const float x = a[0] - b[0];
+    const float y = a[1] - b[1];
+    const float z = a[2] - b[2];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline Vector3 Edge(const Vector3& to, const Vector3& from)
+{
+    const float x = to.x - from.x;
+    const float y = to.y - from.y;
+    const float z = to.z - from.z;
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline cSPVector2 Difference(const Vector2& a, const Vector2& b) { return cSPVector2(a.x - b.x, a.y - b.y); }
+static __forceinline Vector3 Scale(const Vector3& v, float s)
+{
+    const float x = s * v[0];
+    const float y = s * v[1];
+    const float z = s * v[2];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline Vector3 Cross(const Vector3& a, const Vector3& b)
+{
+    const float x = a[1] * b[2] - a.z * b[1];
+    const float y = a.z * b[0] - a[0] * b.z;
+    const float z = a.x * b.y - a[1] * b[0];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline float Cross(const Vector2& a, const Vector2& b) { return b.y * a.x - a.y * b.x; }
+}  // namespace triangle_frame
+
+// The tangent (row 0) and the normal (row 2) of a triangle, from its positions and texture coordinates. Row 1 is not written.
+// @ 0x00732cb0
+void FUN_00732cb0(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& p2,
+                  const cSPVector2& t0, const cSPVector2& t1, const cSPVector2& t2, cSPVector3* rows)
+{
+    using namespace triangle_frame;
+    const cSPVector3 e1 = Edge(p1, p0);
+    const cSPVector3 e2 = Edge(p2, p0);
+    const Vector2 d1 = Difference(t1, t0);
+    const Vector2 d2 = Difference(t2, t0);
+    const Vector3 along = Difference(Scale(e1, d2.y), Scale(e2, d1.y));
+    const float area = Cross(d1, d2);
+    cSPVector3 tangent;
+    if (area > 1e-6) {
+        const float inverse = 1.0f / area;
+        tangent.x = along.x * inverse;
+        tangent.y = along.y * inverse;
+        tangent.z = along.z * inverse;
+    } else {
+        tangent = cSPVector3(1.0f, 0.0f, 0.0f);
     }
-    else
-    {
-        local_1c = 1.0f / local_1c;
-        local_24 = (fVar2 * fVar5 - fVar3 * fVar4) * local_1c;
-        local_20 = (fVar2 * fVar6 - fVar3 * fVar8) * local_1c;
-        local_1c = (fVar2 * fVar7 - fVar3 * fVar1) * local_1c;
-    }
-    *param_7 = local_24;
-    param_7[1] = local_20;
-    param_7[6] = fVar1 * fVar6 - fVar8 * fVar7;
-    param_7[2] = local_1c;
-    param_7[7] = fVar7 * fVar4 - fVar1 * fVar5;
-    param_7[8] = fVar8 * fVar5 - fVar6 * fVar4;
+    const Vector3 normal = Cross(e1, e2);
+    (Vector3&)rows[0] = tangent;
+    (Vector3&)rows[2] = normal;
 }
 
 void UnpackColor(unsigned int packed, float* out);   // 0x006c2690

@@ -572,43 +572,12 @@ extern "C" extern char vtbl_140e254[];
 extern "C" extern char vtbl_140e244[];
 extern "C" extern char vtbl_140e278[];
 extern "C" extern char vtbl_140e268[];
-struct cSPTransform_s0076_acd0 {
-    unsigned short mFlags;              // +0x00
-    unsigned short mModificationCount;  // +0x02
-    Vector3 mTranslation;                  // +0x04
-    float mScale;                       // +0x10
-    float mRotation[9];                 // +0x14
-};
-struct CaptureCam76 {
-};
 struct RasterLocked76 { void* mpData; int mPitch; int mPad[5]; };
 struct Raster76 {
     char mPad[0x12];
     char mFace;                         // +0x12
     int Lock(int level, int flags, RasterLocked76* out);   // 0x011ef750
     void Unlock(RasterLocked76* locked);                    // 0x011ef880
-};
-struct RTTCapture {
-    void* mVt0;              // +0x00
-    void* mVt1;              // +0x04
-    void* mListenerBase;     // +0x08 base address handed to the message server
-    void* mRes0c;            // +0x0c refcounted resource
-    void* mRes10;            // +0x10 refcounted resource
-    void* mPhysA[6];         // +0x14 six physics worlds (mode 0)
-    void* mPhysB[6];         // +0x2c six physics worlds (mode 1)
-    float mBasis[3];         // +0x44
-    int   mFaceSize;         // +0x50 face dimension
-    unsigned char m54;       // +0x54
-    int   m58;               // +0x58
-    unsigned char m5c;       // +0x5c
-    unsigned char m5d;       // +0x5d
-    void* m60;               // +0x60
-    void* mPhysMain;         // +0x64 main physics world
-    int   m68;               // +0x68
-    void* mRenderTarget;     // +0x6c
-    void* mRenderCtx;        // +0x70
-    unsigned char pad74[0x9c - 0x74];
-    void* mRes9c;            // +0x9c refcounted resource
 };
 static void SwapRefOwner(void** slot, void* value)
 {
