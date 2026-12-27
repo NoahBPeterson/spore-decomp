@@ -18,6 +18,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  _f714f20@8  00714f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f714fa0@@YAPAHPAH0HURecordCmp@@@Z  00714fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f715010@@YAPAHPAH0000PAPAH@Z  00715010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?insert_range@Vec4_s0071_4f20@@QAEXPAHPBH1UcIterTag@@@Z  00715ec0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV8@MeshBuilder@@QAEXABUVec3@@@Z  00716700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV1c@MeshBuilder@@QAEXABUVec3@@@Z  00716740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV30@MeshBuilder@@QAEXABUVec2@@H@Z  00716780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

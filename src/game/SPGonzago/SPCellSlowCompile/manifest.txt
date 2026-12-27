@@ -19,6 +19,7 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e82900  00e82900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82be0@SP@@YAXPAX_N@Z  00e82be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e848c0@@YAXI@Z  00e848c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?DoInsertValueImpl@Map@CellLogMap@@QAE?AUIterator@2@PAUrbtree_node_base@eastl@@ABUPair@2@_N@Z  00e84990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e84b20@@YG_NPAUCellKey@@PAUDeclareParamVector@@@Z  00e84b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e828c0@@YAXXZ  00e828c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e829a0@@YAXH@Z  00e829a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

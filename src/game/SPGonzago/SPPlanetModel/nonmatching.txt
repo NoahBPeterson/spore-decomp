@@ -25,9 +25,5 @@
 00b87bb0  0  other: moved from match/slices/s00b872c0/s00b872c0.cpp
 00b88770  1796  complete: planet cube-map ray cast; /O2 /MD /Gy /TP /arch:SSE /fp:fast; frame/register allocation differ
 00b88f60  1140  complete: cell-normal accumulation; /O2 /MD /Gy /TP /arch:SSE /fp:fast; cl15 spills `this` to [esp+0x4c] and keeps several locals in x87 vs retail's edi/esi frame (1277 vs 1329 bytes)
-00b83af0  0  other: restored from match/slices/s00b832d0/s00b832d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00b85500  0  other: restored from match/slices/s00b85380/s00b85380.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00b7f780  0  other: restored from match/slices/s00b7ea80/s00b7ea80.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00b85710  0  other: restored from match/slices/s00b85380/s00b85380.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b860d0  0  other: restored from match/slices/s00b85380/s00b85380.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b88430  0  other: restored from match/slices/s00b87dc0/s00b87dc0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

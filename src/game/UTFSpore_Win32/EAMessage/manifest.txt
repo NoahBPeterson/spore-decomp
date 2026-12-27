@@ -4,6 +4,7 @@
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?AddHandler@Server@Messaging@EA@@UAEXPAVIHandler@23@I@Z  008839a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?AddHandler@Server@Messaging@EA@@UAEXPAVIHandlerRC@23@I@Z  008839e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?Lock@Server@Messaging@EA@@UAEH_N@Z  00883ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?advanceBy@MessageDequeIter@@QAEAAU1@H@Z  00883b00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?initFirst@HandlerListOps@@QAEXPAU?$ListNode@UHandlerInfo@Server@Messaging@EA@@@eastl@@PBUHandlerInfo@Server@Messaging@EA@@@Z  00883d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?add@MessageDequeIter@@QBE?AU1@H@Z  00883d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?pushFront@MessageDeque@@QAEXPBUMessage@MessageQueue@Messaging@EA@@@Z  008848a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include

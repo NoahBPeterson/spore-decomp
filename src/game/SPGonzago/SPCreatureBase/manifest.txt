@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?erase@VErase@@QAEPAPAXPAPAX0@Z  00c06bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?insert@V32@@QAEXPAUE32@@0@Z  00c06c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?push_back@V32B@@QAEXPAUE32@@@Z  00c072b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?push_back@V4@@QAEXPAPAX@Z  00c072f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0b000@@YI_NPAUcCreatureBase@Simulator@@@Z  00c0b000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

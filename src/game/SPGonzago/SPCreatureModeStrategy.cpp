@@ -426,7 +426,6 @@ int __stdcall HasCreatureTutorialOccurred(int);  // 0x00d38980
 void __stdcall FUN_00d389d0(int, int);  // 0x00d389d0
 int __stdcall ResolveCreatureModeStrategy(int, int);  // 0x00d3a710
 class cPropertyObject; extern "C" void Fn_00d3ca90(cPropertyObject*) throw(...);  // 0x00d3ca90
-class cUnlockOwner; class cCollectableItems_s00d3_c970; void __stdcall Fn_00d3d4f0(unsigned __int64, cUnlockOwner*, cCollectableItems_s00d3_c970*, bool);  // 0x00d3d4f0
 void __stdcall FUN_00d414e0(unsigned int);  // 0x00d414e0
 extern "C" void __stdcall FUN_00d46730(int);  // 0x00d46730
 struct RefPair; void __stdcall ScenarioDestroy(RefPair*, RefPair*);  // 0x00d3b320
@@ -1192,7 +1191,7 @@ public:
     void  SetupNestMissionCard();                                 // 0x00d37ea0
     void  ReleaseNestMission();                                   // 0x00d37ed0
     bool  IsTracked(void* p);                                     // 0x00d37ef0
-    void  SetCardArea(u32 a, u32 b, u32 c);                       // 0x00d37f10
+    void  SetCardArea(EA::ResourceMan::Key itemKey);              // 0x00d37f10
     void* ScalarDeletingDtor(u32 flags);                          // 0x00d37f50
     void  OnTick(void* a, void* b);                               // 0x00d38150
     void  SweepDeadMissions(void* unused);                        // 0x00d38530
@@ -3267,7 +3266,6 @@ static __forceinline void ImportIntProperty(cPropertyObject* pObj,
     }
 }
 struct Vector3f { float x, y, z; };
-struct Quaternionf { float x, y, z, w; };
 struct Matrix33f { float m[9]; };
 struct XformMsg {                       // 0x38 bytes; ctor @ 0x434040
     unsigned short flags;               // +0x00
@@ -3277,46 +3275,7 @@ struct XformMsg {                       // 0x38 bytes; ctor @ 0x434040
     Matrix33f rot;                      // +0x14
     XformMsg();
 };
-void SplitItemId(unsigned long long id, unsigned int* pHi, unsigned int* pLo);   // 0x00593960
-struct cScaleHolder {
-    char mPad00[0x14];
-    float mScale;                       // +0x14
-};
-class cUnlockOwner {
-public:
-    virtual void v00();                                 // +0x00
-    virtual void v04();                                 // +0x04
-    virtual void v08();                                 // +0x08
-    virtual cUnlockOwner* GetChild(unsigned int id);    // +0x0c
-    virtual void v10();                                 // +0x10
-    virtual void v14();                                 // +0x14
-    virtual void v18();                                 // +0x18
-    virtual void v1c();                                 // +0x1c
-    virtual void v20();                                 // +0x20
-    virtual void v24();                                 // +0x24
-    virtual void v28();                                 // +0x28
-    virtual Vector3f* GetDirection();                   // +0x2c
-    virtual void v30();                                 // +0x30
-    virtual void v34();                                 // +0x34
-    virtual void v38();                                 // +0x38
-    virtual void v3c();                                 // +0x3c
-    virtual void v40();                                 // +0x40
-    virtual void v44();                                 // +0x44
-    virtual void v48();                                 // +0x48
-    virtual void v4c();                                 // +0x4c
-    virtual void v50();                                 // +0x50
-    virtual void v54();                                 // +0x54
-    virtual void v58();                                 // +0x58
-    virtual void v5c();                                 // +0x5c
-    virtual void v60();                                 // +0x60
-    virtual void v64();                                 // +0x64
-    virtual cScaleHolder* GetScaleHolder();             // +0x68
-};
-class cPlanetModel_s00d3_c970 {
-public:
-    __forceinline Quaternionf* BuildSurfaceOrientation(Quaternionf* out, const Vector3f* pos) { return (Quaternionf*)((::cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::Vec3*)pos); }  // 0x00b7f190 (returns out, pops 8)
-};
-__forceinline cPlanetModel_s00d3_c970* PlanetModel_s00d3_c970() { return (cPlanetModel_s00d3_c970*)::SP::PlanetModel(); }  // 0x00b3d350
+namespace SP { void SplitItemId(unsigned __int64 id, unsigned int* pGroup, unsigned int* pInstance); }   // 0x00593960
 class IEffectObj {
 public:
     virtual void v00();                                 // +0x00
@@ -3343,31 +3302,6 @@ public:
     virtual bool CreateEffect(unsigned int key, int unused, IEffectObj** ppOut);   // +0x2c
 };
 __forceinline cEffectsMgr* EffectsManagerPtr() { return (cEffectsMgr*)::SP::EffectsManager(); }
-class IPropObj {
-public:
-    virtual void p00();                                 // +0x00
-    virtual void Release();                             // +0x04
-};
-class cPropMgr {
-public:
-    virtual void r00();                                 // +0x00
-    virtual void r04();                                 // +0x04
-    virtual void r08();                                 // +0x08
-    virtual void r0c();                                 // +0x0c
-    virtual void r10();                                 // +0x10
-    virtual void r14();                                 // +0x14
-    virtual void r18();                                 // +0x18
-    virtual void r1c();                                 // +0x1c
-    virtual void r20();                                 // +0x20
-    virtual void r24();                                 // +0x24
-    virtual void r28();                                 // +0x28
-    virtual bool FindProperty(unsigned int a, unsigned int b, void** ppOut);   // +0x2c
-};
-__forceinline cPropMgr* PropertyManagerPtr() { return (cPropMgr*)::SP::PropertyManager(); }
-struct CardArea {
-    unsigned int x, y, z;
-    CardArea(unsigned int a, unsigned int b, unsigned int c) : x(a), y(b), z(c) {}
-};
 class cMissionManager {
 public:
     virtual void m00();                                 // +0x00
@@ -3392,7 +3326,6 @@ class cPanel {
 public:
     void FUN_00e19350(unsigned int key, int arg);       // 0x00e19350
 };
-void* Fn_00b3d3f0(int a, void* b);                      // 0x00b3d3f0
 struct Triple { unsigned int a, b, c; };
 __forceinline unsigned int GetGameModeId() { return (unsigned int)::SP::GetCurrentGameMode(); }  // 0x00b5b800
 // ---- items of slice s00d3c970 end
@@ -3855,7 +3788,9 @@ public:
     bool EvaluateEvent(uint32_t eventID, ScenarioEvent* ev);                                       // 0x00d48010
 
     bool FindItems(cItemTracker* t, void* key, float r0, float r1, ItemVector* out, int a, int b);   // 0x00d47ea0 (ret 0x1c)
-    __forceinline void NotifyUnlockedItem(uint32_t a, uint32_t b, cSporeCreature* who, cItemTracker* t, bool first) { ((void (__thiscall*)(void*, uint32_t, uint32_t, void*, void*, bool))&::Fn_00d3d4f0)(this, a, b, who, t, first); } // 0x00d3d4f0 (ret 0x14)
+    void NotifyUnlockedItem(unsigned __int64 nItemKey, cSporeCreature* pCreature, cItemTracker* pItems, bool bFirst);  // 0x00d3d4f0 (ret 0x14)
+    typedef void (cCreatureCollectableItemsScenario::*NotifyPair)(uint32_t, uint32_t, cSporeCreature*, cItemTracker*, bool);
+    __forceinline void NotifyUnlockedPair(uint32_t a, uint32_t b, cSporeCreature* who, cItemTracker* t, bool first) { (this->*(NotifyPair)&cCreatureCollectableItemsScenario::NotifyUnlockedItem)(a, b, who, t, first); }
     void Finish();                                                                                  // 0x00d40930
     void ReportMood(cItemTracker* t, int code);                                                     // 0x00d3b690 (ret 8)
 };
@@ -4604,14 +4539,14 @@ bool cVarListSerializer_s00d2_dd20::Load(unsigned int version)
 }
 
 // @ 0x00d37f10
-__declspec(noinline) void cSPCreatureMissionManager::SetCardArea(u32 a, u32 b, u32 c)
+__declspec(noinline) void cSPCreatureMissionManager::SetCardArea(EA::ResourceMan::Key itemKey)
 {
     if (mNestFlag78 == 0 && mNestMission.mpObj != 0)
     {
         mNestFlag78 = 1;
         ((cMission*)mNestMission.mpObj)->FUN_c2ebc0();
     }
-    ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea(*(RectT_M*)&a);
+    ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea((const RectT_M&)itemKey);
 }
 
 // @ 0x00d37f50
@@ -7629,84 +7564,76 @@ void Fn_00d3d4c0()
     state->Lock(0, 0);
 }
 
-// @ 0x00d3d4f0
-void __stdcall Fn_00d3d4f0(unsigned long long nItemId, cUnlockOwner* pOwner, cCollectableItems_s00d3_c970* pItems, bool bFlag)
-{
-    Vector3f pos;
-    pos.x = g_fUnlockX;
-    pos.y = g_fUnlockY;
-    pos.z = g_fUnlockZ;
+enum { kSpatialObjectType = 0x1186577 };                                     // the interface id of SP::cSpatialObject
+struct cInterfaceOwner {                                                     // SP::cGameData, as far as it is called here
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual SP::cSpatialObject* AsInterface(uint32_t nType);                 // +0x0c
+};
+static __forceinline cSPVector3 ScaledDirection(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float SquaredLength(const cSPVector3& v) { return v.y * v.y + (v.x * v.x + v.z * v.z); }
+static __forceinline cSPVector3 DirectionOf(const cSPVector3& v) { return ScaledDirection(v, 1.0f / sqrtf(SquaredLength(v))); }
+static __forceinline void MoveBy(cSPVector3& v, const cSPVector3& offset) { v.x += offset.x; v.y += offset.y; v.z += offset.z; }
 
-    if (pOwner != 0) {
-        cUnlockOwner* pObj = pOwner->GetChild(0x1186577);
-        if (pObj != 0) {
-            Vector3f* pDir = pObj->GetDirection();
-            pos = *pDir;
-            float fInv = 1.0f / sqrtf(pos.z * pos.z + pos.x * pos.x + pos.y * pos.y);
-            Vector3f unit;
-            unit.x = pos.x * fInv;
-            unit.y = pos.y * fInv;
-            unit.z = pos.z * fInv;
-            float fScale = pObj->GetScaleHolder()->mScale;
-            pos.x += unit.x * fScale;
-            pos.y += unit.y * fScale;
-            pos.z += unit.z * fScale;
+// Tells the player about a part the creature just unlocked: the cinematic and the mission card in the creature stage, a
+// telemetry event, and the part's unlock effect above the creature.
+// @ 0x00d3d4f0
+void cCreatureCollectableItemsScenario::NotifyUnlockedItem(unsigned __int64 nItemKey, cSporeCreature* pCreature, cItemTracker* pItems, bool bFirst)
+{
+    cSPVector3 position(g_fUnlockX, g_fUnlockY, g_fUnlockZ);
+    if (pCreature != 0) {
+        SP::cSpatialObject* const pObject = ((cInterfaceOwner*)pCreature)->AsInterface(kSpatialObjectType);
+        if (pObject != 0) {
+            position = pObject->GetPosition();
+            const cSPVector3 up = DirectionOf(position);
+            const float& height = pObject->GetLocalExtents().mMax.z;
+            MoveBy(position, ScaledDirection(up, height));               // to the top of the creature
         }
     }
 
-    unsigned int nHi;
-    unsigned int nLo;
-    SplitItemId(nItemId, &nHi, &nLo);
+    unsigned int nGroup, nInstance;
+    SP::SplitItemId(nItemKey, &nGroup, &nInstance);
 
     if (GetGameModeId() == 0x1654c01) {
-        SP::cCreatureModeStrategy_s00d3_c970* pStrategy = g_pCreatureStrategy;
+        SP::cCreatureModeStrategy_s00d3_c970* const pStrategy = g_pCreatureStrategy;
         GetTutorialState();
         ((::cCreatureModeStrategy_s00d399b0*)pStrategy)->RunCinematicIfNotOccurred((int)"CRG_FirstPartUnlock", 0xb721f66f, false);
         ((::SP::cCreatureModeStrategy_s00d3_9670*)pStrategy)->AddStat(1, 0);
-        if (bFlag || g_bUnlockFlag != 0)
-            ((::cSPCreatureMissionManager*)g_pMissionManager)->SetCardArea(nLo, 0xb1b104, nHi);
-        cPanel* pPanel = (cPanel*)Fn_00b3d3f0(-0xf, (void*)nLo);
-        pPanel->FUN_00e19350(0xfffffff1u, (int)nLo);
-        cSPCreatureBase_s00d3_c970* pAvatar = NounManager_s00d3_c970()->GetAvatar();
+        if (bFirst || g_bUnlockFlag != 0)
+            ((::cSPCreatureMissionManager*)g_pMissionManager)->SetCardArea(EA::ResourceMan::Key(nInstance, 0xb1b104, nGroup));
+        ((cPanel*)SP::MissionUI())->FUN_00e19350(0xfffffff1u, (int)nInstance);
+        cSPCreatureBase_s00d3_c970* const pAvatar = NounManager_s00d3_c970()->GetAvatar();
         if (pAvatar != 0) {
-            Triple areaA = { 0, 0, 0 };
-            Triple areaB = { 0, 0, 0 };
-            Triple item = { nLo, 0xb1b104, nHi };
-            FUN_00e39710(0xae2329c6, pAvatar->FUN_c0bc00(), &areaA, &areaB, &item);
+            const EA::ResourceMan::Key itemKey(nInstance, 0xb1b104, nGroup);
+            FUN_00e39710(0xae2329c6, (RwVector3*)::FUN_00c0bc00((::CB*)pAvatar), (RwVector3*)&EA::ResourceMan::Key(),
+                         (RwVector3*)&EA::ResourceMan::Key(), (RwVector3*)&itemKey);
         }
     }
 
-    cPropMgr* pPropMgr = PropertyManagerPtr();
-    void* pProp = 0;
-    if (pPropMgr->FindProperty(nLo, nHi, &pProp)) {
-        unsigned int nItem = pItems->GetItemFlags(nItemId);
-        if (nItem != 0 && bFlag) {
-            IEffectObj* pEffect = 0;
-            cEffectsMgr* pEffects = EffectsManagerPtr();
-            if (pEffect != 0)
-                pEffect->Release();
-            if (pEffects->CreateEffect(nItem, 0, &pEffect)) {
-                XformMsg msg;
-                msg.flags |= 4;
-                msg.pos = pos;
-                ++msg.count;
-                Quaternionf quat;
-                PlanetModel_s00d3_c970()->BuildSurfaceOrientation(&quat, &pos);
-                Matrix33f mat;
-                ::SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&quat);
-                msg.rot = mat;
-                msg.flags |= 2;
-                ++msg.count;
-                pEffect->SetTransform(&msg);
-                pEffect->Start(0);
+    SP::cPropertyManager* const pProperties = (SP::cPropertyManager*)SP::PropertyManager();
+    EA::AutoRefCount<SP::cPropertyList> itemProperties;
+    if (pProperties->GetPropertyList(nInstance, nGroup, &itemProperties.mpObject)) {
+        const unsigned int nEffect = ((cCollectableItems_s00d3_c970*)pItems)->GetItemFlags(nItemKey);
+        if (nEffect != 0 && bFirst) {
+            EA::AutoRefCount<IEffectObj> effect;
+            cEffectsMgr* const pEffects = EffectsManagerPtr();
+            if (pEffects->CreateEffect(nEffect, 0, effect.AsPPTypeParam())) {
+                XformMsg transform;
+                transform.pos = (const Vector3f&)position;
+                transform.flags |= 4;
+                ++transform.count;
+                rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const ::Vec3*)&position);
+                rw::math::fpu::Matrix33Template<float, 0> rotation;
+                SP::Matrix3FromQuaternion(&rotation, orientation);
+                transform.rot = (const Matrix33f&)rotation;
+                transform.flags |= 2;
+                ++transform.count;
+                effect->SetTransform(&transform);
+                effect->Start(0);
             }
-            if (pEffect != 0)
-                pEffect->Release();
         }
     }
     g_pMissionManager->FUN_0a(0);
-    if (pProp != 0)
-        ((IPropObj*)pProp)->Release();
 }
 
 // @ 0x00d3d870
@@ -12924,7 +12851,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
             bool first = true;
             for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
             {
-                NotifyUnlockedItem(p->a, p->b, ev->actor, sphere->mpTracker, first);
+                NotifyUnlockedPair(p->a, p->b, ev->actor, sphere->mpTracker, first);
                 first = false;
             }
         }
@@ -12954,7 +12881,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
                         for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
                         {
                             ++i;
-                            NotifyUnlockedItem(p->a, p->b, ev->actor, sphere->mpTracker, first);
+                            NotifyUnlockedPair(p->a, p->b, ev->actor, sphere->mpTracker, first);
                             first = false;
                         }
                     }
@@ -13079,7 +13006,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
                 cSporeCreature* who = ev->other;
                 if (who == 0)
                     who = avatar;
-                NotifyUnlockedItem(p->a, p->b, who, sphere->mpTracker, first);
+                NotifyUnlockedPair(p->a, p->b, who, sphere->mpTracker, first);
                 first = false;
             }
             if (target != 0)

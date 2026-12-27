@@ -23,5 +23,3 @@
 010cc190  0  migrate: moved from match/slices/s010cbaa0/s010cbaa0.cpp (not byte-exact): schedule: (2026-12-19) 7 diff lines left, size exact: the store of w = 0 comes one x87 instruction too early. Prover UNKNOWN (peak 19 GB). Earlier: havok-equivalent
 010cbf00  0  migrate: no byte-exact version in match/slices/s010cbaa0; the float stores compile to constant-pool loads (relocations at offsets 13..16) where retail has fixed bytes
 010cdd30  0  migrate: moved from match/slices/s010cdd30/s010cdd30.cpp (nonmatching there too, 2862 bytes differ): complete hkBvTreeStreamAgent::processCollision (tim info, aabb/cache, memory check, agent1n process); same call/vcall/constant sequence and size (3417 vs 3422); the two gotos became a contained flag and an out-of-memory flag, so the schedule differs further; flags /vc71 /O2 /MD /Gy /TP
-010c8630  0  other: restored from match/slices/s010c8130/s010c8130.cpp; flags: /vc71 /O2 /MD /Gy /TP
-010c8860  0  other: restored from match/slices/s010c8130/s010c8130.cpp; flags: /vc71 /O2 /MD /Gy /TP

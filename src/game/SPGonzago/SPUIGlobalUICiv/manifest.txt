@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baa810@Swarm@EA@SP@port_00baa810@@YAPAUV3_baa810@1234@PAU51234@0U51234@P6A_NPBU51234@2@Z@Z  00baa810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ??4cClassInfo@@QAEAAU0@ABU0@@Z  00bab010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AnyCivSlotUsed@cSPUIGlobalUI@@QAE_NXZ  00e042b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?GetKindName@@YAHH@Z  00e04330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -32,3 +33,4 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ActivateCommRelPanel@cSPUIGlobalUICiv_s00e0_43c0@@QAEXH@Z  00e04770  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateCommRelPanel@cSPUIGlobalUICiv_s00e0_43c0@@QAEXHH@Z  00e04d10  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?DoMessage@cSPUIGlobalUICiv@@UAE_NPAXPAVcMessage@@@Z  00e05bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AssignFreeCommRelPanel@cSPUIGlobalUICiv_s00e0_6220@@QAEXPAVcCivilization_s00e0_6220@@@Z  00e06630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5,6 +5,7 @@
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_007616f0@@YAPAXHH@Z  007616f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  _FUN_007617a0  007617a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  _CreateMesh  00761840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761b40@@YAPAXXZ  00761b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761c00@@YAPAXXZ  00761c00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?SP_CreateRaster@@YAPAXHHHHH@Z  00761420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761500@@YAPAXHHHHPAUKDTreeDesc@@@Z  00761500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -18,3 +19,4 @@
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  _FUN_007623f0  007623f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  _FUN_007624c0  007624c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761f90@@YAXHPBMH@Z  00761f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?ResetGlobalState@SP@@YAXXZ  007618e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

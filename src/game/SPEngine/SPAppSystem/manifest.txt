@@ -15,6 +15,7 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e6630@cAppSystem@@UAE_NXZ  007e6630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?RunJobs@cAppSystem@@UAEXH@Z  007e6650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?del@PtrDel@@QAEXXZ  007e6690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?DoInsertValue@RCVec@@QAEXPAPAURCObj@@PBQAU2@@Z  007e89c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?InitPlugins@cAppSystem@@UAE_NPAX@Z  007e9300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?SetUserDirNames@cAppSystem@@UAEXPA_W0@Z  007e93d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?OpenURL@cAppSystem@@UAEXPB_W@Z  007e9d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

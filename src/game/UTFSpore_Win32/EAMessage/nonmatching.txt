@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00883f10 164 Deque::init / block allocation scheduling: register allocation and call ordering differ, stores identical. equiv PASS 232 valid 100% cov; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast [p-12 2026-12-10: unsigned shr/max-by-pointer like retail, mpPtrArray stored right after the allocation; only store/schedule order differs, quick check EQUIVALENT-level]
-00883b00  0  other: restored from match/slices/s00883730/s00883730.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast

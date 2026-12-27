@@ -16,6 +16,7 @@
 ../src/game/UTFSpore_Win32/Document.cpp  ??0ObjectElement_008e2c10@@QAE@PAXPB_W@Z  008e2b60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  @FUN_008e2b90@8  008e2b90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?Fn8e2ed0@@YIXPAX@Z  008e2ed0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ?DoInsertFromIterator@StylesheetVector@@QAEXPAPAVStylesheet@Style@XHTML@EA@@00H@Z  008e2f30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?FetchResourcesRoot@DocumentExt@@QAEXPAX@Z  008e3600  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  @FUN_008e37e0@8  008e37e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?AppendWStr@DocumentExt@@QAEPA_WPB_WH@Z  008e25d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
