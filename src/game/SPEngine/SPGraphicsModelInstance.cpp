@@ -5179,11 +5179,9 @@ struct BindPodVec_s740160 {
     BindPodVec_s740160() { b = 0; e = 0; c = 0; }
     ~BindPodVec_s740160() { BindFreeBuf_s740160(b); }
 };
-struct BindRefVec_s740160 {
-    int* b; int* e; int* c; int alloc[2];
-    BindRefVec_s740160() { b = 0; e = 0; c = 0; }
+struct BindRefVec_s740160 : BindPodVec_s740160 {
     void DestroyRange(int* first, int* last);              // 0x0073f2e0
-    ~BindRefVec_s740160() { DestroyRange(b, e); BindFreeBuf_s740160(b); }
+    ~BindRefVec_s740160() { DestroyRange(b, e); }
 };
 struct BindRcObj_s740160 { virtual void v0(); virtual void Release(); };
 struct BindSmartPtr_s740160 {
@@ -5198,6 +5196,7 @@ struct LightMemPool {
     void Release(int n); // 0x009276c0
 };
 extern LightMemPool* gBindPool_s740160;               // 0x016c8b44
+inline void FreeBindElem(void* element) { gBindPool_s740160->Release((int)element); }
 struct BindingBase_s740160 {
     virtual void v0();
     int f4;
@@ -5223,25 +5222,18 @@ BindingSet_s740160::BindingSet_s740160() : mFlags(0), f0c(0), f10(0), f90(0), f9
 // @ 0x00740160
 BindingSet_s740160::~BindingSet_s740160()
 {
-    int i = 0;
-    int n = (int)(elems.e - elems.b);
+    const int count = (int)(elems.e - elems.b);
     if (mFlags & 0x20) {
-        if (n > 0) {
-            do {
-                ((SP::cMultiBlender*)elems.b[i])->ResetAll();
-                gBindPool_s740160->Release((int)elems.b[i]);
-                elems.b[i] = 0;
-                ++i;
-            } while (i < n);
+        for (int i = 0; i < count; ++i) {
+            ((SP::cMultiBlender*)elems.b[i])->ResetAll();
+            FreeBindElem((void*)elems.b[i]);
+            elems.b[i] = 0;
         }
     } else {
-        if (n > 0) {
-            do {
-                ((BindElem_s740160*)elems.b[i])->NoOp();
-                gBindPool_s740160->Release((int)elems.b[i]);
-                elems.b[i] = 0;
-                ++i;
-            } while (i < n);
+        for (int i = 0; i < count; ++i) {
+            ((BindElem_s740160*)elems.b[i])->NoOp();
+            FreeBindElem((void*)elems.b[i]);
+            elems.b[i] = 0;
         }
     }
 }
