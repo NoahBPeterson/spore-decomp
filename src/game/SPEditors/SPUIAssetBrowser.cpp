@@ -2709,7 +2709,7 @@ public:
     virtual void v18(); virtual void v1c(); virtual void v20();
     virtual bool GetProperty(uint32_t id, cConfigValue** value);  // +0x24
 };
-class cConfigManager {
+class cPropertyListSource {
 public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -2875,7 +2875,7 @@ void SP::cSPUIAssetBrowser::LoadConfigFile(SP::cSPUIAssetBrowserLaunch const & l
     const uint32_t configID = launch.mConfigID;
 
     self->mpConfig.Reset();
-    ((cConfigManager*)SP::PropertyManager())->GetPropertyList(configID, 0x9a74416b, self->mpConfig.GetAddress());
+    ((cPropertyListSource*)SP::PropertyManager())->GetPropertyList(configID, 0x9a74416b, self->mpConfig.GetAddress());
     if (self->mpConfig) {
         self->mbNewConfig = configID != self->mConfigID;
         self->mConfigID = configID;
@@ -2952,7 +2952,7 @@ if (category) ReadFeed(self->mpConfig, g_Keys24[i], self->mFilter.mFeeds[i]); el
         self->mbNewFeedList = oldFeedList != self->mFeedListID;
         if (self->mbNewFeedList) {
             self->mpFeedList->FUN_006628d0();
-            ((cSPUIFeedList*)self->mpFeedList)->ReloadCallback(self->mpFeedParent, self->mFeedListID, self->mb029, self->mpFeedWindow);
+            ((::cSPUIFeedList*)self->mpFeedList)->ReloadCallback(self->mpFeedParent, self->mFeedListID, self->mb029, self->mpFeedWindow);
         }
         ReadInstance(self->mpConfig, 0x5db9092, &self->m19c);
     }
