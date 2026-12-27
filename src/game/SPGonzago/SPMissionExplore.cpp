@@ -202,7 +202,6 @@ struct TwoArrayOwner { void Free(); };  // 0x00ba8220
 struct MinimapSource;
 void FUN_01041d50(MinimapSource*, cSPUIMinimapWin_s00e0_f050*);  // 0x01041d50
 int GetUniverseContext();  // 0x01021080
-extern "C" void* FUN_00ac9dd0(void*, const void*) throw(...);  // 0x00ac9dd0
 extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);  // 0x00b21340 (callee pops 20 bytes)
 extern "C" int FUN_00ace2c0() throw(...);  // 0x00ace2c0
 namespace Simulator { struct tGameDataVectorT; }
@@ -562,7 +561,7 @@ struct WString_s00c50f00 {
     void ConstructFrom(const WString_s00c50f00* other);
 };
 typedef eastl::basic_string<wchar_t, eastl::allocator> RetailString_s00c50f00;
-extern wchar_t       g_fmtProgress_s00c50f00[];
+extern wchar_t       g_fmtProgress[];
 
 } struct HashTableCtl {
     uint32_t mMode;
@@ -946,7 +945,7 @@ void tCityVisitInfoVector::InsertAtEnd(tCityVisitInfo* position, const tCityVisi
 // @ 0x00c51590
 WString_s00c50f00* cSPMissionExplore::GetProgressString(WString_s00c50f00* out)
 {
-    return (WString_s00c50f00*)&((RetailString_s00c50f00*)out)->sprintf(g_fmtProgress_s00c50f00, mNumVisitedCities, mNumCitiesToVisit);
+    return (WString_s00c50f00*)&((RetailString_s00c50f00*)out)->sprintf(g_fmtProgress, mNumVisitedCities, mNumCitiesToVisit);
 }
 
 // 0x00c515c0 -- GetTagString
@@ -1168,75 +1167,99 @@ bool IMissionHandler::HandleMessage(uint32_t message, void* data)
     return ((MissionHandlerBase_s00c50f00*)this)->HandleMessage(message, data);
 }
 
-// 0x00c51bb0 -- Update
+// The search for the city nearest to a point. cl has to see the bodies: they show that the player's position is only read,
+// so its value stays known after the call.
+struct NearestCityList { cCity_s00c50f00** mpBegin; cCity_s00c50f00** mpEnd; };
+struct NearestObjectTag { bool mValue; };
+extern "C" inline __declspec(noinline) cCity_s00c50f00* FUN_00ac9310(const NearestCityList* pCities, const Vec3_s00c50f00* pPosition, NearestObjectTag) throw(...)  // 0x00ac9310
+{
+    cCity_s00c50f00* nearest = 0;
+    float nearestDistance = 3.402823466e+38f;
+    cCity_s00c50f00** const end = pCities->mpEnd;
+    for (cCity_s00c50f00** it = pCities->mpBegin; it != end; ++it) {
+        cCity_s00c50f00* const city = *it;
+        const Vec3_s00c50f00& position = *(const Vec3_s00c50f00*)&city->mSpatial.GetPosition();
+        const float distance = (position.z - pPosition->z) * (position.z - pPosition->z) +
+            ((position.y - pPosition->y) * (position.y - pPosition->y) + (position.x - pPosition->x) * (position.x - pPosition->x));
+        if (distance < nearestDistance) {
+            nearest = city;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
+extern "C" inline __declspec(noinline) cCity_s00c50f00* FUN_00ac9dd0(const NearestCityList* pCities, const Vec3_s00c50f00* pPosition) throw(...)  // 0x00ac9dd0
+{
+    NearestObjectTag tag = { false };
+    return FUN_00ac9310(pCities, pPosition, tag);
+}
+
+struct ExploreVector : Vec3_s00c50f00 {
+    ExploreVector() {}
+    ExploreVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+static __forceinline ExploreVector operator*(const Vec3_s00c50f00& v, float scale)
+{
+    return ExploreVector(v.x * scale, v.y * scale, v.z * scale);
+}
+
+static __forceinline bool IsActivePlanet(cPlanet_s00c50f00* pPlanet)
+{
+    return (cPlanet_s00c50f00*)::SP::GetActivePlanet() == pPlanet;
+}
+
 // @ 0x00c51bb0
 int cSPMissionExplore::Update(uint32_t delta)
 {
-    int result = cSPMission_s00c50f00::Update(delta);
-    if (result != 3)
-        return result;
-    if (mExploreMissionState != kVisitPlanet)
-        return result;
+    const int result = cSPMission_s00c50f00::Update(delta);
+    if (result == 3 && mExploreMissionState == kVisitPlanet) {
+        if (cSPMission_s00c50f00::GetTargetPlanet()) {
+            if (mbVisitCities) {
+                if (!::GetUniverseContext() && IsActivePlanet(cSPMission_s00c50f00::GetTargetPlanet())) {
+                    const float radiusSquared = mVisitRadius * mVisitRadius;
+                    const Vec3_s00c50f00& playerPosition =
+                        ((cSPSimulatorSpaceGame_s00c50f00*)::SP::GetUFOSimulator())->GetPlayerInventory()->mPlayerPosition;
+                    ExploreVector player;
+                    player.x = playerPosition.x;
+                    player.y = playerPosition.y;
+                    player.z = playerPosition.z;
 
-    if (cSPMission_s00c50f00::GetTargetPlanet()) {
-        if (mbVisitCities) {
-            if (::GetUniverseContext())
-                return result;
-            if (cSPMission_s00c50f00::GetTargetPlanet() != ((cPlanet_s00c50f00*)::SP::GetActivePlanet()))
-                return result;
-
-            float radiusSquared = mVisitRadius * mVisitRadius;
-            cPlayerInventory_s00c50f00* inventory = ((cSPSimulatorSpaceGame_s00c50f00*)::SP::GetUFOSimulator())->GetPlayerInventory();
-            Vec3_s00c50f00 player;
-            player.x = inventory->mPlayerPosition.x;
-            player.y = inventory->mPlayerPosition.y;
-            player.z = inventory->mPlayerPosition.z;
-
-            cCity_s00c50f00* city = (cCity_s00c50f00*)::FUN_00ac9dd0(NounManager_s00c50f00()->UnkAce2c0(), &player);
-            tCityVisitInfo* record = FindCityRecord(city);
-            if (record && !record->mbVisited) {
-                const cSPVector3* cityPosition = &city->mSpatial.GetPosition();
-                float height = record->mEffectHeight;
-                Vec3_s00c50f00 direction;
-                ::Normalize3((float*)&direction, (const float*)cityPosition);
-                float dx = player.x - (cityPosition->x + direction.x * height);
-                float dy = player.y - (cityPosition->y + direction.y * height);
-                float dz = player.z - (cityPosition->z + direction.z * height);
-                if (radiusSquared > dx * dx + dy * dy + dz * dz) {
-                    record->mbVisited = true;
-                    city->SetVisitEffectActive(false, height);
-                    ++mNumVisitedCities;
-                    MarkCityVisitedInMiniMap(city);
-                    cSPMission_s00c50f00::TriggerUIUpdate();
+                    cCity_s00c50f00* const city =
+                        FUN_00ac9dd0((const NearestCityList*)NounManager_s00c50f00()->UnkAce2c0(), &player);
+                    tCityVisitInfo* const record = FindCityRecord(city);
+                    if (record && !record->mbVisited) {
+                        // How far the player is from the point above the city where its effect plays.
+                        const Vec3_s00c50f00& cityPosition = *(const Vec3_s00c50f00*)&city->mSpatial.GetPosition();
+                        const float height = record->mEffectHeight;
+                        Vec3_s00c50f00 up;
+                        ExploreVector offset;
+                        offset = *(const Vec3_s00c50f00*)::Normalize3((float*)&up, (const float*)&cityPosition) * height;
+                        const ExploreVector effectPosition(cityPosition.x + offset.x, cityPosition.y + offset.y, cityPosition.z + offset.z);
+                        const float dx = player.x - effectPosition.x;
+                        const float dy = player.y - effectPosition.y;
+                        const float dz = player.z - effectPosition.z;
+                        if (radiusSquared > dx * dx + dy * dy + dz * dz) {
+                            record->mbVisited = true;
+                            city->SetVisitEffectActive(false, height);
+                            ++mNumVisitedCities;
+                            MarkCityVisitedInMiniMap(city);
+                            cSPMission_s00c50f00::TriggerUIUpdate();
+                        }
+                    }
+                    if ((int)mNumVisitedCities >= (int)mNumCitiesToVisit)
+                        ReturnForRewards();
                 }
-            }
-            if ((int)mNumVisitedCities >= (int)mNumCitiesToVisit)
+            } else if (cSPMission_s00c50f00::GetTargetPlanet() && cSPMission_s00c50f00::GetTargetPlanet()->HasCommContextFlag())
                 ReturnForRewards();
-            return result;
+        } else if (mExploreType == 0xf0b5943d) {
+            if (!::GetUniverseContext() && ::SP::GetActivePlanet() &&
+                ((cPlanet_s00c50f00*)::SP::GetActivePlanet())->UnkC70e00() == 2)
+                ReturnForRewards();
+        } else if (mExploreType == 0x7ecbe6f5) {
+            if (!::GetUniverseContext() && ::SP::GetActivePlanet() &&
+                ((cPlanetRecord_s00c50f00*)::SP::GetActivePlanetRecord())->UnkBB9d40())
+                ReturnForRewards();
         }
-
-        if (cSPMission_s00c50f00::GetTargetPlanet() && cSPMission_s00c50f00::GetTargetPlanet()->HasCommContextFlag())
-            ReturnForRewards();
-        return result;
-    }
-
-    if (mExploreType == 0xf0b5943d) {
-        if (::GetUniverseContext())
-            return result;
-        if (!((cPlanet_s00c50f00*)::SP::GetActivePlanet()))
-            return result;
-        if (((cPlanet_s00c50f00*)::SP::GetActivePlanet())->UnkC70e00() != 2)
-            return result;
-        ReturnForRewards();
-        return result;
-    }
-    if (mExploreType == 0x7ecbe6f5) {
-        if (::GetUniverseContext())
-            return result;
-        if (!((cPlanet_s00c50f00*)::SP::GetActivePlanet()))
-            return result;
-        if (((cPlanetRecord_s00c50f00*)::SP::GetActivePlanetRecord())->UnkBB9d40())
-            ReturnForRewards();
     }
     return result;
 }
@@ -1262,5 +1285,5 @@ void cSPMissionExplore::AbortToRewardState()
 
 // Globals this file owns
 namespace SP {
-wchar_t g_fmtProgress_s00c50f00[] = L"%d/%d";   // 0x0146e428
+wchar_t g_fmtProgress[] = L"%d/%d";   // 0x0146e428
 }

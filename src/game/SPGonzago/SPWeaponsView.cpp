@@ -36,6 +36,7 @@ using SP::cSPSpaceToolData;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/VectorOperators.h"
 namespace SP {
 struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetWebpageID() const;  // 0x00cf74f0
@@ -1333,81 +1334,61 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
     }
 }
 
+struct cLocomotionObj518 { void GetPositions(::Vector3* pStart, ::Vector3* pEnd); };   // 0x00cb5450
+static inline rw::math::fpu::Vector3Value VectorBetween(const Vector3_s00cc_4270& from, const Vector3_s00cc_4270& to)
+{
+    return rw::math::fpu::Vector3Value(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+
 // @ 0x00cc3c30
+// SP::cDeepSpaceProjectileView::HandleSimulationUpdate
 void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
 {
     HandleSimulationUpdate(fbits, f2);
 
     if (mpObject) {
-        cToolInstance* tool = (cToolInstance*)VT_B8_1(mpObject, 0x24270c4);
+        cToolInstance* const tool = (cToolInstance*)VT_B8_1(mpObject, 0x24270c4);
         if (tool && tool->mState == 2)
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0, 0);
     }
-    if (mpObject)
-        VT_B8_1(mpObject, 0x24270c6);
 
-    float pos[3];
-    float dir[3];
-    FUN_00cb5450(pos, dir);
+    Vector3_s00cc_4270 start;
+    Vector3_s00cc_4270 end;
+    cLocomotionObj518* const projectile = (cLocomotionObj518*)(mpObject ? VT_B8_1(mpObject, 0x24270c6) : 0);
+    projectile->GetPositions((::Vector3*)&start, (::Vector3*)&end);
 
-    void* e1 = ((cSpatialObject*)mpObject)->GetEffectObject(1);
-    if (e1) {
-        EffectUpdate blk;
-        blk.mFlags = 0;
-        blk.mCount = 0;
-        blk.mPosition.x = pos[0];
-        blk.mPosition.y = pos[1];
-        blk.mPosition.z = pos[2];
-        blk.mOrientation.m[0] = dir[0];
-        blk.mOrientation.m[1] = dir[1];
-        blk.mOrientation.m[2] = dir[2];
-        VT_44_3(e1, 0xd, (float*)&blk, 6);
+    Swarm::IVisualEffect* const beam = (Swarm::IVisualEffect*)((cSpatialObject*)mpObject)->GetEffectObject(1);
+    if (beam) {
+        const float points[6] = { start.x, start.y, start.z, end.x, end.y, end.z };
+        beam->SetFloatParams(Swarm::kFloatParamBeamPoints, points, 6);
     }
 
-    void* e2 = ((cSpatialObject*)mpObject)->GetEffectObject(2);
-    if (e2) {
-        float off[3];
-        off[0] = dir[0] - pos[0];
-        off[1] = dir[1] - pos[1];
-        off[2] = dir[2] - pos[2];
-        EffectUpdate blk;
-        blk.mFlags = 0;
-        blk.mCount = 0;
-        blk.mPosition.x = pos[0];
-        blk.mPosition.y = pos[1];
-        blk.mPosition.z = pos[2];
-        blk.mOrientation.Ctor(&Matrix3::IDENTITY);
-        SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)blk.mOrientation.m,
-                                   *(const Vector3*)off, *(const Vector3*)pos);
-        blk.mFlags |= 2;
-        blk.mCount = (u8)(blk.mCount + 1);
-        VT_18_1(e2, &blk);
+    Swarm::IVisualEffect* const muzzle = (Swarm::IVisualEffect*)((cSpatialObject*)mpObject)->GetEffectObject(2);
+    if (muzzle) {
+        Transform t;
+        t.SetOffset(start);
+        const Vector3_s00cc_4270 facing((const Vector3_s00cc_4270&)VectorBetween(start, end));
+        Matrix3 rotation;
+        t.SetRotation(::Matrix3FromFacingAndUp(rotation, facing, start));
+        muzzle->SetSourceTransform(t);
     }
 
-    void* e3 = ((cSpatialObject*)mpObject)->GetEffectObject(3);
-    if (e3) {
-        float surf[3];
-        surf[0] = Vector3_s00cc_4270::ZERO.x;
-        surf[1] = Vector3_s00cc_4270::ZERO.y;
-        surf[2] = Vector3_s00cc_4270::ZERO.z;
-        EffectUpdate blk;
-        blk.mFlags = 0;
-        blk.mCount = 0;
-        blk.mOrientation.Ctor(&Matrix3::IDENTITY);
-        float out[4];
-        PM_Construct(out, out, surf);
-        float* p = (float*)PM_DirToSurface(out, surf);
-        blk.mPosition.x = p[0];
-        blk.mPosition.y = p[1];
-        blk.mPosition.z = p[2];
-        blk.mFlags |= 4;
-        blk.mCount = (u8)(blk.mCount + 1);
-        float* orient = (float*)PM_BuildSurfaceOrientation(dir, out);
-        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out,
-                                          *(const rw::math::fpu::QuaternionTemplate<float, 0>*)orient);
-        blk.mFlags |= 2;
-        blk.mCount = (u8)(blk.mCount + 1);
-        VT_18_1(e3, &blk);
+    Swarm::IVisualEffect* const impact = (Swarm::IVisualEffect*)((cSpatialObject*)mpObject)->GetEffectObject(3);
+    if (impact) {
+        Transform t;
+        {
+            Vector3_s00cc_4270 surface;
+            t.SetOffset(*(const Vector3_s00cc_4270*)((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(
+                (cSPVector3*)&surface, (const cSPVector3*)&end));
+        }
+        {
+            Vector3_s00cc_4270 position(t.mOffset);
+            float orientation[4];
+            Matrix3 rotation;
+            t.SetRotation(::Matrix3FromQuaternion(rotation, *(const Quaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(
+                (rw::math::fpu::QuaternionTemplate<float, 0>*)orientation, (const Vec3*)&position)));
+        }
+        impact->SetSourceTransform(t);
     }
 }
 

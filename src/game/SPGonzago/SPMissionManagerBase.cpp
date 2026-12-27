@@ -11,6 +11,7 @@
 #include "SP/cStringTokenTranslator.h"
 #include "SP/MissionMgr.h"
 #include <math.h>
+#include <new>
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <emmintrin.h>
@@ -129,7 +130,7 @@ struct NameObj {
 extern "C" void __cdecl FUN_00ae2ed0(void* ser, void* out) throw(...);     // 0x00ae2ed0  read triple from stream
 extern "C" void __cdecl FUN_00ae2e40(void* ser, void* node) throw(...);    // 0x00ae2e40  write triple to stream
 struct VecOps {
-    void __thiscall DoInsertValue(void* pos, void* pValue);                          // 0x00aea5d0  vector push_back grow, ret 8
+    __declspec(noalias) void __thiscall DoInsertValue(void* pos, const void* pValue);  // 0x00aea5d0  vector push_back grow, ret 8
 };
 struct VecOps2 {
     void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
@@ -172,9 +173,6 @@ public:
     virtual void UnregisterSimulator(void* pSimulator);     // slot 21 (+0x54)
 };
 }
-struct InsUIntARC {
-    void Ins(InsIt* out, NodeUIntARC* value, int flags);                             // 0x00b6f940
-};
 // The +0x48 map's value_type, its insert result and the empty tag its unique-key insert takes by value.
 struct TripleEntry {
     TripleKey first;
@@ -191,6 +189,21 @@ struct TripleInsertResult {
     bool inserted;
 };
 struct UniqueKeys {};
+// The same three for the +0x28 map (mission id to mission).
+struct MissionEntry {
+    unsigned first;
+    EA::AutoRefCount<IRefLite> second;
+    MissionEntry(const unsigned& id) : first(id) {}
+};
+struct MissionInsertResult {
+    NodeUIntARC* node;
+    NodeUIntARC** bucket;
+    bool inserted;
+};
+struct InsUIntARC {
+    void Ins(InsIt* out, NodeUIntARC* value, int flags);                             // 0x00b6f940
+    __declspec(noalias) MissionInsertResult Ins(const MissionEntry& value, UniqueKeys);  // 0x00b6f940
+};
 struct InsTripleARC {
     TripleInsertResult FUN_00b6fe40(const TripleEntry& value, UniqueKeys);             // 0x00b6fe40
     TripleInsertResult insert(const TripleEntry& value) { return FUN_00b6fe40(value, UniqueKeys()); }
@@ -860,22 +873,12 @@ extern "C" bool __cdecl FUN_00b6fd80(int a4, int a8)
 // @ 0x00b6ff20
 IRefLite** __thiscall HashUIntARC::Lookup(unsigned* key)
 {
-    HashUIntARC* self = this;
     HashIt it;
-    ((HashFind*)self)->find(&it, key);
-    if (it.node != self->mpBucket[self->mnBucketCount])
-        return (IRefLite**)((char*)it.node + 4);
-    // On a miss the find result is dead; the original reuses that slot as the value to insert
-    // (its key/value land on it.node/it.bucket, and the InsIt output on the following dword).
-    NodeUIntARC* value = (NodeUIntARC*)&it;
-    value->key = *key;
-    value->value = 0;
-    InsIt res;
-    *(char*)&key = 0;
-    ((InsUIntARC*)self)->Ins(&res, value, *(int*)&key);
-    IRefLite** r = (IRefLite**)((char*)res.node + 4);
-    if (value->value) value->value->Release();
-    return r;
+    ((HashFind*)this)->find(&it, key);
+    if (it.node != mpBucket[mnBucketCount]) return &((NodeUIntARC*)it.node)->value;
+    const MissionEntry entry(*key);
+    const MissionInsertResult added = ((InsUIntARC*)this)->Ins(entry, UniqueKeys());
+    return &added.node->value;
 }
 
 // @ 0x00b6ffa0
@@ -1010,42 +1013,37 @@ void __thiscall MissionMgr::Dtor()
     *(void**)this                 = g_13ec458;
 }
 
+// eastl::vector<AutoRefCount<IRefLite>>, the type of the +0x14 tracked-object vector.
+struct MissionObjectVector {
+    EA::AutoRefCount<IRefLite>* mpBegin;
+    EA::AutoRefCount<IRefLite>* mpEnd;
+    EA::AutoRefCount<IRefLite>* mpCapacity;
+
+    void push_back(const EA::AutoRefCount<IRefLite>& value)
+    {
+        if (mpEnd < mpCapacity) new (mpEnd++) EA::AutoRefCount<IRefLite>(value);
+        else ((VecOps*)this)->DoInsertValue(mpEnd, &value);
+    }
+};
+
 // @ 0x00b706a0
 IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
 {
-    unsigned keyLocal = key;
+    HashUIntARC& missions = mStrategyMap;
     HashIt it;
-    ((HashFind*)&mStrategyMap)->find(&it, &keyLocal);
-    if (it.node != mStrategyMap.mpBucket[mStrategyMap.mnBucketCount] &&
-        *(IRefLite**)((char*)it.node + 4) != 0)
-        return 0;
-
-    SP::cGameNounManager* nm = (SP::cGameNounManager*)SP::NounManager();
-    IRefLite* noun = (IRefLite*)nm->CreateNoun((EA::COM::ClassId)0x34066dba);
-    ((cMission*)noun)->FUN_00c2fd20(key);
-    if (noun) noun->AddRef();
-
-    IRefLite** pEnd = mObjectsEnd;
-    if (pEnd < mObjectsCapacity) {
-        mObjectsEnd = pEnd + 1;
-        if (pEnd) {
-            *pEnd = noun;
-            if (noun) noun->AddRef();
-        }
-    } else {
-        ((VecOps*)&mObjectsBegin)->DoInsertValue(pEnd, &noun);
+    unsigned id = key;
+    const NodeUIntARC* const found = (const NodeUIntARC*)((HashFind*)&missions)->find(&it, &id)->node;
+    const bool known = found != missions.mpBucket[missions.mnBucketCount] && found->value != 0;
+    if (!known) {
+        IRefLite* const mission =
+            (IRefLite*)((SP::cGameNounManager*)SP::NounManager())->CreateNoun((EA::COM::ClassId)0x34066dba);
+        ((cMission*)mission)->FUN_00c2fd20(key);
+        ((MissionObjectVector*)&mObjectsBegin)->push_back(EA::AutoRefCount<IRefLite>(mission));
+        *(EA::AutoRefCount<IRefLite>*)missions.Lookup(&key) = mission;
+        this->g28(0);
+        return mission;
     }
-    if (noun) noun->Release();
-
-    IRefLite** slot = mStrategyMap.Lookup(&key);
-    IRefLite* old = *slot;
-    if (noun != old) {
-        if (noun) noun->AddRef();
-        *slot = noun;
-        if (old) old->Release();
-    }
-    this->g28(0);
-    return noun;
+    return 0;
 }
 
 // ---- items of slice s00b78880 end

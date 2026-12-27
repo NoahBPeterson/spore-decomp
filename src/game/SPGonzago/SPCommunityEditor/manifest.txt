@@ -70,3 +70,7 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetObjectCost@cCommunityEditor_s00d0_a160@@QAEHPAUIWindow@@EI@Z  00d0abd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?StartSnapAttractorEffects@CE@@QAEXXZ  00d0db30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PlaceVehicle@cCommunityEditor_s00d1_30d0@SP@@QAEHPAVcVehicle_s00d1_30d0@2@@Z  00d0d570  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetVehicleCost@Editor8FA0@@QAEHI@Z  00d08fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?Init@cCommunityEditor_s00d0_a160@@QAEXPBIIPAUIWindow@@E@Z  00d0a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetIndexOfClosestSnapPoint@cCommunityEditor_s00d1_0840@SP@@QAEHPAVcSnapLayout@2@UVector3_s00d1_0840@@_NPAPAVcSpatialObject_s00d1_0840@2@@Z  00d0b710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?CreateVehicleFromModelType@cCommunityEditor@@QAEXPAVcCity@@PBUVec3@@@Z  00bf4b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

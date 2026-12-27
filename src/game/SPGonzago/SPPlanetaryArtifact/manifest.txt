@@ -8,3 +8,4 @@
 ../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74c20@cPlanetaryArtifact@@QAEXMHHHH@Z  00c74c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?FUN_00c74ca0@cPlanetaryArtifact@@QAE_NXZ  00c74ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?Set@cArtifact@@QAEXHABUArtifactKey@@H_N@Z  00c74d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetaryArtifact.cpp  ?TakeHit@cSPToolObjectCombat@@QAEXMHHHH@Z  00c74e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

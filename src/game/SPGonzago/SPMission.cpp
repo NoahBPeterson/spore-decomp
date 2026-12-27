@@ -298,87 +298,66 @@ __forceinline void __cdecl FUN_00c495c0(void* self)
 __forceinline void __fastcall Simulator_cGenericPressureEvent_ctor(void* pThis)
 { static_cast<SP::cSPMission*>(pThis)->SP::cSPMission::cSPMission(); }
 
+struct CleanupHolder { void FUN_00b9a630(); };                                                  // 0x00b9a630
+struct V_00d01790 { void f(unsigned int n); };                                                 // 0x00d01790
+struct ArrayElement { };
+typedef void (ArrayElement::*ElementCtorDtor)();
+void __stdcall VectorConstructorIterator(void* p, unsigned int size, int count, ElementCtorDtor ctor);  // 0x00401930
+
+static const int kMaxClueCount = 128;          // 0x0146596c
+static const int kProcNodeCount = 0xc000;
+static const int kProcNodeSize = 0x18;
+
+template <class T> __forceinline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> __forceinline const T& MaxOf(const T& a, const T& b) { return a < b ? b : a; }
+
+// The element constructor clears the first byte of a node; the array constructor takes it as a member function.
+__forceinline ElementCtorDtor ProcNodeConstructor()
+{
+    union {
+        char* (__fastcall* mpFunction)(char*);
+        ElementCtorDtor mpMember;
+    } constructor;
+    constructor.mpFunction = &mig_s00b90480::FUN_00b90720;
+    return constructor.mpMember;
+}
+
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
 {
-    Reset();                                                          // 0xb9a630
+    reinterpret_cast<CleanupHolder*>(this)->FUN_00b9a630();
     mFlag04 = 1;
-    mType00 = g_pAppProperties->GetIntProperty(0x4f421d6);             // 0x6a2660
-    if (mType00 < 0 || mType00 > 2) mType00 = 0;
+    mType00 = g_pAppProperties->GetIntProperty(0x4f421d6);
+    if (mType00 < 0 || mType00 > 2)
+        mType00 = 0;
 
-    mC08.Init(0xc000);                                                // 0xd01790
+    reinterpret_cast<V_00d01790*>(&mC08)->f(kProcNodeCount);
+    unsigned char* nodes = (unsigned char*)operator new[](kProcNodeCount * kProcNodeSize, kProcLevelGenName, 0, 0, 0, 0);
+    if (nodes)
+        VectorConstructorIterator(nodes, kProcNodeSize, kProcNodeCount, ProcNodeConstructor());
+    else
+        nodes = 0;
+    mProc54 = nodes;
+    for (int i = 0; i < kProcNodeCount; i++)
+        mProc54[i * kProcNodeSize] = 0;
 
-    unsigned char* proc = (unsigned char*)operator_new(
-        0x120000, kProcLevelGenName, 0, 0, 0, 0);                     // 0xf473a0
-    if (proc != 0) {
-        FUN_00401930(proc, 0x18, 0xc000, (void*)&mig_s00b90480::FUN_00b90720);       // 0x401930
-    }
-    mProc54 = proc;
-    for (int i = 0; i < 0xc000; i++) {
-        mProc54[i * 0x18] = 0;
-    }
-
-    m24 = (count < 0x80) ? count : kMaxClueCount;
+    m24 = MinOf(kMaxClueCount, count);
     m28 = value;
-
-    float scaled = src->m3c * kI16Scale;
-    int biased = _mm_cvt_ss2si(*(__m128*)&scaled) + 0x8000;
-    m40 = (biased > 0) ? (int)(unsigned short)biased : 0;
+    m40 = (unsigned short)MaxOf(0, SseRoundToInt(src->m3c * 32767.0f) + 0x8000);
     m44 = src->m38;
     m4c = src->m34;
 
-    GenRecord* recA = src->mA08;
-    int size = recA->mSize;
-    m38 = size;
-    m3c = size * size;
-    m48 = (int)(((unsigned)size / (unsigned)(2 * count)) *
-                (unsigned)(size + 1));
+    GenRecord* first = src->mA08;
+    m38 = first->mSize;
+    m3c = m38 * m38;
+    GenRecord* second = src->mB0c;
+    m48 = ((unsigned int)m38 / (unsigned int)(2 * count)) * (m38 + 1);
 
-    if (recA != mRef1c) {
-        recA->mRefCount += 1;
-        GenRecord* old = mRef1c;
-        mRef1c = recA;
-        if (old != 0) {
-            int c = old->mRefCount - 1;
-            old->mRefCount = c;
-            if (c == 0) {
-                old->mRefCount = 1;
-                ((void(__thiscall*)(GenRecord*, int))
-                    old->mVtable[0])(old, 1);
-            }
-        }
-    }
-    GenRecord* recB = src->mB0c;
-    if (recB != mRef20) {
-        if (recB != 0) recB->mRefCount += 1;
-        GenRecord* old = mRef20;
-        mRef20 = recB;
-        if (old != 0) {
-            int c = old->mRefCount - 1;
-            old->mRefCount = c;
-            if (c == 0) {
-                old->mRefCount = 1;
-                ((void(__thiscall*)(GenRecord*, int))
-                    old->mVtable[0])(old, 1);
-            }
-        }
-    }
+    mRef1c = first;
+    mRef20 = second;
     m2c = mRef1c->mValue10;
     m30 = mRef20->mValue10;
-
-    int total = count * count * 6;
-    unsigned bytes = (unsigned)total * 12u;
-    if (bytes / 12u != (unsigned)total) bytes = 0xffffffffu;
-    Elem12* arr = (Elem12*)operator_new(bytes, kProcLevelGenName,
-                                        0, 0, 0, 0);                  // 0xf473a0
-    if (arr != 0) {
-        for (int i = 0; i < total; i++) {
-            arr[i].m00 = 0;
-            arr[i].m04 = 0;
-            arr[i].m08 = kNegOne;
-        }
-    }
-    m34 = arr;
+    m34 = new (kProcLevelGenName, 0, 0, 0, 0) Elem12[count * count * 6];
 }
 
 // @ 0x00c44a20

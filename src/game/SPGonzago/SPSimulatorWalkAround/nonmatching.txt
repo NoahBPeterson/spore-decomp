@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01016ad0  885  SP::cSPSimulatorWalkAround beaming tick FUN_01016ad0: complete behaviour; state machine and inlined blocks reconstructed, differ in switch codegen, layout and register allocation flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

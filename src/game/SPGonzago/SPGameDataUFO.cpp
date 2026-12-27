@@ -57,6 +57,8 @@ using EA::Messaging::IHandler;
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cCivData.h"
+#include "SPGonzago/SPToolManager.h"
 #include "SP/cSPSpaceToolData.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/GonzagoAccessor.h"
@@ -131,6 +133,7 @@ struct SimGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
 struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
     float GetLootUFOMoneyChance(int);  // 0x0102a1d0
     int GetWeaponLevel(float, float, float);  // 0x0102a360
+    int GetWeaponLevel(cSPVector3);  // 0x0102a360
     float GetUFOHealth(int, int);  // 0x0102a630
 };
 struct cSPUISpace_s0106_da70 {  // defined in SPGonzago/SPUISpace.cpp
@@ -3517,6 +3520,8 @@ extern "C" void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180*
 }
 
 // ---- migrated from slice s00c3a180 ----
+#include "EA/AutoRefCount.h"
+struct cSPToolManager_s0105_0070 { bool UseToolStop(cSPToolManager_s0105_0070*); };                   // 0x0104fa90
 void FUN_00b4c850(void*, void*);   // 0x00b4c850, defined in SPGonzago/_at_00b40000.cpp
 struct cRefCountedPtr { cRefCountedPtr& operator=(const cRefCountedPtr&); };   // defined in SPEditors/_at_00576140.cpp
 struct RefObj4;
@@ -3533,7 +3538,6 @@ struct Vector3_s00c3a180 { float x, y, z; Vector3_s00c3a180() {} Vector3_s00c3a1
 struct IRefObject_s00c3a180 { virtual void q00(); virtual int AddRef(); virtual int Release(); };
 extern float gF_146bb70;
 __forceinline int GetUniverseContext() { return ::GetUniverseContext(); }
-void* __cdecl IsArchivedState();
 struct cEmpireRef;
 struct cStarManager { cEmpireRef* __thiscall GetEmpireByID(unsigned int id); };
 __forceinline cStarManager* StarManager() { return (cStarManager*)::SP::StarManager(); }
@@ -3551,8 +3555,6 @@ __forceinline void* FUN_0069b440(void* m, const void* facing, const void* up)
 __forceinline void* FUN_00472b80(void* q, void* m, int e)
 { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)q, (const ::rw::math::fpu::Matrix33Template<float, 0>*)m, (float)e); }
 struct cSPSpaceCombatTuning { int __thiscall GetWeaponLevel(float x, float y, float z); };
-int   __fastcall cEmpire_GetWeaponryLevel(void* pEmpire);
-float* __cdecl cCivData_GetCities(void* pCiv);
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase);
 struct Fn0104bd50 { char __thiscall f(); };
 struct Fn0104e340 { char __thiscall f(unsigned int toolId); };
@@ -3654,68 +3656,84 @@ struct cSPGameDataUFO_s00c3a180 {
     float GetContextScale();
 };
 
-void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3a180** ppSlot)
+static __forceinline EA::AutoRefCount<IRefObject_s00c3a180>& ToolSlot_s00c3a2b0(IRefObject_s00c3a180*& slot)
 {
-    int base  = 0;
-    int count = 0;
-    void* pTuning = GetSpaceCombatTuning();
-    FUN_006a0ae0(*(void**)((U8a*)pTuning + 8), toolID, &count, &base);
-    if (count <= weaponLevel)
-    {
-        if (count > 0) weaponLevel = count - 1;
-        if (count <= weaponLevel) return;
-    }
-    void* pEntry = (void*)(base + weaponLevel * 0xc);
-    IRefObject_s00c3a180* pOld = *ppSlot;
-    if (pOld != 0) { *ppSlot = 0; vcall_release8(pOld); }
-    void* pEntryResult = (void*)ToolManager();
-    ((Fn0104e340*)pEntryResult)->f((unsigned int)(U32a)pEntry);
+    return (EA::AutoRefCount<IRefObject_s00c3a180>&)slot;
+}
+static __forceinline int WeaponLevelAt_s00c3a2b0(void* planet)
+{
+    // retail shares one getter for "+0x3c": here it is the star's position, not a list of cities
+    const cSPVector3& position = *(const cSPVector3*)&((const ::SP::cCivData*)planet)->GetCities();   // 0x005c65e0
+    return ((::cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetWeaponLevel(position);
+}
+static __forceinline void EnableWeapon_s00c3a2b0(int toolID, int weaponLevel, IRefObject_s00c3a180*& slot)
+{
+    ::enableWeapon(toolID, weaponLevel, (::IRefObject_s00c3_a180**)&slot);
 }
 
 // @ 0x00c3a2b0
 void cSPGameDataUFO_s00c3a180::OnContextChange(int context)
 {
-    void* pCiv = IsArchivedState();
-    int objID = (*(int (__thiscall**)(cSPGameDataUFO_s00c3a180*))((U8a*)this->mpVftbl0 + 0x4c))(this);
-    cEmpireRef* pEmpire = StarManager()->GetEmpireByID((unsigned int)objID);
+    void* const activePlanet = (void*)::FUN_01021240();
+    const unsigned int politicalID = ((SP::cGameData*)this)->GetPoliticalID();
+    void* const empire = (void*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(politicalID);
+
     int weaponLevel;
-    if (pEmpire != 0) {
-        weaponLevel = cEmpire_GetWeaponryLevel(pEmpire);
-    } else if (this->mp7b0 != 0) {
-        float* pPos = cCivData_GetCities(this->mp7b0);
-        void* pTuning = GetSpaceCombatTuning();
-        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
-    } else if (pCiv != 0) {
-        float* pPos = cCivData_GetCities(pCiv);
-        void* pTuning = GetSpaceCombatTuning();
-        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
-    } else {
+    if (empire != 0)
+        weaponLevel = ::cEmpireGetWeaponryLevel(empire);
+    else if (mp7b0 != 0)
+        weaponLevel = WeaponLevelAt_s00c3a2b0(mp7b0);
+    else if (activePlanet != 0)
+        weaponLevel = WeaponLevelAt_s00c3a2b0(activePlanet);
+    else
         weaponLevel = 0;
+
+    if (mp790 != 0 && (bool)(unsigned char)((::SP::cSPSpaceToolData_s0104_bcc0*)mp790)->IsInUse()) {
+        IRefObject_s00c3a180* const tool = mp790;
+        ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((::cSPToolManager_s0105_0070*)tool);
     }
-    if (this->mp790 != 0 && ((Fn0104bd50*)this->mp790)->f()) {
-        IRefObject_s00c3a180* pTool = this->mp790;
-        ToolManager()->UseToolStop(pTool);
-    }
-    HolderAssign(&this->mp7a0, this->mp7a0);
-    HolderAssign(&this->mp79c, this->mp7a0);
-    HolderAssign(&this->mp798, this->mp79c);
-    HolderAssign(&this->mp794, this->mp798);
-    HolderAssign(&this->mp790, this->mp794);
-    if (context == 0) {
-        if (this->mUFOType == 3) {
-            enableWeapon(kPropWeaponSet01, weaponLevel, &this->mp7a0);
-            enableWeapon(kPropWeaponSet02, weaponLevel, &this->mp798);
-        } else if (this->mUFOType == 8) {
-            enableWeapon(kPropWeaponSet03, weaponLevel, &this->mp7a0);
-            enableWeapon(kPropWeaponSet04, weaponLevel, &this->mp798);
-            enableWeapon(kPropWeaponSet05, weaponLevel, &this->mp79c);
+
+    // every tool gives way to the next one, and the last place becomes free
+    ToolSlot_s00c3a2b0(mp7a0).Reset();
+    ToolSlot_s00c3a2b0(mp79c) = ToolSlot_s00c3a2b0(mp7a0);
+    ToolSlot_s00c3a2b0(mp798) = ToolSlot_s00c3a2b0(mp79c);
+    ToolSlot_s00c3a2b0(mp794) = ToolSlot_s00c3a2b0(mp798);
+    ToolSlot_s00c3a2b0(mp790) = ToolSlot_s00c3a2b0(mp794);
+
+    switch (context) {
+    case 0:
+        switch (mUFOType) {
+        case 8:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet03, weaponLevel, mp798);
+            EnableWeapon_s00c3a2b0(kPropWeaponSet04, weaponLevel, mp79c);
+            EnableWeapon_s00c3a2b0(kPropWeaponSet05, weaponLevel, mp7a0);
+            break;
+        case 3:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet01, weaponLevel, mp798);
+            EnableWeapon_s00c3a2b0(kPropWeaponSet02, weaponLevel, mp794);
+            break;
         }
-    } else if (context == 1) {
-        if (this->mUFOType == 3) enableWeapon(kPropWeaponSet06, weaponLevel, &this->mp7a0);
-        else if (this->mUFOType == 8) enableWeapon(kPropWeaponSet07, weaponLevel, &this->mp7a0);
-    } else if (context == 2) {
-        if (this->mUFOType == 3) enableWeapon(kPropWeaponSet08, weaponLevel, &this->mp7a0);
-        else if (this->mUFOType == 8) enableWeapon(kPropWeaponSet09, weaponLevel, &this->mp7a0);
+        break;
+    case 1:
+        switch (mUFOType) {
+        case 8:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet07, weaponLevel, mp798);
+            break;
+        case 3:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet06, weaponLevel, mp798);
+            break;
+        }
+        break;
+    case 2:
+        switch (mUFOType) {
+        case 8:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet09, weaponLevel, mp798);
+            break;
+        case 3:
+            EnableWeapon_s00c3a2b0(kPropWeaponSet08, weaponLevel, mp798);
+            break;
+        }
+        break;
     }
 }
 
@@ -4613,7 +4631,6 @@ struct cEmpire_s0108_db30 { void* GetShipList(); };                             
 namespace SP {
 struct cSPUISpace_s0106_6a40 { void FUN_01066d60(); };                                                // 0x01066d60
 }
-struct cSPToolManager_s0105_0070 { bool UseToolStop(cSPToolManager_s0105_0070*); };                   // 0x0104fa90
 
 // @ 0x00c3c520
 void DyingShip_00c3c520::StartPlayerDeathSequence()

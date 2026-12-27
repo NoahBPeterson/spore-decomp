@@ -254,3 +254,5 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?CLAIM_NEST_Tick@@YA_NPAXIIIIPAUClaimState@@IM@Z  00d8d300  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SP_ALLY_IN_NEED_FIGHT_Decide@@YAMPAXIIIPAUAllyResult@@PAE@Z  00d8f250  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7eab0@@YA_NPAVcSPCreatureBase@@IIIIPAUtCocoonCtx_s00d7eab0@@IM@Z  00d7eab0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?StayBetween@SP@@YAXPAUcCreatureBase_s00d7_d370@1@MPAVcSpatialObject@@1@Z  00d7d540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?JoinGroup@LOUNGE_memory_block@@QAE_NPAUcSPCreatureBase_s00d8_d820@@PAULoungeGroup@@@Z  00d8d820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

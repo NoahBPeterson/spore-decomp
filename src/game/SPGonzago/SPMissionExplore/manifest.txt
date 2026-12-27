@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?Construct@cSPMissionExplore@SP@@QAEPAV12@XZ  00c50f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50d20@@YIPAMPAX00@Z  00c50d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?InitCityEffects@cSPMissionExplore@SP@@QAEXXZ  00c51740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?Update@cSPMissionExplore@SP@@QAEHI@Z  00c51bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
