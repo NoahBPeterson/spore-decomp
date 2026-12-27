@@ -176,3 +176,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateActivePlanetInfo@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01069aa0@cSPUISpace_s0106_91e0@SP@@QAEXXZ  01069aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateTerraformingSlots@cSPUISpace_s0107_1a00@SP@@QAEXXZ  01071d70  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?DisplayStarPlanet@cSPUISpace@@QAE_NPBVcSPUILayout@@IPAVcPlanetRecord@SP@@@Z  01068970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
