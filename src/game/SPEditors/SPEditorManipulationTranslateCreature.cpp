@@ -49,6 +49,82 @@ struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
 }; }
 using SP::cSPEditorBlock;
 
+namespace rw {
+namespace math {
+namespace fpu {
+template <typename T, int N>
+class Vector3Template_s005b_eaf0 {
+ public:
+  T x, y, z;
+  Vector3Template_s005b_eaf0() {}
+  Vector3Template_s005b_eaf0(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
+  T& operator[](int i) { return (&x)[i]; }
+  const T& operator[](int i) const { return (&x)[i]; }
+};
+}
+}
+}
+namespace rw {
+namespace math {
+namespace fpu {
+template <typename T, int N>
+inline Vector3Template_s005b_eaf0<T, N> operator+(const Vector3Template_s005b_eaf0<T, N>& a, const Vector3Template_s005b_eaf0<T, N>& b) {
+  return Vector3Template_s005b_eaf0<T, N>(a[0] + b[0], a[1] + b[1], a[2] + b[2]);
+}
+}
+}
+}
+namespace rw {
+namespace math {
+namespace fpu {
+template <typename T, int N>
+inline Vector3Template_s005b_eaf0<T, N> operator-(const Vector3Template_s005b_eaf0<T, N>& a, const Vector3Template_s005b_eaf0<T, N>& b) {
+  Vector3Template_s005b_eaf0<T, N> r;
+  r.x = a.x - b.x;
+  r.y = a.y - b.y;
+  r.z = a.z - b.z;
+  return r;
+}
+template <typename T, int N>
+inline Vector3Template_s005b_eaf0<T, N> operator-(const Vector3Template_s005b_eaf0<T, N>& a) {
+  return Vector3Template_s005b_eaf0<T, N>(-a.x, -a.y, -a.z);
+}
+}
+}
+}
+namespace rw {
+namespace math {
+namespace fpu {
+template <typename T, int N>
+inline Vector3Template_s005b_eaf0<T, N> operator*(const Vector3Template_s005b_eaf0<T, N>& a, T s) {
+  Vector3Template_s005b_eaf0<T, N> r;
+  r[0] = a[0] * s;
+  r[1] = a[1] * s;
+  r[2] = a[2] * s;
+  return r;
+}
+}
+}
+}
+namespace rw {
+namespace math {
+namespace fpu {
+template <typename T, int N>
+inline T Dot(const Vector3Template_s005b_eaf0<T, N>& a, const Vector3Template_s005b_eaf0<T, N>& b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+}
+}
+}
+struct cSPVector3_s005b_eaf0 : public rw::math::fpu::Vector3Template_s005b_eaf0<float, 0> {
+  typedef rw::math::fpu::Vector3Template_s005b_eaf0<float, 0> base;
+  cSPVector3_s005b_eaf0() {}
+  cSPVector3_s005b_eaf0(float ax, float ay, float az) : base(ax, ay, az) {}
+  cSPVector3_s005b_eaf0(const cSPVector3_s005b_eaf0& v) { (*this)[0] = v[0]; (*this)[1] = v[1]; (*this)[2] = v[2]; }
+  cSPVector3_s005b_eaf0(const base& v) { (*this)[0] = v[0]; (*this)[1] = v[1]; (*this)[2] = v[2]; }
+  float Dot(const cSPVector3_s005b_eaf0& o) const { return x * o.x + y * o.y + z * o.z; }
+};
+
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA 6-arg operator new (0x00f473a0)
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -319,7 +395,7 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
   char pad30[0x38 - 0x30];
   bool mModelUsingSymmetry;          // +0x38
   char pad39[3];
-  Vec3 mOriginalPlanarPosition;      // +0x3c
+  cSPVector3_s005b_eaf0 mOriginalPlanarPosition;      // +0x3c
   PosMap mOriginalPositions;         // +0x48
 
   // @ 0x005bd650
@@ -327,7 +403,7 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
   // @ 0x005bd750
   void SetTargets(cSPEditorModel_s005b_ccc0* model, cSPEditorSpine_s005b_ccc0* spine);
   // @ 0x005bd7c0
-  Vec3* PickPlaneOfSymmetry(Vec3* out, float x, float y, bool unused);
+  cSPVector3_s005b_eaf0 PickPlaneOfSymmetry(float x, float y, bool unused);
   // @ 0x005bdad0
   ~cSPEditorManipulationTranslateCreature();
 };
@@ -336,68 +412,6 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-namespace rw {
-namespace math {
-namespace fpu {
-template <typename T, int N>
-class Vector3Template_s005b_eaf0 {
- public:
-  T x, y, z;
-  Vector3Template_s005b_eaf0() {}
-  Vector3Template_s005b_eaf0(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
-};
-}
-}
-}
-namespace rw {
-namespace math {
-namespace fpu {
-template <typename T, int N>
-inline Vector3Template_s005b_eaf0<T, N> operator+(const Vector3Template_s005b_eaf0<T, N>& a, const Vector3Template_s005b_eaf0<T, N>& b) {
-  return Vector3Template_s005b_eaf0<T, N>(a.x + b.x, a.y + b.y, a.z + b.z);
-}
-}
-}
-}
-namespace rw {
-namespace math {
-namespace fpu {
-template <typename T, int N>
-inline Vector3Template_s005b_eaf0<T, N> operator-(const Vector3Template_s005b_eaf0<T, N>& a, const Vector3Template_s005b_eaf0<T, N>& b) {
-  return Vector3Template_s005b_eaf0<T, N>(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-}
-}
-}
-namespace rw {
-namespace math {
-namespace fpu {
-template <typename T, int N>
-inline Vector3Template_s005b_eaf0<T, N> operator*(const Vector3Template_s005b_eaf0<T, N>& a, T s) {
-  return Vector3Template_s005b_eaf0<T, N>(a.x * s, a.y * s, a.z * s);
-}
-}
-}
-}
-namespace rw {
-namespace math {
-namespace fpu {
-template <typename T, int N>
-inline T Dot(const Vector3Template_s005b_eaf0<T, N>& a, const Vector3Template_s005b_eaf0<T, N>& b) {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-}
-}
-}
-struct cSPVector3_s005b_eaf0 : public rw::math::fpu::Vector3Template_s005b_eaf0<float, 0> {
-  typedef rw::math::fpu::Vector3Template_s005b_eaf0<float, 0> base;
-  cSPVector3_s005b_eaf0() {}
-  cSPVector3_s005b_eaf0(float ax, float ay, float az) : base(ax, ay, az) {}
-  cSPVector3_s005b_eaf0(const cSPVector3_s005b_eaf0& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005b_eaf0(const base& v) { x = v.x; y = v.y; z = v.z; }
-  cSPVector3_s005b_eaf0& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
-  float Dot(const cSPVector3_s005b_eaf0& o) const { return x * o.x + y * o.y + z * o.z; }
-};
 struct cSPMatrix3_s005b_eaf0 { float m[9]; };
 struct cSPBoundingBox_s005b_eaf0 {
   cSPVector3_s005b_eaf0 mMin;  // +0x0
@@ -691,53 +705,75 @@ void cSPEditorManipulationTranslateCreature::SetTargets(cSPEditorModel_s005b_ccc
 }
 }  // namespace SP
 
+namespace SP {
+static inline float DotProduct(const cSPVector3_s005b_eaf0::base& a, const cSPVector3_s005b_eaf0::base& b)
+{
+    return rw::math::fpu::Dot(a, b);
+}
+static inline float Length(const cSPVector3_s005b_eaf0::base& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static inline cSPVector3_s005b_eaf0::base Interpolate(
+    const cSPVector3_s005b_eaf0::base& from, const cSPVector3_s005b_eaf0::base& to, float amount)
+{
+    return from + (to - from) * amount;
+}
+
+// The points p with Dot(mNormal, p) + mOffset == 0.
+struct PickingPlane {
+    cSPVector3_s005b_eaf0 mNormal;
+    float mOffset;
+    PickingPlane(const cSPVector3_s005b_eaf0& normal, const cSPVector3_s005b_eaf0& point)
+        : mNormal(normal), mOffset(-DotProduct(point, normal)) {}
+};
+static inline float SignedDistance(const PickingPlane& plane, const cSPVector3_s005b_eaf0& point)
+{
+    return DotProduct(point, plane.mNormal) + plane.mOffset;
+}
+static inline bool IntersectRayWithPlane(
+    const cSPVector3_s005b_eaf0& origin, const cSPVector3_s005b_eaf0& direction, const PickingPlane& plane, float* distance)
+{
+    float slope = DotProduct(direction, plane.mNormal);
+    if (slope == 0.0f)
+        return false;
+    *distance = -SignedDistance(plane, origin) / slope;
+    return *distance >= 0.0f;
+}
+}  // namespace SP
+
 // @ 0x005bd7c0
 namespace SP {
-Vec3* cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry(Vec3* out, float x, float y, bool)
+cSPVector3_s005b_eaf0 cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry(float x, float y, bool)
 {
-    Vec3 o, d;
-    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&o, (cSPVector3*)&d);
+    cSPVector3_s005b_eaf0 origin, direction;
+    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&direction);
 
-    // direction to the origin in the ground plane
-    float inv = 1.0f / sqrtf((-o.x) * (-o.x) + (-o.y) * (-o.y));
-    float nx = -o.x * inv;
-    float ny = -o.y * inv;
-    float dotx = fabsf((inv * 0.0f + ny) * 0.0f + nx);
+    // The creature's plane of symmetry is x = 0. Seen nearly edge on, it is turned towards the viewer.
+    cSPVector3_s005b_eaf0 normal(1.0f, 0.0f, 0.0f);
+    cSPVector3_s005b_eaf0 toCenter = -origin;
+    toCenter.z = 0.0f;
+    toCenter = toCenter * (1.0f / Length(toCenter));
+    float facing = fabsf(DotProduct(toCenter, normal));
+    if (facing < 0.5f) {
+        float side = 1.0f;
+        if ((origin[0] > 0.0f && origin[1] < 0.0f) || (origin[0] < 0.0f && origin[1] > 0.0f))
+            side = -1.0f;
+        normal = Interpolate(cSPVector3_s005b_eaf0(0.0f, side, 0.0f), cSPVector3_s005b_eaf0(1.0f, 0.0f, 0.0f), facing * 2.0f);
+    }
 
-    Vec3 n;                              // candidate plane normal
-    n.x = 1.0f; n.y = 0.0f; n.z = 0.0f;
-    if (dotx < 0.5f) {
-        float s = 1.0f;
-        if ((o.x > 0.0f && o.y < 0.0f) || (o.x < 0.0f && o.y > 0.0f))
-            s = -1.0f;
-        float t = dotx * 2.0f;
-        n.x = t;
-        n.y = -s * t + s;
-        n.z = t * 0.0f;
+    cSPVector3_s005b_eaf0 start = mOriginalPlanarPosition;
+    PickingPlane symmetryPlane(normal, start);
+    cSPVector3_s005b_eaf0 result(start[0], start[1], start[2]);
+    float distance;
+    if (IntersectRayWithPlane(origin, direction, symmetryPlane, &distance)) {
+        cSPVector3_s005b_eaf0 hit = origin + direction * distance;
+        result = cSPVector3_s005b_eaf0(0.0f, hit.y, hit.z);
+        return result;
     }
-    Vec3 p = mOriginalPlanarPosition;
-    *out = p;
-    float denom = d.x * n.x + d.y * n.y + d.z * n.z;
-    if (denom != 0.0f) {
-        float t = -((o.x * n.x + o.y * n.y + o.z * n.z) - (p.x * n.x + p.y * n.y + p.z * n.z)) / denom;
-        if (t >= 0.0f) {
-            out->x = 0.0f;
-            out->y = d.y * t + o.y;
-            out->z = d.z * t + o.z;
-            return out;
-        }
+    // Second try: the horizontal plane through the original position.
+    if (IntersectRayWithPlane(origin, direction, PickingPlane(cSPVector3_s005b_eaf0(0.0f, 0.0f, 1.0f), start), &distance)) {
+        cSPVector3_s005b_eaf0 hit = origin + direction * distance;
+        result = cSPVector3_s005b_eaf0(0.0f, hit.y, hit.z);
     }
-    // second try: horizontal plane through the original position
-    float denom2 = (d.y + d.x) * 0.0f + d.z;
-    if (denom2 != 0.0f) {
-        float t = -(((o.y + o.x) * 0.0f + ((p.y + p.x) * -0.0f - p.z)) + o.z) / denom2;
-        if (t >= 0.0f) {
-            out->x = 0.0f;
-            out->y = d.y * t + o.y;
-            out->z = d.z * t + o.z;
-        }
-    }
-    return out;
+    return result;
 }
 }  // namespace SP
 
@@ -825,7 +861,8 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
       SP::s005b_df70_Blk* key = blk;
       int _d1 = count, _d2 = count, _d3 = count, _d4 = count, _d5 = count, _d6 = count, _d7 = count;
       float* v = ((cSPEditorManipulationTranslateCreature_s005b_dca0*)((char*)this + 0x48))->fn5ded0((float*)&key);
-      cSPVector3_s005b_eaf0 pos(*(const cSPVector3_s005b_eaf0*)v + *(const cSPVector3_s005b_eaf0*)offset);
+      const cSPVector3_s005b_eaf0::base moved = *(const cSPVector3_s005b_eaf0*)v + *(const cSPVector3_s005b_eaf0*)offset;
+      cSPVector3_s005b_eaf0 pos(moved.x, moved.y, moved.z);
 
       struct M3 { cSPVector3_s005b_eaf0 x, y, z; };
       struct XForm {
@@ -1068,7 +1105,7 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
     }
     if (mSpine)
       ((cSpine75*)mSpine)->SetFlag(false, true);
-    mOriginalPlanarPosition = *(const cSPVector3_s005b_eaf0*)((cSPEditorManipulationTranslateCreature*)this)->PickPlaneOfSymmetry(&Vec3(), x, y, false);
+    mOriginalPlanarPosition = ((cSPEditorManipulationTranslateCreature*)this)->PickPlaneOfSymmetry(x, y, false);
     cSPBoundingBox_s005b_eaf0 limits;
     ((cSPEditorManipulationTranslateCreature_s005b_dca0*)this)->CalcBoundsForMovement((float*)&cSPVector3_s005b_eaf0(0.0f, 0.0f, 0.0f), (float*)&mCurrModelBounds, (float*)&limits, 0);
   }
