@@ -1,0 +1,3 @@
+015d2180 SP::kDeformBoneBaseJoint
+015d22a4 SP::kDeformBoneMiddle
+015d25b0 SP::kDeformBoneEndJoint

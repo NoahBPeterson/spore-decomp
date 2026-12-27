@@ -15,7 +15,7 @@ extern unsigned int DAT_01631058, DAT_0163105c, DAT_01631060, DAT_01631064;
 extern unsigned int DAT_01631068, DAT_0163106c, DAT_01631070, DAT_01631074;
 extern unsigned int DAT_01631078, DAT_0163107c;
 extern unsigned int DAT_01633e34, DAT_01633e38, DAT_01633e3c, DAT_01633e40;
-extern unsigned int g_01633c90;   // 0x01633c90
+extern unsigned int gExpBasisTableId;   // 0x01633c90
 
 // Identity-matrix globals, written as whole 16-byte SSE stores.
 extern __m128 M1632c90, M1632ca0, M1632cb0, M1632cc0;
@@ -73,7 +73,7 @@ void __cdecl BuildBasis_RegisterTechniques()
 }
 
 // @ 0x012e3f70
-void FUN_012e3f70() { g_01633c90 = EA::Hash::FNV1_String8("ExpBasisTable", 0x811c9dc5, 1); }
+void FUN_012e3f70() { gExpBasisTableId = EA::Hash::FNV1_String8("ExpBasisTable", 0x811c9dc5, 1); }
 
 // @ 0x012e45f0
 void __cdecl SetRecipSqrt_2()
@@ -106,7 +106,7 @@ __m128 M1632c90;   // 0x01632c90
 __m128 M1632ca0;   // 0x01632ca0
 __m128 M1632cb0;   // 0x01632cb0
 __m128 M1632cc0;   // 0x01632cc0
-unsigned int g_01633c90;     // 0x01633c90
+unsigned int gExpBasisTableId;     // 0x01633c90
 unsigned int DAT_01633e34;   // 0x01633e34
 unsigned int DAT_01633e38;   // 0x01633e38
 unsigned int DAT_01633e3c;   // 0x01633e3c

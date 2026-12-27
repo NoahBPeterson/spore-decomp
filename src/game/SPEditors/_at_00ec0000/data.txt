@@ -15,3 +15,4 @@
 016c75cc gDragHomeX_16c75cc
 016c75d0 gDragHomeY_16c75d0
 016c75d4 gDragInitFlags_16c75d4
+016c7590 kScenarioEditBehaviorDialog_ClassPopupItemLayout

@@ -2211,7 +2211,7 @@ int* gMyCaptainLevels;
 int gEntryCount;
 extern void* g_0167ecd0;                 // ray-query context object (value at 0x0167ecd0)
 extern float g_13ec478;                  // == 0.05f
-void* g_016c7a58 = 0;                                     // vector allocator
+extern unsigned int gScenarioCaptainAdventureHistoryId;   // 0x016c7a58, the adventures a captain has finished
 struct cTerrainCameraController_b137d0;
 struct GlobalObj_s00ee_b770 {
     char  pad0[0x18];
@@ -8455,7 +8455,7 @@ extern "C" bool __cdecl f_00eebfc0(int propList, int* key) throw(...)
     bool found = false;
     int cnt;
     void* data;
-    if (FUN_006a0ae0((void*)propList, g_016c7a58, &cnt, &data)) {
+    if (FUN_006a0ae0((void*)propList, (void*)gScenarioCaptainAdventureHistoryId, &cnt, &data)) {
         int n = cnt;
         int* p = (int*)data;
         for (int i = 0; i < n; i++) {
@@ -10338,7 +10338,7 @@ int* __cdecl FUN_00ac0d80(int* first, int* last, int* key)
 extern "C" void FUN_006a0ee0(void* a, void* b, int n, void* p);
 struct RefVecObj { void FUN_004b5440(); };  // 0x004b5440: destructor of vector<refcounted>
 extern float gDefaultCreatureWanderRadius, gDefaultVehicleWanderRadius, gDefaultPatrolDistance;
-extern int   g_16c7a4c, g_16c7a58;
+extern int   g_16c7a4c;
 extern float g_16c78cc, g_16c78d0, g_16c78d4;
 extern float g_15ac960, g_15ac964, g_15ac968, g_15ac96c;
 
@@ -10546,7 +10546,7 @@ struct FixedKeyVector_s00ee_ebd0 : KeyVector_s00ee_ebd0 {
 void FUN_00eef330_s00ee_ebd0(void* param_1, Key_s00ee_ebd0* key) {
     Key_s00ee_ebd0* begin = 0;
     unsigned count = 0;
-    FUN_006a0ae0(param_1, (void*)g_16c7a58, &count, &begin);
+    FUN_006a0ae0(param_1, (void*)gScenarioCaptainAdventureHistoryId, &count, &begin);
     FixedKeyVector_s00ee_ebd0 tmp;
     void* tag;
     ((Vec12Assign_s00ee_ed20*)&tmp)->Assign(begin, begin + count, tag);
@@ -10556,7 +10556,7 @@ void FUN_00eef330_s00ee_ebd0(void* param_1, Key_s00ee_ebd0* key) {
     else if (size_type_s00ee_ebd0(tmp.mpEnd - tmp.mpBegin) == 0x80)
         tmp.erase(tmp.mpBegin);
     tmp.push_back(*key);
-    FUN_006a0ee0(param_1, (void*)g_16c7a58, int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);
+    FUN_006a0ee0(param_1, (void*)gScenarioCaptainAdventureHistoryId, int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);
 }
 
 // @ 0x00eef570

@@ -320,7 +320,6 @@ extern EA::UTFWin::CustomWinProc* g_WinProcMgr;                // 0x016c831c
 // ---- items of slice s00f20a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*              g_pSimCtor;       // 0x016c831c
 void NoOp();                         // 0x00c2e4e0
-int g_evtPropKey_16c83cc = 0; // 0x016c83cc (global property key)
 struct TreeHeader {
     char        pad0[4];
     TreeHeader* mpAnchor;            // +0x04 (anchor self-reference)
@@ -593,10 +592,43 @@ struct Owner {
 // ---- items of slice s00f22d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int DAT_016c8318 = 0;  // 0x016c8318  drama-event multimap
 extern "C" unsigned int DAT_016c8328;      // 0x016c8328  component key (data)
-extern "C" unsigned int DAT_016c83a4 = 0;      // key
-extern "C" unsigned int DAT_016c83b0 = 0;      // key
-extern "C" unsigned int DAT_016c83b4 = 0;      // key
-extern "C" unsigned int DAT_016c83d0 = 0;      // key
+// Property ids: hashes of the names Maxis registers at start-up (defined in _at_01380000.cpp).
+extern unsigned int gUseEffectId;   // 0x016c83a4
+extern unsigned int gPowerupExplodeStrengthId;   // 0x016c83ac
+extern unsigned int gUseEffect_onPlayerId;   // 0x016c83b0
+extern unsigned int gUseEffect_onNPCId;   // 0x016c83b4
+extern unsigned int gPowerupTypeId;   // 0x016c83b8
+extern unsigned int gPowerupDurationId;   // 0x016c83c0
+extern unsigned int gPowerupAmountId;   // 0x016c83c4
+extern unsigned int gPowerupModelTriggeredId;   // 0x016c83c8
+extern unsigned int gPowerupDoorColorId;   // 0x016c83cc
+extern unsigned int gPowerupModelOpenId;   // 0x016c83d0
+extern unsigned int gPowerupModelExitId;   // 0x016c83d4
+extern unsigned int gCollisionEffectId;   // 0x016c83d8
+extern unsigned int gUsesObjectRadiusForExplosionId;   // 0x016c83dc
+extern unsigned int gMineWarningRadiusId;   // 0x016c8404
+extern unsigned int gMineWarningId;   // 0x016c8408
+
+// The values of Maxis's powerupType property. Only the first five are what the game calls power-ups: the property covers
+// every gameplay object of the adventure creator. The names here are ours.
+enum eScenarioGameplayObject {
+    kGameplayObjectPowerupHealth = 1,
+    kGameplayObjectPowerupEnergy = 2,
+    kGameplayObjectPowerupSpeed = 3,
+    kGameplayObjectPowerupDamage = 4,
+    kGameplayObjectPowerupArmor = 5,
+    kGameplayObjectMine = 6,
+    kGameplayObjectJumpPad = 7,
+    kGameplayObjectTeleporter = 8,
+    kGameplayObjectSpawner = 9,             // hidden: creates its object again after a delay
+    kGameplayObjectBomb = 10,
+    kGameplayObjectGate = 11,
+    kGameplayObjectKey = 12,
+    kGameplayObjectGrenade = 13,
+    kGameplayObjectOpenGate = 14,           // takes the place of a gate that a key has opened
+    kGameplayObjectExplosiveBarrel = 15,
+    kGameplayObjectTeleporterExit = 16
+};
 extern "C" unsigned int DAT_018c88e4;      // noun type id
 extern "C" char DAT_0148c398[] = "EP1_powerup_spawnerReincarnate";    // "EP1_powerup_spawnerReincarnate"
 typedef unsigned int uint;
@@ -1030,8 +1062,6 @@ struct LocText {
 
 // ---- declarations for functions moved in from slice files (0x00f217a0 .. 0x00f24dc0)
 // unnamed retail globals (address in the comment)
-extern "C" unsigned int DAT_016c83c0;      // 0x016c83c0
-extern "C" unsigned int DAT_016c83c4;      // 0x016c83c4
 extern unsigned int g_164dc58;      // 0x0164dc58
 extern "C" float        DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
 extern "C" float        DAT_015ada7c[];    // 0x015ada7c
@@ -1047,8 +1077,6 @@ void* operator new[](unsigned int size, const char* pName, int flags, unsigned i
 extern "C" void __cdecl UninitCopyRefs_00829110();                                 // 0x00829110
 static __forceinline void FUN_00829110(void*** out, void** first, void** last, void** dest, int z) { ((void(__cdecl*)(void***, void**, void**, void**, int))&UninitCopyRefs_00829110)(out, first, last, dest, z); }
 extern "C" int*   FUN_00f19200(int*);                                  // 0x00f19200
-extern "C" unsigned int DAT_016c83d8;                                  // 0x016c83d8
-extern "C" unsigned int g_016c83cc;                                              // 0x016c83cc (alias of g_evtPropKey_16c83cc)
 extern "C" int*   FUN_00b18e00(int*);                                  // 0x00b18e00
 int __cdecl FUN_00f20c90(int, int);                                     // 0x00f20c90
 struct DramaEvent_s00f22710;
@@ -1188,16 +1216,16 @@ void FUN_00f22710(DramaEvent_s00f22710* event, Creature_s00f22710* creature)
     SpatialObject_s00f22710* const placed = event->GetSpatialObject();
     Lookup_s00f2_2930* const pickupList = event->mpPropertyList;
     FUN_00f21d30((Vec3_f21d*)placed->GetPosition(), (Quat_f21d*)oriented->GetOrientation(), scaled->GetScale(),
-                 IntOf_s00f2_2930(pickupList, DAT_016c83a4));
+                 IntOf_s00f2_2930(pickupList, gUseEffectId));
     Lookup_s00f2_2930* const healList = event->mpPropertyList;
-    FUN_00f22630((Owner*)creature, IntOf_s00f2_2930(healList, DAT_016c83b0));
+    FUN_00f22630((Owner*)creature, IntOf_s00f2_2930(healList, gUseEffect_onPlayerId));
 
     const CreatureRange_s00f22710& posse =
         *(const CreatureRange_s00f22710*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
     for (Creature_s00f22710 **it = posse.mpBegin, **end = posse.mpEnd; it != end; ++it) {
         Creature_s00f22710* const member = *it;
         member->mCombatant.SetHealthPoints(member->mCombatant.GetMaxHealthPoints());
-        FUN_00f22630((Owner*)member, ValueOf_s00f2_2930(event->mpPropertyList, DAT_016c83b0));
+        FUN_00f22630((Owner*)member, ValueOf_s00f2_2930(event->mpPropertyList, gUseEffect_onPlayerId));
     }
 
     cSPEditorVerbTray* mode = (cSPEditorVerbTray*)((GameGlobals_s00f2_2930*)gpGlobalUI)->mpTray;
@@ -1284,32 +1312,36 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
     if (obj > 0x3a2511e) {
         if (obj == 0x2399be55) {
             switch (index) {
-            case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.2f;
-            case 6: case 10: case 0xc: case 0xd: return 0.125f;
-            case 7: case 8: case 0x10: return 0.3f;
+            case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+            case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 0.2f;
+            case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
+            case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.3f;
             }
         } else if (obj == 0x24682294 || obj == 0x476a98c7) {
             switch (index) {
-            case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.75f;
-            case 6: return 0.2f;
-            case 7: case 8: case 0x10: return 0.5f;
-            case 10: case 0xc: case 0xd: return 0.125f;
+            case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+            case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 0.75f;
+            case kGameplayObjectMine: return 0.2f;
+            case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 0.5f;
+            case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.125f;
             }
         }
     } else if (obj == 0x3a2511e) {
         switch (index) {
-        case 1: case 2: case 3: case 4: case 5: case 0xf: return 2.5f;
-        case 6: return 1.5f;
-        case 7: case 8: case 0x10: return 5.0f;
-        case 0xb: case 0xe: return 10.0f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 2.5f;
+        case kGameplayObjectMine: return 1.5f;
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 5.0f;
+        case kGameplayObjectGate: case kGameplayObjectOpenGate: return 10.0f;
         }
     } else if (obj != 0 && (obj == 0x18c88e4 || obj == 0x2a8fb3f)) {
         switch (index) {
-        case 1: case 2: case 3: case 4: case 5: case 0xf: return 1.25f;
-        case 6: return 0.75f;
-        case 7: case 8: case 0x10: return 2.5f;
-        case 10: case 0xc: case 0xd: return 0.5f;
-        case 0xb: case 0xe: return 5.0f;
+        case kGameplayObjectPowerupHealth: case kGameplayObjectPowerupEnergy: case kGameplayObjectPowerupSpeed: case kGameplayObjectPowerupDamage:
+        case kGameplayObjectPowerupArmor: case kGameplayObjectExplosiveBarrel: return 1.25f;
+        case kGameplayObjectMine: return 0.75f;
+        case kGameplayObjectJumpPad: case kGameplayObjectTeleporter: case kGameplayObjectTeleporterExit: return 2.5f;
+        case kGameplayObjectBomb: case kGameplayObjectKey: case kGameplayObjectGrenade: return 0.5f;
+        case kGameplayObjectGate: case kGameplayObjectOpenGate: return 5.0f;
         }
     }
     return 1.0f;
@@ -1622,7 +1654,7 @@ void __cdecl FUN_00f20ba0(V0c* self, int arg2) {
         Noun_s00f20ba0* n = (Noun_s00f20ba0*)self->q(0x3a25119);
         if (n) {
             NounInfo_s00f20ba0* p = &n->mInfo;
-            if (p && p->mSubType && p->mSubType == 0xd)
+            if (p && p->mSubType && p->mSubType == kGameplayObjectGrenade)
                 FUN_00f20a20((Ctl2*)p, (IVObj*)arg2);
         }
     }
@@ -1756,8 +1788,6 @@ MarkerPoint_00f20de0 __cdecl FUN_00f20de0(MarkerCtx* ctx)
     }
 }
 
-int g_016c8404 = 0; // 0x016c8404
-int g_016c8408 = 0; // 0x016c8408
 
 struct EffectObj_00f20ef0 {
     virtual void v00();
@@ -1797,8 +1827,8 @@ void __cdecl FUN_00f20ef0(V4* self)
         return;
 
     void* prop = s->mProp;
-    float dist = ::SP::GetPropertyFloat((SP::cPropertyList const*)prop, (unsigned int)g_016c8404, 0.0f);
-    int fxId = IntOf_s00f2_2930((Lookup_s00f2_2930*)s->mProp, g_016c8408);
+    float dist = ::SP::GetPropertyFloat((SP::cPropertyList const*)prop, (unsigned int)gMineWarningRadiusId, 0.0f);
+    int fxId = IntOf_s00f2_2930((Lookup_s00f2_2930*)s->mProp, gMineWarningId);
     EffectObj_00f20ef0* obj = s->GetObj();
     Mgr* mgr = (Mgr*)SP::NounManager();
     char* av = (char*)((SP::cGameNounManager*)mgr)->GetAvatar();
@@ -1867,7 +1897,6 @@ void __cdecl FUN_00f21080(V0c* self, void** vec, void* arg3, float r, float scal
     } while (i < n);
 }
 
-extern "C" unsigned int DAT_016c83c8;      // 0x016c83c8
 void __cdecl FUN_00f20940(UIEntry*);      // 0x00f20940
 struct MarkerCtx_00f211f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -1911,12 +1940,12 @@ void __cdecl FUN_00f211f0(int* self)
         if (((MarkerState_00f211f0*)((SP::cGameData_s00b1_81d0*)e->GetCtx())->GetDefinition())->mState == 0)
         {
             PropertyVector3 pos;
-            ((MarkerReadVec_00f211f0)&FUN_00f20be0)(&pos, e->mProp, DAT_016c83c8, MarkerDefault_00f211f0());
+            ((MarkerReadVec_00f211f0)&FUN_00f20be0)(&pos, e->mProp, gPowerupModelTriggeredId, MarkerDefault_00f211f0());
             e->mPosition = pos;
         }
         e->GetObj()->SetPosition(e->mPosition);
         V24* prop = e->mProp;
-        float interval = ::SP::GetPropertyFloat((SP::cPropertyList const*)prop, (unsigned int)DAT_016c83c0, 0.0f);
+        float interval = ::SP::GetPropertyFloat((SP::cPropertyList const*)prop, (unsigned int)gPowerupDurationId, 0.0f);
         FUN_00f20350((IVObj*)e->GetCtx(), interval, FUN_00f20940);
     }
 }
@@ -1965,9 +1994,9 @@ void __cdecl FUN_00f213f0(void* arg1, int* arg2)
     void* sim = *(void**)0x016c7aa4;                       // Simulator
     MarkerRec* rec = (MarkerRec*)((void* (__thiscall*)(void*, int))0x00f3e8a0)(
         *(void**)((char*)sim + 0x74), *arg2);
-    int style = (int)sub_ac8fa0(arg1, *(int*)0x016c83b8, 0);
+    int style = (int)sub_ac8fa0(arg1, (int)gPowerupTypeId, 0);
     void* noun;
-    if (style == 0xa || style == 0xd || style == 0xc) {
+    if (style == kGameplayObjectBomb || style == kGameplayObjectGrenade || style == kGameplayObjectKey) {
         noun = ((void* (__thiscall*)(void*))0x00b20c60)(SP::NounManager());
         (*(void (__thiscall**)(void*))(*(void***)noun + 0x5c))(noun);   // +0x5c init
         *(int*)((char*)noun + 0x110) = 8;
@@ -1977,11 +2006,11 @@ void __cdecl FUN_00f213f0(void* arg1, int* arg2)
     }
     noun = ((void* (__thiscall*)(void*))0x00b20c60)(SP::NounManager());
     sub_c6f770((int)noun, 1, 0);
-    if (style == 8 && rec->v48 != 1) {
+    if (style == kGameplayObjectTeleporter && rec->v48 != 1) {
         void* inner = ((void* (__thiscall*)(void*))0x00b20c60)(SP::NounManager());
         sub_c6f770((int)inner, 1, 0);
         int pos[3];
-        FUN_00f20c60(pos, arg2, *(int*)0x016c83d4);
+        FUN_00f20c60(pos, arg2, (int)gPowerupModelExitId);
         int scale = rec->v48;
         (void)scale;
         XformTarget* xf = (XformTarget*)((char*)inner + 0x70);
@@ -2017,7 +2046,7 @@ extern "C" void __cdecl FUN_00f217a0(int a4)
     int t1000;
     int t1001;
     int t1002;
-    t1000 = g_016c83cc;
+    t1000 = gPowerupDoorColorId;
     t1001 = a4;
     t1002 = *(int*)((char*)(t1001) + 24);
     int& t1002_r = t1002;
@@ -2036,9 +2065,9 @@ int __cdecl FUN_00f217c0(int* self, void* other)
         int* o = (int*)((Simulator_cCreatureBase*)h)->GetAt(i);
         if (!o) continue;
         int r = (int)((Vb8P*)o)->q(0x3a25119);
-        if (!r || *(int*)((char*)r + 0x134) != 0xc) continue;
+        if (!r || *(int*)((char*)r + 0x134) != kGameplayObjectKey) continue;
         void* obj = *(void**)((char*)r + 0x148);
-        if ((void*)sub_ac8fa0(obj, g_evtPropKey_16c83cc, 0) == other)
+        if ((void*)sub_ac8fa0(obj, gPowerupDoorColorId, 0) == other)
             return r;
     }
     return 0;
@@ -2059,7 +2088,6 @@ extern "C" unsigned int FUN_00ac8fa0b(unsigned int, unsigned int);    // 0x00ac8
 extern "C" void* SP_GonzagoModelWorld();                              // 0x0067ddf0
 extern unsigned DAT_016c8374, DAT_016c8398, DAT_016c839c, DAT_016c83a0;
 extern "C" unsigned int DAT_016c832c, DAT_016c8330;
-extern "C" unsigned int g_016c83b8, g_016c83d4;
 struct Vec3_f21d { float x, y, z; };
 struct Quat_f21d { float x, y, z, w; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Mat3_f21d;
@@ -2138,14 +2166,14 @@ void __cdecl FUN_00f21850(unsigned int* noun, float* minScale, float* maxScale, 
     if (noun[9] != 2)
         return;
     uint32_t kind;  // not set when the noun has no kind property (retail does the same)
-    ReadUint32Property(list, g_016c83b8, kind);
+    ReadUint32Property(list, gPowerupTypeId, kind);
     float factor = FUN_00f200c0(noun[0xb], kind);
     *scale *= factor;
     *minScale *= factor;
     *maxScale *= factor;
     *baseMinScale = *minScale;
     *baseMaxScale = *maxScale;
-    if (kind == 8 || kind == 0xf || kind == 0xb) {
+    if (kind == kGameplayObjectTeleporter || kind == kGameplayObjectExplosiveBarrel || kind == kGameplayObjectGate) {
         float low, high;
         PropertyPairRead((const ResourceKey*)&noun[10], &low, &high);
         *minScale = MinOf(*minScale, low);
@@ -2159,7 +2187,7 @@ unsigned int FUN_00f21a90(int* param_1)
     int iVar1 = ((int(__thiscall*)(void*))VFN(param_1, 4))(param_1);
     int iVar2 = (int)((DB*)(*(unsigned int*)((char*)gpGlobalUI + 0x74)))->FUN_00f3e8a0(*(unsigned int*)(iVar1 + 0x1c));
     iVar1 = param_1[1];
-    if (iVar1 == 0xe)
+    if (iVar1 == kGameplayObjectOpenGate)
     {
         iVar1 = *(int*)(iVar2 + 0x48);
         if (-1 < iVar1)
@@ -2174,7 +2202,7 @@ unsigned int FUN_00f21a90(int* param_1)
     iVar2 = *(int*)(iVar2 + 0x24);
     if (iVar2 == 0)
     {
-        if (iVar1 == 0x10)
+        if (iVar1 == kGameplayObjectTeleporterExit)
             return (unsigned int)EA_RefCountRelease("ep1_teleporter_exit", 0x811c9dc5u, 1);
     }
     else
@@ -2183,7 +2211,7 @@ unsigned int FUN_00f21a90(int* param_1)
         {
             if (iVar2 == 2)
             {
-                if (iVar1 != 0x10)
+                if (iVar1 != kGameplayObjectTeleporterExit)
                 {
                     unsigned int k = SPIDFromName("ep1_powerup");
                     k = SPIDFromName2("physicsPropSkinned", k);
@@ -2193,7 +2221,7 @@ unsigned int FUN_00f21a90(int* param_1)
             }
             return (unsigned int)EA_RefCountRelease("ep1_powerup", 0x811c9dc5u, 1);
         }
-        if (iVar1 == 0x10)
+        if (iVar1 == kGameplayObjectTeleporterExit)
             return 0;
     }
     unsigned int uVar3 = (unsigned int)EA_RefCountRelease("ep1_powerup", 0x811c9dc5u, 1);
@@ -2224,13 +2252,13 @@ unsigned int* FUN_00f21bb0(unsigned int param_1, unsigned int* param_2)
         *(ItemKey*)param_1 = key;
         return (unsigned int*)param_1;
     }
-    switch (FUN_00ac8fa0((int*)list.p, (int)g_016c83b8, 0)) {
-    case 8:
-        ((KeyOrDefault)&FUN_00f20be0)(&found, list.p, g_016c83d4, ItemKey());
+    switch (FUN_00ac8fa0((int*)list.p, (int)gPowerupTypeId, 0)) {
+    case kGameplayObjectTeleporter:
+        ((KeyOrDefault)&FUN_00f20be0)(&found, list.p, gPowerupModelExitId, ItemKey());
         key = (const ItemKey&)found;
         break;
-    case 0xb:
-        key = *((KeyProperty)&FUN_00f20c60)(&other, list.p, DAT_016c83d0);
+    case kGameplayObjectGate:
+        key = *((KeyProperty)&FUN_00f20c60)(&other, list.p, gPowerupModelOpenId);
         break;
     }
     key.mType = 0xb1b104;
@@ -2284,7 +2312,7 @@ unsigned int FUN_00f21e60(int* param_1)
     char cVar3 = ((HeldObj_s00f21850*)puVar5b)->FUN_00f27670();
     if (cVar3 == 0)
     {
-        unsigned int uVar6 = FUN_00ac8fa0b(param_1[6], DAT_016c83a4);
+        unsigned int uVar6 = FUN_00ac8fa0b(param_1[6], gUseEffectId);
         FUN_00f21d30((Vec3_f21d*)&uStack_28, (Quat_f21d*)&uStack_10, fVar9, uVar6);
     }
     if (puVar5b == 0)
@@ -2297,8 +2325,8 @@ unsigned int FUN_00f21e60(int* param_1)
     unsigned int uVar6;
     if (piStack_8 != 0)
     {
-        int iVar8 = FUN_00ac8fa0b((unsigned int)piStack_8, g_016c83b8);
-        if (iVar8 == 9)
+        int iVar8 = FUN_00ac8fa0b((unsigned int)piStack_8, gPowerupTypeId);
+        if (iVar8 == kGameplayObjectSpawner)
         {
             unsigned char tmp[0x30];
             FUN_00f20260((int)tmp, (int)&uStack_1c, (float)(unsigned int)puVar5b);
@@ -2394,13 +2422,13 @@ void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner_s00f2_2930* owner)
     PartB_s00f2_2930* const b = (PartB_s00f2_2930*)verb->GetPart();
     PartC_s00f2_2930* const c = (PartC_s00f2_2930*)verb->GetPart();
     FUN_00f21d30((Vec3_f21d*)(uintptr_t)c->Resolve(), (Quat_f21d*)(uintptr_t)b->Convert(),
-                 a->Evaluate(), (unsigned)IntOf_s00f2_2930(verb->mpLookup, DAT_016c83a4));
-    FUN_00f22630((Owner*)owner, IntOf_s00f2_2930(verb->mpLookup, DAT_016c83b0));
+                 a->Evaluate(), (unsigned)IntOf_s00f2_2930(verb->mpLookup, gUseEffectId));
+    FUN_00f22630((Owner*)owner, IntOf_s00f2_2930(verb->mpLookup, gUseEffect_onPlayerId));
     const ItemRange& items = *((cInventory_s00f2_2930*)SP::NounManager())->GetItemID();
     for (Owner_s00f2_2930** it = items.mpBegin, **end = items.mpEnd; it != end; ++it) {
         Owner_s00f2_2930* const item = *it;
         item->mCurrent = owner->mPending;
-        FUN_00f22630((Owner*)item, ValueOf_s00f2_2930(verb->mpLookup, DAT_016c83b0));
+        FUN_00f22630((Owner*)item, ValueOf_s00f2_2930(verb->mpLookup, gUseEffect_onPlayerId));
     }
     cSPEditorVerbTray_s00f2_2930* tray = ((GameGlobals_s00f2_2930*)gpGlobalUI)->mpTray;
     ((cSPEditorVerbTray*)tray)->Refresh((void*)verb->GetOwnerId(), owner);
@@ -2442,8 +2470,8 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
     int* gd = ((int*)((SP::cGameData_s00b1_81d0*)((Evt*)ev)->v04())->GetDefinition());
     if (*(int*)((char*)gd + 0x48) == 0) {
         void* o = (void*)ev[6];
-        if (flag) FUN_00f232a0(noun, (uint)sub_ac8fa0(o, DAT_016c83b0, 0));
-        else      FUN_00f232a0(noun, (uint)sub_ac8fa0(o, DAT_016c83b4, 0));
+        if (flag) FUN_00f232a0(noun, (uint)sub_ac8fa0(o, gUseEffect_onPlayerId, 0));
+        else      FUN_00f232a0(noun, (uint)sub_ac8fa0(o, gUseEffect_onNPCId, 0));
     }
 }
 
@@ -2451,9 +2479,9 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
 void FUN_00f22aa0(int* ev, int* noun)
 {
     void* o1 = (void*)ev[6];
-    float a = SP::GetPropertyFloat((const SP::cPropertyList *)o1, DAT_016c83c4, 0.0f);
+    float a = SP::GetPropertyFloat((const SP::cPropertyList *)o1, gPowerupAmountId, 0.0f);
     void* o2 = (void*)ev[6];
-    float b = SP::GetPropertyFloat((const SP::cPropertyList *)o2, DAT_016c83c0, 0.0f);
+    float b = SP::GetPropertyFloat((const SP::cPropertyList *)o2, gPowerupDurationId, 0.0f);
     *(float*)((char*)noun + 0xb1c) = a;
     *(char*)((char*)noun + 0xb18) = 1;
     FUN_00f203c0((IVObj*)noun, b, FUN_00f20550);
@@ -2463,9 +2491,9 @@ void FUN_00f22aa0(int* ev, int* noun)
     int* r3 = ((Evt*)ev)->v08();
     void* o3 = (void*)ev[6];
     FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
-                 (unsigned int)FUN_00ac8fa0((int*)o3, (int)DAT_016c83a4, 0));
+                 (unsigned int)FUN_00ac8fa0((int*)o3, (int)gUseEffectId, 0));
     void* o4 = (void*)ev[6];
-    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o4, (int)DAT_016c83b0, 0));
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o4, (int)gUseEffect_onPlayerId, 0));
 
     int** it = ((Fns*)SP::NounManager())->b1f9c0();
     int* p = it[0];
@@ -2473,12 +2501,12 @@ void FUN_00f22aa0(int* ev, int* noun)
     for (; p != last; ++p) {
         int* item = (int*)*p;
         void* s1; void* s2; void* s3;
-        float c = GetPropF((void*)ev[6], DAT_016c83c4, &s1);
-        float d = GetPropF((void*)ev[6], DAT_016c83c0, &s2);
+        float c = GetPropF((void*)ev[6], gPowerupAmountId, &s1);
+        float d = GetPropF((void*)ev[6], gPowerupDurationId, &s2);
         *(char*)((char*)item + 0xb18) = 1;
         *(float*)((char*)item + 0xb1c) = c;
         FUN_00f203c0((IVObj*)item, d, FUN_00f20550);
-        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], DAT_016c83b0, &s3));
+        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], gUseEffect_onPlayerId, &s3));
     }
 
     void* mgr = *(void**)((char*)gpGlobalUI + 0x78);
@@ -2491,9 +2519,9 @@ void FUN_00f22aa0(int* ev, int* noun)
 void FUN_00f22d50(int* ev, int* noun)
 {
     void* o1 = (void*)ev[6];
-    float a = SP::GetPropertyFloat((const SP::cPropertyList *)o1, DAT_016c83c4, 0.0f);
+    float a = SP::GetPropertyFloat((const SP::cPropertyList *)o1, gPowerupAmountId, 0.0f);
     void* o2 = (void*)ev[6];
-    float b = SP::GetPropertyFloat((const SP::cPropertyList *)o2, DAT_016c83c0, 0.0f);
+    float b = SP::GetPropertyFloat((const SP::cPropertyList *)o2, gPowerupDurationId, 0.0f);
     *(float*)((char*)noun + 0xb14) = a;
     *(char*)((char*)noun + 0xb10) = 1;
     FUN_00f203c0((IVObj*)noun, b, FUN_00f20590);
@@ -2503,9 +2531,9 @@ void FUN_00f22d50(int* ev, int* noun)
     int* r3 = ((Evt*)ev)->v08();
     void* o3 = (void*)ev[6];
     FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
-                 (unsigned int)FUN_00ac8fa0((int*)o3, (int)DAT_016c83a4, 0));
+                 (unsigned int)FUN_00ac8fa0((int*)o3, (int)gUseEffectId, 0));
     void* o4 = (void*)ev[6];
-    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o4, (int)DAT_016c83b0, 0));
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o4, (int)gUseEffect_onPlayerId, 0));
 
     int** it = ((Fns*)SP::NounManager())->b1f9c0();
     int* p = it[0];
@@ -2513,12 +2541,12 @@ void FUN_00f22d50(int* ev, int* noun)
     for (; p != last; ++p) {
         int* item = (int*)*p;
         void* s1; void* s2; void* s3;
-        float c = GetPropF((void*)ev[6], DAT_016c83c4, &s1);
-        float d = GetPropF((void*)ev[6], DAT_016c83c0, &s2);
+        float c = GetPropF((void*)ev[6], gPowerupAmountId, &s1);
+        float d = GetPropF((void*)ev[6], gPowerupDurationId, &s2);
         *(char*)((char*)item + 0xb10) = 1;
         *(float*)((char*)item + 0xb14) = c;
         FUN_00f203c0((IVObj*)item, d, FUN_00f20590);
-        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], DAT_016c83b0, &s3));
+        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], gUseEffect_onPlayerId, &s3));
     }
 
     void* mgr = *(void**)((char*)gpGlobalUI + 0x78);
@@ -2531,7 +2559,7 @@ void FUN_00f22d50(int* ev, int* noun)
 void FUN_00f23000(int* ev, int* noun)
 {
     void* o0 = (void*)ev[6];
-    float f = SP::GetPropertyFloat((const SP::cPropertyList *)o0, DAT_016c83c0, 0.0f);
+    float f = SP::GetPropertyFloat((const SP::cPropertyList *)o0, gPowerupDurationId, 0.0f);
     ((Fns*)noun)->c0d0c0(7, 1);
     FUN_00f203c0((IVObj*)noun, f, FUN_00f205d0);
 
@@ -2540,9 +2568,9 @@ void FUN_00f23000(int* ev, int* noun)
     int* r3 = ((Evt*)ev)->v08();
     void* o1 = (void*)ev[6];
     FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
-                 (unsigned int)FUN_00ac8fa0((int*)o1, (int)DAT_016c83a4, 0));
+                 (unsigned int)FUN_00ac8fa0((int*)o1, (int)gUseEffectId, 0));
     void* o2 = (void*)ev[6];
-    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o2, (int)DAT_016c83b0, 0));
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o2, (int)gUseEffect_onPlayerId, 0));
 
     int** it = ((Fns*)SP::NounManager())->b1f9c0();
     int* p = it[0];
@@ -2550,10 +2578,10 @@ void FUN_00f23000(int* ev, int* noun)
     for (; p != last; ++p) {
         int* item = (int*)*p;
         void* s1; void* s2;
-        float c = GetPropF((void*)ev[6], DAT_016c83c0, &s1);
+        float c = GetPropF((void*)ev[6], gPowerupDurationId, &s1);
         ((Fns*)item)->c0d0c0(7, 1);
         FUN_00f203c0((IVObj*)item, c, FUN_00f205d0);
-        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], DAT_016c83b0, &s2));
+        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], gUseEffect_onPlayerId, &s2));
     }
 
     void* mgr = *(void**)((char*)gpGlobalUI + 0x78);
@@ -2591,7 +2619,7 @@ void FUN_00f233b0(int* ev, int* noun)
         int* r3 = ((Evt*)ev)->v08();
         void* o = (void*)ev[6];
         FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
-                     (unsigned int)FUN_00ac8fa0((int*)o, (int)DAT_016c83a4, 0));
+                     (unsigned int)FUN_00ac8fa0((int*)o, (int)gUseEffectId, 0));
     }
 
     char flag = (char)((*(unsigned int*)((char*)noun + 0xb58) >> 9) & 1);
@@ -2705,9 +2733,9 @@ void FUN_00f235e0(int* ev, int* noun)
     Evt* positionSource = (Evt*)event->v08();
     int* effectProperties = (int*)ev[6];
     FUN_00f21d30((Vec3_f21d*)positionSource->v2c(), (Quat_f21d*)orientationSource->v30(), scaleSource->v34(),
-                 (unsigned int)FUN_00ac8fa0(effectProperties, (int)DAT_016c83a4, 0));
+                 (unsigned int)FUN_00ac8fa0(effectProperties, (int)gUseEffectId, 0));
     int* idProperties = (int*)ev[6];
-    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0(idProperties, (int)DAT_016c83b0, 0));
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0(idProperties, (int)gUseEffect_onPlayerId, 0));
 }
 
 
@@ -2838,9 +2866,9 @@ void FUN_00f239f0(int* ev)
     orient[3] = so[3];
 
     OrnamentKey_f239f0 u1c;
-    ((ReadKeyFn_f239f0)&FUN_00f20be0)(&u1c, (V24*)ev[6], DAT_016c83d0, Key_f238e0());
+    ((ReadKeyFn_f239f0)&FUN_00f20be0)(&u1c, (V24*)ev[6], gPowerupModelOpenId, Key_f238e0());
     int* prop = (int*)ev[6];
-    unsigned int spid = (unsigned int)FUN_00ac8fa0(prop, (int)DAT_016c83a4, 0);
+    unsigned int spid = (unsigned int)FUN_00ac8fa0(prop, (int)gUseEffectId, 0);
     SP::NounManager()->RemoveNoun((SP::cGameData*)((Evt*)ev)->v04());
     FUN_00f21d30((Vec3_f21d*)pos, (Quat_f21d*)orient, scale, spid);
 
@@ -2856,7 +2884,7 @@ void FUN_00f239f0(int* ev)
         nn->SetOrientation(orient);
         nn->SetScale(scale);
         nn->mRetailUint18 = p18;
-        nn->mPowerupType = 0xe;
+        nn->mPowerupType = kGameplayObjectOpenGate;
         nn->mRetailId1c = p1c;
         FUN_00f20cb0((void*)((Evt*)ev)->v04(), nn);
     }
@@ -2867,7 +2895,7 @@ void FUN_00f23be0(void* a, int* b, int* c)
 {
     FUN_00f239f0(c);
     void* o = (void*)b[6];
-    FUN_00f22630((Owner*)a, (unsigned int)(uintptr_t)sub_ac8fa0(o, DAT_016c83b0, 0));
+    FUN_00f22630((Owner*)a, (unsigned int)(uintptr_t)sub_ac8fa0(o, gUseEffect_onPlayerId, 0));
 
     void* mgr = *(void**)((char*)gpGlobalUI + 0x78);
     ((::PB_s00f1_ae10*)mgr)->Unlink(((Evt*)c)->v04(), ((Evt*)b)->v04(), (int)(a));
@@ -2933,7 +2961,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
         return;
 
     int iVar2 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x175cdc9);
-    if (iVar2 != 0 && *(int*)(iVar2 + 0x38) == 0xb) {
+    if (iVar2 != 0 && *(int*)(iVar2 + 0x38) == kGameplayObjectGate) {
         unsigned int uVar3 = (unsigned int)FUN_00f19200(piVar10);
         void* uVar4 = 0;
         FUN_00f217a0((int)(uintptr_t)(iVar2 + 0x34));
@@ -2951,7 +2979,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
             } else {
                 fVar12 = ((float(__thiscall*)(void*))*(void**)(*piVar6 + 0x34))(piVar6);
             }
-            unsigned int uVar3b = (unsigned int)FUN_00f20c90(*(int*)(iVar2 + 0x4c), DAT_016c83d8);
+            unsigned int uVar3b = (unsigned int)FUN_00f20c90(*(int*)(iVar2 + 0x4c), gCollisionEffectId);
             int* piVar6b = param_2 + 2;
             int* param_2b = param_2 + 5;
             unsigned char au[0x30];
@@ -2962,7 +2990,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
 
     iVar2 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x3a25119);
     if (iVar2 != 0) {
-        if (*(int*)(iVar2 + 0x134) == 0xd) {
+        if (*(int*)(iVar2 + 0x134) == kGameplayObjectGrenade) {
             FUN_00f20990((Ctl2*)(iVar2 + 0x130), (IVObj*)piVar10);
             return;
         }
@@ -2977,7 +3005,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
         return;
 
     int* iVar8 = FUN_00ae6760(piVar10);
-    if (iVar8 != 0 && *(char*)((char*)iVar8 + 0xbcd) == 0 && *(int*)(iVar2 + 0x38) == 6) {
+    if (iVar8 != 0 && *(char*)((char*)iVar8 + 0xbcd) == 0 && *(int*)(iVar2 + 0x38) == kGameplayObjectMine) {
         FUN_00f20900((CtlBase*)iVar5, (int*)((char*)iVar8 + 0x508));
         return;
     }
@@ -2987,28 +3015,28 @@ void FUN_00f23d20(int* param_1, int* param_2)
         return;
 
     switch (*(int*)(iVar2 + 0x38)) {
-    case 1:
+    case kGameplayObjectPowerupHealth:
         if (FlagB58(iVar8)) ((void(__cdecl*)(int*, int*))&FUN_00f22710)((int*)iVar5, iVar8);
         break;
-    case 2:
+    case kGameplayObjectPowerupEnergy:
         if (FlagB58(iVar8)) FUN_00f22930((Verb_s00f2_2930*)iVar5, (Owner_s00f2_2930*)iVar8);
         break;
-    case 3:
+    case kGameplayObjectPowerupSpeed:
         if (FlagB58(iVar8)) FUN_00f23000((int*)iVar5, iVar8);
         break;
-    case 4:
+    case kGameplayObjectPowerupDamage:
         if (FlagB58(iVar8)) FUN_00f22d50((int*)iVar5, iVar8);
         break;
-    case 5:
+    case kGameplayObjectPowerupArmor:
         if (FlagB58(iVar8)) FUN_00f22aa0((int*)iVar5, iVar8);
         break;
-    case 6:
+    case kGameplayObjectMine:
         FUN_00f20900((CtlBase*)iVar5, (int*)((char*)iVar8 + 0x5a8));
         break;
-    case 7:
+    case kGameplayObjectJumpPad:
         FUN_00f235e0((int*)iVar5, iVar8);
         break;
-    case 8:
+    case kGameplayObjectTeleporter:
         FUN_00f233b0((int*)iVar5, iVar8);
         break;
     }
@@ -3257,7 +3285,7 @@ void FUN_00f243c0(int* ev, float dt)
                     dec1 = 1;
                 }
                 iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x175cdc9);
-                if (iVar4 != 0 && *(int*)(iVar4 + 0x38) == 0xe) {
+                if (iVar4 != 0 && *(int*)(iVar4 + 0x38) == kGameplayObjectOpenGate) {
                     local_10 = local_10 - 1;
                     localFlag2 = 1;
                 }
@@ -3344,7 +3372,6 @@ void FUN_00f243c0(int* ev, float dt)
     }
 }
 
-extern "C" unsigned int g_016c83ac, g_016c83dc;
 void FUN_00f24700(int* a, int* b, int c, float d, float e, float f);  // 0x00f24700
 
 // @ 0x00f24700
@@ -3419,18 +3446,18 @@ void FUN_00f248b0(int* ev, int* target)
     unsigned int uStack_4 = puVar6[3];
 
     unsigned int uVar7 = (uint)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
-    float fVar12 = ::SP::GetPropertyFloat((SP::cPropertyList const*)(ev[6]), g_016c83ac, 0);
+    float fVar12 = ::SP::GetPropertyFloat((SP::cPropertyList const*)(ev[6]), gPowerupExplodeStrengthId, 0);
     unsigned int uVar8 = (uint)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
     int* iVar9p = ((Fns*)(*(unsigned int*)((char*)gpGlobalUI + 0x74)))->f3f950((int*)uVar8);
     unsigned int uVar8b = *(unsigned int*)((char*)iVar9p + 0x49c);
     float fVar1 = *(float*)((char*)iVar9p + 0x498);
-    char cVar4 = (char)(int)sub_ac8fa0((int*)((char*)ev[6] + 0), g_016c83dc, 0);
+    char cVar4 = (char)(int)sub_ac8fa0((int*)((char*)ev[6] + 0), gUsesObjectRadiusForExplosionId, 0);
     float fVar3 = fVar1 * 0.33333334f;
     if (cVar4 != 0) {
         piVar2 = (int*)((int(__thiscall*)(void*))VFN(ev, 8))(ev);
         fVar3 = ((float(__thiscall*)(void*))VFN(piVar2, 0x34))(piVar2);
     }
-    int* uVar10 = (int*)sub_ac8fa0((int*)ev[6], DAT_016c83a4, 0);
+    int* uVar10 = (int*)sub_ac8fa0((int*)ev[6], gUseEffectId, 0);
     FUN_00f21d30((Vec3_f21d*)&uStack_1c, (Quat_f21d*)&uStack_10, fVar3, (unsigned int)uVar10);
 
     piVar2 = (int*)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
@@ -3474,7 +3501,7 @@ extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
   if (!comp || comp->mKind == 0) return;
   if (comp->GetInner()->Check()) return;
   switch (comp->mKind) {
-    case 6: case 10: case 13: case 15: {
+    case kGameplayObjectMine: case kGameplayObjectBomb: case kGameplayObjectGrenade: case kGameplayObjectExplosiveBarrel: {
       EffectOwner* o = (EffectOwner*)FUN_00ae6740(root);
       void* selected;
       if (mode == 0x13) selected = o->mpSlot28;
@@ -3483,7 +3510,7 @@ extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
       float scale = 0.0f;
       if (rec) {
         unsigned t = *(unsigned*)((char*)rec + 4);
-        if (t == 0xf || t == 6 || t == 0xa || t == 0xd) {
+        if (t == kGameplayObjectExplosiveBarrel || t == kGameplayObjectMine || t == kGameplayObjectBomb || t == kGameplayObjectGrenade) {
           Vector3 p1 = *(Vector3*)comp->GetPosProvider()->GetPos();
           Vector3* p2 = (Vector3*)o->GetPosProvider()->GetPos();
           Vector3 delta;
@@ -3578,9 +3605,9 @@ void fn24dc0(float dt)
         if (((InnerCheck*)base[i])->Check() == 1) continue;
         char* p = base[i] ? (char*)base[i] + 0x34 : 0;
         int kind = *(int*)(p + 4);
-        if (kind == 6) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
-        if (kind == 9) { FUN_00f243c0((int*)p, dt); continue; }
-        if (kind == 0xd && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
+        if (kind == kGameplayObjectMine) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
+        if (kind == kGameplayObjectSpawner) { FUN_00f243c0((int*)p, dt); continue; }
+        if (kind == kGameplayObjectGrenade && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
     }
 
     mgr = (GameDataMgr_s00f2_4dc0*)SP::NounManager();
@@ -3600,9 +3627,9 @@ void fn24dc0(float dt)
         if (((InnerCheck*)base2[i])->Check() == 1) continue;
         char* p = base2[i] ? (char*)base2[i] + 0x130 : 0;
         int kind = *(int*)(p + 4);
-        if (kind == 6) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
-        if (kind == 9) { FUN_00f243c0((int*)p, dt); continue; }
-        if (kind == 0xd && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
+        if (kind == kGameplayObjectMine) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
+        if (kind == kGameplayObjectSpawner) { FUN_00f243c0((int*)p, dt); continue; }
+        if (kind == kGameplayObjectGrenade && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
     }
 
     for (void** p = buf; p < out2; ++p) {
@@ -7584,10 +7611,6 @@ extern const float g_16c841c_s2a490;   // 0x016c841c
 extern const float g_16c8420_s2a490;   // 0x016c8420
 extern "C" char g_015adae0_s2c470 = 0;   // 0x015adae0
 extern "C" char g_015adf20_s2c470 = 0;   // 0x015adf20
-extern "C" unsigned int DAT_016c83c0 = 0;   // 0x016c83c0
-extern "C" unsigned int DAT_016c83c4 = 0;   // 0x016c83c4
-extern "C" unsigned int DAT_016c83c8 = 0;   // 0x016c83c8
-extern "C" unsigned int DAT_016c83d8 = 0;   // 0x016c83d8
 extern "C" unsigned int DAT_018c88e4 = 0;   // 0x018c88e4
 
 // Globals this file owns
