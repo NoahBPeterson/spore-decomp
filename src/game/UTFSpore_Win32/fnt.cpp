@@ -3,19 +3,20 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <setjmp.h>
 #include <stddef.h>
 int util_FixMul(int, int);
 int util_EuclidianDistance(int, int);
 int util_FixDiv(unsigned int, unsigned int);
 
 // External retail callees (retail addresses in comments)
-extern "C" int util_ShortFracMul(int a, int b);                            // 0x008d1670
-extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
-extern "C" int __cdecl setjmp3(void* jb, int arg);                         // 0x011e0cac
+int util_ShortFracMul(int a, short b);                                       // 0x008d1670
 extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a);   // 0x008abfb0
 extern "C" unsigned int fnt_RoundUpToGrid(int unused, int d, int a);       // 0x008ac010
 extern "C" unsigned int fnt_RoundToGrid(int unused, int d, int a);         // 0x008ac040
 extern "C" unsigned int fnt_RoundToHalfGrid(int unused, int d, int a);     // 0x008ac070
+extern "C" short g_1432238[];                                              // fnt_AA's projection vectors, 20 rows of 4
+extern "C" short g_14322d8[];                                              // and the distance of each
 extern "C" int fnt_XProject(void* st, int x, int y);                       // 0x008ac360
 extern "C" int fnt_YProject(void* st, int x, int y);                       // 0x010cca50
 
@@ -27,7 +28,7 @@ struct TTGraphicsState;
 struct TTExecCtx;
 
 typedef void (*TTInstrFn)(TTExecCtx*);
-typedef unsigned char* (*TTMovePointFn)(TTExecCtx*, TTZone*, int, int);
+typedef void (*TTMovePointFn)(TTExecCtx*, TTZone*, int, int);
 typedef int (*TTProjectFn)(TTExecCtx*, int, int);
 typedef void (*TTInterpFn)(TTExecCtx*, unsigned char*, unsigned char*);
 typedef int (*TTReadCvtFn)(TTExecCtx*, int);
@@ -38,17 +39,8 @@ extern "C" int fnt_Super45Round(TTExecCtx* st, int d, int a);              // 0x
 static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point);  // 0x008ad850
 static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy);  // 0x008ad950
 static int fnt_GetCVTScale(TTExecCtx* s);                                  // 0x008ac370
-unsigned char* fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta); // 0x008ac1a0
+void fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta); // 0x008ac1a0
 unsigned int fnt_RoundDownToGrid(int unused, int d, int a);                // 0x008abfe0
-
-static inline int SnapProjScale(unsigned short c)
-{
-  if (static_cast<unsigned short>(c + 0x3ff) <= 0x7fe) {
-    int t = (static_cast<short>(c) >= 0) ? 1 : 0;
-    return ((t - 1) & static_cast<int>(0xffff8000u)) + 0x4000;
-  }
-  return c;
-}
 
 struct TTZone {
   int* mOrgX;                                                              // +0x00 (current x)
@@ -142,6 +134,11 @@ typedef char offset_check_GS_mXStretch[offsetof(TTGraphicsState, mXStretch) == 0
 typedef char offset_check_GS_mAaVec[offsetof(TTGraphicsState, mAaVec) == 0xc0 ? 1 : -1];
 typedef char offset_check_GS_mBackend[offsetof(TTGraphicsState, mBackend) == 0xc8 ? 1 : -1];
 
+struct TTVector {
+  short x;
+  short y;
+};
+
 struct TTExecCtx {
   unsigned char* mIP;                                                      // +0x00
   union {
@@ -152,12 +149,27 @@ struct TTExecCtx {
   TTZone* mZp0;                                                            // +0x08
   TTZone* mZp1;                                                            // +0x0c
   TTZone* mZp2;                                                            // +0x10
-  short mVecX;                                                             // +0x14 (proj.x)
-  short mVecY;                                                             // +0x16 (proj.y)
-  short mSingleX;                                                          // +0x18 (free.x)
-  short mSingleY;                                                          // +0x1a (free.y)
-  short mOldProjX;                                                         // +0x1c (oldProj.x)
-  short mOldProjY;                                                         // +0x1e (oldProj.y)
+  union {
+    struct {
+      short mVecX;                                                             // +0x14 (proj.x)
+      short mVecY;                                                             // +0x16 (proj.y)
+    };
+    TTVector mProj;
+  };
+  union {
+    struct {
+      short mSingleX;                                                          // +0x18 (free.x)
+      short mSingleY;                                                          // +0x1a (free.y)
+    };
+    TTVector mFree;
+  };
+  union {
+    struct {
+      short mOldProjX;                                                         // +0x1c (oldProj.x)
+      short mOldProjY;                                                         // +0x1e (oldProj.y)
+    };
+    TTVector mOldProj;
+  };
   int* mStack;                                                             // +0x20
   TTZone* mZp2Ref;                                                         // +0x24
   TTGraphicsState* mGS;                                                    // +0x28
@@ -310,39 +322,31 @@ int fnt_Super45Round(TTExecCtx* st, int d, int a)
 }
 
 // @ 0x008ac1a0
-unsigned char* fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta)
+void fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta)
 {
-  int v0 = static_cast<unsigned short>(env->mSingleX);
-  int v1 = static_cast<unsigned short>(env->mSingleY);
-  short dy = env->mAaField;
-  unsigned char* r = 0;
+  short fx = env->mSingleX;
+  short proj = env->mAaField;
+  short fy = env->mSingleY;
 
-  if (dy == 0x4000) {
-    if (v0 != 0) {
-      zone->mOrgX[idx] += util_ShortFracMul(delta, v0);
-      r = &zone->mTouchFlags[idx];
-      *r |= 1;
+  if (proj != 0x4000) {
+    if (fx != 0) {
+      zone->mOrgX[idx] += (util_FixMul(delta, util_FixDiv(fx << 4, proj)) + 4) >> 4;
+      zone->mTouchFlags[idx] |= 1;
     }
-    if (v1 != 0) {
-      zone->mOrgY[idx] += util_ShortFracMul(delta, v1);
-      r = zone->mTouchFlags;
-      r[idx] |= 2;
-      return r;
+    if (fy != 0) {
+      zone->mOrgY[idx] += (util_FixMul(delta, util_FixDiv(fy << 4, proj)) + 4) >> 4;
+      zone->mTouchFlags[idx] |= 2;
     }
   } else {
-    if (v0 != 0) {
-      zone->mOrgX[idx] += (util_FixMul(delta, util_FixDiv(static_cast<short>(v0) << 4, dy)) + 4) >> 4;
-      r = &zone->mTouchFlags[idx];
-      *r |= 1;
+    if (fx != 0) {
+      zone->mOrgX[idx] += util_ShortFracMul(delta, fx);
+      zone->mTouchFlags[idx] |= 1;
     }
-    if (v1 != 0) {
-      zone->mOrgY[idx] += (util_FixMul(delta, util_FixDiv(static_cast<short>(v1) << 4, dy)) + 4) >> 4;
-      r = &zone->mTouchFlags[idx];
-      *r |= 2;
-      return r;
+    if (fy != 0) {
+      zone->mOrgY[idx] += util_ShortFracMul(delta, fy);
+      zone->mTouchFlags[idx] |= 2;
     }
   }
-  return r;
 }
 
 // @ 0x008ac2a0
@@ -498,6 +502,7 @@ void fnt_NoInterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
 int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*))
 {
   TTExecCtx d;
+  TTExecCtx* s = &d;
   int rc;
   TTZone* t;
 
@@ -513,29 +518,29 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
   d.mZp0 = t;
   d.mZp1 = t;
   d.mZp2 = t;
-  d.mVecX = 0x4000;
-  d.mVecY = 0;
-  d.mSingleX = 0x4000;
-  d.mSingleY = 0;
   d.mOldProjX = 0x4000;
+  d.mVecX = 0x4000;
+  d.mSingleX = 0x4000;
   d.mOldProjY = 0;
-  d.mProjFnAddr = 0x8ac360;
-  d.mDualFnAddr = 0x8ac360;
+  d.mVecY = 0;
+  d.mSingleY = 0;
+  d.mProjFn = reinterpret_cast<TTProjectFn>(fnt_XProject);
+  d.mDualFn = reinterpret_cast<TTProjectFn>(fnt_XProject);
   d.mAaField = 0x4000;
-  d.mMoveFnAddr = 0x8ac2a0;
-  d.mReserved42 = 0;
+  d.mMoveFn = reinterpret_cast<TTMovePointFn>(fnt_XMovePoint);
+  d.mRepeat = 0;
   d.mReadFn = &fnt_GetCVTEntryFast;
   d.mSingleWidthFn = &fnt_GetSingleWidthFast;
 
   if (env->mPgmIndex != 1) {
-    if (env->mSingleW < 2)
+    if (env->mSingleW <= 1)
       return 0;
     if (env->mGray == 0) {
       d.mReadFn = &fnt_GetCVTEntrySlow;
       d.mSingleWidthFn = &fnt_GetSingleWidthSlow;
-      if (util_FixMul(env->mFixedPpem, env->mXStretch) < 0x10001)
+      if (util_FixMul(env->mFixedPpem, env->mXStretch) <= 0x10000)
         return 0;
-      if (util_FixMul(env->mFixedPpem, env->mYStretch) < 0x10001)
+      if (util_FixMul(env->mFixedPpem, env->mYStretch) <= 0x10000)
         return 0;
     }
     if (env->mBackend == 0 && env->mSingleWidthFUnits != 0) {
@@ -544,14 +549,14 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
   }
 
   d.mStack = env->mStackBase;
-  rc = setjmp3(d.mJmpBuf, 0);
+  rc = setjmp(d.mJmpBuf);
   if (rc == 0) {
     env->mGlyphProgram = 0;
-    env->mAaVecAddr = 0x1432238;
-    env->mAaDistAddr = 0x14322d8;
-    d.mTraceFunc = interp;
-    d.mInterpFn = interp != 0 ? &fnt_InterpChars : &fnt_NoInterpChars;
-    d.mInterpFn(&d, ip, end);
+    env->mAaVec = g_1432238;
+    env->mAaDist = g_14322d8;
+    s->mTraceFunc = interp;
+    s->mInterpFn = interp != 0 ? &fnt_InterpChars : &fnt_NoInterpChars;
+    s->mInterpFn(s, ip, end);
     return 0;
   }
   return rc;
@@ -600,19 +605,19 @@ void fnt_SPVTCA(TTExecCtx* s)
   if (s->mOpcodeByte & 1) {
     s->mVecX = 0x4000;
     s->mVecY = 0;
-    s->mProjFnAddr = 0x8ac360;
+    s->mProjFn = reinterpret_cast<TTProjectFn>(fnt_XProject);
     s->mAaField = s->mSingleX;
   } else {
     s->mVecX = 0;
     s->mVecY = 0x4000;
-    s->mProjFnAddr = 0x10cca50;
+    s->mProjFn = reinterpret_cast<TTProjectFn>(fnt_YProject);
     s->mAaField = s->mSingleY;
   }
   unsigned short c = static_cast<unsigned short>(s->mAaField);
   if (static_cast<unsigned short>(c + 0x3ff) <= 0x7fe)
-    s->mAaField = static_cast<short>(SnapProjScale(c));
-  s->mMoveFnAddr = 0x8ac1a0;
-  s->mDualFnAddr = s->mProjFnAddr;
+    s->mAaField = static_cast<short>(static_cast<short>(c) < 0 ? -0x4000 : 0x4000);
+  s->mMoveFn = fnt_MovePoint;
+  s->mDualFn = s->mProjFn;
 }
 
 // @ 0x008ac900
@@ -633,116 +638,81 @@ void fnt_SFVTCA(TTExecCtx* s)
   s->mMoveFn = fnt_MovePoint;
 }
 
+// Stores the unit vector (2.14) along (x, y).
+static inline void fnt_Normalize(int x, int y, TTVector* v)
+{
+  x <<= 10;
+  y <<= 10;
+  int length = util_EuclidianDistance(x, y);
+  if (length != 0) {
+    x = util_FixDiv(x, length);
+    y = util_FixDiv(y, length);
+  }
+  ++x;
+  ++y;
+  v->x = static_cast<short>(x >> 2);
+  v->y = static_cast<short>(y >> 2);
+}
+
 // @ 0x008ac970
 void fnt_SPVTL(TTExecCtx* s)
 {
-  int** sp = &s->mStack;
-  int i2, i1, dx, dy, dist;
-  TTZone* m1 = s->mZp1;
-  TTZone* m2 = s->mZp2;
-
-  *sp -= 1;
-  i2 = **sp;
-  *sp -= 1;
-  i1 = **sp;
-  dx = (m1->mOrgX[i1] - m2->mOrgX[i2]) << 10;
-  dy = (m1->mOrgY[i1] - m2->mOrgY[i2]) << 10;
-  dist = util_EuclidianDistance(dx, dy);
-  if (dist != 0) {
-    dx = util_FixDiv(dx, dist);
-    dy = util_FixDiv(dy, dist);
-  }
-  s->mVecX = static_cast<short>((dx + 1) >> 2);
-  s->mVecY = static_cast<short>((dy + 1) >> 2);
+  int i2 = popInt(s);
+  int i1 = popInt(s);
+  fnt_Normalize(s->mZp1->mOrgX[i1] - s->mZp2->mOrgX[i2],
+                s->mZp1->mOrgY[i1] - s->mZp2->mOrgY[i2],
+                &s->mProj);
   if (s->mOpcodeByte & 1) {
-    short y0 = s->mVecY;
-    short x0 = s->mVecX;
-    s->mVecY = x0;
-    s->mVecX = static_cast<short>(-y0);
+    short t = s->mVecY;
+    s->mVecY = s->mVecX;
+    s->mVecX = -t;
   }
   fnt_ComputeAndCheck_PF_Proj(s);
-  s->mMoveFnAddr = 0x8ac1a0;
-  s->mProjFnAddr = 0x8ac300;
-  s->mDualFnAddr = 0x8ac300;
+  s->mMoveFn = fnt_MovePoint;
+  s->mProjFn = fnt_Project;
+  s->mDualFn = fnt_Project;
 }
 
 // @ 0x008aca20
 void fnt_SDPVTL(TTExecCtx* s)
 {
-  int i2, i1, dx, dy, dist;
-  TTZone* m1 = s->mZp1;
-  TTZone* m2 = s->mZp2;
-  int ax, ay;
-
-  s->mStack -= 1;
-  i2 = *s->mStack;
-  s->mStack -= 1;
-  i1 = *s->mStack;
-  dx = (m1->mOrgX[i1] - m2->mOrgX[i2]) << 10;
-  dy = (m1->mOrgY[i1] - m2->mOrgY[i2]) << 10;
-  dist = util_EuclidianDistance(dx, dy);
-  if (dist != 0) {
-    dx = util_FixDiv(dx, dist);
-    dy = util_FixDiv(dy, dist);
-  }
-  s->mVecX = static_cast<short>((dx + 1) >> 2);
-  s->mVecY = static_cast<short>((dy + 1) >> 2);
-
-  ax = (m1->mCurX[i1] - m2->mCurX[i2]) << 10;
-  ay = (m1->mCurY[i1] - m2->mCurY[i2]) << 10;
-  dist = util_EuclidianDistance(ax, ay);
-  if (dist != 0) {
-    ax = util_FixDiv(ax, dist);
-    ay = util_FixDiv(ay, dist);
-  }
-  s->mOldProjX = static_cast<short>((ax + 1) >> 2);
-  s->mOldProjY = static_cast<short>((ay + 1) >> 2);
-
+  int i2 = popInt(s);
+  int i1 = popInt(s);
+  fnt_Normalize(s->mZp1->mOrgX[i1] - s->mZp2->mOrgX[i2],
+                s->mZp1->mOrgY[i1] - s->mZp2->mOrgY[i2],
+                &s->mProj);
+  fnt_Normalize(s->mZp1->mCurX[i1] - s->mZp2->mCurX[i2],
+                s->mZp1->mCurY[i1] - s->mZp2->mCurY[i2],
+                &s->mOldProj);
   if (s->mOpcodeByte & 1) {
-    short x0 = s->mVecX;
-    short y0 = s->mVecY;
-    short x1 = s->mOldProjX;
-    short y1 = s->mOldProjY;
-    s->mVecX = static_cast<short>(-y0);
-    s->mVecY = x0;
-    s->mOldProjX = static_cast<short>(-y1);
-    s->mOldProjY = x1;
+    short t = s->mVecY;
+    s->mVecY = s->mVecX;
+    s->mVecX = -t;
+    t = s->mOldProjY;
+    s->mOldProjY = s->mOldProjX;
+    s->mOldProjX = -t;
   }
   fnt_ComputeAndCheck_PF_Proj(s);
-  s->mMoveFnAddr = 0x8ac1a0;
-  s->mProjFnAddr = 0x8ac300;
-  s->mDualFnAddr = 0x8ac330;
+  s->mMoveFn = fnt_MovePoint;
+  s->mProjFn = fnt_Project;
+  s->mDualFn = fnt_OldProject;
 }
 
 // @ 0x008acb50
 void fnt_SFVTL(TTExecCtx* s)
 {
-  int** sp = &s->mStack;
-  int i2, i1, dx, dy, dist;
-  TTZone* m1 = s->mZp1;
-  TTZone* m2 = s->mZp2;
-
-  *sp -= 1;
-  i2 = **sp;
-  *sp -= 1;
-  i1 = **sp;
-  dx = (m1->mOrgX[i1] - m2->mOrgX[i2]) << 10;
-  dy = (m1->mOrgY[i1] - m2->mOrgY[i2]) << 10;
-  dist = util_EuclidianDistance(dx, dy);
-  if (dist != 0) {
-    dx = util_FixDiv(dx, dist);
-    dy = util_FixDiv(dy, dist);
-  }
-  s->mSingleX = static_cast<short>((dx + 1) >> 2);
-  s->mSingleY = static_cast<short>((dy + 1) >> 2);
+  int i2 = popInt(s);
+  int i1 = popInt(s);
+  fnt_Normalize(s->mZp1->mOrgX[i1] - s->mZp2->mOrgX[i2],
+                s->mZp1->mOrgY[i1] - s->mZp2->mOrgY[i2],
+                &s->mFree);
   if (s->mOpcodeByte & 1) {
-    short y0 = s->mSingleY;
-    short x0 = s->mSingleX;
-    s->mSingleY = x0;
-    s->mSingleX = static_cast<short>(-y0);
+    short t = s->mSingleY;
+    s->mSingleY = s->mSingleX;
+    s->mSingleX = -t;
   }
   fnt_ComputeAndCheck_PF_Proj(s);
-  s->mMoveFnAddr = 0x8ac1a0;
+  s->mMoveFn = fnt_MovePoint;
 }
 
 // @ 0x008ad850
@@ -822,17 +792,15 @@ void fnt_SHE(TTExecCtx* c)
 {
   int dx, dy, point;
   TTZone* ref = fnt_SH_Common(c, &dx, &dy, &point);
-  c->mStack -= 1;
-  int idx = *c->mStack;
-  TTZone* z = &c->mZp2Ref[idx];
-  int n = z->mContourCount;
-  int end = z->mEndPts[n - 1];
-  int start = *z->mStartPts;
-  if (ref != z)
+  int idx = popInt(c);
+  int n = c->mZp2Ref[idx].mContourCount;
+  int end = c->mZp2Ref[idx].mEndPts[n - 1];
+  int start = *c->mZp2Ref[idx].mStartPts;
+  if (ref != &c->mZp2Ref[idx])
     point = -1;
   unsigned char touch = 0;
   if (c->mSingleX != 0) {
-    int* p = z->mOrgX + start;
+    int* p = c->mZp2Ref[idx].mOrgX + start;
     for (short k = static_cast<short>(point - start - 1); k >= 0; k--)
       *p++ += dx;
     short m;
@@ -847,8 +815,8 @@ void fnt_SHE(TTExecCtx* c)
     touch = 1;
   }
   if (c->mSingleY != 0) {
-    unsigned char* f = z->mTouchFlags + start;
-    int* p = z->mOrgY + start;
+    int* p = c->mZp2Ref[idx].mOrgY + start;
+    unsigned char* f = c->mZp2Ref[idx].mTouchFlags + start;
     for (short k = static_cast<short>(point - start - 1); k >= 0; k--) {
       *p++ += dy;
       *f++ |= touch;
@@ -1082,12 +1050,10 @@ void fnt_AA(TTExecCtx* c)
   TTGraphicsState* g = GS(c);
   int saveX = c->mVecX;
   int saveY = c->mVecY;
-  c->mStack -= 1;
-  int p = *c->mStack;
+  int p = popInt(c);
   int saveAa = c->mAaField;
-  int k = c->mRefPt * 4;
-  int vx = c->mZp1->mOrgX[p] - *(int*)(k + (char*)c->mZp0->mOrgX);
-  int vy = c->mZp1->mOrgY[p] - *(int*)(k + (char*)c->mZp0->mOrgY);
+  int vx = c->mZp1->mOrgX[p] - c->mZp0->mOrgX[c->mRefPt];
+  int vy = c->mZp1->mOrgY[p] - c->mZp0->mOrgY[c->mRefPt];
   int negY;
   if (vy < 0) {
     vy = -vy;
@@ -1112,51 +1078,30 @@ void fnt_AA(TTExecCtx* c)
     swapped = 0;
   }
 
-  int a = vx << 10;
-  int b = (-vy) << 10;
-  int len = util_EuclidianDistance(b, a);
-  if (len != 0) {
-    b = util_FixDiv(b, len);
-    a = util_FixDiv(a, len);
-  }
-  int rx0 = (b + 1) >> 2;
-  int ry0 = (a + 1) >> 2;
-  int rx, ry;
-  if ((unsigned int)c & 0x100u) {
-    rx = rx0;
-    ry = ry0;
-  } else if ((unsigned int)c & 0x200u) {
-    rx = rx0;
-    ry = ry0;
-  } else {
-    rx = rx0;
-    ry = ry0;
-  }
-  rx = static_cast<short>(rx);
-  ry = static_cast<short>(ry);
-  int* vecTable = reinterpret_cast<int*>(g->mAaVec);
+  TTVector dir;
+  fnt_Normalize(-vy, vx, &dir);
+  int rx = dir.x;
+  int ry = dir.y;
+
+  short* vecTable = g->mAaVec;
   short* distTable = g->mAaDist;
   int best = 0x280;
   int bestIdx = -1;
-  for (short i = 0; i < 0x14; i++) {
-    short dy = *distTable;
-    int dy_i = (dy < best) ? dy : dy;
-    distTable++;
-    if (dy_i >= best)
-      break;
-    c->mVecX = static_cast<short>(*vecTable++);
-    c->mVecY = static_cast<short>(*vecTable++);
-    int yy = static_cast<unsigned short>(c->mVecY);
-    int e = static_cast<int>(static_cast<short>(yy)) - ry;
-    int dx = static_cast<int>(c->mVecX) - rx;
+  short dist;
+  for (short i = 0; i < 20 && (dist = *distTable++) < best; i++) {
+    c->mVecX = *vecTable;
+    vecTable += 2;
+    c->mVecY = *vecTable;
+    vecTable += 2;
+    int dy = c->mVecY - ry;
+    int dx = c->mVecX - rx;
     if (dx < 0) dx = -dx;
-    if (e < 0) e = -e;
-    int score = (dx > e) ? ((e >> 1) + dx) : ((dx >> 1) + e);
+    if (dy < 0) dy = -dy;
+    int score = (dx > dy) ? ((dy >> 1) + dx) : ((dx >> 1) + dy);
     if (score <= 0x0c9107b7) {
-      int s = util_ShortFracMul(vy, yy);
-      s += util_ShortFracMul(vx, static_cast<unsigned short>(c->mVecX));
+      int s = fnt_Project(c, vx, vy);
       if (s < 0) s = -s;
-      int d = ((g->mMinDist * s) >> 6) + static_cast<int>(dy);
+      int d = ((g->mMinDist * s) >> 6) + dist;
       if (d < best) {
         best = d;
         bestIdx = i;
@@ -1167,29 +1112,12 @@ void fnt_AA(TTExecCtx* c)
   if (bestIdx >= 0) {
     c->mVecX = g->mAaVec[bestIdx * 4];
     c->mVecY = g->mAaVec[bestIdx * 4 + 2];
-    if (swapped) { short t = c->mVecX; int t2 = c->mVecY; c->mVecY = t; c->mVecX = static_cast<short>(t2); }
+    if (swapped) { int t = c->mVecY; c->mVecY = c->mVecX; c->mVecX = static_cast<short>(t); }
     if (negX) c->mVecX = -c->mVecX;
     if (negY) c->mVecY = -c->mVecY;
-    unsigned short* pvx = reinterpret_cast<unsigned short*>(&c->mVecX);
-    unsigned short*& rpvx = pvx;
-    unsigned short vx_u;
-    if ((unsigned int)c & 0x400u)
-      vx_u = *rpvx;
-    else
-      vx_u = *rpvx;
-    unsigned short s = static_cast<unsigned short>(((c->mSingleY * c->mVecY + 0x2000) >> 14) + ((c->mSingleX * static_cast<short>(vx_u) + 0x2000) >> 14));
-    if (static_cast<unsigned short>(s + 0x3ff) <= 0x7fe) {
-      short snapped = (static_cast<short>(s) < 0) ? -0x4000 : 0x4000;
-      s = static_cast<unsigned short>(snapped);
-    }
-    c->mAaField = static_cast<short>(s);
-    int ref2 = c->mRefPt;
-    int k2 = ref2 * 4;
-    TTZone* z1 = c->mZp1;
-    TTZone* z0 = c->mZp0;
-    int dyp = *(int*)(k2 + (char*)z1->mOrgY) - z0->mOrgY[p];
-    int dxp = *(int*)(k2 + (char*)z1->mOrgX) - z0->mOrgX[p];
-    move = fnt_Project(c, dxp, dyp);
+    fnt_ComputeAndCheck_PF_Proj(c);
+    move = fnt_Project(c, c->mZp1->mOrgX[c->mRefPt] - c->mZp0->mOrgX[p],
+                          c->mZp1->mOrgY[c->mRefPt] - c->mZp0->mOrgY[p]);
   }
   fnt_MovePoint(c, c->mZp1, p, move);
   c->mVecX = static_cast<short>(saveX);
@@ -1336,21 +1264,18 @@ void fnt_MD(TTExecCtx* c)
 // @ 0x008ae6f0
 void fnt_MDRP(TTExecCtx* c)
 {
-  int k = popInt(c);
-  int idx = popInt(c);
-  TTZone* zp0 = c->mZp0;
-  TTZone* zp1 = c->mZp1;
-  int d;
-  if ((c->mOpcode - 1) & 1) {
-    d = c->mDualFn(c, static_cast<int>(zp0->mUnscaledX[idx]) - static_cast<int>(zp1->mUnscaledX[k]),
-                      static_cast<int>(zp0->mUnscaledY[idx]) - static_cast<int>(zp1->mUnscaledY[k]));
-    d = GS(c)->mRoundFn(GS(c), d);
+  TTGraphicsState* gs = c->mGS;
+  int* sp = c->mStack;
+  int k = *--sp;
+  int idx = *--sp;
+  if ((c->mOpcode32 - 1) & 1) {
+    int d = c->mDualFn(c, c->mZp0->mUnscaledX[idx] - c->mZp1->mUnscaledX[k],
+                          c->mZp0->mUnscaledY[idx] - c->mZp1->mUnscaledY[k]);
+    *sp++ = gs->mRoundFn(gs, d);
   } else {
-    d = c->mProjFn(c, zp0->mOrgX[idx] - zp1->mOrgX[k],
-                      zp0->mOrgY[idx] - zp1->mOrgY[k]);
+    *sp++ = c->mProjFn(c, c->mZp0->mOrgX[idx] - c->mZp1->mOrgX[k], c->mZp0->mOrgY[idx] - c->mZp1->mOrgY[k]);
   }
-  pushInt(c, d);
-}
+  c->mStack = sp;}
 
 // @ 0x008ae7a0
 void fnt_MPPEM(TTExecCtx* c)

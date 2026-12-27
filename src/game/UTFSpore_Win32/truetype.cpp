@@ -711,7 +711,7 @@ extern "C" sfnt_OffsetTable* New_sfnt_OffsetTable(tsiMemObject* mem, InputStream
     return t;}
 
 // @ 0x008cd910
-void Delete_sfnt_OffsetTable(sfnt_OffsetTable* t)
+__declspec(noinline) void Delete_sfnt_OffsetTable(sfnt_OffsetTable* t)
 {
     if (t != NULL) {
         tsi_DeAllocMem(t->mem, t->table);
@@ -911,58 +911,54 @@ extern "C" slocClass* FF_New_slocClass(tsiMemObject* mem, InputStream* in)
     return s;
 }
 
+static __forceinline int ReadUnsignedByteSlow(InputStream* in)
+{
+    int error = in->ReadToRamFunc(in->nonRamID, in->tmp_ch, in->pos++, 1);
+    if (error < 0) {
+        tsi_Error(in->mem, 10024);
+        return 0;
+    }
+    return in->tmp_ch[0];
+}
+
+#define ReadUnsignedByteMacro2(stream) \
+    ((int)(((stream)->pos - (stream)->posZero + 1 > (stream)->cacheCount ? PrimeT2KInputStream(stream) : (void)0), \
+             (stream)->privateBase[(stream)->pos++ - (stream)->posZero]))
+
+#define ReadUnsignedByteMacro(stream) \
+    ((uint8)((stream)->privateBase != 0 \
+                 ? ((stream)->ReadToRamFunc != 0 ? ReadUnsignedByteMacro2(stream) \
+                                                 : (stream)->privateBase[(stream)->pos++]) \
+                 : ReadUnsignedByteSlow(stream)))
+
 // @ 0x008cdec0
 extern "C" int32 FF_SLOC_MapIndexToOffset(slocClass* s, InputStream* in, int32 index)
 {
     slocRecord* rec = s->records;
-    uint16 a = 0, c = 0;
     uint8 b;
-    int32 lo, hi, mid;
+    int32 mid = 0, lo, hi;
+    uint16 a, c;
 
     Seek_InputStream(in, s->f14 + index);
-    if (in->pos < in->f220) {
-        if (in->privateBase != NULL) {
-            if (in->ReadToRamFunc == NULL) {
-                b = in->privateBase[in->pos];
-                in->pos++;
-            } else {
-                if ((in->pos - in->posZero) + 1 > in->cacheCount) PrimeT2KInputStream(in);
-                b = in->privateBase[in->pos - in->posZero];
-                in->pos++;
-            }
-        } else {
-            uint8* p = in->tmp_ch;
-            in->pos++;
-            if (in->ReadToRamFunc(in->nonRamID, p, in->pos - 1, 1) < 0) {
-                tsi_Error(in->mem, 0x2728);
-                b = 0;
-            } else {
-                b = *p;
-            }
-        }
-    } else {
-        b = 0xff;
-    }
+    b = in->pos >= in->f220 ? 0xff : ReadUnsignedByteMacro(in);
 
-    hi = (int32)s->count - 2;
     lo = 0;
-    mid = 0;
-    if (hi >= 0) {
-        do {
-            mid = (hi + lo + 1) >> 1;
-            a = rec[mid].first;
-            c = rec[mid + 1].first;
-            if (index < (int32)a) {
-                hi = mid - 1;
-            } else {
-                if (index < (int32)c) break;
-                if (index < (int32)a) hi = mid - 1;
-                else lo = mid + 1;
-            }
-        } while (lo <= hi);
+    c = 0;
+    a = 0;
+    hi = (int32)s->count - 2;
+    while (hi >= lo) {
+        mid = (lo + hi + 1) >> 1;
+        a = rec[mid].first;
+        c = rec[mid + 1].first;
+        if (index >= (int32)a && index < (int32)c)
+            break;
+        if (index < (int32)a)
+            hi = mid - 1;
+        else
+            lo = mid + 1;
     }
-    return ((index - (int32)a) * (int32)rec[mid].f2) / ((int32)(uint16)(c - 1) - (int32)a)
-           + rec[mid].offset - (int32)b;
+    c--;
+    return rec[mid].offset + (index - (int32)a) * (int32)rec[mid].f2 / ((int32)c - (int32)a) - (int32)b;
 }
 
 // Stand-in callers keep the TU-local helpers referenced so cl emits them.
@@ -1033,16 +1029,6 @@ static __inline int ReadUnsignedByteSlow(InputStream2* in)
     }
     return in->tmp_ch[0];
 }
-
-#define ReadUnsignedByteMacro2(stream) \
-    ((int)(((stream)->pos - (stream)->posZero + 1 > (stream)->cacheCount ? PrimeT2KInputStream(stream) : (void)0), \
-             (stream)->privateBase[(stream)->pos++ - (stream)->posZero]))
-
-#define ReadUnsignedByteMacro(stream) \
-    ((uint8)((stream)->privateBase != 0 \
-                 ? ((stream)->ReadToRamFunc != 0 ? ReadUnsignedByteMacro2(stream) \
-                                                 : (stream)->privateBase[(stream)->pos++]) \
-                 : ReadUnsignedByteSlow(stream)))
 
 #define ARG_1_AND_2_ARE_WORDS 0x0001
 #define WE_HAVE_A_SCALE 0x0008
@@ -3241,57 +3227,52 @@ void GetFontWideOutlineMetrics(sfntClass* t, Metrics* a, Metrics* b)
 // @ 0x008cf8d0
 void FF_Delete_sfntClass(sfntClass* t, int* jmpbuf)
 {
-    tsiMemObject* mem;
-    ttcfClass* ttcf;
-    sfnt_OffsetTable* ot;
-    slocClass* sloc;
-
     if (jmpbuf != NULL) {
-        int r;
-        mem = t->mem;
-        r = setjmp3((char*)mem + 0x10, 0);
-        *jmpbuf = r;
-        if (r != 0) {
-            tsi_EmergencyShutDown(mem);
+        *jmpbuf = _setjmp((int*)((char*)t->mem + 0x10));
+        if (*jmpbuf != 0) {
+            tsi_EmergencyShutDown(t->mem);
             return;
         }
     }
-    mem = t->mem;
 
-    ttcf = t->ttcf;
-    if (ttcf != NULL) {
-        tsi_DeAllocMem(ttcf->mem, ttcf->tableOffsets);
-        tsi_DeAllocMem(ttcf->mem, ttcf);
+    if (ttcfClass* p = t->ttcf) {
+        tsi_DeAllocMem(p->mem, p->tableOffsets);
+        tsi_DeAllocMem(p->mem, p);
     }
-    ot = t->offsetTable0;
-    if (ot != NULL) {
-        tsi_DeAllocMem(ot->mem, ot->table);
-        tsi_DeAllocMem(ot->mem, ot);
+    if (sfnt_OffsetTable* p = t->offsetTable0) {
+        tsi_DeAllocMem(p->mem, p->table);
+        tsi_DeAllocMem(p->mem, p);
     }
-    if (t->head != NULL) tsi_DeAllocMem(t->head->mem, t->head);
-    if (t->hhea != NULL) tsi_DeAllocMem(t->hhea->mem, t->hhea);
-    if (t->vhea != NULL) tsi_DeAllocMem(t->vhea->mem, t->vhea);
-    if (t->hmtx != NULL) {
-        tsi_DeAllocMem(t->hmtx->mem, t->hmtx->lsb);
-        tsi_DeAllocMem(t->hmtx->mem, t->hmtx->aw);
-        tsi_DeAllocMem(t->hmtx->mem, t->hmtx);
+    if (headClass* p = t->head) {
+        tsi_DeAllocMem(p->mem, p);
     }
-    if (t->vmtx != NULL) {
-        tsi_DeAllocMem(t->vmtx->mem, t->vmtx->lsb);
-        tsi_DeAllocMem(t->vmtx->mem, t->vmtx->aw);
-        tsi_DeAllocMem(t->vmtx->mem, t->vmtx);
+    if (hheaClass* p = t->hhea) {
+        tsi_DeAllocMem(p->mem, p);
     }
-    if (t->maxp != NULL) tsi_DeAllocMem(t->maxp->mem, t->maxp);
-    if (t->loca != NULL) {
-        tsi_DeAllocMem(t->loca->mem, t->loca->offsets);
-        tsi_DeAllocMem(t->loca->mem, t->loca);
+    if (hheaClass* p = t->vhea) {
+        tsi_DeAllocMem(p->mem, p);
     }
-    sloc = t->sloc;
-    if (sloc != NULL) {
-        tsi_DeAllocMem(sloc->mem, sloc->sloc);
-        tsi_DeAllocMem(sloc->mem, sloc);
+    if (hmtxClass* p = t->hmtx) {
+        tsi_DeAllocMem(p->mem, p->lsb);
+        tsi_DeAllocMem(p->mem, p->aw);
+        tsi_DeAllocMem(p->mem, p);
     }
-
+    if (hmtxClass* p = t->vmtx) {
+        tsi_DeAllocMem(p->mem, p->lsb);
+        tsi_DeAllocMem(p->mem, p->aw);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    if (maxpClass* p = t->maxp) {
+        tsi_DeAllocMem(p->mem, p);
+    }
+    if (locaClass* p = t->loca) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    if (slocClass* p = t->sloc) {
+        tsi_DeAllocMem(p->mem, p->sloc);
+        tsi_DeAllocMem(p->mem, p);
+    }
     Delete_T2KMemHeader((T2KMemHeader *)t->ffst);
     s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable*)t->ffhm);
     s008cc770::Delete_cmapClass((u8*)t->cmap);
@@ -3304,8 +3285,8 @@ void FF_Delete_sfntClass(sfntClass* t, int* jmpbuf)
     Delete_T2KTTClass(t->t2kTT);
     Delete_FFT1HintClass((::FFT1HintClass*)t->ffhint);
 
-    tsi_DeAllocMem(mem, t->awCache_hashKey);
-    tsi_DeAllocMem(mem, t);
+    tsi_DeAllocMem(t->mem, t->awCache_hashKey);
+    tsi_DeAllocMem(t->mem, t);
 }
 
 // @ 0x008cfac0
