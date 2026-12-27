@@ -229,7 +229,6 @@ struct SpatialObjS_s00b308f0 {
 // ---- items of slice s00c88e30 end
 
 // ---- items of slice s00c89d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_016952a0, DAT_016952a4, DAT_016952a8;   // direction basis
 static const float DAT_01485720 = 1.0f;                               // 1.0f
 extern float DAT_01695248, DAT_0169524c, DAT_01695250;
 extern char g_empty13ec47c;   // 0x13ec47c  empty-string sentinel
@@ -252,6 +251,18 @@ inline EA::Swarm::cTransform::cTransform()
 inline void EA::Swarm::cTransform::SetScale(float scale)
 {
     mScale = scale;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const Vector3& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetRotation(const Matrix33& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
     ++mModificationCount;
 }
 struct EffectElem {
@@ -290,30 +301,19 @@ struct Spatial {
     EffectElem* vecCap;              // +0xc8
     int    padCc;
 
+    void MoveEffects(const EA::Swarm::cTransform& parent);  // 0x00c89d60
     void SetEffectScale(int id, float scale);         // 0x00c8a020
     void SetEffectUsesScale(int id, bool usesScale);  // 0x00c8a110
+    void SetEffectHeight(int id, float height);       // 0x00c8a200
     float* GetExtents() { return ((float* (__thiscall*)(Spatial*))vfn(this, 0x68))(this); }
 };
 static inline void* vfn(void* obj, unsigned off) { return ((void**)*(void***)obj)[off / 4]; }
-static inline Vector3 Rotate(const Matrix33* m, const Vector3& v) {
-    Vector3 r;
-    r.x = m->xAxis.x * v.x + m->yAxis.x * v.y + m->zAxis.x * v.z;
-    r.y = m->xAxis.y * v.x + m->yAxis.y * v.y + m->zAxis.y * v.z;
-    r.z = m->xAxis.z * v.x + m->yAxis.z * v.y + m->zAxis.z * v.z;
-    return r;
-}
 struct StateObj { unsigned char FUN_00b33e10(unsigned int key); };   // 0x00b33e10
 namespace SP { rw::math::fpu::Matrix33Template<float,0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float,0>*, rw::math::fpu::QuaternionTemplate<float,0> const&); }
 struct SpatialBaseDtor {
 };
 struct EffectVecDtor {
 };
-static EffectElem* FindEffect(Spatial* s, int id)
-{
-    for (EffectElem* p = s->vecBegin; p != s->vecEnd; ++p)
-        if (p->id == id) return p;
-    return 0;
-}
 struct RefHolder {
     void**   mpObject;    // +0x00
     uint32_t mFlags;      // +0x04
@@ -768,7 +768,7 @@ inline cSPTransform::cSPTransform()
 }
 
 // SP::cSpatialObject returns GetWorldExtents (slot 27) by value; here the original has the result written into the box
-// it already has, so this view of that one slot takes the address.
+// it already has, so this view of that one slot takes the address. The header does not have the result type of slot 30.
 struct SpatialExtentsView {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
     virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
@@ -776,6 +776,8 @@ struct SpatialExtentsView {
     virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
     virtual void v24(); virtual void v25(); virtual void v26();
     virtual const BBox& GetWorldExtents(BBox* result);    // +0x6c
+    virtual void v28(); virtual void v29();
+    virtual float GetHeight();                            // +0x78, 0x00ffbfd0: z of the upper corner of the local extents
 };
 // The app's main viewer accessor: retail vtable slot 22 (the SP::cIApp header still has the dev build's slot 21).
 struct AppViewerView {
@@ -852,47 +854,43 @@ bool SpatialObjS_s00b308f0::func7Ch(char above, float* out)
     return true;
 }
 
-// @ 0x00c89d60
-extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const EA::Swarm::cTransform* parent) throw(...)
+static __forceinline cSPVector3 RotatedByParent(const Matrix33& m, const Vector3& v)
 {
-    if (s->vecBegin == s->vecEnd) return;
+    const float yz = m.yAxis.z;
+    const float zz = m.zAxis.z;
+    cSPVector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + yz * v.y + zz * v.z;
+    return r;
+}
 
-    float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s);
-
-    EA::Swarm::cTransform xf;
-    xf.mRotation = parent->mRotation;
-    xf.mFlags |= 2;
-    xf.mModificationCount += 1;
-
-    for (EffectElem* p = s->vecBegin; p != s->vecEnd; ++p) {
-        EA::Swarm::cIVisualEffect* fx = p->p38;
-        if (fx == 0) continue;
-        if (p->b08 == 0) continue;
-
-        float t = p->f18 * scale;
-        Vector3 v;
-        v.x = p->f1c + DAT_016952a0 * t;
-        v.y = p->f20 + DAT_016952a4 * t;
-        v.z = p->f24 + DAT_016952a8 * t;
-        Vector3 r = Rotate(&parent->mRotation, v);
-        r.x += parent->mTranslation.x;
-        r.y += parent->mTranslation.y;
-        r.z += parent->mTranslation.z;
-
-        float blend = p->f14;
-        if (p->b10 != 0) blend *= s->mf60;
-        if (blend != 0.0f) {
-            fx->GetSourceTransform(&xf);
-            blend = xf.mScale;
-            xf.mModificationCount += 1;
+// Puts the effects where they belong while the object is at `parent`.
+// @ 0x00c89d60
+void Spatial::MoveEffects(const EA::Swarm::cTransform& parent)
+{
+    if (vecBegin == vecEnd)
+        return;
+    const float objectHeight = ((SpatialExtentsView*)this)->GetHeight();
+    EA::Swarm::cTransform current;
+    EA::Swarm::cTransform transform;
+    transform.SetRotation(parent.mRotation);
+    for (EffectElem *p = vecBegin, *end = vecEnd; p != end; ++p) {
+        if (p->p38 && p->b08) {
+            const cSPVector3 offset = Plus((const Vector3&)p->f1c, Scaled((const cSPVector3&)g_vec16952a0, p->f18 * objectHeight));
+            transform.SetTranslation(Plus(RotatedByParent(parent.mRotation, offset), parent.mTranslation));
+            float scale = p->f14;
+            if (p->b10)
+                scale = mf60 * scale;
+            if (scale != 1.0f) {
+                transform.mScale = scale;
+                ++transform.mModificationCount;
+            } else {
+                p->p38->GetSourceTransform(&current);
+                transform.SetScale(current.mScale);
+            }
+            p->p38->SetSourceTransform(transform);
         }
-
-        xf.mFlags |= 4;
-        xf.mTranslation.x = r.x;
-        xf.mTranslation.y = r.y;
-        xf.mTranslation.z = r.z;
-        xf.mScale = blend;
-        fx->SetSourceTransform(xf);
     }
 }
 
@@ -932,32 +930,56 @@ void Spatial::SetEffectUsesScale(int id, bool usesScale)
     }
 }
 
-// @ 0x00c8a200
-void __fastcall F8a200(Spatial* s, int, int id, float val)
+// The vector arithmetic of the effect offsets below. The helpers differ from Plus, Minus and Rotate only in the order
+// cl then emits the terms in.
+static __forceinline cSPVector3 SumByMember(const Vector3& a, const Vector3& b)
 {
-    EffectElem* p = FindEffect(s, id);
-    if (p == 0) return;
-    p->f18 = val;
-    EA::Swarm::cIVisualEffect* fx = p->p38;
-    if (fx == 0) return;
+    cSPVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline cSPVector3 ScaledCopy(const cSPVector3 v, const float s)
+{
+    cSPVector3 r(v);
+    r.x *= s;
+    r.y *= s;
+    r.z *= s;
+    return r;
+}
+static __forceinline cSPVector3 RotatedOffset(const Matrix33& m, const Vector3& v)
+{
+    const float zx = m.zAxis.x;
+    const float yz = m.yAxis.z;
+    const float zz = m.zAxis.z;
+    cSPVector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + zx * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + yz * v.y + zz * v.z;
+    return r;
+}
 
-    float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s) * p->f18;
-    Vector3 v;
-    v.x = p->f1c + DAT_016952a0 * scale;
-    v.y = p->f20 + DAT_016952a4 * scale;
-    v.z = p->f24 + DAT_016952a8 * scale;
-
-    EA::Swarm::cTransform xf;
-    fx->GetSourceTransform(&xf);
-
-    Vector3 r = Rotate(&xf.mRotation, v);
-    float* pos = ((float* (__thiscall*)(Spatial*))vfn(s, 0x2c))(s);
-    xf.mTranslation.x = r.x + pos[0];
-    xf.mTranslation.y = r.y + pos[1];
-    xf.mTranslation.z = r.z + pos[2];
-    xf.mFlags |= 4;
-    xf.mModificationCount += 1;
-    fx->SetSourceTransform(xf);
+// Moves an effect to `height` (1 = the top of the object), added to the effect's own offset, turned by the effect's
+// rotation and put at the object's position.
+// @ 0x00c8a200
+void Spatial::SetEffectHeight(int id, float height)
+{
+    for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
+        if (p->id == id) {
+            p->f18 = height;
+            if (p->p38) {
+                const float distance = ((SpatialExtentsView*)this)->GetHeight() * p->f18;
+                cSPVector3 offset = Plus((const Vector3&)p->f1c, ScaledCopy((const Vector3&)g_vec16952a0, distance));
+                EA::Swarm::cTransform xf;
+                p->p38->GetSourceTransform(&xf);
+                offset = RotatedOffset(xf.mRotation, offset);
+                xf.SetTranslation(SumByMember(((SP::cSpatialObject*)this)->GetPosition(), offset));
+                p->p38->SetSourceTransform(xf);
+            }
+            return;
+        }
+    }
 }
 
 // @ 0x00c8a420
@@ -1156,8 +1178,5 @@ char g_empty13ec47c = 0;  // 0x013ec47c
 float DAT_01695248 = 0.0f;  // 0x01695248
 float DAT_0169524c = 0.0f;  // 0x0169524c
 float DAT_01695250 = 0.0f;  // 0x01695250
-float DAT_016952a0 = 0.0f;  // 0x016952a0
-float DAT_016952a4 = 0.0f;  // 0x016952a4
-float DAT_016952a8 = 0.0f;  // 0x016952a8
 Matrix3 g_mat16952ac;  // 0x016952ac
 const Vector3 g_16952f4;  // 0x016952f4

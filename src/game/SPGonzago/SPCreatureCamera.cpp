@@ -736,7 +736,7 @@ struct cCamView {
     Vector3 GetCurrentCameraPosition();
     Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
-    void FUN_00d27810(bool smooth);
+    void AimTowardsTarget(bool smooth);
 };
 // ---- items of slice s00d26790 end
 
@@ -929,13 +929,14 @@ struct cGameNounManager_s00d2_5ac0 {
     void* GetAvatar();                                       // 0x00b1fdb0
 };
 struct IPlanetTerrain;
+#include "SPGonzago/CreatureCameraCallees.h"
 struct cPlanetModel_s00d2_5ac0 {
     uint8_t pad00[0x24];
     IPlanetTerrain* mpISphere;                               // +0x24
     __forceinline float GetRadiusAt(const Vector3* v) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned int)v); }   // 0x00b7ef70
     float GetWaterHeight();                                  // 0x00b7e390
-    float SurfaceDistance(const Vector3* a, const Vector3* b);     // 0x00b82e80
-    void* FUN_00b82060(const void* a, const void* b, const void* c); // 0x00b82060
+    __forceinline float SurfaceDistance(const Vector3* a, const Vector3* b) { return ((cPlanetModel_s00b82470*)this)->SurfaceDistance((const Vec3_s00b82470*)a, (const Vec3_s00b82470*)b); }   // 0x00b82e80
+    __forceinline void FindSurfaceHit(Vector3* out, const Vector3* from, const Vector3* offset) { ((cPlanetModel_s00b8_15a0*)this)->FUN_00b82060((Vec3*)out, (int)from, (int)offset); }   // 0x00b82060
     __forceinline void* BuildSurfaceOrientation_2(void* dst, const void* a, const void* b) { return ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2((Quaternion*)dst, (const Vec3*)a, (const Vec3*)b); }   // 0x00b7f1f0
 };
 struct cCreatureModeState {
@@ -1010,7 +1011,7 @@ public:
     bool OnMouseMove(float x, float y, int state);  // 0x00d25ac0
     void FUN_00d25e00();                            // 0x00d25e00
     void UpdateAvatarAlpha();                       // 0x00d25e10
-    void FUN_00d26030();                            // 0x00d26030
+    void AvoidTerrainOcclusion();                   // 0x00d26030
     void SetCameraMode(int mode);                   // 0x00d263d0
     __forceinline void FUN_00d20880(const void* a, const void* b) { ((::tCamCtrl*)this)->FUN_00d20880(*(const Vector3*)a, *(const tVec4*)b); }   // 0x00d20880
     __forceinline void FUN_00d21bc0(float a, float b, float c) { ((::cCreatureCamera*)this)->FUN_00d21bc0(a, b, c); }   // 0x00d21bc0
@@ -2465,86 +2466,56 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateAvatarAlpha()
         avatar->mFlagsB58 &= ~0x800u;
 }
 
+inline float AvatarLengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x00d26030
-void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
+// Moves the desired camera position to where the ground comes between it and the target.
+void SP::cCreatureCamera_s00d2_5ac0::AvoidTerrainOcclusion()
 {
     cPlanetModel_s00d2_5ac0* planet = (cPlanetModel_s00d2_5ac0*)SP::PlanetModel();
     if (planet == 0 || planet->mpISphere == 0)
         return;
 
-    float yv  = mV108.y;
-    float xv  = mV108.x;
-    float zv  = mV108.z;
-    float kx  = gCameraRightAxis.y;
-    float ky  = gCameraRightAxis.x;
-    float kz  = gCameraRightAxis.z;
-
-    float d = mInitialDistance;
-
-    Vector3 a;
-    a.x = d * gCameraForwardAxis.x + xv;
-    a.y = d * gCameraForwardAxis.y + yv;
-    a.z = d * gCameraForwardAxis.z + zv;
-
-    float t = (float)tanf(mInterpolateAnchorMultiplier) * d;
-
-    Vector3 b;
-    b.x = kx * t + a.x;
-    b.y = ky * t + a.y;
-    b.z = kz * t + a.z;
-
-    Vector3 c;
-    c.x = a.x - kx * t;
-    c.y = a.y - ky * t;
-    c.z = a.z - kz * t;
-
-    float rOrig = planet->GetRadiusAt(&mV108);
-    float rA    = planet->GetRadiusAt(&a);
-    float water = ((SP::cPlanetModel*)planet)->GetWaterHeight();
-    if (water > rA) rA = water;
-    float rB = planet->GetRadiusAt(&b);
-    if (water > rB) rB = water;
-    float rC = planet->GetRadiusAt(&c);
-    if (water > rC) rC = water;
-
-    float* p2;
-    float* p3;
-    if (rC > rB) { p2 = &rC; p3 = &rB; }
-    else         { p2 = &rB; p3 = &rC; }
-    if (*p2 <= rOrig) { float* tmp = p2; p2 = &rOrig; p3 = tmp; }
-    if (*p2 > *p3) p3 = p2;
-
-    float t2 = (float)tanf(mField25C) * d + *p3 + gGroundClearance;
-
-    Vector3 delta;
-    delta.x = xv - mV114.x;
-    delta.y = yv - mV114.y;
-    delta.z = zv - mV114.z;
-
-    float mag2 = zv * zv + yv * yv + xv * xv;
-
-    Vector3 res;
-    planet->FUN_00b82060(&res, &mV114, &delta);
-
-    if (mag2 >= t2 * t2) {
-        if (res.x == gCameraZeroVec.x && res.y == gCameraZeroVec.y && res.z == gCameraZeroVec.z)
-            return;
-
-        float ex = res.x - mV114.x;
-        float ey = res.y - mV114.y;
-        float ez = res.z - mV114.z;
-        float emag = ez * ez + ey * ey + ex * ex;
-        if (emag <= (delta.z * delta.z + delta.y * delta.y + delta.x * delta.x)) {
-            if (planet->SurfaceDistance(&res, &delta) > g_13eb8c8 || mb19C) {
-                mV108.x = res.x;
-                mV108.y = res.y;
-                mV108.z = res.z;
-                mb19C = true;
-                return;
-            }
-        }
+    const float sideAngle = mInterpolateAnchorMultiplier;
+    const float heightAngle = mField25C;
+    const cSPVector3 anchor((const cSPVector3&)mV108);
+    const cSPVector3 ahead = AvatarSum(anchor, AvatarScaled(gCameraForwardAxis, mInitialDistance));
+    const float width = tanf(sideAngle) * mInitialDistance;
+    const cSPVector3 across = AvatarScaled(gCameraRightAxis, width);
+    const cSPVector3 right = AvatarSum(across, ahead);
+    float anchorRadius, aheadRadius, rightRadius, leftRadius;
+    {
+        const cSPVector3 left = AvatarDifference(ahead, across);
+        anchorRadius = planet->GetRadiusAt(&anchor);
+        aheadRadius = planet->GetRadiusAt(&ahead);
+        const float water = ((SP::cPlanetModel*)planet)->GetWaterHeight();
+        if (aheadRadius < water)
+            aheadRadius = water;
+        rightRadius = planet->GetRadiusAt(&right);
+        if (rightRadius < water)
+            rightRadius = water;
+        leftRadius = planet->GetRadiusAt(&left);
+        if (leftRadius < water)
+            leftRadius = water;
     }
-    mb19C = false;
+    // stay above the highest of the four points
+    const float clearance = gGroundClearance;
+    const float radius = Max(Max(anchorRadius, aheadRadius), Max(rightRadius, leftRadius))
+        + tanf(heightAngle) * mInitialDistance + clearance;
+    const float anchorRadiusSquared = AvatarLengthSquared(anchor);
+    const cSPVector3 offset = Minus(anchor, mV114);
+    cSPVector3 ground;
+    planet->FindSurfaceHit(&ground, &mV114, &offset);
+    if (anchorRadiusSquared < radius * radius
+        || ground.x != gCameraZeroVec.x || ground.y != gCameraZeroVec.y || ground.z != gCameraZeroVec.z) {
+        const cSPVector3 groundOffset = Minus(ground, mV114);
+        if (AvatarLengthSquared(groundOffset) < AvatarLengthSquared(offset)
+            && (planet->SurfaceDistance(&ground, &offset) > g_13eb8c8 || mb19C)) {
+            mV108 = ground;
+            mb19C = true;
+            return;
+        }
+        mb19C = false;
+    }
 }
 
 // @ 0x00d263d0
@@ -2971,40 +2942,26 @@ struct Quat_s00d27810 { float x, y, z, w; Quat_s00d27810() {} };
 extern "C" Quat_s00d27810 QuaternionFromFacingAndUp_0069b600(const Vector3& facing, const Vector3& up) throw(...);  // 0x0069b600
 extern "C" Quat_s00d27810 SlerpWrap(const Vector4& a, const Quat_s00d27810& b, float t) throw(...);                                       // 0x005b26f0
 
-struct Vec_s00d27810 {
-    float x, y, z;
-    Vec_s00d27810() {}
-    Vec_s00d27810(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
-inline Vec_s00d27810 Subtract_s00d27810(const Vector3& a, const Vector3& b)
-{
-    Vec_s00d27810 r(b.x, b.y, b.z);
-    r.x = a.x - r.x;
-    r.y = a.y - r.y;
-    r.z = a.z - r.z;
-    return r;
-}
-inline float Dot_s00d27810(const Vector3& a, const Vector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
 struct QuatWords_s00d27810 { uint32_t x, y, z, w; };
 inline void Assign_s00d27810(Vector4& r, const Quat_s00d27810& q) { (QuatWords_s00d27810&)r = (const QuatWords_s00d27810&)q; }
 
 // @ 0x00d27810
 // Turns the camera to look at its target; when smoothing, by no more than this frame's share of the angle.
-void cCamView::FUN_00d27810(bool smooth)
+void cCamView::AimTowardsTarget(bool smooth)
 {
     const float maxTurn = mF1c * gCameraTurnRate;
     Vector3 up;
     RotateAroundAxis(&up, &mF94, &mC70, mF34);
     const bool isSpaceMode = SP::GetCurrentGameMode() == SP::kSpaceMode;
     const Vector3& eye = (mB164 && isSpaceMode) ? mF168 : mF13c;
-    const Vec_s00d27810 difference = Subtract_s00d27810(mF114, eye);
-    const Vector3& toTarget = (const Vector3&)difference;
-    const float scale = 1.0f / sqrtf(toTarget.z * toTarget.z + toTarget.y * toTarget.y + toTarget.x * toTarget.x + 1e-8f);
-    Vector3 facing;
-    facing.x = toTarget.x * scale;
-    facing.y = toTarget.y * scale;
-    facing.z = toTarget.z * scale;
-    const float cosine = Dot_s00d27810(mC70, facing);
+    // starts as the eye position, then becomes the direction from the eye to the target
+    Vector3 facing, toTarget;
+    facing.x = eye.x;
+    facing.y = eye.y;
+    facing.z = eye.z;
+    SetVector(toTarget, Minus(mF114, facing));
+    SetVector(facing, UnitVector(toTarget));
+    const float cosine = DotProduct(mC70, facing);
     const float angle = acosf(SseClamp(cosine, -1.0f, 1.0f));
     if (!mB105 && smooth && !(maxTurn >= fabsf(angle))) {
         const Quat_s00d27810 target = QuaternionFromFacingAndUp_0069b600(facing, up);

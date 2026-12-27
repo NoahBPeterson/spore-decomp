@@ -1794,6 +1794,7 @@ struct MarkerRef : IRef {
 };
 struct IntVec {                                      // eastl::vector<int> at +0x1e4
     int* mpBegin; int* mpEnd; int* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValue(int* pos, const int& v);      // 0x00cd0550 (thiscall, ret 8)
     void push_back(const int& v)
     {
@@ -1882,12 +1883,23 @@ __forceinline void PushCreature(RefVec& list, Entity* e)
     AutoRefCount<Entity> ref(e);
     list.push_back(ref);
 }
-struct TribeSlot {                                     // 0xac-byte slot of the +0xb4c holder
+struct TribeSlot {                                     // what the current goal keeps about the band
     char pad00[4];
     int mState;                                        // +0x04
     char pad08[4];
-    IRef* mObj;                                        // +0x0c
+    uint32_t mAnimIndex;                               // +0x0c
     uint8_t mFlag10;                                   // +0x10
+};
+struct TribeGoal {                                     // 0xac bytes
+    char pad00[0x2c];
+    TribeSlot mSlot;                                   // +0x2c
+    char pad40[0xac - 0x40];
+};
+struct TribeGoalStack {
+    char pad00[0x0c];
+    int mCount;                                        // +0x0c
+    TribeGoal mGoals[1];                               // +0x10
+    TribeGoal& Top() { return mGoals[mCount - 1]; }
 };
 struct Anim {                                          // sub-object at +8 of the +0xb4c holder
     void* Play(int a, uint32_t flags);                 // 0x00bc96a0 (thiscall, ret 8)
@@ -1896,14 +1908,9 @@ struct TribeHolder {                                   // creature +0xb4c
     char pad00[8];
     Anim anim;                                         // +0x08
     char pad0c[0x1d0 - 0x0c];
-    TribeSlot mSlots[1];                               // +0x1d0 (slot i lives at &mSlots[0] + i*0xac - 0x70)
-    int mIndex;                                        // +0x1dc
+    TribeGoalStack mGoals;                             // +0x1d0
     void FUN_00bcb480(OrderNode* n, Creature_s00da_1330* c, void* r, void* fn);   // 0x00bcb480 (ret 0x10)
 };
-__forceinline TribeSlot* TribeSlotAt(TribeHolder* h, int i)
-{
-    return (TribeSlot*)((char*)&h->mSlots[0] + i * 0xac - 0x70);
-}
 struct Creature_s00da_1330 : Entity {
     char padB24[0xb4c - 0xb24];
     TribeHolder* mTribe;                               // +0xb4c
@@ -1911,7 +1918,7 @@ struct Creature_s00da_1330 : Entity {
     uint32_t mFlags;                                   // +0xb58
     uint32_t GetTribe() { return (uint32_t)((SP::cSPCreatureCitizen*)this)->GetTribe(); }
     int FUN_00c22dc0() { return ((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }
-    void FUN_00c0b2f0(int anim, void* obj, int* out) { ((void (__thiscall*)(void*, int, void*, int*))&::FUN_00c0b2f0)(this, anim, obj, out); }
+    void FUN_00c0b2f0(uint32_t anim, uint32_t index, uint32_t* out) { ((void (__thiscall*)(void*, uint32_t, uint32_t, uint32_t*))&::FUN_00c0b2f0)(this, anim, index, out); }
     int InterruptAnimation(int anim, int a, int b) { return ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(anim, a, (char)b); }
 };
 extern "C" Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e) throw(...);             // 0x00c0c380
@@ -5111,115 +5118,112 @@ void IntV::assign(const int* first, const int* last, int)
           + ((int)((const char*)last - mid) >> 2);
 }
 
+inline const uint32_t& MinOf(const uint32_t& a, const uint32_t& b)
+{
+    return b < a ? b : a;
+}
+
+inline TribeGoalStack& GoalsOf(Creature_s00da_1330* citizen)
+{
+    return citizen->mTribe->mGoals;
+}
+
 // @ 0x00da1fc0
+// Messages of the band's music: a beat starts the next move of every player, two messages set the delay and the number of
+// beats, and the last one starts a round, in which a random number of listeners react to a random command.
 bool SocialBand::OnMessage(uint32_t msg, Msg* m)
 {
-    if (msg != 0x41638ca)
-        return false;
-    switch (m->GetType()) {
-    case 0xaceb7ea7: {
-        if (mCount >= mLimit)
-            return false;
-        if (mState04 == 6)
-            return false;
-        mCount++;
-        if (!mFlag58)
-            mTimer = g_reactionTimer;
-        AutoRefCount<Entity>* it = mListA.mpBegin;
-        AutoRefCount<Entity>* end = mListA.mpEnd;
-        while (it != end) {
-            Creature_s00da_1330* e = (Creature_s00da_1330*)it->mpObject;
-            Creature_s00da_1330* c = FUN_00c0c380(e);
-            if (c) {
-                TribeSlot* slot = TribeSlotAt(c->mTribe, c->mTribe->mIndex);
-                int kind = c->FUN_00c22dc0();
-                if (slot->mFlag10 == 0) {
-                    int base = mCount <= 5 ? (int)mCount : 5;
-                    int anim = 0;
-                    switch (kind) {
-                    case 6: anim = base + 0x5508f8cd; break;
-                    case 5: anim = base - 0x0af70712; break;
-                    case 4: anim = base - 0x4af70817; break;
-                    }
-                    if (anim != 0) {
-                        int out;
-                        e->FUN_00c0b2f0(anim, slot->mObj, &out);
-                        slot->mState = e->InterruptAnimation(out, -1, 0);
+    if (msg == 0x41638ca) {
+        switch (m->GetType()) {
+        case 0xaceb7ea7:
+            if (mCount < mLimit && mState04 != 6) {
+                ++mCount;
+                if (!mFlag58)
+                    mTimer = g_reactionTimer;
+                for (AutoRefCount<Entity> *it = mListA.mpBegin, *end = mListA.mpEnd; it != end; ++it) {
+                    Creature_s00da_1330* player = (Creature_s00da_1330*)it->mpObject;
+                    if (Creature_s00da_1330* citizen = FUN_00c0c380(player)) {
+                        TribeSlot* const slot = &GoalsOf(citizen).Top().mSlot;
+                        const int tool = citizen->FUN_00c22dc0();
+                        if (!slot->mFlag10) {
+                            const uint32_t step = MinOf(mCount, 5);
+                            uint32_t anim = 0;
+                            switch (tool) {
+                            case 4: anim = 0xb508f7e9 + step; break;
+                            case 5: anim = 0xf508f8ee + step; break;
+                            case 6: anim = 0x5508f8cd + step; break;
+                            }
+                            if (anim != 0) {
+                                uint32_t animID;
+                                player->FUN_00c0b2f0(anim, slot->mAnimIndex, &animID);
+                                slot->mState = player->InterruptAnimation(animID, -1, 0);
+                            }
+                        }
+                        if (mFlag58)
+                            slot->mFlag10 = 0;
                     }
                 }
-                if (mFlag58)
-                    slot->mFlag10 = 0;
             }
-            ++it;
+            break;
+
+        case 0x79836ba6: {
+            float delay = 0.0f;
+            ((SP::Audio::cEapdMessage*)m)->GetNextFloat(&delay);
+            if (delay > kSmallEpsilon)
+                mDelay = delay;
+            break;
         }
-        return false;
-    }
-    case 0x79836ba6: {
-        float f = 0.0f;
-        ((SP::Audio::cEapdMessage*)m)->GetNextFloat(&f);
-        if (f > kSmallEpsilon)
-            mDelay = f;
-        return false;
-    }
-    case 0xf69ff317: {
-        float f = 0.0f;
-        ((SP::Audio::cEapdMessage*)m)->GetNextFloat(&f);
-        if (f > kSmallEpsilon)
-            mLimit = (uint32_t)(int)f;
-        return false;
-    }
-    case 0xff77507f: {
-        if (mCount >= mLimit)
-            return false;
-        if (mState04 == 6)
-            return false;
-        mFlag58 = 0;
-        void* info = mOwner->mBandInfo;
-        if (!info)
-            return false;
-        char* band = (char*)TribeArchetypeData((unsigned int)info);
-        int n = (int)(mCommands.mpEnd - mCommands.mpBegin);
-        if (n <= 0) {
-            mChosen = 0;
-            mMode = -1;
-            return false;
+
+        case 0xf69ff317: {
+            float limit = 0.0f;
+            ((SP::Audio::cEapdMessage*)m)->GetNextFloat(&limit);
+            if (limit > kSmallEpsilon)
+                mLimit = SseRoundToInt(limit);
+            break;
         }
-        if (mHandle > 1) {
-            ((cUIHints*)FUN_0067cac0())->TriggerHint(0xe807e90c);
-            mHandle = 0;
+
+        case 0xff77507f:
+            if (mCount < mLimit && mState04 != 6) {
+                mFlag58 = 0;
+                if (mOwner->mBandInfo) {
+                    const char* archetype = (const char*)TribeArchetypeData((unsigned int)mOwner->mBandInfo);
+                    if (mCommands.size() > 0) {
+                        if (mHandle > 1) {
+                            ((cUIHints*)FUN_0067cac0())->TriggerHint(0xe807e90c);
+                            mHandle = 0;
+                        }
+                        mFlag51 = 1;
+                        mChosen = SseRoundToInt(SP::RandomInRange(*(const TuningRange*)(archetype + 0x98)));
+
+                        uint32_t effect = 0x9de794a4;
+                        const uint32_t pick = SP::sMathRandom.RandomUint32Uniform(mCommands.size());
+                        switch (mCommands.mpBegin[pick]) {
+                        case 5: mMode = 2; effect = 0xc3933f3f; break;
+                        case 6: mMode = 0; effect = 0x4ea19703; break;
+                        case 7: mMode = 1; effect = 0x9de794a4; break;
+                        }
+
+                        FUN_00e26de0(mListB.mpBegin, mListB.mpEnd, (void*)&FUN_00d9b480);
+                        mChosen = MinOf(mChosen, mListB.mpEnd - mListB.mpBegin);
+                        for (uint32_t i = 0; i < mChosen; ++i) {
+                            Creature_s00da_1330* listener = (Creature_s00da_1330*)mListB.mpBegin[i].mpObject;
+                            TribeSlot* const slot = &GoalsOf(listener).Top().mSlot;
+                            if (slot->mState == 5 || slot->mState == 4)
+                                continue;
+                            slot->mState = 4;
+                            listener->InterruptAnimation(0x61e0675, -1, 0);
+                            ((cSPCreatureBase_s00c1_c9f0*)listener)->FUN_00c1d460(effect, 0x950a2438);
+                            RefToSkin ref(listener);
+                            mSkins.Insert(ref);
+                        }
+                    } else {
+                        mChosen = 0;
+                        mMode = -1;
+                    }
+                }
+            }
+            break;
         }
-        mFlag51 = 1;
-        mChosen = (uint32_t)(int)SP::RandomInRange(*(const TuningRange*)(band + 0x98));
-        uint32_t idx = SP::sMathRandom.RandomUint32Uniform(
-            (uint32_t)(mCommands.mpEnd - mCommands.mpBegin));
-        int cmd = mCommands.mpBegin[idx];
-        uint32_t key = 0x9de794a4;
-        if (cmd == 5) {
-            mMode = 2;
-            key = 0xc3933f3f;
-        } else if (cmd == 6) {
-            mMode = 0;
-            key = 0x4ea19703;
-        } else if (cmd == 7) {
-            mMode = 1;
-        }
-        FUN_00e26de0(mListB.mpBegin, mListB.mpEnd, (void*)&FUN_00d9b480);
-        int cnt = (int)(mListB.mpEnd - mListB.mpBegin);
-        if (mChosen > (uint32_t)cnt)
-            mChosen = (uint32_t)cnt;
-        for (uint32_t i = 0; i < mChosen; ++i) {
-            Creature_s00da_1330* c = (Creature_s00da_1330*)mListB.mpBegin[i].mpObject;
-            TribeSlot* slot = TribeSlotAt(c->mTribe, c->mTribe->mIndex);
-            if (slot->mState == 5 || slot->mState == 4)
-                continue;
-            slot->mState = 4;
-            c->InterruptAnimation(0x61e0675, -1, 0);
-            ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d460(key, 0x950a2438);
-            RefToSkin ref(c);
-            mSkins.Insert(ref);
-        }
-        return false;
-    }
     }
     return false;
 }

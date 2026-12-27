@@ -29,6 +29,11 @@
 #include "cSPQuaternion.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cTerrainEditor.h"
+#include "SPGonzago/EmpireCallees.h"
+#include "SP/cEmpireViews.h"
+#include "SP/cPlayerViews.h"
+#include "SP/SpeciesManagerTypes.h"
 extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
 namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
 namespace SP { class cAchievementsController { public: void AutoTest(unsigned int, int); }; }  // 0x00676e90
@@ -149,8 +154,9 @@ static inline void AddRef2(int* p) {
 struct BioElemSort_010219b0 {
     unsigned int __thiscall SortBanners();                                          // 0x00b8de30
 };
-namespace n00bb3750 { struct StarMgr {
+namespace n00bb3750 { struct GameObj; struct cStarRecord; struct StarMgr {
     void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
+    void FUN_00bb3750(GameObj* p, cStarRecord** out);                      // 0x00bb3750
 }; } using ::n00bb3750::StarMgr;
 namespace n00bb59b0 {
 struct cPlanetRecord_s00bb59b0;
@@ -1204,48 +1210,97 @@ void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
     }
 }
 
+// ---- the callees of InitBackgroundSimulator that no canonical header declares
+struct PAggC_s00a1_6a90 { void SetMethod(int); };                 // 0x00a16a90, sets the star's empire
+struct ObjAE { void FUN_007eaef0(); };                            // 0x007eaef0
+namespace n00bb5d80 { struct cStarRecord; struct cStarManager { void FUN_00bb6700(cStarRecord* rec, int arg2); }; }  // 0x00bb6700
+extern "C" int __fastcall FUN_00bb1340(char* self, int edx_unused, int a4);  // 0x00bb1340
+struct S_004df400 { void* f(); };                                 // 0x004df400
+struct MC_s00bb_9b90 { void f_00bb9b90(const V3_&); };            // 0x00bb9b90
+struct ThiscallStub { void* FUN_00ac10a0(void* id); };            // 0x00ac10a0
+namespace ba5650 { struct PlanetObj { unsigned int AllocID(char); }; }  // 0x00ba6630
+namespace SP { extern "C" void* OnlineSystem() throw(...); }        // 0x0067de90
+namespace SP { cGameNounManager* NounManager(); }                 // 0x00b3d300
+namespace SP { void* __cdecl AnimalSpeciesManager(); }            // 0x00b3d450
+namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+enum { kBackgroundScenarioMode = 0x1654c10 };
+struct SimPlanet { void Func70860(); };                           // 0x00c70860
+
+// The simulator the background manager owns: its reference count lives in the interface at +0x08.
+struct IBackgroundSimulatorRef {
+    virtual void v00();
+    virtual void v04();
+    virtual void AddRef();                                         // +0x08
+    virtual void Release();                                        // +0x0c
+};
+struct BackgroundSimulator {
+    virtual void v00();
+    virtual void Start();                                          // +0x04
+    int mPad04;
+    IBackgroundSimulatorRef mRef;                                  // +0x08
+    void AddRef() { mRef.AddRef(); }
+    void Release() { mRef.Release(); }
+};
+struct SimPlanetList : cPlanetList {
+    void clear() { ((cSpatialVec*)this)->erase((cGameObject**)mpBegin, (cGameObject**)mpEnd); }
+};
+struct BackgroundSimState {
+    int                                   mnElapsedTime;           // +0x00
+    EA::AutoRefCount<cPlanetRefObj>       mActivePlanet;           // +0x04
+    EA::AutoRefCount<cRefCounted>         mActiveStar;             // +0x08
+    EA::AutoRefCount<BackgroundSimulator> mSimulator;              // +0x0c
+    int                                   mnState;                 // +0x10
+    int                                   mnUnused14;              // +0x14
+    int                                   mnEmpireID;              // +0x18
+    cRefCounted*                          mpRequest;               // +0x1c
+    SimPlanetList                         mPlanets;                // +0x20
+};
+static inline BackgroundSimState* SimState() { return (BackgroundSimState*)g_pBackgroundSim; }
+// 0x00bb1340 takes `this` in ecx and one stack argument; its owner declares it as a __fastcall with an unused edx
+struct IStarEmpireOwner { void* EmpireOf(void* pStar); };
+static __forceinline void* EmpireOfStar(void* pStar)
+{
+    union { int (__fastcall* mpFunction)(char*, int, int); void* (IStarEmpireOwner::*mpMethod)(void*); } call;
+    call.mpFunction = &FUN_00bb1340;
+    return (((IStarEmpireOwner*)SP::StarManager())->*call.mpMethod)(pStar);
+}
+
 // @ 0x010221f0
 void InitBackgroundSimulator(void* pStar)
 {
-    cDispatchObject* pSimulator = nullptr;
     void* pMemory = operator new[](0x100, "Simulator", 0, 0, 0, 0);
-    if (pMemory != nullptr)
-        pSimulator = (cDispatchObject*)pMemory;
-    if (pMemory != nullptr)
-        FUN_00d05010((cSPUILayoutManager_s00d04750*)pMemory);
-
-    cSPBackgroundSimManager* pManager = g_pBackgroundSim;
-    cDispatchObject* pOld = pManager->mpCommObject;
-    if (pSimulator != pOld) {
-        if (pSimulator != nullptr)
-            ((cDispatchObject*)((uint8_t*)pSimulator + 8))->CallVoid(0x08);
-        pManager->mpCommObject = pSimulator;
-        if (pOld != nullptr)
-            ((cDispatchObject*)((uint8_t*)pOld + 8))->CallVoid(0x0c);
-    }
-    pManager->mpCommObject->CallVoid(0x04);
+    SimState()->mSimulator = pMemory ? (BackgroundSimulator*)FUN_00d05010((cSPUILayoutManager_s00d04750*)pMemory) : 0;
+    SimState()->mSimulator->Start();
 
     if (!g_bBackgroundSimActive) {
-        if (pManager->mpStar != nullptr) {
-            cDispatchObject* pOldStar = pManager->mpStar;
-            pManager->mpStar = nullptr;
-            pOldStar->CallVoid(0x04);
-        }
-        pManager->mnElapsedTime = 0x3e8;
+        SimState()->mActiveStar = 0;
+        SimState()->mnElapsedTime = 1000;
     }
 
-    void* pWorld = ((cStarManager*)SP::StarManager())->GetActiveStar();
-    ((cDispatchObject*)pStar)->CallVoid(0x00);
-    if (pManager->mpSimulator != nullptr) {
-        cDispatchObject* pOldSim = pManager->mpSimulator;
-        pManager->mpSimulator = nullptr;
-        pOldSim->CallVoid(0x04);
+    ((PAggC_s00a1_6a90*)pStar)->SetMethod(((ba5650::PlanetObj*)SP::StarManager())->AllocID(1));
+    SimState()->mActivePlanet = 0;
+    SimState()->mPlanets.clear();
+    ((ObjAE*)SP::OnlineSystem())->FUN_007eaef0();
+
+    EA::AutoRefCount<cPlanetRefObj> planet;
+    ((n00bb5d80::cStarManager*)SP::StarManager())->FUN_00bb6700((n00bb5d80::cStarRecord*)pStar, (int)&planet);
+    void* pEmpire = EmpireOfStar(pStar);
+    SimState()->mnEmpireID = *(int*)((char*)pEmpire + 0x84);
+    ((cEmpire_s00c3_49e0*)pEmpire)->FUN_00c34e70((Obj_s00c3_49e0*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
+    ((cEmpire*)pEmpire)->SetHomePlanet((cRewardTierOwner*)((PlanetWithRecord*)planet.mpObject)->mpRecord);
+    SimState()->mActivePlanet = planet;
+    ((StarMgr*)SP::StarManager())->FUN_00bb3750((n00bb3750::GameObj*)pStar, (n00bb3750::cStarRecord**)SimState()->mActiveStar.AsPPTypeParam());
+
+    if (SP::GetCurrentGameMode() != SP::kCellMode && SP::GetCurrentGameMode() != kBackgroundScenarioMode) {
+        ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c79fa0((cPlayerInner*)pStar);
+        ((MC_s00bb_9b90*)pStar)->f_00bb9b90(*(const V3_*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
+        if (!((n00bb9950::cStarRecord*)pStar)->GetCitizenSpecies())
+            ((MC_s00bb_9b90*)pStar)->f_00bb9b90(*(const V3_*)((char*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0xfc5a17bc) + 0x504));
+        ((SP::cEmpire_s00c3_2980*)pEmpire)->SetSpecies(((n00bb9950::cStarRecord*)pStar)->GetCitizenSpecies());
+        ((SimPlanet*)planet.mpObject)->Func70860();
+        if (SP::cSPEditorSpeciesManager* pManager = SP::GetSpeciesManagerInstance())
+            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)pManager)->SetAvatarSpecies(*(const EA::ResourceMan::Key*)((S_004df400*)SP::GetSpeciesManagerInstance())->f());
     }
-    pManager->mpStar = (cDispatchObject*)pStar;
-    pManager->mnState = 1;
-    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
-    pManager->mnTimeRemaining = -1;
-    pManager->mnUnused14 = 0;
 }
 
 struct il2c_vc0_s01022460 {

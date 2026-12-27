@@ -170,8 +170,7 @@ struct cSphere {
     int fn254d0();
 public: void f45970();
 };
-struct Spatial { void SetEffectUsesScale(int id, bool usesScale); };
-void __fastcall F8a200(Spatial*, int, int, float);
+struct Spatial { void SetEffectUsesScale(int id, bool usesScale); void SetEffectHeight(int id, float height); };
 struct cCursorMgr_s0080_13c0 { int GetCursor(); };
 struct C_007f54d0 { int Get(); };
 struct C_00b1f9b0 { int* Get(); };
@@ -798,7 +797,7 @@ struct cPropStore {                                  // first argument of the tw
     void          Remove(void* key, int value) { ((Simulator::cSpatialObject*)this)->DestroyEffect((int)key, value); }   // 0x00c8ad30
     void          Set3(void* a, void* b, void* c) { ((Simulator::cSpatialObject*)this)->CreateAndStartEffect(a, (int)b, c); }   // 0x00c8b130
     void          SetMax(void* key, float value) { ((Simulator::cSpatialObject*)this)->F00((int)key, value); }   // 0x00c88a00
-    void          SetA(void* key, float value) { ((void (__thiscall*)(void*, int, float))F8a200)(this, (int)key, value); }   // 0x00c8a200
+    void          SetA(void* key, float value) { ((Spatial*)this)->SetEffectHeight((int)key, value); }   // 0x00c8a200
     void          SetB(void* key, char value) { ((Spatial*)this)->SetEffectUsesScale((int)key, reinterpret_cast<bool&>(value)); }   // 0x00c8a110
 };
 struct cStoreObj {
@@ -884,7 +883,7 @@ typedef void  (__thiscall *FVf_v)(void*);
 typedef void* (__thiscall *FVf_p)(void*);
 typedef void  (__thiscall *FVf_i)(void*, int);
 typedef void  (__thiscall *FVf_iip)(void*, int, int, void*);
-struct S_c8a200 { void f(int a, float b) { ((void (__thiscall*)(void*, int, float))F8a200)(this, a, b); } };
+struct S_c8a200 { void f(int a, float b) { ((Spatial*)this)->SetEffectHeight(a, b); } };
 static void grab(int id, int* field)
 {
     int* em = (int*)SP::EffectsManager();

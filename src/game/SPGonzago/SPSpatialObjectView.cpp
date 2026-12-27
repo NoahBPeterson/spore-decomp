@@ -34,6 +34,8 @@ extern float g_defaultColorB;   // 0x15a89c8
 #include "EA/ResourceMan/Key.h"
 using EA::ResourceMan::Key;
 using SP::cSpatialObject;
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
@@ -104,6 +106,8 @@ struct XformMsg {
     Matrix33 mRotation;                      // +0x14
     XformMsg();                              // 0x00434040
     void SetPosition(const Vector3* p);         // 0x00571d40
+    void SetTranslation(const Vector3& v) { mTranslation = v; mFlags |= 4; ++mModCount; }
+    void SetRotation(const Matrix33& m) { mRotation = m; mFlags |= 2; ++mModCount; }
 };
 struct EffectInfo {
     int32_t mId;                             // +0x00
@@ -548,39 +552,6 @@ typedef unsigned int   u32;
 using Simulator::SpatialEffect;
 using Simulator::tEffectInfo;
 using Simulator::SpatialEffectVector;
-struct Matrix33_s00c8_aa60 {
-    float m0, m1, m2, m3, m4, m5, m6, m7, m8;
-    void CopyFrom(const Matrix33_s00c8_aa60& o) {
-        m0 = o.m0; m1 = o.m1; m2 = o.m2;
-        m3 = o.m3; m4 = o.m4; m5 = o.m5;
-        m6 = o.m6; m7 = o.m7; m8 = o.m8;
-    }
-};
-namespace Simulator {
-struct XformMsg {
-    u16      mFlags;      // +0x00
-    u16      mCount;      // +0x02
-    float    mPosX;       // +0x04
-    float    mPosY;       // +0x08
-    float    mPosZ;       // +0x0c
-    float    mScale;      // +0x10
-    Matrix33_s00c8_aa60 mMatrix;     // +0x14
-};
-}
-struct EffectsMgr {
-virtual void m00();
-virtual void m04();
-virtual void m08();
-virtual void m0c();
-virtual void m10();
-virtual void m14();
-virtual void m18();
-virtual void m1c();
-virtual void m20();
-virtual void m24();
-virtual void m28();
-    virtual char Resolve(void* id, int a, SpatialEffect** out);   // +0x2c
-};
 struct ViewVirtuals {
 virtual void v00();
 virtual void v04();
@@ -593,8 +564,8 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual float* Transform();      // +0x2c  position
-    virtual float* Rotation();       // +0x30  quaternion
+    virtual const Vector3& GetPosition();                                              // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();        // +0x30
 };
 // ---- items of slice s00c8aa60 end
 
@@ -835,104 +806,84 @@ struct EffectVector;
 // @ 0x00c8a910  eastl::vector<tEffectInfo>::insert
 void __fastcall F8a910(EffectVector* v, int, EffectElem* pos, EffectElem* value);
 
+typedef EA::AutoRefCount<cIVisualEffect> EffectRef;
+// tEffectInfo::mpEffect as what it is: a counted reference.
+static inline EffectRef& Effect(tEffectInfo* info) { return (EffectRef&)info->mpEffect; }
+// eastl::vector::erase(position) with the copy loop called out of line.
+static inline tEffectInfo* EraseEffectInfo(SpatialEffectVector& effects, tEffectInfo* position)
+{
+    if (position + 1 < effects.pEnd)
+        FUN_00c88d10(position + 1, effects.pEnd, position);
+    --effects.pEnd;
+    Effect(effects.pEnd).~EffectRef();
+    return position;
+}
+
 // @ 0x00c8aa60
 void Simulator::cSpatialObject::UpdateEffects()
 {
     if (mEffects.pBegin == mEffects.pEnd)
         return;
 
-    float t = FUN_00c88d90((VObj174*)this);
+    const float distance = FUN_00c88d90((VObj174*)this);
+    tEffectInfo* it = mEffects.pBegin;
 
-    if (*(u8*)0x1695244 == 0) {
-        for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {
-            SpatialEffect* e = (SpatialEffect*)it->mpEffect;
-            if (!e) {
-                it = (tEffectInfo*)((char*)it + 0x3c);
+    if (!g_1695244[0]) {
+        while (it != mEffects.pEnd) {
+            if (Effect(it)) {
+                const bool running = Effect(it)->IsRunning();
+                const bool keep = it->mFlag9 || it->mFlagA;
+                if (!running && !keep) {
+                    it = EraseEffectInfo(mEffects, it);
+                    continue;
+                }
+                if (it->mF0c > distance) {
+                    if (it->mFlag8 && !running && keep) {
+                        Effect(it)->Start(cIVisualEffect::kSoftTransition);
+                        it->mFlagA = 0;
+                    }
+                } else if (running) {
+                    Effect(it)->Stop(cIVisualEffect::kSoftTransition);
+                }
+            }
+            ++it;
+        }
+    } else {
+        while (it != mEffects.pEnd) {
+            bool running = false;
+            if (it->mFlag8) {
+                if (it->mF0c > distance) {
+                    // inside the active distance: create and start the effect if it has none yet
+                    if (!Effect(it)) {
+                        if (SP::EffectsManager()->CreateVisualEffect(it->mOwner, 0, Effect(it).AsPPTypeParam())) {
+                            ::XformMsg transform;
+                            transform.SetTranslation(((ViewVirtuals*)this)->GetPosition());
+                            Matrix33 rotation;
+                            SP::Matrix3FromQuaternion(&rotation, ((ViewVirtuals*)this)->GetOrientation());
+                            transform.SetRotation(rotation);
+                            Effect(it)->SetSourceTransform((EA::Swarm::cTransform&)transform);
+                            if (it->mFlag28)
+                                Effect(it)->SetFloatParams(cIVisualEffect::kParamColor, (const float*)&it->mPad2c, 3);
+                            Effect(it)->Start(cIVisualEffect::kSoftTransition);
+                            running = true;
+                        }
+                    } else {
+                        running = Effect(it)->IsRunning();
+                    }
+                } else if (Effect(it)) {
+                    running = Effect(it)->IsRunning();
+                    Effect(it)->Stop(cIVisualEffect::kSoftTransition);
+                    Effect(it).Reset();
+                } else if (!it->mFlag9) {
+                    running = false;
+                }
+            }
+            if (it->mFlag8 && !running) {
+                Effect(it).Reset();
+                it = EraseEffectInfo(mEffects, it);
                 continue;
             }
-            char active = e->e10();
-            bool flag = it->mFlag9 != 0 || it->mFlagA != 0;
-            if (active || flag) {
-                if (it->mF0c <= t) {
-                    if (active)
-                        ((SpatialEffect*)it->mpEffect)->e0c(0);
-                } else if (it->mFlag8 && !active && flag) {
-                    ((SpatialEffect*)it->mpEffect)->e08(0);
-                    it->mFlagA = 0;
-                }
-                it = (tEffectInfo*)((char*)it + 0x3c);
-            } else {
-                if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd)
-                    FUN_00c88d10((char*)it + 0x3c, mEffects.pEnd, it);
-                mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
-                if (mEffects.pEnd->mpEffect)
-                    ((SpatialEffect*)mEffects.pEnd->mpEffect)->e04();
-            }
-        }
-        return;
-    }
-
-    for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {
-        char local = 0;
-        if (!it->mFlag8) {
-            it = (tEffectInfo*)((char*)it + 0x3c);
-            continue;
-        }
-
-        SpatialEffect* e = (SpatialEffect*)it->mpEffect;
-        if (it->mF0c > t) {
-            if (e) {
-                local = e->e10();
-            } else {
-                EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-                if (mgr->Resolve((void*)it->mOwner, 0, (SpatialEffect**)&it->mpEffect)) {
-                    Simulator::XformMsg msg;
-                    ((::XformMsg*)&msg)->XformMsg::XformMsg();
-                    float* pos = ((ViewVirtuals*)this)->Transform();
-                    msg.mPosX = pos[0];
-                    msg.mPosY = pos[1];
-                    msg.mPosZ = pos[2];
-                    msg.mFlags |= 4;
-                    msg.mCount++;
-                    float* quat = ((ViewVirtuals*)this)->Rotation();
-                    Matrix33_s00c8_aa60 mat;
-                    ((float* (__cdecl*)(float*, const float*))SP::Matrix3FromQuaternion)(&mat.m0, quat);
-                    msg.mMatrix.CopyFrom(mat);
-                    msg.mFlags |= 2;
-                    msg.mCount++;
-                    ((SpatialEffect*)it->mpEffect)->e18(&msg);
-                    if (it->mFlag28)
-                        ((SpatialEffect*)it->mpEffect)->e44(5, &it->mI1c, 3);
-                    ((SpatialEffect*)it->mpEffect)->e08(0);
-                    local = 1;
-                }
-            }
-        } else {
-            if (e) {
-                local = e->e10();
-                ((SpatialEffect*)it->mpEffect)->e0c(0);
-                if (it->mpEffect) {
-                    it->mpEffect = 0;
-                    ((SpatialEffect*)e)->e04();
-                }
-            } else if (!it->mFlag9) {
-                local = 0;
-            }
-        }
-
-        if (it->mFlag8 && !local) {
-            SpatialEffect* dead = (SpatialEffect*)it->mpEffect;
-            if (dead) {
-                it->mpEffect = 0;
-                dead->e04();
-            }
-            if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd)
-                FUN_00c88d10((char*)it + 0x3c, mEffects.pEnd, it);
-            mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
-            if (mEffects.pEnd->mpEffect)
-                ((SpatialEffect*)mEffects.pEnd->mpEffect)->e04();
-        } else {
-            it = (tEffectInfo*)((char*)it + 0x3c);
+            ++it;
         }
     }
 }

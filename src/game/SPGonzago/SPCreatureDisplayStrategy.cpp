@@ -14,6 +14,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cString.h"
 #include "SP/SlotMessage.h"
 #include "SP/cSPTimer.h"
+#include "SP/GameMode.h"
+#include "EA/AutoRefCount.h"
 #include "cSPVector2.h"
 #include <new>
 #include <xmmintrin.h>
@@ -49,7 +51,7 @@ void* operator new[](unsigned int size, const char* pName, int flags, unsigned i
 namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }
 extern "C" float g_fHalf;
 using SP::cGameNounManager;
-using SP::cSPUIEventLog;
+#include "SPGonzago/CreatureDisplayCallees.h"
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
     void* FindItem(int);  // 0x00e24c90
 };
@@ -87,6 +89,7 @@ struct PHTable {  // defined in SPAudio/AudioSystem.cpp
 };
 struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
     cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
+    cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
 };
 struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
     char FUN_12d0(void*, float);  // 0x00e012d0
@@ -334,7 +337,7 @@ public:
     void ReloadTuning();
     void AddPosseItem(void* pItem);
     bool OnSelectItem(void* pSelection, struct SelectMessage_00d2c570* pMessage);
-    void Activate(int32_t nMode, int32_t nFlags);
+    void Activate(void* pItem);
 
     uint8_t mPad000[0x04];                      // 0x000
     uint8_t mbField04;                          // 0x004
@@ -529,17 +532,26 @@ struct cRectHashTable {
 }
 namespace SP {
 struct cRoundedQueuePool {
-    uint32_t   mPad00[6];                                    // +0x00 .. +0x17
+    uint32_t   mPad00[2];                                    // +0x00
+    long long* mpBegin;                                      // +0x08
+    uint32_t   mPad0c[3];                                    // +0x0c .. +0x17
     long long* mpEnd;                                        // +0x18
     uint32_t   mPad1c;                                       // +0x1c
     long long* mpCapacity;                                   // +0x20
+    uint32_t   mPad24[2];                                    // +0x24
+
+    bool empty() const { return mpBegin == mpEnd; }
+    long long& front() { return *mpBegin; }
+    __forceinline void pop_front() { ((cPool*)this)->Advance(); }   // 0x00d2c9b0
 };
 }
 namespace SP {
 struct cRoundedQueue {
-    uint32_t         mPad00;                                 // +0x00
+    int               mState;                                // +0x00  0: waiting for an amount, 1: showing one
     cRoundedQueuePool mPool;                                 // +0x04
+    cSPTimer          mTimer;                                // +0x30
     void Append(float value);
+    void Tick(unsigned int tick);
 };
 }
 struct TimerOwner { TimerOwner* Ctor();     void Dtor();
@@ -589,7 +601,6 @@ struct cCreatureDisplayStrategy_s00d2_cea0 {
 
     cCreatureDisplayStrategy_s00d2_cea0* Init();
     void Deactivate();
-    void Tick();
     void UpdateDrama();
     void Destroy();                                          // 0x00d2d3d0
 };
@@ -865,7 +876,6 @@ virtual void v2c();
 class cSub128 {
 public:
     void FUN_00d2d560(float value);              // 0x00d2d560
-    void FUN_00d2d0b0(int tick);                 // 0x00d2d0b0
 };
 struct Vec3;
 class cPlanetModel {
@@ -898,7 +908,6 @@ virtual void v14();
     Matrix3Rows    mMatrix;   // +0x24
 };
 void  VerbTray_Update(float value);                      // 0x00d4a930
-extern "C" void  TextStyleRemove(unsigned int guid, int arg) throw(...);          // 0x00c17350
 void  EA_Locale_SetNumberString(int value, int hi, void* out, unsigned int radix); // 0x00881ae0
 extern "C" double GetCurrentDNA() throw(...);                                   // 0x00d2e350
 extern "C" int   IsHUDHidden() throw(...);                                    // 0x00d2e490
@@ -1836,7 +1845,7 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
             mpEventList->SetActive(0);
     }
 
-    cSPUIEventLog* pEventLog = (cSPUIEventLog*)SP::EventLog();
+    SP::cSPUIEventLog* pEventLog = SP::EventLog();
     if (pEventLog != nullptr)
         pEventLog->SetVisibility(nVisible);
 
@@ -2196,7 +2205,7 @@ bool cCreatureDisplayStrategy::OnSelectItem(void* pSelection, SelectMessage_00d2
 }
 
 // @ 0x00d2c9b0
-void cPool::Advance()
+__declspec(noinline) void cPool::Advance()
 {
     uint8_t* pNext = mpCurrent + 8;
     if (pNext == mpBlockEnd) {
@@ -2271,43 +2280,21 @@ void cAllocPool::Allocate(void** ppValue)
     mpFreeEntry = mpBlock;
 }
 
-// @ 0x00d2cb10
-void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
-{
-    ReloadTuning();
-    GetDefaultAllocator_009512c0();
-    void* pPosse = AllocAligned(0x20c, 4, "UI/Posse", nullptr);
-    ((cSPUIPosse*)pPosse)->PosseCtor();
-
-    void* pItemId = GetItemID(SP::NounManager());
-    void* pValueA = ((COps_s00c0_4590*)((void**)pItemId)[0])->FUN_00c04590();
-    void* pValueB = ((COps_s00c0_4590*)((void**)pItemId)[1])->FUN_00c04590();
-    AddPosseItem(pValueA);
-    AddPosseItem(pValueB);
-
-    AddPosseItem(pValueB);
-
-    cSPUIGlobalUI* pGlobal = (cSPUIGlobalUI*)operator new[](0x68, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
-    ((cSPUIGlobalUI_s00e0_33d0*)pGlobal)->Construct();
-    mpGlobalUI = pGlobal;
-
-    if (nFlags != 0)
-        KillSetiEffects(0xad56080c);
-
-    mbField04 = (uint8_t)nMode;
-}
-
 struct node_00d2bef0;
 struct NounMap { void DoFreeNodes(node_00d2bef0** pBucketArray, unsigned int nBucketCount); };   // SPGonzago/MoreSmallFunctions.cpp
 
+// N virtual functions that are not called here, to reach a vtable slot
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N + 1]); };
+template <> struct VirtualSlots<0> { virtual void slot(char (*)[1]); };
+
 namespace SP {
-// What Deactivate lets go of: counted references to the display's widgets, and the nouns it highlights.
+// What Activate creates and Deactivate lets go of: counted references to the display's widgets, and the nouns it highlights.
 namespace DisplayTeardown_00d2cea0 {
-struct Releasable4 { virtual void v0(); virtual int Release(); virtual void v8(); virtual void Stop(int how); };   // +0x04, +0x0c
+struct Releasable4 { virtual int AddRef(); virtual int Release(); virtual void v8(); virtual void Stop(int how); };   // +0x04, +0x0c
 struct Releasable8 { virtual void v0(); virtual int AddRef(); virtual int Release(); };                               // +0x08
 struct Layout : Releasable8 { void Shutdown() { ((::cSPUILayout*)this)->Shutdown(true); } };   // 0x00811ad0
 struct Rainbow : Releasable4 { void ReleaseResources() { ((::cSPUISocialRainbow_s00e3_3270*)this)->ReleaseResources(); } };   // 0x00e33a00
-struct Panel { virtual ~Panel(); virtual void v4(); virtual void v8(); virtual void Close(); };   // +0x0c
+struct Panel { virtual ~Panel(); virtual void v4(); virtual void Load(const unsigned int* key); virtual void Close(); };   // +0x08, +0x0c
 struct ClosableWidget {
     virtual void w00();
     virtual void w04();
@@ -2341,13 +2328,28 @@ struct ClosableWidget {
     virtual void w74();
     virtual void w78();
     virtual void w7c();
-    virtual void w80();
+    virtual bool Load(const wchar_t* layoutName, unsigned int groupID);       // +0x80
     virtual void w84();
     virtual void Close();                                                     // +0x88
+    virtual void w8c();
+    virtual void SetPlacement(float x, float y, int anchor, int flag);        // +0x90
+    virtual void w94();
+    virtual void w98();
+    virtual void w9c();
+    virtual void wa0();
+    virtual void wa4();
+    virtual void wa8();
+    virtual void wac();
+    virtual void wb0();
+    virtual void wb4();
+    virtual void SetCaptionText(const wchar_t* text);                         // +0xb8
+    virtual void wbc();
+    virtual void SetScale(int scale);                                         // +0xc0
 };
 struct ProgressBar {                                                           // counted at +0x04
     virtual ~ProgressBar();
     int mnRefCount;
+    int AddRef() { return ++mnRefCount; }
     int Release()
     {
         const int count = mnRefCount-- - 1;
@@ -2371,6 +2373,27 @@ struct Ref {
             old->Release();
         }
     }
+    T** AsOutParam()
+    {
+        if (mpObject) {
+            T* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    Ref& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
@@ -2390,10 +2413,14 @@ struct NounMap {                                                               /
     iterator end() { return iterator(mpBucketArray + mnBucketCount); }
     iterator erase(iterator i);                                                // 0x00d2c9f0
     void clear() { ((::NounMap*)this)->DoFreeNodes((::node_00d2bef0**)mpBucketArray, mnBucketCount); mnElementCount = 0; }   // 0x00d2bef0
+    void reset() { ((::PHTable*)this)->FreeBuckets((::PHNode**)mpBucketArray, mnBucketCount); mnElementCount = 0; }           // 0x00a24480
 };
 extern NounMap gDisplayNouns_0169dfe0;                                         // 0x0169dfe0
-struct DisplayHead { virtual void d00(); char mHeader[0x38]; };                 // the class's own part before the handler
-struct Display : DisplayHead, EA::Messaging::IHandler {   // IHandler: +0x3c
+struct WinProc { virtual void p00(); };                                         // EA::UTFWin::IWinProc
+struct ProcWindow : VirtualSlots<64> { virtual void AddWinProc(WinProc* proc); };  // +0x104
+struct EffectsServer : VirtualSlots<10> { virtual bool CreateEffect(unsigned int id, unsigned int group, Releasable4** effect); };   // +0x2c
+struct DisplayHead { virtual void d00(); char mHeader[0x34]; };                 // the class's own part before the window procedure
+struct Display : DisplayHead, WinProc, EA::Messaging::IHandler {   // WinProc: +0x38, IHandler: +0x3c
     char mPad40[8];
     Ref<Releasable4> mpHud;           // +0x48
     Ref<Releasable4> mpHudOwner;      // +0x4c
@@ -2466,23 +2493,177 @@ void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
 }
 }  // namespace SP
 
-// @ 0x00d2d0b0
-namespace SP {
-void cCreatureDisplayStrategy_s00d2_cea0::Tick()
+void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00f473a0
+struct Rainbow_00e330c0 { Rainbow_00e330c0(); };                                                         // 0x00e330c0
+struct cSPUISocialRainbow_s00e3_2580 { unsigned char FUN_00e32de0(); };                                  // 0x00e32de0
+struct SocialGoalRuntime_s00e3_1a10 { void SetActive(); };                                               // 0x00e31a10
+struct cPropertyDoc_s00e2_82d0 { cPropertyDoc_s00e2_82d0* Init(void* layer, unsigned int* windowIDs); };  // 0x00e28a10
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }                                       // 0x0067ddd0
+void FUN_00d49b60(unsigned int winProc);                                                                 // 0x00d49b60
+unsigned int gGlobalUILayoutKey_015829a0[3] = { 0x5ed10964, 0x0510a95b, 0x40464100 };                    // 0x015829a0
+unsigned int gProgressWindowIDs_0147a4a8[5] = { 1, 2, 3, 4, 0 };                                         // 0x0147a4a8
+struct HomeInfoFlags_00d2cb10 { char mPad[0x192]; bool mbHidden; };                                      // +0x192
+
+// @ 0x00d2cb10
+void cCreatureDisplayStrategy::Activate(void* pItem)
 {
-    if (mState == 0) {
-        if (mAllocatorBase == 0)
-            return;
-        ((::cPool*)&mPad04)->Advance();
-        mState = 1;
-        return;
+    using namespace SP::DisplayTeardown_00d2cea0;
+    Display* const self = (Display*)this;
+    ReloadTuning();
+
+    void* posse = AllocAligned(0x20c, 4, "UI/Posse", (EA::Allocator::ICoreAllocator*)((void* (*)())GetDefaultAllocator_009512c0)());
+    self->mpWidget = posse ? (ClosableWidget*)((cSPUIPosse*)posse)->PosseCtor() : 0;
+    if (!self->mpWidget->Load(L"PosseBar", 0x40464100)) {
+        self->mpWidget = 0;
+    } else {
+        SP::cString caption(0xad56080c, 0x937c25e9, L"~Posse");
+        self->mpWidget->SetCaptionText(caption.c_str());
+        self->mpWidget->SetPlacement(0.0f, 250.0f, 0, 0);
+        self->mpWidget->SetScale(0);
+        cItemRange_s00d2aec0* creatures = (cItemRange_s00d2aec0*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+        for (void **it = creatures->mpBegin, **end = creatures->mpEnd; it != end; ++it) {
+            COps_s00c0_4590* creature = (COps_s00c0_4590*)*it;
+            if (!creature->FUN_00c04590() || !((HomeInfoFlags_00d2cb10*)creature->FUN_00c04590())->mbHidden)
+                AddPosseItem(creature);
+        }
     }
-    if (mState == 1) {
-        long long elapsed = mTimer1.GetElapsedTime();
-        if ((uint32_t)(elapsed >> 32) == 0 && (uint32_t)elapsed <= 1000)
-            return;
-        mTimer1.Stop();
-        mState = 0;
+
+    void* globalUI = operator new(0x68, "Simulator", 0, 0, 0, 0);
+    self->mpPanel = globalUI ? (Panel*)((cSPUIGlobalUI_s00e0_33d0*)globalUI)->Construct() : 0;
+    self->mpPanel->Load(gGlobalUILayoutKey_015829a0);
+    const unsigned int windowIDs[5] = { 0x4cab56f, 0x4cab56e, 0x4cab570, 0x4cab571, 0x6455b55 };
+    for (unsigned int i = 0; i < 5; ++i) {
+        ProcWindow* window = (ProcWindow*)((GlobalUI*)self->mpPanel)->FindWindowByID((void*)windowIDs[i]);
+        if (window)
+            window->AddWinProc(self);
+    }
+    FUN_00d49b60((unsigned int)(WinProc*)self);
+    if (!self->mpProgress) {
+        void* layer = ((cUILayeredObject_s0093_b6c0*)self->mpPanel)->GetBuffer();
+        if (layer) {
+            void* bar = operator new(0x38, "Simulator", 0, 0, 0, 0);
+            self->mpProgress = bar ? (ProgressBar*)((cPropertyDoc_s00e2_82d0*)bar)->Init(layer, gProgressWindowIDs_0147a4a8) : 0;
+            ((SP::cSPUINewProgressBar_s00e2_9c80*)(ProgressBar*)self->mpProgress)->Init();
+        }
+    }
+
+    EA::Messaging::IHandler* const handler = self;
+    SP::MessageServer()->AddHandler((EA::Messaging::IHandlerRC*)handler, 0x14051500);
+    gDisplayNouns_0169dfe0.clear();
+    UpdateAfterEditor(pItem);
+
+    void* rainbow = AllocAligned(0x200, 4, "cUISocialRainbow", (EA::Allocator::ICoreAllocator*)((void* (*)())GetDefaultAllocator_009512c0)());
+    self->mpRainbow = (Rainbow*)(rainbow ? new (rainbow) Rainbow_00e330c0() : 0);
+    ((cSPUISocialRainbow_s00e3_2580*)(Rainbow*)self->mpRainbow)->FUN_00e32de0();
+    // the definition is spelled without its argument
+    (((SocialGoalRuntime_s00e3_1a10*)(Rainbow*)self->mpRainbow)->*(void (SocialGoalRuntime_s00e3_1a10::*)(int))&SocialGoalRuntime_s00e3_1a10::SetActive)(0);
+    ((cTimerBarFull_s00d2bac0*)&mTimerBar)->Init();
+    if (SP::cSPUIEventLog* eventLog = SP::EventLog())
+        ((::cSPUIEventLog*)eventLog)->SetVisibility(true);
+    ((EffectsServer*)SP::EffectsManager())->CreateEffect(0x36099acf, 0, self->mpMeter0.AsOutParam());
+    ((EffectsServer*)SP::EffectsManager())->CreateEffect(0xaaa2ac3c, 0, self->mpMeter1.AsOutParam());
+    self->mNouns.reset();
+}
+
+struct cTextStyleManager;
+extern "C" bool __fastcall TextStyleRemove(cTextStyleManager* self, int, unsigned int key, void* arg);   // 0x00c17350
+// Retail calls it as a member function.
+#define CallTextStyleRemove(self, key) ((void (__thiscall*)(void*, unsigned int, unsigned int))&TextStyleRemove)(self, key, 0u)
+extern "C" void* CursorManager_0067caf0() throw(...);                                                    // 0x0067caf0
+bool __fastcall FUN_00678ed0(char* cursor);                                                              // 0x00678ed0
+extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* symbol) throw(...);   // 0x008822e0
+double GetTierBaseHeight(int tier);                                                                      // 0x00d2e410
+double GetTierHeight(int tier);                                                                          // 0x00d2e380
+extern float g_01582e48;                                                                                 // 0x01582e48  5
+extern float g_01582e4c;                                                                                 // 0x01582e4c  10
+float g_01582e50 = 30.0f;                                                                                // 0x01582e50
+struct cKillInfo;
+class cCreatureModeStrategy_s00d3_9360 { public: void OnCreatureEvent(unsigned int eventID, cKillInfo* info); };   // 0x00d39360
+namespace SP { class cCreatureModeStrategy_s00d3_c970 { public: void SignalCreatureEvent(unsigned int eventId); }; }   // 0x00d3cdc0
+struct cCreatureEventInfo {                                  // what OnCreatureEvent takes as a cKillInfo
+    void*      mpVictim;                                     // +0x00
+    void*      mpAttacker;                                   // +0x04
+    int        mField08;                                     // +0x08
+    cSPVector3 mPosition;                                    // +0x0c  left unset by this event
+};
+struct cEffectTextString {                                   // eastl::wstring
+    const wchar_t* mpBegin;
+    const wchar_t* mpEnd;
+    const wchar_t* mpCapacity;
+    uint32_t       mAllocator;
+    cEffectTextString& operator=(const wchar_t* text);       // 0x005c3d90
+};
+struct CheatObject2 {                                        // the reference-counted text an effect is given
+    virtual int AddRef();
+    virtual int Release();
+    const void*       mpVtable04;                            // +0x04
+    int               mRefCount;                             // +0x08
+    cEffectTextString mText;                                 // +0x0c
+    CheatObject2();                                          // 0x0057a6d0
+};
+struct cTextEffect {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void SetParam(int param, void* value);           // +0x4c
+};
+struct cAvatarBrain : VirtualSlots<53> { virtual int GetCurrentBrainLevel(); };   // +0xd8
+
+// @ 0x00d2d0b0
+// Shows the queued amounts of DNA over the avatar one after the other, a second apart.
+namespace SP {
+void cRoundedQueue::Tick(unsigned int)
+{
+    switch (mState) {
+    case 0:
+        if (!mPool.empty() && FUN_00678ed0((char*)CursorManager_0067caf0())) {
+            mTimer.Restart();
+            const __int64 amount = mPool.front();
+            mPool.pop_front();
+            mState = 1;
+            cAvatarBrain* avatar = (cAvatarBrain*)SP::NounManager()->GetAvatar();
+            void* strategy = ((void* (*)())CreatureModeStrategy)();
+            if (GetCurrentGameMode() != 0x1654c10) {
+                ((cCreatureModeStrategy_s00d3_c970*)strategy)->SignalCreatureEvent(0x533535d8);
+                const float dna = (float)GetTierBaseHeight(avatar->GetCurrentBrainLevel());
+                const float needed = (float)GetTierHeight(-1);
+                if (needed > 0.0f && dna >= needed && avatar->GetCurrentBrainLevel() < 4) {
+                    cCreatureEventInfo info;
+                    info.mpVictim = avatar;
+                    info.mpAttacker = 0;
+                    info.mField08 = 0;
+                    ((cCreatureModeStrategy_s00d3_9360*)strategy)->OnCreatureEvent(0x53f0369, (cKillInfo*)&info);
+                }
+            }
+
+            CallTextStyleRemove(avatar, 0x2c4c076);
+            cTextEffect* effect = (cTextEffect*)((cSPCreatureBase_s00c1_c9f0*)avatar)->FUN_00c1d460(0xd7be955c, 0x2c4c076);
+            EA::AutoRefCount<CheatObject2> text(new ("Simulator", 0, 0, 0, 0) CheatObject2());
+            wchar_t symbol[2] = { 0x268b, 0 };               // the DNA sign
+            wchar_t buffer[40];
+            SetMoneyString_008822e0((double)amount, buffer, 40, L"%-F%-p", symbol);
+            text->mText = buffer;
+            effect->SetParam(8, text);
+
+            const float value = (float)amount;
+            if (value > g_01582e50)
+                RecordEvent2(0x5098efbb, GetRecorderState());
+            else if (value > g_01582e4c)
+                RecordEvent2(0x5098efbc, GetRecorderState());
+            else if (value > g_01582e48)
+                RecordEvent2(0x5098efbd, GetRecorderState());
+            else
+                RecordEvent2(0x5098efbe, GetRecorderState());
+        }
+        break;
+    case 1:
+        if (mTimer.GetElapsedTime() > 1000) {
+            mTimer.Stop();
+            mState = 0;
+        }
+        break;
     }
 }
 }  // namespace SP
@@ -2880,7 +3061,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
 
     if (mbDisplayEnabled) {
         mTimerBar.Update(tick, avatar);
-        mSub128.FUN_00d2d0b0(tick);
+        ((SP::cRoundedQueue*)&mSub128)->Tick(tick);
 
         cHintObject* probe = ((cHintProvider*)SP::GameViewManager())->FUN_0034();
         if (probe != 0)
@@ -2906,7 +3087,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
 
     if (newTarget != mpAvatarTarget || hint != mPrevHint || newFlag != mPrevFlag) {
         if (mpAvatarTarget != 0)
-            TextStyleRemove(0x5418c78, 0);
+            CallTextStyleRemove(mpAvatarTarget, 0x5418c78);
 
         if (newTarget != 0) {
             float d = (float)newTarget->mLocomotive.FUN_0074();
