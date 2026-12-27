@@ -43,10 +43,7 @@
 00be88d0  1667  complete; size and call sequence identical (2428 B, 119 calls, same vcall slots); frame/register allocation differs (oldCiv/newCiv home slots swapped, newCiv kept in ebx vs ebp for oldCiv), key-zeroing placement, add/[+4] vs [+0x40]; equiv.py UNSUPPORTED (singleton globals are null in the emulator)
 00be9250  0  other: moved from match/slices/s00be88d0/s00be88d0_g7.cpp
 00bd6eb0 195 nonmatching: switch(amount)+switch(command) rewrite; remaining is loop/register layout; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; verdict WEAK (191 valid, 36.3% coverage)
-00bda2f0  0  other: moved from match/slices/s00bda190/s00bda190.cpp
 00bda3b0  0  other: moved from match/slices/s00bda190/s00bda190.cpp
 00bd9a00  0  other: restored from match/slices/s00bd91e0/s00bd91e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00bd9ed0  0  other: restored from match/slices/s00bd91e0/s00bd91e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bdefa0  0  other: restored from match/slices/s00bdee20/s00bdee20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00be0790  0  other: restored from match/slices/s00bdfd30/s00bdfd30.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00be4400  0  other: restored from match/slices/s00be4000/s00be4000.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

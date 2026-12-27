@@ -23,5 +23,4 @@
 0112b740  0  other: moved from match/slices/s0112adf0/s0112adf0.cpp
 0112c4f0  0  other: moved from match/slices/s0112be40/s0112be40.cpp (no status row in the slice; registerList body kept here)
 0112c5a0  0  migrate: equivalent in match/slices/s0112be40/s0112be40.cpp (byte source 71 vs retail 70); body moved here
-0112d940  0  other: moved from match/slices/s0112ce20/s0112ce20.cpp (no status row in the slice; RemoveTimer body kept here)
 01123710  0  other: restored from match/slices/s01123850/s01123850.cpp; flags: /vc71 /O2 /MD /Gy /TP

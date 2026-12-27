@@ -4,6 +4,7 @@
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ac470@@YIXH@Z  006ac470  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??1RegList@@UAE@XZ  006ac6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??0RegList@@QAE@XZ  006ac770  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?ClearAll@Registry@port_006ac7d0@@QAE_NXZ  006ac7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad010  006ad010  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad030  006ad030  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad050  006ad050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

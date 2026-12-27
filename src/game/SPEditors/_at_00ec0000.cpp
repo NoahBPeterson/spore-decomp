@@ -4201,7 +4201,7 @@ void FUN_00ec8110(evec_s00ec7d00<Pair_s00ec7d00>* v)
     } while (i < 9);
 }
 
-// @ 0x00EC81B0
+// @ 0x00ec81b0
 void FUN_00ec81b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     v->push_back(Pair_s00ec7d00(0, -1));
@@ -4212,7 +4212,7 @@ void FUN_00ec81b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
     }
 }
 
-// @ 0x00EC8270
+// @ 0x00ec8270
 void FUN_00ec8270(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     v->push_back(Pair_s00ec7d00(0, -1));
@@ -4293,7 +4293,7 @@ struct ActionVector_s00ec_86b0 {
         }
     }
 };
-// @ 0x00EC86B0
+// @ 0x00ec86b0
 void FUN_00ec86b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     ActionVector_s00ec_86b0* const out = (ActionVector_s00ec_86b0*)v;
@@ -4304,7 +4304,7 @@ void FUN_00ec86b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
     }
 }
 
-// @ 0x00EC8780
+// @ 0x00ec8780
 void FUN_00ec8780(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     v->push_back(Pair_s00ec7d00(0, -1));

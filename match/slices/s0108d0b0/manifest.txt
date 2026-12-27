@@ -3,7 +3,6 @@ slices/s0108d0b0/s0108d0b0.cpp  ?getContactPoint@hkSimpleConstraintContactMgr@@Q
 slices/s0108d0b0/s0108d0b0.cpp  ?getAllUsedIds@hkDynamicsCpIdMgr@@QBEXAAV?$hkArray@G@@@Z  0108d8a0  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?thunkData9@hkSimpleConstraintContactMgr@@QAEXXZ  0108da30  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?thunkData10@hkSimpleConstraintContactMgr@@QAEXXZ  0108da40  /vc71 /O2 /MD /Gy /TP
-slices/s0108d0b0/s0108d0b0.cpp  ??1hkSimpleConstraintContactMgr@@UAE@XZ  0108da50  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?createContactMgr@Factory@hkSimpleConstraintContactMgr@@UAEPAU2@ABVhkCollidable@@0PBX@Z  0108dab0  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?calcAabb@hkShapePhantom@@UAEXAAVhkAabb@@@Z  0108dc20  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?isOverlappingCollidableAdded@hkAabbPhantom@@UAE?AVhkBool@@PBX@Z  0108de30  /vc71 /O2 /MD /Gy /TP
@@ -15,4 +14,3 @@ slices/s0108d0b0/s0108d0b0.cpp  ?calcAabb@hkAabbPhantom@@UAEAAVhkAabb@@AAV2@@Z  
 slices/s0108d0b0/s0108d0b0.cpp  ?addOverlappingCollidable@hkAabbPhantom@@UAEXPAX@Z  0108dee0  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?hkAabbPhantom_constructFinishLoaded@@YAXPAVhkAabbPhantom@@@Z  0108df90  /vc71 /O2 /MD /Gy /TP
 slices/s0108d0b0/s0108d0b0.cpp  ?setShape@hkShapePhantom@@UAEHPAVhkShape@@@Z  0108dc50  /vc71 /O2 /MD /Gy /TP
-slices/s0108d0b0/s0108d0b0.cpp  ?removeOverlappingCollidable@hkAabbPhantom@@UAEXPAX@Z  0108de70  /vc71 /O2 /MD /Gy /TP
