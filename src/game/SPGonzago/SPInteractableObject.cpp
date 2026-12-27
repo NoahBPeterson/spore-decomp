@@ -355,6 +355,7 @@ bool GetPropertyAsKeyArray(const SP::cPropertyList* list, unsigned int id, int* 
 extern "C" bool GetPropertyAsText(const SP::cPropertyList* list, unsigned int id, SP::cString* text) throw(...);   // 0x006a1360
 namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }   // 0x00f48aa0
 #include "EA/Random/RandomLinearCongruential.h"
+#include "Simulator/cSpatialObject.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -682,36 +683,82 @@ bool cInteractableObject_00c3f9b0::InitFromDefinition(void* pData, int a, int b)
     return false;
 }
 
+struct il2c_vc0_s00c3fe70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc1_s00c3fe70 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c3fe70 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00c3fe70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25();
+};
+struct il2c_vc4_s00c3fe70 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c3fe70
 void cInteractiveOrnament::ShutdownOrnament()
 {
-    IRefCounted* pCounted = (IRefCounted*)((uint8_t*)this + 0xd0);
-    if (*(uint32_t*)((uint8_t*)this + 0xd0) != 0) {
-        *(uint32_t*)((uint8_t*)this + 0xd0) = 0;
-        uint32_t* pState = (uint32_t*)((uint8_t*)this + 0xd0);
-        (void)pState;
-        (void)pCounted;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 208);
+    int t1005 = 0;
+    if (t1003 != t1005) {
+        *(int*)((char*)t1002 + 208) = t1005;
+        int t1006 = *(int*)((char*)t1003 + 64);
+        if (t1006 > 1) {
+            *(int*)((char*)t1003 + 64) = (t1006 - 1);
+        } else {
+            unsigned char t1013 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1003 + 4) >> 31) & (unsigned char)1);
+            ((il2c_vc0_s00c3fe70*)*(int*)t1003)->s92(t1003, (unsigned char)t1013);
+        }
     }
-    if (*(IRefCounted**)((uint8_t*)this + 0xd4) != nullptr) {
-        IRefCounted* pOld = *(IRefCounted**)((uint8_t*)this + 0xd4);
-        *(IRefCounted**)((uint8_t*)this + 0xd4) = nullptr;
-        pOld->Release();
+    int t1020 = *(int*)((char*)t1002 + 212);
+    if (t1020 != t1005) {
+        *(int*)((char*)t1002 + 212) = t1005;
+        ((il2c_vc1_s00c3fe70*)t1020)->s1();
     }
-    if (*(IRefCounted**)((uint8_t*)this + 0x108) != nullptr) {
-        IRefCounted* pOld = *(IRefCounted**)((uint8_t*)this + 0x108);
-        *(IRefCounted**)((uint8_t*)this + 0x108) = nullptr;
-        pOld->Release();
+    int t1026 = *(int*)((char*)t1002 + 264);
+    if (t1026 != t1005) {
+        *(int*)((char*)t1002 + 264) = t1005;
+        ((il2c_vc2_s00c3fe70*)t1026)->s1();
     }
-    if (*(IRefCounted**)((uint8_t*)this + 0x10c) != nullptr) {
-        IRefCounted* pOld = *(IRefCounted**)((uint8_t*)this + 0x10c);
-        *(IRefCounted**)((uint8_t*)this + 0x10c) = nullptr;
-        pOld->Release();
+    int t1032 = *(int*)((char*)t1002 + 268);
+    if (t1032 != t1005) {
+        *(int*)((char*)t1002 + 268) = t1005;
+        ((il2c_vc3_s00c3fe70*)t1032)->s25();
     }
-    if (mpOwner != nullptr) {
-        mpOwner->Release();
-        mpOwner = nullptr;
+    int t1038 = *(int*)((char*)t1002 + 44);
+    if (t1038 != t1005) {
+        *(int*)((char*)t1002 + 44) = t1005;
+        ((il2c_vc4_s00c3fe70*)t1038)->s1();
     }
-    ShutdownMarkerExtras();
+    ((Simulator::cSpatialObject*)(t1002 + 52))->sub_b2e0();
 }
 
 // @ 0x00c3ff10

@@ -759,28 +759,58 @@ struct cAppDtor : cAppIAppBase, cAppHandlerBase, cAppRefCountBase {
 cAppDtor::~cAppDtor()
 {
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { class cICheatManager; }
+namespace SP { SP::cICheatManager * CheatManager(); }
+namespace SP { struct cAppModeInfo; }
+SP::cAppModeInfo * cAppModeInfoAssignRange(SP::cAppModeInfo *, SP::cAppModeInfo *, SP::cAppModeInfo *);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ebc58[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01412580[];
+extern "C" unsigned char g_01412584[];
+extern "C" unsigned char g_01412598[];
+#pragma pack(push, 1)
+struct il2c_bc0_s007d8dc0 { virtual void f();  __forceinline il2c_bc0_s007d8dc0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s007d8dc0 { virtual void f();  __forceinline il2c_bc1_s007d8dc0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s007d8dc0 { virtual void f();  __forceinline il2c_bc2_s007d8dc0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc3_s007d8dc0 { virtual void f();  __forceinline il2c_bc3_s007d8dc0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc4_s007d8dc0 { virtual void f();  __forceinline il2c_bc4_s007d8dc0() {  } };
+#pragma pack(pop)
 // @ 0x007d8dc0
 extern "C" SP::cApp* CreateApp() throw(...)
 {
-    SP::cApp* p = (SP::cApp*)operator new[](0x34, ALLOC_NAME, 0, 0, 0, 0);
-    if (p != 0) {
-        p->mHandlerVtbl = (void**)0x013eb384;
-        p->mRefCount = 0;
-        p->mRefCountVtbl = (void*)0x013ef094;
-        p->mInitialized = false;
-        p->mIAppVtbl = (void**)0x01412598;
-        p->mHandlerVtbl = (void**)0x01412584;
-        p->mRefCountVtbl = (void*)0x01412580;
-        p->mAppModesBegin = 0;
-        p->mAppModesEnd = 0;
-        p->mAppModesCapacity = 0;
-        p->mModeIndex = -1;
-        p->mViewer = 0;
-        p->mMainViewer = 0;
-        return p;
+    int t1001 = 0;
+    int t1003 = (int)operator new[](52, (char const *)g_013ebc58, (int)t1001, (unsigned int)t1001, (char const *)t1001, (int)t1001);
+    if (t1003 != t1001) {
+        ((il2c_bc0_s007d8dc0*)((char*)t1003 + 4))->il2c_bc0_s007d8dc0::il2c_bc0_s007d8dc0();
+        *(int*)((char*)t1003 + 12) = t1001;
+        ((il2c_bc1_s007d8dc0*)((char*)t1003 + 8))->il2c_bc1_s007d8dc0::il2c_bc1_s007d8dc0();
+        *(unsigned char*)((char*)t1003 + 16) = (unsigned char)((unsigned char)t1001);
+        ((il2c_bc2_s007d8dc0*)((char*)t1003 + 0))->il2c_bc2_s007d8dc0::il2c_bc2_s007d8dc0();
+        ((il2c_bc3_s007d8dc0*)((char*)t1003 + 4))->il2c_bc3_s007d8dc0::il2c_bc3_s007d8dc0();
+        ((il2c_bc4_s007d8dc0*)((char*)t1003 + 8))->il2c_bc4_s007d8dc0::il2c_bc4_s007d8dc0();
+        *(int*)((char*)t1003 + 20) = t1001;
+        *(int*)((char*)t1003 + 24) = t1001;
+        *(int*)((char*)t1003 + 28) = t1001;
+        *(int*)((char*)t1003 + 40) = (int)((-1));
+        _ReadWriteBarrier();
+        *(int*)((char*)t1003 + 44) = t1001;
+        *(int*)((char*)t1003 + 48) = t1001;
+        return (SP::cApp*)(t1003);
     }
-    return 0;
+    return (SP::cApp*)(0);
 }
 
 // @ 0x007d8e40

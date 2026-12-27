@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006af5c0@@YGXPAX@Z  006af5c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006af940@@YI_NH@Z  006af940  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Query@CacheQueryIface@@QAEPAXH@Z  006afa90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006afae0@@YIXPAX@Z  006afae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?OpenRecord@CacheOwnerProxy@@QAE_NPAX00@Z  006afb20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006afb60@@YIXPAX@Z  006afb60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

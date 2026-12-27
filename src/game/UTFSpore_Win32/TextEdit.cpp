@@ -2207,26 +2207,38 @@ float EA::UTFWinControls::WinTextEdit::GetVAlignmentOffset()
     }
     return offset;
 }
+namespace EA { namespace UTFWinControls { struct Paragraph; } }
+namespace EA { namespace UTFWinControls { EA::UTFWinControls::Paragraph * ParagraphMoveUninitialized(EA::UTFWinControls::Paragraph const *, EA::UTFWinControls::Paragraph const *, EA::UTFWinControls::Paragraph *); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
 // @ 0x0098bab0
 void EA::UTFWinControls::ParagraphVector::reserve(unsigned n)
 {
-    if (static_cast<unsigned>(mpCap - mpBegin) < n) {
-        Paragraph* mem;
-        if (n == 0) {
-            mem = 0;
+    int t1022;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 24)) {
+        if ((int)n != 0) {
+            int t1015 = (int)n + ((int)n * 2);
+            int t1016 = t1015 + t1015;
+            int t1017 = t1016 + t1016;
+            int t1018 = t1017 + t1017;
+            t1022 = (int)operator new[]((unsigned int)t1018, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
         } else {
-            mem = static_cast<Paragraph*>(operator new[](
-                n * sizeof(Paragraph), "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+            t1022 = 0;
         }
-        ParagraphMoveUninitialized(mpBegin, mpEnd, mem);
-        Paragraph* old = mpBegin;
-        if (old != 0 && *(static_cast<int*>(static_cast<void*>(old)) - 1) != 0)
-            operator delete[](old);
-        mpBegin = mem;
-        mpEnd = mem + (mpEnd - old);
-        mpCap = mem + n;
+        EA::UTFWinControls::ParagraphMoveUninitialized((EA::UTFWinControls::Paragraph const *)((unsigned int)*(int*)t1004), (EA::UTFWinControls::Paragraph const *)((unsigned int)*(int*)((char*)t1004 + 4)), (EA::UTFWinControls::Paragraph *)t1022);
+        int t1028 = *(int*)t1004;
+        if (t1028 != 0) {
+            if (*(int*)((char*)t1028 - 4) != 0) {
+                operator delete[]((void *)t1028);
+            }
+        }
+        int t1040 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 24;
+        *(int*)t1004 = t1022;
+        *(int*)((char*)t1004 + 4) = (t1022 + ((t1040 + (t1040 * 2)) * 8));
+        *(int*)((char*)t1004 + 8) = (t1022 + (((int)n + ((int)n * 2)) * 8));
     }
 }
 

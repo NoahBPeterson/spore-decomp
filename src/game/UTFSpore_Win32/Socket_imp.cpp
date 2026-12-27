@@ -332,13 +332,16 @@ void SocketISocketView::Destroy2()
 // @ 0x0094d360
 unsigned SocketISocketView::QueryInterface(int iid)
 {
-    if (iid == 0x23e12220)
-        return ((unsigned)this - 8) ? (unsigned)this : 0;
-    if (iid == 0x23e12230)
-        return (unsigned)this - 8;
-    if (iid == 0xee3f516e)
-        return ((unsigned)this - 8) ? (unsigned)this : 0;
-    return 0;
+    if ((int)iid != 601956896) {
+        if ((int)iid != 601956912) {
+            if ((int)iid != (-297840274)) {
+                return (unsigned)(0);
+            }
+        } else {
+            return (unsigned)(((int)this + (-8)));
+        }
+    }
+    return (unsigned)(((((int)this + (-8)) != 0) ? (int)this : 0));
 }
 
 struct Blob36 {

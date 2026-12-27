@@ -368,18 +368,17 @@ void Add_GlyphClass(GlyphClass** dstp, GlyphClass* src, uint32 flags, int32 px, 
 // @ 0x008b0230
 void AllocGlyphPointMemory(GlyphClass* g, int32 cap)
 {
-    int32 n = cap + 4;
-    int32* p = (int32*)tsi_FastAllocN(g->mem, n * 0xd, 1);
-    g->x32 = p;
-    p += n;
-    g->y32 = p;
-    p += n;
-    int16* q = (int16*)p;
-    g->xs = q;
-    q += n;
-    g->pointCapacity = cap;
-    g->ys = q;
-    g->flags = (uint8*)(q + n);
+    int t1006 = (int)cap + 4;
+    int t1009 = (int)tsi_FastAllocN((tsiMemObject*)(*(int*)(char*)g), (int32)(t1006 * 13), (int32)1);
+    *(int*)((char*)g + 80) = t1009;
+    int t1012 = t1009 + (t1006 * 4);
+    *(int*)((char*)g + 84) = t1012;
+    int t1013 = t1012 + (t1006 * 4);
+    *(int*)((char*)g + 68) = t1013;
+    int t1014 = t1013 + (t1006 * 2);
+    *(int*)((char*)g + 8) = (int)cap;
+    *(int*)((char*)g + 72) = t1014;
+    *(int*)((char*)g + 76) = (t1014 + (t1006 * 2));
 }
 
 // @ 0x008b0280

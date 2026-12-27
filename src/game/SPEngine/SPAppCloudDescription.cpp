@@ -956,19 +956,32 @@ void cScreenFilterTextureCommand::Execute(EA::ArgScript::cArguments* args)
     if (factor)
         mEffect->mFactor = reinterpret_cast<cArgParser*>(mParser)->ToFloat(*factor);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream *, unsigned short *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream *, unsigned __int64 *, unsigned int, int); } }
 
 // @ 0x007ecc30
 void ScaleVec3Vec(float s, Vec3Vec* v)
 {
-    int32_t count = (int32_t)(v->mpEnd - v->mpBegin);
-    if (count != 0) {
-        __m128 sv = _mm_load_ss(&s);
-        for (int32_t i = 0; i < count; ++i) {
-            Vector3& e = v->mpBegin[i];
-            _mm_store_ss(&e.x, _mm_mul_ss(_mm_load_ss(&e.x), sv));
-            _mm_store_ss(&e.y, _mm_mul_ss(_mm_load_ss(&e.y), sv));
-            _mm_store_ss(&e.z, _mm_mul_ss(_mm_load_ss(&e.z), sv));
-        }
+    float a4 = *(float*)&s;
+    int a8 = (int)v;
+    int & t1002_r = a8;
+    int t1003 = *(int*)(char*)t1002_r;
+    int t1013 = (*(int*)((char*)t1002_r + 4) - t1003) / 12;
+    int t1012 = 0;
+    if (t1013 != 0) {
+        int t1016 = 0;
+        do {
+            *(float*)((char*)t1016 + t1003) = *(float*)((char*)t1016 + t1003) * a4;
+            *(float*)((char*)t1016 + t1003 + 4) = *(float*)((char*)t1016 + t1003 + 4) * a4;
+            *(float*)(char*)(t1016 + t1003 + 8) = *(float*)(char*)(t1016 + t1003 + 8) * a4;
+            t1003 = *(int*)(char*)t1002_r;
+            t1013 = (*(int*)((char*)t1002_r + 4) - t1003) / 12;
+            t1012 = t1012 + 1;
+            t1016 = t1016 + 12;
+        } while ((unsigned int)t1012 < t1013);
     }
 }
 

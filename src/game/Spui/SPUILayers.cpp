@@ -1399,36 +1399,110 @@ cSPUILayerManager* cSPUILayerManager::VectorDtor(uint8_t flags)
     if (flags & 1) operator delete[](this);
     return this;
 }
+struct IRefObject;
+IRefObject ** CopyRefPtrRange(IRefObject **, IRefObject **, IRefObject **);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Elem12;
+Elem12 * MoveBackward12(Elem12 *, Elem12 *, Elem12 *);
+struct LayerEntry;
+LayerEntry * CopyLayerEntryRange(LayerEntry *, LayerEntry *, LayerEntry *);
 
+struct il2c_vc0_s0080efe0 {
+    virtual void s0();
+};
+struct il2c_vc1_s0080efe0 {
+    virtual void s0();
+};
+struct il2c_vc2_s0080efe0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0080efe0 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_0080dec0(...);
+extern "C" void __cdecl FUN_00ac97a0(...);
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0080efe0 {
+    __forceinline void f_s0080efe0() {
+        int t1073;
+        t1073 = (int)(*(int*)((char*)this));
+        if (t1073 != (int)0) {
+            if (t1073 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1073);
+            }
+        }
+    }
+};
 // @ 0x0080efe0
 void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
 {
-    if (mpEnd != mpCap) {
-        IRefObject** end = mpEnd;
-        IRefObject** src = val;
-        if (mpBegin <= pos && pos < end) src = pos + 1;
-        if (end) {
-            IRefObject* obj = end[-1];
-            *end = obj;
-            if (obj) obj->AddRef();
+    int t1078, t1077;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 4);
+    if (t1005 != *(int*)((char*)t1004 + 8)) {
+        int t1009 = (int)val;
+        if ((unsigned int)val >= (unsigned int)pos) {
+            if ((unsigned int)val < t1005) {
+                t1009 = (int)val + 4;
+            }
         }
-        for (IRefObject** p = end - 1; p > pos; --p) p[0] = p[-1];
-        IRefObject* nextVal = *src;
-        IRefObject* oldVal = *pos;
-        if (nextVal != oldVal) {
-            if (nextVal) nextVal->AddRef();
-            *pos = nextVal;
-            if (oldVal) oldVal->Release();
+        if (t1005 != 0) {
+            int t1010 = *(int*)((char*)t1005 - 4);
+            *(int*)t1005 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s0080efe0*)t1010)->s0();
+            }
         }
-        mpEnd += 1;
+        int t1016 = *(int*)((char*)t1004 + 4);
+        FUN_00ac97a0(pos, (unsigned int)(t1016 + (-4)), t1016);
+        int t1021 = *(int*)t1009;
+        int t1022 = *(int*)(char*)pos;
+        if (t1021 != t1022) {
+            if (t1021 != 0) {
+                ((il2c_vc1_s0080efe0*)t1021)->s0();
+            }
+            *(int*)(char*)pos = t1021;
+            if (t1022 != 0) {
+                ((il2c_vc2_s0080efe0*)t1022)->s1();
+            }
+        }
+        *(int*)((char*)t1004 + 4) += 4;
         return;
     }
-    uint32_t n = mpEnd - mpBegin;
-    uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, kAllocNameUI, 0, 0, 0, 0)) : 0;
-    mpBegin = mem;
-    mpEnd = mpBegin;
-    mpCap = mem + nc;
+    int t1040 = (t1005 - *(int*)t1004) >> 2;
+    if ((unsigned int)t1040 > 0) {
+        t1078 = t1040 + t1040;
+    } else {
+        t1078 = 1;
+    }
+    if (t1078 != 0) {
+        int t1042 = t1078 + t1078;
+        int t1043 = t1042 + t1042;
+        t1077 = (int)operator new[]((unsigned int)t1043, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1077 = 0;
+    }
+    int t1049 = *(int*)t1004;
+    int t1054 = (int)CopyRefPtrRange((IRefObject **)t1049, (IRefObject **)pos, (IRefObject **)t1077);
+    FUN_0080dec0(t1049, pos, t1077);
+    if (t1054 != 0) {
+        int t1059 = *(int*)(char*)val;
+        *(int*)t1054 = t1059;
+        if (t1059 != 0) {
+            ((il2c_vc3_s0080efe0*)t1059)->s0();
+        }
+    }
+    int t1066 = t1054 + 4;
+    int t1065 = *(int*)((char*)t1004 + 4);
+    int t1079 = (int)CopyRefPtrRange((IRefObject **)pos, (IRefObject **)t1065, (IRefObject **)t1066);
+    FUN_0080dec0(pos, t1065, t1066);
+    ((il2c_m1_0080efe0*)t1004)->f_s0080efe0();
+    *(int*)t1004 = t1077;
+    *(int*)((char*)t1004 + 4) = t1079;
+    *(int*)((char*)t1004 + 8) = (t1077 + (t1078 * 4));
 }
 
 // @ 0x0080f140

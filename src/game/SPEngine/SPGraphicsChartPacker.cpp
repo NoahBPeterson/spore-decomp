@@ -586,6 +586,8 @@ extern "C" void ChartFillN(ChartIt first, unsigned n, const ChartElem& value) th
     for (; 0 < n; --n, ++cur)
         new (&*cur) ChartElem(value);
 }
+namespace SP { struct cMeshData; }
+namespace SP { int FindEltArrayIndex(SP::cMeshData const *, SP::tMDSemantic, int, SP::tMDDataType, SP::tMDElementClass); }
 
 // @ 0x006de980
 __declspec(noinline) void AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyGreater) throw(...)
@@ -1294,26 +1296,29 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
 // @ 0x006dffc0
 ClusterMap* ClusterMap::Init()
 {
-    void* inlineBuf = (char*)this + 0x30;
-    mFlag = false;
-    mMeshes.mpBegin = 0;
-    mMeshes.mpEnd = 0;
-    mMeshes.mpCapacity = 0;
-    mpVecEnd = inlineBuf;
-    mpVecBegin = inlineBuf;
-    mpInlineAlloc = (char*)this + 0x230;
-    mpVecCap = inlineBuf;
-    mArea = 0.0f;
-    mpListBegin = 0;
-    mpListEnd = 0;
-    mpListCap = 0;
-    mpVec2Begin = 0;
-    mpVec2End = 0;
-    mpVec2Cap = 0;
-    mpVec3Begin = 0;
-    mpVec3End = 0;
-    mpVec3Cap = 0;
-    return this;
+    int t1003 = (int)this;
+    int t1004 = 0;
+    *(unsigned char*)t1003 = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 4) = t1004;
+    char* op1 = (char*)t1003 + 8;
+    *(int*)op1 = t1004;
+    *(int*)(op1 + 4) = t1004;
+    int t1005 = t1003 + 48;
+    *(int*)(op1 + 32) = t1005;
+    *(int*)(op1 + 20) = t1005;
+    *(int*)(op1 + 16) = t1005;
+    *(int*)((char*)t1003 + 32) = (t1005 + 512);
+    *(float*)((char*)t1003 + 560) = (float)(float)0;
+    *(int*)((char*)t1003 + 564) = t1004;
+    *(int*)((char*)t1003 + 568) = t1004;
+    *(int*)((char*)t1003 + 572) = t1004;
+    *(int*)((char*)t1003 + 584) = t1004;
+    *(int*)((char*)t1003 + 588) = t1004;
+    *(int*)((char*)t1003 + 592) = t1004;
+    *(int*)((char*)t1003 + 604) = t1004;
+    *(int*)((char*)t1003 + 608) = t1004;
+    *(int*)((char*)t1003 + 612) = t1004;
+    return (ClusterMap*)t1003;
 }
 
 // Retail takes the cluster on the stack with the chart set in ECX (which it does not use) and returns true.

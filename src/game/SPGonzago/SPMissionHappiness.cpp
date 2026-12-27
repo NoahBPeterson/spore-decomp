@@ -282,27 +282,67 @@ public:
 }
 // ---- items of slice s00c562b0 end
 
+struct il2c_vc0_s00c56760 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41();
+};
+struct il2c_vc1_s00c56760 {
+    virtual int s0();
+};
+struct il2c_vc2_s00c56760 {
+    virtual void s0(); virtual void s1();
+};
+namespace SP { void * GetCommManager(); }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
+struct C_00aeb3e0_s00c56760 { int FUN_00aeb3e0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned char); };
+struct C_00c31bc0_s00c56760 { int FUN_00c31bc0(unsigned int); };
+struct C_00c47a10_s00c56760 { void FUN_00c47a10(); };
 // @ 0x00c56760
 namespace SP {
 void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
 {
-    cSPMission_s00c5_62b0::OnAccept();
-    cPlanet_s00c5_62b0* pTargetPlanet = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet());
-    pTargetPlanet->mPendingEventCount++;
-
-    cEmpire_s00c5_62b0* pOwnerEmpire = ((cEmpire_s00c5_62b0*)((SP::cSPMission*)this)->GetOwnerEmpire());
-    void* pPlayerEmpire = SP::GetPlayerEmpire();
-    if (!pOwnerEmpire)
-        return;
-    if (pOwnerEmpire != pPlayerEmpire && !pOwnerEmpire->FUN_00c31bc0(pPlayerEmpire))
-        return;
-
-    cStarRecordRef* pStarRecord = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpStarRecord;
-    cStarRecordRef* pContextRecord = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpStarRecord;
-    uint32_t empireKey = pOwnerEmpire->mKey;
-    mpCommTarget = ((cCommManager*)SP::GetCommManager())->FUN_00aeb3e0(empireKey, ((cBioElemSort*)pContextRecord)->SortBanners(),
-                                               ((cStarRecordRef_s00ce_6950*)pStarRecord)->GetCommContext(), GetSlotId(),
-                                               0x8b756f4b, 2, this, pOwnerEmpire == pPlayerEmpire);
+    int t1040, t1044, t1048, t1055;
+    int t1003 = (int)this;
+    ((C_00c47a10_s00c56760*)this)->FUN_00c47a10();
+    int t1008 = (int)((SP::cSPMission*)t1003)->GetTargetPlanet();
+    *(unsigned char*)((char*)t1008 + 440) += 1;
+    int t1015 = ((int)((SP::cSPMission*)t1003)->GetOwnerEmpire());
+    int t1016 = (int)SP::GetPlayerEmpire();
+    int t29 = t1016;
+    if (t1015 != 0) {
+        if (t1015 != t1016) {
+            t1016 = (int)((C_00c31bc0_s00c56760*)t1015)->FUN_00c31bc0(t1016);
+            if ((unsigned char)t1016 == (unsigned char)0) {
+                return;
+            }
+        }
+        int t1028 = *(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316);
+        int t1030 = (int)((SP::cSPMission*)t1003)->GetTargetPlanet();
+        int t1033 = *(int*)((char*)t1030 + 316);
+        int t1051 = *(int*)((char*)t1015 + 132);
+        t1016 = (int)((C_00aeb3e0_s00c56760*)(((int)SP::GetCommManager())))->FUN_00aeb3e0(t1051, (unsigned int)((int)((cBioElemSort*)t1033)->SortBanners()), (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1028)->GetCommContext()), (unsigned int)(((il2c_vc0_s00c56760*)t1003)->s41()), (unsigned int)((-1955238069)), 2, t1003, (unsigned char)(((unsigned char)(t1015 == t29))));
+        int t1058 = *(int*)((char*)t1003 + 484);
+        int t1059 = t1016;
+        if (t1059 != t1058) {
+            if (t1059 != 0) {
+                t1016 = (int)((il2c_vc1_s00c56760*)t1059)->s0();
+            }
+            *(int*)((char*)t1003 + 484) = t1059;
+            if (t1058 != 0) {
+                ((il2c_vc2_s00c56760*)t1058)->s1();
+                return;
+            }
+        }
+    }
 }
 }  // namespace SP
 

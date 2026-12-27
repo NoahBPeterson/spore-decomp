@@ -786,103 +786,115 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
 // the message words are copied bit for bit (retail uses integer moves, not x87 loads)
 static inline unsigned int& Bits(float& f) { return *(unsigned int*)&f; }
 
+extern "C" unsigned char g_016389d0[];
 // @ 0x007db950
 bool cSmoothCameraController::HandleMessage(int msg, void* data)
 {
-    // retail addresses the object from the IHandlerRC subobject, which sits 4 bytes into the class
-    cSmoothCameraController* self = (cSmoothCameraController*)((char*)this - 4);
-    unsigned int* p = (unsigned int*)data;
-    switch ((unsigned int)msg) {
-    case 0x101b534:                                   // subject target
-        Bits(self->mBufferedSubjectPosition.mTarget.x) = p[0];
-        Bits(self->mBufferedSubjectPosition.mTarget.y) = p[1];
-        Bits(self->mBufferedSubjectPosition.mTarget.z) = p[2];
+    float t1034;
+    float t1050;
+    float t1053;
+    float t1062;
+    float t1068;
+    float t1071;
+    switch ((unsigned int)((int)(msg))) {
+      case 16889153:
+        *(int*)((char*)this + 276) = *(int*)(char*)data;
+        *(int*)((char*)this + 280) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 284) = *(int*)((char*)data + 8);
+        *(unsigned char*)g_016389d0 = 1;
         return false;
-    case 0x101b537:                                   // subject current + target
-        Bits(self->mBufferedSubjectPosition.mCurrent.x) = p[0];
-        Bits(self->mBufferedSubjectPosition.mCurrent.y) = p[1];
-        Bits(self->mBufferedSubjectPosition.mCurrent.z) = p[2];
-        Bits(self->mBufferedSubjectPosition.mTarget.x) = p[0];
-        Bits(self->mBufferedSubjectPosition.mTarget.y) = p[1];
-        Bits(self->mBufferedSubjectPosition.mTarget.z) = p[2];
+      case 16889143:
+        *(int*)((char*)this + 244) = *(int*)(char*)data;
+        *(int*)((char*)this + 248) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 252) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 256) = *(int*)(char*)data;
+        *(int*)((char*)this + 260) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 264) = *(int*)((char*)data + 8);
         return false;
-    case 0x101b541:                                   // look-at current
-        Bits(self->mBufferedLookAtPosition.mCurrent.x) = p[0];
-        Bits(self->mBufferedLookAtPosition.mCurrent.y) = p[1];
-        Bits(self->mBufferedLookAtPosition.mCurrent.z) = p[2];
-        g_cameraDebug = 1;
+      case 16889140:
+        *(int*)((char*)this + 256) = *(int*)(char*)data;
+        *(int*)((char*)this + 260) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 264) = *(int*)((char*)data + 8);
         return false;
-    case 0x101b542:                                   // look-at current + target
-        Bits(self->mBufferedLookAtPosition.mCurrent.x) = p[0];
-        Bits(self->mBufferedLookAtPosition.mCurrent.y) = p[1];
-        Bits(self->mBufferedLookAtPosition.mCurrent.z) = p[2];
-        Bits(self->mBufferedLookAtPosition.mTarget.x) = p[0];
-        Bits(self->mBufferedLookAtPosition.mTarget.y) = p[1];
-        Bits(self->mBufferedLookAtPosition.mTarget.z) = p[2];
-        g_cameraDebug = 1;
+      case 16889154:
+        *(int*)((char*)this + 276) = *(int*)(char*)data;
+        *(int*)((char*)this + 280) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 284) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 288) = *(int*)(char*)data;
+        *(int*)((char*)this + 292) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 296) = *(int*)((char*)data + 8);
+        *(unsigned char*)g_016389d0 = 1;
         return false;
-    case 0x101b543:
-    case 0x101d576:                                   // relative orientation target (4 words)
-        Bits(self->mRelativeOrientation.mTarget.x) = p[0];
-        Bits(self->mRelativeOrientation.mTarget.y) = p[1];
-        Bits(self->mRelativeOrientation.mTarget.z) = p[2];
-        Bits(self->mRelativeOrientation.mTarget.w) = p[3];
+      case 16897223:
+        *(float*)&mCurrentZoomLevel = (float)(*(float*)(char*)data);
         return false;
-    case 0x101d445: {                                 // continuous zoom distance + buffered distance along curve
-        float v = *(float*)data;
-        self->mContinuousZoomDistance = v;
-        self->mBufferedDistanceAlongCurve.mCurrent = v;
+      case 16897093:
+        t1034 = *(float*)(char*)data;
+        *(float*)&mCurrentZoomLevel = (float)t1034;
+        *(float*)((char*)this + 164) = (float)t1034;
         return false;
-    }
-    case 0x101d4c7:
-        self->mContinuousZoomDistance = *(float*)data;
+      case 16897311:
+        *(int*)((char*)this + 400) = *(int*)(char*)data;
+        *(int*)((char*)this + 404) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 408) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 412) = *(int*)((char*)data + 12);
+        *(int*)((char*)this + 384) = *(int*)(char*)data;
+        *(int*)((char*)this + 388) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 392) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 396) = *(int*)((char*)data + 12);
         return false;
-    case 0x101d51f:                                   // relative orientation target + current
-        Bits(self->mRelativeOrientation.mTarget.x) = p[0];
-        Bits(self->mRelativeOrientation.mTarget.y) = p[1];
-        Bits(self->mRelativeOrientation.mTarget.z) = p[2];
-        Bits(self->mRelativeOrientation.mTarget.w) = p[3];
-        Bits(self->mRelativeOrientation.mCurrent.x) = p[0];
-        Bits(self->mRelativeOrientation.mCurrent.y) = p[1];
-        Bits(self->mRelativeOrientation.mCurrent.z) = p[2];
-        Bits(self->mRelativeOrientation.mCurrent.w) = p[3];
-        return false;
-    case 0x109d1af:
-        if (*(float*)data > 0.0f) self->mBufferedFarClip.mTarget = *(float*)data;
-        return false;
-    case 0x109d574:
-        if (*(float*)data > 0.0f) self->mBufferedFOV.mTarget = *(float*)data;
-        return false;
-    case 0x109d5aa:
-        if (*(float*)data > 0.0f) self->mBufferedNearClip.mTarget = *(float*)data;
-        return false;
-    case 0x109d352: {
-        if (*(float*)data > 0.0f) {
-            float v = *(float*)data;
-            self->mBufferedFOV.mCurrent = v;
-            self->mBufferedFOV.mTarget = v;
+      case 17420714:
+        t1050 = *(float*)(char*)data;
+        if (!(t1050 > (float)(0.0f))) {
+            break;
         }
+        *(float*)((char*)this + 184) = (float)t1050;
         return false;
-    }
-    case 0x109d372: {
-        if (*(float*)data > 0.0f) {
-            float v = *(float*)data;
-            self->mBufferedNearClip.mTarget = v;
-            self->mBufferedNearClip.mCurrent = v;
+      case 17420660:
+        t1053 = *(float*)(char*)data;
+        if (!(t1053 > (float)(0.0f))) {
+            break;
         }
+        *(float*)((char*)this + 216) = (float)t1053;
         return false;
-    }
-    case 0x109d375: {
-        if (*(float*)data > 0.0f) {
-            float v = *(float*)data;
-            self->mBufferedFarClip.mTarget = v;
-            self->mBufferedFarClip.mCurrent = v;
+      case 16889155:
+      case 16897398:
+        *(int*)((char*)this + 400) = *(int*)(char*)data;
+        *(int*)((char*)this + 404) = *(int*)((char*)data + 4);
+        *(int*)((char*)this + 408) = *(int*)((char*)data + 8);
+        *(int*)((char*)this + 412) = *(int*)((char*)data + 12);
+        return false;
+      case 17420719:
+        t1062 = *(float*)(char*)data;
+        if (!(t1062 > (float)(0.0f))) {
+            break;
         }
+        *(float*)((char*)this + 200) = (float)t1062;
         return false;
-    }
-    default:
+      case 17421173:
+        t1068 = *(float*)(char*)data;
+        if (!(t1068 > (float)(0.0f))) {
+            break;
+        }
+        *(float*)((char*)this + 200) = (float)t1068;
+        *(float*)((char*)this + 196) = (float)t1068;
         return false;
+      case 17421170:
+        t1071 = *(float*)(char*)data;
+        if (!(t1071 > (float)(0.0f))) {
+            break;
+        }
+        *(float*)((char*)this + 184) = (float)t1071;
+        *(float*)((char*)this + 180) = (float)t1071;
+        return false;
+      case 17421138:
+        float t1074 = *(float*)(char*)data;
+        if (t1074 > (float)(0.0f)) {
+            *(float*)((char*)this + 212) = (float)t1074;
+            *(float*)((char*)this + 216) = (float)t1074;
+        }
     }
+    return false;
 }
 
 // @ 0x007dd070

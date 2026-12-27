@@ -554,24 +554,30 @@ struct C_008100c0 { char pad[0x14]; char* field; char* Get(); };
 #pragma pack(pop)
 char* C_008100c0::Get() { return field + 0x64; }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_014181c0[];
+extern "C" unsigned char g_014181d8[];
+struct C_00999080_s008100d0 { void FUN_00999080(); };
 // @ 0x008100d0
 void *__thiscall LayoutCollectionHelper::ConstructCollection()
 {
-    __assume(this != 0);
-    volatile LayoutCollectionVptrs *vptrs = reinterpret_cast<volatile LayoutCollectionVptrs *>(this);
-    SerCollectionOps *ser = static_cast<SerCollectionOps *>(static_cast<SerCollection *>(this));
-    vptrs->vtblPrimary = &g_13ec458;
-    mRefCount = 0;
-    ser->ConstructSer();
-    vptrs->vtblPrimary = &vtbl_cSPUILayoutObjectCollection;
-    vptrs->vtblSerCollection = &vtbl_cSPUILayoutObjectCollection_SerCollection;
-    mpParent.mpObject = 0;
-    mbShuttingDown = false;
-    mpReloadLayoutContext = 0;
-    mpReloadCallback = 0;
-    mpReloadCallbackContext = 0;
-    mbVisible = true;
-    return this;
+    int t1003 = (int)this;
+    int t1005 = t1003 + 8;
+    *(int*)t1003 = (int)g_013ec458;
+    *(int*)((char*)t1003 + 4) = 0;
+    ((C_00999080_s008100d0*)t1005)->FUN_00999080();
+    *(int*)t1003 = (int)g_014181d8;
+    *(int*)t1005 = (int)g_014181c0;
+    *(int*)((char*)t1003 + 136) = 0;
+    _ReadWriteBarrier();
+    *(unsigned char*)((char*)t1003 + 141) = (unsigned char)(0);
+    *(int*)((char*)t1003 + 144) = 0;
+    *(int*)((char*)t1003 + 148) = 0;
+    *(int*)((char*)t1003 + 152) = 0;
+    *(unsigned char*)((char*)t1003 + 140) = 1;
+    return (void *)t1003;
 }
 
 // @ 0x00810140

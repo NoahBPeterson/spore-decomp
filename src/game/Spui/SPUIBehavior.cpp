@@ -1401,13 +1401,12 @@ uint32_t EventBaseObj::GetEventMask()
 // @ 0x007fa180
 void* EventBaseObj::AsInterface(int id)
 {
-  void* r;
-  if (id == kIID_IWinProc) {
-    r = this ? &mBehaviorEventBase : 0;
-  } else {
-    r = WinProcObj::AsInterface(id);
-  }
-  return r;
+    switch (id) {
+    case 788569552:
+        L5c0002:;
+        return (void*)(((int)this != 0 ? (int)this + 24 : 0));
+    }
+    return (void*)(((int)((WinProcObj*)this)->AsInterface((int)id)));
 }
 
 // @ 0x007fa1d0

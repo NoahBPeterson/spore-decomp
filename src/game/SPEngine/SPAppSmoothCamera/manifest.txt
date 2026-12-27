@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?Init@cSmoothCameraController@@UAE_NPAVcICameraManager@SP@@@Z  007db920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?HandleMessage@cSmoothCameraController@@QAE_NHPAX@Z  007db950  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?OnKeyDown@cSmoothCameraController@@UAE_NII@Z  007dbc30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetFocus@cSmoothCameraController@@UAEX_N@Z  007dbcb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetZoomDuration@cSmoothCameraController@@UAEXI@Z  007dbd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

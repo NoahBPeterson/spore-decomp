@@ -21,26 +21,37 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 extern Vector3 gStimulusDefaultVec;
 extern void (*g_0168B54C)(void*);   // 0x0168b54c  stimulus-set callback
 
+struct il2c_vc0_s00bc9700 {
+    virtual void s0();
+};
+struct il2c_vc1_s00bc9700 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_0168b54c[];
 // @ 0x00bc9700
 void Stimuli::SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, StimulusTarget* obj)
 {
-	StimulusTarget* newObj = obj;
-	mMask0 |= a;
-	mMask1 |= b;
-	s->id = a;
-	s->mask = b;
-	s->duration = c;
-	StimulusTarget* old = s->object;
-	if (newObj != old)
-	{
-		if (newObj)
-			newObj->AddRef();
-		s->object = newObj;
-		if (old)
-			old->Release();
-	}
-	if (g_0168B54C)
-		g_0168B54C(s);
+    mMask0 |= (int)a;
+    mMask1 |= (int)b;
+    int t1007 = (int)s;
+    *(int*)t1007 = (int)a;
+    *(int*)((char*)t1007 + 4) = (int)b;
+    *(float*)((char*)t1007 + 8) = (float)(float)c;
+    int* lq1 = (int*)((char*)t1007 + 44);
+    int t1009 = *lq1;
+    if ((int)obj != t1009) {
+        if ((int)obj != 0) {
+            ((il2c_vc0_s00bc9700*)obj)->s0();
+        }
+        *(int*)((char*)t1007 + 44) = (int)obj;
+        if (t1009 != 0) {
+            ((il2c_vc1_s00bc9700*)t1009)->s1();
+        }
+    }
+    int t1022 = (int)(*(int*)g_0168b54c);
+    if (t1022 != 0) {
+        t1022 = (int)((int (__cdecl*)(int))(t1022))(t1007);
+    }
 }
 
 // @ 0x00bc9770

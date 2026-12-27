@@ -259,30 +259,41 @@ bool PFRecordReadIstream::SetPosition(int delta, int mode)
     return false;
 }
 
+struct il2c_vc0_s008dcb70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
 // @ 0x008dcb70
 int PFRecordReadIstream::Read(void* buf, int len)
 {
-    PFRecordReadImpl* outer = OuterFromIStream(this);
-    if (outer->mnAccessFlags == 0)
-        return -1;
-    ((PFRecordRead*)outer)->EnsureLoaded();
-    if (outer->mStreamFlags != 0)
-        return static_cast<int>(outer->mStreamMemory.Read(buf, static_cast<unsigned int>(len)));
-    int n = -1;
-    if (outer->mnAccessFlags != 0) {
-        unsigned pos = outer->mnPosition;
-        unsigned size = outer->mnSize;
-        if (size < pos + static_cast<unsigned>(len) || pos + static_cast<unsigned>(len) < pos)
-            n = static_cast<int>(size - pos);
-        else
-            n = len;
-        if (n != 0) {
-            if (!((PFRecordRead*)outer)->ReadSpan(buf, pos, static_cast<unsigned>(n)))
-                n = 0;
+    if (*(int*)((char*)this - 4) != 0) {
+        int t1004 = (int)this + (-32);
+        ((PFRecordRead*)t1004)->EnsureLoaded();
+        if ((unsigned char)*(volatile unsigned char*)((char*)this + 72) == 0) {
+            int t1011 = (-1);
+            if (*(int*)((char*)this - 4) != 0) {
+                int t1012 = *(int*)((char*)this + 64);
+                t1011 = (int)len;
+                int t1013 = *(int*)((char*)this + 68);
+                int t1014 = t1012 + t1011;
+                if ((unsigned int)t1014 > (unsigned int)t1013 || (unsigned int)t1014 < t1012) {
+                    t1011 = (t1013 - t1012);
+                }
+                if (t1011 != 0) {
+                    int t1018 = (int)((PFRecordRead*)t1004)->ReadSpan((void *)buf, (unsigned int)t1012, (unsigned int)t1011);
+                    if ((unsigned char)t1018 == (unsigned char)0) {
+                        t1011 = 0;
+                    }
+                }
+                *(int*)((char*)this + 64) += t1011;
+            }
+            return t1011;
         }
-        outer->mnPosition += n;
+        return ((int)((il2c_vc0_s008dcb70*)(((int)this + 12)))->s12((int)buf, (int)len));
     }
-    return n;
+    return (-1);
 }
 
 void PFRecordWriteOps::DeleteTempFile()

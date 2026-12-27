@@ -4,6 +4,7 @@
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadInt32@IO@EA@@YA_NPAVIStream@12@PAHIH@Z  0093a780  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadUint64@IO@EA@@YA_NPAVIStream@12@PA_KIH@Z  0093a800  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?HasRoom@IO@EA@@YA_NPAVIStream@12@HH@Z  0093a890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadLine@IO@EA@@YAIPAVIStream@12@PADI@Z  0093a8b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?StreamWrite@IO@EA@@YA_NPAVIStream@12@PBXI@Z  0093a9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?WriteUint16@IO@EA@@YA_NPAVIStream@12@PBGIH@Z  0093a9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?WriteUint64@IO@EA@@YA_NPAVIStream@12@PB_KIH@Z  0093ab10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

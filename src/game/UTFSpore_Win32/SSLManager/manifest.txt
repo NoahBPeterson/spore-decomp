@@ -14,6 +14,7 @@
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSL_Realloc@SSL@EA@@YAPAXPAXI@Z  0094f1c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?Release@SSLFileStream@SSL@EA@@UAEHXZ  0094f260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?DynLockDestroy@@YAXPAVMutex@Thread@EA@@@Z  0094f850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?GetSession@SSLManager@SSL@EA@@QAEPAXPBD_N@Z  0094f870  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSLManager_Shutdown@@YI_NPAVSSLManager@SSL@EA@@@Z  0094fcc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  _BIO_ctrl  01177260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?PEM_read_bio_DHparams@@YAXPAX000@Z  0117b210  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
