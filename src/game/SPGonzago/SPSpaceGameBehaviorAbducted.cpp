@@ -531,16 +531,11 @@ extern uint DAT_016df328;
 float g_016ded38 = 0.0f;              // 0x016ded38  default event origin, x
 float g_016ded3c = 0.0f;              // 0x016ded3c  default event origin, y
 float g_016ded40 = 0.0f;              // 0x016ded40  default event origin, z
-extern const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
+static const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
 extern const float g_013ec4b4 = 0.9f;        // 0x013ec4b4  0.9f
 static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
-struct cPlanetModel {
-    Vector3* DirectionToSurfacePosition(Vector3* out, void* value);   // 0x00b815a0
-    Vector3* FUN_00b81630(Vector3* out, void* value);                 // 0x00b81630 DirectionToSurfaceOrWaterPosition
-    float  F7E430(void* value, char flag);                        // 0x00b7e430
-};
 // The parts of the abducted agents that TeardownAgent uses; slot comments are vtable offsets.
 struct LocomotivePart {
     virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c(); virtual void slot10(); virtual void slot14();
@@ -945,9 +940,9 @@ void cInteraction::TeardownAgent(AgentFilterRange range)
         ((LocomotivePart*)plant)->ClearLocomotion();
 
         // put it down on the ground below it
-        Vector3 surfacePos;
-        ((LocomotivePart*)plant)->SetPosition(((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(
-            &surfacePos, (void*)((LocomotivePart*)plant)->GetPosition()));
+        LocomotivePart* __restrict loco = plant;     // compiler hint: retail keeps the vtable across the two calls
+        loco->SetPosition((const Vector3*)&SP::PlanetModel()->DirectionToSurfacePosition(
+            *(const cSPVector3*)((LocomotivePart*)plant)->GetPosition()));
         plant->mSurfaceCode = 0;
         {
             AgentLocomotionRequest request;
@@ -969,10 +964,10 @@ void cInteraction::TeardownAgent(AgentFilterRange range)
         ((BehaviorManagerPart*)SP::BehaviorManager())->Remove(artifact);
         ((LocomotivePart*)artifact)->ClearLocomotion();
 
-        Vector3 surfacePos;
-        ((LocomotivePart*)artifact)->SetPosition(((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(
-            &surfacePos, (void*)((LocomotivePart*)artifact)->GetPosition()));
-        if (((cPlanetModel*)SP::PlanetModel())->F7E430((void*)((LocomotivePart*)artifact)->GetPosition(), 1) > 0.0f)
+        LocomotivePart* __restrict loco = artifact;
+        loco->SetPosition((const Vector3*)&SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(
+            *(const cSPVector3*)((LocomotivePart*)artifact)->GetPosition()));
+        if (SP::PlanetModel()->GetWaterDepth(*(const cSPVector3*)((LocomotivePart*)artifact)->GetPosition(), true) > 0.0f)
             artifact->mSurfaceCode = 6;
         else
             artifact->mSurfaceCode = 0;
