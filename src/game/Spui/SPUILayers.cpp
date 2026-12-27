@@ -1505,28 +1505,110 @@ void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
     *(int*)((char*)t1004 + 8) = (t1077 + (t1078 * 4));
 }
 
+struct il2c_vc0_s0080f140 {
+    virtual void s0();
+};
+struct il2c_vc1_s0080f140 {
+    virtual void s0();
+};
+struct il2c_vc2_s0080f140 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0080f140 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_00760b10(...);
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0080f140 {
+    __forceinline void f_s0080f140() {
+        int t1088;
+        t1088 = (int)(*(int*)((char*)this));
+        if (t1088 != (int)0) {
+            if (t1088 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1088);
+            }
+        }
+    }
+};
 // @ 0x0080f140
 void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
 {
-    if (mpEnd != mpCap) {
-        LayerEntry* end = mpEnd;
-        LayerEntry* src = val;
-        if (mpBegin <= pos && pos < end) src = pos + 1;
-        if (end) {
-            SP::cILayer* obj = end[-1].mpObj;
-            end->mpObj = obj;
-            if (obj) obj->AddRef();
-            end->mParamA = end[-1].mParamA;
-            end->mParamB = end[-1].mParamB;
+    int t1093, t1094;
+    int t1004 = (int)this;
+    int t1006 = *(int*)((char*)t1004 + 4);
+    if (t1006 != *(int*)((char*)t1004 + 8)) {
+        int pa8 = (int)val;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1006) {
+                pa8 = (int)(pa8 + 12);
+            }
         }
-        (void)src;
-        mpEnd += 1;
+        if (t1006 != 0) {
+            char* il2c_t0 = (char*)t1006 - 12;
+            int t1010 = *(int*)il2c_t0;
+            *(int*)t1006 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s0080f140*)t1010)->s0();
+            }
+            *(int*)((char*)t1006 + 4) = (int)(((int)(*(int*)(il2c_t0 + 4))));
+            char* op1 = il2c_t0 + 8;
+            *(int*)((char*)t1006 + 8) = (int)(((int)(*(int*)op1)));
+        }
+        int t1018 = *(int*)((char*)t1004 + 4);
+        MoveBackward12((Elem12 *)pos, (Elem12 *)(t1018 + (-12)), (Elem12 *)t1018);
+        int t1024 = *(int*)pa8;
+        int t1025 = *(int*)(char*)pos;
+        if (t1024 != t1025) {
+            if (t1024 != 0) {
+                ((il2c_vc1_s0080f140*)t1024)->s0();
+            }
+            *(int*)(char*)pos = t1024;
+            if (t1025 != 0) {
+                ((il2c_vc2_s0080f140*)t1025)->s1();
+            }
+        }
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)t1004 + 4) += 12;
         return;
     }
-    uint32_t n = mpEnd - mpBegin;
-    uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), kAllocNameUI, 0, 0, 0, 0) : 0;
-    (void)mem;
+    int t1052 = (t1006 - *(int*)t1004) / 12;
+    if (t1052 != 0) {
+        t1093 = t1052 + t1052;
+    } else {
+        t1093 = 1;
+    }
+    if (t1093 != 0) {
+        int t1054 = t1093 + (t1093 * 2);
+        int t1055 = t1054 + t1054;
+        int t1056 = t1055 + t1055;
+        t1094 = (int)operator new[]((unsigned int)t1056, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1094 = 0;
+    }
+    int t1062 = *(int*)t1004;
+    int t1067 = (int)CopyLayerEntryRange((LayerEntry *)t1062, (LayerEntry *)pos, (LayerEntry *)t1094);
+    FUN_00760b10(t1062, pos, t1094);
+    if (t1067 != 0) {
+        int t1072 = *(int*)(char*)val;
+        *(int*)t1067 = t1072;
+        if (t1072 != 0) {
+            ((il2c_vc3_s0080f140*)t1072)->s0();
+        }
+        *(int*)((char*)t1067 + 4) = (int)(((int)(*(int*)((char*)val + 4))));
+        *(int*)((char*)t1067 + 8) = (int)(((int)(*(int*)((char*)val + 8))));
+    }
+    int t1081 = t1067 + 12;
+    int t1080 = *(int*)((char*)t1004 + 4);
+    int t1092 = (int)CopyLayerEntryRange((LayerEntry *)pos, (LayerEntry *)t1080, (LayerEntry *)t1081);
+    FUN_00760b10(pos, t1080, t1081);
+    ((il2c_m1_0080f140*)t1004)->f_s0080f140();
+    *(int*)t1004 = t1094;
+    *(int*)((char*)t1004 + 4) = t1092;
+    *(int*)((char*)t1004 + 8) = (int)(((int)(t1094 + ((t1093 + (t1093 * 2)) * 4))));
 }
 
 // @ 0x0080f2e0
@@ -1601,10 +1683,156 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
     }
 }
 
+namespace SP { extern "C" void* Renderer_0067dd50(); }   // 0x0067dd50, SPEngine/SPAccessor.cpp
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" unsigned char g_01417e34[];
+struct IRc_s0080f530 {
+    virtual void s0() throw(); virtual void s1() throw();
+};
+struct RcPtr_s0080f530 {
+    int p;
+    __forceinline RcPtr_s0080f530() : p(0) {}
+    __forceinline RcPtr_s0080f530(int q) : p(q) { if (p) ((IRc_s0080f530*)p)->s0(); }
+    __forceinline RcPtr_s0080f530(const RcPtr_s0080f530& o) : p(o.p) { if (p) ((IRc_s0080f530*)p)->s0(); }
+    __forceinline ~RcPtr_s0080f530() { if (p) ((IRc_s0080f530*)p)->s1(); }
+    __forceinline RcPtr_s0080f530& operator=(int q) { if (q != p) { int old = p; if (q) ((IRc_s0080f530*)q)->s0(); p = q; if (old) ((IRc_s0080f530*)old)->s1(); } return *this; }
+    __forceinline RcPtr_s0080f530& operator=(const RcPtr_s0080f530& o) { if (o.p != p) { int old = p; int q = o.p; if (q) ((IRc_s0080f530*)q)->s0(); p = q; if (old) ((IRc_s0080f530*)old)->s1(); } return *this; }
+};
+struct View_vc0_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+struct View_vc3_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual int s6(int, int, int, int, int);
+};
+struct Member_s0080f530 { void m(unsigned int); };
+typedef void (Member_s0080f530::*MemberFn_s0080f530)(unsigned int);
+struct View_vc8_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int, int);
+};
+struct View_vc9_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76();
+    virtual void s77(int);
+};
+struct View_vc10_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct View_vc11_s0080f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70();
+    virtual void s71(int, int, int);
+};
+
+
+struct S1_s0080f530 {
+    int f_0;
+};
+struct S2_s0080f530 {
+    char pad_0[12];
+    int f_c;
+    int f_10;
+    int f_14;
+    char pad_18[28];
+    unsigned char f_34;
+    char pad_35[7];
+    RcPtr_s0080f530 f_3c;
+    char pad_40[4];
+    int f_44;
+};
+struct S3_s0080f530 {
+    char pad_0[4];
+    int f_4;
+    int f_8;
+};
+struct S4_s0080f530 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S6_s0080f530 {
+    S4_s0080f530* f_0;
+};
 // @ 0x0080f530
-void __fastcall LayerManager_Init_partial(void* self, void* a)
+bool __fastcall LayerManager_Init(S2_s0080f530* self)
 {
-    (void)self; (void)a;
+    int t1028;
+    int t1036;
+    int t1041;
+    if (self->f_34 == 0) {
+        int buf1[4];
+        int buf2[2];
+        self->f_34 = 1;
+        self->f_3c = ((View_vc0_s0080f530*)(int)SP::ModelManager())->s5(53455624, (int)g_01417e34, 0);
+        t1028 = (int)SP::LightingManager();
+        t1036 = *(int*)*(int*)&self->f_3c + 320;
+        t1041 = *(int*)&self->f_3c;
+        (((Member_s0080f530*)(t1041))->*(*(MemberFn_s0080f530*)&(*(int*)((char*)(t1036)))))((unsigned int)(((int)((View_vc3_s0080f530*)(((int)(t1028))))->s6((int)((int)77895657), (int)((int)0), (int)((int)(-1823631520)), (int)((int)0), (int)((int)1)))));
+        *&buf2[1] = 15;
+        do {
+            S1_s0080f530* obj1 = (S1_s0080f530*)self->f_44;
+            S3_s0080f530* obj2 = (S3_s0080f530*)((int)self + 64);
+            *&buf2[0] = 0;
+            if ((unsigned int)(int)obj1 < (unsigned int)obj2->f_8) {
+                obj2->f_4 = (int)obj1 + 4;
+                if (obj1 != 0) {
+                    obj1->f_0 = 0;
+                }
+            } else {
+                ((RefPtrVec*)obj2)->Insert1((IRefObject**)obj1, (IRefObject**)&buf2);
+                S4_s0080f530* obj3 = (S4_s0080f530*)*&buf2[0];
+                if (obj3 != 0) {
+                    obj3->v1();
+                }
+            }
+            S6_s0080f530* obj4 = (S6_s0080f530*)(self->f_44 - 4);
+            S4_s0080f530* obj5 = (S4_s0080f530*)*(int*)&self->f_3c;
+            S4_s0080f530* obj6 = obj4->f_0;
+            if (obj5 != obj6) {
+                if (obj5 != 0) {
+                    obj5->v0();
+                }
+                obj4->f_0 = obj5;
+                if (obj6 != 0) {
+                    obj6->v1();
+                }
+            }
+            *&buf2[1] = *&buf2[1] - 1;
+        } while (*&buf2[1] != 0);
+        int n1 = self->f_14 - self->f_c;
+        int n2 = 0;
+        if ((unsigned int)(n1 >> 2) < 32) {
+            int r1 = (int)operator new[](128, (const char*)g_013f6b3c, n2, n2, (const char*)g_013ebb38, 209);
+            int n3 = self->f_c;
+            memcpy((void*)(unsigned int)r1, (void*)(unsigned int)n3, (unsigned int)(self->f_10 - n3));
+            int n4 = self->f_c;
+            if (n4 != n2) {
+                if (*(int*)((char*)n4 - 4) != n2) {
+                    operator delete[]((void*)n4);
+                }
+            }
+            int n5 = self->f_10 - self->f_c;
+            self->f_c = r1;
+            int n6 = (n5 >> 2) * 4;
+            int n7 = r1 - -128;
+            self->f_10 = r1 + n6;
+            self->f_14 = n7;
+        }
+        ((View_vc8_s0080f530*)(int)SP::Renderer_0067dd50())->s19((int)self, 30, n2);
+        ((View_vc9_s0080f530*)*(int*)&self->f_3c)->s77(1);
+        *&buf1[0] = n2;
+        *&buf1[1] = n2;
+        *&buf1[2] = n2;
+        *&buf1[3] = n2;
+        int r2 = ((View_vc10_s0080f530*)(int)SP::ModelManager())->s10(53455655, n2);
+        if ((unsigned int)r2 < 64) {
+            ((S1_s0080f530*)((int)&buf1 + (int)((unsigned int)r2 >> 5) * 4))->f_0 |= 1 << (r2 & 31);
+        }
+        int n8 = *(int*)&self->f_3c;
+        ((View_vc11_s0080f530*)*(int*)&self->f_3c)->s71((int)&buf1, (int)&buf1[2], n2);
+    }
+    return true;
 }
 
 void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0

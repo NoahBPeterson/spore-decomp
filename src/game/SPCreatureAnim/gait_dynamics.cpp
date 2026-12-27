@@ -1964,18 +1964,32 @@ float RetailDynamicsFoot_009ce150::CalcAxisAngle(int idx, RootAxisHolder** ptr, 
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_bi_fff_s009ce370 { float m0; float m1; float m2; __forceinline il2c_bi_fff_s009ce370(float p0, float p1, float p2) { m0 = p0; m1 = p1; m2 = p2; } il2c_bi_fff_s009ce370(const il2c_bi_fff_s009ce370&); };
+extern "C" unsigned char g_0155145c[];
 // @ 0x009ce370
 float* RetailDynamicsFoot::CalcDeltaRootRotation(float* out, RootAxisHolder** ptr, float a, float b, float c)
 {
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    out[2] = 0.0f;
-    float* pf = &f9c;
-    for (int i = 0; i < 3; ++i) {
-        float f = pf[i];
-        out[i] = WrapAngle(CalcAxisAngle(i, ptr, a, b, c) - f, kTwoPiFloat);
-    }
-    return out;
+    int t1004 = (int)(*(int*)&(*(float*)&out));
+    *(float*)t1004 = (float)(float)0;
+    *(float*)((char*)t1004 + 4) = (float)(float)0;
+    *(float*)((char*)t1004 + 8) = (float)(float)0;
+    int t1009 = 0;
+    int t1010 = (int)this + 156;
+    do {
+        float v_l4 = *(float*)t1010;
+        float t1013 = (float)a;
+        float t1014 = (float)b;
+        float t1015 = (float)c;
+        int t1017 = (int)this;
+        typedef float (RetailDynamicsFoot_009ce150::*AxisFn)(unsigned int, unsigned int, il2c_bi_fff_s009ce370);
+        float t7 = (float)(((RetailDynamicsFoot_009ce150*)t1017)->*reinterpret_cast<AxisFn>(&RetailDynamicsFoot_009ce150::CalcAxisAngle))((unsigned int)t1009, (unsigned int)ptr, (il2c_bi_fff_s009ce370((float)t1013, (float)t1014, (float)t1015)));
+        *(float*)&((*(float*)&out)) = (float)t7;
+        float t1021 = (float)((*(float*)&out));
+        *(float*)((char*)t1004 + t1009*4) = (float)(float)WrapAngle((float)(t1021 - v_l4), (float)((float)(*(float*)g_0155145c)));
+        t1009 = t1009 + 1;
+        t1010 = t1010 + 4;
+    } while (t1009 < 3);
+    return (float*)t1004;
 }
 
 // @ 0x009ce430
@@ -3511,54 +3525,217 @@ void nSPCreatureAnimDynamics::getExtentAndCentre(Vec4& extent, Vec4& centre) con
     *(float*)((char*)((int)((int)&extent)) + 4) = (float)(float)0;
 }
 
+struct PhaseData_s009d13a0 {
+    char pad_0[8];
+    int f_8;
+    int f_c;
+    int f_10;
+};
+struct Dynamics_s009d13a0 {
+    char pad_0[16];
+    float f_10;
+    float f_14;
+    float f_18;
+    float f_1c;
+    float f_20;
+    float f_24;
+    float f_28;
+    float f_2c;
+    float f_30;
+    float f_34;
+    float f_38;
+    float f_3c;
+    float f_40;
+    float f_44;
+    char pad_48[4];
+    int f_4c;
+    int f_50;
+    char pad_54[12];
+    float f_60;
+    float f_64;
+    float f_68;
+    float f_6c;
+    float f_70;
+    float f_74;
+    float f_78;
+    float f_7c;
+    float f_80;
+    float f_84;
+    float f_88;
+    char pad_8c[12];
+    float f_98;
+    char pad_9c[32];
+    int f_bc;
+    int f_c0;
+    char pad_c4[16];
+    float f_d4;
+    float f_d8;
+};
+struct Layer_s009d13a0 {
+    char pad_0[4];
+    int* f_4;
+    int f_8;
+};
+struct Bone_s009d13a0 {
+    char pad_0[108];
+    float f_6c;
+    float f_70;
+    float f_74;
+    float f_78;
+};
 // @ 0x009d13a0
 void nSPCreatureAnimDynamics::resetBoneFields(const AnimPhaseData* data)
 {
-    m_field60 = 0.0f;
-    m_field68 = 0.0f;
-    m_field6C = 0.0f;
-    m_field70 = 0.0f;
-    m_field74 = 0.0f;
-    m_field78 = 0.0f;
-    m_field7C = 0.0f;
-    m_field80 = 0.0f;
-    m_field84 = 0.0f;
-    m_field88 = 0.0f;
-    m_fieldD4 = 0.0f;
-    m_fieldD8 = 0.0f;
-    m_field98 = 0.0f;
-
-    if (data->m_count != -1)
-    {
-        int nIdx = (int)(m_activeBonesEnd - m_activeBones);
-        int n12 = (int)(data->m_end - data->m_begin);
-        int limit = (unsigned)nIdx < (unsigned)n12 ? nIdx : n12;
-        if (limit != 0)
-        {
-            int nLayers = (int)(m_layersEnd - m_layers);
-            int used = 0;
-            for (int L = 0; L < nLayers; L++)
-            {
-                AnimDynamicsLayer& layer = m_layers[L];
-                int cnt = (int)(layer.m_end - layer.m_begin);
-                for (int k = 0; k < cnt; k++)
-                {
-                    if (used >= n12)
-                        break;
-                    AnimBone* b = layer.m_begin[k];
-                    b->m_field6C = 0.0f;
-                    b->m_field70 = 0.0f;
-                    b->m_field74 = 0.0f;
-                    b->m_field78 = 0.0f;
-                    used++;
-                }
+    const PhaseData_s009d13a0* phase = (const PhaseData_s009d13a0*)data;
+    int buf1[2];
+    int t1019;
+    int used;
+    int n1;
+    float zero = 0.0f;
+    Dynamics_s009d13a0* self = (Dynamics_s009d13a0*)this;
+    self->f_60 = zero;
+    self->f_68 = zero;
+    self->f_6c = zero;
+    self->f_70 = zero;
+    self->f_74 = zero;
+    self->f_78 = zero;
+    self->f_7c = zero;
+    self->f_80 = zero;
+    self->f_84 = zero;
+    self->f_88 = zero;
+    self->f_d4 = zero;
+    self->f_d8 = zero;
+    self->f_98 = zero;
+    Dynamics_s009d13a0* saved = self;
+    if (phase->f_8 != -1) {
+        int phaseCount = (phase->f_10 - phase->f_c) / 12;
+        int activeCount = (self->f_c0 - self->f_bc) >> 2;
+        *(int*)((char*)&buf1 + 4) = activeCount;
+        buf1[0] = phaseCount;
+        if ((unsigned int)activeCount < (unsigned int)phaseCount) {
+            t1019 = (int)((char*)&buf1 + 4);
+        } else {
+            t1019 = (int)&buf1;
+        }
+        used = 0;
+        if (*(int*)t1019 != used) {
+            t1019 = (self->f_50 - self->f_4c) / 56;
+            if (t1019 > used) {
+                buf1[0] = used;
+                *&buf1[1] = t1019;
+                do {
+                    int n4 = phase->f_10 - phase->f_c;
+                    Layer_s009d13a0* layer = (Layer_s009d13a0*)(self->f_4c + *&buf1[0]);
+                    int layerEnd = layer->f_8;
+                    int phaseCount2 = n4 / 12;
+                    int boneCount = (layerEnd - (int)layer->f_4) >> 2;
+                    t1019 = 0;
+                    int il2c_f1c = 0;
+                    int il2c_f2d = 0;
+                    int il2c_f3e = 0;
+                    int il2c_f4f = 0;
+                    if (boneCount >= 4) {
+                        do {
+                            if (used >= phaseCount2) {
+                                il2c_f1c = 1;
+                                break;
+                            }
+                            int * t1046 = layer->f_4;
+                            Bone_s009d13a0* obj4 = (Bone_s009d13a0*)t1046[t1019];
+                            obj4->f_6c = zero;
+                            obj4->f_70 = zero;
+                            _ReadWriteBarrier();
+                            ++used;
+                            obj4->f_74 = zero;
+                            obj4->f_78 = zero;
+                            if (used >= phaseCount2) {
+                                self = saved;
+                                il2c_f2d = 1;
+                                break;
+                            }
+                            Bone_s009d13a0* obj5 = (Bone_s009d13a0*)*(int*)((char*)t1046 + t1019 * 4 + 4);
+                            obj5->f_6c = zero;
+                            obj5->f_70 = zero;
+                            _ReadWriteBarrier();
+                            ++used;
+                            obj5->f_74 = zero;
+                            obj5->f_78 = zero;
+                            if (used >= phaseCount2) {
+                                self = saved;
+                                il2c_f3e = 1;
+                                break;
+                            }
+                            Bone_s009d13a0* obj6 = (Bone_s009d13a0*)*(int*)((char*)t1046 + t1019 * 4 + 8);
+                            obj6->f_6c = zero;
+                            obj6->f_70 = zero;
+                            _ReadWriteBarrier();
+                            ++used;
+                            obj6->f_74 = zero;
+                            obj6->f_78 = zero;
+                            if (used >= phaseCount2) {
+                                self = saved;
+                                il2c_f4f = 1;
+                                break;
+                            }
+                            Bone_s009d13a0* obj7 = (Bone_s009d13a0*)*(int*)((char*)t1046 + t1019 * 4 + 12);
+                            self = saved;
+                            obj7->f_6c = zero;
+                            obj7->f_70 = zero;
+                            obj7->f_74 = zero;
+                            obj7->f_78 = zero;
+                            t1019 += 4;
+                            n1 = boneCount + -3;
+                            ++used;
+                        } while (t1019 < n1);
+                    }
+                    if (il2c_f4f == 0) {
+                        if (il2c_f3e == 0) {
+                            if (il2c_f2d == 0) {
+                                if (il2c_f1c == 0) {
+                                    do {
+                                        if (t1019 < boneCount) {
+                                            do {
+                                                if (used >= phaseCount2) {
+                                                    break;
+                                                }
+                                                Bone_s009d13a0* obj8 = (Bone_s009d13a0*)layer->f_4[t1019];
+                                                obj8->f_6c = zero;
+                                                _ReadWriteBarrier();
+                                                ++t1019;
+                                                ++used;
+                                                obj8->f_70 = zero;
+                                                obj8->f_74 = zero;
+                                                obj8->f_78 = zero;
+                                            } while (t1019 < boneCount);
+                                            break;
+                                            self = saved;
+                                        }
+                                    } while (0);
+                                }
+                            }
+                        }
+                    }
+                    buf1[0] = buf1[0] + 56;
+                    *(int*)((char*)&buf1 + 4) = *(int*)((char*)&buf1 + 4) - 1;
+                } while (*(int*)((char*)&buf1 + 4) != 0);
             }
-            m_field64 = 0.0f;
+            self->f_64 = zero;
         }
     }
-
-    for (int i = 0; i < 14; i++)
-        m_field10[i] = 0.0f;
+    self->f_10 = zero;
+    self->f_14 = zero;
+    self->f_18 = zero;
+    self->f_1c = zero;
+    self->f_20 = zero;
+    self->f_24 = zero;
+    self->f_28 = zero;
+    self->f_2c = zero;
+    self->f_30 = zero;
+    self->f_34 = zero;
+    self->f_38 = zero;
+    self->f_3c = zero;
+    self->f_40 = zero;
+    self->f_44 = zero;
 }
 
 static __inline const unsigned& MinCount_009d19b0(const unsigned& a, const unsigned& b)
@@ -6493,6 +6670,7 @@ struct GaitSorter {
     void Sort4(PtrVec* vec, float a, float b, float c, float d, float e, float f);     // 0x9d81f0
     void SortAll();                                                                    // 0x9d84f0
 };
+void __fastcall GaitSorter_SortAll(GaitSorter* self);   // 0x009d84f0, _at_009d84f0.cpp
 static inline float PX(u32 p) { return *(float*)(p + 0x7c); }
 static inline float PZ(u32 p) { return *(float*)(p + 0x80); }
 static inline void SortA(u32* b, u32* e, EmptyPred pr) { SortRangeA(b, e, MakePred(pr)); }
@@ -6816,43 +6994,6 @@ void GaitSorter::Sort4(PtrVec* vec, float a, float b, float c, float d, float e,
     SelectCloserFoot(vec, 2, 3, third);
 }
 
-// @ 0x009d84f0
-void __fastcall GaitSorter_SortAll(GaitSorter* self)
-{
-    ItemVec* items = (ItemVec*)((char*)self + 0x4c);
-    int count = items->e - items->b;
-    if (count > 0) {
-        int off = 0;
-        do {
-            Item* it = (Item*)((char*)items->b + off);
-            int n = it->v.e - it->v.b;
-            float fa, fb, f0, f1, f2, f3;
-            ((nSPCreatureAnim::HostBC*)it)->ComputeFootBounds(&fa, &fb, &f0, &f1, &f2, &f3);
-            ((HostG*)it)->FUN_009d0b10();
-            switch (n) {
-            case 0:
-            case 1:
-                break;
-            case 2:
-                if (fa > fb)
-                    SortRangeB(it->v.b, it->v.e, MakePred(EmptyPred()));
-                else
-                    SortRangeA(it->v.b, it->v.e, MakePred(EmptyPred()));
-                break;
-            case 3:
-                self->Sort3(&it->v, fa, fb);
-                break;
-            case 4:
-                self->Sort4(&it->v, fa, fb, f0, f1, f2, f3);
-                break;
-            default:
-                SortRangeC(it->v.b, it->v.e, MakePred(EmptyPred()));
-                break;
-            }
-            off += 0x38;
-        } while (--count);
-    }
-}
 
 // @ 0x009d8660
 Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
@@ -7051,22 +7192,30 @@ void VectorStep::insert(Step* pos, const Step& value)
         return;
     }
 
-    u32 n = (u32)(end - begin);
-    u32 ncap = (n == 0) ? 1 : n * 2;
-    Step* buf = ncap ? (Step*)operator new[](ncap * 0x38, "Anim/gait/untagged", 0, 0, (char const*)0x13ebb38, 0xd1) : 0;
+    int count = (int)(end - begin);
+    u32 ncap;
+    if (count != 0)
+        ncap = count + count;
+    else
+        ncap = 1;
+    Step* buf = ncap ? (Step*)operator new[](ncap * 0x38, "Anim/gait/untagged", 0, 0, (char const*)g_013ebb38, 0xd1) : 0;
 
-    Step* mid = uninit_move_step(begin, pos, buf);
-    FUN_009d6aa0(begin, pos, buf);
+    Step* first = begin;
+    Step* mid = uninit_move_step(first, pos, buf);
+    FUN_009d6aa0(first, pos, buf);
     if (mid)
         new (mid) Step(value);
-    Step* newend = uninit_move_step(pos, end, mid + 1);
-    FUN_009d6aa0(pos, end, mid + 1);
+    Step* next = mid + 1;
+    Step* last = end;
+    Step* newend = uninit_move_step(pos, last, next);
+    FUN_009d6aa0(pos, last, next);
 
-    if (begin != 0 && ((int*)begin)[-1] != 0)
-        ::operator delete(begin);
+    Step* old = begin;
+    if (old != 0 && ((int*)old)[-1] != 0)
+        ::operator delete(old);
 
-    end   = newend;
     begin = buf;
+    end   = newend;
     cap   = buf + ncap;
 }
 
@@ -7559,19 +7708,19 @@ extern "C" void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, in
 }
 
 // @ 0x009da430
-void __cdecl PopHeapIdx(S_s009d_9620* first, S_s009d_9620* last)
+void __cdecl PopHeapIdx(S_s009d_9620* first, S_s009d_9620* last, int pred)
 {
     S_s009d_9620 val(last[-1]);
     last[-1] = *first;
-    AdjustHeapIdx(first, 0, (int)(last - first) - 1, 0, *(S_pushheap*)&val);
+    ((void (__cdecl*)(S_s009d_9620*, int, int, int, S_pushheap, int))&AdjustHeapIdx)(first, 0, (int)(last - first) - 1, 0, *(S_pushheap*)&val, pred);
 }
 
 // @ 0x009da4f0
-void __cdecl PopHeapWord(S_s009d_9620* first, S_s009d_9620* last)
+void __cdecl PopHeapWord(S_s009d_9620* first, S_s009d_9620* last, int pred)
 {
     S_s009d_9620 val(last[-1]);
     last[-1] = *first;
-    ((void (__cdecl*)(S_s009d_9620*, int, int, int, S_s009d_9620))&AdjustHeapWord)(first, 0, (int)(last - first) - 1, 0, val);
+    ((void (__cdecl*)(S_s009d_9620*, int, int, int, S_pushheap, int))&AdjustHeapWord)(first, 0, (int)(last - first) - 1, 0, *(S_pushheap*)&val, pred);
 }
 
 // @ 0x009da5b0
@@ -7944,22 +8093,44 @@ inline __declspec(noinline) void Anim_s009d_a640::A270()
 VectorStep& (VectorStep::*g_pVectorStepAssign)(const VectorStep&) = &VectorStep::operator=;
 void (Anim_s009d_a640::*g_pA270)() = &Anim_s009d_a640::A270;
 
+// a stack element built in place, pushed, then destroyed (layout of S_s009d_9620)
+struct Elem_s009db330 {
+    u32 w0[4];
+    float wf[14];
+    void* owner;                                                        // +0x48
+    ItemVec_s009d_9620 items;                                           // +0x4c
+    u32 itemsPad;
+    float w1[22];
+    u32 hw;                                                             // +0xb8
+    FloatVec_s009d_9620 idx;                                            // +0xbc
+    float w2[13];
+    __forceinline Elem_s009db330()
+    {
+        ((void (__thiscall*)(void*))&FUN_009d75b0)(this);
+    }
+    __forceinline ~Elem_s009db330()
+    {
+        FreeArr(idx.b);
+        Item_s009d_9620* itemsBegin = items.b;
+        items.DestroyRange(itemsBegin, items.e);
+        FreeArr(itemsBegin);
+    }
+};
 // @ 0x009db330
 Elem* Anim_s009d_a640::A330()
 {
     int n = (*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) / 0x104;
-    Elem tmp;
-    *(int*)(tmp.b + 0x48) = (int)this;
-    *(int*)(tmp.b + 0xb8) = n;
-
     PhaseVec_s009d_a640* v = (PhaseVec_s009d_a640*)((char*)this + 0x10);
+    Elem_s009db330 tmp;
     Elem* p = v->mpEnd;
+    tmp.owner = this;
+    tmp.hw = n;
     if (p < v->mpCap) {
         v->mpEnd = p + 1;
         if (p)
-            ((Ops*)p)->Copy(&tmp);
+            ((Ops*)p)->Copy((Elem*)&tmp);
     } else {
-        v->Grow(p, &tmp);
+        v->Grow(p, (Elem*)&tmp);
     }
     return (Elem*)((char*)v->mpBegin + n * 0x104);
 }

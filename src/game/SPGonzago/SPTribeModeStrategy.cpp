@@ -56,6 +56,8 @@ extern "C" void* GetCommandServer() throw(...);           // 0x006895b0
 #include "SP/cConfigManager.h"
 #include "SP/cHerd.h"
 #include "SP/cFlagObject.h"
+#define STANDIN_OWN_TRIBEMODE
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cSPIdentity.h"
 #include "SP/cInputStrategy.h"
@@ -499,7 +501,7 @@ struct CIcon {                                                // tribe icon widg
     void FUN_00b16270();                                      // 0x00b16270
 };
 struct CTribeMode {
-    void FUN_00cd50b0(int a, void* m);                        // 0x00cd50b0
+    void FUN_00cd50b0(void* member, int a);                   // 0x00cd50b0
 };
 struct CExtBC3170 { void call(); };                           // 0x00bc3170
 struct CExtF67D90 { __forceinline void* call() { return (void*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } };                          // 0x00f67d90
@@ -3692,7 +3694,7 @@ public:
     bool IsToolActive_00cd4460(uint32_t id);
     void SetToolMode(int mode, bool playSound);                              // 0x00cd71b0
     bool HandleUIMessage(void* window, const UTFWinMessage& message);
-    int FUN_00cdbb10();
+    void FUN_00cdbb10();
     cHut* FindClosestNPCHut(uint32_t param);  // 0x00cdbcc0 (cTribeModeStrategy::FindClosestNPCHut)
 };
 }
@@ -5060,97 +5062,177 @@ TM::TM()
     g_169b27c = (uint32_t)this;
 }
 
+struct S9_00cd3bf0;
+struct S1_00cd3bf0;
+struct S2_00cd3bf0;
+struct il2c_vc3_00cd3bf0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc7_00cd3bf0 {
+    virtual void s0();
+};
+struct il2c_vc8_00cd3bf0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_00cd3bf0 {
+    virtual void s0(); virtual void s1();
+};
+struct S1_00cd3bf0 {
+    virtual void v0();
+    virtual void v1();
+    };
+struct S2_00cd3bf0 {
+    int f_0;
+};
+struct S3_00cd3bf0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int v3(int);
+};
+struct S4_00cd3bf0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual int v10(int);
+        char pad_4[112];
+    S9_00cd3bf0* f_74;
+    int f_78[2];
+};
+struct S8_00cd3bf0 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S9_00cd3bf0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual int v24();
+};
+__forceinline int PushMission_00cd3bf0(SPVector* vec, int (&v_l12)[3], int t1057)
+{
+        int t1087;
+        int t1089;
+        int t1092;
+        int t1096;
+        int t1102;
+        t1087 = (int)(*(int*)((char*)vec + 4));
+        do {
+            if ((unsigned int)(t1087) < (unsigned int)*(int*)((char*)vec + 8)) {
+                t1089 = (int)(t1087 + (int)4);
+                *(int*)((char*)((int)vec) + 4) = (int)(t1089);
+                if (t1087 != (int)0) {
+                    *(int*)((char*)(t1087)) = (int)(t1057);
+                    if (t1057 == (int)0) {
+                        break;
+                    }
+                    t1092 = (int)(t1057);
+                    ((il2c_vc7_00cd3bf0*)(t1092))->s0();
+                }
+            } else {
+                t1096 = (int)((int)&v_l12);
+                vec->DoInsertPtr((char*)t1087, (void**)t1096);
+                t1057 = (int)((*(int*)&v_l12[0]));
+            }
+            if (t1057 != (int)0) {
+                t1102 = (int)(t1057);
+                ((il2c_vc8_00cd3bf0*)(t1102))->s1();
+            }
+        } while (0);
+        return t1057;
+}
+__forceinline void Reset_00cd3bf0(void* slot)
+{
+        int t1116;
+        t1116 = (int)(*(int*)((char*)slot));
+        if (t1116 != (int)0) {
+            int r1116 = (int)(*(int*)((char*)slot));
+            *(int*)((char*)slot) = (int)((int)0);
+            if (r1116 != 0) {
+                ((il2c_vc9_00cd3bf0*)(r1116))->s1();
+            }
+        }
+    }
 // @ 0x00cd3bf0
 void TM::SetMission(void* a)
 {
-    void* panel = FUN_00b3d400();
-    if (a == 0) {
-        ((void(__thiscall*)(void*, int))(*(void***)this)[0x28 / 4])(this, 0);
-        return;
-    }
-    void* citizen = ((void*(__thiscall*)(void*, unsigned int))(*(void***)a)[0xc / 4])(a, 0xd0036e08);
-    void* c2 = ((void*(__thiscall*)(void*, unsigned int))(*(void***)a)[0xc / 4])(a, 0x4f176642);
-    void* tribe = ((void*(__thiscall*)(void*, unsigned int))(*(void***)a)[0xc / 4])(a, 0x4f396a66);
-    if (tribe == 0) {
-        if (c2 == 0) { ((void(__thiscall*)(void*, int))(*(void***)this)[0x28 / 4])(this, 0); return; }
-        tribe = ((CCitizen*)c2)->GetTribe();
-        if (tribe == 0) { ((void(__thiscall*)(void*, int))(*(void***)this)[0x28 / 4])(this, 0); return; }
-    }
-    uint32_t key = ((unsigned int(__thiscall*)(void*))(*(void***)tribe)[0x4c / 4])(tribe);
-    HashTable* t = (HashTable*)((char*)this + 0x78);
-    HashIter it;
-    t->find(&it, &key);
-    if (it.mNode == (HashNode*)t->mppBuckets[t->mnBucketCount]) {
-        void* noun = ((CGameNounMgr*)NounManager())->CreateNoun(0x5436411a);
-        ((CMission*)noun)->SetTribe(tribe);
-        void** slot = t->operator[](&key);
-        void* old = *slot;
-        if (noun != old) {
-            if (noun != 0)
-                ((void(__thiscall*)(void*))(*(void***)noun)[0])(noun);
-            *slot = noun;
-            if (old != 0)
-                ((void(__thiscall*)(void*))(*(void***)old)[0x4 / 4])(old);
-        }
-        void* ref = noun;
-        if (noun != 0)
-            ((void(__thiscall*)(void*))(*(void***)noun)[0])(noun);
-        {
-            SPVector* vec = (SPVector*)((char*)this + 0x14);
-            if ((char*)vec->mEnd >= (char*)vec->mCap) {
-                vec->DoInsertPtr(vec->mEnd, &ref);
-            } else {
-                char* pos = (char*)vec->mEnd;
-                vec->mEnd = pos + 4;
-                if (pos != 0) {
-                    *(void**)pos = ref;
-                    if (ref != 0)
-                        ((void(__thiscall*)(void*))(*(void***)ref)[0])(ref);
+    S3_00cd3bf0* arg1 = (S3_00cd3bf0*)a;
+    S4_00cd3bf0* self = (S4_00cd3bf0*)this;
+    int t1029;
+    int buf1[3];
+    int t1106;
+    int t1107;
+    *&buf1[2] = (int)FUN_00b3d400();
+    if (arg1 != 0) {
+        arg1->v3(-805081592);
+        CCitizen* obj1 = (CCitizen*)arg1->v3(1326933570);
+        t1029 = arg1->v3(1329162854);
+        int n1 = t1029;
+        do {
+            if (t1029 == 0) {
+                if (obj1 == 0) {
+                    break;
+                }
+                n1 = (int)obj1->GetTribe();
+            }
+            if (n1 != 0) {
+                t1029 = n1;
+                int r1 = ((il2c_vc3_00cd3bf0*)t1029)->s19();
+                int n2 = (int)&r1;
+                int n3 = (int)&buf1;
+                HashTable* obj2 = (HashTable*)&self->f_78;
+                if (*&buf1[0] == (((HashTable*)&self->f_78)->find((HashIter*)n3, (const uint32_t*)n2), ((int*)((HashTable*)obj2)->mppBuckets)[obj2->mnBucketCount])) {
+                    S1_00cd3bf0* obj3 = (S1_00cd3bf0*)((SP::cGameNounManager*)NounManager())->CreateNoun((EA::COM::ClassId)1412841754);
+                    ((CMission*)obj3)->SetTribe((void*)t1029);
+                    S2_00cd3bf0* obj4 = (S2_00cd3bf0*)obj2->operator[]((const uint32_t*)&r1);
+                    S1_00cd3bf0* obj5 = (S1_00cd3bf0*)obj4->f_0;
+                    if (obj3 != obj5) {
+                        if (obj3 != 0) {
+                            obj3->v0();
+                        }
+                        obj4->f_0 = (int)obj3;
+                        if (obj5 != 0) {
+                            obj5->v1();
+                        }
+                    }
+                    *&buf1[0] = (int)obj3;
+                    if (obj3 != 0) {
+                        obj3->v0();
+                    }
+                    obj3 = (S1_00cd3bf0*)PushMission_00cd3bf0((SPVector*)((int)self + 20), buf1, (int)obj3);
+                    t1029 = n1;
+                }
+                t1106 = (int)self->f_74;
+                if (t1106 == (int)0 || (t1107 = (int)((CMission*)t1106)->GetTribe(), t1107 != t1029)) {
+                    S9_00cd3bf0* obj6 = self->f_74;
+                    CPanel* obj7 = (CPanel*)*&buf1[2];
+                    if (obj6 != 0) {
+                        _ReadWriteBarrier();
+                        if (obj7 != 0) {
+                            obj7->RemoveMissionCard(obj6);
+                        }
+                        Reset_00cd3bf0(&self->f_74);
+                    }
+                    S8_00cd3bf0* obj8 = (S8_00cd3bf0*)((S2_00cd3bf0*)((HashTable*)&self->f_78)->operator[]((const uint32_t*)&r1))->f_0;
+                    S8_00cd3bf0* obj9 = (S8_00cd3bf0*)self->f_74;
+                    if (obj8 != obj9) {
+                        if (obj8 != 0) {
+                            obj8->v0();
+                        }
+                        self->f_74 = (S9_00cd3bf0*)obj8;
+                        if (obj9 != 0) {
+                            obj9->v1();
+                        }
+                    }
+                    if (self->f_74->v24() != 5) {
+                        if (obj7 != 0) {
+                            S9_00cd3bf0* obj10 = self->f_74;
+                            if (!obj7->HasMissionCard(obj10)) {
+                                obj7->SetupMissionCard(self->f_74, 0, 1, 0);
+                                obj7->ExpandMissionCard(self->f_74);
+                            }
+                        }
+                    }
                 }
             }
-        }
-        if (ref != 0)
-            ((void(__thiscall*)(void*))(*(void***)ref)[0x4 / 4])(ref);
+        } while (0);
     }
-    if (*(void**)((char*)this + 0x74) != 0) {
-        void* r = ((CMission*)*(void**)((char*)this + 0x74))->GetTribe();
-        if (r == tribe)
-            goto tail;
-    }
-    if (*(void**)((char*)this + 0x74) != 0) {
-        if (panel != 0)
-            ((CPanel*)panel)->RemoveMissionCard(*(void**)((char*)this + 0x74));
-        void* p = *(void**)((char*)this + 0x74);
-        if (p != 0) {
-            *(void**)((char*)this + 0x74) = 0;
-            ((void(__thiscall*)(void*))(*(void***)p)[0x4 / 4])(p);
-        }
-    }
-    {
-        void** slot = t->operator[](&key);
-        void* nv = *slot;
-        void* old = *(void**)((char*)this + 0x74);
-        if (nv != old) {
-            if (nv != 0)
-                ((void(__thiscall*)(void*))(*(void***)nv)[0])(nv);
-            *(void**)((char*)this + 0x74) = nv;
-            if (old != 0)
-                ((void(__thiscall*)(void*))(*(void***)old)[0x4 / 4])(old);
-        }
-    }
-    {
-        void* m = *(void**)((char*)this + 0x74);
-        if (((unsigned int(__thiscall*)(void*))(*(void***)m)[0x60 / 4])(m) == 5)
-            goto tail;
-    }
-    if (panel != 0) {
-        if (!((CPanel*)panel)->HasMissionCard(*(void**)((char*)this + 0x74))) {
-            ((CPanel*)panel)->SetupMissionCard(*(void**)((char*)this + 0x74), 0, 1, 0);
-            ((CPanel*)panel)->ExpandMissionCard(*(void**)((char*)this + 0x74));
-        }
-    }
-tail:
-    ((void(__thiscall*)(void*, int))(*(void***)this)[0x28 / 4])(this, 0);
+    self->v10(0);
 }
 
 // @ 0x00cd3e60
@@ -5813,7 +5895,7 @@ NOINLINE void cTribeModeStrategy::NotifyDataDestroyed(CIdLookup* obj)
 }
 
 // @ 0x00cd50b0
-NOINLINE void CTribeMode::FUN_00cd50b0(int, void* memberv)
+NOINLINE void CTribeMode::FUN_00cd50b0(void* memberv, int)
 {
     char* self = (char*)this;
     char* member = (char*)memberv;
@@ -5826,10 +5908,7 @@ NOINLINE void CTribeMode::FUN_00cd50b0(int, void* memberv)
         return;
     char* tribe = (char*)((CActor_s00cd_45c0*)member)->FUN_00c22f50();
     int* v = (int*)(*(void*(__fastcall**)(char*))(*(int*)tribe + 0x90))(tribe);
-    int n = (int)((v[1] - v[0]) >> 2);
-    if (n <= 0)
-        return;
-    for (int i = 0; i < n; ++i) {
+    for (unsigned i = 0; i < (unsigned)((v[1] - v[0]) >> 2); ++i) {
         if ((char*)((int*)v[0])[i] != member)
             continue;
         *(uint32_t*)((char*)gpTribeModeObject + 0x2fc) = (uint32_t)i;
@@ -5846,13 +5925,13 @@ NOINLINE void CTribeMode::FUN_00cd50b0(int, void* memberv)
             }
         }
         cRefBase* old = *(cRefBase**)(self + 0x250);
-        if ((char*)old != member) {
+        if (member != (char*)old) {
             (*(void(__fastcall**)(char*))(*(int*)member))(member);
             *(char**)(self + 0x250) = member;
             if (old)
                 old->Release();
         }
-        FUN_00cd4b70((cTribeModeStrategy*)gpTribeModeObject, 0, 1);
+        ((void (__thiscall*)(void*, int))&FUN_00cd4b70)(gpTribeModeObject, 1);
     }
 }
 
@@ -6439,149 +6518,255 @@ void FUN_00cd6040()
     }
 }
 
+struct S1_00cd6130;
+struct S5_00cd6130 { int f_0; };
+struct S1_00cd6130 {          // telemetry list node
+    S1_00cd6130* f_0;
+    char pad_4[12];
+    int f_10;
+    S5_00cd6130* f_14;
+};
+struct S4_00cd6130 { char pad_0[8]; int f_8; };
 // @ 0x00cd6130
-void cTribeModeStrategy::F_cd6130(uint32_t id)
+void cTribeModeStrategy::F_cd6130(uint32_t arg1)
 {
-    if (mp_394 == 0)
-        return;
-    unsigned char* mgr = (unsigned char*)FUN_0067cac0();
-    unsigned char* esi = *(unsigned char**)(mgr + 0x4c);
-
-    if (id == 0x64e70b3) {
-        if (esi != 0 && *(uint32_t*)(esi + 8) != 0x2e573ccf)
-            return;
-        FUN_0067cac0()->TriggerHint(0xb2a3fe9e);
+    cTribe* obj1;
+    S1_00cd6130* obj2;
+    cTribe* obj3;
+    cTribe* obj4;
+    unsigned char n1;
+    unsigned char r2;
+    if (mp_394 == 0) {
         return;
     }
-    if (id == 0x64d44f9) {
-        if (esi != 0 && *(uint32_t*)(esi + 8) != 0xb3009745)
-            return;
-        FUN_0067cac0()->TriggerHint(0x2e573ccf);
-        return;
-    }
-    if (id == 0x64c010f) {
-        if (esi != 0 && *(uint32_t*)(esi + 8) != 0x508fccb5)
-            return;
-        FUN_0067cac0()->TriggerHint((uint32_t)SP_GetCamRotateTrigger());
-        return;
-    }
-    if (id == 0x14363974) {
-        void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-        if (tribe == 0)
-            return;
-        uint32_t pop = ((cTribe*)tribe)->GetAdultPopulation();
-        uint32_t max = Tribe_GetMaxPopulation((Tribe*)tribe);
-        if (pop >= max)
-            return;
-        void* ht = (void*)((const SP::cTelemetry*)SP::OnlineSystem())->GetItems(0xc);
-        if (ht != 0) {
-            unsigned char* n = *(unsigned char**)ht;
-            while (n != ht) {
-                if (*(uint32_t*)(n + 0x10) == 0 &&
-                    **(uint32_t**)(n + 0x14) == 0x782e0768)
-                    return;
-                n = *(unsigned char**)n;
-            }
-        }
-        FUN_00b706a0(mp_394, 0x11ade9ce);
-        return;
-    }
-    if (id == 0x83861976) {
-        if (esi != 0 && *(uint32_t*)(esi + 8) != 0x255c3c16)
-            return;
-        FUN_0067cac0()->TriggerHint(0xb3009745);
-        return;
-    }
-    if (id == 0x5ac72d7c) {
-        if (esi != 0 && *(uint32_t*)(esi + 8) != 0xb2a3fe9e)
-            return;
-        void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-        if (tribe == 0)
-            return;
-        unsigned char bl = FUN_00c8e850((Tribe*)tribe);
-        unsigned char al = FUN_00c8e870((Tribe*)tribe);
-        if (bl) {
-            if (al) {
-                FUN_00b706a0(mp_394, 0x2d99d0b);
-                FUN_0067cac0()->TriggerHint(0xf4ff7b8a);
-                return;
-            } else {
-                FUN_00b706a0(mp_394, 0x391c432);
-                FUN_0067cac0()->TriggerHint(0xa15bb8dd);
+    S4_00cd6130* obj5 = (S4_00cd6130*)*(int*)((char*)FUN_0067cac0() + 0x4c);
+    switch ((unsigned int)arg1) {
+      case 105803955:
+        if (obj5 != 0) {
+            if (obj5->f_8 != 777469135) {
                 return;
             }
-        } else {
-            if (!al)
+        }
+        FUN_0067cac0()->TriggerHint(-1297875298);
+        return;
+      case 105727225:
+        if (obj5 != 0) {
+            if (obj5->f_8 != -1291806907) {
                 return;
-            FUN_00b706a0(mp_394, 0x69ba7f0d);
-            FUN_0067cac0()->TriggerHint(0xccb2843a);
+            }
+        }
+        FUN_0067cac0()->TriggerHint(777469135);
+        return;
+      case 105644303:
+        if (obj5 != 0) {
+            if (obj5->f_8 != 1351601333) {
+                return;
+            }
+        }
+        FUN_0067cac0()->TriggerHint((int)SP_GetCamRotateTrigger());
+        return;
+      case 339097972:
+        obj1 = (cTribe*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+        if (obj1 == 0) {
             return;
         }
-    }
-    if (id == 0x53203528) {
-        if (esi != 0 && *(uint32_t*)(esi + 8) != (uint32_t)SP_GetCamRotateTrigger())
+        if ((unsigned int)obj1->GetAdultPopulation() >= (unsigned int)Tribe_GetMaxPopulation((Tribe*)obj1)) {
             return;
-        FUN_0067cac0()->TriggerHint(0x255c3c16);
+        }
+        obj2 = (S1_00cd6130*)((const SP::cTelemetry*)SP::OnlineSystem())->GetItems(12);
+        if (obj2 != 0) {
+            S1_00cd6130* obj6 = obj2->f_0;
+            while (obj6 != obj2) {
+                if (obj6->f_10 == 0) {
+                    if (obj6->f_14->f_0 == 2016282472) {
+                        return;
+                    }
+                }
+                obj6 = obj6->f_0;
+            }
+        }
+        ((void (__thiscall*)(void*, uint32_t))&FUN_00b706a0)(mp_394, 296610254);
+        return;
+      case -2088363658:
+        if (obj5 != 0) {
+            if (obj5->f_8 != 626801686) {
+                return;
+            }
+        }
+        FUN_0067cac0()->TriggerHint(-1291806907);
+        return;
+      case 1523002748:
+        if (obj5 != 0) {
+            if (obj5->f_8 != -1297875298) {
+                return;
+            }
+        }
+        obj3 = (cTribe*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+        if (obj3 == 0) {
+            return;
+        }
+        n1 = FUN_00c8e850((Tribe*)obj3);
+        obj4 = obj3;
+        
+        r2 = FUN_00c8e870((Tribe*)obj4);
+        if (n1 != 0) {
+            if ((unsigned char)r2 != 0) {
+                ((void (__thiscall*)(void*, uint32_t))&FUN_00b706a0)(mp_394, 47815947);
+                FUN_0067cac0()->TriggerHint(-184583286);
+                return;
+            }
+            ((void (__thiscall*)(void*, uint32_t))&FUN_00b706a0)(mp_394, 59884594);
+            FUN_0067cac0()->TriggerHint(-1587824419);
+            return;
+        }
+        if ((unsigned char)r2 == 0) {
+            return;
+        }
+        ((void (__thiscall*)(void*, uint32_t))&FUN_00b706a0)(mp_394, 1773829901);
+        FUN_0067cac0()->TriggerHint(-860715974);
+        return;
+      case 1394619688:
+        if (obj5 != 0) {
+            if (obj5->f_8 != (int)SP_GetCamRotateTrigger()) {
+                return;
+            }
+        }
+        FUN_0067cac0()->TriggerHint(626801686);
     }
 }
 
+struct S12_00cd6390;
+struct S1_00cd6390;
+struct il2c_so3_00cd6390 { int m0; int m1; int m2; };
+struct il2c_vc2_00cd6390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc4_00cd6390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25();
+    virtual int s26();
+};
+
+
+struct S1_00cd6390 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42();
+    virtual int v43();
+};
+struct S2_00cd6390 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S4_00cd6390 {
+    S12_00cd6390* f_0;
+};
+struct S5_00cd6390 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual int v11();
+    virtual int v12();
+};
+struct S6_00cd6390 {
+    float f_0;
+    float f_4;
+    float f_8;
+};
+struct S7_00cd6390 {
+    char pad_0[20];
+    float f_14;
+};
+struct S9_00cd6390 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(int);
+};
+struct S10_00cd6390 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int v3(int);
+};
+struct S11_00cd6390 {
+    virtual void v0();
+    virtual int v1();
+};
+struct S12_00cd6390 {
+    virtual void v0(); virtual void v1();
+    virtual int v2(int);
+};
 // @ 0x00cd6390
 void cTribeModeStrategy::F_cd6390(unsigned char enable)
 {
-    if (enable == 0) {
-        if (mp_398 != 0) {
-            ((void(__thiscall*)(void*)) (*(void***)mp_398)[0xc / 4])(mp_398);
-            if (mp_398 != 0) {
-                RefObj* p = (RefObj*)mp_398;
-                mp_398 = 0;
-                p->AddRef();
-                return;
+    char* obj1 = (char*)this;
+    if ((unsigned char)enable != 0) {
+        S4_00cd6390* obj2 = (S4_00cd6390*)(obj1 + 920);
+        if (obj2->f_0 != 0) {
+            F_cd6390(0);
+        }
+        S1_00cd6390* obj3 = (S1_00cd6390*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+        if (obj3 != 0) {
+            int r1 = obj3->v43();
+            if (r1 != 0) {
+                il2c_vc2_00cd6390* obj4 = (il2c_vc2_00cd6390*)SP::EffectsManager();
+                S12_00cd6390* obj5 = obj2->f_0;
+                il2c_vc2_00cd6390* obj6 = obj4;
+                if (obj5 != 0) {
+                    S2_00cd6390* r1025 = (S2_00cd6390*)obj2->f_0;
+                    obj2->f_0 = 0;
+                    if (r1025 != 0) {
+                        r1025->v1();
+                    }
+                }
+                if ((unsigned char)obj6->s11(439141360, 0, (int)obj2) != 0) {
+                    int buf1[9];
+                    int buf2[3];
+                    float buf3[3];
+                    int buf4[14];
+                    S5_00cd6390* obj7 = (S5_00cd6390*)(r1 + 52);
+                    S6_00cd6390* obj8 = (S6_00cd6390*)obj7->v11();
+                    float f1 = obj8->f_0;
+                    il2c_vc4_00cd6390* __restrict rq1 = (il2c_vc4_00cd6390*)obj7;
+                    buf3[0] = f1;
+                    buf3[1] = obj8->f_4;
+                    float f2 = obj8->f_8;
+                    S5_00cd6390* obj9 = obj7;
+                    buf3[2] = f2;
+                    S7_00cd6390* obj10 = (S7_00cd6390*)rq1->s26();
+                    float f3 = obj10->f_14;
+                    int r2 = ((int (__cdecl*)(void*, void*))&SP::normalized_safe)(&buf2, &buf3);
+                    float f4 = f3;
+                    float f5 = *(float*)r2;
+                    float f6 = *(float*)((char*)r2 + 4);
+                    float f7 = *(float*)((char*)r2 + 8);
+                    float f8 = f5 * f4 + buf3[0];
+                    float f9 = f6 * f4 + buf3[1];
+                    float f10 = f7 * f4 + buf3[2];
+                    _ReadWriteBarrier();
+                    XformMsg* obj11 = (XformMsg*)&buf4;
+                    buf3[0] = f8;
+                    buf3[1] = f9;
+                    buf3[2] = f10;
+                    obj11->ctor();
+                    *(unsigned short*)&buf4[0] = (unsigned short)*&buf4[0] | 4;
+                    *(unsigned short*)((char*)&buf4 + 2) = *(unsigned short*)((char*)&buf4 + 2) + 1;
+                    *(il2c_so3_00cd6390*)((char*)&buf4 + 4) = *(il2c_so3_00cd6390*)&buf3;
+                    memcpy((void*)&buf4[5], ((void* (__cdecl*)(void*, int))&SP::QuaternionToMatrix)(&buf1, (int)obj7->v12()), (unsigned int)36);
+                    S9_00cd6390* obj12 = (S9_00cd6390*)obj2->f_0;
+                    *(unsigned short*)&buf4[0] = (unsigned short)*&buf4[0] | 2;
+                    *(unsigned short*)((char*)&buf4 + 2) = *(unsigned short*)((char*)&buf4 + 2) + 1;
+                    obj12->v6((int)&buf4);
+                    int r3 = obj2->f_0->v2(0);
+                }
             }
         }
         return;
     }
-    if (mp_398 != 0)
-        F_cd6390(0);
-    void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-    if (tribe == 0)
+    S10_00cd6390* obj13 = *(S10_00cd6390**)(obj1 + 920);
+    if (obj13 == 0) {
         return;
-    unsigned char* squad = (unsigned char*)((void*(__thiscall*)(void*)) (*(void***)tribe)[0xac / 4])(tribe);
-    if (squad == 0)
-        return;
-    void* fx = SP::EffectsManager();
-    if (mp_398 != 0) {
-        RefObj* p = (RefObj*)mp_398;
-        mp_398 = 0;
-        p->AddRef();
     }
-    unsigned char ok = ((unsigned char(__thiscall*)(void*, uint32_t, int, void**)) (*(void***)fx)[0x2c / 4])(fx, 0x1a2cc3f0, 0, &mp_398);
-    if (!ok)
+    int r4 = obj13->v3(1);
+    S11_00cd6390* obj14 = *(S11_00cd6390**)(obj1 + 920);
+    if (obj14 == 0) {
         return;
-    unsigned char* base = squad + 0x34;
-    float* pos = (float*)((void*(__thiscall*)(void*)) (*(void***)base)[0x2c / 4])(base);
-    float px = pos[0], py = pos[1], pz = pos[2];
-    float* q = (float*)((void*(__thiscall*)(void*)) (*(void***)base)[0x68 / 4])(base);
-    float qw = q[0x14 / 4];
-    unsigned char* tmp = (unsigned char*)base;   // keep base live
-    (void)tmp;
-    RwVector3 in, out;
-    in.x = px; in.y = py; in.z = pz;
-    in.z = qw;
-    SP::normalized_safe(&out, &in);
-    (void)qw;
-    XformMsg msg;
-    msg.ctor();
-    msg.mFlags |= 4;
-    msg.mCount++;
-    msg.mX = px;
-    msg.mY = py;
-    msg.mZ = pz;
-    void* qq = ((void*(__thiscall*)(void*)) (*(void***)base)[0x30 / 4])(base);
-    SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)msg.mMatrix, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)qq);
-    msg.mFlags |= 2;
-    msg.mCount++;
-    ((void(__thiscall*)(void*, void*)) (*(void***)mp_398)[0x18 / 4])(mp_398, &msg);
-    ((void(__thiscall*)(void*, int)) (*(void***)mp_398)[8 / 4])(mp_398, 0);
+    }
+    *(int*)(obj1 + 920) = 0;
+    obj14->v1();
 }
 
 // @ 0x00cd6610
@@ -8815,38 +9000,79 @@ void __cdecl FUN_00cdb000(SP::cIObjectDatabaseIStream* a1, void* a2)
     a1->IsGood();
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00423650_s00cdb1f0 { void FUN_00423650(unsigned int, unsigned int); };
+struct C_00cd7010_s00cdb1f0 { void FUN_00cd7010(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00cdb1f0 {
+    __forceinline void f_s00cdb1f0() {
+        int t1070;
+        t1070 = (int)(*(int*)((char*)this));
+        if (t1070 != (int)0) {
+            if ((int)*(int*)((char*)(t1070) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1070));
+            }
+        }
+    }
+};
 // @ 0x00cdb1f0
 void cVec1c::FUN_00cdb1f0(Rec1c* pos, Rec1c* src)
 {
-    Rec1c* end = mpEnd;
-    if (end != mpCap) {
-        if (pos <= src && src < end)
-            src += 1;
-        if (end != 0)
-            FUN_00cd7010(end - 1);
-        FUN_00cd67b0(pos, end - 1, end);
-        if (src != pos)
-            FUN_00cd6030(src->mpBegin, src->mpEnd);
-        pos->mU_10 = src->mU_10;
-        pos->mU_14 = src->mU_14;
-        pos->mU_18 = src->mU_18;
-        mpEnd = end + 1;
+    int t1077, t1076;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)src;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 28);
+            }
+        }
+        if (t1004 != 0) {
+            ((C_00cd7010_s00cdb1f0*)t1004)->FUN_00cd7010((unsigned int)(((int)(t1004 + (-28)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00cd67b0)(pos, (unsigned int)(t1012 + (-28)), t1012);
+        if (pa8 != (int)pos) {
+            ((eastl::basic_string<wchar_t>*)pos)->assign((const wchar_t*)*(int*)pa8, (const wchar_t*)*(int*)((char*)pa8 + 4));
+        }
+        *(float*)((char*)pos + 16) = (float)(*(float*)((char*)pa8 + 16));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)pos + 24) = (int)(((int)(*(int*)((char*)pa8 + 24))));
+        *(int*)((char*)t1003 + 4) += 28;
         return;
     }
-    u32 oldCount = (u32)((u8*)end - (u8*)mpBegin) / 0x1c;
-    u32 newCap = oldCount == 0 ? 1 : oldCount * 2;
-    Rec1c* buf = (Rec1c*)operator new[](newCap * 0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
-    Rec1c* mid = (Rec1c*)FUN_00cd70c0(mpBegin, pos, buf);
-    FUN_00cd6710(mpBegin, pos, buf);
-    if (mid != 0)
-        FUN_00cd7010(src);
-    Rec1c* newEnd = (Rec1c*)FUN_00cd70c0(pos, end, mid + 1);
-    FUN_00cd6710(pos, end, mid + 1);
-    if (mpBegin != 0 && *(u32*)((u8*)mpBegin - 4) != 0)
-        operator delete[](mpBegin);
-    mpEnd = newEnd;
-    mpBegin = buf;
-    mpCap = (Rec1c*)((u8*)buf + newCap * 0x1c);
+    int t1036 = (t1004 - *(int*)t1003) / 28;
+    if (t1036 != 0) {
+        t1077 = t1036 + t1036;
+    } else {
+        t1077 = 1;
+    }
+    if (t1077 != 0) {
+        int t1039 = (t1077 * 8) - t1077;
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        t1076 = (int)FUN_00f473a0(t1041, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1076 = 0;
+    }
+    int t1048 = *(int*)t1003;
+    int t1049 = (int)((int(__cdecl*)(...))&FUN_00cd70c0)(t1048, pos, t1076);
+    ((void(__cdecl*)(...))&FUN_00cd6710)(t1048, pos, t1076);
+    if (t1049 != 0) {
+        ((C_00cd7010_s00cdb1f0*)t1049)->FUN_00cd7010((unsigned int)src);
+    }
+    int t1063 = t1049 + 28;
+    int t1062 = *(int*)((char*)t1003 + 4);
+    int t1075 = (int)((int(__cdecl*)(...))&FUN_00cd70c0)(pos, t1062, t1063);
+    ((void(__cdecl*)(...))&FUN_00cd6710)(pos, t1062, t1063);
+    ((il2c_m1_00cdb1f0*)t1003)->f_s00cdb1f0();
+    *(int*)t1003 = t1076;
+    *(int*)((char*)t1003 + 4) = t1075;
+    char* op1 = (char*)t1003 + 8;
+    *(int*)op1 = (int)(((int)(t1076 + (((t1077 * 8) - t1077) * 4))));
 }
 
 // @ 0x00cdb3a0
@@ -9249,7 +9475,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdba90()
 }
 
 // @ 0x00cdbb10
-int SP::cTribeModeStrategy_s00cd_bb10::FUN_00cdbb10()
+void SP::cTribeModeStrategy_s00cd_bb10::FUN_00cdbb10()
 {
     ISimTicker* ticker = SP::SimTicker_s00cd_bb10();
 
@@ -9294,7 +9520,7 @@ int SP::cTribeModeStrategy_s00cd_bb10::FUN_00cdbb10()
         tribe->AddRef();
 
         NounManagerData* data = NounManager_s00cd_bb10()->GetGameDataVector(
-            0xcd7d10, 0xd3d420, 0xaccbb0, 0xb1e500, 0x18c6d19);
+            (uint32_t)&FUN_00cd7d10, (uint32_t)&Fn_00d3d420, (uint32_t)&FUN_00accbb0, (uint32_t)&FUN_00b1e500, 0x18c6d19);
         NounVector* vec = &data->mVector;
         cTribe_s00cd_bb10** begin = vec->mpBegin;
         cTribe_s00cd_bb10** end = vec->mpEnd;
@@ -9305,11 +9531,9 @@ int SP::cTribeModeStrategy_s00cd_bb10::FUN_00cdbb10()
         }
 
         cTerrainCursor* cursor = GetGameTerrainCursor_s00cd_bb10();
-        uint32_t arg = tribe->GetSelectedThing();
-        cursor->SetSelectionTarget(arg);
-        return tribe->Release();
+        cursor->SetSelectionTarget(tribe->GetSelectedThing());
+        tribe->Release();
     }
-    return 0;
 }
 
 // @ 0x00cdbcc0
@@ -10725,26 +10949,39 @@ s32 FUN_00cdd9c0(bool bBuildInstances)
     return nCount;
 }
 
+struct il2c_vc0_s00cddcf0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+extern "C" unsigned char g_0158125c[];
+struct C_00b21340_s00cddcf0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d350(...);
+extern "C" int __cdecl FUN_00c9afb0(...);
 // @ 0x00cddcf0
 void FUN_00cddcf0()
 {
-    struct HotSpotQuery { float mMaxDistance; Vec3 mPoint; };
-    HotSpotQuery query;
-    query.mMaxDistance = gHotSpotDistance;
-
-    NounVecOut<cNoun>* pVec =
-        (NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector(F_cd7d10, Fn_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e);
-    cNoun** pIt = pVec->mItems_04.mpBegin;
-    cNoun** const pEnd = pVec->mItems_04.mpEnd;
-    while (pIt != pEnd) {
-        cNoun* pNoun = *pIt;
-        if (pNoun->mNounType_108 == 0x57f09e5e) {
-            cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
-            if (pModel->RayCast(pNoun->mPlacement_034.GetPosition(), query.mMaxDistance,
-                                &query.mPoint, 1.0f, 1, 5))
-                cTribe_SetupHotSpot(&query.mPoint, 1);
-        }
-        ++pIt;
+    int v_l12[3];
+    int t1018;
+    float v_l16 = (float)(float)(*(float*)g_0158125c);
+    int t1007 = (int)((int(__cdecl*)(...))&FUN_00b3d300)();
+    int t1008 = (int)((C_00b21340_s00cddcf0*)t1007)->FUN_00b21340((unsigned int)&FUN_00cd7d10, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00ace070, (unsigned int)&FUN_00b1e500, 57401982);
+    int t1013 = t1008 + 4;
+    int t1011 = *(int*)t1013;
+    int t1012 = *(int*)((char*)t1013 + 4);
+    if (t1011 != t1012) {
+        do {
+            t1013 = *(int*)t1011;
+            if (*(int*)((char*)t1013 + 264) == 1475386974) {
+                int t1016 = (int)&v_l12;
+                t1013 = (int)((RayCast_s00b88770::cPlanetModel*)((int)FUN_00b3d350()))->RayCast((const Vec3*)(((il2c_vc0_s00cddcf0*)((t1013 + 52)))->s11()), (float)v_l16, (Vec3*)t1016, (float)((float)1), 1, 5);
+                if ((unsigned char)t1013 != (unsigned char)0) {
+                    t1013 = (int)FUN_00c9afb0((unsigned int)&v_l12, 1);
+                }
+            }
+            t1011 = t1011 + 4;
+        } while (t1011 != t1012);
     }
 }
 
@@ -11039,252 +11276,520 @@ void cMode::FUN_00cde600()
     vOn44();
 }
 
+struct S10_00cde660;
+struct il2c_vc0_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20();
+    virtual int s21(int);
+};
+struct il2c_gm1_00cde660 { int m(unsigned int, unsigned int, unsigned int); };
+typedef int (il2c_gm1_00cde660::*il2c_gp1_00cde660)(unsigned int, unsigned int, unsigned int);
+struct il2c_vc3_00cde660 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual int s20();
+};
+struct il2c_vc5_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc6_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc7_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(int);
+};
+struct il2c_vc8_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int, int);
+};
+struct il2c_vc9_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10();
+};
+struct il2c_vc10_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc11_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15(int);
+};
+struct il2c_vc12_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_vc13_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(int);
+};
+struct il2c_vc14_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_vc15_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(int);
+};
+struct il2c_vc16_00cde660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(int, int);
+};
+
+struct S2_00cde660 {
+    char pad_0[40];
+    unsigned char f_28;
+    unsigned char f_29;
+    char pad_2a[378];
+    unsigned char f_1a4;
+    char pad_1a5[135];
+    int f_22c;
+    int f_230;
+    char pad_234[4];
+    int f_238;
+    char pad_23c[24];
+    void* f_254;
+    char pad_258[324];
+    int f_39c;
+    unsigned char f_3a0;
+    unsigned char f_3a1;
+    unsigned char f_3a2;
+};
+struct S3_00cde660 {
+    int f_0;
+};
+struct S4_00cde660 { S10_00cde660* f_0; };
+struct S5_00cde660 {
+    int f_0;
+    int f_4;
+};
+struct S6_00cde660 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(int);
+};
+struct S7_00cde660 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S10_00cde660 {
+    virtual void v0(); virtual void v1();
+    virtual void v2(int);
+};
+struct B1_00cde660 { int m[2]; };
+struct VO_s00ac_c140 { void FUN_00acc700(void* p, float a, float b); };   // SPGonzago/_at_00ac0000.cpp
+extern "C" unsigned char g_01654c01[];
+extern "C" unsigned char g_01654c08[];
+extern "C" unsigned char g_01654c04[];
 // @ 0x00cde660
 void cMode::FUN_00cde660(int arg1)
 {
-    const uint32_t msg = mSub.m224;
-    bool runState8 = false;
-
-    switch (mSub.m220)
-    {
-    case 0:
-        if (((cSelf*)FUN_00b3d410())->FUN_00e36e00())
-            mSub.m220 = 1;
+    S2_00cde660* self = (S2_00cde660*)this;
+    B1_00cde660 n1;
+    int t1032;
+    int t1033;
+    int t1037;
+    int t1038;
+    S5_00cde660* obj1;
+    int n2;
+    int r1;
+    int obj2;
+    int r2;
+    int r3;
+    int r4;
+    int r5;
+    S6_00cde660* obj3;
+    int t1305;
+    int t1306;
+    int t1342;
+    int t1343;
+    int n3;
+    unsigned char n4;
+    SP::cGameTimeManager* obj4;
+    int n5 = self->f_22c;
+    int n6 = self->f_230;
+    *&n1.m[1] = n6;
+    int il2c_f1c = 0;
+    int il2c_f2d = 0;
+    int il2c_f3e = 0;
+    int il2c_f4f = 0;
+    int il2c_f5g = 0;
+    int il2c_f6h = 0;
+    int il2c_f7i = 0;
+    int il2c_f8j = 0;
+    int il2c_f9k = 0;
+    int il2c_f10l = 0;
+    int il2c_f11m = 0;
+    int il2c_f12n = 0;
+    int il2c_f13o = 0;
+    int il2c_f14p = 0;
+    int il2c_f15q = 0;
+    int il2c_f16r = 0;
+    int il2c_f17s = 0;
+    int il2c_f18t = 0;
+    int il2c_f19u = 0;
+    int il2c_f20v = 0;
+    int il2c_f21w = 0;
+    int il2c_f22x = 0;
+    int il2c_f23y = 0;
+    int il2c_f24z = 0;
+    int il2c_f25bb = 0;
+    int il2c_f26cc = 0;
+    int il2c_f27dd = 0;
+    int il2c_f28ee = 0;
+    switch ((unsigned int)n5) {
+      case 0:
+        if (!((cSelf*)FUN_00b3d410())->FUN_00e36e00()) {
+            il2c_f1c = 1;
+            break;
+        }
+        self->f_22c = 1;
+        il2c_f2d = 1;
         break;
-
-    case 1:
-        if (msg == 0xdbdba1 && !mSub.m396 && !mSub.m1c && !mSub.m1d)
-        {
-            void* res    = ((cVtV54*)SP::EffectsManager())->v54(0x5e5284a);
-            void* objPtr = 0;
-            ((IRefCountPtr*)&objPtr)->IRefCountPtr::IRefCountPtr((EA::COM::IRefCount*)res);
-
-            void* ep = objPtr;
-            if (ep)
-            {
-                void* bound = ((cSelf*)&mSub.mp390)->FUN_00a16f40();
-                if (((cObjEp*)ep)->v8(bound, 0, 0x14f10872))
-                    ((cObj390*)mSub.mp390)->v8(0);
-                ((cObjEp*)ep)->v4();
+      case 1:
+        if (n6 == 14408609) {
+            if (self->f_3a2 == 0) {
+                if (self->f_28 == 0) {
+                    if (self->f_29 == 0) {
+                        ((IRefCountPtr*)&n1.m[0])->IRefCountPtr::IRefCountPtr((EA::COM::IRefCount*)((il2c_vc0_00cde660*)SP::EffectsManager())->s21(98904138));
+                        S3_00cde660* obj5 = (S3_00cde660*)*(volatile int*)&n1.m[0];
+                        if (obj5 != 0) {
+                            int n7 = obj5->f_0;
+                            S4_00cde660* obj6 = (S4_00cde660*)&self->f_39c;
+                            S4_00cde660* obj7 = obj6;
+                            t1032 = n7 + 8;
+                            t1033 = (int)((cSelf*)obj7)->FUN_00a16f40();
+                            t1037 = (int)obj5;
+                            t1038 = (int)(((il2c_gm1_00cde660*)(t1037))->*(*(il2c_gp1_00cde660*)&(*(int*)((char*)(t1032)))))((unsigned int)((int)351340658), (unsigned int)((int)0), (unsigned int)(t1033));
+                            if ((unsigned char)t1038 != 0) {
+                                obj6->f_0->v2(0);
+                            }
+                            ((il2c_vc3_00cde660*)obj5)->s1();
+                            n6 = *&n1.m[1];
+                        }
+                    }
+                }
             }
         }
-
-        mSub.m220 = 2;
-        mSub.m22c = 0;
-
-        if (msg == 0xffffffffu || msg == 0x2ccd1d2)
+        self->f_22c = 2;
+        self->f_238 = 0;
+        if (n6 == -1 || n6 == 46977490) {
             SP_cTribeModeStrategy_ContinueLoading();
+        }
         ((cSelf*)this)->FUN_00cd9da0();
-
-        if (msg == 0x2ccd1d2 || msg == 0xffffffffu || msg == 0x1654c01)
-        {
-            mSub.m198 = 1;
+        if (n6 != 46977490) {
+            if (n6 != -1) {
+                if (n6 != (int)g_01654c01) {
+                    if (n6 == 14408609) {
+                        if (self->f_1a4 == 0) {
+                            il2c_f3e = 1;
+                            break;
+                        }
+                        ((cSelf*)SP::VignetteManager())->FUN_00e2f270(1);
+                        il2c_f4f = 1;
+                        break;
+                    }
+                    F_cd3fb0(91035761);
+                    self->f_1a4 = 0;
+                    il2c_f5g = 1;
+                    break;
+                }
+            }
         }
-        else if (msg == 0xdbdba1)
-        {
-            if (!mSub.m198)
-                goto tail;
-            ((cSelf*)SP::VignetteManager())->FUN_00e2f270(1);
-        }
-        else
-        {
-            F_cd3fb0(0x56d1871);
-            mSub.m198 = 0;
-        }
+        self->f_1a4 = 1;
+        il2c_f6h = 1;
         break;
-
-    case 2:
-    {
+      case 2:
         ((cSelf*)SP::PlanetModel())->FUN_00b8c330(arg1, 0, 0);
-
-        cRowSet* s = (cRowSet*)FUN_00b3d440();
-        if (s->m1e5f0 == s->m1e5f4 && mSub.m22c <= 0x3e8)
-            goto tail;
-
-        mSub.m220 = 3;
-        mSub.m22c = 0;
-
-        if (msg > 0x1654c01)
-        {
-            if (msg == 0x1654c08)
-            {
-                ((cTribeModeStrategy_s00cd_d500*)this)->ContinueLoading();
-                goto tail;
-            }
-            if (msg == 0x2ccd1d2)
-            {
-                FUN_00cde5b0();
-                goto tail;
+        obj1 = (S5_00cde660*)((int)FUN_00b3d440() + 124400);
+        if (obj1->f_0 == obj1->f_4) {
+            if ((unsigned int)self->f_238 <= 1000) {
+                il2c_f7i = 1;
+                break;
             }
         }
-        else if (msg == 0x1654c01)
-        {
-            FUN_00cde600();
-            goto tail;
-        }
-        else if (msg == 0xffffffffu)
-        {
+        self->f_22c = 3;
+        self->f_238 = 0;
+        do {
+            if (n6 <= (int)g_01654c01) {
+                if (n6 != (int)g_01654c01) {
+                    if (n6 != -1) {
+                        if (n6 != 14408609) {
+                            il2c_f8j = 1;
+                            break;
+                        }
+                        ((cSelf*)this)->FUN_00cdcb10();
+                        il2c_f9k = 1;
+                        break;
+                    }
+                } else {
+                    FUN_00cde600();
+                    il2c_f10l = 1;
+                    break;
+                }
+            } else {
+                if (n6 == (int)g_01654c08) {
+                    break;
+                }
+                if (n6 != 46977490) {
+                    il2c_f11m = 1;
+                    break;
+                }
+            }
             FUN_00cde5b0();
-            goto tail;
+            il2c_f12n = 1;
+            break;
+        } while (0);
+        if (il2c_f12n != 0) {
+            break;
         }
-        else if (msg == 0xdbdba1)
-        {
-            ((cSelf*)this)->FUN_00cdcb10();
-            goto tail;
+        if (il2c_f11m != 0) {
+            break;
         }
+        if (il2c_f10l != 0) {
+            break;
+        }
+        if (il2c_f9k != 0) {
+            break;
+        }
+        if (il2c_f8j != 0) {
+            break;
+        }
+        ((cTribeModeStrategy_s00cd_d500*)this)->ContinueLoading();
+        il2c_f13o = 1;
         break;
-    }
-
-    case 3:
-        mSub.m220 = 4;
-        mSub.m22c = 0;
+      case 3:
+        self->f_22c = 4;
+        self->f_238 = 0;
         FUN_00cd7770();
+        il2c_f14p = 1;
         break;
-
-    case 4:
+      case 4:
         ((cSelf*)SP::PlanetModel())->FUN_00b8c330(arg1, 0, 0);
-        if (mSub.m22c <= 5)
-            goto tail;
-        {
-            void* obj = ((cTribeAux*)SP::PlanetModel())->mp24;
-            if (!((cVtV50*)obj)->v50())
-                goto tail;
+        n2 = 5;
+        if ((unsigned int)self->f_238 <= (unsigned int)n2) {
+            il2c_f15q = 1;
+            break;
         }
-        mSub.m220 = 5;
-        mSub.m22c = 0;
+        r1 = (int)SP::PlanetModel();
+        if ((unsigned char)((il2c_vc4_00cde660*)*(int*)((char*)r1 + 0x24))->s20() == 0) {
+            il2c_f16r = 1;
+            break;
+        }
+        self->f_22c = n2;
+        self->f_238 = 0;
         ns_00cdc8b0::FUN_00cdc8b0();
-        if (msg == 0x1654c08)
-            goto tail;
+        if (n6 == (int)g_01654c08) {
+            il2c_f17s = 1;
+            break;
+        }
         FUN_00cddcf0();
-        goto tail;
-
-    case 5:
-        if (mSub.m22c > 5)
-        {
-            mSub.m220 = 6;
+        il2c_f18t = 1;
+        break;
+      case 5:
+        if ((unsigned int)self->f_238 > 5) {
+            self->f_22c = 6;
             FUN_00cd6040();
             ((cTribeModeStrategy*)this)->FUN_00cd53e0();
         }
-        {
-            cTribeView* tribe = (cTribeView*)((cSelf*)FUN_00b3d300())->FUN_00bfc5f0();
-            if (tribe)
-            {
-                void* p = ((cVtV2c2*)&tribe->m120)->v2c(DAT_014763b8, DAT_014771f8);
-                ((cSelf*)FUN_00b3d480())->FUN_00acc700(p);
+        obj2 = (int)((cSelf*)FUN_00b3d300())->FUN_00bfc5f0();
+        if (obj2 != 0) {
+            ((VO_s00ac_c140*)SP::CastingManager())->FUN_00acc700((void*)((il2c_vc5_00cde660*)(obj2 + 288))->s11(), 150.0f, 225.0f);
+        }
+        ((il2c_vc6_00cde660*)SP::GonzagoSystem())->s11(arg1);
+        ((il2c_vc7_00cde660*)SP::GonzagoSystem())->s12(arg1);
+        il2c_f19u = 1;
+        break;
+      case 6:
+        ((il2c_vc8_00cde660*)SP::Renderer_0067dd50())->s23(22, 2);
+        r2 = ((il2c_vc9_00cde660*)GetSetting1())->s10();
+        r3 = ((il2c_vc10_00cde660*)FUN_00b3d520())->s4();
+        r4 = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+        r5 = ((il2c_vc11_00cde660*)GetSetting1())->s15(r4 + 1284);
+        do {
+            if ((unsigned char)r5 == 0) {
+                if (r2 <= 0) {
+                    if (r3 <= 0) {
+                        if (((TexPreload*)self->f_254)->MoveReady()) {
+                            break;
+                        }
+                    }
+                }
             }
-            ((cVtV2c1*)SP::GonzagoSystem())->v2c(arg1);
-            ((cVtV30*)SP::GonzagoSystem())->v30(arg1);
+            if ((unsigned char)((il2c_vc12_00cde660*)SP::AppSystem())->s17() != 0) {
+                il2c_f20v = 1;
+                break;
+            }
+            ((il2c_vc13_00cde660*)SP::AppSystem())->s16(1);
+            il2c_f21w = 1;
+            break;
+        } while (0);
+        if (il2c_f21w != 0) {
+            break;
         }
-        goto tail;
-
-    case 6:
-    {
-        ((cVtV5c*)SP::Renderer_0067dd50())->v5c(0x16, 2);
-        int   ebx = ((cVtV28*)GetSetting1())->v28();
-        int   ebp = ((cVtV10*)FUN_00b3d520())->v10();
-        void* p   = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-        p = (uint8_t*)p + 0x504;
-        uint8_t ok = ((cVtV3c*)GetSetting1())->v3c(p);
-
-        if (!ok && ebx <= 0 && ebp <= 0 && ((TexPreload*)mSub.mp248)->MoveReady())
-        {
-            if (((cVtV44*)SP::AppSystem())->v44() == 1)
-                ((cVtV40*)SP::AppSystem())->v40(0);
+        if (il2c_f20v != 0) {
+            break;
         }
-        else
-        {
-            if (((cVtV44*)SP::AppSystem())->v44())
-                goto tail;
-            ((cVtV40*)SP::AppSystem())->v40(1);
-            goto tail;
+        if ((unsigned char)((il2c_vc14_00cde660*)SP::AppSystem())->s17() == 1) {
+            ((il2c_vc15_00cde660*)SP::AppSystem())->s16(0);
         }
         ((cSelf*)FUN_00cc8b10_s00cd_e2f0())->FUN_00cc4fa0();
-        mSub.m220 = 7;
-        ((cVtV60*)SP::Renderer_0067dd50())->v60(0x16, 2);
+        self->f_22c = 7;
+        ((il2c_vc16_00cde660*)SP::Renderer_0067dd50())->s24(22, 2);
+        il2c_f22x = 1;
         break;
-    }
-
-    case 7:
-        if (mSub.mp390)
-        {
-            ((cObj390*)mSub.mp390)->vc(0);
-            void* old = mSub.mp390;
-            if (old)
-            {
-                mSub.mp390 = 0;
-                ((cVtV4*)old)->v4();
+      case 7:
+        obj3 = (S6_00cde660*)self->f_39c;
+        if (obj3 != 0) {
+            obj3->v3(0);
+            S7_00cde660* obj8 = (S7_00cde660*)self->f_39c;
+            if (obj8 != 0) {
+                self->f_39c = 0;
+                obj8->v1();
             }
             ((RefHolder*)SP::GameModeManager())->Reset();
         }
-
         ((SP::cTribe*)((cSelf*)FUN_00b3d300())->FUN_00bfc5f0())->UpdateColor();
-
-        if (msg == 0x2ccd1d2 || msg == 0xffffffffu || msg == 0x1654c01)
-        {
-            if (!DAT_015fd928 ||
-                ((cStateList*)DAT_015fd928)->mp70 == &((cStateList*)DAT_015fd928)->mp70)
-                ((cSelf*)SP::GamePersistenceManager())->FUN_00b2a100();
-            ((TM*)this)->StartTribe();
+        do {
+            if (n6 != 46977490) {
+                if (n6 != -1) {
+                    if (n6 != (int)g_01654c01) {
+                        break;
+                    }
+                }
+            }
+            t1305 = (int)DAT_015fd928;
+            if (t1305 == (int)0 || (t1306 = (int)(t1305 + (int)112), (int)*(int*)((char*)(t1306)) == t1306)) {
+                ((void (__thiscall*)(void*))&s00b29820::FUN_00b2a100)(SP::GamePersistenceManager());
+            }
+            union { void (TM::*member)(); void (__cdecl* plain)(); } startTribe;
+            startTribe.member = &TM::StartTribe;   // retail calls it without loading this
+            startTribe.plain();
+        } while (0);
+        if (self->f_3a1 != 0) {
+            if (self->f_3a2 != 0) {
+                self->f_3a2 = 0;
+                ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode((int)g_01654c04);
+                SP::cGameTimeManager* obj9 = SP::GameTimeManager();
+                obj9->DecPauseGate(79640743);
+            }
         }
-
-        if (mSub.m395 && mSub.m396)
-        {
-            mSub.m396 = 0;
-            ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(0x1654c04);
-            SP::GameTimeManager()->DecPauseGate(0x4bf38a7);
-        }
-
-        if (mSub.m394)
-        {
+        if (self->f_3a0 != 0) {
             ((cSelf*)this)->FUN_00cdcf70();
-            mSub.m394 = 0;
+            self->f_3a0 = 0;
         }
-
-        if (mSub.m395 && msg != 0xdbdba1 &&
-            ((cSelf*)FUN_00b3d410())->FUN_00e36fa0() &&
-            (!DAT_015fd928 ||
-             ((cStateList*)DAT_015fd928)->mp70 == &((cStateList*)DAT_015fd928)->mp70))
-        {
-            ((cSelf*)FUN_00b3d410())->FUN_00e36de0();
-            mSub.m220 = 9;
-            goto tail;
+        if (self->f_3a1 != 0) {
+            if (n6 != 14408609) {
+                if (((cSelf*)FUN_00b3d410())->FUN_00e36fa0()) {
+                    t1342 = (int)DAT_015fd928;
+                    if (t1342 == (int)0 || (t1343 = (int)(t1342 + (int)112), (int)*(int*)((char*)(t1343)) == t1343)) {
+                        ((cSelf*)FUN_00b3d410())->FUN_00e36de0();
+                        self->f_22c = 9;
+                        il2c_f23y = 1;
+                        break;
+                      case 8:
+                        n3 = (int)DAT_015fd928;
+                        do {
+                            if (n3 != 0) {
+                                S3_00cde660* obj10 = (S3_00cde660*)(n3 + 112);
+                                if (obj10->f_0 != (int)obj10) {
+                                    n4 = 1;
+                                    break;
+                                }
+                            }
+                            n4 = 0;
+                        } while (0);
+                        if (n6 != 14408609) {
+                            if (n4 == 0) {
+                                ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410())->Activate(0, &g_01654c02, 1);
+                            }
+                        }
+                        self->f_22c = 11;
+                        obj4 = SP::GameTimeManager();
+                        obj4->DecPauseGate(79640743);
+                        il2c_f24z = 1;
+                        break;
+                      case 9:
+                        if (!((cSelf*)FUN_00b3d410())->FUN_00e36dd0()) {
+                            il2c_f25bb = 1;
+                            break;
+                        }
+                        ((cSelf*)FUN_00b3d410())->FUN_00e3b1f0();
+                        self->f_22c = 10;
+                        il2c_f26cc = 1;
+                        break;
+                      case 10:
+                        if (!((cSelf*)FUN_00b3d410())->FUN_00e36e10()) {
+                            il2c_f27dd = 1;
+                            break;
+                        }
+                    }
+                }
+            }
         }
-        runState8 = true;
-        break;
-
-    case 8:
-        runState8 = true;
-        break;
-
-    case 9:
-        if (((cSelf*)FUN_00b3d410())->FUN_00e36dd0())
-        {
-            ((cSelf*)FUN_00b3d410())->FUN_00e3b1f0();
-            mSub.m220 = 0xa;
-        }
-        break;
-
-    case 10:
-        if (((cSelf*)FUN_00b3d410())->FUN_00e36e10())
-            runState8 = true;
-        break;
-
-    default:
-        mSub.m220 = 0xb;
+        self->f_22c = 8;
+        il2c_f28ee = 1;
         break;
     }
-
-    if (runState8)
-    {
-        bool listEmpty = !DAT_015fd928 ||
-                         ((cStateList*)DAT_015fd928)->mp70 == &((cStateList*)DAT_015fd928)->mp70;
-        if (msg != 0xdbdba1 && !listEmpty)
-            ((cSelf*)FUN_00b3d410())->FUN_00e3e350(0, 0x1654c02, 1);
-        mSub.m220 = 0xb;
-        SP::GameTimeManager()->DecPauseGate(0x4bf38a7);
+    if (il2c_f28ee == 0) {
+        if (il2c_f27dd == 0) {
+            if (il2c_f26cc == 0) {
+                if (il2c_f25bb == 0) {
+                    if (il2c_f24z == 0) {
+                        if (il2c_f23y == 0) {
+                            if (il2c_f22x == 0) {
+                                if (il2c_f21w == 0) {
+                                    if (il2c_f20v == 0) {
+                                        if (il2c_f19u == 0) {
+                                            if (il2c_f18t == 0) {
+                                                if (il2c_f17s == 0) {
+                                                    if (il2c_f16r == 0) {
+                                                        if (il2c_f15q == 0) {
+                                                            if (il2c_f14p == 0) {
+                                                                if (il2c_f13o == 0) {
+                                                                    if (il2c_f12n == 0) {
+                                                                        if (il2c_f11m == 0) {
+                                                                            if (il2c_f10l == 0) {
+                                                                                if (il2c_f9k == 0) {
+                                                                                    if (il2c_f8j == 0) {
+                                                                                        if (il2c_f7i == 0) {
+                                                                                            if (il2c_f6h == 0) {
+                                                                                                if (il2c_f5g == 0) {
+                                                                                                    if (il2c_f4f == 0) {
+                                                                                                        if (il2c_f3e == 0) {
+                                                                                                            if (il2c_f2d == 0) {
+                                                                                                                if (il2c_f1c == 0) {
+                                                                                                                    self->f_22c = 11;
+                                                                                                                }
+                                                                                                            }
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-
-tail:
     ((cSelf*)SP::GonzagoSystem())->FUN_00b5e9a0(arg1);
 }
 

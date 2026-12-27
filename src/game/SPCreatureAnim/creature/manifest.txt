@@ -17,8 +17,11 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?CopyWiggleInstancesBackward@@YAPAUcreature_body_wiggle_instance_data@nSPCreatureAnim@@PAU12@00@Z  009b4b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?MarkDeepBones@Solver@nSPCreatureAnim@@QAEXXZ  009b5580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?get_workspace_origin@Creature@CA@@QAEPAUVec3@2@PAU32@I@Z  009b61f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8d50@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b8d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateRoots@@YIXPAUcreature_instance_data_s009b_8720@nSPCreatureAnim@@PAXMM@Z  009ba040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CreateWiggle@nSPCreatureAnim@@YA_NPAUcreature_anim@1@IPAUwiggle_data@1@HHHHHH@Z  009ba4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bd2b0@nSPCreatureAnim@@YAXPAUcreature_instance_data_s009b_c580@1@@Z  009bd2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?UpdateGoalGround@creature_instance_data_s009b_fc20@nSPCreatureAnim@@QAEXPAUcreature_body_ref@2@@Z  009c0860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?reserve@sp_goal_vector@nSPCreatureAnim@@QAEXI@Z  009c0b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Set@TargetFrame@nSPCreatureAnim@@QAEXPBM0@Z  009b3920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??4CopyBlock@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009b3ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -117,3 +120,9 @@
 ../src/game/SPCreatureAnim/creature.cpp  ??4creature_body_static_data_s009b_3e40@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009b3e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??4creature_body_wiggle_instance_data@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009b4230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8720@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b8720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?WrapAngle@@YAMMM@Z  009b3c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CopyXform12Guarded@@YAPAUxform12@nSPCreatureAnim@@PAU12@00@Z  009b4910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?UpdateAvgSegLen@Solver@nSPCreatureAnim@@SAXPAU12@@Z  009b5c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?update_part_states@Creature@CA@@QAEXXZ  009b6360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8650@@YIHHHM@Z  009b8650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?DoInsertValue@HTable@@QAE?AUInsertedNode_s009c1560@@PAXPAID@Z  009c1560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
