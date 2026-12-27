@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/_at_01390000.cpp  ?init_16d6d70@@YAXXZ  01391c20  /O2 /MD /Gy /TP /arch:IA32 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01390000.cpp  ?init_16c9b8c@@YAXXZ  01390c90  /O2 /MD /Gy /TP /arch:IA32 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01390000.cpp  ?init_16c9b94@@YAXXZ  01390cb0  /O2 /MD /Gy /TP /arch:IA32 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01390000.cpp  ?PosseFlockOffsetsInit@@YAXXZ  0139bde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

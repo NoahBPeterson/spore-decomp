@@ -379,6 +379,8 @@ struct SubUI2 {
   virtual void vv3();
   char pad[0x0c];
   SubRef mRef;                // +0x10
+  void AddRef() { mRef.AddRef(); }
+  void Release() { mRef.Release(); }
 };
 struct WinObj2v {
   virtual void q0();            // +0x00
@@ -1859,12 +1861,12 @@ struct SubA_s00f1_7f70 {
     void SetAnimWindow(IWin_s00f1_7f70* win);                   // 0x00f17b00
     void SetAnimWindow(IWin_s00f1_7f70* win, void* p);          // 0x00f17b00
 };
-struct Rect4 { float x, y, z, w; };
+struct Rect4 { float x, y, z, w; Rect4() {} Rect4(const Rect4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} Rect4& operator=(const Rect4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; } };
 inline float fabsf_(float x) { return x < 0.0f ? -x : x; }
 inline const float& FMin(const float& a, const float& b) { return (b < a) ? b : a; }
 inline const float& FMax(const float& a, const float& b) { return (a < b) ? b : a; }
 struct IServer_s00f1_7f70 {
-    PV4
+    PV4 PV
     virtual void Send(uint32_t id, int a, int b);            // +0x14
     PV2 PV
     virtual void AddHandler(EA::Messaging::IHandler* h, uint32_t id);       // +0x24
@@ -2620,6 +2622,11 @@ struct GoalVec                                      // eastl::vector<Goal, ...>
     __declspec(noinline) void destroyRange(Goal* first, Goal* last);     // 0x00f1dfa0
     void Insert(Goal* pos, const Goal& val);        // 0x00f1eaa0
     void emplace_back();                            // 0x00f1ec50
+    inline Goal* erase(Goal* first, Goal* last);
+    void clear() { erase(b, e); }
+    int size() const { return (int)(e - b); }
+    Goal& back() { return *(e - 1); }
+    Goal& at(int i) { return b[i]; }
 };
 void* DestroyActRange(ActStep* first, ActStep* last);   // 0x00f1df10
 static inline void InitGoal(Goal* p)
@@ -4527,6 +4534,39 @@ void Host::FUN_00f12340()
     }
 }
 
+extern EA::ResourceMan::Key g_15ad8cc;                  // 0x015ad8cc
+template <class T> inline T* AssignRef(T*& ref, T* p) { // AutoRefCount<T>::operator=(T*)
+    T* old = ref;
+    if (p != old) {
+        if (p)
+            p->AddRef();
+        ref = p;
+        if (old)
+            old->Release();
+    }
+    return ref;
+}
+struct PaletteItems {           // the palette, its item host and its category UI (Host +0x10)
+    cSPPalette* mPalette;
+    Sub900* mItemHost;
+    cSPPaletteCategoryUI* mCatUI;
+};
+struct PaletteSource {          // the scenario's palette owner
+    char pad00[8];
+    PaletteItems mItems;        // +0x08
+};
+struct PaletteSetup {
+    PaletteItems mItems;
+    int f0c;
+};
+void* __fastcall FUN_00ef3b40(char* self);              // 0x00ef3b40
+inline cSPUILayout_s00f1_2340* CreateLayout()
+{
+    void* raw = operator new[](0x18, "Simulator", 0, 0, 0, 0);
+    return raw ? (cSPUILayout_s00f1_2340*)((ConnDialog*)raw)->ctor() : 0;
+}
+template <class T> struct RefMember { T* mpObject; T* operator->() const { return mpObject; } operator T*() const { return mpObject; } };
+
 // @ 0x00f12690
 __declspec(noinline) void* Host::FUN_00f12690()
 {
@@ -4547,70 +4587,30 @@ void Host::FUN_00f126d0()
 // @ 0x00f12700
 __declspec(noinline) void Host::FUN_00f12700(void* parent)
 {
-    void* obj = operator new[](0x18, "Simulator", 0, 0, 0, 0);
-    if (obj)
-        obj = ((ConnDialog*)obj)->ctor();
-    else
-        obj = 0;
-    cSPUILayout_s00f1_2340* old = mLayout;
-    if ((cSPUILayout_s00f1_2340*)obj != old) {
-        if (obj)
-            ((GObjX*)obj)->AddRef();
-        mLayout = (cSPUILayout_s00f1_2340*)obj;
-        if (old)
-            ((GObjX*)old)->Release();
-    }
-    cSPUILayout_s00f1_2340* lay = mLayout;
-    lay->Init((const EAKey*)0x15ad8cc, false, 0x5b598fa);
-    lay->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
-    WinObj* w = ((WinObj*)((cSPUILayout*)lay)->FindWindowByID(0x7ece6d8, true));
-    if (w) {
-        w->AddRef();
-        ((GObjX*)w)->SetHandler(this);
-    }
-    SetWindowAreaToParent_00806bf0(w);
-    int* i4 = *(int**)((char*)(*(int*)((char*)(*(int*)0x16c7aa4) + 0x74)) + 0x10);
-    mPalette = (cSPPalette*)*(void**)((char*)i4 + 8);
-    mItemHost = (Sub900*)*(void**)((char*)i4 + 0xc);
-    void* cat = *(void**)((char*)i4 + 0x10);
-    mCatUI = (cSPPaletteCategoryUI*)cat;
+    AssignRef(mLayout, (cSPUILayout_s00f1_2340*)new ("Simulator", 0, 0, 0, 0) cSPUILayout);
+    ((cSPUILayout*)mLayout)->Init(g_15ad8cc, false, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
+    GObjX* window = (GObjX*)((cSPUILayout*)mLayout)->FindWindowByID(0x7ece6d8, true);
+    if (window)
+        window->AddRef();
+    if (window)
+        window->SetHandler(this);
+    SetWindowAreaToParent_00806bf0(window);
+    *(PaletteItems*)&mPalette = (*(PaletteSource**)((char*)GlobalUIAs<GBlock>()->f74 + 0x10))->mItems;
     if (mPalette) {
-        void* s[4];
-        s[0] = mPalette;
-        s[1] = mItemHost;
-        s[2] = cat;
-        s[3] = 0;
-        SubUI2* o2 = mSub;
-        void* raw2 = operator new[](0x8c, "Simulator", 0, 0, 0, 0);
-        if (raw2)
-            raw2 = ((ConnObj*)raw2)->Init();
-        SubUI2* n2 = (SubUI2*)raw2;
-        if (n2 != o2) {
-            if (n2)
-                n2->mRef.AddRef();
-            mSub = n2;
-            if (o2)
-                o2->mRef.Release();
-        }
-        n2->Update(&s);
-        SubUI* o1 = mSel;
-        void* raw1 = operator new[](0x150, "Simulator", 0, 0, 0, 0);
-        if (raw1)
-            raw1 = ((ConnObj2*)raw1)->Init();
-        SubUI* n1 = (SubUI*)raw1;
-        if (n1 != o1) {
-            if (n1)
-                ((Obj1c*)n1)->AddRef();
-            mSel = n1;
-            if (o1)
-                ((Obj1c*)o1)->Release();
-        }
-        WinObj* fw = ((WinObj*)((cSPUILayout*)lay)->FindWindowByID(0x7ce9360, true));
-        ((Obj1c*)n1)->Setup(fw, mSub, 0, 0);
-        ((Obj1c*)n1)->SetMode(0, 0);
+        PaletteSetup setup;
+        setup.mItems = *(PaletteItems*)&mPalette;
+        setup.f0c = 0;
+        void* rawSub = operator new[](0x8c, "Simulator", 0, 0, 0, 0);
+        AssignRef(mSub, rawSub ? (SubUI2*)((ConnObj*)rawSub)->Init() : 0);
+        mSub->Update(&setup);
+        void* rawSel = operator new[](0x150, "Simulator", 0, 0, 0, 0);
+        AssignRef(mSel, rawSel ? (SubUI*)FUN_00ef3b40((char*)rawSel) : 0);
+        (*(RefMember<Obj1c>*)&mSel)->Setup(((cSPUILayout*)mLayout)->FindWindowByID(0x7ce9360, true), *(RefMember<SubUI2>*)&mSub, 0, 0);
+        ((Obj1c*)mSel)->SetMode(0, 0);
     }
-    if (w)
-        w->Release();
+    if (window)
+        window->Release();
 }
 
 // @ 0x00f128f0
@@ -7029,6 +7029,7 @@ struct SlotHolder {
     void SetSlider(void *idA, void *idB, int a, char b); // 0x00ae7e10
     void SetSerializer();                             // 0x00c2e4e0
 };
+namespace Ns00ae8390 { struct Host { void FUN_00ae8510(int); void FUN_00ae8d00(int*, int, int*, int, int, int*); }; }  // _at_00ae0000.cpp
 SlotHolder* GetUpdater490();                                  // 0x00b3d490
 void SetNumberString(long long value, wchar_t* buf, int cap);            // 0x00881ae0 (cdecl)
 int  f_00eec580(int v);                                              // 0x00eec580 (cdecl)
@@ -7063,9 +7064,10 @@ __declspec(noinline) void cSPUIProgress_s00f1_7f70::Update(uint deltaMS)
         return;
     }
 
-    if (mpSubA->mpPalette)
-        mpSubA->mpPalette->Update(deltaMS);
-    GetUpdater490()->Update490(deltaMS);
+    SubA_s00f1_7f70* sub = mpSubA;
+    if (sub->mpPalette)
+        sub->mpPalette->Update(deltaMS);
+    ((Ns00ae8390::Host*)GetUiCtl())->FUN_00ae8510(deltaMS);
 
     if (mpWinA) {
         bool active = (mState == 0 || mState == 9);
@@ -7074,17 +7076,18 @@ __declspec(noinline) void cSPUIProgress_s00f1_7f70::Update(uint deltaMS)
         if (w) w->SetVisible(1, active);
         w = mpWinA->FindChild(0x7c79940, 1);
         if (w) w->SetVisible(1, active);
-        bool v = active && levelUp;
+        bool levelUpActive = active && levelUp;
         w = mpWinA->FindChild(0x7c79c50, 1);
-        if (w) w->SetVisible(1, v);
+        if (w) w->SetVisible(1, levelUpActive);
         w = mpWinB->FindChild(0x7c79c78, 1);
         if (w) w->SetVisible(1, active);
-        v = active && CheckFlag(0);
+        bool flagActive = active && CheckFlag(0);
         w = mpWinB->FindChild(0x7e20437, 1);
-        if (w) w->SetVisible(1, v);
+        if (w) w->SetVisible(1, flagActive);
     }
 
     wchar_t text[0x20];
+    Rect4 rect;
 
     if (mState == 8 && mpSubA->mpField20) {
         IWin_s00f1_7f70* w = mpLayout->FindWindowByID(0x7c66c00, 1);
@@ -7100,14 +7103,9 @@ __declspec(noinline) void cSPUIProgress_s00f1_7f70::Update(uint deltaMS)
             w = mpLayout->FindWindowByID(0x7c7a088, 1);
             if (w) w->SetText(text);
             IWin_s00f1_7f70* bar = mpLayout->FindWindowByID(0x7c7a310, 1);
-            float* r = bar->GetRect();
-            float rectCopy[4];
-            rectCopy[0] = r[0];
-            rectCopy[1] = r[1];
-            rectCopy[2] = r[2];
-            rectCopy[3] = r[3];
-            rectCopy[1] = rectCopy[3];
-            bar->SetRect(rectCopy);
+            rect = *(const Rect4*)bar->GetRect();
+            rect.y = rect.w;
+            bar->SetRect(&rect.x);
             mState = 3;
         } else {
             mState = 0;
@@ -7117,41 +7115,25 @@ __declspec(noinline) void cSPUIProgress_s00f1_7f70::Update(uint deltaMS)
     if (mState != 3)
         return;
 
-    if (!(0.0f < mTimer)) {
+    if (mTimer <= 0.0f) {
         mState = 0;
         return;
     }
 
-    float one;
-    float t;
-    float v1;
-    float q;
-    float r2[4];
-    float a[3];
     float dt = (float)deltaMS * 0.001f;
-    one = 1.0f;
-    float ratio = dt / mTimer;
-    t = FMin(ratio, one);
+    float t = FMin(dt / mTimer, 1.0f);
     mTimer = mTimer - dt;
     SetGlobalProperty(0xf1472886, (mCur - mStart) / (mEnd - mStart));
 
-    v1 = FMin(mEnd, mNext);
+    float v1 = FMin(mEnd, mNext);
     IWin_s00f1_7f70* ref = mpLayout->FindWindowByID(0x7c7a318, 1);
-    float* ra = ref->GetRect();
-    a[0] = ra[1];
-    a[2] = ra[3];
+    Rect4 a = *(const Rect4*)ref->GetRect();
     IWin_s00f1_7f70* bar = mpLayout->FindWindowByID(0x7c7a310, 1);
-    float* rb = bar->GetRect();
-    r2[0] = rb[0];
-    r2[1] = rb[1];
-    r2[2] = rb[2];
-    r2[3] = rb[3];
-    q = 1.0f - (v1 - mStart) / (mNext - mStart);
-    float zero = 0.0f;
-    float p = FMax(q, zero);
-    r2[1] = (((a[2] - a[0]) * p + a[0]) - r2[1]) * t + r2[1];
-    bar->SetRect(r2);
-    bool moved = (r2[1] != a[0]);
+    rect = *(const Rect4*)bar->GetRect();
+    float p = FMax(1.0f - (v1 - mStart) / (mNext - mStart), 0.0f);
+    rect.y = (((a.w - a.y) * p + a.y) - rect.y) * t + rect.y;
+    bar->SetRect(&rect.x);
+    bool moved = (rect.y != a.y);
     IWin_s00f1_7f70* w = mpLayout->FindWindowByID(0x7c7a088, 1);
     if (w) w->SetVisible(1, moved);
 
@@ -7164,10 +7146,11 @@ __declspec(noinline) void cSPUIProgress_s00f1_7f70::Update(uint deltaMS)
     w = mpWinA->FindChild(0x7c79d78, 1);
     if (w) w->SetText(text);
 
-    int level = FindFirstGE((int)mCur);
-    mLevel = level;
+    mLevel = FindFirstGE((int)mCur);
+    const int& reached = mLevel;
+    int level = reached;
     if (level > ((LevelData_s00f1_7f70*)mpSubA->GetLevelData())->GetMaxLevel()) {
-        SetWindowImageFromLayout((UIWindowInterface *)(mpLayout->FindWindowByID(0x7eb2740, 1)), (cSPUILayout *)mpLayout, level + 0x7f24ce0, -1);
+        SetWindowImageFromLayout((UIWindowInterface *)((const cSPUILayout*)mpLayout)->FindWindowByID(0x7eb2740, true), (cSPUILayout *)mpLayout, level + 0x7f24ce0, -1);
         w = mpLayout->FindWindowByID(0x7db8991, 1);
         if (w) w->SetVisible(1, true);
         w = mpLayout->FindWindowByID(0x7c62860, 1);
@@ -7310,6 +7293,33 @@ __declspec(noinline) void UI::cScenarioPlayProgressBar::SetValue(float value)
     mTarget = SseClamp(value, 0.0f, 1.0f);
 }
 
+inline float GetWidth(IWin_s00f1_7f70* window)
+{
+    const float* rect = window->GetRect();
+    return rect[2] - rect[0];
+}
+
+static const uint g_148c164[] = { 0xffffffff };                   // the ids of the messages the progress bar listens to
+struct MessageRegistration {                         // the five fields from mpServer on
+    IServer_s00f1_7f70* mpServer;
+    EA::Messaging::IHandler* mpHandler;
+    const uint* mpIds;
+    int mCount;
+    int mFlags;
+    void Register(IServer_s00f1_7f70* server, EA::Messaging::IHandler* handler, const uint* ids, int count, int flags)
+    {
+        mpServer = server;
+        mpHandler = handler;
+        mpIds = ids;
+        mCount = count;
+        mFlags = flags;
+        if (server && handler) {
+            for (int i = 0; i < count; ++i)
+                server->AddHandler(handler, ids[i]);
+        }
+    }
+};
+
 // @ 0x00f18a50
 __declspec(noinline) void UI::cScenarioPlayProgressBar::SetWindow(IWinContainer_s00f1_7f70* window)
 {
@@ -7343,36 +7353,29 @@ __declspec(noinline) void UI::cScenarioPlayProgressBar::SetWindow(IWinContainer_
         child->SetVisible(1, false);
     }
 
-    ScrollSource* ctx = (ScrollSource*)GlobalUIAs<GBlock>()->f74;
-    int rows = ctx->GetRowCount();
-    float step = (mRect.z - mRect.x) / (float)rows;
+    float left = mRect.x;
     int childIndex = 0;
+    int rows = ((ScrollSource*)GlobalUIAs<GBlock>()->f74)->GetRowCount();
+    float step = (mRect.z - mRect.x) / (float)rows;
     for (int row = 0; row < rows; row++) {
         float x = (float)row * step;
         if (rows > 1 && row > 0) {
-            IWin_s00f1_7f70* c = mpWindow->FindChild(row + 0x7606e60, 1);
-            float* cr = c->GetRect();
-            c->SetPosition(x - (cr[2] - cr[0]) * 0.5f, cr[1]);
-            c->SetVisible(1, true);
+            IWin_s00f1_7f70* mark = mpWindow->FindChild(row + 0x7606e60, 1);
+            mark->SetPosition(x - GetWidth(mark) * 0.5f, mark->GetRect()[1]);
+            mark->SetVisible(1, true);
         }
-        int cols = ctx->GetColCount(row);
+        int cols = ((ScrollSource*)GlobalUIAs<GBlock>()->f74)->GetColCount(row);
         float colStep = step / (float)cols;
         for (int col = 1; col < cols; col++) {
-            IWin_s00f1_7f70* c = mpWindow->FindChild(childIndex + 0x7720270, 1);
-            float* cr = c->GetRect();
-            c->SetPosition(((float)col * colStep + x) + mRect.x - (cr[2] - cr[0]) * 0.5f, cr[1]);
-            c->SetVisible(1, true);
+            IWin_s00f1_7f70* tick = mpWindow->FindChild(childIndex + 0x7720270, 1);
+            const float tickX = (float)col * colStep + x + left;
+            tick->SetPosition(tickX - GetWidth(tick) * 0.5f, tick->GetRect()[1]);
+            tick->SetVisible(1, true);
             childIndex++;
         }
     }
 
-    mpServer = (IServer_s00f1_7f70*)SP::MessageServer();
-    mpHandler = (EA::Messaging::IHandler*)&mpVtbl04;
-    mMsg = 0x148c164;
-    mPrio = 1;
-    mFlags = 0;
-    if (mpServer && mpHandler)
-        mpServer->AddHandler(mpHandler, 0xffffffff);
+    ((MessageRegistration*)&mpServer)->Register((IServer_s00f1_7f70*)SP::MessageServer(), (EA::Messaging::IHandler*)&mpVtbl04, g_148c164, 1, 0);
 }
 
 // @ 0x00f18d60
@@ -8398,61 +8401,34 @@ __declspec(noinline) void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a120(
 int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who, ObjHdr* target, char* outFlag)
 {
     int found = -1;
-    int first = who->Count();
+    const int first = who->Count();
     int i = first;
-    do
-    {
-        if (i == -1)
-            return first;
-        for (;;)
-        {
-            if (found != -1)
-                return found;
-            ObjHdr* obj = who->At(i);
-            void* classRef = 0;
-            if (obj)
-                classRef = obj->QueryClassId(0x17f243b);
-
-            unsigned count = (unsigned)(mCurrentGoals.mpEnd - mCurrentGoals.mpBegin);
-            unsigned n = 0;
-            if (count != 0)
-            {
-                for (;;)
-                {
-                    cScenarioPlayModeGoal* goal = mCurrentGoals.mpBegin + n;
-                    if (goal->mGoal.mType == 9 && !goal->mIsCompleted)
-                    {
-                        int* a = (int*)((SP::cCivData*)classRef)->GetColorID();
-                        if (a)
-                        {
-                            if (goal->mGoal.mTargetID == *a)
-                            {
-                                int* b = (int*)((SP::cCivData*)target)->GetColorID();
-                                if (b)
-                                {
-                                    if (goal->field_2c == *b)
-                                    {
-                                        found = i;
-                                        if (outFlag)
-                                            *outFlag = 1;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    ++n;
-                    if (n >= count)
+    while (i != -1) {
+        if (found != -1)
+            return found;
+        ObjHdr* const obj = who->At(i);
+        void* const ref = obj ? obj->QueryClassId(0x17f243b) : 0;
+        unsigned n = 0;
+        const unsigned count = (unsigned)(mCurrentGoals.mpEnd - mCurrentGoals.mpBegin);
+        for (; n < count; ++n) {
+            const cScenarioPlayModeGoal& goal = mCurrentGoals.mpBegin[n];
+            if (goal.mGoal.mType == 9 && !goal.mIsCompleted) {
+                const int* const key = (const int*)((SP::cCivData*)ref)->GetColorID();
+                if (key && goal.mGoal.mTargetID == *key) {
+                    const int* const targetKey = (const int*)((SP::cCivData*)target)->GetColorID();
+                    if (targetKey && goal.field_2c == *targetKey) {
+                        found = i;
+                        if (outFlag)
+                            *outFlag = 1;
                         break;
+                    }
                 }
             }
-            if (found != -1)
-                continue;
-            i = who->Next(i);
-            if (i == -1)
-                return first;
         }
-    } while (true);
+        if (found == -1)
+            i = who->Next(i);
+    }
+    return first;
 }
 
 // @ 0x00f1a440
@@ -8492,25 +8468,23 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
     }
 
     if (!sawTarget) {
-        if (!isVehicle) {
+        if (!isVehicle)
             result = true;
-            int actIndex = mCurrentActIndex + 1;
-            if (actIndex < data->GetActCount()) {
-                do {
-                    const cScenarioAct* const act = data->GetAct(actIndex);
-                    for (uint32_t i = 0, count = act->mEntries.size(); i < count; ++i) {
-                        const cScenarioActEntry& entry = act->mEntries[i];
-                        if ((entry.mType == 9 || entry.mType == 8) && entry.mTargetID == id) {
-                            result = false;
-                            break;
-                        }
-                    }
-                    ++actIndex;
-                } while (actIndex < data->GetActCount());
-            }
-        }
     } else if (sawPair) {
         result = true;
+    }
+
+    if (result && !sawTarget) {
+        for (int actIndex = mCurrentActIndex + 1; actIndex < data->GetActCount(); ++actIndex) {
+            const cScenarioAct* const act = data->GetAct(actIndex);
+            for (uint32_t i = 0, count = act->mEntries.size(); i < count; ++i) {
+                const cScenarioActEntry& entry = act->mEntries[i];
+                if ((entry.mType == 9 || entry.mType == 8) && entry.mTargetID == id) {
+                    result = false;
+                    break;
+                }
+            }
+        }
     }
     return result;
 }
@@ -11902,7 +11876,6 @@ namespace s00f3de30 { struct cTrack; struct cX { void* FUN_00f3e8a0(int); bool F
 namespace ns_f41dc0 { struct Action; struct ScenarioObj { bool f_41dc0(Action*, int, void*); }; }
 namespace ns_f455e0 { struct Scenario9 { void f45fd0(int, int, char); void f46410(int, int, int); }; }
 
-namespace Ns00ae8390 { struct Host { void FUN_00ae8510(int); void FUN_00ae8d00(int*, int, int*, int, int, int*); }; }
 struct T00a18440 { void* FUN_00a18440(void*, int); };
 struct D_00553be0 { void FUN_00553be0(int); };
 struct S_005507a0 { void* f(); };

@@ -14,21 +14,8 @@
 // cHudTargetController and every FUN_ name are Claude-coined placeholders from the addresses.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (x87 float args, no EH, no cookie).
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
-
-#pragma warning(disable:4035)
-__forceinline int CeilToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        add      ecx, 1
-        ucomiss  xmm1, xmm0
-        cmovb    eax, ecx
-    }
-}
 
 namespace EA { namespace Locale {
 int SetNumberString(int64_t value, wchar_t* buffer, int bufferSize);   // 0x00881ae0
@@ -40,9 +27,17 @@ struct Vector3
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
+    Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
 };
 
 struct Matrix3 { float m[9]; };
+
+struct BoundingBox
+{
+    Vector3 mMin, mMax;
+    Vector3 GetCenter() const { return (mMin + mMax) * 0.5f; }
+};
 
 // transform message for the effect instance (ctor 0x00434040 clears it); mFlags bit 2 = rotation set,
 // bit 4 = position set, mCount counts the updates
@@ -53,8 +48,11 @@ struct XformMsg
     Vector3 mPos;                     // +0x04
     float mScale;                     // +0x10
     Matrix3 mRot;                     // +0x14
-    uint32_t pad38[2];
     XformMsg();                       // 0x00434040
+    const Vector3& GetPosition() const { return mPos; }
+    void SetPosition(const Vector3& p) { mPos = p; mFlags |= 4; ++mCount; }
+    void SetRotation(const Matrix3& r) { mRot = r; mFlags |= 2; ++mCount; }
+    void SetScale(float s) { mScale = s; ++mCount; }
 };
 
 class IWindow
@@ -133,7 +131,7 @@ public:
     virtual void s60();
     virtual void s64();
     virtual void s68();
-    virtual float* GetBounds(Vector3* pTemp);  // +0x6c
+    virtual BoundingBox GetBoundingBox();  // +0x6c
     virtual void s70();
     virtual float GetRadius();  // +0x74
     virtual void s78();
@@ -347,7 +345,7 @@ public:
     void FUN_00c0eec0(uint32_t time, bool flag);               // 0x00c0eec0 (ret 8)
     void FUN_00c18740(uint32_t time, bool flag);               // 0x00c18740 (ret 8)
 };
-struct cAvatarState { uint32_t pad[0x137 / 4]; uint8_t pad134[3]; uint8_t mFlag; };   // flag byte at +0x137
+struct cAvatarState { uint32_t pad[0x137 / 4]; uint8_t pad134[3]; bool mFlag; };   // flag byte at +0x137
 
 class cGameNounManager
 {
@@ -372,7 +370,13 @@ public:
     void* FUN_00f3e900(uint32_t id);                           // 0x00f3e900 (ret 4)
 };
 struct cRecord { uint32_t pad00[0x28 / 4]; uint32_t mKeyA; uint32_t mKeyB; uint32_t pad30[(0x1ac - 0x30) / 4]; };
-struct cRecordVec { cRecord* mpBegin; cRecord* mpEnd; };
+struct cRecordVec
+{
+    cRecord* mpBegin;
+    cRecord* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cRecord& operator[](uint32_t n) { return mpBegin[n]; }
+};
 class cResourceObjB
 {
 public:
@@ -403,14 +407,14 @@ int FUN_00d2e490();                                            // 0x00d2e490
 void FUN_00b69930(IOwner* p, float v, int a);                  // 0x00b69930 (cdecl)
 void FUN_00b69990(IOwner* p);                                  // 0x00b69990 (cdecl)
 uint32_t ResourceKeyToIcon(void* p);                           // 0x00eece20 (cdecl)
-uint32_t FUN_00f0e2a0(float v, int sel, int flag);             // 0x00f0e2a0 (cdecl)
-void OrthogonalVector(Vector3* pOut, const Vector3* pIn);      // 0x006985b0
-void Matrix3FromFacingAndUp(Matrix3* pOut, const Vector3* pFacing, const Vector3* pUp);   // 0x0069b440
+uint32_t FUN_00f0e2a0(float v, int sel, bool flag);            // 0x00f0e2a0 (cdecl)
+Vector3* OrthogonalVector(Vector3* pOut, const Vector3& v);   // 0x006985b0
+Matrix3* Matrix3FromFacingAndUp(Matrix3* pOut, const Vector3& facing, const Vector3& up);   // 0x0069b440
 
 class cPlanetModel
 {
 public:
-    void GetUpVector(Vector3* pOut, const Vector3* pPos);      // 0x00b7e3b0
+    Vector3* GetUpVector(Vector3* pOut, const Vector3& pos);  // 0x00b7e3b0
 };
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 
@@ -549,7 +553,7 @@ public:
     cCombatant* mpTarget;                                      // +0x4c (refcounted: +0x60/+0x64)
     IEffect* mpEffect;                                         // +0x50
     int mSelection;                                            // +0x54
-    uint8_t mSelFlag;                                          // +0x58
+    bool mSelFlag;                                             // +0x58
     uint8_t mActive;                                           // +0x59
     uint8_t pad5a[2];
     cUIHolder* mpUI;                                           // +0x5c
@@ -579,7 +583,8 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
 
     if (pAvatar->mModeA || pAvatar->mModeB) {
         bool found = false;
-        int id = pAvatar->FUN_00c0c080(pAvatar->mModeA ? 0x53 : 0x11);
+        int kind = pAvatar->mModeA ? 0x53 : 0x11;
+        int id = pAvatar->FUN_00c0c080(kind);
         int windowID = FUN_00d48cb0(id);
         if (windowID) {
             IWindow* pWin = mpUI->GetLayout()->FindWindowByID(windowID, true);
@@ -615,10 +620,10 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
             IWindow* pBar = mpUI->GetLayout()->FindWindowByID(0x685a85e, true);
             if (pBar)
                 pBar->SetFlag(2, v * 100.0f < kLowThreshold);
-            int n = CeilToInt(pAvatar->mSomeValue);
+            int n = SseCeilToInt(pAvatar->mSomeValue);
             IWindow* pText = mpUI->GetLayout()->FindWindowByID(0x4d039a8, true);
             if (pText) {
-                wchar_t buffer[16];
+                wchar_t buffer[32];
                 EA::Locale::SetNumberString(n, buffer, 32);
                 pText->SetText(buffer);
             }
@@ -629,10 +634,10 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
         IWindow* pBar2 = mpUI->GetLayout()->FindWindowByID(0x73a95e0, true);
         if (pBar2)
             pBar2->SetFlag(2, ratio * 100.0f < kLowThreshold);
-        int n2 = CeilToInt(pAvatar->mValueA);
+        int n2 = SseCeilToInt(pAvatar->mValueA);
         IWindow* pText2 = mpUI->GetLayout()->FindWindowByID(0x73a9570, true);
         if (pText2) {
-            wchar_t buffer[16];
+            wchar_t buffer[32];
             EA::Locale::SetNumberString(n2, buffer, 32);
             pText2->SetText(buffer);
         }
@@ -645,23 +650,13 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
             mTimerBar.Update(timeMs, pAvatar);
 
             IObject* pSelection = GetCameraSource()->GetSelection();
-            void* pAsA;
-            cCombatant* pTarget;
-            void* pAsC;
-            void* pAsD;
-            void* pAsE;
-            if (!pSelection) {
-                pAsA = 0;
+            void* pAsA = pSelection ? pSelection->Cast(0x17f243b) : 0;
+            cCombatant* pTarget = pSelection ? (cCombatant*)pSelection->Cast(0x13f94d4) : 0;
+            void* pAsC = pSelection ? pSelection->Cast(0xd0036e08) : 0;
+            void* pAsD = pSelection ? pSelection->Cast(0x137e8e0) : 0;
+            void* pAsE = pSelection ? pSelection->Cast(0xe9cb8ba) : 0;
+            if (!pAsC && !pAsD && (!pAsE || ((cCombatant*)((char*)pAsE + 0x120))->FUN_00bfc480()))
                 pTarget = 0;
-            } else {
-                pAsA = pSelection->Cast(0x17f243b);
-                pTarget = (cCombatant*)pSelection->Cast(0x13f94d4);
-                pAsC = pSelection->Cast(0xd0036e08);
-                pAsD = pSelection->Cast(0x137e8e0);
-                pAsE = pSelection->Cast(0xe9cb8ba);
-                if (!pAsC && !pAsD && (!pAsE || ((cCombatant*)((char*)pAsE + 0x120))->FUN_00bfc480()))
-                    pTarget = 0;
-            }
 
             bool skipRest = false;
             if (pCurrent) {
@@ -681,11 +676,10 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
                     if (pPick && pIconSource) {
                         uint32_t icon = ResourceKeyToIcon(pIconSource);
                         if (icon == 0x6031c03a || icon == 0xcf56099a) {
-                            cRecordVec* pVec = gResourceHub->mpB->FUN_00f191d0();
-                            int count = (int)(pVec->mpEnd - pVec->mpBegin);
-                            for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-                                cRecord* pRec = &pVec->mpBegin[i];
-                                if (pRec->mKeyA == pPick->mKey || pRec->mKeyB == pPick->mKey) {
+                            cRecordVec& vec = *gResourceHub->mpB->FUN_00f191d0();
+                            for (uint32_t i = 0; i < vec.size(); ++i) {
+                                cRecord& rec = vec[i];
+                                if (rec.mKeyA == pPick->mKey || rec.mKeyB == pPick->mKey) {
                                     FUN_00b69990((IOwner*)pAsA);
                                     break;
                                 }
@@ -698,7 +692,7 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
 
         cCombatant* pNewTarget = pAvatar->FUN_00c0ee60();
         int newSel = pAvatar->FUN_00c0c1b0();
-        uint8_t newFlag = 0;
+        bool newFlag = false;
         cAvatarState* pState = pAvatar->FUN_00c0ee90();
         if (pState)
             newFlag = pState->mFlag;
@@ -738,8 +732,7 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
                     if (pEffects->CreateEffect(handle, 0, ppEffect)) {
                         XformMsg msg;
                         (*ppEffect)->GetTransform(&msg);
-                        ++msg.mCount;
-                        msg.mScale = scale;
+                        msg.SetScale(scale);
                         (*ppEffect)->SetTransform(&msg);
                         (*ppEffect)->Stop(0);
                     }
@@ -768,30 +761,20 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
         if (mpTarget && mpEffect) {
             XformMsg msg;
             mpEffect->GetTransform(&msg);
-            Vector3 pos;
             if (newFlag) {
-                pos = *mpTarget->GetBody()->GetPosition();
+                msg.SetPosition(*mpTarget->GetBody()->GetPosition());
             } else {
-                Vector3 temp;
-                float* b = mpTarget->GetBody()->GetBounds(&temp);
-                pos = Vector3((b[0] + b[3]) * 0.5f, (b[4] + b[1]) * 0.5f, (b[5] + b[2]) * 0.5f);
+                msg.SetPosition(mpTarget->GetBody()->GetBoundingBox().GetCenter());
             }
-            msg.mPos = pos;
-            ++msg.mCount;
-            msg.mFlags |= 4;
 
-            Vector3 here(msg.mPos);
             Vector3 up;
-            PlanetModel()->GetUpVector(&up, &here);
+            PlanetModel()->GetUpVector(&up, Vector3(msg.GetPosition()));
             Vector3 facing;
-            OrthogonalVector(&facing, &up);
-            Matrix3FromFacingAndUp(&msg.mRot, &facing, &up);
-            msg.mFlags |= 2;
-            ++msg.mCount;
-
-            msg.mPos = *mpTarget->GetBody()->GetPosition();
-            msg.mFlags |= 4;
-            ++msg.mCount;
+            OrthogonalVector(&facing, up);
+            Matrix3 rot;
+            Matrix3FromFacingAndUp(&rot, facing, up);
+            msg.SetRotation(rot);
+            msg.SetPosition(*mpTarget->GetBody()->GetPosition());
             mpEffect->SetTransform(&msg);
         }
 
@@ -801,8 +784,8 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
             pThing->FUN_00f18a00(gResourceHub->mpB->FUN_00f19d10());
             mpThing->FUN_00f18dc0(timeMs);
         }
+        OnWinProcAdd(arg1);
     }
-    OnWinProcAdd(arg1);
 }
 
 // @ 0x00F10670
@@ -834,12 +817,11 @@ void cHudTargetController::FUN_00f10670(FixedMap* pMap, float dt)
                 continue;
 
             float bodyRadius = pBody->GetRadius();
-            Vector3 temp;
-            float* pBounds = pBody->GetBounds(&temp);
+            Vector3 center = pBody->GetBoundingBox().GetCenter();
 
-            float dx = camPos.x - (pBounds[0] + pBounds[3]) * 0.5f;
-            float dy = camPos.y - (pBounds[4] + pBounds[1]) * 0.5f;
-            float dz = camPos.z - (pBounds[5] + pBounds[2]) * 0.5f;
+            float dx = camPos.x - center.x;
+            float dy = camPos.y - center.y;
+            float dz = camPos.z - center.z;
 
             float dist2 = ((dx * dx + dz * dz) + dy * dy) - bodyRadius * bodyRadius;
             if (dist2 < 0.0f)

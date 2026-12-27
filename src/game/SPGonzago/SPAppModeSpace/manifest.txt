@@ -45,3 +45,5 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?AwardSpaceAchievements@@YAXXZ  00fdbf90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?EnterPlanetTransition@cAppModeSpace_s00fd_eac0@SP@@QAEXXZ  00fdf5f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?PreGameModeTransition@cAppModeSpace_s00fd_cd40@SP@@QAEXHPAX@Z  00fdcee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdade0@cAppModeSpace_s00fd_ade0@SP@@QAEXXZ  00fdade0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?InitSpaceMode@cAppModeSpace_s00fe_0570@@QAEXXZ  00fe0570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
