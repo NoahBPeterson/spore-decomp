@@ -749,7 +749,7 @@ GINFO* __stdcall GIF_info(GINSTANCE* info, int index)
             fps = 100.0f / (float)g->ImageDelay;
         if (bpp == 0)
             bpp = 8;
-        int ncolors = 1 << (bpp & 0x1f);
+        int ncolors = 1 << bpp;
         if (ncolors > 0x100)
             ncolors = 0x100;
         if (index < info->frames) {
@@ -762,37 +762,36 @@ GINFO* __stdcall GIF_info(GINSTANCE* info, int index)
                 ginfo->signature = 0x2e474946;
                 ginfo->size = sizeof(GINFO);
                 ginfo->version = 0x159;
+                ginfo->subtype = (g->ImageInterlace != 0);
                 ginfo->packed = 1;
                 ginfo->quality = 100;
                 ginfo->defaultx = 0;
                 ginfo->defaulty = 0;
                 ginfo->centerx = 0;
+                ginfo->alphabits = (transp >= 0);
                 ginfo->centery = 0;
-                ginfo->subtype = (g->ImageInterlace != 0);
                 ginfo->numhotspots = 0;
                 ginfo->comment[0] = 0;
                 ginfo->originalbpp = bpp;
                 ginfo->numcolours = ncolors;
                 ginfo->fps = fps;
-                ginfo->alphabits = (transp >= 0);
                 ginfo->redbits = 8;
                 ginfo->greenbits = 8;
                 ginfo->bluebits = 8;
                 ginfo->bpp = 8;
-                if (g->ImageColorMap == 0) {
+                if (g->ImageColorMap) {
+                    for (int i = 0; i < ncolors; i++) {
+                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
+                        ginfo->colourtbl[i].r = g->ImageColorMap[i].Red;
+                        ginfo->colourtbl[i].g = g->ImageColorMap[i].Green;
+                        ginfo->colourtbl[i].b = g->ImageColorMap[i].Blue;
+                    }
+                } else {
                     for (int i = 0; i < 0x100; i++) {
+                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
                         ginfo->colourtbl[i].r = (unsigned char)i;
                         ginfo->colourtbl[i].g = (unsigned char)i;
                         ginfo->colourtbl[i].b = (unsigned char)i;
-                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
-                    }
-                } else {
-                    const unsigned char* cm = (const unsigned char*)g->ImageColorMap;
-                    for (int i = 0; i < ncolors; i++) {
-                        ginfo->colourtbl[i].a = (unsigned char)((i == transp) - 1);
-                        ginfo->colourtbl[i].r = cm[i * 3 + 0];
-                        ginfo->colourtbl[i].g = cm[i * 3 + 1];
-                        ginfo->colourtbl[i].b = cm[i * 3 + 2];
                     }
                 }
             }
