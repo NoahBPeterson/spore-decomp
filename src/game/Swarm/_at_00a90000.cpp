@@ -1065,10 +1065,11 @@ extern EA::Random::RandomLinearCongruential_s00a9_a630 g_Random;
 struct cTimedState {
     void Advance(float dt);
 };
+struct FieldDescription;
 struct cField {
     void*           m_vtbl;         // 0x000
     char            m_pad04[0x0c - 0x04];
-    void*           m_0c;           // 0x0c
+    FieldDescription* mpDesc;       // 0x0c
     char            m_pad10[0x14 - 0x10];
     int             m_14;           // 0x14
     char            m_pad18[0x20 - 0x18];
@@ -1085,7 +1086,8 @@ struct cField {
     int             m_cc;           // 0xcc
     int             m_d0;           // 0xd0
     int             m_d4;           // 0xd4
-    char            m_d8[0x124 - 0xd8];
+    EA::Swarm::cRWState mWalkStates[2]; // 0xd8
+    char            m_pad108[0x124 - 0x108];
     int             m_124;          // 0x124
     int             m_128;          // 0x128
     float           m_12c;          // 0x12c
@@ -4156,70 +4158,68 @@ void cField::Destroy()
             (*(void (__thiscall**)(void*))((char*)ov + 0x04))(o);
         }
     }
-    m_0c = 0;
+    mpDesc = 0;
     m_14 = 0;
 }
+
+// The bits of the field effect's description that Reset reads.
+struct FieldFlags {
+    uint32_t mWord;
+    bool test(unsigned bit) const { return ((mWord >> bit) & 1) != 0; }
+};
+struct FieldDescription {
+    char       m_pad000[8];
+    FieldFlags mFlags;                  // +0x008
+    char       m_pad00c[0x1c - 0x0c];
+    FloatRange mDelay;                  // +0x01c
+    FloatRange mRetrigger;              // +0x024
+    Vector3    mDirection[2];           // +0x02c  min, max
+    char       m_pad044[0x80 - 0x44];
+    uint32_t   mSurfaceCount;           // +0x080
+    char       m_pad084[0x128 - 0x84];
+    int        mComponent;              // +0x128
+    char       m_pad12c[0x138 - 0x12c];
+    int        mOrigin[3];              // +0x138
+    char       m_pad144[0x200 - 0x144];
+    EA::Swarm::cRandomWalk mWalks[2];   // +0x200
+};
 
 // @ 0x00a9b270
 void cField::Reset(int arg)
 {
-    char* info = *(char**)((char*)this + 0xc);
-
-    const unsigned int flags = *(unsigned int*)(info + 8);
-    if (arg != 0 && *(int*)(info + 0x80) != 0 && !((flags >> 2) & 1) && (int)flags >= 0)
+    if (arg != 0 && mpDesc->mSurfaceCount > 0 && !mpDesc->mFlags.test(2) && !mpDesc->mFlags.test(31))
+        return;
+    if (mpDesc->mComponent < 0)
         return;
 
-    if (*(int*)(info + 0x128) >= 0) {
-        m_b0 = 0.0;
-        m_21 = 0;
-        m_a0 = 0.0;
-        m_20 = 1;
-        m_b8 = 0;
-        m_c8 = 0.0f;
-        m_cc = *(int*)(info + 0x138);
-        m_d0 = *(int*)(info + 0x13c);
-        m_d4 = *(int*)(info + 0x140);
+    m_b0 = 0.0;
+    m_21 = 0;
+    m_a0 = 0.0;
+    m_20 = 1;
+    m_b8 = 0;
+    m_c8 = 0.0f;
+    m_cc = mpDesc->mOrigin[0];
+    m_d0 = mpDesc->mOrigin[1];
+    m_d4 = mpDesc->mOrigin[2];
 
-        if ((*(unsigned int*)(info + 8) >> 0x13) & 1) {
-            Vector3 v;
-            bool flag = (bool)((*(unsigned int*)(info + 8) >> 0x15) & 1);
-            FUN_007cdbe0(&v, info + 0x2c);
-            int i = 0;
-            char* st = m_d8;
-            do {
-                char* base = *(char**)((char*)this + 0xc);
-                FUN_00a79430(base + 0x200 + i, &v, (const Vector3*)st, flag);
-                i += 0x34;
-                st += 0x18;
-            } while (i < 0x68);
-        }
-
-        info = *(char**)((char*)this + 0xc);
-        if (*(float*)(info + 0x1c) < 0.0f) {
-            if (*(float*)(info + 0x24) < 0.0f) {
-                m_12c = 0.0f;
-            }
-            else {
-                m_12c = (float)FUN_007cdb90(info + 0x24);
-            }
-        }
-        else {
-            double lo = (double)*(float*)(info + 0x1c);
-            double hi = (double)*(float*)(info + 0x20);
-            double r = g_Random.RandomDoubleUniform();
-            double v = r * (hi - lo) + lo;
-            if (hi <= v)
-                m_12c = (float)hi;
-            else if (v < lo)
-                m_12c = (float)lo;
-            else
-                m_12c = (float)v;
-        }
-
-        m_124 = arg;
-        m_128 = 0;
-        m_a8 = (arg != 0) ? 1 : 0;
+    if (mpDesc->mFlags.test(19)) {
+        rw::math::fpu::Vector3Template<float, 0> direction;
+        bool absolute = mpDesc->mFlags.test(21);
+        FUN_007cdbe0(&direction, mpDesc->mDirection);
+        for (int i = 0; i < 2; ++i)
+            mWalkStates[i].Init(mpDesc->mWalks[i], direction, absolute);
     }
+
+    if (mpDesc->mDelay.mMin >= 0.0f)
+        m_12c = (float)RandomInRange(mpDesc->mDelay);
+    else if (mpDesc->mRetrigger.mMin >= 0.0f)
+        m_12c = (float)FUN_007cdb90(&mpDesc->mRetrigger);
+    else
+        m_12c = 0.0f;
+
+    m_124 = arg;
+    m_128 = 0;
+    m_a8 = arg != 0;
 }
 
 // @ 0x00a9b410
