@@ -111,3 +111,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?DeadOrInjured_Tick@CitizenTree@SP@@YA_NPAX0000PAUBehaviorStateOut@@0M@Z  00d91a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RepairBuilding_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAURepairState@2@HH@Z  00d93fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ArtifactMover_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAUArtifactState@2@HH@Z  00d94710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d95510@@YA_NPAUCreature_s00d95510@@HHHHPAURefState_s00d95510@@@Z  00d95510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

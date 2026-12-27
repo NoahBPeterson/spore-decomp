@@ -4095,7 +4095,6 @@ bool __cdecl FUN_00d952e0(Creature_s00d952e0* pCreature, int, int, int, int, Sta
 // ---- items of slice s00d952e0 end
 
 // ---- moved from _at_00d90000.cpp (slice s00d95510) ----
-extern float g_1485720;    // 0x01485720  1.0f
 struct Vec3_s00d95510 { float x, y, z; };
 struct Spatial_s00d95510 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -4115,22 +4114,7 @@ struct Target_s00d95510 {
     char pad[0x30];
     Spatial_s00d95510 mSpatial;   // +0x34 (object with a vtable at its start)
 };
-struct TargetRef_s00d95510 {
-    Target_s00d95510* mpTarget;
-    TargetRef_s00d95510() : mpTarget(0) {}
-    TargetRef_s00d95510& operator=(Target_s00d95510* p)
-    {
-        Target_s00d95510* pOld = mpTarget;
-        if (p != pOld) {
-            if (p)
-                p->AddRef();
-            mpTarget = p;
-            if (pOld)
-                pOld->Release();
-        }
-        return *this;
-    }
-};
+typedef EA::AutoRefCount<Target_s00d95510> TargetRef_s00d95510;
 struct RefState_s00d95510 {
     TargetRef_s00d95510 mRef;
     int mUnused;
@@ -4155,8 +4139,8 @@ bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, Ref
     pState->mUnused = 0;
     pState->mRef = pCreature->mpCity->mpTarget;
     pCreature->SetSprinting(1);
-    Spatial_s00d95510* pSpatial = &pState->mRef.mpTarget->mSpatial;
-    pCreature->MoveToPointAtSpeed(2, pSpatial->GetPosition(), pSpatial->GetSpeed() + g_1485720, g_f1470f1c);
+    Target_s00d95510* pTarget = pState->mRef;
+    pCreature->MoveToPointAtSpeed(2, pTarget->mSpatial.GetPosition(), pTarget->mSpatial.GetSpeed() + 1.0f, 2.0f);
     pCreature->mpCity->mBusy = 1;
     return true;
 }
