@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_01053320.cpp  ?ScanTribe@@YA_NPAVcPlanet@@@Z  01053320  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01053320.cpp  ?ScanColony@@YA_NPAVcSPSimulatorSpaceGame@@@Z  010533d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01053320.cpp  ?ScanAllSpecies@@YA_NPAVcPlanet@@@Z  010534c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
