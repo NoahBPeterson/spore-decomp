@@ -8,6 +8,7 @@ extern "C" char g_14a1b90[];
 extern "C" char g_14a1c08[];
 
 #include "game/types.h"
+#include "hkFpuVector4.h"
 #include <math.h>
 #include <new>
 #include <intrin.h>
@@ -306,6 +307,91 @@ extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);
 // ---- items of slice s01090a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s01090a70 end
 
+// ---- Havok 3.1's motion integration (hkMotionState step), as the inline helpers of its own source have it: the rotate
+// helper is a loop over the components, and the unrolled loop is what gives retail's x87 schedule.
+namespace hkMotionStep
+{
+	// hkVector4::operator()(int)
+	template <class V> __forceinline float& component(V& v, int i) { return (&v.x)[i]; }
+
+	// out = rotation * v, for a rotation given by its three columns
+	template <class V> __forceinline void setRotatedDir(V& out, const V* columns, const V& v)
+	{
+		const float v0 = v.x, v1 = v.y, v2 = v.z;
+		for (int i = 0; i < 3; i++)
+			(&out.x)[i] = v0 * (&columns[0].x)[i] + v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i];
+		out.w = 0.0f;
+	}
+
+	__forceinline float min2(float a, float b) { return a < b ? a : b; }
+
+	template <class V> __forceinline void setAdd4(V& self, const V& a, const V& b)
+	{
+		self.x = a.x + b.x; self.y = a.y + b.y; self.z = a.z + b.z; self.w = a.w + b.w;
+	}
+
+	template <class V> __forceinline void setMul4(V& self, const float& r, const V& a)
+	{
+		self.x = r * a.x; self.y = r * a.y; self.z = r * a.z; self.w = r * a.w;
+	}
+
+	// hkSweptTransformUtil::calcTransAtT1: the body transform at the end of the step
+	template <class V, class SweptTransform, class Transform>
+	__forceinline void calcTransAtT1(const V& centerOfMassLocal, const SweptTransform& swept, Transform& transform)
+	{
+		((::hkRotation_s01209f50*)&transform)->set(*(const hkQuaternionOps*)&swept.m_rotation1);
+		__declspec(align(16)) V centerShift;
+		setRotatedDir(centerShift, &transform.m_rotation.m_col0, centerOfMassLocal);
+		hkFpu::setSub4(transform.m_translation, swept.m_centerOfMass1, centerShift);
+	}
+
+	// Clamp the velocities, advance the centre of mass and the rotation by one step, and rebuild the transform.
+	template <class StepInfo, class V, class MotionState>
+	__forceinline void stepMotionState(const StepInfo& info, V& linearVelocity, V& angularVelocity, MotionState& motionState)
+	{
+		hkSweptTransform& swept = motionState.m_sweptTransform;
+		hkFpu::copy4(swept.m_centerOfMass0, swept.m_centerOfMass1);
+		component(swept.m_centerOfMass0, 3) = info.m_startTime;
+		{
+			const float speedSquared = hkFpu::lengthSquared3(linearVelocity);
+			if (speedSquared > motionState.m_maxLinearVelocity * motionState.m_maxLinearVelocity)
+				hkFpu::mul4(linearVelocity, motionState.m_maxLinearVelocity / (float)sqrt(speedSquared));
+		}
+		const float deltaTime = info.m_deltaTime;
+		hkFpu::addMul4(swept.m_centerOfMass1, deltaTime, linearVelocity);
+		swept.m_centerOfMass1.w = info.m_invDeltaTime;
+		{
+			__declspec(align(16)) hkQuaternionOps newRotation = swept.m_rotation1;
+			hkFpu::copy4(swept.m_rotation0, newRotation);
+
+			// the half angle quaternion of this step; its squared length is measured in units of (pi / 2)^2
+			__declspec(align(16)) V deltaRotation;
+			setMul4(deltaRotation, info.m_deltaTime * 0.5f, angularVelocity);
+			float angleSquared = hkFpu::lengthSquared3(deltaRotation) * 0.4052847f;
+			const float maxAngle = min2(0.9f, motionState.m_maxAngularVelocity * info.m_deltaTime);
+			const float maxAngleSquared = maxAngle * maxAngle;
+			if (!(angleSquared <= maxAngleSquared))
+			{
+				const float scale = maxAngle / (float)sqrt(angleSquared);
+				hkFpu::mul4(angularVelocity, scale);
+				hkFpu::mul4(deltaRotation, scale);
+				angleSquared = maxAngleSquared;
+			}
+			// cosine of the half angle
+			deltaRotation.w = 1.0f - angleSquared * 0.822948f - angleSquared * angleSquared * 0.130529f
+			                - angleSquared * angleSquared * angleSquared * 0.044408f;
+
+			newRotation.setMul(*(const hkQuaternionOps*)&deltaRotation, newRotation);
+			newRotation.normalize();
+
+			setAdd4(motionState.m_deltaAngle, deltaRotation, deltaRotation);
+			motionState.m_deltaAngle.w = (float)sqrt(angleSquared) * 3.1415927f;
+			hkFpu::copy4(swept.m_rotation1, newRotation);
+		}
+		calcTransAtT1(swept.m_centerOfMassLocal, motionState.m_sweptTransform, motionState.m_transform);
+	}
+}
+
 // @ 0x01095b60
 hkKeyframedRigidMotion::hkKeyframedRigidMotion(const hkVector4_s0109_5320& pos, const void* rot)
 {
@@ -381,173 +467,14 @@ void* hkKeyframedRigidMotion::clone()
 // @ 0x01095d80
 const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const void* acc)
 {
-    const unsigned char* st = (const unsigned char*)step;
-    hkMotionState& ms = mMotionState;
-    hkSweptTransform& sw = ms.m_sweptTransform;
-
-    // Linear velocity clamping, then integrate position.
-    sw.m_centerOfMass0 = sw.m_centerOfMass1;
-    sw.m_centerOfMass0.w = *(const float*)st;
-
-    // Retail reads this+0xa4, which is hkMotionState::m_deltaAngle.y in this layout (the member named
-    // m_maxLinearVelocity is at this+0xb4), so the local is named for what is read.
-    float deltaAngleY = ms.m_deltaAngle.y;
-    float vd2 = mLinearVelocity.z * mLinearVelocity.z
-              + (mLinearVelocity.y * mLinearVelocity.y
-              + mLinearVelocity.x * mLinearVelocity.x);
-    if (deltaAngleY * deltaAngleY < vd2) {
-        float s = deltaAngleY / SqrtF(vd2);
-        mLinearVelocity.x = s * mLinearVelocity.x;
-        mLinearVelocity.y = s * mLinearVelocity.y;
-        mLinearVelocity.z = s * mLinearVelocity.z;
-        mLinearVelocity.w = s * mLinearVelocity.w;
-    }
-
-    float dt = *(const float*)(st + 8);
-    sw.m_centerOfMass1.x = dt * mLinearVelocity.x + sw.m_centerOfMass1.x;
-    sw.m_centerOfMass1.y = dt * mLinearVelocity.y + sw.m_centerOfMass1.y;
-    sw.m_centerOfMass1.z = dt * mLinearVelocity.z + sw.m_centerOfMass1.z;
-    sw.m_centerOfMass1.w = dt * mLinearVelocity.w + sw.m_centerOfMass1.w;
-    sw.m_centerOfMass1.w = *(const float*)(st + 0xc);
-
-    // Save the incoming rotation, then build the half-angle delta rotation.
-    hkQuaternionOps qa = sw.m_rotation1;
-    sw.m_rotation0 = qa;
-
-    float half = dt * DAT_01471064;
-    float dw = half * mAngularVelocity.x;
-    float dx = half * mAngularVelocity.y;
-    float dy = half * mAngularVelocity.z;
-    float dz = half * mAngularVelocity.w;
-
-    float ang2 = (dw * dw + dx * dx + dy * dy) * DAT_0149e068;
-
-    float lim = ms.m_maxAngularVelocity * dt;
-    if (lim > g_013ec4b4)
-        lim = g_013ec4b4;
-    float lim2 = lim * lim;
-    if (ang2 > lim2) {
-        float s = lim / SqrtF(ang2);
-        mAngularVelocity.x = s * mAngularVelocity.x;
-        mAngularVelocity.y = s * mAngularVelocity.y;
-        mAngularVelocity.z = s * mAngularVelocity.z;
-        mAngularVelocity.w = s * mAngularVelocity.w;
-        dw *= s; dx *= s; dy *= s; dz *= s;
-        ang2 = lim2;
-    }
-
-    float w = ((DAT_01485720 - ang2 * DAT_0149e064) - (ang2 * ang2) * DAT_0149e060)
-            - ((ang2 * ang2) * ang2) * DAT_0149e05c;
-
-    hkQuaternionOps qb;
-    qb.x = dw; qb.y = dx; qb.z = dy; qb.w = dz;
-    qb.setMul(qa, qb);                       // 0x01082210
-    qb.normalize();                          // 0x010821A0
-
-    hkVector4_s00ae_f610& local = sw.m_centerOfMassLocal;
-    local.x = qb.x + qb.x;
-    local.y = qb.y + qb.y;
-    local.z = qb.z + qb.z;
-    local.w = qb.w + qb.w;
-    local.w = SqrtF(ang2) * DAT_014a1c00;
-
-    sw.m_rotation1 = qa;
-    ((hkRotation_s01209f50*)&sw.m_rotation1)->set(qb);   // 0x010824a0
-
-    float r1 = local.x;
-    float r2 = local.y;
-    float r3 = local.z;
-    hkTransform_s0109_60e0& t = ms.m_transform;
-    t.m_translation.x = sw.m_centerOfMass1.x
-        - (r1 * t.m_rotation.m_col0.x + (r2 * t.m_rotation.m_col1.x + r3 * t.m_rotation.m_col2.x));
-    t.m_translation.y = sw.m_centerOfMass1.y
-        - (r1 * t.m_rotation.m_col0.y + (r2 * t.m_rotation.m_col1.y + r3 * t.m_rotation.m_col2.y));
-    t.m_translation.z = sw.m_centerOfMass1.z
-        - (r1 * t.m_rotation.m_col0.z + (r2 * t.m_rotation.m_col1.z + r3 * t.m_rotation.m_col2.z));
-    t.m_translation.w = sw.m_centerOfMass1.w;
-
-    return (const unsigned char*)acc + 0x80;
+	const hkStepInfo_s0109_60e0& stepInfo = *(const hkStepInfo_s0109_60e0*)step;
+	hkMotionStep::stepMotionState(stepInfo, mLinearVelocity, mAngularVelocity, mMotionState);
+	return (const unsigned char*)acc + 0x80;   // the next accumulator
 }
 
 // @ 0x010960e0
 void hkKeyframedRigidMotion_s0109_60e0::applyForcesAndStep(const hkStepInfo_s0109_60e0& stepInfo, const hkVector4_s00ae_f610& delta)
 {
-	hkMotionState& ms = m_motionState;
-
-	// previous centre of mass <- current one, stamped with the half-step time
-	ms.m_sweptTransform.m_centerOfMass0 = ms.m_sweptTransform.m_centerOfMass1;
-	ms.m_sweptTransform.m_centerOfMass0.w = stepInfo.m_startTime;
-
-	// clamp the linear velocity to the motion's maximum
-	float lv2 = m_linearVelocity.x * m_linearVelocity.x +
-	            m_linearVelocity.y * m_linearVelocity.y +
-	            m_linearVelocity.z * m_linearVelocity.z;
-	if (lv2 > ms.m_maxLinearVelocity * ms.m_maxLinearVelocity)
-	{
-		float s = ms.m_maxLinearVelocity / (float)sqrt((double)lv2);
-		m_linearVelocity.x = s * m_linearVelocity.x;
-		m_linearVelocity.y = s * m_linearVelocity.y;
-		m_linearVelocity.z = s * m_linearVelocity.z;
-		m_linearVelocity.w = s * m_linearVelocity.w;
-	}
-
-	// integrate the centre of mass
-	float dt = stepInfo.m_deltaTime;
-	ms.m_sweptTransform.m_centerOfMass1.x = dt * m_linearVelocity.x + ms.m_sweptTransform.m_centerOfMass1.x;
-	ms.m_sweptTransform.m_centerOfMass1.y = dt * m_linearVelocity.y + ms.m_sweptTransform.m_centerOfMass1.y;
-	ms.m_sweptTransform.m_centerOfMass1.z = dt * m_linearVelocity.z + ms.m_sweptTransform.m_centerOfMass1.z;
-	ms.m_sweptTransform.m_centerOfMass1.w = dt * m_linearVelocity.w + ms.m_sweptTransform.m_centerOfMass1.w;
-	ms.m_sweptTransform.m_centerOfMass1.w = stepInfo.m_invDeltaTime;
-
-	// the motion's rotation becomes the old swept rotation, and the half-angle delta quaternion is built
-	// from the angular velocity: q = (0.5 * dt * w, 1) * rotation, normalized, then expanded to an
-	// axis/angle pair.
-	hkQuaternionOps rotation = ms.m_sweptTransform.m_rotation1;
-	ms.m_sweptTransform.m_rotation0 = rotation;
-
-	float halfDelta = dt * 0.5f;
-	hkQuaternionOps deltaQ;
-	deltaQ.x = halfDelta * m_angularVelocity.x;
-	deltaQ.y = halfDelta * m_angularVelocity.y;
-	deltaQ.z = halfDelta * m_angularVelocity.z;
-
-	float angleSq = (deltaQ.x * deltaQ.x + deltaQ.y * deltaQ.y + deltaQ.z * deltaQ.z) * 0.4052847f;
-	float maxAngle = ms.m_maxAngularVelocity * dt;
-	if (0.9f < maxAngle)
-		maxAngle = 0.9f;
-	float maxAngleSq = maxAngle * maxAngle;
-	if (angleSq > maxAngleSq)
-	{
-		float s = maxAngle / (float)sqrt((double)angleSq);
-		m_angularVelocity.x = s * m_angularVelocity.x;
-		m_angularVelocity.y = s * m_angularVelocity.y;
-		m_angularVelocity.z = s * m_angularVelocity.z;
-		m_angularVelocity.w = s * m_angularVelocity.w;
-		deltaQ.x = deltaQ.x * s;
-		deltaQ.y = deltaQ.y * s;
-		deltaQ.z = deltaQ.z * s;
-		angleSq = maxAngleSq;
-	}
-	deltaQ.w = ((1.0f - angleSq * 0.822948f) - (angleSq * angleSq) * 0.130529f)
-	         - ((angleSq * angleSq) * angleSq) * 0.044408f;
-
-	rotation.setMul(deltaQ, rotation);
-	rotation.normalize();
-
-	ms.m_deltaAngle.x = deltaQ.x + deltaQ.x;
-	ms.m_deltaAngle.y = deltaQ.y + deltaQ.y;
-	ms.m_deltaAngle.z = deltaQ.z + deltaQ.z;
-	ms.m_deltaAngle.w = deltaQ.w + deltaQ.w;
-	ms.m_deltaAngle.w = (float)sqrt((double)angleSq) * 3.1415927f;
-
-	ms.m_sweptTransform.m_rotation1 = rotation;
-	((::hkRotation_s01209f50*)&ms.m_transform.m_rotation)->set((*(hkQuaternionOps const*)&(ms.m_sweptTransform.m_rotation1)));
-
-	// rebuild the transform translation from the centre of mass and the local centre of mass offset
-	hkVector4_s00ae_f610 rcom;
-	setRotatedDir(rcom, ms.m_transform.m_rotation, ms.m_sweptTransform.m_centerOfMassLocal);
-	ms.m_transform.m_translation.x = ms.m_sweptTransform.m_centerOfMass1.x - rcom.x;
-	ms.m_transform.m_translation.y = ms.m_sweptTransform.m_centerOfMass1.y - rcom.y;
-	ms.m_transform.m_translation.z = ms.m_sweptTransform.m_centerOfMass1.z - rcom.z;
-	ms.m_transform.m_translation.w = ms.m_sweptTransform.m_centerOfMass1.w;
+	// a keyframed body ignores forces: it only advances by its velocities
+	hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
 }

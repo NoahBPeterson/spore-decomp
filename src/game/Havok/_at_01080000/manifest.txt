@@ -189,3 +189,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?invert@hkInertiaMatrix@@QAE?AW4hkResult@@M@Z  01081810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?invertSymmetric@hkInertiaMatrix@@QAEXXZ  01081990  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?isApproximatelyEqual@hkInertiaMatrix@@QBE?AVhkSbBool@@ABV1@M@Z  010815a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?applyAccumulator@hkStabilizedSphereMotionF420@@UAEPBUhkVelocityAccumulatorF420@@ABUhkStepInfoF420@@PBU2@@Z  0108ffc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

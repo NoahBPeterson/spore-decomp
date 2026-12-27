@@ -11,3 +11,4 @@
 ../src/game/Havok/hkBoxMotion.cpp  ?applyAngularImpulse@hkBoxMotion@@UAEXABVhkVector4_s00ae_f610@@@Z  01098720  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/hkBoxMotion.cpp  ?applyPointImpulse@hkBoxMotion@@UAEXABVhkVector4_s00ae_f610@@0@Z  010985b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/hkBoxMotion.cpp  ?applyForcesAndBuildAccumulator@hkBoxMotion@@UAEPAVhkVelocityAccumulator_s0109_8200@@ABVhkStepInfo_s0109_8200@@PAV2@@Z  01098c50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkBoxMotion.cpp  ?applyAccumulator@hkBoxMotion_s0109_8e50@@UAEPBVhkVelocityAccumulator_s0109_8e50@@ABVhkStepInfo_s0109_8e50@@PBV2@@Z  01098e50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

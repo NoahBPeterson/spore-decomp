@@ -1222,7 +1222,13 @@ typedef short hkInt16_s0109_0a70;
 typedef unsigned short hkUint16_s0109_0a70;
 typedef unsigned int hkUint32_s0109_0a70;
 
-struct __declspec(align(16)) hkVector4_s00ae_f610 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s00ae_f610
+{
+    float x, y, z, w;
+    // the empty constructor and add4 as a member decide the operand order of the inlined x87 code
+    __forceinline hkVector4_s00ae_f610() {}
+    __forceinline void add4(const hkVector4_s00ae_f610& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+};
 typedef hkVector4_s00ae_f610 hkQuaternion_s0109_0a70;
 struct hkMatrix3_s0109_0a70 { hkVector4_s00ae_f610 m_col0, m_col1, m_col2; };
 struct hkRotation_s0109_0a70 { hkVector4_s00ae_f610 m_col[3]; };
@@ -1889,6 +1895,9 @@ static __forceinline float MinInertiaValue(float first, float second)
 // source, and the unrolled loop is what gives retail's x87 schedule.
 namespace hkMotionStep
 {
+	// hkVector4::operator()(int)
+	template <class V> __forceinline float& component(V& v, int i) { return (&v.x)[i]; }
+
 	template <class V> __forceinline void setAdd4(V& self, const V& a, const V& b)
 	{
 		self.x = a.x + b.x; self.y = a.y + b.y; self.z = a.z + b.z; self.w = a.w + b.w;
@@ -1926,7 +1935,7 @@ namespace hkMotionStep
 	{
 		typename MotionState::hkSweptTransform& swept = motionState.m_sweptTransform;
 		hkFpu::copy4(swept.m_centerOfMass0, swept.m_centerOfMass1);
-		swept.m_centerOfMass0.w = info.m_startTime;
+		component(swept.m_centerOfMass0, 3) = info.m_startTime;
 		{
 			const float speedSquared = hkFpu::lengthSquared3(linearVelocity);
 			if (speedSquared > motionState.m_maxLinearVelocity * motionState.m_maxLinearVelocity)
@@ -2215,100 +2224,13 @@ hkMotion_s0109_60e0* hkSphereMotionEx_s0109_0a70::clone() const
 // @ 0x01090e30
 void hkSphereMotionEx_s0109_0a70::applyForcesAndStep(const hkStepInfo_s0109_0a70& stepInfo, const hkVector4_s00ae_f610& force)
 {
-    m_linearVelocity.x = m_linearVelocity.x + force.x;
-    m_linearVelocity.y = force.y + m_linearVelocity.y;
-    m_linearVelocity.z = force.z + m_linearVelocity.z;
-    m_linearVelocity.w = force.w + m_linearVelocity.w;
-    float dt = stepInfo.m_deltaTime;
-    float linScale = hkFloorZero_s0109_0a70(kOne - dt * m_linearDamping);
-    m_linearVelocity.x = linScale * m_linearVelocity.x;
-    m_linearVelocity.y = linScale * m_linearVelocity.y;
-    m_linearVelocity.z = linScale * m_linearVelocity.z;
-    m_linearVelocity.w = linScale * m_linearVelocity.w;
-    float angScale = hkFloorZero_s0109_0a70(kOne - dt * m_angularDamping);
-    m_angularVelocity.x = angScale * m_angularVelocity.x;
-    m_angularVelocity.y = angScale * m_angularVelocity.y;
-    m_angularVelocity.z = angScale * m_angularVelocity.z;
-    m_angularVelocity.w = angScale * m_angularVelocity.w;
-
-    hkMotionState_s0109_0a70& ms = m_motionState;
-    hkMotionState_s0109_0a70::hkSweptTransform& swept = ms.m_sweptTransform;
-
-    swept.m_centerOfMass0.x = swept.m_centerOfMass1.x;
-    swept.m_centerOfMass0.y = swept.m_centerOfMass1.y;
-    swept.m_centerOfMass0.z = swept.m_centerOfMass1.z;
-    swept.m_centerOfMass0.w = swept.m_centerOfMass1.w;
-    swept.m_centerOfMass0.w = stepInfo.m_startTime;
-
-    float lv2 = m_linearVelocity.x * m_linearVelocity.x +
-                (m_linearVelocity.y * m_linearVelocity.y + m_linearVelocity.z * m_linearVelocity.z);
-    float maxLin = ms.m_maxLinearVelocity;
-    if (lv2 > maxLin * maxLin)
+    m_linearVelocity.add4(force);
     {
-        float s = maxLin / sqrtf(lv2);
-        m_linearVelocity.x = s * m_linearVelocity.x;
-        m_linearVelocity.y = s * m_linearVelocity.y;
-        m_linearVelocity.z = s * m_linearVelocity.z;
-        m_linearVelocity.w = s * m_linearVelocity.w;
+        const float deltaTime = stepInfo.m_deltaTime;
+        hkFpu::mul4(m_linearVelocity, hkMath_max2(0.0f, 1.0f - deltaTime * m_linearDamping));
+        hkFpu::mul4(m_angularVelocity, hkMath_max2(0.0f, 1.0f - deltaTime * m_angularDamping));
     }
-
-    swept.m_centerOfMass1.x = dt * m_linearVelocity.x + swept.m_centerOfMass1.x;
-    swept.m_centerOfMass1.y = dt * m_linearVelocity.y + swept.m_centerOfMass1.y;
-    swept.m_centerOfMass1.z = dt * m_linearVelocity.z + swept.m_centerOfMass1.z;
-    swept.m_centerOfMass1.w = dt * m_linearVelocity.w + swept.m_centerOfMass1.w;
-    swept.m_centerOfMass1.w = stepInfo.m_invDeltaTime;
-
-    hkQuaternion_s0109_0a70 rotation = swept.m_rotation1;
-    swept.m_rotation0 = rotation;
-
-    float halfDelta = dt * g_floatEpsilon;
-    hkQuaternion_s0109_0a70 deltaQ;
-    deltaQ.x = halfDelta * m_angularVelocity.x;
-    deltaQ.y = halfDelta * m_angularVelocity.y;
-    deltaQ.z = halfDelta * m_angularVelocity.z;
-
-    float angleSq = (deltaQ.z * deltaQ.z + deltaQ.y * deltaQ.y + deltaQ.x * deltaQ.x) * g_hkAngleScale_0149e068;
-    float maxAngle = ms.m_maxAngularVelocity * dt;
-    if (maxAngle > g_13ec4b4)
-        maxAngle = g_13ec4b4;
-    float maxAngleSq = maxAngle * maxAngle;
-    if (angleSq > maxAngleSq)
-    {
-        float s = maxAngle / sqrtf(angleSq);
-        m_angularVelocity.x = s * m_angularVelocity.x;
-        m_angularVelocity.y = s * m_angularVelocity.y;
-        m_angularVelocity.z = s * m_angularVelocity.z;
-        m_angularVelocity.w = s * m_angularVelocity.w;
-        deltaQ.x = deltaQ.x * s;
-        deltaQ.y = deltaQ.y * s;
-        deltaQ.z = deltaQ.z * s;
-        angleSq = maxAngleSq;
-    }
-    deltaQ.w = ((kOne - angleSq * g_hkHalf_0149e064) - (angleSq * angleSq) * g_hkStepScale_0149e060)
-             - ((angleSq * angleSq) * angleSq) * g_hkStepScale2_0149e05c;
-
-    ((hkQuaternionOps*)&rotation)->setMul(*(const hkQuaternionOps*)&deltaQ, *(const hkQuaternionOps*)&rotation);
-    ((hkQuaternionOps*)&rotation)->normalize();
-
-    ms.m_deltaAngle.x = deltaQ.x + deltaQ.x;
-    ms.m_deltaAngle.y = deltaQ.y + deltaQ.y;
-    ms.m_deltaAngle.z = deltaQ.z + deltaQ.z;
-    ms.m_deltaAngle.w = deltaQ.w + deltaQ.w;
-    ms.m_deltaAngle.w = sqrtf(angleSq) * g_hkPi_014a1a20;
-
-    swept.m_rotation1 = rotation;
-    ((hkRotationOps_s0109_0a70*)&ms.m_transform)->set(swept.m_rotation1);
-
-    float lx = swept.m_centerOfMassLocal.x;
-    float ly = swept.m_centerOfMassLocal.y;
-    float lz = swept.m_centerOfMassLocal.z;
-    float cx = swept.m_centerOfMass1.x;
-    float cy = swept.m_centerOfMass1.y;
-    float cz = swept.m_centerOfMass1.z;
-    ms.m_transform.m_trans.x = cx - (lx * ms.m_transform.m_rot[0].x + (ly * ms.m_transform.m_rot[1].x + lz * ms.m_transform.m_rot[2].x));
-    ms.m_transform.m_trans.y = cy - (lx * ms.m_transform.m_rot[0].y + (ly * ms.m_transform.m_rot[1].y + lz * ms.m_transform.m_rot[2].y));
-    ms.m_transform.m_trans.z = cz - (lx * ms.m_transform.m_rot[0].z + (ly * ms.m_transform.m_rot[1].z + lz * ms.m_transform.m_rot[2].z));
-    ms.m_transform.m_trans.w = swept.m_centerOfMass1.w;
+    hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
 }
 
 // @ 0x01091270

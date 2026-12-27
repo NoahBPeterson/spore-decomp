@@ -8122,40 +8122,39 @@ void hkMovingSurfaceConstraintData_c140::getConstraintInfo(hkConstraintInfo_c140
     info.m_sizeOfJacobians += 0x20;
 }
 
-#define HK_MOVING_SURFACE_TANGENT_C140 \
-    const hkVector4_c140* V = m_pointer2c; \
-    float s = m_float30; \
-    hkX87Real_c140 xs = (hkX87Real_c140)V->x * s; \
-    hkX87Real_c140 ys = (hkX87Real_c140)V->y * s; \
-    volatile float zs = (float)((hkX87Real_c140)V->z * s); \
-    volatile float ws = (float)((hkX87Real_c140)V->w * s); \
-    hkX87Real_c140 d = ((hkX87Real_c140)zs * cp.m_separatingNormal.z + ys * cp.m_separatingNormal.y) + xs * cp.m_separatingNormal.x; \
-    volatile float Ty = (float)(d * ys); \
-    volatile float Tz = (float)((hkX87Real_c140)zs * d); \
-    volatile float Tw = (float)((hkX87Real_c140)ws * d); \
-    volatile float Rx = (float)(xs - d * xs); \
-    hkX87Real_c140 Ry = ys - (float)Ty; \
-    hkX87Real_c140 Rz = (hkX87Real_c140)zs - (float)Tz; \
-    volatile float Rw = (float)((hkX87Real_c140)ws - (float)Tw);
+// The surface velocity scaled, less its component along the contact normal.
+struct __declspec(align(16)) hkSurfaceVelocity_c140 : public hkVector4_c140
+{
+    __forceinline hkSurfaceVelocity_c140() {}
+    __forceinline void removeNormalComponent(const hkVector4_c140& normal)
+    {
+        const float speed = x * normal.x + y * normal.y + z * normal.z;
+        hkSurfaceVelocity_c140 along;
+        along.x = speed * x; along.y = speed * y; along.z = speed * z; along.w = speed * w;
+        hkFpu::setSub4<hkVector4_c140>(*this, *this, along);
+    }
+};
 
 // @ 0x0108cbe0
 void hkMovingSurfaceConstraintData_c140::toiCollisionResponseBeginCallback(const hkContactPoint_c140& cp, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
 {
-    HK_MOVING_SURFACE_TANGENT_C140
-    velB.x = (float)(Rx + velB.x);
-    velB.y = (float)(Ry + velB.y);
-    velB.z = (float)(Rz + velB.z);
-    velB.w = (float)((hkX87Real_c140)Rw + velB.w);
+    hkSurfaceVelocity_c140 tangent;
+    hkFpu::copy4<hkVector4_c140>(tangent, *m_pointer2c);
+    const float scale = m_float30;
+    hkFpu::mul4<hkVector4_c140>(tangent, scale);
+    tangent.removeNormalComponent(cp.m_separatingNormal);
+    velB.x += tangent.x; velB.y += tangent.y; velB.z += tangent.z; velB.w += tangent.w;
 }
 
 // @ 0x0108ccc0
 void hkMovingSurfaceConstraintData_c140::toiCollisionResponseEndCallback(const hkContactPoint_c140& cp, float t, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
 {
-    HK_MOVING_SURFACE_TANGENT_C140
-    velB.x = (float)((hkX87Real_c140)velB.x - Rx);
-    velB.y = (float)((hkX87Real_c140)velB.y - Ry);
-    velB.z = (float)((hkX87Real_c140)velB.z - Rz);
-    velB.w = (float)((hkX87Real_c140)velB.w - Rw);
+    hkSurfaceVelocity_c140 tangent;
+    hkFpu::copy4<hkVector4_c140>(tangent, *m_pointer2c);
+    const float scale = m_float30;
+    hkFpu::mul4<hkVector4_c140>(tangent, scale);
+    tangent.removeNormalComponent(cp.m_separatingNormal);
+    velB.x -= tangent.x; velB.y -= tangent.y; velB.z -= tangent.z; velB.w -= tangent.w;
 }
 
 // @ 0x0108cdb0
@@ -9496,6 +9495,7 @@ struct hkSweptTransformF420 {
     hkVector4F950 m_centerOfMassLocal;
 };
 struct hkMotionStateF420 {
+    typedef hkSweptTransformF420 hkSweptTransform;
     hkTransformF950 m_transform;              // +0x00
     hkSweptTransformF420 m_sweptTransform;    // +0x40
     hkVector4F950 m_deltaAngle;               // +0x90
@@ -9535,7 +9535,6 @@ struct hkBoxMotionF420 : hkRigidMotionF420 {
 struct hkStabilizedBoxMotionF420 : hkBoxMotionF420 {
     const hkVelocityAccumulatorF420* applyAccumulator(void* stepInfo, void* prevAcc);
 };
-extern void hkSphereMotion_applyAccumulator_f420(void*, void*, void*);
 const hkVelocityAccumulatorF420* hkStabilizedBoxMotionF420::applyAccumulator(void* stepInfo, void* prevAcc)
 {
     const hkStepInfoF420& stepInfoRef = *(const hkStepInfoF420*)stepInfo;
@@ -9772,10 +9771,103 @@ hkMotionFf50* hkStabilizedSphereMotionExFf50::clone() const
     return (hkMotionFf50*)p;
 }
 
-// @ 0x0108ffc0
-void hkStabilizedSphereMotionEx_applyAccumulator(void* self, void* stepInfo, void* prevAcc)
+// Havok 3.1's motion integration (hkMotionState step), as the inline helpers of its own source have it: the rotate helper
+// is a loop over the components, and the unrolled loop is what gives retail's x87 schedule.
+namespace hkMotionStep
 {
-    hkSphereMotion_applyAccumulator_f420(self, stepInfo, prevAcc);
+    // hkVector4::operator()(int)
+    template <class V> __forceinline float& component(V& v, int i) { return (&v.x)[i]; }
+
+    // out = rotation * v, for a rotation given by its three columns
+    template <class V> __forceinline void setRotatedDir(V& out, const V* columns, const V& v)
+    {
+        const float v0 = v.x, v1 = v.y, v2 = v.z;
+        for (int i = 0; i < 3; i++)
+            (&out.x)[i] = v0 * (&columns[0].x)[i] + (v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i]);
+        out.w = 0.0f;
+    }
+
+    __forceinline float min2(float a, float b) { return a < b ? a : b; }
+
+    template <class V> __forceinline void setAdd4(V& self, const V& a, const V& b)
+    {
+        self.x = a.x + b.x; self.y = a.y + b.y; self.z = a.z + b.z; self.w = a.w + b.w;
+    }
+
+    template <class V> __forceinline void setMul4(V& self, const float& r, const V& a)
+    {
+        self.x = r * a.x; self.y = r * a.y; self.z = r * a.z; self.w = r * a.w;
+    }
+
+    // hkSweptTransformUtil::calcTransAtT1: the body transform at the end of the step
+    template <class V, class SweptTransform, class Transform>
+    __forceinline void calcTransAtT1(const V& centerOfMassLocal, const SweptTransform& swept, Transform& transform)
+    {
+        ((::hkRotation_s01209f50*)&transform)->set(*(const hkQuaternionOps*)&swept.m_rotation1);
+        __declspec(align(16)) V centerShift;
+        setRotatedDir(centerShift, transform.m_rotation.m_col, centerOfMassLocal);
+        hkFpu::setSub4(transform.m_translation, swept.m_centerOfMass1, centerShift);
+    }
+
+    // Clamp the velocities, advance the centre of mass and the rotation by one step, and rebuild the transform.
+    template <class StepInfo, class V, class MotionState>
+    __forceinline void stepMotionState(const StepInfo& info, V& linearVelocity, V& angularVelocity, MotionState& motionState)
+    {
+        typename MotionState::hkSweptTransform& swept = motionState.m_sweptTransform;
+        hkFpu::copy4(swept.m_centerOfMass0, swept.m_centerOfMass1);
+        component(swept.m_centerOfMass0, 3) = info.m_startTime;
+        {
+            const float speedSquared = hkFpu::lengthSquared3(linearVelocity);
+            if (speedSquared > motionState.m_maxLinearVelocity * motionState.m_maxLinearVelocity)
+                hkFpu::mul4(linearVelocity, motionState.m_maxLinearVelocity / (float)sqrt(speedSquared));
+        }
+        const float deltaTime = info.m_deltaTime;
+        hkFpu::addMul4(swept.m_centerOfMass1, deltaTime, linearVelocity);
+        swept.m_centerOfMass1.w = info.m_invDeltaTime;
+        {
+            __declspec(align(16)) V newRotation = swept.m_rotation1;
+            hkFpu::copy4(swept.m_rotation0, newRotation);
+
+            // the half angle quaternion of this step; its squared length is measured in units of (pi / 2)^2
+            __declspec(align(16)) V deltaRotation;
+            setMul4(deltaRotation, info.m_deltaTime * 0.5f, angularVelocity);
+            float angleSquared = hkFpu::lengthSquared3(deltaRotation) * 0.4052847f;
+            const float maxAngle = min2(0.9f, motionState.m_maxAngularVelocity * info.m_deltaTime);
+            const float maxAngleSquared = maxAngle * maxAngle;
+            if (!(angleSquared <= maxAngleSquared))
+            {
+                const float scale = maxAngle / (float)sqrt(angleSquared);
+                hkFpu::mul4(angularVelocity, scale);
+                hkFpu::mul4(deltaRotation, scale);
+                angleSquared = maxAngleSquared;
+            }
+            // cosine of the half angle
+            deltaRotation.w = 1.0f - angleSquared * 0.822948f - angleSquared * angleSquared * 0.130529f
+                            - angleSquared * angleSquared * angleSquared * 0.044408f;
+
+            newRotation.setMul(deltaRotation, newRotation);
+            newRotation.normalize();
+
+            setAdd4(motionState.m_deltaAngle, deltaRotation, deltaRotation);
+            motionState.m_deltaAngle.w = (float)sqrt(angleSquared) * 3.1415927f;
+            hkFpu::copy4(swept.m_rotation1, newRotation);
+        }
+        calcTransAtT1(swept.m_centerOfMassLocal, motionState.m_sweptTransform, motionState.m_transform);
+    }
+}
+
+struct hkStabilizedSphereMotionF420 : hkRigidMotionF420 {
+    const hkVelocityAccumulatorF420* applyAccumulator(const hkStepInfoF420& stepInfo, const hkVelocityAccumulatorF420* acc);
+};
+
+// @ 0x0108ffc0
+const hkVelocityAccumulatorF420* hkStabilizedSphereMotionF420::applyAccumulator(const hkStepInfoF420& stepInfo, const hkVelocityAccumulatorF420* acc)
+{
+    hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity2);
+    hkFpu::copy4(m_angularVelocity, acc->m_angularVelocity2);
+    m_motionState.m_deactivationCounter = (unsigned short)acc->m_deactivationClass;
+    hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+    return (const hkVelocityAccumulatorF420*)&acc->m_centerOfMass;   // the next accumulator (0x80 bytes further)
 }
 
 // Globals this file owns
