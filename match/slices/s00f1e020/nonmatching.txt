@@ -5,4 +5,3 @@
 # end of each line.
 00f1e020  927  complete; ReadConfig (20 property reads + 4 string-array loads + resize/assign); codegen diverges (property-helper call shape and stack slot reuse); equiv WEAK (400/400 valid, no mismatch, original coverage 3.3% - game singletons null under the harness)
 00f1e9f0  155  complete; copy_backward over a goal range; codegen diverges (decrement ordering and pointer folding); equiv WEAK (77/400 valid, no mismatch, 13% coverage)
-00f1ecf0  542  complete; Update (clear/reorder goal vector, reset timers, rebuild goals from act entries, item-id matching, type scan); codegen diverges (large-function register allocation); equiv FAIL (heap-pool pointer differs in the store/clear prologue on synthetic inputs)

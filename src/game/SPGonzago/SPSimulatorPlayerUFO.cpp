@@ -4493,378 +4493,127 @@ cSPSimulatorPlayerUFO_s01000740::cSPSimulatorPlayerUFO_s01000740()
     SP::GetPropertyAsVector3(view, 0x5dffb15, &mC0);
 }
 
-// ---- helpers for 0x01001360 (il2c-lifted, slice s01001360) ----
-#pragma warning(push)
-#pragma warning(disable: 4100 4189 4244 4311 4312)
-struct il2c_vc0_s01001360 { virtual void s0(); };
-struct il2c_vc3_s01001360 { virtual void s0(); };
-struct il2c_vc6_s01001360 { virtual void s0(); virtual void s1(); };
-struct il2c_vc91_s01001360 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
-    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
-    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
-    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
-    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
-    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
-    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
-    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
-    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
-    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
-    virtual void s90();
-    virtual void s91(int, int);
-};
-struct il2c_bi_fff_s01001360 {
-    float m0, m1, m2;
-    __forceinline il2c_bi_fff_s01001360(float p0, float p1, float p2) { m0 = p0; m1 = p1; m2 = p2; }
-    il2c_bi_fff_s01001360(const il2c_bi_fff_s01001360&);
-};
+// ---- helpers for 0x01001360 (the picking spheres of the stars around a position) ----
 extern "C" char const kEastlAllocFile[];
 extern "C" char g_13f09b4[];
-struct C_005c65e0_s01001360 { int FUN_005c65e0(); };
-struct C_00b3d2a0_s01001360 { int FUN_00b3d2a0() { return (int)StarMgrGet(); } };
-struct C_00b8de30_s01001360 { int FUN_00b8de30(); };
-struct C_00bb1080_s01001360 { void FUN_00bb1080(unsigned int, unsigned int, unsigned int); };
-void* __cdecl operator new[](unsigned int, char const*, int, unsigned int, char const*, int);   // 0x00f473a0
-extern "C" void __cdecl FUN_01000660_s01001360(unsigned int, unsigned int, il2c_bi_fff_s01001360);
+struct StarRecord_s01001360 {
+    virtual void AddRef();
+    virtual void Release();
+    const cSPVector3* GetPosition();                      // 0x005c65e0
+};
+typedef EA::AutoRefCount<StarRecord_s01001360> StarRef_s01001360;
+// eastl::vector<EA::AutoRefCount<SP::cStarRecord> >
+struct StarVector_s01001360 {
+    StarRef_s01001360* mpBegin;
+    StarRef_s01001360* mpEnd;
+    StarRef_s01001360* mpCapacity;
+    uint32_t           mAllocator[2];
+
+    StarVector_s01001360() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~StarVector_s01001360()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin);
+    }
+    static void DoDestroyValues(StarRef_s01001360* first, StarRef_s01001360* last)
+    {
+        for (; first < last; ++first)
+            first->~StarRef_s01001360();
+    }
+    static void DoFree(StarRef_s01001360* block)
+    {
+        if (block && ((int*)block)[-1] != 0)
+            operator delete[](block);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    StarRef_s01001360& operator[](int i) { return mpBegin[i]; }
+    __forceinline void reserve(unsigned int n)
+    {
+        if (n > (unsigned int)(mpCapacity - mpBegin)) {
+            StarRef_s01001360* const block = (StarRef_s01001360*)operator new[](n * sizeof(StarRef_s01001360), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+            memcpy(block, mpBegin, (char*)mpEnd - (char*)mpBegin);
+            DoFree(mpBegin);
+            const int count = size();
+            mpBegin = block;
+            mpEnd = block + count;
+            mpCapacity = block + n;
+        }
+    }
+};
+struct StarQuery_s01001360 {
+    unsigned int mTypeFlags;                              // +0x00
+    unsigned int mTechFlags;                              // +0x04
+    unsigned int mField08;                                // +0x08
+    float        mField0c;                                // +0x0c
+    float        mRadius;                                 // +0x10
+    float        mField14;                                // +0x14
+    int          mField18;                                // +0x18
+    StarQuery_s01001360() : mTypeFlags(0x1fff), mTechFlags(0x3f), mField08(0), mField0c(-1.0f), mRadius(-1.0f), mField14(-1.0f), mField18(0) {}
+};
+struct StarManager_s01001360 {
+    uint8_t              mPad00[0xf0];
+    StarVector_s01001360 mStars;                          // +0xf0
+};
+struct cBioElemSort { uint32_t SortBanners(); };          // 0x00b8de30, the star record of a planet
+namespace n00bb0ca0 {
+    struct EAVec;
+    struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); };   // 0x00bb1080, cStarManager::GetStarRecords
+}
+struct NearerTo_s01001360 {
+    cSPVector3 mPosition;
+    explicit NearerTo_s01001360(const cSPVector3& position) : mPosition(position) {}
+};
+void __cdecl QuickSortStars_s01001360(StarRef_s01001360* first, StarRef_s01001360* last, NearerTo_s01001360 nearer);   // 0x01000660
+inline void SortStars_s01001360(StarRef_s01001360* first, StarRef_s01001360* last, NearerTo_s01001360 nearer)
+{
+    QuickSortStars_s01001360(first, last, nearer);
+}
+template <class T> inline const T& Min_s01001360(const T& a, const T& b) { return b < a ? b : a; }
+
+class cSPSimulatorPlayerUFO_s01001360 {
+public:
+    uint8_t mPad00[0x4c];
+    float   mPickRadius;                                  // +0x4c
+    uint8_t mPad50[0x58 - 0x50];
+    ModelVector_s01001110 mHitSpheres;                    // +0x58
+
+    __forceinline void PlaceHitSphere(int& used, StarRecord_s01001360* star)
+    {
+        mHitSpheres[used]->mTransform.SetTranslation(*star->GetPosition());
+        mHitSpheres[used]->mTransform.SetScale(0.2f);
+        mHitSpheres[used]->mAttachment = (EA::COM::IUnknown32*)star;
+        ModelRef_s01001110& sphere = mHitSpheres.mpBegin[used++];
+        sphere.mpObject->mWorld->SetInWorld(sphere.mpObject, true);
+    }
+};
 
 // @ 0x01001360
-extern "C" int __fastcall FUN_01001360_s01001360(char* self, int edx_unused, int a4)
+extern "C" void __fastcall FUN_01001360_s01001360(cSPSimulatorPlayerUFO_s01001360* self, int, const cSPVector3& position)
 {
-    int t1066;
-    int t1006;
-    int t1119;
-    int t1007;
-    int t1010;
-    int t64;
-    int t1011;
-    int t1012;
-    int t1014;
-    int v_l52;
-    int t1015;
-    int t1017;
-    int t1018;
-    int t1021;
-    int t1022;
-    int t1026;
-    int t1027;
-    int t1028;
-    int t1029;
-    int t1030;
-    int t1031;
-    int t1034;
-    float t1035;
-    int t1036;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1041;
-    int t1042;
-    int t1043;
-    int t1045;
-    int t63;
-    int t1048;
-    int t1052;
-    int t1053;
-    int t1057;
-    int t1058;
-    int t1059;
-    int t1060;
-    int v_l48[5];
-    int t1068;
-    int t1071;
-    int t1072;
-    int t1073;
-    int t1074;
-    int t1078;
-    int t1079;
-    int t1083;
-    float t1084;
-    int t1085;
-    int t1086;
-    int t26;
-    int t1087;
-    int t1088;
-    int t1089;
-    int t1090;
-    int v_l28[7];
-    int t1091;
-    float t1092;
-    int t1096;
-    int t1100;
-    int t1101;
-    int t1102;
-    int t1103;
-    int t1104;
-    int t1105;
-    float t1106;
-    float t1107;
-    float t1108;
-    int t1114;
-    int t1115;
-    int t1116;
-    int t66;
-    int t1118;
-    int t1120;
-    int t1121;
-    int t1122;
-    int t1123;
-    int t1124;
-    int t1125;
-    int t1126;
-    int t1129;
-    float t1130;
-    int t1131;
-    int t1132;
-    int t1133;
-    int t1134;
-    int t1135;
-    int t1136;
-    int t1137;
-    int t1138;
-    int t1140;
-    int t1139;
-    int t1143;
-    int t1147;
-    int t1148;
-    int t1152;
-    int t1153;
-    int t1154;
-    int t1155;
-    int t1161;
-    int t1162;
-    int t50;
-    int t1163;
-    int t1164;
-    int t1165;
-    int t1166;
-    int t1172;
-    int t1173;
-    int t1174;
-    t1066 = (int)((int)0);
-    t1006 = (int)((int)(self));
-    t1119 = (int)(t1066);
-    t1007 = (int)SP::StarManager();
-    t1010 = (int)(t1007);
-    t64 = (int)(t1010 + (int)240);
-    t1011 = (int)(*(int*)((char*)(t64) + 4));
-    t1012 = (int)(t1011 - (int)*(int*)((char*)(t64)));
-    t1014 = (int)(t1012 >> (int)2);
-    v_l52 = (int)(t1014);
-    if (t1014 > t1066) {
-        do {
-            t1015 = (int)(*(int*)((char*)(t64)));
-            t1017 = (int)(*(int*)((char*)(t1015) + (t1066)*4));
-            t1018 = (int)((void*(__thiscall*)(int))GetPlayerHomePlanet)(t1066);
-            t1021 = (int)(t1018);
-            t1022 = (int)((C_00b8de30_s01001360*)(t1021))->FUN_00b8de30();
-            if (t1017 != t1022) {
-                t1026 = (int)(*(int*)((char*)(t1006) + 88));
-                t1027 = (int)(t1119 + t1119);
-                t1028 = (int)(t1027 + t1027);
-                t1029 = (int)(*(int*)((char*)(t1028) + t1026));
-                t1030 = (int)(t1017);
-                t1031 = (int)((C_005c65e0_s01001360*)(t1030))->FUN_005c65e0();
-                t1034 = (int)(*(int*)((char*)(t1031)));
-                t1035 = (float)((float)(0.2f));
-                *(int*)((char*)(t1029) + 12) = (int)(t1034);
-                t1036 = (int)(*(int*)((char*)(t1031) + 4));
-                *(int*)((char*)(t1029) + 16) = (int)(t1036);
-                t1037 = (int)(*(int*)((char*)(t1031) + 8));
-                *(unsigned short*)((char*)(t1029) + 8) |= (unsigned short)4;
-                *(int*)((char*)(t1029) + 20) = (int)(t1037);
-                t1038 = (int)((int)1);
-                *(unsigned short*)((char*)(t1029) + 10) += (unsigned short)(t1038);
-                t1039 = (int)(*(int*)((char*)(t1006) + 88));
-                t1040 = (int)(*(int*)((char*)(t1028) + t1039));
-                *(unsigned short*)((char*)(t1040) + 10) += (unsigned short)(t1038);
-                t1041 = (int)(t1040 + (int)8);
-                *(float*)((char*)(t1041) + 16) = (float)(t1035);
-                t1042 = (int)(*(int*)((char*)(t1006) + 88));
-                t1043 = (int)(*(int*)((char*)(t1028) + t1042));
-                t1045 = (int)(t1043 + (int)100);
-                t63 = (int)(*(int*)((char*)(t1045)));
-                if (t1017 != t63) {
-                    if (t1017 != (int)0) {
-                        t1048 = (int)(t1017);
-                        ((il2c_vc0_s01001360*)(t1048))->s0();
-                    }
-                    *(int*)((char*)(t1045)) = (int)(t1017);
-                    if (t63 != (int)0) {
-                        t1052 = (int)(*(int*)((char*)(t63)));
-                        t1053 = (int)(*(int*)((char*)(t1052) + 4));
-                        ((void (__cdecl*)(void))(t1053))();
-                    }
-                }
-                t1057 = (int)(*(int*)((char*)(t1006) + 88));
-                t1119 = (int)(t1119 + (int)1);
-                t1058 = (int)(t1057 + t1028);
-                t1059 = (int)(*(int*)((char*)(t1058)));
-                t1060 = (int)(*(int*)((char*)(t1059)));
-                ((il2c_vc91_s01001360*)(t1060))->s91((int)(t1059), (int)((int)1));
-                t1014 = (int)(v_l52);
-            }
-            t1066 = (int)(t1066 + (int)1);
-        } while (t1066 < t1014);
-        t1066 = (int)((int)0);
+    int used = 0;
+    StarVector_s01001360& stars = ((StarManager_s01001360*)SP::StarManager())->mStars;
+    const int starCount = stars.size();
+    for (int i = 0; i < starCount; ++i) {
+        StarRecord_s01001360* const star = stars[i];
+        if (star != (StarRecord_s01001360*)((cBioElemSort*)GetPlayerHomePlanet())->SortBanners())
+            self->PlaceHitSphere(used, star);
     }
-    (*(int*)&v_l48[0]) = (int)(t1066);
-    (*(int*)&v_l48[1]) = (int)(t1066);
-    (*(int*)&v_l48[2]) = (int)(t1066);
-    t1068 = (int)operator new[](4000, g_13f09b4, t1066, (unsigned int)(t1066), kEastlAllocFile, 209);
-    t1071 = (int)((*(int*)&v_l48[1]));
-    t1072 = (int)(t1068);
-    t1073 = (int)((*(int*)&v_l48[0]));
-    t1074 = (int)(t1071 - t1073);
-    memcpy((void*)((unsigned int)(t1072)), (const void*)((unsigned int)(t1073)), (unsigned int)((unsigned int)(t1074)));
-    t1078 = (int)((*(int*)&v_l48[0]));
-    t1079 = (int)((int)0);
-    if (t1078 != t1079) {
-        if ((int)*(int*)((char*)(t1078) - 4) != t1079) {
-            operator delete[]((void*)(t1078));
-            t1078 = (int)((*(int*)&v_l48[0]));
-        }
-    }
-    t1083 = (int)((*(int*)&v_l48[1]));
-    t1084 = (float)((float)(-1.0f));
-    t1085 = (int)(t1083 - t1078);
-    t1086 = (int)(t1085 >> (int)2);
-    t26 = (int)(t1086 * (int)4);
-    t1087 = (int)(t1072 + t26);
-    (*(int*)&v_l48[0]) = (int)(t1072);
-    t1088 = (int)((int)&v_l48);
-    t1089 = (int)(t1072 + (int)4000);
-    t1090 = (int)((int)&v_l28);
-    (*(int*)&v_l48[2]) = (int)(t1089);
-    t1091 = (int)((int)(a4));
-    (*(float*)&v_l28[3]) = (float)(t1084);
-    (*(float*)&v_l28[5]) = (float)(t1084);
-    t1092 = (float)(*(float*)((char*)(t1006) + 76));
-    (*(int*)&v_l48[1]) = (int)(t1087);
-    (*(int*)&v_l28[0]) = (int)((int)8191);
-    (*(int*)&v_l28[1]) = (int)((int)63);
-    (*(int*)&v_l28[2]) = (int)(t1079);
-    (*(int*)&v_l28[6]) = (int)(t1079);
-    (*(float*)&v_l28[4]) = (float)(t1092);
-    ((C_00bb1080_s01001360*)(((int)((C_00b3d2a0_s01001360*)(t1090))->FUN_00b3d2a0())))->FUN_00bb1080((unsigned int)(t1091), (unsigned int)(t1090), (unsigned int)(t1088));
-    t1100 = (int)((*(int*)&v_l48[1]));
-    t1101 = (int)((*(int*)&v_l48[0]));
-    t1102 = (int)(t1100);
-    t1103 = (int)(t1102 - t1101);
-    t1104 = (int)(t1103 >> (int)2);
-    t1105 = (int)(t1104 + t1014);
-    v_l52 = (int)(t1104);
-    if (t1105 > (int)1000) {
-        t1106 = (float)(*(float*)((char*)(t1091)));
-        t1107 = (float)(*(float*)((char*)(t1091) + 4));
-        t1108 = (float)(*(float*)((char*)(t1091) + 8));
-        FUN_01000660_s01001360((unsigned int)(t1101), (unsigned int)(t1100), (il2c_bi_fff_s01001360((float)(t1106), (float)(t1107), (float)(t1108))));
-        t1101 = (int)((*(int*)&v_l48[0]));
-    }
-    t1114 = (int)((int)1000);
-    t1115 = (int)(t1114 - t1119);
-    *(int*)&(a4) = (int)(t1115);
-    t1116 = (int)((int)&a4);
-    if (t1115 >= t1104) {
-        t1116 = (int)((int)&v_l52);
-    }
-    t66 = (int)(*(int*)((char*)(t1116)));
-    *(int*)&(a4) = (int)((int)0);
-    if (t66 > (int)0) {
-        do {
-            t1118 = (int)((int)(a4));
-            t1120 = (int)(*(int*)((char*)(t1101) + (t1118)*4));
-            t1121 = (int)(*(int*)((char*)(t1006) + 88));
-            t1122 = (int)(t1119 + t1119);
-            t1123 = (int)(t1122 + t1122);
-            t1124 = (int)(*(int*)((char*)(t1123) + t1121));
-            t1125 = (int)(t1120);
-            t1126 = (int)((C_005c65e0_s01001360*)(t1125))->FUN_005c65e0();
-            t1129 = (int)(*(int*)((char*)(t1126)));
-            t1130 = (float)((float)(0.2f));
-            *(int*)((char*)(t1124) + 12) = (int)(t1129);
-            t1131 = (int)(*(int*)((char*)(t1126) + 4));
-            *(int*)((char*)(t1124) + 16) = (int)(t1131);
-            t1132 = (int)(*(int*)((char*)(t1126) + 8));
-            *(unsigned short*)((char*)(t1124) + 8) |= (unsigned short)4;
-            *(int*)((char*)(t1124) + 20) = (int)(t1132);
-            t1133 = (int)((int)1);
-            *(unsigned short*)((char*)(t1124) + 10) += (unsigned short)(t1133);
-            t1134 = (int)(*(int*)((char*)(t1006) + 88));
-            t1135 = (int)(*(int*)((char*)(t1123) + t1134));
-            *(unsigned short*)((char*)(t1135) + 10) += (unsigned short)(t1133);
-            t1136 = (int)(t1135 + (int)8);
-            *(float*)((char*)(t1136) + 16) = (float)(t1130);
-            t1137 = (int)(*(int*)((char*)(t1006) + 88));
-            t1138 = (int)(*(int*)((char*)(t1123) + t1137));
-            t1140 = (int)(t1138 + (int)100);
-            t1139 = (int)(*(int*)((char*)(t1140)));
-            v_l52 = (int)(t1139);
-            if (t1120 != t1139) {
-                if (t1120 != (int)0) {
-                    t1143 = (int)(t1120);
-                    ((il2c_vc3_s01001360*)(t1143))->s0();
-                    t1139 = (int)(v_l52);
-                }
-                *(int*)((char*)(t1140)) = (int)(t1120);
-                if (t1139 != (int)0) {
-                    t1147 = (int)(*(int*)((char*)(t1139)));
-                    t1148 = (int)(*(int*)((char*)(t1147) + 4));
-                    ((void (__cdecl*)(void))(t1148))();
-                }
-            }
-            t1152 = (int)(*(int*)((char*)(t1006) + 88));
-            t1119 = (int)(t1119 + (int)1);
-            t1153 = (int)(t1152 + t1123);
-            t1154 = (int)(*(int*)((char*)(t1153)));
-            t1155 = (int)(*(int*)((char*)(t1154)));
-            ((il2c_vc91_s01001360*)(t1155))->s91((int)(t1154), (int)((int)1));
-            t1161 = (int)((int)(a4));
-            t1162 = (int)(t1161 + (int)1);
-            *(int*)&(a4) = (int)(t1162);
-            t1101 = (int)((*(int*)&v_l48[0]));
-        } while (t1162 < t66);
-    }
-    if (t1119 < (int)1000) {
-        t50 = (int)(t1119 * (int)4);
-        t1163 = (int)(t50);
-        do {
-            t1164 = (int)(*(int*)((char*)(t1006) + 88));
-            t1165 = (int)(*(int*)((char*)(t1163) + t1164));
-            t1166 = (int)(*(int*)((char*)(t1165)));
-            ((il2c_vc91_s01001360*)(t1166))->s91((int)(t1165), (int)((int)0));
-            t1163 = (int)(t1163 + (int)4);
-        } while (t1163 < (int)4000);
-        t1101 = (int)((*(int*)&v_l48[0]));
-    }
-    t1172 = (int)((*(int*)&v_l48[1]));
-    t1173 = (int)(t1101);
-    if ((unsigned int)(t1101) < (unsigned int)(t1172)) {
-        do {
-            t1174 = (int)(*(int*)((char*)(t1173)));
-            if (t1174 != (int)0) {
-                ((il2c_vc6_s01001360*)(t1174))->s1();
-            }
-            t1173 = (int)(t1173 + (int)4);
-        } while ((unsigned int)(t1173) < (unsigned int)(t1172));
-        t1101 = (int)((*(int*)&v_l48[0]));
-    }
-    if (t1101 != (int)0) {
-        if ((int)*(int*)((char*)(t1101) - 4) != (int)0) {
-            operator delete[]((void*)(t1101));
-        }
-    }
-    return (int)(t1101);
+
+    StarVector_s01001360 nearby;
+    nearby.reserve(1000);
+    StarQuery_s01001360 query;
+    query.mRadius = self->mPickRadius;
+    ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&position, &query, (n00bb0ca0::EAVec*)&nearby);
+    const int nearbyCount = nearby.size();
+    if (nearbyCount + starCount > 1000)
+        SortStars_s01001360(nearby.mpBegin, nearby.mpEnd, NearerTo_s01001360(position));
+
+    const int count = Min_s01001360(nearbyCount, 1000 - used);
+    for (int i = 0; i < count; ++i)
+        self->PlaceHitSphere(used, nearby[i]);
+    for (int i = used; i < 1000; ++i)
+        self->mHitSpheres[i]->mWorld->SetInWorld(self->mHitSpheres[i], false);
 }
-#pragma warning(pop)
 
 // ---- helpers for the 0x01001700..0x01001b60 registry cluster (slice s01001700) ----
 typedef unsigned char  u8_s01001700;
