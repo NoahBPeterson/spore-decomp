@@ -3752,7 +3752,7 @@ struct UIntVecOut {
 struct BlockVector_s004a_3760;
 struct EaVector_s004a_3760 : UIntVecOut {
     EaVector_s004a_3760() {}
-    EaVector_s004a_3760(const BlockVector_s004a_3760& o);   // @ 0x50d440
+    EaVector_s004a_3760(const BlockVector_s004a_3760& o);   // 0x50d440
 };
 struct BlockVector_s004a_3760 : UIntVecOut {
     BlockVector_s004a_3760(const EditorAllocTag& a) : UIntVecOut(a) {}

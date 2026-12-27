@@ -21,10 +21,6 @@ void  FUN_0054a920(int a, int b);
 struct WStrE {
     void AllocateSelf(int first, int last);                    // 0x00423820
 };
-struct AStrE {
-    void RangeInit(int first, int last);                       // 0x0047d390
-};
-
 // A 0x14 element of the vector: the insert helper is a thiscall member of the element.
 struct Elem14 {
     int sub_54a470(int b);              // 0x0054a470 (thiscall on the element, one stack arg)
@@ -47,13 +43,6 @@ struct WString : WStrE {
     int mAllocator;
     WString(const WString& x) : mBegin(0), mEnd(0), mCapacity(0) { AllocateSelf(x.mBegin, x.mEnd); }
 };
-struct AString : AStrE {
-    int mBegin;
-    int mEnd;
-    int mCapacity;
-    int mAllocator;
-    AString(const AString& x) : mBegin(0), mEnd(0), mCapacity(0) { RangeInit(x.mBegin, x.mEnd); }
-};
 struct VariantE {
     char mData[16];
     unsigned short mFlags;
@@ -75,72 +64,6 @@ struct NamedValue {
     NamedValue(const NamedValue& x);
 };
 
-struct NameList {
-    char mData[0x14];
-    NameList(const NameList& x);                               // 0x005498a0
-};
-struct ParamVec {
-    char mData[0x14];
-    ParamVec(const ParamVec& x);                               // 0x0054a5d0
-};
-struct ByteFlag {
-    unsigned char mValue;
-};
-struct ParamList {
-    ParamVec mItems;
-    ByteFlag mFlag;
-};
-struct Counted {
-    int mType;
-    int mRefCount;
-    int AddRef() { return mRefCount++ + 1; }
-};
-struct CountedPtr {
-    Counted* mp;
-    CountedPtr(const CountedPtr& x) : mp(x.mp)
-    {
-        if (mp)
-            mp->AddRef();
-    }
-};
-struct WideVecBase {
-    char mData[0x18];
-    WideVecBase(const WideVecBase& x);                         // 0x0054aba0
-};
-struct WideVec : WideVecBase {
-};
-struct IdVecBase {
-    char mData[0x18];
-    IdVecBase(const IdVecBase& x);                             // 0x0050d440
-};
-struct IdVec : IdVecBase {
-};
-struct Elem118 {
-    AString mName;
-    long long mId;
-    WString mTitle;
-    long long mTime0;
-    long long mTime1;
-    long long mTime2;
-    long long mTime3;
-    WString mSummary;
-    long long mSize0;
-    long long mSize1;
-    WString mLink;
-    NameList mNames;
-    ParamList mParams;
-    CountedPtr mOwner;
-    AString mAuthor;
-    AString mCategory;
-    int mRating;
-    int mVotes;
-    WString mText;
-    WideVec mWords;
-    IdVec mIds;
-    unsigned char mFlag;
-    Elem118(const Elem118& x);
-};
-
 // @ 0x00548d90
 NamedValue::NamedValue(const NamedValue& x)
     : mName(x.mName), mValue(x.mValue), mVariant(x.mVariant, 0)
@@ -157,15 +80,6 @@ int* Obj44::FUN_00548e70(int* param_2)
         WAssign(p + 4, (const wchar_t*)param_2[4], (const wchar_t*)param_2[5]);
     VariantAssign(p + 8, param_2 + 8);
     return p;
-}
-
-// @ 0x00548ee0
-Elem118::Elem118(const Elem118& x)
-    : mName(x.mName), mId(x.mId), mTitle(x.mTitle), mTime0(x.mTime0), mTime1(x.mTime1), mTime2(x.mTime2), mTime3(x.mTime3),
-      mSummary(x.mSummary), mSize0(x.mSize0), mSize1(x.mSize1), mLink(x.mLink), mNames(x.mNames), mParams(x.mParams),
-      mOwner(x.mOwner), mAuthor(x.mAuthor), mCategory(x.mCategory), mRating(x.mRating), mVotes(x.mVotes), mText(x.mText),
-      mWords(x.mWords), mIds(x.mIds), mFlag(x.mFlag)
-{
 }
 
 // @ 0x005497e0

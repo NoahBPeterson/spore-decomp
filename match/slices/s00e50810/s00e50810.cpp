@@ -3,12 +3,9 @@
 // selection, save/load glue). Optimised: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1483f74[];
 extern "C" char g_14851e0[];
 
 #include "types.h"
-#include "../../../src/game/include/var_list_serializer.h"
-extern SP::cDataSerializerGeneric gObjectSerializerList[]; // 0x015a7e38
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
@@ -65,49 +62,19 @@ extern "C" void   __fastcall FUN_00e82130(void* self);       // 0xe82130 (ecx = 
 namespace SP { struct FrustumBuilder { void Build(const void* view); }; }  // 0x6ffe00
 extern "C" char g_16b3cb8[];              // 0x16b3cb8 FrustumBuilder
 extern "C" char g_16b4378[];              // 0x16b4378
-extern "C" void*  __cdecl FUN_00b3d4d0();                 // 0xb3d4d0
 extern "C" void   __cdecl FUN_00ad7e40(void*);            // 0xad7e40
 extern "C" void*  __cdecl thunk_FUN_00e823a0(int, void*); // 0xe4cc40
 extern "C" bool   __cdecl thunk_FUN_00809970();           // 0xe82da0
 extern "C" void   __cdecl FUN_00e836f0(uint32_t, void*, void*); // 0xe836f0
-extern "C" void*  __cdecl FUN_00b3d410();                 // 0xb3d410
-extern "C" bool   __fastcall FUN_00e393b0(void* self);       // 0xe393b0 (ecx = this)
-extern "C" bool   __cdecl FUN_00e82cd0();                 // 0xe82cd0
-extern "C" bool   __cdecl FUN_00e82cc0();                 // 0xe82cc0
-extern "C" bool   __cdecl FUN_00e00b00();                 // 0xe00b00
-extern "C" bool   __cdecl FUN_00e00ac0();                 // 0xe00ac0
-struct cUIMissionCardPanel_e18c70 { bool ShouldShow(unsigned int id); };  // 0xe18c70
-extern "C" void*  __cdecl FUN_0067cb20();                 // 0x67cb20
 extern "C" void*  __cdecl FUN_0067de90();                 // 0x67de90 (returns the telemetry object)
 namespace SP {
 class cTelemetryItem { public: void SetDataSize(int n); };                      // 0x7eb820
 class cTelemetry { public: cTelemetryItem* AddStat(unsigned int a, unsigned int b); };  // 0x7ec160
 }
 extern "C" void   __cdecl FUN_00e394f0(uint32_t, void*, void*, void*, void*); // 0xe394f0
-extern "C" float  __cdecl FUN_01041cd0(float, float, float); // 0x1041cd0
-extern "C" void*  __cdecl EA_IO_WriteUint32(void*, void*, int, int); // 0x93aa70
-struct cVarListSerializer {
-  char storage[0xa14];
-  void Ctor(int a, void* b, uint32_t c);   // 0x692f90
-  void Serialize(void* o);                 // 0x692900
-};
-extern "C" char g_15a7d48[];              // 0x15a7d48 cDataSerializerGeneric table
-struct SaveIO_e51250 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14();
-  virtual void* GetWriter();                                   // +0x18
-};
-struct SaveSrc_e51250 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual SaveIO_e51250* GetIO();                              // +0x20
-};
-static inline void WriteU32_e51250(void* s, uint32_t v) { EA_IO_WriteUint32(s, &v, 1, 0); }
 struct cLocalInputState {
-  uint32_t OnKeyUp(int, int);              // 0x697a80
   uint32_t OnMouseWheel(float, float, int);// 0x697b20
 };
-extern "C" void* __cdecl FUN_00b3d3f0();
 
 // @ 0x00e50810
 // Sets the two boxes around the camera's look-at position: the fluid grid's extents (20 x 15) and the same grown by
@@ -300,139 +267,13 @@ float FUN_00e50ed0(float a) {
   return ((p - q) + 1.0f) * 0.3f + (q - p);
 }
 
-// @ 0x00e50f30
-char FUN_00e50f30() {
-  char* r = (char*)FUN_00b3d4d0();
-  int v = *(int*)(r + 0x2c);
-  char result = (v == 1 || v == 2) ? 1 : 0;
-  if (result)
-    return result;
-  // retail reads the flag as a byte compared with zero (cmp byte [..],0 / setne al)
-  return *(uint8_t*)((char*)gState_16b3c0c + 0x936) != 0;
-}
-
-// @ 0x00e50f60
-void FUN_00e50f60(int n) {
-  CellZoomState* state = gState_16b3c0c;
-  _ReadWriteBarrier();
-  float step = (float)n * gK_13ec4d0;
-  _ReadWriteBarrier();
-  state->mZoom = state->mZoom - step;
-  _ReadWriteBarrier();
-  float zoom = SseClamp(gState_16b3c0c->mZoom, 20.0f, 1000.0f);
-  gState_16b3c0c->mZoom = zoom;
-  gState_16b3c0c->mZoomState = 0;
-}
-
-// @ 0x00e51010
 struct cCellMode {
-  bool OnKeyUp(int a, int b);
   bool OnMouseMove(float a, float b, int c);
 };
-
-bool cCellMode::OnKeyUp(int a, int b) {
-  ((cLocalInputState*)gState_16b3c0c)->OnKeyUp(a, b);
-  return false;
-}
 
 bool cCellMode::OnMouseMove(float a, float b, int c) {
   ((cLocalInputState*)gState_16b3c0c)->OnMouseWheel(a, b, c);
   return false;
-}
-
-// @ 0x00e51060
-void FUN_00e51060(int n) {
-  *(float*)((char*)gState_16b3c0c + 0xf8) += (float)n;
-  float maxZoom, minZoom;   // declaration order decides the slots: minZoom reuses n's argument slot
-  FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
-  *(float*)((char*)gState_16b3c0c + 0xf8) = SseClamp(*(float*)((char*)gState_16b3c0c + 0xf8), minZoom, maxZoom);
-  *(uint32_t*)((char*)gState_16b3c0c + 0x88) = 0;
-}
-
-// FUN_00e50f30 as an inline predicate: a mode of 1/2 or the 0x936 flag.
-static inline bool CellModeBusy() {
-  int v = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
-  return v == 1 || v == 2 || *((char*)gState_16b3c0c + 0x936) != 0;
-}
-
-// @ 0x00e510f0
-int FUN_00e510f0() {
-  if (*((char*)gState_16b3c0c + 0x937) == 0) {
-    if (FUN_00e00b00()) return 3;
-    if (CellModeBusy()) return 1;
-    if (!FUN_00e393b0(FUN_00b3d410()) && !FUN_00e82cd0() && !FUN_00e82cc0()) {
-      if (thunk_FUN_00809970()) {
-        if (((cUIMissionCardPanel_e18c70*)FUN_00b3d3f0())->ShouldShow(0)) return 5;
-        return (*((unsigned char*)gState_16b3c0c + 0x938) != 0) ? 5 : 2;
-      }
-      return (FUN_00e00ac0() == 0) ? 4 : 2;
-    }
-  }
-  return 0;
-}
-
-// @ 0x00e511b0
-void FUN_00e511b0() {
-  for (uint32_t* p = (uint32_t*)g_1483f74; (int)p < (int)((char*)&g_1483f74 + 0x126c); p += 9) {
-    uint32_t id = *p;
-    void* o = FUN_0067cb20();
-    ((void(__thiscall*)(void*, uint32_t, int))Vt(o)[0x2c / 4])(o, id, 0);
-  }
-}
-
-// @ 0x00e511e0
-float FUN_00e511e0(int a, int b) {
-  float v = ((1000.0f - (float)(a + b)) * 0.0f + (float)(b - a)) * 0.001f;
-  return SseClamp(v, -1.0f, 1.0f);
-}
-
-// @ 0x00e51250
-bool FUN_00e51250(void* owner, int a) {
-  WriteU32_e51250(((SaveSrc_e51250*)owner)->GetIO()->GetWriter(), 6);
-  for (int i = 0; i < 6; ++i) {
-    cVarListSerializer ser;
-    ser.Ctor(a, g_15a7d48, 0x1a80d26);
-    ser.Serialize(owner);
-    a += 0x10;
-  }
-  return true;
-}
-
-struct ObjectStreamHolder {
-  virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-  virtual void slot4(); virtual void slot5();
-  virtual void* GetStream(); // +0x18
-};
-struct ObjectSerializer {
-  virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-  virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
-  virtual ObjectStreamHolder* GetStreamHolder(); // +0x20
-};
-
-struct Obj51300 {
-  virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
-  virtual void slot4(); virtual void slot5(); virtual void slot6(); virtual void slot7();
-  virtual uint32_t GetType(); // +0x20
-  void Write(void* other);
-};
-// @ 0x00e51300
-void Obj51300::Write(void* other) {
-  void* self = this;
-  uint32_t value = GetType();
-  ObjectStreamHolder* __restrict p = ((ObjectSerializer*)other)->GetStreamHolder();
-  uint32_t id = value;
-  void* stream = p->GetStream();
-  EA_IO_WriteUint32(stream, &id, 1, 0);
-  SP::cVarListSerializer ser(self, gObjectSerializerList, 0x1a80d26);
-  ser.Serialize(*(SP::cIObjectDatabaseOStream*)other);
-}
-
-__declspec(noinline) float FUN_00e513d0(float a, float b, float c, float lo, float hi);
-// @ 0x00e513d0
-float FUN_00e513d0(float a, float b, float c, float lo, float hi) {
-  float t = FUN_01041cd0(a, b, c);
-  t = SseClamp01(t);
-  return (hi - lo) * t + lo;
 }
 
 // @ 0x00e514c0

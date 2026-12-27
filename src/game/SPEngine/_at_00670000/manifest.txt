@@ -58,3 +58,4 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?Setup@cSPUIHost_s00677220@@QAE_NPAVIWindow@UTFWin@EA@@_N1@Z  00677220  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?SetWindowEnabled@cSPUIHost_s00677220@@QAEX_N@Z  00677360  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?ReleaseInventory@cSPUIHost_s00677220@@QAEXXZ  00677380  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006773B0@cSpaceInventory@mig_006775f0@@QAEXPAVIWindow@UTFWin@EA@@@Z  006773b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

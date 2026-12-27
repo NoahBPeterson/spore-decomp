@@ -34,8 +34,8 @@ struct IirSlot
     void Clear();                                                      // 0x0114f4f0
     void Iir2Filter(float* dst, const float* src, const float* coef);  // 0x0114f100
 };
-// Coefficient updates. Their rows are still in match/slices/s01152b70; the bodies are here because the
-// compiler must see which registers they leave alone to build the two callbacks below.
+// Coefficient updates. The bodies are in this file because the compiler must see which registers they
+// leave alone to build the two callbacks below.
 struct Pan3D
 {
     char  pad00[0x90];
@@ -49,6 +49,7 @@ struct Pan3D
     void FUN_01153460(float ang);            // 0x01153460
 };
 
+// @ 0x011531c0
 void Pan3D::FUN_011531c0(float ang, float q)
 {
     const float cosine = cosf(ang);
@@ -62,6 +63,7 @@ void Pan3D::FUN_011531c0(float ang, float q)
     mB2 = A * ((A + 1.0f) - ((A - 1.0f) * cosine) - 2.0f * sqrtf(A) * alpha) / a0;
 }
 
+// @ 0x01153460
 void Pan3D::FUN_01153460(float ang)
 {
     const float cosine = (float)cos((double)ang);

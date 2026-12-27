@@ -1,0 +1,2 @@
+01432784 g_bitMaskHi
+01432790 g_bitMaskLo

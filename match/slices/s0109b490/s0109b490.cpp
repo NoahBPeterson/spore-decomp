@@ -313,7 +313,6 @@ static inline void freeBlock(void* p, int nbytes, int cls)
 
 // ---- asynchronous simulation ---------------------------------------------------------------------------
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long index, void* value);
-extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);
 extern unsigned long g_hkMonitorStreamCurrentTls;    // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;        // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];            // 0x0149cc34 ("Et")
@@ -342,19 +341,6 @@ public:
     float m_invDelta;                                 // +0xc
 };
 
-struct hkMultithreadConfig
-{
-    int m_numThreads;                                 // +0
-    int m_maxNumThreads;                              // +4
-};
-
-struct hkCriticalSection
-{
-    char m_os[0x18];
-    int  m_ownerThread;                               // +0x18
-    int  m_recursionCount;                            // +0x1c
-};
-
 class hkAsynchronousSimulation : public hkReferencedObject
 {
 public:
@@ -372,57 +358,10 @@ public:
     unsigned char m_flagC;                            // +0xc   "snap time / reprocess" flag
 };
 
-class hkMultiThreadedSimulation : public hkAsynchronousSimulation
-{
-public:
-    char m_pad10[0xb8 - 0x10];
-    hkMultithreadConfig m_config;                     // +0xb8
-    char m_padc0[0x150 - 0xc0];
-    unsigned char m_flag150;                          // +0x150
-    char m_pad151[0x154 - 0x151];
-    unsigned char m_flag154;                          // +0x154
-    char m_pad155[0x1c0 - 0x155];
-    hkCriticalSection m_broadphaseLock;               // +0x1c0
-    void leaveBroadphaseCriticalSection();            // 0x0109c310
-    void getMultithreadConfig(hkMultithreadConfig& config);            // 0x0109c330
-    void setMultithreadConfig(const hkMultithreadConfig& config);      // 0x0109c350
-};
-
-// Operation dispatcher records: type byte at +4, signed byte delta to the real object at +5, and a second
-// signed delta at +0x10 from the real object to its vtable sub-object.
-class hkDispatchable
-{
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3();
-    virtual void d4(); virtual void d5();
-    virtual void dispatch(void* arg);                 // slot 6 (+0x18)
-    virtual void d7();
-    virtual void dispatchAlt(void* arg);              // slot 8 (+0x20)
-    unsigned char m_type;                             // +4
-    signed char   m_offset;                           // +5
-    char m_pad6[0xa];
-    int m_vtableDelta;                                // +0x10
-};
-
-static inline hkDispatchable* dispatchTarget(hkDispatchable* o)
-{
-    hkDispatchable* p = (hkDispatchable*)((char*)o + o->m_offset);
-    return (hkDispatchable*)((char*)p + p->m_vtableDelta);
-}
-
-static inline void* dispatchArg(hkDispatchable* o)
-{
-    return (char*)o + o->m_offset;
-}
-
 struct hkWorldCallbackUtil
 {
     static void firePostSimulationCallback(hkWorld* world, const hkStepInfo* stepInfo);   // 0x0109f5a0
 };
-
-void __stdcall FUN_0109bda0(hkDispatchable** p);                // 0x0109bda0
-void __stdcall FUN_0109c240(hkDispatchable** p);                // 0x0109c240
-void __stdcall FUN_0109c2a0(hkDispatchable** p);                // 0x0109c2a0
 
 // @ 0x0109b490
 void hkWorldOperationQueue::executeAllPending()
@@ -662,93 +601,6 @@ void hkWorldOperationQueue::executeAllPending()
     ops.swap(m_pending);
     m_pending.m_size = 0;
     m_world->m_pendingOperationQueueCount--;
-}
-
-// @ 0x0109BDA0
-void __stdcall FUN_0109bda0(hkDispatchable** p)
-{
-    if (p[0]->m_type == 2)
-    {
-        void* arg = dispatchArg(p[1]);
-        dispatchTarget(p[0])->dispatch(arg);
-    }
-    if (p[1]->m_type != 2)
-        return;
-    return dispatchTarget(p[1])->dispatch(dispatchArg(p[0]));
-}
-
-// @ 0x0109C240
-void __stdcall FUN_0109c240(hkDispatchable** p)
-{
-    if (p[0]->m_type == 2)
-    {
-        void* arg = dispatchArg(p[1]);
-        dispatchTarget(p[0])->dispatchAlt(arg);
-    }
-    if (p[1]->m_type == 2)
-    {
-        void* arg = dispatchArg(p[0]);
-        dispatchTarget(p[1])->dispatchAlt(arg);
-    }
-}
-
-// @ 0x0109C2A0
-void __stdcall FUN_0109c2a0(hkDispatchable** p)
-{
-    if (p[0]->m_type == 3 && p[1]->m_type == p[0]->m_type)
-        return;
-    if (p[0]->m_type == 3)
-    {
-        void* arg = dispatchArg(p[1]);
-        dispatchTarget(p[0])->dispatch(arg);
-    }
-    if (p[1]->m_type != 3)
-        return;
-    return dispatchTarget(p[1])->dispatch(dispatchArg(p[0]));
-}
-
-// @ 0x0109C310
-void hkMultiThreadedSimulation::leaveBroadphaseCriticalSection()
-{
-    hkCriticalSection* cs = &m_broadphaseLock;
-    cs->m_ownerThread = -1;
-    cs->m_recursionCount = -1;
-    LeaveCriticalSection(cs);
-}
-
-// @ 0x0109C330
-void hkMultiThreadedSimulation::getMultithreadConfig(hkMultithreadConfig& config)
-{
-    config.m_numThreads = m_config.m_numThreads;
-    config.m_maxNumThreads = m_config.m_maxNumThreads;
-}
-
-// @ 0x0109C350
-void hkMultiThreadedSimulation::setMultithreadConfig(const hkMultithreadConfig& config)
-{
-    m_config.m_numThreads = config.m_numThreads;
-    m_config.m_maxNumThreads = config.m_maxNumThreads;
-    if (config.m_numThreads == 1)
-        m_flag154 = m_flag150 = 2;
-    else
-        m_flag154 = m_flag150 = 3;
-}
-
-// @ 0x0109BE00
-int hkAsynchronousSimulation::recoverFromStepFailure(hkWorld* world, int result)
-{
-    if (result == 1)
-        return executeStep(world, 0, m_arg8);
-
-    hkTime time(world->m_prevTime, world->m_endTime);
-
-    world->updateCollisionFilterOnWorld(0, 1);
-    if (hkMemory::s_instance->m_outOfMemory4 == 1)
-        return 2;
-    stepCollide(world, &time);
-    if (hkMemory::s_instance->m_outOfMemory4 == 1)
-        return 2;
-    return executeStep(world, 0, m_arg8);
 }
 
 // @ 0x0109BED0

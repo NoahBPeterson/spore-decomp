@@ -14,6 +14,8 @@ namespace SP { class cGamePlantManager; }
 namespace EA { namespace ResourceMan { class Manager; }}
 
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cMWModel.h"
@@ -24,6 +26,8 @@ namespace EA { namespace ResourceMan { class Manager; }}
 #include "SP/cBehaviorTreeData.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/SPGonzagoSimulatorBase.h"
+#include "SP/cCombatant.h"
+#include "SP/cPlanetModel.h"
 // Reads only `m` and writes only `this` (0x0041cb40, defined in SPBlobShadow.cpp).
 template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);
 #include "EA/Random/RandomLinearCongruential.h"
@@ -82,6 +86,39 @@ extern float const kOne;
 extern wchar_t gEmptyString16[];
 
 // placement operator new at 0x00f473a0 (slices declare it at global scope).
+// The scenario object's reader (0x00f2fda0) and the two interfaces the loader goes through.
+struct Scenario { bool LoadFrom(void* stream); };                          // 0x00f2fda0
+namespace s00f2f830 {
+struct ScenarioObject {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual Scenario* QueryInterface(unsigned id);
+};
+struct ScenarioInput {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void* GetStream();
+};
+} // namespace s00f2f830
+
+// @ 0x00f300d0
+bool __stdcall Scenario_TryLoad(s00f2f830::ScenarioInput* input, s00f2f830::ScenarioObject* object, void*, unsigned id)
+{
+    if (id != 0x191c3c61 && id != 0xe22261b7) {
+        if (object) {
+            Scenario* handler = object->QueryInterface(0xe742574a);
+            if (handler) return handler->LoadFrom(input->GetStream());
+        }
+        return false;
+    }
+    return false;
+}
+
 void* operator new(unsigned sz, const char* tag, int, int, int, int);
 
 // @ 0x00f301a0
@@ -98,6 +135,52 @@ float __cdecl AreaRect(float a, float b)
         return (g_15b00c8 * a) * b;
     return 0.0f;
 }
+
+struct C101 { void* M_d8c0(); };                                           // 0x00b3d8c0
+namespace s00f2f830 {
+struct cCollisionInfo {
+    unsigned collisionType;
+    float data[0x19];
+    void* pGameDataA;
+    void* pGameDataB;
+    unsigned char tail[0xa];
+    __forceinline cCollisionInfo() { ((::C101*)this)->M_d8c0(); }            // 0x00b3d8c0
+};
+struct PairRefStorage {
+    void* value;
+    PairRefStorage() : value(0) {}
+    operator void*() const { return value; }
+    void operator=(void* pointer) { value = pointer; }
+};
+struct PairReference {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PairBlock {
+    PairRefStorage p0;
+    PairRefStorage p1;
+    cCollisionInfo payload;
+    PairBlock(void* first, void* second, const cCollisionInfo& source);
+};
+
+// @ 0x00f30210
+PairBlock::PairBlock(void* first, void* second, const cCollisionInfo& source)
+{
+    void* old = p0;
+    if (first != old) {
+        if (first) ((PairReference*)first)->AddRef();
+        p0 = first;
+        if (old) ((PairReference*)old)->Release();
+    }
+    old = p1;
+    if (second != old) {
+        if (second) ((PairReference*)second)->AddRef();
+        p1 = second;
+        if (old) ((PairReference*)old)->Release();
+    }
+    payload = source;
+}
+} // namespace s00f2f830
 
 // The 0x7c-byte payload of a scenario impact-list entry.
 struct Payload_s00f30800 {
@@ -153,6 +236,16 @@ struct PairBlock {
 // eastl::copy for impact-list entries: assigns [first, last) to dst, returns the end of the copy.
 PairBlock* __cdecl FUN_00f309d0(PairBlock* first, PairBlock* last, PairBlock* dst);  // 0x00f309d0
 
+// An entry that lets go of what it references when it is destroyed.
+struct ImpactRef {
+    CountedObject_s00f30800* mpObject;
+    __forceinline ~ImpactRef() { if (mpObject) mpObject->Release(); }
+};
+struct OwnedPair {
+    ImpactRef mFirst;
+    ImpactRef mSecond;
+};
+
 // The impact list itself, an eastl::vector<PairBlock>.
 struct ImpactList {
     PairBlock* mpBegin;       // +0x00
@@ -169,6 +262,13 @@ struct ImpactList {
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline PairBlock& back() { return *(mpEnd - 1); }
+    __forceinline void pop_back()
+    {
+        --mpEnd;
+        ((OwnedPair*)mpEnd)->~OwnedPair();
+    }
 };
 
 extern int g_16c8480;          // 0x016c8480  frame counter
@@ -394,11 +494,11 @@ struct Variant_s00f32880 {
     }
     __forceinline void Destruct(int b) { ((::EA::Variant*)this)->Destruct((bool)b); }                                           // 0x0093DB80
     void SetType(int type, int a, const void* p, int size, int n);  // 0x0093DD80
-    Variant_s00f32880& SetVec31(const void* p);   // 0x006A3570
+    __forceinline Variant_s00f32880& SetVec31(const void* p) { return (Variant_s00f32880&)((::VariantLocal*)this)->SetVec31(p); }   // 0x006A3570
     __forceinline Variant_s00f32880& SetInt(const void* p) { return (Variant_s00f32880&)((::EA::Variant*)this)->operator=(*(unsigned int const*)p); }     // 0x00427FD0
-    Variant_s00f32880& SetChar(const void* p);    // 0x00422E20
-    Variant_s00f32880& SetVec12(const void* p);   // 0x00422F40
-    Variant_s00f32880& SetFloat(const void* p);   // 0x00428060
+    __forceinline Variant_s00f32880& SetChar(const void* p) { return (Variant_s00f32880&)((::EA::Variant*)this)->operator=(*(const bool*)p); }   // 0x00422E20
+    __forceinline Variant_s00f32880& SetVec12(const void* p) { return (Variant_s00f32880&)((::EA::Variant*)this)->operator=(*(const ::EA::ResourceMan::Key*)p); }   // 0x00422F40
+    __forceinline Variant_s00f32880& SetFloat(const void* p) { return (Variant_s00f32880&)*((::Variant_s00430e70*)this)->SetFloat((const float*)p); }   // 0x00428060
 };
 
 struct E12 { char b[12]; };
@@ -433,7 +533,6 @@ struct PlanetRecord {
     Vec<uint32_t> v110;
 };
 
-PlanetRecord* GetActivePlanetRecord();   // 0x010212A0
 void SetVec3Array(IPropertyBus* bus, uint32_t id, int n, const void* p);   // 0x006A0EE0
 void SetIntArray(IPropertyBus* bus, uint32_t id, int n, const void* p);    // 0x006A0D30
 void SetFloatArray(IPropertyBus* bus, uint32_t id, int n, const void* p);  // 0x006A0DC0
@@ -840,6 +939,64 @@ __declspec(noinline) void cSphere::DestroyEffect()
         if (inst)
             inst->Stop(1);
     }
+}
+
+// @ 0x00f32d10
+void cSphere::Publish()
+{
+    { Variant_s00f32880 v; v.SetVec31(mC8);  mpBus->SetProperty(0x03a23f98, &v); }
+    { Variant_s00f32880 v; v.SetVec31(mD4);  mpBus->SetProperty(0x0b208b41, &v); }
+    { Variant_s00f32880 v; v.SetVec31(mE0);  mpBus->SetProperty(0x03a23f99, &v); }
+    { Variant_s00f32880 v; v.SetInt(&mEC);   mpBus->SetProperty(0x0536250d, &v); }
+    { Variant_s00f32880 v; v.SetInt(&mF0);   mpBus->SetProperty(0x0536250c, &v); }
+    Variant_s00f32880 vX;
+    vX.SetType(0xd, 0x98, v11c.begin(), 4, v11c.size());
+    Variant_s00f32880 vY;
+    vY.SetType(0x31, 0x98, v108.begin(), 0xc, v108.size());
+    { Variant_s00f32880 v; v.SetChar(&m104); mpBus->SetProperty(0x07b18058, &v); }
+    mpBus->SetProperty(0xb6929c92, &vX);
+    mpBus->SetProperty(0xb6929c93, &vY);
+    { Variant_s00f32880 v; v.SetVec31(m130); mpBus->SetProperty(0xb6929c95, &v); }
+    { Variant_s00f32880 v; v.SetVec31(m13c); mpBus->SetProperty(0xb6929c94, &v); }
+    { Variant_s00f32880 v; v.SetVec31(m148); mpBus->SetProperty(0x968c496a, &v); }
+    { Variant_s00f32880 v; v.SetVec31(m154); mpBus->SetProperty(0x968c496b, &v); }
+    Variant_s00f32880 vC;
+    vC.SetType(0x20, 0x98, v14.begin(), 0xc, v14.size());
+    Variant_s00f32880 vD;
+    vD.SetType(0x38, 0x98, v28.begin(), 0x38, v28.size());
+    Variant_s00f32880 vE;
+    vE.SetType(0xd, 0x98, v50.begin(), 4, v50.size());
+    Variant_s00f32880 vF;
+    vF.SetType(0xa, 0x98, v64.begin(), 4, v64.size());
+    Variant_s00f32880 vG;
+    vG.SetType(0xd, 0x98, v3c.begin(), 4, v3c.size());
+    Variant_s00f32880 vH;
+    vH.SetType(0xd, 0x98, v8c.begin(), 4, v8c.size());
+    mpBus->SetProperty(0x02a907b5, &vC);
+    mpBus->SetProperty(0x02a907b6, &vD);
+    mpBus->SetProperty(0x03a23f97, &vE);
+    mpBus->SetProperty(0x03dd8e59, &vF);
+    mpBus->SetProperty(0x03dd8e5a, &vG);
+    mpBus->SetProperty(0x7a6aa70b, &vH);
+    { Variant_s00f32880 v; v.SetVec12(mF4); mpBus->SetProperty(0x48c74c5c, &v); }
+    { Variant_s00f32880 v; v.SetInt(&m160); mpBus->SetProperty(0x56b14f05, &v); }
+    PlanetRecord* rec = (PlanetRecord*)::SP::GetActivePlanetRecord();
+    SetVec3Array(mpBus, 0x04e13cb7, rec->vBC.size(), rec->vBC.begin());
+    SetIntArray(mpBus, 0x073154e0, rec->vF8.size(), rec->vF8.begin());
+    { Variant_s00f32880 v; v.SetFloat(&rec->m10c); mpBus->SetProperty(0x073137bb, &v); }
+    SetFloatArray(mpBus, 0x072bec91, rec->v110.size(), rec->v110.begin());
+    if (!vA0.empty()) {
+        Variant_s00f32880 vP;
+        vP.SetType(0x20, 0x98, vA0.begin(), 0xc, vA0.size());
+        Variant_s00f32880 vQ;
+        vQ.SetType(0x38, 0x98, vB4.begin(), 0x38, vB4.size());
+        mpBus->SetProperty(0x03a90c57, &vP);
+        mpBus->SetProperty(0x03a90c5f, &vQ);
+    } else {
+        mpBus->RemoveProperty(0x03a90c57);
+        mpBus->RemoveProperty(0x03a90c5f);
+    }
+    { Variant_s00f32880 v; v.SetChar(&m18d); mpBus->SetProperty(0x8e390196, &v); }
 }
 
 // @ 0x00f33580
@@ -10514,7 +10671,74 @@ struct GlobalUi_s00f32240 { char pad[0x74]; char* m74; };
 struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c70a00(float v);                                      // 0x00c70a00
     void FUN_00c70a50(float v);                                      // 0x00c70a50
+    float GetTemperatureScore();                                     // 0x00c70a20
 };
+
+// ------------------------------------------------------------------ s00f30800
+namespace SP { extern "C" void* GetTerraformTuning() throw(...); void* GetActivePlanet(); }   // 0x01049a10, 0x01021260
+float __fastcall FUN_01049bf0(void* tuning);                                                  // 0x01049bf0
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();                                  // 0x00cd7d10
+struct Owner; struct Src;
+void FUN_00ace0f0(Owner* o, Src* s);                                                          // 0x00ace0f0
+extern "C" bool FUN_00b1e500(VObj* o, int id);                                                // 0x00b1e500
+void FUN_00f23d20(int* a, int* b);                                                            // 0x00f23d20
+extern int g_16c8480;                 // 0x016c8480  frame counter
+extern void* g_16c848c;               // 0x016c848c
+extern float g_13f9428;               // 0x013f9428
+extern float g_15b0124;               // 0x015b0124
+extern "C" float g_fHalf;             // 0x01471064
+namespace s00f30800 {
+struct GameDataVector { int mField00; struct Range { unsigned* mpBegin; unsigned* mpEnd; } mData; };
+struct TerraformTool { void Update(unsigned __int64 ticks); };
+
+// @ 0x00f316d0
+void __stdcall DebugDraw3DTerraformBullseye(float scale)
+{
+    void* lu = ::SP::GetActivePlanet();
+    float lava = ((cPlanet_s00c8_30f0*)lu)->GetTemperatureScore();
+    void* tt = ::SP::GetTerraformTuning();
+    if (!(FUN_01049bf0(tt) < lava)) return;
+
+    ::SP::cPlanetModel* pm = ::SP::PlanetModel();
+    float water = pm->GetWaterHeight();
+    ::SP::cGameNounManager* nm = ::SP::NounManager();
+    typedef ::SP::cGameNounManager::tGameDataVector tVector;
+    const GameDataVector::Range& nouns = ((const GameDataVector*)nm->GetGameDataVector(
+        (tVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(tVector*))Fn_00d3d420,
+        (void (__cdecl*)(tVector*, ::SP::cGameData*))FUN_00ace0f0, (bool (__cdecl*)(::SP::cGameData*, unsigned int))FUN_00b1e500,
+        0x18eb45e))->mData;
+    for (unsigned *it = nouns.mpBegin, *end = nouns.mpEnd; it != end; ++it) {
+        void* o = (void*)*it;
+        if ((*(char(__thiscall**)(void*))(*(char**)o + 0x2c))(o)) continue;
+        void* res = (void*)((char*)o + 0x5a8);
+        if (((::SP::cCombatant*)res)->GetDamageState() == 2) continue;
+        void* q = (void*)((char*)o + 0xc0);
+        if (!((cPlanetModel_s00b7e3e0*)pm)->FUN_00b7e3e0((float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
+        float* op = (float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q);
+        float len = sqrtf(op[0] * op[0] + op[1] * op[1] + op[2] * op[2]) - water;
+        if (!(len < g_15b0124)) continue;
+        void* vt = *(char**)res;
+        (*(void(__thiscall**)(void*, float, int, int, void*, int))((char*)vt + 0x18))(
+            res, ((*(float(__thiscall**)(void*))((char*)vt + 0x58))(res) * scale) * ::g_fHalf, -1, 0x12, &g_16c848c, 0);
+    }
+}
+
+// @ 0x00f31810
+void TerraformTool::Update(unsigned __int64 ticks)
+{
+    ((void(__thiscall*)(void*, float))DebugDraw3DTerraformBullseye)(this, ticks * g_13f9428);
+    if (++g_16c8480 > 1)
+    {
+        while (!g_16c84dc.empty())
+        {
+            PairBlock& impact = g_16c84dc.back();
+            ((void (__cdecl*)(void*, void*, void*))FUN_00f23d20)(impact.p0, impact.p1, &impact.payload);
+            g_16c84dc.pop_back();
+        }
+    }
+}
+} // namespace s00f30800
 
 // @ 0x00f31d80
 void TerraformState_s00f32240::setCC(float v)

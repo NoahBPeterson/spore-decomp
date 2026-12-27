@@ -388,6 +388,19 @@ CCloudTypeStep* __fastcall FUN_00fc18c0(CCloudTypeStep* step) {
     return step;
 }
 
+// defined in SPTerrain/SPTerrainTerraform.cpp
+extern float g_kTerraformRadiusT1, g_kTerraformRadiusT2, g_kTerraformRadiusT3;
+
+// @ 0x00fc1fa0
+float __cdecl FUN_00fc1fa0(int level) {
+    switch (level) {
+        case 1: return g_kTerraformRadiusT1;
+        case 2: return g_kTerraformRadiusT2;
+        case 3: return g_kTerraformRadiusT3;
+    }
+    return g_kTerraformRadiusT1;
+}
+
 // @ 0x00fc27e0
 void RasterState::Assign(EmbeddedState_s00fc_2080* st, uint32_t stage, uint32_t value)
 {

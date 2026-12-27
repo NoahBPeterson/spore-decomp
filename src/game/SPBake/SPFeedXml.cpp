@@ -95,6 +95,31 @@ struct FeedVectorOps : public vector<T, Allocator> {
 
 }  // namespace eastl
 
+struct WString { void FreeBuffer(); };                                          // 0x004237d0 (the wide string's destructor body)
+
+// The narrow string's destructor, in the layers retail expands inline (~basic_string -> DeallocateSelf -> DoFree ->
+// allocator::deallocate); eastl/string.h declares no destructor.
+struct StringAllocator_s00547840 {
+    void deallocate(void* p, unsigned int) { delete[] static_cast<char*>(p); }
+};
+struct String8View_s00547840 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    StringAllocator_s00547840 mAllocator;
+    void Destroy() { DeallocateSelf(); }
+    void DeallocateSelf() {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, mpCapacity - mpBegin);
+    }
+    void DoFree(char* p, unsigned int n) {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(char));
+    }
+};
+
+template <int N> inline void DeadSlots_s00547840() { unsigned int unused[N]; }
+
 namespace SP {
 namespace Feed {
 
@@ -106,12 +131,14 @@ extern const wchar_t* kRelAttr;                                                 
 
 typedef eastl::FeedVectorOps<FeedDescription, eastl::sp_vector_allocator> FeedList;
 
+// @ 0x00547840
 inline FeedDescription::~FeedDescription() {
-    eastl::DestroyString(mID);
-    eastl::DestroyString(mLinkURL);
-    eastl::DestroyString(mSubtitle);
-    eastl::DestroyString(mTitle);
-    eastl::DestroyString(mAuthor);
+    reinterpret_cast<String8View_s00547840*>(&mID)->Destroy();
+    reinterpret_cast<String8View_s00547840*>(&mLinkURL)->Destroy();
+    reinterpret_cast<WString*>(&mSubtitle)->FreeBuffer();
+    reinterpret_cast<WString*>(&mTitle)->FreeBuffer();
+    reinterpret_cast<WString*>(&mAuthor)->FreeBuffer();
+    DeadSlots_s00547840<9>();   // dead /Od stack slots retail reserves (three per wide string)
 }
 
 FeedDescription* RelocateFeedDescriptions(FeedDescription* first, FeedDescription* last, FeedDescription* dst); // 0x0054a3c0
@@ -2446,6 +2473,7 @@ SP::Feed::LinkRange* SP::Feed::LinkMap::FindRange(LinkRange* outRange, const wch
 struct MapStr { void RangeInitialize(const char* first, const char* last); };              // 0x0047d390
 namespace s00549940 { struct D_00549940 { int FUN_00549940(int); }; }                      // 0x00549940
 namespace s0054a670 { struct D_0054a670 { int FUN_0054a670(int); }; }                      // 0x0054a670
+namespace s0054aba0 { struct V { char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc; void* FUN_0054aba0(char* other); }; }  // 0x0054aba0
 namespace s0054ac70 { struct D_0054ac70 { int FUN_0054ac70(int); }; }                      // 0x0054ac70
 namespace s0054afe0 { struct IntVector_s00568d10 { void* operator=(IntVector_s00568d10*); }; }  // 0x0054afe0
 
@@ -2483,9 +2511,11 @@ struct AString_s00548ee0 {
 };
 struct NameList_s00548ee0 {
     char mData[0x14];
+    NameList_s00548ee0(const NameList_s00548ee0& x);            // 0x005498a0
 };
 struct ParamVec_s00548ee0 {
     char mData[0x14];
+    ParamVec_s00548ee0(const ParamVec_s00548ee0& x);            // 0x0054a5d0
 };
 struct ByteFlag_s00548ee0 {
     unsigned char mValue;
@@ -2509,6 +2539,11 @@ struct Counted_s00548ee0 {
 };
 struct CountedPtr_s00548ee0 {
     Counted_s00548ee0* mp;
+    CountedPtr_s00548ee0(const CountedPtr_s00548ee0& x) : mp(x.mp)
+    {
+        if (mp)
+            mp->AddRef();
+    }
     CountedPtr_s00548ee0& operator=(const CountedPtr_s00548ee0& x)
     {
         if (mp != x.mp) {
@@ -2526,6 +2561,11 @@ struct WideVecBase_s00548ee0 {
     char mData[0x18];
 };
 struct WideVec_s00548ee0 : WideVecBase_s00548ee0 {
+    WideVec_s00548ee0(const WideVec_s00548ee0& x)
+    {
+        // the copy constructor retail calls here is defined as this function
+        reinterpret_cast<s0054aba0::V*>(this)->FUN_0054aba0(reinterpret_cast<char*>(const_cast<WideVec_s00548ee0*>(&x)));
+    }
     WideVec_s00548ee0& operator=(const WideVec_s00548ee0& x)
     {
         reinterpret_cast<s0054ac70::D_0054ac70*>(this)->FUN_0054ac70((int)&x);
@@ -2533,8 +2573,11 @@ struct WideVec_s00548ee0 : WideVecBase_s00548ee0 {
         return *this;
     }
 };
-struct IdVec_s00548ee0 {
+struct IdVecBase_s00548ee0 {
     char mData[0x18];
+    IdVecBase_s00548ee0(const IdVecBase_s00548ee0& x);          // 0x0050d440
+};
+struct IdVec_s00548ee0 : IdVecBase_s00548ee0 {
     IdVec_s00548ee0& operator=(const IdVec_s00548ee0& x)
     {
         reinterpret_cast<s0054afe0::IntVector_s00568d10*>(this)->operator=(
@@ -2566,6 +2609,7 @@ struct FeedEntryView_s00548ee0 {
     WideVec_s00548ee0 mWords;
     IdVec_s00548ee0 mIds;
     unsigned char mFlag;
+    FeedEntryView_s00548ee0(const FeedEntryView_s00548ee0& x);
     FeedEntryView_s00548ee0& operator=(const FeedEntryView_s00548ee0& x);
 };
 struct FeedRecordView_s00549500 {
@@ -2582,6 +2626,15 @@ struct FeedRecordView_s00549500 {
     FeedRecordView_s00549500(const FeedRecordView_s00549500& x);
     FeedRecordView_s00549500& operator=(const FeedRecordView_s00549500& x);
 };
+
+// @ 0x00548ee0
+FeedEntryView_s00548ee0::FeedEntryView_s00548ee0(const FeedEntryView_s00548ee0& x)
+    : mName(x.mName), mId(x.mId), mTitle(x.mTitle), mTime0(x.mTime0), mTime1(x.mTime1), mTime2(x.mTime2), mTime3(x.mTime3),
+      mSummary(x.mSummary), mSize0(x.mSize0), mSize1(x.mSize1), mLink(x.mLink), mNames(x.mNames), mParams(x.mParams),
+      mOwner(x.mOwner), mAuthor(x.mAuthor), mCategory(x.mCategory), mRating(x.mRating), mVotes(x.mVotes), mText(x.mText),
+      mWords(x.mWords), mIds(x.mIds), mFlag(x.mFlag)
+{
+}
 
 // @ 0x00549250
 FeedEntryView_s00548ee0& FeedEntryView_s00548ee0::operator=(const FeedEntryView_s00548ee0& x)

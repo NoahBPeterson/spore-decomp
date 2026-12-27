@@ -27,6 +27,7 @@
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 bool FUN_00c0be70(int);  // 0x00c0be70
@@ -41,7 +42,7 @@ struct cAgentOrderManager { unsigned int FindSlot(int, int, int, int); }; // 0x0
 class cVarListEditor { public: void SetListObject(VarSource* item); };   // 0x00bcb660
 struct OrientObject;
 struct cSPCreatureBase;
-namespace Simulator { struct cCreatureBase { int GetStrengthRating() const; void func90h(); }; }   // 0x00c0b8d0, 0x00c0b9a0
+namespace Simulator { struct cCreatureBase { int GetStrengthRating() const; void func90h(); int Query(unsigned int id); }; }   // 0x00c0b8d0, 0x00c0b9a0, 0x00c0b670
 namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); extern "C" void* GetCreatureMissionManager(); extern "C" void* SpeciesArchetypes(); extern "C" void* CreatureModeStrategy(); extern EA::Random::RandomLinearCongruential sMathRandom; }
 float GetSkinLevelValue(int level);                      // 0x004d12a0
 
@@ -78,8 +79,9 @@ struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
   void d950(char);                                       // 0x00c0d950
   void d970(float*);                                     // 0x00c0d970
   void d1e0(int);                                        // 0x00c0d1e0
+  void UpdateHunger(float);                              // 0x00c0d440
 };
-class Simulator_cCreatureBase { public: void* ApplyCombatTarget(); };  // 0x00c0ee90
+class Simulator_cCreatureBase { public: void* ApplyCombatTarget(); void* GetTargetAsCreature(); };  // 0x00c0ee90, 0x00c0ee70
 class cSpeciesProfile_s00c2_2010;
 class cSPCreatureBase_s00c2_2010 {  // defined in SPGonzago/SPCreatureBase.cpp
  public:
@@ -363,6 +365,16 @@ typedef void* (__thiscall **FnPtr_s)(void*);
 typedef void* (__thiscall **FnPtrP_s)(void*, void*);
 typedef bool (__thiscall **FnBool_s)(void*);
 
+// The +0xc0 locomotion subobject, as the slot 0x58 calls see it.
+struct SpatialObj_s00c02600 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54();
+    virtual bool s58();                              // +0x58
+};
 struct CreatureBase_s00c02600 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -384,11 +396,15 @@ struct CreatureBase_s00c02600 {
     uint8_t mFlags84;             // +0x84
     char pad_85[0xa9 - 0x85];
     uint8_t mFieldA9;             // +0xa9
-    char pad_aa[0x110 - 0xaa];
+    char pad_aa[0xc0 - 0xaa];
+    SpatialObj_s00c02600 mSpatial;  // +0xc0
+    char pad_c4[0x110 - 0xc4];
     uint8_t mFlags110;            // +0x110
     char pad_111[0x135 - 0x111];
     uint8_t mField135;            // +0x135
-    char pad_136[0xa98 - 0x136];
+    char pad_136[0x5a8 - 0x136];
+    char mCombatant[0xa98 - 0x5a8];  // +0x5a8  SP::cCombatant (SP::cSPCreatureBase puts that base elsewhere)
+    SP::cCombatant* Combatant() { return (SP::cCombatant*)mCombatant; }
     uint32_t mFlagsA98;           // +0xa98
     char pad_a9c[0xb20 - 0xa9c];
     void* mpSpeciesProfile;       // +0xb20
@@ -402,7 +418,12 @@ struct CreatureBase_s00c02600 {
     uint8_t mFieldB5E;            // +0xb5e
     char pad_b5f[0xfb8 - 0xb5f];
     uint8_t mFieldFB8;            // +0xfb8
-    char pad_fb9[0x1010 - 0xfb9];
+    char pad_fb9[0xfc0 - 0xfb9];
+    char mHungerTimer[0x20];      // +0xfc0  SP::cSPTimer (a member of that type would 8-align the class)
+    char mTimerFE0[0x20];         // +0xfe0  SP::cSPTimer
+    SP::cSPTimer* HungerTimer() { return (SP::cSPTimer*)mHungerTimer; }
+    SP::cSPTimer* TimerFE0()    { return (SP::cSPTimer*)mTimerFE0; }
+    char pad_1000[0x1010 - 0x1000];
     uint32_t mIdentityColor[3];   // +0x1010
     char pad_101c[0x1624 - 0x101c];
     void* mpField1624;            // +0x1624
@@ -413,6 +434,17 @@ struct CreatureBase_s00c02600 {
 
     CreatureBase_s00c02600* Cast_00c027d0(int type);
     int  GetCurrentBrainLevel_00c02900();
+    bool HasFlag8() const { return (mGeneralFlags >> 8) & 1; }
+    bool HasFlag9() const { return (mGeneralFlags >> 9) & 1; }
+    void SetCurrentBrainLevel_00c02950(int level);
+    void FUN_00c02970(int arg);
+    char FUN_00c029e0(ObjA_s00c02600* target, int a, int b);
+    void FUN_00c02b10(float f);
+    void FUN_00c02c80(float f);
+    void FUN_00c02c90();
+    void UpdateHunger_00c02cb0(float f);
+    bool FUN_00c02e90();
+    char ApplyAttackEffect_00c20230(ObjA_s00c02600* target, int a, int b);
     int  FUN_00c029b0();
     void FUN_00c02c20(int arg);
     bool FUN_00c02eb0(CreatureBase_s00c02600* other);
@@ -538,6 +570,33 @@ int __cdecl FUN_00c02790(void* entry)
     return 0;
 }
 
+// @ 0x00c027d0  Object::Cast
+CreatureBase_s00c02600* CreatureBase_s00c02600::Cast_00c027d0(int type)
+{
+    switch (type) {
+    case (int)0xd0036e08:
+        return this;
+    case 0x23a7919:
+        return (!HasFlag9() && !HasFlag8() && !mFieldB5E) ? this : 0;
+    case 0x23a6cc8:
+        return (HasFlag9()) ? this : 0;
+    case 0x23a6ccd: {
+        CreatureBase_s00c02600* pResult = 0;
+        CreatureBase_s00c02600* pAvatar = (CreatureBase_s00c02600*)SP::NounManager()->GetAvatar();
+        if (pAvatar != 0 && ((Simulator_cCreatureBase*)pAvatar)->GetTargetAsCreature() == this && mFieldB5E == 0)
+            pResult = this;
+        return pResult;
+    }
+    case 0x23a79d8:
+        return (HasFlag8() && !mFieldB5E) ? this : 0;
+    case 0x2785dd8:
+        return (!HasFlag9() && mFieldB5E) ? this : 0;
+    default:
+        return (CreatureBase_s00c02600*)((Simulator::cCreatureBase*)this)->Query(type);
+    }
+    return 0;
+}
+
 // @ 0x00c028b0
 __declspec(noinline) int __cdecl FUN_00c028b0(int* profile, char b)
 {
@@ -553,6 +612,35 @@ __declspec(noinline) int __cdecl FUN_00c028b0(int* profile, char b)
     }
 }
 
+// @ 0x00c02900
+int CreatureBase_s00c02600::GetCurrentBrainLevel_00c02900()
+{
+    if ((void*)SP::GetCurrentGameMode() == (void*)&g_01654c10)
+        return FUN_00c028b0((int*)mpSpeciesProfile, (char)((mGeneralFlags >> 9) & 1));
+    if ((((unsigned char)(mGeneralFlags >> 9)) & 1) || (((unsigned char)(mGeneralFlags >> 8)) & 1))
+        return g_169e370;
+    return 0;
+}
+
+// @ 0x00c02950
+void CreatureBase_s00c02600::SetCurrentBrainLevel_00c02950(int level)
+{
+    if (((unsigned char)(mGeneralFlags >> 9)) & 1) g_169e370 = level;
+}
+
+extern char g_0169e37c;                                  // 0x0169e37c
+struct TrayData;
+struct IVerbTray_s00a4_2730 { TrayData* GetData(); };    // 0x00a42730, SPAudio/SmallFunctions.cpp
+
+// @ 0x00c02970
+void CreatureBase_s00c02600::FUN_00c02970(int arg)
+{
+    if (((unsigned char)(mFlagsA98 >> 9)) & 1) {
+        if ((void*)((IVerbTray_s00a4_2730*)SP::GameModeManager())->GetData() == (void*)&g_01654c01) g_0169e37c = 0;
+    }
+    ((cLocomotiveObject*)this)->SetGoal((cGoalData*)arg);
+}
+
 // @ 0x00c029b0
 int CreatureBase::FUN_00c029b0()
 {
@@ -560,6 +648,59 @@ int CreatureBase::FUN_00c029b0()
     if (s.mField1684 == 0)
         s.mField1684 = SP::sMathRandom.RandomUint32Uniform(3) + 1;
     return s.mField1684;
+}
+
+// The event record handed to cCreatureModeStrategy::OnCreatureEvent (0x18 bytes, of which this event fills three).
+struct CreatureEvent_s00c029e0 {
+    CreatureBase_s00c02600* mpSource;       // +0x00
+    CreatureBase_s00c02600* mpTarget;       // +0x04
+    int                     mField08;       // +0x08
+    int                     mUnused0C[3];   // +0x0c
+};
+struct cKillInfo;
+class cCreatureModeStrategy_s00d3_9360 { public: void OnCreatureEvent(unsigned int eventID, cKillInfo* info); };  // 0x00d39360
+
+// @ 0x00c029e0
+char CreatureBase_s00c02600::FUN_00c029e0(ObjA_s00c02600* target, int a, int b)
+{
+    char r = ApplyAttackEffect_00c20230(target, a, b);
+    if ((void*)SP::GetCurrentGameMode() != (void*)&g_01654c10) {
+        CreatureBase_s00c02600* t = target->a0c();
+        if (t == 0 || t->v20() != 0x18eb45e) t = 0;
+        if (r && t) {
+            bool fire = mSpatial.s58();
+            if (!fire && ((TriggerMgr_s00c02600*)SP::SpeciesRelationshipManager())->f_00ba3f90(mKey0B28, 0, 0) == 6 && t->TimerFE0()->IsRunning()
+                    && (float)t->TimerFE0()->GetElapsedTime() * 0.001f < 20.0f) fire = true;
+            if (fire) {
+                CreatureBase_s00c02600* res = target->a0c();
+                CreatureEvent_s00c029e0 data;
+                data.mpSource = this;
+                data.mpTarget = res;
+                data.mField08 = 0;
+                ((cCreatureModeStrategy_s00d3_9360*)SP::CreatureModeStrategy())->OnCreatureEvent(0xd335362c, (cKillInfo*)&data);
+            }
+        }
+    }
+    return r;
+}
+
+// Tuning values (defaults 0.25 and {1, 5}), read from the property list elsewhere.
+extern float g_01582f2c;                 // 0x01582f2c
+extern "C" float g_01583330[2];          // 0x01583330  {lo, hi}
+
+// @ 0x00c02b10
+void CreatureBase_s00c02600::FUN_00c02b10(float f)
+{
+    double v;
+    if (!(((unsigned char)(mGeneralFlags >> 9)) & 1)) {
+        v = f;
+    } else {
+        double x = g_01582f2c * (double)f;
+        float lo = g_01583330[0];
+        f = g_01583330[1];
+        v = SseClamp((float)x, lo, f);
+    }
+    ((C_s00c0_bd70*)this)->C0bf10(0x1000, 0, 0x1000, 0, (float)v, 0, 0x4000000, 0, 0, 0, 0);
 }
 
 // The vtable slots 0x00c02ba0 calls.
@@ -603,6 +744,55 @@ void CreatureBase::FUN_00c02c20(int arg)
     } else {
         s.mField1678 = arg;
     }
+}
+
+
+// @ 0x00c02c80
+void CreatureBase_s00c02600::FUN_00c02c80(float f)
+{
+    typedef void (cSPCreatureBase_s00c1_5310::*Fn)(float);
+    (((cSPCreatureBase_s00c1_5310*)this)->*reinterpret_cast<Fn>(&cSPCreatureBase_s00c1_5310::func64h))(f);
+}
+
+// @ 0x00c02c90
+void CreatureBase_s00c02600::FUN_00c02c90()
+{
+    ((cSPCreatureBase_s00c1_c9f0*)this)->FUN_00c1cf20();
+    mGeneralFlags &= ~8u;
+}
+
+extern float g_01687a20, g_01687a24, g_01687a34, g_01687a38;
+struct TribeRelationshipMgr_s00c02cb0 { char pad[0x2c]; int mState; };
+
+// @ 0x00c02cb0
+void CreatureBase_s00c02600::UpdateHunger_00c02cb0(float f)
+{
+    if (mSpatial.s58()) {
+        if ((void*)SP::GetCurrentGameMode() == (void*)&g_01654c05) return;
+        int s = ((TribeRelationshipMgr_s00c02cb0*)SP::TribeRelationshipManager())->mState;
+        if (s == 1) return;
+        if (s == 2) return;
+    }
+    ((CCB_s00c0_ce80*)this)->UpdateHunger(f);
+    if (mFieldFB8 != 0) {
+        float m = Combatant()->GetMaxHealthPoints();
+        Combatant()->PartialRepair(m * g_01687a24 * f);
+    } else if (((unsigned char)(mGeneralFlags >> 9)) & 1) {
+        float secs = (float)HungerTimer()->GetElapsedTime() * 0.001f;
+        if (secs > g_01687a34) {
+            float hp = Combatant()->GetMaxHealthPoints() * g_01687a38;
+            if (hp > Combatant()->mHealthPoints) {
+                float hp2 = Combatant()->GetMaxHealthPoints() * g_01687a20;
+                Combatant()->PartialRepair(hp2 * f);
+            }
+        }
+    }
+}
+
+// @ 0x00c02e90
+bool CreatureBase_s00c02600::FUN_00c02e90()
+{
+    return (mFlagsA98 & 0x300) != 0;
 }
 
 // @ 0x00c02eb0

@@ -174,6 +174,7 @@ class hkArray
             hkArrayUtil_s0107::_reserveMore(this, sizeof(T));
         m_data[m_size++] = e;
     }
+    void insertAt(int index, const hkArray<T>& src);   // 0x010a6770
 };
 template <typename T, int N>
 class hkInplaceArray : public hkArray<T> { public:
@@ -1063,8 +1064,11 @@ class hkRigidBody_s00ae_f610;
 class hkBool_s00ae_f610 { public: char m_value; hkBool_s00ae_f610() {} };
 enum hkUpdateCollisionFilterOnWorldMode_s0108_69e0 { HK_WORLD_FILTER_MODE_0 };
 enum hkUpdateCollectionFilterMode_s0108_69e0 { HK_COLLECTION_FILTER_MODE_0, HK_COLLECTION_FILTER_MODE_1 };
+class hkBool_s0108_69e0;
+class hkConstraintInstance_s0108_69e0;
 class hkWorld_s00ae_f610
 { public:
+	hkBool_s0108_69e0 removeConstraint(hkConstraintInstance_s0108_69e0* constraint);   // 0x01086E90
 	void executePendingOperations();
 	hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* entity);
 	void updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnWorldMode_s0108_69e0 mode, hkUpdateCollectionFilterMode_s0108_69e0 shapeMode);
@@ -2019,6 +2023,9 @@ class hkAction_s0109_f870
 	hkSimulationIsland_s0109_e8e0* m_island;                       // +0xc
 };
 class hkSimulationIsland_s0109_e8e0 : public hkSimpleConstraintOwner_s0109_f870 { public:
+	virtual void addMotionInfo(int n);                              // 5, 0x010A2020
+	void removeConstraint(hkConstraintInstance_s0109_f870* c);      // 0x010A2000
+	void subMotionInfo(int n);                                      // 0x010A2030
 	void internalAddEntity(hkEntity_s0109_f870* e);                 // 0x010A2250
 	void internalRemoveEntity(hkEntity_s0109_f870* e);              // 0x010A2040
 	void construct(hkWorld_s0109_f870* world);                      // 0x010A2810 (placement ctor)
@@ -3149,6 +3156,135 @@ void hkWorldOperationUtil::addActionsToEntitysIsland(hkWorld_s010a07c0* world, h
 			action->removeReference();
 		}
 	}
+}
+
+// @ 0x010a2000
+void hkSimulationIsland_s0109_e8e0::removeConstraint(hkConstraintInstance_s0109_f870* c)
+{
+	// the returned hkBool is unused; the retail code passes the argument slot as the hidden return pointer
+	typedef hkBool (hkWorld_s00ae_f610::*RemoveFn)(hkConstraintInstance_s0109_f870*);
+	RemoveFn remove = reinterpret_cast<RemoveFn>(&hkWorld_s00ae_f610::removeConstraint);
+	(((hkWorld_s00ae_f610*)m_world)->*remove)(c);
+}
+
+// @ 0x010a2020
+void hkSimulationIsland_s0109_e8e0::addMotionInfo(int n)
+{
+	m_numMotionInfo += n;
+}
+
+// @ 0x010a2030
+void hkSimulationIsland_s0109_e8e0::subMotionInfo(int n)
+{
+	m_numMotionInfo -= n;
+}
+
+// Entity motion: vtable slot 7 returns the solver size.
+class hkSolverSizeQuery_s010a2040
+{
+public:
+	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+	virtual void s4(); virtual void s5(); virtual void s6();
+	virtual int getSolverSize();                                   // 7 (+0x1c)
+};
+
+// @ 0x010a2040
+void hkSimulationIsland_s0109_e8e0::internalRemoveEntity(hkEntity_s0109_f870* e)
+{
+	hkArray<hkEntity_s0109_f870*>& ents = *(hkArray<hkEntity_s0109_f870*>*)&m_entitiesData;
+	ents.m_data[e->m_storageIndex] = ents.m_data[ents.m_size - 1];
+	ents.m_data[e->m_storageIndex]->m_storageIndex = e->m_storageIndex;
+	ents.m_size--;
+	e->m_island = 0;
+	e->m_storageIndex = 0xffff;
+	addMotionInfo(-((hkSolverSizeQuery_s010a2040*)e->m_motion)->getSolverSize());
+	((hkSimulationIsland_s010a_22b0*)this)->m_splitCheckRequested = true;
+}
+
+// Entity deactivator: slots 2 and 3 return hkBool through a hidden pointer.
+class hkDeactivationQuery_s010a20f0
+{
+public:
+	virtual void s0(); virtual void s1();
+	virtual hkBool_s010a_22b0 isDeactivating(hkEntity_s010a_22b0* entity);      // 2 (+8)
+	virtual hkBool_s010a_22b0 isDeactivatingLow(hkEntity_s010a_22b0* entity);   // 3 (+0xc)
+};
+
+// @ 0x010a20f0
+hkBool_s010a_22b0 hkSimulationIsland_s010a_22b0::shouldDeactivate(const hkStepInfo_s010a_22b0& step)
+{
+	float highTime = m_timeSinceLastHighFrequencyCheck + step.m_deltaTime;
+	m_timeSinceLastHighFrequencyCheck = highTime;
+	float lowTime = m_timeSinceLastLowFrequencyCheck + step.m_deltaTime;
+	m_timeSinceLastLowFrequencyCheck = lowTime;
+
+	bool highElapsed = m_timeSinceLastHighFrequencyCheck > m_world->m_highFrequencyDeactivationPeriod;
+	bool lowElapsed = lowTime > m_world->m_lowFrequencyDeactivationPeriod;
+
+	if (highElapsed)
+	{
+		m_timeSinceLastHighFrequencyCheck -= m_world->m_highFrequencyDeactivationPeriod;
+		bool all = true;
+		for (int i = 0; i < m_entities.m_size; ++i)
+		{
+			hkEntity_s010a_22b0* e = m_entities.m_data[i];
+			if (e->m_deactivator == 0 || !((hkDeactivationQuery_s010a20f0*)e->m_deactivator)->isDeactivating(e))
+				all = false;
+		}
+		if (all)
+		{
+			m_highFrequencyDeactivationCounter++;
+			if (m_highFrequencyDeactivationCounter >= 5)
+			{
+				m_highFrequencyDeactivationCounter = 0;
+				return hkBool_s010a_22b0(true);
+			}
+		}
+		else
+		{
+			m_highFrequencyDeactivationCounter = 0;
+			return hkBool_s010a_22b0(false);
+		}
+	}
+	else if (lowElapsed)
+	{
+		m_timeSinceLastLowFrequencyCheck = lowTime - m_world->m_lowFrequencyDeactivationPeriod;
+		bool all = true;
+		for (int i = 0; i < m_entities.m_size; ++i)
+		{
+			if (m_entities.m_data[i]->m_deactivator == 0 ||
+				!((hkDeactivationQuery_s010a20f0*)m_entities.m_data[i]->m_deactivator)->isDeactivatingLow(m_entities.m_data[i]))
+				all = false;
+		}
+		if (all)
+		{
+			m_lowFrequencyDeactivationCounter++;
+			if (m_lowFrequencyDeactivationCounter >= 5)
+			{
+				m_lowFrequencyDeactivationCounter = 0;
+				return hkBool_s010a_22b0(true);
+			}
+		}
+		else
+		{
+			m_lowFrequencyDeactivationCounter = 0;
+			return hkBool_s010a_22b0(false);
+		}
+	}
+
+	return hkBool_s010a_22b0(false);
+}
+
+// @ 0x010a2250
+void hkSimulationIsland_s0109_e8e0::internalAddEntity(hkEntity_s0109_f870* e)
+{
+	e->m_island = this;
+	e->m_storageIndex = (hkUint16)m_entitiesSize;
+	hkArray<hkEntity_s0109_f870*>& ents = *(hkArray<hkEntity_s0109_f870*>*)&m_entitiesData;
+	if (ents.m_size == (ents.m_capacity & 0x3fffffff))
+		hkArrayUtil_s0107::_reserveMore(&ents, 4);
+	ents.m_data[ents.m_size++] = e;
+	addMotionInfo(((hkSolverSizeQuery_s010a2040*)e->m_motion)->getSolverSize());
 }
 
 // @ 0x010a22b0
@@ -4628,7 +4764,16 @@ public:
 	hkSemaphore() {}
 	hkSemaphore(int initialCount, int maxCount);  // 0x01209800
 	void release(int count);                      // 0x01209840
+	~hkSemaphore();                               // 0x01209820
 };
+extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(struct _RTL_CRITICAL_SECTION*);
+// the CRITICAL_SECTION that leads the job queue; destroyed after its semaphores
+struct hkJobQueueLock_s010a65e0
+{
+	uint32_t m_words[0x18 / 4];
+	~hkJobQueueLock_s010a65e0() { DeleteCriticalSection((struct _RTL_CRITICAL_SECTION*)this); }
+};
+struct hkJobQueueEntry;
 class hkString
 {
 public:
@@ -4639,7 +4784,7 @@ struct JobQueueDynamicData;
 
 struct hkJobQueue
 {
-	uint32_t m_cs[0x18 / 4];                      // +0x00..+0x17 CRITICAL_SECTION
+	hkJobQueueLock_s010a65e0 m_cs;                // +0x00..+0x17 CRITICAL_SECTION
 	int      m_w18;                               // +0x18
 	int      m_w1c;                               // +0x1c
 	uint32_t m_csRest[0x20 / 4];                  // +0x20..+0x3f
@@ -4662,6 +4807,10 @@ struct hkJobQueue
 
 	void releaseAll(hkReleaseCounts* counts);           // 0x010a5830
 	hkJobQueue* ctor();                                 // 0x010a5a90
+	int finishJobAndGetNextJob(int threadType, const hkJobQueueEntry* oldJob,
+	                           hkJobQueueEntry& jobOut, void* threadData, int wait);   // 0x010a5c20
+	int getNextJob(int threadType, hkJobQueueEntry& job, int wait);                    // 0x010a6620
+	~hkJobQueue();                                      // 0x010a65e0
 	void pushEntry(void* entry, int front, int which);  // 0x010a5ba0
 };
 
@@ -4902,6 +5051,51 @@ void hkJobQueue::pushEntry(void* entry, int front, int which)
 	m_w1c = -1;
 	LeaveCriticalSection((LPCRITICAL_SECTION)this);
 }
+
+#include "hkConstraintInternal.h"
+// @ 0x010a65e0
+hkJobQueue::~hkJobQueue()
+{
+	JobQueueDynamicData* dd = m_dynamic40;
+	if (dd)
+	{
+		dd->~JobQueueDynamicData();
+		::operator delete(dd);
+	}
+}
+
+// @ 0x010a6620
+int hkJobQueue::getNextJob(int threadType, hkJobQueueEntry& job, int wait)
+{
+	return finishJobAndGetNextJob(threadType, 0, job, 0, wait);
+}
+
+template <typename T>
+static __forceinline void hkCopyBackwards_s010a6770(T* dst, const T* src, int n)
+{
+	for (int i = n - 1; i >= 0; --i)
+		dst[i] = src[i];
+}
+
+// @ 0x010a6770
+template <typename T>
+void hkArray<T>::insertAt(int index, const hkArray<T>& src)
+{
+	int numtoinsert = src.m_size;
+	int newSize = m_size + numtoinsert;
+	int numtomove = m_size - index;
+	const int capacity = m_capacity & 0x3fffffff;
+	if (capacity < newSize)
+		hkArrayUtil_s0107::_reserveExactly(this, (newSize < 2 * capacity) ? 2 * capacity : newSize, sizeof(T));
+	T* from = m_data + index;
+	T* to = m_data + numtoinsert + index;
+	for (int i = numtomove - 1; i >= 0; --i)
+		to[i] = from[i];
+	hkCopyBackwards_s010a6770(m_data + index, src.m_data, numtoinsert);
+	m_size = newSize;
+}
+
+template void hkArray<hkConstraintInternal>::insertAt(int, const hkArray<hkConstraintInternal>&);
 
 // @ 0x010a6860
 void FUN_010a6860(void* unused, Edge* e)

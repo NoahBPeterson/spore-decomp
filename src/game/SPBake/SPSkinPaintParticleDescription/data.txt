@@ -7,3 +7,17 @@
 013f33b8 g_vtbl_ComparePositionCommand
 013f2ec8 kParticleKeyword
 013f2e78 kInheritNames
+013f2ecc kNameBrush
+013f2f20 kNameCurve
+013f2f10 kNameChain
+013f2f24 kNameAlign
+013f2f28 kNameInitDir
+013f2f2c kNameAttract
+013f2f30 kNameRestrict
+013f2f18 kNameDelay
+013f2f1c kNameLife
+013f2f14 kNameDiffuseColor
+013f2f34 kNameDiffuseBlend
+013f2f38 kNameSpecularBlend
+013f2f3c kNameBumpBlend
+013f2f40 kNameInherit

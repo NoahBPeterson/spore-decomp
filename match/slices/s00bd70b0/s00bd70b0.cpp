@@ -90,17 +90,7 @@ void __fastcall FUN_00bd70b0(int* this_)
     this_[0] = (int)g_13eb394;
 }
 
-// ===========================================================================
-// @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
-// ===========================================================================
-void __cdecl FUN_00bd7110(int param_1, int param_2, int param_3)
-{    if (param_1 == 0) return;
-    void* obj = *(void**)(param_1 + 0x120);
-    if (obj == 0) return;
-    int* piVar1 = (int*)((Fn_p_vi)(*(void***)obj)[0x0c / 4])(obj, 0x4f396a66);
-    if (piVar1 == 0) return;
-    FUN_00bd6eb0(((Fn_p_v)(*(void***)piVar1)[0x90 / 4])(piVar1), param_2, param_3);
-}
+void __cdecl FUN_00bd7110(int param_1, int param_2, int param_3);   // 0x00bd7110 (src/game/SPGonzago/SPCity.cpp)
 
 // ===========================================================================
 // @ 0x00bd7160 — populate the per-city vehicle model nouns.

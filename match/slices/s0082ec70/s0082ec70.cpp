@@ -163,23 +163,6 @@ struct fixed_wstring {
     void assign(const wchar_t *first, const wchar_t *last);   // 0x678ee0
 };
 
-// ---------------------------------------------------------------- 0x0082f0b0
-cSPUIMaterialWinProc::cSPUIMaterialWinProc()
-{
-    *(void *volatile *)((char *)this + 4) = &g_vtblBase13fa72c;
-    _ReadWriteBarrier();
-    refCount = 0;
-    vptr     = &g_vtblMatWinProc;
-    vptrSec  = &g_vtblMatWinProcSec;
-    mbRecursive = 1;
-    _ReadWriteBarrier();
-    wchar_t *p = g_emptyW;
-    nameBegin = p;
-    nameEnd   = p;
-    nameCap   = p + 1;
-    myWindow  = 0;
-}
-
 // ---------------------------------------------------------------- 0x0082f110
 void *cSPUIMaterialWinProc::Destroy(unsigned flags)
 {

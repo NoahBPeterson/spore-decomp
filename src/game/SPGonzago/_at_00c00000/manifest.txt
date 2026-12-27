@@ -52,3 +52,13 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03350@@YAXPAPAM0@Z  00c03350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03570@CreatureBase@@QAEPAXPAUVec3_s00c03570@@PAD@Z  00c03570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c035b0@CreatureBase@@QAEXH@Z  00c035b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?Cast_00c027d0@CreatureBase_s00c02600@@QAEPAU1@H@Z  00c027d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?GetCurrentBrainLevel_00c02900@CreatureBase_s00c02600@@QAEHXZ  00c02900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?SetCurrentBrainLevel_00c02950@CreatureBase_s00c02600@@QAEXH@Z  00c02950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02970@CreatureBase_s00c02600@@QAEXH@Z  00c02970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c029e0@CreatureBase_s00c02600@@QAEDPAUObjA_s00c02600@@HH@Z  00c029e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02b10@CreatureBase_s00c02600@@QAEXM@Z  00c02b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02c80@CreatureBase_s00c02600@@QAEXM@Z  00c02c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02c90@CreatureBase_s00c02600@@QAEXXZ  00c02c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?UpdateHunger_00c02cb0@CreatureBase_s00c02600@@QAEXM@Z  00c02cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02e90@CreatureBase_s00c02600@@QAE_NXZ  00c02e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

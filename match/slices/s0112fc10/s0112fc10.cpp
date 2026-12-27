@@ -384,37 +384,6 @@ int AiffPlayer_setChannel(void* fmt, AiffPlayer* self)
     return 0;
 }
 
-// @ 0x01130380
-// Read the player's state word (thiscall-style free function in the original: object on stack).
-int AiffPlayer_getState(AiffPlayer* self, int* out)
-{
-    *out = self->mState;
-    return 0;
-}
-
-// @ 0x01130390
-int AiffPlayer_getProgress(AiffPlayer* self, float* out)
-{
-    *out = (float)self->mSamplesDone / (float)(unsigned short)self->mFrameSamples;
-    return 0;
-}
-
-// @ 0x011303c0
-int AiffPlayer_getPosition(AiffPlayer* self, float* out)
-{
-    if (self->mStarted == 1 && self->mState != 0 && self->mState != 1) {
-        *out = -1.0f;
-        return 0;
-    }
-    unsigned v = self->mSampleCount;
-    if (v != 0) {
-        *out = (float)v / self->mFrameRate;
-        return 0;
-    }
-    *out = -1.0f;
-    return 0;
-}
-
 // @ 0x01130430
 int AiffPlayer_acquireSampleBlock(int a0, unsigned requested, int a2, AiffPlayer* self, unsigned* out)
 {
@@ -656,23 +625,6 @@ AiffPlayer* AiffPlayer_create(void* fmt, void* data, int len)
         ++i;
     } while (i < 4);
     return self;
-}
-
-// @ 0x01130be0
-// Classify a 4-byte chunk id: TAG/TAG+ -> -1, ID3 -> -2, RIFF -> -3, MPEG frame sync -> id, else 0.
-int AiffPlayer_checkChunkID(uint32_t id)
-{
-    if ((id & 0xffffff00) == 0x54414700)   // "TAG\0"
-        return -1;
-    if ((id & 0xffffff00) == 0x49443300)   // "ID3\0"
-        return -2;
-    if (id == 0x52494646)                  // "RIFF"
-        return -3;
-    if ((id & 0xffe00000) == 0xffe00000 &&
-        (id & 0xf000) != 0xf000 &&
-        (id & 0xc00) != 0xc00)
-        return (int)id;
-    return 0;
 }
 
 } } } // namespace rw::audio::core

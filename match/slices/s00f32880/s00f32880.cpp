@@ -45,21 +45,6 @@ struct IPropertyBus {
     void SetParent(void* parent);                        // 0x006A1710
 };
 
-struct PlanetRecord {
-    char pad0[0xbc];
-    Vec<E12> vBC;
-    char pad1[0xf8 - 0xc4];
-    Vec<uint32_t> vF8;
-    char pad2[0x10c - 0x100];
-    float m10c;
-    Vec<uint32_t> v110;
-};
-
-PlanetRecord* GetActivePlanetRecord();   // 0x010212A0
-void SetVec3Array(IPropertyBus* bus, uint32_t id, int n, const void* p);   // 0x006A0EE0
-void SetIntArray(IPropertyBus* bus, uint32_t id, int n, const void* p);    // 0x006A0D30
-void SetFloatArray(IPropertyBus* bus, uint32_t id, int n, const void* p);  // 0x006A0DC0
-
 struct cRefObj {
     virtual void AddRef();   // +0x00
     virtual void Release();  // +0x04
@@ -127,7 +112,6 @@ struct cSphere {
     char m1b9;               // +0x1b9
     char m1ba;               // +0x1ba
 
-    void Publish();
     void Update(int flag);   // 0x00f32440
     void FreeResources();
     void SetScale(float value);
@@ -138,63 +122,6 @@ struct cSphere {
     cIndexEntry* FindEntry(int id);
     void OnPlanetEvent(cPlanetInfo* info);
 };
-
-void cSphere::Publish()
-{
-    { Variant v; v.SetVec31(mC8);  mpBus->SetProperty(0x03a23f98, &v); }
-    { Variant v; v.SetVec31(mD4);  mpBus->SetProperty(0x0b208b41, &v); }
-    { Variant v; v.SetVec31(mE0);  mpBus->SetProperty(0x03a23f99, &v); }
-    { Variant v; v.SetInt(&mEC);   mpBus->SetProperty(0x0536250d, &v); }
-    { Variant v; v.SetInt(&mF0);   mpBus->SetProperty(0x0536250c, &v); }
-    Variant vX;
-    vX.SetType(0xd, 0x98, v11c.begin(), 4, v11c.size());
-    Variant vY;
-    vY.SetType(0x31, 0x98, v108.begin(), 0xc, v108.size());
-    { Variant v; v.SetChar(&m104); mpBus->SetProperty(0x07b18058, &v); }
-    mpBus->SetProperty(0xb6929c92, &vX);
-    mpBus->SetProperty(0xb6929c93, &vY);
-    { Variant v; v.SetVec31(m130); mpBus->SetProperty(0xb6929c95, &v); }
-    { Variant v; v.SetVec31(m13c); mpBus->SetProperty(0xb6929c94, &v); }
-    { Variant v; v.SetVec31(m148); mpBus->SetProperty(0x968c496a, &v); }
-    { Variant v; v.SetVec31(m154); mpBus->SetProperty(0x968c496b, &v); }
-    Variant vC;
-    vC.SetType(0x20, 0x98, v14.begin(), 0xc, v14.size());
-    Variant vD;
-    vD.SetType(0x38, 0x98, v28.begin(), 0x38, v28.size());
-    Variant vE;
-    vE.SetType(0xd, 0x98, v50.begin(), 4, v50.size());
-    Variant vF;
-    vF.SetType(0xa, 0x98, v64.begin(), 4, v64.size());
-    Variant vG;
-    vG.SetType(0xd, 0x98, v3c.begin(), 4, v3c.size());
-    Variant vH;
-    vH.SetType(0xd, 0x98, v8c.begin(), 4, v8c.size());
-    mpBus->SetProperty(0x02a907b5, &vC);
-    mpBus->SetProperty(0x02a907b6, &vD);
-    mpBus->SetProperty(0x03a23f97, &vE);
-    mpBus->SetProperty(0x03dd8e59, &vF);
-    mpBus->SetProperty(0x03dd8e5a, &vG);
-    mpBus->SetProperty(0x7a6aa70b, &vH);
-    { Variant v; v.SetVec12(mF4); mpBus->SetProperty(0x48c74c5c, &v); }
-    { Variant v; v.SetInt(&m160); mpBus->SetProperty(0x56b14f05, &v); }
-    PlanetRecord* rec = GetActivePlanetRecord();
-    SetVec3Array(mpBus, 0x04e13cb7, rec->vBC.size(), rec->vBC.begin());
-    SetIntArray(mpBus, 0x073154e0, rec->vF8.size(), rec->vF8.begin());
-    { Variant v; v.SetFloat(&rec->m10c); mpBus->SetProperty(0x073137bb, &v); }
-    SetFloatArray(mpBus, 0x072bec91, rec->v110.size(), rec->v110.begin());
-    if (!vA0.empty()) {
-        Variant vP;
-        vP.SetType(0x20, 0x98, vA0.begin(), 0xc, vA0.size());
-        Variant vQ;
-        vQ.SetType(0x38, 0x98, vB4.begin(), 0x38, vB4.size());
-        mpBus->SetProperty(0x03a90c57, &vP);
-        mpBus->SetProperty(0x03a90c5f, &vQ);
-    } else {
-        mpBus->RemoveProperty(0x03a90c57);
-        mpBus->RemoveProperty(0x03a90c5f);
-    }
-    { Variant v; v.SetChar(&m18d); mpBus->SetProperty(0x8e390196, &v); }
-}
 
 // ---------------------------------------------------------------------------------------------------
 // Gameplay/terrain sphere helpers that follow the Publish block in the same class (0x00f32440..).

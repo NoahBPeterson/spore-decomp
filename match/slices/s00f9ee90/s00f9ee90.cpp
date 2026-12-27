@@ -822,22 +822,3 @@ void cTerrainSphere::UpdateEffectSurfaces()
     decal4->v0c();
 }
 
-// -------------------------------------------------------------------------------------
-// @ 0x00f9fe70
-void cTerrainSphere::RenderColorMap(void* stats, uint32_t arg)
-{
-    for (int i = 0; i < 6; ++i) {
-        float* rect = mSynthBBox[i];
-        if (rect[0] != rect[2] && rect[1] != rect[3]) {
-            if (!UpdateAboveRaster(i, rect, 0, stats))
-                return;
-            rect[0] = 0.0f;
-            rect[1] = 0.0f;
-            rect[2] = 0.0f;
-            rect[3] = 0.0f;
-            UpdateColorMap(i, stats);
-            mValidSynthTex = 1;
-        }
-    }
-    (void)arg;
-}

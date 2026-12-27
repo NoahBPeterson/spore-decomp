@@ -293,7 +293,6 @@ struct Link {
     EA::Variant mValue;             // +0x20
 };
 
-// @ 0x00547840 sym=??1FeedDescription@Feed@SP@@QAE@XZ
 struct FeedDescription {            // 0x70 bytes; implicit destructor
     FeedDescription();              // 0x00546630
     string16 mAuthor;               // +0x00

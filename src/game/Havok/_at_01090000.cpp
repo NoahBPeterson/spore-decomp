@@ -1179,9 +1179,11 @@ class hkPhantom_s0108_2350;
 class hkConstraintInstance_s0108_69e0; class hkAction_s0108_69e0;
 enum hkUpdateCollisionFilterOnWorldMode_s0108_69e0 { hkUpdateWorldMode_0 = 0 };
 enum hkUpdateCollectionFilterMode_s0108_69e0 { hkUpdateCollectionMode_0 = 0 };
+class hkWorld;
 class hkWorld_s00ae_f610 {
 public:
-    char m_pad00[0x38]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
+    char m_pad00[0x0c]; float m_currentTime; float m_timeOfNextFrame; float m_timeOfLastPsi; float m_timeOfNextPsi;   // +0x0c..+0x18
+    char m_pad1c[0x38 - 0x1c]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
     char m_pad40[0x78 - 0x40]; void* m_simPtr;                  // +0x78
     char m_pad7c[0x88 - 0x7c]; int m_field88; int m_field8c;    // +0x88, +0x8c
     char m_pad90[4];                                            // +0x90..+0x93
@@ -4555,6 +4557,64 @@ void hkDiscreteSimulation::processAgentCollideDiscrete(void* entry, const void* 
     if (hkMemory::s_instance->m_outOfMemory != 1 && collisionOutput->m_contactMgr != collisionOutput->m_scratch) {
         ((hkAgentNnProcessor_010995d0*)agentEntry->m_agentVtable)->process(agentEntry->m_agentA, agentEntry->m_agentB, input, output);
     }
+}
+
+// ---- support for hkAsynchronousSimulation::recoverFromStepFailure (0x0109be00) -------------------
+extern float g_hkRealZero;                           // 0x01485378
+extern float g_hkRealOne;                            // 0x01485720
+
+class hkAsynchronousSimulation
+{
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual int executeStep(hkWorld* world, int mode, void* arg);          // slot 2 (+0x8)
+    virtual int recoverFromStepFailure(hkWorld* world, int result);        // 0x0109be00
+    virtual int stepDeltaTime(hkWorld* world, float deltaTime, float maxDeltaTime);   // 0x0109bed0 (match/slices/s0109b490)
+    int m_refCounts;                                  // +0x4
+    void* m_arg8;                                     // +0x8   payload handed to executeStep
+};
+
+struct hkTime_s0109be00
+{
+    float m_startTime, m_endTime, m_deltaTime, m_invDeltaTime;
+    hkTime_s0109be00(float start, float end)
+    {
+        m_startTime = start;
+        m_endTime = end;
+        m_deltaTime = end - start;
+        m_invDeltaTime = (m_deltaTime == g_hkRealZero) ? 0.0f : g_hkRealOne / m_deltaTime;
+    }
+};
+
+void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo);   // 0x0109a200
+
+static inline void stepCollide_s0109be00(hkAsynchronousSimulation* self, hkWorld_s00ae_f610* world, const void* time)
+{
+    // retail calls it with the simulation in ecx
+    struct Probe {};
+    typedef void (Probe::*Member)(hkWorld_s00ae_f610*, const void*);
+    union { void (*f)(hkDiscreteSimulation_s0109a200*, hkWorld_s00ae_f610*, const hkStepInfo_s0109a200&); Member m; } u;
+    u.f = &hkDiscreteSimulation_stepCollide;
+    (((Probe*)self)->*u.m)(world, time);
+}
+
+// @ 0x0109be00
+int hkAsynchronousSimulation::recoverFromStepFailure(hkWorld* world, int result)
+{
+    hkWorld_s00ae_f610* w = (hkWorld_s00ae_f610*)world;
+    if (result == 1)
+        return executeStep(world, 0, m_arg8);
+
+    hkTime_s0109be00 time(w->m_timeOfLastPsi, w->m_timeOfNextPsi);
+
+    w->updateCollisionFilterOnWorld(hkUpdateWorldMode_0, (hkUpdateCollectionFilterMode_s0108_69e0)1);
+    if (hkMemory::s_instance->m_outOfMemory == 1)
+        return 2;
+    stepCollide_s0109be00(this, w, &time);
+    if (hkMemory::s_instance->m_outOfMemory == 1)
+        return 2;
+    return executeStep(world, 0, m_arg8);
 }
 
 // @ 0x0109c3b0

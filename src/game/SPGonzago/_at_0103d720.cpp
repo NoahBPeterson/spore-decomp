@@ -1,12 +1,12 @@
-// 0x0103d720  SP::cSPSpaceTrading::CreateCommodityFromID, object file SPGonzago/SPSpaceTrading.obj.
-// It is not in src/game/SPGonzago/SPSpaceTrading.cpp because it only matches when cl knows that SP::GetFloatProperty does
-// not keep the address it gets (noalias below), and there that changes the code of unmatched functions.  The types are that
-// file's.
+// SP::cSPSpaceTrading::CreateCommodityFromID (object file SPGonzago/SPSpaceTrading.obj).
+// It is not in SPSpaceTrading.cpp because it only matches when cl knows that SP::GetFloatProperty does not keep the address it
+// gets (noalias below), and there that changes the code of unmatched functions.  The types are that file's.
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cPropertyManager.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SPGonzago/StandInCallees.h"
 inline void* operator new(size_t, void* p) { return p; }
 namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
 namespace SP { extern "C" void* SpaceGameGet() throw(...); }                  // 0x01002bd0
@@ -94,10 +94,6 @@ struct cSpaceInventory_s0103_b3e0 {
     VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22) VSLOT(23)
     virtual cSpaceInventoryItem_s0103_e8e0* GetItemEntry(int index);         // +0x60
     virtual int IndexOf(uint32_t type, const ResourceKey& id);               // +0x64
-};
-struct cEmpire_s0103_e8e0 {
-    char pad00[0x58];
-    int  mArchetype;                                                         // +0x58
 };
 namespace SP {
 class cSPSpaceTrading {

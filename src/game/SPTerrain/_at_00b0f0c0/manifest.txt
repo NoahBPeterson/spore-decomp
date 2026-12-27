@@ -1,0 +1,9 @@
+# source  symbol  va  flags
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?FUN_00b0f0c0@@YAMMMM@Z  00b0f0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?ResetInput@InputHost@@QAE_NH@Z  00b0f140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?ResetEffects@InputHost@@QAEXXZ  00b0f170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?OnKeyDown@InputHost@@QAE_NHH@Z  00b0f190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?OnMouseDown@InputHost@@QAE_NHMMH@Z  00b0f1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?OnMouseUp@InputHost@@QAE_NHMMH@Z  00b0f1e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?GetAnglesA@InputHost@@QAEXPAM00@Z  00b0f210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b0f0c0.cpp  ?GetAnglesB@InputHost@@QAEXPAM00@Z  00b0f240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

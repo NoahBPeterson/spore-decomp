@@ -53,7 +53,8 @@ struct MapInfoMid : IRefObj, B4 {    // 0x40 bytes
     MapInfoMid() { mB1c = false; mI20 = 0; mI24 = 0; mF28 = 1.0f; mF2c = 1.0f; mI30 = 0;
                    mOwnsItem = false; mpItem = 0; mB3c = false; }
     virtual void Apply() = 0;
-    // @ 0x00a77f50  (deleting dtor of MapInfoMid)
+    // @ 0x00a77f50
+    // (deleting dtor of MapInfoMid)
     virtual ~MapInfoMid() { if (mpItem && mOwnsItem) mpItem->v7(mI30); }
 };
 struct MapInfoD2 : MapInfoMid {  // 0x44 bytes

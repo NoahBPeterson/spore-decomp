@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ebffd0@@YADH@Z  00ebffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ec0010@@YADHHHHHPAUDeciderState@@@Z  00ec0010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ec00e0@@YADHHHHHPAMHM@Z  00ec00e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ec0000.cpp  ?FUN_00ec0270@@YAMPAH0@Z  00ec0270  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

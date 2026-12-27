@@ -348,24 +348,6 @@ bool __cdecl ClosestPointsOnSegments(const Vec3* a1, const Vec3* a2, const Vec3*
     return true;
 }
 
-extern const float g_146cf30;                                       // 0x0146cf30
-// @ 0x00c42650
-bool __cdecl SegmentsNear(const Vec3* a1, const Vec3* a2, const Vec3* b1, const Vec3* b2, Vec3* outA)
-{
-    Vec3 outB;
-    if (ClosestPointsOnSegments(a1, a2, b1, b2, outA, &outB)) {
-        Vec3 delta;
-        delta.x = outB.x - outA->x;
-        delta.y = outB.y - outA->y;
-        delta.z = outB.z - outA->z;
-        float d2 = delta.z * delta.z;
-        d2 += delta.x * delta.x;
-        d2 += delta.y * delta.y;
-        return d2 < g_146cf30;
-    }
-    return false;
-}
-
 // @ 0x00c426e0
 bool CLocoObject::HasId(unsigned int id)
 {

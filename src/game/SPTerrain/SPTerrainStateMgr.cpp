@@ -3369,3 +3369,57 @@ ImageRef g16d6a88;  // 0x016d6a88
 ImageRef g16d6a98;  // 0x016d6a98
 ImageRef g16d6a9c;  // 0x016d6a9c
 ImageRef g16d6aa4;  // 0x016d6aa4
+
+// Vector2Array::DoAssign copies the pairs as two words each.
+struct Pair_s00fbdf80 { int a, b; };
+template <typename T>
+struct PairIter_s00fbdf80 {
+    T* mIterator;
+    PairIter_s00fbdf80() {}
+    explicit PairIter_s00fbdf80(T* x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+};
+struct FalseType_s00fbdf80 {};
+template <typename T> struct HasTrivialCopy_s00fbdf80 : public FalseType_s00fbdf80 {};
+typedef HasTrivialCopy_s00fbdf80<Pair_s00fbdf80> NotTrivial_s00fbdf80;
+struct P8;
+P8** Shift8Out(P8**, P8*, P8*, P8*);                                        // 0x00479c00
+typedef void (__cdecl* UninitCopy_s00fbdf80)(PairIter_s00fbdf80<Pair_s00fbdf80>*, PairIter_s00fbdf80<const Pair_s00fbdf80>, PairIter_s00fbdf80<const Pair_s00fbdf80>, PairIter_s00fbdf80<Pair_s00fbdf80>, NotTrivial_s00fbdf80);
+struct PairVector_s00fbdf80 {
+    Pair_s00fbdf80* FUN_00476340(unsigned n, const Pair_s00fbdf80* first, const Pair_s00fbdf80* last);   // 0x00476340
+};
+__forceinline Pair_s00fbdf80* CopyPairs_s00fbdf80(const Pair_s00fbdf80* first, const Pair_s00fbdf80* last, Pair_s00fbdf80* result) {
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+
+__forceinline Pair_s00fbdf80* UninitializedCopyPairs_s00fbdf80(const Pair_s00fbdf80* first, const Pair_s00fbdf80* last, Pair_s00fbdf80* result) {
+    PairIter_s00fbdf80<Pair_s00fbdf80> i;
+    ((UninitCopy_s00fbdf80)Shift8Out)(&i,
+        PairIter_s00fbdf80<const Pair_s00fbdf80>(first), PairIter_s00fbdf80<const Pair_s00fbdf80>(last),
+        PairIter_s00fbdf80<Pair_s00fbdf80>(result), NotTrivial_s00fbdf80());
+    return i.base();
+}
+
+// @ 0x00fbdf80
+__declspec(noinline) void Vector2Array::DoAssign(Vec2* first, Vec2* last, AssignTag)
+{
+    const Pair_s00fbdf80* src = (const Pair_s00fbdf80*)first;
+    const Pair_s00fbdf80* srcEnd = (const Pair_s00fbdf80*)last;
+    const unsigned n = (unsigned)(srcEnd - src);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        Vec2* const pNewData = (Vec2*)((PairVector_s00fbdf80*)this)->FUN_00476340(n, src, srcEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        mpEnd = (Vec2*)CopyPairs_s00fbdf80(src, srcEnd, (Pair_s00fbdf80*)mpBegin);
+    } else {
+        const Pair_s00fbdf80* position = src + (mpEnd - mpBegin);
+        CopyPairs_s00fbdf80(src, position, (Pair_s00fbdf80*)mpBegin);
+        mpEnd = (Vec2*)UninitializedCopyPairs_s00fbdf80(position, srcEnd, (Pair_s00fbdf80*)mpEnd);
+    }
+}

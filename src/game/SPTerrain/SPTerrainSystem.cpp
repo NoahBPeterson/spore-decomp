@@ -253,6 +253,11 @@ inline int ReleaseTerrainReference(RefCounted_s00fc1ae0* object)
 extern "C" char vtbl_cEditorResource[];
 extern "C" void* const kRefCountBaseVtbl[];
 
+// @ 0x00fc1ad0
+float __stdcall FUN_00fc1ad0(int, int, int, int, int) {
+    return 0.0f;
+}
+
 // @ 0x00fc1ae0
 void __fastcall FUN_00fc1ae0(int* p) {
     cTerrainSystem_s00fc1ae0* s = (cTerrainSystem_s00fc1ae0*)p;

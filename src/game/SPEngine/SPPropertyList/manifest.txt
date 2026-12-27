@@ -73,3 +73,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetPropertyIDs@cDirectPropertyList@SP@@UAEXPAV?$vector@IUsp_vector_allocator@eastl@@@eastl@@@Z  006a3180  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?LoadAll@cAssetCache@mig_00614050@@QAEXXZ  00614050  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?AddAsset@cAssetCache@@QAEX_KPBX@Z  00614280  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ??_GcPropertyBag@mig_00613240@@UAEPAXI@Z  00613580  /O2 /MD /Gy /TP /GS- /Isrc/game/include

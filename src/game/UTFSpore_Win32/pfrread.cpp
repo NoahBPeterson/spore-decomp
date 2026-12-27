@@ -940,54 +940,150 @@ void SkipExtraStreamItems(InputStream* in)
     }
 }
 
+// One kerning pair of a PFR kern sub-table.
+struct PFRKernPair_s008b14b0 {
+    uint32 leftRight;       // 0x00
+    uint16 value;           // 0x04
+    uint16 pad06;
+};
+struct PFRKernData_s008b14b0 {
+    tsiMemObject* mem;              // 0x00
+    uint16 numPairs;                // 0x04
+    uint16 f06;                     // 0x06
+    uint16 f08;                     // 0x08
+    uint16 f0a;                     // 0x0a
+    PFRKernPair_s008b14b0* pairs;   // 0x0c
+};
+
 // @ 0x008b12e0
-extern "C" PFRKernSubTable* New_pfrkernSubTable0Data(uint8* data, tsiMemObject* mem, uint16 firstChar)
+static __declspec(noinline) PFRKernData_s008b14b0* New_pfrkernSubTable0Data(tsiMemObject* mem, uint8* p, uint16 size)
 {
-    PFRKernSubTable* kt = static_cast<PFRKernSubTable*>(tsi_AllocMem(mem, sizeof(PFRKernSubTable)));
-    uint8* p = data;
-    uint16 count = 0;
-    uint16 entryIdx = 0;
-    uint16 next;
+    uint16 numPairs = 0;
+    uint16 start = 0;
+    PFRKernData_s008b14b0* t = (PFRKernData_s008b14b0*)tsi_AllocMem(mem, sizeof(PFRKernData_s008b14b0));
 
+    uint8* item = p;
+    uint16 itemSize = size;
+    uint16 type;
     do {
-        p += (int16)firstChar;
-        count += *p;
-        next = *reinterpret_cast<uint16*>(p + 1);
-        p += 3;
-        firstChar = next;
-    } while (next == 4);
+        uint16 n = *p;
+        p += (int16)itemSize;
+        numPairs += n;
+        itemSize = *p++;
+        type = *p++;
+    } while (type == 4);
 
-    kt->mem = mem;
-    kt->count = count;
-    kt->entries = static_cast<uint32*>(tsi_AllocMem(mem, count * 8));
-
+    p = item;
+    t->mem = mem;
+    t->numPairs = numPairs;
+    t->pairs = (PFRKernPair_s008b14b0*)tsi_AllocMem(mem, numPairs * sizeof(PFRKernPair_s008b14b0));
+    itemSize = size;
     do {
-        uint8 nb = p[0];
-        uint16 groupStart = entryIdx;
-        uint16 groupEnd = groupStart + nb;
-        uint8 pack = p[3];
-        kt->f06 = 0;
-        kt->f08 = 0;
-        kt->f0a = 0;
-        p += 4;
-        for (; groupStart < groupEnd; entryIdx++, groupStart++) {
-            uint16 v1, v2;
-            if ((pack & 1) == 0) {
-                v1 = (uint16)(p[0] * 0x100 + p[1]);
+        uint16 n = *p++;
+        t->f06 = 0;
+        t->f08 = 0;
+        t->f0a = 0;
+        uint16 base = (uint16)(p[0] * 256 + p[1]);
+        p += 2;
+        uint8 flags = *p++;
+        for (int i = start; i < start + n; i++) {
+            uint16 left, right;
+            if (flags & 1) {
+                left = (uint16)(p[0] * 256 + p[1]);
                 p += 2;
-                v2 = (uint16)(p[0] * 0x100 + p[1]);
+                right = (uint16)(p[0] * 256 + p[1]);
                 p += 2;
             } else {
-                v1 = (uint16)(p[0] * 0x100 + p[1]);
-                v2 = (uint16)(p[2] * 0x100 + p[3]);
-                p += 4;
+                left = *p++;
+                right = *p++;
             }
-            kt->entries[entryIdx] = ((uint32)v1 << 16) | v2;
+            t->pairs[i].leftRight = ((uint32)left << 16) | right;
+            uint16 value;
+            if (flags & 2) {
+                value = (uint16)(p[0] * 256 + p[1]);
+                p += 2;
+            } else {
+                value = *p++;
+            }
+            t->pairs[i].value = value + base;
         }
-        next = *reinterpret_cast<uint16*>(p + 1);
-        p += 2;
-    } while (next == 4);
-    return kt;
+        p = item + (int16)itemSize;
+        start += n;
+        itemSize = *p++;
+        type = *p++;
+        item = p;
+    } while (type == 4);
+    return t;
+}
+
+struct PFRKernSub_s008b14b0 {
+    tsiMemObject* mem;              // 0x00
+    uint16 f04;                     // 0x04
+    uint16 pad06;
+    int    f08;                     // 0x08
+    uint16 f0c;                     // 0x0c
+    uint16 pad0e;
+    PFRKernData_s008b14b0* data;    // 0x10
+};
+struct PFRKern_s008b14b0 {
+    tsiMemObject* mem;              // 0x00
+    uint16 f04;                     // 0x04
+    uint16 pad06;
+    int    f08;                     // 0x08
+    PFRKernSub_s008b14b0** sub;     // 0x0c
+};
+
+// @ 0x008b14b0
+static __declspec(noinline) PFRKern_s008b14b0* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size)
+{
+    PFRKern_s008b14b0* k = (PFRKern_s008b14b0*)tsi_AllocMem(mem, sizeof(PFRKern_s008b14b0));
+    k->mem = mem;
+    k->f04 = 0;
+    k->f08 = 1;
+    k->sub = (PFRKernSub_s008b14b0**)tsi_AllocMem(mem, sizeof(PFRKernSub_s008b14b0*));
+
+    PFRKernSub_s008b14b0* s = (PFRKernSub_s008b14b0*)tsi_AllocMem(mem, sizeof(PFRKernSub_s008b14b0));
+    s->mem = mem;
+    s->f04 = 0;
+    s->f08 = 0x14;
+    s->f0c = 1;
+    s->data = 0;
+    s->data = New_pfrkernSubTable0Data(mem, data, size);
+    k->sub[0] = s;
+    return k;
+}
+
+// @ 0x008b1520
+void tsi_DeletePFRClass(PFRClass* p)
+{
+    if (p == 0)
+        return;
+    tsi_DeAllocMem(p->mem, p->charMap);
+
+    int cnt = (int)(uint16)p->nBmapStrikes;
+    if (cnt > 0) {
+        do {
+            tsi_DeAllocMem(p->mem, p->bmapStrikes[cnt - 1].bmapDir);
+            cnt--;
+        } while (cnt > 0);
+    }
+    if (p->nBmapStrikes != 0 && p->bmapStrikes != 0)
+        tsi_DeAllocMem(p->mem, p->bmapStrikes);
+    tsi_DeAllocMem(p->mem, p->fontID);
+    tsi_DeAllocMem(p->mem, p);
+}
+
+// @ 0x008b1980
+char* GetPFRNameProperty(PFRClass* p)
+{
+    char* name = (char*)p->fontID;
+    if (name == 0)
+        return 0;
+    int len = (int)strlen(name);
+    char* out = (char*)tsi_AllocMem(p->mem, len + 1);
+    strcpy(out, name);
+    out[len] = 0;
+    return out;
 }
 
 // @ 0x008b19e0
@@ -1033,6 +1129,35 @@ static int ReadKerningEntry(const uint8* p, int count, int16 key,
     return found;
 }
 
+// @ 0x008b1b80
+// Reverse the point order of every contour, keeping each contour's first point.
+extern "C" void FUN_008b1b80(GlyphClass* g)
+{
+    int16* x = g->oox;
+    int16* y = g->ooy;
+    uint8* onCurve = g->onCurve;
+
+    for (int16 i = 0; i < g->contourCount; i++) {
+        int16 start = g->sp[i];
+        int16 end = g->ep[i];
+        int16 n = (int16)((end - start) / 2);
+        start++;
+        for (int16 j = 0; j < n; j++) {
+            int16 lo = (int16)(start + j);
+            int16 hi = (int16)(end - j);
+            int16 sa = x[lo];
+            int16 sb = y[lo];
+            uint8 sc = onCurve[lo];
+            x[lo] = x[hi];
+            y[lo] = y[hi];
+            onCurve[lo] = onCurve[hi];
+            x[hi] = sa;
+            y[hi] = sb;
+            onCurve[hi] = sc;
+        }
+    }
+}
+
 struct CMapEntry_008b3400 { uint16 w0; uint16 w1; int rest; };
 
 // @ 0x008b1c70
@@ -1063,8 +1188,23 @@ static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, i
     return 0;
 }
 
+// @ 0x008b1cd0
+static __declspec(noinline) void SetupTCB(PFRClass* p)
+{
+    p->tcb[0] = util_FixMul(p->outputMatrix[2], p->fontMatrix[1]) + util_FixMul(p->outputMatrix[0], p->fontMatrix[0]);
+    p->tcb[1] = util_FixMul(p->outputMatrix[3], p->fontMatrix[1]) + util_FixMul(p->outputMatrix[1], p->fontMatrix[0]);
+    p->tcb[2] = util_FixMul(p->outputMatrix[2], p->fontMatrix[3]) + util_FixMul(p->outputMatrix[0], p->fontMatrix[2]);
+    p->tcb[3] = util_FixMul(p->outputMatrix[3], p->fontMatrix[3]) + util_FixMul(p->outputMatrix[1], p->fontMatrix[2]);
+    p->tcb[4] = 0;
+    p->tcb[5] = 0;
+}
+
 struct DecState_s008b1ed0 {
-    uint8 reserved_00[0xc];
+    uint8  mask;            // 0x00
+    uint8  xorFlag;         // 0x01
+    uint8  reserved_02[2];
+    uint8* cur;             // 0x04
+    int    remaining;       // 0x08
     int   f0c;
     int   f10;
     void  (*cb)(DecState_s008b1ed0*);
@@ -1107,6 +1247,57 @@ extern "C" __declspec(noinline) int DecodeBitmapRuns(DecState_s008b1ed0* p)
         return 1;
     }
     return 0;
+}
+
+// @ 0x008b1ff0
+void FUN_008b1ff0(DecState_s008b1ed0* p)
+{
+    p->f0c = 0;
+    p->f10 = 0;
+    if (p->remaining <= 0)
+        return;
+    uint8 lo;
+    uint8* next;
+    int rem;
+    do {
+        uint8* cur = p->cur;
+        uint8 v = *cur;
+        next = cur + 1;
+        uint8 hi = v >> 4;
+        lo = v & 0xf;
+        p->remaining -= (int)hi + (int)lo;
+        p->f10 += lo;
+        p->f0c += hi;
+        rem = p->remaining;
+        p->cur = next;
+    } while (rem > 0 && (lo == 0 || *next == 0));
+}
+
+// @ 0x008b2050
+void FUN_008b2050(DecState_s008b1ed0* p)
+{
+    p->f0c = 0;
+    p->f10 = 0;
+    if (p->remaining <= 0)
+        return;
+    uint8 v1;
+    uint8* next;
+    do {
+        uint8* cur = p->cur;
+        uint8 v0 = *cur;
+        cur++;
+        p->f0c += v0;
+        static_cast<DecState_s008b1ed0 volatile*>(p)->cur = cur;
+        v1 = *cur;
+        next = cur + 1;
+        p->f10 += v1;
+        p->remaining -= (int)v0 + (int)v1;
+        if (p->remaining <= 0) {
+            p->cur = next;
+            break;
+        }
+        p->cur = next;
+    } while (v1 == 0 || next[0] == 0);
 }
 
 struct KernItem_s008b20b0 {
@@ -1182,6 +1373,37 @@ static int KernMatch(KernOut_s008b20b0* out, PFRClass* p, int16 key, char flag, 
         }
     }
     return found;
+}
+
+extern const uint8 g_bitMaskHi[8];   // 0x01432784
+extern const uint8 g_bitMaskLo[8];   // 0x01432790
+
+// @ 0x008b21a0
+// Set the pixels [x0, x1) of row y in the glyph's one-bit bitmap.
+static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, pfrGlyphInfoData_tag* info)
+{
+    if (x0 >= x1)
+        return;
+    int i = x0 >> 3;
+    int j = x1 >> 3;
+    int off;
+    if (info->invertBitmap != 0)
+        off = y * info->bytesPerRow;
+    else
+        off = (info->height - y - 1) * info->bytesPerRow;
+    uint8* dst = info->dst + off + i;
+    if (i == j) {
+        uint8 m = g_bitMaskHi[x1 & 7] & g_bitMaskLo[x0 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
+    } else {
+        uint8 m = g_bitMaskLo[x0 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
+        dst++;
+        for (int k = i + 1; k < j; k++)
+            *dst++ = 0xff;
+        m = g_bitMaskHi[x1 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
+    }
 }
 
 // @ 0x008b2250
@@ -1319,7 +1541,10 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
     run.mwPPemY    = (int16)((charCtx->mbFlags & 1) ? 0 : 1);
     run.mpCur = p;
     memmove(&run.mpSavedCur, &p, sizeof(void*));
-    (void)DecodeBitmapRuns(reinterpret_cast<DecState_s008b1ed0*>(&run));
+    DecState_s008b1ed0* runs = reinterpret_cast<DecState_s008b1ed0*>(&run);
+    while (DecodeBitmapRuns(runs))
+        FUN_008b21a0((int16)runs->f1c, (int16)runs->f1e, (int16)runs->f20,
+                     reinterpret_cast<pfrGlyphInfoData_tag*>(glyph));
 }
 
 // @ 0x008b2630
@@ -2223,7 +2448,6 @@ struct PFRHmtx_s008b4cc0 {
 };
 
 extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject* mem, int, int, int, int); // 0x008b0480
-extern "C" int         FUN_008b1b80(GlyphClass* g);                        // 0x008b1b80
 
 // @ 0x008b4cc0
 // Build the glyph for a character index and return it, writing the advance
@@ -2393,9 +2617,7 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
 // Declarations used by tsi_NewPFRClass (0x008b5190).
 struct PFRKern_s008b5190;
 extern "C" uint16 ReadInt16(InputStream* in);                                     // 0x008cc190
-void  SetupTCB(PFRClass* pfr);                                                     // 0x008b1cd0
 void  FUN_008b15b0(PFRClass* pfr, uint8** cursor, uint32 flags, uint32 n);         // 0x008b15b0
-PFRKern_s008b5190* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size);  // 0x008b14b0
 
 struct KernEntry_s008b5190 { uint16 w0, w1; int rest; };            // 8 bytes
 struct KernTable_s008b5190 {

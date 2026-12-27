@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00432c20.cpp  ?Destroy@Holder_s00432c20@@QAEPAXI@Z  00432c20  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -4826,6 +4826,12 @@ SpriteBuffer_s004328d0::SpriteBuffer_s004328d0(int w, int h) : SpriteGrid_s00432
     mState = 2;
 }
 
+// @ 0x00432940
+int SP::cResourceBase::GetRefCount()
+{
+    return _InterlockedExchangeAdd((volatile long*)&mRefCount.mValue, 0) >> 1;
+}
+
 // @ 0x00432960
 SpriteGrid_s004328d0::SpriteGrid_s004328d0(int w, int h)
 {

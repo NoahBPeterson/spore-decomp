@@ -14,6 +14,8 @@
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
+#include "EA/RefCountTemplate.h"
+#include "EA/Text/Font.h"
 #include "EA/Audio/Allocator.h"
 #include "EA/AutoRefCount.h"
 #include "EA/IO/IStream.h"
@@ -23,6 +25,7 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+#include "SP/CreatureAbilityStandIns.h"
 extern "C" void* const kRefCountBaseVtbl[];
 extern const float g_zero;
 extern float const kOne;
@@ -54,6 +57,9 @@ struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::Audio::Allocator;
+
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+extern "C" void __cdecl FUN_0053aea0(int a4, int a8);                         // 0x0053aea0
 
 // ---- External retail helpers and globals ----
 extern "C" double __cdecl sqrt(double);
@@ -128,6 +134,7 @@ public:
     cState* mChildState;                                                    // +0x0c
     char mCommands[0x20];                                                   // +0x10
     ~cBlockCommandBase();                                                   // 0x0083cd90
+    void OnRegister(cIParser* parser, cState* state);                       // 0x0083c780
 };
 
 template <class T>
@@ -146,6 +153,7 @@ class cEffectsParser : public EA::ArgScript::cCommandBase {
 public:
     void AddDescription(EA::ArgScript::cArguments& args, const char* name, int type, int flags);            // 0x00a6fc30
     void AddComponentDescription(int type, cSPSkinPaintParticleDescription* desc);                          // 0x00a6f9c0
+    int FindComponent(const char* name, int type);                                                          // 0x00a6eb60
 };
 }  // namespace Swarm
 }  // namespace EA
@@ -218,10 +226,19 @@ public:
     cSPSkinPaintParticleEffectBlockCommand();                               // 0x00539f90
     void Parse(EA::ArgScript::cArguments& args);                            // 0x0053a030
     void SetChild(int b);                                                   // 0x0053a1a0
+    void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00538440
 };
 typedef char sizeof_check_EffectBlockCommand[(sizeof(cSPSkinPaintParticleEffectBlockCommand) == 0x54) ? 1 : -1];
 
 namespace {
+struct cSPSkinPaintParticlebrushCommand
+    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
+    void Execute(EA::ArgScript::cArguments& args);
+};
+struct cSPSkinPaintParticlechainCommand
+    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
+    void Execute(EA::ArgScript::cArguments& args);
+};
 struct cSPSkinPaintParticledelayCommand
     : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
     void Execute(EA::ArgScript::cArguments& args);
@@ -406,7 +423,7 @@ extern "C" char g_13f2f44[];                                                // 0
 
 template <int N> inline void PadN538() { uint32_t s[N]; }
 
-struct EvalList538 { char mData[0x40]; void Construct(); };                  // Construct 0x005355e0
+struct EvalList538 { char mData[0x40]; void Construct(); void Destroy(); };  // 0x005355e0 / 0x00535660 (cPaintVarEvalList)
 struct U32VecHead538 { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; };
 struct PaintBlock538_s538200 {
     void* m0;
@@ -606,6 +623,180 @@ Desc538_s538200::Desc538_s538200()
     m0 = (void*)g_13f2f54;
     m8 = (void*)g_13f2f44;
     mB4 = -1;
+}
+
+// Destructor body of the embedded brush description (+0x08 of Desc538_s538200).
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }          // 0x00425990
+struct PaintBlock_s538320 {
+    void* m0;
+    U32VecHead538 mVec;
+    char pad[0x6c - 0x10];
+    EvalList538 mEvalList;
+    ~PaintBlock_s538320();
+};
+// @ 0x00538320
+PaintBlock_s538320::~PaintBlock_s538320()
+{
+    U32VecHead538* m;
+    m0 = (void*)g_13f2f58;
+    mEvalList.Destroy();
+    // unused locals reproduce retail's frame size
+    void* a; void* b; void* c; void* d; void* f; void* g; void* h; void* i; void* u;
+    void* k; void* l; void* n; void* p2; void* q2; void* e; void* o; void* pvec;
+    m = &mVec;
+    uint32_t* t;
+    for (t = m->mpBegin; t < m->mpEnd; t++) {}
+    reinterpret_cast<mig_s00425240::ObjectVector*>(m)->Free();
+}
+
+// ---- Ref-counted base thunks and small wrappers ----
+struct RefCountThunk_s538380 {
+    int AddRef();
+};
+// @ 0x00538380
+int RefCountThunk_s538380::AddRef()
+{
+    struct Counted { void* vtbl; int refCount; };
+    Counted* counted = (Counted*)((char*)this - 8);
+    return counted->refCount++ + 1;
+}
+
+struct RefCountThunk_s5383c0 {
+    int Release();
+};
+// @ 0x005383c0
+int RefCountThunk_s5383c0::Release()
+{
+    PadN538<3>();  // reserved frame of the inlined adjustor
+    return ((EA::RefCountTemplate<int>*)((char*)this - 8))->Release();
+}
+
+// @ 0x00538420
+void Wrapper538420(int a, int b)
+{
+    FUN_0053aea0(b, a);
+}
+
+// The command objects OnRegister creates are 0x10 bytes: vtable, parser, reference count, state.  Their
+// constructors are inline and call the out-of-line base constructors, so they are declared as views here.
+struct __declspec(novtable) CommandRoot_s538440 {
+    virtual void ParseLine(EA::ArgScript::cArguments& args);
+    ArgScriptParserRetail* mParser;
+    int mRefCount;
+    CommandRoot_s538440() { reinterpret_cast<PaintCommandObject*>(this)->Construct(); }   // 0x0053b1f0
+};
+struct __declspec(novtable) InheritRoot_s538440 {
+    virtual void ParseLine(EA::ArgScript::cArguments& args);
+    ArgScriptParserRetail* mParser;
+    int mRefCount;
+    InheritRoot_s538440() { reinterpret_cast<PaintCompatA*>(this)->ConstructDouble(); }   // 0x0053b1c0
+};
+struct PaintCompat_s538440 : CommandRoot_s538440 {
+    void* mState;
+    PaintCompat_s538440() {}
+    virtual void ParseLine(EA::ArgScript::cArguments& args);
+};
+#define PAINT_COMMAND_S538440(N) \
+    struct N : PaintCompat_s538440 { N() {} virtual void ParseLine(EA::ArgScript::cArguments& args); };
+PAINT_COMMAND_S538440(BrushCommand_s538440)
+PAINT_COMMAND_S538440(CurveCommand_s538440)
+PAINT_COMMAND_S538440(ChainCommand_s538440)
+PAINT_COMMAND_S538440(AlignCommand_s538440)
+PAINT_COMMAND_S538440(InitDirCommand_s538440)
+PAINT_COMMAND_S538440(AttractCommand_s538440)
+PAINT_COMMAND_S538440(RestrictCommand_s538440)
+PAINT_COMMAND_S538440(DelayCommand_s538440)
+PAINT_COMMAND_S538440(LifeCommand_s538440)
+PAINT_COMMAND_S538440(DiffuseColorCommand_s538440)
+PAINT_COMMAND_S538440(DiffuseBlendCommand_s538440)
+PAINT_COMMAND_S538440(SpecularBlendCommand_s538440)
+PAINT_COMMAND_S538440(BumpBlendCommand_s538440)
+struct InheritCommand_s538440 : InheritRoot_s538440 {
+    void* mState;
+    InheritCommand_s538440() {}
+    virtual void ParseLine(EA::ArgScript::cArguments& args);
+};
+struct EffectsParser_s538440 : EA::ArgScript::cCommandBase, EA::ArgScript::cState {};
+
+// Command-name strings (pointer globals).
+extern const char* kNameBrush;          // 0x013f2ecc
+extern const char* kNameCurve;          // 0x013f2f20
+extern const char* kNameChain;          // 0x013f2f10
+extern const char* kNameAlign;          // 0x013f2f24
+extern const char* kNameInitDir;        // 0x013f2f28
+extern const char* kNameAttract;        // 0x013f2f2c
+extern const char* kNameRestrict;       // 0x013f2f30
+extern const char* kNameDelay;          // 0x013f2f18
+extern const char* kNameLife;           // 0x013f2f1c
+extern const char* kNameDiffuseColor;   // 0x013f2f14
+extern const char* kNameDiffuseBlend;   // 0x013f2f34
+extern const char* kNameSpecularBlend;  // 0x013f2f38
+extern const char* kNameBumpBlend;      // 0x013f2f3c
+extern const char* kNameInherit;        // 0x013f2f40
+extern "C" void __cdecl FUN_0053b930(int a4);                                 // 0x0053b930
+
+#define ADD_PAINT_COMMAND_S538440(name, type, allocName) \
+    reinterpret_cast<EA::ArgScript::cIBlockCommand*>(this)->RegisterCommand(name, \
+        reinterpret_cast<EA::ArgScript::cICommand*>(new(allocName, 0, 0, 0, 0) type()))
+
+// @ 0x00538440
+void cSPSkinPaintParticleEffectBlockCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
+{
+    mState = reinterpret_cast<EA::Swarm::cEffectsParser*>(static_cast<EffectsParser_s538440*>(state));
+    cBlockCommandBase::OnRegister(parser, state);
+    reinterpret_cast<EA::Text::Font*>(this)->EA::Text::Font::SetUserData(static_cast<EA::ArgScript::cState*>(this));
+    ADD_PAINT_COMMAND_S538440(kNameBrush, BrushCommand_s538440, "ArgScript/SPSkinPaintParticlebrush");
+    ADD_PAINT_COMMAND_S538440(kNameCurve, CurveCommand_s538440, "ArgScript/SPSkinPaintParticlecurve");
+    ADD_PAINT_COMMAND_S538440(kNameChain, ChainCommand_s538440, "ArgScript/SPSkinPaintParticlechain");
+    ADD_PAINT_COMMAND_S538440(kNameAlign, AlignCommand_s538440, "ArgScript/SPSkinPaintParticlealign");
+    ADD_PAINT_COMMAND_S538440(kNameInitDir, InitDirCommand_s538440, "ArgScript/SPSkinPaintParticleinitDir");
+    ADD_PAINT_COMMAND_S538440(kNameAttract, AttractCommand_s538440, "ArgScript/SPSkinPaintParticleattract");
+    ADD_PAINT_COMMAND_S538440(kNameRestrict, RestrictCommand_s538440, "ArgScript/SPSkinPaintParticlerestrict");
+    ADD_PAINT_COMMAND_S538440(kNameDelay, DelayCommand_s538440, "ArgScript/SPSkinPaintParticledelay");
+    ADD_PAINT_COMMAND_S538440(kNameLife, LifeCommand_s538440, "ArgScript/SPSkinPaintParticlelife");
+    ADD_PAINT_COMMAND_S538440(kNameDiffuseColor, DiffuseColorCommand_s538440, "ArgScript/SPSkinPaintParticlediffuseColor");
+    ADD_PAINT_COMMAND_S538440(kNameDiffuseBlend, DiffuseBlendCommand_s538440, "ArgScript/SPSkinPaintParticlediffuseBlend");
+    ADD_PAINT_COMMAND_S538440(kNameSpecularBlend, SpecularBlendCommand_s538440, "ArgScript/SPSkinPaintParticlespecularBlend");
+    ADD_PAINT_COMMAND_S538440(kNameBumpBlend, BumpBlendCommand_s538440, "ArgScript/SPSkinPaintParticlebumpBlend");
+    ADD_PAINT_COMMAND_S538440(kNameInherit, InheritCommand_s538440, "ArgScript/SPSkinPaintParticleinherit");
+    FUN_0053b930((int)this);
+}
+
+// @ 0x00538a00
+void cSPSkinPaintParticlebrushCommand::Execute(EA::ArgScript::cArguments& args)
+{
+    struct Locals {
+        uint32_t hash;
+        int i;
+        nSPSkinner::cPaintBrushDescription* brush;
+        const char* const* argv;
+        int count;
+    } L;
+    L.brush = mState->mpDesc;
+    struct Pad { static __forceinline void N2() { uint32_t s[2]; } };
+    Pad::N2();
+    L.count = 0;
+    L.argv = args.MainArguments(&L.count, 0, 100);
+    for (L.i = 0; L.i < L.count; ++L.i) {
+        L.hash = EA::Hash::FNV1_String8(L.argv[L.i], 0x811c9dc5, 1);
+        reinterpret_cast<UIntVecOut*>(&L.brush->mBrushHashes)->push_back(L.hash);
+    }
+    if (args.HasFlag("random"))
+        L.brush->mFlags |= 1;
+    else if (args.HasFlag("randomStart"))
+        L.brush->mFlags |= 2;
+}
+
+// @ 0x00538af0
+void cSPSkinPaintParticlechainCommand::Execute(EA::ArgScript::cArguments& args)
+{
+    nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
+    int desc = 0;                                   // argument count (these names give retail's slot order)
+    const char* const* other = args.MainArguments(&desc, 1, 1);
+    EA::Swarm::cEffectsParser* src = mState->mState;
+    obj->mChainId = src->FindComponent(other[0], 0x26);
+    if (obj->mChainId < 0)
+        do {} while (0);
 }
 
 // @ 0x00538e90

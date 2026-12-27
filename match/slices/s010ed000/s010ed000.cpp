@@ -94,16 +94,6 @@ public:
                           const hkCollisionInput& in, hkCdPointCollector& out); // 0x010edc50
 };
 
-// hkSimpleClosestContactCollector (vtable base + fields)
-struct hkSimpleClosestContactCollector {
-    virtual void addCdPoint(const hkCdPoint& p);   // +0x00 (slot 0, implicit vptr)
-    float mField04;                                // +0x04
-    bool mHasPoint;                                // +0x08
-    char pad09[3];
-    int mField0c;
-    float mPoint[8];                               // +0x10 (point xyz + normal xywz, -> +0x2c last)
-};
-
 // ---------------------------------------------------------------------------
 // external real callees
 // ---------------------------------------------------------------------------
@@ -185,17 +175,6 @@ struct hkGskQuery {
 // small members
 // ---------------------------------------------------------------------------
 
-// @ 0x010ed230  (helper: Release(1) if non-null; ecx = object)
-struct IReleasable {
-    virtual void Release1(int) = 0;
-    void Helper();
-};
-void IReleasable::Helper()
-{
-    if (this != 0)
-        Release1(1);
-}
-
 // @ 0x010ed240
 void hkGskBaseAgent::invalidateTim(hkCollisionInput&)
 {
@@ -218,24 +197,6 @@ void hkGskBaseAgent::warpTime(float a, int b, hkCollisionInput&)
     *(int*)&mField28 = 0;
     *(int*)&mField24 = 0;
     *(int*)&mField20 = 0;
-}
-
-// @ 0x010eddd0
-void hkSimpleClosestContactCollector::addCdPoint(const hkCdPoint& p)
-{
-    if (!mHasPoint || p.mN.w < mPoint[7]) {
-        mHasPoint = true;
-        const float* q = (const float*)&p;
-        mPoint[0] = q[0];
-        mPoint[1] = q[1];
-        mPoint[2] = q[2];
-        mPoint[3] = q[3];
-        mPoint[4] = q[4];
-        mPoint[5] = q[5];
-        mPoint[6] = q[6];
-        mPoint[7] = q[7];
-        mField04 = p.mN.w;
-    }
 }
 
 // shape interface: slot 2 of the vtable (+0x08) is the shape type id
