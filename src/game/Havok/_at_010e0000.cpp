@@ -1091,7 +1091,7 @@ template <class V> static __forceinline void hkSetAdd4(V& self, const V& a, cons
 template <class V> static __forceinline void hkSetSub4(V& self, const V& a, const V& b) { self.x = a.x - b.x; self.y = a.y - b.y; self.z = a.z - b.z; self.w = a.w - b.w; }
 template <class V> static __forceinline void hkMul4(V& self, const float& s) { self.x *= s; self.y *= s; self.z *= s; self.w *= s; }
 template <class V> static __forceinline void hkAddScalar4(V& self, float s) { self.x += s; self.y += s; self.z += s; self.w += s; }
-template <class V> static __forceinline void hkSetMid4(V& self, const V& a, const V& b) { self.x = (a.x + b.x) * 0.5f; self.y = (a.y + b.y) * 0.5f; self.z = (a.z + b.z) * 0.5f; self.w = (a.w + b.w) * 0.5f; }
+template <class V> static __forceinline void hkSetMid4(V& self, const V& a, const V& b) { self.x = (a.x + b.x) * 0.5f; self.y = (a.y + b.y) * 0.5f; self.z = (b.z + a.z) * 0.5f; self.w = (b.w + a.w) * 0.5f; }
 
 // @ 0x010e17e0
 void hkMoppAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input,
@@ -1106,14 +1106,14 @@ void hkMoppAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBo
 	hkVector4 pathB;
 	pathB.setRotatedInverseDir(*(const hkRotation_s010e0000*)bodyB.m_motion, input.m_path);
 	hkMoppAabbCastInput cast;
+	cast.m_input = &input;
+	cast.m_bodyA = &bodyA;
 	hkSetMid4(cast.m_from, aabb.m_max, aabb.m_min);
+	cast.m_bodyB = &bodyB;
 	hkSetAdd4(cast.m_to, cast.m_from, pathB);
 	hkSetSub4(cast.m_extents, aabb.m_max, aabb.m_min);
-	cast.m_bodyA = &bodyA;
 	hkMul4(cast.m_extents, 0.5f);
 	hkAddScalar4(cast.m_extents, input.m_tolerance);
-	cast.m_bodyB = &bodyB;
-	cast.m_input = &input;
 	hkMoppAabbCastVirtualMachine machine;
 	machine.aabbCast(cast, castCollector, startCollector);
 	HK_TIMER_END();
