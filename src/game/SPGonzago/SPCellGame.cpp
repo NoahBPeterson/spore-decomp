@@ -17018,22 +17018,35 @@ void FUN_00e7df40(int a1, int a2, int a3, float a4)
 }
 
 // @ 0x00e7e020
-int FUN_00e7e020(void* self, void* p, int a2, int a3)
+static __declspec(noinline) bool FUN_00e7e020(cCell* target, cCell* source, int part, int kind)
 {
-    if (B_s00e7_dd90(self, 0x179) == 0) {
-        if (B_s00e7_dd90(self, 0x111) == 1 || B_s00e7_dd90(self, 0x17b) != 0 || B_s00e7_dd90(p, 0x178) != 0 ||
-            SP::sIsFriends(p, self))
-            return 0;
-        int u = (a3 == 2) ? 0xc : 0xb;
-        void* r = registry()->Find(I(p, 0));
-        float f = FUN_00e6d200((cCell*)r, 0, u, I(r, 0x1b0));
-        FUN_00e51ee0(1, f, I(p, 0), I(self, 0), a2, -1, a3, I(self, 0x108),
-                     0, 0, 0, 0, 0, 0, 0, 0);
-        FUN_00e528d0((void (*)(void))FUN_00e7db80);
-        FUN_00e528f0(0, 0.33333334f * f);
-        FUN_00e69a90(I(self, 0), a3, 0.33333334f * f, 0);
+    if (target->mFlag179 != 0)
+        return true;
+    if (target->mFlag111 == 1)
+        return false;
+    if (target->mFlag17b)
+        return false;
+    if (source->mFlag178)
+        return false;
+    if (SP::sIsFriends(source, target))
+        return false;
+
+    int animation = 0xb;
+    switch (kind) {
+    case 2: animation = 0xc; break;
+    case 3: animation = 0xb; break;
     }
-    return 1;
+
+    cCell* eater = (cCell*)gspCellGame->mCellPool.Get(source->mHandle);
+    const float duration = FUN_00e6d200(eater, 0, animation, eater->mState1);
+    const float pullTime = 0.33333334f * duration;
+    float* const noVector = 0;
+    const int handle = FUN_00e51ee0(SP::I_EATING, duration, source->mHandle, target->mHandle, part, -1, kind, target->mType,
+                                      0.0f, 0.0f, noVector, noVector, noVector, 0, 0, 0);
+    FUN_00e528d0(handle, (int)FUN_00e7db80);
+    SetCellValue(handle, 0, pullTime);
+    FUN_00e69a90(source->mHandle, target->mHandle, part, kind, pullTime, 0.0f);
+    return true;
 }
 
 // @ 0x00e7e130
