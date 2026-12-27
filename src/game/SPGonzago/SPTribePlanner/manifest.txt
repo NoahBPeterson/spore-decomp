@@ -75,3 +75,5 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce2930@@YAPAUcTribePlanData_s00ce_2330@@PAU1@00@Z  00ce2930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FindFirstEligiblePlanStep@@YAIPAUcTribePlannerContext_s00ce_2330@@ID@Z  00ce2f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?Write@cTribePlannerSerializable_s00ce63f0@@QAE_NPAH@Z  00ce2420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_RAIDING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAURaidState_00ce1190@@PAUWorkerFilter@@M@Z  00ce5190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAM@Z  00ce4380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

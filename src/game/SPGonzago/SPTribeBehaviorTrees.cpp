@@ -17287,86 +17287,83 @@ float __cdecl FUN_00db9a00(cNoun* pNearest, void*, void*, unsigned nFlags, behav
 }
 }  // namespace SP
 
-// @ 0x00db9b30
 namespace SP {
-bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealActionState* st, float fHealScale)
+static __forceinline float HealthOf(const cCombatObj& combat) { return combat.mHealth; }
+static __forceinline float RadiusOf(cSPCreatureCitizen_s00db_9380* citizen) { return citizen->mLoco.GetRadius(); }
+static __forceinline bool IsPlaying(cSPCreatureCitizen_s00db_9380* citizen, int animation) { return ((CCM*)citizen)->e0c0(animation); }
+static __forceinline float LerpOf(float a, float b, float t) { return (b - a) * t + a; }
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Reversed(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// True when other faces self within half of the healing cone. The difference and the facing share one buffer.
+static __forceinline bool IsFacing(Loco_s00db_9380* self, Loco_s00db_9380* other)
 {
-    cSPCreatureCitizen_s00db_9380* pSubject = (cSPCreatureCitizen_s00db_9380*)ResolveNoun(st->mToolId);
-    if (!pSubject)
+    const float cosLimit = (float)cos((double)(SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0x362cc818, 45.0f) * kHalfDegree));
+    const cSPVector3& theirs = *other->GetPosition();
+    cSPVector3 v = *self->GetPosition();
+    v.x -= theirs.x;
+    v.y -= theirs.y;
+    v.z -= theirs.z;
+    cSPVector3 scratch = v;
+    cSPVector3 toward;
+    SP::normalized_safe((rwVec3*)&toward, (const rwVec3*)&scratch);
+    return Dot(toward, Reversed(*other->GetFacing(&scratch))) > cosLimit;
+}
+
+static __forceinline void WalkTo(cSPCreatureCitizen_s00db_9380* citizen, const cSPVector3& target)
+{
+    ((cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAtSpeed((void*)2, (Vec3f*)&(const cSPVector3&)SP::PlanetModel()->DirectionToSurfacePosition(target), 1.0f, 2.0f);
+}
+
+// @ 0x00db9b30
+bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealActionState* st, int, float dt)
+{
+    cSPCreatureCitizen_s00db_9380* const subject = (cSPCreatureCitizen_s00db_9380*)ResolveNoun(st->mToolId);
+    if (!subject)
         return FUN_00da6270(c, 5);
 
-    if (pSubject->mCombat.mHealth >= pSubject->mCombat.GetMaxHealth())
-        return FUN_00da6270(c, 5);
+    if (HealthOf(subject->mCombat) < subject->mCombat.GetMaxHealth()) {
+        Loco_s00db_9380* const other = &subject->mLoco;
+        Loco_s00db_9380* const self = &c->mLoco;
+        const float reach = RadiusOf(subject) + RadiusOf(c);
+        const float separation = GetSeparation(self, other, 1);
+        Vec2 range(1.0f, 5.0f);
+        ((bool (__cdecl*)(void*, unsigned, Vec2*))GetPropertyAsVector2)(gPropertyList, 0x1e6bcc1d, &range);
+        const float healRate = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0xd21a82b1, 1.0f);
+        const bool inRange = range.y > separation;
+        const float distance = LerpOf(range.x, range.y, 0.5f) + reach;
+        const cSPVector3 target = Difference(cSPVector3(*other->GetPosition()), Scaled(((cSpatialObject*)other)->GetFacing(), distance));
 
-    Loco_s00db_9380* pSubj = &pSubject->mLoco;
-    Loco_s00db_9380* pSelf = &c->mLoco;
+        if (!inRange) {
+            if (IsPlaying(c, 0x562cfbf))
+                ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
+            WalkTo(c, target);
+        } else {
+            if (!IsPlaying(c, 0x562cfbf))
+                ((unsigned (__thiscall*)(void*, unsigned, void*, int, int))::FUN_00c149c0)(c, 0x562cfbf, other, -1, -1);
+            ((SP::cCombatant*)&subject->mCombat)->PartialRepair(healRate * dt);
 
-    float fReach = pSubj->GetRadius() + pSelf->GetRadius();
-    float fSeparation = GetSeparation(pSelf, pSubj, 1);
-
-    Vec2 vRange = GetPropertyAsVector2(gPropertyList, 0x1e6bcc1d, Vec2(1.0f, 5.0f));
-    float fStartFraction = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0xd21a82b1, 1.0f);
-
-    float fMaxRange = vRange.y;
-    float fMinRange = vRange.x;
-    float fFullReach = (fMaxRange - fSeparation) * 0.5f + fSeparation + fStartFraction;
-
-    bool bInReach = fMaxRange > fSeparation;
-    cSPVector3 facing;
-    pSubj->GetFacing(&facing);
-
-    cSPVector3 approach(pSubj->GetPosition()->x - facing.x * fSeparation,
-                  pSubj->GetPosition()->y - facing.y * fSeparation,
-                  pSubj->GetPosition()->z - facing.z * fSeparation);
-
-    bool bHealing = ((CCM*)c)->e0c0(0x562cfbf);
-    if (!bInReach) {
-        if (bHealing)
-            ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
-    } else {
-        if (!bHealing)
-            c->InterruptAnimationWithTarget(0x562cfbf, pSubj, -1, -1);
-
-        ((SP::cCombatant*)&pSubject->mCombat)->PartialRepair(fFullReach * fHealScale);
-
-        if (pSubject->mCombat.mHealth >= pSubject->mCombat.GetMaxHealth() && pSelf->IsAlive()
-            && pSubj->IsAlive() && SP::GetCurrentGameMode() == SP::kTribeMode) {
-            void* pController = GetController_00675250();
-            if (!((bool (__thiscall*)(void*, unsigned))mig_006755c0::FUN_00675e80)(pController, 0x90ec8983)) {
-                int* pCounter = cTribeModeStrategy_Instance()->mCounters.Find(pSubject->mSpeciesKey);
-                ++*pCounter;
-                if (*pCounter >= ((SP::cAchievementsController*)pController)->FUN_006766E0(0x90ec8983))
-                    ((SP::cAchievementsController*)pController)->AwardAchievement(0x90ec8983);
+            if (HealthOf(subject->mCombat) >= subject->mCombat.GetMaxHealth() && self->IsAlive() && other->IsAlive()
+                && SP::GetCurrentGameMode() == SP::kTribeMode) {
+                SP::cAchievementsController* const achievements = (SP::cAchievementsController*)GetController_00675250();
+                if (!((bool (__thiscall*)(void*, unsigned))mig_006755c0::FUN_00675e80)(achievements, 0x90ec8983)) {
+                    const int species = subject->mSpeciesKey;
+                    int& count = *((cTribeModeStrategy_s00db_9380*)::SP::TribeModeStrategy())->mCounters.Find(species);
+                    ++count;
+                    if ((unsigned)count >= (unsigned)achievements->FUN_006766E0(0x90ec8983))
+                        achievements->AwardAchievement(0x90ec8983);
+                }
+                c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
             }
-            c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
+
+            // A subject with a target of its own has to face the healer; it also may not drift too far away.
+            if ((CreatureStateCode(subject) && !IsFacing(self, other)) || separation > LerpOf(range.x, range.y, 0.75f))
+                WalkTo(c, target);
         }
-
-        bool bMisaligned = false;
-        if (CreatureStateCode(pSubject)) {
-            float fCosLimit = cosf(SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyList, 0x362cc818, 45.0f) * kHalfDegree);
-            const cSPVector3* pSubjPos = pSubj->GetPosition();
-            const cSPVector3* pSelfPos = pSelf->GetPosition();
-            cSPVector3 toSelf(pSelfPos->x - pSubjPos->x, pSelfPos->y - pSubjPos->y,
-                        pSelfPos->z - pSubjPos->z);
-            cSPVector3 toSelfDir;
-            normalized_safe(&toSelfDir, &toSelf);
-            cSPVector3 subjFacing;
-            pSubj->GetFacing(&subjFacing);
-            float fDot = toSelfDir.z * -subjFacing.z + toSelfDir.y * -subjFacing.y
-                       + toSelfDir.x * -subjFacing.x;
-            bMisaligned = fDot <= fCosLimit;
-        }
-
-        if (!bMisaligned && fSeparation <= (fMaxRange - fStartFraction) * 0.75f + fStartFraction)
-            return true;
+        return true;
     }
-
-    {
-        cSPVector3 surf;
-        ((cPlanetModel_s00db_9380*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &approach, 1.0f, 2.0f);
-        c->MoveToPointAtSpeed(2, &surf);
-    }
-    return true;
+    return FUN_00da6270(c, 5);
 }
 }  // namespace SP
 

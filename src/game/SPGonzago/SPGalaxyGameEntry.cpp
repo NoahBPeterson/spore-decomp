@@ -59,6 +59,17 @@ namespace EA { struct Variant_s0093_d740 { bool Construct(unsigned short type, u
 #include <stdlib.h>
 #include "SP/cSPEditorUI.h"
 #include "SP/cSPUIAssetBrowserCallback.h"
+#include "SPGonzago/VectorOperators.h"
+
+// 0x0041cb40, defined in SPGonzago/SPBlobShadow.cpp: only writes this matrix, which retail's callers rely on.
+template <> inline __declspec(noinline)
+rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m)
+{
+    xAxis = Vector3Value(m.xAxis);
+    yAxis = Vector3Value(m.yAxis);
+    zAxis = Vector3Value(m.zAxis);
+    return *this;
+}
 #include "EA/LimitStopwatch.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/UTFWin/IWinProc.h"
@@ -6809,13 +6820,6 @@ struct Mat3g {                        // 0x24 bytes (cSPMatrix3)
   float m[9];
   void CopyCtor_0041cb40(const Mat3g* src);   // 0x41cb40 (thiscall, 1 arg)
 };
-struct Desc38 {
-  int16_t kind;                       // +0x00
-  int16_t sub;                        // +0x02
-  Vec3g   pos;                        // +0x04
-  float   scale;                      // +0x10
-  Mat3g   mat;                        // +0x14
-};
 extern "C" Vec3g g_vec_16a173c;       // 0x16a173c
 extern "C" Mat3g g_mat_16a1718;       // 0x16a1718
 struct Huge {
@@ -12043,56 +12047,136 @@ void GameEntry::Dtor_de35d0()
     mpVtbl = (void*)g_147dba8;
 }
 
+struct cStarOffset { float x, y, z; };
+// The transform of an effect as the game's headers write it: every inline member is expanded in the function below.
+struct cEffectRotation : rw::math::fpu::Matrix33Template<float, 0> {
+    cEffectRotation(const cEffectRotation& m) { Assign(m); }
+    cEffectRotation(float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz)
+    {
+        xAxis = rw::math::fpu::Vector3Value(ax, ay, az);
+        yAxis = rw::math::fpu::Vector3Value(bx, by, bz);
+        zAxis = rw::math::fpu::Vector3Value(cx, cy, cz);
+    }
+};
+static inline rw::math::fpu::Vector3Value Rotate(const cEffectRotation& m, const rw::math::fpu::Vector3Value& v)
+{
+    rw::math::fpu::Vector3Value r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+static inline rw::math::fpu::Vector3Value& AddTo(rw::math::fpu::Vector3Value& a, rw::math::fpu::Vector3Value b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
+static const cEffectRotation g_identityRotation_016a122c(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);   // 0x016a122c
+static const rw::math::fpu::Vector3Value g_identityOffset_016a1250(0.0f, 0.0f, 0.0f);                              // 0x016a1250
+struct cEffectTransform {                                                              // cSPTransform
+    uint16_t                    mFlags;                                                // +0x00
+    uint16_t                    mCount;                                                // +0x02
+    rw::math::fpu::Vector3Value mOffset;                                               // +0x04
+    float                       mScale;                                                // +0x10
+    cEffectRotation             mRotation;                                             // +0x14
+
+    cEffectTransform()
+        : mFlags(0), mCount(0), mOffset(g_identityOffset_016a1250), mScale(1.0f), mRotation(g_identityRotation_016a122c) {}
+    // The same two steps with the identity constants of another source file.
+    cEffectTransform(const cEffectRotation& rotation, const rw::math::fpu::Vector3Value& offset)
+        : mFlags(0), mCount(0), mOffset(offset), mScale(1.0f), mRotation(rotation) {}
+    void MakeIdentity(const cEffectRotation& rotation, const rw::math::fpu::Vector3Value& offset)
+    {
+        mRotation = rotation;
+        mScale = 1.0f;
+        mOffset = offset;
+        mFlags = 0;
+        mCount = 0;
+    }
+    void SetOffset(const rw::math::fpu::Vector3Value& offset)
+    {
+        mOffset = offset;
+        mFlags |= 4;
+        ++mCount;
+    }
+    void MakeIdentity()
+    {
+        mRotation = g_identityRotation_016a122c;
+        mScale = 1.0f;
+        mOffset = g_identityOffset_016a1250;
+        mFlags = 0;
+        mCount = 0;
+    }
+    void PreTranslateBy(rw::math::fpu::Vector3Value v)
+    {
+        AddTo(mOffset, Rotate(mRotation, v));
+        mFlags |= 4;
+        ++mCount;
+    }
+};
+struct cBlownUpGame {                                                                  // cGameInfo
+    EaString16 mGameId;                                                                // +0x00
+    uint8_t    mPad0c[0x80 - 0x0c];
+    float      mStarX, mStarY, mStarZ;                                                 // +0x80
+    rw::math::fpu::Vector3Value GetStarLocation() const { return rw::math::fpu::Vector3Value(mStarX, mStarY, mStarZ); }
+};
+struct cBlowUpEffect {                                                                 // Swarm::IVisualEffect
+    virtual int AddRef();
+    virtual int Release();
+    virtual bool Start(int flags);                                                     // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetTransform(const cEffectTransform& transform);                      // +0x18
+};
+struct cBlowUpEffectRef {
+    cBlowUpEffect* mpObject;
+    cBlowUpEffectRef() : mpObject(0) {}
+    ~cBlowUpEffectRef() { if (mpObject) mpObject->Release(); }
+    cBlowUpEffect** AsPointer()
+    {
+        cBlowUpEffect* const object = mpObject;
+        if (object) {
+            mpObject = 0;
+            object->Release();
+        }
+        return &mpObject;
+    }
+    cBlowUpEffect* operator->() const { return mpObject; }
+    operator cBlowUpEffect*() const { return mpObject; }
+};
+struct cBlowUpEffectsWorld {
+    virtual void v00(); virtual void v04();
+    virtual bool CreateVisualEffect(unsigned id, int flags, cBlowUpEffect** out);      // +0x08
+};
+struct cGalaxyCameraEvents { virtual void v00(); virtual void SetTarget(unsigned id, const cStarOffset& position); };
+struct cGalaxyCameraOwner { uint32_t mVtbl; cGalaxyCameraEvents mEvents; };            // events at +0x04
+
 // @ 0x00de3650
+// Deletes the picked saved game from the galaxy: an explosion at its star, the camera back home, and its id remembered.
 void GameEntry::BlowSavedGameUpRealGood()
 {
     if (mp48 == 0)
         return;
 
-    GameEntry* g = *(GameEntry**)0x16a1344;
-    void* out = 0;
-    void* obj = g->mp15C;
-    ((Fn2P)(*(void***)obj)[8 / 4])(obj, 0x339dccf3, 0, &out);
-
-    if (out != 0) {
-        VisualOut* vo = (VisualOut*)out;
-        f32 f80 = vo->mf80;
-        f32 f84 = vo->mf84;
-        f32 f88 = vo->mf88;
-        Mat33 mat = *(const Mat33*)0x16a122c;
-        Xform x;
-        x.mMat = mat;
-        x.mf04 = ((f84 * *(f32*)0x16a1238 + f88 * *(f32*)0x16a1244)
-                  + *(f32*)0x16a122c * f80) + *(f32*)0x16a1250;
-        x.mf08 = *(f32*)0x16a1254
-                 + ((f84 * *(f32*)0x16a123c + f88 * *(f32*)0x16a1248)
-                    + *(f32*)0x16a1230 * f80);
-        x.mf0C = *(f32*)0x16a1258
-                 + ((f84 * *(f32*)0x16a1240 + f88 * *(f32*)0x16a124c)
-                    + *(f32*)0x16a1234 * f80);
-        x.mn00 = 4;
-        x.mn02 = 1;
-        x.mf10 = *(f32*)0x1485720;
-        ((FnP)(*(void***)out)[0x18 / 4])(out, &x);
-        ((Fn1)(*(void***)out)[8 / 4])(out, 0);
+    cBlowUpEffectRef effect;
+    ((cBlowUpEffectsWorld*)(*(GameEntry**)&g_16a1344)->mp15C)->CreateVisualEffect(0x339dccf3, 0, effect.AsPointer());
+    if (effect) {
+        cEffectTransform transform;
+        transform.MakeIdentity();
+        transform.PreTranslateBy(((const cBlownUpGame*)mp48)->GetStarLocation());
+        effect->SetTransform(transform);
+        effect->Start(0);
     }
 
-    Vec3f ctx;
-    ctx.x = 0.0f;
-    ctx.y = 0.0f;
-    ctx.z = 0.0f;
-    GameEntry* g2 = *(GameEntry**)0x16a1344;
-    if (g2->mp198 != 0) {
-        Obj198Sub* sub = &g2->mp198->mSub04;
-        ((FnUP)(*(void***)sub)[4 / 4])(sub, 0x2ca298e9, &ctx);
-    }
+    const cSPVector3 origin(0.0f, 0.0f, 0.0f);
+    const cStarOffset position = (const cStarOffset&)origin;
+    if (cGalaxyCameraOwner* const pCamera = (cGalaxyCameraOwner*)(*(GameEntry**)&g_16a1344)->mp198)
+        pCamera->mEvents.SetTarget(0x2ca298e9, position);
     ((EA::Stopwatch*)&mStopwatch)->Restart();
-    if (mp48 != (u32)&mStr20) {
-        EaString16* s = (EaString16*)mp48;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&mStr20)->assign((wchar_t const*)(((wchar_t const*)(s->mpBegin))), (wchar_t const*)(((wchar_t const*)(s->mpEnd))));
-    }
-    if (out != 0)
-        ((FnV)(*(void***)out)[4 / 4])(out);
+    const EaString16& gameId = ((const cBlownUpGame*)mp48)->mGameId;
+    if (&gameId != &mStr20)
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&mStr20)->assign((const wchar_t*)gameId.mpBegin, (const wchar_t*)gameId.mpEnd);
 }
 
 // @ 0x00de38b0
@@ -21780,7 +21864,6 @@ struct cStarEffectsUI {
     uint32_t pad0[0x34];
     cGameIdString mLastGameId;                               // +0xd0
 };
-struct cStarOffset { float x, y, z; };
 struct cStarTransform {                                      // Transform, its offset copied as a whole
     uint16_t mFlags;
     uint16_t mRefCount;
@@ -24785,77 +24868,88 @@ __declspec(noinline) void* CopyRangeB(void* first, void* last, void* dest)
 
 __declspec(noinline) void* __stdcall AllocCopyD(int n, void* first, void* last);   // 0x00dfc1e0, _at_00dfc1e0.cpp
 
+struct cEntryOverlay {                                                                 // the object at GgeNewScenario+0x84
+  virtual int AddRef();
+  virtual int Release();
+  virtual void v08();
+  virtual void Finish(int flags);                                                      // +0x0c
+  virtual void v10();
+  virtual void SetTransform(const cEffectTransform& transform);                        // +0x14
+};
+struct cPendingWork {                                                                  // what GetSetting1 returns
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+  virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+  virtual int GetPendingCount();                                                       // +0x28
+};
+struct cEditorStart {                                                                  // the record behind 0x00ef19f0
+  V3   mStartPosition;                                                                 // +0x00
+  char pad0c[0x18 - 0x0c];
+  V3   mCursorPosition;                                                                // +0x18
+};
+
 // @ 0x00dfc240
-void Big::Update2(int arg)
+// Once per frame: keeps the overlay in place and, during the transition into the editor, waits for half a second and
+// for all pending work before the overlay goes away and the editor opens.
+void Big::Update2(int)
 {
-  (void)arg;
-  if (mState == 0) {
-    if (!((::Swarm*)FUN_00dd9190_s00df_b5b0())->GetLinkCount(0)) sub_dfa370();
+  if (mState == 0 && ((::Swarm*)::SP::GalaxyStarLinks())->GetLinkCount(0) == 0)
+    sub_dfa370();
+  if (mbRefreshPending) {
+    ((GGUI*)this)->FUN_00df9fc0();
+    mbRefreshPending = false;
   }
-  if (mbRefreshPending) { ((GGUI*)this)->FUN_00df9fc0(); mbRefreshPending = false; }
-  if (mState != 0xb) {
-    void* obj84 = mpOverlayA;
-    if (obj84) {
-      Desc38 d;
-      Vec3g pos;
-      pos = g_vec_16a173c;                   // defaults (overwritten below)
-      d.pos = pos;
-      d.scale = g_scale_1485720;
-      ((rw::math::fpu::Matrix33Template<float, 0>*)&d.mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_mat_16a1718)));
-      d.kind = 4;
-      d.sub = 1;
-      pos.x = 0.0f;
-      pos.y = 0.0f;
-      pos.z = g_depth_147eeac;
-      d.pos = pos;
-      d.scale = g_scale_1485720;
-      d.mat = g_mat_16a1718;
-      ((void(__thiscall*)(void*, Desc38*))Vt(obj84)[5])(obj84, &d);
-    }
-    if (!mbTransition) {
-      uint32_t e = mDelayFrames;
-      if (e) { mDelayFrames = e - 1; return; }
-      uint32_t st = mState;
-      if (st == 10 || st == 9) { Update(); return; }
-      if (FUN_00b3d360_s00df_b5b0()->sub_de46e0()) { ((CFeedbackStore*)(g_16a1344_s00df_b5b0 + 0x3c))->FUN_00de7010(); return; }
-    } else {
-      if (mFadeStage == 0) {
-        double t = (double)mStopwatch.GetElapsedTimeCycles();
-        if (t * mStopwatch.mfStopwatchCyclesToUnitsCoefficient > 0.5f) {
-          ((UI_s00df_a5c0*)this)->FUN_a790(1);
-          mFadeStage = 1;
-        }
-      }
-      if (mFadeStage == 1) {
-        B3Obj* g = FUN_00b3d360_s00df_b5b0();
-        int empty = ((int)g->head == (int)&g->head);
-        void* w = (void*)GetSetting1();
-        int v = ((int(__thiscall*)(void*))Vt(w)[10])(w);
-        char busy = ((Ec43*)(*(char**)((char*)gpGlobalUI + 0x1c)))->sub_ec4320();
-        if (!busy && v < 1 && empty) mFadeStage = 2;
-      }
-      if (mFadeStage == 2) {
-        if (FUN_00dd9190_s00df_b5b0()->IsReady()) {
-          mbTransition = false;
-          mDelayFrames = 10;
-          void* r = mpOverlayA;
-          if (r) {
-            ((void(__thiscall*)(void*, int))Vt(r)[3])(r, 1);
-            r = mpOverlayA;
-            if (r) { mpOverlayA = 0; ((void(__thiscall*)(void*))Vt(r)[1])(r); }
-          }
-          uint32_t* o = (uint32_t*)FUN_00ef19f0();
-          o[0] = mStartPosition.x;
-          o[1] = mStartPosition.y;
-          o[2] = mStartPosition.z;
-          o[6] = mCursorPosition.x;
-          o[7] = mCursorPosition.y;
-          o[8] = mCursorPosition.z;
-          ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410_s00df_b5b0())->Activate(1, (void*)0x1654c10, 1);
-          return;
-        }
+  if (mState == 0xb)
+    return;
+  if (mpOverlayA) {
+    const cEffectRotation& identityRotation = *(const cEffectRotation*)&g_mat_16a1718;
+    const rw::math::fpu::Vector3Value& identityOffset = *(const rw::math::fpu::Vector3Value*)&g_vec_16a173c;
+    cEffectTransform transform(identityRotation, identityOffset);
+    transform.MakeIdentity(identityRotation, identityOffset);
+    transform.SetOffset(rw::math::fpu::Vector3Value(0.0f, 0.0f, g_depth_147eeac));
+    ((cEntryOverlay*)mpOverlayA)->SetTransform(transform);
+  }
+  if (mbTransition) {
+    if (mFadeStage == 0) {
+      EA::Stopwatch& stopwatch = mStopwatch;
+      if ((__int64)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient > 0.5f) {
+        ((UI_s00df_a5c0*)this)->FUN_a790(1);
+        mFadeStage = 1;
       }
     }
+    if (mFadeStage == 1) {
+      bool ready = true;
+      B3Obj* const impostors = FUN_00b3d360_s00df_b5b0();
+      if (impostors->head != (void*)&impostors->head)
+        ready = false;
+      if (((cPendingWork*)GetSetting1())->GetPendingCount() > 0)
+        ready = false;
+      if (!((Ec43*)(*(char**)((char*)gpGlobalUI + 0x1c)))->sub_ec4320() && ready)
+        mFadeStage = 2;
+    }
+    if (mFadeStage == 2 && FUN_00dd9190_s00df_b5b0()->IsReady()) {
+      mbTransition = false;
+      mDelayFrames = 10;
+      if (mpOverlayA) {
+        ((cEntryOverlay*)mpOverlayA)->Finish(1);
+        if (cEntryOverlay* const overlay = (cEntryOverlay*)mpOverlayA) {
+          mpOverlayA = 0;
+          overlay->Release();
+        }
+      }
+      cEditorStart* const start = (cEditorStart*)FUN_00ef19f0();
+      start->mStartPosition = mStartPosition;
+      start->mCursorPosition = mCursorPosition;
+      ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410_s00df_b5b0())->Activate(1, (void*)0x1654c10, 1);
+    }
+  } else {
+    if (mDelayFrames > 0) {
+      --mDelayFrames;
+      return;
+    }
+    if (mState == 10 || mState == 9)
+      Update();
+    else if (FUN_00b3d360_s00df_b5b0()->sub_de46e0())
+      ((CFeedbackStore*)(g_16a1344_s00df_b5b0 + 0x3c))->FUN_00de7010();
   }
 }
 

@@ -36,6 +36,9 @@ extern "C" char g_1579e2c[];
 #include "SP/cSPTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+#include "SP/MathHelpers.h"
+#include "SP/cTribeHut.h"
+#include "SP/cSPCreatureAnimal.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cISerializableObject.h"
 #include "Simulator/Serialization.h"
@@ -57,6 +60,7 @@ extern "C" char g_1579e2c[];
 #include "SP/GameMode.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cILocomotion.h"
+#include "sse_helpers.h"   // reviewed VETTED float helpers (SseTruncToInt)
 extern float const kOne;
 extern "C" char g_13ec458[];
 struct ARCObj; namespace Simulator { bool Valid_00b6f860(unsigned int, ARCObj**); }
@@ -501,12 +505,20 @@ extern float __cdecl FUN_00c84c60(int starType, int index);                    /
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
 struct VPlanet { void FUN_00c719d0(int mode); };                // 0x00c719d0
 struct C_00c71530 { int Get(); };                               // 0x00c71530
+struct FloatCurve {                                             // a vector of evenly spaced samples
+    float* mpBegin;
+    float* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const float& operator[](unsigned int i) const { return mpBegin[i]; }
+};
 struct cTimeOfDay {
     float FUN_00bc2b60(void* v);                                // 0x00bc2b60
     void  FUN_00bc28c0(float f);                                // 0x00bc28c0
+    uint8_t pad00[0x10];
+    FloatCurve mCurve;                                          // +0x10
 };
 extern "C" cTimeOfDay* Instance();                              // 0x00bc30b0
-namespace SP { void  __cdecl UpdatePlanetLighting(); }                            // 0x01021740
+void __cdecl FUN_01021740(int* planet);                         // 0x01021740
 extern int   g_mode_01654c01;                                   // 0x01654c01
 float g_f01579ea4 = -0.7f;                                       // 0x01579ea4
 #define CAT2(a, b) a##b
@@ -584,8 +596,10 @@ struct cPlanet_s00c8_4d60 {
     void*    mpObj24;                                           // +0x24
     uint8_t  pad28[0x08];                                       // +0x28 .. +0x2f
     Vector3  mPosition30;                                       // +0x30
-    uint8_t  pad3c[0x6c];                                       // +0x3c .. +0xa7
-    void GetPtolemaicPosition(Vector3& out);                    // 0x00c83a10
+    uint8_t  pad3c[0x13c - 0x3c];                               // +0x3c .. +0x13b
+    struct cRecord { uint8_t pad00[0x28]; int mState; }* mpRecord;   // +0x13c
+    uint8_t  pad140[0x08];                                      // +0x140
+    Vector3  mCenter;                                           // +0x148 where the orbited body was last
 };
 int GetUniverseContext();                                       // 0x01021080
 namespace SP { void* GetActivePlanet(); }                       // 0x01021260
@@ -596,10 +610,12 @@ public:
     static int GetUniverseContext() { return ::GetUniverseContext(); }
 };
 }
+struct SimPlanet;
 namespace SP {
 class SolarSystem {
 public:
     void UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt);               // 0x00c84d60
+    __declspec(noinline) void FUN_00c84950(SimPlanet* planet);  // 0x00c84950
     __declspec(noinline) void UpdatePlanets(float dt);          // 0x00c85380
     void InitBinarySystem(String16* name);                       // 0x00c85200
     __declspec(noinline) void GetBinarySuffix();                // 0x00c85540
@@ -620,7 +636,6 @@ public:
 };
 }
 struct SimPlanet;
-__declspec(noinline) void __stdcall FUN_00c84950(SimPlanet* planet);       // 0x00c84950
 __declspec(noinline) bool Execute(cPlanet* planet);                        // 0x00c83e40
 struct IConfig {                            // settings object behind 0x01694c68
     PAD8 PAD1
@@ -1188,6 +1203,7 @@ struct SimPlanet {
     virtual const Vector3& GetPosition();           // vtable +0x2c
     virtual void*          GetTransform();          // vtable +0x30
     int GetPlanetType() const;                            // 0x00c70880
+    void* GetOrbit() const;                               // 0x00c708a0
     uint8_t   pad04[0x16c];                         // +0x04 .. +0x16f
     IRenderer** mpBodies170;                        // +0x170
     IRenderer** mpBodies174;                        // +0x174
@@ -1760,7 +1776,7 @@ void cSolarSystemEffects_s00c84620::ActivateEffects(bool activate, float scale)
 }
 
 // @ 0x00c84950
-void __stdcall FUN_00c84950(SimPlanet* planet)
+void SP::SolarSystem::FUN_00c84950(SimPlanet* planet)
 {
     // Reference point the body is positioned against: in the galaxy view the camera focus,
     // otherwise the planet the player is currently on.
@@ -1967,80 +1983,135 @@ float cStar_s0100_77e0::FUN_00c84d40(int index)
     return FUN_00c84c60(mpStar->GetType(), index);
 }
 
+// ---- what UpdatePlanet reads of the objects it talks to
+struct ITribe_s00c8_4d60 {                  // SP::cTribe; its header puts GetHut two slots too far
+    PAD16 PAD16 PAD8 PAD1 PAD1 PAD1
+    virtual SP::cTribeHut* GetHut();        // vtable +0xac
+};
+struct IApp_s00c8_4d60 {
+    PAD16 PAD4 PAD1 PAD1
+    virtual SP::cViewer* MainViewer();      // vtable +0x58
+};
+struct Brush_s00fe_8630;  // defined in SPGonzago/_at_00fe0000.cpp
+cSPVector3 Brush_f8780(const cSPVector3& position, const cSPVector3& center, Brush_s00fe_8630* self, float angle); // 0x00fe8780
+
+static inline Vector3 Sum_s00c8_4d60(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+// Where the camera stands.
+static __forceinline void CameraPosition_s00c8_4d60(Vector3& out)
+{
+    cSPTransform camera;
+    ((IApp_s00c8_4d60*)SP::App())->MainViewer()->GetTransform(&camera);
+    out = camera.mTranslation;
+}
+// Reads the float property id of list into value; false (value untouched) when it is missing.
+static __forceinline bool FloatProperty_s00c8_4d60(IConfig* list, uint32_t id, float& value)
+{
+    if (list) {
+        EA::Variant* property;
+        if (list->GetProperty((const void*)id, &property) && property->mTypeId == 0xd) {
+            value = *property->GetFloat();
+            return true;
+        }
+    }
+    return false;
+}
+// The value of curve at t in [0, 1], interpolated between the two samples around it.
+static __forceinline float Sample_s00c8_4d60(const FloatCurve& curve, float t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return curve[0];
+    t *= last;
+    const int index = SseTruncToInt(t);
+    const float fraction = t - index;
+    if (fraction > 0.0f)
+        return curve[index] + (curve[index + 1] - curve[index]) * fraction;
+    return curve[index];
+}
+
 // @ 0x00c84d60
 void SP::SolarSystem::UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt)
 {
     cPlanet_s00c8_4d60* active = cSPLivingUniverse::GetActivePlanet();
-    int ctx = cSPLivingUniverse::GetUniverseContext();
-    bool isActive = (ctx == 0 && planet == active);
+    int context = cSPLivingUniverse::GetUniverseContext();
+    bool isActive = context == 0 && planet == active;
 
     float step = dt;
-    if (ctx == 1) {
-        float scale = 10.0f;
-        if (gDefaultStarProperty.mpObject) {
-            EA::Variant* prop = 0;
-            if (((IConfig*)gDefaultStarProperty.mpObject)->GetProperty((const void*)0x54fc890, &prop) &&
-                prop->mTypeId == 0xd)
-                scale = *prop->GetFloat();
-        }
-        step = scale * dt;
+    if (context == 1) {
+        float speed = 10.0f;
+        FloatProperty_s00c8_4d60((IConfig*)gDefaultStarProperty.mpObject, 0x54fc890, speed);
+        step = speed * dt;
     }
 
     if (((SimPlanet*)planet)->GetPlanetType() == 0)
         return;
 
-    Vector3 target;
-    if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-        SP::cGameNounManager* mgr = SP::NounManager();
-        void* avatar = mgr ? mgr->GetAvatar() : 0;
-        if (avatar) {
-            const Vector3& p = ((cAvatar*)avatar)->mPosC0;
-            target = p;
-        } else {
-            target = planet->mPosition30;
+    // Where the player is: the creature, the tribe's hut or else the camera.
+    Vector3 viewer;
+    const SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kCreatureMode) {
+        SP::cSPCreatureAnimal* const avatar = SP::NounManager()->GetAvatar();
+        if (avatar)
+            viewer = static_cast<const SP::cSpatialObject*>(avatar)->GetPosition();
+        else
+            CameraPosition_s00c8_4d60(viewer);
+    } else if (mode == SP::kTribeMode) {
+        // retail leaves viewer unset when there is no player tribe
+        if (SP::NounManager()->GetPlayerTribe()) {
+            SP::cTribeHut* const hut = ((ITribe_s00c8_4d60*)SP::NounManager()->GetPlayerTribe())->GetHut();
+            if (hut)
+                viewer = static_cast<const SP::cSpatialObject*>(hut)->GetPosition();
+            else
+                CameraPosition_s00c8_4d60(viewer);
         }
     } else {
-        target = planet->mPosition30;
+        CameraPosition_s00c8_4d60(viewer);
     }
 
     if (isActive) {
-        float phase = Instance()->FUN_00bc2b60(&target);
-        Instance()->FUN_00bc28c0(phase);
+        const float phase = Instance()->FUN_00bc2b60(&viewer);
+        Instance()->FUN_00bc28c0(Sample_s00c8_4d60(Instance()->mCurve, phase));
     }
 
-    float orbit = step;
-    if (((SimPlanet*)planet)->GetPlanetType() == 1)
-        orbit = dt;
-    ((CPlanet*)planet)->FUN_00c72770(orbit);
+    ((CPlanet*)planet)->FUN_00c72770(((SimPlanet*)planet)->GetPlanetType() == 1 ? dt : step);
 
-    Vector3 delta;
-    delta.x = target.x - planet->mPosition30.x;
-    delta.y = target.y - planet->mPosition30.y;
-    delta.z = target.z - planet->mPosition30.z;
+    cSPVector3 center(gSunPosition);
+    SP::cSpatialObject* const body = (SP::cSpatialObject*)((C_00c71530*)planet)->Get();
+    if (body) {
+        center = body->GetPosition();
+        const cSPVector3 moved(center.x - planet->mCenter.x, center.y - planet->mCenter.y, center.z - planet->mCenter.z);
+        planet->SetPosition(cSPVector3(Sum_s00c8_4d60(planet->GetPosition(), moved)));
+        planet->mCenter = body->GetPosition();
+    }
+    planet->SetPosition(Brush_f8780((const cSPVector3&)planet->GetPosition(), center, (Brush_s00fe_8630*)((::SimPlanet*)planet)->GetOrbit(), step));
 
-    Vector3 pos;
-    pos.x = planet->GetPosition().x + delta.x;
-    pos.y = planet->GetPosition().y + delta.y;
-    pos.z = planet->GetPosition().z + delta.z;
-    planet->SetPosition(pos);
-
-    ((C_00c71530*)planet)->Get();
-
-    if (!isActive) {
+    if (isActive) {
+        FUN_01021740((int*)planet);
+    } else {
         FUN_00c84950((SimPlanet*)planet);
-        if (ctx == 0) {
-            Vector3 ptol;
-            planet->GetPtolemaicPosition(ptol);
-            float near = delta.x * pos.x + delta.y * pos.y + ptol.x * orbit;
-            int mode = (near <= g_f01579ea4) ? 3 : 2;
-            if (mode == 2 && Execute((::cPlanet*)planet))
-                mode = 3;
-            ((VPlanet*)planet)->FUN_00c719d0(mode);
-        }
-        return;
-    }
+        if (context == 0) {
 
-    SP::UpdatePlanetLighting();
+            // Out of sight when it is behind the camera, seen from the middle of the system.
+            const cSPVector3 seen = ((const SP::cPlanet*)planet)->GetPtolemaicPosition();
+            Vector3 toPlanet;
+            SP::normalized_safe(&toPlanet, &seen);
+            cSPVector3 eye;
+            cSPVector3 facing;
+            SP::cViewer* const camera = ((IApp_s00c8_4d60*)SP::App())->MainViewer();
+            camera->GetCameraLocationInfo(&eye, &facing, 0, 0);
+            const bool inView = facing.x * toPlanet.x + toPlanet.z * facing.z + toPlanet.y * facing.y > g_f01579ea4;
+            const int state = planet->mpRecord->mState;
+            const bool hidden = state != 0 && state != 1;
+            ((VPlanet*)planet)->FUN_00c719d0(inView && (!hidden || Execute((::cPlanet*)planet)) ? 2 : 3);
+        }
+    }
 }
 
 // @ 0x00c85200

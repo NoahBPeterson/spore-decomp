@@ -189,3 +189,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ef30@cSPUISpace_s0106_ea40@@QAEXXZ  0106ef30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?ShowSavedGames@cSPUISpace_s0107_0290@@QAEHXZ  01070890  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?Shutdown@cSPUISpace_s0107_0ba0@SP@@QAEXXZ  01071570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?DisplayStarPlanet@cSPUISpace@@QAE_NPBVcSPUILayout@@IPAVcPlanetRecord@SP@@@Z  01068970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

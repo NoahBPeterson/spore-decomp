@@ -1,1 +1,0 @@
-00ce5190 1026 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 919 bytes - the raiding tick is rebuilt from the recovered control flow but the original argument list (a seventh stack slot holding the plan key and a separate owner slot) is only partly recovered, so the member-selection loop and its virtual calls do not lay out like retail

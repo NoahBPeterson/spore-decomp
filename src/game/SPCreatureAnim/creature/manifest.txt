@@ -126,3 +126,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?update_part_states@Creature@CA@@QAEXXZ  009b6360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8650@@YIHHHM@Z  009b8650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?DoInsertValue@HTable@@QAE?AUInsertedNode_s009c1560@@PAXPAID@Z  009c1560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CalcRootGoalRotDelta@creature_instance_data@nSPCreatureAnim@@QAE?AVvector_4@checkerlib@@PAUdynamics_root@2@PAVdynamics_phasegroup@2@@Z  009b97c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

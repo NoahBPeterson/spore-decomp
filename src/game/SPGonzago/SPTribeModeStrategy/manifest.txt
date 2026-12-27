@@ -127,3 +127,6 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd6130@cTribeModeStrategy@@QAEXI@Z  00cd6130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?SetMission@TM@@QAEXPAX@Z  00cd3bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cde660@cMode@@QAEXH@Z  00cde660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?GetSelectedCreatureSet@cTribeModeStrategy_s00cd_8e70@SP@@QAE?AUSelSet@2@XZ  00cd9ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdab10@cTribeModeStrategy_s00cd_ab10@@QAEXXZ  00cdab10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?PreGameModeTransition@cTribeModeStrategy_s00cd_d500@@QAEXII@Z  00cdd500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

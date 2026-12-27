@@ -36,6 +36,7 @@ using SP::cString;
 #include "EA/UTFWin/Window.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cViewer.h"
 #include "SP/cStarRecord.h"
 #include <stddef.h>
@@ -470,6 +471,7 @@ public:
     void ShowBakeTimeSplash_01065ab0();
     void HideBakeTimeSplash_01065af0();
     bool IsBakeSplashShown_01065b30();
+    bool DisplayStarPlanet(const cSPUILayout* pLayout, uint32_t index, SP::cPlanetRecord* pRecord);   // 0x01068970
 };
 class CTerrainIconOwner
 {
@@ -744,7 +746,7 @@ struct cPlanet {
     u8 pad13c[0x13c];
     void* m13c;           // +0x13c
 };
-struct cPlanetInfo   { u8 pad84[0x84]; void* m84; };      // +0x84
+struct cPlanetInfo   { u8 pad84[0x84]; void* m84; bool IsHidden(); };      // +0x84; IsHidden 0x00b8d970 (planet records)
 struct cPlanetRecord { u8 pad2c[0x2c]; u32 mFlags; };     // +0x2c
 struct cStarRecordRef { void* GetCommContext() { return ((::cStarRecordRef_s00ce_6950*)this)->GetCommContext(); } };
 struct cPosse {
@@ -979,7 +981,6 @@ struct AutoRef {
     void** AsPPVoidParam() { return (void**)((::AutoRefCount*)this)->AsPPTypeParam(); }
 };
 
-extern "C" u8    __cdecl FUN_00c70150(void* a, void* b);     // 0x00c70150
 __forceinline void* GetDominantSpeciesThumbnailKey(u32* out, u32 planet) { return ((void* (__cdecl*)(u32*, u32))&::FUN_01065f00)(out, planet); }   // 0x01065f00
 extern "C" u8    __cdecl SP_GetPropertyAsUint32(void* prop, u32 id, u32* out); // 0x004af210
 // ---- items of slice s01068800 end
@@ -9088,119 +9089,126 @@ void __stdcall FUN_01068800(EA::UTFWin::IWindow* layout, u32 index, void* obj, u
         operator delete[]((void*)sLate.mpBegin);
 }
 
+struct SimCivObject_c7; struct WorldObject_c7;
+bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);   // 0x00c70150
+struct cPlanetEco { Key* GetCommodityKey(); };                   // 0x00b8dad0
+struct AvatarNameObj_s00ec_dba0 { unsigned int* GetName(); };    // 0x00ecdba0
+namespace {
+// What the star panel asks a planet's record.
+struct StarPanelPlanet : SP::cPlanetRecord {
+    bool IsHidden() { return ((::cPlanetInfo*)this)->IsHidden(); }
+    bool HasSpice() { return ((::Slot_s00b8_dac0*)this)->FUN_b8dac0(); }
+    int  GetTechLevel() { return ((::TechLevelView*)this)->GetRecordType(); }
+    const Key& GetSpeciesKey() { return *(const Key*)((::cPlanetModel_s00b8_d190*)this)->FUN_00b8e090(); }
+    void GetSpiceKey(KeyData* pKey) { ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8dd60((cKey3*)pKey); }
+    const wchar_t* GetNameText() { return ((const eastl::wide_string*)((::AvatarNameObj_s00ec_dba0*)this)->GetName())->c_str(); }
+};
+}
+
+// Fills row `index` (0..4) of the star panel with a planet's icon, tech level, species, name and spice.
+// False when the row does not exist or the planet is not shown.
 // @ 0x01068970
-bool __stdcall FUN_01068970(void* layoutRaw, u32 index, void* slotRaw)
+bool cSPUISpace::DisplayStarPlanet(const cSPUILayout* pLayout, uint32_t index, SP::cPlanetRecord* pRecord)
 {
-    Layout* layout = (Layout*)layoutRaw;
-    Slot* slot = (Slot*)slotRaw;
-    if (index >= 5) return false;
-    if (slot->FUN_b8d970()) return false;
-    switch (slot->mn28) {
-    case 2: case 3: case 4: case 5:
+    using EA::UTFWin::IWindow;
+
+    if (index >= 5)
+        return false;
+    StarPanelPlanet* const pPlanet = (StarPanelPlanet*)pRecord;
+    if (pPlanet->IsHidden())
+        return false;
+
+    int kind;
+    u32 color;
+    switch (pPlanet->type) {
+    case SP::kSPBarren:
+    case SP::kSPTerrestrial1:
+    case SP::kSPTerrestrial2:
+    case SP::kSPTerrestrial3:
+        kind = 1;
+        if (((::TerraformingManager*)::SP::TerraformingManager())->PlanetTerraformDist(pPlanet) > 0)
+            color = 0xff7dd244;
+        else if (pPlanet->temperatureScore > 0.75f)
+            color = 0xffd42727;
+        else if (pPlanet->temperatureScore < 0.25f)
+            color = 0xff21a5e7;
+        else
+            color = 0xffffffff;
+        if (pPlanet->HasSpice())
+            kind = 2;
         break;
+    case SP::kSPAsteroidBelt:
+    case SP::kSPGasGiant:
+        return false;
     default:
         return false;
     }
 
-    u32 color;
-    u32 flag18 = 1;
-    if (((TfMgr*)::SP::TerraformingManager())->FUN_bbc670(slot) > 0) {
-        color = 0xff7dd244;
+    IWindow* const pRow = pLayout->FindWindowByID((index + 0x684bc0) << 4, true);
+    if (!pRow)
+        return false;
+    pRow->SetFlag(1, true);
+
+    const u32 base = index << 4;
+    IWindow* const pIcon2 = pLayout->FindWindowByID(base + 0x684bc01, true);
+    IWindow* const pIcon1 = pLayout->FindWindowByID(base + 0x684bc02, true);
+    IWindow* const pIcon0 = pLayout->FindWindowByID(base + 0x684bc03, true);
+    IWindow* const pSpice = pLayout->FindWindowByID(base + 0x684bc07, true);
+    pIcon2->SetFlag(1, false);
+    pIcon1->SetFlag(1, false);
+    pIcon0->SetFlag(1, false);
+    pSpice->SetFlag(1, false);
+
+    IWindow* pIcon = 0;
+    switch (kind) {
+    case 0: pIcon = pIcon0; break;
+    case 1: pIcon = pIcon1; break;
+    case 2: pIcon = pIcon2; break;
+    }
+    pIcon->SetFlag(1, true);
+    pIcon->SetShadeColor(color);
+
+    IWindow* const pTech = pLayout->FindWindowByID(base + 0x684bc05, true);
+    const bool bHasTech = pPlanet->GetTechLevel() > 0;
+    pTech->SetFlag(1, bHasTech);
+    if (GetPlayerHomePlanet() == pPlanet)
+        SetImageFromKey(pTech, gImg_15b9124);
+    else if (::SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pPlanet, (WorldObject_c7*)SP::GetPlayerEmpire(), 0))
+        SetImageFromKey(pTech, gImg_15b9118);
+    else if (bHasTech)
+        SetImageFromKey(pTech, ::FUN_00e2eba0((cSimNoun*)pPlanet));
+
+    void* const pProfile = pPlanet->GetTechLevel() > 1
+        ? ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(pPlanet->GetSpeciesKey()) : 0;
+    IWindow* const pThumbnail = pLayout->FindWindowByID(base + 0x684bc04, true);
+    IWindow* const pName = pLayout->FindWindowByID(base + 0x684bc06, true);
+    if (!pProfile) {
+        pThumbnail->SetFlag(1, false);
     } else {
-        f32 v = slot->mfB4;
-        if (v > *(f32*)0x1485544)
-            color = 0xffd42727;
-        else if (*(f32*)0x13eb8a0 > v)
-            color = 0xff21a5e7;
-        else
-            color = 0xffffffff;
+        SetImageFromKey(pThumbnail, &FUN_01065f00(pPlanet));
+        pThumbnail->SetFlag(1, true);
     }
-    if (slot->FUN_b8dac0())
-        flag18 = 2;
+    pName->SetText(pPlanet->GetNameText());
+    pName->SetFlag(1, true);
 
-    void* w1 = layout->FindWindowByID((index + 0x684bc0) << 4, 1);
-    if (w1 == 0) return false;
-    ((FnWin2)(*(void***)w1)[0x7c / 4])(w1, 1, 1);
-
-    index <<= 4;
-    void* w2 = layout->FindWindowByID(index + 0x684bc01, 1);
-    void* w3 = layout->FindWindowByID(index + 0x684bc02, 1);
-    void* w4 = layout->FindWindowByID(index + 0x684bc03, 1);
-    void* w5 = layout->FindWindowByID(index + 0x684bc07, 1);
-
-    ((FnWin2)(*(void***)w2)[0x7c / 4])(w2, 1, 0);
-    ((FnWin2)(*(void***)w3)[0x7c / 4])(w3, 1, 0);
-    ((FnWin2)(*(void***)w4)[0x7c / 4])(w4, 1, 0);
-    ((FnWin2)(*(void***)w5)[0x7c / 4])(w5, 1, 0);
-
-    void* wsel;
-    switch (flag18) {
-    case 0: wsel = w4; break;
-    case 1: wsel = w3; break;
-    case 2: wsel = w5; break;
-    default: wsel = 0; break;
-    }
-    ((FnWin2)(*(void***)wsel)[0x7c / 4])(wsel, 1, 1);
-    ((FnWin1)(*(void***)wsel)[0x5c / 4])(wsel, color);
-
-    void* w6 = layout->FindWindowByID(index + 0x684bc05, 1);
-    u32 countPos = (slot->FUN_b8dab0() > 0);
-    ((FnWin2)(*(void***)w6)[0x7c / 4])(w6, 1, countPos);
-
-    if (FUN_01021370() == slot) {
-        SP_SetImageFromKey(w6, (void*)0x15b9124);
-    } else {
-        void* empire = ((void* (__cdecl*)(u32))(void* (*)())&::SP::GetPlayerEmpire)(0);
-        if (FUN_00c70150(slot, empire)) {
-            SP_SetImageFromKey(w6, (void*)0x15b9118);
-        } else if (countPos != 0) {
-            SP_SetImageFromKey(w6, ::FUN_00e2eba0((cSimNoun*)slot));
-        }
-    }
-
-    void* profile;
-    if (slot->FUN_b8dab0() < 2) {
-        profile = 0;
-    } else {
-
-        profile = ((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)slot->FUN_b8e090());
-    }
-
-    void* w7 = layout->FindWindowByID(index + 0x684bc04, 1);
-    void* w8 = layout->FindWindowByID(index + 0x684bc06, 1);
-    u32 keyBuf[3];
-    if (profile != 0) {
-        void* key = GetDominantSpeciesThumbnailKey(keyBuf, (u32)slot);
-        SP_SetImageFromKey(w7, key);
-    }
-    ((FnWin2)(*(void***)w7)[0x7c / 4])(w7, 1, (u32)(profile != 0));
-
-    void* effect = slot->FUN_ecdba0();
-    ((FnWin1)(*(void***)w8)[0x80 / 4])(w8, *(u32*)effect);
-    ((FnWin2)(*(void***)w8)[0x7c / 4])(w8, 1, 1);
-
-    if (slot->FUN_b8dab0() > 0) {
-        u32 k;
-        slot->FUN_b8dd60(&k);
-        if (k != 0x6334d0ad && k != 0x4f3d572f) {
-            AutoRef prop;
-            prop.mpObject = 0;
-            u32 out = 0;
-            void* pm = SP::PropertyManager();
-            void* keyObj = slot->FUN_b8dad0();
-            void** pp = prop.AsPPVoidParam();
-            ((Fn3P)(*(void***)pm)[0x2c / 4])(pm, *(u32*)keyObj, 0x34d97fa, pp);
-            if (SP::GetPropertyAsUint32((const SP::cPropertyList*)prop.mpObject, 0x58cbb75, &out)) {
-                ((FnWin1)(*(void***)w5)[0x5c / 4])(w5, out | 0xff000000);
-                ((FnWin2)(*(void***)w5)[0x7c / 4])(w5, 1, 1);
+    const bool& bInhabited = pPlanet->GetTechLevel() > 0;
+    if (bInhabited) {
+        KeyData spice;
+        pPlanet->GetSpiceKey(&spice);
+        if (spice.mInstance != 0x6334d0ad && spice.mInstance != 0x4f3d572f) {
+            EA::AutoRefCount<SP::cPropertyList> pProperties;
+            u32 spiceColor = 0;
+            SP::PropertyManager()->GetPropertyList(*(const u32*)((::cPlanetEco*)pPlanet)->GetCommodityKey(), 0x34d97fa,
+                (SP::cPropertyList**)((::AutoRefCount*)&pProperties)->AsPPTypeParam());
+            if (SP::GetPropertyAsUint32(pProperties, 0x58cbb75, &spiceColor)) {
+                const u32& opaqueColor = spiceColor | 0xff000000;
+                pSpice->SetShadeColor(opaqueColor);
+                pSpice->SetFlag(1, true);
             }
-            if (prop.mpObject != 0)
-                ((FnV0)(*(void***)prop.mpObject)[4 / 4])(prop.mpObject);
         }
     }
     return true;
 }
-
 
 KeyData gTfIconKeysA3Set[6] = {
     { 0x43a14104, 0x2f7d0004, 0x0354663b },
