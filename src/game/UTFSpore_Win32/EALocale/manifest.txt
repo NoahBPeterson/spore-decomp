@@ -2,11 +2,18 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  ??1?$fixed_string@_W$0BA@$00@eastl@@QAE@XZ  0057cb80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetFieldAsInt@@YAHHPB_W_W@Z  0087d690  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?Locale_FindInCht@@YAHPB_WPA_WH@Z  0087db80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  _Locale_FindByShortName  0087dc40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?Assign@LocBuf@@QAEPAU1@PB_W@Z  0087e080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?Assign@LocalePair@@QAEPAU1@PBU1@@Z  0087e0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?InitLangPrefixObj@@YIPAULangPrefixObj@@PAU1@@Z  0087e510  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?DestroyLangPrefixObj@@YIXPAULangPrefixObj@@@Z  0087e8f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?InitLocaleFormatObj@@YIPAULocaleFormatObj@@PAU1@@Z  0087f100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetCanonicalLocaleId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PAPA_W@Z  0087f350  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?CopyFrom@?$FixedWString@$0BA@@@QAEPAXPBU1@@Z  0087f550  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?InitPair@LocalePair@@QAEPAXPAPB_W0@Z  0087f580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?Clear@LocaleTree@@QAEXPAURbtNode@@@Z  0087fe10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?FormatNumberField@@YADPAU?$FixedWString@$0BA@@@PAUNumFmt@@@Z  0087ff90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  _DateStringWrapper  00881720  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?SetNumberString@Locale@EA@@YAHNPA_WHPB_W@Z  00881ea0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?Locale_FindByLcid@@YA_NPBULocInfo@@PAULocBuf@@@Z  0087e130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?CopyFrom@FormatField@@QAEPAXPAU1@@Z  0087f4f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
