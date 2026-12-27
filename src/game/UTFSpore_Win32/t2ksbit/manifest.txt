@@ -8,3 +8,4 @@
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?memForSubIndexTable@@YAHPAUInputStream@@H@Z  008c3ec0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?PackRows@@YAXPAE0HHHHHE@Z  008c65d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?ScaleBits@@YAXPAUtsiMemObject@@PAUSbitGlyphInfo@@EI@Z  008c6720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksbit.cpp  _New_ebscClass  008c4030  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -37,13 +37,22 @@ struct tsiMemObject;                                        // opaque, matches t
 extern "C" void* tsi_AllocMem(void* mem, u32 size);         // 0x008d1260
 extern "C" void  PrimeT2KInputStream(void* s);              // 0x008cc0b0
 extern "C" void  tsi_Error(tsiMemObject* mem, int errCode); // 0x008d10c0
+struct EBSCRecord              // 0x1c, one bitmapScaleTable entry
+{
+	u8 hori[12];             // +0x00
+	u8 vert[12];             // +0x0c
+	u8 ppemX;                // +0x18
+	u8 ppemY;                // +0x19
+	u8 substitutePpemX;      // +0x1a
+	u8 substitutePpemY;      // +0x1b
+};
 struct EBSC
 {
 	void* mem;        // +0x00
 	u32   unk04;      // +0x04
 	u32   tag;        // +0x08  the 0x20000|N id
-	u32   count;      // +0x0c
-	u8*   data;       // +0x10  the count-record table (0x1c bytes each)
+	int   count;      // +0x0c
+	EBSCRecord* data; // +0x10
 };
 struct T2K_Metrics
 {
@@ -363,28 +372,24 @@ void Delete_blocClass(int* p)
 // @ 0x008c4030
 extern "C" EBSC* New_ebscClass(void* mem, T2K_Stream* s)
 {
+	EBSC* e = 0;
 	int tag = ReadInt32(s);
-	if ((u32)(tag - 0x20000) > 0xffff)
-		return 0;
-
-	EBSC* e = (EBSC*)tsi_AllocMem(mem, 0x14);
-	e->mem = mem;
-	e->tag = tag;
-
-	int count = ReadInt32(s);
-	e->count = count;
-	e->data = (u8*)tsi_AllocMem(mem, count * 0x1c);
-
-	for (int i = 0; i < count; ++i) {
-		u8* rec = e->data + i * 0x1c;
-		for (int j = 0; j < 0xc; ++j)
-			rec[j] = ReadByte(s);
-		for (int j = 0; j < 0xc; ++j)
-			rec[0xc + j] = ReadByte(s);
-		rec[0x18] = ReadByte(s);
-		rec[0x19] = ReadByte(s);
-		rec[0x1a] = ReadByte(s);
-		rec[0x1b] = ReadByte(s);
+	if (tag >= 0x20000 && tag <= 0x2ffff) {
+		e = (EBSC*)tsi_AllocMem(mem, sizeof(EBSC));
+		e->mem = mem;
+		e->tag = tag;
+		e->count = ReadInt32(s);
+		e->data = (EBSCRecord*)tsi_AllocMem(mem, e->count * sizeof(EBSCRecord));
+		for (int i = 0; i < e->count; ++i) {
+			for (int j = 0; j < 0xc; ++j)
+				e->data[i].hori[j] = ReadByte(s);
+			for (int j = 0; j < 0xc; ++j)
+				e->data[i].vert[j] = ReadByte(s);
+			e->data[i].ppemX = ReadByte(s);
+			e->data[i].ppemY = ReadByte(s);
+			e->data[i].substitutePpemX = ReadByte(s);
+			e->data[i].substitutePpemY = ReadByte(s);
+		}
 	}
 	return e;
 }
