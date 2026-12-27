@@ -378,9 +378,8 @@ public:
     bool Close();                                                                                    // 0x008d72f0
     bool DeleteRecord(const Key& key);                                                               // 0x008d7350
     void DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, ListAnchor* pList); // 0x008d7610
-    bool AddFileRecord(const Key& key, const wchar_t* pFileName, int nHighTime, int nLowTime, int* pOutProc); // 0x008d77a0
-    int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, int nFlags);                    // 0x008d77a0
-    int  UpdateAllRecordData(int nFlags);                                                            // 0x008d7960
+    int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pKeys);      // 0x008d77a0
+    int  UpdateAllRecordData(int pKeys);                                             // 0x008d7960
     int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
     bool OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6); // 0x008d7cb0
 
@@ -1602,63 +1601,63 @@ void DatabaseDirectoryFiles::DoCreateNode(const Key* pKey, const wchar_t* pName,
 
 // @ 0x008d77a0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles::AddFileRecord(const Key& key, const wchar_t* pFileName, int nHighTime, int nLowTime, int* pOutProc)
+int DatabaseDirectoryFiles::AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pKeys)
 {
-    wchar_t directory[260];
+    int nResult = 0;
 
     EA::IO::FilePath filePath(pFileName);
     const wchar_t* pExt = ((wchar_t*)((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension());
-    ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(directory, 0x100);
 
-    if (_wcsicmp(directory, L"DDFMap") == 0)
-        return false;
-    if (_wcsicmp(directory, L"DDFList") == 0)
-        return false;
+    Key key;
+    wchar_t name[260];
+    ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(name, 0x100);
 
-    RecordOpenResult newKeyResult;
-    if (!OpenRecord(directory, const_cast<wchar_t*>(pExt), const_cast<wchar_t*>(pFileName), &newKeyResult))
-        return false;
-
-    Key mapKey = key;
-
-    mMutex.Lock(kTimeoutNone);
-
-    RBNode* pFound = RBTreeFindNode(&mRecordDataMap, mapKey);
-
-    bool bChanged = false;
-    if (pFound == &mRecordDataMap.mAnchor)
+    if (_wcsicmp(name, L"DDFMap") != 0 &&
+        _wcsicmp(name, L"DDFList") != 0 &&
+        OpenRecord(name, const_cast<wchar_t*>(pExt), const_cast<wchar_t*>(pFileName), reinterpret_cast<RecordOpenResult*>(&key)))
     {
-        DoCreateNode(&mapKey, 0, 0, 0, 0);
-        if (mpManager != 0)
+        mMutex.Lock(kTimeoutNone);
+
+        RBNode* found;
+        ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&found), (void*)(&key));
+
+        wchar_t fullPath[260];
+        EA::IO::ConcatenatePathComponents(fullPath, msDirectory.mpBegin, pFileName);
+
+        RBNode* pNode = found;
+        if (pNode == &mRecordDataMap.mAnchor)
         {
-            typedef void (__thiscall* NotifyFn)(Manager*, const Key*);
-            NotifyFn* vtbl = *static_cast<NotifyFn**>(static_cast<void*>(mpManager));
-            if (vtbl[0x80 / 4])
-                vtbl[0x80 / 4](mpManager, &mapKey);
-        }
-    }
-    else
-    {
-        if (nHighTime != 0 || nLowTime != 0)
-        {
-            DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pFound)->mValue.mValue;
-            if (pValue->mnTimeHigh == static_cast<uint32_t>(nHighTime) &&
-                pValue->mnTimeLow  == static_cast<uint32_t>(nLowTime))
+            if (nWriteTime == 0)
+                nWriteTime = EA::IO::File::GetTime(fullPath, EA::IO::kFileTimeTypeLastModification);
+            DoCreateNode(&key, pFileName, static_cast<uint32_t>(nWriteTime), static_cast<uint32_t>(static_cast<uint64_t>(nWriteTime) >> 32), 0);
+            if (mpManager != 0)
             {
-                mMutex.Unlock();
-                return false;
+                typedef void (__thiscall* NotifyFn)(Manager*, const Key*, const wchar_t*);
+                NotifyFn* vtbl = *static_cast<NotifyFn**>(static_cast<void*>(mpManager));
+                vtbl[0x80 / 4](mpManager, &key, pFileName);
             }
-            pValue->mnTimeHigh = static_cast<uint32_t>(nHighTime);
-            pValue->mnTimeLow  = static_cast<uint32_t>(nLowTime);
+            nResult = 1;
+            if (pKeys != 0)
+                ((::TripleVector_004e19a0*)pKeys)->push_back((*(Triple_004e19a0 const*)&(key)));
         }
+        else
+        {
+            if (nWriteTime == 0)
+                nWriteTime = EA::IO::File::GetTime(fullPath, EA::IO::kFileTimeTypeLastModification);
+            DDFRecordListData& record = static_cast<KeyRBNode*>(pNode)->mValue.mValue;
+            if (record.mFileTime != static_cast<uint64_t>(nWriteTime))
+            {
+                record.mFileTime = nWriteTime;
+                nResult = 1;
+                if (pKeys != 0)
+                    ((::TripleVector_004e19a0*)pKeys)->push_back((*(Triple_004e19a0 const*)&(key)));
+            }
+        }
+
+        mMutex.Unlock();
     }
 
-    bChanged = true;
-    if (pOutProc != 0)
-        *pOutProc = 1;
-
-    mMutex.Unlock();
-    return bChanged;
+    return nResult;
 }
 }}  // namespace EA::ResourceMan
 
@@ -1725,7 +1724,7 @@ struct DirIterator_008d7960 {
 };
 }  // namespace
 
-int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
+int DatabaseDirectoryFiles::UpdateAllRecordData(int pKeys)
 {
     int nUpdated = 0;
 
@@ -1742,7 +1741,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
             iter.Read(msDirectory.mpBegin, &entries, 0, 2, 0x100000, true);
 
         for (DirDequeIter_008d7960 it = entries.begin(), itEnd = entries.end(); it != itEnd; ++it)
-            nUpdated += AddFileRecord((*it).mName.c_str(), (*it).mTimes[1], nFlags);
+            nUpdated += AddFileRecord((*it).mName.c_str(), (*it).mTimes[1], (KeyVector_008d7a70*)pKeys);
     }
 
     return nUpdated;

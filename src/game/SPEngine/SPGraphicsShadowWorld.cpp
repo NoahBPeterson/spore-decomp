@@ -131,7 +131,7 @@ struct ShadowGraphicsMgr {
     virtual void p05();
     virtual void p06();
     virtual void p07();
-    virtual void p08();
+    virtual RasterRef* GetTexture(unsigned int instance, unsigned int group, int options);
     virtual void p09();
     virtual void p10();
     virtual void p11();
@@ -336,24 +336,6 @@ struct IRefCounted {
     virtual void Release();
 };
 
-struct AutoRef {
-    void* mpObject;
-    AutoRef(void* p) : mpObject(p) {
-        if (mpObject)
-            _InterlockedExchangeAdd((volatile long*)((char*)mpObject + 8), 1);
-    }
-    ~AutoRef() {
-        if (mpObject) {
-            volatile long* rc = (volatile long*)((char*)mpObject + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            if (_InterlockedExchangeAdd(rc, 0) < 1)
-                _InterlockedExchangeAdd(rc, 1);
-            else
-                _InterlockedExchangeAdd(rc, 0);
-        }
-    }
-};
-
 struct LightingRefHolder {
     uint32_t m00[4];
     IRefCounted* mObj;               // +0x10
@@ -368,58 +350,9 @@ struct BoolFlagHolder {
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }   // 0x0067dd60
-void* Graphics_67dd60();
 extern "C" void* GraphicsSystem_0067dda0() throw(...);
 
 static void AssignRef(void** slot, void* p);  // 0x00780270
-
-void ShadowWorld::Apply()
-{
-    if (mUnk14 != 0 && mUnk1ac >= g_140e8f8)
-        mUnk44 = 3;
-    else
-        mUnk44 = 2;
-
-    int t0 = (int)mShadowBasisMaps[0][0]->m_format;
-    g_16fa3a8 |= 0x80;
-    g_16f954c |= 0x70;
-    g_16f966c = t0;
-    g_16fa168 = 2;
-    g_16fa164 = 2;
-    g_16fa16c = 2;
-    if (mUnk14 != 0) {
-        int t1 = (int)mShadowBasisMaps[0][1]->m_format;
-        g_16fa3a8 |= 0x100;
-        g_16f9550 |= 0x70;
-        g_16f9670 = t1;
-        g_16fa1a0 = 2;
-        g_16fa19c = 2;
-        g_16fa1a4 = 2;
-        int t2 = (int)mShadowBasisMaps[1][0]->m_format;
-        g_16fa3a8 |= 0x800;
-        g_16f955c |= 0x70;
-        g_16f967c = t2;
-        g_16fa248 = 2;
-        g_16fa244 = 2;
-        g_16fa24c = 2;
-    }
-
-    void* g = Graphics_67dd60();
-    AutoRef ar((void*)((void*(__thiscall*)(void*, uint32_t, int, int))((void**)(*(void**)g))[8])(g, 0x7543c109, g_Unk153a2e8, 0));
-    void* p = ar.mpObject;
-    if (p) {
-        if ((*(uint8_t*)((char*)p + 4) & 1) == 0) {
-            void* g2 = Graphics_67dd60();
-            ((void(__thiscall*)(void*, void*))((void**)(*(void**)g2))[13])(g2, p);
-        }
-        g_16fa3a8 |= 0x400;
-        g_16f9558 |= 0x70;
-        g_16f9678 = *(int*)p;
-        g_16fa210 = 2;
-        g_16fa20c = 2;
-        g_16fa214 = 0;
-    }
-}
 
 void ShadowWorld::Init(int)
 {
@@ -765,7 +698,6 @@ void  FUN_0077fa70(void* out, void* first, void* last, void* dst, void* extra);
 void* FUN_00760ba0(void* first, void* last, void* dst);
 void __fastcall FUN_0077f6a0(ShadowWorld* self);
 void  FUN_00777ae0(int a, int b, int c);
-void __fastcall FUN_00780810(void* self);
 
 struct ShadowSub {
     uint32_t m00;
@@ -1245,6 +1177,53 @@ void __cdecl FUN_0077fde0()
     texture->AddRef();
 }
 
+// Binds the shadow maps and the rotation lookup texture to the samplers the shadowed materials read.
+// @ 0x00780810
+void ShadowWorld::Apply()
+{
+    if (mUnk14 && mUnk1ac >= 1.5f)
+        mUnk44 = 3;
+    else
+        mUnk44 = 2;
+
+    const int shadowMap = (int)((CountedRaster*)mShadowBasisMaps[0][0])->GetRaster();
+    g_16fa3a8 |= 0x80;
+    g_16f954c |= 0x70;
+    g_16f966c = shadowMap;
+    g_16fa168 = 2;
+    g_16fa164 = 2;
+    g_16fa16c = 2;
+    if (mUnk14) {
+        const int secondMap = (int)((CountedRaster*)mShadowBasisMaps[0][1])->GetRaster();
+        g_16fa3a8 |= 0x100;
+        g_16f9550 |= 0x70;
+        g_16f9670 = secondMap;
+        g_16fa1a0 = 2;
+        g_16fa19c = 2;
+        g_16fa1a4 = 2;
+        const int basisMap = (int)((CountedRaster*)mShadowBasisMaps[1][0])->GetRaster();
+        g_16fa3a8 |= 0x800;
+        g_16f955c |= 0x70;
+        g_16f967c = basisMap;
+        g_16fa248 = 2;
+        g_16fa244 = 2;
+        g_16fa24c = 2;
+    }
+
+    RasterReference texture(((ShadowGraphicsMgr*)SP::TextureManager())->GetTexture(0x7543c109, (unsigned int)g_Unk153a2e8, 0));
+    if (texture) {
+        if (!texture->IsManaged())
+            ((ShadowGraphicsMgr*)SP::TextureManager())->release(texture);
+        const int lookup = (int)texture->GetRaster();
+        g_16fa3a8 |= 0x400;
+        g_16f9558 |= 0x70;
+        g_16f9678 = lookup;
+        g_16fa210 = 2;
+        g_16fa20c = 2;
+        g_16fa214 = 0;
+    }
+}
+
 namespace rw { namespace math { namespace fpu {
 template <typename T, int Aligned> class Matrix44Template_s0045_df90 { public:
     float m[16];
@@ -1696,7 +1675,7 @@ void ShadowSub::TryApply(int other)
         FUN_00777ae0(0x20b, 0, 0);
         FUN_00777ae0(0x223, (int)self + 0x3c, 1);
         if (self->mUnk1bc) {
-            FUN_00780810((char*)self - 8);
+            ((ShadowWorld*)((char*)self - 8))->Apply();
             return;
         }
         FUN_0077f980((ShadowWorld*)((char*)self - 8));

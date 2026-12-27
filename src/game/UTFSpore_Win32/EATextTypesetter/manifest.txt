@@ -74,3 +74,4 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_008996d0@16  008996d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Reset@Typesetter@Text@EA@@QAEX_N@Z  0089cdf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?insert@SpanList@@SAXPAUSpan@Text@EA@@PAU1@@Z  0089aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AdjustPositioning@Typesetter@Text@EA@@QAEXXZ  0089c950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
