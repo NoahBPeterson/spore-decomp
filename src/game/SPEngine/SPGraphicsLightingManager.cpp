@@ -4541,13 +4541,13 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     {
         EA::Variant* p;
         if (props->GetProperty(0x2478ee0, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
+            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
     }
     GetFloatProperty(props, 0x2478ee1, &config->mNightStart);
     {
         EA::Variant* p;
         if (props->GetProperty(0x2478ee2, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
+            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
     }
     SP::GetPropertyAsVector2(props, 0x49b94d5, &config->mCelThreshold);
     SP::GetPropertyAsVector2(props, 0x49b94d6, &config->mCelRange);
