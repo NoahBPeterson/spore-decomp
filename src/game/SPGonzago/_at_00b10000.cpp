@@ -109,10 +109,10 @@ extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);        // 0x00f473
 extern "C" unsigned char __cdecl LoadArithmeticaFileImpl(void* a, void* b, void* c); // 0x007f2240
 struct cTerrainSphere_b11160 { void DirectionToSurfacePosition(void* out, const void* in); }; // 0x00f98800
 namespace SP { class cTerrainSphere; cTerrainSphere* ActiveTerrainSphere() throw(); }  // 0x00f48aa0
-static __forceinline cTerrainSphere_b11160* SP_GetActiveTerrainSphere() { return (cTerrainSphere_b11160*)SP::ActiveTerrainSphere(); }
 
 extern const float DAT_01485720;   // 1.0f
-struct ScaledDirection { float x, y, z; unsigned int lazyInitFlag; };
+struct CameraDirection { float x, y, z; CameraDirection() {} };
+struct ScaledDirection : CameraDirection { unsigned int lazyInitFlag; };
 extern ScaledDirection gCurrentOffset;   // 0x0167bd60
 
 struct Vec4f_00b11530 {
@@ -140,7 +140,6 @@ struct Spring3f_b11160 { __forceinline void Set(float* v, char flag) { ((Spring3
 struct CamObj_b11160 { void Fn(void* v, char flag); };
 struct cTerrainCameraCtlZoom_b11160 { void ReloadZoomProgram(); };
 struct cTerrainCameraController_b11160 {
-    void* DirectionToSurfacePosition(void* out);  // 0x00b11790
     __declspec(noinline) void  ResetState();      // 0x00b118a0
 };
 struct SmoothFloat_b118a0 {
@@ -213,6 +212,7 @@ struct cLocalInputState_b12890
 struct Basis3_b12890 { void* Build(void* out); };
 struct cTerrainCameraController_b12890
 {
+    CameraDirection* DirectionToSurfacePosition(CameraDirection* out);  // 0x00b11790
     void*    vptr0;
     void*    vptr1;
     void*    vptr2;
@@ -1022,42 +1022,48 @@ void GmeEditorResBase::Destroy()
     mVtbl0 = (int)g_13eb938;
 }
 
-// @ 0x00b11790
-void* cTerrainCameraController_b11160::DirectionToSurfacePosition(void* out)
+static inline CameraDirection& ScratchDirection()
 {
-    char* s = (char*)this;
-    cTerrainSphere_b11160* sp = SP_GetActiveTerrainSphere();
-    if (sp != 0) {
-        if ((gCurrentOffset.lazyInitFlag & 1) == 0)
-            gCurrentOffset.lazyInitFlag |= 1;
-        float f = *(float*)(s + 0x28);
-        float rx = *(float*)(s + 0x54);
-        float ry = *(float*)(s + 0x58);
-        float rz = *(float*)(s + 0x5c);
-        float px = rx * f;
-        float py = ry * f;
-        float pz = rz * f;
-        gCurrentOffset.x = px;
-        gCurrentOffset.y = py;
-        gCurrentOffset.z = pz;
-        sp->DirectionToSurfacePosition(out, &gCurrentOffset.x);
+    if (!(gCurrentOffset.lazyInitFlag & 1))
+        gCurrentOffset.lazyInitFlag |= 1;
+    return gCurrentOffset;
+}
+
+static inline CameraDirection Scaled(const Vector3_b12890& a, float s)
+{
+    CameraDirection r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
+// @ 0x00b11790
+CameraDirection* cTerrainCameraController_b12890::DirectionToSurfacePosition(CameraDirection* out)
+{
+    SP::cTerrainSphere* sphere = SP::ActiveTerrainSphere();
+    if (sphere) {
+        CameraDirection& d = ScratchDirection();
+        const float scale = mCameraAnchorRadius.current;
+        CameraDirection v;
+        v = Scaled(mCameraAnchorDirection.current, scale);
+        d.x = v.x;
+        d.y = v.y;
+        d.z = v.z;
+        ((cTerrainSphere_b11160*)sphere)->DirectionToSurfacePosition(out, &d);
         return out;
     }
-    if ((gCurrentOffset.lazyInitFlag & 1) == 0)
-        gCurrentOffset.lazyInitFlag |= 1;
-    float f = *(float*)(s + 0x28);
-    float rx = *(float*)(s + 0x54);
-    float ry = *(float*)(s + 0x58);
-    float rz = *(float*)(s + 0x5c);
-    float px = rx * f;
-    float py = ry * f;
-    float pz = rz * f;
-    gCurrentOffset.x = px;
-    gCurrentOffset.y = py;
-    gCurrentOffset.z = pz;
-    *(float*)((char*)out + 0) = gCurrentOffset.x;
-    *(float*)((char*)out + 4) = gCurrentOffset.y;
-    *(float*)((char*)out + 8) = gCurrentOffset.z;
+
+    CameraDirection& d = ScratchDirection();
+    const float scale = mCameraAnchorRadius.current;
+    CameraDirection v;
+    v = Scaled(mCameraAnchorDirection.current, scale);
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    out->x = d.x;
+    out->y = d.y;
+    out->z = d.z;
     return out;
 }
 
