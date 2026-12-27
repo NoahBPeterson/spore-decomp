@@ -10,3 +10,5 @@
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  @cTerrainResourceManager_LoadDatabase@12  00f93c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?ApplyScriptSets@cTerrainResourceManager@@QAEXIPAVcPropertyList@SP@@@Z  00f93dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?CreatePlanetDefinitionFromScript@cTerrainResourceManager@@QAEPAVcPropertyList@SP@@ABVKey@ResourceMan@EA@@II@Z  00f94480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?Get@cTerrainResourceManager@@QAEPAVcPropertyList@SP@@ABVKey@ResourceMan@EA@@@Z  00f93560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?SP_CopyDatabaseRecord@@YA_NABVKey@ResourceMan@EA@@PAVDatabase@23@1PAVFactory@23@AAUByteBuffer@@@Z  00f94660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

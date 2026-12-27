@@ -251,7 +251,8 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         break;
     }
 
-    step->mCycles.mpBegin[step->mState].mElapsed += __rdtsc() - start;
+    // The volatile read only keeps the state load in front of the vector load, as in the original.
+    step->mCycles.mpBegin[*(volatile int*)&step->mState].mElapsed += __rdtsc() - start;
     if (step->mDone)
         ++step->mCompletionCount;
     if (advance)

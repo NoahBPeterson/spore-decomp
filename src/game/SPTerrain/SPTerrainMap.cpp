@@ -5998,8 +5998,8 @@ template <> void cTerrainMap<float>::Convolve(int face, int x, int y, float* dst
     dst[centre] = sum;
 }
 
-// @ 0x00f87ea0
 // Fills this map from a finer one: each texel is the mean of the ratio x ratio block it covers.
+// @ 0x00f87ea0
 template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src)
 {
     const int dstSize = static_cast<int>(mFaceSize);
@@ -6010,7 +6010,8 @@ template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src
         return;
     for (int face = 0; face < 6; ++face)
     {
-        const float* const texels = src.mMapData.mpBegin + static_cast<int>(src.mFaceSize) * static_cast<int>(src.mFaceSize) * face;
+        const float* const texels = src.mMapData.mpBegin + src.mFaceSize * src.mFaceSize * face;
+        const int faceStart = face * dstSize * dstSize;
         for (int y = 0; y < dstSize; ++y)
         {
             for (int x = 0; x < dstSize; ++x)
@@ -6019,7 +6020,7 @@ template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src
                 for (int j = y * ratio; j < (y + 1) * ratio; ++j)
                     for (int i = x * ratio; i < (x + 1) * ratio; ++i)
                         total += texels[j * srcSize + i];
-                mMapData.mpBegin[(face * dstSize + y) * dstSize + x] = total * (1.0f / static_cast<float>(ratio * ratio));
+                mMapData[faceStart + (y * dstSize + x)] = total * (1.0f / static_cast<float>(ratio * ratio));
             }
         }
     }

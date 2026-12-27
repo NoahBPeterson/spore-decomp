@@ -882,6 +882,21 @@ void ForceGrid::FUN_004f89a0()
 
 __forceinline const float& HkMax(const float& a, const float& b) { return a > b ? a : b; }
 
+void AlignedFree(void* p);               // 0x004f80b0
+// The header FUN_004f8750 puts in front of an aligned block.
+struct AlignedBlockHeader { uint32_t mGuard; void* mpBase; uint32_t mCount; uint32_t mGuardEnd; };
+inline void SetBlockCount(void* block, uint32_t count)
+{
+    AlignedBlockHeader* end = (AlignedBlockHeader*)block;
+    end[-1].mCount = count;
+}
+// A corner of the bounding box, copied from the vector operators' result.
+struct BoundsCorner : BoundsVec3 {
+    BoundsCorner(const rw::math::fpu::Vector3Value& v) { x = v.x; y = v.y; z = v.z; }
+};
+
+// Adds one sphere of influence and grows the bounding box by it.
+// The ScratchSlots stand for the unused locals of library inlines (retail's frame holes).
 // @ 0x004f8a40
 void ForceGrid::Insert(const Vector3* point, float strength, float radius, int id)
 {
@@ -889,29 +904,27 @@ void ForceGrid::Insert(const Vector3* point, float strength, float radius, int i
     radius = HkMax(radius, 0.0f);
     if (mnPointCount == mnCapacity * 4) {
         uint32_t newCap = mnCapacity * 2 + 1;
-        SphereFields* newBase = (SphereFields*)FUN_004f8750((int)(newCap << 7), 0);
+        SphereFields* newFields = (SphereFields*)FUN_004f8750((int)(newCap * sizeof(SphereFields)), 0);
         uint32_t i;
         for (i = 0; i < mnCapacity; i++)
-            newBase[i] = mpFields[i];
+            newFields[i] = mpFields[i];
         for (; i < newCap; i++)
-            newBase[i].Clear(-1);
-        FUN_004f80b0(mpFields);
-        mpFields = newBase;
+            newFields[i].Clear(-1);
+        AlignedFree(mpFields);
+        mpFields = newFields;
         mnCapacity = newCap;
     }
-    uint32_t entryIdx = mnPointCount >> 2;
-    uint32_t sub = mnPointCount & 3;
-    mpFields[entryIdx].Set((int)sub, point, strength, radius, id);
-    ((uint32_t*)((char*)mpFields - 8))[0] = entryIdx + 1;
+    uint32_t blockIndex = mnPointCount >> 2;
+    uint32_t lane = mnPointCount & 3;
+    mpFields[blockIndex].Set((int)lane, point, strength, radius, id);
+    ScratchSlots<3>();
+    SetBlockCount(mpFields, blockIndex + 1);
     mnPointCount++;
-    Vector3 rad;
-    rad.x = radius; rad.y = radius; rad.z = radius;
-    BoundsVec3 lo;
-    static_cast<Vector3&>(lo) = *point - rad;
-    mMin = MinVec(static_cast<const BoundsVec3&>(mMin), lo);
-    BoundsVec3 hi;
-    static_cast<Vector3&>(hi) = *point + rad;
-    mMax = MaxVec(static_cast<const BoundsVec3&>(mMax), hi);
+    rw::math::fpu::Vector3Value rad(radius, radius, radius);
+    mMin = MinVec(static_cast<const BoundsVec3&>(mMin), BoundsCorner(*point - rad));
+    ScratchSlots<12>();
+    mMax = MaxVec(static_cast<const BoundsVec3&>(mMax), BoundsCorner(*point + rad));
+    ScratchSlots<12>();
 }
 
 #pragma pack(push, 1)
@@ -1704,7 +1717,6 @@ Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pT
     pOut->z = position.z;
     return pOut;
 }
-#pragma function(fabs)
 
 #pragma optimize("y", off)
 struct S3_s004fc320 { int m0; int m1; int m2; };
@@ -2570,13 +2582,29 @@ int D_004fe2a0::FUN_004fe2a0(int a4)
 extern const float kRealOne;        // 0x01485720  _HK_REAL_ONE
 extern const float kDegToRad;       // 0x013f1258
 
-struct Mat33_s004fe510 {
-    float m[9];
-    Mat33_s004fe510() {}
-    Mat33_s004fe510(const Mat33_s004fe510& other);                             // 0x0041cb40
+// The matrix and vector results of the out-of-line math functions, and the locals they are copied into.
+struct Matrix33Value : rw::math::fpu::Matrix33Template<float, 0> {
+    Matrix33Value() {}
+    Matrix33Value(const Matrix33Value& m) { Assign(m); }
 };
-Vector3_s00503c50 __cdecl operator*(const Vector3_s00503c50& v, const Mat33_s004fe510& m);                // 0x0041daf0
-extern "C" Mat33_s004fe510 __cdecl Matrix33FromAxisAngle(const Vector3_s00503c50* axis, float angle);   // 0x00453b20
+// N: the unused locals of the library's inlined copy (retail's frame holes).
+template <int N> struct FrameMatrix : rw::math::fpu::Matrix33Template<float, 0> {
+    FrameMatrix(const rw::math::fpu::Matrix33Template<float, 0>& m) { ScratchSlots<N>(); Assign(m); }
+    FrameMatrix(const FrameMatrix& m) { Assign(m); }
+};
+struct FrameVector : Vector3_s00503c50 {
+    FrameVector(const rw::math::fpu::Vector3Value& v) { x = v.x; y = v.y; z = v.z; }
+};
+extern "C" rw::math::fpu::Vector3Value __cdecl Unchecked_idl0(const Vector3_s00503c50& v, const rw::math::fpu::Matrix33Template<float, 0>& m);  // 0x0041daf0
+extern "C" Matrix33Value __cdecl Matrix33FromAxisAngle(const Vector3_s00503c50* axis, float angle);   // 0x00453b20
+template <int N> inline FrameMatrix<N> AxisAngle(const Vector3_s00503c50& axis, float angle)
+{
+    return FrameMatrix<N>(Matrix33FromAxisAngle(&axis, angle));
+}
+inline FrameVector Rotated(const Vector3_s00503c50& v, const rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+    return FrameVector(Unchecked_idl0(v, m));
+}
 
 struct TransformDesc_s004fe510 {
     uint32_t mId;               // +0x00
@@ -2622,34 +2650,44 @@ struct TransformDesc_s004fe510 {
 };
 
 // @ 0x004fe510
+// Turns the two reference vectors about the axis (and the second one about the first), then scales them.
 void TransformDesc_s004fe510::ComputeFrame(const Vector3_s00503c50* axis, const Vector3_s00503c50* refA, const Vector3_s00503c50* refB, int scaleMode,
                                            Vector3_s00503c50* outA, Vector3_s00503c50* outB, char applySecondary)
 {
-    float angle = kRealZero;
-    if (mUseAngle == 0)
+    float angle = 0.0f;
+    switch (mUseAngle) {
+    case 0:
         angle = mAngle;
-    float radians = angle * kDegToRad;
-    Mat33_s004fe510 generated = Matrix33FromAxisAngle(axis, radians);
-    Mat33_s004fe510 rotation = generated;
-    Vector3_s00503c50 rotatedB = *refB * rotation;
-    *outB = rotatedB;
-    Vector3_s00503c50 rotatedA = *refA * rotation;
-    *outA = rotatedA;
-    if (applySecondary != 0) {
-        Mat33_s004fe510 secondaryGenerated = Matrix33FromAxisAngle(outA, mSecondaryAngle);
-        Mat33_s004fe510 secondary = secondaryGenerated;
-        Vector3_s00503c50 twisted = *outB * secondary;
+        break;
+    }
+    switch (mMode) {  // no mode changes anything here
+    }
+    FrameMatrix<9> rotation(AxisAngle<9>(*axis, kDegToRad * angle));
+    FrameVector turnedB(Rotated(*refB, rotation));
+    *outB = turnedB;
+    FrameVector turnedA(Rotated(*refA, rotation));
+    *outA = turnedA;
+    if ((uint8_t)applySecondary) {
+        FrameMatrix<10> twist(AxisAngle<10>(*outA, mSecondaryAngle));
+        FrameVector twisted(Rotated(*outB, twist));
         *outB = twisted;
     }
-    if (scaleMode == 1) {
+    switch (scaleMode) {
+    case 0:
+        break;
+    case 1: {
         float scale = mPrimaryScale * mSecondaryScale;
         ScaleInPlace(outA, &scale);
         ScaleInPlace(outB, &mPrimaryScale);
-    } else if (scaleMode == 2) {
-        float inverse = kRealOne / (mPrimaryScale * mSecondaryScale);
-        ScaleInPlace(outA, &inverse);
-        float inverse2 = kRealOne / mPrimaryScale;
-        ScaleInPlace(outB, &inverse2);
+        break;
+    }
+    case 2: {
+        float scaleA = 1.0f / (mPrimaryScale * mSecondaryScale);
+        ScaleInPlace(outA, &scaleA);
+        float scaleB = 1.0f / ((void)0, mPrimaryScale);  // the comma: a compiled-out check, it keeps retail's operand order
+        ScaleInPlace(outB, &scaleB);
+        break;
+    }
     }
 }
 

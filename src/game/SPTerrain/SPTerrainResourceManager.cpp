@@ -24,7 +24,11 @@
 #include <wchar.h>
 #include "EA/IO/FileUtil.h"
 #include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/IO/IStream.h"
 #include "eastl/string.h"
+#include "eastl/vector.h"
 extern wchar_t gEmptyString16[];
 extern "C" void* const kRefCountBaseVtbl[];
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
@@ -184,7 +188,7 @@ struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     void* Create(cPropertyList*, bool, int, float);        // 0x00f932f0
     int   GetCount(int);                                   // 0x00f933f0
     bool  GetPlanet(void*, bool, int, int, float);         // 0x00f93490
-    void* Get(int*);                                       // 0x00f93560
+    cPropertyList* Get(const Key& key);                    // 0x00f93560
     bool  ClearVectors();                                  // 0x00f93c00
     void  ApplyScriptSets(unsigned int scriptId, cPropertyList* definition);     // 0x00f93dd0
     cPropertyList* CreatePlanetDefinitionFromScript(const Key& key, unsigned int scriptId, unsigned int scriptGroup);   // 0x00f94480
@@ -321,33 +325,79 @@ bool cTerrainResourceManager::GetPlanet(void* out, bool a3, int a4, int a5, floa
     return false;
 }
 
-// @ 0x00f93560
-void* cTerrainResourceManager::Get(int* keyParts)
+struct IRefCounted;
+template <class T> struct AutoRefCountI { AutoRefCountI& operator=(T* p); };   // 0x004535d0
+// a vector of property list ids that frees its buffer
+struct PropertyListIDs : SpVector<unsigned int> {
+    PropertyListIDs() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~PropertyListIDs()
+    {
+        if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
+    const unsigned int& operator[](unsigned int i) const { return mpBegin[i]; }
+};
+// the planet script keys of one list of cTerrainResourceManager::mVec
+struct PlanetKeyVector : SpVector<Key> {
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
+    const Key& operator[](unsigned int i) const { return mpBegin[i]; }
+};
+static __forceinline const PlanetKeyVector& PlanetKeys(const cTerrainResourceManager* manager, int list)
 {
-    void* pm = SP::PropertyManager();
-    cPropertyList* props = 0;
-    void** pvt = *(void***)pm;
-    bool ok = ((bool(__thiscall*)(void*, int, int, cPropertyList**))pvt[0x2c / 4])(pm, keyParts[0], keyParts[2], &props);
-    if (!ok) {
-        unsigned int group = (unsigned int)keyParts[2];
-        if ((group & 0xff0000) != 0x840000) {
-            if (props != 0)
-                props->Release();
+    return reinterpret_cast<const PlanetKeyVector*>(manager->mVec)[list];
+}
+// the vtable of the resource manager, as far as it is used here
+struct cPlanetDefinitionSource {
+    virtual ~cPlanetDefinitionSource();
+    virtual cPropertyList* GetPropertyList(const Key& key);
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual cPropertyList* CreatePlanetDefinitionFromScript(const Key& key, unsigned int scriptId, unsigned int scriptGroup);   // +0x10
+};
+
+// @ 0x00f93560
+// The property list of a planet. A planet that has none gets one from a script: from the manager's own lists for the groups
+// 0x84b000 to 0x84b300, else from the property lists of the script group.
+cPropertyList* cTerrainResourceManager::Get(const Key& key)
+{
+    SP::cIPropertyManager* const propertyManager = SP::PropertyManager();
+    EA::AutoRefCount<cPropertyList> definition;
+    if (!propertyManager->GetPropertyList(key.mInstance, key.mGroup, &definition.mpObject)) {
+        const unsigned int planetGroup = key.mGroup;
+        if ((planetGroup & 0xff0000) != 0x840000)
             return 0;
-        }
-        unsigned int idx = (group >> 8) & 0xff;
-        if (idx >= 0xb0 && idx <= 0xb3) {
-            SpVector<Vector3>* v = &mVec[idx - 0xb0];
-            if (v->mpBegin == v->mpEnd) {
-                if (props != 0)
-                    props->Release();
+        const unsigned int kind = (planetGroup >> 8) & 0xff;
+        switch (kind) {
+        case 0xb0:
+        case 0xb1:
+        case 0xb2:
+        case 0xb3: {
+            const int list = kind - 0xb0;
+            if (PlanetKeys(this, list).empty())
                 return 0;
+            for (unsigned int i = 0; !definition; ++i) {
+                const Key script = PlanetKeys(this, list)[(key.mInstance + i) % PlanetKeys(this, list).size()];
+                *reinterpret_cast<AutoRefCountI<IRefCounted>*>(&definition) = reinterpret_cast<IRefCounted*>(
+                    reinterpret_cast<cPlanetDefinitionSource*>(this)->CreatePlanetDefinitionFromScript(key, script.mInstance, script.mGroup));
             }
+            break;
+        }
+        default: {
+            const unsigned int scriptGroup = (planetGroup & 0xffffff) | 0x41000000;
+            PropertyListIDs scripts;
+            propertyManager->GetPropertyListIDs(scriptGroup, reinterpret_cast<eastl::vector<unsigned int, eastl::sp_vector_allocator>*>(&scripts));
+            if (scripts.empty())
+                return 0;
+            for (unsigned int i = 0; !definition; ++i)
+                definition = reinterpret_cast<cPlanetDefinitionSource*>(this)->CreatePlanetDefinitionFromScript(
+                    key, scripts[(key.mInstance + i) % scripts.size()], scriptGroup);
+        }
         }
     }
-    if (props != 0)
-        props->Release();
-    return 0;
+    return definition;
 }
 
 struct PropertyValue_00f93790 {
@@ -866,48 +916,71 @@ cPropertyList* cTerrainResourceManager::CreatePlanetDefinitionFromScript(const K
     return definition;
 }
 
-// @ 0x00f94660
-extern "C" int SP_CopyDatabaseRecord(int, DatabasePackedFile* db, int asset, int mode, int listArg)
-{
-    int record = 0;
-    if (!((VCallI5)(*(void***)db)[0x34 / 4])(db, asset, (int)&record, 6, 1, mode))
-        return 0;
-    void* r = ((VCallP0)(*(void***)record)[0x18 / 4])((void*)record);
-    int ok = 0;
-    if (r) {
-        void* io = ((VCallP0)(*(void***)r)[0x1c / 4])(r);
-        WStr_Resize(io, 0x20);
-        bool writeOk = true;
-        if (io) {
-            void* w = ((VCallP0)(*(void***)record)[0x18 / 4])((void*)record);
-            int wr = 0;
-            if (w != 0)
-                wr = ((VCallI3)(*(void***)w)[0x30 / 4])(w, 0, (int)(*(unsigned int*)io), 0);
-            if (w == 0 || !wr)
-                writeOk = false;
+struct D_004c0410 { void FUN_004c0410(int size); };   // 0x004c0410  resize of a vector of bytes
+struct ByteBuffer : SpVector<char> {
+    char* data() { return mpBegin; }
+    void resize(int size) { reinterpret_cast<D_004c0410*>(this)->FUN_004c0410(size); }
+};
+struct RecordRef : EA::COM::AutoRefCount<EA::ResourceMan::Record> {
+    RecordRef() { mpObject = 0; }
+    ~RecordRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    // releases the record and hands out the empty slot
+    __forceinline EA::ResourceMan::Record** GetForWrite()
+    {
+        if (mpObject) {
+            EA::ResourceMan::Record* const old = mpObject;
+            mpObject = 0;
+            old->Release();
         }
-        if (writeOk) {
-            if (listArg)
-                ((VCallV0)(*(void***)listArg)[4 / 4])((void*)listArg);
-            ((VCallV0)(*(void***)record)[0x24 / 4])((void*)record);
-            if (record) {
-                void* t = (void*)record;
-                record = 0;
-                ((VCallV0)(*(void***)t)[8 / 4])(t);
-            }
-            if (((VCallI5)(*(void***)db)[0x34 / 4])(db, asset, (int)&record, 2, 1, 1)) {
-                void* r2 = ((VCallP0)(*(void***)record)[0x18 / 4])((void*)record);
-                if (r2) {
-                    ((VCallV2)(*(void***)r2)[0x38 / 4])(r2, (void*)(*(unsigned int*)io));
-                    ((VCallV0)(*(void***)record)[0x24 / 4])((void*)record);
-                    ok = 1;
+        return &mpObject;
+    }
+};
+
+// @ 0x00f94660
+// Copies one record between databases: as a resource through `factory`, or byte by byte through `buffer` when there is none.
+bool SP_CopyDatabaseRecord(const Key& key, EA::ResourceMan::Database* source, EA::ResourceMan::Database* destination,
+                           EA::ResourceMan::Factory* factory, ByteBuffer& buffer)
+{
+    RecordRef record;
+    bool copied = false;
+    if (source->OpenRecord(key, &record.mpObject, 1, 6, 1, 0)) {
+        EA::IO::IStream* const stream = record->GetStream();
+        if (stream) {
+            if (factory) {
+                EA::AutoRefCount<EA::ResourceMan::Resource> resource;
+                if (factory->CreateResource(record, &resource.mpObject, 0, key.mType)) {
+                    record->RecordClose();
+                    if (destination->OpenRecord(key, record.GetForWrite(), 2, 1, 1, 0)) {
+                        if (record->GetStream()) {
+                            copied = factory->WriteResource(resource, record, 0, key.mType);
+                            record->RecordClose();
+                        }
+                    }
+                } else {
+                    record->RecordClose();
+                }
+            } else {
+                const unsigned int size = stream->GetSize();
+                buffer.resize(size);
+                if (size == 0 || stream->Read(buffer.data(), size)) {
+                    record->RecordClose();
+                    if (destination->OpenRecord(key, record.GetForWrite(), 2, 1, 1, 0)) {
+                        EA::IO::IStream* const output = record->GetStream();
+                        if (output) {
+                            if (output->Write(buffer.data(), size) && size)
+                                copied = true;
+                            record->RecordClose();
+                        }
+                    }
                 }
             }
         }
     }
-    if (record)
-        ((VCallV0)(*(void***)record)[8 / 4])((void*)record);
-    return ok;
+    return copied;
 }
 
 // @ 0x00f94820
@@ -942,7 +1015,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
     for (int i = 0; i < n; ++i) {
         int res = (int)((VCallP1)(*(void***)db)[0xc / 4])(db, *(int*)((char*)vecB[0] + i * 4));
         int cmp = (int)((VCallP1)(*(void***)db)[0xc / 4])(db, i);
-        if (!SP_CopyDatabaseRecord(res, db, cmp, 0, (int)vecA))
+        if (!SP_CopyDatabaseRecord(*(const Key*)res, db, (EA::ResourceMan::Database*)cmp, 0, *(ByteBuffer*)vecA))
             ++failed;
     }
     db->Close();

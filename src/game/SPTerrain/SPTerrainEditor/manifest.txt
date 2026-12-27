@@ -64,3 +64,4 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyGlobalBrush@cTerrainEditor_s00f4_baa0@@QAEXPAUcBrushTextureInfo@SP@@PAUcBrushHeightInfo@3@HM@Z  00f6df40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Init@cTerrainEditor_s00f6_9a30@@QAEXXZ  00f69a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ProjectDir@cTerrainEditorObj@@QAEMUcSPVector3@@@Z  00f67aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?Draw@TerrainDraw@@QAE_NPAVCompiledState@graphics@rw@@PAUDrawCounters@@@Z  00f67070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

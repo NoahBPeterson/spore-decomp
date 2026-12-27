@@ -948,17 +948,16 @@ extern float g_c_148f6a8;                // 0x0148f6a8
 static const float g_c_1488874 = 0.1f;                // 0x01488874 = 0.1f
 static const float g_c_13fff7c = 0.35f;                // 0x013fff7c = 0.35f
 static const float g_c_1485544 = 0.75f;                // 0x01485544 = 0.75f
-void* __cdecl RWVertexBufferUnlock(void* self);                                                   // 0x011f36a0
-inline void RWCompiledStateDispatch(void* cs) { ((rw::graphics::CompiledState*)cs)->Dispatch(); }   // 0x011ee580
 struct VertexDescriptor_s011f21a0 {
     static int __cdecl AreEqual(const VertexDescriptor_s011f21a0& a, const VertexDescriptor_s011f21a0& b);   // 0x011f2e70
 };
 inline int RWVertexDescriptorAreEqual(void* a, void* b) { return VertexDescriptor_s011f21a0::AreEqual(*(VertexDescriptor_s011f21a0*)a, *(VertexDescriptor_s011f21a0*)b); }
 void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0 *vd);   // 0x011f2bc0
 struct IDirect3DIndexBuffer9_;
-struct IDirect3DIndexBuffer9Vtbl_ {   // COM, C form: only Lock is used
+struct IDirect3DIndexBuffer9Vtbl_ {   // COM, C form: only Lock and Unlock are used
     void* mSlots[11];
     long (__stdcall* Lock)(IDirect3DIndexBuffer9_* self, unsigned offset, unsigned size, int* ppData, unsigned flags);  // +0x2c
+    long (__stdcall* Unlock)(IDirect3DIndexBuffer9_* self);                                                             // +0x30
 };
 struct IDirect3DIndexBuffer9_ {
     IDirect3DIndexBuffer9Vtbl_* lpVtbl;
@@ -966,23 +965,70 @@ struct IDirect3DIndexBuffer9_ {
 struct SpriteRaster {
     bool FillSpriteTexture(void* dst, unsigned rowHint, unsigned char level);  // 0x011f0440
 };
+// IDirect3DDevice9, C form: only what TerrainDraw::Draw uses
+struct DrawDevice;
+struct DrawDeviceVtbl {
+    void* mSlots0[82];
+    long (__stdcall* DrawIndexedPrimitive)(DrawDevice* self, int primitiveType, int baseVertex, unsigned minVertex, unsigned numVertices,
+                                           unsigned startIndex, unsigned primitiveCount);                              // +0x148
+    void* mSlots83[17];
+    long (__stdcall* SetStreamSource)(DrawDevice* self, unsigned stream, void* vertexBuffer, unsigned offset, unsigned stride);  // +0x190
+    void* mSlots101[3];
+    long (__stdcall* SetIndices)(DrawDevice* self, void* indexBuffer);                                                 // +0x1a0
+};
+struct DrawDevice {
+    const DrawDeviceVtbl* lpVtbl;
+};
+struct IDirect3DDevice9;
+extern IDirect3DDevice9* g_d3dDevice;                    // 0x016f89d0
+// what SetStreamSource was last called with, per stream
+struct StreamSource {
+    void*    m_vertexBuffer;     // +0x0
+    uint32_t m_offset;           // +0x4
+    uint32_t m_stride;           // +0x8
+};
+extern "C" StreamSource g_16f9138[4];                    // 0x016f9138
+extern "C" void* g_vertexDescriptor;                     // 0x016f65a0
+extern "C" void* g_16f6568;                              // 0x016f6568  the active shader
+extern unsigned int g_softStateUpdated;                  // 0x016f9110
+extern void* gActiveIndexBuffer;                         // 0x016f8afc
+extern rw::graphics::IndexBuffer* g_indexBufferLarge_s00f6_6050;   // 0x016c9698
+extern rw::graphics::IndexBuffer* g_indexBufferSmall_s00f6_6050;   // 0x016c969c
+struct ActiveShader {
+    void* m_pad[5];
+    int (__cdecl* m_prepare)(void* state);   // +0x14
+};
+struct DrawCounters {
+    unsigned mReserved[8];
+    int mVertexCount;     // +0x20
+    int mIndexCount;      // +0x24
+    int mDrawCallCount;   // +0x28
+};
+
 struct TerrainDraw {
-    void**  mpVtbl;      // +0x00
-    void*   mpVb;        // +0x04
-    void*   mpIb;        // +0x08
-    void*   mpIb2;       // +0x0c
-    void*   mpShader;    // +0x10
-    int32_t mStart0;     // +0x14
-    int32_t mCount0;     // +0x18
-    int32_t mStart1;     // +0x1c
-    int32_t mCount1;     // +0x20
-    int32_t mBase0;      // +0x24
-    int32_t mBase1;      // +0x28
-    void*   mpParam;     // +0x2c
-    int32_t mLockState;  // +0x30
+    enum { kTriangleStrip = 0, kTriangleList = 1 };                 // mPrimitiveType
+    enum { kStateLocked = 1, kStateDrawn = 2 };                     // mLockState
+
+    virtual ~TerrainDraw();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void OnDrawFailed();                                    // +0x10
+    rw::graphics::VertexDescriptor* mpDescriptor;     // +0x04
+    rw::graphics::VertexBuffer* mpVertexBuffer;       // +0x08
+    rw::graphics::IndexBuffer*  mpIndexBuffer;        // +0x0c
+    void*   mpShaderState;       // +0x10
+    int32_t mVertexCapacity;     // +0x14
+    int32_t mFirstVertex;        // +0x18
+    int32_t mIndexCapacity;      // +0x1c
+    int32_t mFirstIndex;         // +0x20
+    int32_t mNumVertices;        // +0x24
+    int32_t mNumIndices;         // +0x28
+    int32_t mPrimitiveType;      // +0x2c
+    int32_t mLockState;          // +0x30
 
     char BuildIndexed(unsigned* pa, void* unused, int vertCount, int* pd, int indexCount, void* param);  // 0x00f66f80
-    int  Draw(void* compiledState, void* out);                                              // 0x00f67070
+    bool Draw(rw::graphics::CompiledState* compiledState, DrawCounters* counters);          // 0x00f67070
     void Advance();                                                                         // 0x00f67290
 };
 struct TexFactory {
@@ -2490,15 +2536,15 @@ static inline int GetBase_00f66f80(rw::graphics::IndexBuffer* b) { return b->m_b
 char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* pd, int indexCount, void* param)
 {
     unsigned pool = 10;
-    int base = mCount0;
-    if (vertCount > mStart0 - base) {
+    int base = mFirstVertex;
+    if (vertCount > mVertexCapacity - base) {
         pool = 6;
         base = 0;
     }
     *pa = 0;
     *pd = 0;
 
-    rw::graphics::VertexBuffer* buffer = (rw::graphics::VertexBuffer*)mpIb;   // +0x08
+    rw::graphics::VertexBuffer* buffer = mpVertexBuffer;   // +0x08
     int num = vertCount;
     if (!num)
         num = buffer->m_numVertices;
@@ -2507,131 +2553,115 @@ char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* p
     if (!p)
         return 0;
 
-    int vbase = mCount1;
+    int vbase = mFirstIndex;
     unsigned pool2 = 0x1000;
-    if (indexCount > mStart1 - vbase) {
+    if (indexCount > mIndexCapacity - vbase) {
         pool2 = 0;
         vbase = 0;
     }
-    rw::graphics::IndexBuffer* indexBuffer = (rw::graphics::IndexBuffer*)mpIb2;   // +0x0c
+    rw::graphics::IndexBuffer* indexBuffer = mpIndexBuffer;   // +0x0c
     IDirect3DIndexBuffer9_* obj = GetD3DIB_00f66f80(indexBuffer);
     if (obj->lpVtbl->Lock(obj, (GetBase_00f66f80(indexBuffer) + vbase) * 2, indexCount, pd, pool2) < 0)
         return 0;
 
-    mCount0 = base;
-    mBase0 = vertCount;
-    mpParam = param;
-    mLockState = 1;
+    mFirstVertex = base;
+    mNumVertices = vertCount;
+    mPrimitiveType = (int32_t)param;
+    mLockState = kStateLocked;
     *pa = (unsigned)p;
-    mCount1 = vbase;
-    mBase1 = indexCount;
+    mFirstIndex = vbase;
+    mNumIndices = indexCount;
     return 1;
 }
 
-// @ 0x00f67070
-int TerrainDraw::Draw(void* compiledState, void* out)
+// the vertex descriptor and stream setters as RenderWare inlines them
+static __forceinline void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* descriptor)
 {
-    if (mLockState == 1) {
-        RWVertexBufferUnlock(mpVb);
-        if (mpIb) {
-            void* o = *(void**)mpIb;
-            ((void(__thiscall*)(void*))((void**)o)[0x30 / 4])(o);
+    if (!g_vertexDescriptor || !RWVertexDescriptorAreEqual(g_vertexDescriptor, descriptor))
+        g_softStateUpdated |= 0x100000;
+    g_vertexDescriptor = descriptor;
+    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)descriptor);
+}
+
+// @ 0x00f67070
+// Draws the batch that BuildIndexed locked, after unlocking its buffers.
+bool TerrainDraw::Draw(rw::graphics::CompiledState* compiledState, DrawCounters* counters)
+{
+    if (mLockState == kStateLocked) {
+        mpVertexBuffer->Unlock();
+        if (mpIndexBuffer) {
+            IDirect3DIndexBuffer9_* const d3dIndexBuffer = GetD3DIB_00f66f80(mpIndexBuffer);
+            d3dIndexBuffer->lpVtbl->Unlock(d3dIndexBuffer);
         }
     }
-    mLockState = 2;
-    RWCompiledStateDispatch(compiledState);
+    mLockState = kStateDrawn;
+    compiledState->Dispatch();
     GlobalState_D3D9Sync();
 
-    void** dev = *(void***)0x016f89d0;
-    void* vd = mpShader;
-    if (*(void**)0x016f65a0 == 0 || !RWVertexDescriptorAreEqual(*(void**)0x016f65a0, vd))
-        *(unsigned*)0x016f9110 |= 0x100000;
-    *(void**)0x016f65a0 = vd;
-    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0 *)vd);
+    DrawDevice* const device = (DrawDevice*)g_d3dDevice;
+    SetActiveVertexDescriptor(mpDescriptor);
+    ((ActiveShader*)g_16f6568)->m_prepare(mpShaderState);
+    g_softStateUpdated = 0;
 
-    ((void(__thiscall*)(void*, void*))((void**)(*(void**)0x016f6568))[0x14 / 4])(*(void**)0x016f6568, mpShader);
-    *(unsigned*)0x016f9110 = 0;
-
-    {
-        unsigned* vb = (unsigned*)mpVb;
-        int iVar5 = vb[1];
-        unsigned stride = *(unsigned char*)(*vb + 0xf);
-        if (*(int*)0x016f9138 != iVar5 || *(int*)0x016f913c != 0 || *(unsigned*)0x016f9140 != stride) {
-            ((void(__thiscall*)(void*, int, int, int, unsigned))((void**)*dev)[0x190 / 4])(dev, 0, iVar5, 0, stride);
-            *(int*)0x016f9138 = iVar5;
-            *(int*)0x016f913c = 0;
-            *(unsigned*)0x016f9140 = stride;
-        }
+    void* const d3dVertexBuffer = mpVertexBuffer->m_d3dVB;
+    const unsigned stride = mpVertexBuffer->m_desc->m_stride;
+    if (g_16f9138[0].m_vertexBuffer != d3dVertexBuffer || g_16f9138[0].m_offset != 0 || g_16f9138[0].m_stride != stride) {
+        device->lpVtbl->SetStreamSource(device, 0, d3dVertexBuffer, 0, stride);
+        g_16f9138[0].m_vertexBuffer = d3dVertexBuffer;
+        g_16f9138[0].m_offset = 0;
+        g_16f9138[0].m_stride = stride;
     }
-    {
-        int i = 1;
-        int* p = (int*)0x016f9144;
-        do {
-            if (*p != 0) {
-                ((void(__thiscall*)(void*, int, int, int, int))((void**)*dev)[0x190 / 4])(dev, i, 0, 0, 0);
-                p[0] = 0;
-                p[1] = 0;
-                p[2] = 0;
-            }
-            p += 3;
-            ++i;
-        } while ((int)p < 0x16f9168);
-    }
-
-    int* ib = (int*)mpIb2;
-    if (ib == 0 && mpIb != 0) {
-        if (mpIb != (void*)1)
-            ib = 0;
-        else
-            ib = *(int**)0x016c9698;
-    } else if (ib == 0) {
-        ib = *(int**)0x016c969c;
-    }
-    {
-        int obj = *ib;
-        if (*(int*)0x016f8afc != obj) {
-            ((void(__thiscall*)(void*, int))((void**)*dev)[0x1a0 / 4])(dev, obj);
-            *(int*)0x016f8afc = obj;
+    for (int stream = 1; stream < 4; ++stream) {
+        if (g_16f9138[stream].m_vertexBuffer) {
+            device->lpVtbl->SetStreamSource(device, stream, 0, 0, 0);
+            g_16f9138[stream].m_vertexBuffer = 0;
+            g_16f9138[stream].m_offset = 0;
+            g_16f9138[stream].m_stride = 0;
         }
     }
 
-    if (mpParam == (void*)0) {
-        int n = mBase0;
-        if (n == 0)
-            n = mBase1;
-        n -= 2;
-        int v = mCount1 + ib[1];
-        int r = ((int(__thiscall*)(void*, int, int, int, int, int, int))((void**)*dev)[0x148 / 4])(
-            dev, 5, mStart1, 0, mBase1, v, n);
-        if (r < 0) {
-            ((void(__thiscall*)(void*))((void**)*mpVtbl)[0x10 / 4])(this);
-            return 0;
+    rw::graphics::IndexBuffer* indexBuffer = 0;
+    if (mpIndexBuffer) {
+        indexBuffer = mpIndexBuffer;
+    } else {
+        switch (mPrimitiveType) {
+        case kTriangleStrip:
+            indexBuffer = g_indexBufferSmall_s00f6_6050;
+            break;
+        case kTriangleList:
+            indexBuffer = g_indexBufferLarge_s00f6_6050;
+            break;
         }
-    } else if (mpParam == (void*)1) {
-        int n = mBase0;
-        if (n == 0)
-            n = mBase1;
-        n /= 3;
-        int v = mCount1 + ib[1];
-        int r = ((int(__thiscall*)(void*, int, int, int, int, int, int))((void**)*dev)[0x148 / 4])(
-            dev, 4, mStart1, 0, mBase1, v, n);
-        if (r < 0) {
-            ((void(__thiscall*)(void*))((void**)*mpVtbl)[0x10 / 4])(this);
-            return 0;
-        }
+    }
+    void* const d3dIndices = indexBuffer->m_d3dIB;
+    if (gActiveIndexBuffer != d3dIndices) {
+        device->lpVtbl->SetIndices(device, d3dIndices);
+        gActiveIndexBuffer = d3dIndices;
     }
 
-    if (out) {
-        *((int*)out + 8) += mBase1;
-        if (mBase0 != 0) {
-            *((int*)out + 9) += mBase0;
-            *((int*)out + 10) += 1;
-            return 1;
+    switch (mPrimitiveType) {
+    case kTriangleStrip:
+        if (device->lpVtbl->DrawIndexedPrimitive(device, 5, mFirstVertex, 0, mNumVertices, mFirstIndex + GetBase_00f66f80(indexBuffer),
+                                                 mNumIndices ? mNumIndices - 2 : mNumVertices - 2) < 0) {
+            OnDrawFailed();
+            return false;
         }
-        *((int*)out + 9) += mBase1;
-        *((int*)out + 10) += 1;
+        break;
+    case kTriangleList:
+        if (device->lpVtbl->DrawIndexedPrimitive(device, 4, mFirstVertex, 0, mNumVertices, mFirstIndex + GetBase_00f66f80(indexBuffer),
+                                                 mNumIndices ? mNumIndices / 3 : mNumVertices / 3) < 0) {
+            OnDrawFailed();
+            return false;
+        }
+        break;
     }
-    return 1;
+
+    if (counters) {
+        counters->mVertexCount += mNumVertices;
+        counters->mIndexCount += mNumIndices ? mNumIndices : mNumVertices;
+        ++counters->mDrawCallCount;
+    }
+    return true;
 }
 
 // @ 0x00f67290
@@ -2659,19 +2689,19 @@ void* __cdecl AllocTerrainDraw(void* a, void* b, void* c)
     TerrainDraw* p = (TerrainDraw*)operator new[](0x34, "Terrain/TerrainDraw", 0, 0, 0, 0);
     TerrainDraw* r = 0;
     if (p) {
-        p->mpVb = 0;
-        p->mpIb = 0;
-        p->mpIb2 = 0;
-        p->mpShader = 0;
-        p->mStart0 = 0;
-        p->mCount0 = 0;
-        p->mStart1 = 0;
-        p->mCount1 = 0;
-        p->mBase0 = 0;
-        p->mBase1 = 0;
+        p->mpDescriptor = 0;
+        p->mpVertexBuffer = 0;
+        p->mpIndexBuffer = 0;
+        p->mpShaderState = 0;
+        p->mVertexCapacity = 0;
+        p->mFirstVertex = 0;
+        p->mIndexCapacity = 0;
+        p->mFirstIndex = 0;
+        p->mNumVertices = 0;
+        p->mNumIndices = 0;
         p->mLockState = 0;
-        p->mpVtbl = (void**)g_148f598;
-        p->mpParam = (void*)1;
+        *(void**)p = (void*)g_148f598;
+        p->mPrimitiveType = TerrainDraw::kTriangleList;
         r = p;
     }
     ((SP::cDistCellMesh*)r)->Init(a, (int)b, (int)c);                       // 0x00f66d20

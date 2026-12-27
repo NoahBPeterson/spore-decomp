@@ -9,3 +9,4 @@
 ../src/game/SPTerrain/_at_00fc0000.cpp  _TerraScatter  00fc2ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?FUN_00fc1fa0@@YAMH@Z  00fc1fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?TerraSmooth@@YAXPAMPAH0@Z  00fc2c70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fc0000.cpp  ?FUN_00fc10d0@@YIDPAUCCloudTypeStep@@HPAUcTerrainSphere141@@PAX@Z  00fc10d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

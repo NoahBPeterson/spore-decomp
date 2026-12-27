@@ -3111,74 +3111,64 @@ void cEmitter::SpawnB(float dt)
     }
 }
 
-static __forceinline cParticleNode_s00a9_6cb0* AllocateNode()
-{
-    cParticleNode_s00a9_6cb0* node;
-    do {
-        node = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-        if (node) {
-            gParticleFreeList_s00a9_6cb0 = (int*)node->mpNext;
-            node->mpPrev = 0;
-            node->mpNext = 0;
-            return node;
-        }
-    } while (gParticleAlloc_s00a9_6cb0.AddCore(0, 0));
-    return 0;
-}
-static __forceinline void ReleaseNode(cParticleNode_s00a9_6cb0* node)
-{
-    node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-    gParticleFreeList_s00a9_6cb0 = (int*)node;
-}
-struct NodeAnchor { cParticleNode_s00a9_6cb0* mpNext; cParticleNode_s00a9_6cb0* mpPrev; int mCount;
-    __forceinline void PushBack(cParticleNode_s00a9_6cb0* node)
-    {
-        node->mpPrev = mpPrev;
-        node->mpNext = (cParticleNode_s00a9_6cb0*)this;
-        node->mpNext->mpPrev = node;
-        node->mpPrev->mpNext = node;
-        ++mCount;
-    }
-};
-struct SpawnBounds { MoveVec3_s00a9b780 mMin, mMax;
-    __forceinline void Extend(const MoveVec3_s00a9b780& point)
-    {
-        if (mMin.x > point.x) mMin.x = point.x;
-        if (point.x > mMax.x) mMax.x = point.x;
-        if (mMin.y > point.y) mMin.y = point.y;
-        if (point.y > mMax.y) mMax.y = point.y;
-        if (mMin.z > point.z) mMin.z = point.z;
-        if (point.z > mMax.z) mMax.z = point.z;
-    }
-};
-
 // @ 0x00a975e0
-// == begin 00a975e0
 void cEmitter::SpawnC(float dt)
 {
-    mAccum += dt * mSpawnRate;
-    if (mAccum < mStep)
-        return;
-    int count = SseCeilToInt(mDesc->mpCurve[0] * mRateScale) - mListCount;
-    for (; count > 0; --count) {
-        cParticleNode_s00a9_6cb0* node = AllocateNode();
-        ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-        node->mAge += dt;
-        if (node->mAge >= node->mLife) {
-            ReleaseNode(node);
-        } else {
-            MoveVec3_s00a9b780& velocity = (MoveVec3_s00a9b780&)node->mVelX;
-            const MoveVec3_s00a9b780 oldVelocity(velocity);
-            velocity += (MoveVec3_s00a9b780&)mVelX * dt;
-            velocity *= 1.0f - mDesc->mField108 * dt;
-            (MoveVec3_s00a9b780&)node->mPosX += (oldVelocity + velocity) * (dt * 0.5f);
-            ((NodeAnchor*)&mpListHead)->PushBack(node);
-            ((SpawnBounds*)&mMinX)->Extend((MoveVec3_s00a9b780&)node->mPosX);
+    double acc = dt * mSpawnRate + mAccum;
+    mAccum = acc;
+    if ((float)mStep <= (float)acc) {
+        float want = (float)(mDesc->mpCurve[0] * mRateScale);
+        int count = (int)want;
+        if ((float)count < want)
+            count += 1;
+        for (count = count - mListCount; count > 0; --count) {
+            cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
+            if (!node)
+                break;
+            ((NodeOps_s00a9_6cb0*)this)->Reset(node);
+            float age = node->mAge + dt;
+            node->mAge = age;
+            if (node->mLife <= age) {
+                node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
+                gParticleFreeList_s00a9_6cb0 = (int*)node;
+            } else {
+                float oldVx = node->mVelX;
+                float oldVy = node->mVelY;
+                float oldVz = node->mVelZ;
+                float nvx = oldVx + mVelX * dt;
+                float nvy = oldVy + mVelY * dt;
+                float nvz = oldVz + mVelZ * dt;
+                node->mVelX = nvx;
+                node->mVelY = nvy;
+                node->mVelZ = nvz;
+                float damp = 1.0f - mDesc->mField108 * dt;
+                nvx *= damp;
+                nvy *= damp;
+                nvz *= damp;
+                node->mVelX = nvx;
+                node->mVelY = nvy;
+                node->mVelZ = nvz;
+                float half = dt * 0.5f;
+                node->mPosX += (nvx + oldVx) * half;
+                node->mPosY += (nvy + oldVy) * half;
+                node->mPosZ += (nvz + oldVz) * half;
+                cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
+                node->mpPrev = oldTail;
+                node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
+                mpListTail = node;
+                oldTail->mpNext = node;
+                ++mListCount;
+                if (node->mPosX < mMinX) mMinX = node->mPosX;
+                if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
+                if (node->mPosY < mMinY) mMinY = node->mPosY;
+                if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
+                if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
+                if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
+            }
         }
     }
 }
 
-// == end 00a975e0
 // @ 0x00a97830
 void cEmitter::Update(float dt)
 {

@@ -8,6 +8,7 @@
 #include "cSPVector3.h"
 #include "SPGonzago/VectorOperators.h"
 #include "EA/RefCountTemplate.h"
+#include "SP/CreatureAbilityStandIns.h"
 #include <string.h>
 extern const float g_zero;
 extern float const kMinusOne;
@@ -833,6 +834,8 @@ void D_0053e580::FUN_0053e580()
 } // namespace lift_0053
 
 namespace ns53e120 {
+// Dead locals of an inlined checking helper: they only take room in the /Od frame.
+inline void PadSlots2_53fe30() { uint32_t unused[2]; }
 typedef cSPVector3 Vector3_s53e120;
 Vector3_s53e120* Vector3_Mul(Vector3_s53e120* out, const rw::math::fpu::Vector3Value* v, const float* s);   // 0x41dca0
 Vector3_s53e120* Vector3_Scale(Vector3_s53e120* out, const float* s, const Vector3_s53e120* v);   // 0x41de40
@@ -935,6 +938,10 @@ struct cPaintVarEvalGrid {
     Vector3_s53e120  mCenter;        // +0x38
     Vector3_s53e120* GetCenter(Vector3_s53e120* out);                // 0x4f9660
     bool     GetBounds(Vector3_s53e120* pMin, Vector3_s53e120* pMax); // 0x4f95e0
+    uint32_t mPad44[5];              // +0x44
+    UIntVecOut mIndices;             // +0x58
+    uint32_t mIndicesAllocator[2];   // +0x64
+    void     AddIndex(const uint32_t& index) { PadSlots2_53fe30(); mIndices.push_back(index); }
 };
 struct RefCounted_s53e120 {
     void*   mpVptr;          // +0x00
@@ -967,7 +974,7 @@ struct cPaintVarCtx {
     void        ResetOffset();                              // 0x0053eca0
     RingEntry*  Register(uint32_t value, uint32_t slot);    // 0x0053ece0
 };
-cColor32* VecAdd3(cColor32* out, const cColor32* pa, const cColor32* pb); // 0x53eaa0
+cColor32* AddKeys(cColor32* out, const cColor32* pa, const cColor32* pb); // 0x53eaa0
 extern void* gVtPaintVarCtx[];    // 0x13f3464
 extern void* gVtGmeRefCount[];    // 0x13ef094
 
@@ -1053,7 +1060,7 @@ char cPaintVarCtx::Generate()
             MapColor(&packed, &pos);
             for (uint32_t mod = 0; mod < 8; ++mod) {
                 cColor32 shifted;
-                VecAdd3(&shifted, &packed, (const cColor32*)&gPaintVarModNormal[mod * 4]);
+                AddKeys(&shifted, &packed, (const cColor32*)&gPaintVarModNormal[mod * 4]);
                 key = shifted.mBits;
                 Vector3_s53e120 at;
                 ToLocal(&at, key);
@@ -1076,7 +1083,7 @@ char cPaintVarCtx::Generate()
     float dist2;
     do {
         cColor32 shifted;
-        VecAdd3(&shifted, (const cColor32*)&key, &step);
+        AddKeys(&shifted, (const cColor32*)&key, &step);
         uint32_t candidate = shifted.mBits;
         Vector3_s53e120 at;
         ToLocal(&at, candidate);
@@ -1101,7 +1108,7 @@ char cPaintVarCtx::Generate()
 #pragma optimize("y", off)
 __forceinline int il2c_idi_s0053eaa0(int v) { return v; }
 // @ 0x0053eaa0
-cColor32* VecAdd3(cColor32* out, const cColor32* pa, const cColor32* pb)
+cColor32* AddKeys(cColor32* out, const cColor32* pa, const cColor32* pb)
 {
     char dead_0;
     unsigned char v_l7 = (unsigned char)(unsigned char)(int)il2c_idi_s0053eaa0((int)pa->mB + (int)pb->mB);
@@ -1402,7 +1409,7 @@ struct C_00540470 {
     AppendPair* mpCapacity;
     char mPad[0x1f4];
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
-    unsigned int FUN_0053fe30(int entry, unsigned char mask);
+    bool         FUN_0053fe30(unsigned int cell, unsigned char mask);
 };
 }
 
@@ -1540,7 +1547,7 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
             for (unsigned int i = 0; i < 8; i = i + 1) {
                 if ((applyMask & bit) == 0) {
                     ns53e120::cColor32 keybuf;
-                    ns53e120::cColor32* r = ns53e120::VecAdd3(&keybuf, &entryValue,
+                    ns53e120::cColor32* r = ns53e120::AddKeys(&keybuf, &entryValue,
                                      (ns53e120::cColor32*)&gPaintVarModNormal[i * 4]);
                     int out[2];
                     FUN_0053f300(r->mBits, out);
@@ -1558,7 +1565,7 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
             if ((varBit & entryValue.mA) == 0) {
                 char* tableEntry = (char*)&ns53d2b0::g_faces.f[j];
                 ns53e120::cColor32 keybuf;
-                ns53e120::VecAdd3(&keybuf, &entryValue,
+                ns53e120::AddKeys(&keybuf, &entryValue,
                                    (ns53e120::cColor32*)(tableEntry + 8));
                 int localKey = keybuf.mBits;
                 unsigned int h = ((Obj*)(self + 0x3c))->FUN_00540340(localKey);
@@ -1603,7 +1610,7 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
         *(unsigned char*)(entry + 3) = entryValue.mA;
         if (*(int*)(self + 0x1c) != 0)
             break;
-        if ((((ns53f960::C_00540470*)this)->FUN_0053fe30(entryValue.mBits, edgeMask) & 0xff) == 0) {
+        if (!((ns53f960::C_00540470*)this)->FUN_0053fe30(entryValue.mBits, edgeMask)) {
             result = 0;
             guard.End();
             return result;
@@ -1702,64 +1709,73 @@ typedef void         (__thiscall *Fn4098a0)(void* dst, const void* src);
 extern uint32_t gMxcsrBits;
 struct RefCounted960 { void* vptr; int mRef; };
 // @ 0x0053fe30
-unsigned int C_00540470::FUN_0053fe30(int entry, unsigned char mask)
+// Walks the closed loops of cut edges of one cell and emits each loop as a triangle fan. `mask` has a bit per
+// corner that is inside; every loop starts at the lowest cut edge that is left. False: a vertex could not be made.
+// The two empty checks below are left-overs of the original (a check without a body): they fix registers and frame.
+bool C_00540470::FUN_0053fe30(unsigned int cell, unsigned char mask)
 {
-    unsigned short local_8 = ns53d2b0::g_edgeMaskTable[mask];
-    do {
-        if (local_8 == 0)
-            return 1;
-        int local_20 = -1;
-        int local_18 = -1;
-        unsigned char local_9 = 0;
-        unsigned short local_1c = 1;
-        for (; local_9 < 0xc && (local_8 & local_1c) == 0; local_1c = local_1c << 1)
-            local_9 = local_9 + 1;
-        unsigned char local_a;
-        if ((mask & ns53d2b0::g_cornerBit[local_9 * 2]) == 0)
-            local_a = local_9 << 1;
+    unsigned short left = ns53d2b0::g_edgeMaskTable[mask];
+    while (left) {
+        unsigned int v0 = -1;
+        unsigned int previousVertex = -1;
+        unsigned short testBit = 1;
+        unsigned char cubeEdge;
+        for (cubeEdge = 0; cubeEdge < 12; ++cubeEdge, testBit <<= 1) {
+            if (left & testBit)
+                break;
+        }
+        unsigned char startEdge;
+        if (mask & ns53d2b0::g_cornerBit[cubeEdge * 2])
+            startEdge = (cubeEdge << 1) | 1;
         else
-            local_a = (unsigned char)(local_9 << 1 | 1);
-        unsigned short local_14 = local_a;
-        unsigned short local_10 = local_1c;
+            startEdge = cubeEdge << 1;
+        unsigned short thisEdge = startEdge;
+        unsigned short crossMask = testBit;
         do {
-            unsigned char bVar1 = ns53d2b0::g_edgeIndex[local_14 ^ 1];
-            ns53e120::cColor32 local_28, local_2c;
-            ns53e120::cColor32* a = (ns53e120::cColor32*)(gPaintVarModNormal + ns53d2b0::g_edgeIndex[local_14]);
-            ns53e120::cColor32* b = (ns53e120::cColor32*)(gPaintVarModNormal + bVar1);
-                        ns53e120::VecAdd3(&local_28, (ns53e120::cColor32*)&entry, a);
-            ns53e120::VecAdd3(&local_2c, (ns53e120::cColor32*)&entry, b);
-            int local_24;
-            unsigned int uVar2;
-            if ((local_14 & 1) == 0)
-                uVar2 = ((C_00540470*)this)->FUN_0053f960(&local_24, local_28.mBits, local_2c.mBits, local_28.mBits, local_2c.mBits);
-            else
-                uVar2 = ((C_00540470*)this)->FUN_0053f960(&local_24, local_2c.mBits, local_28.mBits, local_28.mBits, local_2c.mBits);
-            if ((uVar2 & 0xff) == 0)
-                return uVar2 & 0xffffff00;
-            if (local_20 == -1)
-                local_20 = local_24;
-            else if (local_18 == -1)
-                local_18 = local_24;
-            else {
-                if (local_24 != local_18 && local_24 != local_20 && local_18 != local_20) {
-                    extern void PushIntVector(int* v, int value);
-                    PushIntVector(&local_20, local_20);
-                    PushIntVector(&local_18, local_18);
-                    PushIntVector(&local_24, local_24);
+            unsigned char kb, ka;
+            ka = ns53d2b0::g_edgeIndex[thisEdge];
+            kb = ns53d2b0::g_edgeIndex[thisEdge ^ 1];
+            ns53e120::cColor32 keyA;
+            ns53e120::PadSlots2_53fe30();
+            ns53e120::AddKeys(&keyA, (ns53e120::cColor32*)&cell, &((ns53e120::cColor32*)gPaintVarModNormal)[ka]);
+            ns53e120::cColor32 keyB;
+            ns53e120::AddKeys(&keyB, (ns53e120::cColor32*)&cell, &((ns53e120::cColor32*)gPaintVarModNormal)[kb]);
+            unsigned int vertex;
+            if (thisEdge & 1) {
+                if (!FUN_0053f960((int*)&vertex, keyB.mBits, keyA.mBits, keyA.mBits, keyB.mBits))
+                    return false;
+            } else {
+                if (!FUN_0053f960((int*)&vertex, keyA.mBits, keyB.mBits, keyA.mBits, keyB.mBits))
+                    return false;
+            }
+            if (v0 == -1) {
+                v0 = vertex;
+            } else if (previousVertex == -1) {
+                previousVertex = vertex;
+            } else {
+                if (vertex != previousVertex && vertex != v0 && previousVertex != v0) {
+                    ((ns53e120::cPaintVarCtx*)this)->mpEvalAux->AddIndex(v0);
+                    ((ns53e120::cPaintVarCtx*)this)->mpEvalAux->AddIndex(previousVertex);
+                    ((ns53e120::cPaintVarCtx*)this)->mpEvalAux->AddIndex(vertex);
                 }
-                local_18 = local_24;
+                previousVertex = vertex;
             }
-            unsigned int local_34 = *(unsigned int*)&ns53d2b0::g_entryA[local_14];
-            if (((unsigned short)local_34 & local_8) == 0) {
-                local_34 = *(unsigned int*)&ns53d2b0::g_entryB[local_14];
-                if (((unsigned short)local_34 & local_8) == 0)
-                    local_34 = *(unsigned int*)&ns53d2b0::g_entryC[local_14];
+            // the face's next edge that is cut and not yet used
+            ns53d2b0::Entry4 nextEdge = ns53d2b0::g_entryA[thisEdge];
+            if (!(nextEdge.mask & left)) {
+                nextEdge = ns53d2b0::g_entryB[thisEdge];
+                if (!(nextEdge.mask & left)) {
+                    nextEdge = ns53d2b0::g_entryC[thisEdge];
+                    if (!(nextEdge.mask & left))
+                        ns53e120::PadSlots2_53fe30();
+                }
             }
-            local_10 = (unsigned short)local_34;
-            local_14 = (unsigned short)(local_34 >> 16);
-            local_8 = local_8 ^ (unsigned short)local_34;
-        } while (local_14 != local_a);
-    } while (true);
+            crossMask = nextEdge.mask;
+            thisEdge = nextEdge.edge;
+            left ^= crossMask;
+        } while (thisEdge != startEdge);
+    }
+    return true;
 }
 // @ 0x0053f960
 bool C_00540470::FUN_0053f960(int* out, int a, int b, int c, int d)

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00f952b0  0  other: moved from match/slices/s00f94660/s00f94660.cpp
-00f955f0   87  RegisterTerrainOverlays: complete; reads ecx at entry (entry-context dependent), cl cannot reproduce the register-only prologue (equivalence UNSUPPORTED)
 00f95dd0  158  cTerrainOverlay::Start: complete; unresolved `?fabs_f@SP@@YAMM@Z` at link time so equivalence is UNSUPPORTED
