@@ -26,14 +26,31 @@ struct ColorRGB {
     ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
     ColorRGB& operator=(const ColorRGB& o) { r = o.r; g = o.g; b = o.b; return *this; }
 };
+inline ColorRGB operator-(const ColorRGB& a, const ColorRGB& b) { return ColorRGB(a.r - b.r, a.g - b.g, a.b - b.b); }
+inline ColorRGB operator*(const ColorRGB& a, float s) { return ColorRGB(a.r * s, a.g * s, a.b * s); }
+inline ColorRGB operator+(const ColorRGB& a, const ColorRGB& b) { return ColorRGB(a.r + b.r, a.g + b.g, a.b + b.b); }
 struct Vec3 { float x, y, z; };
+
+extern const ColorRGB g_16d6710;                                    // 0x016d6710
+
+void __cdecl RGBToHSL(ColorRGB c, float* h, float* s, float* l);    // 0x67ff30
 
 // =============================================================== callees
 // Texture lock / unlock (0x11ef750 / 0x11ef880);
 // both callees clean their own stack arguments.
+struct PropBag   { float* GetFloat(); };                            // 0x41ea70
+struct RasterLockInfo {
+    u8* bits;                                                       // +0x00
+    u32 unk04;
+    u32 unk08;
+    u32 rowPitch;                                                   // +0x0c
+    u32 slicePitch;                                                 // +0x10
+    u32 unk14;
+    u32 depth;                                                      // +0x18
+};
 struct TexDevice {
-    int  Lock(int a, int b, void** out);                            // 0x11ef750
-    void Unlock(void* h);                                           // 0x11ef880
+    int  Lock(int a, int b, RasterLockInfo* out);                   // 0x11ef750
+    void Unlock(RasterLockInfo* info);                              // 0x11ef880
 };
 
 void* __cdecl FUN_0067dd60();                                       // 0x67dd60
@@ -75,75 +92,23 @@ struct PlanetColor {
 };
 
 // =============================================================== kernels
+// one 32-bit pixel of a 256x256 tile; the kernels leave the fourth byte alone
+struct TilePixel { u8 c[4]; };
 
 // @ 0x00fb84e0
 void ResampleTiles(int base, int param_2)
 {
-    u32 uVar2 = 1;
-    int iVar6 = param_2;
-    int local_c = 0xfe00;
-    int iVar3;
-    do {
-        iVar3 = (int)(uVar2 - 1) >> 2;
-        int iVar5 = iVar6 - iVar3;
-        int iVar4 = 4 - (int)((uVar2 - 1) & 3);
-        u8* pbVar1 = (u8*)(base + 0x400 + ((local_c - iVar3) + param_2) * 4);
-        iVar3 = 4 - iVar4;
-        *pbVar1 = (u8)((int)((u32)*(u8*)(base + 0x3fbfc + iVar5 * 4) * iVar4 +
-                             (u32)*pbVar1 * iVar3) >> 2);
-        *(i8*)(base + 0x3fc01 + iVar5 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3fbfd + iVar5 * 4) * iVar4 +
-                       (u32)*(u8*)(base + 0x3fc01 + iVar5 * 4) * iVar3) >> 2);
-        *(i8*)(base + 0x3fc02 + iVar5 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3fbfe + iVar5 * 4) * iVar4 +
-                       (u32)*(u8*)(base + 0x3fc02 + iVar5 * 4) * iVar3) >> 2);
-
-        iVar3 = iVar6 - ((int)uVar2 >> 2);
-        pbVar1 = (u8*)(base + ((local_c - ((int)uVar2 >> 2)) + param_2) * 4);
-        iVar4 = 4 - (int)(uVar2 & 3);
-        iVar5 = 4 - iVar4;
-        *pbVar1 = (u8)((int)((u32)*(u8*)(base + 0x3f7fc + iVar3 * 4) * iVar4 +
-                             (u32)*pbVar1 * iVar5) >> 2);
-        *(i8*)(base + 0x3f801 + iVar3 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3f7fd + iVar3 * 4) * iVar4 +
-                       (u32)*(u8*)(base + 0x3f801 + iVar3 * 4) * iVar5) >> 2);
-        *(i8*)(base + 0x3f802 + iVar3 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3f7fe + iVar3 * 4) * iVar4 +
-                       (u32)*(u8*)(base + 0x3f802 + iVar3 * 4) * iVar5) >> 2);
-
-        iVar3 = (int)(uVar2 + 1) >> 2;
-        iVar5 = 4 - (int)((uVar2 + 1) & 3);
-        iVar4 = iVar6 - iVar3;
-        pbVar1 = (u8*)(base + -0x400 + ((local_c - iVar3) + param_2) * 4);
-        iVar3 = 4 - iVar5;
-        *pbVar1 = (u8)((int)((u32)*(u8*)(base + 0x3f3fc + iVar4 * 4) * iVar5 +
-                             (u32)*pbVar1 * iVar3) >> 2);
-        *(i8*)(base + 0x3f401 + iVar4 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3f3fd + iVar4 * 4) * iVar5 +
-                       (u32)*(u8*)(base + 0x3f401 + iVar4 * 4) * iVar3) >> 2);
-        *(i8*)(base + 0x3f402 + iVar4 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3f3fe + iVar4 * 4) * iVar5 +
-                       (u32)*(u8*)(base + 0x3f402 + iVar4 * 4) * iVar3) >> 2);
-
-        iVar3 = (int)(uVar2 + 2) >> 2;
-        iVar4 = iVar6 - iVar3;
-        pbVar1 = (u8*)(base + -0x800 + ((local_c - iVar3) + param_2) * 4);
-        iVar3 = 4 - (int)((uVar2 - 2) & 3);
-        iVar5 = 4 - iVar3;
-        *pbVar1 = (u8)((int)((u32)*(u8*)(base + 0x3effc + iVar4 * 4) * iVar3 +
-                             (u32)*pbVar1 * iVar5) >> 2);
-        local_c = local_c + -0x400;
-        *(i8*)(base + 0x3f001 + iVar4 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3effd + iVar4 * 4) * iVar3 +
-                       (u32)*(u8*)(base + 0x3f001 + iVar4 * 4) * iVar5) >> 2);
-        *(i8*)(base + 0x3f002 + iVar4 * 4) =
-            (i8)((int)((u32)*(u8*)(base + 0x3effe + iVar4 * 4) * iVar3 +
-                       (u32)*(u8*)(base + 0x3f002 + iVar4 * 4) * iVar5) >> 2);
-
-        iVar6 = iVar6 + -0x400;
-        iVar3 = uVar2 + 3;
-        uVar2 = uVar2 + 4;
-    } while (iVar3 < 0x100);
+    // Blends one pixel per row with its left neighbour, bottom row first: the column moves left by one every four
+    // rows, and the weights take the quarter steps in between.
+    for (int i = 0; i < 256; ++i) {
+        TilePixel (*const tile)[256] = (TilePixel (*)[256])base;
+        const int shift = i >> 2;
+        const int left = 4 - (i & 3);
+        const int right = 4 - left;
+        tile[255 - i][param_2 - shift].c[0] = (u8)((tile[255 - i][param_2 - shift - 1].c[0] * left + tile[255 - i][param_2 - shift].c[0] * right) >> 2);
+        tile[255 - i][param_2 - shift].c[1] = (u8)((tile[255 - i][param_2 - shift - 1].c[1] * left + tile[255 - i][param_2 - shift].c[1] * right) >> 2);
+        tile[255 - i][param_2 - shift].c[2] = (u8)((tile[255 - i][param_2 - shift - 1].c[2] * left + tile[255 - i][param_2 - shift].c[2] * right) >> 2);
+    }
 }
 
 // =============================================================== sampling
@@ -156,33 +121,29 @@ void PlanetColor::SampleColor(float* out, float t)
         void* g = FUN_0067dd60();
         ((void (__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, m);
     }
-    void* dev = *(void**)m;
+    TexDevice* const dev = *(TexDevice**)m;
 
-    float fr = GetRampFraction();
-    int idx = SseFloorToInt(fr);
-    float frac = fr - idx;
+    const float fr = GetRampFraction();
+    const int idx = SseFloorToInt(fr);
+    const int base = SseRoundToInt(t * 255.0f);
+    const float frac = fr - idx;
 
-    t = t * *(float*)0x13f2100;
-    int base = SseRoundToInt(t);
+    ColorRGB A = g_16d6710;
+    ColorRGB B = g_16d6710;
 
-    float A[3] = { *(float*)0x16d6710, *(float*)0x16d6714, *(float*)0x16d6718 };
-    float B[3] = { *(float*)0x16d6710, *(float*)0x16d6714, *(float*)0x16d6718 };
-
-    void* tex = 0;
-    if (((TexDevice*)dev)->Lock(1, 0, &tex) != 0) {
-        u8* p = (u8*)tex + ((base << 8) + idx) * 4;
-        A[2] = (float)p[2] * *(float*)0x13eecd4;
-        A[1] = (float)p[1] * *(float*)0x13eecd4;
-        A[0] = (float)p[0] * *(float*)0x13eecd4;
-        int idx2 = idx + SseFloorToInt(*(float*)0x14911e0);
-        u8* q = (u8*)tex + (idx2 - idx + (base << 8)) * 4;
-        B[2] = (float)q[2] * *(float*)0x13eecd4;
-        B[1] = (float)q[1] * *(float*)0x13eecd4;
-        B[0] = (float)q[0] * *(float*)0x13eecd4;
-        ((TexDevice*)dev)->Unlock(&tex);
+    RasterLockInfo info;
+    if (dev->Lock(1, 0, &info)) {
+        const u8* const bits = info.bits;
+        const u8* p = bits + ((base << 8) + idx) * 4;
+        A.r = p[2] * (1.0f / 255.0f);
+        A.g = p[1] * (1.0f / 255.0f);
+        A.b = p[0] * (1.0f / 255.0f);
+        const u8* q = bits + ((base << 8) + SseFloorToInt(191.5f)) * 4;
+        B.r = q[2] * (1.0f / 255.0f);
+        B.g = q[1] * (1.0f / 255.0f);
+        B.b = q[0] * (1.0f / 255.0f);
+        dev->Unlock(&info);
     }
 
-    out[0] = (A[2] - B[2]) * frac + B[2];
-    out[1] = (A[1] - B[1]) * frac + B[1];
-    out[2] = (A[0] - B[0]) * frac + B[0];
+    *(ColorRGB*)out = (A - B) * frac + B;
 }

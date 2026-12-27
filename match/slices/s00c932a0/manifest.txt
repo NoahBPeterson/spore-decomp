@@ -1,0 +1,1 @@
+slices/s00c932a0/s00c932a0.cpp  ?CreateTribeForSPG@SP@@YAPAVcTribe@1@PAVcTribeData@1@PAUcSpeciesProfile@1@@Z  00c932a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
