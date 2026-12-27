@@ -58,3 +58,4 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?PopFocus@RetailWindowMgr@@QAE_NPAVIWindowIface@@0@Z  009594b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?UpdateRenderState@RetailWindowMgr@@QAEXPAVRetailWindow@@DD@Z  0095a140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?UpdateCursorWindow@RetailWindowMgr@@QAEPAVIWindowIface@@PAUPoint2F@@_N@Z  00959050  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?ComputeClip@RetailWindowMgr@@QAEXPAV?$RectT@M@EA@@PAVRetailWindow@@@Z  00958150  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
