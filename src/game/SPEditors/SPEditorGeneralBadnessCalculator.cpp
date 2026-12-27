@@ -133,6 +133,8 @@ public:
     virtual float CalculateBadness(D_004878e0* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a83d0
 };
 }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
 // ---- items of slice s005a7d00 end
 
 // @ 0x005a7920
@@ -166,26 +168,350 @@ struct cTuningManager_s005a_7930 {
 };
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s005a7930 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc3_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc4_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc5_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc6_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc7_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc8_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc9_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc10_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc11_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc12_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc13_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc14_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc15_s005a7930 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc16_s005a7930 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_0151042c[];
+extern "C" unsigned char g_015d115d[];
+extern "C" unsigned char g_015d1168[];
 // @ 0x005a7930
 void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::LoadTuning(uint32_t propListInstanceID)
 {
-    EA::AutoRefCount<cTuningList_s005a_7930> list;
-    cTuningManager_s005a_7930* manager = (cTuningManager_s005a_7930*)SP::PropertyManager();
-    if (manager->GetPropertyList(propListInstanceID, g_151042c, list.AsPPTypeParam())) {
-        mDistanceFromOriginalPositionTuning = list->GetProperty(0x241149f)->GetFloat();
-        mChangeInUpperLimbTuning = list->GetProperty(0x241204b)->GetFloat();
-        mChangeInLowerLimbTuning = list->GetProperty(0x2412051)->GetFloat();
-        mDistanceFromCameraPlaneTuning = list->GetProperty(0x242175b)->GetFloat();
-        mChangeInDistanceFromParallelPlaneTuning = list->GetProperty(0x2421763)->GetFloat();
-        mArmAngleTuning = list->GetProperty(0x2421767)->GetFloat();
-        mChangeInDistanceFromSymmetryPlaneTuning = list->GetProperty(0x2421776)->GetFloat();
-        mPlaneOfSymmetryAlignmentTuning = list->GetProperty(0x242177b)->GetFloat();
-        mArmAngleChangeTuning = list->GetProperty(0x242359a)->GetFloat();
-        mCameraAngleTuning = list->GetProperty(0x242359e)->GetFloat();
-        mInvalidLengthTuning = list->GetProperty(0x24235a4)->GetFloat();
-        mLowerLimbLengthTuning = list->GetProperty(0x2423fe1)->GetFloat();
-        mUpperLimbLengthTuning = list->GetProperty(0x2423fda)->GetFloat();
-        mSnapToCardinalOrientations = list->GetProperty(0x255d634)->GetBool();
+    int t1032;
+    int t1043;
+    int t1054;
+    int t1065;
+    int t1076;
+    int t1087;
+    int t1098;
+    int t1109;
+    int t1120;
+    int t1131;
+    int t1142;
+    int t1153;
+    int t1164;
+    int t1171;
+    int t1174;
+    int t1175;
+    int t1003 = (int)this;
+    int v_l4 = 0;
+    int t1008 = (int)SP::PropertyManager();
+    if (v_l4 != 0) {
+        il2c_vc0_s005a7930* __restrict rq1 = (il2c_vc0_s005a7930*)v_l4;
+        v_l4 = 0;
+        _ReadWriteBarrier();
+        rq1->s1();
+    }
+    if ((unsigned char)(((int)((il2c_vc1_s005a7930*)t1008)->s11((int)propListInstanceID, (int)(((int)((int)(*(int*)g_0151042c)))), (int)(((int)((int)&v_l4)))))) != 0) {
+        int t1027 = (int)((il2c_vc2_s005a7930*)v_l4)->s10(37819551);
+        int t1030 = *(unsigned short*)((char*)t1027 + 18);
+        unsigned char t1031 = 48;
+        do {
+            if ((unsigned short)t1030 != 13) {
+                if ((unsigned short)t1030 != 16) {
+                    t1032 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1027 + 16) & t1031)) != 0) {
+                t1032 = *(int*)t1027;
+            } else {
+                t1032 = ((int)(((int)((unsigned short)t1030))) != 0) ? t1027 : 0;
+            }
+        } while (0);
+        *(float*)&mDistanceFromOriginalPositionTuning = (float)(*(float*)t1032);
+        int t1039 = (int)((il2c_vc3_s005a7930*)v_l4)->s10(37822539);
+        int t1042 = *(unsigned short*)((char*)t1039 + 18);
+        do {
+            if ((unsigned short)t1042 != 13) {
+                if ((unsigned short)t1042 != 16) {
+                    t1043 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1039 + 16) & t1031)) != 0) {
+                t1043 = *(int*)t1039;
+            } else {
+                t1043 = ((int)(((int)((unsigned short)t1042))) != 0) ? t1039 : 0;
+            }
+        } while (0);
+        *(float*)&mChangeInUpperLimbTuning = (float)(*(float*)t1043);
+        int t1050 = (int)((il2c_vc4_s005a7930*)v_l4)->s10(37822545);
+        int t1053 = *(unsigned short*)((char*)t1050 + 18);
+        do {
+            if ((unsigned short)t1053 != 13) {
+                if ((unsigned short)t1053 != 16) {
+                    t1054 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1050 + 16) & t1031)) != 0) {
+                t1054 = *(int*)t1050;
+            } else {
+                t1054 = ((int)(((int)((unsigned short)t1053))) != 0) ? t1050 : 0;
+            }
+        } while (0);
+        *(float*)&mChangeInLowerLimbTuning = (float)(*(float*)t1054);
+        int t1061 = (int)((il2c_vc5_s005a7930*)v_l4)->s10(37885787);
+        int t1064 = *(unsigned short*)((char*)t1061 + 18);
+        do {
+            if ((unsigned short)t1064 != 13) {
+                if ((unsigned short)t1064 != 16) {
+                    t1065 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1061 + 16) & t1031)) != 0) {
+                t1065 = *(int*)t1061;
+            } else {
+                t1065 = ((int)(((int)((unsigned short)t1064))) != 0) ? t1061 : 0;
+            }
+        } while (0);
+        *(float*)&mDistanceFromCameraPlaneTuning = (float)(*(float*)t1065);
+        int t1072 = (int)((il2c_vc6_s005a7930*)v_l4)->s10(37885795);
+        int t1075 = *(unsigned short*)((char*)t1072 + 18);
+        do {
+            if ((unsigned short)t1075 != 13) {
+                if ((unsigned short)t1075 != 16) {
+                    t1076 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1072 + 16) & t1031)) != 0) {
+                t1076 = *(int*)t1072;
+            } else {
+                t1076 = ((int)(((int)((unsigned short)t1075))) != 0) ? t1072 : 0;
+            }
+        } while (0);
+        *(float*)&mChangeInDistanceFromParallelPlaneTuning = (float)(*(float*)t1076);
+        int t1083 = (int)((il2c_vc7_s005a7930*)v_l4)->s10(37885799);
+        int t1086 = *(unsigned short*)((char*)t1083 + 18);
+        do {
+            if ((unsigned short)t1086 != 13) {
+                if ((unsigned short)t1086 != 16) {
+                    t1087 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1083 + 16) & t1031)) != 0) {
+                t1087 = *(int*)t1083;
+            } else {
+                t1087 = ((int)(((int)((unsigned short)t1086))) != 0) ? t1083 : 0;
+            }
+        } while (0);
+        *(float*)&mArmAngleTuning = (float)(*(float*)t1087);
+        int t1094 = (int)((il2c_vc8_s005a7930*)v_l4)->s10(37885814);
+        int t1097 = *(unsigned short*)((char*)t1094 + 18);
+        do {
+            if ((unsigned short)t1097 != 13) {
+                if ((unsigned short)t1097 != 16) {
+                    t1098 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1094 + 16) & t1031)) != 0) {
+                t1098 = *(int*)t1094;
+            } else {
+                t1098 = ((int)(((int)((unsigned short)t1097))) != 0) ? t1094 : 0;
+            }
+        } while (0);
+        *(float*)&mChangeInDistanceFromSymmetryPlaneTuning = (float)(*(float*)t1098);
+        int t1105 = (int)((il2c_vc9_s005a7930*)v_l4)->s10(37885819);
+        int t1108 = *(unsigned short*)((char*)t1105 + 18);
+        do {
+            if ((unsigned short)t1108 != 13) {
+                if ((unsigned short)t1108 != 16) {
+                    t1109 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1105 + 16) & t1031)) != 0) {
+                t1109 = *(int*)t1105;
+            } else {
+                t1109 = ((int)(((int)((unsigned short)t1108))) != 0) ? t1105 : 0;
+            }
+        } while (0);
+        *(float*)&mPlaneOfSymmetryAlignmentTuning = (float)(*(float*)t1109);
+        int t1116 = (int)((il2c_vc10_s005a7930*)v_l4)->s10(37893530);
+        int t1119 = *(unsigned short*)((char*)t1116 + 18);
+        do {
+            if ((unsigned short)t1119 != 13) {
+                if ((unsigned short)t1119 != 16) {
+                    t1120 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1116 + 16) & t1031)) != 0) {
+                t1120 = *(int*)t1116;
+            } else {
+                t1120 = ((int)(((int)((unsigned short)t1119))) != 0) ? t1116 : 0;
+            }
+        } while (0);
+        *(float*)&mArmAngleChangeTuning = (float)(*(float*)t1120);
+        int t1127 = (int)((il2c_vc11_s005a7930*)v_l4)->s10(37893534);
+        int t1130 = *(unsigned short*)((char*)t1127 + 18);
+        do {
+            if ((unsigned short)t1130 != 13) {
+                if ((unsigned short)t1130 != 16) {
+                    t1131 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1127 + 16) & t1031)) != 0) {
+                t1131 = *(int*)t1127;
+            } else {
+                t1131 = ((int)(((int)((unsigned short)t1130))) != 0) ? t1127 : 0;
+            }
+        } while (0);
+        *(float*)&mCameraAngleTuning = (float)(*(float*)t1131);
+        int t1138 = (int)((il2c_vc12_s005a7930*)v_l4)->s10(37893540);
+        int t1141 = *(unsigned short*)((char*)t1138 + 18);
+        do {
+            if ((unsigned short)t1141 != 13) {
+                if ((unsigned short)t1141 != 16) {
+                    t1142 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1138 + 16) & t1031)) != 0) {
+                t1142 = *(int*)t1138;
+            } else {
+                t1142 = ((int)(((int)((unsigned short)t1141))) != 0) ? t1138 : 0;
+            }
+        } while (0);
+        *(float*)&mInvalidLengthTuning = (float)(*(float*)t1142);
+        int t1149 = (int)((il2c_vc13_s005a7930*)v_l4)->s10(37896161);
+        int t1152 = *(unsigned short*)((char*)t1149 + 18);
+        do {
+            if ((unsigned short)t1152 != 13) {
+                if ((unsigned short)t1152 != 16) {
+                    t1153 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1149 + 16) & t1031)) != 0) {
+                t1153 = *(int*)t1149;
+            } else {
+                t1153 = ((int)(((int)((unsigned short)t1152))) != 0) ? t1149 : 0;
+            }
+        } while (0);
+        *(float*)&mLowerLimbLengthTuning = (float)(*(float*)t1153);
+        int t1160 = (int)((il2c_vc14_s005a7930*)v_l4)->s10(37896154);
+        int t1163 = *(unsigned short*)((char*)t1160 + 18);
+        do {
+            if ((unsigned short)t1163 != 13) {
+                if ((unsigned short)t1163 != 16) {
+                    t1164 = (int)g_015d1168;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1160 + 16) & t1031)) != 0) {
+                t1164 = *(int*)t1160;
+            } else {
+                t1164 = ((int)(((int)((unsigned short)t1163))) != 0) ? t1160 : 0;
+            }
+        } while (0);
+        *(float*)&mUpperLimbLengthTuning = (float)(*(float*)t1164);
+        t1171 = (int)((il2c_vc15_s005a7930*)v_l4)->s10(39179828);
+        t1174 = *(unsigned short*)((char*)t1171 + 18);
+        do {
+            if ((unsigned short)t1174 != 1) {
+                if ((unsigned short)t1174 != 16) {
+                    t1175 = (int)g_015d115d;
+                    break;
+                }
+            }
+            if (((unsigned char)(*(unsigned char*)((char*)t1171 + 16) & t1031)) != 0) {
+                t1175 = *(int*)t1171;
+            } else {
+                t1175 = ((int)(((int)((unsigned short)t1174))) != 0) ? t1171 : 0;
+            }
+        } while (0);
+        *(unsigned char*)&mSnapToCardinalOrientations = (unsigned char)(((unsigned char)(*(unsigned char*)t1175)));
+    }
+    if (v_l4 != 0) {
+        ((il2c_vc16_s005a7930*)v_l4)->s1();
     }
 }
 

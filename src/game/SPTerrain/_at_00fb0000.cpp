@@ -2419,42 +2419,214 @@ static __forceinline void release_ref(RefTarget* p)
         p->mRefCount = left + 1;
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00fb9fc0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x00fb9fc0
 // Release the eight interface pointers at +0x38..+0x54 through vtable slot 1,
 // then drop the fourteen intrusive references at +0x00..+0x34.
 void __fastcall FUN_00fb9fc0(TerrainResources* self)
 {
-    if (self->mpIface54 != 0)
-        self->mpIface54->mpVtbl->v04(self->mpIface54);
-    if (self->mpIface50 != 0)
-        self->mpIface50->mpVtbl->v04(self->mpIface50);
-    if (self->mpIface4C != 0)
-        self->mpIface4C->mpVtbl->v04(self->mpIface4C);
-    if (self->mpIface48 != 0)
-        self->mpIface48->mpVtbl->v04(self->mpIface48);
-    if (self->mpIface44 != 0)
-        self->mpIface44->mpVtbl->v04(self->mpIface44);
-    if (self->mpIface40 != 0)
-        self->mpIface40->mpVtbl->v04(self->mpIface40);
-    if (self->mpIface3C != 0)
-        self->mpIface3C->mpVtbl->v04(self->mpIface3C);
-    if (self->mpIface38 != 0)
-        self->mpIface38->mpVtbl->v04(self->mpIface38);
-
-    release_ref(self->mpRef34);
-    release_ref(self->mpRef30);
-    release_ref(self->mpRef2C);
-    release_ref(self->mpRef28);
-    release_ref(self->mpRef24);
-    release_ref(self->mpRef20);
-    release_ref(self->mpRef1C);
-    release_ref(self->mpRef18);
-    release_ref(self->mpRef14);
-    release_ref(self->mpRef10);
-    release_ref(self->mpRef0C);
-    release_ref(self->mpRef08);
-    release_ref(self->mpRef04);
-    release_ref(self->mpRef00);
+    int t1002 = (int)self;
+    int t1003 = *(int*)&self->mpIface54;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00fb9fc0*)t1003)->s1();
+    }
+    int t1009 = *(int*)&self->mpIface50;
+    if (t1009 != 0) {
+        ((il2c_vc1_s00fb9fc0*)t1009)->s1();
+    }
+    int t1015 = *(int*)&self->mpIface4C;
+    if (t1015 != 0) {
+        ((il2c_vc2_s00fb9fc0*)t1015)->s1();
+    }
+    int t1021 = *(int*)&self->mpIface48;
+    if (t1021 != 0) {
+        ((il2c_vc3_s00fb9fc0*)t1021)->s1();
+    }
+    int t1027 = *(int*)&self->mpIface44;
+    if (t1027 != 0) {
+        ((il2c_vc4_s00fb9fc0*)t1027)->s1();
+    }
+    int t1033 = *(int*)&self->mpIface40;
+    if (t1033 != 0) {
+        ((il2c_vc5_s00fb9fc0*)t1033)->s1();
+    }
+    int t1039 = *(int*)&self->mpIface3C;
+    if (t1039 != 0) {
+        ((il2c_vc6_s00fb9fc0*)t1039)->s1();
+    }
+    int t1045 = *(int*)&self->mpIface38;
+    if (t1045 != 0) {
+        ((il2c_vc7_s00fb9fc0*)t1045)->s1();
+    }
+    int t1051 = *(int*)&self->mpRef34;
+    if (t1051 != 0) {
+        int t1052 = t1051 + 8;
+        _InterlockedDecrement((long volatile*)(t1052));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1052), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1052));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1052), (long)(0));
+        }
+    }
+    int t1063 = *(int*)&self->mpRef30;
+    if (t1063 != 0) {
+        int t1064 = t1063 + 8;
+        _InterlockedDecrement((long volatile*)(t1064));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1064), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1064));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1064), (long)(0));
+        }
+    }
+    int t1075 = *(int*)&self->mpRef2C;
+    if (t1075 != 0) {
+        int t1076 = t1075 + 8;
+        _InterlockedDecrement((long volatile*)(t1076));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1076), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1076));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1076), (long)(0));
+        }
+    }
+    int t1087 = *(int*)&self->mpRef28;
+    if (t1087 != 0) {
+        int t1088 = t1087 + 8;
+        _InterlockedDecrement((long volatile*)(t1088));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1088), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1088));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1088), (long)(0));
+        }
+    }
+    int t1099 = *(int*)&self->mpRef24;
+    if (t1099 != 0) {
+        int t1100 = t1099 + 8;
+        _InterlockedDecrement((long volatile*)(t1100));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1100), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1100));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1100), (long)(0));
+        }
+    }
+    int t1111 = *(int*)&self->mpRef20;
+    if (t1111 != 0) {
+        int t1112 = t1111 + 8;
+        _InterlockedDecrement((long volatile*)(t1112));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1112), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1112));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1112), (long)(0));
+        }
+    }
+    int t1123 = *(int*)&self->mpRef1C;
+    if (t1123 != 0) {
+        int t1124 = t1123 + 8;
+        _InterlockedDecrement((long volatile*)(t1124));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1124), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1124));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1124), (long)(0));
+        }
+    }
+    int t1135 = *(int*)&self->mpRef18;
+    if (t1135 != 0) {
+        int t1136 = t1135 + 8;
+        _InterlockedDecrement((long volatile*)(t1136));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1136), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1136));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1136), (long)(0));
+        }
+    }
+    int t1147 = *(int*)&self->mpRef14;
+    if (t1147 != 0) {
+        int t1148 = t1147 + 8;
+        _InterlockedDecrement((long volatile*)(t1148));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1148), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1148));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1148), (long)(0));
+        }
+    }
+    int t1159 = *(int*)&self->mpRef10;
+    if (t1159 != 0) {
+        int t1160 = t1159 + 8;
+        _InterlockedDecrement((long volatile*)(t1160));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1160), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1160));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1160), (long)(0));
+        }
+    }
+    int t1171 = *(int*)&self->mpRef0C;
+    if (t1171 != 0) {
+        int t1172 = t1171 + 8;
+        _InterlockedDecrement((long volatile*)(t1172));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1172), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1172));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1172), (long)(0));
+        }
+    }
+    int t1183 = *(int*)&self->mpRef08;
+    if (t1183 != 0) {
+        int t1184 = t1183 + 8;
+        _InterlockedDecrement((long volatile*)(t1184));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1184), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1184));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1184), (long)(0));
+        }
+    }
+    int t1195 = *(int*)&self->mpRef04;
+    if (t1195 != 0) {
+        int t1196 = t1195 + 8;
+        _InterlockedDecrement((long volatile*)(t1196));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1196), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1196));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1196), (long)(0));
+        }
+    }
+    int t1207 = *(int*)&self->mpRef00;
+    if (t1207 != 0) {
+        int t1208 = t1207 + 8;
+        _InterlockedDecrement((long volatile*)(t1208));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1208), (long)(0))) < 1) {
+            _InterlockedIncrement((long volatile*)(t1208));
+            return;
+        }
+        _InterlockedExchangeAdd((long volatile*)(t1208), (long)(0));
+    }
 }
 
 // Globals this file owns

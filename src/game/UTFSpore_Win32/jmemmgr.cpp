@@ -585,34 +585,73 @@ static int ReadByteFromSource(JpegCommon* cinfo, const unsigned char*& p, int& n
     return 1;
 }
 
+extern "C" unsigned char g_013cc4fc[];
+extern "C" unsigned char g_0141e738[];
+extern "C" unsigned char g_01650394[];
 // @ 0x00863c50
 extern "C" int ReadGimexApp0Marker(JpegCommon* cinfo) throw(...)
 {
-    JpegSourceMgr* src = cinfo->src;
-    const unsigned char* p = src->next_input_byte;
-    int n = src->bytes_in_buffer;
-    unsigned char a, b;
-    char buf[12];
-
-    if (!ReadByteFromSource(cinfo, p, n, a) || !ReadByteFromSource(cinfo, p, n, b))
-        return 0;
-    int rem = ((static_cast<int>(a) << 8) | b) - 2;
-    if (rem > 8) {
-        for (int i = 0; i < 9; i++) {
-            unsigned char ch;
-            if (!ReadByteFromSource(cinfo, p, n, ch))
-                return 0;
-            buf[i] = static_cast<char>(ch);
+    int v_l12[3];
+    int t1050;
+    int t1055;
+    int t1002 = *(int*)((char*)cinfo + 20);
+    int t1004 = *(int*)t1002;
+    int t1006 = *(int*)((char*)t1002 + 4);
+    if (t1006 == 0) {
+        int t1009 = (int)((int (__cdecl*)(int))(((int)(*(int*)((char*)t1002 + 12)))))((int)((int)(((int)cinfo))));
+        if (t1009 == 0) {
+            return t1009;
         }
-        rem = ((static_cast<int>(a) << 8) | b) - 0xb;
+        t1004 = *(int*)t1002;
+        t1006 = *(int*)((char*)t1002 + 4);
     }
-    if (strncmp(buf, "GIMEXARGB", 9) == 0)
-        gGimexArgbFlag = 1;
-    src->next_input_byte = p;
-    src->bytes_in_buffer = n;
-    if (rem > 0)
-        src->skip_input_data(cinfo, rem);
-    return 1;
+    t1006 = t1006 - 1;
+    int t1018 = ((int)(*(unsigned char*)t1004)) << 8;
+    t1004 = t1004 + 1;
+    if (t1006 == 0) {
+        if (((int)((int (__cdecl*)(int))(((int)(*(int*)((char*)t1002 + 12)))))((int)((int)(((int)cinfo))))) != 0) {
+            t1004 = *(int*)t1002;
+            t1006 = *(int*)((char*)t1002 + 4);
+        } else {
+            t1055 = 0;
+            return t1055;
+        }
+    }
+    t1018 = t1018 + ((int)(*(unsigned char*)t1004));
+    t1006 = t1006 - 1;
+    t1004 = t1004 + 1;
+    t1018 = t1018 - 2;
+    if (t1018 >= 9) {
+        int t1030 = 0;
+        do {
+            if (t1006 == 0) {
+                if (((int)((int (__cdecl*)(int))(((int)(*(int*)((char*)t1002 + 12)))))((int)((int)(((int)cinfo))))) != 0) {
+                    t1004 = *(int*)t1002;
+                    t1006 = *(int*)((char*)t1002 + 4);
+                } else {
+                    t1055 = 0;
+                    return t1055;
+                }
+            }
+            *(unsigned char*)((char*)(((int)((int)&v_l12))) + t1030) = (unsigned char)(((unsigned char)(*(unsigned char*)t1004)));
+            t1030 = t1030 + 1;
+            t1006 = t1006 - 1;
+            t1004 = t1004 + 1;
+        } while (t1030 < 9);
+        t1018 = t1018 - 9;
+    }
+    if (((int)((int (__cdecl*)(...))(*(int*)g_013cc4fc))(((int)((int)&v_l12)), (int)g_0141e738, 9)) == 0) {
+        *(int*)g_01650394 = 1;
+    }
+    *(int*)t1002 = t1004;
+    *(int*)((char*)t1002 + 4) = t1006;
+    if (t1018 <= 0) {
+        t1050 = 1;
+        return t1050;
+    }
+    ((void (__cdecl*)(int, int))(((int)(*(int*)((char*)(((int)(*(int*)((char*)cinfo + 20)))) + 16)))))((int)cinfo, t1018);
+    t1050 = 1;
+    return t1050;
 }
 
 // The marker reader's skip_input_data call is indirect.  The shim keeps the

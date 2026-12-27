@@ -978,10 +978,277 @@ __declspec(noinline) void __fastcall FUN_0066bf70(cViewContext_s0066bf70* self)
         t->AddAngle(self->mAngleDelta);
     }
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cIAppSystem; }
+namespace SP { SP::cIAppSystem * AppSystem(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s0066c0c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int);
+};
+struct il2c_vc1_s0066c0c0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s0066c0c0 {
+    virtual ~il2c_vc5_s0066c0c0();
+};
+struct il2c_vc6_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc11_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc12_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc13_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc14_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc15_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc16_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc17_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc18_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc19_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc20_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc21_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc22_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc23_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc24_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc25_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc26_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc27_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc28_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc29_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc30_s0066c0c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc31_s0066c0c0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_01400760[];
+extern "C" unsigned char g_01400770[];
+extern "C" unsigned char g_01400788[];
+extern "C" unsigned char g_01400794[];
+extern "C" unsigned char g_014007a4[];
+extern "C" void __cdecl FUN_00571db0(...);
+extern "C" int __cdecl FUN_0067dd00(...);
 // @ 0x0066c0c0
 void __fastcall FUN_0066c0c0(void* self)
-{ (void)self; }
+{
+    int t1002 = (int)self;
+    *(int*)t1002 = (int)g_014007a4;
+    *(int*)((char*)t1002 + 4) = (int)g_01400794;
+    *(int*)((char*)t1002 + 8) = (int)g_01400788;
+    *(int*)((char*)t1002 + 12) = (int)g_01400770;
+    *(int*)((char*)t1002 + 16) = (int)g_01400760;
+    if (*(unsigned char*)((char*)t1002 + 184) != 0) {
+        *(unsigned char*)((char*)t1002 + 184) = 0;
+        ((il2c_vc0_s0066c0c0*)(int)SP::AppSystem())->s16(0);
+    }
+    int t1012 = *(int*)((char*)t1002 + 188);
+    if (t1012 != 0) {
+        int t1014 = *(int*)((char*)t1002 + 200);
+        int t1015 = *(int*)((char*)t1002 + 196);
+        int t1016 = *(int*)((char*)t1002 + 192);
+        *(int*)((char*)t1002 + 188) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1012, (EA::Messaging::IHandler *)t1016, (unsigned int const *)t1015, (unsigned int)t1014, (int)((unsigned int)*(int*)((char*)t1002 + 204)));
+    }
+    int t1020 = *(int*)((char*)t1002 + 144);
+    if (t1020 != 0) {
+        ((il2c_vc1_s0066c0c0*)t1020)->s2();
+    }
+    int t1026 = *(int*)((char*)t1002 + 140);
+    if (t1026 != 0) {
+        ((il2c_vc2_s0066c0c0*)t1026)->s1();
+    }
+    int t1032 = *(int*)((char*)t1002 + 136);
+    if (t1032 != 0) {
+        ((il2c_vc3_s0066c0c0*)t1032)->s1();
+    }
+    int t1038 = *(int*)((char*)t1002 + 132);
+    if (t1038 != 0) {
+        ((il2c_vc4_s0066c0c0*)t1038)->s1();
+    }
+    int t1044 = *(int*)((char*)t1002 + 128);
+    if (t1044 != 0) {
+        int t1045 = *(int*)((char*)t1044 + 4);
+        *(int*)((char*)t1044 + 4) = (int)(t1045 + (-1));
+        if (t1045 + (-1) == 0) {
+            *(int*)((char*)t1044 + 4) = 1;
+            delete (il2c_vc5_s0066c0c0*)t1044;
+        }
+    }
+    int t1052 = *(int*)((char*)t1002 + 124);
+    if (t1052 != 0) {
+        ((il2c_vc6_s0066c0c0*)t1052)->s1();
+    }
+    int t1058 = *(int*)((char*)t1002 + 120);
+    if (t1058 != 0) {
+        ((il2c_vc7_s0066c0c0*)t1058)->s1();
+    }
+    int t1064 = *(int*)((char*)t1002 + 116);
+    if (t1064 != 0) {
+        ((il2c_vc8_s0066c0c0*)(t1064 + 16))->s1();
+    }
+    int t1071 = *(int*)((char*)t1002 + 112);
+    if (t1071 != 0) {
+        ((il2c_vc9_s0066c0c0*)t1071)->s1();
+    }
+    int t1077 = *(int*)((char*)t1002 + 108);
+    if (t1077 != 0) {
+        ((il2c_vc10_s0066c0c0*)t1077)->s1();
+    }
+    int t1083 = *(int*)((char*)t1002 + 104);
+    if (t1083 != 0) {
+        ((il2c_vc11_s0066c0c0*)t1083)->s1();
+    }
+    int t1089 = *(int*)((char*)t1002 + 100);
+    if (t1089 != 0) {
+        ((il2c_vc12_s0066c0c0*)t1089)->s1();
+    }
+    int t1095 = *(int*)((char*)t1002 + 96);
+    if (t1095 != 0) {
+        ((il2c_vc13_s0066c0c0*)t1095)->s1();
+    }
+    int t1101 = *(int*)((char*)t1002 + 92);
+    if (t1101 != 0) {
+        ((il2c_vc14_s0066c0c0*)t1101)->s1();
+    }
+    int t1107 = *(int*)((char*)t1002 + 88);
+    if (t1107 != 0) {
+        ((il2c_vc15_s0066c0c0*)t1107)->s1();
+    }
+    int t1113 = *(int*)((char*)t1002 + 84);
+    if (t1113 != 0) {
+        ((il2c_vc16_s0066c0c0*)t1113)->s1();
+    }
+    int t1119 = *(int*)((char*)t1002 + 80);
+    if (t1119 != 0) {
+        ((il2c_vc17_s0066c0c0*)t1119)->s1();
+    }
+    int t1125 = *(int*)((char*)t1002 + 76);
+    if (t1125 != 0) {
+        ((il2c_vc18_s0066c0c0*)t1125)->s1();
+    }
+    int t1131 = *(int*)((char*)t1002 + 72);
+    if (t1131 != 0) {
+        ((il2c_vc19_s0066c0c0*)t1131)->s1();
+    }
+    int t1137 = *(int*)((char*)t1002 + 68);
+    if (t1137 != 0) {
+        ((il2c_vc20_s0066c0c0*)t1137)->s1();
+    }
+    int t1143 = *(int*)((char*)t1002 + 64);
+    if (t1143 != 0) {
+        ((il2c_vc21_s0066c0c0*)t1143)->s1();
+    }
+    int t1149 = *(int*)((char*)t1002 + 60);
+    if (t1149 != 0) {
+        ((il2c_vc22_s0066c0c0*)t1149)->s1();
+    }
+    int t1155 = *(int*)((char*)t1002 + 56);
+    if (t1155 != 0) {
+        ((il2c_vc23_s0066c0c0*)t1155)->s1();
+    }
+    int t1161 = *(int*)((char*)t1002 + 52);
+    if (t1161 != 0) {
+        ((il2c_vc24_s0066c0c0*)t1161)->s1();
+    }
+    int t1167 = *(int*)((char*)t1002 + 48);
+    if (t1167 != 0) {
+        ((il2c_vc25_s0066c0c0*)t1167)->s1();
+    }
+    int t1173 = *(int*)((char*)t1002 + 44);
+    if (t1173 != 0) {
+        ((il2c_vc26_s0066c0c0*)t1173)->s1();
+    }
+    int t1179 = *(int*)((char*)t1002 + 40);
+    if (t1179 != 0) {
+        ((il2c_vc27_s0066c0c0*)t1179)->s1();
+    }
+    int t1185 = *(int*)((char*)t1002 + 36);
+    if (t1185 != 0) {
+        ((il2c_vc28_s0066c0c0*)t1185)->s1();
+    }
+    int t1191 = *(int*)((char*)t1002 + 32);
+    if (t1191 != 0) {
+        ((il2c_vc29_s0066c0c0*)t1191)->s1();
+    }
+    int t1197 = *(int*)((char*)t1002 + 28);
+    if (t1197 != 0) {
+        ((il2c_vc30_s0066c0c0*)t1197)->s1();
+    }
+    int t1203 = *(int*)((char*)t1002 + 24);
+    if (t1203 != 0) {
+        ((il2c_vc31_s0066c0c0*)t1203)->s2();
+    }
+    *(int*)((char*)t1002 + 16) = (int)g_013ec458;
+    *(int*)((char*)t1002 + 4) = (int)g_013eb394;
+    *(int*)t1002 = (int)g_013eb938;
+}
 
 // @ 0x0066c370
 void __fastcall FUN_0066c370(void* self)

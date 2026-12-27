@@ -2182,33 +2182,49 @@ int S::FUN_00b8f860()
   return 0x6d60a1cc;
 }
 
+struct il2c_sc3_s00b8f9b0 { int m0; int m1; int m2; };
+extern "C" unsigned char g_0156bd14[];
+extern "C" unsigned char g_0156bd18[];
+extern "C" unsigned char g_0156bd1c[];
+extern "C" unsigned char g_0156bd20[];
+extern "C" unsigned char g_0156bd24[];
+extern "C" unsigned char g_0156bd28[];
+extern "C" unsigned char g_0156bd2c[];
+extern "C" unsigned char g_0156bd30[];
+extern "C" unsigned char g_0156bd34[];
 // @ 0x00b8f9b0
 void S::FUN_00b8f9b0(int* out)
 {
-  cPlantCargoInfo* self = this;
-  const SP::cSpeciesProfile* p = self->mpProfile;
-  out[0] = 0;
-  out[1] = 0;
-  out[2] = 0;
-  if (p != 0) {
-    // SP::cSpeciesProfile declares a bool at +0x57c, but retail reads 4 bytes; offset stays until the header type is corrected to 4 bytes (maintainer).
-    int v = *(int*)((char*)p + 0x57c);
-    if (v == (int)0xb8669ec9) {
-      out[0] = *(int*)0x0156bd20;
-      out[1] = *(int*)0x0156bd24;
-      out[2] = *(int*)0x0156bd28;
-      return;
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a4 = (char*)out;
+    int t1002 = *(int*)(rp_self + 160);
+    *(int*)rp_a4 = 0;
+    *(int*)(rp_a4 + 4) = 0;
+    *(int*)(rp_a4 + 8) = 0;
+    int il2c_f1 = 0;
+    int il2c_f2 = 0;
+    if (t1002 != 0) {
+        int t1004 = *(int*)((char*)t1002 + 1404);
+        if (t1004 == (-1201234231)) {
+            il2c_f2 = 1;
+        }
+        if (il2c_f2 == 0) {
+            if (t1004 != (-1126744439)) {
+                if (t1004 == 924090689) {
+                    il2c_f1 = 1;
+                }
+            }
+        }
     }
-    if (v != (int)0xbcd73e89 && v == 0x37148141) {
-      out[0] = *(int*)0x0156bd14;
-      out[1] = *(int*)0x0156bd18;
-      out[2] = *(int*)0x0156bd1c;
-      return;
+    if (il2c_f2 == 0) {
+        if (il2c_f1 == 0) {
+            *(il2c_sc3_s00b8f9b0*)rp_a4 = *(il2c_sc3_s00b8f9b0*)g_0156bd2c;
+            return;
+        }
+        *(il2c_sc3_s00b8f9b0*)rp_a4 = *(il2c_sc3_s00b8f9b0*)g_0156bd14;
+        return;
     }
-  }
-  out[0] = *(int*)0x0156bd2c;
-  out[1] = *(int*)0x0156bd30;
-  out[2] = *(int*)0x0156bd34;
+    *(il2c_sc3_s00b8f9b0*)rp_a4 = *(il2c_sc3_s00b8f9b0*)g_0156bd20;
 }
 
 // @ 0x00b8fa40

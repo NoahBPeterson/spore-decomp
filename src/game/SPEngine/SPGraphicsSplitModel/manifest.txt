@@ -11,6 +11,7 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?c4@VCtor@@QAEPAU1@PBM@Z  00799c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?c0@VCtor16@@QAEPAU1@PAH@Z  00799cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079ac10@@YAPAHHH@Z  0079ac10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?destroy@SplitInner@@QAEXXZ  0079ac70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?DoRealloc@UShortVec@@QAEPAGHPBG0@Z  0079ae60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_007992e0@@YAPAHPAH00@Z  007992e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079fef0@@YIXPAX@Z  0079fef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

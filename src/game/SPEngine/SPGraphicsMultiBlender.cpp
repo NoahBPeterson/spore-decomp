@@ -628,22 +628,32 @@ void cMultiBlender::ResetAll() {
         CallInterpolatorReset(GetInterpolator(i));
 }
 
+struct il2c_gm0_s0075b440 { void m(float); };
+typedef void (il2c_gm0_s0075b440::*il2c_gp0_s0075b440)(float);
 // @ 0x0075b440
 int cMultiBlender::AddTimeAll(float delta) {
-    int count = mNumAnims;
-    for (int i = 0; i < count; ++i) {
-        bool* anim = mAnimating + i;
-        if (*anim) {
-            Interpolator* interp = GetInterpolator(i);
-            float curTime = interp->m_currentTime;
-            float duration = interp->m_currentAnimPtr->m_duration;
-            if (!mLooping && duration <= curTime + delta) {
-                delta = duration - curTime;
-                *anim = false;
+    int t1003 = (int)this;
+    int t1004 = mNumAnims;
+    int t1006 = 0;
+    if ((int)mNumAnims > 0) {
+        do {
+            int t1008 = t1006 + (int)mAnimating;
+            if (*(unsigned char*)((char*)t1006 + (int)mAnimating) != 0) {
+                int t1011 = (int)mInterpolatorStride * t1006;
+                float t1012 = *(float*)((char*)mInterpolators + ((int)((int)mInterpolatorStride * t1006)) + 32);
+                float t1015 = *(float*)((char*)(((int)(*(int*)((char*)(((int)((int)mInterpolators + ((int)((int)mInterpolatorStride * t1006))))) + 28)))) + 32);
+                if (mLooping == 0) {
+                    if ((t1012 + delta) >= t1015) {
+                        *(float*)&delta = (t1015 - t1012);
+                        *(unsigned char*)t1008 = 0;
+                    }
+                }
+                int t1021 = ((int)((int)mInterpolatorStride * t1006)) + (int)mInterpolators;
+                (((il2c_gm0_s0075b440*)t1021)->*(*(il2c_gp0_s0075b440*)&(*(int*)((char*)(((int)(*(int*)((char*)t1021 + 4))))))))(delta);
+                m_bufferValid = 0;
             }
-            ((ControllerFloatFn)interp->m_vTable->m_AddTime)(interp, delta);
-            m_bufferValid = 0;
-        }
+            t1006 = t1006 + 1;
+        } while (t1006 < t1004);
     }
     return 1;
 }

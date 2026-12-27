@@ -1741,32 +1741,41 @@ void Container::Shutdown()
         FUN_00678f70(lp);
     }
 }
+void __fastcall FUN_00678f70(char *);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x0067a120
 __declspec(noinline) void __fastcall FUN_0067a120(char* p)
 {
-    if (*(int*)(p + 0x18) == *(int*)(p + 0x28)) return;
-    do {
-        Elem local;
-        char* elem = *(char**)(p + 0x18);
-        local.CopyFrom((Elem*)elem);
-        int n = (int)elem + 0x134;
-        if (n == *(int*)(p + 0x20)) {
-            FUN_00678f70(elem);
-            if (*(int*)(p + 0x1c)) operator delete[](*(void**)(p + 0x1c));
-            int* q = (int*)(*(int*)(p + 0x24) + 4);
-            *(int**)(p + 0x24) = q;
-            int v = *q;
-            *(int*)(p + 0x1c) = v;
-            *(int*)(p + 0x20) = v + 0x4d0;
-            *(int*)(p + 0x18) = *(int*)(p + 0x1c);
-        } else {
-            *(int*)(p + 0x18) = n;
-            FUN_00678f70(elem);
-        }
-        ((Container*)p)->Process((Elem*)&local);
-        FUN_00678f70((char*)&local);
-    } while (*(int*)(p + 0x18) != *(int*)(p + 0x28));
+    int v_l308[77];
+    int t1002 = (int)p;
+    if (*(int*)((char*)t1002 + 24) != *(int*)((char*)t1002 + 40)) {
+        do {
+            ((Elem*)(((int)((int)&v_l308))))->CopyFrom((Elem *)(((int)(*(volatile int*)((char*)t1002 + 24)))));
+            int t1009 = *(int*)((char*)t1002 + 24);
+            int t1010 = t1009 + 308;
+            if (t1010 != *(int*)((char*)t1002 + 32)) {
+                *(int*)((char*)t1002 + 24) = t1010;
+                FUN_00678f70((char *)t1009);
+            } else {
+                FUN_00678f70((char *)t1009);
+                if (*(int*)((char*)t1002 + 28) != 0) {
+                    operator delete[]((void *)((unsigned int)*(int*)((char*)t1002 + 28)));
+                }
+                int t1022 = *(int*)((char*)t1002 + 36) + 4;
+                *(int*)((char*)t1002 + 36) = t1022;
+                _ReadWriteBarrier();
+                int t1023 = *(int*)(char*)t1022;
+                *(int*)((char*)t1002 + 28) = t1023;
+                *(int*)((char*)t1002 + 32) = t1023 + 1232;
+                _ReadWriteBarrier();
+                *(int*)((char*)t1002 + 24) = (int)(((int)(*(volatile int*)((char*)t1002 + 28))));
+            }
+            ((Container*)t1002)->Process((Elem *)((unsigned int)&v_l308));
+            FUN_00678f70((char *)((int)&v_l308));
+        } while (*(int*)((char*)t1002 + 24) != *(int*)((char*)t1002 + 40));
+    }
 }
 
 // @ 0x0067a1b0

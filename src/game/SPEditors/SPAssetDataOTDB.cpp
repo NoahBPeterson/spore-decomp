@@ -36,93 +36,98 @@ struct cSPAssetDataOTDB : cSPAssetData {
 };
 // ---- items of slice s006414e0 end
 
+struct il2c_vc0_s00641500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
 // @ 0x00641500
 ResourceKey* cSPAssetDataOTDB::GetThumbnailBackdrop(ResourceKey* out)
 {
-    out->instanceID = 0;
-    out->typeID = 0x2f7d0004;
-    out->groupID = 0xca14de92;
-    switch (GetAssetType()) {
-    case 0x2090a11b:
-        out->instanceID = 0x14585a1f;
-        break;
-    case 0x1f2a25b6:
-        out->instanceID = 0x71981adc;
-        break;
-    case 0x1a4e0708:
-        out->instanceID = 0x188ebff2;
-        break;
-    case 0x2a5147a9:
-        out->instanceID = 0x062b8bc1;
-        break;
-    case 0x37148141:
-        out->instanceID = 0xda273036;
-        break;
-    case 0x372e2c04:
-        out->instanceID = 0x3f185edb;
-        break;
-    case 0x4178b8e8:
-        out->instanceID = 0x5983fbdf;
-        break;
-    case 0x449c040f:
-        out->instanceID = 0xe4d0e7f3;
-        break;
-    case 0x441cd3e6:
-        out->instanceID = 0xe7792790;
-        break;
-    case 0x47c10953:
-        out->instanceID = 0x62e861d9;
-        break;
-    case 0x4e3f7777:
-    case 0xbdd15f3d:
-        out->instanceID = 0x8c1f0aa3;
-        break;
-    case 0x65672ade:
-        out->instanceID = 0x89b74761;
-        break;
-    case 0x72c49181:
-        out->instanceID = 0xd1376095;
-        break;
-    case 0xbc1041e6:
-        out->instanceID = 0xa0cc166e;
-        break;
-    case 0x8f963dcb:
-        out->instanceID = 0xc2d3ce6f;
-        break;
-    case 0x98e03c0d:
-        out->instanceID = 0x7609745a;
-        break;
-    case 0x99e92f05:
-        out->instanceID = 0xb390f699;
-        break;
-    case 0x9ad7d4aa:
-        out->instanceID = 0xb6dc61a6;
-        break;
-    case 0x9ea3031a:
-        out->instanceID = 0xe04dd8b1;
-        break;
-    case 0xb8669ec9:
-        out->instanceID = 0x9fe7f178;
-        break;
-    case 0x7d433fad:
-    case 0xc0b74287:
-        out->instanceID = 0x6920384d;
-        break;
-    case 0xbcd73e89:
-        out->instanceID = 0xf56244d2;
-        break;
-    case 0xc15695da:
-        out->instanceID = 0xf6eb7174;
-        break;
-    case 0xccc35c46:
-        out->instanceID = 0xdc1b3879;
-        break;
-    case 0xdfad9f51:
-        out->instanceID = 0xb49e7fb2;
-        break;
-    case 0xf670aa43:
-        out->instanceID = 0xf5f1b0d7;
-        break;
+    char* __restrict rp_a4 = (char*)out;
+    *(int*)rp_a4 = 0;
+    *(int*)(rp_a4 + 4) = 796721156;
+    *(int*)(rp_a4 + 8) = (int)((-904601966));
+    switch ((unsigned int)(((int)((il2c_vc0_s00641500*)this)->s9()))) {
+      case 546349339:
+        *(int*)rp_a4 = 341334559;
+        return (ResourceKey*)out;
+      case 522855862:
+        *(int*)rp_a4 = 1905793756;
+        return (ResourceKey*)out;
+      case 441321224:
+        *(int*)rp_a4 = 412008434;
+        return (ResourceKey*)out;
+      case 709969833:
+        *(int*)rp_a4 = 103517121;
+        return (ResourceKey*)out;
+      case 925772804:
+        *(int*)rp_a4 = 1058561755;
+        return (ResourceKey*)out;
+      case 924090689:
+        *(int*)rp_a4 = (int)((-634965962));
+        return (ResourceKey*)out;
+      case 1098430696:
+        *(int*)rp_a4 = 1501821919;
+        return (ResourceKey*)out;
+      case 1151075343:
+        *(int*)rp_a4 = (int)((-456071181));
+        return (ResourceKey*)out;
+      case 1142739942:
+        *(int*)rp_a4 = (int)((-411490416));
+        return (ResourceKey*)out;
+      case 1203833171:
+        *(int*)rp_a4 = 1659396569;
+        return (ResourceKey*)out;
+      case 1701259998:
+        *(int*)rp_a4 = (int)((-1984477343));
+        return (ResourceKey*)out;
+      case 1925484929:
+        *(int*)rp_a4 = (int)((-784899947));
+        return (ResourceKey*)out;
+      case -1885979189:
+        *(int*)rp_a4 = (int)((-1026306449));
+        return (ResourceKey*)out;
+      case -1730135027:
+        *(int*)rp_a4 = 1980331098;
+        return (ResourceKey*)out;
+      case -1712771323:
+        *(int*)rp_a4 = (int)((-1282345319));
+        return (ResourceKey*)out;
+      case -1697131350:
+        *(int*)rp_a4 = (int)((-1227071066));
+        return (ResourceKey*)out;
+      case -1201234231:
+        *(int*)rp_a4 = (int)((-1612189320));
+        return (ResourceKey*)out;
+      case -1633484006:
+        *(int*)rp_a4 = (int)((-531769167));
+        return (ResourceKey*)out;
+      case -1139785242:
+        *(int*)rp_a4 = (int)((-1597237650));
+        return (ResourceKey*)out;
+      case -1061731705:
+      case 2101559213:
+        *(int*)rp_a4 = 1763719245;
+        return (ResourceKey*)out;
+      case -1110352067:
+      case 1312782199:
+        *(int*)rp_a4 = (int)((-1944122717));
+        return (ResourceKey*)out;
+      case -1126744439:
+        *(int*)rp_a4 = (int)((-178109230));
+        return (ResourceKey*)out;
+      case -1051290150:
+        *(int*)rp_a4 = (int)((-152342156));
+        return (ResourceKey*)out;
+      case -160388541:
+        *(int*)rp_a4 = (int)((-168709929));
+        return (ResourceKey*)out;
+      case -542269615:
+        *(int*)rp_a4 = (int)((-1264681038));
+        return (ResourceKey*)out;
+      case -859612090:
+        *(int*)rp_a4 = (int)((-602195847));
     }
-    return out;
+    return (ResourceKey*)out;
 }

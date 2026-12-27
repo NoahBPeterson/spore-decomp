@@ -1284,21 +1284,44 @@ void AssetView_fa20::OnLeftMouseDown(const EA::UTFWin::Message& m)
     }
 }
 
+struct il2c_vc0_s00658e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(float, float);
+};
+struct il2c_vc1_s00658e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_Vf_s00658e00 { float x, y, z; };
 // @ 0x00658e00
 void AssetViewS68::SetPos(float x, float y, char snap)
 {
-    char* s = (char*)this;
-    *(float*)(s + 0xc) = x;
-    *(float*)(s + 0x10) = y;
-    void* w = *(void**)(s + 0x28);
-    if (w && !snap) {
-        (*(void(__thiscall**)(void*, float, float))((char*)*(void**)w + 0x64))(w, x, y);
+    il2c_Vf_s00658e00 il2c_v0;
+    int t1004 = *(int*)((char*)this + 40);
+    *(float*)((char*)this + 12) = (float)(float)x;
+    *(float*)((char*)this + 16) = (float)(float)y;
+    if (t1004 != 0) {
+        if (snap == 0) {
+            ((il2c_vc0_s00658e00*)t1004)->s25((float)((float)x), (float)((float)y));
+        }
     }
-    w = *(void**)(s + 0x28);
-    if (w) {
-        float* p = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)w + 0x34))(w);
-        if (p[0] != *(float*)(s + 0xc) || p[1] != *(float*)(s + 0x10))
-            ((cSPUIAssetView*)s)->Show();
+    int t1011 = *(int*)((char*)this + 40);
+    if (t1011 != 0) {
+        int t1014 = (int)((il2c_vc1_s00658e00*)t1011)->s13();
+        il2c_v0.x = (float)(*(float*)t1014);
+        il2c_v0.y = (float)(*(float*)((char*)t1014 + 4));
+        if (!(il2c_v0.x != *(float*)((char*)this + 12))) {
+            if (il2c_v0.y == *(float*)((char*)this + 16)) {
+                return;
+            }
+        }
+        ((cSPUIAssetView*)this)->Show();
     }
 }
 

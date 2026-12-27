@@ -2191,46 +2191,129 @@ void cFeedManager::OnPoll(void* pFeed)
   LeaveCriticalSection((char*)this + 0x48);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19(int, int, int, int);
+};
+struct il2c_vc2_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct il2c_vc3_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc4_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc5_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+};
+struct il2c_vc6_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc7_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc8_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc9_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+};
+struct il2c_vc10_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc11_s0061f530 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_0152072c[];
+extern "C" unsigned char g_015f5888[];
 // @ 0x0061f530
 bool cFeedManager::Pump(void* pA)
 {
-  void* sub = *(void**)((char*)pA + 8);
-  if (sub == 0) return false;
-  void* data = ((void*(__thiscall*)(void*, uint32_t))Vt(sub)[3])(sub, 0x5f8fd2c);
-  if (data == 0) return false;
-
-  if (mpStream == 0) {
-    HeaderHandler();
-  } else {
-    if (((FBool_VIIII)Vt(mpStream)[19])(mpStream, 2, 3, 1, 0)) {
-      bool b = ((FBool_VII)Vt(mpStream)[10])(mpStream, 0, 2);
-      void* stream = mpStream;
-      if (!b) {
-        if (stream) { mpStream = 0; RefRelease(stream); }
-        if (mpOut)   { void* p = mpOut; mpOut = 0; RefRelease(p); }
-      } else {
-        uint32_t extra = (*(uint8_t*)((char*)data + 0x30) & 0x30)
-                             ? *(uint32_t*)((char*)data + 0x24) : 0x10u;
-        int size = ((FInt_V)Vt(stream)[7])(stream);   // +0x1c
-        if ((uint32_t)(size + extra + 0x60) > mLimit) {
-          ((FBool_VPV)Vt(mpOut)[14])(mpOut, "<events>", 0);  // +0x38
-          ((FInt_V)Vt(mpStream)[6])(mpStream);               // +0x18
-          HeaderHandler();
+    int t1030;
+    int t1032, t1080;
+    int t1006 = *(int*)((char*)pA + 8);
+    int t1007 = 0;
+    if (t1006 != t1007) {
+        int t1010 = (int)((il2c_vc0_s0061f530*)t1006)->s3(100203820);
+        if (t1010 != t1007) {
+            int t1014 = *(int*)&mpStream;
+            if (t1014 == t1007) {
+                ((SP::Pollen::HeaderHandler_s0061_e250*)this)->Invoke();
+            } else {
+                if ((unsigned char)(((int)((il2c_vc1_s0061f530*)t1014)->s19(2, 3, 1, t1007))) != 0) {
+                    if ((unsigned char)(((int)((il2c_vc2_s0061f530*)(*(int*)&mpStream))->s10(t1007, 2))) != 0) {
+                        t1030 = *(int*)&mpStream;
+                        if ((unsigned char)(*(unsigned char*)((char*)t1010 + 48) & 48) != 0) {
+                            t1032 = *(int*)((char*)t1010 + 36);
+                        } else {
+                            t1032 = 16;
+                        }
+                        _ReadWriteBarrier();
+                        if ((unsigned int)((((int)((il2c_vc3_s0061f530*)t1030)->s7()) + t1032) + 96) > mLimit) {
+                            ((il2c_vc4_s0061f530*)(*(int*)&mpOut))->s14((int)(*(int*)g_0152072c), (unsigned short)(*(unsigned short*)g_015f5888));
+                            ((il2c_vc5_s0061f530*)(*(int*)&mpStream))->s6();
+                            ((SP::Pollen::HeaderHandler_s0061_e250*)this)->Invoke();
+                        }
+                    } else {
+                        t1030 = *(int*)&mpStream;
+                        if (t1030 != t1007) {
+                            *(int*)&mpStream = t1007;
+                            ((il2c_vc6_s0061f530*)t1030)->s2();
+                        }
+                        int t1063 = *(int*)&mpOut;
+                        if (t1063 != t1007) {
+                            *(int*)&mpOut = t1007;
+                            ((il2c_vc7_s0061f530*)t1063)->s2();
+                        }
+                    }
+                }
+            }
+            if ((int)mpStream != t1007) {
+                int t1069 = *(int*)&mpOut;
+                if (t1069 != t1007) {
+                    if (((int)((il2c_vc8_s0061f530*)t1069)->s5()) == 0) {
+                        int t1075 = *(int*)&mpOut;
+                        if ((unsigned char)(((int)((cEventDisplay*)t1010)->Show((IEventSink *)t1075))) != 0) {
+                            t1080 = *(int*)&mpStream;
+                            ((il2c_vc9_s0061f530*)t1080)->s6();
+                            return true;
+                        }
+                        t1080 = *(int*)&mpStream;
+                        if (t1080 != t1007) {
+                            *(int*)&mpStream = t1007;
+                            ((il2c_vc10_s0061f530*)t1080)->s2();
+                        }
+                        int t1095 = *(int*)&mpOut;
+                        if (t1095 != t1007) {
+                            *(int*)&mpOut = t1007;
+                            ((il2c_vc11_s0061f530*)t1095)->s2();
+                        }
+                    }
+                }
+            }
         }
-      }
     }
-  }
-  if (mpStream != 0 && mpOut != 0) {
-    if (((FInt_V)Vt(mpOut)[5])(mpOut) == 0) {   // +0x14
-      if (((cEventDisplay*)data)->Show((IEventSink*)mpOut)) {
-        ((FInt_V)Vt(mpStream)[6])(mpStream);    // +0x18
-        return true;
-      }
-      { void* p = mpStream; if (p) { mpStream = 0; RefRelease(p); } }
-      { void* p = mpOut;    if (p) { mpOut = 0;    RefRelease(p); } }
-    }
-  }
-  return false;
+    return false;
 }
 
 // @ 0x0061f670
