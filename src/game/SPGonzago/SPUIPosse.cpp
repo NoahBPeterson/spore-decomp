@@ -27,7 +27,7 @@ extern "C" char g_1480de4[];
 extern "C" char g_1480df4[];
 extern "C" char g_1480e10[];
 extern "C" char sPosseUIProperties[];  // 0x015a5524
-extern "C" char g_16ac2c8[];
+extern "C" char gPosseItemInitScaleSound[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -851,7 +851,7 @@ struct EaVec8 {
     void* grow(size_t n, void* first, void* last);            // 0x00e25ee0
 };
 extern "C" { char     DAT_01654c02; }              // 0x01654c02  game-mode tag compared by pointer
-float    gMinWindowHeight;             // 0x016ac288  minimum window height
+float    gPosseBarMinSelectAllButtonWidth;             // 0x016ac288  minimum window height
 extern "C" void* TribeModeStrategy() throw(...);      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
@@ -4017,9 +4017,9 @@ void cPosseItem15::update_control_values(char force)
 struct UIWindowInterface;
 void SetWindowScaleXY(UIWindowInterface* w, float x, float y);   // 0x00808190
 extern "C" int g_1440aec;            // 0x01440aec  offset from a child list's node to its window
-extern "C" float g_16ac298;          // the pulse's largest scale
-extern "C" float g_16ac2a8;          // the pulse's length in seconds
-extern "C" float g_16ac2b8;          // the pulse's frequency
+extern "C" float gPosseItemInitScaleStartScale;          // the pulse's largest scale
+extern "C" float gPosseItemInitScaleTime;          // the pulse's length in seconds
+extern "C" float gPosseItemInitScaleFrequency;          // the pulse's frequency
 struct PosseItemContext {
     char mPad00[0x10];
     EA::UTFWin::IWindow* mpRootWindow;   // +0x10
@@ -4130,9 +4130,9 @@ bool cSPUIPosseItem_s00e2_1880::OnTick(EA::UTFWin::IWindow* window)
     if (mPulseStart > 0.0f) {
         const float scale = ((PosseLayout*)mpField9c)->GetItemScale();
         const float elapsed = SPUIHelpers::GetElapsedSeconds() - mPulseStart;
-        const float t = elapsed / g_16ac2a8;
+        const float t = elapsed / gPosseItemInitScaleTime;
         if (t <= 1.0f) {
-            const float pulse = scale + (g_16ac298 - scale) * CosineWave(elapsed, g_16ac2b8) * (1.0f - t) * 0.5f + 0.001f;
+            const float pulse = scale + (gPosseItemInitScaleStartScale - scale) * CosineWave(elapsed, gPosseItemInitScaleFrequency) * (1.0f - t) * 0.5f + 0.001f;
             SetWindowScaleXY((UIWindowInterface*)mpField13c, pulse, pulse);
         } else if (t < 2.0f) {
             SetWindowScaleXY((UIWindowInterface*)mpField13c, scale, scale);
@@ -4261,7 +4261,7 @@ void cSPUIPosse::UpdateCaption()
     if (w1 == 0 || w2 == 0)
         return;
 
-    float textH = gMinWindowHeight;
+    float textH = gPosseBarMinSelectAllButtonWidth;
     if ((int)(((char*)mp1fc - (char*)mp1f8) >> 1) != 0) {
         void* o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
         ((void(__thiscall*)(void*, void*)) (*(void***)o)[0x80 / 4])(o, mp1f8);
@@ -4311,8 +4311,8 @@ void cSPUIPosse::UpdateCaption()
         ((void(__thiscall*)(void*, float*, float*)) (*(void***)b3)[0x58 / 4])(b3, &qa, &qb);
 
         f12 = ((f12 + rowH) + on) + qc;
-        if (f12 < gMinWindowHeight)
-            f12 = gMinWindowHeight;
+        if (f12 < gPosseBarMinSelectAllButtonWidth)
+            f12 = gPosseBarMinSelectAllButtonWidth;
 
         float hh = textH - (f12 - (on2 - textH));
         ((void(__thiscall*)(void*, float, float)) (*(void***)w3)[0x70 / 4])(w3, hh, on2);
@@ -5001,7 +5001,7 @@ u8 cSPUIPosseItemTribeBaby::init(cSPUIPosse_s00e2_7310* posse)
         void* sys = GetSystemAT();
         u32 r = sys != 0 ? ((u32 (__thiscall*)(void*))VT(sys)[0x20 / 4])(sys) : 0;
 
-        RecordEvent2(*(u32*)g_16ac2c8, r);
+        RecordEvent2(*(u32*)gPosseItemInitScaleSound, r);
         mBlinkerStart = SPUIHelpers::GetElapsedSeconds();
         return 1;
     }
@@ -5334,4 +5334,4 @@ float Simulator::cBuilding::GetCost()
 
 // globals this file uses, with the values the game starts with
 extern "C" char sPosseUIProperties[8] = { 0, 0, 0, 0, -1, -1, -1, -1 };  // 0x015a5524
-extern "C" { char g_16ac2c8[80]; }  // 0x016ac2c8
+extern "C" { char gPosseItemInitScaleSound[80]; }  // 0x016ac2c8

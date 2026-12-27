@@ -134,7 +134,7 @@ struct FeedImageDrawable {
 // the classes that define the methods the local views below call (each defined in the file named by its marker address)
 namespace s00f3b0c0 { struct CardLayout { void FUN_00f3bcc0(int); void FUN_00f3bce0(int, const SpeciesKey_s00f3b0c0&); bool f3b950(); int FUN_00f3b920(); int FUN_00f3bf70(); int FUN_00f3bfa0(int); }; }
 namespace s00f3cf10 { struct cSec3 { void FUN_00f3d8c0(char); void* FUN_00f3d780(int); }; }
-namespace s00f3de30 { struct cX { void FUN_00f3e810(int); void* FUN_00f3e8a0(int); float FUN_00f3e910(); }; }
+namespace s00f3de30 { struct cX { void FUN_00f3e810(int); void* FUN_00f3e8a0(int); float GetComplexity(); }; }
 namespace s00f3c060 { struct TutorialManager { unsigned int GetGoalCount(unsigned int); }; }
 namespace ns_f3fd90 { struct C { unsigned char FUN_00f40370(); int FUN_00f40ae0(void*); }; }
 namespace ns_f41cf0 { struct ScenarioObj { void Release2(void*); }; }
@@ -1971,13 +1971,13 @@ template <class T> struct SyncRef01 {             // AddRef slot0 / Release slot
 struct SyncSim {
     char pad[0xd0];
     void* mpData;                                                     // +0xd0
-    float FUN_00f3e910();                                             // 0x00f3e910
+    float GetComplexity();                                             // 0x00f3e910
     char  FUN_00f41270(int* mode);                                    // 0x00f41270
     char  FUN_00f3b920();                                             // 0x00f3b920
     void  FUN_00f44dd0();                                             // 0x00f44dd0
     void* FUN_00f3d780(void* key);                                    // 0x00f3d780
 };
-struct SyncClock { float FUN_00f325b0(); };                           // 0x00f325b0
+struct SyncClock { float GetTerraformComplexity(); };                           // 0x00f325b0
 struct SyncApp {
     char pad00[0x18];
     SyncClock* mpClock;                                               // +0x18
@@ -6927,11 +6927,11 @@ inline void C_00ed0030_s00ed6540::FUN_00ed0030(unsigned int a) { Update(a); }
 struct C_00ed59e0_s00ed6540 { void FUN_00ed59e0(unsigned int); };
 struct C_00ee3f20_s00ed6540 : cPage { void FUN_00ee3f20(unsigned int); };
 inline void C_00ee3f20_s00ed6540::FUN_00ee3f20(unsigned int a) { F3F20(a); }
-struct C_00f325b0_s00ed6540 { double FUN_00f325b0(); };
+struct C_00f325b0_s00ed6540 { double GetTerraformComplexity(); };
 struct CardLayout : s00f3b0c0::CardLayout { int FUN_00f3b920(); };
 inline int CardLayout::FUN_00f3b920() { return s00f3b0c0::CardLayout::FUN_00f3b920(); }
-struct C_00f3e910_s00ed6540 : s00f3de30::cX { double FUN_00f3e910(); };
-inline double C_00f3e910_s00ed6540::FUN_00f3e910() { return s00f3de30::cX::FUN_00f3e910(); }
+struct C_00f3e910_s00ed6540 : s00f3de30::cX { double GetComplexity(); };
+inline double C_00f3e910_s00ed6540::GetComplexity() { return s00f3de30::cX::GetComplexity(); }
 struct C_00f41270_s00ed6540 { int FUN_00f41270(unsigned int); };
 
 // @ 0x00ed6540
@@ -7006,7 +7006,7 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
     }
     if ((int)*(int*)((char*)(t1005) + 48) != 0) {
         t1018 = t1008;
-        t9 = (double)((C_00f3e910_s00ed6540*)(t1018))->FUN_00f3e910();
+        t9 = (double)((C_00f3e910_s00ed6540*)(t1018))->GetComplexity();
         t1022 = (*(int*)((char*)(t1005) + 48));
         ((C_005a7410_s00ed6540*)(t1022))->SetComplexityMeterPercentage((float)((t9)));
         t1026 = (*(int*)((char*)(t1005) + 48));
@@ -7015,7 +7015,7 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
     if ((int)*(int*)((char*)(t1005) + 52) != 0) {
         t1030 = (int)((*(int*)((unsigned char*)&gpGlobalUI)));
         t1031 = (*(int*)((char*)(t1030) + 24));
-        t17 = (double)((C_00f325b0_s00ed6540*)(t1031))->FUN_00f325b0();
+        t17 = (double)((C_00f325b0_s00ed6540*)(t1031))->GetTerraformComplexity();
         t1035 = (*(int*)((char*)(t1005) + 52));
         ((C_005a7410_s00ed6540*)(t1035))->SetComplexityMeterPercentage((float)((t17)));
         t1039 = (*(int*)((char*)(t1005) + 52));

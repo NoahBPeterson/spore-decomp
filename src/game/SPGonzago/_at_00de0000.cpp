@@ -965,7 +965,7 @@ extern "C" float __fastcall FUN_00dde5c0(void* self, int);                      
 extern "C" void  __fastcall FUN_00df6db0(void* self, int, int state);               // 0xdf6db0  cGameUIData::SetUIState
 uint8_t g_CBEnabled = 0;      // 0x16a1348
 uint8_t g_CBIndex = 0;        // 0x16a0fa8
-extern float    g_fAbsThreshold;  // 0x16a0f68
+extern float    gGalaxySpinEffectThreshold;  // 0x16a0f68
 uint8_t g_bSomeFlag = 0;      // 0x16a0e78
 static const float kfMsScale = 1000.0f;   // 0x13ec5b4
 static const float kfHalf    = 0.5f;      // 0x1471064
@@ -2090,11 +2090,11 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         void* p;
         if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
             p = self->mp170;
-            if (p && g_fAbsThreshold < av && !VCallC(p, 4))  // vt +0x10
+            if (p && gGalaxySpinEffectThreshold < av && !VCallC(p, 4))  // vt +0x10
                 VCall1(p, 2, 0);                            // vt +0x08(0)
         } else {
             p = self->mp16c;
-            if (p && g_fAbsThreshold < av && !VCallC(p, 4))
+            if (p && gGalaxySpinEffectThreshold < av && !VCallC(p, 4))
                 VCall1(p, 2, 0);
         }
     }
@@ -2149,4 +2149,4 @@ mode_target:
 
 // Globals this file owns
 unsigned char DAT_016a0e18;   // 0x016a0e18
-float g_fAbsThreshold;   // 0x016a0f68
+float gGalaxySpinEffectThreshold;   // 0x016a0f68

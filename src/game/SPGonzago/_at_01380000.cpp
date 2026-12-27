@@ -493,7 +493,7 @@ extern "C" unsigned char g_01481da0[];   // 0x01481da0, the tweak's vtable
 extern "C" unsigned char g_016c7a2c[];   // 0x016c7a2c
 extern "C" unsigned char g_016c7a30[];   // 0x016c7a30
 extern "C" unsigned char g_016c7a34[];   // 0x016c7a34
-extern "C" unsigned char g_016c7a38[];   // 0x016c7a38
+extern int gDefaultOfflineSporePoints;   // 0x016c7a38
 extern "C" void g_013c8ca0();            // 0x013c8ca0, the atexit callback
 
 // @ 0x01388fa0
@@ -505,7 +505,7 @@ extern "C" void __cdecl FUN_01388fa0(void)
     *(int*)g_016c7a34 = head;
     Simulator::g_myCaptainLevelsHead = (Simulator::MyCaptainLevels*)g_016c7a2c;
     *(int*)g_016c7a2c = (int)g_01481da0;
-    *(int*)g_016c7a38 = 0;
+    gDefaultOfflineSporePoints = 0;
     atexit(g_013c8ca0);
 }
 
@@ -968,19 +968,19 @@ extern "C" unsigned char g_015b0534[];         // 0x015b0534
 extern "C" unsigned char g_016c8948[];         // 0x016c8948
 extern "C" unsigned char g_016c894c[];         // 0x016c894c
 extern "C" unsigned char g_016c8950[];         // 0x016c8950
-extern "C" unsigned char g_016c8954[];         // 0x016c8954
+extern int gMinNumEyesShortAwareness;         // 0x016c8954
 extern "C" void g_013c9820();                  // 0x013c9820, the atexit callback
 extern "C" char gMinNumEyesMediumAwarenessName[];                  // 0x0148d534, the tweak's name string
 extern "C" unsigned char g_016c8958[];         // 0x016c8958
 extern "C" unsigned char g_016c895c[];         // 0x016c895c
 extern "C" unsigned char g_016c8960[];         // 0x016c8960
-extern "C" unsigned char g_016c8964[];         // 0x016c8964
+extern int gMinNumEyesMediumAwareness;         // 0x016c8964
 extern "C" void g_013c9830();                  // 0x013c9830, the atexit callback
 extern "C" char gMinNumEyesLongAwarenessName[];                  // 0x0148d550, the tweak's name string
 extern "C" unsigned char g_016c8968[];         // 0x016c8968
 extern "C" unsigned char g_016c896c[];         // 0x016c896c
 extern "C" unsigned char g_016c8970[];         // 0x016c8970
-extern "C" unsigned char g_016c8974[];         // 0x016c8974
+extern int gMinNumEyesLongAwareness;         // 0x016c8974
 extern "C" void g_013c9840();                  // 0x013c9840, the atexit callback
 
 // @ 0x0138df30
@@ -997,7 +997,7 @@ extern "C" void __cdecl FUN_0138e430(void)
     *(int*)g_016c8950 = head;
     *(int*)g_015b0534 = (int)g_016c8948;
     *(int*)g_016c8948 = (int)g_01481da0;
-    *(int*)g_016c8954 = 1;
+    gMinNumEyesShortAwareness = 1;
     atexit(g_013c9820);
 }
 
@@ -1010,7 +1010,7 @@ extern "C" void __cdecl FUN_0138e480(void)
     *(int*)g_016c8960 = head;
     *(int*)g_015b0534 = (int)g_016c8958;
     *(int*)g_016c8958 = (int)g_01481da0;
-    *(int*)g_016c8964 = 3;
+    gMinNumEyesMediumAwareness = 3;
     atexit(g_013c9830);
 }
 
@@ -1023,7 +1023,7 @@ extern "C" void __cdecl FUN_0138e4d0(void)
     *(int*)g_016c8970 = head;
     *(int*)g_015b0534 = (int)g_016c8968;
     *(int*)g_016c8968 = (int)g_01481da0;
-    *(int*)g_016c8974 = 7;
+    gMinNumEyesLongAwareness = 7;
     atexit(g_013c9840);
 }
 
@@ -1064,7 +1064,7 @@ extern "C" unsigned int gScenarioEditModeBehaviorChatterId = 0;   // 0x016c77ec
 extern "C" unsigned char g_016c7a2c[4] = {0};   // 0x016c7a2c
 extern "C" unsigned char g_016c7a30[4] = {0};   // 0x016c7a30
 extern "C" unsigned char g_016c7a34[4] = {0};   // 0x016c7a34
-extern "C" unsigned char g_016c7a38[4] = {0};   // 0x016c7a38
+int gDefaultOfflineSporePoints;   // 0x016c7a38
 extern "C" unsigned int g_016c7a58 = 0;   // 0x016c7a58
 extern "C" unsigned int g_016c7a68 = 0;   // 0x016c7a68
 extern "C" unsigned int g_016c7a6c = 0;   // 0x016c7a6c
@@ -1096,7 +1096,7 @@ extern "C" unsigned int g_016c83cc = 0;   // 0x016c83cc
 extern "C" unsigned int g_016c83d8 = 0;   // 0x016c83d8
 extern "C" unsigned int g_016c8404 = 0;   // 0x016c8404
 extern "C" unsigned int g_016c8408 = 0;   // 0x016c8408
-extern "C" unsigned char g_016c8954[4] = {0};   // 0x016c8954
-extern "C" unsigned char g_016c8964[4] = {0};   // 0x016c8964
-extern "C" unsigned char g_016c8974[4] = {0};   // 0x016c8974
+int gMinNumEyesShortAwareness;   // 0x016c8954
+int gMinNumEyesMediumAwareness;   // 0x016c8964
+int gMinNumEyesLongAwareness;   // 0x016c8974
 extern "C" unsigned char g_015b0534[4] = {0};   // 0x015b0534, head of the tweak list

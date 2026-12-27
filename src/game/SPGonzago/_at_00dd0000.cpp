@@ -463,7 +463,7 @@ extern "C" double __cdecl acos(double);                          // 0x011e08c8
 extern "C" void __cdecl Start3dSoundByName(unsigned int soundId, unsigned int objectId,
                                            float x, float y, float z);
 char  gbTimerElapsed;                                           // set once the stopwatch has run past its coefficient
-float g_16a1078 = 0.0f;                                          // 0x016a1078
+float gUFOScaleInterval = 0.0f;                                          // 0x016a1078
 float g_15a2cec = 200.0f;                                          // 0x015a2cec
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
@@ -555,8 +555,8 @@ struct Swarm {
 
 // ---- items of slice s00dda3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
-extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
-extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
+extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, gNebulaPlanetGravity;
+extern float gMinPlanetScaleInScenarioNebula, gMaxPlanetScaleInScenarioNebula, gNebulaPlanetMaxAngularSpeed, gNebulaPlanetMinAngularSpeed;
 float DAT_016a0b28[9];
 namespace SP {  }                            // 0x0067dd50
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
@@ -669,9 +669,7 @@ float g_angle = 1.5707964f;                                                  // 
 float g_maxAngle = 0.0f;                                               // 0x016a0b58
 Vector3 g_v0b0c;                                                          // 0x016a0b0c
 Vector3 g_v0ba4;                                                          // 0x016a0ba4
-float g_scaleLo = 0.0f, g_scaleHi = 0.0f;                              // 0x016a0fe8 / 0x016a0fd8
-float g_dHi = 0.0f, g_dLo = 0.0f;                                      // 0x016a1028 / 0x016a1018
-float g_z = 0.0f;                                                      // 0x016a1038
+float gNebulaPlanetVelocity = 0.0f;                                                      // 0x016a1038
 float g_maxE0 = 20.0f;                                                  // 0x013eecd8
 char g_boidGlobal = 0;                                                  // 0x016a0c00
 extern const float k_range50 = 50.0f;                                          // 0x0147d244
@@ -2168,7 +2166,7 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
     float t = 1.0f - dist / sqrtf((az * az + ay * ay) + ax * ax);
 
     if (b->mFC != 0) {
-        float f3 = g_16a1078;
+        float f3 = gUFOScaleInterval;
         if (b->mD6 != b->mD7) {
             f3 = 0.05f;
         }
@@ -2291,12 +2289,12 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     Vec4* q = FUN_00dd91b0((const Vec3*)&g_v0ba4, &axisDir, &out);
     b->mM48[0] = *q;
 
-    if (g_16a1078 > t) {
-        b->m98 = t / g_16a1078;
+    if (gUFOScaleInterval > t) {
+        b->m98 = t / gUFOScaleInterval;
     } else {
         float g = 1.0f;
-        if (1.0f - g_16a1078 < t) {
-            g = 1.0f - (t - (1.0f - g_16a1078)) / g_16a1078;
+        if (1.0f - gUFOScaleInterval < t) {
+            g = 1.0f - (t - (1.0f - gUFOScaleInterval)) / gUFOScaleInterval;
         }
         b->m98 = g;
     }
@@ -2491,10 +2489,10 @@ void __stdcall FUN_00dda6d0(Boid_s00dd_be40* boid)
         boid->mE0 = RandInline(0.0f, 20.0f);
         boid->mD5 = 0;
         boid->mPos = position;
-        float scale = RandomRange(DAT_016a0fd8, DAT_016a0fe8);
+        float scale = RandomRange(gMinPlanetScaleInScenarioNebula, gMaxPlanetScaleInScenarioNebula);
         boid->mA8 = scale;
         boid->m98 = scale;
-        boid->mDC = RandomRange(DAT_016a1028, DAT_016a1018);
+        boid->mDC = RandomRange(gNebulaPlanetMinAngularSpeed, gNebulaPlanetMaxAngularSpeed);
     }
 }
 
@@ -2612,7 +2610,7 @@ char __stdcall FUN_00ddab10(CObj* p, float dt)
 
     float len = p->f0c * p->f0c + p->f10 * p->f10 + p->f14 * p->f14;
     if (1.0f < len) {
-        float inv = DAT_016a0ff8 / len;
+        float inv = gNebulaPlanetGravity / len;
         float x = p->f0c;
         float n = 1.0f / sqrt(x * x + p->f10 * p->f10 + p->f14 * p->f14 + 1e-8f);
         p->f24 = -(x * n) * inv;
@@ -2909,12 +2907,12 @@ void Swarm_s00dd_be40::SpawnOne()
             } while (len < k_min35 && ((Swarm*)this)->FindNearest((Vec3 const*)&boid->mPos, 0) < 30.0f && cnt++ < 1000);
 
             boid->mE0 = RandomRange(0.0f, g_maxE0);
-            float r = RandomRange(g_scaleLo, g_scaleHi);
+            float r = RandomRange(gMaxPlanetScaleInScenarioNebula, gMinPlanetScaleInScenarioNebula);
             boid->mA8 = r;
             boid->m98 = r;
             boid->mD4 = 0;
-            boid->mDC = RandomRange(g_dLo, g_dHi);
-            boid->mV18.x = 0.0f; boid->mV18.y = 0.0f; boid->mV18.z = g_z;
+            boid->mDC = RandomRange(gNebulaPlanetMaxAngularSpeed, gNebulaPlanetMinAngularSpeed);
+            boid->mV18.x = 0.0f; boid->mV18.y = 0.0f; boid->mV18.z = gNebulaPlanetVelocity;
             push_back(pBoid);
         }
         else
@@ -3816,11 +3814,11 @@ float DAT_016a0ba4 = 0.0f;  // 0x016a0ba4
 float DAT_016a0ba8 = 0.0f;  // 0x016a0ba8
 float DAT_016a0bac = 0.0f;  // 0x016a0bac
 NameVec gNames0c00;  // 0x016a0c00
-float DAT_016a0fd8 = 0.0f;  // 0x016a0fd8
-float DAT_016a0fe8 = 0.0f;  // 0x016a0fe8
-float DAT_016a0ff8 = 0.0f;  // 0x016a0ff8
-float DAT_016a1018 = 0.0f;  // 0x016a1018
-float DAT_016a1028 = 0.0f;  // 0x016a1028
+float gMinPlanetScaleInScenarioNebula = 0.0f;  // 0x016a0fd8
+float gMaxPlanetScaleInScenarioNebula = 0.0f;  // 0x016a0fe8
+float gNebulaPlanetGravity = 0.0f;  // 0x016a0ff8
+float gNebulaPlanetMaxAngularSpeed = 0.0f;  // 0x016a1018
+float gNebulaPlanetMinAngularSpeed = 0.0f;  // 0x016a1028
 Vec3_s00dd_f990 gZeroTranslation;  // 0x016a10cc
 Matrix3_s0041_cb40 gIdentityRotation;  // 0x016a10e0
 

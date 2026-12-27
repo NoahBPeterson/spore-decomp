@@ -36,7 +36,7 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();                                        // 0x00805080
 }
 
-extern float g_016a09ac;       // animation duration
+extern float gEventLogItemAnimationTime;       // animation duration
 
 using SP::cPropertyList;
 

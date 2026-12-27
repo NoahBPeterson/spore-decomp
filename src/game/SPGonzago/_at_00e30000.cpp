@@ -2155,8 +2155,8 @@ cSPSwatchView::~cSPSwatchView()
     }
 }
 
-float g_16ac604;                                            // 0x016ac604
-float g_16ac614;                                            // 0x016ac614
+float gImpostorModelRotationRate;                                            // 0x016ac604
+float gRingEffectRotationRate;                                            // 0x016ac614
 float g_16ac660;                                            // 0x016ac660
 cSPVector3 g_16ac654;                                       // 0x016ac654
 rw::math::fpu::Matrix33Template<float, 0> g_16ac630;        // 0x016ac630
@@ -2177,7 +2177,7 @@ void cSPSwatchView::Update(uint32_t delta)
 {
     reinterpret_cast<SP::cSPSwatch*>(this)->SP::cSPSwatch::Update(delta);
     float time = (float)delta;
-    float angle = time / g_16ac604;
+    float angle = time / gImpostorModelRotationRate;
     angle *= g_16ac660;
     cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
     if (pModel) {
@@ -2189,7 +2189,7 @@ void cSPSwatchView::Update(uint32_t delta)
         ((cSPTransform*)&((cSPSwatchModel*)mpSwatchRef)->mTransform)->PreRotateY(angle);
     }
     if (mpTarget) {
-        float targetAngle = time / g_16ac614;
+        float targetAngle = time / gRingEffectRotationRate;
         targetAngle *= g_16ac660;
         SwatchTransform_00e34310 transform;
         mpTarget->v20(transform);

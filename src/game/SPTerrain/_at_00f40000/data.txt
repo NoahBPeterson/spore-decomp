@@ -12,3 +12,9 @@
 01667bac s00546f80::gEmptyString16
 01667bac s00f04140_ns::eastl_s4140::gEmptyString16
 01667bac s00f38330::gEmptyString16
+016c8954 gMinNumEyesShortAwareness
+016c8964 gMinNumEyesMediumAwareness
+016c8974 gMinNumEyesLongAwareness
+016c8984 gAwarenessRangeShort
+016c8994 gAwarenessRangeMedium
+016c89a4 gAwarenessRangeLong

@@ -4349,8 +4349,8 @@ struct cSettingsBlock_s00ecfb40 {
 };
 struct cSelectionServer_s00ecfb40 {
     void* mUnk00;
-    __forceinline unsigned char HasSetting(int);                          // 0x00f3ec90
-    unsigned char HasSettingSmall(int);                     // 0x00f326d0
+    __forceinline unsigned char HasComplexityLeft(int);                          // 0x00f3ec90
+    unsigned char HasTerraformComplexityLeft(int);                     // 0x00f326d0
 };
 struct cEconomyValues_s00ecfb40 {
     char pad00[8];
@@ -4421,7 +4421,7 @@ void cEconomyValues_s00ecfb40::SetValue(int index, int value)
 unsigned int __stdcall FUN_00ecff30_s00ecfb40(int id, cSettingsBlock_s00ecfb40* settings)
 {
     cSelectionServer_s00ecfb40* server = *(cSelectionServer_s00ecfb40**)((char*)g_16c7aa4 + 0x74);
-    if (!server->HasSetting(id)) {
+    if (!server->HasComplexityLeft(id)) {
         if (settings) {
             settings->mName.Load(0x81219557u, 0x7426209u, 0);
             settings->mDesc.Load(0x81219557u, 0x742620au, 0);
@@ -4445,7 +4445,7 @@ cSmallRef_s00ecfb40::cSmallRef_s00ecfb40(cSelectionServer_s00ecfb40* server)
 // @ 0x00ECFFD0
 unsigned int cSmallRef_s00ecfb40::Load(int id, cSettingsBlock_s00ecfb40* settings)
 {
-    if (!mpServer->HasSettingSmall(id)) {
+    if (!mpServer->HasTerraformComplexityLeft(id)) {
         if (settings) {
             settings->mName.Load(0x81219557u, 0x7426209u, 0);
             settings->mDesc.Load(0x81219557u, 0x742620au, 0);
@@ -9008,7 +9008,7 @@ struct Obj {
 };
 struct BigObj { bool FinalizeString(WStr*); };
 struct TutCmds_s2a490 { void Build_00f2a6a0(); };
-namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasSetting(int); }; }
+namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasComplexityLeft(int); }; }
 void __fastcall Migrated_00ecdd70(int*);
 void __fastcall FUN_00ece790(int*);
 int QueryStimulus(cStimulusContext*, unsigned int);
@@ -9236,8 +9236,8 @@ __forceinline void  __fastcall FUN_00f2a6a0(void* a0)
 { ((TutCmds_s2a490*)a0)->Build_00f2a6a0(); }
 __forceinline u8 PropBaseA22::Check(int a, void* keys)
 { return (u8)FUN_00f2c330(a != 0, (KeyVec_s2b3d0*)keys); }
-__forceinline unsigned char cSelectionServer_s00ecfb40::HasSetting(int a0)
-{ return (unsigned char)((s00f3de30::cX*)this)->HasSetting(a0); }
+__forceinline unsigned char cSelectionServer_s00ecfb40::HasComplexityLeft(int a0)
+{ return (unsigned char)((s00f3de30::cX*)this)->HasComplexityLeft(a0); }
 __forceinline void  __cdecl operator_delete(void* p)
 { ::operator delete[](p); }
 __forceinline void* __cdecl operator new[](unsigned int size, const char* name, int a, int b, int c, int d)
