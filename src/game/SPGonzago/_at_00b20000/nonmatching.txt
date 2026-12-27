@@ -24,9 +24,6 @@
 00b2c830 341 noun removal by distance (rb-tree count of the f110 key, noun-count cut-off, sub-object vtable +0x38/+0xac + slot 0x16c, then FUN_00b2bf90 insert with AddRef/Release); reconstructed but the local pair reconstruction and FP ordering differ
 00b2e010  1804  SpawnMgr::Spawn: complete (pool reuse / create / steal-farthest, tree insert, erase, vector clear); frame, regs and Rec copy shape differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv WEAK (381/400 valid, 3.7% coverage)
 00b2dac0  1058  SP::cCityDisplayStrategy::DrawLayer: complete (state bit 0 gate, app-property scale 0x2979cd6, target position from the planet/tribe/viewer modes, changed-target test, TryGetUIntProperty 0x28bd2fd cap, FUN_00b3d3c0/FUN_00b79c30 id gather into an eastl int vector, record pruning against the noun list, per-id draw sequence, vector release); retail passes the first gather argument in ecx and keeps the 0x49c-byte frame with the fixed 256-element vector laid out by hand (my build keeps the ids in a local array with an explicit capacity word), so the frame offsets, the inlined memcpy-based insert/erase and the register assignment all differ; equiv UNSUPPORTED (2 unresolved references) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00b2ac90  0  other: restored from match/slices/s00b2a8d0/s00b2a8d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b2ad40  0  other: restored from match/slices/s00b2a8d0/s00b2a8d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00b2af80  0  other: restored from match/slices/s00b2a8d0/s00b2a8d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00b2b7c0  0  other: restored from match/slices/s00b2a8d0/s00b2a8d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b2c300  0  other: restored from match/slices/s00b2b8a0/s00b2b8a0.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00b2d250  0  other: restored from match/slices/s00b2c980/s00b2c980.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -33,6 +33,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetEnabled@HandleThing@@QAEX_N@Z  00c643a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64400@@YADPAX0@Z  00c64400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64590@@YAMPAPAXHPAX1@Z  00c64590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64880@@YAXPAPAXPAX1@Z  00c64880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn64940@PathObj@@QAEXPAX@Z  00c64940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?PositionsChanged@@YA_NAAUcObjectList2@@AAUcPosList2@@@Z  00c649b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Contains@A@@QAE_NH@Z  00c64a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

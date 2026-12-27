@@ -7,6 +7,7 @@
 ../src/game/SPGonzago/SPOrnament.cpp  ?Write@cTotemPole@@QAE_NPAUcOutStream@@@Z  00c8d330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ??0cTotemPole@@QAE@XZ  00c8d6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ??1cTotemPole@@UAE@XZ  00c8d800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?insert_n@V12@port_00c8d940@@QAEXPAUV3@2@IABU32@@Z  00c8d940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?resize@Vec0C@@QAEXIABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00c8de50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?PostDataLoad@TotemPole@@QAE_NI@Z  00c8df10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?Dtor_00c40720@cInteractiveOrnament_s00c4_04c0@@QAEXXZ  00c40720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

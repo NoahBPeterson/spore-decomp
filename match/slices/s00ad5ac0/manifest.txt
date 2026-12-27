@@ -8,4 +8,3 @@ slices/s00ad5ac0/s00ad5ac0.cpp  ?ResCtor30@@YIPADPAD@Z  00ad5e40  /O2 /MD /Gy /T
 slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdVig2@@UAEXPAX@Z  00ad5fa0  /O2 /MD /Gy /TP /arch:SSE
 slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdVig@@UAEXPAX@Z  00ad63e0  /O2 /MD /Gy /TP /arch:SSE
 slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdActor@@UAEXPAX@Z  00ad5ac0  /O2 /MD /Gy /TP /arch:SSE
-slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdObjP@@UAEXPAX@Z  00ad6740  /O2 /MD /Gy /TP /arch:SSE

@@ -15,6 +15,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformDist@TerraformingManager@@QAEHPAX@Z  00bbc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformAtLeast@@YG_NHPAX@Z  00bbc6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?fn_bbc870@@YGXPAHHHPAX@Z  00bbc870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?GetProfileKey@PlanetPanel@port_00bbc950@@QAE?AUResourceKey@2@HHPAUPlanetRecord@2@@Z  00bbc950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbca30@TObj@@QAE?AUKey12_bbca30@@HPAUPlanetRecord@@@Z  00bbca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcb90@TObj@@QAEDHPAUPlanetRecord@@@Z  00bbcb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcda0@@YG_NHPAUPlanetRecord@@@Z  00bbcda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

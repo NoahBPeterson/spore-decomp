@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9d8d0@@YA?AU?$It_d9d8d0@PAUXform_d9d8d0@@@@U?$It_d9d8d0@PBUXform_d9d8d0@@@@0U1@UFalseType_d9d8d0@@@Z  00d9d8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6090_s00da_5900@@YA_KI@Z  00da6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da61e0@@YAXPAUcSPCreatureCitizen_s00da_5900@@H@Z  00da61e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6240@@YA_NPAVcSPCreatureCitizen@SP@@_K@Z  00da6240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
