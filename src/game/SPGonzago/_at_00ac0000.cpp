@@ -488,6 +488,7 @@ struct PtrVec_ac0570 {
 class cPropertyList;
 class cSpaceInventoryItem {
 public:
+    cSpaceInventoryItem();                                               // 0x00c87660
     virtual bool Write(void* pStream);                                   // 0x00c87580
     virtual bool Read(void* pStream);                                    // 0x00c879a0
     cSpaceInventoryItem& operator=(const cSpaceInventoryItem& src);      // 0x00c870b0
@@ -1176,26 +1177,71 @@ void InteractionHistory::Describe(HistoryText* str) const
 struct C_00ac0320 { void* F(unsigned t); };
 void* C_00ac0320::F(unsigned t) { return t == 0x102a041au ? this : 0; }
 
+struct il2c_vc0_s00ac0570 {
+    virtual void s0();
+};
+struct il2c_vc1_s00ac0570 {
+    virtual void s0();
+};
+struct il2c_vc2_s00ac0570 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);
+struct TriggerThis_s00ac0570 {};
+union TriggerCast_s00ac0570 {
+    void (__fastcall* f)(char*, int, int, int);
+    void (TriggerThis_s00ac0570::*m)(unsigned int, unsigned int);
+};
+struct il2c_m1_00ac0570 {
+    __forceinline int f_s00ac0570(int& x4, int t1001) {
+        int t1011;
+        int t1013;
+        int t1016;
+        int t1020;
+        int t1026;
+        t1011 = (int)(*(int*)((char*)this + 4));
+        do {
+            if ((unsigned int)(t1011) < (unsigned int)*(int*)((char*)this + 8)) {
+                t1013 = (int)(t1011 + (int)4);
+                *(int*)((char*)((int)this) + 4) = (int)(t1013);
+                if (t1011 != (int)0) {
+                    *(int*)((char*)(t1011)) = (int)(t1001);
+                    if (t1001 == (int)0) {
+                        break;
+                    }
+                    t1016 = (int)(t1001);
+                    ((il2c_vc1_s00ac0570*)(t1016))->s0();
+                }
+            } else {
+                t1020 = (int)((int)&x4);
+                {
+                    TriggerCast_s00ac0570 post = { &FUN_00aea5d0 };
+                    (((TriggerThis_s00ac0570*)this)->*post.m)((unsigned int)(t1011), (unsigned int)(t1020));
+                }
+                t1001 = (int)((int)(x4));
+            }
+            if (t1001 != (int)0) {
+                t1026 = (int)(t1001);
+                ((il2c_vc2_s00ac0570*)(t1026))->s1();
+            }
+        } while (0);
+        return t1001;
+    }
+};
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+char * FUN_00ac96b0(char *, char *, char *);
 // @ 0x00ac0570
 void ThiscallStub::Object_Cast(int* entity)
 {
-    int** self = (int**)this;
-    if (entity != 0)
-        ((void(__fastcall*)(void*))(*(void***)entity)[0])(entity);
-    int* begin = self[2];
-    int* end   = self[3];
-    if (begin < end) {
-        self[2] = (int*)((char*)begin + 4);
-        if (begin != 0) {
-            *begin = (int)entity;
-            if (entity != 0)
-                ((void(__fastcall*)(void*))(*(void***)entity)[0])(entity);
-        }
-    } else {
-        ((PtrVec_ac0570*)(self + 1))->DoInsertValue(begin, &entity);
+    int x4;
+    int t1001 = (int)entity;
+    *(int*)&(x4) = t1001;
+    if (t1001 != 0) {
+        ((il2c_vc0_s00ac0570*)t1001)->s0();
     }
-    if (entity != 0)
-        ((void(__fastcall*)(void*))(*(void***)entity)[1])(entity);
+    t1001 = ((il2c_m1_00ac0570*)((int)((int)this + 4)))->f_s00ac0570(x4, t1001);
 }
 
 // @ 0x00ac05d0
@@ -1392,27 +1438,33 @@ bool __fastcall FUN_00ac0c50(CargoItem* self)
 }
 
 // @ 0x00ac0cb0
-void __fastcall FUN_00ac0cb0(int self, int speciesKey, int count, void** out)
+// A thiscall on the animal species manager (ecx unused): a new animal cargo item for the species `key`.
+extern "C" void __stdcall FUN_00ac0cb0(CargoItem** out, const EA::ResourceMan::Key* key, int count, int fromCargo)
 {
-    (void)self;
     int n = count;
     if (n < 1)
         n = 1;
-    int profile = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)speciesKey);
-    if (profile == 0)
-        return;
-    CargoItem* p = (CargoItem*)operator new[](0x80, STR_1459d0c, 0, 0, 0, 0);
-    if (p == 0)
-        p = 0;
-    else
-        FUN_00ac0b00(p);
-    ((void(__fastcall*)(void*))(*(void***)p)[1])(p);
-    ((void(__fastcall*)(void*, int))(*(void***)p)[0x14 / 4])(p, profile + 0x504);
-    p->mpSpeciesProfile = (SpeciesProfile*)profile;
-    p->mnItemType  = ((count != 0) ? 5 : 0) + 1;
-    ((cSpaceInventoryItem*)p)->SetPropList(0);
-    p->mnItemCount = n;
-    *out = p;
+    int profile = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*key);
+    if (profile != 0) {
+        CargoItem* p = (CargoItem*)operator new[](0x80, "Simulator/cAnimalCargoInfo", 0, 0, 0, 0);
+        if (p != 0) {
+            ((cSpaceInventoryItem*)p)->cSpaceInventoryItem::cSpaceInventoryItem();
+            p->mpVftable = VTBL_01459c98;
+            p->mpHandlerVftable = VTBL_01459c90;
+            p->mpSerializableVftable = VTBL_01459c6c;
+            p->mpSpeciesProfile = 0;
+        } else {
+            p = 0;
+        }
+        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        ((void(__thiscall*)(void*, int))(*(void***)p)[0x14 / 4])(p, profile + 0x504);
+        int type = (unsigned char)fromCargo != 0 ? 6 : 1;
+        p->mpSpeciesProfile = (SpeciesProfile*)profile;
+        p->mnItemType = type;
+        ((cSpaceInventoryItem*)p)->SetPropList(0);
+        p->mnItemCount = n;
+        *out = p;
+    }
 }
 
 // ---- migrated from match/slices/s00ac0180/s00ac0180.cpp ----
@@ -3111,22 +3163,40 @@ cAStar_00ac4c20::cAStar_00ac4c20()
         fixedAlloc = 0;
 }
 
+struct E12CV;
+struct E12CVVec { E12CV* DoRealloc(unsigned n, const E12CV* first, const E12CV* last); };   // 0x00d59410
+struct FreeOld_s00ac4e10 {
+    __forceinline void Free()
+    {
+        int data = *(int*)this;
+        if (data != 0 && data != *(int*)((char*)this + 16))
+            operator delete[]((void*)data);
+    }
+};
 // @ 0x00ac4e10
 void V4e10::assign(EAn* f, EAn* volatile l, int tag)
 {
-    uint4060 n = (uint4060)(l - f);
-    if (n > (uint4060)(c - b)) {
-        EAn* p = alloc(n, f, l);
-        if (b && b != buf) EA_FREE4060(b);
-        b = p; e = p + n; c = p + n;
+    char* __restrict self = (char*)this;
+    int begin = *(int*)self;
+    unsigned count = ((int)l - (int)f) / 12;
+    if (count > (unsigned)((*(int*)(self + 8) - begin) / 12)) {
+        int data = (int)((E12CVVec*)this)->DoRealloc(count, (const E12CV*)f, (const E12CV*)l);
+        ((FreeOld_s00ac4e10*)this)->Free();
+        int newEnd = data + count * 12;
+        *(int*)self = data;
+        *(int*)(self + 4) = newEnd;
+        *(int*)(self + 8) = newEnd;
         return;
     }
-    uint4060 m = (uint4060)(e - b);
-    if (n <= m) { e = cp_b84c80(f, l, b); return; }
-    EAn* mid = f + m;
-    cp_b84c80(f, mid, b);
-    uc_951740(&l, mid, l, e, l);
-    e = l;
+    unsigned size = (*(int*)(self + 4) - begin) / 12;
+    if (count <= size) {
+        *(int*)(self + 4) = (int)cp_b84c80(f, l, (EAn*)begin);
+        return;
+    }
+    int mid = (int)f + size * 12;
+    cp_b84c80(f, (EAn*)mid, (EAn*)begin);
+    uc_951740((EAn* volatile*)&l, (EAn*)mid, l, (EAn*)*(int*)(self + 4), l);
+    *(int*)(self + 4) = (int)l;
 }
 
 // ---- migrated from lifted slices (s00ac7080, s00ac70c0, s00ac6e80, s00ac7de0, s00ac7ef0, s00acde20) ----

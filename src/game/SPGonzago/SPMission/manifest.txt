@@ -19,9 +19,11 @@
 ../src/game/SPGonzago/SPMission.cpp  ?RegisterPlanetClueSerialization@SP@@YA_NPAUProfileParent@@I@Z  00c45120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ctor@C45140_s00c45140@@QAEXXZ  00c45140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?IsListeningForMessage@cSPMission_s00c451a0@SP@@QAE_NI@Z  00c451a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?GetEmpire@cSPMission@@QAEPAUcEmpire@@XZ  00c452a0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetRewardProfit@cSPMission_s00c453b0@@QBEMXZ  00c453b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?PickRewardTool@cSPMission_s00c45760@SP@@QBE?AUKey_s00c45760@ResourceMan@EA@@XZ  00c45760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetRewardRelation@cSPMission_s00c4_5860@@QAEMXZ  00c45860  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?UpdateHints@cSPMission_s00c4_5860@@QAEXE@Z  00c45f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?RemoveToolVector1bc@cSPMission_s00c4_5860@@QAEXXZ  00c461d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?RemoveToolVector1a8@cSPMission_s00c4_5860@@QAEXXZ  00c46250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c47b10@cSPMission_s00c4_7a10@@QAEXH@Z  00c47b10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -81,16 +83,20 @@
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48970@SPObject@@QAEXHPAUMissionWideStringAlloc@@@Z  00c48970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48a90@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48ae0@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?GetRewardsNames@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48db0@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48e00@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c48e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?FUN_00c490e0@SPObject@@QAEXI@Z  00c490e0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49140@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c49140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49180@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c49180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49800@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c49800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49840@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c49840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49890@SPObject@@QAEXPAUMissionWideStringAlloc@@@Z  00c49890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?PickRewards@cSPMission@SP@@QAEXXZ  00c4a0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ReadBannerList@cBannerListHost@@QAE_NPAX@Z  00c4a850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ??0cMissionAdventure@Simulator@@QAE@XZ  00c4af60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?Simulator_StartMission@@YIXPAUcMissionAdventure@Simulator@@@Z  00c4b310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?HandleMessage@cMissionMessageHandler@@UAEXIPAX@Z  00c4b3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ??0cMissionBalance@Simulator@@QAE@XZ  00c4b570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?IsAtStar@cSPMission@@QAE_NHH@Z  00c455b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48ba0@SPObject@@QAEXH@Z  00c48ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -117,5 +123,8 @@
 ../src/game/SPGonzago/SPMission.cpp  ?ShowStarMapStarClues@cSPMission@SP@@UAEXXZ  00c49d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?PickRewardUnlockTools@SPObject@@QAEXXZ  00c495c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?Read@Clue@@QAEXPAUGenParams@@HM@Z  00b9c630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?WriteUintVector@@YAXPAXPAU?$Vec@I@@@Z  00c46470  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  @FUN_00c47680@8  00c47680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  @FUN_00c491c0@16  00c491c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?PickGiveOnAcceptItems@cSPMission_s00c4_a850@@QAEXXZ  00c4a980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ShowStarMapDestinationIndicator@cSPMission@SP@@UAE_N_N@Z  00c498e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
