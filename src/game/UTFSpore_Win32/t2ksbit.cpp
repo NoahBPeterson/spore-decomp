@@ -133,7 +133,7 @@ struct bitmapSizeTable         // 0x38
 };
 struct blocClass               // 0x54
 {
-    u32 mem;                       // +0x00
+    tsiMemObject* mem;             // +0x00
     u32 startOffset;               // +0x04
     int fontIsSbitOnly;            // +0x08
     u32 requestedBitDepth;         // +0x0c
@@ -206,9 +206,10 @@ struct indexSubTable5            // index format 5, size 0x24
 };
 namespace retail {
 }
-__forceinline int ScaleMetric(int value, int num, int den)
+// Rescales a strike metric from the substitute strike's ppem to the requested one.
+__forceinline int16_t ScaleMetric(int16_t value, uint16_t ppem, uint16_t substitutePpem)
 {
-    return (value * num + (den >> 1)) / den;
+    return (int16_t)(substitutePpem != ppem ? (value * ppem + (substitutePpem >> 1)) / substitutePpem : value);
 }
 // ---- items of slice s008c4f40 end
 
@@ -218,16 +219,6 @@ typedef int16_t int16;
 typedef uint16_t uint16;
 typedef uint32_t uint32;
 typedef int32_t int32;
-struct bigGlyphMetrics_s008c_63a0 {
-    uint16 height;         // +0x00
-    uint16 width;          // +0x02
-    int16  horiBearingX;   // +0x04
-    int16  horiBearingY;   // +0x06
-    uint16 horiAdvance;    // +0x08
-    int16  vertBearingX;   // +0x0a
-    int16  vertBearingY;   // +0x0c
-    uint16 vertAdvance;    // +0x0e
-};
 struct SbitGlyphInfo {           // sbitGlypInfoData, 0x34
     uint32 dataOffset;           // +0x00
     uint16 glyphIndex;           // +0x04
@@ -240,7 +231,7 @@ struct SbitGlyphInfo {           // sbitGlypInfoData, 0x34
     uint8  flags;                // +0x10
     uint8  pad11;                // +0x11
     uint16 imageFormat;          // +0x12
-    bigGlyphMetrics_s008c_63a0 bigM;        // +0x14
+    bigGlyphMetrics bigM;        // +0x14
     int32  smallMetricsUsed;     // +0x24
     uint32 rowBytes;             // +0x28
     uint8* baseAddr;             // +0x2c
@@ -251,9 +242,6 @@ struct SbitGlyphRecord_s008c6990 {          // 0x38: one entry of the image 8/9 
     uint8  x;                    // +0x02   destination bit position
     uint8  y;                    // +0x03   destination row offset
     SbitGlyphInfo info;          // +0x04
-};
-struct BlocFont_s008c6990 {                // the font object: first member is the memory pool
-    tsiMemObject* mem;           // +0x00
 };
 // ---- items of slice s008c63a0 end
 
@@ -443,249 +431,168 @@ static int FintBestSubstitute(blocClass* self, u16 x, u16 y)
 	return bestIdx;
 }
 
-// @ 0x008c4dc0
-__declspec(noinline) int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
+// Looks (ppemX, ppemY) up in the embedded scale table; on a hit replaces both by the substitute strike's size.
+__forceinline bool Substitute(EBSC* ebsc, u16* ppemX, u16* ppemY, SbitGlyphInfo* gi)
 {
-	char* self = (char*)selfv;
-	int   x = (u16)xy;
-	int   y = (u16)(xy >> 16);
-	void* sub = subtable;
-	short* res = (short*)out;
+	for (int i = 0; i < ebsc->count; i++) {
+		if (ebsc->data[i].ppemX == *ppemX && ebsc->data[i].ppemY == *ppemY) {
+			*ppemX = gi->substitutePpemX = ebsc->data[i].substitutePpemX;
+			*ppemY = gi->substitutePpemY = ebsc->data[i].substitutePpemY;
+			return true;
+		}
+	}
+	return false;
+}
 
-	int count = *(int*)(self + 0x48);
-	int found = 0;
+// @ 0x008c4dc0
+static __declspec(noinline) bitmapSizeTable* FindBitmapSizeTable(blocClass* self, EBSC* ebsc, u16 ppemX, u16 ppemY, SbitGlyphInfo* gi)
+{
+	int i;
+	int nTables = self->nTables;
+	bitmapSizeTable* found = 0;
 
-	res[3] = (short)x;   // +6
-	res[4] = (short)y;   // +8
-	res[5] = (short)x;   // +0xa
-	res[6] = (short)y;   // +0xc
+	gi->ppemX = ppemX;
+	gi->ppemY = ppemY;
+	gi->substitutePpemX = ppemX;
+	gi->substitutePpemY = ppemY;
 
 	for (;;) {
-		if (count > 0) {
-			u8* table = *(u8**)(self + 0x4c);
-			int mask = *(int*)(self + 0xc);
-			for (int i = 0; i < count; ++i) {
-				u8* p = table + i * 0x38;
-				if (mask != 0) {
-					if (p[0x30] == x && p[0x31] == y && p[0x32] == mask) {
-						found = (int)p;
-						if (found != 0)
-							return found;
-						break;
-					}
-				} else {
-					if (p[0x30] == x && p[0x31] == y) {
-						found = (int)p;
-						if (found != 0)
-							return found;
-						break;
-					}
+		for (i = 0; i < nTables; i++) {
+			if (self->requestedBitDepth != 0) {
+				if (self->table[i].ppemX == ppemX && self->table[i].ppemY == ppemY
+				    && self->table[i].bitDepth == self->requestedBitDepth) {
+					found = &self->table[i];
+					break;
+				}
+			} else if (self->table[i].ppemX == ppemX && self->table[i].ppemY == ppemY) {
+				found = &self->table[i];
+				break;
+			}
+		}
+		if (found == 0 && self->requestedBitDepth == 0) {
+			if (ebsc != 0 && Substitute(ebsc, &ppemX, &ppemY, gi)) {
+				ebsc = 0;
+				continue;   // search again for the substitute strike
+			}
+			if (self->fontIsSbitOnly) {
+				i = FintBestSubstitute(self, ppemX, ppemY);
+				if (i >= 0) {
+					gi->substitutePpemX = self->table[i].ppemX;
+					gi->substitutePpemY = self->table[i].ppemY;
+					found = &self->table[i];
 				}
 			}
 		}
-
-		if (*(int*)(self + 0xc) != 0)
-			return found;
-
-		if (sub != 0) {
-			char* s = (char*)sub;
-			int n = *(int*)(s + 0xc);
-			int i = 0;
-			if (n > 0) {
-				u8* q = *(u8**)(s + 0x10) + 0x19;
-				while (i < n && (q[-1] != x || q[0] != y)) {
-					++i;
-					q += 0x1c;
-				}
-				if (i < n) {
-					u8* qq = *(u8**)(s + 0x10) + i * 0x1c;
-					res[5] = qq[0x1a];
-					res[6] = qq[0x1b];
-					y = (u8)res[6];
-					x = (u8)res[5];
-					sub = 0;
-					continue;
-				}
-			}
-		}
-
-		if (*(int*)(self + 8) != 0) {
-			int idx = FintBestSubstitute((blocClass*)self, (u16)x, (u16)y);
-			if (idx >= 0) {
-				u8* table = *(u8**)(self + 0x4c);
-				u8* r = table + idx * 0x38;
-				res[5] = r[0x30];
-				res[6] = r[0x31];
-				return (int)r;
-			}
-		}
-		return found;
+		break;
 	}
+	return found;
 }
 
 // @ 0x008c4f40
-void GetFontWideSbitMetrics(void* self, void* subtable, int yppem, int xppem, FontWideMetrics* hor, FontWideMetrics* ver)
+void GetFontWideSbitMetrics(blocClass* self, EBSC* ebsc, u16 ppemX, u16 ppemY, FontWideMetrics* hor, FontWideMetrics* ver)
 {
-    SbitSizeQuery siz;
-    bitmapSizeTable* t = (bitmapSizeTable*)::FindBitmapSizeTable(self, xppem, subtable, &siz);
-    if (t == 0) {
+    int i;
+    SbitGlyphInfo gi;
+    bitmapSizeTable* t = FindBitmapSizeTable(self, ebsc, ppemX, ppemY, &gi);
+    if (t != 0) {
+        hor->valid = 1;
+        hor->a = ScaleMetric((s8)t->hori[0], ppemY, gi.substitutePpemY);
+        hor->b = ScaleMetric((s8)t->hori[1], ppemY, gi.substitutePpemY);
+        hor->c = 0;
+        hor->d = ScaleMetric(t->hori[2], ppemX, gi.substitutePpemX);
+        hor->f = ScaleMetric((s8)t->hori[3], ppemX, gi.substitutePpemX);
+        hor->e = ScaleMetric((s8)t->hori[4], ppemY, gi.substitutePpemY);
+        // Double the caret slope while both terms still fit in 16 bits.
+        for (i = 0; i < 16; i++) {
+            if (hor->e >= 0x10000 || hor->e <= -0x10000 || hor->f >= 0x10000 || hor->f <= -0x10000)
+                break;
+            hor->e += hor->e;
+            hor->f += hor->f;
+        }
+
+        ver->valid = 1;
+        ver->a = ScaleMetric((s8)t->vert[0], ppemX, gi.substitutePpemX);
+        ver->b = ScaleMetric((s8)t->vert[1], ppemX, gi.substitutePpemX);
+        ver->c = 0;
+        ver->d = ScaleMetric(t->vert[2], ppemY, gi.substitutePpemY);
+        ver->e = ScaleMetric((s8)t->vert[4], ppemX, gi.substitutePpemX);
+        ver->f = ScaleMetric((s8)t->vert[3], ppemY, gi.substitutePpemY);
+        for (i = 0; i < 16; i++) {
+            if (ver->e >= 0x10000 || ver->e <= -0x10000 || ver->f >= 0x10000 || ver->f <= -0x10000)
+                break;
+            ver->e += ver->e;
+            ver->f += ver->f;
+        }
+
+        if (hor->b > 0 && (s8)t->hori[9] < 0) {
+            hor->b = (short)-hor->b;
+            ver->b = (short)-ver->b;
+        }
+    } else {
         hor->valid = 0;
         ver->valid = 0;
-        return;
-    }
-
-    int subX = siz.substitutePpemX;   // +0x0a
-    int subY = siz.substitutePpemY;   // +0x0c
-
-    // ---- horizontal block (hori[0..4] = advance, bearingY, width, bearingX, row)
-    hor->valid = 1;
-    hor->a = (short)ScaleMetric((s8)t->hori[0], xppem, subY);
-    hor->b = (short)ScaleMetric((s8)t->hori[1], xppem, subY);
-    hor->c = 0;
-    hor->d = (u16)ScaleMetric((u8)t->hori[2], yppem, subX);
-    hor->f = ScaleMetric((s8)t->hori[3], yppem, subX);
-    hor->e = ScaleMetric((s8)t->hori[4], xppem, subY);
-
-    // Normalise the row/bit values: double both while they still fit in 16 bits.
-    for (int i = 0; i < 16; ++i) {
-        int e = hor->e;
-        int f = hor->f;
-        if (e >= 0x10000 || e <= -0x10000)
-            break;
-        if (f >= 0x10000 || f <= -0x10000)
-            break;
-        hor->e = e + e;
-        hor->f = f + f;
-    }
-
-    // ---- vertical block (vert[0..4] = advance, bearingX, width, row, bearingY)
-    ver->valid = 1;
-    ver->a = (short)ScaleMetric((s8)t->vert[0], yppem, subX);
-    ver->b = (short)ScaleMetric((s8)t->vert[1], yppem, subX);
-    ver->c = 0;
-    ver->d = (u16)ScaleMetric((u8)t->vert[2], xppem, subY);
-    ver->f = ScaleMetric((s8)t->vert[4], yppem, subX);
-    ver->e = ScaleMetric((s8)t->vert[3], xppem, subY);
-
-    for (int i = 0; i < 16; ++i) {
-        int e = ver->e;
-        int f = ver->f;
-        if (e >= 0x10000 || e <= -0x10000)
-            break;
-        if (f >= 0x10000 || f <= -0x10000)
-            break;
-        ver->e = e + e;
-        ver->f = f + f;
-    }
-
-    // A negative "bearing" marker in hori[9] flips the vertical bearings.
-    if (hor->b > 0 && (s8)t->hori[9] < 0) {
-        hor->b = (short)-hor->b;
-        ver->b = (short)-ver->b;
     }
 }
 
 // @ 0x008c5320
-int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, void* unused, SbitGlyphRecord* info, int xppem)
+int FindGlyph_blocClass(blocClass* self, EBSC* ebsc, void* in, u16 code, u16 ppemX, u16 ppemY, SbitGlyphInfo* gi)
 {
-    bitmapSizeTable* t = (bitmapSizeTable*)::FindBitmapSizeTable(self, xppem, subtable, info);
+	bitmapSizeTable* t = FindBitmapSizeTable(self, ebsc, ppemX, ppemY, gi);
+	int i;
+	u32 n;
+	u32 offset = 0;
+	u16 imageFormat = 0;
 
-    u32 data = 0;
-    u16 imageFormat = 0;
-    u8  bitDepth = 0;
-
-    do {
-        if (t == 0)
-            break;
-        if (code < t->startGlyphIndex || code > t->endGlyphIndex)
-            break;
-
-        int nSub = (int)t->numberOfIndexSubTables;
-        if (nSub <= 0)
-            break;
-
-        indexSubTableArray* arr = t->table;
-        int i = 0;
-        while (i < nSub) {
-            if (code >= arr[i].firstGlyphIndex && code <= arr[i].lastGlyphIndex)
-                break;
-            ++i;
-        }
-        if (i >= nSub)
-            break;
-
-        {
-            indexSubTableArray* sub = &arr[i];
-            indexSubHeader* hdr = sub->indexSubTable;
-
-            bitDepth = t->bitDepth;
-            info->substituteBitDepth = t->bitDepth;
-            info->bitDepth = t->bitDepth;
-            info->flags = t->flags;
-            imageFormat = hdr->imageFormat;
-
-            int fmt = (int)hdr->indexFormat - 1;
-            if ((u32)fmt > 4)
-                break;
-
-            switch (fmt) {
-            case 0:   // index format 1
-            case 2:   // index format 3 (same arm as 1)
-            {
-                indexSubTable1* h1 = (indexSubTable1*)hdr;
-                data = h1->offsetArray[(u32)code - sub->firstGlyphIndex];
-                break;
-            }
-            case 1:   // index format 2
-            {
-                indexSubTable2* h2 = (indexSubTable2*)hdr;
-                data = ((u32)code - sub->firstGlyphIndex) * h2->imageSize
-                       + hdr->imageDataOffset;
-                info->bigM = h2->bigM;
-                break;
-            }
-            case 3:   // index format 4 (code/offset pairs)
-            {
-                indexSubTable4* h4 = (indexSubTable4*)hdr;
-                int numGlyphs = (int)h4->numGlyphs;
-                codeOffsetPair* pairs = h4->glyphArray;
-                int lo = 0;
-                while (lo < numGlyphs) {
-                    if (pairs[lo].glyphCode == code) {
-                        data = (u32)pairs[lo].offset + hdr->imageDataOffset;
-                        break;
-                    }
-                    ++lo;
-                }
-                break;
-            }
-            case 4:   // index format 5 (sparse glyph index)
-            {
-                indexSubTable5* h5 = (indexSubTable5*)hdr;
-                int numGlyphs = (int)h5->numGlyphs;
-                u16* glyphs = h5->glyphArray;
-                int lo = 0;
-                while (lo < numGlyphs) {
-                    if (glyphs[lo] == code) {
-                        data = (u32)lo * h5->imageSize + hdr->imageDataOffset;
-                        break;
-                    }
-                    ++lo;
-                }
-                break;
-            }
-            }
-        }
-    } while (0);
-
-    info->dataPtr = data;
-    info->glyphIndex = code;
-    info->imageFormat = imageFormat;
-    (void)bitDepth;
-    (void)yppem;
-    (void)unused;
-    (void)xppem;
-    return data != 0 ? 1 : 0;
+	if (t != 0 && code >= t->startGlyphIndex && code <= t->endGlyphIndex) {
+		for (i = 0; i < (int)t->numberOfIndexSubTables; i++) {
+			u16 first = t->table[i].firstGlyphIndex;
+			if (code >= first && code <= t->table[i].lastGlyphIndex) {
+				gi->bitDepth = t->bitDepth;
+				gi->substituteBitDepth = t->bitDepth;
+				gi->flags = t->flags;
+				imageFormat = t->table[i].indexSubTable->imageFormat;
+				switch (t->table[i].indexSubTable->indexFormat) {
+				case 1:
+				case 3: {
+					indexSubTable1* sub = (indexSubTable1*)t->table[i].indexSubTable;
+					offset = sub->offsetArray[code - first];
+					break;
+				}
+				case 2: {
+					indexSubTable2* sub = (indexSubTable2*)t->table[i].indexSubTable;
+					offset = (code - first) * sub->imageSize + sub->header.imageDataOffset;
+					gi->bigM = sub->bigM;
+					break;
+				}
+				case 4: {
+					indexSubTable4* sub = (indexSubTable4*)t->table[i].indexSubTable;
+					for (n = 0; n < sub->numGlyphs; n++) {
+						if (code == sub->glyphArray[n].glyphCode) {
+							offset = sub->glyphArray[n].offset + sub->header.imageDataOffset;
+							break;
+						}
+					}
+					break;
+				}
+				case 5: {
+					indexSubTable5* sub = (indexSubTable5*)t->table[i].indexSubTable;
+					for (n = 0; n < sub->numGlyphs; n++) {
+						if (sub->glyphArray[n] == code) {
+							offset = n * sub->imageSize + sub->header.imageDataOffset;
+							break;
+						}
+					}
+					break;
+				}
+				}
+				break;
+			}
+		}
+	}
+	gi->dataOffset = offset;
+	gi->imageFormat = imageFormat;
+	gi->glyphIndex = code;
+	return offset != 0;
 }
 
 // @ 0x008c54d0
@@ -881,7 +788,7 @@ uint8* ExtractBitMap(tsiMemObject* mem, SbitGlyph* g, int w, int d, int rst, int
 }
 
 // @ 0x008c63a0
-void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* src, uint8 bitPos, uint8 rowOffset, uint8 mode)
+static __declspec(noinline) void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* src, uint8 bitPos, uint8 rowOffset, uint8 mode)
 {
     uint8* dstRow = dst->baseAddr;
     uint8* srcRow = src->baseAddr;
@@ -1074,112 +981,101 @@ void ScaleBits(tsiMemObject* mem, SbitGlyphInfo* gi, uint8 mode, uint32 flags)
 }
 
 // @ 0x008c6990
-void ExtractBitMap(BlocFont_s008c6990* font, void* subtable, SbitGlyphInfo* gi, InputStream* in,
-                   int imgOffset, int mode, int level, int maxLevel, uint32 flags)
+void ExtractBitMap(blocClass* font, EBSC* ebsc, SbitGlyphInfo* gi, InputStream* in,
+                   int imgOffset, uint8 mode, int level, int maxLevel, uint32 flags)
 {
     uint8* bitmap = 0;
     int rowBytes = 0;
+    int i;
+    int count;
+    SbitGlyphRecord_s008c6990* table;
 
-    Seek_InputStream(in, (int)(gi->dataOffset + imgOffset));
+    Seek_InputStream(in, gi->dataOffset + imgOffset);
     gi->smallMetricsUsed = 0;
 
-    // Cases 8 and 9 share the sub-glyph block below; a flag preserves that order
-    // (read metrics first, then the composite block) with structured control flow.
-    int composite = 0;
     switch (gi->imageFormat) {
     case 1:
         ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
         gi->smallMetricsUsed = 1;
         if (maxLevel != 0)
-            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, mode,
                                   1, &rowBytes, maxLevel, in, gi->bigM.height);
         break;
     case 2:
         ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
         gi->smallMetricsUsed = 1;
         if (maxLevel != 0)
-            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, mode,
                                   0, &rowBytes, maxLevel, in, gi->bigM.height);
         break;
     case 5:
         if (maxLevel != 0)
-            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, mode,
                                   0, &rowBytes, maxLevel, in, gi->bigM.height);
         break;
     case 6:
         ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
         if (maxLevel != 0)
-            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, mode,
                                   1, &rowBytes, maxLevel, in, gi->bigM.height);
         break;
     case 7:
         ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
         if (maxLevel != 0)
-            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, mode,
                                   0, &rowBytes, maxLevel, in, gi->bigM.height);
         break;
     case 8:
-        ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
-        gi->smallMetricsUsed = 1;
-        Seek_InputStream(in, in->pos + 1);
-        composite = 1;
-        break;
     case 9:
-        ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
-        composite = 1;
-        break;
-    default:
-        break;
-    }
-
-    if (composite) {
-        uint32 count = (uint16)ReadInt16(in);
-        SbitGlyphRecord_s008c6990* table = (SbitGlyphRecord_s008c6990*)tsi_AllocMem(font->mem, count * 0x38);
-        if ((int)count > 0) {
-            for (uint32 i = 0; i < count; i++) {
-                table[i].glyphCode = (uint16)ReadInt16(in);
-                table[i].x = ReadUnsignedByteMacro(in);
-                table[i].y = ReadUnsignedByteMacro(in);
-            }
-            for (uint32 i = 0; i < count; i++) {
-                FindGlyph_blocClass((blocClass*)font, subtable, (int)gi->substitutePpemY,
-                                    table[i].glyphCode, in, (SbitGlyphRecord*)&table[i].info,
-                                    (int)gi->substitutePpemX);
-            }
+        if (gi->imageFormat == 8) {
+            ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+            gi->smallMetricsUsed = 1;
+            Seek_InputStream(in, in->pos + 1);
+        } else {
+            ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        }
+        count = (uint16)ReadInt16(in);
+        table = (SbitGlyphRecord_s008c6990*)tsi_AllocMem(font->mem, count * sizeof(SbitGlyphRecord_s008c6990));
+        for (i = 0; i < count; i++) {
+            table[i].glyphCode = (uint16)ReadInt16(in);
+            table[i].x = ReadUnsignedByteMacro(in);
+            table[i].y = ReadUnsignedByteMacro(in);
+        }
+        for (i = 0; i < count; i++) {
+            FindGlyph_blocClass(font, ebsc, in, table[i].glyphCode, gi->substitutePpemX,
+                                gi->substitutePpemY, &table[i].info);
         }
         if (maxLevel != 0) {
-            if ((uint8)mode == 0)
-                rowBytes = ((int)gi->bigM.width + 7 + (((int)gi->bigM.width + 7) >> 31 & 7)) >> 3;
+            if (mode == 0)
+                rowBytes = (gi->bigM.width + 7) / 8;
             else
-                rowBytes = (int)gi->bigM.width;
-            uint32 size = (uint32)(uint16)gi->bigM.height * (uint32)rowBytes;
+                rowBytes = gi->bigM.width;
+            int size = gi->bigM.height * rowBytes;
             bitmap = (uint8*)tsi_AllocMem(font->mem, size);
             gi->bitmapSize = size;
-            if ((int)size > 0)
+            if (size > 0)
                 memset(bitmap, 0, size);
             gi->baseAddr = bitmap;
-            gi->rowBytes = (uint32)rowBytes;
-            if (level + 1 < 0x11 && (int)count > 0) {
-                for (uint32 i = 0; i < count; i++) {
-                    ExtractBitMap(font, subtable, &table[i].info, in, imgOffset, mode,
-                                  level + 1, maxLevel, flags);
-                    MergeBits(gi, &table[i].info, table[i].x, table[i].y, (uint8)mode);
+            gi->rowBytes = rowBytes;
+            level++;
+            if (level <= 16) {
+                for (i = 0; i < count; i++) {
+                    ExtractBitMap(font, ebsc, &table[i].info, in, imgOffset, mode, level, maxLevel, flags);
+                    MergeBits(gi, &table[i].info, table[i].x, table[i].y, mode);
                     tsi_DeAllocMem(font->mem, table[i].info.baseAddr);
                     table[i].info.baseAddr = 0;
                 }
             }
             tsi_DeAllocMem(font->mem, table);
         }
+        break;
     }
 
-    gi->rowBytes = (uint32)rowBytes;
+    gi->rowBytes = rowBytes;
     gi->baseAddr = bitmap;
-    if ((uint8)mode != 0xff) {
-        if ((flags & 0xf000) != 0
-            || gi->substitutePpemX != gi->ppemX
-            || gi->substitutePpemY != gi->ppemY)
-            ScaleBits(font->mem, gi, (uint8)mode, flags);
-    }
+    if (mode != 0xff
+        && ((flags & 0xf000) != 0 || gi->substitutePpemX != gi->ppemX || gi->substitutePpemY != gi->ppemY))
+        ScaleBits(font->mem, gi, mode, flags);
 }
 
 // @ 0x008c6e80
