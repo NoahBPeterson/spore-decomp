@@ -2492,32 +2492,29 @@ __declspec(noinline) void CmpObj64::Fn()
 // @ 0x00c64170
 void Kin::Fn64170()
 {
-    char* self = (char*)this;
-    void* d0 = *(void**)(self + 0xd0);
-    if (!d0)
+    char* self = data;
+    if (*(void**)(self + 0xd0) == 0)
         return;
-    float a = *(float*)(self + 0x1c4);
-    float b = *(float*)(self + 0x1c0) + *(float*)(self + 0x1b4);
-    float c = *(float*)(self + 0x1c8) * a;
-    float d = *(float*)(self + 0x1cc) * a;
-    if (c > b) {
-        a = (a / c) * b;
-        b = c;
-    } else if (d < b) {
-        a = (a / d) * b;
-        b = d;
+    float target = *(float*)(self + 0x1b4) + *(float*)(self + 0x1c0);
+    float speed = *(float*)(self + 0x1c4);
+    float upper = *(float*)(self + 0x1c8) * speed;
+    float lower = *(float*)(self + 0x1cc) * speed;
+    if (upper > target) {
+        speed = target * (speed / upper);
+        target = upper;
+    } else if (target > lower) {
+        speed = target * (speed / lower);
+        target = lower;
     }
-    ((VObj*)(self + 0x34))->v40(a);
-    float ratio = (c == d) ? 1.0f : (b - c) / (d - c);
-    float abc[3];
-    abc[0] = 0.0f;
-    abc[1] = ratio;
-    abc[2] = 0.0f;
-    CtxD4* ctx = (CtxD4*)*(void**)(self + 0xd4);
-    ctx->s80(d0, *(int*)(self + 0x1d0), &abc[2], abc, 0);
-    ctx->s74(d0, *(int*)(self + 0x1d0), (abc[0] - abc[2]) * abc[1] + abc[2], 0);
-    ctx->s10c(d0, 0);
+    ((VObj*)(self + 0x34))->v40(speed);
+    float ratio = lower != upper ? (target - upper) / (lower - upper) : 1.0f;
+    float first = 0.0f;
+    float second = 0.0f;
+    (*(CtxD4**)(self + 0xd4))->s80(*(void**)(self + 0xd0), *(int*)(self + 0x1d0), &first, &second, 0);
+    (*(CtxD4**)(self + 0xd4))->s74(*(void**)(self + 0xd0), *(int*)(self + 0x1d0), (second - first) * ratio + first, 0);
+    (*(CtxD4**)(self + 0xd4))->s10c(*(void**)(self + 0xd0), 0);
 }
+
 
 // @ 0x00c642e0
 void Kin::Fn642e0()
