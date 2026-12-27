@@ -19,6 +19,7 @@
 #include "SP/cPropertyList.h"
 #include "EA/Audio/IPrimitive.h"
 #include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "cSPUILayoutManager.h"
 #include "SP/cSPUISettings.h"
 #include "SP/cSettingsTab.h"
@@ -42,6 +43,9 @@
 #include "Spui/F4.h"
 #include "Spui/cUIHints.h"
 #include <intrin.h>
+#define STANDIN_CREDITS_005fe4b0
+#include "SPGonzago/StandInCallees.h"
+#include "EA/AutoRefCount.h"
 #include <math.h>
 #include "sse_helpers.h"
 #include "Spui/SPUIHelpers.h"
@@ -2318,11 +2322,623 @@ bool SettingsPageView_s00600ab0::ShowWindow()
   return SPUIHelpers::BeginModal(pPage, 0, true);
 }
 
+extern "C" int __cdecl FUN_005ff680(...);
+void* FUN_00807600(void* p1, void* p2, void* p3);   // 0x00807600
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* p);   // 0x00b5f950
+extern "C" unsigned char g_013fa3b4[];
+struct il2c_vc0_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00600c00 {
+    virtual void s0();
+};
+struct il2c_vc2_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3_s00600c00 {
+    virtual void s0();
+};
+struct il2c_vc4_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc5_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc6_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54(int);
+};
+struct il2c_vc7_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58(int);
+};
+struct il2c_vc8_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14();
+};
+struct il2c_gm9_s00600c00 { void m(unsigned int); };
+typedef void (il2c_gm9_s00600c00::*il2c_gp9_s00600c00)(unsigned int);
+struct il2c_vc10_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc11_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc12_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54(int);
+};
+struct il2c_vc13_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25(float, float);
+};
+struct il2c_vc14_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void s59();
+    virtual void s60();
+    virtual void s61();
+    virtual void s62();
+    virtual void s63();
+    virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc15_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc16_s00600c00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7(int, int);
+};
 // @ 0x00600c00
-#pragma optimize("", off)
 void __declspec(noinline) cCreditsTab13::FUN_00600c00()
-{}
-#pragma optimize("", on)
+{
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1026;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t56;
+    int t1041;
+    int t1044;
+    int t1053;
+    int t1059;
+    int t1062;
+    int t1067;
+    int t1069;
+    int t1073;
+    int t1074;
+    int t1076;
+    int t1078;
+    int t1079;
+    int t1083;
+    int t1087;
+    int t1090;
+    int t1093;
+    int t1096;
+    int t1100;
+    int t1102;
+    int t1107;
+    int t1113;
+    int t1115;
+    int t1120;
+    int t1123;
+    int t1126;
+    int t1127;
+    int t1130;
+    int t1134;
+    t1004 = (int)this;
+    t1005 = (int)(*(int*)((char*)(t1004) + 76));
+    t1006 = (int)(t1004 + (int)76);
+    if (t1005 != (int)0) {
+        *(int*)((char*)(t1006)) = (int)((int)0);
+        ((il2c_vc0_s00600c00*)(t1005))->s1();
+    }
+    t1013 = (int)FUN_00807600((void*)g_013fa3b4, (void*)t1006, (void*)0);
+    t1016 = (int)(*(int*)((char*)(t1004) + 72));
+    t1017 = (int)(t1013);
+    if (t1017 != t1016) {
+        if (t1017 != (int)0) {
+            t1020 = (int)(t1017);
+            ((il2c_vc1_s00600c00*)(t1020))->s0();
+        }
+        *(int*)((char*)(t1004) + 72) = (int)(t1017);
+        if (t1016 != (int)0) {
+            t1026 = (int)(t1016);
+            ((il2c_vc2_s00600c00*)(t1026))->s1();
+        }
+    }
+    t1030 = (int)(t1004 + (int)8);
+    t1031 = (int)(t1030);
+    t1032 = (int)((cSPUILayout*)t1031)->FindWindowByID((unsigned int)100888192, true);
+    t1035 = (int)(t1030);
+    t1036 = (int)(t1032);
+    t1037 = (int)((cSPUILayout*)t1035)->FindWindowByID((unsigned int)100888184, true);
+    t56 = (int)(*(int*)((char*)(t1004) + 68));
+    t1041 = (int)(t1037);
+    if (t1041 != t56) {
+        if (t1041 != (int)0) {
+            t1044 = (int)(t1041);
+            ((il2c_vc3_s00600c00*)(t1044))->s0();
+        }
+        *(int*)((char*)(t1004) + 68) = (int)(t1041);
+        if (t56 != (int)0) {
+            ((il2c_vc4_s00600c00*)(t56))->s1();
+        }
+    }
+    t1053 = (int)(*(int*)((char*)(t1004) + 68));
+    ((il2c_vc5_s00600c00*)(t1053))->s31((int)((int)16), (int)((int)1));
+    t1059 = (int)(*(int*)((char*)(t1004) + 72));
+    if (t1059 != (int)0) {
+        if ((int)*(int*)((char*)(t1006)) != (int)0) {
+            if (t1036 != (int)0) {
+                if ((int)*(int*)((char*)(t1004) + 68) != (int)0) {
+                    t1062 = (int)(t1036);
+                    ((il2c_vc6_s00600c00*)(t1062))->s54((int)(t1059));
+                    t1067 = (int)(*(int*)((char*)(t1004) + 72));
+                    t1069 = (int)(t1036);
+                    ((il2c_vc7_s00600c00*)(t1069))->s58((int)(t1067));
+                    t1073 = (int)(*(int*)((char*)(t1004) + 68));
+                    t1074 = (int)(*(int*)((char*)(t1004) + 72));
+                    t1076 = (int)(*(int*)((char*)(t1074)));
+                    t1078 = (int)(t1076 + (int)108);
+                    t1079 = (int)((il2c_vc8_s00600c00*)(t1073))->s14();
+                    t1083 = (int)(t1074);
+                    (((il2c_gm9_s00600c00*)(t1083))->*(*(il2c_gp9_s00600c00*)&(*(int*)((char*)(t1078)))))((unsigned int)(t1079));
+                    t1087 = (int)(*(int*)((char*)(t1004) + 68));
+                    t1090 = (int)((il2c_vc10_s00600c00*)(t1087))->s4();
+                    t1093 = (int)(*(int*)((char*)(t1004) + 68));
+                    t1096 = (int)(t1090);
+                    ((il2c_vc11_s00600c00*)(t1096))->s55((int)(t1093));
+                    t1100 = (int)(*(int*)((char*)(t1006)));
+                    t1102 = (int)(*(int*)((char*)(t1004) + 68));
+                    ((il2c_vc12_s00600c00*)(t1100))->s54((int)(t1102));
+                    t1107 = (int)(*(int*)((char*)(t1004) + 68));
+                    ((il2c_vc13_s00600c00*)(t1107))->s25((float)((float)0), (float)((float)0));
+                    t1113 = (int)(*(int*)((char*)(t1006)));
+                    t1115 = (int)(*(int*)((char*)(t1004) + 4));
+                    ((il2c_vc14_s00600c00*)(t1113))->s65((int)(t1115));
+                    t1120 = (int)(*(int*)((char*)(t1004) + 72));
+                    t1123 = (int)((il2c_vc15_s00600c00*)(t1120))->s60((int)((int)78339696), (int)((int)0));
+                    if (t1123 != (int)0) {
+                        t1126 = (int)(t1004 + (int)80);
+                        t1127 = (int)FUN_005ff680((unsigned int)(t1123));
+                        t1130 = (int)(t1126);
+                        *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)t1130 = (EA::UTFWinControls::IWinText*)t1127;
+                        t1134 = (int)(*(int*)((char*)(t1126)));
+                        ((il2c_vc16_s00600c00*)(t1134))->s7((int)((int)1), (int)((int)1));
+                    }
+                }
+            }
+        }
+    }
+    return;
+}
 
 // The settings tab built at 0x00600da0 (vtable 0x013fa400, base cSettingsTab 0x013fa364). The base
 // constructor is inline: its vtable, then the layout; the tab id and window proc are set later by Init.
@@ -2363,9 +2979,79 @@ SettingsTab_600da0::SettingsTab_600da0()
 {
 }
 
+extern "C" void _ReadWriteBarrier(void);
+extern "C" unsigned char g_013fa364[];
+extern "C" unsigned char g_013fa400[];
+struct il2c_vc0_s00600df0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00600df0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s00600df0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3_s00600df0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct SettingsTabTeardown_s00600df0 { void Destroy(); };
 // @ 0x00600df0
-void FUN_00600df0()
-{}
+void SettingsTabTeardown_s00600df0::Destroy()
+{
+    int t1002;
+    int t1003;
+    int t1009;
+    int t1015;
+    int t1021;
+    int t1028;
+    int t1030;
+    int t1031;
+    int t1035;
+    int t1041;
+    t1002 = (int)this;
+    *(int*)((char*)(t1002)) = (int)((int)g_013fa400);
+    _ReadWriteBarrier();
+    t1003 = (int)(*(int*)((char*)(t1002) + 80));
+    if (t1003 != (int)0) {
+        ((il2c_vc0_s00600df0*)(t1003))->s1();
+    }
+    t1009 = (int)(*(int*)((char*)(t1002) + 76));
+    if (t1009 != (int)0) {
+        ((il2c_vc1_s00600df0*)(t1009))->s1();
+    }
+    t1015 = (int)(*(int*)((char*)(t1002) + 72));
+    if (t1015 != (int)0) {
+        ((il2c_vc2_s00600df0*)(t1015))->s1();
+    }
+    t1021 = (int)(*(int*)((char*)(t1002) + 68));
+    if (t1021 != (int)0) {
+        ((il2c_vc3_s00600df0*)(t1021))->s1();
+    }
+    t1028 = (int)(*(int*)((char*)(t1002) + 40));
+    t1030 = (int)(*(int*)((char*)(t1002) + 36));
+    if ((unsigned int)(t1030) < (unsigned int)(t1028)) {
+        do {
+            t1031 = (int)(t1030);
+            ((SP::cSPUICredits_s005f_e1d0*)t1031)->~cSPUICredits_s005f_e1d0();
+            t1030 = (int)(t1030 + (int)88);
+        } while ((unsigned int)(t1030) < (unsigned int)(t1028));
+    }
+    t1035 = (int)(*(int*)((char*)(t1002) + 36));
+    if (t1035 != (int)0) {
+        if ((int)*(int*)((char*)(t1035) - 4) != (int)0) {
+            operator delete[]((void*)t1035);
+        }
+    }
+    *(int*)((char*)(t1002)) = (int)((int)g_013fa364);
+    _ReadWriteBarrier();
+    t1041 = (int)(t1002 + (int)8);
+    ((LayoutHelper*)t1041)->DestroyLayout();
+    return;
+}
 
 // a window area copied member by member
 struct AreaRect : EA::RectT<float> {
@@ -2629,9 +3315,106 @@ SP::cSPUISettings::cSPUISettings()
 //   @ 0x00601910 ??_EcSPUISettings@SP@@W7AEPAXI@Z
 //   @ 0x00601920 ??_EcSPUISettings@SP@@WBA@AEPAXI@Z
 
+extern "C" unsigned char g_013fa364[];
+extern "C" unsigned char g_013fa460[];
+struct il2c_vc0_s00601930 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00601930 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+#pragma pack(push, 1)
+struct il2c_bc0_s00601930 { virtual void f(); int m0; __forceinline il2c_bc0_s00601930(int q0) { m0 = q0; } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00601930 { virtual void f();  __forceinline il2c_bc1_s00601930() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00601930 { virtual void f();  __forceinline il2c_bc2_s00601930() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc3_s00601930 { virtual void f();  __forceinline il2c_bc3_s00601930() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc4_s00601930 { virtual void f();  __forceinline il2c_bc4_s00601930() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc5_s00601930 { virtual void f();  __forceinline il2c_bc5_s00601930() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc6_s00601930 { virtual void f();  __forceinline il2c_bc6_s00601930() {  } };
+#pragma pack(pop)
+struct SettingsDialogTeardown_s00601930 { void Destroy(); };
 // @ 0x00601930
-void FUN_00601930()
-{}
+void SettingsDialogTeardown_s00601930::Destroy()
+{
+    int t1002;
+    int t1003;
+    int t1009;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1023;
+    int t1027;
+    int t1031;
+    int t1035;
+    int t1039;
+    int t1043;
+    int t1047;
+    t1002 = (int)this;
+    ((il2c_bc0_s00601930*)((char*)((t1002)) + 0))->il2c_bc0_s00601930::il2c_bc0_s00601930((int)((int)((int)g_013fa460)));
+    ((il2c_bc1_s00601930*)((char*)((t1002)) + 8))->il2c_bc1_s00601930::il2c_bc1_s00601930();
+    ((il2c_bc2_s00601930*)((char*)((t1002)) + 16))->il2c_bc2_s00601930::il2c_bc2_s00601930();
+    t1003 = (int)(*(int*)((char*)(t1002) + 544));
+    if (t1003 != (int)0) {
+        ((il2c_vc0_s00601930*)(t1003))->s1();
+    }
+    t1009 = (int)(*(int*)((char*)(t1002) + 524));
+    if (t1009 != (int)0) {
+        if ((int)*(int*)((char*)(t1009) - 4) != (int)0) {
+            operator delete[]((void*)t1009);
+        }
+    }
+    t1014 = (int)((int)g_013fa364);
+    t1015 = (int)(t1002 + (int)484);
+    *(int*)((char*)(t1002) + 476) = (int)(t1014);
+    ((LayoutHelper*)t1015)->DestroyLayout();
+    t1019 = (int)(t1002 + (int)440);
+    *(int*)((char*)(t1002) + 432) = (int)(t1014);
+    ((LayoutHelper*)t1019)->DestroyLayout();
+    t1023 = (int)(t1002 + (int)352);
+    ((SP::cOnlineTab*)t1023)->SP::cOnlineTab::~cOnlineTab();
+    ((il2c_bc3_s00601930*)((char*)((t1002)) + 268))->il2c_bc3_s00601930::il2c_bc3_s00601930();
+    t1027 = (int)(*(int*)((char*)(t1002) + 332));
+    if (t1027 != (int)0) {
+        if ((int)*(int*)((char*)(t1027) - 4) != (int)0) {
+            operator delete[]((void*)t1027);
+        }
+    }
+    t1031 = (int)(*(int*)((char*)(t1002) + 304));
+    if (t1031 != (int)0) {
+        operator delete[]((void*)t1031);
+    }
+    t1035 = (int)(t1002 + (int)276);
+    *(int*)((char*)(t1002) + 268) = (int)(t1014);
+    ((LayoutHelper*)t1035)->DestroyLayout();
+    t1039 = (int)(t1002 + (int)200);
+    *(int*)((char*)(t1002) + 192) = (int)(t1014);
+    ((LayoutHelper*)t1039)->DestroyLayout();
+    t1043 = (int)(t1002 + (int)32);
+    ((SettingsTabTeardown_s00600df0*)t1043)->Destroy();
+    t1047 = (int)(*(int*)((char*)(t1002) + 20));
+    if (t1047 != (int)0) {
+        ((il2c_vc1_s00601930*)(t1047))->s2();
+    }
+    ((il2c_bc4_s00601930*)((char*)((t1002)) + 16))->il2c_bc4_s00601930::il2c_bc4_s00601930();
+    ((il2c_bc5_s00601930*)((char*)((t1002)) + 8))->il2c_bc5_s00601930::il2c_bc5_s00601930();
+    ((il2c_bc6_s00601930*)((char*)((t1002)) + 0))->il2c_bc6_s00601930::il2c_bc6_s00601930();
+    return;
+}
 
 // @ 0x00601a70
 SettingsRecord::SettingsRecord(const SettingsRecord& o)
@@ -3271,11 +4054,7 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   SP::MessageServer()->AddHandler((EA::Messaging::IHandler *)h, 0x5c5594a);
 }
 
-// @ 0x00603de0
-#pragma optimize("", off)
-void __declspec(noinline) Sub10c::Save()
-{}
-#pragma optimize("", on)
+
 
 // ---- 00603f10 / 00603fe0: cGraphicsTab checkbox<->canvas sync ---------------------------
 struct WinA14 {
@@ -3310,6 +4089,190 @@ struct VecMap14 {
   __declspec(noalias) uint32_t& FUN_00564a10(const uint32_t& key); // 0x00564a10
   __declspec(noalias) uint32_t& operator[](const uint32_t& key);   // 0x00564a10, same function as FUN_00564a10
 };
+namespace SP { class cIAppSystem; cIAppSystem* AppSystem(); }   // 0x0067dd00
+namespace EA { namespace Hash { unsigned int FNV1_String8(const char*, unsigned int, int); } }   // 0x00932e80
+extern "C" unsigned char g_013fa4fc[];
+extern "C" unsigned char g_0151d5b4[];
+extern "C" unsigned char g_0151d5e8[];
+extern "C" unsigned char g_015fd91c[];
+struct il2c_vc0_s00603de0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual int s12(int);
+};
+struct il2c_vc1_s00603de0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+};
+struct il2c_vc2_s00603de0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual int s12(int);
+};
+struct il2c_vc3_s00603de0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_gm4_s00603de0 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm4_s00603de0::*il2c_gp4_s00603de0)(unsigned int, unsigned int);
+// @ 0x00603de0
+void __declspec(noinline) Sub10c::Save()
+{
+    int t1004;
+    int v_l24;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1018;
+    int t1019;
+    int t1022;
+    int t1026;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1039;
+    int t1041;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1047;
+    int v_l20[5];
+    int t1051;
+    int t1052;
+    int t1057;
+    int t1058;
+    unsigned char t21;
+    int t1062;
+    int t1066;
+    int t1068;
+    int t1071;
+    int t1072;
+    int t1073;
+    int t1074;
+    int t1075;
+    int t1078;
+    int t1079;
+    int t1081;
+    t1004 = (int)this;
+    v_l24 = (int)((int)73494690);
+    t1005 = (int)SP::ConfigManager();
+    t1008 = (int)(t1005);
+    t1009 = (int)((int)&v_l24);
+    t1010 = (int)(t1004 + (int)36);
+    t1011 = (int)(t1010);
+    t1012 = (int)&((VecMap14*)t1011)->FUN_00564a10(*(const uint32_t*)t1009);
+    t1016 = (int)(t1012);
+    t1018 = (int)(t1008);
+    t1019 = (int)((il2c_vc0_s00603de0*)(t1018))->s12((int)((int)73494690));
+    if (t1019 != (int)*(int*)((char*)(t1016))) {
+        t1022 = (int)SP::AppSystem();
+        t1026 = (int)(t1022);
+        ((il2c_vc1_s00603de0*)(t1026))->s25();
+    }
+    t1031 = (int)((int)g_0151d5b4);
+    while ((int)*(int*)((char*)(t1031)) != (int)73494691 && (t1031 = (int)(t1031 + (int)4), t1031 != (int)g_0151d5e8)) {
+    }
+    t1032 = (int)(t1031 - (int)g_0151d5b4);
+    t1033 = (int)(t1032 >> (int)2);
+    t1034 = (int)(t1033);
+    if ((unsigned int)(t1034) < (unsigned int)13) {
+        t1035 = (int)SP::ConfigManager();
+        t1039 = (int)(t1035);
+        t1041 = (int)((il2c_vc2_s00603de0*)(t1039))->s12((int)((int)73494691));
+        if (t1041 != (int)*(int*)((char*)((t1034)*4) + (int)g_0151d5b4)) {
+            t1044 = (int)((int)0);
+            t1045 = (int)((int)&v_l24);
+            (*(unsigned short*)&v_l20[4]) = (unsigned short)((unsigned short)(t1044));
+            t1046 = (int)((int)0);
+            t1047 = (int)((int)&v_l20);
+            v_l24 = (int)((int)1);
+            (*(unsigned short*)((char*)&v_l20[0] + 18)) = (unsigned short)((unsigned short)(t1046));
+            *(EA::Variant*)t1047 = *(const int*)t1045;
+            t1051 = (int)((int)(*(int*)g_015fd91c));
+            t1052 = (int)EA::Hash::FNV1_String8((const char*)g_013fa4fc, (unsigned int)(-2128831035), 1);
+            t1057 = (int)((int)&v_l20);
+            t1058 = (int)(t1051);
+            ((il2c_vc3_s00603de0*)(t1058))->s5((int)(t1052), (int)(t1057));
+            t21 = (unsigned char)((unsigned char)((*(unsigned short*)&v_l20[4])) & (unsigned char)4);
+            if (t21 != (unsigned char)0) {
+                t1062 = (int)((int)&v_l20);
+                ((EA::Variant*)t1062)->Destruct(false);
+            }
+        }
+    }
+    t1066 = (int)((int)g_0151d5b4);
+    if ((int)(*(int*)g_0151d5b4) != (int)0) {
+        do {
+            t1068 = (int)SP::ConfigManager();
+            t1071 = (int)(t1068);
+            t1072 = (int)(*(int*)((char*)(t1071)));
+            t1073 = (int)(t1010);
+            t1074 = (int)(t1072 + (int)44);
+            t1075 = (int)&((VecMap14*)t1073)->FUN_00564a10(*(const uint32_t*)t1066);
+            t1078 = (int)(*(int*)((char*)(t1075)));
+            t1079 = (int)(*(int*)((char*)(t1066)));
+            t1081 = (int)(t1071);
+            (((il2c_gm4_s00603de0*)(t1081))->*(*(il2c_gp4_s00603de0*)&(*(int*)((char*)(t1074)))))((unsigned int)(t1079), (unsigned int)(t1078));
+            t1066 = (int)(t1066 + (int)4);
+        } while ((int)*(int*)((char*)(t1066)) != (int)0);
+    }
+    return;
+}
+
 struct LayoutFind14 {
   char pad[0x18];
 };
@@ -3454,19 +4417,39 @@ void GraphicsTabF10::init_lmh_control(uint32_t id)
   }
 }
 
+struct il2c_vc0_s006044b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" unsigned char g_0151d5b4[];
+struct C_00564a10_s006044b0 { int FUN_00564a10(unsigned int); };
+
 // @ 0x006044b0
 void GraphicsTabF10::load_list_options(SP::cPropertyList* pList)
 {
-  if (g_151d5b4[0]) {
-    for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
-      const EA::Variant* var;
-      if (pList && pList->GetProperty(*pId, &var) && var->mTypeId == EA::Variant::kTypeUint32) {
-        const uint32_t* pValue = (var->mFlags & 0x30) ? (const uint32_t*)var->mPointer.mpData : &var->mUint32;
-        mData.FUN_00564a10(*pId) = *pValue;
-      }
+    int t1004 = (int)g_0151d5b4;
+    if ((int)(*(int*)g_0151d5b4) != 0) {
+        int t1006 = (int)pList;
+        do {
+            int t1008 = *(int*)t1004;
+            if (t1006 != 0) {
+                if ((unsigned char)((int)((il2c_vc0_s006044b0*)t1006)->s9(t1008, ((int)&pList))) != (unsigned char)0) {
+                    int t1016 = (int)pList;
+                    if (*(unsigned short*)((char*)t1016 + 18) == 10) {
+                        if ((unsigned char)(*(unsigned char*)((char*)t1016 + 16) & 48) != 0) {
+                            t1016 = *(int*)t1016;
+                        }
+                        int t1017 = *(int*)t1016;
+                        int t1019 = (int)((C_00564a10_s006044b0*)((int)this + 36))->FUN_00564a10(t1004);
+                        *(int*)t1019 = t1017;
+                    }
+                }
+            }
+            t1004 = t1004 + 4;
+        } while (*(int*)t1004 != 0);
     }
-  }
-  load_config_options(false, false);
+    load_config_options(false, false);
 }
 
 struct IdWin14 {

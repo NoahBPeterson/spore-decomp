@@ -281,3 +281,8 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Ctor@CCAnimal@@QAEHXZ  00c06800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffectByIndex@CreatureBase_s00c1_4350@@QAEPAXHII@Z  00c14f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  _FUN_00c19e30  00c19e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?Tick@CTick@@QAEXXZ  00c06f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?e170@CCM_s00c0_ddb0@@QAEDH@Z  00c0e170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1b020@cSPCreatureBase@@QAEXH@Z  00c1b020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?ChooseAbility@Creature@@QAEIPAUAbilityMask@@PAU1@M_N@Z  00c1de20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ??0cSPCreatureBase_s00c1_f580@@QAE@XZ  00c1f8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

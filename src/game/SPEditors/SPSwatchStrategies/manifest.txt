@@ -133,3 +133,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?ShrinkTransformVector@TransformVec@SP@@QAEXXZ  005f5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??0cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAE@XZ  005f6bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Migrated_00ece4d0@@YI_NPADHHPAXH@Z  00ece4d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@ScenarioProfileUI@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00ed0ce0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

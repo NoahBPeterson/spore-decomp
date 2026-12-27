@@ -53,6 +53,7 @@ public:
     float        mField1e8;                               // +0x1e8
     u8           pad1ec[0x0c];                            // +0x1ec .. +0x1f7
 
+    cVec8_16&    Items() { return *(cVec8_16*)&mpItemsBegin; }
     void*        find_item(u32 id);                       // 0x00e24ba0
     void         push_back(cRefPair16* value);            // 0x00e280e0
     float*       FUN_00e286c0(float* out, u32 count, int param_4, float param_5);
@@ -84,6 +85,24 @@ struct cVec8_16 {
     cRefPair16* mpEnd;                                    // +0x04
     cRefPair16* mpCap;                                    // +0x08
 
+    u32  size() const  { return (u32)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const cRefPair16& value)
+    {
+        if (mpEnd < mpCap) {
+            cRefPair16* p = mpEnd++;
+            if (p != 0) {
+                p->mpFirst = value.mpFirst;
+                if (p->mpFirst != 0)
+                    VC0(void, p->mpFirst, 0);
+                p->mpSecond = value.mpSecond;
+                if (p->mpSecond != 0)
+                    VC0(void, p->mpSecond, 0);
+            }
+        } else {
+            insert(mpEnd, const_cast<cRefPair16*>(&value));
+        }
+    }
     void resize(u32 n);                                   // 0x00e28250
     void insert(cRefPair16* pos, cRefPair16* value);      // 0x00e26c80
     void eraseAt(cRefPair16* pos);                        // 0x00e26bf0
@@ -391,30 +410,28 @@ struct SavedVec8 {
     cRefPair16* mpCapacity;                               // +0x08
     void*       mpUnused0c;                               // +0x0c
     void*       mpPool;                                   // +0x10
-    u8          pad14[4];                                 // +0x14
-    cRefPair16  mBuffer[32];                              // +0x18
+    u32         mUnknown14;                               // +0x14, never written
+    u32         mBuffer[32 * 2];                          // +0x18, raw storage for 32 pairs
 
-    void insertRange(cRefPair16* first, cRefPair16* last, void* extra); // 0x00e27170
+    SavedVec8() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = (cRefPair16*)mBuffer;
+        mpCapacity = mpBegin + 32;
+    }
+    ~SavedVec8()
+    {
+        FUN_00e23870(mpBegin, mpEnd);
+        if (mpBegin != 0 && mpBegin != mpPool)
+            operator_delete_array(mpBegin);
+    }
+    void insertRange(cRefPair16* first, cRefPair16* last, cSizedVec8Tag tag);  // 0x00e27170
     void FUN_00e23870(void* first, void* last);                          // 0x00e23870
 };
-
-// SSE min/max clamp helper (the retail shape uses maxss/minss with the
-// operands spilled to plain stack slots).
-inline float Clamp16(float x, float lo, float hi)
-{
-    __asm {
-        movss xmm0, x
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss x, xmm0
-    }
-    return x;
-}
 
 // @ 0x00e286c0  enqueue three-float record
 float* cSPUIPosse16::FUN_00e286c0(float* out, u32 count, int param_4, float param_5)
 {
-    if (count == 0 || mpItemsBegin == mpItemsEnd) {
+    if (count == 0 || Items().empty()) {
         out[0] = 0.0f;
         out[1] = 0.0f;
         out[2] = 0.0f;
@@ -422,56 +439,33 @@ float* cSPUIPosse16::FUN_00e286c0(float* out, u32 count, int param_4, float para
         return out;
     }
 
+    cVec8_16& items = Items();
     int   old1e0 = mField1e0;
     float old1e8 = mField1e8;
 
     SavedVec8 saved;
-    saved.mpBegin = saved.mBuffer;
-    saved.mpEnd = saved.mBuffer;
-    saved.mpCapacity = saved.mBuffer + 32;
-    saved.mpPool = saved.mBuffer;
-    saved.insertRange(mpItemsBegin, mpItemsEnd, (void*)old1e0);
+    saved.insertRange(items.mpBegin, items.mpEnd, cSizedVec8Tag());
 
     mField1e0 = param_4;
-    if (param_5 > 0.0f) {
-        float x = param_5;
-        float lo = 0.25f;
-        float hi = 1.0f;
-        mField1e8 = Clamp16(x, lo, hi);
-    }
+    if (param_5 > 0.0f)
+        mField1e8 = SseClamp(param_5, 0.25f, 1.0f);
 
-    cVec8_16* items = (cVec8_16*)((char*)this + 0xa4);
-    if ((u32)(mpItemsEnd - mpItemsBegin) > count) {
-        items->resize(count);
+    if (Items().size() > count) {
+        items.resize(count);
     } else {
-        while ((u32)(mpItemsEnd - mpItemsBegin) < count) {
-            cRefPair16* last = mpItemsEnd - 1;
-            if (mpItemsEnd < items->mpCap) {
-                cRefPair16* dst = mpItemsEnd;
-                items->mpEnd = dst + 1;
-                if (dst != 0) {
-                    dst->mpFirst = last->mpFirst;
-                    if (dst->mpFirst != 0)
-                        ((void (__thiscall*)(void*))VFN(dst->mpFirst)[0]) (dst->mpFirst);
-                    dst->mpSecond = last->mpSecond;
-                    if (dst->mpSecond != 0)
-                        ((void (__thiscall*)(void*))VFN(dst->mpSecond)[0]) (dst->mpSecond);
-                }
-            } else {
-                items->insert(mpItemsEnd, last);
-            }
-        }
+        while (items.size() < count)
+            items.push_back(*(mpItemsEnd - 1));
     }
 
     mDirty1d4 = 1;
     FUN_00e22b50(1);
 
     float vec4[4];
-    ((void (__thiscall*)(void*, float*))VFN(this)[0x9c / 4])(this, vec4);
+    VC1(void, this, 0x9c, float*, vec4);
 
     mField1e8 = old1e8;
     mField1e0 = old1e0;
-    ((cSizedVec8*)items)->FUN_00e28660(&saved);
+    ((cSizedVec8&)items).FUN_00e28660(&saved);
 
     mDirty1d4 = 1;
     FUN_00e22b50(0);
@@ -480,9 +474,5 @@ float* cSPUIPosse16::FUN_00e286c0(float* out, u32 count, int param_4, float para
     out[1] = vec4[1];
     out[2] = vec4[2];
     out[3] = vec4[3];
-
-    saved.FUN_00e23870(saved.mpBegin, saved.mpEnd);
-    if (saved.mpBegin != 0 && saved.mpBegin != (cRefPair16*)saved.mpPool)
-        operator_delete_array(saved.mpBegin);
     return out;
 }

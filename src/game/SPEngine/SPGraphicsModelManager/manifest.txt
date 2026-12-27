@@ -183,3 +183,5 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?JobCallback@cLoadingModel@cModelWorld@SP@@QAE_NAAVcJob@3@@Z  0074cad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?TransformTwo@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@0PBUcSPTransform_s0074_3b20@@HH@Z  00744050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?TransformTwoOffset@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0PBUcSPTransform_s0074_3b20@@V1234@2HM@Z  007442c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FillColor@cModelWorld_s0074_4ad0@@QAEXPAH@Z  00745140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?AddAttachments@cModelWorld_s0074_a290_s0074_a290@SP@@QAEXPAD@Z  0074ac80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

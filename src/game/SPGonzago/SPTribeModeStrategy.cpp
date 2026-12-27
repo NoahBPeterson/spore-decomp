@@ -1565,12 +1565,11 @@ struct ToolTree {
         ToolNode* pNode = mAnchor_04.mpParent_08;
         ToolNode* pLower = &mAnchor_04;
         while (pNode != 0) {
-            if (pNode->mKey_10 < key)
-                pNode = pNode->mpRight_00;
-            else {
+            if (!(pNode->mKey_10 < key)) {
                 pLower = pNode;
                 pNode = pNode->mpLeft_04;
-            }
+            } else
+                pNode = pNode->mpRight_00;
         }
         if (pLower == &mAnchor_04 || key < pLower->mKey_10)
             return &mAnchor_04;
@@ -1679,9 +1678,11 @@ struct cNoun {
     {
         return VTABLE_SLOT_CALL(bool (__thiscall*)(cNoun*), this, 0x2c)(this) != 0;
     }
-    void GetLinkedObjects(PtrVec_s00cd_d500<cPoly>* pOut)
+    u8 mPad_124[0x110];
+    u32 mPoliticalID_234;
+    PtrVec_s00cd_d500<cPoly>& GetLinkedObjects()
     {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cNoun*, PtrVec_s00cd_d500<cPoly>*), this, 0x90)(this, pOut);
+        return VTABLE_SLOT_CALL(PtrVec_s00cd_d500<cPoly>& (__thiscall*)(cNoun*), this, 0x90)(this);
     }
 };
 struct cCell {
@@ -1748,7 +1749,6 @@ void RefreshUITooltips();  // 0x00b6c280
 void FUN_00cd49a0();                                             // 0x00cd49a0
 u32 __fastcall FUN_00b6f0c0(cTribeDisplayStrategy_s00cd_d500* pStrategy, cTribeDisplayStrategy_s00cd_d500* pArg); // 0x00b6f0c0
 static __forceinline void FUN_00c0d950(cPoly* pObject, bool bFlag) { ((CCB_s00c0_ce80*)pObject)->d950(bFlag); }
-extern "C" void UninitCopyRefs_00829110(void*** ppRemovedEnd, void** pFirst, void** pLast, void* pScratch, void* pTribe) throw(...); // 0x00829110
 struct cTribeTuningData {
     void Init();                                                 // 0x00ce6af0
 };
@@ -1759,6 +1759,7 @@ struct String16 {
     u16* mpBegin;
     u16* mpEnd;
     u16* mpCap;
+    u32  mAllocator;
 
     void SetEmpty()
     {
@@ -1775,19 +1776,48 @@ struct String16 {
 };
 struct cSpeciesProfile {
 };
-struct cNounScratch {
+struct NounScratchAllocator { u32 mWords[2]; };
+struct NounScratchCopyTag {};
+struct NounScratchIterator {
+    void** mIterator;
+    explicit NounScratchIterator(void** p) : mIterator(p) {}
+};
+extern "C" NounScratchIterator __cdecl UninitCopyRefs_00829110(NounScratchIterator first, NounScratchIterator last, NounScratchIterator dest, NounScratchCopyTag tag) throw(...);   // 0x00829110
+// eastl::vector<EA::AutoRefCount<cGameData>, sp_vector_allocator>, copied out of the noun manager's list
+struct cNounScratchBase {
     void** mpBegin;
     void** mpEnd;
     void** mpCap;
-    void Build(s32 nCount, const void* pExtra);                  // 0x00b93c60
+    NounScratchAllocator mAllocator;
+    __declspec(noalias) cNounScratchBase(u32 count, const NounScratchAllocator& allocator);   // 0x00b93c60
+};
+struct cNounScratch : cNounScratchBase {
+    void** begin() const { return mpBegin; }
+    void** end() const { return mpEnd; }
+    cNounScratch(const cNounScratch& other)
+        : cNounScratchBase((u32)(other.mpEnd - other.mpBegin), other.mAllocator)
+    {
+        NounScratchCopyTag tag;
+        const NounScratchIterator copied(UninitCopyRefs_00829110(NounScratchIterator(other.mpBegin), NounScratchIterator(other.mpEnd), NounScratchIterator(mpBegin), tag));
+        mpEnd = copied.mIterator;
+    }
+    ~cNounScratch()
+    {
+        for (void** p = mpBegin; p < mpEnd; ++p)
+            if (*p)
+                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), (cPoly*)*p, 0x04)((cPoly*)*p);
+        if (BlockIsAllocated(mpBegin))
+            operator delete[](mpBegin);
+    }
 };
 struct cTribeModeStrategy_s00cd_d500 {
     void** mpVtbl_00;
     u8 mPad_004[0x22c];
     cEditorHost* mpEditorHost_230;
     cTribeDisplayStrategy_s00cd_d500* mpDisplayStrategy_234;
+    u8 mPad_238[8];
     cTribeDisplayStrategy_s00cd_d500* mpLoadingStrategy_240;
-    u8 mPad_238[0x144];
+    u8 mPad_244[0x13c];
     u32 mSavedEditorValue_380;
     u32 mPad_384;
     cPoly* mpSaveObject_388;
@@ -4933,7 +4963,8 @@ void CInput::F_cd02d0(void* posf)
                     first = false;
                     PlayEffect(0x1d110a0, posf);
                 }
-                char* order = (char*)((cAgentOrderManager*)*(void**)(citizen + 0xb4c))->FirstPending();
+                cAgentOrderManager* const orders = (cAgentOrderManager*)*(void**)(citizen + 0xb4c);
+                char* order = (char*)orders->FirstPending();
                 if (!order || *(int*)order != 4 || *(short*)(order + 0x4b) != 0x31
                     || DistanceSquared(*AsVector3(order + 0x39), *target) > 1.0f) {
                     char* newOrder = (char*)((void*(__thiscall*)(void*, int, void*, void*)) FUN_00c275b0)(citizen, 4, 0, 0);
@@ -11059,7 +11090,7 @@ void FUN_00cddcf0()
 void cTribeModeStrategy_s00cd_d500::ContinueLoading()
 {
     if (mpLoadingStrategy_240 != 0) {
-        mpLoadingStrategy_240->Deactivate();
+        ((cTribeDisplayStrategy_s00cc_d050*)mpLoadingStrategy_240)->Deactivate();
         if (mpLoadingStrategy_240 != 0) {
             RefCounted* pRef = &mpLoadingStrategy_240->mRef_3c;
             mpLoadingStrategy_240 = 0;
@@ -11067,7 +11098,7 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
         }
     }
 
-    cTribe_s00cd_d500* pTribe = (cTribe_s00cd_d500*)NounManager_s00cd_d500()->GetPlayerTribe();
+    cTribe_s00cd_d500* pTribe = (cTribe_s00cd_d500*)SP::NounManager()->GetPlayerTribe();
     if (pTribe != 0) {
         cPoly* pCursor = GetGameTerrainCursor_s00cd_d500();
         VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, u32), pCursor, 0x58)
@@ -11076,72 +11107,56 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
 
     String16 name;
     name.SetEmpty();
-    cPoly* pProfile = VTABLE_SLOT_CALL(cPoly* (__thiscall*)(cTribe_s00cd_d500*, s32), pTribe, 0x00)(pTribe, 0);
-    ((const SP::cSpeciesProfile*)pProfile)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)&name);
+    const SP::cSpeciesProfile* pProfile = (const SP::cSpeciesProfile*)((S_00c8e820*)pTribe)->get(0);
+    pProfile->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)&name);
 
     float fDistance = 0.0f;
+    cNounScratch scratch((const cNounScratch&)((NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_accbb0, FUN_00b1e500, 0x18c6d19))->mItems_04);
 
-    NounVecOut<cNoun>* pVec =
-        (NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_accbb0, FUN_00b1e500, 0x18c6d19);
-    cNounScratch scratch;
-    scratch.Build((s32)(pVec->mItems_04.mpEnd - pVec->mItems_04.mpBegin), &pVec->mItems_04.mpCap);
-
-    void** pRemovedEnd = 0;
-    UninitCopyRefs_00829110(&pRemovedEnd, (void**)pVec->mItems_04.mpBegin,
-                 (void**)pVec->mItems_04.mpEnd, scratch.mpBegin, pTribe);
-
-    for (void** pIt = scratch.mpBegin; pIt != pRemovedEnd; ++pIt) {
+    for (void** pIt = scratch.begin(); pIt != scratch.end(); ++pIt) {
         cNoun* pNoun = (cNoun*)*pIt;
-        cTribeWorkArea* pArea = &pNoun->mWorkArea_120;
-        const Vec3* pCenter = pArea->GetCenter();
-        pArea->Transform(pCenter);
+        const Vec3* pCenter = pNoun->mWorkArea_120.GetCenter();
+        pNoun->mWorkArea_120.Transform(pCenter);
         float fSq = pCenter->x * pCenter->x + pCenter->y * pCenter->y + pCenter->z * pCenter->z;
-        bool bPrime = pArea->IsPrime();
-        if (bPrime)
+        if (pNoun->mWorkArea_120.IsPrime())
             fDistance = sqrtf(fSq);
 
-        PtrVec_s00cd_d500<cPoly> linked;
-        pNoun->GetLinkedObjects(&linked);
-        for (cPoly** pLinked = linked.mpBegin; pLinked != linked.mpEnd; ++pLinked) {
+        PtrVec_s00cd_d500<cPoly>& linked = pNoun->GetLinkedObjects();
+        cPoly** pLinked = linked.mpBegin;
+        cPoly** pLinkedEnd = linked.mpEnd;
+        const bool bPrime = pNoun->mWorkArea_120.IsPrime();
+        for (; pLinked != pLinkedEnd; ++pLinked) {
             cPoly* pEntry = *pLinked;
             if (pEntry == 0)
                 continue;
             cPoly* pTool = VTABLE_SLOT_CALL(cPoly* (__thiscall*)(cPoly*, u32), pEntry, 0x0c)(pEntry, 0x4f176642);
             if (pTool == 0)
                 continue;
-            if (bPrime)
+            if (bPrime) {
                 VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool, &gPrimeToolLabel);
-            else
-                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool,
-                    (const void*)FUN_00b6f0c0(pTribe->mpDisplayStrategy_234, pTribe->mpDisplayStrategy_234));
-            FUN_00c0d950(pTool, !bPrime);
+                FUN_00c0d950(pTool, false);
+            } else {
+                const void* pColor = &SP::cSPIdentity::GetIDColor(pNoun->mPoliticalID_234);
+                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, const void*), pTool, 0xe4)(pTool, pColor);
+                FUN_00c0d950(pTool, true);
+            }
         }
     }
 
-    for (void** pIt = scratch.mpBegin; pIt != pRemovedEnd; ++pIt) {
+    for (void** pIt = scratch.mpBegin; pIt != scratch.mpEnd; ++pIt) {
         cTribe_s00cd_d500* pLoaded = (cTribe_s00cd_d500*)*pIt;
         pLoaded->UpdateGridAndHutArea(fDistance);
         pLoaded->ResetToolLayout();
         pLoaded->ReserveToolsSlots(true);
         ((cColorSet*)&pLoaded->mNamedInserter_230)->LoadNames((wstr*)&name);
 
-        ToolNode* pNode;
         if (pLoaded == pTribe)
-            pNode = pLoaded->mToolTree_238.Find(0xe);
+            pLoaded->mToolSlot_034.SetTool(pLoaded->mToolTree_238.Find(0xe)->mValue_14);
         else
-            pNode = pLoaded->mToolTree_238.Find(0);
-        pLoaded->mToolSlot_034.SetTool(pNode->mValue_14);
+            pLoaded->mToolSlot_034.SetTool(pLoaded->mToolTree_238.Find(0)->mValue_14);
     }
 
     FUN_00cdd9c0(false);
-
-    for (void** pIt = scratch.mpBegin; pIt != pRemovedEnd; ++pIt) {
-        cPoly* pEntry = (cPoly*)*pIt;
-        if (pEntry != 0)
-            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pEntry, 0x04)(pEntry);
-    }
-    if (BlockIsAllocated(scratch.mpBegin))
-        operator delete[](scratch.mpBegin);
 }
 
 // @ 0x00cde160
