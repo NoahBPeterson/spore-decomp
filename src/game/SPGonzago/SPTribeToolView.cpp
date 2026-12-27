@@ -394,8 +394,7 @@ public:
     char     pad_36[2];
     int32_t  mDamageState;                               // +0x38
     cGonzagoTimer mTransitionTimer;                      // +0x40
-    uint32_t mTransitionEnd;                             // +0x60
-    uint32_t mTransitionTime;                            // +0x64
+    uint64_t mTransitionLength;                          // +0x60
     cIVisualEffect* mDamageEffect;                       // +0x68
 };
 class cBabySackView : public cTribeToolView_s00e9_2ca0 {
@@ -406,22 +405,15 @@ float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
 namespace SP {
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q);  // 0x0059c190
 }
-float    c104bdb0();                                  // 0x0104bdb0
-float    ce6920();                                    // 0x00ce6920
 void*    sub_c9d9e0(void* p);                         // 0x00c9d9e0
-bool     sub_c9cfc0(void* p);                         // 0x00c9cfc0
-void*    sub_c9cec0(void* p);                         // 0x00c9cec0
 struct Sim { bool HasId(int id); };                   // 0x00ae3d40
 class SimSingleton {
 public:
     SimSingleton();                                   // 0x00ae5c30
+    char mBytes[0xc8];
 };
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 void*    g_pSimSingleton;                             // 0x0167a60c
-float    gLightDamageMinHealth;                                   // 0x016c5b94  (computed on first use)
-float    gModerateDamageMinHealth;                                   // 0x016c5b98  (computed on first use)
-uint32_t gDamageThresholdInitFlags;                                   // 0x016c5b9c  (bit 0/1: thresholds computed)
-float    g_1486cd8;                                   // 0x01486cd8  (0.80 threshold)
 cSpatialObjectView::~cSpatialObjectView()
 {
 }
@@ -595,157 +587,248 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
     return view;
 }
 
+// A transform with its change flags; starts out as the identity.
+extern "C" const Matrix33 g_16c5bdc;                        // 0x016c5bdc  identity rotation
+extern "C" const Vector3  g_16c5c00;                        // 0x016c5c00  no translation
+struct cToolTransform {
+    uint16_t mFlags;                                        // +0x00  bit 2 translation, bit 1 rotation
+    uint16_t mModCount;                                     // +0x02
+    Vector3  mTranslation;                                  // +0x04
+    float    mScale;                                        // +0x10
+    Matrix33 mRotation;                                     // +0x14
+
+    __forceinline cToolTransform() : mFlags(0), mModCount(0)
+    {
+        mTranslation.x = g_16c5c00.x; mTranslation.y = g_16c5c00.y; mTranslation.z = g_16c5c00.z;
+        mScale = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&g_16c5bdc);
+    }
+    void SetTranslation(const Vector3& translation) { mTranslation = translation; mFlags |= 4; mModCount++; }
+    void SetRotation(const Matrix33& rotation) { mRotation = rotation; mFlags |= 2; mModCount++; }
+};
+struct cToolBounds {
+    char  pad00[0x14];
+    float mRadius;                                          // +0x14
+    const float& GetRadius() const { return mRadius; }
+};
+
+struct cToolModelKey {
+    uint32_t mInstance, mType, mGroup;
+    cToolModelKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+// The models a kind of tool shows, by how badly it is damaged.
+struct cToolModels {
+    char          pad00[0x14];
+    cToolModelKey mNormal;                                  // +0x14
+    char          pad20[0x44 - 0x20];
+    cToolModelKey mLightDamage;                             // +0x44
+    cToolModelKey mModerateDamage;                          // +0x50
+    cToolModelKey mHeavyDamage;                             // +0x5c
+};
+uint32_t FUN_00c9cec0(int toolType);                        // 0x00c9cec0
+static __forceinline const cToolModels& ToolModels(int toolType) { return *(const cToolModels*)FUN_00c9cec0(toolType); }
+static __forceinline const cToolModelKey& NormalModel(int toolType) { return ToolModels(toolType).mNormal; }
+static __forceinline const cToolModelKey& LightDamageModel(int toolType) { return ToolModels(toolType).mLightDamage; }
+static __forceinline const cToolModelKey& ModerateDamageModel(int toolType) { return ToolModels(toolType).mModerateDamage; }
+static __forceinline const cToolModelKey& HeavyDamageModel(int toolType) { return ToolModels(toolType).mHeavyDamage; }
+
+// The placed part of a tool, at +0x34.
+class cToolPlacement {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3& GetPosition();                   // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90();
+    virtual void SetModelKey(const cToolModelKey& key);     // +0x94
+};
+struct C_00c9cfc0 { bool Has(); };                          // 0x00c9cfc0
+struct SpaceTool_s0104_bdb0 { float Get02(); };             // 0x0104bdb0
+struct Item_s00ce_6920 { float F0ce6920(); };               // 0x00ce6920
+namespace SP { class cTribeTuningData; extern cTribeTuningData gTribeTuningData; }   // 0x01581208
+
+class cDamagedTool {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual int  GetToolType();                             // +0x58
+
+    char           pad04[0x34 - 4];
+    cToolPlacement mPlacement;                              // +0x34
+    char           pad38[0x120 - 0x38];
+    char           mCombatant[4];                           // +0x120
+
+    __forceinline bool  IsOnFire() { if (((C_00c9cfc0*)this)->Has()) return true; return false; }
+    __forceinline float GetHealthPointPercent() { return ((const SP::cCombatant*)mCombatant)->GetHealthPointPercent(); }
+    __forceinline int   GetTribe() { return ((SP::cSPSpaceToolData*)this)->GetMilitaryRewardCount(); }
+};
+static __forceinline bool EffectIsRunning(Simulator::cSpatialObject* object, int id)
+{
+    typedef bool (Simulator::cSpatialObject::*Fn)(int);
+    if ((object->*(Fn)&Simulator::cSpatialObject::EffectIsRunning)(id)) return true;
+    return false;
+}
+static __forceinline Sim* GetSimSingleton()
+{
+    if (g_pSimSingleton == 0)
+        g_pSimSingleton = new("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
+    return (Sim*)g_pSimSingleton;
+}
+__forceinline Vector3 ToolScaledBy(const Vector3& v, const float& scale) { return cSPVector3(scale * v.x, scale * v.y, scale * v.z); }
+__forceinline Vector3 ToolDirection(const Vector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    return ToolScaledBy(v, inverse);
+}
+__forceinline cSPVector3 ToolSum(const Vector3& a, const Vector3& b)
+{
+    Vector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+
+// The object a view shows, by its orientation.
+class cToolOwner {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual const Quat& GetOrientation();                   // +0x30
+};
+
 // @ 0x00e934f0
+// Shows the fire effect while the tool burns, and the model that fits its health.
 void cTribeToolView_s00e9_2ca0::UpdateDamageState()
 {
-    void* obj = 0;
-    if (mpObject)
-        obj = VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858);
+    const uint32_t kFireEffect = 0x4a6b8058;
+    const uint32_t kDestroyedEffect = 0xc3fef02b;
+    const uint32_t kDestroyedModel = 0x790cb2;
+    const uint32_t kRepairedTime = 500;                     // ms until the new model shows
+    const uint32_t kDestroyedTime = 300;
+    cDamagedTool* tool = mpObject ? (cDamagedTool*)VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858) : 0;
 
-    if (sub_c9cfc0(obj)) {
-        if (!mpObject->HasEffect(0x4a6b8058)) {
-            mpObject->sub_b1a0((void*)0x4a6b8058);
-            cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEntry(0x4a6b8058);
-            XformMsg msg;
-            msg.mFlags = 0;
-            msg.mModCount = 0;
-            msg.mTranslation.x = *(float*)0x016c5c00;
-            msg.mTranslation.y = *(float*)0x016c5c04;
-            msg.mTranslation.z = *(float*)0x016c5c08;
-            msg.mScale = 1.0f;
-            ((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mRotation)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)0x016c5bdc);
-            float* pos = (float*)((void*(__thiscall*)(void*))VS((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
-            float inv = 1.0f / sqrtf(pos[0]*pos[0] + pos[1]*pos[1] + pos[2]*pos[2] + 1e-08f);
-            Vector3 dir;
-            dir.x = pos[0] * inv;
-            dir.y = inv * pos[1];
-            dir.z = inv * pos[2];
-            float s = FF32(VC0(void*, mpObject, 0x68), 0x14);
-            Vector3 p2;
-            p2.x = s * dir.x;
-            p2.y = s * dir.y;
-            p2.z = s * dir.z;
-            float* o2 = (float*)((void*(__thiscall*)(void*))VS((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
-            p2.x = p2.x + o2[0];
-            p2.z = o2[2] + p2.z;
-            p2.y = o2[1] + p2.y;
-            msg.mFlags |= 4;
-            msg.mModCount++;
-            msg.mTranslation = p2;
-            const Quat* q = VC0(const Quat*, mpObject, 0x30);
-            float rot[9];
-            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)rot, *q);
-            for (int i = 0; i < 9; ++i) msg.mRotation.m[i] = rot[i];
-            msg.mFlags |= 2;
-            msg.mModCount++;
-            VC1(void, e, 0x18, void*, &msg);
-        }
-    } else if (!sub_c9cfc0(obj)) {
-        if (mpObject->HasEffect(0x4a6b8058))
-            mpObject->DestroyEffect(0x4a6b8058, 1);
+    const bool startFire = tool->IsOnFire() && !EffectIsRunning(mpObject, kFireEffect);
+    if (startFire) {
+        mpObject->sub_b1a0((void*)kFireEffect);
+        cIVisualEffect* effect = (cIVisualEffect*)mpObject->FindEntry(kFireEffect);
+
+        cToolTransform transform;
+        const Vector3 up = ToolDirection(tool->mPlacement.GetPosition());
+        const Vector3 height = ToolScaledBy(up, VC0(const cToolBounds*, mpObject, 0x68)->GetRadius());
+        transform.SetTranslation(ToolSum(height, tool->mPlacement.GetPosition()));
+        const Quat& orientation = ((cToolOwner*)mpObject)->GetOrientation();
+        Matrix33 rotation;
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, orientation);
+        transform.SetRotation(rotation);
+        VC1(void, effect, 0x18, const cToolTransform*, &transform);
+    } else if (!tool->IsOnFire() && EffectIsRunning(mpObject, kFireEffect)) {
+        mpObject->DestroyEffect(kFireEffect, 1);
     }
 
-    if ((gDamageThresholdInitFlags & 1) == 0) {
-        gDamageThresholdInitFlags |= 1;
-        gModerateDamageMinHealth = c104bdb0();
-    }
-    if ((gDamageThresholdInitFlags & 2) == 0) {
-        gDamageThresholdInitFlags |= 2;
-        gLightDamageMinHealth = ce6920();
-    }
+    static float sModerateDamageHealth = ((SpaceTool_s0104_bdb0*)&SP::gTribeTuningData)->Get02();
+    static float sLightDamageHealth = ((Item_s00ce_6920*)&SP::gTribeTuningData)->F0ce6920();
 
-    float health = ((const SP::cCombatant*)((char*)obj + 0x120))->GetHealthPointPercent();
+    const float health = tool->GetHealthPointPercent();
     int state;
     if (health <= 0.0f)
         state = 5;
-    else if (health >= gLightDamageMinHealth)
+    else if (health < sLightDamageHealth)
         state = 4;
-    else if (health >= gModerateDamageMinHealth)
+    else if (health < sModerateDamageHealth)
         state = 3;
-    else if (health < g_1486cd8)
+    else if (health < 0.999f)
         state = 2;
     else
         state = 1;
 
+    cToolModelKey key;
     bool changed = false;
     if (state != mDamageState) {
         if (mDamageState == 0) {
             changed = true;
-        } else if (state == 1) {
-            mbTransition = 1;
-            mTransitionTimer.Restart();
-            mTransitionEnd = 500;
-            mTransitionTime = 0;
-        } else if (state == 5) {
-            mbTransition = 1;
-            mTransitionTimer.Restart();
-            mTransitionEnd = 300;
-            mTransitionTime = 0;
-            mpObject->sub_b210((void*)0xc3fef02b);
         } else {
-            mbTransition = 0;
-            changed = true;
+            uint32_t effect = 0;
+            switch (state) {
+            case 1:
+                mbTransition = true;
+                mTransitionTimer.Restart();
+                mTransitionLength = kRepairedTime;
+                break;
+            case 5:
+                mbTransition = true;
+                mTransitionTimer.Restart();
+                mTransitionLength = kDestroyedTime;
+                effect = kDestroyedEffect;
+                break;
+            default:
+                mbTransition = false;
+                changed = true;
+                break;
+            }
+            if (effect != 0)
+                mpObject->sub_b210((void*)effect);
         }
     }
 
-    if (mbTransition) {
-        uint64_t el = mTransitionTimer.GetElapsedTime();
-        if ((uint32_t)(el >> 32) > mTransitionTime ||
-            ((uint32_t)(el >> 32) == mTransitionTime && (uint32_t)el > mTransitionEnd)) {
-            mTransitionTimer.Cancel();
-            mbTransition = 0;
-            changed = true;
-            // implicit member dtor handles mTransitionTimer
-        }
+    if (mbTransition && mTransitionTimer.GetElapsedTime() > mTransitionLength) {
+        ((SP::cSPTimer*)&mTransitionTimer)->Reset();
+        mbTransition = false;
+        changed = true;
     }
 
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        if (g_pSimSingleton == 0)
-            g_pSimSingleton = new("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-        if (((Sim*)g_pSimSingleton)->HasId((int)sub_c9d9e0(obj)))
+        Sim* simulation = GetSimSingleton();
+        const int tribe = tool->GetTribe();
+        if (simulation->HasId(tribe))
             changed = false;
     }
 
     mDamageState = state;
-    if (!changed)
-        return;
-
-    int v = VC0(int, obj, 0x58);
-    int tmp[3];
-    switch (mDamageState) {
-    case 1:
-        if (v == 10) return;
-        tmp[0] = FI32(sub_c9cec0((void*)v), 0x14);
-        tmp[1] = FI32(sub_c9cec0((void*)v), 0x18);
-        tmp[2] = FI32(sub_c9cec0((void*)v), 0x1c);
-        break;
-    case 2:
-        tmp[0] = FI32(sub_c9cec0((void*)v), 0x5c);
-        tmp[1] = FI32(sub_c9cec0((void*)v), 0x60);
-        tmp[2] = FI32(sub_c9cec0((void*)v), 0x64);
-        break;
-    case 3:
-        tmp[0] = FI32(sub_c9cec0((void*)v), 0x50);
-        tmp[1] = FI32(sub_c9cec0((void*)v), 0x54);
-        tmp[2] = FI32(sub_c9cec0((void*)v), 0x58);
-        break;
-    case 4:
-        tmp[0] = FI32(sub_c9cec0((void*)v), 0x44);
-        tmp[1] = FI32(sub_c9cec0((void*)v), 0x48);
-        tmp[2] = FI32(sub_c9cec0((void*)v), 0x4c);
-        break;
-    case 5: {
-        void* c = sub_c9cec0((void*)v);
-        tmp[0] = 0x790cb2;
-        tmp[1] = FI32(c, 0x18);
-        tmp[2] = FI32(c, 0x1c);
-        break;
+    if (changed) {
+        const int toolType = tool->GetToolType();
+        switch (mDamageState) {
+        case 5:
+            key = NormalModel(toolType);
+            key.mInstance = kDestroyedModel;
+            break;
+        case 1:
+            if (toolType != 10)
+                key = NormalModel(toolType);
+            break;
+        case 4:
+            key = LightDamageModel(toolType);
+            break;
+        case 3:
+            key = ModerateDamageModel(toolType);
+            break;
+        case 2:
+            key = HeavyDamageModel(toolType);
+            break;
+        }
+        if (key.mInstance != 0)
+            tool->mPlacement.SetModelKey(key);
     }
-    default:
-        return;
-    }
-    if (tmp[0] != 0)
-        VC1(void, obj, 0x94, void*, tmp);
 }
 
 // @ 0x00e939c0

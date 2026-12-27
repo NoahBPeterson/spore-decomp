@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e934f0  1227  SP::cTribeToolView::UpdateDamageState: large reconstruction (1408 vs 1220 B, helpers left out-of-line) with approximately-resolved helper/annotation call sites; equiv UNSUPPORTED (3 unresolved cGonzagoTimer references) flags: /O2 /MD /Gy /TP /arch:SSE  Closer version, lifted by a tool (91% of its instructions): match/slices/s00e934f0/s00e934f0.cpp
