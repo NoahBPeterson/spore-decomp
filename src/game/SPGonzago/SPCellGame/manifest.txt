@@ -401,3 +401,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5ff70@@YAXM@Z  00e5ff70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e72200@@YAXD@Z  00e72200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sCreatePlant_Type3@SP@@YAHHHHH@Z  00e786b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e647d0@@YIPAXPAX@Z  00e647d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
