@@ -2281,39 +2281,40 @@ extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands
 }
 }  // namespace SP
 
-// Vector helpers of the light loop (inlined in retail).
+// cSPVector3 arithmetic of the light loop (retail inlines it).
 inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline cSPVector3 operator/(const cSPVector3& a, float s) { const float inv = 1.0f / s; return cSPVector3(a.x * inv, a.y * inv, a.z * inv); }
 inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // @ 0x007961d0
-// Adds each sphere light to the SH coefficients as a zonal harmonic cone (bands 0..3) rotated towards the light.
-// sinSq is the squared cosine of the cone's half angle as seen from `position` (the names follow CalcConeZH's x).
-extern "C" void AddSphereLighting(cSPVector3 position, float intensity, int count, const SP::cSphereLight* lights, float* shOut) throw(...)
+// Adds every sphere light to the SH coefficients: the light seen from `position` is a cone around the direction to
+// its centre, whose zonal harmonics (bands 0..3, the same polynomials in the cone's cosine as CalcConeZH) are
+// rotated to that direction.
+extern "C" void AddSphereLighting(cSPVector3 position, float fade, int count, const SP::cSphereLight* lights, float* coeffs) throw(...)
 {
     using rw::math::vpu::Vector4;
 
     if (count > 0) {
-        Vector4 scale;
-        scale.mV = _mm_set_ps1(intensity);
+        Vector4 fadeV;
+        fadeV.mV = _mm_set_ps1(fade);
         for (int i = 0; i < count; ++i) {
-            const cSPVector3 d = *(const cSPVector3*)&lights[i].mPositionAndSize - position;
-            const float distSq = LengthSquared(d);
-            Vector4 power;
-            power.mV = _mm_mul_ps(_mm_set_ps1(((const float*)&lights[i].mColourAndIntensity)[3]), scale.mV);
+            const cSPVector3 toLight = *(const cSPVector3*)&lights[i].mPositionAndSize - position;
+            const float distSq = LengthSquared(toLight);
+            Vector4 intensity;
+            intensity.mV = _mm_mul_ps(_mm_set_ps1(((const float*)&lights[i].mColourAndIntensity)[3]), fadeV.mV);
             const Vector4 sphere = lights[i].mPositionAndSize;
             const float radius = ((const float*)&sphere)[3];
-            const float sinSq = distSq / (distSq + radius * radius);
-            const float sinA = sqrtf(sinSq);
-            cSPVector3 dir = d / (sqrtf(distSq) + 1e-06f);
-            const Vector4& color = lights[i].mColourAndIntensity;
-            const float strength = *(const float*)&power;
+            const float cosSq = distSq / (distSq + radius * radius);
+            const float cosAngle = sqrtf(cosSq);
+            cSPVector3 dir = toLight / (sqrtf(distSq) + 1e-06f);
+            const Vector4& colour = lights[i].mColourAndIntensity;
+            const float strength = *(const float*)&intensity;
             Vector4 zh[4];
-            zh[0] = Scaled(color, ((1.0f - sinA) * (2.0f * kPi * kSphereBand0)) * strength);
-            zh[1] = Scaled(color, (((1.0f - sinSq) * (2.0f * kPi * kSphereBand1)) * strength) * 0.5f);
-            zh[2] = Scaled(color, (((1.0f - sinSq) * (2.0f * kPi * kSphereBand2)) * strength) * sinA);
-            zh[3] = Scaled(color, ((((6.0f - sinSq * 5.0f) * sinSq - 1.0f) * (2.0f * kPi * kSphereBand3)) * strength) * 0.25f);
-            SP_RotateZHToSHAdd(&dir.x, 4, (float*)zh, shOut);
+            zh[0] = Scaled(colour, ((1.0f - cosAngle) * (2.0f * kPi * kSphereBand0)) * strength);
+            zh[1] = Scaled(colour, (((1.0f - cosSq) * (2.0f * kPi * kSphereBand1)) * strength) * 0.5f);
+            zh[2] = Scaled(colour, (((1.0f - cosSq) * (2.0f * kPi * kSphereBand2)) * strength) * cosAngle);
+            zh[3] = Scaled(colour, ((((6.0f - cosSq * 5.0f) * cosSq - 1.0f) * (2.0f * kPi * kSphereBand3)) * strength) * 0.25f);
+            SP_RotateZHToSHAdd(&dir.x, 4, (float*)zh, coeffs);
         }
     }
 }
