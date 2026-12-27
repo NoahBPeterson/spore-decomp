@@ -928,7 +928,7 @@ void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* src, uint8 bitPos, uint8 rowOf
 }
 
 // @ 0x008c6500
-void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
+static __declspec(noinline) void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
 {
     uint8* from = src;
     uint8* to = dst;
@@ -961,81 +961,80 @@ void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
 }
 
 // @ 0x008c65d0
-static __declspec(noinline) void PackRows(int width, uint8* dst, int rows, uint8* src, int step, int srcRowBytes, int dstRowBytes, uint8 mode)
+static __declspec(noinline) void PackRows(uint8* src, uint8* dst, int step, int width, int rows, int srcRowBytes, int dstRowBytes, uint8 mode)
 {
-    for (int r = 0; r < rows; r++) {
-        int x;
-        if (mode == 0) {
-            uint8 cur = *src;
+    uint8* in = src;
+    uint8* out = dst;
+    for (int row = 0; row < rows; row++) {
+        int x, bit;
+        int pos = step >> 1;
+        int avail = width;
+        if (mode > 0) {
+            // one byte per pixel
+            for (x = 0, bit = 0; x < width; x++, pos += step) {
+                while (avail < pos) {
+                    avail += width;
+                    bit++;
+                }
+                out[x] = in[bit];
+            }
+        } else {
+            // one bit per pixel
+            uint8 cur = *in;
             uint8 acc = 0;
-            int bit = 0;
-            int avail = width;
-            int pos = step >> 1;
-            for (x = 0; x < width; x++) {
+            for (x = 0, bit = 0; x < width; x++, pos += step) {
                 while (avail < pos) {
                     bit++;
                     avail += width;
                     cur += cur;
                     if ((bit & 7) == 0)
-                        cur = src[bit >> 3];
+                        cur = in[bit >> 3];
                 }
                 if (cur & 0x80)
                     acc |= (uint8)(0x80 >> (x & 7));
                 if ((x & 7) == 7) {
-                    dst[x >> 3] = acc;
+                    out[x >> 3] = acc;
                     acc = 0;
                 }
-                pos += step;
             }
             if ((x & 7) != 0)
-                dst[(x - 1) >> 3] = acc;
-        } else {
-            int srcRow = 0;
-            int avail = width;
-            int pos = step >> 1;
-            for (x = 0; x < width; x++) {
-                if (avail < pos) {
-                    do {
-                        srcRow++;
-                        avail += width;
-                    } while (avail < pos);
-                }
-                dst[x] = src[srcRow];
-                pos += step;
-            }
+                out[(x - 1) >> 3] = acc;
         }
-        src += srcRowBytes;
-        dst += dstRowBytes;
+        in += srcRowBytes;
+        out += dstRowBytes;
     }
 }
 
 // @ 0x008c6720
 void ScaleBits(tsiMemObject* mem, SbitGlyphInfo* gi, uint8 mode, uint32 flags)
 {
-    uint32 ppemX = gi->ppemX;
-    uint32 oldWidth = gi->bigM.width;
-    uint32 subX = gi->substitutePpemX;
-    uint32 newWidth = (uint32)((int32)(ppemX * oldWidth + (subX >> 1)) / (int32)subX);
-    uint32 ppemY = gi->ppemY;
-    uint32 oldHeight = gi->bigM.height;
-    uint32 subY = gi->substitutePpemY;
-    uint32 newHeight = (uint32)((int32)(ppemY * oldHeight + (subY >> 1)) / (int32)subY);
+    uint8* newBuf;
+    uint16 subX = gi->substitutePpemX;
+    uint16 subY = gi->substitutePpemY;
+    uint16 ppemX = gi->ppemX;
+    uint16 ppemY = gi->ppemY;
+    int oldWidth = gi->bigM.width;
+    int oldHeight = gi->bigM.height;
+    int newWidth = (ppemX * oldWidth + (subX >> 1)) / subX;
+    int newHeight = (ppemY * oldHeight + (subY >> 1)) / subY;
 
-    if ((flags & 0x3000) != 0) {
-        gi->bigM.horiBearingX = (int16)(gi->bigM.horiBearingX * 3);
-        gi->bigM.vertBearingX = (int16)(gi->bigM.vertBearingX * 3);
+    if ((flags & 0x3000) == 0) {
+        if ((flags & 0xc000) != 0) {
+            newHeight *= 3;
+            gi->bigM.horiBearingY *= 3;
+            gi->bigM.vertBearingY *= 3;
+        }
+    } else {
         newWidth *= 3;
-    } else if ((flags & 0xc000) != 0) {
-        gi->bigM.horiBearingY = (int16)(gi->bigM.horiBearingY * 3);
-        gi->bigM.vertBearingY = (int16)(gi->bigM.vertBearingY * 3);
-        newHeight *= 3;
+        gi->bigM.horiBearingX *= 3;
+        gi->bigM.vertBearingX *= 3;
     }
 
     int cmp = -1;
     int which = 0;
-    if ((int)oldHeight < (int)newHeight)
+    if (oldHeight < newHeight)
         cmp = 1;
-    else if ((int)newHeight < (int)oldHeight) {
+    else if (newHeight < oldHeight) {
         cmp = 0;
         which = 1;
     }
@@ -1044,34 +1043,26 @@ void ScaleBits(tsiMemObject* mem, SbitGlyphInfo* gi, uint8 mode, uint32 flags)
 
     for (int pass = 0; pass < 2; pass++) {
         if (cmp == pass) {
-            uint32 size = gi->rowBytes * newHeight;
-            uint8* newBuf = (uint8*)tsi_AllocMem(mem, size);
-            CopyRows(gi->baseAddr, (int)gi->rowBytes, newBuf, (int)oldHeight, (int)newHeight);
+            newBuf = (uint8*)tsi_AllocMem(mem, gi->rowBytes * newHeight);
+            CopyRows(gi->baseAddr, gi->rowBytes, newBuf, oldHeight, newHeight);
             tsi_DeAllocMem(mem, gi->baseAddr);
             gi->baseAddr = newBuf;
             gi->bigM.height = (uint16)newHeight;
-            gi->bigM.horiBearingY = (int16)(((int)gi->bigM.horiBearingY * (int)ppemY
-                                             + (int)(subY >> 1)) / (int)subY);
-            gi->bigM.vertBearingY = (int16)(((int)gi->bigM.vertBearingY * (int)ppemY
-                                             + (int)(subY >> 1)) / (int)subY);
-            gi->bigM.vertAdvance = (uint16)(((int)gi->bigM.vertAdvance * (int)ppemY
-                                             + (int)(subY >> 1)) / (int)subY);
+            gi->bigM.horiBearingY = (int16)((gi->bigM.horiBearingY * ppemY + (subY >> 1)) / subY);
+            gi->bigM.vertBearingY = (int16)((gi->bigM.vertBearingY * ppemY + (subY >> 1)) / subY);
+            gi->bigM.vertAdvance = (uint16)((gi->bigM.vertAdvance * ppemY + (subY >> 1)) / subY);
         } else if (which == pass) {
-            int newRowBytes = (mode == 0) ? (int)(newWidth + 7) / 8 : (int)newWidth;
-            uint32 size = newRowBytes * newHeight;
-            uint8* newBuf = (uint8*)tsi_AllocMem(mem, size);
-            PackRows((int)newWidth, newBuf, (int)newHeight, gi->baseAddr, (int)oldWidth,
-                     (int)gi->rowBytes, newRowBytes, mode);
+            int newRowBytes = (mode == 0) ? (newWidth + 7) / 8 : newWidth;
+            newBuf = (uint8*)tsi_AllocMem(mem, newRowBytes * newHeight);
+            PackRows(gi->baseAddr, newBuf, oldWidth, newWidth, newHeight, gi->rowBytes, newRowBytes,
+                     mode);
             tsi_DeAllocMem(mem, gi->baseAddr);
             gi->baseAddr = newBuf;
             gi->bigM.width = (uint16)newWidth;
             gi->rowBytes = newRowBytes;
-            gi->bigM.horiBearingX = (int16)(((int)gi->bigM.horiBearingX * (int)ppemX
-                                             + (int)(subX >> 1)) / (int)subX);
-            gi->bigM.vertBearingX = (int16)(((int)gi->bigM.vertBearingX * (int)ppemX
-                                             + (int)(subX >> 1)) / (int)subX);
-            gi->bigM.horiAdvance = (uint16)(((int)gi->bigM.horiAdvance * (int)ppemX
-                                             + (int)(subX >> 1)) / (int)subX);
+            gi->bigM.horiBearingX = (int16)((gi->bigM.horiBearingX * ppemX + (subX >> 1)) / subX);
+            gi->bigM.vertBearingX = (int16)((gi->bigM.vertBearingX * ppemX + (subX >> 1)) / subX);
+            gi->bigM.horiAdvance = (uint16)((gi->bigM.horiAdvance * ppemX + (subX >> 1)) / subX);
         }
     }
     gi->bitmapSize = (uint32)gi->bigM.height * gi->rowBytes;
