@@ -56,3 +56,4 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ??1cSPUITooltipPanel@@UAE@XZ  00e36260  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Init@cUITimedTooltip@@QAE_NVKey@ResourceMan@EA@@III@Z  00e36b30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?HandleMessage2@cAssetSwatchWidget@@QAE_NHPAUAsset_s00e34bd0@@HHH@Z  00e34bd0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?InitSwatch@cSPSwatchView@@QAEXABUViewRecord@@0III@Z  00e34540  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

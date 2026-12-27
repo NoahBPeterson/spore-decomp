@@ -49,8 +49,6 @@ extern "C" const SfBandIndex g_sfBandIndex_14d6fd0[9] = {  // 0x014d6fd0
 };
 extern "C" const unsigned char g_reorderWidths[90] = { 4, 6, 8, 10, 12, 14, 18, 22, 30, 56, 4, 6, 6, 10, 12, 14, 16, 20, 26, 66, 4, 6, 8, 12, 16, 20, 26, 34, 42, 12, 6, 6, 8, 10, 14, 18, 26, 32, 42, 18, 6, 8, 10, 12, 14, 18, 24, 32, 44, 12, 6, 8, 10, 12, 14, 18, 24, 30, 40, 18, 6, 6, 8, 10, 14, 18, 26, 32, 42, 18, 6, 8, 10, 12, 14, 18, 24, 32, 44, 12, 6, 8, 10, 12, 14, 18, 24, 30, 40, 18 };  // 0x014d75c8  short band widths per sampling frequency
 extern "C" const signed char kPretab[22] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3, 2, 0 };  // 0x014ceb78
-extern "C" const float g_antialiasCs[8] = { 0.857492924f, 0.881742001f, 0.949628651f, 0.983314574f, 0.99551779f, 0.999160588f, 0.999899209f, 0.999993145f };  // 0x014d7330
-extern "C" const float g_antialiasCa[8] = { -0.51449573f, -0.471731961f, -0.31337744f, -0.181913197f, -0.0945741907f, -0.0409655832f, -0.0141985686f, -0.00369997462f };  // 0x014d7350
 // The count1 table selectors the decoder also rewrites on every frame.
 struct Count1Table { const unsigned char* mTable; unsigned short mBits; unsigned short mShift; };
 extern "C" Count1Table g_15c0004[2] = { { 0, 6, 26 }, { 0, 4, 28 } };  // 0x015c0004

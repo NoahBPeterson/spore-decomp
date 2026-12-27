@@ -18,3 +18,4 @@
 ../src/game/SPEngine/_at_00f50000.cpp  ??0cGameCameraController@s00f51150@@QAE@PAUIRefCounted@1@@Z  00f51150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00f50000.cpp  ?GetDirection@cMat4@s00f4fe50@@QAEPAUcVec3@2@PAU32@@Z  00f501d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00f50000.cpp  ?FUN_00f523a0@s00f523a0@@YIXPAUcCameraView@1@@Z  00f523a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?PlaceOnSurface@cParticlesForceEval_s00f59e40@s00f59370@@QAE_NPAUcParticle_s00f59370@2@@Z  00f59e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -691,11 +691,6 @@ struct cSPMission {
 };
 }
 #endif
-#ifdef STANDIN_DBPF_S008DA140
-struct DatabasePackedFile_s008d_a140 {   // UTFSpore_Win32/DatabasePackedFile.cpp
-    char WriteRecordRaw(void* param2);   // 0x008da920
-};
-#endif
 
 #ifdef STANDIN_CPLANET_S00C8_30F0
 struct cPlanet_s00c8_30f0 {              // SPGonzago/SPPlanet.cpp

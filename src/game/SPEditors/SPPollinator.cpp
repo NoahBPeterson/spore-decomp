@@ -2821,9 +2821,214 @@ template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator
     return mItBegin + i;
 }
 
+namespace SP { extern "C" void* GetCommandServer() throw(...); }  // 0x006895b0
+class IRefCounted;
+namespace UI { void SetInsertDiscHandle(IRefCounted* pHandle); }  // 0x0060b8b0
+namespace SP { namespace Pollen { class IUnknownCast; void SetAuthManager(IUnknownCast* pManager); } }  // 0x00607530
+extern "C" SP::cICommandServer::cGameCommandInfo g_151fafc[3];  // the pollinator's three cheat commands
+#include "SP/cIConfigManager.h"
+// What Init (0x0060f910) builds and calls.
+#pragma intrinsic(memcpy)
+extern "C" char g_13fbb28[];  // the vtable of the "pollen" command's subcommand (Execute 0x0060d1e0)
+extern "C" char g_13fb82c[];  // cPollinatorCheat's vtable
+extern "C" char g_13fb824[];  // its message handler part's vtable
+#include "SPEditors/PollinatorCallees.h"
+struct Layout_s0060f910 { char mBase[0x5c]; mig_00614050::cAssetCache* mpAssetCache; };
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+namespace SP {
+struct cAtomic_0060f910 {
+    long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { const long n = _InterlockedDecrement(&mnValue); return n; }
+    void SetValue(long n) { _InterlockedExchange(&mnValue, n); }
+};
+// The empty tag that selects string8's sprintf constructor, passed by value.
+static inline int SprintfTag()
+{
+    union { bool mbUnused; int mValue; } tag;
+    tag.mbUnused = false;
+    return tag.mValue;
+}
+struct cName_0060f910 {  // a string8 with the retail constructor inlined
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    __forceinline cName_0060f910(const char* pBegin, const char* pEnd) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf((uint32_t)(pEnd - pBegin) + 1);
+        mpEnd = Copy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    ~cName_0060f910() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    __forceinline void AllocateSelf(uint32_t n)
+    {
+        mpBegin = (char*)operator new[](n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static char* Copy(const char* pBegin, const char* pEnd, char* pDest)
+    {
+        memcpy(pDest, pBegin, (size_t)(pEnd - pBegin));
+        return pDest + (pEnd - pBegin);
+    }
+};
+struct cFilter_0060f910 {  // the cookie handler: reference counted through its member
+    virtual ~cFilter_0060f910();
+    cAtomic_0060f910 mRefCount;
+    void AddRef() { mRefCount.Increment(); }
+    void Release()
+    {
+        if (mRefCount.Decrement() == 0) {
+            mRefCount.SetValue(1);
+            delete this;
+        }
+    }
+};
+struct cManager_0060f910 {
+    virtual int AddRef();
+    virtual int Release();
+    PV(2) PV(3)
+    virtual bool Init();  // +0x10
+};
+struct cLocale_0060f910 { PV(0) PV(1) PV(2) PV(3) PV(4) virtual const wchar_t** GetLanguage(); };  // +0x14
+struct cAmount_0060f910 { uint32_t mnKey, mnAmount; cAmount_0060f910(const uint32_t& key, const uint32_t& amount) : mnKey(key), mnAmount(amount) {} };
+struct cAmountMap_0060f910 {  // vector_map<uint32_t, uint32_t>
+    cAmount_0060f910* mpBegin; cAmount_0060f910* mpEnd; cAmount_0060f910* mpCapacity;
+    cAmount_0060f910* lower_bound(const uint32_t& key)
+    {
+        cAmount_0060f910* first = mpBegin;
+        int n = (int)(mpEnd - mpBegin);
+        while (n > 0) {
+            const int half = n >> 1;
+            cAmount_0060f910* const mid = first + half;
+            if (mid->mnKey < key) { first = mid + 1; n -= half + 1; }
+            else n = half;
+        }
+        return first;
+    }
+    void insert(const cAmount_0060f910& value)
+    {
+        cAmount_0060f910* const pos = lower_bound(value.mnKey);
+        if (pos == mpEnd || value.mnKey < pos->mnKey) {
+            if (pos == mpEnd && mpEnd != mpCapacity)
+                ::new (mpEnd++) cAmount_0060f910(value);
+            else
+                ((IdMap*)this)->InsertOne(pos, (void*)&value);
+        }
+    }
+};
+static inline cManager_0060f910* AuthInterface(SP::Pollen::cAuthManager_s0060_7800* p) { return p ? (cManager_0060f910*)p->mInterface : 0; }
+static inline bool ReadUint(cPropertyList* pList, uint32_t id, uint32_t& value)
+{
+    const EA::Variant* pVariant;
+    if (pList && pList->GetProperty(id, &pVariant) && pVariant->mTypeId == EA::Variant::kTypeUint32) {
+        value = *((pVariant->mFlags & 0x30) ? (const uint32_t*)pVariant->mPointer.mpData : (const uint32_t*)pVariant);
+        return true;
+    }
+    return false;
+}
+}
+using SP::cName_0060f910;
+
 // @ 0x0060f910
-void cPollinatorInit(void* self)
-{ (void)self; }
+bool SP::cPollinator::Init()
+{
+    if (SP::CheatManager()) {
+        if (EA::ArgScript::cCommandBase* const pCommand = (EA::ArgScript::cCommandBase*)operator new[](0x10, "Pollinator", 0, 0, 0, 0)) {
+            pCommand->EA::ArgScript::cCommandBase::cCommandBase();
+            *(void**)pCommand = g_13fbb28;
+        }
+        if (int* const pCheat = (int*)operator new[](0x18, "Pollinator", 0, 0, 0, 0)) {
+            ((EA::ArgScript::cCommandBase*)pCheat)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(void**)(pCheat + 4) = gPaintSystemVtbl;
+            _ReadWriteBarrier();
+            *(void**)pCheat = g_13fb82c;
+            *(void**)(pCheat + 4) = g_13fb824;
+            pCheat[5] = 0;
+        }
+    }
+
+    mpHTTPClient = new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPClient();
+    mpHTTPClient->SetNotificationTarget((void (__cdecl*)(void*, EA::Internet::HTTPClient*, unsigned int, EA::Internet::HTTPClient::Job*, EA::Internet::HTTPClient::JobUpdate*))&::NotificationFunction, 0);
+
+    static const char kUnknown[] = "Unknown";
+    cName_0060f910 version(kUnknown, kUnknown + 7);
+    cName_0060f910 platform(kUnknown, kUnknown + 7);
+    SP::ConfigManager()->GetConfigString(5, (eastl::basic_string<char, eastl::allocator>&)version);
+    SP::ConfigManager()->GetConfigString(4, (eastl::basic_string<char, eastl::allocator>&)platform);
+    if (SP::sAppProperties->mpData->mbOffline)
+        mpHTTPClient.mpObject->SetUserAgent(D_00475930(SprintfTag(), "SPORE-CSA-2-COMPLETE/%s (Pollinator; %s)", platform.mpBegin, version.mpBegin).mpBegin);
+    else
+        mpHTTPClient.mpObject->SetUserAgent(D_00475930(SprintfTag(), "SPORE/%s (Pollinator; %s)", platform.mpBegin, version.mpBegin).mpBegin);
+    mpHTTPClient->Init();
+
+    AutoRefCount<cFilter_0060f910> pCookies((cFilter_0060f910*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::CookieHandler_s0060_a720(10, 0x800));
+    ((CellHolder*)mpHTTPClient.mpObject)->AddCell((EA::UTFWinControls::IWinGrid::CellData*)pCookies.mpObject);
+
+    AutoRefCount<cManager_0060f910> pInsertDisc((cManager_0060f910*)new ("Pollinator", 0, 0, 0, 0) ::UI::InsertDisc());
+    pInsertDisc->Init();
+    ::UI::SetInsertDiscHandle((IRefCounted*)pInsertDisc.mpObject);
+
+    AutoRefCount<cManager_0060f910> pAuthManager(AuthInterface(new ("Pollinator", 0, 0, 0, 0) SP::Pollen::cAuthManager_s0060_7800()));
+    pAuthManager->Init();
+    SP::Pollen::SetAuthManager((SP::Pollen::IUnknownCast*)pAuthManager.mpObject);
+
+    if (EA::Messaging::Server* const pServer = EA::Messaging::GetServer()) {
+        pServer->AddHandler(this, 0x164d214);
+        pServer->AddHandler(this, 0x2ba2010);
+        pServer->AddHandler(this, 0x73e46f6);
+        pServer->AddHandler(this, 0x611a3f72);
+        pServer->AddHandler(this, 0x238de9c);
+        pServer->AddHandler(this, 0x457076f);
+        pServer->AddHandler(this, 0x46d05ee);
+        pServer->AddHandler(this, 0x55be439);
+        pServer->AddHandler(this, 0x55e8bc8);
+        pServer->AddHandler(this, 0x55e8be4);
+        pServer->AddHandler(this, 0x56cd8c4);
+        pServer->AddHandler(this, 0x49a3777);
+        pServer->AddHandler(this, 0x5d313c7);
+        pServer->AddHandler(this, 0x5fff3ff);
+        ((SP::cICommandServer*)SP::GetCommandServer())->RegisterCommands(g_151fafc, 3);
+        for (int i = 0; i < 3; ++i)
+            EA::Messaging::GetServer()->AddHandler(this, g_151fafc[i].mnID);
+    }
+
+    mpAsssetDirectory = (SP::Pollen::cAssetDirectory*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::PollinatorAssetDirectory();
+    if (mpAsssetDirectory)
+        ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->Init();
+    mig_00614050::cAssetCache*& pAssetCache = ((Layout_s0060f910*)this)->mpAssetCache;
+    pAssetCache = (mig_00614050::cAssetCache*)new ("Pollinator", 0, 0, 0, 0) mig_00613240::cListenerSet();
+    if (pAssetCache)
+        pAssetCache->Init((mig_00614050::cPollinator_s0061_4050*)this);
+
+    AutoRefCount<cPropertyList> pConfig;
+    SP::PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, pConfig.AsPPTypeParam());
+    if (pConfig) {
+        const EA::Variant* pVariant;
+        pConfig->GetProperty(0x4363000, &pVariant);
+    }
+    uint32_t timeout = 30;
+    ReadUint(pConfig, 0x5c29d33, timeout);
+    mpHTTPClient->SetTimeoutSeconds(timeout);
+    ReadUint(pConfig, 0x5433c88, mnActiveLowWater);
+    ReadUint(pConfig, 0x5433ca3, mnActiveHighWater);
+
+    const EA::Variant* pAmounts;
+    if (pConfig && pConfig->GetProperty(0x4598a70, &pAmounts)) {
+        const uint32_t* p = (const uint32_t*)((pAmounts->mFlags & 0x30) ? pAmounts->mPointer.mpData : pAmounts->mTypeId ? (void*)pAmounts : 0);
+        const uint32_t n = (pAmounts->mFlags & 0x30) ? pAmounts->mPointer.mElementCount : pAmounts->mTypeId != 0;
+        const uint32_t* const pEnd = p + (n & ~1u);
+        while (p != pEnd) {
+            const uint32_t key = *p++;
+            const uint32_t amount = *p++;
+            ((cAmountMap_0060f910&)mRefillAmounts).insert(cAmount_0060f910(key, amount));
+        }
+    }
+
+    StrSprintf((BasicString8*)&mAcceptLanguage, "%ls, en;q=0.5", *((cLocale_0060f910*)SP::StatusDisplay())->GetLanguage());
+    return true;
+}
 
 struct HTTPRequestHeaders_00610140 {
     bool AddHeaderEntry(int field, const eastl::basic_string<char, eastl::allocator>& value);  // 0x00944d50
@@ -3561,12 +3766,6 @@ void TxnDeque_00610e90::Clear()
     erase(first, mItEnd);
 }
 
-namespace SP { extern "C" void* GetCommandServer() throw(...); }  // 0x006895b0
-class IRefCounted;
-namespace UI { void SetInsertDiscHandle(IRefCounted* pHandle); }  // 0x0060b8b0
-namespace SP { namespace Pollen { class IUnknownCast; void SetAuthManager(IUnknownCast* pManager); } }  // 0x00607530
-namespace mig_00613240 { struct cListenerSet { void Shutdown(); }; }  // 0x00613a10
-extern "C" SP::cICommandServer::cGameCommandInfo g_151fafc[3];  // the pollinator's three cheat commands
 extern "C" const char* g_151fb20;
 extern "C" const char* g_151fb24;
 struct cICheatManager_s00610f30 {

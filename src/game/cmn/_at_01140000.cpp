@@ -2316,9 +2316,13 @@ extern "C" void FUN_01146dd0_s01146dd0(const float* in, float* outA, float* outB
 
 // ---- items of slice s01145d10 begin
 extern "C" const uint8_t  g_14cb50e_s01145d10[];   // 0x14cb50e
-extern "C" const float    g_cs_s01145d10[8];        // 0x14cb788
-extern "C" const float    g_14cba4c_s01145d10[8];   // 0x14cba4c
-extern "C" const float    g_ca_s01145d10[8];        // 0x14cb7a8
+#if _MSC_VER < 1400
+#define RESTRICT_s01145d10   // the 2003 compiler (vc71 rows of this file) has no __restrict
+#else
+#define RESTRICT_s01145d10 __restrict
+#endif
+extern "C" const float    g_antialiasCs_14cb788[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };  // 0x014cb788
+extern "C" const float    g_antialiasCa_14cb7a8[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };  // 0x014cb7a8
 extern "C" const uint8_t  g_reorderWidths_s01145d10[]; // 0x14cba10
 struct GranuleInfo_s01145d10 {
     uint16_t part2And3Length; uint16_t bigValues; uint16_t scaleFacCompress;
@@ -2370,23 +2374,25 @@ void CMpegLayer3Base_s01145d10::Reorder(int gr, int ch, float* src, float* dst)
 void CMpegLayer3Base_s01145d10::Antialias(int gr, int ch, float* xr)
 {
     GranuleInfo_s01145d10* gi = &mGranuleInfo[gr][ch];
+
+    if (gi->windowSwitchingFlag && gi->blockType == 2 && !gi->mixedBlockFlag)
+        return;
+
     float* end;
-    if (gi->windowSwitchingFlag && gi->blockType == 2) {
-        if (!gi->mixedBlockFlag) return;
+    if (gi->windowSwitchingFlag && gi->mixedBlockFlag && gi->blockType == 2)
         end = xr + 18;
-    } else {
+    else
         end = xr + 558;
-    }
-    float* p = xr + 18;
-    unsigned n = (unsigned)(((char*)end - (char*)xr) - 1) / 0x48u + 1;
-    do {
+
+    for (float* p = xr; p < end; p += 18) {
         for (int ss = 0; ss < 8; ss++) {
-            float u = p[-1 - ss], v = p[ss];
-            p[-1 - ss] = u * g_cs_s01145d10[ss] - v * g_ca_s01145d10[ss];
-            p[ss] = v * g_cs_s01145d10[ss] - u * g_14cba4c_s01145d10[7 - ss];
+            float* u = p + 17 - ss;
+            float* RESTRICT_s01145d10 d = p + 18 + ss;
+            float bu = *u;
+            *u = *u * g_antialiasCs_14cb788[ss] - *d * g_antialiasCa_14cb7a8[ss];
+            *d = *d * g_antialiasCs_14cb788[ss] + bu * g_antialiasCa_14cb7a8[ss];
         }
-        p += 18;
-    } while (--n);
+    }
 }
 
 // @ 0x01146940

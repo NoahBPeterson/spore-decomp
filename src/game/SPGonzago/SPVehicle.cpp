@@ -86,6 +86,7 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cGonzagoTimer.h"
+#include "SP/cGonzagoPhysics.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameNounManagerHelpers.h"
@@ -4756,60 +4757,80 @@ void __thiscall Obj::ClearCreature()
     (*(TFnVF)VTFN(&this->vptr34, 0x40 / 4))(&this->vptr34, 1.0f);
 }
 
+// The vehicle's model set (+0xd94): it hands out the entries whose models are still waiting for a position.
+struct cModelRef_ca04a0 {
+    virtual void Slot00();
+    virtual void AddRef();                                                // +0x04
+    virtual void Release();                                               // +0x08
+};
+struct cKeyedModel_ca04a0 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual cModelRef_ca04a0* AsInterface(uint32_t id);                   // +0x0c
+};
+struct cModelOwner_ca04a0 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual SP::cSpatialObject* AsInterface(uint32_t id);                 // +0x0c
+};
+struct cModelEntry_ca04a0 {
+    uint8_t pad_00[0xc];
+    cKeyedModel_ca04a0 mKeyed;                                            // +0x0c
+};
+struct cModelSet_ca04a0 {
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03(); virtual void S04(); virtual void S05();
+    virtual void S06(); virtual void S07(); virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15(); virtual void S16(); virtual void S17();
+    virtual void S18(); virtual void S19(); virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
+    virtual cModelEntry_ca04a0* GetEntry(int index);                      // +0x60
+    virtual void S25(); virtual void S26();
+    virtual int FindEntry(int kind, int start);                           // +0x6c
+    virtual void S28(); virtual void S29();
+    virtual void Remove(cModelRef_ca04a0* pModel);                        // +0x78
+};
+static __forceinline cSPVector3 Scaled_ca04a0(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 Sum_ca04a0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float Length_ca04a0(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f); }
+static __forceinline cSPVector3 Normalized_ca04a0(const cSPVector3& v) { return Scaled_ca04a0(v, 1.0f / Length_ca04a0(v)); }
+
 // @ 0x00ca04a0
+// The same code as cOwnerT::RefreshModelKeys (0x00bcda90) in SPBuildings.cpp, on the vehicle.
 __declspec(noinline) void __thiscall Obj::ProcessEA()
 {
-    if (this->mpEA == 0) return;
+    if (!mpEA)
+        return;
+    int index;
+    do {
+        index = ((cModelSet_ca04a0*)mpEA)->FindEntry(8, 0);
+        if (index != -1) {
+            cModelEntry_ca04a0* const entry = ((cModelSet_ca04a0*)mpEA)->GetEntry(index);
+            if (!entry)
+                continue;
+            cModelRef_ca04a0* const model = entry->mKeyed.AsInterface(0x73905ae);
+            if (!model)
+                continue;
+            model->AddRef();
+            ((cModelSet_ca04a0*)mpEA)->Remove(model);
+            cModelOwner_ca04a0* const owner = ((cModelOwner_ca04a0* (__thiscall*)(void*))::FUN_00c6f660)(model);
+            if (owner) {
+                SP::cSpatialObject* const object = owner->AsInterface(0x01186577);
+                if (object) {
+                    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)&vptr34;
+                    object->SetPosition(spatial->GetPosition());
+                    object->SetOrientation(spatial->GetOrientation());
+                    ((uint8_t*)object)[0x71] = 0;
 
-    for (;;) {
-        void* ea = this->mpEA;
-        int idx = (*(TFnIII)VTFN(ea, 0x6c / 4))(ea, 8, 0);
-        if (idx == -1) break;
-        void* e = (*(TFnPI)VTFN(ea, 0x60 / 4))(ea, idx);
-        if (!e) continue;
-
-        void* pi = (void*)(*(TFnIU)VTFN((char*)e + 0xc, 3))((char*)e + 0xc, 0x73905ae);
-        if (!pi) continue;
-
-        REF_ADDREF(pi);
-        (*(TFnVV)VTFN(this->mpEA, 0x78 / 4))(this->mpEA, pi);
-
-        void* v = ((void* (__thiscall*)(void*))(void* (__fastcall*)(void*, void*))::FUN_00c6f660)(this);
-        if (v) {
-            void* r = (void*)(*(TFnIU)VTFN(v, 3))(v, 0x1186577);
-            if (r) {
-                void* s34 = &this->vptr34;
-                float* pp = (*(TFnPF)VTFN(s34, 0x2c / 4))(s34);
-                (*(TFnVV)VTFN(r, 0x38 / 4))(r, pp);
-                float* qq = (*(TFnPF)VTFN(s34, 0x30 / 4))(s34);
-                (*(TFnVV)VTFN(r, 0x3c / 4))(r, qq);
-                *(uint8_t*)((char*)r + 0x71) = 0;
-
-                float* pf = (*(TFnPF)VTFN(s34, 0x2c / 4))(s34);
-                float inv = g_1485720_s00c9_ffd0 / sqrtf(((pf[0] * pf[0] + pf[1] * pf[1]) + pf[2] * pf[2]) + kVectorEpsilon);
-
-                float off1[3];
-                (*(TFnVV)VTFN(s34, 0x5c / 4))(s34, off1);
-                float off2[3];
-                (*(TFnVV)VTFN(s34, 0x5c / 4))(s34, off2);
-
-                float ex = off2[0] + off1[0];
-                float ey = off2[1] + off1[1];
-                float ez = off2[2] + off1[2];
-                float inv2 = g_1485720_s00c9_ffd0 / sqrtf((ex * ex + (ey * ey + ez * ez)) + kVectorEpsilon);
-                float d[3];
-                d[0] = (inv2 * ex) * g_157d284;
-                d[1] = (ey * inv2) * g_157d284;
-                d[2] = (ez * inv2) * g_157d284;
-
-                void* blk = ((void* (__cdecl*)(void*, const void*, void*))SP::GonzagoPhysics)(r, d, 0);
-                FUN_00b452f0(blk);
-                void* blk2 = ((void* (__cdecl*)(void*, const void*, void*))SP::GonzagoPhysics)(s34, r, (void*)0x40000000);
-                FUN_00b4c600(blk2, r, g_1470f1c);
+                    // Throw it forwards and up, away from the planet's centre.
+                    const cSPVector3 up = Normalized_ca04a0(spatial->GetPosition());
+                    spatial->GetFacing();
+                    const cSPVector3 direction = Sum_ca04a0(spatial->GetFacing(), Scaled_ca04a0(up, 0.5f));
+                    const cSPVector3 heading(direction);
+                    const cSPVector3 impulse = Scaled_ca04a0(Normalized_ca04a0(heading), g_157d284);
+                    SP::GonzagoPhysics()->ApplyImpulse(object, impulse, false);
+                    SP::GonzagoPhysics()->IgnoreCollisions(spatial, object, 2.0f);
+                }
             }
+            model->Release();
         }
-        (*(TFnVV)VTFN(pi, 2))(pi, 0);
-    }
+    } while (index != -1);
 }
 
 // 0x00ca07f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ca07f0/s00ca07f0.cpp
