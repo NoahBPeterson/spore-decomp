@@ -36,3 +36,4 @@ slices/s0107e670/s0107e670.cpp  ?init@hkBaseSystem@@SA?AW4hkResult@@PAVhkMemory@
 slices/s0107e670/s0107e670.cpp  ?quitSingletons@hkBaseSystem@@SAXXZ  0107ec20  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?hkErrorMessage@@YAXPBD@Z  0107edb0  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?quit@hkBaseSystem@@SA?AW4hkResult@@XZ  0107ed00  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ?initSingletons@hkBaseSystem@@SAXXZ  0107ea10  /vc71 /O2 /MD /Gy /TP
