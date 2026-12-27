@@ -4423,37 +4423,37 @@ struct EntryMap {                                                 // eastl::vect
     }
     cSPVector3& operator[](const uint64_t& key) { return *(cSPVector3*)((::CitizenTree*)this)->DoInsertValue((void*)&key); }
 };
-struct Group {
+struct FruitGroup {
     char  mPad00[0xa0];
     void* mpEffect;                                               // +0xa0
     void SetEffect(uint32_t mode) { ((::cFruitGroupOps_s00b0_1690*)this)->SetEffect(mode, 0); }
     uint32_t GetSlotCount() { return ((::cFruitObj2*)this)->GetSlotCount(); }
 };
-struct GroupSet {                                                 // eastl::vector_set<Group*>
-    Group** mpBegin;
-    Group** mpEnd;
-    Group** mpCapacity;
+struct GroupSet {                                                 // eastl::vector_set<FruitGroup*>
+    FruitGroup** mpBegin;
+    FruitGroup** mpEnd;
+    FruitGroup** mpCapacity;
     int     mAllocator[2];
 
     GroupSet() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~GroupSet() { if (mpBegin) operator delete[](mpBegin); }
-    Group** erase(Group** first, Group** last)
+    FruitGroup** erase(FruitGroup** first, FruitGroup** last)
     {
         memmove(first, last, (char*)mpEnd - (char*)last);
         mpEnd -= last - first;
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
-    void push_back(Group* const& group)
+    void push_back(FruitGroup* const& group)
     {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) Group*(group);
+            ::new (mpEnd++) FruitGroup*(group);
         else
             ((SP::Audio::SoundVector*)this)->VectorInsert((unsigned int*)mpEnd, (const unsigned int*)&group);
     }
-    __forceinline Group** lower_bound(Group* key)
+    __forceinline FruitGroup** lower_bound(FruitGroup* key)
     {
-        Group** first = mpBegin;
+        FruitGroup** first = mpBegin;
         int count = (int)(mpEnd - first);
         while (count > 0) {
             int half = count >> 1;
@@ -4466,20 +4466,20 @@ struct GroupSet {                                                 // eastl::vect
         }
         return first;
     }
-    __forceinline bool contains(Group* key)
+    __forceinline bool contains(FruitGroup* key)
     {
-        Group** const it = lower_bound(key);
-        Group** const next = (it == mpEnd || key < *it) ? it : it + 1;
+        FruitGroup** const it = lower_bound(key);
+        FruitGroup** const next = (it == mpEnd || key < *it) ? it : it + 1;
         return it != next;
     }
 };
-struct FoundGroups {                                              // eastl::fixed_vector<Group*, 256>
-    Group** mpBegin;
-    Group** mpEnd;
-    Group** mpCapacity;
+struct FoundGroups {                                              // eastl::fixed_vector<FruitGroup*, 256>
+    FruitGroup** mpBegin;
+    FruitGroup** mpEnd;
+    FruitGroup** mpCapacity;
     int     mAllocator[2];
     int     mFlag;
-    Group*  mBuffer[256];
+    FruitGroup*  mBuffer[256];
 
     __forceinline FoundGroups() : mFlag(0)
     {
@@ -4582,8 +4582,8 @@ void cTribeDisplayStrategy_s00cc_d050::UpdateTargetedTreeEffects()
 
             FoundGroups found;
             FindGroups(target, radius, found);
-            for (Group** group = found.mpBegin; group != found.mpEnd; ++group) {
-                Group* const item = *group;
+            for (FruitGroup** group = found.mpBegin; group != found.mpEnd; ++group) {
+                FruitGroup* const item = *group;
                 uint32_t effect = 0;
                 if (item) {
                     if (item->mpEffect)
@@ -4602,7 +4602,7 @@ void cTribeDisplayStrategy_s00cc_d050::UpdateTargetedTreeEffects()
         const cSPVector3 position = entry->second;
         FoundGroups found;
         FindGroups(position, radius, found);
-        for (Group** group = found.mpBegin; group != found.mpEnd; ++group) {
+        for (FruitGroup** group = found.mpBegin; group != found.mpEnd; ++group) {
             if (!sTargetedGroups.contains(*group))
                 (*group)->SetEffect(0);
         }

@@ -264,7 +264,6 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
 }; }
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
-    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
     void AddToSet(unsigned int const*);  // 0x00c78420
     bool GetFlagValue(unsigned int, int*);  // 0x00c77380
     bool HasEntryInSet(unsigned int const*);  // 0x00c77c50

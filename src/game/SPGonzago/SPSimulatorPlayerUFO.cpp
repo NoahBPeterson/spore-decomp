@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cAppModeEditorBase.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -4740,10 +4741,6 @@ void* CReg_s01001700::FUN_01001b60()
 
 // ---- helpers for 0x01001cd0 (cSPSimulatorPlayerUFO::OnTick) ----
 struct CtxObj;
-namespace SP {
-class cSPEditorPhysicsWorld;
-struct cAppModeEditorBase { SP::cSPEditorPhysicsWorld* GetPhysicsWorld(); };   // 0x00ff3f00, defined in SPGonzago/SPClassGetters.cpp
-}
 struct Vec3_s00b82470;
 void __cdecl FUN_00cb6960(void* origin, void* direction, float distance, void* hit, void* point, CtxObj* ignored, void*, char);   // 0x00cb6960, defined in SPGonzago/SPWeapons.cpp (its result comes back in eax)
 bool IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
