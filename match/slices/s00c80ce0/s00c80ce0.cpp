@@ -435,7 +435,7 @@ struct cSPFilterResults : ScratchState {
     ~cSPFilterResults();                                         // 0x00c7ff00
 };
 
-extern "C" HNode* g_154df28[];
+namespace eastl { extern void* gpEmptyBucketArray[2]; }  // 0x0154df28
 
 cSPFilterResults::cSPFilterResults()
 {
@@ -446,13 +446,14 @@ cSPFilterResults::cSPFilterResults()
     flora.mRehash.maxLoad = 1.0f;
     flora.mRehash.growth = 2.0f;
     flora.mnBuckets = 1;
-    flora.mpBuckets = g_154df28;
+    HNode** const emptyBuckets = reinterpret_cast<HNode**>(eastl::gpEmptyBucketArray);
+    flora.mpBuckets = emptyBuckets;
     flora.mnElements = 0;
     flora.mRehash.nextResize = 0;
     fauna.mRehash.maxLoad = 1.0f;
     fauna.mRehash.growth = 2.0f;
     fauna.mnBuckets = 1;
-    fauna.mpBuckets = g_154df28;
+    fauna.mpBuckets = emptyBuckets;
     fauna.mnElements = 0;
     fauna.mRehash.nextResize = 0;
 }
