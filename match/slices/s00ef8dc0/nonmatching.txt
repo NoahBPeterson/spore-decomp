@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ef9290  928  tutorial list builder: complete; register allocation (this in ebp vs edi) and temp slots differ
-00ef9af0  424  OnStepDone: complete; register allocation / iterator temp placement differ; difftest FAIL is a checker artifact: the mismatch (0x431d0004, written inside the shared callee 0x00ef8cc0) appears between the first and second emulator run of the same input whichever side runs first (orig-then-orig differs identically); with a discarded warm-up run per side, 0/194 mismatches (WEAK, coverage 56%)
