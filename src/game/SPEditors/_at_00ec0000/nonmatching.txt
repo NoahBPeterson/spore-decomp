@@ -1,38 +1,17 @@
 00ec0d00 370 9-way stimulus dispatch; jump-table body layout, inline vector walks and leftover-stack-arg c7d090 call diverge
-00ec11c0 0 other: moved from match/slices/s00ec0a40/s00ec0a40.cpp
-00ec1320 0 other: moved from match/slices/s00ec0a40/s00ec0a40.cpp
 00ec1830 1633 diff complete SP::PICK_UP_OBJECT_Tick state machine fully reconstructed (switch on st->mState, target/box/radius gather, position normalisation, animation/interface calls); instruction selection and scheduling differ throughout the 1.8 KB body. difftest FAIL (5/7 valid inputs: wild read at eip=30000022 via a virtual slot on the synthetic target). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec30e0 1356 jump-command update: 8-arg action reconstructed with every branch/call present but the nav/value dispatch is not fully recovered and our body is 1333 vs retail 1078 bytes (extra inlined move/goal blocks). The GetDamageState callee annotation was corrected to 0x008e7f80 (the old 0x0041e0d0 was wrong; GetFileCount was not this function), resolving the equiv symbol conflict. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv: FAIL 5/5 valid (call #0 to 00ec02e0 arg 40020000 vs 40030000)
 00ec3b70  0  migrate: byte-exact in match/slices/s00ec30e0/s00ec30e0.cpp, not yet in src/game: the slice reaches its common b=true/false merge with two gotos, which are forbidden here; every goto-free spelling tried is 1-2 bytes shorter than retail
-00ec4900  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
-00ec4bb0  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
-00ec4d30  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
-00ec4e80  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
-00ec4f70  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
 00ec5340 520 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 520 WEAK 21.5% (equiv: 338/400 valid, 62/288 insns; size 810 vs 876)
 00ec56b0 624 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 624 WEAK 24.3% (equiv: 397/400 valid, 55/226 insns; size 686 vs 734)
-00ec5990  0  other: moved from match/slices/s00ec51a0/s00ec51a0.cpp
-00ec5a60  0  other: moved from match/slices/s00ec51a0/s00ec51a0.cpp
-00ec5de0  0  other: moved from match/slices/s00ec51a0/s00ec51a0.cpp
-00ec6ee0  0  other: moved from match/slices/s00ec6e00/s00ec6e00.cpp
-00ec7580  0  other: moved from match/slices/s00ec6e00/s00ec6e00.cpp
 00eca670  632  completed reconstruction; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid: reads the zeroed region table) -- palette window setup (679 B): cdfb10xx family wiring through vcall slots 0xf0/0x7c and the FUN_00eca4b0 dispatcher; vcall and argument schedules differ
 00ecad70  476  ban-mode update: x87/SSE mix, float spills and loop register assignment differ; equiv UNSUPPORTED: only 0/400 inputs valid (discards: import:GetSystemMetrics=400)
 00ecbb10  1508  message dispatcher: complete; 1101 diff, one-time init guard, vtable-slot dispatch registers and float-store scheduling differ; equivalence WEAK (10.7% coverage)
-00ecb1f0  0  other: moved from match/slices/s00ecad70/s00ecad70.cpp
 00ec6250   476  schedule: SP::cTestScript::HandleMessage has both inbound messages implemented end to end (0x68cd252: eastl::find + FUN_00eeee40 + ResourceMan key build FUN_00f2b4f0/FUN_00540520 + auth key compare; 0x1dd7bda9: vtable[0x10] key check, FUN_00ec48c0 buffer test, FUN_00ec4f00/FUN_00ec4d30/FUN_00ec4e50 erase loop, mState++ then Dispatch), but MSVC lays the 0x1dd7bda9 body inline and jumps (`je` at 0xec6262) over it to the 0x68cd252 body, while our source's else-if order makes 0x68cd252 fall through (jne layout). That also leaves this in esi (retail edi) and a 0xc frame (retail 0x14), so every branch displacement differs; size 599 vs 598. Next: reorder the two cases and force the 0x14 frame by keeping the 3-word key and the zeroed temp block live together.; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00ec7e90  0  other: restored from match/slices/s00ec7d00/s00ec7d00.cpp; flags: /O2 /MD /Gy /TP
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2a70  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ec7320  0  other: restored from match/slices/s00ec6e00/s00ec6e00.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ec78e0  0  other: restored from match/slices/s00ec6e00/s00ec6e00.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ec8f40  0  other: restored from match/slices/s00ec8d20/s00ec8d20.cpp; flags: /O2 /MD /Gy /EHsc /TP
-00ec9250  0  other: restored from match/slices/s00ec8d20/s00ec8d20.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00eca010  0  other: restored from match/slices/s00ec9e20/s00ec9e20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00eca920  0  other: restored from match/slices/s00ec9e20/s00ec9e20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ecabc0  376  completed reconstructionequiv UNSUPPORTED (0/400 valid: reads the zeroed region table) -- analysis helper: clones the 2x5 region slots with the 0x20-byte rep movsd (preserving each slot's window field) and increments the index of every record whose index is at least the argument's; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ecc960  0  other: restored from match/slices/s00ecbb10/s00ecbb10.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00ecca30  0  other: restored from match/slices/s00ecbb10/s00ecbb10.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00eccce0 992 info-line Variant getter: kind dispatch 0x7971b38 / 0x64a8a82 / 0x7a02ed0 / 0x7a02ee0, EString temporaries (0xeccbf0) with assign 0x672880 / move 0x672750, Variant fill 0xecc8b0 + operator= 0x542b80, window alloc 0x9512d0 + icon, Variant::Construct 0x93dd80; complete but rebuilt from an inferred frame layout, so register allocation and per-case block order differ; equiv FAIL (5/5 mismatched: fault, invalid read at eip=009289f4 where the original returns); flags: /O2 /MD /Gy /TP /arch:SSE /GS-
 00ecd0c0 1752 complete rollover info-line update (error branch 3 descriptors + 2 strings; creature-stance branch 3 descriptors + ints); stack slot order of the descriptor locals and store schedule differ; flags: /O2 /MD /Gy /TP /arch:SSE

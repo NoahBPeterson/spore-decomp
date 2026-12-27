@@ -47,3 +47,20 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?PreGameModeTransition@cAppModeSpace_s00fd_cd40@SP@@QAEXHPAX@Z  00fdcee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdade0@cAppModeSpace_s00fd_ade0@SP@@QAEXXZ  00fdade0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?InitSpaceMode@cAppModeSpace_s00fe_0570@@QAEXXZ  00fe0570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdb330@cAppModeSpace_s00fd_ade0@SP@@QAE_NHMM@Z  00fdb330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromCivToSpace@cAppModeSpace_s00fd_ade0@SP@@QAEXHH@Z  00fdba50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?InitSpaceGame@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdbd60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?OnMouseDown@cAppModeSpace_s00fd_bd60@@QAE_NHHHH@Z  00fdc520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionThroughWormhole@cAppModeSpace_s00fd_cd40@SP@@QAEXXZ  00fdd4f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?ExitPlanetTransition@cAppModeSpace_s00fd_eac0@SP@@QAEXXZ  00fdf8e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?OnMouseUp@cAppModeSpace@SP@@QAE_NHMMH@Z  00fd9f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?f9de0@AppMode@@QAEXXZ  00fd9de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?f9ea0@AppMode@@QAE_NHH@Z  00fd9ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?Write@cAppModeSpace@SP@@QAEHPAX@Z  00fdaa90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fda750@cAppModeSpace@SP@@QAEXXZ  00fda750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdabf0@cAppModeSpace@SP@@QAEXXZ  00fdabf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?Activate@cAppModeSpace_s00fd_ade0@SP@@QAE_NXZ  00fdb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?CompleteTransitionFromEntryToNewGame@cAppModeSpace_s00fd_ade0@SP@@QAEXXZ  00fdbc20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?LoadNewGamePlanet@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?Construct@cAppModeSpace_s00fd_bd60@@QAEPAV1@XZ  00fdca00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?Destruct@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdcba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -71,6 +71,7 @@ struct V3;
 namespace EA { namespace UTFWin { class IWindow_s005b_fb90; } }
 namespace SP {
 struct cSPEditorNaming_s00d0_e170 {  // defined in SPEditors/SPEditorNaming.cpp
+    cSPEditorNaming_s00d0_e170();  // 0x005bfff0
     void Shutdown();  // 0x005bfb90
     void SetPrompt(wchar_t const*);  // 0x005c0320
     virtual ~cSPEditorNaming_s00d0_e170();  // 0x005c0070
@@ -149,7 +150,7 @@ namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); }; }
 namespace s00f3cf10 { struct cSec3 { void* FUN_00f3dc70(int); }; }
 namespace s00f3b0c0 {
 int FUN_00f3b340(int);
-struct CardLayout { int FUN_00f3b920(); bool f3b950(); int FUN_00f3be30(); int* FUN_00f3bfc0(int, int*, char, int); };
+struct CardLayout { int FUN_00f3b920(); bool f3b950(); int FUN_00f3be30(); void FUN_00f3bfc0(int, int*, char, int); };
 }
 namespace s00f38330 { struct BigAssetView; BigAssetView* __fastcall FUN_00f38c70(BigAssetView*); struct SpaceObj { void f38bc0(int); }; }
 struct cScenarioData_s00f3_bcb0 { char* GetKey(); };
@@ -2545,44 +2546,78 @@ __forceinline ResourceMan* GetResourceManager() { return (ResourceMan*)EA::Resou
 __forceinline bool GetFloatProperty_14(SP::cPropertyList* p, uint32_t id, float* out) { return SP::GetFloatProperty(p, id, *out); }
 extern "C" void __cdecl LogEvent_3475331(uint32_t id, uint32_t state, float* position) throw(...);          // 0x00657240
 
+struct PropertyListRef_s00ed9f10 { virtual void v0(); virtual void Release(); };
+struct AutoPropertyList_s00ed9f10 {
+    PropertyListRef_s00ed9f10* mpObject;
+};
 // @ 0x00ed9f10
 void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
 {
-    if (!GetSystemAT())
+    unsigned char bHasPosition;
+    if (GetSystemAT() == 0)
         return;
     if (!pMsg->mpObject)
         return;
     TriggerResource14* res = (TriggerResource14*)pMsg->mpObject->Cast(0x31e56741);
-    if (!res)
-        return;
-    uint32_t* key = res->mKey;
-    if (key[1] != 0xb1b104u)
-        return;
-    SP::cPropertyList* props = 0;
-    GetResourceManager()->Load(key, (int)&props, 0, 0, 0, 0);
-    if (!props)
-        return;
-    uint32_t eventId = 0;
-    SP::GetPropertyAsUint32((const SP::cPropertyList *)props, 0xb6878619, &eventId);
-    if (eventId) {
-        float x, y, z;
-        bool bHasPosition = GetFloatProperty_14(props, 0x66ef9aba, &x) && GetFloatProperty_14(props, 0xe4dd1818, &y) &&
-                            GetFloatProperty_14(props, 0x0cd928a9, &z);
-        SetGlobalProperty(0x8dff6314, 1.0f);
-        mCursorState6c = GetRecorderState();
-        const float* pos = ((AudioSystem14*)SP::AudioSystem())->GetListener()->GetPosition(0);
-        float listener[3] = { pos[0], pos[1], pos[2] };
-        LogEvent_3475331(eventId, mCursorState6c, listener);
-        RecordEvent4(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
-        RecordEvent4(mCursorState6c, 0xba134192, 0.0f, 0);
-        if (bHasPosition) {
-            RecordEvent4(mCursorState6c, 0x66ef9aba, x, 0);
-            RecordEvent4(mCursorState6c, 0xe4dd1818, y, 0);
-            RecordEvent4(mCursorState6c, 0x0cd928a9, z, 0);
+    if (res != 0) {
+        uint32_t* key = res->mKey;
+        if (key[1] == 0xb1b104u) {
+            int props;
+            props = 0;
+            ResourceMan* manager = GetResourceManager();
+            if (props != 0) {
+                int old = props;
+                props = 0;
+                if (old != 0)
+                    ((PropertyListRef_s00ed9f10*)old)->Release();
+            }
+            manager->Load(key, (int)&props, 0, 0, 0, 0);
+            PropertyListRef_s00ed9f10* loaded = (PropertyListRef_s00ed9f10*)props;
+            if (loaded != 0) {
+                int value;
+                value = 0;
+                SP::GetPropertyAsUint32((const SP::cPropertyList*)loaded, 0xb6878619, (uint32_t*)&value);
+                int eventId = *(volatile int*)&value;
+                if (eventId != 0) {
+                    int z;
+                    int y;
+                    float listener[3];
+                    int found = GetFloatProperty_14((SP::cPropertyList*)props, 0x66ef9aba, (float*)&value);
+                    do {
+                        if ((unsigned char)found != 0) {
+                            if ((unsigned char)GetFloatProperty_14((SP::cPropertyList*)props, 0xe4dd1818, (float*)&y) != 0) {
+                                if ((unsigned char)GetFloatProperty_14((SP::cPropertyList*)props, 0x0cd928a9, (float*)&z) != 0) {
+                                    bHasPosition = 1;
+                                    break;
+                                }
+                            }
+                        }
+                        bHasPosition = 0;
+                    } while (0);
+                    SetGlobalProperty(0x8dff6314, 1.0f);
+                    mCursorState6c = GetRecorderState();
+                    const float* pos = ((AudioSystem14*)SP::AudioSystem())->GetListener()->GetPosition(0);
+                    float px = pos[0];
+                    int state = mCursorState6c;
+                    listener[0] = px;
+                    listener[1] = pos[1];
+                    listener[2] = pos[2];
+                    LogEvent_3475331(eventId, state, listener);
+                    RecordEvent4(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
+                    RecordEvent4(mCursorState6c, 0xba134192, 0.0f, 0);
+                    if (bHasPosition != 0) {
+                        RecordEvent4(mCursorState6c, 0x66ef9aba, *(float*)&value, 0);
+                        RecordEvent4(mCursorState6c, 0xe4dd1818, *(float*)&y, 0);
+                        RecordEvent4(mCursorState6c, 0x0cd928a9, *(float*)&z, 0);
+                    }
+                    LogEvent_3475365(mCursorState6c);
+                }
+                PropertyListRef_s00ed9f10* held = (PropertyListRef_s00ed9f10*)props;
+                if (held != 0)
+                    held->Release();
+            }
         }
-        LogEvent_3475365(mCursorState6c);
     }
-    props->Release();
 }
 
 // @ 0x00eda130
@@ -3204,24 +3239,47 @@ void InputStrategy::FUN_00edae80()
 }
 void RecordEvent2(unsigned int, unsigned int);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0148a420[];
+extern "C" unsigned char g_0148a430[];
+extern "C" unsigned char g_0148a440[];
 // @ 0x00edaf10
 SyncMeter* __fastcall FUN_00edaf10(SyncMeter* self)
 {
-    ((cSPEditorNamingBase*)self)->ctor();
-    *(void**)((char*)self + 0x00) = (void*)0x148a440;
-    *(void**)((char*)self + 0x04) = (void*)0x148a430;
-    *(void**)((char*)self + 0x08) = (void*)0x148a420;
-    *(uint32_t*)((char*)self + 0x38) = 0;
-    void* p = (char*)self + 0x54;
-    *(void**)((char*)self + 0x4c) = p;
-    *(void**)((char*)self + 0x40) = p;
-    *(void**)((char*)self + 0x3c) = p;
-    *(void**)((char*)self + 0x44) = (char*)p + 0x28;
-    for (int off = 0x8c; off < 0xbc; off += 4)
-        *(uint32_t*)((char*)self + off) = 0;
-    for (int off = 0xcc; off < 0xe0; off += 4)
-        *(uint32_t*)((char*)self + off) = 0;
-    return self;
+    int t1002 = (int)self;
+    ((SP::cSPEditorNaming_s00d0_e170*)self)->SP::cSPEditorNaming_s00d0_e170::cSPEditorNaming_s00d0_e170();
+    *(int*)t1002 = (int)g_0148a440;
+    *(int*)((char*)t1002 + 4) = (int)g_0148a430;
+    *(int*)((char*)t1002 + 8) = (int)g_0148a420;
+    int t1006 = 0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 56) = t1006;
+    _ReadWriteBarrier();
+    int t1007 = t1002 + 84;
+    *(int*)((char*)t1002 + 76) = t1007;
+    *(int*)((char*)t1002 + 64) = t1007;
+    *(int*)((char*)t1002 + 60) = t1007;
+    *(int*)((char*)t1002 + 68) = (t1007 + 40);
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 140) = t1006;
+    *(int*)((char*)t1002 + 144) = t1006;
+    *(int*)((char*)t1002 + 148) = t1006;
+    *(int*)((char*)t1002 + 152) = t1006;
+    *(int*)((char*)t1002 + 156) = t1006;
+    *(int*)((char*)t1002 + 160) = t1006;
+    *(int*)((char*)t1002 + 164) = t1006;
+    *(int*)((char*)t1002 + 168) = t1006;
+    *(int*)((char*)t1002 + 172) = t1006;
+    *(int*)((char*)t1002 + 176) = t1006;
+    *(int*)((char*)t1002 + 180) = t1006;
+    *(int*)((char*)t1002 + 184) = t1006;
+    *(int*)((char*)t1002 + 204) = t1006;
+    *(int*)((char*)t1002 + 208) = t1006;
+    *(int*)((char*)t1002 + 212) = t1006;
+    *(int*)((char*)t1002 + 216) = t1006;
+    *(int*)((char*)t1002 + 220) = t1006;
+    return (SyncMeter*)t1002;
 }
 
 // @ 0x00edb120
