@@ -420,7 +420,7 @@ extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
 static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type);     // 0x008b3680
 struct DecState_s008b1ed0;
-extern "C" int    DecodeBitmapRuns(DecState_s008b1ed0* run);                                   // 0x008b1ed0
+static bool DecodeBitmapRuns(DecState_s008b1ed0* run);                                   // 0x008b1ed0
 extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved); // 0x008b4cc0
 
 static int16 g_foundKey = 0;
@@ -1217,36 +1217,61 @@ struct DecState_s008b1ed0 {
 };
 
 // @ 0x008b1ed0
-extern "C" __declspec(noinline) int DecodeBitmapRuns(DecState_s008b1ed0* p)
+static bool DecodeBitmapRuns(DecState_s008b1ed0* p)
 {
-    if (p->f10 == 0)
-        p->cb(p);
-
-    int acc = (int)(int16)p->f1e + p->f0c;
-    int step = (int)(int16)p->f18;
-    p->f0c = 0;
-    if (acc >= step) {
-        uint32 sum = p->f20;
-        uint32 inc = p->f22;
+    int t1001;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    bool t1019;
+    int t1021;
+    bool t1023;
+    bool t1026;
+    if ((int)*(int*)((char*)((int)p) + 16) == (int)0) {
+        t1001 = (int)(*(int*)((char*)((int)p) + 20));
+        ((void (__cdecl*)(int))(t1001))((int)((int)p));
+    }
+    t1006 = (int)(*(short*)((char*)((int)p) + 30));
+    t1007 = (int)(t1006 + (int)*(int*)((char*)((int)p) + 12));
+    t1009 = (int)(*(unsigned short*)((char*)((int)p) + 24));
+    t1010 = (int)((short)(t1009));
+    *(int*)((char*)((int)p) + 12) = (int)((int)0);
+    if (t1007 >= t1010) {
+        t1012 = (int)(*(unsigned short*)((char*)((int)p) + 34));
+        t1013 = (int)(*(unsigned short*)((char*)((int)p) + 32));
         do {
-            acc -= step;
-            sum += inc;
-        } while (acc >= step);
-        p->f20 = (uint16)sum;
+            t1007 = (int)(t1007 - t1010);
+            t1013 = (int)(t1013 + t1012);
+        } while (t1007 >= t1010);
+        *(unsigned short*)((char*)((int)p) + 32) = (unsigned short)((unsigned short)(t1013));
     }
-    int avail = p->f10;
-    p->f1c = (uint16)acc;
-    if (avail + acc >= step) {
-        p->f1e = p->f18;
-        p->f10 = avail - step + acc;
-        return 1;
+    t1014 = (int)(*(int*)((char*)((int)p) + 16));
+    t1015 = (int)(t1014 + t1007);
+    *(unsigned short*)((char*)((int)p) + 28) = (unsigned short)((unsigned short)(t1007));
+    if (t1015 >= t1010) {
+        t1016 = (int)(t1014 - t1010);
+        t1017 = (int)(t1016 + t1007);
+        *(unsigned short*)((char*)((int)p) + 30) = (unsigned short)((unsigned short)(t1009));
+        *(int*)((char*)((int)p) + 16) = (int)(t1017);
+        t1019 = true;
+        return (bool)(t1019);
     }
-    if (avail > 0) {
-        p->f1e = (uint16)(avail + acc);
-        p->f10 = 0;
-        return 1;
+    if (t1014 > (int)0) {
+        t1021 = (int)(t1014 + t1007);
+        *(unsigned short*)((char*)((int)p) + 30) = (unsigned short)((unsigned short)(t1021));
+        *(int*)((char*)((int)p) + 16) = (int)((int)0);
+        t1023 = true;
+        return (bool)(t1023);
     }
-    return 0;
+    t1026 = false;
+    return (bool)(t1026);
 }
 
 // @ 0x008b1f50
@@ -2465,6 +2490,8 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
         }
     }
 }
+struct GlyphClass;
+void glyph_CloseContour(GlyphClass *);
 
 struct PFRCharEntry_s008b4cc0 {
     uint16 code;
@@ -2479,80 +2506,117 @@ struct PFRHmtx_s008b4cc0 {
 
 extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject* mem, int, int, int, int); // 0x008b0480
 
+struct S6_008b4cc0;
+struct S1_008b4cc0 {
+    unsigned short f_0;
+};
+struct S3_008b4cc0 {
+    int f_0;
+    int f_4;
+    char pad_8[4];
+    int f_c;
+    char pad_10[12];
+    unsigned char f_1c;
+    char pad_1d[15];
+    int f_2c;
+    char pad_30[4];
+    unsigned char f_34;
+    char pad_35[91];
+    unsigned short f_90;
+    char pad_92[2];
+    int f_94;
+    char pad_98[14];
+    unsigned short f_a6;
+    char pad_a8[4];
+    unsigned char f_ac;
+    unsigned char f_ad;
+    char pad_ae[78];
+    int f_fc;
+    char pad_100[4];
+    S6_008b4cc0* f_104;
+    unsigned short f_108;
+    char pad_10a[2];
+    unsigned short f_10c;
+};
+struct S4_008b4cc0 {
+    char pad_0[56];
+    short f_38;
+    char pad_3a[10];
+    int f_44;
+    unsigned short* f_48;
+};
+struct S6_008b4cc0 {
+    char pad_0[16];
+    unsigned short* f_10;
+};
 // @ 0x008b4cc0
 // Build the glyph for a character index and return it, writing the advance
 // width and height through the two output pointers.
 extern "C" int tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved)
 {
-    int16 count = o->NumCharStrings;
-    uint16 uWidth;
-    int16* psx;
-    int16 maxx;
-    int i, n, y0, y1, adv;
-    void* buf;
-    uint16 size;
-
-    if (o->boldThickness != 0 && o->rendering != 0 && o->pluggedIn == 0)
-        o->pluggedIn = 1;
-
-    buf = New_EmptyGlyph(o->mem, 0, 0, 0, 0);
-    o->glyph = static_cast<GlyphClass*>(buf);
-    o->glyph->curveType = 3;
-
-    if ((int)idx < (int)count) {
-        PFRCharEntry_s008b4cc0* e = (PFRCharEntry_s008b4cc0*)((char*)o->charMap + idx * 8);
-        size = e->size;
-        Seek_InputStream(o->in, e->offset + o->firstGpsOffset);
-        buf = tsi_AllocMem(o->mem, size);
-        if (buf != 0) {
-            PeekInt16(o->in, buf, size);
-            PFRBuildChar(o, (uint8*)buf, e->offset, size,
-                         0x10000, 0x10000, 0, 0, reinterpret_cast<PFROutline*>(reserved));
-            if (o->verticalEscapement == 0) {
-                o->awx = ((PFRHmtx_s008b4cc0*)o->noDelete_hmtx)->widths[idx];
-                o->awy = 0;
+    int n1 = (*(S3_008b4cc0**)&o)->f_108;
+    if ((*(S3_008b4cc0**)&o)->f_a6 != 0) {
+        if ((*(S3_008b4cc0**)&o)->f_ad != 0) {
+            if ((*(S3_008b4cc0**)&o)->f_ac == 0) {
+                (*(S3_008b4cc0**)&o)->f_ac = 1;
+            }
+        }
+    }
+    int r1 = (int)New_EmptyGlyph((tsiMemObject*)((*(S3_008b4cc0**)&o)->f_0), 0, 0, 0, 0);
+    int n2 = (unsigned short)idx;
+    int n3 = 3;
+    (*(S3_008b4cc0**)&o)->f_fc = r1;
+    *(unsigned short*)((char*)r1 + 0x34) = n3;
+    if (n2 < (short)n1) {
+        int n4 = *(unsigned short*)((char*)(*(S3_008b4cc0**)&o)->f_c + n2 * 8 + 2);
+        Seek_InputStream((InputStream*)((*(S3_008b4cc0**)&o)->f_4), (int)(*(int*)((char*)(*(S3_008b4cc0**)&o)->f_c + n2 * 8 + 4) + (*(S3_008b4cc0**)&o)->f_2c));
+        int r2 = (int)tsi_AllocMem((tsiMemObject*)((*(S3_008b4cc0**)&o)->f_0), (uint32)n4);
+        if (r2 != 0) {
+            PeekInt16((InputStream*)((*(S3_008b4cc0**)&o)->f_4), (void*)r2, (int)n4);
+            PFRBuildChar((PFRClass*)(*(S3_008b4cc0**)&o), (uint8*)r2, *(int*)((char*)(*(S3_008b4cc0**)&o)->f_c + n2 * 8 + 4), (uint16)n4, 65536, 65536, 0, 0, (PFROutline*)reserved);
+            if ((*(S3_008b4cc0**)&o)->f_1c != 0) {
+                *(int*)&(*(S3_008b4cc0**)&o)->f_90 = 0;
+                (*(S3_008b4cc0**)&o)->f_94 = (*(S3_008b4cc0**)&o)->f_104->f_10[n2];
             } else {
-                o->awx = 0;
-                o->awy = ((PFRHmtx_s008b4cc0*)o->noDelete_hmtx)->widths[idx];
+                *(int*)&(*(S3_008b4cc0**)&o)->f_90 = (*(S3_008b4cc0**)&o)->f_104->f_10[n2];
+                (*(S3_008b4cc0**)&o)->f_94 = 0;
             }
-            if (o->glyph->contourCount == 0 || o->contourOpen != 0) {
-                glyph_CloseContour(o->glyph);
-                o->contourOpen = 0;
+            if (*(unsigned short*)((char*)(*(S3_008b4cc0**)&o)->f_fc + 0x36) == 0 || (*(S3_008b4cc0**)&o)->f_34 != 0) {
+                glyph_CloseContour((GlyphClass *)((*(S3_008b4cc0**)&o)->f_fc));
+                (*(S3_008b4cc0**)&o)->f_34 = 0;
             }
-            tsi_DeAllocMem(o->mem, buf);
+            tsi_DeAllocMem((tsiMemObject*)((*(S3_008b4cc0**)&o)->f_0), (void*)r2);
         }
     }
-
-    {
-        GlyphClass* g = o->glyph;
-        n = g->pointCount;
-        g->ooy[n] = 0;
-        g->oox[n] = 0;
-        g->ooy[n + 1] = (int16)o->awy;
-        g->oox[n + 1] = (int16)o->awx;
-        *outW = (int16)o->awx;
-
-        y0 = g->oox[n];
-        y1 = g->oox[n + 1];
-        psx = g->ooy;
-        maxx = psx[0];
-        i = 1;
-        while (i < n) {
-            if (maxx < psx[i])
-                maxx = psx[i];
-            i++;
-        }
-        uWidth = (uint16)o->upem;
-        psx[n + 2] = (int16)((int)uWidth / 10 + maxx);
-        adv = (int16)((y1 + y0) >> 1);
-        g->oox[n + 2] = adv;
-        psx[n + 3] = (int16)(psx[n + 2] - uWidth);
-        g->oox[n + 3] = adv;
-        *outH = uWidth;
-        o->glyph = 0;
-        FUN_008b1b80(g);
-        return (int)g;
+    S4_008b4cc0* obj1 = (S4_008b4cc0*)(*(S3_008b4cc0**)&o)->f_fc;
+    int n5 = 0;
+    obj1->f_48[obj1->f_38] = n5;
+    *(unsigned short*)((char*)obj1->f_44 + obj1->f_38 * 2) = n5;
+    *(unsigned short*)((char*)obj1->f_48 + obj1->f_38 * 2 + 2) = *(unsigned short*)&(*(S3_008b4cc0**)&o)->f_94;
+    *(unsigned short*)((char*)obj1->f_44 + obj1->f_38 * 2 + 2) = (*(S3_008b4cc0**)&o)->f_90;
+    ((S1_008b4cc0*)outW)->f_0 = (*(S3_008b4cc0**)&o)->f_90;
+    int n6 = obj1->f_38;
+    int n7 = (*(short*)((char*)obj1->f_44 + n6 * 2 + 2) + *(short*)((char*)obj1->f_44 + n6 * 2)) >> 1;
+    S1_008b4cc0* obj2 = (S1_008b4cc0*)obj1->f_48;
+    *&idx = obj2->f_0;
+    int t1073 = 1;
+    if (n6 > t1073) {
+        do {
+            if ((short)*(unsigned short*)((char*)obj2 + t1073 * 2) > (short)idx) {
+                *&idx = *(unsigned short*)((char*)obj2 + t1073 * 2);
+            }
+            ++t1073;
+        } while (t1073 < n6);
     }
+    int n8 = (*(S3_008b4cc0**)&o)->f_10c;
+    *(unsigned short*)((char*)obj2 + obj1->f_38 * 2 + 4) = (unsigned short)n8 / 10 + idx;
+    *(unsigned short*)((char*)obj1->f_44 + obj1->f_38 * 2 + 4) = n7;
+    *(unsigned short*)((char*)obj2 + obj1->f_38 * 2 + 6) = *(unsigned short*)((char*)obj2 + obj1->f_38 * 2 + 4) - (unsigned short)n8;
+    *(unsigned short*)((char*)obj1->f_44 + obj1->f_38 * 2 + 6) = n7;
+    ((S1_008b4cc0*)outH)->f_0 = n8;
+    (*(S3_008b4cc0**)&o)->f_fc = 0;
+    ((void(__cdecl*)(...))&FUN_008b1b80)(obj1);
+    return (int)obj1;
 }
 
 // @ 0x008b4f00

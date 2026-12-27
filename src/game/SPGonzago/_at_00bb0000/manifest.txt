@@ -1,10 +1,13 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb2070@SM@n00bb1bd0@@QAEXXZ  00bb2070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb28c0@SM@n00bb1bd0@@QAEXPAX@Z  00bb28c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb6700@cStarManager@n00bb5d80@@QAEXPAUcStarRecord@2@H@Z  00bb6700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?Shutdown@StarSystem@n00bb6a30@@QAEXXZ  00bb7250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?ActivateAllPlanets@StarSystem@n00bb6a30@@QAEXXZ  00bb7620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?InitEffects@StarSystem@n00bb6a30@@QAEXXZ  00bb7820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetOrInsertEntry@cGalaxyGameEntryUIStateMachine@SP@n00bb7940@@QAEPAVCGalaxyEntry@23@PBVKey@ResourceMan@EA@3@@Z  00bb8010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetCachedInventoryItem@cStarManager@n00bb9950@@QAEPAXXZ  00bb9950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?PickBannerForStar@cStarManager@n00bb9950@@QAEPAXPAUcStarRecordRef@2@@Z  00bb99e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?Write@cStarRecord@n00bb9950@@QAE_NPAX@Z  00bb9a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?SetNoMonolith@cStarRecord@n00bb9950@@QAEXXZ  00bb9b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?SetFlagA@cPlanetRecord_s00bb9950@n00bb9950@@QAEXXZ  00bb9b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -58,10 +61,12 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe8c0@SimAllocHelper@@QAEPAXPBUNode18@@@Z  00bbe8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe910@SimListHelper@@QAEXHPAH@Z  00bbe910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe970@@YAXPAPAURefObj@@0P6A_NPAU1@1@Z@Z  00bbe970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbebb0@SimSubDtor@@QAEXXZ  00bbebb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbec40@SimSelf@@QAEXHM@Z  00bbec40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf130@@YAXPAPAURefObj@@00P6A_NPAX1@Z@Z  00bbf130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf1f0@SimSaveGame@@QAEPAXXZ  00bbf1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf730@SimSelf_s00bb_f630@@QAEHPBHM@Z  00bbf730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf860@SimSelf_s00bb_f630@@QAEXXZ  00bbf860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?insertion_sort@@YAXPAUElem12@@0UKeyIntern@@PAUAllocNode@@@Z  00bbfa30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?median@@YAPAUElem12@@PAU1@00UKeyIntern@@PAUAllocNode@@@Z  00bbfbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?sift_down@@YAXPAUElem12@@HHU1@UKeyIntern@@PAUAllocNode@@@Z  00bbfdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -12,6 +12,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cPlayerViews.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
@@ -7935,16 +7936,38 @@ extern "C" bool __stdcall FUN_00aeeda0(int a4, int a8)
 // ---- items of slice s00aeeda0 end
 
 // @ 0x00aeee50
-void GetBehaviorFlags(uint8_t* pFlags, void* pKey)
+struct IntRbIter { void* mpNode; IntRbIter() {} IntRbIter(void* p) : mpNode(p) {} };
+struct IntRbTree { IntRbIter find(const int32_t* pKey); };                     // 0x00e39fb0
+struct MapB { void* Idx(const int& key); };                                   // 0x00684610
+struct Lookup_s00aeee50 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int, int, int, int);
+};
+struct Ref_s00aeee50 { virtual void s0(); virtual void s1(); };
+union Find_s00aeee50 { IntRbIter (IntRbTree::*real)(const int32_t*); IntRbIter* (IntRbTree::*raw)(IntRbIter*, const int32_t*); };
+void __stdcall GetBehaviorFlags(int instanceID, int key, uint8_t* pFlag13, uint8_t* pFlag10, uint8_t* pFlag11, uint8_t* pFlag12)
 {
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable != nullptr) {
-        pFlags[0] = pTable->mbFlag13;
-        pFlags[1] = pTable->mbFlag10;
-        pFlags[2] = pTable->mbFlag11;
-        pFlags[3] = pTable->mbFlag12;
-        ((cPropertyList*)pTable)->Release();
+    int id = instanceID;
+    int record = 0;
+    int resourceKey[3];
+    resourceKey[1] = 89840164;
+    resourceKey[2] = 89840163;
+    resourceKey[0] = id;
+    ((Lookup_s00aeee50*)::SP::ResourceManager())->s3((int)&resourceKey, (int)&record, 0, 0, 0, 0);
+    int table = record;
+    int map = table + 24;
+    Find_s00aeee50 u; u.real = &IntRbTree::find;
+    IntRbIter* it = (((IntRbTree*)map)->*u.raw)((IntRbIter*)&instanceID, &key);
+    if (*(int*)it != table + 28) {
+        int entry = (int)((MapB*)map)->Idx(*(const int*)&key);
+        table = record;
+        *pFlag13 = *(uint8_t*)(entry + 19);
+        *pFlag10 = *(uint8_t*)(entry + 16);
+        *pFlag11 = *(uint8_t*)(entry + 17);
+        *pFlag12 = *(uint8_t*)(entry + 18);
     }
+    if (table != 0)
+        ((Ref_s00aeee50*)table)->s1();
 }
 
 // ---- items of slices s00aeef00 / s00aeefc0 begin (byte-exact lifter source) ----
@@ -8777,18 +8800,36 @@ float __cdecl FRIENDLY_Deactivate(CB* cb, int, int, uint, void* st, char* out)
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00989360_s00d7b1a0 { int FUN_00989360(); };
+struct C_00c02c70_s00d7b1a0 { int FUN_00c02c70(); };
+struct C_00c04590_s00d7b1a0 { int FUN_00c04590(); };
 // @ 0x00d7b1a0
 namespace SP {
 float __cdecl FUN_00d7b1a0(CB* cb)
 {
-  if (FUN_00c02c70(cb) <= 0) return 0.0f;
-  void* a = FUN_00989360(((void*)::SP::NounManager()));
-  if (cb->Get() != a) return 1.0f;
-  void* te = ((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
-  if (te == 0) return 1.0f;
-  int local = 0;
-  if (((TerrainEditor*)te)->Sub(0x514a219, &local)) return 0.0f;
-  return 1.0f;
+    _ReadWriteBarrier();
+    int t1001 = (int)cb;
+    _ReadWriteBarrier();
+    int t1003 = (int)((C_00c02c70_s00d7b1a0*)t1001)->FUN_00c02c70();
+    _ReadWriteBarrier();
+    if (t1003 > 0) {
+        int t1015 = ((int)((C_00989360_s00d7b1a0*)(int)SP::NounManager())->FUN_00989360());
+        t1003 = (int)((C_00c04590_s00d7b1a0*)t1001)->FUN_00c04590();
+        if (t1003 == t1015) {
+            t1003 = (int)((SP::cTerrainEditor*)(int)SP::NounManager())->GetCurrentTerrainSphere();
+            if (t1003 != 0) {
+                *(int*)&(cb) = 0;
+                t1003 = (int)((::SP::cPlayer_s00c7_7380*)t1003)->GetFlagValue(85238297, (int32_t*)&cb);
+                if ((unsigned char)t1003 != (unsigned char)0) {
+                    return (float)((float)0);
+                }
+            }
+        }
+        return (float)((float)1);
+    }
+    return (float)((float)0);
 }
 }  // namespace SP
 
@@ -13968,44 +14009,61 @@ bool __cdecl FUN_00d858a0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
     return true;
 }
 
+extern "C" unsigned char g_01654c10[];
+bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def);  // 0x0064f350
+extern "C" int __cdecl FUN_00b5b800(...);
+struct C_00c0b9d0_s00d85ad0 { void FUN_00c0b9d0(float); };
 // @ 0x00d85ad0
 namespace SP {
 void __cdecl EatFood(Citizen* c, float amount, unsigned id, bool flag)
 {
-    if (c == 0)
-        return;
-    c->SetFood(c->GetFood() + amount);
-    if (((unsigned char)(c->mFlagsB58 >> 9) & 1) == 0)
-        return;
-    if (SP::GetCurrentGameMode() != 0x1654c10) {
-        ((::cCreatureModeStrategy*)((::cCreatureModeStrategy*)::SP::CreatureModeStrategy()))->SignalCreatureEvent(0xd35dd8c3);
-    }
-    if (flag == 0)
-        return;
-    cFoodTarget* best = 0;
-    cObj** it = c->mpSettings->mpBegin73c;
-    cObj** end = c->mpSettings->mpEnd740;
-    for (; it != end; ++it) {
-        cFoodTarget* t = (cFoodTarget*)*it;
-        if (t->mType08 == 0x1b) {
-            bool hasA = ParseHelper(t->mpProps130, 0x23705bcc, false);
-            bool hasB = ParseHelper(t->mpProps130, 0x3d9ae5b3, false);
-            bool ok = true;
-            if (id == 0x333b8596)
-                ok = hasA;
-            else if (id == 0xd33b8593)
-            {
-                if (!hasB)
-                    continue;
+    int t1019, t1022, t1024, t30, t1040, t1029, t1030;
+    unsigned char t1034;
+    int t1035, t1036;
+    float t1039;
+    if ((int)c != 0) {
+        ((Simulator::cCreatureBase*)((C_00c0b9d0_s00d85ad0*)c))->ClampHunger((float)((((float)((SP::cSPCreatureBase*)c)->GetHunger()) + (float)amount)));
+        if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)c + 2904) >> 9) & (unsigned char)1) != (unsigned char)0) {
+            if ((int)FUN_00b5b800() != (int)g_01654c10) {
+                ((SP::cCreatureModeStrategy_s00d3_c970*)(((int)CreatureModeStrategy())))->SignalCreatureEvent((unsigned int)(-748824381));
             }
-            if (!ok)
-                continue;
-            if (best == 0 || t->mf10c > best->mf10c)
-                best = t;
+            if (flag != 0) {
+                t1040 = 0;
+                t1022 = *(int*)((char*)c + 2848);
+                t1024 = *(int*)((char*)t1022 + 1852);
+                t30 = *(int*)((char*)t1022 + 1856);
+                if (t1024 != t30) {
+                    do {
+                        t1029 = *(int*)t1024;
+                        if (*(int*)((char*)t1029 + 8) == 27) {
+                            t1030 = *(int*)((char*)t1029 + 304);
+                            t1034 = (unsigned char)((unsigned char)(int)((int (__cdecl*)(unsigned int, unsigned int, unsigned int))&ParseHelper)((unsigned int)t1030, (unsigned int)594566092, (unsigned int)0));
+                            t1035 = *(int*)((char*)t1029 + 304);
+                            t1036 = (int)((int (__cdecl*)(unsigned int, unsigned int, unsigned int))&ParseHelper)((unsigned int)t1035, 1033561523, 0);
+                            do {
+                                if ((int)id != 859538838) {
+                                    if ((int)id == (-751073901) && (unsigned char)t1036 == (unsigned char)0) {
+                                        continue;
+                                    }
+                                } else if (t1034 == (unsigned char)0) {
+                                    break;
+                                }
+                                if (t1040 != 0 && (t1039 = (float)(*(float*)((char*)t1029 + 268)), !(t1039 > (float)*(float*)((char*)t1040 + 268)))) {
+                                    break;
+                                }
+                                t1040 = t1029;
+                            } while (0);
+                        }
+                        t1024 = t1024 + 4;
+                    } while (t1024 != t30);
+                    if (t1040 != 0) {
+                        ::cCreatureModeStrategy::NotifyEvent((float)(*(float*)((char*)t1040 + 268)));
+                    }
+                }
+            }
         }
     }
-    if (best != 0)
-        ::cCreatureModeStrategy::NotifyEvent(best->mf10c);
+    return;
 }
 }  // namespace SP
 
@@ -15752,30 +15810,44 @@ void __cdecl FUN_00d88c70(void* node, void* creature)
     MOPS_s00d8_85a0(creature)->FUN_00c1c1d0(3, &dest, 1.0f, 2.0f);
 }
 
+struct il2c_vc0_s00d88e50 {
+    virtual void s0();
+};
+struct il2c_vc1_s00d88e50 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01601760[];
+struct C_00bc96a0_s00d88e50 { int FUN_00bc96a0(unsigned int, unsigned int); };
+struct C_00c12310_s00d88e50 { void FUN_00c12310(unsigned int, unsigned int, unsigned int); };
+struct C_00c13a30_s00d88e50 { void FUN_00c13a30(unsigned int); };
 // @ 0x00d88e50
 u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* node)
 {
-    if (node != 0)
-        node->mpTarget = 0;
-    Creature_s00d8_85a0* c = (Creature_s00d8_85a0*)p1;
-    u32 anim = MOPS_s00d8_85a0((u8*)c->mpStimuliMgr + 8)->Find(0, 4);
-    if (anim == 0)
-        return 0;
-    void* ref = ::WatchMemoryBlock((::cStimulusContext*)((::cStimulusContext*)anim));
-    if (ref == 0)
-        return 0;
-    node->mRandom = MOPS_s00d8_85a0(0x1601760)->FUN_009360d0();
-    void* old = node->mpTarget;
-    if (ref != old) {
-        ((void (__thiscall*)(void*))VT(ref)[0])(ref);
-        node->mpTarget = ref;
-        if (old != 0)
-            ((void (__thiscall*)(void*))VT(old)[1])(old);
+    char* __restrict rp_a4 = (char*)p1;
+    char* __restrict rp_a24 = (char*)node;
+    if ((int)node != 0) {
+        *(int*)(rp_a24 + 4) = 0;
     }
-    MOPS_s00d8_85a0(p1)->FUN_00c13a30(1);
-    MOPS_s00d8_85a0(p1)->FUN_00c12310(0x724e4024, -1, 0);
-    FUN_00d88c70(node, p1);
-    return 1;
+    int t1007 = (int)((C_00bc96a0_s00d88e50*)(*(int*)(rp_a4 + 2892) + 8))->FUN_00bc96a0(0, 4);
+    if (t1007 != 0) {
+        int t1010 = (int)((int(__cdecl*)(...))&FUN_00d999d0)((unsigned int)(t1007));
+        if (t1010 != 0) {
+            *(float*)rp_a24 = (float)((float)((::EA::Random::RandomLinearCongruential*)g_01601760)->RandomDoubleUniform());
+            int t1019 = *(int*)(rp_a24 + 4);
+            if (t1010 != t1019) {
+                ((il2c_vc0_s00d88e50*)t1010)->s0();
+                *(int*)(rp_a24 + 4) = t1010;
+                if (t1019 != 0) {
+                    ((il2c_vc1_s00d88e50*)t1019)->s1();
+                }
+            }
+            ((C_00c13a30_s00d88e50*)p1)->FUN_00c13a30(1);
+            ((cSPCreatureBase_s00c1_2310*)((C_00c12310_s00d88e50*)p1))->InterruptAnimation(1917730852, (int)(-1), (char)0);
+            ((void(__cdecl*)(...))&FUN_00d88c70)(node, p1);
+            return (u8)(true);
+        }
+    }
+    return (u8)(false);
 }
 
 // @ 0x00d88ef0
@@ -16751,44 +16823,235 @@ bool FUN_00d8b5f0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
 }
 
 // @ 0x00d8b790
+extern "C" unsigned char g_013f94d4[];
+struct il2c_gm0_s00d8b790 { float m(); };
+typedef float (il2c_gm0_s00d8b790::*il2c_gp0_s00d8b790)();
+struct il2c_vc1_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc2_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc3_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual signed char s11();
+};
+struct il2c_vc4_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual signed char s11();
+};
+struct il2c_vc5_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc6_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc7_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc8_s00d8b790 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+
 float FUN_00d8b790(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* pStimuli, i32* pOut)
 {
-    float radius = self->mLoco.GetRadius();
-    radius += self->mLoco.GetExtra();
+    int a4 = (int)self;
 
-    cNearbyEntry* buffer[32];
-    cQueryInfo info;
-    info.mpCapacity = buffer + 32;
-    info.mpBegin    = buffer;
-    info.mpEnd      = buffer;
-    info.mZero14    = 0;
-
-    HitHelperInstance()->Process(self->mLoco.GetPosition(), radius, &info, 0xb9d14c31);
-
-    i32 myID = self->GetPoliticalID();
-
-    for (cNearbyEntry** pp = info.mpBegin; pp != info.mpEnd; ++pp) {
-        cNearbyEntry* pEntry = *pp;
-        cNearbyComponent* pA = pEntry->mpComp20;
-        if (pA == 0 || pA->IsAvailable())
-            continue;
-        cNearbyComponent* pB = pEntry->mpComp24;
-        if (pB == 0 || pB->IsAvailable())
-            continue;
-        if (pB->GetPoliticalID() == myID) {
-            if (GetExtinguishAnchor((::cSPCreatureBase*)(pA->QueryInterface(0x013f94d4))) != 0) {
-                self->mpBehaviorTree->mStimuli.Notify(0x400, 0, PRIORITY(pEntry), pA);
+    int t1006;
+    float t2;
+    float v_l156;
+    float t4;
+    float t5;
+    int t1016;
+    int v_l152[38];
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1036;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    signed char t1047;
+    int t1050;
+    signed char t1053;
+    int t1062;
+    int t1065;
+    int t1071;
+    int t1077;
+    int t1080;
+    int t1087;
+    int il2c_f1;
+    int il2c_f2;
+    t1006 = (int)((int)(a4) + (int)192);
+    t2 = (float)(((il2c_gm0_s00d8b790*)(((int)(t1006))))->*(*(il2c_gp0_s00d8b790*)&(*(int*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 192)))) + 116))))();
+    v_l156 = t2;
+    t4 = (float)((cLocomotive*)(t1006))->GetExtra();
+    t1016 = (int)((int)&v_l152[6]);
+    t1018 = (int)((int)((char*)&v_l152 + 152));
+    (*(int*)&v_l152[0]) = (int)(t1016);
+    (*(int*)&v_l152[1]) = (int)(t1016);
+    (*(int*)&v_l152[2]) = (int)(t1018);
+    (*(int*)&v_l152[5]) = (int)((int)0);
+    t5 = t4 + v_l156;
+    t1019 = (int)((int)&v_l152);
+    HitHelperInstance()->Process((const float*)(((il2c_vc1_s00d8b790*)(t1006))->s11()), t5, (void*)t1019, (u32)-1177465807);
+    t1036 = (int)(((int)((il2c_vc2_s00d8b790*)((int)(a4)))->s19()));
+    t1041 = (int)((*(int*)&v_l152[0]));
+    t1042 = (int)(t1041);
+    *(int*)&v_l156 = (int)((*(int*)&v_l152[1]));
+    if (t1041 != (*(int*)&v_l152[1])) {
+        il2c_f1 = 0;
+        il2c_f2 = 0;
+        for (;;) {
+            t1043 = (int)(*(int*)((char*)(t1042)));
+            t1044 = (int)(*(int*)((char*)(t1043) + 32));
+            if (t1044 != (int)0) {
+                t1047 = (signed char)((il2c_vc3_s00d8b790*)(t1044))->s11();
+                if ((unsigned char)(t1047) == (unsigned char)0) {
+                    t1050 = (int)(*(int*)((char*)(t1043) + 36));
+                    if (t1050 != (int)0) {
+                        t1053 = (signed char)((il2c_vc4_s00d8b790*)(t1050))->s11();
+                        if ((unsigned char)(t1053) == (unsigned char)0) {
+                            if (((int)((il2c_vc5_s00d8b790*)(((int)(*(int*)((char*)(t1043) + 36)))))->s19()) == t1036) {
+                                t1062 = (int)(*(int*)((char*)(t1043) + 32));
+                                t1065 = (t1062 != (int)0) ? ((int)((il2c_vc6_s00d8b790*)(t1062))->s3((int)((int)g_013f94d4))) : ((int)((int)0));
+                                if (((int)GetExtinguishAnchor((cSPCreatureBase*)t1065)) != (int)0) {
+                                    t1071 = (int)(*(int*)((char*)(t1043) + 32));
+                                    t1087 = (int)((int)*(int*)((char*)((int)(a4)) + 2892) + (int)8);
+                                    ((::Stimuli*)(t1087))->Add(1024, 0, *(float*)((char*)(t1043) + 12), (StimulusTarget*)(t1071));
+                                    il2c_f1 = 1;
+                                    break;
+                                }
+                            } else {
+                                t1062 = (int)(*(int*)((char*)(t1043) + 32));
+                                if (((int)((il2c_vc7_s00d8b790*)(t1062))->s19()) == t1036) {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            t1042 = (int)(t1042 + (int)4);
+            if (!(t1042 != (*(int*)&v_l156))) {
+                il2c_f2 = 1;
+                break;
                 break;
             }
-        } else if (pA->GetPoliticalID() == myID) {
-            GetExtinguishAnchor((::cSPCreatureBase*)(pB->QueryInterface(0x013f94d4)));
-            self->mpBehaviorTree->mStimuli.Notify(0x400, 0, PRIORITY(pEntry), pB);
-            break;
+        }
+        if (il2c_f2 == 0) {
+            if (il2c_f1 == 0) {
+                t1077 = (int)(*(int*)((char*)(t1043) + 36));
+                t1080 = (t1077 != (int)0) ? ((int)((il2c_vc8_s00d8b790*)(t1077))->s3((int)((int)g_013f94d4))) : ((int)((int)0));
+                GetExtinguishAnchor((cSPCreatureBase*)t1080);
+                t1071 = (int)(*(int*)((char*)(t1043) + 36));
+                t1087 = (int)((int)*(int*)((char*)((int)(a4)) + 2892) + (int)8);
+                ((::Stimuli*)(t1087))->Add(1024, 0, *(float*)((char*)(t1043) + 12), (StimulusTarget*)(t1071));
+            }
+        }
+        t1041 = (int)((*(int*)&v_l152[0]));
+    }
+    if (t1041 != (int)0) {
+        if ((int)*(int*)((char*)(t1041) - 4) != (int)0) {
+            ::operator delete[]((void*)t1041);
         }
     }
-
-    SpReleaseVectorBuffer(info.mpBegin);
-    return 0.0f;
+    return (float)0;
 }
 
 // @ 0x00d8b910

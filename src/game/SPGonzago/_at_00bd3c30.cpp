@@ -10,7 +10,7 @@ namespace port_00688f00 { WString __cdecl operator+(const WString& a, const WStr
 struct FieldReport;
 struct Big2 { Big2* init(void* a); };                                                        // 0x00694e60
 // 0x00690b80 is defined under this C name (SPEngine/SPJobManager.cpp); retail calls it as a vector's insert (thiscall).
-extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);
+extern "C" void __fastcall WaitingList1_Insert(int** vec, int edx_unused, int* position, const int* value) throw(...);
 struct VarListSerializer { int Execute(FieldReport* report); };                              // 0x00695770
 
 extern "C" unsigned char g_013f09b4[];

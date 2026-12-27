@@ -92,6 +92,8 @@ struct HIter {
 struct InsertRet {
     HIter it;
     bool  inserted;
+    InsertRet() {}
+    InsertRet(void* n, void** b, bool ins) : it(n, b), inserted(ins) {}
 };
 
 struct InsertTag {};
@@ -331,14 +333,18 @@ void HashA::DoRehash(unsigned int nBucketCount)
     mpBucket = (void**)pDst;
 }
 
+#pragma intrinsic(wcscmp)
 // @ 0x00901f90
 HashNode* HashA::DoFindNode(HashNode* pHead, const wchar_t* const& key, unsigned int h)
 {
     (void)h;
-    while (pHead != 0) {
-        if (CompareWideStrings(key, pHead->first) == 0)
-            return pHead;
-        pHead = pHead->mpNext;
+    if (pHead != 0) {
+        const wchar_t* str = key;
+        do {
+            if (wcscmp(str, pHead->first) == 0)
+                return pHead;
+            pHead = pHead->mpNext;
+        } while (pHead != 0);
     }
     return 0;
 }
@@ -359,40 +365,33 @@ HIter HashA::Find(const wchar_t* const& key)
 InsertRet HashA::DoInsertValue(const StrIdPair& value, InsertTag t)
 {
     (void)t;
+    int bucketSlot[2];   // the bucket found, then reused for the rehash answer (flag byte, new count)
     unsigned int h = (value.first != 0) ? EA::Hash::FNV1_String16(value.first, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     unsigned int idx = h % cnt;
-    void** pBucket = mpBucket + idx;
-    HashNode* pNode = DoFindNode((HashNode*)*pBucket, value.first, h);
-    InsertRet res;
-    if (pNode != 0) {
-        res.it.mpNode = pNode;
-        res.it.mpBucket = pBucket;
-        res.inserted = false;
-        return res;
+    bucketSlot[0] = (int)(mpBucket + idx);
+    HashNode* pNode = DoFindNode(*(HashNode**)bucketSlot[0], value.first, h);
+    if (pNode == 0) {
+        mPolicy.GetBucketCount((RehashPolicy::Result*)bucketSlot, cnt, mnElementCount, 1);
+        HashNode* pNew = (HashNode*)operator new[](0xc, "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+        if (pNew != 0) {
+            pNew->first = value.first;
+            pNew->second = value.second;
+        }
+        pNew->mpNext = 0;
+        if ((unsigned char)bucketSlot[0] != 0) {
+            unsigned int newCount = bucketSlot[1];
+            idx = h % newCount;
+            DoRehash(newCount);
+        }
+        pNew->mpNext = *(HashNode**)((char*)mpBucket + idx * 4);
+        *(HashNode**)((char*)mpBucket + idx * 4) = pNew;
+        ++mnElementCount;
+        return InsertRet(pNew, mpBucket + idx, true);
     }
-    RehashPolicy::Result rr;
-    mPolicy.GetBucketCount(&rr, cnt, mnElementCount, 1);
-    HashNode* pNew = (HashNode*)operator new[](0xc, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    if (pNew != 0) {
-        pNew->first = value.first;
-        pNew->second = value.second;
-    }
-    pNew->mpNext = 0;
-    if (rr.mbFlag) {
-        idx = h % rr.mnNewBucketCount;
-        DoRehash(rr.mnNewBucketCount);
-    }
-    void** slot = mpBucket + idx;
-    pNew->mpNext = (HashNode*)*slot;
-    *slot = pNew;
-    ++mnElementCount;
-    res.it.mpNode = pNew;
-    res.it.mpBucket = mpBucket + idx;
-    res.inserted = true;
-    return res;
+    return InsertRet(pNode, (void**)bucketSlot[0], false);
 }
 
 // @ 0x00902250
@@ -408,8 +407,9 @@ int TokenIOContext::GetString(const wchar_t* str)
 // @ 0x00902380
 wchar_t* EA::XML::DuplicateTokenString(const wchar_t* str, TokenIOContext* ctx)
 {
+    const wchar_t* key = str;
     HashA* a = ctx->mStringsA;
-    HIter it = a->Find(str);
+    HIter it = ctx->mStringsA->Find(key);
     if (it.mpNode != a->mpBucket[a->mnBucketCount]) {
         int id = ((HashNode*)it.mpNode)->second;
         if (id != 0) {
@@ -422,15 +422,15 @@ wchar_t* EA::XML::DuplicateTokenString(const wchar_t* str, TokenIOContext* ctx)
     }
     int len = (int)wcslen(str);
     wchar_t* p = (wchar_t*)ctx->mAllocator.Allocate(len * 2 + 2);
-    if (p == 0)
-        return 0;
-    int i = 0;
+    const wchar_t* src = str;
+    wchar_t* dst = p;
+    wchar_t c;
     do {
-        wchar_t c = str[i];
-        p[i] = c;
-        ++i;
-        if (c == 0) break;
-    } while (1);
+        c = *src;
+        *dst = c;
+        ++src;
+        ++dst;
+    } while (c != 0);
     return p;
 }
 namespace EA { namespace XML { class TokenIOContext; } }
@@ -531,27 +531,33 @@ void TokenIOContext::ClearStrings()
     *(int*)&mStringsB = t1006;
 }
 
+struct View_s00902590 {};
+struct C_00902290_s00902590 { void FUN_00902290(unsigned int, unsigned int, unsigned int); };
 // @ 0x00902590
 unsigned TokenIOContext::AddString(const wchar_t* str, unsigned id)
 {
-    if ((int)id < 1) {
-        id = (unsigned)mNextStringID;
-        mNextStringID = (int)id + 1;
-    } else if (mNextStringID <= (int)id) {
-        mNextStringID = (int)id + 1;
+    int x8;
+    int v_l20[2];
+    int v_l12[3];
+    if ((*(int*)&id) < 1) {
+        (*(int*)&id) = (int)mNextStringID;
+        mNextStringID = (int)(((int)((*(int*)&id) + 1)));
+    } else if ((int)mNextStringID <= (*(int*)&id)) {
+        mNextStringID = (int)(((int)((*(int*)&id) + 1)));
     }
-    const wchar_t* dup = DuplicateTokenString(str, this);
-    HashA* a = mStringsA;
-    a->Find(dup);
-    StrIdPair p1;
-    p1.first = dup;
-    p1.second = (int)id;
-    a->DoInsertValue(p1, InsertTag());
-    IdStrPair p2;
-    p2.first = (int)id;
-    p2.second = dup;
-    mStringsB->DoInsertValue(p2, InsertTag());
-    return id;
+    int t1010 = (int)EA::XML::DuplicateTokenString((wchar_t const *)str, (EA::XML::TokenIOContext *)this);
+    int t1013 = *(int*)&mStringsA;
+    *(int*)&(x8) = t1010;
+    (((View_s00902590*)t1013)->*reinterpret_cast<void (View_s00902590::*)(unsigned int, unsigned int)>(&HashA::Find))((unsigned int)(((int)((int)&v_l20))), (unsigned int)(((int)((int)&x8))));
+    *(unsigned char*)&(x8) = 0;
+    (v_l20[0]) = t1010;
+    (v_l20[1]) = (int)((*(int*)&id));
+    (((View_s00902590*)t1013)->*reinterpret_cast<void (View_s00902590::*)(unsigned int, unsigned int, unsigned int)>(&HashA::DoInsertValue))((unsigned int)(((int)((int)&v_l12))), (unsigned int)(((int)((int)&v_l20))), x8);
+    *(unsigned char*)&(x8) = 0;
+    (v_l20[0]) = (int)((*(int*)&id));
+    (v_l20[1]) = t1010;
+    ((C_00902290_s00902590*)(*(int*)&mStringsB))->FUN_00902290((unsigned int)(((int)((int)&v_l12))), (unsigned int)(((int)((int)&v_l20))), x8);
+    return (unsigned)((*(int*)&id));
 }
 
 // @ 0x00902640
