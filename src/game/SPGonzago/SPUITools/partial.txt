@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0107b760  914  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITools::PopulateRight: 924-byte right panel population; only the property-manager prologue emitted (113 bytes). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-  Closer version, lifted by a tool (94% of its instructions): match/slices/s0107b760/s0107b760.cpp
