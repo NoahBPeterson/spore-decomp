@@ -1220,9 +1220,18 @@ void cRegDialog::DialogUiNotify()
 
 // ---- helpers for 0x00620ef0 ----
 struct WideStr { void DeallocateSelf(); };                 // 0x00933960, UTFSpore_Win32/EAInifile.cpp
+namespace EA { namespace COM { class IRefCount; } }
 struct IRefCountPtr {                                      // 0x00572660, SPTribeDisplayStrategy.cpp
-  struct IRefCount* mp;
-  __declspec(noalias) IRefCountPtr(IRefCount* p);
+  EA::COM::IRefCount* mp;
+  __declspec(noalias) IRefCountPtr(EA::COM::IRefCount* p);
+};
+struct D_00475930 {                                        // eastl::string8 from a format, SPGameCameraController.cpp
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int   mAllocator;
+  D_00475930(int unused, const char* p, ...);              // 0x00472f50
+  __forceinline ~D_00475930() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 namespace RegistrationMessages {
 using namespace SP::Pollen;
@@ -1237,8 +1246,17 @@ struct UrlString {
   __forceinline UrlString() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
   __forceinline ~UrlString() { ((WideStr*)this)->DeallocateSelf(); }
 };
+union SprintfTag {                                         // string8::CtorSprintf, whose one byte is passed as an int
+  char mByte;
+  int  mValue;
+  __forceinline SprintfTag() : mByte(0) {}
+};
+struct AuthView {                                          // IAuthManager, taking the strings above
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+  virtual void SetUserPassword(const D_00475930& user, const D_00475930& password);
+};
 struct DialogRef : IRefCountPtr {
-  __forceinline DialogRef(cCancelConfirmationDialog* p) : IRefCountPtr((IRefCount*)p) {}
+  __forceinline DialogRef(cCancelConfirmationDialog* p) : IRefCountPtr((EA::COM::IRefCount*)p) {}
   __forceinline ~DialogRef() { if (mp) ((cCancelConfirmationDialog*)mp)->Release(); }
   __forceinline cCancelConfirmationDialog* operator->() const { return (cCancelConfirmationDialog*)mp; }
 };
@@ -1284,7 +1302,7 @@ bool cRegistrationDialog_s0061_fbd0::HandleUIMessage(IWindow_s0061_fbd0* pWindow
       }
       IAuthManager* auth = AuthManager();
       if (auth) {
-        auth->SetUserPassword(string8(string8::CtorSprintf(), "%ls", mUserName.c_str()), string8(string8::CtorSprintf(), "%ls", mPassword.c_str()));
+        ((AuthView*)auth)->SetUserPassword(D_00475930(SprintfTag().mValue, "%ls", mUserName.c_str()), D_00475930(SprintfTag().mValue, "%ls", mPassword.c_str()));
         mPassword.clear();
         auth->SetRememberPassword(true);
         auth->Login();
