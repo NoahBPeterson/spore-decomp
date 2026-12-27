@@ -4971,72 +4971,6 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToPlanet()
     }
 }
 
-// @ 0x01007ed0
-void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
-{
-    cSPSimulatorSpaceGame_s0100_77e0* self = this;
-    const Vector3* planetPos = GetActivePlanet()->GetPosition();
-
-    cSPSimulatorSpaceGame_s0100_77e0* sim = GetUFOSimulator_s0100_77e0();
-    sim->BeginChase(1);
-    cSPGameDataUFO_s0100_77e0* player = sim->GetPlayerInventory();
-
-    Vector3 playerPos;
-    player->mSpatial.GetPositionOut(&playerPos);
-
-    cSPUIMinimapWin* win = self->mpSpaceUI->GetMinimap();
-
-    cSPGameDataUFO_s0100_77e0** cur = self->mUFOsBegin;
-    for (;;) {
-        if (cur == self->mUFOsEnd)
-            break;
-        cSPGameDataUFO_s0100_77e0** nxt = cur + 1;
-        cSPGameDataUFO_s0100_77e0* ufo = *cur;
-        if (ufo->IsDestroyed()) {
-            for (cSPGameDataUFO_s0100_77e0** d = cur, ** s = nxt; s != self->mUFOsEnd; ++s)
-                *d++ = *s;
-            self->mUFOsEnd -= 1;
-            cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
-            if (tail)
-                tail->Release();
-            continue;
-        }
-        ++cur;
-
-        unsigned int st = ufo->mState;
-        if (st == 3) {
-            cSPGameDataUFO_s0100_77e0* old = ufo->mpCached68c;
-            if (player != old) {
-                player->AddRef();
-                ufo->mpCached68c = player;
-                if (old)
-                    old->Release();
-            }
-        } else if (st == 8) {
-            double a = (double)ufo->mAngleSeed6b0 * kOrbitSpeed * 0.41176471f * 0.5f;
-            float s = (float)sin(a);
-            float c = (float)cos(a);
-            float rot[4];
-            rot[0] = s * kZAxis.x;
-            rot[1] = s * kZAxis.y;
-            rot[2] = s * kZAxis.z;
-            rot[3] = c;
-            Vector3 tmp;
-            ufo->mDir694 = *QuatRotateAxis(&tmp, &kYAxis_15b64c4, rot);
-        }
-
-        ufo->SetDestination(planetPos);
-        ufo->PopToDestination();
-
-        Quaternion q;
-        QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
-        ufo->mOrientation = q;
-        ufo->mSpatial.SetScale(g_1495390);
-        ufo->OnContextChange(1);
-        win->RemoveIcon(ufo, 1, 0);
-    }
-}
-
 // ---- helpers for 0x01008100
 typedef cSPGameDataUFO_s0100_77e0 UFO_s01008100;
 struct UFORef_s01008100 { UFO_s01008100* mpObject; ~UFORef_s01008100() { if (mpObject) mpObject->Release(); } };
@@ -5046,12 +4980,64 @@ struct UFORefVector_s01008100 {
     UFORef_s01008100* erase(UFORef_s01008100* position)
     {
         if (position + 1 < mpEnd)
-            FUN_006782c0((void**)(position + 1), (void**)mpEnd, (void**)position);
+            CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)(position + 1),
+                              (const EA::AutoRefCount<EA::COM::IUnknown32>*)mpEnd, (EA::AutoRefCount<EA::COM::IUnknown32>*)position);
         --mpEnd;
         mpEnd->~UFORef_s01008100();
         return position;
     }
 };
+
+// The rotation by an angle about a unit axis.
+struct AxisRotation_s01007ed0 : cQuat {
+    AxisRotation_s01007ed0(const Vector3& axis, float angle)
+    {
+        const float half = angle * 0.5f;
+        const float sine = sinf(half);
+        const cSPVector3 imaginary(sine * axis.x, sine * axis.y, sine * axis.z);
+        x = imaginary.x;
+        y = imaginary.y;
+        z = imaginary.z;
+        w = cosf(half);
+    }
+};
+// @ 0x01007ed0
+void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
+{
+    const Vector3* const planetPos = GetActivePlanet()->GetPosition();
+    cSPSimulatorSpaceGame_s0100_77e0* const sim = GetUFOSimulator_s0100_77e0();
+    sim->BeginChase(1);
+    UFO_s01008100* const player = sim->GetPlayerInventory();
+    Vector3 playerPos;
+    player->mSpatial.GetPositionOut(&playerPos);
+    cSPUIMinimapWin* const minimap = mpSpaceUI->GetMinimap();
+
+    UFORefVector_s01008100& ufos = *(UFORefVector_s01008100*)&mUFOsBegin;
+    for (UFORef_s01008100* it = ufos.mpBegin; it != ufos.mpEnd;) {
+        UFO_s01008100* const ufo = it->mpObject;
+        if (ufo->IsDestroyed()) {
+            it = ufos.erase(it);
+            continue;
+        }
+        ++it;
+        switch (ufo->mState) {
+        case 8:
+            ufo->mDir694 = cSPVector3((const Vector3&)mig59acb0::port59aed0::Rotate((const cVec3&)kYAxis_15b64c4, AxisRotation_s01007ed0(*(const Vector3*)&kZAxis, (float)ufo->mAngleSeed6b0 * kOrbitSpeed * 0.41176471f)));
+            break;
+        case 3:
+            *(EA::AutoRefCount<UFO_s01008100>*)&ufo->mpCached68c = player;
+            break;
+        }
+        ufo->SetDestination(planetPos);
+        ufo->PopToDestination();
+        Quaternion facing;
+        ufo->mOrientation = *QuaternionFromFacingAndUp(&facing, &playerPos, (const Vector3*)&kZAxis);
+        ufo->mSpatial.SetScale(1.0f / 65536.0f);
+        ufo->OnContextChange(1);
+        minimap->RemoveIcon(ufo, 1, 0);
+    }
+}
+
 static inline Vector3 SumVector_s01008100(const Vector3& a, const Vector3& b)
 {
     Vector3 result;
