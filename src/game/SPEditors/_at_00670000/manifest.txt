@@ -1,4 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/_at_00670000.cpp  ?ParseFloatW@@YAOPB_W@Z  00671b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00670000.cpp  ?Execute@cSPUISearchBox_s0067_2200@@QAE_NPAH@Z  00672200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00670000.cpp  ??0SporeGuidePage@@QAE@XZ  00672400  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00670000.cpp  ?Destroy@SporeGuidePage@@QAEPAU1@E@Z  00672440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

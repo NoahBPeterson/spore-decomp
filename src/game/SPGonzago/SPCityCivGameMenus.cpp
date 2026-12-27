@@ -14,6 +14,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cCommodityNode.h"
 #include "eastl/string.h"
+#define STANDIN_CCITY_00BD9BF0
+#include "SPGonzago/StandInCallees.h"
 namespace ba5650 { struct TelemetrySource; }
 unsigned int ColorRGBToU32(float const *);
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
@@ -120,75 +122,93 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     if (d > 2 && local.mpBegin)
         operator delete[](local.mpBegin);
 }
+unsigned int ColorRGBToU32(float const *);
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+struct Sim { bool FUN_00bd7fc0(int); };
 
+struct il2c_vc0_s00ce8160 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32();
+    virtual int s33();
+};
+extern "C" unsigned char g_01477b04[];
+extern "C" unsigned char g_01477b20[];
+extern "C" unsigned char g_01477b68[];
+extern "C" unsigned char g_01477bb0[];
+extern "C" unsigned char g_01477bc8[];
+struct C_00bf19c0_s00ce8160 { int FUN_00bf19c0(unsigned int); };
 // @ 0x00ce8160
 void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
 {
-  char* p = (char*)self;
-  ButtonVec* buttons = (ButtonVec*)*(void**)(p + 0x5c);
-
-  // Five cString temporaries built from loc keys + wide literals.
-  SP::cString s4(0xbeb528cb, 0x4d194fe, (const wchar_t*)0x01477bc8);  // "!!!Give Gift"
-  SP::cString s3(0xbeb528cb, 0x4d1956a, (const wchar_t*)0x01477bb0);  // "!!!Buy City"
-  SP::cString s2(0xbeb528cb, 0x52ecbe1, (const wchar_t*)0x01477b68);
-  SP::cString s1(0xbeb528cb, 0x52ecbe2, (const wchar_t*)0x01477b20);
-  SP::cString s0(0xbeb528cb, 0x4d29b0c, (const wchar_t*)0x01477b04);  // "!!!Contact"
-
-  FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s0.c_str(), 0x46ee610, 0);
-
-  SP::cGameNounManager* nm = SP::NounManager();
-  s32 empire = nm->GetPlayerPoliticalID();
-  char* city = *(char**)(p + 0x10c);
-  s32 id = ((s32(__thiscall*)(void*))(*(void***)city)[0x84 / 4])(city);
-  char* veh = (char*)id;
-  SP::cGameNounManager* nm2 = SP::NounManager();
-  SP::cCivilization* civ = nm2->GetPlayerCivilization();
-  void* cityCiv = ((SP::cCity*)veh)->GetCivilization();
-  u8 b = FUN_00bf19c0(civ, 0, cityCiv);
-  if (b != 0) {
-    FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s4.c_str(), 0x51b4174, 0);
-  }
-
-  u8 c1 = ((cCity_s00bd_a190*)veh)->HasTradePartnerCiv(empire);
-  bool tryGive = true;
-  bool setColor = true;
-  if (c1 == 0 || *(s32*)(veh + 0x75c) != empire) {
-    u8 c2 = ((SP::cCity*)veh)->ReadyToBuy(empire);
-    if (c2 == 0) {
-      tryGive = false;
-      u8 c3 = ((cCity_s00bd_a190*)veh)->HasTradePartnerCiv(empire);
-      if (c3 != 0) {
-        setColor = false;
-      } else {
-        SP::cGameNounManager* nm3 = SP::NounManager();
-        SP::cCivilization* civ2 = nm3->GetPlayerCivilization();
-        s32 n = ((CStub*)civ2)->FUN_00bf01f0(2, 0);
-        if (n < 1) {
-          setColor = false;
+    int v_l20[5];
+    int v_l40[5];
+    int v_l60[5];
+    int v_l80[5];
+    int v_l100[5];
+    int t1077;
+    int t1078;
+    int v_l112[3];
+    int t58;
+    int t1128;
+    int t1114;
+    int t1005 = (int)self;
+    ((SP::cString*)&v_l20)->SP::cString::cString((unsigned int)((-1095423797)), 80844030, (const wchar_t*)g_01477bc8);
+    ((SP::cString*)&v_l40)->SP::cString::cString((unsigned int)((-1095423797)), 80844138, (const wchar_t*)g_01477bb0);
+    ((SP::cString*)&v_l60)->SP::cString::cString((unsigned int)((-1095423797)), 86952929, (const wchar_t*)g_01477b68);
+    ((SP::cString*)&v_l80)->SP::cString::cString((unsigned int)((-1095423797)), 86952930, (const wchar_t*)g_01477b20);
+    ((SP::cString*)&v_l100)->SP::cString::cString((unsigned int)((-1095423797)), 80911116, (const wchar_t*)g_01477b04);
+    int t1026 = (int)&v_l100;
+    ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))&FUN_00b7d2e0)((void*)*(int*)((char*)t1005 + 92), (unsigned int)((int)((SP::cString*)t1026)->c_str()), 74376720, 0);
+    int t1042 = ((int)((SP::cGameNounManager*)(((int)SP::NounManager())))->GetPlayerPoliticalID());
+    int t1048 = (int)((il2c_vc0_s00ce8160*)*(int*)((char*)t1005 + 268))->s33();
+    int t1061 = (int)((SP::cGameNounManager*)(((int)SP::NounManager())))->GetPlayerCivilization();
+    int t1062 = (int)((C_00bf19c0_s00ce8160*)t1061)->FUN_00bf19c0((unsigned int)(((int)((cCity*)t1048)->GetCivilization())));
+    if ((unsigned char)t1062 != (unsigned char)0) {
+        int t1065 = (int)&v_l20;
+        ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))&FUN_00b7d2e0)((void*)*(int*)((char*)t1005 + 92), (unsigned int)((int)((SP::cString*)t1065)->c_str()), 85672308, 0);
+    }
+    int t1074 = (int)((cCity_s00bd_a190*)t1048)->HasTradePartnerCiv((int)t1042);
+    do {
+        if (!((unsigned char)t1074 == (unsigned char)0 || *(int*)((char*)t1048 + 1884) != t1042) || (t1077 = t1048, t1078 = (int)((Sim*)t1077)->FUN_00bd7fc0((int)t1042), (unsigned char)t1078 != (unsigned char)0)) {
+            if ((unsigned char)((int)((Sim*)t1048)->FUN_00bd7fc0((int)t1042)) != (unsigned char)0) {
+                int t1085 = (int)&v_l40;
+                ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))&FUN_00b7d2e0)((void*)*(int*)((char*)t1005 + 92), (unsigned int)((int)((SP::cString*)t1085)->c_str()), 58627515, 0);
+                break;
+            }
+            int t1093 = (int)&v_l60;
+            ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))&FUN_00b7d2e0)((void*)*(int*)((char*)t1005 + 92), (unsigned int)((int)((SP::cString*)t1093)->c_str()), 58627515, 0);
+            t58 = ((int)&v_l112);
+            *(float*)&v_l112[0] = 1.0f;
+            (*(float*)&v_l112[1]) = (float)0;
+            (*(float*)&v_l112[2]) = (float)0;
+            t1128 = (int)ColorRGBToU32((float const *)t58);
         } else {
-          FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s1.c_str(), 0x37e95bb, 0);
+            int t1103 = (int)((cCity_s00bd_a190*)t1048)->HasTradePartnerCiv((int)t1042);
+            if ((unsigned char)t1103 != (unsigned char)0 || (t1114 = (int)((CStub*)((int)((SP::cGameNounManager*)((int)SP::NounManager()))->GetPlayerCivilization()))->FUN_00bf01f0(2, (unsigned char)0), t1114 <= 0)) {
+                break;
+            }
+            int t1117 = (int)&v_l80;
+            ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))&FUN_00b7d2e0)((void*)*(int*)((char*)t1005 + 92), (unsigned int)((int)((SP::cString*)t1117)->c_str()), 58627515, 0);
+            t58 = ((int)&v_l112);
+            *(float*)&v_l112[0] = 1.0f;
+            (*(float*)&v_l112[1]) = (float)0;
+            (*(float*)&v_l112[2]) = (float)0;
+            t1128 = (int)ColorRGBToU32((float const *)t58);
         }
-      }
-    }
-  }
-  if (tryGive) {
-    u8 c4 = ((SP::cCity*)veh)->ReadyToBuy(empire);
-    if (c4 != 0) {
-      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s3.c_str(), 0x37e95bb, 0);
-      setColor = false;
-    } else {
-      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s2.c_str(), 0x37e95bb, 0);
-    }
-  }
-  if (setColor) {
-    u32 rgb[3];
-    rgb[0] = *(u32*)0x01485720;
-    rgb[1] = 0;
-    rgb[2] = 0;
-    u32 col = (u32)ColorRGBToU32((const float *)rgb);
-    buttons->SetItemTextColor(0x37e95bb, col);
-  }
-          }
+        ((ButtonVec*)*(int*)((char*)t1005 + 92))->SetItemTextColor(58627515, (int)t1128);
+    } while (0);
+    ((SP::cString*)&v_l100)->SP::cString::~cString();
+    ((SP::cString*)&v_l80)->SP::cString::~cString();
+    ((SP::cString*)&v_l60)->SP::cString::~cString();
+    ((SP::cString*)&v_l40)->SP::cString::~cString();
+    ((SP::cString*)&v_l20)->SP::cString::~cString();
+}
 
 // Views of the objects PrepareCityHallPieMenu works with.
 extern "C" void* __cdecl memset(void* dst, int value, size_t n);

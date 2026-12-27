@@ -201,13 +201,13 @@ struct RBNode16 {
     RBNodeBase mBase;        // +0x00
     RBValue16  mPair;        // +0x10
 };
+struct RBInsertResult_s00d79080 { RBNode16* mpNode; RBInsertResult_s00d79080(RBNode16* p) : mpNode(p) {} };
 struct RBTree16 {
     U32         mHeader;     // +0x00
     RBNodeBase  mAnchor;     // +0x04
     U32         mSize;       // +0x14
 
-    RBNode16** InsertNode(RBNode16** ppOut, RBNodeBase* pParent,
-                    const RBValue16* pValue, char leftmost);
+    RBInsertResult_s00d79080 InsertNode(RBNodeBase* pParent, const RBValue16* pValue, char leftmost);
 };
 struct SegEntry {
     void* mpUnk00;           // +0x00
@@ -829,49 +829,66 @@ void cTribeGameBehaviorParty::PreAction()
         }
     }
 }
+void PostSoundMessage(unsigned int, unsigned int);
 
+extern "C" void __cdecl FUN_0116d858(...);
+struct il2c_vc0_s00d79000 {
+    virtual void s0();
+    virtual int s1(int);
+};
+struct PartyThunk_s00d79000 {};
 // @ 0x00d79000
 void cTribeGameBehaviorParty::PostAction()
 {
-    if (mFreeChain != 0x3fffffff) {
-        SegEntry* pEntry = (SegEntry*)((char*)mpBlocks[mFreeChain >> 7] + (mFreeChain & 0x7f) * 8);
-        void* pBuf = pEntry->mpBuffer;
-        if (pBuf != 0) {
-            void* pObj = ((VT*)pBuf)->q01(0x116d858);
-            if (pObj != 0) {
-                void* pRef = ((void*)((SP::cSPSpaceToolData*)pObj)->GetMilitaryRewardCount());
-                if (pRef != 0) {
-                    ((FnC8E7D0*)pRef)->f(0);
+    if ((int)mFreeChain != 1073741823) {
+        int t1003 = *(volatile int*)&mFreeChain;
+        int t1009 = *(int*)((char*)*(int*)((char*)(*(int*)&mpBlocks) + ((unsigned int)t1003 >> 7)*4) + (t1003 & 127)*8 + 4);
+        if (t1009 != 0) {
+            int t1013 = (int)((il2c_vc0_s00d79000*)t1009)->s1((int)((int)&FUN_0116d858));
+            if (t1013 != 0) {
+                int t1017 = ((SP::cSPSpaceToolData*)t1013)->GetMilitaryRewardCount();
+                if (t1017 != 0) {
+                    ((cTribe_s00c8_e7d0*)t1017)->SetParty(false);
                 }
             }
         }
     }
-    ((FnC2E4E0*)this)->f();
+    union { void (__cdecl* mFree)(); void (PartyThunk_s00d79000::*mMember)(); } noOp;
+    noOp.mFree = &NoOp;
+    (((PartyThunk_s00d79000*)this)->*noOp.mMember)();
     if (mSoundHandle != 0) {
-        PostSoundMessage(mSoundHandle, 0);
+        PostSoundMessage((unsigned int)mSoundHandle, 0);
         mSoundHandle = 0;
     }
 }
 
 // @ 0x00d79080
-RBNode16** RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBValue16* pValue, char leftmost)
+RBInsertResult_s00d79080 RBTree16::InsertNode(RBNodeBase* pParent, const RBValue16* pValue, char leftmost)
 {
-    U32 side;
-    if (leftmost == 0 && pParent != &mAnchor &&
-        pValue->mKey >= ((RBNode16*)pParent)->mPair.mKey) {
-        side = 1;
-    } else {
+    int self = (int)this;
+    int side;
+    do {
+        if (leftmost == 0) {
+            if ((int)pParent != self + 4) {
+                if (pValue->mKey >= *(unsigned int*)((int)pParent + 16)) {
+                    side = 1;
+                    break;
+                }
+            }
+        }
         side = 0;
+    } while (0);
+    int node = (int)operator new[](0x20, gSimulatorName, 0, 0, &gAllocFileName, 0xd1);
+    int value = node + 16;
+    if (value != 0) {
+        *(int*)value = *(int*)pValue;
+        *(int*)(value + 4) = *(int*)((int)pValue + 4);
+        *(int*)(value + 8) = *(int*)((int)pValue + 8);
+        *(int*)(value + 12) = *(int*)((int)pValue + 12);
     }
-    RBNode16* pNode = (RBNode16*)operator new[](0x20, gSimulatorName, 0, 0, &gAllocFileName, 0xd1);
-    RBValue16* pDst = &pNode->mPair;
-    if (pDst != 0) {
-        *pDst = *pValue;
-    }
-    RBTreeInsert_009216a0(pNode, pParent, &mAnchor, side);
-    mSize++;
-    *ppOut = pNode;
-    return ppOut;
+    RBTreeInsert_009216a0((void*)node, pParent, (void*)(self + 4), side);
+    *(int*)(self + 20) += 1;
+    return RBInsertResult_s00d79080((RBNode16*)node);
 }
 
 // @ 0x00d791a0

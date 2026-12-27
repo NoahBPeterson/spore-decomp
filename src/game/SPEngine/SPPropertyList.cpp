@@ -35,6 +35,13 @@ struct CSink {  // defined in SPEngine/_at_006b0000.cpp
     void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
     void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
     void Accumulate(bool);  // 0x006b4f90
+    CSink(EA::IO::IStream* stream, int endian);  // 0x006b4f60
+    void FUN_006b5000();  // 0x006b5000
+    uint32_t mField0;
+    uint32_t mField4;
+    EA::IO::IStream* mpStream;
+    int mEndian;
+    bool mOk;
 };
 // eastl::vector<unsigned int>. DoInsertValue (matched in UTFSpore_Win32/instantiate.cpp) has its body here as well: with it
 // in view cl knows that it keeps none of the addresses it gets. This copy is condensed, not verified against retail.
@@ -1893,31 +1900,69 @@ IRefObj** Elem16Vector::FindOrInsert(const uint64_t& key) {
 }
 }  // namespace mig_00613240
 
+struct VariantView_s00613e50 { int m[5]; };
+struct VariantDestructAccess_s00613e50 : public EA::Variant { using EA::Variant::Destruct; };   // 0x0093db80
 // @ 0x00613e50
 bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
 {
-  cStreamReader reader(pStream, true);
-  int32_t version = 0;
-  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
-  if (!reader.mbOk || (uint32_t)version < 3) return false;
-  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
-  int32_t count = 0;
-  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
-  if (!reader.mbOk) return false;
-  pBag->mMap.mVec.reserve((size_t)count);
-  for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-    int32_t key = 0;
-    EA::Variant v;
-    v.mInt32 = 0;
-    v.mTypeId = 9;
-    v.mFlags = 0;
-    if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
-    ((CSink*)&reader)->FUN_006b4fd0(&v);
-    if (!reader.mbOk) break;
-    pBag->mMap[key] = v;
+  int x4;
+  int arg2 = (int)pBag;
+  ::CSink reader(pStream, 1);
+  int version = 0;
+  if (*(unsigned char*)&reader.mOk != 0)
+    reader.Accumulate((unsigned char)EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
+  if ((unsigned int)version < 3) {
+    reader.FUN_006b5000();
+    return false;
   }
-  if (reader.mbOk) return true;
-  pBag->mMap.mVec.erase(pBag->mMap.mVec.mpBegin, pBag->mMap.mVec.mpEnd);
+  if (*(unsigned char*)&reader.mOk != 0)
+    reader.Accumulate((unsigned char)EA::IO::ReadUint64(reader.mpStream, (uint64_t*)(arg2 + 24), 1, reader.mEndian));
+  x4 = 0;
+  if (*(unsigned char*)&reader.mOk != 0)
+    reader.Accumulate((unsigned char)EA::IO::ReadInt32(reader.mpStream, &x4, 1, reader.mEndian));
+  if (*(unsigned char*)&reader.mOk == 0) {
+    reader.FUN_006b5000();
+    return false;
+  }
+  arg2 += 32;
+  eastl::PropVector* items = (eastl::PropVector*)arg2;
+  items->reserve(x4);
+  int i = 0;
+  if ((unsigned int)x4 > 0) {
+    VariantView_s00613e50 value;
+    for (;;) {
+      int key;
+      key = 0;
+      value.m[0] = 0;
+      *(unsigned short*)((char*)&value.m[0] + 0x12) = 9;
+      *(unsigned short*)&value.m[4] = 0;
+      if (*(unsigned char*)&reader.mOk != 0)
+        reader.Accumulate((unsigned char)EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
+      reader.FUN_006b4fd0((EA::Variant*)&value.m);
+      if (*(unsigned char*)&reader.mOk != 0) {
+        ((PropMap*)items)->operator[](*(const uint32_t*)&key) = *(const EA::Variant*)&value.m;
+        if ((unsigned char)((unsigned char)*(unsigned short*)&value.m[4] & 4) != 0)
+          ((VariantDestructAccess_s00613e50*)&value)->Destruct(false);
+        ++i;
+        if ((unsigned int)i < (unsigned int)x4)
+          continue;
+      } else {
+        if ((unsigned char)((unsigned char)*(unsigned short*)&value.m[4] & 4) != 0)
+          ((VariantDestructAccess_s00613e50*)&value)->Destruct(false);
+      }
+      break;
+    }
+  }
+  if (*(unsigned char*)&reader.mOk != 0) {
+    reader.FUN_006b5000();
+    return true;
+  }
+  PropPair* first = items->mpBegin;
+  PropPair* last = items->mpEnd;
+  PropPair* newEnd = CopyPairs(last, last, first);
+  ((SP::VariantMap*)items)->DestructRange(newEnd, items->mpEnd);
+  items->mpEnd -= (last - first);
+  reader.FUN_006b5000();
   return false;
 }
 
@@ -2958,31 +3003,74 @@ void SP::cPropertyList::RemoveProperty(unsigned int key)
   mModificationCount++;
 }
 
+// the property manager's GetPropertyList slot, and the parent pointer's release-then-address step
+struct IPropertyLookup_s006a2f60 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+  virtual void GetPropertyList(int instance, int group, void* out);
+};
+struct IRelease_s006a2f60 { virtual void v0(); virtual void Release(); };
+struct ParentRef_s006a2f60 {
+  __forceinline void* Address()
+  {
+    int old = *(int*)this;
+    int self = (int)this;
+    if (old != 0) {
+      *(int*)self = 0;
+      ((IRelease_s006a2f60*)old)->Release();
+    }
+    return (void*)self;
+  }
+};
+struct PairVector_s006a2f60 {
+  __forceinline int Resize(int want)
+  {
+    ((eastl::pvector*)this)->resize(want);
+    int bytes = *(int*)((char*)this + 4) - *(int*)this;
+    return bytes / 24;
+  }
+};
 // @ 0x006a2f60
 bool SP::cPropertyList::Read(EA::IO::IStream* stream)
 {
-  int nCount;
-  bool bResult = EA::IO::ReadInt32(stream, &nCount, 1, 0);
-  if (bResult && nCount < 0) {
-    int key[3] = {0, 0, 0};
-    bResult = EA::IO::ReadInt32(stream, key, 3, 0);
-    void* mgr = SP::PropertyManager();
-    if (mParent.mpObject) {
-      cPropertyList* old = mParent.mpObject;
-      mParent.mpObject = 0;
-      old->Release();
+  int x4;
+  int zero = 0;
+  int self = (int)this;
+  unsigned char ok = (unsigned char)EA::IO::ReadInt32(stream, &x4, 1, zero);
+  int count = x4;
+  if (ok != 0) {
+    int isDerived = count & (int)(-2147483647 - 1);
+    if (isDerived != 0) {
+      int key[3];
+      key[0] = zero;
+      key[1] = zero;
+      key[2] = zero;
+      ok = (unsigned char)EA::IO::ReadInt32(stream, key, 3, zero);
+      void* manager = SP::PropertyManager();
+      void* parent = ((ParentRef_s006a2f60*)(self + 48))->Address();
+      ((IPropertyLookup_s006a2f60*)manager)->GetPropertyList(key[0], key[2], parent);
+      count = x4;
     }
-    (*(void (**)(void*, int, int, void**))(*(int*)mgr + 0x2c))(mgr, key[0], key[2],
-                                                               (void**)&mParent.mpObject);
   }
-  unsigned int want = (unsigned int)nCount & 0x7fffffff;
-  ((eastl::pvector*)&mPropertyMap)->resize(want);
-  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
-    if (!bResult) break;
-    bResult = EA::IO::ReadInt32(stream, (int*)&it->first, 1, 0);
-    if (bResult) bResult = ReadVariant(stream, &it->second, 0) != 0;
+  int want = count & 2147483647;
+  int vector = self + 24;
+  int size = ((PairVector_s006a2f60*)vector)->Resize(want);
+  for (int i = 0; i < size; i++) {
+    do {
+      if (ok != 0) {
+        int key = *(int*)vector + i * 24;
+        if ((unsigned char)EA::IO::ReadInt32(stream, (int*)key, 1, 0) != 0) {
+          int pair = *(int*)vector + i * 24;
+          if ((unsigned char)ReadVariant(stream, (EA::Variant*)(pair + 4), 0) != 0) {
+            ok = 1;
+            break;
+          }
+        }
+      }
+      ok = 0;
+    } while (0);
   }
-  return bResult;
+  return *(bool*)&ok;
 }
 
 // @ 0x006a3070

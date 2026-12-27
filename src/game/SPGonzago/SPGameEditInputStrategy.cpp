@@ -18,6 +18,7 @@ extern "C" char g_1667bae[];
 #include "EA/UTFWin/IWindowMgr.h"
 #include "sse_helpers.h"
 #include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
 #include <math.h>
 #include "SP/cPropertyManager.h"
 #include <stdlib.h>
@@ -5942,43 +5943,207 @@ cGameEditInputStrategyFields::cGameEditInputStrategyFields()
 {
 }
 
+struct il2c_vc0_s00d1bcc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int);
+};
+struct il2c_vc1_s00d1bcc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int);
+};
+struct il2c_vc2_s00d1bcc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int);
+};
+struct il2c_vc3_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc11_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc12_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc13_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc14_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc15_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc16_s00d1bcc0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc17_s00d1bcc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc18_s00d1bcc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_014771e0[];
+extern "C" unsigned char g_01479dd0[];
+extern "C" unsigned char g_01479de0[];
+extern "C" unsigned char g_01479dfc[];
+extern "C" unsigned char g_01479e0c[];
+extern "C" unsigned char g_015825dc[];
+extern "C" unsigned char g_015825e0[];
+extern "C" unsigned char g_015825e4[];
+extern "C" int __cdecl FUN_0067de20(...);
+struct C_00b1b830_s00d1bcc0 { int FUN_00b1b830(unsigned int); };
+struct C_00e4b990_s00d1bcc0 { void FUN_00e4b990(unsigned int); };
+struct il2c_m1_00d1bcc0 {
+    __forceinline void f_s00d1bcc0() {
+        int t1146;
+        t1146 = (int)(*(int*)((char*)this + 12));
+        ((C_00e4b990_s00d1bcc0*)((int)this))->FUN_00e4b990((unsigned int)(t1146));
+    }
+};
 // @ 0x00d1bcc0
 void cGameEditInputStrategyForConstruction::DestroyFields()
 {
-    cInputStrategyBaseForConstruction::SetVtable((void*)0x1479e0c);
-    IMessageHandler::SetVtable((void*)0x1479dfc);
-    mpVtable40 = (void*)0x1479de0;
-    mpVtable44 = (void*)0x1479dd0;
-
-    if (mTransitionHandle != 0) {
-        uint32_t handle = mTransitionHandle;
-        mTransitionHandle = 0;
-        DestroyTransitionHandle(handle, mTransition108, mTransition10c,
-                                mTransition110, mTransition114);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01479e0c;
+    *(int*)((char*)t1002 + 60) = (int)g_01479dfc;
+    *(int*)((char*)t1002 + 64) = (int)g_01479de0;
+    *(int*)((char*)t1002 + 68) = (int)g_01479dd0;
+    int t1004 = (int)SP::CheatManager();
+    ((il2c_vc0_s00d1bcc0*)t1004)->s7((int)(*(int*)g_015825dc));
+    ((il2c_vc1_s00d1bcc0*)t1004)->s7((int)(*(int*)g_015825e0));
+    ((il2c_vc2_s00d1bcc0*)t1004)->s7((int)(*(int*)g_015825e4));
+    int t1029 = *(int*)((char*)t1002 + 260);
+    if (t1029 != 0) {
+        int t1031 = *(int*)((char*)t1002 + 272);
+        int t1032 = *(int*)((char*)t1002 + 268);
+        int t1033 = *(int*)((char*)t1002 + 264);
+        *(int*)((char*)t1002 + 260) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1029, (EA::Messaging::IHandler *)t1033, (unsigned int const *)t1032, (unsigned int)t1031, (int)((unsigned int)*(int*)((char*)t1002 + 276)));
     }
-    mLayout.Destroy();
-
-    if (mPlanetNameEdit) mPlanetNameEdit->a1();
-    if (mTemplateOptionsList) mTemplateOptionsList->a1();
-    if (mTemplateOptions) mTemplateOptions->a1();
-    if (mRuleOptionsList) mRuleOptionsList->a1();
-    if (mGameplayMarkerScrollbar) mGameplayMarkerScrollbar->a1();
-    if (mGameplayMarkerArea) mGameplayMarkerArea->a1();
-    if (mGameplayMarkerRoot) mGameplayMarkerRoot->a1();
-    if (mpField8c) mpField8c->Release();
-    if (mpField88) mpField88->Release();
-    if (mpField84) mpField84->Release();
-    if (mpField80) mpField80->Release();
-    if (mpField7c) mpField7c->Release();
-    if (mpField78) mpField78->Release();
-    mSubobject58.Destroy();
-    if (mpField50) mpField50->Release();
-    if (mpSelectedObject.mpObject) ((IObject*)mpSelectedObject.mpObject)->Release();
-
-    mpVtable44 = (void*)0x13ec458;
-    mpVtable40 = (void*)0x13eb938;
-    IMessageHandler::SetVtable((void*)0x13eb394);
-    cInputStrategyBaseForConstruction::SetVtable((void*)0x14771e0);
+    ((LayoutHelper*)(t1002 + 224))->DestroyLayout();
+    int t1041 = *(int*)((char*)t1002 + 192);
+    if (t1041 != 0) {
+        ((il2c_vc3_s00d1bcc0*)t1041)->s1();
+    }
+    int t1047 = *(int*)((char*)t1002 + 188);
+    if (t1047 != 0) {
+        ((il2c_vc4_s00d1bcc0*)t1047)->s1();
+    }
+    int t1053 = *(int*)((char*)t1002 + 184);
+    if (t1053 != 0) {
+        ((il2c_vc5_s00d1bcc0*)t1053)->s1();
+    }
+    int t1059 = *(int*)((char*)t1002 + 180);
+    if (t1059 != 0) {
+        ((il2c_vc6_s00d1bcc0*)t1059)->s1();
+    }
+    int t1065 = *(int*)((char*)t1002 + 176);
+    if (t1065 != 0) {
+        ((il2c_vc7_s00d1bcc0*)t1065)->s1();
+    }
+    int t1071 = *(int*)((char*)t1002 + 172);
+    if (t1071 != 0) {
+        ((il2c_vc8_s00d1bcc0*)t1071)->s1();
+    }
+    int t1077 = *(int*)((char*)t1002 + 168);
+    if (t1077 != 0) {
+        ((il2c_vc9_s00d1bcc0*)t1077)->s1();
+    }
+    int t1083 = *(int*)((char*)t1002 + 164);
+    if (t1083 != 0) {
+        ((il2c_vc10_s00d1bcc0*)t1083)->s1();
+    }
+    int t1089 = *(int*)((char*)t1002 + 144);
+    if (t1089 != 0) {
+        if (*(int*)((char*)t1089 - 4) != 0) {
+            operator delete[]((void *)t1089);
+        }
+    }
+    int t1093 = *(int*)((char*)t1002 + 140);
+    if (t1093 != 0) {
+        ((il2c_vc11_s00d1bcc0*)t1093)->s1();
+    }
+    int t1099 = *(int*)((char*)t1002 + 136);
+    if (t1099 != 0) {
+        ((il2c_vc12_s00d1bcc0*)t1099)->s1();
+    }
+    int t1105 = *(int*)((char*)t1002 + 132);
+    if (t1105 != 0) {
+        ((il2c_vc13_s00d1bcc0*)t1105)->s1();
+    }
+    int t1111 = *(int*)((char*)t1002 + 128);
+    if (t1111 != 0) {
+        ((il2c_vc14_s00d1bcc0*)t1111)->s1();
+    }
+    int t1117 = *(int*)((char*)t1002 + 124);
+    if (t1117 != 0) {
+        ((il2c_vc15_s00d1bcc0*)t1117)->s1();
+    }
+    int t1123 = *(int*)((char*)t1002 + 120);
+    if (t1123 != 0) {
+        ((il2c_vc16_s00d1bcc0*)t1123)->s1();
+    }
+    ((SP::cGonzagoTimer*)(t1002 + 88))->SP::cGonzagoTimer::~cGonzagoTimer();
+    int t1133 = *(int*)((char*)t1002 + 80);
+    if (t1133 != 0) {
+        ((il2c_vc17_s00d1bcc0*)t1133)->s48();
+    }
+    int t1139 = *(int*)((char*)t1002 + 76);
+    if (t1139 != 0) {
+        ((il2c_vc18_s00d1bcc0*)t1139)->s48();
+    }
+    *(int*)((char*)t1002 + 68) = (int)g_013ec458;
+    *(int*)((char*)t1002 + 64) = (int)g_013eb938;
+    *(int*)((char*)t1002 + 60) = (int)g_013eb394;
+    *(int*)t1002 = (int)g_014771e0;
+    int t1145 = t1002 + 4;
+    ((il2c_m1_00d1bcc0*)((int)(t1145 + 28)))->f_s00d1bcc0();
+    ((C_00b1b830_s00d1bcc0*)t1145)->FUN_00b1b830((unsigned int)*(int*)((char*)t1145 + 12));
 }
 
 // Globals this file owns

@@ -1180,92 +1180,419 @@ void hkWorld_s0108_3400::calcStatistics(hkStatisticsCollector_s0108_3400* pColle
     pCollector->endObject();
 }
 
+struct il2c_vc0_s010839e0 {
+    virtual ~il2c_vc0_s010839e0();
+};
+struct il2c_vc1_s010839e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc2_s010839e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc3_s010839e0 {
+    virtual ~il2c_vc3_s010839e0();
+};
+struct il2c_vc4_s010839e0 {
+    virtual ~il2c_vc4_s010839e0();
+};
+struct il2c_vc5_s010839e0 {
+    virtual ~il2c_vc5_s010839e0();
+};
+struct il2c_vc6_s010839e0 {
+    virtual ~il2c_vc6_s010839e0();
+};
+struct il2c_vc7_s010839e0 {
+    virtual ~il2c_vc7_s010839e0();
+};
+struct il2c_vc8_s010839e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc9_s010839e0 {
+    virtual ~il2c_vc9_s010839e0();
+};
+struct il2c_vc10_s010839e0 {
+    virtual ~il2c_vc10_s010839e0();
+};
+struct il2c_vc11_s010839e0 {
+    virtual ~il2c_vc11_s010839e0();
+};
+struct il2c_vc12_s010839e0 {
+    virtual ~il2c_vc12_s010839e0();
+};
+struct il2c_vc13_s010839e0 {
+    virtual ~il2c_vc13_s010839e0();
+};
+struct il2c_vc14_s010839e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc15_s010839e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc16_s010839e0 {
+    virtual ~il2c_vc16_s010839e0();
+};
+struct il2c_vc17_s010839e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int, int, int);
+};
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_013cc2d4[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0149dd40[];
+extern "C" unsigned char g_016e4174[];
+extern "C" unsigned char g_016e4178[];
+typedef void (hkWorld_s00ae_f610::*RemoveEntity_s010839e0)(unsigned int, unsigned int);
 // @ 0x010839e0
 hkWorld_s0108_3400::~hkWorld_s0108_3400()
 {
-    mpMaintenanceMgr->removeReference();
-    if (mpCriticalSectionA != 0) {
-        DeleteCriticalSection(mpCriticalSectionA);
-        hkMemoryInstance_s0108_3400()->deallocate(mpCriticalSectionA, 0x20, 0x12);
-        mpCriticalSectionA = 0;
+    int t1003, t1004, t1005, t1011, t1013, t1022, t1031, t1043;
+    char v_l1;
+    int t1047;
+    int t1056;
+    int t1068;
+    int t1084;
+    int t1093;
+    int t1101;
+    int t1106;
+    int t1111;
+    int t1121;
+    int t1126;
+    int t1131;
+    int t1136;
+    int t1141;
+    int t1159;
+    int t1164;
+    int t1165;
+    int t1171;
+    int t1174;
+    int t1183;
+    int t1186;
+    int t1192;
+    int t1198;
+    int t1204;
+    int t1210;
+    int t1216;
+    int t1222;
+    int t1228;
+    int t1234;
+    int t1240;
+    int t1246;
+    int t1252;
+    int t1258;
+    int t1264;
+    int t1270;
+    int t1275;
+    int t1276;
+    int t1277;
+    int t165;
+    int t1282;
+    int t1287;
+    int t1288;
+    int t1289;
+    int t172;
+    int t1294;
+    int t1299;
+    int t1300;
+    int t1301;
+    int t179;
+    int t1306;
+    int t1311;
+    int t1312;
+    int t1313;
+    int t186;
+    int t1318;
+    int t1323;
+    int t1324;
+    int t1325;
+    int t193;
+    int t1330;
+    int t1335;
+    int t1336;
+    int t1337;
+    int t200;
+    int t1342;
+    int t1347;
+    int t1348;
+    int t1349;
+    int t207;
+    int t1354;
+    int t1359;
+    int t1360;
+    int t1361;
+    int t214;
+    int t1366;
+    int t1371;
+    int t1372;
+    int t1373;
+    t1003 = (int)this;
+    t1004 = *(int*)((char*)t1003 + 92);
+    t1005 = 0;
+    *(int*)t1003 = (int)g_0149dd40;
+    if ((unsigned short)*(unsigned short*)((char*)t1004 + 4) != (unsigned short)t1005) {
+        *(unsigned short*)((char*)t1004 + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)t1004 + 6) == (unsigned short)t1005) {
+            delete (il2c_vc0_s010839e0*)t1004;
+        }
     }
-    mpMaintenanceMgr = 0;
-    if (mpCriticalSectionB != 0) {
-        DeleteCriticalSection(mpCriticalSectionB);
-        hkMemoryInstance_s0108_3400()->deallocate(mpCriticalSectionB, 0x20, 0x12);
-        mpCriticalSectionB = 0;
+    t1011 = *(int*)((char*)t1003 + 172);
+    t1013 = (int)(*(int*)g_013cc2d4);
+    *(int*)((char*)t1003 + 92) = t1005;
+    if (t1011 != t1005) {
+        ((void (__stdcall*)(unsigned int))(t1013))((unsigned int)(t1011));
+        ((il2c_vc1_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(t1011, 32, 18);
+        *(int*)((char*)t1003 + 172) = t1005;
     }
-    if (mpBroadPhaseDispatchBase != 0) {
-        mpBroadPhaseDispatchBase->removeReference();
-        mpBroadPhaseDispatchBase = 0;
+    t1022 = *(int*)((char*)t1003 + 176);
+    if (t1022 != t1005) {
+        ((void (__stdcall*)(unsigned int))(t1013))((unsigned int)(t1022));
+        ((il2c_vc2_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(t1022, 32, 18);
+        *(int*)((char*)t1003 + 176) = t1005;
     }
-    while (mPhantoms.mSize > 0)
-        removePhantom(mPhantoms.mpData[0]);
-    while (mActive.mSize > 0 && mActive.mpData[0]->mEntityCount != 0)
-        removeEntity((hkEntity_s0108_3400*)mActive.mpData[0]->mpEntities);
-    while (mInactive.mSize > 0)
-        removeEntity((hkEntity_s0108_3400*)mInactive.mpData[0]->mpEntities);
-    if (!mB4) {
-        hkSimulationIsland_s0108_3400* pLastIsland = mActive.mpData[mActive.mSize - 1];
-        hkWorldOperationUtil_removeIslandFromDirtyList(this, pLastIsland);
-        if (pLastIsland != 0)
-            pLastIsland->vfDestroy(1);
-        --mActive.mSize;
+    t1031 = *(int*)((char*)t1003 + 96);
+    if (t1031 != t1005) {
+        if ((unsigned short)*(unsigned short*)((char*)t1031 + 4) != (unsigned short)t1005) {
+            *(unsigned short*)((char*)t1031 + 6) -= (unsigned short)1;
+            if ((unsigned short)*(unsigned short*)((char*)t1031 + 6) == (unsigned short)t1005) {
+                delete (il2c_vc3_s010839e0*)t1031;
+            }
+        }
+        *(int*)((char*)t1003 + 96) = t1005;
     }
-    removeEntity(mpFixedRigidBody);
-    mpFixedRigidBody = 0;
-    while (mpFixedIsland->mEntityCount > 0)
-        removeEntity((hkEntity_s0108_3400*)mpFixedIsland->mpEntities);
-    hkWorldOperationUtil_removeIslandFromDirtyList(this, mpFixedIsland);
-    if (mpFixedIsland != 0)
-        mpFixedIsland->vfDestroy(1);
-    mpFixedIsland = 0;
-    hkWorldCallbackUtil::fireWorldDeleted((hkWorld_s00ae_f610*)this);
-    ((hkReferencedObject_s0108_3400*)mpBroadPhase)->removeReference();
-    mpBroadPhase = 0;
-    mpDispatcher->removeReference();
-    mpDispatcher = 0;
-    if (mpBpDispatch68 != 0) {
-        ((hkTypedBroadPhaseDispatcher_d0b0*)mpBpDispatch68)->~hkTypedBroadPhaseDispatcher_d0b0();
-        hkMemoryInstance_s0108_3400()->deallocate(mpBpDispatch68, 0x104, 0x24);
+    if (*(int*)((char*)t1003 + 208) > t1005) {
+        do {
+            ((hkWorld_s0108_3400*)t1003)->removePhantom((HkRef *)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1003 + 204)))))))));
+        } while (*(int*)((char*)t1003 + 208) > t1005);
     }
-    if (mp168 != 0)
-        mp168->removeReference();
-    if (mpBpDispatch6c != 0)
-        ((hkReferencedObject_s0108_3400*)mpBpDispatch6c)->vfDestroy(1);
-    if (mpBpDispatch70 != 0)
-        ((hkReferencedObject_s0108_3400*)mpBpDispatch70)->vfDestroy(1);
-    if (mpBpDispatch74 != 0)
-        ((hkReferencedObject_s0108_3400*)mpBpDispatch74)->vfDestroy(1);
-    mpCollisionFilter->removeReference();
-    hkMemoryInstance_s0108_3400()->deallocate(mpCollisionInput->mpOwnedChunk, 8, 0x1c);
-    hkMemoryInstance_s0108_3400()->deallocate(mpCollisionInput, 0x2c, 0x1c);
-    mpSimulation->removeReference();
-    releaseOpQueue(mpOpQueue);
-    releaseArray(mCollisionListeners.mpData, mCollisionListeners.mSize << 2,
-                 mCollisionListeners.mCapacityAndFlags);
-    releaseArray(mListeners150.mpData, mListeners150.mSize << 2, mListeners150.mCapacityAndFlags);
-    releaseArray(mListeners144.mpData, mListeners144.mSize << 2, mListeners144.mCapacityAndFlags);
-    releaseArray(mPostCollideListeners.mpData, mPostCollideListeners.mSize << 2,
-                 mPostCollideListeners.mCapacityAndFlags);
-    releaseArray(mPostIntegrateListeners.mpData, mPostIntegrateListeners.mSize << 2,
-                 mPostIntegrateListeners.mCapacityAndFlags);
-    releaseArray(mPostSimulationListeners.mpData, mPostSimulationListeners.mSize << 2,
-                 mPostSimulationListeners.mCapacityAndFlags);
-    releaseArray(mIslandActivationListeners.mpData, mIslandActivationListeners.mSize << 2,
-                 mIslandActivationListeners.mCapacityAndFlags);
-    releaseArray(mWorldDeletionListeners.mpData, mWorldDeletionListeners.mSize << 2,
-                 mWorldDeletionListeners.mCapacityAndFlags);
-    releaseArray(mConstraintListeners.mpData, mConstraintListeners.mSize << 2,
-                 mConstraintListeners.mCapacityAndFlags);
-    releaseArray(mPhantomListeners.mpData, mPhantomListeners.mSize << 2,
-                 mPhantomListeners.mCapacityAndFlags);
-    releaseArray(mEntityListeners.mpData, mEntityListeners.mSize << 2,
-                 mEntityListeners.mCapacityAndFlags);
-    releaseArray(mPhantoms.mpData, mPhantoms.mSize << 2, mPhantoms.mCapacityAndFlags);
-    releaseArray(mDirtyIslands.mpData, mDirtyIslands.mSize << 2, mDirtyIslands.mCapacityAndFlags);
-    releaseArray(mInactive.mpData, mInactive.mSize << 2, mInactive.mCapacityAndFlags);
-    releaseArray(mActive.mpData, mActive.mSize << 2, mActive.mCapacityAndFlags);
+    if (*(int*)((char*)t1003 + 60) > t1005) {
+        for (;;) {
+            t1043 = *(int*)((char*)(((int)(*(int*)((char*)t1003 + 56)))));
+            if (*(int*)((char*)t1043 + 64) != t1005) {
+                t1047 = t1003;
+                (((hkWorld_s00ae_f610*)t1047)->*reinterpret_cast<RemoveEntity_s010839e0>(&hkWorld_s00ae_f610::removeEntity))((unsigned int)(((int)((int)&v_l1))), (unsigned int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1043 + 60)))))))));
+                if (*(int*)((char*)t1003 + 60) > t1005) {
+                    continue;
+                }
+            }
+            break;
+        }
+    }
+    if (*(int*)((char*)t1003 + 72) > t1005) {
+        do {
+            t1056 = t1003;
+            (((hkWorld_s00ae_f610*)t1056)->*reinterpret_cast<RemoveEntity_s010839e0>(&hkWorld_s00ae_f610::removeEntity))((unsigned int)(((int)((int)&v_l1))), (unsigned int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1003 + 68)))))))) + 60)))))))));
+        } while (*(int*)((char*)t1003 + 72) > t1005);
+    }
+    if ((unsigned char)*(unsigned char*)((char*)t1003 + 180) == (unsigned char)t1005) {
+        hkWorldOperationUtil_removeIslandFromDirtyList_f870m((hkWorld_s0109_f870m *)t1003, (hkSimulationIsland_s010a_32c0 *)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1003 + 56)))) + (((int)(*(int*)((char*)t1003 + 60))))*4 - 4)))));
+        t1068 = *(int*)((char*)(((int)(*(int*)((char*)t1003 + 56)))) + (((int)(*(int*)((char*)t1003 + 60))))*4 - 4);
+        if (t1068 != t1005) {
+            delete (il2c_vc4_s010839e0*)t1068;
+        }
+        *(int*)((char*)t1003 + 60) -= 1;
+    }
+    (((hkWorld_s00ae_f610*)t1003)->*reinterpret_cast<RemoveEntity_s010839e0>(&hkWorld_s00ae_f610::removeEntity))((unsigned int)(((int)((int)&v_l1))), (unsigned int)(((int)(*(int*)((char*)t1003 + 52)))));
+    *(int*)((char*)t1003 + 52) = t1005;
+    if (*(int*)((char*)*(int*)((char*)t1003 + 48) + 64) > t1005) {
+        do {
+            t1084 = t1003;
+            int* vq8095 = (int*)((char*)t1003 + 48);
+            (((hkWorld_s00ae_f610*)t1084)->*reinterpret_cast<RemoveEntity_s010839e0>(&hkWorld_s00ae_f610::removeEntity))((unsigned int)(((int)((int)&v_l1))), (unsigned int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(((int)(*vq8095))) + 60)))))))));
+        } while (*(int*)((char*)*(int*)((char*)t1003 + 48) + 64) > t1005);
+    }
+    hkWorldOperationUtil_removeIslandFromDirtyList_f870m((hkWorld_s0109_f870m *)t1003, (hkSimulationIsland_s010a_32c0 *)(((int)(*(int*)((char*)t1003 + 48)))));
+    t1093 = *(int*)((char*)t1003 + 48);
+    if (t1093 != t1005) {
+        delete (il2c_vc5_s010839e0*)t1093;
+    }
+    *(int*)((char*)t1003 + 48) = t1005;
+    hkWorldCallbackUtil::fireWorldDeleted((hkWorld_s00ae_f610 *)t1003);
+    t1101 = *(int*)((char*)t1003 + 100);
+    if ((unsigned short)*(unsigned short*)((char*)t1101 + 4) != (unsigned short)t1005) {
+        *(unsigned short*)((char*)t1101 + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)t1101 + 6) == (unsigned short)t1005) {
+            delete (il2c_vc6_s010839e0*)t1101;
+        }
+    }
+    t1106 = *(int*)((char*)t1003 + 128);
+    *(int*)((char*)t1003 + 100) = t1005;
+    if ((unsigned short)*(unsigned short*)((char*)t1106 + 4) != (unsigned short)t1005) {
+        *(unsigned short*)((char*)t1106 + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)t1106 + 6) == (unsigned short)t1005) {
+            delete (il2c_vc7_s010839e0*)t1106;
+        }
+    }
+    t1111 = *(int*)((char*)t1003 + 104);
+    *(int*)((char*)t1003 + 128) = t1005;
+    if (t1111 != t1005) {
+        ((hkTypedBroadPhaseDispatcher_d0b0*)t1111)->~hkTypedBroadPhaseDispatcher_d0b0();
+        ((il2c_vc8_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5(t1111, 260, 36);
+    }
+    t1121 = *(int*)((char*)t1003 + 360);
+    if (t1121 != t1005) {
+        if ((unsigned short)*(unsigned short*)((char*)t1121 + 4) != (unsigned short)t1005) {
+            *(unsigned short*)((char*)t1121 + 6) -= (unsigned short)1;
+            if ((unsigned short)*(unsigned short*)((char*)t1121 + 6) == (unsigned short)t1005) {
+                delete (il2c_vc9_s010839e0*)t1121;
+            }
+        }
+    }
+    t1126 = *(int*)((char*)t1003 + 108);
+    if (t1126 != t1005) {
+        delete (il2c_vc10_s010839e0*)t1126;
+    }
+    t1131 = *(int*)((char*)t1003 + 112);
+    if (t1131 != t1005) {
+        delete (il2c_vc11_s010839e0*)t1131;
+    }
+    t1136 = *(int*)((char*)t1003 + 116);
+    if (t1136 != t1005) {
+        delete (il2c_vc12_s010839e0*)t1136;
+    }
+    t1141 = *(int*)((char*)t1003 + 124);
+    if ((unsigned short)*(unsigned short*)((char*)t1141 + 4) != (unsigned short)t1005) {
+        *(unsigned short*)((char*)t1141 + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)t1141 + 6) == (unsigned short)t1005) {
+            delete (il2c_vc13_s010839e0*)t1141;
+        }
+    }
+    ((il2c_vc14_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5((int)(((int)(*(int*)((char*)*(int*)((char*)t1003 + 120) + 32)))), 8, 28);
+    ((il2c_vc15_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s5((int)(((int)(*(int*)((char*)t1003 + 120)))), 44, 28);
+    t1159 = *(int*)((char*)t1003 + 8);
+    if ((unsigned short)*(unsigned short*)((char*)t1159 + 4) != (unsigned short)t1005) {
+        *(unsigned short*)((char*)t1159 + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)t1159 + 6) == (unsigned short)t1005) {
+            delete (il2c_vc16_s010839e0*)t1159;
+        }
+    }
+    t1164 = *(int*)((char*)t1003 + 132);
+    t1165 = (int)(*(int*)g_013cc2bc);
+    if (t1164 != t1005) {
+        ((hkWorldOperationQueue_s0109_b420*)t1164)->~hkWorldOperationQueue_s0109_b420();
+        t1171 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1174 = *(int*)((char*)t1171 + 144);
+        if (t1174 < *(int*)((char*)t1171 + 52)) {
+            *(int*)((char*)t1171 + 144) = (t1174 + 1);
+            *(int*)t1164 = (int)(((int)(*(int*)((char*)t1171 + 76))));
+            *(int*)((char*)t1171 + 76) = t1164;
+        } else {
+            ((il2c_vc17_s010839e0*)(((int)((int)(*(int*)g_016e4178)))))->s7(t1164, 5, 44);
+        }
+    }
+    t1183 = (-2147483648);
+    if ((t1183 & *(int*)((char*)t1003 + 356)) == 0) {
+        t1186 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1192 = (((int)(*(int*)((char*)t1003 + 356))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1186)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 348)))), (int)t1192, 20);
+    }
+    if ((*(int*)((char*)t1003 + 344) & t1183) == 0) {
+        t1198 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1204 = (((int)(*(int*)((char*)t1003 + 344))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1198)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 336)))), (int)t1204, 20);
+    }
+    if ((*(int*)((char*)t1003 + 332) & t1183) == 0) {
+        t1210 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1216 = (((int)(*(int*)((char*)t1003 + 332))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1210)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 324)))), (int)t1216, 20);
+    }
+    if ((*(int*)((char*)t1003 + 320) & t1183) == 0) {
+        t1222 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1228 = (((int)(*(int*)((char*)t1003 + 320))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1222)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 312)))), (int)t1228, 20);
+    }
+    if ((*(int*)((char*)t1003 + 308) & t1183) == 0) {
+        t1234 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1240 = (((int)(*(int*)((char*)t1003 + 308))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1234)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 300)))), (int)t1240, 20);
+    }
+    if ((*(int*)((char*)t1003 + 296) & t1183) == 0) {
+        t1246 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1252 = (((int)(*(int*)((char*)t1003 + 296))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1246)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 288)))), (int)t1252, 20);
+    }
+    if ((*(int*)((char*)t1003 + 284) & t1183) == 0) {
+        t1258 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1264 = (((int)(*(int*)((char*)t1003 + 284))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1258)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 276)))), (int)t1264, 20);
+    }
+    if ((*(int*)((char*)t1003 + 272) & t1183) == 0) {
+        t1270 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1275 = ((int)(*(int*)((char*)t1003 + 272))) & 1073741823;
+        t1276 = t1275 * 4;
+        t1277 = t1270;
+        ((hkThreadMemory*)t1277)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 264)))), (int)t1276, 20);
+    }
+    t165 = *(int*)((char*)t1003 + 260) & t1183;
+    if (t165 == 0) {
+        t1282 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1287 = ((int)(*(int*)((char*)t1003 + 260))) & 1073741823;
+        t1288 = t1287 * 4;
+        t1289 = t1282;
+        ((hkThreadMemory*)t1289)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 252)))), (int)t1288, 20);
+    }
+    t172 = *(int*)((char*)t1003 + 248) & t1183;
+    if (t172 == 0) {
+        t1294 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1299 = ((int)(*(int*)((char*)t1003 + 248))) & 1073741823;
+        t1300 = t1299 * 4;
+        t1301 = t1294;
+        ((hkThreadMemory*)t1301)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 240)))), (int)t1300, 20);
+    }
+    t179 = *(int*)((char*)t1003 + 236) & t1183;
+    if (t179 == 0) {
+        t1306 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1311 = ((int)(*(int*)((char*)t1003 + 236))) & 1073741823;
+        t1312 = t1311 * 4;
+        t1313 = t1306;
+        ((hkThreadMemory*)t1313)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 228)))), (int)t1312, 20);
+    }
+    t186 = *(int*)((char*)t1003 + 224) & t1183;
+    if (t186 == 0) {
+        t1318 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1323 = ((int)(*(int*)((char*)t1003 + 224))) & 1073741823;
+        t1324 = t1323 * 4;
+        t1325 = t1318;
+        ((hkThreadMemory*)t1325)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 216)))), (int)t1324, 20);
+    }
+    t193 = *(int*)((char*)t1003 + 212) & t1183;
+    if (t193 == 0) {
+        t1330 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1335 = ((int)(*(int*)((char*)t1003 + 212))) & 1073741823;
+        t1336 = t1335 * 4;
+        t1337 = t1330;
+        ((hkThreadMemory*)t1337)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 204)))), (int)t1336, 20);
+    }
+    t200 = *(int*)((char*)t1003 + 88) & t1183;
+    if (t200 == 0) {
+        t1342 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1347 = ((int)(*(int*)((char*)t1003 + 88))) & 1073741823;
+        t1348 = t1347 * 4;
+        t1349 = t1342;
+        ((hkThreadMemory*)t1349)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 80)))), (int)t1348, 20);
+    }
+    t207 = *(int*)((char*)t1003 + 76) & t1183;
+    if (t207 == 0) {
+        t1354 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1359 = ((int)(*(int*)((char*)t1003 + 76))) & 1073741823;
+        t1360 = t1359 * 4;
+        t1361 = t1354;
+        ((hkThreadMemory*)t1361)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 68)))), (int)t1360, 20);
+    }
+    t214 = *(int*)((char*)t1003 + 64) & t1183;
+    if (t214 == 0) {
+        t1366 = (int)((int (__stdcall*)(unsigned int))(t1165))((unsigned int)(((int)((int)(*(int*)g_016e4174)))));
+        t1371 = ((int)(*(int*)((char*)t1003 + 64))) & 1073741823;
+        t1372 = t1371 * 4;
+        t1373 = t1366;
+        ((hkThreadMemory*)t1373)->deallocateChunk((void *)(((int)(*(int*)((char*)t1003 + 56)))), (int)t1372, 20);
+    }
+    *(int*)t1003 = (int)g_013ef094;
+    return;
 }
 
 template <typename T> struct hkQueryArray_s0108_3400 {

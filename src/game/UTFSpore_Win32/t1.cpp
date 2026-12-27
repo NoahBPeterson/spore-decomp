@@ -54,9 +54,10 @@ void  PrimeT2KInputStream(void*);                                   // 0x008cc0b
 int   ATOFixed(const uint8*, int);                                  // 0x008b6a70
 int   backwardsATOI(const uint8* p);                                // 0x008b6b50
 char* tsi_T1Find(T1Class* blob, const char* needle, int start, int limit); // 0x008b6e90
-int   tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code);     // 0x008b71a0
 void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6); // 0x008b8230
 }
+
+static int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code);   // 0x008b71a0
 
 // These three are C++-linkage functions (C++ definitions in glyph.cpp / util.cpp).
 void  Delete_GlyphClass(GlyphClass* g);                                        // 0x008b0280
@@ -424,7 +425,7 @@ static int16 GetGlyphYMax(GlyphClass* g)
     if (n > 1) {
         do {
             int16 v = p[i];
-            if (m < v)
+            if (v > m)
                 m = v;
             ++i;
         } while (i < n);
@@ -739,7 +740,7 @@ extern "C" uint16 T1CodeOfName(T1Blob* t, const char* name)
 }
 
 // @ 0x008b71a0
-extern "C" int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code)
+static int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code)
 {
     int n = t->numGlyphs;
     int16* codes = reinterpret_cast<int16*>(t->adobeCodes);

@@ -276,3 +276,6 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?SetPerformanceData@Submix_s00a2_f660@@QAEXHPBXI@Z  00a2fbe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Init@System_s00a2_4e10@@QAE_NXZ  00a252b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Rebuild@MgrBase@@QAEXXZ  00a2ef60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?allocRef_00a21f60@@YGPAXPAX@Z  00a21f60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Insert_26be0@AudioSystem_s00a2_5c40@@QAEPAXPAXPBII@Z  00a26be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ??1MixerTeardown_s00a30280@@QAE@XZ  00a30280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

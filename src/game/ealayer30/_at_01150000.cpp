@@ -66,6 +66,8 @@ struct IirSlot
 struct cLightFilter
 {
 	void F900(void* section, float v);            // 0x0114ff00
+	void FAB0(int param_2, int param_3);          // 0x0114fab0
+	void FE20(int param_2, int param_3);          // 0x0114fe20
 	void FFD0(float* p, float a, float b);        // 0x0114ffd0
 	char           _pad00[0x28];
 	float          m28;
@@ -535,31 +537,72 @@ void Smoother::Update(uint32_t reset)
 }
 
 // @ 0x01150a40
-void __cdecl ProcessSmoother(Smoother* self, UpdateContext* ctx, uint32_t flags)
+int __cdecl ProcessSmoother(Smoother* self, UpdateContext* ctx, uint32_t flags)
 {
-	if ((uint8_t)flags) {
-		self->mbC6 = 0;
-		self->mub0 = 0x100;
-		self->mub4 = 0;
-		self->mub8 = 0;
-	}
-	if (self->mua4 == 1)
-		self->Update(flags);
-
-	FrameBuffer* a = ctx->mpA;
-	FrameBuffer* b = ctx->mpB;
-	if (self->mubc == 0) {
-		for (unsigned i = 0; i < self->mb21; ++i)
-			memset((char*)b->mpData + (unsigned)b->mStride * i * 4, 0, 0x400);
-	} else if (self->mubc == 1) {
-		if (self->mbC5 == 1)
-			self->ProcessFrame(b, a);
-		else
-			self->CopyRowScaled(b, a);
-	}
-	ctx->mpA = b;
-	ctx->mpB = a;
-	++self->mub4;
+    int a4 = (int)self;
+    int a8 = (int)ctx;
+    int a12 = (int)flags;
+    int t1005;
+    int t1006;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1016;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t15;
+    int t1028;
+    int t1032;
+    int t1034;
+    int t1035;
+    int t1036;
+    if ((unsigned char)(a12) != (unsigned char)0) {
+        t1005 = (int)((int)0);
+        *(unsigned char*)((char*)((int)(a4)) + 198) = (unsigned char)((int)0);
+        *(int*)((char*)((int)(a4)) + 176) = (int)((int)256);
+        *(int*)((char*)((int)(a4)) + 180) = (int)(t1005);
+        *(int*)((char*)((int)(a4)) + 184) = (int)(t1005);
+    }
+    if ((int)*(int*)((char*)((int)(a4)) + 164) == (int)1) {
+        t1006 = (int)((int)(a4));
+        ((Smoother*)(t1006))->Update((uint32_t)a12);
+    }
+    t1011 = (int)(*(int*)((char*)((int)(a4)) + 188));
+    t1013 = (int)(*(int*)((char*)((int)(a8)) + 196620));
+    t1014 = (int)(*(int*)((char*)((int)(a8)) + 196624));
+    switch ((unsigned int)(t1011)) {
+      case 1:
+        t1016 = (int)((int)(a4));
+        if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 197) == (unsigned char)1) {
+            ((cLightFilter*)(t1016))->FAB0(t1014, t1013);
+            break;
+        }
+        ((cLightFilter*)(t1016))->FE20(t1014, t1013);
+        break;
+      case 0:
+        t1024 = (int)((int)0);
+        if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 33) > (unsigned char)0) {
+            do {
+                t1025 = (int)(*(unsigned short*)((char*)(t1014) + 14));
+                t1026 = (int)(*(int*)((char*)(t1014) + 4));
+                t1027 = (int)(t1025 * t1024);
+                t15 = (int)(t1027 * (int)4);
+                t1028 = (int)(t1026 + t15);
+                memset((void*)((unsigned int)(t1028)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)1024)));
+                t1032 = (int)(*(unsigned char*)((char*)((int)(a4)) + 33));
+                t1024 = (int)(t1024 + (int)1);
+            } while ((unsigned int)(t1024) < (unsigned int)(t1032));
+        }
+    }
+    t1034 = (int)(*(int*)((char*)((int)(a8)) + 196624));
+    t1035 = (int)(*(int*)((char*)((int)(a8)) + 196620));
+    *(int*)((char*)((int)(a8)) + 196624) = (int)(t1035);
+    t1036 = (int)((int)1);
+    *(int*)((char*)((int)(a8)) + 196620) = (int)(t1034);
+    *(int*)((char*)((int)(a4)) + 180) += t1036;
+    return (int)(t1036);
 }
 
 // @ 0x01150b20

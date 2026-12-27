@@ -17,19 +17,34 @@ extern "C" int                       g_16f1710;   // 0x16f1710
 // unnamed retail callees (address in the comment)
 extern "C" void SNDMEMI_alloc(void* dst, int size);   // 0x113ec90
 
+extern "C" unsigned char g_014ce7b8[];
+extern "C" unsigned char g_015bfe38[];
+extern "C" unsigned char g_016e61a8[];
+extern "C" unsigned char g_016e8084[];
+extern "C" unsigned char g_016e8170[];
+extern "C" unsigned char g_016f16fc[];
+extern "C" unsigned char g_016f1704[];
+extern "C" unsigned char g_016f1710[];
 // @ 0x011566f0
 void MIX_createFxglobals(void) {
-    int n = g_15bfe38;
-    int sz = n * 0xc;
-    void* p = rw::audio::core::gSystem->Alloc((unsigned)sz, "Global FX mems", 0x10, 0);
-    g_16f16fc = p;
-    g_16e8084 = (char*)p + g_15bfe38 * 4;
-    g_16e8170 = (char*)g_16e8084 + g_15bfe38 * 4;
-    SNDMEMI_alloc(p, sz);
-    void* q = rw::audio::core::gSystem->Alloc((unsigned)(g_15bfe38 * 4), "Global FX mems", 0x10, 0);
-    g_16f1704 = (int**)q;
-    SNDMEMI_alloc(q, g_15bfe38 * 4);
-    g_16f1710 = 1;
+    int t1000 = (int)(*(int*)g_015bfe38);
+    int t1003 = t1000 + (t1000 * 2);
+    int t1004 = t1003 + t1003;
+    int t1005 = t1004 + t1004;
+    int t1006 = (int)((rw::audio::core::System*)(int)(*(int*)g_016e61a8))->Alloc((unsigned int)t1005, (char const *)g_014ce7b8, 16, (EA::Allocator::ICoreAllocator *)0);
+    int t1009 = (int)(*(int*)g_015bfe38);
+    int t1010 = t1006 + (t1009 * 4);
+    *(int*)g_016f16fc = t1006;
+    *(int*)g_016e8084 = t1010;
+    *(int*)g_016e8170 = (t1010 + (t1009 * 4));
+    SNDMEMI_alloc((void*)t1006, t1005);
+    int t1015 = (int)(*(int*)g_015bfe38);
+    int t1017 = t1015 + t1015;
+    int t1018 = t1017 + t1017;
+    int t1019 = (int)((rw::audio::core::System*)(int)(*(int*)g_016e61a8))->Alloc((unsigned int)t1018, (char const *)g_014ce7b8, 16, (EA::Allocator::ICoreAllocator *)0);
+    *(int*)g_016f1704 = t1019;
+    SNDMEMI_alloc((void*)t1019, (int)(*(int*)g_015bfe38) * 4);
+    *(int*)g_016f1710 = 1;
 }
 
 // Globals this file owns

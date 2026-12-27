@@ -983,33 +983,60 @@ void PickResult::Set(DOM::Element* pNode, uint32_t arg2, void* arg3, EA::Point2D
 }
 }}}  // namespace EA::XHTML::Layout
 
+struct il2c_vc0_s008e6a20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_bi_ffff_s008e6a20 { float m0; float m1; float m2; float m3; __forceinline il2c_bi_ffff_s008e6a20(const float& p0, const float& p1, const float& p2, const float& p3) { m0 = p0; m1 = p1; m2 = p2; m3 = p3; } il2c_bi_ffff_s008e6a20(const il2c_bi_ffff_s008e6a20&); };
+struct il2c_vc2_s008e6a20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct C_008eab50_s008e6a20 { void FUN_008eab50(unsigned int); };
+struct C_008ee7a0_s008e6a20 { int FUN_008ee7a0(unsigned int); };
+union SetRect_s008e6a20 {
+    void (EA::XHTML::Layout::RenderingContext::*real)(EA::XHTML::Layout::FloatRectArg);
+    void (EA::XHTML::Layout::RenderingContext::*raw)(il2c_bi_ffff_s008e6a20);
+};
 // @ 0x008e6a20
 namespace EA { namespace XHTML { namespace Layout {
 void Block::DrawContent(RenderingContext& ctx)
 {
-    if (mpElement != 0) {
-        if (mpElement->IsReplaced()) {
-            void* pControl = Fn8e42d0(mpElement);
-            ctx.SetContextRectRelative(mContentRect);
-            ctx.SetColor(-1);
-            if (pControl == 0)
+    int a4 = (int)&ctx;
+    int t1023;
+    int v_l8[2];
+    int t1003 = (int)this;
+    if ((int)mpElement != 0) {
+        if ((unsigned char)((int)((il2c_vc0_s008e6a20*)(*(volatile int*)&mpElement))->s5()) != (unsigned char)0) {
+            int t1016 = ((int)Fn8e42d0((void*)((*(int*)&mpElement))));
+            int t1018 = (int)a4;
+            { SetRect_s008e6a20 u; u.real = &EA::XHTML::Layout::RenderingContext::SetContextRectRelative; (((EA::XHTML::Layout::RenderingContext*)t1018)->*u.raw)(il2c_bi_ffff_s008e6a20(*(float*)((char*)t1003 + 148), *(float*)((char*)t1003 + 152), *(float*)((char*)t1003 + 156), *(float*)((char*)t1003 + 160))); }
+            t1023 = (int)((C_008ee7a0_s008e6a20*)a4)->FUN_008ee7a0((unsigned int)((-1)));
+            if (t1016 == 0) {
                 return;
-            ctx.DrawImage2(0.0f, 0.0f, mContentRect.mRight - mContentRect.mLeft,
-                          mContentRect.mBottom - mContentRect.mTop, pControl);
+            }
+            float t1026 = *(float*)((char*)t1003 + 160);
+            float t1028 = *(float*)((char*)t1003 + 156);
+            int t1030 = (int)a4;
+            ((EA::XHTML::Layout::RenderingContext*)t1030)->DrawImage2((float)0, (float)0, ((float)(t1028 - *(float*)((char*)t1003 + 148))), ((float)(t1026 - *(float*)((char*)t1003 + 152))), (void *)t1016);
             return;
         }
-        if (mpElement->IsHidden())
-            return;
+        if ((int)mpElement != 0) {
+            t1023 = (int)((il2c_vc2_s008e6a20*)(*(volatile int*)&mpElement))->s6();
+            if ((unsigned char)t1023 != (unsigned char)0) {
+                return;
+            }
+        }
     }
-
-    Style::ParagraphStyle saved;
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleGet((EA::XHTML::Layout::Vec2*)&saved);
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(mParaStyle));
-    ctx.SetContextRectRelative(mContentRect);
-    ctx.mYPos = 0.0f;
-    ContainerItem::Render(ctx);
-    ctx.Reset();
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(saved));
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleGet((EA::XHTML::Layout::Vec2 *)((unsigned int)&v_l8));
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleSetValue((const EA::XHTML::Layout::Vec2*)(t1003 + 72));
+    int t1054 = (int)a4;
+    { SetRect_s008e6a20 u; u.real = &EA::XHTML::Layout::RenderingContext::SetContextRectRelative; (((EA::XHTML::Layout::RenderingContext*)t1054)->*u.raw)(il2c_bi_ffff_s008e6a20(*(float*)((char*)t1003 + 148), *(float*)((char*)t1003 + 152), *(float*)((char*)t1003 + 156), *(float*)((char*)t1003 + 160))); }
+    *(float*)((char*)a4 + 1372) = (float)0;
+    ((C_008eab50_s008e6a20*)t1003)->FUN_008eab50(a4);
+    ((EA::XHTML::Layout::RenderingContext*)a4)->Reset();
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleSetValue((const EA::XHTML::Layout::Vec2*)&v_l8);
 }
 }}}  // namespace EA::XHTML::Layout
 

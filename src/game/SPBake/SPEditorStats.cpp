@@ -1238,18 +1238,22 @@ RBIt_4e8a80 RBTree::InsertUnique(RBIt_4e8a80 pos, const Key5* value, int unused)
     return InsertUniqueKeyW(value).first;
 }
 
+__forceinline bool il2c_cc_l_s004e8be0(int a, int b) { return a < b; }
 // @ 0x004e8be0
 RBIt_4e8a80 RBTree::InsertNodeV(RBNode* pos, const Key5* value, char flag)
 {
-    int side;
-    if (flag == 0 && pos != (RBNode*)((char*)this + 4) && pos->mKey <= value->m0)
-        side = 1;
-    else
-        side = 0;
-    RBNode* node = (RBNode*)reinterpret_cast<NodeAlloc*>(this)->Allocate(value);
-    eastl::RBTreeInsert_009216a0(node, pos, (char*)this + 4, side);
-    this->mCount += 1;
-    return RBIt_4e8a80(node);
+    int v_l8;
+    int dead_0;
+    int v_l16;
+    if ((int)(unsigned char)flag != 0 || !((int)pos != (int)this + 4 && (int)(unsigned char)il2c_cc_l_s004e8be0((int)(int)*(int*)(char*)value, (int)*(int*)((char*)pos + 16)) == 0)) {
+        v_l16 = 0;
+    } else {
+        v_l16 = 1;
+    }
+    v_l8 = (int)reinterpret_cast<NodeAlloc*>(this)->Allocate(value);
+    eastl::RBTreeInsert_009216a0((RBNode*)v_l8, pos, (char*)this + 4, v_l16);
+    *(int*)((char*)(int)this + 20) = (int)(int)((int)*(int*)((char*)(int)this + 20) + 1);
+    return RBIt_4e8a80((const void*)v_l8);
 }
 
 // Declarations the functions below use (from _at_004e0000.cpp).

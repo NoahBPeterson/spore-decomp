@@ -12,6 +12,7 @@
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761300@@YA?AUD3@@H@Z  00761300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761340@@YA?AUD4_s0076@@XZ  00761340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?GetCamera@@YAIXZ  00761380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761c50@@YGPAIPAIPAUPair2@@H@Z  00761c50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761cc0@@YGXPAPAX@Z  00761cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ??0Obj62250@@QAE@PBHPAURefCountedAt8@SP@@@Z  00762250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ??1Obj62250@@QAE@XZ  007622e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -47,3 +47,5 @@
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?RemoveAt@cFilterChain@@QAEXH@Z  006f9020  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?GetCameraMotion@cFilterChain@@QAEMXZ  006f46f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?W6f6f40@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f6f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?DoInsertValue@?$fixed_vector_base@_K@eastl@@QAEXPA_KAB_K@Z  00595870  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?DoInsertValue@cHashMap16@@QAE?AUcHInsertResult@@ABUcHPair@@UcTrue@@@Z  006f4ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

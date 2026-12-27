@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPString.cpp  ?FUN_006b50d0@@YAPAII@Z  006b50d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ?erase_key@HashMap@SP@@QAEIPAI@Z  006b5110  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ?c_str@cString@SP@@QBEPB_WXZ  006b55c0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ??0cString@SP@@QAE@IIPB_W@Z  006b5770  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

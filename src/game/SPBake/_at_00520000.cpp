@@ -893,51 +893,161 @@ void * UninitCopy1c(void *, void *, void *);
 void * UninitCopy18(void *, void *, void *);
 void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
+#pragma optimize("y", off)
+struct C_00527b10_s00526b30 { int FUN_00527b10(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);  // 0x011e0744
+struct il2c_e28_s00526b30 { char x[28]; };
+__forceinline int il2c_mv28_011e0744_s00526b30(int& d, int& f, int& l) { return (int)((il2c_e28_s00526b30*)memmove((void*)d, (void*)f, (unsigned int)(l - f)) + ((il2c_e28_s00526b30*)l - (il2c_e28_s00526b30*)f)); }
 // @ 0x00526b30
 VectorElem1c& VectorElem1c::operator=(const VectorElem1c& x)
 {
-    if (this != &x) {
-        uint32_t n = x.size();
-        if (n > capacity()) {
-            Elem1c* pNewData = AllocAndCopy1c(n, x.mpBegin, x.mpEnd);
-            destruct(mpBegin, mpEnd);
-            DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-            mpBegin = pNewData;
-            mpCapacity = pNewData + n;
-        } else if (n > size()) {
-            memcpy(mpBegin, x.mpBegin, size() * sizeof(Elem1c));
-            UninitCopy1c(x.mpBegin + size(), x.mpEnd, mpEnd);
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int dead_0_15[13];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l85_c;
+    int v_l84;
+    unsigned char v_l171;
+    unsigned char v_l170_d;
+    unsigned char v_l169_48;
+    int dead_2_16[2];
+    int dead_1_32[15];
+    int v_l100_34;
+    int v_l96;
+    int v_l92_n;
+    unsigned char v_l87_d;
+    unsigned char v_l86;
+    int v_l184_31;
+    int v_l180_20;
+    int v_l176;
+    int v_l188;
+    if ((int)&x != (int)this) {
+        v_l8 = (int)((int)(*(int*)((char*)&x + 4) - *(int*)(char*)&x) / 28);
+        if ((unsigned int)v_l8 > (unsigned int)((int)(*(int*)((char*)this + 8) - *(int*)(char*)this) / 28)) {
+            v_l12_40 = (int)((C_00527b10_s00526b30*)this)->FUN_00527b10(v_l8, (unsigned int)*(int*)(char*)&x, (unsigned int)*(int*)((char*)&x + 4));
+            v_l72_k = *(int*)(char*)this;
+            for (; (unsigned int)v_l72_k < (unsigned int)*(int*)((char*)this + 4); v_l72_k = v_l72_k + 28) {
+            }
+            v_l84 = (int)((int)(*(int*)((char*)this + 8) - *(int*)(char*)this) / 28);
+            v_l80_c = *(int*)(char*)this;
+            if (v_l80_c != 0) {
+                if (*(int*)((char*)v_l80_c - 4) != 0) {
+                    v_l76_q = v_l80_c;
+                    operator delete[]((void *)v_l76_q);
+                }
+            }
+            *(int*)(char*)this = v_l12_40;
+            *(int*)((char*)this + 8) = (int)(v_l8 * 28 + *(int*)(char*)this);
         } else {
-            Elem1c* pNewEnd = (Elem1c*)memcpy(mpBegin, x.mpBegin, (x.mpEnd - x.mpBegin) * sizeof(Elem1c));
-            destruct(pNewEnd, mpEnd);
+            if ((unsigned int)v_l8 > (unsigned int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) / 28)) {
+                v_l100_34 = *(int*)(char*)this;
+                v_l96 = (int)((int)((int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) / 28) * 28) + *(int*)(char*)&x);
+                v_l92_n = *(int*)(char*)&x;
+                v_l86 = 0;
+                v_l85_c = 0;
+                v_l87_d = 1;
+                memmove((void*)v_l100_34, (void*)v_l92_n, (unsigned int)(v_l96 - v_l92_n));
+                UninitCopy1c((void *)((int)((int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) / 28) * 28) + *(int*)(char*)&x), (void *)((unsigned int)*(int*)((char*)&x + 4)), (void *)((unsigned int)*(int*)((char*)this + 4)));
+            } else {
+                v_l184_31 = *(int*)(char*)this;
+                v_l180_20 = *(int*)((char*)&x + 4);
+                v_l176 = *(int*)(char*)&x;
+                v_l170_d = 0;
+                v_l169_48 = 0;
+                v_l171 = 1;
+                v_l16_i = (int)il2c_mv28_011e0744_s00526b30(v_l184_31, v_l176, v_l180_20);
+                v_l188 = v_l16_i;
+                for (; (unsigned int)v_l188 < (unsigned int)*(int*)((char*)this + 4); v_l188 = v_l188 + 28) {
+                }
+            }
         }
-        mpEnd = mpBegin + n;
+        *(int*)((char*)this + 4) = (int)(v_l8 * 28 + *(int*)(char*)this);
     }
-    return *this;
+    return *(VectorElem1c*)this;
 }
+#pragma optimize("", on)
 
+#pragma optimize("y", off)
+struct C_00527c10_s00526e70 { int FUN_00527c10(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);  // 0x011e0744
+struct il2c_e24_s00526e70 { char x[24]; };
+__forceinline int il2c_mv24_011e0744_s00526e70(int& d, int& f, int& l) { return (int)((il2c_e24_s00526e70*)memmove((void*)d, (void*)f, (unsigned int)(l - f)) + ((il2c_e24_s00526e70*)l - (il2c_e24_s00526e70*)f)); }
 // @ 0x00526e70
 VectorElem18& VectorElem18::operator=(const VectorElem18& x)
 {
-    if (this != &x) {
-        uint32_t n = x.size();
-        if (n > capacity()) {
-            Elem18* pNewData = AllocAndCopy18(n, x.mpBegin, x.mpEnd);
-            destruct(mpBegin, mpEnd);
-            DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-            mpBegin = pNewData;
-            mpCapacity = pNewData + n;
-        } else if (n > size()) {
-            memcpy(mpBegin, x.mpBegin, size() * sizeof(Elem18));
-            UninitCopy18(x.mpBegin + size(), x.mpEnd, mpEnd);
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int dead_0_15[13];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l85_c;
+    int v_l84;
+    unsigned char v_l171;
+    unsigned char v_l170_d;
+    unsigned char v_l169_48;
+    int dead_2_16[2];
+    int dead_1_32[15];
+    int v_l100_34;
+    int v_l96;
+    int v_l92_n;
+    unsigned char v_l87_d;
+    unsigned char v_l86;
+    int v_l184_31;
+    int v_l180_20;
+    int v_l176;
+    int v_l188;
+    if ((int)&x != (int)this) {
+        v_l8 = (int)((int)(*(int*)((char*)&x + 4) - *(int*)(char*)&x) / 24);
+        if ((unsigned int)v_l8 > (unsigned int)((int)(*(int*)((char*)this + 8) - *(int*)(char*)this) / 24)) {
+            v_l12_40 = (int)((C_00527c10_s00526e70*)this)->FUN_00527c10(v_l8, (unsigned int)*(int*)(char*)&x, (unsigned int)*(int*)((char*)&x + 4));
+            v_l72_k = *(int*)(char*)this;
+            for (; (unsigned int)v_l72_k < (unsigned int)*(int*)((char*)this + 4); v_l72_k = v_l72_k + 24) {
+            }
+            v_l84 = (int)((int)(*(int*)((char*)this + 8) - *(int*)(char*)this) / 24);
+            v_l80_c = *(int*)(char*)this;
+            if (v_l80_c != 0) {
+                if (*(int*)((char*)v_l80_c - 4) != 0) {
+                    v_l76_q = v_l80_c;
+                    operator delete[]((void *)v_l76_q);
+                }
+            }
+            *(int*)(char*)this = v_l12_40;
+            *(int*)((char*)this + 8) = (int)(v_l8 * 24 + *(int*)(char*)this);
         } else {
-            Elem18* pNewEnd = (Elem18*)memcpy(mpBegin, x.mpBegin, (x.mpEnd - x.mpBegin) * sizeof(Elem18));
-            destruct(pNewEnd, mpEnd);
+            if ((unsigned int)v_l8 > (unsigned int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) / 24)) {
+                v_l100_34 = *(int*)(char*)this;
+                v_l96 = (int)((int)((int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) / 24) * 24) + *(int*)(char*)&x);
+                v_l92_n = *(int*)(char*)&x;
+                v_l86 = 0;
+                v_l85_c = 0;
+                v_l87_d = 1;
+                memmove((void*)v_l100_34, (void*)v_l92_n, (unsigned int)(v_l96 - v_l92_n));
+                UninitCopy18((void *)((int)((int)((int)(*(int*)((char*)this + 4) - *(int*)(char*)this) / 24) * 24) + *(int*)(char*)&x), (void *)((unsigned int)*(int*)((char*)&x + 4)), (void *)((unsigned int)*(int*)((char*)this + 4)));
+            } else {
+                v_l184_31 = *(int*)(char*)this;
+                v_l180_20 = *(int*)((char*)&x + 4);
+                v_l176 = *(int*)(char*)&x;
+                v_l170_d = 0;
+                v_l169_48 = 0;
+                v_l171 = 1;
+                v_l16_i = (int)il2c_mv24_011e0744_s00526e70(v_l184_31, v_l176, v_l180_20);
+                v_l188 = v_l16_i;
+                for (; (unsigned int)v_l188 < (unsigned int)*(int*)((char*)this + 4); v_l188 = v_l188 + 24) {
+                }
+            }
         }
-        mpEnd = mpBegin + n;
+        *(int*)((char*)this + 4) = (int)(v_l8 * 24 + *(int*)(char*)this);
     }
-    return *this;
+    return *(VectorElem18*)this;
 }
+#pragma optimize("", on)
 
 // @ 0x00527110
 void BrushHitDeque::DoPopFront()
@@ -1453,48 +1563,83 @@ Elem40_s0052_7a70::Elem40_s0052_7a70(const Elem40_s0052_7a70& x)
 {
 }
 
+#pragma pack(push, 1)
+struct Frame_s00529d30 {
+    float v_l40;
+    float v_l36;
+    float v_l32;
+    float v_l28;
+    float v_l24;
+    float v_l20;
+    float v_l16;
+    float v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+template<class T> __forceinline T il2c_k_s00529d30(T v) { return v; }
+
 // @ 0x00529d30
 extern "C" float* RGBtoHSV(float* out, float r, float g, float b) throw(...)
 {
-    int which;
-    float mx;
-    float d;
-    if (r <= g) {
-        if (g <= b) {
-            which = 2; mx = b; d = b - r;
+    Frame_s00529d30 fb;
+    fb.v_l12 = (float)(*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2)) - (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)));
+    fb.v_l24 = (float)(*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)) - (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2)));
+    fb.v_l16 = (float)(*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2)) - (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2)));
+    if (*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2)) > (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2))) {
+        if (*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2)) > (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2))) {
+            fb.v_l8 = 2;
+            fb.v_l20 = *(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2));
+            fb.v_l28 = (float)(*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2)) - (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)));
         } else {
-            which = 1; mx = g;
-            float t = g - b;
-            if (r < b) t = g - r;
-            d = t;
+            fb.v_l8 = 0;
+            fb.v_l20 = *(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2));
+            if (*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)) > (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2))) {
+                fb.v_l36 = (float)(*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2)) - (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2)));
+            } else {
+                fb.v_l36 = (float)fb.v_l12;
+            }
+            fb.v_l28 = (float)fb.v_l36;
         }
-    } else if (b <= r) {
-        which = 0; mx = r;
-        float t = r - g;
-        if (b < g) t = r - b;
-        d = t;
     } else {
-        which = 2; mx = b; d = b - g;
-    }
-    if (d <= 1.5258789e-05f) {
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        out[2] = mx;
-    } else {
-        float s = 60.0f / d;
-        if (which == 2)
-            s = s * (r - g) + 240.0f;
-        else if (which == 1)
-            s = s * (b - r) + 120.0f;
-        else {
-            s = s * (g - b);
-            if (g < b) s = s + 360.0f;
+        if (*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)) > (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2))) {
+            fb.v_l8 = 1;
+            fb.v_l20 = *(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2));
+            if (*(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2)) > (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2))) {
+                fb.v_l40 = (float)(*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)) - (float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(0) << 2)));
+            } else {
+                fb.v_l40 = (float)fb.v_l24;
+            }
+            fb.v_l28 = (float)fb.v_l40;
+        } else {
+            fb.v_l8 = 2;
+            fb.v_l20 = *(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2));
+            fb.v_l28 = (float)fb.v_l16;
         }
-        out[0] = s;
-        out[1] = d / mx;
-        out[2] = mx;
     }
-    return out;
+    if ((float)fb.v_l28 > (float)(1.5258789e-5f)) {
+        fb.v_l32 = (float)((float)(60.0f) / fb.v_l28);
+        if (fb.v_l8 == 2) {
+            fb.v_l32 = (float)((float)((float)fb.v_l32 * fb.v_l12) + (float)(240.0f));
+        } else {
+            if (fb.v_l8 == 1) {
+                fb.v_l32 = (float)((float)((float)fb.v_l32 * fb.v_l16) + (float)(120.0f));
+            } else {
+                fb.v_l32 = (float)((float)fb.v_l32 * fb.v_l24);
+                if ((float)*(float*)((char*)(int)&r + (il2c_k_s00529d30(1) << 2)) < *(float*)((char*)(int)&r + (il2c_k_s00529d30(2) << 2))) {
+                    fb.v_l32 = (float)((float)fb.v_l32 + (float)(360.0f));
+                }
+            }
+        }
+        *(float*)(char*)out = (float)fb.v_l32;
+        *(float*)((char*)out + 4) = (float)((float)fb.v_l28 / fb.v_l20);
+        *(float*)((char*)out + 8) = (float)fb.v_l20;
+        return out;
+    } else {
+        *(float*)(char*)out = (float)(0.0f);
+        *(float*)((char*)out + 4) = (float)(0.0f);
+        *(float*)((char*)out + 8) = (float)fb.v_l20;
+        return out;
+    }
 }
 
 // @ 0x0052a030

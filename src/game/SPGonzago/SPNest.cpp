@@ -2171,26 +2171,134 @@ bool SP::cNest_s00c6_a550::CanSpawn()
 }
 }  // namespace SP
 
+struct il2c_vc0_s00c6aab0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00c6aab0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22(int, int);
+};
+struct il2c_vc2_s00c6aab0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc3_s00c6aab0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc4_s00c6aab0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15(int);
+};
+extern "C" int __cdecl FUN_00b3d350(...);
+struct C_00b815a0_s00c6aab0 { int FUN_00b815a0(unsigned int, unsigned int); };
 // @ 0x00c6aab0
 namespace SP {
 void SP::cNest_s00c6_a550::MoveNest(const Vec3& pos)
 {
-    ISpatial* sp = Spatial();
-    const Vec3* cur = sp->GetPosition();
-    if (cur->x == pos.x && cur->y == pos.y && cur->z == pos.z)
-        return;
-    if (mpFootprint12c) {
-        if (SP::PlanetModel() && *(void**)((char*)SP::PlanetModel() + 0x24)) {
-            void* pm = *(void**)((char*)SP::PlanetModel() + 0x24);
-            ((void(__thiscall*)(void*, void*, int))((void**)*(void***)pm)[0x58 / 4])(pm, mpFootprint12c, 0);
-            mpFootprint12c = 0;
+    float t1014;
+    float t1016;
+    float t1018;
+    int t1020;
+    int t1029;
+    int t1031;
+    int t1038;
+    int v_l28[3];
+    int t1043;
+    int t1054;
+    int t1057;
+    int v_l16[4];
+    int t1067;
+    int t1007 = (int)this + 52;
+    int t1009 = (int)((il2c_vc0_s00c6aab0*)t1007)->s11();
+    if (!(*(float*)(char*)t1009 != *(float*)(char*)&pos)) {
+        if (!(*(float*)((char*)t1009 + 4) != *(float*)((char*)&pos + 4))) {
+            if (*(float*)((char*)t1009 + 8) == *(float*)((char*)&pos + 8)) {
+                return;
+            }
         }
     }
-    Vec3 surfPos;
-    sp->SetPosition(((PlanetModelSurface*)SP::PlanetModel())->DirectionToSurfacePosition(&surfPos, &pos));
-    Quat orient;
-    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((PlanetQuat*)&orient, (const ::Vec3*)sp->GetPosition());
-    sp->SetOrientation(&orient);
+    if (mpFootprint12c != 0) {
+        if ((int)FUN_00b3d350() != 0) {
+            if (*(int*)((char*)FUN_00b3d350() + 36) != 0) {
+                int t1026 = (int)FUN_00b3d350();
+                ((il2c_vc1_s00c6aab0*)*(int*)((char*)t1026 + 36))->s22(*(int*)&mpFootprint12c, 0);
+                mpFootprint12c = 0;
+            }
+        }
+    }
+    ((il2c_vc2_s00c6aab0*)t1007)->s14((int)((C_00b815a0_s00c6aab0*)FUN_00b3d350())->FUN_00b815a0((unsigned int)&v_l28, (unsigned int)&pos));
+    ((cPlanetModel_s00b7_ea80*)FUN_00b3d350())->BuildSurfaceOrientation((PlanetQuat*)&v_l16, (const ::Vec3*)((il2c_vc3_s00c6aab0*)t1007)->s11());
+    ((il2c_vc4_s00c6aab0*)t1007)->s15((int)&v_l16);
     mbShowPlacement = 1;
 }
 }  // namespace SP
@@ -2392,27 +2500,58 @@ extern "C" void __cdecl FUN_00c6ae30(void* obj) throw(...)
 }
 }  // namespace SP
 
-// @ 0x00c6ae70
 namespace SP {
+struct il2c_vc0_s00c6ae70 {
+    virtual void s0();
+};
+struct il2c_vc1_s00c6ae70 {
+    virtual void s0();
+    virtual void s1();
+};
+
+
+// @ 0x00c6ae70
 void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl* pred)(void*))
 {
-    while (first != last) {
-        if (!pred(*first)) {
-            void* src = *first;
-            void* dst = *out;
-            if (src != dst) {
-                if (src)
-                    (*(void(__thiscall**)(void*))(*(char**)src))(src);
-                *out = src;
-                if (dst)
-                    (*(void(__thiscall**)(void*))(*(char**)dst + 4))(dst);
+    int& a4 = *(int*)&first;
+    int& a8 = *(int*)&last;
+    int& a12 = *(int*)&out;
+    int a16 = (int)pred;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1021;
+    int t1027;
+    if (a4 != (int)(a8)) {
+        do {
+            t1006 = (int)(*(int*)((char*)(a4)));
+            t1008 = (int)((int (__cdecl*)(unsigned int))((int)(a16)))((unsigned int)(t1006));
+            if ((unsigned char)(t1008) == (unsigned char)0) {
+                t1011 = (int)(*(int*)((char*)(a4)));
+                t1012 = (int)(*(int*)((char*)(a12)));
+                if (t1011 != t1012) {
+                    if (t1011 != (int)0) {
+                        t1015 = (int)(t1011);
+                        ((il2c_vc0_s00c6ae70*)(t1015))->s0();
+                    }
+                    *(int*)((char*)(a12)) = (int)(t1011);
+                    if (t1012 != (int)0) {
+                        t1021 = (int)(t1012);
+                        ((il2c_vc1_s00c6ae70*)(t1021))->s1();
+                    }
+                }
+                a12 = (int)(a12 + (int)4);
             }
-            ++out;
-        }
-        ++first;
+            a4 = (int)(a4 + (int)4);
+        } while (a4 != (int)(a8));
+        t1027 = (int)(a12);
+        return (void**)t1027;
     }
-    return out;
+    return (void**)a12;
 }
+
 }  // namespace SP
 
 // @ 0x00c6af40

@@ -1896,34 +1896,36 @@ struct R_s00ffc7f0 {
     static float __cdecl FUN_010434e0(...);
 };
 extern "C" unsigned char g_016dba18[];
-struct C_00c772c0_s00ffc7f0 { int FUN_00c772c0(unsigned int); };
 struct C_00f67d90_s00ffc7f0 { int FUN_00f67d90(); };
 struct C_0104be30_s00ffc7f0 { float FUN_0104be30(); };
 // @ 0x00ffc7f0
 __declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::ScaledTravelTime(void* param)
 {
-    if (mHandler == 0) {
-        CalcMaxTravelDistance();
-        if (mHandler == 0)
-            return 0.0f;
+    int t1003 = *(int*)&mHandler;
+    if (t1003 == 0) {
+        ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->CalcMaxTravelDistance();
+        t1003 = *(int*)&mHandler;
+        if (t1003 == 0) {
+            return (float)((float)0);
+        }
     }
-    float t = ((SP::cSPSpaceToolData*)mHandler)->GetMaxRange();
-
-    TerrainSphere* sphere = (TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-    if (!((cHashTableD*)sphere)->Contains(0x61f1454)) {
-        void* info = SP::StarManager();
-        float d    = FUN_010434e0(param, &g_vecA);
-        if (d < *(float*)((char*)info + 0x1d0)) {
-            void* info2 = SP::StarManager();
-            float a     = *(float*)((char*)info2 + 0x1c8);
-            if (a < t) {
-                float r = FUN_00b0f060(*(float*)((char*)info + 0x1cc),
-                                       *(float*)((char*)info + 0x1d0), d);
-                return r * (t - a) + a;
+    float t5 = (float)((C_0104be30_s00ffc7f0*)t1003)->FUN_0104be30();
+    bool bHasTool = ((cHashTableD*)((int)((C_00f67d90_s00ffc7f0*)((int)SP::NounManager()))->FUN_00f67d90()))->Contains(102700116);
+    if (!bHasTool) {
+        int t1020;
+        int t1028 = (int)SP::StarManager() + 460;
+        float t12 = (float)FUN_010434e0((void*)(*(int*)&(*(float*)&param)), (void*)g_016dba18);
+        *(float*)&((*(float*)&param)) = (float)t12;
+        if (*(float*)((char*)t1028 + 4) > t12) {
+            t1020 = (int)SP::StarManager();
+            float t1033 = *(float*)((char*)t1020 + 456);
+            if ((float)t5 > t1033) {
+                float t18 = (float)FUN_00b0f060((float)(*(float*)t1028), (float)(*(float*)((char*)t1028 + 4)), (float)((float)((*(float*)&param))));
+                return (float)(((float)t1033 + (((float)t5 - (float)t1033) * t18)));
             }
         }
     }
-    return t;
+    return (float)(float)t5;
 }
 
 // @ 0x00ffc8d0
@@ -2363,27 +2365,65 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd710(int nUid, void* p
     }
 }
 
+struct il2c_vc0_s00ffd830 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_gm1_s00ffd830 { int m(); };
+typedef int (il2c_gm1_s00ffd830::*il2c_gp1_s00ffd830)();
+struct il2c_vc2_s00ffd830 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s00ffd830 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
 // @ 0x00ffd830
 void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd830(void* pPlanet)
 {
-    tPlanet* pNew = (tPlanet*)pPlanet;
-
-    if (pNew != 0) {
-        cSPGameDataUFO* pData = (cSPGameDataUFO*)mpGameDataUFO;
-        int32_t nEmpire = ((int32_t(__thiscall*)(void*))VFN(pData, 0x4c))(pData);
-        if (pNew->mn74c == nEmpire && pNew->mf748 >= g_13ec4d0)
-            return;
-    }
-
-    mpDc = (tUFOPlanet_s00ffd710*)pNew;
-
-    if (mpD4 != 0 && mpDc != 0) {
-        if (mpD4 != 0) {
-            void* pO = mpD4->Cast(0x436f315);
-            if (pO != 0 && (void*)((cCreatureLike_s00bc_e5c0*)pO)->GetCommunity() == mpDc)
+    int t1010;
+    if ((int)pPlanet != 0) {
+        int t1009 = *(int*)((char*)pPlanet + 1868);
+        t1010 = (int)((il2c_vc0_s00ffd830*)(*(int*)&mpGameDataUFO))->s19();
+        if (t1009 == t1010) {
+            if (!((float)(100.0f) > *(float*)((char*)pPlanet + 1864))) {
                 return;
+            }
         }
-        FUN_00ffd710(0, 0);
+    }
+    int t1014 = *(int*)((char*)this + 220);
+    if ((int)pPlanet != t1014) {
+        if ((int)pPlanet != 0) {
+            t1010 = (int)(((il2c_gm1_s00ffd830*)pPlanet)->*(*(il2c_gp1_s00ffd830*)&(*(int*)*(int*)(char*)pPlanet)))();
+        }
+        *(int*)((char*)this + 220) = (int)pPlanet;
+        if (t1014 != 0) {
+            t1010 = (int)((il2c_vc2_s00ffd830*)t1014)->s1();
+        }
+    }
+    if (*(int*)((char*)this + 212) != 0) {
+        if (*(int*)((char*)this + 220) != 0) {
+            int t1025 = *(volatile int*)((char*)this + 212);
+            if (t1025 != 0) {
+                int t1028 = (int)((il2c_vc3_s00ffd830*)t1025)->s23(70710037);
+                if (t1028 != 0) {
+                    int t1031 = *(int*)((char*)this + 220);
+                    t1010 = (int)((cCreatureLike_s00bc_e5c0*)t1028)->GetCommunity();
+                    if (t1010 == t1031) {
+                        return;
+                    }
+                }
+            }
+            ((cSPSimulatorPlayerUFO_s00ff_d220*)this)->FUN_00ffd710(0, 0);
+        }
     }
 }
 
@@ -3816,18 +3856,178 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
     ((Telemetry*)telemetry)->mpValues->mValue = taken;
 }
 
+struct il2c_vc0_s01000520 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s01000520 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc2_s01000520 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual float s28();
+};
+struct il2c_vc3_s01000520 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual float s29();
+};
+struct il2c_vc4_s01000520 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int, int);
+};
+
+extern "C" unsigned char g_01495170[];
+#define STANDIN_ONLY
+#define STANDIN_PLANET_MOVE_DONE
+#include "SPGonzago/StandInCallees.h"
+struct cAppModeSpace_s00fd_bd60 { void StopEditorPlay(); };             // 0x00fdc490, SPGonzago/SPAppModeSpace.cpp
+extern "C" int __fastcall FUN_00ad79d0(char* self, int edx_unused, int a4, int a8);
+struct C_00ad7ad0 { void FUN_00ad7ad0(); };                              // 0x00ad7ad0, SPGonzago/SPEmpireGrowthSim.cpp
 // @ 0x01000520
-void cSPSimulatorPlayerUFO_OnPlanetMoveDone(void* self)
+extern "C" void __fastcall FUN_01000520(char* self, int)
 {
-    (void)self;
-    void* planet = SP_GetActivePlanet();
-    void* rec = SP_GetActivePlanetRecord();
-    if (planet != 0 && rec != 0) {
-        AppModeSpace();
-        void* sg = SP_SpaceGameGet();
-        (void)sg;
+    int t1005;
+    int t1009;
+    int t1013;
+    int t1024;
+    int t1028;
+    int t1032;
+    int t1038;
+    float t1041;
+    int v_l76[3];
+    float t1042;
+    float t1043;
+    int t1047;
+    float t1050;
+    int v_l64[4];
+    float t1051;
+    float t1052;
+    float t1053;
+    int t1054;
+    int t1055;
+    int t1056;
+    int v_l48[12];
+    float t16;
+    float t18;
+    int t1072;
+    int t1083;
+    int t1087;
+    t1005 = (int)SP_GetActivePlanet();
+    t1009 = (int)SP_GetActivePlanetRecord();
+    if (t1005 != 0) {
+        if (t1009 != 0) {
+            ((cAppModeSpace_s00fd_bd60*)AppModeSpace())->StopEditorPlay();
+            ((cSPSimulatorPlayerUFO_s00fffdd0*)self)->AutoAddSpiceToCargo((void*)t1005);
+            if ((int)((SimGame*)SpaceGameGet())->f4c00() == 0) {
+                if ((unsigned char)(int)((n00bb9950::cPlanetRecord_s00bb9950*)t1009)->NeedsBioProtect() != (unsigned char)0) {
+                    t1038 = (int)((il2c_vc0_s01000520*)t1005)->s11();
+                    t1041 = *(float*)(char*)t1038;
+                    il2c_vc1_s01000520* __restrict rq1 = (il2c_vc1_s01000520*)t1005;
+                    *(float*)&v_l76[0] = t1041;
+                    *(float*)&v_l76[1] = *(float*)((char*)t1038 + 4);
+                    *(float*)&v_l76[2] = *(float*)((char*)t1038 + 8);
+                    t1047 = (int)rq1->s12();
+                    *(float*)&v_l64[0] = *(float*)(char*)t1047;
+                    *(float*)&v_l64[1] = *(float*)((char*)t1047 + 4);
+                    *(float*)&v_l64[2] = *(float*)((char*)t1047 + 8);
+                    *(float*)&v_l64[3] = *(float*)((char*)t1047 + 12);
+                    ((void (__thiscall*)(void*, int, int))&FUN_00ad79d0)(&v_l48, (int)&v_l76, (int)&v_l64);
+                    t16 = (float)((il2c_vc2_s01000520*)t1005)->s28();
+                    il2c_vc3_s01000520* __restrict rq2 = (il2c_vc3_s01000520*)t1005;
+                    *(float*)&v_l48[8] = t16;
+                    t18 = (float)rq2->s29();
+                    *(float*)&v_l48[7] = t18;
+                    ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(1602519891, (int)&v_l48, 0);
+                    FUN_01041c50((int)g_01495170, (void*)95537301, 0);
+                    ((C_00ad7ad0*)(int)&v_l48)->FUN_00ad7ad0();
+                }
+            }
+        }
     }
-    SP::MessageServer();
+    ((il2c_vc4_s01000520*)(int)SP::MessageServer())->s6(76600361, 0, 0, 0);
+    return;
 }
 
 // @ 0x01000dc0
@@ -4858,48 +5058,86 @@ void CReg_s01001700::FUN_01001700(u32_s01001700 key, u8_s01001700 flag)
     }
 }
 
+extern "C" void __cdecl FUN_018ebadc(...);
+struct il2c_vc0_s010019a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual float s22();
+};
+struct il2c_vc1_s010019a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual float s22();
+};
+struct C_00b21340_s010019a0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00c31a00_s010019a0 { void FUN_00c31a00(unsigned int); };
+extern "C" int __cdecl FUN_01002bd0(...);
+struct C_01030b70_s010019a0 { int FUN_01030b70(unsigned int, unsigned int); };
+struct il2c_m1_010019a0 {
+    __forceinline void f_s010019a0(int t1073, int& v_l12, float& v_l4, float& v_l8) {
+        int t1081;
+        float t1082;
+        float t28;
+        float t29;
+        v_l4 = *(float*)((char*)(t1073) + 1344);
+        t28 = (float)((il2c_vc1_s010019a0*)((int)this))->s22();
+        t29 = t28 - v_l4;
+        v_l4 = t29;
+        t1082 = *(((*(float*)&v_l12) > t29) ? (float*)((int)&v_l4) : (float*)((int)&v_l12));
+        v_l8 = t1082;
+        ((SP::cCombatant*)((int)this))->PartialRepair(v_l8);
+    }
+};
 // @ 0x010019a0
 void CReg_s01001700::FUN_010019a0()
 {
-    void* a = SELF_s01001700(SP::GetActivePlanet())->FUN_00c71e30();
-    float tmp = 0.0f;
-    int n = (int)(size_t)SELF_s01001700(SP::GetSpaceEconomyTuning())->FUN_01030b70(a, &tmp);
-    if (!(tmp > g_01485378))
-        return;
-
-    SELF_s01001700(SP::GetPlayerEmpire())->FUN_00c31a00(-n);
-
-    u8_s01001700* ed = (u8_s01001700*)mp40;
-    u8_s01001700* sub = ed + 0x508;
-    float base = *(float*)(ed + 0x540);
-    float cur = VFRet0_s01001700(sub, 0x58);
-    float v = cur - base;
-    float lo = (v > tmp) ? tmp : v;
-    SELF_s01001700(sub)->FUN_00bfd1a0(lo);
-
-    float dv = tmp - v;
-    void* obj = SELF_s01001700(SpaceGameGet())->FUN_01005180(0xc);
-    SELF_s01001700(obj)->FUN_007eb820(8);
-    SELF_s01001700(*(void**)((u8_s01001700*)obj + 0xc))->FUN_00c389f0(dv);
-
-    if (tmp > g_01485378) {
-        void* vec = SELF_s01001700(SP::NounManager())->FUN_00b21340(
-            (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ad48b0,
-            (void*)0x00b1e500, (void*)0x018ebadc);
-        void** pBeg = (void**)((u8_s01001700*)vec + 4);
-        void** pEnd = (void**)((u8_s01001700*)vec + 4);
-        int cnt = (int)(((u8_s01001700*)*(void**)((u8_s01001700*)vec + 8) - (u8_s01001700*)*pEnd) >> 2);
-        (void)cnt;
-        for (int i = 0; i < cnt; ++i) {
-            void* en = *(void**)((u8_s01001700*)(*pBeg) + i * 4);
-            if (*(u32_s01001700*)((u8_s01001700*)en + 0x714) != 3)
-                continue;
-            u8_s01001700* esub = (u8_s01001700*)en + 0x508;
-            float b2 = *(float*)((u8_s01001700*)en + 0x540);
-            float c2 = VFRet0_s01001700(esub, 0x58);
-            float d2 = c2 - b2;
-            float pick = (d2 > cur) ? cur : d2;
-            SELF_s01001700(esub)->FUN_00bfd1a0(pick);
+    int v_l12;
+    int t1038;
+    float v_l4;
+    int t1003 = (int)this;
+    int t1008 = (int)((CPlanet*)((int)SP::GetActivePlanet()))->FUN_00c71e30();
+    int t1013 = (int)&v_l12;
+    *(float*)&(v_l12) = (float)0;
+    int t1022 = ((int)((C_01030b70_s010019a0*)((int)((int (__thiscall*)(void*))&SP::GetSpaceEconomyTuning)((void*)t1013)))->FUN_01030b70(t1008, t1013));
+    if ((*(float*)&v_l12) > 0.0f) {
+        int t1027 = (int)SP::GetPlayerEmpire();
+        ((C_00c31a00_s010019a0*)t1027)->FUN_00c31a00((unsigned int)-t1022);
+        int t1031 = *(int*)&mp40;
+        float v_l8 = *(float*)((char*)t1031 + 1344);
+        float t10 = ((float)((il2c_vc0_s010019a0*)((t1031 + 1288)))->s22()) - v_l8;
+        v_l8 = t10;
+        v_l8 = *(((*(float*)&v_l12) > t10) ? (float*)&v_l8 : (float*)&v_l12);
+        ((SP::cCombatant*)((*(int*)&mp40) + 1288))->PartialRepair(v_l8);
+        *(float*)&(v_l12) = ((*(float*)&v_l12) - v_l8);
+        int t1051 = (int)((SP::cSPSimulatorSpaceGame*)((int)SpaceGameGet()))->f5180(12);
+        ((SP::cTelemetryItem*)t1051)->SetDataSize(8);
+        int t1059 = *(int*)((char*)t1051 + 12);
+        *(float*)((char*)t1059 + 28) = v_l8;
+        if ((*(float*)&v_l12) > 0.0f) {
+            int t1065 = ((int)SP::NounManager());
+            int t1066 = (int)((C_00b21340_s010019a0*)t1065)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00ad48b0, (unsigned int)&FUN_00b1e500, (unsigned int)&FUN_018ebadc);
+            int t1071 = t1066 + 4;
+            int t1070 = *(int*)t1071;
+            if (t1070 != *(int*)((char*)t1071 + 4)) {
+                do {
+                    int t1073 = *(int*)t1070;
+                    if (*(int*)((char*)t1073 + 1812) == 3) {
+                        ((il2c_m1_010019a0*)((int)(t1073 + 1288)))->f_s010019a0(t1073, v_l12, v_l4, v_l8);
+                        float t1088 = (*(float*)&v_l12) - v_l8;
+                        *(float*)&(v_l12) = t1088;
+                        if ((float)0 >= t1088) {
+                            break;
+                        }
+                    }
+                    t1070 = t1070 + 4;
+                } while (t1070 != *(int*)((char*)t1071 + 4));
+            }
         }
     }
 }

@@ -102,17 +102,20 @@ void* EA::Audio::Eapd::metro_new(float f)
     if (x) {
         *(int*)(x + 0x30) = 0;
         *(void**)(x + 0x28) = EA::Audio::Eapd::clock_new(x, (void*)EA::Audio::Eapd::metro_tick);
-        ::EA::Audio::Eapd::t_symbol sym;
-        ::EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&sym, "bang");
-        EA::Audio::Eapd::t_object* owner = (EA::Audio::Eapd::t_object *)x;
-        EA::Audio::Eapd::outlet_new(owner, *s);
-        ::EA::Audio::Eapd::t_symbol sym2;
-        ::EA::Audio::Eapd::t_symbol* s2 = EA::Audio::Eapd::gensym(&sym2, "ft1");
-        ::EA::Audio::Eapd::t_symbol* s3 = EA::Audio::Eapd::gensym(&sym, "float");
-        EA::Audio::Eapd::inlet_new(owner, x, *s3, *s2);
+        {
+            ::EA::Audio::Eapd::t_symbol sym;
+            ::EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&sym, "bang");
+            EA::Audio::Eapd::t_object* owner = (EA::Audio::Eapd::t_object *)x;
+            EA::Audio::Eapd::outlet_new(owner, *s);
+            ::EA::Audio::Eapd::t_symbol sym2;
+            ::EA::Audio::Eapd::t_symbol* s2 = EA::Audio::Eapd::gensym(&sym, "ft1");
+            ::EA::Audio::Eapd::t_symbol* s3 = EA::Audio::Eapd::gensym(&sym2, "float");
+            EA::Audio::Eapd::inlet_new(owner, x, *s3, *s2);
+        }
         float t = f;
-        if (1.0f > f)
-            t = 1.0f;
+        float one = 1.0f;
+        if (t < one)
+            t = one;
         if (!EA::Audio::Eapd::clock_ispaused(*(EA::Audio::Eapd::t_clock**)(x + 0x28)))
             *(float*)(x + 0x2c) = t;
     }

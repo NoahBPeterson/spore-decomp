@@ -1,0 +1,1 @@
+../src/game/SPMovie/_at_00fc7f30.cpp  ??0StreamC@@QAE@XZ  00fc7f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

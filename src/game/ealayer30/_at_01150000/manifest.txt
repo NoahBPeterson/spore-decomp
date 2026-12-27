@@ -49,3 +49,4 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_01153a00@@YAIHH@Z  01153a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?SetCoefficients@ResonanceCore@@QAEXMM@Z  011558f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?GetScaleFactorsA@HELPER_CMpegLayer3B_s0115b540@@QAEXHHPAE@Z  0115bfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?ProcessSmoother@@YAHPAVSmoother@@PAUUpdateContext@@I@Z  01150a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

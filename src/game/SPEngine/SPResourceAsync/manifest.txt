@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPResourceAsync.cpp  ?OnRead@AsyncReadRequest@@QAE_NPAVcJob@SP@@@Z  006aee60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  __unwindfunclet$?OnRead@AsyncReadRequest@@QAE_NPAVcJob@SP@@@Z$0  0120e0a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  __unwindfunclet$?RequestComplete@cAsyncResourceManager@SP@@QAEXABVKey@ResourceMan@EA@@PAVResource@45@@Z$0  012144b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae3f0@@YI_NPADHPAXPAPAURequestRef_s006ae3f0@@@Z  006ae3f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

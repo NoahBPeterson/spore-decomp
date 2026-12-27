@@ -547,7 +547,30 @@ public:
     virtual ~cLocaleChangeMessage();
 };
 
-// @ 0x0057ce20 
+// @ 0x0057ce20  (cLocaleChangeMessage's scalar deleting destructor: retail restores only the base vtables)
+extern "C" unsigned char g_013eb918[];
+extern "C" unsigned char g_013ef094[];
+int __fastcall cLocaleChangeMessage_ScalarDelete(char* self, int /*edx*/, int flags)
+{
+    wchar_t* begin = *(wchar_t**)(self + 36);
+    wchar_t* capacity = *(wchar_t**)(self + 44);
+    if ((int)(((char*)capacity - (char*)begin) & ~1) > 2) {
+        if (begin != 0) {
+            operator delete[]((void*)begin);
+        }
+    }
+    cRefObject* target = *(cRefObject**)(self + 16);
+    if (target != 0) {
+        target->Release();
+    }
+    unsigned char deleteSelf = (unsigned char)flags & 1;
+    *(int*)(self + 4) = (int)g_013ef094;
+    *(int*)self = (int)g_013eb918;
+    if (deleteSelf != 0) {
+        operator delete[]((void*)self);
+    }
+    return (int)self;
+}
 
 } // namespace SP
 

@@ -542,19 +542,25 @@ int SpriteList::SetColors(const float *colors, int n)
 // @ 0x00917e10
 int SetupGrad(const float *rect, const float *in, int nIn, float *out, int nOutMax)
 {
-  SpriteList local;
-  local.mf0c = rect[0];
-  local.mf10 = rect[1];
-  local.mf14 = rect[2];
-  local.mf18 = rect[3];
-  float tmp[5];
-  for (int i = 0; i < 5; ++i)
-    tmp[i] = in[i];
-  (void)tmp;
-  local.mCur = (unsigned int *)out;
-  local.mMax = (unsigned int)nOutMax;
-  local.mUsed = 0;
-  return local.SetColors(in, nIn);
+    int v_l68[17];
+    float t1004;
+    float t1005;
+    float t1006;
+    float t1007;
+    int t1009;
+    (*(int*)&v_l68[0]) = (int)((int)out);
+    t1004 = (float)(*(float*)((char*)((int)rect)));
+    (*(float*)&v_l68[3]) = (float)(t1004);
+    t1005 = (float)(*(float*)((char*)((int)rect) + 4));
+    (*(float*)&v_l68[4]) = (float)(t1005);
+    t1006 = (float)(*(float*)((char*)((int)rect) + 8));
+    (*(float*)&v_l68[5]) = (float)(t1006);
+    t1007 = (float)(*(float*)((char*)((int)rect) + 12));
+    (*(int*)&v_l68[2]) = (int)((int)nOutMax);
+    t1009 = (int)((int)&v_l68);
+    (*(int*)&v_l68[1]) = (int)((int)0);
+    (*(float*)&v_l68[6]) = (float)(t1007);
+    return ((SpriteList*)(t1009))->SetColors((const float*)in, (int)nIn);
 }
 
 // @ 0x00917e70  hue -> channel byte (t in [0,6))
