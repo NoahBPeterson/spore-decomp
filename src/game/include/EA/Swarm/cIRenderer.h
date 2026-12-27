@@ -83,6 +83,7 @@ class cIRenderer {
     unsigned char mBuffer;                                       // 0x00b relaid
     short mLayer;                                                // 0x00c relaid
     float mSortOffset;                                           // 0x010 relaid
+    int mPad014;                                                 // 0x014 (alignment of mResourceID2)
     unsigned __int64 mResourceID2;                               // 0x018 relaid
   };
   // sizeof(cDrawInfo) expected 0x20 (unverified)
