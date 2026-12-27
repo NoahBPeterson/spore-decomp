@@ -772,6 +772,7 @@ struct TextEditRect : public EA::RectT<float> {
         mRight = r;
         mBottom = b;
     }
+    float Width() const { return mRight - mLeft; }
     float Height() const { return mBottom - mTop; }
 };
 
@@ -3705,15 +3706,13 @@ void EA::UTFWinControls::TextEditIface::ScrollToCursorImpl()
 {
     if (mDirtyFlags & 5)
         Owner()->RecalculateCursorPosition();
-    Point2 pt;
-    pt.x = mScrollX;
-    pt.y = mScrollY;
-    pt.x = MinVal(pt.x, mTextExtentX - (mVisibleArea.mRight - mVisibleArea.mLeft));
-    pt.x = MaxVal(pt.x, mCaretRect.mRight - (mVisibleArea.mRight - mVisibleArea.mLeft));
+    Point2 pt = reinterpret_cast<const Point2&>(mScrollX);
+    pt.x = MinVal(pt.x, mTextExtentX - Owner()->mVisibleArea.Width());
+    pt.x = MaxVal(pt.x, mCaretRect.mRight - Owner()->mVisibleArea.Width());
     pt.x = MinVal(pt.x, mCaretRect.mLeft);
     pt.x = MaxVal(pt.x, 0.0f);
-    pt.y = MinVal(pt.y, mTextExtentY - (mVisibleArea.mBottom - mVisibleArea.mTop));
-    pt.y = MaxVal(pt.y, mCaretRect.mBottom - (mVisibleArea.mBottom - mVisibleArea.mTop));
+    pt.y = MinVal(pt.y, mTextExtentY - Owner()->mVisibleArea.Height());
+    pt.y = MaxVal(pt.y, mCaretRect.mBottom - Owner()->mVisibleArea.Height());
     pt.y = MinVal(pt.y, mCaretRect.mTop);
     pt.y = MaxVal(pt.y, 0.0f);
     if (pt.x != mScrollX || pt.y != mScrollY)

@@ -1204,7 +1204,7 @@ class hkTransform_s005d_36e0 { public: float rot[12]; float trans[4]; };
 class hkReferencedObject_s005d_36e0 { public:
   virtual void deleteThis(int);
   uint16_t memSizeAndFlags;  // +4
-  uint16_t referenceCount;   // +6
+  short referenceCount;      // +6
   void removeReference() {
     if (memSizeAndFlags != 0) {
       referenceCount--;
@@ -1266,16 +1266,19 @@ struct Tuning { uint32_t pad[7]; float f1c; };
 struct VNodeBase { VNodeBase* right; VNodeBase* left; VNodeBase* parent; uint32_t color; };
 struct VNode : VNodeBase { cSPEditorBlock* key; hkRigidBody_s005d_36e0* body; uint32_t pad[3]; };
 struct VInfo { hkRigidBody_s005d_36e0* body; uint32_t a, b, c; };
-struct VIter_s005d_36e0 {
-  VNodeBase* node;
-  VIter_s005d_36e0() {}
-  VIter_s005d_36e0(const VIter_s005d_36e0& o) : node(o.node) {}
+struct EntryIter {
+  VNodeBase* p;
+  EntryIter(const EntryIter& other) : p(other.p) {}
 };
-struct VMap_s005d_36e0 {
+struct EntryMap {
+  __declspec(noalias) EntryIter Find(const unsigned& key);
+};
+
+struct VMap_s005d_36e0 : EntryMap {
   uint32_t cmp;
   VNodeBase anchor;  // +4 (this+0xd0 in the spine)
   uint32_t size, alloc;
-  VIter_s005d_36e0 find(cSPEditorBlock* const& key);       // @ 0x00e5c780
+  inline VInfo* Index(const unsigned& key);
   VInfo* subscript(cSPEditorBlock* const& key);  // @ 0x00632e90
 };
 void* RBTreeIncrement(void* n);  // @ 0x00921580
@@ -1358,7 +1361,7 @@ struct cSPEditorSpine {
     lastHandle->Init(lastBlock, V, M.m);
   }
 
-  bool FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f);
+  bool BeginMoveBlock(cSPEditorBlock** pBlock, cSPVector3 origin, cSPVector3 dir);
   void FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk);
   void FUN_005d36e0(struct cEditorCtx* ctx, cSPEditorBlock* sceneWorld, uint32_t n);
   void CreateWallBoxAndAddToWorld(const float* halfExt, const float* pos, hkWorld_s010a07c0* w);  // @ 0x005cdbf0
@@ -4350,11 +4353,11 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
 }
 
 // @ 0x005d43d0
-bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f)
+bool cSPEditorSpine::BeginMoveBlock(cSPEditorBlock** pBlock, cSPVector3 origin, cSPVector3 dir)
 {
-  cSPEditorBlock* key = *pBlock;
-  if (vertebrae.find(key).node != &vertebrae.anchor) {
-    VInfo* info = vertebrae.subscript(key);
+  unsigned key = (unsigned)*pBlock;
+  if (vertebrae.Find(key).p != &vertebrae.anchor) {
+    VInfo* info = vertebrae.Index(key);
     if (info) {
       if (!simulating) {
         FUN_005d1530();
@@ -4363,21 +4366,28 @@ bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, flo
       for (VNodeBase* n = vertebrae.anchor.left; n != &vertebrae.anchor; n = (VNodeBase*)RBTreeIncrement(n))
         ((VNode*)n)->body->setMotionType(1, 1, 0);
       FUN_005d25c0(*pBlock);
-      float den = (f + e) * 0.0f + d;
+      // where the mouse ray meets the plane x = 0
+      const cSPVector3 normal(1.0f, 0.0f, 0.0f);
+      cSPVector3 step(dir);
+      cSPVector3 point(origin);
+      float den = step.x * normal.x + step.y * normal.y + step.z * normal.z;
       if (den != 0.0f) {
-        float t = -(((c + b) * 0.0f + a) / den);
+        float t = -((point.x * normal.x + point.y * normal.y + point.z * normal.z) / den);
         if (t >= 0.0f) {
-          float x = a + d * t;
-          float y = b + e * t;
-          float z = c + f * t;
-          __declspec(align(16)) hkVector4 mouse;
-          mouse.x = x; mouse.y = y; mouse.z = z; mouse.w = 0.0f;
-          hkRigidMotion_s005d_36e0* m = info->body->motion;
-          __declspec(align(16)) hkVector4 local;
-          local.x = x - m->pos[0];
-          local.y = y - m->pos[1];
-          local.z = z - m->pos[2];
-          local.w = -m->pos[3];
+          step.x *= t;
+          step.y *= t;
+          step.z *= t;
+          point.x += step.x;
+          point.y += step.y;
+          point.z += step.z;
+          hkAlignedVector4 local, mouse;
+          mouse.set(point.x, point.y, point.z, 0.0f);
+          CopyVector(local, mouse);
+          const float* pos = info->body->motion->pos;
+          local.x -= pos[0];
+          local.y -= pos[1];
+          local.z -= pos[2];
+          local.w -= pos[3];
           local.x = 0.0f;
           mouse.x = 0.0f;
           if (spring) {
@@ -5113,6 +5123,10 @@ Value& Map::operator[](const unsigned& key)
     return it->second;
 }
 }  // namespace port_00632e90
+inline VInfo* VMap_s005d_36e0::Index(const unsigned& key)
+{
+  return reinterpret_cast<VInfo*>(&(*reinterpret_cast<port_00632e90::Map*>(this))[key]);
+}
 namespace SPB {
 inline VInfo* VMap::Index(const unsigned& k)
 {
