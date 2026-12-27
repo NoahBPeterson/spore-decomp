@@ -9,6 +9,7 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cViewer.h"
+#include "cSPVector2.h"
 #include "SP/cRenderTargetRectID.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/graphics/Raster.h"
@@ -284,6 +285,7 @@ struct BigVec {
     void Insert(BigRec3c* position, BigRec3c* value);  // 0x0076edf0
 };
 
+struct FlagHolder { uint8_t IsSet(); };   // 0x007ae960
 struct PageVec {
     PageInfo* mBegin;
     PageInfo* mEnd;
@@ -358,6 +360,13 @@ struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool mInitialized;            // +0x10
     int32_t mDefaultResolution;   // +0x14
     PageVec mTexturePages;        // +0x18
+
+    PageVec& GetPages() { return mTexturePages; }
+    uint16_t GetPageWidth(uint16_t i) { return (uint16_t)mTexturePages[i].mA; }
+    uint16_t GetPageHeight(uint16_t i) { return (uint16_t)mTexturePages[i].mB; }
+    uint16_t GetPageType(uint16_t i) { return (uint16_t)mTexturePages[i].mC; }
+    uint16_t GetPageRefCount(uint16_t i) { return (uint16_t)mTexturePages[i].mRefCount; }
+    uint8_t IsPageUsed(uint16_t i) { return ((FlagHolder*)&mTexturePages[i])->IsSet(); }
 
     bool ReleasePage(int index, void* arg);                                  // 0x0076d9e0
     void* GetTextureHandle(int i, int);                                      // 0x0076db40
@@ -467,19 +476,12 @@ struct MsgSrv {
     virtual void Send(RTTListener_s0076f210* base, int id, int val);  // +0x2c
 };
 
-struct RTTPageRecDump {
-    char pad00[0x28];
-    uint16_t mType; uint16_t mWidth; uint16_t mHeight; uint16_t mAllocs;
-    char pad36[6];
-};
 struct RTTPageHolder {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12(); virtual void s13(); virtual void s14();
     virtual void Release();  // +0x3c
-    RTTPageRecDump* mBegin;  // +0x18
-    RTTPageRecDump* mEnd;    // +0x1c
 };
 
 struct cRTTCheat : cCommandBase {
@@ -490,7 +492,6 @@ struct cRTTCheat : cCommandBase {
     virtual void Execute(cArguments* args);  // 0x0076eb00
 };
 
-struct FlagHolder { unsigned char IsSet() const; };
 int __cdecl RasterFormatSize(int width, int height, int format);  // 0x0076d820
 __declspec(noinline) int __cdecl CopyBigRecRange(BigRec* first, BigRec* last, BigRec* out);  // 0x0076e840
 __declspec(noinline) Rec3c* __cdecl DestroyRecRange(Rec3c* first, Rec3c* last, Rec3c* out);  // 0x0076e320
@@ -845,21 +846,31 @@ void cRTTManager::CaptureJob(int* out)
     ((JobSink_0076dee0*)Renderer_0067dd50())->Post(job->GetId(), 0, &message);
 }
 
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+static inline cSPVector2 operator/(const cSPVector2& v, const float& divisor)
+{
+    const float scale = 1.0f / divisor;
+    return cSPVector2(v.x * scale, v.y * scale);
+}
+
+// The rectangle's corners in texture coordinates: the first pair over the page's width, the second over its height.
 // @ 0x0076e040
 bool cRTTManager::GetScaledRect(int i, int sub, float* a, float* b)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    PageInfo* p = mTexturePages.mBegin + i;
-    int* src = (int*)((char*)p->mData + sub * 0x20);
-    float sx = 1.0f / (float)p->mA;
-    float sy = 1.0f / (float)p->mB;
-    a[0] = sx * (float)src[0];
-    a[1] = sx * (float)src[1];
-    b[0] = sy * (float)src[2];
-    b[1] = sy * (float)src[3];
-    return true;
+    if (i >= 0 && i < mTexturePages.size()) {
+        const PageInfo& page = mTexturePages[i];
+        if (page.mRefCount > 0) {
+            const SpriteRect rect = ((const SpriteSlot*)page.mData)[sub].mRect;
+            const cSPVector2 first = cSPVector2(rect.left, rect.top) / (float)page.mA;
+            a[0] = first.x;
+            a[1] = first.y;
+            const cSPVector2 second = cSPVector2(rect.right, rect.bottom) / (float)page.mB;
+            b[0] = second.x;
+            b[1] = second.y;
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0076e110
@@ -1123,52 +1134,51 @@ cRTTCheat::cRTTCheat(cRTTManager* manager) : mSpec(true)
         "Dump all the render target textures in memory", 0);
 }
 
+inline bool cArgumentSpec::Flag(unsigned int bit) const { return (mFlags >> bit) & 1; }
+
 // @ 0x0076eb00
 void cRTTCheat::Execute(cArguments* args)
 {
     mSpec.Parse(args, mParser);
-    if (mSpec.mFlags & 1) {
-        RTTPageHolder* pages = (RTTPageHolder*)mManager;
-        unsigned count = (unsigned)((pages->mEnd - pages->mBegin) / 0x3c);
-        count = (unsigned short)count;
-        EA::ArgScript::Output(mParser, "%d render target pages allocated:\n", count);
+    if (mSpec.Flag(0)) {
+        EA::ArgScript::Output(mParser, "%d render target pages allocated:\n", (uint16_t)mManager->GetPages().size());
 
+        const int count = (uint16_t)mManager->GetPages().size();
         int total = 0;
         int freed = 0;
-        Raster* r = g_defaultCameraRaster;
-        if (r != 0) {
-            unsigned size = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
-            total = (int)size;
+        Raster* raster = g_defaultCameraRaster;
+        if (raster) {
+            const unsigned size = ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize(0);
+            total = size;
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                "MainColor", 0, (int)r->m_width, (int)r->m_height, (int)r->m_format,
-                1, 1, (size + 0x3ff) >> 10);
+                "MainColor", 0, raster->m_width, raster->m_height, raster->m_format,
+                1, 1, (size + 0x3ff) / 1024);
         }
-        r = g_defaultZBufferRaster;
-        if (r != 0) {
-            unsigned size = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
-            total += (int)size;
-            EA::ArgScript::Output(mParser,
-                " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                "MainDepth", 0, (int)r->m_width, (int)r->m_height, (int)r->m_format,
-                1, 1, (size + 0x3ff) >> 10);
-        }
-        for (int i = 0; i < (int)count; ++i) {
-            RTTPageRecDump* rec = pages->mBegin + i;
-            int size = RasterFormatSize(rec->mWidth, rec->mHeight, rec->mType);
+        raster = g_defaultZBufferRaster;
+        if (raster) {
+            const unsigned size = ((rw::graphics::RasterReceiver*)raster)->D3D9GetMipLevelSize(0);
             total += size;
-            if (rec->mAllocs == 0)
-                freed += size;
-            unsigned char used = ((FlagHolder*)rec)->IsSet();
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                0, i, (int)rec->mWidth, (int)rec->mHeight, (int)rec->mType, (int)rec->mAllocs,
-                (int)used, (size + 0x3ff) >> 10);
+                "MainDepth", 0, raster->m_width, raster->m_height, raster->m_format,
+                1, 1, (size + 0x3ff) / 1024);
+        }
+        for (int i = 0; i < count; ++i) {
+            const int size = RasterFormatSize(mManager->GetPageWidth(i), mManager->GetPageHeight(i), mManager->GetPageType(i));
+            total += size;
+            if (mManager->GetPageRefCount(i) == 0)
+                freed += size;
+            const uint8_t used = mManager->IsPageUsed(i);
+            EA::ArgScript::Output(mParser,
+                " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
+                0, i, mManager->GetPageWidth(i), mManager->GetPageHeight(i), mManager->GetPageType(i),
+                mManager->GetPageRefCount(i), used, (size + 0x3ff) / 1024);
         }
         EA::ArgScript::Output(mParser, "Total RTT pages: %1.1f MB freed: %1.1f MB\n",
-            (double)((float)total * g_kBytesToMB), (double)((float)freed * g_kBytesToMB));
+            total * g_kBytesToMB, freed * g_kBytesToMB);
     }
-    if ((mSpec.mFlags >> 1) & 1)
+    if (mSpec.Flag(1))
         ((RTTPageHolder*)mManager)->Release();
 }
 

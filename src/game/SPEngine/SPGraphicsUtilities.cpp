@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cILayer.h"
 #include "SP/cViewer.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
@@ -158,52 +159,50 @@ cBumpMapTable::cBumpMapTable(float param)
     }
 }
 
+static __forceinline int ToNormalByte(float v) { return SseRoundToInt(v) + 0x80; }
+
 // @ 0x007c2540
-void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcCenterOffset, int srcStride, int width, int height, const float* pTable)
+// Fills a tangent-space normal map (0xffRRGGBB) from a wrapping 8-bit height map: diagonal differences of the
+// neighbouring heights, normalized through a cBumpMapTable (pTable[0] is the z scale, 1/length by squared slope follows).
+void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcHeights, int srcStride, int width, int height, const float* pTable)
 {
-    uint32_t* pDstRow = (uint32_t*)pBuffer;
-    if (height <= 0)
-        return;
-    int prevOffset = srcCenterOffset - srcStride;   // row above the current one
-    int curOffset = srcCenterOffset;
-    for (int row = 0; row < height; row++) {
-        curOffset += srcStride;
-        int above = (row == 0) ? (height - 1) * srcStride + srcCenterOffset : prevOffset;
-        int below = (row < height - 1) ? curOffset : srcCenterOffset;
-        int last = width - 1;
-        int col = 0;
-        int step = 1;
-        int limit = last;
-        if (width > 0) {
-            do {
-                if (col < limit) {
-                    do {
-                        int d1 = pBuffer[above + last + col] - pBuffer[below + col + step];
-                        int d2 = pBuffer[above + col + step] - pBuffer[below + last + col];
-                        int dv = d1 - d2;
-                        int sv = d1 + d2;
-                        float f = pTable[((sv * sv + dv * dv) >> 6) + 1];
-                        int r = (int)((float)dv * f) + 0x80;
-                        int g = (int)((float)sv * f) + 0x80;
-                        int b = (int)(f * pTable[0]) + 0x80;
-                        if ((unsigned)r > 0xff)
-                            r = (int)~r >> 31 & 0xff;
-                        if ((unsigned)g > 0xff)
-                            g = (int)~g >> 31 & 0xff;
-                        if ((unsigned)b > 0xff)
-                            b = (int)~b >> 31 & 0xff;
-                        pDstRow[col] = ((r + 0xff00) * 0x100 + g) * 0x100 + b;
-                        col++;
-                        step++;
-                        last = -1;
-                    } while (col < limit);
-                }
-                limit = width;
-                step = 1 - width;
-            } while (col < width);
+    const uint8_t* heights = (const uint8_t*)srcHeights;
+    uint8_t* out = pBuffer;
+    const uint8_t* row = heights;
+    for (int y = 0; y < height; y++) {
+        const uint8_t* above = row - srcStride;
+        const uint8_t* up = y != 0 ? above : heights + (height - 1) * srcStride;
+        const uint8_t* down = y < height - 1 ? row + srcStride : heights;
+        int prev = width - 1;
+        int next = 1;
+        int limit = width - 1;
+        int x = 0;
+        while (x < width) {
+            while (x < limit) {
+                int diagonal1 = up[prev + x] - down[x + next];
+                int diagonal2 = up[x + next] - down[prev + x];
+                float zScale = pTable[0];
+                int dx = diagonal1 - diagonal2;
+                int dy = diagonal1 + diagonal2;
+                float scale = pTable[((dx * dx + dy * dy) >> 6) + 1];
+                int r = ToNormalByte((float)dx * scale);
+                int g = ToNormalByte((float)dy * scale);
+                int b = ToNormalByte(scale * zScale);
+                if ((unsigned)r >= 0x100)
+                    r = (~r >> 31) & 0xff;
+                if ((unsigned)g >= 0x100)
+                    g = (~g >> 31) & 0xff;
+                if ((unsigned)b >= 0x100)
+                    b = (~b >> 31) & 0xff;
+                ((uint32_t*)out)[x] = ((r + 0xff00) * 0x100 + g) * 0x100 + b;
+                x++;
+                prev = -1;   // past the first column the left neighbour is x - 1
+            }
+            next = 1 - width;   // the last column wraps to column 0
+            limit = width;
         }
-        prevOffset += srcStride;
-        pDstRow = (uint32_t*)((char*)pDstRow + dstStride);
+        row += srcStride;
+        out += dstStride;
     }
 }
 

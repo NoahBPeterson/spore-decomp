@@ -28,6 +28,8 @@ extern "C" char g_140e698[];
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/NoOp.h"
+#include "SP/MathUtilities.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cViewer;
 void operator delete[](void*);  // 0x00f47380
@@ -1117,7 +1119,6 @@ void RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, int isVS);   // 
 
 // ---- items of slice s00779f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int            gUseDirectionMatrix;     // 0x16f6ed8
-void __cdecl SP_MatrixFromDirection(const float* dir, float* out);
 // ---- items of slice s00779f20 end
 
 // ---- items of slice s0077a160 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1300,7 +1301,6 @@ static __forceinline void RIUninitFillN_77d510(Vector4* dest, unsigned n, const 
     FUN_0047cae0(dest, n, value, tag);
 }
 extern "C" void  __cdecl FUN_00898580(void* dst, const void* last, const void* value);       // 0x00898580
-extern "C" void  __cdecl FUN_0045eac0(void* out, const void* in, void* parent);             // 0x0045eac0
 extern "C" void* __fastcall FUN_0040d010(void* self, void* unused);                          // 0x0040d010
 struct ChangedFlag { unsigned char value; };
 void __cdecl FUN_00777ae0(int code, void* obj, ChangedFlag changed);
@@ -3346,32 +3346,41 @@ void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, in
         SETPS(g_d3dDevice, reg, out, 1);
 }
 
+static inline float Dot(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline void SetShaderConstants(unsigned reg, const float* data, unsigned count, int isVS)
+{
+    if (isVS)
+        SETVS(g_d3dDevice, reg, data, count);
+    else
+        SETPS(g_d3dDevice, reg, data, count);
+}
+
+// The 3x4 matrix that moves the light position to the origin, turned towards it when gUseDirectionMatrix is set.
 // @ 0x00779f20
 void DirectionBasis(unsigned reg, unsigned count, int isVS)
 {
-    float dir[3];
-    dir[0] = g_16f6e40[0];
-    dir[1] = g_16f6e40[1];
-    dir[2] = g_16f6e40[2];
-    float r[9];
+    cSPVector3 position = *(const cSPVector3*)g_16f6e40;
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
     float m[12];
-    if (gUseDirectionMatrix != 0) {
-        SP_MatrixFromDirection(dir, r);
-        m[0] = r[0]; m[1] = r[1]; m[2] = r[2];
-        m[3] = -((r[2] * dir[2] + r[1] * dir[1]) + r[0] * dir[0]);
-        m[4] = r[3]; m[5] = r[4]; m[6] = r[5];
-        m[7] = -((r[5] * dir[2] + r[4] * dir[1]) + r[3] * dir[0]);
-        m[8] = r[6]; m[9] = r[7]; m[10] = r[8];
-        m[11] = -((r[8] * dir[2] + r[7] * dir[1]) + r[6] * dir[0]);
+    if (gUseDirectionMatrix) {
+        SP::PositionToCanonicalOrientation(position, &rotation);
+        const cSPVector3 rotated(Dot(rotation.xAxis, position), Dot(rotation.yAxis, position), Dot(rotation.zAxis, position));
+        position.x = -rotated.x;
+        position.y = -rotated.y;
+        position.z = -rotated.z;
+        m[0] = rotation.xAxis.x; m[1] = rotation.xAxis.y; m[2] = rotation.xAxis.z;  m[3] = position.x;
+        m[4] = rotation.yAxis.x; m[5] = rotation.yAxis.y; m[6] = rotation.yAxis.z;  m[7] = position.y;
+        m[8] = rotation.zAxis.x; m[9] = rotation.zAxis.y; m[10] = rotation.zAxis.z; m[11] = position.z;
+        SetShaderConstants(reg, m, count, isVS);
     } else {
-        m[0] = DAT_01485720;  m[1] = 0.0f;   m[2] = 0.0f;   m[3] = -dir[0];
-        m[4] = 0.0f;   m[5] = DAT_01485720;  m[6] = 0.0f;   m[7] = -dir[1];
-        m[8] = 0.0f;   m[9] = 0.0f;   m[10] = DAT_01485720; m[11] = -dir[2];
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;  m[3] = -position.x;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f;  m[7] = -position.y;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = -position.z;
+        SetShaderConstants(reg, m, count, isVS);
     }
-    if (isVS)
-        SETVS(g_d3dDevice, reg, m, count);
-    else
-        SETPS(g_d3dDevice, reg, m, count);
 }
 
 // @ 0x0077a160
@@ -3643,40 +3652,47 @@ extern "C" CtorObj* __fastcall FUN_0077d1d0(CtorObj* p) throw(...)
     return p;
 }
 
+// One element of a matrix row, read through a copy of the whole row.
+struct RowElement {
+    const __m128* mpRow;
+    int mIndex;
+    RowElement(const __m128& row, int index) : mpRow(&row), mIndex(index) {}
+    operator float() const
+    {
+        __declspec(align(16)) float elements[4];
+        _mm_store_ps(elements, *mpRow);
+        return elements[mIndex];
+    }
+};
+struct Float4Row {
+    float x, y, z, w;
+    void Set(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+};
+struct Float4x4 { Float4Row mRows[4]; };
+
+struct RowMatrix_s0045eac0;
+__declspec(noalias) RowMatrix_s0045eac0 BuildMatrix(const RowMatrix_s0045eac0& m, void* arg);   // 0x0045eac0
+typedef void* (__cdecl* BuildMatrixFn)(Float4x4* out, const Float4x4* m, void* arg);             // with the hidden result pointer spelled out
+
+// Uploads the object-to-world transform, multiplied by the transform at g_16f6dd0, as three constant rows (transposed).
 // @ 0x0077d200
 void __cdecl TransformBasis(unsigned reg, unsigned p2, int isVS)
 {
-    if (g_16f6dd0 == 0)
-        return;
-    const float* src = (const float*)g_transform;
-    float in[16];
-    in[0] = src[0];
-    in[1] = src[1];
-    in[2] = src[2];
-    in[3] = 0.0f;
-    in[4] = src[4];
-    in[5] = src[5];
-    in[6] = src[6];
-    in[7] = 0.0f;
-    in[8] = src[8];
-    in[9] = src[9];
-    in[10] = src[10];
-    in[11] = 0.0f;
-    in[12] = src[12];
-    in[13] = src[13];
-    in[14] = src[14];
-    in[15] = 1.0f;
-    float out[16];
-    FUN_0045eac0(out, in, g_16f6dd0);
-    float data[12];
-    for (int j = 0; j < 3; ++j) {
-        for (int i = 0; i < 4; ++i)
-            data[j * 4 + i] = out[i * 4 + j];
+    if (g_16f6dd0) {
+        const __m128* transform = (const __m128*)g_transform;
+        Float4x4 matrix;
+        matrix.mRows[0].Set(RowElement(transform[0], 0), RowElement(transform[0], 1), RowElement(transform[0], 2), 0.0f);
+        matrix.mRows[1].Set(RowElement(transform[1], 0), RowElement(transform[1], 1), RowElement(transform[1], 2), 0.0f);
+        matrix.mRows[2].Set(RowElement(transform[2], 0), RowElement(transform[2], 1), RowElement(transform[2], 2), 0.0f);
+        matrix.mRows[3].Set(RowElement(transform[3], 0), RowElement(transform[3], 1), RowElement(transform[3], 2), 1.0f);
+        Float4x4 product;
+        ((BuildMatrixFn)&BuildMatrix)(&product, &matrix, g_16f6dd0);
+        float data[12];
+        data[0] = product.mRows[0].x; data[1] = product.mRows[1].x; data[2] = product.mRows[2].x;  data[3] = product.mRows[3].x;
+        data[4] = product.mRows[0].y; data[5] = product.mRows[1].y; data[6] = product.mRows[2].y;  data[7] = product.mRows[3].y;
+        data[8] = product.mRows[0].z; data[9] = product.mRows[1].z; data[10] = product.mRows[2].z; data[11] = product.mRows[3].z;
+        SetShaderConstants(reg, data, 3, isVS);
     }
-    if (isVS)
-        SETVS(g_d3dDevice, reg, data, 3);
-    else
-        SETPS(g_d3dDevice, reg, data, 3);
 }
 
 // @ 0x0077d450

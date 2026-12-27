@@ -666,6 +666,8 @@ void PopHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* 
     AdjustHeapCR_Body(first, 0, (int)(last - first) - 1, 0, bottom, compare);
 }
 
+static inline void MultiplyBy(float& value, const float& factor) { value *= factor; }
+
 // @ 0x006dec60
 void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 {
@@ -685,12 +687,14 @@ void ChartSet::ScaleCluster(Cluster* cluster, float factor)
         for (int i = 0; i < vertCount; ++i)
         {
             Vector2& point = cluster->mVertBegin[i];
-            point.x *= linearScale;
-            point.y *= linearScale;
+            MultiplyBy(point.x, linearScale);
+            MultiplyBy(point.y, linearScale);
         }
-        cluster->mWidth *= linearScale;
-        cluster->mHeight *= linearScale;
-        cluster->mAreaWeight *= factor;
+        const float width = cluster->mWidth;
+        cluster->mWidth = width * linearScale;
+        const float& heightScale = linearScale;
+        cluster->mHeight *= heightScale;
+        MultiplyBy(cluster->mAreaWeight, factor);
     }
 }
 
