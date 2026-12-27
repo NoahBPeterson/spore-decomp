@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAFileDirectory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/DequeStandIns.h"
 #include "game/types.h"
 #include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
@@ -182,10 +183,9 @@ struct Deque {
         mItEnd.mpCurrentArrayPtr = 0;
         mpAllocator = pAllocator;
         mpName = pName;
-        DoInit(0);
+        reinterpret_cast<eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*>(this)->DoInit(0);
     }
     ~Deque();                       // 0x005f96c0
-    void DoInit(unsigned n);        // 0x005f8840
     Entry& back();
     void push_back();
     void DoPushBack(const Entry& value);
