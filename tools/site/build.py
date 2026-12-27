@@ -216,12 +216,19 @@ def author(p):
     return login or "?"
 
 
+def merge_trees(sha):
+    """The trees before and after a merge, relative to its first parent."""
+    return git("rev-parse", sha + "^1^{tree}", sha + "^{tree}").split()
+
+
 def merged_prs(prs_path):
     """The merged pull requests of --prs in the order they reached main. A batch is a pull request that merges two or
     more others, each with its own "Merge pull request #N from ..." commit. It lands them all at once, and the commit
     GitHub records for them may be the batch's own, whose diff holds everybody's work. So each of them gets its own
-    merge commit as mergeCommit and the batch is left out: the work in it is theirs."""
-    prs = [p for p in json.load(open(prs_path)) if (p.get("mergeCommit") or {}).get("oid")]
+    merge commit as mergeCommit and the batch is left out: the work in it is theirs. A wrapper around just one
+    pull request counts as a batch only if it has exactly the same before and after trees as that merge."""
+    with open(prs_path, encoding="utf-8") as f:
+        prs = [p for p in json.load(f) if (p.get("mergeCommit") or {}).get("oid")]
     login = {p["number"]: (p.get("author") or {}).get("login") for p in prs}
     first = set(git("rev-list", "--first-parent", "HEAD").split())
     inside = {}          # merge commit on main -> [(order, pull request it brought in, that one's own merge commit)]
@@ -234,11 +241,20 @@ def merged_prs(prs_path):
             inside.setdefault(landed, []).append((i, int(m.group(1)), sha))
     own, batches = {}, set()
     for landed, members in inside.items():
-        if landed and len(members) > 1:
+        if not landed:
+            continue
+        if len(members) > 1 or merge_trees(landed) == merge_trees(members[0][2]):
             batches.add(landed)
             when = datetime.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", landed)), datetime.timezone.utc)
             when = when.strftime("%Y-%m-%dT%H:%M:%SZ")
-            own.update({n: (when, i, sha) for i, n, sha in members})
+            for i, n, sha in members:
+                # A repeated merge after a rebase can be empty. Keep the merge that brought in the work,
+                # including when the repeat is in a later batch.
+                if n in own:
+                    before, after = merge_trees(sha)
+                    if before == after:
+                        continue
+                own[n] = (when, i, sha)
     out = []
     for p in prs:
         if p["number"] in own:
