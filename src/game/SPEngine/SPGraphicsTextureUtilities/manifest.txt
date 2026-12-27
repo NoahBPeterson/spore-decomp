@@ -59,3 +59,4 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _CopyAlphaChannelToGrayscale  007af8b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  __unwindfunclet$?Push@TexPreload@@QAEXPAVcTextureInstance@SP@@@Z$0  01214250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RefineMinMaxColors@@YAXPBIPAI@Z  007ae2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _trymapblock  007ad810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

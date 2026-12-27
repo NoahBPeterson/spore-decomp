@@ -203,3 +203,6 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EmitEmotion@cAppModeEditorBase_s0057_3520@SP@@QAEXIHMM@Z  00574110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??1cPaletteCategory@SP@@QAE@XZ  0057c4b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseUp@cAppModeEditorBase@SP@@UAE_NIMMI@Z  0058b650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Shutdown@cAppModeEditorBase_s0057_6140@SP@@QAE_NXZ  00576c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DrawLayer@EditorLayer@@QAEXHHPAUDrawCtx@@H@Z  005816f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandlePaletteItemTriggerMessage@cAppModeEditorBase_s0059_1fa0@SP@@QAE_NPAXI@Z  00591690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
