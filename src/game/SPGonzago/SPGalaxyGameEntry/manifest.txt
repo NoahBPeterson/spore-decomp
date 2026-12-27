@@ -353,3 +353,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deb0b0@@YIXPAUcGalaxyGameEntryImpl_s00de_a870@@@Z  00deb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PopulateContextMenu@cGalaxyGameEntryUIStateMachine_s00de_d5a0@@QAE_NXZ  00ded5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetUIState@cGameUIData@?A0xbda155c4@@QAE_NH@Z  00df6db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update2@Big@@QAEXH@Z  00dfc240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
