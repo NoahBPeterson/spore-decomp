@@ -67,7 +67,7 @@ extern "C" void* CreatureModeStrategy();   // 0x00d38840
 class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy;   // 0x0169e294
 }
 struct Vec3_s00cb2770;
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
 struct ObjHdr;
 int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled);   // 0x00d2ffd0
 void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj);   // 0x00d2f940
@@ -1267,7 +1267,7 @@ namespace SP {
 RwVector3 normalized_safe(const RwVector3& v) { RwVector3 r; normalized_safe(&r, &v); return r; }    // 0x00449c20
 }
 namespace SP {
-float Dot3(const RwVector3& a, const RwVector3& b) { return ::Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }   // 0x00455cc0
+float Dot3(const RwVector3& a, const RwVector3& b) { return ::Dot3_s00455cc0((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }   // 0x00455cc0
 }
 namespace SP {
 }

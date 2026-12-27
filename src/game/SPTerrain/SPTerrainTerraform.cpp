@@ -87,52 +87,46 @@ extern "C" uint32_t TerraDistClass(float x, float y) throw(...)
     return 0;
 }
 
-// @ 0x00fc20e0
-extern const float DAT_01471064;  // 0x1471064  0.5f
-extern "C" const float DAT_01485720;  // 0x1485720  1.0f
-extern const float g_13eb95c;  // 0x13eb95c  3.0f
-extern const float g_01470f1c;  // 0x1470f1c  2.0f
-void TerraBlend(float* out, float a, float b)
-{
-    float fhi;
-    float flo;
-    float half = DAT_01471064;
-    float d = (float)sqrt((double)((b - DAT_01471064) * (b - DAT_01471064) + (a - DAT_01471064) * (a - DAT_01471064)));
-    float* pd = (half > d) ? &d : &half;
-    fhi = ((g_kMinWaterRadius - *pd) / g_kMinWaterRadius) * g_kMinWaterPerfectScore;
-    flo = 0.0f;
-    float* ph = (fhi > flo) ? &fhi : &flo;
-    flo = *ph;
-
-    float ice = ((DAT_01485720 - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
-                ((g_kMinWaterIceThreshold - b) / g_kMinWaterIceThreshold);
-    float zero = 0.0f;
-    float* pi = (ice > zero) ? &ice : &zero;
-    ice = *pi;
-
-    float vacf = ((a - g_kMinWaterVacuumThreshold) * g_kMinWaterAtmosphere) /
-                 (DAT_01485720 - g_kMinWaterVacuumThreshold);
-    float hc = SseClamp(b, g_kMinWaterHeatLow, g_kMinWaterHeatHigh);
-    float h = (hc - g_kMinWaterHeatLow) / (g_kMinWaterHeatHigh - g_kMinWaterHeatLow);
-    float vac = (DAT_01485720 - (g_13eb95c - h * g_01470f1c) * h * h) * vacf;
-
-    float* pm = (ice > vac) ? &ice : &vac;
-    float* pw = (*pm > flo) ? pm : &flo;
-    fhi = *pw;
-
-    float t = a - DAT_01485720;
-    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - DAT_01471064);
-    float one = DAT_01485720;
-    float* pr = (one > rad) ? &rad : &one;
-    float r2 = *pr * g_kMaxWater;
-    float* po = (r2 > fhi) ? &r2 : &fhi;
-    out[1] = *po;
-    out[0] = fhi;
-}
-
 static inline const float& MaxTerraformStrength(const float& a, const float& b)
 {
-    return (a > b) ? a : b;
+    return (a < b) ? b : a;
+}
+
+static inline const float& MinTerraformStrength(const float& a, const float& b)
+{
+    return (b < a) ? b : a;
+}
+
+// Smooth step of x between lo and hi.
+static __forceinline float TerraformSmoothStep(float x, float lo, float hi)
+{
+    x = SseClamp(x, lo, hi);
+    float t = (x - lo) / (hi - lo);
+    return (3.0f - 2.0f * t) * t * t;
+}
+
+// SP::CalculateWaterScoreRange: the lowest (out[0]) and highest (out[1]) water score a planet with atmosphere score
+// `a` and heat score `b` can hold.
+// @ 0x00fc20e0
+void TerraBlend(float* out, float a, float b)
+{
+    float centreDistance = MinTerraformStrength(0.5f, sqrtf((a - 0.5f) * (a - 0.5f) + (b - 0.5f) * (b - 0.5f)));
+    float centre = MaxTerraformStrength(0.0f, (g_kMinWaterRadius - centreDistance) / g_kMinWaterRadius * g_kMinWaterPerfectScore);
+
+    float ice = MaxTerraformStrength(0.0f, ((1.0f - a) * g_kMinWaterIceVacuum + a * g_kMinWaterIceAtmosphere) *
+                                               ((g_kMinWaterIceThreshold - b) / g_kMinWaterIceThreshold));
+
+    float atmosphere = (a - g_kMinWaterVacuumThreshold) * g_kMinWaterAtmosphere / (1.0f - g_kMinWaterVacuumThreshold);
+    atmosphere = (1.0f - TerraformSmoothStep(b, g_kMinWaterHeatLow, g_kMinWaterHeatHigh)) * atmosphere;
+
+    float lowest = MaxTerraformStrength(centre, MaxTerraformStrength(atmosphere, ice));
+
+    // Falls off with the distance from the corner with a full atmosphere and no heat.
+    float highest = MinTerraformStrength(1.0f, (g_kMaxWaterT2 - ((b - 0.0f) * (b - 0.0f) + (a - 1.0f) * (a - 1.0f))) /
+                                                   (g_kMaxWaterT2 - 0.5f)) * g_kMaxWater;
+    const float& highestInRange = MaxTerraformStrength(lowest, highest);
+    out[0] = lowest;
+    out[1] = highestInRange;
 }
 
 // @ 0x00fc2300
@@ -144,7 +138,7 @@ float TerraStrengthPick(float a, float b, float radius)
 
     float f = ((b - g_kLavaThreshold) * g_kLavaMaxCoverage) / (1.0f - g_kLavaThreshold);
     float v = SseMaxZero(f);
-    return MaxTerraformStrength(v, r);
+    return MaxTerraformStrength(r, v);
 }
 
 namespace SP {

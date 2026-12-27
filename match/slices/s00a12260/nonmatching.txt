@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a12770  765  complete; behaviourally equivalent reconstruction.  residual: EH frame layout (`sub esp,0x40`, body base, listener-call temp slots) plus /fp:fast xmm-scheduling of the row dot-products and the clamp (`v = atten>dist ? atten : (dist<=eff ? dist : eff)`) differ; every effects sequence (mask stores, System listener calls, property set) is present in the same order.  equiv WEAK (400 valid, 7.6% coverage -- only the early-out prefix is exercised by the generated inputs).

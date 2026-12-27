@@ -486,13 +486,21 @@ public:
     float x, y, z;                                       // +0x04 sampled position
 };
 cAmbienceLayer* __fastcall cAmbienceLayer_operatorNew(void* p);   // 0x00a35aa0
+struct AmbienceCell                                      // one cell of the ambience cube map
+{
+    int mColumn;                                         // +0x00
+    int mRow;                                            // +0x04
+    int mFace;                                           // +0x08
+};
 class cAmbienceLayerManager_s00e9_ed80
 {
 public:
     uint8_t  pad00[0x28];                                // +0x00
     int32_t  mnCubeMapSize;                              // +0x28
     SPVec4<uint8_t*> mCubeMapFaces;                      // +0x2c
-    uint8_t  pad38[0x54 - 0x38];                         // +0x38
+    uint8_t  pad38[0x40 - 0x38];                         // +0x38
+    SPVec4<AmbienceCell> mAmbientViewCells;              // +0x40
+    uint8_t  pad4c[0x54 - 0x4c];                         // +0x4c
     SPVec4<cAmbienceTag_s00e9_ed80*> mAmbientViewTags;              // +0x54
     uint8_t  pad60[0x68 - 0x60];                         // +0x60
     SPVec4<cAmbienceTag_s00e9_ed80*> mDynamicViewTags;              // +0x68 (end at 0x6c is the generation cursor)
@@ -527,7 +535,8 @@ public:
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
     bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
-    void  RemoveDynamicTags();                                                          // 0x00e9ea40
+    void  AddFaceToAmbienceView(int face);                                              // inlined in 0x00e9ea40
+    void  BuildCurrentAmbienceView();                                                   // @ 0x00e9ea40
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
 };
 struct IObject
@@ -1680,6 +1689,93 @@ __declspec(noinline) void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e
     }
 }
 
+struct GaitFoot;                                         // 0x009e0480 is GaitVec<GaitFoot>::erase
+template <class T> struct GaitVec { T* erase(T* first, T* last); };
+namespace SP {
+struct cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
+    cSPVector3* DirectionToSurfacePosition(cSPVector3*, const cSPVector3*) const;  // 0x00b815a0
+}; }
+// The component each pair of cube faces uses for its column, its row and the face itself.
+static const uint8_t kAmbienceFaceAxes[3][4] = { { 0, 1, 2 }, { 1, 2, 0 }, { 2, 0, 1 } };   // 0x01487084
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline float Length(const Vector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline float Distance(const Vector3& a, const Vector3& b)
+{
+    return Length(Difference(a, b));
+}
+// Unit direction of the point (u, v), each from -1 to 1, on a cube face.
+static __forceinline void CubeFaceToDirection(float* direction, int face, float u, float v)
+{
+    const uint8_t* const axes = kAmbienceFaceAxes[face >> 1];
+    const float scale = 1.0f / sqrtf(v * v + u * u + 1.0f);
+    const float depth = (face & 1) ? -scale : scale;
+    direction[axes[0]] = depth * u;
+    direction[axes[1]] = scale * v;
+    direction[axes[2]] = depth;
+}
+static __forceinline void AppendCell(SPVec4<AmbienceCell>& cells, const AmbienceCell& cell)
+{
+    if (cells.mpEnd < cells.mpCapacity) {
+        AmbienceCell* const slot = cells.mpEnd;
+        cells.mpEnd = slot + 1;
+        if (slot != 0)
+            *slot = cell;
+    } else {
+        ((Vector12*)&cells)->insert((Element12*)cells.mpEnd, (const Element12&)cell);
+    }
+}
+
+// Adds the cells of one cube face that lie inside the ambient sphere, and their tags inside it.
+__forceinline void cAmbienceLayerManager_s00e9_ed80::AddFaceToAmbienceView(int face)
+{
+    for (int row = 0; row < mnCubeMapSize; ++row) {
+        for (int column = 0; column < mnCubeMapSize; ++column) {
+            AmbienceCell cell;
+            cell.mColumn = column;
+            cell.mRow = row;
+            cell.mFace = face;
+
+            float direction[3];
+            const float cellSize = 1.0f / mnCubeMapSize;
+            const float u = (column + 0.5f) * cellSize * 2.0f - 1.0f;
+            const float v = (row + 0.5f) * cellSize * 2.0f - 1.0f;
+            CubeFaceToDirection(direction, face, u, v);
+
+            Vector3 position;
+            ((const SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(
+                (cSPVector3*)&position, (const cSPVector3*)direction);
+            if (Distance(position, mCentre) < mfMaxLayerDistance) {
+                AppendCell(mAmbientViewCells, cell);
+                const InnerVec* const tags = (const InnerVec*)mCubeMapFaces.mpBegin[
+                    (mnCubeMapSize * cell.mFace + cell.mRow) * mnCubeMapSize + cell.mColumn];
+                const int count = tags->mpEnd - tags->mpBegin;
+                for (int i = 0; i < count; ++i) {
+                    cAmbienceTag_s00e9_ed80* const tag = (cAmbienceTag_s00e9_ed80*)tags->mpBegin[i];
+                    if (Distance(*(const Vector3*)&tag->mPosition, mCentre) < mfMaxLayerDistance)
+                        mAmbientViewTags.push_back(tag);
+                }
+            }
+        }
+    }
+}
+
+// @ 0x00e9ea40
+// Collects the cube-map cells, and the tags in them, that lie inside the ambient sphere.
+void cAmbienceLayerManager_s00e9_ed80::BuildCurrentAmbienceView()
+{
+    ((GaitVec<GaitFoot>*)&mAmbientViewCells)->erase((GaitFoot*)mAmbientViewCells.mpBegin, (GaitFoot*)mAmbientViewCells.mpEnd);
+    if (!SP::PlanetModel())
+        return;
+    for (int face = 0; face < 6; ++face)
+        AddFaceToAmbienceView(face);
+}
+
 // @ 0x00e9ed00
 bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)
 {
@@ -1838,7 +1934,7 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
                 break;
             case 2:
                 if (mbDirty != 0)
-                    RemoveDynamicTags();
+                    BuildCurrentAmbienceView();
                 mPhase = 0;
                 break;
             }

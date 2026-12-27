@@ -16,10 +16,11 @@
 ../src/game/SPAudio/eapdcoll.cpp  @FUN_00a58af0@8  00a58af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Init@CollRecv@Eapd@Audio@EA@@QAE_NIIPAX@Z  00a58b00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?CollParseOldData@Eapd@Audio@EA@@YAXPAVt_coll@123@HHHPAUAtom@123@@Z  00a58cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdcoll.cpp  ?InsertIns@CollTable@Eapd@Audio@EA@@QAE?AUInsResult@234@PAUCollNode@234@I@Z  00a58480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdcoll.cpp  ?InsertIns@CollTable@Eapd@Audio@EA@@QAE?AUInsResult@234@ABUCollEntry@234@UUniqueKeysTag@234@@Z  00a58480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Lookup@CollTable@Eapd@Audio@EA@@QAE?AUPair@234@ABUCollLookupKey@234@@Z  00a57a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?CollNew@Eapd@Audio@EA@@YAPAXPAXHHPAUAtom@123@@Z  00a593e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  __unwindfunclet$?CollNew@Eapd@Audio@EA@@YAPAXPAXHHPAUAtom@123@@Z$0  0121a2d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Init@CollTable@Eapd@Audio@EA@@QAE_NHPAX0@Z  00a58950  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Init@ListTable_s00a65db0@Eapd@Audio@EA@@QAE_NHHH@Z  00a65db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Init@ListTable_s00a65e40@Eapd@Audio@EA@@QAE_NHHH@Z  00a65e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdcoll.cpp  ?Add@CollRecv@Eapd@Audio@EA@@QAEXUAtom@234@IPAX@Z  00a58ba0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

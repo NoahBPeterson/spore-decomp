@@ -13,8 +13,6 @@
 #include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-int32_t gkSpaceEffects[16];               // 0x016c6340
-int32_t gkPlanetEffects[16];              // 0x016c6380
 #include <math.h>
 #include "SP/cViewer.h"
 #include "SP/cICameraManager.h"
@@ -265,7 +263,7 @@ virtual void Pb0();
 virtual void Pb4();
     virtual void* Pb8(uint32_t nId);             // +0xb8
 
-    uint8_t m_pad0bc[0x714 - 0xbc];              // +0x0bc
+    uint8_t m_pad004[0x714 - 0x004];             // +0x004
     int32_t m_nKind714;                          // +0x714
     uint8_t m_pad718[0x74c - 0x718];             // +0x718
     uint8_t m_bFlag74c;                          // +0x74c
@@ -276,10 +274,11 @@ class cRenderInstance {
 public:
     uint8_t m_pad00[4];                          // +0x00
     uint32_t m_nFlags;                           // +0x04
-    uint8_t m_pad08[8];                          // +0x08
-    float m_fX;                                  // +0x10
-    float m_fY;                                  // +0x14
-    float m_fZ;                                  // +0x18
+    uint8_t m_pad08[4];                          // +0x08
+    float m_fX;                                  // +0x0c
+    float m_fY;                                  // +0x10
+    float m_fZ;                                  // +0x14
+    float m_fScale;                              // +0x18
     float m_aMatrix[9];                          // +0x1c
 };
 class cIVisualEffect {
@@ -308,7 +307,7 @@ virtual void V50();
 virtual void V54();
 virtual void V58();
 virtual void V5c();
-    virtual int32_t V60();                       // +0x60
+    virtual unsigned __int64 V60();              // +0x60 the effect's key
 };
 class cEffectsManager {
 public:
@@ -323,7 +322,7 @@ virtual void V1c();
 virtual void V20();
 virtual void V24();
 virtual void V28();
-    virtual void CreateV2c(uint32_t nId, int32_t nMode, cIVisualEffect** ppOut);  // +0x2c
+    virtual void CreateV2c(unsigned __int64 nKey, cIVisualEffect** ppOut);  // +0x2c
 };
 class cLocomotiveObject {
 public:
@@ -478,15 +477,6 @@ public:
 struct cEffectRecord {
     Vector3 m_vPos;
     cAutoEffect m_effect;
-};
-struct cTrailSample {
-    uint16_t m_nFlags;                           // +0x00
-    uint16_t m_nCount;                           // +0x02
-    float m_fX;                                  // +0x04
-    float m_fY;                                  // +0x08
-    float m_fZ;                                  // +0x0c
-    float m_fScale;                              // +0x10
-    float m_aMatrix[9];                          // +0x14
 };
 extern Vector3 gDefaultTrailOffset;              // 0x016c6350
 namespace SP { void* GetActivePlanet(); }         // 0x01021260
@@ -2583,6 +2573,7 @@ bool FUN_00e991b0(cPropertyObject* pObject)
 
 #include "cSPTransform.h"
 #include "cSPBoundingBox.h"
+#include "sse_helpers.h"
 
 static __forceinline float Length(const cSPVector3& v)
 {
@@ -2737,135 +2728,105 @@ cSPUFOGfx* __stdcall FUN_00e994f0(void* pOwner)
     return pGfx;
 }
 
+// The trail effects by detail level, on a planet and in space.
+static const unsigned int kLandedTrailEffects[4] = { 0x3d6f0bf, 0x3d6f444, 0x3d6f446, 0x3d6f448 };          // 0x01486fb8
+static const unsigned int kSpaceTrailEffects[4] = { 0x9debcf7f, 0x9debcf7e, 0x9debcf7d, 0x9debcf7c };      // 0x01486fc8
+static __forceinline void DropEffect(cIVisualEffect*& effect)
+{
+    cIVisualEffect* const old = effect;
+    if (old) {
+        effect = 0;
+        old->V04();
+    }
+}
+static __forceinline cIVisualEffect** EffectOut(cIVisualEffect*& effect)
+{
+    DropEffect(effect);
+    return &effect;
+}
+static __forceinline cSpatialObject* CastToUFO(cSpatialObject* noun) { return noun ? (cSpatialObject*)noun->Pb8(0xb033b403) : 0; }
+static __forceinline float VelocityLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
 // @ 0x00e99550
+// Picks the trail effect that fits the detail level and the UFO's mode, then sizes it by the UFO's speed.
 void cSPUFOGfx::UpdateTrail()
 {
-    void* pModel;
-    if (m_pObject == nullptr)
-        pModel = nullptr;
-    else
-        pModel = m_pObject->Pb8(0xb033b403);
-
-    cSpatialObject* pObj = (cSpatialObject*)pModel;
-    bool bInSpace = pObj->m_nKind714 != 0;
+    float scale;
+    cSpatialObject* const ufo = CastToUFO(m_pObject);
+    const bool landed = ufo->m_nKind714 == 0;
     SP::LivingUniverse();
-    int32_t nContext = GetUniverseContext();
-    int32_t nEffectId = 0;
+    const int context = GetUniverseContext();
 
-    if (!bInSpace || nContext == 2)
-        nEffectId = gkPlanetEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
-    if (!bInSpace && nContext == 2) {
-        switch (pObj->m_nMode76c) {
+    unsigned __int64 key = 0;
+    const unsigned int* const effects = landed ? kLandedTrailEffects : kSpaceTrailEffects;
+    if (landed || context != 2)
+        key = effects[GetCreatureDetailLevel((SimPlanetOrbitView*)ufo)];
+    if (landed && context == 2) {
+        switch (ufo->m_nMode76c) {
         case 0:
         case 1:
         case 4:
-            nEffectId = gkPlanetEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
+            key = effects[GetCreatureDetailLevel((SimPlanetOrbitView*)ufo)];
             break;
         case 2:
-            nEffectId = 0x5c95b24;
+            key = 0x5c95b24;
             break;
         case 3:
-            nEffectId = 0x5c95b28;
-            break;
-        default:
+            key = 0x5c95b28;
             break;
         }
     }
-    if (bInSpace && nContext != 2)
-        nEffectId = gkSpaceEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
 
-    int32_t nCurrent = 0;
-    if (m_pFilterRangeEffect != nullptr)
-        nCurrent = m_pFilterRangeEffect->V60();
-
-    if (nEffectId == nCurrent) {
-        if (!m_bShadowed)
-            return;
-    } else {
-        if (m_pFilterRangeEffect != nullptr) {
-            m_pFilterRangeEffect->V0c(false);
-            m_pFilterRangeEffect = nullptr;
+    cIVisualEffect* const current = m_pFilterRangeEffect;
+    if (key != (current ? current->V60() : 0)) {
+        if (cIVisualEffect* effect = m_pFilterRangeEffect) {
+            effect->V0c(false);
+            DropEffect(m_pFilterRangeEffect);
         }
-        if (nEffectId != 0) {
-            cEffectsManager* pManager = (cEffectsManager*)SP::EffectsManager();
-            m_pFilterRangeEffect = nullptr;
-            pManager->CreateV2c(nEffectId, 0, &m_pFilterRangeEffect);
-        }
+        if (key)
+            ((cEffectsManager*)SP::EffectsManager())->CreateV2c(key, EffectOut(m_pFilterRangeEffect));
         if (!m_bShadowed) {
-            if (m_pFilterRangeEffect != nullptr)
-                m_pFilterRangeEffect->V0c(true);
-            return;
+            if (cIVisualEffect* effect = m_pFilterRangeEffect)
+                effect->V0c(true);
         }
     }
 
-    if (m_pFilterRangeEffect == nullptr)
-        return;
+    if (m_bShadowed && m_pFilterRangeEffect) {
+        if (!((C_00c37500*)GetUFOKinestheticsTuning())->Get() && ufo->m_bFlag74c) {
+            m_pFilterRangeEffect->V0c(false);
+            return;
+        }
+        m_pFilterRangeEffect->V44(5, &m_fScaleA, 3);
+        m_pFilterRangeEffect->V08(false);
 
-    C_00c37500* pTuning0 = (C_00c37500*)GetUFOKinestheticsTuning();
-    if (!pTuning0->Get() && pObj->m_bFlag74c != 0) {
-        m_pFilterRangeEffect->V0c(false);
-        return;
+        float topSpeed = 1.0f;
+        switch (GetUniverseContext()) {
+        case -1:
+        case 0:
+            topSpeed = ((C_00c37510*)GetUFOKinestheticsTuning())->Get();
+            break;
+        case 1:
+            topSpeed = ((C_00c37520*)GetUFOKinestheticsTuning())->Get();
+            break;
+        case 2:
+            topSpeed = ((C_00c37530*)GetUFOKinestheticsTuning())->Get();
+            break;
+        }
+        if (topSpeed <= 1.5258789e-05f)
+            topSpeed = 1.0f;
+
+        cLocomotiveObject* const loco = (cLocomotiveObject*)((uint8_t*)ufo + 0x34);
+        scale = loco->GetScaleV34();
+        const float speed = SseClamp(VelocityLength(*(const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity()) / topSpeed,
+                                     ((CamObj_s00c3_7540*)GetUFOKinestheticsTuning())->f_c37540(), 1.0f);
+        const cRenderInstance* const render = GetRenderS2c();
+        XformMsg transform(g_spawnOffset, 1.0f, g_baseRotation);
+        transform.SetPosition(*(const Vector3*)&render->m_fX);
+        transform.SetMatrix(*(const Matrix3*)render->m_aMatrix);
+        transform.SetScale(speed * scale);
+        m_pFilterRangeEffect->V18(&transform);
+        m_pFilterRangeEffect->V44(0, &scale, 1);
     }
-
-    Vector3 color;
-    color.x = 0.0f;
-    color.y = 0.0f;
-    color.z = 0.0f;
-    m_pFilterRangeEffect->V44(5, &color.x, 3);
-    m_pFilterRangeEffect->V08(false);
-
-    float fScale = 1.0f;
-    switch (nContext) {
-    case 0:
-    case -1:
-        fScale = ((C_00c37510*)GetUFOKinestheticsTuning())->Get();
-        break;
-    case 1:
-        fScale = ((C_00c37520*)GetUFOKinestheticsTuning())->Get();
-        break;
-    case 2:
-        fScale = ((C_00c37530*)GetUFOKinestheticsTuning())->Get();
-        break;
-    default:
-        break;
-    }
-    if (fScale <= 1.5258789e-05f)
-        fScale = 1.0f;
-
-    cLocomotiveObject* pLoco = (cLocomotiveObject*)((uint8_t*)this + 0x34);
-    float fLoco = pLoco->GetScaleV34();
-    Vector3* pVel = ((Vector3*)((Loco_s00d2_0610*)pLoco)->GetVelocity());
-    float fSpeed = sqrtf((pVel->x * pVel->x + pVel->y * pVel->y)
-                         + pVel->z * pVel->z) / fScale;
-    float fMin = ((CamObj_s00c3_7540*)GetUFOKinestheticsTuning())->f_c37540();
-    if (fSpeed <= fMin)
-        fSpeed = fMin;
-    if (fSpeed >= 1.0f)
-        fSpeed = 1.0f;
-
-    cRenderInstance* pRender = GetRenderS2c();
-
-    cTrailSample sample;
-    sample.m_nFlags = 0;
-    sample.m_nCount = 0;
-    sample.m_fX = 0.0f;
-    sample.m_fY = 0.0f;
-    sample.m_fZ = 0.0f;
-    sample.m_fScale = 1.0f;
-    for (int32_t i = 0; i < 9; i++)
-        sample.m_aMatrix[i] = 0.0f;
-
-    sample.m_fX = pRender->m_fX;
-    sample.m_fY = pRender->m_fY;
-    sample.m_fZ = pRender->m_fZ;
-    sample.m_fScale = fSpeed * fLoco;
-    for (int32_t i = 0; i < 9; i++)
-        sample.m_aMatrix[i] = pRender->m_aMatrix[i];
-    sample.m_nFlags |= 6;
-    sample.m_nCount += 3;
-
-    m_pFilterRangeEffect->V18(&sample);
-    m_pFilterRangeEffect->V44(0, &sample.m_fX, 1);
 }
 
 // SP::cIApp with the slot retail has before CameraManager (the header has it at +0x4c).

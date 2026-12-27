@@ -6441,7 +6441,7 @@ struct cTerrainSphere {
     uint8_t mPad214[0x34c - 0x214];
     float mPropA, mPropB, mPropC, mPropD, mPropE;
     uint8_t mPad360[0x36c - 0x360]; int mFaceBase; uint8_t mFlag370, mPad371[3];
-    Rect mRects[24]; uint8_t mFlag4F4, mPad4f5[0x894 - 0x4f5];
+    Rect mRects[4][6]; uint8_t mFlag4F4, mPad4f5[0x894 - 0x4f5];
     cJob* mpJob894; uint8_t mPad898[0x8a4 - 0x898]; int mJobId8a4;
     uint8_t mPad8a8[0x8d8 - 0x8a8]; IRefObj32* mpP8d8; IRefObj32* mpP8dc; IRefObj32* mpP8e0;
     void FUN_00f99ba0(int face);
@@ -6552,13 +6552,13 @@ bool __fastcall FUN_00f999e0_moved(void* self_)
     if (!self->mFlag4F4)
         return false;
     for (int i = 0; i < 6; i++) {
-        const ns::Rect& a = self->mRects[i];
+        const ns::Rect& a = self->mRects[0][i];
         if (a.left != a.right && a.top != a.bottom) return false;
-        const ns::Rect& b = self->mRects[6 + i];
+        const ns::Rect& b = self->mRects[1][i];
         if (b.left != b.right && b.top != b.bottom) return false;
-        const ns::Rect& c = self->mRects[12 + i];
+        const ns::Rect& c = self->mRects[2][i];
         if (c.left != c.right && c.top != c.bottom) return false;
-        const ns::Rect& d = self->mRects[18 + i];
+        const ns::Rect& d = self->mRects[3][i];
         if (d.left != d.right && d.top != d.bottom) return false;
     }
     return true;
@@ -6569,7 +6569,7 @@ void __fastcall FUN_00f99ac0_moved(void* self_, int face, const float* rect)
 {
     namespace ns = s00f99680;
     ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
-    ns::Rect& r = self->mRects[6 + face - 6 * self->mFaceBase];
+    ns::Rect& r = self->mRects[1 - self->mFaceBase][face];
     if (r.left != r.right && r.top != r.bottom) {
         r.left = r.left < rect[0] ? r.left : rect[0];
         r.top = r.top < rect[1] ? r.top : rect[1];
@@ -6580,23 +6580,24 @@ void __fastcall FUN_00f99ac0_moved(void* self_, int face, const float* rect)
     }
 }
 
+// SP::cTerrainSphere::FillHeightUpdateBBox: marks one face (or, below 0, all six) of the back buffer as wholly changed.
 // @ 0x00f99ba0
 __declspec(noinline) void s00f99680::cTerrainSphere::FUN_00f99ba0(int face)
 {
     if (face < 0) {
-        Rect* base = (Rect*)((char*)this - 6 * mFaceBase * 0x10 + 0x3d4);
-        for (int k = 0; k < 6; k++) {
-            base[k].left   = 0.0f;
-            base[k].top    = 0.0f;
-            base[k].right  = kOne;
-            base[k].bottom = kOne;
+        for (int i = 0; i < 6; i++) {
+            Rect& r = mRects[1 - mFaceBase][i];
+            r.left   = 0.0f;
+            r.top    = 0.0f;
+            r.right  = 1.0f;
+            r.bottom = 1.0f;
         }
     } else {
-        Rect& r = mRects[6 + face - 6 * mFaceBase];
+        Rect& r = mRects[1 - mFaceBase][face];
         r.left   = 0.0f;
         r.top    = 0.0f;
-        r.right  = kOne;
-        r.bottom = kOne;
+        r.right  = 1.0f;
+        r.bottom = 1.0f;
     }
 }
 

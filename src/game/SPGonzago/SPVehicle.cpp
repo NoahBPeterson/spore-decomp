@@ -10798,7 +10798,7 @@ void CopyBoneSet(const cOrientation* src, BoneSet* dst);   // 0x00cb01e0
 __forceinline void SaveHits_s00cb2770(const Hit_s00cb2770* src, Hit_s00cb2770* dst) { CopyBoneSet((const cOrientation*)src, (BoneSet*)dst); }
 __forceinline void FUN_00cadb50_s00cb2770(Hit_s00cb2770* cache) { SimPanelReset((SimPanel*)cache); }   // 0x00cadb50
 __forceinline Vec3_s00cb2770* SnapToSurface_s00cb2770(Vec3_s00cb2770* out, const Vec3_s00cb2770* p, void* creature) { return ((Vec3_s00cb2770* (__cdecl*)(Vec3_s00cb2770*, const Vec3_s00cb2770*, void*))ScaleNormalizedVec)(out, p, creature); }   // 0x00cadb90
-float __cdecl Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                        // 0x00455cc0
+float __cdecl Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                        // 0x00455cc0
 #define kZeroVector_s00cb2770 (*(const Vec3_s00cb2770*)&kZeroVector_s00ca_ded0)
 #define PAD_s00cb2770(n) virtual void pad_s00cb2770_##n();
 struct SpatialPart_s00cb2770 {
@@ -11129,7 +11129,7 @@ unsigned __cdecl UpdatePathAhead_s00cb2770(Creature_s00cb2770* self, const Vec3_
              hits[0].normal.z != kZeroVector_s00cb2770.z)) {
             bool lower = true;
             if ((unsigned)self <= hits[0].id) {
-                if (Dot3_s00cb2770(&hits[0].normal, loco->GetVelocity()) <= 0.0f)
+                if (Dot3_s00455cc0(&hits[0].normal, loco->GetVelocity()) <= 0.0f)
                     lower = false;
             }
             if (lower && *pScale > 0.5f) {
