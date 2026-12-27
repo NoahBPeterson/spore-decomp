@@ -126,7 +126,8 @@ struct OTFLangSys
 struct OTFLangSysEntry
 {
     uint32_t   mLangSysTag;   // +0x00
-    uint32_t   mPad04;        // +0x04
+    uint16_t   mOffset;       // +0x04
+    uint16_t   mPad06;        // +0x06
     OTFLangSys mLangSys;      // +0x08
 };
 
@@ -134,7 +135,8 @@ struct OTFLangSysEntry
 struct OTFScript
 {
     uint32_t         mScriptTag;            // +0x00
-    uint32_t         mPad04;                // +0x04
+    uint16_t         mOffset;               // +0x04
+    uint16_t         mDefaultLangSysOffset; // +0x06
     OTFLangSys       mDefaultLangSys;       // +0x08
     uint16_t         mLangSysRecordCount;   // +0x14
     uint16_t         mPad16;                // +0x16
@@ -381,6 +383,7 @@ public:
     bool ReadLookupList(OTFLookupList* pList, uint32_t nOffset, uint32_t nLookupType);
     bool ReadGdef();
     bool ReadFeatureList(OTFFeatureList* pList, uint32_t nOffset);  // 0x0089fb80
+    bool ReadScriptList(OTFScriptList* pList, uint32_t nOffset);    // 0x0089f720
 };
 
 // A four-character OpenType tag. Comparing two takes both by value, as retail does.
@@ -723,6 +726,71 @@ bool EA::Text::OTF::ReadCoverage(OTFCoverage& coverage, uint32_t fileOffset)
             EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mStartCoverageIndex, 1, EA::IO::kEndianBig);
         }
     }
+    return true;
+}
+
+// @ 0x0089f720
+bool EA::Text::OTF::ReadScriptList(OTFScriptList* pList, uint32_t nOffset)
+{
+    uint32_t i, j;
+
+    mpStream->SetPosition((long)nOffset, EA::IO::kPositionTypeBegin);
+    EA::IO::ReadUint16(mpStream, &pList->mScriptCount, 1, EA::IO::kEndianBig);
+
+    pList->mpScriptArray = EA::Allocator::create_array<OTFScript>(&mStackAllocator, pList->mScriptCount);
+
+    for (i = 0; i < pList->mScriptCount; ++i)
+    {
+        EA::IO::ReadInt32(mpStream, (int*)&pList->mpScriptArray[i].mScriptTag, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mOffset, 1, EA::IO::kEndianBig);
+    }
+
+    for (i = 0; i < pList->mScriptCount; ++i)
+    {
+        mpStream->SetPosition((long)(nOffset + pList->mpScriptArray[i].mOffset), EA::IO::kPositionTypeBegin);
+        EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSysOffset, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mLangSysRecordCount, 1, EA::IO::kEndianBig);
+
+        pList->mpScriptArray[i].mpLangSysRecordArray =
+            EA::Allocator::create_array<OTFLangSysEntry>(&mStackAllocator, pList->mpScriptArray[i].mLangSysRecordCount);
+
+        for (j = 0; j < pList->mpScriptArray[i].mLangSysRecordCount; ++j)
+        {
+            EA::IO::ReadInt32(mpStream, (int*)&pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSysTag, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mOffset, 1, EA::IO::kEndianBig);
+        }
+
+        for (j = 0; j < pList->mpScriptArray[i].mLangSysRecordCount; ++j)
+        {
+            mpStream->SetPosition((long)(nOffset + pList->mpScriptArray[i].mOffset
+                                         + pList->mpScriptArray[i].mpLangSysRecordArray[j].mOffset), EA::IO::kPositionTypeBegin);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mLookupOrder, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mRequiredFeatureIndex, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mFeatureIndexCount, 1, EA::IO::kEndianBig);
+
+            pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mpFeatureIndexArray =
+                EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mFeatureIndexCount);
+            EA::IO::ReadUint16(mpStream, pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mpFeatureIndexArray,
+                               pList->mpScriptArray[i].mpLangSysRecordArray[j].mLangSys.mFeatureIndexCount, EA::IO::kEndianBig);
+        }
+
+        if (pList->mpScriptArray[i].mDefaultLangSysOffset)
+        {
+            mpStream->SetPosition((long)(nOffset + pList->mpScriptArray[i].mOffset
+                                         + pList->mpScriptArray[i].mDefaultLangSysOffset), EA::IO::kPositionTypeBegin);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSys.mLookupOrder, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSys.mRequiredFeatureIndex, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpScriptArray[i].mDefaultLangSys.mFeatureIndexCount, 1, EA::IO::kEndianBig);
+
+            pList->mpScriptArray[i].mDefaultLangSys.mpFeatureIndexArray =
+                EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpScriptArray[i].mDefaultLangSys.mFeatureIndexCount);
+            EA::IO::ReadUint16(mpStream, pList->mpScriptArray[i].mDefaultLangSys.mpFeatureIndexArray,
+                               pList->mpScriptArray[i].mDefaultLangSys.mFeatureIndexCount, EA::IO::kEndianBig);
+        }
+        else
+            memset(&pList->mpScriptArray[i].mDefaultLangSys, 0, sizeof(OTFLangSys));
+    }
+
     return true;
 }
 

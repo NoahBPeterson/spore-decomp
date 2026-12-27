@@ -917,7 +917,10 @@ template <typename Node>
 struct hashtable_iterator_base {
   Node* mpNode;
   Node** mpBucket;
-  hashtable_iterator_base(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+  hashtable_iterator_base(Node* pNode, Node** pBucket) {
+    mpBucket = pBucket;
+    mpNode = pNode;
+  }
 };
 }
 namespace eastl {
@@ -1102,35 +1105,47 @@ class AutoRecord {
 
 inline bool WriteUInt32(IO::IStream_s005f_8ad0* s, uint32_t value) { return s->Write(&value, 4); }
 
-__forceinline bool WriteKey(IO::IStream_s005f_8ad0* s, const Key& key) {
-  return s->Write(&key.typeID, 4) && s->Write(&key.groupID, 4) && s->Write(&key.instanceID, 4);
+__forceinline bool WriteKey(IO::IStream_s005f_8ad0* s, const Key& key, bool ok) {
+  return ok && s->Write(&key.typeID, 4) && s->Write(&key.groupID, 4) && s->Write(&key.instanceID, 4);
+}
+
+// The remap table's target keys are stored in member order.
+__forceinline bool WriteTargetKey(IO::IStream_s005f_8ad0* s, const Key& key, bool ok) {
+  return ok && s->Write(&key.instanceID, 4) && s->Write(&key.typeID, 4) && s->Write(&key.groupID, 4);
 }
 
 // @ 0x005f8ad0
 bool cKeyMappingTable::Save() {
   SP::ISaveArea* area = (SP::ISaveArea*)SP_GetSaveArea(0x11ac19d);
-  if (!area) return false;
-  AutoRecord record;
-  if (!area->OpenRecord(g_0151c9e0, &record.mpObject, 2, 2, 1, 0)) return false;
-  IO::IStream_s005f_8ad0* s = record.mpObject->GetStream();
-
-  bool ok = s->Write(&g_013fa028, 4);
-  uint32_t n = mNameMap.mnElementCount;
-  ok = ok && s->Write(&n, 4);
-  for (NameKeyMap::const_iterator it = mNameMap.begin(), itEnd = mNameMap.end(); ok && it != itEnd; ++it) {
-    n = it->first.length();
-    ok = ok && s->Write(&n, 4) && s->Write(it->first.c_str(), n * 2);
-    ok = ok && WriteKey(s, it->second);
+  if (area) {
+    AutoRecord record;
+    if (area->OpenRecord(g_0151c9e0, &record.mpObject, 2, 2, 1, 0)) {
+      IO::IStream_s005f_8ad0* s = record.mpObject->GetStream();
+      bool ok = s->Write(&g_013fa028, 4);
+      uint32_t n = mNameMap.mnElementCount;
+      ok = ok && s->Write(&n, 4);
+      {
+        NameKeyMap::iterator first = mNameMap.begin();
+        NameKeyMap::iterator last = mNameMap.end();
+        if (ok) {
+          for (NameKeyMap::iterator it = first; ok && it != last; ++it) {
+            n = it->first.length();
+            ok = ok && s->Write(&n, 4) && s->Write(it->first.c_str(), n * 2);
+            ok = WriteKey(s, it->second, ok);
+          }
+        }
+      }
+      n = mRemapMap.mnElementCount;
+      ok = ok && s->Write(&n, 4);
+      for (RemapKeyMap::const_iterator it = mRemapMap.begin_inline(), itEnd = mRemapMap.end(); ok && it != itEnd; ++it) {
+        ok = WriteKey(s, it->first, ok);
+        ok = WriteTargetKey(s, it->second, ok);
+      }
+      record.mpObject->RecordClose();
+      return ok;
+    }
   }
-
-  n = mRemapMap.mnElementCount;
-  ok = ok && s->Write(&n, 4);
-  for (RemapKeyMap::const_iterator it = mRemapMap.begin_inline(), itEnd = mRemapMap.end(); ok && it != itEnd; ++it) {
-    ok = ok && WriteKey(s, it->first);
-    ok = ok && s->Write(&it->second.instanceID, 4) && s->Write(&it->second.typeID, 4) && s->Write(&it->second.groupID, 4);
-  }
-  record.mpObject->RecordClose();
-  return ok;
+  return false;
 }
 
 // @ 0x005f8da0

@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/Messaging/Server.h"
 #include "EA/COM/IUnknown32.h"
 #include "cSPUILayout.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -86,11 +89,9 @@ namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 using SP::cString;
 
 // ---- helpers for 0x00667c80 (DoMessage) --------------------------------------
-typedef void  (__thiscall *FnVoidIII_s0066_7c80)(void*, int, int, int);
-typedef void  (__thiscall *FnVoidIPI_s0066_7c80)(void*, unsigned, void*, int);
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);       // 0x0067cb30
 extern "C" bool IsMouseButtonDown(unsigned code) throw(...);  // 0x008d2fb0
-void  __cdecl KillSetiEffects_s0066_7c80(int state, unsigned id);
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 class cPropertyList_s00dd_85c0;
 bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, unsigned int propertyID, bool& result);  // 0x00407190
 static __forceinline void ReadBoolProperty(void* props, unsigned int id, bool& result) { GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)props, id, result); }
@@ -384,7 +385,7 @@ struct FeedItem {
     void       FUN_00667ac0();
     void       FUN_00667ae0();
     void       FUN_00667b00();
-    bool       FUN_00667c80(void* a1, void* msg);   // 0x00667c80 (DoMessage)
+    bool       FUN_00667c80(EA::UTFWin::IWindow* window, const EA::UTFWin::Message* msg);   // 0x00667c80 (DoMessage)
     __declspec(noinline) void FUN_00668070();  // 0x00668070 (QueryNumItems)
     void       FUN_00668000(const wchar_t* s);   // 0x00668000 (SetName)
     void       FUN_00668550(unsigned dt);   // 0x00668550 (Update)
@@ -1278,126 +1279,87 @@ void WString::assignPair(void** p)
 }
 
 // @ 0x00667c80
-bool FeedItem::FUN_00667c80(void* a1, void* msg)
+bool FeedItem::FUN_00667c80(EA::UTFWin::IWindow*, const EA::UTFWin::Message* msg)
 {
-    (void)a1;
-    void* self = this;
-    if (*(uint8_t*)((char*)self + 0xc3) && *(int*)((char*)msg + 8) != 0x1c &&
-        *(int*)((char*)msg + 8) != 9)
+    if (mIsLocked && msg->mType != EA::UTFWin::Message::kTypeStandardCount && msg->mType != EA::UTFWin::Message::kTypeMouseWheel)
         return false;
-
-    uint32_t t = *(uint32_t*)((char*)msg + 8);
-    if (t > 0x1b) {
-        if (t == 0x1c) {
-            // ---- case 0x1c
-            if (*(int*)((char*)msg + 0xc) != 1) return false;
-            if (*(uint8_t*)((char*)self + 0xc1)) {
-                void* wm = SP::WindowManager();
-                void* r = ((FnPtrV)VT(wm)[18])(wm);
-                if (!Contains((UIWindowInterface *)(*(void**)((char*)self + 0xa0)), (UIWindowInterface *)r)) {
-                    *(uint8_t*)((char*)self + 0xc1) = 0;
-                    FUN_00667ae0();
+    switch (msg->mType) {
+    case EA::UTFWin::Message::kTypeMouseDown:
+        if (msg->mDst == mWinRoot.mpObject && reinterpret_cast<const int*>(msg->mArgs)[3] == 0x3e8)
+            FUN_00667b00();
+        break;
+    case EA::UTFWin::Message::kTypeMouseUp:
+        break;
+    case EA::UTFWin::Message::kTypeMouseWheel:
+        SP::WindowManager()->SendMsg(mWinRoot.mpObject, mWinParent.mpObject, *msg, false);
+        break;
+    case EA::UTFWin::Message::kTypeFocusLost:
+        if (reinterpret_cast<const int*>(msg->mArgs)[0] == 1) {
+            if (!mIsRolledOver) {
+                bool left = IsMouseButtonDown(0x3e8);
+                bool right = IsMouseButtonDown(0x3ea);
+                bool middle = IsMouseButtonDown(0x3e9);
+                if (!left && !right && !middle) {
+                    mIsRolledOver = true;
+                    FUN_00667ac0();
                 }
             }
-            if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
-            void* p = *(void**)((char*)msg + 0x18);
-            ((FnVoid)VT(p)[0x42])(p);
-            return false;
+            EA::UTFWin::IWindow* focused = reinterpret_cast<EA::UTFWin::IWindow* const*>(msg->mArgs)[3];
+            if (focused != mWinRoot.mpObject)
+                focused->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(this));
         }
-        if (t != 0x287259f6) return false;
-
-        // ---- case 0x287259f6 : window-id sub-dispatch
-        switch (*(int*)((char*)msg + 0xc)) {
-        case 0xd48f0e8a: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0x6e2ce16d);
-            void* ms = SP::MessageServer();
-            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x6134914, self, 0);
-            return true;
-        }
-        case 0xb48e8be4: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0x7bb89a55);
-            if (!*(uint8_t*)((char*)self + 0x140)) {
-                if (*(uint32_t*)((char*)self + 0x38) | *(uint32_t*)((char*)self + 0x3c)) {
-                    void* ms = SP::MessageServer();
-                    ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x6299932, (char*)self + 0x38, 0);
-                }
+        break;
+    case EA::UTFWin::Message::kTypeStandardCount:
+        if (reinterpret_cast<const int*>(msg->mArgs)[0] == 1) {
+            if (mIsRolledOver && !Contains(reinterpret_cast<UIWindowInterface*>(mWinRoot.mpObject), reinterpret_cast<UIWindowInterface*>(SP::WindowManager()->GetFocus(1)))) {
+                mIsRolledOver = false;
+                FUN_00667ae0();
             }
-            return true;
+            EA::UTFWin::IWindow* focused = reinterpret_cast<EA::UTFWin::IWindow* const*>(msg->mArgs)[3];
+            if (focused != mWinRoot.mpObject)
+                focused->RemoveProc(reinterpret_cast<EA::UTFWin::IWinProc*>(this));
         }
-        case 0x948f0e66: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0x32120868);
-            void* ms = SP::MessageServer();
-            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x148f5c9d, 0, 0);
+        break;
+    case 0x287259f6:
+        switch (reinterpret_cast<const int*>(msg->mArgs)[0]) {
+        case 0xd48f0e8a:
+            RecordEvent2(0x6e2ce16d, GetRecorderState());
+            SP::MessageServer()->MessageSend(0x6134914, this, 0);
             return true;
-        }
-        case 0x748e61d2: {
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0xabceb434);
-            void* ms = SP::MessageServer();
-            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x5a86fa1, 0, 0);
+        case 0xb48e8be4:
+            RecordEvent2(0x7bb89a55, GetRecorderState());
+            if (!mFeedIsManagedByUser && mAuthorID != 0)
+                SP::MessageServer()->MessageSend(0x6299932, &mAuthorID, 0);
             return true;
-        }
+        case 0x948f0e66:
+            RecordEvent2(0x32120868, GetRecorderState());
+            SP::MessageServer()->MessageSend(0x148f5c9d, 0, 0);
+            return true;
+        case 0x748e61d2:
+            RecordEvent2(0xabceb434, GetRecorderState());
+            SP::MessageServer()->MessageSend(0x5a86fa1, 0, 0);
+            return true;
         case 0x7c64df0:
-        case 0x7c64218: {
-            if (!*(void**)((char*)self + 0x94)) return true;
-            if (!*(uint8_t*)((char*)self + 0xc2)) return true;
-            KillSetiEffects_s0066_7c80(GetRecorderState(), 0xabceb434);
-            bool bl = (*(int*)((char*)msg + 0xc) == 0x7c64218);
-            void* eax = Pollinator_0067cb30();
-            void* sub = *(void**)((char*)eax + 0x58);
-            ((SP::Pollen::PollinatorAssetDirectory*)sub)->SetAuthorFlag(*(int*)((char*)self + 0x134), bl);
-            void* layout = *(void**)((char*)self + 0x94);
-            void* w = ((cSPUILayout*)layout)->FindWindowByID(0x7c64218, 1);
-            if (w) {
-                bool f = *(uint8_t*)((char*)self + 0xc2) && !bl;
-                ((FnVoidII)VT(w)[31])(w, 1, f ? 1 : 0);
-            }
-            void* layout2 = *(void**)((char*)self + 0x94);
-            void* w2 = ((cSPUILayout*)layout2)->FindWindowByID(0x7c64df0, 1);
-            if (w2) {
-                bool f = *(uint8_t*)((char*)self + 0xc2) && bl;
-                ((FnVoidII)VT(w2)[31])(w2, 1, f ? 1 : 0);
+        case 0x7c64218:
+            if (mLayout.mpObject && mIsSelected) {
+                RecordEvent2(0xabceb434, GetRecorderState());
+                bool subscribe = reinterpret_cast<const int*>(msg->mArgs)[0] == 0x7c64218;
+                void* pollinator = Pollinator_0067cb30();
+                (*reinterpret_cast<SP::Pollen::PollinatorAssetDirectory**>(static_cast<char*>(pollinator) + 0x58))->SetAuthorFlag(mOTDBFeedID, subscribe);
+                EA::UTFWin::IWindow* window = mLayout.mpObject->FindWindowByID(0x7c64218, true);
+                if (window)
+                    window->SetFlag(1, mIsSelected && !subscribe);
+                window = mLayout.mpObject->FindWindowByID(0x7c64df0, true);
+                if (window)
+                    window->SetFlag(1, mIsSelected && subscribe);
             }
             return true;
         }
-        default:
-            return false;
-        }
-    }
-
-    if (t == 0x1b) {
-        // ---- case 0x1b
-        if (*(int*)((char*)msg + 0xc) != 1) return false;
-        if (!*(uint8_t*)((char*)self + 0xc1)) {
-            unsigned char b1 = IsMouseButtonDown(0x3e8);
-            unsigned char b2 = IsMouseButtonDown(0x3ea);
-            unsigned char b3 = IsMouseButtonDown(0x3e9);
-            if (!b1 && !b2 && !b3) {
-                *(uint8_t*)((char*)self + 0xc1) = 1;
-                FUN_00667ac0();
-            }
-        }
-        if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
-        void* p = *(void**)((char*)msg + 0x18);
-        ((FnVoid)VT(p)[0x41])(p);
         return false;
-    }
-
-    switch (t) {
-    case 6: {
-        if (*(void**)((char*)msg + 4) != *(void**)((char*)self + 0xa0)) return false;
-        if (*(int*)((char*)msg + 0x18) != 0x3e8) return false;
-        FUN_00667b00();
-        return false;
-    }
-    case 9: {
-        void* wm = SP::WindowManager();
-        ((FnVoidIII_s0066_7c80)VT(wm)[4])(wm, (int)*(void**)((char*)self + 0xa0),
-                               *(int*)((char*)self + 0x98), (int)msg);
-        return false;
-    }
     default:
         return false;
     }
+    return false;
 }
 
 // helpers for 0x00668000 (SetName)

@@ -118,7 +118,7 @@ struct cSPUIAssetView {
     float GetHeight();
     float GetWidth();
     void  SetFirstUpdate(int b);
-    void  SelectAsset(int a, char b, int c, char d, char e);
+    void  SelectAsset(bool a, char b, int c, char d, char e);
     void  m57460(bool b);
 };
 struct C64e740 {
@@ -797,7 +797,7 @@ void cSPUIAssetView::SetFirstUpdate(int b)
 }
 
 // @ 0x00657a30
-void cSPUIAssetView::SelectAsset(int a, char b, int c, char d, char e)
+void cSPUIAssetView::SelectAsset(bool a, char b, int c, char d, char e)
 {
     if (b) {
         void* ab = SP_AssetBrowser();

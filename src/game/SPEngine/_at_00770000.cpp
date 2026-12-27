@@ -2125,21 +2125,19 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
     if (!g.b.flagA) return;
     void* tex = 0;
     if (!((SP::cViewer*)(*ppViewer))->BeginUpdate()) return;
-    uint32_t k0 = g.b.key[0], k1 = g.b.key[1];
-    SlotEntry** arr = slots.mpBegin;
-    uint32_t mode = g.b.mode;
-    SlotEntry* ent;
-    if ((k0 & k1) == 0xffffffff)
-        ent = arr[mode];
+    // The slots from 6 on are the textured variants; a key of all ones means no texture.
+    const ResKey& key = *(const ResKey*)g.b.key;
+    CompiledState* cs;
+    if ((key.a & key.b) != 0xffffffff)
+        cs = slots.mpBegin[g.b.mode + 6]->cs;
     else
-        ent = arr[mode + 6];
-    CompiledState* cs = ent->cs;
-    if ((k0 & k1) != 0xffffffff) {
-        if (k0 == 0x11330cf && k1 == 0) {
+        cs = slots.mpBegin[g.b.mode]->cs;
+    if ((g.b.key[0] & key.b) != 0xffffffff) {
+        if (key.a == 0x11330cf && key.b == 0) {
             tex = res17c->GetDefaultTexture();
         } else {
-            int* idx = hash.Find((ResKey*)g.b.key);
-            tex = texVec.mpBegin[*idx].p->tex;
+            const int slot = *hash.Find(&key);
+            tex = texVec.mpBegin[slot].p->tex;
             if (!tex) return;
         }
     }

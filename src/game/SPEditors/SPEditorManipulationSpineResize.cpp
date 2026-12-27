@@ -1470,47 +1470,27 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::RepinBlocks()
 namespace SP {
 void cSPEditorManipulationSpineResize_s005b_85d0::GenerateLimbs(IMessageManager* block)
 {
-  eastl::sp_vector_s005b_85d0<IMessageManager*> found;
-  found.mpBegin = 0;
-  found.mpEnd = 0;
-  found.mpCapacity = 0;
   IMessageManager** end = block->mChildrenEnd;
+  eastl::sp_vector_s005b_85d0<IMessageManager*> found;
   for (IMessageManager** it = block->mChildrenBegin; it != end; ++it) {
     EA::AutoRefCount_s005b_85d0<IMessageManager> child(*it);
-    if (child->mFlags.test(kBlockFlagSkinPart) && EditorUtils::GetFirstFootBlock(child) != 0) {
-      if (found.mpEnd < found.mpCapacity) {
-        IMessageManager** p = found.mpEnd++;
-        if (p)
-          *p = child;
-      } else {
-        found.DoInsertValue(found.mpEnd, (IMessageManager*)child);
-      }
-    }
+    if (child->mFlags.test(kBlockFlagSkinPart) && EditorUtils::GetFirstFootBlock(child) != 0)
+      found.push_back((IMessageManager*)child);
   }
-  if (found.mpBegin != found.mpEnd) {
-    for (IMessageManager** it = found.mpBegin; it != found.mpEnd; ++it) {
-      IMessageManager* child = *it;
-      block->RefreshLinked(child);
-      cSPEditorSkinPart_s005b_85d0* part = mSkinManager->GetSkinPart(child, 0x20000000);
-      part->SetSomething(0xa76db9a6);
-      *(char*)((char*)part + 300) = 1;
-      EA::AutoRefCount_s005b_85d0<cSPEditorSkinPart_s005b_85d0>* slot = mBlockLimbs.FindOrCreate(child);
-      cSPEditorSkinPart_s005b_85d0* old = slot->mpObject;
-      if (part != old) {
-        if (part)
-          part->mRef.AddRef();
-        slot->mpObject = part;
-        if (old)
-          old->mRef.Release();
-      }
-      block->AddChildBlock(child);
-    }
+  int limbIndex = 0;
+  for (IMessageManager** limb = found.mpBegin; limb != found.mpEnd; ++limb) {
+    IMessageManager* child = *limb;
+    block->RefreshLinked(child);
+    cSPEditorSkinPart_s005b_85d0* part = mSkinManager->GetSkinPart(child, 0x20000000 + limbIndex);
+    part->SetSomething(0xa76db9a6);
+    *((char*)part + 300) = 1;
+    EA::AutoRefCount_s005b_85d0<cSPEditorSkinPart_s005b_85d0>* slot = mBlockLimbs.FindOrCreate(child);
+    *slot = part;
+    block->AddChildBlock(child);
+    ++limbIndex;
   }
-  if (found.mpBegin && ((int*)found.mpBegin)[-1] != 0)
-    operator delete[](found.mpBegin);
 }
 }  // namespace SP
-
 // @ 0x005b8f20
 namespace SP {
 bool cSPEditorManipulationSpineResize_s005b_85d0::HighlightDeleteBlockers(IMessageManager* block)

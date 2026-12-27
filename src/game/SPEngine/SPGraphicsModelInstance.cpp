@@ -534,7 +534,7 @@ struct cAnimGroupVector {
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
     SP::cModelInstance::cAnimGroupInfo& operator[](int i) { return mpBegin[i]; }
-    void Grow(SP::cModelInstance::cAnimGroupInfo* pos, const SP::cModelInstance::cAnimGroupInfo& v); // 0x006ec390
+    __declspec(noalias) void Grow(SP::cModelInstance::cAnimGroupInfo* pos, const SP::cModelInstance::cAnimGroupInfo& v); // 0x006ec390
     void push_back(const SP::cModelInstance::cAnimGroupInfo& v) {
         if (mpEnd < mpCap) {
             SP::cModelInstance::cAnimGroupInfo* p = mpEnd;
@@ -1672,12 +1672,6 @@ struct cExternalTable {
 
 struct cQueryState {
     void Init(void** buf, cVec4 mn, cVec4 mx); // 0x0073a6e0
-};
-
-struct cGameModelRes {
-    uint32_t mPad0[0x42];
-    char* mMeshEntriesBegin;
-    char* mMeshEntriesEnd;
 };
 
 struct cDynDrawSource {
@@ -2860,6 +2854,17 @@ struct cGameModelMeshEntry {
     uint8_t mPad71[3];
     cIRefCount* mArena;
     int mArg;
+};
+struct cGameModelMeshVector {
+    cGameModelMeshEntry* mpBegin;
+    cGameModelMeshEntry* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    cGameModelMeshEntry& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct cGameModelRes {
+    uint32_t mPad0[0x42];
+    cGameModelMeshVector mMeshes;                       // +0x108
 };
 
 cPickContext* __cdecl AllocPickCtx(void*, int, int); // 0x012016d0
@@ -4387,36 +4392,37 @@ void SP::cModelAnimData::SetAnimationResource(cIRefCount* p)
 void SP::cModelAnimData::ConstructFromGameModelResource(char* srcPtr)
 {
     cGameModelRes* src = (cGameModelRes*)srcPtr;
+    cAnimGroupInfo group;
     SetRC(mResource, (cIRefCount*)src);
-    char* mb = src->mMeshEntriesBegin;
-    char* me = src->mMeshEntriesEnd;
-    cAnimGroupInfo e;
-    uint32_t flags;
-    if (mb != me && !((flags = mFlags8) & 1)) {
-        int sum = 0;
-        if ((uint32_t)((src->mMeshEntriesEnd - src->mMeshEntriesBegin) / 0x7c) > 1)
-            mFlags8 = flags | 2;
-        int n = (int)((src->mMeshEntriesEnd - src->mMeshEntriesBegin) / 0x7c);
-        for (int off = 0; n > 0; n--, off += 0x7c) {
-            cGameModelMeshEntry* m = (cGameModelMeshEntry*)(src->mMeshEntriesBegin + off);
-            cIRefCount* arena = m->mArena;
-            if (!arena) {
-                e.mBindingIdx = -1;
-                e.mBoneCount = (char)m->mBoneCount;
-                e.mBoneOffset = (short)sum;
-                e.mAnimCount = 0;
-                e.mAnimFirstDeform = 0;
-                e.mAnimOffset = 0;
-                mAnimGroups.push_back(e);
+    if (!src->mMeshes.empty() && !(mFlags8 & 1)) {
+        int boneOffset = 0;
+        if (src->mMeshes.size() > 1)
+            mFlags8 |= 2;
+        const int meshCount = (int)src->mMeshes.size();
+        for (int i = 0; i < meshCount; ++i) {
+            cGameModelMeshEntry& mesh = src->mMeshes[i];
+            if (!mesh.mArena) {
+                group.mBindingIdx = -1;
+                group.mAnimCount = 0;
+                group.mAnimFirstDeform = 0;
+                group.mAnimOffset = 0;
+                group.mBoneOffset = (short)boneOffset;
+                group.mBoneCount = (char)mesh.mBoneCount;
+                mAnimGroups.push_back(group);
             } else {
-                AddAnimationsFromArena(arena, m->mArg, (uint16_t*)m->mPad0, m->mPad0 + 0x1c);
+                AddAnimationsFromArena(mesh.mArena, mesh.mArg, mesh.mPad0, mesh.mPad0 + 0x1c);
             }
-            sum += *(char*)((char*)mAnimGroups.mpEnd - 7);
+            boneOffset += mAnimGroups.mpEnd[-1].mBoneCount;
         }
-        return;
+    } else {
+        group.mBindingIdx = -1;
+        group.mBoneCount = 0;
+        group.mBoneOffset = 0;
+        group.mAnimCount = 0;
+        group.mAnimFirstDeform = 0;
+        group.mAnimOffset = 0;
+        mAnimGroups.push_back(group);
     }
-    e.mBindingIdx = -1; e.mBoneCount = 0; e.mBoneOffset = 0; e.mAnimCount = 0; e.mAnimFirstDeform = 0; e.mAnimOffset = 0;
-    mAnimGroups.push_back(e);
 }
 
 // @ 0x00742f60
@@ -5179,11 +5185,9 @@ struct BindPodVec_s740160 {
     BindPodVec_s740160() { b = 0; e = 0; c = 0; }
     ~BindPodVec_s740160() { BindFreeBuf_s740160(b); }
 };
-struct BindRefVec_s740160 {
-    int* b; int* e; int* c; int alloc[2];
-    BindRefVec_s740160() { b = 0; e = 0; c = 0; }
+struct BindRefVec_s740160 : BindPodVec_s740160 {
     void DestroyRange(int* first, int* last);              // 0x0073f2e0
-    ~BindRefVec_s740160() { DestroyRange(b, e); BindFreeBuf_s740160(b); }
+    ~BindRefVec_s740160() { DestroyRange(b, e); }
 };
 struct BindRcObj_s740160 { virtual void v0(); virtual void Release(); };
 struct BindSmartPtr_s740160 {
@@ -5198,6 +5202,7 @@ struct LightMemPool {
     void Release(int n); // 0x009276c0
 };
 extern LightMemPool* gBindPool_s740160;               // 0x016c8b44
+inline void FreeBindElem(void* element) { gBindPool_s740160->Release((int)element); }
 struct BindingBase_s740160 {
     virtual void v0();
     int f4;
@@ -5223,25 +5228,18 @@ BindingSet_s740160::BindingSet_s740160() : mFlags(0), f0c(0), f10(0), f90(0), f9
 // @ 0x00740160
 BindingSet_s740160::~BindingSet_s740160()
 {
-    int i = 0;
-    int n = (int)(elems.e - elems.b);
+    const int count = (int)(elems.e - elems.b);
     if (mFlags & 0x20) {
-        if (n > 0) {
-            do {
-                ((SP::cMultiBlender*)elems.b[i])->ResetAll();
-                gBindPool_s740160->Release((int)elems.b[i]);
-                elems.b[i] = 0;
-                ++i;
-            } while (i < n);
+        for (int i = 0; i < count; ++i) {
+            ((SP::cMultiBlender*)elems.b[i])->ResetAll();
+            FreeBindElem((void*)elems.b[i]);
+            elems.b[i] = 0;
         }
     } else {
-        if (n > 0) {
-            do {
-                ((BindElem_s740160*)elems.b[i])->NoOp();
-                gBindPool_s740160->Release((int)elems.b[i]);
-                elems.b[i] = 0;
-                ++i;
-            } while (i < n);
+        for (int i = 0; i < count; ++i) {
+            ((BindElem_s740160*)elems.b[i])->NoOp();
+            FreeBindElem((void*)elems.b[i]);
+            elems.b[i] = 0;
         }
     }
 }

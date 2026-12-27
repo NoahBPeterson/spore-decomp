@@ -290,8 +290,19 @@ namespace Pollen {
 struct AutoPollenRef {
   IPollenObject* mpObject;
   AutoPollenRef() {}
-  AutoPollenRef(IPollenObject* p);          // 0x0061df40
-  void SetFromField(IPollenObject*& p);     // 0x005725d0
+  __declspec(noinline) AutoPollenRef(IPollenObject* p) : mpObject(p) {                       // 0x0061df40
+    if (p) p->AddRef();
+  }
+  __declspec(noinline) AutoPollenRef(const AutoPollenRef& x) : mpObject(x.mpObject) {        // 0x005725d0
+    if (mpObject) mpObject->AddRef();
+  }
+  __forceinline void Clear() {
+    IPollenObject* const p = mpObject;
+    if (p) {
+      mpObject = 0;
+      p->Release();
+    }
+  }
   ~AutoPollenRef() {
     if (mpObject) mpObject->Release();
   }
@@ -1901,20 +1912,10 @@ bool PaintSystem::Helper886(FileArg* arg)
         if (wcscmp(next, cur) == 0) {
           if (m3c->v4c(3, 3, 1, 0) && m3c->v28(0, 2) &&
               m40->v38(PTR_s_events_0152072c, DAT_015f5888)) {
-            AutoPollenRef parser;
-            parser.SetFromField(m40);
-            AutoPollenRef stream;
-            stream.SetFromField(m3c);
-            if (m3c) {
-              IPollenObject* const p = m3c;
-              m3c = 0;
-              p->Release();
-            }
-            if (m40) {
-              IPollenObject* const p = m40;
-              m40 = 0;
-              p->Release();
-            }
+            AutoPollenRef parser(reinterpret_cast<const AutoPollenRef&>(m40));
+            AutoPollenRef stream(reinterpret_cast<const AutoPollenRef&>(m3c));
+            reinterpret_cast<AutoPollenRef&>(m3c).Clear();
+            reinterpret_cast<AutoPollenRef&>(m40).Clear();
             if (parser->v28(0, 0)) {
               void* const mem = operator new(0x14, "Pollinator", 0, 0, 0, 0);
               IPollenObject* ev = mem ? ((IPollenObject*)mem)->InitEvent(parser, stream) : 0;
@@ -1926,15 +1927,13 @@ bool PaintSystem::Helper886(FileArg* arg)
           }
         } else if (!m69) {
           void* const memStream = operator new(0x22c, "Pollinator", 0, 0, 0, 0);
-          IPollenObject* stream = memStream ? ((IPollenObject*)memStream)->InitStream(cur) : 0;
-          AutoPollenRef refStream((IPollenObject*)stream);
+          AutoPollenRef refStream(memStream ? ((IPollenObject*)memStream)->InitStream(cur) : 0);
           void* const memParser = operator new(0xb0, "Pollinator", 0, 0, 0, 0);
-          IPollenObject* parser =
-              memParser ? ((IPollenObject*)memParser)->InitPollen((IPollenObject*)refStream) : 0;
-          AutoPollenRef refParser((IPollenObject*)parser);
+          AutoPollenRef refParser(
+              memParser ? ((IPollenObject*)memParser)->InitPollen((IPollenObject*)refStream) : 0);
           String8Tmp tmp;
           ConvertToString8(&tmp, cur);
-          if (parser->v3c((const char*)&tmp) && stream->v4c(1, 3, 1, 0)) {
+          if (refParser->v3c((const char*)&tmp) && refStream->v4c(1, 3, 1, 0)) {
             void* const mem = operator new(0x14, "Pollinator", 0, 0, 0, 0);
             IPollenObject* ev = mem ? ((IPollenObject*)mem)->InitEvent((IPollenObject*)refParser,
                                                                       (IPollenObject*)refStream)
@@ -1947,6 +1946,8 @@ bool PaintSystem::Helper886(FileArg* arg)
         }
       }
     }
+    reinterpret_cast<AutoPollenRef&>(m3c).Clear();
+    reinterpret_cast<AutoPollenRef&>(m40).Clear();
   }
   void* const cs = mCS;
   EnterCriticalSection(cs);
