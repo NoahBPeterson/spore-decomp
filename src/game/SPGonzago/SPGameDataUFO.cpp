@@ -1659,20 +1659,20 @@ struct cUFOKinestheticsTuning_s00c3_ae70 : public IHandler_s00c3_ae70 {
     float mUFODamageVelocityDecayRate;       // +0x128
     float mAltMaxAltitude;                   // +0x12C
     float mAltPlumpDistance;                 // +0x130
-    float mAltVelocityFactorZoomedOut;       // +0x134
-    float mExtra138;                         // +0x138
-    float mExtra13c;                         // +0x13C
-    float mExtra140;                         // +0x140
+    float mSolarNearOffset;                  // +0x134
+    float mSolarFarOffset;                   // +0x138
+    float mSolarNearZoom;                    // +0x13C
+    float mSolarFarZoom;                     // +0x140
     float mExtra144;                         // +0x144
     float mExtra148;                         // +0x148
     float mExtra14c;                         // +0x14C
     float mExtra150;                         // +0x150
     float m2HitTerrainDamage;                // +0x154
     float m2MinAltitude;                     // +0x158
-    float m2MaxAltitude;                     // +0x15C
-    float m2DamageToDestScale;               // +0x160
-    float m2DamageToVelocityScale;           // +0x164
-    float m2HitSphereRadius;                 // +0x168
+    float mGalaxyNearOffset;                 // +0x15C
+    float mGalaxyFarOffset;                  // +0x160
+    float mGalaxyNearZoom;                   // +0x164
+    float mGalaxyFarZoom;                    // +0x168
     float m2HitSphereActiveDistance;         // +0x16C
     float m2MinExtent;                       // +0x170
     float m2BomberScale;                     // +0x174
@@ -1890,10 +1890,7 @@ typedef void (__thiscall* VfDest_s00c3ae70)(void*, DestParam_s00c3ae70*);
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 float g_radius10 = 10.0f;                         // 0x01473c70 = 10.0f
-float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
-float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
 float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
-float g_scale2p4 = 2.4f;                         // 0x0149bfc4 = 2.4f
 extern float g_one;                              // 0x01485720 = 1.0f
 float g_ratio0p2 = 0.2f;                         // 0x015b8ddc = 0.2f
 float g_ratio0p5 = 0.5f;                         // 0x015b8dd8 = 0.5f
@@ -4211,7 +4208,7 @@ float cSPGameDataUFO_s00c3_ae70::GetScale()
         float lo = pTuning->m2MinAltitude;
         float lo2 = FUN_01017030(2);
         if (lo2 > lo) lo = lo2;
-        float hi = pTuning->m2MaxAltitude;
+        float hi = pTuning->mGalaxyNearOffset;
         float hi2 = FUN_01017070(2);
         if (hi2 < hi) hi = hi2;
         cCameraController_s00c3ae70* pActive = ((cCameraManager_s00c3ae70*)GetAppCameraManager_s00c3ae70())->GetActiveCamera();
@@ -5480,76 +5477,72 @@ void SP::cSPGameDataUFO::Init(SP::eUFOType a, SP::cEmpire * empire)
     ((FnC43fe0*)(self + 0x34))->f((void*)0xb4c850);
 }
 
-// @ 0x0105c3d0
-extern "C" void FUN_0105c3d0(cSPVector3* out, cSpaceToolData_s0105_b960* pTool, float t) throw(...)
+template <class T> inline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+inline float Interpolate(float from, float to, float amount) { return from + (to - from) * amount; }
+
+inline cSPVector3 AboveTarget(float radius) { return cSPVector3(g_upAxis.x * radius, g_upAxis.y * radius, g_upAxis.z * radius); }
+
+struct View { void FUN_c71540(); };  // defined in SPGonzago/SmallFunctions.cpp
+inline float ContextZoom(uint32_t controllerID, float fallback)
 {
-    float radius;
+    return TagFloat(((cApp*)SP::App())->GetModeHolder()->GetSubNode(), controllerID, fallback);
+}
+
+// @ 0x0105c3d0
+// Offset of the ship above its target in solar system view: the up axis scaled by a radius that follows the camera zoom.
+extern "C" cSPVector3 FUN_0105c3d0(SimPlanet* planet, float shipScale) throw(...)
+{
     int mode = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
-    if (mode == 1 || mode == 2) {
-        float editorScale = ((SimPlanet*)pTool)->GetPlanetType() == 1 ? g_scale12 : g_scale6;
-        radius = (t + 1.0f) * editorScale;
-    } else {
-        float base = TagFloat(((cApp*)SP::App())->GetModeHolder()->GetSubNode(), 0x303154cc, g_radius10);
-        float* tuning = (float*)GetUFOKinestheticsTuning();
-        float low = tuning[0x13c / 4];
-        float probeA = FUN_01017030(1);
-        const float& near = (low > probeA) ? low : probeA;
-        float high = tuning[0x140 / 4];
-        float probeB = FUN_01017070(1);
-        const float& far = (probeB > high) ? probeB : high;
-        float ratio = (base - near) / (far - near);
-        float minScale = 0.0f;
-        float maxScale = 1.0f;
-        if (ratio < minScale)
-            ratio = minScale;
-        if (ratio > maxScale)
-            ratio = maxScale;
-        float mid = (tuning[0x138 / 4] - tuning[0x134 / 4]) * ratio + tuning[0x134 / 4];
-        float scale;
-        if (((SimPlanet*)pTool)->GetPlanetType() == 1)
-            scale = g_scale15;
-        else if (FUN_00c71540(pTool))
-            scale = g_scale2p4;
-        else
-            scale = g_scale6;
-        radius = scale * mid;
+    bool inEditorMode = mode == 1 || mode == 2;
+    if (inEditorMode) {
+        float height = (shipScale + 1.0f) * (planet->GetPlanetType() == 1 ? 12.0f : 6.0f);
+        const cSPVector3 offset = AboveTarget(height);
+        return offset;
     }
-    out->z = g_upAxis.z * radius;
-    out->y = g_upAxis.y * radius;
-    out->x = g_upAxis.x * radius;
+
+    float zoom = ContextZoom(0x303154cc, 10.0f);
+    const cUFOKinestheticsTuning_s00c3_ae70* tuning = (cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning();
+    float tunedNear = tuning->mSolarNearZoom;
+    float nearZoom = Larger(FUN_01017030(1), tunedNear);
+    float tunedFar = tuning->mSolarFarZoom;
+    float farZoom = Smaller(FUN_01017070(1), tunedFar);
+    float amount = SseClamp((zoom - nearZoom) / (farZoom - nearZoom), 0.0f, 1.0f);
+    float radius = Interpolate(tuning->mSolarNearOffset, tuning->mSolarFarOffset, amount);
+    float scale;
+    if (planet->GetPlanetType() == 1)
+        scale = 15.0f;
+    else if ((((View*)planet)->*(bool (View::*)())&View::FUN_c71540)())
+        scale = 2.4f;
+    else
+        scale = 6.0f;
+    float height = radius * scale;
+    const cSPVector3 offset = AboveTarget(height);
+    return offset;
 }
 
 // @ 0x0105c5d0
-extern "C" void FUN_0105c5d0(cSPVector3* out, cSpaceToolData_s0105_b960* pTool, float t) throw(...)
+// The same offset in galaxy view; the target plays no part.
+extern "C" cSPVector3 FUN_0105c5d0(void* target, float shipScale) throw(...)
 {
-    float radius;
     int mode = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
-    if (mode == 1 || mode == 2) {
-        float base = TagFloat(((cApp*)SP::App())->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
-        float scaled = g_ratio0p2 * base;
-        const float& limit = (g_ratio0p5 > scaled) ? scaled : g_ratio0p5;
-        radius = (t + 1.0f) * limit;
-    } else {
-        float base = TagFloat(((cApp*)SP::App())->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
-        float* tuning = (float*)GetUFOKinestheticsTuning();
-        float low = tuning[0x164 / 4];
-        float probeA = FUN_01017030(2);
-        const float& near = (low > probeA) ? low : probeA;
-        float high = tuning[0x168 / 4];
-        float probeB = FUN_01017070(2);
-        const float& far = (probeB > high) ? probeB : high;
-        float ratio = (base - near) / (far - near);
-        float minScale = 0.0f;
-        float maxScale = 1.0f;
-        if (ratio < minScale)
-            ratio = minScale;
-        if (ratio > maxScale)
-            ratio = maxScale;
-        radius = (tuning[0x160 / 4] - tuning[0x15c / 4]) * ratio + tuning[0x15c / 4];
+    bool inEditorMode = mode == 1 || mode == 2;
+    if (inEditorMode) {
+        float height = (shipScale + 1.0f) * Smaller(g_ratio0p5, g_ratio0p2 * ContextZoom(0x303154cc, 1.0f));
+        const cSPVector3 offset = AboveTarget(height);
+        return offset;
     }
-    out->z = g_upAxis.z * radius;
-    out->y = g_upAxis.y * radius;
-    out->x = g_upAxis.x * radius;
+
+    float zoom = ContextZoom(0x303154cc, 1.0f);
+    const cUFOKinestheticsTuning_s00c3_ae70* tuning = (cUFOKinestheticsTuning_s00c3_ae70*)GetUFOKinestheticsTuning();
+    float tunedNear = tuning->mGalaxyNearZoom;
+    float nearZoom = Larger(FUN_01017030(2), tunedNear);
+    float tunedFar = tuning->mGalaxyFarZoom;
+    float farZoom = Smaller(FUN_01017070(2), tunedFar);
+    float amount = SseClamp((zoom - nearZoom) / (farZoom - nearZoom), 0.0f, 1.0f);
+    float height = Interpolate(tuning->mGalaxyNearOffset, tuning->mGalaxyFarOffset, amount);
+    const cSPVector3 offset = AboveTarget(height);
+    return offset;
 }
 
 inline float DirectionLength_105c7e0(const float& x, const cSPVector3& v) { return (float)sqrt((double)(v.z * v.z + v.y * v.y + x * x)); }
