@@ -561,9 +561,7 @@ float DAT_016a0b28[9];
 namespace SP {  }                            // 0x0067dd50
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
-extern float* FUN_00dd91b0();                           // 0x00dd91b0
 struct Vec3; struct Vec4;
-extern Vec4* FUN_00dd91b0(const Vec3* pAxis, const Vec3* pDir, Vec4* pOut);   // 0x00dd91b0 (stack arguments in our source)
 extern void  FUN_00dd9080();                            // 0x00dd9080
 float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
@@ -947,6 +945,51 @@ struct Boid_s00dd_be40                                                          
 extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask
 extern const float g_1471064;   // 0x01471064 0.5f
 Vector3 g_axis;                                                    // 0x016a0c3c
+namespace rw { namespace math { namespace fpu {
+template <class T, int A> QuaternionTemplate<T, A>* QuaternionFromMatrix33(QuaternionTemplate<T, A>* out, const Matrix33Template<T, A>* m, T eps);   // 0x00472b80
+} } }
+static __forceinline Vector3 UnitVector(const Vector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
+    Vector3 r; r.x = v.x * inverse; r.y = v.y * inverse; r.z = v.z * inverse;
+    return r;
+}
+static __forceinline void CrossProductTo(Vector3& r, const Vector3& a, const Vector3& b)
+{
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+}
+static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    float by = b.y, bz = b.z;
+    Vector3 r;
+    r.x = a.y * bz - a.z * by;
+    r.y = a.z * b.x - a.x * bz;
+    r.z = a.x * by - a.y * b.x;
+    return r;
+}
+// @ 0x00dd91b0
+// The rotation that turns an element to face `direction` with `axis` up.  File-local in the original, which hands it the
+// three arguments in esi, eax and ecx.
+static __declspec(noinline) Quat* FUN_00dd91b0(Quat* out, const Vector3& direction, const Vector3& axis)
+{
+    Vector3 side;
+    CrossProductTo(side, direction, axis);
+    Vector3 up;
+    CrossProductTo(up, side, direction);
+    side = UnitVector(side);
+    Vector3 unitUp = UnitVector(up);
+    Vector3 forward = UnitVector(direction);
+
+    rw::math::fpu::Matrix33Template<float, 0> basis;
+    basis.xAxis = side;
+    basis.yAxis = forward;
+    basis.zAxis = unitUp;
+    rw::math::fpu::QuaternionTemplate<float, 0> rotation;
+    out->Assign((const Quat*)rw::math::fpu::QuaternionFromMatrix33<float, 0>(&rotation, &basis, 0.0f));
+    return out;
+}
 // @ 0x00dd93d0
 static __declspec(noinline) Vector3* RandomOffset(Vector3* out)
 {
@@ -2286,7 +2329,7 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
 
     // retail passes the normalised (unscaled) direction; the quaternion goes straight into the first slot
     Vec4 out;
-    Vec4* q = FUN_00dd91b0((const Vec3*)&g_v0ba4, &axisDir, &out);
+    Vec4* q = (Vec4*)FUN_00dd91b0((Quat*)&out, (const Vector3&)axisDir, g_v0ba4);
     b->mM48[0] = *q;
 
     if (gUFOScaleInterval > t) {
@@ -2681,17 +2724,6 @@ void CB::m3b0(char param_2)
     ((il2c_vc16_s00dda3b0*)(int)Renderer_0067dd50())->s20((int)param_2);
 }
 
-static __forceinline Vector3 UnitVector(const Vector3& v)
-{
-    float inverse = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
-    Vector3 r; r.x = v.x * inverse; r.y = v.y * inverse; r.z = v.z * inverse;
-    return r;
-}
-static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
-{
-    Vector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
-    return r;
-}
 // @ 0x00dda500
 static __declspec(noinline) void FUN_00dda500(Boid_s00dd_be40* boid)
 {
@@ -2714,8 +2746,8 @@ static __declspec(noinline) void FUN_00dda500(Boid_s00dd_be40* boid)
             facing.x = -direction.x;
             facing.y = -direction.y;
             facing.z = -direction.z;
-            Vec4 rotation;
-            boid->mRot = *(Quat*)FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&facing, &rotation);
+            Quat rotation;
+            boid->mRot = *FUN_00dd91b0(&rotation, facing, g_v0ba4);
         }
     }
 }
@@ -3299,6 +3331,25 @@ void FUN_00ddc8d0()
     }
 }
 
+static __forceinline void StartWatch(EA::Stopwatch& watch)
+{
+    if (watch.mnStartTime == 0) {
+        if (watch.mnUnits == 1) {
+            watch.mnStartTime = __rdtsc();
+        } else {
+            LARGE_INTEGER count;
+            QueryPerformanceCounter(&count);
+            watch.mnStartTime = count.QuadPart;
+        }
+    }
+}
+static __forceinline void ScaleBy(Vector3& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+}
+
 // @ 0x00ddc910
 void Swarm_s00dd_be40::FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsigned char a, unsigned char b)
 {
@@ -3309,43 +3360,21 @@ void Swarm_s00dd_be40::FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsi
     boid->mPos = *pos;
     boid->mV30 = *dir;
     boid->mStartPos = *pos;
-
-    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
-    {
-        if (boid->mWatch.mUnits == 1)
-        {
-            unsigned __int64 t = __rdtsc();
-            boid->mWatch.mStartLo = (uint32_t)t;
-            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
-        }
-        else
-        {
-            long long ctr;
-            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
-            boid->mWatch.mStartLo = (uint32_t)ctr;
-            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
-        }
-    }
+    StartWatch((EA::Stopwatch&)boid->mWatch);
 
     boid->mD6 = a;
     boid->mFC = 1;
     boid->mD7 = b;
 
-    Vector3 d;
-    d.x = dir->x - pos->x;
-    d.y = dir->y - pos->y;
-    d.z = dir->z - pos->z;
-    float f = 1.0f / sqrtf((d.x * d.x + d.z * d.z + d.y * d.y) + g_13ec4b8);
-    d.x = f * d.x;
-    d.y = f * d.y;
-    d.z = f * d.z;
+    cSPVector3 d(dir->x - pos->x, dir->y - pos->y, dir->z - pos->z);
+    float lengthSquared = d.y * d.y + d.z * d.z + d.x * d.x;
+    ScaleBy(d, 1.0f / sqrtf(lengthSquared + 1e-8f));
 
     Quat q;
-    FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&d, (Vec4*)&q);
-
-    boid->mV78 = q;
-    boid->mRot = q;
-    boid->mV88 = q;
+    const Quat& rotation = *FUN_00dd91b0(&q, d, g_v0ba4);
+    boid->mV78 = rotation;
+    boid->mRot = rotation;
+    boid->mV88 = rotation;
 
     boid->mpF8 = &gNames0bb0;
     void* obj = *gNames0bb0.mpBegin;
@@ -3400,7 +3429,7 @@ void Swarm_s00dd_be40::FUN_00ddcad0(const Vector3* pos, const Vector3* dir)
     }
 
     Quat q;
-    FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&c, (Vec4*)&q);
+    FUN_00dd91b0(&q, c, g_v0ba4);
     boid->mV78 = q;
 
     double maxa = (double)g_maxAngle;

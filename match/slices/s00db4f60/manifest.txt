@@ -2,3 +2,5 @@
 slices/s00db4f60/s00db4f60.cpp  ?FUN_00db5e20@HashTable@SP@@QAEPAU12@PAU12@@Z  00db5e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00db4f60/s00db4f60.cpp  ?FUN_00db5b30@RefVec@SP@@QAEPAU12@PAU12@@Z  00db5b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00db4f60/s00db4f60.cpp  ?FUN_00db5c20@HashTable@SP@@QAEPAU12@PAX0@Z  00db5c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00db4f60/s00db4f60.cpp  ?TRIBE_DEATH_Tick@SP@@YA_NPAVcSPCreatureCitizen@1@NIEPAUDEATH_memory_block@1@PAXM@Z  00db4f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00db4f60/s00db4f60.cpp  ?TRIBE_TAKE_OUT_TOOL_Tick@SP@@YA_NPAXNIIPAUbehavior_memory_block@nSPBehaviorTree@@1M@Z  00db5300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

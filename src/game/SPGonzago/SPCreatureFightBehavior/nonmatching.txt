@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00d65c40 134 FIGHT_Tick state machine abbreviated; 148 vs 913 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00d66120 94 AssignFrom: compiler tail-merges the two payload copies; 102 vs 123 bytes flags: /O2 /MD /Gy /TP /arch:SSE
-00d66e70 450 complete source (all paths/calls; ability/property hash, RB-tree anchor init, species-trait override, Max() pairs all present); not byte-exact: store ordering and stack-slot sharing differ; size 563 vs 609; equiv: FAIL (crashes inside the property-list virtual GetProperty with the harness fake props where the original returns); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d67d30 5771 complete source (all paths/calls; direct-call and per-vtable-slot call counts equal the original); not byte-exact: stack-slot sharing and x87/SSE scheduling differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d697a0 3712 complete source; frame/scheduling differs (4004 vs 4746 bytes), flags /O2 /arch:SSE /fp:fast; arg slots 2-5,7 unknown/unused; difftest WEAK --inputs 3000 (1612 valid, no mismatch, 7.2% cov: real callees FUN_00c26c90/PlayIdleAnimation gate the body on creature state random inputs rarely satisfy). Fixed: GetPropertyT_float mapped to 0x4e1c70; FUN_00c26c90 is a thiscall member (ret 8), was declared as a free cdecl function
