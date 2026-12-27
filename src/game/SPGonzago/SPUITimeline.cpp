@@ -4247,7 +4247,7 @@ s32 __fastcall FUN_00e393b0(Timeline_s00e3_8ce0* self, void* dummy)
 }
 
 // @ 0x00e393e0
-void FUN_00e393e0(void* node, s32 idx, Vector3* v)
+__declspec(noinline) void FUN_00e393e0(void* node, s32 idx, Vector3* v)
 {
   if (node == 0) return;
   ((IVec*)node)->data[idx]     = *(u32*)&v->y;
@@ -5660,7 +5660,6 @@ extern "C" const float g_1481ca0;                             // 0x01481ca0 uppe
 // @ 0x00e3c7c0
 Rec_s00e3_c7c0* FUN_00e3c7c0(uint32_t id, Vector3* p1, Vector3* p2, Vector3* p3, int a4, int a5, int a6)
 {
-    uint32_t sel = 0;
     Rec_s00e3_c7c0* rec = 0;
     if ((uint32_t)SP::GetCurrentGameMode() != 0x1654c04 && (uint32_t)SP::GetCurrentGameMode() != 0xdbdba1)
         return 0;
@@ -5669,40 +5668,37 @@ Rec_s00e3_c7c0* FUN_00e3c7c0(uint32_t id, Vector3* p1, Vector3* p2, Vector3* p3,
         float t = FUN_00cf6e70_s00e3_c7c0();
         float u = FUN_00cf7090_s00e3_c7c0();
 
-        bool again;
         if (id == 0x3b38f92a) {
             if (kNegThird > t)
-                sel = 0xa7a9e952;
+                FUN_00e3c7c0(0xa7a9e952, p1, p2, p3, a4, a5, a6);
             else if (t > g_1481ca0)
-                sel = 0x2500e82c;
+                FUN_00e3c7c0(0x2500e82c, p1, p2, p3, a4, a5, a6);
             else
-                sel = 0xeca9947e;
-            again = true;
+                FUN_00e3c7c0(0xeca9947e, p1, p2, p3, a4, a5, a6);
         } else {
-            switch (id) {
-            case 0xad067a5e: sel = 0x2481b02c; break;
-            case 0x8b3fcdf4: sel = 0xf88b5bc6; break;
-            case 0xe7454134: sel = 0xd916de62; break;
-            case 0xf5195d53: sel = 0xd651ebf5; break;
-            case 0x01ca7441: sel = 0x81219d63; break;
-            case 0x1181713f: sel = 0x45062b99; break;
-            case 0x10d02b2a: sel = 0xa3d8f61c; break;
-            case 0x300602f6: sel = 0x6a728d00; break;
-            case 0x703af052: sel = 0xe8e45eb8; break;
+            uint32_t parent = 0;
+            switch ((int)id) {
+            case 0xad067a5e: parent = 0x2481b02c; break;
+            case 0x8b3fcdf4: parent = 0xf88b5bc6; break;
+            case 0xe7454134: parent = 0xd916de62; break;
+            case 0xf5195d53: parent = 0xd651ebf5; break;
+            case 0x01ca7441: parent = 0x81219d63; break;
+            case 0x1181713f: parent = 0x45062b99; break;
+            case 0x10d02b2a: parent = 0xa3d8f61c; break;
+            case 0x300602f6: parent = 0x6a728d00; break;
+            case 0x703af052: parent = 0xe8e45eb8; break;
             }
-            again = sel && !IsPaletteIdPresent(id);
+            if (parent && !IsPaletteIdPresent(id))
+                FUN_00e3c7c0(parent, p1, p2, p3, a4, a5, a6);
         }
-        if (again)
-            FUN_00e3c7c0(sel, p1, p2, p3, a4, a5, a6);
 
         rec = tel->Make(0xc, 0);
         ((Rec7eb820_s00e3_c7c0*)rec)->Resize(0x1b);
-        int* d = rec->mpData;
-        d[0] = id;
+        rec->mpData[0] = id;
         t = ((cUIManager*)SP::Adjectives())->FUN_00e3c100(t);
-        ((float*)d)[1] = t;
-        ((float*)rec->mpData)[0x64 / 4] = u;
+        ((float*)rec->mpData)[1] = t;
         rec->mpData[0x68 / 4] = a6;
+        ((float*)rec->mpData)[0x64 / 4] = u;
         uint64_t ticks = ((GameClock_s00e3_c7c0*)SP::GameTimeManager())->Ticks();
         rec->mpData[2] = (int)FUN_011e0970_s00e3_c7c0((uint32_t)ticks, (uint32_t)(ticks >> 32), 1000, 0);
         FUN_00e393e0(rec, 3, p1);
