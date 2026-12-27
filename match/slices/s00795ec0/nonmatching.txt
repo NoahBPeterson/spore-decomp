@@ -1,2 +1,1 @@
 00795ec0 174 complete Ghidra transcription of SP::FindSHCoeffsFromHDRCubeMap; float10/x87 normalization prevents byte match
-007961d0 502 complete behavioral transcription of SP::AddSphereLighting; compiler shrinks SSE body
