@@ -50,3 +50,7 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?SetCoefficients@ResonanceCore@@QAEXMM@Z  011558f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?GetScaleFactorsA@HELPER_CMpegLayer3B_s0115b540@@QAEXHHPAE@Z  0115bfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?ProcessSmoother@@YAHPAVSmoother@@PAUUpdateContext@@I@Z  01150a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?F1F0@cLightFilter@@QAEXMMMMPAM@Z  011501f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?BlendIk@Smoother@@QAEXH@Z  01150fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?AddSegmentOffset@cRibbonEmitter@@QAEXH@Z  011511f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d730@DelayBuffer_0113cbf0@@QAEPAXPAXPAHI@Z  0115d730  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
