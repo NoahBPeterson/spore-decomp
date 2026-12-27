@@ -2203,24 +2203,34 @@ void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
 }
 }  // namespace SP
 
+struct C_004cd020_s004c5030 { int FUN_004cd020(unsigned int); };
 // @ 0x004c5030
 namespace SP {
 void cSPEditorSkinManager_s004c_4650::SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block)
 {
-    BlockVec* vec = &mBlockTransforms;
-    int n = vec->Size();
-    for (int i = 0; i < n; ++i) {
-        if (vec->mpBegin[i].block != 0) {
-            SkinPart_s004ccb70* part = vec->mpBegin[i].part;
-            void** begin = part->mBlockMatInfosBegin;
-            void** end = part->mBlockMatInfosEnd;
-            void** it = begin;
-            while (it != end && *it != block) {
-                ++it;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l12_40 = 0;
+    v_l20_q = (int)this + 72;
+    int v_l8 = (int)((int)(*(int*)((char*)v_l20_q + 4) - *(int*)(char*)v_l20_q) >> 3);
+    for (; v_l12_40 < v_l8; v_l12_40 = v_l12_40 + 1) {
+        if (*(int*)((char*)*(int*)((char*)this + 72) + v_l12_40 * 8) != 0) {
+            v_l24 = (int)(*(int*)((char*)this + 72) + (v_l12_40 << 3));
+            v_l16_i = *(int*)((char*)v_l24 + 4);
+            v_l28 = *(int*)((char*)v_l16_i + 196);
+            v_l32 = *(int*)((char*)v_l16_i + 192);
+            v_l36_i = v_l32;
+            while (v_l36_i != v_l28 && *(int*)(char*)v_l36_i != (int)block) {
+                v_l36_i = v_l36_i + 4;
             }
-            if (it != end) {
-                part->SetDefaultMaterial(id);
-                return;
+            int v_l40 = *(int*)((char*)v_l16_i + 196);
+            if (v_l36_i != v_l40) {
+                ((C_004cd020_s004c5030*)v_l16_i)->FUN_004cd020(id);
+                break;
             }
         }
     }

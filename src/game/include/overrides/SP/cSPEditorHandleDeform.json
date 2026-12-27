@@ -1,0 +1,14 @@
+{
+  "SP::cSPEditorHandleDeform": {
+    "remove": ["mBlockOrientationForPicking"],
+    "insert": [
+      {"after": "mBlockPositionForPicking", "name": "mBlockPickReference", "size": 12, "desc": "struct:cSPVector3"},
+      {"after": "mSoundString", "name": "mPlaneNormal", "size": 12, "desc": "struct:cSPVector3"},
+      {"after": "mPlaneNormal", "name": "mPlanePoint", "size": 12, "desc": "struct:cSPVector3"}
+    ],
+    "extra_methods": [
+      {"decl": "void Update();                                             // 0x00482670", "evidence": "retail 0x00482670 reads this class's members: mData points at +0x90/+0x9c, mPinningType +0xac, mDelta +0x180, mTriangleInfo +0x188"}
+    ],
+    "evidence": "retail has a vector at +0x10c, not the dev PDB's matrix: mSetPickData is at +0x118 and mSoundString at +0x11c (matched 0x0047fa30, 0x00480e90 and 0x00480cf0's views, and SPEditorBlock.cpp's mSoundString); 0x00482670 then reads two vectors at +0x12c and +0x138, before mDirectionAxis at +0x144"
+  }
+}

@@ -330,7 +330,9 @@ int XmlParser::Parse(const char* s, int len, unsigned char isFinal)
 {
     int rc = 0;
     if (XML_Parse(mpExpatParser, s, len, isFinal) == 0) {
-        rc = ReportError(mpExpatParser, mpDocument->mpDocumentURI);
+        Document* document = mpDocument;
+        const wchar_t* uri = document->mpDocumentURI;
+        rc = ReportError(mpExpatParser, uri);
     }
     mBytesParsed = mBytesParsed + len;
     return rc;
@@ -525,23 +527,22 @@ XmlParser::XmlParser(Document* doc)
 // @ 0x008e5fb0
 void XmlParser::ReInitParser()
 {
-    void* xp = mpExpatParser;
-    if (xp == 0)
+    if (mpExpatParser == 0)
         return;
-    XML_ParsingStatus status = { static_cast<XML_Parsing>(0), 0 };
-    XmlGetParsingStatus((char*)xp, (int*)&status);
+    XML_ParsingStatus status;
+    XmlGetParsingStatus((char*)mpExpatParser, (int*)&status);
     if (status.parsing == 0)
         return;
-    XML_ParserReset(xp, 0);
-    XML_SetElementHandler(xp, &StartElementHandler, &EndElementHandler);
-    XML_SetCharacterDataHandler(xp, &CharacterDataHandler);
-    FUN_00903340(xp, &CommentHandler);
-    FUN_00903370(xp, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
-    XML_SetExternalEntityRefHandler(xp, &ExternalEntityRefHandler);
-    FUN_00903350(xp, &Fn8e5980);
-    XML_SetSkippedEntityHandler(xp, &SkippedEntityHandler);
-    XML_SetUserData(xp, this);
-    FUN_009033d0((char*)xp, 1);
+    XML_ParserReset(mpExpatParser, 0);
+    XML_SetElementHandler(mpExpatParser, &StartElementHandler, &EndElementHandler);
+    XML_SetCharacterDataHandler(mpExpatParser, &CharacterDataHandler);
+    FUN_00903340(mpExpatParser, &CommentHandler);
+    FUN_00903370(mpExpatParser, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
+    XML_SetExternalEntityRefHandler(mpExpatParser, &ExternalEntityRefHandler);
+    FUN_00903350(mpExpatParser, &Fn8e5980);
+    XML_SetSkippedEntityHandler(mpExpatParser, &SkippedEntityHandler);
+    XML_SetUserData(mpExpatParser, this);
+    FUN_009033d0((char*)mpExpatParser, 1);
 }
 
 // @ 0x008e60a0

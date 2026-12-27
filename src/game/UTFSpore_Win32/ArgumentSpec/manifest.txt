@@ -3,6 +3,7 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?StrEqualI@@YA_NPBD0@Z  00838760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?StrNEqualI@@YA_NPBD0I@Z  00838780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?StrEqualI2@@YA_NPAPBDPBD@Z  008387a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ArgTypeFromName@cArgumentSpec@ArgScript@EA@@QBE?AW4tArgType@23@PBD@Z  008387c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ??0cArgInfo@ArgScript@EA@@QAE@ABU012@@Z  00838ab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DestroyArgInfoRange@@YAPAUcArgInfo@ArgScript@EA@@PAU123@00@Z  00838e80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?MoveArgInfoRange@@YAPAUcArgInfo@ArgScript@EA@@PAU123@00@Z  00838f20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -45,3 +46,5 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseArgument@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@ABUcArgInfo@23@PBD@Z  0083afc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseOption@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@AAPAPBDPAPBDPAVcIParser@23@@Z  0083b6d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  __unwindfunclet$?AddDocString@@YAXPAV?$basic_string@DVallocator@eastl@@@eastl@@PBDULocalStr@@@Z$0  012173a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Parse@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@HPAPBDPAVcIParser@23@@Z  0083b810  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseOptionArgs@cArgumentSpec@ArgScript@EA@@QAE?AW4tArgError@23@ABV?$vector@UcArgInfo@ArgScript@EA@@Usp_vector_allocator@eastl@@@eastl@@AAPAPBDPAPBDPAVcIParser@23@@Z  0083b580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

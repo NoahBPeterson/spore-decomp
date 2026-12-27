@@ -1968,42 +1968,62 @@ char __stdcall FUN_00b301c0(int param_1, void* param_2) {
   }
   return 0;
 }
+namespace SP { class cPlanetModel; }
+namespace SP { SP::cPlanetModel * PlanetModel(); }
 
+extern "C" unsigned char g_0145ff18[];
+extern "C" unsigned char g_0145ffdc[];
+extern "C" unsigned char g_0145fff0[];
+struct C_00b18660_s00b30240 { void FUN_00b18660(); };
+struct C_00c89630_s00b30240 { void FUN_00c89630(); };
+struct il2c_m1_00b30240 {
+    __forceinline float f_s00b30240(int t1003) {
+        float t1013;
+        ((C_00c89630_s00b30240*)((int)this))->FUN_00c89630();
+        t1013 = (float)((float)0);
+        *(int*)((char*)(t1003)) = (int)((int)g_0145fff0);
+        *(int*)((char*)(t1003) + 4) = (int)((int)g_0145ffdc);
+        *(int*)((char*)((int)this)) = (int)((int)g_0145ff18);
+        return t1013;
+    }
+};
 // @ 0x00b30240  Simulator::cGameTerrainCursor::cGameTerrainCursor
 void* S_s00b2f870::FUN_00b30240() {
-  ((S_s00b2f870*)this)->FUN_00b18660();
-  ((S_s00b2f870*)((char*)this + 0x34))->FUN_00c89630();
-  *(void**)this = (void*)0x145fff0;
-  *(void**)((char*)this + 4) = (void*)0x145ffdc;
-  *(void**)((char*)this + 0x34) = (void*)0x145ff18;
-  *(float*)((char*)this + 0x108) = 0.0f;
-  *(float*)((char*)this + 0x10c) = 0.0f;
-  *(float*)((char*)this + 0x110) = 0.0f;
-  *(float*)((char*)this + 0x114) = 0.0f;
-  *(float*)((char*)this + 0x118) = 0.0f;
-  *(float*)((char*)this + 0x11c) = 0.0f;
-  *(float*)((char*)this + 0x120) = 0.0f;
-  *(float*)((char*)this + 0x124) = 0.0f;
-  *(float*)((char*)this + 0x128) = 0.0f;
-  *(float*)((char*)this + 0x12c) = 0.0f;
-  *(float*)((char*)this + 0x130) = 0.0f;
-  *(float*)((char*)this + 0x134) = 0.0f;
-  *(float*)((char*)this + 0x138) = 0.0f;
-  *(float*)((char*)this + 0x13c) = 0.0f;
-  *(float*)((char*)this + 0x140) = 0.0f;
-  *(float*)((char*)this + 0x144) = 1.0f;
-  *(int*)((char*)this + 0x154) = 0;
-  *(char*)((char*)this + 0x158) = 0;
-  *(char*)((char*)this + 0x159) = 0;
-  *(int*)((char*)this + 0x15c) = 0;
-  *(char*)((char*)this + 0x160) = 0;
-  *(int*)((char*)this + 0x164) = 0;
-  *(float*)((char*)this + 0x148) = 1.0f;
-  *(float*)((char*)this + 0x14c) = 1.0f;
-  *(char*)((char*)this + 0x150) = 1;
-  *(char*)((char*)this + 0x15a) = 1;
-  *(int*)((char*)this + 0x168) = 0;
-  return this;
+    int t1003 = (int)this;
+    ((C_00b18660_s00b30240*)this)->FUN_00b18660();
+    float t1013 = ((il2c_m1_00b30240*)((int)(t1003 + 52)))->f_s00b30240(t1003);
+    *(float*)((char*)t1003 + 264) = (float)t1013;
+    *(float*)((char*)t1003 + 268) = (float)t1013;
+    *(float*)((char*)t1003 + 272) = (float)t1013;
+    *(float*)((char*)t1003 + 276) = (float)t1013;
+    *(float*)((char*)t1003 + 280) = (float)t1013;
+    *(float*)((char*)t1003 + 284) = (float)t1013;
+    *(float*)((char*)t1003 + 288) = (float)t1013;
+    *(float*)((char*)t1003 + 292) = (float)t1013;
+    *(float*)((char*)t1003 + 296) = (float)t1013;
+    *(float*)((char*)t1003 + 300) = (float)t1013;
+    *(float*)((char*)t1003 + 304) = (float)t1013;
+    *(float*)((char*)t1003 + 308) = (float)t1013;
+    *(float*)((char*)t1003 + 312) = (float)t1013;
+    char* op1 = (char*)t1003 + 316;
+    *(float*)op1 = (float)t1013;
+    *(float*)(op1 + 4) = (float)t1013;
+    float t1014 = (float)(1.0f);
+    *(float*)(op1 + 8) = (float)t1014;
+    unsigned char t1016 = 1;
+    *(int*)((char*)t1003 + 340) = 0;
+    *(unsigned char*)((char*)t1003 + 344) = (unsigned char)(0);
+    *(unsigned char*)((char*)t1003 + 345) = (unsigned char)(0);
+    *(int*)((char*)t1003 + 348) = 0;
+    *(unsigned char*)((char*)t1003 + 352) = (unsigned char)(0);
+    *(int*)((char*)t1003 + 356) = 0;
+    *(float*)((char*)t1003 + 328) = (float)t1014;
+    *(float*)((char*)t1003 + 332) = (float)t1014;
+    *(unsigned char*)((char*)t1003 + 336) = (unsigned char)t1016;
+    *(unsigned char*)((char*)t1003 + 346) = (unsigned char)t1016;
+    char* op2 = (char*)t1003 + 360;
+    *(int*)op2 = 0;
+    return (void*)t1003;
 }
 
 // @ 0x00b30360  ResetAnchors
@@ -2017,44 +2037,119 @@ void S_s00b2f870::FUN_00b30360() {
   *(char*)((char*)this + 0x160) = 0;
 }
 
+struct il2c_vc0_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual int s20();
+};
+struct il2c_vc2_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc3_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
+struct il2c_vc4_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int);
+};
+struct il2c_gm5_s00b303e0 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm5_s00b303e0::*il2c_gp5_s00b303e0)(unsigned int, unsigned int);
+struct il2c_vc6_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+};
+struct il2c_vc7_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50();
+};
+struct il2c_vc8_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc9_s00b303e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+};
+extern "C" unsigned char g_0167e89c[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" int __cdecl FUN_00b3d240(...);
 // @ 0x00b303e0  UpdateSelectedObjects
 void S_s00b2f870::FUN_00b303e0() {
-  char touched = 0;
-  if (*(void**)((char*)this + 0x164) != 0) {
-    float radius = *(float*)((char*)this + 0x148) + 0.2f;
-    float rsq = radius * radius;
-    Vector3_s00b2f870* org = (Vector3_s00b2f870*)((TCP0)(VTO((char*)this + 0x34))[0x2c / 4])((char*)this + 0x34);
-    float ox = org->x;
-    float oy = org->y;
-    float oz = org->z;
-    void** it = (void**)*(void***)((char*)this + 0x164);
-    if (it != (void**)((*(void***)((char*)this + 0x164))[1])) {
-      do {
-        void* o = *it;
-        if (!((TCB)(VTO(o))[0x50 / 4])(o)) {
-          Vector3_s00b2f870* pos = (Vector3_s00b2f870*)((TCP0)(VTO(o))[0x2c / 4])(o);
-          float dz = pos->z - oz;
-          float dy = pos->y - oy;
-          float dx = pos->x - ox;
-          if ((dz * dz + dy * dy) + dx * dx < rsq) {
-            ((TCV1)(VTO(o))[0x54 / 4])(o, 1);
-            touched = 1;
-            void* col = SP::GameViewManager();
-            Vector3_s00b2f870* gp = (Vector3_s00b2f870*)((TCP1)(VTO(o))[0x2c / 4])(o, (int)0x0167e89c);
-            ((TCV2)(VTO(*(void**)col))[0x60 / 4])(col, 0x903427bf, (int)gp);
-          }
+    float v_f12[3];
+    int t1002 = (int)this;
+    unsigned char v_l21 = 0;
+    if (*(int*)((char*)t1002 + 356) != 0) {
+        float t1005 = *(float*)((char*)t1002 + 328) + 0.2f;
+        float v_l20 = t1005 * t1005;
+        int t1010 = (int)((il2c_vc0_s00b303e0*)((t1002 + 52)))->s11();
+        for (int v_i12 = 0; v_i12 < 3; v_i12++) {
+            v_f12[v_i12] = ((const float*)((char*)t1010 + 0))[v_i12];
         }
-        ++it;
-      } while (it != (void**)((*(void***)((char*)this + 0x164))[1]));
+        int t1016 = *(int*)((char*)t1002 + 356);
+        int t1017 = *(int*)t1016;
+        if (t1017 != *(int*)((char*)t1016 + 4)) {
+            do {
+                if ((unsigned char)((int)((il2c_vc1_s00b303e0*)(((int)(*(int*)t1017))))->s20()) == (unsigned char)0) {
+                    int t1029 = (int)((il2c_vc2_s00b303e0*)(((int)(*(int*)t1017))))->s11();
+                    float t1037 = *(float*)t1029 - v_f12[0];
+                    float t1035 = *(float*)((char*)t1029 + 4) - v_f12[1];
+                    float t1033 = *(float*)((char*)t1029 + 8) - v_f12[2];
+                    if (v_l20 > t1033 * t1033 + t1035 * t1035 + t1037 * t1037) {
+                        ((il2c_vc3_s00b303e0*)(((int)(*(int*)t1017))))->s21(1);
+                        int t1053 = *(int*)t1017;
+                        v_l21 = 1;
+                        int t1057 = ((int)FUN_00b3d240());
+                        int t1062 = ((int)(*(int*)t1057)) + 96;
+                        int t1063 = (int)((il2c_vc4_s00b303e0*)t1053)->s11((int)g_0167e89c);
+                        (((il2c_gm5_s00b303e0*)t1057)->*(*(il2c_gp5_s00b303e0*)&(*(int*)t1062)))((unsigned int)((-1875630145)), t1063);
+                        t1002 = t1002;
+                    }
+                }
+                t1017 = t1017 + 4;
+            } while (t1017 != *(int*)((char*)(((int)(*(int*)((char*)t1002 + 356)))) + 4));
+            if (v_l21 != 0) {
+                ((il2c_vc6_s00b303e0*)t1002)->s29();
+                ((il2c_vc7_s00b303e0*)t1002)->s50();
+                ((il2c_vc8_s00b303e0*)FUN_0067dcc0())->s5(86971716, 0, 0);
+            }
+        }
     }
-    if (touched) {
-      ((TCV0)(VTO(this))[0x74 / 4])(this);
-      ((TCV0)(VTO(this))[0xc8 / 4])(this);
-      void* ms = SP::MessageServer();
-      ((TCV3)(VTO(ms))[0x14 / 4])(ms, 0x52f1544, 0, 0);
-    }
-  }
-  ((TCV0)(VTO(this))[0x70 / 4])(this);
+    ((il2c_vc9_s00b303e0*)t1002)->s28();
 }
 
 struct ObjectList_s00b307e0 {                    // eastl::vector
@@ -2141,10 +2236,11 @@ void S_s00b2f870::FUN_00b30550() {
 void S_s00b2f870::FUN_00b307e0(void* param_2, char param_3) {
   ObjectList_s00b307e0& objects = *(ObjectList_s00b307e0*)param_2;
   bool touched = false;
-  for (void** it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
-    SP::cSpatialObject* object = (SP::cSpatialObject*)*it;
+  struct SelectionRange { void** it; void** end; } range = { objects.begin(), objects.end() };
+  for (; range.it != range.end; ++range.it) {
+    SP::cSpatialObject* object = (SP::cSpatialObject*)*range.it;
     ObjectList_s00b307e0* known = *(ObjectList_s00b307e0**)((char*)this + 0x164);
-    if (FindT(known->begin(), known->end(), *it) != known->end()) {
+    if (FindT(known->begin(), known->end(), *range.it) != known->end()) {
       if (param_3) {
         touched = true;
         object->SetIsSelected(!object->GetIsSelected());
@@ -7436,3 +7532,5 @@ unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, 
 // globals this file uses, with the values the game starts with
 float DAT_0167eb8c = 0.0f;  // 0x0167eb8c
 void* g_167ecd0 = 0;  // 0x0167ecd0
+
+// @ 0x00b32140 is the compiler-written scalar deleting destructor (??_G) of cGameTimeManager.

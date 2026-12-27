@@ -3202,6 +3202,7 @@ void InputStrategy::FUN_00edae80()
     }
     ((SP::cSPEditorNaming_s00d0_e170*)self)->SP::cSPEditorNaming_s00d0_e170::~cSPEditorNaming_s00d0_e170();
 }
+void RecordEvent2(unsigned int, unsigned int);
 
 // @ 0x00edaf10
 SyncMeter* __fastcall FUN_00edaf10(SyncMeter* self)
@@ -3735,26 +3736,44 @@ void cScenarioEditModeScriptActsBarUI::FUN_00edbe60()
     *(void**)(s + 8) = g_13eb394;
 }
 
+struct il2c_vc0_s00edbef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+extern "C" unsigned char g_016c7aa4[];
+struct C_006c0200_s00edbef0 { int FUN_006c0200(); };
 // @ 0x00edbef0
 bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
 {
-    if (id != 0x7c41ae9)
-        return false;
-    int a = *(int*)((char*)p + 8);
-    if (*(void**)((*(char**)&gpGlobalUI) + 0x74) != 0) {
-        int cmp = *(int*)(self + 0x44) ? (*(int*)(self + 0x44) + 4) : 0;
-        if (*(int*)((char*)p + 0x10) == cmp) {
-            int idx = FUN_00efc520();
-            int r = ((cSPGuardMgr*)*(void**)((*(char**)&gpGlobalUI) + 0x74))->FUN_00f3be60(idx);
-            if (r) {
-                f00edfda0(r + 0x78, &a);
-                char* snd = (char*)GetSystemAT();
-                void* ar = 0;
-                if (snd)
-                    ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
-                RecordEvent2(0xe76c9b4f, (int)ar);
-                int rec = ((SP::cCivData*)*(void**)((*(char**)&gpGlobalUI) + 0x14))->GetColorID();
-                ((cSPRecording*)rec)->F31D0();
+    int t1008, t1027;
+    bool t1042;
+    if ((int)id == 130292457) {
+        int x4;
+        *(int*)&(x4) = *(int*)((char*)p + 8);
+        int t1002 = *(int*)((char*)p + 16);
+        int t1005 = *(int*)((char*)(((int)((int)(*(int*)g_016c7aa4)))) + 116);
+        if (t1005 != 0) {
+            int t1007 = *(int*)((char*)self + 68);
+            if (t1007 != 0) {
+                t1008 = t1007 + 4;
+            } else {
+                t1008 = 0;
+            }
+            if (t1002 == t1008) {
+                int t1013 = (int)((cSphere*)t1005)->F3be60((int)((unsigned int)((int(__cdecl*)(...))&FUN_00efc520)()));
+                if (t1013 != 0) {
+                    f00edfda0((int)(t1013 + 120), (int*)(((int)((int)&x4))));
+                    int t1021 = (int)GetSystemAT();
+                    if (t1021 != 0) {
+                        t1027 = (int)((il2c_vc0_s00edbef0*)t1021)->s8();
+                    } else {
+                        t1027 = 0;
+                    }
+                    RecordEvent2((unsigned int)(-412312753), (unsigned int)t1027);
+                    int t1038 = ((int)((C_006c0200_s00edbef0*)(((int)(*(int*)((char*)(((int)((int)(*(int*)g_016c7aa4)))) + 20)))))->FUN_006c0200());
+                    ((cSPRecording*)t1038)->F31D0();
+                }
             }
         }
     }

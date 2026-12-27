@@ -1725,22 +1725,32 @@ extern const char kProcLevelGenName[];        // 0x01465be0  "Simulator/ProcLeve
 extern "C" void __cdecl FUN_00b90720();                               // 0x00b90720
 extern "C" void __stdcall FUN_00401930(void* ptr, unsigned stride,
                                        unsigned count, void* ctor);   // 0x00401930
-extern const int   kMaxClueCount;             // 0x0146596c  = 128
-extern const float kNegOne;                   // 0x013eb1bc  = -1.0f
-extern const float kI16Scale;                 // 0x01449540  = 32767.0f
 void* __cdecl operator_new(unsigned size, const char* name, int a, int b,
                            const void* allocator, int line);            // 0x00f473a0
-struct Elem12 { int m00; int m04; float m08; };
+struct Elem12 {
+    int m00; int m04; float m08;
+    Elem12() : m00(0), m04(0), m08(-1.0f) {}
+};
 struct Container14 {                          // 0x14-byte owned container at clue+8
     int m00, m04, m08, m0c, m10;
-    void Init(int count);                     // 0x00d01790
 };
 struct GenRecord {                            // ref-counted record
-    void** mVtable;                           // +0x00
+    virtual ~GenRecord();                     // +0x00, slot 0
     int    mRefCount;                         // +0x04
     int    mSize;                             // +0x08
     int    m0c;                               // +0x0c
     int    mValue10;                          // +0x10
+
+    int AddRef() { return ++mRefCount; }
+    int Release() {
+        const int count = mRefCount-- - 1;
+        if (count == 0) {
+            mRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count;
+    }
 };
 struct GenParams {
     int m00;                                  // +0x00
@@ -1758,8 +1768,8 @@ struct Clue {
     unsigned char mFlag04;                    // +0x04
     char mPad05[3];                           // +0x05
     Container14 mC08;                         // +0x08
-    GenRecord* mRef1c;                        // +0x1c
-    GenRecord* mRef20;                        // +0x20
+    EA::AutoRefCount<GenRecord> mRef1c;       // +0x1c
+    EA::AutoRefCount<GenRecord> mRef20;       // +0x20
     int    m24;                               // +0x24
     float  m28;                               // +0x28
     int    m2c;                               // +0x2c
@@ -1774,7 +1784,6 @@ struct Clue {
     int    m50;                               // +0x50
     unsigned char* mProc54;                   // +0x54
 
-    void Reset();                             // 0x00b9a630
     void Read(GenParams* src, int count, float value);
 };
 // ---- items of slice s00b9bed0 end
@@ -1953,6 +1962,7 @@ extern "C" extern u32 g_zeroSpeciesKey[3];   // 0x0168e844
 class VEffect;
 struct cStarMap {
     void RemoveVisual(u32 handle, u32 flag);             // 0x01045a60
+    void RemoveVisual(VEffect* visual, bool destroy);    // 0x01045a60 (its definition's signature)
     void* Lookup(u32 a, u32 b);                          // 0x01045120
     void* CreatePlanetRecordVisual(void* star, void* planet, void* extra, bool a, bool b); // 0x01045910
     VEffect* CreateStarRecordVisual(cStarRecord* rec, int key, int group);               // 0x010458f0
@@ -1967,6 +1977,8 @@ struct cCommManager {
     void* FindEntry(u32 a, u32 b, u32 c, u32 d, u32 e);  // 0x00ae93f0
     void  RemoveByPtr(void* entry);                      // 0x00aea7f0
     void  Add(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g); // 0x00aeb7a0
+    void  OpenComm(int empireID, int planetID);          // 0x00aed2c0
+    void  FUN_00aebe90(void* event);                     // 0x00aebe90 shows an event's dialog
 };
 u32   __cdecl GetPlayerEmpireID();                       // 0x01021090
 void* __cdecl GetPlayerEmpire();                         // 0x01021300

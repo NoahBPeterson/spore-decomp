@@ -2912,14 +2912,29 @@ static inline float* UninitCopy_00fbf3d0(float* first, float* last, float* dst)
 {
     return static_cast<float*>(memcpy(dst, first, static_cast<unsigned>(reinterpret_cast<char*>(last) - reinterpret_cast<char*>(first)))) + (last - first);
 }
+struct C_004aa350_s00fbf3d0 { void FUN_004aa350(unsigned int, unsigned int); };
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00fbf3d0
 FloatVector* cPlanetLike::GetRampScalars(FloatVector* out)
 {
-    FloatVector& src = mStateParms.mOutputParms.mRampScalars;
-    out->Resize(src.mpEnd - src.mpBegin, src.mAllocator);
-    float* last = *(float* volatile*)&src.mpEnd;
-    out->mpEnd = UninitCopy_00fbf3d0(src.mpBegin, last, out->mpBegin);
-    return out;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 668);
+    int t1006 = t1005 - *(int*)((char*)t1004 + 664);
+    t1005 = t1004 + 676;
+    int t1009 = t1006 >> 2;
+    t1006 = (int)out;
+    ((C_004aa350_s00fbf3d0*)(hs_bind(t1006)))->FUN_004aa350(t1009, t1005);
+    t1005 = *(int*)((char*)t1004 + 668);
+    t1009 = *(int*)((char*)t1004 + 664);
+    t1004 = *(int*)(char*)out;
+    t1006 = t1005 - t1009;
+    t1005 = (int)memcpy((void*)t1004, (const void*)t1009, t1006);
+    t1009 = t1006 >> 2;
+    t1004 = t1009 * 4;
+    t1006 = t1005 + t1004;
+    *(int*)((char*)out + 4) = t1006;
+    t1005 = (int)out;
+    return (FloatVector*)t1005;
 }
 
 // @ 0x00fbf430

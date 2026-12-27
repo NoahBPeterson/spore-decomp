@@ -1507,22 +1507,25 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
 // @ 0x011e40a0
 void rwArena::Release()
 {
-    int nVirtual = m_field2c;
-    if (nVirtual == 0) {
-        ArenaStream it;
-        it.mpArena = this;
-        it.mnDictEntry = mnNumUsed;
-        while (DestructNext(&it))
-            ;
-        it.Detach();
+    int v_l308[77];
+    int v_l316[2];
+    int t1026;
+    if (*(int*)((char*)this + 44) == 0) {
+        ((rw::core::arena::ArenaStream*)&v_l308)->rw::core::arena::ArenaStream::ArenaStream();
+        (v_l308[30]) = (int)this;
+        (v_l308[42]) = *(int*)((char*)this + 36);
+        do {
+        } while ((int)rw::core::arena::rwArena::DestructNext((rw::core::arena::ArenaStream *)(((int)((int)&v_l308)))) != 0);
+        ((rw::core::arena::ArenaStream*)&v_l308)->Detach();
     }
-    if (m_slot != 0) {
-        ArenaOwner* pOwner = (ArenaOwner*)m_slot;
-        ArenaField* pMap = pOwner->f;
-        IdMapEntry* pEntry[2];
-        ((ArenaAtomField*)pMap)->Find((AtomLookupPair*)pEntry, (const unsigned int*)&m_id);
-        if (pEntry[0] != (IdMapEntry*)(pMap->base + pMap->count * 2))
-            pOwner->Finalize((int)this);
+    int t1017 = *(int*)((char*)this + 148);
+    if (t1017 != 0) {
+        int t1019 = *(int*)t1017;
+        ((ArenaAtomField*)t1019)->Find((AtomLookupPair *)((unsigned int)&v_l316), (unsigned int const *)((int)this + 28));
+        int t1028 = ((int)(*(volatile int*)t1019)) + ((int)(((int)(*(int*)((char*)t1019 + 4))) * 8));
+        if ((*(int*)&v_l316) != t1028) {
+            ((ArenaOwner*)*(int*)((char*)this + 148))->Finalize((int)this);
+        }
     }
 }
 

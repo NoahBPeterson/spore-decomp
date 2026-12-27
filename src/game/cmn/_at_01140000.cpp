@@ -780,16 +780,25 @@ void* SndDecoder::Dtor(unsigned char flags)
     return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x01140530
 int SndDecoder::Setup(void* buf, int a, int n)
 {
-    if (buf != 0 && count == 0) {
-        count = n;
-        src = (unsigned char*)buf;
-        field10 = a;
-        return 0;
+    int t1001;
+    if ((int)buf == 0) {
+        t1001 = (-1);
+        return t1001;
     }
-    return -1;
+    if ((int)count != 0) {
+        t1001 = (-1);
+        return t1001;
+    }
+    count = (int)n;
+    _ReadWriteBarrier();
+    field10 = (int)a;
+    *(int*)&src = (int)buf;
+    return 0;
 }
 
 // @ 0x01140560
@@ -3165,16 +3174,21 @@ struct cLightFilter
 // @ 0x0114fe20
 void cLightFilter::FE20(int param_2, int param_3)
 {
-    float v = m28 * 0.707f;
-    void* src = *(void**)(param_3 + 4);
-    int base = *(int*)(param_2 + 4);
-    unsigned int s = *(unsigned short*)(param_2 + 0xe);
-    FUN_01134260((float*)base, (float*)src, v, 0x100);
-    FUN_01134260((float*)(base + s * 4), (float*)src, v, 0x100);
-    FUN_01134260((float*)(base + s * 8), (float*)src, 0.0f, 0x100);
-    FUN_01134260((float*)(base + s * 12), (float*)src, 0.0f, 0x100);
-    FUN_01134260((float*)(base + s * 16), (float*)src, 0.0f, 0x100);
-    FUN_01134260((float*)(base + s * 20), (float*)src, 0.0f, 0x100);
+    float t1 = (float)m28 * 0.707f;
+    int t1005 = *(int*)((char*)param_3 + 4);
+    ((int(__cdecl*)(unsigned int, unsigned int, float, unsigned int))&FUN_01134260)((unsigned int)(*(int*)((char*)param_2 + 4)), t1005, t1, 256);
+    int t1012 = (int)&*(int*)((char*)*(int*)((char*)param_2 + 4) + *(unsigned short*)((char*)param_2 + 14)*4);
+    ((int(__cdecl*)(unsigned int, unsigned int, float, unsigned int))&FUN_01134260)(t1012, t1005, t1, 256);
+    int t1018 = (int)&*(int*)((char*)*(int*)((char*)param_2 + 4) + *(unsigned short*)((char*)param_2 + 14)*8);
+    ((int(__cdecl*)(unsigned int, unsigned int, float, unsigned int))&FUN_01134260)(t1018, t1005, (float)0, 256);
+    int t1022 = *(unsigned short*)((char*)param_2 + 14);
+    int t1025 = (int)&*(int*)((char*)*(int*)((char*)param_2 + 4) + ((int)&*(int*)((char*)t1022 + t1022*2))*4);
+    ((int(__cdecl*)(unsigned int, unsigned int, float, unsigned int))&FUN_01134260)(t1025, t1005, (float)0, 256);
+    int t1031 = (*(unsigned short*)((char*)param_2 + 14) * 16) + *(int*)((char*)param_2 + 4);
+    ((int(__cdecl*)(unsigned int, unsigned int, float, unsigned int))&FUN_01134260)(t1031, t1005, (float)0, 256);
+    int t1035 = *(unsigned short*)((char*)param_2 + 14);
+    int t1038 = (int)&*(int*)((char*)*(int*)((char*)param_2 + 4) + ((int)&*(int*)((char*)t1035 + t1035*4))*4);
+    ((int(__cdecl*)(unsigned int, unsigned int, float, unsigned int))&FUN_01134260)(t1038, t1005, (float)0, 256);
 }
 
 // @ 0x0114ff00

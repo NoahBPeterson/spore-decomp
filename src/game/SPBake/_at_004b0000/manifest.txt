@@ -1,5 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPBake/_at_004b0000.cpp  ?Erase24@Vec24@@QAEPAUB24@@PAU2@0@Z  004b0490  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?Set@AutoRef@@QAEPAU1@PAX@Z  004b09b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?DoAssignFromIterator@?$vector_s004b_11f0@US24@eastl@@@eastl@@QAEXPBUS24@2@0Urandom_access_iterator_tag@2@@Z  004b1cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?ConstructArray@@YAXPAPAURefCounted@@I0@Z  004b2320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValues@AutoRefVector@@QAEXPAUAutoRef@@IPBU2@@Z  004b0590  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?LessThan@ColorKey@@QAE_NPAM@Z  004b52b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

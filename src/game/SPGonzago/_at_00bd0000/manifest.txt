@@ -7,6 +7,7 @@
 ../src/game/SPGonzago/_at_00bd0000.cpp  ??0cBuildingHouse@@QAE@XZ  00bd1c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ??0cBuildingEntertainment@@QAE@XZ  00bd1c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?Delete@cBuildingEntertainment@@QAEPAXE@Z  00bd1c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?Init@cSPCreatureCitizen@@QAEXPAUcCitizenData@@@Z  00bd2310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ??0cBuildingScenario@@QAE@XZ  00bd2600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?RemoveOwner@cCelestialBody_s00bd_5ea0@SP@@QAEXXZ  00bd61c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?cCelestialBody_Dtor@@YIXPAVcCelestialBody_s00bd_5ea0@SP@@@Z  00bd6530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,6 +17,8 @@
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?PushCoord@cBuilding@@QAEXI@Z  00bd1ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTagged@cCelestialBody_s00bd_5ea0@SP@@QAEXPAX@Z  00bd6230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?ReadStarRecordDeque@@YAXPAUSaveReaderView_s00bd16d0@@AAUStarDeque@@@Z  00bd16d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?cCheatObject_Dtor@@YIXPAVcCheatObject@SP@@@Z  00bd6c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?SerializeCultureTargetInfo@@YAXPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTextCultureTargetInfo_s00bda590@@YA_NPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdc6f0@@YA_NPAXPAURange6f0@@@Z  00bdc6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdc4a0@SelfB_s00bdc350@@QAE_ND@Z  00bdc4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -849,27 +849,40 @@ bool HandlerSub::Handle(u32 msg, float* pv)
     }
     return true;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014873d4[];
+extern "C" unsigned char g_01487628[];
+extern "C" unsigned char g_01487a48[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
 // @ 0x00ea5830
 C_00ea5830::C_00ea5830()
 {
-    Prim* p = (Prim*)this;
-    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
-    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
-    p->refc = 0;
-    p->mbDirty = 1;
-    p->mValue = 0.0f;
-    p->mpConfig = 0;
-    p->m1c = 0;
-    p->m20 = 0;
-    p->v0 = &vtbl_Prim1Main;
-    p->v4 = &vtbl_PrimRef;
-    p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&gEmptyString16;
-    p->m28 = (int)&gEmptyString16;
-    p->m2c = (int)&gEmptyString16 + 1;
-    p->m34 = 0;
-    p->m38 = 0.0f;
+    int t1003 = (int)this;
+    int* vp1 = (int*)((char*)t1003 + 4);
+    *vp1 = (int)g_013eb384;
+    int* vp2 = (int*)((char*)t1003 + 8);
+    *vp2 = (int)g_013ef094;
+    *(int*)((char*)t1003 + 12) = 0;
+    *(unsigned char*)((char*)t1003 + 16) = 1;
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(int*)((char*)t1003 + 24) = 0;
+    *(int*)((char*)t1003 + 28) = 0;
+    *(int*)((char*)t1003 + 32) = 0;
+    *(int*)t1003 = (int)g_014873d4;
+    int* vp3 = (int*)((char*)t1003 + 4);
+    *vp3 = (int)g_01487628;
+    int* vp4 = (int*)((char*)t1003 + 8);
+    *vp4 = (int)g_01487a48;
+    *(int*)((char*)t1003 + 36) = (int)g_01667bac;
+    *(int*)((char*)t1003 + 40) = (int)g_01667bac;
+    int* vp5 = (int*)((char*)t1003 + 44);
+    *vp5 = (int)g_01667bad;
+    *(int*)((char*)t1003 + 52) = 0;
+    *(float*)((char*)t1003 + 56) = (float)(float)0;
 }
 
 // @ 0x00ea58c0
@@ -895,28 +908,43 @@ void Prim::Update2(float dt, u32 id)
     this->m38 = f;
 }
 
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0148741c[];
+extern "C" unsigned char g_01487628[];
+extern "C" unsigned char g_01487a48[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+extern "C" unsigned char g_016c6adc[];
+extern "C" unsigned char g_016c6ae0[];
+extern "C" unsigned char g_016c6ae4[];
 // @ 0x00ea59b0
 C_00ea59b0::C_00ea59b0()
 {
-    Prim* p = (Prim*)this;
-    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
-    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
-    p->refc = 0;
-    p->mbDirty = 1;
-    p->mValue = 0.0f;
-    p->mpConfig = 0;
-    p->m1c = 0;
-    p->m20 = 0;
-    p->v0 = &vtbl_Prim2Main;
-    p->v4 = &vtbl_PrimRef;
-    p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&gEmptyString16;
-    p->m28 = (int)&gEmptyString16;
-    p->m2c = (int)&gEmptyString16 + 1;
-    p->m34 = 0;
-    p->m38 = *(float*)&kDefaultPosX;
-    p->m3c = *(float*)&kDefaultPosY;
-    p->m40 = *(float*)&kDefaultPosZ;
+    int t1003 = (int)this;
+    int* vp1 = (int*)((char*)t1003 + 4);
+    *vp1 = (int)g_013eb384;
+    int* vp2 = (int*)((char*)t1003 + 8);
+    *vp2 = (int)g_013ef094;
+    *(int*)((char*)t1003 + 12) = 0;
+    *(unsigned char*)((char*)t1003 + 16) = 1;
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(int*)((char*)t1003 + 24) = 0;
+    *(int*)((char*)t1003 + 28) = 0;
+    *(int*)((char*)t1003 + 32) = 0;
+    *(int*)t1003 = (int)g_0148741c;
+    int* vp3 = (int*)((char*)t1003 + 4);
+    *vp3 = (int)g_01487628;
+    int* vp4 = (int*)((char*)t1003 + 8);
+    *vp4 = (int)g_01487a48;
+    *(int*)((char*)t1003 + 36) = (int)g_01667bac;
+    *(int*)((char*)t1003 + 40) = (int)g_01667bac;
+    int* vp5 = (int*)((char*)t1003 + 44);
+    *vp5 = (int)g_01667bad;
+    *(int*)((char*)t1003 + 52) = 0;
+    *(float*)((char*)t1003 + 56) = (float)(float)(*(float*)g_016c6adc);
+    *(float*)((char*)t1003 + 60) = (float)(float)(*(float*)g_016c6ae0);
+    *(float*)((char*)t1003 + 64) = (float)(float)(*(float*)g_016c6ae4);
 }
 
 // @ 0x00ea5a60
@@ -2468,39 +2496,80 @@ cMixMode::~cMixMode()
 }
 }}  // namespace SP::Audio
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00ea9440 {
+    __forceinline void f_s00ea9440() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            operator delete[]((void *)t1054);
+        }
+    }
+};
 // @ 0x00ea9440
 namespace SP { namespace Audio {
 void SoundVector::VectorInsert(u32* pos, const u32* value)
 {
-    if (mEnd != mCap) {
-        const u32* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-        if (mEnd)
-            *mEnd = mEnd[-1];
-        int nb = (int)((char*)(mEnd - 1) - (char*)pos);
-        memmove((char*)mEnd - (nb >> 2) * 4, pos, (u32)nb);
-        *pos = *v;
-        ++mEnd;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    u32 count = (u32)(mEnd - mBegin);
-    u32 newCap = count ? count * 2 : 1;
-    u32* dst = 0;
-    if (newCap)
-        dst = (u32*)operator new[](newCap * 4, (const char*)g_13f09b4, 0, 0,
-                               (char const*)((int)(size_t)kEastlAllocFile), 0xd1);
-    u32* slot = (u32*)memcpy(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
-              + (u32)(pos - mBegin);
-    if (slot)
-        *slot = *value;
-    u32* newEnd = (u32*)memcpy(slot + 1, pos, (u32)((char*)mEnd - (char*)pos))
-              + (u32)(mEnd - pos);
-    if (mBegin)
-        operator delete[](mBegin);
-    mBegin = dst;
-    mEnd = newEnd;
-    mCap = dst + newCap;
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00ea9440*)t1003)->f_s00ea9440();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 }}  // namespace SP::Audio
 

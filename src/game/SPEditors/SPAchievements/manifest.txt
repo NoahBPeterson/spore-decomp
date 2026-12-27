@@ -8,6 +8,7 @@
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006764f0@@YIPAXPAUSubjectA@@HH@Z  006764f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?AutoTest@cAchievementsController@SP@@QAEXIH@Z  00676e90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00678f70@@YIXPAD@Z  00678f70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?FUN_0067a120@@YIXPAD@Z  0067a120  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?cb_67a680@@YGXPAX0@Z  0067a680  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?handle@C_a6a0@@QAE_NHPAX@Z  0067a6a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?cb_67a850@@YAXPAX@Z  0067a850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

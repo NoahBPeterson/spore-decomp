@@ -888,6 +888,7 @@ struct BoundingBox {
     Vector3 mMax;
     BoundingBox();                                  // @ 0x00409c00 (min=+FLT_MAX, max=-FLT_MAX)
     void TransformBy(Transform const&);        // @ 0x00409dd0
+    void Reset();
 };
 struct cSerializedBlockPOD {
     uint32_t mGroupID;              // +0x00
@@ -1962,6 +1963,12 @@ extern "C" void __cdecl FUN_004ea190(int modelType, VSet* out, int flag)
     }
     return;
 }
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+int GetSetting1();
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0 *, unsigned int, bool &);
 // ---- items of slice s004ea190 end
 
 FlagWord FUN_004ea720(int p1, int p2);   // 0x004ea720
@@ -2979,34 +2986,106 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
     return true;
 }
 
+struct S1_004ef880;
+extern "C" unsigned char g_015da960[];
+extern "C" int g_015fd918;
+template<class T> __forceinline T il2c_k_s004ef880(T v) { return v; }
+struct S1_004ef880 {
+    bool FUN_00526430();
+    int f_0;
+    int f_4;
+};
+struct S3_004ef880 {
+    int f_0;
+    int f_4;
+};
+struct S2_004ef880 {
+    char pad_0[24];
+    int f_18;
+    char pad_1c[124];
+    S3_004ef880 f_98;
+};
+struct S4_004ef880 {
+    int f_0;
+};
 // @ 0x004ef880
 extern "C" bool CheckBlockParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity) throw(...)
 {
-    bool isValid = true;
-    uint32_t modelType = model->mModelType;     // read and dropped, as in the original
-    (void)modelType;
-    ScratchSlots<17>();
-    BlockKeyElemVec& allowed = *(BlockKeyElemVec*)&SP::EditorValidity::sLegalParts[key];
-    if (((VectorU32*)&allowed)->empty()) {
-        if (validity)
-            validity->set(5, false);
-        return true;
+    int n1;
+    S3_004ef880* v_l20_q;
+    unsigned char v_l13_l;
+    S3_004ef880* v_l12_40;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l120_13;
+    int n2;
+    int v_l112;
+    int dead_1[2];
+    int dead_0_d[15];
+    int v_l40;
+    int v_l156;
+    S4_004ef880* v_l152_d;
+    S4_004ef880* v_l148_31;
+    int v_l144_a;
+    int v_l140_c;
+    int v_l136_b;
+    int v_l132_13;
+    int v_l128_b;
+    int v_l124;
+    v_l13_l = 1;
+    n1 = (*(S2_004ef880**)&model)->f_18;
+    S1_004ef880* v_l8 = (S1_004ef880*)&((UIntMap*)g_015da960)->operator[](*(unsigned int const*)((int)&key));
+    if (((VectorU32*)v_l8)->empty()) {
+        if ((int)validity != 0) {
+            if (il2c_k_s004ef880((unsigned int)5) < 128) {
+                if (il2c_k_s004ef880(0) != 0) {
+                    v_l148_31 = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                    v_l148_31->f_0 = (1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) | v_l148_31->f_0;
+                } else {
+                    v_l152_d = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                    v_l152_d->f_0 = ~(1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) & v_l152_d->f_0;
+                }
+            }
+        }
+        return 1;
     }
-
-    BlockVec* blocks = &model->mBlocks;
-    cEditorBlock* pBlock = 0;
-    for (int i = 0, nCount = (int)(blocks->mpEnd - blocks->mpBegin); i < nCount && isValid; i++) {
-        pBlock = blocks->mpBegin + i;
-        BlockKeySrc src(pBlock->mTypeID, pBlock->mPartID);
-        BlockKey blockKey(src);
-        if (allowed.Find(blockKey) == allowed.end())
-            isValid = false;
-        TouchProfileTick();
+    v_l12_40 = &(*(S2_004ef880**)&model)->f_98;
+    v_l20_q = 0;
+    v_l32 = 0;
+    v_l28 = (v_l12_40->f_4 - v_l12_40->f_0) / 472;
+    for (; v_l32 < v_l28 && (int)v_l13_l != 0; ++v_l32) {
+        v_l20_q = (S3_004ef880*)(v_l32 * 472 + v_l12_40->f_0);
+        n2 = v_l20_q->f_4;
+        v_l112 = v_l20_q->f_0;
+        v_l40 = v_l112;
+        v_l36_i = n2;
+        v_l120_13 = v_l8->f_4;
+        v_l124 = v_l8->f_0;
+        v_l136_b = v_l40;
+        v_l132_13 = v_l36_i;
+        v_l128_b = v_l124;
+        while (v_l128_b != v_l120_13 && (((*(int*)((char*)v_l128_b + 8) == v_l136_b && *(int*)(char*)v_l128_b == v_l132_13) ? (void)((v_l156 = 1)) : (void)((v_l156 = 0))), (int)(unsigned char)v_l156 == 0)) {
+            v_l128_b += 16;
+        }
+        v_l140_c = v_l8->f_4;
+        if (v_l128_b == v_l140_c) {
+            v_l13_l = 0;
+        }
+        v_l144_a = g_015fd918;
     }
-
-    if (validity)
-        validity->set(5, !isValid);
-    return isValid;
+    if ((int)validity != 0) {
+        if (il2c_k_s004ef880((unsigned int)5) < 128) {
+            if ((unsigned char)(v_l13_l == 0) != 0) {
+                S4_004ef880* obj1 = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                obj1->f_0 = (1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) | obj1->f_0;
+            } else {
+                S4_004ef880* obj2 = (S4_004ef880*)((int)validity + ((int)(il2c_k_s004ef880((unsigned int)5) >> 5) << 2));
+                obj2->f_0 = ~(1 << (int)(unsigned int)(il2c_k_s004ef880((unsigned int)5) % 32)) & obj2->f_0;
+            }
+        }
+    }
+    return *(bool*)&v_l13_l;
 }
 
 // @ 0x004efb20
@@ -3306,33 +3385,120 @@ bool TestComplexity(cEditorModel_s004f_1350* model, ValidityBits_s004f_1350* val
     return true;
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004f1ff0 {
+    enum { il2c_ecxfirst_s004f1ff0 = 1 };
+    virtual void s0();
+};
+struct il2c_w0_s004f1ff0 { il2c_vc0_s004f1ff0* p; __forceinline void c_s004f1ff0() { p->s0(); } };
+struct il2c_vc1_s004f1ff0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s004f1ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc3_s004f1ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc4_s004f1ff0 {
+    enum { il2c_ecxfirst_s004f1ff0 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_w4_s004f1ff0 { il2c_vc4_s004f1ff0* p; __forceinline void c_s004f1ff0() { p->s1(); } };
+extern "C" int __cdecl FUN_0067de30(...);
 // @ 0x004f1ff0
 // Sum over a model's entries of each entry's integer property 0x2166464, weighted 0.5 when the entry's
 // group index points inside the vector and 1.0 otherwise.
 float FUN_004f1ff0(int a)
 {
-    int value;
-    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
-    float acc = 0.0f;
-    int count;
-    int i;
-    value = 0;
-    i = 0;
-    count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
-    for (; i < count; i++) {
-        cSerializedBlockPOD staged(*(const cSerializedBlockPOD*)&vec->mBegin[i]);
-        PropListPtrG4f list(0);
-        ((PropMgrG4f*)::SP::PropertyManager())->GetList(staged.mInstanceID, staged.mGroupID, &list);
-        if (list.mp) {
-            if (GetIntProp(list.mp, 0x2166464u, value)) {
-                int idx = vec->mBegin[i].mGroupIndex;
-                float scale = (idx >= 0 && idx < count) ? 0.5f : 1.0f;
-                acc = (float)value * scale + acc;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    float v_l16_i;
+    int dead_5_b[15];
+    int dead_4[15];
+    int dead_3_46[15];
+    int dead_2_10[15];
+    int dead_1_33[15];
+    int dead_0[15];
+    int dead_6[15];
+    int v_l520_18;
+    int v_l516_27;
+    int v_l512_31;
+    int dead_8_39;
+    int v_l504_10;
+    int v_l500_41;
+    int v_l496_41;
+    int dead_7[11];
+    int dead_9;
+    unsigned char v_l525;
+    float v_l536_c;
+    int v_l532;
+    int v_l12_40 = a + 152;
+    v_l16_i = (float)(0.0f);
+    int v_l8 = 0;
+    v_l24 = 0;
+    v_l20_q = (int)((int)(*(int*)((char*)v_l12_40 + 4) - *(int*)(char*)v_l12_40) / 472);
+    for (; v_l24 < v_l20_q; v_l24 = v_l24 + 1) {
+        ((cSerializedBlockPOD*)(int)&v_l500_41)->cSerializedBlockPOD::cSerializedBlockPOD(*(cSerializedBlockPOD const*)(v_l24 * 472 + *(int*)(char*)v_l12_40));
+        v_l28_g = 0;
+        if (v_l28_g != 0) {
+            ((il2c_w0_s004f1ff0*)&v_l28_g)->c_s004f1ff0();
+        }
+        v_l532 = (int)SP::PropertyManager();
+        if (v_l28_g != 0) {
+            v_l512_31 = v_l28_g;
+            v_l28_g = 0;
+            ((il2c_vc1_s004f1ff0*)v_l512_31)->s1();
+        }
+        ((il2c_vc2_s004f1ff0*)v_l532)->s11(v_l496_41, v_l500_41, (int)&v_l28_g);
+        if (v_l28_g != 0) {
+            v_l516_27 = v_l28_g;
+            if (v_l516_27 != 0 && ((int)(unsigned char)((il2c_vc3_s004f1ff0*)v_l516_27)->s9(35021924, (int)&v_l520_18) != 0 && (int)*(unsigned short*)((char*)v_l520_18 + 18) == 9)) {
+                v_l8 = *(int*)(char*)(int)((EA::Variant*)v_l520_18)->GetInt();
+                v_l525 = 1;
+            } else {
+                v_l525 = 0;
+            }
+            if ((int)v_l525 != 0) {
+                v_l504_10 = *(int*)((char*)*(int*)(char*)v_l12_40 + v_l24 * 472 + 12);
+                if (v_l504_10 >= 0 && v_l504_10 < v_l20_q) {
+                    v_l536_c = (float)(0.5f);
+                } else {
+                    v_l536_c = (float)(1.0f);
+                }
+                v_l16_i = (float)((float)((float)v_l8 * v_l536_c) + v_l16_i);
             }
         }
+        if (v_l28_g != 0) {
+            ((il2c_w4_s004f1ff0*)&v_l28_g)->c_s004f1ff0();
+        }
     }
-    return acc;
+    return v_l16_i;
 }
+#pragma optimize("", on)
 
 // @ 0x004f21e0
 bool FUN_004f21e0(int a, int b)

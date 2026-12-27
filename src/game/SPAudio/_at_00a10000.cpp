@@ -426,18 +426,43 @@ void Serializer::WriteFloat(int id, float v)
 // @ 0x00a103c0
 void Serializer::WriteString(int id, const char* s, int n)
 {
-    if (n == 0) {
-        const char* p = s;
-        while (*p) ++p;
-        n = (int)(p - s);
+    int t15 = (int)n;
+    int t1006 = (int)this;
+    if (t15 == 0) {
+        t15 = (int)strlen((const char*)(int)s);
     }
-    ++n;
-    W32((uint32_t)id);
-    W32((uint32_t)n);
-    W32(3);
-    ((CmdQueue*)this)->Append(s, (uint32_t)n);
-    ++mCount;
-    *mpCountSlot = mCount;
+    int t1013 = *(int*)t1006;
+    t15 = t15 + 1;
+    if ((unsigned int)((*(int*)((char*)t1006 + 68) - *(int*)((char*)t1006 + 44)) + t1013) < 4) {
+        int t1017 = *(int*)((char*)t1006 + 4) - t1013;
+        ((CmdQueue*)t1006)->Grow((unsigned int)(t1017 + t1017));
+    }
+    int t1023 = *(int*)((char*)t1006 + 44);
+    *(int*)t1023 = (int)id;
+    *(int*)((char*)t1006 + 44) += 4;
+    int t1025 = *(volatile int*)((char*)t1006 + 44);
+    int t1027 = *(int*)t1006;
+    if ((unsigned int)((*(int*)((char*)t1006 + 68) - t1025) + t1027) < 4) {
+        int t1031 = *(int*)((char*)t1006 + 4) - t1027;
+        ((CmdQueue*)t1006)->Grow((unsigned int)(t1031 + t1031));
+    }
+    int t1037 = *(int*)((char*)t1006 + 44);
+    *(int*)t1037 = t15;
+    *(int*)((char*)t1006 + 44) += 4;
+    int t1038 = *(volatile int*)((char*)t1006 + 44);
+    int t1040 = *(int*)t1006;
+    if ((unsigned int)((*(int*)((char*)t1006 + 68) - t1038) + t1040) < 4) {
+        int t1044 = *(int*)((char*)t1006 + 4) - t1040;
+        ((CmdQueue*)t1006)->Grow((unsigned int)(t1044 + t1044));
+    }
+    int t1050 = *(int*)((char*)t1006 + 44);
+    *(int*)t1050 = 3;
+    *(int*)((char*)t1006 + 44) += 4;
+    ((CmdQueue*)t1006)->Append((void const *)s, (unsigned int)t15);
+    *(int*)((char*)t1006 + 72) += 1;
+    int t1055 = *(volatile int*)((char*)t1006 + 72);
+    int t1056 = *(int*)((char*)t1006 + 60);
+    *(int*)t1056 = t1055;
 }
 
 // @ 0x00a10490
@@ -1160,18 +1185,33 @@ struct Sink {
     float mDummy;
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01451670[];
 // @ 0x00a15fb0
 bool InitSink(Sink* p)
 {
-    new (p) Sink();
-    p->mActive = 0;
-    void** last = p->mQueue.mpEnd;
-    void** first = p->mQueue.mpBegin;
-    void** end = p->mQueue.mpEnd;
-    memcpy(first, last, (char*)end - (char*)last);
-    p->mQueue.mpEnd = (void**)((char*)p->mQueue.mpEnd + (-(last - first)) * 4);
-    p->mCb = 0;
-    p->mCbArg = 0;
+    char* il2c_e0;
+    int t1002 = (int)p;
+    if (t1002 != 0) {
+        int t1004 = t1002 + 64;
+        *(int*)t1002 = (int)g_01451670;
+        _ReadWriteBarrier();
+        *(int*)((char*)t1002 + 56) = t1004;
+        *(int*)((char*)t1002 + 44) = t1004;
+        *(int*)((char*)t1002 + 40) = t1004;
+        *(int*)((char*)t1002 + 48) = (t1004 + 400);
+    }
+    *(unsigned char*)((char*)t1002 + 36) = 0;
+    il2c_e0 = (char*)t1002 + 40;
+    int t1006 = *(int*)(il2c_e0 + 4);
+    int t1007 = *(int*)il2c_e0;
+    memcpy((void*)t1007, (const void*)t1006, (unsigned int)(*(int*)((char*)t1002 + 44) - t1006));
+    int t1016 = -((t1006 - t1007) >> 2);
+    int t1017 = t1016 + t1016;
+    *(int*)((char*)t1002 + 44) += (t1017 + t1017);
+    *(int*)((char*)t1002 + 476) = 0;
+    *(int*)((char*)t1002 + 480) = 0;
     return true;
 }
 
@@ -1824,21 +1864,63 @@ bool PResp::Reconfigure()
     return true;
 }
 
+struct il2c_vc0_s00a172e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(float, int);
+};
+struct il2c_vc1_s00a172e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8(int);
+};
+struct il2c_vc2_s00a172e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual float s7();
+};
 // @ 0x00a172e0
 void PResp::SetModificationSource(float value, int mod)
 {
-    if (mod != 0 && mModify == mod)
-        return;
-    IPrimitive_s00a168c0* p = (IPrimitive_s00a168c0*)mpPrimitive;
+    int t1010;
+    int t1013;
+    int t1016;
+    float t11;
+    int t1022;
+    float t14;
+    if (mod != 0) {
+        if (mModify == mod) {
+            return;
+        }
+    }
+    int t1004 = *(int*)&mpPrimitive;
     mModify = mod;
-    if (p == 0)
-        return;
-    p->v28(value, mod);
-    if (p->v20(0)) {
-        float v = (float)((float (__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
-        mValue = mCurve.GetOutputValue(v);
-        --mModify;
-        mbDirty = true;
+    if (t1004 != 0) {
+        ((il2c_vc0_s00a172e0*)t1004)->s10(value, mod);
+        if ((unsigned char)(int)((il2c_vc1_s00a172e0*)mpPrimitive)->s8(0) != 0) {
+            mValue = (float)((EA::Audio::ResponseCurve*)((int)this + 12))->GetOutputValue((float)((il2c_vc2_s00a172e0*)mpPrimitive)->s7());
+            mModify -= 1;
+            mbDirty = 1;
+        }
     }
 }
 

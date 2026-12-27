@@ -4,7 +4,7 @@
 //  0x00d5d360  SP::cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle (204 B)
 //  0x00d5d430  FUN_00d5d430                                          (113 B)
 //  0x00d5d4b0  SP::cActionCircle::operator=                           (127 B)
-//  0x00d5d5b0  SP::cCityVisualizer::ActivateWorshipPosture           (718 B)
+//  0x00d5d5b0  SP::cCityVisualizer::ActivateWorshipPosture           (718 B, in src/game/SPGonzago/SPCityVisualizer.cpp)
 //
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
@@ -71,8 +71,3 @@ cActionCircle& cActionCircle::operator=(const cActionCircle& o)
     mSlots = o.mSlots;
     return *this;
 }
-
-// ---------------------------------------------------------------- 0x00d5d5b0
-
-// @ 0x00d5d5b0
-void FUN_00d5d5b0(void) {}

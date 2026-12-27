@@ -2060,13 +2060,17 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ReleaseScroll()
     release(scroll);
 }
 
+struct il2c_vc0_s008ee7b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14(float, float, float, float);
+};
 // @ 0x008ee7b0
 void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollViewport(float a, float b, float c, float d)
 {
-    EA::XHTML::Layout::ScrollInfo* s = mpScroll00;
-    float bX = mY534;
-    float bY = mX538;
-    (*(void(__thiscall**)(EA::XHTML::Layout::ScrollInfo*, float, float, float, float))(
-        *(int*)s + 0x38))(s, bX + a, bY + b, bX + c, bY + d);
+    int t1001 = (int)this;
+    int t1004 = *(int*)&mpScroll00;
+    ((il2c_vc0_s008ee7b0*)t1004)->s14((float)(mY534 + (float)a), (float)(mX538 + (float)b), (float)(((float)mY534) + (float)c), (float)(mX538 + (float)d));
 }
 

@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-004238c0 40 Elem38Vector::erase: copy/destroy inline helper temp ordering (end,bools,dst,src slots) not reproduced flags: /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-00c84b50 36 reconstructed as Simulator::cSolarSystem ctor (refcount 0, secondary vtable 0x01444434 then 0x01473478 at +0x08, primary vtable 0x0147349c at +0x00, then zero-init owner/three pointer-vectors/two star pointers); not byte-exact: MSVC dead-store-eliminates the base-vtable write 0x01444434 at +0x08 (same address overwritten later), 57 vs 64 bytes; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c84d60 508 UpdatePlanet: structural approximation only (634 vs 1146 bytes); the orbital/interpolation math and the x87 float path were not reproduced. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv not run (nonmatching).
 00c85200 157 InitBinarySystem: 375 vs 374 bytes, diff is register allocation only (suffix id materialised in ecx/edx instead of eax, cString `this` lea scheduled after the arg pushes). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv not run (nonmatching).
 00c85540 704 GetBinarySuffix: structural approximation only (917 vs 1249 bytes); random/tilt/radius blend and AutoRefCount create+insert paths simplified. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv not run (nonmatching).

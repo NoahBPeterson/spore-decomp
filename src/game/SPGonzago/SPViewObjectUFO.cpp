@@ -13,8 +13,6 @@
 #include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-int32_t gkSpaceEffects[16];               // 0x016c6340
-int32_t gkPlanetEffects[16];              // 0x016c6380
 #include <math.h>
 #include "SP/cViewer.h"
 #include "SP/cICameraManager.h"
@@ -265,7 +263,7 @@ virtual void Pb0();
 virtual void Pb4();
     virtual void* Pb8(uint32_t nId);             // +0xb8
 
-    uint8_t m_pad0bc[0x714 - 0xbc];              // +0x0bc
+    uint8_t m_pad004[0x714 - 0x004];             // +0x004
     int32_t m_nKind714;                          // +0x714
     uint8_t m_pad718[0x74c - 0x718];             // +0x718
     uint8_t m_bFlag74c;                          // +0x74c
@@ -276,10 +274,11 @@ class cRenderInstance {
 public:
     uint8_t m_pad00[4];                          // +0x00
     uint32_t m_nFlags;                           // +0x04
-    uint8_t m_pad08[8];                          // +0x08
-    float m_fX;                                  // +0x10
-    float m_fY;                                  // +0x14
-    float m_fZ;                                  // +0x18
+    uint8_t m_pad08[4];                          // +0x08
+    float m_fX;                                  // +0x0c
+    float m_fY;                                  // +0x10
+    float m_fZ;                                  // +0x14
+    float m_fScale;                              // +0x18
     float m_aMatrix[9];                          // +0x1c
 };
 class cIVisualEffect {
@@ -308,7 +307,7 @@ virtual void V50();
 virtual void V54();
 virtual void V58();
 virtual void V5c();
-    virtual int32_t V60();                       // +0x60
+    virtual unsigned __int64 V60();              // +0x60 the effect's key
 };
 class cEffectsManager {
 public:
@@ -323,7 +322,7 @@ virtual void V1c();
 virtual void V20();
 virtual void V24();
 virtual void V28();
-    virtual void CreateV2c(uint32_t nId, int32_t nMode, cIVisualEffect** ppOut);  // +0x2c
+    virtual void CreateV2c(unsigned __int64 nKey, cIVisualEffect** ppOut);  // +0x2c
 };
 class cLocomotiveObject {
 public:
@@ -479,15 +478,6 @@ struct cEffectRecord {
     Vector3 m_vPos;
     cAutoEffect m_effect;
 };
-struct cTrailSample {
-    uint16_t m_nFlags;                           // +0x00
-    uint16_t m_nCount;                           // +0x02
-    float m_fX;                                  // +0x04
-    float m_fY;                                  // +0x08
-    float m_fZ;                                  // +0x0c
-    float m_fScale;                              // +0x10
-    float m_aMatrix[9];                          // +0x14
-};
 extern Vector3 gDefaultTrailOffset;              // 0x016c6350
 namespace SP { void* GetActivePlanet(); }         // 0x01021260
 __forceinline cPlanet* SP_GetActivePlanet() { return (cPlanet*)SP::GetActivePlanet(); }
@@ -640,7 +630,7 @@ struct cSPSimulatorPlayerUFO {
 };
 extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
 namespace SP { struct cStarMap_s0104_4360 { bool IsSlotSet(int slot); }; }   // @0x10449e0
-SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // @0x1046fc0 (cStarMap::Instance)
+SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // 0x1046fc0 (cStarMap::Instance)
 struct cSPUFOGfx_s00e9_98d0 {
     u8      pad00[0x0c];                 // +0x000
     cSpatialObject* mpNoun;              // +0x00c the UFO shown
@@ -2583,6 +2573,7 @@ bool FUN_00e991b0(cPropertyObject* pObject)
 
 #include "cSPTransform.h"
 #include "cSPBoundingBox.h"
+#include "sse_helpers.h"
 
 static __forceinline float Length(const cSPVector3& v)
 {
@@ -2737,135 +2728,105 @@ cSPUFOGfx* __stdcall FUN_00e994f0(void* pOwner)
     return pGfx;
 }
 
+// The trail effects by detail level, on a planet and in space.
+static const unsigned int kLandedTrailEffects[4] = { 0x3d6f0bf, 0x3d6f444, 0x3d6f446, 0x3d6f448 };          // 0x01486fb8
+static const unsigned int kSpaceTrailEffects[4] = { 0x9debcf7f, 0x9debcf7e, 0x9debcf7d, 0x9debcf7c };      // 0x01486fc8
+static __forceinline void DropEffect(cIVisualEffect*& effect)
+{
+    cIVisualEffect* const old = effect;
+    if (old) {
+        effect = 0;
+        old->V04();
+    }
+}
+static __forceinline cIVisualEffect** EffectOut(cIVisualEffect*& effect)
+{
+    DropEffect(effect);
+    return &effect;
+}
+static __forceinline cSpatialObject* CastToUFO(cSpatialObject* noun) { return noun ? (cSpatialObject*)noun->Pb8(0xb033b403) : 0; }
+static __forceinline float VelocityLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
 // @ 0x00e99550
+// Picks the trail effect that fits the detail level and the UFO's mode, then sizes it by the UFO's speed.
 void cSPUFOGfx::UpdateTrail()
 {
-    void* pModel;
-    if (m_pObject == nullptr)
-        pModel = nullptr;
-    else
-        pModel = m_pObject->Pb8(0xb033b403);
-
-    cSpatialObject* pObj = (cSpatialObject*)pModel;
-    bool bInSpace = pObj->m_nKind714 != 0;
+    float scale;
+    cSpatialObject* const ufo = CastToUFO(m_pObject);
+    const bool landed = ufo->m_nKind714 == 0;
     SP::LivingUniverse();
-    int32_t nContext = GetUniverseContext();
-    int32_t nEffectId = 0;
+    const int context = GetUniverseContext();
 
-    if (!bInSpace || nContext == 2)
-        nEffectId = gkPlanetEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
-    if (!bInSpace && nContext == 2) {
-        switch (pObj->m_nMode76c) {
+    unsigned __int64 key = 0;
+    const unsigned int* const effects = landed ? kLandedTrailEffects : kSpaceTrailEffects;
+    if (landed || context != 2)
+        key = effects[GetCreatureDetailLevel((SimPlanetOrbitView*)ufo)];
+    if (landed && context == 2) {
+        switch (ufo->m_nMode76c) {
         case 0:
         case 1:
         case 4:
-            nEffectId = gkPlanetEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
+            key = effects[GetCreatureDetailLevel((SimPlanetOrbitView*)ufo)];
             break;
         case 2:
-            nEffectId = 0x5c95b24;
+            key = 0x5c95b24;
             break;
         case 3:
-            nEffectId = 0x5c95b28;
-            break;
-        default:
+            key = 0x5c95b28;
             break;
         }
     }
-    if (bInSpace && nContext != 2)
-        nEffectId = gkSpaceEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
 
-    int32_t nCurrent = 0;
-    if (m_pFilterRangeEffect != nullptr)
-        nCurrent = m_pFilterRangeEffect->V60();
-
-    if (nEffectId == nCurrent) {
-        if (!m_bShadowed)
-            return;
-    } else {
-        if (m_pFilterRangeEffect != nullptr) {
-            m_pFilterRangeEffect->V0c(false);
-            m_pFilterRangeEffect = nullptr;
+    cIVisualEffect* const current = m_pFilterRangeEffect;
+    if (key != (current ? current->V60() : 0)) {
+        if (cIVisualEffect* effect = m_pFilterRangeEffect) {
+            effect->V0c(false);
+            DropEffect(m_pFilterRangeEffect);
         }
-        if (nEffectId != 0) {
-            cEffectsManager* pManager = (cEffectsManager*)SP::EffectsManager();
-            m_pFilterRangeEffect = nullptr;
-            pManager->CreateV2c(nEffectId, 0, &m_pFilterRangeEffect);
-        }
+        if (key)
+            ((cEffectsManager*)SP::EffectsManager())->CreateV2c(key, EffectOut(m_pFilterRangeEffect));
         if (!m_bShadowed) {
-            if (m_pFilterRangeEffect != nullptr)
-                m_pFilterRangeEffect->V0c(true);
-            return;
+            if (cIVisualEffect* effect = m_pFilterRangeEffect)
+                effect->V0c(true);
         }
     }
 
-    if (m_pFilterRangeEffect == nullptr)
-        return;
+    if (m_bShadowed && m_pFilterRangeEffect) {
+        if (!((C_00c37500*)GetUFOKinestheticsTuning())->Get() && ufo->m_bFlag74c) {
+            m_pFilterRangeEffect->V0c(false);
+            return;
+        }
+        m_pFilterRangeEffect->V44(5, &m_fScaleA, 3);
+        m_pFilterRangeEffect->V08(false);
 
-    C_00c37500* pTuning0 = (C_00c37500*)GetUFOKinestheticsTuning();
-    if (!pTuning0->Get() && pObj->m_bFlag74c != 0) {
-        m_pFilterRangeEffect->V0c(false);
-        return;
+        float topSpeed = 1.0f;
+        switch (GetUniverseContext()) {
+        case -1:
+        case 0:
+            topSpeed = ((C_00c37510*)GetUFOKinestheticsTuning())->Get();
+            break;
+        case 1:
+            topSpeed = ((C_00c37520*)GetUFOKinestheticsTuning())->Get();
+            break;
+        case 2:
+            topSpeed = ((C_00c37530*)GetUFOKinestheticsTuning())->Get();
+            break;
+        }
+        if (topSpeed <= 1.5258789e-05f)
+            topSpeed = 1.0f;
+
+        cLocomotiveObject* const loco = (cLocomotiveObject*)((uint8_t*)ufo + 0x34);
+        scale = loco->GetScaleV34();
+        const float speed = SseClamp(VelocityLength(*(const Vector3*)((Loco_s00d2_0610*)loco)->GetVelocity()) / topSpeed,
+                                     ((CamObj_s00c3_7540*)GetUFOKinestheticsTuning())->f_c37540(), 1.0f);
+        const cRenderInstance* const render = GetRenderS2c();
+        XformMsg transform(g_spawnOffset, 1.0f, g_baseRotation);
+        transform.SetPosition(*(const Vector3*)&render->m_fX);
+        transform.SetMatrix(*(const Matrix3*)render->m_aMatrix);
+        transform.SetScale(speed * scale);
+        m_pFilterRangeEffect->V18(&transform);
+        m_pFilterRangeEffect->V44(0, &scale, 1);
     }
-
-    Vector3 color;
-    color.x = 0.0f;
-    color.y = 0.0f;
-    color.z = 0.0f;
-    m_pFilterRangeEffect->V44(5, &color.x, 3);
-    m_pFilterRangeEffect->V08(false);
-
-    float fScale = 1.0f;
-    switch (nContext) {
-    case 0:
-    case -1:
-        fScale = ((C_00c37510*)GetUFOKinestheticsTuning())->Get();
-        break;
-    case 1:
-        fScale = ((C_00c37520*)GetUFOKinestheticsTuning())->Get();
-        break;
-    case 2:
-        fScale = ((C_00c37530*)GetUFOKinestheticsTuning())->Get();
-        break;
-    default:
-        break;
-    }
-    if (fScale <= 1.5258789e-05f)
-        fScale = 1.0f;
-
-    cLocomotiveObject* pLoco = (cLocomotiveObject*)((uint8_t*)this + 0x34);
-    float fLoco = pLoco->GetScaleV34();
-    Vector3* pVel = ((Vector3*)((Loco_s00d2_0610*)pLoco)->GetVelocity());
-    float fSpeed = sqrtf((pVel->x * pVel->x + pVel->y * pVel->y)
-                         + pVel->z * pVel->z) / fScale;
-    float fMin = ((CamObj_s00c3_7540*)GetUFOKinestheticsTuning())->f_c37540();
-    if (fSpeed <= fMin)
-        fSpeed = fMin;
-    if (fSpeed >= 1.0f)
-        fSpeed = 1.0f;
-
-    cRenderInstance* pRender = GetRenderS2c();
-
-    cTrailSample sample;
-    sample.m_nFlags = 0;
-    sample.m_nCount = 0;
-    sample.m_fX = 0.0f;
-    sample.m_fY = 0.0f;
-    sample.m_fZ = 0.0f;
-    sample.m_fScale = 1.0f;
-    for (int32_t i = 0; i < 9; i++)
-        sample.m_aMatrix[i] = 0.0f;
-
-    sample.m_fX = pRender->m_fX;
-    sample.m_fY = pRender->m_fY;
-    sample.m_fZ = pRender->m_fZ;
-    sample.m_fScale = fSpeed * fLoco;
-    for (int32_t i = 0; i < 9; i++)
-        sample.m_aMatrix[i] = pRender->m_aMatrix[i];
-    sample.m_nFlags |= 6;
-    sample.m_nCount += 3;
-
-    m_pFilterRangeEffect->V18(&sample);
-    m_pFilterRangeEffect->V44(0, &sample.m_fX, 1);
 }
 
 // SP::cIApp with the slot retail has before CameraManager (the header has it at +0x4c).
@@ -3471,56 +3432,276 @@ void cSPUFOGfx_s00e9_b2b0::UpdateHitEffects()
     }
 }
 
+struct il2c_vc0_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc3_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc5_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc7_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc9_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc11_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc12_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc13_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc14_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc15_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc16_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc17_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc18_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc19_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc20_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc21_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc22_s00e9b8e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc23_s00e9b8e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_m1_00e9b8e0 {
+    __forceinline void f_s00e9b8e0(int t1004, int& v_l4) {
+        int t1009;
+        int t1010;
+        int t1012;
+        int t1014;
+        int t1015;
+        int t1016;
+        int t1022;
+        int t1023;
+        int t1024;
+        int t1031;
+        int t1032;
+        int t6;
+        t1009 = (int)(*(int*)((char*)this + 4));
+        t1010 = (int)(t1009 - (int)*(int*)((char*)this));
+        t1012 = (int)(t1010 >> (int)4);
+        if (t1012 > t1004) {
+            t1014 = (int)((int)0);
+            v_l4 = (int)(t1012);
+            do {
+                t1015 = (int)(*(int*)((char*)((int)this)));
+                t1016 = (int)(*(int*)((char*)(t1014) + t1015 + 12));
+                ((il2c_vc0_s00e9b8e0*)(t1016))->s3((int)((int)1));
+                t1022 = (int)(*(int*)((char*)((int)this)));
+                t6 = (int)(t1014 + t1022);
+                t1023 = (int)(t6 + (int)12);
+                t1024 = (int)(*(int*)((char*)(t1023)));
+                if (t1024 != t1004) {
+                    *(int*)((char*)(t1023)) = (int)(t1004);
+                    ((il2c_vc1_s00e9b8e0*)(t1024))->s1();
+                }
+                t1014 = (int)(t1014 + (int)16);
+                v_l4 = (int)(v_l4 - (int)1);
+            } while (v_l4 != (int)0);
+        }
+        t1031 = (int)(*(int*)((char*)((int)this) + 4));
+        t1032 = (int)(*(int*)((char*)((int)this)));
+        ((VecUFO*)((int)this))->erase((UFOCollisionEffectInfo *)t1032, (UFOCollisionEffectInfo *)t1031);
+    }
+};
 // @ 0x00e9b8e0
 void cSPUFOGfx_s00e9_b2b0::ClearEffects()
 {
-    SetVisible(false);
-
-    VecUFO& vector = mEffects;
-    int count = (int)(vector.mpEnd - vector.mpBegin);
-    if (count > 0) {
-        int offset = 0;
-        do {
-            cIVisualEffect_s00e9_b2b0* effect =
-                *(cIVisualEffect_s00e9_b2b0**)((uint8_t*)vector.mpBegin + offset + 0x0c);
-            void* vtable = *(void**)effect;
-            void* stop = ((void**)vtable)[0x0c / 4];
-            ((void (__thiscall*)(void*, int))stop)(effect, 1);
-            effect = *(cIVisualEffect_s00e9_b2b0**)((uint8_t*)vector.mpBegin + offset + 0x0c);
-            if (effect != 0) {
-                *(cIVisualEffect_s00e9_b2b0**)((uint8_t*)vector.mpBegin + offset + 0x0c) = 0;
-                vtable = *(void**)effect;
-                void* release = ((void**)vtable)[0x04 / 4];
-                ((void (__thiscall*)(void*))release)(effect);
-            }
-            offset += 0x10;
-            --count;
-        } while (count != 0);
+    int t1004, t1005;
+    int v_l4;
+    int t1037;
+    int t1043;
+    int t1049;
+    int t1055;
+    int t1061;
+    int t1067;
+    int t1073;
+    int t1079;
+    int t1085;
+    int t1091;
+    int t1097;
+    int t1103;
+    int t1109;
+    int t1115;
+    int t1121;
+    int t1127;
+    int t1133;
+    int t1139;
+    int t1145;
+    int t1151;
+    int t1157;
+    int t1163;
+    int t1169;
+    int t1170;
+    int t1171;
+    int t1172;
+    int t1173;
+    t1004 = 0;
+    t1005 = (int)this;
+    ((cSPUFOGfx*)this)->SetVisible((bool)t1004);
+    ((il2c_m1_00e9b8e0*)((int)(t1005 + 192)))->f_s00e9b8e0(t1004, v_l4);
+    t1037 = *(int*)&mEffectA8;
+    if (t1037 != t1004) {
+        ((il2c_vc2_s00e9b8e0*)t1037)->s3(t1004);
+        t1043 = *(int*)&mEffectA8;
+        if (t1043 != t1004) {
+            *(int*)&mEffectA8 = t1004;
+            ((il2c_vc3_s00e9b8e0*)t1043)->s1();
+        }
     }
-
-    vector.erase(vector.mpBegin, vector.mpEnd);
-
-    ReleaseEffect(mEffectA8);
-    ReleaseEffect(mFilterRangeEffect);
-    ReleaseEffect(mEffectB8);
-    ReleaseEffect(mSelectionEffect);
-    ReleaseEffect(mRolloverEffect);
-    ReleaseEffect(mRadarEffect);
-    ReleaseEffect(mAOERepairEffect);
-    ReleaseEffect(mRallyCallEffect);
-    ReleaseEffect(mEffectB0);
-    ReleaseEffect(mEffectAc);
-    ReleaseEffect(mEffectBc);
-
-    EA::Messaging::Server* handler = mpHandler;
-    if (handler != 0) {
-        EA::Messaging::IHandler* arg1 = mHandler44;
-        unsigned int const* arg2 = mHandler48;
-        unsigned int arg3 = mHandler4c;
-        int arg4 = mHandler50;
-        mpHandler = 0;
-        EA::Messaging::RemoveHandler(handler, arg1, arg2, arg3, arg4);
+    t1049 = *(int*)&mFilterRangeEffect;
+    if (t1049 != t1004) {
+        ((il2c_vc4_s00e9b8e0*)t1049)->s3(t1004);
+        t1055 = *(int*)&mFilterRangeEffect;
+        if (t1055 != t1004) {
+            *(int*)&mFilterRangeEffect = t1004;
+            ((il2c_vc5_s00e9b8e0*)t1055)->s1();
+        }
     }
+    t1061 = *(int*)&mEffectB8;
+    if (t1061 != t1004) {
+        ((il2c_vc6_s00e9b8e0*)t1061)->s3(t1004);
+        t1067 = *(int*)&mEffectB8;
+        if (t1067 != t1004) {
+            *(int*)&mEffectB8 = t1004;
+            ((il2c_vc7_s00e9b8e0*)t1067)->s1();
+        }
+    }
+    t1073 = *(int*)&mSelectionEffect;
+    if (t1073 != t1004) {
+        ((il2c_vc8_s00e9b8e0*)t1073)->s3(t1004);
+        t1079 = *(int*)&mSelectionEffect;
+        if (t1079 != t1004) {
+            *(int*)&mSelectionEffect = t1004;
+            ((il2c_vc9_s00e9b8e0*)t1079)->s1();
+        }
+    }
+    t1085 = *(int*)&mRolloverEffect;
+    if (t1085 != t1004) {
+        ((il2c_vc10_s00e9b8e0*)t1085)->s3(t1004);
+        t1091 = *(int*)&mRolloverEffect;
+        if (t1091 != t1004) {
+            *(int*)&mRolloverEffect = t1004;
+            ((il2c_vc11_s00e9b8e0*)t1091)->s1();
+        }
+    }
+    t1097 = *(int*)&mRadarEffect;
+    if (t1097 != t1004) {
+        ((il2c_vc12_s00e9b8e0*)t1097)->s3(t1004);
+        t1103 = *(int*)&mRadarEffect;
+        if (t1103 != t1004) {
+            *(int*)&mRadarEffect = t1004;
+            ((il2c_vc13_s00e9b8e0*)t1103)->s1();
+        }
+    }
+    t1109 = *(int*)&mAOERepairEffect;
+    if (t1109 != t1004) {
+        ((il2c_vc14_s00e9b8e0*)t1109)->s3(t1004);
+        t1115 = *(int*)&mAOERepairEffect;
+        if (t1115 != t1004) {
+            *(int*)&mAOERepairEffect = t1004;
+            ((il2c_vc15_s00e9b8e0*)t1115)->s1();
+        }
+    }
+    t1121 = *(int*)&mRallyCallEffect;
+    if (t1121 != t1004) {
+        ((il2c_vc16_s00e9b8e0*)t1121)->s3(t1004);
+        t1127 = *(int*)&mRallyCallEffect;
+        if (t1127 != t1004) {
+            *(int*)&mRallyCallEffect = t1004;
+            ((il2c_vc17_s00e9b8e0*)t1127)->s1();
+        }
+    }
+    t1133 = *(int*)&mEffectB0;
+    if (t1133 != t1004) {
+        ((il2c_vc18_s00e9b8e0*)t1133)->s3(t1004);
+        t1139 = *(int*)&mEffectB0;
+        if (t1139 != t1004) {
+            *(int*)&mEffectB0 = t1004;
+            ((il2c_vc19_s00e9b8e0*)t1139)->s1();
+        }
+    }
+    t1145 = *(int*)&mEffectAc;
+    if (t1145 != t1004) {
+        ((il2c_vc20_s00e9b8e0*)t1145)->s3(t1004);
+        t1151 = *(int*)&mEffectAc;
+        if (t1151 != t1004) {
+            *(int*)&mEffectAc = t1004;
+            ((il2c_vc21_s00e9b8e0*)t1151)->s1();
+        }
+    }
+    t1157 = *(int*)&mEffectBc;
+    if (t1157 != t1004) {
+        ((il2c_vc22_s00e9b8e0*)t1157)->s3(t1004);
+        t1163 = *(int*)&mEffectBc;
+        if (t1163 != t1004) {
+            *(int*)&mEffectBc = t1004;
+            ((il2c_vc23_s00e9b8e0*)t1163)->s1();
+        }
+    }
+    t1169 = *(int*)&mpHandler;
+    if (t1169 != t1004) {
+        t1170 = mHandler50;
+        t1171 = mHandler4c;
+        t1172 = *(int*)&mHandler48;
+        t1173 = *(int*)&mHandler44;
+        *(int*)&mpHandler = t1004;
+        t1169 = (int)EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1169, (EA::Messaging::IHandler *)t1173, (unsigned int const *)t1172, (unsigned int)t1171, (int)t1170);
+    }
+    return;
 }
 
 // @ 0x00e9c530

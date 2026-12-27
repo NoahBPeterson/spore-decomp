@@ -1383,34 +1383,85 @@ void Simulator::cCityDisplayStrategy::AddNounToMinimap(void* obj)
         FUN_00ce8f70(obj, mpMiniMapWin);
     }
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
 
+struct il2c_vc0_s00ce9380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39(int);
+};
+struct il2c_vc1_s00ce9380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39(int);
+};
 // @ 0x00ce9380
 void Simulator::cCityDisplayStrategy::AccumulatePosseArea(Vec4* out)
 {
-    int i;
-    u8 bFirst = 0;
-    for (i = 0; i < 4; i++) {
-        cSPUIPosse* p = mPosses[i];
-        if (p == 0 || p->mbFlag == 0) continue;
-        if (bFirst) {
-            Vec4 tmp;
-            Vec4* r = ((Vec4*(__thiscall*)(void*, Vec4*))
-                       (*(void**)(*(char**)p + 0x9c)))(p, &tmp);
-            if (r->x <= out->x) out->x = r->x;
-            if (r->y <= out->y) out->y = r->y;
-            if (out->z <= r->z) out->z = r->z;
-            if (out->w <= r->w) out->w = r->w;
-        } else {
-            Vec4 tmp;
-            Vec4* r = ((Vec4*(__thiscall*)(void*, Vec4*))
-                       (*(void**)(*(char**)p + 0x9c)))(p, &tmp);
-            out->x = r->x;
-            bFirst = 1;
-            out->y = r->y;
-            out->z = r->z;
-            out->w = r->w;
+    int v_l32[4];
+    int t1013;
+    int v_l16[4];
+    int t1003 = (int)out;
+    unsigned char t1005 = 0;
+    int t1007 = (int)this + 108;
+    int t1008 = 4;
+    do {
+        int t1009 = *(int*)t1007;
+        if (t1009 != 0) {
+            if (*(unsigned char*)((char*)t1009 + 484) != 0) {
+                if (t1005 != 0) {
+                    t1013 = (int)((il2c_vc0_s00ce9380*)t1009)->s39(((int)&v_l32));
+                    float t1016 = *(float*)t1003;
+                    float t1017 = *(float*)t1013;
+                    if (!(t1017 > t1016)) {
+                        t1016 = t1017;
+                    }
+                    *(float*)t1003 = (float)t1016;
+                    float t1018 = *(float*)((char*)t1003 + 4);
+                    float t1019 = *(float*)((char*)t1013 + 4);
+                    if (!(t1019 > t1018)) {
+                        t1018 = t1019;
+                    }
+                    *(float*)((char*)t1003 + 4) = (float)t1018;
+                    float t1020 = *(float*)((char*)t1003 + 8);
+                    float t1021 = *(float*)((char*)t1013 + 8);
+                    if (!(t1020 > t1021)) {
+                        t1020 = t1021;
+                    }
+                    *(float*)((char*)t1003 + 8) = (float)t1020;
+                    float t1022 = *(float*)((char*)t1003 + 12);
+                    float t1023 = *(float*)((char*)t1013 + 12);
+                    if (!(t1022 > t1023)) {
+                        t1022 = t1023;
+                    }
+                    *(float*)((char*)t1003 + 12) = (float)t1022;
+                } else {
+                    t1013 = (int)((il2c_vc1_s00ce9380*)t1009)->s39(((int)&v_l16));
+                    *(float*)t1003 = (float)(*(float*)t1013);
+                    t1005 = 1;
+                    *(float*)((char*)t1003 + 4) = (float)(*(float*)((char*)t1013 + 4));
+                    *(float*)((char*)t1003 + 8) = (float)(*(float*)((char*)t1013 + 8));
+                    *(float*)((char*)t1003 + 12) = (float)(*(float*)((char*)t1013 + 12));
+                }
+            }
         }
-    }
+        t1007 = t1007 + 4;
+        t1008 = t1008 - 1;
+    } while (t1008 != 0);
 }
 
 // The retail 0x00ce8d00 call is the CityDisplay's SetVehicleMenu: thiscall, with the display in ECX.
@@ -1492,143 +1543,191 @@ void Simulator::cCityDisplayStrategy::RefreshCityObject(void* pCity)
   }
 }
 
+struct il2c_vc0_s00ce8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc1_s00ce8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s00ce8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc3_s00ce8f70 {
+    virtual void s0();
+};
+struct il2c_vc4_s00ce8f70 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00ce8f70 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" int __cdecl FUN_00b3d350(...);
+struct C_00b6f310_s00ce8f70 { int FUN_00b6f310(); };
+struct C_00b81780_s00ce8f70 { void FUN_00b81780(unsigned int, unsigned int, float, float); };
+struct C_00e0f9c0_s00ce8f70 { void FUN_00e0f9c0(unsigned int, unsigned int, unsigned int); };
+struct C_00e10580_s00ce8f70 { int FUN_00e10580(unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00ce8f70
 extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win) throw(...)
 {
-  char* o = (char*)obj;
-  RemoveMinimapIcon(win, o);
-
-  struct IconData {
-    u32 color;   // +0
-    float x;     // +4
-    float y;     // +8
-    float z;     // +0xc
-    u32 flags;   // +0x10
-    u32 pad;     // +0x14
-    u32 pad2;    // +0x18
-    u32 pad3;    // +0x1c
-    void* ref;   // +0x20
-  } icon;
-  icon.color = 0xff808080;
-  icon.x = 0.0f;
-  icon.y = 0.0f;
-  icon.z = 0.0f;
-  icon.flags = 0x4000;
-  icon.pad = 0;
-  icon.pad2 = 0;
-  icon.pad3 = 0;
-  icon.ref = 0;
-
-  s32 id = ((s32(__thiscall*)(void*))(*(void***)o)[0x4c / 4])(o);
-  if (id != -1) {
-    void* nm = SP::NounManager();
-    char* noun = (char*)((SP::cGameNounManager*)nm)->GetCivilizationById((u32)id);
-    if (noun != 0) {
-      icon.color = (u32)((SP::cSPIdentity*)(noun + 0x3c))->GetIDColorAsPackARGB();
+    int v_l36[9];
+    int t1021;
+    int t1027;
+    int t1038;
+    int v_l48[3];
+    int t1045;
+    int t1003 = (int)obj;
+    ((cSPUIMinimapWin_s00e0_f050*)((C_00e0f9c0_s00ce8f70*)win))->RemoveIcon((unsigned int)t1003, 1, 0);
+    (*(float*)&v_l36[1]) = (float)(float)0;
+    (*(float*)&v_l36[2]) = (float)(float)0;
+    (*(float*)&v_l36[3]) = (float)(float)(-1.0f);
+    (v_l36[5]) = 0;
+    (*(float*)&v_l36[6]) = (float)(float)0;
+    (v_l36[7]) = 0;
+    (v_l36[8]) = 0;
+    (v_l36[4]) = 16384;
+    (v_l36[0]) = (int)((-8355712));
+    if (((int)((il2c_vc0_s00ce8f70*)t1003)->s19()) != (-1)) {
+        int t1028 = (int)((SP::cGameNounManager*)(((int)SP::NounManager())))->GetCivilizationById((unsigned int)(((il2c_vc1_s00ce8f70*)t1003)->s19()));
+        if (t1028 != 0) {
+            (v_l36[0]) = ((int)((SP::cSPIdentity*)((C_00b6f310_s00ce8f70*)(t1028 + 60)))->GetIDColorAsPackARGB());
+        }
     }
-  }
-
-  float s = *(float*)0x013eecd8;
-  ((void(__thiscall*)(void*))(*(void***)(o + 0x34))[0x2c / 4])(o + 0x34);
-  (void)s;
-  void* pm = (cPlanetModel*)SP::PlanetModel();
-  FUN_00b81780(pm, 0, &icon.x, (void*)0x41a00000, (void*)0x41a00000, 0);
-
-  char* oldRef = (char*)icon.ref;
-  if (o != oldRef) {
-    ((IRefCounted*)o)->AddRef();
-    icon.ref = o;
-    if (oldRef != 0) {
-      ((IRefCounted*)oldRef)->Release();
+    int t1041 = (int)&v_l48;
+    ((C_00b81780_s00ce8f70*)(((int)FUN_00b3d350())))->FUN_00b81780(t1041, (unsigned int)(((il2c_vc2_s00ce8f70*)((t1003 + 52)))->s11()), (float)((float)(20.0f)), (float)((float)(20.0f)));
+    int t1049 = (v_l36[5]);
+    v_l36[1] = (v_l48[0]);
+    v_l36[2] = (v_l48[1]);
+    v_l36[3] = (v_l48[2]);
+    if (t1003 != t1049) {
+        ((il2c_vc3_s00ce8f70*)t1003)->s0();
+        (v_l36[5]) = t1003;
+        if (t1049 != 0) {
+            ((il2c_vc4_s00ce8f70*)t1049)->s1();
+        }
     }
-  }
-  AddMinimapIcon(win, o, &icon);
-  void* r = icon.ref;
-  if (r != 0) {
-    ((IRefCounted*)r)->Release();
-  }
+    ((cSPUIMinimapWin_s00e1_00e0*)((C_00e10580_s00ce8f70*)win))->AddIcon((unsigned int)t1003, (cIconInfo const *)((unsigned int)&v_l36), 0, false);
+    int t1070 = (v_l36[5]);
+    if (t1070 != 0) {
+        ((il2c_vc5_s00ce8f70*)t1070)->s1();
+    }
 }
 
+// The posse bars as the layout below sees them.
+template <int N> struct PosseSlots : PosseSlots<N - 1> { virtual void Slot(PosseSlots<N>*); };
+template <> struct PosseSlots<0> {};
+struct PosseRect {
+    float mLeft, mTop, mRight, mBottom;
+    PosseRect() {}
+    PosseRect(const PosseRect& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
+    PosseRect& operator=(const PosseRect& r)
+    {
+        mLeft = r.mLeft;
+        mTop = r.mTop;
+        mRight = r.mRight;
+        mBottom = r.mBottom;
+        return *this;
+    }
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct PosseItems {                                  // eastl::vector of the items
+    cPosseItemEntry* mpBegin;
+    cPosseItemEntry* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+};
+struct PosseBar : PosseSlots<36> {
+    virtual void SetPosition(float x, float y, int nUnused1, int nUnused2);       // +0x90
+    virtual void SetItemsPerRow(int nItems);                                      // +0x94
+    virtual PosseRect GetLayoutArea(int nItems, int nItemsPerRow, float fScale);  // +0x98
+    virtual void Slot9c();
+    virtual void SlotA0();
+    virtual void SlotA4();
+    virtual void SlotA8();
+    virtual void SlotAc();
+    virtual void SlotB0();
+    virtual void SlotB4();
+    virtual void SlotB8();
+    virtual void SlotBc();
+    virtual void SetVisible(bool bVisible);                                       // +0xc0
+    char mPad004[0xa4 - 4];
+    PosseItems mItems;                               // +0xa4
+    const PosseItems& GetItems() const { return mItems; }
+};
+struct PosseRef {                                    // EA::AutoRefCount<cSPUIPosse>
+    PosseBar* mpObject;
+    operator PosseBar*() const { return mpObject; }
+    PosseBar* operator->() const { return mpObject; }
+};
+
+// Stacks the four posse bars below each other.  While they are higher than the main window, the bar with the most
+// items in a row gets its row halved (retail: SP::cCityDisplayStrategy::RefreshPosseLayout).
 // @ 0x00ce90c0
 void Simulator::cCityDisplayStrategy::GodModeUpdateReticles()
 {
     int counts[4];
-    int smooth[4];
-    float widths[4];
-    float fAcc = 0.0f;
-    float fMaxW = 0.0f;
-    float fSumW = 0.0f;
-    float fLimit;
-    int iter = 0;
-    int i;
-    int ci, cj, sel;
-
-    counts[0] = mPosses[0]->ItemCount();
-    counts[1] = mPosses[1]->ItemCount();
-    counts[2] = mPosses[2]->ItemCount();
-    counts[3] = mPosses[3]->ItemCount();
-    smooth[0] = counts[0];
-    smooth[1] = counts[1];
-    smooth[2] = counts[2];
-    smooth[3] = counts[3];
-
-    float area[4];
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)((Vec4*)area));
-    fLimit = (area[3] - area[2]) - 100.0f;
-
-    do {
-        fSumW = 0.0f;
-        ci = smooth[0];
-        cj = counts[0];
-        sel = 0;
-        if (!(ci > 0 || (ci == 0 && counts[0] <= 0x400))) {
-            ci = 0;
-            cj = 0x400;
-        }
-        if (ci < smooth[1] || (ci == smooth[1] && cj <= counts[1])) {
-            sel = 1;
-            ci = smooth[1];
-            cj = counts[1];
-        }
-        if (ci < smooth[2] || (ci == smooth[2] && cj <= counts[2])) {
-            sel = 2;
-            ci = smooth[2];
-            cj = counts[2];
-        }
-        if (ci < smooth[3] || (ci == smooth[3] && cj <= counts[3])) {
-            sel = 3;
-        }
-        if (iter > 0) {
-            smooth[sel] = (smooth[sel] + 1) >> 1;
-        }
-        for (i = 0; i < 4; i++) {
-            cSPUIPosse* p = mPosses[i];
-            Vec4* r = ((Vec4*(__thiscall*)(void*, Vec4*, int, int, float))
-                       (*(void**)(*(char**)p + 0x98)))(p, (Vec4*)0, counts[i], smooth[i], -1.0f);
-            widths[i] = r->w - r->z;
-            if (fAcc < r->y - r->x) fAcc = r->y - r->x;
-            fSumW += r->w - r->z;
-        }
-        iter++;
-    } while (fLimit <= fSumW);
-
-    fSumW = 100.0f;
-    for (i = 0; i < 4; i++) {
-        cSPUIPosse* p = mPosses[i];
-        ((void(__thiscall*)(void*, int, float, int, int))
-         (*(void**)(*(char**)p + 0x90)))(p, 0, fSumW, 0, 0);
-        ((void(__thiscall*)(void*, float))
-         (*(void**)(*(char**)p + 0x94)))(p, fMaxW);
-        fSumW += widths[i];
+    int perRow[4];
+    float heights[4];
+    for (unsigned int i = 0; i < 4; i++) {
+        heights[i] = 0.0f;
+        counts[i] = ((PosseRef&)mPosses[i])->GetItems().size();
+        perRow[i] = counts[i];
     }
 
-    if (mpGlobalCivUI != 0 && ((::GlobalUI*)mpGlobalCivUI)->IsVisible() != 0) {
-        for (i = 0; i < 4; i++) {
-            cSPUIPosse* p = mPosses[i];
-            if (p != 0) {
-                ((void(__thiscall*)(void*, int))
-                 (*(void**)(*(char**)p + 0xc0)))(p, p->ItemCount() != 0);
+    PosseRect area;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+    const float available = area.Height() - 100.0f;
+    float maxWidth = 0.0f;
+    float total;
+    int iteration = 0;
+    bool bTooHigh;
+    do {
+        total = 0.0f;
+        int longest = 0;
+        int most = 0;
+        int mostItems = 0x400;
+        for (unsigned int i = 0; i < 4; i++) {
+            if (perRow[i] > most || (perRow[i] == most && counts[i] <= mostItems)) {
+                longest = i;
+                most = perRow[i];
+                mostItems = counts[i];
             }
+        }
+        if (iteration > 0)
+            perRow[longest] = (perRow[longest] + 1) >> 1;
+        for (unsigned int i = 0; i < 4; i++) {
+            area = ((PosseRef&)mPosses[i])->GetLayoutArea(counts[i], perRow[i], -1.0f);
+            heights[i] = area.Height();
+            if (area.Width() > maxWidth)
+                maxWidth = area.Width();
+            total += heights[i];
+        }
+        bTooHigh = total >= available;
+        iteration++;
+    } while (bTooHigh);
+
+    total = 100.0f;
+    for (unsigned int i = 0; i < 4; i++) {
+        ((PosseRef&)mPosses[i])->SetPosition(0.0f, total, 0, 0);
+        ((PosseRef&)mPosses[i])->SetItemsPerRow(perRow[i]);
+        total += heights[i];
+    }
+
+    if (mpGlobalCivUI && ((::GlobalUI*)mpGlobalCivUI)->IsVisible()) {
+        for (unsigned int i = 0; i < 4; i++) {
+            if (((PosseRef&)mPosses[i]) != 0)
+                ((PosseRef&)mPosses[i])->SetVisible(((PosseRef&)mPosses[i])->mItems.size() > 0);
         }
     }
 }

@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?ClearTradeRoute@@YAXPAX@Z  0102c980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  _CollectSpice  0102caa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  _CreateNewRaid  0102cc30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?ResumeSpaceGame@@YAXXZ  0102cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?CloseCommScreenToSpace@@YAXXZ  0102cd40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryBreakAlliance@@YAXH@Z  0102cd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1356,25 +1356,69 @@ void __cdecl UninitCopyDual18(cDualEdge** out, const cDualEdge* first, const cDu
     }
     *out = dst;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct cSPTransform;
+cSPTransform * FUN_00f339d0(cSPTransform *, cSPTransform *, cSPTransform *);
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
 
 // @ 0x00720dd0
 UV::ChartRect* __cdecl MoveCopy34(const UV::ChartRect* first, const UV::ChartRect* last, UV::ChartRect* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst)
-            *dst = *first;
+    if ((*(int*)&first) != (int)last) {
+        int t1005 = (*(int*)&dst) + 28;
+        int t1006 = (*(int*)&first) + 28;
+        do {
+            if ((*(int*)&dst) != 0) {
+                *(int*)((char*)((*(int*)&dst))) = *(int*)((char*)((*(int*)&first)));
+                *(int*)((char*)t1005 - 24) = *(int*)((char*)t1006 - 24);
+                *(float*)((char*)t1005 - 20) = (float)(*(float*)((char*)t1006 - 20));
+                *(int*)((char*)t1005 - 16) = *(int*)((char*)t1006 - 16);
+                *(float*)((char*)t1005 - 12) = (float)(*(float*)((char*)t1006 - 12));
+                *(float*)((char*)t1005 - 8) = (float)(*(float*)((char*)t1006 - 8));
+                *(float*)((char*)t1005 - 4) = (float)(*(float*)((char*)t1006 - 4));
+                *(float*)t1005 = (float)(*(float*)t1006);
+                *(float*)((char*)t1005 + 4) = (float)(*(float*)((char*)t1006 + 4));
+                *(float*)((char*)t1005 + 8) = (float)(*(float*)((char*)t1006 + 8));
+                *(float*)((char*)t1005 + 12) = (float)(*(float*)((char*)t1006 + 12));
+                *(int*)((char*)t1005 + 16) = *(int*)((char*)t1006 + 16);
+                *(float*)((char*)t1005 + 20) = (float)(*(float*)((char*)t1006 + 20));
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 52);
+            t1006 = t1006 + 52;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 52);
+            t1005 = t1005 + 52;
+        } while ((*(int*)&first) != (int)last);
     }
-    return dst;
+    return (UV::ChartRect*)((int)((*(int*)&dst)));
 }
 
 // @ 0x00720ea0
 cFaceCluster* __cdecl CopyFace28(const cFaceCluster* first, const cFaceCluster* last, cFaceCluster* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst)
-            *dst = *first;
+    if ((*(int*)&first) != (int)last) {
+        int t1005 = (*(int*)&dst) + 20;
+        int t1006 = (*(int*)&first) + 20;
+        do {
+            if ((*(int*)&dst) != 0) {
+                *(float*)((char*)((*(int*)&dst))) = (float)(*(float*)((char*)((*(int*)&first))));
+                *(float*)((char*)t1005 - 16) = (float)(*(float*)((char*)t1006 - 16));
+                *(float*)((char*)t1005 - 12) = (float)(*(float*)((char*)t1006 - 12));
+                *(float*)((char*)t1005 - 8) = (float)(*(float*)((char*)t1006 - 8));
+                *(float*)((char*)t1005 - 4) = (float)(*(float*)((char*)t1006 - 4));
+                *(float*)t1005 = (float)(*(float*)t1006);
+                *(float*)((char*)t1005 + 4) = (float)(*(float*)((char*)t1006 + 4));
+                *(int*)((char*)t1005 + 8) = *(int*)((char*)t1006 + 8);
+                *(int*)((char*)t1005 + 12) = *(int*)((char*)t1006 + 12);
+                *(int*)((char*)t1005 + 16) = *(int*)((char*)t1006 + 16);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 40);
+            t1006 = t1006 + 40;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 40);
+            t1005 = t1005 + 40;
+        } while ((*(int*)&first) != (int)last);
     }
-    return dst;
+    return (cFaceCluster*)((int)((*(int*)&dst)));
 }
 
 inline void SP::cHeap::Update(SP::cHeapEntry* e)
@@ -1632,32 +1676,41 @@ SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
         false);
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct C_00720590_s00721850 { int FUN_00720590(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00721850
 void ChartHash::GrowF(uint32_t newSize)
 {
-    uint32_t size = newSize * 4;
-    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    op_new_array(dst, 0, size);
-    *(int*)(size + (int)dst) = -1;
-    uint32_t i = 0;
-    if (mCapacity != 0) {
+    int t1 = (int)newSize * 4;
+    int t1008 = (int)this;
+    int& il2c_rs = t1008;
+    int t1009 = (int)operator new[]((unsigned int)(t1 + 4), (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    memset((void*)t1009, (int)0, t1);
+    *(int*)((char*)t1 + t1009) = (int)((-1));
+    int t1016 = 0;
+    if ((unsigned int)*(int*)((char*)il2c_rs + 8) > t1016) {
         do {
-            FChartNode* n = (FChartNode*)mBuckets[i];
-            while (n != 0) {
-                uint32_t h = HashVec(&n->kx) % newSize;
-                mBuckets[i] = n->next;
-                n->next = *(FChartNode**)(dst + h * 4);
-                *(FChartNode**)(dst + h * 4) = n;
-                n = (FChartNode*)mBuckets[i];
+            int t1018 = *(int*)((char*)*(int*)((char*)il2c_rs + 4) + t1016*4);
+            if (t1018 != 0) {
+                do {
+                    unsigned int t1025 = (unsigned int)((unsigned int)((int)((C_00720590_s00721850*)(il2c_rs + 2))->FUN_00720590(t1018)) % newSize);
+                    *(int*)((char*)*(int*)((char*)il2c_rs + 4) + t1016*4) = *(int*)((char*)t1018 + 16);
+                    *(int*)((char*)t1018 + 16) = *(int*)((char*)t1009 + (int)t1025*4);
+                    *(int*)((char*)t1009 + (int)t1025*4) = t1018;
+                    t1018 = *(int*)((char*)*(int*)((char*)il2c_rs + 4) + t1016*4);
+                } while (t1018 != 0);
             }
-            i++;
-        } while (i < mCapacity);
+            t1016 = t1016 + 1;
+        } while ((unsigned int)t1016 < (unsigned int)*(int*)((char*)il2c_rs + 8));
     }
-    if (mCapacity > 1)
-        EASTL_allocator_deallocate(mBuckets);
-    mBuckets = (void**)dst;
-    mCapacity = newSize;
+    if ((unsigned int)*(int*)((char*)il2c_rs + 8) > 1) {
+        operator delete[]((void *)((unsigned int)*(int*)((char*)il2c_rs + 4)));
+    }
+    *(int*)((char*)il2c_rs + 4) = t1009;
+    *(int*)((char*)il2c_rs + 8) = (int)newSize;
 }
 
 // @ 0x00721910
@@ -1830,39 +1883,55 @@ void __cdecl FreeChartThing(ChartHash* this_)
         EASTL_allocator_deallocate(this_->mBuckets);
 }
 
+inline const SP::cHeapEntry* SP::cHeap::Min() const { return mHeapEntries[0]; }
+
+inline SP::cHeapEntry* SP::cHeap::RemoveMin()
+{
+    if (mHeapEntries.size() == 0)
+        return 0;
+    SP::cHeapEntry* entry = mHeapEntries[0];
+    entry->mHeapIndex = -1;
+    mHeapEntries[0] = mHeapEntries.mpEnd[-1];
+    mHeapEntries[0]->mHeapIndex = 0;
+    mHeapEntries.mpEnd--;
+    HeapifyDown(0);
+    return entry;
+}
+
+static __forceinline void AddTo(cSPVector3& a, const cSPVector3& b)
+{
+    float x = a.x + b.x;
+    float y = a.y + b.y;
+    float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+}
+
+inline void SP::cMeshClusterer::MergeClusters(int c0, int c1)
+{
+    cFaceCluster* clusters = mFaceClusters.mpBegin;
+    cFaceCluster& a = clusters[c0];
+    cFaceCluster& b = clusters[c1];
+    AddTo(a.mSumAreaNormal, b.mSumAreaNormal);
+    AddTo(a.mSumAreaPoint, b.mSumAreaPoint);
+    a.mArea += b.mArea;
+    MergeEdgeLists(c0, c1);
+    b.mParentCluster = c0;
+    mNumClusters--;
+}
+
 // @ 0x007221c0
 void cMeshClusterer::CollapseEdges()
 {
-    while (mEdgeHeap.mHeapEntries.mpEnd - mEdgeHeap.mHeapEntries.mpBegin > 0) {
-        float me = mMaxError;
-        cHeapEntry* top = mEdgeHeap.mHeapEntries.mpBegin ? mEdgeHeap.mHeapEntries.mpBegin[0] : 0;
-        if (!(me < 0.0f) && top && top->mCost <= me && me != top->mCost)
+    while ((int)mEdgeHeap.mHeapEntries.size() > 0) {
+        if (!(mMaxError < 0.0f || mEdgeHeap.Min()->mCost < mMaxError))
             break;
-        cDualEdge* e = 0;
-        if (mEdgeHeap.mHeapEntries.mpEnd != mEdgeHeap.mHeapEntries.mpBegin) {
-            e = (cDualEdge*)mEdgeHeap.mHeapEntries.mpBegin[0];
-            e->mHeapIndex = -1;
-            mEdgeHeap.mHeapEntries.mpBegin[0] = mEdgeHeap.mHeapEntries.mpEnd[-1];
-            mEdgeHeap.mHeapEntries.mpBegin[0]->mHeapIndex = 0;
-            mEdgeHeap.mHeapEntries.mpEnd--;
-            mEdgeHeap.HeapifyDown(0);
-        }
+        cDualEdge* e = static_cast<cDualEdge*>(mEdgeHeap.RemoveMin());
         int c0 = e->mClusters[0];
         int c1 = e->mClusters[1];
-        if (c0 != c1) {
-            cFaceCluster& a = mFaceClusters.mpBegin[c0];
-            cFaceCluster& b = mFaceClusters.mpBegin[c1];
-            a.mSumAreaNormal.x += b.mSumAreaNormal.x;
-            a.mSumAreaNormal.y += b.mSumAreaNormal.y;
-            a.mSumAreaNormal.z += b.mSumAreaNormal.z;
-            a.mSumAreaPoint.x += b.mSumAreaPoint.x;
-            a.mSumAreaPoint.y += b.mSumAreaPoint.y;
-            a.mSumAreaPoint.z += b.mSumAreaPoint.z;
-            a.mArea += b.mArea;
-            MergeEdgeLists(c0, c1);
-            b.mParentCluster = c0;
-            mNumClusters--;
-        }
+        if (c0 != c1)
+            MergeClusters(c0, c1);
     }
 }
 
@@ -2271,30 +2340,46 @@ ChartRec& ChartRec::operator=(const ChartRec& o)
     return *this;
 }
 
+struct R_s00723af0 {
+    static void __cdecl FUN_00f337a0(...);
+    static int __cdecl FUN_00f339d0(...);
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_m1_00723af0 {
+    __forceinline void f_s00723af0() {
+        int t1034;
+        t1034 = (int)(*(int*)((char*)this));
+        if (t1034 != (int)0) {
+            if ((int)*(int*)((char*)(t1034) - 4) != (int)0) {
+                operator delete[]((void *)t1034);
+            }
+        }
+    }
+};
 // @ 0x00723af0
 void Vec56::DoAssign(const Xform56* first, const Xform56* last, int)
 {
-    uint32_t n = (uint32_t)(last - first);
-    if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        Xform56* pNew = AllocateAndCopy(n, first, last);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
-        mpBegin = pNew;
-        Xform56* pNewEnd = pNew + n;
-        mpEnd = pNewEnd;
-        mpCapacity = mpEnd;
+    char* __restrict rp_self = (char*)this;
+    int t1007 = *(int*)rp_self;
+    int t1018 = ((int)last - (int)first) / 56;
+    if ((unsigned int)t1018 > (unsigned int)((*(int*)(rp_self + 8) - t1007) / 56)) {
+        int t1030 = (int)((Vec56*)this)->AllocateAndCopy((unsigned int)t1018, (Xform56 const *)first, (Xform56 const *)last);
+        ((il2c_m1_00723af0*)this)->f_s00723af0();
+        int t1040 = t1030 + (((t1018 * 8) - t1018) * 8);
+        *(int*)rp_self = t1030;
+        *(int*)(rp_self + 4) = t1040;
+        *(int*)(rp_self + 8) = t1040;
         return;
     }
-    uint32_t size = (uint32_t)(mpEnd - mpBegin);
-    if (n <= size) {
-        mpEnd = FUN_00f339d0(first, last, mpBegin);
+    int t1054 = (*(int*)(rp_self + 4) - t1007) / 56;
+    if ((unsigned int)t1018 <= t1054) {
+        *(int*)(rp_self + 4) = (int)FUN_00f339d0((cSPTransform *)first, (cSPTransform *)last, (cSPTransform *)t1007);
         return;
     }
-    const Xform56* pMid = first + size;
-    FUN_00f339d0(first, pMid, mpBegin);
-    Xform56* dest = mpEnd;
-    _ReadWriteBarrier();
-    FUN_00f337a0(&last, pMid, last, dest, static_cast<const Xform56* const volatile&>(last));
-    mpEnd = const_cast<Xform56*>(last);
+    int t1065 = (int)first + (((t1054 * 8) - t1054) * 8);
+    FUN_00f339d0((cSPTransform *)first, (cSPTransform *)t1065, (cSPTransform *)t1007);
+    R_s00723af0::FUN_00f337a0((unsigned int)((int)((int)&last)), t1065, (unsigned int)((int)((int)*(volatile int*)&(last))), (unsigned int)((int)(*(int*)(rp_self + 4))), last);
+    *(int*)(rp_self + 4) = (int)last;
 }
 
 // @ 0x00723cf0
@@ -5576,10 +5661,11 @@ struct E9NotTrivialTag {};
 // @ 0x00730210
 void FUN_00730210(int* p, int param_2)
 {
-    int  b8    = *(int*)((char*)p + 0xb8);
-    int  base  = p[6];
-    int  count = (p[7] - base) >> 2;
-    FUN_0072f830(count, (void*)base, (void*)b8, (void*)param_2, (void*)p);
+    int t1003 = *(int*)((char*)p + 24);
+    int t1002 = *(int*)((char*)p + 184);
+    int t1004 = *(int*)((char*)p + 28);
+    t1004 = (t1004 - ((int)(*(int*)((char*)p + 24)))) >> 2;
+    ((int(__cdecl*)(...))&FUN_0072f830)(t1004, (unsigned int)(((int)(*(int*)((char*)p + 24)))), t1002, param_2, p);
 }
 
 // @ 0x00730240
@@ -6253,38 +6339,59 @@ void FUN_00732270(float* pm, uint16_t* out)
     out[1] = (uint16_t)(out[1] + 1);
 }
 
+struct R_s00732360 {
+    static int __cdecl FUN_0071ddc0(...);
+};
 // @ 0x00732360
 bool FUN_00732360(int p)
 {
-    int i = FUN_0071ddc0(p, 2, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v >= 3 && v <= 4)
-            return true;
+    bool t1009;
+    char* __restrict rp_a4 = (char*)p;
+    int t1003 = (int)R_s00732360::FUN_0071ddc0(p, 2, (unsigned int)((-1)), 0, 14);
+    if (t1003 >= 0) {
+        int t1007 = (t1003 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1007 + 8) >= 3) {
+            if (((int)(*(int*)((char*)t1007 + 8))) <= 4) {
+                t1009 = true;
+                return t1009;
+            }
+        }
     }
-    i = FUN_0071ddc0(p, 3, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v >= 3 && v <= 4)
-            return true;
+    int t1011 = (int)R_s00732360::FUN_0071ddc0(p, 3, (unsigned int)((-1)), 0, 14);
+    if (t1011 >= 0) {
+        int t1015 = (t1011 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1015 + 8) >= 3) {
+            if (((int)(*(int*)((char*)t1015 + 8))) <= 4) {
+                t1009 = true;
+                return t1009;
+            }
+        }
     }
-    i = FUN_0071ddc0(p, 10, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v >= 1 && v <= 4)
-            return true;
+    int t1017 = (int)R_s00732360::FUN_0071ddc0(p, 10, (unsigned int)((-1)), 0, 14);
+    if (t1017 >= 0) {
+        int t1021 = (t1017 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1021 + 8) >= 1) {
+            if (((int)(*(int*)((char*)t1021 + 8))) <= 4) {
+                t1009 = true;
+                return t1009;
+            }
+        }
     }
-    i = FUN_0071ddc0(p, 9, -1, 0, 0xe);
-    if (i >= 0)
-    {
-        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
-        if (v == 8 || v == 9)
-            return true;
+    int t1023 = (int)R_s00732360::FUN_0071ddc0(p, 9, (unsigned int)((-1)), 0, 14);
+    if (t1023 >= 0) {
+        int t1027 = (t1023 * 32) + *(int*)(rp_a4 + 8);
+        if (*(int*)((char*)t1027 + 8) == 8) {
+            t1009 = true;
+            return t1009;
+        }
+        if (((int)(*(int*)((char*)t1027 + 8))) == 9) {
+            t1009 = true;
+            return t1009;
+        }
     }
     return false;
+    t1009 = true;
+    return t1009;
 }
 
 // @ 0x00732a30
@@ -6566,67 +6673,86 @@ ResObj760::ResObj760(const int arg)
 }
 
 #include "rw/audio/core/CopyPlugInConfigs.h"  // 0x00733920 needs rw::audio::core::PlugInConfig / CopyPlugInConfigs
+struct R_s00733920 {
+    static unsigned char g_013eb8a4[];
+    static unsigned char g_013ebb38[];
+    static int __cdecl FUN_00a11310(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct il2c_m1_00733920 {
+    __forceinline void f_s00733920() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            operator delete[]((void *)t1056);
+        }
+    }
+};
 // @ 0x00733920
 void VecHolder::Insert(int* param_2, int* param_3)
 {
-    int* param_1 = (int*)this;
-    int* puVar3 = (int*)param_1[1];
-    if (puVar3 != (int*)param_1[2])
-    {
-        if ((param_2 <= param_3) && (param_3 < puVar3))
-            param_3 += 3;
-        if (puVar3 != 0)
-        {
-            puVar3[0] = puVar3[-3];
-            puVar3[1] = puVar3[-2];
-            puVar3[2] = puVar3[-1];
+    int t1033, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)param_3;
+        if ((unsigned int)param_3 >= (unsigned int)param_2) {
+            if ((unsigned int)param_3 < t1004) {
+                t1008 = (int)param_3 + 12;
+            }
         }
-        puVar3 = (int*)param_1[1];
-        int* puVar1 = (int*)param_1[1];
-        while (puVar1 - 3 != param_2)
-        {
-            puVar3[-3] = puVar1[-6];
-            puVar3[-2] = puVar1[-5];
-            puVar3[-1] = puVar1[-4];
-            puVar3 -= 3;
-            puVar1 -= 3;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
         }
-        param_2[0] = param_3[0];
-        param_2[1] = param_3[1];
-        param_2[2] = param_3[2];
-        param_1[1] = param_1[1] + 0xc;
+        int t1012 = *(int*)((char*)t1003 + 4);
+        int t1013 = t1012 + (-12);
+        if (t1013 != (int)param_2) {
+            do {
+                t1013 = t1013 - 12;
+                t1012 = t1012 - 12;
+                *(int*)t1012 = *(int*)t1013;
+                *(int*)((char*)t1012 + 4) = *(int*)((char*)t1013 + 4);
+                *(int*)((char*)t1012 + 8) = *(int*)((char*)t1013 + 8);
+            } while (t1013 != (int)param_2);
+        }
+        *(int*)(char*)param_2 = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)param_2 + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)param_2 + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    int iVar5 = ((int)puVar3 - *param_1) / 0xc;
-    int iVar2;
-    if (iVar5 == 0)
-    {
-        iVar5 = 1;
-        iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int t1032 = (t1004 - *(int*)t1003) / 12;
+    if (t1032 != 0) {
+        t1033 = t1032 + t1032;
+    } else {
+        t1033 = 1;
     }
-    else
-    {
-        iVar5 = iVar5 * 2;
-        if (iVar5 == 0)
-            iVar2 = 0;
-        else
-            iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
-                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    if (t1033 != 0) {
+        int t1034 = t1033 + (t1033 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = (int)operator new[]((unsigned int)t1036, (char const *)((int)R_s00733920::g_013eb8a4), 0, 0, (char const *)((int)R_s00733920::g_013ebb38), 209);
+        t1040 = t1037;
+    } else {
+        t1040 = 0;
     }
-    puVar3 = (int*)CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)*param_1, (const rw::audio::core::PlugInConfig*)param_2, (rw::audio::core::PlugInConfig*)iVar2);
-    if (puVar3 != 0)
-    {
-        puVar3[0] = param_3[0];
-        puVar3[1] = param_3[1];
-        puVar3[2] = param_3[2];
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)t1042, (rw::audio::core::PlugInConfig const *)param_2, (rw::audio::core::PlugInConfig *)t1040);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)(char*)param_3)));
+        *(int*)((char*)t1043 + 4) = (int)(((int)(*(int*)((char*)param_3 + 4))));
+        *(int*)((char*)t1043 + 8) = *(int*)((char*)param_3 + 8);
     }
-    int iVar4 = (int)CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)param_2, (const rw::audio::core::PlugInConfig*)param_1[1], (rw::audio::core::PlugInConfig*)(puVar3 + 3));
-    if (*param_1 != 0)
-        operator delete[]((void*)*param_1);
-    *param_1 = iVar2;
-    param_1[1] = iVar4;
-    param_1[2] = iVar2 + iVar5 * 0xc;
+    int t1050 = *(int*)((char*)t1003 + 4);
+    int t1055 = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const *)param_2, (rw::audio::core::PlugInConfig const *)t1050, (rw::audio::core::PlugInConfig *)(t1043 + 12));
+    ((il2c_m1_00733920*)t1003)->f_s00733920();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1033 + (t1033 * 2))) * 4))));
 }
 
 // @ 0x00733e90

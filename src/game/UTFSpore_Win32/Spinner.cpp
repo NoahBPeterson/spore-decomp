@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Window.h"
@@ -662,6 +663,8 @@ int EA::UTFWinControls::WinSpinner_s0098_5ad0::PickComponent(float x, float y)
     if (x >= compArea[0].mLeft && y >= compArea[0].mTop && x < compArea[0].mRight && y < compArea[0].mBottom) return 0;
     return -1;
 }
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 
 // @ 0x00986680
 namespace EA { namespace UTFWinControls {
@@ -766,34 +769,38 @@ extern "C" char g_1444ee8[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01444e90[];
+extern "C" unsigned char g_01444ee8[];
+extern "C" unsigned char g_01444f40[];
+extern "C" unsigned char g_01445060[];
 // @ 0x009873a0
 void* WinSpinner::Ctor()
 {
-    WinSpinner* self = this;
-    ((WindowLayout*)self)->WindowLayout::WindowLayout();
-    *(void**)((char*)self + 0x20c) = g_1444e90;
+    int t1004 = (int)this;
+    ((WindowLayout*)this)->WindowLayout::WindowLayout();
+    *(volatile int*)((char*)t1004 + 524) = (int)g_01444e90;
     _ReadWriteBarrier();
-    unsigned char ff = 0xff;
-    EA::Stopwatch* sw = (EA::Stopwatch*)((char*)self + 0x230);
-    WindowLayout* sub = (WindowLayout*)((char*)self + 4);
-    *(void**)((char*)self) = g_1445060;
-    *(void**)((char*)self + 4) = g_1444f40;
-    *(void**)((char*)self + 0x20c) = g_1444ee8;
-    *(void**)((char*)self + 0x210) = 0;
-    *(void**)((char*)self + 0x214) = 0;
-    *(void**)((char*)self + 0x218) = (void*)0x100;
-    *(void**)((char*)self + 0x21c) = (void*)1;
-    *(void**)((char*)self + 0x220) = (void*)0x64;
-    *((unsigned char*)self + 0x224) = ff;
-    *((unsigned char*)self + 0x225) = ff;
-    *(void**)((char*)self + 0x228) = (void*)2;
-    *((unsigned char*)self + 0x22c) = 1;
-    sw->EA::Stopwatch::Stopwatch(0, false);
-    *(void**)((char*)self + 0x248) = 0;
-    FUN_011e073e((char*)self + 0x24c, 0, 0x30);
-    sw->SetUnits(4);
-    sub->WindowLayout::SetFlag(8, true);
-    return self;
+    unsigned char t1008 = 255;
+    *(int*)t1004 = (int)g_01445060;
+    *(int*)((char*)(((int)(t1004 + 4)))) = (int)g_01444f40;
+    *(int*)((char*)t1004 + 524) = (int)g_01444ee8;
+    *(int*)((char*)t1004 + 528) = 0;
+    *(int*)((char*)t1004 + 532) = 0;
+    *(int*)((char*)t1004 + 536) = 256;
+    *(int*)((char*)t1004 + 540) = 1;
+    *(int*)((char*)t1004 + 544) = 100;
+    *(unsigned char*)((char*)t1004 + 548) = (unsigned char)t1008;
+    *(unsigned char*)((char*)t1004 + 549) = (unsigned char)t1008;
+    *(int*)((char*)t1004 + 552) = 2;
+    *(unsigned char*)((char*)t1004 + 556) = 1;
+    ((EA::Stopwatch*)((int)(t1004 + 560)))->EA::Stopwatch::Stopwatch(0, false);
+    *(int*)((char*)t1004 + 584) = 0;
+    memset((void*)((unsigned int)(((int)(t1004 + 588)))), (int)0, 48);
+    ((EA::Stopwatch*)((int)(t1004 + 560)))->SetUnits(4);
+    ((WindowLayout*)((int)(t1004 + 4)))->WindowLayout::SetFlag(8, true);
+    return (void*)t1004;
 }
 
 
@@ -815,26 +822,39 @@ void* WinSpinner::ScalarDtor(unsigned flags)
     return self;
 }
 
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_014450f8[];
+extern "C" unsigned char g_01445110[];
+extern "C" unsigned char g_01445128[];
+extern "C" unsigned char g_01445170[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00987530 { virtual void f();  __forceinline il2c_bc0_s00987530() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00987530 { virtual void f();  __forceinline il2c_bc1_s00987530() {  } };
+#pragma pack(pop)
 // @ 0x00987530
 void* __stdcall BasicFactory_SpinnerDrawable_CreateInstance(int unused, int alloc)
 {
-    (void)unused;
-    if (alloc == 0)
-        alloc = (int)GetDefaultAllocator_009512c0();
-    void* p = AllocAligned(0x1c, 4, (char const*)("UTFWin/EA::UTFWinControls::SpinnerDrawable"), (EA::Allocator::ICoreAllocator*)alloc);
-    if (p) {
-        *(void* volatile*)((char*)p + 4) = (void*)0x13fa72c;
-        *(void**)((char*)p + 8) = 0;
-        *(void* volatile*)((char*)p + 0xc) = (void*)0x13fa72c;
-        *(void**)((char*)p + 0x00) = (void*)0x1445128;
-        *(void**)((char*)p + 0x04) = (void*)0x1445110;
-        *(void**)((char*)p + 0x0c) = (void*)0x14450f8;
-        *(void**)((char*)p + 0x10) = 0;
-        *(void**)((char*)p + 0x14) = 0;
-        *(void**)((char*)p + 0x18) = 0;
-        return p;
+    int t7 = (int)alloc;
+    if (t7 == 0) {
+        t7 = (int)GetDefaultAllocator_009512c0();
     }
-    return 0;
+    int t1006 = (int)AllocAligned(28, 4, (char const *)g_01445170, (EA::Allocator::ICoreAllocator *)t7);
+    if (t1006 != 0) {
+        ((il2c_bc0_s00987530*)((char*)t1006 + 4))->il2c_bc0_s00987530::il2c_bc0_s00987530();
+        *(int*)((char*)t1006 + 8) = 0;
+        ((il2c_bc1_s00987530*)((char*)t1006 + 12))->il2c_bc1_s00987530::il2c_bc1_s00987530();
+        *(int*)t1006 = (int)g_01445128;
+        *(int*)((char*)t1006 + 4) = (int)g_01445110;
+        char* op1 = (char*)t1006 + 12;
+        *(int*)op1 = (int)g_014450f8;
+        *(int*)((char*)t1006 + 16) = 0;
+        *(int*)((char*)t1006 + 20) = 0;
+        *(int*)((char*)t1006 + 24) = 0;
+        return (void*)t1006;
+    }
+    return (void*)0;
 }
 
 // @ 0x00987590

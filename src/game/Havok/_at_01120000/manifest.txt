@@ -42,6 +42,7 @@
 ../src/game/Havok/_at_01120000.cpp  @FUN_011285f0@20  011285f0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?applyAction@hkSpringAction@s01127ee0@@QAEXABVhkStepInfo_s01127ee0@2@@Z  01128640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??1hkObjectList3006d0@s01127ee0@@UAE@XZ  01128910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1hkpSerializedDisplayMarkerList@s01127ee0@@UAE@XZ  011289f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkPairwiseCollisionFilter@s01129d50@@QBE?AVhkBool_s01129d50@2@ABVhkCollidable_s01129d50@2@0@Z  01129360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkPairwiseFilterObject@s01129d50@@UAEXPAVhkEntity_s01129d50@2@@Z  011293c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?hkGroupCollisionFilter_create@s01129d50@@YAPAVhkGroupCollisionFilter@1@I@Z  011294e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -68,6 +69,8 @@
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112ad10@16  0112ad10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112b620@16  0112b620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112b680@12  0112b680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkBinaryPackfileReader@s0112adf0@@QAE@XZ  0112b6c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1hkBinaryPackfileReader@s0112adf0@@UAE@XZ  0112b740  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112bbf0@12  0112bbf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112bc30@12  0112bc30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?loadSectionNoSeek@hkBinaryPackfileReader@s0112adf0@@QAE?AW4hkResult@2@PAVhkStreamReader@2@HPAX@Z  0112adf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -95,6 +98,7 @@
 ../src/game/Havok/_at_01120000.cpp  ?convertClassVersion1Inplace@hkPackfileReader@s0112be40@@SAXPAVhkClass@2@@Z  0112be40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??1AllocatedData@hkPackfileReader@s0112be40@@QAE@XZ  0112bec0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??0hkStructureLayout@s0112be40@@QAE@XZ  0112bf90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?registerList@hkVtableClassRegistry@s0112be40@@QAEXPBQBUhkTypeInfo@2@PBQBVhkClass@2@@Z  0112c4f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112c640@12  0112c640  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?RemoveTimer@TimerManager_s0112ce20@s0112ce20@@QAEXPAVTimerHandle_s0112ce20@2@@Z  0112d940  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112da30@8  0112da30  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
@@ -108,7 +112,7 @@
 ../src/game/Havok/_at_01120000.cpp  ?setValue@System@s0112be40@@QAEXPAI@Z  0112c5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?Lock@System@s0112be40@@QAEXXZ  0112c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?Unlock@System@s0112be40@@QAEXXZ  0112c620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Havok/_at_01120000.cpp  ??0TimerManager_s0112ce20@s0112ce20@@QAE@XZ  0112da90  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0TimerManager@core@audio@rw@@QAE@XZ  0112da90  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?ExecuteTimers@TimerManager_s0112ce20@s0112ce20@@QAEXH@Z  0112d9b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_computeMemberOffsets@s0112be40@@YAXPAVhkClass@1@PAEPAVhkPointerMap@1@@Z  0112c220  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?compVolumeIntegrals@InternalInertiaTensorComputer@s011249c0@@QAEXPBUhkGeometry@2@ABVhkVector4_s011249c0@2@@Z  01124c40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

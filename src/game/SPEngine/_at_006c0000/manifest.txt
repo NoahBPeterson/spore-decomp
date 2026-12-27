@@ -29,6 +29,7 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?HasDeltaData@VertexData@@QAEIXZ  006c1120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?HasBlendData@VertexData@@QAEIXZ  006c1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?GetBlendIndices@VertexData@@QAEIH@Z  006c1160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?FixupArena@@YAIPAH@Z  006c1180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c12c0@@YIXPAX@Z  006c12c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?StateFromGlobal@@YAHPAI@Z  006c1c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?UnpackColor@@YAXIPAM@Z  006c2690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

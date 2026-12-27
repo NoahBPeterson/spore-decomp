@@ -6,7 +6,6 @@
 00f40bb0  0  migrate: byte-equivalent in match/slices/s00f3fd90/s00f3fd90.cpp, not yet in src/game
 00f40d00  374  regalloc: (2026-12-19) typed node table and iterator, closest differs in registers and in when a local is zeroed. Prover UNKNOWN (every layer, 300 s). Earlier: gather matching nodes into a vector: complete.
 00f40ed0  454  compare one node against every other live record: complete. Not byte-exact: 454 diff, size 515 vs 534. flags: /O2 /MD /Gy /TP /arch:SSE
-00f41300  0  other: moved from match/slices/s00f40d00/s00f40d00.cpp (no status in slice)
 00f416b0  370  regalloc: (2026-12-19) 17 shapes tried, closest has 117 diff lines, size exact (353). Not byte-exact: 370 diff (same size 353).
 00f41890  411  release one accepted surface node: complete. FAIL-KEPT esi (retail takes the 0x00f3b440 receiver in ESI, not expressible). Not byte-exact: 411 diff (same size 379).
 00f41bb0  247  noun-type dispatch: complete. FAIL-KEPT eax (retail takes the dispatch object in EAX). Not byte-exact: 247 diff (same size 307).
@@ -23,7 +22,6 @@
 00f46630  443  SP::cEditor activate handler (verb-icon tray over 4 image resources); complete (ours 612B, orig 607B) but register/scheduling shapes differ; equiv WEAK (400 valid inputs, 9.7% coverage, no mismatch)
 00f4f630  0  other: moved from match/slices/s00f4ef20/s00f4ef20.cpp
 00f4f7a0  133  cTerrainTool::OnPointer: complete; clamp/branch shape and the fabs gu.rd differ from the original's temp form
-00f4faa0  0  other: moved from match/slices/s00f4ef20/s00f4ef20.cpp
 00f445c0  0  migrate: byte-exact in match/slices/s00f43a10/s00f43a10.cpp, not yet in src/game (PickAction body moved but byte-exact layout of the panel/map helpers differs)
 00f41dc0  692  complete three-probe action state evaluator (771 bytes): jump table maps types 6/9/10 to the mParam2 probe, types 1..11 to the mParam1 probe, out-of-range types return before probing; fixed missing `mState = -1` reset and the missing out-of-range early return; difftest default WEAK 192 valid/44.0% cov (200 inputs); residual is cl inlining/scheduling of the two mask-helper probes and the type-5 manager/pass count, plus bool-return register choice; flags: /O2 /MD /Gy /EHsc /TP
 00f420d0  1097  complete two-pass per-tutorial action cost evaluator (1196 bytes): pass 0 handles type 3, pass 1 handles types 6/7/9/10, fixed-action special case, map-accumulated costs and out-index; replaced the initial std::map with a self-contained ordered CostEntry array to clear the UNSUPPORTED unresolved std/CRT imports; difftest default WEAK 41 valid/22.2% cov (100 inputs); residual is the vector_map helper calls, register allocation and the 1121-vs-1196 size gap; flags: /O2 /MD /Gy /EHsc /TP

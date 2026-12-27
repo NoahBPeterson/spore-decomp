@@ -1309,26 +1309,31 @@ __declspec(noinline) void Simulator::cAnimatedData::SetTargetAngle(float angle, 
     }
 }
 
+struct il2c_fs3_s0059b420 { float f0; float f1; float f2; };
 // @ 0x0059b420
 __declspec(noinline) void Simulator::cAnimatedData::SetLookAtEnabled(bool b)
 {
-    Simulator::cAnimatingCreature* p = mpCreature;
-    if (p) {
-        if (b) {
-            p->mState154 = 2;
-            if (!mField55) {
-                mField55 = b;
-                FUN_0059b390();
+    il2c_fs3_s0059b420 v_g12;
+    int t1002 = (int)this;
+    int t1003 = *(int*)&mpCreature;
+    if (t1003 != 0) {
+        unsigned char t1005 = (unsigned char)((unsigned char)b);
+        if (t1005 != 0) {
+            *(int*)((char*)t1003 + 340) = 2;
+            if (*(unsigned char*)&mField55 == 0) {
+                ((Simulator::cAnimatedData*)this)->FUN_0059b390();
+                *(unsigned char*)&mField55 = (unsigned char)t1005;
                 return;
             }
         } else {
-            p->mState154 = 1;
-            Simulator::cAnimatingCreature* q = mpCreature;
-            q->mLookAtPosition[0] = 0.0f;
-            q->mLookAtPosition[1] = gAnimB0;
-            q->mLookAtPosition[2] = gAnimB1;
+            *(int*)((char*)t1003 + 340) = 1;
+            v_g12.f0 = (float)(float)0;
+            int t1016 = (*(int*)&mpCreature) + 356;
+            v_g12.f1 = (float)(float)(-10.0f);
+            v_g12.f2 = (float)(float)(1.0f);
+            *(il2c_fs3_s0059b420*)t1016 = v_g12;
         }
-        mField55 = b;
+        *(unsigned char*)&mField55 = (unsigned char)t1005;
     }
 }
 

@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPWeaponsView.cpp  ?MakeView@cCulturalProjectileView@@SGPAVcSpatialObjectView@@PAX@Z  00cc3140  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeaponsView.cpp  ?MakeView@cResourceProjectileView@@SGPAXPAUcSpatialObject@@@Z  00cc3380  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?FUN_00cc36d0@cSpatialObjectView_s00cc_3220@@QAEPAXE@Z  00cc36d0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ??0cSpaceDefenseMissileView@@QAE@XZ  00cc2c90  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?FUN_00cc3490@cSpatialObjectView_s00cc_3220@@QAEXII@Z  00cc3490  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -11,3 +13,5 @@
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?FUN_00cc3950@cSpatialObjectView_s00cc_3220@@QAEXII@Z  00cc3950  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?FUN_00cc3f40@cSpatialObjectView_s00cc_3220@@QAEXII@Z  00cc3f40  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?MakeDefaultBeamProjectileView@@YGPAVcSpatialObjectView@@PAX@Z  00cc2d70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeaponsView.cpp  ?FUN_00cc3c30@cSpatialObjectView_s00cc_3220@@QAEXII@Z  00cc3c30  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeaponsView.cpp  ?insert@cc4160_vec@@QAEXPAMPBM@Z  00cc4160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

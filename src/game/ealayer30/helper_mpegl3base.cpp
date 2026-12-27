@@ -2211,6 +2211,9 @@ void Reader_Init_116b6c0(Reader* r, Patch* p)
     r->f28 = 0;
     r->f34 = state;
 }
+struct Reader;
+int Reader_Pull_116b880(Reader *, int, int, int *);
+void Reader_Close_116bb00(Reader *);
 
 // ===========================================================================
 // 0x0116b740  reader pull (fixed-size duplex variant)
@@ -2270,26 +2273,30 @@ void Reader_Init_116b7c0(Reader* r, Patch* p)
 // ===========================================================================
 // 0x0116b880  reader pull (frame-window variant)
 // ===========================================================================
+struct C_01175da0_s0116b880 { int FUN_01175da0(unsigned int, unsigned int); };
 // @ 0x0116b880
 int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
 {
-    while (n > 0) {
-        int scratch[4];
-        int got = ((SampleFeeder*)r->f1c)->ReadA(scratch, n);
-        r->f20 += got;
-        n    -= got;
-        buf  += got;
-        if (got < n) {
-            SampleFeeder* bus = (SampleFeeder*)r->f1c;
-            r->f20 = r->f24;
-            float f[3];
-            f[0] = 0.0f;
-            f[1] = 0.0f;
-            f[2] = 1.0f;
-            bus->Put(f, 0);
-            int cnt = r->f28 - r->f24;
-            bus->Write(r->f2c, cnt * 4 + 4, cnt + 1);
-        }
+    int x16;
+    *(int*)&(x16) = (int)buf;
+    if (n > 0) {
+        do {
+            int t1009 = (int)((VoiceStream*)((C_01175da0_s0116b880*)(((int)(*(int*)((char*)r + 28))))))->Read((int *)(((int)((int)&x16))), (int)n);
+            *(int*)((char*)r + 32) += t1009;
+            n = (int)(n - t1009);
+            *(int*)&(x16) = ((int)x16 + (t1009 * 4));
+            if (t1009 < n) {
+                int v_l12[3];
+                *(int*)((char*)r + 32) = (int)(((int)(*(int*)((char*)r + 36))));
+                (v_l12[1]) = 0;
+                (v_l12[0]) = 0;
+                (v_l12[2]) = 1;
+                ((VoiceStream*)*(int*)((char*)r + 28))->SetPositions((int *)((unsigned int)&v_l12), 0);
+                int t1021 = ((int)(*(int*)((char*)r + 40))) - *(int*)((char*)r + 36);
+                int t10 = t1021 * 4;
+                ((VoiceStream*)(((int)(*(int*)((char*)r + 28)))))->StartPacket((unsigned char const *)(((int)(*(int*)((char*)r + 44)))), (int)(((int)(t10 + 4))), (int)(((int)(t1021 + 1))));
+            }
+        } while (n > 0);
     }
     return 1;
 }
@@ -2297,24 +2304,35 @@ int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
 // ===========================================================================
 // 0x0116b920  reader initialiser (frame-window variant)
 // ===========================================================================
+struct il2c_S3_s0116b920 { int m[3]; };
+struct C_01175ce0_s0116b920 { int FUN_01175ce0(unsigned int, unsigned int, unsigned int); };
+struct C_01175d50_s0116b920 { int FUN_01175d50(unsigned int); };
+struct C_01175d70_s0116b920 { void FUN_01175d70(unsigned int, unsigned int); };
 // @ 0x0116b920
 void Reader_Init_116b920(Reader* r, Patch* p)
 {
-    r->pfnRead  = &Reader_Pull_116b880;
-    r->pfnClose = &Reader_Close_116bb00;
-    r->f2c      = p->f04;
-    r->f20      = 0;
-    r->f24      = p->f10;
-    r->f28      = p->f14;
-    void* d = FUN_011402c0(0xd68);
-    r->f1c = (d != 0) ? (int)((VoiceStream*)d)->ResetPacket() : 0;
-    SampleFeeder* bus = (SampleFeeder*)r->f1c;
-    float f[3];
-    bus->Get3(f);
-    f[2] = 1.0f;
-    bus->Put(f, 0);
-    bus->Set(p->f00, r->f24 * 4, r->f24);
-    p->f24 = (int)&FUN_0116bda0;
+    int t1011;
+    int v_l12[3];
+    int v_l24[3];
+    *(int*)(char*)r = (int)((int)&Reader_Pull_116b880);
+    *(int*)((char*)r + 4) = (int)((int)&Reader_Close_116bb00);
+    *(int*)((char*)r + 44) = (int)(((int)(*(int*)((char*)p + 4))));
+    *(int*)((char*)r + 32) = 0;
+    *(int*)((char*)r + 36) = (int)(((int)(*(int*)((char*)p + 16))));
+    *(int*)((char*)r + 40) = (int)(((int)(*(int*)((char*)p + 20))));
+    int t1007 = (int)((int(__cdecl*)(...))&FUN_011402c0)((unsigned int)(3432));
+    if (t1007 != 0) {
+        t1011 = (int)((VoiceStream*)t1007)->ResetPacket();
+    } else {
+        t1011 = 0;
+    }
+    *(int*)((char*)r + 28) = t1011;
+    *(il2c_S3_s0116b920*)((int*)&v_l24 + 0) = *(il2c_S3_s0116b920*)((int)((C_01175d50_s0116b920*)t1011)->FUN_01175d50((unsigned int)(((int)((int)&v_l12)))));
+    (v_l24[2]) = 1;
+    ((VoiceStream*)((C_01175d70_s0116b920*)*(int*)((char*)r + 28)))->SetPositions((int *)(((int)((int)&v_l24))), 0);
+    int t1027 = *(int*)((char*)r + 36);
+    ((VoiceStream*)((C_01175ce0_s0116b920*)(((int)(*(int*)((char*)r + 28))))))->StartPacket((unsigned char const *)((unsigned int)*(int*)(char*)p), (int)(t1027 * 4), (int)t1027);
+    *(int*)((char*)p + 36) = (int)((int)&FUN_0116bda0);
 }
 
 // ===========================================================================

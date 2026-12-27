@@ -1042,66 +1042,217 @@ float __fastcall FUN_00c2f650(int* self)
         (unsigned int)(((void*)((SP::cGameNounManager*)((void*(*)())SP::NounManager)())->GetPlayerPoliticalID())),
         0);
 }
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager * RelationshipManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { void * TribeRelationshipManager(); }
+namespace ba5650 { struct TelemetryObject; }
+namespace ba5650 { void * FUN_00ba58e0(ba5650::TelemetryObject *, int); }
+namespace SP { void * TribeModeStrategy(); }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager * ResourceManager(); }
 
+extern "C" void __cdecl FUN_00d749c1(...);
+struct il2c_gm0_s00c2f690 { void m(); };
+typedef void (il2c_gm0_s00c2f690::*il2c_gp0_s00c2f690)();
+struct il2c_vc1_s00c2f690 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+};
+struct il2c_vc2_s00c2f690 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc3_s00c2f690 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11(int);
+};
+struct il2c_gm4_s00c2f690 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm4_s00c2f690::*il2c_gp4_s00c2f690)(unsigned int, unsigned int);
+struct il2c_vc5_s00c2f690 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual int s43();
+};
+extern "C" unsigned char g_0146b300[];
+extern "C" unsigned char g_0168de6c[];
+struct C_00ae09b0_s00c2f690 { void FUN_00ae09b0(unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d2c0(...);
+extern "C" int __cdecl FUN_00b3d300(...);
+extern "C" void __cdecl FUN_00ba58e0(...);
 // @ 0x00c2f690
 char MissionStub::FUN_00c2f690()
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 0x7c) == 5)
-        return 0;
-
-    *(int*)(self + 0x7c) = 5;
-    ((void(__thiscall*)(void*))(*(void***)self)[0xbc / 4])(self);
-    ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
-
-    int* obj = *(int**)(self + 0x80);
-    void* empire = ((void*)((SP::cGameNounManager*)((void*(*)())SP::NounManager)())->GetPlayerPoliticalID());
-    void* rel = ((void*(__thiscall*)(void*))(*(void***)obj)[0x4c / 4])(obj);
-    int cls = ((::RelBook*)((RelClassifyStub*(*)())SP::RelationshipManager)())->GetRelLevel((unsigned int)(rel), (unsigned int)(empire), 1);
-
-    int code;
-    if (cls == 4)
-    {
-        code = 2;
+    int t1004;
+    int t1020;
+    int t1021;
+    int t1027;
+    int t1033;
+    int t1037;
+    int t1038;
+    int t1047;
+    int t1059;
+    int t1068;
+    int t1076;
+    int t1083;
+    int t1087;
+    int t1094;
+    int t1095;
+    int v_l48[12];
+    int t1096;
+    int t1102;
+    int t1106;
+    int t1111;
+    int t1112;
+    int t1113;
+    int t1119;
+    int t1123;
+    int t1127;
+    bool t1135;
+    bool t1137;
+    if (*(int*)((char*)this + 124) != 5) {
+        *(int*)((char*)this + 124) = 5;
+        (((il2c_gm0_s00c2f690*)this)->*(*(il2c_gp0_s00c2f690*)&(*(int*)((char*)(((int)(*(int*)(char*)this))) + 188))))();
+        ((il2c_vc1_s00c2f690*)this)->s27();
+        int t1016 = *(int*)((char*)this + 128);
+        int t1034 = (int)((RelBook*)(int)SP::RelationshipManager())->GetRelLevel((unsigned int)((unsigned int)((il2c_vc2_s00c2f690*)t1016)->s19()), (unsigned int)((unsigned int)(int)((SP::cGameNounManager*)(int)SP::NounManager())->GetPlayerPoliticalID()), 1);
+        if (t1034 == 4) {
+            t1037 = t1034 + -2;
+        } else {
+            t1037 = 1;
+            int t1041 = *(int*)((char*)this + 128) + 288;
+            int t1042 = (int)((int(__cdecl*)(...))&FUN_00b3d240)();
+            int t1050 = *(int*)(char*)t1042 + 96;
+            int t1051 = (int)((il2c_vc3_s00c2f690*)t1041)->s11((int)g_0168de6c);
+            (((il2c_gm4_s00c2f690*)t1042)->*(*(il2c_gp4_s00c2f690*)&(*(int*)(char*)t1050)))(273085935, t1051);
+            ba5650::FUN_00ba58e0((ba5650::TelemetryObject *)((unsigned int)*(int*)((char*)this + 128)), 6);
+        }
+        ((MissionMgr*)(int)TribeMissionManager())->HintClear((unsigned int)((unsigned int)-589353169));
+        int t1072 = *(int*)((char*)this + 128);
+        ((cTribeModeStrategy_s00cd_ab10*)(int)SP::TribeModeStrategy())->FUN_00cdb3a0((unsigned int)t1037, (unsigned int)t1072);
+        if (t1037 == 1) {
+            int t1084 = (int)((cTriggerMgr*)(int)SP::TribeRelationshipManager())->PostTrigger((int)g_0146b300, (int)t1037, (int)t1037, (unsigned int *)0, 0, 0);
+            int t1091 = (int)((il2c_vc5_s00c2f690*)*(int*)((char*)this + 128))->s43();
+            if (t1091 != 0) {
+                t1094 = t1091 + 52;
+            } else {
+                t1094 = 0;
+            }
+            ((C_00ae09b0_s00c2f690*)(int)SP::TribeRelationshipManager())->FUN_00ae09b0((unsigned int)&FUN_00d749c1, (unsigned int)(int)((CamInfo*)(int)&v_l48)->initDefault((void *)t1094), t1084);
+            ((CActTarget_s00ad_7ad0*)(int)&v_l48)->Dtor();
+            int t1110 = *(int*)((char*)this + 128);
+            if (t1110 != 0) {
+                t1111 = t1110 + 288;
+            } else {
+                t1111 = 0;
+            }
+            ((C_00ae09b0_s00c2f690*)(int)SP::TribeRelationshipManager())->FUN_00ae09b0((unsigned int)-464852429, (unsigned int)(int)((CamInfo*)(int)&v_l48)->initDefault((void *)t1111), t1084);
+            ((CActTarget_s00ad_7ad0*)(int)&v_l48)->Dtor();
+            ((cTribeModeStrategy_s00cd_ab10*)(int)SP::TribeModeStrategy())->FUN_00cdab10();
+        }
+        return true;
     }
-    else
-    {
-        int* sub = (int*)(*(int*)(self + 0x80) + 0x120);
-        void* eng = ((void*(*)())FUN_00b3d240)();
-        int tmp = ((int(__thiscall*)(void*, int))(*(void***)sub)[0x2c / 4])(sub, (int)0x0168de6c);
-        ((void(__thiscall*)(void*, unsigned int, int))(*(void***)eng)[0x60 / 4])(eng, 0x1046f5ef, tmp);
-        ba5650::FUN_00ba58e0((ba5650::TelemetryObject*)*(int*)(self + 0x80), 6);
-        code = 1;
-    }
-
-    MissionMgr* s1 = TribeMissionManager();
-    s1->HintClear(0xdcdf2f2f);
-
-    TribeStub* s2 = (TribeStub *)SP::TribeModeStrategy();
-    ((cTribeModeStrategy_s00cd_ab10*)s2)->FUN_00cdb3a0(code, *(int*)(self + 0x80));
-
-    if (code == 1)
-    {
-        int t = ((::cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)((void*)g_146b300), 1, 1, 0, 0, 0);
-
-        int* obj2 = *(int**)(self + 0x80);
-        int ap = ((int(__thiscall*)(void*))(*(void***)obj2)[0xac / 4])(obj2);
-        int* target = (ap != 0) ? (int*)(ap + 0x34) : 0;
-
-        ActionTargetStub tgt;
-        ((TriggerMgrStub*)SP::TribeRelationshipManager())->FUN_00ae09b0(0xd749c1, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target)), t);
-        ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
-
-        int q = *(int*)(self + 0x80);
-        int* target2 = (q != 0) ? (int*)(q + 0x120) : 0;
-        ((TriggerMgrStub*)SP::TribeRelationshipManager())->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
-        ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
-
-        TribeStub* s3 = (TribeStub *)SP::TribeModeStrategy();
-        ((cTribeModeStrategy_s00cd_ab10*)s3)->FUN_00cdab10();
-    }
-
-    return 1;
+    return false;
 }
 
 // @ 0x00c2f830
@@ -1173,46 +1324,86 @@ void __fastcall FUN_00c2f9c0(int* self)
     FUN_00c45140(self);
 }
 
+struct il2c_vc0_s00c2fa50 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00c2fa50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00c2fa50 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s00c2fa50 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00c2fa50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc5_s00c2fa50 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_0067de30(...);
+struct il2c_m1_00c2fa50 {
+    __forceinline void f_s00c2fa50(int t1008, int t1035, int t1036) {
+        int t1039;
+        int t1041;
+        int t1049;
+        t1039 = (int)(*(int*)((char*)this));
+        t1041 = (int)(t1036);
+        if (t1039 != t1008) {
+            *(int*)((char*)((int)this)) = (int)(t1008);
+            ((il2c_vc3_s00c2fa50*)(t1039))->s1();
+        }
+        t1049 = (int)(t1041);
+        ((il2c_vc4_s00c2fa50*)(t1049))->s11((int)(t1035), (int)((int)1382538832), (int)((int)this));
+    }
+};
 // @ 0x00c2fa50
 void __fastcall FUN_00c2fa50(int* self)
 {
-    int local8 = 0;
-    int local4 = 0;
-    ((MissionStub*)self)->RefreshCreatureMissionProps(&local8, &local4);
-    if (local8 != 0) {
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        int* slot = (int*)((char*)self + 0xa4);
-        if (*slot != 0) {
-            int* old = (int*)*slot;
-            *slot = 0;
-            ((VFn0)(*(void***)old)[1])(old);
+    int t1008, t1035;
+    {
+        t1008 = 0;
+        int v_l8 = t1008;
+        int v_l4 = t1008;
+        ((MissionStub*)self)->RefreshCreatureMissionProps((int *)((unsigned int)&v_l8), (int *)((unsigned int)&v_l4));
+        if (v_l8 != t1008) {
+            int t1013 = (int)SP::PropertyManager();
+            int t1016 = *(int*)((char*)self + 164);
+            int t1017 = (int)self + 164;
+            if (t1016 != t1008) {
+                *(int*)t1017 = t1008;
+                ((il2c_vc0_s00c2fa50*)t1016)->s1();
+            }
+            ((il2c_vc1_s00c2fa50*)t1013)->s11(v_l8, 1382538832, t1017);
+        } else {
+            int t1030 = *(int*)((char*)self + 164);
+            if (t1030 != t1008) {
+                *(int*)((char*)self + 164) = t1008;
+                ((il2c_vc2_s00c2fa50*)t1030)->s1();
+            }
         }
-        pm->GetProperty(local8, 0x5267de50, slot);
-    } else {
-        int* slot = (int*)((char*)self + 0xa4);
-        if (*slot != 0) {
-            int* old = (int*)*slot;
-            *slot = 0;
-            ((VFn0)(*(void***)old)[1])(old);
-        }
+        t1035 = v_l4;
     }
-    if (local4 != 0) {
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        int* slot = (int*)((char*)self + 0xa8);
-        if (*slot != 0) {
-            int* old = (int*)*slot;
-            *slot = 0;
-            ((VFn0)(*(void***)old)[1])(old);
-        }
-        pm->GetProperty(local4, 0x5267de50, slot);
-    } else {
-        int* slot = (int*)((char*)self + 0xa8);
-        if (*slot != 0) {
-            int* old = (int*)*slot;
-            *slot = 0;
-            ((VFn0)(*(void***)old)[1])(old);
-        }
+    if (t1035 != t1008) {
+        int t1036 = (int)SP::PropertyManager();
+        il2c_m1_00c2fa50* mp1 = (il2c_m1_00c2fa50*)((int)self + 168);
+        mp1->f_s00c2fa50(t1008, t1035, t1036);
+        return;
     }
+    int t1056 = *(int*)((char*)self + 168);
+    if (t1056 == t1008) {
+        return;
+    }
+    *(int*)((char*)self + 168) = t1008;
+    ((il2c_vc5_s00c2fa50*)t1056)->s1();
 }
 
 // counted reference to a mission's property list

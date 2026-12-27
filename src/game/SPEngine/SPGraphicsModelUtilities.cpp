@@ -34,6 +34,7 @@
 #include "SP/tMDElementClass.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+#include "cSPTransform.h"
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -1461,6 +1462,27 @@ BakeJob::BakeJob(uint32_t keyLow, uint32_t keyHigh)
     mKeyLow = keyLow;
     mKeyHigh = keyHigh;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct EffectObject_0077d710 { EffectObject_0077d710(); };
+struct cMaterialInfoObj { cMaterialInfoObj(); };
+struct BakeSprites { BakeSprites(); };
+struct Rec56;
+Rec56 * UninitCopy56(Rec56 *, Rec56 *, Rec56 *);
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
+namespace SP { class cIGraphicsSystem; }
+namespace SP { SP::cIGraphicsSystem * GraphicsSystem(); }
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { class cIJobManager; }
+namespace SP { SP::cIJobManager * GetJobManager(); }
+struct Img;
+struct VecDst;
+struct ICom;
+bool BuildMipmapChain(Img *, VecDst *, void *, ICom *);
+struct IPtrVec { void resize(unsigned int); };
 
 // @ 0x004298f0
 void Vec56::DoInsertValues(Rec56* position, uint32_t n, const Rec56& value)
@@ -4550,34 +4572,111 @@ void BuildAbility(void* pOut, uint32_t instanceID, uint32_t propInstance, uint32
 SimpleAbility::SimpleAbility()
 : mKind(4) {}
 
+#pragma optimize("y", off)
+struct il2c_vc0_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+};
+struct il2c_w0_s00430ca0 { il2c_vc0_s00430ca0* p; __forceinline void c_s00430ca0() { p->s8(); } };
+struct il2c_vc1_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0();
+};
+struct il2c_w1_s00430ca0 { il2c_vc1_s00430ca0* p; __forceinline void c_s00430ca0() { p->s0(); } };
+struct il2c_vc2_s00430ca0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w3_s00430ca0 { il2c_vc3_s00430ca0* p; __forceinline void c_s00430ca0() { p->s1(); } };
+struct il2c_vc4_s00430ca0 {
+    enum { il2c_ecxfirst_s00430ca0 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_w4_s00430ca0 { il2c_vc4_s00430ca0* p; __forceinline int c_s00430ca0() { return p->s9(); } };
+extern "C" unsigned char g_013ebc6c[];
+extern "C" void __cdecl CompressImageToDXT(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00430ca0
 void BakeSpriteTextureMips(void* out, int level, int arg, BakeTarget* target)
 {
-    ServiceRef svc;
-    BakerRef baker;
-    int n, i;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    int v_l72_c;
+    int v_l68_y;
+    int v_l64_n;
+    int v_l60;
+    int v_l56_92;
+    int dead_0_12[3];
+    int v_l40_e;
+    int v_l36_i;
+    int v_l32;
     if (level >= 0) {
-        svc.Init((Service*)SP::GetJobManager());
-        svc.Begin();
-        baker.p = new ("Graphics/SpriteTextureMIPs", 0, 0, 0, 0) GraphicsBakeSprites();
-        if (baker.p) baker.AddRef();
-        ResolveSprites(out, baker.p, 0, 0);
-        target->resize(baker.p->size());
-        for (i = 0, n = target->size(); i < n; ++i) {
-            IRefCount** slot = target->at(i);
-            if (*slot) {
-                IRefCount* old = *slot;
-                *slot = 0;
-                old->Release();
-            }
-            BakeSpriteOne(*baker.p->at(i), slot, level, arg, 0, 0);
+        v_l28 = (int)SP::GetJobManager();
+        v_l8 = v_l28;
+        ((il2c_w0_s00430ca0*)&v_l8)->c_s00430ca0();
+        v_l24 = (int)operator new[](32, (char const *)g_013ebc6c, 0, 0, (char const *)0, 0);
+        if (v_l24 != 0) {
+            v_l32 = (int)&((BakeSprites*)v_l24)->BakeSprites::BakeSprites();
+        } else {
+            v_l32 = 0;
         }
-        if (baker.p) baker.Release();
-        svc.End();
+        v_l12_40 = v_l32;
+        if (v_l12_40 != 0) {
+            ((il2c_w1_s00430ca0*)&v_l12_40)->c_s00430ca0();
+        }
+        v_l80_d = v_l12_40;
+        if (v_l80_d != 0) {
+            v_l84_i = v_l80_d + 12;
+        } else {
+            v_l84_i = 0;
+        }
+        BuildMipmapChain((Img *)out, (VecDst *)v_l84_i, (void *)0, (ICom *)0);
+        v_l36_i = v_l12_40;
+        v_l40_e = v_l36_i + 12;
+        ((IPtrVec*)((int)target + 12))->resize((unsigned int)((int)(*(int*)((char*)v_l40_e + 4) - *(int*)(char*)v_l40_e) >> 2));
+        v_l20_q = 0;
+        v_l56_92 = (int)target + 12;
+        v_l16_i = (int)((int)(*(int*)((char*)v_l56_92 + 4) - *(int*)(char*)v_l56_92) >> 2);
+        for (; v_l20_q < v_l16_i; v_l20_q = v_l20_q + 1) {
+            v_l60 = (int)((int)target->begin + (v_l20_q << 2));
+            if (*(int*)(char*)v_l60 != 0) {
+                v_l64_n = *(int*)(char*)v_l60;
+                *(int*)(char*)v_l60 = 0;
+                ((il2c_vc2_s00430ca0*)v_l64_n)->s1();
+            }
+            v_l68_y = v_l12_40;
+            v_l72_c = (int)(*(int*)((char*)v_l68_y + 12) + (v_l20_q << 2));
+            v_l76 = *(int*)(char*)v_l72_c;
+            CompressImageToDXT(v_l76, v_l60, level, arg, 0, 0);
+        }
+        if (v_l12_40 != 0) {
+            ((il2c_w3_s00430ca0*)&v_l12_40)->c_s00430ca0();
+        }
+        ((il2c_w4_s00430ca0*)&v_l8)->c_s00430ca0();
     } else {
-        ResolveSprites(out, target, 0, 0);
+        if ((int)target != 0) {
+            v_l88 = (int)target + 12;
+        } else {
+            v_l88 = 0;
+        }
+        BuildMipmapChain((Img *)out, (VecDst *)v_l88, (void *)0, (ICom *)0);
     }
 }
+#pragma optimize("", on)
 
 // ---- 0x00430e70: four-direction impostor sprite bake (behavioural reconstruction) ----
 // Local stand-ins mirror match/slices/s00430e70; the suffix keeps them out of the headers' classes.
@@ -5069,24 +5168,58 @@ void RegisterGameModelWithBox(void* src, uint32_t id, uint32_t instance)
     RegisterModelResource(model, id, instance);
 }
 
-// @ 0x007545b0
-bool ModelPreloadState::OnKDTreeReady(cJob* job)
-{
-    int jobSlot = job->mSlot;
-    if (jobSlot == 0) {
-        if (mKDTree != 0) {
-            FUN_006acfe0((const Key*)((char*)this + 0xf4), mKDTree);
-            IRefCount** slot = (IRefCount**)&mModelResource->mKDTreeSource;
-            IRefCount* next = mKDTree;
-            IRefCount* prev = *slot;
-            if (next != prev) {
-                if (next != 0) next->AddRef();
-                *slot = next;
-                if (prev != 0) prev->Release();
+struct il2c_vc0_s007545b0 {
+    virtual void s0();
+};
+struct il2c_vc1_s007545b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_m1_007545b0 {
+    __forceinline void f_s007545b0(int t1004) {
+        int t1013;
+        int t1014;
+        int t1018;
+        int t1024;
+        t1013 = (int)(*(int*)((char*)(t1004) + 256));
+        t1014 = (int)(*(int*)((char*)((int)this)));
+        if (t1013 != t1014) {
+            if (t1013 != (int)0) {
+                t1018 = (int)(t1013);
+                ((il2c_vc0_s007545b0*)(t1018))->s0();
+            }
+            *(int*)((char*)((int)this)) = (int)(t1013);
+            if (t1014 != (int)0) {
+                t1024 = (int)(t1014);
+                ((il2c_vc1_s007545b0*)(t1024))->s1();
             }
         }
     }
-    return true;
+};
+struct il2c_m2_007545b0 {
+    __forceinline void f_s007545b0(int t1004) {
+        int t1005;
+        int t1012;
+        t1005 = (int)(*(int*)((char*)this));
+        if (t1005 != (int)0) {
+            FUN_006acfe0((const Key*)(t1004 + 244), (void*)t1005);
+            t1012 = (int)(*(int*)((char*)(t1004) + 68));
+            il2c_m1_007545b0* mp1 = (il2c_m1_007545b0*)(t1012 + (int)316);
+            mp1->f_s007545b0(t1004);
+        }
+    }
+};
+// @ 0x007545b0
+bool ModelPreloadState::OnKDTreeReady(cJob* job)
+{
+    bool t1030;
+    int t1001 = *(volatile int*)((char*)job + 28);
+    if (t1001 != 0) {
+        t1030 = true;
+        return t1030;
+    }
+    ((il2c_m2_007545b0*)((int)((int)this + 256)))->f_s007545b0((int)this);
+    t1030 = true;
+    return t1030;
 }
 
 // @ 0x00754620

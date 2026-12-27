@@ -693,6 +693,8 @@ void cSPUIPopupMenuScrollButton::OnFocusAcquired(int a, int b) {
   }
   OnFocusAcquiredBase(a, b);
 }
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow *, int, bool); }
 
 struct PopupWinCtor : cSPUIPopupMenuWin {
   PopupWinCtor* Ctor();          // 0x0081b000
@@ -788,56 +790,157 @@ bool cSPUIPopupMenuWin::MeasureItemHeight(int skip, float* out) {
   return true;
 }
 
+struct il2c_vc0_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc1_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc2_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual int s32(int);
+};
+struct il2c_vc3_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc4_s0081b510 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc6_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc7_s0081b510 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc9_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc10_s0081b510 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc11_s0081b510 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65();
+    virtual void s66(int);
+};
+struct il2c_vc12_s0081b510 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc13_s0081b510 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x0081b510
 void cSPUIPopupMenuWin::OnDetach() {
-  IWindowOps* self = AsIWindow();
-  if (self->GetManager() != 0) {
-    IWindowMgrOps* mgr = reinterpret_cast<IWindowMgrOps*>(self->GetManager());
-    if (mgr->IsModal(self)) {
-      SPUIHelpers::EndModal(asRealPtr<EA::UTFWin::IWindow*>(self), 0, false);
+    int t1007 = (int)this + 4;
+    int t1012 = 0;
+    if (((int)((il2c_vc0_s0081b510*)t1007)->s5()) != 0) {
+        if ((unsigned char)((int)((il2c_vc2_s0081b510*)(((int)(((int)((il2c_vc1_s0081b510*)t1007)->s5())))))->s32(t1007)) != (unsigned char)0) {
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow *)t1007, (int)t1012, (bool)t1012);
+        }
     }
-  }
-  if (mpRefs[3]) {
-    self->ChildRemove(mpRefs[3]);
-  }
-  if (mpRefs[3]) {
-    IRefCounted* q = mpRefs[3];
-    mpRefs[3] = 0;
-    q->Release();
-  }
-  if (mpUpButton) {
-    IWindowOps* btnWin = reinterpret_cast<IWindowOps*>(&mpUpButton->drawableHolder);
-    IWindowOps* childWin = reinterpret_cast<IButtonSubOps*>(btnWin)->GetIWindow();
-    self->ChildRemove(childWin);
-  }
-  if (mpUpButton) {
-    IRefCounted* q = reinterpret_cast<IRefCounted*>(mpUpButton);
-    mpUpButton = 0;
-    q->Release();
-  }
-  if (mpDownButton) {
-    IWindowOps* btnWin = reinterpret_cast<IWindowOps*>(&mpDownButton->drawableHolder);
-    IWindowOps* childWin = reinterpret_cast<IButtonSubOps*>(btnWin)->GetIWindow();
-    self->ChildRemove(childWin);
-  }
-  if (mpDownButton) {
-    IRefCounted* q = reinterpret_cast<IRefCounted*>(mpDownButton);
-    mpDownButton = 0;
-    q->Release();
-  }
-  if (mpRef6) {
-    self->RemoveProc(mpRef6);
-    if (mpRef6) {
-      IRefCounted* q = mpRef6;
-      mpRef6 = 0;
-      q->Release();
+    int t1028 = *(int*)&mBgWin;
+    if (t1028 != t1012) {
+        ((il2c_vc3_s0081b510*)t1007)->s55(t1028);
     }
-  }
-  if (mpPropList) {
-    IRefCounted* q = mpPropList;
-    mpPropList = 0;
-    q->Release();
-  }
+    int t1035 = *(int*)&mBgWin;
+    if (t1035 != t1012) {
+        *(int*)&mBgWin = t1012;
+        ((il2c_vc4_s0081b510*)t1035)->s1();
+    }
+    int t1041 = *(int*)&mUpBtn;
+    if (t1041 != t1012) {
+        ((il2c_vc6_s0081b510*)t1007)->s55((int)(((int)((il2c_vc5_s0081b510*)((t1041 + 524)))->s4())));
+    }
+    int t1055 = *(int*)&mUpBtn;
+    if (t1055 != t1012) {
+        *(int*)&mUpBtn = t1012;
+        ((il2c_vc7_s0081b510*)t1055)->s1();
+    }
+    int t1061 = *(int*)&mDownBtn;
+    if (t1061 != t1012) {
+        ((il2c_vc9_s0081b510*)t1007)->s55((int)(((int)((il2c_vc8_s0081b510*)(((int)(t1061 + 524))))->s4())));
+    }
+    int t1074 = *(int*)&mDownBtn;
+    if (t1074 != t1012) {
+        *(int*)&mDownBtn = t1012;
+        ((il2c_vc10_s0081b510*)t1074)->s1();
+    }
+    int t1081 = *(int*)&mWinProc;
+    if (t1081 != t1012) {
+        ((il2c_vc11_s0081b510*)t1007)->s66(t1081);
+        int t1088 = *(int*)&mWinProc;
+        if (t1088 != t1012) {
+            *(int*)&mWinProc = t1012;
+            ((il2c_vc12_s0081b510*)t1088)->s1();
+        }
+    }
+    int t1094 = *(int*)&pad8a4;
+    if (t1094 != t1012) {
+        *(int*)&pad8a4 = t1012;
+        ((il2c_vc13_s0081b510*)t1094)->s1();
+        return;
+    }
 }
 
 // @ 0x0081b650
@@ -1102,38 +1205,77 @@ bool cSPUIPopupMenuWin::OnKeyDown(int a, int b, int c) {
   return BaseOnKeyDown(a, b, c);
 }
 
+struct il2c_vc0_s0081bce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" unsigned char g_0164dc58[];
 // @ 0x0081bce0
 bool C1::Method(int* arg) {
-  bool ok = reinterpret_cast<IKeyInputOps*>(arg)->QueryKey(mField4, &arg);
-  if (!ok) return false;
-  unsigned short key = *reinterpret_cast<unsigned short*>(reinterpret_cast<char*>(arg) + 0x12);
-  unsigned int v;
-  if (key == 0xa || key == 0x10) {
-    if (*reinterpret_cast<unsigned char*>(reinterpret_cast<char*>(arg) + 0x10) & 0x30)
-      v = **reinterpret_cast<unsigned int**>(arg);
-    else
-      v = *reinterpret_cast<unsigned int*>(arg);
-  } else {
-    v = kDefaultKeyVal;
-  }
-  if (mFieldC != v) {
-    mFieldC = v;
-    return true;
-  }
-  return false;
+    int t1013;
+    char* __restrict rp_self = (char*)this;
+    int t1002 = (int)this;
+    if ((unsigned char)((int)((il2c_vc0_s0081bce0*)(int)arg)->s9(*(int*)(rp_self + 4), ((int)&arg))) != (unsigned char)0) {
+        int t1012 = *(unsigned short*)((char*)arg + 18);
+        do {
+            if ((unsigned short)t1012 != 10) {
+                if ((unsigned short)t1012 != 16) {
+                    t1013 = (int)g_0164dc58;
+                    break;
+                }
+            }
+            if ((unsigned char)(*(unsigned char*)((char*)arg + 16) & 48) != 0) {
+                t1013 = *(int*)arg;
+            } else {
+                t1013 = ((unsigned short)t1012 != 0) ? (int)arg : 0;
+            }
+        } while (0);
+        int t1017 = *(int*)t1013;
+        if (*(int*)(rp_self + 12) != t1017) {
+            *(int*)(rp_self + 12) = t1017;
+            return true;
+        }
+    }
+    return false;
 }
 
+struct il2c_vc0_s0081bd50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual bool s12(int, int, int);
+};
+struct il2c_vc1_s0081bd50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual bool s14(int, int);
+};
 // @ 0x0081bd50
 bool C2::Method2(int unused, Evt* e) {
-  int t = e->type;
-  if (t == 1) {
-    if (mTarget != 0)
-      return mTarget->HandleTriple(e->a, e->b, e->c);
-  } else if (t != 5) {
-    return false;
-  }
-  if (mTarget == 0) return false;
-  return mTarget->HandlePair(e->a, *reinterpret_cast<unsigned short*>(&e->b));
+    bool t1007;
+    int t1009;
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a8 = (char*)e;
+    int t1002 = (int)this;
+    switch ((unsigned int)(*(int*)(rp_a8 + 8))) {
+      default:
+        t1007 = false;
+        return t1007;
+      case 1:
+        t1009 = *(int*)(rp_self + 12);
+        if (t1009 != 0) {
+            return (bool)((unsigned char)((bool)((il2c_vc0_s0081bd50*)t1009)->s12(*(int*)(rp_a8 + 12), *(int*)(rp_a8 + 16), *(int*)(rp_a8 + 20))));
+        }
+      case 5:
+        int t1019 = *(int*)(rp_self + 12);
+        if (t1019 == 0) {
+            t1007 = false;
+            return t1007;
+        }
+        return (bool)((unsigned char)((bool)((il2c_vc1_s0081bd50*)t1019)->s14(*(int*)(rp_a8 + 12), *(unsigned short*)(rp_a8 + 16))));
+    }
 }
 
 // @ 0x0081bef0

@@ -1379,25 +1379,28 @@ void __thiscall Sim::Tick(float dt, void* a, void* b)
 // @ 0x00a85a20
 extern "C" EA::IO::IStream* FUN_00a85a20(EA::IO::IStream* s, cCurveKeyIO* src)
 {
-    uint64_t q;
-    uint8_t b;
-    q = src->mTime;
-    EA::IO::WriteUint64(s, &q, 1, 0);
-    b = src->mB0;
-    EA::IO::StreamWrite(s, &b, 1);
-    b = src->mB1;
-    EA::IO::StreamWrite(s, &b, 1);
-    b = src->mB2;
-    EA::IO::StreamWrite(s, &b, 1);
-    b = src->mB3;
-    EA::IO::StreamWrite(s, &b, 1);
-    uint16_t dw = src->mFlags;
-    EA::IO::WriteUint16(s, &dw, 1, 0);
-    uint32_t fl = src->mValue;
-    EA::IO::WriteUint32(s, &fl, 1, 0);
-    q = src->mTime2;
-    EA::IO::WriteUint64(s, &q, 1, 0);
-    return s;
+    int x8;
+    int v_l8[2];
+    int t1001 = (int)src;
+    (v_l8[0]) = (int)(((int)(*(int*)t1001)));
+    (v_l8[1]) = *(int*)((char*)t1001 + 4);
+    EA::IO::WriteUint64((EA::IO::IStream *)s, (unsigned __int64 const *)(((int)((int)&v_l8))), 1, 0);
+    *(unsigned char*)&(x8) = (unsigned char)((unsigned char)(((int)(*(unsigned char*)((char*)t1001 + 8)))));
+    EA::IO::StreamWrite((EA::IO::IStream *)s, (void const *)(((int)((int)&x8))), 1);
+    *(unsigned char*)&(x8) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)t1001 + 9))));
+    EA::IO::StreamWrite((EA::IO::IStream *)s, (void const *)(((int)((int)&x8))), 1);
+    *(unsigned char*)&(x8) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)t1001 + 10))));
+    EA::IO::StreamWrite((EA::IO::IStream *)s, (void const *)(((int)((int)&x8))), 1);
+    *(unsigned char*)&(x8) = (unsigned char)((unsigned char)(((int)(*(unsigned char*)((char*)t1001 + 11)))));
+    EA::IO::StreamWrite((EA::IO::IStream *)s, (void const *)(((int)((int)&x8))), 1);
+    *(int*)&(x8) = (int)(((int)(*(unsigned short*)((char*)t1001 + 12))));
+    EA::IO::WriteUint16((EA::IO::IStream *)s, (unsigned short const *)(((int)((int)&x8))), 1, 0);
+    *(float*)&(x8) = *(float*)((char*)t1001 + 16);
+    EA::IO::WriteUint32((EA::IO::IStream *)s, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)t1001 + 24))));
+    (v_l8[1]) = *(int*)((char*)t1001 + 28);
+    EA::IO::WriteUint64((EA::IO::IStream *)s, (unsigned __int64 const *)(((int)((int)&v_l8))), 1, 0);
+    return (EA::IO::IStream*)(int)s;
 }
 
 // @ 0x00a85b00

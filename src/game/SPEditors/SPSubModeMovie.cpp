@@ -3321,6 +3321,15 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ToggleRecordingIndicator(char b)
     if (mb22c1)
         ((cSPPlayModeSubModeMovie*)this)->FUN_0063b760();
 }
+void * SP_GetSaveArea(unsigned int);
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server * MessageServer(); }
+struct EaStr;
+void __stdcall BuildYtFeed(EaStr *);
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); } }
+void CreateConnectingDialog();
+namespace EA { namespace Process { bool OpenBrowser(wchar_t const *, bool); } }
 
 // @ 0x0063d9e0
 void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063d9e0()
@@ -3719,37 +3728,94 @@ void cGalaxyGameEntryUIStateMachine::FUN_00df5610(float t)
     ((Effect*)effect)->SetValue(value);
 }
 
+struct il2c_vc0_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc2_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc3_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc4_s00df5670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+extern "C" unsigned char g_0147e8d0[];
+extern "C" unsigned char g_0147e8f8[];
+extern "C" unsigned char g_0147e96c[];
 // @ 0x00df5670
 void cDownloadDialog::FUN_00df5670(char b)
 {
-    m_paused = b;
-    if (b != 0) {
-        // one cString on every path through this branch -> fold all FindWindowByID calls
-        cString_s00df_5670 storage;
-        cSPUILayout_s00df_5670* lay = Layout();
-        IWinNode* w = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5d2bdf8, 1);
-        w->v78(1, 1);
-        w->v78(2, 1);
-        IWinNode* w2 = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5006000, 1);
-        if (w2) {
-            storage.Load(0xd7f9d626, 0x5ee1440, L"Download Paused (PLACEHOLDER)");
-            w2->v7c(storage.GetText());
+    int v_l20[5];
+    unsigned char t1000 = (unsigned char)((unsigned char)b);
+    m_paused = (unsigned char)t1000;
+    if (t1000 != 0) {
+        int t1005 = (int)this + 84;
+        int t1010 = (int)((cSPUILayout*)t1005)->FindWindowByID(97697272, true);
+        ((il2c_vc0_s00df5670*)t1010)->s31(1, 1);
+        ((il2c_vc1_s00df5670*)t1010)->s31(2, 1);
+        int t1027 = (int)((cSPUILayout*)t1005)->FindWindowByID(83910656, true);
+        if (t1027 != 0) {
+            ((SP::cString*)&v_l20)->SP::cString::cString();
+            ((SP::cString*)&v_l20)->Load((unsigned int)(-671492570), 99488832, (wchar_t const *)g_0147e96c);
+            ((il2c_vc2_s00df5670*)t1027)->s32((int)(((int)((SP::cString*)&v_l20)->c_str())));
+            ((SP::cString*)&v_l20)->SP::cString::~cString();
         }
-        IWinNode* w3 = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5d66f78, 1);
-        if (w3) {
-            storage.Load(0xd7f9d626, 0x64bf9e1, L"Resume (PLACEHOLDER)");
-            w3->v7c(storage.GetText());
+        int t1056 = (int)((cSPUILayout*)t1005)->FindWindowByID(97939320, true);
+        if (t1056 == 0) {
+            return;
         }
+        ((SP::cString*)&v_l20)->SP::cString::cString();
+        ((SP::cString*)&v_l20)->Load((unsigned int)(-671492570), 105642465, (wchar_t const *)g_0147e8f8);
+        ((il2c_vc3_s00df5670*)t1056)->s32((int)(((int)((SP::cString*)&v_l20)->c_str())));
+        ((SP::cString*)&v_l20)->SP::cString::~cString();
         return;
     }
     ((SP::cGalaxyGameEntryUIStateMachine*)this)->FUN_00df5430(0);
-    {
-        cString_s00df_5670 storage;
-        IWinNode* w = (IWinNode*)((cSPUILayout*)Layout())->FindWindowByID(0x5d66f78, 1);
-        if (w) {
-            storage.Load(0xd7f9d626, 0x61f1d7f, L"Pause (PLACEHOLDER)");
-            w->v7c(storage.GetText());
-        }
+    int t1087 = (int)((cSPUILayout*)((int)this + 84))->FindWindowByID(97939320, true);
+    if (t1087 != 0) {
+        ((SP::cString*)&v_l20)->SP::cString::cString();
+        ((SP::cString*)&v_l20)->Load((unsigned int)(-671492570), 102702463, (wchar_t const *)g_0147e8d0);
+        ((il2c_vc4_s00df5670*)t1087)->s32((int)(((int)((SP::cString*)&v_l20)->c_str())));
+        ((SP::cString*)&v_l20)->SP::cString::~cString();
     }
 }
 

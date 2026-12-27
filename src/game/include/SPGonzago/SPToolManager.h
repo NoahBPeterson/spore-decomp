@@ -3,6 +3,7 @@
 #define GAME_SPGONZAGO_SPTOOLMANAGER_H
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {
+    unsigned int IsInUse(); // 0x0104bd50
     double GetMaxRange();   // 0x0104be30
 };
 }

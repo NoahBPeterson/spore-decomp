@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?Insert@CWordVector@@QAEXPAGABG@Z  008a1900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?DoDestroyValues@FeatureLookupVector@Text@EA@@QAEXPAUFeatureLookup@23@0@Z  008a1c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?DoGlyphSubstitutionsInLine@Text@EA@@YAXPAULineLayout_s008a_1a10@12@IPBUFeatureLookupRange@12@PBVOTF@12@@Z  008a2120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?resize@FeatureLookupVector@Text@EA@@QAEXI@Z  008a2950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?Insert@CVectorEntryArray@SP@@QAEXPAUCVectorEntry@2@ABU32@@Z  008a1a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?SetupArabicGsubLookup@Text@EA@@YAXAAUFeatureLookupArray@12@PBUOTF_s008a_2a00@12@@Z  008a2a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

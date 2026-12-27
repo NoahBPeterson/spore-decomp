@@ -16,6 +16,7 @@ extern "C" char g_1667bac[];    // 0x01667bac  empty wstring
 extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 
 #include "assign_vector_range.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -43,6 +44,7 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 #include "eastl/allocator.h"
 #include "SP/EastlStandIns.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -3634,52 +3636,106 @@ void ScalarList::Dtor()
         mp08->s2();
     mpVtbl = &kEventModifierVtbl;
 }
+struct S24a;
+S24a * FUN_00b7f710(S24a const *, S24a const *, S24a *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Elem1C;
+Elem1C * UninitCopy1C(Elem1C const *, Elem1C const *, Elem1C *);
+unsigned int * CopyVec20BBackward(unsigned int *, unsigned int *, unsigned int *);
+struct Vertex3D;
+Vertex3D * CopyVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
 
+struct R_s00b85380 {
+    static int __cdecl FUN_00b7f710(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00b85380 {
+    __forceinline void f_s00b85380() {
+        int t1061;
+        t1061 = (int)(*(int*)((char*)this));
+        if (t1061 != (int)0) {
+            if ((int)*(int*)((char*)(t1061) - 4) != (int)0) {
+                R_s00b85380::FUN_00f47380((unsigned int)(t1061));
+            }
+        }
+    }
+};
 // @ 0x00b85380
 void Vertex3DVec::GrowAndInsert(Vertex3D *pos, const Vertex3D *pVal)
 {
-    Vertex3D *pEnd = mpEnd;
-    if (pEnd != mpCap) {
-        if (pVal >= pos && pVal < pEnd)
-            pVal += 1;
-        if (pEnd != 0) {
-            pEnd->x = (pEnd - 1)->x;
-            pEnd->y = (pEnd - 1)->y;
-            pEnd->z = (pEnd - 1)->z;
-            pEnd->w = (pEnd - 1)->w;
-            pEnd->m10 = (pEnd - 1)->m10;
-            pEnd->m14 = (pEnd - 1)->m14;
-            pEnd->m18 = (pEnd - 1)->m18;
-            pEnd->m1c = (pEnd - 1)->m1c;
-            pEnd->m20 = (pEnd - 1)->m20;
+    int t1013, t1038, t1039, t1040, t1041, t1042, t1043, t1046, t1048, t1049, t1055, t1060;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)pVal;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 36);
+            }
         }
-        for (Vertex3D *p = mpEnd - 1; p != pos; ) {
-            p -= 1;
-            p[1] = p[0];
+        if (t1003 != 0) {
+            char* il2c_s1 = (char*)t1003 - 36;
+            *(float*)t1003 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1003 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1003 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1003 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(int*)((char*)t1003 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            *(float*)((char*)t1003 + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)t1003 + 24) = (float)(*(float*)(il2c_s1 + 24));
+            *(float*)((char*)t1003 + 28) = (float)(*(float*)(il2c_s1 + 28));
+            char* op1 = il2c_s1 + 32;
+            *(int*)((char*)t1003 + 32) = (int)(((int)(*(int*)op1)));
         }
-        *pos = *pVal;
-        mpEnd += 1;
+        int t1012 = *(int*)((char*)t1002 + 4);
+        t1013 = t1012 + (-36);
+        if (t1013 != (int)pos) {
+            do {
+                t1013 = t1013 - 36;
+                t1012 = t1012 - 36;
+                memcpy((void*)t1012, (const void*)(t1013), 36);
+            } while (t1013 != (int)pos);
+        }
+        memcpy((void*)pos, (const void*)(pa8), 36);
+        *(int*)((char*)t1002 + 4) += 36;
         return;
     }
-
-    // grow: new capacity = max(2*size, 1)
-    u32 size = (u32)(pEnd - mpBegin);
-    u32 newCap = size * 2;
-    if (newCap == 0)
-        newCap = 1;
-    void *pNew = 0;
-    if (newCap != 0)
-        pNew = operator_new(newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
-
-    Vertex3D *pMid = (Vertex3D *)FUN_00b7f710((const S24a *)mpBegin, (const S24a *)pos, (S24a *)pNew);
-    if (pMid != 0)
-        *pMid = *pVal;
-    Vertex3D *pNewEnd = (Vertex3D *)FUN_00b7f710((const S24a *)pos, (const S24a *)mpEnd, (S24a *)(pMid + 1));
-    if (BlockIsOurs(mpBegin))
-        operator_delete_array(mpBegin);
-    mpEnd = pNewEnd;
-    mpBegin = (Vertex3D *)pNew;
-    mpCap = (Vertex3D *)pNew + newCap;
+    t1038 = (t1003 - *(int*)t1002) / 36;
+    if (t1038 != 0) {
+        t1039 = t1038 + t1038;
+    } else {
+        t1039 = 1;
+    }
+    if (t1039 != 0) {
+        t1040 = t1039 + (t1039 * 8);
+        t1041 = t1040 + t1040;
+        t1042 = t1041 + t1041;
+        t1043 = (int)operator new[]((unsigned int)t1042, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+        t1046 = t1043;
+    } else {
+        t1046 = 0;
+    }
+    t1048 = *(int*)t1002;
+    t1049 = (int)FUN_00b7f710((S24a const *)t1048, (S24a const *)pos, (S24a *)t1046);
+    if (t1049 != 0) {
+        *(float*)t1049 = (float)(*(float*)(char*)pVal);
+        *(float*)((char*)t1049 + 4) = (float)(*(float*)((char*)pVal + 4));
+        *(float*)((char*)t1049 + 8) = (float)(*(float*)((char*)pVal + 8));
+        *(float*)((char*)t1049 + 12) = (float)(*(float*)((char*)pVal + 12));
+        *(int*)((char*)t1049 + 16) = (int)(((int)(*(int*)((char*)pVal + 16))));
+        *(float*)((char*)t1049 + 20) = (float)(*(float*)((char*)pVal + 20));
+        *(float*)((char*)t1049 + 24) = (float)(*(float*)((char*)pVal + 24));
+        *(float*)((char*)t1049 + 28) = (float)(*(float*)((char*)pVal + 28));
+        *(int*)((char*)t1049 + 32) = *(int*)((char*)pVal + 32);
+    }
+    t1055 = *(int*)((char*)t1002 + 4);
+    t1060 = (int)FUN_00b7f710((S24a const *)pos, (S24a const *)t1055, (S24a *)(t1049 + 36));
+    ((il2c_m1_00b85380*)t1002)->f_s00b85380();
+    *(int*)t1002 = t1046;
+    *(int*)((char*)t1002 + 4) = t1060;
+    *(int*)((char*)t1002 + 8) = (int)(((int)(t1046 + (((int)(t1039 + (t1039 * 8))) * 4))));
 }
 
 // Declarations the functions below use (from s00b85380.cpp).
@@ -3846,51 +3902,102 @@ char TileMapLookup::LookupAssign(u32 key, Vec20B *pOut)
     return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00b85a30 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_01465488[];
+extern "C" unsigned char g_01465490[];
+extern "C" unsigned char g_014654e0[];
+struct C_00b7f3f0_s00b85a30 { void FUN_00b7f3f0(unsigned int, unsigned int); };
+struct C_00b7f430_s00b85a30 { void FUN_00b7f430(unsigned int, unsigned int); };
 // @ 0x00b85a30
 void PaintSystem::Dtor()
 {
-    mpVtbl      = (void *)0x014654e0;
-    mpSubVtbl   = (void *)0x01465490;
-    mpSubVtbl08 = (void *)0x01465488;
-
-    ((PoolFreeNodesFn)0x00b7f430)(&mPool, mPool.mpBegin, (void *)mPool.mCount);
-    mPool.mSize = 0;
-    u32   count = mPool.mCount;
-    void *first = mPool.mpBegin;
-    if (count > 1 && first != mPool.mpSentinel) {
-        if (first < mPool.mpLow || mPool.mpHigh <= first)
-            operator_delete_array(first);
-        else {
-            *(u32 *)first = (u32)mPool.mpFree;
-            mPool.mpFree = first;
+    int t1004 = (int)this;
+    int t1005 = t1004 + 244;
+    *(int*)t1004 = (int)g_014654e0;
+    _ReadWriteBarrier();
+    int t1006 = t1004 + 4;
+    *(int*)t1006 = (int)g_01465490;
+    *(int*)((char*)t1004 + 8) = (int)g_01465488;
+    _ReadWriteBarrier();
+    ((C_00b7f430_s00b85a30*)t1005)->FUN_00b7f430((unsigned int)*(int*)((char*)t1005 + 4), (unsigned int)*(int*)((char*)t1005 + 8));
+    int t1013 = *(int*)((char*)t1005 + 4);
+    *(int*)((char*)t1005 + 12) = 0;
+    if ((unsigned int)*(int*)((char*)t1005 + 8) > 1) {
+        if (t1013 != *(int*)((char*)t1005 + 48)) {
+            do {
+                if ((unsigned int)t1013 >= (unsigned int)*(int*)((char*)t1005 + 36)) {
+                    if ((unsigned int)t1013 < (unsigned int)*(int*)((char*)t1005 + 40)) {
+                        *(int*)t1013 = *(int*)((char*)t1005 + 28);
+                        *(int*)((char*)t1005 + 28) = t1013;
+                        break;
+                    }
+                }
+                ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1013));
+            } while (0);
         }
     }
-
-    ((PoolFreeVecFn)0x00b7f3f0)(&mpVecD4, mpVecD4, mpVecD8);
-    if (BlockIsOurs(mpVecD4))
-        operator_delete_array(mpVecD4);
-    if (BlockIsOurs(mpVecC0))
-        operator_delete_array(mpVecC0);
-    if (BlockIsOurs(mpVecAc))
-        operator_delete_array(mpVecAc);
-    if (BlockIsOurs(mpVec94))
-        operator_delete_array(mpVec94);
-    if (BlockIsOurs(mpVec80))
-        operator_delete_array(mpVec80);
-    if (BlockIsOurs(mpVec64))
-        operator_delete_array(mpVec64);
-    if (BlockIsOurs(mpVec50))
-        operator_delete_array(mpVec50);
-
-    u32 n = ((u32)mpBits40 - (u32)mpBits38) & 0xfffffffe;
-    if ((int)n > 2 && mpBits38 != 0)
-        operator_delete_array(mpBits38);
-
-    if (mpField20 != 0)
-        ((void (__thiscall *)(void *))((void **)*(void **)mpField20)[1])(mpField20);
-
-    ((SubsystemDtorFn)0x00b5b9a0)(&mpSubVtbl);
-    mpVtbl = (void *)0x013eb394;
+    int t1020 = t1004 + 212;
+    ((C_00b7f3f0_s00b85a30*)t1020)->FUN_00b7f3f0((unsigned int)*(int*)((char*)t1004 + 212), (unsigned int)*(int*)((char*)t1004 + 216));
+    int t1025 = *(int*)t1020;
+    if (t1025 != 0) {
+        if (*(int*)((char*)t1025 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1025));
+        }
+    }
+    int t1029 = *(int*)((char*)t1004 + 192);
+    if (t1029 != 0) {
+        if (*(int*)((char*)t1029 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1029));
+        }
+    }
+    int t1033 = *(int*)((char*)t1004 + 172);
+    if (t1033 != 0) {
+        if (*(int*)((char*)t1033 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1033));
+        }
+    }
+    int t1037 = *(int*)((char*)t1004 + 148);
+    if (t1037 != 0) {
+        if (*(int*)((char*)t1037 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1037));
+        }
+    }
+    int t1041 = *(int*)((char*)t1004 + 128);
+    if (t1041 != 0) {
+        if (*(int*)((char*)t1041 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1041));
+        }
+    }
+    int t1045 = *(int*)((char*)t1004 + 100);
+    if (t1045 != 0) {
+        if (*(int*)((char*)t1045 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1045));
+        }
+    }
+    int t1049 = *(int*)((char*)t1004 + 80);
+    if (t1049 != 0) {
+        if (*(int*)((char*)t1049 - 4) != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1049));
+        }
+    }
+    int t1053 = *(int*)((char*)t1004 + 56);
+    if (((*(int*)((char*)t1004 + 64) - t1053) & (-2)) > 2) {
+        if (t1053 != 0) {
+            ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1053));
+        }
+    }
+    int t1060 = *(int*)((char*)t1004 + 32);
+    if (t1060 != 0) {
+        ((il2c_vc0_s00b85a30*)t1060)->s1();
+    }
+    ((cGonzagoSubsystem*)t1006)->cGonzagoSubsystem::~cGonzagoSubsystem();
+    *(int*)t1004 = (int)g_013eb394;
+    _ReadWriteBarrier();
 }
 
 // @ 0x00b83a40
@@ -4261,55 +4368,72 @@ __declspec(noinline) u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
 
 extern u8 g_14654e0[];   // 0x014654e0 cGonzagoListener vtable
 extern u8 g_1465490[];   // 0x01465490 its subsystem vtable
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01465488[];
+extern "C" unsigned char g_01465490[];
+extern "C" unsigned char g_014654e0[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00b863e0
 cGonzagoListener *cGonzagoListener::Ctor()
 {
-    m00 = (u32)g_13eb384;
-    ((cGonzagoSubsystemBase *)&mSubVtbl)->Ctor();
-    m00 = (u32)g_14654e0;
-    mSubVtbl   = (u32)g_1465490;
-    mSubVtbl08 = (u32)g_1465488;
-
-    m20 = 0;
-    m24 = 0;
-    m28 = -1.0f;
-    m2c = 0;
-    m30 = 0;
-    m34 = 0;
-    m40 = (u32)g_1667bae;
-    _ReadWriteBarrier();
-    m38 = (u32)g_1667bac;
-    m3c = (u32)g_1667bac;
-    _ReadWriteBarrier();
-    m48 = 0;
-    m4c = 0;
-    m50 = 0;
-    m54 = 0;
-    m58 = 0;
-    m64 = 0;
-    m68 = 0;
-    m6c = 0;
-    m78 = 0;
-    m7c = 0;
-    m80 = 0;
-    m84 = 0;
-    m88 = 0;
-    m94 = 0;
-    m98 = 0;
-    m9c = 0;
-    mac = 0;
-    mb0 = 0;
-    mb4 = 0;
-    mc0 = 0;
-    mc4 = 0;
-    mc8 = 0;
-    md4 = 0;
-    md8 = 0;
-    mdc = 0;
-    mf0 = 0;
-    mec = 0xffffffffu;
-    ((PaintSystemPool *)mpPool)->InitPool(PaintSystemPool::HashTag());
-    return this;
+    int t1012, t1013;
+    int t1002 = (int)this;
+    int t1004 = t1002 + 4;
+    *(int*)t1002 = (int)g_013eb384;
+    ((cGonzagoSubsystem*)t1004)->cGonzagoSubsystem::cGonzagoSubsystem();
+    int t1009 = 0;
+    *(int*)t1002 = (int)g_014654e0;
+    *(int*)t1004 = (int)g_01465490;
+    *(int*)((char*)t1002 + 8) = (int)g_01465488;
+    char* op2 = (char*)t1002 + 32;
+    *(int*)op2 = t1009;
+    *(int*)((char*)t1002 + 36) = t1009;
+    *(float*)((char*)t1002 + 40) = -1.0f;
+    char* op1 = (char*)t1002 + 44;
+    *(int*)op1 = t1009;
+    *(int*)(op1 + 4) = t1009;
+    *(int*)(op1 + 8) = t1009;
+    *(int*)(op1 + 20) = (int)g_01667bae;
+    *(int*)(op1 + 12) = (int)g_01667bac;
+    *(int*)(op1 + 16) = (int)g_01667bac;
+    *(unsigned char*)((char*)t1002 + 72) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1002 + 76) = t1009;
+    *(int*)((char*)t1002 + 80) = t1009;
+    *(int*)((char*)t1002 + 84) = t1009;
+    *(int*)((char*)t1002 + 88) = t1009;
+    *(int*)((char*)t1002 + 100) = t1009;
+    *(int*)((char*)t1002 + 104) = t1009;
+    *(int*)((char*)t1002 + 108) = t1009;
+    *(unsigned char*)((char*)t1002 + 120) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1002 + 124) = t1009;
+    *(int*)((char*)t1002 + 128) = t1009;
+    *(int*)((char*)t1002 + 132) = t1009;
+    *(int*)((char*)t1002 + 136) = t1009;
+    *(int*)((char*)t1002 + 148) = t1009;
+    *(int*)((char*)t1002 + 152) = t1009;
+    *(int*)((char*)t1002 + 156) = t1009;
+    *(int*)((char*)t1002 + 172) = t1009;
+    *(int*)((char*)t1002 + 176) = t1009;
+    *(int*)((char*)t1002 + 180) = t1009;
+    *(int*)((char*)t1002 + 192) = t1009;
+    *(int*)((char*)t1002 + 196) = t1009;
+    *(int*)((char*)t1002 + 200) = t1009;
+    *(int*)((char*)t1002 + 212) = t1009;
+    *(int*)((char*)t1002 + 216) = t1009;
+    *(int*)((char*)t1002 + 220) = t1009;
+    *(unsigned char*)((char*)t1002 + 240) = (unsigned char)((unsigned char)t1009);
+    {
+        char v_l1;
+        t1012 = (int)&v_l1;
+    }
+    {
+        char v_l1;
+        t1013 = (int)&v_l1;
+    }
+    *(int*)((char*)t1002 + 236) = (int)((-1));
+    ((PaintSystemPool*)(t1002 + 244))->InitPool(*(PaintSystemPool::HashTag const*)t1013, *(PaintSystemPool::HashTag const*)t1012);
+    return (cGonzagoListener *)(t1002);
 }
 
 // @ 0x00b87dc0
@@ -4664,46 +4788,83 @@ void OuterVec::PushDefault()
     value.Free();
 }
 
+struct R_s00b89830 {
+    static void __cdecl FUN_00b7f6d0(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00b89830 {
+    __forceinline void f_s00b89830() {
+        int t1076;
+        t1076 = (int)(*(int*)((char*)this));
+        if (t1076 != (int)0) {
+            if ((int)*(int*)((char*)(t1076) - 4) != (int)0) {
+                R_s00b89830::FUN_00f47380((unsigned int)(t1076));
+            }
+        }
+    }
+};
 // @ 0x00b89830
 void Vec1c::DoInsertValue28(Elem1c* position, const Elem1c& value)
 {
-    Elem1c* pEnd = mpEnd;
-    if (pEnd != mpCapacity) {
-        const Elem1c* pv = &value;
-        if (pv >= position && pv < pEnd)
-            pv = pv + 1;
-        if (pEnd) {
-            pEnd->mA = pEnd[-1].mA;
-            pEnd->mB = pEnd[-1].mB;
-            ((Vec3VecOps*)&pEnd->mVec)->CopyConstruct((void*)&pEnd[-1].mVec);
+    int t1083, t1082, t1051, t1055, t1068, t1069, t1081;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 28);
+            }
         }
-        CopyVec20BBackward((u32*)position, (u32*)(mpEnd - 1), (u32*)mpEnd);
-        position->mA = pv->mA;
-        position->mB = pv->mB;
-        position->mVec = pv->mVec;
-        mpEnd += 1;
+        if (t1004 != 0) {
+            char* il2c_t0 = (char*)t1004 - 28;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_t0)));
+            char* op1 = il2c_t0 + 4;
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)op1)));
+            ((SpVectorV*)(((int)(t1004 + 8))))->SpVectorV::SpVectorV(*(SpVectorV const*)(((int)(t1004 + (-20)))));
+        }
+        int t1015 = *(int*)((char*)t1003 + 4);
+        CopyVec20BBackward((unsigned int *)position, (unsigned int *)(t1015 + (-28)), (unsigned int *)t1015);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = *(int*)((char*)pa8 + 4);
+        ((Vec20B*)(((int)((int)position + 8))))->operator=(*(Vec20B const*)(pa8 + 8));
+        *(int*)((char*)t1003 + 4) += 28;
         return;
     }
-
-    int count = (int)(mpEnd - mpBegin);
-    uint32_t newCap = (count != 0) ? (uint32_t)(count * 2) : 1;
-    Elem1c* pNewData = newCap
-        ? (Elem1c*)FUN_00f473a0(newCap * 0x1c, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
-        : 0;
-    Elem1c* dst = (Elem1c*)UninitCopy1C((const Elem1C*)mpBegin, (const Elem1C*)position, (Elem1C*)pNewData);
-    FUN_00b7f6d0(mpBegin, position, pNewData);
-    if (dst) {
-        dst->mA = value.mA;
-        dst->mB = value.mB;
-        ((Vec3VecOps*)&dst->mVec)->CopyConstruct((void*)&value.mVec);
+    int t1039 = (t1004 - *(int*)t1003) / 28;
+    if (t1039 != 0) {
+        t1083 = t1039 + t1039;
+    } else {
+        t1083 = 1;
     }
-    Elem1c* pNewEnd = (Elem1c*)UninitCopy1C((const Elem1C*)position, (const Elem1C*)mpEnd, (Elem1C*)(dst + 1));
-    FUN_00b7f6d0(position, mpEnd, dst + 1);
-    if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-        FUN_00f47380(mpBegin);
-    mpEnd = pNewEnd;
-    mpBegin = pNewData;
-    mpCapacity = (Elem1c*)((char*)pNewData + (uint32_t)newCap * 0x1c);
+    if (t1083 != 0) {
+        int t1042 = (t1083 * 8) - t1083;
+        int t1043 = t1042 + t1042;
+        int t1044 = t1043 + t1043;
+        t1082 = (int)operator new[]((unsigned int)t1044, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1082 = 0;
+    }
+    t1051 = *(int*)t1003;
+    t1055 = (int)UninitCopy1C((Elem1C const *)t1051, (Elem1C const *)position, (Elem1C *)t1082);
+    R_s00b89830::FUN_00b7f6d0(t1051, position, t1082);
+    if (t1055 != 0) {
+        *(int*)t1055 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1055 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        ((SpVectorV*)(((int)(t1055 + 8))))->SpVectorV::SpVectorV(*(SpVectorV const*)((int)&value + 8));
+    }
+    t1069 = t1055 + 28;
+    t1068 = *(int*)((char*)t1003 + 4);
+    t1081 = (int)UninitCopy1C((Elem1C const *)position, (Elem1C const *)t1068, (Elem1C *)t1069);
+    R_s00b89830::FUN_00b7f6d0(position, t1068, t1069);
+    ((il2c_m1_00b89830*)t1003)->f_s00b89830();
+    *(int*)t1003 = t1082;
+    *(int*)((char*)t1003 + 4) = t1081;
+    char* op2 = (char*)t1003 + 8;
+    *(int*)op2 = (int)(((int)(t1082 + (((t1083 * 8) - t1083) * 4))));
 }
 
 // @ 0x00b899b0
@@ -5710,7 +5871,7 @@ void __cdecl FUN_00b65b10_s00b82470(const RadialRay_s00b82470* ray, hkWorld_s00b
 struct C103;
 void FUN_00b672e0(unsigned int, unsigned int, unsigned int, C103*);   // 0x00b672e0
 static __forceinline void FUN_00b672e0_s00b82470(const ProjRay_s00b82470* ray, void* self, hkWorld_s00b82470* world, RayHitResult_s00b82470* out) { ((void (*)(const ProjRay_s00b82470*, void*, hkWorld_s00b82470*, RayHitResult_s00b82470*))FUN_00b672e0)(ray, self, world, out); }
-bool __cdecl IntersectRaySphere_s00b82470(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance);   // 0x005a9c40
+bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance);   // 0x005a9c40
 struct cPlanetModel_s00b82470 {
     char pad00[0x20];
     void* mpSphere;
@@ -5883,7 +6044,7 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Ve
     }
     float fx = from->x;
     if (waterProbe * waterProbe <= (from->y * from->y + from->z * from->z) + fx * fx &&
-        IntersectRaySphere_s00b82470(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
+        IntersectRaySphere(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
         float ny = from->y + dir->y * waterProbe;
         float nz = from->z + dir->z * waterProbe;
         float nx = fx + dir->x * waterProbe;

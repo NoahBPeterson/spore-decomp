@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/plugins/submix.cpp.cpp  ?FUN_01137590@@YA_NPAH0@Z  01137590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

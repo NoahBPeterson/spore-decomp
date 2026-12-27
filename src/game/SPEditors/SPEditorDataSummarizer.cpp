@@ -386,6 +386,8 @@ public:
     bool ExtractParameters(const EA::ResourceMan::Key& key, eastl::vector_s0055_80e0<SP::FunctionalMatch::DeclareParam, eastl::sp_vector_allocator_s0055_80e0>& params);
 };
 }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
 
 // Slice-faithful stand-ins for the global-property lookup in ComputeVehicleModelScale.
 namespace SP {
@@ -427,22 +429,115 @@ public:
 inline float MinF_s005565e0(float a, float b) { return a > b ? b : a; }
 inline float MaxF_s005565e0(float a, float b) { return a > b ? a : b; }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s005565e0 {
+    enum { il2c_ecxfirst_s005565e0 = 1 };
+    virtual void s0();
+};
+struct il2c_w0_s005565e0 { il2c_vc0_s005565e0* p; __forceinline void c_s005565e0() { p->s0(); } };
+struct il2c_vc1_s005565e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s005565e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc3_s005565e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc4_s005565e0 {
+    enum { il2c_ecxfirst_s005565e0 = 1 };
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_w4_s005565e0 { il2c_vc4_s005565e0* p; __forceinline int c_s005565e0() { return p->s1(); } };
 // @ 0x005565e0
 float ComputeVehicleModelScale(float p1, float p2, float p3, float p4)
 {
-    float scale = 20.0f;
-    AutoRef_s005565e0<cPropertyList_s005565e0> prop;
-    SP::PropertyManager()->GetPropertyList(0xcc271289, (SP::cPropertyList **)prop.AsPPTypeParam());
-    EA::Variant* sub;
-    if (prop.get() && prop.get()->GetProperty(0x6087cb5, &sub) && sub->mTypeId == 0xd)
-        scale = *sub->GetFloat();
-    float result = p1;
-    float lo = p3 > p4 ? MinF_s005565e0(p4, p2) : MinF_s005565e0(p3, p2);
-    float hi = p4 > p3 ? MaxF_s005565e0(p2, p4) : MaxF_s005565e0(p2, p3);
-    if (hi / lo > 20.0f)
-        result = 0.0f;
-    return result;
+    int v_l36_c;
+    int v_l32_p;
+    float v_l28_g;
+    float v_l24;
+    float v_l20_q;
+    int v_l16_i;
+    int dead_0;
+    float v_l60_b;
+    float v_l56_d;
+    float v_l52_i;
+    int v_l48_i;
+    int v_l44;
+    float v_l68_6;
+    float v_l64;
+    float v_l72;
+    v_l24 = (float)(20.0f);
+    v_l16_i = 0;
+    if (v_l16_i != 0) {
+        ((il2c_w0_s005565e0*)&v_l16_i)->c_s005565e0();
+    }
+    v_l48_i = (int)SP::PropertyManager();
+    if (v_l16_i != 0) {
+        v_l32_p = v_l16_i;
+        v_l16_i = 0;
+        ((il2c_vc1_s005565e0*)v_l32_p)->s1();
+    }
+    ((il2c_vc2_s005565e0*)v_l48_i)->s12(-869854583, (int)&v_l16_i);
+    if (v_l16_i != 0) {
+        v_l44 = v_l16_i;
+        if (v_l44 != 0) {
+            if ((int)(unsigned char)((il2c_vc3_s005565e0*)v_l44)->s9(101219509, (int)&v_l36_c) != 0) {
+                if ((int)*(unsigned short*)((char*)v_l36_c + 18) == 13) {
+                    v_l24 = *(float*)(char*)(int)((EA::Variant*)v_l36_c)->GetFloat();
+                }
+            }
+        }
+    }
+    v_l20_q = (float)p1;
+    if ((float)p3 > (float)p4) {
+        if ((float)p4 > (float)p2) {
+            v_l52_i = (float)p2;
+        } else {
+            v_l52_i = (float)p4;
+        }
+        v_l56_d = (float)v_l52_i;
+    } else {
+        if ((float)p3 > (float)p2) {
+            v_l60_b = (float)p2;
+        } else {
+            v_l60_b = (float)p3;
+        }
+        v_l56_d = (float)v_l60_b;
+    }
+    float v_l12_40 = (float)v_l56_d;
+    if ((float)p4 > (float)p3) {
+        if ((float)p2 > (float)p4) {
+            v_l64 = (float)p2;
+        } else {
+            v_l64 = (float)p4;
+        }
+        v_l68_6 = (float)v_l64;
+    } else {
+        if ((float)p2 > (float)p3) {
+            v_l72 = (float)p2;
+        } else {
+            v_l72 = (float)p3;
+        }
+        v_l68_6 = (float)v_l72;
+    }
+    float v_l8 = (float)v_l68_6;
+    if ((float)((float)v_l8 / v_l12_40) > (float)(20.0f)) {
+        v_l20_q = (float)(0.0f);
+    }
+    v_l28_g = (float)v_l20_q;
+    if (v_l16_i != 0) {
+        ((il2c_w4_s005565e0*)&v_l16_i)->c_s005565e0();
+    }
+    return v_l28_g;
 }
+#pragma optimize("", on)
 
 }  // namespace W1G2_55
 }  // namespace SP

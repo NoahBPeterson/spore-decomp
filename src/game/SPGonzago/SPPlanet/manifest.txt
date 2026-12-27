@@ -4,12 +4,15 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?Initialize@cFruit@Simulator@@QAEXXZ  00aff280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Cast@cFruit@Simulator@@QAEPAXI@Z  00aff330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Reset@cFruit@Simulator@@QAEXXZ  00aff370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?Write@cFruit@Simulator@@QAE_NPAVcOutStream@@@Z  00aff400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?CastOther@cFruit@Simulator@@QAEPAXI@Z  00aff520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetObstacleValue@cFruit@Simulator@@QAEMXZ  00aff550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?WriteData@cFruitGameData@@QAE_NPAVcOutStream@@@Z  00aff5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?AddTime@cFruit@Simulator@@QAEXHH@Z  00aff700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00aff7c0@@YGPBDH@Z  00aff7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?LoadRotation@@YA_NPAVcOutStream@@PAVRotSerial@@@Z  00aff7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SaveRotation@@YA_NPAVcOutStream@@PAVRotSerial@@@Z  00aff810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?WriteUint64Value@@YA_NPAVcOutStream@@PB_K@Z  00aff870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?WriteVector2Value@@YAXPAVcValueHost@@@Z  00aff8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?WriteVector3Value@@YAXPAVcValueHost@@@Z  00aff930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?WriteByteValue@@YAXPAVcValueHost@@@Z  00aff9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -21,28 +24,39 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetPosition@cTransform@@QAEXPBVcVector3@@@Z  00affde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?VectorAt@@YAPAXPBVcPtrVector@@I@Z  00afff30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Update@cSpatialObjectView@SP@@QAEXII@Z  00afffa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??1EffectRecord@@QAE@XZ  00b00150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?OnCreated@cFruitEditorData@@QAEXXZ  00b001b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?CreateFruit@@YAPAVcFruit@Simulator@@XZ  00b00220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetObjectValue@@YAXPAVcValueHost@@@Z  00b002e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?WriteVector3Value5@@YAXPAVcValueHost@@@Z  00b00350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?WriteItemList@@YAXPAVcSerializeMgr@@PBVcSerializeItemList@@@Z  00b00390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?ReadItemList@@YA_NPAVcSerializeMgr@@PBVcSerializeItemList@@@Z  00b00400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?WriteRotationList@@YAXPAVcSerializeMgr@@PBVcRotList@@@Z  00b00450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?ReadTreeItems@@YA_NPAVcSerializeMgr@@PBVcRBTree@@@Z  00b004e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?WriteTreeClumps@@YA_NPAUTreeClumpArchive@@PAUcTreeClumpVector@@@Z  00b00520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  @FUN_00b00560@8  00b00560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SpatialEntryResetRange@@YGXPAUcSpatialEntry@@0@Z  00b006f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?InsertionSortSimple@port_00b00a80@@YAXPAPAUPositionedObject@1@0UNearerTo@1@@Z  00b00a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SpatialEntryResetRangeWithOutput@@YAPAUcSpatialEntry@@PAU1@00@Z  00b01470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b015c0@Swarm@EA@SP@port_00b015c0@@YAXPAPAUOp@1234@HHPAU51234@MMM@Z  00b015c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b01690@@YAXPAPAXHHPBMMMM@Z  00b01690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??0Simulator_cFruit@@QAE@XZ  00b01910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Enable@cFruitOps1@@QAEXPAX@Z  00b019d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Disable@cFruitOps2@@QAEXPAX@Z  00b01a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?GetOrCreate@NounCreator@@QAEPAXXZ  00b02060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetEntry@GridEntryOps@@QAEXHPAX@Z  00b02350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Apply@TreeApplyOps@@QAEXPAXII@Z  00b023d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Wrap@WrapperOps@@QAEPAXPAIPAX@Z  00b02480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02520@@YAXPAX@Z  00b02520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?M3550@RegNodeThunk@@QAEXXZ  00b03550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b035b0@@YAXPAVcOutStream@@PAUcSaveTreeHdr@@@Z  00b035b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??4cTreeData@@QAEAAU0@ABU0@@Z  00b03740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?AllocNode@PoolOwner@@QAEPAUPoolNode@@PBI@Z  00b03820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?AllocNodeTiny@PoolOwner@@QAEPAUPoolNode@@PBI@Z  00b03880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?destroy_range_big2@@YAPAXPAX00@Z  00b03f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Find@RedBlackTree@@QAEPAXPAI@Z  00b03f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?release_node_chain@PoolOwner@@QAEXPAX@Z  00b04350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b048f0@@YAHHHH@Z  00b048f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?slotAt@SimObj@@QAEPAXIHI@Z  00b04c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?reserve@VVec@@QAEXI@Z  00b04c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b05770@@YAPAHPAH00H@Z  00b05770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -50,10 +64,18 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?reset@SimObj@@QAEXXZ  00b05800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?curEntry@SimObj@@QAEPAXXZ  00b058a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?curEntryBits@SimObj@@QAEIXZ  00b058f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?F05a00@XformObj@@QAEPAUVector3@@PAU2@I@Z  00b05a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?F06190@EffectVec@@QAEXPAUEffectRec@@0@Z  00b06190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?F06740@Interactable@@QAE_NPAX00@Z  00b06740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?RemoveItem@TearDown@@QAEPAPAXPAPAXH@Z  00b06a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?CopyGlyphRuns@@YAXPAUcGlyphRun@@0PBU1@@Z  00b072d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b09510@cEffectPool@@QAEPAU1@H@Z  00b09510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?RemoveAllNouns@Mgr@@QAEXXZ  00b09b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?PlaceIndexed@Mgr@@QAEPAUScatter@@PAU2@II@Z  00b09b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SerializeMgr@Mgr@@QAEDI@Z  00b0a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?CopyBackwardScatterE@@YAPAUScatterE@@PBU1@PAU1@1@Z  00b0a530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Resize@Elem24Vec@@QAEXI@Z  00b0bd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?InsertGrow@ScatterVec@@QAEXPAUScatterE_s00b0_b3d0@@ABU2@@Z  00b0bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Insert@ScatterVec@@QAEPAUScatterE_s00b0_b3d0@@PAU2@ABU2@@Z  00b0c110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetCurrentKey@cPlanetManager@@QAEXPBVcObjectKey@@@Z  00b0c520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Insert@cPlanetRecordTable@@QAEPAUcPlanetRecord@@PAU2@PBI@Z  00b0c570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -72,6 +94,8 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetRotationAxis@SimPlanet@@QAEXPAUVector3@@@Z  00c70950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetRotationPeriod@SimPlanet@@QBEMXZ  00c70980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetRotationPeriod@SimPlanet@@QAEXM@Z  00c709b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c70d70@VPlanet@@QAEHPAI@Z  00c70d70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72a70@CPlanet@@QAEXPAX0@Z  00c72a70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?AddDebugInfo@cVisiblePlanet@SP@@UAEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00c72ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72dd0@PlanetCls@@QAEXH@Z  00c72dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c731a0@@YAXPAXD0GDHHHD@Z  00c731a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -81,6 +105,7 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73310@PlanetCls@@QAEXXZ  00c73310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73330@PlanetCls@@QAEXXZ  00c73330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73350@PlanetCls@@QAEHPAH@Z  00c73350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c735e0@PlanetCls@@QAEPAHPAH@Z  00c735e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73cb0@PlanetCls@@QAEPAXPAX@Z  00c73cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73cd0@PlanetCls@@QAEPAXPAX@Z  00c73cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetSpeciesAsScanned@PlanetCls@@QAEDPAX@Z  00c73ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -233,5 +258,8 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?PlaceTree@TreePlacer@@QAE_NPAUWorldTree@@PAUTreeSpecies@@ABUcSPTransform@@_N3PAIPAX@Z  00b07560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetSlotCount@cFruitObj2@@QAEIXZ  00b05980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05d50@EffectVec@@QAEPAUEffectRec@@PAU2@@Z  00b05d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74280@PlanetCls@@QAEXXZ  00c74280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c719d0@VPlanet@@QAEXH@Z  00c719d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72770@CPlanet@@QAEXM@Z  00c72770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetEffect@cFruitGroupOps_s00b0_1690@@QAEXIE@Z  00b01b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b09340@cBigList@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@MPAUSPVec@@_N0@Z  00b09340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

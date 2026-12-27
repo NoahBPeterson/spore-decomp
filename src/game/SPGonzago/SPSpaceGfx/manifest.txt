@@ -14,9 +14,11 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?SetEffectTransform@cSPSpaceGfx@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  01036d30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?DoNukeSubtree@ColonyMap@@QAEXPAURBNode@@@Z  01036fc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ??1cSPSpaceGfx@@UAE@XZ  01037030  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?ShutdownForGame@cSPSpaceGfx@@QAEXXZ  010372b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?AllianceGraphCreate@cSPSpaceGfx@@QAEXXZ  01037700  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  _AllianceGraphUpdate  01037760  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  @FUN_010377f0@12  010377f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?SolarContextFinishActivate@cSPSimulatorSpaceGame@@QAEXMD@Z  01036c20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_01036af0@@YAXXZ  01036af0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  _FUN_01036e20  01036e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?sCalcTiltAlpha@SP@@YAMXZ  01036610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

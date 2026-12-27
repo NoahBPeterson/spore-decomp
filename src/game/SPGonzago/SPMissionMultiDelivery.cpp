@@ -1512,11 +1512,20 @@ __declspec(noinline) bool cSPMissionMultiDelivery_00c570e0::IsInBuyerPlanetList(
 namespace SP {
 tPickupInfo* cSPMissionMultiDelivery_s00c5_62b0::GetItemInfoForPlanet(void* pPlanet)
 {
-    for (int32_t i = 0; i < GetNumBuyerItems(); ++i) {
-        if (mpBuyerItems[i].mpPlanet.mpObject == pPlanet)
-            return &mpBuyerItems[i];
+    int t1009 = ((*(int*)&mpBuyerItemsEnd) - (int)mpBuyerItems) / 20;
+    int t1011 = 0;
+    if (t1009 > 0) {
+        int t1013 = *(int*)&mpBuyerItems;
+        int t1015 = *(int*)&mpBuyerItems;
+        do {
+            if (*(int*)t1015 == (int)pPlanet) {
+                return (tPickupInfo*)(t1013 + ((t1011 + (t1011 * 4)) * 4));
+            }
+            t1011 = t1011 + 1;
+            t1015 = t1015 + 20;
+        } while (t1011 < t1009);
     }
-    return 0;
+    return (tPickupInfo*)0;
 }
 }  // namespace SP
 
@@ -1534,22 +1543,42 @@ bool cSPMissionMultiDelivery_s00c5_62b0::IsItemPickedUpInPlanet()
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vr_s00c571d0 { __forceinline int d4_s00c571d0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00c571d0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00c571d0
 namespace SP {
 bool cSPMissionMultiDelivery_s00c5_62b0::DeliverItemsToBuyer(void* pPlanet, int32_t count, int32_t* pDelivered)
 {
-    int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
-    for (int32_t i = 0; i < numItems; ++i) {
-        tItemInfo* pItem = &mpRunnerItems[i];
-        if ((void*)pItem->mpPlanet.mpObject == pPlanet) {
-            int32_t remaining = pItem->mRequested - pItem->mDelivered;
-            int32_t carried = min_ref(remaining, count);
-            pItem->mDelivered += carried;
-            if (pDelivered)
-                *pDelivered = carried;
-            if (pItem->mDelivered >= pItem->mRequested)
-                return true;
-        }
+    int t1022;
+    int t1011 = (((il2c_vr_s00c571d0*)((char*)this + 500))->d4_s00c571d0()) / 12;
+    int t1013 = 0;
+    if (t1011 > 0) {
+        int t1015 = 0;
+        do {
+            int t1018 = t1015 + *(int*)&mpRunnerItems;
+            if (*(int*)((char*)t1015 + *(int*)&mpRunnerItems) == (int)pPlanet) {
+                int t1021 = *(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 4) - *(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 8);
+                _ReadWriteBarrier();
+                int v_l4 = t1021;
+                if (count < t1021) {
+                    t1022 = (int)&count;
+                } else {
+                    t1022 = (int)&v_l4;
+                }
+                int t1023 = *(int*)(char*)t1022;
+                int t1024 = (int)pDelivered;
+                *(int*)((char*)t1018 + 8) += t1023;
+                if (t1024 != 0) {
+                    *(int*)(char*)t1024 = t1023;
+                }
+                if (*(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 8) >= *(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 4)) {
+                    return true;
+                }
+            }
+            t1013 = t1013 + 1;
+            t1015 = t1015 + 12;
+        } while (t1013 < t1011);
     }
     return false;
 }
@@ -2623,98 +2652,6 @@ void cSPMissionMultiDelivery_s00c5_8920::Cleanup()
     ((::cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
-// @ 0x00c59240
-bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCount)
-{
-    u32 target = minCount + SP::sMathRandom.RandomUint32Uniform(maxCount - minCount);
-    cStarRecord* targetStar = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
-    cPlanet_s00c5_8920* home = (cPlanet_s00c5_8920*)GetPlayerHomePlanet();
-
-    cRefVector records;
-    records.mpBegin = 0;
-    records.mpEnd = 0;
-    records.mpCap = 0;
-
-    f32 minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
-    f32 maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
-    u32 numJumps = ((::H_00c45c20*)this)->f();
-
-    mItemVec.erase(mItemVec.mpBegin, mItemVec.mpEnd);
-
-    tStarSearchCriteria criteria;
-    criteria.mMiscFilters = 0;
-    criteria.mMinRange = 0.0f;
-    criteria.mMaxRange = 0.0f;
-    criteria.mMaxTravel = 0.0f;
-    criteria.mNumJumps = 0;
-    if (0.0f <= minRange)
-        criteria.mMinRange = minRange;
-    if (0.0f < maxRange)
-        criteria.mMaxRange = maxRange;
-    criteria.mAcceptableStarTypes = 0x1ff1;
-    criteria.mAcceptableSolarTech = 0x3e;
-    criteria.mMaxTravel = GetUFOSimulator_s00c5_8920()->GetMaxTravelDistance();
-    criteria.mNumJumps = numJumps;
-
-    ((::cStarManager*)SP::StarManager())->GetStarRecords(targetStar->GetPosition(), criteria, records);
-
-    i32 count = (i32)((u8*)records.mpEnd - (u8*)records.mpBegin) / 4;
-    i32 index = (i32)SP::sMathRandom.RandomUint32Uniform(count);
-
-    for (i32 tries = 0; tries < count; ++tries) {
-        cStarRecord* record = records.mpBegin[index];
-        if (((::cStarRecord_s00bb_9af0*)record)->TestFlag(1))
-            goto advance;
-        if (record == targetStar)
-            goto advance;
-
-        ((::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery(record, 0);
-        {
-            cPlanetVector* planets = record->GetPlanets();
-            if (planets->mpBegin == planets->mpEnd)
-                goto advance;
-            cPlanet_s00c5_8920* planet = planets->mpBegin[0];
-            if (planet == home)
-                goto advance;
-            if (((1 << (planet->mField28 & 0x1f)) & 0x3c) == 0)
-                goto advance;
-            if (((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0() != 0)
-                goto advance;
-
-            void* activated = 0;
-            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)planet, (n00bb59b0::cPlanet**)&activated);
-            if (!((SP::cSPMissionMultiDelivery_00c570e0*)this)->IsInBuyerPlanetList(activated)) {
-                tItemInfo_s00c5_8920 item;
-                mItemVec.Add(item.FUN_00c57a80(activated, 0, gDeliveryItemDefaultPosition));
-                if (item.mpObject)
-                    item.mpObject->Release();
-                if (mItemVec.size() >= (i32)target) {
-                    if (activated)
-                        ((IRefCounted_s00c5_8920*)activated)->Release();
-                    break;
-                }
-            }
-            if (activated)
-                ((IRefCounted_s00c5_8920*)activated)->Release();
-        }
-advance:
-        index = (index + 1) % count;
-    }
-
-    bool complete = mItemVec.size() >= (i32)numJumps;
-
-    for (cStarRecord** p = records.mpBegin; p < records.mpEnd; ++p) {
-        cStarRecord* record = *p;
-        if (record != 0)
-            record->Release();
-    }
-    if (SpIsOwned(records.mpBegin))
-        ::operator delete[](records.mpBegin);
-
-    return complete;
-}
-
-// ---- helpers for 0x00c59540 ----
 #include <new>
 namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080
 namespace n00bb4100 { namespace SP { struct cSPGameDataUFO_s00bb4100; struct cStarManager { void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100*, int); }; } }   // 0x00bb4af0
@@ -2836,6 +2773,99 @@ struct Buyers {
 };
 }
 
+namespace BuyerSearch {
+// A set of tech levels, eastl::bitset<32> with its bit reference.
+struct TechSet {
+    u32 mWord;
+    struct reference {
+        u32* mpBitWord;
+        u32  mnBitIndex;
+        __forceinline reference(const TechSet& set, u32 index)
+        {
+            mpBitWord = &const_cast<TechSet&>(set).mWord;
+            mnBitIndex = index & 0x1f;
+        }
+        __forceinline operator bool() const { return (*mpBitWord & (1u << (mnBitIndex & 0x1f))) != 0; }
+    };
+    __forceinline explicit TechSet(u32 bits) : mWord(bits) {}
+    __forceinline reference operator[](u32 index) const { return reference(*this, index); }
+};
+struct Position {
+    f32 x, y, z;
+    __forceinline Position(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Item {                                                     // SP::tItemInfo
+    Planet* mpPlanet;
+    Vec3    mPosition;
+    bool    mFlag;
+
+    __forceinline Item() {}                                       // its constructor 0x00c57a80 is called by name
+    __forceinline ~Item() { if (mpPlanet) mpPlanet->Release(); }
+};
+typedef SP::tItemInfo_s00c5_7570* (SP::tItemInfo_s00c5_7570::*ItemConstructor)(SP::cMissionTarget*, bool, Position);
+struct Items {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    __forceinline u32 size() const { return (u32)(mpEnd - mpBegin); }
+};
+}
+
+// @ 0x00c59240
+// Picks the planets that hold the items to fetch: planets of other stars in range, at a random place in the list.
+bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCount)
+{
+    using namespace BuyerSearch;
+    const u32 wanted = SP::sMathRandom.RandomUint32Uniform(maxCount - minCount) + minCount;
+    cStarRecord* const star = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
+    void* const home = GetPlayerHomePlanet();
+    Records records;
+    const f32 minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
+    const f32 maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
+    const u32 jumps = ((::H_00c45c20*)this)->f();
+    const Items& items = *(const Items*)&mItemVec;
+    mItemVec.erase(mItemVec.mpBegin, mItemVec.mpEnd);
+
+    Criteria criteria;
+    if (minRange >= 0.0f)
+        criteria.mMinRange = minRange;
+    if (maxRange > 0.0f)
+        criteria.mMaxRange = maxRange;
+    criteria.mStarTypes = 0x1ff1;
+    criteria.mSolarTech = 0x3e;
+    criteria.mMaxTravel = GetUFOSimulator_s00c5_8920()->GetMaxTravelDistance();
+    criteria.mNumJumps = jumps;
+    ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&star->GetPosition(), &criteria, (n00bb0ca0::EAVec*)&records);
+
+    const TechSet techLevels(0x3c);
+    const i32 count = records.size();
+    i32 index = SP::sMathRandom.RandomUint32Uniform(count);
+    for (i32 tries = 0; tries < count; tries++, index = (index + 1) % count) {
+        cStarRecord* const record = (cStarRecord*)records.mpBegin[index];
+        if (!((::cStarRecord_s00bb_9af0*)record)->TestFlag(1) && star != record) {
+            ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)record, 0);
+            const cPlanetVector& planets = *record->GetPlanets();
+            if (planets.mpBegin != planets.mpEnd) {
+                cPlanet_s00c5_8920* const planet = planets.mpBegin[0];
+                if (planet != home && techLevels[planet->mField28] && ((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0() == 0) {
+                    PlanetRef found;
+                    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)planet, (n00bb59b0::cPlanet**)&found.mpObject);
+                    if (!((SP::cSPMissionMultiDelivery_s00c5_62b0*)this)->IsInBuyerPlanetList(found.mpObject)) {
+                        {
+                            Item item;
+                            mItemVec.Add((tItemInfo_s00c5_8920*)(((SP::tItemInfo_s00c5_7570*)&item)->*(ItemConstructor)&SP::tItemInfo_s00c5_7570::FUN_00c57a80)(
+                                (SP::cMissionTarget*)found.mpObject, false, gDeliveryItemDefaultPosition));
+                        }
+                        if (items.size() >= wanted)
+                            break;
+                    }
+                }
+            }
+        }
+    }
+    return items.size() >= minCount;
+}
+
 // @ 0x00c59540
 // Picks the planets that buy what the mission delivers, those with a colony of an ally first.
 u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
@@ -2944,8 +2974,9 @@ bool cSPMissionMultiDelivery_s00c5_8920::ShowStarMapDestinationIndicator(bool fe
 {
     if (!((SP::cSPMission*)this)->IsTutorialMission())
         return false;
-    cStarRecord* const home = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
-    if (home == 0)
+    struct Route { cStarRecord* home; cVisualHandle handle; } route;
+    route.home = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
+    if (route.home == 0)
         return false;
 
     cHandleVector& handles = *(cHandleVector*)&mpHandleVecBegin;
@@ -2957,21 +2988,24 @@ bool cSPMissionMultiDelivery_s00c5_8920::ShowStarMapDestinationIndicator(bool fe
     }
     handles.erase(handles.mpBegin, handles.mpEnd);
 
-    const i32 buyerCount = (i32)(mBuyerVec.mpEnd - mBuyerVec.mpBegin);
+    const cBuyerVector& buyers = mBuyerVec;
+    const tBuyerInfo_s00c5_8920* const firstBuyer = buyers.mpBegin;
+    const tBuyerInfo_s00c5_8920* const lastBuyer = buyers.mpEnd;
+    const i32 buyerCount = (i32)(lastBuyer - firstBuyer);
     for (i32 i = 0; i < buyerCount; ++i) {
-        cVisualHandle handle;
         if (!fetched) {
-            handle = CreateStarMapDestinationIndicator(home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mBuyerVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0xc5c19b3b);
-            handles.push_back(handle);
+            route.handle = CreateStarMapDestinationIndicator(route.home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)buyers.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0xc5c19b3b);
+            handles.push_back(route.handle);
         } else {
-            handle = CreateStarMapDestinationIndicator((cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mBuyerVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), home, 0xc5c19b3b);
-            handles.push_back(handle);
+            ::cBioElemSort* const buyer = (::cBioElemSort*)((cPlanet_s00c5_8920*)buyers.mpBegin[i].mpObject)->mpModel;
+            route.handle = CreateStarMapDestinationIndicator((cStarRecord*)buyer->SortBanners(), route.home, 0xc5c19b3b);
+            handles.push_back(route.handle);
         }
     }
     if (!fetched) {
         const i32 itemCount = (i32)(mItemVec.mpEnd - mItemVec.mpBegin);
         for (i32 i = 0; i < itemCount; ++i)
-            handles.push_back(CreateStarMapDestinationIndicator(home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0x49ca7b6));
+            handles.push_back(CreateStarMapDestinationIndicator(route.home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0x49ca7b6));
     }
     return true;
 }

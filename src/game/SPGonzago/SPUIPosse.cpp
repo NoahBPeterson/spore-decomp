@@ -496,6 +496,7 @@ struct cSPUIPosse {
     cSPUIPosse* PosseCtor();                                // 0x00e25710
     void ToggleSelectedButton(bool flag);                   // 0x00e26a90
     void UpdateCaption();                                   // 0x00e26680
+    bool AddItem(struct PosseItemWindow* pItem);            // 0x00e282d0
     void SetCaptionIcon(void* pImage);                      // 0x00e21880
     void SetItemIcon(void* pImage);                         // 0x00e218b0
     void SetPosseMemberCount(float fCount);                 // 0x00e218e0
@@ -874,28 +875,95 @@ struct cControlValue {                 // value half of the map's pair<>
     uint8_t  setDistress;              // +0x09
     char     _p0a[2];
     uint32_t updateTick;               // +0x0c
+
+    cControlValue() : updateTick(0) {}
 };
-struct S97140 {  // defined in SPGonzago/_at_00b90000.cpp
-    int fn(unsigned int*, unsigned int*);  // 0x00b97140
+struct cControlValueEntry {            // eastl::pair<uint32_t, cControlValue>
+    uint32_t      first;               // +0x00
+    cControlValue second;              // +0x04
+
+    cControlValueEntry(const uint32_t& key, const cControlValue& value) : first(key), second(value) {}
 };
+struct cControlValueLess {             // the map's comparator, an empty object passed by value
+    bool operator()(const uint32_t& a, const uint32_t& b) const { return a < b; }
+};
+// eastl::vector_map<uint32_t, cControlValue>
 struct ControlValueMap {
-    __forceinline void* Insert(void* pHint, uint32_t* pKey)   // 0x00b97140
+    typedef cControlValueEntry  value_type;
+    typedef cControlValueEntry* iterator;
+
+    iterator          mpBegin;         // +0x00
+    iterator          mpEnd;           // +0x04
+    iterator          mpCapacity;      // +0x08
+    uint32_t          mAllocator[2];   // +0x0c
+    cControlValueLess mCompare;        // +0x14
+
+    void     DoInsertValue(iterator position, const value_type& value);  // 0x00b96710
+    iterator insert(iterator position, const value_type& value);         // 0x00b97140
+
+    __forceinline iterator FindOrInsert(const uint32_t& key, const value_type& value)
     {
-        return (void*)((S97140*)this)->fn((unsigned int*)pHint, pKey);
+        typedef iterator (__cdecl* LowerBoundFn)(iterator, iterator, const value_type&, cControlValueLess);
+        const iterator last = mpEnd;
+        const iterator itLB = ((LowerBoundFn)&FUN_00e23ee0)(mpBegin, last, value, mCompare);
+        if (itLB == last || mCompare(key, itLB->first))
+            return insert(itLB, value);
+        return itLB;
     }
-    void*   mpBegin;                   // +0x00
-    void*   mpEnd;                     // +0x04
-    void*   mpCapacity;                // +0x08
-    char    _p0c[0x14 - 0x0c];
-    uint8_t mPoolTag;                  // +0x14
+    __forceinline cControlValue& operator[](const uint32_t& key)
+    {
+        const value_type value(key, cControlValue());
+        return FindOrInsert(key, value)->second;
+    }
 };
+// The bodies of the two vector functions below are visible here, as they were to retail's compiler: they only read the
+// value, so a caller's local value stays private to the caller and shares its stack slot with later locals.
+// 0x00b96710 eastl::vector<value_type>::DoInsertValue
+inline __declspec(noinline) void ControlValueMap::DoInsertValue(iterator position, const value_type& value)
+{
+    if (mpEnd != mpCapacity) {
+        const value_type* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        *mpEnd = mpEnd[-1];
+        for (iterator it = mpEnd - 1; it != position; --it)
+            *it = it[-1];
+        *position = *pValue;
+        ++mpEnd;
+        return;
+    }
+
+    const uint32_t count = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t capacity = count != 0 ? count * 2 : 1;
+    const iterator pNew = (iterator)operator new[](capacity * sizeof(value_type));
+    iterator dest = pNew;
+    for (iterator it = mpBegin; it != position; ++it)
+        *dest++ = *it;
+    *dest++ = value;
+    for (iterator it = position; it != mpEnd; ++it)
+        *dest++ = *it;
+    operator delete[](mpBegin);
+    mpBegin = pNew;
+    mpEnd = dest;
+    mpCapacity = pNew + capacity;
+}
+// 0x00b97140 eastl::vector<value_type>::insert
+inline __declspec(noinline) ControlValueMap::iterator ControlValueMap::insert(iterator position, const value_type& value)
+{
+    const ptrdiff_t n = position - mpBegin;
+    if (mpEnd == mpCapacity || position != mpEnd)
+        DoInsertValue(position, value);
+    else
+        *mpEnd++ = value;
+    return mpBegin + n;
+}
 struct cSPUIPosseItem_s00e2_6680 {
     char            _p000[0x0ac];
     int32_t         mDistress[3];      // +0x0ac
     char            _p0b8[0x124 - 0x0b8];
     ControlValueMap mControlValues;    // +0x124
 
-    uint8_t SetControlValue(uint32_t id, float value, uint32_t percentage, uint32_t setDistress);  // 0x00e27230
+    uint8_t SetControlValue(uint32_t id, float value, bool percentage, bool setDistress);  // 0x00e27230
 };
 // ---- items of slice s00e26680 end
 
@@ -1012,7 +1080,7 @@ public:
     void FUN_00e28230();                                           // 0x00e28230
     __forceinline u8 SetControlValue(u32 id, float value, u32 a, u32 b)
     {
-        return ((cSPUIPosseItem_s00e2_6680*)this)->SetControlValue(id, value, a, b);
+        return ((cSPUIPosseItem_s00e2_6680*)this)->SetControlValue(id, value, *(const bool*)&a, *(const bool*)&b);
     }
     void update_control_value(u32 id);                             // 0x00e25fa0
     void motive_bars_and_background_reposition(u32 a);             // 0x00e21f30
@@ -1448,22 +1516,37 @@ void __stdcall FUN_00e21620(u32* out)
   out[0] = 0;
   out[1] = 1;
 }
+bool SPUIFrameCallbackA(void *);
+namespace EA { namespace UTFWin { namespace Color { unsigned int Lerp(unsigned int, unsigned int, float); } } }
+namespace SPUIHelpers { float GetElapsedSeconds(); }
+void * FUN_00e23900(void *, void *, void *);
+void * FUN_00e23950(void *, void *, void *);
+void * FUN_00e24370(void *, void *, void *);
 
+struct il2c_gm0_s00e21640 { void m(unsigned int); };
+typedef void (il2c_gm0_s00e21640::*il2c_gp0_s00e21640)(unsigned int);
+struct il2c_gm1_s00e21640 { void m(unsigned int); };
+typedef void (il2c_gm1_s00e21640::*il2c_gp1_s00e21640)(unsigned int);
 // @ 0x00e21640
 bool __fastcall cSPUIPosseItem_blink_for_a_motive(cSPUIPosseItem2* self, s32, void* window, int idx, float t)
 {
-  if (self->mDistress[idx - 1] == 2 /* kDistressHigh */) {
-    float scale = (self->mBlinkerScaleTo - self->mBlinkerScaleFrom) * t + self->mBlinkerScaleFrom;
-    u32 color = EA::UTFWin::Color::Lerp(self->mBlinkerColorFrom, self->mBlinkerColorTo, t);
-    ((void(__thiscall*)(void*, u32))(*(void***)window)[0x5c / 4])(window, color);
-    SetWindowScale_00808210(window, scale);
-    return true;
-  }
-  if (0.1f > t) {
-    ((void(__thiscall*)(void*, u32))(*(void***)window)[0x5c / 4])(window, 0xffffffff);
-    SetWindowScale_00808210(window, 1.0f);
-  }
-  return 0.1f <= t;
+    float t1001 = self->mBlinkerScaleFrom;
+    float v_l4 = (float)((((self->mBlinkerScaleTo) - t1001) * (float)t) + t1001);
+    bool t1010 = true;
+    if (*(int*)((char*)self + (int)idx*4 + 168) == 2) {
+        int t1015 = *(int*)(char*)window;
+        int t1016 = (int)EA::UTFWin::Color::Lerp((unsigned int)(self->mBlinkerColorFrom), (unsigned int)(self->mBlinkerColorTo), (float)((float)t));
+        int t1020 = (int)window;
+        (((il2c_gm0_s00e21640*)(t1020))->*(*(il2c_gp0_s00e21640*)&(*(int*)((char*)t1015 + 92))))((unsigned int)(t1016));
+        SetWindowScale_00808210((void*)window, (float)v_l4);
+        return t1010;
+    }
+    if ((float)(0.1f) > (float)t) {
+        t1010 = false;
+        (((il2c_gm1_s00e21640*)window)->*(*(il2c_gp1_s00e21640*)&(*(int*)((char*)*(int*)(char*)window + 92))))((unsigned int)((-1)));
+        SetWindowScale_00808210((void*)window, (float)((float)1));
+    }
+    return t1010;
 }
 
 // @ 0x00e21700
@@ -2737,38 +2820,57 @@ __declspec(noinline) void* __cdecl FUN_00e23950(void* first, void* last, void* o
   return out;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_gm0_s00e239a0 { void m(); };
+typedef void (il2c_gm0_s00e239a0::*il2c_gp0_s00e239a0)();
+struct il2c_vc1_s00e239a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual int s45();
+};
 // @ 0x00e239a0
 void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
 {
-  (void)dummy;
-  ((TFv)(*(void***)self)[0xd8 / 4])(self);
-  *(s32*)((char*)self + 0xa8 + (idx - 1) * 4) = level;
-  s32 distress0 = *(s32*)((char*)self + 0xa8);
-  u8 flag = ((TFb)(*(void***)self)[0xb4 / 4])(self);
-  u8 b3 = (u8)(distress0 == 2);
-  if (flag) {
-    ((cSPUIPosseItem_s00e2_1880*)self)->SetBlinkerMotive(1, (u8)(*(s32*)((char*)self + 0xa8) == 2));
-  }
-  u8 b4 = b3;
-  if (!b3 && *(s32*)((char*)self + 0xa8) != 2) b4 = 0;
-  ((cSPUIPosseItem_s00e2_1880*)self)->SetBlinkerMotive(0, (u8)(*(s32*)((char*)self + 0xa8) == 2));
-  if (!b4) return;
-  if (*(float*)((char*)self + 0xd0) == *(float*)0x1485378) {
-    *(float*)((char*)self + 0xc8) = *(float*)0x13eb95c;
-    *(float*)((char*)self + 0xd0) = SPUIHelpers::GetElapsedSeconds();
-  }
-  s32 st = *(s32*)((char*)self + 0x94);
-  if (st == 1 || st == 2) {
-    *(float*)((char*)self + 0xc0) = *(float*)0x1485544;
-    *(float*)((char*)self + 0xc4) = *(float*)0x1485720;
-    *(s32*)((char*)self + 0xb8) = 0x60ff0000;
-    *(s32*)((char*)self + 0xbc) = (s32)0xd0ff0000;
-  } else {
-    *(float*)((char*)self + 0xc0) = *(float*)0x1485720;
-    *(s32*)((char*)self + 0xb8) = -1;
-    *(s32*)((char*)self + 0xbc) = 0xffff3f00;
-    *(float*)((char*)self + 0xc4) = *(float*)0x13ec4b4;
-  }
+    int t1003 = (int)self;
+    (((il2c_gm0_s00e239a0*)self)->*(*(il2c_gp0_s00e239a0*)&(*(int*)((char*)*(int*)t1003 + 216))))();
+    *(int*)((char*)t1003 + (int)idx*4 + 168) = (int)level;
+    unsigned char t1016 = (unsigned char)((int)(*(int*)((char*)t1003 + 172)) == 2);
+    if ((unsigned char)((int)((il2c_vc1_s00e239a0*)t1003)->s45()) != (unsigned char)0) {
+        ((cSPUIPosseItem_s00e2_1880*)t1003)->SetBlinkerMotive(1, (char)((unsigned char)(unsigned char)((int)(*(int*)((char*)t1003 + 172)) == 2)));
+    }
+    if (t1016 != 0 || *(int*)((char*)t1003 + 168) == 2) {
+        t1016 = 1;
+    }
+    _ReadWriteBarrier();
+    ((cSPUIPosseItem_s00e2_1880*)t1003)->SetBlinkerMotive(0, (char)((unsigned char)(unsigned char)((int)(*(int*)((char*)t1003 + 168)) == 2)));
+    if (t1016 != 0) {
+        if (!(*(float*)((char*)t1003 + 208) != (float)(0.0f))) {
+            *(float*)((char*)t1003 + 200) = (float)(float)(3.0f);
+            *(float*)((char*)t1003 + 208) = (float)(float)SPUIHelpers::GetElapsedSeconds();
+        }
+        int t1038 = *(int*)((char*)t1003 + 148);
+        if (t1038 != 1) {
+            if (t1038 != 2) {
+                *(float*)((char*)t1003 + 192) = (float)(float)(1.0f);
+                *(int*)((char*)t1003 + 184) = (int)((-1));
+                *(int*)((char*)t1003 + 188) = (int)((-49408));
+                *(float*)((char*)t1003 + 196) = (float)(float)(0.9f);
+                return;
+            }
+        }
+        *(float*)((char*)t1003 + 192) = (float)(float)(0.75f);
+        *(int*)((char*)t1003 + 184) = 1627324416;
+        *(int*)((char*)t1003 + 188) = (int)((-788594688));
+        *(float*)((char*)t1003 + 196) = (float)(float)(1.0f);
+    }
 }
 
 // @ 0x00e23ae0
@@ -3116,31 +3218,51 @@ __declspec(noinline) void* __cdecl FUN_00e24310(void** out, RefPairIter_e24310 f
   return out;
 }
 
+struct il2c_vc0_s00e24370 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e24370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e24370 {
+    virtual void s0();
+};
+struct il2c_vc3_s00e24370 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00e24370
 __declspec(noinline) void* __cdecl FUN_00e24370(void* first, void* last, void* out)
 {
-  if (last == first) return out;
-  do {
-    void* src = (char*)last - 8;
-    void* dst = (char*)out - 8;
-    last = src;
-    out = dst;
-    Ref ns0 = *(Ref*)src;
-    Ref os0 = *(Ref*)dst;
-    if (ns0 != os0) {
-      if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-      *(Ref*)dst = ns0;
-      if (os0) ((TFv)(*(void***)os0)[1])(os0);
+    int t1034;
+    if ((*(int*)&last) != (int)first) {
+        do {
+            (*(int*)&last) = (int)((*(int*)&last) - 8);
+            int t1006 = *(int*)((char*)((*(int*)&last)));
+            (*(int*)&out) = (int)((*(int*)&out) - 8);
+            int t1007 = *(int*)((char*)((*(int*)&out)));
+            if (t1006 != t1007) {
+                if (t1006 != 0) {
+                    ((il2c_vc0_s00e24370*)t1006)->s0();
+                }
+                *(int*)((char*)((*(int*)&out))) = t1006;
+                if (t1007 != 0) {
+                    ((il2c_vc1_s00e24370*)t1007)->s1();
+                }
+            }
+            int t1020 = *(int*)((char*)((*(int*)&last)) + 4);
+            int t1021 = *(int*)((char*)((*(int*)&out)) + 4);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    ((il2c_vc2_s00e24370*)t1020)->s0();
+                }
+                *(int*)((char*)((*(int*)&out)) + 4) = t1020;
+                if (t1021 != 0) {
+                    ((il2c_vc3_s00e24370*)t1021)->s1();
+                }
+            }
+        } while ((*(int*)&last) != (int)first);
     }
-    Ref ns1 = *(Ref*)((char*)src + 4);
-    Ref os1 = *(Ref*)((char*)dst + 4);
-    if (ns1 != os1) {
-      if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-      *(Ref*)((char*)dst + 4) = ns1;
-      if (os1) ((TFv)(*(void***)os1)[1])(os1);
-    }
-  } while (last != first);
-  return out;
+    return (void*)((int)((*(int*)&out)));
 }
 
 // heap element: a pair of intrusive pointers, compared through a function pointer taking element pointers
@@ -4340,51 +4462,78 @@ void cSPUIPosse::UpdateCaption()
     }
 }
 
+struct cTribeModeStrategyObject {
+    virtual void v000();
+    virtual void v004();
+    virtual void v008();
+    virtual void v00c();
+    virtual void v010();
+    virtual void v014();
+    virtual void v018();
+    virtual void v01c();
+    virtual void v020();
+    virtual void v024();
+    virtual void v028();
+    virtual void v02c();
+    virtual void v030();
+    virtual void v034();
+    virtual void v038();
+    virtual void v03c();
+    virtual void v040();
+    virtual void v044();
+    virtual void v048();
+    virtual void v04c();
+    virtual void v050();
+    virtual void v054();
+    virtual void v058();
+    virtual void v05c();
+    virtual void v060();
+    virtual void v064();
+    virtual void v068();
+    virtual cTribeDisplayStrategy* GetDisplayStrategy();                                  // +0x6c
+};
+
+static __forceinline cTribeModeStrategyObject* TribeStrategy() { return (cTribeModeStrategyObject*)TribeModeStrategy(); }
+static __forceinline int ItemCount(const cVec8& items) { return items.mpEnd - items.mpBegin; }
+
+// Shows the "select all" button as pressed or not; the caption is refreshed only when that changes.
+static __forceinline void SetAllSelected(cSPUIPosse* p, IWindow* pButton, char bAll)
+{
+    if (bAll) {
+        if (!(pButton->GetFlags() & 4)) {
+            pButton->v028(4, true);
+            p->UpdateCaption();
+        }
+    } else if (pButton->GetFlags() & 4) {
+        pButton->v028(4, false);
+        p->UpdateCaption();
+    }
+}
+
 // @ 0x00e26a90
 void cSPUIPosse::ToggleSelectedButton(bool flag)
 {
-    if (flag && SP::GetCurrentGameMode() == SP::kTribeMode) {
-        void* s = TribeModeStrategy();
-        if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
-            void* s2 = TribeModeStrategy();
-            void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
-            ((void(__thiscall*)(void*)) FUN_00cca0a0)(r);
-            return;
-        }
+    if (flag && SP::GetCurrentGameMode() == SP::kTribeMode && TribeStrategy()->GetDisplayStrategy()) {
+        TribeStrategy()->GetDisplayStrategy()->FUN_00cca0a0();
+        return;
     }
 
-    void* w = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x03dae412, 1));
-    if (w == 0)
+    IWindow* pWindow = (IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x03dae412, true);
+    if (!pWindow)
+        return;
+    IWindow* pButton = (IWindow*)pWindow->Cast(0x8ed27e7a);
+    if (!pButton)
         return;
 
-    void* b = (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w)[0xc / 4])(w, 0x8ed27e7a);
-    if (b == 0)
-        return;
-
-    char cond = 0;
+    char bAll = 0;
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        void* s = TribeModeStrategy();
-        if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
-            void* s2 = TribeModeStrategy();
-            void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
-            cond = ((char(__thiscall*)(void*)) FUN_00cca090)(r);
-        }
+        if (TribeStrategy()->GetDisplayStrategy())
+            bAll = TribeStrategy()->GetDisplayStrategy()->FUN_00cca090();
     } else {
-        uint32_t n = (uint32_t)(mpItemsA8 - mpItemsA4);
-        cond = (char)((uint32_t)((cSPUIPosse*)this)->GetAudioCount() == n);
+        const int nItems = ItemCount(*(const cVec8*)&mpItemsA4);
+        bAll = GetAudioCount() == nItems;
     }
-
-    if (cond) {
-        if (((unsigned char(__thiscall*)(void*)) (*(void***)b)[0x20 / 4])(b) & 4)
-            return;
-        ((void(__thiscall*)(void*, int, int)) (*(void***)b)[0x28 / 4])(b, 4, 1);
-    } else {
-        if (!(((unsigned char(__thiscall*)(void*)) (*(void***)b)[0x20 / 4])(b) & 4))
-            return;
-        ((void(__thiscall*)(void*, int, int)) (*(void***)b)[0x28 / 4])(b, 4, 0);
-    }
-
-    UpdateCaption();
+    SetAllSelected(this, pButton, bAll);
 }
 
 // @ 0x00e26ba0
@@ -4425,8 +4574,9 @@ __declspec(noinline) void EaVec8::insert(EaPair* pos, const EaPair* value)
 {
     EaPair* end = (EaPair*)mpEnd;
     if (end != (EaPair*)mpCapacity) {
-        if (pos <= value && value < end)
-            value = value + 1;
+        const EaPair* pValue = value;
+        if (pos <= pValue && pValue < end)
+            ++pValue;
 
         if (end != 0) {
             void* a = end[-1].mFirst;
@@ -4440,7 +4590,7 @@ __declspec(noinline) void EaVec8::insert(EaPair* pos, const EaPair* value)
         }
 
         FUN_00e24370(pos, (char*)end - 8, end);
-        *(PosseItemRefPair*)pos = *(const PosseItemRefPair*)value;
+        *(PosseItemRefPair*)pos = *(const PosseItemRefPair*)pValue;
         mpEnd = (char*)mpEnd + 8;
         return;
     }
@@ -4666,34 +4816,22 @@ void EaVec8::insertRange(EaPair* first, EaPair* last, void* extra)
     (void)extra;
 }
 
-// @ 0x00e27230
-__declspec(noinline) uint8_t cSPUIPosseItem_s00e2_6680::SetControlValue(uint32_t id, float value, uint32_t a, uint32_t b)
+static __forceinline double ClampUpdateTicks(double value, double low, double high)
 {
-    const bool percentage = *(const bool*)&a;
-    const bool setDistress = *(const bool*)&b;
-    uint32_t key = id;
-    void*    end = mControlValues.mpEnd;
+    return value >= high ? high : (low > value ? low : value);
+}
 
-    void* it = ((void* (__cdecl*)(void*, void*, void*, int))&FUN_00e23ee0)(mControlValues.mpBegin, end, &key, mControlValues.mPoolTag);
-    if (it == end || id < *(uint32_t*)it)
-        it = mControlValues.Insert(it, &key);
+// @ 0x00e27230
+uint8_t cSPUIPosseItem_s00e2_6680::SetControlValue(uint32_t id, float value, bool percentage, bool setDistress)
+{
+    cControlValue& entry = mControlValues[id];
+    entry.value       = value;
+    entry.percentage  = percentage;
+    entry.setDistress = setDistress;
 
-    cControlValue* cv = (cControlValue*)((char*)it + 4);
-    cv->value       = value;
-    cv->percentage  = percentage ? 1 : 0;
-    cv->setDistress = setDistress ? 1 : 0;
-
-    if (cv->updateTick == 0) {
-        double r  = ((EA::Random::RandomLinearCongruential*)&g_randRng)->RandomDoubleUniform();
-        double t  = r * g_randMul + 1.0;
-        double mx = g_randMax;
-        if (mx <= t)
-            r = mx;
-        else if (1.0 <= t)
-            r = t;
-        else
-            r = 1.0;
-        cv->updateTick = (uint32_t)(mDistress[2] + (int)(float)r);
+    if (entry.updateTick == 0) {
+        const double ticks = ((EA::Random::RandomLinearCongruential*)&g_randRng)->RandomDoubleUniform() * g_randMul + 1.0;
+        entry.updateTick = mDistress[2] + (uint32_t)X87RoundToInt64((float)ClampUpdateTicks(ticks, 1.0, g_randMax));
     }
 
     return 1;
@@ -5147,6 +5285,93 @@ u8 cSPUIPosseItemPlot::init(cSPUIPosse_s00e2_7310* posse)
         return 1;
     }
     return 0;
+}
+
+// An item window as AddItem uses it.
+struct PosseItemWindow : cSPUIPosseItem_s00e24ba0 {
+  virtual void v008();
+  virtual void v00c();
+  virtual void v010();
+  virtual void v014();
+  virtual void v018();
+  virtual void v01c();
+  virtual void v020();
+  virtual void v024();
+  virtual void v028();
+  virtual void v02c();
+  virtual void v030();
+  virtual void v034();
+  virtual void v038();
+  virtual void v03c();
+  virtual void v040();
+  virtual void v044();
+  virtual void v048();
+  virtual void v04c();
+  virtual void v050();
+  virtual void v054();
+  virtual void v058();
+  virtual void v05c();
+  virtual void v060();
+  virtual void v064();
+  virtual void v068();
+  virtual void v06c();
+  virtual void v070();
+  virtual void v074();
+  virtual void v078();
+  virtual void v07c();
+  virtual void v080();
+  virtual void v084();
+  virtual void v088();
+  virtual void v08c();
+  virtual void v090();
+  virtual void v094();
+  virtual void v098();
+  virtual void v09c();
+  virtual void v0a0();
+  virtual void v0a4();
+  virtual void v0a8();
+  virtual void v0ac();
+  virtual void v0b0();
+  virtual void v0b4();
+  virtual void v0b8(int nArg);
+  virtual void v0bc();
+  virtual void v0c0();
+  virtual IUnknown32_s00e24ba0* GetID();                                                  // +0xc4
+  virtual void CreateLayout(cSPUIPosse* pPosse);                                          // +0xc8
+  char mPad004[0x78];
+  cSPUILayout_s00e2_1880 mLayout;                                                         // +0x7c
+};
+struct PosseItemRefs {  // eastl::vector<AutoRefCount<cSPUIPosseItem> >
+  __declspec(noalias) void push_back(const AutoRefCount_s00e24ba0<cSPUIPosseItem_s00e24ba0>& item);   // 0x00e26c40
+};
+// eastl::sort over the item pairs
+void SortPosseItems(cPosseItemEntry* first, cPosseItemEntry* last, u32 (__cdecl* compare)(void**, void**));  // 0x00e28130
+
+// @ 0x00e282d0
+bool cSPUIPosse::AddItem(PosseItemWindow* pItem)
+{
+    if (!pItem || !((cSPUILayout*)&mLayout)->FindWindowByID(0x3d98298, true))
+        return false;
+    void* pFound = (void*)((cSPUIPosse_s00e24ba0*)this)->find_item(pItem->GetID());
+    if (pFound != (void*)mpItemsA8 && pItem->GetID())
+        return true;
+
+    if (!((cSPUILayout*)&pItem->mLayout)->FindWindowByID(0x3d98299, true))
+        pItem->CreateLayout(this);
+    IWindow* pItemWindow = (IWindow*)((cSPUILayout*)&pItem->mLayout)->FindWindowByID(0x3d98299, true);
+    if (pItemWindow) {
+        ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3d98298, true))->FindWindowByID(0x3d982ff, true)->v0d8(pItemWindow);
+        ((cVec8*)&mpItemsA4)->push_back((cRefPair*)&ItemPair_s00e24ba0(pItem->GetID(), pItem));
+        SortPosseItems(mpItemsA4, mpItemsA8, &FUN_00e23c00);
+        mField1d4 = 1;
+        pItem->v0b8(1);
+        ToggleSelectedButton(true);
+
+        ((PosseItemRefs*)&((cSPUIPosseItem_s00e2_7310*)this)->mRefs)->push_back(pItem);
+        FUN_00e26de0(((cSPUIPosseItem_s00e2_7310*)this)->mRefs.mpBegin, ((cSPUIPosseItem_s00e2_7310*)this)->mRefs.mpEnd, (void*)&cSPUIPosse::CompareWith);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00e280e0

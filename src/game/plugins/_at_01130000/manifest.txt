@@ -7,7 +7,9 @@
 ../src/game/plugins/_at_01130000.cpp  ?FUN_01138fd0@core@audio@rw@@YA_NPAX@Z  01138fd0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?F_000@AudioObj@core@audio@rw@@QAEXHPAH@Z  01139000  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_01139230@core@audio@rw@@YAHPAX@Z  01139230  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?F_2c0@AudioObj@core@audio@rw@@QAEXHPAH@Z  011392c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_01139390@core@audio@rw@@YAHPAX@Z  01139390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_011393d0@core@audio@rw@@YAXPAX@Z  011393d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_01139450@core@audio@rw@@YA_NPAX@Z  01139450  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?F_4b0@AudioObj@core@audio@rw@@QAEXXZ  011394b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?F_660@AudioObj@core@audio@rw@@QAEXHPAH@Z  01139660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -24,6 +26,8 @@
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113ac40@@YA_NPAE@Z  0113ac40  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113ae30@Ctx@@QAEXXZ  0113ae30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113af70@@YAIPAE@Z  0113af70  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113b750@Ctx@@QAEXHMM@Z  0113b750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113b910@@YA_NPAEPAM@Z  0113b910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113ba30@@YAIPAE@Z  0113ba30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113b000@@YAIPAE@Z  0113b000  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113ae50@@YAXPAE@Z  0113ae50  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -39,6 +43,7 @@
 ../src/game/plugins/_at_01130000.cpp  @FUN_0113af90@8  0113af90  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  @FUN_0113b290@16  0113b290  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  @FUN_0113b9d0@8  0113b9d0  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c130@@YA_NPAEPAM@Z  0113c130  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c1d0@@YA_NPAE@Z  0113c1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  _FUN_0113c290  0113c290  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c380@@YA_NPAE@Z  0113c380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -48,7 +53,9 @@
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c870@@YA_NPAE@Z  0113c870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c950@@YAIPAE@Z  0113c950  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113cb50@@YAXPAE@Z  0113cb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113cf20@Ctx@@QAEXXZ  0113cf20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113d710@Ctx@@QAEXXZ  0113d710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113dae0@Ctx@@QAEXH@Z  0113dae0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?Dac_CmdB@@YAHH@Z  0113e200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?Dac_CmdStart@@YAHH@Z  0113e280  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?Dac_CmdStop@@YAHH@Z  0113e300  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

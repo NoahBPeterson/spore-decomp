@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/SPUISpaceFuncs.h"
@@ -978,38 +979,64 @@ extern "C" void* g_13eb394[];
 extern "C" char vtbl_IHandlerRC[];
 
 
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_014001fc[];
+extern "C" unsigned char g_0140020c[];
+extern "C" unsigned char g_01400218[];
+extern "C" unsigned char g_01400234[];
+extern "C" unsigned char g_014426a0[];
+extern "C" unsigned char g_0144934c[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00664c90
 void* cSPUIFeedListCategory_s0066_4c90::Ctor()
 {
-    char* p = (char*)this;
-    *(void* volatile*)&p[4] = &vtbl_IHandlerRC;
-    *(void* volatile*)&p[8] = &g_13eb394;
-    *(void**)(p + 0xc) = &g_13ec458;
-    *(int*)(p + 0x10) = 0;
-    *(void**)(p + 0) = &gVtD;
-    *(void**)(p + 4) = &gVtE;
-    *(void**)(p + 8) = &gVtF;
-    *(void**)(p + 0xc) = &gVtG;
-    *(char*)(p + 0x14) = 0;
-    *(char*)(p + 0x15) = 0;
-    *(void**)(p + 0x20) = (void*)0x1667bae;
-    *(void**)(p + 0x18) = (void*)0x1667bac;
-    *(void**)(p + 0x1c) = (void*)0x1667bac;
-    *(float*)(p + 0x58) = 0.0f;
-    *(float*)(p + 0x5c) = 0.0f;
-    *(void**)(p + 0x60) = 0; *(void**)(p + 0x64) = 0; *(void**)(p + 0x68) = 0;
-    *(void**)(p + 0x6c) = 0; *(void**)(p + 0x70) = 0; *(void**)(p + 0x74) = 0;
-    *(void**)(p + 0x78) = 0; *(void**)(p + 0x7c) = 0; *(void**)(p + 0x80) = 0;
-    *(void**)(p + 0x84) = 0; *(void**)(p + 0x88) = 0; *(void**)(p + 0x8c) = 0;
-    *(void**)(p + 0x90) = 0;
-    *(char*)(p + 0x9c) = 1;
-    *(void**)(p + 0xa0) = 0; *(void**)(p + 0xa4) = 0; *(void**)(p + 0xa8) = 0;
-    *(void**)(p + 0xb4) = 0; *(void**)(p + 0xb8) = 0; *(void**)(p + 0xbc) = 0;
-    *(void**)(p + 0xc0) = 0; *(void**)(p + 0xc4) = 0; *(void**)(p + 0xc8) = 0;
-    *(void**)(p + 0xcc) = 0;
-    *(char*)(p + 0xd0) = 0;
-    *(void**)(p + 0xd4) = 0;
-    return p;
+    int t1001 = (int)this;
+    char* op2 = (char*)t1001 + 4;
+    *(volatile int*)(op2) = (int)g_014426a0;
+    *(volatile int*)(op2 + 4) = (int)g_0144934c;
+    *(volatile int*)(op2 + 8) = (int)g_013ec458;
+    int t1004 = 0;
+    *(int*)((char*)t1001 + 16) = t1004;
+    *(int*)t1001 = (int)g_01400234;
+    *(int*)((char*)t1001 + 4) = (int)g_01400218;
+    *(int*)((char*)t1001 + 8) = (int)g_0140020c;
+    *(int*)((char*)t1001 + 12) = (int)g_014001fc;
+    *(unsigned char*)((char*)t1001 + 20) = (unsigned char)((unsigned char)t1004);
+    char* op1 = (char*)t1001 + 21;
+    *(unsigned char*)op1 = (unsigned char)((unsigned char)t1004);
+    *(int*)(op1 + 11) = (int)g_01667bae;
+    *(int*)((char*)t1001 + 24) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 28) = (int)g_01667bac;
+    *(float*)((char*)t1001 + 88) = (float)(float)0;
+    *(float*)((char*)t1001 + 92) = (float)(float)0;
+    *(int*)((char*)t1001 + 96) = t1004;
+    *(int*)((char*)t1001 + 100) = t1004;
+    *(int*)((char*)t1001 + 104) = t1004;
+    *(int*)((char*)t1001 + 108) = t1004;
+    *(int*)((char*)t1001 + 112) = t1004;
+    *(int*)((char*)t1001 + 116) = t1004;
+    *(int*)((char*)t1001 + 120) = t1004;
+    *(int*)((char*)t1001 + 124) = t1004;
+    *(int*)((char*)t1001 + 128) = t1004;
+    *(int*)((char*)t1001 + 132) = t1004;
+    *(int*)((char*)t1001 + 136) = t1004;
+    *(int*)((char*)t1001 + 140) = t1004;
+    *(int*)((char*)t1001 + 144) = t1004;
+    *(unsigned char*)((char*)t1001 + 156) = 1;
+    *(int*)((char*)t1001 + 160) = t1004;
+    *(int*)((char*)t1001 + 164) = t1004;
+    *(int*)((char*)t1001 + 168) = t1004;
+    *(int*)((char*)t1001 + 180) = t1004;
+    *(int*)((char*)t1001 + 184) = t1004;
+    *(int*)((char*)t1001 + 188) = t1004;
+    *(int*)((char*)t1001 + 192) = t1004;
+    *(int*)((char*)t1001 + 196) = t1004;
+    *(int*)((char*)t1001 + 200) = t1004;
+    *(int*)((char*)t1001 + 204) = t1004;
+    *(unsigned char*)((char*)t1001 + 208) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1001 + 212) = t1004;
+    return (void*)t1001;
 }
 extern "C" char vtbl_cEditorResource[];
 
@@ -1149,47 +1176,99 @@ AutoRefCountT* PartitionByFeed(AutoRefCountT* first, AutoRefCountT* last,
 }
 
 
+struct il2c_vc0_s006650c0 {
+    virtual void s0();
+};
+struct il2c_vc1_s006650c0 {
+    virtual void s0();
+};
+struct il2c_vc2_s006650c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s006650c0 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_006650c0 {
+    __forceinline void f_s006650c0() {
+        int t1072;
+        t1072 = (int)(*(int*)((char*)this));
+        if (t1072 != (int)0) {
+            if ((int)*(int*)((char*)(t1072) - 4) != (int)0) {
+                operator delete[]((void *)t1072);
+            }
+        }
+    }
+};
 // @ 0x006650c0
 void VecAutoRef4::FUN_006650c0(void* pos, void* value)
 {
-    char* p = (char*)this;
-    char* end = *(char**)(p + 4);
-    if (end != *(char**)(p + 8)) {
-        char* val = (char*)value;
-        if (pos <= val && val < end) val += 4;
-        if (end) {
-            void* last = *(void**)(end - 4);
-            *(void**)end = last;
-            if (last) (*(FnP)Vslot(last, 0))(last);
+    int t1077, t1076;
+    int t1005 = (int)this;
+    int t1006 = *(int*)((char*)t1005 + 4);
+    if (t1006 != *(int*)((char*)t1005 + 8)) {
+        int t1009 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1006) {
+                t1009 = (int)value + 4;
+            }
         }
-        FUN_00ac97a0((RCObj**)pos, (RCObj**)(end - 4), (RCObj**)end);
-        void* v = *(void**)value;
-        void* old = *(void**)pos;
-        if (v != old) {
-            if (v) (*(FnP)Vslot(v, 0))(v);
-            *(void**)pos = v;
-            if (old) (*(FnP)Vslot(old, 4))(old);
+        if (t1006 != 0) {
+            int t1010 = *(int*)((char*)t1006 - 4);
+            *(int*)t1006 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s006650c0*)t1010)->s0();
+            }
         }
-        *(char**)(p + 4) = end + 4;
+        int t1016 = *(int*)((char*)t1005 + 4);
+        ((void(__cdecl*)(...))&FUN_00ac97a0)(pos, (unsigned int)(t1016 + (-4)), t1016);
+        int t1021 = *(int*)t1009;
+        int t1022 = *(int*)(char*)pos;
+        if (t1021 != t1022) {
+            if (t1021 != 0) {
+                ((il2c_vc1_s006650c0*)t1021)->s0();
+            }
+            *(int*)(char*)pos = t1021;
+            if (t1022 != 0) {
+                ((il2c_vc2_s006650c0*)t1022)->s1();
+            }
+        }
+        *(int*)((char*)t1005 + 4) += 4;
         return;
     }
-    int n = (int)(end - *(char**)p) >> 2;
-    int nc = n ? n * 2 : 1;
-    void* buf = 0;
-    if (nc) buf = operator new[](nc * 4, "Editor", 0, 0, (const char*)0x13ebb38, 0xd1);
-    if (buf) {
-        char* begin = *(char**)p;
-        char* posc = (char*)pos;
-        char* e = *(char**)(p + 4);
-        char* d = (char*)buf;
-        for (char* s = begin; s < posc; s += 4, d += 4) *(void**)d = *(void**)s;
-        { void* v = *(void**)value; *(void**)d = v; if (v) (*(FnP)Vslot(v, 0))(v); d += 4; }
-        for (char* s = posc; s < e; s += 4, d += 4) *(void**)d = *(void**)s;
-        if (begin && *(int*)(begin - 4) != 0) operator delete[](begin);
-        *(char**)(p + 4) = (char*)buf + (int)(end - begin);
-        *(void**)p = buf;
-        *(char**)(p + 8) = (char*)buf + nc * 4;
+    int t1040 = (t1006 - *(int*)t1005) >> 2;
+    if ((unsigned int)t1040 > 0) {
+        t1077 = t1040 + t1040;
+    } else {
+        t1077 = 1;
     }
+    if (t1077 != 0) {
+        int t1042 = t1077 + t1077;
+        int t1043 = t1042 + t1042;
+        t1076 = (int)operator new[]((unsigned int)t1043, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1076 = 0;
+    }
+    int t1047 = *(int*)t1005;
+    int t1051 = (int)pos - t1047;
+    int t1056 = (int)memcpy((void*)t1076, (const void*)t1047, t1051) + ((t1051 >> 2) * 4);
+    if (t1056 != 0) {
+        int t1058 = *(int*)(char*)value;
+        *(int*)t1056 = t1058;
+        if (t1058 != 0) {
+            ((il2c_vc3_s006650c0*)t1058)->s0();
+        }
+    }
+    int t1065 = *(int*)((char*)t1005 + 4) - (int)pos;
+    int t1066 = t1056 + 4;
+    int t1067 = (int)memcpy((void*)t1066, (const void*)pos, t1065);
+    int t1071 = t1067 + ((t1065 >> 2) * 4);
+    ((il2c_m1_006650c0*)t1005)->f_s006650c0();
+    *(int*)t1005 = t1076;
+    *(int*)((char*)t1005 + 4) = t1071;
+    *(int*)((char*)t1005 + 8) = (int)(((int)(t1076 + (t1077 * 4))));
 }
 
 

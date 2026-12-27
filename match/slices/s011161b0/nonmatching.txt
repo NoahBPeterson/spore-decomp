@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011161b0  817  isSingleLine (/O2 /MD /Gy /TP /vc71): sem eq but not byte-exact; equiv WEAK (382 valid, 11.9% cov, 46/387 insns). Ours is a faithful algorithm, but cl 13.10.3052 (original 13.10.3077) emits a different x87/register schedule and a different inline of the merged-hull path; no source form reproduced the original frame/scheduling.

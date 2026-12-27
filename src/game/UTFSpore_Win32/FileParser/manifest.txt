@@ -2,9 +2,11 @@
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?FileParser_Release@@YIHPAH@Z  0083f5e0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?FileParser_HandleMessage@@YIEPAHHHH@Z  0083f600  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?FileParser_SetParser@@YIXPAHHPAVcIParser@ArgScript@EA@@@Z  0083f6f0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/FileParser.cpp  ?RefAssign@@YIPAPAHPAPAHH0@Z  0083f940  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?Close@FileWatcher@@QAE_NXZ  0092f9e0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?SetFlags@FileWatcher@@QAE_NI@Z  0092fa90  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?SetShareMode@FileWatcher@@QAE_NI@Z  0092fac0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/FileParser.cpp  ?Start@FileWatcher@@QAE_NXZ  0092faf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?Destroy@FileWatcher@@QAEXXZ  0092fc50  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?DestroyScalar@FileWatcher@@QAEPAU1@E@Z  0092fc80  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?FreeNodes@FPWatcherMap@@QAEXPAPAXI@Z  0083fee0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include

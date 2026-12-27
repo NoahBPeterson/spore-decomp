@@ -348,45 +348,96 @@ cViewA::~cViewA()
     *(void**)this = (void*)g_1455648;
 }
 
+struct ColorValue {   // a colour passed by value is built in its argument slot
+    float r, g, b;
+    ColorValue(float red, float green, float blue) : r(red), g(green), b(blue) {}
+    ColorValue(const ColorValue& c) : r(c.r), g(c.g), b(c.b) {}
+};
+typedef Vector3* (__cdecl* ColorProperty)(Vector3* out, uint32_t group, int a, uint32_t prop, ColorValue def);
+// The ball that turns a city or a tribe, as its view sees it.
+template <int N> struct BallSlots : BallSlots<N - 1> { virtual void Slot(BallSlots<N>*); };
+template <> struct BallSlots<0> {};
+struct BallSpatialA : BallSlots<9> { virtual bool IsRolledOver(); };                             // +0x24
+struct BallSpatialB : BallSpatialA { virtual void v28(); virtual const Vector3& GetPosition(); };   // +0x2c
+template <int N> struct BallSpatialSlots : BallSpatialSlots<N - 1> { virtual void Slot(BallSpatialSlots<N>*); };
+template <> struct BallSpatialSlots<0> : BallSpatialB {};
+struct BallSpatial : BallSpatialSlots<11> { virtual Vector3 GetFacing(); };                      // +0x5c
+struct RotationBall : BallSlots<22> {
+    virtual void* GetTarget();                                    // +0x58
+    char        pad04[0x34 - 4];
+    BallSpatial mSpatial;                                         // +0x34
+};
+struct cRotationBall { void GetWorldPos(float* out); };           // 0x00d1d5c0, defined in SPGonzago/_at_00d10000.cpp
+typedef Vector3 (__cdecl* PropertyVector)(uint32_t group, int a, uint32_t prop, ColorValue def); // the result comes back through a hidden pointer
+extern "C" const Matrix33 g_16c5a9c;                              // 0x016c5a9c, the identity rotation
+struct BallTransform {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3  mTranslation;
+    float    mScale;
+    Matrix33 mRotation;
+};
+struct Vec3Value : Vector3 {
+    Vec3Value(float a, float b, float c) { x = a; y = b; z = c; }
+    Vec3Value(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+static inline Vector3 Direction(const Vector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    Vector3 r;
+    r.x = v.x * inverse;
+    r.y = v.y * inverse;
+    r.z = v.z * inverse;
+    return r;
+}
+typedef const Vector3* (cRotationBall::*WorldPosition)(Vector3* out);
+static inline Matrix33 FacingRotation(const Vector3& facing, const Vector3& up)
+{
+    Matrix33 m;
+    SP::Matrix3FromFacingAndUp(&m, facing, up);
+    return m;
+}
+
 // @ 0x00e916a0
 void cViewA::Update_916a0(int a, int b)
 {
-    cSpatialObject* o = mpObject;
-    if (o == 0)
-        return;
-    if (((uint8_t(__thiscall*)(void*))VF(o, 0x58))(o) == 0) {
-        mModel->mFlags &= 0xfffffffeu;
-        mField18 = 0;
-        (void)a;
-        (void)b;
-        return;
+    if (mpObject) {
+        if (!((RotationBall*)mpObject.operator->())->GetTarget()) {
+            mModel->mFlags &= ~1u;
+            mField18 = 0;
+            return;
+        }
+        mModel->mFlags |= 1;
+
+        const float scale = FUN_00bcea30(id("CommunityEditor"), 0, id("CityRotationRingScaleFactor"), g_k13ebc68);
+        ((PropertyVector)&GetPropertyV3a)(id("CommunityEditor"), 0, id("CityRotationRingOffset"), (const ColorValue&)g_defR);
+
+        const Vec3Value direction = Direction(Vec3Value(((RotationBall*)mpObject.operator->())->mSpatial.GetPosition()));
+
+        BallTransform transform;
+        transform.mRotation.Assign(g_16c5a9c);
+        transform.mScale = 1.0f;
+        {
+            Vector3 world;
+            const Vector3* __restrict result = (((cRotationBall*)mpObject.operator->())->*(WorldPosition)&cRotationBall::GetWorldPos)(&world);
+            transform.mTranslation = *result;
+        }
+        transform.mRotation = FacingRotation(direction, ((RotationBall*)mpObject.operator->())->mSpatial.GetFacing());
+        transform.mFlags = 6;
+        transform.mModificationCount = 2;
+        ((cSPTransformOps*)&mModel->mField08)->Assign(&transform);
+        BallTransform& placement = *(BallTransform*)&mModel->mField08;
+        placement.mModificationCount++;
+        placement.mScale = scale;
+
+        if (((RotationBall*)mpObject.operator->())->mSpatial.IsRolledOver()) {
+            Vector3 color;
+            mModel->mColor = *((ColorProperty)&GetPropertyV3b)(&color, id("CommunityEditor"), 0, id("HandleColorRollover"), ColorValue(1.0f, 0.0f, 0.0f));
+        } else {
+            Vector3 color;
+            mModel->mColor = *((ColorProperty)&GetPropertyV3b)(&color, id("CommunityEditor"), 0, id("HandleColorDefault"), ColorValue(0.0f, 1.0f, 0.0f));
+        }
     }
-    mModel->mFlags |= 1;
-
-    uint32_t p1 = id((const char*)0x1486ae4);
-    uint32_t p0 = id((const char*)0x146868c);
-    float fv = FUN_00bcea30(p0, 0, p1, g_k13ebc68);
-    (void)fv;
-
-    float colr = g_defR;
-    float colg = g_defG;
-    float colb = g_defB;
-    uint32_t p2 = id((const char*)0x1486acc);
-    Vector3 c;
-    c.x = colr;
-    c.y = colg;
-    c.z = colb;
-    GetPropertyV3a(&c, p2, 0, p0, c);
-    (void)c;
-
-    void* o2 = mpObject;
-    void* sub = (char*)o2 + 0x34;
-    void* pos = ((void*(__thiscall*)(void*))VF(sub, 0x2c))(sub);
-    float x = ((float*)pos)[0];
-    float y = ((float*)pos)[1];
-    float z = ((float*)pos)[2];
-    (void)x; (void)y; (void)z;
-    (void)a; (void)b;
 }
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);   // 0x00f473a0
@@ -406,12 +457,6 @@ static __forceinline void AssignRef(void*& slot, void* object)
             VCALL0(void, old, 4);
     }
 }
-struct ColorValue {   // a colour passed by value is built in its argument slot
-    float r, g, b;
-    ColorValue(float red, float green, float blue) : r(red), g(green), b(blue) {}
-    ColorValue(const ColorValue& c) : r(c.r), g(c.g), b(c.b) {}
-};
-typedef Vector3* (__cdecl* ColorProperty)(Vector3* out, uint32_t group, int a, uint32_t prop, ColorValue def);
 struct ModelBits { uint8_t pad[0x44]; uint32_t mGroups[2]; };   // a set of 64 model groups
 static __forceinline void SetGroup(cModel* m, uint32_t n) { if (n < 64) ((ModelBits*)m)->mGroups[n >> 5] |= 1 << (n & 31); }
 static __forceinline void AddGroup(cModel* m, SP::cIModelManager* manager, uint32_t id) { SetGroup(m, manager->GetModelGroup(id, 0)); }

@@ -457,6 +457,7 @@ SP::cEmpire * SP::cSPMission::GetOwnerEmpire() const
 
 // Globals this file owns
 extern "C" void * g_16dcd54 = 0;   // 0x016dcd54
+extern const float g_13f11c8 = 1e-06f;   // 0x013f11c8, the light falloff's guard against a zero divisor
 
 // SP::cStarRecord's position getter, which SPGalaxyGameEntry.cpp calls. Retail's linker folded it into 0x005c65e0, a
 // function with the same code (SP::cCivData::GetCities), so it has no address of its own.

@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SPStarRecordAccess.h"
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cBuilding.h"
@@ -38,7 +39,6 @@ struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace SP { class INameGenerator; }
 namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
-struct cKey3;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
@@ -47,9 +47,6 @@ struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00b8d970();  // 0x00b8d970
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
 };
 struct cBioElemSort_s00bb_9c30 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00bb9c30();  // 0x00bb9c30
@@ -79,12 +76,6 @@ struct cStar_s0100_77e0 {  // defined in SPGonzago/SPSolarSystem.cpp
     void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
 };
 void operator delete[](void*);  // 0x00f47380
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    void UpdateTerrain();  // 0x00b8de60
-    void FUN_00b8df20();  // 0x00b8df20
-    cKey3* FUN_00b8e090();  // 0x00b8e090
-    int getItems(int);  // 0x00b8dec0
-};
 #include "EA/Random/RandomLinearCongruential.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 namespace SP {
@@ -290,9 +281,6 @@ inline float* FloatMap::Insert(const u32& key)
 
 // ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_13ec4d0 = 100.0f;   // 0x013ec4d0 = 100.0f
-struct cStarRecord_s00bb_9af0 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool TestFlag(unsigned int);  // 0x00bb9af0
-};
 struct cSim_s00bb_9ad0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00bb9ad0(int);  // 0x00bb9ad0
 };

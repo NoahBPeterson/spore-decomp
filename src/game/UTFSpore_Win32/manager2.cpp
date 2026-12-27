@@ -845,20 +845,65 @@ struct W : public RetailWindowMgr {
 // @ 0x00957dd0
 unsigned W::dd0(void* target)
 {
-    unsigned result = 0;
-    unsigned bit = 1;
-    InputContextEntry* p = &mContexts[1];
-    int n = 2;
+    int t1002 = 0;
+    int t1005 = (int)&*(int*)((char*)t1002 + 1);
+    int t1007 = (int)&*(int*)((char*)this + 1716);
+    int t1008 = (int)&*(int*)((char*)t1002 + 2);
     do {
-        for (int k = 0; k < 5; k++) {
-            RetailWindow* focusWin = p[k - 1].mpFocus;
-            IWindowIface* focusIface = focusWin;
-            if (focusIface == target) result |= bit;
-            bit += bit;
+        int t1009 = *(int*)((char*)t1007 - 40);
+        if (t1009 != 0) {
+            t1009 = t1009 + 4;
+        } else {
+            t1009 = 0;
         }
-        p += 5;
-    } while (--n);
-    return result;
+        if (t1009 == (int)target) {
+            t1002 = t1002 | t1005;
+        }
+        int t1011 = *(int*)t1007;
+        int t1012 = t1005 << 1;
+        if (t1011 != 0) {
+            t1011 = t1011 + 4;
+        } else {
+            t1011 = 0;
+        }
+        if (t1011 == (int)target) {
+            t1002 = t1002 | t1012;
+        }
+        int t1014 = *(int*)((char*)t1007 + 40);
+        t1012 = t1012 << 1;
+        if (t1014 != 0) {
+            t1014 = t1014 + 4;
+        } else {
+            t1014 = 0;
+        }
+        if (t1014 == (int)target) {
+            t1002 = t1002 | t1012;
+        }
+        int t1017 = *(int*)((char*)t1007 + 80);
+        int t1018 = t1012 << 1;
+        if (t1017 != 0) {
+            t1017 = t1017 + 4;
+        } else {
+            t1017 = 0;
+        }
+        if (t1017 == (int)target) {
+            t1002 = t1002 | t1018;
+        }
+        int t1020 = *(int*)((char*)t1007 + 120);
+        t1018 = t1018 << 1;
+        if (t1020 != 0) {
+            t1020 = t1020 + 4;
+        } else {
+            t1020 = 0;
+        }
+        if (t1020 == (int)target) {
+            t1002 = t1002 | t1018;
+        }
+        t1005 = t1018 << 1;
+        t1007 = t1007 + 200;
+        t1008 = (t1008 - 1);
+    } while (t1008 != 0);
+    return (unsigned)(t1002);
 }
 
 // @ 0x00957e70
@@ -1194,19 +1239,21 @@ void RetailWindowMgr::Plot(const EA::RectT<float>* clipRect)
     mDisplayLock.Unlock();
 }
 
+extern "C" unsigned char g_01440688[];
 // @ 0x00958780
 void RetailWindowMgr::PlotBarrier()
 {
-    mDisplayUpdateLock.Lock(g_mutexTimeout);
-    uint8_t pending = mbDisplayListPending;
-    if (pending == 0) {
-        mDisplayUpdateLock.Unlock();
+    int t1004 = (int)this + 40;
+    ((EA::Thread::Mutex*)t1004)->Lock(*(unsigned int const*)g_01440688);
+    if ((unsigned char)*(volatile unsigned char*)&mbDisplayListPending == 0) {
+        ((EA::Thread::Mutex*)t1004)->Unlock();
         return;
     }
-    mDisplayLock.Lock(g_mutexTimeout);
-    UpdateDisplayList();
-    mDisplayLock.Unlock();
-    mDisplayUpdateLock.Unlock();
+    int t1014 = (int)this + 112;
+    ((EA::Thread::Mutex*)t1014)->Lock(*(unsigned int const*)g_01440688);
+    ((RetailWindowMgr*)this)->UpdateDisplayList();
+    ((EA::Thread::Mutex*)t1014)->Unlock();
+    ((EA::Thread::Mutex*)t1004)->Unlock();
 }
 
 // @ 0x009587d0
@@ -2585,29 +2632,47 @@ bool RetailWindowMgr::SetMainWindow(IWindowIface* w, char release)
     return bResult;
 }
 
+extern "C" void __cdecl FUN_0074d2e9(...);
+struct il2c_vc0_s0095b290 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc1_s0095b290 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int);
+};
+extern "C" unsigned char g_01440688[];
+struct C_009221b0_s0095b290 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s0095b290 { int FUN_00922270(); };
 // @ 0x0095b290
 void RetailWindowMgr::FlushMessageQueue()
 {
-    mMessageQueueLock.Lock(g_mutexTimeout);
-    mMessageQueueActive.Swap(mMessageQueue);
-    mMessageQueueLock.Unlock();
-
-    ListNode* n = mMessageQueueActive.mAnchor.mpNext;
-    while (n != &mMessageQueueActive.mAnchor) {
-        MsgListNode* msgNode = static_cast<MsgListNode*>(n);
-        if (msgNode->mMsg.mType == 0x74d2e9 && msgNode->mMsg.mArgs[1].p != 0) {
-            static_cast<EA::COM::IRefCount*>(msgNode->mMsg.mArgs[1].p)->Release();
-        }
-        n = n->mpNext;
+    int t1005 = (int)this + 1624;
+    ((EA::Thread::Mutex*)((C_009221b0_s0095b290*)t1005))->Lock(*(unsigned int const*)g_01440688);
+    int t1010 = (int)this + 228;
+    ((MsgList*)t1010)->Swap(*(MsgList*)((int)this + 212));
+    ((EA::Thread::Mutex*)((C_00922270_s0095b290*)t1005))->Unlock();
+    int t1020 = *(int*)t1010;
+    if (t1020 != t1010) {
+        do {
+            if (*(int*)((char*)t1020 + 16) == ((int)&FUN_0074d2e9)) {
+                if (*(int*)((char*)t1020 + 24) != 0) {
+                    ((il2c_vc0_s0095b290*)*(volatile int*)((char*)t1020 + 24))->s1();
+                }
+            }
+            t1020 = *(int*)t1020;
+        } while (t1020 != t1010);
     }
-    n = mMessageQueueActive.mAnchor.mpNext;
-    while (n != &mMessageQueueActive.mAnchor) {
-        ListNode* nx = n->mpNext;
-        mMessageQueueActive.mAlloc->Free(n, sizeof(MsgListNode));
-        n = nx;
+    int t1027 = *(int*)t1010;
+    if (t1027 != t1010) {
+        do {
+            int t1030 = t1027;
+            t1027 = *(int*)t1027;
+            ((il2c_vc1_s0095b290*)*(int*)((char*)t1010 + 8))->s3(t1030, 36);
+        } while (t1027 != t1010);
     }
-    mMessageQueueActive.mAnchor.mpPrev = &mMessageQueueActive.mAnchor;
-    mMessageQueueActive.mAnchor.mpNext = &mMessageQueueActive.mAnchor;
+    *(int*)t1010 = t1010;
+    *(int*)((char*)t1010 + 4) = t1010;
 }
 
 static inline void PopFront_b310(ListNode* a)

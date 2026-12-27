@@ -43,6 +43,7 @@ struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipul
     cSPEditorLimbStructure_s0048_8600();  // 0x00488850
     void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
     char mMembers[0x54];
+    ~cSPEditorLimbStructure_s0048_8600();
 }; }
 namespace SP {
 struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
@@ -1272,6 +1273,8 @@ cSPEditorManipulationSpineResize_s005b_85d0::cSPEditorManipulationSpineResize_s0
   mUseDeadZone = false;
 }
 }  // namespace SP
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
 // @ 0x005b8690
 namespace SP {
@@ -1300,32 +1303,60 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float 
 }
 }  // namespace SP
 
+struct il2c_vc0_s005b87f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+struct C_004cced0_s005b87f0 { void FUN_004cced0(); };
+struct C_005ce270_s005b87f0 { int FUN_005ce270(unsigned int); };
 // @ 0x005b87f0
 namespace SP {
 void cSPEditorManipulationSpineResize_s005b_85d0::Shutdown()
 {
-  mColorTimer = 0.0f;
-  SetBlockHighlight(mBlock, false);
-  cSPEditorSpinePart_s005b_85d0* part = ((cSPEditorSpinePart_s005b_85d0*)((SP::cSpineHelper*)mSpine)->GetHandle((int)(mBlock)));
-  if (part)
-    part->SetState(1, 0);
-  int count = mLimbs.size();
-  for (int i = 0; i < count; i++) {
-    ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->Clear();
-    cSPEditorLimbStructure_s005b_85d0* limb = mLimbs[i];
-    if (limb) {
-      limb->~cSPEditorLimbStructure_s005b_85d0();
-      operator delete[](limb);
+    char* il2c_e0;
+    int t1007 = (int)this;
+    mColorTimer = (float)(float)0;
+    ((SP::cSPEditorManipulationSpineResize*)this)->SetBlockHighlight((SP::cSPEditorBlock_s004a_c610 *)(*(int*)&mBlock), false);
+    int t1014 = (int)((C_005ce270_s005b87f0*)mSpine)->FUN_005ce270((unsigned int)mBlock);
+    if (t1014 != 0) {
+        ((il2c_vc0_s005b87f0*)t1014)->s5();
     }
-  }
-  mLimbs.mpEnd = mLimbs.mpBegin;
-  eastl::rbtree_node_base_s005b_85d0* anchor = &mBlockLimbs.mAnchor;
-  for (eastl::rbtree_node_base_s005b_85d0* it = mBlockLimbs.mAnchor.mpNodeLeft; it != anchor;
-       it = eastl::RBTreeIncrement(it)) {
-    ((eastl::rbtree_node_s005b_85d0*)it)->mValue.second.mpObject->ReleaseModel();
-  }
-  mBlockLimbs.DoNukeSubtree((eastl::rbtree_node_s005b_85d0*)mBlockLimbs.mAnchor.mpNodeParent);
-  mBlockLimbs.reset();
+    int t1025 = 0;
+    int t1026 = (((int)(*(int*)((char*)t1007 + 48))) - *(int*)((char*)t1007 + 44)) >> 2;
+    if (t1026 > 0) {
+        do {
+            ((SP::cSPEditorLimbStructure_s0048_8600*)*(int*)((char*)(((int)(*(int*)((char*)t1007 + 44)))) + t1025*4))->Clear();
+            int t1033 = *(int*)((char*)(((int)(*(int*)((char*)t1007 + 44)))) + t1025*4);
+            if (t1033 != 0) {
+                ((SP::cSPEditorLimbStructure_s0048_8600*)t1033)->SP::cSPEditorLimbStructure_s0048_8600::~cSPEditorLimbStructure_s0048_8600();
+                operator delete[]((void *)t1033);
+            }
+            t1025 = t1025 + 1;
+        } while (t1025 < t1026);
+    }
+    il2c_e0 = (char*)t1007 + 44;
+    int t1041 = *(int*)(il2c_e0 + 4);
+    int t1042 = *(int*)il2c_e0;
+    memcpy((void*)t1042, (const void*)t1041, (unsigned int)(*(int*)((char*)t1007 + 48) - t1041));
+    int t1050 = -((t1041 - t1042) >> 2);
+    int t1051 = t1050 + t1050;
+    *(int*)((char*)t1007 + 48) += (t1051 + t1051);
+    int t1053 = *(int*)((char*)t1007 + 96);
+    int t1054 = t1007 + 92;
+    if (t1053 != t1054) {
+        do {
+            ((C_004cced0_s005b87f0*)*(int*)((char*)t1053 + 20))->FUN_004cced0();
+            t1053 = (int)RBTreeIncrement((RBNode *)t1053);
+        } while (t1053 != t1054);
+    }
+    int t1063 = t1007 + 88;
+    ((eastl::BlockLimbMap*)t1063)->DoNukeSubtree((eastl::rbtree_node_s005b_7460 *)(((int)(*(int*)((char*)t1063 + 12)))));
+    int t1068 = t1063 + 4;
+    *(int*)((char*)t1063 + 8) = t1068;
+    *(int*)t1068 = t1068;
+    *(int*)((char*)t1063 + 12) = 0;
+    *(unsigned char*)((char*)t1063 + 16) = (unsigned char)(0);
+    *(int*)((char*)t1063 + 20) = 0;
 }
 }  // namespace SP
 

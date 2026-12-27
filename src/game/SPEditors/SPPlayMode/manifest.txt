@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPPlayMode.cpp  ?FindFreeBabyAnimSlot@cSPPlayMode_s0062_7d50@SP@@QAEHXZ  00628500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?IsWalkTypeAnim@cSPPlayMode_s0062_7d50@SP@@SG_NI@Z  00628610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetRandomEnvironmentReactionAnim@cSPPlayMode_s0062_7d50@SP@@QAEIXZ  006286a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FindBabyAnimSlot@cSPPlayMode_s0062_7d50@SP@@QAEHH@Z  00628720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -20,6 +21,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetLatestBabyIndex@cSPPlayMode@@QAEHXZ  00629150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetAnimatedBabyIndex@cSPPlayMode@@QAEII@Z  00629180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_006291d0@cSPPlayMode@@QAEII@Z  006291d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SetAllOtherBabiesToIdle@cSPPlayMode@@QAEXIIM@Z  006292b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabySpawned@cSPPlayMode@@QAEXIE@Z  00629380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabySocialCallState@cSPPlayMode@@QAEXIIM@Z  006293d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SwitchToCrouchAnim@cSPPlayMode@@QAE_NXZ  00629590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -28,6 +30,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629bd0@cSPPlayMode@@QAEMPAUCreatureStruct@@@Z  00629bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  _FUN_00629d90@8  00629d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?StopWalk@cSPPlayMode@SP@@QAEXPAUcAnimatingCreature@2@I@Z  0062a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?HasActivePath@cSPPlayMode_s0062_9c50@@QAE_NH@Z  0062a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?WakeupCreature@cSPPlayMode@SP@@QAEXXZ  0062a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ??0cSPPlayModeAnimation@@QAE@XZ  0062b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ??1cSPPlayModeAnimation@@QAE@XZ  0062b160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -72,3 +75,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?OnMouseMove@cSPPlayMode@SP@@UAE_NMMI@Z  00628570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?OnKeyUp@cSPPlayMode@SP@@UAE_NII@Z  006285c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?ToggleBaby@cSPPlayMode@SP@@QAEXH@Z  0062c990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?CheckBabySpawnPosition@cSPPlayMode@SP@@QAEXPAUcSPVector3@@IIMU3@@Z  0062ad70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

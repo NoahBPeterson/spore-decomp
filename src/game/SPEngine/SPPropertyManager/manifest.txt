@@ -14,6 +14,8 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec38@@QAEPAU1@HPBX@Z  006a4130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Release@cDealloc@@QAEXXZ  006a4360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?assign@String8Local@@QAEAAU1@PBD@Z  006a4380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?EraseKey@HMap@@QAEIPB_K@Z  006a43b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?InitValue@VecC@@QAEPAU1@IPBM@Z  006a46a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?SetDefaultVariantValue@@YA_NIPAUVariantLocal@@@Z  006a4990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?GetVariantTypeDescription@@YAXABUVariantLocal@@AAUString8Local@@@Z  006a5690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@VecU32@@QAEPAU1@IPBX@Z  006a6310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

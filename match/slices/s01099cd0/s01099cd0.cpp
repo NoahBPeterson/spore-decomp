@@ -301,39 +301,3 @@ void hkDiscreteSimulation::stepCollide(hkWorld* world, const hkStepInfo& stepInf
     }
     HK_TIMER_END1();
 }
-
-// =================================================================================================
-// @ 0x0109a6a0
-void hkDiscreteSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numEntities, hkWorld* world)
-{
-    if (world->m_field8c != 0) {
-        struct Report { hkUint8 tag; hkUint8 pad[3]; void* entities; hkUint16 numEntities; };
-        Report r;
-        r.tag = 0x16;
-        r.entities = entities;
-        r.numEntities = (hkUint16)numEntities;
-        world->reportError(&r);
-        return;
-    }
-
-    hkReal endTime = world->m_field18;
-    world->m_field8c = 1;
-    hkStepInfo info(world->m_field0c, endTime);
-    *(hkStepInfo*)((char*)world->m_simPtr + 0x10) = info;
-
-    for (int i = 0; i < numEntities; ++i) {
-        hkEntity* e = entities[i];
-        backStepMotionState(*(int*)&world->m_field0c, (char*)e->m_motion + 0x10);
-        e->m_motion->setStepInfo(&info.m_startTime);
-    }
-
-    hkDiscreteSimulation::collideEntitiesBroadPhaseDiscrete(entities, numEntities, world);
-
-    for (int i = 0; i < numEntities; ++i)
-        hkLs_invalidateTimsOfEntity(entities[i], world->m_simPtr);
-
-    FUN_01099be0(entities, numEntities, world->m_simPtr, (void*)&FUN_010995d0);
-
-    if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
-        world->executePendingOperations();
-}

@@ -1388,24 +1388,59 @@ bool SerCOMSerializer::onGetSPSerializable(ISerObject** out, uint32_t instanceID
     }
     return false;
 }
+unsigned int CRC32(unsigned char const *, int, unsigned int, bool);
 
+struct il2c_vc0_s0069ec20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc1_s0069ec20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc2_s0069ec20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc3_s0069ec20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc4_s0069ec20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc5_s0069ec20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
 // @ 0x0069ec20
 bool F_ec20::f(StreamIO* io, unsigned index, unsigned* outCRC)
 {
-    bool ok = false;
-    if (index <= 0xf4240) {
-        // keep the caller's stream position and give it back at the end
-        int pos = io->GetRaw()->GetPosition(EA::IO::kPositionTypeBegin);
-        ((D_004c0410*)&mCRCBuffer)->FUN_004c0410(index + 1);
-        if (io->GetRaw()->Read(mCRCBuffer.mpBegin, index)) {
-            mCRCBuffer.mpBegin[index] = 0;
-            char* p = mCRCBuffer.mpBegin;
-            *outCRC = CRC32((unsigned char const*)p, index, 0xffffffffu, 1);
-            ok = true;
+    int x8;
+    bool t1003 = false;
+    if ((unsigned int)index <= 1000000) {
+        *(int*)&(x8) = ((int)((il2c_vc1_s0069ec20*)((int)((il2c_vc0_s0069ec20*)io)->s6()))->s9(0));
+        ((D_004c0410*)((int)((int)this + 84)))->FUN_004c0410((int)(((int)((int)index + 1))));
+        int t1030 = (int)((il2c_vc2_s0069ec20*)io)->s6();
+        int t1033 = *(int*)((char*)(((int)((int)this + 84))));
+        if (((int)((il2c_vc3_s0069ec20*)t1030)->s12(t1033, (int)index)) != 0) {
+            *(unsigned char*)((char*)*(int*)((char*)(((int)((int)this + 84)))) + (int)index) = (unsigned char)t1003;
+            int t1041 = *(int*)((char*)(((int)((int)this + 84))));
+            int t1045 = (int)outCRC;
+            *(int*)t1045 = (int)CRC32((unsigned char const *)t1041, (int)index, (unsigned int)(-1), true);
+            t1003 = true;
         }
-        io->GetRaw()->SetPosition(pos, EA::IO::kPositionTypeBegin);
+        ((il2c_vc5_s0069ec20*)((int)((il2c_vc4_s0069ec20*)io)->s6()))->s10((int)x8, 0);
     }
-    return ok;
+    return t1003;
 }
 
 struct ObjectDatabaseMapCopy {

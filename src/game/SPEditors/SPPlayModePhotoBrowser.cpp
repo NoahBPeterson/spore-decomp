@@ -1198,38 +1198,85 @@ void* __fastcall FUN_00630a50(void* self)
   ((PhotoBrowserLocal*)self)->Init();
   return self;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_00630b30 {
+    __forceinline void f_s00630b30() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x00630b30
 void __fastcall DoInsertValue(void* self, int, int* pos, int* val)
 {
-  int* v = (int*)self;
-  int* end = (int*)v[1];
-  if (end != (int*)v[2]) {
-    int* src = val;
-    if (val >= pos && val < end) src = val + 1;
-    if (end != 0) *end = end[-1];
-    unsigned n = (unsigned)((char*)(v[1] - 1) - (char*)pos);
-    memmove((char*)v[1] - ((int)n >> 2) * 4, pos, n);
-    *pos = *src;
-    v[1] += 1;
-    return;
-  }
-  int cap = (int)((char*)end - (char*)v[0]) >> 2;
-  if (cap == 0) cap = 1; else cap *= 2;
-  int* dst;
-  if (cap == 0) dst = 0;
-  else dst = (int*)operator new[](cap * 4, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-  unsigned n1 = (unsigned)((char*)pos - (char*)v[0]);
-  memcpy(dst, (void*)v[0], n1);
-  int* p = (int*)((char*)dst + ((int)n1 >> 2) * 4);
-  if (p != 0) *p = *val;
-  int* oldEnd = (int*)v[1];
-  memcpy(p + 1, pos, (char*)oldEnd - (char*)pos);
-  if (v[0] != 0 && *(int*)((char*)v[0] - 4) != 0) EA_Free((void*)v[0]);
-  v[0] = (int)dst;
-  v[1] = (int)((char*)p + 4 + (((char*)oldEnd - (char*)pos) >> 2) * 4);
-  v[2] = (int)((char*)dst + cap * 4);
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)self;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)val;
+        if ((unsigned int)val >= (unsigned int)pos) {
+            if ((unsigned int)val < t1004) {
+                t1008 = (int)((int)val + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)val)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00630b30*)t1003)->f_s00630b30();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 // @ 0x00630d10

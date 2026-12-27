@@ -17,6 +17,7 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?RemoveAction@cSPUIBehaviorEventBase@@UAE_NPAVcISPUIBehaviorAction@@@Z  007f9f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?ReturnFalse@EventBaseObj@@QAE_NXZ  007fa120  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?GetPriority@EventBaseObj@@QAEXXZ  007fa130  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?AsInterface@EventBaseObj@@QAEPAXH@Z  007fa180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?SerUpdate@BehaviorEventOwner@@QAEXXZ  007fa1d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?SetGlobal@EventBaseObj@@QAEPAU1@XZ  007fa350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?ClearGlobal@EventBaseObj@@QAEXXZ  007fa370  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

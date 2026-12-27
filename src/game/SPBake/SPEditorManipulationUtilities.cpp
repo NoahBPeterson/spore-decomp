@@ -598,6 +598,8 @@ public: void F_43bf90(unsigned int, bool);
     struct cSPEditorHandleDeform_s0043_bbc0* F_43c1a0();
     bool F_43c450(struct cSPEditorHandleDeform_s0043_bbc0* c, float f, float* a, bool b);
     bool F_43c510();
+public:
+    bool F_43bcf0(float, float);
 };
 }
 namespace SP {
@@ -7500,6 +7502,13 @@ void cSPEditorLimbStructure_s0048_8600::MirrorOriginal(cSPEditorLimbJoint_s0048_
         MirrorOriginal(joint->mLowerJoints.mpBegin[i], f);
 }
 }  // namespace SP
+struct V3_s004a_89e0;
+V3_s004a_89e0 * NegateX(V3_s004a_89e0 *, V3_s004a_89e0 *);
+struct TransformSource;
+float ClampAndSetScale(TransformSource *, float, bool);
+struct cSPEditorBlock_s0049_de30;
+namespace mig5ac950 { struct PileList; }
+void FUN_49de30(cSPEditorBlock_s0049_de30 *, float, float, mig5ac950::PileList *, bool);
 
 // @ 0x00489490
 namespace SP {
@@ -7514,27 +7523,61 @@ void cSPEditorLimbStructure_s0048_8600::MirrorCreation(cSPEditorLimbJoint_s0048_
 }
 }  // namespace SP
 
+#pragma optimize("y", off)
+struct C_00435c80_s00489530 { int FUN_00435c80(); };
+struct C_00489530 { void FUN_00489530(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_00489530 {
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int dead0[2];
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l5;
+};
+#pragma pack(pop)
+struct S3_s00489530 { int m0; int m1; int m2; };
+__forceinline bool il2c_cc_e_s00489530(int a, int b) { return a == b; }
+__forceinline bool il2c_cc_ne_s00489530(int a, int b) { return a != b; }
 // @ 0x00489530
 namespace SP {
 void cSPEditorLimbStructure_s0048_9530::MirrorTargets(cSPEditorLimbJoint_s0048_9530* joint, vector_s0048_9530<cSPEditorLimbJoint_s0048_9530*>* list)
 {
-    bool skip;
-    if (list == 0) {
-        skip = (joint == mBaseJoint);
+    Fr0_00489530 fb;
+    fb.v_l5 = 0;
+    if ((int)list != 0) {
+        fb.v_l32 = *(int*)((char*)list + 4);
+        fb.v_l36 = *(int*)(char*)list;
+        fb.v_l40 = fb.v_l36;
+        while (fb.v_l40 != fb.v_l32 && *(int*)(char*)fb.v_l40 != (int)joint) {
+            fb.v_l40 = fb.v_l40 + 4;
+        }
+        fb.v_l44 = *(int*)((char*)list + 4);
+        fb.v_l5 = (unsigned char)(unsigned char)il2c_cc_ne_s00489530(fb.v_l40, fb.v_l44);
     } else {
-        cSPEditorLimbJoint_s0048_9530** it = list->begin();
-        while (it != list->end() && *it != joint) ++it;
-        skip = (it != list->end());
+        fb.v_l5 = (unsigned char)(unsigned char)il2c_cc_e_s00489530((int)joint, *(int*)&mBaseJoint);
     }
-    if (!skip) {
-        if (!joint->mJointBlock->IsLimbPart()) {
-            cSPVector3_s0048_9530 m = Mirror(joint->mTargetPosition);
-            joint->mTargetPosition = m;
+    if ((int)fb.v_l5 == 0) {
+        if ((int)(unsigned char)(int)((C_00435c80_s00489530*)joint->mJointBlock)->FUN_00435c80() == 0) {
+            NegateX((V3_s004a_89e0 *)((unsigned int)&fb.v_l20), (V3_s004a_89e0 *)((int)joint + 28));
+            *(S3_s00489530*)((int)joint + 28) = *(S3_s00489530*)&fb.v_l20;
         }
     }
-    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-        MirrorTargets(joint->mLowerJoints[i], list);
+    fb.v_l28 = 0;
+    fb.v_l48 = (int)joint + 8;
+    fb.v_l24 = *(int*)((char*)fb.v_l48 + 4) - *(int*)(char*)fb.v_l48 >> 2;
+    for (; fb.v_l28 < fb.v_l24; fb.v_l28 = fb.v_l28 + 1) {
+        ((C_00489530*)this)->FUN_00489530((unsigned int)*(int*)((char*)*(int*)((char*)joint + 8) + fb.v_l28 * 4), (unsigned int)list);
+    }
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 // @ 0x00489640
@@ -9075,28 +9118,64 @@ bool FUN_00490420(cSPEditorBlock* a, cSPEditorBlock* b, int type)
     return false;
 }
 
+struct il2c_vc0_s004904a0 {
+    enum { il2c_ecxfirst_s004904a0 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w0_s004904a0 { il2c_vc0_s004904a0* p; __forceinline void c_s004904a0() { p->s1(); } };
+struct il2c_vc1_s004904a0 {
+    enum { il2c_ecxfirst_s004904a0 = 1 };
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_w1_s004904a0 { il2c_vc1_s004904a0* p; __forceinline int c_s004904a0() { return p->s2(); } };
+struct C_00438440_s004904a0 { int FUN_00438440(unsigned int, unsigned int); };
+struct C_004541f0_s004904a0 { int FUN_004541f0(unsigned int); };
 // @ 0x004904a0
 void FUN_004904a0(cSPEditorBlock* self, void** vec, PtrBag* bag, int type)
 {
-    if (self->mgr == 0)
-        return;
-    SubMgr* mgr = self->mgr;
-    for (int i = 0, n = mgr->Count(); i < n; ++i) {
-        cSPEditorBlock* child = (cSPEditorBlock*)mgr->Get(i);
-        if (child == self)
-            continue;
-        void** it = (void**)*vec;
-        void** end = (void**)vec[1];
-        while (it != end && *it != child)
-            ++it;
-        if (it == end) {
-            if (self->F1(child, type) && FUN_00490420(self, child, type)) {
-                cSPEditorBlock* tmp = child;
-                if (tmp)
-                    ((IRefCounted*)tmp)->AddRef();
-                bag->Insert((void**)&tmp);
-                if (tmp)
-                    ((IRefCounted*)tmp)->Release();
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l36_i;
+    int v_l32;
+    int dead_0_d[2];
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int v_l28 = (int)self->mgr;
+    if (v_l28 != 0) {
+        v_l8 = (int)self->mgr;
+        v_l12_40 = 0;
+        v_l16_i = (int)((SP::cSPEditorModel*)v_l8)->GetBlockCount();
+        for (; v_l12_40 < v_l16_i; v_l12_40 = v_l12_40 + 1) {
+            v_l20_q = (int)((SP::cSPEditorModel*)v_l8)->GetBlock((unsigned int)v_l12_40);
+            if (v_l20_q != (int)self) {
+                v_l32 = *(int*)((char*)vec + 4);
+                v_l36_i = *(int*)(char*)vec;
+                v_l44_e = v_l36_i;
+                while (v_l44_e != v_l32 && (v_l40 = *(int*)(char*)v_l44_e, v_l40 != v_l20_q)) {
+                    v_l44_e = v_l44_e + 4;
+                }
+                v_l48_y = *(int*)((char*)vec + 4);
+                if (v_l44_e == v_l48_y) {
+                    if ((int)(unsigned char)((C_00438440_s004904a0*)self)->FUN_00438440(v_l20_q, type) != 0) {
+                        if ((int)(unsigned char)(int)((int(__cdecl*)(...))&FUN_00490420)(self, v_l20_q, type) != 0) {
+                            v_l52 = v_l20_q;
+                            v_l24 = v_l52;
+                            if (v_l24 != 0) {
+                                ((il2c_w0_s004904a0*)&v_l24)->c_s004904a0();
+                            }
+                            ((C_004541f0_s004904a0*)bag)->FUN_004541f0((unsigned int)&v_l24);
+                            if (v_l24 != 0) {
+                                ((il2c_w1_s004904a0*)&v_l24)->c_s004904a0();
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -9331,55 +9410,136 @@ int CountPileWeight(cSPEditorBlock_s0049_0a70* self, int mode)
     return n8;
 }
 
+struct il2c_vc0_s00491900 {
+    enum { il2c_ecxfirst_s00491900 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w0_s00491900 { il2c_vc0_s00491900* p; __forceinline void c_s00491900() { p->s1(); } };
+struct il2c_vc1_s00491900 {
+    enum { il2c_ecxfirst_s00491900 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_w1_s00491900 { il2c_vc1_s00491900* p; __forceinline void c_s00491900() { p->s2(); } };
+struct il2c_vc2_s00491900 {
+    enum { il2c_ecxfirst_s00491900 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w2_s00491900 { il2c_vc2_s00491900* p; __forceinline void c_s00491900() { p->s1(); } };
+struct il2c_vc3_s00491900 {
+    enum { il2c_ecxfirst_s00491900 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_w3_s00491900 { il2c_vc3_s00491900* p; __forceinline void c_s00491900() { p->s2(); } };
+struct il2c_vc4_s00491900 {
+    enum { il2c_ecxfirst_s00491900 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w4_s00491900 { il2c_vc4_s00491900* p; __forceinline void c_s00491900() { p->s1(); } };
+struct il2c_vc5_s00491900 {
+    enum { il2c_ecxfirst_s00491900 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_w5_s00491900 { il2c_vc5_s00491900* p; __forceinline void c_s00491900() { p->s2(); } };
+struct C_004541f0_s00491900 { void FUN_004541f0(unsigned int); };
+struct C_00454280_s00491900 { void FUN_00454280(unsigned int, unsigned int); };
 // @ 0x00491900
 int FUN_00491900(Vec* p1, Vec* p2)
 {
-    p2->Clear(p2->begin, p2->end);
-    int n = (int)(p1->end - p1->begin);
-    for (int i = 0; i < n; ++i) {
-        cSPEditorBlock_s0049_1900* e = (cSPEditorBlock_s0049_1900*)p1->begin[i];
-        if (e != 0) {
-            if (e->tracker == 0 && e->field3e4 == 0) {
-                cSPEditorBlock_s0049_1900* tmp = e;
-                if (tmp)
-                    ((IRefCounted*)tmp)->AddRef();
-                p2->Insert((void**)&tmp);
-                if (tmp)
-                    ((IRefCounted*)tmp)->Release();
-            } else if (e->tracker == 0) {
-                if (e->field3e4 != 0) {
-                    void* target = e->field3e4;
-                    void** it = p2->begin;
-                    void** end = p2->end;
-                    while (it != end && *it != target)
-                        ++it;
-                    if (it == end) {
-                        cSPEditorBlock_s0049_1900* tmp = e;
-                        if (tmp)
-                            ((IRefCounted*)tmp)->AddRef();
-                        p2->Insert((void**)&tmp);
-                        if (tmp)
-                            ((IRefCounted*)tmp)->Release();
-                    }
+    int v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int dead_1_12[2];
+    int v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    int v_l68_i;
+    int v_l64_z;
+    int v_l60_f;
+    int dead_0_a[2];
+    int v_l48;
+    int v_l96;
+    int v_l104_d;
+    int v_l100;
+    int v_l120_14;
+    int v_l116_47;
+    int v_l112_10;
+    int v_l108;
+    int dead_2[2];
+    ((C_00454280_s00491900*)p2)->FUN_00454280((unsigned int)p2->begin, (unsigned int)p2->end);
+    v_l12_40 = 0;
+    v_l8 = (int)((int)((int)p1->end - (int)p1->begin) >> 2);
+    for (; v_l12_40 < v_l8; v_l12_40 = v_l12_40 + 1) {
+        v_l40_h = (int)((int)p1->begin + (v_l12_40 << 2));
+        v_l16_i = *(int*)(char*)v_l40_h;
+        if (v_l16_i != 0) {
+            v_l44_f = *(int*)((char*)v_l16_i + 992);
+            if ((v_l44_f == 0) && (v_l48 = *(int*)((char*)v_l16_i + 996), (v_l48 == 0))) {
+                v_l20_q = v_l16_i;
+                if (v_l20_q != 0) {
+                    ((il2c_w0_s00491900*)&v_l20_q)->c_s00491900();
+                }
+                ((C_004541f0_s00491900*)p2)->FUN_004541f0((unsigned int)&v_l20_q);
+                if (v_l20_q != 0) {
+                    ((il2c_w1_s00491900*)&v_l20_q)->c_s00491900();
                 }
             } else {
-                void* target = e->tracker;
-                void** it = p2->begin;
-                void** end = p2->end;
-                while (it != end && *it != target)
-                    ++it;
-                if (it == end) {
-                    cSPEditorBlock_s0049_1900* tmp = e;
-                    if (tmp)
-                        ((IRefCounted*)tmp)->AddRef();
-                    p2->Insert((void**)&tmp);
-                    if (tmp)
-                        ((IRefCounted*)tmp)->Release();
+                v_l60_f = *(int*)((char*)v_l16_i + 992);
+                if (v_l60_f != 0) {
+                    v_l64_z = *(int*)((char*)v_l16_i + 992);
+                    v_l24 = v_l64_z;
+                    v_l68_i = (int)p2->end;
+                    v_l72_l = (int)p2->begin;
+                    v_l80_20 = v_l72_l;
+                    while (v_l80_20 != v_l68_i && (v_l76_107 = *(int*)(char*)v_l80_20, v_l76_107 != v_l24)) {
+                        v_l80_20 = v_l80_20 + 4;
+                    }
+                    v_l84 = (int)p2->end;
+                    if (v_l80_20 == v_l84) {
+                        v_l28_g = v_l16_i;
+                        if (v_l28_g != 0) {
+                            ((il2c_w2_s00491900*)&v_l28_g)->c_s00491900();
+                        }
+                        ((C_004541f0_s00491900*)p2)->FUN_004541f0((unsigned int)&v_l28_g);
+                        if (v_l28_g != 0) {
+                            ((il2c_w3_s00491900*)&v_l28_g)->c_s00491900();
+                        }
+                    }
+                } else {
+                    v_l96 = *(int*)((char*)v_l16_i + 996);
+                    if (v_l96 != 0) {
+                        v_l100 = *(int*)((char*)v_l16_i + 996);
+                        v_l32_p = v_l100;
+                        v_l104_d = (int)p2->end;
+                        v_l108 = (int)p2->begin;
+                        v_l116_47 = v_l108;
+                        while (v_l116_47 != v_l104_d && (v_l112_10 = *(int*)(char*)v_l116_47, v_l112_10 != v_l32_p)) {
+                            v_l116_47 = v_l116_47 + 4;
+                        }
+                        v_l120_14 = (int)p2->end;
+                        if (v_l116_47 == v_l120_14) {
+                            v_l36_c = v_l16_i;
+                            if (v_l36_c != 0) {
+                                ((il2c_w4_s00491900*)&v_l36_c)->c_s00491900();
+                            }
+                            ((C_004541f0_s00491900*)p2)->FUN_004541f0((unsigned int)&v_l36_c);
+                            if (v_l36_c != 0) {
+                                ((il2c_w5_s00491900*)&v_l36_c)->c_s00491900();
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-    return (int)(p2->end - p2->begin);
+    return (int)((int)((int)p2->end - (int)p2->begin) >> 2);
 }
 
 // ---- items of slice s00491b40 (lifted byte-exact) begin
@@ -12702,28 +12862,84 @@ void FUN_49de30(cSPEditorBlock_s0049_de30* block, float newScale, float oldScale
     }
 }
 
+#pragma optimize("y", off)
+struct R_s0049e6a0 {
+    static int __cdecl FUN_0049dd20(...);
+};
+struct C_00453540_s0049e6a0 { int FUN_00453540(); };
+struct C_00453eb0_s0049e6a0 { int FUN_00453eb0(); };
+struct C_004accb0_s0049e6a0 { int FUN_004accb0(unsigned int); };
+struct C_004accf0_s0049e6a0 { int FUN_004accf0(); };
+#pragma pack(push, 1)
+struct Fr0_0049e6a0 {
+    int v_l116;
+    int dead0[8];
+    int v_l80;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int dead1[1];
+    int v_l44;
+    int v_l40;
+    float v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int dead2[2];
+};
+#pragma pack(pop)
+struct S3_s0049e6a0 { int m0; int m1; int m2; };
+struct S9_s0049e6a0 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; };
 // @ 0x0049e6a0
 void SetBlockScale(cSPEditorBlock_s0049_de30* block, float scale, bool clamp, bool flag)
 {
-    float oldScale = block->mScale;
-    ModelRef_s0049_de30 model(block->GetEditorModel());
-    int n = ((SP::cSPEditorModel*)model.operator->())->GetBlockCount();
-    for (int i = 0; i < n; i++) {
-        cSPEditorBlock_s0049_de30* b = (cSPEditorBlock_s0049_de30*)((SP::cSPEditorModel*)model.operator->())->GetBlock(i);
-        b->mPrevPosition = *(Vec3_s0049_de30*)&b->mPosition;
-        b->mPrevOrientation = b->mOrientation;
-        b->mPrevBaseOrientation = b->mBaseOrientation;
+    Fr0_0049e6a0 fb;
+    fb.v_l36 = block->mScale;
+    fb.v_l52 = *(int*)&block->mEditorModel;
+    fb.v_l28 = fb.v_l52;
+    if (fb.v_l28 != 0) {
+        fb.v_l56 = fb.v_l28 + 4;
+        fb.v_l116 = *(int*)((char*)fb.v_l56 + 4) + 1;
+        *(int*)((char*)fb.v_l56 + 4) = *(int*)((char*)fb.v_l56 + 4) + 1;
     }
-    scale = ClampAndSetScale(block, scale, clamp);
-    FUN_49de30(block, scale, oldScale, &block->mChildren, flag);
-    PileList vec;
-    if (block->GetLinkedBlock()) {
-        if (((SP::cSPEditorModel*)block->GetEditorModel())->UsingSymmetry()) {
-            if (FUN_49dd20(block->GetLinkedBlock(), &vec, 0))
-                FUN_49de30(block->GetLinkedBlock(), scale, oldScale, &vec, flag);
+    fb.v_l60 = fb.v_l28;
+    fb.v_l32 = (int)((SP::cSPEditorModel*)((C_004accf0_s0049e6a0*)fb.v_l60))->GetBlockCount();
+    fb.v_l40 = 0;
+    for (; fb.v_l40 < fb.v_l32; fb.v_l40 = fb.v_l40 + 1) {
+        fb.v_l64 = fb.v_l28;
+        fb.v_l44 = (int)((SP::cSPEditorModel*)((C_004accb0_s0049e6a0*)fb.v_l64))->GetBlock((unsigned int)((unsigned int)fb.v_l40));
+        *(S3_s0049e6a0*)(fb.v_l44 + 84) = *(S3_s0049e6a0*)(fb.v_l44 + 72);
+        *(S9_s0049e6a0*)(fb.v_l44 + 132) = *(S9_s0049e6a0*)(fb.v_l44 + 96);
+        *(S9_s0049e6a0*)(fb.v_l44 + 204) = *(S9_s0049e6a0*)(fb.v_l44 + 168);
+    }
+    *(float*)&scale = (float)ClampAndSetScale((TransformSource *)block, scale, (bool)((unsigned int)(unsigned char)clamp));
+    FUN_49de30((cSPEditorBlock_s0049_de30 *)block, scale, (float)fb.v_l36, (mig5ac950::PileList *)((int)block + 832), (bool)((unsigned int)(unsigned char)flag));
+    fb.v_l24 = 0;
+    fb.v_l20 = 0;
+    fb.v_l16 = 0;
+    fb.v_l68 = *(int*)&block->mLinkedBlock;
+    if (fb.v_l68 != 0) {
+        fb.v_l72 = *(int*)&block->mEditorModel;
+        if ((int)(unsigned char)(int)((SP::cSPEditorModel*)fb.v_l72)->UsingSymmetry() != 0) {
+            fb.v_l76 = *(int*)&block->mLinkedBlock;
+            if ((int)(unsigned char)(int)R_s0049e6a0::FUN_0049dd20((unsigned int)fb.v_l76, (unsigned int)&fb.v_l24, 0) != 0) {
+                fb.v_l80 = *(int*)&block->mLinkedBlock;
+                FUN_49de30((cSPEditorBlock_s0049_de30 *)((unsigned int)fb.v_l80), scale, (float)fb.v_l36, (mig5ac950::PileList *)((unsigned int)&fb.v_l24), (bool)((unsigned int)(unsigned char)flag));
+            }
         }
     }
+    ((C_00453eb0_s0049e6a0*)(int)&fb.v_l24)->FUN_00453eb0();
+    if (fb.v_l28 != 0) {
+        ((C_00453540_s0049e6a0*)(fb.v_l28 + 4))->FUN_00453540();
+    }
 }
+#pragma optimize("", on)
 
 // @ 0x0049e880
 cSPMatrix3_s0049_de30 FUN_49e880(cSPEditorBlock_s0049_de30* block, cSPMatrix3_s0049_de30 m)
@@ -13495,30 +13711,61 @@ void MoveBlockOrientToSurfaces(cSPEditorBlock_s004a_0b70* block)
 }
 }}  // namespace SP::EditorUtils
 
+__forceinline float il2c_idf_s004a18b0(float v) { return v; }
+struct C_00438440_s004a18b0 { int FUN_00438440(unsigned int, unsigned int); };
+struct C_0044c030_s004a18b0 { int FUN_0044c030(); };
+#pragma pack(push, 1)
+struct Fr0_004a18b0 {
+    int v_l48;
+    int v_l44;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l37;
+    int v_l36;
+    int v_l32;
+    float v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+template<class T> __forceinline bool il2c_nz_s004a18b0(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k_s004a18b0(T v) { return v; }
 // @ 0x004a18b0
 bool FUN_4a18b0(cSPEditorBlock_s004a_0b70* a, cSPEditorBlock_s004a_0b70* b, float f)
 {
-    int obj; float v28; int n37; int t24; int u; int v33; int p30;
-    if (a->CanConnect(b, 0x2b)) {
-        if (!ViewAs449< Blk_s0044_bcf0 >(b)->FUN_0044c030()) {
-            if (!b->mFlags.test(0x2a)) {
-                return false;
+    Fr0_004a18b0 fb;
+    if ((int)(unsigned char)((C_00438440_s004a18b0*)a)->FUN_00438440((unsigned int)b, 43) != 0) {
+        if ((int)(unsigned char)((C_0044c030_s004a18b0*)b)->FUN_0044c030() == 0) {
+            if (il2c_k_s004a18b0((unsigned int)42) < (unsigned int)60) {
+                fb.v_l36 = *(int*)((char*)b + (int)(il2c_k_s004a18b0((unsigned int)42) >> 5) * 4 + 3528);
+                fb.v_l37 = (unsigned char)(unsigned char)(unsigned char)il2c_nz_s004a18b0((int)((int)(1 << (int)(unsigned int)(il2c_k_s004a18b0((unsigned int)42) % (unsigned int)32)) & fb.v_l36));
+            } else {
+                fb.v_l37 = 0;
+            }
+            if ((int)fb.v_l37 == 0) {
+                return (bool)(0);
             }
         }
-        if (a->Near(f, 1.0f) || b->Near(f, 1.0f)) {
-            if (a->Near(f / 2.0f, 1.0f) || b->Near(f / 2.0f, 1.0f)) {
-                return true;
+        if (!((int)(unsigned char)(int)((SP::EditorPart*)a)->F_43bcf0((float)f, (float)(float)1) == 0) || !((int)(unsigned char)(int)((SP::EditorPart*)b)->F_43bcf0((float)f, (float)(float)1) == 0)) {
+            if ((int)(unsigned char)(int)((SP::EditorPart*)a)->F_43bcf0((float)((float)f / (float)(2.0f)), (float)(float)1) != 0 || (int)(unsigned char)(int)((SP::EditorPart*)b)->F_43bcf0((float)((float)f / (float)(2.0f)), (float)(float)1) != 0) {
+                return (bool)(1);
             } else {
-                a->GetAxisIndices(&v33, &n37, &p30);
-                b->GetAxisIndices(&obj, &u, &t24);
-                v28 = b->mAxes[u].Dot2(a->mAxes[n37]);
-                if (v28 > 0.5f) {
-                    return true;
+                ((Blk_s0044_bcf0*)a)->C0e0(*(int*)((unsigned int)&fb.v_l12), *(int*)((unsigned int)&fb.v_l24), *(int*)((unsigned int)&fb.v_l8));
+                ((Blk_s0044_bcf0*)b)->C0e0(*(int*)((unsigned int)&fb.v_l32), *(int*)((unsigned int)&fb.v_l16), *(int*)((unsigned int)&fb.v_l20));
+                fb.v_l44 = (int)b + fb.v_l16 * 12 + 96;
+                fb.v_l48 = (int)a + fb.v_l24 * 12 + 96;
+                fb.v_l28 = (float)(il2c_idf_s004a18b0((float)((float)(*(float*)(char*)fb.v_l48 * *(float*)(char*)fb.v_l44) + (float)(*(float*)((char*)fb.v_l48 + 4) * *(float*)((char*)fb.v_l44 + 4))) + (float)(*(float*)((char*)fb.v_l48 + 8) * *(float*)((char*)fb.v_l44 + 8))));
+                if ((float)fb.v_l28 > (float)(0.5f)) {
+                    return (bool)(1);
                 }
             }
         }
     }
-    return false;
+    return (bool)(0);
 }
 
 // @ 0x004a1a70
@@ -16615,7 +16862,7 @@ struct LimbMatrix;
 struct Vector3_s0041ddb0;
 struct XformMsg { XformMsg(); };
 struct D_s004b5690 { void push_back_fixed(cSPVector3 const &); };
-float Dot3_s00cb2770(Vec3_s00cb2770 const *, Vec3_s00cb2770 const *);   // 0x00455cc0
+float Dot3_s00455cc0(Vec3_s00cb2770 const *, Vec3_s00cb2770 const *);   // 0x00455cc0
 void RecordEvent2(unsigned int, unsigned int);
 __forceinline EditorVec3::EditorVec3(EditorVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
 __forceinline RwVec3::RwVec3(RwVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
@@ -16629,7 +16876,7 @@ __forceinline void TransformSource::AddChild(TransformSource * a0) { ((SP::IMess
 __forceinline void cSPEditorBlock::AddChild(Tracker * a0) { ((SP::IMessageManager&)*this).AddChildBlock(&(SP::IMessageManager&)*a0); }
 __forceinline void cSPEditorBlock_s004a4d60::SetModelBit(unsigned int a0, bool a1) { ((SP::EditorPart&)*this).F_43bf90(a0, a1); }
 __forceinline V3_s004a_89e0b * VecCross_89e0(V3_s004a_89e0b * a0, V3_s004a_89e0b const * a1, V3_s004a_89e0b const * a2) { return &(V3_s004a_89e0b&)*::Cross(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1, &(cSPVector3 const&)*a2); }
-__forceinline float VecDot3_89e0(V3_s004a_89e0b const * a0, V3_s004a_89e0b const * a1) { return ::Dot3_s00cb2770(&(Vec3_s00cb2770 const&)*a0, &(Vec3_s00cb2770 const&)*a1); }
+__forceinline float VecDot3_89e0(V3_s004a_89e0b const * a0, V3_s004a_89e0b const * a1) { return ::Dot3_s00455cc0(&(Vec3_s00cb2770 const&)*a0, &(Vec3_s00cb2770 const&)*a1); }
 __forceinline bool IsNAN_481f00(float const * a0) { return ::IsNAN(a0); }
 __forceinline void UpdateModelPaint(cSPEditorBlockModel * a0, float a1) { ::MoveHandle(&(HolderA&)*a0, a1); }
 __forceinline unsigned int Deque4::GetSize() const { return ((SP::deque<SP::cSPEditorPart *>&)*this).GetSize(); }

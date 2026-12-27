@@ -1711,51 +1711,100 @@ void __cdecl AccumBounds(cRefCountedInterlocked* mesh, cVec3* bounds);          
 bool __cdecl BuildQuery(cDeformQuery* q, cMeshVec* meshes, int arg);                       // 0x00732220
 cQueryState* __cdecl GetPickQueryState(cPickQuery* q); // 0x00729f10
 void __cdecl CopyMats(const SP::cMDBoneTransform* first, const SP::cMDBoneTransform* last, SP::cMDBoneTransform* out); // 0x0073fe20
+void SetGlobalCellId(void *);
+void SetGlobalTriple(void *, void *, void *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct cBoundTransformB;
+void BuildTransformA(cBoundTransformB *);
+struct cBoundTransform;
+void BuildTransformB(cBoundTransform *);
 
 // ---- Function Definitions ----
 
 // @ 0x0073a6e0
 void cPickInitObj::Init(int a, int b, int c, cVec4Aligned* p4, cVec4Aligned* p5)
 {
-    mField00 = a; mField04 = b; mField08 = c; mField0c = 0;
-    mFieldD0 = 0; mFieldDC = 0; mField50 = 0;
-    mFieldF0 = 0; mFieldF8 = 0; mField14 = 0; mFieldE8 = 0;
-    mVec20 = *p4;
-    mVec30 = *p5;
-    int t = mField1c;
-    mFieldFC = 1.0f;
-    mField100 = 0;
-    mField18 = t;
-    mField104 = 0;
-    mField108 = 0;
+    __m128 t1008, t1010;
+    __declspec(align(16)) int il2c_al = 0;
+    mField00 = (int)a;
+    mField04 = (int)b;
+    mField08 = (int)c;
+    int t1007 = 0;
+    mField0c = t1007;
+    mFieldD0 = t1007;
+    mFieldDC = t1007;
+    mField50 = t1007;
+    mFieldF0 = t1007;
+    mFieldF8 = t1007;
+    mField14 = t1007;
+    mFieldE8 = t1007;
+    t1008 = (__m128)(*(__m128*)(char*)p4);
+    *(__m128*)((char*)this + 32) = (__m128)(t1008);
+    t1010 = (__m128)(*(__m128*)(char*)p5);
+    *(__m128*)((char*)this + 48) = (__m128)(t1010);
+    char* op2 = (char*)this + 28;
+    int t1011 = *(int*)op2;
+    mFieldFC = (float)(float)(1.0f);
+    mField100 = t1007;
+    char* op1 = (char*)this + 24;
+    *(int*)op1 = t1011;
+    mField104 = t1007;
+    mField108 = (unsigned char)((unsigned char)t1007);
 }
 
+struct il2c_gm0_s0073a900 { void m(); };
+typedef void (il2c_gm0_s0073a900::*il2c_gp0_s0073a900)();
+struct C_01200940_s0073a900 { int FUN_01200940(); };
+struct il2c_m1_0073a900 {
+    __forceinline void f_s0073a900() {
+        float t1014;
+        unsigned char t6;
+        t1014 = (float)(*(float*)((char*)this + 16));
+        if (t1014 != (float)(1.0f) || (t6 = (unsigned char)((unsigned char)*(unsigned char*)((char*)((int)this)) & (unsigned char)6), t6 != (unsigned char)0)) {
+            BuildTransformA((cBoundTransformB *)this);
+        }
+    }
+};
+struct il2c_m2_0073a900 {
+    __forceinline void f_s0073a900() {
+        unsigned char t10;
+        float t1020;
+        t1020 = (float)(*(float*)((char*)this + 16));
+        if (t1020 != (float)(1.0f) || (t10 = (unsigned char)((unsigned char)*(unsigned char*)((char*)((int)this)) & (unsigned char)6), t10 != (unsigned char)0)) {
+            BuildTransformB((cBoundTransform *)this);
+        }
+    }
+};
 // @ 0x0073a900
 void ReleaseBoundResource(cBoundResource* self, void* newObj)
 {
-    cResSlot* slot = self->mpSlot;
-    if (!slot)
-        return;
-    if (!self->mpResource)
-        return slot->Reset();
-
-    cResourceObj* res = self->mpResource;
-    ((FnResSlot3)res->mpSecondaryVtbl[3])(res);
-    SetGlobalCellId(self->mpCell);
-    if (self->mXformB.mScale != 1.0f || (self->mXformB.mFlags & 6) != 0)
-        BuildTransformA(&self->mXformB);
-    if (self->mXformA.mScale != 1.0f || (self->mXformA.mFlags & 6) != 0)
-        BuildTransformB(&self->mXformA);
-    if (self->mpTripleA)
-        SetGlobalTriple(self->mpTripleA, self->mpTripleC, self->mpTripleB);
-
-    slot->mpObj = self->mpResource;
-    if (!newObj)
-        return slot->Commit();
-    void* old = slot->mpAux;
-    slot->mpAux = newObj;
-    slot->Commit();
-    slot->mpAux = old;
+    int t1003 = *(int*)((char*)self + 8);
+    if (t1003 != 0) {
+        int t1004 = *(int*)(char*)self;
+        if (t1004 != 0) {
+            (((il2c_gm0_s0073a900*)t1004)->*(*(il2c_gp0_s0073a900*)&(*(int*)((char*)*(int*)((char*)t1004 + 4) + 12))))();
+            SetGlobalCellId((void *)((unsigned int)*(int*)((char*)self + 12)));
+            ((il2c_m1_0073a900*)((int)((int)self + 128)))->f_s0073a900();
+            ((il2c_m2_0073a900*)((int)((int)self + 16)))->f_s0073a900();
+            int t1026 = *(int*)((char*)self + 184);
+            if (t1026 != 0) {
+                SetGlobalTriple((void *)t1026, (void *)((unsigned int)*(int*)((char*)self + 192)), (void *)((unsigned int)*(int*)((char*)self + 188)));
+            }
+            *(int*)t1003 = *(int*)(char*)self;
+            if ((int)newObj != 0) {
+                int t1035 = *(int*)((char*)t1003 + 8);
+                *(int*)((char*)t1003 + 8) = (int)newObj;
+                ((C_01200940_s0073a900*)t1003)->FUN_01200940();
+                *(int*)((char*)t1003 + 8) = t1035;
+            } else {
+                ((C_01200940_s0073a900*)t1003)->FUN_01200940();
+                return;
+            }
+        } else {
+            ((cResSlot*)t1003)->Reset();
+            return;
+        }
+    }
 }
 
 // @ 0x0073a9e0
@@ -3377,19 +3426,35 @@ cRefPair* __cdecl copy_backward_ref(cRefPair* first, cRefPair* last, cRefPair* r
     return result;
 }
 
+struct C_00537dc0_s0073f4b0 { void FUN_00537dc0(unsigned int); };
+extern "C" int __cdecl FUN_006271a0(...);
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x0073f4b0
 void SP::cModelAnimData::SetAnimationGroupTransform(int idx, const cTransformData& t)
 {
-    if (idx >= 0 && idx < (int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin)) {
-        cTransformData tmp;
-        signed char m = mAnimGroups.mpBegin[idx].mBindingIdx;
-        if (m >= 0) {
-            cSkinBinding& mat = mSkinBegin[m];
-            cTransformData& src = mat.mInternalTransform;
-            if (src.mScale == 1.0f && (src.mFlags & 6) == 0) {
-                mat.mComposedTransform = t;
-            } else {
-                mat.mComposedTransform = translateTransform(tmp, src, t);
+    char* il2c_v0;
+    int t1002;
+    int v_l56[14];
+    if ((int)idx >= 0) {
+        il2c_v0 = (char*)this + 20;
+        if ((int)idx < ((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 3)) {
+            int t1006 = *(int*)((char*)this + 20) + ((int)idx * 8);
+            unsigned char t1007 = (unsigned char)(*(unsigned char*)((char*)(hs_bind(t1006))));
+            if ((signed char)t1007 >= (signed char)0) {
+                int t1011 = ((signed char)t1007 * 196) + (int)mSkinBegin;
+                int t1014 = t1011 + 72;
+                int il2c_f1 = 0;
+                if (!(*(float*)((char*)t1011 + 88) != (float)(1.0f))) {
+                    if ((unsigned char)(*(unsigned char*)t1014 & 6) == 0) {
+                        il2c_f1 = 1;
+                    }
+                }
+                if (il2c_f1 == 0) {
+                    int t1017 = (int)FUN_006271a0((unsigned int)((int)&v_l56), t1014, (unsigned int)((int)((int)&t)));
+                    ((C_00537dc0_s0073f4b0*)(t1011 + 128))->FUN_00537dc0(t1017);
+                    return;
+                }
+                ((C_00537dc0_s0073f4b0*)(t1011 + 128))->FUN_00537dc0((unsigned int)((int)((int)&t)));
             }
         }
     }
@@ -3916,36 +3981,83 @@ bool SP::cModelInstanceRetail::CreateBinding(uint32_t a2, cIRefCount** out)
     return false;
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00a11310(...);
+struct il2c_m1_007409d0 {
+    __forceinline void f_s007409d0() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if ((int)*(int*)((char*)(t1056) - 4) != (int)0) {
+                operator delete[]((void *)t1056);
+            }
+        }
+    }
+};
 // @ 0x007409d0
 void cVecInt3Vector::DoInsertValue(cVecInt3* pos, const cVecInt3& value)
 {
-    cVecInt3* end = mpEnd;
-    if (end != mpCapacity) {
-        const cVecInt3* v = &value;
-        if (!(v < pos) && v < end) v += 1;
-        if (end) { end->a = end[-1].a; end->b = end[-1].b; end->c = end[-1].c; }
-        cVecInt3* dst = mpEnd;
-        cVecInt3* src = mpEnd - 1;
-        while (src != pos) {
-            --src; --dst;
-            dst->a = src->a; dst->b = src->b; dst->c = src->c;
+    int t1033, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)&value);
+        if ((unsigned int)((int)((int)&value)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&value)) < t1004) {
+                t1008 = (int)((int)&value) + 12;
+            }
         }
-        pos->a = v->a; pos->b = v->b; pos->c = v->c;
-        mpEnd = mpEnd + 1;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        int t1013 = t1012 + (-12);
+        if (t1013 != (int)pos) {
+            do {
+                t1013 = t1013 - 12;
+                t1012 = t1012 - 12;
+                *(int*)t1012 = *(int*)t1013;
+                *(int*)((char*)t1012 + 4) = *(int*)((char*)t1013 + 4);
+                *(int*)((char*)t1012 + 8) = *(int*)((char*)t1013 + 8);
+            } while (t1013 != (int)pos);
+        }
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    int n = (int)(end - mpBegin);
-    int newCap = (n != 0) ? (n * 2) : 1;
-    cVecInt3* nd = (newCap != 0)
-        ? (cVecInt3*)operator new(newCap * 12, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1)
-        : 0;
-    cVecInt3* r = (cVecInt3*)CopyPlugInConfigs(mpBegin, pos, nd);
-    if (r) { r->a = value.a; r->b = value.b; r->c = value.c; }
-    cVecInt3* ne = (cVecInt3*)CopyPlugInConfigs(pos, mpEnd, r + 1);
-    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-    mpBegin = nd;
-    mpEnd = ne;
-    mpCapacity = nd + newCap;
+    int t1032 = (t1004 - *(int*)t1003) / 12;
+    if (t1032 != 0) {
+        t1033 = t1032 + t1032;
+    } else {
+        t1033 = 1;
+    }
+    if (t1033 != 0) {
+        int t1034 = t1033 + (t1033 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        t1040 = (int)operator new[]((unsigned int)t1036, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1040 = 0;
+    }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)FUN_00a11310(t1042, pos, t1040);
+    if (t1043 != 0) {
+        *(int*)t1043 = (int)(((int)(*(int*)((char*)((int)((int)&value))))));
+        *(int*)((char*)t1043 + 4) = (int)(((int)(*(int*)((char*)((int)((int)&value)) + 4))));
+        *(int*)((char*)t1043 + 8) = *(int*)((char*)((int)((int)&value)) + 8);
+    }
+    int t1050 = *(int*)((char*)t1003 + 4);
+    int t1055 = (int)FUN_00a11310(pos, t1050, (unsigned int)(t1043 + 12));
+    ((il2c_m1_007409d0*)t1003)->f_s007409d0();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1033 + (t1033 * 2))) * 4))));
 }
 
 struct P8Tag { P8Tag() {} };

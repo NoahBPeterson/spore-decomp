@@ -752,31 +752,49 @@ cTribeHut::cTribeHut()
 cTribeHut::~cTribeHut()
 {
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
 
+struct il2c_vc0_s00c9c1b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00c9c1b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c9c1b0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00ac0450_s00c9c1b0 { void FUN_00ac0450(); };
+extern "C" int __cdecl FUN_00b3d300(...);
 // @ 0x00c9c1b0
 void cTribeTool::RemoveOwner()
 {
-    if (mpNoun != 0) {
-        IRefCounted* p = (IRefCounted*)mpNoun;
+    int t1021;
+    int t1003 = *(int*)&mpNoun;
+    if (t1003 != 0) {
         mpNoun = 0;
-        p->Release();
+        ((il2c_vc0_s00c9c1b0*)t1003)->s1();
     }
-    ((SP::cCombatant*)mCombatant)->ReleaseSlots();
-    if (mpOwner234 != 0) {
-        ((IObj_s00c3_f2d0*)mpOwner234)->DoF3d2(0);
-        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)mpOwner234);
-        void* p = mpOwner234;
+    ((SP::cCombatant*)((int)this + 288))->ReleaseSlots();
+    int t1013 = *(int*)&mpOwner234;
+    if (t1013 != 0) {
+        ((IObj_s00c3_f2d0*)t1013)->DoF3d2((RefObj3 *)0);
+        int t1017 = *(int*)&mpOwner234;
+        ((SP::cGameNounManager*)(((int)SP::NounManager())))->RemoveNoun((SP::cGameData *)t1017);
+        int t1025 = *(int*)&mpOwner234;
         mpOwner234 = 0;
-        if (p != 0)
-            ((IRefCounted*)p)->Release();
+        if (t1025 != 0) {
+            ((il2c_vc1_s00c9c1b0*)t1025)->s1();
+        }
     }
-    if (mpOwner2C != 0) {
-        IRefCounted* p = mpOwner2C;
+    int t1031 = *(int*)&mpOwner2C;
+    if (t1031 != 0) {
         mpOwner2C = 0;
-        p->Release();
+        ((il2c_vc2_s00c9c1b0*)t1031)->s1();
     }
-    ((S00ac0450*)(mSpatial + (0x108 - 0x34)))->FUN_00ac0450();
-    ((Simulator::cSpatialObject*)mSpatial)->sub_b2e0();
+    ((C_00ac0450_s00c9c1b0*)((int)this + 264))->FUN_00ac0450();
+    ((Simulator::cSpatialObject*)((int)this + 52))->sub_b2e0();
 }
 
 // @ 0x00c9c250

@@ -162,7 +162,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
 extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
 extern "C" char g_140c760[];                      // 0x0140c760 cLightingWorld vtable
 extern "C" char g_140c74c[];                      // 0x0140c74c cLightingWorld RefCount vtable
-extern const float g_13f11c8 = 1e-06f;                     // 0x013f11c8 1e-6f
+extern const float g_13f11c8;                              // 0x013f11c8 1e-6f, defined in SPGonzago/SPClassGetters.cpp
 extern const char s_0140c6ec[];               // 0x0140c6ec "effects-point"
 extern const float g_14853e0;                     // 0x014853e0 4.0f
 extern const float g_13ec478;                     // 0x013ec478 0.05f
@@ -1547,6 +1547,7 @@ struct RecordVector_0070a130 {
     Record_0070a130* mpCapacity;   // +0x08
     int mAllocator[2];   // +0x0c
     void Create(unsigned int count, const int* allocator);   // 0x00706af0
+    RecordVector_0070a130() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     RecordVector_0070a130(const RecordVector_0070a130& other)
     {
         const int count = other.mpEnd - other.mpBegin;
@@ -1566,6 +1567,7 @@ struct ValueVector_0070a130 {
     int* mpCapacity;   // +0x08
     int mAllocator[2];   // +0x0c
     void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    ValueVector_0070a130() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ValueVector_0070a130(const ValueVector_0070a130& other)
     {
         const int count = other.mpEnd - other.mpBegin;
@@ -1579,14 +1581,28 @@ struct Config_0070a130 {
     RecordVector_0070a130 mRecords;   // +0x00
     ValueVector_0070a130 mValues;   // +0x14
     int mField28;   // +0x28
+    Config_0070a130() : mField28(0) {}
     Config_0070a130(const Config_0070a130& other);
 };
-struct CellSampleList : IntrusiveList {
+struct CellSampleList {   // eastl::intrusive_list; unlinks its nodes when it goes away
+    CellSampleList* mpNext;
+    CellSampleList* mpPrev;
     CellSampleList() { mpPrev = this; mpNext = this; }
+    ~CellSampleList()
+    {
+        for (CellSampleList* node = mpNext; node != this;) {
+            CellSampleList* const next = node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            node = next;
+        }
+        mpNext = mpPrev = 0;
+    }
 };
 struct LightCfgCopy {   // retail cLocalLightCell: the cell's light lists, then the list of its samples
     Config_0070a130 mLights;
     CellSampleList mSamples;   // +0x2c
+    __forceinline LightCfgCopy() {}
     // The samples stay with the cell they were added to: a copy starts with an empty list.
     LightCfgCopy(const LightCfgCopy& other) : mLights(other.mLights) {}
     __forceinline ~LightCfgCopy() {}
@@ -2660,21 +2676,26 @@ __declspec(noinline) __m128* UninitCopyVec4(__m128* first, __m128* last, __m128*
         ::new ((void*)o) S(*f);
     return (__m128*)o;
 }
+void * operator new[](unsigned int, unsigned int, unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00f473d0(...);
 // @ 0x00706af0
 Vec20* Vec20::init(int n, int unused)
 {
-    (void)unused;
-    if (n != 0) {
-        void* p = sub_f473d0(n << 5, 0x10, 0, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5);
-        b = p;
-        e = p;
-        c = (char*)p + (n << 5);
+    int t1007, t1012, t1015, t1016, t1017;
+    int t1004 = (int)this;
+    if ((int)n != 0) {
+        int t1006 = (int)n * 32;
+        t1007 = (int)operator new[]((unsigned int)t1006, 16, 0, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 229);
     } else {
-        b = 0; e = 0; c = 0;
+        t1007 = 0;
     }
-    return this;
+    *(int*)t1004 = t1007;
+    *(int*)((char*)t1004 + 4) = t1007;
+    *(int*)((char*)t1004 + 8) = (((int)n * 32) + t1007);
+    return (Vec20*)t1004;
 }
 
 // @ 0x00706b50
@@ -2750,20 +2771,26 @@ VertexIter_00706c80<Vertex24_00706c80> __cdecl CopyVertices_00706c80(VertexIter_
     return current;
 }
 
+struct R_s00706d00 {
+    static unsigned char g_013eb8a4[];
+    static unsigned char g_013ebb38[];
+    static int __cdecl FUN_00f473d0(...);
+};
 // @ 0x00706d00
 Vec10* Vec10::init(int n, int unused)
 {
-    (void)unused;
-    if (n != 0) {
-        void* p = sub_f473d0(n << 4, 0x10, 0, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5);
-        b = p;
-        e = p;
-        c = (char*)p + (n << 4);
+    int t1007, t1012, t1015, t1016, t1017;
+    int t1004 = (int)this;
+    if ((int)n != 0) {
+        int t1006 = (int)n * 16;
+        t1007 = (int)operator new[]((unsigned int)t1006, 16, 0, (char const *)((int)R_s00706d00::g_013eb8a4), 0, 0, (char const *)((int)R_s00706d00::g_013ebb38), 229);
     } else {
-        b = 0; e = 0; c = 0;
+        t1007 = 0;
     }
-    return this;
+    *(int*)t1004 = t1007;
+    *(int*)((char*)t1004 + 4) = t1007;
+    *(int*)((char*)t1004 + 8) = (((int)n * 16) + t1007);
+    return (Vec10*)t1004;
 }
 
 // @ 0x00706d60
@@ -4525,13 +4552,13 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     {
         EA::Variant* p;
         if (props->GetProperty(0x2478ee0, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
+            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
     }
     GetFloatProperty(props, 0x2478ee1, &config->mNightStart);
     {
         EA::Variant* p;
         if (props->GetProperty(0x2478ee2, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
+            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
     }
     SP::GetPropertyAsVector2(props, 0x49b94d5, &config->mCelThreshold);
     SP::GetPropertyAsVector2(props, 0x49b94d6, &config->mCelRange);
@@ -4921,13 +4948,12 @@ cRetailLightingWorld::~cRetailLightingWorld()
 {
 }
 
-// retail inlines the default construction: the cell vector starts in its own pool
-SP::cLocalLightInfo::cLocalLightInfo()
+// The cell vector starts in its own pool.
+inline SP::cLocalLightInfo::cLocalLightInfo()
 {
-    mCells.mpBegin = mCells.mBuffer;
-    mCells.mpEnd = mCells.mBuffer;
-    mCells.mpCapacity = mCells.mBuffer + 16;
     mCells.mpPoolBegin = mCells.mBuffer;
+    mCells.mpBegin = mCells.mpEnd = mCells.mBuffer;
+    mCells.mpCapacity = mCells.mBuffer + 16;
 }
 
 // @ 0x0070d850
@@ -4936,44 +4962,29 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
     if (!mLightingState)
         return 0xffffffff;
 
-    // retail builds the template light in place and frees its cell vector inline (no out-of-line destructor call)
-    unsigned char initStorage[sizeof(SP::cLocalLightInfo)];
-    SP::cLocalLightInfo& init = *new (initStorage) SP::cLocalLightInfo();
-    const unsigned id = mLocalLights.Create(init);
-    if (init.mCells.mpBegin != 0 && init.mCells.mpBegin != init.mCells.mpPoolBegin)
-        operator delete[](init.mCells.mpBegin);
-    SP::cLocalLightInfo* info = &mLocalLights.At(id).mData;
+    const unsigned id = mLocalLights.Create(SP::cLocalLightInfo());
+    SP::cLocalLightInfo* info = &mLocalLights[id];
     InitAtmBuffer(info, 0, 0xc0);
 
-    info->mPosition.x = position.x;
-    info->mPosition.y = position.y;
-    info->mPosition.z = position.z;
+    info->mPosition = position;
     info->mColour.x = colour.x;
     info->mColour.y = colour.y;
     info->mColour.z = colour.z;
-    info->mStrength = strength / (size + g_13f11c8);
+    info->mStrength = strength / (size + 1e-06f);
     info->mGlobal = true;
     info->mSize = size;
     ++mNumLocalLights;
 
-    int nRects = 0;
-    int nCells = 0;
-    E5 rects[8];
+    int nRects;
+    int nCells;
+    E5 rects[5];
     if (!info->mGlobal) {
         nRects = FUN_00705740(0x10, (float*)&position, size, (int)rects);
         nCells = FUN_00705050(nRects, rects);
     }
-    if (info->mGlobal || nCells > 0x10) {
-        ((Vec8b*)&info->mCells)->resize(1);
-        info->mCells.mpBegin[0].mCellID = -1;
-        const bool wasEmpty = (mGlobalLights.mLightArray.mpBegin == mGlobalLights.mLightArray.mpEnd);
-        ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, 0, (SampleVec*)&mGlobalLights);
-        if (wasEmpty) {
-            for (eastl::intrusive_list_node* node = mGlobalSamples.mAnchor.mpNext; node != &mGlobalSamples.mAnchor; node = node->mpNext)
-                CreateLocalLightSample(static_cast<SP::cLightingInfoInternal*>(node));
-        }
-    } else {
+    if (!info->mGlobal && nCells <= 0x10) {
         ((Vec8b*)&info->mCells)->resize(nCells);
+        LWLocalLightCells& cells = mLocalLightCells;
         int n = 0;
         for (int r = 0; r < nRects; ++r) {
             for (int y = rects[r].f2; y < rects[r].f4; ++y) {
@@ -4981,39 +4992,30 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
                     const int gridIndex = ((rects[r].f0 << 4) + y) * 16 + x;
                     int cellId = mLocalLightGrid.mpBegin[gridIndex];
                     if (cellId < 0) {
-                        // a default-constructed cell: the zeroed vectors and an empty sample list, then its inline destructor
-                        unsigned words[0x38 / 4];   // raw storage: the cell's destructor is inline below, not the out-of-line list destructor
-                        LightCfgCopy& empty = *(LightCfgCopy*)words;
-                        words[0] = 0; words[1] = 0; words[2] = 0;
-                        words[5] = 0; words[6] = 0; words[7] = 0;
-                        words[10] = 0;
-                        empty.mSamples.mpNext = &empty.mSamples;
-                        empty.mSamples.mpPrev = &empty.mSamples;
-                        cellId = (int)mLocalLightCells.Create(empty);
-                        for (void** node = (void**)empty.mSamples.mpNext; node != (void**)&empty.mSamples; ) {
-                            void** next = (void**)node[0];
-                            node[1] = 0;
-                            node[0] = 0;
-                            node = next;
-                        }
-                        empty.mSamples.mpNext = 0;
-                        empty.mSamples.mpPrev = 0;
-                        if (words[5] != 0 && ((int*)words[5])[-1] != 0)
-                            operator delete[]((void*)words[5]);
-                        if (words[0] != 0 && ((int*)words[0])[-1] != 0)
-                            operator delete[]((void*)words[0]);
+                        cellId = cells.Create(LightCfgCopy());
                         mLocalLightGrid.mpBegin[gridIndex] = cellId;
                     }
-                    LightCfgCopy* cell = mLocalLightCells.Get(cellId);
+                    LightCfgCopy& cell = cells[cellId];
                     info->mCells.mpBegin[n].mCellID = cellId;
-                    ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, n, (SampleVec*)cell);
+                    ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, n, (SampleVec*)&cell);
                     ++n;
                 }
             }
         }
+        mLocalLightingUpdateNeeded = true;
+    } else {
+        const bool wasEmpty = mGlobalLights.mLightArray.mpBegin == mGlobalLights.mLightArray.mpEnd;
+        ((Vec8b*)&info->mCells)->resize(1);
+        info->mCells.mpBegin[0].mCellID = -1;
+        ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, 0, (SampleVec*)&mGlobalLights);
+        if (wasEmpty) {
+            for (LWGlobalSamples::iterator it = mGlobalSamples.begin(), end = mGlobalSamples.end(); it != end; ++it)
+                CreateLocalLightSample(&*it);
+        } else {
+            mLocalLightingUpdateNeeded = true;
+        }
     }
 
-    mLocalLightingUpdateNeeded = true;
     if (mLightingState->m134 && mDecalManager.mp)
         NotifyLightAdded(info);
     if (!mLightingCacheEnabled) {

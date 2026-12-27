@@ -220,6 +220,7 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
 
 
 #include "EA/AutoRefCount.h"
+#include "SP/cEmpire.h"
 struct RaresRect { float x, y, z, w; };
 struct RaresKey { int instance, type, group; };
 class RaresScrollFrame : public RefObj
@@ -398,6 +399,11 @@ cEmpire::~cEmpire()
     ((GridSub*)&m48)->Destroy();
     ((cUIMissionCardPanel*)this)->DestroyMembers();
 }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+void RecordEvent2(unsigned int, unsigned int);
+namespace SP { void * MissionUI(); }
+namespace port_0082a500 { struct ScrollFrame { void UpdateVertical(bool); }; }
 
 // @ 0x01064b60
 void cEmpire::PopulateLeft_01064b60()
@@ -521,39 +527,63 @@ cString12* cString12::InsertRange_01064df0(const void* begin, const void* end)
     return this;
 }
 
+struct il2c_vc0_s01064f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s01064f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc2_s01064f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s01064f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc4_s01064f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
 // @ 0x01064f00
 bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
 {
-    CEvent* e = (CEvent*)ev;
-
-    if (e->mId == 0x1b)
-    {
-        void* obj = e->mpObj;
-        int t = ((TcRi)VTS(obj, 0x20))(obj);
-        if (t == 0x51aff90)
-        {
-            void* sys = GetSystemAT();
-            if (sys != 0)
-                sys = ((TcRp)VTS(sys, 0x20))(sys);
-            RecordEvent2((uint32_t)sys, 0x8821b509);
+    int t1018;
+    bool t1025;
+    int t1027;
+    int t1052;
+    int t1002 = *(int*)((char*)ev + 8);
+    if (t1002 == 27) {
+        if (((int)((il2c_vc0_s01064f00*)*(int*)(char*)ev)->s8()) == 85655440) {
+            int t1012 = (int)GetSystemAT();
+            if (t1012 != 0) {
+                t1018 = (int)((il2c_vc1_s01064f00*)t1012)->s8();
+            } else {
+                t1018 = 0;
+            }
+            RecordEvent2((unsigned int)(-2011056887), (unsigned int)t1018);
             return false;
         }
-    }
-    else if (e->mId == 0x287259f6)
-    {
-        void* obj = e->mpObj;
-        int t = ((TcRi)VTS(obj, 0x20))(obj);
-        if (t == 0x51aff90)
-        {
-            int v = ((TcRi)VTS(obj, 0x1c))(obj);
-            m44 = (void*)v;
-            void* sys = GetSystemAT();
-            if (sys != 0)
-                sys = ((TcRp)VTS(sys, 0x20))(sys);
-            RecordEvent2((uint32_t)sys, 0x806318da);
-            empireFromB(this)->PopulateLeft_01064b60();
-            void* sim = SP::MissionUI();
-            ((VecHolder*)((SimSlot*)sim)->mpE30)->remove_head(v);
+    } else if (t1002 == 678582774) {
+        if (((int)((il2c_vc2_s01064f00*)*(int*)(char*)ev)->s8()) == 85655440) {
+            *(int*)&m44 = ((int)((il2c_vc3_s01064f00*)*(int*)(char*)ev)->s7());
+            int t1046 = (int)GetSystemAT();
+            if (t1046 != 0) {
+                t1052 = (int)((il2c_vc4_s01064f00*)t1046)->s8();
+            } else {
+                t1052 = 0;
+            }
+            RecordEvent2((unsigned int)(-2140989222), (unsigned int)t1052);
+            ((cEmpire*)((int)this + (-8)))->PopulateLeft_01064b60();
+            int t1062 = (int)SP::MissionUI();
+            ((VecHolder*)*(int*)((char*)t1062 + 92))->remove_head((unsigned int)(*(int*)&m44));
         }
     }
     return false;

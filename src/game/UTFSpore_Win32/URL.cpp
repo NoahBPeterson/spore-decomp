@@ -823,40 +823,53 @@ bool URL::Fn94b760(BasicString& param)
 }
 
 static const char kURLSlashes_0094b8e0[] = "//";
+extern "C" unsigned char g_013cc4f8[];
+extern "C" unsigned char g_0142ef10[];
+extern "C" unsigned char g_0142ef12[];
+struct C_0057cb10_s0094b8e0 { void FUN_0057cb10(unsigned int); };
 // @ 0x0094b8e0
 bool URL::Fn94b8e0()
 {
-    if (!mbParsed) {
-        BasicString tmp;
-        tmp.CopyFrom(msURL);
-        Fn94b760(tmp);
-        if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin)
-            operator delete[](tmp.mpBegin);
-    }
-    BasicString* pScheme = &msComponent[kScheme];
-    BasicString* pURL = &msURL;
-    if (pScheme != pURL)
-        pURL->assign(pScheme->mpBegin, pScheme->mpEnd);
-    ((string_s0053_00d0*)pURL)->push_back(':');
-    if (mURLType != kURLTypeMailTo)
-        pURL->append(kURLSlashes_0094b8e0, kURLSlashes_0094b8e0 + 2);
-
-    if (msComponent[kUser].size() != 0 ||
-        msComponent[kPassword].size() != 0) {
-        pURL->append(msComponent[kUser].mpBegin, msComponent[kUser].mpEnd);
-        if (msComponent[kPassword].size() != 0) {
-            ((string_s0053_00d0*)pURL)->push_back(':');
-            pURL->append(msComponent[kUser].mpBegin, msComponent[kUser].mpEnd);
+    int v_l16[4];
+    int t1038;
+    int t1039;
+    int t1002 = (int)this;
+    if (mbParsed == 0) {
+        ((C_0057cb10_s0094b8e0*)(((int)((int)&v_l16))))->FUN_0057cb10((unsigned int)(((int)(t1002 + 16))));
+        ((URL*)t1002)->Fn94b760(*(BasicString*)(((int)((int)&v_l16))));
+        int t1015 = (v_l16[0]);
+        if (((int)(((int)((v_l16[2]))) - t1015)) > 1) {
+            if (t1015 != 0) {
+                operator delete[]((void *)t1015);
+            }
         }
-        ((string_s0053_00d0*)pURL)->push_back('@');
     }
-    pURL->append(msComponent[kServer].mpBegin, msComponent[kServer].mpEnd);
-    if (strtoul(msComponent[kPort].mpBegin, 0, 10) != 0)
-        pURL->append(msComponent[kPort].mpBegin, msComponent[kPort].mpEnd);
-    pURL->append(msComponent[kPath].mpBegin, msComponent[kPath].mpEnd);
-    pURL->append(msComponent[kParms].mpBegin, msComponent[kParms].mpEnd);
-    pURL->append(msComponent[kQuery].mpBegin, msComponent[kQuery].mpEnd);
-    pURL->append(msComponent[kFrag].mpBegin, msComponent[kFrag].mpEnd);
+    int t1020 = t1002 + 32;
+    int t1021 = t1002 + 16;
+    if (t1020 != t1021) {
+        ((BasicString*)t1021)->assign((char const *)(((int)(*(int*)t1020))), (char const *)(((int)(*(int*)((char*)t1020 + 4)))));
+    }
+    ((string_s0053_00d0*)t1021)->push_back((char)58);
+    if ((int)mURLType != 6) {
+        ((BasicString*)t1021)->append((char const *)g_0142ef10, (char const *)g_0142ef12);
+    }
+    if (((int)(((int)(*(int*)((char*)t1002 + 52))) - *(int*)((char*)t1002 + 48))) != 0 || (t1038 = (int)(*(int*)((char*)t1002 + 68)), t1039 = (int)(t1038 - *(int*)((char*)t1002 + 64)), t1039 != 0)) {
+        ((BasicString*)t1021)->append((char const *)(((int)(*(volatile int*)((char*)t1002 + 48)))), (char const *)(((int)(*(volatile int*)((char*)t1002 + 52)))));
+        if (((int)(((int)(*(int*)((char*)t1002 + 68))) - *(int*)((char*)t1002 + 64))) != 0) {
+            ((string_s0053_00d0*)t1021)->push_back((char)58);
+            ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 48)))), (char const *)(((int)(*(int*)((char*)t1002 + 52)))));
+        }
+        ((string_s0053_00d0*)t1021)->push_back((char)64);
+    }
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 80)))), (char const *)(((int)(*(int*)((char*)t1002 + 84)))));
+    int t1068 = *(int*)((char*)t1002 + 96);
+    if ((int)((int (__cdecl*)(...))(*(int*)g_013cc4f8))(t1068, 0, 10) != 0) {
+        ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 96)))), (char const *)(((int)(*(int*)((char*)t1002 + 100)))));
+    }
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 112)))), (char const *)(((int)(*(int*)((char*)t1002 + 116)))));
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 128)))), (char const *)(((int)(*(int*)((char*)t1002 + 132)))));
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 144)))), (char const *)(((int)(*(int*)((char*)t1002 + 148)))));
+    ((BasicString*)t1021)->append((char const *)(((int)(*(int*)((char*)t1002 + 160)))), (char const *)(((int)(*(int*)((char*)t1002 + 164)))));
     return true;
 }
 

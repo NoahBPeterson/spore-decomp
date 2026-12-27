@@ -681,15 +681,17 @@ void* SerializableAsInterfaceView::AsInterface(int id)
 // @ 0x007eb060
 __declspec(noinline) int* CopyInts(int* first, int* last, int* dst)
 {
-  if (first != last) {
-    int off = first - dst;
-    do {
-      if (dst)
-        *dst = dst[off];
-      ++dst;
-    } while (dst + off != last);
-  }
-  return dst;
+    int t1002 = (int)dst;
+    if ((int)first != (int)last) {
+        int t1003 = (int)first - t1002;
+        do {
+            if (t1002 != 0) {
+                *(int*)t1002 = *(int*)((char*)t1003 + t1002);
+            }
+            t1002 = t1002 + 4;
+        } while ((t1003 + t1002) != (int)last);
+    }
+    return (int*)t1002;
 }
 
 // @ 0x007eb090
@@ -733,20 +735,26 @@ eastl::list<SP::cTelemetryItem, eastl::allocator> const* SP::cTelemetry::GetItem
   return 0;
 }
 
+struct C_007eb000_s007eb360 { void FUN_007eb000(unsigned int, unsigned int); };
 // @ 0x007eb360
 SP::TelemetryDataVecCopyView::TelemetryDataVecCopyView(const TelemetryDataVecCopyView& x)
 {
-  int n = x.mpEnd - x.mpBegin;
-  ReserveAndInit(n, &x.mpName);
-  float* s = x.mpBegin;
-  float* d = mpBegin;
-  while (s != x.mpEnd) {
-    if (d)
-      *d = *s;
-    ++s;
-    ++d;
-  }
-  mpEnd = d;
+    int t1001 = (int)((int)&x);
+    ((C_007eb000_s007eb360*)this)->FUN_007eb000((unsigned int)((*(int*)((char*)t1001 + 4) - *(int*)t1001) >> 2), (unsigned int)(t1001 + 12));
+    int t1013 = *(int*)((char*)t1001 + 4);
+    int t1014 = *(int*)t1001;
+    int t1015 = *(int*)&mpBegin;
+    if (t1014 != t1013) {
+        do {
+            if (t1015 != 0) {
+                *(int*)t1015 = *(int*)t1014;
+            }
+            t1014 = t1014 + 4;
+            t1015 = t1015 + 4;
+        } while (t1014 != t1013);
+    }
+    int t1017 = (int)this;
+    *(int*)&mpEnd = t1015;
 }
 
 // @ 0x007eb3b0

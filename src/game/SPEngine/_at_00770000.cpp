@@ -2168,22 +2168,81 @@ bool cShaderPreviewA::Init()
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server * MessageServer(); }
+void ** CopyRefPtrRange(void **, void **, void **);
 
+struct il2c_vc0_s00777060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+extern "C" int __cdecl FUN_006f43e0(...);
+struct il2c_m1_00777060 {
+    __forceinline void f_s00777060() {
+        int t1015;
+        int t1017;
+        int t1019;
+        int t1022;
+        int t1027;
+        int t1028;
+        int t1029;
+        int t1030;
+        int t1031;
+        t1015 = (int)(*(int*)((char*)this + 4));
+        t1017 = (int)(*(int*)((char*)this));
+        t1019 = (int)CopyRefPtrRange((void **)t1015, (void **)t1015, (void **)t1017);
+        t1022 = (int)(*(int*)((char*)((int)this) + 4));
+        ((VecBase*)((int)this))->DestroyRange((void **)t1019, (void **)t1022);
+        t1027 = (int)(t1015 - t1017);
+        t1028 = (int)(t1027 >> (int)2);
+        t1029 = (int)(-t1028);
+        t1030 = (int)(t1029 + t1029);
+        t1031 = (int)(t1030 + t1030);
+        *(int*)((char*)((int)this) + 4) += t1031;
+    }
+};
+struct il2c_m2_00777060 {
+    __forceinline void f_s00777060() {
+        int t1032;
+        int t1037;
+        int t1038;
+        t1032 = (int)(*(int*)((char*)this));
+        if (t1032 != (int)0) {
+            ((SP::cViewer*)(t1032))->Shutdown();
+            t1037 = (int)(*(int*)((char*)this));
+            if (t1037 != (int)0) {
+                t1038 = (int)(t1037);
+                ((SP::cViewer*)(t1038))->SP::cViewer::~cViewer();
+                operator delete[]((void *)t1037);
+            }
+        }
+    }
+};
 // @ 0x00777060
 bool cShaderPreviewA::Shutdown()
 {
-    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
-    if (ms) ms->RemoveListener(static_cast<cListenerBase*>(this), 0x692ea61, 0xffffd8f1);
-    ClearTexVec();
-    if (g.a.viewer) {
-        ((SP::cViewer*)g.a.viewer)->Shutdown();
-        cViewer* v = g.a.viewer;
-        if (v) {
-            v->~cViewer();
-            operator delete[](v);
+    char* il2c_e0;
+    int t1008;
+    int t1005 = (int)SP::MessageServer();
+    if (t1005 != 0) {
+        if ((int)this != 0) {
+            t1008 = (int)this + 8;
+        } else {
+            t1008 = 0;
         }
+        ((il2c_vc0_s00777060*)t1005)->s11(t1008, 110291553, (int)((-9999)));
     }
-    ClearSlotVec();
+    ((il2c_m1_00777060*)((int)((int)this + 352)))->f_s00777060();
+    ((il2c_m2_00777060*)((int)((int)this + 316)))->f_s00777060();
+    il2c_e0 = (char*)this + 268;
+    int t1045 = *(int*)(il2c_e0 + 4);
+    int t1046 = *(int*)il2c_e0;
+    memcpy((void*)t1046, (const void*)t1045, (unsigned int)(*(int*)((char*)this + 272) - t1045));
+    int t1054 = -((t1045 - t1046) >> 2);
+    int t1055 = t1054 + t1054;
+    *(int*)((char*)this + 272) += (t1055 + t1055);
     return true;
 }
 
@@ -2205,13 +2264,61 @@ bool cShaderPreviewB::Init()
     return true;
 }
 
+struct il2c_vc0_s007771f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" int __cdecl FUN_006f43e0(...);
+struct C_0070f520_s007771f0 { void FUN_0070f520(unsigned int, unsigned int); };
+struct il2c_m1_007771f0 {
+    __forceinline void f_s007771f0() {
+        int t1016;
+        int t1017;
+        int t1019;
+        int t1022;
+        int t1027;
+        int t1028;
+        int t1029;
+        int t1030;
+        int t1031;
+        t1016 = (int)(*(int*)((char*)this));
+        t1017 = (int)(*(int*)((char*)this + 4));
+        t1019 = (int)CopyRefPtrRange((void **)t1017, (void **)t1017, (void **)t1016);
+        t1022 = (int)(*(int*)((char*)((int)this) + 4));
+        ((VecBase*)((C_0070f520_s007771f0*)((int)this)))->DestroyRange((void **)t1019, (void **)t1022);
+        t1027 = (int)(t1017 - t1016);
+        t1028 = (int)(t1027 >> (int)2);
+        t1029 = (int)(-t1028);
+        t1030 = (int)(t1029 + t1029);
+        t1031 = (int)(t1030 + t1030);
+        *(int*)((char*)((int)this) + 4) += t1031;
+    }
+};
 // @ 0x007771f0
 bool cShaderPreviewB::Shutdown()
 {
-    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
-    if (ms) ms->RemoveListener(static_cast<cListenerBase*>(this), 0x692ea61, 0xffffd8f1);
-    ClearTexVec();
-    ClearSlotVec();
+    char* il2c_e0;
+    int t1009;
+    int t1006 = (int)FUN_0067dcc0();
+    if (t1006 != 0) {
+        if ((int)this != 0) {
+            t1009 = (int)this + 8;
+        } else {
+            t1009 = 0;
+        }
+        ((il2c_vc0_s007771f0*)t1006)->s11(t1009, 110291553, (int)((-9999)));
+    }
+    ((il2c_m1_007771f0*)((int)((int)this + 352)))->f_s007771f0();
+    il2c_e0 = (char*)this + 268;
+    int t1032 = *(int*)(il2c_e0 + 4);
+    int t1033 = *(int*)il2c_e0;
+    memcpy((void*)t1033, (const void*)t1032, (unsigned int)(*(int*)((char*)this + 272) - t1032));
+    int t1041 = -((t1032 - t1033) >> 2);
+    int t1042 = t1041 + t1041;
+    *(int*)((char*)this + 272) += (t1042 + t1042);
     return true;
 }
 

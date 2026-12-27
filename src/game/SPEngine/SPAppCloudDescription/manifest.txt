@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cScreenFilterTextureCommand@?A0xfe42322d@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ecb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?ScaleVec3Vec@@YAXMPAUVec3Vec@@@Z  007ecc30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?PushBack@Vec3Vec@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  007ed3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ColorCommand@BattleCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ed490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?FloatListCommand@BattleCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ed560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

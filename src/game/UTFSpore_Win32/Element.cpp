@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include <string.h>
 #include "game/types.h"
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
@@ -291,30 +292,39 @@ Element* Element::FindChildNodeByName(const u16* name, Node* start)
     return 0;
 }
 
+#pragma intrinsic(wcscmp)
 // @ 0x008e4530
 Attr* Element::GetAttr(const u16* name)
 {
-    Element* self = this;
-    void* end = (char*)self + 0x20;
-    IntList* list = (IntList*)end;
-    for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-        Attr* a = (Attr*)n;
-        const u16* t = a->mpName;
-        const u16* q = name;
-        int d;
-        for (;;) {
-            u16 c0 = *q;
-            if (c0 != *t) { d = 1; break; }
-            if (c0 == 0) { d = 0; break; }
-            u16 c1 = q[1];
-            if (c1 != t[1]) { d = 1; break; }
-            q += 2; t += 2;
-            if (c1 == 0) { d = 0; break; }
-        }
-        if (d == 0)
-            return a;
+    int t1006, t1008;
+    int t1001 = *(int*)((char*)this + 32);
+    int t1005 = (int)this + 32;
+    if (t1001 != 0) {
+        t1006 = t1001 + (-4);
+    } else {
+        t1006 = 0;
     }
-    return 0;
+    for (;;) {
+        if (t1005 != 0) {
+            t1008 = t1005 + (-4);
+        } else {
+            t1008 = 0;
+        }
+        if (t1006 == t1008) {
+            break;
+        }
+        if ((int)wcscmp((const wchar_t*)(int)name, (const wchar_t*)(*(int*)((char*)t1006 + 24))) == 0) {
+            return (Attr*)t1006;
+        }
+        int t1013 = *(int*)((char*)t1006 + 4);
+        if (t1013 != 0) {
+            t1006 = t1013 + (-4);
+        } else {
+            t1006 = 0;
+        }
+    }
+    t1006 = 0;
+    return (Attr*)t1006;
 }
 
 // @ 0x008e45b0

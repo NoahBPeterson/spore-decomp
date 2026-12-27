@@ -287,16 +287,27 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
     }
     return (void*)EA::Hash::FNV1_String8(pName, 0x811c9dc5, 1);
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+struct ArgSpecDtor { void FUN_00405050(); };
 
+struct il2c_vc0_s00d14650 {
+    virtual void s0();
+    virtual int s1();
+};
 // @ 0x00d14650
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
-    if (bCommit)
-        SP::NounManager()->RemoveNoun((SP::cGameData*)mpGameplayMarker);
-
-    if (cNoun* pOld = mpGameplayMarker) {
+    int t1007;
+    int t1002 = (int)this;
+    if (bCommit != 0) {
+        int t1003 = *(int*)&mpGameplayMarker;
+        ((SP::cGameNounManager*)(((int)SP::NounManager())))->RemoveNoun((SP::cGameData *)t1003);
+    }
+    int t1011 = *(int*)&mpGameplayMarker;
+    if (t1011 != 0) {
         mpGameplayMarker = 0;
-        pOld->v004();
+        ((il2c_vc0_s00d14650*)t1011)->s1();
     }
 }
 

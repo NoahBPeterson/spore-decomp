@@ -11,6 +11,7 @@
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ResetPlayerProgressOnTradeRoute@cSpaceTradeRouteManager@@QAEXIIM@Z  01037eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetNumberOfPlayerTradeRoutes@cSpaceTradeRouteManager@@QAEHXZ  01037f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?erase@cTradeRouteTree@@QAEXPAUcRBNodeBase@@@Z  010380b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Destroy@cSpaceTradeRouteManager@@QAEXXZ  01038250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?Read@cSpaceTradeRouteManager@@QAE_NPAVcStreamHandle@@@Z  01038270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?GetPlayerTradeRouteTarget@cSpaceTradeRouteManager@@QAEPAVcCivData@@XZ  01037f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?TradeRoute_UpdateProximity@@YG_NPAVcTradeRouteData@@MMM@Z  01037c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -21,3 +22,4 @@
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??0cSpaceTradeRouteManager@SP@@QAE@XZ  01039070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReadTradeRouteMap@@YA_NPAVcStreamHandle@@PAUTradeRouteMap_s01038410@@@Z  010390d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?WritePairMap@PairMapWriter@@YAXPAUDatabaseStream@1@PAUPairMap@1@@Z  01037fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??_GcSpaceTradeRouteManager@SP@@UAEPAXI@Z  010390a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include

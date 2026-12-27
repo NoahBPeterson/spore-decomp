@@ -308,26 +308,73 @@ bool Interp::HandleMessage(int msg, void* arg)
     return false;
 }
 
+struct il2c_gm0_s007fdd10 { int m(); };
+typedef int (il2c_gm0_s007fdd10::*il2c_gp0_s007fdd10)();
+struct il2c_vc1_s007fdd10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual int s17();
+};
+struct il2c_gm2_s007fdd10 { void m(unsigned char); };
+typedef void (il2c_gm2_s007fdd10::*il2c_gp2_s007fdd10)(unsigned char);
+struct il2c_vc3_s007fdd10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s007fdd10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_m1_007fdd10 {
+    __forceinline void f_s007fdd10(int t1003) {
+        int t1015;
+        int t1017;
+        int t1019;
+        int t1021;
+        t1015 = (int)(*(int*)((char*)this));
+        if (t1015 != (int)0) {
+            if ((int)(*(int*)((char*)(t1003) + 56)) != (int)0) {
+                t1017 = (int)(*(int*)((char*)(t1003) + 56));
+                t1019 = (int)(*(int*)((char*)(t1015)));
+                t1021 = (int)((il2c_vc1_s007fdd10*)(t1017))->s17();
+                (((il2c_gm2_s007fdd10*)(((int)(*(int*)((char*)this)))))->*(*(il2c_gp2_s007fdd10*)&(*(int*)((char*)(t1019) + 48))))((unsigned char)(((unsigned char)((int)(t1021) == (int)((int)0)))));
+            }
+        }
+    }
+};
+struct il2c_m2_007fdd10 {
+    __forceinline void f_s007fdd10() {
+        int t1037;
+        t1037 = (int)(*(int*)((char*)this));
+        if (t1037 != (int)0) {
+            ((il2c_vc4_s007fdd10*)(t1037))->s9();
+        }
+    }
+};
 // @ 0x007fdd10
 char Interp::SetEnabled(int v)
 {
-    char before = VCallB(this, 0x18);
-    char ok = ((ActionBaseObj*)this)->Activate(v);
-    if (ok == 0)
-        return 0;
-    if (mpTimeFunction != 0 && mpOwnerWin != 0) {
-        int q = VCallI(mpOwnerWin, 0x44);
-        VCallI1(mpTimeFunction, 0x30, q == 0);
-    }
-    if (before == 0) {
-        if (VCallB(this, 0x18) != 0) {
-            if (mpTimeFunction != 0)
-                VCallV(mpTimeFunction, 0x24);
-            long long el = mStopwatch.GetElapsedTimeCycles();
-            mLastTime = (float)el * mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
+    __int64 t16;
+    unsigned char v_l9 = (unsigned char)((unsigned char)(int)(((il2c_gm0_s007fdd10*)(int)this)->*(*(il2c_gp0_s007fdd10*)&(*(int*)((char*)mVtbl0 + 24))))());
+    bool t1014 = ((ActionBaseObj*)this)->Activate((unsigned char)v);
+    if (t1014 != 0) {
+        ((il2c_m1_007fdd10*)((int)((int)this + 60)))->f_s007fdd10((int)this);
+        if (v_l9 == 0) {
+            if ((unsigned char)((int)((il2c_vc3_s007fdd10*)(int)this)->s6()) != (unsigned char)0) {
+                int v_l8[2];
+                ((il2c_m2_007fdd10*)((int)((int)this + 60)))->f_s007fdd10();
+                int t1043 = (int)this + 72;
+                t16 = (__int64)((EA::Stopwatch*)t1043)->GetElapsedTimeCycles();
+                *(__int64*)&v_l8[0] = t16;
+
+                mLastTime = (float)((((*(__int64*)&v_l8)) * *(float*)((char*)t1043 + 20)));
+            }
         }
     }
-    return ok;
+    return t1014;
 }
 
 struct il2c_vc0_s007fde00 {
@@ -421,18 +468,29 @@ bool State::InitWith(int v)
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01415fc4[];
+extern "C" unsigned char g_01415fd4[];
+extern "C" unsigned char g_01415fe8[];
+#pragma pack(push, 1)
+struct il2c_bc0_s007fe070 { virtual void f(); int m0; __forceinline il2c_bc0_s007fe070(int q0) { m0 = q0; } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s007fe070 { virtual void f(); char p0[48]; int m0; __forceinline il2c_bc1_s007fe070(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x007fe070
 State::State()
 {
     ((ActionBaseObj*)this)->Base2Init();
-    mpSlot = 0;
-    mVtbl0 = (void*)0x1415fe8;
-    mVtbl4 = (void*)0x1415fd4;
-    mVtblC = (void*)0x1415fc4;
-    mpValueInterp = 0;
+    *(int*)&mpSlot = 0;
+    ((il2c_bc0_s007fe070*)((char*)this + 0))->il2c_bc0_s007fe070::il2c_bc0_s007fe070((int)g_01415fd4);
+    ((il2c_bc1_s007fe070*)((char*)this + 12))->il2c_bc1_s007fe070::il2c_bc1_s007fe070(0);
+    _ReadWriteBarrier();
+    mWinID = 2147483647;
+    mParam = 2147483647;
     mLookupKind = 0;
-    mWinID = 0x7fffffff;
-    mParam = 0x7fffffff;
+    int t1008 = (int)this;
 }
 
 // @ 0x007fe0e0

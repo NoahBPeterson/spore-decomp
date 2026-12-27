@@ -776,10 +776,10 @@ struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     int      mBeamOn;                       // +0x20
 };
 struct Vec3_s00cb2770;
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
-__forceinline float Dot3_s00cb2770(const Vector3& a, const Vector3& b)
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
+__forceinline float Dot3_s00455cc0(const Vector3& a, const Vector3& b)
 {
-    return Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b);
+    return Dot3_s00455cc0((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b);
 }
 extern "C" void* FUN_00ae33b0(void* obj);             // 0x00ae33b0 (OnAbduction)
 struct C_s00c0_bd70 {
@@ -1153,9 +1153,9 @@ namespace SP {
 Vec3f* OrthogonalVector(Vec3f* pOut, const Vec3f* pIn);              // 0x006985b0
 }
 namespace SP {
-__forceinline float Dot3_s00cb2770(const Vec3f* pA, const Vec3f* pB)          // 0x00455cc0
+__forceinline float Dot3_s00455cc0(const Vec3f* pA, const Vec3f* pB)          // 0x00455cc0
 {
-    return ::Dot3_s00cb2770((const Vec3_s00cb2770*)pA, (const Vec3_s00cb2770*)pB);
+    return ::Dot3_s00455cc0((const Vec3_s00cb2770*)pA, (const Vec3_s00cb2770*)pB);
 }
 }
 namespace SP {
@@ -1846,7 +1846,7 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                     Vector3 n2;
                     ::SP::normalized_safe(&n2, &d2);
 
-                    if (Dot3_s00cb2770(n1, n2) > 0.5f) {
+                    if (n1.x * n2.x + n1.y * n2.y + n1.z * n2.z > 0.5f) {
                         bestPriority = priority;
                         pBest = pOther;
                     }
@@ -1954,7 +1954,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
             pWeapon->GetMaxRange();
             Vec3f nToCreature;
             Vec3f nCenter;
-            if (Dot3_s00cb2770(Vec3_Normalize(&nToCreature, &toCreature),
+            if (Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
                      Vec3_Normalize(&nCenter, &mCityCenter)) >= 0.0f) {
                 int nShots = (GetActiveTurretCount() - CountAttackableTurrets())
                              * mnSdrBeamLifetime;
@@ -2061,7 +2061,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 Vec3f nToCreature;
                 Vec3f nCenter;
                 bool bFacing =
-                    Dot3_s00cb2770(Vec3_Normalize(&nToCreature, &toCreature),
+                    Dot3_s00455cc0(Vec3_Normalize(&nToCreature, &toCreature),
                          Vec3_Normalize(&nCenter, &mCityCenter)) >= 0.0f;
                 pTurret->FaceAtTarget(&pCreature->mTargetPos);
 

@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPEditorGeneralBadnessCalculator.cpp  ??1cSPEditorGeneralBadnessCalculator@SP@@UAE@XZ  005a7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorGeneralBadnessCalculator.cpp  ?LoadTuning@cSPEditorGeneralBadnessCalculator_s005a_7d00@SP@@QAEXI@Z  005a7930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

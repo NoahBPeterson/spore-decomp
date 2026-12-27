@@ -1213,11 +1213,11 @@ void nSPSkinner::cPaintSystem::ProcessHit(nSPSkinner::cPaintParticle* particle, 
 }
 
 // @ 0x0051fb60
-static Vec2F& CopyVec2(Vec2F& dst, const Vec2F& src)
+cSPVector2& cSPVector2::operator=(const Vec2F& other)
 {
-    dst.x = src.x;
-    dst.y = src.y;
-    return dst;
+    x = other.x;
+    y = other.y;
+    return *this;
 }
 
 static inline unsigned ResolveBlockIndexInline(SP::cSkinObject* skin, unsigned node)

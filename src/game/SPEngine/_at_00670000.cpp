@@ -1170,6 +1170,15 @@ extern "C" char g_13ef094[];
 extern "C" char g_140116c[];
 
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+struct C_e040;
+struct Held;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+void __fastcall FUN_0067a120(char *);
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
+struct Holder { bool Reset(); };
+struct C_e040 { C_e040 * Ctor(); };
+struct S_e090 { bool bind(Held *, int); };
 namespace mig_006755c0 {
 
 
@@ -3566,18 +3575,48 @@ void FUN_0067cd90(void* a, void* b, int c)
   }
 }
 
+extern "C" unsigned char g_016f89d0[];
 // @ 0x0067ce00
 void FUN_0067ce00(void* a, void* b, int c)
 {
-  float values[12] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                      0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-  if (g_016f6e98) {
-    for (int i = 0; i < 12; ++i) values[i] = g_016f6e98[i];
-  }
-  if (c)
-    ((D3D9Device*)g_d3dDevice)->vt[94](g_d3dDevice, a, values, 3);
-  else
-    ((D3D9Device*)g_d3dDevice)->vt[109](g_d3dDevice, a, values, 3);
+    int v_l48[12];
+    int t1000 = (int)(*(int*)(*(unsigned char(*)[1])&g_016f6e98));
+    if (t1000 != 0) {
+        float v_l64 = *(float*)t1000;
+        float v_l60 = *(float*)((char*)t1000 + 4);
+        float t1004 = *(float*)((char*)t1000 + 8);
+        float v_l56 = (float)t1004;
+        float t1006 = *(float*)((char*)t1000 + 12);
+        (v_l48[0]) = (*(int*)&v_l64);
+        (v_l48[1]) = (*(int*)&v_l60);
+        float v_l52 = (float)t1006;
+        (v_l48[2]) = (*(int*)&v_l56);
+        (v_l48[3]) = (*(int*)&v_l52);
+        v_l64 = *(float*)((char*)t1000 + 16);
+        v_l60 = *(float*)((char*)t1000 + 20);
+        v_l56 = *(float*)((char*)t1000 + 24);
+        v_l52 = *(float*)((char*)t1000 + 28);
+        (v_l48[4]) = (*(int*)&v_l64);
+        (v_l48[5]) = (*(int*)&v_l60);
+        (v_l48[6]) = (*(int*)&v_l56);
+        (v_l48[7]) = (*(int*)&v_l52);
+        v_l64 = *(float*)((char*)t1000 + 32);
+        v_l60 = *(float*)((char*)t1000 + 36);
+        v_l56 = *(float*)((char*)t1000 + 40);
+        v_l52 = *(float*)((char*)t1000 + 44);
+        (v_l48[8]) = (*(int*)&v_l64);
+        (v_l48[9]) = (*(int*)&v_l60);
+        (v_l48[10]) = (*(int*)&v_l56);
+        (v_l48[11]) = (*(int*)&v_l52);
+    }
+    int t1025 = (int)(*(int*)g_016f89d0);
+    int t1026 = *(int*)t1025;
+    int t1027 = (int)&v_l48;
+    if ((int)c != 0) {
+        ((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1026 + 376)))((unsigned int)t1025, (unsigned int)a, (unsigned int)t1027, 3);
+        return;
+    }
+    ((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)t1026 + 436)))((unsigned int)t1025, (unsigned int)a, (unsigned int)t1027, 3);
 }
 
 // ===== migrated from match/slices/s0067cf20/s0067cf20_lift.cpp =====

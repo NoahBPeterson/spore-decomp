@@ -35,33 +35,34 @@ namespace SP { void sUpdateParticle(cSPFluidParticles* fluid, int particle); }  
 int   SP_sPartitionGetNeighbors(int* a, int* b);        // 0x00e4e340
 // ---- items of slice s00e4e8d0 end
 
+struct il2c_so3_s00e4dbc0 { int m0; int m1; int m2; };
+extern "C" unsigned char g_016b39a8[];
+extern "C" unsigned char g_016b39ac[];
+extern "C" unsigned char g_016b39b0[];
 // @ 0x00e4dbc0
 // Adds one particle for a cell and returns its index, or kFluidIndexNone when all 1500 are in use.
 SP::FluidIndex FUN_00e4dbc0(SP::cSPFluidParticles* fluid, const FluidVector3* position, const FluidVector3* velocity,
                             float density, unsigned int cellId)
 {
-    int numUsed = fluid->countUsedParticles;
-    int next = numUsed + 1;
-    if (next == 1500)
-        return SP::kFluidIndexNone;
-    int maxUsed = fluid->maxUsedParticles;
-    fluid->countUsedParticles = next;
-    int node;
-    if (numUsed == maxUsed) {
-        fluid->maxUsedParticles = maxUsed + 1;
-        node = next;
-    } else {
-        node = fluid->firstFreeParticle;
-        fluid->firstFreeParticle = fluid->free_list[node];
+    int t1002 = *(int*)((char*)fluid + 114004);
+    int t1003 = t1002 + 1;
+    if (t1003 == 1500) {
+        return (SP::FluidIndex)((-1));
     }
-    FluidVector3& nodePosition = fluid->position[node];
-    nodePosition = *position;
-    FluidVector3& nodeVelocity = fluid->velocity[node];
-    nodeVelocity = *velocity;
-    FluidVector3& nodeAcceleration = fluid->acceleration[node];
-    nodeAcceleration = gInitialAcceleration;
-    fluid->data[node] = cellId;
-    return (SP::FluidIndex)node;
+    int t1006 = *(int*)((char*)fluid + 114008);
+    *(int*)((char*)fluid + 114004) = t1003;
+    if (t1002 == t1006) {
+        *(int*)((char*)fluid + 114008) = (t1006 + 1);
+    } else {
+        t1003 = *(int*)((char*)fluid + 114012);
+        *(int*)((char*)fluid + 114012) = (int)(((int)(*(int*)((char*)fluid + t1003*4 + 108004))));
+    }
+    int t1014 = (int)fluid + ((t1003 + (t1003 * 2)) * 4);
+    *(il2c_so3_s00e4dbc0*)((char*)t1014 + 4) = *(il2c_so3_s00e4dbc0*)(char*)position;
+    *(il2c_so3_s00e4dbc0*)((char*)t1014 + 18004) = *(il2c_so3_s00e4dbc0*)(char*)velocity;
+    *(il2c_so3_s00e4dbc0*)((char*)t1014 + 54004) = *(il2c_so3_s00e4dbc0*)g_016b39a8;
+    *(int*)((char*)fluid + t1003*4 + 102004) = (int)cellId;
+    return (SP::FluidIndex)(t1003);
 }
 
 // @ 0x00e4dc90

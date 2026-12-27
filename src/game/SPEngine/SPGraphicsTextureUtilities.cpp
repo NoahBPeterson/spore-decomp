@@ -802,43 +802,62 @@ void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStr
         s2 = (uint32_t*)((char*)s2 + step);
     } while (--rows);
 }
+void DownsampleAlpha2x2(unsigned char *, int, unsigned char *, int, int, int);
+void DownsampleAlphaRow(unsigned char *, int, unsigned char *, int, int);
+void DownsampleRgba2x2(unsigned int *, int, unsigned int *, int, int, int);
+void DownsampleRgbaRow(unsigned int *, int, unsigned int *, int, int);
+namespace SP { struct cImageDataRaw; }
+bool DownsampleSurface(SP::cImageDataRaw *, SP::cImageDataRaw *);
+struct Endpoint;
+Endpoint * MoveEndpointRange(Endpoint *, Endpoint *, Endpoint *);
+Endpoint * CopyBackwardEndpointRange(Endpoint *, Endpoint *, Endpoint *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x007acfe0
 bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src)
 {
-    int sw = src->mWidth;
-    int dw = dst->mWidth;
-    if ((dw == sw * 2) || ((dw == 1) && (sw == 1))) {
-        int sh = src->mHeight;
-        if (((dst->mHeight == sh * 2) || ((dst->mHeight == 1) && (sh == 1))) &&
-            (dst->mFormat == src->mFormat)) {
-            int dstPitch = dw;
-            int srcPitch = sw;
-            if (dst->mFormat == 2) {
-                dstPitch = dw * 4;
-                srcPitch = sw * 4;
-            }
-            if (dst->mHeight == 1)
-                dstPitch = 0;
-            if (dst->mFormat == 1) {
-                if (dw > 1) {
-                    DownsampleAlpha2x2(src->mData, srcPitch, dst->mData, dstPitch, sw, sh);
-                    return true;
-                }
-                DownsampleAlphaRow(src->mData, srcPitch, dst->mData, dstPitch, sh);
-                return true;
-            }
-            if (dst->mFormat == 2) {
-                if (dw > 1) {
-                    DownsampleRgba2x2((uint32_t*)src->mData, srcPitch, (uint32_t*)dst->mData, dstPitch, sw, sh);
-                    return true;
-                }
-                DownsampleRgbaRow((uint32_t*)src->mData, srcPitch, (uint32_t*)dst->mData, dstPitch, sh);
-                return true;
-            }
-        }
+    int t1009, t1010, t1011;
+    bool t1015;
+    int t1002 = *(int*)((char*)src + 28);
+    int t1006 = *(int*)((char*)dst + 28);
+    int t1007 = t1002 + t1002;
+    if (!((t1006 == t1007 || !(t1006 != 1 || ((int)(*(int*)((char*)src + 28))) != t1006)) && (t1009 = (int)(*(int*)((char*)src + 32)), t1010 = (int)(*(int*)((char*)dst + 32)), t1011 = (int)(t1009 + t1009), (t1010 == t1011 || (t1010 == 1 && t1009 == t1010))))) {
+        t1015 = false;
+        return t1015;
     }
-    return false;
+    if (*(int*)((char*)dst + 36) != *(int*)((char*)src + 36)) {
+        t1015 = false;
+        return t1015;
+    }
+    int t1018 = ((int)(*(int*)((char*)src + 28)));
+    if (((int)(*(int*)((char*)dst + 36))) == 2) {
+        int t1019 = t1006 + t1006;
+        int t1020 = t1018 + t1018;
+        t1006 = t1019 + t1019;
+        t1018 = t1020 + t1020;
+    }
+    if (*(int*)((char*)dst + 32) == 1) {
+        t1006 = 0;
+    }
+    switch ((unsigned int)(((int)(*(int*)((char*)dst + 36))))) {
+      default:
+        t1015 = false;
+        return t1015;
+      case 2:
+        if (*(int*)((char*)dst + 28) > 1) {
+            DownsampleRgba2x2((unsigned int *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned int *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1002, (int)t1009);
+            return true;
+        }
+        DownsampleRgbaRow((unsigned int *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned int *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1009);
+        return true;
+      case 1:
+        if (*(int*)((char*)dst + 28) > 1) {
+            DownsampleAlpha2x2((unsigned char *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned char *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1002, (int)t1009);
+            return true;
+        }
+        DownsampleAlphaRow((unsigned char *)(((int)(*(int*)((char*)src + 40)))), (int)t1018, (unsigned char *)(((int)(*(int*)((char*)dst + 40)))), (int)t1006, (int)t1009);
+        return true;
+    }
 }
 
 // @ 0x007ad0c0
@@ -2108,36 +2127,86 @@ void** VecDst::Assign(MipVec* other)
     return (void**)this;
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_007b0a70 {
+    __forceinline void f_s007b0a70() {
+        int t1062;
+        t1062 = (int)(*(int*)((char*)this));
+        if (t1062 != (int)0) {
+            if ((int)*(int*)((char*)(t1062) - 4) != (int)0) {
+                operator delete[]((void *)t1062);
+            }
+        }
+    }
+};
 // @ 0x007b0a70
 void C20Obj::grow(T20* pos, const T20& v)
 {
-    T20* e = end;
-    if (e != cap) {
-        T20* src = (T20*)&v;
-        if (pos <= &v && &v < e)
-            src = (T20*)((char*)&v + 0x20);
-        if (e) {
-            e->a = e[-1].a; e->b = e[-1].b; e->c = e[-1].c; e->d = e[-1].d;
-            e->e = e[-1].e; e->AllocRect = e[-1].AllocRect; e->g = e[-1].g; e->h = e[-1].h;
+    int t1034, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&v;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 32);
+            }
         }
-        MoveNodes2(pos, (char*)e - 0x20, e);
-        *pos = *src;
-        end = (T20*)((char*)e + 0x20);
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 32;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            *(int*)((char*)t1004 + 20) = (int)(((int)(*(int*)(il2c_s1 + 20))));
+            *(int*)((char*)t1004 + 24) = (int)(((int)(*(int*)(il2c_s1 + 24))));
+            *(unsigned char*)((char*)t1004 + 28) = (unsigned char)(((unsigned char)(*(unsigned char*)(il2c_s1 + 28))));
+        }
+        int t1016 = *(int*)((char*)t1003 + 4);
+        CopyBackwardEndpointRange((Endpoint *)pos, (Endpoint *)(t1016 + (-32)), (Endpoint *)t1016);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)pos + 24) = (int)(((int)(*(int*)((char*)pa8 + 24))));
+        *(unsigned char*)((char*)pos + 28) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)pa8 + 28))));
+        *(int*)((char*)t1003 + 4) += 32;
         return;
     }
-    int n = (int)(e - begin);
-    n = (n == 0) ? 1 : n * 2;
-    T20* p = n ? (T20*)operator new[](n << 5, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    T20* q = (T20*)MoveNodes(begin, pos, p);
-    if (q)
-        *q = v;
-    T20* ne = (T20*)MoveNodes(pos, e, (char*)q + 0x20);
-    if (begin && *((int*)begin - 1))
-        EASTLFree(begin);
-    end = ne;
-    cap = (T20*)((char*)p + n * 0x20);
-    begin = p;
+    int t1033 = (t1004 - *(int*)t1003) >> 5;
+    if ((unsigned int)t1033 > 0) {
+        t1034 = t1033 + t1033;
+    } else {
+        t1034 = 1;
+    }
+    if (t1034 != 0) {
+        int t1035 = t1034;
+        int t1037 = (int)operator new[]((unsigned int)(t1035 * 32), (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+        t1040 = t1037;
+    } else {
+        t1040 = 0;
+    }
+    int t1044 = (int)MoveEndpointRange((Endpoint *)(((int)(*(int*)t1003))), (Endpoint *)pos, (Endpoint *)t1040);
+    if (t1044 != 0) {
+        *(int*)t1044 = (int)(((int)(*(int*)((char*)&v))));
+        *(int*)((char*)t1044 + 4) = (int)(((int)(*(int*)((char*)&v + 4))));
+        *(int*)((char*)t1044 + 8) = (int)(((int)(*(int*)((char*)&v + 8))));
+        *(int*)((char*)t1044 + 12) = (int)(((int)(*(int*)((char*)&v + 12))));
+        *(int*)((char*)t1044 + 16) = (int)(((int)(*(int*)((char*)&v + 16))));
+        *(int*)((char*)t1044 + 20) = (int)(((int)(*(int*)((char*)&v + 20))));
+        *(int*)((char*)t1044 + 24) = (int)(((int)(*(int*)((char*)&v + 24))));
+        *(unsigned char*)((char*)t1044 + 28) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)&v + 28));
+    }
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1061 = (int)MoveEndpointRange((Endpoint *)pos, (Endpoint *)t1056, (Endpoint *)(t1044 + 32));
+    ((il2c_m1_007b0a70*)t1003)->f_s007b0a70();
+    *(int*)((char*)t1003 + 4) = t1061;
+    *(int*)((char*)t1003 + 8) = ((t1034 * 32) + t1040);
+    *(int*)t1003 = t1040;
 }
 
 // @ 0x007b0be0
@@ -2275,14 +2344,14 @@ void C20Obj::resize(int n)
 // @ 0x007b10a0
 int C20Obj::Alloc()
 {
-    if (fv.b != fv.e) {
-        int v = fv.e[-1];
-        fv.e--;
-        return v;
+    if (((int)(*(int*)((char*)this + 20))) != *(int*)((char*)this + 24)) {
+        int t1003 = *(int*)((char*)(((int)(*(volatile int*)((char*)this + 24)))) - 4);
+        *(int*)((char*)this + 24) += (-4);
+        return t1003;
     }
-    int n = end - begin;
-    resize(n + 1);
-    return n;
+    int t1007 = ((int)((int)end - (int)begin)) >> 5;
+    ((C20Obj*)this)->resize((int)(((int)(t1007 + 1))));
+    return t1007;
 }
 
 struct RangeTag_007b10d0 { RangeTag_007b10d0() {} };      // an empty tag passed by value

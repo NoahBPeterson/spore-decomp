@@ -222,60 +222,8 @@ void FixedVec44::DoInsertValue(SoundElem* position, const SoundElem& value) {
     }
 }
 
-// ================================================================ 00e63f90
-struct S9a9600 { char pad[0xc]; void* mpEnd; void f(void* p); };              // 0x009a9600
-struct RefVec5f3680 { void DoDestroyValues(void* pFirst, void* pLast); };   // 0x005f3680
-void __fastcall FUN_00c2e4e0(void* p);            // 0x00c2e4e0 (SetSerializer)
-struct BigObj {
-    virtual void v0();            // vtable at +0
-    void Destroy();
-};
-// @ 0x00e63f90
-void BigObj::Destroy() {
-    char* self = (char*)this;
-    RefVec5f3680* pVec = (RefVec5f3680*)(self + 0x519c);
-    pVec->DoDestroyValues(*(void**)(self + 0x519c), *(void**)(self + 0x51a0));
-    void* pBuf = *(void**)(self + 0x519c);
-    if (pBuf && ((int*)pBuf)[-1])
-        operator_delete(pBuf);
-    {
-        RefObj* pRef = *(RefObj**)(self + 0x5190);
-        if (pRef)
-            pRef->Release();
-    }
-    {
-        S9a9600* pS = (S9a9600*)(self + 0x5170);
-        pS->f(pS->mpEnd);
-    }
-    {
-        RefObj* pRef = *(RefObj**)(self + 0x5164);
-        if (pRef)
-            pRef->Release();
-    }
-    void* p4128 = *(void**)(self + 0x4128);
-    if (p4128 && p4128 != *(void**)(self + 0x4138))
-        operator_delete(p4128);
-    void* p00e0 = *(void**)(self + 0xe0);
-    if (p00e0 && p00e0 != *(void**)(self + 0xf0))
-        operator_delete(p00e0);
-    FUN_00c2e4e0(self + 0xc4);
-    FUN_00c2e4e0(self + 0xa8);
-    FUN_00c2e4e0(self + 0x8c);
-    {
-        S9a9600* pS = (S9a9600*)(self + 0x70);
-        pS->f(pS->mpEnd);
-    }
-    FUN_00c2e4e0(self + 0x54);
-    FUN_00c2e4e0(self + 0x38);
-    FUN_00c2e4e0(self + 0x1c);
-    {
-        RefObj* pRef = *(RefObj**)self;
-        if (pRef)
-            pRef->Release();
-    }
-}
-
 // ================================================================ 00e64090
+void __fastcall FUN_00c2e4e0(void* p);            // 0x00c2e4e0 (SetSerializer)
 static __forceinline long AtomicAdd(long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 struct S00e61710 { void f(); };                    // 0x00e61710
 struct cMWModelRefSet { void Destroy(); };         // 0x00e63400

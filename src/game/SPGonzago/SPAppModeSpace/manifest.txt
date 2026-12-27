@@ -16,6 +16,7 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fda9f0@cAppModeSpace@SP@@QAEXXZ  00fda9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdab40@cAppModeSpace@SP@@QAE_NPAX@Z  00fdab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdb9a0@cAppModeSpace_s00fd_ade0@SP@@QAEXXZ  00fdb9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?ShutdownSPG@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?StopEditorPlay@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?erase@KeyList@@QAE?AUListIter@@U2@@Z  00fdc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?PlanetOnMouseDown@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,4 +43,6 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?SetDefaultPickPriority@cAppModeSpace_s00fd_dba0@@SAXXZ  00fddba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fddfa0@@YAXXZ  00fddfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?AwardSpaceAchievements@@YAXXZ  00fdbf90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?EnterPlanetTransition@cAppModeSpace_s00fd_eac0@SP@@QAEXXZ  00fdf5f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?PreGameModeTransition@cAppModeSpace_s00fd_cd40@SP@@QAEXHPAX@Z  00fdcee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdb0c0@@YAXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00fdb0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

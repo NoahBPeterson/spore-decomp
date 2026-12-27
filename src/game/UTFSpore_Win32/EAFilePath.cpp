@@ -53,7 +53,7 @@ namespace EA { namespace IO { using ::SplitPathPtrs;
 }
 namespace EA {
 namespace IO {
-bool IsFilePathSeparator(wchar_t c);
+bool IsFilePathSeparator(int c);  // 0x0088b850
 }
 }
 namespace EA {
@@ -83,7 +83,7 @@ public:
     uint32 GetDirectory(wchar_t* buffer, uint32 maxLen);  // 0x00930c30 (EA::IO::FilePath::GetDirectory)
     uint32 GetFileName(wchar_t* buffer, uint32 maxLen);  // 0x00930cb0 (EA::IO::FilePath::GetFileName)
     uint32 GetDriveAndDirectory(wchar_t* buffer, uint32 maxLen);  // 0x00930d20 (EA::IO::FilePath::GetDriveAndDirectory)
-    void ReplacePathComponent(int param_2, int param_3, const wchar_t* src, bool flag);  // 0x00930fc0 (EA::IO::FilePath::ReplacePathComponent)
+    void ReplacePathComponent(int first, int last, const wchar_t* src, bool bSplitSource);  // 0x00930fc0 (EA::IO::FilePath::ReplacePathComponent)
     wchar_t* SetPath(const wchar_t* src);
 };
 }
@@ -698,40 +698,43 @@ wchar_t* FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep)
 
 // @ 0x00930ab0
 namespace EA { namespace IO {
+// Is child inside parent (or parent itself)?  Any two separators are equal; other characters compare exactly, or
+// without case in modes 2 to 5.
 bool IsSubdirectory(const wchar_t* parent, const wchar_t* child, int mode)
 {
-    bool bVar1 = true;
-    const wchar_t* pwVar5 = parent;
-    wchar_t wVar4 = parent[0];
-    if (wVar4 != 0) {
-        if (mode == 2 || mode == 3 || mode == 4 || (bVar1 = true, mode == 5))
-            bVar1 = false;
+    bool bInside = true;
+    if (*parent != 0) {
+        const bool bCaseSensitive = !(mode == 2 || mode == 3 || mode == 4 || mode == 5);
         do {
-            pwVar5 = parent;
-            wchar_t wVar3 = child[0];
-            if (wVar3 == 0)
-                return false;
-            if (wVar4 == L'\\' || wVar4 == L'/' || wVar4 == L':') {
-                if (wVar3 != L'\\' && wVar3 != L'/' && wVar3 != L':')
-                    return false;
-            } else if (bVar1) {
-                if (wVar3 != wVar4)
-                    return false;
-            } else {
-                if ((wchar_t)towlower(wVar3) != (wchar_t)towlower(wVar4))
-                    return false;
+            if (*child == 0) {
+                bInside = false;
+                break;
             }
-            wVar4 = pwVar5[1];
-            child = child + 1;
-            parent = pwVar5 + 1;
-        } while (wVar4 != 0);
+            if (IsSepChar(*parent)) {
+                if (!IsSepChar(*child)) {
+                    bInside = false;
+                    break;
+                }
+            } else if (bCaseSensitive) {
+                if (*child != *parent) {
+                    bInside = false;
+                    break;
+                }
+            } else {
+                if ((wchar_t)towlower(*child) != (wchar_t)towlower(*parent)) {
+                    bInside = false;
+                    break;
+                }
+            }
+            ++parent;
+            ++child;
+        } while (*parent != 0);
 
-        wVar4 = *pwVar5;
-        if (((wVar4 != L'\\' && wVar4 != L'/' && wVar4 != L':')) &&
-            (*child != 0 && !IsFilePathSeparator(*child)))
-            return false;
+        // The match has to end at a component boundary.
+        if (bInside)
+            bInside = (IsSepChar(parent[-1]) || *child == 0 || IsFilePathSeparator(*child)) ? true : false;
     }
-    return true;
+    return bInside;
 }
 }}  // namespace EA::IO
 
@@ -883,48 +886,39 @@ void FilePath_s0093_0180::AppendDirectory()
 
 // @ 0x00930fc0
 namespace EA { namespace IO {
-void FilePath_s0093_0180::ReplacePathComponent(int param_2, int param_3, const wchar_t* src, bool flag)
+// Replaces the part of this path between two component boundaries with the text between srcFirst and srcLast.  The
+// boundaries are { start of the path, directory end, name, extension, null }, and first / last index them.  With
+// bSplitSource the text is the same pair of components of src, without it all of src.
+void FilePath_s0093_0180::ReplacePathComponent(int first, int last, const wchar_t* src, bool bSplitSource)
 {
-    // comp[] = { whole path, directory, name, extension, null }.  Both the source
-    // and the destination side are addressed by the requested component index
-    // (index 4 is a permanent null, which is how FUN_00931100 strips a component:
-    // ReplacePathComponent(2, 4, ...)).  The source components are read before the
-    // destination split overwrites the same array.
-    const wchar_t* comp[5];
-    comp[0] = 0; comp[1] = 0; comp[2] = 0; comp[3] = 0; comp[4] = 0;
-    // When flag is false the source side of the replace is the path itself and
-    // its end is a null (retail keeps src in esi and zero in edi across the call).
-    const wchar_t* pFVar4 = src;
-    const wchar_t* pFVar5 = 0;
+    const wchar_t* srcFirst = src;
+    const wchar_t* srcLast = 0;
 
-    if (flag) {
-        comp[0] = src;
-        SplitPathPtrs(src, &comp[1], &comp[2], &comp[3]);
-        pFVar4 = comp[param_2];
-        pFVar5 = comp[param_3];
+    if (bSplitSource) {
+        const wchar_t* components[5] = { src };
+        SplitPathPtrs(src, &components[1], &components[2], &components[3]);
+        srcFirst = components[first];
+        srcLast = components[last];
     }
 
-    comp[0] = mPath;
-    comp[1] = 0; comp[2] = 0; comp[3] = 0; comp[4] = 0;
-    SplitPathPtrs(mPath, &comp[1], &comp[2], &comp[3]);
-    wchar_t uVar3 = 0;
-    wchar_t uVar2 = 0;
-    if (pFVar5 != pFVar4) {
-        if (param_2 == 3)
-            uVar3 = L'.';
-        if (param_3 == 2)
-            uVar2 = L'\\';
+    const wchar_t* components[5] = { mPath };
+    const wchar_t *pDirectory, *pName, *pExtension;
+    SplitPathPtrs(mPath, &pDirectory, &pName, &pExtension);
+    components[1] = pDirectory;
+    components[2] = pName;
+    components[3] = pExtension;
+
+    wchar_t prefix = 0;
+    wchar_t suffix = 0;
+    if (srcLast != srcFirst) {
+        if (first == 3)
+            prefix = L'.';
+        if (last == 2)
+            suffix = L'\\';
     }
-    // Retail hands the second split the three dead argument slots (param_3, src,
-    // flag) as its out-pointers, in reverse: arg4 = param_3 slot gets the extension,
-    // arg3 = src slot gets the name and arg2 = flag slot gets the directory.  So the
-    // array's out-of-range neighbours 7, 8 and 9 hold ext, name and dir.  Component
-    // indices come from the caller unvalidated, so reproduce that aliasing here;
-    // every other index reads the plain array entry.
     reinterpret_cast<FilePath*>(this)->SafeReplace(
-        (const unsigned short*)((param_2 >= 7 && param_2 <= 9) ? comp[10 - param_2] : comp[param_2]),
-        (const unsigned short*)((param_3 >= 7 && param_3 <= 9) ? comp[10 - param_3] : comp[param_3]),
-        (const unsigned short*)pFVar4, (const unsigned short*)pFVar5, uVar3, uVar2);
+        (const unsigned short*)components[first], (const unsigned short*)components[last],
+        (const unsigned short*)srcFirst, (const unsigned short*)srcLast, prefix, suffix);
 }
 }}  // namespace EA::IO
 

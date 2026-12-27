@@ -1,2 +1,0 @@
-# va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-00824e10  0  other: restored from match/slices/s00824c20/s00824c20.cpp; flags: /O2 /MD /Gy /TP /arch:SSE

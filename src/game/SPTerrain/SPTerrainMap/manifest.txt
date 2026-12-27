@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPTerrain/SPTerrainMap.cpp  ?SetTransformHeight@@YGXPAUcTerrainHeightSource@@PBX1PAUcSPTransformOps@@@Z  00f71f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?F7d990@cParticlesEffectView@Swarm@EA@@QAEXPAUcParticlesDescription_s00f7_caf0@23@@Z  00f7d990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Grow@VecFAssign@@QAEPAXHPBX0@Z  00f8eef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  @FUN_00f8f130@20  00f8f130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

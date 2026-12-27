@@ -1283,28 +1283,42 @@ AreaRec* AreaRec::AssignChecked(const uint32_t* head, const void* innerPtr)
     m20 = o->m1c;
     return this;
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x00660430
 Key* __cdecl KeyLowerBound(Key* first, Key* last, const Key* key)
 {
-    int n = (int)((char*)last - (char*)first) / 0xc;
-    while (n > 0) {
-        int half = n >> 1;
-        Key* mid = (Key*)((char*)first + half * 0xc);
-        bool less = mid->mInstance < key->mInstance;
-        if (mid->mInstance == key->mInstance) {
-            less = mid->mGroup < key->mGroup;
-            if (mid->mGroup == key->mGroup)
-                less = mid->mType < key->mType;
-        }
-        if (less) {
-            first = (Key*)((char*)mid + 0xc);
-            n -= half + 1;
-        } else {
-            n = half;
-        }
+    unsigned char t1026;
+    int t1011 = ((int)last - (*(int*)&first)) / 12;
+    if (t1011 > 0) {
+        int t1014 = *(int*)(char*)key;
+        do {
+            int t1017 = t1011 >> 1;
+            int t1020 = (*(int*)&first) + (t1017 * 12);
+            int t1019 = *(int*)t1020;
+            if (t1019 == t1014) {
+                int t1022 = *(int*)((char*)t1020 + 8);
+                int t1023 = *(int*)((char*)key + 8);
+                if (t1022 == t1023) {
+                    t1026 = (unsigned char)((unsigned int)(((int)(*(int*)((char*)t1020 + 4)))) < (unsigned int)(*(int*)((char*)key + 4)));
+                } else {
+                    t1026 = (unsigned char)((unsigned int)t1022 < t1023);
+                }
+            } else {
+                t1026 = (unsigned char)((unsigned int)t1019 < t1014);
+            }
+            if (t1026 != 0) {
+                (*(int*)&first) = (int)(t1020 + 12);
+                t1011 = t1011 + ((-1) - t1017);
+            } else {
+                t1011 = t1017;
+            }
+        } while (t1011 > 0);
     }
-    return first;
+    return (Key*)(*(int*)&first);
 }
 
 // @ 0x006604b0

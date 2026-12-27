@@ -622,7 +622,6 @@ extern float g_1485720;
 int g_16f8b10[16];
 extern int g_16f8c70[16];
 float kAvoidDistanceScale = 0.9f;                              // 0x013ec4b4
-float kFitPaddingScale = 0.010000001f;                                 // 0x0140ffc8
 float kMaxFitIterations = 5000.0f;                                // 0x0140f7ac
 extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; typedef ::SP::cViewer cViewer_s007b_6570;
@@ -3994,10 +3993,70 @@ void SP::cThumbnailManager::GetThumbRectID(SP::cRenderTargetRectID & out)
     out.mPageID = mThumbRectID.mPageID;
     out.mAllocID = mThumbRectID.mAllocID;
 }
+struct RefHolder;
+void __fastcall RefHolder_Reset(RefHolder *);
 
+struct il2c_vc0_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc1_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc2_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc3_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc4_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc5_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc6_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int);
+};
+extern "C" unsigned char g_0140fd88[];
+extern "C" unsigned char g_0140fd98[];
 // @ 0x007b26a0
-void cThumbnailManager_s007b_de20::SetupThumbnailRTTs(unsigned, int)
-{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
+void cThumbnailManager_s007b_de20::SetupThumbnailRTTs(unsigned a4, int a8)
+{
+    int v_l8[2];
+    if ((unsigned char)a8 != (unsigned char)0) {
+        int t1010 = (int)((il2c_vc0_s007b26a0*)(*(int*)&mRTTMgr))->s4((int)((int)((int)&v_l8)), (int)a4, (int)a4, 21, 0, (int)((-1)), 0);
+        *(int*)((char*)this + 28) = *(int*)t1010;
+        *(int*)((char*)this + 32) = *(int*)((char*)t1010 + 4);
+        ((il2c_vc1_s007b26a0*)(*(int*)&mRTTMgr))->s18((int)((int)(*(int*)t1010)), (int)((int)(*(int*)((char*)t1010 + 4))), (int)g_0140fd98);
+        int t1027 = (int)((il2c_vc2_s007b26a0*)(*(int*)&mRTTMgr))->s4((int)((int)((int)&v_l8)), (int)a4, (int)a4, 21, 0, (int)((-1)), 0);
+        *(int*)((char*)this + 36) = *(int*)t1027;
+        *(int*)((char*)this + 40) = *(int*)((char*)t1027 + 4);
+        ((il2c_vc3_s007b26a0*)(*(int*)&mRTTMgr))->s18((int)((int)(*(int*)t1027)), (int)((int)(*(int*)((char*)t1027 + 4))), (int)g_0140fd98);
+    }
+    int t1045 = (int)((il2c_vc4_s007b26a0*)(*(int*)&mRTTMgr))->s4((int)((int)((int)&v_l8)), (int)a4, (int)a4, 21, 0, (int)((-1)), 0);
+    *(int*)((char*)this + 20) = *(int*)t1045;
+    *(int*)((char*)this + 24) = *(int*)((char*)t1045 + 4);
+    ((il2c_vc5_s007b26a0*)(*(int*)&mRTTMgr))->s18((int)((int)(*(int*)t1045)), (int)((int)(*(int*)((char*)t1045 + 4))), (int)g_0140fd88);
+    int t1063 = (int)((il2c_vc6_s007b26a0*)(*(int*)&mRTTMgr))->s6((int)((int)(*(int*)((char*)this + 20))), (int)((int)(*(int*)((char*)this + 24))));
+    *(int*)((char*)this + 16) = t1063;
+}  // stub: the barrier keeps callers' calls
 
 // @ 0x007b27a0
 void W27a0::f(int a, int b, int c, int d)
@@ -5479,6 +5538,34 @@ char FitJob::FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const floa
     return 0;
 }
 
+struct FitVecWords { int x, y, z; };
+// cSPTransform as the camera fit constructs it: the identity, with the basis copied out of line.
+struct FitTransform : public XForm2 {
+    __forceinline FitTransform()
+    {
+        flags = 0;
+        rev = 0;
+        pos.x = g_defaultPosX;
+        pos.y = g_defaultPosY;
+        pos.z = g_defaultPosZ;
+        scale = 1.0f;
+        m.Assign(g_identityBasisFit);
+    }
+};
+static __forceinline FitVec3 FitNormalize(const FitVec3& v)
+{
+    float length = v.x * v.x;
+    length += v.y * v.y;
+    length += v.z * v.z;
+    const float inverse = 1.0f / sqrtf(length + 1e-8f);
+    return v * inverse;
+}
+static __forceinline FitVec3 UpAxis(const FitMatrix3& matrix) {
+    FitMatrix3 basis;
+    basis.Assign(matrix);
+    return FitNormalize(basis.row1);
+}
+
 // @ 0x007b7270
 void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, const float* c, float k, float yaw)
 {
@@ -5486,15 +5573,8 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
         return;
     FitDevice_s007b_6570* dev = ((struct App*)::SP::App())->f20();
     {
-        XForm2 xf;
-        xf.flags = 0;
-        xf.rev = 0;
-        xf.pos.x = g_defaultPosX;
-        xf.pos.y = g_defaultPosY;
-        xf.pos.z = g_defaultPosZ;
-        xf.scale = kOne;
-        xf.m.Assign(g_identityBasisFit);
-        vw->SetBasisPtr(&xf);
+        FitTransform identity;
+        vw->SetBasisPtr(&identity);
     }
     if (target) {
         int prev = dev->GetCurrent();
@@ -5507,37 +5587,21 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
         vw->SetAspectRatio(1.0f);
         dev->GetScene()->Attach(0, vw);
     }
-    XForm2 xf2;
-    xf2.flags = 0;
-    xf2.rev = 0;
-    xf2.pos.x = g_defaultPosX;
-    xf2.pos.y = g_defaultPosY;
-    xf2.pos.z = g_defaultPosZ;
-    xf2.scale = kOne;
-    xf2.m.Assign(g_identityBasisFit);
-    vw->GetTransform((cSPTransform*)&xf2);
-    xf2.PreRotateY(yaw);
-    xf2.pos.x = c[0];
-    xf2.pos.y = c[1];
-    xf2.pos.z = c[2];
-    xf2.flags |= 4;
-    xf2.rev++;
-    vw->SetBasisPtr(&xf2);
-    FitMatrix3 m2;
-    m2.Assign(xf2.m);
-    float inv = 1.0f / static_cast<float>(sqrt(static_cast<double>(m2.row1.x * m2.row1.x + m2.row1.y * m2.row1.y + m2.row1.z * m2.row1.z + g_13ec4b8)));
-    float s = k * kFitPaddingScale;
-    float off[3];
-    off[0] = m2.row1.x * inv * s;
-    off[1] = m2.row1.y * inv * s;
-    off[2] = m2.row1.z * inv * s;
+    FitTransform camera;
+    vw->GetTransform((cSPTransform*)&camera);
+    camera.PreRotateY(yaw);
+    *(FitVecWords*)&camera.pos = *(const FitVecWords*)c;
+    camera.flags |= 4;
+    camera.rev++;
+    vw->SetBasisPtr(&camera);
+    const FitVec3 offset = UpAxis(camera.m) * (k * 0.010000001f);
     dev->GetScene()->s19();
     vw->SetAspectRatio(1.0f);
     float fov = vw->GetFieldOfView();
     vw->SetNearClip(kFloatHundredth);
     int i = 0;
     do {
-        if (FitBoundsToFrustum(v, vw, c, off, &fov))
+        if (FitBoundsToFrustum(v, vw, c, &offset.x, &fov))
             break;
         i++;
     } while (static_cast<float>(i) < kMaxFitIterations);

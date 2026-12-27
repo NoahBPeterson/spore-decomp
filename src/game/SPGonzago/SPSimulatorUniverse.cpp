@@ -3185,53 +3185,87 @@ tGrobShockData_s0101_37b0* ShockVec::erase(tGrobShockData_s0101_37b0* first, tGr
   mpEnd -= last - first;
   return first;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct tGrobShockData;
+tGrobShockData * FUN_01010b30(tGrobShockData *, tGrobShockData *, tGrobShockData *);
+tGrobShockData * FUN_01010e30(tGrobShockData *, tGrobShockData *, tGrobShockData *);
 
+struct R_s01013f20 {
+    static unsigned char g_013ebb38[];
+    static unsigned char g_013f09b4[];
+    static int __cdecl FUN_01010b30(...);
+    static void __cdecl FUN_01010e30(...);
+};
+struct C_01010870_s01013f20 { void FUN_01010870(unsigned int); };
+struct il2c_m1_01013f20 {
+    __forceinline void f_s01013f20() {
+        int t1069;
+        t1069 = (int)(*(int*)((char*)this));
+        if (t1069 != (int)0) {
+            if ((int)*(int*)((char*)(t1069) - 4) != (int)0) {
+                operator delete[]((void *)t1069);
+            }
+        }
+    }
+};
 // @ 0x01013f20
 void ShockVec::DoInsertValue(tGrobShockData_s0101_37b0* pos, const tGrobShockData_s0101_37b0& value)
 {
-  if (mpEnd != mpCap) {
-    tGrobShockData_s0101_37b0* oldEnd = mpEnd;
-    mpEnd = mpEnd + 1;
-    if (pos == oldEnd) {
-      oldEnd->ConstructCopy(value);
-    } else {
-      oldEnd->ConstructCopy(*(oldEnd - 1));
-      MoveElements(pos, oldEnd, oldEnd + 1);
-      CopyShockFields(pos, &value);
+    int t1076, t1075;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 40);
+            }
+        }
+        if (t1004 != 0) {
+            ((C_01010870_s01013f20*)t1004)->FUN_01010870((unsigned int)(((int)(t1004 + (-40)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        FUN_01010e30((tGrobShockData *)pos, (tGrobShockData *)(t1012 + (-40)), (tGrobShockData *)t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)pos + 24) = (int)(((int)(*(int*)((char*)pa8 + 24))));
+        *(int*)((char*)pos + 28) = (int)(((int)(*(int*)((char*)pa8 + 28))));
+        *(unsigned char*)((char*)pos + 32) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)pa8 + 32))));
+        *(int*)((char*)pos + 36) = (int)(((int)(*(int*)((char*)pa8 + 36))));
+        *(int*)((char*)t1003 + 4) += 40;
+        return;
     }
-    return;
-  }
-
-  s32 used = (s32)(mpEnd - mpBegin);
-  s32 grow;
-  tGrobShockData_s0101_37b0* buffer;
-  if (used == 0) {
-    grow = 1;
-    buffer = (tGrobShockData_s0101_37b0*)operator new[](0x28, "Simulator", 0, 0,
-              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-              0xd1);
-  } else {
-    grow = used * 2;
-    if (grow == 0) {
-      buffer = 0;
+    int t1035 = (t1004 - *(int*)t1003) / 40;
+    if (t1035 != 0) {
+        t1076 = t1035 + t1035;
     } else {
-      buffer = (tGrobShockData_s0101_37b0*)operator new[](grow * 0x28, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                0xd1);
+        t1076 = 1;
     }
-  }
-
-  tGrobShockData_s0101_37b0* mid = (tGrobShockData_s0101_37b0*)MoveElements(mpBegin, pos, buffer);
-  DestroyRange(mpBegin, pos);
-  if (mid != 0)
-    mid->ConstructCopy(value);
-  tGrobShockData_s0101_37b0* newEnd = (tGrobShockData_s0101_37b0*)MoveElements(pos, mpEnd, mid + 1);
-  DestroyRange(pos, mpEnd);
-  if (mpBegin != 0)
-    operator delete[](mpBegin);
-  mpEnd = newEnd;
-  mpBegin = buffer;
-  mpCap = buffer + grow;
+    if (t1076 != 0) {
+        int t1037 = t1076 + (t1076 * 4);
+        int t1038 = t1037 + t1037;
+        int t1039 = t1038 + t1038;
+        int t1040 = t1039 + t1039;
+        t1075 = (int)operator new[]((unsigned int)t1040, (char const *)((int)R_s01013f20::g_013f09b4), 0, 0, (char const *)((int)R_s01013f20::g_013ebb38), 209);
+    } else {
+        t1075 = 0;
+    }
+    int t1047 = *(int*)t1003;
+    int t1048 = (int)FUN_01010b30((tGrobShockData *)t1047, (tGrobShockData *)pos, (tGrobShockData *)t1075);
+    DestroyTimerRange((void*)t1047, (void*)pos, (void*)t1075);
+    if (t1048 != 0) {
+        ((C_01010870_s01013f20*)t1048)->FUN_01010870((unsigned int)&value);
+    }
+    int t1062 = t1048 + 40;
+    int t1061 = *(int*)((char*)t1003 + 4);
+    int t1074 = (int)FUN_01010b30((tGrobShockData *)pos, (tGrobShockData *)t1061, (tGrobShockData *)t1062);
+    DestroyTimerRange((void*)pos, (void*)t1061, (void*)t1062);
+    ((il2c_m1_01013f20*)t1003)->f_s01013f20();
+    *(int*)t1003 = t1075;
+    *(int*)((char*)t1003 + 4) = t1074;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1075 + (((int)(t1076 + (t1076 * 4))) * 8))));
 }
 
 // @ 0x01014090

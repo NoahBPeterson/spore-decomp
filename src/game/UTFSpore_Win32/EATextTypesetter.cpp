@@ -102,12 +102,19 @@ struct RectIter {
     RectIter(const RectIter& o) { p = o.p; }   // not trivially copyable: retail returns it through a hidden pointer
 };
 
+struct RectInsertResult {
+    RectNode* mpNode;
+    bool      mbInserted;
+};
+struct UniqueKeysTag {};
+
 struct RectSet {
     uint32_t mCompare;      // +0x00
     RectNode mAnchor;       // +0x04 (sentinel; leftmost node at +0x08)
     unsigned mnSize;        // +0x14
     RectIter erase(RectNode* pos);                                           // 0x00898b20
-    void DoInsertValue(void* result, const Rectangle& v, unsigned bForceToLeft); // 0x0089a7d0
+    RectInsertResult DoInsertValue(const Rectangle& v, UniqueKeysTag);       // 0x0089a7d0
+    RectInsertResult insert(const Rectangle& v) { return DoInsertValue(v, UniqueKeysTag()); }
 };
 
 
@@ -118,7 +125,20 @@ struct FixedUIntVec {
     __declspec(noalias) void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x00899480
 };
 
+// A RunInfo built from its four values.
+struct RunInfoValue {
+    int      mScript;
+    int      mnBidiLevel;
+    unsigned mnCharBegin;
+    unsigned mnCharEnd;
+    RunInfoValue(int nScript, int nBidiLevel, unsigned nCharBegin, unsigned nCharEnd)
+        : mScript(nScript), mnBidiLevel(nBidiLevel), mnCharBegin(nCharBegin), mnCharEnd(nCharEnd) {}
+};
+
 struct FixedRunVec : public eastl::fixed_vector<Typesetter::RunInfo, 4, 1> {
+    bool empty() const { return mpBegin == mpEnd; }
+    Typesetter::RunInfo& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
     void push_back(const Typesetter::RunInfo& v);                                      // 0x0089a620
     void DoInsertValue(Typesetter::RunInfo* pos, const Typesetter::RunInfo& v);        // 0x008996d0
     void DoInsertValues(Typesetter::RunInfo* pos, unsigned n, const Typesetter::RunInfo& v); // 0x00899e10
@@ -167,8 +187,47 @@ template<> __declspec(noinline) GlyphInfo* cvec<GlyphInfo>::DoAllocateAndCopy(un
 template<> __declspec(noinline) GlyphLayoutInfo* cvec<GlyphLayoutInfo>::DoAllocateAndCopy(unsigned n, const GlyphLayoutInfo* first, const GlyphLayoutInfo* last);
 }} // namespace EA::Text
 
-extern unsigned CharTypeStringRFindFirstNotOf(const wchar_t* pEnd, const wchar_t* pBegin,
-                                              const wchar_t* pSet, const wchar_t* pSetEnd); // 0x00897a60
+// The layout's characters, with the library's search from the back.
+struct LayoutCharString : public eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator> {
+    // 0x00897a60.  Its body is here so that cl sees that it only reads.
+    static __declspec(noinline) const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* pEnd, const wchar_t* pBegin,
+                                                                             const wchar_t* pSet, const wchar_t* pSetEnd)
+    {
+        for (; pEnd != pBegin; --pEnd) {
+            const wchar_t* p = pSet;
+            for (; p != pSetEnd; ++p) {
+                if (pEnd[-1] == *p)
+                    break;
+            }
+            if (p == pSetEnd)
+                break;
+        }
+        return pEnd;
+    }
+    static __forceinline size_t CharStrlen(const wchar_t* p)
+    {
+        const wchar_t* pCurrent = p;
+        while (*pCurrent)
+            ++pCurrent;
+        return (size_t)(pCurrent - p);
+    }
+    static const unsigned& min_alt(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    __forceinline unsigned find_last_not_of(const wchar_t* p, unsigned position, unsigned n) const
+    {
+        const unsigned nLength = (unsigned)(mpEnd - mpBegin);
+        if (nLength) {
+            const wchar_t* const pEnd = mpBegin + min_alt(nLength - 1, position) + 1;
+            const wchar_t* const pResult = CharTypeStringRFindFirstNotOf(pEnd, mpBegin, p, p + n);
+            if (pResult != mpBegin)
+                return (unsigned)((pResult - 1) - mpBegin);
+        }
+        return (unsigned)-1;
+    }
+    __forceinline unsigned find_last_not_of(const wchar_t* p, unsigned position = (unsigned)-1) const
+    {
+        return find_last_not_of(p, position, (unsigned)CharStrlen(p));
+    }
+};
 
 template <typename T>
 struct ResizableVec {
@@ -217,7 +276,22 @@ struct SpanList {
     SpanNode*  mpPoolEnd;    // +0x14
     unsigned   mnPoolCapacity; // +0x18
     SpanNode   mBuffer[16];  // +0x1c
+    char       mAlignmentSlack[15];  // the library adds a node size less one, to align the first node
     SpanList();                                             // 0x00898ce0
+    __forceinline ~SpanList()
+    {
+        SpanNode* p = mAnchor.mpNext;
+        while (p != (SpanNode*)&mAnchor) {
+            SpanNode* const pTemp = p;
+            p = p->mpNext;
+            if (pTemp >= mpPoolBegin && pTemp < mpPoolEnd) {
+                pTemp->mpNext = mpFreeHead;
+                mpFreeHead = pTemp;
+            } else {
+                operator delete[](pTemp);
+            }
+        }
+    }
     static void insert(EA::Text::Span* s, SpanList* l);     // 0x0089aed0
 };
 
@@ -440,45 +514,29 @@ __declspec(noinline) void EA::Text::Typesetter::ShapeText()
 }
 
 // @ 0x0089b7e0
+// Gives trailing whitespace the direction of the layout, as a run of its own.
 void EA::Text::Typesetter::AdjustWhitespaceEmbedding()
 {
+    if (((FixedRunVec&)mBidiRunInfoArray).empty())
+        return;
+
+    RunInfo& lastRun = ((FixedRunVec&)mBidiRunInfoArray).back();
     FixedRunVec& bidiRuns = *(FixedRunVec*)&mBidiRunInfoArray;
-    if (bidiRuns.mpBegin == bidiRuns.mpEnd)
-        return;
-    RunInfo* pBack = bidiRuns.mpEnd - 1;
-    int embedding = pBack->mnBidiLevel % 2;
-    if (embedding == mLayoutSettings.mDirection)
-        return;
 
-    const wchar_t* pSet = kWhitespaceChars;
-    const wchar_t* pSetEnd = pSet;
-    while (*pSetEnd) ++pSetEnd;
-    wchar_t* pBegin = mLineLayout.mCharArray.mpBegin;
-    unsigned len = mLineLayout.mCharArray.length();
-    int idx;
-    wchar_t* pFound = 0;
-    if (len != 0) {
-        unsigned npos = (unsigned)-1;
-        unsigned pos = len - 1;
-        const unsigned& m = (pos > npos) ? npos : pos;
-        pFound = (wchar_t*)(size_t)CharTypeStringRFindFirstNotOf(pBegin + m + 1, pBegin, pSet, pSetEnd);
-    }
-    if (len == 0 || pFound == pBegin)
-        idx = -1;
-    else
-        idx = (int)(pFound - pBegin) - 1;
+    if ((lastRun.mnBidiLevel % 2) != mLayoutSettings.mDirection) {
+        unsigned index = ((const LayoutCharString&)mLineLayout.mCharArray).find_last_not_of(kWhitespaceChars);
 
-    unsigned lastIdx = mLineLayout.mCharArray.length() - 1;
-    if ((unsigned)idx != lastIdx) {
-        if (idx == -1) {
-            bidiRuns.mpEnd = bidiRuns.mpEnd - 1;
-            idx = 0;
-        } else {
-            ++idx;
-            pBack->mnCharEnd = idx;
+        if (index != mLineLayout.mCharArray.length() - 1) {
+            if (index == (unsigned)-1) {
+                bidiRuns.pop_back();
+                index = 0;
+            } else {
+                lastRun.mnCharEnd = ++index;
+            }
+
+            const RunInfoValue run(-1, mLayoutSettings.mDirection, index, mLineLayout.mCharArray.length());
+            bidiRuns.push_back((const RunInfo&)run);
         }
-        uint32_t rBuf[4] = { (uint32_t)-1, (uint32_t)mLayoutSettings.mDirection, (uint32_t)idx, mLineLayout.mCharArray.length() };
-        bidiRuns.push_back(*(const RunInfo*)rBuf);
     }
 }
 
@@ -716,122 +774,144 @@ EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
 }
 
 // @ 0x0089c110
+// Adds the rectangles that cover the given characters to the set, one for each run of touching glyphs.
 unsigned EA::Text::LineLayoutExt::GetGlyphSelection(unsigned a, unsigned b, EA::Text::RectSet* out)
 {
     SpanList list;
-    unsigned g0 = GlyphIndexOf(*this, a);
-    unsigned g1 = GlyphIndexOf(*this, b);
-    GlyphLayoutInfo* pLayout = mGlyphLayoutInfoArray.mpBegin + g0;
-    GlyphLayoutInfo* pLayoutEnd = mGlyphLayoutInfoArray.mpBegin + g1;
-    GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + g0;
-    unsigned forceToLeft = 0;
-    if (pLayout < pLayoutEnd) {
-        unsigned n = (unsigned)(pLayoutEnd - pLayout);
-        do {
-            float adv = pLayout->mfAdvance / (float)pInfo->mCharCount;
-            float x1 = pLayout->mfPenX;
-            float x2 = x1 + adv;
-            Span s;
-            s.mfBegin = (x1 > x2) ? x2 : x1;
-            s.mfEnd   = (x2 > x1) ? x2 : x1;
-            forceToLeft = (*(unsigned*)&x2) & 0xFFFFFF00u;
-            SpanList::insert(&s, &list);
-            ++pLayout;
-            ++pInfo;
-        } while (--n != 0);
+    const unsigned iBegin = GlyphIndexOf(*this, a);
+    const unsigned iEnd = GlyphIndexOf(*this, b);
+    const GlyphLayoutInfo* pLayout = mGlyphLayoutInfoArray.mpBegin + iBegin;
+    const GlyphLayoutInfo* const pLayoutEnd = mGlyphLayoutInfoArray.mpBegin + iEnd;
+    const GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + iBegin;
+
+    for (; pLayout < pLayoutEnd; ++pLayout, ++pInfo) {
+        const float fAdvance = pLayout->mfAdvance / (float)pInfo->mCharCount;
+        Span span;
+        span.mfBegin = SpanMin(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+        span.mfEnd = SpanMax(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+        SpanList::insert(&span, &list);
     }
-    SpanNode* node = list.mAnchor.mpNext;
-    while (node != (SpanNode*)&list.mAnchor) {
-        Rectangle r;
-        r.mLeft   = node->mValue.mfBegin;
-        r.mTop    = mLineMetrics.mfBaseline;
-        r.mRight  = node->mValue.mfEnd;
-        r.mBottom = mLineMetrics.mfDescent;
-        unsigned char result[8];
-        out->DoInsertValue(result, r, forceToLeft);
-        node = node->mpNext;
+
+    for (SpanNode* p = list.mAnchor.mpNext; p != (SpanNode*)&list.mAnchor; p = p->mpNext) {
+        const Rectangle rect = { p->mValue.mfBegin, mLineMetrics.mfBaseline, p->mValue.mfEnd, mLineMetrics.mfDescent };
+        out->insert(rect);
     }
-    unsigned count = out->mnSize;
-    node = list.mAnchor.mpNext;
-    while (node != (SpanNode*)&list.mAnchor) {
-        SpanNode* next = node->mpNext;
-        if (node >= list.mpPoolBegin && node < list.mpPoolEnd) {
-            node->mpNext = list.mpFreeHead;
-            list.mpFreeHead = node;
-        } else {
-            operator delete(node);
-        }
-        node = next;
-    }
-    return count;
+    return out->mnSize;
 }
 
+// The font-wide metrics as the line layout reads them.
+struct LineFontMetrics {
+    int   mnSize;                       // +0x00
+    int   mPitch;                       // +0x04
+    float mfMaxAdvance;                 // +0x08
+    float mfAverageAdvance;             // +0x0c
+    float mfAscent;                     // +0x10
+    float mfDescent;                    // +0x14
+    float mfLeading;                    // +0x18
+    float mfBaseline;                   // +0x1c
+    float mfOther[3];                   // +0x20
+    float mfUnderlinePosition;          // +0x2c
+    float mfUnderlineThickness;         // +0x30
+    float mfOverlinePosition;           // +0x34
+    float mfOverlineThickness;          // +0x38
+    float mfLinethroughPosition;        // +0x3c
+    float mfLinethroughThickness;       // +0x40
+    LineFontMetrics() : mnSize(0) {}
+};
+
+// The body stands before its caller so that cl sees that it only reads the layout.
+// @ 0x00897ae0
+__declspec(noinline) void EA::Text::LineLayout::GetGlyphRangeFromCharRange(unsigned iCharBegin, unsigned iCharEnd,
+                                                                           unsigned& iGlyphBegin, unsigned& iGlyphEnd) const
+{
+    iGlyphBegin = GlyphIndexOf(*this, iCharBegin);
+    iGlyphEnd = GlyphIndexOf(*this, iCharEnd);
+}
+
+struct DecorationRectangle : public EA::Text::Rectangle {
+    DecorationRectangle() { mLeft = 0; mTop = 0; mRight = 0; mBottom = 0; }
+};
+
+// The glyph nearest to an embedded object that has a font: looks back to the line's first glyph, then forward.
+static __forceinline const EA::Text::GlyphLayoutInfo* FindFontGlyph(const EA::Text::LineLayout& layout,
+                                                                    const EA::Text::GlyphLayoutInfo* pLayoutBegin,
+                                                                    const EA::Text::GlyphLayoutInfo* pLayout,
+                                                                    const EA::Text::GlyphInfo* pInfo)
+{
+    const EA::Text::GlyphLayoutInfo* const pData = layout.mGlyphLayoutInfoArray.mpBegin;
+
+    const EA::Text::GlyphLayoutInfo* pBack = pLayout;
+    const EA::Text::GlyphInfo* pBackInfo = pInfo;
+    for (; pBack >= pLayoutBegin; --pBack, --pBackInfo) {
+        if (!pBackInfo->mbGlyphIsObject)
+            return pBack;
+    }
+
+    const EA::Text::GlyphLayoutInfo* pNext = pLayout;
+    const EA::Text::GlyphInfo* pNextInfo = pInfo;
+    const EA::Text::GlyphLayoutInfo* const pEnd = pData + layout.mGlyphLayoutInfoArray.size();
+    for (; pNext < pEnd; ++pNext, ++pNextInfo) {
+        if (!pNextInfo->mbGlyphIsObject)
+            return pNext;
+    }
+    return 0;
+}
+
+// Adds the rectangles of the given characters' underline (1), overline (2) or line through (4) to the set.
 // @ 0x0089c2d0
 unsigned EA::Text::LineLayoutExt::GetGlyphDecoration(int type, unsigned a, unsigned b, EA::Text::RectSet* out)
 {
-    if (type == 0)
-        return out->mnSize;
-    unsigned& g0 = b;
-    unsigned& g1 = a;
-    GetGlyphRangeFromCharRange(a, b, g0, g1);
-    GlyphLayoutInfo* base = mGlyphLayoutInfoArray.mpBegin;
-    GlyphLayoutInfo* pLayout = base + g0;
-    GlyphLayoutInfo* pLayoutEnd = base + g1;
-    GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + g0;
-    float rect[4] = { 0, 0, 0, 0 };
-    FontMetrics metrics;
-    metrics.f[0] = 0;
-    if (pLayout >= pLayoutEnd)
-        return out->mnSize;
-    do {
-        float adv = pLayout->mfAdvance / (float)pInfo->mCharCount;
-        float x1 = pLayout->mfPenX;
-        float x2 = x1 + adv;
-        rect[0] = (x1 <= x2) ? x1 : x2;
-        rect[2] = (x2 <= x1) ? x1 : x2;
-        GlyphLayoutInfo* ref = pLayout;
-        if (pInfo->mbGlyphIsObject) {
-            GlyphLayoutInfo* pl = pLayout;
-            GlyphInfo* pi = pInfo;
-            bool found = false;
-            GlyphLayoutInfo* pBase = mGlyphLayoutInfoArray.mpBegin;
-            while (pl >= base) {
-                if (!pi->mbGlyphIsObject) { ref = pl; found = true; break; }
-                --pl; --pi;
-            }
-            if (!found) {
-                GlyphLayoutInfo* pEnd = pBase + mGlyphLayoutInfoArray.size();
-                pl = pLayout; pi = pInfo;
-                while (pl < pEnd) {
-                    if (!pi->mbGlyphIsObject) { ref = pl; found = true; break; }
-                    ++pl; ++pi;
+    if (type != 0) {
+        // The glyph range replaces the character range.
+        unsigned& iBegin = b;
+        unsigned& iEnd = a;
+        GetGlyphRangeFromCharRange(a, b, iBegin, iEnd);
+
+        const GlyphLayoutInfo* const pLayoutBegin = mGlyphLayoutInfoArray.mpBegin;
+        const GlyphLayoutInfo* pLayout = pLayoutBegin + iBegin;
+        const GlyphLayoutInfo* const pLayoutEnd = pLayoutBegin + iEnd;
+        const GlyphInfo* pInfo = mGlyphInfoArray.mpBegin + iBegin;
+        LineFontMetrics metrics;
+        DecorationRectangle rect;
+
+        for (; pLayout < pLayoutEnd; ++pLayout, ++pInfo) {
+            const float fAdvance = pLayout->mfAdvance / (float)pInfo->mCharCount;
+            rect.mLeft = SpanMin(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+            rect.mRight = SpanMax(pLayout->mfPenX, pLayout->mfPenX + fAdvance);
+
+            const GlyphLayoutInfo* pFontLayout = pLayout;
+            if (pInfo->mbGlyphIsObject)
+                pFontLayout = FindFontGlyph(*this, pLayoutBegin, pLayout, pInfo);
+
+            if (pFontLayout) {
+                pFontLayout->mpFont->GetFontMetrics((FontMetrics&)metrics);
+                switch (type) {
+                    case 4: {
+                        const float fHalf = metrics.mfLinethroughThickness * 0.5f;
+                        rect.mTop = -metrics.mfLinethroughPosition - fHalf;
+                        rect.mBottom = -metrics.mfLinethroughPosition + fHalf;
+                        break;
+                    }
+                    case 2: {
+                        const float fHalf = metrics.mfOverlineThickness * 0.5f;
+                        rect.mTop = -metrics.mfOverlinePosition - fHalf;
+                        rect.mBottom = -metrics.mfOverlinePosition + fHalf;
+                        break;
+                    }
+                    case 0:
+                    case 1: {
+                        const float fHalf = metrics.mfUnderlineThickness * 0.5f;
+                        rect.mTop = -metrics.mfUnderlinePosition - fHalf;
+                        rect.mBottom = -metrics.mfUnderlinePosition + fHalf;
+                        break;
+                    }
                 }
+                rect.mTop += pFontLayout->mfPenY;
+                rect.mBottom += pFontLayout->mfPenY;
+                AddRectangleToRectangleSet(&rect, out);
             }
-            if (!found) ref = 0;
         }
-        if (ref) {
-            ref->mpFont->GetFontMetrics(metrics);
-            float pos = 0.0f;
-            float thick = 0.0f;
-            bool validType = true;
-            switch (type) {
-                case 1: pos = metrics.f[0x2c / 4]; thick = metrics.f[0x30 / 4]; break;
-                case 2: pos = metrics.f[0x34 / 4]; thick = metrics.f[0x38 / 4]; break;
-                case 4: pos = metrics.f[0x3c / 4]; thick = metrics.f[0x40 / 4]; break;
-                default: validType = false; break;
-            }
-            if (validType) {
-                thick *= 0.5f;
-                rect[1] = -pos - thick;
-                rect[3] = thick - pos;
-            }
-            rect[1] = ref->mfPenY + rect[1];
-            rect[3] = ref->mfPenY + rect[3];
-            AddRectangleToRectangleSet((Rectangle*)rect, out);
-        }
-        ++pLayout;
-        ++pInfo;
-    } while (pLayout < pLayoutEnd);
+    }
     return out->mnSize;
 }
 
@@ -913,20 +993,6 @@ TypesetterDtor::~TypesetterDtor()
 {
 }
 }} // namespace EA::Text
-
-// The font-wide metrics as the line layout reads them.
-struct LineFontMetrics {
-    int   mnSize;                       // +0x00
-    int   mPitch;                       // +0x04
-    float mfMaxAdvance;                 // +0x08
-    float mfAverageAdvance;             // +0x0c
-    float mfAscent;                     // +0x10
-    float mfDescent;                    // +0x14
-    float mfLeading;                    // +0x18
-    float mfBaseline;                   // +0x1c
-    float mfOther[9];                   // +0x20
-    LineFontMetrics() : mnSize(0) {}
-};
 
 // Finds the line's highest and lowest extents, then moves the glyphs to their aligned position.
 // @ 0x0089c950
@@ -1321,40 +1387,6 @@ void EA::Text::Typesetter::SetGlyphLayoutInfo(
     info.mfX2 = (metrics.mfSizeX + metrics.mfHBearingX) + penX;
     info.mfY2 = -((metrics.mfHBearingY - metrics.mfSizeY) * mLayoutSettings.mfYScale);
     info.mfAdvance = metrics.mfHAdvanceX;
-}
-
-// @ 0x00897ae0
-struct il2c_vr_s00897ae0 { __forceinline int d4() { return *(int*)((char*)this + 4) - *(int*)this; } };
-extern "C" int __fastcall FUN_00897ae0(char* self, int edx_unused, int a4, int a8, int a12, int a16)
-{
-    int t1002 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 104))->d4());
-    int t1003 = (int)((int)(a4));
-    int t1004 = (int)(t1002 >> (int)2);
-    int t1006;
-    if ((unsigned int)(t1003) < (unsigned int)(t1004)) {
-        int t1005 = (int)(*(int*)((char*)((int)(self)) + 104));
-        t1006 = (int)(*(int*)((char*)(t1005) + (t1003)*4));
-    } else {
-        int t1008 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 44))->d4());
-        t1006 = (int)(t1008 >> (int)1);
-    }
-    int t1009 = (int)((int)(a12));
-    *(int*)((char*)(t1009)) = (int)(t1006);
-    int t1011 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 104))->d4());
-    int t1012 = (int)((int)(a8));
-    int t1013 = (int)(t1011 >> (int)2);
-    if ((unsigned int)(t1012) < (unsigned int)(t1013)) {
-        int t1014 = (int)(*(int*)((char*)((int)(self)) + 104));
-        int t1015 = (int)(*(int*)((char*)(t1014) + (t1012)*4));
-        int t1016 = (int)((int)(a16));
-        *(int*)((char*)(t1016)) = (int)(t1015);
-        return (int)(t1015);
-    }
-    int t1018 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 44))->d4());
-    int t1019 = (int)((int)(a16));
-    int t1020 = (int)(t1018 >> (int)1);
-    *(int*)((char*)(t1019)) = (int)(t1020);
-    return (int)(t1020);
 }
 
 // @ 0x00897b40
@@ -1849,56 +1881,63 @@ unsigned int EA::Text::LineLayout::GetTextPositionFromDisplayPosition(
     float x, float y, bool bExactOnly, EA::Text::PickType pickType,
     EA::Text::GlyphSide& glyphSide, EA::Text::Direction direction) const
 {
+    unsigned int nResult = (unsigned int)-1;
     float fMin = 3.402823466e+38f;
-    float fMax = -3.402823466e+38f;
-    unsigned int n = (unsigned int)mGlyphLayoutInfoArray.size();
-    unsigned int result = (unsigned int)-1;
-    unsigned int i = 0;
-    for (; i < n; ++i) {
+    float fMax = 1.175494351e-38f;   // retail's: the smallest positive float, not the most negative one
+    const unsigned int nCount = (unsigned int)mGlyphLayoutInfoArray.size();
+
+    for (unsigned int i = 0; i < nCount; ++i) {
         const GlyphLayoutInfo& g = mGlyphLayoutInfoArray[i];
-        float left = g.mfPenX;
-        float right = left + g.mfAdvance;
-        float frac;
-        if (right > left) {
-            if (fMin > left) fMin = left;
-            if (right > fMax) fMax = right;
-            if (!(x >= left && right > x)) continue;
-            frac = (x - left) / (right - left);
-        } else if (left > right) {
-            if (fMin > right) fMin = right;
-            if (left > fMax) fMax = left;
-            if (!(x >= right && left > x)) continue;
-            float t = (x - right) / (left - right);
-            frac = 1.0f - t;
-        } else {
-            continue;
+        const float fBegin = g.mfPenX;
+        const float fEnd = fBegin + g.mfAdvance;
+        float fFraction = -1.0f;   // where x is in the glyph, in reading direction; -1 when it is outside
+
+        if (fEnd > fBegin) {
+            if (fMin > fBegin) fMin = fBegin;
+            if (fEnd > fMax) fMax = fEnd;
+            if ((x >= fBegin) && (x < fEnd)) {
+                fFraction = (x - fBegin) / (fEnd - fBegin);
+                glyphSide = (fFraction < 0.5f) ? kGlyphSideBefore : kGlyphSideAfter;
+            }
+        } else if (fBegin > fEnd) {   // right to left
+            if (fMin > fEnd) fMin = fEnd;
+            if (fBegin > fMax) fMax = fBegin;
+            if ((x >= fEnd) && (x < fBegin)) {
+                fFraction = 1.0f - ((x - fEnd) / (fBegin - fEnd));
+                glyphSide = (fFraction < 0.5f) ? kGlyphSideBefore : kGlyphSideAfter;
+            }
         }
-        glyphSide = (0.5f > frac) ? kGlyphSideBefore : kGlyphSideAfter;
-        if (frac != 0.0f) break;
-    }
-    if (i < n) {
-        if (pickType == kPickTypeInsertion && glyphSide == kGlyphSideAfter) {
-            glyphSide = kGlyphSideBefore;
-            ++i;
-        }
-        if (i < mCharIndexArray.size()) return mCharIndexArray[i];
-        return (unsigned int)mCharArray.length();
-    }
-    if (bExactOnly) return result;
-    if (fMin > x) {
-        if (direction != kDirectionLTR) {
-            glyphSide = kGlyphSideAfter;
+
+        if (fFraction != -1.0f) {
+            if ((pickType == kPickTypeInsertion) && (glyphSide == kGlyphSideAfter)) {
+                glyphSide = kGlyphSideBefore;
+                ++i;
+            }
+            if (i < mCharIndexArray.size()) return mCharIndexArray[i];
             return (unsigned int)mCharArray.length();
         }
-        glyphSide = kGlyphSideBefore;
-        return 0;
     }
-    if (direction == kDirectionLTR) {
-        glyphSide = kGlyphSideAfter;
-        return (unsigned int)mCharArray.length();
+
+    if (!bExactOnly) {
+        if (x < fMin) {
+            if (direction == kDirectionLTR) {
+                glyphSide = kGlyphSideBefore;
+                nResult = 0;
+            } else {
+                glyphSide = kGlyphSideAfter;
+                nResult = (unsigned int)mCharArray.length();
+            }
+        } else {
+            if (direction == kDirectionLTR) {
+                glyphSide = kGlyphSideAfter;
+                nResult = (unsigned int)mCharArray.length();
+            } else {
+                glyphSide = kGlyphSideBefore;
+                nResult = 0;
+            }
+        }
     }
-    glyphSide = kGlyphSideBefore;
-    return 0;
+    return nResult;
 }
 
 // Declarations the functions below use (from _at_008980d0.cpp).

@@ -6,3 +6,4 @@
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?CreateHitMaskFromResource@cXHTMLControlAppearance@@QAE_NPAH0PAPAX@Z  00621db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?DoInsertValue@FmEntryVec@eastl@@QAEXPAUControlDrawable@@ABU3@@Z  00621fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?Init@cXHTMLControlAppearance31@@QAE_NXZ  00622130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ??_GcXHTMLControlAppearance@@UAEPAXI@Z  00621f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

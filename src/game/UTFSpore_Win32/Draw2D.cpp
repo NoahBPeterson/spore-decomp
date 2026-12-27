@@ -2081,6 +2081,7 @@ struct SpanData_00952f80 {
     unsigned int mnCount;
     unsigned int mnGeneration;
 };
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 // @ 0x00952f80
 namespace EA { namespace UTFWin {
 Renderable2DBuilder_s0095_2390::~Renderable2DBuilder_s0095_2390()
@@ -2107,29 +2108,37 @@ Renderable2DBuilder_s0095_2390::~Renderable2DBuilder_s0095_2390()
 }
 }}  // namespace EA::UTFWin
 
+struct il2c_vc0_s009531a0 {
+    virtual void s0();
+};
+struct C_00a27910_s009531a0 { void FUN_00a27910(unsigned int, unsigned int); };
 // @ 0x009531a0
 namespace EA { namespace UTFWin {
 __declspec(noinline) void Renderable2DBuilder_s0095_2390::BeginPart(int primType, Image_s0095_2390* pImage)
 {
-  if (mParts.mpBegin != mParts.mpEnd) {
-    Renderable2DPart_s0095_2390* pLast = mParts.mpEnd - 1;
-    if (pLast->mPrimType == primType && pLast->mpImage == pImage) return;
-  }
-  if (pImage) pImage->AddRef();
-  if (mParts.mpEnd < mParts.mpCapacity) {
-    ++mParts.mpEnd;
-  } else {
-    struct PartRaw {
-      void* mpImage;
-      int mPrimType;
-      uint32_t mCount;
-    } raw;
-    ((::Rec12Vector*)&mParts)->DoInsertValue((Rec12*)mParts.mpEnd, (Rec12 const*)((const Renderable2DPart_s0095_2390*)&raw));
-  }
-  Renderable2DPart_s0095_2390* part = mParts.mpEnd - 1;
-  part->mpImage = pImage;
-  part->mPrimType = primType;
-  part->mCount = 0;
+    int t1009 = (int)this + 12024;
+    if (*(int*)((char*)this + 12024) != *(int*)((char*)t1009 + 4)) {
+        int t1011 = ((int)(*(volatile int*)((char*)this + 12028))) - 12;
+        if (*(int*)((char*)t1011 + 4) == (int)primType) {
+            if (*(int*)t1011 == (int)pImage) {
+                return;
+            }
+        }
+    }
+    if ((int)pImage != 0) {
+        ((il2c_vc0_s009531a0*)pImage)->s0();
+    }
+    int t1018 = *(int*)((char*)t1009 + 4);
+    if ((unsigned int)t1018 < (unsigned int)*(int*)((char*)t1009 + 8)) {
+        *(int*)((char*)t1009 + 4) = (t1018 + 12);
+    } else {
+        int v_l12[3];
+        ((C_00a27910_s009531a0*)t1009)->FUN_00a27910(t1018, (unsigned int)(((int)((int)&v_l12))));
+    }
+    int t1026 = ((int)(*(int*)((char*)this + 12028))) - 12;
+    *(int*)t1026 = (int)pImage;
+    *(int*)((char*)t1026 + 4) = (int)primType;
+    *(int*)((char*)t1026 + 8) = 0;
 }
 }}  // namespace EA::UTFWin
 
@@ -2529,36 +2538,79 @@ void Draw2D_s0095_4a00::FillQuadGrad(const Point2D& p0, uint32_t color0, const P
 // The insert has a body here (retail's, 0x00884d90, is matched in EAMessage.cpp): with one in view cl knows that it keeps none of
 // the addresses it gets. Simple loops stand in for its copy helpers, so this body itself is not verified against retail.
 namespace EA { namespace UTFWin {
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct il2c_m1_00884d90 {
+    __forceinline void f_s00884d90() {
+        int t1061;
+        t1061 = (int)(*(int*)((char*)this));
+        if (t1061 != (int)0) {
+            if (t1061 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1061);
+            }
+        }
+    }
+};
 // @ 0x00884d90
 __declspec(noinline) inline void Vertex2DVector::DoInsertValue(Drawing::Vertex2D_s0095_4a00* position, const Drawing::Vertex2D_s0095_4a00& value)
 {
-  typedef Drawing::Vertex2D_s0095_4a00 Vertex;
-  if (mpEnd != mpCapacity) {
-    const Vertex* source = &value;
-    if (source >= position && source < mpEnd)
-      ++source;
-    ::new (mpEnd) Vertex(*(mpEnd - 1));
-    for (Vertex* p = mpEnd - 1; p != position; --p)
-      *p = *(p - 1);
-    *position = *source;
-    ++mpEnd;
-  } else {
-    const uint32_t size = (uint32_t)(mpEnd - mpBegin);
-    const uint32_t capacity = size ? size * 2 : 1;
-    Vertex* const data = (Vertex*)operator new[](capacity * sizeof(Vertex), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
-    Vertex* end = data;
-    for (Vertex* p = mpBegin; p != position; ++p, ++end)
-      ::new (end) Vertex(*p);
-    ::new (end) Vertex(value);
-    ++end;
-    for (Vertex* p = position; p != mpEnd; ++p, ++end)
-      ::new (end) Vertex(*p);
-    if (mpBegin && mpBegin != mpPoolBegin)
-      operator delete[](mpBegin);
-    mpBegin = data;
-    mpEnd = end;
-    mpCapacity = data + capacity;
-  }
+    int t1036, t1043;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 20;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00c50ad0)(position, (unsigned int)(t1013 + (-20)), t1013);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)position + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)position + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)position + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)t1003 + 4) += 20;
+        return;
+    }
+    int t1035 = (t1004 - *(int*)t1003) / 20;
+    if (t1035 != 0) {
+        t1036 = t1035 + t1035;
+    } else {
+        t1036 = 1;
+    }
+    if (t1036 != 0) {
+        int t1037 = t1036 + (t1036 * 4);
+        int t1038 = t1037 + t1037;
+        int t1039 = t1038 + t1038;
+        t1043 = (int)operator new[]((unsigned int)t1039, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1043 = 0;
+    }
+    int t1045 = *(int*)t1003;
+    int t1046 = (int)uninitialized_copy_Rec20((const void*)t1045, (const void*)position, (void*)t1043);
+    if (t1046 != 0) {
+        *(int*)t1046 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1046 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        *(int*)((char*)t1046 + 8) = (int)(((int)(*(int*)((char*)&value + 8))));
+        *(int*)((char*)t1046 + 12) = (int)(((int)(*(int*)((char*)&value + 12))));
+        *(int*)((char*)t1046 + 16) = *(int*)((char*)&value + 16);
+    }
+    int t1055 = *(int*)((char*)t1003 + 4);
+    int t1060 = (int)uninitialized_copy_Rec20((const void*)position, (const void*)t1055, (void*)(t1046 + 20));
+    ((il2c_m1_00884d90*)t1003)->f_s00884d90();
+    *(int*)t1003 = t1043;
+    *(int*)((char*)t1003 + 4) = t1060;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1043 + (((int)(t1036 + (t1036 * 4))) * 4))));
 }
 } }
 
@@ -3079,13 +3131,26 @@ void Draw2D_s0095_59a0::FUN_00956830(const EA::RectT_s0095_4a00<float>* pDst, EA
 }
 }}  // namespace EA::UTFWin
 
+extern "C" unsigned char g_0166aac0[];
 // @ 0x00956870
 void FUN_00956870(EA::SP::CellData_s0095_59a0* p)
 {
-  EA::SP::SimpleVectorCell_s0095_59a0* pList = EA::SP::gCellList;
-  ((EA::SP::CellData_s0095_4a00*)p)->FUN_009558c0();
-  pList->push_back(p);
-  --pList->mCount;
+    int x4;
+    int t1001 = (int)(*(int*)g_0166aac0);
+    *(int*)&(x4) = (int)p;
+    ((EA::SP::CellData_s0095_4a00*)p)->FUN_009558c0();
+    int t1008 = *(int*)((char*)t1001 + 4);
+    if ((unsigned int)t1008 < (unsigned int)*(int*)((char*)t1001 + 8)) {
+        *(int*)((char*)t1001 + 4) = (t1008 + 4);
+        if (t1008 != 0) {
+            *(int*)t1008 = (int)p;
+            *(int*)((char*)t1001 + 20) -= 1;
+            return;
+        }
+    } else {
+        ((DecalCellVector*)t1001)->DoInsertValue((DecalCell **)t1008, (DecalCell **)((unsigned int)&x4));
+    }
+    *(int*)((char*)t1001 + 20) -= 1;
 }
 
 // @ 0x009568c0

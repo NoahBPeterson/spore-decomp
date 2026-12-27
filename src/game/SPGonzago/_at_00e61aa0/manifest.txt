@@ -1,0 +1,3 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPGonzago/_at_00e61aa0.cpp  ??0cCellUIState_s00e61aa0@@QAE@XZ  00e61aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e61aa0.cpp  ??1cCellUIState_s00e61aa0@@QAE@XZ  00e61b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?UpdateTorso@cSPEditorSkinManager@SP@@QAEXUcEditorUIState@2@@Z  004c3230  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?UpdatePaintedSkin@cSPEditorSkinManager@SP@@QAEXXZ  004c4290  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?IsSkinPaintRunning@cSPEditorSkinManager@SP@@QAE_NXZ  004c58b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?Dtor5d50@SkinPartRef@SP@@QAEXXZ  004c5d50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?Assign5d80@SkinPartRef@SP@@QAEAAU12@PAURetailSkinPart@2@@Z  004c5d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -2947,11 +2947,10 @@ class cModelWorld_s0074_a290_s0074_a290 { public:
     bool GetMeshes(void* model, void* arg2, cSPTransform_s0074_a290_s0074_a290* out);        // 0074a850 0x0074a850
     static void __stdcall SetExternalEffectsTransform(void* a, void* b, void* c);  // 0074a290 0x0074a290
     void SubA490(void* a, void* b);                      // 0074a490 0x0074a490
-    void SubA920(void* list, void* obj, uint32_t flags); // 0074a920 0x0074a920
     void AddAttachments(char* model);                    // 0074ac80 0x0074ac80
 };  // namespace SP
 }
-__forceinline void cModelWorld_s0074_c260::Load74a920(RefCounted* model, ModelEntry* entry, int idx) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->SubA920(model, entry, (uint32_t)idx); }  // 0x0074a920
+__forceinline void cModelWorld_s0074_c260::Load74a920(RefCounted* model, ModelEntry* entry, int idx) { ((SP::cModelWorld*)this)->UpdateWithLODMeshes((SP::cPropertyList*)model, *(SP::cMWModelInternal*)entry, (uint32_t)idx); }  // 0x0074a920
 __forceinline void SP::cModelWorld_s0074_b170::AddAttachments(ListNode_s0074_b170* n) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)n); }  // 0x0074ac80
 
 struct EffRec {
@@ -5388,44 +5387,81 @@ cModelEntry::~cModelEntry()
         mpLights = 0;
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s007470c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s007470c0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s007470c0 {
+    virtual ~il2c_vc2_s007470c0();
+};
+struct il2c_vc3_s007470c0 {
+    virtual ~il2c_vc3_s007470c0();
+};
+struct il2c_vc4_s007470c0 {
+    virtual ~il2c_vc4_s007470c0();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x007470c0
 void Stub007470c0::F()
 {
-    unsigned char* b = (unsigned char*)this;
-    void* volatile self = this;
-    *(int*)(b + 0x138) = 0x8000000;
-    RCObj* p = (RCObj*)*(void**)(b + 0x98);
-    if (p) { *(void**)(b + 0x98) = 0; (*(void(__thiscall**)(RCObj*))(((char*)(*(void**)p) + 4)))(p); }
-    RCObj* q = (RCObj*)*(void**)(b + 0x6c);
-    if (q) { *(void**)(b + 0x6c) = 0; (*(void(__thiscall**)(RCObj*))(((char*)(*(void**)q) + 4)))(q); }
-    unsigned char* slot = b + 0xb4;
-    int n = 6;
-    do {
-        RCObj* a = (RCObj*)*(void**)(slot - 0x18);
-        if (a) {
-            *(void**)(slot - 0x18) = 0;
-            int ac = a->mRefCount;
-            a->mRefCount = ac - 1;
-            if (ac - 1 == 0) { a->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)a))(a, 1); }
-        }
-        RCObj* c = (RCObj*)*(void**)(slot);
-        if (c) {
-            *(void**)(slot) = 0;
-            int cc = c->mRefCount;
-            c->mRefCount = cc - 1;
-            if (cc - 1 == 0) { c->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)c))(c, 1); }
-        }
-        slot += 4;
-    } while (--n);
-    RCObj* r = (RCObj*)*(void**)(b + 0xd8);
-    if (r) {
-        *(void**)(b + 0xd8) = 0;
-        int rc = r->mRefCount;
-        r->mRefCount = rc - 1;
-        if (rc - 1 == 0) { r->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)r))(r, 1); }
+    *(int*)((char*)this + 312) = 134217728;
+    char* op1 = (char*)this + 152;
+    int t1005 = *(int*)op1;
+    int t1006 = 0;
+    if (t1005 != t1006) {
+        *(int*)((char*)this + 152) = t1006;
+        ((il2c_vc0_s007470c0*)t1005)->s1();
     }
-    self = this;
+    int t1012 = *(int*)((char*)this + 108);
+    if (t1012 != t1006) {
+        *(int*)((char*)this + 108) = t1006;
+        ((il2c_vc1_s007470c0*)t1012)->s1();
+    }
+    int t1019 = (int)this + 180;
+    int t1020 = 6;
+    do {
+        int t1021 = *(int*)((char*)t1019 - 24);
+        if (t1021 != t1006) {
+            *(int*)((char*)t1019 - 24) = t1006;
+            int t1022 = *(int*)((char*)t1021 + 4);
+            char* op2 = (char*)t1021 + 4;
+            *(int*)op2 = (int)(((int)(t1022 - 1)));
+            if (((int)(t1022 - 1)) == t1006) {
+                *(int*)((char*)t1021 + 4) = 1;
+                delete (il2c_vc2_s007470c0*)t1021;
+            }
+        }
+        int t1029 = *(int*)t1019;
+        if (t1029 != t1006) {
+            *(int*)t1019 = t1006;
+            int t1030 = *(int*)((char*)t1029 + 4);
+            char* op3 = (char*)t1029 + 4;
+            *(int*)op3 = (int)(((int)(t1030 - 1)));
+            if (((int)(t1030 - 1)) == t1006) {
+                *(int*)((char*)t1029 + 4) = 1;
+                delete (il2c_vc3_s007470c0*)t1029;
+            }
+        }
+        t1019 = t1019 + 4;
+        t1020 = t1020 - 1;
+    } while (t1020 != 0);
+    int t1037 = *(int*)((char*)this + 216);
+    if (t1037 != t1006) {
+        int t1039 = t1037 + 4;
+        *(int*)((char*)this + 216) = t1006;
+        int t1043 = (int)_InterlockedDecrement((long volatile*)(t1039));
+        if (t1043 == 0) {
+            _InterlockedExchange((long volatile*)(t1039), (long)(1));
+            delete (il2c_vc4_s007470c0*)t1037;
+        }
+    }
 }
 
 struct RefC_s0074_7190 {
@@ -6001,14 +6037,28 @@ void MakeHeapOccluder(Occluder* first, Occluder* last, OccluderCmp compare)
     }
 }
 
+struct il2c_sc6_s00747f30 { int m0; int m1; int m2; int m3; int m4; int m5; };
+struct il2c_bi_ffffff_s00747f30 { float m0; float m1; float m2; float m3; float m4; float m5; __forceinline il2c_bi_ffffff_s00747f30(float p0, float p1, float p2, float p3, float p4, float p5) { m0 = p0; m1 = p1; m2 = p2; m3 = p3; m4 = p4; m5 = p5; } il2c_bi_ffffff_s00747f30(const il2c_bi_ffffff_s00747f30&); };
+extern "C" void __cdecl FUN_00745cf0(unsigned int, unsigned int, unsigned int, unsigned int, il2c_bi_ffffff_s00747f30, unsigned int);
 // @ 0x00747f30
 void PopHeapOccluder(Occluder4* first, Occluder4* last, OccluderCmp compare)
 {
-    for (; (last - first) > 1; --last) {
-        Occluder4 temp(*(last - 1));
-        *(last - 1) = *first;
-        int n = (int)(last - first) - 1;
-        AdjustHeapOccluder((Occluder*)first, 0, n, 0, *(Occluder*)&temp, compare);
+    int t1014 = ((int)((int)last - (int)first)) / 24;
+    if (t1014 > 1) {
+        int t1017 = (int)last + (-16);
+        int t1018 = (16) - (int)first;
+        do {
+            float t1020 = *(float*)((char*)t1017 - 8);
+            float t1021 = *(float*)((char*)t1017 - 4);
+            float t1022 = *(float*)t1017;
+            float t1023 = *(float*)((char*)t1017 + 4);
+            float t1024 = *(float*)((char*)t1017 + 8);
+            float t1025 = *(float*)((char*)t1017 + 12);
+            *(il2c_sc6_s00747f30*)((char*)t1017 - 8) = *(il2c_sc6_s00747f30*)(char*)first;
+            FUN_00745cf0((unsigned int)first, 0, (unsigned int)(((int)(t1014 - 1))), 0, (il2c_bi_ffffff_s00747f30((float)t1020, (float)t1021, (float)t1022, (float)t1023, (float)t1024, (float)t1025)), (unsigned int)compare);
+            t1017 = t1017 - 24;
+            t1014 = ((int)(((int)(t1018 + t1017)) / 24));
+        } while (t1014 > 1);
     }
 }
 
@@ -6203,69 +6253,88 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, float radius, Sph
     return 0;
 }
 
-// @ 0x00748800
-int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
+// eastl::bitset<64> as the pick queries use it.
+struct PickGroups {
+    uint32_t mWord[2];
+    __forceinline bool any() const { return (mWord[0] | mWord[1]) != 0; }
+    __forceinline PickGroups operator&(const PickGroups& x) const { PickGroups r(*this); r.mWord[0] &= x.mWord[0]; r.mWord[1] &= x.mWord[1]; return r; }
+};
+static __forceinline bool TestFlag(const unsigned char (&words)[4], int bit)
 {
-    if (!(model->mFlags & 1)) return 1;
-    if (!((arg->a == 0 && arg->b == 0) ||
-          (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
-        return 1;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 1;
-    if (arg->cb != 0 && !arg->cb((char*)model + 8))
-        return 1;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_8800 local;
-    memset(&local, 0, sizeof(local));
-    local.mTranslation.x = gModelOrigin[0];
-    local.mTranslation.y = gModelOrigin[1];
-    local.mTranslation.z = gModelOrigin[2];
-    local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, gIdentity3);
-    cSPTransform_Assign(&local, model->mXform);
-    if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
-        local.mScale = g_f1485720;
-    }
-
-    float dx0 = local.mTranslation.x - pos[0];
-    if (local.mTranslation.x < pos[0] || pos[3] < local.mTranslation.x)
-        dx0 = local.mTranslation.x - pos[3];
+    return ((*(const uint32_t*)words >> bit) & 1) != 0;
+}
+// The test every pick query starts with: visibility, group masks and the caller's filter; on success the pick level to
+// use and the transform to test against (the visual scale is ignored when the model or the query asks for it).
+static __forceinline bool GetPickSetup(const SP::cMWModelInternal* model, const SP::cMWPickInfo& info, int& level, Xf_s0074_9370& transform)
+{
+    const PickGroups& groups = *(const PickGroups*)model->mGroups;
+    const PickGroups& included = *(const PickGroups*)info.mIncludedGroups;
+    if (!(model->mFlags[0] & 1))
+        return false;
+    if (included.any() && !(groups & included).any())
+        return false;
+    if ((groups & *(const PickGroups*)info.mExcludedGroups).any())
+        return false;
+    if (info.mFilter && !info.mFilter((SP::cMWModel*)model))
+        return false;
+    if ((info.mFlags & SP::cMWPickInfo::kFlagModelDependent) && TestFlag(model->mFlags, SP::cMWModel::kFlagCustomPickLevel))
+        level = model->mCustomPickLevel;
     else
-        dx0 = 0.0f;
-    float acc = dx0 * dx0;
-    if (local.mTranslation.y < pos[1] || pos[4] < local.mTranslation.y) {
-        float d = local.mTranslation.y - pos[4];
-        if (!(local.mTranslation.y < pos[1])) d = local.mTranslation.y - pos[4];
-        else d = local.mTranslation.y - pos[1];
-        acc += d * d;
+        level = info.mLevel;
+    (::cSPTransform&)transform = model->mTransform;
+    if (TestFlag(model->mFlags, SP::cMWModel::kFlagVisualScale) || (info.mFlags & SP::cMWPickInfo::kFlagVisualScale)) {
+        transform.mModCount++;
+        transform.mScale = 1.0f;
     }
-    {
-        float d = 0.0f;
-        if (local.mTranslation.z < pos[2] || pos[5] < local.mTranslation.z)
-            d = local.mTranslation.z - (pos[5] < local.mTranslation.z ? pos[5] : pos[2]);
-        acc += d * d;
-    }
-    float reach = model->mRadius * local.mScale;
-    if (reach * reach < acc) return 1;
+    return true;
+}
 
-    if (b > 2 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
-        char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        return cModelInstance_IntersectsSphere(model->mInst1, pos, tmp, b == 3) == 0;
+// Adds the squared distance from p to [low, high] along one axis.
+static __forceinline void AddAxisDistance(float& result, const float p, const float low, const float high)
+{
+    float bound = low;
+    if (bound > p || p > (bound = high)) {
+        const float d = p - bound;
+        result += d * d;
     }
-    if (b > 1 && model->mInst2 != 0 && *(int*)((char*)model->mInst2 + 0xcc) != 0) {
-        char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        return cModelInstance_IntersectsSphere(model->mInst2, pos, tmp, true) == 0;
+}
+static __forceinline float DistanceSquared(const cSPBoundingBox& box, const Vector3& p)
+{
+    float result = 0.0f;
+    AddAxisDistance(result, p.x, box.mMin.x, box.mMax.x);
+    AddAxisDistance(result, p.y, box.mMin.y, box.mMax.y);
+    AddAxisDistance(result, p.z, box.mMin.z, box.mMax.z);
+    return result;
+}
+
+// @ 0x00748800
+bool FilterModelSphere2(const SP::cMWModelInternal* model, const cSPBoundingBox& box, const SP::cMWPickInfo& info)
+{
+    int level;
+    Xf_s0074_9370 transform;
+    if (!GetPickSetup(model, info, level, transform))
+        return true;
+    const float radius = model->mBoundingRadius * transform.mScale;
+    if (!(radius * radius >= DistanceSquared(box, transform.mTranslation)))
+        return true;
+    if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+        return !instance->IntersectsSphere((cBBoxPOD const*)&box, (cTransformData const*)world, level == 3);
     }
-    if (b != 0 && model->mBoxMinX <= model->mBoxMaxX) {
-        cSPBoundingBox_s0074_8800 box(*(const cSPBoundingBox_s0074_8800*)&model->mBoxMinX);
-        box.Transform(model->mXform);
-        return !box.Intersects(*(const cSPBoundingBox_s0074_8800*)pos);
+    if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[4].mpObject;
+        return !instance->IntersectsSphere((cBBoxPOD const*)&box, (cTransformData const*)world, true);
     }
-    return 0;
+    if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        cSPBoundingBox_s0074_8800 modelBox((const cSPBoundingBox_s0074_8800&)model->mBoundingBox);
+        modelBox.Transform(&model->mTransform);
+        return !modelBox.Intersects((const cSPBoundingBox_s0074_8800&)box);
+    }
+    return false;
 }
 
 // @ 0x00748ad0
@@ -6314,102 +6383,73 @@ void* cModelWorld_s0074_8800::FindClosest(int a, int b, float* outDist, QueryArg
     return (char*)bestM + 8;
 }
 
+typedef bool (__cdecl* TransformedBoxHitFn)(const cSPVector3& start, const cSPVector3& end, const Xf_s0074_9370& transform, const cSPBoundingBox& box, float* distance);
+
 // @ 0x00749bd0
-int FindModelsInFrustum(const void* frustumA, const void* frustumB, CMWModel* model, void* out, FilterArg* arg)
+bool SP::cModelWorld::PickAgainstModel(const ::cSPVector3& start, const ::cSPVector3& end, SP::cMWModel* pModel, float* distance, const SP::cMWPickInfo& info)
 {
-    if (model == 0 || (int)model == 8) return 0;
-    if (!(model->mFlags & 1)) return 0;
-    if ((arg->a != 0 || arg->b != 0) &&
-        ((model->mMaskB & arg->b) == 0 && (model->mMaskA & arg->a) == 0))
-        return 0;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 0;
-    if (arg->cb != 0 && !arg->cb(model))
-        return 0;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_9370 local;
-    memset(&local, 0, sizeof(local));
-    local.mTranslation.x = gModelOrigin[0];
-    local.mTranslation.y = gModelOrigin[1];
-    local.mTranslation.z = gModelOrigin[2];
-    local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, gIdentity3);
-    cSPTransform_Assign(&local, model->mXform);
-    if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
-        local.mScale = g_f1485720;
+    const SP::cMWModelInternal* model = static_cast<SP::cMWModelInternal*>(pModel);
+    if (!model)
+        return false;
+    int level;
+    Xf_s0074_9370 transform;
+    if (!GetPickSetup(model, info, level, transform))
+        return false;
+    const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+    const float radius = model->mBoundingRadius * transform.mScale;
+    if (!SegmentIntersectsSphere(start, end, center, radius, distance))
+        return false;
+    if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+        if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+            return false;
+    } else if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[4].mpObject;
+        if (!instance->PickLineWithHit(&start.x, &end.x, (::cTransformData*)world, distance))
+            return false;
+    } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((TransformedBoxHitFn)TransformTwo)(start, end, transform, model->mBoundingBox, distance))
+            return false;
     }
-    float pos[3];
-    pos[0] = local.mTranslation.x;
-    pos[1] = local.mTranslation.y;
-    pos[2] = local.mTranslation.z;
-    if (!FUN_00700c80(frustumA, frustumB, pos, model->mRadius * local.mScale, out))
-        return 0;
+    return true;
+}
 
-    if ((b < 3 || model->mInst1 == 0) || *(int*)((char*)model->mInst1 + 0xcc) == 0) {
-        if ((b < 2 || model->mInst2 == 0) || *(int*)((char*)model->mInst2 + 0xcc) == 0) {
-            if (b == 0) return 1;
-            if (model->mBoxMaxX <= model->mBoxMinX && model->mBoxMinX != model->mBoxMaxX)
-                return 1;
-            if (FUN_00744050(frustumA, frustumB, &local, &model->mBoxMinX, out) != 0)
-                return 0;
-            return 0;
-        }
-        char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        if (((cModelInstanceQ*)model->mInst2)->PickLineWithHit(frustumA, frustumB, tmp, out) != 0) return 0;
-        return 0;
-    }
-    char tmp[56];
-    translateTransform(tmp, model->mTransform, &local);
-    if (((cModelInstanceQ*)model->mInst1)->PickLineWithHit(frustumA, frustumB, tmp, out) != 0) return 0;
-    return 0;
+typedef bool (__cdecl* SphereHitsBoxFn)(const cSPVector3& center, float radius, const cSPBoundingBox& box);
+
+static __forceinline float DistanceSquared(const ::cSPVector3& a, const Vector3& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return x * x + y * y + z * z;
 }
 
 // @ 0x00749e50
-int PickAgainstModel(float* pos, float radius, CMWModel* model, FilterArg* arg)
+bool SP::cModelWorld::SphereAgainstModel(const ::cSPVector3& center, float radius, SP::cMWModel* pModel, const SP::cMWPickInfo& info)
 {
-    if (model == 0 || (int)model == 8) return 0;
-    if (!(model->mFlags & 1)) return 0;
-    if (!((arg->a == 0 && arg->b == 0) ||
-          (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
-        return 0;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 0;
-    if (arg->cb != 0 && !arg->cb(model))
-        return 0;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_9370 local;
-    memset(&local, 0, sizeof(local));
-    local.mTranslation.x = gModelOrigin[0];
-    local.mTranslation.y = gModelOrigin[1];
-    local.mTranslation.z = gModelOrigin[2];
-    local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, gIdentity3);
-    cSPTransform_Assign(&local, model->mXform);
-    if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
-        local.mScale = g_f1485720;
+    const SP::cMWModelInternal* model = static_cast<SP::cMWModelInternal*>(pModel);
+    if (!model)
+        return false;
+    int level;
+    Xf_s0074_9370 transform;
+    if (!GetPickSetup(model, info, level, transform))
+        return false;
+    const float reach = model->mBoundingRadius * transform.mScale + radius;
+    if (!(DistanceSquared(center, transform.mTranslation) < reach * reach))
+        return false;
+    if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+        if (!instance->PickLine(&center.x, radius, (cTransformData const*)world, false))
+            return false;
+    } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((SphereHitsBoxFn)BoxDistSq)(center, radius, model->mBoundingBox))
+            return false;
     }
-    float reach = model->mRadius * local.mScale + radius;
-    float dx = pos[0] - local.mTranslation.x;
-    float dy = pos[1] - local.mTranslation.y;
-    float dz = pos[2] - local.mTranslation.z;
-    if (dx * dx + dy * dy + dz * dz >= reach * reach)
-        return 0;
-    if ((b < 3 || model->mInst1 == 0) || *(int*)((char*)model->mInst1 + 0xcc) == 0) {
-        if (b != 0 &&
-            (model->mBoxMinX < model->mBoxMaxX || model->mBoxMinX == model->mBoxMaxX) &&
-            BoxDistSq(pos, radius, &model->mBoxMinX) == 0)
-            return 0;
-    } else {
-        char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        if (cModelInstance_PickLine(model->mInst1, pos, radius, tmp, false) == 0) return 0;
-    }
-    return 1;
+    return true;
 }
 
 // @ 0x0074a070
@@ -6572,68 +6612,52 @@ CMWNode_s0074_9370* cModelWorld_s0074_9370::FindClosestModelHit(const float* a, 
     return (CMWNode_s0074_9370*)((char*)best + 8);
 }
 
+static __forceinline void MakeIdentity_s0074a290(::cSPTransform& xf)
+{
+    *(Mat3f*)&xf.mRotation = *(const Mat3f*)gIdentity3;
+    xf.mScale = 1.0f;
+    *(Vector3*)&xf.mTranslation = *(const Vector3*)gModelOrigin;
+    xf.mFlags = 0;
+    xf.mModificationCount = 0;
+}
+
 // @ 0x0074a290
 void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a, void* b, void* c)
 {
     char* model = a ? (char*)a - 8 : 0;
-    EffRec* rec = *(EffRec**)(model + 0xdc);
-    if (rec == 0)
-        return;
-
+    const unsigned int id = (unsigned int)c;
+    cModelEffectEntry* effect = *(cModelEffectEntry**)(model + 0xdc);
+    if (effect) {
     if (b != 0) {
-        if (rec->obj == 0)
-            return;
-        do {
-            if (c == 0 || (c == (void*)rec->id && rec->id2 == 0)) {
-                rec->xf = *(cSPTransform_s0074_a290_s0074_a290*)b;
-                void* obj = rec->obj;
-                cSPTransform_s0074_a290_s0074_a290 t;
-                t.f0 = *(uint16_t*)((char*)a + 8);
-                t.f2 = *(uint16_t*)((char*)a + 0xa);
-                t.f4 = *(float*)((char*)a + 0xc);
-                t.f8 = *(float*)((char*)a + 0x10);
-                t.fc = *(float*)((char*)a + 0x14);
-                t.f10 = *(float*)((char*)a + 0x18);
-                ((Matrix3_s0074_a290*)&t.m[0])->Assign((char*)a + 0x1c);
-                t.Compose(&rec->xf);
-                ((void(__thiscall*)(void*, cSPTransform_s0074_a290_s0074_a290*))VT(obj)[0x18 / 4])(obj, &t);
+        for (; effect->mEffect.mpObject; ++effect) {
+            if (id == 0 || id == effect->mID) {
+                effect->mTransform = *(const ::cSPTransform*)b;
+                EA::Swarm::cIVisualEffect* visual = effect->mEffect.mpObject;
+                PickSrc t(*(const PickSrc*)((char*)a + 8));
+                t.Accumulate((const PickSrc&)effect->mTransform);
+                visual->SetSourceTransform((const EA::Swarm::cTransform&)t);
             }
-            rec++;
-        } while (rec->obj);
-        return;
-    }
-
-    int count = 0;
-    void* data = 0;
-    FUN_006a0c30(*(void**)((char*)a + 0x90), 0x2a907b6, &count, &data);
-    rec = *(EffRec**)(model + 0xdc);
-    if (rec->obj == 0)
-        return;
-    int i = 0;
-    do {
-        if (c == 0 || (c == (void*)rec->id && rec->id2 == 0)) {
-            void* obj = rec->obj;
-            void* arg;
-            if (i < count) {
-                rec->xf = ((cSPTransform_s0074_a290_s0074_a290*)data)[i];
-                cSPTransform_s0074_a290_s0074_a290 t;
-                translateTransform_s0074_a290(&t, &rec->xf, (char*)a + 8);
-                arg = &t;
-            } else {
-                rec->xf.f0 = 0;
-                rec->xf.f2 = 0;
-                rec->xf.f4 = gModelOrigin[0];
-                rec->xf.f8 = gModelOrigin[1];
-                rec->xf.fc = gModelOrigin[2];
-                rec->xf.f10 = DAT_01485720;
-                *(Matrix3_s0074_a290*)&rec->xf.m[0] = *(Matrix3_s0074_a290*)gIdentity3;
-                arg = (char*)a + 8;
-            }
-            ((void(__thiscall*)(void*, void*))VT(obj)[0x18 / 4])(obj, arg);
         }
-        i++;
-        rec++;
-    } while (rec->obj);
+    } else {
+        int count = 0;
+        ::cSPTransform* data = 0;
+        FUN_006a0c30(*(void**)((char*)a + 0x90), 0x2a907b6, &count, (void**)&data);
+        int i = 0;
+        for (effect = *(cModelEffectEntry**)(model + 0xdc); effect->mEffect.mpObject; ++effect, ++i) {
+            if (id == 0 || id == effect->mID) {
+                if (i < count) {
+                    effect->mTransform = data[i];
+                    char t[sizeof(::cSPTransform)];
+                    EA::Swarm::cIVisualEffect* visual = effect->mEffect.mpObject;
+                    visual->SetSourceTransform(*(const EA::Swarm::cTransform*)translateTransform(t, &effect->mTransform, (char*)a + 8));
+                } else {
+                    MakeIdentity_s0074a290(effect->mTransform);
+                    effect->mEffect.mpObject->SetSourceTransform(*(const EA::Swarm::cTransform*)((char*)a + 8));
+                }
+            }
+        }
+    }
+    }
 }
 
 // @ 0x0074a490
@@ -6798,83 +6822,83 @@ void FUN_0074a910()
     FUN_007478b0();
 }
 
-// @ 0x0074a920
-__declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::SubA920(void* list, void* obj, uint32_t flags)
+// EA::AutoRefCount<T>::AsPPTypeParam, inlined here (the instantiations above are the out-of-line ones).
+template <typename T>
+static __forceinline T** ReleaseForOutput(EA::AutoRefCount<T>& ref)
 {
-    char* o = (char*)obj;
-    for (int i = 0; i < 6; i++) {
-        ReleaseSlot((void**)(o + 0x9c + i * 4));
-        ReleaseSlot((void**)(o + 0xb4 + i * 4));
-        *(uint8_t*)(o + 0xcc + i) = 0xff;
+    if (ref.mpObject) {
+        T* const object = ref.mpObject;
+        ref.mpObject = 0;
+        reinterpret_cast<EA::RefCountTemplate<int>*>(object)->Release();
+    }
+    return &ref.mpObject;
+}
+
+static __forceinline SP::cIMWModelHandler* GetModelHandler(const EA::AutoRefCount<EA::COM::IUnknown32>& attachment)
+{
+    return attachment.mpObject ? static_cast<SP::cIMWModelHandler*>(attachment.mpObject->AsInterface((EA::COM::InterfaceId)0x7bbc4ff)) : 0;
+}
+static __forceinline void NotifyCreated(SP::cMWModelInternal& model)
+{
+    if (model.mAttachment.mpObject) {
+        SP::cIMWModelHandler* const handler = GetModelHandler(model.mAttachment);
+        if (handler)
+            handler->OnCreate(&model);
+    }
+}
+
+// @ 0x0074a920
+void SP::cModelWorld::UpdateWithLODMeshes(SP::cPropertyList* propList, SP::cMWModelInternal& model, unsigned int flags)
+{
+    for (int i = 0; i < 6; ++i) {
+        ReleaseForOutput(model.mModelInstance[i]);
+        ReleaseForOutput(model.mAnimData[i]);
+        model.mAnimDataIndex[i] = -1;
     }
 
-    PropKey k;
-    k.id = 0; k.id2 = 0; k.idx = 0;
-    for (int i = 0; i < 4; i++) {
-        if (!GetPropertyAsKey(list, i + 0xf9efbb, &k))
+    EA::ResourceMan::Key key;
+    for (int i = 0; i < 4; ++i) {
+        if (!GetPropertyAsKey_006a1250(propList, 0xf9efbb + i, &key))
             break;
-        void** slot = (void**)(o + 0x9c + i * 4);
-        ReleaseSlot(slot);
-        int idx = (k.idx == -1) ? *(int*)((char*)list + 0x10) : k.idx;
-        ::CreateModelInstance(k.id, idx, slot, flags);
+        if (key.mGroup == 0xffffffff)
+            SP::CreateModelInstance(key.mInstance, *(unsigned int*)((char*)propList + 0x10), ReleaseForOutput(model.mModelInstance[i]), flags);
+        else
+            SP::CreateModelInstance(key.mInstance, key.mGroup, ReleaseForOutput(model.mModelInstance[i]), flags);
     }
 
-    if ((flags & 0x20) && GetPropertyAsKey(list, 0xf9efc1, &k)) {
-        void** slot = (void**)(o + 0xb0);
-        int idx = (k.idx == -1) ? *(int*)((char*)list + 0x10) : k.idx;
-        ReleaseSlot(slot);
-        ::CreateModelInstance(k.id, idx, slot, 0);
+    if ((flags & 0x20) && GetPropertyAsKey_006a1250(propList, 0xf9efc1, &key)) {
+        unsigned int group = key.mGroup;
+        if (group == 0xffffffff)
+            group = *(unsigned int*)((char*)propList + 0x10);
+        SP::CreateModelInstance(key.mInstance, group, ReleaseForOutput(model.mModelInstance[5]), 0);
     }
 
-    if (GetPropertyAsKey(list, 0xf9efc0, &k)) {
-        void** slot = (void**)(o + 0xac);
-        int idx = (k.idx == -1) ? 0 : k.idx;
-        ReleaseSlot(slot);
-        ::CreateModelInstance(k.id, idx, slot, 0);
+    if (GetPropertyAsKey_006a1250(propList, 0xf9efc0, &key)) {
+        if (key.mGroup == 0xffffffff)
+            SP::CreateModelInstance(key.mInstance, 0, ReleaseForOutput(model.mModelInstance[4]), 0);
+        else
+            SP::CreateModelInstance(key.mInstance, key.mGroup, ReleaseForOutput(model.mModelInstance[4]), 0);
     }
 
-    Sub7340(obj);
+    Sub7340(&model);
 
-    void** pslot = (void**)(o + 0x9c);
-    if (*pslot == 0)
-        pslot = (void**)(o + 0xac);
-    void* src = *pslot;
-    if (src == 0)
-        goto tail;
-
-    if (!(*(uint8_t*)(o + 0xe) & 1)) {
-        *(uint32_t*)(o + 0x84) = *(uint32_t*)((char*)src + 0xb4);
-        *(uint32_t*)(o + 0x88) = *(uint32_t*)((char*)src + 0xb8);
-        *(uint32_t*)(o + 0x8c) = *(uint32_t*)((char*)src + 0xbc);
-        *(uint32_t*)(o + 0x78) = *(uint32_t*)((char*)src + 0xa8);
-        *(uint32_t*)(o + 0x7c) = *(uint32_t*)((char*)src + 0xac);
-        *(uint32_t*)(o + 0x80) = *(uint32_t*)((char*)src + 0xb0);
-        if (*(float*)(o + 0xf4) != 1.0f || (*(uint8_t*)(o + 0xe4) & 6))
-            ((cSPBoundingBox_s0074_a290*)(o + 0x78))->TransformBy(o + 0xe4);
-    }
-
-    if (!((*(uint32_t*)(o + 0xc) >> 0x11) & 1)) {
-        float v = *(float*)((char*)src + 0xc0);
-        *(float*)(o + 0x74) = v;
-        if (*(float*)(o + 0xf4) != 1.0f || (*(uint8_t*)(o + 0xe4) & 6)) {
-            v = *(float*)(o + 0xf4) * *(float*)(o + 0x74);
-            *(float*)(o + 0x74) = v;
-            float dx = *(float*)(o + 0xe8);
-            float dy = *(float*)(o + 0xec);
-            float dz = *(float*)(o + 0xf0);
-            *(float*)(o + 0x74) = sqrtf(dx * dx + dy * dy + dz * dz) + v;
+    const EA::AutoRefCount<SP::cModelInstance>& instance = model.mModelInstance[0].mpObject ? model.mModelInstance[0] : model.mModelInstance[4];
+    if (instance.mpObject) {
+        const char* const source = (const char*)instance.mpObject;
+        if (!(model.mFlags[2] & 1)) {
+            CopyBox(model.mBoundingBox, *(const cSPBoundingBox*)(source + 0xa8));
+            if (!IsIdentityTransform(model.mInternalTransform))
+                ((::BoundingBox&)model.mBoundingBox).TransformBy((const ::Transform&)model.mInternalTransform);
+        }
+        if (!TestFlag(&model, 17)) {
+            model.mBoundingRadius = *(const float*)(source + 0xc0);
+            ApplyTransformToBoundingRadius(model.mInternalTransform, model.mBoundingRadius);
         }
     }
 
-tail:
-    *(uint32_t*)(o + 0xc) |= 0x4000;
-    ++*(uint16_t*)(o + 0x70);
-    void* q = *(void**)(o + 0x6c);
-    if (q) {
-        void* r = ((void*(__thiscall*)(void*, unsigned))VT(q)[0xc / 4])(q, 0x7bbc4ff);
-        if (r)
-            ((void(__thiscall*)(void*, void*))VT(r)[0])(r, o + 8);
-    }
+    *(uint32_t*)model.mFlags |= 0x4000;
+    ++model.SP::cMWModel::mModificationCount;
+    NotifyCreated(model);
 }
 
 // @ 0x0074ac80
@@ -7437,40 +7461,75 @@ __declspec(noinline) void SlotList::Erase(int* key)
     }
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_0074bf10 {
+    __forceinline void f_s0074bf10() {
+        int t1043;
+        t1043 = (int)(*(int*)((char*)this));
+        if (t1043 != (int)0) {
+            if (t1043 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1043);
+            }
+        }
+    }
+};
 // @ 0x0074bf10
 void Vec8Ins::Insert(void* pos_, void* val_)
 {
-    char* self = (char*)this;
-    Pair8_s0074_b170* end = *(Pair8_s0074_b170**)(self + 4);
-    if (end == *(Pair8_s0074_b170**)(self + 8)) {
-        int nPrev = (int)(end - *(Pair8_s0074_b170**)self);
-        int nNew = (nPrev > 0) ? nPrev * 2 : 1;
-        Pair8_s0074_b170* pNew = nNew ? (Pair8_s0074_b170*)eastl_alloc((uint32_t)(nNew * 8), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        Pair8_s0074_b170* p = (Pair8_s0074_b170*)FUN_0099efa0((char*)*(Pair8_s0074_b170**)self, (char*)pos_, (char*)pNew);
-        if (p)
-            *p = *(const Pair8_s0074_b170*)val_;
-        Pair8_s0074_b170* pEnd = (Pair8_s0074_b170*)FUN_0099efa0((char*)pos_, (char*)end, (char*)(p + 1));
-        Pair8_s0074_b170* begin0 = *(Pair8_s0074_b170**)self;
-        if (begin0 && begin0 != *(Pair8_s0074_b170**)(self + 0x10))
-            eastl_dealloc(begin0);
-        *(Pair8_s0074_b170**)self = pNew;
-        *(Pair8_s0074_b170**)(self + 4) = pEnd;
-        *(Pair8_s0074_b170**)(self + 8) = pNew + nNew;
+    int t1023, t1028;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)val_;
+        if ((unsigned int)val_ >= (unsigned int)pos_) {
+            if ((unsigned int)val_ < t1004) {
+                t1008 = (int)val_ + 8;
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 8;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+        }
+        int t1011 = *(int*)((char*)t1003 + 4);
+        int t1012 = t1011 + (-8);
+        if (t1012 != (int)pos_) {
+            do {
+                t1012 = t1012 - 8;
+                t1011 = t1011 - 8;
+                *(int*)t1011 = *(int*)t1012;
+                *(int*)((char*)t1011 + 4) = *(int*)((char*)t1012 + 4);
+            } while (t1012 != (int)pos_);
+        }
+        *(int*)(char*)pos_ = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pos_ + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)t1003 + 4) += 8;
         return;
     }
-    Pair8_s0074_b170* position = (Pair8_s0074_b170*)pos_;
-    const Pair8_s0074_b170* pValue = (const Pair8_s0074_b170*)val_;
-    if (pValue >= position && pValue < end)
-        ++pValue;
-    *end = end[-1];
-    Pair8_s0074_b170* cur = end;
-    Pair8_s0074_b170* src = end - 1;
-    while (src != position) {
-        --src; --cur;
-        *cur = *src;
+    int t1022 = (t1004 - *(int*)t1003) >> 3;
+    if ((unsigned int)t1022 > 0) {
+        t1023 = t1022 + t1022;
+    } else {
+        t1023 = 1;
     }
-    *position = *pValue;
-    *(Pair8_s0074_b170**)(self + 4) = end + 1;
+    if (t1023 != 0) {
+        int t1024 = (t1023 * 8);
+        t1028 = (int)operator new[]((unsigned int)t1024, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1028 = 0;
+    }
+    int t1031 = (int)((int(__cdecl*)(...))&FUN_0099efa0)((unsigned int)(((int)(*(int*)t1003))), pos_, t1028);
+    if (t1031 != 0) {
+        *(int*)t1031 = (int)(((int)(*(int*)(char*)val_)));
+        *(int*)((char*)t1031 + 4) = (int)(((int)(*(int*)((char*)val_ + 4))));
+    }
+    int t1042 = (int)((int(__cdecl*)(...))&FUN_0099efa0)(pos_, (unsigned int)(((int)(*(int*)((char*)t1003 + 4)))), (unsigned int)(t1031 + 8));
+    ((il2c_m1_0074bf10*)t1003)->f_s0074bf10();
+    *(int*)t1003 = t1028;
+    *(int*)((char*)t1003 + 4) = t1042;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1028 + (t1023 * 8))));
 }
 
 // @ 0x0074c020
@@ -7577,16 +7636,28 @@ __declspec(noinline) void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* en
 // @ 0x0074ca70
 bool VecInt::remove_first(int v)
 {
-    int n = (int)(end - begin);
-    for (int i = 0; i < n; ++i) {
-        if (begin[i] == v) {
-            int* dst = begin + i;
-            int* src = dst + 1;
-            if (src < end)
-                memmove_(dst, src, (unsigned)((char*)end - (char*)src));
-            end = (int*)((char*)end - 4);
-            return true;
-        }
+    char* il2c_v0;
+    int t1004;
+    il2c_v0 = (char*)this + 76;
+    int t1006 = 0;
+    int t1007 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    if (t1007 > 0) {
+        int t1009 = *(int*)&begin;
+        int t1011 = t1009;
+        do {
+            if (*(int*)t1011 == (int)v) {
+                int t1016 = *(volatile int*)&end;
+                int t1017 = t1009 + (t1006 * 4);
+                int t1018 = t1017 + 4;
+                if ((unsigned int)t1018 < t1016) {
+                    memcpy((void*)t1017, (const void*)t1018, (unsigned int)(t1016 - t1018));
+                }
+                *(int*)&end += (-4);
+                return true;
+            }
+            t1006 = t1006 + 1;
+            t1011 = t1011 + 4;
+        } while (t1006 < t1007);
     }
     return false;
 }

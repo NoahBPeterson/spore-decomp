@@ -1095,17 +1095,18 @@ void Canvas_s0084_8210::OnClose(HWND hwnd)
     }
 }
 
+struct il2c_S4_s00848bb0 { int m[4]; };
+extern "C" unsigned char g_013cc618[];
 // @ 0x00848bb0
 void Canvas_s0084_8210::FUN_00848bb0(unsigned unused, int* out)
 {
-    RECT rc;
-    rc.left = mRectDesiredLeft;
-    rc.top = mRectDesiredTop;
-    rc.right = mRectDesiredRight;
-    rc.bottom = mRectDesiredBottom;
-    AdjustWindowRectEx(&rc, mWin32Style, 0, mWin32StyleEx);
-    out[6] = mnMinWidth - mRectDesiredRight - rc.left + rc.right + mRectDesiredLeft;
-    out[7] = mRectDesiredTop - mRectDesiredBottom + mnMinHeight - rc.top + rc.bottom;
+    int v_l16[4];
+    int t1007;
+    int t1002 = (int)this;
+    *(il2c_S4_s00848bb0*)((int*)&v_l16 + 0) = *(il2c_S4_s00848bb0*)((char*)t1002 + 60);
+    ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc618))((unsigned int)(((int)((int)&v_l16))), (unsigned int)(((int)(*(int*)((char*)t1002 + 132)))), 0, (unsigned int)(((int)(*(int*)((char*)t1002 + 136)))));
+    *(int*)((char*)out + 24) = ((((((int)(*(int*)((char*)t1002 + 52))) - *(int*)((char*)t1002 + 68)) - (v_l16[0])) + *(int*)((char*)t1002 + 60)) + (v_l16[2]));
+    *(int*)((char*)out + 28) = ((((((int)(*(int*)((char*)t1002 + 64))) - *(int*)((char*)t1002 + 72)) + *(int*)((char*)t1002 + 56)) - (v_l16[1])) + (v_l16[3]));
 }
 
 // @ 0x00848c20

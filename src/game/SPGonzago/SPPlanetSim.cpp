@@ -1535,9 +1535,50 @@ struct OrnamentVec {
 };
 // ---- items of slice s00ff18a0 end
 
+struct il2c_vc0_s00f26ef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00f26ef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00f26ef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+void * SP_GetSaveArea(unsigned int);
+extern "C" unsigned char g_015aed38[];
+struct C_00692f90_s00f26ef0 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00f26ef0
 extern "C" void fn26ef0(void* a, void* b) throw(...)
-{ (void)a; (void)b; }
+{
+    int t1024, t1027;
+    int t1015 = (((int)(*(int*)((char*)b + 4))) - *(int*)(char*)b) / 56;
+    {
+        il2c_vc1_s00f26ef0* __restrict rq1 = (il2c_vc1_s00f26ef0*)((int)((il2c_vc0_s00f26ef0*)a)->s8());
+        int v_l2584 = t1015;
+        t1024 = (int)rq1->s6();
+        t1027 = (int)&v_l2584;
+    }
+    EA::IO::WriteUint32((EA::IO::IStream *)t1024, (unsigned int const *)t1027, 1, 0);
+    int t1031 = *(int*)(char*)b;
+    int t1032 = *(int*)((char*)b + 4);
+    if (t1031 != t1032) {
+        do {
+            int v_l2580[645];
+            ((C_00692f90_s00f26ef0*)&v_l2580)->FUN_00692f90((unsigned int)t1031, (unsigned int)g_015aed38, 27790630);
+            ((SP::cVarListSerializer*)&v_l2580)->Serialize(*(SP::cIObjectDatabaseOStream*)a);
+            t1031 = t1031 + 56;
+        } while (t1031 != t1032);
+    }
+    ((il2c_vc2_s00f26ef0*)a)->s7();
+}
 
 // @ 0x00f26fd0
 extern "C" bool fn26fd0(Mgr695b40* self, int* range) throw(...)
@@ -1551,9 +1592,48 @@ extern "C" bool fn26fd0(Mgr695b40* self, int* range) throw(...)
   return true;
 }
 
+struct il2c_vc0_s00f27010 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00f27010 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00f27010 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" unsigned char g_015af358[];
+struct C_00692900_s00f27010 { void FUN_00692900(unsigned int); };
+struct C_00692f90_s00f27010 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00f27010
 extern "C" void fn27010(void* a, void* b) throw(...)
-{ (void)a; (void)b; }
+{
+    int t1024, t1027;
+    int t1015 = (((int)(*(int*)((char*)b + 4))) - *(int*)(char*)b) / 1332;
+    {
+        il2c_vc1_s00f27010* __restrict rq1 = (il2c_vc1_s00f27010*)((int)((il2c_vc0_s00f27010*)a)->s8());
+        int v_l2584 = t1015;
+        t1024 = (int)rq1->s6();
+        t1027 = (int)&v_l2584;
+    }
+    EA::IO::WriteUint32((EA::IO::IStream *)t1024, (unsigned int const *)t1027, 1, 0);
+    int t1031 = *(int*)(char*)b;
+    int t1032 = *(int*)((char*)b + 4);
+    if (t1031 != t1032) {
+        do {
+            int v_l2580[645];
+            ((C_00692f90_s00f27010*)&v_l2580)->FUN_00692f90((unsigned int)t1031, (unsigned int)g_015af358, 27790630);
+            ((SP::cVarListSerializer*)((C_00692900_s00f27010*)&v_l2580))->Serialize(*(SP::cIObjectDatabaseOStream*)a);
+            t1031 = t1031 + 1332;
+        } while (t1031 != t1032);
+    }
+    ((il2c_vc2_s00f27010*)a)->s7();
+}
 
 // @ 0x00f270f0
 extern "C" int fn270f0(void* a, int* b) throw(...)
@@ -1563,9 +1643,62 @@ extern "C" int fn270f0(void* a, int* b) throw(...)
 extern "C" int fn27170(void* a, int b) throw(...)
 { (void)a; (void)b; return 1; }
 
+struct il2c_vc0_s00f27200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00f27200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00f27200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00f27200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00f27200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00f27200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00f27200
 extern "C" void fn27200(void* a, void* b) throw(...)
-{ (void)a; (void)b; }
+{
+    int x8;
+    int t1010 = (*(int*)((char*)b + 4) - *(int*)b) >> 2;
+    int t1011 = (int)((il2c_vc0_s00f27200*)a)->s8();
+    int t1015 = t1011;
+    il2c_vc1_s00f27200* __restrict rq1 = (il2c_vc1_s00f27200*)t1011;
+    *(int*)&(x8) = t1010;
+    int t1017 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1017, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1024 = *(int*)b;
+    int t1025 = *(int*)((char*)b + 4);
+    if (t1024 != t1025) {
+        do {
+            int t1029 = (int)((il2c_vc2_s00f27200*)a)->s8();
+            il2c_vc3_s00f27200* __restrict rq2 = (il2c_vc3_s00f27200*)t1029;
+            *(int*)&(x8) = *(int*)t1024;
+            int t1034 = t1029;
+            int t1036 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1036, (unsigned int const *)((unsigned int)&x8), 1, 0);
+            ((il2c_vc4_s00f27200*)a)->s7();
+            t1024 = t1024 + 4;
+        } while (t1024 != t1025);
+    }
+    ((il2c_vc5_s00f27200*)a)->s7();
+}
 
 #include "SP/Accessor.h"
 #include "SP/PropertyHelpers.h"
@@ -1862,9 +1995,80 @@ bool fn27990(const cScenarioResource* resource, int flags)
 void fn27d80(void* a)
 { (void)a; }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void __cdecl FUN_011ac19c(...);
+struct il2c_vc0_s00f27e00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc1_s00f27e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13(int, int, int, int, int, int);
+};
+struct il2c_vc2_s00f27e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_vc3_s00f27e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_vc4_s00f27e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(int, int);
+};
+struct il2c_vc5_s00f27e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual int s28(int);
+};
+struct il2c_vc6_s00f27e00 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+extern "C" int __cdecl ObjectTemplateDB_0067cb40(...);
+struct il2c_S3_s00f27e00 { int m[3]; };
 // @ 0x00f27e00
 void fn27e00(void* a)
-{ (void)a; }
+{
+    int x4;
+    int t1003, t1004, t1005;
+    int v_l12[3];
+    *(il2c_S3_s00f27e00*)((char*)(&v_l12) + 0) = *(il2c_S3_s00f27e00*)((char*)a + 0);
+    (v_l12[1]) = 275630583;
+    *(int*)&(x4) = 0;
+    int t1006 = (int)SP_GetSaveArea((unsigned int)((unsigned int)&FUN_011ac19c));
+    int t1009 = t1006;
+    if (t1009 != 0) {
+        if ((int)x4 != 0) {
+            il2c_vc0_s00f27e00* __restrict rq1 = (il2c_vc0_s00f27e00*)x4;
+            *(int*)&(x4) = 0;
+            _ReadWriteBarrier();
+            rq1->s2();
+        }
+        t1006 = (int)((il2c_vc1_s00f27e00*)t1009)->s13(((int)&v_l12), ((int)&x4), 2, 2, 1, 0);
+        if ((unsigned char)t1006 != (unsigned char)0) {
+            ((il2c_vc2_s00f27e00*)x4)->s9();
+            ((il2c_vc3_s00f27e00*)t1009)->s9();
+            ((il2c_vc4_s00f27e00*)ObjectTemplateDB_0067cb40())->s29((int)a, 0);
+            t1006 = (int)((il2c_vc5_s00f27e00*)ObjectTemplateDB_0067cb40())->s28((int)a);
+        }
+    }
+    if ((int)x4 != 0) {
+        t1006 = (int)((il2c_vc6_s00f27e00*)x4)->s2();
+    }
+}
 
 // @ 0x00f27ec0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f27ec0)
 
@@ -2177,34 +2381,70 @@ extern "C" bool __fastcall FUN_00f28c50(char* self, int edx_unused, int a4)
     return (bool)(t1030);
 }
 
+struct il2c_vc0_s00f28ce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00f28ce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00f28ce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct C_00692900_s00f28ce0 { void FUN_00692900(unsigned int); };
+struct C_00692f90_s00f28ce0 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00f28ce0
 extern "C" void fn28ce0(ISer* ser, int* vec) throw(...)
 {
-  char* end = (char*)vec[1];
-  char* pos;
-  if ((uint)vec[5] < 0x3fffffff) pos = (char*)vec[0] + vec[5] * 0x238;
-  else pos = end;
-
-  uint count = (uint)((int (__cdecl*)(void*, void*))FUN_00ef1990)(pos, end);
-  EA::ResourceMan::Record* out = ser->s8();
-  EA::IO::IStream* io = out->GetStream();
-  EA::IO::WriteUint32(io, &count, 1, 0);
-
-  char* p;
-  if ((uint)vec[5] < 0x3fffffff) p = (char*)vec[0] + vec[5] * 0x238;
-  else p = end;
-
-  while (p != end) {
-    SP::cVarListSerializer buf(p + 4, (SP::cDataSerializerGeneric*)&g_015aefd0, 0x1a80d26);
-    buf.Serialize((*(SP::cIObjectDatabaseOStream*)(ser)));
-    for (;;) {
-      uint u = *(uint*)p;
-      p += 0x238;
-      if ((u >> 0x1e) & 1) break;
-      if (*(int*)p >= 0) break;
+    int t1007, t1023, t1026, t1032, t1033, t1034, t1036, t1044;
+    unsigned char t19;
+    int t1047, t1048;
+    unsigned char t21;
+    int t1004 = *(int*)((char*)vec + 20);
+    int t1005 = *(int*)((char*)vec + 4);
+    if ((unsigned int)t1004 < 1073741823) {
+        t1007 = (t1004 * 568) + *(int*)(char*)vec;
+    } else {
+        t1007 = t1005;
     }
-  }
-  ser->s7();
+    {
+        int v_l2584;
+        int t1013 = (int)((int(__cdecl*)(...))&FUN_00ef1990)(t1007, t1005, v_l2584);
+        int t1017 = (int)((il2c_vc0_s00f28ce0*)ser)->s8();
+        int t1021 = t1017;
+        il2c_vc1_s00f28ce0* __restrict rq1 = (il2c_vc1_s00f28ce0*)t1017;
+        v_l2584 = t1013;
+        t1023 = (int)rq1->s6();
+        t1026 = (int)&v_l2584;
+    }
+    EA::IO::WriteUint32((EA::IO::IStream *)t1023, (unsigned int const *)t1026, 1, 0);
+    int t1030 = *(int*)((char*)vec + 20);
+    if ((unsigned int)t1030 < 1073741823) {
+        t1032 = (t1030 * 568) + *(int*)(char*)vec;
+    } else {
+        t1032 = *(int*)((char*)vec + 4);
+    }
+    t1033 = *(int*)((char*)vec + 4);
+    t1034 = t1032;
+    if (t1033 != t1032) {
+        do {
+            int v_l2580[645];
+            t1036 = (int)&v_l2580;
+            ((C_00692f90_s00f28ce0*)t1036)->FUN_00692f90((unsigned int)(((int)(t1034 + 4))), (unsigned int)((int)(*(unsigned char(*)[1])&g_015aefd0)), 27790630);
+            ((SP::cVarListSerializer*)((C_00692900_s00f28ce0*)&v_l2580))->Serialize(*(SP::cIObjectDatabaseOStream*)ser);
+            do {
+                t1044 = t1034;
+                t1034 = t1034 + 568;
+                t19 = (unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)t1044))) >> 30))) & (unsigned char)1);
+            } while (t19 == 0 && (t1047 = (int)(*(int*)t1034), t1048 = (int)((unsigned int)t1047 >> 31), t21 = (unsigned char)((unsigned char)t1048 & 1), t21 != 0));
+        } while (t1033 != t1034);
+    }
+    ((il2c_vc2_s00f28ce0*)ser)->s7();
 }
 
 // @ 0x00f28dd0

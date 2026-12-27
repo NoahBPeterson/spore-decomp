@@ -520,17 +520,30 @@ CacheRecordProxyEx::~CacheRecordProxyEx()
 {
 }
 
+struct il2c_vc0_s006afa90 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
 // @ 0x006afa90
 void* CacheQueryIface::Query(int iid)
 {
-    if (iid != 0x498d9c1) {
-        if (iid == 0xee3f516e && (char*)this - 4 != 0 && this != 0)
-            return this;
-        int* x = *(int**)((char*)this + 8);
-        void** p = (void**)((char*)x + 4);
-        return ((void*(__thiscall*)(void*, int))(*(void***)p)[3])(p, iid);
+    int t1003;
+    if ((int)iid != 77126081) {
+        do {
+            if ((int)iid == (-297840274)) {
+                if (((int)this + (-4)) != 0) {
+                    t1003 = (int)this;
+                    if ((int)this != 0) {
+                        break;
+                    }
+                }
+            }
+            return (void*)((int)((il2c_vc0_s006afa90*)(*(int*)((char*)this + 8) + 4))->s3((int)iid));
+        } while (0);
+    } else {
+        t1003 = (int)this + (-4);
     }
-    return (char*)this - 4;
+    return (void*)t1003;
 }
 
 // @ 0x006afae0

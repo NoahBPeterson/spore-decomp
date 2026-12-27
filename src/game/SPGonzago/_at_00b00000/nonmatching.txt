@@ -2,5 +2,3 @@
 00b0c730 1151 streaming loader is 416 bytes against 1151 - the per-record reader/insert sequence is modelled but the record copy/teardown inline sequences are not recovered; equiv UNSUPPORTED (unresolved references ReleaseAll, ReadFrom, Initialize, LowerBoundRecords, reader dtor)
 00b0cbb0 616 message handler differs in the spawn loop and the property lookups around the record fill (580 bytes vs 616); equiv UNSUPPORTED (unresolved references GetPropertyAsUInt, cPropertyRef dtor)
 00b0ceb0 0 migrate: equivalent in slices/s00b0c190/s00b0c190.cpp, not yet in src/game; NextRun now reads the unified cKeySlotList::mpSlots with a cast, so the old proof does not apply
-00b0cef0 0 other: moved from match/slices/s00b0c190/s00b0c190.cpp
-00b0e1d0 0 other: moved from match/slices/s00b0d2a0/s00b0d2a0.cpp

@@ -1,2 +1,1 @@
 01045200 324 BuildVisual: aux call signatures/layout reconstructed from disasm; 392 vs 365 bytes
-01045c80 48 FilterHelperTravelTrail: complete source: same size (771 bytes) and same instructions; esi and edi are swapped throughout
