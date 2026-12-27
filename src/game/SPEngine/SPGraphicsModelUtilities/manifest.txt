@@ -107,3 +107,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z  007573a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??_GPropertyList_s004328d0@@UAEPAXI@Z  00432b10  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?GetRefCount@cResourceBase@SP@@UAEHXZ  00432940  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?SaveModelResources@@YA_NIIPAVDatabase@ResourceMan@EA@@D@Z  00756030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

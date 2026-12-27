@@ -30,9 +30,6 @@ struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" char g_01654c02;
-
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cAnimHandle {
     char     pad00[0xc];
@@ -59,6 +56,16 @@ struct SpatialVec {
     void** mpBegin;                            // +0x00
     void** mpEnd;                              // +0x04
     void** mpCap;                              // +0x08
+    unsigned mAllocator[2];
+    unsigned mHeader;                          // storage[-1] marks inline storage as non-owning
+    void* mStorage[16];
+
+    SpatialVec() {
+        mHeader = 0;
+        mpBegin = mStorage;
+        mpEnd = mStorage;
+        mpCap = mStorage + 16;
+    }
 };
 struct AbilityInfo {
     char     pad00[8];
@@ -277,50 +284,44 @@ public:
 // @ 0x00d201f0
 unsigned char F_d201f0(AbilityInfo* ability)
 {
-    if ((void*)SP::GetCurrentGameMode() != (void*)&g_01654c02)
-        return 1;
-    if (ability->mFieldC == 4)
-        return 1;
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+        if (ability->mFieldC == 4)
+            return 1;
 
-    cTribe* tribe = (cTribe*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-    int tool;
-    switch (ability->mType - 5) {
-    case 0:  if (tribe->GetToolOfType(4) == 0) return 0; tool = 4; break;
-    case 1:  if (tribe->GetToolOfType(5) == 0) return 0; tool = 5; break;
-    case 2:  if (tribe->GetToolOfType(6) == 0) return 0; tool = 6; break;
-    case 38: if (tribe->GetToolOfType(1) == 0) return 0; tool = 1; break;
-    case 53: if (tribe->GetToolOfType(2) == 0) return 0; tool = 2; break;
-    case 54: if (tribe->GetToolOfType(3) == 0) return 0; tool = 3; break;
-    default: return 0;
-    }
-
-    void*      buf[16];
-    SpatialVec vec;
-    vec.mpBegin = buf;
-    vec.mpEnd   = buf;
-    vec.mpCap   = buf + 16;
-
-    void*  terrain = SP_GetGameTerrainCursor();
-    void** tvt = *(void***)terrain;
-    ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
-
-    int           count = (int)(vec.mpEnd - vec.mpBegin);
-    unsigned char found = 0;
-    for (int i = 0; i < count; i++) {
-        void* so = vec.mpBegin[i];
-        if (so == 0)
-            continue;
-        void** svt = *(void***)so;
-        void*  obj = ((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-        if (obj == 0)
-            continue;
-        if (((SP::cSPCreatureCitizen*)obj)->GetSpecializedTool() == tool) {
-            found = 1;
-            break;
+        cTribe* tribe = (cTribe*)SP::NounManager()->GetPlayerTribe();
+        int tool = 0;
+        switch (ability->mType) {
+        case 5:  if (tribe->GetToolOfType(4)) tool = 4; break;
+        case 6:  if (tribe->GetToolOfType(5)) tool = 5; break;
+        case 7:  if (tribe->GetToolOfType(6)) tool = 6; break;
+        case 58: if (tribe->GetToolOfType(1)) tool = 1; break;
+        case 59: if (tribe->GetToolOfType(2)) tool = 2; break;
+        case 43: if (tribe->GetToolOfType(3)) tool = 3; break;
+        default: break;
         }
+
+        if (tool) {
+            SpatialVec vec;
+            void*  terrain = SP_GetGameTerrainCursor();
+            void** tvt = *(void***)terrain;
+            ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
+
+            unsigned count = (unsigned)(vec.mpEnd - vec.mpBegin);
+            for (unsigned i = 0; i < count; ++i) {
+                void* so = vec.mpBegin[i];
+                if (!so)
+                    continue;
+                void* obj = ((SpatialCastVfn)(*(void***)so)[0xb8 / 4])(so, 0x4f176642);
+                if (obj && ((SP::cSPCreatureCitizen*)obj)->GetSpecializedTool() == tool) {
+                    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
+                    return 1;
+                }
+            }
+            ((ObjVec_s00ad_92d0*)&vec)->Destroy();
+        }
+        return 0;
     }
-    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
-    return found;
+    return 1;
 }
 
 // @ 0x00d2e2e0

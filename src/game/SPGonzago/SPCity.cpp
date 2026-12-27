@@ -3419,7 +3419,6 @@ struct cCity_s00bd_de70
     cSPTimer_s00bd_de70 mTimer;                                                   // +0x708
 
     __forceinline int GetHousingAmount() { return ((int (__thiscall*)(void*))&::FUN_00bd8960)(this); }                                            // 0x00bd8960
-    void UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI);
     __forceinline bool FUN_00c004c0(int which) { return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(this, which); }                                      // 0x00c004c0
     int* FUN_00bde4a0();                                               // 0x00bde4a0 (__fastcall, this in ecx)
 };
@@ -10459,19 +10458,21 @@ int CCity::FUN_00bddda0(int a1, int a2, int a3, int a4, int a5, int a6)
 }
 
 // @ 0x00bdde70
-void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
+void SP::cCity::UpdateCursorAttachment(cSPUIRolloverCivCityHall* pUI)
 {
+    // Use the existing retail layout here. For example, mpCivilization is at +0x590.
+    cCity_s00bd_de70& city = *reinterpret_cast<cCity_s00bd_de70*>(this);
     IWindow* pRoot = ((IWindow*)((cSPUIPropertyLayout*)pUI)->GetRootWindow());
     int slot = 0;
     pUI->ClearEntries();
-    for (RBNode* pNode = mAllegianceBegin; pNode != (RBNode*)&mAllegianceAnchorRight; pNode = RBTreeIncrement(pNode)) {
+    for (RBNode* pNode = city.mAllegianceBegin; pNode != (RBNode*)&city.mAllegianceAnchorRight; pNode = RBTreeIncrement(pNode)) {
         int count = pNode->mValue;
         unsigned int empireId = pNode->mKey;
         if (count > 0) {
             cCivilization_s00bd_de70* pCiv = ((cCivilization_s00bd_de70*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(empireId));
             if (pCiv) {
                 pUI->AddEntry(slot, count, ((SP::cSPIdentity*)&pCiv->mColor)->GetIDColorAsPackARGB());
-                if (pCiv == mpCivilization)
+                if (pCiv == city.mpCivilization)
                     pUI->SetPrimaryPopulationGroupId(slot);
                 ++slot;
             }
@@ -10481,7 +10482,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
     int mode = SP::GetCurrentGameMode();
     unsigned int titleId = mode == kGameModeSpace ? 0x68c71fb : 0x653ea92;
     ((cCivRefTable*)gCivModeStrategy)->SetField0C((SP::cCivilization_s00cf_e160*)this);
-    cString title;
+    ::cString title;
     title.Load(0xdc351566, titleId, 0);
     WStr titleText;
     MakeWStr(titleText, title.GetText());
@@ -10490,17 +10491,17 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
     IWindow* pWindow = pRoot->FindWindow(0x2cf2f74, 1);
     IColorable* pIncomeText = pWindow ? pWindow->Cast(0xf15f4bd) : 0;
 
-    int income = mFinalIncome;
+    int income = city.mFinalIncome;
     if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
-        if (mPartyOn && mfHappiness > 50.0f)
+        if (city.mPartyOn && city.mfHappiness > 50.0f)
             income = income * 2;
-        if (mRiotOn && mfHappiness < 50.0f)
+        if (city.mRiotOn && city.mfHappiness < 50.0f)
             income = income / 2;
     }
     if (income > 0) {
-        if (mPartyOn && mfHappiness > 50.0f)
+        if (city.mPartyOn && city.mfHappiness > 50.0f)
             pIncomeText->SetColor(0xff00ff00);
-        else if (mRiotOn && mfHappiness < 50.0f)
+        else if (city.mRiotOn && city.mfHappiness < 50.0f)
             pIncomeText->SetColor(0xffff0000);
         else
             pIncomeText->SetColor(0xff00ffff);
@@ -10508,7 +10509,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         pIncomeText->SetColor(0xffffffff);
     }
 
-    int diff = mHappyCount - mUnhappyCount;
+    int diff = city.mHappyCount - city.mUnhappyCount;
     for (int i = 0; i < 5; ++i) {
         float f = 0.0f;
         if (diff > 0) {
@@ -10522,7 +10523,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
     }
 
     int healthy = 0;
-    for (cCitizen** it = mCitizensBegin; it != mCitizensEnd; ++it) {
+    for (::cCitizen** it = city.mCitizensBegin; it != city.mCitizensEnd; ++it) {
         if ((*it)->mCombatant.GetDamageState() == 0)
             ++healthy;
     }
@@ -10533,7 +10534,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         SetFloatProp(pUI, i + 0x4fe38f0, f);
     }
 
-    cCivilization_s00bd_de70* pCiv = mpCivilization;
+    cCivilization_s00bd_de70* pCiv = city.mpCivilization;
     float relation;
     if (pCiv == ((cCivilization_s00bd_de70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())) {
         relation = 50.0f;
@@ -10547,7 +10548,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         Variant v;
         v.mTypeId = 9;
         v.mFlags = 0;
-        *(int*)v.data = GetHousingAmount();
+        *(int*)v.data = city.GetHousingAmount();
         pUI->SetProp(0x199a7d2, &v, 1, 0);
         if (v.mFlags & 4)
             ((EA::Variant*)&v)->Destruct(0);
@@ -10555,14 +10556,14 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
 
     {
         WStr nameText;
-        MakeWStr(nameText, mName.GetName());
+        MakeWStr(nameText, city.mName.GetName());
         SetStringProp(pUI, 0x2cf2f44, nameText);
         FreeWStr(nameText);
     }
 
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
         unsigned int icon;
-        switch (mVehicleSpecialty) {
+        switch (city.mVehicleSpecialty) {
         case 0: icon = 0x2cf2f38; break;
         case 1: icon = 0x2cf2f34; break;
         case 2: icon = 0x2cf2f30; break;
@@ -10573,7 +10574,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         pUI->SetSpecialtyIcon(0);
     }
 
-    ((cSPUICursorLayoutWidget*)pUI)->SetShown(!mbIsPlayerCity);
+    ((cSPUICursorLayoutWidget*)pUI)->SetShown(!city.mbIsPlayerCity);
     pUI->Refresh();
     FreeWStr(titleText);
 }
