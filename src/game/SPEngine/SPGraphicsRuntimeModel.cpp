@@ -184,7 +184,8 @@ void __cdecl AllocB0(int self, int zero, int size);    // 0x011e073e
 
 // ---- items of slice s00774f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void sort_range(void* first, void* last, void* compare) throw(...);  // 0x007749e0
-extern "C" void* LessPage;   // 0x0076f540
+struct Key29_s0076;
+bool __cdecl LessPage_s0076(const Key29_s0076&, const Key29_s0076&);   // 0x0076f540
 extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071ddc0
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
@@ -201,21 +202,17 @@ struct Elem20 {
 struct Vec20 {
     __forceinline void push_back(const Elem20& value) { ((Vec<RecordEntry>*)this)->push_back(*(const RecordEntry*)&value); }   // 0x0041f7d0
 };
-struct FixVec14 {
-    int* mpBegin;     // +0x00
-    int* mpEnd;       // +0x04
-    int* mpCapacity;  // +0x08
-    int* mpAlloc;     // +0x0c
-    int* mpFixed;     // +0x10
-    int mAux14;       // +0x14
-    int mInline[0x140 / 4];   // +0x18 .. +0x158 inline storage (16 x 0x14 elements)
-    __forceinline void init_range(void* first, void* last);   // @ 0x00774f10
-    ~FixVec14() {
-        if (mpBegin != 0 && mpBegin != mpFixed)
-            operator delete[](mpBegin);
-    }
-};
+struct Rec8c;
+struct Elt14;
 struct CellVec;
+template <class T>
+struct ModelRange {
+    T* mpBegin;
+    T* mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    T* begin() const { return mpBegin; }
+    T* end() const { return mpEnd; }
+};
 struct RuntimeModelBuilder {
     int m0;                  // +0x00
     int m4;                  // +0x04
@@ -224,13 +221,11 @@ struct RuntimeModelBuilder {
     int m_10;                // +0x10
     int m_pRecA;             // +0x14  (0x8c-byte record array)
     int m_pRecB;             // +0x18
-    int m_pMeshBegin;        // +0x1c  (0x8c-byte mesh records)
-    int m_pMeshEnd;          // +0x20
+    ModelRange<Rec8c> mMeshes;
     int m_24;                // +0x24
     int m_28;                // +0x28
     int m_2c;                // +0x2c
-    int m_pFixBegin;         // +0x30  (0x14-byte fixed elements)
-    int m_pFixEnd;           // +0x34
+    ModelRange<Elt14> mFixed;
     void BuildCellArray(void** out);   // @ 0x00775230
 };
 struct CellArray {
@@ -923,7 +918,7 @@ struct Vec14FixedBase {
     Elt14* mpFixed;             // +0x10
     int mUnk14;                 // +0x14
     Vec14FixedBase(Elt14* fixedBuf) : mpFixed(fixedBuf) {}
-    ~Vec14FixedBase();
+    ~Vec14FixedBase() { if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin); }
     Elt14* Alloc14Range(unsigned n, const Elt14* first, const Elt14* last);   // 0x00774980
 };
 
@@ -944,50 +939,32 @@ __declspec(noinline) Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* las
     DoAssignFromIterator(first, last, tag);
 }
 
-__forceinline void FixVec14::init_range(void* first, void* last)
-{
-    ((Vec14Fixed*)this)->Vec14Fixed::Vec14Fixed((const Elt14*)first, (const Elt14*)last);
-}
-
 // @ 0x00774f80
 bool CompareModelBuilders(RuntimeModelBuilder* a, RuntimeModelBuilder* b)
 {
-    // (m_pMeshEnd - m_pMeshBegin) / 0x8c, signed.
-    int meshA = (int)(((char*)a->m_pMeshEnd - (char*)a->m_pMeshBegin)) / 0x8c;
-    int meshB = (int)(((char*)b->m_pMeshEnd - (char*)b->m_pMeshBegin)) / 0x8c;
-    if (meshA != meshB)
+    if (a->mMeshes.size() != b->mMeshes.size())
+        return false;
+    if (a->mFixed.size() != b->mFixed.size())
         return false;
 
-    int fixA = (int)(((char*)a->m_pFixEnd - (char*)a->m_pFixBegin)) / 0x14;
-    int fixB = (int)(((char*)b->m_pFixEnd - (char*)b->m_pFixBegin)) / 0x14;
-    if (fixA != fixB)
-        return false;
+    Vec14Fixed vecA(a->mFixed.begin(), a->mFixed.end());
+    Vec14Fixed vecB(b->mFixed.begin(), b->mFixed.end());
+    sort_range(vecA.mpBegin, vecA.mpEnd, &LessPage_s0076);
+    sort_range(vecB.mpBegin, vecB.mpEnd, &LessPage_s0076);
 
-    FixVec14 vecA, vecB;
-    vecA.init_range((void*)a->m_pFixBegin, (void*)a->m_pFixEnd);
-    vecB.init_range((void*)b->m_pFixBegin, (void*)b->m_pFixEnd);
-
-    sort_range(vecA.mpBegin, vecA.mpEnd, &LessPage);
-    sort_range(vecB.mpBegin, vecB.mpEnd, &LessPage);
-
-    const int n = (int)(((char*)vecA.mpEnd - (char*)vecA.mpBegin)) / 0x14;
-    const int* pa = vecA.mpBegin;
-    const int* pb = vecB.mpBegin;
     int i = 0;
-    if (n > 0) {
-        do {
-            if (pa[0] != pb[0])
-                return false;
-            if (pa[1] != pb[1])
-                return false;
-            if (pa[2] != pb[2])
-                return false;
-            if (pa[3] != pb[3])
-                return false;
-            ++i;
-            pa += 5;
-            pb += 5;
-        } while (i < n);
+    const int n = vecA.mpEnd - vecA.mpBegin;
+    for (; i < n; ++i) {
+        const Elt14& lhs = vecA.mpBegin[i];
+        const Elt14& rhs = vecB.mpBegin[i];
+        if (lhs.m[0] != rhs.m[0])
+            return false;
+        if (lhs.m[1] != rhs.m[1])
+            return false;
+        if (lhs.m[2] != rhs.m[2])
+            return false;
+        if (lhs.m[3] != rhs.m[3])
+            return false;
     }
     return true;
 }

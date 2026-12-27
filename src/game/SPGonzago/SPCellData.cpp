@@ -545,69 +545,55 @@ NOINLINE void FUN_00e4d1d0(float* in, float* out)
     box[7] = src[1];
 }
 
+struct QuadrantBox {
+    LayerVec3 low, high;
+
+    QuadrantBox() {
+        const float limit = 3.402823466e38f;
+        low = MakeVec3(limit, limit, limit);
+        high = MakeVec3(-limit, -limit, -limit);
+    }
+
+    bool Intersects(const QuadrantBox& other) const {
+        return other.low.x <= high.x && low.x <= other.high.x &&
+               other.low.y <= high.y && low.y <= other.high.y &&
+               other.low.z <= high.z && low.z <= other.high.z;
+    }
+};
+
+struct LayerNode {
+    LayerNode* parent;
+    LayerNode* children[4];
+    QuadrantBox bounds;
+};
+
+struct QuadrantBoxProvider {
+    struct Methods {
+        void* reserved[24];
+        const QuadrantBox& (__thiscall* GetBounds)(QuadrantBoxProvider*, void*);
+    };
+    const Methods* methods;
+};
+
 // @ 0x00e4d2b0
-void FUN_00e4d2b0(int** cursor, int* parent, void* geo, void* factory, float* box, int depth)
+void BuildLayerTree(LayerNode** cursor, LayerNode* parent, void* geo, QuadrantBoxProvider* factory, float* box, int depth)
 {
-    float local[24];
-    // Four AABBs in (minX,minY,minZ,maxX,maxY,maxZ) order; the first pass starts
-    // inverted so FUN_00e4d1d0's transform accumulates the source bounds.
-    local[3]  = -3.402823466e38f;
-    local[4]  = -3.402823466e38f;
-    local[5]  = -3.402823466e38f;
-    local[9]  = -3.402823466e38f;
-    local[10] = -3.402823466e38f;
-    local[11] = -3.402823466e38f;
-    local[15] = -3.402823466e38f;
-    local[16] = -3.402823466e38f;
-    local[17] = -3.402823466e38f;
-    local[21] = -3.402823466e38f;
-    local[22] = -3.402823466e38f;
-    local[23] = -3.402823466e38f;
-    local[0]  = 3.402823466e38f;
-    local[1]  = 3.402823466e38f;
-    local[2]  = 3.402823466e38f;
-    local[6]  = 3.402823466e38f;
-    local[7]  = 3.402823466e38f;
-    local[8]  = 3.402823466e38f;
-    local[12] = 3.402823466e38f;
-    local[13] = 3.402823466e38f;
-    local[14] = 3.402823466e38f;
-    local[18] = 3.402823466e38f;
-    local[19] = 3.402823466e38f;
-    local[20] = 3.402823466e38f;
-    FUN_00e4d1d0(box, local);
-    float* p = local + 1;      // p[-1] is the first component of each 6-float AABB
-    int n = 4;
-    int* out = parent;
-    do {
-        ++out;
-        if (geo == 0) {
-        emit:
-            if (depth == 3) { *out = 0; goto next; }
-            {
-                int* node = *cursor;
-                *cursor = (int*)((char*)node + 0x2c);
-                *out = (int)node;
-                *(int**)node = parent;
-                node[8] = *(int*)(p + 2);
-                node[9] = *(int*)(p + 3);
-                node[10] = *(int*)(p + 4);
-                node[5] = *(int*)(p - 1);
-                node[6] = *(int*)p;
-                node[7] = *(int*)(p + 1);
-                FUN_00e4d2b0(cursor, node, geo, factory, p - 1, depth + 1);
-            }
+    // Children are allocated in traversal order from the caller's node pool.
+    QuadrantBox quadrants[4];
+    FUN_00e4d1d0(box, &quadrants[0].low.x);
+    for (int i = 0; i < 4; ++i) {
+        QuadrantBox& bounds = quadrants[i];
+        if ((!geo || bounds.Intersects(factory->methods->GetBounds(factory, geo))) && depth != 3) {
+            LayerNode* node = (*cursor)++;
+            parent->children[i] = node;
+            node->parent = parent;
+            node->bounds.high = bounds.high;
+            node->bounds.low = bounds.low;
+            BuildLayerTree(cursor, node, geo, factory, &bounds.low.x, depth + 1);
         } else {
-            float* b = (float*)(*(void*(__thiscall**)(void*, void*))((char*)Vt(factory) + 0x60))(factory, geo);
-            if (b[0] <= p[2] && p[-1] <= b[3] && b[1] <= p[3] &&
-                *p <= b[4] && b[2] <= p[4] && p[1] <= b[5])
-                goto emit;
-            *out = 0;
+            parent->children[i] = 0;
         }
-    next:
-        p += 6;
-        --n;
-    } while (n != 0);
+    }
 }
 
 // @ 0x00e4d550
@@ -628,9 +614,9 @@ unsigned FUN_00e4d550(void* self, void* geo, void* factory)
     *(float*)((char*)self + 0x1c) = 0.0f;      // param_1[7]
     *(int*)self = 0;
 
-    int* cursor = (int*)((char*)self + 0xb * 4);
-    FUN_00e4d2b0(&cursor, (int*)self, geo, factory, box, 0);
-    return (unsigned)((char*)cursor - (char*)self) / 0x2c;
+    LayerNode* cursor = static_cast<LayerNode*>(self) + 1;
+    BuildLayerTree(&cursor, static_cast<LayerNode*>(self), geo, static_cast<QuadrantBoxProvider*>(factory), box, 0);
+    return (unsigned)((char*)cursor - (char*)self) / sizeof(LayerNode);
 }
 
 struct LayerPoint_00e4d600 : LayerVec3 {
@@ -638,28 +624,22 @@ struct LayerPoint_00e4d600 : LayerVec3 {
 };
 static inline LayerPoint_00e4d600 AddPoints(const LayerVec3& a, const LayerVec3& b) { return LayerPoint_00e4d600(a.x + b.x, a.y + b.y, a.z + b.z); }
 static inline LayerPoint_00e4d600 ScalePoint(const LayerVec3& v, float scale) { return LayerPoint_00e4d600(v.x * scale, v.y * scale, v.z * scale); }
-struct LayerNode_00e4d600 {
-    LayerNode_00e4d600* mParent;
-    LayerNode_00e4d600* mChildren[4];
-    LayerVec3 mMin;
-    LayerVec3 mMax;
-};
 
 // @ 0x00e4d600
 // Writes the centre of every quadtree cell at level depth to *cursor.
 void FUN_00e4d600(int* tree, float** cursor, int depth, int level)
 {
-    const LayerNode_00e4d600* node = (const LayerNode_00e4d600*)tree;
+    const LayerNode* node = (const LayerNode*)tree;
     LayerVec3** out = (LayerVec3**)cursor;
     if (depth == level) {
-        const LayerVec3& boxMin = node->mMin;
-        const LayerVec3& boxMax = node->mMax;
+        const LayerVec3& boxMin = node->bounds.low;
+        const LayerVec3& boxMax = node->bounds.high;
         *(*out)++ = ScalePoint(AddPoints(boxMin, boxMax), 0.5f);
         return;
     }
     for (int i = 0; i < 4; ++i) {
-        if (node->mChildren[i])
-            FUN_00e4d600((int*)node->mChildren[i], cursor, depth, level + 1);
+        if (node->children[i])
+            FUN_00e4d600((int*)node->children[i], cursor, depth, level + 1);
     }
 }
 
