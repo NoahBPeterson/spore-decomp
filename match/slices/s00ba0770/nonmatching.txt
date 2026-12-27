@@ -1,1 +1,0 @@
-00ba1280 629 complete (star-record re-index: stack SimObj hash map filled from NounManager game-data vector, per-key sort/link/refcount pass, map teardown); size 758 vs 774, diff 629; EQUIV UNSUPPORTED 0/400 valid (fault(read)=400); NounManager singleton at 0xb3d300 returns image .data value 0x1d, so the original faults on every default input
