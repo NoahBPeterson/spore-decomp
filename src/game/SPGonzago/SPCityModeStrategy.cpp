@@ -1,3 +1,4 @@
+#include "sse_helpers.h"
 // src/game/SPGonzago/SPCityModeStrategy.cpp -- migrated from slice(s) s00cf7dc0, s00cfe160, s00cfd3a0, s00cfab90, s00cf9ba0, s00cf8d70, s00cf6df0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCityModeStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -2183,69 +2184,6 @@ void Simulator::cCivModeStrategy::UpdateCivDistances()
         ((CityThing*)list->mpBegin[i])->UpdateDistances();
 }
 
-// @ 0x00cf8920
-void __stdcall FUN_00cf8920(float* p)
-{
-    cSimMode200* s = DAT_0167a60c;
-    if (!s) {
-        s = (cSimMode200*)operator new(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-        s = s ? s->ctor() : 0;
-        DAT_0167a60c = s;
-    }
-    int n = (int)((char*)s->mpEnd_0x18 - (char*)s->mpBegin_0x14) / 0x64;
-
-    int scale = 100;
-    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) scale = 100;
-    else if (t == 1) scale = 150;
-    else if (t == 2) scale = 200;
-
-    int repeat = 4;
-    do {
-        int bestIndex = -1;
-        int bestScore = 0;
-        if (n > 1) {
-            for (int i = 1; i < n; ++i) {
-                SimElem* e = DAT_0167a60c->mpBegin_0x14 + i;
-                if (e->mbFlag_25 == 0)
-                    continue;
-                int f20 = e->miField_20;
-                int countXX = 0, countX = 0, countY = 0;
-                for (int j = 0; j < n; ++j) {
-                    if (j == i)
-                        continue;
-                    SimElem* e2 = DAT_0167a60c->mpBegin_0x14 + j;
-                    if (e2->miField_20 != f20)
-                        continue;
-                    if (e2->mbFlag_25 != 0) {
-                        ++countXX;
-                    } else {
-                        ++countX;
-                        if (e2->mbFlag_24 != 0)
-                            ++countY;
-                    }
-                }
-                int score = ((countY * scale / 100 + countXX + 1) * 10000) / (countX + 1);
-                if (countX == 0)
-                    score *= 10;
-                PosObj* po = (PosObj*)FUN_00b993c0(e->mpObj_0);
-                float* pos = po->mPos_0x34.GetPos();
-                float dx = pos[0] - p[0];
-                float dy = pos[1] - p[1];
-                float dz = pos[2] - p[2];
-                float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                score += (int)dist + (int)((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(100);
-                if (score > bestScore) {
-                    bestIndex = i;
-                    bestScore = score;
-                }
-            }
-        }
-        if (bestIndex != -1)
-            DAT_0167a60c->mpBegin_0x14[bestIndex].mbFlag_25 = 0;
-    } while (--repeat);
-}
-
 inline cSimMode200* SimMode200_00cf8ba0()
 {
     if (!DAT_0167a60c) {
@@ -2253,6 +2191,65 @@ inline cSimMode200* SimMode200_00cf8ba0()
         DAT_0167a60c = s ? s->ctor() : 0;
     }
     return DAT_0167a60c;
+}
+
+// @ 0x00cf8920
+void __stdcall FUN_00cf8920(float* p)
+{
+    cSimMode200* s = SimMode200_00cf8ba0();
+    int n = (int)(s->mpEnd_0x18 - s->mpBegin_0x14);
+
+    int scale = 100;
+    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
+    switch (t) {
+    case 0: scale = 100; break;
+    case 1: scale = 150; break;
+    case 2: scale = 200; break;
+    }
+
+    int repeat = 4;
+    do {
+        int bestIndex = -1;
+        int bestScore = 0;
+        for (int i = 1; i < n; ++i) {
+            SimElem* e = SimMode200_00cf8ba0()->mpBegin_0x14 + i;
+            if (e->mbFlag_25 == 0)
+                continue;
+            int f20 = e->miField_20;
+            int countXX = 0, countX = 0, countY = 0;
+            for (int j = 0; j < n; ++j) {
+                if (i == j)
+                    continue;
+                SimElem* e2 = SimMode200_00cf8ba0()->mpBegin_0x14 + j;
+                if (e2->miField_20 != f20)
+                    continue;
+                if (e2->mbFlag_25 != 0) {
+                    ++countXX;
+                } else {
+                    ++countX;
+                    if (e2->mbFlag_24 != 0)
+                        ++countY;
+                }
+            }
+            int score = ((countY * scale / 100 + countXX + 1) * 10000) / (countX + 1);
+            if (countX == 0)
+                score *= 10;
+            PosObj* po = (PosObj*)FUN_00b993c0(e->mpObj_0);
+            float* pos = po->mPos_0x34.GetPos();
+            float dx = pos[0] - p[0];
+            float dy = pos[1] - p[1];
+            float dz = pos[2] - p[2];
+            float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+            int distance = SseTruncToInt(dist);
+            score += distance + (int)((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(100);
+            if (score > bestScore) {
+                bestIndex = i;
+                bestScore = score;
+            }
+        }
+        if (bestIndex != -1)
+            SimMode200_00cf8ba0()->mpBegin_0x14[bestIndex].mbFlag_25 = 0;
+    } while (--repeat);
 }
 
 // @ 0x00cf8ba0

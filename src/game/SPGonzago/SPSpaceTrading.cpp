@@ -49,6 +49,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/cPropertyList.h"
+#include "EA/AutoRefCount.h"
 #include <xmmintrin.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cGameData.h"
@@ -506,15 +507,6 @@ typedef int (*ItemPtrCompare)(cSpaceInventoryItem*, cSpaceInventoryItem*);
 extern float g_13f4fd0;           // 0x013f4fd0
 
 __forceinline void GetPropertyAsText(PropertyList* pList, uint32_t id, void* pOut) { SP::GetPropertyAsText((const SP::cPropertyList*)pList, id, (SP::cString*)pOut); }             // 0x006a1360
-class cString_s0103_b3e0 {
-public:
-    uint32_t mTableId;                                                       // +0x00
-    void* mpText;                                                            // +0x04
-    cString_s0103_b3e0();                                                               // 0x006b5060
-    ~cString_s0103_b3e0();                                                              // 0x006b5240
-    const uint16_t* GetText();                                               // 0x006b55c0
-};
-
 template <class T> struct vector_s0103_b3e0 {
     T* mpBegin;                                                              // +0x00
     T* mpEnd;                                                                // +0x04
@@ -741,16 +733,15 @@ struct Entry24 {
     uint32_t w0, w1, w2, w3;                                                 // +0x00..+0x0c
     EntryTail tail;                                                          // +0x10
 };
-static uint32_t TradeItemRank(uint32_t id)
+static __forceinline void TradeItemRank(uint32_t& id)
 {
     switch (id) {
-        case 0xb978c47a: return 1;
-        case 0x82af541:  return 0;
-        case 0x4edcc2bf: return 4;
-        case 0x7ecbe6f5: return 3;
-        case 0xc045a9a3: return 4;
-        case 0xeb1a8062: return 2;
-        default:         return id;
+        case 0xb978c47a: id = 1; break;
+        case 0x82af541:  id = 0; break;
+        case 0x4edcc2bf: id = 4; break;
+        case 0x7ecbe6f5: id = 3; break;
+        case 0xc045a9a3: id = 4; break;
+        case 0xeb1a8062: id = 2; break;
     }
 }
 struct ObjV20 {
@@ -3485,53 +3476,40 @@ bool SP::cSPSpaceTrading_s0103_b3e0::FUN_0103bef0(ResourceKey_s0103_b3e0 key)
 // @ 0x0103bf70
 int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b)
 {
-    cSPSpaceTrading_s0103_b3e0* t1 = (cSPSpaceTrading_s0103_b3e0*)FUN_00b3d3d0(1, 1, a, 0);
-    int ra = t1->ModifyTrade(true, true, a, false);
-    cSPSpaceTrading_s0103_b3e0* t2 = (cSPSpaceTrading_s0103_b3e0*)FUN_00b3d3d0(1, 1, b, 0);
-    int rb = t2->ModifyTrade(true, true, b, false);
+    int ra = ((cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(true, true, a, false);
+    int rb = ((cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(true, true, b, false);
     if ((ra == 4 || rb == 4) && ra != rb)
         return ra < rb;
     if (a->mItemType != 4 || b->mItemType != 4)
-        return a->mItemType < b->mItemType;
+        return (int)a->mItemType < (int)b->mItemType;
 
-    PropertyList* pa = a->mpPropList;
-    if (pa != 0)
-        pa->_v0();
-    PropertyList* pb = b->mpPropList;
-    if (pb != 0)
-        pb->_v0();
+    EA::AutoRefCount<SP::cPropertyList> pa((SP::cPropertyList*)a->mpPropList);
+    EA::AutoRefCount<SP::cPropertyList> pb((SP::cPropertyList*)b->mpPropList);
 
     uint32_t ka = 0, kb = 0;
-    GetPropertyAsKeyInstance(pa, 0x34f1a4f, &ka);
-    GetPropertyAsKeyInstance(pb, 0x34f1a4f, &kb);
-    ka = TradeItemRank(ka);
-    kb = TradeItemRank(kb);
-    bool less = ka < kb;
+    SP::GetPropertyAsKeyInstance(pa.get(), 0x34f1a4f, &ka);
+    SP::GetPropertyAsKeyInstance(pb.get(), 0x34f1a4f, &kb);
+    TradeItemRank(ka);
+    TradeItemRank(kb);
     if (ka == kb) {
         if (ka == 4) {
-            GetPropertyAsKeyInstance(pa, 0x6009608, &ka);
-            GetPropertyAsKeyInstance(pb, 0x6009608, &kb);
+            SP::GetPropertyAsKeyInstance(pa.get(), 0x6009608, &ka);
+            SP::GetPropertyAsKeyInstance(pb.get(), 0x6009608, &kb);
         }
-        less = ka < kb;
         if (ka == kb) {
-            cString_s0103_b3e0 sa;
-            cString_s0103_b3e0 sb;
-            GetPropertyAsText(pa, 0x3068d95d, &sa);
-            GetPropertyAsText(pb, 0x3068d95d, &sb);
-            ka = sa.GetText()[0];
-            kb = sb.GetText()[0];
+            SP::cString sa;
+            SP::cString sb;
+            SP::GetPropertyAsText(pa.get(), 0x3068d95d, &sa);
+            SP::GetPropertyAsText(pb.get(), 0x3068d95d, &sb);
+            ka = sa.c_str()[0];
+            kb = sb.c_str()[0];
             if (ka == kb) {
-                GetPropertyAsKeyInstance(pa, 0x34f1a4a, &ka);
-                GetPropertyAsKeyInstance(pb, 0x34f1a4a, &kb);
+                SP::GetPropertyAsKeyInstance(pa.get(), 0x34f1a4a, &ka);
+                SP::GetPropertyAsKeyInstance(pb.get(), 0x34f1a4a, &kb);
             }
-            less = ka < kb;
         }
     }
-    if (pb != 0)
-        pb->Release();
-    if (pa != 0)
-        pa->Release();
-    return less;
+    return ka < kb;
 }
 
 // @ 0x0103c1f0
