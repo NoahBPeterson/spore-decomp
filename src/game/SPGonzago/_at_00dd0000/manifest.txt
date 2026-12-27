@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00dd0000.cpp  ?DoInsertKey4@?$SPVec4@PAUBoid_s00dd_be40@@@@QAEXPAPAUBoid_s00dd_be40@@ABQAU2@@Z  00b96600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?GetCityBannerId@cMilitaryAttackCityOrder@@QAEIXZ  00dd0550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?QueryInterface@cMilitaryAttackCityOrder@@QAEPAXI@Z  00dd0590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?IsInSimulatorContext@cMilitaryAttackCityOrder@@QAE_NXZ  00dd05e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

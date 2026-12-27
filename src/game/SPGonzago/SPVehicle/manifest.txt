@@ -16,6 +16,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?SetDrone@cVehicle@@QAEX_N@Z  00c9ec80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SetJustEyeCandy@cVehicle@@QAEX_N@Z  00c9ecb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SetValue@cLoco@@QAEXMH@Z  00c9ece0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?GetToolKind@port_00c9ed80@@YAHH@Z  00c9ed80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SetTimer@cVehicle@@QAEXH@Z  00c9ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?ConsumeTimer@cVehicle@@QAEXXZ  00c9ee50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?PlaySomething@cVehicle@@QAEXXZ  00c9eea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

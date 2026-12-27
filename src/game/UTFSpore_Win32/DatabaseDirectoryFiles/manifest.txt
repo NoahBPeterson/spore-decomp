@@ -4,6 +4,7 @@
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ??0BackgroundRecordLoad@@QAE@PAXPBVKey@ResourceMan@EA@@@Z  008d60d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?Destroy@BackgroundRecordLoad@@QAEPAXI@Z  008d6140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?GetRecordListAccessFlags@@YGIPAUDDFRecordListData@ResourceMan@EA@@@Z  008d61a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?SetListed@ObjectOwner@port_008d68c0@@QAE_NPAUObject@2@_N@Z  008d68c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?Erase@RBTree@ResourceMan@EA@@QAE?AURBNodeIter@23@U423@@Z  008d6d20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?DoInsertValueImpl@RBTree@ResourceMan@EA@@QAE?AURBNodeIter@23@PAURBNode@23@PBX_N@Z  008d6e20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?EraseIterator@RBTree@ResourceMan@EA@@QAE?AURBNodeIter@23@U423@@Z  008d7200  /O2 /MD /Gy /TP /GS- /Isrc/game/include

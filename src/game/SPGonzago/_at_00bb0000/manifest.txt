@@ -34,6 +34,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridCount@n00bbaa80@@YAHPAI@Z  00bbb110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftDownEq1@n00bbaa80@@YAXPAIHHD@Z  00bbb600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftUpEq0@n00bbaa80@@YAXPAIHHD@Z  00bbb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridResolveEq1@n00bbaa80@@YAXPAIHHD@Z  00bbb820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridFreePass@@YAXPBHHHD@Z  00bbbc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridCreatePass@@YAXPBHHHD@Z  00bbbcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  _FUN_00bbc210  00bbc210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

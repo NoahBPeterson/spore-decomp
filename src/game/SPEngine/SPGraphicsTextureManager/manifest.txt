@@ -8,6 +8,7 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RegisterGameTexture@TextureManagerImpl@@QAEXHH@Z  007a9540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?SetTextureModifiedFlag@@YGXHD@Z  007a95b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@TextureManagerImpl@@QAEXHH@Z  007a95e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?DequeCopyForward@@YA?AUDequeIterator@@U1@00@Z  007a9680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?UnregisterArena@TextureManagerImpl@@QAEXPAX@Z  007aaf90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ClearEntries@cLoadQueue@@QAEXXZ  007ab090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@TextureManagerImpl@@QAE_NUTextureKey@@@Z  007ab6c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
