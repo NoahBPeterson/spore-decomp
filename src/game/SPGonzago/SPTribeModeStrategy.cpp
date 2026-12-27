@@ -188,7 +188,8 @@ struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned 
 struct Vec3_s00b82470;
 struct cPlanetModel_s00b82470 { int ClassifyPoint(const Vec3_s00b82470*); };   // SPGonzago/SPPlanetModel.cpp
 struct cTimeOfDay { void FUN_00bc2f70(int, void*); };      // SPGonzago/_at_00bc0000.cpp
-class cAgentOrderManager { public: void DeactivateSlot(int); unsigned int FindSlot(int, int, int, int); };   // SPGonzago/_at_00bc0000.cpp
+struct cAgentOrder;
+class cAgentOrderManager { public: cAgentOrder* FirstPending(); void DeactivateSlot(int); unsigned int FindSlot(int, int, int, int); };   // SPGonzago/_at_00bc0000.cpp
 struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };        // SPGonzago/SmallFunctions.cpp
 struct cPlanet_s00c8_30f0 { void FUN_00c71560(unsigned int); };   // SPGonzago/SPPlanet.cpp
 struct Planet_s00cf_4660 { bool Known(unsigned int*); };   // SPGonzago/SPPlanet.cpp
@@ -360,7 +361,7 @@ using EA::UTFWin::IWinProc;
 extern "C" void* SP_GetGameTerrainCursor() throw(...);
 struct cGameData; struct Vector3_s00cc_efb0; int GetTribeCursorID(cGameData*, const Vector3_s00cc_efb0*);           // 0x00ccefb0  GetTribeCursorID
 void*  FUN_00bca2c0();                         // 0x00bca2c0  cAgentOrderManager::FirstPending
-void*  FUN_006bb5e0();                         // 0x006bb5e0
+extern "C" void* DefaultVector3() throw(...);     // 0x006bb5e0
 namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }
 void*  FUN_00b88590(void*, void*);                          // 0x00b88590 (thiscall)
 void*  FUN_00c275b0(void*, int, void*, void*);              // 0x00c275b0 (thiscall)
@@ -4843,14 +4844,45 @@ unsigned char __stdcall FUN_00cd0260(void* arg)
     }
 }
 
+struct SelectedObjects_s00cd_02d0 {               // eastl::vector<AutoRefCount<cSpatialObject> >
+    void** mpBegin; void** mpEnd; void** mpCap;
+    int    mAllocator[2];
+    SelectedObjects_s00cd_02d0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~SelectedObjects_s00cd_02d0() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+static __forceinline int CellOf(void* planet, const void* position)
+{
+    return (int)((void*(__thiscall*)(void*, const void*)) FUN_00b88590)(planet, position);
+}
+static __forceinline void PlayEffect(uint32_t id, void* position)
+{
+    void* views = SP::GameViewManager();
+    ((void(__thiscall*)(void*, uint32_t, void*)) (*(void***)views)[0x6c / 4])(views, id, position);
+}
+struct VariantVec3_s00cd_02d0 {
+    void* mpValue; int pad[3]; unsigned short mFlags; unsigned short mType;
+};
+static __forceinline const Vector3* AsVector3(const void* variant)
+{
+    const VariantVec3_s00cd_02d0* v = (const VariantVec3_s00cd_02d0*)variant;
+    if (v->mType == 0x31 || v->mType == 0x10)
+        return (const Vector3*)((v->mFlags & 0x30) ? v->mpValue : (v->mType ? v : 0));
+    return (const Vector3*)DefaultVector3();
+}
+static __forceinline float DistanceSquared(const Vector3& a, const Vector3& b)
+{
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
 // @ 0x00cd02d0
 void CInput::F_cd02d0(void* posf)
 {
-    float* pos = (float*)posf;
+    const Vector3* target = (const Vector3*)posf;
     void* auth = EA::Audio::GetSystemAT();
-    uint32_t uSound = 0;
-    if (auth != 0)
-        uSound = (uint32_t)((void*(__thiscall*)(void*)) (*(void***)auth)[0x20 / 4])(auth);
+    uint32_t uSound = auth ? ((uint32_t(__thiscall*)(void*)) (*(void***)auth)[0x20 / 4])(auth) : 0;
 
     void* au = EA::Audio::GetSystemAT();
     if (au != 0) {
@@ -4860,76 +4892,39 @@ void CInput::F_cd02d0(void* posf)
         ((void(__thiscall*)(void*)) (*(void***)au)[0x58 / 4])(au);
     }
 
-    void* planet   = SP::PlanetModel();
-    void* someObj  = (void*)((cPlanetModel_s00b82470*)planet)->ClassifyPoint((const Vec3_s00b82470*)posf);
-    void* someObj2 = ((void*(__thiscall*)(void*, void*)) FUN_00b88590)(planet, posf);
-    void* tribe    = SP::NounManager()->GetPlayerTribe();
-    void* inner0   = (char*)tribe + 0x120;
-    void* id       = ((void*(__thiscall*)(void*)) (*(void***)inner0)[0x2c / 4])(inner0);
-    void* plr      = ((void*(__thiscall*)(void*, void*)) FUN_00b88590)(planet, id);
+    void* planet = SP::PlanetModel();
+    int terrainType = (int)((cPlanetModel_s00b82470*)planet)->ClassifyPoint((const Vec3_s00b82470*)posf);
+    int targetCell = CellOf(planet, posf);
+    int tribeCell = CellOf(planet, &((SP::cSpatialObject*)((char*)SP::NounManager()->GetPlayerTribe() + 0x120))->GetPosition());
 
-    if (someObj == 0) {
-        if (GetTribeCursorID(0, (const Vector3_s00cc_efb0*)posf) != 7) {
-            HeapVec vec;
-            vec.mpBegin = 0;
-            vec.mpEnd = 0;
-            vec.mpCap = 0;
-            void* tc = SP_GetGameTerrainCursor();
-            ((void(__thiscall*)(void*, void*)) (*(void***)tc)[0x5c / 4])(tc, &vec);
+    if (terrainType == 0 && GetTribeCursorID(0, (const Vector3_s00cc_efb0*)posf) != 7) {
+        SelectedObjects_s00cd_02d0 selected;
+        void* cursor = SP_GetGameTerrainCursor();
+        ((void(__thiscall*)(void*, void*)) (*(void***)cursor)[0x5c / 4])(cursor, &selected);
 
-            char first = 1;
-            for (void** it = vec.mpBegin; it != vec.mpEnd; ++it) {
-                void* citizen = 0;
-                if (*it != 0)
-                    citizen = ((void*(__thiscall*)(void*, uint32_t)) (*(void***)*it)[0xb8 / 4])(*it, 0x4f176642);
-
-                void* inner = (char*)citizen + 0xc0;
-                void* cid = ((void*(__thiscall*)(void*)) (*(void***)inner)[0x2c / 4])(inner);
-                void* cobj = ((void*(__thiscall*)(void*, void*)) FUN_00b88590)(planet, cid);
-
-                if (someObj == cobj
-                 || *((char*)cobj + *(int*)((char*)planet + 100)) == 0
-                 || someObj == someObj2) {
-                    if (first) {
-                        first = 0;
-                        void* m = SP::GameViewManager();
-                        ((void(__thiscall*)(void*, uint32_t, void*)) (*(void***)m)[0x6c / 4])(m, 0x1d110a0, posf);
-                    }
-                    void* ord = FUN_00bca2c0();
-                    if (ord == 0 || *(int*)ord != 4 || *(short*)((char*)ord + 0x4b) != 0x31) {
-                        void* ord2 = ((void*(__thiscall*)(void*, int, void*, void*)) FUN_00c275b0)(citizen, 4, 0, 0);
-                        ((VariantLocal*)((char*)ord2 + 0x39))->SetVec31(posf);
-                    } else {
-                        float* pf;
-                        short s = *(short*)((char*)ord + 0x4b);
-                        if (s == 0x31 || s == 0x10) {
-                            if ((*(unsigned char*)((char*)ord + 0x49) & 0x30) == 0)
-                                pf = (float*)((char*)ord + 0x39);
-                            else
-                                pf = *(float**)((char*)ord + 0x39);
-                        } else {
-                            pf = (float*)FUN_006bb5e0();
-                        }
-                        float dx = pf[0] - pos[0];
-                        float dy = pf[1] - pos[1];
-                        float dz = pf[2] - pos[2];
-                        if (dx*dx + dy*dy + dz*dz > 1.0f) {
-                            void* ord2 = ((void*(__thiscall*)(void*, int, void*, void*)) FUN_00c275b0)(citizen, 4, 0, 0);
-                            ((VariantLocal*)((char*)ord2 + 0x39))->SetVec31(posf);
-                        }
-                    }
-                    ((void(__thiscall*)(void*, int)) (*(void***)citizen)[0xf0 / 4])(citizen, 4);
-                } else {
-                    void* m = SP::GameViewManager();
-                    ((void(__thiscall*)(void*, uint32_t, void*)) (*(void***)m)[0x6c / 4])(m, 0xb062b167, posf);
+        bool first = true;
+        for (void** it = selected.mpBegin; it != selected.mpEnd; ++it) {
+            char* citizen = (char*)(*it ? ((void*(__thiscall*)(void*, uint32_t)) (*(void***)*it)[0xb8 / 4])(*it, 0x4f176642) : 0);
+            int cell = CellOf(planet, &((SP::cSpatialObject*)(citizen + 0xc0))->GetPosition());
+            if (targetCell == cell || (*(char**)((char*)planet + 0x64))[cell] == 0 || targetCell == tribeCell) {
+                if (first) {
+                    first = false;
+                    PlayEffect(0x1d110a0, posf);
                 }
+                char* order = (char*)((cAgentOrderManager*)*(void**)(citizen + 0xb4c))->FirstPending();
+                if (!order || *(int*)order != 4 || *(short*)(order + 0x4b) != 0x31
+                    || DistanceSquared(*AsVector3(order + 0x39), *target) > 1.0f) {
+                    char* newOrder = (char*)((void*(__thiscall*)(void*, int, void*, void*)) FUN_00c275b0)(citizen, 4, 0, 0);
+                    ((VariantLocal*)(newOrder + 0x39))->SetVec31(posf);
+                }
+                ((void(__thiscall*)(void*, int)) (*(void***)citizen)[0xf0 / 4])(citizen, 4);
+            } else {
+                PlayEffect(0xb062b167, posf);
             }
-            ((ObjVec_s00ad_92d0*)&vec)->Destroy();
-            return;
         }
+    } else {
+        PlayEffect(0xb062b167, posf);
     }
-    void* m = SP::GameViewManager();
-    ((void(__thiscall*)(void*, uint32_t, void*)) (*(void***)m)[0x6c / 4])(m, 0xb062b167, posf);
 }
 
 // ---- moved from slice s00ccfc20 (PtrVec::insert)

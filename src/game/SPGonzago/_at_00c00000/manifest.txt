@@ -62,3 +62,5 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02c90@CreatureBase_s00c02600@@QAEXXZ  00c02c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?UpdateHunger_00c02cb0@CreatureBase_s00c02600@@QAEXM@Z  00c02cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02e90@CreatureBase_s00c02600@@QAE_NXZ  00c02e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c035f0@@YAXPAX@Z  00c035f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?func5a8h@CB@@QAEXH@Z  00c05a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

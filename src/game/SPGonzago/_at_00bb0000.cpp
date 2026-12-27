@@ -1796,65 +1796,73 @@ void SM::FUN_00bb2070() {
 
 // ---------------------------------------------------------------------------
 // Pick a star for the civ's abduct target and flag it.
+// The stars a search finds.
+typedef ::EA::AutoRefCount<StarRec> StarRef_s00bb21b0;
+struct StarRefVector_s00bb21b0 {
+    StarRef_s00bb21b0* mpBegin;
+    StarRef_s00bb21b0* mpEnd;
+    StarRef_s00bb21b0* mpCapacity;
+    int mAllocator[2];
+    StarRefVector_s00bb21b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~StarRefVector_s00bb21b0()
+    {
+        for (IRef** it = (IRef**)mpBegin; it < (IRef**)mpEnd; ++it) {
+            if (*it)
+                (*it)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            FUN_00f47380(mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct StarCriteria_s00bb21b0 : Crit {
+    StarCriteria_s00bb21b0(float distance)
+    {
+        m4 = 0x3f;
+        m8 = 0;
+        m0 = 0x1ff0;
+        mC = 0.0f;
+        m10 = distance * 2.0f;
+        m14 = distance;
+        m18 = 2;
+    }
+};
+static inline int* FindStar_s00bb21b0(int* first, int* last, const int& star)
+{
+    while (first != last && *first != star)
+        ++first;
+    return first;
+}
+struct StarList_s00bb21b0 {
+    int mpBegin;
+    int mpEnd;
+    int* begin() const { return (int*)mpBegin; }
+    int* end() const { return (int*)mpEnd; }
+    bool contains(const int& star) const { return FindStar_s00bb21b0(begin(), end(), star) != end(); }
+};
 // @ 0x00bb21b0
 // ---------------------------------------------------------------------------
 char SM::FUN_00bb21b0(void* civ, float f) {
-    Crit crit;
-    PtrVec out;
-    crit.mC = 0.0f;
-    crit.m0 = 0x1ff0;
-    crit.m4 = 0x3f;
-    crit.m8 = 0;
-    crit.m10 = f * g_1470f1c;
-    crit.m14 = f;
-    crit.m18 = 2;
-    out.mpBegin = 0;
-    out.mpEnd = 0;
-    out.mpCap = 0;
-    char ret = 0;
-    void* cities = FUN_005c65e0(civ);
-    ((SM*)FUN_00b3d2a0())->FUN_00bb1080(cities, &crit, &out);
-    int n = (int)(((char*)out.mpEnd - (char*)out.mpBegin) >> 2);
-    for (int i = 0; i < n; i++) {
-        StarRec* item = (StarRec*)((int*)out.mpBegin)[i];
-        if (item->FUN_00bb9ae0() != 1)
-            continue;
-        if (FUN_00c8b450(item->AddRef()))
-            continue;
-        if (item->FUN_00bb9af0(2) != 0 || item->FUN_00bb9af0(1) != 0)
-            continue;
-        int* p = *(int**)((char*)this + 0x118);
-        int* e = *(int**)((char*)this + 0x11c);
-        if (p != e) {
-            while (*p != (int)item) {
-                p++;
-                if (p == e)
-                    break;
+    char found = 0;
+    StarCriteria_s00bb21b0 crit(f);
+    StarRefVector_s00bb21b0 stars;
+    ((::n00bb0ca0::StarGrid*)::SP::StarManager())->FUN_00bb1080((float*)FUN_005c65e0(civ), &crit, (::n00bb0ca0::EAVec*)&stars);
+    const int count = stars.size();
+    for (int i = 0; i < count; i++) {
+        StarRec* const star = ((StarRec**)stars.mpBegin)[i];
+        if (star->FUN_00bb9ae0() == 1 && !FUN_00c8b450(star->AddRef()) && !star->FUN_00bb9af0(2) && !star->FUN_00bb9af0(1)
+            && !((const StarList_s00bb21b0*)&m118)->contains((int)star)) {
+            // both arms ask: retail pushes the star before it tests the record's flag
+            const char isTarget = *(char*)((char*)star + 0xac) ? FUN_00fefe70((int)star) : (FUN_00bae9b0((int)star), FUN_00fefe70((int)star));
+            if (isTarget) {
+                found = 1;
+                star->FUN_00bb9c10(1);
+                star->FUN_00bb9b00(0x20000, 1);
+                break;
             }
-            if (p != e)
-                continue;
-        }
-        if (*(char*)((char*)item + 0xac) == 0)
-            FUN_00bae9b0((int)item);
-        if (FUN_00fefe70((int)item)) {
-            ret = 1;
-            item->FUN_00bb9c10(1);
-            item->FUN_00bb9b00(0x20000, 1);
-            break;
         }
     }
-    {
-        void** p = (void**)out.mpBegin;
-        if (out.mpBegin < out.mpEnd) {
-            do {
-                if (*p) ((IRef*)*p)->Release();
-                p++;
-            } while (p < (void**)out.mpEnd);
-        }
-        if (out.mpBegin && ((int*)out.mpBegin)[-1] != 0)
-            FUN_00f47380(out.mpBegin);
-    }
-    return ret;
+    return found;
 }
 
 // ---------------------------------------------------------------------------

@@ -43,6 +43,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 #include "SP/GameMode.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cSPIdentity.h"
+#include "SP/SPIdentityColors.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -468,11 +469,6 @@ virtual void d4c();
     virtual void SetTheme(uint32_t themeID);                             // +0x50
     virtual void ClearTheme();                                          // +0x54
 };
-class cVarListSerializer {
-public:
-    void ctor(void* owner, void* varList, int id);                       // 0x00692f90
-    bool Read(void* stream);                                             // 0x00693e10
-};
 struct cGonzagoTimer_s00c7_c0c0 {
     void* mpBegin; void* mpEnd; void* mpCap;
     void* mExtra[5];
@@ -573,9 +569,7 @@ static inline cCollectableItems* AllocCollectableItems()
 {
     cCollectableItems* p = (cCollectableItems*)operator new[](
         0x6dac, "Simulator/cCollectableItems", 0, 0, 0, 0);
-    if (p)
-        p = p->ctor();
-    return p;
+    return p ? p->ctor() : 0;
 }
 static inline void AssignAutoRef(cRefObj** slot, cRefObj* p)
 {
@@ -6338,31 +6332,26 @@ extern "C" void __fastcall FUN_00c7c6d0(char* self, int edx_unused, int a4)
 // @ 0x00c7c7c0
 bool cPlayer_s00c7_c0c0::Read(void* stream)
 {
-    int local = 0;
-    StreamReadInt32(stream, &local);
+    int seed;
+    StreamReadInt32(stream, &seed);
 
-    uint32_t ver = ((cStream*)stream)->v3c();
-    if (ver > 0x210010) {
+    if (((cStream*)stream)->v3c() >= 0x210011) {
         uint32_t tmp = 0;
         StreamReadInt32(stream, &tmp);
         g_01687968 = tmp;
     }
 
-    ver = ((cStream*)stream)->v3c();
-    if (ver > 0x1c0013) {
-        Vector3 v;
-        StreamReadInt32(stream, &v);
-        FUN_00b6f140(v.x, v.y, v.z);
+    if (((cStream*)stream)->v3c() >= 0x1c0014) {
+        cSPColorRGB baseColor;
+        ReadInt32(((cIOObj*)((cStream*)stream)->v20())->v18(), &baseColor, 3, 0);
+        SetBaseColor(baseColor);
     }
 
     bool ok = FUN_00b18600_read(stream);
-    cVarListSerializer ser;
-    ser.ctor(this, Simulator::cPlayer_sAttributes, 0x1a80d26);
-    bool bl = false;
-    if (ok) {
-        if (ser.Read(stream))
-            bl = true;
-    }
+    SP::cVarListSerializer serializer(this,
+        (SP::cDataSerializerGeneric*)Simulator::cPlayer_sAttributes,
+        SP::cVarListSerializer::kSignature);
+    ok = ok && serializer.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
 
     mBanModeTable.resize(10);
 
@@ -6371,10 +6360,10 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
 
     cObjectTemplateDB* db = (cObjectTemplateDB*)SP::ObjectTemplateDB_0067cb40();
     if (db != 0) {
-        if (mp1244 == 0)
-            db->ClearTheme();
-        else
+        if (mp1244 != 0)
             db->SetTheme(reinterpret_cast<uint32_t>(mp1244));
+        else
+            db->ClearTheme();
     }
 
     cPropertyManager* pm = (cPropertyManager*)SP::PropertyManager();
@@ -6386,7 +6375,7 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
     pm->GetProperty(0x2ca2581, 0x2ae0c7e, &mpRef11F4);
 
     FUN_00c751e0();
-    return bl;
+    return ok;
 }
 
 // One of the five "already scanned" maps of a planet's record (a sorted vector of keys).

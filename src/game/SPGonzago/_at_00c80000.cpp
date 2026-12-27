@@ -100,6 +100,7 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyBuildings();  // 0x00bd9bb0
 };
 #include "EA/Random/RandomLinearCongruential.h"
+#include "sse_helpers.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void SetGenerated(bool);  // 0x00b8d920
@@ -771,6 +772,7 @@ class cCity;
 struct tPtrVector {                 // plain vector of 4-byte pointers
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
+    int32_t size() const { return (int32_t)(mpEnd - mpBegin); }
 };
 struct tGameDataList {              // the noun manager's game-data vector (begin/end at +4/+8)
     void*      mPad00;              // +0x00
@@ -808,6 +810,7 @@ public:
     uint8_t  mPad00[0x3c];          // +0x000
     cCity**  mpCityBegin;           // +0x03c
     cCity**  mpCityEnd;             // +0x040
+    tPtrVector& GetCities() { return *(tPtrVector*)&mpCityBegin; }
 
     void EraseCity(int32_t nIndex); // 0x00ff1fb0
 };
@@ -999,56 +1002,82 @@ void Effects::F30(int id, int* v)
     } while (p != end);
 }
 
+struct MemberRef_s00c8c0f0 {
+  cMember* mpObject;
+  ~MemberRef_s00c8c0f0() { if (mpObject) mpObject->Release(); }
+};
+struct MemberIterator_s00c8c0f0 {
+  MemberRef_s00c8c0f0* mpIterator;
+  explicit MemberIterator_s00c8c0f0(MemberRef_s00c8c0f0* p) : mpIterator(p) {}
+};
+struct CopyTag_s00c8c0f0 { CopyTag_s00c8c0f0() {} };
+struct PoolAllocator_s00c8c0f0 { const char* mpName; u32 mFlags; };
+extern "C" __declspec(noalias) MemberIterator_s00c8c0f0 __cdecl UninitCopyRefs_00829110(MemberIterator_s00c8c0f0 first, MemberIterator_s00c8c0f0 last,
+                                                            MemberIterator_s00c8c0f0 dest, CopyTag_s00c8c0f0 tag);
+struct MemberListBase_s00c8c0f0 {
+  MemberRef_s00c8c0f0* mpBegin;
+  MemberRef_s00c8c0f0* mpEnd;
+  MemberRef_s00c8c0f0* mpCapacity;
+  PoolAllocator_s00c8c0f0 mAllocator;
+  __declspec(noalias) MemberListBase_s00c8c0f0(u32 n, const PoolAllocator_s00c8c0f0& allocator);   // 0x00b93c60
+  ~MemberListBase_s00c8c0f0() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct MemberList_s00c8c0f0 : MemberListBase_s00c8c0f0 {
+  MemberList_s00c8c0f0(const MemberListBase_s00c8c0f0& other) : MemberListBase_s00c8c0f0(other.size(), other.mAllocator)
+  {
+    const MemberIterator_s00c8c0f0 last(UninitCopyRefs_00829110(MemberIterator_s00c8c0f0(other.mpBegin), MemberIterator_s00c8c0f0(other.mpEnd), MemberIterator_s00c8c0f0(mpBegin), CopyTag_s00c8c0f0()));
+    mpEnd = last.mpIterator;
+  }
+  ~MemberList_s00c8c0f0()
+  {
+    MemberRef_s00c8c0f0* const last = mpEnd;
+    for (MemberRef_s00c8c0f0* first = mpBegin; first < last; ++first)
+      first->~MemberRef_s00c8c0f0();
+  }
+};
+// count / total, rounded to nearest
+static __forceinline s32 RoundedRatio_s00c8c0f0(s32 count, s32 total) { return SseRoundToInt((float)count / (float)total); }
 // @ 0x00c8c0f0
 __declspec(noinline) void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 {
-  s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - 1;
+  const s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1 + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets();
   if (total <= 0)
     return;
 
-  float totalf = (float)total;
-  s32 cut = (s32)(totalf * frac);
-  s32 keep = total - cut;
+    s32 keep = total - (s32)((float)total * frac);
   if (total - keep < minKeep)
     keep = total - minKeep;
+  const s32 removeCount = total - keep;
 
-  float keepY = (float)(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * keep) / totalf;
-  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - (s32)keepY;
-  float keepX = (float)((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * keep) / totalf;
-  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - (s32)keepX - 1;
+  const s32 keepY = RoundedRatio_s00c8c0f0(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * removeCount, total);
+  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - keepY;
+  const s32 keepX = RoundedRatio_s00c8c0f0((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * removeCount, total);
+  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - keepX - 1;
 
-  void* hall = 0;
   CityHall* cityHall = (CityHall*)((cCity_s00bd_9b40*)tribe)->GetCityHall();
+  void* hall;
   if (cityHall)
     hall = ((void* (__thiscall*)(CityHall*, u32))
         cityHall->mpVtbl_00[3])(cityHall, 0xe9cb8ba);
+  else
+    hall = 0;
 
-  for (s32 i = 0; i < roomY; ++i)
+  while (roomY > 0) {
     tribe->FUN_00be2070(0, 0);
+    --roomY;
+  }
 
-  MemberPool* members = ((MemberPool*)((City_s00c8_e810*)tribe)->GetMembers());
-  MemberVec pool;
-  ((::V_00b93c60*)&pool)->init(members->mpEnd_04 - members->mpBegin_00, (int)(members->mpAlloc_0c));
-
-  MemberVec kept;
-  FUN_00829110(&kept, members->mpBegin_00, members->mpEnd_04,
-               pool.mpBegin_00, hall);
-
-  s32 index = kept.mpEnd_04 - kept.mpBegin_00;
-  while (--index >= 0 && roomX > 0) {
-    cMember* member = kept.mpBegin_00[index];
+  MemberList_s00c8c0f0 members(*(const MemberListBase_s00c8c0f0*)((City_s00c8_e810*)tribe)->GetMembers());
+  for (s32 index = members.size() - 1; index >= 0; --index) {
+    if (roomX <= 0)
+      break;
+    cMember* const member = members.mpBegin[index].mpObject;
     if (member != hall && member->mCombat_120.GetDamageState() == 0) {
       ((cAgentAction*)tribe)->DestroyAgent((cNoun*)member);
       --roomX;
     }
   }
-
-  for (cMember** p = kept.mpBegin_00; p < kept.mpEnd_04; ++p) {
-    if (*p)
-      (*p)->Release();
-  }
-  if (kept.mpBegin_00 && kept.mpBegin_00[-1])
-    operator delete[](kept.mpBegin_00);
 }
 
 // @ 0x00c8c2a0
@@ -1311,10 +1340,43 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
     }
 }
 
+// A copied list of referenced nouns: the storage, and the two ways retail makes the copy.
+struct NounStorage_s00c8cb20 {
+    MemberRef_s00c8c0f0* mpBegin;
+    MemberRef_s00c8c0f0* mpEnd;
+    MemberRef_s00c8c0f0* mpCapacity;
+    PoolAllocator_s00c8c0f0 mAllocator;
+    static MemberRef_s00c8c0f0* DoAllocate(uint32_t n)
+    {
+        if (n)
+            return (MemberRef_s00c8c0f0*)operator new[](n * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+        return 0;
+    }
+    NounStorage_s00c8cb20() {}
+    NounStorage_s00c8cb20(MemberRef_s00c8c0f0* p, uint32_t n, const PoolAllocator_s00c8c0f0& allocator)
+        : mpBegin(p), mpEnd(p), mpCapacity(p + n), mAllocator(allocator) {}
+    __forceinline ~NounStorage_s00c8cb20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct NounList_s00c8cb20 : NounStorage_s00c8cb20 {
+    __declspec(noalias) NounList_s00c8cb20(const NounStorage_s00c8cb20& other);   // 0x00ba95a0
+    __forceinline ~NounList_s00c8cb20() { for (MemberRef_s00c8c0f0* p = mpBegin; p < mpEnd; ++p) p->~MemberRef_s00c8c0f0(); }
+};
+struct TribeList_s00c8cb20 : NounStorage_s00c8cb20 {
+    __forceinline TribeList_s00c8cb20(const NounStorage_s00c8cb20& other)
+        : NounStorage_s00c8cb20(DoAllocate((uint32_t)other.size()), (uint32_t)other.size(), other.mAllocator)
+    {
+        const MemberIterator_s00c8c0f0 last(UninitCopyRefs_00829110(MemberIterator_s00c8c0f0(other.mpBegin), MemberIterator_s00c8c0f0(other.mpEnd),
+                                                                    MemberIterator_s00c8c0f0(mpBegin), CopyTag_s00c8c0f0()));
+        mpEnd = last.mpIterator;
+    }
+    __forceinline ~TribeList_s00c8cb20() { for (MemberRef_s00c8c0f0* p = mpBegin; p < mpEnd; ++p) p->~MemberRef_s00c8c0f0(); }
+};
+
 // @ 0x00c8cb20
 void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin)
 {
-    int32_t nTotal = FUN_00c70420(pPlanet);
+    const int32_t nTotal = FUN_00c70420(pPlanet);
     int32_t nRemaining = nTotal - (int32_t)((float)nTotal * fRatio);
     if (nTotal - nRemaining < nMin)
         nRemaining = nTotal - nMin;
@@ -1322,89 +1384,57 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
     if (pPlanet == ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() && GetUniverseContext() == 0)
     {
         SP::cGameNounManager* pManager = SP::NounManager();
-        tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector((tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420,
-                                                           (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0, FUN_00b1e500,
-                                                           0x18c816au);
-        tRefRange range;
-        range.Assign(&pList->mData.mpBegin);
-        void** pBegin = range.mpBegin;
-        void** pEnd = range.mpEnd;
-        int32_t nNouns = (int32_t)(pEnd - pBegin);
-        for (int32_t i = 0; i < nNouns; ++i)
+        NounList_s00c8cb20 civs(*(const NounStorage_s00c8cb20*)&((tGameDataList*)pManager->GetGameDataVector(
+            (tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420, (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0,
+            FUN_00b1e500, 0x18c816au))->mData);
+        for (int32_t i = 0, nCivs = civs.size(); i < nCivs; ++i)
         {
-            cGameDataNoun* pNoun = (cGameDataNoun*)pBegin[i];
-            tPtrVector* pData = ((tPtrVector*)((cCivilization_s00be_f6c0*)pNoun)->GetTribes());
-            int32_t nEntries = (int32_t)(pData->mpEnd - pData->mpBegin);
-            void** pNew = 0;
-            if (nEntries != 0)
-                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
-            void* pNewEnd = 0;
-            FUN_00829110(&pNewEnd, pData->mpBegin, pData->mpEnd, pNew, i);
-            int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);
-            for (int32_t k = 0; k < nCopied; ++k)
+            cGameDataNoun* pCiv = (cGameDataNoun*)civs.mpBegin[i].mpObject;
+            TribeList_s00c8cb20 tribes(*(const NounStorage_s00c8cb20*)((cCivilization_s00be_f6c0*)pCiv)->GetTribes());
+            const int32_t nTribes = tribes.size();
+            for (int32_t k = 0; k < nTribes; ++k)
             {
-                void* pEntry = pNew[k];
+                cTribe* pTribe = (cTribe*)tribes.mpBegin[k].mpObject;
                 if (nRemaining > 0)
                 {
-                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pEntry);
+                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pTribe);
                     --nRemaining;
                 }
                 else
                 {
-                    FUN_00c8c0f0((cTribe*)pEntry, fCityRatio, nCityMin);
+                    FUN_00c8c0f0(pTribe, fCityRatio, nCityMin);
                 }
             }
-            void** pSlot = pNew;
-            while (pSlot < (void**)pNewEnd)
-            {
-                if (*pSlot != 0)
-                    ((tRefObject*)*pSlot)->Release();
-                ++pSlot;
-            }
-            if (pNew != 0 && ((int32_t*)pNew)[-1] != 0)
-                operator delete[](pNew);
         }
-        void** pSlot = pBegin;
-        while (pSlot < pEnd)
-        {
-            if (*pSlot != 0)
-                ((tRefObject*)*pSlot)->Release();
-            ++pSlot;
-        }
-        if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
     }
     else
     {
-        int32_t nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin);
-        for (int32_t c = 0; c < nCivs; ++c)
+        for (int32_t c = 0, nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); c < nCivs; ++c)
         {
             cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pPlanet)->getItems(c));
-            int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
-            for (int32_t k = 0; k < nCities; ++k)
+            for (int32_t k = 0; k < pCiv->GetCities().size();)
             {
-                if (nRemaining > 0)
+                if (nRemaining != 0)
                 {
                     pCiv->EraseCity(k);
                     --nRemaining;
                 }
                 else
                 {
-                    cCity* pCity = pCiv->mpCityBegin[k];
-                    int32_t nCur = pCity->GetItemType();
-                    int32_t nCut = (int32_t)((float)nCur * fCityRatio);
+                    cCity* pCity = (cCity*)pCiv->GetCities().mpBegin[k];
+                    const int32_t nCut = (int32_t)((float)pCity->GetItemType() * fCityRatio);
                     int32_t nNew = pCity->GetItemType() - nCut;
                     if (pCity->GetItemType() - nNew < nCityMin)
                         nNew = pCity->GetItemType() - nCityMin;
                     if (nNew > 0)
                         ((SP::ViewCity*)pCity)->ReduceSize(pCity->GetItemType() - nNew, pPlanet);
+                    ++k;
                 }
             }
         }
         for (int32_t c = 0; c < (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); )
         {
-            cCivData* pCiv = pPlanet->mpCivBegin[c];
-            if (pCiv->mpCityEnd == pCiv->mpCityBegin)
+            if (pPlanet->mpCivBegin[c]->GetCities().size() == 0)
                 ((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8df80(c);
             else
                 ++c;

@@ -127,7 +127,6 @@ struct Sim {                           // the large simulator object
     void  stopCinematic();             // 0x00ad7d60
     void  goStop();                    // 0x00ad7dc0
     void  goExit();                    // 0x00ad7df0
-    void  sendXform(int*, uchar);      // 0x00ad89b0
     void* dtor(uchar);                 // 0x00ad8960
 };
 
