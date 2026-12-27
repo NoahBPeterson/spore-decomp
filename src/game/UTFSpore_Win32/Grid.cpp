@@ -3650,7 +3650,6 @@ struct WinGrid_s0097_6f90 {
     char     padTail[0x9d0 - 0x408];
 
     // methods
-    WinGrid_s0097_6f90* Ctor();                  // 0x009770e0
     void     Dtor(unsigned flags);                      // 0x00977600
     bool     WindowShutdown();                          // 0x00961e80
     bool     Shutdown();                                // 0x009777c0
@@ -8142,23 +8141,19 @@ bool CellsMatrix_s0097_6f90::InsertCell(int nCol, int nRow, void* value, void** 
     return true;
 }
 
-// @ 0x009770e0
-WinGrid_s0097_6f90* WinGrid_s0097_6f90::Ctor()
-{
-    *(void**)(B(this)) = (void*)0x1442f10;
-    *(void**)(B(this) + 4) = (void*)0x1442df0;
-    *(void**)(B(this) + 0x20c) = (void*)0x1442bd0;
-    return this;
-}
-
 struct WindowBase_00977600 {
     virtual void Slot0();
 };
 struct WindowProc_00977600 {
-    virtual void Slot0();
+#define PROC_SLOTS(n) virtual void Slot##n##0(); virtual void Slot##n##1(); virtual void Slot##n##2(); virtual void Slot##n##3(); virtual void Slot##n##4(); virtual void Slot##n##5(); virtual void Slot##n##6(); virtual void Slot##n##7(); virtual void Slot##n##8(); virtual void Slot##n##9();
+    PROC_SLOTS(0) PROC_SLOTS(1) PROC_SLOTS(2)
+#undef PROC_SLOTS
+    virtual void Slot30();
+    virtual void SetFlag(int flag, bool value);   // +0x7c
 };
 struct Window_00977600 : WindowBase_00977600, WindowProc_00977600 {
     char mData[0x204];
+    Window_00977600();    // 0x00962a10
     ~Window_00977600();   // 0x00962740
 };
 struct GridInterface_00977600 {
@@ -8171,6 +8166,7 @@ struct Counted_00977600 {
 };
 struct Ref_00977600 {
     Counted_00977600* mpObject;
+    Ref_00977600() : mpObject(0) {}
     ~Ref_00977600()
     {
         if (mpObject)
@@ -8184,6 +8180,7 @@ struct Node_00977600 {
 struct List_00977600 {
     Node_00977600 mNode;
     int mAllocator;
+    List_00977600() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
     ~List_00977600()
     {
         Node_00977600* node = mNode.mpNext;
@@ -8196,19 +8193,32 @@ struct List_00977600 {
 };
 struct Typesetter_00977600 {
     char mData[0x530];
+    Typesetter_00977600(void* pAllocator);   // 0x0089d820
     ~Typesetter_00977600();   // 0x0089c540
 };
 struct LineLayout_00977600 {
-    char mData[0x1c];
+    char mData[0xb0];
+    LineLayout_00977600(void* pAllocator);   // 0x00898bd0
     ~LineLayout_00977600();   // 0x008323d0
+};
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
+struct ShadowDesc { void SetMode2(int); };   // 0x00830150
+struct RehashPolicy_00977600 {   // eastl::prime_rehash_policy
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashPolicy_00977600() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
 };
 struct TextTable_00977600 {
     int mFunctors;
     void** mpBucketArray;
     unsigned int mnBucketCount;
     unsigned int mnElementCount;
-    char mRest[0x10];
-    void FreeNodes(void** buckets, unsigned int count);   // 0x0068d420
+    RehashPolicy_00977600 mRehashPolicy;
+    int mAllocator;
+    TextTable_00977600() { Reset(); }
+    void Reset() { mnBucketCount = 1; mpBucketArray = (void**)eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
+    void FreeNodes(void** buckets, unsigned int count);    // 0x0068d420
     ~TextTable_00977600()
     {
         FreeNodes(mpBucketArray, mnBucketCount);
@@ -8222,8 +8232,11 @@ struct CellTable_00977600 {
     void** mpBucketArray;
     unsigned int mnBucketCount;
     unsigned int mnElementCount;
-    char mRest[0x10];
-    void FreeNodes(void** buckets, unsigned int count);   // 0x00693230
+    RehashPolicy_00977600 mRehashPolicy;
+    int mAllocator;
+    CellTable_00977600() { Reset(); }
+    void Reset() { mnBucketCount = 1; mpBucketArray = (void**)eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
+    void FreeNodes(void** buckets, unsigned int count);    // 0x00693230
     ~CellTable_00977600()
     {
         FreeNodes(mpBucketArray, mnBucketCount);
@@ -8232,48 +8245,156 @@ struct CellTable_00977600 {
             operator delete[](mpBucketArray);
     }
 };
-struct RowTree_00977600 {
-    int mCompare;
-    void* mpNodeRight;
-    void* mpNodeLeft;
-    void* mpNodeParent;
-    char mRest[0x20];
-    __forceinline void NukeSubtree(void* node) { ((::CellsMatrix*)this)->DoNukeSubtree((EA::UTFWinControls::RBN*)node); }   // 0x00976450
-    ~RowTree_00977600() { NukeSubtree(mpNodeParent); }
+struct TreeNode_00977600 {   // eastl::rbtree_node_base
+    TreeNode_00977600* mpNodeRight;
+    TreeNode_00977600* mpNodeLeft;
+    TreeNode_00977600* mpNodeParent;
+    char mColor;
 };
-struct CellTree_00977600 {
+struct Tree_00977600 {   // eastl::rbtree
     int mCompare;
-    void* mpNodeRight;
-    void* mpNodeLeft;
-    void* mpNodeParent;
-    char mRest[0x24];
+    TreeNode_00977600 mAnchor;
+    int mnSize;
+    int mAllocator;
+    Tree_00977600() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct RowTree_00977600 : Tree_00977600 {
+    int mnCellCount;
+    int mnMinRow, mnMaxRow, mnMinColumn, mnMaxColumn;
+    RowTree_00977600()
+        : mnCellCount(0), mnMinRow(-0x7fffffff), mnMaxRow(0x7fffffff), mnMinColumn(-0x7fffffff), mnMaxColumn(0x7fffffff) {}
+    __forceinline void NukeSubtree(void* node) { ((::CellsMatrix*)this)->DoNukeSubtree((EA::UTFWinControls::RBN*)node); }   // 0x00976450
+    ~RowTree_00977600() { NukeSubtree(mAnchor.mpNodeParent); }
+};
+struct CellTree_00977600 : Tree_00977600 {
     void NukeSubtree(void* node);   // 0x009a9600
-    ~CellTree_00977600() { NukeSubtree(mpNodeParent); }
+    ~CellTree_00977600() { NukeSubtree(mAnchor.mpNodeParent); }
+};
+struct CellFormat_00977600 {
+    unsigned int mTextStyle;
+    unsigned int mColors[8];
+    signed char mWrapping;   // -1: not set
+    unsigned char mAlignH, mAlignV;
+    unsigned int mBorder;
+    unsigned int mBorderColor;
+    CellFormat_00977600() : mTextStyle(0), mWrapping(-1), mAlignH(0), mAlignV(0), mBorder(0), mBorderColor(0)
+    {
+        mColors[0] = 0; mColors[1] = 0; mColors[2] = 0; mColors[3] = 0;
+        mColors[6] = 0; mColors[7] = 0; mColors[4] = 0; mColors[5] = 0;
+    }
+};
+struct HitTest_00977600 {
+    int mType;
+    int mColumn;
+    int mRow;
+    HitTest_00977600() : mType(0), mColumn(-1), mRow(-1) {}
+};
+struct Gutter_00977600 {
+    float mLeft, mTop, mRight, mBottom;
+    Gutter_00977600(float l, float t, float r, float b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+};
+struct Shadow_00977600 {   // EA::UTFWin::cDropShadowDescriptor
+    unsigned int mSize, mStrength, mQuality;
+    float mOffsetX, mOffsetY, mSizeX, mSizeY, mSmoothness, mSaturation;
+    unsigned int mColor;
+    Shadow_00977600() : mSize(0), mStrength(2), mQuality(3)
+    {
+        mSizeX = 0.0f;
+        mSizeY = 0.0f;
+        mOffsetX = 0.0f;
+        mOffsetY = 0.0f;
+        mColor = 0;
+        ((::ShadowDesc*)this)->SetMode2(2);
+    }
 };
 struct Grid_00977600 : Window_00977600, GridInterface_00977600 {
-    char mField210[0x2b4 - 0x210];   // +0x210
+    unsigned int mGridFlags;   // +0x210
+    bool mbRecalculateAllNeeded;   // +0x214
+    int mnRecalculationPauseCount;   // +0x218
+    Gutter_00977600 mGutter;   // +0x21c
+    Gutter_00977600 mCellGutter;   // +0x22c
+    float mColumnHeadingHeight;   // +0x23c
+    float mRowHeadingWidth;   // +0x240
+    float mVisibleGridAreaWidth;   // +0x244
+    float mVisibleGridAreaHeight;   // +0x248
+    float mVisibleCellAreaWidth;   // +0x24c
+    float mVisibleCellAreaHeight;   // +0x250
+    int mnFirstVisibleColumn;   // +0x254
+    int mnFirstVisibleRow;   // +0x258
+    float mVisibleColumnCount;   // +0x25c
+    float mVisibleRowCount;   // +0x260
+    int mnColumnCount;   // +0x264
+    int mnRowCount;   // +0x268
+    float mDefaultColumnWidth;   // +0x26c
+    float mDefaultRowHeight;   // +0x270
+    unsigned int mOutlineColor;   // +0x274
+    unsigned int mColumnGridColor;   // +0x278
+    unsigned int mRowGridColor;   // +0x27c
+    float mColumnGridThickness;   // +0x280
+    float mRowGridThickness;   // +0x284
+    int mnMostRecentlyAddedColumn;   // +0x288
+    int mnMostRecentlyAddedRow;   // +0x28c
+    EA::Stopwatch mTimerDoubleClick;   // +0x290
+    int mExtraDataType;   // +0x2a8
+    int mnSelectionRule;   // +0x2ac
+    int mnMaxSelectionCount;   // +0x2b0
     List_00977600 mSelection;   // +0x2b4
-    RowTree_00977600 mRows;   // +0x2c0
-    RowTree_00977600 mColumns;   // +0x2f0
+    RowTree_00977600 mColumnFormats;   // +0x2c0
+    RowTree_00977600 mRowFormats;   // +0x2f0
     RowTree_00977600 mCells;   // +0x320
-    char mField350[0x30];   // +0x350
-    CellTree_00977600 mTree380;   // +0x380
-    CellTable_00977600 mTable3B4;   // +0x3b4
-    CellTable_00977600 mTable3D4;   // +0x3d4
-    char mField3F4[4];   // +0x3f4
-    Ref_00977600 mRef3F8;   // +0x3f8
-    Ref_00977600 mRef3FC;   // +0x3fc
-    Ref_00977600 mRef400;   // +0x400
-    Ref_00977600 mRef404;   // +0x404
-    char mField408[0xc];   // +0x408
-    TextTable_00977600 mTable414;   // +0x414
-    TextTable_00977600 mTable434;   // +0x434
-    char mField454[0x30];   // +0x454
+    CellFormat_00977600 mDefaultFormat;   // +0x350
+    CellTree_00977600 mCellWindows;   // +0x380
+    HitTest_00977600 mLastHitTest;   // +0x39c
+    HitTest_00977600 mLastMouseOverCell;   // +0x3a8
+    CellTable_00977600 mRowExtraData;   // +0x3b4
+    CellTable_00977600 mColumnExtraData;   // +0x3d4
+    void* mpExtraData;   // +0x3f4
+    Ref_00977600 mpScrollBarVertical;   // +0x3f8
+    Ref_00977600 mpScrollBarHorizontal;   // +0x3fc
+    Ref_00977600 mpScrollBarDrawableVertical;   // +0x400
+    Ref_00977600 mpScrollBarDrawableHorizontal;   // +0x404
+    unsigned int mSoundIDs[3];   // +0x408
+    TextTable_00977600 mColumnHeadings;   // +0x414
+    TextTable_00977600 mRowHeadings;   // +0x434
+    CellFormat_00977600 mDefaultHeadingFormat;   // +0x454
     Typesetter_00977600 mTypesetter;   // +0x484
     LineLayout_00977600 mLayout;   // +0x9b4
+    Shadow_00977600 mDropShadow;   // +0xa64
     virtual void Slot0();
+    Grid_00977600();
     ~Grid_00977600();
 };
+
+// EA::UTFWinControls::WinGrid::WinGrid
+// @ 0x009770e0
+Grid_00977600::Grid_00977600()
+    : mGridFlags(0x19be6), mbRecalculateAllNeeded(true), mnRecalculationPauseCount(0),
+      mGutter(5.0f, 5.0f, 5.0f, 5.0f), mCellGutter(1.0f, 1.0f, 1.0f, 1.0f),
+      mColumnHeadingHeight(20.0f), mRowHeadingWidth(80.0f),
+      mVisibleGridAreaWidth(1.0f), mVisibleGridAreaHeight(1.0f), mVisibleCellAreaWidth(1.0f), mVisibleCellAreaHeight(1.0f),
+      mnFirstVisibleColumn(0), mnFirstVisibleRow(0), mVisibleColumnCount(1.0f), mVisibleRowCount(1.0f),
+      mnColumnCount(-1), mnRowCount(-1), mDefaultColumnWidth(100.0f), mDefaultRowHeight(20.0f),
+      mOutlineColor(0), mColumnGridColor(0), mRowGridColor(0), mColumnGridThickness(1.0f), mRowGridThickness(1.0f),
+      mnMostRecentlyAddedColumn(-1), mnMostRecentlyAddedRow(-1),
+      mTimerDoubleClick(4, false), mExtraDataType(0), mnSelectionRule(1), mnMaxSelectionCount(0x7fffffff),
+      mpExtraData(0), mTypesetter(0), mLayout(0)
+{
+    ((EA::UTFWinControls::WinGrid*)this)->SetDefaultFormatting();
+    mDefaultFormat.mTextStyle = 1;
+    mDefaultHeadingFormat.mTextStyle = 1;
+    mbRecalculateAllNeeded = true;
+    WindowProc_00977600* __restrict window = this;
+    window->SetFlag(8, true);
+}
+
 // @ 0x00977600
 Grid_00977600::~Grid_00977600()
 {
