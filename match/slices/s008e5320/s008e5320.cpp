@@ -311,23 +311,6 @@ NOINLINE void XmlParser::Fn8e59a0(char param2)
 }
 
 // ---------------------------------------------------------------------------
-// 0x008e5a20  EA::XHTML::DOM::XmlParser::Parse (streamed)
-// ---------------------------------------------------------------------------
-// @ 0x008e5a20
-int XmlParser::Fn8e5a20(const char* s, int len, unsigned char fin)
-{
-    char* c = (char*)this;
-    int rc = 0;
-    if (XML_Parse(*(void**)(c + 0x220), s, len, fin) == 0) {
-        void* doc = *(void**)(c + 4);
-        void* uri = *(void**)((char*)doc + 0x48);
-        rc = Fn8e5730(*(void**)(c + 0x220), uri);
-    }
-    *(int*)(c + 0x228) = *(int*)(c + 0x228) + len;
-    return rc;
-}
-
-// ---------------------------------------------------------------------------
 // 0x008e5c50  EA::XHTML::DOM::XmlParser::EndElementHandler (cdecl callback)
 // ---------------------------------------------------------------------------
 // @ 0x008e5c50
@@ -671,30 +654,6 @@ void* XmlParser::Fn8e5ea0(void* doc)
     FUN_009033d0(mpXmlParser_220, 1);
     mbSpace_224 = 1;
     return this;
-}
-
-// ---------------------------------------------------------------------------
-// 0x008e5fb0  XmlParser::Fn8e5fb0 -- re-init expat handlers
-// ---------------------------------------------------------------------------
-// @ 0x008e5fb0
-void XmlParser::Fn8e5fb0()
-{
-    if (mpXmlParser_220 == 0)
-        return;
-    int status[2];
-    FUN_009035d0(mpXmlParser_220, status);
-    if (status[0] == 0)
-        return;
-    FUN_0090a870(mpXmlParser_220, 0);
-    FUN_00903300(mpXmlParser_220, (void*)&Fn8e5b90, (void*)&Fn8e5c50);
-    FUN_00903320(mpXmlParser_220, (void*)&Fn8e5e20);
-    FUN_00903340(mpXmlParser_220, (void*)FUN_008e5930);
-    FUN_00903370(mpXmlParser_220, (void*)&ReadText_00c2e4e0, (void*)&ReadText_00c2e4e0);
-    FUN_009033b0(mpXmlParser_220, (void*)&Fn8e5a70);
-    FUN_00903350(mpXmlParser_220, (void*)&Fn8e5980);
-    FUN_009033c0(mpXmlParser_220, (void*)&Fn8e5e50);
-    FUN_009032e0(mpXmlParser_220, this);
-    FUN_009033d0(mpXmlParser_220, 1);
 }
 
 // ---------------------------------------------------------------------------

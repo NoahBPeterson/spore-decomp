@@ -1,3 +1,1 @@
 # source  symbol  original VA  [flags override]
-slices/s00e61000/s00e61000.cpp  ??1BigMode@@QAE@XZ  00e61b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-slices/s00e61000/s00e61000.cpp  ??0BigMode@@QAE@XZ  00e61aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

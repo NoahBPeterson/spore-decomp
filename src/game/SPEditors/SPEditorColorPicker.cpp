@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cSPColorSwatch.h"
 #include "SP/cSPEditorColorPicker.h"
@@ -29,6 +30,7 @@ using SP::cPropertyList;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+extern "C" void* GetDefaultAllocator_009512c0();   // 0x009512c0
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s005a5ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -800,12 +802,13 @@ namespace SP {
 class cEditorResource_s005a_51c0 : public cContentValidationSummarizer {
 public:
     cEditorResource_s005a_51c0() : mField4(0) {}
+    virtual ~cEditorResource_s005a_51c0() {}
     virtual int v0();
     virtual int v1();
     int mField4;   // +0x4
 };
 }
-class cXBase { public: virtual int v0(); };
+class cXBase { public: virtual int v0(); virtual ~cXBase() {} };
 class cX : public SP::cEditorResource_s005a_51c0, public cXBase {
 public:
     EA::AutoRefCount<EA::COM::IUnknown32_s005a_51c0> mPtrC;  // +0xc
@@ -1010,13 +1013,29 @@ void cSPColorSwatch_s005a_4250::CollapseExpansion()
 // @ 0x005a4680
 void SP::cSPColorSwatch::AddTooltip(unsigned int id)
 {
-    EA::UTFWin::IWindow* w = mWinRoot.mpObject;
-    if (!w)
+    EA::UTFWin::IWindow* pRoot = mWinRoot.mpObject;
+    float offset[2];          // where the tooltip pops up, relative to the swatch
+    offset[0] = 5.0f;
+    offset[1] = -9.0f;
+    if (!pRoot)
         return;
-    SP::cString str;
-    str.Load(0x496bfb26, id, L"Color swatch Placeholder");
-    /* Tooltip creation path elided for reading; behaviour: attach tooltip window. */
-    (void)str;
+
+    SP::cString text;
+    text.Load(0x496bfb26, id, L"Color swatch Placeholder");
+
+    cSPUITooltipWinProc_s0063_4490_b* pTooltip = 0;
+    void* pMemory = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
+    if (pMemory != 0) {
+        cSPUITooltipWinProc_s0063_4490_b* pProc = new (pMemory) cSPUITooltipWinProc_s0063_4490_b(
+            L"Tooltips", 0x3754e6c, text.c_str(), offset, 0, L"Tooltip", 0);
+        if (pProc != 0) {
+            pProc->AddRef();
+            pTooltip = pProc;
+        }
+    }
+    pRoot->AddProc((EA::UTFWin::IWinProc*)pTooltip);
+    if (pTooltip)
+        pTooltip->Release();
 }
 
 // @ 0x005a4750
@@ -1482,7 +1501,7 @@ void cSPColorSwatch_s005a_51c0::SetFromSwatch(cSPColorSwatch_s005a_51c0* other)
     }
 }
 
-// @ 0x005a5b10
+// @ 0x005a5b10 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
 cX::~cX()
 {}
 

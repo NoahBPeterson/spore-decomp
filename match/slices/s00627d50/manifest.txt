@@ -2,7 +2,6 @@
 slices/s00627d50/s00627d50.cpp  ?SetTargetOffset@cCreatureCameraDepends@SP@@QAEXUVector3Copy@@_N@Z  006280d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?OnKeyDown_SendMessage@cCreatureCameraDepends@SP@@QAEXHH@Z  00628340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?CreateEffectSafe@SP@@YAXPAUIEffectsT@1@IHH@Z  00628450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?FindFreeBabyAnimSlot@cSPPlayMode@SP@@QAEHXZ  00628500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?IsWalkTypeAnim@cSPPlayMode@SP@@SG_NI@Z  00628610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?GetRandomEnvironmentReactionAnim@cSPPlayMode@SP@@QAEIXZ  006286a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?FindBabyAnimSlot@cSPPlayMode@SP@@QAEHH@Z  00628720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
@@ -18,6 +17,4 @@ slices/s00627d50/s00627d50.cpp  ?EnsurePreload@cPreloadOwner@SP@@QAEXXZ  006289a
 slices/s00627d50/s00627d50.cpp  ?GetHeightOffset@cSPPlayMode@SP@@QAEMXZ  00628a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?SetMomCrouchAnimation@cSPPlayMode@SP@@QAEMXZ  00628830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?SetAllBabyPhotoModes@cSPPlayMode@SP@@QAEX_N@Z  006288a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ??0cCreatureCameraDepends@SP@@QAE@XZ  006281c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?SetMomCelebrationAnim@cSPPlayMode@SP@@QAEMPA_N@Z  00628780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?SetLocalExtents@cCreatureCameraDepends@SP@@QAEXXZ  00628100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

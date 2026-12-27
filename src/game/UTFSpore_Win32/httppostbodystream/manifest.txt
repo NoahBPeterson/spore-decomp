@@ -24,3 +24,4 @@
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ?WriteToStream@HTTPMultipartRelatedPostBodyStream_s0060_b730@Internet@EA@@UAEXPBDPAVIStream_s0060_b730@IO@3@@Z  0060c110  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ??0MultipartBody@@QAE@XZ  00946dc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/httppostbodystream.cpp  ??0FormBody_s00946c50@@QAE@XZ  00946c50  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/httppostbodystream.cpp  ??_GHTTPFormURLEncodedPostBodyStream_s0094_5ed0@Internet@EA@@UAEPAXI@Z  00946ce0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

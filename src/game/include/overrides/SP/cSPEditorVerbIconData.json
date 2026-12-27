@@ -1,6 +1,9 @@
 {
   "SP::cSPEditorVerbIconData": {
     "remove": ["mButtonKey"],
+    "retype": [
+      {"name": "mHotKeyString", "size": 16, "type": "struct:eastl::owned_string16"}
+    ],
     "insert": [
       {"after": "mShowZeroLevel", "name": "mRetailField10", "size": 1, "desc": "prim:bool"},
       {"after": "mRetailField10", "name": "mRetailField11", "size": 1, "desc": "prim:bool"},
@@ -18,6 +21,6 @@
       {"after": "mRetailField90", "name": "mRetailField94", "size": 4, "desc": "prim:uint"},
       {"after": "mRetailField94", "name": "mRetailField98", "size": 4, "desc": "prim:uint"}
     ],
-    "evidence": "the matched constructor 0x005e5a70 and Init 0x005e5470 (src/game/SPEditors/SPEditorVerbIconData.cpp) and destructor 0x0059efa0 (slice s0059e360): four bools at +0xc, two more at +0x10, mHotKeyProp at +0x14 (-2), mLevel at +0x18, mMaxLevel at +0x1c, a type hash at +0x24, a colour at +0x2c, a key at +0x40, bools at +0x4c and +0x4d, mName at +0x54, mHotKeyString at +0x68, mHotKeyID at +0x78 (0), two indices at +0x7c and +0x80 (-1), three instance ids at +0x90, keys at +0x9c (property 0x4a20fe7, the icon), +0xa8 and +0xb4, and the property list at +0xc0; the destructor destroys only the two strings and the list"
+    "evidence": "the matched constructor 0x005e5a70 and Init 0x005e5470 (src/game/SPEditors/SPEditorVerbIconData.cpp) and destructor 0x0059efa0 (slice s0059e360): four bools at +0xc, two more at +0x10, mHotKeyProp at +0x14 (-2), mLevel at +0x18, mMaxLevel at +0x1c, a type hash at +0x24, a colour at +0x2c, a key at +0x40, bools at +0x4c and +0x4d, mName at +0x54, mHotKeyString at +0x68, mHotKeyID at +0x78 (0), two indices at +0x7c and +0x80 (-1), three instance ids at +0x90, keys at +0x9c (property 0x4a20fe7, the icon), +0xa8 and +0xb4, and the property list at +0xc0; the destructor destroys only the two strings and the list; mHotKeyString frees its buffer in line there (eastl::owned_string16, whose destructor is visible)"
   }
 }

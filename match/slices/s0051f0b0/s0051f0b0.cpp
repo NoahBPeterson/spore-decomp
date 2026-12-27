@@ -1,5 +1,4 @@
-// Slice s0051f0b0: nSPSkinner::cPaintSystem::ProcessHit (0x0051f0b0) and the out-of-line
-// Vector2 assignment it emits on first use (0x0051fb60).
+// Slice s0051f0b0: nSPSkinner::cPaintSystem::ProcessHit (0x0051f0b0).
 // Unoptimized editor module: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 //
 // ProcessHit paints one hit of a paint particle: it samples the brush at the particle's
@@ -22,7 +21,7 @@ struct Vector2 {
     float y;
     Vector2() {}
     Vector2(const Vector2& v) { x = v.x; y = v.y; }
-    Vector2& operator=(const Vector2& other);   // 0x0051fb60 (defined below)
+    Vector2& operator=(const Vector2& other);   // 0x0051fb60 (src/game/SPBake/SPSkinnerPaintSystem.cpp)
 };
 
 // rw::math::fpu::Vector3Template<float,0>: the value type the math helpers return.
@@ -291,11 +290,3 @@ void cPaintSystem::ProcessHit(cPaintParticle* p, float* const vars)
 }
 
 } // namespace nSPSkinner
-
-// @ 0x0051fb60
-Vector2& Vector2::operator=(const Vector2& other)
-{
-    x = other.x;
-    y = other.y;
-    return *this;
-}

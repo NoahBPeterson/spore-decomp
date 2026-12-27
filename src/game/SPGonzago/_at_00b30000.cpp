@@ -7418,3 +7418,5 @@ unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, 
 // globals this file uses, with the values the game starts with
 float DAT_0167eb8c = 0.0f;  // 0x0167eb8c
 void* g_167ecd0 = 0;  // 0x0167ecd0
+
+// @ 0x00b32140 is the compiler-written scalar deleting destructor (??_G) of cGameTimeManager.

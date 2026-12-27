@@ -1,0 +1,4 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPGonzago/_at_00d739c0.cpp  ?PreAction_A@cTribeGameBehaviorFish@SP@@QAEXXZ  00d739c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d739c0.cpp  ?PreAction_B@cTribeGameBehaviorFish@SP@@QAE_NPAX@Z  00d73ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d739c0.cpp  ?RemoveAgent@cTribeGameBehaviorFish@SP@@QAEXUAgentRef_s00d7_3ec0@2@@Z  00d73ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

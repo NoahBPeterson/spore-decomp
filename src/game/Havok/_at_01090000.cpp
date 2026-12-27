@@ -595,12 +595,13 @@ public:
     virtual void v0c();
     hkInt32 m_type;                            // +0x2c
 };
+class hkEntity; class hkWorld;
 class hkDiscreteSimulation : public hkSimulation
 {
 public:
     virtual void collideEntitiesNarrowPhaseDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
                                                     hkWorld_s0109_8e50* world, const void* stepInfo);  // +0x08
-virtual void v0c();
+virtual void reintegrateAndRecollideEntities(hkEntity** entities, int numEntities, hkWorld* world);  // +0x0c, 0x0109a6a0
 virtual void v10();
 virtual void v14();
 virtual void v18();
@@ -610,6 +611,7 @@ virtual void v24();
 virtual void v28();
 virtual void v2c();
     virtual void stepIntegrate(hkWorld_s0109_8e50* world, const hkStepInfo_s0109_8e50& stepInfo);        // 0x01099690
+    static void collideEntitiesBroadPhaseDiscrete(hkEntity** entities, int numEntities, hkWorld* world);   // 0x01099cd0
     void processAgentCollideDiscrete(void* entry, const void* input,
                                      void* output);                                // 0x010995d0
     virtual void collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
@@ -969,7 +971,7 @@ inline void hkWorldOperationUtil_putIslandOnDirtyList_f870m(hkWorld_s0109_f870m*
     hkWorldOperationUtil_pushIsland_f870m(world->m_dirtySimulationIslands, island);
 }
 void hkSimulationIsland_putIslandOnDirtyList_f870m(hkWorld_s0109_f870m* world, hkSimulationIsland_s010a_32c0* island);
-class hkMotionState; class hkSweptTransformUtil { public: static void setTimeInformation(float t0, float t1, hkMotionState& ms); };   // 0x01209B70
+class hkMotionState; class hkSweptTransformUtil { public: static void setTimeInformation(float t0, float t1, hkMotionState& ms); static void backStepMotionState(float time, hkMotionState& ms); };   // 0x01209B70
 void hkWorldAgentUtil_warpTime(hkSimulationIsland_s010a_32c0* island, float oldTime, float newTime, void* input);   // 0x010A38C0
 
 // ---- end support for migrated f870 functions ---------------------------------------------------
@@ -5551,6 +5553,65 @@ template <class M, class F> __forceinline M asMember_s0109a800(F f) { union { F 
 typedef void (hkDiscreteSimulation::*CollidePairsFn_s0109a800)(void*, int, void*, hkCollideFunc_s0109_9be0);
 
 // ---- end support -------------------------------------------------------------------------------
+
+#include "SPGonzago/StandInCallees.h"
+// ---- support for reintegrateAndRecollideEntities (0x0109a6a0) ----
+struct MotionStepSlot_s0109a6a0         // hkMotion's slot 3, step(const hkStepInfo&)
+{
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void setStepInfo(float* stepInfo);                                     // +0x0c
+};
+struct EntityMotion_s0109a6a0 { char m_pad00[0x58]; MotionStepSlot_s0109a6a0* m_motion; };
+extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(EntityMotion_s0109a6a0* entity, void* broadPhase) throw(...);   // 0x010a3890
+struct StepTimes_s0109a6a0              // an hkStepInfo, with the constructor retail inlines here
+{
+    float m_startTime, m_endTime, m_deltaTime, m_invDeltaTime;
+    __forceinline StepTimes_s0109a6a0(float startTime, float endTime)
+    {
+        m_startTime = startTime;
+        m_endTime = endTime;
+        m_deltaTime = endTime - startTime;
+        m_invDeltaTime = (m_deltaTime == 0.0f) ? 0.0f : 1.0f / m_deltaTime;
+    }
+};
+
+// @ 0x0109a6a0
+void hkDiscreteSimulation::reintegrateAndRecollideEntities(hkEntity** entities, int numEntities, hkWorld* world)
+{
+    hkWorld_s00ae_f610* const w = (hkWorld_s00ae_f610*)world;
+    EntityMotion_s0109a6a0** const list = (EntityMotion_s0109a6a0**)entities;
+    if (w->m_field8c != 0) {
+        struct Operation { unsigned char type; unsigned char pad[3]; void* entities; unsigned short numEntities; };
+        Operation operation;
+        operation.type = 0x16;
+        operation.entities = entities;
+        operation.numEntities = (unsigned short)numEntities;
+        ((hkWorld_s0108_29d0*)world)->queueOperation(*(const hkWorldOperation_s0109_afe0*)&operation);
+        return;
+    }
+
+    float endTime = w->m_timeOfNextPsi;
+    w->m_field8c = 1;
+    StepTimes_s0109a6a0 info(w->m_currentTime, endTime);
+    *(StepTimes_s0109a6a0*)((char*)w->m_simPtr + 0x10) = info;
+
+    for (int i = 0; i < numEntities; ++i) {
+        EntityMotion_s0109a6a0* e = list[i];
+        hkSweptTransformUtil::backStepMotionState(*(const float*)&w->m_currentTime, *(hkMotionState*)((char*)e->m_motion + 0x10));
+        e->m_motion->setStepInfo(&info.m_startTime);
+    }
+
+    hkDiscreteSimulation::collideEntitiesBroadPhaseDiscrete(entities, numEntities, world);
+
+    for (int i = 0; i < numEntities; ++i)
+        hkWorldAgentUtil_invalidateTimOfEntity(list[i], w->m_simPtr);
+
+    (this->*asMember_s0109a800<CollidePairsFn_s0109a800>(&FUN_01099be0))(entities, numEntities, w->m_simPtr,
+        (hkCollideFunc_s0109_9be0)PmfAddr_s0109a800(&hkDiscreteSimulation::processAgentCollideDiscrete));
+
+    if (--w->m_field8c == 0 && w->m_field88 != 0 && w->m_field94 == 0)
+        w->executePendingOperations();
+}
 
 // @ 0x0109a800
 void hkDiscreteSimulation::collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities, hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo)

@@ -114,7 +114,6 @@ struct cTerrainCameraController
     float mTiltMinAngle;    // +0x380
 
     void FUN_00b148c0(float, float, float, float);   // out-of-slice helper
-    bool FUN_00b15a80(int, float, float, int);       // @ 0x00b15a80
     void FUN_00b15b00();                             // @ 0x00b15b00
     void GetTargetOrientation(cSPQuaternion* out);   // 0x00b137d0
 };

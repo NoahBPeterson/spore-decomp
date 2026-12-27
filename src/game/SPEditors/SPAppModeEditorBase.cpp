@@ -471,6 +471,7 @@ public:
     void Start(int);                                        // 0x0045afc0
     void Stop(int);                                         // 0x0045b000
     void Remove(int);                                       // 0x0045b150
+    struct IEffect* Find(int);                              // 0x0045b210
     __forceinline void ClearEditorEffects() { ClearAll(); }
 };
 struct Counted_s0047_8930;
@@ -7106,6 +7107,9 @@ class cEditorCameraController {
 public:
     void SetCameraOffsetPosition(Vector3 position, bool instant);     // @ 0x5a2010
     void UpdateAutoZoom(cSPEditorModel_s004a_c610* model, unsigned int deltaMS);              // @ 0x5a33c0
+    void SetCenterCameraOffset();                                  // 0x005a2370
+    void SetPartModeCameraOffset();                                // 0x005a2400
+    void SetPaintModeCameraOffset();                               // 0x005a24c0
 };
 }
 namespace SP {
@@ -8588,7 +8592,117 @@ template <typename T> static inline T Value(void* self, uint32_t off) {
 static inline char& ByteRef(void* self, uint32_t off) {
     return *(char*)((char*)self + off);
 }
-void cAppModeEditorBase_s0057_5270::ToggleCameraMode() {}
+namespace SP { class cIMovieSystem; cIMovieSystem* MovieSystem(); }   // 0x0067cb10
+// Views of the objects the three camera-UI members below reach; only the slots and members they use.
+struct cCheck_s00575eb0 { bool FUN_00628930(); };                  // 0x00628930
+struct cMovieSystem_s00575eb0 { PVPV8 PVPV4 virtual bool IsSomething(); };                  // +0x30
+struct cAppSystem_s00575eb0 { PVPV8 PVPV4 PVPV virtual bool IsSomething(); };               // +0x34
+struct cAssetBrowser_s00575eb0 { char pad00[0x1c]; bool mbActive; };
+struct cLightingView_s00575eb0 { char pad00[0x3709]; bool mbBusy; };
+struct cWindowManager_s00575f20 { PVPV8 PVPV8 PVPV4 PVPV PVPV virtual void SetVisible(int visible, void* window); };   // +0x58
+struct cPaletteWindow_s00575f20 { PVPV8 PVPV8 PVPV8 PVPV4 PVPV PVPV PVPV virtual void SetMode(int a, int b); };       // +0x7c
+struct cDevUI_s00575f20 { char pad00[0x8c]; cPaletteWindow_s00575f20* mpInner; };
+struct cCameraHost_s00575f70 { PVPV8 PVPV4 PVPV PVPV virtual void* GetActiveCamera(); };    // +0x38
+struct cModeHost_s00575f70 { PVPV8 PVPV8 PVPV4 virtual cCameraHost_s00575f70* GetCameraHost(); };   // +0x50
+struct cCameraSource_s00575f70 { PVPV PVPV PVPV virtual ::SP::cEditorCameraController* QueryCamera(uint32_t id); };   // +0x0c
+struct cModelHandle_s00575f70 { uint32_t pad00; uint32_t mFlags; };
+struct cEditorView_s00575eb0 {
+    char                      pad00[0x20];
+    cModeHost_s00575f70*      mpModeHost;          // +0x20
+    char                      pad24[0x74 - 0x24];
+    bool                      mbCameraMode;        // +0x74
+    char                      pad75[0x78 - 0x75];
+    cDevUI_s00575f20*         mpDevUI;             // +0x78
+    cLightingView_s00575eb0*  mpCheck;             // +0x7c, also the object of 0x00628930
+    char                      pad80[0xa0 - 0x80];
+    cModelHandle_s00575f70*   mpModelA;            // +0xa0
+    cModelHandle_s00575f70*   mpModelB;            // +0xa4
+    cModelHandle_s00575f70*   mpModelC;            // +0xa8
+    char                      padac[0x27c - 0xac];
+    uint32_t                  mEffectID1;          // +0x27c
+    uint32_t                  mEffectID2;          // +0x280
+    char                      pad284[0x2b0 - 0x284];
+    bool                      mbCameraModeActive;  // +0x2b0
+    char                      pad2b1[0x31c - 0x2b1];
+    int                       mCameraTargetMode;   // +0x31c
+};
+
+// @ 0x00575eb0
+bool cAppModeEditorBase_s0057_5270::SomeBool(char param)
+{
+    cEditorView_s00575eb0* view = (cEditorView_s00575eb0*)this;
+    if (param == 0) {
+        if (((cAssetBrowser_s00575eb0*)::SP::AssetBrowser())->mbActive == 0) {
+            if (!((cMovieSystem_s00575eb0*)::SP::MovieSystem())->IsSomething()) {
+                if (view->mpCheck->mbBusy == 0) {
+                    if (!((cAppSystem_s00575eb0*)::SP::AppSystem())->IsSomething()) {
+                        if (view->mCameraTargetMode == 2) {
+                            if (((cCheck_s00575eb0*)view->mpCheck)->FUN_00628930())
+                                return true;
+                        } else {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// @ 0x00575f20
+void cAppModeEditorBase_s0057_5270::SetupCameraUI()
+{
+    cEditorView_s00575eb0* view = (cEditorView_s00575eb0*)this;
+    cWindowManager_s00575f20* wm = (cWindowManager_s00575f20*)::SP::WindowManager();
+    view->mpDevUI->mpInner->SetMode(1, 1);
+    wm->SetVisible(1, view->mpDevUI->mpInner);
+    wm->SetVisible(0, view->mpDevUI->mpInner);
+}
+
+// @ 0x00575f70
+void cAppModeEditorBase_s0057_5270::ToggleCameraMode()
+{
+    cEditorView_s00575eb0* view = (cEditorView_s00575eb0*)this;
+    if (view->mbCameraModeActive == 0)
+        return;
+    cCameraSource_s00575f70* source = (cCameraSource_s00575f70*)view->mpModeHost->GetCameraHost()->GetActiveCamera();
+    if (source == 0)
+        return;
+    ::SP::cEditorCameraController* cam = source->QueryCamera(0x29da727);
+    if (cam == 0)
+        return;
+    int mode = view->mCameraTargetMode;
+    if (mode != 1 && mode != 0)
+        return;
+    if (view->mbCameraMode != 0) {
+        cam->SetCenterCameraOffset();
+        if (view->mpModelA) view->mpModelA->mFlags &= ~1u;
+        if (view->mpModelC) view->mpModelC->mFlags &= ~1u;
+        if (view->mpModelB) view->mpModelB->mFlags &= ~1u;
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID1))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID1);
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID2))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID2);
+    } else {
+        if (mode == 0)
+            cam->SetPartModeCameraOffset();
+        else if (mode == 1)
+            cam->SetPaintModeCameraOffset();
+        if (view->mpModelA) view->mpModelA->mFlags |= 1u;
+        if (view->mpModelC) view->mpModelC->mFlags |= 1u;
+        if (view->mpModelB) view->mpModelB->mFlags |= 1u;
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID1))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID1);
+        if (((cSwarmManager*)::SP::EditorEffects())->Find(view->mEffectID2))
+            ((cSwarmManager*)::SP::EditorEffects())->Remove(view->mEffectID2);
+        if (view->mEffectID1)
+            ((::D_0045ae10*)::SP::EditorEffects())->FUN_0045ae10(view->mEffectID1, 1);
+        if (view->mEffectID2)
+            ((::D_0045ae10*)::SP::EditorEffects())->FUN_0045ae10(view->mEffectID2, 1);
+    }
+    view->mbCameraMode = (view->mbCameraMode == 0);
+}
 void cAppModeEditorBase_s0057_5270::UpdateSpineVertebra(float) {}
 // ---- items of slice s00575270 end
 

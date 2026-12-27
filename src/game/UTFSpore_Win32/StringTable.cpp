@@ -164,5 +164,5 @@ bool S99890::f(unsigned* key)
 }
 
 // @ 0x009998d0
-static void* g_filterVtableAnchor()
+void* g_filterVtableAnchor()
 { return new StringTableFilter; }

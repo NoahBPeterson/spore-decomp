@@ -217,7 +217,7 @@ bool hkSolverCheckKeycode(int component)
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x010bfeb0
+// The constructor is in src/game/Havok/_at_010bfe20.cpp; this body stays because the vtable is emitted from it.
 hkConvexTranslateShape::hkConvexTranslateShape(const hkConvexShape* childShape, const hkVector4& translation)
     : hkConvexShape(childShape->m_radius), m_childShape(const_cast<hkConvexShape*>(childShape))
 {

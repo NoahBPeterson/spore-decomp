@@ -1503,6 +1503,7 @@ class SPSpineCollisionFilter : public hkCollisionFilter_s005e_f440 {
   hkUint32 m_collisionLookupTable[32];   // +0x1c
 };  // namespace SP
 }
+// @ 0x005f00f0 is the compiler-written scalar deleting destructor (??_G) of SPSpineCollisionFilter.
 // ---- items of slice s005ef440 end
 
 // @ 0x005e0370

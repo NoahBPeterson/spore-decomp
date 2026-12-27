@@ -353,7 +353,8 @@ typedef char sizeof_check_VoiceTemplateBinding[(sizeof(VoiceTemplateBinding) == 
 struct BitGetter {
     uint8_t* mpBitBuffer;   // 0x00
     uint32_t mBitPosition;  // 0x04
-    uint32_t GetBits(uint32_t n);
+    // noinline: retail calls it from 0x011376d0, whose register use depends on seeing this body.
+    __declspec(noinline) uint32_t GetBits(uint32_t n);
 };
 
 struct PlugInConfigVector {
@@ -614,6 +615,54 @@ uint32_t BitGetter::GetBits(uint32_t n)
         } while (n != 0);
     }
     return result;
+}
+
+// The part of rw::audio::core::SndPlayer1 (plugins/sndplayer1.cpp) that the header reader below uses. The reader
+// is here because it only matches where the bit reader's body is visible.
+namespace rw { namespace audio { namespace core {
+class SndPlayer1 {
+public:
+    char m_pad00[0x58];
+    char* mpRequestExternal;                  // +0x58
+    char m_pad5c[0x1c4 - 0x5c];
+    unsigned short mRequestInternalOffset;    // +0x1c4
+    void FUN_011376d0(int index, int header);
+};
+} } }
+
+// The two records the header reader fills, as it sees them: RequestExternal and RequestInternal.
+struct SndInfo_s011376d0 { int pad0[2]; int mDataOffset; int mLoopOffset; int mLoopStart; char pad14[0x34]; unsigned char mCodec; char mLayout; char pad4a[6]; };
+struct VoiceInfo_s011376d0 { int pad0[4]; float mSampleRate; int mSampleCount; int mLoop; char pad1c[0xf]; char mChannels; int pad2c; };
+
+// @ 0x011376d0
+// Reads a sound's header bits into the request's two records.
+void rw::audio::core::SndPlayer1::FUN_011376d0(int index, int header)
+{
+    VoiceInfo_s011376d0* const v = (VoiceInfo_s011376d0*)((char*)this + mRequestInternalOffset) + index;
+    SndInfo_s011376d0* const re = (SndInfo_s011376d0*)mpRequestExternal + index;
+    BitGetter bits;
+    bits.mpBitBuffer = (uint8_t*)header;
+    bits.mBitPosition = 0;
+    bits.GetBits(4);
+    re->mCodec = (unsigned char)bits.GetBits(4);
+    v->mChannels = (char)(bits.GetBits(6) + 1);
+    v->mSampleRate = (float)bits.GetBits(0x12);
+    re->mLayout = (char)bits.GetBits(2);
+    const char looped = (char)bits.GetBits(1);
+    v->mSampleCount = bits.GetBits(0x1d);
+    if (looped != 0)
+        v->mLoop = bits.GetBits(0x20);
+    else
+        v->mLoop = -1;
+    if (re->mLayout == 2)
+        re->mLoopStart = bits.GetBits(0x20);
+    if (looped != 0) {
+        if (re->mLayout == 1 || (re->mLayout == 2 && v->mLoop >= re->mLoopStart))
+            re->mLoopOffset = bits.GetBits(0x20);
+        else
+            re->mLoopOffset = 0;
+    }
+    re->mDataOffset = (bits.mBitPosition >> 3) + header;
 }
 
 // @ 0x00a10f70
