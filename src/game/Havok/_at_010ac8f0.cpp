@@ -8,6 +8,9 @@ typedef unsigned char hkUint8;
 class __declspec(align(16)) hkVector4 {
 public:
     hkReal x, y, z, w;
+    __forceinline hkVector4() {}
+    __forceinline hkVector4(const hkVector4& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+    __forceinline void operator=(const hkVector4& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
     hkReal& operator()(int i) { return (&x)[i]; }
     const hkReal& operator()(int i) const { return (&x)[i]; }
 };
@@ -18,12 +21,19 @@ public:
     hkVector4 m_col1;
     hkVector4 m_col2;
     hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
+    __forceinline void operator=(const hkMatrix3& a) { m_col0 = a.m_col0; m_col1 = a.m_col1; m_col2 = a.m_col2; }
 };
-class hkMatrix6 {
+// The copy constructor is the compiler's own: the function at 0x010ad140, emitted for the copies made below.
+class __declspec(align(16)) hkMatrix6 {
 public:
     hkMatrix3 m_m[2][2];   // [row][column]
-    hkMatrix6() {}
-    hkMatrix6(const hkMatrix6& o);      // 0x010ad140 (thiscall, ret 4)
+    __forceinline void operator=(const hkMatrix6& a)
+    {
+        m_m[0][0] = a.m_m[0][0];
+        m_m[0][1] = a.m_m[0][1];
+        m_m[1][0] = a.m_m[1][0];
+        m_m[1][1] = a.m_m[1][1];
+    }
 };
 
 extern hkVector4 hk_identityBasis[4];   // 0x015b9b20: (1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1)
@@ -76,7 +86,7 @@ void hkConstraintBuildJacobian_N3(int n, void* a, void* b, void* out);   // 0x01
 void hkConstraintBuildJacobian_N6(int n, void* a, void* b, void* out);   // 0x010abb90
 }
 
-extern hkReal HK_REAL_EPSILON;   // 0x014a23a4 (FLT_EPSILON)
+extern const hkReal HK_REAL_EPSILON;   // 0x014a23c4 (FLT_EPSILON)
 extern hkReal HK_REAL_ONE;       // 0x01485720 (1.0f)
 extern hkReal HK_REAL_ZERO;      // 0x01485378 (0.0f)
 
@@ -103,6 +113,11 @@ extern "C" void hkPoweredChain_ApplyMotorStatesToRows(hkPoweredChainMotorInfo* m
 extern "C" void hkPoweredChain_DisableMotorInMatrixRow_NextConstraint(hkPoweredChainMotorInfo* motorInfo,
                                                                       hkMatrix6* prevOffDiagonal);
 
+extern "C" void _hkMatrix6SetTranspose(hkMatrix6* out, const hkMatrix6* in);               // 0x0120b1b0
+extern "C" void _hkMatrix6SetMul(hkMatrix6* out, const hkMatrix6* a, const hkMatrix6* b);   // 0x0120b0a0
+extern "C" void _hkMatrix6Sub(hkMatrix6* a, const hkMatrix6* b);                            // 0x0120ae50
+extern "C" void hkMatrix6SetInvert(hkMatrix6* out, const hkMatrix6* in);                    // 0x0120b880
+
 // @ 0x010ad360
 extern "C" hkUint8* hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constraintIndex, int motorIndex,
                                                                     const hkUint8* motorInfos, hkVector4* velocities)
@@ -125,3 +140,42 @@ extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, int d0, int d1, vo
 
 extern "C" void hkConstraintBuildJacobianAndSetData_160(int n, int d0, int d1, void* a, int* src, void* out1,
                                                         void* out2, void* rec, int* state);
+
+static __forceinline hkReal max2(hkReal a, hkReal b) { return a > b ? a : b; }
+
+// One step of the block-tridiagonal LU decomposition of the chain's 6x6 constraint matrices: m_m3 is the row's diagonal
+// block and m_m4 its coupling to the next constraint. Leaves the inverted pivot in m_m1 and pivot * coupling in m_m2.
+// @ 0x010ad3b0
+extern "C" void hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
+    char notLastRow, hkPoweredChainConstraintMatrices* matrices, hkPoweredChainMotorInfo* motorInfo,
+    hkMatrix6* prevOffDiagonal, hkMatrix6** prevOffDiagonalPtr)
+{
+    // rows of disabled motors are replaced in the two copies and removed from the previous coupling
+    hkMatrix6 diagonal(matrices->m_m3);
+    hkMatrix6 coupling(matrices->m_m4);
+    hkPoweredChain_ApplyMotorStatesToRows(motorInfo, notLastRow, &diagonal, &coupling);
+    hkPoweredChain_DisableMotorInMatrixRow_NextConstraint(motorInfo, prevOffDiagonal);
+
+    _hkMatrix6SetTranspose(&matrices->m_m0, prevOffDiagonal);
+
+    hkMatrix6 product;
+    _hkMatrix6SetMul(&product, &matrices->m_m0, *prevOffDiagonalPtr);
+
+    matrices->m_m1 = diagonal;
+    _hkMatrix6Sub(&matrices->m_m1, &product);
+
+    matrices->m_m1.m_m[0][0](0, 0) = max2(matrices->m_m1.m_m[0][0](0, 0), HK_REAL_EPSILON);
+    matrices->m_m1.m_m[1][1](0, 0) = max2(matrices->m_m1.m_m[1][1](0, 0), HK_REAL_EPSILON);
+    matrices->m_m1.m_m[0][0](1, 1) = max2(matrices->m_m1.m_m[0][0](1, 1), HK_REAL_EPSILON);
+    matrices->m_m1.m_m[1][1](1, 1) = max2(matrices->m_m1.m_m[1][1](1, 1), HK_REAL_EPSILON);
+    matrices->m_m1.m_m[0][0](2, 2) = max2(matrices->m_m1.m_m[0][0](2, 2), HK_REAL_EPSILON);
+    matrices->m_m1.m_m[1][1](2, 2) = max2(matrices->m_m1.m_m[1][1](2, 2), HK_REAL_EPSILON);
+
+    hkMatrix6 pivot;
+    pivot = matrices->m_m1;
+    hkMatrix6SetInvert(&matrices->m_m1, &pivot);
+    _hkMatrix6SetMul(&matrices->m_m2, &matrices->m_m1, &coupling);
+
+    *prevOffDiagonal = matrices->m_m4;
+    *prevOffDiagonalPtr = &matrices->m_m2;
+}

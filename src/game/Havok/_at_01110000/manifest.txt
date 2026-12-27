@@ -12,7 +12,7 @@
 ../src/game/Havok/_at_01110000.cpp  ?getPlaneEquationZaxis@hkGeomConvexHullBuilder_s0111_161b0@@SAXABUhkVector4_s0111_161b0@@0AAU2@@Z  01116620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?getAngleBetweenVertexAndPlane@hkGeomConvexHullBuilder_s0111_161b0@@SAMABUhkGeomConvexHullTolerances_s0111_161b0@@ABUhkVector4_s0111_161b0@@111@Z  01116a20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?addPlanesForOpposingFace@hkGeomConvexHullBuilder_s0111_161b0@@SAXABUhkVector4_s0111_161b0@@000AAV?$hkArray_s0111_161b0@UhkVector4_s0111_161b0@@@@@Z  01116f90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01110000.cpp  ?remapEdges@hkGeomConvexHullBuilder_s0111_9e00@@SAXABVhkGeomHull_s0111_9e00@@DAAV2@AAV?$hkArray_s0111_9e00@G@@@Z  01119e00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?remapEdges@hkGeomConvexHullBuilder_s0111_9e00@@SAXABVhkGeomHull_s0111_9e00@@VhkBool_s0111_8f50@@AAV2@AAV?$hkArray_s0111_9e00@G@@@Z  01119e00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ??4?$hkArray_s0111_9e00@UhkGeomEdge_s0111_9e00@@@@QAEAAV0@ABV0@@Z  01119f00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?buildPlaneEquations@hkGeomConvexHullBuilder_s0111_9e00@@SA?AVhkBool_s0111_8f50@@ABUhkGeomConvexHullTolerances_s0111_9e00@@AAVhkGeomHull_s0111_9e00@@ABV?$hkArray_s0111_9e00@UhkVector4_s0111_9e00@@@@AAV5@@Z  0111a060  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?removeUnusedVertices@hkGeomConvexHullBuilder_s0111_9e00@@SAXAAVhkGeomHull_s0111_9e00@@AAV?$hkArray_s0111_9e00@UhkVector4_s0111_9e00@@@@@Z  0111a0f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -79,3 +79,5 @@
 ../src/game/Havok/_at_01110000.cpp  ?findWrapping@hkGeomConvexHullBuilder_s0111_ab80@@SAXAAVhkGeomHull_s0111_ab80@@0ABV?$hkArray_s0111_ab80@UWeightedLine@hkGeomConvexHullBuilder_s0111_ab80@@@@AAV?$hkArray_s0111_ab80@UWrappingLine@hkGeomConvexHullBuilder_s0111_ab80@@@@@Z  0111b010  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?buildNode@MoppCompiler_s0111_ffc0@@QAEPAUMoppChainNode@@PAU2@PBHHH@Z  0111ffc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?SelectVertexToDrop@Simplex5@@QAEHXZ  011114b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?FUN_0111ab80_ab80@@YA?AVhkBool_s0111_8f50@@PAVhkGeomHull_s0111_ab80@@PBXV1@PAV?$hkArray_s0111_ab80@UWrappingLine@hkGeomConvexHullBuilder_s0111_ab80@@@@@Z  0111ab80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?stitchHulls@hkGeomConvexHullBuilder_s0111_9e00@@SAXAAVhkGeomHull_s0111_9e00@@0AAV?$hkArray_s0111_9e00@UWrappingLine_s0111_9e00@hkGeomConvexHullBuilder_s0111_9e00@@@@0@Z  0111a290  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

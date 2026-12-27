@@ -23,6 +23,7 @@ struct hkCollisionListener;
 #include "hkCollisionInput.h"
 #include "hkCdBodyPairCollector.h"
 #include "hkShape.h"
+#include "hkFpuVector4.h"
 extern unsigned long g_hkThreadMemoryTlsIndex;
 namespace hkMath { float atan2fApproximation(float, float); }
 class hkSbBool;
@@ -1189,7 +1190,7 @@ class hkSbBool
 {
 public:
     hkSbBool() {}
-    hkSbBool(bool b) : m_bool(b ? 1 : 0) {}
+    hkSbBool(bool b) { m_bool = b; }
     operator bool() const { return m_bool != 0; }
 private:
     char m_bool;
@@ -1445,6 +1446,9 @@ class hkVector4_s00b6_5b10
 {
 public:
     float x, y, z, w;
+    __forceinline void add4(const hkVector4_s00b6_5b10& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
     hkSbBool isOk3() const;                       // 0x010812b0
     hkSbBool isNormalized3(float epsilon) const;  // 0x010812f0
     void setTransformedPos(hkTransform_s00b6_5b10 const &t, hkVector4_s00b6_5b10 const &p); // 0x01081360
@@ -1460,7 +1464,11 @@ __forceinline void hkVector4_s0108_a3f0::setTransformedPos(const hkTransform_s01
 class hkTransform_s00b6_5b10
 {
 public:
-    float m[16];
+    union
+    {
+        float m[16];
+        struct { hkVector4_s00b6_5b10 m_col0, m_col1, m_col2, m_translation; };
+    };
     void setInverse(const hkTransform_s00b6_5b10& t);                                       // 0x01080e70
     void setMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);           // 0x01080ef0
     void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b); // 0x010810f0
@@ -1476,7 +1484,12 @@ public:
 class hkInertiaMatrix
 {
 public:
-    float m_el[12];
+    union
+    {
+        float m_el[12];
+        struct { hkVector4_s00b6_5b10 m_col0, m_col1, m_col2; };
+    };
+    __forceinline hkVector4_s00b6_5b10& getColumn(int i) { return (&m_col0)[i]; }
     void transpose();                                                                    // 0x01081520
     hkSbBool isApproximatelyEqual(const hkInertiaMatrix& m, hkReal_s0108_0450 eps) const; // 0x010815a0
     void setCrossSkewSymmetric(const hkVector4_s00b6_5b10& v);                            // 0x010817c0
@@ -1514,51 +1527,86 @@ __declspec(align(16)) struct hkVector4A_s0108_0e70
     }
 };
 
-static __forceinline bool hkColumnDiffers_s0108_15a0(const hkReal_s0108_0450* a, const hkReal_s0108_0450* b, hkReal_s0108_0450 eps)
+// Havok's inline matrix helpers. The spelling decides the x87 code: products and stores per element, no block copies.
+namespace hkMatrixFpu
 {
-    hkX87Real_s0108_0450 d0 = (hkX87Real_s0108_0450)a[0] - b[0];
-    hkX87Real_s0108_0450 d1 = (hkX87Real_s0108_0450)a[1] - b[1];
-    hkX87Real_s0108_0450 d2 = (hkX87Real_s0108_0450)a[2] - b[2];
-    hkX87Real_s0108_0450 d3 = (hkX87Real_s0108_0450)a[3] - b[3];
-    float a0 = (float)fabs(d0);
-    hkX87Real_s0108_0450 a1 = fabs(d1);
-    float a2 = (float)fabs(d2);
-    float a3 = (float)fabs(d3);
-    bool x = (eps < a0);
-    bool y = (eps < a1);
-    bool z = (eps < a2);
-    bool w = (eps < a3);
-    int mask = (z << 1) | (y << 2) | (-x << 3) | w;
-    return (mask & 0xe) != 0;
+    // a local hkVector4: aligned, and with hkVector4's empty constructor (a union member cannot have one)
+    struct __declspec(align(16)) Vector : public hkVector4_s00b6_5b10
+    {
+        __forceinline Vector() {}
+        __forceinline Vector& operator=(const Vector& a) { x = a.x; y = a.y; z = a.z; w = a.w; return *this; }
+        __forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+        __forceinline void setAbs4(const Vector& a) { x = (float)fabs(a.x); y = (float)fabs(a.y); z = (float)fabs(a.z); w = (float)fabs(a.w); }
+    };
+    struct Rotation { Vector m_col0, m_col1, m_col2; };
+
+    __forceinline void setMul4(hkVector4_s00b6_5b10& self, const float& r, const Vector& a)
+    {
+        for (int i = 0; i < 4; i++)
+            self(i) = r * a(i);
+    }
+
+    // self = a x b
+    __forceinline void setCross(Vector& self, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+    {
+        self.set(a(1) * b(2) - a(2) * b(1), a(2) * b(0) - a(0) * b(2), a(0) * b(1) - a(1) * b(0), 0.0f);
+    }
+
+    __forceinline float dot3(const hkVector4_s00b6_5b10& a, const Vector& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+
+    __forceinline float dot3ByComponent(const hkVector4_s00b6_5b10& a, const Vector& b)
+    {
+        const float xx = a.x * b.x, yy = a.y * b.y, zz = a.z * b.z;
+        return xx + (yy + zz);
+    }
+
+    __forceinline float max2(float a, float b) { return a > b ? a : b; }
+
+    __forceinline void swap(float& a, float& b) { const float t = a; a = b; b = t; }
+
+    enum { MASK_W = 1, MASK_Z = 2, MASK_Y = 4, MASK_X = 8, MASK_XYZ = MASK_X | MASK_Y | MASK_Z };
+
+    // the components of v that are greater than limit, as a mask
+    __forceinline int greaterThan(const hkVector4_s00b6_5b10& v, float limit)
+    {
+        const bool x = limit < v.x;
+        const bool y = limit < v.y;
+        const bool z = limit < v.z;
+        const bool w = limit < v.w;
+        return (x * MASK_X) | (y * MASK_Y) | (z * MASK_Z) | (w * MASK_W);
+    }
+
+    __forceinline bool equals3(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b, float epsilon)
+    {
+        Vector difference;
+        hkFpu::setSub4<hkVector4_s00b6_5b10>(difference, a, b);
+        difference.setAbs4(difference);
+        return (greaterThan(difference, epsilon) & MASK_XYZ) == 0;
+    }
+
+    __forceinline void setRotatedDir(hkVector4_s00b6_5b10& self, const Rotation& r, const hkVector4_s00b6_5b10& v)
+    {
+        const float v0 = v(0), v1 = v(1), v2 = v(2);
+        self(0) = r.m_col0(0) * v0 + r.m_col1(0) * v1 + r.m_col2(0) * v2;
+        self(1) = r.m_col0(1) * v0 + r.m_col1(1) * v1 + r.m_col2(1) * v2;
+        self(2) = r.m_col0(2) * v0 + r.m_col1(2) * v1 + r.m_col2(2) * v2;
+        self(3) = 0.0f;
+    }
+
+    // hkVector4Util::rotatePoints: works on a copy of the rotation, since the output may alias it
+    __forceinline void rotatePoints(const Rotation& rotation, const hkVector4_s00b6_5b10* vectorsIn, int numVectors, hkVector4_s00b6_5b10* vectorsOut)
+    {
+        Rotation r;
+        r = rotation;
+        for (int i = 0; i < numVectors; i++)
+            setRotatedDir(vectorsOut[i], r, vectorsIn[i]);
+    }
+
+    __forceinline void rotateColumns(hkTransform_s00b6_5b10& self, const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b)
+    {
+        rotatePoints(reinterpret_cast<const Rotation&>(a), &b.m_col0, 4, &self.m_col0);
+    }
 }
-
-#define HK_MATRIX3_COFACTORS_s0108 \
-    volatile float c0 = m_el[5] * m_el[10] - m_el[6] * m_el[9]; \
-    volatile float c1 = m_el[8] * m_el[6] - m_el[4] * m_el[10]; \
-    volatile float c2 = m_el[4] * m_el[9] - m_el[5] * m_el[8]; \
-    hkX87Real_s0108_0450 r10 = (hkX87Real_s0108_0450)m_el[9] * m_el[2] - (hkX87Real_s0108_0450)m_el[10] * m_el[1]; \
-    volatile float r11 = m_el[10] * m_el[0] - m_el[8] * m_el[2]; \
-    volatile float r12 = m_el[8] * m_el[1] - m_el[9] * m_el[0]; \
-    volatile float r20 = m_el[6] * m_el[1] - m_el[5] * m_el[2]; \
-    volatile float r21 = m_el[4] * m_el[2] - m_el[6] * m_el[0]; \
-    volatile float r22 = m_el[5] * m_el[0] - m_el[4] * m_el[1]; \
-    hkX87Real_s0108_0450 det = ((hkX87Real_s0108_0450)c1 * m_el[1] + (hkX87Real_s0108_0450)c2 * m_el[2]) + (hkX87Real_s0108_0450)c0 * m_el[0];
-
-#define HK_MATRIX3_WRITE_INVERSE_s0108 \
-    hkX87Real_s0108_0450 inv = 1.0 / det; \
-    m_el[0] = (float)(c0 * inv); \
-    m_el[1] = (float)(c1 * inv); \
-    m_el[2] = (float)(c2 * inv); \
-    float zero = (float)(0.0 * inv); \
-    m_el[3] = zero; \
-    m_el[4] = (float)(r10 * inv); \
-    m_el[5] = (float)(r11 * inv); \
-    m_el[6] = (float)(r12 * inv); \
-    m_el[7] = zero; \
-    m_el[8] = (float)(r20 * inv); \
-    m_el[9] = (float)(r21 * inv); \
-    m_el[10] = (float)(r22 * inv); \
-    m_el[11] = zero;
 // ---- items of slices s01080450 (part 2) / s010813d0 end
 
 // @ 0x01080040
@@ -2281,39 +2329,8 @@ void hkTransform_s00b6_5b10::setInverse(const hkTransform_s00b6_5b10& t)
 // @ 0x01080ef0
 void hkTransform_s00b6_5b10::setMul(const hkTransform_s00b6_5b10& A, const hkTransform_s00b6_5b10& B)
 {
-    float a0 = A.m[0], a1 = A.m[1], a2 = A.m[2];
-    float a4 = A.m[4], a5 = A.m[5], a6 = A.m[6];
-    float a8 = A.m[8], a9 = A.m[9], a10 = A.m[10];
-    float b0, b1, b2;
-
-    b0 = B.m[0]; b1 = B.m[1]; b2 = B.m[2];
-    m[0] = (a8 * b2 + a4 * b1) + a0 * b0;
-    m[1] = (a5 * b1 + a9 * b2) + a1 * b0;
-    m[2] = (a10 * b2 + a6 * b1) + a2 * b0;
-    m[3] = 0.0f;
-
-    b0 = B.m[4]; b1 = B.m[5]; b2 = B.m[6];
-    m[4] = (a8 * b2 + a4 * b1) + a0 * b0;
-    m[5] = (a5 * b1 + a9 * b2) + a1 * b0;
-    m[6] = (a10 * b2 + a6 * b1) + a2 * b0;
-    m[7] = 0.0f;
-
-    b0 = B.m[8]; b1 = B.m[9]; b2 = B.m[10];
-    m[8] = (a8 * b2 + a4 * b1) + a0 * b0;
-    m[9] = (a5 * b1 + a9 * b2) + a1 * b0;
-    m[10] = (a10 * b2 + a6 * b1) + a2 * b0;
-    m[11] = 0.0f;
-
-    b0 = B.m[12]; b1 = B.m[13]; b2 = B.m[14];
-    m[12] = (a8 * b2 + a4 * b1) + a0 * b0;
-    m[13] = (a5 * b1 + a9 * b2) + a1 * b0;
-    m[14] = (a10 * b2 + a6 * b1) + a2 * b0;
-    m[15] = 0.0f;
-
-    m[12] = *(volatile float*)&m[12] + A.m[12];
-    m[13] = A.m[13] + *(volatile float*)&m[13];
-    m[14] = A.m[14] + *(volatile float*)&m[14];
-    m[15] = A.m[15] + *(volatile float*)&m[15];
+    hkMatrixFpu::rotateColumns(*this, A, B);
+    m_translation.add4(A.m_translation);
 }
 
 // @ 0x010810f0
@@ -2468,13 +2485,9 @@ void hkRotation_s010a6b50::setTranspose(const hkRotation_s010a6b50& r)
 // @ 0x010815a0
 hkSbBool hkInertiaMatrix::isApproximatelyEqual(const hkInertiaMatrix& m, hkReal_s0108_0450 eps) const
 {
-    if (hkColumnDiffers_s0108_15a0(&m_el[0], &m.m_el[0], eps))
-        return hkSbBool(false);
-    if (hkColumnDiffers_s0108_15a0(&m_el[4], &m.m_el[4], eps))
-        return hkSbBool(false);
-    if (hkColumnDiffers_s0108_15a0(&m_el[8], &m.m_el[8], eps))
-        return hkSbBool(false);
-    return hkSbBool(true);
+    return hkMatrixFpu::equals3(m_col0, m.m_col0, eps)
+        && hkMatrixFpu::equals3(m_col1, m.m_col1, eps)
+        && hkMatrixFpu::equals3(m_col2, m.m_col2, eps);
 }
 
 // @ 0x010817c0
@@ -2502,25 +2515,39 @@ void hkInertiaMatrix::setCrossSkewSymmetric(const hkVector4_s00b6_5b10& v)
 // @ 0x01081810
 hkResult hkInertiaMatrix::invert(hkReal_s0108_0450 epsilon)
 {
-    HK_MATRIX3_COFACTORS_s0108
-    hkX87Real_s0108_0450 eps3 = ((hkX87Real_s0108_0450)epsilon * epsilon) * epsilon;
-    if (!(eps3 < fabs(det)))
-        return HK_FAILURE;
-    HK_MATRIX3_WRITE_INVERSE_s0108
-    float t;
-    t = m_el[4]; m_el[4] = m_el[1]; m_el[1] = t;
-    t = m_el[8]; m_el[8] = m_el[2]; m_el[2] = t;
-    t = m_el[9]; m_el[9] = m_el[6]; m_el[6] = t;
-    return HK_SUCCESS;
+    hkMatrixFpu::Vector r0, r1, r2;
+    hkMatrixFpu::setCross(r0, getColumn(1), getColumn(2));
+    hkMatrixFpu::setCross(r1, getColumn(2), getColumn(0));
+    hkMatrixFpu::setCross(r2, getColumn(0), getColumn(1));
+    const float determinant = hkMatrixFpu::dot3ByComponent(m_col0, r0);
+    if (fabs(determinant) > epsilon * epsilon * epsilon)
+    {
+        const float determinantInverse = 1.0f / determinant;
+        hkMatrixFpu::setMul4(m_col0, determinantInverse, r0);
+        hkMatrixFpu::setMul4(m_col1, determinantInverse, r1);
+        hkMatrixFpu::setMul4(m_col2, determinantInverse, r2);
+        hkMatrixFpu::swap(m_col1(0), m_col0(1));
+        hkMatrixFpu::swap(m_col2(0), m_col0(2));
+        hkMatrixFpu::swap(m_col2(1), m_col1(2));
+        return HK_SUCCESS;
+    }
+    return HK_FAILURE;
 }
 
 // @ 0x01081990
 void hkInertiaMatrix::invertSymmetric()
 {
-    HK_MATRIX3_COFACTORS_s0108
-    if (1.69406589e-21f > det)
-        det = 1.69406589e-21f;
-    HK_MATRIX3_WRITE_INVERSE_s0108
+    hkMatrixFpu::Vector r0, r1, r2;
+    hkMatrixFpu::setCross(r0, getColumn(1), getColumn(2));
+    hkMatrixFpu::setCross(r1, getColumn(2), getColumn(0));
+    hkMatrixFpu::setCross(r2, getColumn(0), getColumn(1));
+    float determinant = hkMatrixFpu::dot3(getColumn(0), r0);
+    const float smallest = 1.69406589e-21f;
+    determinant = hkMatrixFpu::max2(smallest, determinant);
+    const float determinantInverse = 1.0f / determinant;
+    hkMatrixFpu::setMul4(m_col0, determinantInverse, r0);
+    hkMatrixFpu::setMul4(m_col1, determinantInverse, r1);
+    hkMatrixFpu::setMul4(m_col2, determinantInverse, r2);
 }
 
 // @ 0x01081ad0
@@ -8050,10 +8077,41 @@ static inline hkX87Real_c140 hkX87Sqrt_c140(hkX87Real_c140 v) { return sqrt(v); 
 class hkConstraintData_c140 : public hkReferencedObject_c140 { public: unsigned int m_userData; };
 struct hkJacobianBlock_c140 { char m_data[0x14]; };
 class hkContactPoint_c140 { public: hkVector4_c140 m_position; hkVector4_c140 m_separatingNormal; };
+// A scale passed by value as a one-float class: its copy is an integer move, so the products read it from memory.
+struct hkVelocityScale_c140
+{
+    float m_real;
+    __forceinline hkVelocityScale_c140() {}
+    __forceinline operator const float&() const { return m_real; }
+};
+
+static __forceinline float dotProduct3(const hkVector4_c140& a, const hkVector4_c140& b)
+{
+    const float dotX = a.x * b.x, dotY = a.y * b.y, dotZ = a.z * b.z;
+    return dotX + (dotY + dotZ);
+}
+
+static __forceinline void add4(hkVector4_c140& self, const hkVector4_c140& a)
+{
+    self.x += a.x; self.y += a.y; self.z += a.z; self.w += a.w;
+}
+
+static __forceinline void sub4(hkVector4_c140& self, const hkVector4_c140& a)
+{
+    self.x -= a.x; self.y -= a.y; self.z -= a.z; self.w -= a.w;
+}
+
+struct __declspec(align(16)) hkSurfaceVelocity_c140 : public hkVector4_c140
+{
+    __forceinline hkSurfaceVelocity_c140() {}
+    __forceinline void setMul4(const hkVector4_c140& a, float s) { x = a.x * s; y = a.y * s; z = a.z * s; w = a.w * s; }
+    __forceinline void sub4(const hkVector4_c140& a) { x -= a.x; y -= a.y; z -= a.z; w -= a.w; }
+};
+
 class hkSimpleContactConstraintData_c140 : public hkConstraintData_c140 { public:
     hkArray<unsigned char> m_contactPointIds; char m_pad18[8];
     hkArray<hkContactPoint_c140> m_contactPoints;
-    const hkVector4_c140* m_pointer2c; float m_float30; int m_pad34;
+    const hkSurfaceVelocity_c140* m_surfaceVelocity; hkVelocityScale_c140 m_velocityScale; int m_pad34;
     hkArray<hkJacobianBlock_c140> m_array38;
     ~hkSimpleContactConstraintData_c140();
     void getConstraintInfo(hkConstraintInfo_c140& info) const {}
@@ -8087,40 +8145,30 @@ void hkMovingSurfaceConstraintData_c140::getConstraintInfo(hkConstraintInfo_c140
     info.m_sizeOfJacobians += 0x20;
 }
 
-#define HK_MOVING_SURFACE_TANGENT_C140 \
-    const hkVector4_c140* V = m_pointer2c; \
-    float s = m_float30; \
-    hkX87Real_c140 xs = (hkX87Real_c140)V->x * s; \
-    hkX87Real_c140 ys = (hkX87Real_c140)V->y * s; \
-    volatile float zs = (float)((hkX87Real_c140)V->z * s); \
-    volatile float ws = (float)((hkX87Real_c140)V->w * s); \
-    hkX87Real_c140 d = ((hkX87Real_c140)zs * cp.m_separatingNormal.z + ys * cp.m_separatingNormal.y) + xs * cp.m_separatingNormal.x; \
-    volatile float Ty = (float)(d * ys); \
-    volatile float Tz = (float)((hkX87Real_c140)zs * d); \
-    volatile float Tw = (float)((hkX87Real_c140)ws * d); \
-    volatile float Rx = (float)(xs - d * xs); \
-    hkX87Real_c140 Ry = ys - (float)Ty; \
-    hkX87Real_c140 Rz = (hkX87Real_c140)zs - (float)Tz; \
-    volatile float Rw = (float)((hkX87Real_c140)ws - (float)Tw);
-
+// The velocity of the surface, less its component along the contact normal, is added to body B before the toi
+// response and taken off again after it.
 // @ 0x0108cbe0
 void hkMovingSurfaceConstraintData_c140::toiCollisionResponseBeginCallback(const hkContactPoint_c140& cp, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
 {
-    HK_MOVING_SURFACE_TANGENT_C140
-    velB.x = (float)(Rx + velB.x);
-    velB.y = (float)(Ry + velB.y);
-    velB.z = (float)(Rz + velB.z);
-    velB.w = (float)((hkX87Real_c140)Rw + velB.w);
+    hkSurfaceVelocity_c140 tangent = *m_surfaceVelocity;
+    hkVelocityScale_c140 scale = m_velocityScale;
+    tangent.setMul4(tangent, scale);
+    hkSurfaceVelocity_c140 along;
+    along.setMul4(tangent, dotProduct3(tangent, cp.m_separatingNormal));
+    tangent.sub4(along);
+    add4(velB, tangent);
 }
 
 // @ 0x0108ccc0
 void hkMovingSurfaceConstraintData_c140::toiCollisionResponseEndCallback(const hkContactPoint_c140& cp, float t, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
 {
-    HK_MOVING_SURFACE_TANGENT_C140
-    velB.x = (float)((hkX87Real_c140)velB.x - Rx);
-    velB.y = (float)((hkX87Real_c140)velB.y - Ry);
-    velB.z = (float)((hkX87Real_c140)velB.z - Rz);
-    velB.w = (float)((hkX87Real_c140)velB.w - Rw);
+    hkSurfaceVelocity_c140 tangent = *m_surfaceVelocity;
+    hkVelocityScale_c140 scale = m_velocityScale;
+    tangent.setMul4(tangent, scale);
+    hkSurfaceVelocity_c140 along;
+    along.setMul4(tangent, dotProduct3(tangent, cp.m_separatingNormal));
+    tangent.sub4(along);
+    sub4(velB, tangent);
 }
 
 // @ 0x0108cdb0
@@ -8136,8 +8184,8 @@ void hkMovingSurfaceConstraintData_c140::buildJacobian(void* in, void* out)
     hkVelocityAccumulator_c140* body = ((const hkConstraintQueryIn_c140*)in)->m_bodyA;
     const hkContactPoint_c140& cp = m_contactPoints.m_data[0];
     const hkVector4_c140& n = cp.m_separatingNormal;
-    const hkVector4_c140* V = m_pointer2c;
-    float s = m_float30;
+    const hkVector4_c140* V = m_surfaceVelocity;
+    float s = m_velocityScale;
 
     float dp = (float)(((hkX87Real_c140)n.x * V->x + (hkX87Real_c140)n.z * V->z) + (hkX87Real_c140)n.y * V->y);
     float Rx = (float)((hkX87Real_c140)V->x - (hkX87Real_c140)n.x * dp);
@@ -9461,6 +9509,7 @@ struct hkSweptTransformF420 {
     hkVector4F950 m_centerOfMassLocal;
 };
 struct hkMotionStateF420 {
+    typedef hkSweptTransformF420 hkSweptTransform;
     hkTransformF950 m_transform;              // +0x00
     hkSweptTransformF420 m_sweptTransform;    // +0x40
     hkVector4F950 m_deltaAngle;               // +0x90
@@ -9500,7 +9549,6 @@ struct hkBoxMotionF420 : hkRigidMotionF420 {
 struct hkStabilizedBoxMotionF420 : hkBoxMotionF420 {
     const hkVelocityAccumulatorF420* applyAccumulator(void* stepInfo, void* prevAcc);
 };
-extern void hkSphereMotion_applyAccumulator_f420(void*, void*, void*);
 const hkVelocityAccumulatorF420* hkStabilizedBoxMotionF420::applyAccumulator(void* stepInfo, void* prevAcc)
 {
     const hkStepInfoF420& stepInfoRef = *(const hkStepInfoF420*)stepInfo;
@@ -9737,10 +9785,103 @@ hkMotionFf50* hkStabilizedSphereMotionExFf50::clone() const
     return (hkMotionFf50*)p;
 }
 
-// @ 0x0108ffc0
-void hkStabilizedSphereMotionEx_applyAccumulator(void* self, void* stepInfo, void* prevAcc)
+// Havok 3.1's motion integration (hkMotionState step), as the inline helpers of its own source have it: the rotate helper
+// is a loop over the components, and the unrolled loop is what gives retail's x87 schedule.
+namespace hkMotionStep
 {
-    hkSphereMotion_applyAccumulator_f420(self, stepInfo, prevAcc);
+    // hkVector4::operator()(int)
+    template <class V> __forceinline float& component(V& v, int i) { return (&v.x)[i]; }
+
+    // out = rotation * v, for a rotation given by its three columns
+    template <class V> __forceinline void setRotatedDir(V& out, const V* columns, const V& v)
+    {
+        const float v0 = v.x, v1 = v.y, v2 = v.z;
+        for (int i = 0; i < 3; i++)
+            (&out.x)[i] = v0 * (&columns[0].x)[i] + (v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i]);
+        out.w = 0.0f;
+    }
+
+    __forceinline float min2(float a, float b) { return a < b ? a : b; }
+
+    template <class V> __forceinline void setAdd4(V& self, const V& a, const V& b)
+    {
+        self.x = a.x + b.x; self.y = a.y + b.y; self.z = a.z + b.z; self.w = a.w + b.w;
+    }
+
+    template <class V> __forceinline void setMul4(V& self, const float& r, const V& a)
+    {
+        self.x = r * a.x; self.y = r * a.y; self.z = r * a.z; self.w = r * a.w;
+    }
+
+    // hkSweptTransformUtil::calcTransAtT1: the body transform at the end of the step
+    template <class V, class SweptTransform, class Transform>
+    __forceinline void calcTransAtT1(const V& centerOfMassLocal, const SweptTransform& swept, Transform& transform)
+    {
+        ((::hkRotation_s01209f50*)&transform)->set(*(const hkQuaternionOps*)&swept.m_rotation1);
+        __declspec(align(16)) V centerShift;
+        setRotatedDir(centerShift, transform.m_rotation.m_col, centerOfMassLocal);
+        hkFpu::setSub4(transform.m_translation, swept.m_centerOfMass1, centerShift);
+    }
+
+    // Clamp the velocities, advance the centre of mass and the rotation by one step, and rebuild the transform.
+    template <class StepInfo, class V, class MotionState>
+    __forceinline void stepMotionState(const StepInfo& info, V& linearVelocity, V& angularVelocity, MotionState& motionState)
+    {
+        typename MotionState::hkSweptTransform& swept = motionState.m_sweptTransform;
+        hkFpu::copy4(swept.m_centerOfMass0, swept.m_centerOfMass1);
+        component(swept.m_centerOfMass0, 3) = info.m_startTime;
+        {
+            const float speedSquared = hkFpu::lengthSquared3(linearVelocity);
+            if (speedSquared > motionState.m_maxLinearVelocity * motionState.m_maxLinearVelocity)
+                hkFpu::mul4(linearVelocity, motionState.m_maxLinearVelocity / (float)sqrt(speedSquared));
+        }
+        const float deltaTime = info.m_deltaTime;
+        hkFpu::addMul4(swept.m_centerOfMass1, deltaTime, linearVelocity);
+        swept.m_centerOfMass1.w = info.m_invDeltaTime;
+        {
+            __declspec(align(16)) V newRotation = swept.m_rotation1;
+            hkFpu::copy4(swept.m_rotation0, newRotation);
+
+            // the half angle quaternion of this step; its squared length is measured in units of (pi / 2)^2
+            __declspec(align(16)) V deltaRotation;
+            setMul4(deltaRotation, info.m_deltaTime * 0.5f, angularVelocity);
+            float angleSquared = hkFpu::lengthSquared3(deltaRotation) * 0.4052847f;
+            const float maxAngle = min2(0.9f, motionState.m_maxAngularVelocity * info.m_deltaTime);
+            const float maxAngleSquared = maxAngle * maxAngle;
+            if (!(angleSquared <= maxAngleSquared))
+            {
+                const float scale = maxAngle / (float)sqrt(angleSquared);
+                hkFpu::mul4(angularVelocity, scale);
+                hkFpu::mul4(deltaRotation, scale);
+                angleSquared = maxAngleSquared;
+            }
+            // cosine of the half angle
+            deltaRotation.w = 1.0f - angleSquared * 0.822948f - angleSquared * angleSquared * 0.130529f
+                            - angleSquared * angleSquared * angleSquared * 0.044408f;
+
+            newRotation.setMul(deltaRotation, newRotation);
+            newRotation.normalize();
+
+            setAdd4(motionState.m_deltaAngle, deltaRotation, deltaRotation);
+            motionState.m_deltaAngle.w = (float)sqrt(angleSquared) * 3.1415927f;
+            hkFpu::copy4(swept.m_rotation1, newRotation);
+        }
+        calcTransAtT1(swept.m_centerOfMassLocal, motionState.m_sweptTransform, motionState.m_transform);
+    }
+}
+
+struct hkStabilizedSphereMotionF420 : hkRigidMotionF420 {
+    const hkVelocityAccumulatorF420* applyAccumulator(const hkStepInfoF420& stepInfo, const hkVelocityAccumulatorF420* acc);
+};
+
+// @ 0x0108ffc0
+const hkVelocityAccumulatorF420* hkStabilizedSphereMotionF420::applyAccumulator(const hkStepInfoF420& stepInfo, const hkVelocityAccumulatorF420* acc)
+{
+    hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity2);
+    hkFpu::copy4(m_angularVelocity, acc->m_angularVelocity2);
+    m_motionState.m_deactivationCounter = (unsigned short)acc->m_deactivationClass;
+    hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
+    return (const hkVelocityAccumulatorF420*)&acc->m_centerOfMass;   // the next accumulator (0x80 bytes further)
 }
 
 // Globals this file owns

@@ -8,11 +8,14 @@ extern "C" char g_14a43a4[];
 
 #include "game/types.h"
 #include "hkVector4.h"
+#include "hkBool.h"
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
+#pragma intrinsic(sqrt, fabs)
 
 
 
@@ -35,7 +38,8 @@ struct hkSphere_s010c_90a0
 };
 struct hkTransform_s010c_90a0
 {
-    float m[16];   // 3x3 rotation in the leading 12 floats, translation in the last vector
+    hkVector4 m_col0, m_col1, m_col2;   // the rotation, by columns
+    hkVector4 m_translation;
 };
 struct hkCylinderShape
 {
@@ -52,6 +56,7 @@ struct hkCylinderShape
     virtual void convertVertexIdsToVertices(const unsigned short* ids, int numIds,
                                             hkCdVertex* vertices) const;            // slot 10
     virtual void getFirstVertex(hkVector4& vertex) const;                           // slot 11
+    void decodeVertexId(const uint16_t& packedId, hkCdVertex& vertex) const;       // inline in slots 9 and 10
 
     uint16_t m_memSizeAndFlags;   // +0x04
     uint16_t m_referenceCount;    // +0x06
@@ -66,154 +71,168 @@ struct hkCylinderShape
 };
 // ---- items of slice s010c90a0 end
 
+// How a supporting vertex on the rim of the cylinder is packed into a 16-bit vertex id.
+struct hkCylinderVertexId
+{
+    uint16_t m_sine : 4;            // the smaller of |sin| and |cos| in steps of g_hkAngleStep
+    uint16_t m_cosineSmaller : 1;   // m_sine holds the cosine
+    uint16_t m_sinePositive : 1;
+    uint16_t m_cosinePositive : 1;
+    uint16_t m_onVertexA : 1;       // the disc at m_vertexA, not the one at m_vertexB
+};
+
+__forceinline hkBool::hkBool(bool value) : m_bool(value) {}
+__forceinline hkBool::operator bool() const { return m_bool != 0; }
+
+static __forceinline void setScaled_s010c90a0(hkVector4& out, float r, const hkVector4& a)
+{
+    out.x = r * a.x; out.y = r * a.y; out.z = r * a.z; out.w = r * a.w;
+}
+
+static __forceinline void setInt24W_s010c90a0(hkCdVertex& vertex, int value) { *(int*)&vertex.w = value | 0x3f000000; }
+
+__forceinline void hkCylinderShape::decodeVertexId(const uint16_t& packedId, hkCdVertex& vertex) const
+{
+    const hkCylinderVertexId& id = (const hkCylinderVertexId&)packedId;
+    const hkBool onVertexA = id.m_onVertexA;
+    const hkBool cosinePositive = id.m_cosinePositive;
+    const hkBool sinePositive = id.m_sinePositive;
+    const hkBool cosineSmaller = id.m_cosineSmaller;
+
+    const float smaller = ((float)id.m_sine + 0.5f) * g_hkAngleStep;
+    float sine, cosine;
+    if (cosineSmaller) {
+        cosine = smaller;
+        sine = (float)sqrt(1.0f - smaller * smaller);
+    } else {
+        sine = smaller;
+        cosine = (float)sqrt(1.0f - smaller * smaller);
+    }
+    if (!cosinePositive) cosine = -cosine;
+    if (!sinePositive) sine = -sine;
+
+    __declspec(align(16)) hkVector4 along1;
+    __declspec(align(16)) hkVector4 along2;
+    __declspec(align(16)) hkVector4 offset;
+    setScaled_s010c90a0(along1, sine, m_perpendicular1);
+    setScaled_s010c90a0(along2, cosine, m_perpendicular2);
+    offset.setAdd4(along1, along2);
+    const float radius = m_cylRadius;
+    offset.mul4(radius);
+    const hkVector4& base = (&m_vertexA)[1 - (int)(bool)onVertexA];
+    vertex.x = base.x + offset.x; vertex.y = base.y + offset.y; vertex.z = base.z + offset.z; vertex.w = base.w + offset.w;
+}
+
 // @ 0x010c90a0
 void hkCylinderShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& vertex) const
 {
-    float d1 = m_perpendicular1.x * direction.x
-             + (m_perpendicular1.y * direction.y + m_perpendicular1.z * direction.z);
-    float d2 = m_perpendicular2.x * direction.x
-             + (m_perpendicular2.y * direction.y + m_perpendicular2.z * direction.z);
-    float len2 = d1 * d1 + d2 * d2;
-
-    int   d2Sign;
-    float n1, n2;                       // normalised projections onto m_perpendicular1 / 2
-    if (len2 < 1.4210855e-14f)
-    {
-        d2Sign = 1;
-        n2 = 0.0f;
-        n1 = 1.0f;
+    __declspec(align(16)) hkVector4 axis;
+    axis.setSub4(m_vertexB, m_vertexA);
+    float sine = m_perpendicular1.dot3(direction);
+    float cosine = m_perpendicular2.dot3(direction);
+    const float length2 = sine * sine + cosine * cosine;
+    if (length2 >= 1.4210855e-14f) {
+        const float inverse = 1.0f / (float)sqrt(length2);
+        cosine *= inverse;
+        sine *= inverse;
+    } else {
+        cosine = 0.0f;
+        sine = 1.0f;
     }
-    else
-    {
-        float inv = 1.0f / sqrtf(len2);
-        n2 = inv * d2;
-        n1 = inv * d1;
-        d2Sign = (n2 < 0.0f) ? 0 : 1;
-    }
-
-    float a1 = fabsf(n1);
-    float a2 = fabsf(n2);
-    int   n2Smaller = (a2 < a1);
-    float minAbs = n2Smaller ? a2 : a1;
-
-    float height = (m_vertexB.x - m_vertexA.x) * direction.x
-                 + ((m_vertexB.y - m_vertexA.y) * direction.y
-                  + (m_vertexB.z - m_vertexA.z) * direction.z);
-
-    int n1Sign = (n1 >= 0.0f) ? 1 : 0;
-    int heightNeg = (height < 0.0f) ? 1 : 0;
-    unsigned int id = (unsigned int)(n2Smaller
-                      + (n1Sign + (d2Sign + heightNeg * 2) * 2) * 2) * 0x10
-                      + (int)(g_hkSupportScale * minAbs - g_hkFpuRoundingValue + 0.05f);
-
-    // Decode the id into the base vertex plus a scaled perpendicular offset.
-    unsigned char b = (unsigned char)id;
-    float angle = ((float)(id & 0xf) + 0.5f) * g_hkAngleStep;
-    float c, s;
-    if ((b >> 4 & 1) == 0)
-    {
-        c = sqrtf(1.0f - angle * angle);
-        s = angle;
-    }
-    else
-    {
-        c = angle;
-        s = sqrtf(1.0f - angle * angle);
-    }
-    if ((b >> 6 & 1) == 0) c = -c;
-    if ((b >> 5 & 1) == 0) s = -s;
-
-    const hkVector4& base = (b & 0x80) ? m_vertexA : m_vertexB;
-    float r = m_cylRadius;
-    vertex.x = (c * m_perpendicular2.x + s * m_perpendicular1.x) * r + base.x;
-    vertex.y = (c * m_perpendicular2.y + s * m_perpendicular1.y) * r + base.y;
-    vertex.z = (c * m_perpendicular2.z + s * m_perpendicular1.z) * r + base.z;
-    vertex.w = (c * m_perpendicular2.w + s * m_perpendicular1.w) * r + base.w;
-    *(uint32_t*)&vertex.w = id | 0x3f000000u;
+    const int cosinePositive = (cosine >= 0.0f) ? 1 : 0;
+    const int sinePositive = (sine >= 0.0f) ? 1 : 0;
+    const float absCosine = (float)fabs(cosine);
+    const float absSine = (float)fabs(sine);
+    const int cosineSmaller = (absCosine <= absSine) ? 1 : 0;
+    const float smaller = cosineSmaller ? absCosine : absSine;
+    const int onVertexA = (axis.dot3(direction) <= 0.0f) ? 1 : 0;
+    // retail rounds with a 32-bit fistp here, for which there is no approved helper; the 64-bit one gives the same value
+    const int step = (int)X87RoundToInt64(smaller * g_hkSupportScale - g_hkFpuRoundingValue + 0.05f);
+    const int id = step + ((cosineSmaller + 2 * (sinePositive + 2 * (cosinePositive + 2 * onVertexA))) << 4);
+    decodeVertexId((uint16_t)id, vertex);
+    setInt24W_s010c90a0(vertex, id);
 }
 
 // @ 0x010c9360
 void hkCylinderShape::convertVertexIdsToVertices(const unsigned short* ids, int numIds, hkCdVertex* vertices) const
 {
-    for (int i = numIds - 1; i >= 0; --i)
-    {
-        unsigned int id = (unsigned int)*ids;
-        unsigned char b = (unsigned char)id;
-        float angle = ((float)(id & 0xf) + 0.5f) * g_hkAngleStep;
-        float c, s;
-        if ((b >> 4 & 1) == 0)
-        {
-            c = sqrtf(1.0f - angle * angle);
-            s = angle;
-        }
-        else
-        {
-            c = angle;
-            s = sqrtf(1.0f - angle * angle);
-        }
-        if ((b >> 6 & 1) == 0) c = -c;
-        if ((b >> 5 & 1) == 0) s = -s;
-
-        const hkVector4& base = (b & 0x80) ? m_vertexA : m_vertexB;
-        float r = m_cylRadius;
-        vertices->x = (c * m_perpendicular2.x + s * m_perpendicular1.x) * r + base.x;
-        vertices->y = (c * m_perpendicular2.y + s * m_perpendicular1.y) * r + base.y;
-        vertices->z = (c * m_perpendicular2.z + s * m_perpendicular1.z) * r + base.z;
-        vertices->w = (c * m_perpendicular2.w + s * m_perpendicular1.w) * r + base.w;
-        *(uint32_t*)&vertices->w = id | 0x3f000000u;
-
-        ++ids;
+    for (int i = numIds - 1; i >= 0; --i) {
+        decodeVertexId(ids[0], *vertices);
+        setInt24W_s010c90a0(*vertices, ids[0]);
         ++vertices;
+        ++ids;
     }
 }
 
+#define FI static __forceinline
+FI void copy4_s010c90a0(hkVector4& out, const hkVector4& a) { out.x = a.x; out.y = a.y; out.z = a.z; out.w = a.w; }
+FI void setSub4_s010c90a0(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x - b.x; out.y = a.y - b.y; out.z = a.z - b.z; out.w = a.w - b.w;
+}
+FI void setAdd4_s010c90a0(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x + b.x; out.y = a.y + b.y; out.z = a.z + b.z; out.w = a.w + b.w;
+}
+FI void add4_s010c90a0(hkVector4& v, const hkVector4& a) { v.x += a.x; v.y += a.y; v.z += a.z; v.w += a.w; }
+FI void sub4_s010c90a0(hkVector4& v, const hkVector4& a) { v.x -= a.x; v.y -= a.y; v.z -= a.z; v.w -= a.w; }
+FI void mul4_s010c90a0(hkVector4& v, float r) { v.x *= r; v.y *= r; v.z *= r; v.w *= r; }
+FI void setAll_s010c90a0(hkVector4& v, float r) { v.x = r; v.y = r; v.z = r; v.w = r; }
+FI float dot3_s010c90a0(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+FI float lengthInverse3_s010c90a0(const hkVector4& a)
+{
+    const float length2 = dot3_s010c90a0(a, a);
+    return length2 != 0.0f ? 1.0f / (float)sqrt(length2) : 0.0f;
+}
+FI void setMin3_s010c90a0(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x < b.x ? a.x : b.x; out.y = a.y < b.y ? a.y : b.y; out.z = a.z < b.z ? a.z : b.z; out.w = 0.0f;
+}
+FI void setMax3_s010c90a0(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x > b.x ? a.x : b.x; out.y = a.y > b.y ? a.y : b.y; out.z = a.z > b.z ? a.z : b.z; out.w = 0.0f;
+}
+#undef FI
+
 // @ 0x010c9920
+// The box around the two end discs: each reaches out from its centre by the radius times the sine of the angle
+// between the axis and the world axis (1.01 instead of 1 keeps the root real), plus the tolerance.
 void hkCylinderShape::getAabb(const hkTransform_s010c_90a0& transform, float tolerance, hkAabb_s010c_90a0& aabb) const
 {
-    const float* t = transform.m;
-
-    float ax = m_vertexA.x, ay = m_vertexA.y, az = m_vertexA.z;
-    float bx = m_vertexB.x, by = m_vertexB.y, bz = m_vertexB.z;
-
-    float awx = t[0] * ax + (t[4] * ay + t[8] * az) + t[0xc];
-    float awy = t[1] * ax + (t[5] * ay + t[9] * az) + t[0xd];
-    float awz = t[2] * ax + (t[10] * az + t[6] * ay) + t[0xe];
-    float bwx = t[0] * bx + (t[4] * by + t[8] * bz) + t[0xc];
-    float bwy = t[1] * bx + (t[5] * by + t[9] * bz) + t[0xd];
-    float bwz = t[2] * bx + (t[10] * bz + t[6] * by) + t[0xe];
-
-    float dx = bwx - awx;
-    float dy = bwy - awy;
-    float dz = bwz - awz;
-    float len2 = dx * dx + (dy * dy + dz * dz);
-
-    float inv;
-    if (len2 == 0.0f)
-        inv = 0.0f;
-    else
-        inv = 1.0f / sqrtf(len2);
-
-    float r = m_cylRadius;
-    float tol = tolerance + m_radius;
-
-    // Per-axis extension of the capsule: the disc radius plus the 1.01-fattened slant term.
-    float ex = tol + r * sqrtf(1.01f - (dx * inv) * (dx * inv));
-    float ey = sqrtf(1.01f - (dy * inv) * (dy * inv)) * r + tol;
-    float ez = sqrtf(1.01f - (dz * inv) * (dz * inv)) * r + tol;
-
-    float minx = (awx < bwx) ? awx : bwx;
-    float miny = (awy < bwy) ? awy : bwy;
-    float minz = (awz < bwz) ? awz : bwz;
-    aabb.m_min.x = minx - ex;
-    aabb.m_min.y = miny - ey;
-    aabb.m_min.z = minz - ez;
-    aabb.m_min.w = -tol;
-
-    float maxx = (bwx < awx) ? awx : bwx;
-    float maxy = (bwy < awy) ? awy : bwy;
-    float maxz = (bwz < awz) ? awz : bwz;
-    aabb.m_max.x = maxx + ex;
-    aabb.m_max.y = maxy + ey;
-    aabb.m_max.z = maxz + ez;
-    aabb.m_max.w = tol;
+    __declspec(align(16)) hkVector4 centers[2];
+    {
+        __declspec(align(16)) hkTransform_s010c_90a0 t;
+        copy4_s010c90a0(t.m_col0, transform.m_col0);
+        copy4_s010c90a0(t.m_col1, transform.m_col1);
+        copy4_s010c90a0(t.m_col2, transform.m_col2);
+        copy4_s010c90a0(t.m_translation, transform.m_translation);
+        const hkVector4* in = &m_vertexA;
+        for (int i = 0; i < 2; i++) {
+            const float vx = in[i].x, vy = in[i].y, vz = in[i].z;
+            centers[i].x = t.m_col0.x * vx + t.m_col1.x * vy + t.m_col2.x * vz + t.m_translation.x;
+            centers[i].y = t.m_col0.y * vx + t.m_col1.y * vy + t.m_col2.y * vz + t.m_translation.y;
+            centers[i].z = t.m_col0.z * vx + (t.m_col2.z * vz + t.m_col1.z * vy) + t.m_translation.z;
+            centers[i].w = 0.0f;
+        }
+    }
+    __declspec(align(16)) hkVector4 reach;
+    setSub4_s010c90a0(reach, centers[1], centers[0]);
+    mul4_s010c90a0(reach, lengthInverse3_s010c90a0(reach));
+    {
+        hkVector4& r = reach;
+        r.x = (float)sqrt(1.01f - r.x * r.x);
+        r.y = (float)sqrt(1.01f - r.y * r.y);
+        r.z = (float)sqrt(1.01f - r.z * r.z);
+    }
+    mul4_s010c90a0(reach, m_cylRadius);
+    __declspec(align(16)) hkVector4 extents;
+    {
+        __declspec(align(16)) hkVector4 margin;
+        setAll_s010c90a0(margin, tolerance + m_radius);
+        setAdd4_s010c90a0(extents, margin, reach);
+    }
+    setMin3_s010c90a0(aabb.m_min, centers[0], centers[1]);
+    sub4_s010c90a0(aabb.m_min, extents);
+    setMax3_s010c90a0(aabb.m_max, centers[0], centers[1]);
+    add4_s010c90a0(aabb.m_max, extents);
 }

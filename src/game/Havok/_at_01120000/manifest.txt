@@ -26,7 +26,7 @@
 ../src/game/Havok/_at_01120000.cpp  ?computeSphereVolumeMassProperties@hkInertiaTensorComputer_s0112@s01123850_inertia@@SA?AW4hkResult_s0112@2@MMAAUhkMassProperties_s0112@2@@Z  01124060  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?shiftInertiaToCom@hkInertiaTensorComputer_s0112@s01123850_inertia@@SAXAAUhkVector4_s0112@2@MAAUhkMatrix3_s0112@2@@Z  011241e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?shiftInertiaFromCom@hkInertiaTensorComputer_s0112@s01123850_inertia@@SAXAAUhkVector4_s0112@2@MAAUhkMatrix3_s0112@2@@Z  01124280  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01120000.cpp  ?computeInertialTensorInternal@InternalInertiaTensorComputer2_s0112@s01123850_inertia@@QAEXMMAAUhkVector4_s0112@2@AAUhkMatrix3_s0112@2@@Z  01124820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeInertialTensorInternal@InternalInertiaTensorComputer@s011249c0@@QAEXMMAAVhkVector4_s011249c0@2@AAVhkMatrix3_s0112@2@@Z  01124820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?combineMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@ABV?$hkArray@UhkMassElement@s011249c0@@@2@AAUhkMassProperties@2@@Z  011249c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?compShift@InternalInertiaTensorComputer@s011249c0@@SA?AVhkVector4_s011249c0@2@PBUhkGeometry@2@@Z  01125000  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 
@@ -115,3 +115,10 @@
 ../src/game/Havok/_at_01120000.cpp  ?resetVertexEdgesAndStates@hkWingedEdge@s01122d50@@QAEXXZ  01122b20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?calcStateAndUpdateTolerance@Triangle@hkWingedEdge@s01122d50@@QBE?AW4TriangleState@23@ABVhkVector4_s0112@3@AAM1@Z  01122b70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?findVisibleTriangles@hkWingedEdge@s01122d50@@QAE?AW4WingedEdgeStatus@12@PAVTriangle@12@ABVhkVector4_s0112@2@AAHAAPAUTriVertex@12@@Z  01122c00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?compProjectionIntegrals@InternalInertiaTensorComputer@s011249c0@@QAEXPBVhkVector4_s011249c0@2@@Z  01124320  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?compFaceIntegrals@InternalInertiaTensorComputer@s011249c0@@QAEXPBVhkVector4_s011249c0@2@ABV32@@Z  01124620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkMassElement@s011249c0@@QAE@XZ  01124930  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeCapsuleVolumeMassProperties@hkInertiaTensorComputer@s01126100@@SA?AW4hkResult@2@ABVhkVector4_s01126100@2@0MMAAUhkMassProperties@2@@Z  01126100  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeCylinderVolumeMassProperties@hkInertiaTensorComputer@s01126100@@SA?AW4hkResult@2@ABVhkVector4_s01126100@2@0MMAAUhkMassProperties@2@@Z  01126b40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?applyAction@hkMouseSpringAction_s01126f80@s01126f80@@UAEXABUhkStepInfo_s01126f80@2@@Z  01127a10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?applySoftKeyFrame@hkKeyFrameUtility@s01127ee0@@SAXABUKeyFrameInfo@12@AAUAccelerationInfo@12@MMPAUhkpRigidBody@2@@Z  01127ee0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

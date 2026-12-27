@@ -121,3 +121,7 @@
 ../src/game/Havok/_at_010e0000.cpp  ?processCollisionFlip@hkConvexListAgent@@QAEXABVhkCdBody@@0ABUhkProcessCollisionInput@@AAUhkProcessCollisionOutput@@@Z  010de760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?processCollisionFlip@hkListAgent@@QAEXABVhkCdBody@@0ABUhkProcessCollisionInput@@AAUhkProcessCollisionOutput@@@Z  010df040  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?processCollision@?$hkSymmetricAgent@VhkMultiSphereAgent@@@@UAEXABVhkCdBody_s010e0000@@0ABUhkProcessCollisionInput_s010e0000@@AAUhkProcessCollisionOutput@@@Z  010e6850  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?registerAgent@hkBvTreeAgent@@SAXPAVhkCollisionDispatcher_s010e0000@@@Z  010e1c70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?registerPredictiveAgent@hkBvTreeAgent@@SAXPAVhkCollisionDispatcher_s010e0000@@@Z  010e1720  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?calcAabbLinearCast@hkBvTreeAgent@@SAXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@@AAVhkAabb_s010e0000@@@Z  010e1f90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?updateShapeCollectionFilter@hkShapeCollectionAgent@ns_010e0320@@UAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0320@2@@Z  010e0ec0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
