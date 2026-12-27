@@ -1374,7 +1374,7 @@ class hkDeactivatorBase_s0109_0a70 { public:
     hkInt16_s0109_0a70 m_referenceCount;         // +0x06
     hkDeactivatorBase_s0109_0a70() : m_referenceCount(1) {}
 };
-class hkSpatialRigidBodyDeactivator_s0109_0a70 : public hkDeactivatorBase_s0109_0a70 { public:
+class __declspec(novtable) hkSpatialRigidBodyDeactivator_s0109_0a70 : public hkDeactivatorBase_s0109_0a70 { public:
     hkSpatialRigidBodyDeactivator_s0109_0a70();
     virtual hkBool_s0109_0a70 shouldDeactivateHighFrequency(const hkEntity_s0109_0a70* entity) const;
     virtual hkBool_s0109_0a70 shouldDeactivateLowFrequency(const hkEntity_s0109_0a70* entity) const;
@@ -2281,34 +2281,41 @@ const hkVelocityAccumulator_s0109_0a70* hkSphereMotionEx_s0109_0a70::applyAccumu
     return acc + 1;
 }
 
+extern "C" char g_014a1a28[];
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x01091670
 hkSpatialRigidBodyDeactivator_s0109_0a70::hkSpatialRigidBodyDeactivator_s0109_0a70()
 {
-    hkUint32_s0109_0a70* words = (hkUint32_s0109_0a70*)this;
-    words[0x50 / 4] = 0xbf800000;
-    words[0x54 / 4] = 0x3c23d70a;
-    words[0x58 / 4] = 0x3ba3d70a;
-    words[0x5c / 4] = 0x3dcccccd;
-    words[0x60 / 4] = 0x3e4ccccd;
-    hkUint32_s0109_0a70 big = 0x7f7fffee;
-    hkUint32_s0109_0a70 zero = 0;
-    hkUint32_s0109_0a70 one = 0x3f800000;
-    words[0x10 / 4] = big;
-    words[0x14 / 4] = big;
-    words[0x18 / 4] = big;
-    words[0x1c / 4] = big;
-    words[0x30 / 4] = big;
-    words[0x34 / 4] = big;
-    words[0x38 / 4] = big;
-    words[0x3c / 4] = big;
-    words[0x20 / 4] = zero;
-    words[0x24 / 4] = zero;
-    words[0x28 / 4] = zero;
-    words[0x2c / 4] = one;
-    words[0x40 / 4] = zero;
-    words[0x44 / 4] = zero;
-    words[0x48 / 4] = zero;
-    words[0x4c / 4] = one;
+    int self = (int)this;
+    int& words = self;
+    *(int*)(char*)words = (int)g_014a1a28;   // the vtable, stored by hand: retail writes it before the fields
+    _ReadWriteBarrier();
+    *(int*)((char*)words + 0x50) = 0xbf800000;
+    *(int*)((char*)words + 0x54) = 0x3c23d70a;
+    *(int*)((char*)words + 0x58) = 0x3ba3d70a;
+    *(int*)((char*)words + 0x5c) = 0x3dcccccd;
+    *(int*)((char*)words + 0x60) = 0x3e4ccccd;
+    int big = 0x7f7fffee;
+    *(int*)((char*)words + 0x10) = big;
+    *(int*)((char*)words + 0x14) = big;
+    *(int*)((char*)words + 0x18) = big;
+    *(int*)((char*)words + 0x1c) = big;
+    *(int*)((char*)words + 0x30) = big;
+    *(int*)((char*)words + 0x34) = big;
+    *(int*)((char*)words + 0x38) = big;
+    *(int*)((char*)words + 0x3c) = big;
+    int zero = 0;
+    *(int*)((char*)words + 0x20) = zero;
+    *(int*)((char*)words + 0x24) = zero;
+    *(int*)((char*)words + 0x28) = zero;
+    int one = 0x3f800000;
+    *(int*)((char*)words + 0x2c) = one;
+    *(int*)((char*)words + 0x40) = zero;
+    *(int*)((char*)words + 0x44) = zero;
+    *(int*)((char*)words + 0x48) = zero;
+    *(int*)((char*)words + 0x4c) = one;
 }
 
 // @ 0x010916e0
@@ -4042,9 +4049,11 @@ void hkCachingShapePhantom_s0109_7170::calcStatistics(hkStatisticsCollector_s010
 {
     c->beginObject("CachngPhantm", 2, this);
     calcContentStatistics(c);
-    if (m_collisionDetails.m_capacityAndFlags >= 0)
-        c->addArray("AgentPtr", 8, m_collisionDetails.m_data, m_collisionDetails.m_size * 8,
-                    (m_collisionDetails.m_capacityAndFlags & 0x3fffffff) << 3);
+    if (!(m_collisionDetails.m_capacityAndFlags & 0x80000000))
+    {
+        int capacityBytes = (m_collisionDetails.m_capacityAndFlags & 0x3fffffff) * 8;
+        c->addArray("AgentPtr", 8, m_collisionDetails.m_data, m_collisionDetails.m_size * 8, capacityBytes);
+    }
     for (int i = 0; i < m_collisionDetails.m_size; ++i)
         c->addReferencedObject("Agent", 8, m_collisionDetails.m_data[i].m_agent);
     c->endObject();
@@ -4280,20 +4289,26 @@ public:
     char m_pad2[0x24];                      // +0xc8..+0xef
     hkVector4 m_inertiaAndMassInv;          // +0xf0
 };
-class hkBoxMotion_s0109_8140 : public hkRigidMotion_s0109_8140
+class __declspec(novtable) hkBoxMotion_s0109_8140 : public hkRigidMotion_s0109_8140
 {
 public:
     hkBoxMotion_s0109_8140(const hkVector4_s00ae_f610& position, const hkQuaternion_s0109_0a70& rotation);
 };
+extern "C" char g_014a18b8[];
+
 // @ 0x01098140
 hkBoxMotion_s0109_8140::hkBoxMotion_s0109_8140(const hkVector4_s00ae_f610& position, const hkQuaternion_s0109_0a70& rotation)
     : hkRigidMotion_s0109_8140(position, rotation)
 {
-    m_inertiaAndMassInv.x = 1.0f;
-    m_inertiaAndMassInv.y = 1.0f;
-    m_inertiaAndMassInv.z = 1.0f;
-    m_inertiaAndMassInv.w = 1.0f;
-    m_particleMinInertiaDiagInv = -1.0f;
+    int self = (int)this;
+    int one = 1065353216;
+    *(int*)(char*)self = (int)g_014a18b8;   // the vtable, stored by hand: retail writes it before the fields
+    char* inertia = (char*)self + 240;
+    *(int*)inertia = one;
+    *(int*)((char*)self + 244) = one;
+    *(int*)((char*)self + 248) = one;
+    *(int*)((char*)self + 252) = one;
+    *(int*)((char*)self + 196) = -1082130432;    // -1.0f
 }
 
 // @ 0x010992e0

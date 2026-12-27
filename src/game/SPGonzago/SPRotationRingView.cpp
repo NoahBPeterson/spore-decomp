@@ -227,81 +227,112 @@ bool cViewA::GetFlag0()
     return mModel->mbFlag0;
 }
 
+struct IReleasable_s00e91410 { virtual void AddRef(); virtual void Release(); };
+struct IManager_s00e91410 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int GetProperty(uint32_t group, int instance, void** ppList);
+};
+struct IList_s00e91410 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int GetValue(uint32_t id, void** ppValue);
+};
 // @ 0x00e91410
 Vector3* __cdecl GetPropertyV3a(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def)
 {
+    Vector3* __restrict result = out;
     void* guard = 0;
-    void* obj = SP::PropertyManager();
-    if (guard != 0)
-        ((void(__thiscall*)(void*))VF(guard, 4))(guard);
-
-    bool ok = ((bool(__thiscall*)(void*, uint32_t, int, void**))VF(obj, 0x2c))
-                  (obj, group, a, &guard);
-    if (ok) {
-        void* val = 0;
-        if (((bool(__thiscall*)(void*, uint32_t, void**))VF(guard, 0x24))(guard, prop, &val)) {
-            void* src;
-            uint16_t ty = *(uint16_t*)((char*)val + 0x12);
-            if (ty == 0x31 || ty == 0x10) {
-                if (*(uint8_t*)((char*)val + 0x10) & 0x30)
-                    src = *(void**)val;
-                else
-                    src = (ty != 0) ? val : 0;
-            } else {
-                DefaultVector3();
-                src = 0;
-            }
-            float* f = (float*)src;
-            out->x = f[0];
-            out->y = f[1];
-            out->z = f[2];
-        } else {
-            *out = def;
-        }
-    } else {
-        *out = def;
+    void* manager = SP::PropertyManager();
+    if (guard != 0) {
+        IReleasable_s00e91410* __restrict old = (IReleasable_s00e91410*)guard;
+        guard = 0;
+        _ReadWriteBarrier();
+        old->Release();
     }
+    int ok = ((IManager_s00e91410*)manager)->GetProperty(group, a, &guard);
+    do {
+        if ((unsigned char)ok != 0) {
+            void* value;
+            int found = ((IList_s00e91410*)guard)->GetValue(prop, &value);
+            if ((unsigned char)found != 0) {
+                int type = *(unsigned short*)((char*)value + 0x12);
+                int source;
+                do {
+                    if ((unsigned short)type != 49) {
+                        if ((unsigned short)type != 16) {
+                            source = ((int (__fastcall*)(void*))&DefaultVector3)(value);
+                            break;
+                        }
+                    }
+                    if (((unsigned char)(*(unsigned char*)((char*)value + 16) & 48)) != 0) {
+                        source = *(int*)value;
+                    } else {
+                        int typeValue = (unsigned short)type;
+                        source = typeValue != 0 ? (int)value : 0;
+                    }
+                } while (0);
+                result->x = *(float*)source;
+                result->y = *(float*)(source + 4);
+                result->z = *(float*)(source + 8);
+                break;
+            }
+        }
+        result->x = def.x;
+        result->y = def.y;
+        result->z = def.z;
+    } while (0);
     if (guard != 0)
-        ((void(__thiscall*)(void*))VF(guard, 4))(guard);
+        ((IReleasable_s00e91410*)guard)->Release();
     return out;
 }
 
 // @ 0x00e914f0
 Vector3* __cdecl GetPropertyV3b(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def)
 {
+    Vector3* __restrict result = out;
     void* guard = 0;
-    void* obj = SP::PropertyManager();
-    if (guard != 0)
-        ((void(__thiscall*)(void*))VF(guard, 4))(guard);
-
-    bool ok = ((bool(__thiscall*)(void*, uint32_t, int, void**))VF(obj, 0x2c))
-                  (obj, group, a, &guard);
-    if (ok) {
-        void* val = 0;
-        if (((bool(__thiscall*)(void*, uint32_t, void**))VF(guard, 0x24))(guard, prop, &val)) {
-            void* src;
-            uint16_t ty = *(uint16_t*)((char*)val + 0x12);
-            if (ty == 0x32 || ty == 0x10) {
-                if (*(uint8_t*)((char*)val + 0x10) & 0x30)
-                    src = *(void**)val;
-                else
-                    src = (ty != 0) ? val : 0;
-            } else {
-                FUN_006bb600();
-                src = 0;
-            }
-            float* f = (float*)src;
-            out->x = f[0];
-            out->y = f[1];
-            out->z = f[2];
-        } else {
-            *out = def;
-        }
-    } else {
-        *out = def;
+    void* manager = SP::PropertyManager();
+    if (guard != 0) {
+        IReleasable_s00e91410* __restrict old = (IReleasable_s00e91410*)guard;
+        guard = 0;
+        _ReadWriteBarrier();
+        old->Release();
     }
+    int ok = ((IManager_s00e91410*)manager)->GetProperty(group, a, &guard);
+    do {
+        if ((unsigned char)ok != 0) {
+            void* value;
+            int found = ((IList_s00e91410*)guard)->GetValue(prop, &value);
+            if ((unsigned char)found != 0) {
+                int type = *(unsigned short*)((char*)value + 0x12);
+                int source;
+                do {
+                    if ((unsigned short)type != 50) {
+                        if ((unsigned short)type != 16) {
+                            source = ((int (__fastcall*)(void*))&FUN_006bb600)(value);
+                            break;
+                        }
+                    }
+                    if (((unsigned char)(*(unsigned char*)((char*)value + 16) & 48)) != 0) {
+                        source = *(int*)value;
+                    } else {
+                        int typeValue = (unsigned short)type;
+                        source = typeValue != 0 ? (int)value : 0;
+                    }
+                } while (0);
+                result->x = *(float*)source;
+                result->y = *(float*)(source + 4);
+                result->z = *(float*)(source + 8);
+                break;
+            }
+        }
+        result->x = def.x;
+        result->y = def.y;
+        result->z = def.z;
+    } while (0);
     if (guard != 0)
-        ((void(__thiscall*)(void*))VF(guard, 4))(guard);
+        ((IReleasable_s00e91410*)guard)->Release();
     return out;
 }
 

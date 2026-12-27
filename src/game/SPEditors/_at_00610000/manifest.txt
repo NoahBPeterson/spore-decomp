@@ -30,3 +30,5 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?Init@cPollinatorPoller@Pollen@SP@@QAE_NXZ  0061fbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?F_61e040@PaintSystem@Pollen@SP@@QAE_NPA_WH@Z  0061e040  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Helper886@PaintSystem@Pollen@SP@@QAE_NPAUFileArg@23@@Z  0061e740  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?InitEvent@IPollenObject@Pollen@SP@@QAEPAU123@PAU123@0@Z  0061e1a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?PollenNotifyHelper@Pollen@SP@@YIXPAX@Z  0061dfe0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

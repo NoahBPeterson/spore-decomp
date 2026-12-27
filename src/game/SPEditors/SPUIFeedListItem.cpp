@@ -509,7 +509,11 @@ struct Asset { char pad[0x18]; void* m18; };
 // The old stand-in names are kept as inline aliases: call sites keep their original shape (so the
 // byte-exact codegen is unchanged) while the link references the real functions from the headers.
 static __forceinline Asset* AssetBrowser() { return (Asset*)SP::AssetBrowser(); }
-cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
+struct il2c_R_s00666b20 { float m0; float m1; float m2; float m3; il2c_R_s00666b20(float a0, float a1, float a2, float a3) : m0(a0), m1(a1), m2(a2), m3(a3) {} };
+il2c_R_s00666b20 __cdecl GetColorProperty(void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
+// its callers pass the result's address first, as the call really does
+typedef cSPColorRGBA* (__cdecl* GetColorInto_t)(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);
+#define GetColorPropertyInto ((GetColorInto_t)&GetColorProperty)
 static __forceinline void __cdecl GetFloatProperty(void* props, unsigned id, float* out) { SP::GetFloatProperty((const SP::cPropertyList*)props, id, *out); }
 extern "C" const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
 extern "C" const cSPColorRGBA kColorDefaultA;            // 0x01527678
@@ -849,58 +853,174 @@ WidA::WidA(IRef2* p)
 WidB::WidB(int p)
 : mC(p), m10(0), b14(false), b15(false) {}
 
+struct il2c_vc0_s00666b20 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+
+
+namespace SP { extern "C" float const* DefaultColor(); }                               // 0x006bb610
+struct il2c_v_s00666b20 {};
+union il2c_fn_s00666b20 { float const* (*f)(); int (il2c_v_s00666b20::*m)(); };
 // @ 0x00666b20
-cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def)
+il2c_R_s00666b20 __cdecl GetColorProperty(void* props, unsigned id, cSPColorRGBA def)
 {
-  Prop* p = (Prop*)props;
-  if (p) {
-    Prop* q;
-    bool ok = ((FnVb1i)p->vt[9])(p, id, (void**)&q);
-    if (ok) {
-      unsigned short type = *(unsigned short*)((char*)q + 0x12);
-      float* src;
-      if (type == 0x34 || type == 0x10) {
-        if ((*(unsigned char*)((char*)q + 0x10) & 0x30) != 0)
-          src = (float*)(*(void**)q);
-        else
-          src = type ? (float*)q : 0;
-      } else {
-        src = q->AsVec();
-      }
-      out->x = src[0];
-      out->y = src[1];
-      out->z = src[2];
-      out->w = src[3];
-      return out;
+    int& a8 = *(int*)&props;
+    int a12 = (int)id;
+    il2c_fn_s00666b20 fallback;
+    fallback.f = &SP::DefaultColor;
+    int t1000;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    unsigned char t9;
+    int t1013;
+    float t1019;
+    float t1020;
+    float t1021;
+    float t1022;
+    t1000 = (int)((int)(a8));
+    if (t1000 != (int)0) {
+        t1003 = (int)((int)&a8);
+        t1004 = (int)((int)(a12));
+        t1005 = (int)((il2c_vc0_s00666b20*)(t1000))->s9((int)(t1004), (int)(t1003));
+        if ((unsigned char)(t1005) != (unsigned char)0) {
+            t1008 = (int)((int)(a8));
+            t1009 = (int)(*(unsigned short*)((char*)(t1008) + 18));
+            do {
+                if ((unsigned short)(t1009) != (unsigned short)52) {
+                    if ((unsigned short)(t1009) != (unsigned short)16) {
+                        t1010 = (((il2c_v_s00666b20*)t1008)->*fallback.m)();
+                        break;
+                    }
+                }
+                t9 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1008) + 16) & (unsigned char)48);
+                if (t9 != (unsigned char)0) {
+                    t1010 = (int)(*(int*)((char*)(t1008)));
+                } else {
+                    t1013 = (int)((unsigned short)(t1009));
+                    t1010 = (int)(((int)(t1013) != (int)((int)0)) ? (int)(t1008) : (int)((int)0));
+                }
+            } while (0);
+            return il2c_R_s00666b20((*(float*)((char*)(t1010))), (*(float*)((char*)(t1010) + 4)), (*(float*)((char*)(t1010) + 8)), (*(float*)((char*)(t1010) + 12)));
+        }
     }
-  }
-  out->x = def.x;
-  out->y = def.y;
-  out->z = def.z;
-  out->w = def.w;
-  return out;
+    t1019 = (float)((float)(def.x));
+    t1020 = (float)((float)(def.y));
+    t1021 = (float)((float)(def.z));
+    t1022 = (float)((float)(def.w));
+    return il2c_R_s00666b20((t1019), (t1020), (t1021), (t1022));
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00666bc0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00666bc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00666bc0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+namespace SP {
+class cSPPaletteItem_s005c_0c00;
+template <class It, class T> It find(It first, It last, const T& value);                 // 0x005c1cc0
+}
 // @ 0x00666bc0
 bool CB::Action(int* p)
 {
-  bool b = false;
-  if (p[1] == 0xb1b104 && p[2] == m18) {
-    void* prop = 0;
-    void* pm = SP::PropertyManager();
-    bool ok = ((FnVb2i)((VObj*)pm)->vt[11])(pm, (int)p[0], p[2], &prop);
-    if (ok) {
-      ReadBoolProperty(prop, 0x71efa6c, b);
-      if (b && m4 != m8) {
-        void* key = 0;
-        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)prop, 0x5cd8beab, (unsigned int*)&key);
-        void* r = FUN_005c1cc0(m4, m8, &key);
-        if (r == m8) b = false;
-      }
+    char* self = (char*)this;
+    int a4 = (int)p;
+    int x4;
+    int t1002;
+    unsigned char t1003;
+    int t1006;
+    unsigned char v_l5;
+    int t1007;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1024;
+    int t1025;
+    int t1034;
+    int t1035;
+    int t1036;
+    int v_l4;
+    int t1040;
+    int t1043;
+    int t1046;
+    unsigned char t1054;
+    t1002 = (int)((int)(a4));
+    t1003 = (unsigned char)((int)0);
+    t1006 = (int)((int)(self));
+    v_l5 = (unsigned char)(t1003);
+    if ((int)*(int*)((char*)(t1002) + 4) == (int)11645188) {
+        t1007 = (int)(*(int*)((char*)(t1002) + 8));
+        if (t1007 == (int)*(int*)((char*)(t1006) + 24)) {
+            *(int*)&(x4) = (int)((int)0);
+            t1009 = (int)SP::PropertyManager();
+            t1012 = (int)((int)(x4));
+            t1013 = (int)(t1009);
+            if (t1012 != (int)0) {
+                il2c_vc0_s00666bc0* __restrict rq1 = (il2c_vc0_s00666bc0*)(t1012);
+                *(int*)&(x4) = (int)((int)0);
+                _ReadWriteBarrier();
+                rq1->s1();
+            }
+            t1024 = (int)(t1013);
+            t1025 = (int)((il2c_vc1_s00666bc0*)(t1024))->s11((int)((int)(*(int*)((char*)(t1002)))), (int)((int)(*(int*)((char*)(t1002) + 8))), (int)((int)((int)&x4)));
+            if ((unsigned char)(t1025) != (unsigned char)0) {
+                ReadBoolProperty((void*)x4, 119470700, *(bool*)&v_l5);
+                t1003 = (unsigned char)(v_l5);
+                if (t1003 != (unsigned char)0) {
+                    t1034 = (int)(*(int*)((char*)(t1006) + 4));
+                    if (t1034 != (int)*(int*)((char*)(t1006) + 8)) {
+                        t1035 = (int)((int)(x4));
+                        t1036 = (int)((int)&v_l4);
+                        v_l4 = (int)((int)0);
+                        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)t1035, 1557708459, (unsigned int*)t1036);
+                        t1040 = (int)(*(int*)((char*)(t1006) + 8));
+                        t1043 = (int)SP::find<SP::cSPPaletteItem_s005c_0c00**, SP::cSPPaletteItem_s005c_0c00*>(*(SP::cSPPaletteItem_s005c_0c00***)((char*)t1006 + 4), (SP::cSPPaletteItem_s005c_0c00**)t1040, *(SP::cSPPaletteItem_s005c_0c00**)&v_l4);
+                        if (t1043 == t1040) {
+                            t1003 = (unsigned char)((int)0);
+                        }
+                    }
+                }
+            }
+            t1046 = (int)((int)(x4));
+            if (t1046 != (int)0) {
+                ((il2c_vc2_s00666bc0*)(t1046))->s1();
+            }
+        }
     }
-    if (prop) ((IRef2*)prop)->Release();
-  }
-  return b;
+    t1054 = (unsigned char)(t1003);
+    return *(bool*)&t1054;
 }
 
 // @ 0x00666cb0
@@ -918,43 +1038,43 @@ void FeedItem::Ext()
     cSPColorRGBA buf;
     if (mIsLocked) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x3c9e2f78, kColorLockedDefault);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x29bb594b, kColorLockedDefault);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x3c9e2f78, kColorLockedDefault);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x29bb594b, kColorLockedDefault);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x01374de4, kColorLockedDefault);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x662e782f, kColorLockedDefault);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x01374de4, kColorLockedDefault);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x662e782f, kColorLockedDefault);
         }
     } else if (mIsSelected && mIsRolledOver) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2fe293fe, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x1ebe1819, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x2fe293fe, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x1ebe1819, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x7dfbb96a, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x9f1eaf9d, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x7dfbb96a, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x9f1eaf9d, kColorDefaultB);
         }
     } else if (mIsSelected) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x77db09a5, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x808686c2, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x77db09a5, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x808686c2, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2fba3a11, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xd2c09a86, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x2fba3a11, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0xd2c09a86, kColorDefaultB);
         }
     } else if (mIsRolledOver) {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x6fe3fc19, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xb924dfa6, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x6fe3fc19, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0xb924dfa6, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x2eeb1c55, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x5c2eddea, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x2eeb1c55, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x5c2eddea, kColorDefaultB);
         }
     } else {
         if (mFeedType == 0xb) {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x139ac029, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0xe025f710, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x139ac029, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0xe025f710, kColorDefaultB);
         } else {
-            mTargetBackgroundColor = *GetColorProperty(&buf, h.Props(), 0x6b9f30ed, kColorDefaultA);
-            mTargetTextColor = *GetColorProperty(&buf, h.Props(), 0x2695d23c, kColorDefaultB);
+            mTargetBackgroundColor = *GetColorPropertyInto(&buf, h.Props(), 0x6b9f30ed, kColorDefaultA);
+            mTargetTextColor = *GetColorPropertyInto(&buf, h.Props(), 0x2695d23c, kColorDefaultB);
         }
     }
 }
@@ -962,8 +1082,8 @@ void FeedItem::Ext()
 __forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, const cSPColorRGBA& defBg, const cSPColorRGBA& defText)
 {
     cSPColorRGBA buf;
-    mTargetBackgroundColor = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, bgKey, defBg);
-    mTargetTextColor = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, textKey, defText);
+    mTargetBackgroundColor = *GetColorPropertyInto(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, bgKey, defBg);
+    mTargetTextColor = *GetColorPropertyInto(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, textKey, defText);
 }
 
 // @ 0x006673a0
@@ -1432,7 +1552,7 @@ void FeedItem::FUN_00668070()
             Animator_s0066_8070* anim = SP_AssetBrowserG_s0066_8070() ? SP_AssetBrowserG_s0066_8070()->mAnim : 0;
             if (anim && SP_AssetBrowserG_s0066_8070() && SP_AssetBrowserG_s0066_8070()->mProps) {
                 if (*(bool*)(self + 0x84)) {
-                    (Vec4_s0066_8070*)GetColorProperty((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const cSPColorRGBA*)&kColorDefaultA);
+                    (Vec4_s0066_8070*)GetColorPropertyInto((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, *(const cSPColorRGBA*)&kColorDefaultA);
                     void* pr1 = SP_AssetBrowserG_s0066_8070()->mProps;
                     float k1 = SP::GetPropertyFloat((const SP::cPropertyList *)pr1, 0x732bc7a2, 1.5f);
                     void* pr2 = SP_AssetBrowserG_s0066_8070()->mProps;
@@ -1460,7 +1580,7 @@ void FeedItem::FUN_00668070()
                     seqB.Destroy();
                     seqA.Destroy();
                 }
-                unsigned c2 = ColorRGBAToU32((const float *)((Vec4_s0066_8070*)GetColorProperty((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const cSPColorRGBA*)&kColorDefaultB)));
+                unsigned c2 = ColorRGBAToU32((const float *)((Vec4_s0066_8070*)GetColorPropertyInto((cSPColorRGBA*)&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, *(const cSPColorRGBA*)&kColorDefaultB)));
                 anim->RemoveAnimation(*(void**)(self + 0xb0), -1);
                 SPUICreateAnimationSequence((void **)&seqC, (void **)&inner);
                 inner->AddAnimation((const AnimationStorage*)ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)*(void**)(self + 0xb0), 0);
@@ -1622,7 +1742,7 @@ void FeedItem::FUN_00668550(unsigned dt)
             SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
             Vec4_s0066_8550 pulse;
             Vec4_s0066_8550 white(1.0f, 1.0f, 1.0f, 0.0f);
-            GetColorProperty((cSPColorRGBA*)&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, *(const cSPColorRGBA*)&white);
+            GetColorPropertyInto((cSPColorRGBA*)&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, *(const cSPColorRGBA*)&white);
             float speed = SP::GetPropertyFloat((const SP::cPropertyList *)(((cAssetBrowser*)SP::AssetBrowser())->mpProps), 0x7cb53b5, 1.0f);
             Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
             float k = ((float)sin(SPUIHelpers::GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
@@ -1949,8 +2069,8 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         static __forceinline void* Props() { return ((cAssetBrowser*)SP::AssetBrowser())->mpProps; }
         static __forceinline void Set(FeedItem_s0066_9430* s, unsigned k1, unsigned k2, const cSPColorRGBA& a, const cSPColorRGBA& b) {
             cSPColorRGBA buf;
-            s->mColorD4 = *GetColorProperty(&buf, Props(), k1, a);
-            s->mColorF4 = *GetColorProperty(&buf, Props(), k2, b);
+            s->mColorD4 = *GetColorPropertyInto(&buf, Props(), k1, a);
+            s->mColorF4 = *GetColorPropertyInto(&buf, Props(), k2, b);
         }
         static __forceinline void* Props2() { Asset* a = AssetBrowser(); void* p = a->m18; return p; }
         static __forceinline void Count(NumberHolder* __restrict n, int c) { n->mCount = c; }

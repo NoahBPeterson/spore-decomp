@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00bec790  71  complete cCityWalls::UpdateGatePosition(int) reconstruction (size ours 147 vs retail 135); lazily creates the noun from 0x018c88e4 when [this+0x10c] is null (AddRef/Release swap), then calls noun->+0x70 vtable[0x94] with field_124.mpBegin+idx and FUN_00c6f770(0x065658d2,-1,*slot); the harness faults / hits fake-arity (0/400 valid) -- residual is the noun register allocation and the FUN_00c6f770 argument scheduling -- flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

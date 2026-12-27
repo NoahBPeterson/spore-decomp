@@ -20,4 +20,6 @@
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?GetExpansionColor@cSPColorSwatch_s005a_4250@@QAEAAUSwatchColor@@AAU2@U2@HH@Z  005a4250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?Cleanup@cSPColorSwatch_s005a_51c0@@QAEXXZ  005a5db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ??_GcX@@UAEPAXI@Z  005a5b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetArea@cSPColorSwatch_s005a_4250@@QAEXURectT_s005a_4250@EA@@_N@Z  005a4500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorColorPicker.cpp  ??0cSPColorSwatch_s005a_4250@@QAE@XZ  005a5000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetArea@cSPEditorColorPicker_s005a_4250@@QAEXURectT_s005a_4250@EA@@@Z  005a4800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

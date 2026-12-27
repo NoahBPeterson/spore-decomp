@@ -1716,29 +1716,31 @@ cBuildingView::cBuildingView()
 cBuildingView::~cBuildingView()
 {
     if (mpEffect_34 != 0) {
-        if (mpObject == 0 || VC1(void*, mpObject, 0xb8, u32, 0x70704db) != 0)
+        if (mpObject == 0 || VC1(void*, mpObject, 0xb8, u32, 0x70704db) == 0)
             VC1(void, mpEffect_34, 0xc, int, 0);
-        if (mpEffect_34 != 0) {
+        void* effect = mpEffect_34;
+        if (effect != 0) {
             mpEffect_34 = 0;
-            VC0(void, mpEffect_34, 4);
+            VC0(void, effect, 4);
         }
     }
 
     if (mpEffect_80 != 0) {
         VC1(void, mpEffect_80, 0xc, int, 1);
-        if (mpEffect_80 != 0) {
+        void* effect = mpEffect_80;
+        if (effect != 0) {
             mpEffect_80 = 0;
-            VC0(void, mpEffect_80, 4);
+            VC0(void, effect, 4);
         }
-        MinimapHost* host = (MinimapHost*)FUN_010666a0();
-        ((cMinimapWin*)host->GetPanel())->RemoveIcon(this, 1, 0);
+        ((cMinimapWin*)((MinimapHost*)FUN_010666a0())->GetPanel())->RemoveIcon(this, 1, 0);
     }
 
     if (mpEffect_84 != 0) {
         VC1(void, mpEffect_84, 0xc, int, 0);
-        if (mpEffect_84 != 0) {
+        void* effect = mpEffect_84;
+        if (effect != 0) {
             mpEffect_84 = 0;
-            VC0(void, mpEffect_84, 4);
+            VC0(void, effect, 4);
         }
     }
 
@@ -2246,69 +2248,6 @@ void cCityFeedbackView::HandleSimulationUpdate(int, int)
                                (mpObject->mField75c != -1) && !(sub = &mpObject->mSub)->Func58(), 2);
 }
 
-// @ 0x00e88e10
-void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
-{
-    cBuildingData* p = 0;
-    if (p2 != 0)
-        p = (cBuildingData*)VC1(void*, p2, 0xc, u32, 0xe9cb8ba);
-
-    if (SP::GetCurrentGameMode() == 0x1654c10) {
-        mColor = g_cityColor_15a87b4;
-    } else {
-        Vector3* w = (Vector3*)VC0(void*, p, 0x84);
-        Vector3* q = (Vector3*)FUN_00bd99e0(w, 0);
-        mColor = *q;
-    }
-
-    Vector3  local;
-    Vector3* ref;
-    if (VC0(char, &p->mSub, 0x90) == 0) {
-        ref = (Vector3*)&mField24;
-    } else {
-        Vector3* w = (Vector3*)VC0(void*, &p->mSub, 0x98);
-        local = *w;
-        ref = &local;
-    }
-    VC4(void, this, 0x28, void*, p2, void*, SP::GonzagoModelWorld(), void*, ref, void*, &mColor);
-
-    u32 kind = VC0(u32, p2, 0x38);
-    if (mpObject != 0) {
-        cCombatant* c = (cCombatant*)VC1(void*, mpObject, 0xb8, u32, 0x13f94d4);
-        if (c != 0 && c->GetDamageState() == 2) {
-            Vector3* w = (Vector3*)VC0(void*, mpObject, 0x98);
-            Vector3  key = *w;
-            SetKeyKind((ResKey*)&key, 0x7e, 0);
-            VC1(void, mpObject, 0x94, void*, &key);
-            cXform* x = (cXform*)VC0(void*, this, 0x2c);
-            x->mField4c = 0.4f;
-            x->mField50 = 0.4f;
-            x->mField54 = 0.4f;
-        }
-    }
-
-    void* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (VC2(char, pm, 0x30, u32, 0xb6a5c63d, void**, &prop) != 0) {
-        if (kind == 0xecade42 || kind == 0xff10521) {
-            if (prop != 0) {
-                void* out = 0;
-                if (VC2(char, prop, 0x24, u32, 0x1ca5e86, void**, &out) != 0
-                    && ((PropRef*)out)->mKind == 0xd)
-                    mScale_44 = *((EA::Variant*)out)->GetFloat();
-            }
-        } else if (kind == 0x1007ae63) {
-            SP::GetFloatProperty((SP::cPropertyList const*)prop, 0x1c38187, mScale_44);
-        } else {
-            SP::GetFloatProperty((SP::cPropertyList const*)prop, 0x1ca5e8e, mScale_44);
-        }
-    }
-    mScale_40 = 1.0f;
-    mScale_3c = 1.0f;
-    mTimer.Restart();
-    if (prop != 0)
-        VC0(void, prop, 4);
-}
 
 // ---- the capture effect of a colony's city hall
 struct cColonyCaptureState {                 // the part of the city that tracks its capture

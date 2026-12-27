@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00c87660 174 nonmatching: cSpaceInventoryItem constructor; 266 vs 198 bytes; /EHsc unwind frame and vptr store order differ. difftest UNSUPPORTED (our code stores a local vtable address where the original stores the image symbol); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
-00c87c00  0  other: moved from match/slices/s00c448a0/s00c448a0.cpp

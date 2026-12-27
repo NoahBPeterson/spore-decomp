@@ -135,7 +135,7 @@ namespace SP { class cPropertyList; }
 struct cRetailRuntimeCreature;
 void AddInitialBoundInfoFromCreature(cRetailRuntimeCreature *, SP::cPropertyList *);
 namespace SendSel { struct Target; }
-namespace SendSel { void FreeTarget(SendSel::Target *, int); }
+namespace SendSel { bool FreeTarget(SendSel::Target *, int); }
 namespace m00432f10 { struct Owner2; }
 namespace m00432f10 { struct WeightVector; }
 namespace m00432f10 { void ApplyOwnerEntries2(m00432f10::Owner2 *, m00432f10::WeightVector *); }
@@ -6098,7 +6098,7 @@ inline MsgMgr* MessageManager() { return (SendSel::MsgMgr *)SP::MessageServer();
 namespace SendSel {
 }
 namespace SendSel {
-extern void __cdecl FreeTarget(Target* t, int);
+extern bool __cdecl FreeTarget(Target* t, int);
 }
 namespace SendSel {
 struct Panel_s0041_11e0 {

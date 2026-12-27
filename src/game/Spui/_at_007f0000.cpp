@@ -25,6 +25,7 @@ struct Pair8Vector {  // defined in Spui/SPUIBehavior.cpp
 namespace EA { namespace UTFWin { struct SerInfo; } }
 struct PredicateBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void GetSerializationInfo(EA::UTFWin::SerInfo*);  // 0x007fb250
+    void* Base2Init();  // 0x007fbb20
 };
 struct ValueInterpolatorObj {  // defined in Spui/SPUIBehavior.cpp
     void* Base2Init();  // 0x007fba00
@@ -192,7 +193,10 @@ struct PredState {
     unsigned mQueryHexParam;  // +0x24
     unsigned mRelationToWindow; // +0x28
     int Refresh();
+    PredState* Construct();    // 0x007ff9f0
 };
+extern "C" unsigned char g_014165a0[];
+extern "C" unsigned char g_014165b0[];
 struct ShadeColorFull {
     char pad0[0xc];
     char mbFrom;          // +0xc
@@ -976,13 +980,21 @@ void FUN_007ff970(V_007ff970* Begin2D, int a)
 }
 
 // @ 0x007ff9f0
-void PredStateCtor(void* self)
+PredState* PredState::Construct()
 {
-    *(unsigned*)((char*)self + 0x18) = 1;
-    *(void**)((char*)self + 0x1c) = 0;
-    *(unsigned*)((char*)self + 0x20) = 0x7fffffff;
-    *(unsigned*)((char*)self + 0x24) = 0x7fffffff;
-    *(unsigned*)((char*)self + 0x28) = 0;
+    int self = (int)this;
+    ((PredicateBaseObj*)this)->Base2Init();
+    int zero = 0;
+    int unset = 0x7fffffff;
+    *(int*)self = (int)g_014165b0;
+    *(int*)(self + 4) = (int)g_014165a0;
+    *(int*)(self + 24) = 1;          // mWinStateQuery
+    *(int*)(self + 28) = zero;       // mpQueryWindow
+    char* id = (char*)self + 32;
+    *(int*)id = unset;               // mQueryWindowId
+    *(int*)(self + 36) = unset;      // mQueryHexParam
+    *(int*)(self + 40) = zero;       // mRelationToWindow
+    return (PredState*)self;
 }
 
 // @ 0x007ffa50

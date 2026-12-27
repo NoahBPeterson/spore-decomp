@@ -5341,88 +5341,143 @@ void SP::cCreatureModeInputStrategy_s00d3_6940::Init(int mouseMode) {
 }
 // ---- items of slice s00d36940 end ----
 
+struct il2c_vc0_s00d377f0 {
+    virtual ~il2c_vc0_s00d377f0();
+};
+struct il2c_vc1_s00d377f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+};
+struct il2c_vc2_s00d377f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc3_s00d377f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00d377f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc5_s00d377f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00d377f0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00d34230_s00d377f0 { void FUN_00d34230(); };
+struct il2c_m1_00d377f0 {
+    __forceinline void f_s00d377f0(int t1011) {
+        int t1021;
+        int t1023;
+        int t1032;
+        int t37;
+        t1021 = (int)(*(int*)((char*)this + 12));
+        if (t1021 != t1011) {
+            do {
+                t1023 = (int)(*(int*)((char*)(t1021)));
+                ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)(t1023));
+                t37 = (int)(*(int*)((char*)(t1021) + 4));
+                operator delete[]((void *)t1021);
+                t1021 = (int)(t37);
+            } while (t1021 != t1011);
+        }
+        t1032 = (int)((int)this + (int)4);
+        *(int*)((char*)(t1032)) = (int)(t1032);
+        *(int*)((char*)((int)this) + 8) = (int)(t1032);
+        *(int*)((char*)((int)this) + 12) = (int)(t1011);
+        *(unsigned char*)((char*)((int)this) + 16) = (unsigned char)((unsigned char)(t1011));
+        *(int*)((char*)((int)this) + 20) = (int)(t1011);
+    }
+};
+struct il2c_m2_00d377f0 {
+    __forceinline int f_s00d377f0(int t1011) {
+        int t1041;
+        int t1047;
+        t1041 = (int)(*(int*)((char*)this + 12));
+        ((IntVecMap*)this)->DoNuke((IntVecNode*)(t1041));
+        t1047 = (int)((int)this + (int)4);
+        *(int*)((char*)((int)this) + 8) = (int)(t1047);
+        *(int*)((char*)((int)this) + 12) = (int)(t1011);
+        *(unsigned char*)((char*)((int)this) + 16) = (unsigned char)((unsigned char)(t1011));
+        *(int*)((char*)((int)this) + 20) = (int)(t1011);
+        return t1047;
+    }
+};
+struct il2c_m3_00d377f0 {
+    __forceinline void f_s00d377f0(int t1011, int t1047) {
+        int t1049;
+        int t1054;
+        *(int*)((char*)(t1047)) = (int)(t1047);
+        t1049 = (int)(*(int*)((char*)((int)this) + 12));
+        ((cDescTree*)((int)this))->Free((cDescNode *)t1049);
+        t1054 = (int)((int)this + (int)4);
+        *(int*)((char*)(t1054)) = (int)(t1054);
+        *(int*)((char*)((int)this) + 8) = (int)(t1054);
+        *(int*)((char*)((int)this) + 12) = (int)(t1011);
+        *(unsigned char*)((char*)((int)this) + 16) = (unsigned char)((unsigned char)(t1011));
+        *(int*)((char*)((int)this) + 20) = (int)(t1011);
+    }
+};
 // @ 0x00d377f0
 void cScenarioEditModeInputStrategy::CleanUp()
 {
-    CleanUpCreatureHitBoxes();
-
-    // release the objects stored in the +0x6c layout tree
-    for (void* node = mTree6c.mEnd; node != (void*)&mTree6c.mSelf;
-         node = RBTreeIncrement((RBNode*)node))
-    {
-        void** slot = (void**)((char*)node + 0x14);
-        void* obj = *slot;
-        if (obj != 0)
-            ((FnVI0)VTBL(obj)[0])(obj, 1);
+    ((SP::cCreatureModeInputStrategy*)((C_00d34230_s00d377f0*)this))->CleanUpCreatureHitBoxes();
+    int t1009 = *(int*)((char*)this + 116);
+    int t1010 = (int)this + 112;
+    int t1011 = 0;
+    if (t1009 != t1010) {
+        do {
+            int t1012 = *(int*)((char*)t1009 + 20);
+            if (t1012 != t1011) {
+                delete (il2c_vc0_s00d377f0*)t1012;
+            }
+            t1009 = (int)RBTreeIncrement((RBNode *)t1009);
+        } while (t1009 != t1010);
     }
-
-    // free the +0x6c tree nodes themselves
-    for (void** p = (void**)mTree6c.mCount; p != 0; )
-    {
-        void** next = (void**)p[1];
-        ((WorldMapStorage*)&mTree6c)->DoNukeSubtree((eastl::rbtree_node_base*)p[0]);
-        operator delete[](p);
-        p = next;
+    ((il2c_m1_00d377f0*)((int)((int)this + 108)))->f_s00d377f0(t1011);
+    int t1033 = *(int*)&mpHandler88;
+    if (t1033 != t1011) {
+        *(int*)&mpHandler88 = t1011;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1033, (EA::Messaging::IHandler *)mHandler8c, (unsigned int const *)mHandler90, (unsigned int)mHandler94, (int)mHandler98);
     }
-    mTree6c.mSelf  = &mTree6c.mSelf;
-    mTree6c.mEnd   = &mTree6c.mSelf;
-    mTree6c.mCount = 0;
-    mTree6c.mFlag  = 0;
-    mTree6c.mField14 = 0;
-
-    // unhook the EA::Messaging handler
-    if (mpHandler88 != 0)
-    {
-        void* h = mpHandler88;
-        mpHandler88 = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server *)h, (EA::Messaging::IHandler *)mHandler8c, (const unsigned int *)mHandler90, mHandler94, mHandler98);
+    ((il2c_m3_00d377f0*)((int)((int)this + 32)))->f_s00d377f0(t1011, (((il2c_m2_00d377f0*)((int)((int)this + 4)))->f_s00d377f0(t1011)));
+    int t1055 = *(int*)&mpObjC4;
+    if (t1055 != t1011) {
+        *(int*)&mpObjC4 = t1011;
+        ((il2c_vc1_s00d377f0*)t1055)->s48();
     }
-
-    mTree4.FUN_b1b830(mTree4.mCount);
-    mTree4.mSelf  = &mTree4.mSelf;
-    mTree4.mEnd   = &mTree4.mSelf;
-    mTree4.mCount = 0;
-    mTree4.mFlag  = 0;
-    mTree4.mField14 = 0;
-
-    ((cDescTree*)&mTree20)->Free((cDescNode*)mTree20.mCount);
-    mTree20.mSelf  = &mTree20.mSelf;
-    mTree20.mEnd   = &mTree20.mSelf;
-    mTree20.mCount = 0;
-    mTree20.mFlag  = 0;
-    mTree20.mField14 = 0;
-
-    if (mpObjC4 != 0)
-    {
-        void* o = mpObjC4;
-        mpObjC4 = 0;
-        ((FnV0)VTBL(o)[0xc0 / 4])(o);
-    }
-    if (mpObjE0 != 0)
-    {
-        ((FnVI0)VTBL(mpObjE0)[0xc / 4])(mpObjE0, 1);
-        if (mpObjE0 != 0)
-        {
-            void* o = mpObjE0;
-            mpObjE0 = 0;
-            ((FnV0)VTBL(o)[1])(o);
+    int t1061 = *(int*)&mpObjE0;
+    if (t1061 != t1011) {
+        ((il2c_vc2_s00d377f0*)t1061)->s3(1);
+        int t1067 = *(int*)&mpObjE0;
+        if (t1067 != t1011) {
+            *(int*)&mpObjE0 = t1011;
+            ((il2c_vc3_s00d377f0*)t1067)->s1();
         }
     }
-    if (mpObjF0 != 0)
-    {
-        ((FnVI0)VTBL(mpObjF0)[0xc / 4])(mpObjF0, 1);
-        if (mpObjF0 != 0)
-        {
-            void* o = mpObjF0;
-            mpObjF0 = 0;
-            ((FnV0)VTBL(o)[1])(o);
+    int t1073 = *(int*)&mpObjF0;
+    if (t1073 != t1011) {
+        ((il2c_vc4_s00d377f0*)t1073)->s3(1);
+        int t1079 = *(int*)&mpObjF0;
+        if (t1079 != t1011) {
+            *(int*)&mpObjF0 = t1011;
+            ((il2c_vc5_s00d377f0*)t1079)->s1();
         }
     }
-    if (mpObjF4 != 0)
-    {
-        void* o = mpObjF4;
-        mpObjF4 = 0;
-        ((FnV0)VTBL(o)[1])(o);
+    int t1085 = *(int*)&mpObjF4;
+    if (t1085 != t1011) {
+        *(int*)&mpObjF4 = t1011;
+        ((il2c_vc6_s00d377f0*)t1085)->s1();
+        return;
     }
 }
 

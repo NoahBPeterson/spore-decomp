@@ -2990,17 +2990,44 @@ char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, 
     return SetWindowIconImage(w, (int)img, (void *)stateIndex);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00807cb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+};
+struct il2c_vc1_s00807cb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00807cb0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00807cb0
 unsigned char SetWindowIconFromResource(UIWindowInterface* w, const Key* res, int idx)
 {
-    if (w == 0) return 0;
-    w->GetRealArea();
-    void* img = 0;
-    char c = SPUIHelpers::CreateImageFromResource2(res, &img, 0, 0xffffffff, 0xffffffff);
-    unsigned char r = 0;
-    if (c != 0) r = SetWindowIconImage(w, (int)img, (void *)idx);
-    if (img != 0) static_cast<IUnknown32*>(img)->Release();
-    return r;
+    int x4;
+    if ((int)w == 0) {
+        return false;
+    }
+    int t1006 = (int)w;
+    il2c_vc0_s00807cb0* __restrict rq1 = (il2c_vc0_s00807cb0*)w;
+    *(int*)&(x4) = 0;
+    rq1->s13();
+    if ((int)x4 != 0) {
+        il2c_vc1_s00807cb0* __restrict rq2 = (il2c_vc1_s00807cb0*)x4;
+        *(int*)&(x4) = 0;
+        _ReadWriteBarrier();
+        rq2->s1();
+    }
+    char t1022 = SPUIHelpers::CreateImageFromResource2(res, (void**)&x4, 0, -1, -1);
+    if (t1022 != 0) {
+        t1022 = SetWindowIconImage(w, x4, (void*)idx);
+    }
+    if ((int)x4 != 0) {
+        ((il2c_vc2_s00807cb0*)x4)->s1();
+    }
+    return (unsigned char)t1022;
 }
 
 // @ 0x00807d30
@@ -3782,20 +3809,40 @@ struct cSPUIMessageBoxW {
 };
 extern const float g_zero_13eb1bc;   // 0x013eb1bc
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00809db0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00809db0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01417ba8[];
+extern "C" unsigned char g_015112d2[];
+extern "C" unsigned char g_015112d6[];
+struct C_00816a20_s00809db0 { void FUN_00816a20(unsigned int, unsigned int, float, float); };
 // @ 0x00809db0
 extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...)
 {
-    cSPUIMessageBoxW* mem = (cSPUIMessageBoxW*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
-    cSPUIMessageBoxW* box;
-    if (mem)
-        box = mem->ctor(where);
-    else
-        box = 0;
-    if (box) vcall0(box, 0);
-    char ok = box->Init((const ResourceKeyW *)key, true);
-    if (ok) box->Show((const char*)0x15112d6, (const char*)0x15112d2, g_zero_13eb1bc, g_zero_13eb1bc);
-    if (box) vcall0(box, 4);
-    return ok;
+    int t1011;
+    int t1003 = (int)operator new[](120, (char const *)g_01417ba8, 0, 0, (char const *)0, 0);
+    if (t1003 != 0) {
+        t1011 = ((int)((CalloutMessageBox*)t1003)->ctor816cb0((int)where));
+    } else {
+        t1011 = 0;
+    }
+    _ReadWriteBarrier();
+    if (t1011 != 0) {
+        ((il2c_vc0_s00809db0*)t1011)->s0();
+    }
+    bool t1023 = ((cSPUIMessageBoxW*)t1011)->Init((const ResourceKeyW*)key, true);
+    if (t1023 != 0) {
+        ((C_00816a20_s00809db0*)t1011)->FUN_00816a20((unsigned int)g_015112d6, (unsigned int)g_015112d2, (float)((float)(-1.0f)), (float)((float)(-1.0f)));
+    }
+    if (t1011 != 0) {
+        ((il2c_vc1_s00809db0*)t1011)->s1();
+    }
+    return t1023;
 }
 
 struct il2c_vc0_s00809e40 {
@@ -4102,6 +4149,9 @@ float cPropLayout::MeasureOverflow()
 // ---- declarations carried over from Spui/_at_00820000.cpp for the functions migrated below ----
 #include "vector_copy.h"
 #include "EA/Trace/LogReporterVector.h"
+#define STANDIN_DOINSERTVALUE_004B6000
+#define STANDIN_IN_SPUIHELPERS
+#include "SPGonzago/StandInCallees.h"
 struct IRef { virtual void AddRef(); virtual void Release(); };
 struct C25c {
   char pad0[0x10];
@@ -4493,13 +4543,133 @@ inline void Handler::Func1(ObjT1* a, uint32_t b, ObjT1* c, uint32_t d)
 }
 
 // @ 0x00829c50
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> RefVec_00e25bd0;
+typedef EA::AutoRefCount_s004b_5690<SP::cPropertyList_s004b_5690> RefPtr_004b6000;
+typedef eastl::vector_s004b_5690<RefPtr_004b6000, eastl::sp_vector_allocator_s004b_5690> RefVec_004b6000;
+struct il2c_vc0_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc1_s00829c50 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc3_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc4_s00829c50 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc5_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc6_s00829c50 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct il2c_m1_00829c50 {
+    __forceinline void f(int& a4, int a8) {
+        int t1019;
+        int t1020;
+        int t1026;
+        int t1029;
+        int t1033;
+        int t1034;
+        int t1037;
+        int t1041;
+        int t1048;
+        t1019 = (int)(*(int*)((char*)this + 4));
+        t1020 = (int)(*(int*)((char*)this));
+        ((RefVec_00e25bd0*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)t1020, (EA::AutoRefCount<EA::Trace::ILogReporter>*)t1019);
+        t1026 = (int)((int)(a8));
+        *(int*)&(a4) = (int)(t1026);
+        if (t1026 != (int)0) {
+            t1029 = (int)(t1026);
+            ((il2c_vc2_s00829c50*)(t1029))->s0();
+        }
+        t1033 = (int)(*(int*)((char*)((int)this) + 4));
+        do {
+            if ((unsigned int)(t1033) < (unsigned int)*(int*)((char*)((int)this) + 8)) {
+                t1034 = (int)(t1033 + (int)4);
+                *(int*)((char*)((int)this) + 4) = (int)(t1034);
+                if (t1033 != (int)0) {
+                    *(int*)((char*)(t1033)) = (int)(t1026);
+                    if (t1026 == (int)0) {
+                        break;
+                    }
+                    t1037 = (int)(t1026);
+                    ((il2c_vc3_s00829c50*)(t1037))->s0();
+                }
+            } else {
+                t1041 = (int)((int)&a4);
+                ((RefVec_004b6000*)this)->DoInsertValue((RefPtr_004b6000*)t1033, *(const RefPtr_004b6000*)t1041);
+                t1026 = (int)((int)(a4));
+            }
+            if (t1026 != (int)0) {
+                t1048 = (int)(t1026);
+                ((il2c_vc4_s00829c50*)(t1048))->s1();
+            }
+        } while (0);
+    }
+};
+
 inline void Handler::Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d)
 {
-  mPtr28 = a;
-  mVec.erase(mVec.mpBegin, mVec.mpEnd);
-  mVec.push_back(b);
-  mPtr2c = c;
-  m10 = d;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1009;
+    int t1015;
+    int t1052;
+    int t1053;
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1070;
+    int t1074;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 40));
+    _ReadWriteBarrier();
+    t1006 = (int)a;
+    if (t1006 != t1004) {
+        _ReadWriteBarrier();
+        if (t1006 != (int)0) {
+            t1009 = (int)(t1006);
+            ((il2c_vc0_s00829c50*)(t1009))->s0();
+        }
+        *(int*)((char*)(t1003) + 40) = (int)(t1006);
+        if (t1004 != (int)0) {
+            t1015 = (int)(t1004);
+            ((il2c_vc1_s00829c50*)(t1015))->s1();
+        }
+    }
+    ((il2c_m1_00829c50*)((int)(t1003 + (int)20)))->f((int&)a, (int)b);
+    t1052 = (int)(*(int*)((char*)(t1003) + 44));
+    t1053 = (int)c;
+    if (t1053 != t1052) {
+        if (t1053 != (int)0) {
+            t1056 = (int)(t1053);
+            ((il2c_vc5_s00829c50*)(t1056))->s0();
+        }
+        *(int*)((char*)(t1003) + 44) = (int)(t1053);
+        if (t1052 != (int)0) {
+            t1062 = (int)(t1052);
+            ((il2c_vc6_s00829c50*)(t1062))->s1();
+            t1066 = (int)d;
+            *(int*)((char*)(t1003) + 16) = (int)(t1066);
+            return;
+        }
+        t1070 = (int)d;
+        *(int*)((char*)(t1003) + 16) = (int)(t1070);
+        return;
+    }
+    t1074 = (int)d;
+    *(int*)((char*)(t1003) + 16) = (int)(t1074);
+    return;
 }
 
 // @ 0x00829d30

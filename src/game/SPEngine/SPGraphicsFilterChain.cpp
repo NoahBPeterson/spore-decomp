@@ -112,31 +112,87 @@ struct fixed_vector_base {
     void DoInsertValue(T* position, const T& value);   // 0x00595870
 };
 // This copy of the body is not verified against retail.
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00595870 {
+    __forceinline void f_s00595870() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if (t1056 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1056);
+            }
+        }
+    }
+};
 // @ 0x00595870 ?DoInsertValue@?$fixed_vector_base@_K@eastl@@QAEXPA_KAB_K@Z
 template <typename T>
 __declspec(noinline) void fixed_vector_base<T>::DoInsertValue(T* position, const T& value)
 {
-    if (mpEnd != mpCapacity) {
-        const T* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        ::new (mpEnd) T(*(mpEnd - 1));
-        memmove(mpEnd - (mpEnd - 1 - position), position, (size_t)((const char*)(mpEnd - 1) - (const char*)position));
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Editor", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        T* pNewEnd = (T*)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        ::new (pNewEnd) T(value);
-        pNewEnd = (T*)memcpy(++pNewEnd, position, (size_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        if (mpBegin && mpBegin != mpPoolBegin)
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+    int t1060;
+    int t1035;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t20;
+    int t1049;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t25;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 8);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_t0 = (char*)t1004 - 8;
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)il2c_t0)));
+            char* op1 = il2c_t0 + 4;
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)op1)));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int t1011 = (int)(t1010 + (-8));
+        int t1013 = (int)(((int)(t1011 - (int)position)) >> 3);
+        int t1014 = (int)(t1013 + t1013);
+        int t1015 = (int)(t1014 + t1014);
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)(t1010 - (int)(t1015 + t1015)), (int)position, ((int)(t1011 - (int)position)));
+        *(int*)(char*)position = (int)(*(int*)(char*)pa8);
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)t1003 + 4) += 8;
+        return;
     }
+    int t1029 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 3);
+    if ((unsigned int)t1029 > 0) {
+        t1060 = (int)(t1029 + t1029);
+    } else {
+        t1060 = 1;
+    }
+    if (t1060 != 0) {
+        int t1031 = (int)(t1060 * 8);
+        t1035 = (int)operator new[]((unsigned int)t1031, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1035 = 0;
+    }
+    int t1036 = (int)(*(int*)(char*)t1003);
+    int t1044 = (int)((double*)memcpy((void*)t1035, (const void*)(t1036), (unsigned int)((char*)position - (char*)t1036)) + ((double*)position - (double*)t1036));
+    if (t1044 != 0) {
+        *(int*)(char*)t1044 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1044 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+    }
+    int t1048 = (int)(*(int*)((char*)t1003 + 4));
+    int t1055 = (int)((double*)memcpy((void*)((t1044 + 8)), (const void*)(int)position, (unsigned int)((char*)t1048 - (char*)position)) + ((double*)t1048 - (double*)position));
+    ((il2c_m1_00595870*)t1003)->f_s00595870();
+    *(int*)(char*)t1003 = (int)t1035;
+    *(int*)((char*)t1003 + 4) = (int)t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1035 + (int)(t1060 * 8))));
 }
 }
 void __fastcall FUN_006f66d0(int* self);
@@ -191,7 +247,8 @@ struct cHIter {
     cHIter(const cHIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 struct cHPair { unsigned short first; int second; };
-struct cHInsertResult { cHIter first; bool second; };
+struct cHInsertResult { cHIter first; bool second; cHInsertResult() {}
+    cHInsertResult(int node, int bucket, unsigned char inserted) { first.mpNode = (cHNode*)node; first.mpBucket = (cHNode**)bucket; second = inserted != 0; } };
 struct cTrue { cTrue() {} };
 struct cHashMap16 {
     int pad0;
@@ -1093,44 +1150,101 @@ float cFilterChain::GetTimeOfDayNormalized() {
     return 1.0f - ((sunDir.x * dir.x + dir.z * sunDir.z + dir.y * sunDir.y) + 1.0f) * kHalf;
 }
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };   // 0x00921440
+struct cGraphicsHash { void Resize(unsigned int newSize); };   // 0x006f4330
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
 // @ 0x006f4ff0
 cHInsertResult cHashMap16::DoInsertValue(const cHPair& value, cTrue)
 {
-    cHInsertResult result;
-    unsigned short k = value.first;
-    unsigned idx = (unsigned)k % mnBucketCount;
-    cHNode** bucket = &mpBucketArray[idx];
-
-    for (cHNode* node = *bucket; node != 0; node = node->mpNext) {
-        if (k == node->first) {
-            result.first.mpNode = node;
-            result.first.mpBucket = bucket;
-            result.second = false;
-            return result;
+    int a8 = (int)&value;
+    int v_l8[2];
+    int t1005;
+    int t1007;
+    int t1008;
+    int t1009;
+    int v_l12;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    unsigned int t1034;
+    int t1035;
+    int t1039;
+    int t20;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1044;
+    int t1047;
+    int il2c_f1_s006f4ff0;
+    t1005 = (int)(*(unsigned short*)((char*)((int)(a8))));
+    t1007 = (int)this;
+    t1008 = (int)(*(int*)((char*)(t1007) + 8));
+    t1009 = (int)((unsigned short)(t1005));
+    v_l12 = (int)(t1009);
+    t1012 = (unsigned int)((unsigned int)(t1009) % (unsigned int)(t1008));
+    t1013 = (int)(*(int*)((char*)(t1007) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    il2c_f1_s006f4ff0 = 0;
+    if (t1016 != (int)0) {
+        do {
+            if ((unsigned short)(t1005) == (unsigned short)*(unsigned short*)((char*)(t1016))) {
+                il2c_f1_s006f4ff0 = 1;
+                break;
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 8));
+        } while (t1016 != (int)0);
+    }
+    if (il2c_f1_s006f4ff0 == 0) {
+        t1017 = (int)(*(int*)((char*)(t1007) + 12));
+        t1018 = (int)((int)&v_l8);
+        t1019 = (int)(t1007 + (int)16);
+        ((PoolRehashPolicy*)t1019)->GetRehashRequired((unsigned char*)t1018, t1008, t1017, 1);
+        t1023 = (int)operator new[](12, (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 209);
+        t1026 = (int)(t1023);
+        if (t1026 != (int)0) {
+            t1028 = (int)(*(int*)((char*)((int)(a8))));
+            *(int*)((char*)(t1026)) = (int)(t1028);
+            t1029 = (int)(*(int*)((char*)((int)(a8)) + 4));
+            *(int*)((char*)(t1026) + 4) = (int)(t1029);
         }
+        *(int*)((char*)(t1026) + 8) = (int)((int)0);
+        if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+            t1030 = (int)((*(int*)&v_l8[1]));
+            t1031 = (int)(v_l12);
+            t1034 = (unsigned int)((unsigned int)(t1031) % (unsigned int)(t1030));
+            t1035 = (int)(t1007);
+            t1014 = (int)((int)(t1034));
+            ((cGraphicsHash*)t1035)->Resize((unsigned int)t1030);
+        }
+        t1039 = (int)(*(int*)((char*)(t1007) + 4));
+        t20 = (int)(t1014 * (int)4);
+        t1040 = (int)(t20);
+        t1041 = (int)(*(int*)((char*)(t1040) + t1039));
+        *(int*)((char*)(t1026) + 8) = (int)(t1041);
+        t1042 = (int)(*(int*)((char*)(t1007) + 4));
+        *(int*)((char*)(t1040) + t1042) = (int)(t1026);
+        *(int*)((char*)(t1007) + 12) += (int)1;
+        t1044 = (int)(*(int*)((char*)(t1007) + 4));
+        t1047 = (int)(t1044 + t1040);
+        return cHInsertResult(t1026, t1047, 1);
     }
-
-    char rehash[4];
-    FUN_00921440(rehash, mnBucketCount, mnElementCount, 1);
-
-    cHNode* fresh = (cHNode*)operator new[](sizeof(cHNode), "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    if (fresh) {
-        fresh->first = value.first;
-        fresh->second = value.second;
-    }
-    fresh->mpNext = 0;
-
-    bucket = &mpBucketArray[idx];
-    fresh->mpNext = *bucket;
-    *bucket = fresh;
-    ++mnElementCount;
-
-    result.first.mpNode = fresh;
-    result.first.mpBucket = bucket;
-    result.second = true;
-    return result;
+    return cHInsertResult(t1016, t1015, 0);
 }
 
 // @ 0x006f51b0

@@ -647,13 +647,24 @@ void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
 }
 #pragma float_control(pop)
 
+struct il2c_vr_s008181e0 { __forceinline int d4_s008181e0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008181e0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008181e0
 void cSPUIPieMenu::SetItemEnabled(u32 id, int enabled)
 {
-    for (u32 i = 0; i < static_cast<u32>(mItems.mpEnd - mItems.mpBegin); ++i) {
-        cSPUIPieMenuItem* it = &mItems.mpBegin[i].mItem;
-        if (it->mID == 0xffffffff || it->mID != id) continue;
-        it->SetEnabled(enabled);
+    int t1011 = (((il2c_vr_s008181e0*)((char*)this + 12))->d4_s008181e0()) / 76;
+    int t1010 = 0;
+    if (t1011 != 0) {
+        int t1015 = *(int*)((char*)this + 12);
+        do {
+            int t1016 = *(int*)((char*)t1015 + 4);
+            if (t1016 != (-1) && t1016 == (int)id) {
+                ((cSPUIPieMenuItem*)t1015)->SetEnabled(enabled);
+                return;
+            }
+            t1010 = t1010 + 1;
+            t1015 = t1015 + 76;
+        } while ((unsigned int)t1010 < (unsigned int)((((il2c_vr_s008181e0*)((char*)this + 12))->d4_s008181e0()) / 76));
+        return;
     }
 }
 

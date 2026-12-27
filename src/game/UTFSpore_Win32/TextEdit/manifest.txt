@@ -93,3 +93,5 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?ScrollToCursorImpl@TextEditIface@UTFWinControls@EA@@QAEXXZ  0098f120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetParagraphAtTextIndexImpl@TextEditIface@UTFWinControls@EA@@QAEHI@Z  0098e8d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetParagraphAtPositionImpl@TextEditIface@UTFWinControls@EA@@QAEHM@Z  0098e930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnPreKeyDown@WinTextEdit@UTFWinControls@EA@@QAE_NIII@Z  00989500  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?F989BB0@IWinTextEdit_s0098_9870@UTFWinControls@EA@@QAEHID@Z  00989bb0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

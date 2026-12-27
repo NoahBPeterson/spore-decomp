@@ -89,29 +89,50 @@ struct cPlayModeTokenTranslator : cStringTokenTranslator {
 extern "C" void* memmove(void*, const void*, size_t);
 
 // @ 0x00634640
+extern "C" unsigned char g_013cc480[];
 static void FixSlashes(wstring16* s)
 {
-    char c = SP::sAppProperties->BoolProp(0x61b67b6) ? '/' : '\\';
-    wchar_t sep = c;
-    wchar_t* p = s->mpBegin;
-    if (p != s->mpEnd) {
+    int v_l4;
+    int t1007;
+    int t1015;
+    int t1017;
+    int t1018;
+    int t1020;
+    int t1023;
+    bool forward = SP::sAppProperties->BoolProp(0x61b67b6);
+    t1007 = (int)(*(int*)((char*)((int)s)));
+    v_l4 = (int)(((int)((unsigned short)(((short)((signed char)(((unsigned char)(((int)(forward ? (int)((int)211) : (int)((int)0))) + (unsigned char)92)))))))));
+    if (t1007 != (int)*(int*)((char*)((int)s) + 4)) {
+        t1015 = (int)((int)(*(int*)g_013cc480));
+        t1017 = (int)((int)(-2));
         do {
-            if (*p == L'\\' || *p == L'/') {
-                *p = sep;
-                ++p;
-                if (p == s->mpEnd)
-                    break;
-                while (*p == L'\\' || *p == L'/') {
-                    memmove(p, p + 1, (uint32_t)(s->mpEnd - p) * 2);
-                    s->mpEnd += -1;
-                    if (p == s->mpEnd)
-                        break;
+            t1018 = (int)(*(unsigned short*)((char*)(t1007)));
+            if ((unsigned short)(t1018) != (unsigned short)92) {
+                if ((unsigned short)(t1018) != (unsigned short)47) {
+                    t1007 = (int)(t1007 + (int)2);
+                    continue;
                 }
-            } else {
-                ++p;
             }
-        } while (p != s->mpEnd);
+            *(unsigned short*)((char*)(t1007)) = (unsigned short)(((unsigned short)((unsigned short)(v_l4))));
+            t1007 = (int)(t1007 + (int)2);
+            if (t1007 == (int)*(int*)((char*)((int)s) + 4)) {
+                break;
+            }
+            for (;;) {
+                t1020 = (int)(*(unsigned short*)((char*)(t1007)));
+                if ((unsigned short)(t1020) == (unsigned short)92 || (unsigned short)(t1020) == (unsigned short)47) {
+                    t1023 = (int)(((int)(((int)(*(volatile int*)((char*)((int)s) + 4))) - t1007)) >> (int)1);
+                    ((void (__cdecl*)(int, int, int))(t1015))((int)(t1007), (int)(((int)(t1007 + (int)2))), (int)(((int)(t1023 + t1023))));
+                    *(int*)((char*)((int)s) + 4) += t1017;
+                    if (t1007 != (int)*(int*)((char*)((int)s) + 4)) {
+                        continue;
+                    }
+                }
+                break;
+            }
+        } while (t1007 != (int)*(int*)((char*)((int)s) + 4));
     }
+    return;
 }
 
 // @ 0x006346e0

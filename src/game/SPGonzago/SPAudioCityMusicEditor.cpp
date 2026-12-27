@@ -419,6 +419,7 @@ struct Connector {
     void* mpField0c;  // +0x0c
     void* mpField10;  // +0x10
     void Init(void* server, void* handler, void* key, int mode);    // 0x004db620 (ret 0x10)
+    void Init(void* pObj, int b, int c, uint32_t n);                // 0x004db620, as SPEditorSpeciesManager.cpp declares it
 };
 struct cCityMusicEditor_s00ea_0910 {
     void* mpVtbl_00;                  // +0x00
@@ -1608,28 +1609,42 @@ char cCityMusicHandler::HandleMessage(int id, Message* msg)
     return handled;
 }
 
+struct il2c_vc0_s00ea17b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_0148730c[];
+extern "C" unsigned char g_015a8ba8[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00810090_s00ea17b0 { void FUN_00810090(unsigned int, unsigned int); };
 // @ 0x00ea17b0
 char cCityMusicEditor_s00ea_0910::Init()
 {
-    cGameNounManager* nouns = (cGameNounManager*)SP::NounManager();
-    cPlayerCivilization* civ = (cPlayerCivilization*)nouns->GetPlayerCivilization();
-    if (!civ->mpMusic)
-        return 0;
-    void* music = civ->mpMusic->o0c(0x4223298);
-    if (!music)
-        return 0;
-    if (!mpLayout->Init(&DAT_015a8ba8, 1, 0x5b598fa))
-        return 0;
-    if (!((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Init((SP::Audio::cCityMusicNoteEditor::cUILayout*)mpLayout, true))
-        return 0;
-    if (!((RetailCityMusic::cCityMusicLoadSave*)mpLoadSave)->Init())
-        return 0;
-    FUN_00e9ffb0((cCityMusicEditor*)this, 0, music);
-    ((cSPUILayout*)mpLayout)->SetVisibility(0);
-    mHandler.Init(SP::MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
-    mpLayout->SetReloadCallback(FUN_00ea1200, this);
-    FUN_00ea1570(this);
-    return 1;
+    int t1003 = (int)this;
+    bool t1004 = false;
+    int t1009 = (int)((SP::cGameNounManager*)(int)SP::NounManager())->GetPlayerCivilization();
+    if ((int)(*(int*)((char*)t1009 + 628)) != 0) {
+        int t1012 = *(int*)((char*)t1009 + 628);
+        int t1016 = (int)((il2c_vc0_s00ea17b0*)t1012)->s3(69350040);
+        if (t1016 != 0) {
+            int t1021 = (int)((cSPUILayout*)mpLayout)->Init(*(EA::ResourceMan::Key const*)g_015a8ba8, true, 95787258);
+            if ((unsigned char)t1021 != (unsigned char)0) {
+                int t1024 = *(int*)&mpLayout;
+                if ((unsigned char)((int)((SP::Audio::cCityMusicNoteEditor*)(int)mpNoteEditor)->Init((SP::Audio::cCityMusicNoteEditor::cUILayout *)t1024, true)) != (unsigned char)0) {
+                    if ((unsigned char)((int)((RetailCityMusic::cCityMusicLoadSave*)(int)mpLoadSave)->Init()) != (unsigned char)0) {
+                        ((void (__thiscall*)(void*, int))&FUN_00e9ffb0)((void*)t1003, t1016);
+                        ((cSPUILayout*)mpLayout)->SetVisibility(false);
+                        int t1041 = t1003 + 4;
+                        ((Connector*)(t1003 + 256))->Init((void*)FUN_0067dcc0(), t1041, (int)g_0148730c, 2);
+                        ((C_00810090_s00ea17b0*)mpLayout)->FUN_00810090((unsigned int)&FUN_00ea1200, t1003);
+                        FUN_00ea1570((cCityMusicEditor_s00ea_0910 *)t1003);
+                        t1004 = true;
+                    }
+                }
+            }
+        }
+    }
+    return t1004;
 }
 extern "C" char DAT_015a8ba8 = -5;  // 0x015a8ba8
 extern "C" char DAT_0148730c = -17;  // 0x0148730c

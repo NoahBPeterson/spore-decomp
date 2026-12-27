@@ -85,3 +85,6 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_007994d0@@YAXHMPBUVec2@cCityMusicNoteEditor@Audio@SP@@0PAU1234@@Z  007994d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Intersect@CylinderQ@@QAEOPAM0@Z  007999a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Dispatch@SplitDrawImpl@@QAEXPAUModelInstance@@HH@Z  007a11c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?reserve@SplitElem20Vector@@QAEXI@Z  0079a4f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?DoInsertValue@RefVec@@QAEXPAURefElem@@ABU2@@Z  0079f4e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?m_0079f8d0@Tc@@QAEXHH@Z  0079f8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

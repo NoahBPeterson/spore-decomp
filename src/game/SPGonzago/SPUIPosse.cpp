@@ -2983,25 +2983,86 @@ public:
     virtual void Commit();                         // +0x58
 };
 
+struct il2c_vc0_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(int, int);
+};
+struct il2c_vc1_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(int, int);
+};
+struct il2c_vc2_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc4_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int, int);
+};
+struct il2c_vc5_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int, int);
+};
+struct il2c_vc6_s00e23d50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+};
 // @ 0x00e23d50
 __declspec(noinline) void cSPUIPosse_s00e2_7310::toggle_select_all()
 {
-  void* const self = this;
-  cSPUIPosse_s00e2_7310* posse = this;
-  bool (*cb)(void*) = FUN_00e21720;
-  if (((cSPUIPosse*)posse)->GetAudioCount() != 0) cb = SPUIFrameCallbackA;
-  void** vt = *(void***)self;
-  ((TFvpp)vt[0xa0 / 4])(self, (void*)cb, 0);
-  IPosseAudio_hn* at = (IPosseAudio_hn*)GetSystemAT();
-  u32 uVar3 = 0;
-  if (at != 0) uVar3 = at->GetRecorderState();
-  at = (IPosseAudio_hn*)GetSystemAT();
-  if (at) {
-    at->SetValue(0x3475365);
-    at->SetParam(0x3475381, 0xa715736e);
-    at->SetParam(0x3475385, uVar3);
-    at->Commit();
-  }
+    int t3, t1022;
+    int t1003 = (int)this;
+    if (((cSPUIPosse*)this)->GetAudioCount() == 0) {
+        t3 = (int)&FUN_00e21720;
+        ((il2c_vc0_s00e23d50*)t1003)->s40(t3, 0);
+    } else {
+        t3 = (int)&SPUIFrameCallbackA;
+        ((il2c_vc1_s00e23d50*)t1003)->s40(t3, 0);
+    }
+    int t1013 = (int)GetSystemAT();
+    if (t1013 != 0) {
+        t1022 = ((int)((il2c_vc2_s00e23d50*)t1013)->s8());
+    } else {
+        t1022 = 0;
+    }
+    int t1023 = (int)GetSystemAT();
+    if (t1023 != 0) {
+        ((il2c_vc3_s00e23d50*)t1023)->s14(55006053);
+        ((il2c_vc4_s00e23d50*)t1023)->s16(55006081, (int)((-1491766418)));
+        ((il2c_vc5_s00e23d50*)t1023)->s16(55006085, t1022);
+        ((il2c_vc6_s00e23d50*)t1023)->s22();
+        return;
+    }
 }
 
 // @ 0x00e23de0
@@ -3308,27 +3369,54 @@ __declspec(noinline) void __cdecl FUN_00e245c0(void* a, void* b)
   *(PosseItemRefPair*)b = temp;
 }
 
+struct il2c_vc0_s00e24630 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e24630 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e24630 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_0148058c[];
+extern "C" unsigned char g_0148059c[];
+extern "C" unsigned char g_014805b8[];
 // @ 0x00e24630
 void __fastcall FUN_00e24630(void* self, void* dummy)
 {
-  (void)dummy;
-  *(void**)self = (void*)0x14805b8;
-  *(void**)((char*)self + 4) = (void*)0x148059c;
-  *(void**)((char*)self + 0xc) = (void*)0x148058c;
-  Ref r = *(Ref*)((char*)self + 0x13c);
-  if (r) ((TFv)(*(void***)r)[1])(r);
-  void* arr = *(void**)((char*)self + 0x124);
-  if (arr) operator delete[](arr);
-  ((FixedPtrVec*)((char*)self + 0x100))->Free();
-  ((FixedPtrVec*)((char*)self + 0xd4))->Free();
-  Ref s = *(Ref*)((char*)self + 0x9c);
-  if (s) ((TFv)(*(void***)s)[1])(s);
-  ((LayoutHelper*)((char*)self + 0x7c))->DestroyLayout();
-  Ref m = *(Ref*)((char*)self + 0x50);
-  if (m) ((TFv)(*(void***)m)[1])(m);
-  *(void**)((char*)self + 0xc) = (void*)0x13eb394;
-  *(void**)((char*)self + 4) = (void*)0x13eb938;
-  *(void**)self = (void*)0x13eb938;
+    int t1002 = (int)self;
+    *(int*)t1002 = (int)g_014805b8;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_0148059c;
+    int* vp2 = (int*)((char*)t1002 + 12);
+    *vp2 = (int)g_0148058c;
+    int t1003 = *(int*)((char*)t1002 + 316);
+    if (t1003 != 0) {
+        ((il2c_vc0_s00e24630*)t1003)->s1();
+    }
+    int t1009 = *(int*)((char*)t1002 + 292);
+    if (t1009 != 0) {
+        operator delete[]((void*)t1009);
+    }
+    ((FixedPtrVec*)(t1002 + 256))->Free();
+    ((FixedPtrVec*)(t1002 + 212))->Free();
+    int t1021 = *(int*)((char*)t1002 + 156);
+    if (t1021 != 0) {
+        ((il2c_vc1_s00e24630*)t1021)->s1();
+    }
+    ((LayoutHelper*)(t1002 + 124))->DestroyLayout();
+    int t1031 = *(int*)((char*)t1002 + 80);
+    if (t1031 != 0) {
+        ((il2c_vc2_s00e24630*)t1031)->s1();
+    }
+    int* vp3 = (int*)((char*)t1002 + 12);
+    *vp3 = (int)g_013eb394;
+    int* vp4 = (int*)((char*)t1002 + 4);
+    *vp4 = (int)g_013eb938;
+    *(int*)t1002 = (int)g_013eb938;
 }
 
 // @ 0x00e24700
@@ -4569,67 +4657,106 @@ __declspec(noinline) void* EaVec8::eraseAt(void* pos)
 void* __cdecl FUN_00f473a0(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void FUN_00f47380(void*);
 
+struct R_s00e26c80 {
+    static int __cdecl FUN_00e23900(...);
+    static void __cdecl FUN_00e23950(...);
+    static void __cdecl FUN_00e24370(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct il2c_vc0_s00e26c80 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e26c80 {
+    virtual void s0();
+};
+struct il2c_vc2_s00e26c80 {
+    virtual void s0();
+};
+struct il2c_vc3_s00e26c80 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00e26c80 {
+    __forceinline void f_s00e26c80() {
+        int t1076;
+        t1076 = (int)(*(int*)((char*)this));
+        if (t1076 != (int)0) {
+            if (t1076 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1076);
+            }
+        }
+    }
+};
 // @ 0x00e26c80
 __declspec(noinline) void EaVec8::insert(EaPair* pos, const EaPair* value)
 {
-    EaPair* end = (EaPair*)mpEnd;
-    if (end != (EaPair*)mpCapacity) {
-        const EaPair* pValue = value;
-        if (pos <= pValue && pValue < end)
-            ++pValue;
-
-        if (end != 0) {
-            void* a = end[-1].mFirst;
-            end[0].mFirst = a;
-            if (a != 0)
-                ((void(__thiscall*)(void*)) (*(void***)a)[0])(a);
-            void* b = end[-1].mSecond;
-            end[0].mSecond = b;
-            if (b != 0)
-                ((void(__thiscall*)(void*)) (*(void***)b)[0])(b);
+    int t1081, t1080;
+    int t1004 = (int)this;
+    int t1006 = *(int*)((char*)t1004 + 4);
+    if (t1006 != *(int*)((char*)t1004 + 8)) {
+        int t1009 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1006) {
+                t1009 = (int)value + 8;
+            }
         }
-
-        FUN_00e24370(pos, (char*)end - 8, end);
-        *(PosseItemRefPair*)pos = *(const PosseItemRefPair*)pValue;
-        mpEnd = (char*)mpEnd + 8;
+        if (t1006 != 0) {
+            char* il2c_t0 = (char*)t1006 - 8;
+            int t1010 = *(int*)il2c_t0;
+            *(int*)t1006 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s00e26c80*)t1010)->s0();
+            }
+            int t1016 = *(int*)(il2c_t0 + 4);
+            *(int*)((char*)t1006 + 4) = t1016;
+            if (t1016 != 0) {
+                ((il2c_vc1_s00e26c80*)t1016)->s0();
+            }
+        }
+        int t1022 = *(int*)((char*)t1004 + 4);
+        FUN_00e24370((void *)pos, (void *)(t1022 + (-8)), (void *)t1022);
+        *(PosseItemRefPair*)pos = *(PosseItemRefPair*)t1009;
+        *(int*)((char*)t1004 + 4) += 8;
         return;
     }
-
-    size_t n = (size_t)((EaPair*)end - (EaPair*)mpBegin);
-    size_t newCap;
-    if (n == 0)
-        newCap = 1;
-    else
-        newCap = n * 2;
-
-    EaPair* alloc = 0;
-    if (newCap != 0)
-        alloc = (EaPair*)FUN_00f473a0(newCap * 8, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-
-    EaPair* p = (EaPair*)FUN_00e23900(mpBegin, pos, alloc);
-    FUN_00e23950(mpBegin, pos, alloc);
-
-    if (p != 0) {
-        void* a = value->mFirst;
-        p->mFirst = a;
-        if (a != 0)
-            ((void(__thiscall*)(void*)) (*(void***)a)[0])(a);
-        void* b = value->mSecond;
-        p->mSecond = b;
-        if (b != 0)
-            ((void(__thiscall*)(void*)) (*(void***)b)[0])(b);
+    int t1036 = (t1006 - *(int*)t1004) >> 3;
+    if ((unsigned int)t1036 > 0) {
+        t1081 = t1036 + t1036;
+    } else {
+        t1081 = 1;
     }
-
-    EaPair* e = (EaPair*)FUN_00e23900(pos, mpEnd, p + 1);
-    FUN_00e23950(pos, mpEnd, p + 1);
-
-    if (mpBegin != 0 && mpBegin != mpPool)
-        FUN_00f47380(mpBegin);
-
-    mpBegin = alloc;
-    mpEnd = e;
-    mpCapacity = (char*)alloc + newCap * 8;
+    if (t1081 != 0) {
+        int t1038 = t1081 + t1081;
+        int t1039 = t1038 + t1038;
+        int t1040 = t1039 + t1039;
+        t1080 = (int)R_s00e26c80::FUN_00f473a0(t1040, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1080 = 0;
+    }
+    int t1046 = *(int*)t1004;
+    int t1051 = (int)FUN_00e23900((void *)t1046, (void *)pos, (void *)t1080);
+    FUN_00e23950((void *)t1046, (void *)pos, (void *)t1080);
+    if (t1051 != 0) {
+        int t1056 = *(int*)(char*)value;
+        *(int*)t1051 = t1056;
+        if (t1056 != 0) {
+            ((il2c_vc2_s00e26c80*)t1056)->s0();
+        }
+        int t1062 = *(int*)((char*)value + 4);
+        *(int*)((char*)t1051 + 4) = t1062;
+        if (t1062 != 0) {
+            ((il2c_vc3_s00e26c80*)t1062)->s0();
+        }
+    }
+    int t1069 = t1051 + 8;
+    int t1068 = *(int*)((char*)t1004 + 4);
+    int t1082 = (int)FUN_00e23900((void *)pos, (void *)t1068, (void *)t1069);
+    FUN_00e23950((void *)pos, (void *)t1068, (void *)t1069);
+    ((il2c_m1_00e26c80*)t1004)->f_s00e26c80();
+    *(int*)t1004 = t1080;
+    *(int*)((char*)t1004 + 4) = t1082;
+    *(int*)((char*)t1004 + 8) = (t1080 + (t1081 * 8));
 }
 
 // @ 0x00e25ee0

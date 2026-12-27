@@ -594,83 +594,149 @@ extern "C" void __fastcall FUN_00ff3190(CitySummary* ecx_this, void* edx, KeyMap
         }
         ecx_this->mEntries[i].x = 0xffffffff;
     }}
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
 
+struct il2c_vc0_s00ff3220 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
 // @ 0x00ff3220
 CitySummary* __fastcall FUN_00ff3220(CitySummary* ecx_this, void* edx, cCity* pCity, void* pV28, void* pV3C)
 {
-    ecx_this->mEntries = 0;
-    ecx_this->mEntriesEnd = 0;
-    ecx_this->mEntriesCap = 0;
-    ecx_this->mId = -1;
-    ecx_this->mOwner = 0x53dbcf2;
-    ecx_this->mRadius = 0.0f;
-    ecx_this->mV28.mBegin = 0;
-    ecx_this->mV28.mEnd = 0;
-    ecx_this->mV28.mCap = 0;
-    ecx_this->mV3C.mBegin = 0;
-    ecx_this->mV3C.mEnd = 0;
-    ecx_this->mV3C.mCap = 0;
-
-    if (pCity != 0) {
-        FUN_00ff3190(ecx_this, 0, &pCity->mModelMap);
-        ecx_this->mId = (int)((u32(__thiscall*)(void*))(*(void***)pCity)[0x4c / 4])(pCity);
-        ecx_this->mOwner = pCity->mField40;
-        ecx_this->mRadius = pCity->mField98;
-        ((EastlIntVector*)&ecx_this->mV28)->swap(*(EastlIntVector*)pV28);
-        ((EastlIntVector*)&ecx_this->mV3C)->swap(*(EastlIntVector*)pV3C);
-
-        ecx_this->mTallyB = 0;
-        ecx_this->mTallyA = 0;
-
-        int n = (int)(((char*)ecx_this->mV3C.mEnd - (char*)ecx_this->mV3C.mBegin) >> 2);
-        for (int i = 0; i < n; ++i) {
-            cCityData_s00ff_3190* rec = ((cCityData_s00ff_3190**)ecx_this->mV3C.mBegin)[i];
-            u8  flags = (u8)(*(u8*)((char*)rec + 0x28));
-            int u24   = *(int*)((char*)rec + 0x24);
-            ecx_this->mTallyB += u24 - PopCount8(flags);
-            ecx_this->mTallyA += PopCount8(flags);
+    int t1074;
+    int t1004 = 0;
+    int t1008 = (int)ecx_this;
+    *(int*)t1008 = t1004;
+    *(int*)((char*)t1008 + 4) = t1004;
+    *(int*)((char*)t1008 + 8) = t1004;
+    *(int*)((char*)t1008 + 20) = (int)((-1));
+    *(int*)((char*)t1008 + 24) = 87932146;
+    *(float*)((char*)t1008 + 28) = (float)0;
+    int t1009 = t1008 + 40;
+    int t1011 = t1008 + 60;
+    *(int*)t1009 = t1004;
+    *(int*)((char*)t1009 + 4) = t1004;
+    *(int*)((char*)t1009 + 8) = t1004;
+    *(int*)t1011 = t1004;
+    *(int*)((char*)t1011 + 4) = t1004;
+    *(int*)((char*)t1011 + 8) = t1004;
+    if ((int)pCity != t1004) {
+        ((void (__thiscall*)(void*, KeyMap*))(void*)&FUN_00ff3190)(ecx_this, (KeyMap*)((int)pCity + 108));
+        *(int*)((char*)t1008 + 20) = ((int)((il2c_vc0_s00ff3220*)pCity)->s19());
+        *(int*)((char*)t1008 + 24) = *(int*)((char*)pCity + 64);
+        *(float*)((char*)t1008 + 28) = *(float*)((char*)pCity + 152);
+        ((EastlIntVector*)t1009)->swap(*(EastlIntVector*)pV28);
+        ((EastlIntVector*)t1011)->swap(*(EastlIntVector*)pV3C);
+        int t1033 = 0;
+        *(int*)((char*)t1008 + 36) = t1033;
+        *(int*)((char*)t1008 + 32) = t1033;
+        int t1034 = *(int*)((char*)t1011 + 4);
+        t1034 = t1034 - *(int*)t1011;
+        if ((unsigned int)(t1034 >> 2) > 0) {
+            int t1037 = *(volatile int*)t1011;
+            do {
+                int t1038 = *(int*)t1037;
+                int t1039 = *(unsigned char*)((char*)t1038 + 40);
+                int t1040 = t1039;
+                t1040 = (unsigned int)t1040 >> 1;
+                t1039 = t1039 - (t1040 & 1431655765);
+                int t1044 = t1039;
+                t1044 = (unsigned int)t1044 >> 2;
+                int t1047 = t1044 & 858993459;
+                t1047 = t1047 + (t1039 & 858993459);
+                int t1049 = t1047;
+                t1049 = (unsigned int)t1049 >> 4;
+                int t1051 = t1049 + t1047;
+                int t1052 = *(int*)((char*)t1038 + 36);
+                t1051 = t1051 & 252645135;
+                int t1054 = t1051 * 16843009;
+                t1054 = (unsigned int)t1054 >> 24;
+                t1052 = t1052 - t1054;
+                *(int*)((char*)t1008 + 36) += t1052;
+                int t1058 = *(unsigned char*)((char*)*(int*)t1037 + 40);
+                int t1059 = t1058;
+                t1059 = (unsigned int)t1059 >> 1;
+                t1058 = t1058 - (t1059 & 1431655765);
+                int t1063 = t1058;
+                t1063 = (unsigned int)t1063 >> 2;
+                int t1066 = t1063 & 858993459;
+                t1066 = t1066 + (t1058 & 858993459);
+                int t1068 = t1066;
+                t1068 = (unsigned int)t1068 >> 4;
+                int t1070 = t1068 + t1066;
+                t1070 = t1070 & 252645135;
+                int t1072 = t1070 * 16843009;
+                t1072 = (unsigned int)t1072 >> 24;
+                *(int*)((char*)t1008 + 32) += t1072;
+                t1074 = *(int*)((char*)t1011 + 4);
+                t1074 = t1074 - *(int*)t1011;
+                t1033 = t1033 + 1;
+                t1037 = t1037 + 4;
+            } while ((unsigned int)t1033 < (unsigned int)(t1074 >> 2));
         }
     }
-    return ecx_this;
+    return (CitySummary*)t1008;
 }
 
+struct il2c_vc0_s00ff3360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+extern "C" unsigned char g_013f09b4[];
 // @ 0x00ff3360
 CitySummary* __fastcall FUN_00ff3360(CitySummary* ecx_this, void* edx, cCity* pCity)
 {
-    ecx_this->mEntries = 0;
-    ecx_this->mEntriesEnd = 0;
-    ecx_this->mEntriesCap = 0;
-    ecx_this->mId = -1;
-    ecx_this->mOwner = 0x53dbcf2;
-    ecx_this->mRadius = 0.0f;
-    ecx_this->mV28.mBegin = 0;
-    ecx_this->mV28.mEnd = 0;
-    ecx_this->mV28.mCap = 0;
-    ecx_this->mV3C.mBegin = 0;
-    ecx_this->mV3C.mEnd = 0;
-    ecx_this->mV3C.mCap = 0;
-
-    if (pCity == 0) {
-        return ecx_this;
-    }
-
-    FUN_00ff3190(ecx_this, 0, &pCity->mModelMap);
-    ecx_this->mId = (int)((u32(__thiscall*)(void*))(*(void***)pCity)[0x4c / 4])(pCity);
-    ecx_this->mOwner = pCity->mField40;
-    ecx_this->mRadius = pCity->mField98;
-    ecx_this->mTallyB = 0;
-    ecx_this->mTallyA = 0;
-
-    CityArray* pArr = ((CityArray*)((cCivilization_s00be_f6c0*)pCity)->GetTribes());
-    int n = ((S_00bf01e0*)pCity)->Count();
-    for (int i = 0; i < n; ++i) {
-        cCityData_s00ff_3190* pNew = (cCityData_s00ff_3190*)operator new[](0xc4, "Simulator", 0, 0, 0, 0);
-        if (pNew != 0) {
-            pNew = FUN_00ff23b0(pNew, 0, pArr->mBegin[i]);
+    int t1038, t1047;
+    int t1003 = 0;
+    int t1006 = (int)ecx_this;
+    *(int*)t1006 = t1003;
+    *(int*)((char*)t1006 + 4) = t1003;
+    *(int*)((char*)t1006 + 8) = t1003;
+    char* op1 = (char*)t1006 + 20;
+    *(int*)op1 = (int)((-1));
+    *(int*)(op1 + 4) = 87932146;
+    *(float*)(op1 + 8) = (float)0;
+    char* il2c_mp1 = (char*)t1006 + 20;
+    *(int*)(il2c_mp1 + 20) = t1003;
+    *(int*)(il2c_mp1 + 24) = t1003;
+    *(int*)(il2c_mp1 + 28) = t1003;
+    char* il2c_mp2 = (char*)t1006 + 60;
+    *(int*)il2c_mp2 = t1003;
+    *(int*)(il2c_mp2 + 4) = t1003;
+    *(int*)(il2c_mp2 + 8) = t1003;
+    if ((int)pCity != t1003) {
+        ((void (__thiscall*)(void*, KeyMap*))(void*)&FUN_00ff3190)(ecx_this, (KeyMap*)((int)pCity + 108));
+        *(int*)il2c_mp1 = ((int)((il2c_vc0_s00ff3360*)pCity)->s19());
+        *(int*)(il2c_mp1 + 4) = (int)(((int)(*(int*)((char*)pCity + 64))));
+        *(float*)(il2c_mp1 + 8) = *(float*)((char*)pCity + 152);
+        *(int*)(il2c_mp1 + 16) = t1003;
+        *(int*)(il2c_mp1 + 12) = t1003;
+        int t1034 = (int)((cCivilization_s00be_f6c0*)pCity)->GetTribes();
+        int t1026 = 0;
+        int t1027 = (int)((S_00bf01e0*)pCity)->Count();
+        if (t1027 > t1003) {
+            do {
+                int t1031 = (int)operator new[](196, (char const *)g_013f09b4, (int)t1003, (unsigned int)t1003, (char const *)t1003, (int)t1003);
+                if (t1031 != t1003) {
+                    int t1036 = *(int*)((char*)*(int*)t1034 + t1026*4);
+                    t1038 = (int)((void* (__thiscall*)(void*, int))(void*)&FUN_00ff23b0)((void*)t1031, t1036);
+                } else {
+                    t1038 = 0;
+                }
+                ((cCitySummary*)t1006)->AddRecord((cCityData_s00ff_21d0 *)t1038);
+                t1026 = t1026 + 1;
+            } while (t1026 < t1027);
         }
-        ((cCitySummary*)ecx_this)->AddRecord((cCityData_s00ff_21d0*)pNew);
     }
-    return ecx_this;
+    return (CitySummary*)t1006;
 }
 
 // @ 0x00ff3440

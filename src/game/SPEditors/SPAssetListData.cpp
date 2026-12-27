@@ -153,28 +153,88 @@ void PoolList::clearList()
         pool.mpHead = cur;
     }
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_013ff750[];
+extern "C" unsigned char g_013ff760[];
+extern "C" unsigned char g_013ff768[];
+struct il2c_m1_00643c60 {
+    __forceinline void f_s00643c60(int t1002) {
+        int t1004;
+        *(int*)((char*)(t1002)) = (int)((int)g_013ff768);
+        *(int*)((char*)(t1002) + 4) = (int)((int)g_013ff760);
+        *(int*)((char*)(t1002) + 8) = (int)((int)g_013ff750);
+        t1004 = (int)(*(int*)((char*)((int)this) + 12));
+        ((KTree*)((int)this))->DoNuke((TreeNode *)t1004);
+    }
+};
+struct il2c_m2_00643c60 {
+    __forceinline void f_s00643c60() {
+        int t1024;
+        t1024 = (int)(*(int*)((char*)this + 12));
+        ((KTree*)((int)this))->DoNuke((TreeNode *)t1024);
+    }
+};
+struct il2c_m3_00643c60 {
+    __forceinline void f_s00643c60() {
+        int t1029;
+        t1029 = (int)(*(int*)((char*)this + 12));
+        ((WorldMapStorage*)((int)this))->DoNukeSubtree((eastl::rbtree_node_base*)t1029);
+    }
+};
+struct il2c_m4_00643c60 {
+    __forceinline void f_s00643c60() {
+        int t1034;
+        t1034 = (int)(*(int*)((char*)this + 12));
+        ((WorldMapStorage*)((int)this))->DoNukeSubtree((eastl::rbtree_node_base*)t1034);
+    }
+};
+struct il2c_m5_00643c60 {
+    __forceinline void f_s00643c60() {
+        int t1012;
+        t1012 = (int)(*(int*)((char*)this));
+        if (t1012 != (int)0) {
+            if ((int)*(int*)((char*)(t1012) - 4) != (int)0) {
+                operator delete[]((void *)t1012);
+            }
+        }
+    }
+};
+struct il2c_m6_00643c60 {
+    __forceinline void f_s00643c60() {
+        int t1016;
+        int t1017;
+        int t1018;
+        int t1019;
+        int t1020;
+        t1016 = (int)(*(int*)((char*)this));
+        if (t1016 != (int)0) {
+            t1017 = (int)(*(int*)((char*)this + 16));
+            t1018 = (int)(*(int*)((char*)this + 12));
+            t1019 = (int)(*(int*)((char*)this + 8));
+            t1020 = (int)(*(int*)((char*)this + 4));
+            *(int*)((char*)this) = (int)((int)0);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1016, (EA::Messaging::IHandler *)t1020, (unsigned int const *)t1019, (unsigned int)t1018, (int)t1017);
+        }
+    }
+};
 // @ 0x00643c60
 Hub3::~Hub3()
 {
-    volatile uint32_t* vt = (volatile uint32_t*)this;
-    vt[0] = 0x13ff768;
-    vt[1] = 0x13ff760;
-    vt[2] = 0x13ff750;
-    KTree* t = &AT(KTree, 0xa14);
-    t->DoNuke((TreeNode*)t->anchor.parent);
-    ((PoolList*)&AT(char, 0x8c))->clearList();
-    uint32_t* vb = (uint32_t*)AT(uint32_t, 0x78);
-    if (vb && ((int*)vb)[-1]) operator delete[](vb);
-    void* h = (void*)AT(uint32_t, 0x64);
-    if (h) {
-        AT(uint32_t, 0x64) = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)(AT(uint32_t, 0x68)), (unsigned int const*)(AT(uint32_t, 0x6c)), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
-    }
-    AT(KTree, 0x48).DoNuke((TreeNode*)AT(RBNode*, 0x54));
-    ((WorldMapStorage*)&AT(EvTree, 0x2c))->DoNukeSubtree((eastl::rbtree_node_base*)(AT(RBNode*, 0x38)));
-    ((WorldMapStorage*)&AT(EvTree, 0x10))->DoNukeSubtree((eastl::rbtree_node_base*)(AT(RBNode*, 0x1c)));
-    vt[2] = 0x13ec458;
-    vt[1] = 0x13eb394;
-    vt[0] = 0x13eb938;
+    int t1002 = (int)this;
+    ((il2c_m1_00643c60*)((int)(t1002 + 2580)))->f_s00643c60(t1002);
+    ((PoolList*)(t1002 + 140))->clearList();
+    ((il2c_m5_00643c60*)((int)(t1002 + 120)))->f_s00643c60();
+    ((il2c_m6_00643c60*)((int)(t1002 + 100)))->f_s00643c60();
+    ((il2c_m2_00643c60*)((int)(t1002 + 72)))->f_s00643c60();
+    ((il2c_m3_00643c60*)((int)(t1002 + 44)))->f_s00643c60();
+    ((il2c_m4_00643c60*)((int)(t1002 + 16)))->f_s00643c60();
+    *(int*)((char*)t1002 + 8) = (int)g_013ec458;
+    *(int*)((char*)t1002 + 4) = (int)g_013eb394;
+    *(int*)t1002 = (int)g_013eb938;
 }

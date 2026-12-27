@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00685f90  0  other: moved from match/slices/s00684ee0/s00684ee0.cpp
 00a63dd0 278 EapdAssetManager::Load: 1139 diff (327 vs 1185 bytes); header/container validation (magic, field kind 2/3, version 2, hdr[4] count), empty-symbol initialization and the hdr[4]/hdr[5] InputParseSymbols record walks are reconstructed; the per-record EapdMapFindOrInsert18/28 interning, per-asset rb-tree and optional callback need the sibling map/allocator state and are not emitted. difftest: WEAK (400/400 valid, 13.5% coverage).
 00a645c0 157 EapdAssetManager::RearrangeLists: 201 diff; two circular-list splice loops; original has a longer inlined form. difftest: UNSUPPORTED (0/400 valid; write/fetch faults).

@@ -966,27 +966,42 @@ __declspec(noinline) SwatchColor& cSPColorSwatch_s005a_4250::GetExpansionColor(S
     }
 }
 
+// slot 24 (0x60) of the swatch's windows takes the rectangle by reference
+struct IWindowArea_s005a4500 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void SetArea(const EA::RectT_s005a_4250& area); };
 // @ 0x005a4500
 __declspec(noinline) void cSPColorSwatch_s005a_4250::SetArea(EA::RectT_s005a_4250 area, bool bStoreOriginal)
 {
-    if (!mWinRoot)
+    IWindowArea_s005a4500* root = (IWindowArea_s005a4500*)*(void**)&mWinRoot;
+    if (!root)
         return;
-    if (bStoreOriginal)
-        mOriginalArea = area;
+    float bottom = area.bottom;
+    float right = area.right;
+    float top = area.top;
+    float left = area.left;
+    if (bStoreOriginal) {
+        float* original = (float*)&mOriginalArea;
+        original[0] = left;
+        original[1] = top;
+        original[2] = right;
+        original[3] = bottom;
+    }
     EA::RectT_s005a_4250 child;
-    child.left = 0.0f;
-    child.top = 0.0f;
-    child.right = area.Width();
-    child.bottom = area.Height();
-    mWinRoot->SetArea(area);
-    if (mWinColor)
-        mWinColor->SetArea(child);
-    if (mWinFrame)
-        mWinFrame->SetArea(child);
-    if (mWinFrameGlow)
-        mWinFrameGlow->SetArea(child);
-    if (mWinShine)
-        mWinShine->SetArea(child);
+    float zero = 0.0f;
+    float width = right - left;
+    float height = bottom - top;
+    child.left = zero;
+    child.top = zero;
+    child.right = width;
+    child.bottom = height;
+    root->SetArea(area);
+    if (*(void**)&mWinColor)
+        ((IWindowArea_s005a4500*)*(void**)&mWinColor)->SetArea(child);
+    if (*(void**)&mWinFrame)
+        ((IWindowArea_s005a4500*)*(void**)&mWinFrame)->SetArea(child);
+    if (*(void**)&mWinFrameGlow)
+        ((IWindowArea_s005a4500*)*(void**)&mWinFrameGlow)->SetArea(child);
+    if (*(void**)&mWinShine)
+        ((IWindowArea_s005a4500*)*(void**)&mWinShine)->SetArea(child);
 }
 
 // @ 0x005a45d0
@@ -1288,6 +1303,7 @@ cSPColorSwatch_s005a_4250::cSPColorSwatch_s005a_4250()
       mBecomingOwner(false), mCustomColor(false), mIsDefaultColor(false),
       mRollOverTimer(0.0f), mFadeTimer(0.0f), mMouseDownTimer(0.0f), mSelectedTimer(0.0f),
       mBaseColor(SP::gDefaultPaintColor), mDisplayColor(SP::gDefaultPaintColor),
+      mWinFrame((_ReadWriteBarrier(), (IWindow_s005a_4250*)0)),   // the colour copy is finished first
       mTimerDoubleClick(4, 0),
       mCurrMouseDownTime(0), mLastMouseDownTime(0), mSwatchIndex(0xffffffff) {
 }

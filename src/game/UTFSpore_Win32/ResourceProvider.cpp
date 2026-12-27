@@ -225,6 +225,8 @@ struct IterR {
     ResourceCacheEntry* node;
     ResourceCacheEntry** slot;
     uint8_t inserted;
+    IterR() {}
+    IterR(ResourceCacheEntry* n, ResourceCacheEntry** s, uint8_t i) : node(n), slot(s), inserted(i) {}
 };
 
 struct IHTableCache {
@@ -241,7 +243,7 @@ struct IHTableCache {
         return reinterpret_cast<ResourceCacheEntry*>(((IHTableW&)*this).DoFindNode(
             reinterpret_cast<int*>(head), reinterpret_cast<const wchar16**>(const_cast<const uint16_t**>(key))));
     }
-    IterR* DoInsertValue(IterR* out, ResourceCacheEntry* node, TagT);                     // 0x008fe610
+    IterR DoInsertValue(ResourceCacheEntry* node, TagT);                                  // 0x008fe610
     void erase(const uint16_t* const* key)                                                 // 0x008fe510
     {
         ((IHTable&)*this).erase((const wchar_t* const&)*key);
@@ -807,34 +809,32 @@ __declspec(noinline) unsigned IHTable::erase(const wchar_t* const& k)
 }
 
 // @ 0x008fe610
-IterR* IHTableCache::DoInsertValue(IterR* out, ResourceCacheEntry* node, TagT)
+IterR IHTableCache::DoInsertValue(ResourceCacheEntry* node, TagT)
 {
-    const uint16_t* const& k = ExtractKey(*node);
-    const uint16_t* const* pk = &k;
-    const uint16_t* s = k;
-    uint32_t h = 0x811c9dc5;
-    uint32_t c = *s;
-    while (c != 0) {
-        s++;
-        h = h * 0x1000193 ^ c;
-        c = *s;
+    int key = (int)*(const uint16_t**)((char*)(int)node + 4);
+    int keyAddress = (int)node + 4;
+    int ch = *(unsigned short*)key;
+    int h = (int)0x811c9dc5;
+    if (ch != 0) {
+        do {
+            int product = h * 16777619;
+            key = key + 2;
+            h = product ^ ch;
+            ch = *(unsigned short*)key;
+        } while (ch != 0);
     }
-    ResourceCacheEntry** slot = &mBucketArray[h & 0x3f];
-    ResourceCacheEntry* head = *slot;
-    ResourceCacheEntry* found = DoFindNode(head, pk);
+    int index = h & 0x3f;
+    int head = *(int*)((char*)this + index * 4);
+    int slot = (int)this + index * 4;
+    int found = (int)DoFindNode((ResourceCacheEntry*)head, (const uint16_t* const*)keyAddress);
     if (found == 0) {
-        node->next = head;
-        *slot = node;
-        mnElementCount += 1;
-        out->slot = slot;
-        out->node = node;
-        out->inserted = 1;
-        return out;
+        *(int*)(int)node = head;
+        int one = 1;
+        *(int*)slot = (int)node;
+        mnElementCount += one;
+        return IterR((ResourceCacheEntry*)(int)node, (ResourceCacheEntry**)slot, (unsigned char)one);
     }
-    out->slot = slot;
-    out->node = found;
-    out->inserted = 0;
-    return out;
+    return IterR((ResourceCacheEntry*)found, (ResourceCacheEntry**)slot, 0);
 }
 
 // @ 0x008fe6a0
@@ -1197,39 +1197,62 @@ void WMap::FreeNodes(WNode** buckets, unsigned n)
     }
 }
 
+struct R_s008ff170 {
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_vc0_s008ff170 {
+    virtual void s0();
+    virtual int s1(int, int, int);
+};
+struct il2c_vc1_s008ff170 {
+    virtual void s0();
+    virtual void s1(int, int, int, int, int);
+};
+extern "C" unsigned char g_01439fe4[];
+extern "C" unsigned char g_0143a00c[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x008ff170
 int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
 {
-    for (IResourceFactory** p = (IResourceFactory**)mFactories.mpBegin;
-         p != (IResourceFactory**)mFactories.mpEnd; ++p) {
-        int r = (*p)->Create(a, b, c);
-        if (r != 3)
-            return r;
+    int t1012;
+    int pa12 = (int)c;
+    int t1004 = *(int*)((char*)this + 12);
+    if (t1004 != *(int*)((char*)this + 16)) {
+        do {
+            t1012 = (int)((il2c_vc0_s008ff170*)(((int)(*(int*)t1004))))->s1((int)a, (int)b, (int)pa12);
+            if (t1012 != 3) {
+                return t1012;
+            }
+            t1004 = t1004 + 4;
+        } while (t1004 != *(int*)((char*)this + 16));
     }
-    if (c->log) {
-        const char* mime = c->mime;
-        union {
-            WS ws;
-            eastl::basic_string<wchar_t> str;
-        } s;
-        s.ws.b = ((uint16_t*)gEmptyString16);
-        s.ws.e = ((uint16_t*)gEmptyString16);
-        s.ws.c = ((uint16_t*)gEmptyString16) + 1;
-        if (mime != c->mimeEnd) {
-            s.str.sprintf(L"MIME Type: %hs\n", mime);
+    if (*(int*)((char*)pa12 + 8) != 0) {
+        int v_l16[4];
+        int t1016 = *(int*)((char*)pa12 + 16);
+        (v_l16[0]) = (int)g_01667bac;
+        (v_l16[1]) = (int)g_01667bac;
+        (v_l16[2]) = (int)g_01667bae;
+        if (((int)(*(int*)((char*)pa12 + 16))) != *(int*)((char*)pa12 + 20)) {
+            ((eastl::basic_string<wchar_t>*)&v_l16)->sprintf((const wchar_t*)g_0143a00c, (unsigned int)((int)(*(int*)((char*)pa12 + 16))));
         } else {
-            const uint16_t* q = gDefaultMsg;
+            int t1023 = (int)g_01439fe4;
             do {
-                q++;
-            } while (*q);
-            int n = ((char*)q - (char*)gDefaultMsg) >> 1;
-            s.ws.Assign(gDefaultMsg, gDefaultMsg + n);
+                t1023 = t1023 + 2;
+            } while (*(unsigned short*)t1023 != 0);
+            int t14 = ((t1023 - (int)g_01439fe4) >> 1) * 2;
+            ((eastl::basic_string<wchar_t>*)&v_l16)->assign((const wchar_t*)g_01439fe4, (const wchar_t*)(t14 + (int)g_01439fe4));
         }
-        c->log->Report(0x23f0000, c->id, -1, -1, s.ws.b);
-        if (((int)((char*)s.ws.c - (char*)s.ws.b) & ~1) > 2 && s.ws.b)
-            operator delete[](s.ws.b);
+        ((il2c_vc1_s008ff170*)(((int)(*(int*)((char*)pa12 + 8)))))->s1(37683200, (int)(((int)(*(int*)((char*)pa12 + 12)))), (int)((-1)), (int)((-1)), (int)(((int)((v_l16[0])))));
+        int t1040 = (v_l16[0]);
+        if (((((int)((v_l16[2]))) - t1040) & (-2)) > 2) {
+            if (t1040 != 0) {
+                operator delete[]((void *)t1040);
+            }
+        }
     }
-    return 1;
+    t1012 = 1;
+    return t1012;
 }
 
 struct il2c_fr0_s008ff270 {

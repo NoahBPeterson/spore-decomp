@@ -1964,23 +1964,7 @@ void hkMoppSettings::setB(const uint32_t* b)
     m_b = *(const hkMoppSettingsPartB*)b;
 }
 
-// @ 0x01103610
-hkMoppSettings* hkMoppSettings::construct(int preset)
-{
-    // Opaque indirect calls keep the callees out of this translation unit's analysis.
-    hkMoppSettings* self = this;
-    g_moppInitA(self, preset);
-    g_moppInitB(self, preset);
-    self->m_c1 = 0.2f;                   // 0x3e4ccccd
-    self->m_c0 = 0.5f;                   // 0x3f000000
-    self->m_c2 = 1.0f;                   // 0x3f800000
-    self->m_d4 = 4;
-    self->m_d0 = 0.2f;
-    self->m_d1 = 0.2f;
-    self->m_d2 = 0.05f;                  // 0x3d4ccccd
-    self->m_d3 = 0;
-    return self;
-}
+extern "C" int __fastcall FUN_011037e0(char* self, int edx_unused, int a4);
 
 // @ 0x011037a0
 void hkMoppSettings::setC(const uint32_t* c)

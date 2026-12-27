@@ -846,8 +846,9 @@ void* linetraverser_next(t_linetraverser* t)
     return rval;
 }
 
+// File-local: retail passes the canvas in a register.
 // @ 0x00a4b140
-void canvas_drawlines(t_glist* canvas)
+static void canvas_drawlines(t_glist* canvas)
 {
     t_linetraverser t;
     linetraverser_start(&t, canvas);
@@ -1004,7 +1005,7 @@ void canvas_map(t_glist* c, float flag)
              sel != 0; sel = sel->sel_next)
             FUN_00a4c670(sel->sel_what, c, 1);
         *(int*)((char*)c + 0x78) |= 2;
-        ((void (*)())&canvas_drawlines)();   // c stays where the caller has it
+        canvas_drawlines(c);
         if ((c->gl_flags & 0x100) != 0 && (c->gl_flags & 0x80) != 0) {
             int y1 = c->gl_screeny1;
             int x1 = c->gl_screenx1;

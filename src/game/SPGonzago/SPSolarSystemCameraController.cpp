@@ -2451,47 +2451,6 @@ cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_
     mApproachDone = true;
 }
 
-// @ 0x0101ad50
-void cSPSpacePlanetCameraController_s0101_9f50::UpdateEffects()
-{
-    EA::Messaging::Server* server = SP::MessageServer();
-    if (server == 0)
-        return;
-
-    float altitude = 0.0f;
-    PlanetModelUFO* ufo = (PlanetModelUFO *)(::SP::PlanetModel()->mpISphere);
-    if (ufo != 0)
-        altitude = ufo->v3()->mAltitude;
-
-    ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0101_9f50())->GetPlayerInventory();
-    PlayerInventory* inv = ((PlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0101_9f50())->GetPlayerInventory());
-
-    cSPVector3* position;
-    if (inv->mShipLocked != 0 && (((SP::cGameTimeManager*)::SP::GameTimeManager())->mCachedPauseState & 1) == 0)
-        position = &inv->mShipPosition;
-    else
-        position = inv->mBase.GetPosition();
-
-    double sum = (double)position->x * (double)position->x
-               + (double)position->y * (double)position->y
-               + (double)position->z * (double)position->z;
-    float maxDistance = kEffectMaxDistance;
-    float distance = (float)sqrt(sum) - altitude;
-    if (distance > kEffectMaxDistance)
-        distance = kEffectMaxDistance;
-
-    SlotMessage msg;
-    msg.mArg = 0;
-    msg.mVtable = vtbl_UI_BehaviorMessage;
-    _InterlockedExchange(&msg.mRefCount, 0);
-    msg.mVtable = vtbl_SlotMessage;
-    msg.mListenerMask = 0;
-    msg.mPayloadA = distance;
-    msg.mPayloadB = maxDistance;
-    server->MessageSend(0x60e4e46e, &msg, 0);
-    msg.Destruct();
-}
-
 static __forceinline float GetElapsedSeconds(const EA::Stopwatch& stopwatch)
 {
     return (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;

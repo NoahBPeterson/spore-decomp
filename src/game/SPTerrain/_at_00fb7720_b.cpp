@@ -1,6 +1,7 @@
 // Functions near 0x00fb7720 whose own source file is not known yet.
 typedef unsigned char  uint8_t;
 
+#include <string.h>
 #include <math.h>
 #include "sse_helpers.h"
 static inline float fabsf_impl(float x) { return fabs(x); }
@@ -26,6 +27,8 @@ struct QuadElem_s00fb7960                        // 0x2c bytes
     QuadString_s00fb7960 mSecond;                // +0x10
     int                  mRest[3];
 };
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
+#pragma intrinsic(memcpy)
 void operator delete[](void* p);                 // 0x00f47380
 
 // @ 0x00fb7960  free each 0x2c-stride element in [first,last)
@@ -42,7 +45,58 @@ void __stdcall FreeQuadRange(QuadElem_s00fb7960* first, QuadElem_s00fb7960* last
     }
 }
 
-// 0x00fb79b0: match/slices/s00fb79b0
+// The element vector holder that 0x00fb79b0 frees: element pointers at +8/+0xc, a cursor at +4.
+struct QuadRangeOwner_s00fb79b0 {
+    __forceinline int Release()
+    {
+        int last = *(int*)((char*)this + 4);
+        int first = *(int*)this;
+        ((void (__thiscall*)(void*, QuadElem_s00fb7960*, QuadElem_s00fb7960*))&FreeQuadRange)(this, (QuadElem_s00fb7960*)first, (QuadElem_s00fb7960*)last);
+        return *(int*)this;
+    }
+};
+struct QuadTableOwner_s00fb79b0 {
+    __forceinline void Release()
+    {
+        int data = *(int*)this;
+        int capacity = *(int*)((char*)this + 8);
+        if (capacity - data > 1) {
+            if (data != 0)
+                operator delete[]((void*)data);
+        }
+    }
+};
+// @ 0x00fb79b0
+void __fastcall FUN_00fb79b0(void* elements)
+{
+    char* vec;
+    int self = (int)elements;
+    int count = (*(int*)((char*)self + 12) - *(int*)((char*)self + 8)) >> 2;
+    int i = 0;
+    if (count > 0) {
+        do {
+            int item = *(int*)((char*)*(int*)((char*)self + 8) + i * 4);
+            if (item != 0) {
+                int data = ((QuadRangeOwner_s00fb79b0*)(item + 16))->Release();
+                if (data != 0) {
+                    if (*(int*)((char*)data - 4) != 0)
+                        operator delete[]((void*)data);
+                }
+                ((QuadTableOwner_s00fb79b0*)item)->Release();
+                operator delete[]((void*)item);
+            }
+            i = i + 1;
+        } while (i < count);
+    }
+    vec = (char*)self + 8;
+    int end = *(int*)(vec + 4);
+    int begin = *(int*)vec;
+    int size = *(int*)((char*)self + 12) - end;
+    memcpy((void*)begin, (const void*)end, (unsigned int)size);
+    *(int*)((char*)self + 12) += -((end - begin) >> 2) * 4;
+    *(int*)((char*)self + 4) = -1;
+}
+
 struct IQuadObject_s00fb7a60
 {
     virtual void v0();
@@ -55,7 +109,6 @@ struct QuadHolder_s00fb7a60
     IQuadObject_s00fb7a60* mpObject;             // +0x00
     int                    mElements[1];         // +0x04 (freed by 0x00fb79b0)
 };
-void __fastcall FUN_00fb79b0(void* elements);    // 0x00fb79b0
 
 // @ 0x00fb7a60  release the quad element vector then free its storage
 void __fastcall QuadReleaseVec(QuadHolder_s00fb7a60* self)
@@ -71,7 +124,32 @@ void __fastcall QuadReleaseVec(QuadHolder_s00fb7a60* self)
     FUN_00fb79b0(self->mElements);
 }
 
-// @ 0x00fb7a90  initialise the quad's scalar parameters and sub-buffers
+// @ 0x00fb7a90
+// initialise the quad's scalar parameters and sub-buffers
+void __fastcall QuadInit(char* self)
+{
+    float minimum = -1.0f;
+    int base = (int)self;
+    char* scalars = (char*)base + 1536;
+    *(float*)scalars = minimum;
+    float half = 0.5f;
+    *(float*)(scalars + 4) = half;
+    float zero = (float)0;
+    *(float*)(scalars + 8) = zero;
+    float one = 1.0f;
+    int buffer0 = base + 1576;
+    char* scale = (char*)base + 1548;
+    *(float*)scale = one;
+    *(unsigned char*)((char*)base + 1453) = 0;
+    *(unsigned char*)((char*)base + 1980) = 0;
+    memset((void*)buffer0, 0, 404);
+    int buffer1 = base + 1984;
+    memset((void*)buffer1, 0, 384);
+    int buffer2 = base + 2368;
+    memset((void*)buffer2, 0, 384);
+    int buffer3 = base + 2752;
+    memset((void*)buffer3, 0, 384);
+}
 
 // Vtable view of the object the quad points at (slot +0x48).
 struct IQuadOwner_s00fb7b30

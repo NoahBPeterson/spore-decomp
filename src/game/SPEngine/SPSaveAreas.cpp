@@ -575,26 +575,27 @@ bool FUN_006b2000(void* p, char flag)
     return (bool)((unsigned char)((bool)((il2c_vc0_s006b2000*)(int)SP::ResourceManager())->s8((int)p, 0, t1008, 0, 0)));
 }
 
-namespace SendSel { struct Target; void __cdecl FreeTarget(Target* t, int flag); }
+extern "C" void __cdecl FUN_011ac1ac(...);
+struct C_00e5c780_s006b2090 { void FUN_00e5c780(unsigned int, unsigned int); };
+namespace SendSel { struct Target; bool __cdecl FreeTarget(Target* t, int flag); }
 // @ 0x006b2090
-void __cdecl SendSel::FreeTarget(Target* p, int flag)
+bool __cdecl SendSel::FreeTarget(Target* p, int flag)
 {
-  uint32_t key = 0x11ac1ac;
-  uint32_t* out;
-  SaveAreas().find((void**)&out, &key);
-  if (out == &SaveAreas().head) {
-    return;
-  }
-  SaveObj* o = (SaveObj*)out[5];
-  if (o == 0) {
-    return;
-  }
-  if (flag != 0) {
-    FUN_006b4b60(p, o, 0, 0);
-    return;
-  }
-  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
-  rm->Call20(p, 0, o, 0, 0);
+    int iterator;
+    int data;
+    int key = (int)&FUN_011ac1ac;
+    ((C_00e5c780_s006b2090*)g_0152fdc4)->FUN_00e5c780((unsigned int)&iterator, (unsigned int)&key);
+    int found = 0;
+    if (iterator != (int)g_0152fdc8) {
+        data = *(int*)((char*)iterator + 20);
+        if (data != 0)
+            found = 1;
+    }
+    if (found == 0)
+        return false;
+    if ((unsigned char)flag != 0)
+        return (bool)((unsigned char)(bool)((bool(__cdecl*)(...))&FUN_006b4b60)(p, data, 0, 0));
+    return (bool)((unsigned char)((bool)((il2c_vc0_s006b2000*)(int)SP::ResourceManager())->s8((int)p, 0, data, 0, 0)));
 }
 
 // The property file lists pairs of strings (the type id in hexadecimal, the extension) and the default resource key.

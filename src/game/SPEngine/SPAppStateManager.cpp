@@ -695,16 +695,24 @@ extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefE
 }
 
 // @ 0x007e1830
+namespace {
+struct AutoRefCopy_007e1830 {   // AutoRef's copy constructor, built in place
+    RefObj* p;
+    int field4;
+    __forceinline AutoRefCopy_007e1830(const AutoRef* source) {
+        RefObj* object = source->p;
+        p = object;
+        if (object) object->r1();
+        field4 = source->field4;
+    }
+    __forceinline static void* operator new(unsigned int, void* where) throw() { return where; }
+    static void operator delete(void*, void*);
+};
+}
 AutoRef* FUN_007e1830(const AutoRef* first, const AutoRef* last, AutoRef* dst)
 {
-    for (; first != last; ++first) {
-        if (dst) {
-            dst->p = first->p;
-            AddRefObj(first->p);
-            dst->field4 = first->field4;
-        }
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        new ((void*)dst) AutoRefCopy_007e1830(first);
     return dst;
 }
 
@@ -2295,29 +2303,49 @@ struct StrVecView {
     void destruct(eastl::string8* first, eastl::string8* last);       // 0x006a4950
 };
 
+namespace mig_s00553cc0 { namespace eastl {   // SPBake/SPPollinatorAssetDirectory.cpp
+    struct sp_vector_allocator_s00553cc0;
+    template <class T> struct basic_string;
+    template <class T, class A> class vector { public: void push_back(const T& value); };   // 0x00553cc0
+} }
 // @ 0x007e4e00
 void cAppStateManagerOps::GetStateNames(StrVecView* names, UintVecView* ids)
 {
-    typedef eastl::hash_node<eastl::pair<eastl::basic_string<char,eastl::allocator> const,unsigned int> > StateNameNodeT;
-    StateNameNodeT** b = mStateNameMap.mpBucketArray;
-    StateNameNodeT* node = *b;
-    if (!node) {
-        ++b;
-        while (!*b)
-            ++b;
-        node = *b;
-    }
-    StateNameNodeT* end = mStateNameMap.mpBucketArray[mStateNameMap.mnBucketCount];
-    while (node != end) {
-        names->push_back(node->mValue.first);
-        ids->push_back(node->mValue.second);
-        node = node->mpNext;
-        if (!node) {
+    int t1001 = *(int*)((char*)this + 252);
+    int t1004 = *(int*)t1001;
+    if (t1004 == 0) {
+        t1001 = t1001 + 4;
+        if (*(int*)t1001 == t1004) {
             do {
-                ++b;
-                node = *b;
-            } while (!node);
+                t1001 = t1001 + 4;
+            } while (*(int*)t1001 == 0);
         }
+        t1004 = *(volatile int*)t1001;
+    }
+    int t1006 = t1001;
+    int t1007 = *(int*)((char*)this + 256);
+    int t1009 = *(int*)((char*)*(volatile int*)((char*)this + 252) + t1007*4);
+    if (t1004 != t1009) {
+        do {
+            ((mig_s00553cc0::eastl::vector<mig_s00553cc0::eastl::basic_string<char>, mig_s00553cc0::eastl::sp_vector_allocator_s00553cc0>*)names)->push_back(*(const mig_s00553cc0::eastl::basic_string<char>*)t1004);
+            int t1016 = *(int*)((char*)ids + 4);
+            int t1017 = t1004 + 16;
+            if ((unsigned int)t1016 < (unsigned int)*(int*)((char*)ids + 8)) {
+                *(int*)((char*)ids + 4) = (t1016 + 4);
+                if (t1016 != 0) {
+                    *(int*)t1016 = *(int*)t1017;
+                }
+            } else {
+                ((SpUIntVector*)ids)->DoInsertValue((unsigned int *)t1016, *(unsigned int const*)t1017);
+            }
+            t1004 = *(int*)((char*)t1004 + 20);
+            if (t1004 == 0) {
+                do {
+                    t1004 = *(int*)((char*)t1006 + 4);
+                    t1006 = t1006 + 4;
+                } while (t1004 == 0);
+            }
+        } while (t1004 != t1009);
     }
 }
 

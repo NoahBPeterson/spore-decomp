@@ -853,22 +853,34 @@ float* cTerrainCameraController_s00b1_0200::FUN_00b10260()
     return (float*)g_0167bd70;
 }
 
+struct il2c_vc0_s00b102c0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct RadiusThunk_s00b102c0 {};
 // @ 0x00b102c0
 void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
 {
-    void* grid = DebugDrawGrid_00f48aa0(this);
-    if (!grid) return;
-    float a = FUN_00f987f0((TerrainSphere*)grid, 0);
-    void* set = vcall0<void*>(grid, 0xc);
-    float b = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)(&m6c)));
-    float v = a;
-    if (!(a <= b)) v = b;
-    float h = m2b4 + v;
-    if (h != m30)
-    {
-        m30 = h;
-        m24 = m28;
-        m18 = true;
+    int t1023;
+    float t1024;
+    int t1004 = (int)SP::ActiveTerrainSphere();
+    if (t1004 != 0) {
+        union { float (__fastcall* mFree)(TerrainSphere*, void*); float (RadiusThunk_s00b102c0::*mMember)(); } radius;
+        radius.mFree = &FUN_00f987f0;
+        float v_l8 = (((RadiusThunk_s00b102c0*)t1004)->*radius.mMember)();
+        float t7 = (float)((SP::cTerrainMapSet*)((int)((il2c_vc0_s00b102c0*)t1004)->s3()))->GetHeightAt(*(const cSPVector3*)((int)this + 108));
+        float v_l4 = t7;
+        if (!(!(v_l8 > t7))) {
+            t1023 = (int)&v_l8;
+        } else {
+            t1023 = (int)&v_l4;
+        }
+        float t1025 = m2b4 + *(float*)t1023;
+        if (!(t1025 == (float)m30)) {
+            m30 = t1025;
+            m24 = m28;
+            m18 = 1;
+        }
     }
 }
 

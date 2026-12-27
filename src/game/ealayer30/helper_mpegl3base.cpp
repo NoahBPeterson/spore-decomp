@@ -2229,17 +2229,24 @@ void Reader_Close_116bb00(Reader *);
 // ===========================================================================
 // 0x0116b740  reader pull (fixed-size duplex variant)
 // ===========================================================================
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
 // @ 0x0116b740
 int Reader_Pull_116b740(Reader* r, int n, int format, int* buf)
 {
-    if ((unsigned)r->f20 >= (unsigned)r->f1c)
-        return -1;
-    int scratch[4];
-    int got = ((SampleFeeder*)r->f28)->ReadA(scratch, n);
-    r->f20 += got;
-    buf += got;
-    if (got < n)
-        SNDMEMI_alloc(buf, (n - got) * 4);
+    int hs_a16;
+    *(int*)&(hs_a16) = (int)buf;
+    if ((unsigned int)*(int*)((char*)r + 32) >= (unsigned int)*(int*)((char*)r + 28)) {
+        return (-1);
+    }
+    int t1010 = (int)((VoiceStream*)*(int*)((char*)r + 40))->Read((int *)((unsigned int)&hs_a16), (int)n);
+    *(int*)((char*)r + 32) += t1010;
+    int t1014 = (int)hs_a16 + (t1010 * 4);
+    *(int*)&(hs_a16) = t1014;
+    if (t1010 < (int)n) {
+        int t1015 = (int)n - t1010;
+        int t1016 = t1015 + t1015;
+        SNDMEMI_alloc((void*)t1014, t1016 + t1016);
+    }
     return 1;
 }
 
@@ -2544,20 +2551,25 @@ void Reader_Init_116bdb0(Reader* r, Patch* p)
 // ===========================================================================
 // 0x0116be60  reader pull (reverse/duplex variant)
 // ===========================================================================
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
 // @ 0x0116be60
 int Reader_Pull_116be60(Reader* r, int n, int format, int* buf)
 {
-    if (r->f28 >= r->f24)
-        return -1;
-    int scratch[4];
-    int got = ((SampleFeeder*)r->f1c)->Read(scratch, n);
-    r->f28 += got;
-    buf += got;
-    if (got < n) {
-        SNDMEMI_alloc(buf, (n - got) * 4);
-        got = n;
+    int hs_a16;
+    *(int*)&(hs_a16) = (int)buf;
+    if (*(int*)((char*)r + 40) >= *(int*)((char*)r + 36)) {
+        return (-1);
     }
-    return got;
+    int t1014 = ((int)((SampleFeeder*)*(int*)((char*)r + 28))->Read((float **)((unsigned int)&hs_a16), (int)n));
+    *(int*)((char*)r + 40) += t1014;
+    int t1016 = (int)hs_a16 + (t1014 * 4);
+    *(int*)&(hs_a16) = t1016;
+    if (t1014 < (int)n) {
+        int t1017 = (int)n - t1014;
+        SNDMEMI_alloc((void*)t1016, t1017 * 4);
+        t1014 = t1014 + t1017;
+    }
+    return t1014;
 }
 
 // ===========================================================================

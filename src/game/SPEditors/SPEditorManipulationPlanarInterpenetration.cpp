@@ -10,6 +10,7 @@
 #include "SP/cSPEditorSkinManager.h"
 #include <math.h>
 #include "cSPVector3.h"
+#include <intrin.h>
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/Accessor.h"
@@ -473,7 +474,13 @@ extern "C" int __fastcall FUN_005b4ad0(char* self, int edx_unused, int a4, int a
 
 // @ 0x005b4b40
 PlanarInter::PlanarInter()
-    : m1c(0), m20(0), mPile(), mV(), m44(false), m45(false) {
+    : m1c(0), m20(0), mPile() {
+  mV.x = 0.0f;
+  mV.y = 0.0f;
+  mV.z = 0.0f;
+  _ReadWriteBarrier();
+  m44 = false;
+  m45 = false;
   mChangedObject = false;
 }
 

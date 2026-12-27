@@ -1234,31 +1234,45 @@ int  F_0113f720(int mode);
 
 // Retail takes the decoder as its first stack argument (cdecl) and calls slot 0 of the object at +8 with that
 // object as the first stack argument (cdecl), not as `this`.
+extern "C" void SNDMEMI_alloc(void* dst, int size) throw(...);
 // @ 0x01159500
 int __cdecl cMixRamp::FUN_01159500(cMixRamp* self, int n, void* a, void* b)
 {
-    if (self->mBitsLeft == 0)
-        return (*self->mpSource->vtbl[0])(self->mpSource, 0xc8, b, a, (int)self->mFlag1a);
-    int u = FUN_01159130(self, n);
-    if (self->mAllocMode >= 0) {
-        if (F_0113f720(self->mAllocMode) < u)
+    int t1042;
+    int t34 = (int)a;
+    if (*(int*)((char*)self + 48) == 0) {
+        int t1006 = *(int*)((char*)self + 8);
+        return (int)(((int)((int (__cdecl*)(int, int, int, int, int))(((int)(*(int*)t1006))))(t1006, 200, (int)b, t34, (int)(((int)(*(unsigned char*)((char*)self + 26)))))));
+    }
+    int t1018 = ((int)((int(__cdecl*)(...))&FUN_01159130)(self, n));
+    int t1019 = *(int*)((char*)self + 32);
+    if (t1019 >= 0) {
+        if (t1018 > ((int)F_0113f720((int)t1019))) {
             return 0;
-    }
-    if (u > 0) {
-        if ((u * 4) != self->mAllocCap && self->mAllocCap <= u * 4) {
-            int need = (u & 0xffffffc0) + 0x40;
-            if (self->mAllocSize < need)
-                GrowScratch((void**)&self->mpAlloc, &self->mAllocSize, need, 4);
-            a = (char*)self->mpAlloc + 8;
         }
-        int r = (*self->mpSource->vtbl[0])(self->mpSource, u, b, a, (int)self->mFlag1a);
-        if (r < 1)
-            return r;
     }
-    int got = FUN_011592c0(self, n, a, b);
-    if (got < n)
-        SNDMEMI_alloc((char*)b + got * 4, (n - got) * 4);
-    return n;
+    if (t1018 > 0) {
+        if (((int)(((int)(t1018 * 4)))) > *(int*)((char*)self + 6192)) {
+            int t1032 = ((int)(t1018 & (-64))) + 64;
+            if (*(int*)((char*)self + 6188) < t1032) {
+                GrowScratch((void **)(((int)((int)self + 6184))), (int *)((int)self + 6188), (int)t1032, 4);
+            }
+            t34 = ((int)(*(int*)((char*)self + 6184))) + 8;
+        }
+        int t1040 = *(int*)((char*)self + 8);
+        t1042 = (int)((int (__cdecl*)(int, int, int, int, int))(((int)(*(int*)t1040))))(t1040, t1018, (int)b, t34, (int)(((int)(*(unsigned char*)((char*)self + 26)))));
+        if (t1042 <= 0) {
+            return t1042;
+        }
+    }
+    int t1046 = (int)((int(__cdecl*)(...))&FUN_011592c0)(self, n, t34, b);
+    if (t1046 < (int)n) {
+        int t1050 = (int)n - t1046;
+        int t1051 = t1050 + t1050;
+        SNDMEMI_alloc((void*)((int)b + (t1046 * 4)), t1051 + t1051);
+    }
+    t1042 = (int)n;
+    return t1042;
 }
 
 // @ 0x011595f0

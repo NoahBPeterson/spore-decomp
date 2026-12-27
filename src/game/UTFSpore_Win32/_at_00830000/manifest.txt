@@ -1,6 +1,9 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Dtor@cSPUISwarmEffect@@QAEPAXI@Z  00833210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?FUN_008344d0@@YAXHPAIHHM@Z  008344d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Deactivate@TextZoomName_s00834a00@@QAEXI@Z  00834c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Shutdown@TextZoomName_s00834a00@@QAEXXZ  00834e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00830000.cpp  ?OnMessage@TextZoomProc@@QAE_NII@Z  00834f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?FileMessageCallback@@YAXPAX0000@Z  0083f580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?FUN_00830020@@YA_NPAUIShaderOwner@@PAUScriptArg@@@Z  00830020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Set@CSubtitleSet@@QAE_NPB_WMH_NM@Z  00832d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

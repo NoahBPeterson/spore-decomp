@@ -18,6 +18,7 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?QuickSortImpl_6bf5d0@@YAXPAI0HUCmp_6bf5d0@@@Z  006bf5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@Tree@port_006bf8f0@@QAE?AUIterator@2@U32@AB_KUEmptyTag@2@@Z  006bf8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ??0Index_006bf370@@QAE@PAVICoreAllocator@Allocator@EA@@@Z  006bf370  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?FUN_006bff10@HoleTable@@QAEXPAU1@@Z  006bff10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?func24h@PFIndexModifiable@@QAE_NPAUHoleTable@@_K1@Z  006c0120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@IndexRecordMap@@QAE?AUIndexInsertResult@@ABUIndexRecord@@UUniqueKeysTag@@@Z  006bf030  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?ReadFromMemory@PFIndexModifiable@ResourceMan@EA@@UAE_NPBXII_N@Z  006bf660  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -28,3 +29,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?PartialSort_6bf5d0@@YAXPAI00UCmp_6bf5d0@@@Z  006bf240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@Tree@port_006bf8f0@@QAE?AUInsertResult@2@AB_KUEmptyTag@2@@Z  006bf2c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?WriteToMemory@PFIndexModifiable@ResourceMan@EA@@UAE_NAAPAXAAII_N@Z  006beb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ??1FUN_006bf430@@QAE@XZ  006bf430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -2803,27 +2803,59 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const *, unsigned int, int); } }
 struct SystemInfoData { ~SystemInfoData(); SystemInfoData(); };
 
+extern "C" void __cdecl FUN_00a0214b(...);
+extern "C" unsigned char g_013fa030[];
+extern "C" unsigned char g_013fa034[];
+extern "C" unsigned char g_013fa04c[];
+struct C_00429580_s005f9310 { void FUN_00429580(unsigned int, unsigned int); };
 // @ 0x005f9310
 bool SP::Thumbnail::cImportExport::SetupExportFolderPath(uint32 a, void* path, uint32 b)
 {
-  if (b == 0xffffffffu) b = 0x19f76d11u;
-  SP::cString text(b, a, L"Default Folder Thumb");
-  GetDirString(0xa0214bu, path);
-  eastl::WStr_s005f_8fe0* pPath = (eastl::WStr_s005f_8fe0*)path;
-  if (!mFlag184) {
-    const wchar_t* pDir = L"Thumbnails/";
-    pPath->Append(pDir, WEnd(pDir));
-  }
-  const wchar_t* pText = text.c_str();
-  pPath->Append(pText, WEnd(pText));
-  const uint32 nLen = (uint32)(pPath->mpEnd - pPath->mpBegin);
-  const wchar_t cLast = pPath->mpBegin[nLen - 1];
-  if (cLast == (wchar_t)0xff0f) {
-    ((eastl::basic_string_s005f_7da0<wchar_t>*)pPath)->replace(nLen - 1, 1, gSlashStr);
-  } else if (cLast != L'/') {
-    pPath->Append(gSlashStr, WEnd(gSlashStr));
-  }
-  return EnsureDirectoryExists(pPath->mpBegin);
+    int v_l20[5];
+    int t38 = (int)b;
+    int t1004 = (int)this;
+    if (t38 == (-1)) {
+        t38 = 435645713;
+    }
+    ((SP::cString*)&v_l20)->SP::cString::cString((unsigned int)t38, (unsigned int)a, (const wchar_t*)g_013fa04c);
+    ((bool (__cdecl*)(unsigned, void*, int))&GetDirString)((unsigned)&FUN_00a0214b, path, 0);
+    if (mFlag184 == 0) {
+        int t1014 = (int)g_013fa034;
+        do {
+            t1014 = t1014 + 2;
+        } while (*(unsigned short*)t1014 != 0);
+        ((C_00429580_s005f9310*)path)->FUN_00429580((unsigned int)g_013fa034, (unsigned int)((((t1014 - (int)g_013fa034) >> 1) * 2) + (int)g_013fa034));
+    }
+    int t1023 = (int)((SP::cString*)&v_l20)->c_str();
+    int t1026 = t1023;
+    if (*(unsigned short*)t1023 != 0) {
+        do {
+            t1026 = t1026 + 2;
+        } while (*(unsigned short*)t1026 != 0);
+    }
+    ((C_00429580_s005f9310*)path)->FUN_00429580(t1023, (unsigned int)(t1023 + (((t1026 - t1023) >> 1) * 2)));
+    int t1034 = *(int*)(char*)path;
+    int t1037 = (*(int*)((char*)path + 4) - t1034) >> 1;
+    int t1038 = *(unsigned short*)((char*)t1034 + t1037*2 - 2);
+    if ((unsigned short)t1038 == 65295) {
+        ((eastl::basic_string_s005f_7da0<wchar_t>*)path)->replace((size_t)(t1037 - 1), 1, (const wchar_t*)g_013fa030);
+    } else if ((unsigned short)t1038 != 47) {
+        int t1045 = (int)g_013fa030;
+        if ((unsigned short)(*(unsigned short*)g_013fa030) != 0) {
+            do {
+                t1045 = t1045 + 2;
+            } while (*(unsigned short*)t1045 != 0);
+        }
+        ((C_00429580_s005f9310*)path)->FUN_00429580((unsigned int)g_013fa030, (unsigned int)((((t1045 - (int)g_013fa030) >> 1) * 2) + (int)g_013fa030));
+    }
+    int t1053 = *(int*)(char*)path;
+    int t1059 = (int)&v_l20;
+    if ((unsigned char)(int)EnsureDirectoryExists((wchar_t const *)t1053) != 0) {
+        ((SP::cString*)t1059)->SP::cString::~cString();
+        return true;
+    }
+    ((SP::cString*)t1059)->SP::cString::~cString();
+    return false;
 }
 
 // @ 0x005f9450
