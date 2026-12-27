@@ -3531,7 +3531,9 @@ static inline uint* GroupWord(cModelData* model, uint idx) { return &model->mpGr
 namespace Simulator {
 static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* p)
 {
-    return GlobalUIAs<cScenarioMode_s00f1_c690>()->mpData->GetAct(p->mCurrentActIndex, p->field_CC->mClassID)->mDialogs;
+    const int act = p->mCurrentActIndex;
+    void* const resource = GlobalUIAs<cScenarioMode_s00f1_c690>()->mpData->mpResource;
+    return ((cScenarioAct_s00f1_c690*)fn264d0((int)resource, act, p->field_CC->mClassID))->mDialogs;
 }
 }
 // ---- items of slice s00f1c690 end
@@ -10798,6 +10800,7 @@ __declspec(noinline) bool cSPEditorVerbTray::Step()
     return valid;
 }
 
+extern "C" void* FUN_00b18e00(void*);
 // @ 0x00f1c690
 namespace Simulator {
 bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
@@ -10906,22 +10909,22 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         {
             if (GlobalUIAs<cScenarioMode_s00f1_c690>()->mPlayType == 2)
             {
-                AchievementsController_s00f1_c690()->Trigger(0x34c7c0af, 1);
+                ((::SP::cAchievementsController*)AchievementsController_s00f1_c690())->AutoTest(0x34c7c0af, 1);
                 if (killed->IsCaptain())
-                    AchievementsController_s00f1_c690()->Trigger(0xcba1a092, 1);
+                    ((::SP::cAchievementsController*)AchievementsController_s00f1_c690())->AutoTest(0xcba1a092, 1);
             }
             mSummary.mNumCreaturesKilled += 1;
         }
         else if (vehicle)
         {
             if (GlobalUIAs<cScenarioMode_s00f1_c690>()->mPlayType == 2)
-                AchievementsController_s00f1_c690()->Trigger(0x452ef89c, 1);
+                ((::SP::cAchievementsController*)AchievementsController_s00f1_c690())->AutoTest(0x452ef89c, 1);
             mSummary.mNumVehiclesDestroyed += 1;
         }
         else if (building)
         {
             if (GlobalUIAs<cScenarioMode_s00f1_c690>()->mPlayType == 2)
-                AchievementsController_s00f1_c690()->Trigger(0x2f8fab8f, 1);
+                ((::SP::cAchievementsController*)AchievementsController_s00f1_c690())->AutoTest(0x2f8fab8f, 1);
             mSummary.mNumBuildingsDestroyed += 1;
         }
         break;
@@ -11069,10 +11072,13 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                     b->mpEffect->Stop(0);
             }
         }
-        eastl::hashtable_s00f1_c690& effects = avatar->mpModel->mpWorld->mEffects;
-        eastl::hashtable_iterator_s00f1_c690 it = effects.begin();
-        eastl::hash_node_s00f1_c690* end = effects.end_node();
-        for (; it.mpNode != end; it.increment())
+        cModelWorld* world = avatar->mpModel->mpWorld;
+        eastl::hashtable_iterator_s00f1_c690 first = world->mEffects.begin();
+        eastl::hash_node_s00f1_c690* end = world->mEffects.end_node();
+        if (first.mpNode != end)
+        {
+        eastl::hashtable_iterator_s00f1_c690 it(first);
+        do
         {
             cEffectObject* effect = ((cModelEffect*)it.mpNode->mValue)->mpEffect;
             if (effect && effect->IsRunning())
@@ -11080,6 +11086,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                 effect->SetHidden(true);
                 effect->SetPaused(true);
             }
+        } while ((it.increment(), it.mpNode != end));
         }
         break;
     }
@@ -11121,7 +11128,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
     case 0x07d0c530:   // size class of the cast member
         if (SP::GetCurrentGameMode() == 0x1654c10)
         {
-            cBoundingBox* box = GetClassModel(field_CC)->GetBoundingBox();
+            cBoundingBox* box = ((cScenarioModel*)FUN_00b18e00(field_CC))->GetBoundingBox();
             float height = box->mMaxZ - box->mMinZ;
             int result = 2;
             if (kSmallSizeLimit > height)
@@ -11138,7 +11145,8 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             int result = 0;
             DialogVector& dialogs = CurrentDialogs(this);
             uint count = dialogs.size();
-            for (uint i = 0; i < count; ++i)
+            uint i = 0;
+            while (i < count)
             {
                 eastl::string16_s00f1_c690 text(dialogs[i].mText.fn26360());
                 if (text.length() > 0)
@@ -11146,13 +11154,17 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                     result = dialogs[i].mResult;
                     break;
                 }
+                ++i;
             }
             ((cScenarioCinematicState*)(SP::TribeRelationshipManager()))->mResult = result;
         }
         break;
 
     case 0xc2edd1e8:   // end-of-act cinematic finished
-        SP::GameTimeManager()->DecPauseGate(0x04bf38a7);
+        {
+            SP::cGameTimeManager* timeManager = SP::GameTimeManager();
+            timeManager->DecPauseGate(0x04bf38a7);
+        }
         if (msg->mValue == 0x05107b1a)
         {
             if (mCurrentActIndex == (int)GlobalUIAs<cScenarioMode_s00f1_c690>()->mpData->GetActCount() - 1 &&
@@ -13625,7 +13637,6 @@ extern "C" __forceinline void __fastcall FUN_00d37b60(void* p) { ((cScenarioEdit
 extern "C" __forceinline void FUN_00e133b0(void* card, int animate, int kind) { ((::cUIMissionCard_s00e1_2f80*)card)->InitForCreature(animate != 0, kind); }
 __forceinline void SpawnEffect(uint id, int a, uint* pos, uint* dir, int b, int level, uint* arr, int c) { FUN_00e39ab0(id, (void*)a, (int*)pos, dir, b, level, arr, (int*)c); }
 namespace s00f3cf10 { struct cSec3 { void* FUN_00f3d780(int); }; }
-extern "C" void __cdecl FUN_00f198d0();
 __forceinline void* CardLayout::F3be60(int a0) { return (void*)((::cSphere*)this)->F3be60(a0); }
 __forceinline void* ActHost::GetAct(void* a0) { return (void*)((::cSphere*)this)->F3be60((int)a0); }
 __forceinline cScenarioAct* DB::GetAct(int a0) { return (cScenarioAct*)((::cSphere*)this)->F3be60(a0); }
@@ -13643,7 +13654,6 @@ __forceinline void* cTerrainCameraController_b137d0::FUN_00f3d780(int* a0) { ret
 extern "C" __forceinline void FUN_00f0e6c0(void* a0) { ((::mrc_s00f0db40::CHudTail*)a0)->m00f0e6c0(); }
 namespace UI { __forceinline void FUN_00efcae0() { ::FUN_00efcae0(); } }
 __forceinline void EachChild2(void* a0) { FUN_00f196f0((Creature_s00f1_96f0*)a0); }
-__forceinline void Simulator::cScenarioPlayMode_s00f1_c690::StartAdventure() { FUN_00f198d0(); }
 __forceinline void Bar::AddGoal8(void* a0, void* a1, int a2) { ((::PB_s00f1_ae10*)this)->Add((PBEl*)a0, a1, (void*)a2); }
 __forceinline void cSPEditorVerbTray::Sub1ae10(int a0, int a1, int a2) { ((::PB_s00f1_ae10*)this)->Add((PBEl*)a0, (void*)a1, (void*)a2); }
 #endif
