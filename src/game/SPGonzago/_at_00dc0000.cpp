@@ -778,22 +778,26 @@ struct Obj {
 };
 // ---- items of slice s00dc48e0 end
 
+struct il2c_vc0_s00dc0040 {
+    virtual void s0(); virtual void s1();
+};
+namespace SP { class cSPToolManager; }
+namespace SP { SP::cSPToolManager * ToolManager(); }
 // @ 0x00dc0040
 void FUN_00dc0040(char* self)
 {
-    byte z = 0;
-    float one = g_one;
-    *(float*)(self + 0x6b4) = one;
-    *(float*)(self + 0x6b8) = one;
-    *(byte*)(self + 0x690) = z;
-    *(byte*)(self + 0x691) = z;
-    _ReadWriteBarrier();
-    void* p = *(void**)(self + 0x68c);
-    if (p != 0) {
-        *(void**)(self + 0x68c) = 0;
-        (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
+    float t1000 = (float)(1.0f);
+    *(float*)((char*)self + 1716) = (float)t1000;
+    *(float*)((char*)self + 1720) = (float)t1000;
+    *(unsigned char*)((char*)self + 1680) = (unsigned char)(0);
+    *(unsigned char*)((char*)self + 1681) = (unsigned char)(0);
+    int* lq1 = (int*)((char*)self + 1676);
+    int t1004 = *lq1;
+    if (t1004 != 0) {
+        *(int*)((char*)self + 1676) = 0;
+        ((il2c_vc0_s00dc0040*)t1004)->s1();
     }
-    UfoData(self)->SetHeading((const cSPVector3*)(self + 0x718));
+    ((cSPGameDataUFO_s00c3_ae70*)self)->SetHeading((cSPVector3 const *)((int)self + 1816));
 }
 namespace SP { void* GetUFOSimulator(); }
 
@@ -1463,36 +1467,45 @@ bool __cdecl FUN_00dc1190(void* p1, int a2, int a3, int a4, int a5, int a6,
     return 0;
 }
 
+struct il2c_vc0_s00dc13d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_0169f444[];
+extern "C" unsigned char g_0169f838[];
+struct C_00c37e60_s00dc13d0 { void FUN_00c37e60(); };
+struct C_00c3be70_s00dc13d0 { void FUN_00c3be70(unsigned int); };
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00dc13d0
 bool __cdecl FUN_00dc13d0(void* p1, int a2, int a3, int a4, int a5, float* p6,
                                int a7, float p8)
 {
-    char* s = (char*)p1;
-    float f = *p6;
-    *p6 = f - p8;
-    if ((f - p8 <= 0.0f) || *(uint8_t*)(s + 0x74c) != 0)
-    {
-        if (*(uint8_t*)(s + 0x74c) == 0)
-        {
-            UfoData(s)->SetHeading((const cSPVector3*)(s + 0x718));
-            ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37e60();
+    int t1024, t1033;
+    float t1007 = *(float*)(char*)p6 - (float)p8;
+    *(float*)(char*)p6 = (float)t1007;
+    if ((float)0 >= t1007 || *(unsigned char*)((char*)p1 + 1868) != 0) {
+        if (*(unsigned char*)((char*)p1 + 1868) == 0) {
+            ((cSPGameDataUFO_s00c3_ae70*)((C_00c3be70_s00dc13d0*)p1))->SetHeading((cSPVector3 const *)((int)p1 + 1816));
+            ((C_00c37e60_s00dc13d0*)p1)->FUN_00c37e60();
         }
-        float f2 = p6[1];
-        p6[1] = f2 - p8;
-        if (f2 - p8 <= 0.0f)
-        {
-            if (*(int*)(s + 0x714) != 5)
-            {
-                void* local = 0;
-                ((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const Key*)g_169f838, (cSPSpaceToolData_s0104_e060**)&local);
-                ((cSPToolManager_s0105_0070*)SP::ToolManager())->UseToolStart((cSPToolManager_s0105_0070*)local, (int)(s + 0x34), (int)&g_originThread, -1, 0, 0, 1);
-                if (local != 0)
-                    (*(void(__thiscall*)(void*))(VTOBJ(local)[8 / 4]))(local);
+        float t1018 = *(float*)((char*)p6 + 4) - (float)p8;
+        *(float*)((char*)p6 + 4) = (float)t1018;
+        if ((float)0 >= t1018) {
+            if (*(int*)((char*)p1 + 1812) != 5) {
+                int t1020 = (int)&p8;
+                *(int*)&(p8) = 0;
+                ((cSPToolManager*)(((int)SP::ToolManager())))->CreateToolFromToolID((Key const *)g_0169f838, (cSPSpaceToolData_s0104_e060 **)t1020);
+                int t1028 = (int)(*(int*)&p8);
+                int t1029 = (int)p1 + 52;
+                ((cSPToolManager_s0105_0070*)(((int)SP::ToolManager())))->UseToolStart((cSPToolManager_s0105_0070 *)t1028, (int)(hs_bind(t1029)), (int)g_0169f444, (int)(-1), 0, 0, 1);
+                int t1037 = (int)(*(int*)&p8);
+                if (t1037 != 0) {
+                    ((il2c_vc0_s00dc13d0*)t1037)->s2();
+                }
             }
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00dc14a0

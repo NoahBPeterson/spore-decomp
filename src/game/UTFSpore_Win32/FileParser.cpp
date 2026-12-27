@@ -557,21 +557,33 @@ void __fastcall RefRelease(int** p)
     if (object) object->Release();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s0083f940 {
+    virtual void s0(int);
+};
 // @ 0x0083f940
 int** __fastcall RefAssign(int** self, int, int** other)
 {
-    int* n = (int*)*other;
-    int* o = (int*)*self;
-    if (n != o) {
-        if (n)
-            (*(int*)((char*)n + 0x240))++;
-        *self = n;
-        if (o && --*(int*)((char*)o + 0x240) == 0) {
-            *(int*)((char*)o + 0x240) = 1;
-            ((void(__thiscall*)(int*, int))(*(void***)o)[0])(o, 1);
+    int t1001 = *(int*)(char*)other;
+    int t1004 = (int)self;
+    int t1005 = *(int*)t1004;
+    if (t1001 != t1005) {
+        if (t1001 != 0) {
+            *(int*)((char*)t1001 + 576) += 1;
+        }
+        *(int*)t1004 = t1001;
+        if (t1005 != 0) {
+            int t1007 = *(int*)((char*)t1005 + 576);
+            *(int*)((char*)t1005 + 576) = (int)(t1007 + (-1));
+            if (t1007 + (-1) == 0) {
+                *(int*)((char*)t1005 + 576) = 1;
+                _ReadWriteBarrier();
+                ((il2c_vc0_s0083f940*)t1005)->s0(1);
+            }
         }
     }
-    return self;
+    return (int**)t1004;
 }
 
 // cInputFileSpec: an eastl::string (begin, end, capacity, allocator) and a 16-bit tag at +0x10
@@ -1472,23 +1484,46 @@ bool FileWatcher::SetShareMode(uint32_t f)
     return result;
 }
 
+extern "C" void __cdecl FUN_00fcc210(...);
+extern "C" unsigned char g_013cc140[];
+extern "C" unsigned char g_013cc218[];
+extern "C" unsigned char g_0143e548[];
+extern "C" unsigned char g_01668f20[];
+struct C_00922900_s0092faf0 { void FUN_00922900(); };
 // @ 0x0092faf0
 bool FileWatcher::Start()
 {
-    if (m_thread.WaitStatus(0) == 1) return false;
-    if (m_flags == 0) return false;
-    if (m_path[0] == 0) return false;
-    if (g_pfnTable != 0 && g_pfnReadDirectory != 0 && m_hFile == 0) {
-        m_hFile = CreateFileW(m_path, 1, 7, 0, 3, 0x42000000, 0);
+    int t1019;
+    bool t1038;
+    int t1005 = (int)this + 544;
+    bool t1007 = false;
+    if (((int)((EA::Thread::Thread*)t1005)->GetStatus((int *)0)) != 1) {
+        if ((int)m_flags != 0) {
+            int t1011 = (int)this + 6;
+            if (*(unsigned short*)t1011 != 0) {
+                if ((int)(*(int*)g_01668f20) != 0) {
+                    if (((int)((int)&FUN_00fcc210)) != 0) {
+                        if ((int)m_hFile == 0) {
+                            int t1013 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc218))(t1011, 1, 7, 0, 3, 1107296256, 0);
+                            *(int*)&m_hFile = t1013;
+                        }
+                    }
+                }
+                int t1016 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc140))(0, 0, 0, 0);
+                *(int*)&m_hEvent = t1016;
+                if ((int)(*(int*)g_01668f20) == 0 || (t1019 = (int)((int)&FUN_00fcc210), !(t1019 != 0 && (int)m_hFile == 0))) {
+                    int v_l24[6];
+                    m_bRunning = 1;
+                    ((C_00922900_s0092faf0*)&v_l24)->FUN_00922900();
+                    (v_l24[5]) = (int)g_0143e548;
+                    int t1024 = (int)((int(__cdecl*)(...))&FUN_00922930)();
+                    ((RetailThread*)t1005)->Start2((void *)this, (void *)(((int)((int)&v_l24))), (ThreadParameters_s00922500 const *)0, (void *)t1024);
+                    t1007 = true;
+                }
+            }
+        }
     }
-    m_hEvent = CreateEventA(0, 0, 0, 0);
-    if (g_pfnTable != 0 && g_pfnReadDirectory != 0 && m_hFile == 0) return false;
-    m_bRunning = true;
-    ThreadParams params;
-    params.InitParams();
-    unsigned threadId = FUN_00922930();
-    m_thread.StartThread(&params, 0, (void*)threadId, this);
-    return true;
+    return t1007;
 }
 
 // @ 0x0092fbe0

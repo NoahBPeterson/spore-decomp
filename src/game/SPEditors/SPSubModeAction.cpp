@@ -890,9 +890,87 @@ bool RayPlaneIntersectZ(const Vec3f* origin, const Vec3f* dir, Vec3f* out, float
     return true;
 }
 
+struct il2c_vc0_s00638e90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual int s29(int, int, int, int, int);
+};
+struct il2c_vc1_s00638e90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual int s29(int, int, int, int, int);
+};
+struct il2c_vc2_s00638e90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual int s29(int, int, int, int, int);
+};
 // @ 0x00638e90
 bool SP::cSPPlayModeSubModeAction::HasRequiredPart(int a1)
-{ return false; }
+{
+    int v_l1036[4];
+    int v_l1020[255];
+    int v_l1068[4];
+    int v_l1052[4];
+    bool t1042;
+    int t1006 = *(int*)((char*)this + 80);
+    int t1007 = *(int*)((char*)t1006 + 380);
+    int t1008 = 0;
+    (v_l1036[0]) = t1008;
+    (v_l1036[1]) = 1953853293;
+    (v_l1036[2]) = t1008;
+    (v_l1036[3]) = t1008;
+    int t1009 = *(int*)t1007;
+    int t23 = (int)((il2c_vc0_s00638e90*)t1006)->s29(((int)&v_l1020), 255, t1009, ((int)&v_l1036), t1008);
+    (v_l1068[0]) = t1008;
+    (v_l1068[1]) = 1886614119;
+    (v_l1068[2]) = t1008;
+    (v_l1068[3]) = t1008;
+    int t1018 = *(int*)t1007;
+    int t1023 = (int)((il2c_vc1_s00638e90*)*(int*)((char*)this + 80))->s29(((int)&v_l1020), 255, t1018, ((int)&v_l1068), t1008);
+    (v_l1052[0]) = t1008;
+    (v_l1052[1]) = 1953460070;
+    (v_l1052[2]) = t1008;
+    (v_l1052[3]) = t1008;
+    int t1027 = *(int*)t1007;
+    int t1033 = (int)((il2c_vc2_s00638e90*)*(int*)((char*)this + 80))->s29(((int)&v_l1020), 255, t1027, ((int)&v_l1052), t1008);
+    switch ((unsigned int)(((int)a1 - 1))) {
+      case 9:
+        t1042 = true;
+        return t1042;
+      case 0:
+      case 10:
+      case 13:
+        if (t23 == t1008) {
+            break;
+        }
+        return true;
+      case 11:
+      case 12:
+        if (t1023 == t1008) {
+            break;
+        }
+        return true;
+      case 14:
+        if (t1023 != t1008 && t1033 != t1008) {
+            t1042 = true;
+            return t1042;
+        }
+    }
+    return false;
+}
 
 struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct cQuat { float x, y, z, w; };

@@ -736,29 +736,30 @@ FragDeclVector* FragDeclVector::init(size_t n, const void* alloc)
   mpCap = p + n;
   return this;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream *, void *, unsigned int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
 
 // @ 0x006fa850
 FragDecl::FragDecl(const FragDecl& src)
 {
-  mDecl.mpBegin = 0;
-  mDecl.mpEnd = 0;
-  mDecl.mpCapacity = 0;
-
-  const char* s = src.mDecl.mpBegin;
-  const char* e = src.mDecl.mpEnd;
-  const unsigned size = (unsigned)(e - s);
-
-  ((cString8*)&mDecl)->RangeInitialize((int)(size + 1));
-  char* dst = mDecl.mpBegin;
-  memcpy(dst, s, size);
-  mDecl.mpEnd = dst + size;
-  *mDecl.mpEnd = 0;
-
-  mDataID = src.mDataID;
-  mSourceID = src.mSourceID;
-  mNumConst = src.mNumConst;
-  mOffset = src.mOffset;
-  mFlags = src.mFlags;
+    int t1005 = (int)this;
+    *(int*)t1005 = 0;
+    *(int*)((char*)t1005 + 4) = (int)((int)(*(int*)t1005));
+    *(int*)((char*)t1005 + 8) = 0;
+    int t1020 = *(int*)((char*)((int)((int)&src)) + 4);
+    int t1009 = *(int*)((char*)((int)((int)&src)));
+    ((cString8*)this)->RangeInitialize((int)(((int)(t1020 - t1009)) + 1));
+    int t1016 = *(int*)t1005;
+    memcpy((void*)t1016, (const void*)t1009, (unsigned int)((unsigned int)(((int)(t1020 - t1009)))));
+    *(int*)((char*)t1005 + 4) = ((t1016 - t1009) + t1020);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1005 + 4)))) = 0;
+    *(unsigned short*)((char*)t1005 + 16) = (unsigned short)((unsigned short)(((int)(*(unsigned short*)((char*)((int)((int)&src)) + 16)))));
+    *(unsigned short*)((char*)t1005 + 18) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)((int)((int)&src)) + 18))));
+    *(unsigned short*)((char*)t1005 + 20) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)((int)((int)&src)) + 20))));
+    *(unsigned short*)((char*)t1005 + 22) = (unsigned short)((unsigned short)(((int)(*(unsigned short*)((char*)((int)((int)&src)) + 22)))));
+    *(int*)((char*)t1005 + 24) = (int)(((int)(*(int*)((char*)((int)((int)&src)) + 24))));
+    int t1029 = t1005;
 }
 
 // @ 0x006fabd0
@@ -1357,17 +1358,33 @@ extern "C" void ReadShaderCache(EA::IO::IStream* s) throw(...)
   }
 }
 
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct C_006fbc00_s006fc480 { int FUN_006fbc00(unsigned int, unsigned int); };
+void il2c_release_s006fc480();
+__forceinline void il2c_gone_s006fc480(int x) { if (x) il2c_release_s006fc480(); }
+struct G0_006fc480 {
+    int v_l40[7];
+    __forceinline G0_006fc480() {
+        (*(int*)&v_l40[0]) = (int)((int)g_01667bac);
+        (*(int*)&v_l40[1]) = (int)((int)g_01667bac);
+        (*(int*)&v_l40[2]) = (int)((int)g_01667bad);
+    }
+    __forceinline ~G0_006fc480() {
+        il2c_gone_s006fc480(0);
+    }
+};
 // @ 0x006fc480
 void FragDeclVector::resize(unsigned n)
 {
-  FragDecl* b = mpBegin;
-  FragDecl* e = mpEnd;
-  if (n > (unsigned)(e - b)) {
-    const FragDecl def;
-    DoInsertValues(e, n - (unsigned)(e - b), def);
-  } else {
-    erase(b + n, e);
-  }
+    int t1003 = *(int*)&mpBegin;
+    int t1005 = *(int*)&mpEnd;
+    if ((unsigned int)n > (unsigned int)(((int)(((int)((int)mpEnd - (int)mpBegin)) / 28)))) {
+        G0_006fc480 o0;
+        ((FragDeclVector*)(int)this)->DoInsertValues((FragDecl *)mpEnd, (unsigned int)(((int)((int)n - ((int)(((int)((int)mpEnd - (int)mpBegin)) / 28))))), *(FragDecl const*)((int)&o0.v_l40));
+        return;
+    }
+    ((C_006fbc00_s006fc480*)this)->FUN_006fbc00((unsigned int)(((int)(t1003 + ((int)(((int)(((int)((int)n * 8)) - (int)n)) * 4))))), t1005);
 }
 
 struct CapacityVector_006fc540 : FragDeclVector {

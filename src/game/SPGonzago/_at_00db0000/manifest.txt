@@ -24,6 +24,7 @@
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf1c0@@YA_NPAUBehaviour@@@Z  00dbf1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf1f0@@YA_NPAUBehaviour@@@Z  00dbf1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf210@@YA_NPAUBehaviour@@HHHHPAUBehaviourState@@@Z  00dbf210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf230@@YAPAXPBX00UComparator@@@Z  00dbf230  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf340@@YAMPAUBehaviour@@@Z  00dbf340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf710@@YAMPAUBehaviour@@@Z  00dbf710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf810@@YAMPAUBehaviour@@@Z  00dbf810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -37,6 +38,7 @@
 ../src/game/SPGonzago/_at_00db0000.cpp  ?FUN_00dbedc0@@YAMPAUUfoBehaviour@@HHI@Z  00dbedc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  _FUN_00dbf390  00dbf390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  _FUN_00dbf920  00dbf920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbfe80@@YA_NPAUBehaviour@@@Z  00dbfe80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  _FUN_00dbffe0  00dbffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf3c0@@YAMPAUBehaviour@@HHIPAXPAE@Z  00dbf3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf9c0@@YA_NPAUBehaviour@@HHHHPAUBehaviourState@@@Z  00dbf9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
