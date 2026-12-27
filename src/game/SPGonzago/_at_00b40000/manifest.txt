@@ -101,3 +101,7 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4b590@@YIXPAXH0@Z  00b4b590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b43bc0@@YAXPAX00M@Z  00b43bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?F_b47730@@YAPAUObj_s00b4_7600@@IPAUPart25c@@IHPAUPropHolder@@H@Z  00b47730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?UpdateRangedAttacks@@YAXPAVcAttackCreature@@_NPBUVector3@@PBX@Z  00b421b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?GetWorldPoints@CollisionShape@@QAEXPAUVector3@@0@Z  00b42370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?Update@Steering@@QAEXPAUcSteerState@@@Z  00b48110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?tick@Sim_s00b4_c270@@QAEXI@Z  00b4c270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

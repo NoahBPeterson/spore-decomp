@@ -581,6 +581,7 @@ void operator delete(void* p, const char* name, int flags, unsigned debugFlags, 
 // ---- migrated from slice s00bb0ca0 ----------------------------------------
 // ---- shared by the migrated slices below
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+namespace SP { class cPropertyList; bool GetFloatProperty(const cPropertyList* pList, unsigned int id, float& value); }   // 0x0040cf10
 namespace SP { extern "C" void* GetCommandServer() throw(...); }            // 0x006895b0
 namespace Simulator { extern unsigned int cSaveGame_sAttributes[]; }            // 0x01689c50
 extern void* g_16dda8c;          // 0x016dda8c gspBackgroundSimManager
@@ -608,6 +609,15 @@ namespace n00bb0ca0 {
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+}
+long double FUN_010434c0(float* a, float* b);
+bool __cdecl c8b520(int k);
+namespace eastl {
+// It changes nothing but the vector itself.
+template <> __declspec(noalias) vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::iterator
+vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::erase(iterator first, iterator last);  // 0x00e25bd0
+}
+namespace n00bb0ca0 {
 
 // ---- globals (address in the comment) --------------------------------------
 extern "C" float g_1485378;   // 0x1485378 0.0f
@@ -648,6 +658,7 @@ struct IRef {
 struct RefCounted_s00bb0ca0 {
   int   AddRef();                       // 0x801920
   void* GetCities(void* civ);           // 0x5c65e0
+  float* GetPosition();                 // 0x5c65e0, mPosition at +0x3c
   int   GetItemInstanceID();            // 0xc87040
 };
 
@@ -679,15 +690,81 @@ struct EAVec {
   void  GrowPushW(void* pos, void** value);                        // 0x547e90
 };
 
-// A sorted container used by the gather helpers (begin/end/cap + flag).
-struct StarVec {
-  void* mpBegin;   // +0x00
-  void* mpEnd;     // +0x04
-  void* mpCap;     // +0x08
-  char  pad00c[8];
-  u8    mFlag;     // +0x14
-  void  InsertAt(void* pos, void** value);   // 0xea9440
+// eastl::less of two pointers.
+struct PointerLess {
+  bool operator()(const void* a, const void* b) const { return a < b; }
 };
+
+// 0x00921300 eastl::lower_bound. Its body is visible here, as it was to retail's compiler: it writes no memory, so a
+// caller keeps the end pointer it read before the call.
+template <typename T, typename Compare>
+T* LowerBound(T* first, T* last, const T& value, Compare compare)
+{
+  int count = last - first;
+  while (count > 0) {
+    const int step = count >> 1;
+    T* const middle = first + step;
+    if (compare(*middle, value)) {
+      first = middle + 1;
+      count -= step + 1;
+    } else {
+      count = step;
+    }
+  }
+  return first;
+}
+
+// A sorted container used by the gather helpers (begin/end/cap + compare).
+struct StarVec {
+  void** mpBegin;   // +0x00
+  void** mpEnd;     // +0x04
+  void** mpCap;     // +0x08
+  int    pad00c[2];
+  PointerLess mCompare;   // +0x14
+
+  __declspec(noinline) void DoInsertValue(void** pos, void* const& value);   // 0x00ea9440
+  __forceinline void InsertBefore(void** pos, void* const& value)
+  {
+    if (pos != mpEnd || mpEnd == mpCap)
+      DoInsertValue(pos, value);
+    else
+      ::new ((void*)mpEnd++) (void*)(value);
+  }
+  __forceinline void insert(void* const& value)
+  {
+    void** const pos = LowerBound(mpBegin, mpEnd, value, mCompare);
+    if (pos == mpEnd || mCompare(value, *pos))
+      InsertBefore(pos, value);
+  }
+};
+
+// eastl::vector::DoInsertValue for pointers. Its body is visible so that the compiler knows it does not keep the
+// address of `value`.
+void StarVec::DoInsertValue(void** pos, void* const& value)
+{
+  if (mpEnd != mpCap) {
+    void* const* source = &value;
+    if (source >= pos && source < mpEnd)
+      ++source;
+    ::new ((void*)mpEnd) (void*)(*(mpEnd - 1));
+    memmove(pos + 1, pos, (char*)(mpEnd - 1) - (char*)pos);
+    *pos = *source;
+    ++mpEnd;
+  } else {
+    const u32 size = (u32)(mpEnd - mpBegin);
+    const u32 capacity = size ? size * 2 : 1;
+    void** const data = capacity ? (void**)::operator new[](capacity * sizeof(void*), "Simulator", 0, 0u, 0, 0) : 0;
+    void** end = (void**)memmove(data, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
+    ::new ((void*)end) (void*)(value);
+    ++end;
+    end = (void**)memmove(end, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
+    if (mpBegin)
+      ::operator delete[](mpBegin);
+    mpBegin = data;
+    mpEnd = end;
+    mpCap = data + capacity;
+  }
+}
 
 // A float vector (SpVector<float>) with an out-of-line resize.
 struct FloatVec {
@@ -743,6 +820,21 @@ struct EACell {
 };
 
 // The star grid manager (`this` of the grid helpers).
+// The stars found in the grid; releases them.
+struct FoundStars : EAVec {
+  int   pad00c[2];
+  FoundStars() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+  ~FoundStars()
+  {
+    IRef** const last = (IRef**)mpEnd;
+    for (IRef** p = (IRef**)mpBegin; p < last; ++p)
+      if (*p) (*p)->Release();
+    if (mpBegin && ((int*)mpBegin)[-1]) FUN_00f47380(mpBegin);
+  }
+};
+
+static inline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+
 struct StarGrid {
   char  pad000[0xc8];
   EACell* mGrid;   // +0xc8  64 x 64 cells
@@ -780,6 +872,10 @@ struct Criteria {
   float m14;   // +0x14
   int   m18;   // +0x18
 };
+
+// The search radius: the one asked for, or 1.1 times the default.
+static inline float GetMaxRadius(const Criteria* criteria) { return criteria->m10 > 0.0f ? criteria->m10 : g_156c638 * g_13ef54c; }
+
 
 // ---------------------------------------------------------------------------
 // @ 0x00bb0ca0  __thiscall(float* pos, int range, char flag, EAVec* out), ret 0x10
@@ -833,50 +929,38 @@ void StarGrid::FUN_00bb0d80(float* pos, float radius, EAVec* out) {
 // Growing-ring star search: expand the scan radius until a candidate is found.
 // ---------------------------------------------------------------------------
 int StarGrid::FUN_00bb0e90(float* pos, void* crit) {
-  EAVec found;
-  found.mpBegin = 0;
-  found.mpEnd = 0;
-  found.mpCap = 0;
+  FoundStars found;
   FUN_00bb0ca0(pos, 1, 0, &found);
 
-  Criteria* c = (Criteria*)crit;
-  float radius = c->m10;
-  if (!(radius > 0.0f)) radius = g_156c638 * g_13ef54c;
-  float lo = g_156c638 * g_1466178;
-  float hi = g_156c638 * g_140e968;
-  char grow = 1;
-  float step = lo;
+  const float limit = GetMaxRadius((const Criteria*)crit);
+  const bool canGrow = ((const Criteria*)crit)->m10 != 0.0f;
+  bool first = true;
+  const float step = g_156c638 * g_140e968;
+  float radius = g_156c638 * g_1466178;
   float best = g_1465eb8;
-  void* bestObj = 0;
-  float limit = radius;
-
+  void* result = 0;
   for (;;) {
-    void** p = (void**)found.mpBegin;
-    void** e = (void**)found.mpEnd;
-    for (; p != e; ++p) {
-      void* obj = *p;
+    void** const last = (void**)found.mpEnd;
+    for (void** it = (void**)found.mpBegin; it != last; ++it) {
+      void* const star = *it;
       float score = g_1465eb8;
-      if (FUN_00ba6bb0(pos, obj, crit, &score)) {
-        if (score < best) { best = score; bestObj = obj; }
+      if (FUN_00ba6bb0(pos, star, crit, &score) && score < best) {
+        best = score;
+        result = star;
       }
     }
-    if (bestObj != 0) break;
-    if (c->m10 == 0.0f || !(limit > step)) break;
-    if (grow) { step = hi * 2.0f; grow = 0; }
-    else      { step = step + hi; }
-    if (limit <= step) step = limit;
+    if (result || !canGrow || radius >= limit)
+      break;
+    if (first) {
+      first = false;
+      radius = Smaller(limit, step * 2.0f);
+    } else {
+      radius = Smaller(limit, radius + step);
+    }
     found.Erase(found.mpBegin, found.mpEnd);
-    FUN_00bb0d80(pos, step, &found);
+    FUN_00bb0d80(pos, radius, &found);
   }
-
-  // release the local star vector
-  void** p = (void**)found.mpBegin;
-  void** e = (void**)found.mpEnd;
-  for (; p < e; ++p) {
-    if (*p) ((IRef*)*p)->Release();
-  }
-  if (found.mpBegin && ((int*)found.mpBegin)[-1] != 0) FUN_00f47380(found.mpBegin);
-  return (int)(long)bestObj;
+  return (int)result;
 }
 
 // ---------------------------------------------------------------------------
@@ -911,43 +995,18 @@ void StarGrid::FUN_00bb1080(float* pos, void* crit, EAVec* out) {
 // Gather the grid stars in a box and keep those with enough cities.
 // ---------------------------------------------------------------------------
 void StarGrid::FUN_00bb1200(float* pos, float radius, StarVec* out) {
-  if (!(radius > 0.0f)) radius = g_156c638 * g_13ef54c;
-  float thr = radius * radius;
+  const float range = radius > 0.0f ? radius : g_156c638 * 1.1f;
+  const float maxDistance = range * range;
 
-  EAVec found;
-  found.mpBegin = 0;
-  found.mpEnd = 0;
-  found.mpCap = 0;
-  FUN_00bb0d80(pos, radius, &found);
+  FoundStars found;
+  FUN_00bb0d80(pos, range, &found);
 
-  void** p = (void**)found.mpBegin;
-  void** e = (void**)found.mpEnd;
-  for (; p != e; ++p) {
-    void* obj = *p;
-    int refs = ((RefCounted_s00bb0ca0*)obj)->AddRef();
-    if (refs <= 3) continue;
-    void* cities = ((RefCounted_s00bb0ca0*)obj)->GetCities(pos);
-    float score = FUN_010434c0(pos, cities);
-    if (score > thr) continue;
-
-    void* slot = out->mpEnd;
-    void* bb = out->mpBegin;
-    void* r = FUN_00ba95f0(bb, slot, &obj, out->mFlag);
-    if (r == slot) {
-      if (slot == out->mpCap) { out->InsertAt(slot, &obj); continue; }
-      out->mpEnd = (char*)slot + 4;
-      if (slot) *(void**)slot = obj;
-    } else if (obj < *(void**)r) {
-      if (slot == out->mpCap) { out->InsertAt(slot, &obj); continue; }
-      out->mpEnd = (char*)slot + 4;
-      if (slot) *(void**)slot = obj;
-    }
+  void** const last = (void**)found.mpEnd;
+  for (void** it = (void**)found.mpBegin; it != last; ++it) {
+    void* const star = *it;
+    if (((RefCounted_s00bb0ca0*)star)->AddRef() > 3 && ::FUN_010434c0(((RefCounted_s00bb0ca0*)star)->GetPosition(), pos) <= maxDistance)
+      out->insert(star);
   }
-
-  void** q = (void**)found.mpBegin;
-  void** qe = (void**)found.mpEnd;
-  for (; q < qe; ++q) if (*q) ((IRef*)*q)->Release();
-  if (found.mpBegin && ((int*)found.mpBegin)[-1] != 0) FUN_00f47380(found.mpBegin);
 }
 
 // ---------------------------------------------------------------------------
@@ -4858,7 +4917,7 @@ struct MessageServer_s00bb6a30 {
 __forceinline MessageServer_s00bb6a30* GetMessageServer() { return (MessageServer_s00bb6a30*)::SP::MessageServer(); }
 __forceinline void RemoveHandler(MessageServer_s00bb6a30* srv, IMessageListener* h, uint32_t* ids, int count, int arg) { ::EA::Messaging::RemoveHandler((::EA::Messaging::Server*)srv, (::EA::Messaging::IHandler*)h, ids, count, arg); }
 void MsgCallback();
-struct cCommandBase_s00bb6a30 { cCommandBase_s00bb6a30(); virtual ~cCommandBase_s00bb6a30(); };
+struct cCommandBase_s00bb6a30 { cCommandBase_s00bb6a30(); virtual ~cCommandBase_s00bb6a30(); int pad04[3]; };
 struct cStarManagerCommand : cCommandBase_s00bb6a30 { virtual ~cStarManagerCommand(); };
 struct Registry {
     VP4 VP VP VP
@@ -4872,6 +4931,7 @@ struct cSimObj {
     virtual void v2();
     int pad4;
     IRC rc;
+    char pad0c[0x100 - 0xc];
     cSimObj();
 };
 __forceinline void __cdecl OpDelete(void* p);
@@ -4943,13 +5003,36 @@ struct EffectsMgr {
     virtual void v20(uint32_t id);
 };
 struct Base0 { virtual ~Base0(); uint32_t pad[6]; };
+// A listener's registration with the message server; cleared when it is replaced.
+struct ListenerRegistration {
+    MessageServer_s00bb6a30* mpServer;    // +0x00
+    IMessageListener*        mpHandler;   // +0x04
+    uint32_t*                mpIds;       // +0x08
+    int                      mnIds;       // +0x0c
+    int                      mArg;        // +0x10
+    void Clear()
+    {
+        if (mpServer) {
+            MessageServer_s00bb6a30* const server = mpServer;
+            mpServer = 0;
+            RemoveHandler(server, mpHandler, mpIds, mnIds, mArg);
+        }
+    }
+    void Set(MessageServer_s00bb6a30* server, IMessageListener* handler, uint32_t* ids, int count)
+    {
+        mpServer = server;
+        mpHandler = handler;
+        mpIds = ids;
+        mnIds = count;
+        mArg = 0;
+        if (server && handler) {
+            for (uint32_t i = 0; i < (uint32_t)count; i++) server->AddListener(handler, ids[i]);
+        }
+    }
+};
 struct StarSystem : Base0, IMessageListener {
     char                pad1[0xb4 - 0x20];
-    MessageServer_s00bb6a30*      mpServer;
-    IMessageListener*   mpHandler;
-    uint32_t*           mpIds;
-    int                 mnIds;
-    int                 mArg;
+    ListenerRegistration mListener;   // +0xb4
     VecRows             mVrows;
     PtrVec              mPlanetsA;
     PtrVec              mPlanetsB;
@@ -4974,6 +5057,19 @@ struct StarSystem : Base0, IMessageListener {
     void ActivateAllPlanets();
     void InitEffects();
     void Init();
+};
+
+// EA::AutoRefCount of a property list.
+struct PropertyListRef {
+    PropertyList* mpObject;
+    PropertyListRef() : mpObject(0) {}
+    ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+    PropertyList*& AsOutput()
+    {
+        if (mpObject) { PropertyList* const old = mpObject; mpObject = 0; old->Release(); }
+        return mpObject;
+    }
+    operator PropertyList*() const { return mpObject; }
 };
 
 // @ 0x00bb6a30
@@ -5007,25 +5103,8 @@ void StarSystem::Init()
     (void)cmd;
     ::SP::CheatManager();
     GetRegistry()->Register(0x4404670, L"StarManager", 0);
-    if (mpServer) {
-        MessageServer_s00bb6a30* srv = mpServer;
-        IMessageListener* h = mpHandler;
-        uint32_t* ids = mpIds;
-        int n = mnIds;
-        int arg = mArg;
-        mpServer = 0;
-        RemoveHandler(srv, h, ids, n, arg);
-    }
-    IMessageListener* self = this;
-    MessageServer_s00bb6a30* server = GetMessageServer();
-    mpServer = server;
-    mpHandler = self;
-    mpIds = g_MsgIds;
-    mnIds = 5;
-    mArg = 0;
-    if (server && self) {
-        for (int i = 0; i < 5; i++) server->AddListener(self, g_MsgIds[i]);
-    }
+    mListener.Clear();
+    mListener.Set(GetMessageServer(), this, g_MsgIds, 5);
     ReadFloat(mpListA, 0x2f827d6, mC0);
     ReadInt(mpListA, 0x4ab1bb7, mA8);
     ReadInt(mpListA, 0x4ab1bc0, mAC);
@@ -5044,10 +5123,8 @@ void StarSystem::Init()
         if (old) old->rc.Release();
     }
     mpSim->Init();
-    PropertyList* list = 0;
-    cPropertyManager_s00bb6a30* pmC = PropertyManager();
-    ResetList(list);
-    if (pmC->GetPropertyList(0x288cfa78, 0, list)) {
+    PropertyListRef list;
+    if (PropertyManager()->GetPropertyList(0x288cfa78, 0, list.AsOutput())) {
         ReadInt(list, 0x7544c8df, ::g_156c508);
         ReadInt(list, 0x4aaf12f1, ::g_156c518);
         ReadFloat(list, 0xd2125fba, ::g_90);
@@ -5057,7 +5134,6 @@ void StarSystem::Init()
         ReadFloat(list, 0xc9f15b65, g_TuneG);
         ReadBool(list, 0x37863077, (char&)::g_1689648);
     }
-    if (list) list->Release();
 }
 
 // @ 0x00bb7250
@@ -5078,15 +5154,7 @@ void StarSystem::Shutdown()
     GetMessageServer()->RegisterCb(MsgCallback, 0x3dff9ba, -9999);
     GetMessageServer()->RegisterCb(MsgCallback, 0x3dff9c1, -9999);
     GetMessageServer()->RegisterCb(MsgCallback, 0x3dff9c6, -9999);
-    if (mpServer) {
-        MessageServer_s00bb6a30* srv = mpServer;
-        IMessageListener* h = mpHandler;
-        uint32_t* ids = mpIds;
-        int n = mnIds;
-        int arg = mArg;
-        mpServer = 0;
-        RemoveHandler(srv, h, ids, n, arg);
-    }
+    mListener.Clear();
     if ((BgSimManager*)::g_16dda8c) {
         ISimpleRef* r = ((BgSimManager*)::g_16dda8c)->mpRef;
         if (r) { ((BgSimManager*)::g_16dda8c)->mpRef = 0; r->ReleaseRef(); }
@@ -6238,33 +6306,40 @@ inline bool GetScriptProperty(const TsPropRef& list, uint32_t hash, uint32_t& va
     return false;
 }
 
+extern "C" uint32_t k_seti_01689fe0;   // 0x01689fe0, resource key of the planet property list
+// One roll against the chance the property list gives.
+__forceinline bool RollChance(const TsPropRef& list, uint32_t hash)
+{
+    float chance = 0.0f;
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)list.mpObject, hash, chance);
+    return ::SP::sMathRandom.RandomDoubleUniform() < chance;
+}
+
 // @ 0x00bb9eb0
 bool cStarRecord::UpdateSETI()
 {
-    if ((mFlags & 0x6000) != 0)
-        return (mFlags >> 13) & 1;
-    bool ok = true;
-    if ((mFlags & 0x30) == 0 && FUN_00c8b520(mType) &&
-        mEmpireID != (uint32_t)(uintptr_t)FUN_01021090()) {
-        uint32_t result = 0;
-        IPropertyManager* pm = (IPropertyManager*)SP_PropertyManager();
-        void* holder = 0;
-        pm->GetProperty(*(uint32_t*)0x1689fe0, 0x30608f0b, &holder);
-        if (holder != 0) {
-            float v = 0.0f;
-            uint32_t hash = (mTechLevel == 5) ? 0x5b07986u : 0x5b07984u;
-            ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(holder, hash, &v);
-            double r = ::SP::sMathRandom.RandomDoubleUniform();
-            if (!((double)v <= r)) {
-                mFlags |= 0x4000;
-                ok = false;
+    if (!(mFlags & 0x6000)) {
+        bool ok = true;
+        if (!(mFlags & 0x30) && ::c8b520(mType) && mEmpireID != (uint32_t)(uintptr_t)FUN_01021090()) {
+            TsPropRef list;
+            ((IPropertyManager*)SP_PropertyManager())->GetProperty(k_seti_01689fe0, 0x30608f0b, (void**)list.AsOutput());
+            if (list.mpObject) {
+                if (mTechLevel == 5) {
+                    if (RollChance(list, 0x5b07986)) {
+                        mFlags |= 0x4000;
+                        ok = false;
+                    }
+                } else {
+                    if (RollChance(list, 0x5b07984)) {
+                        mFlags |= 0x4000;
+                        ok = false;
+                    }
+                }
             }
-            ((void(__thiscall*)(void*))(*(uint32_t**)holder)[1])(holder);
-            if (!ok)
-                return (mFlags >> 13) & 1;
         }
+        if (ok)
+            mFlags |= 0x2000;
     }
-    mFlags |= 0x2000;
     return (mFlags >> 13) & 1;
 }
 
@@ -7950,395 +8025,107 @@ void __cdecl FUN_00bbd1f0(HeapRef_00bbd1f0* first, int topPosition, int position
     *(first + position) = value;
 }
 
-extern "C" int __cdecl FUN_00685450(...);
-// @ 0x00bbd2a0
-extern "C" bool __cdecl FUN_00bbd2a0(int a4, float a8, int a12)
+struct CubeVec3 { float x, y, z; };
+struct CubeCoord { int x, y, face; };
+struct CubeRect { int face, x0, y0, x1, y1; };
+struct CubeByteMap {
+    char  pad00[8];
+    int   mSize;            // +0x08
+    char  pad0c[4];
+    unsigned char* mpData;  // +0x10
+};
+
+// Cube face and cell a direction points at.
+static __forceinline void DirectionToCell(const CubeVec3& dir, int size, CubeCoord& cell)
 {
-    int t1003;
-    int v_l148;
-    float t1005;
-    float v_l156;
-    float t1006;
-    float t1;
-    int t1008;
-    float t2;
-    unsigned char v_l185;
-    float t3;
-    int v_l152;
-    double t6;
-    double t7;
-    float v_l168;
-    float t1011;
-    double t8;
-    float t1012;
-    float t1013;
-    float t1014;
-    float v_l144;
-    float t1015;
-    float t1016;
-    float t1017;
-    float t1018;
-    float t1019;
-    int t1020;
-    float t1021;
-    double t11;
-    int t1022;
-    float v_l184;
-    double t12;
-    float t1023;
-    float v_l160;
-    double t13;
-    float v_l164;
-    float t1024;
-    float t1025;
-    float t1026;
-    float t1027;
-    float t1028;
-    float t1029;
-    int t1030;
-    float t1031;
-    float t1032;
-    float t1033;
-    float t1034;
-    int v_l180;
-    int t1035;
-    float t1036;
-    int t1037;
-    int v_l176;
-    int t1038;
-    float t1039;
-    float t1040;
-    float t1041;
-    float t1042;
-    float t1043;
-    float t1044;
-    int t1045;
-    float t1046;
-    float t1047;
-    float t1048;
-    float t1049;
-    int t1050;
-    float t1051;
-    float t1052;
-    float t1053;
-    float t1054;
-    float t1055;
-    float t1056;
-    int t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float t1061;
-    int t1062;
-    float t1063;
-    int v_l172;
-    int t1064;
-    int t1065;
-    int t1066;
-    int t1067;
-    float t1070;
-    float t1071;
-    float t1072;
-    int t1073;
-    int t1074;
-    int t1075;
-    int t1076;
-    int t1077;
-    int t1078;
-    int t1079;
-    int t1080;
-    int t1081;
-    int t1082;
-    float t1083;
-    float t1084;
-    float t1085;
-    float t1086;
-    float t1087;
-    float t1088;
-    float t1089;
-    float t1090;
-    float t1091;
-    float t1092;
-    float t31;
-    float t1093;
-    float t1094;
-    int t1095;
-    int t1096;
-    int t33;
-    int t1097;
-    double t36;
-    float t1098;
-    float t1099;
-    unsigned char t38;
-    int t1100;
-    float t1101;
-    float t1102;
-    int t40;
-    int v_l140[35];
-    int t1103;
-    float t1104;
-    int t41;
-    int t1105;
-    int t42;
-    float t1106;
-    float t1107;
-    float t1108;
-    float t1109;
-    float t1110;
-    float t1111;
-    float t1112;
-    float t1113;
-    float t1114;
-    float t1115;
-    float t1116;
-    float t1117;
-    float t1118;
-    float t1119;
-    float t1120;
-    int t1121;
-    int t1122;
-    int t1123;
-    int t1124;
-    int t1125;
-    bool t1126;
-    unsigned char t1131;
-    t1003 = (int)(*(int*)((char*)((int)(a12)) + 16));
-    v_l148 = (int)(t1003);
-    t1005 = (float)(*(float*)((char*)((int)(a4))));
-    v_l156 = (float)(t1005);
-    t1006 = (float)((float)(a8));
-    t1 = (float)((float)*(float*)((char*)((int)(a4)) + 8) * (float)*(float*)((char*)((int)(a4)) + 8));
-    t1008 = (int)(*(int*)((char*)((int)(a12)) + 8));
-    t2 = (float)(v_l156 * v_l156);
-    v_l185 = (unsigned char)((int)0);
-    t3 = (float)(t1 + t2);
-    v_l152 = (int)(t1008);
-    t6 = (double)sqrt((double)((t3 + ((float)*(float*)((char*)((int)(a4)) + 4) * (float)*(float*)((char*)((int)(a4)) + 4)))));
-    t7 = (double)((double)1 / t6);
-    v_l168 = (float)(t7);
-    t1011 = (float)(v_l168);
-    t8 = (double)((double)*(float*)((char*)((int)(a4)) + 4) * t7);
-    t1012 = (float)(t1005 * t1011);
-    (*(float*)&v_l140[4]) = (float)(t1012);
-    t1013 = (float)(t1011);
-    t1014 = (float)(t1013 * t1006);
-    (*(float*)&v_l140[5]) = (float)(t8);
-    t1015 = (float)(t1014 * t1014);
-    (*(float*)&v_l140[3]) = (float)(t1015);
-    t1016 = (float)(t1008);
-    t1017 = (float)(t1016);
-    t1018 = (float)(t1017 * t1011);
-    t1019 = (float)(t1018 * t1006);
-    (*(float*)&v_l140[6]) = (float)((t7 * (double)*(float*)((char*)((int)(a4)) + 8)));
-    v_l144 = (float)(t1016);
-    v_l168 = (float)(t1019);
-    t1020 = (int)SseRoundToInt((float)(v_l168));
-    t1021 = (float)(t1016 * (float)(0.5f));
-    v_l156 = (float)(*(float*)((char*)((int)(a4))));
-    t11 = (double)fabs((double)(*(float*)((char*)((int)(a4)))));
-    t1022 = (int)(t1020);
-    v_l184 = (float)(t11);
-    v_l168 = (float)(*(float*)((char*)((int)(a4)) + 4));
-    t12 = (double)fabs((double)(*(float*)((char*)((int)(a4)) + 4)));
-    (*(float*)&v_l140[7]) = (float)(t12);
-    t1023 = (float)((*(float*)&v_l140[7]));
-    v_l160 = (float)(*(float*)((char*)((int)(a4)) + 8));
-    t13 = (double)fabs((double)(*(float*)((char*)((int)(a4)) + 8)));
-    v_l164 = (float)(t13);
-    do {
-        if (t13 >= t11) {
-            t1024 = (float)(v_l164);
-            if (t1024 >= t1023) {
-                t1025 = (float)(v_l156);
-                t1026 = (float)(t1025 / v_l160);
-                t1027 = (float)((float)(1.0f));
-                t1028 = (float)(t1026 + t1027);
-                t1029 = (float)(t1028 * t1021);
-                v_l164 = (float)(t1029);
-                t1030 = (int)(v_l164);
-                t1031 = (float)(*(float*)((char*)((int)(a4)) + 4));
-                t1032 = (float)(t1031 / t1024);
-                t1033 = (float)(t1032 + t1027);
-                t1034 = (float)(t1033 * t1021);
-                v_l180 = (int)(t1030);
-                v_l164 = (float)(t1034);
-                t1035 = (int)(v_l164);
-                t1036 = (float)(*(float*)((char*)((int)(a4)) + 8));
-                t1037 = (int)(t1035);
-                v_l176 = (int)(t1037);
-                if (t1036 >= (float)(0.0f)) {
-                    t1038 = (int)((int)0);
-                    break;
-                }
-                t1038 = (int)((int)1);
-                break;
-            }
-        }
-        t1039 = (float)(v_l184);
-        if (t1023 >= t1039) {
-            t1040 = (float)(v_l160);
-            t1041 = (float)(t1040 / v_l168);
-            t1042 = (float)((float)(1.0f));
-            t1043 = (float)(t1041 + t1042);
-            t1044 = (float)(t1043 * t1021);
-            v_l184 = (float)(t1044);
-            t1045 = (int)(v_l184);
-            t1046 = (float)(*(float*)((char*)((int)(a4))));
-            t1047 = (float)(t1046 / t1023);
-            t1048 = (float)(t1047 + t1042);
-            t1049 = (float)(t1048 * t1021);
-            v_l180 = (int)(t1045);
-            v_l184 = (float)(t1049);
-            t1050 = (int)(v_l184);
-            t1051 = (float)(*(float*)((char*)((int)(a4)) + 4));
-            t1037 = (int)(t1050);
-            v_l176 = (int)(t1037);
-            if (t1051 >= (float)(0.0f)) {
-                t1038 = (int)((int)4);
-            } else {
-                t1038 = (int)((int)5);
-            }
-        } else {
-            t1052 = (float)(v_l168);
-            t1053 = (float)(t1052 / v_l156);
-            t1054 = (float)((float)(1.0f));
-            t1055 = (float)(t1053 + t1054);
-            t1056 = (float)(t1055 * t1021);
-            v_l184 = (float)(t1056);
-            t1057 = (int)(v_l184);
-            t1058 = (float)(*(float*)((char*)((int)(a4)) + 8));
-            t1059 = (float)(t1058 / t1039);
-            t1060 = (float)(t1059 + t1054);
-            t1061 = (float)(t1060 * t1021);
-            v_l180 = (int)(t1057);
-            v_l184 = (float)(t1061);
-            t1062 = (int)(v_l184);
-            t1063 = (float)(*(float*)((char*)((int)(a4))));
-            t1037 = (int)(t1062);
-            v_l176 = (int)(t1037);
-            t1038 = (int)((int)2);
-            if (!(t1063 >= (float)(0.0f))) {
-                t1038 = (int)((int)3);
-            }
-        }
-    } while (0);
-    v_l172 = (int)(t1038);
-    if (v_l180 == t1008) {
-        v_l180 = (int)((int)*(volatile int*)&(v_l180) - (int)1);
+    const float half = (float)size * 0.5f;
+    const float ax = (float)fabs(dir.x);
+    const float ay = (float)fabs(dir.y);
+    const float az = (float)fabs(dir.z);
+    if (az >= ax && az >= ay) {
+        cell.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+        cell.face = dir.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        cell.face = dir.y >= 0.0f ? 4 : 5;
+    } else {
+        cell.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        cell.face = dir.x >= 0.0f ? 2 : 3;
     }
-    if (t1037 == t1008) {
-        t1064 = (int)(t1037 - (int)1);
-        v_l176 = (int)(t1064);
-    }
-    if (t1022 > (int)0) {
-        t1065 = (int)((int)&v_l140[8]);
-        t1066 = (int)((int)&v_l180);
-        t1067 = (int)FUN_00685450((unsigned int)(t1008), (unsigned int)(t1066), (unsigned int)(t1022), (unsigned int)(t1065));
-        if (t1067 > (int)0) {
-            t1070 = (float)((float)(2.0f));
-            t1071 = (float)((float)(1.0f));
-            t1072 = (float)((float)(0.5f));
-            t1073 = (int)((int)&v_l140[9]);
-            *(int*)&(v_l160) = (int)(t1067);
-            do {
-                t1074 = (int)(*(int*)((char*)(t1073) + 4));
-                if (t1074 < (int)*(int*)((char*)(t1073) + 12)) {
-                    do {
-                        t1075 = (int)(*(int*)((char*)(t1073)));
-                        if (t1075 < (int)*(int*)((char*)(t1073) + 8)) {
-                            do {
-                                t1076 = (int)(*(int*)((char*)(t1073) - 4));
-                                t1077 = (int)(t1076);
-                                t1078 = (int)(t1077 * t1008);
-                                t1079 = (int)(t1078 + t1074);
-                                t1080 = (int)(t1079 * t1008);
-                                t1081 = (int)(t1080 + t1075);
-                                t1082 = (int)(t1081 + v_l148);
-                                if ((unsigned char)*(unsigned char*)((char*)(t1082)) != (unsigned char)255) {
-                                    t1083 = (float)(t1071);
-                                    t1084 = (float)(t1083 / v_l144);
-                                    t1085 = (float)(t1074);
-                                    t1086 = (float)(t1085 + t1072);
-                                    t1087 = (float)(t1086 * t1084);
-                                    t1088 = (float)(t1075);
-                                    t1089 = (float)(t1088 + t1072);
-                                    t1090 = (float)(t1089 * t1084);
-                                    t1091 = (float)(t1087 * t1070);
-                                    t1092 = (float)(t1091 - t1071);
-                                    v_l184 = (float)(t1092);
-                                    t31 = (float)(v_l184 * v_l184);
-                                    t1093 = (float)(t1090 * t1070);
-                                    t1094 = (float)(t1093 - t1071);
-                                    v_l164 = (float)(t1094);
-                                    t1095 = (int)(t1076);
-                                    t1096 = (int)(t1095 >> (int)1);
-                                    t33 = (int)(t1096 * (int)4);
-                                    t1097 = (int)(t33 + (int)DAT_014665e0);
-                                    t36 = (double)sqrt((double)(((t31 + (v_l164 * v_l164)) + (float)1)));
-                                    v_l168 = (float)(((double)1 / t36));
-                                    t1098 = (float)(v_l168);
-                                    t1099 = (float)(t1098);
-                                    t38 = (unsigned char)((unsigned char)(t1076) & (unsigned char)1);
-                                    if (t38 != (unsigned char)0) {
-                                        t1099 = (float)(-t1099);
-                                    }
-                                    t1100 = (int)(*(unsigned char*)((char*)(t1097)));
-                                    t1101 = (float)(t1099);
-                                    t1102 = (float)(t1101 * t1094);
-                                    t40 = (int)((int)&v_l140);
-                                    *(float*)((char*)(t40) + (t1100)*4) = (float)(t1102);
-                                    t1103 = (int)(*(unsigned char*)((char*)(t1097) + 1));
-                                    t1104 = (float)(t1098 * t1092);
-                                    t41 = (int)((int)&v_l140);
-                                    *(float*)((char*)(t41) + (t1103)*4) = (float)(t1104);
-                                    t1105 = (int)(*(unsigned char*)((char*)(t1097) + 2));
-                                    t42 = (int)((int)&v_l140);
-                                    *(float*)((char*)(t42) + (t1105)*4) = (float)(t1099);
-                                    t1106 = (float)((*(float*)&v_l140[2]));
-                                    t1107 = (float)(t1106 - (*(float*)&v_l140[6]));
-                                    t1108 = (float)((*(float*)&v_l140[1]));
-                                    t1109 = (float)(t1108 - (*(float*)&v_l140[5]));
-                                    t1110 = (float)((*(float*)&v_l140));
-                                    t1111 = (float)(t1110 - (*(float*)&v_l140[4]));
-                                    t1112 = (float)(t1107);
-                                    t1113 = (float)(t1112 * t1107);
-                                    t1114 = (float)(t1109);
-                                    t1115 = (float)(t1114 * t1109);
-                                    t1116 = (float)(t1111);
-                                    t1117 = (float)(t1116 * t1111);
-                                    t1118 = (float)((*(float*)&v_l140[3]));
-                                    t1119 = (float)(t1113 + t1115);
-                                    t1120 = (float)(t1119 + t1117);
-                                    if (t1118 >= t1120) {
-                                        *(unsigned char*)((char*)(t1082)) = (unsigned char)((int)255);
-                                        v_l185 = (unsigned char)((int)1);
-                                    }
-                                }
-                                t1008 = (int)(v_l152);
-                                t1075 = (int)(t1075 + (int)1);
-                            } while (t1075 < (int)*(int*)((char*)(t1073) + 8));
+    if (cell.x == size)
+        --cell.x;
+    if (cell.y == size)
+        --cell.y;
+}
+
+// Direction through the middle of a cell.
+static __forceinline void CellToDirection(int face, int x, int y, int size, float* dir)
+{
+    const float scale = 1.0f / (float)size;
+    const float u = ((float)x + 0.5f) * scale * 2.0f - 1.0f;
+    const float v = ((float)y + 0.5f) * scale * 2.0f - 1.0f;
+    const unsigned char* const axes = &DAT_014665e0[(face >> 1) * 4];
+    const float length = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -length : length;
+    dir[axes[0]] = w * u;
+    dir[axes[1]] = length * v;
+    dir[axes[2]] = w;
+}
+
+void FUN_00685450(int size, int* cell, int range, void* rects);   // 0x00685450, leaves the number of rectangles in eax
+
+// @ 0x00bbd2a0
+extern "C" bool __cdecl FUN_00bbd2a0(int pDirection, float radius, int pMap)
+{
+    const CubeVec3& dir = *(const CubeVec3*)pDirection;
+    const CubeByteMap& map = *(const CubeByteMap*)pMap;
+    bool painted = false;
+    unsigned char* const data = map.mpData;
+    const int size = map.mSize;
+
+    float square = dir.z * dir.z;
+    square += dir.x * dir.x;
+    square += dir.y * dir.y;
+    const float scale = 1.0f / (float)sqrt(square);
+    const CubeVec3 center = { dir.x * scale, scale * dir.y, dir.z * scale };
+    const float radius2 = (scale * radius) * (scale * radius);
+    const float size_f = (float)size;
+    const int range = SseRoundToInt(size_f * scale * radius);
+
+    CubeCoord cell;
+    DirectionToCell(dir, size, cell);
+    if (range > 0) {
+        CubeRect rects[5];
+        const int count = ((int (__cdecl*)(int, int*, int, void*))&FUN_00685450)(size, &cell.x, range, rects);
+        for (int i = 0; i < count; ++i) {
+            const CubeRect& rect = rects[i];
+            for (int y = rect.y0; y < rect.y1; ++y) {
+                for (int x = rect.x0; x < rect.x1; ++x) {
+                    unsigned char& value = data[(rect.face * size + y) * size + x];
+                    if (value != 0xff) {
+                        float at[3];
+                        CellToDirection(rect.face, x, y, size, at);
+                        const float dx = at[0] - center.x;
+                        const float dy = at[1] - center.y;
+                        const float dz = at[2] - center.z;
+                        if (radius2 >= dx * dx + dy * dy + dz * dz) {
+                            value = 0xff;
+                            painted = true;
                         }
-                        t1074 = (int)(t1074 + (int)1);
-                    } while (t1074 < (int)*(int*)((char*)(t1073) + 12));
+                    }
                 }
-                t1073 = (int)(t1073 + (int)20);
-                *(int*)&(v_l160) = (int)((*(int*)&v_l160) - (int)1);
-            } while ((*(int*)&v_l160) != (int)0);
+            }
         }
-        t1038 = (int)(v_l172);
     }
-    t1121 = (int)(t1038 * t1008);
-    t1122 = (int)(t1121 + v_l176);
-    t1123 = (int)(t1122 * t1008);
-    t1124 = (int)(t1123 + v_l180);
-    t1125 = (int)(t1124 + v_l148);
-    if ((unsigned char)*(unsigned char*)((char*)(t1125)) != (unsigned char)255) {
-        *(unsigned char*)((char*)(t1125)) = (unsigned char)((int)255);
-        t1126 = true;
-        return (bool)(t1126);
+    unsigned char& value = data[(cell.face * size + cell.y) * size + cell.x];
+    if (value != 0xff) {
+        value = 0xff;
+        return true;
     }
-    t1131 = (unsigned char)(v_l185);
-    return (bool)(t1131);
+    return painted;
 }
 
 // @ 0x00bbd6c0
@@ -10098,7 +9885,6 @@ __forceinline void FloatVec::Resize(int n) { ((::AutoRefVector*)this)->Resize4F(
 __forceinline bool __cdecl FUN_00ba6bb0(void* a, void* b, void* c, void* d) { return ::ba6750::FUN_00ba6bb0((float*)a, (::GameObj*)b, (unsigned int*)c, (float*)d); }
 __forceinline int __stdcall FUN_00ba6e80(int* vec, void* civ, float thr, int maxGroups) { return ::FUN_00ba6e80(vec, civ, thr, maxGroups); }
 __forceinline void String16Vector::FUN_00bae000(u32 n) { ((::migrated_bad7a0::WStringVector_s00bad7a0*)this)->Reserve(n); }
-__forceinline void StarVec::InsertAt(void* pos, void** value) { ((::SP::Audio::SoundVector*)this)->VectorInsert((unsigned int*)pos, (const unsigned int*)value); }
 }
 namespace n00bb1bd0 {
 __forceinline void* SM::FUN_00bb0e90(void* pos, void* crit) { return (void*)((::n00bb0ca0::StarGrid*)this)->FUN_00bb0e90((float*)pos, crit); }
