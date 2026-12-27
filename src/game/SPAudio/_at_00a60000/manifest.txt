@@ -15,6 +15,7 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?fx_set_accum@@YAXPAUFXTableBase@@M@Z  00a623f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?busy_float@Eapd@Audio@EA@@YAXPAUXThisInstance@123@M@Z  00a63310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?StoreFlag@XThisInstance@Eapd@Audio@EA@@QAE_NE@Z  00a633e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?FindOrInsert18@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAPAXPAIPAX@Z  00a63a50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?SendSymbolToAll@Eapd@Audio@EA@@YAHPAX@Z  00a64820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?RealizeDollar@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEPAXPAX@Z  00a649d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?FindInstance@InstanceManager@Eapd@Audio@EA@@QAEPAXI@Z  00a65d60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -27,8 +28,10 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?RandomFloat@RandomLinearCongruential_s00a6_8fe0@@QAEMXZ  00a68fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?UninitCopyRef@@YA?AURefIt_a69490@@U1@00@Z  00a69490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?FillRef@@YAXPAPAURefObject_s00a6_91c0@@I0@Z  00a695a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?Ctor@StrRec@@QAEPAU1@PBU1@@Z  00a69b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?assign_rec@StrRec@@QAEPAU1@PBU1@@Z  00a69c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?DestroySlotRange@@YAPAURefVecSlot@@PAU1@00@Z  00a69d60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?StrRecMoveBackward@@YAPAUStrRec@@PAU1@00@Z  00a69db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?assign@RefVec_s00a6_91c0@@QAEAAU1@ABU1@@Z  00a69e50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?Destroy@BigThing@@QAEXXZ  00a69f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?insert@RefVec_s00a6_91c0@@QAEXPAPAURefObject_s00a6_91c0@@0@Z  00a69f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

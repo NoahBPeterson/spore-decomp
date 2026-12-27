@@ -1073,56 +1073,107 @@ extern "C" void RegisterVolumeFactory() {
   g_16764ac = 1;
 }
 
-// @ 0x007EE480  write a cVolumeDescription
+struct il2c_vc0_s007ee480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc1_s007ee480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc2_s007ee480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14(int, int);
+};
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream *, unsigned __int64 const *, unsigned int, int); } }
+namespace EA { namespace Swarm { struct cSurfaceRec; } }
+namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec * UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec *, EA::Swarm::cSurfaceRec *, EA::Swarm::cSurfaceRec *); } }
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+// @ 0x007ee480  write a cVolumeDescription
 extern "C" void WriteVolumeDescription(int iface, int* writer) {
-  WriteBytes_s007ee060(writer, (void*)(iface + 8), 0xc);
-  uint32_t zero = 0;
-  EA::IO::IStream* out = (EA::IO::IStream*)writer;
-  EA::IO::WriteUint32(out, &zero, 1, 0);
-  EA::IO::WriteUint32(out, &zero, 2, 0);
-  int p = iface + 0x3c;
-  int n = 8;
-  do {
-    WriteBytes_s007ee060(writer, (void*)(p - 0xc), 0xc);
-    WriteBytes_s007ee060(writer, (void*)p, 0xc);
-    p += 0x18;
-    --n;
-  } while (n != 0);
+    int x8;
+    int v_l8[2];
+    ((il2c_vc0_s007ee480*)writer)->s14(((int)iface + 8), 12);
+    *(float*)&(x8) = *(float*)((char*)iface + 20);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)iface + 40))));
+    (v_l8[1]) = *(int*)((char*)iface + 44);
+    EA::IO::WriteUint64((EA::IO::IStream *)writer, (unsigned __int64 const *)((unsigned int)&v_l8), 1, 0);
+    int t1023 = (int)iface + 60;
+    int t1024 = 8;
+    do {
+        ((il2c_vc1_s007ee480*)writer)->s14((int)(((int)(t1023 + (-12)))), 12);
+        ((il2c_vc2_s007ee480*)writer)->s14(t1023, 12);
+        t1023 = t1023 + 24;
+        t1024 = t1024 - 1;
+    } while (t1024 != 0);
 }
 // ---- items of slice s007ee060 end
 
+struct il2c_vc0_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual int s40();
+};
+struct il2c_vc2_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int);
+};
+struct il2c_vc3_s007ef2a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
 // @ 0x007ef2a0
 void CTrack::Slot0(void* a, void* b, int)
 {
-  mpIface = ((void*(__thiscall*)(void*))VSLOT(a, 0x20))(a);
-  mOther = ((int(__thiscall*)(void*))VSLOT(b, 0xa0))(b);
-  if (mpIface) {
-    int* md = (int*)mDataOffset;
-    struct Slot0Arg {
-      int f0;
-      int f4;
-      unsigned char b8, b9, ba, bb;
-      unsigned short wc;
-      unsigned short padE;
-      float f10;
-      int f14;
-      int f18;
-    };
-    Slot0Arg t;
-    t.f0 = md[0x28 / 4];
-    t.f4 = md[0x2c / 4];
-    t.b8 = 7;
-    t.b9 = 0xf;
-    t.ba = 0;
-    t.bb = 0;
-    t.wc = 0;
-    t.f10 = 0.0f;
-    t.f14 = -1;
-    t.f18 = -1;
-    ((void(__thiscall*)(void*, void*, void*, void*))VSLOT(mpIface, 0x18))
-        (mpIface, (char*)this + 0xc, &t, (char*)this + 0x1c);
-    ((void(__thiscall*)(void*, int, void*))VSLOT(mpIface, 0x10))(mpIface, 7, (char*)this + 0x20);
-  }
+    int v_l32[8];
+    *(int*)&mpIface = ((int)((il2c_vc0_s007ef2a0*)a)->s8());
+    int t1012 = (int)((il2c_vc1_s007ef2a0*)b)->s40();
+    int t1015 = *(int*)&mpIface;
+    mOther = t1012;
+    if (t1015 != 0) {
+        int t1019 = (-1);
+        (v_l32[0]) = t1019;
+        (v_l32[1]) = t1019;
+        (v_l32[6]) = t1019;
+        (v_l32[7]) = t1019;
+        int t1020 = mDataOffset;
+        (*(unsigned char*)&v_l32[2]) = (unsigned char)(0);
+        (*(unsigned char*)((char*)&v_l32[0] + 10)) = (unsigned char)(0);
+        (*(unsigned char*)((char*)&v_l32[0] + 11)) = (unsigned char)(0);
+        (*(unsigned short*)&v_l32[3]) = (unsigned short)(0);
+        (*(float*)&v_l32[4]) = (float)0;
+        (*(unsigned char*)((char*)&v_l32[0] + 9)) = 15;
+        (v_l32[0]) = *(int*)((char*)t1020 + 40);
+        (v_l32[1]) = *(int*)((char*)t1020 + 44);
+        (*(unsigned char*)&v_l32[2]) = 7;
+        int t1027 = (int)this + 12;
+        int& ar1 = t1027;
+        ((il2c_vc2_s007ef2a0*)t1015)->s6((int)ar1, ((int)&v_l32), ((int)this + 28));
+        t1012 = (int)((il2c_vc3_s007ef2a0*)(*(int*)&mpIface))->s4(7, ((int)this + 32));
+    }
 }
 
 // @ 0x007ef350
@@ -1285,47 +1336,83 @@ void VolState::UpdateFromFrame(int a, cSPTransform* frame)
   ((void(__thiscall*)(void*, int, void*, int))VSLOT(iface, 0x20))(iface, *(int*)((char*)this + 0x1c), box, 0);
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+struct il2c_m1_007efa20 {
+    __forceinline void f_s007efa20() {
+        int t1053;
+        t1053 = (int)(*(int*)((char*)this));
+        if (t1053 != (int)0) {
+            if ((int)*(int*)((char*)(t1053) - 4) != (int)0) {
+                operator delete[]((void *)t1053);
+            }
+        }
+    }
+};
 // @ 0x007efa20
 void Vec24::insert(char* pos, const char* value)
 {
-  char* e = end;
-  if (e == cap) {
-    int n = (int)((e - begin) / 0x18);
-    n = (n == 0) ? 1 : n * 2;
-    char* nb = (char*)operator new(n * 0x18, "App", 0, 0u, 0, 0);
-    char* p = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)begin, (EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)nb);
-    if (p) {
-      *(void**)(p + 0) = *(void**)(value + 0);
-      *(void**)(p + 4) = *(void**)(value + 4);
-      *(void**)(p + 8) = *(void**)(value + 8);
-      *(void**)(p + 0xc) = *(void**)(value + 0xc);
-      *(void**)(p + 0x10) = *(void**)(value + 0x10);
-      *(void**)(p + 0x14) = *(void**)(value + 0x14);
+    int t1032, t1040;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 24;
+            *(float*)t1004 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1004 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1004 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1004 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)t1004 + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)t1004 + 20) = (float)(*(float*)(il2c_s1 + 20));
+        }
+        int t1008 = *(int*)((char*)t1003 + 4);
+        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(t1008 + (-24)), (Vertex3D *)t1008);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
     }
-    char* p2 = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)e, (EA::Swarm::cSurfaceRec*)(p + 0x18));
-    if (begin) operator delete[](begin);
-    begin = nb;
-    end = p2;
-    cap = nb + n * 0x18;
-  } else {
-    if (pos <= value && value < e) value += 0x18;
-    if (e) {
-      *(void**)(e + 0) = *(void**)(e - 0x18 + 0);
-      *(void**)(e + 4) = *(void**)(e - 0x18 + 4);
-      *(void**)(e + 8) = *(void**)(e - 0x18 + 8);
-      *(void**)(e + 0xc) = *(void**)(e - 0x18 + 0xc);
-      *(void**)(e + 0x10) = *(void**)(e - 0x18 + 0x10);
-      *(void**)(e + 0x14) = *(void**)(e - 0x18 + 0x14);
+    int t1031 = (t1004 - *(int*)t1003) / 24;
+    if (t1031 != 0) {
+        t1032 = t1031 + t1031;
+    } else {
+        t1032 = 1;
     }
-    CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(e - 0x18), (Vertex3D *)e);
-    *(void**)(pos + 0) = *(void**)(value + 0);
-    *(void**)(pos + 4) = *(void**)(value + 4);
-    *(void**)(pos + 8) = *(void**)(value + 8);
-    *(void**)(pos + 0xc) = *(void**)(value + 0xc);
-    *(void**)(pos + 0x10) = *(void**)(value + 0x10);
-    *(void**)(pos + 0x14) = *(void**)(value + 0x14);
-    end = e + 0x18;
-  }
+    if (t1032 != 0) {
+        int t1033 = t1032 + (t1032 * 2);
+        int t1034 = t1033 + t1033;
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        t1040 = (int)operator new[]((unsigned int)t1036, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1040 = 0;
+    }
+    int t1042 = *(int*)t1003;
+    int t1043 = (int)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec *)t1042, (EA::Swarm::cSurfaceRec *)pos, (EA::Swarm::cSurfaceRec *)t1040);
+    if (t1043 != 0) {
+        *(float*)t1043 = (float)(*(float*)(char*)value);
+        *(float*)((char*)t1043 + 4) = (float)(*(float*)((char*)value + 4));
+        *(float*)((char*)t1043 + 8) = (float)(*(float*)((char*)value + 8));
+        *(float*)((char*)t1043 + 12) = (float)(*(float*)((char*)value + 12));
+        *(float*)((char*)t1043 + 16) = (float)(*(float*)((char*)value + 16));
+        *(float*)((char*)t1043 + 20) = (float)(*(float*)((char*)value + 20));
+    }
+    int t1047 = *(int*)((char*)t1003 + 4);
+    int t1052 = (int)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec *)pos, (EA::Swarm::cSurfaceRec *)t1047, (EA::Swarm::cSurfaceRec *)(t1043 + 24));
+    ((il2c_m1_007efa20*)t1003)->f_s007efa20();
+    *(int*)t1003 = t1040;
+    *(int*)((char*)t1003 + 4) = t1052;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1040 + (((int)(t1032 + (t1032 * 2))) * 8))));
 }
 
 // @ 0x007efc90

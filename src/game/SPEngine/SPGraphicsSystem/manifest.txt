@@ -11,7 +11,9 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?RecycleEffectsBuffers@cGraphicsSystemView@@QAEXXZ  007a4d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?GetLazyBuffer@cGraphicsSystemView@@QAEPAXXZ  007a4ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?GetBakeBuffer@cGraphicsSystemView@@QAEXPAIH@Z  007a4f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?ReleaseGifExportTextures@cGraphicsSystemBakeView@SP@@QAEXXZ  007a51d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?UpdateRendering@cGraphicsSystemBakeView@SP@@QAEXH@Z  007a5290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?RecycleBakeBuffers@cGraphicsSystemBakeView@SP@@QAEXXZ  007a5ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?GetBufferTexture@cGraphicsSystemView@@QAEPAXHD@Z  007a6870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?GetBufferRectID@cGraphicsSystemView@@QAEXHPAUBufferRect@@D@Z  007a68c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?CreateBuiltinModels@cGraphicsSystemModelBuilder@SP@@QAEXXZ  007a7210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -50,6 +52,7 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?SetColor@cTextRenderer_s007a7d50@@QAEXPBM@Z  007a85e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?FreeDevice@cTextRenderer_s007a7d50@@QAE_NPAX@Z  007a8700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?FUN_007a8810@@YAPAXXZ  007a8810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?InsertAt@GlyphVec@@QAEXPAX0@Z  007a8910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?AddGlyphRun@cTextRenderer_s007a8a50@@QAEXPBGIMM@Z  007a9080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?DrawString@cTextRenderer_s007a8a50@@QAEXMMPBG@Z  007a91b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?ScalarDelete@TextRenderWare@@QAEPAXE@Z  007a88b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

@@ -1012,44 +1012,68 @@ bool WinButton::CalcSize(int queryType, float* outSize)
     outSize[1] = MaxValue(14.0f, preferredHeight);
     return true;
 }
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 
+struct il2c_vc0_s00965230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+extern "C" int __cdecl FUN_00885bd0(...);
+struct C_00894670_s00965230 { int FUN_00894670(unsigned int, unsigned int); };
+struct C_0089cbc0_s00965230 { void FUN_0089cbc0(unsigned int); };
+struct C_0089dc00_s00965230 { void FUN_0089dc00(unsigned int, unsigned int, float, float, float, float, unsigned int, unsigned int, unsigned int); };
+struct il2c_vr_s00965230 { __forceinline int d4_s00965230() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00965230() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00965230
 void WinButton::EmbeddedCalcSize(char multiline)
 {
-    if (mText.mpBegin == mText.mpEnd)
-        return;
-    StyleManager* styleManager = EA::Text::GetStyleManager(true);
-    if (styleManager == 0)
-        return;
-    TextStyle* style = styleManager->GetStyle(mTextStyle, 0);
-    if (style == 0)
-        return;
-
-    float scale = 1.0f;
-    LineMetrics* metrics;
-
-    if (multiline != 0) {
-        mLineLayout.Clear(true);
-        mTypesetter.LayoutParagraph(mText.mpBegin, mText.length(), mCaptionRect.mLeft,
-                                    mCaptionRect.mTop, mCaptionRect.mRight, 100000.0f,
-                                    style, mLineLayout, 0);
-        scale = (float)mLineLayout.mLineCount;
-        metrics = &mLineLayout.mLineMetrics;
-    } else {
-        mTypesetter.LayoutLine(mText.mpBegin, mText.length(), mCaptionRect.mLeft,
-                               mCaptionRect.mTop, style);
-        metrics = &mTypesetter.GetLineLayout().mLineMetrics;
+    char* il2c_v0;
+    int t1021, t1025;
+    int t1030;
+    float t1044, t1045, t1047, t1048, t1052, t1053, t1054, t1055, t1056, t1057, t1058, t1059, t1060;
+    int t1002 = (int)this;
+    if (((int)(*(int*)((char*)t1002 + 176))) != *(int*)((char*)t1002 + 180)) {
+        int t1004 = (int)FUN_00885bd0(1);
+        if (t1004 != 0) {
+            int t1013 = ((int)((C_00894670_s00965230*)t1004)->FUN_00894670(mTextStyle, 0));
+            if (t1013 != 0) {
+                int v_l16[4];
+                float v_l20 = 1.0f;
+                if (multiline != 0) {
+                    int t1016 = t1002 + 1968;
+                    ((C_0089cbc0_s00965230*)t1016)->FUN_0089cbc0(1);
+                    il2c_v0 = (char*)t1002 + 176;
+                    int ea1 = ((int)(*(int*)((char*)t1002 + 176)));
+                    C_0089dc00_s00965230* __restrict er1 = (C_0089dc00_s00965230*)(t1002 + 640);
+                    int t1024 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 1;
+                    er1->FUN_0089dc00(ea1, t1024, *(float*)((char*)t1002 + 568), *(float*)((char*)t1002 + 572), *(float*)((char*)t1002 + 576), 100000.0f, t1013, t1016, 0);
+                    (*(int*)((char*)t1002 + 2136));
+                    t1030 = t1002 + 2112;
+                    v_l20 = *(unsigned int*)((char*)t1002 + 2136);
+                } else {
+                    int t1034 = (((il2c_vr_s00965230*)((char*)t1002 + 176))->d4_s00965230()) >> 1;
+                    int t1035 = t1002 + 640;
+                    int t1036 = t1035;
+                    ((EA::Text::Typesetter*)t1036)->LayoutLine((wchar_t const *)(((int)(*(int*)((char*)t1002 + 176)))), (unsigned int)t1034, *(float*)((char*)t1002 + 568), *(float*)((char*)t1002 + 572), (EA::Text::TextStyle const *)t1013);
+                    t1030 = ((int)&((EA::Text::Typesetter*)t1035)->GetLineLayout()) + 144;
+                }
+                float t1046 = *(float*)((char*)t1002 + 140);
+                float t1049 = *(float*)((char*)t1002 + 136);
+                float t1063 = (float)((float)((float)(*(float*)((char*)t1030 + 16) - *(float*)((char*)t1030 + 20)) * v_l20 + (*(float*)((char*)t1002 + 148) - t1046) + *(float*)((char*)t1002 + 572)) - *(float*)((char*)t1002 + 580)) + t1046;
+                float t1064 = (float)((float)((float)(*(float*)((char*)t1002 + 144) - t1049 + *(float*)((char*)t1030 + 8)) + *(float*)((char*)t1002 + 568)) - *(float*)((char*)t1002 + 576)) + t1049;
+                *(float*)&v_l16[0] = t1049;
+                (*(float*)&v_l16[1]) = t1046;
+                (*(float*)&v_l16[2]) = t1064;
+                (*(float*)&v_l16[3]) = t1063;
+                ((il2c_vc0_s00965230*)((t1002 + 4)))->s27((int)(((int)((int)&v_l16))));
+            }
+        }
     }
-
-    RectT<float> rect;
-    rect.mLeft = mArea.mLeft;
-    rect.mTop = mArea.mTop;
-    rect.mBottom = (metrics->mfBaseline - metrics->mfDescent) * scale +
-                   (mArea.mBottom - mArea.mTop) + mCaptionRect.mTop -
-                   mCaptionRect.mBottom + mArea.mTop;
-    rect.mRight = (mArea.mRight - mArea.mLeft) + metrics->mfSpace + mCaptionRect.mLeft -
-                  mCaptionRect.mRight + mArea.mLeft;
-    SetPhysicalArea(rect);
 }
 
 static inline float Width(const RectT<float>& rect) { return rect.mRight - rect.mLeft; }
@@ -1212,18 +1236,40 @@ void ButtonDrawable::CreateRenderables(RenderContext* ctx, const float* rc, cons
 // @ 0x00966b20
 bool ButtonDrawableStandard::GetSourceRect(uint32_t stateFlags, float* outRect)
 {
-    if (mFields.mpImage != 0) {
-        uint32_t cell = 0;
-        switch (stateFlags & 7) {
-        case 0: cell = (((uint8_t)stateFlags & 8) | 4) >> 2; break;
-        case 1: cell = 0; break;
-        case 2: cell = 2; break;
-        case 3: cell = 3; break;
+    if (*(int*)((char*)this + 16) != 0) {
+        int t1001 = (int)stateFlags;
+        int t1002 = t1001;
+        int t1003 = t1002 & 7;
+        t1002 = 0;
+        switch ((unsigned int)(t1003)) {
+          case 0:
+            t1003 = (unsigned char)t1001;
+            t1001 = t1003 & 8;
+            t1003 = t1001 | 4;
+            t1002 = (unsigned int)t1003 >> 2;
+            break;
+          case 1:
+            t1002 = 0;
+            break;
+          case 2:
+            t1002 = 2;
+            break;
+          case 3:
+            t1002 = 3;
         }
-        outRect[0] = (float)cell * kQuarter;
-        outRect[1] = 0.0f;
-        outRect[2] = (float)(cell + 1) * kQuarter;
-        outRect[3] = DAT_01485720;
+        float t1008 = (float)(0.25f);
+        float t1009 = t1002;
+        t1001 = t1002 + 1;
+        float t1011 = t1001;
+        t1002 = (int)outRect;
+        float t1013 = t1009 * t1008;
+        *(float*)t1002 = (float)t1013;
+        t1009 = (float)0;
+        *(float*)((char*)t1002 + 4) = (float)t1009;
+        t1013 = (float)(1.0f);
+        t1009 = t1011 * t1008;
+        *(float*)((char*)t1002 + 8) = (float)t1009;
+        *(float*)((char*)t1002 + 12) = (float)t1013;
         return true;
     }
     return false;
@@ -1443,40 +1489,97 @@ void* WinButton::ScalarDeletingDestructor(uint8_t flags)
     return this;
 }
 
+struct il2c_vc0_s009671c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int);
+};
+struct il2c_vc1_s009671c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int);
+};
+struct il2c_vc2_s009671c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual void s17(int);
+};
+struct il2c_vc3_s009671c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(int);
+};
+struct il2c_vc4_s009671c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct il2c_vc5_s009671c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_0141785c[];
+extern "C" unsigned char g_01417874[];
+extern "C" unsigned char g_0141788c[];
+extern "C" unsigned char g_01441370[];
+extern "C" unsigned char g_01441390[];
 // @ 0x009671c0
 IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t buttonFlags, uint32_t groupId)
 {
-    void* heap = GetDefaultAllocator_009512c0();
-    void* mem = AllocAligned(sizeof(WinButton), 4, (char const*)("UTFWin/WinButton"), (EA::Allocator::ICoreAllocator*)heap);
-    if (mem == 0)
-        return 0;
-    WinButton* button = reinterpret_cast<WinButton*>(mem)->Construct();
-    if (button == 0)
-        return 0;
-    IWinButton* iface = button;
-    if (iface != 0) {
-        iface->SetButtonType(buttonType);
-        iface->SetButtonFlags(buttonFlags);
-        iface->SetButtonGroupID(groupId);
-
-        void* drawableHeap = GetDefaultAllocator_009512c0();
-        ButtonDrawablePod* drawable = reinterpret_cast<ButtonDrawablePod*>(AllocAligned(
-            sizeof(ButtonDrawablePod), 4, (char const*)("UTFWin/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)drawableHeap));
-        IButtonDrawable* drawableIface = 0;
-        if (drawable != 0) {
-            drawableIface = reinterpret_cast<IButtonDrawable*>(&drawable->mButtonDrawableVtbl);
-            *(volatile uint32_t*)&drawable->mSerializableVtbl = (uint32_t)((char*)kWinProcBaseVtbl);
-            drawable->mRefCount = 0;
-            *(volatile uint32_t*)&drawable->mButtonDrawableVtbl = (uint32_t)((char*)kWinProcBaseVtbl);
-            drawable->mpImage = 0;
-            drawable->mbTileable = 0;
-            drawable->mDrawableVtbl = (uint32_t)g_141788c;
-            drawable->mSerializableVtbl = (uint32_t)g_1417874;
-            drawable->mButtonDrawableVtbl = (uint32_t)g_141785c;
+    int t1012, t1040;
+    int t1004 = (int)AllocAligned(2184, 4, (char const *)g_01441390, (EA::Allocator::ICoreAllocator *)((unsigned int)(int)GetDefaultAllocator_009512c0()));
+    do {
+        int il2c_f1 = 0;
+        int il2c_f2 = 0;
+        if (t1004 != 0) {
+            int t1008 = (int)((EA::UTFWinControls::WinButton*)t1004)->Construct();
+            if (t1008 != 0) {
+                t1012 = t1008 + 524;
+                if (t1012 == 0) {
+                    break;
+                }
+                ((il2c_vc0_s009671c0*)t1012)->s7((int)buttonType);
+                ((il2c_vc1_s009671c0*)t1012)->s12((int)buttonFlags);
+                ((il2c_vc2_s009671c0*)t1012)->s17((int)groupId);
+                int t1037 = (int)AllocAligned(24, 4, (char const *)g_01441370, (EA::Allocator::ICoreAllocator *)((unsigned int)(int)GetDefaultAllocator_009512c0()));
+                if (t1037 == 0) {
+                    il2c_f1 = 1;
+                }
+                if (il2c_f1 == 0) {
+                    *(volatile int*)((char*)t1037 + 4) = (int)g_013fa72c;
+                    t1040 = t1037 + 12;
+                    *(int*)((char*)t1037 + 8) = 0;
+                    *(volatile int*)t1040 = (int)g_013fa72c;
+                    *(int*)((char*)t1037 + 16) = 0;
+                    *(unsigned char*)((char*)t1037 + 20) = 0;
+                    *(int*)t1037 = (int)g_0141788c;
+                    *(int*)((char*)t1037 + 4) = (int)g_01417874;
+                    *(int*)t1040 = (int)g_0141785c;
+                    il2c_f2 = 1;
+                }
+            }
         }
-        iface->SetDrawable(drawableIface);
-        iface->SetButtonCaptionColor(kBtnCaptionColorEnabled, 0xff00044a);
-        iface->SetButtonCaptionColor(kBtnCaptionColorHighlighted, 0xff0055e6);
-    }
-    return iface;
+        if (il2c_f2 == 0) {
+            if (il2c_f1 == 0) {
+                return (IWinButton*)0;
+            }
+            t1040 = 0;
+        }
+        ((il2c_vc3_s009671c0*)t1012)->s24(t1040);
+        ((il2c_vc4_s009671c0*)t1012)->s19(0, (int)((-16776118)));
+        ((il2c_vc5_s009671c0*)t1012)->s19(3, (int)((-16755226)));
+    } while (0);
+    return (IWinButton*)t1012;
 }

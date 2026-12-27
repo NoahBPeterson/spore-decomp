@@ -657,27 +657,41 @@ void cSPUIPieMenu::SetItemEnabled(u32 id, int enabled)
     }
 }
 
+struct il2c_vr_s00818250 { __forceinline int d4_s00818250() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00818250() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00818250
 bool cSPUIPieMenu::SetItemTextColor(u32 id, int color)
 {
-    for (u32 i = 0; i < static_cast<u32>(mItems.mpEnd - mItems.mpBegin); ++i) {
-        cSPUIPieMenuItem* it = &mItems.mpBegin[i].mItem;
-        if (it->mID == id) {
-            mbLayoutDirty = true;
-            it->SetTextColor(color);
-            return true;
-        }
+    int t1011 = 0;
+    if (((((il2c_vr_s00818250*)((char*)this + 12))->d4_s00818250()) / 76) != 0) {
+        int t1014 = *(int*)((char*)this + 12);
+        do {
+            if (*(int*)((char*)t1014 + 4) != (int)id) {
+                t1011 = t1011 + 1;
+                t1014 = t1014 + 76;
+            } else {
+                mbLayoutDirty = 1;
+                ((cSPUIPieMenuItem*)t1014)->SetTextColor((int)color);
+                return true;
+            }
+        } while ((unsigned int)t1011 < (unsigned int)((((il2c_vr_s00818250*)((char*)this + 12))->d4_s00818250()) / 76));
     }
     return false;
 }
 
+struct il2c_vr_s008182c0 { __forceinline int d4_s008182c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008182c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008182c0
 bool cSPUIPieMenu::SetHoverCallback(PieMenuItemWinProc::HoverCallbackFn cb, void* ctx)
 {
-    for (u32 i = 0; i < static_cast<u32>(mItems.mpEnd - mItems.mpBegin); ++i) {
-        PieMenuItemWinProc* wp = mItems.mpBegin[i].mItem.mpWinProc;
-        wp->mpHoverCallback = cb;
-        wp->mpHoverCallbackCtx = ctx;
+    int t1010 = 0;
+    if (((((il2c_vr_s008182c0*)((char*)this + 12))->d4_s008182c0()) / 76) != 0) {
+        int t1017 = 0;
+        do {
+            int t1019 = *(int*)((char*)t1017 + ((int)(*(int*)((char*)this + 12))) + 48);
+            *(int*)((char*)t1019 + 24) = (int)cb;
+            *(int*)((char*)t1019 + 28) = (int)ctx;
+            t1010 = t1010 + 1;
+            t1017 = t1017 + 76;
+        } while ((unsigned int)t1010 < (unsigned int)((((il2c_vr_s008182c0*)((char*)this + 12))->d4_s008182c0()) / 76));
     }
     return true;
 }
@@ -823,29 +837,66 @@ cSPUIPieMenuItem::cSPUIPieMenuItem()
     mpWinProc->mButtonId = 0x122a5c7;
 }
 
+struct il2c_vc0_s008188d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s008188d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+    virtual void s54(int);
+};
+struct il2c_vc2_s008188d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc3_s008188d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
 // @ 0x008188d0
 void cSPUIPieMenuItem::SetId(u32 id)
 {
-    PieWindow* p = mpCurrentWindow;
-    mpWinProc->mItemId = id;
-    if (id == mID) return;
-    SetIcon(0);
-    mID = id;
-    if (id == 0xffffffff) {
-        if (p) {
-            if (p->GetParent())
-                mpParentWindow->ChildRemove(mpCurrentWindow);
-        }
-    } else {
-        if (p) {
-            if (p->GetParent() == 0) {
-                mpParentWindow->ChildAdd(mpCurrentWindow);
-                mFlags = 3;
-                return;
+    int t1002 = (int)this;
+    *(int*)((char*)(*(int*)&mpWinProc) + 16) = (int)id;
+    if ((int)id != (int)mID) {
+        ((cSPUIPieMenuItem*)this)->SetIcon((PieWindow *)0);
+        int t1009 = *(int*)&mpCurrentWindow;
+        mID = (int)id;
+        if ((int)id != (-1)) {
+            if (t1009 != 0) {
+                if (((int)((il2c_vc0_s008188d0*)t1009)->s4()) == 0) {
+                    ((il2c_vc1_s008188d0*)(*(int*)&mpParentWindow))->s54((*(int*)&mpCurrentWindow));
+                    mFlags = 3;
+                    return;
+                }
+            }
+        } else if (t1009 != 0) {
+            if (((int)((il2c_vc2_s008188d0*)t1009)->s4()) != 0) {
+                ((il2c_vc3_s008188d0*)(*(int*)&mpParentWindow))->s55((*(int*)&mpCurrentWindow));
             }
         }
+        mFlags = 3;
     }
-    mFlags = 3;
 }
 
 // @ 0x00818950
