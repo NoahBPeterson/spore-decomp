@@ -47,3 +47,4 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?ClearAreas@ResourceCache@@QAEXXZ  006b0e40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?LRUCacheCreate@@YAPAUIRef6@@PAXI@Z  006b0ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?Load@ResourceCache@@QAEXXZ  006b14f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Notify@ResourceCache@@QAEXPAUCacheEvent@@@Z  006b18c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -4005,45 +4005,60 @@ void MapY::insertPair(void* pos, void* value)
 
 // ---- MapZ setSlot (0x007cf8d0) ----
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0 vector erase
-struct Slot8   { uint32_t a, b; };
+// One entry for MapZ's slot table: which slot it goes to, how many slots the table must have, and the slot's contents.
+struct SlotRecord {
+    uint32_t mValue;       // +0
+    uint32_t pad04;
+    uint32_t mKey;         // +8, 0 empties the slot
+    uint32_t pad0c[5];
+    uint32_t mIndex;       // +0x20
+    uint32_t pad24;
+    uint32_t mSlotCount;   // +0x28
+};
+struct SlotTable : Vec8 {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    P8& operator[](unsigned i) { return mpBegin[i]; }
+    void clear() { ((int*(__thiscall*)(SlotTable*, P8*, P8*))Fd018d0)(this, mpBegin, mpEnd); }
+};
 struct MapZ {
-    char    pad0[8];
-    Slot8*  mpBegin;   // +8
-    Slot8*  mpEnd;     // +0xc
-    char    pad10[0x1c - 0x10];
-    int     m1c;       // +0x1c
-    int     m20;       // +0x20
-    bool setSlot(int handle, uint32_t* rec);
+    char      pad0[8];
+    SlotTable mSlots;      // +8
+    char      pad14[0x1c - 0x14];
+    int       mHandle;     // +0x1c
+    int       mUsedCount;  // +0x20
+    bool setSlot(int handle, const SlotRecord* rec);
 };
 // @ 0x007cf8d0
-bool MapZ::setSlot(int handle, uint32_t* rec)
+bool MapZ::setSlot(int handle, const SlotRecord* rec)
 {
-    if (handle != m1c)
-        return false;
-    uint32_t u = rec[0];
-    int i = rec[10], a = rec[2], idx = rec[8];
-    if (a != 0 && i != 0) {
-        if (mpBegin == mpEnd)
-            ((Vec8*)&mpBegin)->resize((unsigned)i);
-        if (i != (int)(mpEnd - mpBegin))
-            return false;
-        if (mpBegin[idx].a == 0)
-            m20 = m20 + 1;
-        mpBegin[idx].a = a;
-        mpBegin[idx].b = u;
+    if (handle == mHandle) {
+        uint32_t value = rec->mValue;
+        uint32_t slotCount = rec->mSlotCount;
+        uint32_t key = rec->mKey;
+        uint32_t index = rec->mIndex;
+        if (key != 0 && slotCount > 0) {
+            if (mSlots.empty())
+                mSlots.resize(slotCount);
+            if (slotCount != mSlots.size())
+                return false;
+            if (mSlots[index].a == 0)
+                ++mUsedCount;
+            mSlots[index].a = key;
+            mSlots[index].b = value;
+        } else if (!mSlots.empty()) {
+            if (slotCount != mSlots.size())
+                return false;
+            if (mSlots[index].a != 0)
+                --mUsedCount;
+            mSlots[index].a = 0;
+            mSlots[index].b = 0;
+            if (mUsedCount == 0)
+                mSlots.clear();
+        }
         return true;
     }
-    if (mpBegin != mpEnd) {
-        if (i != (int)(mpEnd - mpBegin))
-            return false;
-        if (mpBegin[idx].a != 0)
-            m20 = m20 - 1;
-        mpBegin[idx].a = 0;
-        mpBegin[idx].b = 0;
-        if (m20 == 0)
-            Fd018d0(&mpBegin, 0, (int*)mpBegin, (int*)mpEnd);
-    }
-    return true;
+    return false;
 }
 
 // ---- ObjX2 clear (0x007cf9b0) ----

@@ -18,3 +18,4 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _HelperFC90  0076fc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?CreateRuntimeBoneTransforms@@YAXPAURuntimeBoneMatrices@@PAXPAURuntimeBoneJob@@PAUcBoundTransformB@@@Z  00774110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?CompareModelBuilders@@YA_NPAURuntimeModelBuilder@@0@Z  00774f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?buildIndex@@YAXPAUMgr8c@@PAUVec8@@@Z  0076fdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

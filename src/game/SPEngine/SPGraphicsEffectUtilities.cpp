@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "SP/cViewer.h"
+#include "cSPBoundingBox.h"
+#include "cSPTransform.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 #include <math.h>
@@ -22,10 +25,10 @@ struct ModelKey {
     unsigned int mGroup;
     ModelKey() : mInstance(0), mGroup(0) {}
 };
-struct ModelSetVector {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
+template <class T> struct ModelSetVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
     unsigned mAllocator[2];
     ModelSetVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ModelSetVector() {
@@ -41,14 +44,25 @@ struct ModelSetState {
     int   m4c;
     ModelSetState() { m38 = -1; m3c = -1; m40 = 0; m41 = 0; m42 = 0; m43 = 0; m44 = 0; m48 = 0.0f; }
 };
+struct IModelSetRenderer {
+    virtual int AddRef() = 0;                                      // 0x00
+    virtual int Release() = 0;                                     // 0x04
+    virtual void v2() = 0; virtual void v3() = 0;
+    virtual void SetParameter(int param, int* value) = 0;          // 0x10
+    virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0; virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0;
+    virtual bool Add(void* object, void* info, int* id) = 0;       // 0x2c
+    virtual void Remove(int id) = 0;                               // 0x30
+    virtual void SetBounds(int id, const cSPBoundingBox& bounds, float radius) = 0;   // 0x34
+    virtual void SetVisible(int id, int visible) = 0;              // 0x38
+};
 class cModelInstanceSet {
 public:
     virtual void v0(IVertexSink* pSink);         // 0x6f3410
     virtual void v1();                           // 0x6f3dd0
 
     ModelKey mModelKey;                          // +0x4
-    ModelSetVector mTransforms;                 // +0x0c
-    ModelSetVector mColors;                     // +0x20
+    ModelSetVector<cSPTransform> mTransforms;   // +0x0c
+    ModelSetVector<void> mColors;               // +0x20
     void* mRenderer;                             // +0x34
     ModelSetState mState;                        // +0x38
     int   m50;                                   // +0x50
@@ -62,35 +76,29 @@ public:
     void Update();
 };
 static inline void** Vt(void* p) { return *(void***)p; }
-static __declspec(noinline) void UpdateBounds(float* b, const float* p) {
-    if (b[0] > p[1]) b[0] = p[1];
-    if (b[3] < p[1]) b[3] = p[1];
-    if (b[1] > p[2]) b[1] = p[2];
-    if (b[4] < p[2]) b[4] = p[2];
-    if (b[2] > p[3]) b[2] = p[3];
-    if (b[5] < p[3]) b[5] = p[3];
-}
-static __declspec(noinline) void UpdateRadius(float* r, const float* p) {
-    if (*r < p[4]) *r = p[4];
-}
 // ---- items of slice s006f3410 end
 
 // @ 0x006f3b70
 void cModelInstanceSet::Update()
 {
     if (mSetID < 0) return;
-    float b[6];
-    b[0] = gBoundsInitExtent; b[1] = gBoundsInitExtent; b[2] = gBoundsInitExtent;
-    b[3] = -gBoundsInitExtent; b[4] = -gBoundsInitExtent; b[5] = -gBoundsInitExtent;
+    cSPBoundingBox bounds;
+    bounds.mMin = cSPVector3(gBoundsInitExtent, gBoundsInitExtent, gBoundsInitExtent);
+    bounds.mMax = cSPVector3(-gBoundsInitExtent, -gBoundsInitExtent, -gBoundsInitExtent);
     float radius = 0.0f;
-    float* p = (float*)mTransforms.mpBegin;
-    int n = (int)(((char*)mTransforms.mpEnd - (char*)mTransforms.mpBegin) / 0x38);
-    while (n-- > 0) {
-        UpdateBounds(b, p);
-        UpdateRadius(&radius, p);
-        p += 0x38 / 4;
+    int count = mTransforms.mpEnd - mTransforms.mpBegin;
+    for (int i = 0; i < count; i++) {
+        const cSPTransform& transform = mTransforms.mpBegin[i];
+        const cSPVector3& position = transform.mTranslation;
+        if (position.x < bounds.mMin.x) bounds.mMin.x = position.x;
+        if (position.x > bounds.mMax.x) bounds.mMax.x = position.x;
+        if (position.y < bounds.mMin.y) bounds.mMin.y = position.y;
+        if (position.y > bounds.mMax.y) bounds.mMax.y = position.y;
+        if (position.z < bounds.mMin.z) bounds.mMin.z = position.z;
+        if (position.z > bounds.mMax.z) bounds.mMax.z = position.z;
+        radius = SseMax(transform.mScale, radius);
     }
-    (*(void (__thiscall**)(void*, int, float*, float))(Vt(mRenderer) + 13))(mRenderer, mSetID, b, radius);
+    ((IModelSetRenderer*)mRenderer)->SetBounds(mSetID, bounds, radius);
 }
 
 // @ 0x006f3d00
@@ -107,17 +115,6 @@ cModelInstanceSet::~cModelInstanceSet() {
     if (mRenderer) (*(void (__thiscall**)(void*))(Vt(mRenderer) + 1))(mRenderer);
 }
 
-struct IModelSetRenderer {
-    virtual int AddRef() = 0;                                      // 0x00
-    virtual int Release() = 0;                                     // 0x04
-    virtual void v2() = 0; virtual void v3() = 0;
-    virtual void SetParameter(int param, int* value) = 0;          // 0x10
-    virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0; virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0;
-    virtual bool Add(void* object, void* info, int* id) = 0;       // 0x2c
-    virtual void Remove(int id) = 0;                               // 0x30
-    virtual void v13() = 0;
-    virtual void SetVisible(int id, int visible) = 0;              // 0x38
-};
 struct ModelSetRendererPtr {
     IModelSetRenderer* mp;
     ModelSetRendererPtr& operator=(IModelSetRenderer* p) {
