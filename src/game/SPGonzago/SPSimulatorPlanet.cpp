@@ -1406,7 +1406,6 @@ float g_defaultVector[3];    // 0x016db418
 extern char     g_szUFOString[];       // 0x015b60ec
 extern "C" void*    vtbl_SlotMessage[]; // 0x013eb844
 extern void*    g_slotMessageBaseVtable[]; // 0x013eb90c
-extern uint32_t g_ufoMessageKey;       // 0x019d6324
 extern float g_kRealZero;           // 0x01485378
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();           // 0x00cd7d10
@@ -1701,9 +1700,9 @@ public:
     uint8_t  mPad00[0xc0];          // +0x000
     tCityObj mObjC0;                // +0x0c0
 };
+struct cHud_s00a9_8020 { bool IsActive(); };  // 0x00a98020, defined in Swarm/SmallFunctions.cpp
 class tDOMWrapper {
 public:
-    bool      FUN_00a98020();       // 0x00a98020
     tDOMNode* FUN_00ff0420();       // 0x00ff0420
 };
 extern "C" tDOMWrapper* __cdecl GetHud() throw(...);    // 0x01015df0
@@ -1747,21 +1746,11 @@ public:
     virtual void    v4c();          // +0x4c
     virtual tAppCom* v50();         // +0x50
 };
-tApp* __cdecl App();                // 0x0067dd10
-tVector3* __cdecl FUN_0095df60(void* pString, void* pKey, uint32_t nValue);  // 0x0095df60
+namespace SP { class cIApp; cIApp* App(); }  // 0x0067dd10
+struct Point3_0095df60;
+struct Row4_0095df60;
+Point3_0095df60 FUN_0095df60(const Point3_0095df60& v, const Row4_0095df60* m);  // 0x0095df60
 tVector3* __cdecl FUN_0059aed0(void* pString, void* pKey, uint32_t nValue);  // 0x0059aed0
-struct tSlotMessage {
-    void*      mpVtable;            // +0x00
-    uint32_t   mnRefCount;          // +0x04
-    tVector3*  mpPosition;          // +0x08
-    uint32_t   mn0c;                // +0x0c
-    tVector3*  mpSize;              // +0x10
-    uint32_t   mPad14[0x07];        // +0x14
-    uint32_t   mnKey;               // +0x30
-    uint32_t   mn34;                // +0x34
-    uint32_t   mn38;                // +0x38
-
-};
 class tMessageThing {
 public:
     void  FUN_01065d20();           // 0x01065d20
@@ -1809,7 +1798,7 @@ public:
     virtual void v04();                             // +0x04
     virtual void v08();                             // +0x08
     virtual void v0c();                             // +0x0c
-    virtual void v10(uint32_t nTimeLo, uint32_t nTimeHi, void* pValue);   // +0x10
+    virtual void v10(unsigned __int64 nTime, void* pValue);   // +0x10
 };
 void FUN_00ff8ad0(void);
 namespace SP { void FUN_00ffa690(); void FUN_00ffab60(); void __stdcall FUN_00ffaf20(unsigned int nTimeLo); }
@@ -1832,7 +1821,7 @@ public:
     cEffects*    mp1b0;             // +0x1b0
     uint8_t      mPad1b4[0x04];     // +0x1b4
     int32_t      mn1b8;             // +0x1b8 threshold
-    tEffectHandle* mp1bc;           // +0x1bc terrain effect
+    EA::AutoRefCount<tEffectHandle> mpTerrainEffect;   // +0x1bc
     uint8_t      mPad1c0[0x1c];     // +0x1c0
     tEffectHandle* mp1dc;           // +0x1dc
     bool         mb1e0;             // +0x1e0
@@ -1840,7 +1829,7 @@ public:
     void FUN_00ffb180();                                            // 0x00ffb180
     void SolarSystemUpdateNPC_UFOs(uint32_t nElapsedMS);            // 0x00ffb270
     void CheckForCityDestruction();                                 // 0x00ffb830
-    void OnTick(uint32_t nTimeLo, uint32_t nTimeHi);                // 0x00ffbb20
+    void OnTick(unsigned __int64 nTime);                            // 0x00ffbb20
     void Init();                                                    // 0x00ffbf60
     bool FUN_00ffbfe0();                                            // 0x00ffbfe0
     void FUN_00ffc030();                                            // 0x00ffc030
@@ -1848,9 +1837,10 @@ public:
     void CreateReplacement() { ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)this)->CreateReplacement(); }   // 0x00ffa780
     void FUN_00ff8ad0() { ::FUN_00ff8ad0(); }                       // 0x00ff8ad0
     void FUN_00ffabc0() { ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)this)->FUN_00ffabc0(); }   // 0x00ffabc0
-    void FUN_00ffaf20(uint32_t nTimeLo) { SP::FUN_00ffaf20(nTimeLo); }   // 0x00ffaf20
-    void FUN_00ffa690() { SP::FUN_00ffa690(); }                     // 0x00ffa690
-    void FUN_00ffab60() { SP::FUN_00ffab60(); }                     // 0x00ffab60
+    // The next three are methods that never read `this`; their callers still pass it.
+    void FUN_00ffaf20(uint32_t nTimeLo) { ((void (__thiscall*)(void*, uint32_t))SP::FUN_00ffaf20)(this, nTimeLo); }   // 0x00ffaf20
+    void FUN_00ffa690() { ((void (__thiscall*)(void*))SP::FUN_00ffa690)(this); }                     // 0x00ffa690
+    void FUN_00ffab60() { ((void (__thiscall*)(void*))SP::FUN_00ffab60)(this); }                     // 0x00ffab60
     void FUN_00ff7530(uint32_t nTimeLo, uint32_t nTimeHi);          // 0x00ff7530
     void FUN_00ffa900(cSimGameData* pNoun, int32_t nEmpire) { ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)this)->BlowUpCity(pNoun, nEmpire); }   // 0x00ffa900
 };
@@ -5487,107 +5477,111 @@ void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
         operator delete[](cities.mpBegin);
 }
 
+// The message that tells the interface where the player's ship is and which way it points.
+struct tSlotMessage {
+    void*      mpVtable;            // +0x00
+    long       mnRefCount;          // +0x04
+    tVector3*  mpPosition;          // +0x08
+    uint32_t   mn0c;                // +0x0c
+    tVector3*  mpDirection;         // +0x10
+    uint32_t   mPad14[0x07];        // +0x14
+    uint32_t   mnKey;               // +0x30
+    uint32_t   mn34;                // +0x34
+    uint32_t   mn38;                // +0x38
+    uint32_t   mn3c;                // +0x3c
+
+    __forceinline explicit tSlotMessage(uint32_t nKey) : mnKey(nKey)
+    {
+        mpVtable = g_slotMessageBaseVtable;
+        _InterlockedExchange(&mnRefCount, 0);
+        mpVtable = vtbl_SlotMessage;
+        mn38 = 0;
+    }
+    __forceinline ~tSlotMessage() { ((SlotMessage*)this)->Destruct(); }
+};
+
+static __forceinline cSimGameData* GetPlayerShip_s00ffbb20()
+{
+    return (cSimGameData*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s00ff_b180())->GetPlayerInventory();
+}
+
 // @ 0x00ffbb20
-void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
+void cSPSimPlanetHighLOD_s00ff_b180::OnTick(unsigned __int64 nTime)
 {
     FUN_00ffabc0();
-    SolarSystemUpdateNPC_UFOs(nTimeLo);
+    SolarSystemUpdateNPC_UFOs((uint32_t)nTime);
     CheckForCityDestruction();
 
-    cPlanetRecord* pPlanet = GetActivePlanet_s00ff_b180();
-    void* pEmpire = ((CPlanet*)pPlanet)->FUN_00c71e30();
+    void* const pEmpire = ((CPlanet*)GetActivePlanet_s00ff_b180())->FUN_00c71e30();
     if (pEmpire != 0 && pEmpire != SP::GetPlayerEmpire())
     {
-        NounManager_s00ff_b180()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0,
-                                         (void*)FUN_00b1e500, g_cityNounTypeId);
+        cGameNounManager_s00ff_b180* const pManager = NounManager_s00ff_b180();
+        pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0,
+                                    (void*)FUN_00b1e500, (void*)0x18c43e8);
     }
 
-    FUN_00ffaf20(nTimeLo);
+    FUN_00ffaf20((uint32_t)nTime);
     FUN_00ffa690();
-
-    uint64_t nTime = ((uint64_t)nTimeHi << 32) | nTimeLo;
     ((Effects*)mp1b0)->Tick((float)nTime * 0.001f);
 
+    cPlanetRecord* const pPlanet = GetActivePlanet_s00ff_b180();
     if (((::VPlanet*)pPlanet)->FUN_00c70e00() == 5)
-        mp28->v10(nTimeLo, nTimeHi, (void*)((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem());
-
+    {
+        void* const pItem = (void*)((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
+        mp28->v10(nTime, pItem);
+    }
     if (((::VPlanet*)pPlanet)->FUN_00c70e00() == 5 || ((::VPlanet*)pPlanet)->FUN_00c70e00() == 4)
         FUN_00ffab60();
 
-    cTerrainSphere* pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)NounManager_s00ff_b180())->GetCurrentTerrainSphere();
+    // The terrain effect plays for as long as the soothing song does.
+    cTerrainSphere* const pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)NounManager_s00ff_b180())->GetCurrentTerrainSphere();
     if (((cPlayer*)pSphere)->IsSoothingSongActive())
     {
-        if (mp1bc == 0)
+        if (!mpTerrainEffect)
         {
-            tEffectsManager* pEffects = EffectsManagerPtr();
-            if (mp1bc != 0)
-            {
-                tEffectHandle* pOld = mp1bc;
-                mp1bc = 0;
-                pOld->Release();
-            }
-            if (pEffects->v2c(0x20caebfa, 0, &mp1bc))
-                mp1bc->v08(0);
+            if (EffectsManagerPtr()->v2c(0x20caebfa, 0, mpTerrainEffect.AsPPTypeParam()))
+                mpTerrainEffect->v08(0);
         }
     }
-    else
+    else if (mpTerrainEffect)
     {
-        if (mp1bc != 0)
-        {
-            mp1bc->v0c(1);
-            if (mp1bc != 0)
-            {
-                tEffectHandle* pOld = mp1bc;
-                mp1bc = 0;
-                pOld->Release();
-            }
-        }
+        mpTerrainEffect->v0c(1);
+        mpTerrainEffect.Reset();
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && mb158)
-        FUN_00ff7530(nTimeLo, nTimeHi);
+        FUN_00ff7530((uint32_t)nTime, (uint32_t)(nTime >> 32));
 
-    tVector3 vPos;
-    vPos.x = g_defaultVector[0];
-    vPos.y = g_defaultVector[1];
-    vPos.z = g_defaultVector[2];
-    tVector3 vSize;
-
-    tSlotMessage msg;
-    msg.mpVtable = g_slotMessageBaseVtable;
-    msg.mnRefCount = 0;
-    msg.mpVtable = vtbl_SlotMessage;
-    msg.mnKey = g_ufoMessageKey;
-    msg.mn38 = 0;
-    GetHud();
-
-    tDOMWrapper* pNode = (tDOMWrapper*)0;
-    tStringKey nString;
-    tVector3* pComputed;
-    if (pNode != 0 && pNode->FUN_00a98020() && pNode->FUN_00ff0420() != 0)
+    tSlotMessage msg(0x19d6324);
+    tDOMWrapper* const pNode = GetHud();
+    tVector3 vPosition;
+    vPosition.x = g_defaultVector[0];
+    vPosition.y = g_defaultVector[1];
+    vPosition.z = g_defaultVector[2];
+    tVector3 vDirection;
+    if (pNode != 0 && ((cHud_s00a9_8020*)pNode)->IsActive() && pNode->FUN_00ff0420() != 0)
     {
-        tVector3* pv = (tVector3*)pNode->FUN_00ff0420()->mObjC0.v2c();
-        vPos.x = pv->x;
-        vPos.y = pv->y;
-        vPos.z = pv->z;
-        pComputed = FUN_0095df60(&nString, g_szUFOString, (uint32_t)App()->v50()->v1c());
+        vPosition = *(tVector3*)pNode->FUN_00ff0420()->mObjC0.v2c();
+        tVector3 vResult;
+        const tVector3* const pForward = ((tVector3* (__cdecl*)(void*, void*, uint32_t))&FUN_0095df60)(
+            &vResult, g_szUFOString, (uint32_t)((tApp*)SP::App())->v50()->v1c());
+        vDirection.x = pForward->x;
+        vDirection.y = pForward->y;
+        vDirection.z = pForward->z;
     }
     else
     {
-        cSimInventory* pInventory = ((cSimInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s00ff_b180())->GetPlayerInventory());
-        tVector3* pv = (tVector3*)pInventory->mObj34.v2c();
-        vPos.x = pv->x;
-        vPos.y = pv->y;
-        vPos.z = pv->z;
-        cSimInventory* pInventory2 = ((cSimInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s00ff_b180())->GetPlayerInventory());
-        pComputed = FUN_0059aed0(&nString, g_szUFOString, (uint32_t)pInventory2->mObj34.v30());
+        vPosition = *(tVector3*)GetPlayerShip_s00ffbb20()->mObj34.v2c();
+        tVector3 vResult;
+        const tVector3* const pForward = FUN_0059aed0(&vResult, g_szUFOString, (uint32_t)GetPlayerShip_s00ffbb20()->mObj34.v30());
+        vDirection.x = pForward->x;
+        vDirection.y = pForward->y;
+        vDirection.z = pForward->z;
     }
-    vSize = *pComputed;
 
-    msg.mpPosition = &vPos;
-    msg.mpSize = &vSize;
+    msg.mpPosition = &vPosition;
+    msg.mpDirection = &vDirection;
     EA::Messaging::GetServer()->v14(msg.mnKey, &msg, 0);
-    ((SlotMessage*)&msg)->Destruct();
 }
 
 Vec3 gUnsetArtifactPosition;

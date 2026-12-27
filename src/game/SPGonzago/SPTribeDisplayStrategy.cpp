@@ -448,7 +448,7 @@ struct TribeStrategy_s00cc_8ed0 {                          // the UI strategy ob
     void  FUN_00cc99b0(uint32_t param_2);  // 0x00cc99b0 (TribeStrategy::FUN_00cc99b0)
 
     __forceinline int FUN_00cc88e0(int arg) { return (int)((TribeStrategy*)this)->FUN_00cc88e0((u32)arg); }
-    int   FUN_00cc8be0();                       // 0x00cc8be0
+    void  FUN_00cc8be0();                       // 0x00cc8be0
 };
 struct BufferedWriter {                         // rw::movie::BufferedWriter
 };
@@ -1307,290 +1307,97 @@ __declspec(noinline) Vertex3D* __cdecl CopyBackwardVertex3D(Vertex3D* first, Ver
     return destEnd;
 }
 
-extern "C" void __cdecl FUN_00805ea0(...);                 // 0x00805ea0
-struct PosseView_s00cc8be0 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
-    PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
-    virtual int Layout(void* out, int countA, int countB, float scale);  // +0x98
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+
+// The posse bars as the layout below sees them.
+template <int N> struct PosseSlots : PosseSlots<N - 1> { virtual void Slot(PosseSlots<N>*); };
+template <> struct PosseSlots<0> {};
+struct PosseRect {
+    float mLeft, mTop, mRight, mBottom;
+    PosseRect() {}
+    PosseRect(const PosseRect& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
+    PosseRect& operator=(const PosseRect& r)
+    {
+        mLeft = r.mLeft;
+        mTop = r.mTop;
+        mRight = r.mRight;
+        mBottom = r.mBottom;
+        return *this;
+    }
+    float Height() const { return mBottom - mTop; }
 };
-struct BoundsView_s00cc8be0 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
-    PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35)
-    virtual void Bounds(float, float, int, int);  // +0x90
+struct PosseBarItem { void* mpObject; void* mpSource; };
+struct PosseItems {                                  // eastl::vector of the items
+    PosseBarItem* mpBegin;
+    PosseBarItem* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
 };
-struct StateView_s00cc8be0 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
-    PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36)
-    virtual int State(int);  // +0x94
+struct PosseBar : PosseSlots<36> {
+    virtual void SetPosition(float x, float y, int nUnused1, int nUnused2);       // +0x90
+    virtual void SetItemsPerRow(int nItems);                                      // +0x94
+    virtual PosseRect GetLayoutArea(int nItems, int nItemsPerRow, float fScale);  // +0x98
+    char mPad004[0xa4 - 4];
+    PosseItems mItems;                               // +0xa4
+    const PosseItems& GetItems() const { return mItems; }
+};
+struct PosseRef {                                    // EA::AutoRefCount<cSPUIPosse>
+    PosseBar* mpObject;
+    operator PosseBar*() const { return mpObject; }
+    PosseBar* operator->() const { return mpObject; }
 };
 
+// Stacks the six posse bars, the last one on top.  While they are higher than the main window, the bar with the most
+// items in a row gets its row halved (retail: SP::cPosseSet::UpdatePosition).
 // @ 0x00cc8be0
-int TribeStrategy_s00cc_8ed0::FUN_00cc8be0()
+void TribeStrategy_s00cc_8ed0::FUN_00cc8be0()
 {
-    char* self = (char*)this;
-    int t1001;
-    int v_l116;
-    int t1002;
-    int t1003;
-    int t1008;
-    int t1009;
-    int t1010;
-    int t1013;
-    int t1011;
-    int t1012;
-    int t1014;
-    int t1017;
-    int t1015;
-    int t1016;
-    int t1018;
-    int t1023;
-    int t1019;
-    int t1020;
-    float t1022;
-    int t1024;
-    int t1025;
-    int t1026;
-    int t1027;
-    int t1028;
-    int t1030;
-    int t1029;
-    int t1031;
-    int v_l108;
-    int t1032;
-    int t1033;
-    int t1034;
-    int t1035;
-    int t1036;
-    int v_l104[3];
-    int t1037;
-    int t1038;
-    int t1039;
-    int v_l72[18];
-    float t1043;
-    float v_l92;
-    float t1044;
-    float t1045;
-    float v_l112;
-    int v_l124;
-    float t1046;
-    int t1047;
-    int t1048;
-    float v_l120;
-    int t1049;
-    int t1050;
-    int t1051;
-    int t1052;
-    int t1053;
-    int t1054;
-    int t1055;
-    int t21;
-    int t1056;
-    int t22;
-    int t23;
-    int t1057;
-    int t1058;
-    int t1059;
-    int t1060;
-    int v_l128;
-    int t1061;
-    int t1062;
-    int t1063;
-    int t24;
-    int t1064;
-    int t25;
-    int t1067;
-    int t1068;
-    int v_l88[4];
-    int t1069;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1075;
-    float t1076;
-    int t31;
-    int t1077;
-    float t1078;
-    int t1079;
-    int t1080;
-    int t1081;
-    int t1087;
-    int t41;
-    int t1089;
-    int t44;
-    float t1093;
-    float t1094;
-    t1001 = (int)((int)(self) + (int)8);
-    v_l116 = t1001;
-    t1002 = (int)(*(int*)((char*)(t1001)));
-    t1003 = (int)(t1002 + (int)164);
-    t1008 = (int)(*(int*)((char*)(t1003) + 4));
-    t1009 = (int)(t1008 - (int)*(int*)((char*)(t1003)));
-    t1010 = (int)(*(int*)((char*)((int)(self)) + 12));
-    t1013 = (int)(t1010 + (int)164);
-    t1011 = (int)(*(int*)((char*)(t1013) + 4));
-    t1012 = (int)(t1011 - (int)*(int*)((char*)(t1013)));
-    t1014 = (int)(*(int*)((char*)((int)(self)) + 16));
-    t1017 = (int)(t1014 + (int)164);
-    t1015 = (int)(*(int*)((char*)(t1017) + 4));
-    t1016 = (int)(t1015 - (int)*(int*)((char*)(t1017)));
-    t1018 = (int)(*(int*)((char*)((int)(self)) + 20));
-    t1023 = (int)(t1018 + (int)164);
-    t1019 = (int)(*(int*)((char*)(t1023) + 4));
-    t1020 = (int)(t1019 - (int)*(int*)((char*)(t1023)));
-    t1022 = (float)((float)0);
-    t1024 = (int)(*(int*)((char*)((int)(self)) + 24));
-    t1025 = (int)(t1020 >> (int)3);
-    t1026 = (int)(t1024 + (int)164);
-    (*(int*)&v_l72[9]) = t1025;
-    (*(int*)&v_l72[3]) = t1025;
-    t1027 = (int)(*(int*)((char*)(t1026) + 4));
-    t1028 = (int)(t1027 - (int)*(int*)((char*)(t1026)));
-    t1030 = (int)((int)(self) + (int)28);
-    t1029 = (int)(*(int*)((char*)(t1030)));
-    t1031 = (int)(t1029 + (int)164);
-    v_l108 = t1030;
-    t1032 = (int)(*(int*)((char*)(t1031) + 4));
-    t1033 = (int)(t1032 - (int)*(int*)((char*)(t1031)));
-    t1034 = (int)(t1028 >> (int)3);
-    t1035 = (int)(t1033 >> (int)3);
-    t1036 = (int)((int)&v_l104);
-    t1037 = (int)(t1009 >> (int)3);
-    t1038 = (int)(t1012 >> (int)3);
-    t1039 = (int)(t1016 >> (int)3);
-    (*(float*)&v_l72[12]) = (float)(t1022);
-    (*(int*)&v_l72[6]) = t1037;
-    (*(int*)&v_l72[0]) = t1037;
-    (*(float*)&v_l72[13]) = (float)(t1022);
-    (*(int*)&v_l72[7]) = t1038;
-    (*(int*)&v_l72[1]) = t1038;
-    (*(float*)&v_l72[14]) = (float)(t1022);
-    (*(int*)&v_l72[8]) = t1039;
-    (*(int*)&v_l72[2]) = t1039;
-    (*(float*)&v_l72[15]) = (float)(t1022);
-    (*(float*)&v_l72[16]) = (float)(t1022);
-    (*(int*)&v_l72[10]) = t1034;
-    (*(int*)&v_l72[4]) = t1034;
-    (*(float*)&v_l72[17]) = (float)(t1022);
-    (*(int*)&v_l72[11]) = t1035;
-    (*(int*)&v_l72[5]) = t1035;
-    FUN_00805ea0((unsigned int)(t1036));
-    t1043 = (float)(v_l92);
-    t1044 = (float)(t1043 - (*(float*)&v_l104[1]));
-    t1045 = (float)(t1044 - (float)(90.0f));
-    v_l112 = (float)(t1045);
-    v_l124 = 0;
+    int counts[6];
+    int perRow[6];
+    float heights[6];
+    for (int i = 0; i < 6; i++) {
+        heights[i] = 0.0f;
+        counts[i] = ((PosseRef&)mChild[i])->GetItems().size();
+        perRow[i] = counts[i];
+    }
+
+    PosseRect area;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+    const float available = area.Height() - 90.0f;
+    int iteration = 0;
+    bool bTooHigh;
     do {
-        t1046 = (float)((float)0);
-        t1047 = 0;
-        t1048 = 0;
-        v_l120 = (float)(t1046);
-        t1049 = (int)(t1047 + (int)32);
-        if (v_l124 > t1048) {
-            t1050 = (int)((*(int*)&v_l72[0]));
-            if (t1050 > (int)0 || !(t1050 != (int)0 || t1037 > t1049)) {
-                t1047 = 0;
-                t1048 = t1050;
-                t1049 = t1037;
+        float total = 0.0f;
+        int longest = 0;
+        int most = 0;
+        int mostItems = 0x20;
+        if (iteration > 0) {
+            for (int i = 0; i < 6; i++) {
+                if (perRow[i] > most || (perRow[i] == most && counts[i] <= mostItems)) {
+                    longest = i;
+                    most = perRow[i];
+                    mostItems = counts[i];
+                }
             }
-            t1051 = (int)((*(int*)&v_l72[1]));
-            if (t1051 > t1048 || !(t1051 != t1048 || t1038 > t1049)) {
-                t1047 = 1;
-                t1048 = t1051;
-                t1049 = t1038;
-            }
-            t1052 = (int)((*(int*)&v_l72[2]));
-            if (t1052 > t1048 || !(t1052 != t1048 || t1039 > t1049)) {
-                t1047 = 2;
-                t1048 = t1052;
-                t1049 = t1039;
-            }
-            t1053 = (int)((*(int*)&v_l72[3]));
-            if (t1053 > t1048 || !(t1053 != t1048 || (*(int*)&v_l72[9]) > t1049)) {
-                t1049 = (int)((*(int*)&v_l72[9]));
-                t1047 = 3;
-                t1048 = t1053;
-            }
-            t1054 = (int)((*(int*)&v_l72[4]));
-            if (t1054 > t1048 || !(t1054 != t1048 || (*(int*)&v_l72[10]) > t1049)) {
-                t1049 = (int)((*(int*)&v_l72[10]));
-                t1047 = 4;
-                t1048 = t1054;
-            }
-            t1055 = (int)((*(int*)&v_l72[5]));
-            if (t1055 > t1048 || !(t1055 != t1048 || (*(int*)&v_l72[11]) > t1049)) {
-                t1047 = 5;
-            }
-            t21 = (int)((int)&v_l72);
-            t1056 = (int)(*(int*)((char*)(t21) + (t1047)*4));
-            t22 = (int)((int)&v_l72);
-            t23 = (int)(t1047 * (int)4);
-            t1057 = (int)(t22 + t23);
-            t1058 = (int)(t1056 + (int)1);
-            t1059 = (int)(t1058 >> (int)1);
-            *(int*)((char*)(t1057)) = t1059;
+            perRow[longest] = (perRow[longest] + 1) >> 1;
         }
-        t1060 = (int)(v_l116);
-        v_l128 = t1060;
-        t1061 = 0;
-        do {
-            t1062 = (int)(v_l128);
-            t1063 = (int)(*(int*)((char*)(t1062)));
-            t24 = (int)((int)&v_l72);
-            t1064 = (int)(*(int*)((char*)(t24) + t1061));
-            t25 = (int)((int)&v_l72[6]);
-            t1067 = (int)(*(int*)((char*)(t25) + t1061));
-            t1068 = (int)((int)&v_l88);
-            t1069 = (int)((PosseView_s00cc8be0*)(t1063))->Layout((void*)(t1068), (int)(t1067), (int)(t1064), (float)(-1.0f));
-            t1072 = (float)(*(float*)((char*)(t1069)));
-            v_l128 = (int)(v_l128 + (int)4);
-            *(float*)&v_l104[0] = (float)(t1072);
-            t1073 = (float)(*(float*)((char*)(t1069) + 4));
-            (*(float*)&v_l104[1]) = (float)(t1073);
-            t1074 = (float)(*(float*)((char*)(t1069) + 8));
-            (*(float*)&v_l104[2]) = (float)(t1074);
-            t1075 = (float)(*(float*)((char*)(t1069) + 12));
-            v_l92 = (float)(t1075);
-            t1076 = (float)(t1075 - t1073);
-            t31 = (int)((int)&v_l72[12]);
-            *(float*)((char*)(t31) + t1061) = (float)(t1076);
-            t1045 = (float)(t1076 + v_l120);
-            t1061 = (int)(t1061 + (int)4);
-            v_l120 = (float)(t1045);
-        } while (t1061 < (int)24);
-        if (t1045 >= v_l112) {
-            t1077 = (unsigned char)((int)1);
-        } else {
-            t1077 = (unsigned char)((int)0);
+        for (int i = 0; i < 6; i++) {
+            area = ((PosseRef&)mChild[i])->GetLayoutArea(counts[i], perRow[i], -1.0f);
+            heights[i] = area.Height();
+            total += heights[i];
         }
-        v_l124 = (int)(v_l124 + (int)1);
-    } while ((unsigned char)t1077 != (unsigned char)0);
-    t1078 = (float)((float)(90.0f));
-    t1079 = (int)(v_l108);
-    *(float*)&(v_l124) = (float)(t1078);
-    t1080 = 0;
-    do {
-        t1081 = (int)(*(int*)((char*)(t1079)));
-        if (t1081 != (int)0) {
-            ((BoundsView_s00cc8be0*)(t1081))->Bounds((float)((float)0), (float)((*(float*)&v_l124)), 0, 0);
-            t1087 = (int)(*(int*)((char*)(t1079)));
-            t41 = (int)((int)&v_l72[5]);
-            t1089 = (int)(*(int*)((char*)(t41) + t1080));
-            t1077 = (int)((StateView_s00cc8be0*)(t1087))->State((int)(t1089));
-            t44 = (int)((int)&v_l72[17]);
-            t1093 = (float)(*(float*)((char*)(t44) + t1080));
-            t1094 = (float)(t1093 + (*(float*)&v_l124));
-            *(float*)&(v_l124) = (float)(t1094);
+        bTooHigh = total >= available;
+        iteration++;
+    } while (bTooHigh);
+
+    float y = 90.0f;
+    for (int i = 5; i >= 0; i--) {
+        if (((PosseRef&)mChild[i]) != 0) {
+            ((PosseRef&)mChild[i])->SetPosition(0.0f, y, 0, 0);
+            ((PosseRef&)mChild[i])->SetItemsPerRow(perRow[i]);
+            y += heights[i];
         }
-        t1080 = (int)(t1080 - (int)4);
-        t1079 = (int)(t1079 - (int)4);
-    } while (t1080 >= (int)(-20));
-    return (int)((int)(t1077));
+    }
 }
 
 // @ 0x00cc8ed0
