@@ -6072,7 +6072,7 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int key, unsigned int modi
         break;
     }
 
-    SetScrollBarValues();
+    ((WinGrid_s0097_1eb0*)this)->SetScrollBarValues();
     mbRecalculateAllNeeded = true;
     SetFlag(8, true);
 }

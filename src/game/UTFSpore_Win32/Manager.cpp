@@ -1076,8 +1076,8 @@ struct FactorySlot_s008e1700 {
     int   mValue;      // +0x04
 };
 
-extern "C" void __cdecl   Fn7e1b00(FactorySlot_s008e1700* first, FactorySlot_s008e1700* last,
-                                   FactorySlot_s008e1700* dest);                                    // 0x007e1b00
+struct AutoRef;
+AutoRef* FUN_007e1b00(AutoRef* first, AutoRef* last, AutoRef* dst);   // 0x007e1b00, SPEngine/SPAppStateManager.cpp
 
 // ---- EAText / EASTL template instantiations (moved from match/slices/s008884b0 and s008894a0) ----
 // These bodies come from the upstream EAWebKit EAText / EASTL sources that the retail build
@@ -1893,7 +1893,6 @@ struct il2c_gm0_s008de940 { void m(); };
 typedef void (il2c_gm0_s008de940::*il2c_gp0_s008de940)();
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
-extern "C" unsigned char g_01436ab8[];
 // @ 0x008de940
 void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
 {
@@ -1919,7 +1918,7 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
     *(int*)((char*)t1018 + 4) = (int)pDatabase;
     int t1020 = (int)this + 16;
     *(int*)((char*)t1018 + 8) = (int)a;
-    ((EA::Thread::Mutex*)t1020)->Lock(*(unsigned int const*)g_01436ab8);
+    ((EA::Thread::Mutex*)t1020)->Lock(*(unsigned int const*)g_1436ab8);
     int t1026 = (int)this;
     int t1025 = *(int*)this;
     int il2c_f2 = 0;
@@ -2646,14 +2645,13 @@ EA::ResourceMan::Factory* ManagerImpl::FindFactory(uint32 nType, int nFilter)
 }
 
 extern "C" unsigned char g_013cc50c[];
-extern "C" unsigned char g_01436ab8[];
 struct C_009221b0_s008dfba0 { void FUN_009221b0(unsigned int); };
 struct C_00922270_s008dfba0 { void FUN_00922270(); };
 // @ 0x008dfba0
 uint32 ManagerImpl::GetTypeFromTypename(const wchar_t* pName)
 {
     int t1032 = (int)this + 280;
-    ((EA::Thread::Mutex*)((C_009221b0_s008dfba0*)t1032))->Lock(*(unsigned int const*)g_01436ab8);
+    ((EA::Thread::Mutex*)((C_009221b0_s008dfba0*)t1032))->Lock(*(unsigned int const*)g_1436ab8);
     int t1011 = *(int*)((char*)this + 180);
     int t1012 = *(int*)t1011;
     if (t1012 == 0) {
@@ -3909,7 +3907,7 @@ struct FactoryEntryVector {
     __forceinline void erase(FactoryEntry* position)
     {
         if (position + 1 < mpEnd)
-            Fn7e1b00(reinterpret_cast<FactorySlot_s008e1700*>(position + 1), reinterpret_cast<FactorySlot_s008e1700*>(mpEnd), reinterpret_cast<FactorySlot_s008e1700*>(position));
+            FUN_007e1b00(reinterpret_cast<AutoRef*>(position + 1), reinterpret_cast<AutoRef*>(mpEnd), reinterpret_cast<AutoRef*>(position));
         --mpEnd;
         mpEnd->~FactoryEntry();
     }

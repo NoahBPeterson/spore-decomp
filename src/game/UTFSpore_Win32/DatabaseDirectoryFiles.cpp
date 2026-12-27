@@ -61,7 +61,6 @@ extern void* gVtbl140944c;              // 0x0140944c
 extern void* gVtbl14366c8;              // 0x014366c8
 extern void* gVtbl1436678;              // 0x01436678
 extern wchar_t gEmptyString16[];         // 0x01667bac
-extern "C" const wchar_t g_1667bae[];  // 0x01667bae
 extern "C" char vtbl_cILayer[];                // 0x013f1ab0
 extern void* gVtblDatabase0;                  // 0x01408500
 extern void* gVtblDatabase1;                  // 0x014084f0
@@ -322,7 +321,7 @@ struct String16Init : eastl::string16 {
     {
         mpBegin = gEmptyString16;
         mpEnd = gEmptyString16;
-        mpCapacity = const_cast<wchar_t*>(g_1667bae);
+        mpCapacity = gEmptyString16 + 1;
     }
 };
 
@@ -1570,7 +1569,7 @@ struct NewRecordListData : DDFRecordListData {
     {
         mName.mpBegin    = gEmptyString16;
         mName.mpEnd      = gEmptyString16;
-        mName.mpCapacity = const_cast<wchar_t*>(g_1667bae);
+        mName.mpCapacity = gEmptyString16 + 1;
         mFileTime        = nFileTime;
         mRecords         = ListAnchor();
         mRecords.mpNext  = &mRecords;

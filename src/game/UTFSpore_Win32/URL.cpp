@@ -104,6 +104,15 @@ struct BasicString {
         while ((first != last) && !(*first == c)) ++first;
         return first;
     }
+    // From the back; the result is one past the character, or `last` if there is none.
+    static const char* ScanCharBack(const char* first, const char* last, const char c) {
+        while (first > last) {
+            if (*(first - 1) == c)
+                return first;
+            --first;
+        }
+        return last;
+    }
     unsigned int find(char c, unsigned int position = 0) const {
         if (position < size()) {
             const char* const p = ScanChar(mpBegin + position, mpEnd, c);
@@ -147,21 +156,45 @@ template <class T> bool operator==(const basic_string<T, allocator>& lhs, const 
 __forceinline bool operator==(const string& lhs, const char* rhs) { return operator==<char>(*(const string8*)&lhs, rhs); }
 }
 namespace eastl {
-// eastl::search for characters (0x00609d90); the caller below is compiled with its body in view.
-inline __declspec(noinline) const char* search_char(const char* first, const char* last,
-                                                    const char* pBegin, const char* pEnd)
+template <typename I1, typename I2>
+inline I1 find(I1 first, I1 last, const I2& value)
 {
-    const int n = (int)(pEnd - pBegin);
-    if (n == 0)
-        return first;
-    for (; last - first >= n; ++first) {
-        int i = 0;
-        while (i < n && first[i] == pBegin[i])
-            ++i;
-        if (i == n)
-            return first;
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+// eastl::search for characters. CanonicalizePath is compiled with its body and that of rfind in view.
+// @ 0x00609d90
+inline __declspec(noinline) const char* search_char(const char* first1, const char* last1, const char* first2, const char* last2)
+{
+    if (first2 != last2) {
+        const char* temp2 = first2;
+        ++temp2;
+        if (temp2 == last2)
+            return eastl::find(first1, last1, *first2);
+        const char* cur1 = first1;
+        const char* p2;
+        while (first1 != last1) {
+            while (first1 != last1 && !(*first1 == *first2))
+                ++first1;
+            if (first1 != last1) {
+                p2 = temp2;
+                cur1 = first1;
+                if (++cur1 != last1) {
+                    while (*cur1 == *p2) {
+                        if (++p2 == last2)
+                            return first1;
+                        if (++cur1 == last1)
+                            return last1;
+                    }
+                    ++first1;
+                    continue;
+                }
+            }
+            return last1;
+        }
     }
-    return last;
+    return first1;
 }
 }
 inline unsigned int BasicString::findInline(const char* p, unsigned int pos, unsigned int n) const
@@ -173,14 +206,16 @@ inline unsigned int BasicString::findInline(const char* p, unsigned int pos, uns
     }
     return 0xffffffffu;
 }
+
+// @ 0x00609f40
 inline __declspec(noinline) unsigned int BasicString::rfind(char c, unsigned int pos) const
 {
-    if (size() != 0) {
-        const char* p = mpBegin + MinAlt(size() - 1, pos) + 1;
-        for (; p > mpBegin; --p) {
-            if (p[-1] == c)
-                return (unsigned int)(p - 1 - mpBegin);
-        }
+    const unsigned int nLength = size();
+    if (nLength) {
+        const char* const pEnd = mpBegin + MinAlt(nLength - 1, pos) + 1;
+        const char* const pResult = ScanCharBack(pEnd, mpBegin, c);
+        if (pResult != mpBegin)
+            return (unsigned int)((pResult - 1) - mpBegin);
     }
     return 0xffffffffu;
 }

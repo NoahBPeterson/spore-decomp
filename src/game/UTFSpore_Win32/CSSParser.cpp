@@ -2613,7 +2613,11 @@ namespace s008f55f0 {
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 
-extern const char gPseudoClassTable[];  // 0x0154d328
+struct ColorName5 {
+    const wchar_t* mpName;
+    unsigned mColor;                    // ARGB
+};
+extern const ColorName5 gColorNames[144];  // 0x0154d328, aliceblue to yellowgreen
 extern const char gFontWeightTable[];
 extern const char gFontSizeTable[];
 extern const float kf255;               // 0x013f2100
@@ -2797,7 +2801,7 @@ public:
     __forceinline void Error(unsigned int code) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(code)); }
     __forceinline void SkipRestOfRule() { SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipBlock(); }
     bool MatchSymbol(const void* pTable, int* pValue);           // 0x008f5200
-    char MatchSymbolPseudo(const void* pTable, unsigned* pValue); // 0x008f51a0
+    char MatchSymbolColor(const ColorName5* pTable, unsigned* pValue); // 0x008f51a0, finds the token in a table of 144 names
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
     bool MatchSymbolFontSize(const void* pTable, float* pValue);
     __forceinline bool MatchLength(Length5* pLength) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchLength(SameLayout<EA::XHTML::Style::Length>(pLength)); }
@@ -2903,7 +2907,7 @@ bool Parser55::MatchColor(unsigned* pColor)
         Error(0x23b0003);
         return false;
     }
-    return MatchSymbolPseudo(gPseudoClassTable, pColor);
+    return MatchSymbolColor(gColorNames, pColor);
 }
 
 // @ 0x008f5f70
