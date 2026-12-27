@@ -1120,6 +1120,11 @@ extern "C" double __cdecl fabs(double);
 #define P4(n) virtual void p##n##a(); virtual void p##n##b(); virtual void p##n##c(); virtual void p##n##d();
 struct V3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
+// A by-value copy of a V3: Ctrl_s00c6_7560__g7::Attach (0x00c67730) reads its target's position through one.
+struct V3c {
+    float x, y, z;
+    V3c(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+};
 static inline float fabsf_(float v) { return (float)fabs((double)v); }
 struct AppObj_s00c6_7560 {
     P4(0) P4(1) P4(2) P4(3) P4(4)
