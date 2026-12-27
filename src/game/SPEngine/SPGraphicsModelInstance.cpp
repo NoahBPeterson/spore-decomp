@@ -539,7 +539,11 @@ struct cAnimGroupVector {
         if (mpEnd < mpCap) {
             SP::cModelInstance::cAnimGroupInfo* p = mpEnd;
             mpEnd = p + 1;
-            if (p) *p = v;
+            if (p) {
+                SP::cModelInstance::cAnimGroupInfo value = v;
+                _ReadWriteBarrier();
+                *p = value;
+            }
         } else {
             Grow(mpEnd, v);
         }
@@ -1602,11 +1606,7 @@ struct cModelSet {
     int mPad0c;
     int mBase;
     int mCount;
-    bool SampleA(float* out, int a, int b, int c, int d);    // 0x0073bf20
-    bool Sample4(int*   out, int a, int b, int c, int d);    // 0x0073c040
-    bool Sample2(int*   out, int a, int b, int c, int d);    // 0x0073c170
-    bool Sample3(int*   out, int a, int b, int c, int d);    // 0x0073c290
-    bool SampleU(uint32_t* out, int a, int b, int c, int d); // 0x0073bdf0
+    template <class T> bool Sample(T* out, int a, int b, int c, int d);
 };
 
 struct cDeformQuery {
@@ -2322,77 +2322,14 @@ void cModelAnimData::Notify(cNotifyOther* other)
 }
 }  // namespace SP
 
+// The keyed lookup of one channel element, instantiated for the five element types.
+// @ 0x0073bdf0
 // @ 0x0073bf20
-bool cModelSet::SampleA(float* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            *out = *(float*)((char*)v->mpData + v->mStride * b);
-            return true;
-        }
-    }
-    return false;
-}
-
-// @ 0x0073c040
-bool cModelSet::Sample4(int* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            memcpy(out, (char*)v->mpData + v->mStride * b, 4 * sizeof(*out));
-            return true;
-        }
-    }
-    return false;
-}
-
 // @ 0x0073c170
-bool cModelSet::Sample2(int* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            memcpy(out, (char*)v->mpData + v->mStride * b, 2 * sizeof(*out));
-            return true;
-        }
-    }
-    return false;
-}
-
 // @ 0x0073c290
-bool cModelSet::Sample3(int* out, int a, int b, int c, int d)
+// @ 0x0073c040
+template <class T>
+bool cModelSet::Sample(T* out, int a, int b, int c, int d)
 {
     if (b < 0 || b >= mCount)
         return false;
@@ -2407,7 +2344,7 @@ bool cModelSet::Sample3(int* out, int a, int b, int c, int d)
             b = rec->mHead.Remap(b);
             if (!rec->mFrames.empty())
                 b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            memcpy(out, (char*)v->mpData + v->mStride * b, 3 * sizeof(*out));
+            *out = *(T*)((char*)v->mpData + v->mStride * b);
             return true;
         }
     }
@@ -2474,78 +2411,67 @@ cRefPair* ReleasePairs(cRefPair* first, cRefPair* last, cRefPair* dst)
 // @ 0x0073c4b0
 bool SkinCollect(cModelSet* self, int b, uint32_t* outKeys, float* outVals)
 {
-    outKeys[0] = 0;
-    outKeys[1] = 0;
-    outKeys[2] = 0;
-    outKeys[3] = 0;
-    outVals[0] = 0.0f;
-    outVals[1] = 0.0f;
-    outVals[2] = 0.0f;
-    outVals[3] = 0.0f;
+    memset(outKeys, 0, 4 * sizeof(outKeys[0]));
+    memset(outVals, 0, 4 * sizeof(outVals[0]));
 
-    float scale = 1.0f;
     union {
-        uint32_t u32[2];
-        int16_t s16[4];
-        uint8_t u8[8];
-    } raw;
-    union {
-        float f[4];
-        int i[4];
-    } samples;
-    samples.f[0] = 0.0f;
-    samples.f[1] = 0.0f;
-    samples.f[2] = 0.0f;
-    samples.f[3] = 0.0f;
+        float floats[4];
+        int16_t shorts[4];
+    } wide;
+    {
+        float scale = 1.0f;
+        uint8_t color[4];
+        if (self->Sample((uint32_t*)color, 10, b, 10, -1)) {
+            scale = 0.003921569f;
+            outVals[0] = color[0];
+            outVals[1] = color[1];
+            outVals[2] = color[2];
+            outVals[3] = color[3];
+        } else if (self->Sample((float*)&wide, 1, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+        } else if (self->Sample((rw::math::fpu::Vector2Template<float, 0>*)&wide, 2, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+            outVals[1] = wide.floats[1];
+        } else if (self->Sample((rw::math::fpu::Vector3Template<float, 0>*)&wide, 3, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+            outVals[1] = wide.floats[1];
+            outVals[2] = wide.floats[2];
+        } else if (self->Sample((rw::math::fpu::Vector4Template<float, 0>*)&wide, 4, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+            outVals[1] = wide.floats[1];
+            outVals[2] = wide.floats[2];
+            outVals[3] = wide.floats[3];
+        } else {
+            outVals[0] = 1.0f;
+        }
 
-    if (self->SampleU(&raw.u32[0], 10, b, 10, -1)) {
-        scale = 0.003921569f;
-        outVals[0] = raw.u8[0];
-        outVals[1] = raw.u8[1];
-        outVals[2] = raw.u8[2];
-        outVals[3] = raw.u8[3];
-    } else if (self->SampleA(&samples.f[0], 1, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-    } else if (self->Sample2(samples.i, 2, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-        outVals[1] = samples.f[1];
-    } else if (self->Sample3(samples.i, 3, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-        outVals[1] = samples.f[1];
-        outVals[2] = samples.f[2];
-    } else if (self->Sample4(samples.i, 4, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-        outVals[1] = samples.f[1];
-        outVals[2] = samples.f[2];
-        outVals[3] = samples.f[0];
-    } else {
-        outVals[0] = 1.0f;
+        for (int i = 0; i < 4; ++i)
+            outVals[i] *= scale;
+    }
+
+    {
+        int16_t k2[2];
+        uint8_t k1[4];
+        if (self->Sample((uint32_t*)k2, 8, b, 9, -1)) {
+            outKeys[0] = k2[0];
+            outKeys[1] = k2[1];
+        } else if (self->Sample((rw::math::fpu::Vector2Template<float, 0>*)&wide, 9, b, 9, -1)) {
+            outKeys[0] = wide.shorts[0];
+            outKeys[1] = wide.shorts[1];
+            outKeys[2] = wide.shorts[2];
+            outKeys[3] = wide.shorts[3];
+        } else if (self->Sample((uint32_t*)k1, 7, b, 9, -1)) {
+            outKeys[0] = k1[0];
+            outKeys[1] = k1[1];
+            outKeys[2] = k1[2];
+            outKeys[3] = k1[3];
+        } else {
+            return false;
+        }
     }
 
     for (int i = 0; i < 4; ++i)
-        outVals[i] *= scale;
-
-    if (self->SampleU(&raw.u32[0], 8, b, 9, -1)) {
-        outKeys[0] = raw.s16[0];
-        outKeys[1] = raw.s16[1];
-        outKeys[2] = 0;
-        outKeys[3] = 0;
-    } else if (self->Sample2((int*)raw.u32, 9, b, 9, -1)) {
-        outKeys[0] = raw.s16[0];
-        outKeys[1] = raw.s16[1];
-        outKeys[2] = raw.s16[2];
-        outKeys[3] = raw.s16[3];
-    } else if (self->SampleU(&raw.u32[0], 7, b, 9, -1)) {
-        outKeys[0] = raw.u8[0];
-        outKeys[1] = raw.u8[1];
-        outKeys[2] = raw.u8[2];
-        outKeys[3] = raw.u8[3];
-    } else {
-        return false;
-    }
-
-    for (int i = 0; i < 4; ++i)
-        outKeys[i] = static_cast<int>(outKeys[i]) / 3;
+        outKeys[i] = (int)outKeys[i] / 3;
     return true;
 }
 
@@ -4901,29 +4827,6 @@ void BuildBoneMatrices_s73bb40(SP::cModelAnimData* self, void* statev)
     FUN_00777ae0(0x207, (void*)v, 0);
     if (self->mNumExternalBones != 0)
         memcpy(gBoneMatrices_s73bb40, self->mExternalBoneTable, self->mNumExternalBones * sizeof(cBoneMatrix_s73bb40));
-}
-
-// @ 0x0073bdf0 — raw dword sample: same keyed lookup as SampleA but writes the masked dword.
-bool cModelSet::SampleU(uint32_t* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            *out = *(uint32_t*)((char*)v->mpData + v->mStride * b);
-            return true;
-        }
-    }
-    return false;
 }
 
 // SP::cModelInstance::AddAnimationsFromArena.

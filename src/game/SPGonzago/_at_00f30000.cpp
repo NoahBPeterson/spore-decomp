@@ -8526,9 +8526,12 @@ struct XObjA { void FUN_00c3aa40(void* position, void* orientation); };
 struct XObjB { __forceinline XObjB* FUN_00c04590() { return (XObjB*)((::COps_s00c0_4590*)this)->FUN_00c04590(); } };
 struct cHerd_s00f3cf10 { void SetPosition(void* pos); };
 struct XObjC { void FUN_00b48770(void* h, void* q); };
+// The save request (0x30 bytes): the message part starts at +8.
 struct Obj30 {
     Obj30();   // 0x009986e0
-    virtual void AddRef(); virtual void Release(); int pad[10];
+    virtual void AddRef(); virtual void Release();
+    int* mTexture;            // +0x04
+    int pad08[10];
 };
 struct cPlanet {
     void* GetName();   // 0x00c707e0
@@ -8594,6 +8597,34 @@ struct ImageSource {
 };
 struct ResListNode { ResListNode* next; ResListNode* prev; void* data; };
 struct ImgRes { int* ptr; unsigned flags; };
+
+// The texture of an image resource; loads it first if it is not there yet.
+static __forceinline int* GetTexture(ImgRes* img)
+{
+    if (!(img->flags & 1)) {
+        void* m = (int*)::SP::TextureManager();
+        VFN(m, 0x34, void, (void*, void*))(m, img);
+    }
+    return img->ptr;
+}
+
+struct ResNodeBase { ResNodeBase* mpNext; ResNodeBase* mpPrev; };
+struct ResNode : ResNodeBase { void* mValue; };
+// The list of resources that belong to a key.
+struct ResList {
+    ResNodeBase mNode;
+    int mAllocator;
+    __forceinline ResList() : mNode() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+    __forceinline void DoClear()
+    {
+        ResNode* p = (ResNode*)mNode.mpNext;
+        while (p != &mNode) {
+            ResNode* const pTemp = p;
+            p = (ResNode*)p->mpNext;
+            ::operator delete[](pTemp);
+        }
+    }
+};
 
 // An image's atomic use count, at +8.
 struct ImageRef {
@@ -8781,53 +8812,34 @@ void cSec3::FUN_00f3d210() {
 // @ 0x00f3d260  (resource key -> UI image resource registration)
 void FUN_00f3d260(void* imgv, ResKey* key) {
     ImgRes* img = (ImgRes*)imgv;
-    int* res;
-    if (img) {
-        if (!(img->flags & 1)) {
-            void* m = (int*)::SP::TextureManager();
-            VFN(m, 0x34, void, (void*, void*))(m, img);
-        }
-        res = img->ptr;
-    } else {
-        res = 0;
-    }
-    if (!res) return;
+    int* const texture = img ? GetTexture(img) : 0;
+    if (!texture) return;
     Obj30* o = new("Simulator", 0, 0, 0, 0) Obj30();   // ctor 0x9986e0
-    int* base = 0;
-    void* sub = 0;
-    if (o) {
-        VFN(o, 0, void, (void*))(o);
-        sub = (char*)o + 8;
-    }
-    ResListNode head;
-    head.next = &head; head.prev = &head;
+    if (o) o->AddRef();
+    void* sub = o ? (char*)o + 8 : 0;
+    ResList list;
     void* mgr = ResourceManager();
-    VFN(mgr, 0x4c, void, (void*, ResListNode*, int))(mgr, &head, key->b);
+    VFN(mgr, 0x4c, void, (void*, ResList*, int))(mgr, &list, key->b);
     void* found = 0;
-    for (ResListNode* n = head.next; n != &head; n = n->next) {
-        void* d = n->data;
-        if (VFN(d, 0x18, int, (void*))(d) == (int)0xef7d16e1) {
-            found = d;
+    for (ResNode* n = (ResNode*)list.mNode.mpNext; n != &list.mNode; n = (ResNode*)n->mpNext) {
+        if (VFN(n->mValue, 0x18, int, (void*))(n->mValue) == (int)0xef7d16e1) {
+            found = n->mValue;
             break;
         }
     }
-    I(o, 4) = (int)res;
-    VFN(o, 0, void, (void*))(o);
+    o->mTexture = texture;
+    o->AddRef();
     I(sub, 8) = key->a;
     I(sub, 0xc) = key->b;
     I(sub, 0x10) = key->c;
     mgr = ResourceManager();
     VFN(mgr, 0x20, void, (void*, void*, int, void*, void*, int))(mgr, sub, 0, SP_GetSaveArea(0x86ca01c9), found, 0);
-    I(o, 4) = 0;
-    VFN(o, 0, void, (void*))(o);
-    VFN(o, 4, void, (void*))(o);
-    VFN(o, 4, void, (void*))(o);
-    for (ResListNode* n = head.next; n != &head; ) {
-        ResListNode* nx = n->next;
-        ::operator delete[](n);
-        n = nx;
-    }
-    VFN(o, 4, void, (void*))(o);
+    o->mTexture = 0;
+    o->AddRef();
+    o->Release();
+    o->Release();
+    list.DoClear();
+    o->Release();
 }
 
 // @ 0x00f3d3e0

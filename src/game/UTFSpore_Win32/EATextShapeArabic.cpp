@@ -814,27 +814,38 @@ CInlineBuffer* DestroyInlineBuffers(CInlineBuffer* pFirst, CInlineBuffer* pLast,
 }
 }  // namespace SP
 
+template <>
+inline uint16_t* eastl::vector<uint16_t, EA::Allocator::EASTLCoreAllocator>::erase(uint16_t* first, uint16_t* last)
+{
+  uint16_t* destroyBegin = UninitializedCopyTrivial(last, mpEnd, first);
+  for (; destroyBegin != mpEnd; ++destroyBegin)
+    ;
+  mpEnd -= (last - first);
+  return first;
+}
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);   // 0x00d018d0, erase for 8-byte elements
+template <>
+inline EA::Text::GlyphInfo* eastl::vector<EA::Text::GlyphInfo, EA::Allocator::EASTLCoreAllocator>::erase(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last)
+{
+  return ((EA::Text::GlyphInfo* (__thiscall*)(void*, EA::Text::GlyphInfo*, EA::Text::GlyphInfo*))Fd018d0)(this, first, last);
+}
+
 // @ 0x008a1b70
 namespace EA { namespace Text {
 void SubstituteGlyphs2(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition, uint32_t nCount, uint16_t glyph)
 {
-  uint16_t* const pCodes = pLineLayout->mpCodes;
-  uint16_t* const pSrc = pCodes + nPosition + nCount;
-  uint16_t* const pDst = pCodes + nPosition + 1;
+  LineLayout& lineLayout = *(LineLayout*)pLineLayout;
 
-  memcpy(pDst, pSrc, (uint32_t)(pLineLayout->mpCodesEnd - pSrc) * sizeof(uint16_t));
-  pLineLayout->mpCodesEnd = pDst + (pLineLayout->mpCodesEnd - pSrc);
+  lineLayout.mGlyphArray.erase(lineLayout.mGlyphArray.begin() + nPosition + 1,
+                               lineLayout.mGlyphArray.begin() + nPosition + nCount);
+  lineLayout.mGlyphInfoArray.erase(lineLayout.mGlyphInfoArray.begin() + nPosition + 1,
+                                   lineLayout.mGlyphInfoArray.begin() + nPosition + nCount);
 
-  EraseShapedGlyphs(pLineLayout, pLineLayout->mShapedGlyphs.mpBegin + nPosition + 1,
-                    pLineLayout->mShapedGlyphs.mpBegin + nPosition + nCount);
-
-  pCodes[nPosition] = glyph;
-
-  SP::CVectorEntry* const pAttributes = pLineLayout->mShapedGlyphs.mpBegin + nPosition;
-  pAttributes->mFlags = (pAttributes->mFlags & 0xfffff9ff) | 0x100;
-  pAttributes->mFlags &= 0xffffff1f;
-  pAttributes->mFlags ^= (nCount << 12 ^ pAttributes->mFlags) & 0x3000;
-  pAttributes->mFlags |= 0x800;
+  lineLayout.mGlyphArray[nPosition] = glyph;
+  lineLayout.mGlyphInfoArray[nPosition].mClusterSize = 1;
+  lineLayout.mGlyphInfoArray[nPosition].mClusterPosition = 0;
+  lineLayout.mGlyphInfoArray[nPosition].mCharCount = nCount;
+  lineLayout.mGlyphInfoArray[nPosition].mClusterBreakable = 1;
 }
 }}  // namespace EA::Text
 

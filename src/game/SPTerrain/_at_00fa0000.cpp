@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cTerrainSphereDecal.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -329,11 +330,29 @@ public:
 }
 }
 using rw::graphics::CompiledState;
+struct RibbonPoint
+{
+    float x;
+    float y;
+    RibbonPoint() {}
+    RibbonPoint& operator=(const RibbonPoint& o) { x = o.x; y = o.y; return *this; }
+};
+inline RibbonPoint operator*(const RibbonPoint& v, float s) { RibbonPoint r; r.x = v.x * s; r.y = v.y * s; return r; }
+inline RibbonPoint operator+(const RibbonPoint& a, const RibbonPoint& b) { RibbonPoint r; r.x = a.x + b.x; r.y = a.y + b.y; return r; }
 struct cRibbonFaceVertex           // 0x14
 {
-    Vector2 mPos;               // +0x00
-    Vector2 mTC;                // +0x08
+    RibbonPoint mPos;              // +0x00
+    RibbonPoint mTC;               // +0x08
     float      mAlpha;             // +0x10
+
+    cRibbonFaceVertex() {}
+    // the vertex between a (t = 0) and b (t = 1)
+    cRibbonFaceVertex(const cRibbonFaceVertex& a, const cRibbonFaceVertex& b, float t)
+    {
+        mPos = b.mPos * t + a.mPos * (1.0f - t);
+        mTC = b.mTC * t + a.mTC * (1.0f - t);
+        mAlpha = b.mAlpha * t + a.mAlpha * (1.0f - t);
+    }
 };
 namespace SP {
 struct cRibbonFacePoly
@@ -642,53 +661,54 @@ void SP::cTerrainSphereQuad_s00fa_a5c0::MarkVerticesDirty(int face, const float*
     mDirtyVertices = true;
 }
 
+inline unsigned short PackShort(float f) { return (unsigned short)Max(0, SseRoundToInt(f) + 0x8000); }
+inline unsigned char StrideOf(const rw::graphics::VertexDescriptor_s00fa_e800* desc) { return desc->m_stride; }
+// a count of 0 locks the whole buffer
+inline unsigned char* LockVertices(VertexBufferRaw* buffer, unsigned int flags, unsigned int startVertex, unsigned int numVertices)
+{
+    if (numVertices == 0)
+        numVertices = buffer->m_numVertices;
+    return (unsigned char*)buffer->FUN_011f3620(flags, (buffer->m_base + startVertex) * StrideOf(buffer->m_desc),
+                                                numVertices * StrideOf(buffer->m_desc));
+}
+
 // @ 0x00faf220
 bool SP::cTerrainSphereQuad_s00fa_a5c0::BuildAtmosphereVertices()
 {
     VertexBufferRaw* vb = *mAtmoVertexBuffer;
-    unsigned char stride = vb->m_desc->m_stride;
-
-    unsigned int* data = (unsigned int*)vb->D3D9Lock(
-        10, (unsigned int)stride * vb->m_base,
-        (unsigned int)stride * vb->m_numVertices);
-    if (!data)
+    void* locked = LockVertices(vb, 10, 0, 0);
+    if (!locked)
         return false;
 
     int n = mChunkRes + 3;
-    unsigned char step2 = vb->m_desc->m_stride;
+    unsigned int* data = (unsigned int*)locked;
+    unsigned int stride = StrideOf(vb->m_desc);
 
     mSphere->GetMapSet();
     mSphere->GetMapSet();
     mSphere->GetInfo();
 
     float step = 1.0f / (float)mChunkRes;
-    float negStep = -step;
-    float v = negStep;
+    float start = -step;
+    float v = start;
+    for (int j = 0; j < n; j++) {
+        float u = start;
+        for (int i = 0; i < n; i++) {
+            cCubeMapCoord_s00fa_e800 coord;
+            coord.mU = mAtmoStep * u + mAtmoU0;
+            coord.mV = mAtmoStep * v + mAtmoV0;
+            coord.mFace = mFace;
+            if (coord.mU < 0.0f || coord.mV < 0.0f || coord.mU > 1.0f || coord.mV > 1.0f)
+                MapCubeFaceUV(&coord.mFace, &coord.mU, &coord.mV, 0, 0, 0);
 
-    if (n > 0) {
-        do {
-            float u = negStep;
-            int cols = n;
-            do {
-                cCubeMapCoord_s00fa_e800 coord;
-                coord.mU = mAtmoStep * u + mAtmoU0;
-                coord.mV = mAtmoStep * v + mAtmoV0;
-                coord.mFace = mFace;
-                if (coord.mU < 0.0f || coord.mV < 0.0f ||
-                    coord.mU > 1.0f || coord.mV > 1.0f) {
-                    MapCubeFaceUV(&coord.mFace, &coord.mU, &coord.mV, 0, 0, 0);
-                }
-
-                // both halves of the packed atmosphere vertex carry the same
-                // biased fixed-point cube map coordinate
-                unsigned short packed = (unsigned short)((int)coord.mU + 0x8000);
-                *data = ((unsigned int)packed << 16) | (unsigned int)packed;
-
-                data = (unsigned int*)((char*)data + step2);
-                u += step;
-            } while (--cols);
-            v += step;
-        } while (--n);
+            // the second packed value is computed and not used
+            unsigned short packed = PackShort(0.0f);
+            unsigned short unused = PackShort(0.0f);
+            *data = ((unsigned int)packed << 16) | packed;
+            data = (unsigned int*)((char*)data + stride);
+            u += step;
+        }
+        v += step;
     }
 
     (*mAtmoVertexBuffer)->Unlock();
@@ -923,30 +943,14 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
 // @ 0x00fafb50
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly, const Vector2& facePos)
 {
-    float f13 = (facePos.x - poly.mPatch[0].mPos.x) /
-                (poly.mPatch[1].mPos.x - poly.mPatch[0].mPos.x);
-    float f17 = 1.0f - f13;
-    float f19 = poly.mPatch[1].mPos.y * f13 + poly.mPatch[0].mPos.y * f17;
+    const cRibbonFaceVertex& v0 = poly.mPatch[0];
+    const cRibbonFaceVertex& v1 = poly.mPatch[1];
+    const cRibbonFaceVertex& v2 = poly.mPatch[2];
+    const cRibbonFaceVertex& v3 = poly.mPatch[3];
 
-    float f15 = (facePos.x - poly.mPatch[2].mPos.x) /
-                (poly.mPatch[3].mPos.x - poly.mPatch[2].mPos.x);
-    float f18 = 1.0f - f15;
-    float f16 = poly.mPatch[3].mPos.y * f15 + poly.mPatch[2].mPos.y * f18;
-
-    float f14 = (facePos.y - f19) / (f16 - f19);
-    float f20 = 1.0f - f14;
-
-    cRibbonFaceVertex v;
-    v.mPos.x = (poly.mPatch[3].mPos.x * f15 + poly.mPatch[2].mPos.x * f18) * f14 +
-               f20 * (poly.mPatch[1].mPos.x * f13 + poly.mPatch[0].mPos.x * f17);
-    v.mPos.y = f16 * f14 + f20 * f19;
-    v.mTC.x = (poly.mPatch[3].mTC.x * f15 + poly.mPatch[2].mTC.x * f18) * f14 +
-              f20 * (poly.mPatch[1].mTC.x * f13 + poly.mPatch[0].mTC.x * f17);
-    v.mTC.y = (poly.mPatch[3].mTC.y * f15 + poly.mPatch[2].mTC.y * f18) * f14 +
-              (poly.mPatch[1].mTC.y * f13 + poly.mPatch[0].mTC.y * f17) * f20;
-    v.mAlpha = (poly.mPatch[2].mAlpha * f18 + poly.mPatch[3].mAlpha * f15) * f14 +
-               f20 * (poly.mPatch[0].mAlpha * f17 + poly.mPatch[1].mAlpha * f13);
-    return v;
+    cRibbonFaceVertex low(v0, v1, (facePos.x - poly.mPatch[0].mPos.x) / (v1.mPos.x - poly.mPatch[0].mPos.x));
+    cRibbonFaceVertex high(v2, v3, (facePos.x - poly.mPatch[2].mPos.x) / (v3.mPos.x - poly.mPatch[2].mPos.x));
+    return cRibbonFaceVertex(low, high, (facePos.y - low.mPos.y) / (high.mPos.y - low.mPos.y));
 }
 
 // @ 0x00fafda0
