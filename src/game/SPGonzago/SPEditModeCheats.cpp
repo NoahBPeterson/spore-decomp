@@ -109,6 +109,7 @@ struct cArguments {
     uint8_t mPad00[0x40];                                   // +0x00 .. +0x3f
 
     void  Done();                                           // 0x00837fa0
+    ~cArguments();                                          // 0x00837fa0
     void  SplitIntoArguments(const wchar_t* pText);         // 0x008383c0
 };
 struct cMetaCommandBase {
@@ -504,18 +505,28 @@ void* cCommandGameplayMarker::Init()
     return this;
 }
 
+struct il2c_vc0_s00d14f00 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_014799b0[];
+struct C_0083c7c0_s00d14f00 { void FUN_0083c7c0(); };
 // @ 0x00d14f00
 void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
 {
-    mpVTable = (void*)0x014799b0;
-    if (cNoun* pMarker = mpGameplayMarker)
-        pMarker->v004();
-    mArguments.Done();
-    mArgSpec.Done();
-    ((cMetaCommandBase*)this)->Done();
-    if (nFlags & 1)
-        operator delete[](this);
-    return this;
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_014799b0;
+    int* lq1 = (int*)((char*)t1002 + 328);
+    int t1003 = *lq1;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00d14f00*)t1003)->s1();
+    }
+    ((cArguments*)(t1002 + 216))->~cArguments();
+    ((ArgSpecDtor*)(t1002 + 16))->FUN_00405050();
+    ((C_0083c7c0_s00d14f00*)t1002)->FUN_0083c7c0();
+    if ((unsigned char)((unsigned char)nFlags & 1) != 0) {
+        operator delete[]((void *)t1002);
+    }
+    return (void*)t1002;
 }
 
 // @ 0x00d14f70

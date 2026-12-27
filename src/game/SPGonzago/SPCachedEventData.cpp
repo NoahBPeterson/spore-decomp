@@ -316,69 +316,94 @@ void cCachedEventData::RebuildAllyColonyPlanetCache()
         ((SP::cEmpire_s00c3_3ab0*)e)->CollectColonizable_344f0((EVec*)v, 0);
     }
 }
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fr0_s00fe6e40 {
+    int v_l16;
+    int v_l12;
+    int v_l8[2];
+};
+struct il2c_vc0_s00fe6e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_016da84c[];
+extern "C" unsigned char g_016da858[];
+extern "C" unsigned char g_016dc798[];
+struct C_00a17a70_s00fe6e40 { void FUN_00a17a70(unsigned int, unsigned int, unsigned int); };
+struct C_00b962d0_s00fe6e40 { void FUN_00b962d0(unsigned int); };
 // @ 0x00fe6e40
 void cCachedEventData::RebuildPlayerColonyPlanetCache()
 {
-    void* empire = SP::GetPlayerEmpire();
-    if (empire == 0)
-        return;
-
-    Vec* v = &mColonizedPlanetList;
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    ((SP::cEmpire_s00c3_3ab0*)empire)->CollectColonizable_344f0((EVec*)v, 0);
-
-    Rbtree* s = &mLocalEmpires;
-    ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mRoot);
-    s->mNode  = &s->mNode;
-    s->mNode2 = &s->mNode;
-    s->mRoot  = 0;
-    s->mSizeByte = 0;
-    s->mField14 = 0;
-
-    SP::StarManager();
-    void* u = *(void**)((*(uint32_t*)&gSimUniverse) + 0x10);
-    if (u != 0) {
-        void* val = 0;
-        ((bool(__thiscall*)(void*, void*, uint32_t))VF(u, 0x24))(u, &val, g_3f10658);
-    }
-
-    mLoyaltyBoostedPlanetCount = 0;
-    mBioProtectedPlanetCount = 0;
-
-    // walk the colonized planets and count loyalty-boosted / bio-protected ones
-    {
-        void** begin = *(void***)((char*)v + 0x00);
-        int count = (int)((*(void***)((char*)v + 4) - begin));
-        if (count > 0) {
-            for (int i = 0; i < count; ++i) {
-                void* planet = begin[i];
-                void* p = *(void**)((char*)planet + 0x134);
-                int n = (int)(*(uint32_t*)((char*)planet + 0x138) - *(uint32_t*)((char*)planet + 0x134));
-                int cnt2 = n / 0x2c;
-                for (int j = 0; j < cnt2; ++j) {
-                    uint32_t vv = *(uint32_t*)((char*)p + j * 0x2c);
-                    if (vv == gLoyaltyBoostEntryType)
-                        mLoyaltyBoostedPlanetCount += 1;
-                    else if (vv == gBioProtectionEntryType)
-                        mBioProtectedPlanetCount += 1;
+    il2c_fr0_s00fe6e40 fr0;
+    int t1005 = (int)SP::GetPlayerEmpire();
+    if (t1005 != 0) {
+        int t1013 = (int)this + 44;
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)t1013)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)*(int*)t1013, (EA::AutoRefCount<EA::Trace::ILogReporter>*)*(int*)((char*)this + 48));
+        ((SP::cEmpire_s00c3_3ab0*)t1005)->CollectColonizable_344f0((EVec *)t1013, (void *)0);
+        int t1023 = (int)this + 172;
+        ((WorldMapStorage*)t1023)->DoNukeSubtree((eastl::rbtree_node_base*)*(int*)((char*)t1023 + 12));
+        int t1028 = t1023 + 4;
+        *(int*)t1028 = t1028;
+        *(int*)((char*)t1023 + 8) = t1028;
+        *(int*)((char*)t1023 + 12) = 0;
+        *(unsigned char*)((char*)t1023 + 16) = 0;
+        *(int*)((char*)t1023 + 20) = 0;
+        SP::StarManager();
+        int t1033 = *(int*)((char*)(*(int*)g_016dc798) + 16);
+        if (t1033 != 0) {
+            ((il2c_vc0_s00fe6e40*)t1033)->s9(66127448, ((int)&fr0.v_l12));
+        }
+        mLoyaltyBoostedPlanetCount = 0;
+        mBioProtectedPlanetCount = 0;
+        int t1042 = (*(int*)((char*)t1013 + 4) - *(int*)t1013) >> 2;
+        if (t1042 > 0) {
+            fr0.v_l16 = *(volatile int*)t1013;
+            fr0.v_l12 = t1042;
+            do {
+                int t1046 = *(int*)fr0.v_l16;
+                int t1055 = (*(int*)((char*)t1046 + 312) - *(int*)((char*)t1046 + 308)) / 44;
+                if (t1055 > 0) {
+                    int t1056 = 0;
+                    do {
+                        int t1058 = *(int*)((char*)t1056 + *(int*)((char*)t1046 + 308));
+                        if (t1058 == (int)(*(int*)g_016da84c)) {
+                            mLoyaltyBoostedPlanetCount += 1;
+                        } else if (t1058 == (int)(*(int*)g_016da858)) {
+                            mBioProtectedPlanetCount += 1;
+                        }
+                        t1056 = t1056 + 44;
+                        t1055 = t1055 - 1;
+                    } while (t1055 != 0);
                 }
-            }
+                fr0.v_l16 = (int)(fr0.v_l16 + 4);
+                fr0.v_l12 = (int)(fr0.v_l12 - 1);
+            } while (fr0.v_l12 != 0);
         }
-    }
-
-    // rebuild the nearby-star / player set tail
-    {
-        Vec* nv = &mNearbyEmpireStars;
-        for (char* it = (char*)nv->mBegin; it != (char*)nv->mEnd; it += 4) {
-            void* id = ((SP::cGameNounManager*)*(void**)it)->GetAvatar();
-            ((Rec1021230*)s)->f_00a17a70(&id, &id, 0);
+        int t1059 = *(int*)((char*)this + 104);
+        if (t1059 != *(int*)((char*)this + 108)) {
+            do {
+                int t1061 = (int)((SP::cGameNounManager*)*(int*)t1059)->GetAvatar();
+                *(unsigned char*)&(fr0.v_l12) = 0;
+                fr0.v_l16 = t1061;
+                ((C_00a17a70_s00fe6e40*)t1023)->FUN_00a17a70((unsigned int)((int)&fr0.v_l8), (unsigned int)((int)&fr0.v_l16), (unsigned int)fr0.v_l12);
+                t1059 = t1059 + 4;
+            } while (t1059 != *(int*)((char*)this + 108));
         }
-    }
-    {
-        Rbtree* act = &mActiveEmpires;
-        ((Rec1021230*)act)->f_00b962d0(s);
-        ((Rec1021230*)act)->f_00b962d0(s);
+        int t1071 = (int)this + 200;
+        ((C_00b962d0_s00fe6e40*)t1071)->FUN_00b962d0(t1023);
+        int t1076 = (int)((int)this + 148); int& ax1 = t1076;
+        int t1077 = *(int*)((char*)this + 152);
+        _ReadWriteBarrier();
+        RbIter first = { (void*)t1077 };
+        RbIter last = { (void*)ax1 };
+        ((cCachedEventData*)t1071)->InsertRange(first, last);
     }
 }
 

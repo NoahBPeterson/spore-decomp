@@ -239,6 +239,12 @@ Node_6ae210::~Node_6ae210()
         mpJob->Release();
 }
 
+// The same code as 0x00fc7e50 (cSPUILayeredObject::GetWindow), where the retail linker folded it.
+SP::cJob* SP::cAsyncResourceRequest::GetJob()
+{
+    return *(SP::cJob**)mFutureResource;
+}
+
 // @ 0x006ae280
 bool SP::cAsyncResourceRequest::IsComplete()
 {

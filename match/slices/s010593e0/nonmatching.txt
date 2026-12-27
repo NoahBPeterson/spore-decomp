@@ -1,1 +1,0 @@
-0105a050  19  complete shared tool-hit helper (OnHit + effect-radius gate + beam validity + endpoint terraforming); 172 vs 172 bytes; only the OnHitTool position register (ecx vs edx) and the GetEndPoints/ApplyAt argument-register scheduling differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS (264/400 valid, 93.0%)

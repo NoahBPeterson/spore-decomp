@@ -1239,7 +1239,7 @@ struct V12 {
     V3*   mBegin; V3* mEnd; V3* mCap; int m01C; void* mInline;
     __declspec(noinline) void reserve(unsigned n);
     void insert_n(V3* pos, unsigned n, const V3& v);
-    V3* insert_one(V3* pos, const V3& v);
+    void insert_one(V3* pos, const V3& v);
     void resize(unsigned n, const V3& v);
     V3* erase(V3* first, V3* last);
 };
@@ -1565,54 +1565,111 @@ void Big::Init(int* a2, int* a3, int unused3)
 }
 // @ 0x00ab9e00  -- FUN_00ab9e00 (match/slices/s00ab9220)
 // @ 0x00ab9e40  -- (match/slices/s00ab9220)
-V3* V12::insert_one(V3* pos, const V3& v)
+void V12::insert_one(V3* pos, const V3& v)
 {
-    V3* end = mEnd;
-    if (end != mCap) {
-        V3* src = (V3*)&v;
-        if (src >= pos && src < end)
-            src = src + 1;
-        if (end != 0) {
-            end->x = end[-1].x;
-            end->y = end[-1].y;
-            end->z = end[-1].z;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1020;
+    int t1022;
+    int t1029;
+    int t1030;
+    int t9;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1037;
+    int t1039;
+    int t1040;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t26;
+    int t27;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)&v;
+        if ((unsigned int)((int)&v) >= (unsigned int)((int)pos)) {
+            if ((unsigned int)((int)&v) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)&v + (int)12);
+            }
         }
-        V3* p = mEnd - 1;
-        while (p != pos) {
-            V3* q = p - 1;
-            V3* d = p;
-            d->x = q->x;
-            d->y = q->y;
-            d->z = q->z;
-            p = q;
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 12;
+            *(float*)((char*)(t1004)) = (float)(*(float*)(il2c_s1));
+            *(float*)((char*)(t1004) + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)(t1004) + 8) = (float)(*(float*)(il2c_s1 + 8));
         }
-        pos->x = src->x;
-        pos->y = src->y;
-        pos->z = src->z;
-        mEnd = mEnd + 1;
-        return pos;
+        t1009 = (int)(*(int*)((char*)(t1003) + 4));
+        t1010 = (int)(t1009 + (int)(-12));
+        if (t1010 != (int)pos) {
+            do {
+                t1010 = (int)(t1010 - (int)12);
+                t1011 = (int)(*(int*)((char*)(t1010)));
+                t1009 = (int)(t1009 - (int)12);
+                *(int*)((char*)(t1009)) = (int)(t1011);
+                t1012 = (int)(*(int*)((char*)(t1010) + 4));
+                *(int*)((char*)(t1009) + 4) = (int)(t1012);
+                t1013 = (int)(*(int*)((char*)(t1010) + 8));
+                *(int*)((char*)(t1009) + 8) = (int)(t1013);
+            } while (t1010 != (int)pos);
+        }
+        *(int*)((char*)((int)pos)) = (int)(((int)(*(int*)((char*)(t1008)))));
+        *(int*)((char*)((int)pos) + 4) = (int)(((int)(*(int*)((char*)(t1008) + 4))));
+        *(int*)((char*)((int)pos) + 8) = (int)(((int)(*(int*)((char*)(t1008) + 8))));
+        *(int*)((char*)(t1003) + 4) += (int)12;
+        return;
     }
-
-    unsigned cnt = (unsigned)(end - mBegin);
-    unsigned newCap = cnt * 2;
-    if (cnt == 0)
-        newCap = 1;
-    V3* p = 0;
-    if (newCap != 0)
-        p = (V3*)operator new[](newCap * 12, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
-    V3* written = pos;
-    if (p != 0) {
-        CopyVec3Range(mBegin, pos, p);
-        written = p + (pos - mBegin);
-        *written = v;
+    t1020 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1022 = (int)(t1020);
+    t1029 = (int)(t1022 / (int)12);
+    if (t1029 != (int)0) {
+        t1030 = (int)(t1029 + t1029);
+    } else {
+        t1030 = (int)((int)1);
     }
-    V3* newEnd = (V3*)CopyVec3Range(pos, end, written + 1);
-    if (mBegin != 0 && (void*)mBegin != mInline)
-        operator delete[](mBegin);
-    mBegin = p;
-    mEnd   = newEnd;
-    mCap   = p + newCap;
-    return written;
+    if (t1030 != (int)0) {
+        t9 = (int)(t1030 * (int)2);
+        t1031 = (int)(t1030 + t9);
+        t1032 = (int)(t1031 + t1031);
+        t1033 = (int)(t1032 + t1032);
+        t1034 = (int)::operator new[]((unsigned int)t1033, "EASTL", 0, 0, kEastlAllocFile, 209);
+        t1037 = (int)(t1034);
+    } else {
+        t1037 = (int)((int)0);
+    }
+    t1039 = (int)(*(int*)((char*)(t1003)));
+    t1040 = (int)CopyVec3Range((V3*)t1039, pos, (V3*)t1037);
+    if (t1040 != (int)0) {
+        *(float*)((char*)(t1040)) = (float)(*(float*)((char*)((int)&v)));
+        *(float*)((char*)(t1040) + 4) = (float)(*(float*)((char*)((int)&v) + 4));
+        *(float*)((char*)(t1040) + 8) = (float)(*(float*)((char*)((int)&v) + 8));
+    }
+    t1045 = (int)(t1040 + (int)12);
+    t1044 = (int)(*(int*)((char*)(t1003) + 4));
+    t1046 = (int)CopyVec3Range(pos, (V3*)t1044, (V3*)t1045);
+    t1049 = (int)(t1046);
+    {
+        int old = (int)(*(int*)((char*)t1003));
+        if (old != 0) {
+            if (old != (int)*(int*)((char*)t1003 + 16))
+                ::operator delete[]((void*)old);
+        }
+    }
+    t26 = (int)(t1030 * (int)2);
+    *(int*)((char*)(t1003)) = (int)(t1037);
+    t27 = (int)(((int)(t1030 + t26)) * (int)4);
+    *(int*)((char*)(t1003) + 4) = (int)(t1049);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1037 + t27)));
+    return;
 }
 // @ 0x00ab9fe0  -- resize@V12 (match/slices/s00ab9220)
 // @ 0x00aba040  -- insert_n@VF (match/slices/s00ab9220)
@@ -4275,28 +4332,47 @@ void* Eff::FUN_00abd540(char del) {
     return this;
 }
 
+struct il2c_vc0_s00abd640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00abd640 {
+    virtual void s0();
+};
+struct il2c_vc2_s00abd640 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vr_s00abd640 { __forceinline int d4_s00abd640() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00abd640() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00abd640
 void Eff::FUN_00abd640() {
-    RefVecObj* v = (RefVecObj*)((char*)this + 0xac);
-    int j = 0;
-    for (unsigned i = 0; i < (unsigned)((D(this, 0xb0) - D(this, 0xac)) >> 2); ++i) {
-        void* cur = (void*)v->mpBegin[i];
-        if (VCB0(cur, 0x10)) {
-            if (j < (int)i) {
-                void* keep = (void*)v->mpBegin[i];
-                void* old = (void*)v->mpBegin[j];
-                if (keep != old) {
-                    if (keep != 0)
-                        VC0V(keep, 0);
-                    v->mpBegin[j] = (int)keep;
-                    if (old != 0)
-                        VC0V(old, 4);
+    int t1001, t1034;
+    int t1002 = ((il2c_vr_s00abd640*)((char*)this + 172))->d4_s00abd640();
+    int t1004 = (int)this + 172;
+    int t1027 = 0;
+    int t15 = 0;
+    if ((unsigned int)(t1002 >> 2) > 0) {
+        do {
+            if ((unsigned char)((int)((il2c_vc0_s00abd640*)*(int*)((char*)*(int*)t1004 + t15*4))->s4()) != (unsigned char)0) {
+                if ((unsigned int)t15 > t1027) {
+                    int t1018 = *(int*)t1004;
+                    int t1019 = *(int*)((char*)t1018 + t15*4);
+                    int t1020 = *(int*)((char*)t1018 + t1027*4);
+                    if (t1019 != t1020) {
+                        if (t1019 != 0) {
+                            ((il2c_vc1_s00abd640*)t1019)->s0();
+                        }
+                        *(int*)((char*)t1018 + t1027*4) = t1019;
+                        if (t1020 != 0) {
+                            ((il2c_vc2_s00abd640*)t1020)->s1();
+                        }
+                    }
                 }
+                t1027 = t1027 + 1;
             }
-            ++j;
-        }
+            t15 = t15 + 1;
+        } while ((unsigned int)t15 < (unsigned int)((((il2c_vr_s00abd640*)(char*)t1004)->d4_s00abd640()) >> 2));
     }
-    v->Erase(v->mpBegin + j, v->mpEnd);
+    ((PtrVec*)t1004)->erase((EA::Swarm::cIVisualEffect**)(*(int*)t1004 + (t1027 * 4)), (EA::Swarm::cIVisualEffect**)*(int*)((char*)this + 176));
 }
 
 // @ 0x00abd6f0

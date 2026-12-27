@@ -72,7 +72,59 @@ inline bool KeyLess(const Key& x, const Key& y)
 }
 
 // @ 0x00f2bbd0  Destroy a range of 0x238-byte entries; returns dest advanced past them.
-struct VecOfBuf { char pad0[0x1c]; void* buf; char pad1[0x34 - 0x20]; };
+struct E238_s2d680;
+void operator delete[](void* p);   // 0x00f47380
+E238_s2d680* __cdecl DestroyRange238_s2d680(E238_s2d680* pFirst, E238_s2d680* pLast, E238_s2d680* pDest)
+{
+    int t1005;
+    int t1006;
+    int t1007;
+    unsigned char t2;
+    int t1008;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    if (pFirst != pLast) {
+        t1005 = (int)((char*)pFirst + 528);
+        do {
+            t1006 = (int)(*(int*)((char*)pFirst));
+            t1007 = (int)((unsigned int)(t1006) >> (int)31);
+            t2 = (unsigned char)((unsigned char)(t1007) & (unsigned char)1);
+            if (t2 == (unsigned char)0) {
+                t1008 = (int)(*(int*)((char*)(t1005)));
+                if (t1008 != (int)0) {
+                    if ((int)*(int*)((char*)(t1008) - 4) != (int)0) {
+                        operator delete[]((void*)(t1008));
+                    }
+                }
+                t1013 = (int)(*(int*)((char*)(t1005) - 480));
+                t1014 = (int)(*(int*)((char*)(t1005) - 484));
+                if ((unsigned int)(t1014) < (unsigned int)(t1013)) {
+                    do {
+                        t1015 = (int)(*(int*)((char*)(t1014) + 28));
+                        if (t1015 != (int)0) {
+                            if ((int)*(int*)((char*)(t1015) - 4) != (int)0) {
+                                operator delete[]((void*)(t1015));
+                            }
+                        }
+                        t1014 = (int)(t1014 + (int)52);
+                    } while ((unsigned int)(t1014) < (unsigned int)(t1013));
+                }
+                t1019 = (int)(*(int*)((char*)(t1005) - 484));
+                if (t1019 != (int)0) {
+                    if ((int)*(int*)((char*)(t1019) - 4) != (int)0) {
+                        operator delete[]((void*)(t1019));
+                    }
+                }
+            }
+            pDest = (E238_s2d680*)((char*)pDest + 568);
+            pFirst = (E238_s2d680*)((char*)pFirst + 568);
+            t1005 = (int)(t1005 + (int)568);
+        } while (pFirst != pLast);
+    }
+    return pDest;
+}
 
     // @ 0xf28380
 

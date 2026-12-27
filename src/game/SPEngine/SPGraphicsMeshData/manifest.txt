@@ -20,3 +20,5 @@
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindMeshStreams@@YA_NPBUModel@@HHPBH11PAH@Z  0071e110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  _SelectStreams  0071ded0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Seek@PrimCursor@@QAEHPAURefCounted@@H@Z  0071e600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindEltArrayIndex@SP@@YAHPBUcMeshData@1@W4tMDSemantic@1@HW4tMDDataType@1@W4tMDElementClass@1@@Z  0071ddc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?CopyRec20@@YAPAURec20@@PAU1@00@Z  0071e7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

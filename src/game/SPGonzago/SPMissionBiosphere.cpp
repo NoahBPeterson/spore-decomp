@@ -398,8 +398,8 @@ extern "C" void* __cdecl FUN_00bbc540(void* a, void* b);
 float __cdecl RandomSigned(float x);  // RandomSigned(float)
 extern "C" double __cdecl fabs(double);
 void* gPlaceBiostabilizerKey;      // hash key "placebiostabilizer", passed to SetBiostabilizer
-int gHerbivoreTimeAccumulated;     // accumulated herbivore time
-int gHerbivoreTimeThreshold = 5000;
+unsigned int gHerbivoreTimeAccumulated;     // accumulated herbivore time
+unsigned int gHerbivoreTimeThreshold = 5000;
 static const float g_1471064 = 0.5f;        // 0x01471064
 extern "C" float g_146da50 = 1.5258789e-05f;        // 0x0146da50
 extern "C" float g_13ef580 = 0.02f;        // 0x013ef580
@@ -1318,99 +1318,96 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
     ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
 }
 
+// Runs the current phase: the disease phase (0), the replanting phase (1) and the finished mission (2). Returns the
+// mission state that follows.
 // @ 0x00c4d150
 int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
 {
-    int state = cSPMission_s00c4_cb90::Update(delta);
-    cPlanetEco* eco = GetTargetPlanet()->mpEco_13c;
-    ((::cPlanetModel_s00b8_d190*)eco)->FUN_00b8e040((unsigned int)(gPlaceBiostabilizerKey));
-    if (state != 3)
-        return state;
-
-    if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4) {
-        UpdateEventLog(1, (-(GetTargetPlanet() != SP::GetActivePlanet()) & 0x866a22cd) + 0x274a455f);
-        return state + 3;
-    }
-
-    switch (mState_1f0) {
-    case kPhaseComplete:
-        UpdateEventLog(3, 0x90b73292);
-        {
-            cTribe* tribe = ((cTribe*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe());
-            if (tribe)
-                ((SP::cSPBadgeManager*)tribe)->FUN_00fe5430(9, 1);
+    SP::cSPMission* const mission = (SP::cSPMission*)this;
+    const int state = cSPMission_s00c4_cb90::Update(delta);
+    SP::cPlanet* const target = mission->GetTargetPlanet();
+    cPlanetEco* const eco = ((cPlanet_s00c4_cb90*)target)->mpEco_13c;
+    ((::cPlanetModel_s00b8_d190*)eco)->FUN_00b8e040((unsigned int)gPlaceBiostabilizerKey);
+    if (state == 3) {
+        if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4) {
+            UpdateEventLog(1, (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet() ? 0x274a455f : 0xadb4682c);
+            return 6;
         }
-        ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);
-        return 5;
-
-    case kPhaseNone:
-        if (((::cPlanet_s00c8_30f0*)GetTargetPlanet())->FUN_00c70d10(&mUnk170_170)) {
-            if (mCount_20c - mCount_210 > 0) {
-                long long elapsed = mTimer_218.GetElapsedTime();
-                float limit = FUN_00c4bea0(mpPropList_180, eco);
-                if ((float)elapsed * g_13f9428 > limit) {
-                    if (GetUniverseContext() != 0)
-                        break;
-                    if (GetTargetPlanet() != SP::GetActivePlanet())
-                        break;
-                    gHerbivoreTimeAccumulated += delta;
-                    if (gHerbivoreTimeAccumulated <= gHerbivoreTimeThreshold)
-                        break;
-                    gHerbivoreTimeAccumulated = 0;
-                    int count = 0;
-                    cVoidPtrVector* v = ((cNounManager*)SP::NounManager())->FUN_00ace2f0();
-                    for (void** p = v->mpBegin; p != v->mpEnd; p++) {
-                        cCreatureBase* c = (cCreatureBase*)*p;
-                        if (((SP::cSPCreatureBase*)c)->GetSpeciesProfile() == mpTargetSpecies_16c && c->mbFlag_b62 &&
-                            c->mbFlag_135 && !c->mbFlag_b5e)
-                            count++;
-                    }
-                    if (count >= mCount_204 - mCount_208)
-                        break;
-                    FUN_00feff80(mpTargetSpecies_16c, (mCount_204 - mCount_208) - count, 1, 2,
-                                 mPoliticalID_24, GetDiseaseEffectID(), &mHerds_248);
-                    break;
-                }
+        switch (mState_1f0) {
+        case kPhaseNone: {
+            if (!((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->FUN_00c70d10(&mUnk170_170))
+                return FailCurrentPhase();
+            if (mCount_20c - mCount_210 <= 0) {
+                UpdateEventLog(0, 0xc4deccc8);
                 return FailCurrentPhase();
             }
-            UpdateEventLog(0, 0xc4deccc8);
-        }
-        return FailCurrentPhase();
-
-    case kPhaseHerbivore:
-        if (GetTargetPlanet() != SP::GetActivePlanet())
-            ((cSimPlanetLowLOD*)((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem())->FUN_00c830f0(delta);
-        {
-            long long elapsed = mTimer_218.GetElapsedTime();
-            float limit = FUN_00c4bf10(mpPropList_180, eco);
-            if (limit < (float)elapsed * g_13f9428) {
-                ((SP::cSPTimer*)&mTimer_218)->Restart();
-                IPlantSpecies* plant = (IPlantSpecies*)GetTargetPlanet()->GetRandomPlantSpecies();
-                if (plant) {
-                    void* a = plant->FUN_v18();
-                    cTerraformingManager* tm = (cTerraformingManager*)SP::TerraformingManager();
-                    tm->FUN_00bbc540(a, GetTargetPlanet());
-                    ((::SimSelf*)tm)->FUN_00bbf2b0((PlanetRecord*)GetTargetPlanet());
-                    ((::SimSelf*)tm)->FUN_00bbe740((PlanetRecord*)(GetTargetPlanet()));
-                    UpdateEventLog(0,
-                        (-(GetTargetPlanet() != SP::GetActivePlanet()) & 0xc1226e27) + 0x60c074f0);
+            const float elapsed = ((SP::cSPTimer*)&mTimer_218)->GetElapsedTime() * g_13f9428;
+            void* const properties = mpPropList_180;
+            if (elapsed > FUN_00c4bea0(properties, eco))
+                return FailCurrentPhase();
+            if (GetUniverseContext() == 0 && (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet()) {
+                gHerbivoreTimeAccumulated += delta;
+                if (gHerbivoreTimeAccumulated > gHerbivoreTimeThreshold) {
+                    gHerbivoreTimeAccumulated = 0;
+                    // Keep as many infected creatures on the planet as are still to be cured.
+                    int infected = 0;
+                    cVoidPtrVector& creatures = *((cNounManager*)SP::NounManager())->FUN_00ace2f0();
+                    for (void** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
+                        cCreatureBase* const creature = (cCreatureBase*)*it;
+                        if (((SP::cSPCreatureBase*)creature)->GetSpeciesProfile() == mpTargetSpecies_16c && creature->mbFlag_b62
+                            && creature->mbFlag_135 && !creature->mbFlag_b5e)
+                            ++infected;
+                    }
+                    const int wanted = mCount_204 - mCount_208;
+                    if (infected < wanted) {
+                        const int political = mPoliticalID_24;
+                        FUN_00feff80(mpTargetSpecies_16c, wanted - infected, 1, 2, political,
+                                     ((SP::cSPMissionEradicate*)this)->GetDiseaseEffectID(), &mHerds_248);
+                    }
                 }
             }
+            break;
         }
-        {
-            cPlanetEco* e = GetTargetPlanet()->mpEco_13c;
-            if (e->mpVecBEnd_d4 - e->mpVecB_d0 < mThreshold_1fc)
-                break;
-            if (e->mpVecAEnd_c0 - e->mpVecA_bc < mThreshold_1f8)
-                break;
-            if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4)
-                break;
+        case kPhaseHerbivore: {
+            if ((void*)mission->GetTargetPlanet() != (void*)SP::GetActivePlanet()) {
+                cSimPlanetLowLOD* const simulation = (cSimPlanetLowLOD*)((SP::cSPOLDPaletteItemUIDragAndBuy*)mission->GetTargetPlanet())->GetPaletteItem();
+                simulation->FUN_00c830f0(delta);
+            }
+            const float elapsed = ((SP::cSPTimer*)&mTimer_218)->GetElapsedTime() * g_13f9428;
+            void* const properties = mpPropList_180;
+            if (elapsed > FUN_00c4bf10(properties, eco)) {
+                ((SP::cSPTimer*)&mTimer_218)->Restart();
+                IPlantSpecies* const plant = (IPlantSpecies*)((VPlanet*)mission->GetTargetPlanet())->FUN_00c70c90();
+                if (plant) {
+                    // Hand one of the planet's plant species to the terraforming manager.
+                    void* const species = plant->FUN_v18();
+                    void* const planet = GetTargetPlanet();
+                    ((cTerraformingManager*)SP::TerraformingManager())->FUN_00bbc540(species, planet);
+                    ((SimSelf*)SP::TerraformingManager())->FUN_00bbf2b0((PlanetRecord*)GetTargetPlanet());
+                    ((SimSelf*)SP::TerraformingManager())->FUN_00bbe740((PlanetRecord*)GetTargetPlanet());
+                    UpdateEventLog(0, (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet() ? 0x60c074f0 : 0x21e2e317);
+                }
+            }
+            cPlanetEco* const record = GetTargetPlanet()->mpEco_13c;
+            if (record->mpVecBEnd_d4 - record->mpVecB_d0 >= mThreshold_1fc && record->mpVecAEnd_c0 - record->mpVecA_bc >= mThreshold_1f8
+                && GetTargetPlanet()->FUN_00c70fb0() >= (int)mEventID_1f4) {
+                UpdateEventLog(3, 0x90b73292);
+                cTribe* const tribe = (cTribe*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe();
+                if (tribe)
+                    ((SP::cSPBadgeManager*)tribe)->FUN_00fe5430(9, 1);
+                ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);
+                return 5;
+            }
+            break;
+        }
+        case kPhaseComplete: {
             UpdateEventLog(3, 0x90b73292);
-            cTribe* tribe = ((cTribe*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe());
+            cTribe* const tribe = (cTribe*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 ((SP::cSPBadgeManager*)tribe)->FUN_00fe5430(9, 1);
             ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);
             return 5;
+        }
         }
     }
     return state;

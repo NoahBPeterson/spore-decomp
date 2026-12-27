@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-0067eae0  286  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)
 0067ed00  183  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest WEAK (no mismatch; 341 valid, 14% coverage)
 0067f260  150  complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)

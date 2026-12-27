@@ -5392,7 +5392,6 @@ struct SimSingleton {                                // 0xc8 bytes
     static SimSingleton* Create(void* mem) { return new (mem) SimSingleton(); }
 };
 extern SimSingleton* gSimSingleton;                  // 0x0167a60c
-void  __cdecl FUN_00cac360(float x, float y, float z, float r);  // 0x00cac360
 // ---- items of slice s00be6f90 end
 
 // ---- items of slice s00be9850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16617,7 +16616,7 @@ void __thiscall City::Fn6f90()
             }
         }
 
-        FUN_00cac360(center.x, center.y, center.z, radius);
+        ((void (__cdecl*)(float, float, float, float))(void (__cdecl*)(cSPVector3, float))&SP::cVehicle::NotifyInvalidArea)(center.x, center.y, center.z, radius);   // 0x00cac360
         if (f761 != 0) {
             ((S00be5740::cRaidBeh*)this)->FUN_00be5dd0();
             f761 = 0;

@@ -82,6 +82,7 @@ using SP::cPropertyList;
 #include <new>
 #include "eastl/fixed_vector.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Trace/LogReporterVector.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cIEffectsManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -1188,15 +1189,15 @@ struct cGameNounManager_s00c6_7560__g7 {
 };
 #define ALLOC_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct Vec12 { float x, y, z; Vec12() {} Vec12(const Vec12& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Vec3f_s00c6 { float x, y, z; Vec3f_s00c6() {} Vec3f_s00c6(const Vec3f_s00c6& o) : x(o.x), y(o.y), z(o.z) {} };
 struct Vec12Vector {
-    Vec12*   mpBegin;        // +0x00
-    Vec12*   mpEnd;          // +0x04
-    Vec12*   mpCapacity;     // +0x08
+    Vec3f_s00c6*   mpBegin;        // +0x00
+    Vec3f_s00c6*   mpEnd;          // +0x04
+    Vec3f_s00c6*   mpCapacity;     // +0x08
     uint32_t mPad0c;         // +0x0c
-    Vec12*   mpInlineBuf;    // +0x10 (inline storage; never freed)
+    Vec3f_s00c6*   mpInlineBuf;    // +0x10 (inline storage; never freed)
 
-    void Insert(Vec12* pos, unsigned n, const Vec12& value);
+    void Insert(Vec3f_s00c6* pos, unsigned n, const Vec3f_s00c6& value);
 };
 struct CtrlTarget {
 virtual void v00();
@@ -2115,38 +2116,6 @@ void* __fastcall cMissionUseTool_dtor(void* self, int _e, uint8_t del)
   ((MissionBase*)self)->BaseDtor();
   if (del & 1) operator delete[](self);
   return self;
-}
-
-// @ 0x00c62990
-uint32_t __fastcall M_C62990(void* self, int _e, int key, void* out)
-{
-  if (key == (int)0x581c7d4c) {
-    void* obj = ((void*(__cdecl*)())0x00c62710)();
-    if (obj) {
-      void* pm = ((void*(__cdecl*)())0x0067de30)();
-      void* list = 0;
-      ((void(__thiscall*)(void*, void*, int, void**))Vt(pm)[0x2c/4])(pm, obj, 0x30608f0b, &list);
-
-      CString16 cstr;
-      ((void(__thiscall*)(void*))0x006b5060)(&cstr);
-      ((void(__cdecl*)(void*, int, void*))0x006a1360)(list, 0x3068d95d, &cstr);
-
-      const wchar_t* text = ((const wchar_t*(__thiscall*)(void*))0x006b55c0)(&cstr);
-      WString12 local = { 0, 0, 0 };
-      ((void(__thiscall*)(void*, const wchar_t*))0x00579a90)(&local, text);
-
-      if (out != &local)
-        ((void(__thiscall*)(void*, void*, void*))0x00423650)(out, local.mBegin, local.mEnd);
-
-      int bytes = (int)((char*)local.mEnd - (char*)local.mBegin) & ~1;
-      if (bytes > 2 && local.mBegin)
-        ((void(__cdecl*)(void*))0x00f47380)(local.mBegin);
-
-      ((void(__thiscall*)(void*))0x006b5240)(&cstr);
-      return 1;
-    }
-  }
-  return ((uint32_t(__thiscall*)(void*, int, void*))0x00c491c0)(self, key, out);
 }
 
 // @ 0x00c62cc0
@@ -3264,15 +3233,11 @@ void cMorphHandle_s00c6_5940::SetFacing(const cSPVector3_s00c6_5940& dir)
 // @ 0x00c65af0
 void cMorphHandle_s00c6_5940::SetT(float t)
 {
-    float* pf = &mHi;
-    if (mHi > t)
-        pf = &t;
-    float* pg = &mLo;
-    if (*pf > mLo)
-        pg = pf;
-    if (mT != *pg) {
-        mT = *pg;
-        UpdatePos();
+    int t1002 = (mHi > (float)t) ? (int)((int)&t) : (int)((int)this + 376);
+    float t1005 = *(float*)((*(float*)t1002 > (float)mLo) ? t1002 : (int)((int)this + 372));
+    if (!(mT == t1005)) {
+        mT = (float)t1005;
+        ((cArrowMorphHandle*)this)->UpdatePosition();
     }
 }
 
@@ -3825,15 +3790,15 @@ void Vector4Array::insert(Vector4* dest, const Vector4* value)
 }
 
 // @ 0x00c67560
-void Vec12Vector::Insert(Vec12* pos, unsigned n, const Vec12& value)
+void Vec12Vector::Insert(Vec3f_s00c6* pos, unsigned n, const Vec3f_s00c6& value)
 {
     if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            Vec12 saved = value;
+            Vec3f_s00c6 saved = value;
             unsigned elems = (unsigned)(mpEnd - pos);
-            Vec12* oldEnd = mpEnd;
+            Vec3f_s00c6* oldEnd = mpEnd;
             if (n < elems) {
-                Vec12* p = oldEnd - n;
+                Vec3f_s00c6* p = oldEnd - n;
                 InsertTagV3 tag;
                 InsertIterV3 it(F4797a0(p, oldEnd, oldEnd, tag));
                 mpEnd += n;
@@ -3853,11 +3818,11 @@ void Vec12Vector::Insert(Vec12* pos, unsigned n, const Vec12& value)
         unsigned size = (unsigned)(mpEnd - mpBegin);
         unsigned newCap = size > 0 ? size * 2 : 1;
         unsigned need = newCap > size + n ? newCap : size + n;
-        Vec12* pNew = need != 0 ? (Vec12*)Ff473a0((int)(need * 0xc), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        Vec3f_s00c6* pNew = need != 0 ? (Vec3f_s00c6*)Ff473a0((int)(need * 0xc), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
 
-        Vec12* newPos = (Vec12*)CopyVec3Range((Vec3*)mpBegin, (Vec3*)pos, (Vec3*)pNew);
+        Vec3f_s00c6* newPos = (Vec3f_s00c6*)CopyVec3Range((Vec3*)mpBegin, (Vec3*)pos, (Vec3*)pNew);
         F6a4100(newPos, n, &value);
-        Vec12* newEnd = (Vec12*)CopyVec3Range((Vec3*)pos, (Vec3*)mpEnd, (Vec3*)(newPos + n));
+        Vec3f_s00c6* newEnd = (Vec3f_s00c6*)CopyVec3Range((Vec3*)pos, (Vec3*)mpEnd, (Vec3*)(newPos + n));
 
         if (mpBegin != 0 && mpBegin != mpInlineBuf)
             operator delete[](mpBegin);
@@ -4137,7 +4102,7 @@ void COrn::Update()
         path.push_back(*(const cSPVector3*)Spatial()->GetPosition());
 
     if (g_byte1693d70 != 0) {
-        ((Vec12Vector*)&path)->Insert((Vec12*)path.mpEnd, 0x80 - path.size(), *(const Vec12*)(path.mpEnd - 1));
+        ((Vec12Vector*)&path)->Insert((Vec3f_s00c6*)path.mpEnd, 0x80 - path.size(), *(const Vec3f_s00c6*)(path.mpEnd - 1));
     } else {
         int points;
         if (effect->GetVectorParams(EA::Swarm::cIVisualEffect::kParamPositions, &points) != 0 && points != path.size()) {
@@ -4181,15 +4146,29 @@ void CTexRun::Build(unsigned count, float* pts, float* angles)
     }
 }
 
+struct il2c_vc0_s00c687e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
 // @ 0x00c687e0
 void __cdecl ClearVector(Vec* v)
 {
-    for (int i = 0; i < (int)(v->end - v->begin); ++i) {
-        int* noun = v->begin[i];
-        ((TFv_i)VTSLOT(noun, 0x54))(noun, 0);
-        ((cGameNounManager_s00c6_8280*)SP::NounManager())->RemoveNoun(v->begin[i]);
+    int t1003 = *(int*)(char*)v;
+    int t1006 = 0;
+    if (((*(int*)((char*)v + 4) - t1003) & (-4)) > 0) {
+        do {
+            ((il2c_vc0_s00c687e0*)*(int*)((char*)t1003 + t1006*4))->s21(0);
+            int t1015 = *(int*)((char*)*(int*)(char*)v + t1006*4);
+            ((SP::cGameNounManager*)((int)SP::NounManager()))->RemoveNoun((SP::cGameData *)t1015);
+            t1003 = *(int*)(char*)v;
+            t1006 = t1006 + 1;
+        } while (t1006 < ((*(int*)((char*)v + 4) - t1003) >> 2));
     }
-    v->erase(v->begin, v->end);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)*(volatile int*)(char*)v, (EA::AutoRefCount<EA::Trace::ILogReporter>*)*(volatile int*)((char*)v + 4));
 }
 
 // @ 0x00c68840
@@ -4214,24 +4193,41 @@ void COrn::E850(int* noun)
     H4460(0);
 }
 
+struct il2c_vc0_s00c688a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct T12; struct Vec12 { T12* erase(T12* first, T12* last); };   // 0x0050f740
 // @ 0x00c688a0
 void COrnList::Collect(Vector3Vec* dst, char* out)
 {
-    dst->erase(dst->mpBegin, dst->mpEnd);
-    int i = 0;
-    if ((int)(mVec.end - mVec.begin) > 0) {
+    char* il2c_v0;
+    int t1012;
+    ((Vec12*)dst)->erase((T12*)*(int*)(char*)dst, (T12*)*(int*)((char*)dst + 4));
+    il2c_v0 = (char*)this + 4;
+    int t1014 = 0;
+    if (((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) & (-4)) > 0) {
         do {
-            CObject* o = (CObject*)mVec.begin[i];
-            float* p = o->mSpatial.GetPosition();
-            RwVector3 v;
-            v.x = p[0];
-            v.y = p[1];
-            v.z = p[2];
-            dst->push_back(&v);
-            ++i;
-        } while (i < (int)(mVec.end - mVec.begin));
+            int t1020 = (int)((il2c_vc0_s00c688a0*)((*(int*)((char*)*(int*)((char*)this + 4) + t1014*4) + 52)))->s11();
+            int t1023 = *(int*)((char*)dst + 4);
+            if ((unsigned int)t1023 < (unsigned int)*(int*)((char*)dst + 8)) {
+                *(int*)((char*)dst + 4) = (t1023 + 12);
+                if (t1023 != 0) {
+                    *(float*)t1023 = (float)(*(float*)t1020);
+                    *(float*)((char*)t1023 + 4) = (float)(*(float*)((char*)t1020 + 4));
+                    *(float*)((char*)t1023 + 8) = (float)(*(float*)((char*)t1020 + 8));
+                }
+            } else {
+                ((Vector3Vec*)dst)->DoInsertValue((RwVector3*)t1023, (RwVector3*)t1020);
+            }
+            t1014 = t1014 + 1;
+        } while (t1014 < ((*(int*)((char*)this + 8) - *(int*)((char*)this + 4)) >> 2));
+        *(unsigned char*)(char*)out = (unsigned char)(unsigned char)mFlag0;
+        return;
     }
-    *out = mFlag0;
+    *(unsigned char*)(char*)out = (unsigned char)(unsigned char)mFlag0;
 }
 
 // @ 0x00c68930

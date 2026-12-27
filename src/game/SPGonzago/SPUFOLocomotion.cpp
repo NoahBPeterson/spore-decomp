@@ -98,15 +98,14 @@ struct Vector2 {
 };
 
 struct cSPVector3;
-cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
+// noalias: writes only *out, and 0x0105eeb0 keeps values it read before the call.
+__declspec(noalias) cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out,
                                                         const rw::math::fpu::Vector3Template<float, 0>* v);  // 0x00449c20
 }
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
-extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
-                                              const Vector3* p);
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
                                        const Vector3* center, float radius, float* hitTime);
 extern float __cdecl GetStarRadius(int starType);
@@ -220,6 +219,7 @@ public:
     cSPVector3 mFacing;                             // +0x10
 
     void FUN_0105eb90(MotionOutput* out);
+    void FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius);
     void AvoidSolarObstacles(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* position);
 };  // namespace SP
 }
@@ -242,8 +242,6 @@ inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
 // ---- items of slice s0105e6d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
-                                              const Vector3* p);
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
                                        const Vector3* center, float radius, float* hitTime);
 extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
@@ -766,7 +764,7 @@ static inline float MinDamageOffsetSq() { return 1.0f / 65536.0f; }
 // ---- items of slice s01060df0 end
 
 // @ 0x0105e6d0
-void __stdcall FUN_0105e6d0(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
+void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
 {
     float bestHit = kHitMiss;
     Vector3* ufoPosition = ufo->mSpatial.GetPosition();
@@ -780,7 +778,7 @@ void __stdcall FUN_0105e6d0(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* 
     dir.y = dy * invLength;
     dir.z = dz * invLength;
 
-    cSPSimulatorSpaceGame* context = ((cSPSimulatorSpaceGame*)SP::GetUFOSimulator());
+    ::cSPSimulatorSpaceGame* context = ((::cSPSimulatorSpaceGame*)SP::GetUFOSimulator());
     void* playerState = context->GetPlayerInventory();
     bool isPlayerUFO = ((void*)ufo == playerState);
     PlayerInventory* inventory = sim->GetPlayerInventory();
@@ -1016,83 +1014,90 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
         out->mVelocity = kOrigin;
 }
 
+inline float LengthNeverZero(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+// Inline here with its body visible: 0x0105eeb0 shares stack slots across the call, which cl does only when it can see
+// what the callee writes. The matched definition is in SPCastingManager.cpp; precise, so that these stay plain divisions.
+#pragma float_control(precise, on, push)
+inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vector3* v)  // 0x00449c20
+{
+    const float length = LengthNeverZero(*v);
+    out->x = v->x / length;
+    out->y = v->y / length;
+    out->z = v->z / length;
+    return out;
+}
+#pragma float_control(pop)
+
+namespace SP { cSPVector3 __cdecl ClosestPointOnLine(const Vector3& point, const Vector3& start, const Vector3& end); }  // 0x00698e00
+struct Vec3_s00b82470;                             // a Vector3 in SPEditorManipulationRotationHandle.cpp
+bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
+                                float radius, float* hitTime);                               // 0x005a9c40
+inline float LengthSquared_0105eeb0(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Length_0105eeb0(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// The same length again, read through operator[] from a copy: cl adds the three squares in another order.
+inline float LengthOfCopy_0105eeb0(cSPVector3 v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+inline cSPVector3 Quotient_0105eeb0(const RwVector3& v, float divisor) { return Scaled(v, 1.0f / divisor); }
+// Whether the way along `direction` meets the sphere within `distance`; also true when `start` is inside it.
+__forceinline bool IsPathBlocked_0105eeb0(const RwVector3& start, const RwVector3& direction, float distance, const RwVector3& center, float radius)
+{
+    float hit = 0.0f;
+    return (LengthSquared_0105eeb0(Difference(start, center)) < radius * radius ||
+            IntersectRaySphere((const Vec3_s00b82470&)start, (const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)center, radius, &hit)) &&
+           hit < distance;
+}
+
 // @ 0x0105eeb0
 void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* position)
 {
-    if (ufo->mIgnoreAvoidance)
+    UFOState_0105eb90* const state = (UFOState_0105eb90*)ufo;
+    if (state->mIgnoreAvoidance)
         return;
 
-    Vector3 avoidPoint = kAvoidOrigin;
-    float avoidRadius = 0.0f;
-    FUN_0105e6d0(sim, ufo, position, kAvoidRadiusScale, &avoidPoint, &avoidRadius);
-    if (!(avoidRadius > 0.0f))
-        return;
+    const Vector3* start;
+    cSPVector3 surfacePoint;                       // on the sphere around the obstacle, next to the way to the target
+    {
+        cSPVector3 obstacle(kAvoidOrigin);
+        float obstacleRadius = 0.0f;
+        FUN_0105e6d0(sim, ufo, position, 1.5f, &obstacle, &obstacleRadius);
+        if (!(obstacleRadius > 0.0f))
+            return;
 
-    Vector3* ufoPosition = ufo->mSpatial.GetPosition();
-    Vector3 target = *position;
-    float dx = target.x - ufoPosition->x;
-    float dy = target.y - ufoPosition->y;
-    float dz = target.z - ufoPosition->z;
-    float targetLength = sqrtf(dy * dy + (dz * dz + dx * dx));
-    if (!(targetLength > kMinTargetLength))
-        return;
+        start = state->GetPosition();
+        const cSPVector3 path = *position - *start;
+        const float pathLength = Length_0105eeb0(Difference(*position, *start));
+        if (!(pathLength > 1.5258789e-05f))
+            return;
 
-    float invLength = 1.0f / targetLength;
-    Vector3 toUfo;
-    toUfo.x = ufoPosition->x - avoidPoint.x;
-    toUfo.y = ufoPosition->y - avoidPoint.y;
-    toUfo.z = ufoPosition->z - avoidPoint.z;
+        float radius;
+        {
+            const cSPVector3 direction = Quotient_0105eeb0(path, pathLength);
+            // Keep 1.5 radii away, but less when the UFO or its target is already closer than that.
+            radius = obstacleRadius * 1.5f;
+            radius = Min(radius, Length_0105eeb0(Difference(*start, obstacle)) * 0.9f);
+            radius = Min(radius, Length_0105eeb0(*position - obstacle));
+            radius = Max(radius, obstacleRadius);
+            if (!IsPathBlocked_0105eeb0(*start, direction, pathLength, obstacle, radius))
+                return;
+        }
 
-    Vector3 dir;
-    dir.x = dx * invLength;
-    dir.y = dy * invLength;
-    dir.z = dz * invLength;
+        Vector3 away = SP::ClosestPointOnLine(obstacle, *start, *position);
+        away.x -= obstacle.x;
+        away.y -= obstacle.y;
+        away.z -= obstacle.z;
+        {
+            Vector3 unit;
+            away = *SP::normalized_safe(&unit, &away);
+        }
+        Assign(surfacePoint, away * radius + obstacle);
+    }
 
-    float limit = avoidRadius * kAvoidRadiusScale;
-    float obstacleDistance = sqrtf(toUfo.x * toUfo.x +
-                                   (toUfo.y * toUfo.y + toUfo.z * toUfo.z)) *
-                             kPointNine;
-    if (limit > obstacleDistance)
-        limit = obstacleDistance;
-
-    float targetDistance = sqrtf((target.x - avoidPoint.x) * (target.x - avoidPoint.x) +
-                                 ((target.y - avoidPoint.y) * (target.y - avoidPoint.y) +
-                                  (target.z - avoidPoint.z) * (target.z - avoidPoint.z)));
-    if (limit > targetDistance)
-        limit = targetDistance;
-    if (limit < avoidRadius)
-        limit = avoidRadius;
-
-    float hitTime = 0.0f;
-    bool hit = (toUfo.x * toUfo.x + (toUfo.y * toUfo.y + toUfo.z * toUfo.z) < limit * limit) ||
-               IntersectRaySphere(ufoPosition, &dir, &avoidPoint, limit, &hitTime);
-    if (!(hit && hitTime < targetLength))
-        return;
-
-    Vector3 closest;
-    ClosestPointOnSegment(&closest, &avoidPoint, ufoPosition, &target);
-
-    Vector3 offset;
-    offset.x = closest.x - avoidPoint.x;
-    offset.y = closest.y - avoidPoint.y;
-    offset.z = closest.z - avoidPoint.z;
-
-    SP::normalized_safe(&dir, &offset);
-
-    Vector3 corrected;
-    corrected.x = avoidPoint.x + dir.x * limit - ufoPosition->x;
-    corrected.y = avoidPoint.y + dir.y * limit - ufoPosition->y;
-    corrected.z = avoidPoint.z + dir.z * limit - ufoPosition->z;
-
-    Vector3 normal;
-    Vector3_Normalize((cSPVector3*)&normal, (const cSPVector3*)&corrected);
-
-    float distance = sqrtf((target.x - ufoPosition->x) * (target.x - ufoPosition->x) +
-                           ((target.y - ufoPosition->y) * (target.y - ufoPosition->y) +
-                            (target.z - ufoPosition->z) * (target.z - ufoPosition->z)));
-    position->x = ufoPosition->x + normal.x * distance;
-    position->y = ufoPosition->y + normal.y * distance;
-    position->z = ufoPosition->z + normal.z * distance;
+    // Go as far as before, but towards that point. Nothing below writes to the start position (__restrict).
+    const Vector3* __restrict from = start;
+    const cSPVector3 course = Difference(surfacePoint, *from);
+    cSPVector3 heading;
+    Vector3_Normalize(&heading, &course);
+    const float distance = LengthOfCopy_0105eeb0(*position - *from);
+    Assign(*position, Scaled(heading, distance) + *from);
 }
 
 // @ 0x0105f2d0

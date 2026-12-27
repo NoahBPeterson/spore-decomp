@@ -246,7 +246,7 @@ struct AggSub_s00a36e80 {
     u8       pad3[7];
     int      mModify;    // +0x54 (object+0x58)
 
-    void  PushBack(IPrimitive* p);   // 0x00a36e80
+    bool  PushBack(IPrimitive* p);   // 0x00a36e80
 };
 
 __forceinline float PAgg::CalculateAggregate()
@@ -695,31 +695,65 @@ struct PAggX_s00a3_6d60 {
     bool  UpdatePrimitives();       // 0xa36e10
 };
 
+struct il2c_vc0_s00a36e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc1_s00a36e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc2_s00a36e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
 // @ 0x00a36e10
 bool PAggX_s00a3_6d60::UpdatePrimitives()
 {
-    void** end = (void**)mVec.mpEnd;
-    for (void** it = (void**)mVec.mpBegin; it != end; ++it) {
-        IPrimitive_s00a3_6d60* e = (IPrimitive_s00a3_6d60*)*it;
-        int a = ((int (__thiscall*)(void*))((*(void***)e)[0x30 / 4]))(e);
-        int b = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
-        if (a == b)
-            e->v14();
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 20);
+    int t1004 = t1002 + 16;
+    int t1006 = *(int*)t1004;
+    int v_l8 = t1003;
+    if (t1006 != t1003) {
+        do {
+            t1003 = *(int*)t1006;
+            int t1012 = t1003;
+            int t1013 = (int)((il2c_vc0_s00a36e10*)t1012)->s12();
+            t1012 = t1013;
+            t1013 = t1002;
+            if (t1012 == ((int)((il2c_vc1_s00a36e10*)t1013)->s12())) {
+                t1012 = t1003;
+                ((il2c_vc2_s00a36e10*)t1012)->s5();
+            }
+            t1006 = t1006 + 4;
+        } while (t1006 != v_l8);
+        t1004 = t1004;
     }
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    t1002 = *(int*)((char*)t1004 + 4);
+    t1006 = *(int*)t1004;
+    ((LogVec*)t1004)->erase((LogVec::iterator)t1006, (LogVec::iterator)t1002);
     return true;
 }
 
 // @ 0x00a36e80
-void AggSub_s00a36e80::PushBack(IPrimitive* p)
+bool AggSub_s00a36e80::PushBack(IPrimitive* p)
 {
-    if (p)
-        p->v00();
-    mVec.push_back((const void*)&p);
-    if (p)
-        p->v04();
+    {
+        struct PrimRef {
+            IPrimitive* mp;
+            __forceinline PrimRef(IPrimitive* x) : mp(x) { if (mp) mp->v00(); }
+            __forceinline ~PrimRef() { IPrimitive* x = mp; if (x) x->v04(); }
+        } ref(p);
+        mVec.push_back((const void*)&ref.mp);
+    }
     --mModify;
     mbDirty = true;
+    return true;
 }
 
 // globals this file uses, with the values the game starts with

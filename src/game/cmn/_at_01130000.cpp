@@ -1162,7 +1162,6 @@ int __cdecl FUN_01133470(uint32_t id, int* out)
     return 0;
 }
 
-// @ 0x011335a0
 struct StreamPosition_011335a0 {
     int mnTotal;
     int mnLine;                      // +0x04
@@ -1185,34 +1184,77 @@ struct StreamInfo_011335a0 {
     int mnField118;
     int mnLines;                     // +0x11c
 };
+// @ 0x011335a0
 int __cdecl FUN_011335a0(int id, int* out)
 {
-    StreamPosition_011335a0* const position = (StreamPosition_011335a0*)out;
-    position->mnMilliseconds = 0;
-    position->mnLine = 0;
-    position->mnTotal = 0;
-    if (*(uint8_t*)&g_16e7c1c == 0)
-        return -10;
-    const StreamInfo_011335a0* const stream = (const StreamInfo_011335a0*)SndStream_getState(id);
-    if (stream == 0)
-        return -8;
-    position->mnTotal = stream->mnLines;
-    if (position->mnTotal != 0) {
-        position->mnLine = stream->mpFirstLine->mnId;
-        if (stream->mnSampleRate != 0) {
-            position->mnMilliseconds = (uint32_t)(F_0113f720(stream->mnPlayer) * 1000) / stream->mnSampleRate;
-            if (position->mnMilliseconds == 0) {
-                const StreamLine_011335a0* const line = (const StreamLine_011335a0*)FUN_01141270(position->mnLine);
-                if (line->mnBytesPerSecond != 0) {
-                    uint32_t bytes = (uint32_t)stream->mpStream->FUN_011e6bf0();
-                    if (bytes > 4000000)
-                        bytes = 4000000;
-                    position->mnMilliseconds = bytes * 1000 / line->mnBytesPerSecond;
+    int a4 = id;
+    int a8 = (int)out;
+    int t1001;
+    int t1005;
+    int t1010;
+    int t1013;
+    int t1016;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1026;
+    unsigned int t1028;
+    int t1031;
+    int t1034;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1041;
+    unsigned int t1043;
+    int t1047;
+    t1001 = (int)((int)0);
+    *(int*)((char*)((int)(a8)) + 8) = (int)(t1001);
+    *(int*)((char*)((int)(a8)) + 4) = (int)(t1001);
+    *(int*)((char*)((int)(a8))) = (int)(t1001);
+    if ((unsigned char)(*(unsigned char*)&g_16e7c1c) == (unsigned char)(t1001)) {
+        t1005 = (int)(t1001 + (int)(-10));
+        return (int)(t1005);
+    }
+    t1010 = (int)SndStream_getState(a4);
+    t1013 = (int)(t1010);
+    if (t1013 == t1001) {
+        t1016 = (int)((int)(-8));
+        return (int)(t1016);
+    }
+    t1018 = (int)(*(int*)((char*)(t1013) + 284));
+    *(int*)((char*)((int)(a8))) = (int)(t1018);
+    if (t1018 != t1001) {
+        t1019 = (int)(*(volatile int*)((char*)(t1013) + 276));
+        t1020 = (int)(*(int*)((char*)(t1019) + 12));
+        *(int*)((char*)((int)(a8)) + 4) = (int)(t1020);
+        if ((unsigned short)*(unsigned short*)((char*)(t1013) + 24) != (unsigned short)(t1001)) {
+            t1022 = (int)F_0113f720(*(int*)((char*)t1013 + 12));
+            t1025 = (int)(t1022 * (int)1000);
+            t1026 = (int)(*(unsigned short*)((char*)(t1013) + 24));
+            t1028 = (unsigned int)((unsigned int)(t1025) / (unsigned int)(t1026));
+            *(int*)((char*)((int)(a8)) + 8) = (int)((int)(t1028));
+            if ((int)(t1028) == t1001) {
+                t1031 = (int)FUN_01141270(*(int*)((char*)a8 + 4));
+                t1034 = (int)(t1031);
+                if ((int)*(volatile int*)((char*)(t1034) + 16) != (int)0) {
+                    t1036 = (int)(*(int*)((char*)(t1013) + 4));
+                    t1037 = (int)((RwStream*)t1036)->FUN_011e6bf0();
+                    if ((unsigned int)(t1037) > (unsigned int)4000000) {
+                        t1037 = (int)((int)4000000);
+                    }
+                    t1040 = (int)(*(volatile int*)((char*)(t1034) + 16));
+                    t1041 = (int)(t1037 * (int)1000);
+                    t1043 = (unsigned int)((unsigned int)(t1041) / (unsigned int)(t1040));
+                    *(int*)((char*)((int)(a8)) + 8) = (int)((int)(t1043));
                 }
             }
         }
     }
-    return 0;
+    t1047 = (int)((int)0);
+    return (int)(t1047);
 }
 
 // a voice's place in the active-voice list

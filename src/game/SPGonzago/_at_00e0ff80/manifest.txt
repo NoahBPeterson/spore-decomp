@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00e0ff80.cpp  ?At@IconTree_s00e1_00e0@@QAEAAUcIconInfo@@ABI@Z  00e0ff80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
