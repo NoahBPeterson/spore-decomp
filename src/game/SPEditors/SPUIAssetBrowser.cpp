@@ -2929,11 +2929,17 @@ static __forceinline bool ReadKey(cConfigList* list, uint32_t id, EA::ResourceMa
 void SP::cSPUIAssetBrowser::LoadConfigFile(SP::cSPUIAssetBrowserLaunch const & launchData, bool & startHidden)
 {
     cConfiguredBrowser* const self = (cConfiguredBrowser*)this;
-    const cLaunchOptions& launch = (const cLaunchOptions&)launchData;
-    const uint32_t configID = launch.mConfigID;
+    const uint32_t configID = launchData.mConfigID;
 
     self->mpConfig.Reset();
-    ((cPropertyListSource*)SP::PropertyManager())->GetPropertyList(configID, 0x9a74416b, self->mpConfig.GetAddress());
+    cPropertyListSource* const manager = (cPropertyListSource*)SP::PropertyManager();
+    // Separate the two paths so cl keeps the manager in a register across Release.
+    if (self->mpConfig) {
+        self->mpConfig.Reset();
+        manager->GetPropertyList(configID, 0x9a74416b, &self->mpConfig.mpObject);
+    } else {
+        manager->GetPropertyList(configID, 0x9a74416b, self->mpConfig.GetAddress());
+    }
     if (self->mpConfig) {
         self->mbNewConfig = configID != self->mConfigID;
         self->mConfigID = configID;
@@ -3015,6 +3021,7 @@ if (category) ReadFeed(self->mpConfig, g_Keys24[i], self->mFilter.mFeeds[i]); el
         ReadInstance(self->mpConfig, 0x5db9092, &self->m19c);
     }
 
+    const cLaunchOptions& launch = (const cLaunchOptions&)launchData;
     self->mCallerID = launch.mCallerID;
     self->mpCallerData = launch.mpCallerData;
     self->mbActions[0] = launch.mbActions[0];

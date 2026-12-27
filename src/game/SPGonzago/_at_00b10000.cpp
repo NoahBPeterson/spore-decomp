@@ -715,7 +715,12 @@ public:
     if (p) mAllocator.deallocate(p, n);
   }
   void DeallocateSelf() {
-    if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin));
+    char* const limit = mpCapacity;
+    _ReadWriteBarrier();
+    char* const begin = mpBegin;
+    const int length = limit - begin;
+    if (length > 1)
+      DoFree(begin, (size_type)length);
   }
 
   static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {

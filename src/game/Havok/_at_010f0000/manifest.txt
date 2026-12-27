@@ -74,3 +74,4 @@
 ../src/game/Havok/_at_010f0000.cpp  ??0hk3AxisSweep@mig_s010f94c0@@QAE@ABVhkVector4_s010f94c0@1@0H@Z  010f94c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?addObject@hk3AxisSweep@mig_s010f5340@@UAEXPAVhkBroadPhaseHandle_s010f5340@2@ABVhkAabb_s010f5340@2@AAV?$hkArray@VhkBroadPhaseHandlePair_d0b0@mig_s010f5340@@@2@@Z  010f58e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?queryBatchAabbSub@hk3AxisSweep@mig_s010f94c0@@IBEXPAIAAV?$hkArray@VhkBroadPhaseHandlePair_d0b0@mig_s010f94c0@@@2@VhkBool_s010f94c0@2@@Z  010f9ac0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?stepDeltaTime@hkContinuousSimulation@mig_s010f43c0@@UAE?AW4hkStepResult@2@PAVhkWorld_s010f43c0@2@MM@Z  010f43c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

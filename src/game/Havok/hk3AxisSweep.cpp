@@ -453,8 +453,7 @@ void hk3AxisSweep_s010f_add0::removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseH
 	int numKept = 0;
 	while (numKept <= lastNode)
 	{
-		hkBpNode& last = m_nodes[lastNode];
-		if (last.m_handle == &removedSentinel)
+		if (m_nodes[lastNode].m_handle == &removedSentinel)
 		{
 			relocationTable[lastNode] = -1;
 			lastNode--;
@@ -463,7 +462,7 @@ void hk3AxisSweep_s010f_add0::removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseH
 		hkBpNode& node = m_nodes[numKept];
 		if (node.m_handle == &removedSentinel)
 		{
-			node = last;
+			node = m_nodes[lastNode];
 			relocationTable[lastNode] = numKept;
 			relocationTable[numKept] = -1;
 			hkBroadPhaseHandle_s010f_add0* const handle = node.m_handle;

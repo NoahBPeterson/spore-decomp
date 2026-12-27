@@ -4412,79 +4412,84 @@ hkStepResult hkContinuousSimulation::stepDeltaTime(hkWorld_s010f43c0* world, hkR
     world->m_timeOfNextFrame += physicsDeltaTime;
 
     hkStepInfo_s010f43c0 stepInfo;
-    do
+    // A resumed step enters the loop at collision detection. Subsequent steps
+    // always start with integration, so test the saved phase only once.
+    const int simulationStep = m_simulationStep;
+    _ReadWriteBarrier();
+    switch (simulationStep == 1)
     {
-        // a step that stopped after the integration (see m_stepFlag) goes on with its collision detection
-        const int simulationStep = m_simulationStep;
-        _ReadWriteBarrier();
-        if (simulationStep != 1)
+    case false:
+        do
         {
-            if (m_synchronizeFrameAndPhysicsTime
-                && fabs(world->m_timeOfNextFrame - world->m_timeOfNextPsi) < frameDeltaTime * 0.01f
-                && physicsDeltaTime / frameDeltaTime > 0.1f)
             {
-                world->m_timeOfNextFrame = world->m_timeOfNextPsi;
-            }
-
-            if (m_toiEvents.m_size != 0)
-            {
-                if (handleAllToisTill(world, hkMinReal(world->m_timeOfNextPsi, world->m_timeOfNextFrame)) != 0)
+                if (m_synchronizeFrameAndPhysicsTime
+                    && fabs(world->m_timeOfNextFrame - world->m_timeOfNextPsi) < frameDeltaTime * 0.01f
+                    && physicsDeltaTime / frameDeltaTime > 0.1f)
                 {
-                    hkMonitorEnd();
-                    return (hkStepResult)2;
+                    world->m_timeOfNextFrame = world->m_timeOfNextPsi;
+                }
+
+                if (m_toiEvents.m_size != 0)
+                {
+                    if (handleAllToisTill(world, hkMinReal(world->m_timeOfNextPsi, world->m_timeOfNextFrame)) != 0)
+                    {
+                        hkMonitorEnd();
+                        return (hkStepResult)2;
+                    }
+                }
+
+                if (world->m_timeOfNextPsi >= world->m_timeOfNextFrame)
+                {
+                    world->m_currentTime = world->m_timeOfNextFrame;
+                    break;
+                }
+
+                m_pad28 = 0;
+                m_toiResourceMgr->resetForStep();
+
+                const int sizeEstimate = world->calcMaxIslandSizeEstimate();
+                if (sizeEstimate > hkStackBytesLeft(hkThreadMemoryGet()->m_stack))
+                {
+                    hkMemory* mem = hkMemoryInstance();
+                    const int used = mem->m_sysAllocsSize + mem->m_pageMemoryUsed;
+                    const int available = (mem->m_criticalMemoryLimit <= used) ? 0 : mem->m_criticalMemoryLimit - used;
+                    if (sizeEstimate > available)
+                    {
+                        mem->m_memoryState = 1;
+                        hkMonitorEnd();
+                        return (hkStepResult)1;
+                    }
+                }
+
+                world->m_timeOfLastPsi = world->m_timeOfNextPsi;
+                world->m_timeOfNextPsi = frameDeltaTime + world->m_timeOfNextPsi;
+                hkStepInfo_s010f43c0 psiStep;
+                psiStep.set(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
+
+                world->m_maintenanceMgr->performMaintenance(world, psiStep);
+                world->m_currentTime = world->m_timeOfLastPsi;
+                ((hkDiscreteSimulation*)this)->stepIntegrate(world, psiStep);
+
+                if (m_stepFlag != 0)
+                {
+                    m_simulationStep = 1;
+                    break;
                 }
             }
 
-            if (world->m_timeOfNextPsi >= world->m_timeOfNextFrame)
+        default: // Resume after integration, or fall through from a full step.
+            stepInfo.set(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
+            collide(world, stepInfo);
+
+            if (hkMemoryInstance()->m_memoryState == 1)
             {
-                world->m_currentTime = world->m_timeOfNextFrame;
-                break;
+                hkMonitorStampOrdered("Et");
+                return (hkStepResult)2;
             }
 
-            m_pad28 = 0;
-            m_toiResourceMgr->resetForStep();
-
-            const int sizeEstimate = world->calcMaxIslandSizeEstimate();
-            if (sizeEstimate > hkStackBytesLeft(hkThreadMemoryGet()->m_stack))
-            {
-                hkMemory* mem = hkMemoryInstance();
-                const int used = mem->m_sysAllocsSize + mem->m_pageMemoryUsed;
-                const int available = (mem->m_criticalMemoryLimit <= used) ? 0 : mem->m_criticalMemoryLimit - used;
-                if (sizeEstimate > available)
-                {
-                    mem->m_memoryState = 1;
-                    hkMonitorEnd();
-                    return (hkStepResult)1;
-                }
-            }
-
-            world->m_timeOfLastPsi = world->m_timeOfNextPsi;
-            world->m_timeOfNextPsi = frameDeltaTime + world->m_timeOfNextPsi;
-            hkStepInfo_s010f43c0 psiStep;
-            psiStep.set(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
-
-            world->m_maintenanceMgr->performMaintenance(world, psiStep);
-            world->m_currentTime = world->m_timeOfLastPsi;
-            ((hkDiscreteSimulation*)this)->stepIntegrate(world, psiStep);
-
-            if (m_stepFlag != 0)
-            {
-                m_simulationStep = 1;
-                break;
-            }
-        }
-
-        stepInfo.set(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
-        collide(world, stepInfo);
-
-        if (hkMemoryInstance()->m_memoryState == 1)
-        {
-            hkMonitorStampOrdered("Et");
-            return (hkStepResult)2;
-        }
-
-        m_simulationStep = 0;
-    } while (m_stepFlag != 2);
+            m_simulationStep = 0;
+        } while (m_stepFlag != 2);
+    }
 
     hkMonitorEnd();
 
