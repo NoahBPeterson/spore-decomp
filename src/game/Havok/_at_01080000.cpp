@@ -1055,8 +1055,7 @@ public:
 // ---- items of slice s0108b2f0 end
 
 // ---- items of slice s0108e080 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class hkVector4_s0108_e080 { public: float m_x, m_y, m_z, m_w; };
-class hkAabb_s0108_e080 { public: hkVector4_s0108_e080 m_min, m_max; };
+class hkAabb_s0108_e080 { public: hkVector4_s0108_8960 m_min, m_max; };
 template<class T> class hkArray_s0108_e080 { public:
     T*      m_data;                 // +0x00
     int32_t m_size;                 // +0x04
