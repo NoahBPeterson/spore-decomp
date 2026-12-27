@@ -3331,14 +3331,14 @@ struct NameValue {                                            // pair<const stri
   __forceinline NameValue(const NamePair& p) { ((ValueWK*)this)->ValueWK::ValueWK(*(const PairWK*)&p); }
   __forceinline ~NameValue() { ((WideStr*)this)->DeallocateSelf(); }
 };
-struct KeyPair {                                              // pair<Key, string16>
+struct KeyNameEntry {                                              // pair<Key, string16>
   Key3 mKey;
   ExportString mName;
-  ~KeyPair();                                                 // 0x005f8d80
+  ~KeyNameEntry();                                                 // 0x005f8d80
 };
 struct KeyValue {                                             // pair<const Key, string16>
   int mData[7];
-  __forceinline KeyValue(const KeyPair& p) { ((ValueKW*)this)->ValueKW::ValueKW(*(const PairKW*)&p); }
+  __forceinline KeyValue(const KeyNameEntry& p) { ((ValueKW*)this)->ValueKW::ValueKW(*(const PairKW*)&p); }
   ~KeyValue();                                                // 0x005f8d80
 };
 struct KeyKeyPair {                                           // pair<Key, Key>
@@ -3352,7 +3352,7 @@ struct KeyToNameMap { TableIterator insert(const KeyValue& value); };    // 0x00
 struct GuidToKeyMap { InsertResult insert(const KeyKeyPair& value); };  // 0x005f8ed0
 struct KeyToGuidMap { InsertResult insert(const KeyKeyPair& value); };  // 0x005f8f00
 typedef NamePair (__cdecl* MakeNamePairFn)(ExportString, Key3);
-typedef KeyPair (__cdecl* MakeKeyPairFn)(Key3, ExportString);
+typedef KeyNameEntry (__cdecl* MakeKeyNameFn)(Key3, ExportString);
 }
 
 // @ 0x005fa8d0
@@ -3403,7 +3403,7 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(ExportThumb::Ima
           ExportString normalizedPath(path);
           FixPath((WStr*)&normalizedPath);
           ((NameToKeyMap*)&self->mNameToKeyMap)->insert(NameValue(((MakeNamePairFn)&FUN_005f9080)(normalizedPath, key)));
-          ((KeyToNameMap*)&self->mKeyToNameMap)->insert(KeyValue(((MakeKeyPairFn)&FUN_005f90c0)(key, normalizedPath)));
+          ((KeyToNameMap*)&self->mKeyToNameMap)->insert(KeyValue(((MakeKeyNameFn)&FUN_005f90c0)(key, normalizedPath)));
           {
             Key3 guid;
             guid.a = self->mnMachineID;
