@@ -15976,19 +15976,26 @@ static __declspec(noinline) void FUN_00e7b470(cCell* cell, cCell* other, int par
 }
 
 // @ 0x00e7b540
-__declspec(noinline) bool __fastcall FUN_00e7b540(cCellMessage* m, int a, float t)
+static __declspec(noinline) bool FUN_00e7b540(cCellMessage* message, int phase, float dt)
 {
-    switch (m->type) {
+    switch (message->type) {
+    case 1:
+    case 2:
+    case 46:
+        return true;
     case 10:
-        if (a == 0)
-            return FUN_00e7b0a0(m->a28, m->a2c, (char*)m + 0x48, (float*)((char*)m + 0x54),
-                                m->a38, t);
+        if (phase == 0)
+            return FUN_00e7b0a0(message->a28, message->a2c, &message->v48, &message->v54.x,
+                                message->a38, dt);
         break;
-    case 0x12:
-    case 0x13:
-    case 0x14:
-        break;
-    default:
+    case 18:
+    case 19:
+    case 20:
+        // Retail dispatches both phases even though neither requires any work.
+        switch (phase) {
+        case 0: return true;
+        case 1: return true;
+        }
         break;
     }
     return true;
