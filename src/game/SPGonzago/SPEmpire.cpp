@@ -1108,59 +1108,187 @@ extern "C" __declspec(noinline) void* __fastcall cEmpireFUN_00c30c80(cEmpire* se
     }
     return 0;
 }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { void * GetCommManager(); }
+int GetUniverseContext();
+struct SimCivObject_c7;
+int SimCivObject_CountBuildings(SimCivObject_c7 *);
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager * RelationshipManager(); }
+namespace SP { unsigned int GetPlayerEmpireID(); }
+void UpdatePosseMembers(void *);
 
+extern "C" void __cdecl FUN_01100719(...);
 // @ 0x00c30cc0
 uint __cdecl FUN_00c30cc0(uint a, int b)
 {
-    uint r = 0x4e5855b9;
-    switch (a) {
-    case 0: case 9: case 0x12:
-        if (b == 0) return 0xacb9635d;
-        if (b == 1) return 0x4fede4a6;
-        if (b == 2) return 0xed2bbcc8;
-        break;
-    case 1: case 10:
-        if (b == 0) return 0x04a83b77;
-        if (b == 1) return 0x250f78b4;
-        if (b == 2) return 0x12486202;
-        break;
-    case 2: case 0xb:
-        if (b == 0) return 0x5d054a25;
-        if (b == 1) return 0x076b1a6e;
-        if (b == 2) return 0x8aa5a470;
-        break;
-    case 3: case 0xc:
-        if (b == 0) return 0xdf83b46d;
-        if (b == 1) return 0xb308c5d6;
-        if (b == 2) return 0x21d2a5b8;
-        break;
-    case 4: case 0xd:
-        if (b == 0) return 0x59878688;
-        if (b == 1) return 0xacd3a4cf;
-        if (b == 2) return 0xf9b2cbad;
-        break;
-    case 5: case 0xe:
-        if (b == 0) return 0xb8196164;
-        if (b == 1) return 0x62166b9b;
-        if (b == 2) return 0x01100719;
-        break;
-    case 6: case 0xf: case 0x11:
-        if (b == 0) return 0xe80abf05;
-        if (b == 1) return 0x901a654e;
-        if (b == 2) return 0x18271550;
-        break;
-    case 7: case 0x10:
-        if (b == 0) return 0x401c6160;
-        if (b == 1) return 0x86a04027;
-        if (b == 2) return 0x3001d0a5;
-        break;
-    case 8:
-        if (b == 0) r = 0x25885eaf;
-        else if (b == 1) return 0x7e56d6cc;
-        else if (b == 2) return 0x87d7829a;
-        break;
+    int t1001;
+    int il2c_f1;
+    int il2c_f2;
+    int il2c_f3;
+    int il2c_f4;
+    int il2c_f5;
+    int il2c_f6;
+    int il2c_f7;
+    int il2c_f8;
+    t1001 = 1314411961;
+    il2c_f1 = 0;
+    il2c_f2 = 0;
+    il2c_f3 = 0;
+    il2c_f4 = 0;
+    il2c_f5 = 0;
+    il2c_f6 = 0;
+    il2c_f7 = 0;
+    il2c_f8 = 0;
+    switch ((unsigned int)((int)(a))) {
+      case 0:
+      case 9:
+      case 18:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f1 = 1;
+            break;
+          case 2:
+            return (uint)((-315900728));
+          case 1:
+            return (uint)(1340990630);
+          case 0:
+            return (uint)((-1397136547));
+        }
+        if (il2c_f1 != 0) {
+            break;
+        }
+      case 1:
+      case 10:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f2 = 1;
+            break;
+          case 2:
+            return (uint)(306733570);
+          case 1:
+            return (uint)(621770932);
+          case 0:
+            return (uint)(78134135);
+        }
+        if (il2c_f2 != 0) {
+            break;
+        }
+      case 2:
+      case 11:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f3 = 1;
+            break;
+          case 2:
+            return (uint)((-1968855952));
+          case 1:
+            return (uint)(124459630);
+          case 0:
+            return (uint)(1560627749);
+        }
+        if (il2c_f3 != 0) {
+            break;
+        }
+      case 3:
+      case 12:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f4 = 1;
+            break;
+          case 2:
+            return (uint)(567453112);
+          case 1:
+            return (uint)((-1291270698));
+          case 0:
+            return (uint)((-545016723));
+        }
+        if (il2c_f4 != 0) {
+            break;
+        }
+      case 4:
+      case 13:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f5 = 1;
+            break;
+          case 2:
+            return (uint)((-105722963));
+          case 1:
+            return (uint)((-1395415857));
+          case 0:
+            return (uint)(1502054024);
+        }
+        if (il2c_f5 != 0) {
+            break;
+        }
+      case 5:
+      case 14:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f6 = 1;
+            break;
+          case 2:
+            return (uint)(((int)&FUN_01100719));
+          case 1:
+            return (uint)(1645636507);
+          case 0:
+            return (uint)((-1206296220));
+        }
+        if (il2c_f6 != 0) {
+            break;
+        }
+      case 6:
+      case 15:
+      case 17:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f7 = 1;
+            break;
+          case 2:
+            return (uint)(405214544);
+          case 1:
+            return (uint)((-1877318322));
+          case 0:
+            return (uint)((-401948923));
+        }
+        if (il2c_f7 != 0) {
+            break;
+        }
+      case 7:
+      case 16:
+        switch ((unsigned int)((int)(b))) {
+          default:
+            il2c_f8 = 1;
+            break;
+          case 2:
+            return (uint)(805425317);
+          case 1:
+            return (uint)((-2036318169));
+          case 0:
+            return (uint)(1075601760);
+        }
+        if (il2c_f8 != 0) {
+            break;
+        }
+      case 8:
+        switch ((unsigned int)((int)(b))) {
+          case 2:
+            return (uint)((-2015919462));
+          case 1:
+            return (uint)(2119620300);
+          case 0:
+            t1001 = 629694127;
+        }
     }
-    return r;
+    return (uint)(t1001);
 }
 
 // @ 0x00c30e80
@@ -1476,27 +1604,28 @@ float __fastcall FUN_00c31960(void* self, void* dummy)
   return *(float*)((char*)self + 0xec);
 }
 
+extern "C" int __cdecl FUN_01002bd0(...);
 // @ 0x00c31990
 float __fastcall FUN_00c31990(void* self, void* dummy)
 {
-  (void)dummy;
-  if (((*(u32*)((char*)self + 0x50) >> 6) & 1) == 0) {
-    s32 v = ((TFIP)cEmpireGetWeaponryLevel)(self) + 1;
-    return (float)v + (float)v;
-  }
-  s32 sum = 0;
-  void* home = ((TFVP)cEmpireGetHomePlanet)(self);
-  void* sg = SpaceGameGet();
-  int* end = (int*)(*(int*)((char*)sg + 0x30) + 0x2c);
-  int* cur = (int*)*end;
-  int* last = (int*)end[1];
-  while (cur != last) {
-    if ((void*)*cur != home) {
-      sum += SimCivObject_CountBuildings((SimCivObject_c7 *)((u32)*cur));
+    if ((unsigned char)((unsigned char)(((int)((unsigned int)*(int*)((char*)self + 80) >> 6))) & (unsigned char)1) != (unsigned char)0) {
+        int t13 = 0;
+        int t1011 = ((int)cEmpireGetHomePlanet((cEmpire*)self));
+        int t1017 = ((int)(*(int*)((char*)(((int)SpaceGameGet())) + 48))) + 44;
+        int t1016 = *(int*)t1017;
+        if (t1016 != *(int*)((char*)t1017 + 4)) {
+            do {
+                int t1018 = *(int*)t1016;
+                if (t1018 != t1011) {
+                    t13 = t13 + ((int)SimCivObject_CountBuildings((SimCivObject_c7 *)t1018));
+                }
+                t1016 = t1016 + 4;
+            } while (t1016 != *(int*)((char*)t1017 + 4));
+        }
+        return (float)((t13 * 0.125f));
     }
-    cur++;
-  }
-  return (float)sum * 0.125f;
+    double t11 = (double)(((int)(((int)cEmpireGetWeaponryLevel((cEmpire*)self)) + 1)));
+    return (float)(t11 + t11);
 }
 
 // @ 0x00c31a00
@@ -1566,23 +1695,31 @@ bool __fastcall FUN_00c31b10(void* self, void* dummy, s32 id)
   return false;
 }
 
+extern "C" unsigned char g_01601760[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00c31b50
 void* __fastcall FUN_00c31b50(void* self, void* dummy, u8 filter)
 {
-  (void)dummy;
-  int n = (int)((*(int*)((char*)self + 0x74) - *(int*)((char*)self + 0x70)) >> 2);
-  if (n > 0) {
-    u32 idx = SP::sMathRandom.RandomUint32Uniform((u32)n);
-    void* cand = (void*)(*(int**)((char*)self + 0x70))[idx];
-    if (filter != 0) {
-      if (cand == SP::GetPlayerEmpire()) {
-        if (n <= 1) return 0;
-        cand = (void*)(*(int**)((char*)self + 0x70))[(idx + 1) & (u32)(((s32)(idx + 1) >= n) - 1)];
-      }
+    int t1006, t1010, t1015, t1021;
+    int t1024;
+    t1006 = (*(int*)((char*)self + 116) - *(int*)((char*)self + 112)) >> 2;
+    if (t1006 > 0) {
+        t1010 = (int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform((unsigned int)t1006);
+        t1015 = *(int*)((char*)*(int*)((char*)self + 112) + t1010*4);
+        if (filter != 0) {
+            if (t1015 == (int)SP::GetPlayerEmpire()) {
+                if (t1006 > 1) {
+                    t1021 = t1010 + 1;
+                    t1024 = t1021 & ((int)(unsigned char)(t1021 >= t1006) - 1);
+                    t1015 = *(int*)((char*)*(int*)((char*)self + 112) + (hs_bind(t1024))*4);
+                } else {
+                    return (void*)0;
+                }
+            }
+        }
+        return (void*)t1015;
     }
-    return cand;
-  }
-  return 0;
+    return (void*)0;
 }
 
 // @ 0x00c31bc0
@@ -1879,66 +2016,102 @@ extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy) throw(...)
   return out;
 }
 
+struct il2c_vc0_s00c327a0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00c327a0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c327a0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c327a0
 __declspec(noinline) void __fastcall FUN_00c327a0(void* self, void* dummy, s32 id)
 {
-  (void)dummy;
-  int n = (int)((*(int*)((char*)self + 0x60) - *(int*)((char*)self + 0x5c)) >> 2);
-  int i = 0;
-  if (n > 0) {
-    int* p = (int*)*(int*)((char*)self + 0x5c);
-    while ((void*)*p != (void*)id) {
-      i++;
-      p++;
-      if (i >= n) return;
+    int t1006, t1007, t1008, t1015, t12, t1017, t1031, t1032;
+    t1006 = (*(int*)((char*)self + 96) - *(int*)((char*)self + 92)) >> 2;
+    t1007 = 0;
+    if (t1006 > 0) {
+        t1008 = *(volatile int*)((char*)self + 92);
+        while (*(int*)t1008 != (int)id) {
+            t1007 = t1007 + 1;
+            t1008 = t1008 + 4;
+            if (t1007 < t1006) {
+                continue;
+            }
+            return;
+        }
+        if (t1007 != (t1006 + (-1))) {
+            t1015 = *(volatile int*)((char*)self + 92);
+            t12 = *(int*)((char*)t1015 + t1007*4);
+            t1017 = *(int*)((char*)t1015 + t1006*4 - 4);
+            if (t1017 != t12) {
+                if (t1017 != 0) {
+                    ((il2c_vc0_s00c327a0*)t1017)->s0();
+                }
+                *(int*)((char*)t1015 + t1007*4) = t1017;
+                if (t12 != 0) {
+                    ((il2c_vc1_s00c327a0*)t12)->s1();
+                }
+            }
+        }
+        *(int*)((char*)self + 96) += (-4);
+        t1031 = *(volatile int*)((char*)self + 96);
+        t1032 = *(int*)t1031;
+        if (t1032 != 0) {
+            ((il2c_vc2_s00c327a0*)t1032)->s1();
+        }
     }
-    if (i != n - 1) {
-      int* base = (int*)*(int*)((char*)self + 0x5c);
-      int* oldv = (int*)base[i];
-      int* newv = (int*)base[n - 1];
-      if (newv != oldv) {
-        if (newv != 0) (*(void(__thiscall**)(void*))VT(newv, 0))(newv);
-        base[i] = (int)newv;
-        if (oldv != 0) (*(void(__thiscall**)(void*))VT(oldv, 4))(oldv);
-      }
-    }
-    *(int*)((char*)self + 0x60) -= 4;
-    int* tailp = (int*)*(int*)((char*)self + 0x60);
-    if (*tailp != 0) {
-      (*(void(__thiscall**)(void*))VT(*tailp, 4))((void*)*tailp);
-    }
-  }
+    return;
 }
 
+struct il2c_vc0_s00c32830 {
+    virtual void s0();
+};
+struct il2c_vc1_s00c32830 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c32830 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c32830
 __declspec(noinline) void __fastcall FUN_00c32830(void* self, void* dummy, s32 id)
 {
-  (void)dummy;
-  int n = (int)((*(int*)((char*)self + 0x74) - *(int*)((char*)self + 0x70)) >> 2);
-  int i = 0;
-  if (n > 0) {
-    int* p = (int*)*(int*)((char*)self + 0x70);
-    while ((void*)*p != (void*)id) {
-      i++;
-      p++;
-      if (i >= n) return;
+    int t1006, t1007, t1008, t1015, t12, t1017, t1031, t1032;
+    t1006 = (*(int*)((char*)self + 116) - *(int*)((char*)self + 112)) >> 2;
+    t1007 = 0;
+    if (t1006 > 0) {
+        t1008 = *(volatile int*)((char*)self + 112);
+        while (*(int*)t1008 != (int)id) {
+            t1007 = t1007 + 1;
+            t1008 = t1008 + 4;
+            if (t1007 < t1006) {
+                continue;
+            }
+            return;
+        }
+        if (t1007 != (t1006 + (-1))) {
+            t1015 = *(volatile int*)((char*)self + 112);
+            t12 = *(int*)((char*)t1015 + t1007*4);
+            t1017 = *(int*)((char*)t1015 + t1006*4 - 4);
+            if (t1017 != t12) {
+                if (t1017 != 0) {
+                    ((il2c_vc0_s00c32830*)t1017)->s0();
+                }
+                *(int*)((char*)t1015 + t1007*4) = t1017;
+                if (t12 != 0) {
+                    ((il2c_vc1_s00c32830*)t12)->s1();
+                }
+            }
+        }
+        *(int*)((char*)self + 116) += (-4);
+        t1031 = *(volatile int*)((char*)self + 116);
+        t1032 = *(int*)t1031;
+        if (t1032 != 0) {
+            ((il2c_vc2_s00c32830*)t1032)->s1();
+        }
     }
-    if (i != n - 1) {
-      int* base = (int*)*(int*)((char*)self + 0x70);
-      int* oldv = (int*)base[i];
-      int* newv = (int*)base[n - 1];
-      if (newv != oldv) {
-        if (newv != 0) (*(void(__thiscall**)(void*))VT(newv, 0))(newv);
-        base[i] = (int)newv;
-        if (oldv != 0) (*(void(__thiscall**)(void*))VT(oldv, 4))(oldv);
-      }
-    }
-    *(int*)((char*)self + 0x74) -= 4;
-    int* tailp = (int*)*(int*)((char*)self + 0x74);
-    if (*tailp != 0) {
-      (*(void(__thiscall**)(void*))VT(*tailp, 4))((void*)*tailp);
-    }
-  }
+    return;
 }
 
 struct PropList_00c328c0 { virtual int AddRef(); virtual int Release(); };

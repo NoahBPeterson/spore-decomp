@@ -3401,6 +3401,10 @@ hkReal cKeyFrameCurve::NearestPoint(hkReal t, const hkVector4_s00b6_5b10& pos, h
 	}
 	return param;
 }
+struct Edge;
+void FUN_010a6860(void *, Edge *);
+struct Edge;
+void FUN_010a6860(void *, Edge *);
 
 // ---- support for hkLinearParametricCurve::~hkLinearParametricCurve (0x01095af0) ----
 class hkVector4_s0109_5af0 { public: float x, y, z, w; };
@@ -3426,18 +3430,25 @@ static void hkArrayUtil_deallocate_s0109_5af0(hkThreadMemory* mem, void* data, i
 }
 // ---- end support for 01095af0 ----
 
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_016e4174[];
 // @ 0x01095af0
 hkLinearParametricCurve_s0109_5af0::~hkLinearParametricCurve_s0109_5af0()
 {
-    if (m34 >= 0) {
-        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
-        hkArrayUtil_deallocate_s0109_5af0(mem, mpLengths, (m34 & 0x3fffffff) * 4);
+    int t1002 = (int)this;
+    int t1005 = (int)(*(int*)g_013cc2bc);
+    if ((*(int*)((char*)t1002 + 52) & (-2147483648)) == 0) {
+        int t1007 = (int)((int (__stdcall*)(unsigned int))(t1005))((unsigned int)((int)(*(int*)g_016e4174)));
+        int t1013 = (((int)(*(int*)((char*)t1002 + 52))) & 1073741823) * 4;
+        ((hkThreadMemory*)t1007)->deallocateChunk((void *)(((int)(*(int*)((char*)t1002 + 44)))), (int)t1013, 20);
     }
-    if (m28 >= 0) {
-        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
-        hkArrayUtil_deallocate_s0109_5af0(mem, mpPoints, (m28 & 0x3fffffff) * 16);
+    if ((*(int*)((char*)t1002 + 40) & (-2147483648)) == 0) {
+        int t1020 = (int)((int (__stdcall*)(unsigned int))(t1005))((unsigned int)((int)(*(int*)g_016e4174)));
+        int t1025 = ((int)(*(int*)((char*)t1002 + 40))) & 1073741823;
+        ((hkThreadMemory*)t1020)->deallocateChunk((void *)(((int)(*(int*)((char*)t1002 + 32)))), (int)(t1025 * 16), 20);
     }
-    *(void**)this = &(*(void**)&kRefCountBaseVtbl);
+    *(int*)t1002 = (int)g_013ef094;
 }
 
 // @ 0x01097130
@@ -4025,19 +4036,40 @@ hkPhantom_s0108_b2f0* hkCachingShapePhantom_s0109_7170::clone() const
     return c;
 }
 
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_016e4174[];
+struct C_0108db40_s01097c90 { void FUN_0108db40(); };
+struct il2c_m1_01097c90 {
+    __forceinline void f_s01097c90(int t1002) {
+        int t1004;
+        int t1005;
+        int t1006;
+        int t1011;
+        int t1012;
+        int t1013;
+        int t3;
+        t1004 = (int)(*(int*)((char*)this));
+        t3 = (int)(t1004 & (int)(-2147483648));
+        if (t3 == (int)0) {
+            t1005 = (int)((int)(*(int*)g_016e4174));
+            t1006 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc2bc))((unsigned int)(t1005));
+            t1011 = (int)(((int)(*(int*)((char*)this))) & (int)1073741823);
+            t1012 = (int)(t1011 * (int)8);
+            t1013 = (int)(t1006);
+            ((hkThreadMemory*)(t1013))->deallocateChunk((void *)(((int)(*(int*)((char*)(t1002) + 288)))), (int)t1012, 20);
+        }
+    }
+};
 // @ 0x01097c90
 void hkCachingShapePhantom_s0109_7170::deallocateInternalArrays()
 {
-    if (m_collisionDetails.m_size == 0)
-    {
-        if (m_collisionDetails.m_capacityAndFlags >= 0)
-            hkThreadMemory::getInstance().deallocateChunk(m_collisionDetails.m_data,
-                (m_collisionDetails.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkCollisionDetail_s0109_7170), HK_MEMORY_CLASS_ARRAY_s0109_7170);
-        m_collisionDetails.m_data = 0;
-        m_collisionDetails.m_size = 0;
-        m_collisionDetails.m_capacityAndFlags = (int)(((unsigned)m_collisionDetails.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
+    if (*(int*)((char*)this + 292) == 0) {
+        ((il2c_m1_01097c90*)((int)((int)this + 296)))->f_s01097c90((int)this);
+        *(int*)((char*)this + 288) = 0;
+        *(int*)((char*)this + 292) = 0;
+        *(int*)((char*)this + 296) = ((((int)(*(int*)((char*)this + 296))) & (-1073741824)) | (-2147483648));
     }
-    hkPhantom_s0108_b2f0::deallocateInternalArrays();
+    ((C_0108db40_s01097c90*)this)->FUN_0108db40();
 }
 
 // @ 0x01097d40
@@ -4160,27 +4192,34 @@ public:
     void getInertiaLocal(hkMatrix3_s0109_8190& out) const;
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x01098190
 void hkBoxMotion_s0109_8190::getInertiaLocal(hkMatrix3_s0109_8190& out) const
 {
-    float ix = 1.0f / m_inertiaAndMassInv.x;
-    float iy = 1.0f / m_inertiaAndMassInv.y;
-    float iz = 1.0f / m_inertiaAndMassInv.z;
-    out.m_col[0].x = 0.0f;
-    out.m_col[0].y = 0.0f;
-    out.m_col[0].z = 0.0f;
-    out.m_col[0].w = 0.0f;
-    out.m_col[1].x = 0.0f;
-    out.m_col[1].y = 0.0f;
-    out.m_col[1].z = 0.0f;
-    out.m_col[1].w = 0.0f;
-    out.m_col[2].x = 0.0f;
-    out.m_col[2].y = 0.0f;
-    out.m_col[2].z = 0.0f;
-    out.m_col[2].w = 0.0f;
-    out.m_col[0].x = ix;
-    out.m_col[1].y = iy;
-    out.m_col[2].z = iz;
+    __declspec(align(16)) int il2c_al = 0;
+    struct { float f; } v_l8;
+    float t1 = (float)(1.0f / *(float*)((char*)this + 240));
+    float t2 = (float)(1.0f / *(float*)((char*)this + 244));
+    float t3 = (float)(1.0f / *(float*)((char*)this + 248));
+    int t1004 = 0;
+    *(int*)((char*)((int)((int)&out))) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 4) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 8) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 12) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 16) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 20) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 24) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 28) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 32) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 36) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 40) = (int)t1004;
+    *(int*)((char*)((int)((int)&out)) + 44) = (int)t1004;
+    v_l8.f = t3;
+    *(float*)((char*)((int)((int)&out))) = t1;
+    _ReadWriteBarrier();
+    *(float*)((char*)((int)((int)&out)) + 20) = t2;
+    *(int*)((char*)((int)((int)&out)) + 40) = (int)((*(int*)&v_l8.f));
 }
 
 // ---- support for hkBoxMotion ctor (0x01098140) -------------------------------------------------
@@ -4490,54 +4529,67 @@ int hkAsynchronousSimulation::stepDeltaTime(hkWorld* world, float deltaTime, flo
     return 0;
 }
 
+struct il2c_s12_s0109c3b0 { int d[3]; };
+struct il2c_s16_s0109c3b0 { int d[4]; };
 // @ 0x0109c3b0
 int FUN_0109c3b0(int* a, int* b)
 {
-    uint16_t* aw = (uint16_t*)a;       // 16-bit view of the header words
-    uint16_t* bw = (uint16_t*)b;
-    switch ((uint32_t)a[0]) {
-    case 0:
-        memcpy(b, a, 0xc);             // type + counter + remaining count
-        if (a[2] > 1) {
-            aw[2] = (uint16_t)(aw[2] + 1);   // +0x04: chunks emitted so far
-            a[2] = a[2] - 1;
-            b[2] = 1;
+    int t1006, t1007, t1008, t1009, t1010, t1017, t1018, t1019, t1020, t1021, t1022, t1030, t1031, t1032, t1033, t1034, t1040, t1042, t1043, t1044, t1045, t1052, t1058;
+    int t1001 = (int)a;
+    switch ((unsigned int)(*(int*)t1001)) {
+      case 2:
+      case 4:
+      case 5:
+      case 6:
+        t1052 = (int)b;
+        memcpy((void*)t1052, (const void*)(t1001), 128);
+        t1058 = 0;
+        return t1058;
+      case 0:
+        t1007 = (int)b;
+        *(il2c_s12_s0109c3b0*)t1007 = *(il2c_s12_s0109c3b0*)t1001;
+        t1010 = *(int*)((char*)t1001 + 8);
+        if (t1010 > 1) {
+            *(unsigned short*)((char*)t1001 + 4) += 1;
+            *(int*)((char*)t1001 + 8) = (t1010 - 1);
+            *(int*)((char*)b + 8) = 1;
             return 1;
+          case 7:
+            t1018 = (int)b;
+            *(il2c_s16_s0109c3b0*)t1018 = *(il2c_s16_s0109c3b0*)t1001;
+            t1022 = *(int*)((char*)t1001 + 12);
+            if (t1022 > 4) {
+                *(int*)((char*)t1001 + 12) = (t1022 + (-4));
+                *(int*)((char*)t1001 + 8) += 4;
+                *(int*)((char*)b + 12) = 4;
+                return 1;
+              case 1:
+                t1031 = (int)b;
+                *(il2c_s16_s0109c3b0*)t1031 = *(il2c_s16_s0109c3b0*)t1001;
+                if (*(unsigned short*)((char*)t1001 + 14) > 128) {
+                    *(int*)((char*)*(int*)((char*)t1001 + 8) + 24) += 1;
+                    *(unsigned short*)((char*)t1001 + 14) += 65408;
+                    *(unsigned short*)((char*)t1001 + 12) += 128;
+                    *(unsigned short*)((char*)b + 14) = (unsigned short)(128);
+                    return 1;
+                  case 3:
+                    t1040 = (int)b;
+                    *(il2c_s12_s0109c3b0*)t1040 = *(il2c_s12_s0109c3b0*)t1001;
+                    t1045 = *(int*)((char*)t1001 + 8);
+                    if (*(int*)t1045 != 0) {
+                        *(int*)((char*)*(int*)((char*)t1045 + 4) + 24) += 1;
+                        *(int*)((char*)t1001 + 8) = *(int*)*(int*)((char*)t1001 + 8);
+                        return 1;
+                      default:
+                        t1052 = (int)b;
+                        memcpy((void*)t1052, (const void*)(t1001), 128);
+                    }
+                }
+            }
         }
-        break;
-    case 1:
-        memcpy(b, a, 0x10);            // type + counter + count + count2
-        if (aw[7] > 0x80) {            // +0x0e: pending bits, split off 0x80 at a time
-            *(int*)(a[2] + 0x18) = *(int*)(a[2] + 0x18) + 1;
-            aw[7] = (uint16_t)(aw[7] + 0xff80);
-            aw[6] = (uint16_t)(aw[6] + 0x80);   // +0x0c: consumed bits
-            bw[7] = 0x80;
-            return 1;
-        }
-        break;
-    case 3:
-        memcpy(b, a, 0xc);
-        if (*(int*)a[2] != 0) {        // +0x08: follow the entry chain
-            int* p = (int*)(((int*)a[2])[1] + 0x18);
-            *p = *p + 1;
-            a[2] = *(int*)a[2];
-            return 1;
-        }
-        break;
-    case 7:
-        memcpy(b, a, 0x10);
-        if (a[3] > 4) {                // +0x0c: peel 4 bytes / a[2] advances by 4
-            a[3] = a[3] - 4;
-            a[2] = a[2] + 4;
-            b[3] = 4;
-            return 1;
-        }
-        break;
-    default:
-        memcpy(b, a, 0x80);            // opaque chunk: pass the whole header through
-        break;
+        t1058 = 0;
+        return t1058;
     }
-    return 0;
 }
 
 // marks the engine memory as exhausted when nothing is left below its limit
@@ -4904,23 +4956,34 @@ void hkWorldCallbackUtil_fireInactiveEntityMoved_f870m(hkWorld_s0109_f870m* worl
     }
 }
 
+struct C_0108bff0_s0109f930 { void FUN_0108bff0(); };
+extern "C" void __cdecl FUN_010a6860(...);
 // @ 0x0109f930
 hkConstraintInstance_s0109_f870m* hkWorldOperationUtil_addConstraintImmediately_f870m(hkWorld_s0109_f870m* world, hkConstraintInstance_s0109_f870m* constraint, int fireCallbacks)
 {
-    constraint->fixNullEntities();
-    if (world->m_criticalOperationsLockCount == 0)
-    {
-        world->m_criticalOperationsLockCount = 1;
-        hkWorldConstraintUtil_s0109_f870m::addConstraint(world, constraint);
-        if (fireCallbacks)
-            hkWorldCallbackUtil::fireConstraintAdded(reinterpret_cast<hkWorld_s00ae_f610*>(world), reinterpret_cast<hkConstraintInstance_s0109_e8e0*>(constraint));
-        hkWorld_leaveCritical_f870m(world);
-        return constraint;
+    ((C_0108bff0_s0109f930*)constraint)->FUN_0108bff0();
+    if (*(int*)((char*)world + 140) != 0) {
+        FUN_010a6860((void *)((void *)world), (Edge *)((Edge *)constraint));
+        if ((int)fireCallbacks != 0) {
+            hkWorldCallbackUtil::fireConstraintAdded((hkWorld_s00ae_f610 *)world, (hkConstraintInstance_s0109_e8e0 *)constraint);
+            return (hkConstraintInstance_s0109_f870m*)constraint;
+        }
+    } else {
+        *(int*)((char*)world + 140) = 1;
+        FUN_010a6860((void *)((void *)world), (Edge *)((Edge *)constraint));
+        if ((int)fireCallbacks != 0) {
+            hkWorldCallbackUtil::fireConstraintAdded((hkWorld_s00ae_f610 *)world, (hkConstraintInstance_s0109_e8e0 *)constraint);
+        }
+        *(int*)((char*)world + 140) -= 1;
+        if (*(int*)((char*)world + 140) == 0) {
+            if (*(int*)((char*)world + 136) != 0) {
+                if ((unsigned char)(*(unsigned char*)((char*)world + 148)) == 0) {
+                    ((hkWorld_s00ae_f610*)world)->executePendingOperations();
+                }
+            }
+        }
     }
-    hkWorldConstraintUtil_s0109_f870m::addConstraint(world, constraint);
-    if (fireCallbacks)
-        hkWorldCallbackUtil::fireConstraintAdded(reinterpret_cast<hkWorld_s00ae_f610*>(world), reinterpret_cast<hkConstraintInstance_s0109_e8e0*>(constraint));
-    return constraint;
+    return (hkConstraintInstance_s0109_f870m*)constraint;
 }
 
 // @ 0x0109f9c0
@@ -5060,21 +5123,39 @@ void hkWorldOperationUtil_internalActivateIsland_f870m(hkWorld_s0109_f870m* worl
     hkWorldCallbackUtil::fireIslandActivated(reinterpret_cast<hkWorld_s00ae_f610*>(world), reinterpret_cast<hkSimulationIsland_s0109_e8e0*>(island));
 }
 
+struct C_01082bf0_s0109fa10 { void FUN_01082bf0(); };
+extern "C" void __cdecl FUN_010a6640(...);
 // @ 0x0109fa10
 void hkWorldOperationUtil_removeConstraintImmediately(hkWorld_s0109_e8e0* world, hkConstraintInstance_s0109_e8e0* constraint, int fireCallbacks)
 {
-    if (world->m_criticalOperationsLockCount == 0)
-    {
-        world->m_criticalOperationsLockCount = 1;
-        if (fireCallbacks && world->m_constraintListenersData != 0)
-            hkWorldCallbackUtil::fireConstraintRemoved(reinterpret_cast<hkWorld_s00ae_f610*>(world), constraint);
-        hkWorldConstraintUtil_s0109_f870::removeConstraint(constraint);
-        hkWorld_leaveCritical_s0109f870(world);
+    if (*(int*)((char*)world + 140) != 0) {
+        if ((int)fireCallbacks != 0) {
+            if (*(int*)((char*)world + 256) != 0) {
+                hkWorldCallbackUtil::fireConstraintRemoved((hkWorld_s00ae_f610 *)world, (hkConstraintInstance_s0109_e8e0 *)constraint);
+            }
+        }
+        FUN_010a6640(constraint);
         return;
     }
-    if (fireCallbacks && world->m_constraintListenersData != 0)
-        hkWorldCallbackUtil::fireConstraintRemoved(reinterpret_cast<hkWorld_s00ae_f610*>(world), constraint);
-    hkWorldConstraintUtil_s0109_f870::removeConstraint(constraint);
+    *(int*)((char*)world + 140) = 1;
+    if ((int)fireCallbacks != 0) {
+        if (*(int*)((char*)world + 256) != 0) {
+            hkWorldCallbackUtil::fireConstraintRemoved((hkWorld_s00ae_f610 *)world, (hkConstraintInstance_s0109_e8e0 *)constraint);
+        }
+    }
+    FUN_010a6640(constraint);
+    int t1024 = *(int*)((char*)world + 140) - 1;
+    *(int*)((char*)world + 140) = t1024;
+    if (t1024 != 0) {
+        return;
+    }
+    if (*(int*)((char*)world + 136) == 0) {
+        return;
+    }
+    if ((unsigned char)(*(unsigned char*)((char*)world + 148)) != 0) {
+        return;
+    }
+    ((hkWorld_s00ae_f610*)((C_01082bf0_s0109fa10*)world))->executePendingOperations();
 }
 
 // @ 0x0109fb70

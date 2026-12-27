@@ -1351,22 +1351,26 @@ int __cdecl FUN_011339d0(int id, int n)
 	F_0113fba0(*(int*)(st + 8), n);
 	return 0;
 }
+void AudioLock();
+void AudioUnlock();
+int F_01140a70(int, int);
 
+extern "C" unsigned char g_016e7c1c[];
 // @ 0x01133a20
 int __cdecl FUN_01133a20(int id, int16_t v)
 {
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-	AudioLock();
-	int p = FUN_01141270(id);
-	int r = -8;
-	if (p != 0)
-	{
-		*(int*)(p + 0x20) = (int)v;
-		r = 0;
-	}
-	AudioUnlock();
-	return r;
+    int t1001 = (-8);
+    if ((unsigned char)(*(unsigned char*)g_016e7c1c) == 0) {
+        return (t1001 + (-2));
+    }
+    AudioLock();
+    int t1009 = (int)((int(__cdecl*)(...))&FUN_01141270)((unsigned int)((int)(id)));
+    if (t1009 != 0) {
+        *(int*)((char*)t1009 + 32) = (short)v;
+        t1001 = 0;
+    }
+    AudioUnlock();
+    return t1001;
 }
 
 // @ 0x01133a60
@@ -1621,97 +1625,119 @@ int PktCursor2::Decode2(int srcs, int maxCount)
     return samples;
 }
 
+extern "C" unsigned char g_016e7c1c[];
+extern "C" unsigned char g_016e7c78[];
+extern "C" int __cdecl FUN_01156660(...);
 // @ 0x0113fba0
 extern "C" int F_0113fba0(int a, unsigned b) throw(...)
 {
-    if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
-    if (handle < 0) return handle;
-    int local = -1;
-    int r = Sub_1156660(handle, &local);
-    while (r != 0) {
-        int o = local * 0x84 + (int)A32(0x16e7c78);
-        if (*(unsigned short*)(o + 0x80) == b) return 0;
-        *(unsigned short*)(o + 0x80) = (unsigned short)b;
-        FUN_011433b0(local);
-        F_01140890(local);
-        r = Sub_1156660(handle, &local);
+    if ((unsigned char)(*(unsigned char*)g_016e7c1c) == 0) {
+        return (-10);
     }
-    return handle;
+    int t1006 = (int)((int(__cdecl*)(...))&FUN_01141150)((unsigned int)((int)(a)));
+    if (t1006 >= 0) {
+        int v_l4 = (int)((-1));
+        if ((int)FUN_01156660(t1006, (unsigned int)&v_l4) != 0) {
+            do {
+                int t1017 = (v_l4 * 132) + (int)(*(int*)g_016e7c78);
+                if (*(unsigned short*)((char*)t1017 + 128) == (int)b) {
+                    return 0;
+                }
+                *(unsigned short*)((char*)t1017 + 128) = (unsigned short)((unsigned short)b);
+                int t1019 = v_l4;
+                ((void(__cdecl*)(...))&FUN_011433b0)((unsigned int)(t1019));
+                F_01140890((int)v_l4);
+            } while ((int)FUN_01156660(t1006, (unsigned int)&v_l4) != 0);
+        }
+    }
+    return t1006;
 }
 
+extern "C" unsigned char g_016e7c78[];
 // @ 0x0113fc50
 void F_0113fc50(void* o)
 {
-    unsigned char* p = (unsigned char*)o;
-    unsigned char chans = p[0x23];
-    int i = 0;
-    if (chans != 0) {
-        short* ps = (short*)(p + 4);
+    int t1001 = *(unsigned char*)((char*)o + 35);
+    int t1005 = ((t1001 + (t1001 * 2)) * 2) + (int)(*(unsigned char(*)[1])&g_014cafd2);
+    int t1004 = 0;
+    if (t1001 > 0) {
+        int t1008 = (int)o + 4;
         do {
-            short slot = *ps;
-            unsigned short v = (unsigned short)(A8(0x14cafd2 + (unsigned)chans * 6 + i) << 8);
-            *(unsigned short*)(slot * 0x84 + 0x1c + D) = v;
-            i++;
-            ps++;
-        } while (i < (int)chans);
+            unsigned short t1014 = (unsigned short)((unsigned short)(*(unsigned char*)((char*)t1004 + t1005)) << 8);
+            *(unsigned short*)((char*)(*(short*)t1008 * 132) + (int)(*(int*)g_016e7c78) + 28) = (unsigned short)t1014;
+            t1004 = t1004 + 1;
+            t1008 = t1008 + 2;
+        } while (t1004 < *(unsigned char*)((char*)o + 35));
     }
 }
 
 // @ 0x0113fca0
 int F_0113fca0(void* o)
 {
-    unsigned char* b = (unsigned char*)o;
-    b[2] = 0;
-    b[3] = 0x7f;
-    b[4] = 0x40;
-    b[5] = 0;
-    b[6] = 0;
-    *(unsigned short*)o = 0;
-    *(unsigned*)(b + 0x44) = 0;
-    *(unsigned*)(b + 0x54) = 0;
-    *(unsigned*)(b + 0x48) = 0;
-    *(unsigned*)(b + 0x58) = 0;
-    *(unsigned*)(b + 0x4c) = 0;
-    *(unsigned*)(b + 0x5c) = 0;
-    *(unsigned*)(b + 0x50) = 0;
-    *(unsigned*)(b + 0x60) = 0;
-    short* pw = (short*)(b + 8);
-    unsigned* pd = (unsigned*)(b + 0x14);
-    for (int i = 0; i < 6; i++) {
-        *pw = 0;
-        *pd = 0;
-        pw++;
-        pd++;
-    }
+    int t1001 = 0;
+    char* il2c_mp1 = (char*)o + 2;
+    *(unsigned char*)il2c_mp1 = (unsigned char)((unsigned char)t1001);
+    *(unsigned char*)(il2c_mp1 + 1) = 127;
+    *(unsigned char*)(il2c_mp1 + 2) = 64;
+    *(unsigned char*)(il2c_mp1 + 3) = (unsigned char)((unsigned char)t1001);
+    *(unsigned char*)(il2c_mp1 + 4) = (unsigned char)((unsigned char)t1001);
+    *(unsigned short*)(char*)o = (unsigned short)(0);
+    char* il2c_mp2 = (char*)o + 68;
+    *(int*)il2c_mp2 = t1001;
+    *(int*)(il2c_mp2 + 16) = t1001;
+    *(int*)(il2c_mp2 + 4) = t1001;
+    *(int*)(il2c_mp2 + 20) = t1001;
+    *(int*)(il2c_mp2 + 8) = t1001;
+    *(int*)(il2c_mp2 + 24) = t1001;
+    *(int*)(il2c_mp2 + 12) = t1001;
+    *(int*)(il2c_mp2 + 28) = t1001;
+    int t1004 = (int)o + 20;
+    int t1006 = (int)o + 8;
+    int t1007 = t1001 + 6;
+    do {
+        *(unsigned short*)t1006 = (unsigned short)(0);
+        *(int*)t1004 = t1001;
+        t1006 = t1006 + 2;
+        t1004 = t1004 + 4;
+        t1007 = t1007 - 1;
+    } while (t1007 != 0);
     return 0;
 }
 
+extern "C" unsigned char g_016e7c1c[];
+extern "C" unsigned char g_016e7c78[];
+extern "C" int __cdecl FUN_01156660(...);
 // @ 0x0113fd00
 int F_0113fd00(int a, unsigned char b)
 {
-    if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
-    if (handle >= 0) {
-        int local = -1;
-        int r = Sub_1156660(handle, &local);
-        while (r != 0) {
-            int o = local * 0x84 + D;
-            int i = 0;
-            if (*(char*)(o + 0x23) != 0) {
-                short* ps = (short*)(o + 4);
-                do {
-                    short v = *ps;
-                    *(unsigned char*)(v * 0x84 + D + 0x63) = b;
-                    FUN_011406d0(v);
-                    i++;
-                    ps++;
-                } while (i < (int)*(unsigned char*)(o + 0x23));
-            }
-            r = Sub_1156660(handle, &local);
+    int v_l8[2];
+    if ((unsigned char)(*(unsigned char*)g_016e7c1c) == 0) {
+        return (-10);
+    }
+    int t1004 = (int)((int(__cdecl*)(...))&FUN_01141150)((unsigned int)((int)(a)));
+    int t1007 = t1004;
+    (v_l8[1]) = t1007;
+    if (t1007 >= 0) {
+        (v_l8[0]) = (int)((-1));
+        if ((int)FUN_01156660(t1007, (unsigned int)&v_l8) != 0) {
+            do {
+                int t1018 = ((v_l8[0]) * 132) + (int)(*(int*)g_016e7c78);
+                int t1019 = 0;
+                if (*(unsigned char*)((char*)t1018 + 35) > 0) {
+                    int t1020 = t1018 + 4;
+                    do {
+                        int t1021 = *(short*)t1020;
+                        *(unsigned char*)((char*)(t1021 * 132) + (int)(*(int*)g_016e7c78) + 99) = (unsigned char)(unsigned char)((unsigned char)b);
+                        ((void(__cdecl*)(...))&FUN_011406d0)((unsigned int)(t1021));
+                        t1019 = t1019 + 1;
+                        t1020 = t1020 + 2;
+                    } while (t1019 < *(unsigned char*)((char*)t1018 + 35));
+                    t1007 = (v_l8[1]);
+                }
+            } while ((int)FUN_01156660(t1007, (unsigned int)&v_l8) != 0);
         }
     }
-    return handle;
+    return t1007;
 }
 
 struct Voice_0113fdd0 {
@@ -1770,44 +1796,56 @@ extern "C" __declspec(noinline) void F_0113fec0(int a) throw(...)
 
 }
 
+extern "C" unsigned char g_015bfe38[];
+extern "C" unsigned char g_016e7c1c[];
+extern "C" unsigned char g_016e7c78[];
+extern "C" int __cdecl FUN_01156660(...);
 // @ 0x0113ff00
 int F_0113ff00(int a, int val)
 {
-    if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
-    if (handle >= 0) {
-        float f = (float)val * 0.007874016f;
-        int local = -1;
-        int r = Sub_1156660(handle, &local);
-        while (r != 0) {
-            int o = local * 0x84 + D;
-            int i = 0;
-            if (*(char*)(o + 0x23) != 0) {
-                short* ps = (short*)(o + 4);
-                do {
-                    short v = *ps;
-                    int vo = v * 0x84 + D;
-                    *(unsigned*)(vo + 0x30) = 0;
-                    if (*(float*)(vo + 0x38) != f) {
-                        *(float*)(vo + 0x38) = f;
-                        Sub_1143210(v);
-                        FUN_01140650(v);
-                        int k = 0;
-                        if ((int)NCH > 0) {
-                            do {
-                                F_01140a70(v, k);
-                                k++;
-                            } while (k < (int)NCH);
+    int t1040;
+    if ((unsigned char)(*(unsigned char*)g_016e7c1c) == 0) {
+        return (-10);
+    }
+    int t1004 = (int)((int(__cdecl*)(...))&FUN_01141150)((unsigned int)((int)(a)));
+    int t1007 = t1004;
+    if (t1007 >= 0) {
+        float t1009 = (int)val * (float)(0.007874016f);
+        int v_l16 = (int)((-1));
+        float v_l8 = (float)t1009;
+        if ((int)FUN_01156660(t1007, (unsigned int)&v_l16) != 0) {
+            do {
+                int t1019 = (v_l16 * 132) + (int)(*(int*)g_016e7c78);
+                int v_l12 = 0;
+                if (*(unsigned char*)((char*)t1019 + 35) > 0) {
+                    int t1020 = t1019 + 4;
+                    do {
+                        int t1021 = *(short*)t1020;
+                        int t1025 = (t1021 * 132) + (int)(*(int*)g_016e7c78);
+                        *(float*)((char*)t1025 + 48) = (float)(float)0;
+                        t1009 = v_l8;
+                        if (!(*(float*)((char*)t1025 + 56) == t1009)) {
+                            *(float*)((char*)t1025 + 56) = (float)t1009;
+                            ((void(__cdecl*)(...))&FUN_01143210)((unsigned int)(t1021));
+                            ((void(__cdecl*)(...))&FUN_01140650)((unsigned int)(t1021));
+                            int t1034 = 0;
+                            if ((int)(*(int*)g_015bfe38) > t1034) {
+                                do {
+                                    F_01140a70((int)t1021, (int)t1034);
+                                    t1034 = t1034 + 1;
+                                } while (t1034 < (int)(*(int*)g_015bfe38));
+                            }
                         }
-                    }
-                    i++;
-                    ps++;
-                } while (i < (int)*(unsigned char*)(o + 0x23));
-            }
-            r = Sub_1156660(handle, &local);
+                        t1040 = v_l12 + 1;
+                        t1020 = t1020 + 2;
+                        v_l12 = t1040;
+                    } while (t1040 < *(unsigned char*)((char*)t1019 + 35));
+                    t1007 = t1007;
+                }
+            } while ((int)FUN_01156660(t1007, (unsigned int)&v_l16) != 0);
         }
     }
-    return handle;
+    return t1007;
 }
 
 // ---- 0x01131460

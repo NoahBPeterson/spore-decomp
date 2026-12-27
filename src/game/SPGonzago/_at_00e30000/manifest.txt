@@ -1,9 +1,13 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00e30000.cpp  ?Shutdown@cSPUIAssetDiscoveryManager@@QAEXXZ  00e300f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Reset@cSPUIAssetDiscoveryManager@@QAEXXZ  00e30680  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?insert_@Vec1c@@QAEXPAUElem1c@@PBU2@@Z  00e30790  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?remove_off8@VecHolder@@QAEXI@Z  00e30ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?SetSporepediaLargeAssetValue@@YGXPAX@Z  00e33d40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?AddConfiguredModelKey@cSPUISwatchView@@QAEXXZ  00e33d60  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?ShutdownView@cSPUISwatchView@@QAEXXZ  00e33d70  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Destroy@cUISporepediaPlanetLargeAssetView@@QAEXXZ  00e33f30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?LoadLayout@cUISporepediaPlanetLargeAssetView@@QAEXXZ  00e34020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ??0cSPUISwatchView@@QAE@XZ  00e34220  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?InitLayout@cAssetSwatchWidget@@QAEXXZ  00e34470  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?RefreshRecord@cAssetView@@QAEXI@Z  00e34da0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -44,3 +48,4 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?FUN_00e31110@@YIHPAUCardView@@@Z  00e31110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?FUN_00e31190@@YIXPAUCardView@@@Z  00e31190  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?step@CardView@@QAEXH@Z  00e311b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?SetValue@ColorPropertyBinding@@QAE_NPAVIPropertyList_s00e3_9ab0@@@Z  00e39ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

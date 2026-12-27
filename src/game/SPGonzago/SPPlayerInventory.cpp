@@ -37,6 +37,8 @@ extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/cIPropertyManager.h"
+#include "EA/Variant.h"
+#include "SP/cTelemetryItem.h"
 namespace SP { void* GetUFOSimulator(); }
 struct cEntryList_s00c87c00;
 struct cWriteStream_s00c87c00;
@@ -682,74 +684,162 @@ int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
 
     return c + ab;
 }
+struct cSpaceInventory;
+void __fastcall FUN_00ff3e80(cSpaceInventory *);
+namespace SP { class cSPToolManager; }
+namespace SP { SP::cSPToolManager * ToolManager(); }
+namespace SP { class cSPUIEventLog; }
+namespace SP { SP::cSPUIEventLog * EventLog(); }
 
+struct il2c_vc0_s00ff4120 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00ff4120 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00ff4120 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s00ff4120 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc4_s00ff4120 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int, int);
+};
+struct il2c_vc5_s00ff4120 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc6_s00ff4120 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x00ff4120
 u8 cSPPlayerInventory::RemoveItem(void* item)
 {
-    cInvItem* p = (cInvItem*)item;
-    if (p != 0) p->v04();
-    u8 r = cSpaceInvBase::RemoveItemBase(p);
-    if (r != 0) {
-        if (mTool88.mp == p) {
-            cInvItem* old = mTool88.mp;
-            if (old != 0) {
-                mTool88.mp = 0;
-                old->v08();
-            }
-        }
-        if (mTool8c.mp == p) SetActiveTool();
-        if (mTool90.mp == p) {
-            cInvItem* old = mTool90.mp;
-            if (old != 0) {
-                mTool90.mp = 0;
-                old->v08();
-            }
-        }
-        ((cMsgServer*)SP::MessageServer())->m14(0x5e793ad, (u32)p, 0);
-        ((cMsgServer*)SP::MessageServer())->m18(0x57f3749, 0, 0, 0);
-        if (p != 0) p->v08();
-        return 1;
+    if ((int)item != 0) {
+        ((il2c_vc0_s00ff4120*)item)->s1();
     }
-    if (p != 0) p->v08();
-    return 0;
+    if ((unsigned char)((int)((cSpaceInventory*)(int)this)->cSpaceInventory::RemoveItem((cSpaceInventoryItem *)item)) != (unsigned char)0) {
+        if (*(int*)((char*)this + 136) == (int)item) {
+            int t1015 = *(volatile int*)((char*)this + 136);
+            if (t1015 != 0) {
+                *(int*)((char*)this + 136) = 0;
+                ((il2c_vc1_s00ff4120*)t1015)->s2();
+            }
+        }
+        if (*(int*)((char*)this + 140) == (int)item) {
+            FUN_00ff3e80((cSpaceInventory *)this);
+        }
+        if (*(int*)((char*)this + 144) == (int)item) {
+            int t1025 = *(volatile int*)((char*)this + 144);
+            if (t1025 != 0) {
+                *(int*)((char*)this + 144) = 0;
+                ((il2c_vc2_s00ff4120*)t1025)->s2();
+            }
+        }
+        ((il2c_vc3_s00ff4120*)FUN_0067dcc0())->s5(99062701, (int)item, 0);
+        ((il2c_vc4_s00ff4120*)FUN_0067dcc0())->s6(92223305, 0, 0, 0);
+        if ((int)item != 0) {
+            ((il2c_vc5_s00ff4120*)item)->s2();
+        }
+        return (u8)(true);
+    }
+    if ((int)item != 0) {
+        ((il2c_vc6_s00ff4120*)item)->s2();
+    }
+    return (u8)(false);
 }
 
+struct il2c_vc0_s00ff4200 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual int s28(int, int);
+};
+struct il2c_vc3_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc4_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc6_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc7_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int, int);
+};
+struct il2c_vc8_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc9_s00ff4200 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00ff3e80_s00ff4200 { void FUN_00ff3e80(); };
 // @ 0x00ff4200
 u8 cSPPlayerInventory::func7Ch(u32 idx, u32 a, u32 b)
 {
-    cInvItem* it = mInventoryItems.mBegin[idx];
-    if (it != 0) it->v04();
-    cMsgServer* ms = (cMsgServer*)SP::MessageServer();
-    u8 r = cSpaceInvBase::TakeFromInventory(idx, a, b);
-    if (r != 0) {
-        void* id = it->v18();
-        u8 has = w70(it->m14, id);
-        if (has != 0) {
-            ((cMsgServer*)SP::MessageServer())->m14(0x635ae7e, (u32)it, 0);
-        } else {
-            if (mTool88.mp == it) {
-                cInvItem* old = mTool88.mp;
-                if (old != 0) {
-                    mTool88.mp = 0;
-                    old->v08();
-                }
-            }
-            if (mTool8c.mp == it) SetActiveTool();
-            if (mTool90.mp == it) {
-                cInvItem* old = mTool90.mp;
-                if (old != 0) {
-                    mTool90.mp = 0;
-                    old->v08();
-                }
-            }
-            ((cMsgServer*)SP::MessageServer())->m14(0x5e793ad, (u32)it, 0);
-        }
-        ((cMsgServer*)SP::MessageServer())->m18(0x57f3749, 0, 0, 0);
-        it->v08();
-        return 1;
+    int t13;
+    int t1004 = (int)this;
+    int t1007 = *(int*)((char*)*(int*)((char*)t1004 + 52) + (int)idx*4);
+    if (t1007 != 0) {
+        ((il2c_vc0_s00ff4200*)t1007)->s1();
     }
-    if (it != 0) it->v08();
-    return 0;
+    if ((unsigned char)((int)((cSpaceInventory*)t1004)->TakeFromInventory((unsigned int)idx, (AutoRefCount<cSpaceInventoryItem> *)a, (int)b)) != (unsigned char)0) {
+        int t1030 = (int)((il2c_vc2_s00ff4200*)t1004)->s28((int)((int)(*(int*)((char*)t1007 + 20))), (int)(((int)((il2c_vc1_s00ff4200*)t1007)->s6())));
+        if ((unsigned char)t1030 != (unsigned char)0) {
+            t13 = 104181374;
+            ((il2c_vc3_s00ff4200*)(((int)FUN_0067dcc0())))->s5(t13, t1007, 0);
+        } else {
+            if (*(int*)((char*)t1004 + 136) == t1007) {
+                int t1036 = *(volatile int*)((char*)t1004 + 136);
+                if (t1036 != 0) {
+                    *(int*)((char*)t1004 + 136) = 0;
+                    ((il2c_vc4_s00ff4200*)t1036)->s2();
+                }
+            }
+            if (*(int*)((char*)t1004 + 140) == t1007) {
+                FUN_00ff3e80((cSpaceInventory *)(((C_00ff3e80_s00ff4200*)t1004)));
+            }
+            if (*(int*)((char*)t1004 + 144) == t1007) {
+                int t1046 = *(volatile int*)((char*)t1004 + 144);
+                if (t1046 != 0) {
+                    *(int*)((char*)t1004 + 144) = 0;
+                    ((il2c_vc5_s00ff4200*)t1046)->s2();
+                }
+            }
+            t13 = 99062701;
+            ((il2c_vc6_s00ff4200*)(((int)FUN_0067dcc0())))->s5(t13, t1007, 0);
+        }
+        ((il2c_vc7_s00ff4200*)(((int)FUN_0067dcc0())))->s6(92223305, 0, 0, 0);
+        ((il2c_vc8_s00ff4200*)t1007)->s2();
+        return (u8)(true);
+    }
+    if (t1007 != 0) {
+        ((il2c_vc9_s00ff4200*)t1007)->s2();
+    }
+    return (u8)(false);
 }
 
 static inline const EA::ResourceMan::Key* GetKeys(const EA::Variant& v)
@@ -822,27 +912,51 @@ void cSPPlayerInventory::FUN_00ff4540(cInvItem* item)
     target->m28 = 0;
 }
 
+struct il2c_vc0_s00ff45e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int, int, int);
+};
+struct il2c_vc1_s00ff45e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc2_s00ff45e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_016e0d08[];
 // @ 0x00ff45e0
 void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
 {
-    cInvItem* local = 0;
-    ((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const Key*)entry, (cSPSpaceToolData_s0104_e060**)&local);
-    if (local == 0) return;
-    ((cSpaceInvBase*)this)->w80(local, 0, 1);
-    cSubObj30* sub = local->m30;
-    void* prop = 0;
-    if (sub == 0
-        || sub->s24(0x6723e59, &prop) == 0
-        || *(u16*)((u8*)prop + 0x12) != 1
-        || *((PropertyValue*)prop)->GetBool() != 0) {
-        g_16e0d08->m14 = local;
-        ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x15e1a624, 0x131a9f54, 0, 0, 1, 0);
+    int y4;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1029;
+    int v_l4 = 0;
+    ((cSPToolManager*)((int)SP::ToolManager()))->CreateToolFromToolID((Key const *)entry, (cSPSpaceToolData_s0104_e060 **)((unsigned int)&v_l4));
+    if (v_l4 != 0) {
+        int x4;
+        ((il2c_vc0_s00ff45e0*)this)->s32(v_l4, 0, 1);
+        int t1021 = *(int*)((char*)v_l4 + 48);
+        if (t1021 == 0 || (t1024 = (int)((int)&x4), t1025 = (int)((il2c_vc1_s00ff45e0*)t1021)->s9(108150361, t1024), !((unsigned char)t1025 != (unsigned char)0 && (t1028 = (int)y4, ((unsigned short)*(unsigned short*)((char*)t1028 + 18) == (unsigned short)1 && (t1029 = (int)((EA::Variant*)t1028)->GetBool(), (unsigned char)*(unsigned char*)t1029 == (unsigned char)0)))))) {
+            *(int*)((char*)(((int)((int)(*(int*)g_016e0d08)))) + 20) = (int)v_l4;
+            ((SP::cSPUIEventLog*)((int)SP::EventLog()))->PostFeedbackEvent(367109668, 320511828, (float const *)0, false, 1, (void *)0);
+        }
+        int t1045 = (int)((SP::cSPSimulatorSpaceGame*)((int)SpaceGameGet()))->f5180(15);
+        ((SP::cTelemetryItem*)t1045)->SetDataSize(9);
+        *(int*)((char*)(((int)(*(int*)((char*)t1045 + 12)))) + 28) = (int)(((int)(*(int*)entry)));
+        *(int*)((char*)(((int)(*(int*)((char*)t1045 + 12)))) + 32) = 0;
+        if ((int)v_l4 != 0) {
+            ((il2c_vc2_s00ff45e0*)v_l4)->s2();
+        }
     }
-    cVec* vec = (cVec*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
-    vec->resize(9);
-    vec->mpElems->m1c = (u32)entry->m0;
-    vec->mpElems->m20 = 0;
-    if (local != 0) local->v08();
 }
 
 // @ 0x00ff46e0
