@@ -72,7 +72,6 @@ struct PFHoleTable {
     void    FUN_006bfda0(uint32 a, uint32 b, uint32 c, uint32 d); // 0x6bfda0
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
-void FUN_006bf030(void* a, void* b);                 // 0x6bf030
 void FUN_006bf140(void* a, void* b);                 // 0x6bf140
 void FUN_006bf1e0(void* a);                          // 0x6bf1e0
 void FUN_006bf240(void* a, void* b);                 // 0x6bf240
@@ -447,9 +446,96 @@ void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
     // TODO(partial): rbtree insert/erase of a hole record.
 }
 
+// The index's hash map of records, as its insert functions see it.
+struct IndexRecordInfo {
+    uint64         mnPosition;              // +0x00
+    uint32         mnSize;                  // +0x08
+    uint32         mnMemorySize;            // +0x0c
+    unsigned short mnCompressionType;       // +0x10
+    bool           mbSaved;                 // +0x12
+};
+struct IndexRecord {
+    EA::ResourceMan::Key mKey;              // +0x00
+    IndexRecordInfo      mInfo;             // +0x10
+    __forceinline IndexRecord(const EA::ResourceMan::Key& key, const IndexRecordInfo& info) : mKey(key), mInfo(info) {}
+};
+struct IndexRecordNode {
+    IndexRecord      mValue;                // +0x00
+    IndexRecordNode* mpNext;                // +0x28
+};
+struct IndexRecordIteratorBase {
+    IndexRecordNode*  mpNode;
+    IndexRecordNode** mpBucket;
+    __forceinline IndexRecordIteratorBase(IndexRecordNode* node, IndexRecordNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct IndexRecordIterator : IndexRecordIteratorBase {
+    __forceinline IndexRecordIterator(IndexRecordNode* node, IndexRecordNode** bucket) : IndexRecordIteratorBase(node, bucket) {}
+    IndexRecordIterator(const IndexRecordIterator& other) : IndexRecordIteratorBase(other.mpNode, other.mpBucket) {}
+};
+struct IndexInsertResult {
+    IndexRecordIterator mPosition;
+    bool                mbInserted;
+    IndexInsertResult(const IndexRecordIterator& position, bool inserted) : mPosition(position), mbInserted(inserted) {}
+};
+struct PoolRehashPolicy {
+    void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int elementAdd);   // 0x00921440
+    uint32 mWords[3];
+};
+struct RehashResult {
+    bool   mbNeeded;
+    uint32 mnBucketCount;
+};
+struct UniqueKeysTag {};
+struct IndexRecordMap {
+    uint32                         mFunctors;      // +0x00
+    IndexRecordNode**              mpBucketArray;  // +0x04
+    uint32                         mnBucketCount;  // +0x08
+    uint32                         mnElementCount; // +0x0c
+    PoolRehashPolicy               mRehashPolicy;  // +0x10
+    EA::Allocator::ICoreAllocator* mpAllocator;    // +0x1c
+    uint32                         mnAllocFlags;   // +0x20
+
+    __forceinline IndexRecordNode* DoFindNode(IndexRecordNode* node, const EA::ResourceMan::Key& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key.mInstance == node->mValue.mKey.mInstance && key.mType == node->mValue.mKey.mType && key.mGroup == node->mValue.mKey.mGroup)
+                return node;
+        }
+        return 0;
+    }
+    __forceinline IndexRecordNode* DoAllocateNode(const IndexRecord& value)
+    {
+        IndexRecordNode* const node = (IndexRecordNode*)mpAllocator->Alloc(sizeof(IndexRecordNode), 0, mnAllocFlags);
+        if (node)
+            memcpy(&node->mValue, &value, sizeof(IndexRecord));
+        node->mpNext = 0;
+        return node;
+    }
+    IndexInsertResult DoInsertValue(const IndexRecord& value, UniqueKeysTag);   // 0x006bf030
+    __forceinline IndexInsertResult insert(const IndexRecord& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+
 // @ 0x006bf030
-void FUN_006bf030(void*, void*)
-{}
+IndexInsertResult IndexRecordMap::DoInsertValue(const IndexRecord& value, UniqueKeysTag)
+{
+    const uint32 hash = value.mKey.mInstance ^ value.mKey.mGroup;
+    uint32 bucket = hash % mnBucketCount;
+    IndexRecordNode* const found = DoFindNode(mpBucketArray[bucket], value.mKey);
+    if (found == 0) {
+        RehashResult rehash;
+        mRehashPolicy.GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
+        IndexRecordNode* const node = DoAllocateNode(value);
+        if (rehash.mbNeeded) {
+            bucket = hash % rehash.mnBucketCount;
+            ((HT*)this)->rehash(rehash.mnBucketCount);
+        }
+        node->mpNext = mpBucketArray[bucket];
+        mpBucketArray[bucket] = node;
+        ++mnElementCount;
+        return IndexInsertResult(IndexRecordIterator(node, mpBucketArray + bucket), true);
+    }
+    return IndexInsertResult(IndexRecordIterator(found, mpBucketArray + bucket), false);
+}
 
 // @ 0x006bf140
 void FUN_006bf140(void*, void*)
@@ -607,8 +693,38 @@ void QuickSortImpl_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* last, int kRecursionCou
 // @ 0x006bf660
 bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsigned int size, unsigned int count, bool flag)
 {
-    // TODO(partial): parse DBPF index records into the map.
-    return false;
+    const uint32* words = (const uint32*)data;
+    const uint32 header = words[0];
+    uint32 index = 1;
+    const bool constantType = (header & 1) != 0;
+    const bool constantGroup = ((header >> 1) & 1) != 0;
+    const bool constantInstanceHigh = ((header >> 2) & 1) != 0;
+    if (!constantInstanceHigh)
+        return false;
+
+    const uint32 type = constantType ? words[index++] : 0xffffffff;
+    const uint32 group = constantGroup ? words[index++] : 0xffffffff;
+    const uint32 instanceHigh = words[index++];
+    if (instanceHigh != 0)
+        return false;
+
+    for (unsigned int i = 0; i < count; ++i) {
+        EA::ResourceMan::Key key;
+        IndexRecordInfo info;
+        key.mType = constantType ? type : words[index++];
+        key.mGroup = constantGroup ? group : words[index++];
+        key.mInstance = words[index++];
+        const uint64 positionLow = words[index++];
+        const uint64 positionHigh = (uint64)words[index++] << 32;
+        info.mnPosition = positionHigh | positionLow;
+        info.mnSize = words[index++];
+        info.mnMemorySize = words[index++];
+        const uint32 flags = words[index++];
+        info.mnCompressionType = (unsigned short)flags;
+        info.mbSaved = ((flags >> 16) & 1) != 0;
+        ((IndexRecordMap&)mIndex).insert(IndexRecord(key, info));
+    }
+    return true;
 }
 
 // @ 0x006bf7d0
