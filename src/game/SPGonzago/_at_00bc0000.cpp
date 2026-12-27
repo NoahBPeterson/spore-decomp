@@ -2469,8 +2469,8 @@ struct AgentSlot {
     void        (*mpOnStart)(void*);         // +0x30
     void        (*mpOnStop)(void*);          // +0x34
     bool        (*mpOnTick)(void*, float);   // +0x38
-    AgentRef*     mpRef1;                    // +0x3c
-    AgentRef*     mpRef2;                    // +0x40
+    AutoRefCount<AgentRef> mpRef1;           // +0x3c
+    AutoRefCount<AgentRef> mpRef2;           // +0x40
 };
 struct cAgentOrderManager {
     AgentSlot       mSlots[8];           // +0x000
@@ -7398,23 +7398,12 @@ void cAgentOrderManager::DeactivateSlot(int id)
 {
     unsigned idx = (unsigned)id >> 16;
     AgentSlot* slot = &mSlots[idx];
-    if ((short)slot->mHandle == (short)id && slot->mKey != -1) {
-        void (*cb)(void*) = slot->mpOnStop;
-        if (cb != 0) {
-            cb(slot);
-        }
+    if (slot->mHandle == (unsigned short)id && slot->mKey != -1) {
+        if (slot->mpOnStop != 0)
+            slot->mpOnStop(slot);
         slot->mKey = -1;
-
-        IRefCount_s00bc_a040* r1 = slot->mpRef1;
-        if (r1 != 0) {
-            slot->mpRef1 = 0;
-            r1->Release();
-        }
-        IRefCount_s00bc_a040* r2 = slot->mpRef2;
-        if (r2 != 0) {
-            slot->mpRef2 = 0;
-            r2->Release();
-        }
+        slot->mpRef1 = 0;
+        slot->mpRef2 = 0;
         mActiveMask &= ~(1u << idx);
     }
 }
