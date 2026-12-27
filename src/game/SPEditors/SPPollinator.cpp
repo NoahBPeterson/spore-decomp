@@ -2833,7 +2833,7 @@ extern "C" char g_13fbb28[];  // the vtable of the "pollen" command's subcommand
 extern "C" char g_13fb82c[];  // cPollinatorCheat's vtable
 extern "C" char g_13fb824[];  // its message handler part's vtable
 #include "SPEditors/PollinatorCallees.h"
-struct Layout_s0060f910 { char mBase[0x5c]; cAssetCache* mpAssetCache; };
+struct Layout_s0060f910 { char mBase[0x5c]; mig_00614050::cAssetCache* mpAssetCache; };
 extern "C" long __cdecl _InterlockedDecrement(long volatile*);
 #pragma intrinsic(_InterlockedDecrement)
 extern "C" void _ReadWriteBarrier();
@@ -2964,7 +2964,7 @@ bool SP::cPollinator::Init()
     mpHTTPClient->Init();
 
     AutoRefCount<cFilter_0060f910> pCookies((cFilter_0060f910*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::CookieHandler_s0060_a720(10, 0x800));
-    ((CellHolder*)mpHTTPClient.mpObject)->AddCell((CellData*)pCookies.mpObject);
+    ((CellHolder*)mpHTTPClient.mpObject)->AddCell((EA::UTFWinControls::IWinGrid::CellData*)pCookies.mpObject);
 
     AutoRefCount<cManager_0060f910> pInsertDisc((cManager_0060f910*)new ("Pollinator", 0, 0, 0, 0) ::UI::InsertDisc());
     pInsertDisc->Init();
@@ -2997,10 +2997,10 @@ bool SP::cPollinator::Init()
     mpAsssetDirectory = (SP::Pollen::cAssetDirectory*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::PollinatorAssetDirectory();
     if (mpAsssetDirectory)
         ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->Init();
-    cAssetCache*& pAssetCache = ((Layout_s0060f910*)this)->mpAssetCache;
-    pAssetCache = (cAssetCache*)new ("Pollinator", 0, 0, 0, 0) cListenerSet();
+    mig_00614050::cAssetCache*& pAssetCache = ((Layout_s0060f910*)this)->mpAssetCache;
+    pAssetCache = (mig_00614050::cAssetCache*)new ("Pollinator", 0, 0, 0, 0) mig_00613240::cListenerSet();
     if (pAssetCache)
-        pAssetCache->Init((cPollinator_s0061_4050*)this);
+        pAssetCache->Init((mig_00614050::cPollinator_s0061_4050*)this);
 
     AutoRefCount<cPropertyList> pConfig;
     SP::PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, pConfig.AsPPTypeParam());
@@ -3766,7 +3766,6 @@ void TxnDeque_00610e90::Clear()
     erase(first, mItEnd);
 }
 
-namespace mig_00613240 { struct cListenerSet { void Shutdown(); }; }  // 0x00613a10
 extern "C" const char* g_151fb20;
 extern "C" const char* g_151fb24;
 struct cICheatManager_s00610f30 {
