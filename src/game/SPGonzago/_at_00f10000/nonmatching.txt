@@ -14,7 +14,6 @@
 00f18f50 78 dtor: instruction set identical; only the load of this->m_p54 is hoisted above the three vtable stores by the compiler (the original emits it after them). Also two direct-call encodings vs reloc placeholders. [equiv PASS 235 valid, 100% cov] flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00f1a320 259 goal/avatar scan; register allocation differs; equiv PASS flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f1a440 430 goal-pair scan; register allocation differs; equiv WEAK (203 valid, 34.7%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00f1a640 256 goal/act scan; register allocation differs; equiv WEAK (159 valid, 68.7%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f1ae10 453 FAIL: 1-ulp float difference in memory pool (reduction order in Add distance/pos math), reg-alloc/scheduling flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1b260 108 WEAK: complete impl, equivalence unproven (41.2% insn coverage); switch-on-type codegen differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1b370 142 UNSUPPORTED: 3 unresolved imports (?V04@Msg@@QAEXXZ, ?Post@MsgServer@@QAEXHPAXH@Z, ?V08@Msg@@QAEXXZ) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

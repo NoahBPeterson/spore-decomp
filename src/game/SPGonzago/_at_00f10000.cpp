@@ -2967,6 +2967,15 @@ virtual void v08();
     char pad[0x18];
     int  mClassID;                                    // +0x1c
 };
+// An eastl::vector as the scenario code indexes it. size() has to be this member: written out, cl folds its load of
+// mpBegin into the loop's.
+template <class T> struct ScenarioVector {
+    T* mpBegin;
+    T* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t n) { return *(mpBegin + n); }
+    const T& operator[](uint32_t n) const { return *(mpBegin + n); }
+};
 struct cScenarioActEntry                             // 0x188 bytes
 {
     int mType;                                        // +0x00
@@ -2976,8 +2985,7 @@ struct cScenarioActEntry                             // 0x188 bytes
 struct cScenarioAct
 {
     char pad[0x84];
-    cScenarioActEntry* mEntriesBegin;                 // +0x84
-    cScenarioActEntry* mEntriesEnd;                   // +0x88
+    ScenarioVector<cScenarioActEntry> mEntries;       // +0x84
 };
 struct cScenarioResource_s00f1_9e70
 {
@@ -3123,8 +3131,7 @@ public:
     /* 08h */ int   mnRefCount;
     /* 0Ch */ cScenarioPlaySummary_s00f1_9e70 mSummary;
     /* 54h */ char  mFailReason[0x10];
-    /* 64h */ cScenarioPlayModeGoal* mCurrentGoalsBegin;
-    /* 68h */ cScenarioPlayModeGoal* mCurrentGoalsEnd;
+    /* 64h */ ScenarioVector<cScenarioPlayModeGoal> mCurrentGoals;
     /* 6Ch */ char  pad6c[0x24];
     /* 90h */ int   mCurrentPlayModeState;
     /* 94h */ int   mCurrentEndCinematicState;
@@ -8162,13 +8169,13 @@ int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who
             if (obj)
                 classRef = obj->QueryClassId(0x17f243b);
 
-            unsigned count = (unsigned)(mCurrentGoalsEnd - mCurrentGoalsBegin);
+            unsigned count = (unsigned)(mCurrentGoals.mpEnd - mCurrentGoals.mpBegin);
             unsigned n = 0;
             if (count != 0)
             {
                 for (;;)
                 {
-                    cScenarioPlayModeGoal* goal = mCurrentGoalsBegin + n;
+                    cScenarioPlayModeGoal* goal = mCurrentGoals.mpBegin + n;
                     if (goal->mGoal.mType == 9 && !goal->mIsCompleted)
                     {
                         int* a = (int*)((SP::cCivData*)classRef)->GetColorID();
@@ -8237,10 +8244,10 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
     else
         typeMatch = true;
 
-    unsigned count = (unsigned)(mCurrentGoalsEnd - mCurrentGoalsBegin);
+    unsigned count = (unsigned)(mCurrentGoals.mpEnd - mCurrentGoals.mpBegin);
     bool sawTarget = false;
     bool sawPair = false;
-    cScenarioPlayModeGoal* goal = mCurrentGoalsBegin;
+    cScenarioPlayModeGoal* goal = mCurrentGoals.mpBegin;
     for (unsigned n = 0; n < count; ++n, ++goal)
     {
         if (((goal->mGoal.mType == 9 && !goal->mIsCompleted)
@@ -8268,8 +8275,8 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
         while (actIndex < actCount)
         {
             cScenarioAct* act = data->GetAct(actIndex);
-            unsigned n = (unsigned)(act->mEntriesEnd - act->mEntriesBegin);
-            cScenarioActEntry* e = act->mEntriesBegin;
+            unsigned n = (unsigned)(act->mEntries.mpEnd - act->mEntries.mpBegin);
+            cScenarioActEntry* e = act->mEntries.mpBegin;
             for (unsigned i = 0; i < n; ++i, ++e)
             {
                 if ((e->mType == 9 || e->mType == 8) && e->mTargetID == id1)
@@ -8290,51 +8297,40 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
 bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a640(int idx)
 {
     bool result = true;
-    Avatar_s00f1_9e70* avatar = ((Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar());
-    ObjHdr* obj = avatar->At(idx);
-    void* ref = 0;
-    if (obj)
-        ref = obj->QueryClassId(0x17f243b);
-    int* a = (int*)((SP::cCivData*)ref)->GetColorID();
-    if (!a)
+    Avatar_s00f1_9e70* const avatar = (Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar();
+    ObjHdr* const obj = avatar->At(idx);
+    void* const ref = obj ? obj->QueryClassId(0x17f243b) : 0;
+    const int* const key = (const int*)((SP::cCivData*)ref)->GetColorID();
+    if (!key)
         return true;
-    int id = *a;
+    const int id = *key;
 
-    DB* data = GlobalUIAs<cScenarioMode>()->mpData;
-    void* holder = data->FUN_00f3e8a0(id);
+    void* const holder = GlobalUIAs<cScenarioMode>()->mpData->FUN_00f3e8a0(id);
     if (holder && ((IScenarioHolder*)holder)->FUN_00f27730())
         return false;
 
-    unsigned count = (unsigned)(mCurrentGoalsEnd - mCurrentGoalsBegin);
-    cScenarioPlayModeGoal* goal = mCurrentGoalsBegin;
-    for (unsigned n = 0; n < count; ++n, ++goal)
-    {
-        if (goal->mGoal.mTargetID != id)
-            continue;
-        if (goal->mGoal.mType == 9 && !goal->mIsCompleted)
-            return false;
-        if (goal->mGoal.mType == 8 && goal->mIsCompleted)
-            return false;
-    }
-
-    int actIndex = mCurrentActIndex + 1;
-    int actCount = data->GetActCount();
-    while (actIndex < actCount)
-    {
-        cScenarioAct* act = data->GetAct(actIndex);
-        unsigned n = (unsigned)(act->mEntriesEnd - act->mEntriesBegin);
-        cScenarioActEntry* e = act->mEntriesBegin;
-        for (unsigned i = 0; i < n; ++i, ++e)
-        {
-            if ((e->mType == 9 || e->mType == 8) && e->mTargetID == id)
-            {
+    for (uint32_t n = 0, goalCount = mCurrentGoals.size(); n < goalCount; ++n) {
+        const cScenarioPlayModeGoal& goal = mCurrentGoals[n];
+        if (goal.mGoal.mTargetID == id) {
+            if ((goal.mGoal.mType == 9 && !goal.mIsCompleted) || (goal.mGoal.mType == 8 && goal.mIsCompleted)) {
                 result = false;
-                i = n;
                 break;
             }
         }
-        ++actIndex;
-        actCount = data->GetActCount();
+    }
+
+    if (result) {
+        DB* const data = GlobalUIAs<cScenarioMode>()->mpData;
+        for (int actIndex = mCurrentActIndex + 1; actIndex < data->GetActCount(); ++actIndex) {
+            const cScenarioAct* const act = data->GetAct(actIndex);
+            for (uint32_t i = 0, count = act->mEntries.size(); i < count; ++i) {
+                const cScenarioActEntry& entry = act->mEntries[i];
+                if ((entry.mType == 9 || entry.mType == 8) && entry.mTargetID == id) {
+                    result = false;
+                    break;
+                }
+            }
+        }
     }
     return result;
 }
@@ -8344,7 +8340,7 @@ __declspec(noinline) bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7a0(
 {
     if (target && ((cScenarioClassRef*)target)->mClassID >= 0)
     {
-        for (cScenarioPlayModeGoal* g = mCurrentGoalsBegin; g != mCurrentGoalsEnd; ++g)
+        for (cScenarioPlayModeGoal* g = mCurrentGoals.mpBegin; g != mCurrentGoals.mpEnd; ++g)
         {
             if (!g->mIsCompleted && g->mGoal.mType == type
                 && ((cScenarioClassRef*)target)->mClassID == g->mGoal.mTargetID)
@@ -8366,8 +8362,8 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
             int id = *(int*)((SP::cCivData*)target)->GetColorID();
 
             bool matched = false;
-            cScenarioPlayModeGoal* g = mCurrentGoalsBegin;
-            if (g != mCurrentGoalsEnd)
+            cScenarioPlayModeGoal* g = mCurrentGoals.mpBegin;
+            if (g != mCurrentGoals.mpEnd)
             {
                 do
                 {
@@ -8381,7 +8377,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
                             matched = ((((ICreatureFlags50*)comp)->mFlags >> 8) & 1) == 0;
                     }
                     ++g;
-                } while (g != mCurrentGoalsEnd);
+                } while (g != mCurrentGoals.mpEnd);
             }
             if (matched)
                 UI::cScenarioPlayProgressBar_SetAttr(target);
