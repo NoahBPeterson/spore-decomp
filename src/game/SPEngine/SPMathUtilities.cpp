@@ -6,10 +6,12 @@
 #include <math.h>
 #include "SP/MathUtilities.h"
 #include "cSPQuaternion.h"
+#include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
 #include <string.h>
 
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
@@ -173,14 +175,6 @@ static __forceinline RwVector3* ReturnVector(RwVector3* out, const RwVector3& v)
   return out;
 }
 
-struct Vec2f {
-  float x, y;
-  Vec2f() {}
-  Vec2f(float ax, float ay) : x(ax), y(ay) {}
-  float Length() const { return (float)sqrt(x * x + y * y); }
-};
-static __forceinline Vec2f operator-(const Vec2f& a, const Vec2f& b) { return Vec2f(a.x - b.x, a.y - b.y); }
-static __forceinline Vec2f operator*(const Vec2f& a, float k) { return Vec2f(a.x * k, a.y * k); }
 // ---- items of slice s0069a9a0 end
 
 // rw::math::fpu::QuaternionFromMatrix33<float, 0> (SPGonzago/SPCastingManager.cpp)
@@ -867,40 +861,48 @@ extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, c
 
 // ---- items of slice s0069a9a0 (angle helpers) begin
 
-// Declarations the functions below use (from _at_00690000.cpp).
-// Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
-struct Vec2f_s0069b650 {
-    float x, y;
-    Vec2f_s0069b650() {}
-    Vec2f_s0069b650(float ax, float ay) : x(ax), y(ay) {}
-    float Length() const { return (float)sqrt(x * x + y * y); }
-};
+inline cSPVector2::cSPVector2() {}
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+inline cSPVector2::cSPVector2(const RwVector2& v) { x = v.x; y = v.y; }
 
-static __forceinline Vec2f_s0069b650 operator-(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return Vec2f_s0069b650(a.x - b.x, a.y - b.y); }
-
-static __forceinline Vec2f_s0069b650 operator*(const Vec2f_s0069b650& a, float k) { return Vec2f_s0069b650(a.x * k, a.y * k); }
-
-static __forceinline float Dot(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return a.y * b.y + a.x * b.x; }
-
-// @ 0x0069b650
-void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const Vec2f_s0069b650* a, const Vec2f_s0069b650* b)
+static __forceinline cSPVector2 MakeVector(float x, float y) { return cSPVector2(x, y); }
+static __forceinline cSPVector2 operator-(const RwVector2& a, const RwVector2& b) { return MakeVector(a.x - b.x, a.y - b.y); }
+static __forceinline cSPVector2 operator+(const RwVector2& a, const RwVector2& b) { return cSPVector2(a.x + b.x, a.y + b.y); }
+static __forceinline cSPVector2 operator*(const RwVector2& v, float s)
 {
-    Vec2f_s0069b650 d = *b - *a;
-    float len = d.Length();
-    Vec2f_s0069b650 r = *a;
-    if (len > 1e-6f) {
-        Vec2f_s0069b650 n = d * (1.0f / len);
-        float proj = Dot(*p - *a, n);
-        if (0.0f <= proj) {
-            if (len < proj) {
-                *out = *b;
-                return;
-            }
-            r = Vec2f_s0069b650(a->x + n.x * proj, a->y + n.y * proj);
-        }
-    }
-    *out = r;
+  cSPVector2 r;
+  r.x = v.x * s;
+  r.y = v.y * s;
+  return r;
 }
+static __forceinline void operator*=(RwVector2& v, float s) { v.x *= s; v.y *= s; }
+static __forceinline float Dot(const RwVector2& a, const RwVector2& b) { return a.y * b.y + a.x * b.x; }
+static __forceinline float LengthSquaredByValue(const cSPVector2 a, const cSPVector2 b)
+{
+  float sum = a.x * b.x;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float Length(const cSPVector2 v) { return (float)sqrt((double)LengthSquaredByValue(v, v)); }
+static __forceinline cSPVector2 Normalize(const RwVector2& v) { return cSPVector2(v * (1.0f / Length(v))); }
+
+// @ 0x0069b650 ?ClosestPointOnLine@SP@@YA?AUcSPVector2@@ABV?$Vector2Template@M$0A@@fpu@math@rw@@00@Z
+namespace SP {
+// The two-dimensional counterpart of 0x00698e00: the point of the segment nearest to `point`.
+cSPVector2 ClosestPointOnLine(const RwVector2& point, const RwVector2& lineStart, const RwVector2& lineEnd)
+{
+  const cSPVector2 line = lineEnd - lineStart;
+  const float length = Length(line);
+  if (length <= 1e-6f) return lineStart;
+  cSPVector2 v;
+  v = cSPVector2(cSPVector2(Normalize(line)));
+  const float t = Dot(v, point - lineStart);
+  if (t < 0.0f) return lineStart;
+  if (t > length) return lineEnd;
+  v *= t;
+  return v + lineStart;
+}
+}  // namespace SP
 
 // @ 0x0069b760
 float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis)

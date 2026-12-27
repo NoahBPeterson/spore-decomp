@@ -77,3 +77,4 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?Draw@cShaderPreviewB@@QAEXHHPAPAVcViewer@SP@@I@Z  00776e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?DoAssignFromIterator@FixedVec400@@QAEXHHUInputIteratorTag@@@Z  0077d800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?DirectionBasis@@YAXIIH@Z  00779f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?TransformBasis@@YAXIIH@Z  0077d200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

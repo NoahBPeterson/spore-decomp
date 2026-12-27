@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0069b650  204  complete: 2D closest point on segment; len compare stays in x87 (orig stores len then SSE compares); difftest PASS (400 valid inputs, 100% cov) after rewriting the body in asm with the original's eax/ecx-only integer allocation (no edx clobber)

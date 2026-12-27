@@ -24,3 +24,4 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?Evaluate@?$cHermiteSplineInterpolation@UcSPVector3@@@SP@@QAE?AUcSPVector3@@M@Z  0069a9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?ComputeSlopes@?$cHermiteSplineInterpolation@UcSPQuaternion@@@SP@@QAEXXZ  0069ac00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?Evaluate@?$cHermiteSplineInterpolation@UcSPQuaternion@@@SP@@QAE?AUcSPQuaternion@@M@Z  0069aee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?ClosestPointOnLine@SP@@YA?AUcSPVector2@@ABV?$Vector2Template@M$0A@@fpu@math@rw@@00@Z  0069b650  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

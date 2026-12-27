@@ -1421,7 +1421,7 @@ struct cSwarmField {
     void Release();
     void Reset(int arg);
     void SetObject(void* obj);
-    void Update(void* p, void* arg);
+    bool Update(void* p, void* arg);
     void SetPoint(float* p);
     __forceinline void WorldToSwarm(SwarmVec3_s00f585b0* point) const { mTransform.ToLocal(point); }
     __forceinline void WorldToField(SwarmVec3_s00f585b0* point) const { WorldToSwarm(point); }
@@ -1670,12 +1670,12 @@ struct cSwarmParams_s00f585b0 {
 };
 // A member read through a null-checked accessor: the value is loaded into a register of its own.
 static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
-extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
+extern "C" bool __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
                                      float a5, void* a6, void* a7, void* a8,
                                      bool a9, void* a10, int a11);
 
 // @ 0x00f58a60
-void cSwarmField::Update(void* p, void* arg)
+bool cSwarmField::Update(void* p, void* arg)
 {
     const cSwarmFieldInfo_s00f585b0* info = (const cSwarmFieldInfo_s00f585b0*)m_owner;
     const cSwarmParams_s00f585b0* q = (const cSwarmParams_s00f585b0*)p;
@@ -1683,7 +1683,7 @@ void cSwarmField::Update(void* p, void* arg)
     if (!info->mCurve.empty())
         v = v * SampleFloatCurve(info->mCurve, FloatValue_s00f585b0(q->mTime / q->mDuration));
     const FloatValue_s00f585b0 scale(mTransform.mScale);
-    FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
+    return FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
                  (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
                  &mTransform, 0);
 }
@@ -3473,17 +3473,11 @@ void WriteParticleQuadsHeight(EmitterContextLocal_s00f5dbb0* ctx, VertexWriter_s
 // ---------------------------------------------------------------------------------------------
 // slice s00f5e910 -- particle initialisation / motion
 // ---------------------------------------------------------------------------------------------
-// Support types for 0x00f5e910. They use the exact names and scope of the slice's EA::Swarm types so
-// the compiler emits the same call relocations. Vector3 is only forward declared: its real definition
-// lives in a generated header under src/game/include, which we must not copy.
 namespace EA { namespace Swarm {
 
-struct Vector3;
-
-struct cParticleBase_s00f5e910_local { float mAge, mLife; float mPosition[3], mVelocity[3]; };
 struct cParticle {
     void* mpNext; void* mpPrev;
-    cParticleBase_s00f5e910_local mBase;
+    cParticleBase mBase;                                       // 0x08
     float mSize, mAspectRatio, mRotation, mAlpha;
     float mColor[3];
     uint8_t mFrame; uint8_t mUnused[3];
@@ -3491,97 +3485,68 @@ struct cParticle {
 struct cParticlesDescription {
     uint32_t mPad0[2]; uint32_t mFlags;
     uint8_t mPad0c[0x158 - 0x0c];
-    float mField158;
+    float mField158;                                           // 0x158 drag
     uint8_t mPad15c[0x238 - 0x15c];
-    void* mImpulseTable;
+    cAttractor mAttractor;                                     // 0x238
+    bool TestFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct cParticleUpdateParams {
     uint8_t mPad00[0x6c];
-    float mImpulse[3];
+    rw::math::fpu::Vector3Template<float, 0> mImpulse;         // 0x6c
     uint8_t mPad78[0x1c];
-    float mTarget[3];
-    float mFieldA0;
+    rw::math::fpu::Vector3Template<float, 0> mTarget;          // 0x94
+    float mFieldA0;                                            // 0xa0
     uint8_t mPadA4[0x114];
-    uint32_t mField1b8;
+    uint32_t mField1b8;                                        // 0x1b8 the force map
 };
-
-__forceinline bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out) {   // 0x00a79500
-    return ApplyAttractor(*(const cAttractor*)table, *(const rw::math::fpu::Vector3Template<float, 0>*)direction, scale, (rw::math::fpu::Vector3Template<float, 0>*)out);
-}
-bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition);                            // 0x00f58a60
-bool ApplyForceMap(cParticle* particle, float dt);                                                  // 0x00f595e0
 
 }} // namespace EA::Swarm
 
 using namespace EA::Swarm;
 
 namespace s00f5e910 {
-
-struct cParticleStub { float age, life, x, y, z, vx, vy, vz; };
-struct cParticlesEffect {
-    void* mpDescription;
-    void InitParticleQuadTables(bool b);
-    void Emit(cParticleStub* p, float t);
-    void Kill(cParticleStub* p);
-};
-
+static inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static inline cSPVector3& operator*=(cSPVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+static inline const float& MinRef(const float& a, const float& b) { return b < a ? b : a; }
 } // namespace s00f5e910
+extern "C" const float g_148f074;   // 0x0148f074  0.06666667f, the longest time step
 
+// Moves one particle by dt in steps of at most 1/15 s; false when it has expired or was killed.
 // @ 0x00f5e910
 bool UpdateParticleMotion(cParticle* particle, float dt,
                           cParticlesDescription* desc, cParticleUpdateParams* params)
 {
-    float age = particle->mBase.mAge + dt;
-    particle->mBase.mAge = age;
-    if (particle->mBase.mLife <= age)
+    using namespace s00f5e910;
+    particle->mBase.mAge += dt;
+    if (particle->mBase.mAge >= particle->mBase.mLife)
         return false;
 
-    for (;;) {
-        float step;
-        if (dt > 0.06666667f)
-            step = 0.06666667f;
-        else
-            step = dt;
+    cSPVector3& position = (cSPVector3&)particle->mBase.mPosition;
+    cSPVector3& velocity = (cSPVector3&)particle->mBase.mVelocity;
+    do {
+        const float step = MinRef(dt, g_148f074);
+        const cSPVector3 oldPosition(position);
+        position += velocity * step;
 
-    float oldPosition[3];
-    oldPosition[0] = particle->mBase.mPosition[0];
-    oldPosition[1] = particle->mBase.mPosition[1];
-    oldPosition[2] = particle->mBase.mPosition[2];
-    particle->mBase.mPosition[0] = oldPosition[0] + particle->mBase.mVelocity[0] * step;
-    particle->mBase.mPosition[1] = oldPosition[1] + particle->mBase.mVelocity[1] * step;
-    particle->mBase.mPosition[2] = oldPosition[2] + particle->mBase.mVelocity[2] * step;
-
-        float impulse[3];
-        impulse[0] = params->mImpulse[0];
-        impulse[1] = params->mImpulse[1];
-        impulse[2] = params->mImpulse[2];
-        if (((desc->mFlags >> 23) & 1) != 0) {
-            float direction[3];
-            direction[0] = params->mTarget[0] - particle->mBase.mPosition[0];
-            direction[1] = params->mTarget[1] - particle->mBase.mPosition[1];
-            direction[2] = params->mTarget[2] - particle->mBase.mPosition[2];
-            if (!ApplyDirectedImpulse(desc->mImpulseTable, (const Vector3*)direction,
-                                      params->mFieldA0, (Vector3*)impulse))
+        rw::math::fpu::Vector3Template<float, 0> impulse = params->mImpulse;
+        if (desc->TestFlag(23)) {
+            const cSPVector3 direction = (const cSPVector3&)params->mTarget - position;
+            if (!ApplyAttractor(desc->mAttractor, direction, params->mFieldA0, &impulse))
                 return false;
         }
+        velocity += (const cSPVector3&)impulse * step;
+        velocity *= 1.0f - desc->mField158 * step;
 
-        particle->mBase.mVelocity[0] += impulse[0] * step;
-        particle->mBase.mVelocity[1] += impulse[1] * step;
-        particle->mBase.mVelocity[2] += impulse[2] * step;
-        float damping = 1.0f - desc->mField158 * step;
-        particle->mBase.mVelocity[0] *= damping;
-        particle->mBase.mVelocity[1] *= damping;
-        particle->mBase.mVelocity[2] *= damping;
-
-        if (((desc->mFlags >> 12) & 1) != 0 && !FUN_00f58a60(particle, (const Vector3*)oldPosition))
+        if (desc->TestFlag(12) && !((::s00f585b0::cSwarmField*)params)->Update(particle, (void*)&oldPosition))
             return false;
-        if (params->mField1b8 != 0 && !ApplyForceMap(particle, step))
+        if (params->mField1b8 != 0 && !((::s00f59370::cParticlesEffect_s00f59370*)params)->ApplyForceMap((::s00f59370::cParticle_s00f59370*)particle, step))
             return false;
 
         dt -= step;
-        if (dt <= 0.0f)
-            return true;
-    }
+    } while (dt > 0.0f);
+    return true;
 }
 
 // ---------------------------------------------------------------------------------------------

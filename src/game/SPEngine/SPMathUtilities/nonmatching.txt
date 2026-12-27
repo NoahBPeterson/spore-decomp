@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00699600 214 MoveToward: complete real C++ (clamped step along to-from); normalize grouping/SSE schedule differs (231 vs 294 bytes)
 0069a240 531 ClipSegmentToPolygon complete; FPU/SSE schedule differs; difftest PASS after fixing the slice flags (module is /fp:fast; the checker had compiled ours /fp:precise)
-0069b650  204  complete: 2D closest point on segment; len compare stays in x87 (orig stores len then SSE compares); difftest PASS (400 valid inputs, 100% cov) after rewriting the body in asm with the original's eax/ecx-only integer allocation (no edx clobber)
