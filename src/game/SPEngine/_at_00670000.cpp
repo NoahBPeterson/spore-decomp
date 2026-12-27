@@ -50,6 +50,7 @@ struct S_005507a0 { void* f(); };
 struct S_00550800 { void* f(); };
 struct S_00550820 { void* f(); };
 struct HM590_s67aaf0 { void possibly(char a, char b); };
+struct Elem { Elem* CopyFrom(Elem* other); };
 namespace mig_00679630 { struct Elem_s679ff0; struct Deque134 { void GrowPush(Elem_s679ff0* other); }; }
 void __fastcall FUN_0067a120(char* p);
 void __fastcall FUN_0066f9f0(void* self, void* edx, char arg);
@@ -3217,93 +3218,99 @@ void HM880::setup()
 }
 
 // ---- [0x0067aaf0] insert a hint element into the manager's element deque
+struct HintPosition { float x, y, z; };
+struct HintObject { virtual void AddRef(); virtual void Release(); };
+struct HintObjectPtr {
+    HintObject* mpObject;
+    HintObjectPtr& operator=(HintObject* object)
+    {
+        HintObject* const old = mpObject;
+        if (object != old) {
+            if (object) object->AddRef();
+            mpObject = object;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
 struct Elem134 {
     unsigned char mFlag0;      // +0x00
-    char pad01[7];
-    unsigned char mFlag8;      // +0x08
-    int mInt0c;                // +0x0c
-    char pad10[0xa0];
-    int* mPtrB0;               // +0xb0
+    char pad01[0xaf];
+    HintObjectPtr mPtrB0;      // +0xb0
     char padB4[4];             // +0xb4
-    int* mPtrB8;               // +0xb8
+    HintObjectPtr mPtrB8;      // +0xb8
     float mFloatBc;            // +0xbc
     float mFloatC0;            // +0xc0
     float mFloatC4;            // +0xc4
     char padC8[0x64];
     unsigned char mFlag12c;    // +0x12c
     int mInt130;               // +0x130
-    Elem134(int a, int b, int c, int d);   // 0x00679080
-    Elem134(Elem134* src);                 // 0x00679b40
-    ~Elem134();                            // 0x00678f70
+    Elem134(HintPosition position, int d);   // 0x00679080
+    Elem134(const Elem134& src) { ((::Elem*)this)->CopyFrom((::Elem*)&src); }   // 0x00679b40
+    ~Elem134();                              // 0x00678f70
+};
+inline void* operator new(size_t, Elem134* p) { return p; }
+enum { kHintsPerBlock = 4 };
+struct Elem134Iterator {
+    Elem134*  mpCurrent;
+    Elem134*  mpBegin;
+    Elem134*  mpEnd;
+    Elem134** mpCurrentArrayPtr;
+    Elem134Iterator(const Elem134Iterator& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    Elem134Iterator& operator--()
+    {
+        if (mpCurrent == mpBegin) {
+            mpBegin = *--mpCurrentArrayPtr;
+            mpEnd = mpBegin + kHintsPerBlock;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+    Elem134& operator*() const { return *mpCurrent; }
+    int operator-(const Elem134Iterator& x) const { 
+        return kHintsPerBlock * ((mpCurrentArrayPtr - x.mpCurrentArrayPtr) - 1) + (mpCurrent - mpBegin) + (x.mpEnd - x.mpCurrent);
+     }
 };
 struct Deque134 {
-    void*  mpMap;         // +0x00
-    int    mnMapSize;     // +0x04
-    char*  mpBegin;       // +0x08
-    char   pad0c[4];      // +0x0c
-    char*  mpBlockEnd0;   // +0x10
-    int*   mpMapIter;     // +0x14
-    char*  mpEnd;         // +0x18
-    char*  mpBlockStart;  // +0x1c
-    char*  mpBlockEnd;    // +0x20
-    int*   mpMapEnd;      // +0x24
-    void GrowPush(Elem134* src);   // 0x00679ff0
+    void*  mpMap;              // +0x00
+    int    mnMapSize;          // +0x04
+    Elem134Iterator mItBegin;  // +0x08
+    Elem134Iterator mItEnd;    // +0x18
+    void push_back(const Elem134& value)
+    {
+        if ((mItEnd.mpCurrent + 1) != mItEnd.mpEnd)
+            ::new (mItEnd.mpCurrent++) Elem134(value);
+        else
+            ((::mig_00679630::Deque134*)this)->GrowPush((::mig_00679630::Elem_s679ff0*)&value);
+    }
+    Elem134& back() 
+    {
+        Elem134Iterator it(mItEnd);
+        return *--it;
+    }
+    uint32_t size() const { return (uint32_t)(mItEnd - mItBegin); }
 };
 struct HMAdd {
     char pad0[0x10];
     Deque134 mElems;   // +0x10
-    void add(int a, int b, int c, int d, int* p6, float f7, float f8, float f9, int i10, int* p11);
+    void add(HintPosition position, int d, HintObject* p6, float f7, float f8, float f9, int i10, HintObject* p11);
 };
 
 // @ 0x0067aaf0
-void HMAdd::add(int a, int b, int c, int d, int* p6, float f7, float f8, float f9, int i10, int* p11)
+void HMAdd::add(HintPosition position, int d, HintObject* p6, float f7, float f8, float f9, int i10, HintObject* p11)
 {
-    {
-        Elem134 tmp(a, b, c, d);                      // 0x00679080
-        char* oldEnd = mElems.mpEnd;
-        char* newEnd = oldEnd + 0x134;
-        if (newEnd == mElems.mpBlockEnd) {
-            ((::mig_00679630::Deque134*)&mElems)->GrowPush((::mig_00679630::Elem_s679ff0*)&tmp);                    // 0x00679ff0
-        } else {
-            mElems.mpEnd = newEnd;
-            if (oldEnd != 0)
-                new (oldEnd) Elem134(&tmp);           // 0x00679b40
-        }
-    }                                                 // 0x00678f70 tmp.~Elem134()
-
-    char* e = mElems.mpEnd;
-    if (e == mElems.mpBlockStart)
-        e = *(char**)((char*)mElems.mpMapEnd - 4) + 0x4d0;
-    Elem134* el = (Elem134*)(e - 0x134);
-
-    int* oldB0 = el->mPtrB0;
-    if (p6 != oldB0) {
-        if (p6)
-            ((void (__thiscall*)(void*))VT(p6)[0])(p6);
-        el->mPtrB0 = p6;
-        if (oldB0)
-            ((void (__thiscall*)(void*))VT(oldB0)[1])(oldB0);
-    }
-    el->mFloatBc = f7;
-    el->mFloatC0 = f8;
-    el->mFloatC4 = f9;
-    el->mFlag12c = 1;
-    el->mFlag0 = 0;
-    el->mInt130 = i10;
-    int* oldB8 = el->mPtrB8;
-    if (p11 != oldB8) {
-        if (p11)
-            ((void (__thiscall*)(void*))VT(p11)[0])(p11);
-        el->mPtrB8 = p11;
-        if (oldB8)
-            ((void (__thiscall*)(void*))VT(oldB8)[1])(oldB8);
-    }
-
-    int size = (int)((mElems.mpEnd - mElems.mpBlockStart) / 0x134)
-             + (int)((((char*)mElems.mpMapEnd - (char*)mElems.mpMapIter) >> 2) * 4)
-             - 4
-             + (int)((mElems.mpBlockEnd0 - mElems.mpBegin) / 0x134);
-    if (size == 1)
+    mElems.push_back(Elem134(position, d));
+    Elem134& hint = mElems.back();
+    hint.mPtrB0 = p6;
+    hint.mFloatBc = f7;
+    hint.mFloatC0 = f8;
+    hint.mFloatC4 = f9;
+    hint.mFlag12c = 1;
+    hint.mFlag0 = 0;
+    hint.mInt130 = i10;
+    hint.mPtrB8 = p11;
+    if (mElems.size() == 1)
         ((::HM590_s67aaf0*)this)->possibly(0, 1);       // 0x0067a590
 }
 

@@ -129,15 +129,20 @@ namespace SP {
   virtual void Release();
   char pad04[0x28 - 4];
   cSPEditorModel_s0059_d300* mEditorModel;   // +0x28
-  char pad2c[0x48 - 0x2c];
+  char pad2c[0x3c - 0x2c];
+  int mState;                     // +0x3c
+  char pad40[0x48 - 0x40];
   cSPVector3 mPosition;           // +0x48
   char pad54[0x60 - 0x54];
   float mRot[9];                  // +0x60 (3x3, row-major)
   char pad84[0xa8 - 0x84];
   cSPMatrix3_s005b_1e30 mTransform;          // +0xa8
   char padCC[0x33c - 0xcc];
-  RWXform* mParent;        // +0x33c
+  EA::AutoRefCount<RWXform> mParent;        // +0x33c
   void SetHighlight(int color, int a, int b, int c);   // FUN_0043a5e0
+  cSPMatrix3_s005b_1e30 GetTransform() const { return mTransform; }
+  cSPVector3 GetPosition() const { return mPosition; }
+  int GetState() const { return mState; }
   void SetVecC(cSPVector3 v) { ((m00437b00::RWXform*)this)->SetVecC(v); }  // 0x00438270
 }; namespace SP { using ::RWXform;
 }
@@ -252,6 +257,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector();                      // 0x00453eb0
   T* erase(T* first, T* last);       // 0x00454280
+  void clear() { T* first = mpBegin; T* last = mpEnd; erase(first, last); }
 };
 template <> inline sp_vector<EA::AutoRefCount<RWXform> >::~sp_vector() { ((BlockVector*)this)->~BlockVector(); }
 template <> inline EA::AutoRefCount<RWXform>* sp_vector<EA::AutoRefCount<RWXform> >::erase(EA::AutoRefCount<RWXform>* first, EA::AutoRefCount<RWXform>* last) {
@@ -977,48 +983,47 @@ void cSPEditorManipulationPinning::Update(float dt)
 namespace SP {
 bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, int modifiers)
 {
-  cSPEditorModel_s0059_d300* model = mBlock.mpObject->mEditorModel;
+  cSPEditorModel_s0059_d300* model = mBlock->mEditorModel;
   mX = (int)x;
   mY = (int)y;
-  if (mBlock.mpObject) {
+  if (mBlock) {
     float sx, sy;
-    WorldToScreen(&mBlock.mpObject->mPosition, &sx, &sy);
+    WorldToScreen(&mBlock->mPosition, &sx, &sy);
     mMouseOffset2D.x = (float)(int)(sx - x);
     mMouseOffset2D.y = (float)(int)(sy - y);
   }
   mDistanceAlongOffset = 0.0f;
-  mPileList.erase(mPileList.mpBegin, mPileList.mpEnd);
-  BuildPileList(mBlock.mpObject, &mPileList, 0);
+  mPileList.clear();
+  BuildPileList(mBlock, &mPileList, 0);
   EA::AutoRefCount<RWXform>* end = mPileList.mpEnd;
   mPileList.erase(eastl::remove(mPileList.mpBegin, end, mBlock), end);
-  RemoveSymmetricPartners(mBlock.mpObject, &mPileList);
+  RemoveSymmetricPartners(mBlock, &mPileList);
   if (!model->IsUsingSymmetry())
-    ClearSymmetry(mBlock.mpObject, &mPileList);
-  EditorUtils::SetSymmetricBlocksUIState(mBlock.mpObject, &mPileList, 0);
-  if (mBlock.mpObject->mParent) {
-    mParentPreviousState = *(int*)((char*)mBlock.mpObject->mParent + 0x3c);
-    mBlock.mpObject->mParent->SetHighlight(2, 1, 0, 1);
+    ClearSymmetry(mBlock, &mPileList);
+  EditorUtils::SetSymmetricBlocksUIState(mBlock, &mPileList, 0);
+  if (mBlock->mParent) {
+    mParentPreviousState = mBlock->mParent->GetState();
+    mBlock->mParent->SetHighlight(2, 1, 0, 1);
   }
-  GetMsgSink()->FireBlock(0x03f1bf5d, true, mBlock.mpObject, 0);
+  GetMsgSink()->FireBlock(0x03f1bf5d, true, mBlock, 0);
   if (mManipulateCursor) {
     mMoveCursor = true;
     mTotalElapsedTime = 0.0f;
   }
 
   cSPVector3 origin, dir;
-  AppViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
-  GetMissPlane(mBlock.mpObject, dir, &mMissPlanePosition, &mMissPlaneNormal);
+  ((cSPApp*)App())->GetViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
+  GetMissPlane(mBlock, dir, &mMissPlanePosition, &mMissPlaneNormal);
   mTargetPosition = mBlock->mPosition;
-  cSPQuaternion_s005b_1e30 fromMatrix;
-  mTargetOrientation = *(const cSPQuaternion_s005b_1e30*)rw::math::fpu::QuaternionFromMatrix33((rw::math::fpu::QuaternionTemplate<float, 0>*)&fromMatrix, (const rw::math::fpu::Matrix33Template<float, 0>*)&mBlock->mTransform, 0.0f);
+  QuaternionBase fromMatrix;
+  mTargetOrientation = cSPQuaternion_s005b_1e30(*(const QuaternionBase*)rw::math::fpu::QuaternionFromMatrix33((rw::math::fpu::QuaternionTemplate<float, 0>*)&fromMatrix, (const rw::math::fpu::Matrix33Template<float, 0>*)&mBlock->mTransform, 0.0f));
   mBumpedBlock = 0;
 
   cSPVector3 pos(mBlock->mPosition);
   cSPMatrix3_s005b_1e30 orientCopy(mBlock->mTransform);
   bool flag = false;
-  float a, b;
-  float r = GetAlignmentPosition(mBlock.mpObject, &mPileList, mBlock->mPosition, mBlock.mpObject->mTransform, &a, &b, &flag, 0,
-                                 mBlock.mpObject->mTransform);
+  float r = GetAlignmentPosition(mBlock, &mPileList, mBlock->GetPosition(), mBlock->GetTransform(), (float*)&pos, (float*)&orientCopy, &flag, 0,
+                                 mBlock->GetTransform());
   if (r != -1.0f)
     mFlagE8 = true;
   return true;

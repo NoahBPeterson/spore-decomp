@@ -1,3 +1,4 @@
+#include "EA/AutoRefCount.h"
 #include "vector_copy.h"
 // src/game/SPEditors/SPUIAssetGrid.cpp -- migrated from slice(s) s00656310, s00654730, s006535b0, s0064eb60, s006553b0, s006525d0, s006515a0, s00650630, s0064fa20, s0064dbd0, s00647f40 by tools/migrate/rewrite.py
 // Object file: SPEditors/SPUIAssetGrid.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -995,7 +996,7 @@ virtual void v34();
     bool mSelectable;                          // +0xf4
     bool IsSelectable() const { return mSelectable; }
     void SetPos(Vec2 pos, bool flag);          // 0x00658e00
-    void SelectAsset(int a, bool b, const Rect_s0065_53b0* rc, int c, int d);   // 0x00657a30
+    void SelectAsset(bool a, bool b, const Rect_s0065_53b0* rc, int c, int d);   // 0x00657a30
     void Destroy();                            // 0x00659340
 };
 struct FcObj {                                 // object pointed to by the grid's +0xfc member
@@ -1081,6 +1082,8 @@ struct GridVec_s0065_53b0 {
     GridEntry_s0065_53b0* mpBegin;
     GridEntry_s0065_53b0* mpEnd;
     GridEntry_s0065_53b0* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    GridEntry_s0065_53b0& operator[](int i) { return mpBegin[i]; }
     void reserve(int n);                                                 // 0x00652b00
     void DoInsertValue(GridEntry_s0065_53b0* pos, const GridEntry_s0065_53b0& v);              // 0x006535b0
     void FUN_654490(int x);                                              // 0x00654490
@@ -1108,7 +1111,24 @@ struct KeyVec {                                // eastl::vector<Key, eastl::sp_v
     void reserve(int n);                       // 0x0041e4d0
 };
 struct KeyIter { void* mpNode; bool operator==(const KeyIter& o) const { return mpNode == o.mpNode; } };
+struct KeyMapIterator {
+    void* mpNode;
+    KeyMapIterator() {}
+    KeyMapIterator(void* node) : mpNode(node) {}
+    KeyMapIterator(const KeyMapIterator& x) : mpNode(x.mpNode) {}
+};
+static inline bool operator==(const KeyMapIterator& a, const KeyMapIterator& b) { return a.mpNode == b.mpNode; }
 struct KeyMap {                                // eastl::map<Key, AssetData*> embedded at +0x48 of the feed item
+    KeyMapIterator end() { return KeyMapIterator((char*)this + 4); }
+    const KeyMapIterator& find(const Key& key, KeyMapIterator& result)
+    {
+        return *(const KeyMapIterator*)((::RbTree_00a21dc0*)this)->Find((void**)&result, (void*)&key);
+    }
+    bool lacks(const Key& key)
+    {
+        KeyMapIterator it;
+        return find(key, it) == end();
+    }
 };
 struct FeedListItem {                          // SP::cSPUIFeedListItem (what the grid shows)
     char   pad0[0x48];
@@ -1154,8 +1174,8 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     AutoRefCount_s0065_53b0<IWindow_s0065_53b0> mWinMessagePrimary;     // +0x60
     AutoRefCount_s0065_53b0<IWindow_s0065_53b0> mWinMessageSecondary;   // +0x64
     char pad68[0xe0 - 0x68];
-    FeedFilter* mFeedFilter;                      // +0xe0
-    SearchBox*  mSearchBox;                       // +0xe4
+    AutoRefCount_s0065_53b0<FeedFilter> mFeedFilter;                    // +0xe0
+    AutoRefCount_s0065_53b0<SearchBox>  mSearchBox;                     // +0xe4
     GridVec_s0065_53b0     mGridEntries;                     // +0xe8
     char padF4[0xfc - 0xf4];
     FcObj*      mpFc;                             // +0xfc
@@ -1522,7 +1542,7 @@ struct cSPUIAssetGrid_s0065_35b0 {
 };
 struct cSPUIAssetView {
     void* VerbCollect(unsigned enabled);
-    void SelectAsset(int a, char b, int c, char d, char e);   // 0x00657a30
+    void SelectAsset(bool a, char b, int c, char d, char e);  // 0x00657a30
     float GetHeight();  // 0x006578d0
     float GetWidth();  // 0x006578f0
 };
@@ -1686,7 +1706,7 @@ struct cSPUIAssetView_s0065_6310 {
     float GetHeight();  // 0x006578d0 (cSPUIAssetView::GetHeight)
     float GetWidth();  // 0x006578f0 (cSPUIAssetView::GetWidth)
     void  SetFirstUpdate(int b);  // 0x00657930 (cSPUIAssetView::SetFirstUpdate)
-    void  SelectAsset(int a, char b, int c, char d, char e);  // 0x00657a30 (cSPUIAssetView::SelectAsset)
+    void  SelectAsset(bool a, char b, int c, char d, char e);  // 0x00657a30 (cSPUIAssetView::SelectAsset)
     void  m57460(bool b);  // 0x00657460 (cSPUIAssetView::m57460)
     void  m57640(void* a, void* b, void* c, void* d, void* e, void* f, void* res, void** dst, void* arg9);  // 0x00657640 (cSPUIAssetView::m57640)
     void  m56310(void* range);
@@ -5194,94 +5214,67 @@ __declspec(noinline) void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
     }
 }
 
+static inline bool operator==(const Key& x, const Key& y) { return x.a == y.a && x.b == y.b && x.c == y.c; }
+// True when the feed has not listed the asset yet.
+static inline bool IsNotListed(FeedListItem* feed, const Key& key)
+{
+    bool notListed = false;
+    if (feed)
+        notListed = feed->mMap.lacks(key);
+    return notListed;
+}
+
 // @ 0x00655840
 bool cSPUIAssetGrid_s0065_53b0::SelectKey(const Key* key, bool a, bool b, const Rect_s0065_53b0* rc)
 {
     Rect_s0065_53b0 zero;
     if (key->a == 0 && key->b == 0 && key->c == 0)
         return false;
+
+    // While the feed is loading, an asset it can still deliver is selected later.
     if (mLoadingFeed) {
-        bool skipPending = false;
-        if (a) {
-            if (!mpFeed) {
-                skipPending = true;
-            } else {
-                KeyIter it;
-                KeyMap* m = &mpFeed->mMap;
-                KeyIter endIt;
-                endIt.mpNode = (char*)m + 4;
-                if (!(*((KeyIter*)((::RbTree_00a21dc0*)m)->Find((void**)(&it), (void*)(key))) == endIt))
-                    skipPending = true;
+        if (!a || IsNotListed(mpFeed, *key)) {
+            if (mpFeed && mpFeed->FUN_6442e0(key)) {
+                mPendingKey = *key;
+                mPendingA = a;
+                mPendingB = b;
+                if (!rc) {
+                    zero.l = 0.0f;
+                    zero.t = 0.0f;
+                    zero.r = 0.0f;
+                    zero.b = 0.0f;
+                    rc = &zero;
+                }
+                mPendingL = rc->l;
+                mPendingT = rc->t;
+                mPendingR = rc->r;
+                mPendingB2 = rc->b;
+                return true;
             }
-        }
-        if (!skipPending && mpFeed && mpFeed->FUN_6442e0(key)) {
-            mPendingKey = *key;
-            mPendingA = a;
-            mPendingB = b;
-            if (!rc) {
-                zero.l = 0.0f;
-                zero.t = 0.0f;
-                zero.r = 0.0f;
-                zero.b = 0.0f;
-                rc = &zero;
-            }
-            mPendingL = rc->l;
-            mPendingT = rc->t;
-            mPendingR = rc->r;
-            mPendingB2 = rc->b;
-            return true;
         }
     }
-    AssetData* data = 0;
-    AssetView_s0065_53b0* view = 0;
-    int count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
+
+    EA::AutoRefCount<AssetData> data;
+    EA::AutoRefCount<AssetView_s0065_53b0> view;
+    const int count = mGridEntries.size();
     for (int i = 0; i < count; ++i) {
-        AssetData* d = mGridEntries.mpBegin[i].mData.mpObject;
-        bool found = false;
-        if (d) {
-            const Key* k = d->GetKey();
-            if (k->a == key->a && k->b == key->b && k->c == key->c)
-                found = true;
+        if ((mGridEntries[i].mData && *mGridEntries[i].mData->GetKey() == *key) || mGridEntries[i].mKey == *key) {
+            data = mGridEntries[i].mData;
+            view = mGridEntries[i].mView;
+            break;
         }
-        if (!found) {
-            const GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
-            if (e->mKey.a == key->a && e->mKey.b == key->b && e->mKey.c == key->c)
-                found = true;
-        }
-        if (!found)
-            continue;
-        d = mGridEntries.mpBegin[i].mData.mpObject;
-        if (d) {
-            d->AddRef();
-            data = d;
-        }
-        AssetView_s0065_53b0* v = mGridEntries.mpBegin[i].mView.mpObject;
-        if (v) {
-            v->AddRef();
-            view = v;
-        }
-        break;
     }
+
     if (mSearchBox && !mSearchBox->Match(data))
-        ((::cSPUISearchBox*)mSearchBox)->EmptySearch();
-    if (mFeedFilter && mFeedFilter->Check(data, 0) && !mFeedFilter->Check(data, 1)) {
-        int f = mFeedFilter->mF14;
-        mFeedFilter->FUN_662750(f, f, 0);
-    }
+        ((::cSPUISearchBox*)mSearchBox.mpObject)->EmptySearch();
+    if (mFeedFilter && mFeedFilter->Check(data, 0) && !mFeedFilter->Check(data, 1))
+        mFeedFilter->FUN_662750(mFeedFilter->mF14, mFeedFilter->mF14, 0);
     if (mNeedsRefresh)
         RefreshAssetStates();
-    if (view) {
-        if (view->mSelectable) {
-            view->SelectAsset((int)a, b, rc, 0, 0);
-            view->Release();
-            if (data)
-                data->Release();
-            return true;
-        }
-        view->Release();
+    if (view && view->mSelectable) {
+        view->SelectAsset(a, b, rc, 0, 0);
+        return true;
     }
-    if (data)
-        data->Release();
     return false;
 }
 
@@ -5534,7 +5527,7 @@ __forceinline void GridVec_s0065_35b0::f_00652c90(GridEntry_s0065_35b0* position
     ((GridVec_s0065_25d0*)this)->DoInsertValues((GridEntry_s0065_25d0*)position, n, *(const GridEntry_s0065_25d0*)&value);
 }
 __forceinline void GridVec_s0065_35b0::swap(GridVec_s0065_35b0& other) { ((GridVec_s0065_25d0*)this)->swap(*(GridVec_s0065_25d0*)&other); }
-__forceinline void AssetView_s0065_53b0::SelectAsset(int a, bool b, const Rect_s0065_53b0* rc, int c, int d) {
+__forceinline void AssetView_s0065_53b0::SelectAsset(bool a, bool b, const Rect_s0065_53b0* rc, int c, int d) {
     ((cSPUIAssetView*)this)->SelectAsset(a, b, (int)rc, (char)c, (char)d);
 }
 __forceinline void LayoutStub::f_00811ad0(unsigned flags) { ((cSPUILayout*)this)->Shutdown(flags != 0); }

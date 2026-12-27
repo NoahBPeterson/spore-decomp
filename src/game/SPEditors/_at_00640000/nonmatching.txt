@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-006435e0  282 Hub::Remove(Key3): complete; this kept in ebp + shorter spill sequence in original
+006435e0 228 regalloc: GridHelper::Remove: size now exact, key vector scan and shift written as loops, list head and pool read directly; still differs: register of the tree node load, scratch registers in the list erase
 00644040  576 Hub::Update(vector<Key3>*): complete; large EASTL list/vector inline code, scheduling and register choice differ
 006442e0  421 Hub::Want(Key3*): complete; same list/vector erase inlines, regalloc differs

@@ -6010,6 +6010,12 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
 // Declarations the functions below use (from _at_00750000.cpp).
 bool  FUN_00753fb0(cJob& job, void* data);
 
+struct AutoJobLock {
+  IJobManager* mpManager;
+  AutoJobLock(IJobManager* manager) : mpManager(manager) { mpManager->Lock(); }
+  ~AutoJobLock() { mpManager->Unlock(); }
+};
+
 struct CModelRegion {
   char pad_00[0x0c];
   int  mField0c;          // +0x0c
@@ -6020,8 +6026,7 @@ struct CModelRegion {
   char pad_28[0x0c];
   int  mSlotFlags;        // +0x34  (array, stride 4)
   char pad_38[0x0c];
-  void* mSlotJob;         // +0x44  (array of IObject*, stride 4)
-  char pad_48[0x0c];
+  int  mSlotSource[4];    // +0x44  (handed to StartModelBakeTask as the source object)
   char mMeshCtx;          // +0x54
   char pad_55[0x2f];      // -> +0x84
   void** mpPtr84;         // +0x84
@@ -6044,7 +6049,8 @@ struct CModelRegion {
   char mVecF4;            // +0xf4
   char pad_f5[0x0b];      // -> +0x100
   void* mp100;            // +0x100
-  void* mField108;        // +0x108
+  char pad_104[0x04];
+  int  mField108;         // +0x108
 
   bool FUN_00756a20(cJob* job);
   bool FUN_00756b50(cJob* job);
@@ -6056,21 +6062,18 @@ struct CModelRegion {
 bool CModelRegion::FUN_00756a20(cJob* job)
 {
   SP::ResourceManager();
-  int iVar1 = *(int*)((char*)this + 0x44 + job->mSlot * 4);
-  if (iVar1 == 0) return false;
-  IJobManager* mgr = (IJobManager*)SP::GetJobManager();
-  mgr->Lock();
-  cJobRef newJob;
-  bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
-  if (!c) {
-    mgr->Unlock();
-    return false;
+  const int slot = job->mSlot;
+  const int source = mSlotSource[slot];
+  if (source != 0) {
+    AutoJobLock lock((IJobManager*)SP::GetJobManager());
+    cJobRef newJob;
+    if (!StartModelBakeTask(source, mField108, (JobRef*)&newJob))
+      return false;
+    newJob.p->Resume();
+    job->AddWeakDependency(newJob.p);
+    return job->Continuation(&FUN_00753fb0, this);
   }
-  newJob.p->Resume();
-  job->AddWeakDependency(newJob.p);
-  bool r = job->Continuation(&FUN_00753fb0, this);
-  mgr->Unlock();
-  return r;
+  return false;
 }
 
 // Declarations the functions below use (from _at_00750000.cpp).

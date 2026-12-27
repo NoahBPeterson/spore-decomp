@@ -114,7 +114,7 @@ void* FUN_00ef73a0(C_00ef73a0* p);                                          // 0
 
 struct cHintData_s00efa1b0 { void* mpVtbl; int mValue; };
 // The hint manager's show method (0x0067aaf0); src/game defines it with the position as three words.
-namespace mig_0067a590 { struct HMAdd { void add(int a, int b, int c, int d, int* p6, float f7, float f8, float f9, int i10, int* p11); }; }
+namespace mig_0067a590 { struct HintPosition; struct HintObject; struct HMAdd { void add(HintPosition position, int d, HintObject* p6, float f7, float f8, float f9, int i10, HintObject* p11); }; }
 using mig_0067a590::HMAdd;
 typedef void (HMAdd::*ShowHintFn_s00efa1b0)(Vector3 pos, cHintData_s00efa1b0* data, int a, float offsetX, float offsetY,
                                             float offsetZ, int b, int c);

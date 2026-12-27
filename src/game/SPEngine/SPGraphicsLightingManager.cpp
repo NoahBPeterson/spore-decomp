@@ -6017,21 +6017,18 @@ bool LightMemPool::LazyInit(int a, int b, int c, int d, int e, int f)
             cs->ref++;
         }
         mFlags = 0x40;
-        for (int i = 0; i < 10; ++i)
-            mHeaderWords[i] = 0;
-        operator_new__(mBinHeaders, 0, 0x400);
+        memset(mHeaderWords, 0, sizeof(mHeaderWords));
+        memset(mBinHeaders, 0, sizeof(mBinHeaders));
         int* bin = reinterpret_cast<int*>(mBinHeaders);
         for (int i = 0x7f; i != 0; --i) {
             bin[2] = reinterpret_cast<int>(bin);
             bin[3] = reinterpret_cast<int>(bin);
             bin += 2;
         }
-        for (int i = 0; i < 4; ++i)
-            mSmallFree[i] = 0;
+        memset(mSmallFree, 0, sizeof(mSmallFree));
         mTopChunk = mBinHeaders;
         mTopTag = 0;
-        for (int i = 0; i < 6; ++i)
-            mSegSentinel[i] = 0;
+        memset(mSegSentinel, 0, 0x20);
         mSegHead = mSegSentinel;
         mSegTail = mSegSentinel;
         mFlags = (mFlags & 1) | 0x48;
@@ -6042,8 +6039,7 @@ bool LightMemPool::LazyInit(int a, int b, int c, int d, int e, int f)
         mMinSegSize = 0x10000;
         mMaxSegSize = 0x20000;
         mLargeFlag = 0;
-        for (int i = 0; i < 4; ++i)
-            mLargeList[i] = 0;
+        memset(mLargeList, 0, sizeof(mLargeList));
         mLargeList[2] = reinterpret_cast<uint32_t>(mLargeList);
         mLargeList[3] = reinterpret_cast<uint32_t>(mLargeList);
         mMaxTotal = 0x40000;

@@ -32,3 +32,4 @@
 ../src/game/SPEditors/_at_005f0000.cpp  ??0cSPUIPopupMenuDialog@n005fe1d0@@QAE@XZ  005feff0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ??1cSPUIPopupMenuDialog@n005fe1d0@@UAE@XZ  005ff050  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005f0000.cpp  ?ClearItems@cSPUIPopupMenuDialog@n005fe1d0@@QAEXXZ  005ff0d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005f0000.cpp  ?Save@cKeyMappingTable@n005f8ad0@@QAE_NXZ  005f8ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

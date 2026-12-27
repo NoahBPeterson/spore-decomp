@@ -6846,25 +6846,26 @@ void EditTextSlot(IWindow_s00f0bb90* param) {
     d->mpSlot70 = slot;
 }
 
+static inline cMarkerTextDialog_s00f0bb90::Slot* FindSlot(cMarkerTextDialog_s00f0bb90* d, int index) {
+    for (int i = 0; i < 5; i++)
+        if (d->mSlots[i].mIndex == index) return &d->mSlots[i];
+    return 0;
+}
+
 // @ 0x00f0c000
 void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* param) {
-    IWindow_s00f0bb90* w = param->mpWindow;
-    const float* r = w->GetArea();
+    const float* r = param->mpWindow->GetArea();
     Vector2_s00f0bb90 v;
     v.x = r[0];
     v.y = r[1];
-    const float* r2 = w->GetArea();
-    int idx = FUN_00f078b0_s00f0bb90(&v, r2[3] - r2[1]);
+    const float* r2 = param->mpWindow->GetArea();
+    float h = r2[3] - r2[1];
+    int idx = FUN_00f078b0(&v.x, h);
     if (idx == -1) return;
     cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
-    cMarkerTextDialog_s00f0bb90::Slot* slot = 0;
-    int target = (idx == 4) ? 0 : 4;
-    for (int i = 0; i < 5; i++) {
-        if (d->mSlots[i].mIndex == target) { slot = &d->mSlots[i]; break; }
-    }
-    cMarkerTextDialog_s00f0bb90::Slot* cur = &d->mSlots[5];
-    IWindow_s00f0bb90* savedWin = cur->mpWindow;
-    *cur = *slot;
+    cMarkerTextDialog_s00f0bb90::Slot* slot = (idx == 4) ? FindSlot(d, 0) : FindSlot(d, 4);
+    IWindow_s00f0bb90* savedWin = d->mSlots[5].mpWindow;
+    d->mSlots[5] = *slot;
     *slot = *param;
     slot->mpWindow = savedWin;
     savedWin->SetLocation(v.x, v.y);
@@ -6874,12 +6875,17 @@ void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* param) {
     IWindow_s00f0bb90* b = param->mpWindow->FindWindowByID(0xcefa1100, false);
     a->v80(b->v3C());
     if (idx == 4) {
-        for (int i = 0; i < 5; i++)
-            if (&d->mSlots[i] != param) d->mSlots[i].mIndex += -1;
+        cMarkerTextDialog_s00f0bb90* current = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+        for (int i = 0; i < 5; i++) {
+            cMarkerTextDialog_s00f0bb90::Slot* s = &current->mSlots[i];
+            if (s != param) s->mIndex--;
+        }
     } else {
-        for (int i = 0; i < 5; i++)
-            if (&d->mSlots[i] != param && d->mSlots[i].mIndex >= idx)
-                d->mSlots[i].mIndex++;
+        cMarkerTextDialog_s00f0bb90* current = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+        for (int i = 0; i < 5; i++) {
+            cMarkerTextDialog_s00f0bb90::Slot* s = &current->mSlots[i];
+            if (s != param && s->mIndex >= idx) s->mIndex++;
+        }
     }
     ClearTextSlotSelection();
     RefreshSlotEntries();

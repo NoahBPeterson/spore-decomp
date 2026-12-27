@@ -34,16 +34,66 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 typedef void(__thiscall* FnThV)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
-    char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
+    bool  Init(void* a, void* b, unsigned int c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
 };
-struct ThVec {                                       // eastl::vector<AutoRefCount<...>>
-    void PushBackSlow(void* pos, void* src);         // 0x005c9f20
-};
 extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** arrayOut); // 0x006a0ae0
+#include <new>
+#include "SP/cPropertyList.h"
+typedef EA::AutoRefCount<SP::cSPUIFeedListCategory> CategoryRef;
+struct VecAutoRef {
+    void* begin; void* end; void* cap;
+    void* erase(void*, void*);
+};
+// eastl::vector<AutoRefCount<cSPUIFeedListCategory>>.
+struct CategoryVector {
+    CategoryRef* mpBegin;
+    CategoryRef* mpEnd;
+    CategoryRef* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CategoryRef& operator[](int i) { return mpBegin[i]; }
+    void clear() { ((VecAutoRef*)this)->erase(mpBegin, mpEnd); }
+    void push_back(const CategoryRef& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) CategoryRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(CategoryRef* position, const CategoryRef& value);  // 0x005c9f20
+};
+// 0x005c9f20 (folded with the other smart pointer vectors): FUN_006634d0 keeps the category in a register because this
+// body is visible. This copy is not verified against retail.
+__declspec(noinline) void CategoryVector::DoInsertValue(CategoryRef* position, const CategoryRef& value) {
+    if (mpEnd != mpCapacity) {
+        const CategoryRef* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) CategoryRef(*(mpEnd - 1));
+        for (CategoryRef *last = mpEnd - 1, *dest = mpEnd; last != position;)
+            *--dest = *--last;
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        CategoryRef* const pNewData = (CategoryRef*)operator new[](nNewSize * sizeof(CategoryRef), "Editor", 0, 0, 0, 0);
+        const int nBefore = (int)(position - mpBegin);
+        CategoryRef* pNewEnd = (CategoryRef*)memcpy(pNewData, mpBegin, nBefore * sizeof(CategoryRef)) + nBefore;
+        ::new (pNewEnd) CategoryRef(value);
+        ++pNewEnd;
+        const int nAfter = (int)(mpEnd - position);
+        pNewEnd = (CategoryRef*)memcpy(pNewEnd, position, nAfter * sizeof(CategoryRef)) + nAfter;
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 struct cSPUIFeedList {
     void FUN_00663350(int param);
-    char  vt[0xc];                     // 0x00
+    char  vt[0x10];                    // 0x00
     bool  mIsVisible;                  // 0x10
     bool  mWheel;                      // 0x11
     bool  m12;                         // 0x12
@@ -53,32 +103,21 @@ struct cSPUIFeedList {
     float mMax;                        // 0x1c
     void* mpLayout;                    // 0x20
     void* mpWinParent;                 // 0x24
-    void* mpWinRoot;                   // 0x28
+    EA::AutoRefCount<EA::UTFWin::IWindow> mWinRoot;        // 0x28
     void* mpWinList;                   // 0x2c
-    void* mpWinScrollRoot;             // 0x30
+    EA::AutoRefCount<EA::UTFWin::IWindow> mWinScrollRoot;  // 0x30
     void* mpWinScrollClientArea;       // 0x34
-    void* mCatBegin;                   // 0x38
-    void* mCatEnd;                     // 0x3c
-    void* mCatCap;                     // 0x40
-    void* m44;                         // 0x44
-    char  pad48[4];                    // 0x48
-    void* mpSelectedFeed;              // 0x4c
-    void* mpServer;                    // 0x50
-    void* mpHandler;                   // 0x54
-    void* mpIdArray;                   // 0x58
-    int   mnIdArrayCount;              // 0x5c
-    int   mnPriority;                  // 0x60
-    void* mpConfig;                    // 0x64
+    CategoryVector mCategories;        // 0x38
+    int   m4c;                         // 0x4c
+    void* mpSelectedFeed;              // 0x50
+    int   mAutoMsgHandler[5];          // 0x54
+    EA::AutoRefCount<SP::cPropertyList> mConfig;  // 0x68
 
     void* Ctor();
     void  Dtor();
     void  ShutdownCategories();
     void  FUN_006634d0();                                          // 0x006634d0
     void  ReloadCallback(void* parent, int a, int b, void* cfg);   // 0x00663860
-};
-struct VecAutoRef {
-    void* begin; void* end; void* cap;
-    void* erase(void*, void*);
 };
 // ---- items of slice s00662d70 end
 
@@ -276,64 +315,40 @@ struct SpRef {                              // AutoRefCount<SpHandler>
 #define NEW_SP(T, args) new ("Sporepedia", 0, 0, 0, 0) T args
 // ---- items of slice s0066afd0 end
 
+// One element of the feed category property: a resource key; its instance names the category's config.
+struct FeedCategoryKey { unsigned int mInstance, mType, mGroup; };
+
 // @ 0x006634d0
+// Rebuilds the category list from the feed list config.
 void cSPUIFeedList::FUN_006634d0()
 {
-    char* p = (char*)this;
-    int n = (int)((*(char**)(p + 0x3c) - *(char**)(p + 0x38)) >> 2);
-    for (int i = 0; i < n; ++i)
-        ((cSPUIFeedListCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->Shutdown();
-    ((VecAutoRef*)(p + 0x38))->erase(*(void**)(p + 0x38), *(void**)(p + 0x3c));
+    CategoryVector& categories = mCategories;
+    for (int i = 0, n = categories.size(); i < n; ++i)
+        ((cSPUIFeedListCategory*)categories[i].mpObject)->Shutdown();
+    categories.clear();
 
-    if (*(void**)(p + 0x30) == 0)
+    if (mWinScrollRoot == 0)
         return;
 
-    void* cat = 0;
-    void* pending = 0;
+    CategoryRef category;
     int count = 0;
-    void* array = 0;
-    if (!FeedListReserve(*(void**)(p + 0x68), 0x744717c0, &count, &array))
+    FeedCategoryKey* keys = 0;
+    if (!FeedListReserve(mConfig.get(), 0x744717c0, &count, (void**)&keys))
         return;
 
     for (int i = 0; i < count; ++i) {
-        void* mem = operator new[](0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
-        void* fresh = mem ? ((cSPUIFeedListCategory_s0066_4c90*)mem)->Ctor() : 0;
-        if (fresh != cat) {
-            if (fresh) (*(FnThV)Vslot(fresh, 8))(fresh);
-            if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
-            cat = fresh;
-            pending = fresh;
-        }
-        if (((ThCategory*)cat)->Init(*(void**)(p + 0x30), *(void**)(p + 0x28),
-                                     array ? *(void**)((char*)array + i * 0xc) : 0, p)) {
-            void** end = (void**)(p + 0x3c);
-            if (*end < *(void**)(p + 0x40)) {
-                void* slot = *end;
-                *end = (char*)slot + 4;
-                if (slot) {
-                    *(void**)slot = cat;
-                    if (cat) (*(FnThV)Vslot(cat, 8))(cat);
-                }
-            } else {
-                ((ThVec*)(p + 0x38))->PushBackSlow(*end, &pending);
-                cat = pending;
-            }
-        }
+        void* mem = operator new[](0xd8, "UI", 0, 0, 0, 0);
+        category = (SP::cSPUIFeedListCategory*)(mem ? ((cSPUIFeedListCategory_s0066_4c90*)mem)->Ctor() : 0);
+        if (((ThCategory*)category.mpObject)->Init(mWinScrollRoot, mWinRoot, keys[i].mInstance, this))
+            categories.push_back(category);
     }
 
+    // A single category has its flag cleared, unless the config sets 0xea7e4c1c to false.
     if (count == 1) {
-        void* cfg = *(void**)(p + 0x68);
-        int v = 0;
-        bool skip = true;
-        if (cfg) {
-            if ((*(char(__thiscall*)(void*, unsigned, int*))Vslot(cfg, 0x24))(cfg, 0xea7e4c1c, &v)
-                && *(short*)((char*)&v + 0x12) == 1) {
-                skip = (*(char*)((const EA::Variant*)v)->GetBool() != 0);
-            }
-        }
-        if (skip) ((ThCategory*)*(void**)(p + 0x38))->SetFlag(0);
+        const EA::Variant* value;
+        if (!mConfig || !mConfig->GetProperty(0xea7e4c1c, &value) || value->mTypeId != 1 || *value->GetBool())
+            ((ThCategory*)categories[0].mpObject)->SetFlag(0);
     }
-    if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
 }
 
 // @ 0x0066a610
