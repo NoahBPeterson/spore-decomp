@@ -1104,10 +1104,10 @@ struct fixed_vector_int64_32
 
     fixed_vector_int64_32()
     {
+        mAllocator.mpPoolBegin = mBuffer.buffer;
         mpBegin = (int64_t*)mBuffer.buffer;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 32;
-        mAllocator.mpPoolBegin = mpBegin;
     }
     ~fixed_vector_int64_32()
     {
@@ -1258,8 +1258,10 @@ struct cScenarioPlayMode
     uint32_t pad_000[0x90 / 4];
     int      mCurrentPlayModeState;   // +0x90
 
+    int GetCurrentPlayModeState() const { return mCurrentPlayModeState; }
     cScenarioPlaySummary* GetSummary();   // 0x008dc790 (lea eax,[ecx+0xc]; COMDAT-folded)
     int GetElapsedTimeMS();               // 0x00f19190 (name guessed)
+    int GetElapsedSeconds() { return GetElapsedTimeMS() / 1000; }
 };
 }
 namespace Simulator {
@@ -1296,6 +1298,10 @@ struct cCollectablesHolder                // the object at owner+0x24 (name gues
     uint32_t     pad_018[(0x20 - 0x18) / 4];
     eastl::intrusive_ptr<cPendingObject> mpPending;                // +0x20
     void Update();                        // 0x00f12340 (name guessed)
+    cCollectableItems* GetCollectableItems()
+    {
+        return (mpPlayerData ? mpPlayerData->mpCollectableItems : eastl::intrusive_ptr<cCollectableItems>()).get();
+    }
 };
 }
 struct cScenarioData_s00f3_bcb0 { char* GetKey(); };
@@ -6652,6 +6658,9 @@ __declspec(noinline) void ElementVector::InsertN(Element* position, unsigned int
     mpCapacity = newData + total;
 }
 
+int AddToIntProperty(App::PropertyList_s005b_eaf0*, unsigned int, int);
+static __forceinline App::PropertyList_s005b_eaf0* AsEditorList(App::PropertyList* p) { return (App::PropertyList_s005b_eaf0*)p; }
+namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); void AutoTest(unsigned int, int); }; }
 // @ 0x00f16580
 void cScenarioResultsRecorder::RecordResults(bool finished)
 {
@@ -6677,7 +6686,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
     }
 
     if (oldLevel != 10 && level == 10) {
-        SP::AchievementsController()->AwardAchievement(0x8b16db09);
+        ((::SP::cAchievementsController*)SP::AchievementsController())->AwardAchievement(0x8b16db09);
         ((App::IMessageManager*)SP::MessageServer())->PostMSG(0x7ca274b, 0, 0);
     }
 
@@ -6686,27 +6695,27 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
     stats.push_back(level);
 
     Simulator::cScenarioPlaySummary* s = mpPlayMode->GetSummary();
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x5ff28470, s->mNumGoalsCompleted));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xfbec5f0c, s->mNumCreaturesKilled));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x02e88517, s->mNumBuildingsDestroyed));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xb77e5335, s->mNumVehiclesDestroyed));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xf27fefd1, s->mNumBarrelsDestroyed));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x76134ba7, s->mNumCreaturesBefriended));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xa55c05aa, s->mNumObjectsCollected));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x547fecc1, s->mNumCastMembersTalkedTo));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x9d8493b2, s->mNumCastMembersDefended));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xdbcffa7d, s->mNumDeaths));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x384fb43e, s->mNumPosseMembersLost));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xf469cdc3, s->mAmountDamageDealt));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xad4e4ce0, (int)s->mAmountDamageReceived));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xceb2889b, s->mNumTimesUsedJetPack));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xc5ff81b3, s->mNumTimesUsedSprint));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0xebed2519, (int)s->mAmountHealthRegained));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x42abfeab, (int)s->mAmountEnergyUsed));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x99a62668, 1));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x0db76cb8, mpPlayMode->mCurrentPlayModeState == 5));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x59df6558, mpPlayMode->mCurrentPlayModeState == 6));
-    stats.push_back(AddToIntProperty(mpPlayerProps, 0x86a6dced, mpPlayMode->GetElapsedTimeMS() / 1000));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x5ff28470, s->mNumGoalsCompleted));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xfbec5f0c, s->mNumCreaturesKilled));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x02e88517, s->mNumBuildingsDestroyed));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xb77e5335, s->mNumVehiclesDestroyed));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xf27fefd1, s->mNumBarrelsDestroyed));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x76134ba7, s->mNumCreaturesBefriended));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xa55c05aa, s->mNumObjectsCollected));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x547fecc1, s->mNumCastMembersTalkedTo));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x9d8493b2, s->mNumCastMembersDefended));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xdbcffa7d, s->mNumDeaths));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x384fb43e, s->mNumPosseMembersLost));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xf469cdc3, s->mAmountDamageDealt));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xad4e4ce0, (int)s->mAmountDamageReceived));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xceb2889b, s->mNumTimesUsedJetPack));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xc5ff81b3, s->mNumTimesUsedSprint));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0xebed2519, (int)s->mAmountHealthRegained));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x42abfeab, (int)s->mAmountEnergyUsed));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x99a62668, 1));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x0db76cb8, mpPlayMode->GetCurrentPlayModeState() == 5));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x59df6558, mpPlayMode->GetCurrentPlayModeState() == 6));
+    stats.push_back(AddToIntProperty(AsEditorList(mpPlayerProps), 0x86a6dced, mpPlayMode->GetElapsedSeconds()));
 
     Simulator::cCollectablesHolder* holder = mpHolder;
     holder->mpPending = 0;
@@ -6714,8 +6723,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
     holder->Update();
 
     Simulator::cCollectableItems* items =
-        (mpHolder->mpPlayerData ? mpHolder->mpPlayerData->mpCollectableItems
-                                : eastl::intrusive_ptr<Simulator::cCollectableItems>()).get();
+        mpHolder->GetCollectableItems();
     SaveCollectableItems((App::PropertyList_s005beaf0 *)mpPlayerProps, (Simulator::cCollectableItems_s005beaf0 *)items);
 
     const EA::ResourceMan::Key* key = GlobalUIAs<cScenarioManager>()->mpData->GetKey();
@@ -6731,8 +6739,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
     }
 
     Simulator::cCollectableItems* items2 =
-        (mpHolder->mpPlayerData ? mpHolder->mpPlayerData->mpCollectableItems
-                                : eastl::intrusive_ptr<Simulator::cCollectableItems>()).get();
+        mpHolder->GetCollectableItems();
     eastl::list_s00f1_6580<int64_t>& unlocked = items2->GetUnlockedItems();
     stats.assign(unlocked.begin(), unlocked.end());
     ((SP::cPollinator*)SP::GetPollinator())->UpdatePropertyInt(0x0fdb0e00, key, (const uint64_t*)stats.data(), stats.size());
@@ -12582,7 +12589,7 @@ void CardLayout::FUN_00f1f180()
     }
 }
 
-namespace SP { class cAchievementsController { public: char AwardAchievement(unsigned int); void AutoTest(unsigned int, int); }; }
+
 namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); } }
 struct GoalVector_s00f1_f3b0
 {
