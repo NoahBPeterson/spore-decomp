@@ -29,6 +29,8 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/cBuilding.h"
 #include "SP/cGameNounManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
@@ -834,6 +836,8 @@ public:
     u8    mDamageFlagsSet;                            // +0x58
     char  pad4[0x60 - 0x59];
     cSPTimer_s00e8_a510 mTimer;                                  // +0x60
+    char  pad5[0x80 - 0x61];
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCaptureEffect; // +0x80
 
     void HandleSimulationUpdate(int a, int b);  // 0x00e8a510 (SP::cBuildingView::HandleSimulationUpdate)
     void UpdateSpaceCaptureEffects();                 // 0x00e89060
@@ -2304,6 +2308,101 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     mTimer.Restart();
     if (prop != 0)
         VC0(void, prop, 4);
+}
+
+// ---- the capture effect of a colony's city hall
+void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+struct cColonyCaptureState {                 // the part of the city that tracks its capture
+    char     pad_000[0x748];
+    float    mCapturePercent;                // +0x748
+    int      mCaptureID;                     // +0x74c  political id of the capturing empire
+    bool IsCaptured();                       // 0x00bd83a0
+};
+struct cColonyHall {                         // interface 0x1007ae63 of a building
+#define HALL_SLOTS(n) virtual void h##n##0(); virtual void h##n##1(); virtual void h##n##2(); virtual void h##n##3(); virtual void h##n##4(); virtual void h##n##5(); virtual void h##n##6(); virtual void h##n##7(); virtual void h##n##8(); virtual void h##n##9();
+    HALL_SLOTS(0) HALL_SLOTS(1) HALL_SLOTS(2)
+#undef HALL_SLOTS
+    virtual void h30();
+    virtual void h31();
+    virtual void h32();
+    virtual cColonyCaptureState* GetCity();  // slot 33 (+0x84)
+};
+namespace EA {
+namespace UTFWinControls { class IWinText; }
+template <> AutoRefCount<UTFWinControls::IWinText>& AutoRefCount<UTFWinControls::IWinText>::operator=(UTFWinControls::IWinText*);  // 0x00b5f950, shared by every AutoRefCount
+}
+struct cIconTargetRef {                      // reference to the object an icon stands for
+    IRefCounted* mpObject;
+    cIconTargetRef() : mpObject(0) {}
+    ~cIconTargetRef() { if (mpObject) mpObject->Release(); }
+    __forceinline void operator=(void* pObject) { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)pObject; }
+};
+struct cIconInfo {                           // size 0x24
+    u32    mColor;                           // +0x00
+    Float3 mPosition;                        // +0x04
+    u32    mFlags;                           // +0x10
+    cIconTargetRef mpObject;                 // +0x14
+    float  mTimeout;                         // +0x18
+    u32    mAnimState;                       // +0x1c
+    u32    m20;                              // +0x20
+    cIconInfo() : mTimeout(0.0f), mAnimState(0), m20(0) {}
+};
+struct cSPUIMinimapWin_s00e1_00e0 { bool AddIcon(unsigned int id, const cIconInfo* info, int parentID, bool flag); };  // 0x00e10580
+struct cSPUIMinimapWin_s00e0_f050 { bool RemoveIcon(unsigned int id, int first, int parentID); };                     // 0x00e0f9c0
+static __forceinline void* GetMinimap() { return ((MinimapHost*)FUN_010666a0())->GetPanel(); }
+
+// @ 0x00e89060
+void SP::cBuildingView_s00e8_a510::UpdateSpaceCaptureEffects()
+{
+    SP::cSpatialObject* object = (SP::cSpatialObject*)mpObject;
+    IObj0C* building = object ? (IObj0C*)object->AsInterface((EA::COM::InterfaceId)0xe9cb8ba) : 0;
+
+    XformMsg transform(g_mtx_16c4b98);
+    transform.mPos = (const Float3&)((SP::cSpatialObject*)mpObject)->GetPosition();
+    transform.mFlags |= 4;
+    transform.mRefs++;
+    {
+        Matrix33 rotation;
+        transform.mRot = (const Matrix3&)*SP::Matrix3FromQuaternion(&rotation, (const Quaternion&)((SP::cSpatialObject*)mpObject)->GetOrientation());
+    }
+    transform.mFlags |= 2;
+    transform.mRefs++;
+    transform.mScale = ((SP::cSpatialObject*)mpObject)->GetScale();
+    transform.mRefs++;
+
+    if (building) {
+        cColonyHall* hall = (cColonyHall*)building->x0C(0x1007ae63);
+        if (hall && (hall->GetCity()->mCapturePercent >= 100.0f || hall->GetCity()->IsCaptured())) {
+            EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect = mpCaptureEffect;
+            if (!mpCaptureEffect.mpObject && SP::EffectsManager()->CreateVisualEffect(0x7dbe7f0, 0, effect.AsPPTypeParam())) {
+                effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                const cSPVector3& hallPosition = ((SP::cSpatialObject*)((char*)hall + 0x34))->GetPosition();
+                Float3 position(hallPosition.x, hallPosition.y, hallPosition.z);
+                IObj* audio = (IObj*)GetSystemAT();
+                Start3dSoundByName(0xf7e5f6e3, audio ? audio->v20() : 0, position.x, position.y, position.z);
+                int captureID = hall->GetCity()->mCaptureID;
+                if (captureID == SP::NounManager()->GetPlayerPoliticalID()) {
+                    cIconInfo info;
+                    info.mFlags = 0x20000;
+                    info.mPosition.x = transform.mPos.x;
+                    info.mPosition.y = transform.mPos.y;
+                    info.mPosition.z = transform.mPos.z;
+                    info.mColor = 0xff000000;
+                    info.mpObject = hall->GetCity();
+                    ((cSPUIMinimapWin_s00e0_f050*)GetMinimap())->RemoveIcon((unsigned int)this, 1, 0);
+                    ((cSPUIMinimapWin_s00e1_00e0*)GetMinimap())->AddIcon((unsigned int)this, &info, 0, false);
+                }
+            }
+            if (effect.mpObject)
+                effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+            return;
+        }
+    }
+    if (mpCaptureEffect.mpObject) {
+        mpCaptureEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        mpCaptureEffect.Reset();
+        ((cSPUIMinimapWin_s00e0_f050*)GetMinimap())->RemoveIcon((unsigned int)this, 1, 0);
+    }
 }
 
 // @ 0x00e893a0
