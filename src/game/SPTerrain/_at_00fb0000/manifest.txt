@@ -47,3 +47,5 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?GetStop3@PlanetColor@s00fb84e0@@QAE?AUColorRGB@2@_N@Z  00fb9310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?GetStop0@PlanetColor@s00fb84e0@@QAE?AUColorRGB@2@_N@Z  00fb9360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?GetStop1@PlanetColor@s00fb84e0@@QAE?AUColorRGB@2@_N@Z  00fb93b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?ApplyFaceAxes@cTerrainSphereQuad_s00fb1c10@SP@s00fb1c10@@QAEXXZ  00fb1b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?Construct@QuadInit_s00fb4c90@@QAEPAU1@XZ  00fb4c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

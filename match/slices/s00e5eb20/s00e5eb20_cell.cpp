@@ -211,43 +211,6 @@ struct cCellSpawnParams {
   float mField1c;                 // +0x1c
 };
 
-struct cBlock {
-  int mFlags;                     // +0x00
-  int mIdx;                       // +0x04
-  int mRow;                       // +0x08
-  int mCol;                       // +0x0c
-};
-
-struct cBlockRef {
-  int mFlags;                     // +0x00
-  int mIdx;                       // +0x04
-  int mX;                         // +0x08
-  int mY;                         // +0x0c
-  int mPad10;                     // +0x10
-};
-
-struct cBounds {
-  Vector3 mMin, mMax;
-};
-
-static __forceinline int FloorF(float v) {
-  int i;
-  __asm { movss xmm0, v
-          cvtss2si eax, xmm0
-          mov i, eax }
-  if (v < (float)i) i = i - 1;
-  return i;
-}
-
-static __forceinline int CeilF(float v) {
-  int i;
-  __asm { movss xmm0, v
-          cvtss2si eax, xmm0
-          mov i, eax }
-  if ((float)i < v) i = i + 1;
-  return i;
-}
-
 namespace SP {
 
 // @ 0x00e5f010
@@ -298,110 +261,13 @@ int __cdecl sAttach(int type, int index, int parent, const void* xform, char fla
   return handle;
 }
 
-// @ 0x00e5f610
-static __declspec(noinline) void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
-  cBounds box;
-  if (flags == 0) {
-    const cBounds& src = *reinterpret_cast<const cBounds*>(gCellBox);
-    Vector3 c, e;
-    c.x = (src.mMax.x + src.mMin.x) * gKHalf;
-    c.y = (src.mMax.y + src.mMin.y) * gKHalf;
-    c.z = (src.mMax.z + src.mMin.z) * gKHalf;
-    e.x = src.mMax.x - src.mMin.x;
-    e.y = src.mMax.y - src.mMin.y;
-    e.z = src.mMax.z - src.mMin.z;
-    box.mMin = c;
-    box.mMax = c;
-    box.mMin.x -= e.x;
-    box.mMin.y -= e.y;
-    box.mMin.z -= e.z;
-    box.mMax.x += e.x;
-    box.mMax.y += e.y;
-    box.mMax.z += e.z;
-  } else {
-    box = *reinterpret_cast<const cBounds*>(gCellBgBox);
-  }
-  const float scale = (gKLevelSize[level] / gspCellGame->mCellSize) *
-                      (sGetBoxSizeMultiplier2(level, flags) * gKBoxScale);
-  const float inv = gKOne / scale;
-  *p1 = FloorF(inv * box.mMin.x);
-  *p2 = FloorF(inv * box.mMin.y);
-  *p3 = CeilF(inv * box.mMax.x);
-  *p4 = CeilF(inv * box.mMax.y);
-}
-
-// @ 0x00e5f810
-bool __cdecl sBlockIsInRange(const cBlock* box) {
-  const int stage = gspCellGame->mpLevelInfo->mStage;
-  const int* pLo;
-  if (stage == 1000) {
-    pLo = &gKLevelTable[147];
-  } else {
-    int n = 0;
-    if (stage >= 0) {
-      const int* p = gKLevelTable + 8;
-      do {
-        p += 7;
-        ++n;
-      } while (stage >= *p);
-    }
-    pLo = &gKLevelTable[n * 7];
-  }
-  const int lo = *pLo;
-  if (box->mIdx + 1 < lo || box->mIdx > lo + 5)
-    return false;
-  int o1, o2, o3, o4;
-  sCalcBoxExtents(box->mFlags, box->mIdx, &o1, &o2, &o3, &o4);
-  bool r = true;
-  if (o1 > box->mRow || o3 <= box->mRow || o2 > box->mCol || o4 <= box->mCol)
-    r = false;
-  return r;
-}
-
-// @ 0x00e5fa00
-static int sBlockExtentFill(int a, int b, int flags, cBlockRef* out) {
-  const int level = a + b;
-  int o0, o1, o2, o3;
-  sCalcBoxExtents(flags, level, &o0, &o1, &o2, &o3);
-  for (int i = o0; i < o2; ++i) {
-    for (int j = o1; j < o3; ++j) {
-      out->mX = i;
-      out->mY = j;
-      out->mIdx = level;
-      out->mFlags = flags;
-      ++out;
-    }
-  }
-  return (o2 - o0) * (o3 - o1);
-}
-
-// @ 0x00e5fa80
-// Lists the block records around a level: with flags 0 for level + 2 down to level - 1, then with
-// flags 1 for level + 4 down to level. Retail passes `out` in edi, so this is a static of the same
-// unit as sBlockExtentFill.
-static __declspec(noinline) int sBlockExtentFillAll(int level, cBlockRef* out) {
-  int n = sBlockExtentFill(level, 2, 0, out);
-  n += sBlockExtentFill(level, 1, 0, out + n);
-  n += sBlockExtentFill(level, 0, 0, out + n);
-  n += sBlockExtentFill(level, -1, 0, out + n);
-  n += sBlockExtentFill(level, 4, 1, out + n);
-  n += sBlockExtentFill(level, 3, 1, out + n);
-  n += sBlockExtentFill(level, 2, 1, out + n);
-  n += sBlockExtentFill(level, 1, 1, out + n);
-  return n + sBlockExtentFill(level, 0, 1, out + n);
-}
-
 // Keeps the register-convention statics above emitted (they are called once each here).
 bool __cdecl sCellHelpersAnchor(int flags, int level, int* p1) {
   // A 16-byte aligned local anywhere in the file makes cl 15 stop passing static helpers' arguments in
-  // ebx (docs/codegen.md section 18). Retail's sCalcBoxExtents takes its four out pointers on the stack.
+  // ebx (docs/codegen.md section 18).
   __declspec(align(16)) float aligned[4] = {0.0f, 0.0f, 0.0f, 1.0f};
   sCellGetFacing(aligned, 0);
-  int p2, p3, p4, q;
-  sCalcBoxExtents(flags, level, &q, &p2, &p3, &p4);
-  cBlockRef refs[256];
-  bool r = sBlockExtentFill(flags, level, *p1, refs) != 0;
-  return sBlockExtentFillAll(level, refs) != 0 || r;
+  return flags != level && p1 != 0;
 }
 
 }  // namespace SP

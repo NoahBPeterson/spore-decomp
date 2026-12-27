@@ -487,33 +487,3 @@ void cParticlesEffectOld::GenerateBurstParticles(float dt)
         }
     }
 }
-
-// @ 0x00f7ca60
-void cParticlesEffectOld::AdvanceParticles(float dt)
-{
-    if (mLeftoverTime > 0.0f) {
-        dt = mLeftoverTime - dt;
-        mLeftoverTime = dt;
-        if (dt > 0.0f)
-            return;
-        dt = -dt;
-    }
-
-    float limit = mDesc->mTimeLimit;
-    if (limit > 0.01f) {
-        limit -= 0.01f;
-        if (dt > limit)
-            dt = limit;
-    }
-
-    uint32_t flags = mDesc->mFlags;
-    if (TestBit(flags, 1)) {
-        GenerateCurveParticles(dt);
-        return;
-    }
-    if (TestBit(flags, 0)) {
-        GenerateBurstParticles(dt);
-        return;
-    }
-    GenerateNewParticles(dt);
-}

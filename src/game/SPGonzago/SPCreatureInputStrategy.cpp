@@ -1106,8 +1106,10 @@ struct ObjectRefVector {   // eastl::vector<AutoRefCount<cSpatialObject>, sp_vec
 }
 namespace SP {
 struct TargetSortCompare {   // 0x1c-byte functor, ctor 0x00d2f380
-  uint32_t mData[7];
-  TargetSortCompare(const RwVector3& camPos, const RwVector3& camDir, float range);
+  cSPVector3 mCamPos;
+  cSPVector3 mCamDir;
+  float mRange;
+  __declspec(noinline) TargetSortCompare(const RwVector3& camPos, const RwVector3& camDir, float range);
 };
 }
 namespace SP {
@@ -2920,6 +2922,10 @@ static int NotHandled(uint8_t* pHandled)
     *pHandled = 0;
     return 0;
 }
+
+// @ 0x00d2f380
+SP::TargetSortCompare::TargetSortCompare(const RwVector3& camPos, const RwVector3& camDir, float range)
+    : mCamPos(camPos), mCamDir(camDir), mRange(range) {}
 
 // @ 0x00d2f880
 void FUN_00d2f880(IObjRef** arr, int start, int pos, ObjPtr_d2f val, cCmp7 cmp)

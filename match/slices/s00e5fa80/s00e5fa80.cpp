@@ -2,7 +2,6 @@
 // the "lookat target position" resolver, and a couple of small update helpers.
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell TU; no /EHsc)
 #include "types.h"
-#include <float.h>
 
 typedef uint8_t  uint8;
 typedef uint16_t uint16;
@@ -20,22 +19,6 @@ struct ObjectPool {                    // cSPObjectPool at gspCellGame + 0x1c
 };
 extern char* gspCellGame;              // 0x016b3c04
 
-struct RandomLCG {                     // EA::Random::RandomLinearCongruential
-    uint32 RandomUint32Uniform(uint32 range);   // 0x00a68fb0
-    double RandomDoubleUniform();               // 0x009360d0
-    // a value in [0, limit]
-    double RandomDoubleUniform(double limit)
-    {
-        double result = RandomDoubleUniform() * limit;
-        if (result >= limit)
-            result = limit;
-        else if (result < 0.0)
-            result = 0.0;
-        return result;
-    }
-};
-extern RandomLCG gRandomLCG;           // 0x01601760
-
 extern float gDirA[3];                 // 0x015a7c40
 extern float gRotDir[3];               // 0x015a7c28
 
@@ -43,39 +26,6 @@ extern float gRotDir[3];               // 0x015a7c28
 float* FUN_00e5eb20(void* out, int cell);              // 0x00e5eb20
 void  FUN_00e5aab0(float* out, int id);                // 0x00e5aab0
 char  FUN_00e5aae0(float* out);                        // 0x00e5aae0 (out in ESI)
-
-struct cExtentPoint {
-    float x, y, z;
-    cExtentPoint() {}
-    cExtentPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
-};
-
-struct cExtents {                      // axis-aligned box, empty by default
-    cExtentPoint mMin;                 // +0x00
-    cExtentPoint mMax;                 // +0x0c
-    void Clear()
-    {
-        mMin = cExtentPoint(FLT_MAX, FLT_MAX, FLT_MAX);
-        mMax = cExtentPoint(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-    }
-};
-
-// @ 0x00e5fb50  SP::sRandomExtents
-cExtents sRandomExtents(const cExtents& bounds, float size)
-{
-    cExtents result;
-    result.Clear();
-    float room = 1.0f - size;
-    float u = gRandomLCG.RandomDoubleUniform(room);
-    double v = gRandomLCG.RandomDoubleUniform(room);
-    result.mMin.x = (bounds.mMax.x - bounds.mMin.x) * u + bounds.mMin.x;
-    result.mMin.y = (bounds.mMax.y - bounds.mMin.y) * v + bounds.mMin.x;
-    result.mMin.z = 0.0f;
-    result.mMax.x = (bounds.mMax.x - bounds.mMin.x) * size + result.mMin.x;
-    result.mMax.y = (bounds.mMax.y - bounds.mMin.y) * size + result.mMin.y;
-    result.mMax.z = 0.0f;
-    return result;
-}
 
 // @ 0x00e5fc90  resolve a cell's lookat/target position from a mode selector
 float* FUN_00e5fc90(float* out, int cell, int mode, int id)

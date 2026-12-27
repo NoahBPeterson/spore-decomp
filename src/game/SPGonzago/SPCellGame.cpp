@@ -13,6 +13,7 @@
 #include "SP/cObjectPool.h"
 #include "map_index.h"
 #include <math.h>
+#include <float.h>
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -166,9 +167,6 @@ int g_166c004; extern int g_1550a84, g_01550ad8;
 float g_16b3bf0, g_16b3bec;
 float g_16b3be8, g_16b3be4, g_16b3be0;
 int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
-namespace SP { char sBlockIsInRange(void* box); }      // 0x00e5f810 sBlockIsInRange (kept out of the slice blocks: a
-                                              // landed call shaped `if (FUN_00e5f810(x) == 0) {` makes the tool's
-                                              // _tu_defines_cpp read a definition and drop the slice's declaration)
 namespace SP { class cCellInteraction; }
 int FUN_00e7ba30(SP::cCellInteraction* m, float t);       // 0x00e7ba30 (the TU defines it as int; s00e7dd90 spells it char)
 
@@ -3014,9 +3012,8 @@ extern "C" void  FUN_00e51650(void);                                // 0x00e5165
 void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
 namespace SP { void  sPoisonNova_Start(void* cell, float dt); }                // 0x00e77d50
-extern "C" int   FUN_00e5fa80(void* self, float* out);              // 0x00e5fa80 collect
 namespace SP { void  GridPopulate(void* a, void* b); }                    // 0x00e7c6c0
-extern "C" char  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
+extern "C" bool  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
 namespace SP { void  sOnEatEater(void* self, int b, float f); }          // 0x00e79320 sOnEatEater
 struct cSPUILayout_s00e7_ce10 : cSPUILayout {};
 extern "C" int* FUN_00e52910_00e52910(int slot) throw(...);   // level kind -> block type table
@@ -4119,6 +4116,148 @@ float sGetBoxSizeMultiplier2(int level, int)
     case 4:  return g32nd_140e964;
     default: return gHalf_1471064;
     }
+}
+
+// A block record of the active-block grid, without and with its trailing word.
+struct cBlockKey { int mFlags; int mIdx; int mRow; int mCol; };
+struct cBlockRef { int mFlags; int mIdx; int mX; int mY; int mPad10; };
+struct cBoundsCorner_s00e5f610 { float x, y, z; };
+struct cBounds_s00e5f610 { cBoundsCorner_s00e5f610 mMin, mMax; };
+
+namespace SP {
+
+// @ 0x00e5f610  SP::sCalcBoxExtents (not byte-exact yet): the range of grid squares around the view for one level.
+static __declspec(noinline) void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
+    cBounds_s00e5f610 box;
+    if (flags == 0) {
+        const cBounds_s00e5f610& src = *reinterpret_cast<const cBounds_s00e5f610*>(&gCellGameExtents);
+        cBoundsCorner_s00e5f610 c, e;
+        c.x = (src.mMax.x + src.mMin.x) * gk_1471064;
+        c.y = (src.mMax.y + src.mMin.y) * gk_1471064;
+        c.z = (src.mMax.z + src.mMin.z) * gk_1471064;
+        e.x = src.mMax.x - src.mMin.x;
+        e.y = src.mMax.y - src.mMin.y;
+        e.z = src.mMax.z - src.mMin.z;
+        box.mMin = c;
+        box.mMax = c;
+        box.mMin.x -= e.x;
+        box.mMin.y -= e.y;
+        box.mMin.z -= e.z;
+        box.mMax.x += e.x;
+        box.mMax.y += e.y;
+        box.mMax.z += e.z;
+    } else {
+        box = *reinterpret_cast<const cBounds_s00e5f610*>(&gCellGameBackgroundExtents);
+    }
+    const float scale = (kLevelSize[level] / gspCellGame_s00e5_a430->mLevelScale) *
+                        (sGetBoxSizeMultiplier2(level, flags) * 0.85f);
+    const float inv = 1.0f / scale;
+    *p1 = SseFloorToInt(inv * box.mMin.x);
+    *p2 = SseFloorToInt(inv * box.mMin.y);
+    *p3 = SseCeilToInt(inv * box.mMax.x);
+    *p4 = SseCeilToInt(inv * box.mMax.y);
+}
+
+// @ 0x00e5f810
+bool sBlockIsInRange(const cBlockKey* box) {
+    const int stage = gspCellGame_s00e6_cbd0->mpLevelInfo->mField1c;
+    const int* pLo;
+    if (stage == 1000) {
+        pLo = &g_1483e60;
+    } else {
+        int n = 0;
+        if (stage >= 0) {
+            const int* p = g_1483c34;
+            do {
+                p += 7;
+                ++n;
+            } while (stage >= *p);
+        }
+        pLo = &g_1483c14[n * 7];
+    }
+    const int lo = *pLo;
+    if (box->mIdx + 1 < lo || box->mIdx > lo + 5)
+        return false;
+    int o1, o2, o3, o4;
+    sCalcBoxExtents(box->mFlags, box->mIdx, &o1, &o2, &o3, &o4);
+    bool r = true;
+    if (o1 > box->mRow || o3 <= box->mRow || o2 > box->mCol || o4 <= box->mCol)
+        r = false;
+    return r;
+}
+
+// @ 0x00e5fa00
+static int sBlockExtentFill(int a, int b, int flags, cBlockRef* out) {
+    const int level = a + b;
+    int o0, o1, o2, o3;
+    sCalcBoxExtents(flags, level, &o0, &o1, &o2, &o3);
+    for (int i = o0; i < o2; ++i) {
+        for (int j = o1; j < o3; ++j) {
+            out->mX = i;
+            out->mY = j;
+            out->mIdx = level;
+            out->mFlags = flags;
+            ++out;
+        }
+    }
+    return (o2 - o0) * (o3 - o1);
+}
+
+// @ 0x00e5fa80
+// Lists the block records around a level: with flags 0 for level + 2 down to level - 1, then with
+// flags 1 for level + 4 down to level. Retail passes `out` in edi, so this is a static of the same
+// unit as sBlockExtentFill.
+static __declspec(noinline) int sBlockExtentFillAll(int level, cBlockRef* out) {
+    int n = sBlockExtentFill(level, 2, 0, out);
+    n += sBlockExtentFill(level, 1, 0, out + n);
+    n += sBlockExtentFill(level, 0, 0, out + n);
+    n += sBlockExtentFill(level, -1, 0, out + n);
+    n += sBlockExtentFill(level, 4, 1, out + n);
+    n += sBlockExtentFill(level, 3, 1, out + n);
+    n += sBlockExtentFill(level, 2, 1, out + n);
+    n += sBlockExtentFill(level, 1, 1, out + n);
+    return n + sBlockExtentFill(level, 0, 1, out + n);
+}
+
+}  // namespace SP
+
+// A value in [0, limit] from the math random generator.
+static __forceinline double RandomUpTo_s00e5fb50(double limit) {
+    double result = SP::sMathRandom.RandomDoubleUniform() * limit;
+    if (result >= limit)
+        result = limit;
+    else if (result < 0.0)
+        result = 0.0;
+    return result;
+}
+struct cExtentPoint_s00e5fb50 {
+    float x, y, z;
+    cExtentPoint_s00e5fb50() {}
+    cExtentPoint_s00e5fb50(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct cExtents_s00e5fb50 {            // axis-aligned box, empty by default
+    cExtentPoint_s00e5fb50 mMin, mMax;
+    void Clear() {
+        mMin = cExtentPoint_s00e5fb50(FLT_MAX, FLT_MAX, FLT_MAX);
+        mMax = cExtentPoint_s00e5fb50(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    }
+};
+
+// @ 0x00e5fb50  SP::sRandomExtents
+// A random part of `bounds`, `size` of its width and height.
+cExtents_s00e5fb50 sRandomExtents(const cExtents_s00e5fb50& bounds, float size) {
+    cExtents_s00e5fb50 result;
+    result.Clear();
+    float room = 1.0f - size;
+    float u = RandomUpTo_s00e5fb50(room);
+    double v = RandomUpTo_s00e5fb50(room);
+    result.mMin.x = (bounds.mMax.x - bounds.mMin.x) * u + bounds.mMin.x;
+    result.mMin.y = (bounds.mMax.y - bounds.mMin.y) * v + bounds.mMin.x;
+    result.mMin.z = 0.0f;
+    result.mMax.x = (bounds.mMax.x - bounds.mMin.x) * size + result.mMin.x;
+    result.mMax.y = (bounds.mMax.y - bounds.mMin.y) * size + result.mMin.y;
+    result.mMax.z = 0.0f;
+    return result;
 }
 
 // @ 0x00e52060
@@ -15513,7 +15652,7 @@ void FUN_00e7d370(int region, int* vec, char force)
             int handle = el[-1];
             char* blk = gspCellGame->mGridSquares.Get(handle);
             if (I(blk, 8) != -1) {
-                if (SP::sBlockIsInRange(blk + 4) == 0) {
+                if (SP::sBlockIsInRange((cBlockKey*)(blk + 4)) == 0) {
                     blk = gspCellGame->mGridSquares.Get(handle);
                     void* sub = P(blk, 0x300);
                     if (sub != 0) {
@@ -15544,7 +15683,7 @@ void FUN_00e7d370(int region, int* vec, char force)
     }
 
     float recbuf[2560];
-    int n = FUN_00e5fa80((void*)(long)region, recbuf);
+    int n = SP::sBlockExtentFillAll(region, (cBlockRef*)recbuf);
     int hit = 0;
     int idx = 0;
     if (n > 0) {
@@ -17710,6 +17849,112 @@ extern "C" bool __cdecl FUN_00e507d0(float a4, float a8)
 // One entry of the best scoring cell objects, sorted by score.
 struct ScoredObject_s00e5ae80 { float mScore; int mId; };
 
+char FUN_00e82da0(void);                                    // 0x00e82da0
+namespace SP { void FUN_00e836f0(unsigned int, float*, float*); }   // 0x00e836f0
+
+// @ 0x00e50810
+// Sets the two boxes around the camera's look-at position: the fluid grid's extents (20 x 15) and the same grown by
+// the world data's background distance; then rebuilds the view frustum.
+static __declspec(noinline) void FUN_00e50810(const float* center)
+{
+    gCellGameExtents.min.x = center[0] - 10.0f;
+    gCellGameExtents.max.x = center[0] + 10.0f;
+    gCellGameExtents.min.y = center[1] - 7.5f;
+    gCellGameExtents.max.y = center[1] + 7.5f;
+    gCellGameExtents.min.z = 0.0f;
+    gCellGameExtents.max.z = 0.0f;
+    float margin;
+    {
+        cHandleRef handle;
+        margin = ((const SP::cCellGlobals*)SP::GlobalsGet(&handle))->backgroundDistance;
+    }
+    float scale = margin * (1.0f / 15.0f) + 1.0f;
+    float width = scale * 20.0f;
+    float height = scale * 15.0f;
+    gCellGameBackgroundExtents.min.x = center[0] - width * 0.5f;
+    gCellGameBackgroundExtents.max.x = center[0] + width * 0.5f;
+    gCellGameBackgroundExtents.min.y = center[1] - height * 0.5f;
+    gCellGameBackgroundExtents.max.y = center[1] + height * 0.5f;
+    gCellGameBackgroundExtents.min.z = 0.0f;
+    gCellGameBackgroundExtents.max.z = 0.0f;
+    ((SP::FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
+}
+// Stands in for its caller 0x00e7f3a0 (sUpdateGame, not rebuilt yet): cl passes `center` in esi only to a static function.
+void keep_00e50810(const float* center) { FUN_00e50810(center); }
+
+// @ 0x00e50990
+int FUN_00e50990(int key)
+{
+    cHandleRef ref;
+    const SP::cSPCellData* definition = (const SP::cSPCellData*)FUN_00e4cc40(key, &ref);
+    if ((int)definition->cellType != 6)
+        return 0;
+    return (int)definition->unlockType;
+}
+
+// @ 0x00e509d0
+extern "C" bool FUN_00e509d0(int mode, void* entity)
+{
+    const SP::cSPCellData* definition = (const SP::cSPCellData*)entity;
+    if (definition == 0)
+        return true;
+    if ((definition->flags & 1) != 0) {
+        switch (mode) {
+        case 2: return false;
+        case 3: return true;
+        case 4: return false;
+        default: return (int)definition->cellType == 3;
+        }
+    }
+    return (int)definition->cellType == 3;
+}
+
+// @ 0x00e50a10
+// Slides *value toward target: accelerates or brakes *velocity by speed*dt, and
+// snaps to the target once one step would reach it.
+bool FUN_00e50a10(float* value, float* velocity, float target, float speed, float dt)
+{
+    float x = *value;
+    if (x != target || *velocity != 0.0f) {
+        float sign = 1.0f;
+        if (x > target) sign = -1.0f;
+        float diff = (target - x) * sign;
+        if (*velocity * dt > diff) {
+            *value = target;
+            *velocity = 0.0f;
+        } else {
+            if (diff < fabsf(*velocity) / speed * *velocity * sign) {
+                *velocity -= sign * speed * dt;
+            } else {
+                *velocity += sign * speed * dt;
+            }
+            *value += *velocity * dt;
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// The data behind cCellGlobals::keyLookAlgorithm: a table of 20-byte records.
+struct LookEntry_s00e50af0 { int kind; int id; int values[3]; };
+struct LookTable_s00e50af0 { LookEntry_s00e50af0* items; int count; };
+
+// @ 0x00e50af0
+extern "C" int FUN_00e50af0(int kind, int id)
+{
+    cHandleRef refOuter;
+    const SP::cCellGlobals* globals = (const SP::cCellGlobals*)SP::GlobalsGet(&refOuter);
+    cHandleRef refInner;
+    LookTable_s00e50af0* list = (LookTable_s00e50af0*)FUN_00e4cc40((int)globals->keyLookAlgorithm, &refInner);
+    int count = list->count;
+    for (int i = 0; i < count; ++i) {
+        LookEntry_s00e50af0* item = &list->items[i];
+        if (item->kind == kind && item->id == id)
+            return item->values[kind];
+    }
+    return FUN_00e4cce0(9);
+}
+
 // 0x00e50b80: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00e50810/s00e50810.cpp.
 extern "C" unsigned char g_013cc480[];
@@ -17836,6 +18081,75 @@ extern "C" void __cdecl FUN_00e50b80(ScoredObject_s00e5ae80* pList, int* pCount,
         *(int*)((char*)(t1020) + 4) = (int)(t1026);
     }
     return;
+}
+
+// @ 0x00e50c50
+extern "C" float FUN_00e50c50(float a)
+{
+    for (; a <= -gAngleUnit; a = gCellTwoPi + a) {}
+    for (; gAngleUnit < a; a = a - gCellTwoPi) {}
+    return a;
+}
+
+// @ 0x00e50cb0
+extern "C" float FUN_00e50cb0(float a, float b, float* out)
+{
+    float d = b - a;
+    float period = gCellTwoPi;
+    float half = gAngleUnit;
+    for (; d <= -half; d = period + d) {}
+    for (; half < d; d = d - period) {}
+    *out = fabsf(d);
+    return d < 0.0f ? -1.0f : 1.0f;
+}
+
+// The cell UI object (gCellUI), as 0x00e50d50 uses it; past the members SP::cCellUI's header has right.
+struct CellUI_s00e50d50 {
+    SP::cLocalInputState mInput;     // 0x000
+    char pad48[0x88 - 0x48];
+    int mCameraOffsetZoomMethod;     // 0x088
+    char pad8c[0xf8 - 0x8c];
+    float mCameraZoom;               // 0x0f8
+};
+
+static __forceinline bool IsKeyDown_s00e50d50(unsigned int key)
+{
+    return ((((CellUI_s00e50d50*)gCellUI)->mInput.mKeys[key >> 5] >> (key & 31)) & 1) != 0;
+}
+
+// @ 0x00e50d50
+void FUN_00e50d50(float dt)
+{
+    // the keys are VK_ADD / VK_OEM_PLUS and VK_SUBTRACT / VK_OEM_MINUS
+    static const float kZoomSpeed = 1200.0f;
+    if (IsKeyDown_s00e50d50(0x6b) || IsKeyDown_s00e50d50(0xbb)) {
+        if (!FUN_00e82da0()) {
+            ((CellUI_s00e50d50*)gCellUI)->mCameraZoom += dt * kZoomSpeed;
+            float minZoom, maxZoom;
+            SP::FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
+            ((CellUI_s00e50d50*)gCellUI)->mCameraZoom = SseClamp(((CellUI_s00e50d50*)gCellUI)->mCameraZoom, minZoom, maxZoom);
+            ((CellUI_s00e50d50*)gCellUI)->mCameraOffsetZoomMethod = 0;
+        }
+    }
+    if (IsKeyDown_s00e50d50(0x6d) || IsKeyDown_s00e50d50(0xbd)) {
+        if (!FUN_00e82da0()) {
+            ((CellUI_s00e50d50*)gCellUI)->mCameraZoom -= dt * kZoomSpeed;
+            float minZoom, maxZoom;
+            SP::FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
+            ((CellUI_s00e50d50*)gCellUI)->mCameraZoom = SseClamp(((CellUI_s00e50d50*)gCellUI)->mCameraZoom, minZoom, maxZoom);
+            ((CellUI_s00e50d50*)gCellUI)->mCameraOffsetZoomMethod = 0;
+        }
+    }
+}
+
+// @ 0x00e50ed0
+float FUN_00e50ed0(float a)
+{
+    float q = a * a;
+    float p = q * a;
+    q *= 3.0f;
+    p *= 2.0f;
+    return ((p - q) + 1.0f) * 0.3f + (q - p);
 }
 
 // Slice s00e52b40: SP::cCellGame level-side helper.

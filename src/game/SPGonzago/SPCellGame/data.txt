@@ -39,3 +39,4 @@
 015a8434 gEggkidArchetype
 014851e8 gFMax
 015fd918 SP::sAppProperties
+016b3ca0 gCellGameBackgroundExtents

@@ -43,6 +43,11 @@ extern "C" char g_15661a8[];
 #include "SP/cViewer.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cAStarClient.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
+#include "EA/Messaging/Server.h"
+#include "eastl/fixed_vector.h"
+namespace SP { EA::Messaging::Server* MessageServer(); }   // 0x0067dcc0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
@@ -2652,7 +2657,10 @@ struct AStarOpenList_s5c00 {
     QueueEntry_s5c00& operator[](int i) { return begin[i]; }
 };
 struct CAStar {
-    char pad_[0x1c];
+    char pad_[4];
+    void* mSubsystemVtbl;           // +0x04
+    void* mSubsystemRefVtbl;        // +0x08
+    char pad0c[0x10];
     void* field1c;                  // +0x1c
     unsigned int* mpNodes;          // +0x20
     unsigned int* mpCostBits;       // +0x24
@@ -2666,7 +2674,8 @@ struct CAStar {
     void* pad48;                    // +0x48
     unsigned int mUsePenalty;       // +0x4c
     char pad50[0x24];
-    void release(void*);
+    ~CAStar();
+    bool release(void*);
     void releaseRequest(struct Request7* request);
     int step();
     int run(unsigned int limit);
@@ -3655,6 +3664,122 @@ void CAStar::drain()
     while (!sentinel.empty()) {
         Chunk_s5c00* front = (Chunk_s5c00*)sentinel.next;
         releaseRequest((Request7*)front->owner);
+    }
+}
+
+// ---- 0x00ac52d0 .. 0x00ac54d0: open-list resize, path client teardown, finder destructor, point-vector swap ----
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }   // 0x00620230
+struct LightMemPool { void Release(int pBlock); };                           // 0x009276c0
+extern "C" void FUN_00926640() throw(...);                                   // 0x00926640 (thiscall in retail)
+extern "C" void __fastcall Fd018d0(void* self, int, int* first, int* last);   // 0x00d018d0
+struct GaitFoot;                                                             // 0x009e0480 is GaitVec<GaitFoot>::erase
+template <class T> struct GaitVec { T* erase(T* first, T* last); };
+extern "C" char g_13eb394[];
+
+// @ 0x00ac52d0
+void AStarOpenList_s5c00::resize(unsigned int n)
+{
+    typedef void (__thiscall *EraseFn)(void*, QueueEntry_s5c00*, QueueEntry_s5c00*);
+    if (n > (unsigned int)size()) {
+        GlyphInfo_s4060 value = {0, 0};
+        ((GlyphVec2*)this)->insert((GlyphInfo_s4060*)end, n - (unsigned int)size(), value);
+    } else {
+        ((EraseFn)&Fd018d0)(this, begin + n, end);
+    }
+}
+
+// Hands the request back to the path manager when the client still owns one.
+// @ 0x00ac5330
+void SP::cAStarClient::ShutdownAStarClient()
+{
+    SP::cAStar* pManager = SP::GamePathManager();
+    if (mQueueEntry != 0 && pManager != 0)
+        ((CAStar*)pManager)->release(this);
+}
+
+// @ 0x00ac5350
+CAStar::~CAStar()
+{
+    *(void**)this = VT_1459e60;
+    mSubsystemVtbl = VT_1459e70;
+    mSubsystemRefVtbl = VT_1459e5c;
+    drain();
+    FixedAllocatorBase_s5c00* pAllocator = alloc;
+    if (pAllocator != 0) {
+        ((void (__fastcall*)(void*))&FUN_00926640)(pAllocator);
+        operator delete[](pAllocator);
+    }
+    ((LightMemPool*)g_mempool_16c8b44)->Release((int)mpCostBits);
+    ((LightMemPool*)g_mempool_16c8b44)->Release((int)mpNodes);
+    PenaltyCounter_s5c00& penalty = *(PenaltyCounter_s5c00*)pad50;
+    penalty.DoFreeNodes(penalty.mpNodes, penalty.bucketCount);
+    penalty.size = 0;
+    if (penalty.bucketCount > 1)
+        operator delete[](penalty.mpNodes);
+    ((eastl::StoredList_00a66170*)&sentinel)->~StoredList_00a66170();
+    if (pathVec.begin != 0 && ((unsigned int*)pathVec.begin)[-1] != 0)
+        operator delete[](pathVec.begin);
+    ((cGonzagoSubsystem*)&mSubsystemVtbl)->~cGonzagoSubsystem();
+    *(void**)this = g_13eb394;
+}
+
+// The finder's second base: drop the open list and stop listening for message 0x1a0219e (priority -9999).
+// @ 0x00ac5400
+void __fastcall FUN_00ac5400(uint8_t* pSubsystem)
+{
+    CAStar* pFinder = (CAStar*)(pSubsystem - 4);
+    pFinder->drain();
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler*)pFinder, 0x01a0219e, -9999);
+}
+
+// @ 0x00ac5430
+// @ 0x00ac5490  (compiler-generated scalar deleting destructor)
+SP::cAStarClient::~cAStarClient()
+{
+    if (mQueueEntry != 0)
+        ShutdownAStarClient();
+}
+
+// The scratch vector keeps a leading allocator handle in the retail layout; the inlined
+// constructor only writes the vector's own words and every assign() call forwards the handle.
+typedef eastl::fixed_vector<Vector3, 256> PointVec_s00ac54d0;
+struct PointVecScratch_s00ac54d0 {
+    void* mpAllocator;                  // +0x00
+    PointVec_s00ac54d0 mVector;         // +0x04
+    PointVecScratch_s00ac54d0() {
+        mVector.mpPoolBegin = mVector.mBuffer;
+        mVector.mpEnd = mVector.mBuffer;
+        mVector.mpBegin = mVector.mBuffer;
+        mVector.mpCapacity = mVector.mBuffer + 256;
+    }
+    ~PointVecScratch_s00ac54d0() {
+        if (mVector.mpBegin && mVector.mpBegin != mVector.mpPoolBegin)
+            operator delete[](mVector.mpBegin);
+    }
+};
+static __forceinline void Assign_s00ac54d0(PointVec_s00ac54d0* v, const Vector3* first, const Vector3* last, void* pAllocator)
+{
+    ((V4e10*)v)->assign((EAn*)first, (EAn*)last, (int)pAllocator);       // 0x00ac4e10
+}
+static __forceinline void Erase_s00ac54d0(PointVec_s00ac54d0* v, Vector3* first, Vector3* last)
+{
+    ((GaitVec<GaitFoot>*)v)->erase((GaitFoot*)first, (GaitFoot*)last);
+}
+
+// Swaps the contents of two point vectors through an inline-storage scratch vector.
+// @ 0x00ac54d0
+void __cdecl SwapPointVecs(PointVec_s00ac54d0* a, PointVec_s00ac54d0* b)
+{
+    PointVecScratch_s00ac54d0 scratch;
+    PointVec_s00ac54d0& tmp = scratch.mVector;
+    Assign_s00ac54d0(&tmp, a->mpBegin, a->mpEnd, scratch.mpAllocator);
+    if (a != b) {
+        Erase_s00ac54d0(a, a->mpBegin, a->mpEnd);
+        Assign_s00ac54d0(a, b->mpBegin, b->mpEnd, scratch.mpAllocator);
+    }
+    if (b != &tmp) {
+        Erase_s00ac54d0(b, b->mpBegin, b->mpEnd);
+        Assign_s00ac54d0(b, tmp.mpBegin, tmp.mpEnd, scratch.mpAllocator);
     }
 }
 

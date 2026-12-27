@@ -1358,8 +1358,53 @@ bool __cdecl PluginEnumCallback(const char* name, int unused, void* out)
 }
 // ---- items of slice s007e6100 end
 
-// 0x007e6210: byte-exact in match/slices/s007e6210/s007e6210.cpp, not yet in src/game
-void LoadGameInfoProperties(void* data);
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+
+// The words of the effects manager's global parameters that the game info properties set.
+struct ShaderGameInfo_s007e6210 {
+    char  mUnknown00[8];
+    int   m08;
+    float m0c;
+    int   m10;
+    int   m14;
+};
+
+// @ 0x007e6210
+void LoadGameInfoProperties(void* data)
+{
+    cPropertyList* props = (cPropertyList*)SP::sAppProperties;
+    const EA::Variant* p;
+    EA::Swarm::cProperties* out = (EA::Swarm::cProperties*)data;
+    if (props) {
+        if (props->GetProperty(0x1142595, &p) && p->mTypeId == 13)
+            out->mParticleDensity = *p->GetFloat();
+        if (props->GetProperty(0x1142596, &p) && p->mTypeId == 13)
+            out->mParticleScale = *p->GetFloat();
+        if (props->GetProperty(0x1142599, &p) && p->mTypeId == 13)
+            out->mParticleDamping = *p->GetFloat();
+        if (props->GetProperty(0x114259a, &p) && p->mTypeId == 13)
+            out->mLODOffset = *p->GetFloat();
+        if (props->GetProperty(0x114259f, &p) && p->mTypeId == 13)
+            out->mLODDistanceScale = *p->GetFloat();
+        if (props->GetProperty(0x114259c, &p) && p->mTypeId == 1)
+            out->mLODSoftTransition = *p->GetBool();
+        if (props->GetProperty(0x114259d, &p) && p->mTypeId == 13)
+            out->mMaxTimeDelta = *p->GetFloat();
+        if (props->GetProperty(0x11425a2, &p) && p->mTypeId == 9)
+            out->mMaxSamples = *p->GetInt();
+    }
+    ShaderGameInfo_s007e6210* info = (ShaderGameInfo_s007e6210*)SP::EffectsManager()->GlobalParams();
+    if (props) {
+        if (props->GetProperty(0x1142597, &p) && p->mTypeId == 9)
+            info->m08 = *p->GetInt();
+        if (props->GetProperty(0x1142594, &p) && p->mTypeId == 13)
+            info->m0c = *p->GetFloat();
+        if (props->GetProperty(0x11425a0, &p) && p->mTypeId == 9)
+            info->m14 = *p->GetInt();
+        if (props->GetProperty(0x1142598, &p) && p->mTypeId == 9)
+            info->m10 = *p->GetInt();
+    }
+}
 
 // @ 0x007e6460
 const char* __stdcall FUN_007e6460(int) { return "Quit game"; }

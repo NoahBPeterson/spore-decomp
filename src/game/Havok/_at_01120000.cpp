@@ -1603,6 +1603,94 @@ struct __declspec(align(16)) InlineVector4_s01122f70 {
     __forceinline void mul4(hkReal s) { x *= s; y *= s; z *= s; w *= s; }
     __forceinline void normalize3() { mul4(lengthInverse3()); }
 };
+// @ 0x01122b20
+void hkWingedEdge::resetVertexEdgesAndStates()
+{
+    for (int i = 0; i < m_numAllocatedTriangles; ++i)
+        m_triangles[i].m_state = 0;
+
+    for (int j = 0; j < m_numVertices; ++j)
+        m_vertices[j].m_edge = 0;
+}
+
+// @ 0x01122b70
+hkWingedEdge::TriangleState
+hkWingedEdge::Triangle::calcStateAndUpdateTolerance(const hkVector4_s0112& pos, hkReal& tolLo,
+                                                    hkReal& tolHi) const
+{
+    const hkVector4_s0112& vp = m_vertices[0].m_vertex->m_pos;
+    hkVector4_s0112 d;
+    d.x = pos.x - vp.x;
+    d.y = pos.y - vp.y;
+    d.z = pos.z - vp.z;
+
+    hkReal dist = d.x * m_normal.x + (d.y * m_normal.y + d.z * m_normal.z);
+
+    TriangleState state = TRI_NONE;
+    if (dist > tolLo)
+    {
+        if (dist < tolHi)
+            tolHi = dist;
+    }
+    else
+    {
+        hkReal t = dist + HK_REAL_EPSILON;
+        if (t > tolLo)
+            tolLo = t;
+        state = TRI_VISIBLE;
+    }
+
+    if (tolLo >= tolHi)
+        return TRI_OUTSIDE;
+    return state;
+}
+
+// @ 0x01122c00
+hkWingedEdge::WingedEdgeStatus
+hkWingedEdge::findVisibleTriangles(Triangle* tri, const hkVector4_s0112& pos, int& count, Edge*& edge)
+{
+    WingedEdgeStatus result = WE_OK;
+    TriVertex* tv = &tri->m_vertices[0];
+
+    for (int i = 0; i < 3; ++i, ++tv)
+    {
+        Edge*     e     = tv->m_edge;
+        Triangle* other = e->m_triangle;
+
+        int state = other->m_state;
+        if (state == 0)
+        {
+            state = other->calcStateAndUpdateTolerance(pos, m_tolLo, m_tolHi);
+            other->m_state = state;
+
+            if (state == TRI_NONE)
+            {
+                result = findVisibleTriangles(other, pos, count, edge);
+                if (result == WE_FINISHED)
+                    break;
+            }
+            else if (state == TRI_OUTSIDE)
+            {
+                result = WE_FINISHED;
+                break;
+            }
+        }
+
+        if (other->m_state == TRI_VISIBLE)
+        {
+            e->m_vertex->m_edge = e;
+            ++count;
+            edge = e;
+        }
+    }
+
+    tri->m_dist = HK_REAL_MAX;
+    m_triangleList[m_numTriangles] = tri;
+    ++m_numTriangles;
+
+    return result;
+}
+
 // @ 0x01122f70
 void hkWingedEdge::Triangle::calculateTriangleData()
 {

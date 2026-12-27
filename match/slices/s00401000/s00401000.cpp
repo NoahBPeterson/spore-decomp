@@ -3,7 +3,6 @@
 // Built without optimization: /Od /Ob1 /arch:SSE (frame pointer, movss float copies).
 
 struct Vector2 { float x, y; };
-struct Vector3 { float x, y, z; };
 
 int g_Setting0, g_Setting1, g_Setting2, g_Setting3, g_Setting4, g_Setting5,
     g_Setting6, g_Setting7, g_Setting8, g_Setting9, g_Setting10;
@@ -41,21 +40,6 @@ int GetSetting9() { return g_Setting9; }
 // @ 0x004010A0
 int GetSetting10() { return g_Setting10; }
 
-// @ 0x004010B0
-void SetSetting0(int value) { g_Setting0 = value; }
-
-// @ 0x004010C0
-void SetSetting1(int value) { g_Setting1 = value; }
-
-// @ 0x004010D0
-void SetSetting2(int value) { g_Setting2 = value; }
-
-// @ 0x004010E0
-void SetSetting3(int value) { g_Setting3 = value; }
-
-// @ 0x004010F0
-void SetSetting4(int value) { g_Setting4 = value; }
-
 // @ 0x00401100
 void SetSetting5(int value) { g_Setting5 = value; }
 
@@ -87,14 +71,5 @@ Vector2* Vector2_SetOne(Vector2* v)
 {
     v->x = 1.0f;
     v->y = 1.0f;
-    return v;
-}
-
-// @ 0x004011C0
-Vector3* Vector3_SetUnitX(Vector3* v)
-{
-    v->x = 1.0f;
-    v->y = 0.0f;
-    v->z = 0.0f;
     return v;
 }

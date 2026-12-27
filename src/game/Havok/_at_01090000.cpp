@@ -4847,6 +4847,19 @@ void hkEntityFireEntityRemoved(hkEntity_s0109_e730* entity)
     }
 }
 
+// @ 0x0109e760
+void hkEntityFireEntityActivated(hkEntity_s0109_e730* entity)
+{
+    int i = entity->m_entityListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkEntityListener_s0109_e730* listener = entity->m_entityListeners.m_data[i];
+        if (listener)
+            listener->entityActivatedCallback(entity);
+        --i;
+    }
+}
+
 // @ 0x0109e790
 void hkEntityFireEntityDeactivated(hkEntity_s0109_e730* entity)
 {
@@ -4857,6 +4870,41 @@ void hkEntityFireEntityDeactivated(hkEntity_s0109_e730* entity)
         if (listener)
             listener->entityDeactivatedCallback(entity);
         --i;
+    }
+}
+
+struct hkContactPointAddedEvent_s0109e7c0 { void* m_bodyA; void* m_bodyB; int m_type; void* m_callbackFiredFrom; /* +0xc */ };
+
+// @ 0x0109e7c0
+void hkEntityFireCollisionAdded(hkEntity_s0109_e730* entity, void* event)
+{
+    ((hkContactPointAddedEvent_s0109e7c0*)event)->m_callbackFiredFrom = entity;
+
+    int i = entity->m_collisionListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkCollisionListener_s0109_e850* listener = entity->m_collisionListeners.m_data[i];
+        if (listener)
+            listener->collisionAddedCallback(event);
+        --i;
+    }
+
+    for (int k = entity->m_collisionListeners.m_size - 1; k >= 0; --k)
+    {
+        if (entity->m_collisionListeners.m_data[k] == 0)
+        {
+            int newSize = entity->m_collisionListeners.m_size - 1;
+            entity->m_collisionListeners.m_size = newSize;
+            int j = k;
+            if (j < entity->m_collisionListeners.m_size)
+            {
+                do
+                {
+                    entity->m_collisionListeners.m_data[j] = entity->m_collisionListeners.m_data[j + 1];
+                    ++j;
+                } while (j < entity->m_collisionListeners.m_size);
+            }
+        }
     }
 }
 

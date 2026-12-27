@@ -1,0 +1,6 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_0059a270.cpp  ??0cSPEditorStatsPanel@@QAE@XZ  0059a270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_0059a270.cpp  ?UpdateCostText@cSPEditorStatsPanel@@QAEXXZ  0059a400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_0059a270.cpp  ?UpdateTimeText@cSPEditorStatsPanel@@QAEXXZ  0059a470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_0059a270.cpp  ?Update@cSPEditorStatsPanel@@QAEXM@Z  0059a500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_0059a270.cpp  ?HandleMessage@cSPEditorStatsPanel@@UAE_NIPAX@Z  0059a770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

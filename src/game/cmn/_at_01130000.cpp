@@ -327,8 +327,31 @@ int  SndStream_parseHeader(unsigned char* data, unsigned len, int a2, SndStreamS
 // ---- items of slice s01130c50 begin (complete; nonmatching, migrated from match/slices/s01130c50)
 namespace rw { namespace audio { namespace core {
 
-// Local stand-in for the MP3 player object. Only the fields read by the header parser are laid out;
-// the rest is not used. Not a copy of any generated header class.
+// Local stand-ins for the MP3 player object and its parts. Not copies of any generated header class.
+struct Stream;
+struct Chunk { int field0; int size; void* data; };   // filesys Stream chunk: +4 length, +8 data
+
+struct Mp3Format {            // sound format block pointed to by the player's +0x20
+    float  f0, f1, f2;
+    float* p3;                // +0x0c  points to a float table
+    float  f4, f5;
+};
+
+struct Mp3StreamState_s011311b0 {   // +0x24, initialised by FUN_01132fe0
+    uint8_t  f0, f1, f2, f3, f4, f5;
+    uint16_t w6, w8, wa, wc, we;
+};
+
+struct Mp3Puller_s011311b0 {        // +0x34, initialised by F_0113fca0
+    uint16_t w0;
+    uint8_t  b2, b3, b4, b5, b6;
+    uint16_t gain[6];
+    uint32_t f14[6];
+    uint32_t pad2c[6];
+    uint32_t f44, f48, f4c, f50;
+    uint32_t f54, f58, f5c, f60;
+};
+
 struct Mp3Player {
     int          mPosition;      // 0x00
     int          mBytes;         // 0x04
@@ -338,12 +361,30 @@ struct Mp3Player {
     int          mField14;       // 0x14
     int          mField18;       // 0x18
     int          mField1c;       // 0x1c
-    void*        mpFormat;       // 0x20
-    uint8_t      pad24[0x98-0x24];
+    Mp3Format*   mpFormat;       // 0x20
+    Mp3StreamState_s011311b0 m24;  // 0x24
+    Mp3Puller_s011311b0 m34;       // 0x34
     uint16_t     mSampleRate;    // 0x98
     uint8_t      mChannels;      // 0x9a
     uint8_t      mField9b;       // 0x9b
-    // remaining fields omitted: the header parser does not touch them
+    int          mField9c;       // 0x9c
+    volatile int mFielda0;       // 0xa0
+    int          mFielda4;       // 0xa4
+    int          mTotal;         // 0xa8
+    int          mpBase;         // 0xac
+    int          mHandle;        // 0xb0
+    int          mStartHandle;   // 0xb4
+    Chunk*       mChunks[10];    // 0xb8
+    Stream*      mpStream;       // 0xe0
+    int          mFielde4;       // 0xe4
+    volatile int mPending;       // 0xe8
+    int          mFieldec;       // 0xec
+    void*        mpExtra;        // 0xf0
+    int          mListNode0;     // 0xf4
+    int          mListNode1;     // 0xf8
+    void       (*mpOnFree)(Mp3Player*);  // 0xfc
+    Mp3Player*   mpSelf;         // 0x100
+    char         mEvent[0x1f8];  // 0x104
 };
 
 int AiffPlayer_checkChunkID(int id);   // 0x01130be0  TAG/ID3/RIFF/MPEG-sync classification
@@ -437,6 +478,139 @@ unsigned Mp3Player_findSync(unsigned char* data, int len)
     return found ? (unsigned)data : 0;
 }
 }}}
+
+// ---- items of slice s01130c50: stream player callbacks
+extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) throw(...);  // 0x0113f250
+extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...);                 // 0x0113f5c0
+int __cdecl FUN_01132fe0(uint8_t* p);                                                     // 0x01132fe0
+int F_0113fca0(void* o);                                                                  // 0x0113fca0
+extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused);                       // 0x011e6b50
+unsigned __fastcall FUN_011e6c50(void* self, int edx_unused);                             // 0x011e6c50
+void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk);                        // 0x011e7c70
+extern const uint8_t g_014cafd2[];   // 0x014cafd2  channel gain table
+
+namespace rw { namespace audio { namespace core {
+
+// The filesys Stream callees are defined as fastcall functions; call them as members.
+struct StreamCall_s01130f40 {};
+union GetChunkPtr_s01130f40 { int (__fastcall* f)(char*, int); void* (StreamCall_s01130f40::*m)(); };
+union ReleasePtr_s01130f40 { void (__fastcall* f)(void*, int, char*); void (StreamCall_s01130f40::*m)(void*); };
+union IdlePtr_s01130f40 { unsigned (__fastcall* f)(void*, int); bool (StreamCall_s01130f40::*m)(); };
+
+// SNDPKTPLAY packet: the second word holds the sample count and the first-packet bit.
+struct SndPlayPacket_s01130f40 {
+    int      mSample;
+    union {
+        uint32_t mWord;
+        struct { uint32_t mSize : 31; uint32_t mFirst : 1; };
+    };
+    int      mOffset;
+    void*    mpChannel[6];
+};
+
+void Mp3Player_releaseChunk(void* chunkData, Mp3Player* self);
+void Mp3Player_fill(Mp3Player* self);
+
+// @ 0x01130f40
+void Mp3Player_submitChunk(Chunk* chunk, Mp3Player* self)
+{
+    int len = chunk->size;
+    SndPlayPacket_s01130f40 pkt = {};
+    pkt.mpChannel[0] = chunk->data;
+    pkt.mWord |= 0x80000000u;
+    pkt.mWord ^= (pkt.mWord ^ self->mField1c) & 0x7fffffffu;
+
+    if (self->mStartHandle == -1) {
+        const uint8_t* gains = g_014cafd2 + self->mChannels * 6;
+        for (int i = 0; i < self->mChannels; ++i)
+            self->m34.gain[i] = (uint16_t)(gains[i] << 8);
+        self->mStartHandle = F_0113f250(self->mHandle, (int*)&self->mSampleRate, (short*)&self->m34, (char*)&self->m24);
+        pkt.mFirst = 0;
+        if (self->mState == 1)
+            F_0113fba0(self->mStartHandle, 0);
+    }
+    SNDPKTPLAY_submit_0113f5c0(self->mHandle, (int)&pkt);
+    self->mPending++;
+    self->mBytes += pkt.mSize;
+    self->mPosition += len;
+}
+
+// @ 0x01131040
+void Mp3Player_fill(Mp3Player* self)
+{
+    GetChunkPtr_s01130f40 get = { &FUN_011e6b50 };
+    ReleasePtr_s01130f40 release = { &Stream_ReleaseChunk };
+    IdlePtr_s01130f40 idle = { &FUN_011e6c50 };
+    for (int i = 0; i < 10; ++i)
+    {
+        if (!self->mpStream->FUN_011e6bf0() || self->mPending >= 10)
+            break;
+        if (self->mChunks[i] == 0)
+        {
+            Chunk* c = (Chunk*)(((StreamCall_s01130f40*)self->mpStream)->*get.m)();
+            const unsigned char* d = (const unsigned char*)c->data;
+            const int id = AiffPlayer_checkChunkID((((((d[0] << 8) + d[1]) << 8) + d[2]) << 8) + d[3]);
+            if (id >= -3 && id <= 0)
+                (((StreamCall_s01130f40*)self->mpStream)->*release.m)(c);
+            else
+            {
+                unsigned char* const frame = (unsigned char*)c->data;
+                if (Mp3Player_parseHeader(frame, self) != c->size)
+                    (((StreamCall_s01130f40*)self->mpStream)->*idle.m)();
+                self->mChunks[i] = c;
+                AudioLock();
+                Mp3Player_submitChunk(self->mChunks[i], self);
+                AudioUnlock();
+            }
+        }
+    }
+}
+
+// @ 0x01131110
+void Mp3Player_releaseChunk(void* chunkData, Mp3Player* self)
+{
+    ReleasePtr_s01130f40 release = { &Stream_ReleaseChunk };
+    IdlePtr_s01130f40 idle = { &FUN_011e6c50 };
+    for (int i = 0; i < 10; ++i) {
+        if (self->mChunks[i] != 0 && self->mChunks[i]->data == chunkData) {
+            (((StreamCall_s01130f40*)self->mpStream)->*release.m)(self->mChunks[i]);
+            self->mChunks[i] = 0;
+            break;
+        }
+    }
+    self->mPending--;
+    if (self->mPending == 0 && (((StreamCall_s01130f40*)self->mpStream)->*idle.m)())
+        self->mState = 3;
+    if (self->mPending == 0 && self->mFielda0 <= 0 && (((StreamCall_s01130f40*)self->mpStream)->*idle.m)())
+        self->mState = 3;
+}
+
+// @ 0x011311b0
+void Mp3Player_tick(Mp3Player* self)
+{
+    if (self == 0)
+        return;
+    if (self->mField0c < 0) {
+        int size = F_0113f1c0(0xb);
+        self->mHandle = F_0113f1d0((int)&Mp3Player_releaseChunk, 0, (int)self, (int*)&self->mEvent, size);
+        self->mField0c = 1;
+        FUN_01132fe0((uint8_t*)&self->m24);
+        F_0113fca0(&self->m34);
+        self->mField9b = 0x10;
+        self->m34.b5 = 0x7f;
+        self->m24.f0 = (uint8_t)SseRoundToInt(self->mpFormat->f0 * 127.0f);
+        self->m24.w8 = (int16_t)SseRoundToInt(self->mpFormat->f1 * 4096.0f);
+        self->m24.f3 = (uint8_t)SseRoundToInt(self->mpFormat->f2 * 127.0f);
+        self->m24.wc = (int16_t)SseRoundToInt(self->mpFormat->f4);
+        self->m24.we = (int16_t)SseRoundToInt(self->mpFormat->f5);
+        self->m24.f4 = (uint8_t)SseRoundToInt(self->mpFormat->p3[0] * 127.0f);
+        self->mStartHandle = -1;
+        return;
+    }
+    if (self->mpStream->FUN_011e6bf0() && self->mPending < 10)
+        Mp3Player_fill(self);
+}
+} } }  // namespace rw::audio::core
 
 // @ 0x01131b70
 namespace rw { namespace audio { namespace core {
@@ -783,7 +957,7 @@ extern "C" int __cdecl FUN_01132fb0(int p1, int p2, int p3, int p4, int p5, int 
 }
 
 // @ 0x01132fe0
-int __cdecl FUN_01132fe0(uint8_t* p)
+__declspec(noinline) int __cdecl FUN_01132fe0(uint8_t* p)
 {
 	*(uint16_t*)(p + 8) = 0x1000;
 	*(uint16_t*)(p + 0xa) = 0x1000;
