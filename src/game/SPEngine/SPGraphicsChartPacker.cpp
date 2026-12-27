@@ -421,22 +421,23 @@ void FUN_006de530(int param_1, int param_2, int param_3, int param_4)
 // The heap hole-fill for 0x34-byte records; the caller's typed arguments are the base, top, hole, value and comparator.
 extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value, ClusterAreaLess compare) throw(...)
 {
-    uint32_t* args = (uint32_t*)&value;
-    while (top < pos)
-    {
-        int iVar1 = (pos + -1) >> 1;
-        int iVar2 = iVar1 * 0x34;
-        if (*(uint32_t*)(iVar2 + 8 + (char*)first) <= args[2])
+    int base = (int)first;
+    int parent = (pos - 1) >> 1;
+    if (pos > top) {
+        int key = ((int*)&value)[2];
+        for (;;) {
+            int parentRec = (parent * 52) + base;
+            if ((unsigned int)*(int*)((char*)(parent * 52) + base + 8) > (unsigned int)key) {
+                memcpy((void*)((pos * 52) + base), (const void*)parentRec, 52);
+                pos = parent;
+                parent = (parent - 1) >> 1;
+                if (pos > top)
+                    continue;
+            }
             break;
-        uint32_t* pu4 = (uint32_t*)(iVar2 + (char*)first);
-        uint32_t* pu5 = (uint32_t*)(pos * 0x34 + (char*)first);
-        for (int i = 0xd; pos = iVar1, i != 0; --i)
-            *pu5++ = *pu4++;
+        }
     }
-    uint32_t* pu4 = args;
-    uint32_t* pu5 = (uint32_t*)(pos * 0x34 + (char*)first);
-    for (int i = 0xd; i != 0; --i)
-        *pu5++ = *pu4++;
+    memcpy((void*)((pos * 52) + base), (const void*)&value, 52);
 }
 
 // @ 0x006de5e0
@@ -590,53 +591,47 @@ namespace SP { struct cMeshData; }
 namespace SP { int FindEltArrayIndex(SP::cMeshData const *, SP::tMDSemantic, int, SP::tMDDataType, SP::tMDElementClass); }
 
 // @ 0x006de980
-__declspec(noinline) void AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyGreater) throw(...)
+__declspec(noinline) void AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyGreater a24) throw(...)
 {
-    int arr = (int)first;
-    int child;
-    while (true)
-    {
-        int left = hole * 2;
-        child = left + 2;
-        if (size <= child)
-            break;
-        if (*(uint32_t*)(*(int*)(arr - 4 + child * 4) + 4) <
-            *(uint32_t*)(*(int*)(arr + child * 4) + 4))
-            child = left + 1;
-        *(int*)(arr + hole * 4) = *(int*)(arr + child * 4);
-        hole = child;
+    int t1000 = (int)hole;
+    int t1004 = (t1000 + t1000) + 2;
+    if (t1004 < (int)size) {
+        do {
+            if ((unsigned int)*(int*)((char*)*(int*)((char*)first + t1004*4) + 4) > (unsigned int)*(int*)((char*)*(int*)((char*)first + t1004*4 - 4) + 4)) {
+                t1004 = t1004 - 1;
+            }
+            *(int*)((char*)first + t1000*4) = *(int*)((char*)first + t1004*4);
+            t1000 = t1004;
+            t1004 = (t1004 + t1004) + 2;
+        } while (t1004 < (int)size);
     }
-    if (child == size)
-    {
-        *(int*)(arr + hole * 4) = *(int*)(arr - 4 + child * 4);
-        hole = child - 1;
+    if (t1004 == (int)size) {
+        *(int*)((char*)first + t1000*4) = *(int*)((char*)first + t1004*4 - 4);
+        t1000 = t1004 + (-1);
     }
-    FUN_006de4e0(arr, top, hole, (int)value);
+    ((void (__cdecl*)(SortKeyObj**, int, int, SortKeyObj*, unsigned int))&FUN_006de4e0)(first, top, t1000, value, (unsigned int)((*(int*)&a24)));
 }
 
 // @ 0x006de9f0
-__declspec(noinline) void AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyLess) throw(...)
+__declspec(noinline) void AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int hole, SortKeyObj* value, SortKeyLess a24) throw(...)
 {
-    int arr = (int)first;
-    int child;
-    while (true)
-    {
-        int left = hole * 2;
-        child = left + 2;
-        if (size <= child)
-            break;
-        if (*(uint32_t*)(*(int*)(arr + child * 4) + 4) <
-            *(uint32_t*)(*(int*)(arr - 4 + child * 4) + 4))
-            child = left + 1;
-        *(int*)(arr + hole * 4) = *(int*)(arr + child * 4);
-        hole = child;
+    int t1000 = (int)hole;
+    int t1004 = (t1000 + t1000) + 2;
+    if (t1004 < (int)size) {
+        do {
+            if ((unsigned int)*(int*)((char*)*(int*)((char*)first + t1004*4) + 4) < (unsigned int)*(int*)((char*)*(int*)((char*)first + t1004*4 - 4) + 4)) {
+                t1004 = t1004 - 1;
+            }
+            *(int*)((char*)first + t1000*4) = *(int*)((char*)first + t1004*4);
+            t1000 = t1004;
+            t1004 = (t1004 + t1004) + 2;
+        } while (t1004 < (int)size);
     }
-    if (child == size)
-    {
-        *(int*)(arr + hole * 4) = *(int*)(arr - 4 + child * 4);
-        hole = child - 1;
+    if (t1004 == (int)size) {
+        *(int*)((char*)first + t1000*4) = *(int*)((char*)first + t1004*4 - 4);
+        t1000 = t1004 + (-1);
     }
-    FUN_006de530(arr, top, hole, (int)value);
+    ((void (__cdecl*)(SortKeyObj**, int, int, SortKeyObj*, unsigned int))&FUN_006de530)(first, top, t1000, value, (unsigned int)((*(int*)&a24)));
 }
 
 // @ 0x006dea60
@@ -1853,37 +1848,81 @@ void Elem16Vector_006e0e00::Resize(uint n)
     }
 }
 
+struct il2c_vc0_s006e0ea0 {
+    virtual void s0();
+};
+struct il2c_vc1_s006e0ea0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_m1_006e0ea0 {
+    __forceinline void f_s006e0ea0(int a4) {
+        int t1014;
+        int t1016;
+        int t1021;
+        int t1022;
+        int t1023;
+        int t1026;
+        int t1027;
+        int t1032;
+        int t1033;
+        int t1034;
+        int t1035;
+        int t1037;
+        int t1042;
+        int t1045;
+        int t12;
+        int t19;
+        int t20;
+        int t22;
+        t1014 = (int)(((int)(*(int*)((char*)((int)(a4)) + 4))) - (int)*(int*)((char*)((int)(a4))));
+        t1016 = (int)(t1014 >> (int)2);
+        ((Elem16Vector_006e0e00*)this)->Resize((unsigned int)(t1016));
+        t1021 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        t1022 = (int)(t1021 - (int)*(int*)((char*)((int)(a4))));
+        t1023 = (int)((int)0);
+        t19 = (int)(t1022 >> (int)2);
+        if (t19 > t1023) {
+            t22 = (int)(t1023);
+            do {
+                t1026 = (int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(a4)))))) + (t1023)*4));
+                t1027 = (int)SP::FindEltArrayIndex((SP::cMeshData const *)t1026, (SP::tMDSemantic)8, 1, (SP::tMDDataType)2, (SP::tMDElementClass)14);
+                if (t1027 >= (int)0) {
+                    t1032 = (int)(*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(a4)))))) + (t1023)*4)))) + 8));
+                    t1033 = (int)(*(int*)((char*)((int)this)));
+                    t1034 = (int)(t1033 + t22);
+                    t1035 = (int)(t1027 * (int)32);
+                    t12 = (int)(t1032 + t1035);
+                    t1037 = (int)(t12 + (int)16);
+                    *(int*)((char*)(t1034)) = (int)(((int)(*(int*)((char*)(t1037)))));
+                    *(int*)((char*)(t1034) + 4) = (int)(((int)(*(int*)((char*)(t1037) + 4))));
+                    *(unsigned short*)((char*)(t1034) + 8) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1037) + 8))));
+                    *(unsigned short*)((char*)(t1034) + 10) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1037) + 10))));
+                    char* op1 = (char*)(t1034) + 12;
+                    t20 = (int)(*(int*)(op1));
+                    t1042 = (int)(*(int*)((char*)(t1037) + 12));
+                    if (t1042 != t20) {
+                        if (t1042 != (int)0) {
+                            t1045 = (int)(t1042);
+                            ((il2c_vc0_s006e0ea0*)(t1045))->s0();
+                        }
+                        *(int*)((char*)(t1034) + 12) = (int)(t1042);
+                        if (t20 != (int)0) {
+                            ((il2c_vc1_s006e0ea0*)(t20))->s1();
+                        }
+                    }
+                }
+                t22 = (int)(t22 + (int)16);
+                t1023 = (int)(t1023 + (int)1);
+            } while (t1023 < t19);
+        }
+    }
+};
 // @ 0x006e0ea0
 void ChartSet::FillVertices(int* list)
 {
-    mFlag = true;
-    mArea = 0.0f;
-    mMeshes.Assign(list);
-    ((Elem16Vector_006e0e00*)&mpVecBegin)->Resize((uint)((list[1] - *list) >> 2));
-    int n = (list[1] - *list) >> 2;
-    for (int i = 0; i < n; ++i)
-    {
-        int elemIdx = SP::FindEltArrayIndex((const SP::cMeshData*)*(int*)(*list + i * 4),
-                (SP::tMDSemantic)8, 1, (SP::tMDDataType)2, (SP::tMDElementClass)0xe);
-        if (elemIdx >= 0)
-        {
-            int meshData = *(int*)(*(int*)(*list + i * 4) + 8);
-            cEltArrayRef_s0047c400& dst = ((cEltArrayRef_s0047c400*)mpVecBegin)[i];
-            int src = meshData + 0x10 + elemIdx * 0x20;
-            dst.f0 = *(uint32_t*)src;
-            dst.f4 = *(uint32_t*)(src + 4);
-            dst.f8 = *(uint16_t*)(src + 8);
-            dst.fa = *(uint16_t*)(src + 10);
-            IRefObj* newRef = *(IRefObj**)(src + 0xc);
-            IRefObj* oldRef = dst.ref.mpObject;
-            if (newRef != oldRef)
-            {
-                if (newRef)
-                    newRef->AddRef();
-                dst.ref.mpObject = newRef;
-                if (oldRef)
-                    oldRef->Release();
-            }
-        }
-    }
+    int t1008 = (int)this;
+    *(unsigned char*)t1008 = 1;
+    *(float*)((char*)t1008 + 560) = (float)(float)0;
+    ((RefVector*)(((int)(t1008 + 4))))->operator=(*(RefVector const*)list);
+    ((il2c_m1_006e0ea0*)((int)(t1008 + 24)))->f_s006e0ea0((int)list);
 }

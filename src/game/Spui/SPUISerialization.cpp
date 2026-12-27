@@ -32,6 +32,7 @@ typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/UTFWin/SerTypeInfo.h"
 #include "EA/XML/Token.h"
 #include "SP/cString.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "eastl/map.h"
 #include "eastl/set.h"
 #include "eastl/vector.h"
@@ -72,7 +73,8 @@ struct IHitMask : EA::COM::IUnknown32 {
 };
 namespace EA {
 namespace Allocator {
-struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+ public:
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
     void Reset(void*);  // 0x00928c40
 }; } }
@@ -152,10 +154,11 @@ struct U16Vec {
   U16Vec* Init(unsigned n, const void* alloc);
   __declspec(noalias) void InsertAt(void* pos, const void* value);  // @ 0x82c970 (thiscall)
 };
+struct RBTreeInsertResult { void* mpNode; RBTreeInsertResult(void* p) : mpNode(p) {} };
 struct RBTree {
   char pad0[0x14];
   int mCount;   // +0x14
-  void Insert(void* node, void* parent, void* where, int flag);
+  RBTreeInsertResult Insert(void* pNodeParent, const int* pValue, bool bForceToLeft);
 };
 extern "C" char DATA_141a380[];  // 0x0141a380
 extern "C" char DATA_141a134[];  // 0x0141a134
@@ -913,10 +916,30 @@ U16Vec* U16Vec::Setup(unsigned n, const void*)
   return this;
 }
 
+namespace eastl { extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide); }  // 0x009216a0
+
 // @ 0x0082c000
-void RBTree::Insert(void* node, void* parent, void* where, int flag)
+RBTreeInsertResult RBTree::Insert(void* pNodeParent, const int* pValue, bool bForceToLeft)
 {
-  (void)node; (void)parent; (void)where; (void)flag;
+    int side;
+    do {
+        if (!bForceToLeft) {
+            if (pNodeParent != (char*)this + 4) {
+                if ((unsigned int)*pValue >= *(unsigned int*)((char*)pNodeParent + 16)) {
+                    side = 1;
+                    break;
+                }
+            }
+        }
+        side = 0;
+    } while (0);
+    char* pNodeNew = (char*)operator new[](20, kAllocNameUI, 0, 0, kEastlAllocFile, 209);
+    int* pNewValue = (int*)(pNodeNew + 16);
+    if (pNewValue)
+        *pNewValue = *pValue;
+    eastl::RBTreeInsert_009216a0(pNodeNew, pNodeParent, (char*)this + 4, side);
+    ++mCount;
+    return RBTreeInsertResult(pNodeNew);
 }
 
 // @ 0x0082c190
@@ -1008,19 +1031,79 @@ bool cSPUISerializeHelper::WriteProp(Prop* p)
     return true;
 }
 
+struct TexMgr { void Dtor(); };                 // SPEngine/SPGraphicsTextureManager.cpp, 0x00833a80
+struct ImageAux { ImageAux* Init(); };          // SPEngine/SPGraphicsTextureManager.cpp, 0x00833790
+struct FixedPtrVec { void Free(); };            // UTFSpore_Win32/Document.cpp, 0x008e2b20
+namespace EA { namespace Allocator { class LinearAllocator; void __fastcall Reset(LinearAllocator* self); } }  // 0x00928dc0
+extern "C" char g_014613b8[];                   // ISerializer vtable
+
 // @ 0x0082c550
-void SerializeHelperNuke()
+void __fastcall SerializeHelperNuke(cSPUIDeserializeHelper* self)
 {
+    ((TexMgr*)self->mImageBinder)->Dtor();
+    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4));
+    *(void**)&self->mTempAlloc = g_014613b8;
+    self->mStringLocalizer.SP::cString::~cString();
+    ((FixedPtrVec*)&self->mObjects)->Free();
+    EA::IO::IStream* pStream = *(EA::IO::IStream**)&self->mStream;
+    if (pStream)
+        pStream->Release();
+}
+
+static __forceinline void FreeArray_0082c5a0(void* pVector)
+{
+    int* p = *(int**)pVector;
+    if (p && p[-1] != 0)
+        operator delete[](p);
 }
 
 // @ 0x0082c5a0
-void SerializeHelperNuke2()
+void __fastcall SerializeHelperNuke2(cSPUISerializeHelper* self)
 {
+    ((WorldMapStorage*)&self->mObjectBindings)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mXMLIDToObject)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mHitmaskBindings)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mTextureBindings)->~WorldMapStorage();
+    ((WorldMapStorage*)&self->mImageBindings)->~WorldMapStorage();
+    FreeArray_0082c5a0(&self->mAllValues);
+    FreeArray_0082c5a0(&self->mAllObjects);
+    ((WorldMapStorage*)&self->mTopLevelObjects)->~WorldMapStorage();
+    EA::Allocator::Reset((EA::Allocator::LinearAllocator*)(EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4));
+    *(void**)&self->mTempAlloc = g_014613b8;
+    _ReadWriteBarrier();
+    EA::IO::IStream* pStream = *(EA::IO::IStream**)&self->mStream;
+    if (pStream)
+        pStream->Release();
 }
 
+extern "C" char g_013ec47c[];                   // ""
+extern "C" char g_0141a320[];                   // cSPUISerializationAllocator vtable
+struct DeserializeObjects_0082c770 { void* mpBegin; void* mpEnd; void* mpCapacity; int mPad0c; void* mpPool; int mPad14; char mBuffer[512]; };
+struct IRefCounted_0082c770 { virtual void AddRef(); };
+
 // @ 0x0082c770
-void SerializeHelperWrite3()
+cSPUIDeserializeHelper* __fastcall SerializeHelperWrite3(cSPUIDeserializeHelper* self, int, EA::IO::IStream* pStream, SerCollection* pOutputCollection)
 {
+    *(EA::IO::IStream**)&self->mStream = pStream;
+    if (pStream)
+        pStream->AddRef();
+    self->mOutput = pOutputCollection;
+    DeserializeObjects_0082c770* pObjects = (DeserializeObjects_0082c770*)&self->mObjects;
+    void* pBuffer = pObjects->mBuffer;
+    pObjects->mpPool = pBuffer;
+    pObjects->mpEnd = pBuffer;
+    pObjects->mpBegin = pBuffer;
+    pObjects->mpCapacity = (char*)pBuffer + 512;
+    self->mErrorMsg = g_013ec47c;
+    self->mFormatVersion = 0;
+    self->mStringLocalizer.SP::cString::cString();
+    *(void**)&self->mTempAlloc = g_014613b8;
+    ((EA::Allocator::StackAllocator*)((char*)&self->mTempAlloc + 4))->EA::Allocator::StackAllocator::StackAllocator(0, 0xffffffff, 0, 0, 0);
+    char* pImageBinder = self->mImageBinder;
+    *(void**)&self->mTempAlloc = g_0141a320;
+    ((ImageAux*)pImageBinder)->Init();
+    ((IRefCounted_0082c770*)pImageBinder)->AddRef();
+    return self;
 }
 
 // @ 0x0082c810
@@ -1330,7 +1413,7 @@ __declspec(noinline) const wchar_t* cSPUISerializeHelper::FindAttr(EA::XML::Toke
   const unsigned short* const key = (const unsigned short*)attr;
   if (t->m4 != 1) return 0;
   for (int i = 0; i < t->mCount; ++i) {
-    if (CmpStr16(t->mEntries[i].mpName, key) == 0) return (const wchar_t*)t->mEntries[i].mValue;
+    if (wcscmp((const wchar_t*)t->mEntries[i].mpName, (const wchar_t*)key) == 0) return (const wchar_t*)t->mEntries[i].mValue;
   }
   return 0;
 }

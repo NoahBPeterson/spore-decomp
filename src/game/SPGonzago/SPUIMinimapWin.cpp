@@ -882,14 +882,12 @@ public:
 };
 class cSPUIMinimapWin_s00e0_f050 {
 public:
-    void FUN_00e0f050();
     void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
     void FUN_00e0f1a0();
     ~cSPUIMinimapWin_s00e0_f050();
     bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
     bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
     void FUN_00e0fb90(uint32_t mask);
-    void FUN_00e0ff80();
 
     uint8_t         pad000[0x324];                       // +0x000 .. +0x323
     cIconNode*      mpFirstIcon;                         // +0x324
@@ -3893,9 +3891,46 @@ bool MinimapWin::Init()
     return ok;
 }
 
+struct IRefRec_s00e0f050 { virtual void AddRef(); virtual void Release(); };
 // @ 0x00e0f050
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f050()
+// copy_backward over the 20-byte records [first, last) into the range ending at dstLast; two ref-counted members each
+void* __cdecl MoveBack(const void* src, void* first, void* last)
 {
+    int& from = *(int*)&first;
+    int& to = *(int*)&last;
+    if (from != (int)src) {
+        int fromRef = from + 12;
+        int toRef = to + 12;
+        do {
+            from -= 20;
+            to -= 20;
+            fromRef -= 20;
+            *(int*)to = *(int*)from;
+            toRef -= 20;
+            *(int*)(toRef - 8) = *(int*)(fromRef - 8);
+            char* flag = (char*)toRef - 4;
+            *(unsigned char*)flag = *(unsigned char*)(fromRef - 4);
+            int newObject = *(int*)fromRef;
+            int oldObject = *(int*)toRef;
+            if (newObject != oldObject) {
+                if (newObject != 0)
+                    ((IRefRec_s00e0f050*)newObject)->AddRef();
+                *(int*)toRef = newObject;
+                if (oldObject != 0)
+                    ((IRefRec_s00e0f050*)oldObject)->Release();
+            }
+            int newSecond = *(int*)(fromRef + 4);
+            int oldSecond = *(int*)(toRef + 4);
+            if (newSecond != oldSecond) {
+                if (newSecond != 0)
+                    ((IRefRec_s00e0f050*)newSecond)->AddRef();
+                *(int*)(toRef + 4) = newSecond;
+                if (oldSecond != 0)
+                    ((IRefRec_s00e0f050*)oldSecond)->Release();
+            }
+        } while (from != (int)src);
+    }
+    return (void*)to;
 }
 
 // @ 0x00e0f100
@@ -4021,9 +4056,119 @@ void cDataValue::draw_civilization_borders(EA::UTFWin::RenderContext_s00e1_0e30*
     }
 }
 
+struct il2c_vc0_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e0f810 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc9_s00e0f810 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147fba0[];
+extern "C" unsigned char g_0147fbb0[];
+extern "C" unsigned char g_0147fbc0[];
+extern "C" unsigned char g_0147fce0[];
+extern "C" void __cdecl FUN_00571db0(...);
+struct C_00e0f160_s00e0f810 { void FUN_00e0f160(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00e0f810 {
+    __forceinline void f_s00e0f810() {
+        int t1031;
+        t1031 = (int)(*(int*)((char*)this + 12));
+        ((C_00e0f160_s00e0f810*)((int)this))->FUN_00e0f160((unsigned int)(t1031));
+    }
+};
 // @ 0x00e0f810
 cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
 {
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_0147fce0;
+    *(int*)((char*)t1002 + 4) = (int)g_0147fbc0;
+    *(int*)((char*)t1002 + 524) = (int)g_0147fbb0;
+    *(int*)((char*)t1002 + 532) = (int)g_0147fba0;
+    int* lq1 = (int*)((char*)t1002 + 2444);
+    int t1003 = *lq1;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00e0f810*)t1003)->s1();
+    }
+    int t1009 = *(int*)((char*)t1002 + 2440);
+    if (t1009 != 0) {
+        ((il2c_vc1_s00e0f810*)t1009)->s1();
+    }
+    int t1015 = *(int*)((char*)t1002 + 2436);
+    if (t1015 != 0) {
+        ((il2c_vc2_s00e0f810*)t1015)->s1();
+    }
+    int t1021 = *(int*)((char*)t1002 + 2432);
+    if (t1021 != 0) {
+        ((il2c_vc3_s00e0f810*)t1021)->s1();
+    }
+    int t1027 = *(int*)((char*)t1002 + 872);
+    if (t1027 != 0) {
+        if (*(int*)((char*)t1027 - 4) != 0) {
+            operator delete[]((void *)t1027);
+        }
+    }
+    ((il2c_m1_00e0f810*)((int)(t1002 + 796)))->f_s00e0f810();
+    int t1036 = *(int*)((char*)t1002 + 600);
+    if (t1036 != 0) {
+        ((il2c_vc4_s00e0f810*)t1036)->s2();
+    }
+    int t1042 = *(int*)((char*)t1002 + 596);
+    if (t1042 != 0) {
+        ((il2c_vc5_s00e0f810*)t1042)->s1();
+    }
+    int t1048 = *(int*)((char*)t1002 + 592);
+    if (t1048 != 0) {
+        ((il2c_vc6_s00e0f810*)t1048)->s1();
+    }
+    int t1054 = *(int*)((char*)t1002 + 588);
+    if (t1054 != 0) {
+        ((il2c_vc7_s00e0f810*)t1054)->s1();
+    }
+    int t1060 = *(int*)((char*)t1002 + 584);
+    if (t1060 != 0) {
+        ((il2c_vc8_s00e0f810*)t1060)->s1();
+    }
+    int t1066 = *(int*)((char*)t1002 + 580);
+    if (t1066 != 0) {
+        ((il2c_vc9_s00e0f810*)t1066)->s1();
+    }
+    int t1072 = *(int*)((char*)t1002 + 548);
+    if (t1072 != 0) {
+        int t1074 = *(int*)((char*)t1002 + 560);
+        int t1075 = *(int*)((char*)t1002 + 556);
+        int t1076 = *(int*)((char*)t1002 + 552);
+        *(int*)((char*)t1002 + 548) = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1072, (EA::Messaging::IHandler *)t1076, (unsigned int const *)t1075, (unsigned int)t1074, (int)((unsigned int)*(int*)((char*)t1002 + 564)));
+    }
+    *(int*)((char*)t1002 + 532) = (int)g_013eb394;
+    *(int*)((char*)t1002 + 524) = (int)g_013ec458;
+    ((WindowLayout*)t1002)->WindowLayout::~WindowLayout();
 }
 
 __declspec(noinline) void cIconTree::erase(cIconNode** ppOut, cIconTree::iterator it)
@@ -4235,46 +4380,73 @@ cSPUIMinimapWin_s00e0_fc90::cSPUIMinimapWin_s00e0_fc90(int width, int height, co
     mPixelsPerRange = (float)mWidth / (float)range;
 }
 
-// @ 0x00e0ff80
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0ff80()
-{
-}
 
+struct R_s00e100e0 {
+    static void __cdecl FUN_00e0f050(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00e100e0 {
+    __forceinline void f_s00e100e0() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            operator delete[]((void *)t1066);
+        }
+    }
+};
 // @ 0x00e100e0
 void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0__g7* value)
 {
-    if (mpEnd != mpCap) {
-        if (pos <= value && value < mpEnd)
-            value = value + 1;
-        if (mpEnd != 0)
-            ((cRec14Copy*)mpEnd)->Copy((cRec14 const*)(mpEnd - 1));
-        MoveBack(pos, mpEnd - 1, mpEnd);
-        pos->mField00 = value->mField00;
-        pos->mSub.Assign(&value->mSub);
-        mpEnd = mpEnd + 1;
+    int t1073, t1035, t1036, t1037, t1072, t1044, t1045, t1058, t1059, t1071;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
+            }
+        }
+        if (t1004 != 0) {
+            ((cRec14Copy*)t1004)->Copy((cRec14 const *)(((int)(t1004 + (-20)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        R_s00e100e0::FUN_00e0f050(pos, (unsigned int)(t1012 + (-20)), t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        ((void (__thiscall*)(void*, unsigned int))&FUN_00e0ea40)((void*)((int)pos + 4), (unsigned int)(pa8 + 4));
+        *(int*)((char*)t1003 + 4) += 20;
         return;
     }
-
-    int count = (int)((char*)mpEnd - (char*)mpBegin) / 0x14;
-    int newCap = (count == 0) ? 1 : count * 2;
-    cRec14_s00e1_00e0__g7* newBuf = 0;
-    if (newCap != 0)
-        newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
-                                       kEastlAllocFile, 0xd1);
-    {
-        cRec14_s00e1_00e0__g7* oldBegin = mpBegin;
-        cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
-        DestroyRecRange(oldBegin, pos, newBuf);
-        if (mid != 0)
-            ((cRec14Copy*)mid)->Copy((cRec14 const*)value);
-        cRec14_s00e1_00e0__g7* after = (cRec14_s00e1_00e0__g7*)CopyRecRange(pos, mpEnd, mid + 1);
-        DestroyRecRange(pos, mpEnd, mid + 1);
-        if (mpBegin != 0)
-            operator delete[](mpBegin);
-        mpEnd = after;
-        mpBegin = newBuf;
-        mpCap = newBuf + newCap;
+    int t1033 = (t1004 - *(int*)t1003) / 20;
+    if (t1033 != 0) {
+        t1073 = t1033 + t1033;
+    } else {
+        t1073 = 1;
     }
+    if (t1073 != 0) {
+        t1035 = t1073 + (t1073 * 4);
+        t1036 = t1035 + t1035;
+        t1037 = t1036 + t1036;
+        t1072 = (int)operator new[]((unsigned int)t1037, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1072 = 0;
+    }
+    t1044 = *(int*)t1003;
+    t1045 = (int)CopyRecRange((void *)t1044, (void *)pos, (void *)t1072);
+    DestroyRecRange((void *)t1044, (void *)pos, (void *)t1072);
+    if (t1045 != 0) {
+        ((cRec14Copy*)t1045)->Copy((cRec14 const *)value);
+    }
+    t1059 = t1045 + 20;
+    t1058 = *(int*)((char*)t1003 + 4);
+    t1071 = (int)CopyRecRange((void *)pos, (void *)t1058, (void *)t1059);
+    DestroyRecRange((void *)pos, (void *)t1058, (void *)t1059);
+    ((il2c_m1_00e100e0*)t1003)->f_s00e100e0();
+    *(int*)t1003 = t1072;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1072 + (((int)(t1073 + (t1073 * 4))) * 4))));
 }
 
 // @ 0x00e10220
@@ -4486,45 +4658,110 @@ cRec14_s00e1_00e0__g7* VecRec14::insert(cRec14_s00e1_00e0__g7* pos, const cRec14
     return mpBegin + idx;
 }
 
+struct il2c_vc0_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e10c80 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s00e10c80 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_016a204c[];
+extern "C" unsigned char g_016a2050[];
+extern "C" void __cdecl FUN_00571db0(...);
+struct C_00e0f160_s00e10c80 { void FUN_00e0f160(unsigned int); };
 // @ 0x00e10c80
 void CMinimapWin::Shutdown()
 {
-    if (mpHandlerTarget != 0) {
-        EA::Messaging::Server* h = mpHandlerTarget;
-        mpHandlerTarget = 0;
-        EA::Messaging::RemoveHandler(h, mHandlerArg228, mHandlerArg22c, mHandlerArg230, mHandlerArg234);
+    int t1004 = *(int*)&mpHandlerTarget;
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        int t1009 = *(int*)&mHandlerArg228;
+        *(int*)&mpHandlerTarget = t1005;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1004, (EA::Messaging::IHandler *)t1009, (unsigned int const *)(*(int*)&mHandlerArg22c), (unsigned int)mHandlerArg230, (int)mHandlerArg234);
     }
-    if (mpRef24c != 0) { IRefcount* p = mpRef24c; mpRef24c = 0; p->Release(); }
-    if (mpRef250 != 0) { IRefcount* p = mpRef250; mpRef250 = 0; p->Release(); }
-    if (mpRef258 != 0) { IRefcount* p = mpRef258; mpRef258 = 0; p->v08(); }
-    if (mpRef244 != 0) { IRefcount* p = mpRef244; mpRef244 = 0; p->Release(); }
-    if (mpRef248 != 0) { IRefcount* p = mpRef248; mpRef248 = 0; p->Release(); }
-    mField27c = 0;
-    if (mpRef254 != 0) { IRefcount* p = mpRef254; mpRef254 = 0; p->Release(); }
-
-    FUN_00e0f160(mpTreeRoot);
-    mpTreeAnchor = (char*)this + 0x320;
-    mpTreeEnd = (char*)this + 0x320;
-    mpTreeRoot = 0;
-    mbTreeFlag = 0;
-    mTreeCount = 0;
-
-    if (mpRef988 != 0) { IRefcount* p = mpRef988; mpRef988 = 0; p->Release(); }
-
-    ((Vec12*)&mVecBegin)->erase((T12*)((T12*)mVecEnd), (T12*)((T12*)mVecBegin));
-
-    {
-        void* begin = g_feedbackBegin;
-        void* end = g_feedbackEnd;
-        void* r = FUN_00e0f010(end, end, begin);
-        e0e9a0((u32)r, (u32)g_feedbackEnd);
-        int n = (int)((char*)begin - (char*)end) / 0x14;
-        g_feedbackEnd = (char*)end + n * 0x14;
+    int t1013 = *(int*)&mpRef24c;
+    if (t1013 != t1005) {
+        *(int*)&mpRef24c = t1005;
+        ((il2c_vc0_s00e10c80*)t1013)->s1();
     }
-
-    if (mpRef980 != 0) { IRefcount* p = mpRef980; mpRef980 = 0; p->Release(); }
-    if (mpRef984 != 0) { IRefcount* p = mpRef984; mpRef984 = 0; p->Release(); }
-    ((CBaseWindow*)this)->Shutdown();
+    int t1019 = *(int*)&mpRef250;
+    if (t1019 != t1005) {
+        *(int*)&mpRef250 = t1005;
+        ((il2c_vc1_s00e10c80*)t1019)->s1();
+    }
+    int t1025 = *(int*)&mpRef258;
+    if (t1025 != t1005) {
+        *(int*)&mpRef258 = t1005;
+        ((il2c_vc2_s00e10c80*)t1025)->s2();
+    }
+    int t1031 = *(int*)&mpRef244;
+    if (t1031 != t1005) {
+        *(int*)&mpRef244 = t1005;
+        ((il2c_vc3_s00e10c80*)t1031)->s1();
+    }
+    int t1037 = *(int*)&mpRef248;
+    if (t1037 != t1005) {
+        *(int*)&mpRef248 = t1005;
+        ((il2c_vc4_s00e10c80*)t1037)->s1();
+    }
+    mField27c = t1005;
+    int* lq1 = (int*)((char*)this + 596);
+    int t1043 = *lq1;
+    if (t1043 != t1005) {
+        *(int*)&mpRef254 = t1005;
+        ((il2c_vc5_s00e10c80*)t1043)->s1();
+    }
+    int t1052 = (int)this + 796;
+    ((C_00e0f160_s00e10c80*)t1052)->FUN_00e0f160((unsigned int)(*(int*)&mpTreeRoot));
+    int t1057 = t1052 + 4;
+    *(int*)t1057 = t1057;
+    *(int*)((char*)t1052 + 8) = t1057;
+    *(int*)((char*)t1052 + 12) = t1005;
+    *(unsigned char*)((char*)t1052 + 16) = (unsigned char)((unsigned char)t1005);
+    *(int*)((char*)t1052 + 20) = t1005;
+    int t1058 = *(int*)&mpRef988;
+    if (t1058 != t1005) {
+        *(int*)&mpRef988 = t1005;
+        ((il2c_vc6_s00e10c80*)t1058)->s1();
+    }
+    ((Vec12*)((int)this + 872))->erase((T12 *)(*(int*)&mVecBegin), (T12 *)(*(int*)&mVecEnd));
+    int t1071 = (int)(*(int*)g_016a2050);
+    int t1072 = ((int)((int)(*(int*)g_016a204c)));
+    int t1073 = (int)((int(__cdecl*)(...))&FUN_00e0f010)(t1071, t1071, (unsigned int)(*(int*)g_016a204c));
+    ((void (__thiscall*)(void*, u32, u32))&e0e9a0)(g_016a204c, t1073, (unsigned int)(*(int*)g_016a2050));
+    int t1088 = (t1071 - t1072) / (-20);
+    *(int*)g_016a2050 = ((int)(*(int*)g_016a2050) + ((t1088 + (t1088 * 4)) * 4));
+    int t1092 = *(int*)&mpRef980;
+    if (t1092 != t1005) {
+        *(int*)&mpRef980 = t1005;
+        ((il2c_vc7_s00e10c80*)t1092)->s1();
+    }
+    int t1100 = *(int*)&mpRef984;
+    if (t1100 != t1005) {
+        *(int*)&mpRef984 = t1005;
+        ((il2c_vc8_s00e10c80*)t1100)->s1();
+    }
+    ((WindowLayout*)this)->WindowLayout::Shutdown();
 }
 
 // @ 0x00e10e30

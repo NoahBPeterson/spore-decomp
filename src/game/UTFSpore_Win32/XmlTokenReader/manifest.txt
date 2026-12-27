@@ -3,6 +3,7 @@
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DoRehash@HashA@@QAEXI@Z  00901ec0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?GetString@TokenIOContext@XML@EA@@QAEHPB_W@Z  00902250  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?ClearStrings@TokenIOContext@XML@EA@@QAEXXZ  00902460  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?AddString@TokenIOContext@XML@EA@@QAEIPB_WI@Z  00902590  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ??0TokenIOContext@XML@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  009030b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ??1TokenIOContext@XML@EA@@QAE@XZ  00903120  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ??0XmlTokenReader@XML@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  009031a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -13,3 +14,6 @@
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?WriteTokenList@XML@EA@@YA_NPAVIStream@IO@2@PAUTokenNode@12@IPAVTokenIOContext@12@@Z  00902fc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?ReadString@XML@EA@@YA_NPAVIStream@IO@2@PAUBasicString16@@PAVTokenIOContext@12@@Z  009027b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?ReadToken@XML@EA@@YA_NPAVIStream@IO@2@PAPAUTokenNode@12@PAVTokenIOContext@12@@Z  00902950  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DoFindNode@HashA@@QAEPAUHashNode@@PAU2@ABQB_WI@Z  00901f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DuplicateTokenString@XML@EA@@YAPA_WPB_WPAVTokenIOContext@12@@Z  00902380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DoInsertValue@HashA@@QAE?AUInsertRet@@ABUStrIdPair@@UInsertTag@@@Z  00902140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

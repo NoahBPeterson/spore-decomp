@@ -4353,9 +4353,119 @@ struct cThumbResB : ResBaseA_s007b2eb0, ResBaseB_s007b2eb0 {
 // @ 0x007b32e0
 cThumbResB::~cThumbResB() {}
 
+namespace SP { float const* DefaultColor(); }   // 0x006bb610, SPGonzago/SPLinkAccessors.cpp
+struct IProps_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void* GetProperty(int id);                                   // 0x28
+};
+struct IGraphics_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48();
+    virtual void GetTargetB(int* rectID);                                // 0xc4
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56();
+    virtual void GetTargetA(int* rectID);                                // 0xe4
+};
+struct IRtt_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void GetRect(int a, int b, int* x, int* y, int* w, int* h);  // 0x24
+};
+struct IThumbs_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void Render(int viewer, int* srcRect, int* dstRect, int a, float alpha);   // 0x54
+};
+struct ICanvas_s007b3340 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Draw(int a, int b, int* rect, int c); };
+struct ITarget_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69();
+    virtual void v70(); virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78();
+    virtual ICanvas_s007b3340* GetCanvas();                              // 0x13c
+};
+
 // @ 0x007b3340
-void partial_007b3340(void*)
-{}
+void __fastcall FUN_007b3340(char* self, int /*edx unused*/, int a4, int a8, int* rect, int a16)
+{
+    struct Frame {
+        int dstX;
+        int dstY;
+        int dstW;
+        int dstH;
+        int dstID[2];
+        int srcID[2];
+        int color[3];
+        float alpha;
+        int drawRect[4];
+    } f;
+    int columns = SP::sAppProperties->GetIntProperty(92880616);
+    int cellSize = SP::sAppProperties->GetIntProperty(92880596);
+    char* prop = (char*)((IProps_s007b3340*)SP::sAppProperties)->GetProperty(97699147);
+    float const* value;
+    int type = *(unsigned short*)(prop + 18);
+    do {
+        if ((unsigned short)type != 52) {
+            if ((unsigned short)type != 16) {
+                value = ((float const* (__thiscall*)(void*))&SP::DefaultColor)(prop);
+                break;
+            }
+        }
+        unsigned char flags = (unsigned char)(*(unsigned char*)(prop + 16) & 48);
+        if (flags != 0)
+            value = *(float const**)prop;
+        else
+            value = (float const*)(((int)(unsigned short)type != 0) ? (int)prop : 0);
+    } while (0);
+    *(float*)&f.color[0] = value[0];
+    *(float*)&f.color[1] = value[1];
+    *(float*)&f.color[2] = value[2];
+    int none = -1;
+    f.alpha = value[3];
+    f.srcID[0] = none;
+    f.srcID[1] = none;
+    ((IGraphics_s007b3340*)SP::GraphicsSystem())->GetTargetA(f.srcID);
+    (*(SP::cViewer**)(self + 20))->SetRenderTarget(*(RectID*)f.srcID, true);
+    (*(SP::cViewer**)(self + 20))->SetClearColor(*(cSPColorRGBA*)f.color);
+    (*(SP::cViewer**)(self + 20))->Clear(7);
+    int viewer = *(int*)(self + 20);
+    int r1 = rect[1];
+    f.drawRect[0] = viewer;
+    int r2 = rect[2];
+    int& r2Ref = r2;
+    int r3 = rect[3];
+    f.drawRect[1] = r1;
+    int target = *(int*)(self + 16);
+    f.drawRect[3] = r3;
+    f.drawRect[2] = r2Ref;
+    ((ITarget_s007b3340*)target)->GetCanvas()->Draw(a4, a8, f.drawRect, a16);
+    f.dstID[0] = none;
+    f.dstID[1] = none;
+    ((IGraphics_s007b3340*)SP::GraphicsSystem())->GetTargetB(f.dstID);
+    (*(SP::cViewer**)(self + 20))->SetRenderTarget(*(RectID*)f.dstID, true);
+    ((IRtt_s007b3340*)SP::GraphicsSystem_0067dda0())->GetRect(f.dstID[0], f.dstID[1], &f.dstX, &f.dstY, &f.dstW, &f.dstH);
+    unsigned int index = *(unsigned int*)(self + 24);
+    unsigned int row = index / (unsigned int)columns;
+    unsigned int column = index % (unsigned int)columns;
+    SP::cViewer* view = *(SP::cViewer**)(self + 20);
+    f.dstW = cellSize;
+    f.dstH = cellSize;
+    int y = (int)row * cellSize;
+    int x = (int)column * cellSize;
+    f.dstX = x;
+    f.dstY = y;
+    typedef void (SP::cViewer::*ViewportFn)(int, int, int, int);
+    void (SP::cViewer::*setViewport)(unsigned short, unsigned short, unsigned short, unsigned short) = &SP::cViewer::SetViewport;
+    (view->*reinterpret_cast<ViewportFn>(setViewport))(x, y, cellSize, cellSize);
+    ((IThumbs_s007b3340*)SP::ThumbnailManager())->Render(*(int*)(self + 20), f.srcID, f.dstID, a16, f.alpha);
+}
 
 struct JobCtx_s007b35a0 {
     int m0, m4;
@@ -5653,9 +5763,45 @@ void ThumbnailTargetOwner_007b7530::StartJob(const TimelineRequest_007b7530* req
     }
 }
 
+struct il2c_vc0_s007b77a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc1_s007b77a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" void* GraphicsSystem_0067dda0();
 // @ 0x007b77a0
-void cThumbnailManager_s007c_0780::FUN_007b77a0(void*)
-{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
+void cThumbnailManager_s007c_0780::FUN_007b77a0(void* a4)
+{
+    int t1003 = *(int*)((char*)a4 + 8);
+    if (*(unsigned char*)((char*)t1003 + 12) != 0) {
+        int t1006 = *(int*)((char*)t1003 + 16);
+        if (t1006 != 0) {
+            ((SP::cViewer*)t1006)->Shutdown();
+            int t1011 = *(int*)((char*)t1003 + 16);
+            if (t1011 != 0) {
+                ((SP::cViewer*)t1011)->SP::cViewer::~cViewer();
+                operator delete[]((void *)t1011);
+            }
+            *(int*)((char*)t1003 + 16) = 0;
+        }
+        int t1020 = *(int*)((char*)t1003 + 20);
+        if (t1020 != 0) {
+            RefHolder_Reset((RefHolder *)t1020);
+        }
+        *(unsigned char*)((char*)t1003 + 12) = 0;
+    }
+    int t1024 = (int)GraphicsSystem_0067dda0();
+    if (*(int*)((char*)this + 24) != (-1)) {
+        int t1027 = *(volatile int*)((char*)this + 24);
+        ((il2c_vc0_s007b77a0*)t1024)->s5(*(int*)((char*)this + 20), t1027);
+    }
+    int t1036 = *(int*)((char*)a4 + 16);
+    ((il2c_vc1_s007b77a0*)FUN_0067dcc0())->s5(t1036, 0, 0);
+}  // stub: the barrier keeps callers' calls
 
 // the frame job: a viewer and the model world it draws, with the render context at +0x30
 struct FrameRender_s007b7830 {
@@ -5918,13 +6064,39 @@ __declspec(noinline) SP::cThumbnailManager::cJobPostFilter::cJobPostFilter()
 // @ 0x007b8680 (scalar deleting destructor)
 __forceinline SP::cThumbnailManager::cJobPostFilter::~cJobPostFilter() {}
 
+// Two-vtable objects destroyed by the next two functions (class names not known).
+struct RefVec { ~RefVec(); char mStorage[4]; };   // 0x00a23920, SPAudio/AudioSystem.cpp
+struct IReleasedAt30_s007b8700 { virtual void v0(); virtual void v1(); virtual void Release(); };
+struct ThumbPrimary_s007b8700 { virtual void v0(); __forceinline ~ThumbPrimary_s007b8700() {} };
+struct ThumbSecondary_s007b8700 { virtual void v1(); char pad[4]; __forceinline ~ThumbSecondary_s007b8700() {} };
+struct ThumbObject_s007b8700 : public ThumbPrimary_s007b8700, public ThumbSecondary_s007b8700 {
+    virtual void v0();
+    virtual void v1();
+    RefVec mRefs;                                  // +0x0c
+    char mPad10[0x30 - 0x10];
+    IReleasedAt30_s007b8700* mpReleased;           // +0x30
+    ~ThumbObject_s007b8700();
+};
 // @ 0x007b8700
-void partial_007b8700(void)
-{}
+ThumbObject_s007b8700::~ThumbObject_s007b8700()
+{
+    if (mpReleased != 0)
+        mpReleased->Release();
+}
 
+struct ThumbPrimary_s007b8780 { virtual void v0(); __forceinline ~ThumbPrimary_s007b8780() {} };
+struct ThumbSecondary_s007b8780 { virtual void v1(); char pad[4]; __forceinline ~ThumbSecondary_s007b8780() {} };
+struct ThumbObject_s007b8780 : public ThumbPrimary_s007b8780, public ThumbSecondary_s007b8780 {
+    virtual void v0();
+    virtual void v1();
+    ReleaseRefVector mItems;                       // +0x0c
+    ~ThumbObject_s007b8780();
+};
 // @ 0x007b8780
-void partial_007b8780(void)
-{}
+ThumbObject_s007b8780::~ThumbObject_s007b8780()
+{
+    ((RefVec*)((char*)this + 0x20))->~RefVec();
+}
 
 // @ 0x007b87f0
 void __stdcall ComputeBoundingSphere(void* obj, float* outCenter, float* outRadius)
