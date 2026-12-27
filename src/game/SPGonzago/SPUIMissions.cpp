@@ -514,7 +514,7 @@ struct cUIMissionCard {
     void Update();          // 0x00e17d70
     void Setup(void *mission, char a, char b); // 0x00e17f40
     __forceinline void UpdateFromMission(void *m); // 0x00e16090
-    void SetMissionSub(void *m);     // 0x00e17570
+    __forceinline void SetMissionSub(void *m);     // 0x00e17570
     __forceinline void InitForCreature(int a, int state); // 0x00e133b0
     __forceinline void ResizeToContent(int a, int state); // 0x00e13b50
 };
@@ -2148,6 +2148,7 @@ struct string16 {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             delete[] mpBegin;
     }
+    string16& operator=(const char16* text);                        // 0x005c3d90
 };
 struct ResourceKey {
     uint32_t a, b, c;
@@ -2177,7 +2178,7 @@ virtual void  v4c();
 virtual void v50();
 virtual void v54();
 virtual void v58();
-virtual void  v5c();
+    virtual void  SetFillColor(uint32_t color);                     // 0x5c
 virtual void v60();
 virtual void v64();
     virtual void  SetSize(float w, float h);                        // 0x68
@@ -2356,6 +2357,7 @@ public:
     void FUN_00e145b0(IMission* m);    // 0x00e145b0
     void FUN_00e14690(IMission* m);    // 0x00e14690
     void UpdateMissionFieldsCreature(IMission* m);
+    void InitForSpace(SP::cSPMission* mission);   // 0x00e17570
 };
 class IWindow_s00e1_6800 {
 public:
@@ -2708,7 +2710,6 @@ public:
     void FUN_00e14900();                             // 0x00e14900
     void HideButtons();                              // 0x00e149e0
     void FUN_00e133b0(int a, int b);                 // 0x00e133b0 (ret 8)
-    void FUN_00e17570(void* mission);                // 0x00e17570
     void FUN_00e145b0(void* mission);                // 0x00e145b0
     void FUN_00e14690(void* mission);                // 0x00e14690
     void FUN_00e14c10(int on);                       // 0x00e14c10
@@ -5268,10 +5269,151 @@ void PaintSystem::FUN_00e17470(int id)
     }
 }
 
+namespace EA { namespace Locale { int SetTimeString(int hour, int minute, int second, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride); } }   // 0x00881730
+struct CSpuiLayout;
+struct LayoutStreamRefOps { CSpuiLayout* p; LayoutStreamRefOps& assign(CSpuiLayout* q); };   // 0x00572620
+struct CommunityEditor_s00d0_9660 { char pad[0x40]; int field; bool IsActive(); };           // 0x00d09660
+namespace Ns00ae8390 { struct Host { int FUN_00ae9390(); }; }                                // 0x00ae9390
+// SP::cSPMission's virtual functions at their retail slots (the development build has a few less).
+struct ISpaceMission {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38();
+    virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60();
+    virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74();
+    virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88();
+    virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+    virtual void sa0(); virtual void sa4(); virtual void sa8();
+    virtual uint32_t GetTimeRemaining();                            // 0xac
+    virtual void sb0(); virtual void sb4();
+    virtual void GetUIShortDescription(string16* out);              // 0xb8
+    virtual void GetUIMediumDescription(string16* out);             // 0xbc
+    virtual void sc0(); virtual void sc4();
+    virtual void GetStatusText(string16* out);                      // 0xc8
+    virtual void scc(); virtual void sd0(); virtual void sd4(); virtual void sd8(); virtual void sdc();
+    virtual void se0(); virtual void se4(); virtual void se8(); virtual void sec(); virtual void sf0();
+    virtual void sf4(); virtual void sf8();
+    virtual bool IsFulfilled();                                     // 0xfc
+    virtual void s100(); virtual void s104();
+    virtual bool IsInTimerContext();                                // 0x108
+    virtual void s10c(); virtual void s110(); virtual void s114(); virtual void s118(); virtual void s11c();
+    virtual void s120(); virtual void s124(); virtual void s128(); virtual void s12c(); virtual void s130();
+    virtual void s134(); virtual void s138(); virtual void s13c(); virtual void s140(); virtual void s144();
+    virtual void s148(); virtual void s14c(); virtual void s150(); virtual void s154(); virtual void s158();
+    virtual void s15c(); virtual void s160(); virtual void s164(); virtual void s168(); virtual void s16c();
+    virtual void s170(); virtual void s174();
+    virtual uint32_t GetProgressWindowID();                         // 0x178
+    virtual bool GetProgressLayoutKey(ResourceKey* out);            // 0x17c
+};
+struct SpaceGame_s00e17570 {
+    char pad00[0x20];
+    CommunityEditor_s00d0_9660* mpCommunityEditor;                  // +0x20
+};
+static __forceinline CommunityEditor_s00d0_9660*& CommunityEditor_s00e17570() { return ((SpaceGame_s00e17570*)SpaceGameGet())->mpCommunityEditor; }
+
+// Fills the card in for a mission of the space stage.
 // @ 0x00e17570
-void cMissionPanel::FUN_00e17570(void* mission)
+void cMissionTracker::InitForSpace(SP::cSPMission* mission)
 {
+    ISpaceMission* const m = (ISpaceMission*)mission;
+    string16 text;
+    m->GetUIShortDescription(&text);
+    IWindow_s00e1_5c00* wTitle = mpRoot->FindWindowByID(0x5235140, true);
+    if (wTitle) {
+        wTitle->SetCaption(text.mpBegin);
+        if (mission->mFlags & 1)
+            wTitle->SetFillColor(0xffae2233);
+    }
+    m->GetUIMediumDescription(&text);
+    IWindow_s00e1_5c00* wDescription = mpRoot->FindWindowByID(0x74cb0c14, true);
+    if (wDescription) {
+        wDescription->SetCaption(text.mpBegin);
+        if (mission->mFlags & 1)
+            wDescription->SetFillColor(0xffae2233);
+    }
+
+    IWindow_s00e1_5c00* wIcon = mpRoot->FindWindowByID(0x740ea83e, true);
+    IWindow_s00e1_5c00* wTrack = mpRoot->FindWindowByID(0x55d3e68, true);
+    IWindow_s00e1_5c00* wStatus = mpRoot->FindWindowByID(0x52350c8, true);
+    if (wIcon && wTrack && wStatus) {
+        wIcon->SetFlag(1, true);
+        wIcon->SetCaption(kEmptyString16);
+        Rect_s00e1_5c00 iconArea = wIcon->GetRealArea();
+        iconArea.x1 = iconArea.x2;
+        wIcon->SetLayoutArea(iconArea);
+        Rect_s00e1_5c00 trackArea = wTrack->GetRealArea();
+        const float width = trackArea.x2 - trackArea.x1;
+        trackArea.x2 = iconArea.x1;
+        trackArea.x1 = iconArea.x1 - width;
+        wTrack->SetLayoutArea(trackArea);
+        const uint32_t color = ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(mission);
+        wTrack->SetFlag(1, true);
+        wTrack->SetFlag(2, true);
+        wTrack->SetFillColor(color);
+        const Rect_s00e1_5c00& statusArea = wStatus->GetRealArea();
+        wStatus->SetSize(trackArea.x1 - statusArea.x1, statusArea.y2 - statusArea.y1);
+
+        string16 status;
+        if (m->IsInTimerContext() && mission->IsActive() && !m->IsFulfilled()) {
+            const uint32_t seconds = m->GetTimeRemaining() / 1000;
+            wchar_t time[64];
+            uint32_t secondsPerMinute = 60;
+            EA::Locale::SetTimeString(0, seconds / secondsPerMinute, seconds % secondsPerMinute, time, 64, L"%-A");
+            status = time;
+        } else {
+            m->GetStatusText(&status);
+        }
+        wStatus->SetCaption(status.mpBegin);
+    }
+
+    IWindow_s00e1_5c00* wCard = mpRoot->FindWindowByID(0x5397388, true);
+    if (wCard)
+        wCard->SetFillColor(((CardLayout*)this)->GetCardColor());
+    IWindow_s00e1_5c00* wButton = mpRoot->FindWindowByID(0x54bf5692, true);
+    if (wButton)
+        wButton->SetOwner(this);
+    mpRoot->FindWindowByID(0x5397388, true)->SetOwner(this);
+
+    const uint32_t progressWinID = m->GetProgressWindowID();
+    if (progressWinID) {
+        IWindow_s00e1_5c00* wProgress = (IWindow_s00e1_5c00*)((cSPUILayout*)mpPanelLayout)->FindWindowByID(progressWinID, true);
+        if (wProgress) {
+            ResourceKey key = {0, 0, 0};
+            if (m->GetProgressLayoutKey(&key)) {
+                LayoutPtr* slot = &mpLayout;
+                if (slot->p) {
+                    ((cSPUILayout*)slot->p)->Shutdown(1);
+                    if (slot->p) {
+                        cSPUILayout_s00e1_5c00* old = slot->p;
+                        slot->p = 0;
+                        old->Release();
+                    }
+                }
+                ((LayoutStreamRefOps*)slot)->assign((CSpuiLayout*)new(kAllocNameUI, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
+                ((cSPUILayout*)slot->p)->Init(*(const EA::ResourceMan::Key*)&key, 1, 0x5b598fa);
+                ((cSPUILayout*)slot->p)->SetParentWin((EA::UTFWin::IWindow*)wProgress, 1, 0x5b598fa);
+                wProgress->v94();
+                wProgress->SetFlag(1, true);
+                UpdateProgessIcons(slot->p, (IMission*)mission);
+            }
+        }
+    } else if (mpLayout.p) {
+        ((cSPUILayout*)mpLayout.p)->Shutdown(1);
+        if (mpLayout.p) {
+            cSPUILayout_s00e1_5c00* old = mpLayout.p;
+            mpLayout.p = 0;
+            old->Release();
+        }
+    }
+
+    ((CardLayout*)this)->UpdateButtonStateA((IWindow_s00e1_3b50*)mission);
+    ((CardLayout*)this)->UpdateButtonStateB((ISelectable*)mission);
+    const bool bEditing = CommunityEditor_s00e17570() && CommunityEditor_s00e17570()->IsActive();
+    const char bBusy = (char)((Ns00ae8390::Host*)SP::GetCommManager())->FUN_00ae9390();
+    ((SP::cUIMissionCardPanel*)SP::Timeline())->SetCardsVisibility(!bEditing && !bBusy);
 }
+__forceinline void cUIMissionCard::SetMissionSub(void *m) { ((cMissionTracker*)this)->InitForSpace((SP::cSPMission*)m); }
 
 void MakeHeap_e17b30(SortRef* first, SortRef* last, SortCmp_e13160 compare);   // 0x00e174d0 eastl::make_heap
 void AdjustHeap_e17b30(SortRef* first, int topPosition, int heapSize, int position, SortRef value, SortCmp_e13160 compare); // 0x00e15f20 eastl::adjust_heap
