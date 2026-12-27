@@ -889,6 +889,14 @@ struct GridVec_s0065_25d0 {
     GridVec_s0065_25d0& operator=(const GridVec_s0065_25d0& x);                                        // 0x00652ba0
     void DoInsertValues(GridEntry_s0065_25d0* position, unsigned n, const GridEntry_s0065_25d0& value); // 0x00652c90
     GridEntry_s0065_25d0* erase(GridEntry_s0065_25d0* position);                                       // 0x006534c0
+    __forceinline GridEntry_s0065_25d0* EraseInline(GridEntry_s0065_25d0* position)      // the body of erase
+    {
+        if ((position + 1) < mpEnd)
+            CopyRange(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~GridEntry_s0065_25d0();
+        return position;
+    }
     void swap(GridVec_s0065_25d0& other);                                                    // 0x00653510
 };
 struct cString {
@@ -920,6 +928,12 @@ extern "C" int GetTutorialToolPrice(void* tool, unsigned id, int def);   // 0x00
 struct Key {                           // EA::ResourceMan::Key (instance, type, group)
     int a, b, c;
 };
+static inline bool KeyLess(const Key& x, const Key& y)   // EA::ResourceMan::Key's operator<
+{
+    if (x.a != y.a) return (unsigned)x.a < (unsigned)y.a;
+    if (x.c != y.c) return (unsigned)x.c < (unsigned)y.c;
+    return (unsigned)x.b < (unsigned)y.b;
+}
 struct Rect_s0065_53b0 { float l, t, r, b; };
 template <typename T>
 struct AutoRefCount_s0065_53b0 {
@@ -927,8 +941,18 @@ struct AutoRefCount_s0065_53b0 {
     AutoRefCount_s0065_53b0() : mpObject(0) {}
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
+    AutoRefCount_s0065_53b0(T* p) : mpObject(p) { if (p) p->AddRef(); }
     AutoRefCount_s0065_53b0(const AutoRefCount_s0065_53b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount_s0065_53b0() { if (mpObject) mpObject->Release(); }
+    void Set(T* p)
+    {
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+    }
     void Reset()
     {
         T* old = mpObject;
@@ -985,7 +1009,7 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
     virtual void Attach(void* win, AssetData* data, int a, int b);   // 0x1c
-    virtual void v20();
+    virtual void Detach();                     // 0x20
     virtual void OnUpdate(int arg, bool flag); // 0x24
 virtual void v28();
 virtual void v2c();
@@ -1076,6 +1100,8 @@ struct GridEntry_s0065_53b0 {
     bool                    mEnabled;  // +0x1c
     bool                    mHasData;  // +0x1d
     GridEntry_s0065_53b0(const Key* key, AssetData* data, AssetView_s0065_53b0* view, bool a, bool b);   // 0x0064e6e0
+    __forceinline GridEntry_s0065_53b0(const Key& key, AssetData* data, AssetView_s0065_53b0* view)
+        : mKey(key), mData(data), mView(view), mEnabled(false), mHasData(false) {}
     GridEntry_s0065_53b0(const GridEntry_s0065_53b0& x);                                                  // 0x0064f3b0
 };
 struct GridVec_s0065_53b0 {
@@ -1087,6 +1113,7 @@ struct GridVec_s0065_53b0 {
     void reserve(int n);                                                 // 0x00652b00
     void DoInsertValue(GridEntry_s0065_53b0* pos, const GridEntry_s0065_53b0& v);              // 0x006535b0
     void FUN_654490(int x);                                              // 0x00654490
+    GridEntry_s0065_53b0* insert(GridEntry_s0065_53b0* pos, const GridEntry_s0065_53b0& v);   // 0x00653de0
     void push_back(const GridEntry_s0065_53b0& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1119,6 +1146,7 @@ struct KeyMapIterator {
 };
 static inline bool operator==(const KeyMapIterator& a, const KeyMapIterator& b) { return a.mpNode == b.mpNode; }
 struct KeyMap {                                // eastl::map<Key, AssetData*> embedded at +0x48 of the feed item
+    KeyMapIterator begin() { return KeyMapIterator(*(void**)((char*)this + 8)); }
     KeyMapIterator end() { return KeyMapIterator((char*)this + 4); }
     const KeyMapIterator& find(const Key& key, KeyMapIterator& result)
     {
@@ -1131,7 +1159,9 @@ struct KeyMap {                                // eastl::map<Key, AssetData*> em
     }
 };
 struct FeedListItem {                          // SP::cSPUIFeedListItem (what the grid shows)
-    char   pad0[0x48];
+    virtual int AddRef();                      // 0x00
+    virtual int Release();                     // 0x04
+    char   pad4[0x48 - 4];
     KeyMap mMap;                               // +0x48
     char   pad4c[0x5c - 0x4c];
     int    mTotal;                             // +0x5c
@@ -1165,6 +1195,13 @@ struct AssetBrowser_s0065_53b0 {
 };
 struct GlobalStats { char pad[0x28]; int mFilteredOut; };
 extern GlobalStats* g_pStats;                                            // 0x015ee298
+struct AssetMapNode {                          // a node of the feed item's asset map
+    char       pad0[0x10];
+    Key        mKey;                           // +0x10
+    AssetData* mpData;                         // +0x1c
+};
+struct AssetEntryCompare { AssetEntryCompare() {} };                   // compares two grid entries by value (0x0064ff90)
+void SortGridEntries(GridEntry_s0065_53b0* first, GridEntry_s0065_53b0* last, AssetEntryCompare compare);   // 0x006545d0
 struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     bool mIsVisible;                              // +0x14
     char pad18[0x2c - 0x18];
@@ -1187,7 +1224,7 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     Stopwatch_s0065_53b0 mTimerA;                          // +0x150
     Stopwatch_s0065_53b0 mTimerB;                          // +0x168
     float       m180, m184;                       // +0x180
-    char pad188[0x18c - 0x188];
+    float       mMaxScroll;                       // +0x188
     AutoRefCount_s0065_53b0<ScrollFrame_s0065_53b0> mpScrollFrame;      // +0x18c
     char pad190[0x194 - 0x190];
     int         m194;                             // +0x194
@@ -1414,6 +1451,10 @@ struct AssetBrowserObj {
 };
 // ---- items of slice s0064eb60 end
 
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
+
 // ---- items of slice s006535b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   FUN_00646030(void*, void*, void*, char);  // 0x00646030
 extern "C" char  SetAssetData(void*, int);             // 0x004bbe20
@@ -1461,10 +1502,10 @@ struct GridEntry_s0065_35b0 {
     bool  m1c;
     bool  m1d;
     GridEntry_s0065_35b0() {}
-    GridEntry_s0065_35b0& operator=(const GridEntry_s0065_35b0&);   // 0x0064f450
+    __declspec(noalias) GridEntry_s0065_35b0& operator=(const GridEntry_s0065_35b0&);   // 0x0064f450
 };
 struct CompareA {                 // 0x0064ff90: by value
-    bool operator()(GridEntry_s0065_35b0 a, GridEntry_s0065_35b0 b) const;
+    __declspec(noalias) bool operator()(GridEntry_s0065_35b0 a, GridEntry_s0065_35b0 b) const;
 };
 struct TypeGridEntrySort_s0065_35b0 {        // 0x0066a830: by reference
     bool operator()(const GridEntry_s0065_35b0& a, const GridEntry_s0065_35b0& b) const;
@@ -3967,12 +4008,12 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
 
 // @ 0x006511b0
 namespace eastl {
-template <typename It, typename Compare> void insertion_sort(It first, It last, Compare compare)
+template <typename It, typename Compare> __declspec(noinline) void insertion_sort(It first, It last, Compare compare)
 {
     if (first != last) {
         It iCurrent, iNext, iSorted = first;
         for (++iSorted; iSorted != last; ++iSorted) {
-            const GridEntry_s0065_0630 temp(*iSorted);
+            const GridEntry_s0065_35b0 temp(*iSorted);
             iNext = iCurrent = iSorted;
             for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
                 *iNext = *iCurrent;
@@ -3981,24 +4022,22 @@ template <typename It, typename Compare> void insertion_sort(It first, It last, 
     }
 }
 }  // namespace eastl
+template void eastl::insertion_sort<GridEntry_s0065_35b0*, CompareA>(GridEntry_s0065_35b0*, GridEntry_s0065_35b0*, CompareA);
 
 // @ 0x00651390
 namespace eastl {
-template <typename It, typename Compare> void insertion_sort_unguarded(It first, It last, Compare compare)
+template <typename It, typename Compare> __declspec(noinline) void insertion_sort_simple(It first, It last, Compare compare)
 {
-    for (It i = first; i != last; ++i) {
-        const GridEntry_s0065_0630 temp(*i);
-        It iNext = i;
-        It iCurrent = i - 1;
-        while (compare(temp, *iCurrent)) {
-            *iNext = *iCurrent;
-            --iNext;
-            --iCurrent;
-        }
-        *iNext = temp;
+    for (It current = first; current != last; ++current) {
+        It end(current), prev(current);
+        const GridEntry_s0065_35b0 value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 }  // namespace eastl
+template void eastl::insertion_sort_simple<GridEntry_s0065_35b0*, CompareA>(GridEntry_s0065_35b0*, GridEntry_s0065_35b0*, CompareA);
 
 // @ 0x006515a0
 namespace eastl {
@@ -5479,108 +5518,84 @@ __declspec(noinline) void cSPUIAssetGrid_s0065_4730::ScrollTo(void* item)
 }
 
 // @ 0x00654f50
+// Shows the assets of a feed item: while the feed loads, or before the refresh delay is over, only remembers it.
+// Otherwise merges the item's sorted asset map into the sorted grid entries.
 __declspec(noinline) void AssetGrid::OnSelectCommit(void* item, void* filter)
 {
-    void* self = this;
-    char* s = (char*)self;
+    cSPUIAssetGrid_s0065_53b0* const grid = (cSPUIAssetGrid_s0065_53b0*)this;
+    FeedListItem* const feed = (FeedListItem*)item;
 
-    if (s[0x1e4]) {
-        s[0x1e5] = 0;
-        void* old = *(void**)(s + 0x1c0);
-        if (item != old) {
-            if (item)
-                (*(void(__thiscall**)(void*))((char*)*(void**)item))(item);
-            *(void**)(s + 0x1c0) = item;
-            if (old)
-                (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-        }
+    if (grid->mLoadingFeed) {
+        grid->m1e5 = false;
+        grid->mpFeed.Set(feed);
+        return;
+    }
+    int delay = 2000;
+    if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
+        void* tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+        delay = GetTutorialToolPrice(tool, 0x1df98401, delay);
+    }
+    if (grid->mTimerB.GetElapsedTime() <= (unsigned long long)delay) {
+        grid->m1e5 = true;
+        grid->mpFeed.Set(feed);
         return;
     }
 
-    long long price = 2000;
-    void* ab = ((void*)SP::AssetBrowser());
-    if (ab && ((int*)((void*)SP::AssetBrowser()))[6] != 0) {
-        void* ab2 = ((void*)SP::AssetBrowser());
-        price = (long long)(int)(uintptr_t)GetTutorialToolPrice((void*)((int*)ab2)[6], 0x1df98401, 2000);
+    grid->m1e5 = false;
+    grid->mpFeed.Reset();
+    feed->FUN_644040(0);
+    if (!feed->FUN_642910()) {
+        grid->m1e5 = true;
+        (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)grid->mpFeed = (EA::UTFWinControls::IWinText*)feed;
     }
-    unsigned long long elapsed = (unsigned long long)((StopwatchHelper*)(s + 0x168))->GetElapsedTime();
-    if ((unsigned long long)price >= elapsed) {
-        // stopwatch has NOT out-run the price: arm the pending swap and leave.
-        s[0x1e5] = 1;
-        void* old = *(void**)(s + 0x1c0);
-        if (item != old) {
-            if (item)
-                (*(void(__thiscall**)(void*))((char*)*(void**)item))(item);
-            *(void**)(s + 0x1c0) = item;
-            if (old)
-                (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-        }
-        return;
-    }
+    if (filter == grid->mpViewState && feed) {
+        ((R7a0*)grid)->Reset();
+        SortGridEntries(grid->mGridEntries.mpBegin, grid->mGridEntries.mpEnd, AssetEntryCompare());
 
-    // Commit body.
-    s[0x1e5] = 0;
-    ((R7a0*)self)->Reset();
-    ((GridHelper*)item)->Reset0x644040(0);
-    if (!((GridHelper*)item)->IsEmpty()) {
-        s[0x1e5] = 1;
-        *(void**)(s + 0x1c0) = item;   // AutoRefCount<IWinText>::operator=
-    }
-    if (filter == *(void**)(s + 0x19c) && item) {
-        ((R7a0*)self)->Reset();
-        ((GridHelper*)self)->MergeEntries(*(void**)(s + 0xe8), *(void**)(s + 0xec), item);
-        // Merge the item's sorted list (rbtree anchored at item+0x4c) into the grid's
-        // entry vector at +0xe8. Each entry is 0x20 bytes; ordering compares the
-        // 64-bit pair {[+0x10],[+0x14]} (then a third key at the tail).
-        char* itemEnd = (char*)item + 0x4c;
-        void* node = *(void**)((char*)item + 0x50);   // first node
-        char* out = *(char**)(s + 0xe8);
-        while (node != itemEnd) {
-            void* cur = node;
-            if (out == *(char**)(s + 0xec)) {
-                // append: build a temporary entry then insert at end
-                EntryVec* vec = (EntryVec*)(s + 0xe8);
-                vec->InsertAt(out, cur, &out);
-                node = (void*)RBTreeIncrement((RBNode*)node);
+        KeyMapIterator it = feed->mMap.begin();
+        GridEntry_s0065_53b0* entry = grid->mGridEntries.mpBegin;
+        while (!(it == feed->mMap.end())) {
+            const bool atEnd = entry == grid->mGridEntries.mpEnd;
+            if (!atEnd && (!entry->mData || entry->mEnabled || entry->mHasData)) {
+                ++entry;
                 continue;
             }
-            // compare {cur[0x10],cur[0x14],cur[0x18]} against the queued out entry
-            unsigned k0 = *(unsigned*)((char*)cur + 0x10);
-            unsigned k1 = *(unsigned*)((char*)cur + 0x14);
-            unsigned k2 = *(unsigned*)((char*)cur + 0x18);
-            unsigned c0 = *(unsigned*)(out + 0);
-            unsigned c1 = *(unsigned*)(out + 4);
-            unsigned c2 = *(unsigned*)(out + 8);
-            bool curLess = (k0 < c0) || (k0 == c0 && (k2 < c2 || (k2 == c2 && k1 < c1)));
-            if (!curLess) {
-                bool curMore = (k0 > c0) || (k0 == c0 && (k2 > c2 || (k2 == c2 && k1 > c1)));
-                if (curMore) {
-                    out += 0x20;
-                    node = (void*)RBTreeIncrement((RBNode*)node);
+            const Key entryKey = atEnd ? Key() : entry->mKey;
+            const Key key = ((AssetMapNode*)it.mpNode)->mKey;
+            if (atEnd || KeyLess(key, entryKey)) {
+                AssetData* const data = ((AssetMapNode*)it.mpNode)->mpData;
+                AutoRefCount_s0065_53b0<AssetView_s0065_53b0> view(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->GetViewFor(data));
+                if (data->IsReady()) {
+                    GridEntry_s0065_53b0 added(key, data, view);
+                    view->Attach(grid->mWinFeedHeader, data, 0, 1);
+                    entry = grid->mGridEntries.insert(entry, added);
+                    ++entry;
+                } else {
+                    ++grid->mNumPending;
                 }
+                grid->m198 = 1;
+                it.mpNode = RBTreeIncrement((RBNode*)it.mpNode);
+            } else if (KeyLess(entryKey, key)) {
+                if (entry->mView)
+                    entry->mView->Detach();
+                entry = (GridEntry_s0065_53b0*)((GridVec_s0065_25d0&)grid->mGridEntries).EraseInline((GridEntry_s0065_25d0*)entry);
+                grid->m198 = 1;
             } else {
-                out += 0x20;
-                node = (void*)RBTreeIncrement((RBNode*)node);
+                ++entry;
+                it.mpNode = RBTreeIncrement((RBNode*)it.mpNode);
             }
         }
-        // Drop trailing grid entries that no longer sort before the item's end.
-        while (out != *(char**)(s + 0xec)) {
-            EntryVec* vec = (EntryVec*)(s + 0xe8);
-            out = (char*)vec->Erase(out);
-            *(int*)(s + 0x198) = 1;
+        while (entry != grid->mGridEntries.mpEnd) {
+            if (entry->mView)
+                entry->mView->Detach();
+            entry = (GridEntry_s0065_53b0*)((GridVec_s0065_25d0&)grid->mGridEntries).erase((GridEntry_s0065_25d0*)entry);
         }
+        grid->mNeedsRefresh = true;
+        grid->mNeedsFocus = false;
+        ((b09::GridView*)grid)->FUN_650470();
+        grid->m180 = SseClamp(grid->m180, 0.0f, grid->mMaxScroll);
+        grid->mTimerB.Restart();
     }
-
-    s[0x1e6] = 1;
-    s[0x1e7] = 0;
-    ((b09::GridView*)self)->FUN_650470();
-    {
-        float v = *(float*)(s + 0x180);
-        if (v < 0.0f) v = 0.0f;
-        if (*(float*)(s + 0x188) < v) v = *(float*)(s + 0x188);
-        *(float*)(s + 0x180) = v;
-    }
-    ((EA::Stopwatch*)(s + 0x168))->Restart();
 }
 
 // @ 0x006553b0

@@ -804,7 +804,7 @@ public:
     bool ConnectToServer(RetailWorkerThreadInfo* wti);
     bool CancelJob(unsigned id);
     bool CancelAllJobs(bool bWait, unsigned timeout);
-    int ParseResponseStatus(RetailWorkerThreadInfo* wti);
+    bool ParseResponseStatus(RetailWorkerThreadInfo* wti);
     bool Shutdown();
     bool WriteRequestHeaders(RetailWorkerThreadInfo* wti);
     bool ReadResponseHeaders(RetailWorkerThreadInfo* wti);
@@ -1034,59 +1034,54 @@ bool HTTPClientImpl::ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf)
 // @ 0x009423d0
 int HTTPClientImpl::ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, int nMax, char trim)
 {
-    if (pBuf == 0 || nMax < 1) {
-        wti->mpCurrentJob->mResult = 3;
-        return -1;
-    }
-    int nReadOK = 0;
-    int i = 0;
-    char* p = pBuf;
-    for (;;) {
-        RetailJob* job = wti->mpCurrentJob;
-        if (job->mTimeoutTimeSeconds > 0) {
-            int now = GetTime64();
-            if (job->mTimeoutTimeSeconds < now) {
-                job->mResult = 6;
-                return -1;
-            }
-            if (nReadOK > 0) {
-                job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
-                nReadOK = 0;
-            }
-        }
-        StreamSocketProxy* sock = wti->mpSocket;
-        bool doRead = (wti->mCurrentProtocol == 2);
-        if (!doRead) {
-            SocketOptionsProxy* opts = sock->GetOptions();
-            if (opts->CanRead(1000))
-                doRead = true;
-        }
-        if (doRead) {
-            nReadOK = sock->Read(p, 1, 0);
-            if (nReadOK < 1) {
-                job->mResult = 7;
-                return nReadOK;
-            }
-            if (mnLoggingEnabled > 0) {
-                LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
-                log->Write(p, 1);
-            }
-            mnBytesReceived += 1;
-            if (*p == '\n') {
-                if (trim != 0) {
-                    if (i > 0 && pBuf[i - 1] == '\r')
-                        --i;
-                    pBuf[i] = '\0';
-                    return i;
+    if (pBuf != 0 && nMax > 0) {
+        int received = 0;
+        int length = 0;
+        char* p = pBuf;
+        do {
+            RetailJob* const job = wti->mpCurrentJob;
+            if (job->mTimeoutTimeSeconds > 0) {
+                const int now = GetTime64();
+                if (now > job->mTimeoutTimeSeconds) {
+                    wti->mpCurrentJob->mResult = 6;
+                    return -1;
                 }
-                return i + 1;
+                if (received > 0) {
+                    job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
+                    received = 0;
+                }
             }
-            ++i;
-            ++p;
-        }
-        if (nMax <= i)
-            return i;
+            if (wti->mCurrentProtocol == 2 || wti->mpSocket->GetOptions()->CanRead(1000)) {
+                received = wti->mpSocket->Read(p, 1, 0);
+                if (received > 0) {
+                    if (mnLoggingEnabled > 0) {
+                        LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
+                        log->Write(p, 1);
+                    }
+                    mnBytesReceived += 1;
+                    if (*p == '\n') {
+                        if (trim) {
+                            if (length > 0 && pBuf[length - 1] == '\r')
+                                pBuf[--length] = 0;
+                            else
+                                pBuf[length] = 0;
+                        } else {
+                            ++length;
+                        }
+                        break;
+                    }
+                    ++length;
+                    ++p;
+                } else {
+                    wti->mpCurrentJob->mResult = 7;
+                    return received;
+                }
+            }
+        } while (length < nMax);
+        return length;
     }
+    wti->mpCurrentJob->mResult = 3;
+    return -1;
 }
 
 // @ 0x00942530
@@ -1185,152 +1180,149 @@ void rwForceEmit_Cookie40_dtor(Cookie40* p)
 }
 #pragma auto_inline(on)
 
+// a body length, read and set by halves
+union ContentLength_s0094_2b40 {
+    __int64 value;
+    struct { unsigned low; unsigned high; } part;
+};
+
 // @ 0x00942690
 __int64 HTTPClientImpl::ReadResponseData(RetailWorkerThreadInfo* wti, unsigned totalLo, unsigned totalHi, char notify)
 {
-    __int64 remain = (static_cast<__int64>(totalHi) << 32) | static_cast<unsigned>(totalLo);
-    __int64 done = 0;
-    unsigned prog = 0;
-    int prevN = 0;
-    for (;;) {
-        if (remain == 0 || wti->mbCancelCurrent || wti->mbShouldQuit)
-            break;
-        RetailJob* job = wti->mpCurrentJob;
-        if (job->mTimeoutTimeSeconds > 0) {
-            int now = GetTime64();
-            if (job->mTimeoutTimeSeconds < now) {
-                job->mResult = 6;
-                done = -1;
+    int received = 0;
+    __int64 downloaded = 0;
+    unsigned __int64 progress = 0;
+    ContentLength_s0094_2b40 total;
+    total.part.low = totalLo;
+    total.part.high = totalHi;
+    __int64 remaining = total.value;
+    if (0 != remaining) {
+        do {
+            if (wti->mbCancelCurrent || wti->mbShouldQuit)
                 break;
-            }
-            if (prevN > 0) {
-                job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
-                prevN = 0;
-            }
-        }
-        bool doRead = (wti->mCurrentProtocol == 2);
-        if (!doRead) {
-            SocketOptionsProxy* opts = wti->mpSocket->GetOptions();
-            if (opts->CanRead(1000)) {
-                doRead = true;
-            } else {
-                if (wti->mpSocket->GetState() != 2) {
-                    job->mResult = 7;
-                    done = -1;
+            RetailJob* const job = wti->mpCurrentJob;
+            if (job->mTimeoutTimeSeconds > 0) {
+                const int now = GetTime64();
+                if (now > job->mTimeoutTimeSeconds) {
+                    wti->mpCurrentJob->mResult = 6;
+                    downloaded = -1;
                     break;
                 }
-                continue;
+                if (received > 0) {
+                    job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
+                    received = 0;
+                }
             }
-        }
-        unsigned size = mnReadBufferSize;
-        if (remain < static_cast<__int64>(size))
-            size = static_cast<unsigned>(remain);
-        unsigned n = static_cast<unsigned>(wti->mpSocket->Read(mpReadBuffer, size, 0));
-        prevN = static_cast<int>(n);
-        if (static_cast<int>(n) < 1) {
-            done = static_cast<__int64>(static_cast<int>(n));
-            if (!(totalLo == 0xffffffffu && totalHi == 0x7fffffff)) {
-                job->mResult = 2;
-                wti->mpCurrentJob->mnDownloadBodySize = static_cast<unsigned __int64>(done);
+            if (wti->mCurrentProtocol == 2 || wti->mpSocket->GetOptions()->CanRead(1000)) {
+                const unsigned size = static_cast<__int64>(mnReadBufferSize) < remaining
+                    ? mnReadBufferSize : static_cast<unsigned>(remaining);
+                received = wti->mpSocket->Read(mpReadBuffer, size, 0);
+                if (received > 0) {
+                    mnBytesReceived += static_cast<unsigned>(received);
+                    const char* const data = mpReadBuffer;
+                    int length = received;
+                    if (length == -1)
+                        length = static_cast<int>(strlen(data));
+                    if (mnLoggingEnabled > 0)
+                        reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject)->Write(data, length);
+                    if (wti->mpCurrentJob->Response()->mpResponseBodyStream->Write(mpReadBuffer, received)) {
+                        downloaded += received;
+                        remaining -= received;
+                        if (notify)
+                            DoJobUpdate(reinterpret_cast<int>(wti->mpCurrentJob), static_cast<unsigned>(downloaded),
+                                        static_cast<unsigned>(static_cast<unsigned __int64>(downloaded) >> 32),
+                                        totalLo, totalHi, reinterpret_cast<unsigned*>(&progress));
+                    } else {
+                        wti->mpCurrentJob->mResult = 0xb;
+                        downloaded = -1;
+                        break;
+                    }
+                } else {
+                    if (totalLo != 0xffffffff || totalHi != 0x7fffffff) {   // a length was given: the body is cut short
+                        wti->mpCurrentJob->mResult = 2;
+                        downloaded = received;
+                    }
+                    break;
+                }
+            } else if (wti->mpSocket->GetState() != 2) {
+                wti->mpCurrentJob->mResult = 7;
+                downloaded = -1;
+                break;
             }
-            break;
-        }
-        mnBytesReceived += n;
-        unsigned logLen = n;
-        if (static_cast<int>(n) == -1)
-            logLen = static_cast<unsigned>(strlen(mpReadBuffer));
-        if (mnLoggingEnabled > 0) {
-            LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpReadLogStream.mpObject);
-            log->Write(mpReadBuffer, logLen);
-        }
-        RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-        LogStreamProxy* outStream = reinterpret_cast<LogStreamProxy*>(resp->mpResponseBodyStream);
-        if (!outStream->Write(mpReadBuffer, n)) {
-            job->mResult = 0xb;
-            done = -1;
-            break;
-        }
-        done += static_cast<__int64>(static_cast<int>(n));
-        remain -= static_cast<__int64>(static_cast<int>(n));
-        if (notify != 0)
-            DoJobUpdate(reinterpret_cast<int>(job), static_cast<unsigned>(done), static_cast<unsigned>(static_cast<unsigned __int64>(done) >> 32),
-                        totalLo, totalHi, &prog);
+        } while (0 != remaining);
     }
-    wti->mpCurrentJob->mnDownloadBodySize = static_cast<unsigned __int64>(done);
-    return done;
+    wti->mpCurrentJob->mnDownloadBodySize = downloaded;
+    return downloaded;
 }
 
 // @ 0x009428b0
 __int64 HTTPClientImpl::ReadChunkedResponseData(RetailWorkerThreadInfo* wti)
 {
     __int64 total = 0;
-    for (;;) {
-        __int64 n = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
-        if (n < 0) {
-            total = n;
+    do {
+        // the chunk's size line: hexadecimal digits, then an extension or the line's end
+        const __int64 length = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
+        if (length < 0) {
+            total = length;
             break;
         }
-        __int64 i;
-        for (i = 0; i < n && isxdigit(mpReadBuffer[i]); ++i) {}
-        if (i <= 0 || i == n) {
+        __int64 i = 0;
+        while (i < length && isxdigit(mpReadBuffer[i]))
+            ++i;
+        if (i <= 0 || i == length) {
             wti->mpCurrentJob->mResult = 0xd;
             total = -1;
             break;
         }
         mpReadBuffer[i] = 0;
-        __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
-        if (n == static_cast<__int64>(static_cast<int>(mnReadBufferSize))) {
-            while (mpReadBuffer[mnReadBufferSize - 1] != '\n') {
-                __int64 r = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
-                if (r < 0) {
-                    total = r;
+        const __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
+        if (length == static_cast<int>(mnReadBufferSize)) {   // the line is longer than the buffer: skip its rest
+            __int64 rest = length;
+            while (rest == static_cast<int>(mnReadBufferSize) && mpReadBuffer[mnReadBufferSize - 1] != '\n') {
+                rest = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
+                if (rest < 0) {
+                    total = rest;
                     break;
                 }
-                if (r != static_cast<__int64>(static_cast<int>(mnReadBufferSize)))
-                    break;
             }
         }
-        __int64 got = ReadResponseData(wti, static_cast<unsigned>(chunk), static_cast<unsigned>(chunk >> 32), 0);
-        if (got < chunk) {
-            total = got;
+
+        const __int64 received = ReadResponseData(wti, static_cast<unsigned>(chunk),
+                                                  static_cast<unsigned>(static_cast<unsigned __int64>(chunk) >> 32), 0);
+        if (received < chunk) {
+            total = received;
             break;
         }
-        total += got;
-        if (chunk == 0) {
-            for (;;) {
-                __int64 r = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
-                if (r < 0) {
-                    total = r;
+        total += received;
+        if (0 == chunk) {   // the last chunk: read the trailing header lines
+            __int64 trailer;
+            bool isFull;
+            do {
+                trailer = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
+                if (trailer < 0) {
+                    total = trailer;
                     break;
                 }
-                bool full = (r == static_cast<__int64>(static_cast<int>(mnReadBufferSize)));
-                if (r == 0 || full)
-                    break;
+                isFull = trailer == static_cast<int>(mnReadBufferSize);
+            } while (trailer != 0 && !isFull);
+            break;
+        }
+
+        // the line end after the chunk's data
+        const __int64 lineEnd = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
+        if (lineEnd < 1 || lineEnd > 2) {
+            if (lineEnd < 0) {
+                total = lineEnd;
+            } else {
+                wti->mpCurrentJob->mResult = 0xd;
+                total = -1;
             }
             break;
         }
-        __int64 t = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
-        if (t < 0) {
-            total = t;
-            break;
-        }
-        if (t < 1 || t > 2) {
-            wti->mpCurrentJob->mResult = 0xd;
-            total = -1;
-            break;
-        }
-        if (wti->mbCancelCurrent || wti->mbShouldQuit)
-            break;
-    }
-    wti->mpCurrentJob->mnDownloadBodySize = static_cast<unsigned __int64>(total);
+    } while (!wti->mbCancelCurrent && !wti->mbShouldQuit);
+    wti->mpCurrentJob->mnDownloadBodySize = total;
     return total;
 }
-
-// a body length, read and set by halves
-union ContentLength_s0094_2b40 {
-    __int64 value;
-    struct { unsigned low; unsigned high; } part;
-};
 
 // @ 0x00942b40
 bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
@@ -1868,56 +1860,51 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
 }
 
 // @ 0x00943bd0
-int HTTPClientImpl::ParseResponseStatus(RetailWorkerThreadInfo* wti)
+bool HTTPClientImpl::ParseResponseStatus(RetailWorkerThreadInfo* wti)
 {
-    RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-    resp->mnStatusCode = 0;
-
-    int n = ReadResponseLine(wti, mpReadBuffer, static_cast<int>(mnReadBufferSize), 1);
-    if (n < 0xe) {
-        if (n >= 0)
-            job->mResult = 0xd;
-        return 0;
+    RetailHTTPResponse* const response = wti->mpCurrentJob->Response();
+    response->mnStatusCode = 0;
+    const int length = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
+    if (length < 14) {
+        if (length >= 0)
+            wti->mpCurrentJob->mResult = 13;
+        return false;
     }
     if (strncmp(mpReadBuffer, "HTTP/", 5) != 0 || mpReadBuffer[6] != '.') {
-        job->mResult = 0xd;
-        return 0;
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    int major = mpReadBuffer[5] - '0';
-    resp->mnMajorVersion = major;
-    int minor = mpReadBuffer[7] - '0';
-    resp->mnMinorVersion = minor;
-    if (major > 9 || minor > 9) {
-        job->mResult = 0xd;
-        return 0;
+    response->mnMajorVersion = mpReadBuffer[5] - '0';
+    response->mnMinorVersion = mpReadBuffer[7] - '0';
+    if (static_cast<unsigned>(response->mnMajorVersion) > 9 || static_cast<unsigned>(response->mnMinorVersion) > 9) {
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    if (mpReadBuffer[8] != ' ' || mpReadBuffer[0xc] != ' ') {
-        job->mResult = 0xd;
-        return 0;
+    if (mpReadBuffer[8] != ' ' || mpReadBuffer[12] != ' ') {
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    mpReadBuffer[0xc] = 0;
-    long code = atol(mpReadBuffer + 9);
-    resp->mnStatusCode = code;
-    if (code < 100 || code > 599) {
-        resp->mnStatusCode = 0;
-        job->mResult = 0xd;
-        return 0;
+    mpReadBuffer[12] = 0;
+    response->mnStatusCode = atol(mpReadBuffer + 9);
+    if (response->mnStatusCode < 100 || response->mnStatusCode > 599) {
+        response->mnStatusCode = 0;
+        wti->mpCurrentJob->mResult = 13;
+        return false;
     }
-    if (mnReadBufferSize > static_cast<unsigned>(n))
-        mpReadBuffer[n] = 0;
-    else
+    if (mnReadBufferSize <= static_cast<unsigned>(length))
         mpReadBuffer[mnReadBufferSize - 1] = 0;
-    reinterpret_cast<eastl::FixedString<0x40>&>(resp->msStatusMessage).assign(mpReadBuffer + 0xd);
-    if (mnReadBufferSize == static_cast<unsigned>(n)) {
-        int r;
+    else
+        mpReadBuffer[length] = 0;
+    reinterpret_cast<eastl::FixedString<0x40>&>(response->msStatusMessage).assign(mpReadBuffer + 13);
+    if (mnReadBufferSize == static_cast<unsigned>(length)) {
+        int n;
         do {
-            r = ReadResponseLine(wti, mpReadBuffer, static_cast<int>(mnReadBufferSize), 1);
-            if (r < 0)
-                return 0;
-        } while (mnReadBufferSize == static_cast<unsigned>(r));
+            n = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 1);
+            if (n < 0)
+                return false;
+        } while (mnReadBufferSize == static_cast<unsigned>(n));
     }
-    return 1;
+    return true;
 }
 
 static inline CellData** FindCell_00943d70(CellData** first, CellData** last, CellData* val)

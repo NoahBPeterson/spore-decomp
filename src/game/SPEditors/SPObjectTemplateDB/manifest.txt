@@ -84,8 +84,8 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoCreateNode@?$rbtree_s00569690@IU?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@e@s69_@@U?$less@I@23@U?$use_first_s00569690@U?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@e@s69_@@@23@@e@s69_@@QAEPAU?$rbtree_node_s00569690@U?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@e@s69_@@@23@ABU?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@23@@Z  00569ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoPushFront@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAEXABUPod8@3@@Z  00569d20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoPushBack@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAEXABUPod8@3@@Z  00569dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0DequeIterator2Pair_s00569e60@@QAE@ABU0@H@Z  00569e60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ??HDequeIter_00569eb0@@QBE?AU0@H@Z  00569eb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAE@ABU012@UIncrement@012@@Z  00569e60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??H?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QBE?AU012@H@Z  00569eb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?copy@?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAE?AU123@ABU123@0Ufalse_type@23@@Z  00569ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?copy_backward@?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAEXABU123@0Ufalse_type@23@@Z  00569f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoInit@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAEXI@Z  00569f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -147,3 +147,5 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadPaintIds@@YAXAAUPaintIds_s0055dce0@@@Z  0055dce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsValid@IdFilter_s0055eb70@@QAE_NABUResourceKey@@@Z  0055eb70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055ec10@PaintStub@@QAEPAXI@Z  0055ec10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?insert@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAE?AU?$DequeIterator_s00569690@UPod8@s69_@@@23@U423@ABUPod8@3@@Z  00568ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SaveDatabase@DBMethods@SP@@QAE_NXZ  00560470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
