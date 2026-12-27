@@ -177,3 +177,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?setExtentV@TerraformState_s00f32240@@QAEXI@Z  00f31cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?setScaleB@TerraformState_s00f32240@@QAEXH@Z  00f31d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?setScaleA@TerraformState_s00f32240@@QAEXH@Z  00f31d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ??1cX@s00f3de30@@UAE@XZ  00f3df50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -608,7 +608,8 @@ struct ObjView { uint8_t pad00[0x34]; Spatial mSpatial_34; };
 class CircleSlot {                         // cActionCircle::tSlot (sizeof 0x18)
  public:
     uint8_t mOccupied;                    // +0x00
-    uint8_t mPad01[0x17];                 // +0x01 .. 0x18
+    uint8_t mPad01[0xb];
+    Vector3 mPosition;                    // +0x0c
     __forceinline void Clear() { ((SP::cActionCircle_s00af_9aa0::tSlot*)this)->Clear(); }                         // 0x00afa0a0
     __forceinline void Reserve(void* gameData) { SlotReserve(this, gameData); }         // 0x00afa030
 };
@@ -743,6 +744,8 @@ class Object {                             // ref-counted object
  public:
     PV(0)
     virtual void Release();                            // +0x04 (slot 1)
+    uint8_t pad04[0x34 - 4];
+    CircleLocomotion mSpatial;                         // +0x34
 };
 }
 namespace SP {
@@ -3520,71 +3523,73 @@ float ArtifactHeld_Decide(Citizen* c)
 }
 }}  // namespace SP::CitizenTree
 
+struct City_s00bd_7f50 { ActionCircle_s00d9_3fd0* GetActions(); };  // 0x00bd7f50
+
 // @ 0x00d94710
 namespace SP { namespace CitizenTree {
 bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactState* st, int a7, int a8)
 {
-    CircleOwner* owner = c->mpOwner_0fb8;
-    if (st->mpArtifact_0 != (Object*)owner->mpArtifact_0a54)
+    if (st->mpArtifact_0 != c->mpOwner_0fb8->mpArtifact_0a54)
         return false;
 
-    if (st->mPhase_4 == 1)
+    switch (st->mPhase_4) {
+    case 1:
     {
         if (c->mLoco.IsNearGoal())
         {
-            CircleSlot* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
+            CircleSlot* slot = ((::City_s00bd_7f50*)((cSPCreatureCitizen*)c)->GetCity())->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
             if (slot)
             {
-                Object* art = st->mpArtifact_0;
-                (*(void(**)(void*, const Vector3*))(*(uint32_t*)((char*)art + 0x34) + 0x38))((char*)art + 0x34, &st->mRoute_8);
-                slot->Reserve(art);
+                st->mpArtifact_0->mSpatial.SetPosition(&st->mRoute_8);
+                slot->Reserve(st->mpArtifact_0);
             }
             Object* old = st->mpArtifact_0;
             st->mpArtifact_0 = 0;
             if (old)
                 old->Release();
-            Object* old2 = (Object*)c->mpOwner_0fb8->mpArtifact_0a54;
-            c->mpOwner_0fb8->mpArtifact_0a54 = 0;
-            if (old2)
-                old2->Release();
+            void*& held = c->mpOwner_0fb8->mpArtifact_0a54;
+            Object* previous = (Object*)held;
+            held = 0;
+            if (previous)
+                previous->Release();
             return false;
         }
-        const Vector3* p1 = c->mLoco.GetPosition();
-        Vector3 base = *p1;
-        Object* art = st->mpArtifact_0;
-        const Vector3* p2 = (*(const Vector3*(**)(void*))(*(uint32_t*)((char*)art + 0x34) + 0x2c))((char*)art + 0x34);
+        cSPVector3 base(*c->mLoco.GetPosition());
+        const Vector3* artifactPos = st->mpArtifact_0->mSpatial.GetPosition();
+        const cSPVector3 position(*artifactPos);
+        Object* __restrict artifact = st->mpArtifact_0;
         Vector3 d;
-        d.x = p2->x - base.x;
-        d.y = p2->y - base.y;
-        d.z = p2->z - base.z;
-        float turn = (*(float(**)(void*))(*(uint32_t*)((char*)art + 0x34) + 0x74))((char*)art + 0x34);
-        float scale = turn + kFlOne;
-        Vector3 n;
-        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
-        Vector3 target;
-        target.x = n.x * scale + base.x;
-        target.y = n.y * scale + base.y;
-        target.z = n.z * scale + base.z;
-        (*(void(**)(void*, const Vector3*))(*(uint32_t*)((char*)art + 0x34) + 0x38))((char*)art + 0x34, &target);
+        d.x = position.x - base.x;
+        d.y = position.y - base.y;
+        d.z = position.z - base.z;
+        float scale = artifact->mSpatial.GetTurnRate() + 1.0f;
+        Vector3 target, normal;
+        const Vector3* n = SP::normalized_safe(&normal, &d);
+        const cSPVector3 direction(*n);
+        target.x = direction.x * scale + base.x;
+        target.y = direction.y * scale + base.y;
+        target.z = direction.z * scale + base.z;
+        st->mpArtifact_0->mSpatial.SetPosition(&target);
         return true;
     }
-    if (st->mPhase_4 == 0)
+    case 0:
     {
         if (!c->mLoco.IsNearGoal())
             return true;
-        c->GetCity()->GetWalls();
-        const Vector3* mp = c->mLoco.GetPosition();
-        Vector3 pos = *mp;
-        CircleSlot* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&pos);
+        ((CircleCity*)((cSPCreatureCitizen*)c)->GetCity())->GetWalls();
+        cSPVector3 pos(*c->mLoco.GetPosition());
+        CircleSlot* slot = ((::City_s00bd_7f50*)((cSPCreatureCitizen*)c)->GetCity())->GetActions()->FindClosestFreeSlotPtr(&pos);
         if (!slot)
         {
             ((KeyLookup*)&c->mpOwner_0fb8->mpArtifact_0a54)->Reset();
             return false;
         }
-        st->mRoute_8 = *(Vector3*)((char*)slot + 0xc);
+        st->mRoute_8 = slot->mPosition;
         c->SetSprinting(false);
-        c->MoveToPointAtSpeed(2, &st->mRoute_8, kFlOne, kFlTwo);
+        c->MoveToPointAtSpeed(2, &st->mRoute_8, 1.0f, 2.0f);
         st->mPhase_4 = 1;
+        break;
+    }
     }
     return true;
 }

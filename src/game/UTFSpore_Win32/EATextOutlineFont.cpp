@@ -450,6 +450,104 @@ bool FontKern_008914c0::GetKerning(uint16_t a, uint16_t b, KernVec2_s008914c0* o
     return ok;
 }
 
+// ---- 0x008915c0: scale the T2K font and read its metrics ----
+void T2K_NewTransformation(T2K* t, int doGridSetup, int ptSizeX, int ptSizeY, const int* matrixIn, int wantSbit, int* errOut);  // 0x008c0000
+
+// The scaled font-wide values of the T2K object, in 16.16 fixed point.
+struct T2KMetrics_s008915c0 {
+    char pad_000[0x64];
+    int  mbHorizontalMetrics;                   // +0x064
+    int  pad_068;
+    int  mAscender;                             // +0x06c
+    int  pad_070;
+    int  mDescender;                            // +0x074
+    int  pad_078;
+    int  mLineGap;                              // +0x07c
+    int  mMaxAdvance;                           // +0x080
+    char pad_084[0x94 - 0x84];
+    int  mUnderlinePosition;                    // +0x094
+    int  mUnderlineThickness;                   // +0x098
+    char pad_09c[0xc0 - 0x9c];
+    int  mAverageAdvance;                       // +0x0c0
+};
+
+struct OutlineFont_s008915c0 {
+    char  pad_000[0x28];
+    uint32_t mMutex[6];                         // +0x028  CRITICAL_SECTION
+    char  pad_040[0x98 - 0x40];
+    int   mPitch;                               // +0x098
+    char  pad_09c[0xbc - 0x9c];
+    float mfSize;                               // +0x0bc  the metrics from here on
+    int   mMetricsPitch;                        // +0x0c0
+    float mfMaxAdvance;                         // +0x0c4
+    float mfAverageAdvance;                     // +0x0c8
+    float mfAscent;                             // +0x0cc
+    float mfDescent;                            // +0x0d0
+    float mfLeading;                            // +0x0d4
+    float mfAscentAndLeading;                   // +0x0d8
+    float mfLineHeight;                         // +0x0dc
+    float mfXHeight;                            // +0x0e0
+    float mfCapsHeight;                         // +0x0e4
+    float mfUnderlinePosition;                  // +0x0e8
+    float mfUnderlineThickness;                 // +0x0ec
+    float mfStrikePosition;                     // +0x0f0
+    float mfStrikeThickness;                    // +0x0f4
+    float mfOverlinePosition;                   // +0x0f8
+    float mfOverlineThickness;                  // +0x0fc
+    char  pad_100[0x15c - 0x100];
+    T2KMetrics_s008915c0* mpT2K;                // +0x15c
+    int   mnError;                              // +0x160
+
+    bool SetTransform(float xx, float xy, float yx, float yy);
+};
+
+static __forceinline float FixedToFloat(int value) { return value * (1.0f / 65536.0f); }
+// @ 0x008915c0
+bool OutlineFont_s008915c0::SetTransform(float xx, float xy, float yx, float yy)
+{
+    EnterCriticalSection(mMutex);
+    if (mpT2K) {
+        int matrix[4];
+        matrix[0] = (int)(xx * 65536.0f);
+        matrix[1] = (int)(xy * 65536.0f);
+        matrix[2] = (int)(yx * 65536.0f);
+        matrix[3] = (int)(yy * 65536.0f);
+        T2K_NewTransformation((T2K*)mpT2K, 1, 96, 96, matrix, 1, &mnError);
+        if (mnError == 0) {
+            const T2KMetrics_s008915c0* t2k = mpT2K;
+            mfSize = 0.0f;
+            mMetricsPitch = mPitch;
+            mfMaxAdvance = FixedToFloat(t2k->mMaxAdvance);
+            mfAscent = FixedToFloat(t2k->mAscender);
+            mfDescent = FixedToFloat(t2k->mDescender);
+            mfLeading = FixedToFloat(t2k->mLineGap);
+            mfAscentAndLeading = FixedToFloat((t2k->mLineGap + mpT2K->mAscender));
+            mfLineHeight = FixedToFloat((t2k->mLineGap - t2k->mDescender + mpT2K->mAscender));
+            mfXHeight = mfAscent * 0.5f;
+            mfCapsHeight = mfAscent;
+            mfUnderlinePosition = FixedToFloat(t2k->mUnderlinePosition);
+            mfUnderlineThickness = FixedToFloat(t2k->mUnderlineThickness);
+            mfStrikePosition = mfAscent * 0.5f;
+            mfStrikeThickness = mfUnderlineThickness;
+            mfOverlinePosition = mfAscent + mfUnderlineThickness * 0.5f + 1.0f;
+            mfOverlineThickness = mfUnderlineThickness;
+            if (mMetricsPitch == 1)
+                mfMaxAdvance = FixedToFloat(t2k->mMaxAdvance);
+            if (mfUnderlineThickness < 1.0f)
+                mfUnderlineThickness = 1.0f;
+            if (t2k->mbHorizontalMetrics && t2k->mAverageAdvance > 0)
+                mfAverageAdvance = FixedToFloat(t2k->mAverageAdvance);
+            else
+                mfAverageAdvance = mfLineHeight;
+        }
+        const bool ok = mnError == 0;
+        LeaveCriticalSection(mMutex);
+        return ok;
+    }
+    LeaveCriticalSection(mMutex);
+    return false;
+}
+
 // ---- items of slice s00891800 ----
 struct Vec4_s00891800 { float x, y, z, w; };
 

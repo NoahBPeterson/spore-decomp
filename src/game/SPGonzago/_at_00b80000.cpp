@@ -600,7 +600,7 @@ struct GmeEditorResBase {
 struct cPropertyList : GmeEditorResBase {
     uint32_t m04;                      // +0x04  (interlocked)
     uint32_t m08, m0c, m10, m14;       // +0x08
-    uint32_t m18, m1c, m20;            // +0x18 wide-string range (begin/end/cap)
+    wchar_t *mBegin, *mEnd, *mCapacity;            // +0x18 wide-string range (begin/end/cap)
     uint32_t m24;                      // +0x24
     int32_t  m28;                      // +0x28
     uint32_t m2c;                      // +0x2c
@@ -611,7 +611,7 @@ struct cPropertyList : GmeEditorResBase {
     float    ma0f;                     // +0xa0
     float    ma4f;                     // +0xa4
     float    ma8;                      // +0xa8
-    uint8_t  mac, mad;                 // +0xac
+    int8_t   mac, mad;                 // +0xac
     float    mb0, mb4, mb8;            // +0xb0
     Vec4     mbc;                      // +0xbc
     uint32_t mC8[2];                   // +0xc8
@@ -1645,50 +1645,82 @@ void* __cdecl FUN_00b8e0f0(void** out, const cBioElem* first, const cBioElem* la
     return out;
 }
 
+extern "C" char g_13ebcdc[], g_14655a0[];
+extern "C" float g_156b730[];
+namespace eastl { extern wchar_t gEmptyString16[]; }
+
 // @ 0x00b8e180
 cPropertyList* cPropertyList::Ctor()
 {
-    undefined4* p = (undefined4*)this;
-    p[0] = (undefined4)0x013ebcdc;       // PropBaseA22 vtable
-    _InterlockedExchange((volatile long*)(p + 1), 0);
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = 0;
-    p[5] = 0;
-    p[0] = (undefined4)0x014655a0;       // Editor::cPropertyList vtable
-    p[8] = (undefined4)0x01667bae;
-    p[6] = (undefined4)0x01667bac;       // eastl::gEmptyString16
-    p[7] = (undefined4)0x01667bac;
-    p[0xb] = 0;
-    p[10] = 0xffffffff;
-    *((uint8_t*)p + 0x30) = 1;
-    *((uint8_t*)p + 0x98) = 1;
-    *((float*)p + 0x27) = *(const float*)0x0156b730;
-    *((float*)p + 0x28) = *(const float*)0x0156b734;
-    *((float*)p + 0x29) = *(const float*)0x0156b738;
-    *((float*)p + 0x2a) = *(const float*)DAT_01485720;
-    *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
-    *((float*)p + 0x2d) = *((float*)p + 0x2c);
-    *((float*)p + 0x2e) = *((float*)p + 0x2c);
-    *((uint8_t*)p + 0xac) = 0xff;
-    *((uint8_t*)p + 0xad) = 0xff;
-    p[0x2f] = 0; p[0x30] = 0; p[0x31] = 0;
-    p[0x34] = 0; p[0x35] = 0; p[0x36] = 0;
-    p[0x39] = 0; p[0x3a] = 0; p[0x3b] = 0;
-    p[0x3e] = 0; p[0x3f] = 0; p[0x40] = 0;
-    p[0x44] = 0; p[0x45] = 0; p[0x46] = 0;
-    p[0x49] = 0; p[0x4a] = 0; p[0x4b] = 0;
-    *((uint8_t*)p + 0x130) = 0;
-    p[0x4d] = 0; p[0x4e] = 0; p[0x4f] = 0;
-    p[0x52] = 0; p[0x53] = 0; p[0x54] = 0;
-    p[0x57] = 0; p[0x58] = 0; p[0x59] = 0;
-    p[0x5c] = 0; p[0x5d] = 0; p[0x5e] = 0;
-    p[0x61] = 0xffffffff;
-    p[0x62] = 0; p[99] = 0; p[100] = 0; p[0x65] = 0;
-    p[0x66] = *(const uint32_t*)g_16882ac;
-    p[0x67] = *(const uint32_t*)g_16882b0;
-    p[0x68] = *(const uint32_t*)g_16882b4;
-    p[0x69] = 0; p[0x6a] = 0; p[0x6b] = 0;
+    mvtbl = g_13ebcdc;
+    _InterlockedExchange(reinterpret_cast<volatile long*>(&m04), 0);
+    m08 = 0;
+    m0c = 0;
+    m10 = 0;
+    m14 = 0;
+    mvtbl = g_14655a0;
+    mCapacity = eastl::gEmptyString16 + 1;
+    _ReadWriteBarrier();
+    mBegin = eastl::gEmptyString16;
+    mEnd = eastl::gEmptyString16;
+    m2c = 0;
+    _ReadWriteBarrier();
+    const int invalid = -1;
+    m28 = invalid;
+    m30[0] = 1;
+    m98 = 1;
+    m9cf = g_156b730[0];
+    ma0f = g_156b730[1];
+    ma4f = g_156b730[2];
+    ma8 = 1.0f;
+    mb0 = -1.0f;
+    mb4 = mb0;
+    mb8 = mb0;
+    mac = invalid;
+    mad = invalid;
+    mbc.mpBegin = 0;
+    mbc.mpEnd = 0;
+    mbc.mpCap = 0;
+    md0.mpBegin = 0;
+    md0.mpEnd = 0;
+    md0.mpCap = 0;
+    me4.mpBegin = 0;
+    me4.mpEnd = 0;
+    me4.mpCap = 0;
+    mf8.mpBegin = 0;
+    mf8.mpEnd = 0;
+    mf8.mpCap = 0;
+    _ReadWriteBarrier();
+    m110.mpBegin = 0;
+    m110.mpEnd = 0;
+    m110.mpCap = 0;
+    m124 = 0;
+    m128 = 0.0f;
+    m12c = 0.0f;
+    m130 = 0;
+    m134.mpBegin = 0;
+    m134.mpEnd = 0;
+    m134.mpCap = 0;
+    m148.mpBegin = 0;
+    m148.mpEnd = 0;
+    m148.mpCap = 0;
+    m15c.mpBegin = 0;
+    m15c.mpEnd = 0;
+    m15c.mpCap = 0;
+    m170.mpBegin = 0;
+    m170.mpEnd = 0;
+    m170.mpCap = 0;
+    m184 = invalid;
+    m188 = 0;
+    m18c = 0;
+    m190 = 0;
+    m194 = 0;
+    m198 = *reinterpret_cast<const uint32_t*>(g_16882ac);
+    m19c = *reinterpret_cast<const uint32_t*>(g_16882b0);
+    m1a0 = *reinterpret_cast<const uint32_t*>(g_16882b4);
+    m1a4 = 0;
+    m1a8 = 0;
+    m1ac = 0;
     return this;
 }
 

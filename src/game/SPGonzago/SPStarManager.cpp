@@ -1555,47 +1555,48 @@ void* RelocateCommit(void* first, void* last, void* dest)
     return p;
 }
 
+static inline const uint32_t& MedianU32(const uint32_t& a, const uint32_t& b, const uint32_t& c)
+{
+    if (a < b) {
+        if (b < c)
+            return b;
+        else if (a < c)
+            return c;
+        else
+            return a;
+    } else if (a < c) {
+        return a;
+    } else if (b < c) {
+        return c;
+    }
+    return b;
+}
+
+static inline uint32_t* PartitionU32(uint32_t* first, uint32_t* last, uint32_t value)
+{
+    for (;; ++first) {
+        while (*first < value)
+            ++first;
+        --last;
+        while (value < *last)
+            --last;
+        if (first >= last)
+            return first;
+        uint32_t t = *first;
+        *first = *last;
+        *last = t;
+    }
+}
+
 // @ 0x005100c0
 void QuickSortU32(uint32_t* first, uint32_t* last, int n)
 {
-    while (((int)(last - first) > 0x1c) && (n > 0)) {
-        uint32_t* pEnd = last - 1;
-        uint32_t* mid = first + (((int)(last - first)) / 2);
-        uint32_t* pivot;
-        if (*first < *mid) {
-            if (*pEnd <= *mid) {
-                pivot = pEnd;
-                if (*pEnd <= *first)
-                    pivot = first;
-            } else {
-                pivot = mid;
-            }
-        } else if (*first < *pEnd) {
-            pivot = first;
-        } else if (*mid < *pEnd) {
-            pivot = pEnd;
-        } else {
-            pivot = mid;
-        }
-        const uint32_t value = *pivot;
-        uint32_t* p = last;
-        uint32_t* q = first;
-        for (;;) {
-            while (*q < value)
-                ++q;
-            do {
-                --p;
-            } while (value < *p);
-            if (p <= q)
-                break;
-            const uint32_t t = *q;
-            *q = *p;
-            *p = t;
-            ++q;
-        }
+    while (last - first > 0x1c && n > 0) {
+        uint32_t* mid = PartitionU32(first, last, MedianU32(*first, first[(last - first) / 2], last[-1]));
+        ScratchSlots<3>();  // Three unused words in the /Od frame after inlining.
         --n;
-        QuickSortU32(q, last, n);
-        last = q;
+        QuickSortU32(mid, last, n);
+        last = mid;
     }
     if (n == 0)
         eastl::partial_sort(first, last, last);

@@ -17,6 +17,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include <new>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include "fixed_hash_map.h"
 #include "EA/UTFWin/AllocAligned.h"
 #include <intrin.h>
 #include "SP/cGameNounManager.h"
@@ -2150,35 +2151,73 @@ SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
   return this;
 }
 
-// @ 0x00d2d690
 namespace SP {
+struct CreatureDisplayRef {
+    void* mpObject;
+    __forceinline CreatureDisplayRef() : mpObject(0) {}
+};
+struct __declspec(novtable) CreatureDisplayBase {              // the shared display strategy base, 0x38 bytes
+    virtual void Slot0() = 0;
+    uint32_t mData[0x34 / 4];
+    __forceinline CreatureDisplayBase() { ((::TimerOwner*)this)->Ctor(); }
+};
+struct CreatureDisplayMixIn { virtual void MixInSlot0() = 0; __forceinline CreatureDisplayMixIn() {} };
+struct CreatureDisplayHandler { virtual void HandleMessage() = 0; __forceinline CreatureDisplayHandler() {} };
+struct CreatureDisplayRefCount {
+    virtual void AddRef() = 0;
+    int mnRefCount;
+    __forceinline CreatureDisplayRefCount() : mnRefCount(0) {}
+};
+struct CreatureDisplayQueueIterator {     // eastl::deque iterator
+    void* mpCurrent;
+    void* mpBegin;
+    void* mpEnd;
+    void** mpCurrentArrayPtr;
+    __forceinline CreatureDisplayQueueIterator() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct CreatureDisplayQueue {             // eastl::deque, 0x2c bytes
+    void** mpPtrArray;
+    uint32_t mnPtrArraySize;
+    CreatureDisplayQueueIterator mItBegin;
+    CreatureDisplayQueueIterator mItEnd;
+    uint32_t mAllocator;
+    __forceinline CreatureDisplayQueue() : mpPtrArray(0), mnPtrArraySize(0) { DoInit(0); }
+    void DoInit(uint32_t n);              // 0x00d2c490
+};
+struct CreatureDisplayMembers : CreatureDisplayBase, CreatureDisplayMixIn, CreatureDisplayHandler, CreatureDisplayRefCount {
+    CreatureDisplayRef mp48, mp4c;
+    uint32_t mState;
+    bool mFlag54, mFlag55;
+    CreatureDisplayRef mp58, mp5c, mp60;
+    uint32_t mPad64;
+    cGonzagoTimer mTimer1;                // +0x68
+    cGonzagoTimer mTimer2;                // +0x88
+    bool mFlagA8;
+    CreatureDisplayRef mpAC;
+    uint32_t mPadB0[0x30 / 4];
+    cGonzagoTimer mTimer3;                // +0xe0
+    cGonzagoTimer mTimer4;                // +0x100
+    uint32_t mPad120;
+    CreatureDisplayRef mpRef124, mp128;
+    CreatureDisplayQueue mQueue;          // +0x12c
+    cGonzagoTimer mTimer158;              // +0x158
+    float mf178, mf17c, mf180;
+    bool mFlag184;
+    CreatureDisplayRef mp188, mp18c;
+    FixedHash::FixedHashMap<16, 12> mTable; // +0x190
+    virtual void Slot0() = 0;
+    virtual void MixInSlot0() = 0;
+    virtual void HandleMessage() = 0;
+    virtual void AddRef() = 0;
+    __forceinline CreatureDisplayMembers()
+        : mFlag55(true), mFlagA8(true), mPad120(0), mf178(0.0f), mf17c(0.0f), mf180(0.0f), mFlag184(true)
+    {
+    }
+};
+// @ 0x00d2d690
 cCreatureDisplayStrategy_s00d2_cea0* cCreatureDisplayStrategy_s00d2_cea0::Init()
 {
-    ((::TimerOwner*)this)->Ctor();
-    mpVtableB = (void*)0x0147a4dc;
-    mMessenger = (void*)0x0147a4cc;
-    mPad44[0] = 0;
-    mPad38 = 0x0147a4ec;
-    mpVtable = (void*)0x0147a508;
-    mp48 = 0;
-    mp4c = 0;
-    mFlag55 = 1;
-    mpList = 0;
-    *(void**)((uint8_t*)&mpList + 4) = 0;
-    cGonzagoTimer* t1 = &mTimer1;
-    new (t1) cGonzagoTimer();
-    new (&mTimer2) cGonzagoTimer();
-    mPadA8[0] = 1;
-    mpAllocator = 0;
-    new (&mTimer3) cGonzagoTimer();
-    new (&mTimer4) cGonzagoTimer();
-    mPad120 = 0;
-    mpRef124 = 0;
-    mPad128 = 0;
-    mSub12c[0] = 0;
-    FUN_00d2c490(0);
-    new (&mTimer158) cGonzagoTimer();
-    mPad1c4[0] = 0;
+    ((CreatureDisplayMembers*)this)->CreatureDisplayMembers::CreatureDisplayMembers();
     return this;
 }
 }  // namespace SP
