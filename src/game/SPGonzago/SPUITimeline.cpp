@@ -41,6 +41,7 @@ using SP::cString;
 #include "SP/cPlanetRecord.h"
 #include "cSPUILayoutManager.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cCivilization.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cIGonzagoSubsystem.h"
@@ -499,8 +500,7 @@ struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     uint32_t      pad288[0x17];                               // +0x288 .. +0x2e3
     wchar_t       mText[12];                                  // +0x2e4
     uint32_t      pad2fc;                                     // +0x2fc
-    uint32_t      mTimeLo;                                    // +0x300
-    uint32_t      mTimeHi;                                    // +0x304
+    uint64_t      mTime;                                      // +0x300
     uint32_t      mT308;                                      // +0x308
     uint32_t      mT30c;                                      // +0x30c
     uint32_t      mT310;                                      // +0x310
@@ -518,7 +518,7 @@ struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     uint32_t      pad372[0x63];                               // +0x372 .. +0x4ff
 
     int64_t       GetTimelineTime(void* controller);          // 0x00e36ff0
-    void          SetTimelineTime(uint32_t lo, uint32_t hi);  // 0x00e372b0
+    void          SetTimelineTime(uint64_t time);             // 0x00e372b0
     bool          FUN_00e37750();                             // 0x00e37750
     int           FUN_00e37780(void* node);                   // 0x00e37780
     void          FUN_00e37840(IWindow* target, float a, float b,
@@ -721,20 +721,27 @@ public:
     void Layout();                               // 0x00e38450
     void AnimateIcon();                          // 0x00e389e0
 
+    uint8_t mPad000[0x348];                      // +0x000
     cSPUILayout* m_pLayout;                                // +0x348
     cSPUILayout* m_pOverlayLayout;                         // +0x34c
-    IWindow_s00e3_7f90* m_apTracks[10];                     // +0x374
-    void* m_apImages[10];                        // +0x39c
+    uint8_t mPad350[0x24];                       // +0x350
+    EA::AutoRefCount<IWindow_s00e3_7f90> m_apTracks[10];                     // +0x374
+    EA::AutoRefCount<IWindow_s00e3_7f90> m_apImages[10];                        // +0x39c
     cAutoRef m_cardData;                         // +0x3c4
     cAutoRef m_apCardViews[10];                  // +0x3c8
+    uint8_t mPad3f0[0x8];                        // +0x3f0
     EA::Stopwatch_s00e3_7f90 m_sw3f8;                       // +0x3f8
     float m_fDelay410;                           // +0x410
+    uint8_t mPad414[0x4];                        // +0x414
     EA::Stopwatch_s00e3_7f90 m_sw418;                       // +0x418
+    uint8_t mPad430[0x8];                        // +0x430
     EA::Stopwatch_s00e3_7f90 m_sw438;                       // +0x438
     float m_f450;                                // +0x450
+    uint8_t mPad454[0x4];                        // +0x454
     cSPUIAnimator_s00e3_7f90* m_pAnimator;                  // +0x458
     uint8_t mPad45c[0x2c];                       // +0x45c
     uint32_t m_nTrackCount;                      // +0x488
+    uint8_t mPad48c[0x4];                        // +0x48c
     uint32_t m_nIndex;                           // +0x490
     float m_fScroll;                             // +0x494
     float m_fCell;                               // +0x498
@@ -1493,7 +1500,7 @@ public:
 
     void Refresh();                                 // 0x00e3f970 (defined below)
     u64  Step(void* p) { return ((SP::cSPUITimeline*)this)->GetTimelineTime(p); }   // 0x00e36ff0
-    void Apply(u32 lo, u32 hi) { ((SP::cSPUITimeline*)this)->SetTimelineTime(lo, hi); }   // 0x00e372b0
+    void Apply(u64 time) { ((SP::cSPUITimeline*)this)->SetTimelineTime(time); }   // 0x00e372b0
 
     u8          pad000[0x3c];
     IRangeObj*  mpSource3c;                         // +0x3c
@@ -1852,11 +1859,16 @@ struct ModelBounds {
     ModelBounds() {}
     ModelBounds(const ModelBounds& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
 };
+struct BoundsIter_s00e3_f7a0 {   // has a user ctor, so find() returns it through a hidden pointer
+    RBNodeBase* mpNode;
+    BoundsIter_s00e3_f7a0() {}
+};
 struct ModelTree {
     void*       mpAllocator;  // +0x00
     RBAnchor    mAnchor;      // +0x04
     uint32_t    mPad18;       // +0x18
 
+    BoundsIter_s00e3_f7a0 find(const uint32_t& key);  // 0x00e5c780
     float* WorldAt(const uint32_t* pKey) { return &(*(MapIndex::Map<uint32_t, ModelSize>*)this)[*pKey].mWidth; }
     float* BoundsAt(const uint32_t* pKey) { return &(*(MapIndex::Map<uint32_t, ModelBounds>*)this)[*pKey].mLeft; }
 };
@@ -1866,6 +1878,7 @@ struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12* first, T12* last);
 };
 struct KeyVector {
+    void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value);   // 0x004e3e10, SPGonzago/SPStarManager.cpp
     uint32_t* mpBegin;        // +0x00
     uint32_t* mpEnd;          // +0x04
     uint32_t* mpCapacity;     // +0x08
@@ -1908,10 +1921,20 @@ virtual void v07();
     virtual void v0a();                                                              // +0x28
     virtual bool GetProperty(uint32_t key, uint32_t prop, Property** ppOut);          // +0x2c
 };
-struct KeyVector12 {
-    ResourceKey_s00e3_eca0* mpBegin;             // +0x00
-    ResourceKey_s00e3_eca0* mpEnd;               // +0x04
-    ResourceKey_s00e3_eca0* mpCapacity;          // +0x08
+struct ModelKeyVector {
+    EA::ResourceMan::Key* mpBegin;     // +0x00
+    EA::ResourceMan::Key* mpEnd;       // +0x04
+    EA::ResourceMan::Key* mpCapacity;  // +0x08
+    uint32_t mAllocator[2];            // +0x0c
+    ModelKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ModelKeyVector() { if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct KeyFilterByTypeAndGroup : EA::ResourceMan::KeyFilter {      // table 0x013f662c
+    uint32_t mType;                    // +0x04
+    uint32_t mGroup;                   // +0x08
+    KeyFilterByTypeAndGroup(uint32_t type, uint32_t group) : mType(type), mGroup(group) {}
+    virtual bool IsKeyIncluded(EA::ResourceMan::Key const& key);
 };
 struct ModelManager {
 virtual void v00();
@@ -1928,7 +1951,7 @@ virtual void v10();
 virtual void v11();
 virtual void v12();
 virtual void v13();
-    virtual void GetModels(KeyVector12* pOut, const ResourceKey_s00e3_eca0* pKey, int bFlag);  // +0x38
+    virtual void GetModels(ModelKeyVector* pOut, const EA::ResourceMan::KeyFilter* pFilter, int bFlag);  // +0x38
 };
 struct IWin_s00e3_eca0 {
 virtual void v00();
@@ -1958,10 +1981,6 @@ struct ModelKeySet {
     uint32_t   mPad00[2];           // +0x00
     void**     mppBuckets;          // +0x08
     uint32_t   mBucketCount;        // +0x0c
-};
-struct BoundsIter_s00e3_f7a0 {   // has a user ctor, so find() returns it through a hidden pointer
-    RBNodeBase* mpNode;
-    BoundsIter_s00e3_f7a0() {}
 };
 struct BoundsStringTree {
     void*    mpAllocator;         // +0x00
@@ -2651,7 +2670,17 @@ struct KeyVec_s00e3_dca0 {
     KeyTriple* mpEnd;               // 0x04
     KeyTriple* mpCapacity;          // 0x08
     void Clear();                   // 0x0050f740 do_copy(mpBegin, mpEnd)
-    void PushBack(KeyTriple& k);    // 0x004e3e10 DoInsertKey on growth
+    KeyTriple* begin() { return mpBegin; }
+    KeyTriple* end() { return mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    KeyTriple& operator[](uint32_t n) { return *(mpBegin + n); }
+    void push_back(const KeyTriple& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) KeyTriple(value);
+        else
+            ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, (const EA::ResourceMan::Key&)value);   // 0x004e3e10
+    }
 };
 struct FixedPtrVec { void Free(); };                  // defined in UTFSpore_Win32/Document.cpp
 struct cStarRecordVector_s00ae_6970 { void Destroy(); };   // defined in SPGonzago/SmallFunctions.cpp
@@ -2943,21 +2972,10 @@ struct SixDwords {
 };
 struct Builder { void Init(int n, SixDwords v); };                                   // 0x00e3d9e0 __thiscall, ret 0x1c
 extern "C" void* __cdecl WStr_Ctor(void* pOut, const char16* pSrc);                  // 0x0041df50
-extern "C" void  __cdecl SpVector_DoInsertKey(KeyTriple* pos, KeyTriple* value);      // 0x004e3e10
 extern "C" void* __cdecl eastl_wstring_appendAssign(void* pStr, const char16* pSrc); // 0x005c3d90
 extern "C" const char16* __cdecl cString_GetText(void* pStr);                        // 0x006b55c0
 void KeyVec_s00e3_dca0::Clear() {
     ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
-}
-void KeyVec_s00e3_dca0::PushBack(KeyTriple& k) {
-    if (mpEnd != mpCapacity) {
-        KeyTriple* p = mpEnd;
-        mpEnd = p + 1;
-        if (p)
-            *p = k;
-    } else {
-        SpVector_DoInsertKey(mpEnd, &k);
-    }
 }
 struct IAssetKey { uint32_t mInstance; uint32_t mType; uint32_t mGroup; };
 struct IResourceManager {
@@ -3221,116 +3239,88 @@ int64_t SP::cSPUITimeline::GetTimelineTime(void* controller)
 }
 
 // @ 0x00e372b0
-void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
+void SP::cSPUITimeline::SetTimelineTime(uint64_t time)
 {
-    if (hi > 0xe8 || (hi == 0xe8 && lo > 0xd4a50fff)) {
-        lo = 0xd4a50fff;
-        hi = 0xe8;
-    }
-    if (lo == mTimeLo && hi == mTimeHi)
+    if (time > 999999999999ULL)
+        time = 999999999999ULL;
+    if (time == mTime)
         return;
 
-    mTimeLo = lo;
-    mTimeHi = hi;
-    Snprintf16(mText, 0xd, L"%012I64u", mTimeLo, mTimeHi);
+    mTime = time;
+    Snprintf16(mText, 13, L"%012I64u", mTime);
 
-    cSPUILayout_s00e3_6ff0* layout = mpLayout;
-
-    uint64_t V = ((uint64_t)mTimeHi << 32) | mTimeLo;
-    uint64_t A = V / 1000000000ULL;
-
-    {
-        IWindow* w = layout->FindWindowByID(0x55496b13, true);
-        if (w != 0) {
-            wchar_t buf[16];
-            short c0 = *(short*)(mText + 0);
-            if (c0 == 0x30) {
-                if (*(short*)(mText + 1) == 0x30)
-                    Sprintf16(buf, (const wchar_t*)0x1446144, *(uint16_t*)(mText + 2));
-                else
-                    Sprintf16(buf, L"%c%c", *(uint16_t*)(mText + 1), *(uint16_t*)(mText + 2));
-            } else {
-                Sprintf16(buf, L"%c%c%c", (uint16_t)c0, *(uint16_t*)(mText + 1),
-                          *(uint16_t*)(mText + 2));
-            }
-            w->SetText(buf);
-
-            IWindow* w2 = layout->FindWindowByID(0x6942910, true);
-            if (w2 != 0) {
-                uint32_t sid = 0x694179e;
-                if (A == 0) sid = 0x6941dc0;
-                else if (A == 1) sid = 0x55496321;
-                cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.c_str());
-            }
+    uint64_t billions = mTime / 1000000000;
+    if (EA::UTFWin::IWindow* window = ((cSPUILayout*)mpLayout)->FindWindowByID(0x55496b13, true)) {
+        wchar_t digits[4];
+        if (mText[0] == L'0') {
+            if (mText[1] == L'0')
+                Sprintf16(digits, L"%c", mText[2]);
+            else
+                Sprintf16(digits, L"%c%c", mText[1], mText[2]);
+        } else {
+            Sprintf16(digits, L"%c%c%c", mText[0], mText[1], mText[2]);
+        }
+        window->SetText(digits);
+        cSPUILayout* layout = (cSPUILayout*)mpLayout;
+        if (EA::UTFWin::IWindow* caption = layout->FindWindowByID(0x6942910, true)) {
+            uint32_t id = 0x694179e;
+            if (billions == 0)
+                id = 0x6941dc0;
+            else if (billions == 1)
+                id = 0x55496321;
+            cString text(0x9a5acf10, id, 0);
+            caption->SetText(text.c_str());
         }
     }
 
-    uint64_t B = A * 1000;
-    uint64_t C = V / 1000000ULL;
-
-    {
-        IWindow* w = layout->FindWindowByID(0x55496b14, true);
-        if (w != 0) {
-            wchar_t buf[16];
-            Sprintf16(buf, L"%c%c%c", *(uint16_t*)(mText + 3), *(uint16_t*)(mText + 4),
-                      *(uint16_t*)(mText + 5));
-            w->SetText(buf);
-
-            IWindow* w2 = layout->FindWindowByID(0x6942911, true);
-            if (w2 != 0) {
-                uint32_t sid = 0x694179f;
-                uint64_t d = C - B;
-                if (d == 0) sid = 0x6941dc1;
-                else if (d == 1) sid = 0x55496322;
-                cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.c_str());
-            }
+    uint64_t millions = mTime / 1000000 - billions * 1000;
+    if (EA::UTFWin::IWindow* window = ((cSPUILayout*)mpLayout)->FindWindowByID(0x55496b14, true)) {
+        wchar_t digits[4];
+        Sprintf16(digits, L"%c%c%c", mText[3], mText[4], mText[5]);
+        window->SetText(digits);
+        cSPUILayout* layout = (cSPUILayout*)mpLayout;
+        if (EA::UTFWin::IWindow* caption = layout->FindWindowByID(0x6942911, true)) {
+            uint32_t id = 0x694179f;
+            if (millions == 0)
+                id = 0x6941dc1;
+            else if (millions == 1)
+                id = 0x55496322;
+            cString text(0x9a5acf10, id, 0);
+            caption->SetText(text.c_str());
         }
     }
 
-    uint64_t D = (B + (C - B)) * 1000;
-    uint64_t E = V / 1000ULL;
-
-    {
-        IWindow* w = layout->FindWindowByID(0x55496b15, true);
-        if (w != 0) {
-            wchar_t buf[16];
-            Sprintf16(buf, L"%c%c%c", *(uint16_t*)(mText + 6), *(uint16_t*)(mText + 7),
-                      *(uint16_t*)(mText + 8));
-            w->SetText(buf);
-
-            IWindow* w2 = layout->FindWindowByID(0x6942912, true);
-            if (w2 != 0) {
-                uint32_t sid = 0x69417a0;
-                uint64_t d = E - D;
-                if (d == 0) sid = 0x6941dc2;
-                else if (d == 1) sid = 0x55496323;
-                cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.c_str());
-            }
+    uint64_t thousands = mTime / 1000 - (billions * 1000 + millions) * 1000;
+    if (EA::UTFWin::IWindow* window = ((cSPUILayout*)mpLayout)->FindWindowByID(0x55496b15, true)) {
+        wchar_t digits[4];
+        Sprintf16(digits, L"%c%c%c", mText[6], mText[7], mText[8]);
+        window->SetText(digits);
+        cSPUILayout* layout = (cSPUILayout*)mpLayout;
+        if (EA::UTFWin::IWindow* caption = layout->FindWindowByID(0x6942912, true)) {
+            uint32_t id = 0x69417a0;
+            if (thousands == 0)
+                id = 0x6941dc2;
+            else if (thousands == 1)
+                id = 0x55496323;
+            cString text(0x9a5acf10, id, 0);
+            caption->SetText(text.c_str());
         }
     }
 
-    uint64_t F = (D + (E - D)) * 1000;
-
-    {
-        IWindow* w = layout->FindWindowByID(0x55496b16, true);
-        if (w != 0) {
-            wchar_t buf[16];
-            Sprintf16(buf, L"%c%c%c", *(uint16_t*)(mText + 9), *(uint16_t*)(mText + 10),
-                      *(uint16_t*)(mText + 11));
-            w->SetText(buf);
-
-            IWindow* w2 = layout->FindWindowByID(0x6942913, true);
-            if (w2 != 0) {
-                uint32_t sid = 0x69417a1;
-                uint64_t d = V - F;
-                if (d == 0) sid = 0x6941dc3;
-                else if (d == 1) sid = 0x55496324;
-                cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.c_str());
-            }
+    uint64_t ones = mTime - ((billions * 1000 + millions) * 1000 + thousands) * 1000;
+    if (EA::UTFWin::IWindow* window = ((cSPUILayout*)mpLayout)->FindWindowByID(0x55496b16, true)) {
+        wchar_t digits[4];
+        Sprintf16(digits, L"%c%c%c", mText[9], mText[10], mText[11]);
+        window->SetText(digits);
+        cSPUILayout* layout = (cSPUILayout*)mpLayout;
+        if (EA::UTFWin::IWindow* caption = layout->FindWindowByID(0x6942913, true)) {
+            uint32_t id = 0x69417a1;
+            if (ones == 0)
+                id = 0x6941dc3;
+            else if (ones == 1)
+                id = 0x55496324;
+            cString text(0x9a5acf10, id, 0);
+            caption->SetText(text.c_str());
         }
     }
 }
@@ -3962,45 +3952,6 @@ void TimelineCards::Layout()
     }
 }
 
-// @ 0x00e389e0
-void TimelineCards::AnimateIcon()
-{
-    if (m_pAnimator == nullptr)
-        return;
-    if (m_apTracks[m_nIndex] == nullptr)
-        return;
-
-    Key_s00e3_7f90 image;
-    image.m_nGroup = 0xfada8c70;
-    image.m_nType = 0x2f7d0004;
-    image.m_nInstance = 0x02e9a2ca;
-    SetWindowImage(m_apImages[m_nIndex], &image, -1);
-
-    WindowAreaVec4 area;
-    SPUIHelpers_GetMainWindowArea(&area);
-    float fAreaW = area.z - area.x;
-    float fAreaH = area.w - area.y;
-
-    RectF* pRect = m_apTracks[m_nIndex]->GetRect38();
-    float fW = pRect->x1 - pRect->x0;
-    float fH = pRect->y1 - pRect->y0;
-    m_apTracks[m_nIndex]->SetPos64(fAreaW, fAreaH - fH);
-
-    float fDelay = m_fScroll + m_fCell;
-    m_fScroll = (fW + m_fScroll) + m_fCell;
-
-    float fTime = SPUIHelpers_GetElapsedSeconds(m_fDelay410, 2,
-                                                m_apTracks[m_nIndex], 0);
-    Vector2 target;
-    target.x = fDelay;
-    target.y = fAreaH;
-    void* pAnim = SPUICreateWindowAnimationTargetPosition(
-        &target, m_apTracks[m_nIndex], &target, fTime, fDelay);
-    m_pAnimator->AddAnimation(pAnim, nullptr, 0);
-    ((EA::Stopwatch*)&m_sw3f8)->Restart();
-    ((EA::Stopwatch*)&m_sw418)->Restart();
-}
-
 struct cSPUIAnimBase0_s00e3 { virtual void f0(); uint32_t field_4; };
 struct cSPUIAnimBase1_s00e3 { virtual void f1(); };
 struct IRefCount_s00e3 { virtual int AddRef(); virtual int Release(); };
@@ -4022,6 +3973,49 @@ float GetElapsedSeconds();
 struct cSPUIAnimator_s00e3 {
     void AddAnimation(const cSPUIWindowAnimation_s00e3& anim, IWindow_s00e3_7f90* pWindow, int nFlag);
 };
+struct cVector2_s00e3 {
+    float x, y;
+    cVector2_s00e3() {}
+    cVector2_s00e3(const cVector2_s00e3& o) { x = o.x; y = o.y; }
+};
+struct cRect_s00e3 {
+    float x0, y0, x1, y1;
+    cRect_s00e3(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    float Width() const { return x1 - x0; }
+    float Height() const { return y1 - y0; }
+};
+cSPUIWindowAnimation_s00e3 SPUICreateWindowAnimationTargetPosition(
+    IWindow_s00e3_7f90* pWindow, cVector2_s00e3 position, float fDuration, float fFrom, int nType);
+extern "C" unsigned char SetWindowImage_00807bb0(struct UIWindowInterface* window, const EA::ResourceMan::Key* image, int state) throw(...);
+
+// @ 0x00e389e0
+void TimelineCards::AnimateIcon()
+{
+    if (m_pAnimator == nullptr)
+        return;
+    if (m_apTracks[m_nIndex].get() == nullptr)
+        return;
+
+    const EA::ResourceMan::Key image(0xfada8c70, 0x2f7d0004, 0x02e9a2ca);
+    SetWindowImage_00807bb0((UIWindowInterface*)m_apImages[m_nIndex].get(), &image, -1);
+
+    WindowAreaVec4 area;
+    SPUIHelpers_GetMainWindowArea(&area);
+    cVector2_s00e3 pos;
+    pos.x = area.z - area.x;
+    float fAreaH = area.w - area.y;
+    cRect_s00e3 rect = *m_apTracks[m_nIndex]->GetRect38();
+    pos.y = fAreaH - rect.Height();
+    m_apTracks[m_nIndex]->SetPos64(pos.x, pos.y);
+
+    pos.x = m_fScroll + m_fCell;
+    m_fScroll = rect.Width() + m_fScroll + m_fCell;
+    ((cSPUIAnimator_s00e3*)m_pAnimator)->AddAnimation(
+        SPUICreateWindowAnimationTargetPosition(m_apTracks[m_nIndex].get(), pos, GetElapsedSeconds(), m_fDelay410, 2),
+        m_apTracks[m_nIndex].get(), 0);
+    ((EA::Stopwatch*)&m_sw3f8)->Restart();
+    ((EA::Stopwatch*)&m_sw418)->Restart();
+}
 
 // @ 0x00e38bb0
 bool Timeline_s00e3_7f90::StepBack()
@@ -4551,6 +4545,11 @@ struct cHomePlanet_s00e3_9ab0 {
 cLivingUniverse_s00e3_9ab0* GetLivingUniverse_s00e3_9ab0();  // 0x01021300
 cLivingUniverse_s00e3_9ab0* GetHomeUniverse_s00e3_9ab0();    // 0x01021370
 float RandomRange(float lo, float hi);                     // 0x00572a10
+
+static inline bool IsNullKey_s00e3(const EA::ResourceMan::Key& key)
+{
+    return key.mInstance == 0 && key.mType == 0 && key.mGroup == 0;
+}
 
 // @ 0x00e39ab0
 IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPosition, uint32_t* pRotation,
@@ -6751,62 +6750,50 @@ void ForwardTriples(Triple* p1, Triple* p2)
     ((Builder*)OnlineSystem())->Init(0xc, v);
 }
 
+static inline bool operator==(const KeyTriple& a, const KeyTriple& b)
+{
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
+}
+static inline KeyTriple* FindKey(KeyTriple* first, KeyTriple* last, const KeyTriple& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+
 // @ 0x00e3ea70
 void cBigEditorObject_s00e3_dca0::RandomKey(KeyTriple* out)
 {
-    int count = (int)((char*)vec460.mpEnd - (char*)vec460.mpBegin) / 12;
     bool recorded = false;
     uint32_t tries = 0;
 
-    if (count == 0) {
+    if (vec460.size() == 0) {
         out->mInstance = 0;
         out->mType     = 0;
         out->mGroup    = 0;
         return;
     }
 
-    for (;;) {
-        count = (int)((char*)vec460.mpEnd - (char*)vec460.mpBegin) / 12;
-        uint32_t idx = sMathRandom.RandomUint32Uniform((uint32_t)count);
+    do {
+        const uint32_t index = sMathRandom.RandomUint32Uniform(vec460.size());
+        KeyTriple key = vec460[index];
+        if (vec460.size() >= mn488) {
+            if (FindKey(vec474.begin(), vec474.end(), key) == vec474.end()) {
+                *out = key;
+                recorded = true;
+                vec474.push_back(vec460[index]);
+            }
 
-        KeyTriple* e = vec460.mpBegin + idx;
-        KeyTriple v;
-        v.mInstance = e->mInstance;
-        v.mType     = e->mType;
-        v.mGroup    = e->mGroup;
-
-        count = (int)((char*)vec460.mpEnd - (char*)vec460.mpBegin) / 12;
-        if ((uint32_t)count < mn488) {
-            out->mInstance = v.mInstance;
-            out->mType     = v.mType;
-            out->mGroup    = v.mGroup;
+            ++tries;
+            if (tries > mn488) {
+                *out = key;
+                return;
+            }
+        } else {
+            *out = key;
             return;
         }
-
-        KeyTriple* p = vec474.mpBegin;
-        KeyTriple* pEnd = vec474.mpEnd;
-        while (p != pEnd &&
-               !(p->mInstance == v.mInstance && p->mType == v.mType && p->mGroup == v.mGroup))
-            ++p;
-
-        if (p == vec474.mpEnd) {
-            out->mInstance = v.mInstance;
-            out->mType     = v.mType;
-            out->mGroup    = v.mGroup;
-            vec474.PushBack(*e);
-            recorded = true;
-        }
-
-        ++tries;
-        if (tries > mn488) {
-            out->mInstance = v.mInstance;
-            out->mType     = v.mType;
-            out->mGroup    = v.mGroup;
-            return;
-        }
-        if (recorded)
-            return;
-    }
+    } while (!recorded);
 }
 
 // @ 0x00e3ec20 ??A?$Map@HPAVIRangeObj@@@MapIndex@@QAEAAPAVIRangeObj@@ABH@Z
@@ -6899,58 +6886,47 @@ float EntryPanel_s00e3_ee30::Run(float acc, int key, int end) {
 // @ 0x00e3f010
 void cSPUILayoutManager_s00e3_eca0::PreloadModelBounds()
 {
-    KeyVector12  models  = { 0, 0, 0 };
-    ResourceKey_s00e3_eca0  listKey = { 0x013f662c, 0x00b1b104, 0xe1d7164f };
-
-    ((ModelManager*)SP::ResourceManager())->GetModels(&models, &listKey, 0);
+    ModelKeyVector models;
+    KeyFilterByTypeAndGroup filter(0x00b1b104, 0xe1d7164f);
+    ((ModelManager*)SP::ResourceManager())->GetModels(&models, &filter, 0);
 
     ResetTree(m_worlds);
     ResetTree(m_bounds);
 
-    cSPUILayout_s00e3_eca0 layout;
-
-    int count = models.mpEnd - models.mpBegin;
+    cSPUILayout layout;
+    int count = models.size();
     for (int i = 0; i < count; ++i) {
-        ResourceKey_s00e3_eca0* pEntry = &models.mpBegin[i];
-        Property*    pProp  = 0;
-        if (!((PropertyManager*)SP::PropertyManager())->GetProperty(pEntry->mType, pEntry->mGroup, &pProp))
-            continue;
+        const EA::ResourceMan::Key& entry = models.mpBegin[i];
+        EA::AutoRefCount<SP::cPropertyList> pList;
+        if (SP::PropertyManager()->GetPropertyList(entry.mInstance, entry.mGroup, pList.AsPPTypeParam())) {
+            uint32_t iKeyInstance = 0;
+            if (SP::GetPropertyAsKeyInstance(pList, 0x34e3b684, &iKeyInstance)
+                && m_worlds.find(iKeyInstance).mpNode == (RBNodeBase*)&m_worlds.mAnchor) {
+                layout.Init(EA::ResourceMan::Key(iKeyInstance, 0x0510a95b, g_layoutKeyGroup), true, 0x05b598fa);
+                IWin_s00e3_eca0* pWindow = (IWin_s00e3_eca0*)layout.FindWindowByID(0x94e2c6d2, true);
+                if (pWindow != 0) {
+                    float* pRect   = pWindow->GetRect();
+                    ModelSize size;
+                    size.mWidth  = pRect[2] - pRect[0];
+                    size.mHeight = pRect[3] - pRect[1];
 
-        uint32_t iKeyInstance = 0;
-        if (!SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pProp, 0x34e3b684, &iKeyInstance))
-            continue;
+                    float* pWorld = m_worlds.WorldAt(&iKeyInstance);
+                    pWorld[0] = size.mWidth;
+                    pWorld[1] = size.mHeight;
 
-        if (FindInWorldTree(&m_worlds, &iKeyInstance) == (RBNodeBase*)&m_worlds.mAnchor)
-            continue;
+                    float screenRect[4];
+                    SPUIHelpers_GetBoundingScreenRect(screenRect, pWindow, 1);
 
-        ResourceKey_s00e3_eca0 layoutKey = { iKeyInstance, 0x0510a95b, g_layoutKeyGroup };
-        layout.Init(layoutKey, true, 0x05b598fa);
-
-        IWin_s00e3_eca0* pWindow = layout.FindWindowByID(0x94e2c6d2, 1);
-        if (pWindow != 0) {
-            float* pRect   = pWindow->GetRect();
-            float  fWidth  = pRect[2] - pRect[0];
-            float  fHeight = pRect[3] - pRect[1];
-
-            float* pWorld = m_worlds.WorldAt(&iKeyInstance);
-            pWorld[0] = fWidth;
-            pWorld[1] = fHeight;
-
-            float screenRect[4];
-            SPUIHelpers_GetBoundingScreenRect(screenRect, pWindow, 1);
-
-            float* pBounds = m_bounds.BoundsAt(&iKeyInstance);
-            pBounds[0] = screenRect[0];
-            pBounds[1] = screenRect[1];
-            pBounds[2] = screenRect[2];
-            pBounds[3] = screenRect[3];
+                    float* pBounds = m_bounds.BoundsAt(&iKeyInstance);
+                    pBounds[0] = screenRect[0];
+                    pBounds[1] = screenRect[1];
+                    pBounds[2] = screenRect[2];
+                    pBounds[3] = screenRect[3];
+                }
+                layout.Shutdown(true);
+            }
         }
-        layout.Shutdown(1);
     }
-    layout.~cSPUILayout_s00e3_eca0();
-
-    if (models.mpBegin != 0 && ((uint32_t*)models.mpBegin)[-1] != 0)
-        operator delete[](models.mpBegin);
 }
 
 // @ 0x00e3f2a0
@@ -8006,7 +7982,7 @@ void cRangePanel::Update()
         mpSlider58->r7C(1, (msg[2] - msg[0]) > (sel[2] - sel[0]) && SP::GetCurrentGameMode() != SP::kSpaceMode);
         if (mpStepArg != 0) {
             u64 r = Step(mpStepArg);
-            Apply((u32)r, (u32)(r >> 32));
+            Apply(r);
         }
     }
 
@@ -8042,7 +8018,7 @@ void cTimelinePanel::Update(uint32_t dt)
                 e->ActiveControllerIndex_0098f940())
                 {
                 uint64_t time = ((SP::cSPUITimeline*)this)->GetTimelineTime(e);
-                ((SP::cSPUITimeline*)this)->SetTimelineTime((uint32_t)time, (uint32_t)(time >> 32));
+                ((SP::cSPUITimeline*)this)->SetTimelineTime(time);
             }
         }
         if (e->mpIcon) {
