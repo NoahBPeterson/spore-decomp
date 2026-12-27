@@ -434,10 +434,6 @@ typedef void (RbTree::*InsertOutFn_s008dee90)(void*, char*, void*, char);    // 
 
 namespace EA {
 namespace ResourceMan {
-struct Manager_s008d_e020 {
-    char Fn8dead0(void* pArg2, int a3, void* pArg4, void* pArg5, void* pArg6); // 0x008dead0
-};
-
 struct WString {
     void* mpBegin;  // +0x00
     void* mpEnd;    // +0x04
@@ -719,7 +715,6 @@ struct ManagerImpl : ZBase1 {
     void FlushCacheRaw(void* p, int a);                 // 0x008de400
     bool CheckCacheInternal(const EA::ResourceMan::Key& key, EA::ResourceMan::Resource** ppResource,
                             EA::ResourceMan::IAsyncRequest** ppRequest, bool bLocked); // 0x008de9d0
-    char WriteResourceImpl(void* pArg2, int a3, void* pArg4, void* pArg5, void* pArg6); // 0x008dead0
     bool SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName); // 0x008e1480
     bool RegisterFactory(bool bAdd, ManagerCacheEntryObj* f, int prio); // 0x008e1d50
 
@@ -2038,35 +2033,32 @@ bool ManagerImpl::CheckCacheInternal(const EA::ResourceMan::Key& key, EA::Resour
 }
 
 // @ 0x008dead0
-char EA::ResourceMan::Manager_s008d_e020::Fn8dead0(void* pArg2, int a3, void* pArg4, void* pArg5, void* pArg6)
+bool EA::ResourceMan::Manager::WriteResource(Resource* pResource, void* pParam, Database* pDatabase,
+                                             Factory* pFactory, const Key* pResourceKey)
 {
-    char result = 0;
-    if (pArg2) {
-        EA::ResourceMan::Key k;
-        if (pArg6) {
-            k = *static_cast<EA::ResourceMan::Key*>(pArg6);
-        } else {
-            k.mInstance = *reinterpret_cast<uint32*>(static_cast<char*>(pArg2) + 8);
-            k.mType = *reinterpret_cast<uint32*>(static_cast<char*>(pArg2) + 0xc);
-            k.mGroup = *reinterpret_cast<uint32*>(static_cast<char*>(pArg2) + 0x10);
-        }
-        EA::ResourceMan::DbObj* db = static_cast<EA::ResourceMan::DbObj*>(pArg4);
-        if (!db) {
-            db = static_cast<EA::ResourceMan::DbObj*>(reinterpret_cast<EA::ResourceMan::ManagerVtableView*>(this)->FindDatabase(&k));
-        }
-        if (db) {
-            EA::ResourceMan::ResObj* res = static_cast<EA::ResourceMan::ResObj*>(pArg5);
-            if (!res) {
-                res = static_cast<EA::ResourceMan::ResObj*>(reinterpret_cast<EA::ResourceMan::ManagerVtableView*>(this)->FindFactory(k.mType, -1));
-            }
-            if (res) {
-                EA::ResourceMan::ResObj* tmp = 0;
-                if (db->Vf34(&k, &tmp, 3, 2, 1, 0)) {
-                    result = res->Vf28(pArg2, tmp, a3, k.mType);
-                    tmp->Vf24();
-                    if (!result) db->Vf40(&k);
+    bool result = false;
+    if (pResource) {
+        Key key;
+        if (pResourceKey)
+            key = *pResourceKey;
+        else
+            key = pResource->mKey;
+
+        if (!pDatabase)
+            pDatabase = FindDatabase(key);
+        if (pDatabase) {
+            if (!pFactory)
+                pFactory = FindFactory(key.mType, -1);
+            if (pFactory) {
+                Record* pRecord = 0;
+                if (pDatabase->OpenRecord(key, &pRecord, 3, 2, 1, 0)) {
+                    result = pFactory->WriteResource(pResource, pRecord, pParam, key.mType);
+                    pRecord->RecordClose();
+                    if (!result)
+                        pDatabase->DeleteRecord(key);
                 }
-                if (tmp) tmp->Release();
+                if (pRecord)
+                    pRecord->Release();
             }
         }
     }
