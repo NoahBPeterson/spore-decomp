@@ -144,13 +144,6 @@ struct c5594e0 {
     c5594e0();            // @ 0x005594e0
 };
 
-// @ 0x005594e0
-c5594e0::c5594e0()
-{
-    mpVtbl = &vtbl_ITracerBase;
-    mpVtbl = &vtbl_cILayer;
-}
-
 // Shared layout of Editor::W1G2_58::cObjectTemplateDB and SP::cSPObjectTemplateDB.
 // The two vtables at +0x00/+0x04 belong to the two c5594e0 subobjects.
 struct ObjectTemplateDBLayout {
@@ -271,26 +264,6 @@ void* c559050::Dtor(uint32_t flags)
     if ((flags & 1) != 0)
         FUN_00f47380(this);
     return this;
-}
-
-// small virtual-call helper
-class c5590c0 {
-public:
-    uint32_t mUnused;             // +0x00
-    char sub(void* obj, void* key, int a, int b);   // @ 0x005590c0
-};
-
-// @ 0x005590c0
-char c5590c0::sub(void* obj, void* key, int a, int b)
-{
-    (void)a; (void)b;
-    void* p = FUN_00564f20(key);
-    if (p != 0)
-    {
-        int v = ((IntThunk)((RefObj*)obj)->mpVtbl[6])(obj);
-        return (char)FUN_0055cb50((void*)v, (char*)p + 0x18, 0);
-    }
-    return 0;
 }
 
 } // namespace W1G2_58

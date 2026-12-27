@@ -673,12 +673,6 @@ SP::Audio::cEmitterSndPlayer::cEmitterSndPlayer()
     *(float*)(p + 0xe04) = 0.0f;
 }
 
-// @ 0x00a38dd0
-bool SP::Audio::cEmitterSndPlayer::Create()
-{
-    return ((EA::Audio::EmitterSndPlayer*)this)->Create();
-}
-
 // @ 0x00a38de0
 bool SP::Audio::cEmitterSndPlayer::SetProperty(int id, float v, u32 b)
 {

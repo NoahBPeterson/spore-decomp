@@ -4139,7 +4139,9 @@ void cSPGameDataUFO_s00c3_ae70::UpdateDestinationFromTarget()
     }
     if ((*(U8*)((char*)pTarget + 6) & 1) != 0) {
         typedef void (__thiscall* Vf)(void*, void*, float);
-        ((Vf)(*(void**)(*(char**)pLoco + 0x64)))(pLoco, (char*)pTarget + 0x70, GetScaleFactor() * ((FnC37DC0*)this)->f());
+        // Retail reads the locomotive's vtable before the two calls that compute the speed.
+        char* vtable = *(char**)pLoco;
+        ((Vf)(*(void**)(vtable + 0x64)))(pLoco, (char*)pTarget + 0x70, GetScaleFactor() * ((FnC37DC0*)this)->f());
         mFlags84 = (mFlags84 & ~0x10) | 0x20;
     }
 }

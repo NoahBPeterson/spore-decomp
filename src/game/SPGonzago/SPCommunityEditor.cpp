@@ -3958,7 +3958,8 @@ struct Key2Map {
   MapBase  mAnchor;               // +0x04
   int      mSize;                 // +0x14
   Iter_00d0ff80 FindLowerBound(const MapKey2& key);                                              // 0x00d0a630
-  Iter_00d0ff80 InsertPair(Iter_00d0ff80 hint, const LinkPair_00d0ff80& val, Tag_00d0ff80 tag);  // 0x00d0d0e0
+  Iter_00d0ff80* InsertPair(Iter_00d0ff80* pOut, Iter_00d0ff80 hint, const LinkPair_00d0ff80& val,
+                            Tag_00d0ff80 tag);                                            // 0x00d0d0e0
   Iter_00d0ff80 End() { return Iter_00d0ff80((MapNodeK2*)&mAnchor); }
   void* GetOrCreate(const MapKey2& key);                                                         // 0x00d0ff80 (ret 4)
 };
@@ -7084,7 +7085,8 @@ void* Key2Map::GetOrCreate(const MapKey2& key)
     Tag_00d0ff80 tag;
     tag.v = false;
     {
-      Iter_00d0ff80 out = InsertPair(Iter_00d0ff80(node), pair, tag);
+      Iter_00d0ff80 out;
+      InsertPair(&out, Iter_00d0ff80(node), pair, tag);
       node = out.mpNode;
     }
   }

@@ -864,6 +864,9 @@ struct cConfigManager {
     void PopulateFullScreenOptions();                           // @ 0x007cccc0
     void PopulateScreenResolutionOptions();                     // @ 0x007cce50
     void LoadOptionSetup();                                     // @ 0x007cd340
+    void FUN_007cd6d0();                                        // @ 0x007cd6d0
+    void Update();                                              // @ 0x007cd8b0
+    bool Configure();                                           // @ 0x007cd8d0
 };
 
 struct IParser : RC {
@@ -2796,24 +2799,44 @@ void EastlVector<PropMap, EastlFixedVectorAllocator<sizeof(PropMap), 4, 4, 0, tr
 // @ 0x007cc000 ??$DoAssignFromIterator@PBU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@?$EastlVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@V?$EastlFixedVectorAllocator@$0BI@$03$03$0A@$00@@@@QAEXPBU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@0Urandom_access_iterator_tag@std@@@Z
 template void MapFixVec::base_type::DoAssignFromIterator<const PropMap*>(const PropMap*, const PropMap*, std::random_access_iterator_tag);
 
+extern char gEmptyString[];   // 0x01667bac
+
+// The two flag bytes at +0x42/+0x43, which SP/cConfigScriptState.h has no members for.
+struct ConfigScriptFlags_s007cc110 { char mPad0[0x42]; bool mUnknown42; bool mUnknown43; };
+
+inline void InitEmptyString(eastl::basic_string<char, eastl::allocator>& s)
+{
+    s.mpBegin = gEmptyString;
+    s.mpEnd = gEmptyString;
+    s.mpCapacity = gEmptyString + 1;
+}
+
 // @ 0x007cc110
-struct ConfigStateInit {
-    void* mpVtable;
-    unsigned int mVendorID;
-    unsigned int mCardID;
-    bool mOverrideCardIDs;
-    bool mFoundCard;
-    bool mFirstRun;
-    bool mAbortApp;
-    bool mPad42;
-    bool mPad43;
-    int mCurrentOptionID;
-    unsigned int mCurrentOptionSetting;
-    ConfigStateInit()
-    : mpVtable(0), mVendorID(0), mCardID(0), mOverrideCardIDs(false), mFoundCard(false),
-      mFirstRun(false), mAbortApp(false), mPad42(false), mPad43(true),
-      mCurrentOptionID(0), mCurrentOptionSetting(0) {}
-};
+SP::cConfigScriptState::cConfigScriptState() : EA::ArgScript::cState(kStateID)
+{
+    mVendorID = 0;
+    mCardID = 0;
+    mOverrideCardIDs = false;
+    mFoundCard = false;
+    InitEmptyString(mCurrentCardVendor);
+    InitEmptyString(mCardVendor);
+    InitEmptyString(mCardName);
+    mFirstRun = false;
+    mAbortApp = false;
+    reinterpret_cast<ConfigScriptFlags_s007cc110*>(this)->mUnknown42 = false;
+    reinterpret_cast<ConfigScriptFlags_s007cc110*>(this)->mUnknown43 = true;
+    mOptions.mpBegin = 0;
+    mOptions.mpEnd = 0;
+    mOptions.mpCapacity = 0;
+    mCurrentOptionID = 0;
+    mCurrentOptionSetting = 0;
+    mConfigStrings.mpBegin = 0;
+    mConfigStrings.mpEnd = 0;
+    mConfigStrings.mpCapacity = 0;
+    mConfigNumbers.mpBegin = 0;
+    mConfigNumbers.mpEnd = 0;
+    mConfigNumbers.mpCapacity = 0;
+}
 
 // Destruction view of cConfigScriptState (0x007cc190)
 struct CssOptionsDtor {
@@ -3212,9 +3235,38 @@ void cConfigManager::LoadOptionSetup()
     }
 }
 
+extern "C" char g_1411ad8[];
+char __cdecl FUN_008476b0(void* parser, void* out);             // 0x008476b0
+
 // @ 0x007cd6d0
-void cConfigManagerInitialize(void*)
-{}
+void cConfigManager::FUN_007cd6d0()
+{
+    ((SP::cConfigScriptState*)&mState)->ClearState();
+    if (mFileParser != 0) {
+        PopulateFullScreenOptions();
+        PopulateScreenResolutionOptions();
+        ((EA::ArgScript::cIFileParser*)mFileParser)->ParseFiles();
+    } else {
+        LoadOptionSetup();
+        PopulateFullScreenOptions();
+        PopulateScreenResolutionOptions();
+        FUN_008476b0(mScriptParser, &mPad14);
+    }
+    const char* error = ((EA::ArgScript::cIParser*)mScriptParser)->LastErrorString();
+    if (!mState.mAbortApp && *error != 0)
+        FUN_006bb1c0(g_1411ad8, (void*)0x7d0, (void*)1, 0);
+    if (mShaderPathLimit >= 0) {
+        int value = mAppProperties->GetIntProperty(0x1a34e253u);
+        int limit = mShaderPathLimit;
+        if (value > limit)
+            mAppProperties->SetIntProperty(0x1a34e253u, limit);
+    }
+    ApplyAllOptions();
+    if (!mSafeMode)
+        ((SP::cConfigManager*)this)->SavePreferences();
+    else
+        ((SP::cConfigManager*)this)->ResetToDefaults();
+}
 
 // the "option" console command (vtable 0x014114c4)
 namespace {
@@ -3253,12 +3305,32 @@ bool cConfigManagerInit::Init(EA::AppCommandLine& commandLine, bool firstRun)
 }
 
 // @ 0x007cd8b0
-void cConfigManagerTryConfigure(void*)
-{}
+void cConfigManager::Update()
+{
+    EA::ArgScript::cIFileParser* parser = (EA::ArgScript::cIFileParser*)mFileParser;
+    if (parser != 0) {
+        if (parser->FilesModified())
+            FUN_007cd6d0();
+    }
+}
 
 // @ 0x007cd8d0
-void cConfigManagerConfigure(void*)
-{}
+bool cConfigManager::Configure()
+{
+    EA::ArgScript::cIParser* parser = (EA::ArgScript::cIParser*)mScriptParser;
+    if (parser != 0) {
+        parser->SetGlobalVariable("safeMode", mSafeMode ? "1" : "0");
+        const char* alerts = mShowConfigAlerts ? "1" : "0";
+        ((EA::ArgScript::cIParser*)mScriptParser)->SetGlobalVariable("showConfigAlerts", alerts);
+        ((SP::cConfigScriptState*)&mState)->GatherInformation();
+        FUN_007cd6d0();
+        return !mState.mAbortApp;
+    }
+    LoadOptionSetup();
+    PopulateFullScreenOptions();
+    PopulateScreenResolutionOptions();
+    return true;
+}
 
 // @ 0x007cef60
 VVec::~VVec()

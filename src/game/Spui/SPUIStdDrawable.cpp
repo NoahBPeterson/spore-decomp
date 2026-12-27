@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+#include <new>
 #include "sse_helpers.h"
 struct IRenderMode;
 double iat_floor(double);  // 0x011e0906
@@ -127,7 +128,7 @@ struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSeri
     cDropShadowDescriptor mShadowHalo;       // +0x70
 
     virtual void GetSerializationInfo(SerInfo &info);
-    __declspec(noinline) StdDrawableImageInfo();                       // 0x00830810
+    __declspec(noinline) StdDrawableImageInfo() throw();                     // 0x00830810
     void *ScalarDtor(unsigned int flags);                              // 0x00831030
     __declspec(noinline) StdDrawableImageInfo &CopyFrom(const StdDrawableImageInfo *src); // 0x008310a0
 };
@@ -184,12 +185,12 @@ struct SPUIStdDrawable : public CustomDrawable, public StdDrawableBody {
     void Destroy();                                                            // 0x00830b30
     __declspec(noinline) StdDrawableImageInfo *GetImageInfo(unsigned int index); // 0x00830c00
     virtual Image *GetImage(unsigned int index);                               // 0x00830c60
-    virtual uint32_t GetImageColor(unsigned int index);                        // 0x00830c80
+    uint32_t GetImageColor(int index);                                         // 0x00830c80
     Point2F GetImageScale(unsigned int index);                                 // 0x00830c90
     Point2F GetImageOffset(unsigned int index);                                // 0x00830cc0
     Image *GetImageIcon(unsigned int index);                                   // 0x00830cf0
-    virtual uint32_t GetImageIconColor(unsigned int index);                    // 0x00830d10
-    virtual uint32_t GetImageIconAlign(unsigned int index);                    // 0x00830d20
+    uint32_t GetImageIconColor(int index);                                     // 0x00830d10
+    uint32_t GetImageIconAlign(int index);                                     // 0x00830d20
     float *GetImageIconScale(float *out, unsigned int index);                  // 0x00830d30
     float *GetImageIconOffset(float *out, unsigned int index);                 // 0x00830d60
     void DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<float> &area, StdDrawableImageInfo *info,
@@ -199,9 +200,9 @@ struct SPUIStdDrawable : public CustomDrawable, public StdDrawableBody {
     void SetImageIconAlign(unsigned int index, uint32_t align);                // 0x00831270
     void SetImageIconScale(unsigned int index, const float *scale);            // 0x008312f0
     void SetImageIconOffset(unsigned int index, const float *offset);          // 0x00831380
-    StdDrawableImageInfo *PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst); // 0x00831410
-    float *GetNaturalSize(float *out, unsigned int index);                     // 0x00831530
-    bool HitTest(int a, int b);                                                // 0x008315c0
+    StdDrawableImageInfo *PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst) throw(); // 0x00831410
+    bool GetNaturalSize(float *out, unsigned int index, int unused);           // 0x00831530
+    bool HitTest(int a, int b, int unused);                                    // 0x008315c0
     void EnsureImageInfo0();                                                   // 0x00831650
     void SetImageIcon(unsigned int index, Image *img);                         // 0x00831760
 };
@@ -220,6 +221,7 @@ struct DrawableThird_00830950 {
 struct RetailStdDrawable : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
     char mData[0x6c];
     RetailStdDrawable();   // 0x00988420
+    bool HitTest(const RectT<float> &rect, const int *point, int flags); // 0x009880e0
     ~RetailStdDrawable();  // 0x00987b10
 };
 
@@ -319,7 +321,7 @@ inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor()
 }
 
 // @ 0x00830810
-StdDrawableImageInfo::StdDrawableImageInfo()
+StdDrawableImageInfo::StdDrawableImageInfo() throw()
     : mpImage(), mpIcon(), mImageColor(0xffffffff), mIconColor(0xffffffff), mFlags1C(1), mIconAlign(1), mFlags24(1),
       mImageScale(1.0f, 1.0f), mImageOffset(0.0f, 0.0f), mIconScale(1.0f, 1.0f), mIconOffset(0.0f, 0.0f)
 {
@@ -471,7 +473,7 @@ Image *SPUIStdDrawable::GetImage(unsigned int index)
 }
 
 // @ 0x00830c80
-uint32_t SPUIStdDrawable::GetImageColor(unsigned int index)
+uint32_t SPUIStdDrawable::GetImageColor(int index)
 {
     return GetImageInfo(index)->mImageColor;
 }
@@ -497,13 +499,13 @@ Image *SPUIStdDrawable::GetImageIcon(unsigned int index)
 }
 
 // @ 0x00830d10
-uint32_t SPUIStdDrawable::GetImageIconColor(unsigned int index)
+uint32_t SPUIStdDrawable::GetImageIconColor(int index)
 {
     return GetImageInfo(index)->mIconColor;
 }
 
 // @ 0x00830d20
-uint32_t SPUIStdDrawable::GetImageIconAlign(unsigned int index)
+uint32_t SPUIStdDrawable::GetImageIconAlign(int index)
 {
     return GetImageInfo(index)->mIconAlign;
 }
@@ -728,7 +730,7 @@ void SPUIStdDrawable::SetImageIconOffset(unsigned int index, const float *offset
 }
 
 // @ 0x00831410
-StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst)
+StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst) throw()
 {
     StdDrawableImageInfo *info = &mDefaultImageInfo;
     switch (flags & 7) {
@@ -770,17 +772,50 @@ StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDraw
 }
 
 // @ 0x00831530
-float *SPUIStdDrawable::GetNaturalSize(float *out, unsigned int /*index*/)
+bool SPUIStdDrawable::GetNaturalSize(float *out, unsigned int index, int /*unused*/)
 {
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    return out;
+    // Raw storage: retail releases the two images itself and runs no destructor.
+    unsigned int storage[sizeof(StdDrawableImageInfo) / sizeof(unsigned int)];
+    ::new (storage) StdDrawableImageInfo;
+    StdDrawableImageInfo &info = *reinterpret_cast<StdDrawableImageInfo *>(storage);
+    PickImageInfo(index, &info);
+
+    Image *img = *static_cast<Image *volatile *>(&info.mpImage.mpObject);
+    Image *icon = *static_cast<Image *volatile *>(&info.mpIcon.mpObject);
+    if (img) {
+        const int *size = reinterpret_cast<const int *>(img->mSize);
+        out[0] = (float)size[0];
+        out[1] = (float)size[1];
+        if (icon)
+            icon->Release();
+        img->Release();
+        return true;
+    }
+    if (icon)
+        icon->Release();
+    return false;
 }
 
 // @ 0x008315c0
-bool SPUIStdDrawable::HitTest(int /*a*/, int /*b*/)
+bool SPUIStdDrawable::HitTest(int a, int b, int /*unused*/)
 {
-    return false;
+    // Raw storage: retail releases the two images itself and runs no destructor.
+    unsigned int storage[sizeof(StdDrawableImageInfo) / sizeof(unsigned int)];
+    ::new (storage) StdDrawableImageInfo;
+    StdDrawableImageInfo &info = *reinterpret_cast<StdDrawableImageInfo *>(storage);
+    PickImageInfo(mDrawParams[0], &info);
+
+    float rect[4];
+    ScaleAndOffsetRect(rect, reinterpret_cast<float *>(a), &info.mImageScale.x, &info.mImageOffset.x);
+    bool hit = reinterpret_cast<RetailStdDrawable *>(this)->HitTest(*reinterpret_cast<RectT<float> *>(rect),
+                                                                  reinterpret_cast<const int *>(b),
+                                                                  reinterpret_cast<int>(mDrawParams));
+
+    if (info.mpIcon.mpObject)
+        info.mpIcon.mpObject->Release();
+    if (info.mpImage.mpObject)
+        info.mpImage.mpObject->Release();
+    return hit;
 }
 
 // @ 0x00831650

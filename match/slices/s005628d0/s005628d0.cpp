@@ -146,8 +146,6 @@ struct LookupDB {
     int FindAssetIndex(const ResourceKey& key);
 
     void FUN_005628d0(U32Vec* pList);
-    void FUN_00562d50(void* out, void* pRange);
-    bool FUN_00562e90(void* a, void* b, void* pRange);
     bool FUN_00562f50(void* a, void* b, const ResourceKey* pKey, void* pRange);
     void FUN_00563090(void* a, U32Vec* range, unsigned n, PodDeque* out);
     bool FUN_005632d0(PodDeque* dq, SpVecV3* out);
@@ -222,21 +220,6 @@ bool CandidateDBStub::TryFilterCandidates(void* a, void* b, void* pRange) {
     return FUN_0055c2e0(a, (int)b);
 }
 
-// @ 0x00562d50
-void LookupDB::FUN_00562d50(void* out, void* pRange) {
-    int p30;
-    int n10;
-    int begin;
-    int t32;
-    U32Vec* t25 = &mIndices;
-    t25->erase(t25->mpBegin, t25->mpEnd);
-    int p32 = (int)(((ConstraintVec*)pRange)->mpEnd - ((ConstraintVec*)pRange)->mpBegin);
-    Constraint* n30 = ((ConstraintVec*)pRange)->mpBegin;
-    Set(&mIndices, n30, (unsigned)p32);
-    FUN_005628d0(&mIndices);
-    GetAssetKeys(&mIndices, out);
-}
-
 // @ 0x00562de0
 bool FUN_00562de0(void* self_, void* out, Constraint constraint) {
     LookupDB* self = (LookupDB*)self_;
@@ -248,21 +231,6 @@ bool FUN_00562de0(void* self_, void* out, Constraint constraint) {
     self->SetCursor(&self->mIndices, cur, 0x14);
     self->FUN_005628d0(&self->mIndices);
     return self->GetAssetKeys(&self->mIndices, out);
-}
-
-// @ 0x00562e90
-bool LookupDB::FUN_00562e90(void* a, void* b, void* pRange) {
-    int p30;
-    int n10;
-    int begin;
-    int t32;
-    U32Vec* t25 = &mIndices;
-    t25->erase(t25->mpBegin, t25->mpEnd);
-    int p32 = (int)(((ConstraintVec*)pRange)->mpEnd - ((ConstraintVec*)pRange)->mpBegin);
-    Constraint* n30 = ((ConstraintVec*)pRange)->mpBegin;
-    Set(&mIndices, n30, (unsigned)p32);
-    FUN_005628d0(&mIndices);
-    return GetAssetKeys(&mIndices, a) && RandomizeFirstN(a, (int)b);
 }
 
 // @ 0x00562f50

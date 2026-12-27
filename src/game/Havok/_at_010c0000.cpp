@@ -2266,8 +2266,27 @@ struct hkCdBodyView_010c3df0
 class hkGroupFilter_010c3df0
 {
 public:
-    hkBool_s010c_3860 isCollisionEnabled(uint32_t infoA, uint32_t infoB) const;   // 0x010c3b80
+    __declspec(noinline) hkBool_s010c_3860 isCollisionEnabled(uint32_t infoA, uint32_t infoB) const;   // 0x010c3b80
+
+    unsigned char m_pad00[0x1c];
+    uint32_t m_groupBits[32];                                 // +0x1c
 };
+
+// @ 0x010c3b80
+hkBool_s010c_3860 hkGroupFilter_010c3df0::isCollisionEnabled(uint32_t infoA, uint32_t infoB) const
+{
+    if ((((infoA ^ infoB) & 0xffff0000u) != 0) || ((infoA & 0xffff0000u) == 0))
+    {
+        uint32_t bit = 1u << (infoB & 0x1f);
+        uint32_t word = m_groupBits[infoA & 0x1f];
+        return hkBool_s010c_3860((word & bit) != 0);
+    }
+    if ((((infoB >> 5) ^ infoA) & 0x3e0u) == 0)
+        return hkBool_s010c_3860(false);
+    if ((((infoA >> 5) ^ infoB) & 0x3e0u) == 0)
+        return hkBool_s010c_3860(false);
+    return hkBool_s010c_3860(true);
+}
 static __forceinline uint32_t hkRootFilterInfo_010c3df0(const hkCdBodyView_010c3df0* body)
 {
     while (body->m_parent)

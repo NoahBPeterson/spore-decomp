@@ -311,17 +311,22 @@ void PositionToCanonicalOrientation(const RwVector3& position, RwMatrix33* out)
 namespace SP {
 __declspec(noinline) RwVector3* FindOrthoVector(RwVector3* out, const RwVector3& v)
 {
-  if (fabsf(v.y) <= fabsf(v.x)) {
-    if (fabsf(v.y) < fabsf(v.z)) {
-      out->x = -v.z;
-      out->y = 0.0f;
-      out->z = v.x;
+  if (fabsf(v.x) < fabsf(v.y)) {
+    if (fabsf(v.x) < fabsf(v.z)) {
+      out->x = 0.0f;
+      out->y = v.z;
+      out->z = -v.y;
       return out;
     }
-  } else if (fabsf(v.x) < fabsf(v.z)) {
-    out->x = 0.0f;
-    out->y = v.z;
-    out->z = -v.y;
+    out->x = v.y;
+    out->y = -v.x;
+    out->z = 0.0f;
+    return out;
+  }
+  if (fabsf(v.y) < fabsf(v.z)) {
+    out->x = -v.z;
+    out->y = 0.0f;
+    out->z = v.x;
     return out;
   }
   out->x = v.y;

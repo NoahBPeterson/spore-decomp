@@ -1642,6 +1642,32 @@ void cTerrainSphereQuad_s00fb6630::AddRibbonGeometryToChildren(const PolyVector&
 
 } // namespace s00fb6630
 
+namespace SP {
+struct cRibbonPolyList_s00fa_bd60;
+struct cFaceQuad                                // the sphere's face quads (SPTerrain/SPTerrainSphere.cpp)
+{
+    void AddRibbonPolys(cRibbonPolyList_s00fa_bd60* list);
+};
+}
+// retail passes insert's empty iterator tag by value
+struct EmptyTag_s00fb7920 {};
+struct PolyInsertView_s00fb7920 {};
+typedef void (PolyInsertView_s00fb7920::*PolyInsertFn_s00fb7920)(s00fb6630::cRibbonFacePoly*,
+    const s00fb6630::cRibbonFacePoly*, const s00fb6630::cRibbonFacePoly*, EmptyTag_s00fb7920);
+
+// @ 0x00fb7920
+void SP::cFaceQuad::AddRibbonPolys(cRibbonPolyList_s00fa_bd60* list)
+{
+    s00fb6630::cTerrainSphereQuad_s00fb6630* quad = (s00fb6630::cTerrainSphereQuad_s00fb6630*)this;
+    const s00fb6630::PolyVector& polys = *(const s00fb6630::PolyVector*)list;
+    EmptyTag_s00fb7920 tag;
+    (((PolyInsertView_s00fb7920*)&quad->mRibbonPolys)->*
+        reinterpret_cast<PolyInsertFn_s00fb7920>(&s00fb6630::PolyVector::insert))(
+            quad->mRibbonPolys.mpEnd, polys.mpBegin, polys.mpEnd, tag);
+    if (quad->mChildren[0] != 0)
+        quad->AddRibbonGeometryToChildren(polys);
+}
+
 // ---- migrated from match/slices/s00fb7720/s00fb7720.cpp ----
 namespace s00fb7720 {
 typedef unsigned char  uint8_t;

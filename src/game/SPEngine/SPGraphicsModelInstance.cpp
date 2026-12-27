@@ -4097,28 +4097,81 @@ SP::cModelInstanceRetail::~cModelInstanceRetail()
     }
 }
 
-__declspec(noalias) cKeyPair* __cdecl RegionLowerBound_0042dd00(cKeyPair* first, cKeyPair* last, const int* key, unsigned flag); // 0x0042dd00
-
-struct cKeyPairRange_region {
-    cKeyPair* first;
-    cKeyPair* second;
-    cKeyPairRange_region(cKeyPair* a, cKeyPair* b) : first(a), second(b) {}
+namespace port_00741150 {
+struct Material;
+struct Pair { int first; Material* second; };
+struct Compare { char mData; };
+Pair* __cdecl LowerBound(Pair* pFirst, Pair* pLast, const int& key, Compare compare);                        // 0x0042dd00
+struct Range {
+    Pair* first;
+    Pair* second;
+    Range(Pair* a, Pair* b) : first(a), second(b) {}
 };
+// eastl::vector
+struct Vector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mnAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+};
+// eastl::vector_map<int, Material*>
+struct RegionMap {
+    Pair*   mpBegin;
+    Pair*   mpEnd;
+    Pair*   mpCapacity;
+    int     mnAllocator[2];
+    Compare mCompare;               // +0x14
+    Pair* end() { return mpEnd; }
+    Range equal_range(const int& nKey)
+    {
+        Pair* const itLower = LowerBound(mpBegin, mpEnd, nKey, mCompare);
+        if (itLower == mpEnd || nKey < itLower->first)
+            return Range(itLower, itLower);
+        return Range(itLower, itLower + 1);
+    }
+    Pair* find(const int& nKey)
+    {
+        const Range range(equal_range(nKey));
+        return range.first != range.second ? range.first : mpEnd;
+    }
+};
+struct ModelInstance {
+    char      mData0[0x30];
+    Vector    mRegions;             // +0x30
+    Vector    mMaterials;           // +0x44
+    RegionMap mRegionMap;           // +0x58
+};
+
+// The body is here, as in the original template: cl then knows what the call doesn't change.
+__declspec(noinline) Pair* __cdecl LowerBound(Pair* pFirst, Pair* pLast, const int& key, Compare compare)  // 0x0042dd00
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Pair* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->first < key) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+
+}  // namespace port_00741150
 
 // @ 0x00741150
 void* SP::cModelInstanceRetail::GetRegionMaterialInfo(int region)
 {
-    cModelInstanceRetail* __restrict self = this;
-    if (self->mResourceInfo.refs.mpBegin == self->mResourceInfo.refs.mpEnd || self->mResourceInfo.c.mpBegin == self->mResourceInfo.c.mpEnd)
+    port_00741150::ModelInstance* const self = (port_00741150::ModelInstance*)this;
+    if (self->mMaterials.empty() || self->mRegions.empty())
         return 0;
-    cKeyPair* it = RegionLowerBound_0042dd00(self->mResourceInfo.ids.mpBegin, self->mResourceInfo.ids.mpEnd, &region, self->mMapFlag);
-    cKeyPairRange_region r(it, it);
-    if (it != self->mResourceInfo.ids.mpEnd && !(region < it->key))
-        r.second = it + 1;
-    cKeyPair* found = (r.first != r.second) ? r.first : self->mResourceInfo.ids.mpEnd;
-    if (found != self->mResourceInfo.ids.mpEnd)
-        return found->value;
-    return 0;
+    port_00741150::Pair* const it = self->mRegionMap.find(region);
+    return it != self->mRegionMap.end() ? it->second : 0;
 }
 
 // @ 0x007411b0

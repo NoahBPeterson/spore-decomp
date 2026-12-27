@@ -19,3 +19,4 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?FUN_008b1ff0@@YAXPAUDecState_s008b1ed0@@@Z  008b1ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?FUN_008b2050@@YAXPAUDecState_s008b1ed0@@@Z  008b2050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?FUN_008b21a0@@YAXFFFPAUpfrGlyphInfoData_tag@@@Z  008b21a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?FUN_008b1f50@@YAXPAUDecState_s008b1ed0@@@Z  008b1f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include

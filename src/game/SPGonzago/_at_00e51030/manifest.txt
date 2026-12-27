@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPGonzago/_at_00e51030.cpp  ?OnMouseMove@cCellMode@SP@@UAE_NMMI@Z  00e51030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

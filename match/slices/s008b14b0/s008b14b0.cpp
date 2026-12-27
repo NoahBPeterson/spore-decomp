@@ -88,15 +88,6 @@ struct KernSub  { uint16 w0; uint16 w1; uint16 w2; uint16 w3; int rest; };
 // ---------------------------------------------------------------------------
 // run-length / nibble decoder states
 // ---------------------------------------------------------------------------
-struct BitReader {          // 008b1f50
-    uint8  mask;            // 0x00
-    uint8  xorflag;         // 0x01
-    char   pad02[2];
-    uint8* cur;             // 0x04
-    int    remaining;       // 0x08
-    int    count0;          // 0x0c
-    int    count1;          // 0x10
-};
 
 struct DecState {           // 008b1ed0
     char   pad0[0xc];
@@ -407,47 +398,6 @@ int FUN_008b1ed0(DecState* p)
     }
     return 0;
 }
-
-// @ 0x008b1f50
-void FUN_008b1f50(BitReader* p)
-{    int count1 = 0;
-    int count0 = 0;
-    uint8 mask = p->mask;
-    uint8 inv  = p->xorflag;
-    int remaining = p->remaining;
-    if (remaining > 0) {
-        uint8 v = *p->cur ^ inv;
-        while ((mask & v) != 0) {
-            count0++;
-            remaining--;
-            if (remaining <= 0)
-                goto done;
-            mask >>= 1;
-            if (mask == 0) {
-                p->cur++;
-                mask = 0x80;
-                v = *p->cur ^ inv;
-            }
-        }
-        v = *p->cur ^ (uint8)~inv;
-        while ((mask & v) != 0) {
-            remaining--;
-            count1++;
-            if (remaining <= 0)
-                break;
-            mask >>= 1;
-            if (mask == 0) {
-                p->cur++;
-                mask = 0x80;
-                v = *p->cur ^ (uint8)~inv;
-            }
-        }
-    }
-done:
-    p->remaining = remaining;
-    p->count1 = count1;
-    p->count0 = count0;
-    p->mask = mask;}
 
 // @ 0x008b20b0
 // original: cdecl with the output record passed in ecx (never popped); PFRClass / key /

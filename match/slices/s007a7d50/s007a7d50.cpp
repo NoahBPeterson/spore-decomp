@@ -101,7 +101,6 @@ struct cTextRenderer {
     char  mCriticalSection[24];// +0x168
 
     void Init();               // 007a84d0
-    cTextRenderer* CtorBody();           // 007a8390
     void Release();            // 007a8530
     void EnsureBuffers();      // 007a8310
     void SetStyle(int style);  // 007a82a0
@@ -154,52 +153,6 @@ void FUN_007a8360()
         FUN_0067dfe0(0);
         ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
     }
-}
-
-struct GraphicsAllocBase {
-    static void* operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
-                              const char* file, int line);   // 0x00f473a0
-    static void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
-                                const char* file, int line); // 0x00f47410
-};
-struct CtorLayoutObj : GraphicsAllocBase {
-    char pad000[0x37c];
-    CtorLayoutObj();                                    // 0x00890f50
-};
-struct CtorImplObj : GraphicsAllocBase {
-    char pad000[0xa000];
-    CtorLayoutObj layout;                               // +0xa000
-    void* pad_a37c[2];
-};
-struct CtorStyleObj : GraphicsAllocBase {
-    char pad000[0x278];
-    CtorStyleObj();                                     // 0x008941d0
-};
-
-// @ 0x007a8390  SP::cTextRenderer::cTextRenderer
-cTextRenderer* cTextRenderer::CtorBody()
-{
-    cTextRenderer* self = this;
-    self->mInitialized = false;
-    CtorImplObj* impl = new ("Graphics", 0, 0, 0, 0) CtorImplObj();
-    self->mRenderImpl = (TextRenderWare*)impl;
-    CtorLayoutObj* layout = new ("Graphics", 0, 0, 0, 0) CtorLayoutObj();
-    self->mLayout = (Layout*)layout;
-    CtorStyleObj* style = new ("Graphics", 0, 0, 0, 0) CtorStyleObj();
-    self->mTextStyle = (TextStyleStub*)style;
-    self->mStyleChanged = true;
-
-    const wchar_t* src = L"Arial";
-    wchar_t* dst = self->mTextStyle->mFontName;
-    while ((*dst++ = *src++) != 0) { }
-
-    self->mTextStyle->mFontSize = 12.0f;
-    self->mTextStyle->mField214 = 1;
-    self->mTextStyle->mColor = 0xffffffff;
-    self->mField08 = -1;
-    self->mBuffer0 = 0;
-    self->mBuffer1 = 0;
-    return self;
 }
 
 // @ 0x007a84d0
@@ -752,6 +705,3 @@ bool cGraphicsSystem::Init()
     mDebugFlushState = _sAppProperties->mpInner->mFlag != 0;
     return true;
 }
-
-// @ 0x012133a0 __unwindfunclet$?CtorBody@cTextRenderer@@QAEPAU1@XZ$0
-// (the unwind funclet the compiler emits for the function at 0x007a8390)

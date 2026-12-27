@@ -193,3 +193,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?applyAccumulator@hkStabilizedSphereMotionF420@@UAEPBUhkVelocityAccumulatorF420@@ABUhkStepInfoF420@@PBU2@@Z  0108ffc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?toiCollisionResponseBeginCallback@hkMovingSurfaceConstraintData_c140@@QAEXABVhkContactPoint_c140@@PAXAAVhkVector4_c140@@12@Z  0108cbe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?toiCollisionResponseEndCallback@hkMovingSurfaceConstraintData_c140@@QAEXABVhkContactPoint_c140@@MPAXAAVhkVector4_c140@@12@Z  0108ccc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?removeActionImmediately@hkWorld_s00ae_f610@@QAEXPAVhkAction_s0108_69e0@@@Z  01086030  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

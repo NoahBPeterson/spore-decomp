@@ -386,64 +386,6 @@ void __cdecl FUN_0077e6d0() {
 }
 
 // ---------------------------------------------------------------------------
-// 0x0077d800: the same code as 0x0077d800, for the type used here.
-// ---------------------------------------------------------------------------
-#include <xmmintrin.h>
-void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
-namespace port_0077d800 {
-struct Item {
-    __m128 mValue;
-    Item(const Item& x) : mValue(x.mValue) {}
-    Item& operator=(const Item& x)
-    {
-        mValue = x.mValue;
-        return *this;
-    }
-};
-static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
-{
-    for (; pFirst != pLast; ++pFirst, ++pDest)
-        *pDest = *pFirst;
-    return pDest;
-}
-Item* __cdecl UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest);                        // 0x00706ab0
-struct ForwardTag {};
-// eastl::fixed_vector<Item>
-struct ItemVector {
-    Item* mpBegin;
-    Item* mpEnd;
-    Item* mpCapacity;
-    int   mnAllocator;
-    Item* mpPoolBegin;              // +0x10
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    Item* DoAllocateAndCopy(unsigned n, const Item* pFirst, const Item* pLast);                             // 0x0077d6c0
-    void DoFree(Item* p) { if (p && p != mpPoolBegin) operator delete[](p); }
-    void DoAssignFromIterator(const Item* first, const Item* last, ForwardTag tag);
-};
-
-// @ 0x0077d800
-void ItemVector::DoAssignFromIterator(const Item* first, const Item* last, ForwardTag)
-{
-    const unsigned n = (unsigned)(last - first);
-    if ((unsigned)n > (unsigned)(mpCapacity - mpBegin)) {
-        Item* const pNewBegin = DoAllocateAndCopy(n, first, last);
-        DoFree(mpBegin);
-        mpBegin = pNewBegin;
-        mpEnd = pNewBegin + n;
-        mpCapacity = mpEnd;
-    }
-    else if (n <= size()) {
-        Item* const pNewEnd = Copy(first, last, mpBegin);
-        mpEnd = pNewEnd;
-    }
-    else {
-        const Item* const position = first + size();
-        Copy(first, position, mpBegin);
-        mpEnd = UninitializedCopy(position, last, mpEnd);
-    }
-}
-}  // namespace port_0077d800
-
 // ---------------------------------------------------------------------------
 // 0x0077e2c0: vector with a 64-byte inline buffer, built from a range (same shape as 0x0077e260)
 // ---------------------------------------------------------------------------

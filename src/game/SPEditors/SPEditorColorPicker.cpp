@@ -525,6 +525,13 @@ template <typename T>
 class AutoRefCountOOL : public EA::AutoRefCount<T> {
 public:
     __declspec(noinline) AutoRefCountOOL& operator=(T* pObject);
+    void Clear() {
+        if (this->mpObject) {
+            T* const pTemp = this->mpObject;
+            this->mpObject = 0;
+            pTemp->Release();
+        }
+    }
 };
 }
 namespace EA {
@@ -612,7 +619,9 @@ public:
     virtual EA::Point ToScreen(float, float);     // +0xc4
     PV(50) PV(51) PV(52) PV(53)
     virtual void AddWindow(IWindow_s005a_51c0*);             // +0xd8
-    PV(55) PV(56) PV(57)
+    PV(55)
+    virtual void RemoveWindow(IWindow_s005a_51c0*);          // +0xe0
+    virtual void Detach();                        // +0xe4
     virtual void pv58(void*);                     // +0xe8
     PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
     virtual void AddWinProc(struct IWinProc_s005a_51c0*);    // +0x104
@@ -1571,27 +1580,32 @@ bool SP::cSPColorSwatch::DoMessage(EA::UTFWin::IWindow * a0, EA::UTFWin::Message
     return false;
 }
 
+namespace EA { namespace Trace { class ILogReporter; } }
+// the swatch vector's erase is the instantiation at 0x00e25bd0 (SPGonzago/SPUIPosse.cpp)
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterRefs_s005a5db0;
+
 // @ 0x005a5db0
 void cSPColorSwatch_s005a_51c0::Cleanup()
 {
-    int n = (int)(mExpansionSwatches.mpEnd - mExpansionSwatches.mpBegin);
+    eastl::sp_vector_s005a_51c0<EA::AutoRefCount<cSPColorSwatch_s005a_51c0> >& swatches = mExpansionSwatches;
+    int n = (int)(swatches.mpEnd - swatches.mpBegin);
     for (int i = 0; i < n; i++)
-        mExpansionSwatches.mpBegin[i]->Cleanup();
+        swatches.mpBegin[i]->Cleanup();
     if (mWinRoot) {
-        mWinRoot->pv58(0);
-        IWindow_s005a_51c0* p = mWinRoot->GetParent();
-        if (p) {
+        mWinRoot->Detach();
+        if (mWinRoot->GetParent()) {
             if (mWinExpansion)
-                mWinExpansion->GetParent()->pv58(mWinExpansion);
-            mWinRoot->GetParent()->pv58(mWinRoot);
+                mWinExpansion->GetParent()->RemoveWindow(mWinExpansion);
+            mWinRoot->GetParent()->RemoveWindow(mWinRoot);
         }
     }
     mWinRoot = (IWindow_s005a_51c0*)0;
     mWinShine = (IWindow_s005a_51c0*)0;
     mWinFrame = (IWindow_s005a_51c0*)0;
     mWinFrameGlow = (IWindow_s005a_51c0*)0;
-    mWinExpansion = (IWindow_s005a_51c0*)0;
-    mExpansionSwatches.mpEnd = mExpansionSwatches.mpBegin;
+    mWinExpansion.Clear();
+    ((LogReporterRefs_s005a5db0*)&swatches)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)swatches.begin(),
+                                                   (EA::AutoRefCount<EA::Trace::ILogReporter>*)swatches.end());
 }
 
 // @ 0x005a5ec0

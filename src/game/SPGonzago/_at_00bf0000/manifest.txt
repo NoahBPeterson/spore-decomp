@@ -29,12 +29,16 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3420@@YIPAPAURefObj@@PAURefVec@@HPAPAU1@@Z  00bf3420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf36f0@@YIXPAUCStub@@@Z  00bf36f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3c50@@YIXHHH@Z  00bf3c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?insert@RbTree@port_00bf3cb0@@QAEPAXPBH@Z  00bf3cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00bf3d40  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?InsertValues@AgentPointerVector@port_00bf4170@@QAEXPAUAgentRef@2@IABU32@@Z  00bf4170  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf4350@Map6C@@QAEPAV1@PAX@Z  00bf4350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  @FUN_00bf49e0_lift@12  00bf49e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?SetModelTypeKey@@YIXPAXHPAHPBUVec3_s00bf_4170@@@Z  00bf4a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?RemoveAllCities@cCommunityEditor@@QAEXPAVcCity_s00bf_4170@@@Z  00bf4e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CreateVehicleFromTerrainSphere@cCommunityEditor@@QAEXXZ  00bf4fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ??AMap@port_00bf5050@@QAEAAMABUObjectPtr@1@@Z  00bf5050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?InsertValues@ElementVector@port_00bf5220@@QAEXPAUElement@2@IABU32@@Z  00bf5220  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf55d0@@YAXXZ  00bf55d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CheckPlanet@PlanetChecker_s00bf5720@@QAE_NPAX@Z  00bf5720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?GetDistance@CityThing@@QAEMPAX@Z  00bf5b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -66,6 +70,7 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?SetupScenery@cCommunity_s00bf_d9f0@@QAEXXZ  00bfe530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?LoadModel@cCommunity_s00bf_d9f0@@QAE_NPAX@Z  00bfe690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bfe7c0@@YA?AUIter@@U1@0PAH@Z  00bfe7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?CopyBackward@port_00bfe840@@YA?AU?$DequeIterator@V?$AutoRefCount@URefObject@port_00bfe840@@@EA@@PAV12@AAV12@$0EA@@eastl@@U23@00@Z  00bfe840  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Teardown@cCommunity_s00bf_d9f0@@QAEXXZ  00bfea10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Front@cCommunity_s00bf_d9f0@@QAEPAXXZ  00bfec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bfec30@@YA_NPAXPAH@Z  00bfec30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

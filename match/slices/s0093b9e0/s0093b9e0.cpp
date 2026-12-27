@@ -618,7 +618,7 @@ struct EAString {
     void AllocateSelf(unsigned n);      // 0x00429760
 };
 
-// @ 0x0093c440
+// (0x0093c440 is in src/game; the body stays for the callers here)
 EAString* ConvertToString8Impl(EAString* out, const wchar_t* src, unsigned count)
 {
     if (count == 0xffffffff)
@@ -668,7 +668,7 @@ static __forceinline void AssignW(EAString* o, const wchar_t* pBegin, const wcha
     *(wchar_t*)end = 0;
 }
 
-// @ 0x0093c5a0
+// (0x0093c5a0 is in src/game; the body stays for the callers here)
 EAString* ConvertToString16Impl(EAString* out, const char* src, unsigned count)
 {
     if (count == 0xffffffff)

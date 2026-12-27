@@ -94,10 +94,7 @@ cOptionCheat::cOptionCheat(void* parser) : cCommandBase() {
 }
 
 struct cConfigManagerS {
-    void Initialize();
     bool SetupParser(void* cmd, bool p3);
-    void TryConfigure();
-    bool Configure();
     void Unnamed960();
     void Unnamed990();
     bool Unnamed9C0();
@@ -106,67 +103,6 @@ struct cConfigManagerS {
 
 #define VTOBJ(p)      (*(void***)(p))
 #define VTCALL0(p, s) ((void(__thiscall*)(void*))VTOBJ(p)[(s) / 4])
-
-// ---------------------------------------------------------------- bespoke config startup
-// @ 0x007cd6d0
-void cConfigManagerS::Initialize()
-{
-    int* self = (int*)this;
-    ((ExtConfig*)((char*)self + 0x20))->Reset();
-    if (self[3] != 0) {                                              // +0x0c mFileParser
-        ((ExtConfig*)self)->AddResolutionOption();
-        ((ExtConfig*)self)->LoadResolutionOptions();
-        VTCALL0((void*)self[3], 0x20)((void*)self[3]);
-    } else {
-        ((ExtConfig*)self)->LoadOptionSetup();
-        ((ExtConfig*)self)->AddResolutionOption();
-        ((ExtConfig*)self)->LoadResolutionOptions();
-        FUN_008476b0((void*)self[4], (char*)self + 0x14);
-    }
-    char* pc = (char*)((void*(__thiscall*)(void*))VTOBJ((void*)self[4])[0x58 / 4])((void*)self[4]);
-    if (((char*)self)[0x61] == 0 && *pc != 0)
-        FUN_006bb1c0((const char*)g_1411ad8, 0x7d0, 1, 0);
-    if (self[0xa8 / 4] >= 0) {
-        int v = ((ExtConfig*)self[0xb0 / 4])->GetIntProperty(0x1a34e253u);
-        int cur = self[0xa8 / 4];
-        if (v > cur) ((ExtConfig*)self[0xb0 / 4])->SetIntProperty(0x1a34e253u, cur);
-    }
-    ((ExtConfig*)self)->ApplyAllOptions();
-    if (!((char*)self)[0xac]) VTCALL0(self, 0x3c)(self);
-    else                      VTCALL0(self, 0x40)(self);
-}
-
-// @ 0x007cd8b0
-void cConfigManagerS::TryConfigure()
-{
-    int* self = (int*)this;
-    void* fp = (void*)self[3];
-    if (fp != 0) {
-        if (((bool(__thiscall*)(void*))VTOBJ(fp)[0x28 / 4])(fp))
-            Initialize();
-    }
-}
-
-// @ 0x007cd8d0
-bool cConfigManagerS::Configure()
-{
-    int* self = (int*)this;
-    void* pl = (void*)self[4];
-    if (pl != 0) {
-        const char* v1 = ((char*)self)[0xac] ? "1" : "0";
-        ((void(__thiscall*)(void*, const char*, const char*))VTOBJ(pl)[0x74 / 4])(pl, "safeMode", v1);
-        const char* v2 = ((char*)self)[0xad] ? "1" : "0";
-        pl = (void*)self[4];
-        ((void(__thiscall*)(void*, const char*, const char*))VTOBJ(pl)[0x74 / 4])(pl, "showConfigAlerts", v2);
-        ((ExtConfig*)((char*)self + 0x20))->GatherInformation();
-        Initialize();
-        return ((char*)self)[0x61] == 0;
-    }
-    ((ExtConfig*)self)->LoadOptionSetup();
-    ((ExtConfig*)self)->AddResolutionOption();
-    ((ExtConfig*)self)->LoadResolutionOptions();
-    return true;
-}
 
 // @ 0x007cd960
 void cConfigManagerS::Unnamed960()
@@ -219,16 +155,7 @@ void cConfigManagerS::UnnamedA70(float* v)
     }
 }
 
-// @ 0x007cdb90
-__declspec(noinline) double __cdecl cConfigManagerUnnamedB90(float* param_1)
-{
-    double lo = param_1[0];
-    double hi = param_1[1];
-    double v = ((ExtRandom*)g_16778dc)->RandomDoubleUniform() * (hi - lo) + lo;
-    if (v >= hi) return hi;
-    if (v < lo) return lo;
-    return v;
-}
+double __cdecl cConfigManagerUnnamedB90(float* param_1);        // 0x007cdb90
 // @ 0x007cdbe0
 float* __cdecl cConfigManagerUnnamedBE0(float* param_1, void* param_2)
 {    float* dst = param_1;
@@ -258,8 +185,6 @@ float* __cdecl cConfigManagerUnnamedBE0(float* param_1, void* param_2)
     return dst;
 }
 // ---------------------------------------------------------------- ground-cover config
-extern "C" long __cdecl _InterlockedIncrement(volatile long*);
-#pragma intrinsic(_InterlockedIncrement)
 
 struct cModList { int GetModificationCount(); };                 // 0x006237a0
 
@@ -290,20 +215,6 @@ extern float gGroundCoverInfo;                                   // 0x0153d638
 extern float gGroundCoverRange;                                  // 0x0153d63c
 extern int   gGroundCoverConfigModCount;                         // 0x01636c20
 
-extern "C" {
-    void  __cdecl    FUN_00aa7fa0(int, void*);                    // 0x00aa7fa0
-}
-
-// 16-byte property element: {u32 key0, u32 key1, ref-counted pointer, u32 pad}.
-struct GcRef {
-    void* p;
-    GcRef() {}
-    GcRef(const GcRef& o) {
-        p = o.p;
-        if (p) _InterlockedIncrement((volatile long*)((char*)p + 8));
-    }
-};
-struct GcElem { unsigned ka, kb; GcRef ref; unsigned d; };
 
 // Linear transform object: flags +0, translation +4, scale +0x10, 3x3 matrix +0x14.
 struct GcXform {
@@ -315,60 +226,6 @@ struct GcXform {
     float m20, m21, m22;    // +0x2c
     void TransformVectorByMatrix(float* v);
 };
-
-// @ 0x007cdcd0
-extern "C" __declspec(noinline) void UpdateFromGroundCoverConfig()
-{
-    GroundCoverConfig* p = sGroundCoverConfig;
-    if (p) {
-        GcProperty* prop;
-        if (p->GetProperty(0xc5e2ea1bu, prop) && prop->mnType == 0xd)
-            gGroundCoverInfo = *prop->GetValueFloat();
-        if (sGroundCoverConfig && sGroundCoverConfig->GetProperty(0x352f7423u, prop) && prop->mnType == 0xd)
-            gGroundCoverRange = *prop->GetValueFloat();
-        p = sGroundCoverConfig;
-    }
-    gGroundCoverConfigModCount = p->mModCount + (p->mList ? p->mList->GetModificationCount() : 0);
-}
-
-// @ 0x007cdd80
-extern "C" void FUN_007cdd80()
-{
-    FUN_00aa7fa0(3, 0);
-    FUN_00aa7fa0(4, 0);
-    GroundCoverConfig* p = sGroundCoverConfig;
-    if (p) {
-        sGroundCoverConfig = 0;
-        p->Release();
-    }
-}
-
-// @ 0x007cddc0
-extern "C" void FUN_007cddc0()
-{
-    GroundCoverConfig* p = sGroundCoverConfig;
-    if (p) {
-        int n = p->mList ? p->mList->GetModificationCount() : 0;
-        if (p->mModCount + n != gGroundCoverConfigModCount)
-            UpdateFromGroundCoverConfig();
-    }
-}
-
-// @ 0x007cde30
-extern "C" void* __cdecl FUN_007cde30(GcElem* first, GcElem* last, GcElem* dst)
-{
-    for (; first != last; ++first, ++dst) {
-        if (dst) {
-            dst->ka = first->ka;
-            dst->kb = first->kb;
-            const GcRef& srcRef = first->ref;
-            GcRef& dstRef = dst->ref;
-            dstRef.p = srcRef.p;
-            if (dstRef.p) _InterlockedIncrement((volatile long*)((char*)dstRef.p + 8));
-        }
-    }
-    return dst;
-}
 
 // 12-byte vector result of the matrix product.
 struct GcV3 { float x, y, z; };

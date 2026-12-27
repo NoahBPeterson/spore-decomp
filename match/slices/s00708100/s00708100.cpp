@@ -414,11 +414,6 @@ __declspec(noinline) void ForceCopy(cLightingConfig* d, const cLightingConfig* s
     new (d) cLightingConfig(*s);
 }
 
-__declspec(noinline) void ForceAssign(cLightingConfig* d, const cLightingConfig* s)
-{
-    *d = *s;
-}
-
 // @ 0x00708500
 cLightingConfig* CopyConstructRange(const cLightingConfig* first, const cLightingConfig* last,
                                     cLightingConfig* dst)

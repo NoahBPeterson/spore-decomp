@@ -248,27 +248,6 @@ hkGskBuilder* hkGskBuilder::build(hkCdBody* a, hkCdBody* b, int flags)
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-// @ 0x010ed380  (point/plane query: closest point in a's frame, radius pushed into w)
-void FUN_010ed380(const hkCdBody* a, const hkCdBody* b, const void*, hkGsk* gsk, hkVector4* out)
-{
-    const void* shapeA = a->mShape;
-    const void* shapeB = b->mShape;
-    hkTransform xf;
-    xf.setMulInverseMul(*(const hkTransform*)a->mTransform, *(const hkTransform*)b->mTransform);
-    hkVector4 p;
-    gsk->getClosestFeature(shapeA, shapeB, xf, p);
-    const hkTransform* xa = (const hkTransform*)a->mTransform;
-    out->x = p.x * xa->m[0] + p.y * xa->m[4] + p.z * xa->m[8];
-    out->y = p.x * xa->m[1] + p.y * xa->m[5] + p.z * xa->m[9];
-    out->z = p.x * xa->m[2] + p.y * xa->m[6] + p.z * xa->m[10];
-    _ReadWriteBarrier();
-    out->w = 0.0f;
-    _ReadWriteBarrier();
-    // the depth test reads the shapes' own +0xc field, not the bodies' one
-    out->w = p.w - *(const float*)((const char*)shapeA + 0xc)
-                 - *(const float*)((const char*)shapeB + 0xc);
-}
-
 // @ 0x010edaa0
 void hkGskBaseAgent::staticGetPenetrations(const hkCdBody& a, const hkCdBody& b,
                                            const hkCollisionInput&, hkCdBodyPairCollector& out)

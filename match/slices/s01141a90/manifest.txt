@@ -1,4 +1,2 @@
 # byte-exact functions for slice s01141a90
-slices/s01141a90/s01141a90.cpp  FUN_01142100  01142100  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s01141a90/s01141a90.cpp  FUN_01142270  01142270  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01141a90/s01141a90_lift.cpp  _FUN_01141a90  01141a90  /O2 /MD /Gy /TP /arch:SSE /GS-
