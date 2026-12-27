@@ -1971,12 +1971,13 @@ void* EA::UTFWinControls::BasicFactory_TreeExpanderDrawable::CreateInstance(void
     TreeExpanderDrawable* p = static_cast<TreeExpanderDrawable*>(AllocAligned(
         0xc, 4, "UTFWin/EA::UTFWinControls::TreeExpanderDrawable", alloc));
     if (p) {
-        p->mpSerVtbl = kWinProcBaseVtbl;
+        *(void* volatile*)&p->mpSerVtbl = kWinProcBaseVtbl;
         p->mRefCount = 0;
         p->mpVtbl = &kTreeExpanderDrawableVtbl;
         p->mpSerVtbl = &kTreeExpanderDrawableSerVtbl;
+        return p;
     }
-    return p;
+    return 0;
 }
 
 // @ 0x009913d0

@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPMissionUseTool.cpp  ?M_C62b30@@YI_NPAXH@Z  00c62b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -45,20 +45,31 @@ public:
 }
 // ---- items of slice s0093a9d0 end
 
+struct il2c_gm0_s0093b820 { int m(unsigned int, unsigned int); };
+typedef int (il2c_gm0_s0093b820::*il2c_gp0_s0093b820)(unsigned int, unsigned int);
+namespace EA { namespace Text { int ConvertEncoding(const void* pSource, unsigned int nSourceLength, int sourceEncoding, void* pDest, int* pDestLength, int destEncoding); } }   // 0x0093c950
 // @ 0x0093b820
 namespace EA { namespace IO {
 bool WriteEncoded(IStream_s0093_a9d0* pStream, const wchar_t* pSrc, size_t count, int encoding)
 {
-    char buf[256];
-    for (;;) {
-        if (count == 0)
-            return true;
-        int len = 0x100;
-        int n = Text::ConvertEncoding(pSrc, count, 0x10, buf, &len, encoding);
-        count -= n;
-        pSrc += n;
-        if (!pStream->Write(buf, len))
-            return false;
+    int v_l260;
+    int v_l256[64];
+    if ((unsigned int)count > 0) {
+        do {
+            int t1008 = (int)&v_l260;
+            int t1009 = (int)&v_l256;
+            v_l260 = 256;
+            int t1010 = (int)((int (__cdecl*)(...))static_cast<int (*)(const void*, unsigned int, int, void*, int*, int)>(&EA::Text::ConvertEncoding))((unsigned int)((*(int*)&pSrc)), count, 16, t1009, t1008, encoding);
+            int t1013 = *(int*)(char*)pStream;
+            count = (int)(count - t1010);
+            (*(int*)&pSrc) = (int)((*(int*)&pSrc) + (t1010 * 2));
+            int t1017 = (int)pStream;
+            int t1018 = (int)(((il2c_gm0_s0093b820*)t1017)->*(*(il2c_gp0_s0093b820*)&(*(int*)((char*)t1013 + 56))))((unsigned int)&v_l256, v_l260);
+            if ((unsigned char)t1018 == (unsigned char)0) {
+                return false;
+            }
+        } while ((unsigned int)count > 0);
     }
+    return true;
 }
 }}  // namespace EA::IO

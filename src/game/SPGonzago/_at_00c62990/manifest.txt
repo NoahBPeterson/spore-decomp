@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00c62990.cpp  ?M_C62990@@YI_NPAXHHPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c62990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

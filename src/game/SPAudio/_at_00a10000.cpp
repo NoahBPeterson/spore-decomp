@@ -200,7 +200,7 @@ struct Ability {
     bool  q08(int);                       // 0xa10960
     void  q10(void*, int);                // 0xa109a0
     void  q14(int);                       // 0xa109d0
-    bool  q18(int);                       // 0xa10a00
+    int   q18(int);                       // 0xa10a00
     int   q3c(int);                       // 0xa10cc0
     int   q40(int);                       // 0xa10d00
     bool  q44(int, int, int);             // 0xa10d40
@@ -586,9 +586,13 @@ void Ability::q14(int x)
 }
 
 // @ 0x00a10a00
-bool Ability::q18(int x)
+int Ability::q18(int x)
 {
-    return (childA && childA->q18(x)) || (childB && childB->q18(x));
+    IChild* first = childA;
+    IChild* second;
+    if ((first && first->q18(x)) || ((second = childB) != 0 && second->q18(x)))
+        return 1;
+    return 0;
 }
 
 // @ 0x00a10cc0
