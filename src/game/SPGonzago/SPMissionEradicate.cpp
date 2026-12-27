@@ -726,75 +726,154 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f320()
   }
   FUN_00feff80(mp16c, n, m1fc, m200, mPoliticalID, key, &mVec220);
 }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
 
+struct il2c_gm0_s00c4f4e0 { int m(); };
+typedef int (il2c_gm0_s00c4f4e0::*il2c_gp0_s00c4f4e0)();
+struct il2c_vc1_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91(); virtual void s92(); virtual void s93(); virtual void s94(); virtual void s95(); virtual void s96(); virtual void s97(); virtual void s98(); virtual void s99(); virtual void s100(); virtual void s101(); virtual void s102(); virtual void s103(); virtual void s104(); virtual void s105();
+    virtual int s106();
+};
+struct il2c_vc2_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91(); virtual void s92(); virtual void s93(); virtual void s94(); virtual void s95(); virtual void s96(); virtual void s97(); virtual void s98(); virtual void s99(); virtual void s100(); virtual void s101(); virtual void s102(); virtual void s103(); virtual void s104();
+    virtual int s105();
+};
+struct il2c_vc3_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91(); virtual void s92(); virtual void s93(); virtual void s94(); virtual void s95(); virtual void s96(); virtual void s97(); virtual void s98(); virtual void s99(); virtual void s100(); virtual void s101(); virtual void s102(); virtual void s103(); virtual void s104(); virtual void s105(); virtual void s106(); virtual void s107(); virtual void s108();
+    virtual int s109();
+};
+struct il2c_vc4_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91(); virtual void s92(); virtual void s93(); virtual void s94(); virtual void s95(); virtual void s96(); virtual void s97(); virtual void s98(); virtual void s99(); virtual void s100(); virtual void s101(); virtual void s102(); virtual void s103(); virtual void s104(); virtual void s105(); virtual void s106(); virtual void s107(); virtual void s108(); virtual void s109();
+    virtual int s110();
+};
+struct il2c_vc5_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91();
+};
+struct il2c_vc7_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91(); virtual void s92(); virtual void s93(); virtual void s94(); virtual void s95(); virtual void s96(); virtual void s97(); virtual void s98();
+    virtual int s99();
+};
+struct il2c_vc8_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73();
+    virtual int s74();
+};
+struct il2c_vc9_s00c4f4e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91(); virtual void s92();
+};
+extern "C" unsigned char g_016901c4[];
+extern "C" unsigned char g_016901c8[];
+extern "C" unsigned char g_016901cc[];
+struct C_00c4ad50_s00c4f4e0 { bool FUN_00c4ad50(); };
+struct S1_00c4f4e0 {
+    unsigned char f_0;
+};
+struct S2_00c4f4e0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual int v9(int, int);
+};
+struct S3_00c4f4e0 {
+    char pad_0[18];
+    unsigned short f_12;
+};
+struct B1_00c4f4e0 {
+    int m[18];
+};
 // @ 0x00c4f4e0
 char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
 {
-  m1f8 = ((int(__thiscall*)(void*))VT(this, 0x1ac))(this);
-  m204 = ((int(__thiscall*)(void*))VT(this, 0x1a8))(this);
-  m20c = ((int(__thiscall*)(void*))VT(this, 0x1a4))(this);
-  m1fc = ((int(__thiscall*)(void*))VT(this, 0x1b4))(this);
-  m200 = ((int(__thiscall*)(void*))VT(this, 0x1b8))(this);
-  m210 = 0;
-  if (m204 == 0)
-    m204 = m1f8;
-  if (!cSPMission::Init())
-    return 0;
-  ((void(__thiscall*)(void*))VT(this, 0x16c))(this);
-  Key k;
-  k.mA = 0;
-  k.mB = 0;
-  k.mC = 0;
-  if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mp180, 0x3eb161a1, (EA::ResourceMan::Key*)&k))
-    mMissionType = k.mA;
-  if (mp180 != 0) {
-    void* prop = 0;
-    if (((bool(__thiscall*)(void*, uint, void**))VT(mp180, 0x24))(mp180, 0x7a2db2de, &prop)
-        && ((cProperty*)prop)->m12 == 1)
-      mBool214 = *((cProperty*)prop)->GetBool();
-  }
-  void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(((SP::cSPMission*)this)->ReadTargetPlanetType());
-  if (rec != 0)
-    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
-  if (((mFlags130 >> 3) & 1) != 0 && mMissionID == 0x509cc23f) {
-    SP::cSPMission* mission = (SP::cSPMission*)this;
-    uint speciesType = mission->ReadTargetAnimalSpeciesType();
-    mission->GetAnimalSpeciesFromType(speciesType, *(EA::ResourceMan::Key*)&mKey170);
-    if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3)
-      return 0;
-    mp16c = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)&(mKey170)));
-    if (mp16c == 0)
-      return 0;
-  }
-  if (((SP::cSPMission*)this)->GetTargetPlanet() == 0) {
-    PickReq req;
-    ((HashTableCtl*)&req)->Reset();
-    req.mType = 0x38;
-    if (mMissionType != 0x1e8763) {
-      if (mMissionType == 0x389683f8) {
-        req.m0e = 1;
-        req.mA4 = req.mA8 = 2;
-      }
-    } else {
-      req.mA4 = req.mA8 = 0x30;
+    int buf1[3];
+    int n1;
+    int t1090;
+    int t1091;
+    int t1096;
+    B1_00c4f4e0 n2;
+    int n3;
+    int t1003 = (int)this;
+    m1f8 = (int)(((int)(((il2c_gm0_s00c4f4e0*)this)->*(*(il2c_gp0_s00c4f4e0*)&(*(int*)((char*)mpVtbl0 + 428))))()));
+    *(int*)((char*)t1003 + 0x204) = ((il2c_vc1_s00c4f4e0*)t1003)->s106();
+    *(int*)((char*)t1003 + 0x20c) = ((il2c_vc2_s00c4f4e0*)t1003)->s105();
+    *(int*)((char*)t1003 + 0x1fc) = ((il2c_vc3_s00c4f4e0*)t1003)->s109();
+    *(int*)((char*)t1003 + 0x200) = ((il2c_vc4_s00c4f4e0*)t1003)->s110();
+    *(int*)((char*)t1003 + 0x210) = 0;
+    if (*(int*)((char*)t1003 + 0x204) == 0) {
+        *(int*)((char*)t1003 + 0x204) = *(int*)((char*)t1003 + 0x1f8);
     }
-    void* pl = PickPlanet(&req);
-    if (pl == 0) {
-      ((TwoArrayOwner*)&req)->Free();
-      return 0;
+    if (!((C_00c4ad50_s00c4f4e0*)t1003)->FUN_00c4ad50()) {
+        return false;
     }
-    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pl));
-    ((TwoArrayOwner*)&req)->Free();
-  }
-  if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3) {
-    if (!((bool(__thiscall*)(void*))VT(this, 0x18c))(this))
-      return 0;
-  }
-  if (!((bool(__thiscall*)(void*))VT(this, 0x128))(this))
-    return 0;
-  ((SP::cSPMission*)this)->PickRewards();
-  ((void(__thiscall*)(void*))VT(this, 0x170))(this);
-  return 1;
+    ((il2c_vc5_s00c4f4e0*)t1003)->s91();
+    int n4 = *(int*)((char*)t1003 + 0x180);
+    int n5 = (int)&buf1;
+    *&buf1[0] = 0;
+    *&buf1[1] = 0;
+    *&buf1[2] = 0;
+    if ((unsigned char)SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)n4, 1051812257, (EA::ResourceMan::Key*)n5) != 0) {
+        *(int*)((char*)t1003 + 0x1f0) = *&buf1[0];
+    }
+    S2_00c4f4e0* obj1 = (S2_00c4f4e0*)*(int*)((char*)t1003 + 0x180);
+    if (obj1 != 0) {
+        if ((unsigned char)obj1->v9(2049815262, (int)&n1) != 0) {
+            S3_00c4f4e0* obj2 = (S3_00c4f4e0*)n1;
+            if (obj2->f_12 == 1) {
+                *(unsigned char*)((char*)t1003 + 0x214) = *(unsigned char*)((EA::Variant*)obj2)->GetBool();
+            }
+        }
+    }
+    int r1 = (int)((SP::cSPMission_s00c4_6ab0*)t1003)->GetPlanetRecordFromTargetType((unsigned int)((int)((SP::cSPMission*)t1003)->ReadTargetPlanetType()));
+    if (r1 != 0) {
+        ((SP::cSPMission_s00c4_6ab0*)t1003)->FUN_00c47180((unsigned int)r1);
+    }
+    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1003 + 0x130) >> 3) & 1) != 0) {
+        if (*(int*)((char*)t1003 + 0x78) == 1352450623) {
+            int t1080 = t1003 + 368;
+            ((SP::cSPMission*)t1003)->GetAnimalSpeciesFromType((unsigned int)((int)((SP::cSPMission*)t1003)->ReadTargetAnimalSpeciesType()), *(EA::ResourceMan::Key*)t1080);
+            int t1089 = *(int*)t1080;
+            if ((t1089 == (int)(*(int*)g_016901c4) && (t1090 = (int)(*(int*)((char*)t1080 + 4)), (t1090 == (int)(*(int*)g_016901c8) && (t1091 = (int)(*(int*)((char*)t1080 + 8)), t1091 == (int)(*(int*)g_016901cc))))) || (t1096 = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)((int)SP::GetSpeciesManagerInstance()))->GetProfile(*(EA::ResourceMan::Key const*)t1080), *(int*)&mp16c = t1096, t1096 == (0))) {
+                return false;
+            }
+        }
+    }
+    if ((int)((SP::cSPMission*)t1003)->GetTargetPlanet() == 0) {
+        ((HashTableCtl*)&n2)->Reset();
+        int n6 = *(int*)((char*)t1003 + 0x1f0);
+        *&n2.m[0] = 56;
+        do {
+            if (n6 != 2000739) {
+                if (n6 != 949388280) {
+                    break;
+                }
+                n3 = 2;
+                *(unsigned char*)((char*)&n2.m[0] + 0xe) = 1;
+            } else {
+                n3 = 48;
+            }
+            *&n2.m[2] = n3;
+            *&n2.m[1] = n3;
+        } while (0);
+        int r2 = (int)((s00c47e20::cSPMission*)t1003)->PickPlanet((s00c47e20::tGenerationPreferences*)&n2.m);
+        if (r2 == 0) {
+            ((TwoArrayOwner*)&n2)->Free();
+            return false;
+        }
+        ((SP::cSPMission_s00c4_6ab0*)t1003)->FUN_00c47180((unsigned int)r2);
+        ((TwoArrayOwner*)&n2)->Free();
+    }
+    if (*(int*)((char*)t1003 + 0x170) == *(int*)g_016901c4) {
+        if (*(int*)((char*)t1003 + 0x174) == *(int*)g_016901c8) {
+            if (*(int*)((char*)t1003 + 0x178) == *(int*)g_016901cc) {
+                if ((unsigned char)((il2c_vc7_s00c4f4e0*)t1003)->s99() == 0) {
+                    return false;
+                }
+            }
+        }
+    }
+    if ((unsigned char)((il2c_vc8_s00c4f4e0*)t1003)->s74() == 0) {
+        return false;
+    }
+    ((SP::cSPMission*)t1003)->PickRewards();
+    ((il2c_vc9_s00c4f4e0*)t1003)->s92();
+    return true;
 }
 
 // @ 0x00c4f750
@@ -1029,121 +1108,144 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
     }
 }
 
+struct il2c_vc3_s00c4fe60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+};
+struct S2_s00c4fe60 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual int v23(int);
+};
 // @ 0x00c4fe60
 void cSPMissionEradicate_s00c4_ef00::OnCombatantKilled(void* combatant)
 {
-    void* ecx_this = this;
-    Mob* self = (Mob*)ecx_this;
-    void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-    void* ap = FUN_01021260();
-    if (ap != tp)
-        return;
-    if (ld32(ecx_this, 0x1f4) != 0)
-        return;
-    int owner = ld32(ecx_this, 0x1f0);
-    if (owner == 0x1e8763) {
-        if (!combatant)
-            return;
-        void* pA = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(combatant) + 0x5c))(combatant, 0x4f176642u);
-        if (!pA)
-            return;
-        void* city = FUN_00c23e40d(pA);
-        if (!city)
-            return;
-        if (ldb(pA, 0xb62) != 0) {
-            stb(pA, 0xb62, 0);
-            int n = FUN_00bd8160d(city) - 1;
-            FUN_00bd8140(city, (n > 0) ? n : 0);
-            int c = ld32(ecx_this, 0x208) + 1;
-            st32(ecx_this, 0x208, c);
-            if (c < ld32(ecx_this, 0x204)) {
-                ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
-                ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
-                return;
-            }
-            ((cSPMissionEradicate_s00c4_ef00*)self)->ReturnForRewards();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
-            return;
-        }
-        if (ldb(ecx_this, 0x214) != 0) {
-            int c = ld32(ecx_this, 0x210) + 1;
-            st32(ecx_this, 0x210, c);
-            if (c < ld32(ecx_this, 0x20c)) {
-                int id = ld32(ecx_this, 0x21c);
-                char ok = (char)SP::EventLog()->RegisterCallback(id);
-                if (!ok)
-                    st32(ecx_this, 0x21c, -1);
-                if (ld32(ecx_this, 0x21c) == -1) {
-                    WStringN s;
-                    s.mpBegin = gEmptyString16;
-                    s.mpEnd = gEmptyString16;
-                    s.mpCap = gEmptyString16 + 1;
-                    ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&s));
-                    int eid = ((EventLog*)SP::EventLog())->AddEvent(
-                        0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-                    st32(ecx_this, 0x21c, eid);
-                    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eid, s.mpBegin);
-                    ((O_00c48e50*)self)->push(eid);
-                    ((WideStr*)&s)->DeallocateSelf();
-                    ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
+    int t1003;
+    int t1031;
+    int t1051;
+    int* obj1;
+    int t1128;
+    int t1150;
+    t1003 = (int)this;
+    S2_s00c4fe60* arg1 = (S2_s00c4fe60*)combatant;
+    if ((int)FUN_01021260() == (int)((SP::cSPMission*)this)->GetTargetPlanet()) {
+        if (*(int*)((char*)t1003 + 0x1f4) == 0) {
+            WStringN n1;
+            int n2 = *(int*)((char*)t1003 + 0x1f0);
+            if (n2 != 2000739) {
+                if (n2 != 949388280) {
                     return;
                 }
-            } else {
-                (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
-                ((cSPMissionEradicate_s00c4_ef00*)self)->SetSubstate(2);
-                ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-            }
-        }
-        ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
-        return;
-    }
-    if (owner == 0x389683f8) {
-        if (!combatant)
-            return;
-        void* sp = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(combatant) + 0x5c))(combatant, 0xd0036e08u);
-        if (!sp)
-            return;
-        void* profile = (void*)((SP::cSPCreatureBase*)sp)->GetSpeciesProfile();
-        if (profile != (void*)ld32(ecx_this, 0x16c))
-            return;
-        if (ldb(sp, 0xb62) != 0) {
-            int eff = ((SP::cSPMissionEradicate*)self)->GetDiseaseEffectID();
-            FUN_00c17350d(sp, eff);
-            int c = ld32(ecx_this, 0x208) + 1;
-            st32(ecx_this, 0x208, c);
-            if (c < ld32(ecx_this, 0x204)) {
-                ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
-                ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
+                if (arg1 == 0) {
+                    return;
+                }
+                int obj2 = arg1->v23(-805081592);
+                if (obj2 == 0) {
+                    return;
+                }
+                if ((int)((SP::cSPCreatureBase*)obj2)->GetSpeciesProfile() != *(int*)((char*)t1003 + 0x16c)) {
+                    return;
+                }
+                if (*(unsigned char*)(obj2 + 0xb62) != 0) {
+                    ((void (__thiscall*)(void*, int, int))&FUN_00c17350d)((void*)obj2, ((SP::cSPMissionEradicate*)t1003)->GetDiseaseEffectID(), 0);
+                    t1031 = (int)(++*(int*)((char*)(t1003) + 520));
+                    int obj3 = t1003;
+                    if (t1031 >= *(int*)((char*)t1003 + 0x204)) {
+                        ((cSPMissionEradicate_s00c4_ef00*)obj3)->ReturnForRewards();
+                        ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                        return;
+                    }
+                    ((cSPMission_s00c4_7a10*)obj3)->TriggerUIUpdate();
+                    ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                    return;
+                }
+                if (*(unsigned char*)((char*)t1003 + 0x214) != 0) {
+                    t1051 = (int)(++*(int*)((char*)(t1003) + 528));
+                    int obj4 = t1003;
+                    if (t1051 < *(int*)((char*)t1003 + 0x20c)) {
+                        ((cSPMissionEradicate_s00c4_ef00*)obj4)->ValidateWarningEvent();
+                        ((cSPMissionEradicate_s00c4_ef00*)t1003)->PostWarningEvent();
+                        int n3 = (int)gEmptyString16;
+                        n1.mpBegin = (wchar_t*)n3;
+                        n1.mpEnd = (wchar_t*)n3;
+                        int n4 = (int)&n1;
+                        int obj5 = t1003;
+                        n1.mpCap = (wchar_t*)(gEmptyString16 + 1);
+                        ((::cSPMission_s00c4_7a10*)obj5)->GetText((MissionWideString*)-314103895, n4);
+                        ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(*(int*)((char*)t1003 + 0x21c), (const wchar_t*)n1.mpBegin);
+                        ((WideStr*)&n1)->DeallocateSelf();
+                        ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                        return;
+                    }
+                    ((il2c_vc3_s00c4fe60*)obj4)->s28();
+                    ((cSPMissionEradicate_s00c4_ef00*)t1003)->SetSubstate(2);
+                    ((SP::cSPMission_s00c4_6ab0*)t1003)->FUN_00c472e0();
+                }
+                ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
                 return;
             }
-            ((cSPMissionEradicate_s00c4_ef00*)self)->ReturnForRewards();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
-            return;
-        }
-        if (ldb(ecx_this, 0x214) != 0) {
-            int c = ld32(ecx_this, 0x210) + 1;
-            st32(ecx_this, 0x210, c);
-            if (c >= ld32(ecx_this, 0x20c)) {
-                (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
-                ((cSPMissionEradicate_s00c4_ef00*)self)->SetSubstate(2);
-                ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
-                ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
-                return;
+            if (arg1 != 0) {
+                int obj6 = arg1->v23(1326933570);
+                if (obj6 != 0) {
+                    int obj7 = (int)((void* (__fastcall*)(void*))&FUN_00c23e40d)((void*)obj6);
+                    if (obj7 != 0) {
+                        if (*(unsigned char*)(obj6 + 0xb62) != 0) {
+                            int x4;
+                            int obj8 = obj7;
+                            *(unsigned char*)(obj6 + 0xb62) = 0;
+                            int n5 = ((int (__fastcall*)(void*))&FUN_00bd8160d)((void*)obj8) - 1;
+                            *&x4 = n5;
+                            int n6 = 0;
+                            if (n5 > 0) {
+                                obj1 = &x4;
+                            } else {
+                                obj1 = &n6;
+                            }
+                            ((void (__thiscall*)(void*, int))&FUN_00bd8140)((void*)obj7, *obj1);
+                            t1128 = (int)(++*(int*)((char*)(t1003) + 520));
+                            int obj9 = t1003;
+                            if (t1128 >= *(int*)((char*)t1003 + 0x204)) {
+                                ((cSPMissionEradicate_s00c4_ef00*)obj9)->ReturnForRewards();
+                                ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                                return;
+                            }
+                            ((cSPMission_s00c4_7a10*)obj9)->TriggerUIUpdate();
+                            ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                            return;
+                        }
+                        if (*(unsigned char*)((char*)t1003 + 0x214) != 0) {
+                            t1150 = (int)(++*(int*)((char*)(t1003) + 528));
+                            if (t1150 < *(int*)((char*)t1003 + 0x20c)) {
+                                int r1 = (int)SP::EventLog()->RegisterCallback(*(int*)((char*)t1003 + 0x21c));
+                                int n7 = -1;
+                                if ((unsigned char)r1 == 0) {
+                                    *(int*)((char*)t1003 + 0x21c) = n7;
+                                }
+                                if (*(int*)((char*)t1003 + 0x21c) == n7) {
+                                    int n8 = (int)gEmptyString16;
+                                    int obj10 = t1003;
+                                    n1.mpBegin = (wchar_t*)n8;
+                                    n1.mpEnd = (wchar_t*)n8;
+                                    n1.mpCap = (wchar_t*)(gEmptyString16 + 1);
+                                    ((::cSPMission_s00c4_7a10*)obj10)->GetText((MissionWideString*)-314103895, (int)&n1);
+                                    int r2 = ((EventLog*)SP::EventLog())->AddEvent(-871753669, 320511828, 0, 0, 1, 0);
+                                    int n9 = (int)n1.mpBegin;
+                                    *(int*)((char*)t1003 + 0x21c) = r2;
+                                    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(r2, (const wchar_t*)n9);
+                                    ((::O_00c48e50*)t1003)->push(*(int*)((char*)t1003 + 0x21c));
+                                    ((WideStr*)&n1)->DeallocateSelf();
+                                    ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                                    return;
+                                }
+                            } else {
+                                ((il2c_vc3_s00c4fe60*)t1003)->s28();
+                                ((cSPMissionEradicate_s00c4_ef00*)t1003)->SetSubstate(2);
+                                ((SP::cSPMission_s00c4_6ab0*)t1003)->FUN_00c472e0();
+                            }
+                        }
+                        ((cSPMissionEradicate_s00c4_ef00*)t1003)->UpdateEventLog();
+                    }
+                }
             }
-            ((cSPMissionEradicate_s00c4_ef00*)self)->ValidateWarningEvent();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->PostWarningEvent();
-            WStringN s;
-            s.mpBegin = gEmptyString16;
-            s.mpEnd = gEmptyString16;
-            s.mpCap = gEmptyString16 + 1;
-            ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&s));
-            int id = ld32(ecx_this, 0x21c);
-            ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(id, s.mpBegin);
-            ((WideStr*)&s)->DeallocateSelf();
-            ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
-            return;
         }
-        ((cSPMissionEradicate_s00c4_ef00*)self)->UpdateEventLog();
     }
 }
 

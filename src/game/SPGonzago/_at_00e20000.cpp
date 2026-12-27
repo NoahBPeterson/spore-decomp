@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
@@ -27,6 +28,7 @@ using SP::cSPAssetData;
 #include "SP/cTerrainEditor.h"
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
+#include "SPEngine/RefPtr.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern const wchar_t kEmptyString16[];
 extern "C" char kMapDescriptionVtable[];
@@ -1514,6 +1516,13 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
   }
 }
 
+static inline rw::math::fpu::Vector3Template<float, 0> UnitVector(const cSPVector3& v)
+{
+  float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  rw::math::fpu::Vector3Template<float, 0> r;
+  r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
+  return r;
+}
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
@@ -1524,9 +1533,7 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   void** inner = *(void***)((char*)ob + 8);
   void* basis = *(void**)((char*)*inner + 8);
 
-  float x = dir[0], y = dir[1], z = dir[2];
-  float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z));
-
+  cSPVector3 n(UnitVector(*(const cSPVector3*)dir));
   cSPTransform_s00e2_0860 xf;
   xf.mFlags = 0;
   xf.mModCount = 0;
@@ -1536,14 +1543,8 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   xf.mScale = 1.0f;
   xf.mRot.Assign(DAT_016ac214);                    // Matrix3::Assign
 
-  float n[3];
-  n[0] = x * inv;
-  n[1] = y * inv;
-  n[2] = z * inv;
-
-  float pos[3];
-  pos[0] = 0.0f; pos[1] = 0.0f; pos[2] = 1.0f;
-  ((XForm2*)&xf)->SetB((int)n, (int)pos);
+  cSPVector3 pos(0.0f, 0.0f, 1.0f);
+  ((XForm2*)&xf)->SetB((int)&n, (int)&pos);
   ((BasisM*)&xf)->Build((float*)basis);
 }
 
@@ -1596,38 +1597,68 @@ void __cdecl FUN_00e210b0(void* effect)
   ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
 }
 
+struct il2c_vc0_s00e21260 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e21260 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_016ac208[];
+extern "C" unsigned char g_016ac20c[];
+extern "C" unsigned char g_016ac210[];
+extern "C" unsigned char g_016ac214[];
 // @ 0x00e21260
 void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* aRaw, void* bRaw, cSPUILayeredObject* newLocal)
 
 {
-  LayeredPair* a = (LayeredPair*)aRaw;
-  LayeredPair* b = (LayeredPair*)bRaw;
-  cSPUILayeredObject* old = self->p2;
-  if (newLocal != old) {
-    if (newLocal)
-      ((void(__thiscall*)(cSPUILayeredObject*))(*(void***)newLocal)[4 / 4])(newLocal);  // AddRef
-    self->p2 = newLocal;
-    if (old)
-      ((void(__thiscall*)(cSPUILayeredObject*))(*(void***)old)[8 / 4])(old);            // Release
-  }
-
-  cSPTransform_s00e2_0860 xform;
-  BuildBaseTransform(&xform);
-  if (self->p0)
-    Transform_Assign(&xform, (char*)self->p0 + 8);
-
-  if (newLocal) {
-    newLocal->RemoveAllModels();
-    RefPtr_Assign(self, newLocal->AddModel((unsigned int)a->p0, (unsigned int)a->p8, 0));
-    RefPtr_Assign(&self->p1, newLocal->AddModel((unsigned int)b->p0, (unsigned int)b->p8, 0));
-    newLocal->SetViewerAutoUpdate(true, true);
-    self->p0->mRefCount |= 1;
-    self->p1->mRefCount |= 1;
-    Transform_Assign((char*)self->p0 + 8, &xform);
-    Transform_Assign((char*)self->p1 + 8, &xform);
-    FUN_00e210b0(self->p0);
-    FUN_00e210b0(self->p1);
-  }
+    float t1023;
+    int t1006 = *(int*)&self->p2;
+    if ((int)newLocal != t1006) {
+        if ((int)newLocal != 0) {
+            ((il2c_vc0_s00e21260*)newLocal)->s1();
+        }
+        *(int*)&self->p2 = (int)newLocal;
+        if (t1006 != 0) {
+            ((il2c_vc1_s00e21260*)t1006)->s2();
+        }
+    }
+    {
+        int v_l56[14];
+        *(unsigned short*)&v_l56[0] = (unsigned short)(0);
+        *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(0);
+        (*(float*)&v_l56[1]) = *(float*)g_016ac208;
+        (*(float*)&v_l56[2]) = *(float*)g_016ac20c;
+        (*(float*)&v_l56[3]) = (*(float*)g_016ac210);
+        (*(float*)&v_l56[4]) = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&v_l56[5])->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_016ac214);
+        int t1030 = *(int*)&self->p0;
+        if (t1030 != 0) {
+            ((cSPTransform*)(((int)((int)&v_l56))))->operator=(*(cSPTransform const*)(((int)(t1030 + 8))));
+        } else {
+            memcpy((void*)(((int)((int)&v_l56[5]))), (const void*)(int)g_016ac214, 36);
+            v_l56[1] = (int)(*(int*)g_016ac208);
+            v_l56[2] = (int)(*(int*)g_016ac20c);
+            (*(float*)&v_l56[4]) = 1.0f;
+            v_l56[3] = (int)(*(int*)g_016ac210);
+            *(unsigned short*)&v_l56[0] = (unsigned short)(0);
+            *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(0);
+        }
+        if ((int)newLocal != 0) {
+            ((cSPUILayeredObject*)newLocal)->RemoveAllModels();
+            int t1056 = (int)((cSPUILayeredObject*)newLocal)->AddModel((unsigned int)(*(int*)(char*)aRaw), (unsigned int)(*(int*)((char*)aRaw + 8)), 0);
+            ((RefPtr*)self)->operator=((Counted_s0047_8930 *)t1056);
+            int t1067 = (int)self + 4;
+            int t1068 = (int)((cSPUILayeredObject*)newLocal)->AddModel((unsigned int)(*(int*)(char*)bRaw), (unsigned int)(*(int*)((char*)bRaw + 8)), 0);
+            ((RefPtr*)t1067)->operator=((Counted_s0047_8930 *)t1068);
+            ((cSPUILayeredObject*)newLocal)->SetViewerAutoUpdate(true, true);
+            *(int*)((char*)(((int)(self->p0))) + 4) |= 1;
+            *(int*)((char*)(((int)(*(int*)t1067))) + 4) |= 1;
+            ((cSPTransform*)(((int)(((int)(self->p0)) + 8))))->operator=(*(cSPTransform const*)(((int)((int)&v_l56))));
+            ((cSPTransform*)(((int)(((int)(*(int*)t1067)) + 8))))->operator=(*(cSPTransform const*)(((int)((int)&v_l56))));
+            ((void(__cdecl*)(...))&FUN_00e210b0)((unsigned int)(((int)(self->p0))));
+            ((void(__cdecl*)(...))&FUN_00e210b0)((unsigned int)(((int)(*(int*)t1067))));
+        }
+    }
 }
 
 // @ 0x00e21960

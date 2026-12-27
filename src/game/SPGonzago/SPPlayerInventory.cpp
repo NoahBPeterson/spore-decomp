@@ -1110,31 +1110,31 @@ u8 cSPPlayerInventory::FUN_00ff4840(void* key)
 u8 cSPPlayerInventory::AddToInventory(void* item_, u32 a, bool flag)
 {
     cInvItem* item = (cInvItem*)item_;
-    cInvItem* tool = 0;
-    if (item != 0) tool = (cInvItem*)item->m0c.s0c(0x707459f0);
+    cInvItem* tool;
+    if (item != 0)
+        tool = (cInvItem*)item->m0c.s0c(0x707459f0);
+    else
+        tool = 0;
     cInvItem* found = 0;
     if (tool != 0) {
         u32 buf[3];
         u32* k = tool->FUN_0104be80(buf);
         if (k[0] != gToolKey[0] || k[1] != gToolKey[1] || k[2] != gToolKey[2]) {
-            u32 buf2[3];
-            u32* k2 = tool->FUN_0104be80(buf2);
-            found = (cInvItem*)GetToolFromToolID(k2);
+            found = (cInvItem*)((void* (__thiscall*)(void*, u32*))&::GetToolFromToolID)(this, tool->FUN_0104be80(buf));
             if (found == 0) return 0;
         }
     }
     int idx = w64(item->m14, item->v18());
     u8 r = cSpaceInvBase::AddToInventoryBase(item, a, flag);
-    if (r == 0) return 0;
+    if (r != 0) {
     if (tool != 0) {
         if (flag) {
             if (((cGameModeState_s0104_bd80*)tool)->Get17c() == 0xa8cfdbda) ((cSpaceInvBase*)this)->w94(5);
             if (tool->FUN_0104feb0() != 0) FUN_00ff4470(tool);
         }
-        void* ufo = SP::GetUFOSimulator();
-        if (ufo != 0) {
-            cPlayerInventory* inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)ufo)->GetPlayerInventory());
-            if (inv != 0) {
+        if (SP::GetUFOSimulator() != 0) {
+            if (((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory() != 0) {
+                cPlayerInventory* inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
                 void* src = inv->m508.a08();
                 ((::P_00c70110*)((u8*)tool + 0x114))->assign((O_00c70110*)src);
             }
@@ -1151,7 +1151,7 @@ u8 cSPPlayerInventory::AddToInventory(void* item_, u32 a, bool flag)
         if (idx < 0) {
             ((cMsgServer*)SP::MessageServer())->m14(0x5e793a6, (u32)item, 0);
             u32* id = item->v18();
-            if (id[0] == gCargoKey[0] && id[1] == gCargoKey[1] && id[2] == gCargoKey[2]) {
+            if (gCargoKey[0] == id[0] && gCargoKey[1] == id[1] && gCargoKey[2] == id[2]) {
                 void* t = ((cSpaceInvBase*)this)->w68((u32)gCargoKey);
                 ((LayoutStreamRefOps*)&mTool88)->assign((CSpuiLayout*)((cInvItem*)EA_COM_interface_cast(t)));
             }
@@ -1161,6 +1161,8 @@ u8 cSPPlayerInventory::AddToInventory(void* item_, u32 a, bool flag)
     }
     ((cMsgServer*)SP::MessageServer())->m18(0x57f3749, 0, 0, 0);
     return 1;
+    }
+    return 0;
 }
 
 // @ 0x00ff4b10
@@ -1265,78 +1267,66 @@ void cSPPlayerInventory::UseToolSet(u32 set)
     }
 }
 
-// Creates a tool for every id the property lists under `key` and appends it to `vec` (one inlined loop per list).
-static __forceinline void AppendToolsFor(cToolMgr* tm, PropertyValue* prop, u32 key, cItemVec* vec, bool bReserve, bool bMarkNew)
-{
-    cSSO* list = (cSSO*)prop->p28_(key);
-    u16 f = list->mFlags;
-    cFillEntry* data;
-    int count;
-    if ((f & 0x30) != 0) {
-        data = (cFillEntry*)list->mpHeapBegin;
-        count = list->mSize;
-    } else {
-        data = list->mSSOCount ? (cFillEntry*)list : 0;
-        count = list->mSSOCount ? 1 : 0;
-    }
-    if (bReserve)
-        ((V_00d01790*)vec)->f(count);
-    void* out = 0;
-    for (; count > 0; --count, ++data) {
-        cFillEntry entry;
-        entry.m0 = *(void**)data;
-        entry.m4 = 0;
-        entry.m8 = 0;
-        if (out != 0) {
-            cInvItem* old = (cInvItem*)out;
-            out = 0;
-            old->v08();
-        }
-        tm->CreateToolFromToolID(&entry, &out);
-        if (out != 0) {
-            cInvItem* made = (cInvItem*)out;
-            made->v04();
-            if (vec->mEnd < vec->mCap) {
-                cInvItem** slot = vec->mEnd;
-                vec->mEnd = slot + 1;
-                if (slot != 0) {
-                    *slot = made;
-                    made->v04();
-                }
-            } else {
-                vec->FUN_00f14270(vec->mEnd, &made);
-            }
-            if (made != 0) made->v08();
-            if (bMarkNew)
-                ((cInvItem*)out)->m28 = 1;
-        }
-    }
-    if (out != 0)
-        ((cInvItem*)out)->v08();
-}
-
 // @ 0x00ff4d50
 void __thiscall cSpaceInventory_s00c8_7be0::LoadToolData()
 {
     cSPPlayerInventory* self = (cSPPlayerInventory*)this;
-    PropertyValue* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
-    }
-    ((cPropMgr*)pm)->q2c(0x59252ee9, 0x30608f0b, (void**)&prop);
-    cToolMgr* tm = (cToolMgr*)SP::ToolManager();
-    if (tm != 0) tm->r00();
+    tPropertyListRef list;
+    cPropMgr* const pPropertyManager = (cPropMgr*)SP::PropertyManager();
+    pPropertyManager->q2c(0x59252ee9, 0x30608f0b, list.AsOutParam());
+    tToolManagerRef manager((cToolMgr*)SP::ToolManager());
 
-    if (prop != 0 && prop->p1c(0xf0609ec3)) {
-        AppendToolsFor(tm, prop, 0x63aa10b, &self->mInventoryItems, false, true);
-        AppendToolsFor(tm, prop, 0x2c08e1e, &self->mToolSet, true, false);
-        AppendToolsFor(tm, prop, 0x4ed333f, &self->mTransitionRewards, true, false);
+    if (list.mpObject != 0 && list.mpObject->p1c(0xf0609ec3)) {
+        tInvItemRef tool;
+        {
+            const cSSO& tools = *(const cSSO*)list.mpObject->p28_(0x63aa10b);
+            const int nCount = GetEntryCount(tools);
+            const cFillEntry* const pTools = GetEntries(tools);
+            for (int i = 0; i < nCount; ++i) {
+                cFillEntry entry;
+                entry.m0 = pTools[i].m0;
+                entry.m4 = 0;
+                entry.m8 = 0;
+                manager.mpObject->CreateToolFromToolID(&entry, tool.AsOutParam());
+                if (tool.mpObject != 0) {
+                    PushItem(self->mInventoryItems, tInvItemRef(tool.mpObject));
+                    tool.mpObject->m28 = 1;
+                }
+            }
+        }
+        {
+            const cSSO& tools = *(const cSSO*)list.mpObject->p28_(0x2c08e1e);
+            const int nCount = GetEntryCount(tools);
+            ((V_00d01790*)&self->mToolSet)->f(nCount);
+            const cFillEntry* const pTools = GetEntries(tools);
+            for (int i = 0; i < nCount; ++i) {
+                cFillEntry entry;
+                entry.m0 = pTools[i].m0;
+                entry.m4 = 0;
+                entry.m8 = 0;
+                manager.mpObject->CreateToolFromToolID(&entry, tool.AsOutParam());
+                if (tool.mpObject != 0) {
+                    PushItem(self->mToolSet, tInvItemRef(tool.mpObject));
+                }
+            }
+        }
+        {
+            const cSSO& tools = *(const cSSO*)list.mpObject->p28_(0x4ed333f);
+            const int nCount = GetEntryCount(tools);
+            ((V_00d01790*)&self->mTransitionRewards)->f(nCount);
+            const cFillEntry* const pTools = GetEntries(tools);
+            for (int i = 0; i < nCount; ++i) {
+                cFillEntry entry;
+                entry.m0 = pTools[i].m0;
+                entry.m4 = 0;
+                entry.m8 = 0;
+                manager.mpObject->CreateToolFromToolID(&entry, tool.AsOutParam());
+                if (tool.mpObject != 0) {
+                    PushItem(self->mTransitionRewards, tInvItemRef(tool.mpObject));
+                }
+            }
+        }
     }
-    if (tm != 0) tm->r04();
-    if (prop != 0) prop->p04();
 }
 
 // @ 0x00ff50f0

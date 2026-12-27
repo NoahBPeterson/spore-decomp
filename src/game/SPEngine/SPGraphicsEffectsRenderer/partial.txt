@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-006efa90  -  skeleton: cEffectsRendererSystem shutdown (vector<bool> contractions + atomic refcount release) not reconstructed. Earlier, fuller draft: match/slices/s006ef990/s006ef990.cpp (left behind by the migration); start from it.

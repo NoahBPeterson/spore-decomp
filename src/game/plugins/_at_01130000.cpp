@@ -272,7 +272,7 @@ struct Ctx {
     void     FUN_0113cb20();
     uint8_t* FUN_0113cbb0(uint8_t);
     uint8_t* FUN_0113cdd0(uint8_t);
-    void     FUN_0113ce00();
+    int      FUN_0113ce00();
     void     FUN_0113cf20();
     void     FUN_0113cf70();
     void     FUN_0113cff0(void*, int);
@@ -1001,54 +1001,53 @@ extern "C" int __fastcall FUN_0113b290(char* self, int edx_unused, int a4, int a
     return (int)(t1001);
 }
 
+// The speaker part of Pan3D: a direction for each of the five main channels (front left, centre, front
+// right, rear left, rear right) and, for each pair of neighbours that pans together, the inverse of
+// their 2x2 direction matrix.
+struct Direction_0113b330 { float x, y; };
+struct Inverse_0113b330 { float m[4]; };
+struct PanSpeakers_0113b330 {
+    char mPad00[0x7c];
+    float mfAngleX;                      // +0x7c   front speakers
+    float mfAngleY;                      // +0x80   rear speakers
+    float mfGain;                        // +0x84
+    float mfCentreScale;                 // +0x88
+    Inverse_0113b330 mInverse[4];        // +0x8c
+    char mPadCC[0x70];
+    Direction_0113b330 mSpeaker[5];      // +0x13c
+
+    void SetDirection(int speaker, float angle)
+    {
+        mSpeaker[speaker].x = cosf(angle);
+        mSpeaker[speaker].y = sinf(angle);
+    }
+    static void Invert(Inverse_0113b330& out, const Direction_0113b330& a, const Direction_0113b330& b)
+    {
+        const float by = b.y, bx = b.x, ay = a.y, ax = a.x;
+        const float scale = 1.0f / (ax * by - ay * bx);
+        out.m[0] = scale * ax;
+        out.m[1] = -(scale * ay);
+        out.m[2] = -(scale * bx);
+        out.m[3] = scale * by;
+    }
+};
+
 // @ 0x0113b330
 void Ctx::FUN_0113b330()
 {
-    float a = F(this, 0x7c);
-    F(this, 0x88) = (float)(cos(a) * 2.0);
-    F(this, 0x13c) = (float)cos(a);
-    F(this, 0x140) = (float)sin(a);
-    _mm_store_ss((float*)((char*)this + 0x14c), XNEG(a));
-    F(this, 0x150) = (float)sin(F(this, 0x14c));
-    F(this, 0x14c) = (float)cos(F(this, 0x14c));
-    float b = F(this, 0x80);
-    F(this, 0x154) = (float)cos(b);
-    F(this, 0x158) = (float)sin(b);
-    _mm_store_ss((float*)((char*)this + 0x15c), XNEG(b));
-    F(this, 0x160) = (float)sin(F(this, 0x15c));
-    F(this, 0x15c) = (float)cos(F(this, 0x15c));
-    F(this, 0x148) = 0.0f;
-    F(this, 0x144) = 1.0f;
+    PanSpeakers_0113b330* const pan = (PanSpeakers_0113b330*)this;
+    pan->mfCentreScale = 2.0f * cosf(pan->mfAngleX);
+    pan->SetDirection(0, pan->mfAngleX);
+    pan->SetDirection(2, -pan->mfAngleX);
+    pan->SetDirection(3, pan->mfAngleY);
+    pan->SetDirection(4, -pan->mfAngleY);
+    pan->mSpeaker[1].y = 0.0f;
+    pan->mSpeaker[1].x = 1.0f;
 
-    float c1 = F(this, 0x13c), s1 = F(this, 0x140);
-    float c2 = F(this, 0x14c), s2 = F(this, 0x150);
-    float i1 = 1.0f / (c1 * s2 - s1 * c2);
-    F(this, 0x8c) = i1 * c1;
-    _mm_store_ss((float*)((char*)this + 0x90), XNEG(i1 * s1));
-    F(this, 0x98) = i1 * s2;
-    _mm_store_ss((float*)((char*)this + 0x94), XNEG(i1 * c2));
-
-    float c3 = F(this, 0x154), s3 = F(this, 0x158);
-    float i2 = 1.0f / (c3 * s1 - s3 * c1);
-    F(this, 0xbc) = i2 * c3;
-    _mm_store_ss((float*)((char*)this + 0xc0), XNEG(i2 * s3));
-    _mm_store_ss((float*)((char*)this + 0xc4), XNEG(i2 * c1));
-    F(this, 0xc8) = i2 * s1;
-
-    float c4 = F(this, 0x15c), s4 = F(this, 0x160);
-    float i3 = 1.0f / (c4 * s3 - s4 * c3);
-    F(this, 0xac) = i3 * c4;
-    _mm_store_ss((float*)((char*)this + 0xb0), XNEG(i3 * s4));
-    _mm_store_ss((float*)((char*)this + 0xb4), XNEG(i3 * c3));
-    F(this, 0xb8) = i3 * s3;
-
-    float c2b = F(this, 0x14c), s2b = F(this, 0x150);
-    float c3b = F(this, 0x15c), s3b = F(this, 0x160);
-    float i4 = 1.0f / (c2b * s3b - s2b * c3b);
-    F(this, 0x9c) = i4 * c2b;
-    _mm_store_ss((float*)((char*)this + 0xa0), XNEG(i4 * s2b));
-    _mm_store_ss((float*)((char*)this + 0xa4), XNEG(i4 * c3b));
-    F(this, 0xa8) = i4 * s3b;
+    pan->Invert(pan->mInverse[0], pan->mSpeaker[0], pan->mSpeaker[2]);
+    pan->Invert(pan->mInverse[3], pan->mSpeaker[3], pan->mSpeaker[0]);
+    pan->Invert(pan->mInverse[2], pan->mSpeaker[4], pan->mSpeaker[3]);
+    pan->Invert(pan->mInverse[1], pan->mSpeaker[2], pan->mSpeaker[4]);
 }
 
 struct PlugPlace_0113b5b0 {};
@@ -2008,7 +2007,7 @@ extern "C" const signed char DAT_014cb344[];    // 0x014cb344
 extern "C" const signed char DAT_014cb354[];    // 0x014cb354
 extern "C" const unsigned char DAT_014cb368[];  // 0x014cb368
 struct MpegScalefacDecoder {
-    char pad00[0x184]; SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
+    char pad00[0x78]; uint8_t mModeExt; char pad79[0x184 - 0x79]; SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
     int16_t mScalefac[2][0x3e]; char pad2e0[0x2710 - 0x2e0]; BitReservoir mReservoir; int mUberBits;
     void ReadScalefactors(int ch, int gr);                 // 0x01135350
     void ReadScalefactorsInto(int ch, int gr, uint8_t* dst); // 0x011357f0
@@ -2067,13 +2066,13 @@ namespace core {
 // per channel at +0x1e8 and the bit reservoir at +0x2710. slen1/slen2 come from the
 // scalefac_compress-indexed tables at 0x014cb344 / 0x014cb354.
 // ---------------------------------------------------------------------------------------------
-extern const signed char DAT_014cb344[];
+extern const signed char kScaleFactorBits1[];
 }}}
 
 namespace rw {
 namespace audio {
 namespace core {
-extern const signed char DAT_014cb354[];
+extern const signed char kScaleFactorBits2[];
 }}}
 
 namespace rw {
@@ -2096,24 +2095,31 @@ struct MpegScalefacDecoder {
 namespace rw {
 namespace audio {
 namespace core {
+// A short-block band has one value per window. Each window holds 13 bands.
+static __forceinline void ReadShortBand(BitReservoir& bits, int16_t* band, unsigned width)
+{
+    band[0]  = static_cast<int16_t>(bits.GetBits(width));
+    band[13] = static_cast<int16_t>(bits.GetBits(width));
+    band[26] = static_cast<int16_t>(bits.GetBits(width));
+}
+
 // @ 0x01135350
 void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
 {
     GrInfo* gi = &mGrInfo[ch][gr];
-    int slen1 = DAT_014cb344[gi->scalefac_compress];
-    int slen2 = DAT_014cb354[gi->scalefac_compress];
+    const int slen1 = kScaleFactorBits1[gi->scalefac_compress];
+    const int slen2 = kScaleFactorBits2[gi->scalefac_compress];
     int16_t* sf = mScalefac[ch];
-    BitReservoir* br = &mReservoir;
 
     if (gi->window_switching_flag && gi->block_type == 2) {
         if (gi->mixed_block_flag) {
             for (int i = 0; i < 8; i++)
-                sf[i] = (int16_t)br->GetBits(slen1);
+                sf[i] = (int16_t)mReservoir.GetBits(kScaleFactorBits1[gi->scalefac_compress]);
             int16_t* p0 = sf + 0x1a;
             for (int j = 0; j < 3; j++) {
                 int16_t* p1 = p0;
                 for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen1);
+                    *p1 = (int16_t)mReservoir.GetBits(kScaleFactorBits1[gi->scalefac_compress]);
                     p1 += 13;
                 }
                 p0 += 1;
@@ -2122,7 +2128,7 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
             for (int j = 0; j < 6; j++) {
                 int16_t* p1 = p2;
                 for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen2);
+                    *p1 = (int16_t)mReservoir.GetBits(kScaleFactorBits2[gi->scalefac_compress]);
                     p1 += 13;
                 }
                 p2 += 1;
@@ -2133,59 +2139,51 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
                 p3 += 13;
             }
         } else {
-            int16_t* p0 = sf + 0x17;
-            for (int j = 0; j < 6; j++) {
-                int16_t* p1 = p0;
-                for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen1);
-                    p1 += 13;
-                }
-                p0 += 1;
-            }
-            int16_t* p2 = sf + 0x1d;
-            for (int j = 0; j < 6; j++) {
-                int16_t* p1 = p2;
-                for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen2);
-                    p1 += 13;
-                }
-                p2 += 1;
-            }
-            int16_t* p3 = sf + 0x23;
-            for (int k = 0; k < 3; k++) {
-                *p3 = 0;
-                p3 += 13;
-            }
+            ReadShortBand(mReservoir, sf + 23, slen1);
+            ReadShortBand(mReservoir, sf + 24, slen1);
+            ReadShortBand(mReservoir, sf + 25, slen1);
+            ReadShortBand(mReservoir, sf + 26, slen1);
+            ReadShortBand(mReservoir, sf + 27, slen1);
+            ReadShortBand(mReservoir, sf + 28, slen1);
+            ReadShortBand(mReservoir, sf + 29, slen2);
+            ReadShortBand(mReservoir, sf + 30, slen2);
+            ReadShortBand(mReservoir, sf + 31, slen2);
+            ReadShortBand(mReservoir, sf + 32, slen2);
+            ReadShortBand(mReservoir, sf + 33, slen2);
+            ReadShortBand(mReservoir, sf + 34, slen2);
+            sf[35] = 0;
+            sf[48] = 0;
+            sf[61] = 0;
         }
     } else {
         if (mSideInfo->scfsi[ch][0] == 0 || gr == 0) {
-            sf[0] = (int16_t)br->GetBits(slen1);
-            sf[1] = (int16_t)br->GetBits(slen1);
-            sf[2] = (int16_t)br->GetBits(slen1);
-            sf[3] = (int16_t)br->GetBits(slen1);
-            sf[4] = (int16_t)br->GetBits(slen1);
-            sf[5] = (int16_t)br->GetBits(slen1);
+            sf[0] = (int16_t)mReservoir.GetBits(slen1);
+            sf[1] = (int16_t)mReservoir.GetBits(slen1);
+            sf[2] = (int16_t)mReservoir.GetBits(slen1);
+            sf[3] = (int16_t)mReservoir.GetBits(slen1);
+            sf[4] = (int16_t)mReservoir.GetBits(slen1);
+            sf[5] = (int16_t)mReservoir.GetBits(slen1);
         }
         if (mSideInfo->scfsi[ch][1] == 0 || gr == 0) {
-            sf[6] = (int16_t)br->GetBits(slen1);
-            sf[7] = (int16_t)br->GetBits(slen1);
-            sf[8] = (int16_t)br->GetBits(slen1);
-            sf[9] = (int16_t)br->GetBits(slen1);
-            sf[10] = (int16_t)br->GetBits(slen1);
+            sf[6] = (int16_t)mReservoir.GetBits(slen1);
+            sf[7] = (int16_t)mReservoir.GetBits(slen1);
+            sf[8] = (int16_t)mReservoir.GetBits(slen1);
+            sf[9] = (int16_t)mReservoir.GetBits(slen1);
+            sf[10] = (int16_t)mReservoir.GetBits(slen1);
         }
         if (mSideInfo->scfsi[ch][2] == 0 || gr == 0) {
-            sf[11] = (int16_t)br->GetBits(slen2);
-            sf[12] = (int16_t)br->GetBits(slen2);
-            sf[13] = (int16_t)br->GetBits(slen2);
-            sf[14] = (int16_t)br->GetBits(slen2);
-            sf[15] = (int16_t)br->GetBits(slen2);
+            sf[11] = (int16_t)mReservoir.GetBits(slen2);
+            sf[12] = (int16_t)mReservoir.GetBits(slen2);
+            sf[13] = (int16_t)mReservoir.GetBits(slen2);
+            sf[14] = (int16_t)mReservoir.GetBits(slen2);
+            sf[15] = (int16_t)mReservoir.GetBits(slen2);
         }
         if (mSideInfo->scfsi[ch][3] == 0 || gr == 0) {
-            sf[16] = (int16_t)br->GetBits(slen2);
-            sf[17] = (int16_t)br->GetBits(slen2);
-            sf[18] = (int16_t)br->GetBits(slen2);
-            sf[19] = (int16_t)br->GetBits(slen2);
-            sf[20] = (int16_t)br->GetBits(slen2);
+            sf[16] = (int16_t)mReservoir.GetBits(slen2);
+            sf[17] = (int16_t)mReservoir.GetBits(slen2);
+            sf[18] = (int16_t)mReservoir.GetBits(slen2);
+            sf[19] = (int16_t)mReservoir.GetBits(slen2);
+            sf[20] = (int16_t)mReservoir.GetBits(slen2);
         }
         sf[0x15] = 0;
         sf[0x16] = 0;
@@ -2196,44 +2194,72 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
 // @ 0x011357f0
 void MpegScalefacDecoder::ReadScalefactorsInto(int ch, int gr, uint8_t* dst)
 {
-    int blockType = mGrInfo[ch][gr].block_type;
-    uint32_t compress = *(uint16_t*)((char*)&mGrInfo[ch][gr] + 4);
-    int sel = 0; uint32_t part[4] = {0, 0, 0, 0};
-    if (blockType == 2) gr = (mGrInfo[ch][gr].mixed_block_flag == 0) ? 1 : ((mGrInfo[ch][gr].mixed_block_flag != 1) - 1 & 2);
-    else gr = 0;
-    if (!((blockType == 1 || blockType == 3) && ch == 1)) {
+    unsigned int modeExt = mModeExt;
+    unsigned int widths[4] = {0};   // bit width of each of the four sections
+    int groupSet;
+    GrInfo_s01134af0* g = &mGrInfo[ch][gr];
+    unsigned int compress = g->scalefac_compress;
+    int layout = 0;
+    if (g->block_type == 2) {
+        if (g->mixed_block_flag == 0)
+            groupSet = 1;
+        else if (g->mixed_block_flag == 1)
+            groupSet = 2;
+        else
+            groupSet = 0;
+    } else {
+        groupSet = 0;
+    }
+    if ((modeExt != 1 && modeExt != 3) || ch != 1) {
         if (compress < 400) {
-            part[0] = (compress >> 4) / 5; part[1] = (compress >> 4) % 5;
-            mGrInfo[ch][gr].preflag = 0; part[2] = compress >> 2 & 3; part[3] = compress & 3; sel = 0;
+            unsigned int n = compress >> 4;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->preflag = 0;
+            widths[2] = (compress >> 2) & 3; widths[3] = compress & 3;
+            layout = 0;
         } else if (compress < 500) {
-            part[1] = (compress - 400) >> 2; part[0] = part[1] / 5; part[1] = part[1] % 5;
-            mGrInfo[ch][gr].preflag = 0; sel = 1; part[2] = compress & 3; part[3] = 0;
-        } else if (compress <= 0x1ff) {
-            part[0] = (compress - 500) / 3; part[1] = (compress - 500) % 3; part[2] = 0;
-            mGrInfo[ch][gr].preflag = 1; sel = 2; part[3] = 0;
+            unsigned int n = (compress - 400) >> 2;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->preflag = 0;
+            layout = 1;
+            widths[2] = compress & 3; widths[3] = 0;
+        } else if (compress < 0x200) {
+            unsigned int n = compress - 500;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; g->preflag = 1; layout = 2; widths[3] = 0;
         }
     }
-    if ((blockType == 1 || blockType == 3) && ch == 1) {
-        compress >>= 1;
-        if (compress < 0xb4) {
-            part[0] = compress / 0x24; part[1] = (compress % 0x24) / 6;
-            part[2] = (compress % 0x24) % 6; sel = 3;
-        } else if (compress < 0xf4) {
-            part[0] = (compress + 0xc) >> 4 & 3; part[1] = (compress - 4) >> 2 & 3;
-            part[2] = compress & 3; sel = 4;
-        } else if (compress <= 0xfe) {
-            part[0] = (compress - 0xf4) / 3; part[1] = (compress - 0xf4) % 3; part[2] = 0; sel = 5;
+    // intensity stereo: the second channel has its own ranges
+    if ((modeExt == 1 || modeExt == 3) && ch == 1) {
+        unsigned int half = compress >> 1;
+        if (half < 180) {
+            unsigned int d = 6;
+            widths[0] = half / 36; widths[1] = (half % 36) / d; widths[2] = (half % 36) % d;
+            widths[3] = 0; g->preflag = 0; layout = 3;
+        } else if (half < 244) {
+            widths[0] = ((half + 0xc) >> 4) & 3;
+            widths[1] = ((half - 4) >> 2) & 3;
+            widths[2] = half & 3; widths[3] = 0; g->preflag = 0; layout = 4;
+        } else if (half < 255) {
+            unsigned int n = half - 244;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; widths[3] = 0; g->preflag = 0; layout = 5;
         }
-        part[3] = 0; mGrInfo[ch][gr].preflag = 0;
     }
-    memset(dst, 0, (unsigned int)0x2d);
-    const uint8_t* bands = &DAT_014cb368[(gr + sel * 3) * 4];
-    int n = 0;
-    for (int i = 0; i < 4; i++) {
-        unsigned cnt = bands[i];
-        for (unsigned k = 0; k < cnt; k++) {
-            uint8_t v = 0; if (part[i] != 0) v = (uint8_t)mReservoir.GetBits(part[i]);
-            dst[n] = v; n++;
+    memset(dst, 0, 0x2d);
+    const uint8_t (*groups)[3][4] = (const uint8_t (*)[3][4])DAT_014cb368;
+    int pos = 0;
+    for (unsigned int sec = 0; sec < 4; sec++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
+            unsigned int v = widths[sec];
+            if (v != 0)
+                v = mReservoir.GetBits((int)v);
+            dst[pos] = (uint8_t)v;
+            pos++;
         }
     }
 }
@@ -2930,21 +2956,24 @@ uint8_t* Ctx::FUN_0113cbb0(uint8_t param_2)
     return (uint8_t*)this;
 }
 
-// @ 0x0113ce00
-void Ctx::FUN_0113ce00()
+// @ 0x0113ce00  run one mixer pass with the system's current time and rate, then advance the clock
+int Ctx::FUN_0113ce00()
 {
+    int self = (int)this;
     ((MixerTimer*)g_16e7ba0)->Tick();
-    uint8_t* sys = (uint8_t*)P(this, 4);
-    g_16e7b80 = *(double*)(sys + 8);
-    g_16e7b88 = W(sys, 0x58);
-    g_16e7b8c = F(sys, 0xc0);
-    g_16e7b90 = W16(sys, 0xf0);
-    g_16e7b93 = (B(((uint8_t*)rw::audio::core::gSystem), 0xf9) != 0) ? 1 : 0;
-    ((Mixer*)W(this, 0x24))->Execute((MixerExecuteParams *)&g_16e7b80);
-    W((uint8_t*)P(this, 4), 0xcc) = W((uint8_t*)W(this, 0x24), 0x3001c);
-    uint8_t* s2 = (uint8_t*)P(this, 4);
-    *(double*)(s2 + 8) += (double)F(s2, 0xbc);
+    g_16e7b80 = *(double*)(*(int*)(self + 4) + 8);
+    g_16e7b88 = *(int*)(*(int*)(self + 4) + 88);
+    float rate = *(float*)(*(int*)(self + 4) + 192);
+    int system = (int)rw::audio::core::gSystem;
+    g_16e7b8c = rate;
+    g_16e7b90 = *(unsigned short*)(*(int*)(self + 4) + 240);
+    g_16e7b93 = (unsigned char)(*(unsigned char*)(system + 249) != 0);
+    int result = ((Mixer*)*(int*)(self + 36))->Execute((MixerExecuteParams*)&g_16e7b80);
+    *(int*)(*(int*)(self + 4) + 204) = *(int*)(*(int*)(self + 36) + 196636);
+    int sys = *(int*)(self + 4);
+    *(double*)(sys + 8) = (double)*(float*)(sys + 188) + *(double*)(sys + 8);
     g_16e7ba8 = 1;
+    return result;
 }
 
 // byte-exact source from slices/s0113cea0/s0113cea0_lift.cpp
@@ -2978,31 +3007,44 @@ void Ctx::FUN_0113cf20()
     }
 }
 
+extern "C" unsigned char g_013cc718[];
+extern "C" unsigned char g_016e6306[];
+extern "C" unsigned char g_016e633c[];
+struct View0068c1b0_s0113cf70 {};
+union Call0068c1b0_s0113cf70 { unsigned __int64 (__fastcall* fn)(unsigned __int64 volatile*, unsigned __int64); void (View0068c1b0_s0113cf70::*method)(unsigned int, unsigned int); };
+struct C_011547e0_s0113cf70 { void FUN_011547e0(); };
 // @ 0x0113cf70
 void Ctx::FUN_0113cf70()
 {
-    void* p = P(this, 0x50);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x50) = 0;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 80);
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        int t1006 = *(int*)t1004;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1006 + 8)))((unsigned int)(t1004));
+        *(int*)((char*)t1003 + 80) = t1005;
     }
-    p = P(this, 0x4c);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x4c) = 0;
+    int t1011 = *(int*)((char*)t1003 + 76);
+    if (t1011 != t1005) {
+        int t1012 = *(int*)t1011;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1012 + 8)))((unsigned int)(t1011));
+        *(int*)((char*)t1003 + 76) = t1005;
     }
-    p = P(this, 0x48);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x48) = 0;
+    int t1017 = *(int*)((char*)t1003 + 72);
+    if (t1017 != t1005) {
+        int t1018 = *(int*)t1017;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1018 + 8)))((unsigned int)(t1017));
+        *(int*)((char*)t1003 + 72) = t1005;
     }
-    AtomicExchange64((unsigned __int64 volatile*)((char*)W(this, 0x40) + 8), 0);
-    ((Ctx*)W(this, 0x40))->M11547e0();
-    g_16e633c = 0;
-    g_16e6306 = 0;
-    *(double*)((char*)this + 0x90) = 0.0;
-    B(this, 0x9c) = 1;
-    W(this, 0x98) = timeGetTime();
+    Call0068c1b0_s0113cf70 exchange;
+    exchange.fn = &AtomicExchange64;
+    (((View0068c1b0_s0113cf70*)(*(int*)((char*)t1003 + 64) + 8))->*exchange.method)(t1005, t1005);
+    ((C_011547e0_s0113cf70*)*(int*)((char*)t1003 + 64))->FUN_011547e0();
+    *(unsigned char*)g_016e633c = (unsigned char)((unsigned char)t1005);
+    *(unsigned char*)g_016e6306 = (unsigned char)((unsigned char)t1005);
+    *(double*)((char*)t1003 + 144) = (double)((float)0);
+    *(unsigned char*)((char*)t1003 + 156) = 1;
+    *(int*)((char*)t1003 + 152) = (int)((int (__cdecl*)(...))(*(int*)g_013cc718))();
 }
 
 // @ 0x0113cff0
@@ -3108,63 +3150,131 @@ void Ctx::FUN_0113d200(int nBytesIn)
         F(this, 0x54) = 200.0f;
 }
 
+struct Guid_0113d3a0 { uint32_t Data[4]; };
+struct WaveFormat_0113d3a0 {                      // WAVEFORMATEXTENSIBLE
+    uint16_t wFormatTag, nChannels;
+    uint32_t nSamplesPerSec, nAvgBytesPerSec;
+    uint16_t nBlockAlign, wBitsPerSample, cbSize;
+    uint16_t wValidBitsPerSample;
+    uint32_t dwChannelMask;
+    Guid_0113d3a0 SubFormat;
+};
+struct BufferDesc_0113d3a0 {                      // DSBUFFERDESC
+    uint32_t dwSize, dwFlags, dwBufferBytes, dwReserved;
+    WaveFormat_0113d3a0* lpwfxFormat;
+    Guid_0113d3a0 guid3DAlgorithm;
+};
+struct DirectSoundBuffer_0113d3a0 {                     // IDirectSoundBuffer
+    virtual int __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+    virtual int __stdcall GetCaps(void* caps) = 0;
+    virtual int __stdcall GetCurrentPosition(uint32_t* play, uint32_t* write) = 0;
+    virtual int __stdcall GetFormat(void* format, uint32_t size, uint32_t* written) = 0;
+    virtual int __stdcall GetVolume(int* volume) = 0;
+    virtual int __stdcall GetPan(int* pan) = 0;
+    virtual int __stdcall GetFrequency(uint32_t* frequency) = 0;
+    virtual int __stdcall GetStatus(uint32_t* status) = 0;
+    virtual int __stdcall Initialize(void* sound, const BufferDesc_0113d3a0* desc) = 0;
+    virtual int __stdcall Lock(uint32_t offset, uint32_t bytes, void** ptr1, uint32_t* bytes1, void** ptr2, uint32_t* bytes2, uint32_t flags) = 0;
+    virtual int __stdcall Play(uint32_t reserved, uint32_t priority, uint32_t flags) = 0;
+    virtual int __stdcall SetCurrentPosition(uint32_t position) = 0;
+    virtual int __stdcall SetFormat(const WaveFormat_0113d3a0* format) = 0;
+};
+struct DirectSound_0113d3a0 {                           // IDirectSound
+    virtual int __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+    virtual int __stdcall CreateSoundBuffer(const BufferDesc_0113d3a0* desc, DirectSoundBuffer_0113d3a0** buffer, void* outer) = 0;
+};
+struct Dac_0113d3a0 {
+    char mPad00[0x48];
+    DirectSound_0113d3a0* mpSound;                      // +0x48
+    DirectSoundBuffer_0113d3a0* mpPrimary;              // +0x4c
+    DirectSoundBuffer_0113d3a0* mpSecondary;            // +0x50
+    char mPad54[0xc];
+    uint32_t mnBufferFrames;                      // +0x60
+    int mnHalfBuffer;                             // +0x64
+    char mPad68[0x21];
+    uint8_t mnFrameBytes;                         // +0x89
+};
+
+#pragma intrinsic(memset)
 // @ 0x0113d3a0
 bool Ctx::FUN_0113d3a0(int ch, int rate, int is3d)
 {
-    uint32_t desc[9];
-    for (int i = 0; i < 9; i++) desc[i] = 0;
-    desc[0] = 0x24;
-    desc[1] = 1;
-    uint8_t* ds = (uint8_t*)P(this, 0x48);
-    int r = (Slot<int(__stdcall*)(void*, void*, void*, int)>(ds, 3))(ds, desc, (char*)this + 0x4c, 0);
-    if (r >= 0) {
-        int fmtBytes = (is3d == 1) ? 4 : 2;
-        int bits     = (is3d == 1) ? 0x20 : 0x10;
-        WaveFmtExt wf;
-        wf.nBlockAlign = (uint16_t)(fmtBytes * ch);
-        wf.wFormatTag = 0xfffe;
-        wf.nChannels = (uint16_t)ch;
-        wf.nSamplesPerSec = (uint32_t)rate;
-        wf.nAvgBytesPerSec = (uint32_t)wf.nBlockAlign * (uint32_t)rate;
-        wf.wBitsPerSample = (uint16_t)bits;
-        wf.cbSize = 0x16;
-        wf.wValidBits = (uint16_t)bits;
-        wf.guid[0] = g_14c2fb8[0];
-        wf.guid[1] = g_14c2fb8[1];
-        wf.guid[2] = g_14c2fb8[2];
-        wf.guid[3] = g_14c2fb8[3];
-        if (wf.nChannels == 6) wf.dwChannelMask = 0x3f;
-        else if (wf.nChannels == 4) wf.dwChannelMask = 0x33;
-        else if (wf.nChannels == 2) wf.dwChannelMask = 3;
-        else if (wf.nChannels == 1) wf.dwChannelMask = 4;
-        if (ch < 3 && is3d == 0) {
-            wf.wFormatTag = 1;
-            wf.cbSize = 0;
+    Dac_0113d3a0* const dac = (Dac_0113d3a0*)this;
+    BufferDesc_0113d3a0 desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = 1;
+    do {
+        if (dac->mpSound->CreateSoundBuffer(&desc, &dac->mpPrimary, 0) < 0)
+            break;
+
+        WaveFormat_0113d3a0 format;
+        int sampleBytes;
+        if (is3d == 1)
+        {
+            sampleBytes = 4;
+            format.wBitsPerSample = 32;
+            format.wValidBitsPerSample = 32;
         }
-        B(this, 0x89) = (uint8_t)wf.nBlockAlign;
-        uint8_t* prim = (uint8_t*)P(this, 0x4c);
-        r = (Slot<int(__stdcall*)(void*, void*)>(prim, 0xe))(prim, &wf);
-        if (r >= 0) {
-            uint32_t bytes = ((uint32_t)wf.nSamplesPerSec * 500u / 1000u + 0xff) & 0xffffff00u;
-            for (int i = 0; i < 9; i++) desc[i] = 0;
-            desc[0] = 0x24;
-            desc[1] = 0x18000;
-            desc[2] = (uint32_t)wf.nBlockAlign * bytes;
-            desc[4] = (uint32_t)&wf;
-            W(this, 0x64) = (uint32_t)((int)bytes / 2);
-            W(this, 0x60) = bytes;
-            ds = (uint8_t*)P(this, 0x48);
-            r = (Slot<int(__stdcall*)(void*, void*, void*, int)>(ds, 3))(ds, desc, (char*)this + 0x50, 0);
-            if (r >= 0)
-                return true;
+        else
+        {
+            sampleBytes = 2;
+            format.wBitsPerSample = 16;
+            format.wValidBitsPerSample = 16;
         }
+        format.SubFormat = *(const Guid_0113d3a0*)g_14c2fb8;
+        format.wFormatTag = 0xfffe;
+        format.nChannels = (uint16_t)ch;
+        format.cbSize = 22;
+        format.nSamplesPerSec = rate;
+        format.nBlockAlign = (uint16_t)(sampleBytes * ch);
+        format.nAvgBytesPerSec = format.nBlockAlign * rate;
+        if (format.nChannels == 6)
+            format.dwChannelMask = 0x3f;
+        else if (format.nChannels == 4)
+            format.dwChannelMask = 0x33;
+        else if (format.nChannels == 2)
+            format.dwChannelMask = 3;
+        else if (format.nChannels == 1)
+            format.dwChannelMask = 4;
+        if (ch <= 2 && is3d == 0)
+        {
+            format.wFormatTag = 1;
+            format.cbSize = 0;
+        }
+        dac->mnFrameBytes = (uint8_t)format.nBlockAlign;
+        if (dac->mpPrimary->SetFormat(&format) < 0)
+            break;
+
+        memset(&desc, 0, sizeof(desc));
+        desc.dwSize = sizeof(desc);
+        desc.dwFlags = 0x18000;
+        desc.lpwfxFormat = &format;
+        const uint32_t frames = (format.nSamplesPerSec * 500 / 1000 + 0xff) & ~0xff;
+        dac->mnBufferFrames = frames;
+        dac->mnHalfBuffer = (int)frames / 2;
+        desc.dwBufferBytes = format.nBlockAlign * frames;
+        if (dac->mpSound->CreateSoundBuffer(&desc, &dac->mpSecondary, 0) < 0)
+            break;
+        return true;
+    } while (false);
+    if (dac->mpSecondary)
+    {
+        dac->mpSecondary->Release();
+        dac->mpSecondary = 0;
     }
-    void* p = P(this, 0x50);
-    if (p != 0) { Release(p); W(this, 0x50) = 0; }
-    p = P(this, 0x4c);
-    if (p != 0) { Release(p); W(this, 0x4c) = 0; }
+    if (dac->mpPrimary)
+    {
+        dac->mpPrimary->Release();
+        dac->mpPrimary = 0;
+    }
     return false;
 }
+#pragma function(memset)
 
 // @ 0x0113d5d0
 int Ctx::FUN_0113d5d0()

@@ -1,1 +1,0 @@
-00999930 367 complete StringMan::Manager::Open; frame is 16-byte aligned (and esp) when filter local present, not reproduced

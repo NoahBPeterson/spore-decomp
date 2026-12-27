@@ -20,6 +20,7 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?swap@FragDeclVector@@QAEXAAU1@@Z  006fbb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??4cPixelFragmentInfo@@QAEAAU0@ABU0@@Z  006fbed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?resize@FragDeclVector@@QAEXI@Z  006fc480  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ReadDecls@StreamCtx@@QAE_NPAVIStream@IO@EA@@IPAX@Z  006fd5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ShutdownShaders@@YAXXZ  006fd7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _BinaryFindPixelShader  006fdab0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?PushBack@PixelFragRecordVec@@QAEXXZ  006fb0e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include

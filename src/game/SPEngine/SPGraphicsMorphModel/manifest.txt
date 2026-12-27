@@ -2,7 +2,10 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Insert@IntVec@@QAEXPAHI0@Z  00758680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Get@At6Holder@@QAE_NPAUAt6@@@Z  007591f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CopyTo@RCObjList@@QAE_NPAURCArray@@@Z  00759210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?EraseN@Elem50Vec_s00759540@@QAEPAUElem50_s00759540@@PAU2@0@Z  007598f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?ResizeN@Elem50Vec_s00759540@@QAEXI@Z  00759ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Sum@MorphWeightList@@QAEHXZ  00759e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Dispatch@MorphWeightList@@QAEXPAUMorphDrawParams@@PAUMorphShaderParams@@H@Z  0075a260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CopyTo@MorphWeightList@@QAE_NPAURCArray@@@Z  0075a4e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1Holder841Obj@@QAE@XZ  00758540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Val7ff0Obj@@QAE@PAURCObj@@PAH@Z  00757ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

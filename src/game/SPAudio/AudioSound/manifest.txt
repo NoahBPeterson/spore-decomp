@@ -64,3 +64,5 @@
 ../src/game/SPAudio/AudioSound.cpp  ?ConfigureSound@Sound2@@QAE_NXZ  00a20060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?ConfigureNoteImpl@Sound2@@QAEDXZ$0  01218270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?UpdateGainAndDistanceImpl@Sound2@@QAEXM@Z  00a1c120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?TickInternalImpl@Sound2@@QAEXHM_N@Z  00a1c710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?Teardown@Sound2@@QAEXXZ  00a1eef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -52,3 +52,5 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?LoadEffectCollections@cAppSystem@@QAEXXZ  007e9a00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?LoadGameInfoProperties@@YAXPAX@Z  007e6210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  __unwindfunclet$?LoadEffectCollections@cAppSystem@@QAEXXZ$0  01216db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?Execute@QuitCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e72d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?LoadPlugins@cAppSystem@@QAE_NXZ  007e8760  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

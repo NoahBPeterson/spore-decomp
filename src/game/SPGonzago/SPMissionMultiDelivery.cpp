@@ -2376,7 +2376,7 @@ void* __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58530(int32_t flags)
 }
 }  // namespace SP
 
-// @ 0x00c58600
+// Kept for the inlined callers in this file; the byte-exact 0x00c58600 is in _at_00c58600.cpp.
 extern "C" void __cdecl FUN_00c577d0(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest) throw(...);                        // 0x00c577d0
 void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s00c5_8920* pValue)
 {

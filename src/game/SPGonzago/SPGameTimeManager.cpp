@@ -786,43 +786,103 @@ uint32_t* MapUU::operator_idx(const uint32_t* k)
     }
     return &((UUNode*)pEnd)->val;
 }
+namespace SP { class cIAppSystem; }
+namespace SP { SP::cIAppSystem * AppSystem(); }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
 
+struct il2c_vc0_s00b31fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc1_s00b31fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc2_s00b31fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+};
+struct il2c_vc3_s00b31fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+};
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+extern "C" unsigned char g_013cc2b8[];
+extern "C" unsigned char g_0167e908[];
+extern "C" unsigned char g_0167e90c[];
+extern "C" unsigned char g_0167e918[];
 // @ 0x00b31fa0
 void SP::cGameTimeManager::UpdatePauseState()
 {
-    unsigned old = mCachedPauseState;
-    mCachedPauseState = 0;
-    tPauseGate* g = mPauseGates.mpBegin;
-    tPauseGate* e = mPauseGates.mpEnd;
-    for (; g != e; ++g) {
-        if (g->count > 0) {
-            mCachedPauseState = g->bits;
+    unsigned __int64 t9;
+    unsigned __int64 t10;
+    int t1024, t1025;
+    int t27 = mCachedPauseState;
+    char* op1 = (char*)this + 72;
+    *(int*)op1 = 0;
+    int t1005 = *(int*)((char*)this + 104);
+    int t1006 = *(int*)((char*)this + 108);
+    int il2c_f1 = 0;
+    if (t1005 != t1006) {
+        while (*(int*)t1005 <= 0) {
+            t1005 = t1005 + 8;
+            if (t1005 != t1006) {
+                continue;
+            }
+            il2c_f1 = 1;
             break;
         }
+        if (il2c_f1 == 0) {
+            mCachedPauseState = *(int*)((char*)t1005 + 4);
+        }
     }
-    bool nb0 = (mCachedPauseState & 1) != 0;
-    if (nb0 != ((old & 1) != 0)) {
-        if (nb0)
-            ((EA::Stopwatch*)&sBaseTimer)->Stop();
-        else
-            sBaseTimer.StartIfStopped();
-        ::MessageServer* srv = GetMessageServer();
-        if (srv)
-            srv->Post(0x03867294, nb0 ? 1 : 0, 0);
+    unsigned char t1010 = (unsigned char)((unsigned char)mCachedPauseState & 1);
+    if (t1010 != (unsigned char)((unsigned char)((unsigned char)t27) & (unsigned char)1)) {
+        if (t1010 != 0) {
+            ((EA::Stopwatch*)g_0167e908)->Stop();
+        } else {
+            if (((int)(*(int*)g_0167e908) | (int)(*(int*)g_0167e90c)) == 0) {
+                if ((int)(*(int*)g_0167e918) == 1) {
+                    t9 = (unsigned __int64)__rdtsc();
+                    t10 = (unsigned __int64)(t9 >> 32);
+                    *(int*)g_0167e90c = (int)(unsigned int)t10;
+                    *(int*)g_0167e908 = (int)(unsigned int)t9;
+                } else {
+                    {
+                        int v_l8[2];
+                        ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2b8))((unsigned int)(((int)&v_l8)));
+                        t1024 = (v_l8[0]);
+                        t1025 = (v_l8[1]);
+                    }
+                    *(int*)g_0167e908 = t1024;
+                    *(int*)g_0167e90c = t1025;
+                }
+            }
+        }
+        int t1026 = (int)EA::Messaging::GetServer();
+        if (t1026 != 0) {
+            ((il2c_vc0_s00b31fa0*)t1026)->s5(59142804, (int)(unsigned char)((int)t1010 != 0), 0);
+        }
     }
-    bool nb2 = ((mCachedPauseState >> 2) & 1) != 0;
-    if (nb2 != (((old >> 2) & 1) != 0)) {
-        ::MessageServer* srv = GetMessageServer();
-        if (srv)
-            srv->Post(0x0546bbb8, nb2 ? 1 : 0, 0);
+    unsigned char t1041 = (unsigned char)((unsigned char)((unsigned int)mCachedPauseState >> 2) & (unsigned char)1);
+    if (t1041 != (unsigned char)((unsigned char)((unsigned int)t27 >> 2) & (unsigned char)1)) {
+        int t1043 = (int)EA::Messaging::GetServer();
+        if (t1043 != 0) {
+            ((il2c_vc1_s00b31fa0*)t1043)->s5(88521656, (int)(unsigned char)((int)t1041 != 0), 0);
+        }
     }
-    bool nb1 = ((mCachedPauseState >> 1) & 1) != 0;
-    if (nb1 != (((old >> 1) & 1) != 0)) {
-        AppSystemObj* app = SP_AppSystem();
-        if (nb1)
-            VFN(app, 0x2c, void(__thiscall*)(void*))(app);
-        else
-            VFN(app, 0x30, void(__thiscall*)(void*))(app);
+    unsigned char t1057 = (unsigned char)((unsigned char)((unsigned int)mCachedPauseState >> 1) & (unsigned char)1);
+    if (t1057 != (unsigned char)((unsigned char)((unsigned int)t27 >> 1) & (unsigned char)1)) {
+        if (t1057 != 0) {
+            ((il2c_vc2_s00b31fa0*)(int)SP::AppSystem())->s11();
+            return;
+        }
+        ((il2c_vc3_s00b31fa0*)(int)SP::AppSystem())->s12();
+        return;
     }
 }
 

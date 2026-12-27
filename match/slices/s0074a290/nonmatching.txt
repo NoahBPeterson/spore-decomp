@@ -1,1 +1,0 @@
-0074ac80  912  SP::cModelWorld::AddAttachments - complete, needs /GS- (old EH prolog); reg alloc differs (this in ebp, list in edi, rec spilled), frame 0x7c vs 0x78 [equiv: WEAK 15% coverage, run with default flags]

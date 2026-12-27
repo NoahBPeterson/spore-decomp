@@ -1641,52 +1641,90 @@ void UpdatePosseMembers(void* pStar)
         planet.mpObject->FUN_00c70bc0(0);
     }
 }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { class cSPToolManager; }
+namespace SP { SP::cSPToolManager * ToolManager(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+struct cSPToolManager_s0105_0070;
+void * FUN_010666a0();
+struct cSPUIMinimapWin_s00e0_f050 { bool RemoveIcon(unsigned int, int, int); };
+struct CReg_s01001700 { void FUN_01001700(unsigned int, unsigned char); };
+struct cSPToolManager_s0105_0070 { bool UseToolStop(cSPToolManager_s0105_0070 *); };
 
+struct R_s0102c340 {
+    static int __cdecl FUN_00ffbe50(...);
+    static int __cdecl FUN_010666a0(...);
+};
+extern "C" void __cdecl FUN_018ebadc(...);
+struct il2c_vc0_s0102c340 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s0102c340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_gm2_s0102c340 { int m(); };
+typedef int (il2c_gm2_s0102c340::*il2c_gp2_s0102c340)();
+extern "C" unsigned char g_01654c05[];
+struct C_00b21340_s0102c340 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+#define STANDIN_ONLY
+#define STANDIN_TOOL_IN_USE
+#include "SPGonzago/StandInCallees.h"
+struct Owner; struct Src;
+void FUN_00ad48b0(Owner* o, Src* s);  // 0x00ad48b0
 // @ 0x0102c340
 void DestroyCreature(cCreatureData* pCreature, uint32_t nFlags)
 {
-    void* pManager = SP::NounManager();
-    cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-    int nCount = (int)(((uint8_t*)pCreatures->mpEnd - (uint8_t*)pCreatures->mpBegin) >> 2);
-
-    for (int i = 0; i < nCount; ++i) {
-        cCreatureData* pData = (cCreatureData*)pCreatures->mpBegin[i];
-        if (pData == nullptr)
-            continue;
-        if (pData->mpMission != (void*)pCreature)
-            continue;
-        void* pMission = pData->mpMission;
-        if (pMission == nullptr)
-            continue;
-        pData->mpMission = nullptr;
-        ReleaseRef(pMission);
+    int t1031;
+    char* __restrict rp_a4 = (char*)pCreature;
+    int t1079 = (int)SP::NounManager();
+    int t1008 = t1079;
+    int t1009 = (int)((C_00b21340_s0102c340*)t1008)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)((int)(void (*)(Owner*, Src*))&FUN_00ad48b0), (unsigned int)((int)&FUN_00b1e500), (unsigned int)&FUN_018ebadc);
+    int t1016 = t1009 + 4;
+    int t1017 = (*(int*)((char*)t1016 + 4) - *(int*)t1016) >> 2;
+    int t1018 = 0;
+    if (t1017 > 0) {
+        do {
+            int t1020 = *(int*)((char*)*(int*)t1016 + t1018*4);
+            if (t1020 != 0) {
+                if (*(int*)((char*)t1020 + 1676) == (int)pCreature) {
+                    int t1021 = *(volatile int*)((char*)t1020 + 1676);
+                    if (t1021 != 0) {
+                        *(int*)((char*)t1020 + 1676) = 0;
+                        ((il2c_vc0_s0102c340*)t1021)->s1();
+                    }
+                }
+            }
+            t1018 = t1018 + 1;
+        } while (t1018 < t1017);
     }
-
-    if (pCreature->mPad000[0] && *(int*)((uint8_t*)pCreature + 0x714) == 3) {
-        (void)0;
+    if (*(int*)(rp_a4 + 1812) == 3) {
+        int t1030 = (int)pCreature;
+        ((CReg_s01001700*)((int)R_s0102c340::FUN_00ffbe50()))->FUN_01001700((unsigned int)(((il2c_vc1_s0102c340*)t1030)->s19()), (unsigned char)nFlags);
     }
-    if (*(int*)((uint8_t*)pCreature + 0x714) == 3) {
-        void* pResult = ((void* (*)(void*, uint32_t))((void**)*(void**)pCreature)[0x4c >> 2])(
-            pCreature, nFlags);
-        BeginGameModeIteration();
-        (void)pResult;
-    }
-
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        void* pGame = SpaceGameGet();
-        if (pGame != nullptr) {
-            void* pSub = *(void**)((uint8_t*)pGame + 0x18);
-            (void)pSub;
-            void* pMinimap = nullptr;
-            (void)pMinimap;
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c05) {
+        if ((int)SpaceGameGet() != 0) {
+            if ((int)FUN_010666a0() != 0) {
+                int t1054 = (int)((MinimapHost_s0106_7e60*)(int)FUN_010666a0())->GetPanel();
+                if (t1054 != 0) {
+                    ((cSPUIMinimapWin_s00e0_f050*)t1054)->RemoveIcon((unsigned int)pCreature, 1, 0);
+                }
+            }
         }
     }
-
-    (void)pManager;
-    void* pSlot = *(void**)((uint8_t*)pCreature + 0x508);
-    (void)pSlot;
-    RemoveCreatureFromGroup(pCreature);
-    RemoveNounFromManager(pManager, pCreature);
+    int t1064 = (int)(((il2c_gm2_s0102c340*)((int)pCreature + 1288))->*(*(il2c_gp2_s0102c340*)&(*(int*)((char*)*(int*)(rp_a4 + 1288) + 20))))();
+    if (t1064 != 0) {
+        if ((unsigned char)((int)((SP::cSPSpaceToolData_s0104_bcc0*)t1064)->IsInUse()) != (unsigned char)0) {
+            ((cSPToolManager_s0105_0070*)((int)SP::ToolManager()))->UseToolStop((cSPToolManager_s0105_0070 *)t1064);
+        }
+    }
+    ((SP::cGameNounManager*)t1079)->RemoveNoun((SP::cGameData *)pCreature);
 }
 
 struct cCityFlag { bool mValue; };

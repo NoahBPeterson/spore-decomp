@@ -118,6 +118,7 @@ struct SizeAndAlignment_s011e2b30
 
     ArenaDescriptor() { m_slots[0].mnBase = 0; m_slots[0].mnAlignment = 1; }
     operator SizeAndAlignment_s011e2b30*() { return m_slots; }
+    ArenaDescriptor(unsigned int nSize, unsigned int nAlign) { m_slots[0] = SizeAndAlignment_s011e2b30(nSize, nAlign); }
     ArenaDescriptor(const SizeAndAlignment_s011e2b30& first) { m_slots[0] = first; }               // 0x006c1320 (folded with a twin)
 }; namespace rw { namespace core { namespace arena { using ::ArenaDescriptor;
 
@@ -342,8 +343,15 @@ struct rwArena
     ArenaSectionManifest_s011e2b30* mpSections;   // +0x34
     int m_base38;                       // +0x38  original base address of the loaded block
     UnfixContextImpl_s011e2b30* mpUnfixContext;   // +0x3c
-    char mPad_40[0x44];                 // +0x40
-    int m_slot;                         // +0x84  the manager registration slot this arena is in
+    int m_field40;                      // +0x40
+    ArenaDescriptor mDescriptor;        // +0x44
+    ArenaDescriptor mUsedDescriptor;    // +0x64
+    union
+    {
+        int m_slot;                     // +0x84  the manager registration slot this arena is in
+        unsigned int mResource[4];      // +0x84
+    };
+    int* mpGroup;                       // +0x94
 
     __declspec(noinline) unsigned int AddObject(BaseResources_s011e2b30* pOut, unsigned int nType,
                                                 const ArenaDescriptor* pSize);   // 0x011e3300
@@ -580,6 +588,9 @@ void ArenaStream::UpdateSubreferencesData()
 
 // --------------------------------------------------------------- open-addressed hash map
 // Slot cursor of RwHashMap: the index and the table size, so incrementing wraps on its own.
+// rw_HashUInt again, under its external name: a caller that sees its body no longer reads its own data again after the call.
+extern "C" unsigned int __cdecl FUN_011e4540(unsigned int nValue, unsigned int nSeed);
+
 struct RwHashIterator
 {
     unsigned int mnIndex;               // +0x00
@@ -591,6 +602,8 @@ struct RwHashIterator
             mnIndex = 0;
         return *this;
     }
+    bool operator<=(const RwHashIterator& other) const { return mnIndex <= other.mnIndex; }
+    bool operator>=(const RwHashIterator& other) const { return mnIndex >= other.mnIndex; }
 };
 
 struct RwHashMap
@@ -600,6 +613,7 @@ struct RwHashMap
     unsigned int mnUsed;                // +0x08  occupied slots
 
     void EraseAt(RwHashIterator it);    // 0x011e2b90
+    AtomTableEntry& Entry(RwHashIterator pos) { return mpEntries[pos.mnIndex]; }
 };
 
 // --------------------------------------------------------------- atom-table lookup result
@@ -626,6 +640,14 @@ struct ArenaAtomField
     AtomLookupPair* Find(AtomLookupPair* pPair, const unsigned int* pKey);   // 0x011e3a60
 };
 
+// Does a slot lie in [first, last], where the range may wrap around the end of the table?
+inline bool RwHashInRange(const RwHashIterator& pos, RwHashIterator first, RwHashIterator last)
+{
+    if (last >= first)
+        return pos >= first && pos <= last;
+    return pos >= first || pos <= last;
+}
+
 // @ 0x011e2b90  rw::core::arena::RwHashMap::EraseAt
 // Backward-shift deletion: it is the hole. Walk the probe run after it and pull back every entry
 // whose home slot does not lie cyclically in (hole, cur], so lookups never stop early at the hole.
@@ -638,25 +660,20 @@ void RwHashMap::EraseAt(RwHashIterator it)
         ++cur;
         if (cur.mnIndex == start.mnIndex)
             break;
-        AtomTableEntry* pEntry = mpEntries + cur.mnIndex;
-        if (pEntry->mnKey == 0xffffffffu)
+        const AtomTableEntry& entry = Entry(cur);
+        if (entry.mnKey == 0xffffffffu)
             break;
-        unsigned int nCount = mnCount;
-        unsigned int nHome = rw_HashUInt(pEntry->mnKey, g_rwHashSeed) % nCount;
+        const unsigned int nCount = mnCount;
+        RwHashIterator home = { FUN_011e4540(entry.mnKey, g_rwHashSeed) % nCount, nCount };
         RwHashIterator next = it;
         ++next;
-        if (next.mnIndex <= cur.mnIndex)
-        {
-            if (next.mnIndex <= nHome && nHome <= cur.mnIndex)
-                continue;
-        }
-        else if (next.mnIndex <= nHome || nHome <= cur.mnIndex)
+        if (RwHashInRange(home, next, cur))
             continue;
         mpEntries[it.mnIndex] = mpEntries[cur.mnIndex];
         it = cur;
     }
-    mpEntries[it.mnIndex].mnKey = 0xffffffffu;
-    mpEntries[it.mnIndex].mnValue = 0;
+    const AtomTableEntry empty = { 0xffffffffu, 0 };
+    mpEntries[it.mnIndex] = empty;
     --mnUsed;
 }
 
@@ -1290,11 +1307,8 @@ void f_013cb370(void);                                                       // 
 extern "C" int __cdecl atexit(void(__cdecl*)(void));                         // 0x011e07ef
 
 struct ArenaHdr7 { unsigned int v[7]; };
-struct ArenaDesc8 { unsigned int v[8]; };
 extern ArenaHdr7 g_14f6450;                                                 // 0x014f6450 (arena file header template)
 void* rw_ArenaTypeRegistry_Find(void* pRegistry, int id);                    // 0x011eb0a0
-extern "C" unsigned int* __cdecl FUN_011e3190(unsigned int* pOut, unsigned int a2, int a3,
-                                              unsigned int a4, unsigned int a5, int* a6, int* a7);  // 0x011e3190 (rwArena::GetResourceDescriptor)
 
 // The arena manager owns the registry the arena file's type ids resolve through.
 extern unsigned int g_ArenaManagerS10;   // 0x016f49a0
@@ -1445,63 +1459,45 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
                                                  int param_3, unsigned int param_4,
                                                  unsigned int param_5, int* param_6, int* param_7)
 {
-    unsigned int* pArena = (unsigned int*)*pHeaderDesc;
+    rwArena* pArena = (rwArena*)pHeaderDesc[0];
     *(ArenaHdr7*)pArena = g_14f6450;
-    pArena[7] = param_4;
-    pArena[0xd] = param_5;
+    pArena->m_id = param_4;
+    pArena->mpSections = (ArenaSectionManifest_s011e2b30*)param_5;
 
-    unsigned int* pCursor = pArena + 0x26;
+    unsigned int nCursor = (unsigned int)(pArena + 1);
     if (param_3 == 0) {
-        int nEnd = rw_sections_size_from((ArenaSection_s011e4a20 *)param_5);
-        pCursor = (unsigned int*)(((((int)pArena + 0x9b) & 0xfffffffc) + 3 + nEnd & 0xfffffffc) +
-                                  *param_6);
+        const unsigned int nSize = rw_sections_size_from((ArenaSection_s011e4a20*)param_5);
+        nCursor = (nCursor + 3) & ~3u;
+        nCursor = (nCursor + nSize + 3) & ~3u;
+        nCursor += *param_6;
     }
-    pArena[0xc] = ((int)pCursor + 3) & 0xfffffffc;
-    pArena[8] = param_2;
-    pArena[9] = 0;
-
-    unsigned int nDesc[8];
-    unsigned int* pSrc = FUN_011e3190(nDesc, param_2, param_3, param_4, param_5,
-                                      param_6, param_7);
-    *(ArenaDesc8*)(pArena + 0x11) = *(ArenaDesc8*)pSrc;
-
-    pArena[0x21] = pHeaderDesc[0];
-    pArena[0x22] = pHeaderDesc[1];
-    pArena[0x23] = pHeaderDesc[2];
-    pArena[0x24] = pHeaderDesc[3];
-
-    if (param_3 == 0) {
-        nDesc[0] = 0x98;
-        nDesc[1] = 4;
-        nDesc[2] = 0;
-        nDesc[3] = 1;
-        nDesc[4] = 0;
-        nDesc[5] = 1;
-        nDesc[6] = 0;
-        nDesc[7] = 1;
-        pSrc = nDesc;
-    }
-    *(ArenaDesc8*)(pArena + 0x19) = *(ArenaDesc8*)pSrc;
-
-    pArena[0xe] = (unsigned int)pArena;
-    pArena[0xb] = (unsigned int)param_3;
-
-    ArenaSectionManifest_s011e2b30* pManifest = (ArenaSectionManifest_s011e2b30*)pArena[0xd];
-    ArenaSectionSubreferences* pSubrefs = pManifest->Subreferences();
-    pManifest->ExternalArenas()->SetLocalArena((rwArena*)pArena, pSubrefs);
-    pArena[0x25] = 0;
-
-    ArenaIdMap* pMap = (ArenaIdMap*)*param_7;
-    unsigned int nSeed[2];
-    int nIndex[2];
-    nSeed[0] = pArena[7];
-    nSeed[1] = (unsigned int)pArena;
-    ((ArenaAtomField*)pMap)->Lookup((AtomLookupResult*)nIndex, nSeed);
-    pMap->m_base[nIndex[0]].m_key = (int)nSeed[0];
-    pMap->m_base[nIndex[0]].m_value = (int)pArena;
-    pMap->m_used += 1;
-    pArena[0x25] = (unsigned int)param_7;
-    return pArena;
+    pArena->mpDict = (ArenaDictEntry_s011e2b30*)((nCursor + 3) & ~3u);
+    pArena->mnUsed = param_2;
+    pArena->mnNumUsed = 0;
+    pArena->mDescriptor = rwArena::GetResourceDescriptor(param_2, param_3, (void*)param_4, (ArenaSectionList*)param_5,
+                                                         (SizeAndAlignment_s011e2b30*)param_6, param_7);
+    pArena->mResource[0] = pHeaderDesc[0];
+    pArena->mResource[1] = pHeaderDesc[1];
+    pArena->mResource[2] = pHeaderDesc[2];
+    pArena->mResource[3] = pHeaderDesc[3];
+    if (param_3 != 0)
+        pArena->mUsedDescriptor = pArena->mDescriptor;
+    else
+        pArena->mUsedDescriptor = ArenaDescriptor(sizeof(rwArena), 4);
+    pArena->m_base38 = (int)pArena;
+    pArena->m_field2c = param_3;
+    ArenaSectionSubreferences* pSubrefs = pArena->mpSections->Subreferences();
+    pArena->mpSections->ExternalArenas()->SetLocalArena(pArena, pSubrefs);
+    pArena->mpGroup = 0;
+    RwHashMap* pMap = (RwHashMap*)*param_7;
+    const int& nId = pArena->m_id;
+    AtomTableEntry entry = { nId, (unsigned int)pArena };
+    AtomLookupResult found;
+    ((ArenaAtomField*)pMap)->Lookup(&found, &entry.mnKey);
+    pMap->mpEntries[found.mnIndex] = entry;
+    ++pMap->mnUsed;
+    pArena->mpGroup = param_7;
+    return (unsigned int*)pArena;
 }
 
 // @ 0x011e40a0
@@ -1752,13 +1748,11 @@ void __cdecl rwArenaClose()
 // Open-addressed probe: start at the hash slot and stop at the key or at the first empty slot.
 // (Machine-shaped: the hand-written form allocates the loop registers differently.)
 extern "C" unsigned char g_014f64ac[];                                  // 0x014f64ac (g_rwHashSeed)
-extern "C" int __cdecl FUN_011e4540(...);
 
 void ArenaAtomField::Lookup(AtomLookupResult* pResult, const unsigned int* pKey)
 {
     char* const self = (char*)this;
     const int a4 = (int)pResult;
-    const int a8 = (int)pKey;
     int t1000;
     int t1006;
     int t1007;
@@ -1771,14 +1765,14 @@ void ArenaAtomField::Lookup(AtomLookupResult* pResult, const unsigned int* pKey)
     int t1018;
     t1000 = (int)((int)(*(int*)g_014f64ac));
     t1006 = (int)((int)(self));
-    t1007 = (int)(*(int*)((char*)((int)(a8))));
+    t1007 = (int)(*pKey);
     t1008 = (int)(*(int*)((char*)(t1006) + 4));
     t1009 = (int)FUN_011e4540((unsigned int)(t1007), (unsigned int)(t1000));
     t1014 = (unsigned int)((unsigned int)(t1009) % (unsigned int)(t1008));
     t1015 = (int)(*(int*)((char*)(t1006)));
     t1016 = (int)((int)(t1014));
     t1017 = (int)(*(int*)((char*)(t1015) + (t1016)*8));
-    t1018 = (int)(*(int*)((char*)((int)(a8))));
+    t1018 = (int)(*pKey);
     if (t1018 != t1017) {
         for (;;) {
             if (t1017 != (int)(-1)) {

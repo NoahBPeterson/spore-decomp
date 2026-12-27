@@ -93,6 +93,7 @@ struct PoolRehashPolicy {
     float maxLoad, growth; unsigned nextResize;
     void __thiscall GetRehashRequired(unsigned char *out, int bcount, int ecount, int n);  // 0x921440
 };
+struct HInsert_s009989d0 { int node; int bucket; HInsert_s009989d0(int n, int b) : node(n), bucket(b) {} };
 struct KeyHT {            // eastl::hashtable<Key, pair<Key,int>> (multi); member at SerAutoUpdate+0xc
     char alloc[4];
     HNode** buckets;      // +4
@@ -100,7 +101,7 @@ struct KeyHT {            // eastl::hashtable<Key, pair<Key,int>> (multi); membe
     unsigned count;       // +0xc
     PoolRehashPolicy policy;    // +0x10
     HRange* equal_range(HRange* out, const Key3* k);       // 0x998920
-    HIter* insert(HIter* out, const KV* v, false_type);    // 0x9989d0 DoInsertValue(value, false_type)
+    struct HInsert_s009989d0 insert(const KV* v, false_type);    // 0x9989d0 DoInsertValue(value, false_type)
     void __thiscall DoRehash(unsigned n);                  // 0x998870
     HIter* __thiscall find(HIter* out, const Key3* k);     // 0x833840
     void __thiscall erase(HIter* out, HIter pos);          // 0xb4f930
@@ -164,16 +165,28 @@ struct HashInsertResult;
 struct UIntHashTable {
   HashInsertResult* DoInsertValue(HashInsertResult* pResult, const unsigned int* pKey, bool);   // 0x6758a0
 };
+#include "EA/Allocator/ICoreAllocator.h"
 struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
-  char alloc[4];
-  void** mpBucketArray;             // +0x04 (in filter)
+  char mBase[4];
+  void** mpBucketArray;             // +0x04
   uint  mnBucketCount;
   uint  mnElementCount;
   float mfMaxLoad, mfGrowth;
   uint  mnNextResize;
+  eastl::allocator mAllocator;
+  struct UniqueKeys { bool mValue; };
   void __thiscall DoFreeNodes(void** array, uint count) throw();         // 0x6b6570
-  __forceinline void* DoInsertValue(void* out, const uint* v, char flag) {   // 0x6758a0
-    return ((UIntHashTable*)this)->DoInsertValue((HashInsertResult*)out, v, flag != 0);
+  __forceinline HashSetU32() : mfMaxLoad(1.0f), mfGrowth(2.0f) { reset(); }
+  __forceinline void reset() {
+    mnBucketCount = 1;
+    mpBucketArray = &eastl::gpEmptyBucketArray[0];
+    mnElementCount = 0;
+    mnNextResize = 0;
+  }
+  __forceinline void insert(const uint value) {
+    uint result[3];
+    UniqueKeys unique = UniqueKeys();
+    ((UIntHashTable*)this)->DoInsertValue((HashInsertResult*)result, &value, unique.mValue);
   }
   __forceinline ~HashSetU32() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -184,21 +197,48 @@ struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
 struct StringTableFilter : KeyFilter {
   HashSetU32 mTypes;   // +0x04
   __forceinline ~StringTableFilter() {}
-  StringTableFilter() {
-    mTypes.mnBucketCount = 1;
-    mTypes.mpBucketArray = (void**)0x154df28;
-    mTypes.mnElementCount = 0;
-    mTypes.mfMaxLoad = 1.0f;
-    mTypes.mfGrowth = 2.0f;
-    mTypes.mnNextResize = 0;
+};
+struct FactoryList : eastl::list<EA::ResourceMan::Factory*, eastl::allocator> {
+  __forceinline FactoryList() {
+    memset(&mNode, 0, sizeof(mNode));
+    mNode.mpNext = &mNode;
+    mNode.mpPrev = &mNode;
+  }
+  __forceinline ~FactoryList() {
+    eastl::ListNodeBase* node = mNode.mpNext;
+    while (node != &mNode) {
+      eastl::ListNodeBase* const old = node;
+      node = node->mpNext;
+      operator delete[](old);
+    }
   }
 };
-struct IAlloc { virtual void v0(); virtual void v4(); virtual void v8(); virtual void Free(void* p, uint n); };
-struct ListNode { ListNode* next; ListNode* prev; };
-struct ListNodeObj : ListNode { IUnknown32* obj; };
+struct DatabaseList : eastl::list<EA::ResourceMan::Database*, EA::Allocator::EASTLCoreAllocator> {
+  __forceinline DatabaseList(EA::Allocator::ICoreAllocator* allocator) {
+    memset(&mNode, 0, sizeof(mNode));
+    mAllocator.mpCoreAllocator = allocator;
+    mAllocator.mnFlags = 0;
+    mNode.mpNext = &mNode;
+    mNode.mpPrev = &mNode;
+  }
+  __forceinline uint size() const {
+    uint count = 0;
+    for (const eastl::ListNodeBase* node = mNode.mpNext; node != &mNode; node = node->mpNext) ++count;
+    return count;
+  }
+  __forceinline ~DatabaseList() {
+    eastl::ListNodeBase* node = mNode.mpNext;
+    while (node != &mNode) {
+      eastl::ListNodeBase* const old = node;
+      node = node->mpNext;
+      mAllocator.mpCoreAllocator->Free(old, sizeof(eastl::ListNode<EA::ResourceMan::Database*>));
+    }
+  }
+};
 struct StringManMgr {
-  int mRefCount;      // +4
-  void* mpManager;    // +8
+  void** mpVtbl;
+  int mRefCount;                          // +4
+  EA::ResourceMan::Manager* mpManager;    // +8
   void Open();
 };
 // ---- items of slice s00999110 end
@@ -341,35 +381,72 @@ HRange* KeyHT::equal_range(HRange* out, const Key3* k)
 }
 
 // @ 0x009989d0
-HIter* KeyHT::insert(HIter* out, const KV* v, false_type)
+HInsert_s009989d0 KeyHT::insert(const KV* v, false_type)
 {
-    RehashRes rr;
-    policy.GetRehashRequired((unsigned char *)&rr, bcount, count, 1);
-    if (rr.need)
-        DoRehash(rr.n);
-    unsigned idx = (v->k.a ^ v->k.c) % bcount;
-    HNode* n = (HNode*)operator new[](0x14, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    if (n)
-        n->kv = *v;
-    n->next = 0;
-    HNode* head = buckets[idx];
-    for (HNode* p = head; ; p = p->next) {
-        if (p == 0) {
-            n->next = head;
-            buckets[idx] = n;
-            break;
-        }
-        if (v->k.a == p->kv.k.a && v->k.b == p->kv.k.b && v->k.c == p->kv.k.c) {
-            n->next = p->next;
-            p->next = n;
-            break;
-        }
+    int v_l8[2];
+    int t1005;
+    int t1013;
+    int t1014;
+    int t1020;
+    unsigned int t1023;
+    int t1024;
+    int t1025;
+    int t16;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1038;
+    int t1040;
+    int t1045;
+    int il2c_f1;
+    int a8 = (int)v;
+    t1005 = (int)((int)(this));
+    ((PoolRehashPolicy*)(t1005 + 16))->GetRehashRequired((unsigned char*)v_l8, *(int*)((char*)t1005 + 8), *(int*)((char*)t1005 + 12), 1);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1013 = (int)((*(int*)&v_l8[1]));
+        t1014 = (int)(t1005);
+        ((KeyHT*)t1014)->DoRehash(t1013);
     }
-    count++;
-    out->node = n;
-    out->bucket = buckets + idx;
-    return out;
+    t1020 = v->k.a ^ v->k.c;
+    ((unsigned int)(t1020) / (unsigned int)*(unsigned int*)((char*)(t1005) + 8));
+    t1023 = (unsigned int)((unsigned int)(t1020) % (unsigned int)*(unsigned int*)((char*)(t1005) + 8));
+    t1024 = (int)((int)(t1023));
+    t1025 = (int)operator new[](20, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    if (t1025 != (int)0) {
+        *(int*)((char*)(t1025)) = (int)(((int)(*(int*)((char*)((int)(a8))))));
+        *(int*)((char*)(t1025) + 4) = (int)(((int)(*(int*)((char*)((int)(a8)) + 4))));
+        *(int*)((char*)(t1025) + 8) = (int)(((int)(*(int*)((char*)((int)(a8)) + 8))));
+        *(int*)((char*)(t1025) + 12) = (int)(((int)(*(int*)((char*)((int)(a8)) + 12))));
+    }
+    *(int*)((char*)(t1025) + 16) = (int)((int)0);
+    t16 = (int)(t1024 * (int)4);
+    t1033 = (int)(t16);
+    t1034 = (int)(*(int*)((char*)(t1033) + ((int)(*(int*)((char*)(t1005) + 4)))));
+    t1035 = (int)(*(int*)((char*)(t1033) + ((int)(*(int*)((char*)(t1005) + 4)))));
+    il2c_f1 = 0;
+    if (t1035 != (int)0) {
+        do {
+            t1036 = (int)(*(int*)((char*)((int)(a8))));
+            if (t1036 == (int)*(int*)((char*)(t1035)) && (t1037 = (int)(*(int*)((char*)((int)(a8)) + 4)), (t1037 == (int)*(int*)((char*)(t1035) + 4) && (t1038 = (int)(*(int*)((char*)((int)(a8)) + 8)), t1038 == (int)*(int*)((char*)(t1035) + 8))))) {
+                il2c_f1 = 1;
+                break;
+            }
+            t1035 = (int)(*(int*)((char*)(t1035) + 16));
+        } while (t1035 != (int)0);
+    }
+    if (il2c_f1 == 0) {
+        *(int*)((char*)(t1025) + 16) = (int)(t1034);
+        *(int*)((char*)(t1033) + ((int)(*(int*)((char*)(t1005) + 4)))) = (int)(t1025);
+    } else {
+        t1040 = (int)(*(int*)((char*)(t1035) + 16));
+        *(int*)((char*)(t1025) + 16) = (int)(t1040);
+        *(int*)((char*)(t1035) + 16) = (int)(t1025);
+    }
+    *(int*)((char*)(t1005) + 12) += (int)1;
+    t1045 = (int)(((int)(*(int*)((char*)(t1005) + 4))) + t1033);
+    return HInsert_s009989d0(t1025, t1045);
 }
 
 // @ 0x00998d30
@@ -402,36 +479,66 @@ void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
         }
     }
     ((EA::Thread::Mutex*)&self->mMutex)->Unlock();}
+struct Key3;
+struct SerAutoUpdate;
+void OnResourceChanged(int, Key3 *, SerAutoUpdate *);
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); } }
+namespace EA { namespace Thread { struct MutexParameters; } }
+namespace EA { namespace Thread { struct Mutex_s0092_15c0 { Mutex_s0092_15c0(EA::Thread::MutexParameters const *, bool); }; } }
 
+struct R_s00998df0 {
+    static unsigned char g_013ef094[];
+};
+struct il2c_vc0_s00998df0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int, int, int, int, int);
+};
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_01446a8c[];
+extern "C" unsigned char g_01446a90[];
+extern "C" unsigned char g_0154df28[];
 // @ 0x00998df0
 SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
 {
-    *(void**)((char*)this + 0) = (void*)((char*)kWinProcBaseVtbl);
-    *(void**)((char*)this + 4) = (void*)((char*)kRefCountBaseVtbl);
-    _InterlockedExchange((volatile long*)&mRefCount, 0);
-    *(void**)((char*)this + 0) = (void*)g_1446a90;
-    *(void**)((char*)this + 4) = (void*)g_1446a8c;
-    mFiles.policy.maxLoad = 1.0f;
-    mFiles.policy.growth = 2.0f;
-    mFiles.bcount = 1;
-    mFiles.count = 0;
-    mFiles.policy.nextResize = 0;
-    mFiles.buckets = (HNode**)((char*)::eastl::gpEmptyBucketArray);
-    mChanged.policy.maxLoad = 1.0f;
-    mChanged.policy.growth = 2.0f;
-    mChanged.bcount = 1;
-    mChanged.buckets = (HNode**)((char*)::eastl::gpEmptyBucketArray);
-    mChanged.count = 0;
-    mChanged.policy.nextResize = 0;
-    mListeners.b = 0;
-    mListeners.e = 0;
-    mListeners.c = 0;
-    mOwner = owner;
-    ((EA::Thread::Mutex*)&mMutex)->EA::Thread::Mutex::Mutex(0, true);
-    void* mgr = EA::ResourceMan::GetManager();
-    if (mgr)
-        VF(mgr, 0x40, void(__thiscall*)(void*, int, void*, void*, int, int))(mgr, 1, (void*)OnResourceChanged, this, 0, 0);
-    return this;
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_013fa72c;
+    int* hs_p1 = (int*)((char*)t1002 + 4);
+    *hs_p1 = (int)((int)R_s00998df0::g_013ef094);
+    _InterlockedExchange((long volatile*)((t1002 + 8)), (long)(0));
+    float t1007 = 1.0f;
+    float t1008 = 2.0f;
+    *(int*)t1002 = (int)g_01446a90;
+    *(int*)((char*)t1002 + 4) = (int)g_01446a8c;
+    char* il2c_mp1 = (char*)t1002 + 16;
+    *(float*)(il2c_mp1 + 12) = t1007;
+    *(float*)(il2c_mp1 + 16) = t1008;
+    *(int*)(il2c_mp1 + 4) = 1;
+    *(int*)(il2c_mp1 + 8) = 0;
+    *(int*)(il2c_mp1 + 20) = 0;
+    *(int*)il2c_mp1 = (int)g_0154df28;
+    char* il2c_mp2 = (char*)t1002 + 48;
+    *(float*)(il2c_mp2 + 12) = t1007;
+    *(float*)(il2c_mp2 + 16) = t1008;
+    *(int*)(il2c_mp2 + 4) = 1;
+    *(int*)il2c_mp2 = (int)g_0154df28;
+    *(int*)(il2c_mp2 + 8) = 0;
+    *(int*)(il2c_mp2 + 20) = 0;
+    char* il2c_mp3 = (char*)t1002 + 76;
+    *(int*)il2c_mp3 = 0;
+    *(int*)(il2c_mp3 + 4) = 0;
+    *(int*)(il2c_mp3 + 8) = 0;
+    *(int*)((char*)t1002 + 96) = (int)owner;
+    ((EA::Thread::Mutex_s0092_15c0*)(t1002 + 104))->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0((EA::Thread::MutexParameters const *)0, true);
+    int t1016 = (int)EA::ResourceMan::GetManager();
+    if (t1016 != 0) {
+        ((il2c_vc0_s00998df0*)t1016)->s16(1, (int)((int)&OnResourceChanged), t1002, 0, 0);
+    }
+    return (SerAutoUpdate*)t1002;
 }
 
 extern "C" unsigned char g_013eb938[];
@@ -504,39 +611,21 @@ void Misc34::f98f80(int* p)
 // @ 0x00999930
 void StringManMgr::Open()
 {
-  ListNode list1;
-  list1.next = &list1; list1.prev = &list1;
   StringTableFilter filter;
-  VF(mpManager, 0x4c, void(__thiscall*)(void*, ListNode*, int))(mpManager, &list1, -1);
-  for (ListNode* n = list1.next; n != &list1; n = n->next) {
-    IUnknown32* o = ((ListNodeObj*)n)->obj;
-    if (VF(o, 0x18, int(__thiscall*)(void*))(o) == (int)0x8f6ad1c8) {
+  FactoryList factories;
+  mpManager->GetFactoryList(&factories, 0xffffffff);
+  for (eastl::ListNodeBase* node = factories.mNode.mpNext; node != &factories.mNode; node = node->mpNext) {
+    EA::ResourceMan::Factory* const factory = ((eastl::ListNode<EA::ResourceMan::Factory*>*)node)->mValue;
+    if (factory->GetFactoryType() == 0x8f6ad1c8) {
       uint types[16];
-      uint cnt = VF(o, 0x2c, uint(__thiscall*)(void*, uint*, uint))(o, types, 0x10);
-      for (uint i = 0; i < cnt; i++) {
-        uint v = types[i];
-        char flag = 0;
-        char out[8];
-        filter.mTypes.DoInsertValue(out, &v, flag);
-      }
+      const uint count = factory->GetSupportedTypes(types, 16);
+      for (uint i = 0; i < count; ++i)
+        filter.mTypes.insert(types[i]);
     }
   }
-  struct { ListNode head; IAlloc* alloc; uint count; } list2;
-  list2.head.next = &list2.head; list2.head.prev = &list2.head;
-  list2.alloc = (IAlloc*)EA::Trace::GetDefaultAllocatorX();
-  list2.count = 0;
-  VF(mpManager, 0x5c, void(__thiscall*)(void*, ListNode*, int))(mpManager, &list2.head, 0);
-  for (ListNode* w = list2.head.next; w != &list2.head; w = w->next) { }
-  for (ListNode* n = list2.head.next; n != &list2.head; ) {
-    ListNode* nx = n->next;
-    list2.alloc->Free(n, 0xc);
-    n = nx;
-  }
-  for (ListNode* n = list1.next; n != &list1; ) {
-    ListNode* nx = n->next;
-    operator delete[](n);
-    n = nx;
-  }
+  DatabaseList databases((EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX());
+  mpManager->GetDatabaseList(&databases, 0);
+  databases.size();
 }
 
 // ---- items of slice s0099bf80 / s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)

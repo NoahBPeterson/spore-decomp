@@ -14,3 +14,4 @@
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?LoadKey@cCityMusicLoadSave@RetailCityMusic@@QAE_NVKey@ResourceMan@EA@@@Z  00ea2790  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ??0cCityMusicLoadSave@@QAE@XZ  00ea2170  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?SaveDialog@cCityMusicLoadSave_s00ea_28f0@@QAEXXZ  00ea2a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLoadSave.cpp  ?SaveThumbnail@cCityMusicLoadSave@@QAEXXZ  00ea23e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

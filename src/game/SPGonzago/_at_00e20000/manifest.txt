@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00e20000.cpp  ?Shutdown@PatchMgr@@QAEXXZ  00e20800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e21260@@YIXPAULayeredTriple@@HPAX1PAVcSPUILayeredObject@@@Z  00e21260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?PosseSetFrameCallbackA@@YIXPAUIWindow@@@Z  00e21960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?PosseSetFrameCallbackB@@YIXPAUIWindow@@@Z  00e21980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20d30@@YIXPAUSwModelPair@@HM@Z  00e20d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -23,3 +24,4 @@
 ../src/game/SPGonzago/_at_00e20000.cpp  ?DeletingDtor@cPropertyDoc_s00e2_82d0@@QAEPAXE@Z  00e28ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?RefreshKey@cPropertyBinding@@QAE_NPBVcPropertyList@SP@@@Z  00e28df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?OnMessage@Panel12@@QAE_NIPAX@Z  00e20210  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20f10@@YAXPAXPAM@Z  00e20f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

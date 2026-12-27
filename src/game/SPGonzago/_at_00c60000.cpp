@@ -82,6 +82,7 @@ using SP::cPropertyList;
 #include <new>
 #include "eastl/fixed_vector.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Trace/LogReporterVector.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cIEffectsManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -1119,26 +1120,18 @@ extern "C" double __cdecl fabs(double);
 #define P4(n) virtual void p##n##a(); virtual void p##n##b(); virtual void p##n##c(); virtual void p##n##d();
 struct V3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-struct V3c {
-    float x, y, z;
-    V3c(const V3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 static inline float fabsf_(float v) { return (float)fabs((double)v); }
-struct Viewer {
-    __forceinline void GetCameraRay(V3* origin, V3* dir) { ((const SP::cViewer*)this)->GetWorldRayFromCursor((cSPVector3*)origin, (cSPVector3*)dir); }
-};
 struct AppObj_s00c6_7560 {
     P4(0) P4(1) P4(2) P4(3) P4(4)
 virtual void p5a();
 virtual void p5b();
-    virtual Viewer* GetViewer();                          // +0x58
+    virtual const SP::cViewer* GetViewer();               // +0x58
 };
-typedef V3* (__cdecl* RotateV3Fn)(V3* out, const V3* v, const Quat* q);
 struct TargetObj {
 P4(0) P4(1) virtual void p2a();
 virtual void p2b();
 virtual void p2c();
-    virtual const V3* GetPosition();                      // +0x2c
+    virtual const cSPVector3* GetPosition();              // +0x2c
 };
 struct ConstrainObj {
     V3* Apply(V3* out, const V3* in);                     // 0x00c650d0 (ret 8)
@@ -1147,12 +1140,12 @@ struct Ctrl_s00c6_7560 {
     uint8_t pad00[0x34];
     TargetObj mTarget;               // +0x34
     uint8_t pad38[0x108 - 0x38];
-    V3 mFocus;                       // +0x108
+    cSPVector3 mFocus;               // +0x108
     uint8_t pad114[0x118 - 0x114];
     ConstrainObj mConstrain;         // +0x118
     uint8_t pad11c[0x170 - 0x11c];
-    V3 mAxis;                        // +0x170
-    V3 mDirRef;                      // +0x17c
+    cSPVector3 mAxis;                // +0x170
+    cSPVector3 mDirRef;              // +0x17c
     Quat mBase;                      // +0x188
     uint8_t pad198[0x1a4 - 0x198];
     Quat mOut;                       // +0x1a4
@@ -1188,15 +1181,15 @@ struct cGameNounManager_s00c6_7560__g7 {
 };
 #define ALLOC_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct Vec12 { float x, y, z; Vec12() {} Vec12(const Vec12& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Vec3f_s00c6 { float x, y, z; Vec3f_s00c6() {} Vec3f_s00c6(const Vec3f_s00c6& o) : x(o.x), y(o.y), z(o.z) {} };
 struct Vec12Vector {
-    Vec12*   mpBegin;        // +0x00
-    Vec12*   mpEnd;          // +0x04
-    Vec12*   mpCapacity;     // +0x08
+    Vec3f_s00c6*   mpBegin;        // +0x00
+    Vec3f_s00c6*   mpEnd;          // +0x04
+    Vec3f_s00c6*   mpCapacity;     // +0x08
     uint32_t mPad0c;         // +0x0c
-    Vec12*   mpInlineBuf;    // +0x10 (inline storage; never freed)
+    Vec3f_s00c6*   mpInlineBuf;    // +0x10 (inline storage; never freed)
 
-    void Insert(Vec12* pos, unsigned n, const Vec12& value);
+    void Insert(Vec3f_s00c6* pos, unsigned n, const Vec3f_s00c6& value);
 };
 struct CtrlTarget {
 virtual void v00();
@@ -1319,14 +1312,14 @@ typedef void*  (__thiscall *TFp_i)(void*, int);
 typedef int    (__thiscall *TFi_ip)(void*, int, void*);
 typedef char   (__thiscall *TFc_iii)(void*, int, int, void*);
 typedef void   (__thiscall *TFv_ipii)(void*, int, void*, int);
-struct RefVec { void** F05b40(void** pos, void** val); };         // SPGonzago/_at_00b05980_b.cpp
-extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);  // SPGonzago/_at_00ae0000.cpp
+struct RefVec { __declspec(noalias) void** FUN_00b05b40(void** pos, void** val); };         // SPGonzago/_at_00b05980_b.cpp
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);  // SPGonzago/_at_00ae0000.cpp
 struct Vec {
     int** begin;
     int** end;
     int** cap;
     void erase(int** a, int** b);                 // 0x00e25bd0
-    __forceinline void F_00b05b40(int** pos, int** val) { ((RefVec*)this)->F05b40((void**)pos, (void**)val); }
+    __forceinline void F_00b05b40(int** pos, int** val) { ((RefVec*)this)->FUN_00b05b40((void**)pos, (void**)val); }
     __forceinline void DoInsertPtr(int** pos, int** val) { ((void (__thiscall*)(void*, int**, int**))FUN_00aea5d0)(this, pos, val); }
 };
 namespace s004b5690 { namespace eastl {                          // SPBake/_at_004b0000.cpp
@@ -2115,38 +2108,6 @@ void* __fastcall cMissionUseTool_dtor(void* self, int _e, uint8_t del)
   ((MissionBase*)self)->BaseDtor();
   if (del & 1) operator delete[](self);
   return self;
-}
-
-// @ 0x00c62990
-uint32_t __fastcall M_C62990(void* self, int _e, int key, void* out)
-{
-  if (key == (int)0x581c7d4c) {
-    void* obj = ((void*(__cdecl*)())0x00c62710)();
-    if (obj) {
-      void* pm = ((void*(__cdecl*)())0x0067de30)();
-      void* list = 0;
-      ((void(__thiscall*)(void*, void*, int, void**))Vt(pm)[0x2c/4])(pm, obj, 0x30608f0b, &list);
-
-      CString16 cstr;
-      ((void(__thiscall*)(void*))0x006b5060)(&cstr);
-      ((void(__cdecl*)(void*, int, void*))0x006a1360)(list, 0x3068d95d, &cstr);
-
-      const wchar_t* text = ((const wchar_t*(__thiscall*)(void*))0x006b55c0)(&cstr);
-      WString12 local = { 0, 0, 0 };
-      ((void(__thiscall*)(void*, const wchar_t*))0x00579a90)(&local, text);
-
-      if (out != &local)
-        ((void(__thiscall*)(void*, void*, void*))0x00423650)(out, local.mBegin, local.mEnd);
-
-      int bytes = (int)((char*)local.mEnd - (char*)local.mBegin) & ~1;
-      if (bytes > 2 && local.mBegin)
-        ((void(__cdecl*)(void*))0x00f47380)(local.mBegin);
-
-      ((void(__thiscall*)(void*))0x006b5240)(&cstr);
-      return 1;
-    }
-  }
-  return ((uint32_t(__thiscall*)(void*, int, void*))0x00c491c0)(self, key, out);
 }
 
 // @ 0x00c62cc0
@@ -3264,15 +3225,11 @@ void cMorphHandle_s00c6_5940::SetFacing(const cSPVector3_s00c6_5940& dir)
 // @ 0x00c65af0
 void cMorphHandle_s00c6_5940::SetT(float t)
 {
-    float* pf = &mHi;
-    if (mHi > t)
-        pf = &t;
-    float* pg = &mLo;
-    if (*pf > mLo)
-        pg = pf;
-    if (mT != *pg) {
-        mT = *pg;
-        UpdatePos();
+    int t1002 = (mHi > (float)t) ? (int)((int)&t) : (int)((int)this + 376);
+    float t1005 = *(float*)((*(float*)t1002 > (float)mLo) ? t1002 : (int)((int)this + 372));
+    if (!(mT == t1005)) {
+        mT = (float)t1005;
+        ((cArrowMorphHandle*)this)->UpdatePosition();
     }
 }
 
@@ -3493,71 +3450,104 @@ void cMorphHandle_s00c6_5940::SetAmplitude(float v)
     }
 }
 
+// Vector helpers of the two mouse-ray functions below. cl orders the additions by how an operand arrives, so some take copies.
+static __forceinline float RayDot(const RwVector3& a, const RwVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline float RayDotYXZ(const cSPVector3& a, const cSPVector3& b)
+{
+    float sum = a.y * b.y;
+    sum += a.x * b.x;
+    sum += a.z * b.z;
+    return sum;
+}
+static __forceinline float RayLengthSquared(const cSPVector3 v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
+static __forceinline cSPVector3 RayCross(const RwVector3& a, const RwVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline RwVector3 RaySubtract(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline cSPVector3 RayScale(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 RayStep(const cSPVector3 dir, float t) { return cSPVector3(dir.x * t, dir.y * t, dir.z * t); }
+static __forceinline cSPVector3 RayNormalize(const RwVector3& v) { return RayScale(v, 1.0f / sqrtf(RayLengthSquared(v) + 1e-8f)); }
+static __forceinline void CopyVector(cSPVector3& dst, const RwVector3& src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
+static __forceinline cSPVector3 Rotated(const cSPVector3& v, const cSPMatrix3& m)
+{
+    cSPVector3 r;
+    r.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
+    r.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
+    r.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+    return r;
+}
+// cSPTransform::TransformPoint (0x0044d4f0), inlined.
+static __forceinline void TransformPoint(const cSPTransform& transform, cSPVector3& p)
+{
+    if (transform.mFlags & cSPTransform::kHasRotation)
+        CopyVector(p, Rotated(p, transform.mRotation));
+    p.x *= transform.mScale;
+    p.y *= transform.mScale;
+    p.z *= transform.mScale;
+    p.x += transform.mTranslation.x;
+    p.y += transform.mTranslation.y;
+    p.z += transform.mTranslation.z;
+}
+// A plane as PlaneFromPointNormal (0x0044e510) builds it, and IntersectRayPlane (0x0044e640), inlined.
+struct HandlePlane {
+    RwVector3 mNormal;
+    float mDistance;
+    HandlePlane(const cSPVector3& normal, const cSPVector3& point) : mNormal(normal), mDistance(-RayDot(point, normal)) {}
+};
+static __forceinline bool RayHitsPlane(const cSPVector3* origin, const cSPVector3* dir, const HandlePlane* plane, float* outT)
+{
+    const float denom = RayDot(plane->mNormal, *dir);
+    if (denom == 0.0f)
+        return false;
+    const float t = -(RayDot(plane->mNormal, *origin) + plane->mDistance) / denom;
+    *outT = t;
+    return t >= 0.0f;
+}
+static __forceinline const float& Lesser(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline const float& Greater(const float& a, const float& b) { return a > b ? a : b; }
+
 // @ 0x00c66370
 void cMorphHandle_s00c6_5940::UpdateMatrix()
 {
-    cSPVector3_s00c6_5940 A, B, C;
-    ((void(__thiscall*)(void*, cSPVector3_s00c6_5940*, cSPVector3_s00c6_5940*))vftable[0x60 / 4])(this, &A, &B);
-    ((void(__thiscall*)(void*, cSPVector3_s00c6_5940*))SpatialVt()[0x5c / 4])(&mSpatial, &C);
+    cSPVector3 origin, dir, axis;
+    ((void(__thiscall*)(void*, cSPVector3*, cSPVector3*))vftable[0x60 / 4])(this, &origin, &dir);
+    ((void(__thiscall*)(void*, cSPVector3*))SpatialVt()[0x5c / 4])(&mSpatial, &axis);
 
-    // u = B x C (third component as emitted), then g = -(u x C)
-    float u0 = B.y * C.z - B.z * C.y;
-    float u1 = B.z * C.x - C.z * B.x;
-    float u2 = C.y * B.x - B.y * C.x;
-    float g0 = u2 * C.y - u1 * C.z;
-    float g1 = u0 * C.z - u2 * C.x;
-    float g2 = u1 * C.x - u0 * C.y;
+    // The plane through the handle that holds its axis and faces the ray.
+    cSPVector3 side;
+    side = RayCross(dir, axis);
+    cSPVector3 normal = RayNormalize(RayCross(axis, side));
+    cSPVector3 point(mOffX, mOffY, mOffZ);
+    TransformPoint(*(const cSPTransform*)&mFlags118, point);
 
-    float lenSq = g2 * g2 + g1 * g1 + g0 * g0 + kVectorEpsilon;
-    float inv = 1.0f / sqrtf(lenSq);
-    g0 *= inv;
-    g1 *= inv;
-    g2 *= inv;
-
-    float m0, m1, m2;
-    if (mFlags118 & 2) {
-        float x = mOffX, y = mOffY, z = mOffZ;
-        m0 = (mSub128.mMat20 * z + mSub128.mMat10 * y) + mSub128.mMat00 * x;
-        m1 = (mSub128.mMat01 * x + mSub128.mMat21 * z) + mSub128.mMat11 * y;
-        m2 = (mSub128.mMat02 * x + mSub128.mMat22 * z) + mSub128.mMat12 * y;
-    } else {
-        m0 = mOffX;
-        m1 = mOffY;
-        m2 = mOffZ;
-    }
-
-    float s = mSub128.mScale;
-    float px = mBaseX + m0 * s;
-    float py = mBaseY + m1 * s;
-    float pz = mBaseZ + m2 * s;
-
-    float dot = (g0 * px + pz * g2) + py * g1;
-    float denom = (g0 * B.x + g1 * B.y) + g2 * B.z;
-    if (denom == 0.0f)
+    HandlePlane plane(normal, point);
+    float t;
+    if (!RayHitsPlane(&origin, &dir, &plane, &t))
         return;
 
-    float num = ((A.x * g0 + A.z * g2) + A.y * g1) - dot;
-    float t = -(num / denom);
-    if (-t < 0.0f)
-        return;
-
-    float qx = A.x + t * B.x;
-    float qy = A.y + t * B.y;
-    float qz = A.z + t * B.z;
-    float f = (qy - py) * C.y;
-    f += (qx - px) * C.x;
-    f += (qz - pz) * C.z;
-
-    float* pf = &mHi;
-    if (mHi > f)
-        pf = &f;
-    float* pg;
-    if (*pf > mLo)
-        pg = pf;
-    else
-        pg = &mLo;
-    if (mT != *pg) {
-        mT = *pg;
+    const cSPVector3 step = RayStep(dir, t);
+    cSPVector3 hit(origin);
+    hit.x += step.x;
+    hit.y += step.y;
+    hit.z += step.z;
+    float value = RayDotYXZ(RaySubtract(hit, point), axis);
+    value = Greater(Lesser(mHi, value), mLo);
+    if (mT != value) {
+        mT = value;
         UpdatePos();
     }
 }
@@ -3825,15 +3815,15 @@ void Vector4Array::insert(Vector4* dest, const Vector4* value)
 }
 
 // @ 0x00c67560
-void Vec12Vector::Insert(Vec12* pos, unsigned n, const Vec12& value)
+void Vec12Vector::Insert(Vec3f_s00c6* pos, unsigned n, const Vec3f_s00c6& value)
 {
     if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            Vec12 saved = value;
+            Vec3f_s00c6 saved = value;
             unsigned elems = (unsigned)(mpEnd - pos);
-            Vec12* oldEnd = mpEnd;
+            Vec3f_s00c6* oldEnd = mpEnd;
             if (n < elems) {
-                Vec12* p = oldEnd - n;
+                Vec3f_s00c6* p = oldEnd - n;
                 InsertTagV3 tag;
                 InsertIterV3 it(F4797a0(p, oldEnd, oldEnd, tag));
                 mpEnd += n;
@@ -3853,11 +3843,11 @@ void Vec12Vector::Insert(Vec12* pos, unsigned n, const Vec12& value)
         unsigned size = (unsigned)(mpEnd - mpBegin);
         unsigned newCap = size > 0 ? size * 2 : 1;
         unsigned need = newCap > size + n ? newCap : size + n;
-        Vec12* pNew = need != 0 ? (Vec12*)Ff473a0((int)(need * 0xc), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        Vec3f_s00c6* pNew = need != 0 ? (Vec3f_s00c6*)Ff473a0((int)(need * 0xc), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
 
-        Vec12* newPos = (Vec12*)CopyVec3Range((Vec3*)mpBegin, (Vec3*)pos, (Vec3*)pNew);
+        Vec3f_s00c6* newPos = (Vec3f_s00c6*)CopyVec3Range((Vec3*)mpBegin, (Vec3*)pos, (Vec3*)pNew);
         F6a4100(newPos, n, &value);
-        Vec12* newEnd = (Vec12*)CopyVec3Range((Vec3*)pos, (Vec3*)mpEnd, (Vec3*)(newPos + n));
+        Vec3f_s00c6* newEnd = (Vec3f_s00c6*)CopyVec3Range((Vec3*)pos, (Vec3*)mpEnd, (Vec3*)(newPos + n));
 
         if (mpBegin != 0 && mpBegin != mpInlineBuf)
             operator delete[](mpBegin);
@@ -3915,112 +3905,151 @@ void Ctrl_s00c6_7560__g7::Attach(CtrlTarget* target)
         MarkChanged();
 }
 
+// More vector helpers in the manner of the Ray... ones above, for the rotation ring.
+static __forceinline float RayDotZYX(const cSPVector3 a, const cSPVector3 b)
+{
+    float sum = a.z * b.z;
+    sum += a.y * b.y;
+    sum += a.x * b.x;
+    return sum;
+}
+static __forceinline float RayLengthSquaredXZY(const cSPVector3 v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline cSPVector3 RayNormalizeXZY(const RwVector3& v) { return RayScale(v, 1.0f / sqrtf(RayLengthSquaredXZY(v))); }
+static __forceinline cSPVector3 RayNormalizeCopy(cSPVector3 v)
+{
+    const float s = 1.0f / sqrtf(RayDot(v, v) + 1e-8f);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+static __forceinline cSPVector3 RayAdd(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 RayDifference(const RwVector3& a, const RwVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline void MoveVector(cSPVector3& v, const RwVector3& offset) { v.x += offset.x; v.y += offset.y; v.z += offset.z; }
+struct RingPlane {
+    cSPVector3 mNormal;
+    float mDistance;
+    RingPlane(const cSPVector3& normal, const cSPVector3& point)
+    {
+        const float distance = RayDot(point, normal);
+        mNormal.x = normal.x;
+        mNormal.y = normal.y;
+        mNormal.z = normal.z;
+        mDistance = -distance;
+    }
+};
+static __forceinline bool RayHitsRingPlane(const cSPVector3* origin, const cSPVector3* dir, const RingPlane* plane, float* outT)
+{
+    const float denom = RayDot(plane->mNormal, *dir);
+    if (denom == 0.0f)
+        return false;
+    *outT = -(RayDot(plane->mNormal, *origin) + plane->mDistance) / denom;
+    return *outT >= 0.0f;
+}
+static __forceinline cSPVector3 ScaleAxis(const RwVector3& axis, const float& s) { return cSPVector3(axis.x * s, axis.y * s, axis.z * s); }
+static __forceinline RwVector3 ScaleRotationAxis(const RwVector3& axis, const float& s)
+{
+    RwVector3 r;
+    r.x = axis.x * s;
+    r.y = axis.y * s;
+    r.z = axis.z * s;
+    return r;
+}
+// A quaternion with its own copy constructor. With the shared cSPQuaternion, whose members sit in a base class, cl picks other registers.
+struct RingQuaternion {
+    float x, y, z, w;
+    RingQuaternion(const RingQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    RingQuaternion(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    RingQuaternion(const cSPVector3& axis, float angle)
+    {
+        const float half = angle * 0.5f;
+        const float s = (float)sin((double)half);
+        const float c = (float)cos((double)half);
+        const RwVector3 v = ScaleRotationAxis(axis, s);
+        x = v.x;
+        y = v.y;
+        z = v.z;
+        w = c;
+    }
+};
+static __forceinline RingQuaternion QuaternionProduct(const RingQuaternion& a, const RingQuaternion& b)
+{
+    const cSPVector3 va(a.x, a.y, a.z);
+    const cSPVector3 vb(b.x, b.y, b.z);
+    const cSPVector3 v = RayAdd(RayAdd(ScaleAxis(vb, a.w), ScaleAxis(va, b.w)), RayCross(va, vb));
+    return RingQuaternion(v.x, v.y, v.z, a.w * b.w - RayDot(va, vb));
+}
+static __forceinline RingQuaternion NormalizeQuaternion(RingQuaternion q)
+{
+    const float s = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w + 1e-8f);
+    q.x *= s;
+    q.y *= s;
+    q.z *= s;
+    q.w *= s;
+    return q;
+}
+
 // @ 0x00c678f0
 void Ctrl_s00c6_7560::Update()
 {
-    V3 origin, dir;
-    ((AppObj_s00c6_7560*)SP::App())->GetViewer()->GetCameraRay(&origin, &dir);
+    cSPVector3 origin, dir;
+    ((AppObj_s00c6_7560*)SP::App())->GetViewer()->GetWorldRayFromCursor(&origin, &dir);
 
-    const V3* tp = mTarget.GetPosition();
-    V3 d;
-    d.y = tp->y - origin.y;
-    d.z = tp->z - origin.z;
-    d.x = tp->x - origin.x;
-    float inv = 1.0f / (float)sqrt((double)(d.x * d.x + d.z * d.z + d.y * d.y));
-    d.x = inv * d.x;
-    d.z = d.z * inv;
-    d.y = d.y * inv;
-    float dot = (mAxis.z * d.z + mAxis.y * d.y) + mAxis.x * d.x;
+    const cSPVector3 view = RayNormalizeXZY(RayDifference(*mTarget.GetPosition(), origin));
+    const float dot = RayDot(mAxis, view);
 
     static float cosLimit = (float)cos(1.2566370517015457);
 
-    V3 res;
-    V3 scratch;
+    cSPVector3 res;
     if (fabsf_(dot) < cosLimit) {
-        V3 c;
-        c.x = mAxis.z * d.y - mAxis.y * d.z;
-        c.z = mAxis.y * d.x - mAxis.x * d.y;
-        c.y = mAxis.x * d.z - mAxis.z * d.x;
-        float inv2 = 1.0f / (float)sqrt((double)(c.x * c.x + c.z * c.z + c.y * c.y));
-        c.x = inv2 * c.x;
-        c.y = c.y * inv2;
-        c.z = c.z * inv2;
-        const V3* p = mTarget.GetPosition();
-        V3 r;
-        r.x = p->x - mFocus.x;
-        r.z = p->z - mFocus.z;
-        r.y = p->y - mFocus.y;
-        float num = -((r.x * d.x + r.z * d.z) + r.y * d.y);
-        float den = (dir.x * d.x + dir.z * d.z) + dir.y * d.y;
-        float t = dot;
-        if (den != 0.0f)
-            t = -((((d.x * origin.x + d.z * origin.z) + d.y * origin.y) + num) / den);
-        V3 h;
-        h.x = dir.x * t + origin.x;
-        h.y = dir.y * t + origin.y;
-        h.z = dir.z * t + origin.z;
-        V3 rel;
-        rel.x = h.x - r.x;
-        rel.y = h.y - r.y;
-        rel.z = h.z - r.z;
-        float ang = ((rel.z * c.z + rel.y * c.y) + rel.x * c.x) * 1.5707964f / (mScaleB + mScaleA) * 0.5f;
-        float s = (float)sin((double)ang);
-        float cw = (float)cos((double)ang);
-        V3c ax(mAxis);
-        Quat q;
-        q.x = ax.x * s;
-        q.y = ax.y * s;
-        q.z = ax.z * s;
-        q.w = cw;
-        const V3* rot = ((RotateV3Fn)mig59acb0::port59aed0::Rotate)(&scratch, &mDirRef, &q);
-        res.x = rot->x;
-        res.y = rot->y;
-        res.z = rot->z;
+        // The ring is seen from its side: the distance along the screen turns it.
+        const cSPVector3 side = RayNormalizeXZY(RayCross(view, mAxis));
+        const cSPVector3 offset = RaySubtract(*mTarget.GetPosition(), mFocus);
+        float t;
+        const RingPlane plane(view, offset);
+        RayHitsRingPlane(&origin, &dir, &plane, &t);
+        cSPVector3 hit(origin);
+        MoveVector(hit, RayStep(dir, t));
+        CopyVector(res, RaySubtract(hit, offset));
+        const float angle = RayDotZYX(res, side) * 1.5707964f / (mScaleA + mScaleB);
+        const RingQuaternion rotation(mAxis, angle);
+        cSPVector3 out;
+        const cSPVector3* rotated = (const cSPVector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&out, &mDirRef, &rotation);
+        res.x = rotated->x;
+        res.y = rotated->y;
+        res.z = rotated->z;
     } else {
-        const V3* p = mTarget.GetPosition();
-        float nn = -((p->z * mAxis.z + p->y * mAxis.y) + p->x * mAxis.x);
-        float den = (mAxis.z * dir.z + mAxis.y * dir.y) + mAxis.x * dir.x;
-        float t = dot;
-        if (den != 0.0f)
-            t = -((((mAxis.x * origin.x + mAxis.z * origin.z) + mAxis.y * origin.y) + nn) / den);
-        V3 h;
-        h.x = dir.x * t + origin.x;
-        h.y = dir.y * t + origin.y;
-        h.z = dir.z * t + origin.z;
-        const V3* p2 = mTarget.GetPosition();
-        V3 e;
-        e.x = h.x - p2->x;
-        e.z = h.z - p2->z;
-        e.y = h.y - p2->y;
-        float inv3 = 1.0f / (float)sqrt((double)(e.x * e.x + e.z * e.z + e.y * e.y + 1e-8f));
-        scratch.x = inv3 * e.x;
-        scratch.y = e.y * inv3;
-        scratch.z = e.z * inv3;
-        res = scratch;
+        // The ring faces the camera: the handle follows the mouse on the ring's plane.
+        float t;
+        const RingPlane plane(mAxis, *mTarget.GetPosition());
+        RayHitsRingPlane(&origin, &dir, &plane, &t);
+        const cSPVector3 hit(cSPVector3(RayAdd(origin, RayStep(dir, t))));
+        const cSPVector3 delta = RayDifference(hit, *mTarget.GetPosition());
+        res = RayNormalizeCopy(delta);
     }
 
-    res = *mConstrain.Apply(&scratch, &res);
+    {
+        cSPVector3 constrained;
+        res = *(const cSPVector3*)mConstrain.Apply((V3*)&constrained, (const V3*)&res);
+    }
 
-    float half = SP::AngleBetweenNormalizedVectors(*(const RwVector3*)&mDirRef, *(const RwVector3*)&res, *(const RwVector3*)&mAxis) * 0.5f;
-    float s2 = (float)sin((double)half);
-    float w = (float)cos((double)half);
-    float vx = s2 * mAxis.x;
-    float vy = mAxis.y * s2;
-    float vz = mAxis.z * s2;
-    float qx = mBase.x, qy = mBase.y, qz = mBase.z, qw = mBase.w;
-    Quat R;
-    R.x = (w * qx + vx * qw) + (qz * vy - qy * vz);
-    R.y = (w * qy + vy * qw) + (vz * qx - qz * vx);
-    R.z = (w * qz + vz * qw) + (qy * vx - vy * qx);
-    R.w = w * qw - ((qz * vz + qy * vy) + qx * vx);
-    float inv4 = 1.0f / (float)sqrt((double)(R.w * R.w + R.x * R.x + R.y * R.y + R.z * R.z + 1e-8f));
-    Quat N;
-    N.x = inv4 * R.x;
-    N.y = inv4 * R.y;
-    N.z = inv4 * R.z;
-    N.w = R.w * inv4;
-    if (mOut.x != N.x || mOut.y != N.y || mOut.z != N.z || mOut.w != N.w) {
-        mOut = N;
+    const float angle = SP::AngleBetweenNormalizedVectors(mDirRef, res, mAxis);
+    const RingQuaternion out = NormalizeQuaternion(QuaternionProduct(RingQuaternion(mAxis, angle), *(const RingQuaternion*)&mBase));
+    if (mOut.x != out.x || mOut.y != out.y || mOut.z != out.z || mOut.w != out.w) {
+        *(RingQuaternion*)&mOut = out;
         MarkChanged();
     }
 }
@@ -4147,7 +4176,7 @@ void COrn::Update()
         path.push_back(*(const cSPVector3*)Spatial()->GetPosition());
 
     if (g_byte1693d70 != 0) {
-        ((Vec12Vector*)&path)->Insert((Vec12*)path.mpEnd, 0x80 - path.size(), *(const Vec12*)(path.mpEnd - 1));
+        ((Vec12Vector*)&path)->Insert((Vec3f_s00c6*)path.mpEnd, 0x80 - path.size(), *(const Vec3f_s00c6*)(path.mpEnd - 1));
     } else {
         int points;
         if (effect->GetVectorParams(EA::Swarm::cIVisualEffect::kParamPositions, &points) != 0 && points != path.size()) {
@@ -4191,15 +4220,29 @@ void CTexRun::Build(unsigned count, float* pts, float* angles)
     }
 }
 
+struct il2c_vc0_s00c687e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
 // @ 0x00c687e0
 void __cdecl ClearVector(Vec* v)
 {
-    for (int i = 0; i < (int)(v->end - v->begin); ++i) {
-        int* noun = v->begin[i];
-        ((TFv_i)VTSLOT(noun, 0x54))(noun, 0);
-        ((cGameNounManager_s00c6_8280*)SP::NounManager())->RemoveNoun(v->begin[i]);
+    int t1003 = *(int*)(char*)v;
+    int t1006 = 0;
+    if (((*(int*)((char*)v + 4) - t1003) & (-4)) > 0) {
+        do {
+            ((il2c_vc0_s00c687e0*)*(int*)((char*)t1003 + t1006*4))->s21(0);
+            int t1015 = *(int*)((char*)*(int*)(char*)v + t1006*4);
+            ((SP::cGameNounManager*)((int)SP::NounManager()))->RemoveNoun((SP::cGameData *)t1015);
+            t1003 = *(int*)(char*)v;
+            t1006 = t1006 + 1;
+        } while (t1006 < ((*(int*)((char*)v + 4) - t1003) >> 2));
     }
-    v->erase(v->begin, v->end);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)*(volatile int*)(char*)v, (EA::AutoRefCount<EA::Trace::ILogReporter>*)*(volatile int*)((char*)v + 4));
 }
 
 // @ 0x00c68840
@@ -4224,24 +4267,41 @@ void COrn::E850(int* noun)
     H4460(0);
 }
 
+struct il2c_vc0_s00c688a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct T12; struct Vec12 { T12* erase(T12* first, T12* last); };   // 0x0050f740
 // @ 0x00c688a0
 void COrnList::Collect(Vector3Vec* dst, char* out)
 {
-    dst->erase(dst->mpBegin, dst->mpEnd);
-    int i = 0;
-    if ((int)(mVec.end - mVec.begin) > 0) {
+    char* il2c_v0;
+    int t1012;
+    ((Vec12*)dst)->erase((T12*)*(int*)(char*)dst, (T12*)*(int*)((char*)dst + 4));
+    il2c_v0 = (char*)this + 4;
+    int t1014 = 0;
+    if (((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) & (-4)) > 0) {
         do {
-            CObject* o = (CObject*)mVec.begin[i];
-            float* p = o->mSpatial.GetPosition();
-            RwVector3 v;
-            v.x = p[0];
-            v.y = p[1];
-            v.z = p[2];
-            dst->push_back(&v);
-            ++i;
-        } while (i < (int)(mVec.end - mVec.begin));
+            int t1020 = (int)((il2c_vc0_s00c688a0*)((*(int*)((char*)*(int*)((char*)this + 4) + t1014*4) + 52)))->s11();
+            int t1023 = *(int*)((char*)dst + 4);
+            if ((unsigned int)t1023 < (unsigned int)*(int*)((char*)dst + 8)) {
+                *(int*)((char*)dst + 4) = (t1023 + 12);
+                if (t1023 != 0) {
+                    *(float*)t1023 = (float)(*(float*)t1020);
+                    *(float*)((char*)t1023 + 4) = (float)(*(float*)((char*)t1020 + 4));
+                    *(float*)((char*)t1023 + 8) = (float)(*(float*)((char*)t1020 + 8));
+                }
+            } else {
+                ((Vector3Vec*)dst)->DoInsertValue((RwVector3*)t1023, (RwVector3*)t1020);
+            }
+            t1014 = t1014 + 1;
+        } while (t1014 < ((*(int*)((char*)this + 8) - *(int*)((char*)this + 4)) >> 2));
+        *(unsigned char*)(char*)out = (unsigned char)(unsigned char)mFlag0;
+        return;
     }
-    *out = mFlag0;
+    *(unsigned char*)(char*)out = (unsigned char)(unsigned char)mFlag0;
 }
 
 // @ 0x00c68930
@@ -4394,6 +4454,11 @@ void COrn::Ebd0(float v)
 // @ 0x00c68c00
 COrn* __cdecl FUN_00c68c00(Vec* refVec, RwVector3* pos, int index)
 {
+    struct NounRef {
+        COrn* mpNoun;
+        NounRef(COrn* p) : mpNoun(p) { ((TFi_v)VTSLOT(p, 0))(p); }
+        ~NounRef() { if (mpNoun != 0) ((TFv_v)VTSLOT(mpNoun, 4))(mpNoun); }
+    };
     SP::cGameNounManager* mgr = SP::NounManager();
     EA::COM::ClassId cls = (EA::COM::ClassId)0x76f6e64;
     COrn* noun = (COrn*)mgr->CreateNoun(cls);
@@ -4408,24 +4473,22 @@ COrn* __cdecl FUN_00c68c00(Vec* refVec, RwVector3* pos, int index)
     }
     noun->mSpatial.SetPosition(pos);
     noun->mFlag124 = 1;
-    if (index == -1 || index == (int)(refVec->end - refVec->begin)) {
-        ((TFi_v)VTSLOT(noun, 0))(noun);
+    if (index != -1 && index != (int)(refVec->end - refVec->begin)) {
+        NounRef ref(noun);
+        refVec->F_00b05b40(refVec->begin + index, (int**)&ref.mpNoun);
+    } else {
+        NounRef ref(noun);
         int** e = refVec->end;
         if (e < refVec->cap) {
             refVec->end = e + 1;
             if (e != 0) {
-                *e = (int*)noun;
-                ((TFi_v)VTSLOT(noun, 0))(noun);
+                *e = (int*)ref.mpNoun;
+                ((TFi_v)VTSLOT(ref.mpNoun, 0))(ref.mpNoun);
             }
         } else {
-            refVec->DoInsertPtr(e, (int**)&noun);
+            refVec->DoInsertPtr(e, (int**)&ref.mpNoun);
         }
-    } else {
-        ((TFi_v)VTSLOT(noun, 0))(noun);
-        refVec->F_00b05b40(refVec->begin + index, (int**)&noun);
     }
-    if (noun != 0)
-        ((TFv_v)VTSLOT(noun, 4))(noun);
     return noun;
 }
 

@@ -1883,17 +1883,20 @@ bool AlienGreeting_Activate(CCM* p)
     p->mpB4C->mStimuli.ClearAll(0x1000, 0);
     if (p->mpFB8->mbA50 != 0)
         return false;
+    void* key;
     switch (p->GetCity()->GetVehicleSpecialty()) {
     case 0:
-        ((cCityVisualizer_s00d9_0640*)p->mpFB8)->StartSpecialVignette((void*)0xc3e4872d, p);
-        return true;
+        key = (void*)0xc3e4872d;
+        break;
     case 1:
-        ((cCityVisualizer_s00d9_0640*)p->mpFB8)->StartSpecialVignette((void*)0xd013f836, p);
-        return true;
+        key = (void*)0xd013f836;
+        break;
     default:
-        ((cCityVisualizer_s00d9_0640*)p->mpFB8)->StartSpecialVignette((void*)0xa9f7e664, p);
-        return true;
+        key = (void*)0xa9f7e664;
+        break;
     }
+    ((cCityVisualizer_s00d9_0640*)p->mpFB8)->StartSpecialVignette(key, p);
+    return true;
 }
 }  // namespace SP
 

@@ -42,7 +42,11 @@ struct IHTableWIter {
     int* mpNode;
     int** mpBucket;
     IHTableWIter(int* n, int** b) : mpNode(n), mpBucket(b) {}
+    explicit IHTableWIter(int** b) : mpNode(*b), mpBucket(b) {}
 };
+
+static inline bool operator==(const IHTableWIter& a, const IHTableWIter& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const IHTableWIter& a, const IHTableWIter& b) { return a.mpNode != b.mpNode; }
 
 struct IHTableW {
     int* mBucket[64];
@@ -77,6 +81,12 @@ struct LNode {
     LNode* mpPrev;
 };
 
+struct LIter {
+    LNode* mpNode;
+    LIter(void* p) : mpNode(static_cast<LNode*>(p)) {}
+    LIter(const LIter& x) : mpNode(x.mpNode) {}
+};
+
 struct ListHdr {
     void* mpNext; // +0
     void* mpPrev; // +4
@@ -85,50 +95,19 @@ struct ListHdr {
         mpPrev = this;
         mpNext = this;
     }
-    __declspec(noinline) void** Find(void** out, void* limit);
+    LIter begin() { return LIter(mpNext); }
+    LIter Find(void* limit);
+    void Splice(LIter pos, ListHdr& x, LIter node);
+    void push_front(LNode* node)
+    {
+        node->mpNext = static_cast<LNode*>(mpNext);
+        node->mpPrev = reinterpret_cast<LNode*>(this);
+        mpNext = node;
+        node->mpNext->mpPrev = node;
+    }
 };
 
 void __fastcall ListBase_Dtor(ListHdr* list); // 0x00620230
-
-static __forceinline void FindInl(void* head, void** out, void* lim)
-{
-    LNode* h = static_cast<LNode*>(head);
-    LNode* p = h->mpNext;
-    if (p != h) {
-        do {
-            if (p == lim) {
-                *out = p;
-                return;
-            }
-            p = p->mpNext;
-        } while (p != h);
-    }
-    *out = head;
-}
-
-static __forceinline void SpliceInl(void* pos_, void* node_)
-{
-    LNode* pos = static_cast<LNode*>(pos_);
-    LNode* node = static_cast<LNode*>(node_);
-    if (pos == node)
-        return;
-    LNode* n0 = node->mpNext;
-    LNode* n1 = node->mpPrev;
-    n0->mpPrev = n1;
-    n1->mpNext = n0;
-    LNode* p1 = pos->mpPrev;
-    p1->mpNext = node;
-    pos->mpPrev = node;
-    node->mpPrev = p1;
-    node->mpNext = pos;
-}
-
-struct LIter {
-    LNode* mpNode;
-    LIter(void* p) : mpNode(static_cast<LNode*>(p)) {}
-};
-
-__declspec(noinline) void __stdcall Splice(LIter pos, void* x, LIter node);
 
 struct RCObjN {
     virtual void Destroy(int);
@@ -230,23 +209,24 @@ struct ResourceCacheEntry {
     unsigned mDataSize;       // +8
     ARC mpData;               // +0xc
     LRUEntry* mpListEntry;    // +0x10
+    ResourceCacheEntry() { mpData.mp = 0; }
 };
 
-struct LRUEntry {
-    LRUEntry* mpNext;                // +0
-    LRUEntry* mpPrev;                // +4
+struct LRUEntry : LNode {
     ResourceCacheEntry* mpCacheEntry; // +8
-};
-
-struct IterC {
-    ResourceCacheEntry* node;
-    ResourceCacheEntry** slot;
+    LRUEntry()
+    {
+        mpPrev = 0;
+        mpNext = 0;
+    }
 };
 
 struct IterR {
     ResourceCacheEntry* node;
     ResourceCacheEntry** slot;
     uint8_t inserted;
+    IterR() {}
+    IterR(ResourceCacheEntry* n, ResourceCacheEntry** s, uint8_t i) : node(n), slot(s), inserted(i) {}
 };
 
 struct IHTableCache {
@@ -263,13 +243,18 @@ struct IHTableCache {
         return reinterpret_cast<ResourceCacheEntry*>(((IHTableW&)*this).DoFindNode(
             reinterpret_cast<int*>(head), reinterpret_cast<const wchar16**>(const_cast<const uint16_t**>(key))));
     }
-    IterR* DoInsertValue(IterR* out, ResourceCacheEntry* node, TagT);                     // 0x008fe610
+    IterR DoInsertValue(ResourceCacheEntry* node, TagT);                                  // 0x008fe610
     void erase(const uint16_t* const* key)                                                 // 0x008fe510
     {
         ((IHTable&)*this).erase((const wchar_t* const&)*key);
     }
-    void find(IterC* out, const uint16_t* const* key);                                    // 0x008fe490
-    void insert(IterR* out, ResourceCacheEntry* e);                                       // 0x008fe970
+    IHTableWIter find(const uint16_t* const& key)                                          // 0x008fe490
+    {
+        return ((IHTableW&)*this).find(const_cast<const wchar16**>(&key));
+    }
+    IHTableWIter end() { return IHTableWIter(&((IHTableW&)*this).mEnd); }
+    IterR insert(ResourceCacheEntry* e);                                                  // 0x008fe970
+    static ResourceCacheEntry* Entry(const IHTableWIter& it) { return reinterpret_cast<ResourceCacheEntry*>(it.mpNode); }
 };
 
 static inline const uint16_t* const& ExtractKey(ResourceCacheEntry& e) { return e.mKey; }
@@ -824,54 +809,49 @@ __declspec(noinline) unsigned IHTable::erase(const wchar_t* const& k)
 }
 
 // @ 0x008fe610
-IterR* IHTableCache::DoInsertValue(IterR* out, ResourceCacheEntry* node, TagT)
+IterR IHTableCache::DoInsertValue(ResourceCacheEntry* node, TagT)
 {
-    const uint16_t* const& k = ExtractKey(*node);
-    const uint16_t* const* pk = &k;
-    const uint16_t* s = k;
-    uint32_t h = 0x811c9dc5;
-    uint32_t c = *s;
-    while (c != 0) {
-        s++;
-        h = h * 0x1000193 ^ c;
-        c = *s;
+    int key = (int)*(const uint16_t**)((char*)(int)node + 4);
+    int keyAddress = (int)node + 4;
+    int ch = *(unsigned short*)key;
+    int h = (int)0x811c9dc5;
+    if (ch != 0) {
+        do {
+            int product = h * 16777619;
+            key = key + 2;
+            h = product ^ ch;
+            ch = *(unsigned short*)key;
+        } while (ch != 0);
     }
-    ResourceCacheEntry** slot = &mBucketArray[h & 0x3f];
-    ResourceCacheEntry* head = *slot;
-    ResourceCacheEntry* found = DoFindNode(head, pk);
+    int index = h & 0x3f;
+    int head = *(int*)((char*)this + index * 4);
+    int slot = (int)this + index * 4;
+    int found = (int)DoFindNode((ResourceCacheEntry*)head, (const uint16_t* const*)keyAddress);
     if (found == 0) {
-        node->next = head;
-        *slot = node;
-        mnElementCount += 1;
-        out->slot = slot;
-        out->node = node;
-        out->inserted = 1;
-        return out;
+        *(int*)(int)node = head;
+        int one = 1;
+        *(int*)slot = (int)node;
+        mnElementCount += one;
+        return IterR((ResourceCacheEntry*)(int)node, (ResourceCacheEntry**)slot, (unsigned char)one);
     }
-    out->slot = slot;
-    out->node = found;
-    out->inserted = 0;
-    return out;
+    return IterR((ResourceCacheEntry*)found, (ResourceCacheEntry**)slot, 0);
 }
 
 // @ 0x008fe6a0
-void** ListHdr::Find(void** out, void* limit)
+inline LIter ListHdr::Find(void* limit)
 {
     LNode* h = (LNode*)this;
     LNode* p = h->mpNext;
     while (p != h) {
-        if (p == (LNode*)limit) {
-            *out = p;
-            return out;
-        }
+        if (p == (LNode*)limit)
+            return LIter(p);
         p = p->mpNext;
     }
-    *out = h;
-    return out;
+    return LIter(h);
 }
 
 // @ 0x008fe6d0
-void __stdcall Splice(LIter pos, void* x, LIter node)
+inline void ListHdr::Splice(LIter pos, ListHdr& x, LIter node)
 {
     (void)x;
     if (pos.mpNode == node.mpNode)
@@ -924,8 +904,8 @@ void ResourceCache::Remove(ResourceCacheEntry* e)
 {
     mMap.erase(&e->mKey);
     LRUEntry* le = e->mpListEntry;
-    LRUEntry* prev = le->mpPrev;
-    LRUEntry* next = le->mpNext;
+    LNode* prev = le->mpPrev;
+    LNode* next = le->mpNext;
     prev->mpNext = next;
     next->mpPrev = prev;
     le->mpNext = 0;
@@ -1054,86 +1034,53 @@ void ResourceCache::Clear()
     mSize = 0;
 }
 
-static __forceinline void FindInl2(LNode* first, LNode* last, LNode** out, LNode* lim)
-{
-    if (first != last) {
-        do {
-            if (first == lim) {
-                *out = first;
-                return;
-            }
-            first = first->mpNext;
-        } while (first != last);
-    }
-    *out = last;
-}
-
 // @ 0x008feba0
 IUnk* ResourceCache::Find(const uint16_t* key)
 {
-    IterC it;
-    mMap.find(&it, &key);
-    ResourceCacheEntry* node = *(ResourceCacheEntry* volatile*)&it.node;
-    if (node == mMap.mBucketArray[64])
+    IHTableWIter it = mMap.find(key);
+    if (it == mMap.end())
         return 0;
-    LNode* pos;
-    FindInl2((LNode*)mLRUList.mpNext, (LNode*)&mLRUList, &pos, (LNode*)node->mpListEntry);
-    SpliceInl(*(void* volatile*)&mLRUList.mpNext, pos);
-    return node->mpData.mp;
+    ResourceCacheEntry* e = IHTableCache::Entry(it);
+    mLRUList.Splice(mLRUList.begin(), mLRUList, mLRUList.Find(e->mpListEntry));
+    return e->mpData.mp;
 }
 
 // @ 0x008fec20
 bool ResourceCache::Insert(const uint16_t* key, IUnk* data, unsigned size)
 {
-    if (size == 0 || key == 0)
-        return false;
-    bool inserted = false;
-    IterR it;
-    mMap.find((IterC*)&it, &key);
-    if (size > mMaxEntrySize) {
-        if (it.node != mMap.mBucketArray[64])
-            Remove(it.node);
+    if (size && key) {
+        bool inserted = false;
+        IHTableWIter it = mMap.find(key);
+        if (size <= mMaxEntrySize) {
+            if (it == mMap.end()) {
+                ResourceCacheEntry* ce = new (mpAllocator->Alloc(
+                    sizeof(ResourceCacheEntry), "ResourceProvider/ResourceCacheEntry", 0, 4, 0)) ResourceCacheEntry;
+                LRUEntry* le = new (mpAllocator->Alloc(
+                    sizeof(LRUEntry), "ResourceProvider/LRUListEntry", 0, 4, 0)) LRUEntry;
+                le->mpCacheEntry = ce;
+                ce->mpListEntry = le;
+                ce->mKey = key;
+                ce->mpData.Assign(data);
+                ce->mDataSize = size;
+                mMap.insert(ce);
+                mLRUList.push_front(le);
+                mSize += ce->mDataSize;
+                inserted = true;
+            } else {
+                ResourceCacheEntry* e = IHTableCache::Entry(it);
+                mSize += size - e->mDataSize;
+                e->mDataSize = size;
+                e->mpData.Assign(data);
+                mLRUList.Splice(mLRUList.begin(), mLRUList, mLRUList.Find(e->mpListEntry));
+            }
+            while (mSize > mMaxSize)
+                Remove(((LRUEntry*)mLRUList.mpPrev)->mpCacheEntry);
+        } else if (it != mMap.end()) {
+            Remove(IHTableCache::Entry(it));
+        }
         return inserted;
     }
-    if (it.node == mMap.mBucketArray[64]) {
-        ResourceCacheEntry* e = (ResourceCacheEntry*)mpAllocator->Alloc(
-            sizeof(ResourceCacheEntry), "ResourceProvider/ResourceCacheEntry", 0, 4, 0);
-        ResourceCacheEntry* ce = 0;
-        if (e) {
-            e->mpData.mp = 0;
-            ce = e;
-        }
-        LRUEntry* l = (LRUEntry*)mpAllocator->Alloc(sizeof(LRUEntry), "ResourceProvider/LRUListEntry", 0, 4, 0);
-        LRUEntry* le = 0;
-        if (l) {
-            l->mpPrev = 0;
-            l->mpNext = 0;
-            le = l;
-        }
-        le->mpCacheEntry = ce;
-        ce->mpListEntry = le;
-        ce->mKey = key;
-        ce->mpData.Assign(data);
-        ce->mDataSize = size;
-        mMap.insert(&it, ce);
-        le->mpNext = (LRUEntry*)mLRUList.mpNext;
-        le->mpPrev = (LRUEntry*)&mLRUList;
-        mLRUList.mpNext = le;
-        le->mpNext->mpPrev = le;
-        mSize += ce->mDataSize;
-        inserted = true;
-    } else {
-        ResourceCacheEntry* e = it.node;
-        mSize += size - e->mDataSize;
-        e->mDataSize = size;
-        e->mpData.Assign(data);
-        void* found;
-        mLRUList.Find(&found, e->mpListEntry);
-        Splice(mLRUList.mpNext, &mLRUList, found);
-    }
-    while (mSize > mMaxSize)
-        Remove(((LRUEntry*)mLRUList.mpPrev)->mpCacheEntry);
-    return inserted;
+    return false;
 }
 
 // @ 0x008fedb0
@@ -1250,39 +1197,62 @@ void WMap::FreeNodes(WNode** buckets, unsigned n)
     }
 }
 
+struct R_s008ff170 {
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_vc0_s008ff170 {
+    virtual void s0();
+    virtual int s1(int, int, int);
+};
+struct il2c_vc1_s008ff170 {
+    virtual void s0();
+    virtual void s1(int, int, int, int, int);
+};
+extern "C" unsigned char g_01439fe4[];
+extern "C" unsigned char g_0143a00c[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x008ff170
 int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
 {
-    for (IResourceFactory** p = (IResourceFactory**)mFactories.mpBegin;
-         p != (IResourceFactory**)mFactories.mpEnd; ++p) {
-        int r = (*p)->Create(a, b, c);
-        if (r != 3)
-            return r;
+    int t1012;
+    int pa12 = (int)c;
+    int t1004 = *(int*)((char*)this + 12);
+    if (t1004 != *(int*)((char*)this + 16)) {
+        do {
+            t1012 = (int)((il2c_vc0_s008ff170*)(((int)(*(int*)t1004))))->s1((int)a, (int)b, (int)pa12);
+            if (t1012 != 3) {
+                return t1012;
+            }
+            t1004 = t1004 + 4;
+        } while (t1004 != *(int*)((char*)this + 16));
     }
-    if (c->log) {
-        const char* mime = c->mime;
-        union {
-            WS ws;
-            eastl::basic_string<wchar_t> str;
-        } s;
-        s.ws.b = ((uint16_t*)gEmptyString16);
-        s.ws.e = ((uint16_t*)gEmptyString16);
-        s.ws.c = ((uint16_t*)gEmptyString16) + 1;
-        if (mime != c->mimeEnd) {
-            s.str.sprintf(L"MIME Type: %hs\n", mime);
+    if (*(int*)((char*)pa12 + 8) != 0) {
+        int v_l16[4];
+        int t1016 = *(int*)((char*)pa12 + 16);
+        (v_l16[0]) = (int)g_01667bac;
+        (v_l16[1]) = (int)g_01667bac;
+        (v_l16[2]) = (int)g_01667bae;
+        if (((int)(*(int*)((char*)pa12 + 16))) != *(int*)((char*)pa12 + 20)) {
+            ((eastl::basic_string<wchar_t>*)&v_l16)->sprintf((const wchar_t*)g_0143a00c, (unsigned int)((int)(*(int*)((char*)pa12 + 16))));
         } else {
-            const uint16_t* q = gDefaultMsg;
+            int t1023 = (int)g_01439fe4;
             do {
-                q++;
-            } while (*q);
-            int n = ((char*)q - (char*)gDefaultMsg) >> 1;
-            s.ws.Assign(gDefaultMsg, gDefaultMsg + n);
+                t1023 = t1023 + 2;
+            } while (*(unsigned short*)t1023 != 0);
+            int t14 = ((t1023 - (int)g_01439fe4) >> 1) * 2;
+            ((eastl::basic_string<wchar_t>*)&v_l16)->assign((const wchar_t*)g_01439fe4, (const wchar_t*)(t14 + (int)g_01439fe4));
         }
-        c->log->Report(0x23f0000, c->id, -1, -1, s.ws.b);
-        if (((int)((char*)s.ws.c - (char*)s.ws.b) & ~1) > 2 && s.ws.b)
-            operator delete[](s.ws.b);
+        ((il2c_vc1_s008ff170*)(((int)(*(int*)((char*)pa12 + 8)))))->s1(37683200, (int)(((int)(*(int*)((char*)pa12 + 12)))), (int)((-1)), (int)((-1)), (int)(((int)((v_l16[0])))));
+        int t1040 = (v_l16[0]);
+        if (((((int)((v_l16[2]))) - t1040) & (-2)) > 2) {
+            if (t1040 != 0) {
+                operator delete[]((void *)t1040);
+            }
+        }
     }
-    return 1;
+    t1012 = 1;
+    return t1012;
 }
 
 struct il2c_fr0_s008ff270 {

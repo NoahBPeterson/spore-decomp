@@ -695,55 +695,201 @@ RBNode * RBTreeIncrement(RBNode *);
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
 
+struct il2c_vc0_s00dd5a30 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00dd5a30 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00dd5a30 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013f63fc[];
+extern "C" unsigned char g_013f6400[];
+extern "C" unsigned char g_016a09ac[];
+extern "C" unsigned char g_016a0a5c[];
+template <class T> struct AnimationInstance;
+struct WindowShadeAnimData;
+struct WindowPositionAnimData;
+struct AnimationTimerStorage;
+class IWindowMethods;
+AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShadeAlpha(
+    AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win,
+    unsigned int target, float duration, float from, int type);     // 0x007f8290
+extern "C" void __cdecl FUN_007f9340(...);
+extern "C" float __cdecl FUN_00805080(...);
 // @ 0x00dd5a30
 void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
 {
-    IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x4000548, 1));
-    void* helper;
-    AnimRaw anim;
-    SPUICreateAnimationSequence((void**)&anim, &helper);
-    float now = SPUIHelpers::GetElapsedSeconds();
-    float dur = (ev->mFlags & 1) ? 0.0f : gEventLogItemAnimationTime;
-    uint32_t key = ((uint32_t)win << 8) ^ 0x2b7a911;
-
-    AnimRaw tmp;
-    SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, iconic ? 0xff : 0, now, dur, 0, ev, key);
-    mpAnimator->Append(&tmp, ev, key);
-    if (iconic) {
-        float start = gEventLogIconicModeTextDuration + now;
-        SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, 0, start, now, 0, ev, key);
-        mpAnimator->Append(&tmp, ev, key);
+    int v_l268;
+    int v_l128[32];
+    float t1019;
+    int v_l256[32];
+    float t1044;
+    float t1045;
+    float t1046;
+    int t1009 = ((int)((cSPUILayout*)(((int)(*(int*)((char*)ev + 120)))))->FindWindowByID(67110216, true));
+    FUN_007f9340((unsigned int)(((int)((int)&v_l128))), (unsigned int)(((int)((int)&v_l268))));
+    float t6 = (float)SPUIHelpers::GetElapsedSeconds();
+    float v_l264 = (float)t6;
+    if ((unsigned char)(*(unsigned char*)((char*)ev + 12) & 1) != 0) {
+        t1019 = (float)0;
+    } else {
+        t1019 = (float)(*(float*)g_016a09ac);
+    }
+    unsigned char t1021 = (unsigned char)((unsigned char)iconic);
+    int t1024 = (t1009 << 8) ^ 45590801;
+    float v_l272 = (float)t1019;
+    int t1028 = (t1021 != 0) ? 255 : 0;
+    ((AnimationSequence*)v_l268)->AddAnimation((AnimationStorage const *)((int)((int (__cdecl*)(unsigned int, unsigned int, unsigned int, float, float, unsigned int))&SPUICreateWindowAnimationTargetShadeAlpha)((unsigned int)(((int)((int)&v_l256))), (unsigned int)t1009, (unsigned int)t1028, (float)t6, (float)v_l272, 0)), (EA::COM::IRefCount *)ev, (unsigned int)t1024);
+    int t1037 = (v_l256[3]);
+    (v_l256[0]) = (int)g_013f6400;
+    (v_l256[2]) = (int)g_013f63fc;
+    if (t1037 != 0) {
+        ((il2c_vc0_s00dd5a30*)t1037)->s1();
+    }
+    if (t1021 != 0) {
+        ((AnimationSequence*)v_l268)->AddAnimation((AnimationStorage const *)((int)((int (__cdecl*)(unsigned int, unsigned int, unsigned int, float, float, unsigned int))&SPUICreateWindowAnimationTargetShadeAlpha)((unsigned int)(((int)((int)&v_l256))), (unsigned int)t1009, 0, (float)(((float)(((float)(((float)((float)(*(float*)g_016a0a5c))) + v_l272)) + v_l264))), (float)v_l272, 0)), (EA::COM::IRefCount *)ev, (unsigned int)t1024);
+        int t1055 = (v_l256[3]);
+        (v_l256[0]) = (int)g_013f6400;
+        (v_l256[2]) = (int)g_013f63fc;
+        if (t1055 != 0) {
+            ((il2c_vc1_s00dd5a30*)t1055)->s1();
         }
-    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)ev, key);
+    }
+    ((SPUIAnimatorImpl*)(((int)(*(int*)((char*)this + 104)))))->AddAnimation((AnimationStorage const *)(((int)((int)&v_l128))), (EA::COM::IRefCount *)ev, (unsigned int)t1024);
+    int t1067 = (v_l128[3]);
+    (v_l128[0]) = (int)g_013f6400;
+    (v_l128[2]) = (int)g_013f63fc;
+    if (t1067 != 0) {
+        ((il2c_vc2_s00dd5a30*)t1067)->s1();
+    }
 }
 
+struct il2c_vc0_s00dd5bb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc1_s00dd5bb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc2_s00dd5bb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s00dd5bb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00dd5bb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s00dd5bb0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc6_s00dd5bb0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013f63fc[];
+extern "C" unsigned char g_013f6400[];
+extern "C" unsigned char g_016a0adc[];
+extern "C" unsigned char g_016a0afc[];
+cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
+    float duration, float easeIn, float easeOut, float preDelay, float postDelay);   // 0x007f60d0
+AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetSize(
+    AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
+    const rw::math::fpu::Vector2Template<float, 0>* size, AnimationTimerStorage* timer);   // 0x007f73e0
+typedef AnimationInstance<WindowPositionAnimData>* (__cdecl *TargetSizeFn_s007f73e0)(AnimationInstance<WindowPositionAnimData>*, IWindowMethods*, const rw::math::fpu::Vector2Template<float, 0>*, AnimationTimerStorage*);
+struct C_007f8d10_s00dd5bb0 { int FUN_007f8d10(unsigned int, unsigned int, unsigned int); };
+extern "C" float __cdecl FUN_00805080(...);
+struct C_008105b0_s00dd5bb0 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00dd5bb0
 void SP::cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
 {
-    if (ev->m90 > gEventLogShortTextWidth) {
-        SPUICreateAnimationTimerSmoothRamp(gEventLogExpandedTextAnimTime, 0.5f, 0.5f, 0.0f, 0.0f);
-        IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35ee914, 1));
-        IWindow* a = win->FindWindowByID(0x2b7a911, 1);
-        IWindow* c = win->FindWindowByID(0x47d4388, 1);
-        if (b)
-            ev->mTimeAnimStarted = gEventLogExpandedTextAnimTime + SPUIHelpers::GetElapsedSeconds();
-        else
-            ev->mTimeAnimStarted = 0.0f;
-        float h = c->GetRealArea()[3] - c->GetRealArea()[1];
-        float w = c->GetRealArea()[2] - c->GetRealArea()[0];
-        uint32_t ka = ((uint32_t)a << 8) ^ 0x35eef1d;
-        float pos[2] = { 0.0f, 0.0f };
-        float size[2] = { w, h };
-        AnimRaw anim;
-        SPUICreateWindowAnimationTargetSize(&anim, a, pos, size, c, ka);
-        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)c, ka);
-        float w2 = c->GetRealArea()[2] - c->GetRealArea()[0];
-        float h2 = c->GetRealArea()[3] - c->GetRealArea()[1];
-        uint32_t kb = ((uint32_t)c << 8) ^ 0x35eef1d;
-        float pos2[2] = { 0.0f, 0.0f };
-        float size2[2] = { w2, h2 };
-        SPUICreateWindowAnimationTargetSize(&anim, c, pos2, size2, c, kb);
-        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)c, kb);
+    int v_l136[2];
+    float t1034;
+    int v_l144[2];
+    int v_l128[32];
+    int t1005 = (int)this;
+    if (*(float*)((char*)ev + 144) > (float)(*(float*)g_016a0adc)) {
+        int t1008 = (int)&v_l136;
+        ((void (__cdecl*)(unsigned int, float, float, float, float, float))&SPUICreateAnimationTimerSmoothRamp)(t1008, (float)((float)(*(float*)g_016a0afc)), (float)((float)(0.5f)), (float)((float)(0.5f)), (float)((float)0), (float)((float)0));
+        int t1013 = (int)((cSPUILayout*)((C_008105b0_s00dd5bb0*)*(int*)((char*)ev + 120)))->FindWindowByID(56551700, true);
+        int t1024 = ((int)((il2c_vc0_s00dd5bb0*)t1013)->s60(45590801, 1));
+        int t1030 = ((int)((il2c_vc1_s00dd5bb0*)t1013)->s60(75318152, 1));
+        if (b != 0) {
+            float t18 = (float)SPUIHelpers::GetElapsedSeconds();
+            t1034 = *(float*)((char*)ev + 144);
+            *(float*)((char*)ev + 44) = (float)((t18 + (float)(*(float*)g_016a0afc)));
+        } else {
+            *(float*)((char*)ev + 44) = (float)(float)0;
+            t1034 = (float)(*(float*)g_016a0adc);
+        }
+        int t1039 = (int)((il2c_vc2_s00dd5bb0*)t1030)->s14();
+        float t1043 = *(float*)((char*)t1039 + 12) - *(float*)((char*)t1039 + 4);
+        int t1047 = (t1024 << 8) ^ 56553245;
+        int t1048 = (int)&v_l136;
+        int t1049 = (int)&v_l144;
+        int t1050 = (int)&v_l128;
+        *(float*)&v_l144[0] = (float)(float)t1034;
+        (*(float*)&v_l144[1]) = (float)t1043;
+        ((SPUIAnimatorImpl*)((C_007f8d10_s00dd5bb0*)mpAnimator))->AddAnimation((AnimationStorage const *)((int)((int (__cdecl*)(...))(TargetSizeFn_s007f73e0)&SPUICreateWindowAnimationTargetSize)(t1050, t1024, t1049, t1048)), (EA::COM::IRefCount *)t1030, (unsigned int)t1047);
+        int t1058 = (v_l128[3]);
+        (v_l128[0]) = (int)g_013f6400;
+        (v_l128[2]) = (int)g_013f63fc;
+        if (t1058 != 0) {
+            ((il2c_vc3_s00dd5bb0*)t1058)->s1();
+        }
+        int t1069 = (int)((il2c_vc4_s00dd5bb0*)t1030)->s14();
+        float t1073 = *(float*)((char*)t1069 + 12) - *(float*)((char*)t1069 + 4);
+        int t1077 = (t1030 << 8) ^ 56553245;
+        int t1078 = (int)&v_l136;
+        int t1079 = (int)&v_l144;
+        int t1080 = (int)&v_l128;
+        *(float*)&v_l144[0] = (float)(float)t1034;
+        (*(float*)&v_l144[1]) = (float)t1073;
+        ((SPUIAnimatorImpl*)((C_007f8d10_s00dd5bb0*)mpAnimator))->AddAnimation((AnimationStorage const *)((int)((int (__cdecl*)(...))(TargetSizeFn_s007f73e0)&SPUICreateWindowAnimationTargetSize)(t1080, t1030, t1079, t1078)), (EA::COM::IRefCount *)t1030, (unsigned int)t1077);
+        int t1088 = (v_l128[3]);
+        (v_l128[0]) = (int)g_013f6400;
+        (v_l128[2]) = (int)g_013f63fc;
+        if (t1088 != 0) {
+            ((il2c_vc5_s00dd5bb0*)t1088)->s1();
+        }
+        int t1093 = (v_l136[1]);
+        (v_l136[0]) = (int)g_013f63fc;
+        if (t1093 != 0) {
+            ((il2c_vc6_s00dd5bb0*)t1093)->s1();
+        }
     }
 }
 

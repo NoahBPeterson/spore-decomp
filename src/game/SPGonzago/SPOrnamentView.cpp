@@ -767,28 +767,72 @@ bool __stdcall GetOrnamentModelKey(const cSimulatorObject* pObject, cModelKey* p
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00e8ef10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc1_s00e8ef10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_vc2_s00e8ef10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
 // @ 0x00e8ef10
 void cInteractableObjectView::UpdateAttractorEffect(int flag)
 {
-    if (!mpObject)
-        return;
-
-    cSimulatorObject* const pObject = ((cSpatialObject*)mpObject)->GetInteractableObject(0x398420d);
-    if (!pObject)
-        return;
-
-    const int level = pObject->mLevel;
-    bool canMine = false;
-    void* mgrRaw = 0;
-    if ((pObject->mFlags & 0x100) == 0 && (mgrRaw = GetCreatureMissionManager(0)) != 0 && level == 4) {
-        MissionMgr* const pMgr = (MissionMgr*)mgrRaw;
-        IRefLite* const pToolA = pMgr->GetMissionByID(0x4ad11866);
-        IRefLite* const pToolB = pMgr->GetMissionByID(0x8d61d137);
-        if (pToolA || pToolB)
-            canMine = true;
+    int v_l4;
+    int t1018, t1026, t1033, t1034;
+    int t1001 = *(int*)&mpObject;
+    if (t1001 != 0) {
+        int t1005 = (int)((il2c_vc0_s00e8ef10*)t1001)->s46(60310029);
+        if (t1005 != 0) {
+            int t1010 = *(int*)((char*)t1005 + 272);
+            *(unsigned char*)&(v_l4) = 0;
+            do {
+                if ((*(int*)((char*)t1005 + 132) & 256) == 0) {
+                    if ((int)((void*(__cdecl*)())&GetCreatureMissionManager)() != 0) {
+                        if (t1010 != 4) {
+                            break;
+                        }
+                        int t1019 = (int)((MissionMgr*)(((int)((void*(__cdecl*)())&GetCreatureMissionManager)())))->GetMissionByID(1255217254);
+                        int t1027 = (int)((MissionMgr*)(((int)((void*(__cdecl*)())&GetCreatureMissionManager)())))->GetMissionByID((unsigned int)(-1922969289));
+                        if (t1019 == 0 || (t1033 = t1019, t1034 = (int)((il2c_vc1_s00e8ef10*)t1033)->s24(), t1034 != 3)) {
+                            if (t1027 == 0) {
+                                break;
+                            }
+                            if (((int)((il2c_vc2_s00e8ef10*)t1027)->s24()) != 3) {
+                                break;
+                            }
+                        }
+                        *(unsigned char*)&(v_l4) = 1;
+                        break;
+                    }
+                }
+                *(unsigned char*)&(v_l4) = 0;
+            } while (0);
+            typedef void (RetailInteractableObject::cInteractableObject::*SetModelStateInt)(int, int);
+            (((RetailInteractableObject::cInteractableObject*)t1005)->*reinterpret_cast<SetModelStateInt>(&RetailInteractableObject::cInteractableObject::SetModelState))(v_l4, flag);
+        }
     }
-
-    ((RetailInteractableObject::cInteractableObject*)pObject)->SetModelState(canMine, flag != 0);
 }
 
 // @ 0x00e8efd0

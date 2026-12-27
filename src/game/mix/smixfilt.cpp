@@ -478,80 +478,74 @@ __forceinline void BitDecoder_s011577d0::Refill()
 // @ 0x01157de0  BitDecoder::FUN_01157de0 -- 45 coefficient bytes of one block -> byte buffer
 void BitDecoder_s011577d0::FUN_01157de0(int block, int sub, uint8_t* out)
 {
-    BlockEntry_s011577d0* e = &mEntries[sub + block * 2];
-    uint32_t type = e->type0;
-    int mode = 0;
-    int groupMode = 0;
-    uint32_t bits[4];
-
-    if (e->kind == 2) {
-        if (e->mode == 0)
-            groupMode = 1;
+    unsigned int modeExt = m44;
+    unsigned int widths[4];   // bit width of each of the four sections
+    int groupSet;
+    BlockEntry_s011577d0* g = &mEntries[sub + block * 2];
+    unsigned int compress = g->type;
+    int layout = 0;
+    if (g->kind == 2) {
+        if (g->mode == 0)
+            groupSet = 1;
+        else if (g->mode == 1)
+            groupSet = 2;
         else
-            groupMode = ((e->mode != 1) - 1) & 2;
+            groupSet = 0;
+    } else {
+        groupSet = 0;
     }
-    if (!((m44 == 1 || m44 == 3) && block == 1)) {
-        if (type < 400) {
-            uint32_t q = type >> 4;
-            bits[0] = q / 5;
-            bits[1] = q % 5;
-            e->b13 = 0;
-            bits[2] = (type >> 2) & 3;
-            bits[3] = type & 3;
-            mode = 0;
-        } else if (type < 500) {
-            uint32_t t = (type - 400) >> 2;
-            bits[0] = t / 5;
-            bits[1] = t % 5;
-            e->b13 = 0;
-            bits[2] = type & 3;
-            mode = 1;
-            bits[3] = 0;
-        } else if (type < 512) {
-            uint32_t t = type - 500;
-            bits[0] = t / 3;
-            bits[1] = t % 3;
-            bits[2] = 0;
-            e->b13 = 1;
-            mode = 2;
-            bits[3] = 0;
+    if ((modeExt != 1 && modeExt != 3) || block != 1) {
+        if (compress < 400) {
+            unsigned int n = compress >> 4;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->b13 = 0;
+            widths[2] = (compress >> 2) & 3; widths[3] = compress & 3;
+            layout = 0;
+        } else if (compress < 500) {
+            unsigned int n = (compress - 400) >> 2;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->b13 = 0;
+            layout = 1;
+            widths[2] = compress & 3; widths[3] = 0;
+        } else if (compress < 0x200) {
+            unsigned int n = compress - 500;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; g->b13 = 1; layout = 2; widths[3] = 0;
         }
     }
-    if ((m44 == 1 || m44 == 3) && block == 1) {
-        uint32_t h = type >> 1;
-        if (h < 255) {
-            if (h < 180) {
-                bits[0] = h / 0x24;
-                uint32_t r = h % 0x24;
-                bits[1] = r / 6;
-                bits[2] = r % 6;
-                mode = 3;
-            } else if (h < 244) {
-                bits[0] = ((h + 0xc) >> 4) & 3;
-                bits[1] = ((h - 4) >> 2) & 3;
-                bits[2] = h & 3;
-                mode = 4;
-            } else {
-                bits[0] = (h - 0xf4) / 3;
-                bits[1] = (h - 0xf4) % 3;
-                bits[2] = 0;
-                mode = 5;
-            }
-            bits[3] = 0;
-            e->b13 = 0;
+    // intensity stereo: the second channel has its own ranges
+    if ((modeExt == 1 || modeExt == 3) && block == 1) {
+        unsigned int half = compress >> 1;
+        if (half < 180) {
+            unsigned int d = 6;
+            widths[0] = half / 36; widths[1] = (half % 36) / d; widths[2] = (half % 36) % d;
+            widths[3] = 0; g->b13 = 0; layout = 3;
+        } else if (half < 244) {
+            widths[0] = ((half + 0xc) >> 4) & 3;
+            widths[1] = ((half - 4) >> 2) & 3;
+            widths[2] = half & 3; widths[3] = 0; g->b13 = 0; layout = 4;
+        } else if (half < 255) {
+            unsigned int n = half - 244;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; widths[3] = 0; g->b13 = 0; layout = 5;
         }
     }
     memset(out, 0, 0x2d);
-    const uint8_t* cover = &gCover[(groupMode + mode * 3) * 4];
-    uint32_t n = 0;
-    for (uint32_t i = 0; i < 4; i++)
-        for (uint32_t k = 0; k < cover[i]; k++) {
-            uint32_t v = bits[i];
+    const uint8_t (*groups)[3][4] = (const uint8_t (*)[3][4])gCover;
+    int pos = 0;
+    for (unsigned int sec = 0; sec < 4; sec++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
+            unsigned int v = widths[sec];
             if (v != 0)
                 v = ReadBits((int)v);
-            out[n] = (uint8_t)v;
-            n++;
+            out[pos] = (uint8_t)v;
+            pos++;
         }
+    }
 }
 
 // @ 0x01158000  BitDecoder::FUN_01158000 -- spread the 45 bytes over one 0x7c-byte coefficient block
@@ -1239,31 +1233,45 @@ int  F_0113f720(int mode);
 
 // Retail takes the decoder as its first stack argument (cdecl) and calls slot 0 of the object at +8 with that
 // object as the first stack argument (cdecl), not as `this`.
+extern "C" void SNDMEMI_alloc(void* dst, int size) throw(...);
 // @ 0x01159500
 int __cdecl cMixRamp::FUN_01159500(cMixRamp* self, int n, void* a, void* b)
 {
-    if (self->mBitsLeft == 0)
-        return (*self->mpSource->vtbl[0])(self->mpSource, 0xc8, b, a, (int)self->mFlag1a);
-    int u = FUN_01159130(self, n);
-    if (self->mAllocMode >= 0) {
-        if (F_0113f720(self->mAllocMode) < u)
+    int t1042;
+    int t34 = (int)a;
+    if (*(int*)((char*)self + 48) == 0) {
+        int t1006 = *(int*)((char*)self + 8);
+        return (int)(((int)((int (__cdecl*)(int, int, int, int, int))(((int)(*(int*)t1006))))(t1006, 200, (int)b, t34, (int)(((int)(*(unsigned char*)((char*)self + 26)))))));
+    }
+    int t1018 = ((int)((int(__cdecl*)(...))&FUN_01159130)(self, n));
+    int t1019 = *(int*)((char*)self + 32);
+    if (t1019 >= 0) {
+        if (t1018 > ((int)F_0113f720((int)t1019))) {
             return 0;
-    }
-    if (u > 0) {
-        if ((u * 4) != self->mAllocCap && self->mAllocCap <= u * 4) {
-            int need = (u & 0xffffffc0) + 0x40;
-            if (self->mAllocSize < need)
-                GrowScratch((void**)&self->mpAlloc, &self->mAllocSize, need, 4);
-            a = (char*)self->mpAlloc + 8;
         }
-        int r = (*self->mpSource->vtbl[0])(self->mpSource, u, b, a, (int)self->mFlag1a);
-        if (r < 1)
-            return r;
     }
-    int got = FUN_011592c0(self, n, a, b);
-    if (got < n)
-        SNDMEMI_alloc((char*)b + got * 4, (n - got) * 4);
-    return n;
+    if (t1018 > 0) {
+        if (((int)(((int)(t1018 * 4)))) > *(int*)((char*)self + 6192)) {
+            int t1032 = ((int)(t1018 & (-64))) + 64;
+            if (*(int*)((char*)self + 6188) < t1032) {
+                GrowScratch((void **)(((int)((int)self + 6184))), (int *)((int)self + 6188), (int)t1032, 4);
+            }
+            t34 = ((int)(*(int*)((char*)self + 6184))) + 8;
+        }
+        int t1040 = *(int*)((char*)self + 8);
+        t1042 = (int)((int (__cdecl*)(int, int, int, int, int))(((int)(*(int*)t1040))))(t1040, t1018, (int)b, t34, (int)(((int)(*(unsigned char*)((char*)self + 26)))));
+        if (t1042 <= 0) {
+            return t1042;
+        }
+    }
+    int t1046 = (int)((int(__cdecl*)(...))&FUN_011592c0)(self, n, t34, b);
+    if (t1046 < (int)n) {
+        int t1050 = (int)n - t1046;
+        int t1051 = t1050 + t1050;
+        SNDMEMI_alloc((void*)((int)b + (t1046 * 4)), t1051 + t1051);
+    }
+    t1042 = (int)n;
+    return t1042;
 }
 
 // @ 0x011595f0

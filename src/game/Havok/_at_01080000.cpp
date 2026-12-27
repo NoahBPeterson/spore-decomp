@@ -310,6 +310,11 @@ class hkArray_s0108_8960 { public:
         if (m_capacityAndFlags >= 0)
             getThreadMemory()->deallocateChunk(m_data, (m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
     }
+    // same, testing the flag bit (the form ~hkEntity uses)
+    __forceinline void freeBufferFlag(int elemSize) {
+        if (!(m_capacityAndFlags & 0x80000000u))
+            getThreadMemory()->deallocateChunk(m_data, (m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
+    }
     // hkArray::clearAndDeallocate (size must be 0)
     void clearAndDeallocate(int elemSize) {
         freeBuffer(elemSize);
@@ -700,24 +705,21 @@ struct hk1dLinearFrictionInfo {
     float       m_maxImpulse;           // +0x20
     const char* m_solver;               // +0x24
 };
-struct hk1dAngularMotorInfo {
+struct hkSolverResults_a3f0 {
+    float m_impulseApplied;             // +0x00
+    float m_internalSolverData;         // +0x04
+    hkSolverResults_a3f0() { m_impulseApplied = 0.0f; m_internalSolverData = 0.0f; }
+};
+// what a constraint motor reads: filled by the builder, which leaves m_constraintInternal to its helper
+struct hk1dMotorInfo {
     void*       m_constraintInternal;   // +0x00
     const hkConstraintQueryIn_s0108_a3f0* m_in;    // +0x04
-    const char* m_solver;               // +0x08
-    const char* m_solver2;              // +0x0c
-    int         m_unknown;              // +0x10
-    float       m_targetAngle;          // +0x14
-    char        m_scratch[24];          // +0x18
+    hkSolverResults_a3f0 m_lastResults; // +0x08
+    float       m_unknown;              // +0x10
+    float       m_targetPosition;       // +0x14
 };
-struct hk1dLinearMotorInfo {
-    hkVector4_s0108_a3f0   m_dofW;                 // +0x00
-    void*       m_constraintInternal;   // +0x10
-    const hkConstraintQueryIn_s0108_a3f0* m_in;    // +0x14
-    const char* m_solver;               // +0x18
-    const char* m_solver2;              // +0x1c
-    int         m_unknown;              // +0x20
-    float       m_targetVelocity;       // +0x24
-    char        m_scratch[36];          // +0x28
+struct hk1dMotorOutput {
+    float       m_values[6];            // +0x00
 };
 extern "C" void f010aa3c0( const hk1dAngularFrictionInfo* info, const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out );   // 0x010aa3c0
 extern "C" void f010aa1e0( const hk1dAngularBilateralInfo* info,
@@ -731,7 +733,7 @@ extern "C" void FUN_010aa5f0( const hk1dLinearFrictionInfo* info,
 extern "C" void hk1dAngularVelocityMotorBeginJacobian( const hkVector4_s0108_a3f0* axisW, const hkConstraintQueryIn_s0108_a3f0* in,
                                                       void* constraintInternal, void* infoOut );
 extern "C" void f010aa0d0( const void* infoTail,
-                                                       const hkConstraintQueryIn_s0108_a3f0* in, float targetAngle ) throw(...);
+                                                       const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out ) throw(...);
 extern "C" void hk1dLinearVelocityMotorBuildJacobian( const hkVector4_s0108_a3f0* dofW, const hkVector4_s0108_a3f0* pivotBw,
                                                      const hkConstraintQueryIn_s0108_a3f0* in, void* constraintInternal,
                                                      void* infoOut );
@@ -805,7 +807,6 @@ public:
 };
 hkConstraintChainInstanceAction::hkConstraintChainInstanceAction( hkConstraintChainInstance* instance )
 {
-    m_memSizeAndFlags = 0x1c;
     m_pad08[ 0 ] = 0;
     m_pad08[ 1 ] = 0;
     m_pad08[ 2 ] = 0;
@@ -945,6 +946,14 @@ struct hkBallSocketChainArray {
 	hkBallSocketConstraintInfo* m_data;          // +0x00
 	int32_t m_size;                              // +0x04
 	int32_t m_capacityAndFlags;                  // +0x08
+	~hkBallSocketChainArray()                    // hkArray<hkBallSocketConstraintInfo>::deallocate
+	{
+		if (!(m_capacityAndFlags & 0x80000000))
+		{
+			hkThreadMemory* threadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+			threadMemory->deallocateChunk(m_data, (uint32_t)(m_capacityAndFlags & 0x3fffffff) * 0x20u, 0x14);
+		}
+	}
 };
 class hkBallSocketChainData : public hkConstraintData_s0108_b2f0
 {
@@ -958,20 +967,18 @@ public:
 	hkBallSocketChainData();
 
 	virtual ~hkBallSocketChainData();
+	static void operator delete(void* block)
+	{
+		hkMemory::s_instance->deallocateChunk(block, ((hkBallSocketChainData*)block)->m_memSizeAndFlags, 0x29);
+	}
 	virtual void getConstraintInfo(hkConstraintInfo_s0108_b2f0& info) const;
 	virtual void getRuntimeInfo(bool allow, hkConstraintRuntimeInfo& info) const;
 	void addConstraint(const hkVector4_s0108_b2f0& pivotA, const hkVector4_s0108_b2f0& pivotB);
 	virtual void buildJacobian(const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out);
 };
+// @ 0x0108bb40  ??_GhkBallSocketChainData: the scalar deleting destructor, with this destructor inlined
 hkBallSocketChainData::~hkBallSocketChainData()
 {
-	// hkArray<hkBallSocketConstraintInfo>::deallocate()
-	if (m_chain.m_capacityAndFlags < 0)
-		return;
-	// hkThreadMemory::getInstance()
-	hkThreadMemory* pThreadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
-	((hkThreadMemory*)pThreadMemory)->deallocateChunk(m_chain.m_data,
-	                               (uint32_t)(m_chain.m_capacityAndFlags & 0x3fffffff) * 0x20u, 0x14);
 }
 class hkWorld_s0108_b2f0;
 struct hkCollidable_s0108_b2f0;
@@ -1397,6 +1404,8 @@ extern "C" char g_0149d274[];
 extern "C" int __fastcall FUN_0093b6c0(void* self);   // 0x0093b6c0 (hkClass::getObjectSize)
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void _WriteBarrier(void);
+#pragma intrinsic(_WriteBarrier)
 
 class hkStreamWriter : public hkReferencedObject_s0108_0040
 {
@@ -1540,6 +1549,24 @@ namespace hkMatrixFpu
         r = rotation;
         for (int i = 0; i < numVectors; i++)
             setRotatedDir(vectorsOut[i], r, vectorsIn[i]);
+    }
+
+    __forceinline void setRotatedInverseDir(hkVector4_s00b6_5b10& self, const Rotation& r, const hkVector4_s00b6_5b10& v)
+    {
+        const float v0 = v(0), v1 = v(1), v2 = v(2);
+        self(0) = r.m_col0(0) * v0 + r.m_col0(1) * v1 + r.m_col0(2) * v2;
+        self(1) = r.m_col1(0) * v0 + r.m_col1(1) * v1 + r.m_col1(2) * v2;
+        self(2) = r.m_col2(0) * v0 + r.m_col2(1) * v1 + r.m_col2(2) * v2;
+        self(3) = 0.0f;
+    }
+
+    // hkVector4Util::rotateInversePoints: works on a copy of the rotation, since the output may alias it
+    __forceinline void rotateInversePoints(const Rotation& rotation, const hkVector4_s00b6_5b10* vectorsIn, int numVectors, hkVector4_s00b6_5b10* vectorsOut)
+    {
+        Rotation r;
+        r = rotation;
+        for (int i = 0; i < numVectors; i++, vectorsIn++, vectorsOut++)
+            setRotatedInverseDir(*vectorsOut, r, *vectorsIn);
     }
 
     __forceinline void rotateColumns(hkTransform_s00b6_5b10& self, const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b)
@@ -1819,7 +1846,10 @@ void hkMonitorStream::quit()
     if (TlsGetValue(g_hkMonitorTlsStart) != 0)
     {
         if (TlsGetValue(g_hkMonitorTlsOwnsBuf) != 0)
-            hkMemory::s_instance->deallocate(TlsGetValue(g_hkMonitorTlsStart));
+        {
+            void* buffer = TlsGetValue(g_hkMonitorTlsStart);
+            hkMemory::s_instance->deallocate(buffer);
+        }
     }
     TlsSetValue(g_hkMonitorTlsOwnsBuf, 0);
     TlsSetValue(g_hkMonitorTlsStart, 0);
@@ -2309,36 +2339,11 @@ void hkTransform_s00b6_5b10::setMul(const hkTransform_s00b6_5b10& A, const hkTra
 // @ 0x010810f0
 void hkTransform_s00b6_5b10::setMulInverseMul(const hkTransform_s00b6_5b10& A, const hkTransform_s00b6_5b10& B)
 {
-    float a0 = A.m[0], a1 = A.m[1], a2 = A.m[2];
-    float a4 = A.m[4], a5 = A.m[5], a6 = A.m[6];
-    float a8 = A.m[8], a9 = A.m[9], a10 = A.m[10];
-    float b0, b1, b2;
+    hkMatrixFpu::rotateInversePoints(reinterpret_cast<const hkMatrixFpu::Rotation&>(A), &B.m_col0, 3, &m_col0);
 
-    b0 = B.m[0]; b1 = B.m[1]; b2 = B.m[2];
-    m[0] = (a2 * b2 + a1 * b1) + a0 * b0;
-    m[1] = (a6 * b2 + a5 * b1) + a4 * b0;
-    m[2] = (a10 * b2 + a9 * b1) + a8 * b0;
-    m[3] = 0.0f;
-
-    b0 = B.m[4]; b1 = B.m[5]; b2 = B.m[6];
-    m[4] = (a2 * b2 + a1 * b1) + a0 * b0;
-    m[5] = (a6 * b2 + a5 * b1) + a4 * b0;
-    m[6] = (a10 * b2 + a9 * b1) + a8 * b0;
-    m[7] = 0.0f;
-
-    b0 = B.m[8]; b1 = B.m[9]; b2 = B.m[10];
-    m[8] = (a2 * b2 + a1 * b1) + a0 * b0;
-    m[9] = (a6 * b2 + a5 * b1) + a4 * b0;
-    m[10] = (a10 * b2 + a9 * b1) + a8 * b0;
-    m[11] = 0.0f;
-
-    float d0 = B.m[12] - A.m[12];
-    float d1 = B.m[13] - A.m[13];
-    float d2 = B.m[14] - A.m[14];
-    m[12] = (d1 * A.m[1] + d2 * A.m[2]) + d0 * A.m[0];
-    m[13] = (d2 * A.m[6] + d1 * A.m[5]) + d0 * A.m[4];
-    m[14] = (d2 * A.m[10] + d1 * A.m[9]) + d0 * A.m[8];
-    m[15] = 0.0f;
+    hkMatrixFpu::Vector d;
+    hkFpu::setSub4<hkVector4_s00b6_5b10>(d, B.m_translation, A.m_translation);
+    hkMatrixFpu::setRotatedInverseDir(m_translation, reinterpret_cast<const hkMatrixFpu::Rotation&>(A), d);
 }
 
 // @ 0x010812b0
@@ -3704,13 +3709,14 @@ extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // string at 0x0149cc34 (end of a plain timer)
 struct hkMonitorCommand_s0108_69e0 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
+#include "clock_helpers.h"
 #define HK_RDTSC32() ((uint32_t)__rdtsc())
 #define HK_TIMER_COMMAND(name) do { \
 	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
 	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
 		hkMonitorCommand_s0108_69e0* c_ = (hkMonitorCommand_s0108_69e0*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
 		c_->m_commandAndMonitor = name; \
-		c_->m_time0 = HK_RDTSC32(); \
+		READ_CPU_TICKS32(c_->m_time0); \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN(name) HK_TIMER_COMMAND(name)
 #define HK_TIMER_END()       HK_TIMER_COMMAND(hkMonitorTimerEndTag)
@@ -3901,7 +3907,11 @@ public:
 // Base order gives the binary's offsets: +8 collidable pair, +0xc shape collection, +0x10 ray shape collection,
 // +0x14 ray/collidable (32-bit layout). Size 0x18.
 class hkCollisionFilter_s0108_69e0 : public hkReferencedObject_s0108_69e0, public hkCollidableCollidableFilter_s0108_69e0, public hkShapeCollectionFilter_s0108_69e0,
-	public hkRayShapeCollectionFilter_s0108_69e0, public hkRayCollidableFilter_s0108_69e0 { };
+	public hkRayShapeCollectionFilter_s0108_69e0, public hkRayCollidableFilter_s0108_69e0
+{
+public:
+	using hkCollidableCollidableFilter_s0108_69e0::isCollisionEnabled;
+};
 
 // ---------------------------------------------------------------------------------------------------------
 // motions
@@ -4150,6 +4160,19 @@ public:
 template <typename T, int N>
 class hkInplaceArray_s0108_69e0 : public hkArray_s0108_69e0<T> { public:
 	T m_storage[N];                // +0xc
+};
+// Array with N elements of built-in storage; frees only what it had to allocate.
+template <typename T, int N>
+class LocalArray_s0108_69e0 : public hkArray_s0108_69e0<T>
+{
+public:
+	T m_storage[N];
+	LocalArray_s0108_69e0() { this->m_data = m_storage; this->m_size = 0; this->m_capacityAndFlags = (int)(0x80000000u | N); }
+	~LocalArray_s0108_69e0()
+	{
+		if ((this->m_capacityAndFlags & 0x80000000) == 0)
+			((hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTlsIndex))->deallocateChunk(this->m_data, this->getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+	}
 };
 struct hkAgentNnTrack_s0108_69e0                                          // 0x18 bytes
 {
@@ -4413,6 +4436,7 @@ struct hkWorldCallbackUtil {
     static void firePhantomAdded(hkWorld_s00ae_f610* world, hkPhantom_s0109_e8e0* phantom);      // 0x0109ed70
     static void firePhantomRemoved(hkWorld_s00ae_f610* world, hkPhantom_s0109_e8e0* phantom);    // 0x0109ee00
     static void fireActionRemoved(hkWorld_s00ae_f610* world, struct hkAction_s0109_e8e0* action);  // 0x0109eb30
+    static void fireContactPointRemoved(hkWorld_s00ae_f610* world, struct hkContactPointRemovedEvent& ev);  // 0x0109f160
 };
 struct hkWorldCallbackUtil_s0108_69e0
 {
@@ -4445,14 +4469,16 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 		for (int i = 0; i < m_activeSimulationIslands.m_size; ++i)
 		{
 			hkSimulationIsland_s0108_69e0* island = m_activeSimulationIslands.m_data[i];
-			for (int j = 0; j < island->m_entities.m_size; ++j)
-				updateCollisionFilterOnEntity(island->m_entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
 		}
 		for (int i = 0; i < m_inactiveSimulationIslands.m_size; ++i)
 		{
 			hkSimulationIsland_s0108_69e0* island = m_inactiveSimulationIslands.m_data[i];
-			for (int j = 0; j < island->m_entities.m_size; ++j)
-				updateCollisionFilterOnEntity(island->m_entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
 		}
 		for (int i = 0; i < m_phantoms.m_size; ++i)
 			updateCollisionFilterOnPhantom(m_phantoms.m_data[i], updateShapeCollections);
@@ -4460,21 +4486,18 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 	else
 	{
 		// "disable entity-entity collisions only": remove the narrow phase agents whose pair is no longer allowed
-		m_lockCount = m_lockCount + 1;
+		++m_lockCount;
 		hkArray_s0108_69e0<hkSimulationIsland_s0108_69e0*>* islandArrays[2];
 		islandArrays[0] = &m_activeSimulationIslands;
 		islandArrays[1] = &m_inactiveSimulationIslands;
 		for (int which = 0; which < 2; ++which)
 		{
 			hkArray_s0108_69e0<hkSimulationIsland_s0108_69e0*>* islands = islandArrays[which];
-			hkInplaceArray_s0108_69e0<hkAgentNnEntry*, 32> agentsToRemove;      // inline storage of 32 pointers
-			agentsToRemove.m_data = agentsToRemove.m_storage;
-			agentsToRemove.m_size = 0;
-			agentsToRemove.m_capacityAndFlags = (int)(0x80000000u | 32);
+			LocalArray_s0108_69e0<hkAgentNnEntry*, 32> agentsToRemove;
 			for (int i = 0; i < islands->m_size; ++i)
 			{
-				hkSimulationIsland_s0108_69e0* island = islands->m_data[i];
 				agentsToRemove.m_size = 0;
+				hkSimulationIsland_s0108_69e0* island = islands->m_data[i];
 				hkAgentNnTrack_s0108_69e0& track = island->m_agentTrack;
 				for (int sector = 0; sector < track.m_sectors.m_size; )
 				{
@@ -4485,43 +4508,26 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 					for (char* p = sectorStart; p < sectorEnd; p += ((hkAgentNnEntry*)p)->m_size)
 					{
 						hkAgentNnEntry* entry = (hkAgentNnEntry*)p;
-						hkCollidableCollidableFilter_s0108_69e0* pairFilter = m_collisionFilter;
-						hkBool_s0108_69e0 enabled = pairFilter->isCollisionEnabled((const hkCollidable_s0108_69e0 &)*entry->m_collidable[0], (const hkCollidable_s0108_69e0 &)*entry->m_collidable[1]);
-						bool keep = false;
-						if (enabled)
-						{
-							int qualityA = entry->m_collidable[0]->m_broadPhaseHandle.m_objectQualityType;
-							int qualityB = entry->m_collidable[1]->m_broadPhaseHandle.m_objectQualityType;
-							keep = m_collisionDispatcher->m_collisionQualityTable[qualityA][qualityB] != 0;
-						}
+						const bool keep = m_collisionFilter->isCollisionEnabled((const hkCollidable_s0108_69e0&)*entry->m_collidable[0], (const hkCollidable_s0108_69e0&)*entry->m_collidable[1]) &&
+						                  m_collisionDispatcher->m_collisionQualityTable[entry->m_collidable[0]->m_broadPhaseHandle.m_objectQualityType][entry->m_collidable[1]->m_broadPhaseHandle.m_objectQualityType];
 						if (!keep)
 						{
-							if (agentsToRemove.m_size == agentsToRemove.getCapacity())
-								hkArrayUtil_s0107::_reserveMore(&agentsToRemove, 4);
-							agentsToRemove.m_data[agentsToRemove.m_size] = entry;
-							agentsToRemove.m_size = agentsToRemove.m_size + 1;
+							agentsToRemove.pushBack(entry);
 							island->m_splitCheckRequested = hkBool_s0108_69e0(true);
 						}
 						else if (updateShapeCollections == HK_UPDATE_COLLECTION_FILTER_PROCESS_SHAPE_COLLECTIONS)
-						{
 							_hkAgentNnMachine_UpdateShapeCollectionFilter(entry, *m_collisionInput);
-						}
 					}
 				}
 				while (agentsToRemove.m_size != 0)
 				{
 					hkAgentNnEntry* e = agentsToRemove.m_data[agentsToRemove.m_size - 1];
-					agentsToRemove.m_size = agentsToRemove.m_size - 1;
+					--agentsToRemove.m_size;
 					hkWorldAgentUtil::removeAgent(e);
 				}
 			}
-			if (agentsToRemove.m_capacityAndFlags >= 0)
-			{
-				hkThreadMemory* tm = (hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTlsIndex);
-				tm->deallocateChunk(agentsToRemove.m_data, (agentsToRemove.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) << 2, HK_MEMORY_CLASS_ARRAY);
-			}
 		}
-		m_lockCount = m_lockCount - 1;
+		--m_lockCount;
 	}
 
 	m_blockExecutingPendingOperations = hkBool_s0108_69e0(false);
@@ -5953,13 +5959,13 @@ hkEntity_s0108_8960::~hkEntity_s0108_8960()
 {
     hkEntityCallbackUtil_s0108_8960::fireEntityDeleted(this);
     if (m_deactivator != 0) m_deactivator->removeReference();
-    m_actions.freeBuffer(4);
-    m_entityListeners.freeBuffer(4);
-    m_activationListeners.freeBuffer(4);
-    m_collisionListeners.freeBuffer(4);
-    m_constraintRuntime.freeBuffer(1);
-    m_constraintsSlave.freeBuffer(4);
-    m_constraintsMaster.freeBuffer(0x1c);
+    m_actions.freeBufferFlag(4);
+    m_entityListeners.freeBufferFlag(4);
+    m_activationListeners.freeBufferFlag(4);
+    m_collisionListeners.freeBufferFlag(4);
+    m_constraintRuntime.freeBufferFlag(1);
+    m_constraintsSlave.freeBufferFlag(4);
+    m_constraintsMaster.freeBufferFlag(0x1c);
 }
 
 // @ 0x01088f70
@@ -6341,59 +6347,54 @@ void hkGenericConstraintData_s0108_a3f0::setTwistLimitW( int*& currentCommand, h
     vars.m_currentResult += 1;
 }
 
+// The arguments are references, so data->x is read back after y has been stored.
+static __forceinline void hkSet_01089fc0(hkVector4_s0108_a3f0& v, const float& x, const float& y, const float& z, const float& w)
+{
+    v.y = y;
+    v.x = x;
+    v.z = z;
+    v.w = w;
+}
+
 // @ 0x01089fc0
 void hkGenericConstraintData_s0108_a3f0::setAngularMotorW( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
     const int axis = *++currentCommand;
-    const char* solverResults = in.m_solverResults;
+    hkVector4_s0108_a3f0* data = currentData;
+    const hkSolverResults_a3f0* solverResults = (const hkSolverResults_a3f0*)in.m_solverResults;
+    currentData++;
+    const float previousAngle = data->y;
+    float turns = data->z;
+    hkConstraintMotor* motor = (hkConstraintMotor*)scheme.m_motors.m_data[ (int)data->x ];
 
-    hkVector4_s0108_a3f0* data = currentData++;
-    const int   turns       = *(const int*)&data->z;
-    const float targetAngle = data->y;
-    const int   motorIndex  = (int)data->z;
+    // Angle between the two constrained body axes, as in hkGenericConstraint_calcAngle but shifted by half a turn.
+    const hkVector4_s0108_a3f0& axisW = vars.m_angularBasisAw[ axis ];
+    const hkVector4_s0108_8960* rows = (const hkVector4_s0108_8960*)&vars;
+    const hkVector4_s0108_8960& w = rows[ s_mod3[axis + 1] + 5 ];
+    const float d1 = rows[ s_mod3[axis + 2] + 8 ].dot3( w );
+    const float d2 = rows[ s_mod3[axis + 1] + 8 ].dot3( w );
+    const float angle = hkMath::atan2fApproximation( -d1, -d2 ) + 3.1415927f;
 
-    hkConstraintMotor* motor = (hkConstraintMotor*)scheme.m_motors.m_data[ motorIndex ];
-
-    const float* aw  = (const float*)&vars.m_angularBasisAw[ s_mod3[axis + 1] ];
-    const float* bwY = (const float*)&vars.m_angularBasisBw[ s_mod3[axis + 2] ];
-    const float* bwX = (const float*)&vars.m_angularBasisBw[ s_mod3[axis + 1] ];
-
-    // Angle between the two constrained body axes, relative to the reference axis.
-    float angle = hkMath::atan2fApproximation(
-            -( bwY[0] * aw[0] + ( bwY[1] * aw[1] + bwY[2] * aw[2] ) ),
-            -( bwX[0] * aw[0] + ( bwX[1] * aw[1] + bwX[2] * aw[2] ) ) );
-    angle = angle + 3.1415927f;
-
-    int newTurns = turns;
-    if ( -3.1415927f <= angle - targetAngle )
-    {
-        if ( 3.1415927f < angle - targetAngle ) newTurns = (int)( (float)turns - 1.0f );
-    }
-    else
-    {
-        newTurns = (int)( (float)turns + 1.0f );
-    }
-
-    data->y = angle;
-    *(int*)&data->z = newTurns;
-    data->w = 0.0f;
+    // Count the full turns, so that the motor sees a continuous angle.
+    const float change = angle - previousAngle;
+    if ( change < -3.1415927f )
+        turns += 1.0f;
+    else if ( change > 3.1415927f )
+        turns -= 1.0f;
+    hkSet_01089fc0( *data, (*data)(0), angle, turns, 0.0f );
 
     if ( motor != 0 )
     {
-        hk1dAngularMotorInfo info;
-        info.m_solver  = 0;
-        info.m_solver2 = 0;
+        hk1dMotorInfo info;
+        hk1dAngularVelocityMotorBeginJacobian( &axisW, &in, out.m_constraintInternal, &info );
+        info.m_in             = &in;
+        info.m_lastResults    = solverResults[ vars.m_currentResult ];
+        info.m_targetPosition = -( turns * 6.2831855f + angle );
+        info.m_unknown        = 0.0f;
 
-        hk1dAngularVelocityMotorBeginJacobian( &vars.m_angularBasisAw[ axis ], &in, out.m_constraintInternal,
-                                               &info );
-        info.m_in      = &in;
-        info.m_solver  = solverResults + vars.m_currentResult * 8;
-        info.m_solver2 = solverResults + 4 + vars.m_currentResult * 8;
-        info.m_targetAngle = -( (float)newTurns * 6.2831855f + angle );
-        info.m_unknown = 0;
-
-        motor->update( &info, info.m_scratch );
-        f010aa0d0( &info.m_unknown, &in, angle );
+        hk1dMotorOutput output;
+        motor->update( &info, &output );
+        f010aa0d0( &output, &in, &out );
     }
     vars.m_currentResult += 1;
 }
@@ -6402,35 +6403,29 @@ void hkGenericConstraintData_s0108_a3f0::setAngularMotorW( int*& currentCommand,
 void hkGenericConstraintData_s0108_a3f0::setLinearMotorW( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
     const int dof = *++currentCommand;
-    const char* solverResults = in.m_solverResults;
-
-    const hkVector4_s0108_a3f0* data = currentData++;
-    const int motorIndex = (int)data->y;
-
+    const hkVector4_s0108_a3f0* data = currentData;
+    const hkSolverResults_a3f0* solverResults = (const hkSolverResults_a3f0*)in.m_solverResults;
+    currentData++;
+    const int motorIndex = (int)data->x;
     hkConstraintMotor* motor = (hkConstraintMotor*)scheme.m_motors.m_data[ motorIndex ];
 
-    hk1dLinearMotorInfo info;
-    info.m_dofW = vars.m_linearBasisW[ dof ];
-
-    const float fVar4 = info.m_dofW.x * ( vars.m_pivotAw.x - vars.m_pivotBw.x );
-    const float fVar6 = info.m_dofW.y * ( vars.m_pivotAw.y - vars.m_pivotBw.y );
-    const float fVar5 = info.m_dofW.z * ( vars.m_pivotAw.z - vars.m_pivotBw.z );
+    hkVector4_s0108_a3f0 dofW = vars.m_linearBasisW[ dof ];
+    hkVector4_s0108_a3f0 delta;
+    hkFpu::setSub4<hkVector4_s0108_a3f0>( delta, vars.m_pivotAw, vars.m_pivotBw );
+    const float position = hkDot3_01089d70( dofW, delta );
 
     if ( motor != 0 )
     {
-        info.m_solver  = 0;
-        info.m_solver2 = 0;
+        hk1dMotorInfo info;
+        hk1dLinearVelocityMotorBuildJacobian( &dofW, &vars.m_pivotBw, &in, out.m_constraintInternal, &info );
+        info.m_lastResults    = solverResults[ vars.m_currentResult ];
+        info.m_targetPosition = -position;
+        info.m_unknown        = 0.0f;
+        info.m_in             = &in;
 
-        hk1dLinearVelocityMotorBuildJacobian( &info.m_dofW, &vars.m_pivotBw, &in, out.m_constraintInternal,
-                                              &info.m_constraintInternal );
-        info.m_targetVelocity = -( fVar4 + ( fVar6 + fVar5 ) );
-        info.m_solver  = solverResults + vars.m_currentResult * 8;
-        info.m_solver2 = solverResults + 4 + vars.m_currentResult * 8;
-        info.m_unknown = 0;
-        info.m_in      = &in;
-
-        motor->update( &info.m_constraintInternal, info.m_scratch );
-        f010aa180( (float*)&info.m_unknown, (float*)&in, (int*)&out);
+        hk1dMotorOutput output;
+        motor->update( &info, &output );
+        f010aa180( (float*)&output, (float*)&in, (int*)&out );
     }
     vars.m_currentResult += 1;
 }
@@ -6681,8 +6676,9 @@ hkConstraintChainInstance::hkConstraintChainInstance( void* data )
     m_entities[ 1 ] = 0;
 
     void* mem = hkMemory::s_instance->allocateChunk( 0x1c, 0x26 );
-    hkConstraintChainInstanceAction* action =
-        new (mem) hkConstraintChainInstanceAction( this );
+    hkConstraintChainInstanceAction* action = (hkConstraintChainInstanceAction*)mem;
+    action->m_memSizeAndFlags = 0x1c;
+    action->hkConstraintChainInstanceAction::hkConstraintChainInstanceAction( this );
     m_action = action;
 }
 
@@ -6867,13 +6863,6 @@ hkBallSocketChainData::hkBallSocketChainData()
 	m_maxErrorDistance = 0.1f;
 }
 
-// @ 0x0108bb40  (source in match/slices/s0108bb40/s0108bb40.cpp)
-void operator delete(void* block)
-{
-		hkBallSocketChainData* pData = (hkBallSocketChainData*)block;
-		hkMemory::s_instance->deallocateChunk(block, pData->m_memSizeAndFlags, 0x29);
-	}
-
 // @ 0x0108bec0
 hkConstraintInstance_s0108_b2f0::~hkConstraintInstance_s0108_b2f0()
 {
@@ -7050,6 +7039,8 @@ void hkAabbPhantom::deallocateInternalArrays()
 extern "C" char g_149e51c[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void _WriteBarrier(void);
+#pragma intrinsic(_WriteBarrier)
 // @ 0x0108e250
 void* hkAabbPhantom::scalarDeletingDestructor(unsigned int flags)
 {
@@ -7467,7 +7458,29 @@ hkRigidMotion_s0108_78b0::hkRigidMotion_s0108_78b0(const hkVector4_s0108_78b0& p
 }
 
 // ---- migrated from slice s0108c140 -----------------------------------------------------------------------------
-class hkVector4_c140 { public: float x, y, z, w; };
+class hkVector4_c140 { public:
+    float x, y, z, w;
+    void copy(const hkVector4_c140& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+    void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+    void add4(const hkVector4_c140& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+    void setSub4(const hkVector4_c140& a, const hkVector4_c140& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setMin4(const hkVector4_c140& a, const hkVector4_c140& b)
+    {
+        x = a.x < b.x ? a.x : b.x;
+        y = a.y < b.y ? a.y : b.y;
+        z = a.z < b.z ? a.z : b.z;
+        w = a.w < b.w ? a.w : b.w;
+    }
+    __forceinline void setMax4(const hkVector4_c140& a, const hkVector4_c140& b)
+    {
+        x = a.x > b.x ? a.x : b.x;
+        y = a.y > b.y ? a.y : b.y;
+        z = a.z > b.z ? a.z : b.z;
+        w = a.w > b.w ? a.w : b.w;
+    }
+    double dot3(const hkVector4_c140& a) const { return (double)(x * a.x) + (double)(y * a.y) + (double)(z * a.z); }
+    float length3() const { return (float)sqrt(dot3(*this)); }
+};
 class hkAabb_c140 { public: hkVector4_c140 m_min, m_max; };
 class hkMatrix3_c140 { public: hkVector4_c140 m_col[3]; };
 class hkRotation_c140 : public hkMatrix3_c140 {};
@@ -7601,6 +7614,7 @@ struct hkLinearCastCollisionInput_c140 {
     float m_maxExtraPenetration;                 // +0x20
     float m_cachedPathLength;                    // +0x24
     const void* m_config;                        // +0x28
+    hkLinearCastCollisionInput_c140() : m_maxExtraPenetration(1.192092896e-07f) {}   // FLT_EPSILON
 };
 class hkCriticalSection_c140;
 class hkWorld_c140 { public:
@@ -7617,62 +7631,53 @@ struct hkSimpleVtblView_c140 { void* m_vtbl; };
 extern "C" char g_149e3b8[];
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-extern "C" void updateBroadPhase_0108e680(const hkAabb_c140& aabb);
+extern "C" void _WriteBarrier(void);
+#pragma intrinsic(_WriteBarrier)
 
 // @ 0x0108c140
 void hkSimpleShapePhantom_c140::setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
     hkCdPointCollector_c140& castCollector, hkCdPointCollector_c140* startCollector)
 {
-    m_motionState.m_transform.m_trans = position;
+    m_motionState.m_transform.m_trans.copy(position);
 
-    hkAabb_c140 aabb;
-    hkReal tolerance = (float)((hkX87Real)m_world->m_collisionInput->m_tolerance * 0.5f + input.m_startPointTolerance);
+    __declspec(align(16)) hkAabb_c140 aabb;
+    hkReal tolerance = m_world->m_collisionInput->m_tolerance * 0.5f;
+    tolerance += input.m_startPointTolerance;
     m_collidable.m_shape->getAabb(m_motionState.m_transform, tolerance, aabb);
 
-    hkVector4_c140 d;
-    d.x = input.m_to.x - position.x;
-    d.y = input.m_to.y - position.y;
-    d.z = input.m_to.z - position.z;
-    d.w = input.m_to.w - position.w;
-    float lox = (0.0f < d.x) ? 0.0f : d.x;
-    float loy = (0.0f < d.y) ? 0.0f : d.y;
-    float loz = (0.0f < d.z) ? 0.0f : d.z;
-    float low = (0.0f < d.w) ? 0.0f : d.w;
-    float hix = (0.0f > d.x) ? 0.0f : d.x;
-    float hiy = (0.0f > d.y) ? 0.0f : d.y;
-    float hiz = (0.0f > d.z) ? 0.0f : d.z;
-    float hiw = (0.0f > d.w) ? 0.0f : d.w;
-    aabb.m_min.x = lox + aabb.m_min.x;
-    aabb.m_min.y = aabb.m_min.y + loy;
-    aabb.m_min.z = aabb.m_min.z + loz;
-    aabb.m_min.w = aabb.m_min.w + low;
-    aabb.m_max.x = aabb.m_max.x + hix;
-    aabb.m_max.y = aabb.m_max.y + hiy;
-    aabb.m_max.z = aabb.m_max.z + hiz;
-    aabb.m_max.w = aabb.m_max.w + hiw;
-    updateBroadPhase_0108e680(aabb);
+    // grow the box by the cast path
+    __declspec(align(16)) hkVector4_c140 path;
+    path.setSub4(input.m_to, position);
+    __declspec(align(16)) hkVector4_c140 zero;
+    zero.setZero4();
+    __declspec(align(16)) hkVector4_c140 lo;
+    lo.setMin4(zero, path);
+    __declspec(align(16)) hkVector4_c140 hi;
+    hi.setMax4(zero, path);
+    aabb.m_min.add4(lo);
+    aabb.m_max.add4(hi);
+    updateBroadPhase(aabb);
 
-    hkLinearCastCollisionInput_c140 lci;
+    __declspec(align(16)) hkLinearCastCollisionInput_c140 lci;
     const hkProcessCollisionInput_c140* worldInput = m_world->m_collisionInput;
-    lci.m_dispatcher = worldInput->m_dispatcher;
-    lci.m_filter = worldInput->m_filter;
-    lci.m_tolerance = worldInput->m_tolerance;
-    lci.m_createPredictiveAgents = worldInput->m_createPredictiveAgents;
-    lci.m_tolerance = input.m_startPointTolerance;
-    lci.m_path = d;
-    lci.m_maxExtraPenetration = input.m_maxExtraPenetration;
-    lci.m_cachedPathLength = (float)sqrt(((hkX87Real)d.z * d.z + (hkX87Real)d.y * d.y) + (hkX87Real)d.x * d.x);
+    memcpy(&lci, worldInput, offsetof(hkLinearCastCollisionInput_c140, m_path));   // the members the two inputs share
     lci.m_config = worldInput->m_config;
+    lci.m_path.x = path.x;
+    lci.m_path.y = path.y;
+    lci.m_path.z = path.z;
+    lci.m_path.w = path.w;
+    lci.m_tolerance = input.m_startPointTolerance;
+    lci.m_maxExtraPenetration = input.m_maxExtraPenetration;
+    lci.m_cachedPathLength = path.length3();
     hkCollisionDispatcher_c140* dispatcher = m_world->m_collisionDispatcher;
 
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
     {
-        hkCollidable_c140* other = m_collisionDetails.m_data[i].m_collidable;
-        int typeOther = other->m_shape->getType();
+        hkCollisionDetail_c140& detail = m_collisionDetails.m_data[i];
+        int typeOther = detail.m_collidable->m_shape->getType();
         int typeThis = m_collidable.m_shape->getType();
         uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-        dispatcher->m_agent2Func[agentType].m_linearCastFunc(m_collidable, *other, lci, castCollector, startCollector);
+        dispatcher->m_agent2Func[agentType].m_linearCastFunc(m_collidable, *detail.m_collidable, lci, castCollector, startCollector);
     }
 }
 
@@ -7860,7 +7865,7 @@ void hkSimpleShapePhantom_c140::deallocateInternalArrays()
 {
     if (m_collisionDetails.m_size == 0)
     {
-        if (m_collisionDetails.m_capacityAndFlags >= 0)
+        if (!(m_collisionDetails.m_capacityAndFlags & 0x80000000u))
         {
             getThreadMemory()->deallocateChunk(m_collisionDetails.m_data,
                 (m_collisionDetails.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 4, 0x14);
@@ -8010,7 +8015,7 @@ struct __declspec(align(16)) hkSurfaceVelocity_c140 : public hkVector4_c140
     __forceinline void sub4(const hkVector4_c140& a) { x -= a.x; y -= a.y; z -= a.z; w -= a.w; }
 };
 
-class hkSimpleContactConstraintData_c140 : public hkConstraintData_c140 { public:
+class __declspec(novtable) hkSimpleContactConstraintData_c140 : public hkConstraintData_c140 { public:
     hkArray<unsigned char> m_contactPointIds; char m_pad18[8];
     hkArray<hkContactPoint_c140> m_contactPoints;
     const hkSurfaceVelocity_c140* m_surfaceVelocity; hkScale_c140 m_velocityScale; int m_pad34;
@@ -8027,13 +8032,13 @@ class hkMovingSurfaceConstraintData_c140 : public hkSimpleContactConstraintData_
 // @ 0x0108cb20
 hkSimpleContactConstraintData_c140::~hkSimpleContactConstraintData_c140()
 {
-    if (m_array38.m_capacityAndFlags >= 0)
+    if (!(m_array38.m_capacityAndFlags & 0x80000000u))
         getThreadMemory()->deallocateChunk(m_array38.m_data,
             (m_array38.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 0x14, 0x14);
-    if (m_contactPoints.m_capacityAndFlags >= 0)
+    if (!(m_contactPoints.m_capacityAndFlags & 0x80000000u))
         getThreadMemory()->deallocateChunk(m_contactPoints.m_data,
-            (m_contactPoints.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) << 5, 0x14);
-    if (m_contactPointIds.m_capacityAndFlags >= 0)
+            (m_contactPoints.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 32, 0x14);
+    if (!(m_contactPointIds.m_capacityAndFlags & 0x80000000u))
         getThreadMemory()->deallocateChunk(m_contactPointIds.m_data,
             m_contactPointIds.m_capacityAndFlags & HK_ARRAY_FLAG_MASK, 0x14);
 }
@@ -8592,32 +8597,104 @@ uint16_t hkSimpleConstraintContactMgr_d0b0::addContactPoint(const hkCollidable_d
     return id;
 }
 
+struct il2c_vc0_s0108d420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int);
+};
+extern "C" unsigned char g_013cc2dc[];
+extern "C" void __cdecl FUN_0109fa10(...);
+struct il2c_m1_0108d420 {
+    __forceinline void f_s0108d420(int a4, int t1004, int (&v_l24)[6], int& v_l28) {
+        int t1;
+        int t1005;
+        int t1006;
+        int t1007;
+        int t1011;
+        int t1012;
+        int t1013;
+        int t1014;
+        int t1015;
+        int t1016;
+        int t1018;
+        int t1019;
+        int t1022;
+        int t1023;
+        int t1024;
+        int t1028;
+        int t1029;
+        int t1033;
+        int t1034;
+        int t1035;
+        int t2;
+        t1005 = (int)(*(int*)((char*)this + 12));
+        t1006 = (int)(*(int*)((char*)(t1004) + 136));
+        t1007 = (int)(*(int*)((char*)(t1004) + 132));
+        t1011 = (int)((unsigned short)(a4));
+        t1012 = (int)(*(unsigned char*)((char*)(t1005) + t1011));
+        t1013 = (int)(*(int*)((char*)((int)this) + 56));
+        t1 = (int)(t1012 * (int)4);
+        t1014 = (int)(t1012 + t1);
+        t2 = (int)(t1014 * (int)4);
+        t1015 = (int)(t1013 + t2);
+        v_l28 = (int)(t1006);
+        if (t1015 != (int)0) {
+            t1016 = (int)(t1015 + (int)8);
+        } else {
+            t1016 = (int)((int)0);
+        }
+        *(unsigned short*)&v_l24[0] = (unsigned short)((unsigned short)(a4));
+        (*(int*)&v_l24[1]) = (int)(t1016);
+        (*(int*)&v_l24[2]) = (int)(t1007);
+        (*(int*)&v_l24[3]) = (int)(t1006);
+        (*(int*)&v_l24[5]) = (int)(t1004);
+        if ((unsigned short)(a4) != (unsigned short)65535) {
+            t1018 = (int)(t1004);
+            t1019 = (int)((il2c_vc0_s0108d420*)(t1018))->s8((int)((int)(a4)));
+            if (t1019 != (int)0) {
+                t1022 = (int)(t1019 + (int)8);
+                (*(int*)&v_l24[1]) = (int)(t1022);
+            } else {
+                (*(int*)&v_l24[1]) = (int)((int)0);
+            }
+        }
+        t1023 = (int)(*(int*)((char*)(t1004) + 8));
+        t1024 = (int)((int)&v_l24);
+        hkWorldCallbackUtil::fireContactPointRemoved((hkWorld_s00ae_f610*)t1023, *(hkContactPointRemovedEvent*)t1024);
+        t1028 = (int)(*(int*)((char*)(t1007) + 160));
+        if (t1028 != (int)0) {
+            t1029 = (int)((int)&v_l24);
+            hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610 *)t1007, *(hkContactPointRemovedEvent*)t1029);
+        }
+        t1033 = (int)(v_l28);
+        t1034 = (int)(*(int*)((char*)(t1033) + 160));
+        if (t1034 != (int)0) {
+            t1035 = (int)((int)&v_l24);
+            hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610 *)t1033, *(hkContactPointRemovedEvent*)t1035);
+        }
+        ((hkSimpleContactConstraintData*)((int)this))->freeContactPoint((unsigned short)a4);
+    }
+};
 // @ 0x0108d420
 void hkSimpleConstraintContactMgr_d0b0::removeContactPoint(uint16_t id)
 {
-    hkEntity_d0b0* bodyB = (hkEntity_d0b0*)m_constraint.m_entityB;
-    hkEntity_d0b0* bodyA = (hkEntity_d0b0*)m_constraint.m_entityA;
-    hkContactPointRemovedEvent_d0b0 ev;
-    hkContactPointProperties_d0b0* props = m_contactConstraintData.m_properties.m_data
-        + m_contactConstraintData.m_idToIndex.m_data[id];
-    ev.m_material = props ? &props->m_material : 0;
-    ev.m_contactPointId = id; ev.m_bodyA = bodyA; ev.m_bodyB = bodyB; ev.m_mgr = this;
-    if (ev.m_contactPointId != 0xffff) {
-        hkContactPointProperties_d0b0* p = getContactPointProperties(id);
-        ev.m_material = p ? &p->m_material : 0;
-    }
-    hkWorldCallbackUtil_fireContactPointRemoved_d0b0(m_world, ev);
-    if (bodyA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointRemovedInternal_d0b0(bodyA, ev);
-    if (bodyB->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointRemovedInternal_d0b0(bodyB, ev);
-    m_contactConstraintData.freeContactPoint(id);
-    if (m_contactConstraintData.m_properties.m_size == 0)
-    {
-        hkCriticalSection_d0b0* cs = m_world->m_criticalSection;
-        if (!cs) hkWorld_removeConstraintCritical_d0b0(m_world, &m_constraint, 1);
-        else {
-            cs->enter(); hkWorld_removeConstraintCritical_d0b0(m_world, &m_constraint, 1);
-            m_world->m_criticalSection->leave();
+    int v_l24[6];
+    int v_l28;
+    ((il2c_m1_0108d420*)((int)((int)this + 16)))->f_s0108d420((*(int*)&id), (int)this, v_l24, v_l28);
+    if (*(int*)((char*)this + 76) == 0) {
+        int t1044 = *(int*)((char*)this + 8);
+        int t1045 = *(int*)((char*)t1044 + 172);
+        if (t1045 == 0) {
+            FUN_0109fa10(t1044, (unsigned int)((int)this + 116), 1);
+            return;
         }
+        ((CritSec*)t1045)->enter();
+        FUN_0109fa10((unsigned int)*(int*)((char*)this + 8), (unsigned int)((int)this + 116), 1);
+        int t1063 = *(int*)((char*)*(int*)((char*)this + 8) + 172);
+        int t1064 = (-1);
+        *(int*)((char*)t1063 + 24) = t1064;
+        *(int*)((char*)t1063 + 28) = t1064;
+        ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2dc))((unsigned int)(t1063));
     }
 }
 
@@ -8835,14 +8912,23 @@ class HkRef : public hkReferencedObject_d0b0 { public:
     void firePhantomShapeSet();
     void fireCollidableRemoved(const void* collidable, hkBool_d0b0);
     void calcContentStatistics(hkStatisticsCollector_d0b0* c) const; };
-class hkShapePhantom_d0b0 : public HkRef { public:
+static __forceinline void initArray_d0b0(hkArray_d0b0<void*>& a) { a.m_data = 0; a.m_size = 0; a.m_capacityAndFlags = (int32_t)0x80000000; }
+static __forceinline void setOwner_d0b0(void* collidable, void* owner) { ((int32_t*)collidable)[4] = (int32_t)owner - (int32_t)collidable; }
+class hkPhantomBase_d0b0 : public HkRef { public:       // hkPhantom: the listener arrays and the collidable's owner offset
+    __forceinline hkPhantomBase_d0b0(hkShape_d0b0* shape, int kind) : HkRef(shape, kind)
+    {
+        initArray_d0b0(m_overlapListeners);
+        initArray_d0b0(m_phantomListeners);
+        setOwner_d0b0(&m_shape, this);   // m_collidable.setOwner(this): +0x10 of the collidable is m_ownerOffset
+    }
+    hkPhantomBase_d0b0(int finishLoaded) : HkRef(finishLoaded) {} };
+class hkShapePhantom_d0b0 : public hkPhantomBase_d0b0 { public:
     hkTransform_d0b0 m_transform;
-    hkShapePhantom_d0b0(hkShape_d0b0* shape, const hkTransform_d0b0& t);
     void setTransform(const hkTransform_d0b0& t);
     void setPosition(const hkVector4_d0b0& p, float extraTolerance);
     virtual void calcAabb(hkAabb_d0b0& out);
     virtual int setShape(hkShape_d0b0* shape); };
-class hkAabbPhantom_d0b0 : public HkRef { public:
+class hkAabbPhantom_d0b0 : public hkPhantomBase_d0b0 { public:
     hkAabb_d0b0 m_aabb;
     hkArray_d0b0<void*> m_overlappingCollidables;
     hkAabbPhantom_d0b0(const hkAabb_d0b0& aabb, uint32_t collisionFilterInfo);
@@ -8854,28 +8940,46 @@ class hkAabbPhantom_d0b0 : public HkRef { public:
     virtual void addOverlappingCollidable(void* c);
     virtual void calcStatistics(hkStatisticsCollector_d0b0* c) const; };
 
+struct il2c_vc0_s0108db50 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, float, int);
+};
+struct C_01088410_s0108db50 { void FUN_01088410(unsigned int); };
 // @ 0x0108db50
 void hkShapePhantom_d0b0::setTransform(const hkTransform_d0b0& t)
 {
-    ((hkMotionState_d0b0*)&m_transform)->setTransform(t);
-    if (m_world) {
-        hkAabb_d0b0 aabb;
-        float halfTol = ((hkCollisionInput_d0b0*)m_world->m_collisionInput)->m_tolerance * 0.5f;
-        m_shape->getAabb(t, halfTol, aabb);
-        updateBroadPhase(aabb);
+    __declspec(align(16)) int il2c_al = 0;
+    int t1007 = (int)this;
+    ((C_01088410_s0108db50*)(((int)(t1007 + 112))))->FUN_01088410((unsigned int)((int)((int)&t)));
+    int t1012 = *(int*)((char*)t1007 + 8);
+    if (t1012 != 0) {
+        int v_l36[8];
+        int t1016 = (int)&v_l36;
+        ((il2c_vc0_s0108db50*)(((int)(*(int*)((char*)t1007 + 28)))))->s3((int)((int)((int)&t)), (float)((*(float*)((char*)(((int)(*(int*)((char*)t1012 + 120)))) + 8) * (float)(0.5f))), t1016);
+        ((HkRef*)t1007)->updateBroadPhase(*(const hkAabb_d0b0*)t1016);
     }
 }
 
+struct il2c_vc0_s0108dbb0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, float, int);
+};
 // @ 0x0108dbb0
 void hkShapePhantom_d0b0::setPosition(const hkVector4_d0b0& p, float extraTolerance)
 {
-    m_transform.m_trans = p;
-    if (m_world) {
-        hkAabb_d0b0 aabb;
-        float tol = (float)((double)((hkCollisionInput_d0b0*)m_world->m_collisionInput)->m_tolerance * 0.5
-                    + (double)extraTolerance);
-        m_shape->getAabb(m_transform, tol, aabb);
-        updateBroadPhase(aabb);
+    __declspec(align(16)) int il2c_al = 0;
+    int t1005 = (int)this;
+    *(int*)((char*)t1005 + 160) = (int)(((int)(*(int*)((char*)((int)((int)&p))))));
+    *(int*)((char*)t1005 + 164) = (int)(((int)(*(int*)((char*)((int)((int)&p)) + 4))));
+    *(int*)((char*)t1005 + 168) = (int)(((int)(*(int*)((char*)((int)((int)&p)) + 8))));
+    *(int*)((char*)t1005 + 172) = (int)(((int)(*(int*)((char*)((int)((int)&p)) + 12))));
+    char* op1 = (char*)t1005 + 8;
+    int t1010 = *(int*)op1;
+    if (t1010 != 0) {
+        int v_l36[8];
+        int t1015 = (int)&v_l36;
+        ((il2c_vc0_s0108dbb0*)(((int)(*(int*)((char*)t1005 + 28)))))->s3((int)(((int)(t1005 + 112))), (float)(((*(float*)((char*)(((int)(*(int*)((char*)t1010 + 120)))) + 8) * (float)(0.5f)) + (float)extraTolerance)), t1015);
+        ((HkRef*)t1005)->updateBroadPhase(*(const hkAabb_d0b0*)t1015);
     }
 }
 
@@ -8921,14 +9025,33 @@ int hkShapePhantom_d0b0::setShape(hkShape_d0b0* shape)
 }
 
 // @ 0x0108dd40
-hkShapePhantom_d0b0::hkShapePhantom_d0b0(hkShape_d0b0* shape, const hkTransform_d0b0& t)
-    : HkRef(shape, 2)
+// hkShapePhantom::hkShapePhantom(shape, transform), written as the __fastcall it compiles to: as a C++ constructor
+// cl pushes &t before it stores the vtable, unlike retail.
+extern "C" char g_149e37c[];
+extern "C" HkRef* __fastcall hkShapePhantom_construct_0108dd40(HkRef* self, int edx_unused, hkShape_d0b0* shape, const hkTransform_d0b0* t)
 {
-    m_overlapListeners.m_data = 0; m_overlapListeners.m_size = 0; m_overlapListeners.m_capacityAndFlags = (int32_t)0x80000000;
-    m_phantomListeners.m_data = 0; m_phantomListeners.m_size = 0; m_phantomListeners.m_capacityAndFlags = (int32_t)0x80000000;
-    m_ownerOffset = -28;
-    m_motionState = (hkMotionState_d0b0*)&m_transform;
-    ((hkMotionState_d0b0*)&m_transform)->setTransform(t);
+    self->HkRef::HkRef(shape, 2);
+    int selfAddress = (int)self;
+    int& base = selfAddress;
+    int zero = 0;
+    *(int*)((char*)base + 0x58) = zero;
+    *(int*)((char*)base + 0x5c) = zero;
+    int dontDeallocate = (int)0x80000000;
+    *(int*)((char*)base + 0x60) = dontDeallocate;
+    *(int*)((char*)base + 0x6c) = dontDeallocate;
+    *(int*)((char*)base + 0x64) = zero;
+    *(int*)((char*)base + 0x68) = zero;
+    int collidable = base + 0x1c;
+    int owner = base;
+    int ownerOffset = owner - collidable;
+    *(int*)((char*)collidable + 16) = ownerOffset;
+    int motionState = base + 0x70;
+    *(int*)(char*)base = (int)g_149e37c;
+    *(int*)((char*)base + 0x24) = motionState;
+    union { int (__fastcall* function)(char*, int, int); void (HkRef::*method)(const hkTransform_d0b0*); } call;
+    call.function = FUN_01088410;
+    (((HkRef*)motionState)->*call.method)(t);
+    return self;
 }
 
 // @ 0x0108dd90
@@ -9008,6 +9131,8 @@ void hkAabbPhantom_d0b0::calcStatistics(hkStatisticsCollector_d0b0* c) const
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void _WriteBarrier(void);
+#pragma intrinsic(_WriteBarrier)
 struct hkFinishLoadedObjectFlag_d0b0 { int m_finishing; };
 struct hkWorldObjectFinishLoadedView_d0b0 { void FinishLoaded(hkFinishLoadedObjectFlag_d0b0 flag); };
 extern "C" char g_149e51c[];
@@ -9036,17 +9161,19 @@ void hkAabbPhantom_constructFinishLoaded(hkAabbPhantom_d0b0* self)
 
 // @ 0x0108dfe0
 hkAabbPhantom_d0b0::hkAabbPhantom_d0b0(const hkAabb_d0b0& aabb, uint32_t collisionFilterInfo)
-    : HkRef((hkShape_d0b0*)0, 2)
+    : hkPhantomBase_d0b0((hkShape_d0b0*)0, 2)
 {
-    m_overlapListeners.m_data = 0; m_overlapListeners.m_size = 0; m_overlapListeners.m_capacityAndFlags = (int32_t)0x80000000;
-    m_phantomListeners.m_data = 0; m_phantomListeners.m_size = 0; m_phantomListeners.m_capacityAndFlags = (int32_t)0x80000000;
-    m_ownerOffset = -28;
-    m_overlappingCollidables.m_data = 0; m_overlappingCollidables.m_size = 0;
-    m_overlappingCollidables.m_capacityAndFlags = (int32_t)0x80000000;
-    m_aabb.m_min.m_x = aabb.m_min.m_x; m_aabb.m_min.m_y = aabb.m_min.m_y;
-    m_aabb.m_min.m_z = aabb.m_min.m_z; m_aabb.m_min.m_w = aabb.m_min.m_w;
-    m_aabb.m_max.m_x = aabb.m_max.m_x; m_aabb.m_max.m_y = aabb.m_max.m_y;
-    m_aabb.m_max.m_z = aabb.m_max.m_z; m_aabb.m_max.m_w = aabb.m_max.m_w;
+    initArray_d0b0(m_overlappingCollidables);
+    const uint32_t* source = (const uint32_t*)&aabb;
+    uint32_t* dest = (uint32_t*)&m_aabb;
+    dest[0] = source[0];
+    dest[1] = source[1];
+    dest[2] = source[2];
+    dest[3] = source[3];
+    dest[4] = source[4];
+    dest[5] = source[5];
+    dest[6] = source[6];
+    dest[7] = source[7];
     ((uint32_t*)this)[0x0e] = collisionFilterInfo;
 }
 
@@ -9152,6 +9279,9 @@ class hkTypedBroadPhaseDispatcher_d0b0 { public:
     void addPairs(hkBroadPhaseHandlePair_d0b0* pairs, int numPairs, const hkCollidableCollidableFilter_d0b0* filter) const;   // 0x010cc410
     void removePairs(hkBroadPhaseHandlePair_d0b0* pairs, int numPairs) const;                                          // 0x010cc480
     static void removeDuplicates(hkPairArray_d0b0& newPairs, hkPairArray_d0b0& lostPairs); };                          // 0x010cc560
+
+// Retail has one body behind both signatures: this one forwards to the definition of that body.
+__declspec(noinline) void hkPhantom_c140::updateBroadPhase(const hkAabb_c140& aabb) { ((HkRef*)this)->updateBroadPhase((const hkAabb_d0b0&)aabb); }
 
 // @ 0x0108e680
 void HkRef::updateBroadPhase(const hkAabb_d0b0& aabb)

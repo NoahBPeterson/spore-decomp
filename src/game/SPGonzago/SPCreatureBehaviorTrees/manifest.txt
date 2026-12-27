@@ -2,10 +2,13 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AnyActive@SocialValues@@QAE_NXZ  00d9b010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SetDrainDelay@SocialValues@@QAEX_N@Z  00d9b040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillRight@SocialValues@@QAEXMH@Z  00d9b090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b3a0@@YA_NPAUCreature@@@Z  00d9b3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b660@@YA_NPAUCreature@@@Z  00d9b660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b7f0@@YAPADPAD00@Z  00d9b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9ba30@@YA_NPAUBehaviorMgr@@I@Z  00d9ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?CalculateGroupContribution@SOCIAL_RESPOND_memory_block@@QAEHPAVcSPCreatureBase@@@Z  00d9c020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Fd9ef40@@YAXPAH0UVector3@@@Z  00d9ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ??1cSocialBand_s00da_5900@@QAE@XZ  00d9f010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  _Fd9f660  00d9f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  _Fd9f6f0  00d9f6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?InsertValues@ElementVector@port_00d9fb20@@QAEXPAUElement@2@IABU32@@Z  00d9fb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -61,4 +64,11 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da01a0@X@@QAEXXZ  00da01a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_PROPOSE_Deactivate@@YAXPAUProposer_s00d9f840@@NIIPAUSocialProposeState@@PAXM@Z  00d9f840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?RewardPlayer@SocialProposeBlock@@QAEHPAUCreature@@I@Z  00d9bc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Assign@cSocialBand_s00da_49f0@@QAEPAU1@PBU1@@Z  00da5030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?CopyInit@cSocialBand_s00da_49f0@@QAEPAU1@PBU1@@Z  00da52e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9c100@SOCIAL_RESPOND_memory_block@@QAEMPAVcSPCreatureBase@@PAUcAbility@@@Z  00d9c100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FindPrimaryAgentForSocialBandGroup@@YAHPAUcSPCreatureBase_s00d9_ec20@@PAX@Z  00d9f130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Deactivate@SocialRespond@@QAEPAU1@XZ  00d9f7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da1c10@@YA_NPAUCreature_s00da_1330@@HHHHPAUReactResult@@@Z  00da1c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9fe20@@YAPAUGlyphLayoutInfo@Text@EA@@PAU123@0U123@P6A_NABU123@2@Z@Z  00d9fe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?MoveToTarget@SOCIAL_RESPOND_memory_block@@SAIPAVcSPCreatureBase@@IPAH1@Z  00d9bee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -32,10 +32,19 @@ struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
+struct FloatBox_008eeb30 {  // defined in UTFSpore_Win32/RenderingContext.cpp
+    float l, t, r, b;
+    FloatBox_008eeb30(const FloatBox_008eeb30& x);
+};
 namespace EA { namespace XHTML { namespace Layout {
-struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+class RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+public:
+    uint32_t mWords[0x578 / 4];
+    RenderingContext_s008e_dc30(const RenderingContext_s008e_dc30& src);  // 0x008ee8c0
+    ~RenderingContext_s008e_dc30() { ((EA::Text::Typesetter*)&mWords[1])->EA::Text::Typesetter::~Typesetter(); }
     void SubStyleGet(EA::XHTML::Layout::Vec2*);  // 0x008ee770
     void ScrollViewport(float, float, float, float);  // 0x008ee7b0
+    void ScrollRect(FloatBox_008eeb30);  // 0x008eeb30
     void SubStyleSetValue(EA::XHTML::Layout::Vec2 const*);  // 0x008ee740
 }; } } }
 struct TextStyle_s008f_c670 {  // defined in UTFSpore_Win32/Form.cpp
@@ -391,8 +400,7 @@ public:
     void AddLineBreak(Block* pItem, const EA::RectT<float>& rect, void* pStyle);            // 0x008efa90
 
     // The retail rendering view of this object (the dev build split it into two names).
-    bool TestRect(float x0, float y0, float x1, float y1);                           // 0x008eeac0
-    void ScrollRect(RectSlice_s008e8310<float> rect);                                // 0x008eeb30
+    bool TestRect(RectSlice_s008e8310<float> rect);                                  // 0x008eeac0
     void SetScrollColor(unsigned int color);                                         // 0x008ee7a0
     __forceinline void BeginContent() { reinterpret_cast<RenderingContext*>(this)->BeginContent(); }
     __forceinline void PlaceFloat(Item* pItem)
@@ -975,33 +983,60 @@ void PickResult::Set(DOM::Element* pNode, uint32_t arg2, void* arg3, EA::Point2D
 }
 }}}  // namespace EA::XHTML::Layout
 
+struct il2c_vc0_s008e6a20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_bi_ffff_s008e6a20 { float m0; float m1; float m2; float m3; __forceinline il2c_bi_ffff_s008e6a20(const float& p0, const float& p1, const float& p2, const float& p3) { m0 = p0; m1 = p1; m2 = p2; m3 = p3; } il2c_bi_ffff_s008e6a20(const il2c_bi_ffff_s008e6a20&); };
+struct il2c_vc2_s008e6a20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct C_008eab50_s008e6a20 { void FUN_008eab50(unsigned int); };
+struct C_008ee7a0_s008e6a20 { int FUN_008ee7a0(unsigned int); };
+union SetRect_s008e6a20 {
+    void (EA::XHTML::Layout::RenderingContext::*real)(EA::XHTML::Layout::FloatRectArg);
+    void (EA::XHTML::Layout::RenderingContext::*raw)(il2c_bi_ffff_s008e6a20);
+};
 // @ 0x008e6a20
 namespace EA { namespace XHTML { namespace Layout {
 void Block::DrawContent(RenderingContext& ctx)
 {
-    if (mpElement != 0) {
-        if (mpElement->IsReplaced()) {
-            void* pControl = Fn8e42d0(mpElement);
-            ctx.SetContextRectRelative(mContentRect);
-            ctx.SetColor(-1);
-            if (pControl == 0)
+    int a4 = (int)&ctx;
+    int t1023;
+    int v_l8[2];
+    int t1003 = (int)this;
+    if ((int)mpElement != 0) {
+        if ((unsigned char)((int)((il2c_vc0_s008e6a20*)(*(volatile int*)&mpElement))->s5()) != (unsigned char)0) {
+            int t1016 = ((int)Fn8e42d0((void*)((*(int*)&mpElement))));
+            int t1018 = (int)a4;
+            { SetRect_s008e6a20 u; u.real = &EA::XHTML::Layout::RenderingContext::SetContextRectRelative; (((EA::XHTML::Layout::RenderingContext*)t1018)->*u.raw)(il2c_bi_ffff_s008e6a20(*(float*)((char*)t1003 + 148), *(float*)((char*)t1003 + 152), *(float*)((char*)t1003 + 156), *(float*)((char*)t1003 + 160))); }
+            t1023 = (int)((C_008ee7a0_s008e6a20*)a4)->FUN_008ee7a0((unsigned int)((-1)));
+            if (t1016 == 0) {
                 return;
-            ctx.DrawImage2(0.0f, 0.0f, mContentRect.mRight - mContentRect.mLeft,
-                          mContentRect.mBottom - mContentRect.mTop, pControl);
+            }
+            float t1026 = *(float*)((char*)t1003 + 160);
+            float t1028 = *(float*)((char*)t1003 + 156);
+            int t1030 = (int)a4;
+            ((EA::XHTML::Layout::RenderingContext*)t1030)->DrawImage2((float)0, (float)0, ((float)(t1028 - *(float*)((char*)t1003 + 148))), ((float)(t1026 - *(float*)((char*)t1003 + 152))), (void *)t1016);
             return;
         }
-        if (mpElement->IsHidden())
-            return;
+        if ((int)mpElement != 0) {
+            t1023 = (int)((il2c_vc2_s008e6a20*)(*(volatile int*)&mpElement))->s6();
+            if ((unsigned char)t1023 != (unsigned char)0) {
+                return;
+            }
+        }
     }
-
-    Style::ParagraphStyle saved;
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleGet((EA::XHTML::Layout::Vec2*)&saved);
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(mParaStyle));
-    ctx.SetContextRectRelative(mContentRect);
-    ctx.mYPos = 0.0f;
-    ContainerItem::Render(ctx);
-    ctx.Reset();
-    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(saved));
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleGet((EA::XHTML::Layout::Vec2 *)((unsigned int)&v_l8));
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleSetValue((const EA::XHTML::Layout::Vec2*)(t1003 + 72));
+    int t1054 = (int)a4;
+    { SetRect_s008e6a20 u; u.real = &EA::XHTML::Layout::RenderingContext::SetContextRectRelative; (((EA::XHTML::Layout::RenderingContext*)t1054)->*u.raw)(il2c_bi_ffff_s008e6a20(*(float*)((char*)t1003 + 148), *(float*)((char*)t1003 + 152), *(float*)((char*)t1003 + 156), *(float*)((char*)t1003 + 160))); }
+    *(float*)((char*)a4 + 1372) = (float)0;
+    ((C_008eab50_s008e6a20*)t1003)->FUN_008eab50(a4);
+    ((EA::XHTML::Layout::RenderingContext*)a4)->Reset();
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)a4)->SubStyleSetValue((const EA::XHTML::Layout::Vec2*)&v_l8);
 }
 }}}  // namespace EA::XHTML::Layout
 
@@ -1026,11 +1061,13 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
 }
 }}}  // namespace EA::XHTML::Layout
 
+// Retail has one body behind this copy and EA::RectT<float>::operator=.
+__declspec(noinline) FloatBox_008eeb30::FloatBox_008eeb30(const FloatBox_008eeb30& x) : l(x.l), t(x.t), r(x.r), b(x.b) {}
+
 // @ 0x008e8080
 namespace EA { namespace XHTML { namespace Layout {
 // The rendering view calls Scroll through vtable slot +0x38; the layout Item view
 // declares it as a plain method, so use a vtable-shaped view for that one call.
-// RectSlice's user copy ctor builds the by-value argument the way retail does.
 struct ScrollView_s008e8080 {
     virtual void v00() = 0;
     virtual void v04() = 0;
@@ -1046,11 +1083,10 @@ struct ScrollView_s008e8080 {
     virtual void v2c() = 0;
     virtual void v30() = 0;
     virtual void v34() = 0;
-    virtual void Scroll(RectSlice_s008e8310<float> rect) = 0;
+    virtual void Scroll(float x0, float y0, float x1, float y1) = 0;
 };
 void Block::Render(EA::XHTML::Layout::StackingContext& rc)
 {
-    Item* pContextRoot = reinterpret_cast<Item*>(rc.mOwner);
     RenderingContext& dc = reinterpret_cast<RenderingContext&>(rc);
 
     do {
@@ -1061,13 +1097,13 @@ void Block::Render(EA::XHTML::Layout::StackingContext& rc)
                     break;
             }
             reinterpret_cast<Item*>(rc.mOwner)->v04(mBgColor);
-            reinterpret_cast<ScrollView_s008e8080*>(pContextRoot)->Scroll(rc.mBoundsRect);
+            reinterpret_cast<ScrollView_s008e8080*>(rc.mOwner)->Scroll(rc.mBoundsRect.mLeft, rc.mBoundsRect.mTop, rc.mBoundsRect.mRight, rc.mBoundsRect.mBottom);
             break;
         }
 
-        if (!rc.TestRect(mPickRect.mLeft, mPickRect.mTop, mPickRect.mRight, mPickRect.mBottom))
+        if (!rc.TestRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mPickRect)))
             return;
-        if (!rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
+        if (!rc.TestRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect)))
             break;
         if (mpElement == 0)
             break;
@@ -1078,46 +1114,44 @@ void Block::Render(EA::XHTML::Layout::StackingContext& rc)
                                reinterpret_cast<const EA::RectT<float>&>(rc.mBoundsRect), mBorderRect);
         else if ((mBgColor & 0xff000000u) != 0) {
             rc.SetScrollColor(mBgColor);
-            rc.ScrollRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect));
+            reinterpret_cast<RenderingContext_s008e_dc30&>(rc).ScrollRect(reinterpret_cast<FloatBox_008eeb30&>(mBorderRect));
         }
     } while (0);
 
     if (mpBorder != 0 &&
-        rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
+        rc.TestRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect)))
         mpBorder->Draw(dc, &mBorderRect, 0);
 
     switch (mPlacement) {
-    case 1: {
-        EA::XHTML::Layout::StackingContext tmp(rc);
-        RenderContent(&tmp);
-        PickBox box;
-        GetPickBox(reinterpret_cast<EA::XHTML::Layout::PickBox*>(&box));
-        rc.SetSubStyle(this, &box);
-        break;
-    }
-    case 2:
-    case 3: {
-        RectSlice_s008e8310<float> saved(rc.mContextRect);
-        rc.FlushAllLines();
-        RenderContent(&rc);
-        dc.SetContextRect(saved);
-        return;
-    }
     case 4: {
         rc.BeginContent();
-        EA::XHTML::Layout::StackingContext tmp(rc);
-        RenderContent(&tmp);
+        RenderingContext_s008e_dc30 tmp(reinterpret_cast<const RenderingContext_s008e_dc30&>(dc));
+        RenderContent(reinterpret_cast<RenderingContext*>(&tmp));
         rc.PlaceFloat(this);
         break;
     }
     case 5: {
         rc.BeginContent();
-        EA::XHTML::Layout::StackingContext tmp(rc);
-        RenderContent(&tmp);
+        RenderingContext_s008e_dc30 tmp(reinterpret_cast<const RenderingContext_s008e_dc30&>(dc));
+        RenderContent(reinterpret_cast<RenderingContext*>(&tmp));
         break;
     }
-    default:
-        return;
+    case 2:
+    case 3: {
+        RectSlice_s008e8310<float> saved(rc.mContextRect);
+        dc.Reset();
+        RenderContent(&rc);
+        dc.SetContextRect(saved);
+        break;
+    }
+    case 1: {
+        RenderingContext_s008e_dc30 tmp(reinterpret_cast<const RenderingContext_s008e_dc30&>(dc));
+        RenderContent(reinterpret_cast<RenderingContext*>(&tmp));
+        PickBox box;
+        GetPickBox(&box);
+        rc.SetSubStyle(this, &box);
+        break;
+    }
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -1179,7 +1213,7 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 {
     Style::StyleState style(&parentStyle);
     Style::ParagraphStyle ps;
-    EA::RectT<float> pick;
+    PickBox pick;
     EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
 
     if (style.mDisplay == 0)
@@ -1242,13 +1276,14 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
         case 1:
             mVerticalOffset = f * -0.5f;
             break;
-        case 3:
-            f -= mBorderRect.mBottom - mBorderRect.mTop;
-        case 2:
-            mVerticalOffset = f * 0.5f;
-            break;
         case 8:
             mVerticalOffset = style.mVerticalAlignLength.ToPixels(mBorderRect.mBottom - mBorderRect.mTop, style.mFontMetrics);
+            break;
+        case 3:
+            f -= mBorderRect.mBottom - mBorderRect.mTop;
+            // fall through
+        case 2:
+            mVerticalOffset = f * 0.5f;
             break;
         default:
             break;
@@ -1256,14 +1291,12 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 
         Layout(context, style);
 
-        void* textStyle = mpPage->GetTextStyle((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState &)style)));
-        GetPickBox(reinterpret_cast<EA::XHTML::Layout::PickBox*>(&pick));
-        sc.AddLineBreak(this, pick, textStyle);
-        return;
+        void* textStyle = mpPage->GetTextStyle(style);
+        GetPickBox(&pick);
+        sc.AddLineBreak(this, reinterpret_cast<EA::RectT<float>&>(pick), textStyle);
+        break;
     }
 
-    default:
-        return;
     }
 }
 }}}  // namespace EA::XHTML::Layout

@@ -15,6 +15,7 @@
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cViewer.h"
+#include "sse_helpers.h"
 namespace SP {
  }
 using SP::cPropertyList;
@@ -45,20 +46,35 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+static float kMaxCameraPitch = 1.5707964f;           // 0x0153e5bc
+static const float kMaxZoomDistance = 10000.0f;      // 0x01412884
+static const float kPositionMinChange = 0.01f;       // 0x01412888
+static const float kInterpolationSteps = 20.0f;      // 0x0141288c
+// Read through a pointer: retail loads the last three from memory each time.
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
-struct cMouseCameraController {           // size 0x124
-    void** mIfaceVtbl;                    // +0x00
-    void** mHandlerVtbl;                  // +0x04
-    void** mRefVtbl;                      // +0x08
-    void*  mUnk0c;                        // +0x0c
+// The bases (retail: SP::cICameraController = EA::COM::IUnknown32 + EA::Messaging::IHandlerRC, then EA::RefCountTemplate<int>).
+struct cMouseCamUnknown { virtual int AddRef() = 0; virtual int Release() = 0; virtual ~cMouseCamUnknown() {} };
+struct cMouseCamHandler { virtual ~cMouseCamHandler() {} };
+struct cMouseCamController : cMouseCamUnknown, cMouseCamHandler {};
+struct cMouseCamRefCount { cMouseCamRefCount() : mRefCount(0) {} virtual ~cMouseCamRefCount() {} int mRefCount; };
+struct cMouseCamConfigRef {   // counted pointer to the configuration
+    cPropertyList* mpObject;
+    cMouseCamConfigRef(cPropertyList* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~cMouseCamConfigRef() { if (mpObject) mpObject->Release(); }
+    cPropertyList* operator->() const { return mpObject; }
+    operator cPropertyList*() const { return mpObject; }
+};
+struct cMouseCameraController : cMouseCamController, cMouseCamRefCount {   // size 0x124
+    virtual int AddRef() { return ++mRefCount; }
+    virtual int Release() { return --mRefCount; }
     bool   mIsMayaStyle;                  // +0x10
     bool   mExponential;                  // +0x11
     bool   mPanSubjectPos;                // +0x12
     char   pad13;
     int    mPrevModIndex;                 // +0x14
     unsigned mPreviousModifiers[3];       // +0x18
-    cPropertyList* mConfig;               // +0x24
+    cMouseCamConfigRef mConfig;           // +0x24
     float  mZoomScale;                    // +0x28
     float  mWheelZoomScale;               // +0x2c
     float  mTranslateScale;               // +0x30
@@ -445,75 +461,54 @@ bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
 // @ 0x007d9fb0
 __declspec(noinline)
 cMouseCameraController::cMouseCameraController(cPropertyList* config)
+    : mIsMayaStyle(false),
+      mExponential(false),
+      mPanSubjectPos(false),
+      mPrevModIndex(0),
+      mConfig(config),
+      mZoomScale(1.0f),
+      mWheelZoomScale(1.0f),
+      mTranslateScale(1.0f),
+      mExponentialPanScale(1.0f),
+      mRotateScale(1.0f),
+      mAnchorX(0.0f),
+      mAnchorY(0.0f),
+      mZUp(true)
 {
-    mHandlerVtbl = (void**)0x013eb384;
-    mRefVtbl = (void**)0x013ef094;
-    mUnk0c = 0;
-    mIfaceVtbl = (void**)0x014128a8;
-    mHandlerVtbl = (void**)0x01412894;
-    mRefVtbl = (void**)0x01412890;
-    mIsMayaStyle = false;
-    mExponential = false;
-    mPanSubjectPos = false;
-    mPrevModIndex = 0;
-    mConfig = config;
-    if (config != 0)
-        ((void(__thiscall*)(void*))(*(void***)config)[0])(config);
-    mZoomScale = 1.0f;
-    mWheelZoomScale = 1.0f;
-    mTranslateScale = 1.0f;
-    mExponentialPanScale = 1.0f;
-    mRotateScale = 1.0f;
-    mAnchorX = 0.0f;
-    mAnchorY = 0.0f;
-    mZUp = true;
     mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8);
-    mCameraMinZoomDistance = 1.0f;
-    mCameraMaxZoomDistance = 10000.0f;
     mStartCameraTheta = 0.0f;
     mStartCameraPhi = 0.0f;
     mStartCameraDistance = 0.0f;
     mStartCameraOffsetX = 0.0f;
     mStartCameraOffsetY = 0.0f;
-    mCameraMaxPitch = 1.5707964f;
-    mCameraMinPitch = -1.5707964f;
+    mCameraMinZoomDistance = 1.0f;
+    mCameraMaxZoomDistance = *(const float*)&kMaxZoomDistance;
+    mCameraMinPitch = -kMaxCameraPitch;
+    mCameraMaxPitch = kMaxCameraPitch;
     mNearClip = -1.0f;
     mFarClip = -1.0f;
-    mPreviousModifiers[0] = 0;
-    mPreviousModifiers[1] = 0;
-    mPreviousModifiers[2] = 0;
-    mCameraTheta.mCurrent = 0.0f;
-    mCameraTheta.mTarget = 0.0f;
+    for (int i = 0; i < 3; ++i)
+        mPreviousModifiers[i] = 0;
+    mCameraTheta.mCurrent = mCameraTheta.mTarget = 0.0f;
     mCameraTheta.mMinChange = 0.001f;
-    mCameraTheta.mSteps = 20;
-    mCameraPhi.mCurrent = 0.0f;
-    mCameraPhi.mTarget = 0.0f;
+    mCameraTheta.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mCameraPhi.mCurrent = mCameraPhi.mTarget = 0.0f;
     mCameraPhi.mMinChange = 0.001f;
-    mCameraPhi.mSteps = 20;
-    mCameraRoll.mCurrent = 0.0f;
-    mCameraRoll.mTarget = 0.0f;
+    mCameraPhi.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mCameraRoll.mCurrent = mCameraRoll.mTarget = 0.0f;
     mCameraRoll.mMinChange = 0.001f;
-    mCameraRoll.mSteps = 20;
-    mFieldOfView.mCurrent = -1.0f;
-    mFieldOfView.mTarget = -1.0f;
+    mCameraRoll.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mFieldOfView.mCurrent = mFieldOfView.mTarget = -1.0f;
     mFieldOfView.mMinChange = 0.001f;
-    mFieldOfView.mSteps = 20;
-    mSubjectPosition.mCurrent.x = 0.0f;
-    mSubjectPosition.mCurrent.y = 0.0f;
-    mSubjectPosition.mCurrent.z = 0.0f;
-    mSubjectPosition.mTarget.x = 0.0f;
-    mSubjectPosition.mTarget.y = 0.0f;
-    mSubjectPosition.mTarget.z = 0.0f;
-    mSubjectPosition.mMinChange = 0.01f;
-    mSubjectPosition.mSteps = 20;
-    mCamOffset.mCurrent.x = 0.0f;
-    mCamOffset.mCurrent.y = 0.0f;
-    mCamOffset.mCurrent.z = 10.0f;
-    mCamOffset.mTarget.x = 0.0f;
-    mCamOffset.mTarget.y = 0.0f;
-    mCamOffset.mTarget.z = 10.0f;
-    mCamOffset.mMinChange = 0.01f;
-    mCamOffset.mSteps = 20;
+    mFieldOfView.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mSubjectPosition.mCurrent = *(const Vec3*)g_subjectOrigin;
+    mSubjectPosition.mTarget = *(const Vec3*)g_subjectOrigin;
+    mSubjectPosition.mMinChange = *(const float*)&kPositionMinChange;
+    mSubjectPosition.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
+    mCamOffset.mCurrent = cSPVector3(0.0f, 0.0f, 10.0f);
+    mCamOffset.mTarget = cSPVector3(0.0f, 0.0f, 10.0f);
+    mCamOffset.mMinChange = *(const float*)&kPositionMinChange;
+    mCamOffset.mSteps = SseRoundToInt(*(const float*)&kInterpolationSteps);
     if (mConfig != 0)
         ConfigUpdated();
 }
@@ -544,23 +539,25 @@ static inline void SetTo(cSPVector3& v, float x, float y, float z)
 
 inline void cTransform::PreTranslateBy(const cSPVector3& v)
 {
-    cSPVector3 scaled;
-    scaled.x = v.x * mScale;
-    scaled.y = v.y * mScale;
-    float z = mScale * v.z;
-    scaled.z = z;
+    const cSPVector3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
     const Vec3* row = (const Vec3*)mRotation.m;
-    cSPVector3 offset;
-    offset.x = row[2].x * scaled.z + row[1].x * scaled.y + row[0].x * scaled.x;
-    offset.y = row[2].y * scaled.z + row[1].y * scaled.y + row[0].y * scaled.x;
-    offset.z = row[2].z * scaled.z + row[1].z * scaled.y + row[0].z * scaled.x;
+    const cSPVector3 offset(row[0].x * scaled.x + row[1].x * scaled.y + row[2].x * scaled.z,
+        row[0].y * scaled.x + row[1].y * scaled.y + row[2].y * scaled.z,
+        row[0].z * scaled.x + row[1].z * scaled.y + row[2].z * scaled.z);
     AddTo(mTranslation, offset);
     mFlags |= 4;
     mModificationCount += 1;
 }
 inline void cTransform::PostTranslateBy(const cSPVector3& v)
 {
-    SetTo(mTranslation, mTranslation.x + v.x, mTranslation.y + v.y, mTranslation.z + v.z);
+    const Vec3& delta = v;
+    Vec3& position = mTranslation;
+    float x = position.x + delta.x;
+    float y = position.y + delta.y;
+    float z = position.z + delta.z;
+    position.x = x;
+    position.y = y;
+    position.z = z;
     mFlags |= 4;
     mModificationCount += 1;
 }
@@ -646,7 +643,7 @@ void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
     ((cSPTransform*)out)->PreRotateY(-mCameraTheta.mCurrent);
     out->PreRotateX(mCameraPhi.mCurrent);
     ((MatX*)out)->Rotate(mCameraRoll.mCurrent);
-    const cSPVector3& offset = cSPVector3(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
+    const cSPVector3 offset(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
     out->PreTranslateBy(offset);
     out->PostTranslateBy(mSubjectPosition.mCurrent);
 }

@@ -113,6 +113,7 @@ struct cBBoxPOD {
     cVec3 mMin, mMax;
     cBBoxPOD() {}
     cBBoxPOD(const cVec3& mn, const cVec3& mx) : mMin(mn), mMax(mx) {}
+    cBBoxPOD(float x0, float y0, float z0, float x1, float y1, float z1) : mMin(x0, y0, z0), mMax(x1, y1, z1) {}
     __declspec(noalias) void Transform(const void* m); // 0x00409dd0
 };
 
@@ -282,7 +283,7 @@ struct cIRefCount {
 struct cRefCountedInterlocked {
     virtual void* Del(unsigned flags);
     volatile long mnRefCount;
-    cRefCountedInterlocked() { _InterlockedExchange(&mnRefCount, 0); }
+    cRefCountedInterlocked() { volatile long* count = &mnRefCount; _InterlockedExchange(count, 0); }
     void Release() {
         long r = _InterlockedDecrement(&mnRefCount);
         if (r == 0) {
@@ -501,6 +502,8 @@ struct cMeshVecBase {
 struct cMeshVec : public cMeshVecBase {
     void DestroyRange(cRefPtr* first, cRefPtr* last); // 0x004243e0
     ~cMeshVec() { DestroyRange(mpBegin, mpEnd); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cRefPtr& operator[](int i) { return mpBegin[i]; }
 };
 
 struct cRefVecL : RefVector {
@@ -509,7 +512,7 @@ struct cRefVecL : RefVector {
     cRefPtr* mpCap;
     uint32_t mAlloc;
     cRefVecL() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(cRefPtr* pos, const cRefPtr& v); // 0x00424430
+    __declspec(noalias) void DoInsertValue(cRefPtr* pos, const cRefPtr& v); // 0x00424430
     void push_back(const cRefPtr& v) {
         if (mpEnd < mpCap)
             ::new (mpEnd++) cRefPtr(v);
@@ -539,7 +542,11 @@ struct cAnimGroupVector {
         if (mpEnd < mpCap) {
             SP::cModelInstance::cAnimGroupInfo* p = mpEnd;
             mpEnd = p + 1;
-            if (p) *p = v;
+            if (p) {
+                SP::cModelInstance::cAnimGroupInfo value = v;
+                _ReadWriteBarrier();
+                *p = value;
+            }
         } else {
             Grow(mpEnd, v);
         }
@@ -1032,7 +1039,7 @@ struct cEString16 {
     cEString16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~cEString16() {
         if ((int)(((unsigned)mpCapacity - (unsigned)mpBegin) & 0xfffffffe) > 2 && mpBegin)
-            operator delete[](mpBegin);
+            operator_delete__(mpBegin);
     }
 };
 
@@ -1602,11 +1609,7 @@ struct cModelSet {
     int mPad0c;
     int mBase;
     int mCount;
-    bool SampleA(float* out, int a, int b, int c, int d);    // 0x0073bf20
-    bool Sample4(int*   out, int a, int b, int c, int d);    // 0x0073c040
-    bool Sample2(int*   out, int a, int b, int c, int d);    // 0x0073c170
-    bool Sample3(int*   out, int a, int b, int c, int d);    // 0x0073c290
-    bool SampleU(uint32_t* out, int a, int b, int c, int d); // 0x0073bdf0
+    template <class T> bool Sample(T* out, int a, int b, int c, int d);
 };
 
 struct cDeformQuery {
@@ -2322,77 +2325,14 @@ void cModelAnimData::Notify(cNotifyOther* other)
 }
 }  // namespace SP
 
+// The keyed lookup of one channel element, instantiated for the five element types.
+// @ 0x0073bdf0
 // @ 0x0073bf20
-bool cModelSet::SampleA(float* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            *out = *(float*)((char*)v->mpData + v->mStride * b);
-            return true;
-        }
-    }
-    return false;
-}
-
-// @ 0x0073c040
-bool cModelSet::Sample4(int* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            memcpy(out, (char*)v->mpData + v->mStride * b, 4 * sizeof(*out));
-            return true;
-        }
-    }
-    return false;
-}
-
 // @ 0x0073c170
-bool cModelSet::Sample2(int* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            memcpy(out, (char*)v->mpData + v->mStride * b, 2 * sizeof(*out));
-            return true;
-        }
-    }
-    return false;
-}
-
 // @ 0x0073c290
-bool cModelSet::Sample3(int* out, int a, int b, int c, int d)
+// @ 0x0073c040
+template <class T>
+bool cModelSet::Sample(T* out, int a, int b, int c, int d)
 {
     if (b < 0 || b >= mCount)
         return false;
@@ -2407,7 +2347,7 @@ bool cModelSet::Sample3(int* out, int a, int b, int c, int d)
             b = rec->mHead.Remap(b);
             if (!rec->mFrames.empty())
                 b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            memcpy(out, (char*)v->mpData + v->mStride * b, 3 * sizeof(*out));
+            *out = *(T*)((char*)v->mpData + v->mStride * b);
             return true;
         }
     }
@@ -2474,105 +2414,112 @@ cRefPair* ReleasePairs(cRefPair* first, cRefPair* last, cRefPair* dst)
 // @ 0x0073c4b0
 bool SkinCollect(cModelSet* self, int b, uint32_t* outKeys, float* outVals)
 {
-    outKeys[0] = 0;
-    outKeys[1] = 0;
-    outKeys[2] = 0;
-    outKeys[3] = 0;
-    outVals[0] = 0.0f;
-    outVals[1] = 0.0f;
-    outVals[2] = 0.0f;
-    outVals[3] = 0.0f;
+    memset(outKeys, 0, 4 * sizeof(outKeys[0]));
+    memset(outVals, 0, 4 * sizeof(outVals[0]));
 
-    float scale = 1.0f;
     union {
-        uint32_t u32[2];
-        int16_t s16[4];
-        uint8_t u8[8];
-    } raw;
-    union {
-        float f[4];
-        int i[4];
-    } samples;
-    samples.f[0] = 0.0f;
-    samples.f[1] = 0.0f;
-    samples.f[2] = 0.0f;
-    samples.f[3] = 0.0f;
+        float floats[4];
+        int16_t shorts[4];
+    } wide;
+    {
+        float scale = 1.0f;
+        uint8_t color[4];
+        if (self->Sample((uint32_t*)color, 10, b, 10, -1)) {
+            scale = 0.003921569f;
+            outVals[0] = color[0];
+            outVals[1] = color[1];
+            outVals[2] = color[2];
+            outVals[3] = color[3];
+        } else if (self->Sample((float*)&wide, 1, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+        } else if (self->Sample((rw::math::fpu::Vector2Template<float, 0>*)&wide, 2, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+            outVals[1] = wide.floats[1];
+        } else if (self->Sample((rw::math::fpu::Vector3Template<float, 0>*)&wide, 3, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+            outVals[1] = wide.floats[1];
+            outVals[2] = wide.floats[2];
+        } else if (self->Sample((rw::math::fpu::Vector4Template<float, 0>*)&wide, 4, b, 10, -1)) {
+            outVals[0] = wide.floats[0];
+            outVals[1] = wide.floats[1];
+            outVals[2] = wide.floats[2];
+            outVals[3] = wide.floats[3];
+        } else {
+            outVals[0] = 1.0f;
+        }
 
-    if (self->SampleU(&raw.u32[0], 10, b, 10, -1)) {
-        scale = 0.003921569f;
-        outVals[0] = raw.u8[0];
-        outVals[1] = raw.u8[1];
-        outVals[2] = raw.u8[2];
-        outVals[3] = raw.u8[3];
-    } else if (self->SampleA(&samples.f[0], 1, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-    } else if (self->Sample2(samples.i, 2, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-        outVals[1] = samples.f[1];
-    } else if (self->Sample3(samples.i, 3, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-        outVals[1] = samples.f[1];
-        outVals[2] = samples.f[2];
-    } else if (self->Sample4(samples.i, 4, b, 10, -1)) {
-        outVals[0] = samples.f[0];
-        outVals[1] = samples.f[1];
-        outVals[2] = samples.f[2];
-        outVals[3] = samples.f[0];
-    } else {
-        outVals[0] = 1.0f;
+        for (int i = 0; i < 4; ++i)
+            outVals[i] *= scale;
+    }
+
+    {
+        int16_t k2[2];
+        uint8_t k1[4];
+        if (self->Sample((uint32_t*)k2, 8, b, 9, -1)) {
+            outKeys[0] = k2[0];
+            outKeys[1] = k2[1];
+        } else if (self->Sample((rw::math::fpu::Vector2Template<float, 0>*)&wide, 9, b, 9, -1)) {
+            outKeys[0] = wide.shorts[0];
+            outKeys[1] = wide.shorts[1];
+            outKeys[2] = wide.shorts[2];
+            outKeys[3] = wide.shorts[3];
+        } else if (self->Sample((uint32_t*)k1, 7, b, 9, -1)) {
+            outKeys[0] = k1[0];
+            outKeys[1] = k1[1];
+            outKeys[2] = k1[2];
+            outKeys[3] = k1[3];
+        } else {
+            return false;
+        }
     }
 
     for (int i = 0; i < 4; ++i)
-        outVals[i] *= scale;
-
-    if (self->SampleU(&raw.u32[0], 8, b, 9, -1)) {
-        outKeys[0] = raw.s16[0];
-        outKeys[1] = raw.s16[1];
-        outKeys[2] = 0;
-        outKeys[3] = 0;
-    } else if (self->Sample2((int*)raw.u32, 9, b, 9, -1)) {
-        outKeys[0] = raw.s16[0];
-        outKeys[1] = raw.s16[1];
-        outKeys[2] = raw.s16[2];
-        outKeys[3] = raw.s16[3];
-    } else if (self->SampleU(&raw.u32[0], 7, b, 9, -1)) {
-        outKeys[0] = raw.u8[0];
-        outKeys[1] = raw.u8[1];
-        outKeys[2] = raw.u8[2];
-        outKeys[3] = raw.u8[3];
-    } else {
-        return false;
-    }
-
-    for (int i = 0; i < 4; ++i)
-        outKeys[i] = static_cast<int>(outKeys[i]) / 3;
+        outKeys[i] = (int)outKeys[i] / 3;
     return true;
+}
+
+struct cPointResult_s0073c780 {
+    float x, y, z;
+    cPointResult_s0073c780(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+
+static __forceinline void TransformPoint_s0073c780(const SP::cModelInstanceRetail* owner, cVec3& v)
+{
+    if (owner->mTransform.mFlags & 2) {
+        const cPointResult_s0073c780 r((owner->mTransform.mRotation[3] * v.y + owner->mTransform.mRotation[6] * v.z) + owner->mTransform.mRotation[0] * v.x,
+            owner->mTransform.mRotation[1] * v.x + owner->mTransform.mRotation[4] * v.y + owner->mTransform.mRotation[7] * v.z,
+            owner->mTransform.mRotation[2] * v.x + owner->mTransform.mRotation[5] * v.y + owner->mTransform.mRotation[8] * v.z);
+        v.x = r.x;
+        v.y = r.y;
+        v.z = r.z;
+    }
+    float sx = v.x * owner->mTransform.mScale;
+    float sy = v.y * owner->mTransform.mScale;
+    float sz = v.z * owner->mTransform.mScale;
+    v.x = sx;
+    v.y = sy;
+    v.z = sz;
+    float tx = v.x + owner->mTransform.mTranslation.x;
+    float ty = v.y + owner->mTransform.mTranslation.y;
+    float tz = v.z + owner->mTransform.mTranslation.z;
+    v.x = tx;
+    v.y = ty;
+    v.z = tz;
 }
 
 // @ 0x0073c780
 bool cModelAnim::AnimCollect(float* out)
 {
     typedef bool (__thiscall* AnimVfn)(void*, float*);
-    AnimVfn fn = (AnimVfn)mVftable[3];
-    if (!fn(this, out))
-        return false;
-
-    const cTransformData& xf = mpOwner->mTransform;
-    const float* rot = xf.mRotation;
-    for (int i = 0; i < 3; ++i) {
-        float* v = &out[i * 3];
-        if (xf.mFlags & 2) {
-            float x = v[0], y = v[1], z = v[2];
-            v[0] = rot[3] * y + rot[6] * z + rot[0] * x;
-            v[1] = rot[1] * x + rot[4] * y + rot[7] * z;
-            v[2] = rot[2] * x + rot[5] * y + rot[8] * z;
-        }
-        float s = xf.mScale;
-        v[0] = v[0] * s + xf.mTranslation.x;
-        v[1] = v[1] * s + xf.mTranslation.y;
-        v[2] = v[2] * s + xf.mTranslation.z;
+    if (((AnimVfn)mVftable[3])(this, out)) {
+        const SP::cModelInstanceRetail* owner = mpOwner;
+        cVec3* points = (cVec3*)out;
+        TransformPoint_s0073c780(owner, points[0]);
+        TransformPoint_s0073c780(owner, points[1]);
+        TransformPoint_s0073c780(owner, points[2]);
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x0073cac0
@@ -4302,6 +4249,9 @@ void cVecInt3Vector::push_back(const cVecInt3& value)
     DoInsertValue(p, value);
 }
 
+static inline cVec3 MaxPerAxis_s00741210(const cVec3& a, const cVec3& b) { return cVec3(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+static inline float Length_s00741210(const cVec3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
 // @ 0x00741210
 void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
 {
@@ -4653,30 +4603,32 @@ void SP::cModelInstanceRetail::SetRegionMaterialInfo(int tag, cRefCountedInterlo
     AssignRefPtr(*((cRefPairMap*)&mResourceInfo.ids)->GetOrAdd(&tag), mat);
 }
 
+static inline bool UpdateMesh_s00743270(uint32_t* buf, cMeshSrc* source, cSkinnedMeshObj* mesh) { return ModelUpdatePass((unsigned char *)buf, (SampledModel_s73a110 *)source, (MeshBuffers_s73a110 *)mesh); }
+
 // @ 0x00743270
 bool SP::cModelInstanceRetail::GetBakedMeshes(cTransformData* xf, cRefVecL* out)
 {
-    cRefVecL meshes;
-    GetMeshes(&meshes);
-    if (meshes.mpBegin == meshes.mpEnd)
-        return false;
-    uint32_t buf[0x2ffc / 4];
-    int bones = AnimData()->GetBoneTransforms((cMDBoneTransform*)buf);
-    int n = (int)(meshes.mpEnd - meshes.mpBegin);
-    for (int i = 0; i < n; i++) {
-        cRefPtr obj(new ("Graphics", 0, 0, 0, 0) cSkinnedMeshObj);
-        if (!bones || !ModelUpdatePass((unsigned char *)buf, (SampledModel_s73a110 *)((cMeshSrc*)meshes.mpBegin[i].p), (MeshBuffers_s73a110 *)((cSkinnedMeshObj*)obj.p))) {
-            cSkinnedMeshObj* o = (cSkinnedMeshObj*)obj.p;
-            cMeshSrc* mesh = (cMeshSrc*)meshes.mpBegin[i].p;
-            o->v8 = mesh->v8;
-            o->v1c = mesh->v1c;
-            o->v30 = mesh->v30;
-            o->v44 = mesh->v44;
+    cMeshVec meshes;
+    GetMeshes((cRefVecL*)&meshes);
+    if (meshes.mpBegin != meshes.mpEnd) {
+        uint32_t buf[0x3000 / 4];
+        int bones = AnimData()->GetBoneTransforms((cMDBoneTransform*)buf);
+        for (int i = 0, n = meshes.size(); i < n; i++) {
+            cRefPtr obj(new ("Graphics", 0, 0, 0, 0) cSkinnedMeshObj);
+            if (!bones || !UpdateMesh_s00743270(buf, (cMeshSrc*)meshes[i].p, (cSkinnedMeshObj*)obj.p)) {
+                cSkinnedMeshObj* o = (cSkinnedMeshObj*)obj.p;
+                cMeshSrc* mesh = (cMeshSrc*)meshes[i].p;
+                o->v8 = mesh->v8;
+                o->v1c = mesh->v1c;
+                o->v30 = mesh->v30;
+                o->v44 = mesh->v44;
+            }
+            TransformSkinnedMesh(xf, (cSkinnedMeshObj*)obj.p);
+            out->push_back(obj);
         }
-        TransformSkinnedMesh(xf, (cSkinnedMeshObj*)obj.p);
-        out->push_back(obj);
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x007434b0
@@ -4830,100 +4782,71 @@ struct cBoneState_s73bb40 {
 cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[0x100];   // 0x0162b870
 extern "C" unsigned int* g_shaderMaskPtr;                   // 0x016f6ee0
 
-void BuildBoneMatrices_s73bb40(SP::cModelAnimData* self, void* statev)
+void SP::cModelAnimData::Process(cNotifyOther* other)
 {
-    cBoneState_s73bb40* state = (cBoneState_s73bb40*)statev;
-    int nGroups = (int)(self->mAnimGroups.mpEnd - self->mAnimGroups.mpBegin);
-    state->mCount = self->mNumExternalBones;
-    bool done = (self->mNumExternalBones == 0) ? (self->mBlendBegin == self->mBlendEnd) : (self->mExternalBoneTable == 0);
-    state->mDone = done;
-    if (self->mAnimGroups.mpBegin != self->mAnimGroups.mpEnd &&
-        self->mAnimGroups.mpBegin->mBindingIdx == -1 &&
-        self->mAnimGroups.mpBegin->mBoneCount > 0 && self->mExternalBoneTable == 0)
+    cBoneState_s73bb40* state = (cBoneState_s73bb40*)other;
+    int groupCount = (int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin);
+    state->mCount = mNumExternalBones;
+    state->mDone = (mNumExternalBones != 0) ? (mExternalBoneTable == 0) : (mBlendBegin == mBlendEnd);
+    if (mAnimGroups.mpBegin != mAnimGroups.mpEnd &&
+        mAnimGroups.mpBegin->mBindingIdx == -1 &&
+        mAnimGroups.mpBegin->mBoneCount > 0 && mExternalBoneTable == 0)
         state->mDone = true;
     if (state->mDone)
         return;
-    if (nGroups > 1) {
-        SP::cAnimGroupInfo* last = self->mAnimGroups.mpEnd - 1;
-        int n = (int)last->mBoneCount + (int)last->mBoneOffset;
-        if (state->mCount < n)
-            state->mCount = n;
+
+    if ((unsigned int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin) > 1) {
+        int boneCount = mAnimGroups.mpEnd[-1].mBoneCount + mAnimGroups.mpEnd[-1].mBoneOffset;
+        if (state->mCount < boneCount)
+            state->mCount = boneCount;
     }
     if (state->mCount >= 0x100)
-        state->mCount = self->mNumExternalBones;
-    if (self->mNumExternalBones != 0 && self->mNumExternalBones >= state->mCount)
+        state->mCount = mNumExternalBones;
+    if (mNumExternalBones != 0 && mNumExternalBones >= state->mCount)
         return;
 
     bool failed = false;
-    for (int i = 0; i < nGroups; i++) {
-        SP::cAnimGroupInfo* g = &self->mAnimGroups.mpBegin[i];
-        if (g->mBindingIdx != -1) {
-            cSkinBinding* mat = &self->mSkinBegin[(signed char)g->mBindingIdx];
-            cBoneArg_s73bb40 arg;
-            void* parg = 0;
+    for (int i = 0; i < groupCount; i++) {
+        const SP::cAnimGroupInfo& group = mAnimGroups.mpBegin[i];
+        if (group.mBindingIdx != -1) {
+            cSkinBinding* skin = &mSkinBegin[group.mBindingIdx];
             if (state->mCount != 0) {
-                arg.mMatrices = &gBoneMatrices_s73bb40[g->mBoneOffset];
-                arg.mCount = g->mBoneCount;
-                parg = &arg;
+                cBoneArg_s73bb40 bones;
+                bones.mMatrices = &gBoneMatrices_s73bb40[group.mBoneOffset];
+                bones.mCount = group.mBoneCount;
+                ReleaseBoundResource((cBoundResource*)skin, &bones);
+            } else {
+                ReleaseBoundResource((cBoundResource*)skin, 0);
             }
-            ReleaseBoundResource((cBoundResource*)mat, parg);
-            SP::cAnimBlender* b = mat->mBlender;
-            if (b != 0) {
-                if ((unsigned char)(*(unsigned int*)((char*)b + 0xc) >> 8) > 3)
-                    failed = true;
-            }
-        } else {
-            int cnt = g->mBoneCount;
-            if (cnt <= 0)
-                continue;
-            int off = g->mBoneOffset;
-            int last = cnt + off;
-            if (last <= self->mNumExternalBones)
-                continue;
-            if (off < self->mNumExternalBones)
-                off = self->mNumExternalBones;
-            int count = last - off;
-            cBoneMatrix_s73bb40 identity;
-            memset(&identity, 0, sizeof(identity));
-            identity.m[0] = 1.0f;
-            identity.m[5] = 1.0f;
-            identity.m[10] = 1.0f;
-            cBoneMatrix_s73bb40* dst = &gBoneMatrices_s73bb40[off];
-            if (count != 0) {
-                memcpy(dst, &identity, sizeof(identity));
-                memcpy(dst + 1, dst, (count - 1) * sizeof(identity));
+            SP::cAnimBlender* blender = skin->mBlender;
+            if (blender != 0 && (unsigned char)(*(unsigned int*)((char*)blender + 0xc) >> 8) > 3)
+                failed = true;
+        } else if (group.mBoneCount > 0) {
+            int first = group.mBoneOffset;
+            int last = group.mBoneCount + first;
+            if (last > mNumExternalBones) {
+                if (first < mNumExternalBones)
+                    first = mNumExternalBones;
+                int count = last - first;
+                cBoneMatrix_s73bb40 identity;
+                memset(&identity, 0, sizeof(identity));
+                identity.m[0] = identity.m[5] = identity.m[10] = 1.0f;
+                cBoneMatrix_s73bb40* dst = &gBoneMatrices_s73bb40[first];
+                if (count != 0) {
+                    // Each matrix is copied from the one before it.
+                    dst[0] = identity;
+                    __movsd((unsigned long*)(dst + 1), (unsigned long*)dst, (count * sizeof(identity) - sizeof(identity)) / 4);
+                }
             }
         }
     }
-    int v = 0;
-    if (failed && g_shaderMaskPtr != 0 && (*g_shaderMaskPtr & 1))
-        v = 8;
-    FUN_00777ae0(0x207, (void*)v, 0);
-    if (self->mNumExternalBones != 0)
-        memcpy(gBoneMatrices_s73bb40, self->mExternalBoneTable, self->mNumExternalBones * sizeof(cBoneMatrix_s73bb40));
-}
 
-// @ 0x0073bdf0 — raw dword sample: same keyed lookup as SampleA but writes the masked dword.
-bool cModelSet::SampleU(uint32_t* out, int a, int b, int c, int d)
-{
-    if (b < 0 || b >= mCount)
-        return false;
-    b += mBase;
-    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = rec->mList.size();
-    for (int i = 0; i < n; ++i) {
-        int element = rec->mList[i].mElement;
-        cKeyedElement* e = &mpDoc->mpElems[element];
-        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
-            b = rec->mHead.Remap(b);
-            if (!rec->mFrames.empty())
-                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
-            *out = *(uint32_t*)((char*)v->mpData + v->mStride * b);
-            return true;
-        }
-    }
-    return false;
+    if (failed && g_shaderMaskPtr != 0 && (*g_shaderMaskPtr & 1))
+        FUN_00777ae0(0x207, (void*)8, 0);
+    else
+        FUN_00777ae0(0x207, 0, 0);
+    if (mNumExternalBones != 0)
+        memcpy(gBoneMatrices_s73bb40, mExternalBoneTable, mNumExternalBones * sizeof(cBoneMatrix_s73bb40));
 }
 
 // SP::cModelInstance::AddAnimationsFromArena.
@@ -5365,6 +5288,7 @@ struct BindElem_s740160 {
 };
 struct LightMemPool {
     void Release(int n); // 0x009276c0
+    void Free(void* p) { Release((int)p); }
 };
 extern LightMemPool* gBindPool_s740160;               // 0x016c8b44
 inline void FreeBindElem(void* element) { gBindPool_s740160->Release((int)element); }

@@ -323,18 +323,56 @@ struct ObjVector {
     void* mpEnd;
     void* mpCapacity;
 };
-struct AutoRefAvatar {
-    void* mpObject;                                                       // +0x00
+template <class T>
+struct AutoRef {
+    T* mpObject;                                                          // +0x00
+    AutoRef& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
 };
-struct AutoRefStrategy {
-    void* mpObject;                                                       // +0x00
+struct IStrategyPart04 { virtual void n00(); char pad04[0x38 - 4]; };
+struct IStrategyPart3c { virtual void r00(); virtual void AddRef(); virtual void Release(); };
+struct cWalkAroundInputStrategy_s0107_b260 {
+    virtual void t00(); virtual void t01(); virtual void t02();
+    IStrategyPart04 m04;                                // +0x04
+    IStrategyPart3c m3c;                                          // +0x3c
+    char pad40[0x120 - 0x40];
+    cWalkAroundInputStrategy_s0107_b260();                                                // 0x0107c0b0
+    void AddRef() { m3c.AddRef(); }
+    void Release() { m3c.Release(); }
+};
+struct cAvatarPart0c0 { virtual void c00(); virtual void c01(); virtual void c02(); virtual void c03();
+    virtual void c04(); virtual void c05(); virtual void c06(); virtual void c07(); virtual void c08();
+    virtual void c09(); virtual void c10(); virtual void c11(); virtual void c12(); virtual void c13();
+    virtual void c14(); virtual void c15(void* a); };                     // slot 0x3c
+struct cAvatarPart17c { char pad000[0x270]; bool m270; };
+struct cAvatarPartB54 { char pad000[0x17c]; cAvatarPart17c* m17c; };
+struct cWalkAroundAvatar {
+    virtual void AddRef(); virtual void Release();
+    char pad004[0xc0 - 4];
+    cAvatarPart0c0 m0c0;                                        // +0x0c0
+    char pad0c4[0x2b0 - 0xc4];
+    int m2b0;                                                             // +0x2b0
+    char pad2b4[0xb54 - 0x2b4];
+    cAvatarPartB54* mB54;                                                 // +0xb54
+    void FUN_00c042e0();                                                  // 0x00c042e0
 };
 
 struct cSPSimulatorWalkAround : cGonzagoSimulator {
     unsigned char   mIsWalkingAround;                                     // +0x10
     unsigned char   pad11[3];
-    AutoRefAvatar   mWalkAroundAvatar;                                    // +0x14
-    AutoRefStrategy mWalkAroundStrategy;                                  // +0x18
+    AutoRef<cWalkAroundAvatar> mWalkAroundAvatar;                                 // +0x14
+    AutoRef<cWalkAroundInputStrategy_s0107_b260> mWalkAroundStrategy;                                 // +0x18
     int             mBeamingState;                                        // +0x1c
     cGonzagoTimer   mBeamingTimer;                                        // +0x20
     float           mRescueDelay;                                         // +0x40
@@ -351,7 +389,7 @@ struct cSPSimulatorWalkAround : cGonzagoSimulator {
 // ---- externs/types for GetOutOfUFO (0x01016070) ---------------------------
 struct IGameplayMgr20 { unsigned char pad[0x20]; int mField20; };        // 0x00b3d310 result
 struct IInputMgr { virtual void i00(); virtual void i01(); virtual void i02(); virtual void i03();
-    virtual void i04(void* a, int b, int c);      // slot 0x10
+    virtual void i04(const char* a, int b, int c);      // slot 0x10
     virtual void i05(); virtual void i06(); virtual void i07();
     virtual void i08(void* a, int b, int c); };   // slot 0x20
 struct ILocaleMap { virtual void l00(); virtual void l01(); virtual void l02(); virtual void l03();
@@ -360,12 +398,14 @@ struct IInventory { virtual void v00(); virtual void v01(); virtual void v02(); 
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v10(); virtual void* v11(); // 0x2c
     virtual void* v12(); virtual void v13(); };                            // 0x30
+struct cCamX;
+struct IViewer14 { virtual void s00(); virtual void s01(); virtual void s02(); virtual cCamX* s03(unsigned id); }; // slot 0x0c
 struct IViewer {
     void GetCameraLocationInfo(void* pos, void* a, void* b, int c);          // 0x007c3d30 (ret 16)
     virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03();
     virtual void w04(); virtual void w05(); virtual void w06(); virtual IViewer* w07(); // slot 0x1c
     virtual void w08(); virtual void w09(); virtual void w10(); virtual void w11();
-    virtual void w12(); virtual void w13(); virtual int w14(); };         // slot 0x38
+    virtual void w12(); virtual void w13(); virtual IViewer14* w14(); };         // slot 0x38
 struct IApp { virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
     virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
     virtual void p08(); virtual void p09(); virtual void p10(); virtual void p11();
@@ -389,8 +429,8 @@ IInputMgr* SP_GameInputManager();                                         // 0x0
 void*  FUN_0067de40();                                                    // 0x0067de40
 bool   FUN_006ab760(void* map, const void* locale);                       // 0x006ab760 (cdecl, two arguments)
 void*  operator_new_120(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-struct IStrategyCtor { IStrategyCtor* ctor(); };
-IStrategyCtor* FUN_0107c0b0();                                            // 0x0107c0b0
+inline void* operator new(size_t size, const char* name) { return operator_new_120(size, name, 0, 0, 0, 0); }
+inline void operator delete(void*, const char*) {}
 void*  SP_NounManager0();                                                 // 0x00b3d300
 bool   FUN_00685520(int flag);                                            // 0x00685520
 void*  FUN_01021300();                                                    // 0x01021300
@@ -416,7 +456,7 @@ struct cPlanetModelX {
 cPlanetModelX* SP_PlanetModel();                                          // 0x00b3d350 (no arguments)
 struct NounMgr {
     void* find(void* out, void* key, int a, int b, int c, int d);         // 0x00b23940 (ret 0x18)
-    void* FUN_00b1fdb0();                                                 // 0x00b1fdb0 (GetAvatar)
+    cWalkAroundAvatar* FUN_00b1fdb0();                                                 // 0x00b1fdb0 (GetAvatar)
 };
 struct FoundObj {
     void set(int a);                                                      // 0x00c6ace0
@@ -474,85 +514,46 @@ void cSPSimulatorWalkAround::GetOutOfUFO()
     mBeamingState = 3;
     ((IGameplayMgr20*)FUN_00b3d310())->mField20 = 1;
     if (mWalkAroundStrategy.mpObject == 0) {
-        IInputMgr* im = SP_GameInputManager();
-        im->i04((void*)0x14958dc, 0, 1);                     // "TriggerConfigWalkAround"
-        const char* cfg = (const char*)0x1477770;            // "TriggerConfigWASD"
-        ILocaleMap* lm = (ILocaleMap*)FUN_0067de40();
-        void* h = lm->l05();
-        if (FUN_006ab760(h, (const void*)0x1403c98))         // L"fr-fr"
-            cfg = (const char*)0x1477758;                    // "TriggerConfigWASD_fr-fr"
-        im = SP_GameInputManager();
-        im->i04((void*)cfg, 0, 0);
-        void* mem = operator_new_120(0x120, (const char*)0x13f09b4, 0, 0, 0, 0); // "Simulator"
-        void* newStrat = mem ? (void*)((IStrategyCtor*)mem)->ctor() : 0;
-        void* oldStrat = mWalkAroundStrategy.mpObject;
-        if (newStrat != oldStrat) {
-            if (newStrat) {
-                unsigned char* p = (unsigned char*)newStrat + 0x3c;
-                (*(void (__thiscall**)(void*))(*(char**)p + 4))(p);
-            }
-            mWalkAroundStrategy.mpObject = newStrat;
-            if (oldStrat) {
-                unsigned char* p = (unsigned char*)oldStrat + 0x3c;
-                (*(void (__thiscall**)(void*))(*(char**)p + 8))(p);
-            }
-        }
-        void* st = mWalkAroundStrategy.mpObject;
-        (*(void (__thiscall**)(void*))(*(char**)st + 4))(st);
-        (*(void (__thiscall**)(void*))(*(char**)st + 8))(st);
-        IInputMgr* im2 = SP_GameInputManager();
-        im2->i08((unsigned char*)mWalkAroundStrategy.mpObject + 4, 0, 0);
+        SP_GameInputManager()->i04("TriggerConfigWalkAround", 0, 1);
+        const char* wasd = "TriggerConfigWASD";
+        if (FUN_006ab760(((ILocaleMap*)FUN_0067de40())->l05(), L"fr-fr"))
+            wasd = "TriggerConfigWASD_fr-fr";
+        SP_GameInputManager()->i04(wasd, 0, 0);
+        mWalkAroundStrategy = new ("Simulator") cWalkAroundInputStrategy_s0107_b260;
+        mWalkAroundStrategy->t01();
+        mWalkAroundStrategy->t02();
+        SP_GameInputManager()->i08(&mWalkAroundStrategy->m04, 0, 0);
     }
     SP_NounManager0();
     if (mWalkAroundAvatar.mpObject == 0) {
         void* key;
-        if (FUN_00685520(2)) {
-            cEmpireKeys* empire = (cEmpireKeys*)FUN_01021300();
-            key = ((cSpeciesMgr*)FUN_00401090())->GetProfile(empire->FUN_00c30f90());
-        } else {
-            cEmpireKeys* empire = (cEmpireKeys*)FUN_01021300();
-            key = empire->FUN_00c30c80();
-        }
-        cUFOSim* sim = (cUFOSim*)SP_GetUFOSimulator();
-        void* pos = sim->FUN_00a1ad60()->mInv.v11();
+        if (FUN_00685520(2))
+            key = ((cSpeciesMgr*)FUN_00401090())->GetProfile(((cEmpireKeys*)FUN_01021300())->FUN_00c30f90());
+        else
+            key = ((cEmpireKeys*)FUN_01021300())->FUN_00c30c80();
+        void* pos = ((cUFOSim*)SP_GetUFOSimulator())->FUN_00a1ad60()->mInv.v11();
         unsigned char out[12];
         SP_PlanetModel()->FUN_00b815a0(out, pos);
-        void* found = ((NounMgr*)SP_NounManager0())->find(out, key, 0, 1, 0, 0);
+        FoundObj* found = (FoundObj*)((NounMgr*)SP_NounManager0())->find(out, key, 0, 1, 0, 0);
         if (found) {
-            ((FoundObj*)found)->set(1);
-            void* av = ((NounMgr*)SP_NounManager0())->FUN_00b1fdb0();
-            void* oldAv = mWalkAroundAvatar.mpObject;
-            if (av != oldAv) {
-                if (av)
-                    (*(void (__thiscall**)(void*))(*(char**)av + 0))(av);
-                mWalkAroundAvatar.mpObject = av;
-                if (oldAv)
-                    (*(void (__thiscall**)(void*))(*(char**)oldAv + 4))(oldAv);
-            }
-            if (mWalkAroundAvatar.mpObject != 0) {
-                cInventoryHolder* inv2 = ((cUFOSim*)SP_GetUFOSimulator())->FUN_00a1ad60();
-                void* avp = mWalkAroundAvatar.mpObject;
-                void* slot = inv2->mInv.v12();
-                (*(void (__thiscall**)(void*, void*))(*(char**)((unsigned char*)avp + 0xc0) + 0x3c))((unsigned char*)avp + 0xc0, slot);
-                ((cCreatureBaseX*)mWalkAroundAvatar.mpObject)->FUN_00c042e0();
-                *(unsigned*)((unsigned char*)mWalkAroundAvatar.mpObject + 0x2b0) = 0;
-                void* inner = *(void**)((unsigned char*)mWalkAroundAvatar.mpObject + 0xb54);
-                *(unsigned char*)((unsigned char*)(*(void**)((unsigned char*)inner + 0x17c)) + 0x270) = 0;
+            found->set(1);
+            mWalkAroundAvatar = ((NounMgr*)SP_NounManager0())->FUN_00b1fdb0();
+            if (mWalkAroundAvatar.mpObject) {
+                mWalkAroundAvatar->m0c0.c15(((cUFOSim*)SP_GetUFOSimulator())->FUN_00a1ad60()->mInv.v12());
+                mWalkAroundAvatar->FUN_00c042e0();
+                mWalkAroundAvatar->m2b0 = 0;
+                mWalkAroundAvatar->mB54->m17c->m270 = false;
             }
         }
     }
-    IApp* app = (IApp*)SP_App();
-    IViewer* vw = app->p20()->w07();
+    IViewer* vw = ((IApp*)SP_App())->p20()->w07();
     float pos[3];
     float v30[3], v24[3], quat[4];
     vw->GetCameraLocationInfo(pos, v30, v24, 0);
     FUN_0069b600(quat, v30, v24);
     FUN_00b3d230()->FUN_00b5cde0(0xb03af999);
-    IApp* app2 = (IApp*)SP_App();
-    IViewer* vw2 = app2->p20();
-    cCamX* cam = 0;
-    if (vw2->w14())
-        cam = (cCamX*)(*(void* (__thiscall**)(IViewer*, unsigned))(*(char**)vw2 + 0xc))(vw2, 0x2a7ecd2u);
+    IViewer14* cameras = ((IApp*)SP_App())->p20()->w14();
+    cCamX* cam = cameras ? cameras->s03(0x2a7ecd2) : 0;
     if (vw && cam) {
         cam->FUN_00d26ed0(pos, quat, 0.0f, 0.0f, 0.0f);
         cam->FUN_00d25ca0(12.0f);

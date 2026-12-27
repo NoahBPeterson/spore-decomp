@@ -39,6 +39,8 @@ extern "C" void* EapdGetSingletonPtr();  // 0x00a67c60
 namespace mig_0092abb0 {
 struct CommandLine_s0092abb0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
     CommandLine_s0092abb0() throw();  // 0x0092b1d0
+    virtual ~CommandLine_s0092abb0(); // 0x005d7450
+    uint32_t mData[13];               // argument array, command line text, empty string
 }; }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
@@ -1021,7 +1023,13 @@ struct AudioMessage {
     uint32_t mReserved8c;
 
     AudioMessage(uint32_t id);  // 0x00a227a0
-    ~AudioMessage();
+    ~AudioMessage() { mpVtbl = vtbl_cLocaleChangeMessage; }
+    uint32_t GetUint32(uint32_t i) const { return (&mnValue08)[i * 2]; }
+    void SetUint32(uint32_t i, uint32_t value)
+    {
+        mnHasFlags |= 1 << i;
+        (&mnValue08)[i * 2] = value;
+    }
 };
 typedef char sizeof_check_AudioMessage[(sizeof(AudioMessage) == 0x90) ? 1 : -1];
 
@@ -2212,39 +2220,123 @@ bool SP::cSystemTuning::DoCommand(AudioCommand* cmd) {
     return SysDoCommand(cmd);
 }
 
-// @ 0x00a43580
-__declspec(noinline) bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
-    AudioATSystem* sys = GetSystemAT();
-    AutoSymRef holder;
-    AudioSymbolList* prev = holder.mp;
-    if (prev) {
-        holder.mp = 0;
-        prev->Release();
+struct il2c_vc0_s00a43580 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77();
+    virtual void s78(int, int, int);
+};
+struct il2c_vc2_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int);
+};
+struct il2c_vc3_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60();
+    virtual int s61(int);
+};
+struct il2c_vc4_s00a43580 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57();
+    virtual void s58(int, int);
+};
+struct il2c_vc5_s00a43580 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_015541dc[];
+struct G0_00a43580 {
+    int v_l16;
+    __forceinline G0_00a43580() {
+        v_l16 = (int)((int)((int)0));
     }
-    sys->Lookup(id, (void**)&holder.mp, gTuningGroupID);
-    bool result = false;
-    if (holder.mp) {
-        SymData* str = 0;
-        if (holder.mp->GetSymbols(0x4b2a3424, (void**)&str)) {
-            uint32_t count;
-            uint32_t* data;
-            if ((str->mFlags & 0x30) == 0) {
-                count = (str->mLength != 0) ? 1u : 0u;
-                data = (str->mLength != 0) ? (uint32_t*)str : 0;
-            } else {
-                count = str->mCount;
-                data = str->mpData;
-            }
-            while ((int)count > 0) {
-                uint32_t h = base.vfn61(*data);
-                base.vfn58(h, *data);
-                data += 4;
-                count -= 1;
-            }
-            result = true;
+    __forceinline ~G0_00a43580() {
+        if (((int)(v_l16)) != (int)((int)0)) {
+            ((il2c_vc5_s00a43580*)(((int)(v_l16))))->s1();
         }
     }
-    return result;
+};
+// @ 0x00a43580
+__declspec(noinline) bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
+    unsigned short t1037;
+    int t1038, t1041;
+    bool t1008 = false;
+    {
+        G0_00a43580 o0;
+        int t1009 = (int)((void* (__thiscall*)(void*))&EA::Audio::GetSystemAT)(this);
+        int t1012 = o0.v_l16;
+        if (t1012 != 0) {
+            il2c_vc0_s00a43580* rq1 = (il2c_vc0_s00a43580*)t1012;
+            o0.v_l16 = 0;
+            rq1->s1();
+        }
+        ((il2c_vc1_s00a43580*)t1009)->s78((int)id, (int)((int)((int)&o0.v_l16)), (int)(((int)((int)(*(int*)g_015541dc)))));
+        int t1028 = o0.v_l16;
+        if (t1028 != 0) {
+            if ((unsigned char)(((int)((il2c_vc2_s00a43580*)t1028)->s7(1261057060, (int)(((int)((int)&id)))))) != 0) {
+                if (((unsigned short)(((unsigned short)(*(unsigned short*)((char*)id + 16))) & 48)) != 0) {
+                    t1038 = *(int*)((char*)id + 8);
+                } else {
+                    t1038 = (int)(((unsigned char)((int)(*(unsigned short*)((char*)id + 18)) != (int)((unsigned short)0))));
+                }
+                if (((unsigned short)(((unsigned short)(*(unsigned short*)((char*)id + 16))) & 48)) != 0) {
+                    t1041 = *(int*)id;
+                } else {
+                    t1041 = (*(unsigned short*)((char*)id + 18) != 0) ? (int)id : 0;
+                }
+                if (t1038 > 0) {
+                    do {
+                        int t1045 = *(int*)t1041;
+                        int t1049 = (int)((il2c_vc3_s00a43580*)this)->s61(t1045);
+                        int t1052 = *(int*)t1041;
+                        ((il2c_vc4_s00a43580*)this)->s58(t1049, t1052);
+                        t1041 = t1041 + 16;
+                        t1038 = t1038 - 1;
+                    } while (t1038 != 0);
+                }
+                t1008 = true;
+            }
+            t1028 = o0.v_l16;
+        }
+    }
+    return t1008;
 }
 
 // @ 0x00a43740
@@ -2932,97 +3024,66 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     return true;
 }
 
-// The dispatcher gets the +0x004 handler subobject in ECX and reads these
-// fields at displacements from it (not from the engine base).  A local view
-// keeps those same displacements without a second definition of a header class.
-struct HandlerMessageView {
-    void*   mpVtbl;                                   // +0x00
-    uint8_t mReserved04[0x93 - 0x04];                 // +0x04
-    uint8_t mb93;                                     // +0x93
-    uint8_t mb94;                                     // +0x94
-    uint8_t mReserved95[0x15bc14 - 0x95];             // +0x95
-    void*   mpVtbl15bc14;                             // +0x15bc14
-    uint8_t mReserved15bc18[0x15bc3d - 0x15bc18];     // +0x15bc18
-    uint8_t mbFlag15bc3d;                             // +0x15bc3d
-    uint8_t mReserved15bc3e[0x15bc70 - 0x15bc3e];     // +0x15bc3e
-    void*   mp15bc70;                                 // +0x15bc70
+// cAudioSystem as a class with its two leading bases: HandleMessage overrides the handler base's slot, so it is entered
+// with the handler part (+0x004) in ecx.
+class AudioSystemDispatcher : public EA::Audio::ISystem, public HandlerRC {
+public:
+    virtual bool HandleMessage(uint32_t msgId, int* pData);
 };
 
 // @ 0x00a44bb0
-bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
+bool AudioSystemDispatcher::HandleMessage(uint32_t msgId, int* pData)
 {
-    cAudioSystem* pSys = Owner();
-    HandlerMessageView* pView = (HandlerMessageView*)this;
+    const AudioMessage* const pMessage = (const AudioMessage*)pData;
     switch (msgId) {
     case 0x1ee1006:
     case 0x1ee100e:
-        if (pView->mbFlag15bc3d)
-            pView->mb94 = 0;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb98 = 0;
         break;
     case 0x1ee1007:
     case 0x1ee1008:
     case 0x1ee100f:
-        if (pView->mbFlag15bc3d)
-            pView->mb94 = 1;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb98 = 1;
         break;
-    case 0xf62ade: {
-        AudioMessage msg(0x2b0c259);
-        msg.mnValue08 = pData[2];
-        msg.mnValue10 = pData[4];
-        msg.mnValue18 = pData[6];
-        msg.mnHasFlags |= 7;
-        Server* srv = EA::Messaging::GetServer();
-        srv->MessageSend(0x2b0c259, &msg, 0);
-        if (pView->mp15bc70)
-            ((IHandler6*)pView->mp15bc70)->OnLocaleChanged();
-        pSys->V38(0x436201e);
-        pSys->V40(0x4362059, msg.mnValue08);
-        pSys->V40(0x4362049, msg.mnValue10);
-        pSys->V40(0x3475385, msg.mnValue18);
-        pSys->V58();
-        msg.mpVtbl = vtbl_cLocaleChangeMessage;
-        break;
-    }
     case 0x279a5da:
-        pSys->mSystem.mpCurrentContext = (void*)1;
-        pSys->V38(0x43390fd);
-        pSys->V40(0x433911b, 1);
-        pSys->V58();
+        ((cAudioSystem*)this)->SetCurrentContext((void*)1);
         break;
-    case 0x279a67c: {
-        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
-        u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf(this, (void*)2);
+    case 0x279a67c:
+        ((cAudioSystem*)this)->SetCurrentContext((void*)2);
         break;
-    }
-    case 0x279a680: {
-        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
-        u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf(this, (void*)3);
+    case 0x279a680:
+        ((cAudioSystem*)this)->SetCurrentContext((void*)3);
         break;
-    }
     case 0x44edd9a:
-        if (pView->mbFlag15bc3d)
-            pView->mb93 = 1;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb97 = 1;
         break;
     case 0x44edd9c:
-        if (pView->mbFlag15bc3d)
-            pView->mb93 = 0;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb97 = 0;
         break;
-    case 0x6e0aae1: {
-        typedef void (__thiscall *V04Fn)(void*);
-        (*(V04Fn*)(*(char**)pSys + 4))(pSys);
-        char tmp[0x34];                     // an EA::CommandLine
-        void* p = EA_CommandLine_ctor(tmp);
-        typedef void (__thiscall *InitFn)(void*, int);
-        (*(InitFn*)(*(char**)&pView->mpVtbl15bc14 + 4))(&pView->mpVtbl15bc14, (int)p);
-        EA_CommandLine_dtor(tmp);
-        Server* srv = (Server*)SP_MessageServer();
-        srv->MessageSend(0x578f803, 0, 0);
+    case 0x6e0aae1:
+        Shutdown();
+        ((SP::Audio::cISystem*)&((cAudioSystem*)this)->mSystem)->Init((EA::CommandLine&)mig_0092abb0::CommandLine_s0092abb0());
+        SP::MessageServer()->MessageSend(0x578f803, 0, 0);
+        break;
+    case 0xf62ade: {
+        AudioMessage message(0x2b0c259);
+        message.SetUint32(0, pMessage->GetUint32(0));
+        message.SetUint32(1, pMessage->GetUint32(1));
+        message.SetUint32(2, pMessage->GetUint32(2));
+        EA::Messaging::GetServer()->MessageSend(0x2b0c259, &message, 0);
+        if (((cAudioSystem*)this)->mSystem.mpMixModeManager)
+            ((IHandler6*)((cAudioSystem*)this)->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
+        CommandStart(0x436201e);
+        CommandAddUint32(0x4362059, pMessage->GetUint32(0));
+        CommandAddUint32(0x4362049, pMessage->GetUint32(1));
+        CommandAddUint32(0x3475385, pMessage->GetUint32(2));
+        CommandEnd();
         break;
     }
-    default:
-        break;
     }
     return SystemHandleMessage(msgId, pData);
 }

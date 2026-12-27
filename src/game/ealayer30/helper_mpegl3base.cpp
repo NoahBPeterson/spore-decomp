@@ -79,14 +79,8 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-void Imdct12X1Local(float* in, float* out);                                 // local body copy
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
-static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, float* in);  // 0x0116e4f0
+static __declspec(noinline) void HELPER_Imdct36X1(float* in, float* out, const float* win);  // 0x0116e4f0
+static __declspec(noinline) void HELPER_Imdct12X1(float* in, float* out);  // 0x011661b0
 }
 }
 }
@@ -108,67 +102,6 @@ namespace rw {
 namespace audio {
 namespace core {
 void HELPER_OverlapAddX4(float* in, float* tmp, float* out);                // 0x0116f960
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
-void Imdct12X1Local(float* in, float* out)
-{
-    // Zero only this lane's slots: 36 floats at stride 4 (the original's strided zero loop).
-    for (int k = 0; k < 36; k++)
-        out[4 * k] = 0.0f;
-    for (int w = 0; w < 3; w++) {
-        float* p = in + 4 * w;
-        float A = p[0x00];
-        float B = p[0x0c];
-        float C = p[0x18];
-        float D = p[0x24];
-        float E = p[0x30];
-        float F = p[0x3c];
-        // in-place prefix sums (no re-read of the overwritten slots)
-        p[0x0c] = A + B;
-        p[0x18] = C + B;
-        p[0x3c] = E + F;
-        p[0x30] = E + D;
-        p[0x24] = (A + B) + (C + D);
-        float u5 = (C + D) + (E + F);
-        p[0x3c] = u5;
-
-        float v26 = (E + D) * 0.5f + A;
-        float v14 = (C + B) * 0.8660254f;
-        float t33 = v26 - v14;
-        float t34 = v26 + v14;
-        float W   = u5 * 0.5f + (A + B);
-        float vX  = ((A + B) - u5) * 0.70710677f;
-        float t44 = ((A + B) + (C + D)) * 0.8660254f;
-        float t46 = W - t44;
-        float t47 = W + t44;
-        float t48 = t46 * 1.9318516f;
-        float t49 = t47 * 0.5176381f;
-        float t53 = t34 - t49;
-        float t58 = (t49 + t34) * 0.50431448f;
-        float t56 = t53 * 3.8306489f;
-        float t61 = (vX + (A - (E + D))) * 0.54119611f;
-        float t64 = ((A - (E + D)) - vX) * 1.306563f;
-        float t68 = (t48 + t33) * 0.63023621f;
-        float t81 = (t33 - t48) * 0.82133979f;
-        float* o = out + 0x18 + 0x18 * w;
-        o[0x00] += t81 * 0.13052619f;
-        o[0x04] += t64 * 0.38268343f;
-        o[0x08] += t56 * 0.60876143f;
-        o[0x0c] += t56 * -0.79335332f;
-        o[0x10] += t64 * -0.92387950f;
-        o[0x14] += t81 * -0.99144489f;
-        o[0x18] += t68 * -0.99144489f;
-        o[0x1c] += t61 * -0.92387950f;
-        o[0x20] += t58 * -0.79335332f;
-        o[0x24] += t58 * -0.60876143f;
-        o[0x28] += t61 * -0.38268343f;
-        o[0x2c] += t68 * -0.13052619f;
-    }
-}
 }
 }
 }
@@ -468,6 +401,9 @@ float g[0x40];   // 0x016f1740
 extern "C" const float g_antialiasCs_14da818[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };              // 0x014da818
 extern "C" const float g_antialiasCa_14da838[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };              // 0x014da838
 extern "C" const float g_antialiasCaPos_14cba4c[8] = { 0.0036999746f, 0.014198569f, 0.040965583f, 0.09457419f, 0.1819132f, 0.31337744f, 0.47173196f, 0.51449573f };           // 0x014cba4c
+#if _MSC_VER < 1400
+#define __restrict   // the 2003 compiler (vc71 rows of this file) has no __restrict
+#endif
 struct SFBandIndex_s0116dd70 {
     short l[23];      // +0x00
     u8    s[14];      // +0x2e
@@ -522,17 +458,6 @@ namespace core {
 namespace rw {
 namespace audio {
 namespace core {
-static void CallImdct36X1(const float* win, float* out, float* in)
-{
-    _alloca(4);
-    HELPER_Imdct36X1(win, out, in);
-}
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
 struct cMpegHybridDecoder {
     uint8_t     pad00[0x3c];                    // +0x000
     uint8_t     mChannels;                      // +0x03c  hybrid planes allocated
@@ -554,7 +479,7 @@ void HELPER_Imdct12X4(float* x, float* y)
 {
     if (((unsigned)x | (unsigned)y) & 0xf) {
         for (int i = 0; i < 4; i++)
-            Imdct12X1Local(x + i, y + i);
+            HELPER_Imdct12X1(x + i, y + i);
         return;
     }
     memset(y, 0, 0x240);
@@ -612,34 +537,30 @@ void HELPER_Imdct12X4(float* x, float* y)
 namespace rw { namespace audio { namespace core {
 void CMpegLayer3Base::Imdct36X4(int gr, int ch, float* xr)
 {
-    GranuleInfo* gi = &mGranuleInfo[gr][ch];
-    float* hybrid = (float*)((uint8_t*)mpLoadedPrevBlockX4 + gr * 0x900);
     __declspec(align(16)) float tmp[0x240 / 4];
-    _alloca(8);   // make the frame dynamic so the epilogue restores the saved regs from ebp
-                  // instead of popping them off an esp the __fastcall cleanup left 8 bytes low
-    int flag = 0;
+
+    GranuleInfo* gi = &mGranuleInfo[gr][ch];
+    float* hist = (float*)((uint8_t*)mpLoadedPrevBlockX4 + gr * 0x900);
+    int flag;
     if (gi->windowSwitchingFlag && gi->mixedBlockFlag) {
-        uint8_t* t = (uint8_t*)tmp;
-        uint8_t* in = (uint8_t*)xr;           // the sub-block inputs are 4 bytes apart
-        HELPER_Imdct36X1(g_imdct36Win, (float*)(t + 0), (float*)(in + 0));
-        HELPER_Imdct36X1(g_imdct36Win, (float*)(t + 4), (float*)(in + 4));
-        Imdct12X1Local((float*)(in + 8), (float*)(t + 8));
-        Imdct12X1Local((float*)(in + 0xc), (float*)(t + 0xc));
-        HELPER_OverlapAddX4(xr, tmp, hybrid);
+        HELPER_Imdct36X1(xr + 0, tmp + 0, g_imdct36Win);
+        HELPER_Imdct36X1(xr + 1, tmp + 1, g_imdct36Win);
+        HELPER_Imdct12X1(xr + 2, tmp + 2);
+        HELPER_Imdct12X1(xr + 3, tmp + 3);
+        HELPER_OverlapAddX4(xr, tmp, hist);
         flag = 1;
+    } else {
+        flag = 0;
     }
     if (gi->blockType == 2) {
         for (; flag < 8; flag++) {
-            float* p = xr + flag * 0x120 / 4;
-            HELPER_Imdct12X4(p, tmp);
-            HELPER_OverlapAddX4(p, tmp, hybrid + flag * 0x120 / 4);
+            HELPER_Imdct12X4(xr + flag * 72, tmp);
+            HELPER_OverlapAddX4(xr + flag * 72, tmp, hist + flag * 72);
         }
     } else {
-        const float* tbl = (const float*)((const uint8_t*)g_imdct36Win + gi->blockType * 0x90);
         for (; flag < 8; flag++) {
-            float* p = xr + flag * 0x120 / 4;
-            HELPER_Imdct36X4Implementation(p, tmp, (float*)tbl);
-            HELPER_OverlapAddX4(p, tmp, hybrid + flag * 0x120 / 4);
+            HELPER_Imdct36X4Implementation(xr + flag * 72, tmp, (float*)g_imdct36Win + gi->blockType * 36);
+            HELPER_OverlapAddX4(xr + flag * 72, tmp, hist + flag * 72);
         }
     }
 }
@@ -647,61 +568,102 @@ void CMpegLayer3Base::Imdct36X4(int gr, int ch, float* xr)
 
 // @ 0x011661b0
 namespace rw { namespace audio { namespace core {
-void HELPER_Imdct12X1(float* in, float* out)
+static __declspec(noinline) void HELPER_Imdct12X1(float* in, float* out)
 {
-    for (int k = 0; k < 36; k++)
-        out[4 * k] = 0.0f;
+    for (int k = 0; k < 144; k += 16) {
+        out[k + 12] = 0.0f;
+        out[k + 8] = 0.0f;
+        out[k + 4] = 0.0f;
+        out[k] = 0.0f;
+    }
 
-    for (int w = 0; w < 3; w++) {
-        float* p = in + 4 * w;
-        float A = p[0x00];
-        float B = p[0x0c];
-        float C = p[0x18];
-        float D = p[0x24];
-        float E = p[0x30];
-        float F = p[0x3c];
+    for (int w = 0, base = 0; w < 3; w++, base += 6) {
+        float x[6];
+        float y[12];
+        in[12 * 5 + 4 * w] += in[12 * 4 + 4 * w];
+        in[12 * 4 + 4 * w] += in[12 * 3 + 4 * w];
+        in[12 * 3 + 4 * w] += in[12 * 2 + 4 * w];
+        in[12 * 2 + 4 * w] += in[12 * 1 + 4 * w];
+        in[12 * 1 + 4 * w] += in[12 * 0 + 4 * w];
+        in[12 * 5 + 4 * w] += in[12 * 3 + 4 * w];
+        in[12 * 3 + 4 * w] += in[12 * 1 + 4 * w];
 
-        // in-place prefix sums (the original re-reads the slots it has already overwritten)
-        p[0x0c] = A + B;
-        p[0x18] = C + B;
-        p[0x3c] = E + F;
-        p[0x30] = E + D;
-        p[0x24] = (A + B) + (C + D);
-        float u5 = (C + D) + (E + F);
-        p[0x3c] = u5;
+        // 3-point transforms of the even and of the odd samples
+        float half = in[12 * 4 + 4 * w] * 0.5f + in[12 * 0 + 4 * w];
+        float c = in[12 * 2 + 4 * w] * 0.8660254f;
+        x[1] = in[12 * 0 + 4 * w] - in[12 * 4 + 4 * w];
+        x[0] = half + c;
+        x[2] = half - c;
+        half = in[12 * 5 + 4 * w] * 0.5f + in[12 * 1 + 4 * w];
+        c = in[12 * 3 + 4 * w] * 0.8660254f;
+        x[4] = (in[12 * 1 + 4 * w] - in[12 * 5 + 4 * w]) * 0.70710677f;
+        x[5] = (half + c) * 0.5176381f;
+        x[3] = (half - c) * 1.9318516f;
 
-        float v26 = (E + D) * 0.5f + A;
-        float v14 = (C + B) * 0.8660254f;
-        float t33 = v26 - v14;
-        float t34 = v26 + v14;
-        float W   = u5 * 0.5f + (A + B);
-        float vX  = ((A + B) - u5) * 0.70710677f;
-        float t44 = ((A + B) + (C + D)) * 0.8660254f;
-        float t46 = W - t44;
-        float t47 = W + t44;
-        float t48 = t46 * 1.9318516f;
-        float t49 = t47 * 0.5176381f;
-        float t53 = t34 - t49;
-        float t58 = (t49 + t34) * 0.50431448f;
-        float t56 = t53 * 3.8306489f;
-        float t61 = (vX + (A - (E + D))) * 0.54119611f;
-        float t64 = ((A - (E + D)) - vX) * 1.306563f;
-        float t68 = (t48 + t33) * 0.63023621f;
-        float t81 = (t33 - t48) * 0.82133979f;
+        float s = x[0];
+        x[0] = (s + x[5]) * 0.50431448f;
+        x[5] = (s - x[5]) * 3.8306489f;
+        s = x[1];
+        x[1] = (s + x[4]) * 0.54119611f;
+        x[4] = (s - x[4]) * 1.306563f;
+        s = x[2];
+        x[2] = (s + x[3]) * 0.63023621f;
+        x[3] = (s - x[3]) * 0.82133979f;
 
-        float* o = out + 0x18 + 0x18 * w;
-        o[0x00] += t81 * 0.13052619f;
-        o[0x04] += t64 * 0.38268343f;
-        o[0x08] += t56 * 0.60876143f;
-        o[0x0c] += t56 * -0.79335332f;
-        o[0x10] += t64 * -0.92387950f;
-        o[0x14] += t81 * -0.99144489f;
-        o[0x18] += t68 * -0.99144489f;
-        o[0x1c] += t61 * -0.92387950f;
-        o[0x20] += t58 * -0.79335332f;
-        o[0x24] += t58 * -0.60876143f;
-        o[0x28] += t61 * -0.38268343f;
-        o[0x2c] += t68 * -0.13052619f;
+        // window
+        y[8] = x[0] * -0.79335332f;
+        y[9] = x[0] * -0.60876143f;
+        y[7] = x[1] * -0.92387950f;
+        y[10] = x[1] * -0.38268343f;
+        y[6] = x[2] * -0.99144489f;
+        y[11] = x[2] * -0.13052619f;
+        y[0] = x[3] * 0.13052619f;
+        y[1] = x[4] * 0.38268343f;
+        y[2] = x[5] * 0.60876143f;
+        y[3] = x[5] * -0.79335332f;
+        y[4] = x[4] * -0.92387950f;
+        y[5] = x[3] * -0.99144489f;
+
+        if (base == 0) {
+            out[4 * 6] += y[0];
+            out[4 * 7] += y[1];
+            out[4 * 8] += y[2];
+            out[4 * 9] += y[3];
+            out[4 * 10] += y[4];
+            out[4 * 11] += y[5];
+            out[4 * 12] += y[6];
+            out[4 * 13] += y[7];
+            out[4 * 14] += y[8];
+            out[4 * 15] += y[9];
+            out[4 * 16] += y[10];
+            out[4 * 17] += y[11];
+        } else if (base == 6) {
+            out[4 * 12] += y[0];
+            out[4 * 13] += y[1];
+            out[4 * 14] += y[2];
+            out[4 * 15] += y[3];
+            out[4 * 16] += y[4];
+            out[4 * 17] += y[5];
+            out[4 * 18] += y[6];
+            out[4 * 19] += y[7];
+            out[4 * 20] += y[8];
+            out[4 * 21] += y[9];
+            out[4 * 22] += y[10];
+            out[4 * 23] += y[11];
+        } else {
+            out[4 * 18] += y[0];
+            out[4 * 19] += y[1];
+            out[4 * 20] += y[2];
+            out[4 * 21] += y[3];
+            out[4 * 22] += y[4];
+            out[4 * 23] += y[5];
+            out[4 * 24] += y[6];
+            out[4 * 25] += y[7];
+            out[4 * 26] += y[8];
+            out[4 * 27] += y[9];
+            out[4 * 28] += y[10];
+            out[4 * 29] += y[11];
+        }
     }
 }
 }}}  // namespace rw::audio::core
@@ -2218,17 +2180,24 @@ void Reader_Close_116bb00(Reader *);
 // ===========================================================================
 // 0x0116b740  reader pull (fixed-size duplex variant)
 // ===========================================================================
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
 // @ 0x0116b740
 int Reader_Pull_116b740(Reader* r, int n, int format, int* buf)
 {
-    if ((unsigned)r->f20 >= (unsigned)r->f1c)
-        return -1;
-    int scratch[4];
-    int got = ((SampleFeeder*)r->f28)->ReadA(scratch, n);
-    r->f20 += got;
-    buf += got;
-    if (got < n)
-        SNDMEMI_alloc(buf, (n - got) * 4);
+    int hs_a16;
+    *(int*)&(hs_a16) = (int)buf;
+    if ((unsigned int)*(int*)((char*)r + 32) >= (unsigned int)*(int*)((char*)r + 28)) {
+        return (-1);
+    }
+    int t1010 = (int)((VoiceStream*)*(int*)((char*)r + 40))->Read((int *)((unsigned int)&hs_a16), (int)n);
+    *(int*)((char*)r + 32) += t1010;
+    int t1014 = (int)hs_a16 + (t1010 * 4);
+    *(int*)&(hs_a16) = t1014;
+    if (t1010 < (int)n) {
+        int t1015 = (int)n - t1010;
+        int t1016 = t1015 + t1015;
+        SNDMEMI_alloc((void*)t1014, t1016 + t1016);
+    }
     return 1;
 }
 
@@ -2533,20 +2502,25 @@ void Reader_Init_116bdb0(Reader* r, Patch* p)
 // ===========================================================================
 // 0x0116be60  reader pull (reverse/duplex variant)
 // ===========================================================================
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
 // @ 0x0116be60
 int Reader_Pull_116be60(Reader* r, int n, int format, int* buf)
 {
-    if (r->f28 >= r->f24)
-        return -1;
-    int scratch[4];
-    int got = ((SampleFeeder*)r->f1c)->Read(scratch, n);
-    r->f28 += got;
-    buf += got;
-    if (got < n) {
-        SNDMEMI_alloc(buf, (n - got) * 4);
-        got = n;
+    int hs_a16;
+    *(int*)&(hs_a16) = (int)buf;
+    if (*(int*)((char*)r + 40) >= *(int*)((char*)r + 36)) {
+        return (-1);
     }
-    return got;
+    int t1014 = ((int)((SampleFeeder*)*(int*)((char*)r + 28))->Read((float **)((unsigned int)&hs_a16), (int)n));
+    *(int*)((char*)r + 40) += t1014;
+    int t1016 = (int)hs_a16 + (t1014 * 4);
+    *(int*)&(hs_a16) = t1016;
+    if (t1014 < (int)n) {
+        int t1017 = (int)n - t1014;
+        SNDMEMI_alloc((void*)t1016, t1017 * 4);
+        t1014 = t1014 + t1017;
+    }
+    return t1014;
 }
 
 // ===========================================================================
@@ -2971,28 +2945,29 @@ void HELPER_CMpegLayer3Base_s0116dd70::Antialias(int gr, int ch, float* xr)
 {
     III_gr_info_s0116dd70* gi = &gr_info[ch + 2 * gr];
 
-    float* end;
-    if (gi->windowSwitchingFlag && gi->blockType == 2) {
-        if (!gi->mixedBlockFlag)
-            return;
-        end = xr + 18;
-    } else {
-        end = xr + 558;
-    }
+    if (gi->windowSwitchingFlag && gi->blockType == 2 && !gi->mixedBlockFlag)
+        return;
 
-    for (float* p = xr + 18; p <= end; p += 18) {
+    float* end;
+    if (gi->windowSwitchingFlag && gi->mixedBlockFlag && gi->blockType == 2)
+        end = xr + 18;
+    else
+        end = xr + 558;
+
+    for (float* p = xr; p < end; p += 18) {
         for (int ss = 0; ss < 8; ss++) {
-            float u = p[-1 - ss];
-            float v = p[ss];
-            p[-1 - ss] = u * g_antialiasCs_14da818[ss] - v * g_antialiasCa_14da838[ss];
-            p[ss]      = v * g_antialiasCs_14da818[ss] - u * g_antialiasCaPos_14cba4c[7 - ss];
+            float* u = p + 17 - ss;
+            float* __restrict d = p + 18 + ss;
+            float bu = *u;
+            *u = *u * g_antialiasCs_14da818[ss] - *d * g_antialiasCa_14da838[ss];
+            *d = *d * g_antialiasCs_14da818[ss] + bu * g_antialiasCa_14da838[ss];
         }
     }
 }
 
 // @ 0x0116e4f0
 namespace rw { namespace audio { namespace core {
-static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, float* in)
+static __declspec(noinline) void HELPER_Imdct36X1(float* in, float* out, const float* win)
 {
     IN(17) += IN(16); IN(16) += IN(15); IN(15) += IN(14); IN(14) += IN(13);
     IN(13) += IN(12); IN(12) += IN(11); IN(11) += IN(10); IN(10) += IN(9);
@@ -3231,7 +3206,7 @@ void HELPER_Imdct36X4Implementation(float* param_1, float* param_2, float* param
 
     // Unaligned: one scalar 36-point IMDCT per lane.
     for (int k = 0; k < 4; ++k)
-        HELPER_Imdct36X1(param_3, param_2 + k, param_1 + k);
+        HELPER_Imdct36X1(param_1 + k, param_2 + k, param_3);
 }
 }}}  // namespace rw::audio::core
 
@@ -3296,29 +3271,26 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
     }
     GranuleInfo* gi = &mGranules[gr * 2 + ch];
     float* hist = (float*)((uint8_t*)mpHybridHistory + gr * 0x900);
-    int flag = 0;
+    int flag;
     if (gi->windowSwitchingFlag && gi->mixedBlockFlag) {
-        uint8_t* t = (uint8_t*)tmp;
-        uint8_t* in = (uint8_t*)buf;
-        CallImdct36X1(g_imdct36WinHybrid, (float*)(t + 0), (float*)(in + 0));
-        CallImdct36X1(g_imdct36WinHybrid, (float*)(t + 4), (float*)(in + 4));
-        Imdct12X1Local((float*)(in + 8), (float*)(t + 8));
-        Imdct12X1Local((float*)(in + 0xc), (float*)(t + 0xc));
+        HELPER_Imdct36X1(buf + 0, tmp + 0, g_imdct36WinHybrid);
+        HELPER_Imdct36X1(buf + 1, tmp + 1, g_imdct36WinHybrid);
+        HELPER_Imdct12X1(buf + 2, tmp + 2);
+        HELPER_Imdct12X1(buf + 3, tmp + 3);
         HELPER_OverlapAddX4(buf, tmp, hist);
         flag = 1;
+    } else {
+        flag = 0;
     }
     if (gi->blockType == 2) {
         for (; flag < 8; flag++) {
-            float* p = buf + flag * 0x48;       // 0x120 bytes of four interleaved lanes
-            HELPER_Imdct12X4(p, tmp);
-            HELPER_OverlapAddX4(p, tmp, hist + flag * 0x48);
+            HELPER_Imdct12X4(buf + flag * 72, tmp);
+            HELPER_OverlapAddX4(buf + flag * 72, tmp, hist + flag * 72);
         }
     } else {
-        const float* tbl = (const float*)((const uint8_t*)g_imdct36WinHybrid + gi->blockType * 0x90);
         for (; flag < 8; flag++) {
-            float* p = buf + flag * 0x48;
-            HELPER_Imdct36X4Implementation(p, tmp, (float*)tbl);
-            HELPER_OverlapAddX4(p, tmp, hist + flag * 0x48);
+            HELPER_Imdct36X4Implementation(buf + flag * 72, tmp, (float*)g_imdct36WinHybrid + gi->blockType * 36);
+            HELPER_OverlapAddX4(buf + flag * 72, tmp, hist + flag * 72);
         }
     }
 }

@@ -67,7 +67,10 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
     v->f58 = 0;
     v->p4c = 0;
 
+    MixInstanceInit init;
     int idx = -1;
+    int sel = 0;
+    init.out = 0;
     if (fmt == 8) idx = 0;
     else if (fmt == 10) idx = 1;
     else if (fmt == 4) idx = 2;
@@ -75,33 +78,29 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
     else if (fmt == 0x10) idx = 4;
     else if (fmt == 0x17) idx = 5;
 
-    int sel = 0;
     if (a3 == 1) {
         if (a10 > 0)
             sel = 1;
     } else if (a3 == 0) {
         sel = 2;
     }
-    sel = sel + idx * 3;
 
-    if (g_16e8088[sel] != 0) {
-        void* inst = ((System*)rw::audio::core::gSystem)->Alloc(g_16e80d0[sel], "Mixer Decoder Instance Data", 0x10, 0);
-        v->p48 = inst;
-        MixInstanceInit init;
+    if (g_16e8088[sel + idx * 3] != 0) {
+        int size = g_16e80d0[sel + idx * 3];
+        v->p48 = ((System*)rw::audio::core::gSystem)->Alloc(size, "Mixer Decoder Instance Data", 0x10, 0);
         init.p4 = a4;
         init.p5 = a5;
         init.p7 = a7;
+        init.p11 = a11;
         init.p8 = a8;
         init.p9 = a9;
         init.p10 = a10;
         init.voice = voice;
         init.flag = g_16e7c23;
-        init.p11 = a11;
-        init.out = 0;
         *(int*)((char*)v->p48 + 4) = 0;
         *(uint16_t*)((char*)v->p48 + 0x18) = 0xf0;
         *(uint8_t*)((char*)v->p48 + 0x1a) = a12;
-        ((MixDecodeFn)g_16e8088[sel])(v->p48, &init);
+        ((MixDecodeFn)g_16e8088[sel + idx * 3])(v->p48, &init);
         v->f44 = init.out;
         rw::audio::core::MpegList_Insert(&v->p40, (rw::audio::core::MpegListNode *)v->p48);
     }
@@ -148,34 +147,7 @@ extern "C" void FUN_01142900(int voice)
     *(unsigned char*)t1004 = 2;
 }
 
-// @ 0x01142960
-namespace  {
-void MIX_stop(int voice)
-{
-    MixVoice* v = (MixVoice*)((char*)g_mixvoices + voice * 0x5c);
-    for (int i = 0; i < g_numChannels; i++) {
-        gMixChannelAccumulator[i] = v->p34[i] * v->f3c + gMixChannelAccumulator[i];
-    }
-    int i = 0;
-    if (g_numOutputs != 0) {
-        do {
-            gMixOutputAccumulator[i] = v->f04[i] * v->f3c + gMixOutputAccumulator[i];
-            i++;
-        } while (i < g_numOutputs);
-    }
-    for (;;) {
-        int fn = *(int*)((char*)v->p40 + 4);
-        if (fn != 0)
-            ((void (*)(void*))fn)(v->p40);
-        void* next = *(void**)((char*)v->p40 + 8);
-        ((System*)rw::audio::core::gSystem)->Free(v->p40, 0);
-        v->p40 = next;
-        if (next == 0)
-            break;
-    }
-    v->state = 0;
-}
-}  // namespace 
+// MIX_stop (0x01142960) is in _at_01142960.cpp: the accumulate buffers must be only declared where it is compiled.
 
 // ---- sample unpacking: stream a chunked voice into the per-channel destination buffer
 struct SampleChunk {                    // 0x14 bytes

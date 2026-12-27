@@ -208,12 +208,14 @@ struct WorldMapNode : eastl::rbtree_node_base {
     cSPUILayoutManager::cWorld mWorld;                                 // +0x14
 };
 
+struct NodeIter_s00810af0 { WorldRBNode* mpNode; NodeIter_s00810af0(WorldRBNode* node) : mpNode(node) {} };
+
 struct RBTree {
     u8 mCompare;                      // +0x00
     eastl::rbtree_node_base mAnchor;  // +0x04
     i32 count;                        // +0x14
 
-    void __thiscall insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *key, bool right); // 0x00810af0
+    NodeIter_s00810af0 insertNode(WorldRBNode *hint, const u32 *key, bool forceLeft); // 0x00810af0
 };
 
 // Retail-accurate map storage for cSPUILayoutManager::ctor / scalarDtor (0x00811f20, 0x00811f80).
@@ -1004,7 +1006,8 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         LayoutSharedPtr *ref = buf ? ((LayoutSharedPtr *)((EA::IO::SharedPointer_s0093_b9e0*)buf)->Init((void*)(size), (unsigned int)("UI/UILayoutBinary/SharedPointer"))) : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
-        u32 got = stream->Read(ref->mpData, size);
+        void* data = ref->mpData;
+        u32 got = stream->Read(data, size);
         if (got == size) {
             LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
                 operator new[](sizeof(MemoryStream), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
@@ -1045,26 +1048,35 @@ void __thiscall PtrVec::dtor()
 }
 
 // @ 0x00810af0
-void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *key, bool right)
+NodeIter_s00810af0 RBTree::insertNode(WorldRBNode *hint, const u32 *key, bool forceLeft)
 {
-    int created;
-    if (!right && hint != &mAnchor && hint->mPayload[0] <= *key)
-        created = 1;
-    else
-        created = 0;
-    WorldRBNode *n = static_cast<WorldRBNode *>(
+    int side;
+    do {
+        if (!forceLeft) {
+            eastl::rbtree_node_base* header = &mAnchor;
+            if (hint != header) {
+                u32 first = key[0];
+                if (first >= hint->mPayload[0]) {
+                    side = 1;
+                    break;
+                }
+            }
+        }
+        side = 0;
+    } while (0);
+    WorldRBNode *node = static_cast<WorldRBNode *>(
         operator new[](sizeof(WorldRBNode), &(*(char*)&kAllocNameUI), 0, 0, kEastlAllocFile, 0xd1));
-    if (n->mPayload) {
-        n->mPayload[0] = key[0];
-        n->mPayload[1] = key[1];
-        n->mPayload[2] = key[2];
-        n->mPayload[3] = key[3];
-        n->mPayload[4] = key[4];
+    u32 *payload = node->mPayload;
+    if (payload != 0) {
+        payload[0] = key[0];
+        payload[1] = key[1];
+        payload[2] = key[2];
+        payload[3] = key[3];
+        payload[4] = key[4];
     }
-    RBTreeInsert_009216a0(n, hint, &mAnchor, created);
+    RBTreeInsert_009216a0(node, hint, &mAnchor, side);
     count++;
-    if (out)
-        *out = n;
+    return NodeIter_s00810af0(node);
 }
 
 struct MessageData_00810d30 {

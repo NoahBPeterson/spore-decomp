@@ -17,6 +17,7 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0BakeSprites@@QAE@XZ  007b00f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1C0130@@UAE@XZ  007b0130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1C0160@@UAE@XZ  007b0160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?StepUp@cRowJobData@@QAE_NPAUCJob@@@Z  007b01d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  @FUN_007b02f0@8  007b02f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?ScalarDelete@ImageVector@@QAEPAU1@I@Z  007b03e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _CompressImageToDXT  007b06c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -57,3 +58,5 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Place@PackTree@@QAEHHHH@Z  007b1bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _CopyAlphaChannelToGrayscale  007af8b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  __unwindfunclet$?Push@TexPreload@@QAEXPAVcTextureInstance@SP@@@Z$0  01214250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RefineMinMaxColors@@YAXPBIPAI@Z  007ae2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _trymapblock  007ad810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

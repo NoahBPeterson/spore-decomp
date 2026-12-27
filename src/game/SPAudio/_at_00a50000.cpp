@@ -1901,7 +1901,7 @@ public:
     }
     CollNode*  AllocNode(CollNode* src);                         // 0xa57aa0
     void       FreeList(CollNode** v, unsigned n);               // 0xa57af0
-    Pair       EraseNode(Pair it);                               // 0xa583e0
+    Pair*      EraseNode(Pair* out, CollNode* node, CollNode** bucket);   // 0xa583e0
 };
 
 // The coll object's receiver: its table starts at receiver+0x150 (receiver `this` at object+0x30), the
@@ -2218,37 +2218,66 @@ void PdNth(void* x, t_symbol s, int argc, void* atoms)
         outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash, (uint32_t)gListSymbol.mpName, 1, buf);
 }
 
+struct il2c_vc0_s00a583e0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int);
+};
 // @ 0x00a583e0
-__declspec(noinline) Pair CollTable::EraseNode(Pair it)
+__declspec(noinline) Pair* CollTable::EraseNode(Pair* out, CollNode* node, CollNode** bucket)
 {
-    Pair next(it.node->next, it.bucket);
-    while (!next.node)
-        next.node = *++next.bucket;
-    CollNode* const key = it.node;
-    CollNode* head = *it.bucket;
-    if (head == key) {
-        *it.bucket = head->next;
+    int a4 = (int)out;
+    int a8 = (int)node;
+    int a12 = (int)bucket;
+    int t1001;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    int t1014;
+    int t1016;
+    t1001 = (int)(*(int*)((char*)((int)(a8)) + 28));
+    t1008 = (int)this;
+    *(int*)((char*)((int)(a4)) + 4) = (int)((int)(a12));
+    *(int*)((char*)((int)(a4))) = (int)(t1001);
+    if (t1001 == (int)0) {
+        t1009 = (int)((int)4);
+        do {
+            *(int*)((char*)((int)(a4)) + 4) += t1009;
+            t1011 = (int)(*(int*)((char*)(((int)(*(volatile int*)((char*)((int)(a4)) + 4))))));
+            *(int*)((char*)((int)(a4))) = (int)(t1011);
+        } while (t1011 == (int)0);
+    }
+    t1012 = (int)(*(int*)((char*)((int)(a12))));
+    if (t1012 == (int)(a8)) {
+        *(int*)((char*)((int)(a12))) = (int)(((int)(*(int*)((char*)(t1012) + 28))));
     } else {
-        CollNode* prev = head;
-        CollNode* cur = head->next;
-        while (cur != key) {
-            prev = cur;
-            cur = cur->next;
+        t1014 = (int)(*(int*)((char*)(t1012) + 28));
+        if (t1014 != (int)(a8)) {
+            do {
+                t1012 = (int)(t1014);
+                t1014 = (int)(*(int*)((char*)(t1014) + 28));
+            } while (t1014 != (int)(a8));
         }
-        prev->next = cur->next;
+        *(int*)((char*)(t1012) + 28) = (int)(((int)(*(int*)((char*)(t1014) + 28))));
     }
-    if (key != mSpecial) {
-        --mCount;
-        if (key >= mBegin && key < mEnd) {
-            *(CollNode**)key = mFree;
-            mFree = key;
-            --mElems;
-            return next;
+    t1016 = (int)((int)(-1));
+    if ((int)(a8) != (int)*(int*)((char*)(t1008) + 80)) {
+        *(int*)((char*)(t1008) + 68) += t1016;
+        if ((unsigned int)((int)(a8)) >= (unsigned int)*(int*)((char*)(t1008) + 56)) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)*(int*)((char*)(t1008) + 60)) {
+                *(int*)((char*)((int)(a8))) = (int)(((int)(*(int*)((char*)(t1008) + 64))));
+                *(int*)((char*)(t1008) + 64) = (int)((int)(a8));
+                *(int*)((char*)(t1008) + 12) += t1016;
+                return (Pair*)a4;
+            }
         }
-        mAlloc.Free(key);
+        ((il2c_vc0_s00a583e0*)((t1008 + (int)(40))))->s3((int)((int)(a8)));
     }
-    --mElems;
-    return next;
+    int* hs_p1 = (int*)((char*)(t1008) + 12);
+    *hs_p1 += t1016;
+    return (Pair*)a4;
 }
 
 // @ 0x00a586d0
@@ -2276,7 +2305,8 @@ __declspec(noinline) void CollRecv::FUN_00a586d0(Atom key)
         } else {
             mPool.mAlloc.Free(data);
         }
-        table.EraseNode(it);
+        unsigned int erased[2];
+        (table.*reinterpret_cast<Pair* (CollTable::*)(Pair*, Pair)>(&CollTable::EraseNode))((Pair*)erased, it);
     }
 }
 
@@ -2367,17 +2397,35 @@ void EA::Audio::Eapd::pdint_bang(t_pdfloat* x)
 }
 
 // @ 0x00a599a0
-void EA::Audio::Eapd::pdint_float(t_pdfloat* x, float v)
+void EA::Audio::Eapd::pdint_float(t_pdfloat* x, float a8)
 {
-    PdObject* const o = (PdObject*)x;
-    o->mAt28 = *(unsigned int*)&v;
-    int n = ::gOutletCount + 1;
-    if (n >= 1000)
-        return;
-    ::gOutletCount = n;
-    for (void* p = *(void**)((char*)o->pOb + 8); p != 0; p = *(void**)p)
-        EA::Audio::Eapd::outlet_float(*(EA::Audio::Eapd::_outlet**)((char*)p + 4), (float)(int)v);
-    --::gOutletCount;
+    int a4 = (int)x;
+    float t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    float t1008;
+    float t6;
+    int t1009;
+    *(float*)((char*)((int)(a4)) + 40) = a8;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 12));
+    if ((++::gOutletCount) < (int)1000) {
+        t1006 = (int)(*(int*)((char*)(t1003) + 8));
+        if (t1006 != (int)0) {
+            t1007 = (int)(a8);
+            t1008 = (float)(t1007);
+            t6 = t1008;
+            do {
+                t1009 = (int)(*(int*)((char*)(t1006) + 4));
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)t1009, t6);
+                t1006 = (int)(*(int*)((char*)(t1006)));
+            } while (t1006 != (int)0);
+        }
+    }
+    ::gOutletCount = (int)((int)(::gOutletCount) - (int)1);
+    return;
 }
 
 // ---- shared Pd list helpers (slices s00a5a690, s00a5d230) ----
@@ -2506,47 +2554,63 @@ void* makenote_new(float f1, float f2)
     }
     return x;
 }
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet *, float); } } }
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); } } }
 
+extern "C" unsigned char g_0167545c[];
+
+extern "C" void __cdecl FUN_00a49570(unsigned int, float);
+extern "C" int __cdecl FUN_00a49650(...);
 // @ 0x00a5dae0
 void makenote_tick(void* t)
 {
-    using namespace EA::Audio::Eapd;
-    void** tick = (void**)t;
-    int* x = (int*)tick[3];
-
-    ::gOutletCount++;
-    if (::gOutletCount < 1000)
-    {
-        for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(x[0x34 / 4] + 8); o != 0; o = o->mpNext)
-            outlet_float(o->mpOutlet, 0.0f);
-    }
-    float value = ((float*)tick)[2];
-    if (::gOutletCount < 1000)
-    {
-        for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(x[0x30 / 4] + 8); o != 0; o = o->mpNext)
-            outlet_float(o->mpOutlet, value);
-    }
-    ::gOutletCount--;
-
-    void** prev = (void**)x[0x38 / 4];
-    if (prev == tick)
-    {
-        x[0x38 / 4] = (int)tick[1];
-    }
-    else
-    {
-        for (void** cur = (void**)prev[1]; cur != 0; cur = (void**)cur[1])
-        {
-            if (cur == tick)
-            {
-                prev[1] = cur[1];
-                break;
-            }
-            prev = cur;
+    int t1000, t1007;
+    int t1005 = *(int*)((char*)t + 12);
+    int t1006 = *(int*)((char*)t1005 + 52);
+    if ((++*(int*)g_0167545c) < 1000) {
+        int t1008 = *(int*)((char*)t1006 + 8);
+        if (t1008 != 0) {
+            do {
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)((unsigned int)*(int*)((char*)t1008 + 4)), (float)0);
+                t1008 = *(int*)t1008;
+            } while (t1008 != 0);
         }
     }
-    clock_free(tick[0]);
-    freebytes(tick, 0x10);
+    *(int*)g_0167545c = (int)(*(int*)g_0167545c - 1);
+    float t1015 = *(float*)((char*)t + 8);
+    int t1016 = *(int*)((char*)t1005 + 48);
+    if ((++*(int*)g_0167545c) < 1000) {
+        int t1018 = *(int*)((char*)t1016 + 8);
+        while (t1018 != 0) {
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)((unsigned int)*(int*)((char*)t1018 + 4)), t1015);
+            t1018 = *(int*)t1018;
+        }
+    }
+    *(int*)g_0167545c = (int)((int)(*(int*)g_0167545c) - 1);
+    int t1023 = *(int*)((char*)t1005 + 56);
+    int il2c_f1 = 0;
+    if (t1023 == (int)t) {
+        *(int*)((char*)t1005 + 56) = *(int*)((char*)t + 4);
+    } else {
+        if (*(int*)((char*)t1023 + 4) != 0) {
+            int t1025 = *(int*)((char*)t1023 + 4);
+            while (t1025 != (int)t) {
+                t1023 = t1025;
+                t1025 = *(int*)((char*)t1025 + 4);
+                if (t1025 != 0) {
+                    continue;
+                }
+                il2c_f1 = 1;
+                break;
+            }
+            if (il2c_f1 == 0) {
+                *(int*)((char*)t1023 + 4) = *(int*)((char*)t1025 + 4);
+            }
+        }
+    }
+    EA::Audio::Eapd::clock_free((void*)*(int*)(char*)t);
+    EA::Audio::Eapd::freebytes((void *)t, 16);
 }
 
 // @ 0x00a5dbd0
@@ -2584,31 +2648,46 @@ void makenote_float(void* x, float f)
     }
 }
 
+extern "C" unsigned char g_0167545c[];
+
+extern "C" void __cdecl FUN_00a49570(unsigned int, float);
+extern "C" int __cdecl FUN_00a49650(...);
 // @ 0x00a5dcf0
 void makenote_release_all(void* x)
 {
-    using namespace EA::Audio::Eapd;
-    void** tick = *(void***)((char*)x + 0x38);
-    while (tick != 0)
-    {
-        ::gOutletCount++;
-        if (::gOutletCount < 1000)
-        {
-            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x34) + 8); o != 0; o = o->mpNext)
-                outlet_float(o->mpOutlet, 0.0f);
-        }
-        float value = ((float*)tick)[2];
-        if (::gOutletCount < 1000)
-        {
-            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x30) + 8); o != 0; o = o->mpNext)
-                outlet_float(o->mpOutlet, value);
-        }
-        ::gOutletCount--;
-
-        *(void***)((char*)x + 0x38) = (void**)tick[1];
-        clock_free(tick[0]);
-        freebytes(tick, 0x10);
-        tick = *(void***)((char*)x + 0x38);
+    int t1007, t1014;
+    int t1017;
+    int t1003 = *(int*)((char*)x + 56);
+    if (t1003 != 0) {
+        do {
+            int t1006 = *(int*)((char*)x + 52);
+            if ((++*(int*)g_0167545c) < 1000) {
+                int t1008 = *(int*)((char*)t1006 + 8);
+                if (t1008 != 0) {
+                    do {
+                        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)((unsigned int)*(int*)((char*)t1008 + 4)), (float)0);
+                        t1008 = *(int*)t1008;
+                    } while (t1008 != 0);
+                }
+            }
+            *(int*)g_0167545c = (int)(*(int*)g_0167545c - 1);
+            float t1015 = *(float*)((char*)t1003 + 8);
+            int t1016 = *(int*)((char*)x + 48);
+            if ((++*(int*)g_0167545c) < 1000) {
+                int t1018 = *(int*)((char*)t1016 + 8);
+                if (t1018 != 0) {
+                    do {
+                        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)((unsigned int)*(int*)((char*)t1018 + 4)), t1015);
+                        t1018 = *(int*)t1018;
+                    } while (t1018 != 0);
+                }
+            }
+            *(int*)g_0167545c = (int)((int)(*(int*)g_0167545c) - 1);
+            *(int*)((char*)x + 56) = (int)(((int)(*(int*)((char*)t1003 + 4))));
+            EA::Audio::Eapd::clock_free((void*)*(int*)t1003);
+            EA::Audio::Eapd::freebytes((void *)t1003, 16);
+            t1003 = *(int*)((char*)x + 56);
+        } while (t1003 != 0);
     }
 }
 

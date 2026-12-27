@@ -19,6 +19,7 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?LightEffectSub_CreateAndRead@@YAPAULightEffectSub@@PAXH@Z  00a990d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  _Elem1C_copy_range  00a99190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?resize@SwarmRecVec@@QAEXI@Z  00a99a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?resizeZero@SwarmRecVec@@QAEXI@Z  00a99a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Insert@cElemVec@@QAEXPAUcElem@@PBU2@@Z  00a9a630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Advance@cTimedState@@QAEXM@Z  00a9ae00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  _FUN_00a9af40  00a9af40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -53,3 +54,7 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?Reset@cField@@QAEXH@Z  00a9b270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?UpdateParticle@cMetaParticlesEffect_s00a9_dc00@@QAE_NPAUcMetaParticle@@M@Z  00a9dc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9aff0@@YAXMPBUcElemVec@@PBMPAM@Z  00a9aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?SetFloatParams@cFastParticlesEffect@Swarm@EA@@UAE_NHPBMH@Z  00a94220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Init@cFastParticlesEffect@Swarm@EA@@UAEXPAVcIEffectsWorld@23@PAVcIEffectsManager@23@PAUcEffectParams@23@@Z  00a94800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ??1cEffectParams@@UAE@XZ  00a99870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?ConstrainLocal@SwarmEmitter@@QAE_NPAUParticle_s00a9_bf20@@@Z  00a9c710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5,6 +5,7 @@
 #include "SP/StrWriter.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
+#include "SPGonzago/VectorOperators.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
 extern "C" void* const kRefCountBaseVtbl[];
 extern "C" const float g_kTwenty;
@@ -659,19 +660,19 @@ struct Mat3 { VecA x, y, z; Mat3& Assign(const Mat3& o); };
 
 struct Ed8_s00502ee0 {
     int m0, m1, m2, m3;     // 0x00
-    DwordVector vec;           // 0x10
-    VecA t0;                // 0x48
-    Mat3 r0;                // 0x54
-    VecA t1;                // 0x78
-    Mat3 r1;                // 0x84
-    VecA t2;                // 0xa8
-    Mat3 r2;                // 0xb4
+    // the members below have constructors of their own; the copy constructor builds them by hand
+    char vec[0x38];         // 0x10  DwordVector
+    char t0[0xc];           // 0x48  VecA
+    char r0[0x24];          // 0x54  Mat3
+    char t1[0xc];           // 0x78
+    char r1[0x24];          // 0x84
+    char t2[0xc];           // 0xa8
+    char r2[0x24];          // 0xb4
     Ed8_s00502ee0(const Ed8_s00502ee0& s);
 };
 
 struct C_005030e0 { void FUN_005030e0(unsigned int); };
 struct C_00502ee0 { void FUN_00502ee0(unsigned int); };
-struct C_00503a50 { void FUN_00503a50(unsigned int); };
 struct C_005039c0 { int FUN_005039c0(unsigned int); };
 struct C_00503250 { int FUN_00503250(unsigned int); };
 extern "C" int __cdecl FUN_005031d0(int, int, int);
@@ -1014,11 +1015,11 @@ template <> void vector_s00501240<Ed8>::DoInsertValues(Ed8* position, unsigned i
                 while (v_l292 != ((int)position)) {
                     v_l292 = v_l292 - 216;
                     v_l296_d = v_l296_d - 216;
-                    ((C_00503a50*)v_l296_d)->FUN_00503a50((unsigned int)v_l292);
+                    ((Ed8*)v_l296_d)->operator=(*(const Ed8*)v_l292);
                 }
                 v_l300_39 = ((int)position);
                 for (; v_l300_39 != ((int)n) * 216 + ((int)position); v_l300_39 = v_l300_39 + 216) {
-                    ((C_00503a50*)v_l300_39)->FUN_00503a50((unsigned int)(int)&v_l224_b);
+                    ((Ed8*)v_l300_39)->operator=(*(const Ed8*)(int)&v_l224_b);
                 }
             } else {
                 v_l312_28 = (int)*(int*)((char*)(int)this + 4);
@@ -1035,7 +1036,7 @@ template <> void vector_s00501240<Ed8>::DoInsertValues(Ed8* position, unsigned i
                 *(int*)((char*)(int)this + 4) = (int)(v_l228_15 * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l348_d = ((int)position);
                 for (; v_l348_d != v_l8; v_l348_d = v_l348_d + 216) {
-                    ((C_00503a50*)v_l348_d)->FUN_00503a50((unsigned int)(int)&v_l224_b);
+                    ((Ed8*)v_l348_d)->operator=(*(const Ed8*)(int)&v_l224_b);
                 }
             }
             v_l356_62 = (int)&v_l208_18;
@@ -1130,19 +1131,50 @@ inline E48_s00502ee0* copy_backward_impl(E48_s00502ee0* first, E48_s00502ee0* la
 
 // @ 0x00502f60
 // Copy constructor: four dwords, the fixed vector (0x5030e0), then each vector copied inline and each matrix assigned.
-Ed8_s00502ee0::Ed8_s00502ee0(const Ed8_s00502ee0& s) : vec(s.vec)
+#pragma optimize("y", off)
+Ed8_s00502ee0::Ed8_s00502ee0(const Ed8_s00502ee0& s)
 {
-    m0 = s.m0;
-    m1 = s.m1;
-    m2 = s.m2;
-    m3 = s.m3;
-    CopyVec3(t0, s.t0);
-    r0.Assign(s.r0);
-    CopyVec3(t1, s.t1);
-    r1.Assign(s.r1);
-    CopyVec3(t2, s.t2);
-    r2.Assign(s.r2);
+    int dead_0[5];
+    int v_l28;
+    int dead_2_d[9];
+    int v_l80_d;
+    int v_l76;
+    int v_l72_c;
+    int dead_1_d[9];
+    int v_l32;
+    int v_l128_14;
+    int v_l124_49;
+    int v_l120;
+    int v_l176_20;
+    int dead_3[11];
+    *(int*)((char*)(int)this + 0) = *(int*)((char*)(int)&s + 0);
+    *(int*)((char*)(int)this + 4) = *(int*)((char*)(int)&s + 4);
+    *(int*)((char*)(int)this + 8) = *(int*)((char*)(int)&s + 8);
+    *(int*)((char*)(int)this + 12) = *(int*)((char*)(int)&s + 12);
+    ((DwordVector*)((int)this + 16))->DwordVector::DwordVector(*(const DwordVector*)((int)&s + 16));
+    v_l32 = (int)&s + 72;
+    v_l28 = (int)this + 72;
+    *(float*)(char*)v_l28 = *(float*)(char*)v_l32;
+    *(float*)((char*)v_l28 + 4) = *(float*)((char*)v_l32 + 4);
+    *(float*)((char*)v_l28 + 8) = *(float*)((char*)v_l32 + 8);
+    v_l72_c = (int)this + 84;
+    ((Mat3*)v_l72_c)->Assign(*(const Mat3*)((int)&s + 84));
+    v_l80_d = (int)&s + 120;
+    v_l76 = (int)this + 120;
+    *(float*)(char*)v_l76 = *(float*)(char*)v_l80_d;
+    *(float*)((char*)v_l76 + 4) = *(float*)((char*)v_l80_d + 4);
+    *(float*)((char*)v_l76 + 8) = *(float*)((char*)v_l80_d + 8);
+    v_l120 = (int)this + 132;
+    ((Mat3*)v_l120)->Assign(*(const Mat3*)((int)&s + 132));
+    v_l128_14 = (int)&s + 168;
+    v_l124_49 = (int)this + 168;
+    *(float*)(char*)v_l124_49 = *(float*)(char*)v_l128_14;
+    *(float*)((char*)v_l124_49 + 4) = *(float*)((char*)v_l128_14 + 4);
+    *(float*)((char*)v_l124_49 + 8) = *(float*)((char*)v_l128_14 + 8);
+    v_l176_20 = (int)this + 180;
+    ((Mat3*)v_l176_20)->Assign(*(const Mat3*)((int)&s + 180));
 }
+#pragma optimize("", on)
 
 // @ 0x00503180
 E48_s00502ee0* copy_backward_E48(E48_s00502ee0* first, E48_s00502ee0* last, E48_s00502ee0* resultEnd)
@@ -1207,7 +1239,7 @@ Ed8_s00502ee0* destroy_Ed8(Ed8_s00502ee0* first, Ed8_s00502ee0* last, Ed8_s00502
     uint32_t* p;
     uint32_t scratch[3];
     for (; first != last; ++first, ++result) {
-        DwordVector& v = first->vec;
+        DwordVector& v = *(DwordVector*)first->vec;
         for (p = v.mpBegin; p < v.mpEnd; ++p) {}
         v.Clear();
         DeleteElemConditional(first, 0);
@@ -1253,7 +1285,45 @@ struct DequeIterator2Pair_s00569210 { int a, b, c, d; DequeIterator2Pair_s005692
 DequeIterator2Pair_s00569210* DequeIterator2Pair_s00569210::Initialize_00503630() { a = 0; b = 0; c = 0; d = 0; return this; }
 
 // @ 0x00503a50
-Ed8_s00502ee0* forceEd8(const Ed8_s00502ee0& s, Ed8_s00502ee0* p) { Ed8_s00502ee0* q = new Ed8_s00502ee0(s); *p = s; return q; }
+#pragma optimize("y", off)
+#pragma pack(push, 1)
+struct Fr0_00503a50 {
+    int v_l40;
+    int v_l36;
+    char dead0;
+    unsigned char v_l31;
+    char dead1;
+    char dead2;
+    int v_l28;
+    int v_l24;
+    int dead3[4];
+};
+#pragma pack(pop)
+struct S9_s00503a50 { int m[9]; };
+Ed8& Ed8::operator=(const Ed8& x)
+{
+    Fr0_00503a50 fb;
+    *(int*)((char*)(int)this + 0) = *(int*)((char*)(int)&x + 0);
+    *(int*)((char*)(int)this + 4) = *(int*)((char*)(int)&x + 4);
+    *(int*)((char*)(int)this + 8) = *(int*)((char*)(int)&x + 8);
+    *(int*)((char*)(int)this + 12) = *(int*)((char*)(int)&x + 12);
+    fb.v_l40 = (int)&x + 16;
+    fb.v_l36 = (int)this + 16;
+    if (fb.v_l36 != fb.v_l40) {
+        ((UIntVecOut*)fb.v_l36)->erase((unsigned int*)(int)*(int*)(char*)fb.v_l36, (unsigned int*)(int)*(int*)((char*)fb.v_l36 + 4));
+        fb.v_l24 = (int)(int)*(int*)((char*)fb.v_l40 + 4);
+        fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l40;
+        ((DwordVector*)fb.v_l36)->assign((const uint32_t*)fb.v_l28, (const uint32_t*)fb.v_l24, (int)fb.v_l31);
+    }
+    *(S3*)((int)this + 72) = *(S3*)((int)&x + 72);
+    *(S9_s00503a50*)((int)this + 84) = *(S9_s00503a50*)((int)&x + 84);
+    *(S3*)((int)this + 120) = *(S3*)((int)&x + 120);
+    *(S9_s00503a50*)((int)this + 132) = *(S9_s00503a50*)((int)&x + 132);
+    *(S3*)((int)this + 168) = *(S3*)((int)&x + 168);
+    *(S9_s00503a50*)((int)this + 180) = *(S9_s00503a50*)((int)&x + 180);
+    return *this;
+}
+#pragma optimize("", on)
 
 // @ 0x00503be0
 E48_s00502ee0* destroy_E48(E48_s00502ee0* first, E48_s00502ee0* last, E48_s00502ee0* result)
@@ -1834,24 +1904,11 @@ cCreatureAbility_s00505850* __fastcall cCreatureAbility_ctor(cCreatureAbility_s0
     self->mHandle = Lookup(self->mKey, 0x8ca1, 1, 0);
     return self;
 }
+struct cCreatureAbility_s00505850;
+void __fastcall Cleanup_005066d0_exact(cCreatureAbility_s00505850 *);
+void DestroyVertexBufferEntry(void *);
 
-// @ 0x005064a0  (destructor)
-void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
-{
-    self->mVtbl = (void*)0x13f188cu;
-    cCreatureAbility_Cleanup(self);
-    DestroyVertexBufferEntry(self->mHandle);
-    self->mHandle = 0;
-    self->mKey = 0;
-    cPaintListEx_1d70* p = self->mObj;
-    ReleaseSlot(p);
-    self->mObj = 0;
-    cPaintListEx_1d70* q = self->mObj2;
-    ReleaseSlot(q);
-    self->mObj2 = 0;
-    self->mCache.Clear();
-    self->mVtbl = (void*)0x13ef094u;
-}
+
 
 // ===========================================================================
 // Round-3 migration from match/slices.  Stand-in names carry the source
@@ -2065,18 +2122,7 @@ extern "C" void __fastcall DoFreeNode_s005072f0(char* self, void* node)
     FUN_00f473a0(0u, (unsigned int)node);
 }
 
-// @ 0x00507380
-extern "C" void* __fastcall AbilityDataCtor_s00507380(void* self)
-{
-    char* p = (char*)self;
-    for (int i = 0; i < 13; ++i) {
-        char* list = p + 8 + i * 0x14;
-        *(unsigned int*)list = 0;
-        *(unsigned int*)(list + 4) = 0;
-    }
-    *(unsigned int*)(p + 0x10c) = 0;
-    return self;
-}
+
 
 // @ 0x00508320
 extern "C" void* __fastcall Container_copy_s00508320(void* self, const void* other)
@@ -2098,6 +2144,7 @@ struct TwoFloats_s00508780 { float a, b; };
 // Declarations the functions below use (from s00508400.cpp).
 // ---------------------------------------------------------------------------
 // 0x508400: Clear() of the 0x1d0-byte ability data (the object cAbilityData in s00506760 constructs).
+struct Obj { Obj* FUN_00540470(int unused); void Widen(int* value); };   // 0x00540470, 0x005402c0
 // Every list member is 0x14 bytes (begin, end, capacity, allocator); clear() = erase(begin, end), expanded
 // inline with its own `this` temp at /Od /Ob1.
 // ---------------------------------------------------------------------------
@@ -2195,40 +2242,258 @@ struct BigContainer {
 };
 
 // @ 0x00508400  (container teardown)
+#pragma pack(push, 1)
+struct Fr0_00508400 {
+    int v_l100;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int v_l84;
+    int v_l80;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_00508400 {
+    int v_l104;
+};
+#pragma pack(pop)
+__forceinline void ElementDelete_s00508400(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 void BigContainer::Clear()
 {
-    v08.clear();
-    v1c.clear();
-    v30.clear();
-    v44.clear();
-    v58.clear();
-    v6c.clear();
-    v80.clear();
-    v94.clear();
-    va8.clear();
-    vbc.clear();
-    v110.clear();
-    v138.clear();
-    v124.clear();
-    for (unsigned i = 0; i < ve4.size(); ++i) {
-        Container* elem = ve4.b[i];
-        DeleteElement(elem);
-        ve4.b[i] = 0;
+    Fr0_00508400 fb;
+    Fr1_00508400 fa;
+    fb.v_l28 = (int)this + 8;
+    ((Vec12*)fb.v_l28)->erase(*(T12**)fb.v_l28, *(T12**)((char*)fb.v_l28 + 4));
+    fb.v_l32 = (int)this + 28;
+    ((Vec12*)fb.v_l32)->erase(*(T12**)fb.v_l32, *(T12**)((char*)fb.v_l32 + 4));
+    fb.v_l36 = (int)this + 48;
+    ((ScriptQueueVec*)fb.v_l36)->erase(*(ParticleSelectEntry**)fb.v_l36, *(ParticleSelectEntry**)((char*)fb.v_l36 + 4));
+    fb.v_l40 = (int)this + 68;
+    ((Vec24*)fb.v_l40)->erase(*(T24**)fb.v_l40, *(T24**)((char*)fb.v_l40 + 4));
+    fb.v_l44 = (int)this + 88;
+    ((UIntVecOut*)fb.v_l44)->erase(*(unsigned int**)fb.v_l44, *(unsigned int**)((char*)fb.v_l44 + 4));
+    fb.v_l48 = (int)this + 108;
+    ((UIntVecOut*)fb.v_l48)->erase(*(unsigned int**)fb.v_l48, *(unsigned int**)((char*)fb.v_l48 + 4));
+    fb.v_l52 = (int)this + 128;
+    ((UIntVecOut*)fb.v_l52)->erase(*(unsigned int**)fb.v_l52, *(unsigned int**)((char*)fb.v_l52 + 4));
+    fb.v_l56 = (int)this + 148;
+    ((UIntVecOut*)fb.v_l56)->erase(*(unsigned int**)fb.v_l56, *(unsigned int**)((char*)fb.v_l56 + 4));
+    fb.v_l60 = (int)this + 168;
+    ((UIntVecOut*)fb.v_l60)->erase(*(unsigned int**)fb.v_l60, *(unsigned int**)((char*)fb.v_l60 + 4));
+    fb.v_l64 = (int)this + 188;
+    ((UIntVecOut*)fb.v_l64)->erase(*(unsigned int**)fb.v_l64, *(unsigned int**)((char*)fb.v_l64 + 4));
+    fb.v_l68 = (int)this + 272;
+    ((UIntVecOut*)fb.v_l68)->erase(*(unsigned int**)fb.v_l68, *(unsigned int**)((char*)fb.v_l68 + 4));
+    fb.v_l72 = (int)this + 312;
+    ((UIntVecOut*)fb.v_l72)->erase(*(unsigned int**)fb.v_l72, *(unsigned int**)((char*)fb.v_l72 + 4));
+    fb.v_l76 = (int)this + 292;
+    ((ScriptQueueVec*)fb.v_l76)->erase(*(ParticleSelectEntry**)fb.v_l76, *(ParticleSelectEntry**)((char*)fb.v_l76 + 4));
+    fb.v_l8 = 0;
+    for (; (fb.v_l80 = (int)this + 228, (unsigned int)fb.v_l8 < (unsigned int)(int)((int)((int)*(int*)((char*)fb.v_l80 + 4) - (int)*(int*)(char*)fb.v_l80) >> 2)); fb.v_l8 = fb.v_l8 + 1) {
+        fb.v_l16 = (*(int**)((char*)this + 228))[fb.v_l8];
+        fb.v_l12 = fb.v_l16;
+        fb.v_l12 != 0 ? (FUN_00507b30((Container*)fb.v_l12), ElementDelete_s00508400(fb.v_l12, 1), fb.v_l12) : 0;
+        (*(int**)((char*)this + 228))[fb.v_l8] = 0;
     }
-    ve4.clear();
-    u10c = 0;
-    v1b8.clear();
-    u1cc = 0;
-    if (p164 != 0) {
-        Container2* owned = p164;
-        DeleteOwned(owned);
-        p164 = 0;
+    fb.v_l84 = (int)&(*(int**)((char*)this + 228));
+    ((UIntVecOut*)fb.v_l84)->erase(*(unsigned int**)fb.v_l84, *(unsigned int**)((char*)fb.v_l84 + 4));
+    (*(int*)((char*)this + 0x10c)) = 0;
+    fb.v_l88 = (int)this + 440;
+    ((ScriptQueueVec*)fb.v_l88)->erase(*(ParticleSelectEntry**)fb.v_l88, *(ParticleSelectEntry**)((char*)fb.v_l88 + 4));
+    (*(int*)((char*)this + 0x1cc)) = 0;
+    if ((*(int*)((char*)this + 0x164)) != 0) {
+        fb.v_l24 = (*(int*)((char*)this + 0x164));
+        fb.v_l20 = fb.v_l24;
+        fb.v_l20 != 0 ? (((D_004fdd60*)fb.v_l20)->FUN_004fdd60(), ElementDelete_s00508400(fb.v_l20, 1), fb.v_l20) : 0;
+        (*(int*)((char*)this + 0x164)) = 0;
     }
-    v168.clear();
-    v17c.clear();
-    v190.clear();
-    v1a4.clear();
+    fb.v_l92 = (int)this + 360;
+    ((UIntVecOut*)fb.v_l92)->erase(*(unsigned int**)fb.v_l92, *(unsigned int**)((char*)fb.v_l92 + 4));
+    fb.v_l96 = (int)this + 380;
+    ((UIntVecOut*)fb.v_l96)->erase(*(unsigned int**)fb.v_l96, *(unsigned int**)((char*)fb.v_l96 + 4));
+    fb.v_l100 = (int)this + 400;
+    ((UIntVecOut*)fb.v_l100)->erase(*(unsigned int**)fb.v_l100, *(unsigned int**)((char*)fb.v_l100 + 4));
+    fa.v_l104 = (int)this + 420;
+    ((UIntVecOut*)fa.v_l104)->erase(*(unsigned int**)fa.v_l104, *(unsigned int**)((char*)fa.v_l104 + 4));
 }
+
+// @ 0x00507380
+#pragma optimize("y", off)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f18cc[];
+struct Elem24 { Elem24* Identity(int unused); };   // 0x00429360
+struct Triple_s00507380 { int f_0; int f_4; int f_8; };
+struct List_s00507380 {};   // 1 byte: the padding after it makes up the 0x14
+struct Box_s00507380 {};
+struct AbilityData_s00507380 {
+    int f_0;
+    int f_4;
+    List_s00507380 f_8;
+    char pad_9[19];
+    List_s00507380 f_1c;
+    char pad_1d[19];
+    List_s00507380 f_30;
+    char pad_31[19];
+    List_s00507380 f_44;
+    char pad_45[19];
+    List_s00507380 f_58;
+    char pad_59[19];
+    List_s00507380 f_6c;
+    char pad_6d[19];
+    List_s00507380 f_80;
+    char pad_81[19];
+    List_s00507380 f_94;
+    char pad_95[19];
+    List_s00507380 f_a8;
+    char pad_a9[19];
+    List_s00507380 f_bc;
+    char pad_bd[19];
+    List_s00507380 f_d0;
+    char pad_d1[19];
+    List_s00507380 f_e4;
+    char pad_e5[19];
+    List_s00507380 f_f8;
+    char pad_f9[23];
+    List_s00507380 f_110;
+    char pad_111[19];
+    List_s00507380 f_124;
+    char pad_125[19];
+    List_s00507380 f_138;
+    char pad_139[19];
+    Box_s00507380 f_14c;
+    char pad_14d[23];
+    int f_164;
+    Triple_s00507380 f_168;
+    char pad_174[8];
+    Triple_s00507380 f_17c;
+    char pad_188[8];
+    Triple_s00507380 f_190;
+    char pad_19c[8];
+    List_s00507380 f_1a4;
+    char pad_1a5[19];
+    Triple_s00507380 f_1b8;
+};
+extern "C" void* __fastcall AbilityDataCtor_s00507380(AbilityData_s00507380* self)
+{
+    char v_l17;
+    char v_l16_i;
+    char v_l15_q;
+    char v_l14_12;
+    char v_l13_l;
+    char v_l12_40;
+    char v_l11_a;
+    char v_l10_r;
+    char v_l9_f;
+    char v_l8;
+    char v_l7_4;
+    char v_l6_a;
+    char v_l5_c;
+    List_s00507380* v_l92_k;
+    List_s00507380* v_l88_12;
+    List_s00507380* v_l84;
+    List_s00507380* v_l80_20;
+    List_s00507380* v_l76_107;
+    List_s00507380* v_l72_l;
+    char v_l65_n;
+    List_s00507380* v_l64_z;
+    List_s00507380* v_l60_f;
+    List_s00507380* v_l56_a;
+    List_s00507380* v_l52_w;
+    List_s00507380* v_l48;
+    List_s00507380* v_l44_b;
+    List_s00507380* v_l40_i;
+    List_s00507380* v_l36_42;
+    List_s00507380* v_l32_j;
+    List_s00507380* v_l28_f;
+    char v_l24_f;
+    char v_l23;
+    char v_l22;
+    char v_l21_i;
+    char v_l20;
+    char v_l19_o;
+    char v_l18;
+    Triple_s00507380* obj1;
+    Triple_s00507380* v_l116_24;
+    self->f_0 = (int)g_013ef094;
+    self->f_4 = 0;
+    self->f_0 = (int)g_013f18cc;
+    v_l28_f = &self->f_8;
+    ((Obj*)v_l28_f)->FUN_00540470((int)&v_l5_c);
+    v_l32_j = &self->f_1c;
+    ((Obj*)v_l32_j)->FUN_00540470((int)&v_l6_a);
+    v_l36_42 = &self->f_30;
+    ((Obj*)v_l36_42)->FUN_00540470((int)&v_l7_4);
+    v_l40_i = &self->f_44;
+    ((Obj*)v_l40_i)->FUN_00540470((int)&v_l8);
+    v_l44_b = &self->f_58;
+    ((Obj*)v_l44_b)->FUN_00540470((int)&v_l9_f);
+    v_l48 = &self->f_6c;
+    ((Obj*)v_l48)->FUN_00540470((int)&v_l10_r);
+    v_l52_w = &self->f_80;
+    ((Obj*)v_l52_w)->FUN_00540470((int)&v_l11_a);
+    v_l56_a = &self->f_94;
+    ((Obj*)v_l56_a)->FUN_00540470((int)&v_l12_40);
+    v_l60_f = &self->f_a8;
+    ((Obj*)v_l60_f)->FUN_00540470((int)&v_l13_l);
+    v_l64_z = &self->f_bc;
+    ((Obj*)v_l64_z)->FUN_00540470((int)&v_l14_12);
+    v_l72_l = &self->f_d0;
+    ((Obj*)v_l72_l)->FUN_00540470((int)&v_l65_n);
+    v_l76_107 = &self->f_e4;
+    ((Obj*)v_l76_107)->FUN_00540470((int)&v_l15_q);
+    v_l80_20 = &self->f_f8;
+    ((Obj*)v_l80_20)->FUN_00540470((int)&v_l16_i);
+    v_l84 = &self->f_110;
+    ((Obj*)v_l84)->FUN_00540470((int)&v_l17);
+    v_l88_12 = &self->f_124;
+    ((Obj*)v_l88_12)->FUN_00540470((int)&v_l18);
+    v_l92_k = &self->f_138;
+    ((Obj*)v_l92_k)->FUN_00540470((int)&v_l19_o);
+    Box_s00507380* obj2 = &self->f_14c;
+    ((BoundingBox*)obj2)->Reset();
+    self->f_164 = 0;
+    Triple_s00507380* v_l100 = &self->f_168;
+    v_l100->f_0 = 0;
+    v_l100->f_4 = 0;
+    v_l100->f_8 = 0;
+    ((Elem24*)((int)v_l100 + 12))->Identity((int)&v_l20);
+    obj1 = &self->f_17c;
+    obj1->f_0 = 0;
+    obj1->f_4 = 0;
+    obj1->f_8 = 0;
+    ((Elem24*)((int)obj1 + 12))->Identity((int)&v_l21_i);
+    Triple_s00507380* v_l108 = &self->f_190;
+    v_l108->f_0 = 0;
+    v_l108->f_4 = 0;
+    v_l108->f_8 = 0;
+    ((Elem24*)((int)v_l108 + 12))->Identity((int)&v_l22);
+    List_s00507380* v_l112 = &self->f_1a4;
+    ((Obj*)v_l112)->FUN_00540470((int)&v_l23);
+    v_l116_24 = &self->f_1b8;
+    v_l116_24->f_0 = 0;
+    v_l116_24->f_4 = 0;
+    v_l116_24->f_8 = 0;
+    ((Elem24*)((int)v_l116_24 + 12))->Identity((int)&v_l24_f);
+    ((BigContainer*)self)->Clear();
+    return self;
+}
+#pragma optimize("", on)
 
 // @ 0x00508780
 TwoFloats_s00508780* __fastcall Set_s00508780(TwoFloats_s00508780* self, float x, float y)
@@ -2280,7 +2545,7 @@ extern "C" void __fastcall Build_s00508fd0(char* self)
 }
 
 
-struct Key_s00509850 { int a, b; };
+struct Key_s00509850 { int a, b; bool Equals(int x, int y); };
 
 // Declarations the functions below use (from s00509450.cpp).
 namespace eastl {
@@ -2376,9 +2641,10 @@ void MeshEdges::Prepare()
 }
 
 // @ 0x00509850
-unsigned char __fastcall Equals_s00509850(Key_s00509850* self, int x, int y)
+__forceinline bool KeyPartEquals_s00509850(int a, int b) { return a == b; }
+bool Key_s00509850::Equals(int x, int y)
 {
-    return (unsigned char)(self->a == x && self->b == y);
+    return (bool)(unsigned char)((((((int)(unsigned char)KeyPartEquals_s00509850(a, x)) != 0) && ((int)(unsigned char)((unsigned char)KeyPartEquals_s00509850(b, y)) != 0))) ? 1 : 0);
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).
@@ -2441,64 +2707,7 @@ struct LookupTable {
     void Rebuild();
 };
 
-// @ 0x005098a0
-void LookupTable::Rebuild()
-{
-    Alloc alloc;
-    VSet set;
-    set.Ctor(alloc);
 
-    for (uint32_t i = 0; ; ++i) {
-        if ((uint32_t)(mIds.mEnd - mIds.mBegin) <= i)
-            break;
-
-        uint32_t node = mIds.mBegin[i];
-        uint32_t start = node;
-
-        set.Erase(set.mBegin, set.mEnd);
-        do {
-            PairIF pair;
-            pair.mNode = (int)node;
-            pair.mTag = (char)(mWeights[node] <
-                               mWeights[node + (int)gTriOffset[node % 3]]);
-            set.PushBack(pair);
-            node = (uint32_t)mLink[node];
-        } while (node != start);
-
-        while ((uint32_t)((set.mEnd - set.mBegin) >> 3) >= 2) {
-            int a = set.mBegin[0].mNode;
-            int b = -1;
-            char tag = set.mBegin[0].mTag;
-
-            uint32_t count = (uint32_t)(set.mEnd - set.mBegin) >> 3;
-            uint32_t j = 1;
-            for (; j < count; ++j) {
-                if (tag != set.mBegin[j].mTag) {
-                    b = set.mBegin[j].mNode;
-                    break;
-                }
-            }
-            if (j == count)
-                break;
-
-            mLink[a] = b;
-            mLink[b] = a;
-            set.EraseAt(&set.mBegin[j]);
-            set.EraseAt(set.mBegin);
-        }
-
-        while (!set.Empty()) {
-            int last = set.mEnd[-1].mNode;
-            set.mEnd -= 1;
-            mLink[last] = last;
-        }
-    }
-
-    mIds.Erase(mIds.mBegin, mIds.mEnd);
-    for (PairIF* it = set.mBegin; it < set.mEnd; ++it) {
-    }
-    set.Dtor();
-}
 
 struct Element {
     void Cleanup();                            // 0x00507b30 (pointer in ecx)
@@ -2595,7 +2804,6 @@ struct IdVecU32 {
     uint32_t* mCap;     // +0x08
 };
 
-struct Obj { void Widen(int* value); };   // 0x005402c0
 struct PairFF;
 template <class T, int A> struct vector_s0047_3e40;
 template <> struct vector_s0047_3e40<PairFF, 4> { void push_back_fixed(const PairFF& value); };   // 0x00473f30
@@ -2772,93 +2980,134 @@ extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
 struct BVHNode;
 struct Vector3_s00503c50;
-struct MeshBVH { void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point); };   // 0x004fde90
+struct MeshBVH {
+    void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point);   // 0x004fde90
+    float* BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2);   // 0x0050c230
+    float* InterpA(float* out, int tri, float u, float v);   // 0x0050c490
+    float* InterpB(float* out, int tri, float u, float v);   // 0x0050c5a0
+};
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v);   // 0x0041de40
+struct cSPVector3;
+cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);   // 0x00436ce0
 struct BoundsVec3;
 struct BoundsBox { void Extend(const BoundsVec3& p); };   // 0x0041bd50
 
-float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
-float* __cdecl VecAdd_s0050c230(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c230
-float* __fastcall BBoxInterp_s0050c230(char* self, int unused, float* out, int tri,
-                                       float* outBox, uint32_t* count, int* out2)
+#pragma optimize("y", off)
+struct Pair_s0050c230 { int m0; int m1; };
+#pragma pack(push, 1)
+struct Fr0_0050c230 {
+    int v_l84;
+    int v_l80[3];
+    int v_l68[3];
+    int v_l56[3];
+    int v_l44[3];
+    int v_l32[3];
+    int v_l20;
+    float v_l16;
+    float v_l12;
+    float v_l8;
+};
+#pragma pack(pop)
+template<class T> __forceinline T Index_s0050c230(T v) { return v; }
+float* MeshBVH::BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2)
 {
-    *(float*)(self + 0x44) = 3.4028234663852886e+38f;
-    ((MeshBVH*)self)->SearchNearest(*(const BVHNode**)self, (const Vector3_s00503c50*)tri);
-    if (outBox != 0)
-        *outBox = *(float*)(self + 0x44);
-    if (count != 0)
-        *count = *(uint32_t*)(self + 0x48) / 3;
-    if (out2 != 0) {
-        out2[0] = *(int*)(self + 0x4c);
-        out2[1] = *(int*)(self + 0x50);
+    Fr0_0050c230 fb;
+    *(float*)((char*)(int)this + 68) = (float)(3.402823466e38f);
+    this->SearchNearest(*(const BVHNode**)this, (const Vector3_s00503c50*)tri);
+    if ((int)outBox != 0) {
+        *(float*)(char*)(int)outBox = *(float*)((char*)(int)this + 68);
     }
-    int i = *(int*)(self + 0x48);
-    int* table = *(int**)(self + 0xc);
-    char* base = *(char**)(self + 8);
-    float w1 = *(float*)(self + 0x4c);
-    float w2 = *(float*)(self + 0x50);
-    float w0 = (1.0f - w1) - w2;
-    float t1[3], t2[3], t3[3], t4[3], t5[3];
-    float* r = (float*)VecAdd_s0050c230(t5,
-                     VecAdd_s0050c230(t4,
-                         Vector3_Scale(t3, &w0, (float*)(base + table[i + 0] * 0xc)),
-                         Vector3_Scale(t2, &w1, (float*)(base + table[i + 1] * 0xc))),
-                     Vector3_Scale(t1, &w2, (float*)(base + table[i + 2] * 0xc)));
-    out[0] = r[0];
-    out[1] = r[1];
-    out[2] = r[2];
+    if ((int)count != 0) {
+        *(int*)(char*)(int)count = (int)(unsigned int)((unsigned int)(int)*(int*)((char*)(int)this + 72) / (unsigned int)3);
+    }
+    if ((int)out2 != 0) {
+        *(Pair_s0050c230*)(int)out2 = *(Pair_s0050c230*)((int)this + 76);
+    }
+    fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 72);
+    fb.v_l16 = *(float*)((char*)(int)this + (Index_s0050c230(0) << 2) + 76);
+    fb.v_l12 = *(float*)((char*)(int)this + (Index_s0050c230(1) << 2) + 76);
+    fb.v_l8 = (float)((float)((float)(1.0f) - fb.v_l16) - fb.v_l12);
+    fb.v_l84 = (int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&fb.v_l80, (unsigned int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&fb.v_l68, (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&fb.v_l56, (unsigned int)(int)(int)&fb.v_l8, (unsigned int)(int)((int)((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 12) + fb.v_l20 * 4) * 12) + (int)*(int*)((char*)(int)this + 8))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&fb.v_l44, (unsigned int)(int)(int)&fb.v_l16, (unsigned int)(int)((int)((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 12) + fb.v_l20 * 4 + 4) * 12) + (int)*(int*)((char*)(int)this + 8)))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&fb.v_l32, (unsigned int)(int)(int)&fb.v_l12, (unsigned int)(int)((int)((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 12) + fb.v_l20 * 4 + 8) * 12) + (int)*(int*)((char*)(int)this + 8))));
+    *(float*)(char*)(int)out = *(float*)(char*)fb.v_l84;
+    *(float*)((char*)(int)out + 4) = *(float*)((char*)fb.v_l84 + 4);
+    *(float*)((char*)(int)out + 8) = *(float*)((char*)fb.v_l84 + 8);
     return out;
 }
+#pragma optimize("", on)
 
 // ---------------------------------------------------------------------------
+#pragma optimize("y", off)
+#pragma pack(push, 1)
+struct Fr0_0050c3b0 {
+    int v_l68;
+    int v_l64;
+    int dead0[12];
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_0050c3b0 {
+    int v_l72;
+};
+#pragma pack(pop)
+struct S3_s0050c3b0 { int m0; int m1; int m2; };
+template<class T> __forceinline T il2c_k_s0050c3b0(T v) { return v; }
 // @ 0x0050c3b0  (ensure normals)
 // ---------------------------------------------------------------------------
 int __fastcall EnsureNormals(char* self)
 {
-    if (((VectorU32*)(self + 8))->empty()) {
-        ((BoundingBox*)(self + 0x14c))->Reset();
-        return (int)(self + 0x14c);
+    Fr0_0050c3b0 fb;
+    Fr1_0050c3b0 fa;
+    if ((int)(unsigned char)((VectorU32*)((int)self + 8))->empty() != 0) {
+        ((BoundingBox*)((int)self + 332))->Reset();
+    } else {
+        fb.v_l68 = (int)(il2c_k_s0050c3b0(0) * 12 + *(int*)((char*)self + 8));
+        fb.v_l64 = (int)self + 332;
+        *(S3_s0050c3b0*)fb.v_l64 = *(S3_s0050c3b0*)fb.v_l68;
+        *(S3_s0050c3b0*)(fb.v_l64 + 12) = *(S3_s0050c3b0*)fb.v_l68;
+        fb.v_l12 = 1;
+        fa.v_l72 = (int)self + 8;
+        fb.v_l8 = (*(int*)((char*)fa.v_l72 + 4) - *(int*)(char*)fa.v_l72) / 12;
+        for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+            ((BoundsBox*)((int)self + 332))->Extend(*(const BoundsVec3*)(fb.v_l12 * 12 + *(int*)((char*)self + 8)));
+        }
     }
-    float* p = *(float**)(self + 8);
-    float* dst = (float*)(self + 0x14c);
-    dst[0] = p[0];
-    dst[1] = p[1];
-    dst[2] = p[2];
-    dst[3] = p[0];
-    dst[4] = p[1];
-    dst[5] = p[2];
-    int n = (*(int*)(self + 0xc) - *(int*)(self + 8)) / 0xc;
-    uint32_t i = 1;
-    while (i < (uint32_t)n) {
-        ((BoundsBox*)(self + 0x14c))->Extend(*(const BoundsVec3*)((char*)*(void**)(self + 8) + i * 0xc));
-        ++i;
-    }
-    return (int)(self + 0x14c);
+    return (int)self + 332;
 }
+#pragma optimize("", on)
 
-float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
-float* __cdecl VecAdd_s0050c490(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c490
-float* __fastcall InterpA_s0050c490(char* self, int unused, float* out, int tri, float u, float v)
+#pragma optimize("y", off)
+float* MeshBVH::InterpA(float* out, int tri, float u, float v)
 {
-    char* base = *(char**)(self + 8);
-    int* idx = (int*)(*(int*)(self + 0x58) + tri * 0xc);
-    float w1 = u;
-    float w2 = v;
-    float w0 = (1.0f - u) - v;
-    float t1[3], t2[3], t3[3], t4[3], t5[3];
-    float* r = (float*)VecAdd_s0050c490(t5,
-                     VecAdd_s0050c490(t4,
-                         Vector3_Scale(t3, &w0, (float*)(base + idx[0] * 0xc)),
-                         Vector3_Scale(t2, &w1, (float*)(base + idx[1] * 0xc))),
-                     Vector3_Scale(t1, &w2, (float*)(base + idx[2] * 0xc)));
-    out[0] = r[0];
-    out[1] = r[1];
-    out[2] = r[2];
+    int v_l36_c[3];
+    int v_l24;
+    int v_l20_q;
+    float v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int v_l88_12;
+    int v_l84[3];
+    int v_l72_l[3];
+    int v_l60_f[3];
+    int v_l48[3];
+    int v_l92;
+    v_l20_q = (int)(int)*(int*)((char*)(int)this + 8);
+    v_l88_12 = (int)(int)*(int*)((char*)(int)this + 88);
+    v_l24 = v_l88_12 + (tri * 3 << 2);
+    v_l16_i = *(float*)((char*)(int)&u + (Index_s0050c230(0) << 2));
+    v_l12_40 = *(float*)((char*)(int)&u + (Index_s0050c230(1) << 2));
+    v_l8 = (float)((float)((float)(1.0f) - v_l16_i) - v_l12_40);
+    v_l92 = (int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l84, (unsigned int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l72_l, (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l60_f, (unsigned int)(int)(int)&v_l8, (unsigned int)(int)((int)((int)*(int*)(char*)v_l24 * 12) + v_l20_q)), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l48, (unsigned int)(int)(int)&v_l16_i, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 4) * 12) + v_l20_q))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l36_c, (unsigned int)(int)(int)&v_l12_40, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 8) * 12) + v_l20_q)));
+    *(float*)(char*)(int)out = *(float*)(char*)v_l92;
+    *(float*)((char*)(int)out + 4) = *(float*)((char*)v_l92 + 4);
+    *(float*)((char*)(int)out + 8) = *(float*)((char*)v_l92 + 8);
     return out;
 }
+#pragma optimize("", on)
 
 // ---- verbatim byte-exact reconstructions (from match/slices) ----
 
@@ -3278,6 +3527,41 @@ fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_t
 }
 } // namespace eastl
 
+#pragma optimize("y", off)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f188c[];
+#pragma pack(push, 1)
+struct Fr0_005064a0 {
+    int dead0[5];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void il2c_d_FUN_00f47380_s005064a0(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
+// @ 0x005064a0  (destructor)
+void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
+{
+    Fr0_005064a0 fb;
+    *(int*)&self->mVtbl = (int)g_013f188c;
+    Cleanup_005066d0_exact((cCreatureAbility_s00505850 *)self);
+    DestroyVertexBufferEntry((void *)((unsigned int)self->mHandle));
+    self->mHandle = 0;
+    self->mKey = 0;
+    fb.v_l12 = (int)self->mObj;
+    fb.v_l8 = fb.v_l12;
+    fb.v_l8 != 0 ? (((cPaintListEx_1d70*)fb.v_l8)->cPaintListEx_1d70::~cPaintListEx_1d70(), il2c_d_FUN_00f47380_s005064a0(fb.v_l8, 1), (int)(fb.v_l8)) : 0;
+    self->mObj = 0;
+    fb.v_l20 = (int)self->mObj2;
+    fb.v_l16 = fb.v_l20;
+    fb.v_l16 != 0 ? (((cPaintListEx_1d70*)fb.v_l16)->cPaintListEx_1d70::~cPaintListEx_1d70(), il2c_d_FUN_00f47380_s005064a0(fb.v_l16, 1), (int)(fb.v_l16)) : 0;
+    self->mObj2 = 0;
+    ((eastl::TextureCacheTable*)((int)self + 60))->clear();
+    *(int*)&self->mVtbl = (int)g_013ef094;
+}
+#pragma optimize("", on)
+
 
 // ---- more verbatim byte-exact reconstructions ----
 struct Disposable_s005066d0_exact { ~Disposable_s005066d0_exact(); };   // 0x00528e20
@@ -3602,30 +3886,41 @@ void MPT_s00508fd0::Build()
 
 // ---- round-4 migration from match/slices (0x0050c5a0 .. 0x0050f070) ----
 
-float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
-float* __cdecl VecAdd_s0050c5a0(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c5a0
-float* __fastcall InterpB(char* self, int unused, float* out, int tri, float u, float v)
+#pragma optimize("y", off)
+float* MeshBVH::InterpB(float* out, int tri, float u, float v)
 {
-    char* base = *(char**)(self + 0x1c);
-    int* idx = (int*)(*(int*)(self + 0x6c) + tri * 0xc);
-    float w1 = u;
-    float w2 = v;
-    float w0 = (1.0f - u) - v;
-    float t1[3], t2[3], t3[3], t4[3], t5[3];
-    float* r = (float*)VecAdd_s0050c5a0(t5,
-                     VecAdd_s0050c5a0(t4,
-                         Vector3_Scale(t3, &w0, (float*)(base + idx[0] * 0xc)),
-                         Vector3_Scale(t2, &w1, (float*)(base + idx[1] * 0xc))),
-                     Vector3_Scale(t1, &w2, (float*)(base + idx[2] * 0xc)));
-    float tmp[3];
-    tmp[0] = r[0];
-    tmp[1] = r[1];
-    tmp[2] = r[2];
-    Vector3_Normalize((cSPVector3 *)out, (const cSPVector3 *)tmp);
+    float v_l36_c;
+    float v_l32_p;
+    float v_l28_g;
+    int v_l24;
+    float v_l20_q;
+    int v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int v_l84[3];
+    int v_l72_l[3];
+    int v_l60_f[3];
+    int v_l48[3];
+    int v_l96[3];
+    int v_l100;
+    int dead_0_22[6];
+    int v_l104;
+    v_l16_i = (int)(int)*(int*)((char*)(int)this + 28);
+    v_l100 = (int)(int)*(int*)((char*)(int)this + 108);
+    v_l24 = v_l100 + (tri * 3 << 2);
+    v_l20_q = *(float*)((char*)(int)&u + (Index_s0050c230(0) << 2));
+    v_l12_40 = *(float*)((char*)(int)&u + (Index_s0050c230(1) << 2));
+    v_l8 = (float)((float)((float)(1.0f) - v_l20_q) - v_l12_40);
+    v_l104 = (int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l96, (unsigned int)(int)((int (__cdecl*)(...))(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)(int)&v_l84, (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l72_l, (unsigned int)(int)(int)&v_l8, (unsigned int)(int)((int)((int)*(int*)(char*)v_l24 * 12) + v_l16_i)), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l60_f, (unsigned int)(int)(int)&v_l20_q, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 4) * 12) + v_l16_i))), (unsigned int)(int)((int (__cdecl*)(...))&Vector3_Scale)((unsigned int)(int)&v_l48, (unsigned int)(int)(int)&v_l12_40, (unsigned int)(int)((int)((int)*(int*)((char*)v_l24 + 8) * 12) + v_l16_i)));
+    v_l36_c = *(float*)(char*)v_l104;
+    v_l32_p = *(float*)((char*)v_l104 + 4);
+    v_l28_g = *(float*)((char*)v_l104 + 8);
+    ((void (__cdecl*)(...))&Vector3_Normalize)((unsigned int)(int)out, (unsigned int)(int)(int)&v_l36_c);
     return out;
 }
+#pragma optimize("", on)
 
 // @ 0x0050cfb0  (2-component subtract: out = a - b)
 float* __cdecl Sub2(float* out, float* a, float* b)
@@ -3694,6 +3989,92 @@ struct Vec8 {
     uint32_t mAlloc;
     P2* erase(P2* position);
 };
+
+// @ 0x005098a0
+#pragma optimize("y", off)
+extern "C" unsigned char g_013f18d0[];
+struct RawVec8 { void dealloc(); };   // 0x0045daf0
+struct Span_s005098a0 { int f_0; int f_4; };
+struct Link_s005098a0 { int f_0; };
+template<class T> __forceinline T Value_s005098a0(T v) { return v; }
+void LookupTable::Rebuild()
+{
+    int v_l44_f;
+    bool v_l37_x;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int dead_0_15[3];
+    int v_l8;
+    int v_l52_w;
+    int v_l48;
+    char dead_5_b;
+    char dead_4;
+    char dead_3_46;
+    char dead_2_10;
+    char dead_1_33;
+    char n1;
+    int v_l60_n;
+    unsigned char v_l53;
+    int v_l84_x;
+    Link_s005098a0* v_l80_o;
+    int v_l76_b;
+    int v_l72_d;
+    unsigned char v_l68_u;
+    char dead_6;
+    int dead_8_39[3];
+    int v_l148_12;
+    Span_s005098a0* obj1;
+    int dead_7[14];
+    ((Obj*)&v_l28_g)->FUN_00540470((int)&n1);
+    v_l8 = 0;
+    for (; (v_l76_b = (int)this + 188, (unsigned int)v_l8 < (unsigned int)(int)((int)((int)*(int*)((char*)v_l76_b + 4) - (int)*(int*)(char*)v_l76_b) >> 2)); v_l8 = v_l8 + 1) {
+        v_l32_p = (*(int**)((char*)this + 188))[v_l8];
+        v_l36_c = v_l32_p;
+        ((ScriptQueueVec*)&v_l28_g)->erase((ParticleSelectEntry*)v_l28_g, (ParticleSelectEntry*)v_l24);
+        do {
+            v_l80_o = (Link_s005098a0*)((int)(*(int**)((char*)this + 88)) + (v_l36_c << 2));
+            v_l84_x = *((char*)(v_l36_c - (int)((unsigned int)v_l36_c / 3) * 3) + (int)g_013f18d0) + v_l36_c;
+            v_l37_x = (unsigned int)v_l80_o->f_0 < (unsigned int)(*(int**)((char*)this + 88))[v_l84_x];
+            v_l72_d = v_l36_c;
+            v_l68_u = v_l37_x;
+            ((Obj*)&v_l28_g)->Widen(&v_l72_d);
+            v_l36_c = (*(int**)((char*)this + 148))[v_l36_c];
+        } while (v_l36_c != v_l32_p);
+        while ((unsigned int)((v_l24 - v_l28_g) >> 3) >= 2) {
+            v_l44_f = *(int*)((char*)v_l28_g + (Value_s005098a0(0) << 3));
+            v_l48 = -1;
+            v_l53 = *(unsigned char*)((char*)v_l28_g + (Value_s005098a0(0) << 3) + 4);
+            v_l52_w = 1;
+            for (; (unsigned int)v_l52_w < (unsigned int)((v_l24 - v_l28_g) >> 3); ++v_l52_w) {
+                if (v_l53 != *(unsigned char*)((char*)v_l28_g + v_l52_w * 8 + 4)) {
+                    v_l48 = *(int*)((char*)v_l28_g + v_l52_w * 8);
+                    break;
+                }
+            }
+            if (v_l52_w == ((v_l24 - v_l28_g) >> 3)) {
+                break;
+            }
+            (*(int**)((char*)this + 148))[v_l44_f] = v_l48;
+            (*(int**)((char*)this + 148))[v_l48] = v_l44_f;
+            ((Vec8*)&v_l28_g)->erase((P2*)(v_l28_g + (v_l52_w << 3)));
+            ((Vec8*)&v_l28_g)->erase((P2*)((Value_s005098a0(0) << 3) + v_l28_g));
+        }
+        while (!((VectorU32*)&v_l28_g)->empty()) {
+            v_l60_n = *(int*)((char*)v_l24 - 8);
+            v_l24 -= 8;
+            (*(int**)((char*)this + 148))[v_l60_n] = v_l60_n;
+        }
+    }
+    obj1 = (Span_s005098a0*)(int**)((char*)this + 188);
+    ((UIntVecOut*)obj1)->erase((unsigned int*)obj1->f_0, (unsigned int*)obj1->f_4);
+    v_l148_12 = v_l28_g;
+    for (; (unsigned int)v_l148_12 < (unsigned int)v_l24; v_l148_12 += 8) {
+    }
+    ((RawVec8*)&v_l28_g)->dealloc();
+}
+#pragma optimize("", on)
 
 // @ 0x0050e200
 P2* Vec8::erase(P2* position)

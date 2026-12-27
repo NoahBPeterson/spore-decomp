@@ -1,3 +1,6 @@
+#include <string.h>
+char* F_01140110(char* data, unsigned tag, int len);
+float F_01140290(void* extended80);
 // rw::audio::core AIFF stream player (RenderWare 4 audio core, VC .NET 2003, /GL+/LTCG).
 // The original was LTCG-linked, so most of these functions cannot be byte-exact from a single
 // object; the leaf functions (no calls) are matched in manifest.txt and the rest are complete,
@@ -399,6 +402,27 @@ int AiffPlayer_acquireSampleBlock(int a0, unsigned requested, int a2, AiffPlayer
     return 0;
 }
 
+// AIFF COMM stores its fields big-endian. The two scratch sizes keep the 16-bit
+// and 32-bit temporaries in separate stack slots when MSVC unrolls the byte swaps.
+union AudioWord {
+    unsigned char bytes[6];
+    unsigned short word;
+    template<class T> __forceinline void copyTo(T& dst) const
+    {
+        for (unsigned i = 0; i < sizeof(T); ++i)
+            ((unsigned char*)&dst)[i] = bytes[sizeof(T) - i - 1];
+    }
+};
+union AudioField {
+    unsigned char bytes[8];
+    unsigned short word;
+    unsigned value;
+    template<class T> __forceinline void copyTo(T& dst) const
+    {
+        for (unsigned i = 0; i < sizeof(T); ++i)
+            ((unsigned char*)&dst)[i] = bytes[sizeof(T) - i - 1];
+    }
+};
 // @ 0x011304b0
 // Parse a data block (COMM + SSND chunks), fill the format/decoder fields and return the object.
 AiffPlayer* AiffPlayer_setupFromBlock(AiffFormat* fmt, void* data, int len, int a3,
@@ -420,37 +444,35 @@ AiffPlayer* AiffPlayer_setupFromBlock(AiffFormat* fmt, void* data, int len, int 
     self->mChunkSize = 0;
     self->mpExtra = 0;
 
-    char* comm = FUN_01140110((char*)data, 0x434f4d4d, len);
-    uint16_t u1 = *(uint16_t*)(comm + 8);
-    uint32_t u4 = *(uint32_t*)(comm + 0xa);
-    uint16_t u2 = *(uint16_t*)(comm + 0xe);
-    ((uint8_t*)self)[0xb8] = (uint8_t)(u1 >> 8);
-    ((uint8_t*)self)[0xb9] = (uint8_t)u1;
-    ((uint8_t*)self)[0xb0] = (uint8_t)(u4 >> 24);
-    ((uint8_t*)self)[0xb1] = (uint8_t)(u4 >> 16);
-    ((uint8_t*)self)[0xb2] = (uint8_t)(u4 >> 8);
-    ((uint8_t*)self)[0xb3] = (uint8_t)u4;
-    ((uint8_t*)self)[0xba] = (uint8_t)(u2 >> 8);
-    ((uint8_t*)self)[0xbb] = (uint8_t)u2;
+    const char* comm = F_01140110((char*)data, 0x434f4d4d, len);
+    AudioWord channels, bits;
+    AudioField sampleCount;
+    channels.word = *(const unsigned short*)(comm + 8);
+    sampleCount.value = *(const unsigned*)(comm + 10);
+    bits.word = *(const unsigned short*)(comm + 14);
+    channels.copyTo(self->mBlockAlign);
+    sampleCount.copyTo(self->mSampleCount);
+    bits.copyTo(self->mCodecType);
+    unsigned short sampleRate[5];
+    memcpy(sampleRate, comm + 16, sizeof(sampleRate));
+    self->mFrameRate = F_01140290(sampleRate);
 
-    self->mFrameRate = FUN_01140290(comm + 0x10);
-
-    int16_t ct = self->mCodecType;
-    if (0 < ct && ct < 9)
-        self->mCodecType = 1;
-    if (8 < ct && ct < 0x11)
+    if (self->mCodecType >= 1 && self->mCodecType <= 8) {
+        // The block loader leaves these bit depths unchanged, unlike AiffPlayer_create.
+    } else if (self->mCodecType > 8 && self->mCodecType <= 16) {
         self->mCodecType = 2;
-    if (0x10 < ct && ct < 0x19)
+    } else if (self->mCodecType > 16 && self->mCodecType <= 24) {
         self->mCodecType = 3;
-    if (0x18 < ct && ct < 0x21)
+    } else if (self->mCodecType > 24 && self->mCodecType <= 32) {
         self->mCodecType = 4;
+    }
 
-    self->mSamplesLeft = (int)(short)self->mCodecType * (int)(short)self->mBlockAlign * (int)self->mSampleCount;
+    self->mSamplesLeft = self->mCodecType * self->mBlockAlign * self->mSampleCount;
 
-    char* ssnd = FUN_01140110((char*)data, 0x53534e44, len);
-    self->mBytesUsed = (int)(ssnd + 0x10);
-    *bytesRead = (int)((ssnd + 0x10) - (char*)data);
-    self->mChunkSize = (int)(short)self->mCodecType << 11;
+    char* ssnd = F_01140110((char*)data, 0x53534e44, len);
+    self->mBytesUsed = (int)(ssnd + 16);
+    *bytesRead = self->mBytesUsed - (int)data;
+    self->mChunkSize = self->mCodecType << 11;
     self->mSingleMode = 1;
     return self;
 }

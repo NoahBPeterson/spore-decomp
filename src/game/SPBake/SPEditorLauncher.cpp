@@ -7,6 +7,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/Editor/EditorLauncher.h"
 #include <math.h>
+#include <intrin.h>
 #include "Spui/cSPUICursorManager.h"
 #include "SP/Accessor.h"
 #include "EA/ResourceMan/Manager.h"
@@ -512,36 +513,217 @@ virtual void Unk16();
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key);  // 0x005a8f80 (stays in the slice: not this object's)
 
+struct il2c8ed_vc0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c8ed_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int, int, int, int, int);
+};
+struct il2c8ed_gm2 { int m(unsigned int, unsigned int, unsigned int); };
+typedef int (il2c8ed_gm2::*il2c8ed_gp2)(unsigned int, unsigned int, unsigned int);
+struct il2c8ed_vc3 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c8ed_vc4 {
+    virtual void s0();
+    virtual void s1();
+};
+
+extern "C" unsigned char g_01510f44[];
 // @ 0x005a8ed0
 extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList** ppList) throw(...)
 {
-    EA::AutoRefCount_s005a_8d20<SP::cResource> resource;
-    if (SP::ResourceManager()->GetResource(key, (EA::ResourceMan::Resource**)resource.AsPPTypeParam(), 0, 0, 0, 0) && resource &&
-        SP::PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(resource->mTypeID), SP::kEditorPropertyGroup, ppList))
-        return true;
-    return false;
+    int v_l4;
+    int t1002;
+    int t1005;
+    int t1006;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1022;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1035;
+    int t1036;
+    int t1040;
+    bool t1046;
+    int t1049;
+    bool t1055;
+    v_l4 = (int)((int)0);
+    t1002 = (int)SP::ResourceManager();
+    t1006 = (int)(t1002);
+    if ((int)(v_l4) != (int)0) {
+        t1005 = (int)(v_l4);
+        v_l4 = (int)((int)0);
+        ((il2c8ed_vc0*)(t1005))->s1();
+    }
+    t1016 = (int)(t1006);
+    t1017 = (int)((il2c8ed_vc1*)(t1016))->s3((int)(((int)((int)&key))), (int)(((int)((int)&v_l4))), (int)((int)0), (int)((int)0), (int)((int)0), (int)((int)0));
+    if ((unsigned char)(t1017) != (unsigned char)0) {
+        t1020 = (int)(v_l4);
+        if (t1020 != (int)0) {
+            t1022 = (int)SP::PropertyManager();
+            t1027 = (int)(t1022);
+            t1028 = (int)(*(int*)((char*)(t1020) + 24));
+            t1029 = (int)(*(int*)((char*)(t1027)));
+            t1030 = (int)(t1029 + (int)44);
+            t1035 = (int)(t1027);
+            t1036 = (int)(((il2c8ed_gm2*)(t1035))->*(*(il2c8ed_gp2*)&(*(int*)((char*)(t1030)))))((unsigned int)(((int)SP::Editor::GetConfigFromModelType(t1028))), (unsigned int)(((int)((int)(*(int*)g_01510f44)))), (unsigned int)(((int)ppList)));
+            if ((unsigned char)(t1036) != (unsigned char)0) {
+                if ((int)(v_l4) != (int)0) {
+                    t1040 = (int)(v_l4);
+                    ((il2c8ed_vc3*)(t1040))->s1();
+                }
+                t1046 = true;
+                return (bool)(t1046);
+            }
+        } else {
+            t1055 = false;
+            return (bool)(t1055);
+        }
+    }
+    if ((int)(v_l4) != (int)0) {
+        t1049 = (int)(v_l4);
+        ((il2c8ed_vc4*)(t1049))->s1();
+    }
+    t1055 = false;
+    return (bool)(t1055);
 }
+
+struct il2c8f8_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int, int, int, int, int);
+};
+struct il2c8f8_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c8f8_vc2 {
+    virtual void s0();
+    virtual void s1();
+};
 
 // @ 0x005a8f80
 static uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key)
 {
-    uint32_t config;
-    EA::ResourceMan::Manager* manager = SP::ResourceManager();
-    EA::AutoRefCount_s005a_8d20<cResourceProperties> resource;
-    cPropertyEntry* entry;
-    if (manager->GetResource(*key, (EA::ResourceMan::Resource**)&resource.mpObject, 0, 0, 0, 0) && resource &&
-        (entry = resource->GetProperty(0x3c609f8)) != 0)
-        return SP::Editor::GetConfigFromModelType(entry->mValue);
-    switch (key->mType) {
-    case 0x2b978c46: config = 0x465c50ba; break;
-    case 0x24682294: config = 0x99f87089; break;
-    case 0x2399be55: config = 0xd817cd63; break;
-    case 0x3d97a8e4: config = 0x3615a30b; break;
-    case 0x476a98c7: config = 0x96b24187; break;
-    case 0x438f6347: config = 0x1c7eca95; break;
-    default: config = (uint32_t)(cResourceProperties*)resource; break;
+    int t1003;
+    int t1004;
+    int t1007;
+    int v_l4;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1031;
+    int il2c_f1;
+    int il2c_f2;
+    int il2c_f3;
+    int il2c_f4;
+    int il2c_f5;
+    int il2c_f6;
+    int il2c_f7;
+    t1003 = (int)key;
+    t1004 = (int)SP::ResourceManager();
+    t1007 = (int)((int)&v_l4);
+    v_l4 = (int)((int)0);
+    t1010 = (int)(t1004);
+    t1011 = (int)((il2c8f8_vc0*)(t1010))->s3((int)(t1003), (int)(t1007), (int)((int)0), (int)((int)0), (int)((int)0), (int)((int)0));
+    il2c_f1 = 0;
+    il2c_f2 = 0;
+    il2c_f3 = 0;
+    il2c_f4 = 0;
+    il2c_f5 = 0;
+    il2c_f6 = 0;
+    do {
+        il2c_f7 = 0;
+        if ((unsigned char)(t1011) != (unsigned char)0) {
+            t1014 = (int)(v_l4);
+            if (t1014 == (int)0) {
+                il2c_f7 = 1;
+            }
+            if (il2c_f7 == 0) {
+                t1017 = (int)((il2c8f8_vc1*)(t1014))->s3((int)((int)63310328));
+                if (t1017 != (int)0) {
+                    t1020 = (int)(*(int*)((char*)(t1017) + 24));
+                    t1021 = (int)SP::Editor::GetConfigFromModelType(t1020);
+                    t1014 = (int)(v_l4);
+                    t1024 = (int)(t1021);
+                    break;
+                }
+            }
+        }
+        if (il2c_f7 == 0) {
+            t1014 = (int)(v_l4);
+        }
+        t1025 = (int)(*(int*)((char*)(t1003) + 4));
+        switch ((unsigned int)(t1025)) {
+          case 731352134:
+            t1024 = (int)((int)1180455098);
+            il2c_f1 = 1;
+            break;
+          case 610804372:
+            t1024 = (int)((int)(-1711771511));
+            il2c_f2 = 1;
+            break;
+          case 597278293:
+            t1024 = (int)((int)(-669528733));
+            il2c_f3 = 1;
+            break;
+          case 1033349348:
+            t1024 = (int)((int)907387659);
+            il2c_f4 = 1;
+            break;
+          case 1198168263:
+            t1024 = (int)((int)(-1766702713));
+            il2c_f5 = 1;
+            break;
+          case 1133470535:
+            t1024 = (int)((int)478071445);
+            il2c_f6 = 1;
+            break;
+        }
+        if (il2c_f6 != 0) {
+            break;
+        }
+        if (il2c_f5 != 0) {
+            break;
+        }
+        if (il2c_f4 != 0) {
+            break;
+        }
+        if (il2c_f3 != 0) {
+            break;
+        }
+        if (il2c_f2 != 0) {
+            break;
+        }
+        if (il2c_f1 != 0) {
+            break;
+        }
+        _ReadWriteBarrier();
+        t1024 = (int)(v_l4);
+    } while (0);
+    if (t1014 != (int)0) {
+        ((il2c8f8_vc2*)(t1014))->s1();
     }
-    return config;
+    t1031 = (int)(t1024);
+    return (int)(t1031);
 }
 
 // @ 0x005a9050

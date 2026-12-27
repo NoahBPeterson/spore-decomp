@@ -94,7 +94,7 @@ VectorCopy::CopyIterator<EA::Text::AnalysisInfo> ConstructAnalysisRange(VectorCo
 struct cAtomicRefObject;
 struct cAtomicRefPtr {
     cAtomicRefPtr& operator=(cAtomicRefObject* p);   // 0x576650
-    ~cAtomicRefPtr();                                // 0x576620
+    ~cAtomicRefPtr() throw();                        // 0x576620
 };
 namespace mig_s00426430 {
 struct ByteVector { void DoInsertValue(char* position, const char* value); };   // 0x00426730
@@ -112,31 +112,87 @@ struct fixed_vector_base {
     void DoInsertValue(T* position, const T& value);   // 0x00595870
 };
 // This copy of the body is not verified against retail.
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00595870 {
+    __forceinline void f_s00595870() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            if (t1056 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1056);
+            }
+        }
+    }
+};
 // @ 0x00595870 ?DoInsertValue@?$fixed_vector_base@_K@eastl@@QAEXPA_KAB_K@Z
 template <typename T>
 __declspec(noinline) void fixed_vector_base<T>::DoInsertValue(T* position, const T& value)
 {
-    if (mpEnd != mpCapacity) {
-        const T* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        ::new (mpEnd) T(*(mpEnd - 1));
-        memmove(mpEnd - (mpEnd - 1 - position), position, (size_t)((const char*)(mpEnd - 1) - (const char*)position));
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Editor", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        T* pNewEnd = (T*)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        ::new (pNewEnd) T(value);
-        pNewEnd = (T*)memcpy(++pNewEnd, position, (size_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        if (mpBegin && mpBegin != mpPoolBegin)
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+    int t1060;
+    int t1035;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t20;
+    int t1049;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t25;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 8);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_t0 = (char*)t1004 - 8;
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)il2c_t0)));
+            char* op1 = il2c_t0 + 4;
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)op1)));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int t1011 = (int)(t1010 + (-8));
+        int t1013 = (int)(((int)(t1011 - (int)position)) >> 3);
+        int t1014 = (int)(t1013 + t1013);
+        int t1015 = (int)(t1014 + t1014);
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)(t1010 - (int)(t1015 + t1015)), (int)position, ((int)(t1011 - (int)position)));
+        *(int*)(char*)position = (int)(*(int*)(char*)pa8);
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)t1003 + 4) += 8;
+        return;
     }
+    int t1029 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 3);
+    if ((unsigned int)t1029 > 0) {
+        t1060 = (int)(t1029 + t1029);
+    } else {
+        t1060 = 1;
+    }
+    if (t1060 != 0) {
+        int t1031 = (int)(t1060 * 8);
+        t1035 = (int)operator new[]((unsigned int)t1031, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1035 = 0;
+    }
+    int t1036 = (int)(*(int*)(char*)t1003);
+    int t1044 = (int)((double*)memcpy((void*)t1035, (const void*)(t1036), (unsigned int)((char*)position - (char*)t1036)) + ((double*)position - (double*)t1036));
+    if (t1044 != 0) {
+        *(int*)(char*)t1044 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1044 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+    }
+    int t1048 = (int)(*(int*)((char*)t1003 + 4));
+    int t1055 = (int)((double*)memcpy((void*)((t1044 + 8)), (const void*)(int)position, (unsigned int)((char*)t1048 - (char*)position)) + ((double*)t1048 - (double*)position));
+    ((il2c_m1_00595870*)t1003)->f_s00595870();
+    *(int*)(char*)t1003 = (int)t1035;
+    *(int*)((char*)t1003 + 4) = (int)t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1035 + (int)(t1060 * 8))));
 }
 }
 void __fastcall FUN_006f66d0(int* self);
@@ -191,7 +247,8 @@ struct cHIter {
     cHIter(const cHIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 struct cHPair { unsigned short first; int second; };
-struct cHInsertResult { cHIter first; bool second; };
+struct cHInsertResult { cHIter first; bool second; cHInsertResult() {}
+    cHInsertResult(int node, int bucket, unsigned char inserted) { first.mpNode = (cHNode*)node; first.mpBucket = (cHNode**)bucket; second = inserted != 0; } };
 struct cTrue { cTrue() {} };
 struct cHashMap16 {
     int pad0;
@@ -640,7 +697,7 @@ struct cScreenFilter {
     bool AddCameraTexture(unsigned short w, unsigned short h, int* pIndex); // 0x006f6830
     void RemoveCameraTextures();                                            // 0x006f6910
     void Apply(int a, int b, uint8_t c, void* d);                               // 0x006f5260
-    bool Resolve(RKey k);                                                   // 0x006f8260
+    bool Resolve(u64 k);                                                    // 0x006f8260
     void ClearResources();                                                  // 0x006f8190
     bool CreateScreenFilterInternal(FilterDesc* d);                         // 0x006f87f0
 };
@@ -920,11 +977,52 @@ void** FUN_006f4450(void** first, void** last, void** destEnd)
     }
     return destEnd;}
 
+struct HtIter_s006f_7430 { void* node; void** bucket; };
+struct KeyHashtable {
+    char     pad[4];
+    void**   mpBuckets;     // +0x04
+    unsigned mBucketCount;  // +0x08
+    HtIter_s006f_7430* find(HtIter_s006f_7430* out, const unsigned& key);   // 0x892970
+    HtIter_s006f_7430 end() const
+    {
+        HtIter_s006f_7430 it;
+        it.bucket = mpBuckets + mBucketCount;
+        it.node = *it.bucket;
+        return it;
+    }
+};
+struct ResRef {
+    void* mp;
+    ResRef() : mp(0) {}
+    __forceinline ~ResRef() { ((cAtomicRefPtr*)this)->~cAtomicRefPtr(); }
+};
+struct ResRefVec {
+    ResRef* mpBegin;
+    ResRef* mpEnd;
+    void push_back(const ResRef& r);   // 0x420660
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct KeyIndexMap {
+    __declspec(noalias) int* FUN_006f6630(const u64& key);   // operator[]
+};
+struct cFilterChain2 {
+    char         pad0[0xc];
+    KeyHashtable mTable;     // +0x0c
+    char         pad1[0x14];
+    KeyIndexMap  mIndex;     // +0x2c
+    char         pad2[0x4b];
+    ResRefVec    mRefs;      // +0x78
+
+    bool FUN_006f4500(u64 key, cImageHost* host);
+    bool FUN_006f44c0(u64 key, cImageHost* host);
+    bool Resolve(u64 key);                        // 0x6f8260
+};
+
 // @ 0x006f44c0
-__declspec(noinline) bool __stdcall FUN_006f44c0(void* a, void* b, cImageHost* host)
+bool cFilterChain2::FUN_006f44c0(u64 key, cImageHost* host)
 {
     void* mgr = ((void*)SP::TextureManager());
-    int r = (*(int (__thiscall**)(void*, void*, void*, int))(vtbl(mgr) + 8))(mgr, a, b, 0);
+    int r = (*(int (__thiscall**)(void*, u64, int))(vtbl(mgr) + 8))(mgr, key, 0);
     if (r != 0) {
         host->GetImageResource((void*)r);
         return true;
@@ -933,9 +1031,9 @@ __declspec(noinline) bool __stdcall FUN_006f44c0(void* a, void* b, cImageHost* h
 }
 
 // @ 0x006f4500
-bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
+bool cFilterChain2::FUN_006f4500(u64 key, cImageHost* host)
 {
-    (void)unused;
+    const unsigned int id = (unsigned int)key;
     if (id == 0x0F19D8D5) {
         void* mgr = ((void*)SP::GraphicsSystem());
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[30])(mgr);
@@ -1052,44 +1150,101 @@ float cFilterChain::GetTimeOfDayNormalized() {
     return 1.0f - ((sunDir.x * dir.x + dir.z * sunDir.z + dir.y * sunDir.y) + 1.0f) * kHalf;
 }
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };   // 0x00921440
+struct cGraphicsHash { void Resize(unsigned int newSize); };   // 0x006f4330
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
 // @ 0x006f4ff0
 cHInsertResult cHashMap16::DoInsertValue(const cHPair& value, cTrue)
 {
-    cHInsertResult result;
-    unsigned short k = value.first;
-    unsigned idx = (unsigned)k % mnBucketCount;
-    cHNode** bucket = &mpBucketArray[idx];
-
-    for (cHNode* node = *bucket; node != 0; node = node->mpNext) {
-        if (k == node->first) {
-            result.first.mpNode = node;
-            result.first.mpBucket = bucket;
-            result.second = false;
-            return result;
+    int a8 = (int)&value;
+    int v_l8[2];
+    int t1005;
+    int t1007;
+    int t1008;
+    int t1009;
+    int v_l12;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    unsigned int t1034;
+    int t1035;
+    int t1039;
+    int t20;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1044;
+    int t1047;
+    int il2c_f1_s006f4ff0;
+    t1005 = (int)(*(unsigned short*)((char*)((int)(a8))));
+    t1007 = (int)this;
+    t1008 = (int)(*(int*)((char*)(t1007) + 8));
+    t1009 = (int)((unsigned short)(t1005));
+    v_l12 = (int)(t1009);
+    t1012 = (unsigned int)((unsigned int)(t1009) % (unsigned int)(t1008));
+    t1013 = (int)(*(int*)((char*)(t1007) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    il2c_f1_s006f4ff0 = 0;
+    if (t1016 != (int)0) {
+        do {
+            if ((unsigned short)(t1005) == (unsigned short)*(unsigned short*)((char*)(t1016))) {
+                il2c_f1_s006f4ff0 = 1;
+                break;
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 8));
+        } while (t1016 != (int)0);
+    }
+    if (il2c_f1_s006f4ff0 == 0) {
+        t1017 = (int)(*(int*)((char*)(t1007) + 12));
+        t1018 = (int)((int)&v_l8);
+        t1019 = (int)(t1007 + (int)16);
+        ((PoolRehashPolicy*)t1019)->GetRehashRequired((unsigned char*)t1018, t1008, t1017, 1);
+        t1023 = (int)operator new[](12, (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 209);
+        t1026 = (int)(t1023);
+        if (t1026 != (int)0) {
+            t1028 = (int)(*(int*)((char*)((int)(a8))));
+            *(int*)((char*)(t1026)) = (int)(t1028);
+            t1029 = (int)(*(int*)((char*)((int)(a8)) + 4));
+            *(int*)((char*)(t1026) + 4) = (int)(t1029);
         }
+        *(int*)((char*)(t1026) + 8) = (int)((int)0);
+        if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+            t1030 = (int)((*(int*)&v_l8[1]));
+            t1031 = (int)(v_l12);
+            t1034 = (unsigned int)((unsigned int)(t1031) % (unsigned int)(t1030));
+            t1035 = (int)(t1007);
+            t1014 = (int)((int)(t1034));
+            ((cGraphicsHash*)t1035)->Resize((unsigned int)t1030);
+        }
+        t1039 = (int)(*(int*)((char*)(t1007) + 4));
+        t20 = (int)(t1014 * (int)4);
+        t1040 = (int)(t20);
+        t1041 = (int)(*(int*)((char*)(t1040) + t1039));
+        *(int*)((char*)(t1026) + 8) = (int)(t1041);
+        t1042 = (int)(*(int*)((char*)(t1007) + 4));
+        *(int*)((char*)(t1040) + t1042) = (int)(t1026);
+        *(int*)((char*)(t1007) + 12) += (int)1;
+        t1044 = (int)(*(int*)((char*)(t1007) + 4));
+        t1047 = (int)(t1044 + t1040);
+        return cHInsertResult(t1026, t1047, 1);
     }
-
-    char rehash[4];
-    FUN_00921440(rehash, mnBucketCount, mnElementCount, 1);
-
-    cHNode* fresh = (cHNode*)operator new[](sizeof(cHNode), "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    if (fresh) {
-        fresh->first = value.first;
-        fresh->second = value.second;
-    }
-    fresh->mpNext = 0;
-
-    bucket = &mpBucketArray[idx];
-    fresh->mpNext = *bucket;
-    *bucket = fresh;
-    ++mnElementCount;
-
-    result.first.mpNode = fresh;
-    result.first.mpBucket = bucket;
-    result.second = true;
-    return result;
+    return cHInsertResult(t1016, t1015, 0);
 }
 
 // @ 0x006f51b0
@@ -1727,16 +1882,15 @@ void cFilterChain::W6f6f40(FilterTables* t, FilterOp* op, int p3, int p4, int p5
     u = ix[7]; if (u != 0xff) g = t->floats[u];
     mCustomSD.SetCustomParam(0, a, b, c, e);
     mCustomSD.SetCustomParam(1, g, 0.0f, 0.0f, 0.0f);
-    FixedVecPair vec;
-    u = op->s[0]; if (u != 0xff) vec.push_back(((PairInt*)t->keys)[u]);
+    FixedVec64 vec;
+    u = op->s[0]; if (u != 0xff) vec.push_back(t->keys[u]);
     u = op->s[6];
     if (u != 0xff) {
-        PairInt v = ((PairInt*)t->keys)[u];
-        vec.push_back(v);
+        vec.push_back(t->keys[u]);
         flags += 4;
     }
     if (op->s[8]) flags += 8;
-    RenderFilter(flags, PackedKey(p3), p5, vec.mpBegin, vec.size(), p6, p7);
+    RenderFilter(flags, PackedKey(p3), p5, vec.mpBegin, (int)(vec.mpEnd - vec.mpBegin), p6, p7);
 }
 
 // @ 0x006f71f0
@@ -1920,72 +2074,31 @@ void cScreenFilter::ClearResources() {
     mByKey.Clear();
 }
 
-struct HtIter_s006f_7430 { void* node; void** bucket; };
-struct KeyHashtable {
-    char     pad[4];
-    void**   mpBuckets;     // +0x04
-    unsigned mBucketCount;  // +0x08
-    HtIter_s006f_7430* find(HtIter_s006f_7430* out, const unsigned short* key);   // 0x892970
-};
-struct ResRef {
-    void* mp;
-    __forceinline ~ResRef() { ((cAtomicRefPtr*)this)->~cAtomicRefPtr(); }
-};
-struct ResRefVec {
-    ResRef* mpBegin;
-    ResRef* mpEnd;
-    void push_back(const ResRef& r);   // 0x420660
-};
-struct ResKey { unsigned lo, hi; };
-struct KeyIndexMap {
-    int* operator[](const ResKey& key);   // 0x6f6630
-};
-struct cFilterChain2 {
-    char         pad0[0xc];
-    KeyHashtable mTable;     // +0x0c
-    char         pad1[0x14];
-    KeyIndexMap  mIndex;     // +0x2c
-    char         pad2[0x4b];
-    ResRefVec    mRefs;      // +0x78
-
-    bool __thiscall TryA(ResKey key, ResRef* out);   // 0x6f4500
-    bool __thiscall TryB(ResKey key, ResRef* out);   // 0x6f44c0
-    bool Resolve(ResKey key);                        // 0x6f8260
-};
-
-__forceinline bool cScreenFilter::Resolve(RKey k)
+__forceinline bool cScreenFilter::Resolve(u64 k)
 {
-    return ((cFilterChain2*)this)->Resolve(*(const ResKey*)&k);
+    return ((cFilterChain2*)this)->Resolve(k);
 }
-__forceinline bool cFilterChain2::TryA(ResKey key, ResRef* out)
-{
-    return FUN_006f4500(key.lo, (void*)key.hi, (cImageHost*)out);
-}
-__forceinline bool cFilterChain2::TryB(ResKey key, ResRef* out)
-{
-    return FUN_006f44c0((void*)key.lo, (void*)key.hi, (cImageHost*)out);
-}
-
 // @ 0x006f8260
-bool cFilterChain2::Resolve(ResKey key)
+bool cFilterChain2::Resolve(u64 key)
 {
-    if ((key.lo & key.hi) == 0xffffffffu)
-        return false;
-    unsigned short k = (unsigned short)key.lo;
-    HtIter_s006f_7430 tmp;
-    HtIter_s006f_7430 it = *mTable.find(&tmp, &k);
-    HtIter_s006f_7430 e;
-    e.bucket = mTable.mpBuckets + mTable.mBucketCount;
-    e.node = *e.bucket;
-    if (it.node == e.node) {
-        ResRef ref;
-        ref.mp = 0;
-        if (!TryA(key, &ref) && !TryB(key, &ref))
-            return false;
-        mRefs.push_back(ref);
-        *mIndex[key] = (int)(mRefs.mpEnd - mRefs.mpBegin) - 1;
+    if (key != (u64)-1) {
+        HtIter_s006f_7430 tmp;
+        const HtIter_s006f_7430 it = *mTable.find(&tmp, (unsigned short)key);
+        if (it.node == mTable.end().node) {
+            ResRef ref;
+            if (FUN_006f4500(key, (cImageHost*)&ref)) {
+                mRefs.push_back(ref);
+                *mIndex.FUN_006f6630(key) = mRefs.size() - 1;
+            } else if (FUN_006f44c0(key, (cImageHost*)&ref)) {
+                mRefs.push_back(ref);
+                *mIndex.FUN_006f6630(key) = mRefs.size() - 1;
+            } else {
+                return false;
+            }
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x006f8380
@@ -2131,7 +2244,6 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
         uint32_t srcLo = (uint32_t)src;
         int _z1 = (int)(size_t)d;
         int _z2 = (int)(size_t)d;
-        int srcHi = (int)(src >> 32);
 
         bool sourceKnown = false;
         bool destKnown = false;
@@ -2166,7 +2278,7 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
                 }
             } else {
                 if (src >= 0x40) {
-                    { RKey rk; rk.lo = srcLo; rk.hi = srcHi; Resolve(rk); }
+                    Resolve(src);
                 }
             }
         }
@@ -2192,39 +2304,39 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
         switch (d->mBegin[idx].mFlags) {
         case 2: {
             uint16_t ti = d->mBegin[idx].mBufBegin[0];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             ti = d->mBegin[idx].mBufBegin[6];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             break;
         }
         case 10:
         case 13: {
             uint16_t ti = d->mBegin[idx].mBufBegin[0];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             break;
         }
         case 0: {
             uint16_t ti = d->mBegin[idx].mBufBegin[6];
             if (ti != 0xff) {
                 u64 k = ((const u64*)d->mTextureTable)[ti];
-                if (k > 5) Resolve(*(const RKey*)&k);
+                if (k > 5) Resolve(k);
             }
             break;
         }
         case 3: {
             uint16_t ti = d->mBegin[idx].mBufBegin[2];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             break;
         }
         case 16: {
             uint16_t ti = d->mBegin[idx].mBufBegin[1];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             ti = d->mBegin[idx].mBufBegin[2];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             ti = d->mBegin[idx].mBufBegin[3];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             ti = d->mBegin[idx].mBufBegin[4];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             break;
         }
         case 17: {
@@ -2236,7 +2348,7 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
                 mField04 = 1;
             }
             ti = d->mBegin[idx].mBufBegin[3];
-            if (ti != 0xff) Resolve(((const RKey*)d->mTextureTable)[ti]);
+            if (ti != 0xff) Resolve(((const u64*)d->mTextureTable)[ti]);
             break;
         }
         default: break;

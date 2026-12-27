@@ -489,7 +489,7 @@ void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, Tap
 namespace rw {
 namespace audio {
 namespace core {
-void* AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx); // 0x0114e1b0
+void AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx); // 0x0114e1b0
 }
 }
 }
@@ -508,6 +508,13 @@ struct AudioProcessContext {
     f32   mfField24;                 // +0x30024
     f32   mfResampleGain;            // +0x30028
     s32   mChannelCount;             // +0x3002C
+
+    void SwapBuffers()
+    {
+        AudioChannelBuffer* pOld = mpDstBuffer;
+        mpDstBuffer = mpSrcBuffer;
+        mpSrcBuffer = pOld;
+    }
 };
 }
 }
@@ -1102,35 +1109,24 @@ void EALayer3Core_s01149f70::ResetSlot(int idx)
 // @ 0x0114a4c0
 void EALayer3Core_s01149f70::Interpolate(int a2, int a3, float* a4, int a5)
 {
-    int N = i32(0x4c);
-    float fVar4, fVar5;
-    if (a5 < 1) { fVar4=0.0f; fVar5=1.0f; a5=-a5; }
-    else { fVar5=-1.0f; fVar4=1.0f; }
-    fVar5 = fVar5 / (float)N;
-    int i = a5;
-    if (a5 < N) {
-        float* pf = a4;
-        do {
-            *pf = (1.0f-fVar4) * *(float*)((a2-(int)a4)+(int)pf) + *(float*)(a2+i*4)*fVar4;
-            ++i; ++pf; fVar4 = fVar5 + fVar4;
-        } while (i < N);
+    const float* cur = (const float*)a2;
+    const float* prev = (const float*)a3;
+    float w, step;
+    if (a5 > 0) {
+        w = 1.0f;
+        step = -1.0f / (float)i32(0x4c);
+    } else {
+        w = 0.0f;
+        step = 1.0f / (float)i32(0x4c);
+        a5 = -a5;
     }
-    i = 0;
-    if (3 < a5) {
-        float* pf = (float*)(a3 + 8);
-        do {
-            int k = (N - a5) + i;
-            a4[k]=(1.0f-fVar4)**(float*)(a2+k*4)+pf[-2]*fVar4; fVar4=fVar5+fVar4;
-            a4[k+1]=(1.0f-fVar4)**(float*)(a2+(k+1)*4)+pf[-1]*fVar4; fVar4=fVar5+fVar4;
-            a4[k+2]=(1.0f-fVar4)**(float*)(a2+(k+2)*4)+pf[0]*fVar4; fVar4=fVar5+fVar4;
-            a4[k+3]=(1.0f-fVar4)**(float*)(a2+(k+3)*4)+pf[1]*fVar4;
-            i+=4; pf+=4; fVar4=fVar5+fVar4;
-        } while (i < a5 - 3);
+    for (int i = a5; i < i32(0x4c); ++i) {
+        a4[i - a5] = (1.0f - w) * cur[i - a5] + cur[i] * w;
+        w += step;
     }
-    for (; i < a5; ++i) {
-        int k = (N - a5) + i;
-        a4[k]=(1.0f-fVar4)**(float*)(a2+k*4)+*(float*)(a3+i*4)*fVar4;
-        fVar4 = fVar5 + fVar4;
+    for (int i = 0; i < a5; ++i) {
+        a4[i32(0x4c) - a5 + i] = (1.0f - w) * cur[i32(0x4c) - a5 + i] + prev[i] * w;
+        w += step;
     }
 }
 
@@ -1308,7 +1304,7 @@ void* CMpegBase_s01148d60::FUN_01148d60(unsigned int flags)
 extern "C" void _ReadWriteBarrier(void);
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 extern const short g_bitRateTable_s01148050[];          // 0x14ce430
-extern const unsigned short g_sampFreqTable_s01148050[];// 0x14ce43c
+extern const unsigned short g_sampFreqTable_014ce43c[];// 0x14ce43c
 extern float g_16e8280_s01148050[32];                   // 0x16e8280
 extern const float g_15c2f00_s01148050[512];            // 0x15c2f00
 extern const float g_synthWindow_s01148050[];           // 0x14cc1b0
@@ -1601,13 +1597,22 @@ struct HELPER_CEALayer3DecF_s01148050 {
 };
 void HELPER_CEALayer3DecF_s01148050::ResetDecoders()
 {
-    for (int i = 0; i < decoderInstanceCount; ++i) {
-        EaLayer3DecoderInstance_s01148050* p = (EaLayer3DecoderInstance_s01148050*)((char*)pDecoderInstanceArray + i * 500);
-        p->mLatency = 0x451;
-        *(int*)((char*)p + 0x1d4) = 0;
-        *(bool*)((char*)p + 0x1e0) = true;
+    int zero = 0;
+    int i = 0;
+    if (decoderInstanceCount > zero) {
+        int offset = 0;
+        do {
+            int instances = (int)pDecoderInstanceArray;
+            *(int*)(offset + instances + 476) = 1105;
+            int instances2 = (int)pDecoderInstanceArray;
+            *(int*)(offset + instances2 + 468) = zero;
+            int instances3 = (int)pDecoderInstanceArray;
+            *(unsigned char*)(offset + instances3 + 480) = 1;
+            i++;
+            offset += 500;
+        } while (i < decoderInstanceCount);
     }
-    mMaxSamples = 0;
+    mMaxSamples = zero;
 }
 
 #include <string.h>
@@ -2311,9 +2316,13 @@ extern "C" void FUN_01146dd0_s01146dd0(const float* in, float* outA, float* outB
 
 // ---- items of slice s01145d10 begin
 extern "C" const uint8_t  g_14cb50e_s01145d10[];   // 0x14cb50e
-extern "C" const float    g_cs_s01145d10[8];        // 0x14cb788
-extern "C" const float    g_14cba4c_s01145d10[8];   // 0x14cba4c
-extern "C" const float    g_ca_s01145d10[8];        // 0x14cb7a8
+#if _MSC_VER < 1400
+#define RESTRICT_s01145d10   // the 2003 compiler (vc71 rows of this file) has no __restrict
+#else
+#define RESTRICT_s01145d10 __restrict
+#endif
+extern "C" const float    g_antialiasCs_14cb788[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };  // 0x014cb788
+extern "C" const float    g_antialiasCa_14cb7a8[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };  // 0x014cb7a8
 extern "C" const uint8_t  g_reorderWidths_s01145d10[]; // 0x14cba10
 struct GranuleInfo_s01145d10 {
     uint16_t part2And3Length; uint16_t bigValues; uint16_t scaleFacCompress;
@@ -2365,23 +2374,25 @@ void CMpegLayer3Base_s01145d10::Reorder(int gr, int ch, float* src, float* dst)
 void CMpegLayer3Base_s01145d10::Antialias(int gr, int ch, float* xr)
 {
     GranuleInfo_s01145d10* gi = &mGranuleInfo[gr][ch];
+
+    if (gi->windowSwitchingFlag && gi->blockType == 2 && !gi->mixedBlockFlag)
+        return;
+
     float* end;
-    if (gi->windowSwitchingFlag && gi->blockType == 2) {
-        if (!gi->mixedBlockFlag) return;
+    if (gi->windowSwitchingFlag && gi->mixedBlockFlag && gi->blockType == 2)
         end = xr + 18;
-    } else {
+    else
         end = xr + 558;
-    }
-    float* p = xr + 18;
-    unsigned n = (unsigned)(((char*)end - (char*)xr) - 1) / 0x48u + 1;
-    do {
+
+    for (float* p = xr; p < end; p += 18) {
         for (int ss = 0; ss < 8; ss++) {
-            float u = p[-1 - ss], v = p[ss];
-            p[-1 - ss] = u * g_cs_s01145d10[ss] - v * g_ca_s01145d10[ss];
-            p[ss] = v * g_cs_s01145d10[ss] - u * g_14cba4c_s01145d10[7 - ss];
+            float* u = p + 17 - ss;
+            float* RESTRICT_s01145d10 d = p + 18 + ss;
+            float bu = *u;
+            *u = *u * g_antialiasCs_14cb788[ss] - *d * g_antialiasCa_14cb7a8[ss];
+            *d = *d * g_antialiasCs_14cb788[ss] + bu * g_antialiasCa_14cb7a8[ss];
         }
-        p += 18;
-    } while (--n);
+    }
 }
 
 // @ 0x01146940
@@ -2698,6 +2709,7 @@ extern "C" int FUN_01141740(int param_1, int param_2)
 extern "C" int FUN_01141780(SndFilter_s01141780* f, int n, int unused, int buf)
 {
     SndDecoder_s01140b70* dec = f->decoder;
+    float* output = (float*)buf;
     int written = 0;
 
     if (f->f28 != 0) {
@@ -2706,59 +2718,50 @@ extern "C" int FUN_01141780(SndFilter_s01141780* f, int n, int unused, int buf)
     }
 
     while (written < n) {
-        int base = written;
-        if (f->f20 <= f->f24) {
-            int out = 0;
-            int r = F_0113f780((int)f->f2c, f->b35, &f->f20, &out);
-            f->f30 = r;
-            if (r == 0) {
-                base = n;
-                if (f->f28 != 0)
-                    SNDMEMI_alloc((void*)(buf + written * 4), (n - written) * 4);
-            } else {
+        if (f->f24 >= f->f20) {
+            int out;
+            f->f30 = F_0113f780((int)f->f2c, f->b35, &f->f20, &out);
+            if (f->f30 != 0) {
                 if (f->b1a == 0 || f->b34 > 2) {
                     if (out == 0)
                         ((Codec*)dec->codec)->FUN_01156dd0();
                     ((Codec*)dec->codec)->FUN_01156d70(f->f30, 0x7fffffff, f->f20);
                 }
                 f->f24 = 0;
+            } else {
+                if (f->f28 != 0)
+                    SNDMEMI_alloc(output + written, (n - written) * 4);
+                written = n;
             }
         }
 
         int cnt = f->f20 - f->f24;
-        if (n - base < cnt)
-            cnt = n - base;
+        if (n - written < cnt)
+            cnt = n - written;
         f->f28 += cnt;
         f->f24 += cnt;
 
         if (cnt != 0) {
-            bool copied = false;
-            if (f->b1a == 0) {
-                if (f->b34 == 2) {
-                    int c = (unsigned int)dec->w0c + cnt;
-                    if (dec->f08 < c)
-                        GrowScratch((void **)&dec->f04, &dec->f08, c, 4);
+            if (f->b1a != 0 && f->b34 <= 2) {
+                memcpy(output + written, (float*)dec->f04 + dec->w0e, cnt * 4);
+            } else {
+                if (f->b1a == 0 && f->b34 == 2) {
+                    SndDecoder_s01140b70* d = f->decoder;
+                    int total = d->w0c + cnt;
+                    if (total > d->f08)
+                        GrowScratch((void**)&d->f04, &d->f08, total, 4);
                 }
-            } else if (f->b34 < 3) {
-                memcpy((void*)(buf + base * 4),
-                             (const void*)(*(int*)((char*)dec + 4) + (unsigned int)dec->w0e * 4),
-                             cnt * 4);
-                copied = true;
-            }
-            if (!copied) {
-                int local8 = buf + base * 4;
-                int local4 = 0;
+                float* channels[2];
+                channels[0] = output + written;
                 if (f->b34 == 2)
-                    local4 = *(int*)((char*)dec + 4) + (unsigned int)dec->w0c * 4;
-                ((Codec_s01156960*)dec->codec)->FUN_01156df0((int)&local8, cnt);
+                    channels[1] = (float*)dec->f04 + dec->w0c;
+                ((Codec_s01156960*)dec->codec)->FUN_01156df0((int)channels, cnt);
             }
         }
 
-        {
-            short* p = (short*)((char*)dec + 0xc + f->b1a * 2);
-            *p = (short)(*p + cnt);
-        }
-        written = base + cnt;
+        // w0c and w0e are the write and read positions; b1a selects one of them
+        (&dec->w0c)[f->b1a] += (unsigned short)cnt;
+        written += cnt;
         if (dec->w0c == dec->w0e) {
             dec->w0c = 0;
             dec->w0e = 0;
@@ -3013,16 +3016,13 @@ void AllPassFilterFunc(s32 count, f32 g1, f32 g2, f32* base, f32* work, f32* fee
 
 // @ 0x0114e1b0
 namespace rw { namespace audio { namespace core {
-void* AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx)
+void AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx)
 {
-    if (ctx->mpTap2)
-        return memset(ctx->mpOut, 0, (size_t)count * 4);
-    AllPassFilterFunc(count, self->mfGain1, self->mfGain2, ctx->mpBase, ctx->mpTap,
-                      ctx->mpLoadedEnd, ctx->mpOut, src);
-    // For count <= 0 the kernel never enters either loop, so it leaves eax holding whatever
-    // the caller had live there (the receiver). The positive cases leave the kernel's own eax.
-    if (count <= 0)
-        return self;
+    if (!ctx->mpTap2) {
+        AllPassFilterFunc(count, self->mfGain1, self->mfGain2, ctx->mpBase, ctx->mpTap, ctx->mpLoadedEnd, ctx->mpOut, src);
+        return;
+    }
+    memset(ctx->mpOut, 0, (size_t)count * 4);
 }
 }}}  // namespace rw::audio::core
 
@@ -3039,6 +3039,11 @@ AllPassFilter::AllPassFilter()
 }
 }}}  // namespace rw::audio::core
 
+struct SampleBuffer_s0115de20;
+struct FftStream_s0115de20 {
+    void Process(const SampleBuffer_s0115de20* in, SampleBuffer_s0115de20* out, int unused, unsigned* stamp);   // 0x0115de20
+};
+
 // @ 0x0114e260
 namespace rw { namespace audio { namespace core {
 int ReverbIR1::Process(ReverbIR1* self, AudioProcessContext* ctx)
@@ -3051,11 +3056,11 @@ int ReverbIR1::Process(ReverbIR1* self, AudioProcessContext* ctx)
             memset(src->mpSamples + src->muStride * ch, 0, 0x400);
         break;
     case 1:
-        self->mEngine.Filter(src, ctx->mpDstBuffer, self->miField04, self->miFieldE4);
+        ((FftStream_s0115de20*)&self->mEngine)->Process((const SampleBuffer_s0115de20*)src, (SampleBuffer_s0115de20*)ctx->mpDstBuffer, self->miField04, (unsigned*)self->miFieldE4);
         {
-            AudioChannelBuffer* a = ctx->mpSrcBuffer;
-            ctx->mpSrcBuffer = ctx->mpDstBuffer;
-            ctx->mpDstBuffer = a;
+            AudioChannelBuffer* a = ctx->mpDstBuffer;
+            ctx->mpDstBuffer = ctx->mpSrcBuffer;
+            ctx->mpSrcBuffer = a;
         }
         break;
     }
@@ -3168,7 +3173,7 @@ struct cLightFilter
     void F9D0(int a, float b, float c, void* vec, void* vec2);
     void FE20(int param_2, int param_3);
     void F900(void* param_1, float param_2);
-    void FFD0(float* param_1, float param_2, float param_3);
+    static void __stdcall FFD0(float* param_1, float param_2, float param_3);
 };
 
 // @ 0x0114fe20
@@ -3818,27 +3823,26 @@ namespace audio
 namespace core
 {
 
-// 0x0114c600 -- reads a 16-byte block as four big-endian words: every group of
-// four bytes is stored in reverse order.
-// @ 0x0114c600
-static void __fastcall Swap16Bytes(unsigned char* pDst, const unsigned char* pSrc)
+// Stores one big-endian word in reverse byte order.
+static inline void Swap4Bytes(unsigned char* pDst, const unsigned char* pSrc)
 {
     pDst[0] = pSrc[3];
     pDst[1] = pSrc[2];
     pDst[2] = pSrc[1];
     pDst[3] = pSrc[0];
-    pDst[4] = pSrc[7];
-    pDst[5] = pSrc[6];
-    pDst[6] = pSrc[5];
-    pDst[7] = pSrc[4];
-    pDst[8] = pSrc[11];
-    pDst[9] = pSrc[10];
-    pDst[10] = pSrc[9];
-    pDst[11] = pSrc[8];
-    pDst[12] = pSrc[15];
-    pDst[13] = pSrc[14];
-    pDst[14] = pSrc[13];
-    pDst[15] = pSrc[12];
+}
+static inline int Min(int a, int b) { return a < b ? a : b; }
+static inline int Max(int a, int b) { return a > b ? a : b; }
+
+// 0x0114c600 -- reads a 16-byte block as four big-endian words: every group of
+// four bytes is stored in reverse order.
+// @ 0x0114c600
+static void __fastcall Swap16Bytes(unsigned char* pDst, const unsigned char* pSrc)
+{
+    Swap4Bytes(pDst, pSrc);
+    Swap4Bytes(pDst + 4, pSrc + 4);
+    Swap4Bytes(pDst + 8, pSrc + 8);
+    Swap4Bytes(pDst + 12, pSrc + 12);
 }
 
 // Region table of a streamed sample.  ScanPacked is defined in cmn/seektable.cpp.
@@ -3864,49 +3868,46 @@ struct SampleRegions
 // @ 0x0114c670
 bool SampleRegions::ScanBlocks(const unsigned char* pData, unsigned int length)
 {
-    unsigned int target = length - mBlockSize;
-    if ((int)target < 1)
-        target = 0;
-
-    int base = mStart;
-    unsigned char header[16];
-    Swap16Bytes(header, pData);
-    const unsigned char* pBlock = pData + 16;
-    int blockLen = *(int*)&header[8];
-    int pos = 0;
+    int size = (int)length;
+    int target = Max(size - mBlockSize, 0);
+    int header[4];      // step, offset, length of the block, last-block flag
+    Swap16Bytes((unsigned char*)header, pData);
     int accBase = 0;
+    int base = mStart;
     int accOffset = 0;
+    const unsigned char* pBlock = pData;
+    int pos = 0;
+    int blockLen = header[2];
+    bool ok = true;
 
     while (blockLen >= 0)
     {
-        int offset = *(int*)&header[4];
-        int step = *(int*)&header[0];
-        int last = *(int*)&header[12];
-        if ((pos <= (int)target && (int)target < pos + blockLen) || last == 1)
+        if ((pos <= target && target < pos + blockLen) || header[3] == 1)
         {
-            if (offset == 0)
-                mStart = 0;
-            else
+            if (header[1] != 0)
                 mStart = accOffset + base;
-            int count = (int)(length - pos);
+            else
+                mStart = 0;
             mBlockPos = pos;
-            if (mBlockSize < count)
-                count = mBlockSize;
-            mTail = (int)(length - count) - pos;
+            int count = Min(size - pos, mBlockSize);
+            mTail = size - count - pos;
             mCount = count;
             mOffset = accBase;
-            mbLast = (last == 1);
+            mbLast = (header[3] == 1);
+        }
+        if (size < pos + blockLen)
+        {
+            ok = false;
+            break;
         }
         pos += blockLen;
-        if ((int)length < pos)
-            return false;
-        accOffset += offset;
-        accBase += step;
-        Swap16Bytes(header, pBlock);
+        accOffset += header[1];
+        accBase += header[0];
         pBlock += 16;
-        blockLen = *(int*)&header[8];
+        Swap16Bytes((unsigned char*)header, pBlock);
+        blockLen = header[2];
     }
-    return true;
+    return ok;
 }
 
 // 0x0114c7e0 -- parse the stream header and dispatch to the matching scanner.
@@ -4818,49 +4819,50 @@ int ReverbModel1_s0114cb60::Process(ReverbModel1_s0114cb60* self, AudioProcessCo
         self->mAllPassDelay[i].SetLocalBuffer(pLocalBuffer, KI_REVERB_SCRATCH_SAMPLES_s0114cb60);
     }
 
-    if (self->mfDecayTime > 0.0f) {
-        self->mCombDelay[0].ApplyFilter(256, pSrc, pDst, 0);
-        for (int i = 1; i < 6; ++i)
-            self->mCombDelay[i].ApplyFilter(256, pSrc, pDst, 1);
-
-        AudioChannelBuffer* pOldSrc = ctx->mpSrcBuffer;
-        AudioChannelBuffer* pOldDst = ctx->mpDstBuffer;
-        ctx->mpDstBuffer = pOldSrc;
-        ctx->mpSrcBuffer = pOldDst;
-
-        const u8 mode = self->mbChannelCount;
-        if (mode == 1) {
-            self->mAllPassDelay[0].ApplyFilter(256, pOldDst, pOldSrc, 0);
-        } else if (mode == 2) {
-            self->mAllPassDelay[1].ApplyFilter(256, pOldDst, pOldSrc, 0);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 1, pOldSrc->mpSamples, 0x400);
-            self->mAllPassDelay[0].ApplyFilter(256, pOldDst, pOldSrc, 0);
-        } else if (mode == 4) {
-            self->mAllPassDelay[1].ApplyFilter(256, pOldDst, pOldSrc, 0);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 1, pOldSrc->mpSamples, 0x400);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 3, pOldSrc->mpSamples, 0x400);
-            self->mAllPassDelay[0].ApplyFilter(256, pOldDst, pOldSrc, 0);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 2, pOldSrc->mpSamples, 0x400);
-        } else {
-            self->mAllPassDelay[2].ApplyFilter(256, pOldDst, pOldSrc, 0);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 2, pOldSrc->mpSamples, 0x400);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 4, pOldSrc->mpSamples, 0x400);
-            self->mAllPassDelay[1].ApplyFilter(256, pOldDst, pOldSrc, 0);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 1, pOldSrc->mpSamples, 0x400);
-            self->mAllPassDelay[0].ApplyFilter(256, pOldDst, pOldSrc, 0);
-            memcpy(pOldSrc->mpSamples + pOldSrc->muStride * 3, pOldSrc->mpSamples, 0x400);
-            memset(pOldSrc->mpSamples + pOldSrc->muStride * 5, 0, 0x400);
-        }
-
-        AudioChannelBuffer* pSwap = ctx->mpSrcBuffer;
-        ctx->mpSrcBuffer = ctx->mpDstBuffer;
-        ctx->mpDstBuffer = pSwap;
-    } else {
+    if (self->mfDecayTime <= 0.0f) {
         for (u32 channel = 0; channel < self->mbChannelCount; ++channel)
             memset(pSrc->mpSamples + pSrc->muStride * channel, 0, 0x400);
+        (*(f32***)self->mpSystem)[3] = pScratchTop;
+        return 1;
     }
 
-    ppScratchTable[3] = pScratchTop;
+    self->mCombDelay[0].ApplyFilter(256, pSrc, pDst, 0);
+    for (int i = 1; i < 6; ++i)
+        self->mCombDelay[i].ApplyFilter(256, pSrc, pDst, 1);
+
+    ctx->SwapBuffers();
+    AudioChannelBuffer* pIn = ctx->mpSrcBuffer;
+    AudioChannelBuffer* pOut = ctx->mpDstBuffer;
+
+    const u8 mode = self->mbChannelCount;
+    if (mode == 1) {
+        self->mAllPassDelay[0].ApplyFilter(256, pIn, pOut, 0);
+    } else if (mode == 2) {
+        self->mAllPassDelay[1].ApplyFilter(256, pIn, pOut, 0);
+        memcpy(pOut->mpSamples + pOut->muStride * 1, pOut->mpSamples, 0x400);
+        self->mAllPassDelay[0].ApplyFilter(256, pIn, pOut, 0);
+    } else if (mode == 4) {
+        self->mAllPassDelay[1].ApplyFilter(256, pIn, pOut, 0);
+        const f32* pSamples = pOut->mpSamples;
+        memcpy(pOut->mpSamples + pOut->muStride * 1, pSamples, 0x400);
+        memcpy(pOut->mpSamples + pOut->muStride * 3, pSamples, 0x400);
+        self->mAllPassDelay[0].ApplyFilter(256, pIn, pOut, 0);
+        pSamples = pOut->mpSamples;
+        memcpy(pOut->mpSamples + pOut->muStride * 2, pSamples, 0x400);
+    } else {
+        self->mAllPassDelay[2].ApplyFilter(256, pIn, pOut, 0);
+        const f32* pSamples = pOut->mpSamples;
+        memcpy(pOut->mpSamples + pOut->muStride * 2, pSamples, 0x400);
+        memcpy(pOut->mpSamples + pOut->muStride * 4, pSamples, 0x400);
+        self->mAllPassDelay[1].ApplyFilter(256, pIn, pOut, 0);
+        memcpy(pOut->mpSamples + pOut->muStride * 1, pOut->mpSamples, 0x400);
+        self->mAllPassDelay[0].ApplyFilter(256, pIn, pOut, 0);
+        memcpy(pOut->mpSamples + pOut->muStride * 3, pOut->mpSamples, 0x400);
+        memset(pOut->mpSamples + pOut->muStride * 5, 0, 0x400);
+    }
+    ctx->SwapBuffers();
+
+    (*(f32***)self->mpSystem)[3] = pScratchTop;
     return 1;
 }
 

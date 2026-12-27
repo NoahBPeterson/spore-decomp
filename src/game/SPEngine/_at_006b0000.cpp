@@ -478,20 +478,6 @@ struct LogManager {
     LogReporterPtr m24;          // 0x24
     LogManager(void* p);
 };
-struct XFormMat {
-    uint8_t  mFlags;        // 0x00
-    uint8_t  mPad01[0x13];  // 0x01
-    Matrix3  mRot;          // 0x14
-};
-#define XFORM_APPLY(P, V)                                                             \
-    do {                                                                              \
-        if (((P)->mFlags & 2) != 0) {                                                 \
-            float fx = (V)[0], fy = (V)[1], fz = (V)[2];                              \
-            (V)[0] = (((P)->mRot.m[3] * fy + (P)->mRot.m[6] * fz) + (P)->mRot.m[0] * fx); \
-            (V)[1] = (((P)->mRot.m[1] * fx + (P)->mRot.m[4] * fy) + (P)->mRot.m[7] * fz); \
-            (V)[2] = (((P)->mRot.m[2] * fx + (P)->mRot.m[5] * fy) + (P)->mRot.m[8] * fz); \
-        }                                                                             \
-    } while (0)
 // ---- items of slice s006ba2f0 end
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -992,30 +978,23 @@ void __cdecl FUN_006b9dc0(const XformKernel* xf, int count, float* p, int stride
 // @ 0x006ba2f0
 void __cdecl FUN_006ba2f0(void* ctx, int count, char* data, int stride)
 {
-    XFormMat* p = (XFormMat*)ctx;
-    if (((p->mFlags >> 1) & 1) == 0) return;
+    const XformKernel* xf = (const XformKernel*)ctx;
+    if (!(Bit(xf->flags, 1) & 1)) return;
 
-    int done = 0;
-    if (count > 3)
-    {
-        unsigned int blocks = ((unsigned int)(count - 4) >> 2) + 1;
-        done = (int)(blocks * 4);
-        do
-        {
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            --blocks;
-        } while (blocks != 0);
-    }
-    if (done < count)
-    {
-        int remaining = count - done;
-        do
-        {
-            XFORM_APPLY(p, (float*)data); data += stride;
-        } while (--remaining != 0);
+    for (int i = 0; i < count; ++i) {
+        if (xf->flags & 2) {
+            float* point = (float*)data;
+            const float* matrix = xf->m;
+            float z = point[2], y = point[1], x = point[0];
+            MatrixRow result;
+            result.x = (matrix[3] * y + matrix[6] * z) + x * matrix[0];
+            result.y = matrix[1] * x + matrix[4] * y + matrix[7] * z;
+            result.z = matrix[2] * x + matrix[5] * y + matrix[8] * z;
+            point[0] = result.x;
+            point[1] = result.y;
+            point[2] = result.z;
+        }
+        data += stride;
     }
 }
 
@@ -1235,16 +1214,70 @@ extern "C" void __cdecl FUN_006bae50(void) throw(...)
     p->SetFloatProperty(0x1d, 3.0f);
 }
 
+extern "C" unsigned char g_013cc6d8[];
+extern "C" unsigned char g_01409f7c[];
+extern "C" unsigned char g_01409f88[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+void __cdecl FUN_00f47380(...) throw();
+struct G1_006bb0b0 {
+    int v_l32[5];
+    __forceinline G1_006bb0b0() {
+        ((SP::cString*)((int)((int)&v_l32)))->SP::cString::cString();
+    }
+    __forceinline ~G1_006bb0b0() {
+        ((SP::cString*)((int)((int)&v_l32)))->SP::cString::~cString();
+    }
+};
+struct G0_006bb0b0 {
+    int v_l48[4];
+    __forceinline G0_006bb0b0() {
+        (*(int*)&v_l48[0]) = (int)((int)g_01667bac);
+        (*(int*)&v_l48[1]) = (int)((int)g_01667bac);
+        (*(int*)&v_l48[2]) = (int)((int)g_01667bae);
+    }
+    __forceinline ~G0_006bb0b0() {
+        int t1036;
+        int t1037;
+        int t1038;
+        int t1039;
+        t1036 = (int)((*(int*)&v_l48[2]));
+        t1037 = (int)((*(int*)&v_l48[0]));
+        t1038 = (int)(t1036 - t1037);
+        t1039 = (int)(t1038 & (int)(-2));
+        if (t1039 > (int)2) {
+            if (t1037 != (int)0) {
+                operator delete[]((void *)t1037);
+            }
+        }
+    }
+};
 // @ 0x006bb0b0
 void __cdecl FUN_006bb0b0(const wchar_t* msg, int line, int type)
 {
-    UINT uType = 0x52000;
-    if (type == 0) uType = 0x52040;
-    else if (type == 1) uType = 0x52030;
-    else if (type == 2) uType = 0x52010;
-    EStrW str;
-    EStrW_format(&str, L"%ls [%d]", msg, line);
-    MessageBoxW(0, str.mpBegin, L"Alert", uType);
+    int t1005 = 335872;
+    switch ((unsigned int)((int)(type))) {
+      case 2:
+        t1005 = 335888;
+        break;
+      case 1:
+        t1005 = 335920;
+        break;
+      case 0:
+        t1005 = 335936;
+    }
+    G0_006bb0b0 o0;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&o0.v_l48)->sprintf((const wchar_t*)g_01409f88, msg, line);
+    int t1016 = (int)g_01409f7c;
+    {
+        G1_006bb0b0 o1;
+        bool t1021 = ((SP::cString*)&o1.v_l32)->Load((unsigned int)((-1932232315)), 131195930, 0);
+        if (t1021) {
+            t1016 = ((int)((SP::cString*)((int)((int)&o1.v_l32)))->c_str());
+        }
+        int t1028 = (o0.v_l48[0]);
+        ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc6d8))(0, t1028, t1016, t1005);
+    }
 }
 
 // @ 0x006bb1c0

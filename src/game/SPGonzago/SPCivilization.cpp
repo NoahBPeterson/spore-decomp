@@ -134,6 +134,7 @@ struct cGameData {  // defined in SPGonzago/_at_00bf0000.cpp
     void* func40h();  // 0x00bf23d0
 };
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float A1b80(unsigned int, unsigned int, unsigned int);  // 0x00d01b80
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
 };
 void operator delete[](void*);  // 0x00f47380
@@ -391,7 +392,7 @@ public:
     int   FUN_00bf0cf0(int continent, int flag, int zero);            // 0x00bf0cf0
     int   FUN_00bf0d10(cNounEntity* v);                   // 0x00bf0d10
     bool  FUN_00bf0db0(void* c);                          // 0x00bf0db0
-    int   Write(void* stream) const;                      // 0x00bf0e00
+    bool  Write(void* stream) const;                      // 0x00bf0e00
     int   FUN_00bf0f10();                                 // 0x00bf0f10
     int   FUN_00bf0f40();                                 // 0x00bf0f40
     void  UpdateCityMusicPosition();                      // 0x00bf0f90
@@ -406,7 +407,12 @@ public:
     int   FUN_00bf0130(int flag) { return ((CStub*)this)->FUN_00bf0130((CStub*)flag); }
 
     // data (retail offsets). The 4 bytes before pad50 are the inherited vptr.
-    uint32_t  pad50[(0x9c - 0x04) / 4];       // +0x04..0x9b
+    char pad04[0x89 - 4];
+    bool mIsPlayerOwned;
+    bool mIsNeutral;
+    char pad8b[2];
+    bool mHasDeveloped;
+    char pad8e[0x9c - 0x8e];
     cNounEntity** mCitiesBegin;               // +0x9c
     cNounEntity** mCitiesEnd;                 // +0xa0
     uint32_t  mCitiesCap;                     // +0xa4
@@ -471,7 +477,6 @@ struct NounMgr
 struct RelMgr
 {
     int   FUN_00ae2e20(int a, int b);                       // 0x00ae2e20
-    void  FUN_00d01b80(int a, int b, int c);                // 0x00d01b80 (ret 0xc)
     float CalculateRelationshipAbsolute(int a, int b, int c);// 0x00d05a20 (ret 0xc, float in st0)
 };
 inline RelMgr* RelationshipManager() { return (RelMgr*)SP::RelationshipManager(); }
@@ -607,7 +612,7 @@ public:
     int    GetPoliticalID();               // vtable slot 0x4c
 
     int   FUN_00bf1ba0();                                 // 0x00bf1ba0
-    void  FUN_00bf1cf0(IntVec* timers);                   // 0x00bf1cf0
+    static void FUN_00bf1cf0(void* stream, IntVec* timers);   // 0x00bf1cf0
     int   FUN_00bf1e20();                                 // 0x00bf1e20
     void  FUN_00bf1f40(void* music);                      // 0x00bf1f40 (ret 4)
     int   FUN_00bf1fd0(int specialty);                    // 0x00bf1fd0 (ret 4)
@@ -1168,24 +1173,155 @@ bool cCivilization::FUN_00bf0db0(void* c)
     return false;
 }
 
+struct il2c_vc0_s00bf0e00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00bf0e00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00bf0e00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00bf0e00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00bf0e00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc5_s00bf0e00 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+
 // @ 0x00bf0e00
-int cCivilization::Write(void* stream) const
+bool cCivilization::Write(void* stream) const
 {
-    // bl = SP_WriteGameData(this, stream)  (0x00b18590, thiscall, ret 4)
-    int bl = ((ThisCall*)this)->FUN_00b18590(stream);
-    // al = serializer embedded at this+0x3c -> Serialize(stream)  (0x00b6e2d0, ret 4)
-    int al = ((SubObject3c*)((char*)this + 0x3c))->Serialize(stream);
-    int ok = 0;
-    if (al && bl) ok = 1;
-
-    Stream* s = (Stream*)stream;
-    void* w = s->v20()->v18();
-    EA_IO_WriteUint32(w, &mPrimaryColor[0], 1, 0);
-    EA_IO_WriteUint32(w, &mPrimaryColor[1], 1, 0);
-    EA_IO_WriteUint32(w, &mPrimaryColor[2], 1, 0);
-
-    cVarListSerializer ser((cCivilization*)this, (const void*)g_civAttributes_s00bf_1ba0, 0x1a80d26);
-    return ser.Serialize(stream) && ok;
+    char* self = (char*)this;
+    int t1005;
+    int t1006;
+    int t1009;
+    unsigned char t1010;
+    int t1011;
+    unsigned char t1014;
+    int t1017;
+    int t1018;
+    float t1022;
+    int t1023;
+    float v_l2584;
+    int t1025;
+    int t1028;
+    int t1034;
+    int t1035;
+    float t1039;
+    int t1040;
+    int t1042;
+    int t1045;
+    int t1051;
+    int t1052;
+    float t1056;
+    int t1057;
+    int t1059;
+    int t1062;
+    int t1066;
+    int v_l2580[645];
+    int t1070;
+    int t1071;
+    bool t1076;
+    bool t1080;
+    t1005 = (int)((int)(self));
+    t1006 = (int)((ThisCall*)self)->FUN_00b18590(stream);
+    t1009 = (int)(t1005 + (int)60);
+    t1010 = (unsigned char)((unsigned char)(t1006));
+    t1011 = (int)((SubObject3c*)(t1009))->Serialize(stream);
+    do {
+        if ((unsigned char)(t1011) != (unsigned char)0) {
+            if (t1010 != (unsigned char)0) {
+                t1014 = (unsigned char)((int)1);
+                break;
+            }
+        }
+        t1014 = (unsigned char)((int)0);
+    } while (0);
+    t1017 = (int)((int)stream);
+    t1018 = (int)((il2c_vc0_s00bf0e00*)(t1017))->s8();
+    t1022 = (float)(*(float*)((char*)(t1005) + 196));
+    t1023 = (int)(t1018);
+    il2c_vc1_s00bf0e00* __restrict rq1 = (il2c_vc1_s00bf0e00*)(t1018);
+    v_l2584 = (float)(t1022);
+    t1025 = (int)rq1->s6();
+    t1028 = (int)((int)&v_l2584);
+    EA_IO_WriteUint32((void*)t1025, (const void*)t1028, 1, 0);
+    t1034 = (int)((int)stream);
+    t1035 = (int)((il2c_vc2_s00bf0e00*)(t1034))->s8();
+    t1039 = (float)(*(float*)((char*)(t1005) + 200));
+    t1040 = (int)(t1035);
+    il2c_vc3_s00bf0e00* __restrict rq2 = (il2c_vc3_s00bf0e00*)(t1035);
+    v_l2584 = (float)(t1039);
+    t1042 = (int)rq2->s6();
+    t1045 = (int)((int)&v_l2584);
+    EA_IO_WriteUint32((void*)t1042, (const void*)t1045, 1, 0);
+    t1051 = (int)((int)stream);
+    t1052 = (int)((il2c_vc4_s00bf0e00*)(t1051))->s8();
+    t1056 = (float)(*(float*)((char*)(t1005) + 204));
+    t1057 = (int)(t1052);
+    il2c_vc5_s00bf0e00* __restrict rq3 = (il2c_vc5_s00bf0e00*)(t1052);
+    v_l2584 = (float)(t1056);
+    t1059 = (int)rq3->s6();
+    t1062 = (int)((int)&v_l2584);
+    EA_IO_WriteUint32((void*)t1059, (const void*)t1062, 1, 0);
+    t1066 = (int)((int)&v_l2580);
+    ((cVarListSerializer*)t1066)->cVarListSerializer::cVarListSerializer((cCivilization*)t1005, (const void*)g_civAttributes_s00bf_1ba0, 27790630);
+    t1070 = (int)((int)&v_l2580);
+    t1071 = (int)((cVarListSerializer*)t1070)->Serialize(stream);
+    if ((unsigned char)(t1071) != (unsigned char)0) {
+        if (t1014 != (unsigned char)0) {
+            t1076 = true;
+            return (bool)(t1076);
+        }
+    }
+    t1080 = false;
+    return (bool)(t1080);
 }
 
 // @ 0x00bf0f10
@@ -1317,49 +1453,55 @@ void cCivilization::FUN_00bf1170()
 }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
+struct ActivePlanet { char pad[0x13c]; cStarRecordRef_s00ce_6950* mpStar; };
 // @ 0x00bf1270
 void cCivilization::FUN_00bf1270()
 {
-    if (((int)(mCitiesEnd - mCitiesBegin) & 0xfffffffc) <= 4) return;
-    cNounEntity* first = *mCitiesBegin;
+    if (mCitiesEnd - mCitiesBegin <= 1) return;
+    cNounEntity* first = *(cNounEntity** volatile&)mCitiesBegin;
     if (first == 0) return;
-    if (((char*)this)[0x8a]) return;
+    if (mIsNeutral) return;
 
     cCivilization* p = ((cCivilization*)SP::NounManager()->GetPlayerCivilization());
-    if (p == 0 || !((char*)p)[0x8d]) return;
+    if (p == 0 || !p->mHasDeveloped) return;
 
-    int player = GetPlayerEmpireOrMinus1();
-    if (!RelationshipManager()->FUN_00ae2e20(GetPoliticalID(), player)) return;
+    if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    int n = (int)(list->end - list->begin) >> 2;
+    int n = list->end - list->begin;
     cCivilization* best = 0;
     int bestScore = 0;
     for (int i = 0; i < n; ++i) {
         cCivilization* o = list->begin[i];
         if (o == this) continue;
-        if (((char*)o)[0x8a]) continue;
-        if (((char*)o)[0x89]) continue;
-        if (((int)(o->mCitiesEnd - o->mCitiesBegin) & 0xfffffffc) <= 4) continue;
-        if (!o->FUN_00bf0db0((void*)GetPlayerEmpireOrMinus1())) continue;
-        if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPoliticalID())) continue;
+        if (o->mIsNeutral) continue;
+        if (o->mIsPlayerOwned) continue;
+        if (o->mCitiesEnd - o->mCitiesBegin <= 1) continue;
+        if (!o->FUN_00bf0db0((void*)SP::NounManager()->GetPlayerPoliticalID())) continue;
+        if (!(char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), o->GetPoliticalID())) continue;
         int r = SP::sMathRandom.RandomUint32Uniform(100);
         if (o->mNemesisCiv == this) r += 100;
-        if (r > bestScore) { bestScore = r; best = o; }
+        if (r > bestScore) { best = o; bestScore = r; }
     }
     if (best == 0) return;
     cNounEntity* target = best->mCitiesBegin[0];
     if (target == 0) return;
     if (mTimer208.GetElapsedTime() <= 50000) return;
-    if (((Host*)SP::GetCommManager())->FUN_00ae9390()) { mTimer208.Restart(); return; }
-    unsigned lim = 1;
-    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) lim = 12; else if (t == 1) lim = 9; else if (t == 2) lim = 6;
-    if (SP::sMathRandom.RandomUint32Uniform(lim) == 0) {
-        Host* cm = (Host*)SP::GetCommManager();
-        LivingUniverse* lu = (LivingUniverse *)SP::GetActivePlanet();
-        int cc = (int)lu->mpCtx->mField184;
-        ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x1aa5bff0, cc, 0);
+    if (!(char)((Host*)SP::GetCommManager())->FUN_00ae9390()) {
+        unsigned lim = 1;
+        switch (((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex()) {
+        case 0: lim = 12; break;
+        case 1: lim = 9; break;
+        case 2: lim = 6; break;
+        }
+        if (!SP::sMathRandom.RandomUint32Uniform(lim)) {
+            Host* cm = (Host*)SP::GetCommManager();
+            ActivePlanet* planet = (ActivePlanet*)SP::GetActivePlanet();
+            cStarRecordRef_s00ce_6950* star = planet->mpStar;
+            ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)target,
+                (int)star->GetCommContext(), 0xdbf385bf, 0x1aa5bff0, 0);
+        }
     }
     mTimer208.Restart();
 }
@@ -1367,50 +1509,55 @@ void cCivilization::FUN_00bf1270()
 // @ 0x00bf14b0
 void cCivilization::FUN_00bf14b0()
 {
-    if (((int)(mCitiesEnd - mCitiesBegin) & 0xfffffffc) <= 4) return;
-    cNounEntity* first = *mCitiesBegin;
+    if (mCitiesEnd - mCitiesBegin <= 1) return;
+    cNounEntity* first = *(cNounEntity** volatile&)mCitiesBegin;
     if (first == 0) return;
-    if (((char*)this)[0x8a]) return;
+    if (mIsNeutral) return;
 
     cCivilization* p = ((cCivilization*)SP::NounManager()->GetPlayerCivilization());
-    if (p == 0) return;
-    if (!((char*)p)[0x8d]) return;
-    if (((int)(p->mCitiesEnd - p->mCitiesBegin) & 0xfffffffc) <= 4) return;
+    if (p == 0 || !p->mHasDeveloped) return;
 
-    if (RelationshipManager()->FUN_00ae2e20(GetPoliticalID(), GetPlayerEmpireOrMinus1())) return;
-    RelationshipManager()->FUN_00d01b80(GetPoliticalID(), GetPlayerEmpireOrMinus1(), (int)0x0526e4f8);
+    if (p->mCitiesEnd - p->mCitiesBegin < 2) return;
+
+    if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) return;
+
+    if (((RelBook*)SP::RelationshipManager())->A1b80(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 0x0526e4f8) > 0.0f) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    int n = (int)(list->end - list->begin) >> 2;
+    int n = list->end - list->begin;
     cCivilization* best = 0;
     int bestScore = 0;
-    int mode = 0;
     for (int i = 0; i < n; ++i) {
         cCivilization* o = list->begin[i];
         if (o == this) continue;
-        if (((char*)o)[0x8a]) continue;
-        if (((char*)o)[0x89]) continue;
-        if (((int)(o->mCitiesEnd - o->mCitiesBegin) & 0xfffffffc) <= 4) continue;
-        if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPoliticalID())) continue;
-        if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPlayerEmpireOrMinus1())) continue;
-        if (!o->FUN_00bf0130(mode) && !FUN_00bf0130(mode)) continue;
+        if (o->mIsNeutral) continue;
+        if (o->mIsPlayerOwned) continue;
+        if (o->mCitiesEnd - o->mCitiesBegin <= 1) continue;
+        if (!(char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), o->GetPoliticalID())) continue;
+        if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(o->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) continue;
+        if (!((CStub*)o)->FUN_00bf0130((CStub*)p) && ((CStub*)this)->FUN_00bf0130((CStub*)p)) continue;
         int r = SP::sMathRandom.RandomUint32Uniform(100);
         if (o->mNemesisCiv == this) r += 100;
-        if (r > bestScore) { bestScore = r; best = o; }
+        if (r > bestScore) { best = o; bestScore = r; }
     }
     if (best == 0) return;
     cNounEntity* target = best->mCitiesBegin[0];
     if (target == 0) return;
     if (mTimer228.GetElapsedTime() <= 60000) return;
-    if (((Host*)SP::GetCommManager())->FUN_00ae9390()) { mTimer228.Restart(); return; }
-    unsigned lim = 1;
-    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) lim = 16; else if (t == 1) lim = 12; else if (t == 2) lim = 8;
-    if (SP::sMathRandom.RandomUint32Uniform(lim) == 0) {
-        Host* cm = (Host*)SP::GetCommManager();
-        LivingUniverse* lu = (LivingUniverse *)SP::GetActivePlanet();
-        int cc = (int)lu->mpCtx->mField184;
-        ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x18371572, cc, 0);
+    if (!(char)((Host*)SP::GetCommManager())->FUN_00ae9390()) {
+        unsigned lim = 1;
+        switch (((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex()) {
+        case 0: lim = 16; break;
+        case 1: lim = 12; break;
+        case 2: lim = 8; break;
+        }
+        if (!SP::sMathRandom.RandomUint32Uniform(lim)) {
+            Host* cm = (Host*)SP::GetCommManager();
+            ActivePlanet* planet = (ActivePlanet*)SP::GetActivePlanet();
+            cStarRecordRef_s00ce_6950* star = planet->mpStar;
+            ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)target,
+                (int)star->GetCommContext(), 0xdbf385bf, 0x18371572, 0);
+        }
     }
     mTimer228.Restart();
 }
@@ -1501,26 +1648,94 @@ bool cCivilization::FUN_00bf19c0(cCivilization* civ)
     return result;
 }
 
+extern "C" void __cdecl FUN_0137e8e0(...);
+struct il2c_vc0_s00bf1ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_018c6de8[];
 // @ 0x00bf1ba0
 int cCivilization_s00bf_1ba0::FUN_00bf1ba0()
 {
-    int* noun = (int*)cGameNounManager_CreateNoun((void*)this, 0, 0x018c6de8);
-    if (noun == 0)
-        return 0;
-    return (*(int(__fastcall**)(void*, int))((char*)*(int*)noun + 0xc))(noun, 0x0137e8e0);
+    int t1001 = (int)((SP::cGameNounManager*)this)->CreateNoun((EA::COM::ClassId)(unsigned int)g_018c6de8);
+    if (t1001 != 0) {
+        return ((int)((il2c_vc0_s00bf1ba0*)t1001)->s3((int)((int)&FUN_0137e8e0)));
+    }
+    return 0;
 }
 
-// @ 0x00bf1cf0
-void cCivilization_s00bf_1ba0::FUN_00bf1cf0(IntVec* timers)
-{
-    void* owner = (*(void*(__fastcall**)(void*))((char*)*(int*)this + 0x20))((void*)this);
-    void* writer = (*(void*(__fastcall**)(void*))((char*)*(int*)owner + 0x18))((void*)owner);
-    int count = (int)((timers->end - timers->begin) >> 5);
-    EA_IO_WriteUint32(writer, &count, 1, 0);
+struct il2c_vc0_s00bf1cf0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00bf1cf0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00bf1cf0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+};
 
-    for (int* p = timers->begin; p != timers->end; p += 8)
-        cGonzagoTimer_Write((void*)p, 0, (void*)this);
-    (*(void(__fastcall**)(void*))((char*)*(int*)this + 0x1c))((void*)this);
+// @ 0x00bf1cf0
+void cCivilization_s00bf_1ba0::FUN_00bf1cf0(void* stream, IntVec* timers)
+{
+    int x8;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1017;
+    int t1020;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1034;
+    t1006 = (int)((int)timers);
+    t1007 = (int)(*(int*)((char*)(t1006) + 4));
+    t1008 = (int)(t1007 - (int)*(int*)((char*)(t1006)));
+    t1009 = (int)((int)stream);
+    t1010 = (int)(t1008 >> (int)5);
+    t1011 = (int)((il2c_vc0_s00bf1cf0*)(t1009))->s8();
+    t1015 = (int)(t1011);
+    il2c_vc1_s00bf1cf0* __restrict rq1 = (il2c_vc1_s00bf1cf0*)(t1011);
+    *(int*)&(x8) = (int)(t1010);
+    t1017 = (int)rq1->s6();
+    t1020 = (int)((int)&x8);
+    EA_IO_WriteUint32((void*)t1017, (const void*)t1020, 1, 0);
+    t1024 = (int)(*(int*)((char*)(t1006)));
+    t1025 = (int)(*(int*)((char*)(t1006) + 4));
+    if (t1024 != t1025) {
+        do {
+            t1026 = (int)(t1024);
+            cGonzagoTimer_Write((void*)t1026, 0, stream);
+            t1024 = (int)(t1024 + (int)32);
+        } while (t1024 != t1025);
+    }
+    t1034 = (int)((int)stream);
+    ((il2c_vc2_s00bf1cf0*)(t1034))->s7();
+    return;
 }
 
 // @ 0x00bf78d0

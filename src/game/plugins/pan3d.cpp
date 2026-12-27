@@ -167,7 +167,7 @@ struct cLightFilter
 	void FAB0(int param_2, int param_3);                                                   // 0x0114fab0
 	void FE20(int param_2, int param_3);                                                   // 0x0114fe20
 	void F900(void* param_1, float param_2);                                               // 0x0114ff00
-	void FFD0(float* param_1, float param_2, float param_3);                               // 0x0114ffd0
+	static void __stdcall FFD0(float* param_1, float param_2, float param_3);                               // 0x0114ffd0
 	void F100(float param_1, float param_2, float* param_3);                               // 0x01150100
 	void F1F0(float param_1, float param_2, float param_3, float param_4, float* param_5);  // 0x011501f0
 };
@@ -346,24 +346,65 @@ void IirSlot::Iir2Filter(f32* dst, const f32* src, const f32* coef)
     {
         const f32 x0 = src[0];
         const f32 x1n = src[1];
-        const f32 y0 = (((x2 * b2 + x0 * b0) + x1 * b1) + 1e-18f) - y1 * a1 - y2 * a2;
-
         const f32 x2n = src[2];
-        const f32 y1o = (((x0 * b1 + x1n * b0) + x1 * b2) + 1e-18f) - y0 * a1 - y1 * a2;
-
         const f32 x3 = src[3];
         const f32 x4 = src[4];
         const f32 x5 = src[5];
-        const f32 y2o = (((x0 * b2 + x1n * b1) + x2n * b0) + 1e-18f) - y1o * a1 - y0 * a2;
-        const f32 y3 = (((x1n * b2 + x2n * b1) + x3 * b0) + 1e-18f) - y2o * a1 - y1o * a2;
-        const f32 y4 = (((x2n * b2 + x3 * b1) + x4 * b0) + 1e-18f) - y3 * a1 - y2o * a2;
-        const f32 y5 = (((x3 * b2 + x4 * b1) + x5 * b0) + 1e-18f) - y4 * a1 - y3 * a2;
 
+        f32 y0 = x2 * b2;
+        y0 += x0 * b0;
+        y0 = y0 + x1 * b1 + 1e-18f;
+        y0 -= y1 * a1;
+        y0 -= y2 * a2;
+
+        f32 y1o = x0 * b1;
+        y1o += x1n * b0;
+        y1o = y1o + x1 * b2 + 1e-18f;
+        y1o -= y0 * a1;
+        y1o -= y1 * a2;
+
+        f32 y2o = x0 * b2;
+        y2o += x1n * b1;
+        y2o = y2o + x2n * b0 + 1e-18f;
+        y2o -= y1o * a1;
+        y2o -= y0 * a2;
+
+        f32 y3 = x1n * b2;
+        y3 += x2n * b1;
+        y3 = y3 + x3 * b0 + 1e-18f;
+        y3 -= y2o * a1;
+        y3 -= y1o * a2;
+
+        f32 y4 = x2n * b2;
+        y4 += x3 * b1;
+        y4 = y4 + x4 * b0 + 1e-18f;
+        y4 -= y3 * a1;
+        y4 -= y2o * a2;
         const f32 x6 = src[6];
-        const f32 y6 = (((x4 * b2 + x5 * b1) + x6 * b0) + 1e-18f) - y5 * a1 - y4 * a2;
 
+        f32 y5 = x3 * b2;
+        y5 += x4 * b1;
+        y5 = y5 + x5 * b0 + 1e-18f;
+        y5 -= y4 * a1;
+        y5 -= y3 * a2;
         const f32 x7 = src[7];
-        const f32 y7 = (((x5 * b2 + x6 * b1) + x7 * b0) + 1e-18f) - y6 * a1 - y5 * a2;
+
+        f32 y6 = x4 * b2;
+        y6 += x5 * b1;
+        y6 = y6 + x6 * b0 + 1e-18f;
+        y6 -= y5 * a1;
+        y6 -= y4 * a2;
+
+        f32 y7 = x5 * b2;
+        y7 += x6 * b1;
+        y7 = y7 + x7 * b0 + 1e-18f;
+        y7 -= y6 * a1;
+        y7 -= y5 * a2;
+
+        x1 = x7;
+        x2 = x6;
+        y2 = y6;
+        y1 = y7;
 
         dst[0] = y0;
         dst[1] = y1o;
@@ -373,11 +414,6 @@ void IirSlot::Iir2Filter(f32* dst, const f32* src, const f32* coef)
         dst[5] = y5;
         dst[6] = y6;
         dst[7] = y7;
-
-        x1 = x7;
-        x2 = x6;
-        y1 = y7;
-        y2 = y6;
 
         src += 8;
         dst += 8;

@@ -1738,33 +1738,66 @@ void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* 
     }
 }
 
+struct il2c_fv3_s00704060 { float x, y, z; __forceinline il2c_fv3_s00704060(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
+struct GaitFoot;
+template <class T> struct GaitVec { T* erase(T* first, T* last); };  // 0x009e0480, SPCreatureAnim/gait_record.cpp
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00704060 {
+    __forceinline void f_s00704060() {
+        int t1012;
+        int t1013;
+        int t1015;
+        int t1023;
+        int t1030;
+        int t1031;
+        int t1032;
+        int t1033;
+        int t1034;
+        int t1035;
+        t1012 = (int)(*(int*)((char*)this));
+        t1013 = (int)(*(int*)((char*)this + 4));
+        t1015 = (int)GridCopyForward((SP::cGrid *)t1013, (SP::cGrid *)t1013, (SP::cGrid *)t1012);
+        ((GridVector*)this)->Destroy((SP::cGrid*)t1015, *(SP::cGrid**)((char*)this + 4));
+        t1023 = (int)(t1013 - t1012);
+        t1030 = (int)(t1023 / (int)(-68));
+        t1031 = (int)(t1030);
+        t1032 = (int)(t1031 * (int)16);
+        t1033 = (int)(t1032 + t1030);
+        t1034 = (int)(t1033 + t1033);
+        t1035 = (int)(t1034 + t1034);
+        *(int*)((char*)((int)this) + 4) += t1035;
+    }
+};
 // @ 0x00704060
 bool SP::cHierGrid::Shutdown()
 {
-    mOrigin.x = 0.0f;
-    mOrigin.y = 0.0f;
-    mOrigin.z = 0.0f;
-    mSize = 0.0f;
-    mInvSize = 0.0f;
-    mLeafLevel = -1;
-    mTopLevel = -1;
-    SP::cGrid* begin = mGrids.mpBegin;
-    SP::cGrid* end = mGrids.mpEnd;
-    GridCopyForward(end, end, begin);
-    static_cast<GridVector*>(&mGrids)->Destroy(end, end);
-    mGrids.mpEnd = end - (end - begin);
-    for (eastl::ListNodeBase* n = mOutOfGridObjects.mNode.mpNext; n != &mOutOfGridObjects.mNode;) {
-        eastl::ListNodeBase* nextNode = n->mpNext;
-        operator delete(n);
-        n = nextNode;
+    int v_l16;
+    int t1006 = (int)this;
+    *(il2c_fv3_s00704060*)t1006 = il2c_fv3_s00704060((float)0, (float)0, (float)0);
+    int t1011 = (-1);
+    *(float*)((char*)t1006 + 12) = (float)0;
+    *(float*)((char*)t1006 + 16) = (float)0;
+    *(int*)((char*)t1006 + 28) = t1011;
+    *(int*)((char*)t1006 + 24) = t1011;
+    ((il2c_m1_00704060*)((int)(t1006 + 36)))->f_s00704060();
+    int t1036 = *(int*)((char*)t1006 + 56);
+    int t1037 = t1006 + 56;
+    if (t1036 != t1037) {
+        do {
+            int t1038 = t1036;
+            t1036 = *(int*)t1036;
+            operator delete[]((void *)t1038);
+        } while (t1036 != t1037);
     }
-    mOutOfGridObjects.mNode.mpNext = &mOutOfGridObjects.mNode;
-    mOutOfGridObjects.mNode.mpPrev = &mOutOfGridObjects.mNode;
-    AsSlotDeque(mObjInfoSlots)->DestroyAll(0);
-    SlotDeque* slots = AsSlotDeque(mObjInfoSlots);
-    slots->mSlotFree = 0x3fffffff;
-    slots->mSlotNext = 0x3fffffff;
-    mNumObjects = 0;
+    int t1042 = t1006 + 76;
+    *(int*)t1037 = t1037;
+    *(int*)((char*)t1037 + 4) = t1037;
+    ((GaitVec<GaitFoot>*)t1042)->erase(*(GaitFoot**)t1042, *(GaitFoot**)((char*)t1042 + 4));
+    int t1049 = t1006 + 96;
+    ((SlotDeque*)t1049)->DestroyAll((int)v_l16);
+    *(int*)((char*)t1049 + 24) = 1073741823;
+    *(int*)((char*)t1049 + 28) = 1073741823;
+    *(int*)((char*)t1006 + 32) = 0;
     return true;
 }
 

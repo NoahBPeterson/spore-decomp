@@ -3352,101 +3352,103 @@ void* cSPMemPool_s00927be0::ReallocCore(void* p, int sz, int a3)
     if (p == 0)
         return AllocCore((uint32_s00927be0)sz, (uint32_s00927be0)a3);
     uint32_s00927be0 nb = (uint32_s00927be0)sz + 0xb;
-    if (nb <= 0x10)
-        nb = 0x10;
-    else
+    if (nb > 0x10)
         nb &= 0xfffffff8u;
+    else
+        nb = 0x10;
     Chunk_s00927be0* c = (Chunk_s00927be0*)((char*)p - 8);
-    uint32_s00927be0 head = c->size;
-    uint32_s00927be0 csize = head & 0x7ffffff8;
-    if ((head & 2) != 0) {
-        if (nb + 4 <= csize)
-            return p;
-        void* np = AllocCore(nb - 7, (uint32_s00927be0)a3);
-        if (np == 0)
-            return 0;
-        uint32_s00927be0 saved = freeGuard;
-        freeGuard = 0;
-        memcpyLocal(np, p, csize - 8);
-        Free(p);
-        freeGuard = saved;
-        return np;
-    }
-    uint32_s00927be0 total = 0;
-    if (nb <= csize) {
-        total = csize;
-    } else {
-        Chunk_s00927be0* nx = (Chunk_s00927be0*)((char*)c + csize);
-        if (nx == top) {
-            uint32_s00927be0 nsz = nx->size & 0x7ffffff8;
-            if (csize + nsz >= nb + 0x10) {
-                c->size = (head & 0x80000007) | nb;
-                Chunk_s00927be0* nt = (Chunk_s00927be0*)((char*)c + nb);
-                top = nt;
-                SetTop(nt, csize + nsz - nb);
-                return p;
+    uint32_s00927be0 csize = c->size & 0x7ffffff8;
+    void* result;
+    if (!(c->size & 2)) {
+        Chunk_s00927be0* newp;
+        uint32_s00927be0 newSize;
+        if (nb <= csize) {
+            newp = c;
+            newSize = csize;
+        } else {
+            Chunk_s00927be0* next = (Chunk_s00927be0*)((char*)c + csize);
+            if (next == top) {
+                newSize = csize + (next->size & 0x7ffffff8);
+                if (newSize >= nb + 0x10) {
+                    c->size = (c->size & 0x80000007) | nb;
+                    top = (Chunk_s00927be0*)((char*)c + nb);
+                    SetTop(top, newSize - nb);
+                    return p;
+                }
             }
-        }
-        if (nx != top) {
-            uint32_s00927be0 nsz = nx->size & 0x7ffffff8;
-            if ((*(uint32_s00927be0*)((char*)nx + nsz + 4) & 1) == 0) {
-                if (nsz + csize >= nb) {
-                    nx->fd->bk = nx->bk;
-                    nx->bk->fd = nx->fd;
-                    total = csize + nsz;
+            if (next != top && !(((Chunk_s00927be0*)((char*)next + (next->size & 0x7ffffff8)))->size & 1)
+                &&
+                (newSize = csize + (next->size & 0x7ffffff8)) >= nb) {
+                next->fd->bk = next->bk;
+                next->bk->fd = next->fd;
+                newp = c;
+            } else {
+                void* mem = AllocCore(nb - 7, (uint32_s00927be0)a3);
+                if (mem != 0) {
+                    newp = (Chunk_s00927be0*)((char*)mem - 8);
+                    if (newp == (Chunk_s00927be0*)((char*)c + csize)) {
+                        newSize = csize + (newp->size & 0x7ffffff8);
+                        newp = c;
+                    } else {
+                        uint32_s00927be0 saved = freeGuard;
+                        uint32_s00927be0 copySize = csize - 4;
+                        freeGuard = 0;
+                        if (copySize > 0x20) {
+                            memcpyLocal(mem, p, copySize);
+                        } else {
+                            uint32_s00927be0* d = (uint32_s00927be0*)mem;
+                            const uint32_s00927be0* s = (const uint32_s00927be0*)p;
+                            switch (copySize >> 2) {
+                            case 8: *d++ = *s++;
+                            case 7: *d++ = *s++;
+                            case 6: *d++ = *s++;
+                            case 5: *d++ = *s++;
+                            case 4: *d++ = *s++;
+                            case 3: *d++ = *s++;
+                            case 2: *d++ = *s++;
+                            case 1: *d++ = *s++;
+                            }
+                        }
+                        Free(p);
+                        freeGuard = saved;
+                        return (char*)newp + 8;
+                    }
+                } else {
+                    return 0;
                 }
             }
         }
-        if (total == 0) {
-            void* np = AllocCore(nb - 7, (uint32_s00927be0)a3);
-            if (np == 0)
-                return 0;
-            Chunk_s00927be0* nc = (Chunk_s00927be0*)((char*)np - 8);
-            if (nc == nx) {
-                total = csize + (nc->size & 0x7ffffff8);
-            } else {
-                uint32_s00927be0 copySize = csize - 4;
+        uint32_s00927be0 rem = newSize - nb;
+        if (rem < 0x10) {
+            c->size = (c->size & 0x80000007) | newSize;
+            ((Chunk_s00927be0*)((char*)c + newSize))->size |= 1;
+        } else {
+            Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)c + nb);
+            c->size = (c->size & 0x80000007) | nb;
+            tail->size = rem | 1;
+            ((Chunk_s00927be0*)((char*)tail + rem))->prevSize = rem;
+            ((Chunk_s00927be0*)((char*)tail + rem))->size |= 1;
+            uint32_s00927be0 saved = freeGuard;
+            freeGuard = 0;
+            Free((char*)tail + 8);
+            freeGuard = saved;
+        }
+        result = p;
+    } else {
+        if (nb + 4 <= csize) {
+            result = p;
+        } else {
+            result = AllocCore(nb - 7, (uint32_s00927be0)a3);
+            if (result != 0) {
+                memcpyLocal(result, p, csize - 8);
                 uint32_s00927be0 saved = freeGuard;
                 freeGuard = 0;
-                if (copySize > 0x20) {
-                    memcpyLocal(np, p, copySize);
-                } else {
-                    uint32_s00927be0* d = (uint32_s00927be0*)np;
-                    const uint32_s00927be0* s = (const uint32_s00927be0*)p;
-                    switch (copySize >> 2) {
-                    case 8: *d++ = *s++;
-                    case 7: *d++ = *s++;
-                    case 6: *d++ = *s++;
-                    case 5: *d++ = *s++;
-                    case 4: *d++ = *s++;
-                    case 3: *d++ = *s++;
-                    case 2: *d++ = *s++;
-                    case 1: *d = *s;
-                    default: break;
-                    }
-                }
                 Free(p);
                 freeGuard = saved;
-                return np;
             }
         }
     }
-    uint32_s00927be0 remaining = total - nb;
-    if (remaining < 0x10) {
-        c->size = (c->size & 0x80000007) | total;
-        *(uint32_s00927be0*)((char*)c + total + 4) |= 1;
-        return p;
-    }
-    c->size = (c->size & 0x80000007) | nb;
-    Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)c + nb);
-    tail->size = remaining | 1;
-    *(uint32_s00927be0*)((char*)tail + remaining + 4) |= 1;
-    *(uint32_s00927be0*)((char*)tail + remaining) = remaining;
-    uint32_s00927be0 saved = freeGuard;
-    freeGuard = 0;
-    Free((char*)tail + 8);
-    freeGuard = saved;
-    return p;
+    return result;
 }
 
 } // namespace mig_00927be0
@@ -3612,8 +3614,20 @@ struct BigFile {
     char FUN_00929310();
     void FUN_00929450();
     bool FUN_00929470(unsigned int nAccessFlags, int nCreationDisposition, int nSharing, int nUsageHints);
-    char FUN_009297a0(unsigned lo, int hi);
-    char FUN_00929900(unsigned lo, int hi, int whence);
+    char FUN_009297a0(u64_s00928b00 size);
+    char FUN_00929900(__int64 offset, int whence);
+    // size of all parts together, and the position counted over all parts
+    u64_s00928b00 GetSize() const
+    {
+        u64_s00928b00 full = (u64_s00928b00)((u32_s00928b00)(mpEnd - mpBegin) - 1) * 0x40000000u;
+        return full + ((::EA::IO::IStream**)mpEnd)[-1]->GetSize();
+    }
+    u64_s00928b00 GetPosition() const
+    {
+        if (mpBegin != mpEnd)
+            return (u64_s00928b00)(u32_s00928b00)mnIndex * 0x40000000u + mnOffset;
+        return 0;
+    }
     bool FUN_00929a70(const void* data, unsigned size);   // writes across the 1 GiB streams
     __int64 FUN_00928fc0();
     char FUN_00929000();
@@ -3893,126 +3907,92 @@ bool __thiscall BigFile::FUN_00929470(unsigned int nAccessFlags, int nCreationDi
 }
 
 // @ 0x009297a0
-char __thiscall BigFile::FUN_009297a0(unsigned lo, int hi)
+char __thiscall BigFile::FUN_009297a0(u64_s00928b00 size)
 {
-    if (mpBegin == mpEnd)
-        return 0;
-    u32_s00928b00 want;
-    u32_s00928b00 wantOff;
-    if (lo == 0 && hi == 0) {
-        want = 1;
-        wantOff = 0;
-    } else {
-        u32_s00928b00 a = lo + 0x3fffffff;
-        u32_s00928b00 b = (u32_s00928b00)hi + (lo > 0xc0000000u ? 1u : 0u);
-        want = (a >> 0x1e) | (b * 4);
-        wantOff = ((lo - 1) & 0x3fffffff) + 1;
-    }
-    u32_s00928b00 n = (u32_s00928b00)(mpEnd - mpBegin);
-    if (want < n) {
-        u32_s00928b00 u = n;
-        do {
-            u32_s00928b00 prev = u;
-            if (!FUN_00929000()) {
-                void* o = mpBegin[mnIndex];
-                mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o + 0x24))(o, 0);
-                return 0;
-            }
-            u = prev - 1;
-        } while (want < u);
-        if (u <= (u32_s00928b00)mnIndex) {
-            mnIndex = (int)(u - 1);
-            mnOffset = 0x40000000;
+    if (mpBegin != mpEnd) {
+        u32_s00928b00 want;
+        u32_s00928b00 wantOff;
+        if (size == 0) {
+            want = 1;
+            wantOff = 0;
+        } else {
+            want = (u32_s00928b00)((size + 0x3fffffff) >> 30);
+            wantOff = (((u32_s00928b00)size - 1) & 0x3fffffff) + 1;
         }
-    } else {
-        while (n < want) {
-            void* o = mpBegin[n - 1];
-            char ok = (*(char(__thiscall**)(void*, u32_s00928b00))((char*)*(void**)o + 0x20))(o, 0x40000000);
-            if (!ok) {
-                void* o2 = mpBegin[n - 1];
-                mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o2 + 0x14))(o2);
-                FUN_009290a0();
-                return 0;
+        u32_s00928b00 count = (u32_s00928b00)(mpEnd - mpBegin);
+        if (count > want) {
+            do {
+                if (!FUN_00929000()) {
+                    FUN_009290a0();
+                    return 0;
+                }
+                --count;
+            } while (count > want);
+            if ((u32_s00928b00)mnIndex >= count) {
+                mnIndex = (int)(count - 1);
+                mnOffset = 0x40000000;
             }
-            if (!FUN_00929310()) {
-                FUN_009290a0();
-                return 0;
-            }
-            n = n + 1;
+        } else if (count < want) {
+            do {
+                if (!((::EA::IO::IStream**)mpBegin)[count - 1]->SetSize(0x40000000)) {
+                    mnLastError = ((::EA::IO::IStream**)mpBegin)[count - 1]->GetState();
+                    FUN_009290a0();
+                    return 0;
+                }
+                if (!FUN_00929310()) {
+                    FUN_009290a0();
+                    return 0;
+                }
+                ++count;
+            } while (count < want);
         }
-    }
-    {
-        void* o = mpBegin[n - 1];
-        if ((*(char(__thiscall**)(void*, u32_s00928b00))((char*)*(void**)o + 0x20))(o, wantOff)) {
-            if (wantOff < mnOffset)
-                mnOffset = wantOff;
-            void* o2 = mpBegin[mnIndex];
-            mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o2 + 0x24))(o2, 0);
-            return 1;
+        if (!((::EA::IO::IStream**)mpBegin)[count - 1]->SetSize(wantOff)) {
+            mnLastError = ((::EA::IO::IStream**)mpBegin)[count - 1]->GetState();
+            FUN_009290a0();
+            return 0;
         }
-        void* o3 = mpBegin[n - 1];
-        mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o3 + 0x14))(o3);
-        void* o4 = mpBegin[mnIndex];
-        mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o4 + 0x24))(o4, 0);
+        if (mnOffset > wantOff)
+            mnOffset = wantOff;
+        FUN_009290a0();
+        return 1;
     }
     return 0;
 }
 
 // @ 0x00929900
-char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
+char __thiscall BigFile::FUN_00929900(__int64 offset, int whence)
 {
-    if (mpBegin == mpEnd)
-        return 0;
-    unsigned __int64 base = (unsigned __int64)((u32_s00928b00)(mpEnd - mpBegin) - 1) * 0x40000000u;
-    base += (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)mpEnd[-1] + 0x1c))(mpEnd[-1]);
-    unsigned __int64 arg = (unsigned __int64)lo | ((unsigned __int64)(u32_s00928b00)hi << 32);
-    unsigned __int64 target;
-    if (whence == 0) {
-        target = arg;
-    } else if (whence == 2) {
-        target = base + arg;
-    } else {
-        unsigned __int64 curPos = 0;
-        if (mpBegin != mpEnd)
-            curPos = (unsigned __int64)(u32_s00928b00)mnIndex * 0x40000000u + mnOffset;
-        target = curPos + arg;
-    }
-    u32_s00928b00 want;
-    u32_s00928b00 wantOff;
-    if ((__int64)target < 0 || target == 0) {
-        want = 0; wantOff = 0;
-    } else {
-        unsigned __int64 m = target - 1;
-        want = (u32_s00928b00)(m >> 0x1e);
-        wantOff = (u32_s00928b00)(m & 0x3fffffff) + 1;
-    }
-    bool failed = false;
-    while (want >= (u32_s00928b00)(mpEnd - mpBegin)) {
-        u32_s00928b00 idx = (u32_s00928b00)(mpEnd - mpBegin) - 1;
-        mnIndex = (int)idx;
-        void* o = mpBegin[idx];
-        if (!(*(char(__thiscall**)(void*, u32_s00928b00, int))((char*)*(void**)o + 0x28))(o, 0x40000000, 0)) {
-            failed = true;
-            break;
+    if (mpBegin != mpEnd) {
+        u64_s00928b00 size = GetSize();
+        __int64 target;
+        if (whence == 0)
+            target = offset;
+        else if (whence == 2)
+            target = size + offset;
+        else
+            target = GetPosition() + offset;
+        if (target < 0)
+            target = 0;
+        u32_s00928b00 want = target == 0 ? 0 : (u32_s00928b00)((u64_s00928b00)(target - 1) >> 30);
+        u32_s00928b00 wantOff = target == 0 ? 0 : (((u32_s00928b00)target - 1) & 0x3fffffff) + 1;
+        while (want >= (u32_s00928b00)(mpEnd - mpBegin)) {
+            mnIndex = (int)((u32_s00928b00)(mpEnd - mpBegin) - 1);
+            if (!((::EA::IO::IStream**)mpBegin)[mnIndex]->SetPosition(0x40000000, (::EA::IO::PositionType)0) || !((::EA::IO::IStream**)mpBegin)[mnIndex]->Write(0, 0)) {
+                mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+                mnOffset = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition((::EA::IO::PositionType)0);
+                return 0;
+            }
+            FUN_00929310();
         }
-        void* o2 = mpBegin[mnIndex];
-        if (!(*(char(__thiscall**)(void*, int, int))((char*)*(void**)o2 + 0x38))(o2, 0, 0)) {
-            failed = true;
-            break;
-        }
-        FUN_00929310();
-    }
-    if (!failed) {
         mnIndex = (int)want;
         mnOffset = wantOff;
-        void* o = mpBegin[want];
-        if ((*(char(__thiscall**)(void*, u32_s00928b00, int))((char*)*(void**)o + 0x28))(o, wantOff, 0))
-            return 1;
+        if (!((::EA::IO::IStream**)mpBegin)[want]->SetPosition(wantOff, (::EA::IO::PositionType)0)) {
+            mnLastError = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetState();
+            mnOffset = ((::EA::IO::IStream**)mpBegin)[mnIndex]->GetPosition((::EA::IO::PositionType)0);
+            return 0;
+        }
+        return 1;
     }
-    void* of = mpBegin[mnIndex];
-    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)of + 0x14))(of);
-    void* of2 = mpBegin[mnIndex];
-    mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)of2 + 0x24))(of2, 0);
     return 0;
 }
 

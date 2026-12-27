@@ -18,7 +18,6 @@ void NoOp();  // 0x00c2e4e0
 struct png_info_def;
 struct png_struct_def;
 void png_read_info(png_struct_def*, png_info_def*);  // 0x0086b750
-#pragma function(memset)
 
 // ---- items of slice s0084dcd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char png_byte;
@@ -181,66 +180,54 @@ extern "C" void __cdecl PNG_read_data(png_structp, png_bytep, png_size_t) throw(
 // @ 0x0084dcd0
 int __cdecl PNG_read_gimex(GimexInfo* gimex, png_info_def* info, png_structp png, unsigned char* pixels, int stride)
 {
-    int i;
-    png_bytep* rows;
-    unsigned char* base;
-    unsigned char* src;
-    unsigned char* dst;
+    if (setjmp(png->jmpbuf) == 0) {
+        png_bytep* rows = (png_bytep*)galloc(gimex->height * 4);
+        if (rows != 0) {
+            if (gimex->format == 0x20) {
+                unsigned char* base = (unsigned char*)galloc(info->rowbytes * gimex->height);
+                if (base != 0) {
+                    int i;
+                    for (i = 0; i < gimex->height; i++)
+                        rows[i] = base + info->rowbytes * i;
 
-    if (setjmp(png->jmpbuf))
-        return 0;
+                    png_read_image(png, rows);
 
-    rows = (png_bytep*)galloc(gimex->height * 4);
-    if (rows != 0) {
-        if (gimex->format == 0x20) {
-            base = (unsigned char*)galloc(info->rowbytes * gimex->height);
-            if (base != 0) {
-                for (i = 0; i < gimex->height; i++)
-                    rows[i] = base + info->rowbytes * i;
-
-                png_read_image(png, rows);
-
-                for (i = 0; i < gimex->height; i++) {
-                    src = rows[i];
-                    if (info->color_type == 2) {
-                        int x;
-                        dst = pixels;
-                        for (x = 0; x < gimex->width; x++) {
-                            dst[2] = src[0];
-                            dst[1] = src[1];
-                            dst[0] = src[2];
-                            dst[3] = 0xff;
-                            src += 3;
-                            dst += 4;
-                        }
-                    } else if (info->color_type == 6) {
-                        int x;
-                        dst = pixels;
-                        for (x = 0; x < gimex->width; x++) {
-                            dst[2] = src[0];
-                            dst[1] = src[1];
-                            dst[0] = src[2];
-                            dst[3] = src[3];
-                            src += 4;
-                            dst += 4;
+                    for (i = 0; i < gimex->height; i++) {
+                        unsigned char* src = rows[i];
+                        unsigned char* dst = pixels + stride * i;
+                        if (info->color_type == 2) {
+                            for (int x = 0; x < gimex->width; x++) {
+                                dst[2] = *src++;
+                                dst[1] = *src++;
+                                dst[0] = *src++;
+                                dst[3] = 0xff;
+                                dst += 4;
+                            }
+                        } else if (info->color_type == 6) {
+                            for (int x = 0; x < gimex->width; x++) {
+                                dst[2] = *src++;
+                                dst[1] = *src++;
+                                dst[0] = *src++;
+                                dst[3] = *src++;
+                                dst += 4;
+                            }
                         }
                     }
-                    pixels += stride;
+                    gfree(base);
+                    gfree(rows);
+                    return 1;
                 }
-                gfree(base);
-                gfree(rows);
-                return 1;
+            } else {
+                for (int i = 0; i < gimex->height; i++) {
+                    rows[i] = pixels + stride * i;
+                }
+                png_read_image(png, rows);
             }
-        } else {
-            for (i = 0; i < gimex->height; i++) {
-                rows[i] = pixels;
-                pixels += stride;
-            }
-            png_read_image(png, rows);
+            gfree(rows);
         }
-        gfree(rows);
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
 // @ 0x0084de50
@@ -296,46 +283,39 @@ int __stdcall PNG_check_sig(void* h)
 // @ 0x0084dfa0
 int __stdcall PNG_ropen(int** out, int io, int a3, int a4)
 {
-    PngPair* pair;
-    PngHandle* h;
     int result = 0;
-    h = (PngHandle*)galloc(sizeof(PngHandle));
-
-    if (h == 0)
-        return result;
-    h->magic = 0;
-    h->size_ = 0;
-    h->ok = 0;
-    h->used = 0;
-    h->io = (png_voidp)0;
-    h->pair = 0;
-    pair = (PngPair*)galloc(sizeof(PngPair));
-    h->pair = pair;
-    if (pair == 0)
-        return result;
-    pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)(void (__cdecl*)(void))&NoOp, 0,
-                                         PNGREAD_malloc, PNGREAD_free);
-    if (pair->png == 0)
-        return result;
-    pair->info = png_create_info_struct(pair->png);
-    if (pair->info == 0) {
-        png_destroy_read_struct(&pair->png, 0, 0);
-        return result;
+    PngHandle* h = (PngHandle*)galloc(sizeof(PngHandle));
+    if (h != 0) {
+        memset(h, 0, sizeof(PngHandle));
+        h->pair = (PngPair*)galloc(sizeof(PngPair));
+        if (h->pair != 0) {
+            PngPair* pair = h->pair;
+            pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)(void (__cdecl*)(void))&NoOp, 0,
+                                                 PNGREAD_malloc, PNGREAD_free);
+            if (pair->png != 0) {
+                pair->info = png_create_info_struct(pair->png);
+                if (pair->info != 0) {
+                    png_set_read_fn(pair->png, (png_voidp)io, PNG_read_data);
+                    if (setjmp(pair->png->jmpbuf) == 0) {
+                        gseek((void*)io, 0, 0);
+                        png_read_info(pair->png, pair->info);
+                        h->ok = 1;
+                        h->used = 0;
+                        h->magic = 0x00504e47;
+                        h->size_ = 0x18;
+                        h->io = (png_voidp)io;
+                        *out = (int*)h;
+                        result = h->ok;
+                    } else {
+                        png_destroy_read_struct(&pair->png, &pair->info, 0);
+                    }
+                } else {
+                    png_destroy_read_struct(&pair->png, 0, 0);
+                }
+            }
+        }
     }
-    png_set_read_fn(pair->png, (png_voidp)io, PNG_read_data);
-    if (setjmp(pair->png->jmpbuf) != 0) {
-        png_destroy_read_struct(&pair->png, &pair->info, 0);
-        return result;
-    }
-    gseek((void*)io, 0, 0);
-    png_read_info(pair->png, pair->info);
-    h->ok = 1;
-    h->used = 0;
-    h->magic = 0x00504e47;
-    h->size_ = 0x18;
-    h->io = (png_voidp)io;
-    *out = (int*)h;
-    return h->ok;
+    return result;
 }
 
 

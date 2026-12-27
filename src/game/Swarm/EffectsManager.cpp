@@ -527,7 +527,7 @@ public:
     bool        Init();                                           // 0x00a6dc60
     void        SetRenderer(ISwarmRenderer* p);                   // 0x00a6ded0
     IWorld*     CreateWorld(unsigned id, unsigned b);             // 0x00a6df30
-    void        GetWorldIDs(UIntVec* vec);                        // 0x00a6dfc0
+    int         GetWorldIDs(UIntVec* vec);                        // 0x00a6dfc0
     bool        AddCollection(ICollection* coll);                 // 0x00a6e050
     void        GetEffectInfoList(VecBase* vec, void* b, void* c); // 0x00a6e320
     void        FindEffects(VecBase* vec, void* b);               // 0x00a6e3e0
@@ -2227,59 +2227,99 @@ CopyRec* CopyEffectInfos(CopyRec* first, CopyRec* last, CopyRec* dest)
 }
 }}  // namespace EA::Swarm
 
+struct il2c_vc0_s00a6d950 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a6d950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+};
+struct il2c_vc2_s00a6d950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct il2c_vc3_s00a6d950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+extern "C" unsigned char g_016759f8[];
+extern "C" unsigned char g_01675e78[];
+extern "C" unsigned char g_01675eb0[];
+extern "C" unsigned char g_016766b0[];
+struct node_00961d60;
+void __stdcall FUN_00961d60(node_00961d60** ppBuckets, unsigned nBuckets);   // UTFSpore_Win32/Window.cpp
 // @ 0x00a6d950
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::Shutdown()
 {
-    if (!mInitialized)
-        return true;
-    mInitialized = false;
-
-    int* pB = gTblB;
-    do {
-        void (*fn)(int) = (void (*)(int))*pB;
-        if (fn != 0)
-            fn(0);
-        pB += 8;
-    } while (pB < &gTblBEnd);
-
-    int* pA = gTblA;
-    do {
-        void (*fn)(int) = (void (*)(int))*pA;
-        if (fn != 0)
-            fn(0);
-        pA += 9;
-    } while (pA < &gTblAEnd);
-
-    if (mWorld != 0) {
-        IWorld* w = mWorld;
-        mWorld = 0;
-        w->Release();
-    }
-
-    {
-        HashNode** bucket = mHash.mpBucketArray;
-        HashNode* node = HashFirst(bucket);
-        HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-        while (node != end) {
-            ((IValue*)node->mValue)->v50();
-            HashNext(bucket, node);
+    int v_l4 = (int)this;
+    if (mInitialized != 0) {
+        mInitialized = 0;
+        int t1006 = (int)g_01675eb0;
+        do {
+            int t1007 = *(int*)t1006;
+            if (t1007 != 0) {
+                ((void (__cdecl*)(int))(t1007))(0);
+            }
+            t1006 = t1006 + 32;
+        } while (t1006 < (int)g_016766b0);
+        int t1011 = (int)g_016759f8;
+        do {
+            int t1012 = *(int*)t1011;
+            if (t1012 != 0) {
+                ((void (__cdecl*)(int))(t1012))(0);
+            }
+            t1011 = t1011 + 36;
+        } while (t1011 < (int)g_01675e78);
+        int t1016 = *(int*)&mWorld;
+        if (t1016 != 0) {
+            mWorld = 0;
+            ((il2c_vc0_s00a6d950*)t1016)->s1();
         }
-    }
-    ((HashOps*)&mHash)->DoFreeNodes((void**)mHash.mpBucketArray, mHash.mnBucketCount);
-    mHash.mnElementCount = 0;
-
-    if (m1f0 != 0) {
-        IComponent* c = m1f0;
-        m1f0 = 0;
-        c->Release2();
-    }
-    for (int i = 0; i < 12; ++i) {
-        IComponent* c = m1f4[i];
-        if (c != 0) {
-            m1f4[i] = 0;
-            c->Release2();
+        int t1022 = *(int*)((char*)this + 552);
+        int t1023 = *(int*)t1022;
+        if (t1023 == 0) {
+            t1022 = t1022 + 4;
+            if (*(int*)t1022 == t1023) {
+                do {
+                    t1022 = t1022 + 4;
+                } while (*(int*)t1022 == 0);
+            }
+            t1023 = *(int*)t1022;
         }
+        int t1027 = (int)this + 548;
+        int t1026 = *(int*)((char*)*(int*)((char*)t1027 + 4) + *(int*)((char*)t1027 + 8)*4);
+        if (t1023 != t1026) {
+            do {
+                ((il2c_vc1_s00a6d950*)*(int*)((char*)t1023 + 4))->s20();
+                t1023 = *(int*)((char*)t1023 + 8);
+                if (t1023 == 0) {
+                    do {
+                        t1023 = *(int*)((char*)t1022 + 4);
+                        t1022 = t1022 + 4;
+                    } while (t1023 == 0);
+                }
+            } while (t1023 != t1026);
+        }
+        ((void (__thiscall*)(int, int, unsigned int))&::FUN_00961d60)(t1027, *(int*)((char*)t1027 + 4), (unsigned int)*(int*)((char*)t1027 + 8));
+        *(int*)((char*)t1027 + 12) = 0;
+        int t1042 = *(int*)((char*)v_l4 + 496);
+        if (t1042 != 0) {
+            *(int*)((char*)v_l4 + 496) = 0;
+            ((il2c_vc2_s00a6d950*)t1042)->s3();
+        }
+        int t1047 = v_l4 + 500;
+        int t1048 = 12;
+        do {
+            int t1049 = *(int*)t1047;
+            if (t1049 != 0) {
+                *(int*)t1047 = 0;
+                ((il2c_vc3_s00a6d950*)t1049)->s3();
+            }
+            t1047 = t1047 + 4;
+            t1048 = t1048 - 1;
+        } while (t1048 != 0);
     }
     return true;
 }
@@ -2689,27 +2729,45 @@ IWorld* cEffectsManagerView::CreateWorld(unsigned id, unsigned b)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6dfc0
 namespace EA { namespace Swarm {
-void cEffectsManagerView::GetWorldIDs(UIntVec* vec)
+// @ 0x00a6dfc0
+int cEffectsManagerView::GetWorldIDs(UIntVec* vec)
 {
-    vec->reserve((unsigned)mHash.mnElementCount);
-
-    HashNode** bucket = mHash.mpBucketArray;
-    HashNode* node = HashFirst(bucket);
-    HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-    while (node != end) {
-        unsigned* dst = vec->mpEnd;
-        if (dst < vec->mpCapacity) {
-            vec->mpEnd = dst + 1;
-            if (dst != 0)
-                *dst = (unsigned)node->mKey;
+    int self = (int)this;
+    int result = (vec->*reinterpret_cast<int (UIntVec::*)(unsigned)>(&UIntVec::reserve))(*(int*)(self + 560));
+    int bucket = *(int*)(self + 552);
+    int node = *(int*)bucket;
+    if (node == 0) {
+        bucket += 4;
+        if (*(int*)bucket == node) {
+            do {
+                bucket += 4;
+            } while (*(int*)bucket == 0);
         }
-        else {
-            ((::SpUIntVector*)vec)->DoInsertValue(dst, (*(unsigned int const*)((const unsigned*)&node->mKey)));
-        }
-        HashNext(bucket, node);
+        node = *(volatile int*)bucket;
     }
+    int count = *(int*)(self + 556);
+    int end = *(int*)(*(volatile int*)(self + 552) + count * 4);
+    if (node != end) {
+        do {
+            result = (int)vec->mpEnd;
+            if ((unsigned*)result < vec->mpCapacity) {
+                vec->mpEnd = (unsigned*)(result + 4);
+                if (result != 0)
+                    *(int*)result = *(int*)node;
+            } else {
+                result = (((::SpUIntVector*)vec)->*reinterpret_cast<int (::SpUIntVector::*)(unsigned int*, unsigned int const&)>(&::SpUIntVector::DoInsertValue))((unsigned*)result, *(unsigned*)node);
+            }
+            node = *(int*)(node + 8);
+            if (node == 0) {
+                do {
+                    node = *(int*)(bucket + 4);
+                    bucket += 4;
+                } while (node == 0);
+            }
+        } while (node != end);
+    }
+    return result;
 }
 }}  // namespace EA::Swarm
 

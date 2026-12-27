@@ -1,10 +1,4 @@
 # va  diff-bytes  reason
-00ecf0f0  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
-00ecf800  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
-00ecf940  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecfb40  0  migrate: byte-exact in match/slices/s00ecfb40/s00ecfb40.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 005f4310 774 cSPOLDPaletteItemUIDragAndBuy::Init: complete reconstruction (InitInternal, viewport sizing, isNew/economy availability gate, 3D-model fields, left/right label creation, stopwatch, MessageServer AddHandler); /O2 register/arg scheduling and AutoRefCount inline form differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-005f6bd0 428 cSPSwatch::cSPSwatch: complete (member zero/one init, Matrix3::Assign, default material key, flag defaults); 497 bytes ours - base-class vtable store VALUES (ours stores its own vtable copies, the original stores image vtables 0x13f9e20/0x13f9e0c/0x13f9e04) plus schedule differences; equivalence UNSUPPORTED (local vtable address mapping) -- non-target functions already present in this slice source (kept from before) -- flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast AutoRefCount (#995): this source was written against the old trivial EA::AutoRefCount (a bare pointer); with the retail class (AddRef in its constructors, Release in its destructor) it now emits Release calls and unwind states retail does not have here, so rewrite it with the real class's lifetimes.
-00ed0ce0 632  large event dispatcher (838 B): case bodies and register scheduling differ [equiv: WEAK 398 valid 15.1% coverage]
-00ece270  0  other: restored from match/slices/s00ecda80/s00ecda80.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ecfc40  0  other: restored from match/slices/s00ecfb40/s00ecfb40.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-

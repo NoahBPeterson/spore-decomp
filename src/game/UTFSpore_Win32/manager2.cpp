@@ -1421,17 +1421,19 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
 char RetailWindowMgr::DispatchMsgToWindow(RetailWindow* win, WindowMsg* msg, int outbound)
 {
     uint32_t mask = GetMessageMask(msg->mType);
-    SendEventNode local;
-    local.mNextProc = win->mWinProcListHead.mpNext;
-    local.mpNext = mpSendChain;
-    local.mpWindow = win;
-    local.mbOutbound = static_cast<char>(outbound);
-    if (local.mpNext != 0 && local.mpNext->mpWindow == win && local.mpNext->mbOutbound == local.mbOutbound) {
-        local.mNextProc = local.mpNext->mNextProc;
+    int local[5];                  // a SendEventNode: next, -, window, window procedure, outbound flag
+    int next = (int)win->mWinProcListHead.mpNext;
+    int chain = *(int*)((char*)this + 1672);
+    local[3] = next;
+    local[0] = chain;
+    local[2] = (int)win;
+    *(unsigned char*)&local[4] = (unsigned char)outbound;
+    if (chain != 0 && *(int*)((char*)chain + 8) == (int)win && *(unsigned char*)((char*)chain + 16) == (unsigned char)outbound) {
+        local[3] = *(int*)((char*)chain + 12);
     }
-    mpSendChain = &local;
-    char handled = CallTargetWithMessage(win, msg, &local, local.mbOutbound, mask);
-    mpSendChain = local.mpNext;
+    *(int*)((char*)this + 1672) = (int)local;
+    char handled = CallTargetWithMessage(win, msg, (SendEventNode*)local, (char)outbound, mask);
+    *(int*)((char*)this + 1672) = local[0];
     return handled;
 }
 

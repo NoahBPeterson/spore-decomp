@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
-009a5650 406 complete nSPCreatureAnim::ComputeEventLocationData; switch on event flags&0xf producing target loc/vec; equiv PASS 392/392
-009a5860 305 complete nSPCreatureAnim::GetEventDataAs32Bits; selects a table entry / bone pose value by event kind; equiv FAIL-KEPT register xmm1 (original kind==3 float divide uses x87 fld/fdivp, never writes xmm1; ours uses SSE under /arch:SSE /fp:fast); not byte-exact; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009a59e0 3525 complete ComputeEventLocationState; layouts via AT() offsets, callee conventions guessed, codegen not iterated; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

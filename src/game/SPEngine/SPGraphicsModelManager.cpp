@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cModelWorld.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "SP/cMWModelInternal.h"
 #include "SP/cModelInstance.h"
 #include "SP/cHierGrid.h"
@@ -42,6 +44,8 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "SP/cMWLightInfo.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cIMWModelHandler.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -716,7 +720,8 @@ struct Rec48 {
     Rec48();
 };
 struct Stub007470c0 { void F(); };
-struct Stub00747190 { void* F(int* src); };
+struct QueuedModel;   // one entry of the model load queue
+struct Stub00747190 { void* F(const QueuedModel& source); };
 struct Stub00747270 { void F(); };
 // ---- hand-kept items of s007469b0 end
 
@@ -1356,7 +1361,6 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
 __forceinline void* __cdecl memmove_(void* dst, const void* src, unsigned size) { return memmove(dst, src, size); }
 __forceinline void __cdecl OpDeleteArr(void* p) { operator delete[](p); }
 extern char g_fn743910[];
-extern char g_fn74d080[];   // 0x74d080
 extern "C" void __cdecl operator_delete_arr(void* p);
 struct VecInt {
     char pad0[0x4c];
@@ -1478,69 +1482,57 @@ struct ResMgrW {
 };
 __forceinline ResMgrW* GetResMgrW() { return (ResMgrW*)SP::ResourceManager(); }    // 0x67dcd0
 __forceinline ResMgrW* GetResMgrW2() { return (ResMgrW*)SP::TextureManager(); }   // 0x67dd60
-struct TmpVec {
-    uint32_t* b; uint32_t* e; void* owner; uint32_t pad[3]; uint32_t prefix; uint32_t buf[32];
-    TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
-};
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
 extern "C" void __cdecl DispatchAll(RefCounted* res, void* out, void* fn) throw(...);   // 0x7141e0
-__forceinline void DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e) { ((VecBase*)v)->DestroyRange((void**)b, (void**)e); } // 0x70f520
-struct LoadReq {
-    uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
-    LoadReq() {}
-    LoadReq(uint32_t key_, RefCounted* model_, uint32_t a4_, uint32_t a5_, uint32_t idx_)
-        : key(key_), model(model_), a4(a4_), a5(a5_), idx(idx_), z0(0), z1(0) { if (model) model->AddRef(); }
-    ~LoadReq() { if (model) model->Release(); }
+struct QueuedModel {   // retail SP::cModelWorld::cLoadQueueEntry (it has no mLowResMode, unlike the development build's)
+    SP::cMWModel* mModel;                              // +0x00
+    EA::AutoRefCount<SP::cPropertyList> mPropertyList; // +0x04
+    unsigned int mInstanceID;                          // +0x08
+    unsigned int mGroupID;                             // +0x0c
+    unsigned int mFlags;                               // +0x10
+    void (*mOnLoadCallback)();                         // +0x14
+    void* mUserData;                                   // +0x18
+    QueuedModel(SP::cMWModel* model, SP::cPropertyList* propList, unsigned int instanceID, unsigned int groupID, unsigned int flags)
+        : mModel(model), mPropertyList(propList), mInstanceID(instanceID), mGroupID(groupID), mFlags(flags), mOnLoadCallback(0), mUserData(0) {}
 };
-struct LoadQueue {
-    uint32_t d;
-    void Push(LoadReq* r);           // 0x74bda0
-    void Remove(uint32_t* pkey);     // 0x74be40
-};
-struct ModelEntry {
-    char pad0[8]; uint32_t key; uint32_t flags0; char pad10[0x128]; int idx;   // flags at +0xc, idx at +0x138
-};
-struct cModelWorld_s0074_c260 {
-    char pad0[0x314];
-    LoadQueue queue;            // +0x314
-    uint32_t active[8][0x14];   // +0x318, stride 0x50 (first dword compared)
-    bool IsActive(uint32_t key) const
+struct LoadingModelSlot { SP::cMWModel* mModel; uint32_t mRest[19]; };   // retail SP::cModelWorld::cLoadingModel, 0x50 bytes
+struct ModelLoadQueue {   // SP::cModelWorld::mLoadQueueOwner and the queue behind it
+    SP::cModelWorld* mOwner;                           // +0x000
+    LoadingModelSlot mLoading[8];                      // +0x004
+    bool IsLoading(SP::cMWModel* model) const
     {
         for (uint32_t i = 0; i < 8; ++i)
-            if (active[i][0] == key)
+            if (mLoading[i].mModel == model)
                 return true;
         return false;
     }
-    __forceinline bool ModelIsResidentInMemory(RefCounted* model) { return ((SP::cModelWorld*)this)->ModelIsResidentInMemory((SP::cPropertyList*)model); }  // 0x0074c670
-    void UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);   // 0x74b760 (cModelWorld::UpdateFromPropList, thiscall)
-    void ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5);  // 0x0074c910 (cModelWorld::ScheduleForLoad)
-    void Load74a920(RefCounted* model, ModelEntry* entry, int idx);   // 0x74a920
+    void Schedule(const QueuedModel& entry);           // 0x0074bda0
+    void Remove(SP::cMWModel* model);                  // 0x0074be40
 };
 
 struct JobW { char pad[0x20]; RefCounted* res; };
-struct cJobW {
-    __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }        // 0x6926b0
-    __forceinline void GetStatus() { ((SP::cJob*)this)->Release(); }   // 0x690120
-    __forceinline void Run6913c0(struct JobW* j) { ((SP::cJob*)this)->AddWeakDependency((SP::cJob*)j); }              // 0x6913c0
-    __forceinline bool Continuation(void* fn, void* arg) { return ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, arg); }      // 0x68f9f0
-};
-struct ResListW { void Collect(void*, void*); __forceinline void Fill(TmpVec* out, void* fn) { Collect(out, fn); } };   // 0x73bd60 (thiscall on the resource)
-struct PropOwner { char pad[0x10]; uint32_t flags; };
+struct ResListW { void Collect(void*, void*); };   // 0x73bd60 (thiscall on the resource)
 extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags) throw(...);
-struct LoadJob {
-    uint32_t pad0;
-    PropOwner* props;      // +0x04
-    uint32_t pad8;
-    uint32_t grp;          // +0x0c
-    uint32_t flags;        // +0x10
-    char pad14[0x10];
-    uint32_t userArg;      // +0x24
-    char pad28[4];
-    int state;             // +0x2c
-    JobW* job;             // +0x30
-    RefCounted* refs[6];   // +0x34
-    uint32_t count;        // +0x4c (overlaps refs end; see original)
-    bool Step(cJobW* cj);
+struct ModelFuture {   // retail SP::cFuture<SP::cModelInstance>
+    EA::AutoRefCount<SP::cJob> mJob;
+    void* Wait() const
+    {
+        if (mJob) {
+            mJob->Wait();
+            return mJob->mpReturnValue;
+        }
+        return 0;
+    }
+};
+struct RetailLoadingModel : QueuedModel {   // retail SP::cModelWorld::cLoadingModel, 0x50 bytes
+    bool mIsActive;                                // +0x1c
+    EA::AutoRefCount<SP::cJob> mModelsJob;         // +0x20
+    EA::AutoRefCount<SP::cJob> mTexturesJob;       // +0x24
+    EA::AutoRefCount<SP::cMWModel> mModelRef;      // +0x28
+    int mNextLoad;                                 // +0x2c
+    ModelFuture mNextModel;                        // +0x30
+    EA::AutoRefCount<SP::cModelInstance> mResults[6];   // +0x34
+    int mLODs;                                     // +0x4c
 };
 struct E14V {
     float a, b, c, d;
@@ -1568,31 +1560,6 @@ void* __cdecl operator_new_dbg(unsigned size, const char* name, int a, int b, co
 struct VecE14 {
     E14* mBegin; E14* mEnd; E14* mCap;
     void DoInsertValue(E14* pos, const E14& value);
-};
-struct ListNode_s0074_c260 { ListNode_s0074_c260* next; };
-struct ModelNode {   // list node for models, 0x134/+0x98 fields used below
-    ListNode_s0074_c260 link;
-    char pad4[0x94];
-    struct ResChain* chain;   // +0x98
-    char pad9c[0x98];
-    uint32_t handle;          // +0x134
-};
-struct ResChain { char pad[0x30]; ResChain* next; };
-struct ReleaseTarget { V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7)
-    virtual void Free(uint32_t h); };       // slot 8 = 0x20
-struct MsgHeader { char pad[8]; uint32_t a; uint32_t pad2; uint32_t b; uint32_t pad3; uint32_t c; };
-struct cModelWorldMsg {
-    char pad[0x194 - 8];       // this here is the IMessageListener subobject (world+8)
-    ListNode_s0074_c260 listA;            // +0x194 sentinel
-    ListNode_s0074_c260 listB;            // +0x19c sentinel
-    char pad1a4[0x1c4 - 0x1a4];
-    ReleaseTarget* target;     // +0x1c4
-    bool HandleMessage(uint32_t msgId, MsgHeader* msg);
-};
-void __stdcall ShutdownModel(cModelWorld_s0074_c260* w, ModelNode* n);                       // 0x746b90 (thiscall)
-struct cModelWorldX {
-    void ShutdownModel(ModelNode* n);                                              // 0x746b90
-    __forceinline void ScheduleForLoad(ModelNode* n, ResChain* chain, uint32_t a, uint32_t b) { ((cModelWorld_s0074_c260*)this)->ScheduleForLoad((ModelEntry*)n, (RefCounted*)chain, a, b); }   // 0x74c910
 };
 // ---- items of slice s0074c260 end
 
@@ -1766,7 +1733,7 @@ struct cModelWorld_s0074_d4b0 {
   bool CollectModels(PtrVec* out, const cModelFilter* f);          // 0x0074d870
   bool CollectSweep(const float* p0, const float* p1, PtrVec* out, const cModelFilter* f, float radius);  // 0x0074d990
   void UpdateFromPropList(IRefObj* props, cModelNode* node, uint32_t flags, int z);   // 0x0074b760
-  __forceinline void ScheduleForLoad(cModelNode* node, IRefObj* props, uint32_t a, uint32_t b) { ((cModelWorld_s0074_c260*)this)->ScheduleForLoad((ModelEntry*)node, (RefCounted*)props, a, b); }     // 0x0074c910
+  __forceinline void ScheduleForLoad(cModelNode* node, IRefObj* props, uint32_t a, uint32_t b) { ((SP::cModelWorld*)this)->ScheduleForLoad((SP::cMWModelInternal*)node, (SP::cPropertyList*)props, a, b); }     // 0x0074c910
   cModelNode* ListAEnd() { return (cModelNode*)&mListA_next; }
   cModelNode* ListBEnd() { return (cModelNode*)&mListB_next; }
 };
@@ -2379,7 +2346,7 @@ struct cFeedbackJobs {
     cJobRef mJobC;                                     // +0x30
     char pad34[0x4c - 0x34];
     uint32_t mbActive;                                 // +0x4c
-    __forceinline void Assign(void** pSource) { ((Stub00747190*)this)->F((int*)pSource); }                       // 0x00747190
+    __forceinline void Assign(void** pSource) { ((Stub00747190*)this)->F(*(const QueuedModel*)pSource); }        // 0x00747190
     bool Start(void** pSource);
 };
 void JobCallback(void*);                               // 0x0074d080
@@ -2950,7 +2917,6 @@ class cModelWorld_s0074_a290_s0074_a290 { public:
     void AddAttachments(char* model);                    // 0074ac80 0x0074ac80
 };  // namespace SP
 }
-__forceinline void cModelWorld_s0074_c260::Load74a920(RefCounted* model, ModelEntry* entry, int idx) { ((SP::cModelWorld*)this)->UpdateWithLODMeshes((SP::cPropertyList*)model, *(SP::cMWModelInternal*)entry, (uint32_t)idx); }  // 0x0074a920
 __forceinline void SP::cModelWorld_s0074_b170::AddAttachments(ListNode_s0074_b170* n) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)n); }  // 0x0074ac80
 
 struct EffRec {
@@ -2972,13 +2938,12 @@ struct cSPBoundingBox_s0074_a290 {
 };
 struct IRel { virtual void v0(); virtual void Release(); };
 struct Rec48_s0074_a290 {
-    uint32_t id;       // +0
-    uint32_t id2;      // +4
-    IRel*    obj;      // +8
+    unsigned __int64 mEffectID;                            // +0
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffect;  // +8
     cSPTransform_s0074_a290_s0074_a290 xf;   // +0xc
     uint8_t  flag;     // +0x44
     Rec48_s0074_a290();                                    // 0x746de0
-    ~Rec48_s0074_a290() { if (obj) obj->Release(); }       // 0xae9670
+    ~Rec48_s0074_a290() {}                                 // 0xae9670
 };
 void* operator new[](size_t, const char*, int, int, int, int);   // 0xf473a0
 #define VCALL(T, obj, off) ((T)VT(obj)[(off) / 4])
@@ -3046,16 +3011,15 @@ struct ChunkIterator {
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
 };
 ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key);   // 0x00745560
-struct Stub747190 { __forceinline void* F(int* src) { return ((Stub00747190*)this)->F(src); } };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
     ChunkIterator mBegin;                              // +0x28c
     ChunkIterator mEnd;                                // +0x29c
-    void Find(void* key);
+    void Find(const QueuedModel& entry);
     void Erase(int* key);
 };
-__forceinline void LoadQueue::Push(LoadReq* r) { ((SlotList*)this)->Find(r); }
-__forceinline void LoadQueue::Remove(uint32_t* k) { ((SlotList*)this)->Erase((int*)k); }
+__forceinline void ModelLoadQueue::Schedule(const QueuedModel& entry) { ((SlotList*)this)->Find(entry); }
+__forceinline void ModelLoadQueue::Remove(SP::cMWModel* model) { ((SlotList*)this)->Erase((int*)&model); }
 struct Pair8_s0074_b170 { uint32_t a, b; };
 struct Vec8Ins {
     Pair8_s0074_b170* mBegin;      // +0
@@ -3528,98 +3492,67 @@ uint32_t BoxDistSq(const float* p, float radius, const float* box)
     return d2 <= radius * radius;
 }
 
+// A point brought into a model's own space before it is clipped against the model's box.
+struct ClipVector_s00744050 {
+    float x, y, z;
+    ClipVector_s00744050() {}
+    ClipVector_s00744050(float a, float b, float c) : x(a), y(b), z(c) {}
+    ClipVector_s00744050(const ClipVector_s00744050& b) : x(b.x), y(b.y), z(b.z) {}
+    ClipVector_s00744050& operator-=(const ClipVector_s00744050& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    ClipVector_s00744050& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    ClipVector_s00744050& operator/=(float s) { return *this *= 1.0f / s; }
+};
+static __forceinline float ClipDot(const ClipVector_s00744050& a, const ClipVector_s00744050& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct ClipMatrix_s00744050 {
+    ClipVector_s00744050 mRows[3];
+    __forceinline ClipVector_s00744050 Rotate(const ClipVector_s00744050& v) const
+    {
+        return ClipVector_s00744050(ClipDot(v, mRows[0]), ClipDot(v, mRows[1]), ClipDot(v, mRows[2]));
+    }
+};
+static __forceinline void ClipGrow(Vector3& lower, Vector3& upper, float s)
+{
+    lower.x -= s; lower.y -= s; lower.z -= s;
+    upper.x += s; upper.y += s; upper.z += s;
+}
+struct ClipTransform_s00744050 {                           // cSPTransform
+    uint16_t             mFlags;                           // +0x00
+    uint16_t             mModCount;                        // +0x02
+    ClipVector_s00744050 mTranslation;                     // +0x04
+    float                mScale;                           // +0x10
+    ClipMatrix_s00744050 mRotation;                        // +0x14
+    __forceinline void ToLocal(ClipVector_s00744050& v) const
+    {
+        v -= mTranslation;
+        if (mScale != 1.0f)
+            v /= mScale;
+        if (mFlags & 2)
+            v = mRotation.Rotate(v);
+    }
+};
+
 // @ 0x00744050
 void TransformTwo(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, int a, int b)
 {
-    Vector3 r1, r2;
-    {
-        const Vector3* p = p1;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        float s = t->mScale;
-        if (s != 1.0f) {
-            float inv = 1.0f / s;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            r1.x = t->mRotation.m[0]*v.x + t->mRotation.m[1]*v.y + t->mRotation.m[2]*v.z;
-            r1.y = t->mRotation.m[3]*v.x + t->mRotation.m[4]*v.y + t->mRotation.m[5]*v.z;
-            r1.z = t->mRotation.m[6]*v.x + t->mRotation.m[7]*v.y + t->mRotation.m[8]*v.z;
-        } else {
-            r1 = v;
-        }
-    }
-    {
-        const Vector3* p = p2;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        float s = t->mScale;
-        if (s != 1.0f) {
-            float inv = 1.0f / s;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            r2.x = t->mRotation.m[0]*v.x + t->mRotation.m[1]*v.y + t->mRotation.m[2]*v.z;
-            r2.y = t->mRotation.m[3]*v.x + t->mRotation.m[4]*v.y + t->mRotation.m[5]*v.z;
-            r2.z = t->mRotation.m[6]*v.x + t->mRotation.m[7]*v.y + t->mRotation.m[8]*v.z;
-        } else {
-            r2 = v;
-        }
-    }
-    LineClip(&r1, &r2, a, b);
+    ClipVector_s00744050 from(p1->x, p1->y, p1->z);
+    ClipVector_s00744050 to(p2->x, p2->y, p2->z);
+    const ClipTransform_s00744050& transform = *(const ClipTransform_s00744050*)t;
+    transform.ToLocal(from);
+    transform.ToLocal(to);
+    LineClip(&from, &to, a, b);
 }
 
 // @ 0x007442c0
 bool TransformTwoOffset(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, Vector3 a, Vector3 b, int flag, float pad)
 {
-    Vector3 r2, r1;
-    {
-        const Vector3* p = p1;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        if (t->mScale != 1.0f) {
-            float inv = 1.0f / t->mScale;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            // The original multiplies the z term first, then y, then x.
-            r1.x = t->mRotation.m[2]*v.z + t->mRotation.m[1]*v.y + t->mRotation.m[0]*v.x;
-            r1.y = t->mRotation.m[5]*v.z + t->mRotation.m[4]*v.y + t->mRotation.m[3]*v.x;
-            r1.z = t->mRotation.m[8]*v.z + t->mRotation.m[7]*v.y + t->mRotation.m[6]*v.x;
-        } else {
-            r1 = v;
-        }
-    }
-    {
-        const Vector3* p = p2;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        if (t->mScale != 1.0f) {
-            float inv = 1.0f / t->mScale;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            r2.x = t->mRotation.m[2]*v.z + t->mRotation.m[1]*v.y + t->mRotation.m[0]*v.x;
-            r2.y = t->mRotation.m[5]*v.z + t->mRotation.m[4]*v.y + t->mRotation.m[3]*v.x;
-            r2.z = t->mRotation.m[8]*v.z + t->mRotation.m[7]*v.y + t->mRotation.m[6]*v.x;
-        } else {
-            r2 = v;
-        }
-    }
-    if (pad != 0.0f) {
-        float off = pad / t->mScale;
-        a.x -= off; a.y -= off; a.z -= off;
-        b.x += off; b.y += off; b.z += off;
-    }
-    return LineClip(&r1, &r2, (int)&a, flag);
+    ClipVector_s00744050 from(*(const ClipVector_s00744050*)p1);
+    ClipVector_s00744050 to(*(const ClipVector_s00744050*)p2);
+    const ClipTransform_s00744050& transform = *(const ClipTransform_s00744050*)t;
+    transform.ToLocal(from);
+    transform.ToLocal(to);
+    if (pad != 0.0f)
+        ClipGrow(a, b, pad / transform.mScale);
+    return LineClip(&from, &to, (int)&a, flag);
 }
 
 // One queued load callback, and the deque iterator that walks the queue (eight entries per block).
@@ -4184,36 +4117,43 @@ SP::cArenaResource * SP::cModelWorld::HACK_GetArenaResource(SP::cMWModel * model
 // @ 0x00745140
 __declspec(noinline) void cModelWorld_s0074_4ad0::FillColor(int* out)
 {
-    float x, y, z, w;
-    switch (*out) {
+    struct Color {
+        float r, g, b, a;
+        Color() {}
+        explicit Color(float v) { r = g = b = a = v; }
+        Color(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {}
+    };
+    struct TypedColor { int type; Color color; };
+    TypedColor& dst = *(TypedColor*)out;
+    switch (dst.type) {
     case 0:
-        out[1] = 0x3f800000; out[2] = 0x3f800000;
-        out[3] = 0x3f800000; out[4] = 0x3f800000; return;
-    case 1:
-    case 0xc:
-        x = 1.0f; y = 0.0f; z = 0.0f; w = 1.0f; break;
+        dst.color = Color(1.0f, 1.0f, 1.0f, 1.0f);
+        break;
     case 2:
     case 3:
-        out[1] = *(int*)((char*)this + 0x850);
-        out[2] = *(int*)((char*)this + 0x854);
-        out[3] = *(int*)((char*)this + 0x858);
-        out[4] = *(int*)((char*)this + 0x85c); return;
+        dst.color = *(const Color*)((char*)this + 0x850);
+        break;
+    case 1:
+    case 12:
+        dst.color = Color(1.0f, 0.0f, 0.0f, 1.0f);
+        break;
     case 4:
-        x = 0.0f; y = 0.5f; z = 1.0f; w = 1.0f; break;
+        dst.color = Color(0.0f, 0.5f, 1.0f, 1.0f);
+        break;
     case 5:
     case 8:
-        x = 0.8f; y = 0.8f; z = 1.1f; w = 1.0f; break;
+        dst.color = Color(0.8f, 0.8f, 1.1f, 1.0f);
+        break;
     case 9:
-        x = 0.9f; y = 0.9f; z = 1.0f; w = 1.0f; break;
-    case 0xb:
-        x = 1.0f; y = 0.5f; z = 0.0f; w = 0.75f; break;
+        dst.color = Color(0.9f, 0.9f, 1.0f, 1.0f);
+        break;
+    case 11:
+        dst.color = Color(1.0f, 0.5f, 0.0f, 0.75f);
+        break;
     default:
-        x = 1.0f; y = 1.0f; z = 1.0f; w = 1.0f; break;
+        dst.color = Color(1.0f);
+        break;
     }
-    out[1] = *(int*)&x;
-    out[2] = *(int*)&y;
-    out[3] = *(int*)&z;
-    out[4] = *(int*)&w;
 }
 
 // @ 0x007453a0
@@ -4942,6 +4882,10 @@ bool GetPropertyAsFloatArray(SP::cPropertyList const* propList, unsigned int id,
 bool GetPropertyAsKeyArray(SP::cPropertyList const* propList, unsigned int id, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
 bool __cdecl CreateModelInstance(unsigned int instanceID, unsigned int groupID, SP::cModelInstance** out, unsigned int flags);  // 0x00754ba0
 }
+template <> inline int EA::RefCountTemplate<int>::AddRef()
+{
+    return ++mRefCount;
+}
 template <> inline int EA::RefCountTemplate<int>::Release()
 {
     int count = mRefCount - 1;
@@ -5487,17 +5431,16 @@ struct Entry_s0074_7190 {
     int m8, mC, m10, m14, m18;
 };
 // @ 0x00747190
-__declspec(noinline) void* Stub00747190::F(int* src)
+__declspec(noinline) void* Stub00747190::F(const QueuedModel& source)
 {
     Entry_s0074_7190* d = (Entry_s0074_7190*)this;
-    const Entry_s0074_7190* s = (const Entry_s0074_7190*)src;
-    d->mKey = s->mKey;
-    d->mPtr = s->mPtr.mp;
-    d->m8 = s->m8;
-    d->mC = s->mC;
-    d->m10 = s->m10;
-    d->m14 = s->m14;
-    d->m18 = s->m18;
+    d->mKey = (int)source.mModel;
+    d->mPtr = (RefC_s0074_7190*)source.mPropertyList.mpObject;
+    d->m8 = source.mInstanceID;
+    d->mC = source.mGroupID;
+    d->m10 = source.mFlags;
+    d->m14 = (int)source.mOnLoadCallback;
+    d->m18 = (int)source.mUserData;
     return d;
 }
 
@@ -6901,57 +6844,48 @@ void SP::cModelWorld::UpdateWithLODMeshes(SP::cPropertyList* propList, SP::cMWMo
     NotifyCreated(model);
 }
 
+void operator delete[](void* p, const char* name, int flags, int debugFlags, int file, int line);   // 0x00f47410
+
 // @ 0x0074ac80
 __declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
 {
-    cSPTransform_s0074_a290_s0074_a290 t;
-    Rec48_s0074_a290* r;
-    char* var;
-    int n; int first; int c2;
-    int cnt1; void* data1; int cnt2; void* data2; int cnt3; void* data3;
     uint32_t flags = *(uint32_t*)(m + 0x138);
     if (!(flags & 8)) {
-        void* list = *(void**)(m + 0x98);
-        if (!(flags & 4) && PropReserve(list, 0x2a907b5, &cnt1, &data1)) {
+        SP::cPropertyList* list = *(SP::cPropertyList**)(m + 0x98);
+        int cnt1;
+        const PropKey* effectKeys;
+        int n;
+        int* first;
+        if (!(flags & 4) && PropReserve(list, 0x2a907b5, &cnt1, &effectKeys)) {
+            int cnt2 = 0;
+            const cSPTransform_s0074_a290_s0074_a290* transforms;
+            FUN_006a0c30(list, 0x2a907b6, &cnt2, &transforms);
+            int cnt3 = 0;
+            const PropKey* worldKeys = 0;
+            PropReserve(list, 0x2a907b9, &cnt3, &worldKeys);
+            EA::Swarm::cIEffectsWorld* defaultWorld = *(EA::Swarm::cIEffectsWorld**)((char*)this + 0x5c8);
+            if (defaultWorld == 0)
+                defaultWorld = SP::EffectsManager()->DefaultWorld();
             int good = 0;
-            cnt2 = 0;
-            FUN_006a0c30(list, 0x2a907b6, &cnt2, &data2);
-            cnt3 = 0;
-            data3 = 0;
-            PropReserve(list, 0x2a907b9, &cnt3, &data3);
-            void* defModel = *(void**)((char*)this + 0x5c8);
-            if (defModel == 0) {
-                void* e = EffectsManager();
-                defModel = VCALL(void*(__thiscall*)(void*), e, 0x5c)(e);
-            }
             for (int i = 0; i < cnt1; i++) {
-                void* e = EffectsManager();
-                if (VCALL(bool(__thiscall*)(void*, unsigned, int), e, 0x28)(e, *(unsigned*)((char*)data1 + i * 12), 0))
+                if (SP::EffectsManager()->HasVisualEffect(effectKeys[i].id))
                     good++;
             }
-            Rec48_s0074_a290* recs = new ("Graphics", 0, 0, 0, 0) Rec48_s0074_a290[good + 1];
-            *(Rec48_s0074_a290**)(m + 0xdc) = recs;
+            *(Rec48_s0074_a290**)(m + 0xdc) = new ("Graphics", 0, 0, 0, 0) Rec48_s0074_a290[good + 1];
             int j = 0;
             for (int i = 0; i < cnt1; i++) {
-                r = (Rec48_s0074_a290*)(*(char**)(m + 0xdc) + j * 0x48);
-                void* mdl;
-                if (i < cnt3) {
-                    void* e = EffectsManager();
-                    mdl = VCALL(void*(__thiscall*)(void*, unsigned), e, 0x54)(e, *(unsigned*)((char*)data3 + i * 12));
-                    if (mdl == 0) mdl = defModel;
-                } else {
-                    mdl = defModel;
-                }
-                if (r->obj) {
-                    IRel* o = r->obj;
-                    r->obj = 0;
-                    o->Release();
-                }
-                if (VCALL(bool(__thiscall*)(void*, unsigned, int, void*), mdl, 8)(mdl, *(unsigned*)((char*)data1 + i * 12), 0, &r->obj)) {
-                    void* o = r->obj;
-                    VCALL(void(__thiscall*)(void*, int, void*), o, 0x4c)(o, 6, (char*)this + 0xc);
+                Rec48_s0074_a290* r = *(Rec48_s0074_a290**)(m + 0xdc) + j;
+                EA::Swarm::cIEffectsWorld* world = 0;
+                if (i < cnt3)
+                    world = SP::EffectsManager()->World(worldKeys[i].id);
+                if (world == 0)
+                    world = defaultWorld;
+                if (world->CreateVisualEffect(effectKeys[i].id, r->mpEffect.AsPPTypeParam())) {
+                    r->mpEffect->SetUnknownParam(EA::Swarm::cIVisualEffect::kParamUnknownUser2, (EA::COM::IUnknown32*)(EA::RefCountTemplate<int>*)(SP::cModelWorld*)this);
                     if (i < cnt2) {
-                        r->xf = ((cSPTransform_s0074_a290_s0074_a290*)data2)[i];
+                        r->xf = transforms[i];
+                        EA::Swarm::cIVisualEffect* pEffect = r->mpEffect;
+                        cSPTransform_s0074_a290_s0074_a290 t;
                         t.f0 = *(uint16_t*)(m + 0x10);
                         t.f2 = *(uint16_t*)(m + 0x12);
                         t.f4 = *(float*)(m + 0x14);
@@ -6960,61 +6894,56 @@ __declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(
                         t.f10 = *(float*)(m + 0x20);
                         ((Matrix3_s0074_a290*)&t.m[0])->Assign(m + 0x24);
                         t.Compose(&r->xf);
-                        void* o2 = r->obj;
-                        VCALL(void(__thiscall*)(void*, cSPTransform_s0074_a290_s0074_a290*), o2, 0x18)(o2, &t);
+                        pEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
                     } else {
-                        void* o2 = r->obj;
-                        VCALL(void(__thiscall*)(void*, void*), o2, 0x18)(o2, m + 0x10);
+                        r->mpEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)(m + 0x10));
                     }
-                    if ((*(uint32_t*)(m + 0xc) >> 0x13) & 1) {
-                        void* o3 = r->obj;
-                        VCALL(void(__thiscall*)(void*, int), o3, 8)(o3, 0);
-                    }
-                    if (!(*(uint8_t*)(m + 0xc) & 1)) {
-                        void* o4 = r->obj;
-                        VCALL(void(__thiscall*)(void*, int), o4, 0x30)(o4, 1);
-                    }
-                    r->id = *(uint32_t*)((char*)data1 + i * 12);
-                    r->id2 = 0;
+                    if ((uint8_t)(*(uint32_t*)(m + 0xc) >> 19) & 1)
+                        r->mpEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                    if (!(*(uint8_t*)(m + 0xc) & 1))
+                        r->mpEffect->SetIsHidden(true);
+                    r->mEffectID = effectKeys[i].id;
                     j++;
                 }
             }
             if (!(*(uint32_t*)(m + 0x138) & 0x20000000)) {
                 *(float*)(m + 0x124) = 0.0f;
                 if (list) {
-                    if (VCALL(bool(__thiscall*)(void*, unsigned, char**), list, 0x24)(list, 0x2a907b8, &var)
-                        && *(uint16_t*)(var + 0x12) == 0xd) {
-                        char* p = var;
-                        if (*(uint8_t*)(var + 0x10) & 0x30) p = *(char**)var;
-                        *(float*)(m + 0x124) = *(float*)p;
+                    const EA::Variant* var;
+                    if (list->GetProperty(0x2a907b8, &var) && *(uint16_t*)((char*)var + 0x12) == 0xd) {
+                        const char* p = (const char*)var;
+                        if (*(uint8_t*)(p + 0x10) & 0x30)
+                            p = *(const char**)p;
+                        *(float*)(m + 0x124) = *(const float*)p;
                     }
                 }
             }
         }
         if (*(int*)((char*)this + 0x1cc) != 0) {
             if (PropGetFloats(list, 0x49fc837, &n, &first)) {
-                unsigned size = n * 4 + 0x14;
+                const int count = n;
+                unsigned size = count * 4 + 0x14;
                 int* p = (int*)GfxAlloc(size, "Graphics", 0, 0, 0, 0);
                 memset(p, 0, size);
-                p[0] = n;
-                for (int k = 0; k < n; k++) p[5 + k] = -1;
+                p[0] = count;
+                for (int k = 0; k < count; k++)
+                    p[5 + k] = -1;
                 *(int**)(m + 0xe0) = p;
-                p[1] = first;
+                p[1] = (int)first;
+                int c2;
                 if (GetPropertyAsVector3Array_006a0990(list, 0x49fc838, &c2, *(char**)(m + 0xe0) + 8) && c2 != n)
                     (*(int**)(m + 0xe0))[2] = 0;
                 if (GetPropertyAsVector3Array_006a0990(list, 0x49fc83a, &c2, *(char**)(m + 0xe0) + 0x10) && c2 != n)
                     (*(int**)(m + 0xe0))[4] = 0;
-                if (PropGetFloats(list, 0x49fc839, &c2, *(char**)(m + 0xe0) + 0xc) && c2 != n)
+                if (SP::GetPropertyAsFloatArray(list, 0x49fc839, &c2, (float**)(*(char**)(m + 0xe0) + 0xc)) && c2 != n)
                     (*(int**)(m + 0xe0))[3] = 0;
             }
         }
         char* mgr = *(char**)((char*)this + 0x18);
-        void** it = *(void***)(mgr + 0x4c);
-        void** end = *(void***)(mgr + 0x50);
-        for (; it != end; ++it) {
-            void* o = *it;
-            VCALL(void(__thiscall*)(void*, void*), o, 0)(o, m + 8);
-        }
+        SP::cIMWModelHandler** it = *(SP::cIMWModelHandler***)(mgr + 0x4c);
+        SP::cIMWModelHandler** end = *(SP::cIMWModelHandler***)(mgr + 0x50);
+        for (; it != end; ++it)
+            (*it)->OnCreate((SP::cMWModel*)(m + 8));
     }
 }
 
@@ -7167,7 +7096,7 @@ void Vec1c::DoInsert(const T1c* val)
 {
     if (end + 1 != cap) {
         T1c* e = end++;
-        new (e) T1c(*val);
+        new (e) Elem28(*(const Elem28*)val);
     } else {
         Grow(val);
     }
@@ -7381,16 +7310,14 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
 }
 
 // @ 0x0074bda0
-__declspec(noinline) void SlotList::Find(void* key_)
+__declspec(noinline) void SlotList::Find(const QueuedModel& entry)
 {
-    char* self = (char*)this;
-    int* key = (int*)key_;
-    ChunkIterator found = ChunkFind(mBegin, mEnd, key[0]);
+    ChunkIterator found = ChunkFind(mBegin, mEnd, (int)entry.mModel);
     if (found.mpCurrent != mEnd.mpCurrent) {
-        ((Stub747190*)found.mpCurrent)->F(key);
+        ((Stub00747190*)found.mpCurrent)->F(entry);
         return;
     }
-    ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
+    ((Vec1c*)((char*)this + 0x284))->DoInsert((const T1c*)&entry);
 }
 
 struct Counted_0074be40 {
@@ -7613,23 +7540,24 @@ __declspec(noinline) bool SP::cModelWorld::ModelIsResidentInMemory(SP::cProperty
     return true;
 }
 
+static __forceinline ModelLoadQueue* LoadQueueOf(SP::cModelWorld* world) { return (ModelLoadQueue*)&world->mLoadQueueOwner; }
+static __forceinline void ClearFlag(unsigned int& flags, int flag) { flags &= ~(1u << flag); }
+
 // @ 0x0074c910
-__declspec(noinline) void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5)
+void SP::cModelWorld::ScheduleForLoad(SP::cMWModelInternal* model, SP::cPropertyList* propList, unsigned int instanceID, unsigned int groupID)
 {
-    entry->flags0 &= 0xffffbfff;
-    if (entry->idx >= 0)
-        UpdateFromPropList(model, entry, entry->idx, 0);
-    const uint32_t key = (uint32_t)&entry->key;
-    const bool active = IsActive(key);
+    ClearFlag(*(unsigned int*)model->mFlags, SP::cMWModel::kFlagPropBoundingRadius);
+    if (!(model->mCreateFlags & 0x80000000))
+        UpdateFromPropList(propList, *model, model->mCreateFlags, 0);
+    SP::cMWModel* const key = &static_cast<SP::cMWModel&>(*model);
+    const bool loading = LoadQueueOf(this)->IsLoading(key);
     const bool loadAsync = ((PropListW*)SP::sAppProperties)->GetDescription(0x3dd1848d);
-    const bool resident = ModelIsResidentInMemory(model);
-    if (loadAsync && (active || !resident)) {
-        LoadReq request(key, model, a4, a5, entry->idx);
-        queue.Push(&request);
+    const bool resident = ModelIsResidentInMemory(propList);
+    if (loadAsync && (loading || !resident)) {
+        LoadQueueOf(this)->Schedule(QueuedModel(key, propList, instanceID, groupID, model->mCreateFlags));
     } else {
-        uint32_t removedKey = key;
-        queue.Remove(&removedKey);
-        Load74a920(model, entry, entry->idx);
+        LoadQueueOf(this)->Remove(key);
+        UpdateWithLODMeshes(propList, *model, model->mCreateFlags);
     }
 }
 
@@ -7662,93 +7590,73 @@ bool VecInt::remove_first(int v)
     return false;
 }
 
-// @ 0x0074cad0
-bool LoadJob::Step(cJobW* cj)
+static __forceinline bool GetPropertyAsKey(SP::cPropertyList* propList, uint32_t id, EA::ResourceMan::Key& key)
 {
-    if (state == 6) {
-        state = 0;
-        count = 1;
+    return GetPropertyAsKey_006a1250(propList, id, &key);
+}
+static __forceinline void CreateModelInstanceAsync(ModelFuture& result, uint32_t instance, uint32_t group, uint32_t flags)
+{
+    FUN_00756790((JobW**)&result, instance, group, flags);
+}
+static __forceinline void LoadTexture(ResMgrW* manager, void* texture, SP::cJob* job)
+{
+    manager->Notify38((uint32_t)texture, (uint32_t)job);
+}
+static __forceinline void GetTextures(SP::cModelInstance* model, SpFixedVec32& textures)
+{
+    ((ResListW*)model)->Collect(&textures, g_fn743910);
+}
+bool __cdecl LoadingModelJobCallback(SP::cJob& job, void* loadingModel);   // 0x0074d080
+
+// @ 0x0074cad0
+bool SP::cModelWorld::cLoadingModel::JobCallback(SP::cJob& job)
+{
+    RetailLoadingModel* const self = (RetailLoadingModel*)this;
+    if (self->mNextLoad != 6) {
+        // The model asked for last time is here: keep it and have its textures loaded.
+        SP::cModelInstance* const model = (SP::cModelInstance*)self->mNextModel.Wait();
+        ResMgrW* const textureManager = GetResMgrW2();
+        self->mResults[self->mNextLoad] = model;
+        if (model) {
+            SpFixedVec32 textures;
+            GetTextures(model, textures);
+            for (void** it = textures.mpBegin; it != textures.mpEnd; ++it)
+                LoadTexture(textureManager, *it, self->mTexturesJob);
+        }
+        ++self->mNextLoad;
     } else {
-        RefCounted* r;
-        if (job == 0) {
-            r = 0;
-        } else {
-            ((cJobW*)job)->Wait();
-            r = job->res;
-        }
-        ResMgrW* mgr = GetResMgrW2();
-        RefCounted* old = refs[state];
-        if (r != old) {
-            if (r) ((uint32_t*)r)[1]++;
-            refs[state] = r;
-            if (old) {
-                int n = ((int*)old)[1] - 1;
-                ((int*)old)[1] = n;
-                if (n == 0) {
-                    ((int*)old)[1] = 1;
-                    old->Release();
-                }
-            }
-        }
-        if (r) {
-            TmpVec v;
-            ((ResListW*)r)->Fill(&v, g_fn743910);
-            uint32_t* p = v.b;
-            if (p != v.e) {
-                do {
-                    mgr->Notify38(*p, userArg);
-                    ++p;
-                } while (p != v.e);
-            }
-            DestructRange(&v, 0, v.b, v.e);
-            if (v.b != 0 && v.b[-1] != 0)
-                OpDeleteArr(v.b);
-        }
-        ++state;
+        self->mNextLoad = 0;
+        self->mLODs = 1;
     }
-    JobW** pj = &job;
-    if (*pj != 0) {
-        cJobW* oj = (cJobW*)*pj;
-        *pj = 0;
-        oj->GetStatus();
-    }
-    if (state == 6)
+    self->mNextModel.mJob.Reset();
+    if (self->mNextLoad == 6)
         return true;
-    ModelKey k = { 0, 0, 0 };
-    uint32_t sz;
-    uint32_t fl;
-    if (state == 0) {
-        if (GetPropertyAsKey(props, 0xf9efbb, &k)) {
-            sz = k.group;
-            if (sz == 0xffffffff) sz = grp;
-            fl = flags;
-            FUN_00756790(pj, k.inst, sz, fl);
-        }
-    } else if (state == 4) {
-        if ((flags & 0x20) && props && GetPropertyAsKey(props, 0xf9efc1, &k)) {
-            sz = k.group;
-            if (sz == 0xffffffff) sz = props->flags;
-            fl = flags;
-            FUN_00756790(pj, k.inst, sz, fl);
-        }
-    } else if (state == 5) {
-        if (GetPropertyAsKey(props, 0xf9efc0, &k)) {
-            fl = 0;
-            sz = -(uint32_t)(k.group != 0xffffffff) & k.group;
-            FUN_00756790(pj, k.inst, sz, fl);
-        }
-    } else {
-        if (!GetPropertyAsKey(props, state + 0xf9efbb, &k)) {
-            state = 3;
+
+    EA::ResourceMan::Key key;
+    switch (self->mNextLoad) {
+    case 0:   // the main mesh
+        if (GetPropertyAsKey(self->mPropertyList, 0xf9efbb, key))
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? self->mGroupID : key.mGroup, self->mFlags);
+        break;
+    case 4:
+        if ((self->mFlags & 0x20) && self->mPropertyList && GetPropertyAsKey(self->mPropertyList, 0xf9efc1, key))
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? self->mPropertyList->mKey.mGroup : key.mGroup, self->mFlags);
+        break;
+    case 5:   // the hull
+        if (GetPropertyAsKey(self->mPropertyList, 0xf9efc0, key))
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? 0 : key.mGroup, 0);
+        break;
+    default:   // the levels of detail, up to the first one the property list does not have
+        if (GetPropertyAsKey(self->mPropertyList, 0xf9efbb + self->mNextLoad, key)) {
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? self->mPropertyList->mKey.mGroup : key.mGroup, self->mFlags);
+            ++self->mLODs;
         } else {
-            sz = k.group;
-            if (sz == 0xffffffff) sz = props->flags;
-            FUN_00756790(pj, k.inst, sz, flags);
-            ++count;
+            self->mNextLoad = 3;
         }
+        break;
     }
-    cj->Run6913c0(*pj);
-    return cj->Continuation(g_fn74d080, this);
+    job.AddWeakDependency(self->mNextModel.mJob);
+    return job.Continuation(&LoadingModelJobCallback, self);
 }
 
 // @ 0x0074cdd0
@@ -7809,53 +7717,67 @@ __declspec(noinline) void VecE14::DoInsertValue(E14* position, const E14& value)
 template void eastl::quick_sort_impl<cOccluder_s0074_c260*, int, OccCmp>(cOccluder_s0074_c260*, cOccluder_s0074_c260*, int, OccCmp)
 ;
 
+// A message as its handler reads it: 8-byte slots behind the message's own reference count.
+struct ReloadMessage {
+    void* mVTable;
+    int mRefCount;
+    struct { uint32_t mValue; uint32_t mPad; } mSlots[3];   // +0x08: type, group, instance
+};
+
+struct ModelListIterator {
+    SP::cMWModelInternal* mpNode;
+    ModelListIterator(eastl::intrusive_list_node* node) : mpNode((SP::cMWModelInternal*)node) {}
+    ModelListIterator& operator++() { mpNode = (SP::cMWModelInternal*)mpNode->mpNext; return *this; }
+    bool operator!=(const ModelListIterator& other) const { return mpNode != other.mpNode; }
+    SP::cMWModelInternal& operator*() const { return *mpNode; }
+};
+static __forceinline ModelListIterator Begin(eastl::intrusive_list<SP::cMWModelInternal>& models) { return ModelListIterator(models.mAnchor.mpNext); }
+static __forceinline ModelListIterator End(eastl::intrusive_list<SP::cMWModelInternal>& models) { return ModelListIterator(&models.mAnchor); }
+
 // @ 0x0074d2c0
-bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
+bool SP::cModelWorld::HandleMessage(unsigned int messageID, void* message)
 {
-    if (msgId == 0xf62def) {
-        ModelKey k;
-        uint32_t c = msg->c;
-        k.inst = msg->a; k.type = msg->b; k.group = msg->c;   // msg + 8 / +0x10 / +0x18
-        RefHolder res;
-        ResMgrW* mgr = GetResMgrW();
-        if (res.p) { RefCounted* t = res.p; res.p = 0; t->Release(); }
-        if (mgr->Lookup0c(&k, &res.p, 0, 0, 0, 0)) {
-            ResChain* want = (ResChain*)res.p;
-            cModelWorldX* world = (cModelWorldX*)((char*)this - 8);
-            for (ListNode_s0074_c260* n = listA.next; n != &listA; n = n->next) {
-                ModelNode* m = (ModelNode*)n;
-                for (ResChain* r = m->chain; r; r = r->next) {
-                    if (r == want) {
-                        world->ShutdownModel(m);
-                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
-                        want = (ResChain*)res.p;
+    switch (messageID) {
+    case 0xf62def: {   // a property list was reloaded: load the models that use it again
+        const ReloadMessage* reload = (const ReloadMessage*)message;
+        const unsigned int type = reload->mSlots[0].mValue;
+        const unsigned int group = reload->mSlots[1].mValue;
+        const unsigned int instance = reload->mSlots[2].mValue;
+        EA::AutoRefCount<SP::cPropertyList> changed;
+        EA::ResourceMan::Key key(instance, type, group);
+        if (SP::ResourceManager()->GetResource(key, (EA::ResourceMan::Resource**)changed.AsPPTypeParam(), 0, 0, 0, 0)) {
+            for (ModelListIterator it = Begin(mModelList); it != End(mModelList); ++it) {
+                SP::cMWModelInternal& model = *it;
+                for (SP::cPropertyList* p = model.mPropertyList.mpObject; p; p = p->mParent) {
+                    if (p == changed) {
+                        ShutdownModel(model);
+                        ScheduleForLoad(&model, model.mPropertyList, instance, group);
                         break;
                     }
                 }
             }
-            for (ListNode_s0074_c260* n = listB.next; n != &listB; n = n->next) {
-                ModelNode* m = (ModelNode*)n;
-                for (ResChain* r = m->chain; r; r = r->next) {
-                    if (r == want) {
-                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
-                        want = (ResChain*)res.p;
+            for (ModelListIterator it = Begin(mInactiveModelList); it != End(mInactiveModelList); ++it) {
+                SP::cMWModelInternal& model = *it;
+                for (SP::cPropertyList* p = model.mPropertyList.mpObject; p; p = p->mParent) {
+                    if (p == changed) {
+                        ScheduleForLoad(&model, model.mPropertyList, instance, group);
                         break;
                     }
                 }
             }
         }
-        (void)c;
         return true;
     }
-    if (msgId != 0x2495f34)
-        return false;
-    for (ListNode_s0074_c260* n = listA.next; n != &listA; n = n->next) {
-        ModelNode* m = (ModelNode*)n;
-        if (m->handle != 0)
-            target->Free(m->handle);
-        m->handle = 0;
+    case 0x2495f34:
+        for (ModelListIterator it = Begin(mModelList); it != End(mModelList); ++it) {
+            SP::cMWModelInternal& model = *it;
+            if (model.mLightingInfo)
+                mDrawSets[0].mLightingWorld->DestroyLightingInfo(model.mLightingInfo);
+            model.mLightingInfo = 0;
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x0074d4b0

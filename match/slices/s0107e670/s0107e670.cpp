@@ -205,8 +205,8 @@ void* hkStdioStreamWriter::scalar_deleting_dtor(unsigned char flags)
 // @ 0x0107ea10
 void hkBaseSystem::initSingletons()
 {
-	hkArray<hkSingletonInitNode*> deferred;
 	hkSingletonInitNode** link = &g_hkSingletonInitList;
+	hkArray<hkSingletonInitNode*> deferred;
 	hkSingletonInitNode* node = g_hkSingletonInitList;
 	if (node)
 	{

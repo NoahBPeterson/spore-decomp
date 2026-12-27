@@ -196,6 +196,8 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    float* FUN_00b10200();  // 0x00b10200
+    void FUN_00b10340(float, float, float);  // 0x00b10340
     float* FUN_00b10260();  // 0x00b10260
 };
 struct PathObj {  // defined in SPGonzago/_at_00c60000.cpp
@@ -634,7 +636,6 @@ virtual void h34();
   virtual cTutorialEntry* GetEntry();                     // +0x38
 };
 void __stdcall SetSelectedWindow(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
-extern "C" void __fastcall SetPlacement(void* thing);      // 0x00efccd0 (thing in eax, no arguments)
 extern "C" void __fastcall Finish(void* query);            // 0x00b16270 (query in ecx, no arguments)
 struct cTutorialService {
   int32_t Place(uint32_t handle);                         // 0x00f32790
@@ -1157,59 +1158,60 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
     return p;
 }
 
-// Surface query (s00eff790): helpers for 0x00f00380.
-inline void* VSlot_f380(void* p, int byteOffset) { return ((void**)*(void***)p)[byteOffset / 4]; }
-// The slice reaches FUN_00efccd0 (arg in eax) and FUN_00efcb40 (arg in esi, float in xmm0)
-// through inline asm.  For this nonmatching function those register conventions are expressed
-// as ordinary calls with the TU-local stand-ins below; the behaviour is the same.
-extern float   g_015ad2ac;                                 // 0x015ad2ac
-extern float   g_01471064;                                 // 0x01471064
-float  __cdecl   SurfaceAimDistance_f380(void* node);                   // 0x00efcb40 (arg in esi, float result)
-float* __fastcall FUN_00b10200(void* self, int dummy);                  // 0x00b10200
-void   __fastcall FUN_00b0f210(void* self, int dummy, float* a, float* b, float* c);  // 0x00b0f210
-void   __fastcall FUN_00b10340(void* self, int dummy, float a, float b, float c);     // 0x00b10340
-void   __fastcall FUN_00b16270(void* self, int dummy);                  // 0x00b16270
-void   __fastcall FUN_00efe930(void* self, int dummy, void* p);         // 0x00efe930
+// Surface query. These views name the camera methods in their respective source files.
+struct InputHost { void GetAnglesA(float*, float*, float*); }; // 0x00b0f210
+struct cTerrainCameraController_b148c0 { void FUN_00b16270(); }; // 0x00b16270
+struct TutorialNode {
+    unsigned flags;
+    cSPVector3 position;
+};
+struct SpatialObject_efccd0;
+void FUN_00efccd0(SpatialObject_efccd0*);
+float FUN_00efcb40(void*);
+extern float g_015ad2ac;
+extern float g_01471064;
 extern uint8_t g_015ad35c;                                 // 0x015ad35c
 void*  __cdecl f_00eec0d0(void* node);                   // 0x00eec0d0
 void*  __cdecl GetHandleProps(void* handle);               // 0x00b18e00
 // @ 0x00f00380  surface query (s00eff790): reselect and aim the tutorial target.
 void __stdcall FUN_00f00380(int key)
 {
-    if (reinterpret_cast<uint8_t&>(g_bEditorMode) == 0)
+    if (!g_bEditorMode || static_cast<cTutorialManager*>(g_pActiveTutorial)->IsSuppressed())
         return;
-    void* p = g_pActiveTutorial;
-    if (((bool (__thiscall*)(void*))VSlot_f380(p, 0x38))(p))
+    cTutorialEntry* entry = AppGet()->GetTutorialHost()->GetEntry();
+    if (!entry)
         return;
-    void* app = SP::App();
-    void* a = ((void* (__thiscall*)(void*))VSlot_f380(app, 0x50))(app);
-    void* b = ((void* (__thiscall*)(void*))VSlot_f380(a, 0x38))(a);
-    if (b == 0)
+    cTerrainCameraController_s00b1_0200* cam =
+        reinterpret_cast<cTerrainCameraController_s00b1_0200*>(entry->Query(0x11966ed));
+    if (!cam)
         return;
-    void* cam = ((void* (__thiscall*)(void*, int))VSlot_f380(b, 0xc))(b, 0x11966ed);
-    if (cam == 0)
+    float* pos = cam->FUN_00b10200();
+    TutorialNode* node = static_cast<TutorialNode*>(FUN_00f001b0(key, pos));
+    if (!node)
         return;
-    float* pos = FUN_00b10200(cam, 0);
-    uint32_t* node = (uint32_t*)FUN_00f001b0(key, pos);
-    if (node == 0)
-        return;
-    float dx = *(float*)((char*)node + 4) - pos[0];
-    float dy = *(float*)((char*)node + 8) - pos[1];
-    float dz = *(float*)((char*)node + 0xc) - pos[2];
-    float d = (dz * dz + dy * dy) + dx * dx;
-    if (d < kOne)
-        node = FUN_00f002d0(node);
-    void* sel = f_00eec0d0(node);
-    FUN_00efe930(&reinterpret_cast<char&>(gScenarioTutorials), 0, sel);
-    void* props = GetHandleProps(sel);
-    SetPlacement(props);
-    float pitch, yaw, roll;
-    FUN_00b0f210(cam, 0, &pitch, &yaw, &roll);
-    if (g_015ad35c != 0)
-        yaw = g_015ad2ac * g_01471064;
-    float Method = SurfaceAimDistance_f380(node);
-    FUN_00b10340(cam, 0, pitch, yaw, Method);
-    FUN_00b16270(cam, 0);
+
+    cSPVector3 delta;
+    delta.x = node->position.x - pos[0];
+    delta.y = node->position.y - pos[1];
+    delta.z = node->position.z - pos[2];
+    float squaredDistance = delta.x * delta.x;
+    squaredDistance += delta.y * delta.y;
+    squaredDistance += delta.z * delta.z;
+    if (squaredDistance < 1.0f)
+        node = reinterpret_cast<TutorialNode*>(FUN_00f002d0(reinterpret_cast<unsigned*>(node)));
+
+    void* selection = f_00eec0d0(node);
+    reinterpret_cast<Scene&>(gScenarioTutorials).SetSelectedWindow(selection);
+    FUN_00efccd0(static_cast<SpatialObject_efccd0*>(GetHandleProps(selection)));
+
+    struct Rotation { float roll, yaw, pitch; } angles;
+    reinterpret_cast<InputHost*>(cam)->GetAnglesA(&angles.pitch, &angles.yaw, &angles.roll);
+    if (g_015ad35c)
+        angles.yaw = g_015ad2ac * g_01471064;
+    // The camera update reuses the unused roll component for the target distance.
+    angles.roll = FUN_00efcb40(node);
+    cam->FUN_00b10340(angles.pitch, angles.yaw, angles.roll);
+    reinterpret_cast<cTerrainCameraController_b148c0*>(cam)->FUN_00b16270();
 }
 
 // @ 0x00f00610
@@ -4693,7 +4695,6 @@ struct UIState_s00f08c20 {
     float   cursorY;              // +0x7c
     void*   tool;                 // +0x80
 };
-extern UIState_s00f08c20* g_16c7d94_s08c20;        // 0x16c7d94
 extern UIState_s00f08c20* g_16c7d98_s08c20;        // 0x16c7d98
 extern UIState_s00f08c20* g_16c7d88_s08c20;        // 0x16c7d88
 struct Global7aa4_s00f08c20 { char pad[0x14]; void* ui14; char pad2[0x60]; void* day78; };
@@ -4718,7 +4719,6 @@ extern "C" void  FUN_00f07c10_s08c20(int* base, void* ctx, int idx, void* a5, vo
 extern "C" void* FUN_00f07ae0_s08c20(int* a, int* b, int* c, void* d);
 extern "C" void  FUN_00f090e0(int* a, int* b, void* c);
 extern "C" void  FUN_00f09120(int* a, int* b, void* c);
-extern "C" void* __fastcall cConnectionDialog_ctor(void* mem);              // 0x00810000, this in ecx
 extern char     g_15ad578;           // 0x15ad578
 static int TaskRank_s00f08c20(int kind)
 {
@@ -4843,53 +4843,33 @@ void SetupTaskPanels(UIState_s00f08c20* st, volatile int owner)
         list->AddRef();
 }
 
+// A marker text panel: UIState_s00f08c20 with its layout held by a counted pointer.
+struct TextPanels_s00f08ef0 {
+    AutoRefCount<cSPUILayout> layout;           // +0x00
+    char pad04[0x84];
+};
+// What the global UI's +0x14 holds, down to the layout the entry panel shares.
+struct UILayoutOwner_s00f08ef0 { char pad00[0x10]; cSPUILayout* layout; };
+struct UIViews_s00f08ef0 { char pad00[0x18]; UILayoutOwner_s00f08ef0* owner; };
+struct UIRoot_s00f08ef0 { char pad00[0x18]; UIViews_s00f08ef0* views; };
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+static TextPanels_s00f08ef0* g_16c7d94_s00f08ef0;  // 0x16c7d94: set and used by this file only
+
 // @ 0x00f08ef0
 void CreateMarkerTextDialogs()
 {
-    UIState_s00f08c20* a = (UIState_s00f08c20*)operator new[](0x88, "UI/marker_text_dialog", 0, 0, (const char*)(0), 0);
-    if (a)
-        a->layout = 0;
-    else
-        a = 0;
-    void* p = *(void**)((char*)reinterpret_cast<Global7aa4_s00f08c20*&>(gpGlobalUI)->ui14 + 0x18);
-    IWin_s00f08c20* nu = *(IWin_s00f08c20**)((char*)p + 0x10);
-    IWin_s00f08c20* old = (IWin_s00f08c20*)a->layout;
-    g_16c7d94_s08c20 = a;
-    if (nu != old) {
-        if (nu)
-            nu->AddRef();
-        a->layout = (Layout_s00f08c20*)nu;
-        if (old)
-            old->Release();
-    }
-    struct { uint h; uint k1; uint k2; } key;
-    key.h  = EA::Hash::FNV1_String8("ScenarioChatterEntry", 0x811c9dc5, 1);
-    key.k1 = 0x510a95b;
-    key.k2 = 0x40464100;
-    SetupTaskPanels(g_16c7d94_s08c20, (int)&key);
-    if ((g_16c7d98_s08c20 = (UIState_s00f08c20*)operator new[](0x88, "UI/marker_text_dialog", 0, 0, (const char*)(0), 0)) != 0)
-        g_16c7d98_s08c20->layout = 0;
-    void* mem = (void*)operator new[](0x18, "Simulator/marker_text_dialog/UI", 0, 0, (const char*)(0), 0);
-    IWin_s00f08c20* dlg = mem ? (IWin_s00f08c20*)cConnectionDialog_ctor(mem) : 0;
-    IWin_s00f08c20* oldB = (IWin_s00f08c20*)g_16c7d98_s08c20->layout;
-    if (dlg != oldB) {
-        if (dlg)
-            dlg->AddRef();
-        g_16c7d98_s08c20->layout = (Layout_s00f08c20*)dlg;
-        if (oldB)
-            oldB->Release();
-    }
-    struct { uint h; uint k1; uint k2; } key2;
-    key2.h  = EA::Hash::FNV1_String8("ScenarioEditModeTextDialog3", 0x811c9dc5, 1);
-    key2.k1 = 0x510a95b;
-    key2.k2 = 0x40464100;
-    g_16c7d98_s08c20->layout->Init(&key2, 1, 0x8c509d6c);
-    g_16c7d98_s08c20->layout->SetVisibility(0);
-    struct { uint h; uint k1; uint k2; } key3;
-    key3.h  = EA::Hash::FNV1_String8("ScenarioTalkGoalEntry", 0x811c9dc5, 1);
-    key3.k1 = 0x510a95b;
-    key3.k2 = 0x40464100;
-    SetupTaskPanels(g_16c7d98_s08c20, (int)&key3);
+    g_16c7d94_s00f08ef0 = new("UI/marker_text_dialog", 0, 0, 0, 0) TextPanels_s00f08ef0;
+    g_16c7d94_s00f08ef0->layout = static_cast<UIRoot_s00f08ef0*>(reinterpret_cast<Global7aa4_s00f08c20*&>(gpGlobalUI)->ui14)->views->owner->layout;
+    EA::ResourceMan::Key entryKey(EA::Hash::FNV1_String8("ScenarioChatterEntry", 0x811c9dc5, 1), 0x510a95b, 0x40464100);
+    SetupTaskPanels(reinterpret_cast<UIState_s00f08c20*>(g_16c7d94_s00f08ef0), (int)&entryKey);
+
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20) = new("UI/marker_text_dialog", 0, 0, 0, 0) TextPanels_s00f08ef0;
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20)->layout = new("Simulator/marker_text_dialog/UI", 0, 0, 0, 0) cSPUILayout;
+    EA::ResourceMan::Key dialogKey(EA::Hash::FNV1_String8("ScenarioEditModeTextDialog3", 0x811c9dc5, 1), 0x510a95b, 0x40464100);
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20)->layout->Init(dialogKey, true, 0x8c509d6c);
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20)->layout->SetVisibility(false);
+    EA::ResourceMan::Key goalKey(EA::Hash::FNV1_String8("ScenarioTalkGoalEntry", 0x811c9dc5, 1), 0x510a95b, 0x40464100);
+    SetupTaskPanels(g_16c7d98_s08c20, (int)&goalKey);
 }
 
 // @ 0x00f09090
@@ -8066,8 +8046,8 @@ struct XformMsg {
 };
 struct XformPos { float x, y, z; };
 struct XformTarget {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual char IsReady();
+    virtual void v00(); virtual void v04(); virtual void v08(int a); virtual void v0c(int a);
+    virtual bool IsReady();
     virtual void SetTransform(XformMsg* msg);
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
@@ -8130,9 +8110,8 @@ struct IApp {
     virtual void a30(); virtual void a34(); virtual void a38(); virtual void a3c();
     virtual void a40(); virtual void a44(); virtual void a48(); virtual void a4c();
     virtual void a50(); virtual void a54();
-    virtual void* GetViewer(void* out, int a, int b, int c);
+    virtual const ::SP::cViewer* GetViewer();
 };
-struct CViewer { void GetCameraLocationInfo(void* out, int a, int b, int c); };
 struct Img { unsigned a, b, c; };
 
 struct CSpatialEx { char m00f0db40(void* param); };
@@ -8165,107 +8144,132 @@ char CSpatialEx::m00f0db40(void* param)
     return r;
 }
 
-struct CPlaceableUpdate { void m00f0dc10(); };
+struct FlagHost {
+    virtual void x00(); virtual void x04(); virtual void x08(); virtual void x0c();
+    virtual void x10();
+    virtual bool x14();
+};
+struct Placed34 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(float v);
+    XformPos mPos;                   // +0x38
+    Quat     mRot;                   // +0x44
+};
+struct XformHost {
+    char     pad00[4];
+    unsigned f04;
+    char     pad08[0x4c - 0x08];
+    XformPos f4c;
+    char     pad58[0x90 - 0x58];
+    void*    f90;
+};
+struct CPlaceableUpdate {
+    char  pad00[0x14];
+    FlagHost* f14;
+    char  pad18[0x34 - 0x18];
+    Placed34 f34;                    // +0x34
+    char  pad54[0x98 - 0x54];
+    float f98;
+    char  pad9c[0xac - 0x9c];
+    bool  fac;
+    char  padad[0xd0 - 0xad];
+    XformHost* fd0;
+    char  padd4[0x118 - 0xd4];
+    XformTarget* f118;
+    bool  f11c;
+    bool  f11d;
+    bool  f11e;
+    bool  f11f;
+    bool  f120;
+    bool  f121;
+    char  pad122[2];
+    float f124;
+    char  pad128[0x14c - 0x128];
+    float f14c;
+
+    void m00f0dc10();
+};
+static __forceinline float DistanceBetween(const XformPos& a, const XformPos& b)
+{
+    float x = a.x - b.x;
+    float y = a.y - b.y;
+    float z = a.z - b.z;
+    return sqrtf(x * x + y * y + z * z);
+}
 
 // @ 0x00f0dc10
 void CPlaceableUpdate::m00f0dc10()
 {
-    char* s = (char*)this;
     int mode = *(int*)((char*)::gpGlobalUI + 0xcc);
-    if (mode == 2 && *(int*)(s + 0xd0) != 0)
-        *(unsigned*)(*(int*)(s + 0xd0) + 4) &= ~1u;
+    if (mode == 2 && fd0)
+        fd0->f04 &= ~1u;
 
     int obj = (int)f_006c0200();
     if (obj == 0)
         return;
 
-    if (*(char*)(s + 0x120) == 0 && *(int*)(s + 0xd0) != 0) {
-        SP::GetPropertyT(*(void**)(*(int*)(s + 0xd0) + 0x90), 0x2a907b8, (int*)(s + 0x14c));
-        *(char*)(s + 0x120) = 1;
+    if (!f120 && fd0) {
+        SP::GetPropertyT(fd0->f90, 0x2a907b8, (int*)&f14c);
+        f120 = true;
     }
-    if (*(int*)(s + 0x14) == 0)
-        return;
-    if (*(int*)(s + 0xd0) == 0)
+    if (!f14 || !fd0)
         return;
 
-    char c5 = ((PF_Char0)VTOF(*(void**)(s + 0x14))[0x14 / 4])(*(void**)(s + 0x14));
+    bool c5 = f14->x14();
 
-    int host = *(int*)(s + 0xd0);
-    unsigned tmp;
-    unsigned* res = (unsigned*)f_00eedba0(&tmp, s);
-    *(unsigned*)(host + 0x4c) = res[0];
-    *(unsigned*)(host + 0x50) = res[1];
-    *(unsigned*)(host + 0x54) = res[2];
+    XformPos tmp;
+    XformHost* host = fd0;
+    host->f4c = *(const XformPos*)f_00eedba0(&tmp, this);
 
-    if (*(float*)(s + 0x124) != *(float*)(obj + 0x1e4))
-        ((CVpScale*)s)->SetViewportScale(*(float*)(obj + 0x1e4));
-    if (*(float*)(s + 0x98) != *(float*)(obj + 0x20))
-        ((PF_Void1f)VTOF(*(void**)(s + 0x34))[0x40 / 4])(*(void**)(s + 0x34), *(float*)(obj + 0x20));
+    if (f124 != *(float*)(obj + 0x1e4))
+        ((CVpScale*)this)->SetViewportScale(*(float*)(obj + 0x1e4));
+    if (f98 != *(float*)(obj + 0x20))
+        (&f34)->v40(*(float*)(obj + 0x20));
 
-    char c6 = *(char*)(s + 0xac);
-    char stale = 0;
-    if (mode == 1) {
-        stale = 1;
-        if (f_00efc910() != obj)
-            stale = 0;
-    }
+    bool shown = !fac;
+    bool stale = mode == 1 && f_00efc910() == obj;
 
-    void* app = f_App();
-    float loc[3];
-    void* viewer = ((IApp*)app)->GetViewer(loc, 0, 0, 0);
-    ((CViewer*)viewer)->GetCameraLocationInfo(loc, 0, 0, 0);
+    XformPos loc;
+    ((IApp*)f_App())->GetViewer()->GetCameraLocationInfo((cSPVector3*)&loc, 0, 0, 0);
+    float dist = DistanceBetween(loc, f34.mPos);
 
-    float dx = loc[0] - *(float*)(s + 0x38);
-    float dy = loc[1] - *(float*)(s + 0x3c);
-    float dz = loc[2] - *(float*)(s + 0x40);
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-
-    char b4 = (*(char*)(s + 0x11c) != 0) && (c6 == 0);
-    char b13 = (mode == 1);
-    if (dist > *(float*)(s + 0x14c)) {
-        b4 = 0;
+    bool b4 = f11c && shown;
+    int b13 = mode == 1;
+    if (dist > f14c) {
+        b4 = false;
         b13 = 0;
     }
 
-    if (*(char*)(s + 0x11e) != 0 &&
-        ((*(char*)(s + 0x11d) == 0 && stale != 0) ||
-         (*(char*)(s + 0x11f) == 0 && c5 != 0))) {
-        ((PF_Void1i)VTOF(*(void**)(s + 0x118))[0xc / 4])(*(void**)(s + 0x118), b13);
-        *(char*)(s + 0x121) = 0;
+    if (f11e && ((!f11d && stale) || (!f11f && c5))) {
+        f118->v0c(b13);
+        f121 = false;
     }
 
-    void* vis = *(void**)(s + 0x118);
-    bool skip = false;
-    if (vis != 0) {
-        char r = ((PF_Char0)VTOF(vis)[0x10 / 4])(vis);
-        if (!b4 && r != 0) {
-            if (*(char*)(s + 0x11e) == 0) {
-                ((PF_Void1i)VTOF(vis)[0xc / 4])(vis, b13);
-            } else if (*(char*)(s + 0x121) != 0) {
-                skip = true;
-            }
-        } else {
-            if (*(char*)(s + 0x11e) != 0 && *(char*)(s + 0x121) != 0)
-                skip = true;
-        }
-        if (!skip && b4 && r == 0) {
-            *(char*)(s + 0x121) = 1;
+    if (f118) {
+        bool r = f118->IsReady();
+        if (!b4 && r && !f11e)
+            f118->v0c(b13);
+        if ((!f11e || !f121) && b4 && !r) {
+            f121 = true;
             XformMsg msg;
             msg.Ctor();
-            *(unsigned short*)((char*)&msg + 2) += 1;
-            msg.w = *(float*)(s + 0x98);
-            msg.SetPosition((void*)(s + 0x38));
+            msg.w = f98;
+            msg.seq++;
+            msg.SetPosition(&f34.mPos);
             Matrix33_s00f0db40 m;
-            msg.mat = Matrix3FromQuaternion(m, *(Quat*)(s + 0x44));
+            msg.mat = Matrix3FromQuaternion(m, f34.mRot);
             msg.flags |= 2;
             msg.seq++;
-            ((PF_Void1p)VTOF(vis)[0x14 / 4])(vis, &msg);
-            ((PF_Void3ip)VTOF(vis)[0x44 / 4])(vis, 0x15, (char*)s + 0x98, 1);
-            ((PF_Void1i)VTOF(vis)[0x8 / 4])(vis, 0);
+            f118->SetTransform(&msg);
+            f118->SetParam(0x15, &f98, 1);
+            f118->v08(0);
         }
     }
-    *(char*)(s + 0x11f) = c5;
-    *(char*)(s + 0x11d) = stale;
+    f11f = c5;
+    f11d = stale;
 }
 
 struct CPlaceableScale { void m00f0df20(float v); };
@@ -9949,8 +9953,6 @@ void FUN_00eef4b0(Vector_s00ee_ebd0<Entry32_s00ee_ebd0, SPVectorAllocator_s00ee_
 struct EditorModelList;
 void FUN_00eef7d0(EditorModelList*);
 extern "C" int __cdecl FUN_00efc520();
-float __cdecl FUN_00efcb40(void*);
-void __fastcall FUN_00efccd0(char*);
 void __fastcall FUN_00efcde0(void*);
 bool __cdecl FUN_00efcec0_s00efc270(void*, void*);
 struct Obj8c { Obj8c* init(); };
@@ -10060,11 +10062,8 @@ extern "C" __forceinline void __cdecl FUN_00eef7d0(void* a) { FUN_00eef7d0(stati
 __forceinline void Tut::f_eeff80() { reinterpret_cast<CToolState*>(this)->Disable(); }
 __forceinline void cScenarioTutorialsChecklistUI_s00f0bb90::ToggleHint(int a, int b) { reinterpret_cast<cChecklist*>(this)->f_efbbe0(a, b); }
 __forceinline void* ScenarioTutorials_GetActive() { return reinterpret_cast<void*>(FUN_00efc520()); }
-__forceinline float __cdecl SurfaceAimDistance_f380(void* p) { return FUN_00efcb40(p); }
-extern "C" __forceinline void __fastcall SetPlacement(void* p) { FUN_00efccd0(static_cast<char*>(p)); }
 __forceinline void UI::F_efcde0() { FUN_00efcde0(this); }
 extern "C" __forceinline void __cdecl FUN_00efcec0(void* a, void* b) { FUN_00efcec0_s00efc270(a, b); }
-__forceinline void __fastcall FUN_00efe930(void* self, int, void* p) { static_cast<Scene*>(self)->SetSelectedWindow(p); }
 __forceinline char PL_s00f0_31a0::Scenario_CheckObj(void* p) { return reinterpret_cast<Scene*>(this)->FUN_00efeae0(reinterpret_cast<int>(p)); }
 __forceinline void PL_s00f0_31a0::f00610(void* p, float dt) { reinterpret_cast<UI*>(this)->SyncPlacement(reinterpret_cast<int>(p), dt); }
 __forceinline void FUN_00f077c0_s00f0bb90(IWindow_s00f0bb90* w) { FUN_00f077c0(reinterpret_cast<Box_s00f077c0*>(w)); }
@@ -10188,7 +10187,6 @@ __forceinline void UI::FwdC6E0(void* p) { FUN_00efc6e0(p); }
 __forceinline void mrc_s00f0db40::Matrix33_s00f0db40::Assign(const void* m) { reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(this)->Assign(*static_cast<const rw::math::fpu::Matrix33Template<float, 0>*>(m)); }
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&); }
 __forceinline mrc_s00f0db40::Matrix33_s00f0db40& mrc_s00f0db40::Matrix3FromQuaternion(Matrix33_s00f0db40& out, const Quat& q) { return *reinterpret_cast<Matrix33_s00f0db40*>(::SP::Matrix3FromQuaternion(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(&out), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(q))); }
-__forceinline void mrc_s00f0db40::CViewer::GetCameraLocationInfo(void* a, int b, int c, int d) { reinterpret_cast<const ::SP::cViewer*>(this)->GetCameraLocationInfo(static_cast<cSPVector3*>(a), reinterpret_cast<cSPVector3*>(b), reinterpret_cast<cSPVector3*>(c), reinterpret_cast<cSPVector3*>(d)); }
 extern "C" void Decrypt(const void* encrypted, void* out);
 __forceinline void s00f04140_ns::Decrypt(const eastl_s4140::string& in, eastl_s4140::string& out) { ::Decrypt(&in, &out); }
 __forceinline void* mrc_s00f0ea20::cGameNounManager_s00f0ea20::GetItemID() { return reinterpret_cast<cGameNounManager_s00b1_f9c0*>(this)->GetItemID(); }

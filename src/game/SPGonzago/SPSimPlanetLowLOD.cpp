@@ -97,7 +97,7 @@ struct PlanetCls {
 };
 struct RBTree { unsigned int* FUN_0103de50(unsigned int* key); };  // 0x0103de50
 struct cSPMissionManager_s00fe_d430 { void* GetMissionList(); };   // 0x00fedd50
-namespace SP { class cGameData_s00b1_81d0 { public: void DtorBody(); }; }  // 0x00b184c0
+namespace SP { class cGameData_s00b1_81d0 { public: cGameData_s00b1_81d0(); void DtorBody(); }; }  // 0x00b184c0
 struct cSPUISpace_s0106_78e0 { void FUN_010681e0(int, int); };     // 0x010681e0
 struct cSPUISpace_s0106_da70 { void PushToolWindowId(unsigned int); };  // 0x0106dcd0
 struct TokenTranslator;
@@ -1695,45 +1695,83 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(int dt)
   }
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_01473388[];
+extern "C" unsigned char g_01473398[];
+extern "C" unsigned char g_014733a8[];
+struct C_007611f0_s00c7fdd0 { void FUN_007611f0(unsigned int, unsigned int); };
+struct C_009a9600_s00c7fdd0 { void FUN_009a9600(unsigned int); };
+struct il2c_m1_00c7fdd0 {
+    __forceinline void f_s00c7fdd0(int t1002) {
+        int t1004;
+        *(int*)((char*)(t1002)) = (int)((int)g_014733a8);
+        *(int*)((char*)(t1002) + 4) = (int)((int)g_01473398);
+        *(int*)((char*)(t1002) + 52) = (int)((int)g_01473388);
+        t1004 = (int)(*(int*)((char*)((int)this) + 12));
+        ((C_009a9600_s00c7fdd0*)((int)this))->FUN_009a9600((unsigned int)(t1004));
+    }
+};
+struct il2c_m2_00c7fdd0 {
+    __forceinline void f_s00c7fdd0() {
+        int t1009;
+        int t1010;
+        int t1016;
+        t1009 = (int)(*(int*)((char*)this + 8));
+        t1010 = (int)(*(int*)((char*)this + 4));
+        ((C_007611f0_s00c7fdd0*)((int)this))->FUN_007611f0((unsigned int)(t1010), (unsigned int)(t1009));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
+            t1016 = (int)(*(int*)((char*)((int)this) + 4));
+            operator delete[]((void *)t1016);
+        }
+    }
+};
+struct il2c_m3_00c7fdd0 {
+    __forceinline void f_s00c7fdd0() {
+        int t1020;
+        int t1021;
+        int t1027;
+        t1020 = (int)(*(int*)((char*)this + 8));
+        t1021 = (int)(*(int*)((char*)this + 4));
+        ((C_007611f0_s00c7fdd0*)((int)this))->FUN_007611f0((unsigned int)(t1021), (unsigned int)(t1020));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
+            t1027 = (int)(*(int*)((char*)((int)this) + 4));
+            operator delete[]((void *)t1027);
+        }
+    }
+};
+struct il2c_m4_00c7fdd0 {
+    __forceinline void f_s00c7fdd0() {
+        int t1043;
+        int t1044;
+        int t1045;
+        int t1046;
+        int t1047;
+        t1043 = (int)(*(int*)((char*)this));
+        if (t1043 != (int)0) {
+            t1044 = (int)(*(int*)((char*)this + 16));
+            t1045 = (int)(*(int*)((char*)this + 12));
+            t1046 = (int)(*(int*)((char*)this + 8));
+            t1047 = (int)(*(int*)((char*)this + 4));
+            *(int*)((char*)this) = (int)((int)0);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1043, (EA::Messaging::IHandler *)t1047, (unsigned int const *)t1046, (unsigned int)t1045, (int)t1044);
+        }
+    }
+};
 // @ 0x00c7fdd0
 void __fastcall FUN_00c7fdd0(void* self, void* dummy)
 {
-  (void)dummy;
-  {
-    NukeC* tree = (NukeC*)((char*)self + 0x20a0);
-    *(void**)self = (void*)0x14733a8;
-    *(void**)((char*)self + 4) = (void*)0x1473398;
-    *(void**)((char*)self + 0x34) = (void*)0x1473388;
-    tree->DoNukeSubtree(((void**)((char*)self + 0x20a0))[3]);
-  }
-  {
-    char* ht = (char*)self + 0x2080;
-    ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
-    *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
-  }
-  {
-    char* ht = (char*)self + 0x2060;
-    ((HtC*)ht)->DoFreeNodes(*(void**)(ht + 4), *(void**)(ht + 8));
-    *(void**)(ht + 0xc) = 0;
-    if (*(u32*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
-  }
-  ((SP::cGonzagoTimer*)((char*)self + 0x2038))->SP::cGonzagoTimer::~cGonzagoTimer();
-  ((SP::cGonzagoTimer*)((char*)self + 0x2010))->SP::cGonzagoTimer::~cGonzagoTimer();
-  ((SP::cGonzagoTimer*)((char*)self + 0x1ff0))->SP::cGonzagoTimer::~cGonzagoTimer();
-  {
-    void* h = *(void**)((char*)self + 0x38);
-    if (h != 0) {
-      void* a = *(void**)((char*)self + 0x3c);
-      void* b = *(void**)((char*)self + 0x40);
-      void* c = *(void**)((char*)self + 0x44);
-      void* d = *(void**)((char*)self + 0x48);
-      *(void**)((char*)self + 0x38) = 0;
-      RemoveHandler_00571db0(h, a, b, c, d);
-    }
-  }
-  *(void**)((char*)self + 0x34) = (void*)0x13eb394;
-  ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
+    int t1002 = (int)self;
+    ((il2c_m1_00c7fdd0*)((int)(t1002 + 8352)))->f_s00c7fdd0(t1002);
+    ((il2c_m2_00c7fdd0*)((int)(t1002 + 8320)))->f_s00c7fdd0();
+    ((il2c_m3_00c7fdd0*)((int)(t1002 + 8288)))->f_s00c7fdd0();
+    ((SP::cGonzagoTimer*)(t1002 + 8248))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)(t1002 + 8208))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)(t1002 + 8176))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((il2c_m4_00c7fdd0*)((int)(t1002 + 56)))->f_s00c7fdd0();
+    *(int*)((char*)t1002 + 52) = (int)g_013eb394;
+    ((SP::cGameData_s00b1_81d0*)t1002)->DtorBody();
 }
 
 // @ 0x00c7ff00
@@ -1767,11 +1805,7 @@ __declspec(noinline) void* __fastcall FUN_00c7ff60(void* self, void* dummy, void
   return p;
 }
 
-// @ 0x00c7ff90
-void __fastcall cSimPlanetLowLODCtorSTUB(void* this_, int unused)
-{
-    (void)this_;
-}
+
 
 // 0x00833840 eastl::hash_map<Key, int>::find. The template's body is visible here, as it was to retail's compiler: it only
 // reads the key, so a caller's local key stays private to the caller across the call.
@@ -2062,6 +2096,7 @@ struct SpeciesSwap_s00c80780 {             // the planet, and the species that c
     KeyVector_s00c80780 mNewAnimals;                                              // +0x3c
 };
 struct cSimPlanetLowLOD_s00c80ce0 {
+    cSimPlanetLowLOD_s00c80ce0* Construct();   // 0x00c7ff90, the constructor
     char pad0[0x4c];
     cPlanet_s00c80ce0* mpPlanet;           // +0x4c
     char pad50[0x2058 - 0x50];
@@ -2956,36 +2991,55 @@ s32 __fastcall FUN_00c82400(void* self, void* /*edx*/, void* key, float* pos, ch
   return ret;
 }
 
+struct il2c_vc0_s00c82870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc1_s00c82870 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_01694c00[];
+extern "C" unsigned char g_01694c04[];
+extern "C" int __cdecl FUN_00b3d350(...);
 // @ 0x00c82870
 void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c82870()
 {
-  char* p = (char*)this;
-  int* pm = *(int**)((char*)SP_PlanetModel() + 0x24);
-  if (pm == 0) {
-    gLowLODRandom[0].SetSeed(0);
-    gLowLODRandom[1].SetSeed(0);
-  } else {
-    u32 s = (*(u32(__thiscall**)(int*))(*(int**)pm + 0x18 / 4))(pm);
-    gLowLODRandom[0].SetSeed(s);
-    s = (*(u32(__thiscall**)(int*))(*(int**)pm + 0x18 / 4))(pm);
-    gLowLODRandom[1].SetSeed(s);
-  }
-
-  char* cell = p + 0x50;
-  if (cell != 0) {
-    int outer = 0, mid = 0, inner = 0;
-    do {
-      ((cSimPlanetLowLOD_s00c80ce0*)p)->SeedCellPlants((SpeciesTable_s00c80ce0*)cell);
-      ++inner; cell += 0x54;
-      if (inner > 3) {
-        ++mid; inner = 0;
-        if (mid > 3) {
-          ++outer; mid = 0;
-          if (outer > 5) break;
-        }
-      }
-    } while (cell != 0);
-  }
+    int t6;
+    int t1009 = *(int*)((char*)FUN_00b3d350() + 36);
+    if (t1009 != 0) {
+        ((EA::Random::RandomLinearCongruential*)(int)g_01694c00)->SetSeed((unsigned int)((int)((il2c_vc0_s00c82870*)t1009)->s6()));
+        t6 = ((int)((il2c_vc1_s00c82870*)t1009)->s6());
+        ((EA::Random::RandomLinearCongruential*)g_01694c04)->SetSeed((unsigned int)t6);
+    } else {
+        ((EA::Random::RandomLinearCongruential*)g_01694c00)->SetSeed(0);
+        t6 = 0;
+        ((EA::Random::RandomLinearCongruential*)g_01694c04)->SetSeed((unsigned int)t6);
+    }
+    int t1034 = 0;
+    int t1035 = 0;
+    int t1036 = 0;
+    int t1037 = (int)this + 80;
+    if (t1037 != 0) {
+        do {
+            ((cSimPlanetLowLOD_s00c80ce0*)this)->SeedCellPlants((SpeciesTable_s00c80ce0*)t1037);
+            t1035 = t1035 + 1;
+            t1037 = t1037 + 84;
+            if (t1035 >= 4) {
+                t1036 = t1036 + 1;
+                t1035 = 0;
+                if (t1036 >= 4) {
+                    t1034 = t1034 + 1;
+                    t1036 = 0;
+                    if (t1034 >= 6) {
+                        break;
+                    }
+                }
+            }
+        } while (t1037 != 0);
+    }
 }
 
 // @ 0x00c82900
@@ -3390,4 +3444,95 @@ void FUN_01352370()
       a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_1; a.mpReserved38 = (void*)Simulator::ToXmlInt32;
       a.mData[0] = 0xc;
       g_1579ba0[1] = a; }
+}
+
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01473388[];
+extern "C" unsigned char g_01473398[];
+extern "C" unsigned char g_014733a8[];
+extern "C" unsigned char g_0154df28[];
+
+// @ 0x00c7ff90
+cSimPlanetLowLOD_s00c80ce0* cSimPlanetLowLOD_s00c80ce0::Construct()
+{
+    int t1003;
+    int t1007;
+    int t1008;
+    float t1013;
+    float t1014;
+    int t1015;
+    int t1019;
+    int t1023;
+    float t1027;
+    float t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1033;
+    t1003 = (int)this;
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+    int* vp1 = (int*)((char*)(t1003) + 52);
+    *vp1 = (int)((int)g_013eb384);
+    t1007 = (int)((int)0);
+    *(int*)((char*)(t1003)) = (int)((int)g_014733a8);
+    int* vp2 = (int*)((char*)(t1003) + 4);
+    *vp2 = (int)((int)g_01473398);
+    int* vp3 = (int*)((char*)(t1003) + 52);
+    *vp3 = (int)((int)g_01473388);
+    *(int*)((char*)(t1003) + 56) = (int)(t1007);
+    *(int*)((char*)(t1003) + 60) = (int)(t1007);
+    *(int*)((char*)(t1003) + 64) = (int)(t1007);
+    *(int*)((char*)(t1003) + 68) = (int)(t1007);
+    *(int*)((char*)(t1003) + 72) = (int)(t1007);
+    _ReadWriteBarrier();
+    t1008 = (int)(t1003 + (int)80);
+    *(int*)((char*)(t1003) + 76) = (int)(t1007);
+    ((CS*)(t1008))->ctor_00c7ea70();
+    t1013 = (float)((float)0);
+    *(float*)((char*)(t1003) + 8148) = (float)(t1013);
+    *(float*)((char*)(t1003) + 8152) = (float)(t1013);
+    t1014 = (float)((float)(-1.0f));
+    t1015 = (int)(t1003 + (int)8176);
+    *(unsigned char*)((char*)(t1003) + 8144) = (unsigned char)((unsigned char)(t1007));
+    *(float*)((char*)(t1003) + 8156) = (float)(t1014);
+    *(float*)((char*)(t1003) + 8160) = (float)(t1014);
+    *(float*)((char*)(t1003) + 8164) = (float)(t1014);
+    *(int*)((char*)(t1003) + 8168) = (int)((int)(-1));
+    ((SP::cGonzagoTimer*)t1015)->SP::cGonzagoTimer::cGonzagoTimer();
+    t1019 = (int)(t1003 + (int)8208);
+    ((SP::cGonzagoTimer*)t1019)->SP::cGonzagoTimer::cGonzagoTimer();
+    t1023 = (int)(t1003 + (int)8248);
+    *(unsigned char*)((char*)(t1003) + 8240) = (unsigned char)((unsigned char)(t1007));
+    *(unsigned char*)((char*)(t1003) + 8241) = (unsigned char)((unsigned char)(t1007));
+    ((SP::cGonzagoTimer*)t1023)->SP::cGonzagoTimer::cGonzagoTimer();
+    t1027 = (float)((float)(1.0f));
+    t1028 = (float)((float)(2.0f));
+    *(unsigned char*)((char*)(t1003) + 8280) = (unsigned char)((unsigned char)(t1007));
+    *(int*)((char*)(t1003) + 8284) = (int)((int)(-1));
+    *(float*)((char*)(t1003) + 8304) = (float)(t1027);
+    *(float*)((char*)(t1003) + 8308) = (float)(t1028);
+    *(int*)((char*)(t1003) + 8300) = (int)(t1007);
+    *(int*)((char*)(t1003) + 8312) = (int)(t1007);
+    t1029 = (int)((int)1);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 8296) = (int)(t1029);
+    t1030 = (int)((int)g_0154df28);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 8292) = (int)(t1030);
+    *(float*)((char*)(t1003) + 8336) = (float)(t1027);
+    *(float*)((char*)(t1003) + 8340) = (float)(t1028);
+    *(int*)((char*)(t1003) + 8324) = (int)(t1030);
+    *(int*)((char*)(t1003) + 8328) = (int)(t1029);
+    *(int*)((char*)(t1003) + 8332) = (int)(t1007);
+    *(int*)((char*)(t1003) + 8344) = (int)(t1007);
+    _ReadWriteBarrier();
+    t1031 = (int)(t1003 + (int)8356);
+    memset((void*)(t1031), (int)((int)0), (unsigned int)((int)16));
+    *(int*)((char*)(t1003) + 8360) = (int)(t1031);
+    *(int*)((char*)(t1031)) = (int)(t1031);
+    *(int*)((char*)(t1003) + 8364) = (int)(t1007);
+    *(unsigned char*)((char*)(t1003) + 8368) = (unsigned char)((unsigned char)(t1007));
+    *(int*)((char*)(t1003) + 8372) = (int)(t1007);
+    t1033 = (int)(t1003);
+    return (cSimPlanetLowLOD_s00c80ce0*)t1033;
 }

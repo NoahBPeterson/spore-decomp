@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
-0066cd20  224  GetVerbIconKeysForLargeCard: RemapTypeId + property-key lookups not reconstructed; match/slices/s0066bf70/s0066bf70.cpp mentions this address and may hold an earlier draft.

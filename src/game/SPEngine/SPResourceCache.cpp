@@ -335,7 +335,7 @@ struct CacheKeyMap {
     char  mHead; // +0x04
     char  mPad[0x0f];
     int   mSize; // +0x14
-    void* Insert(void** out, char* pos, unsigned* key, char flag);
+    void Insert(void** out, char* pos, unsigned* key, char flag);
 };
 
 void __fastcall FlushStreamGlobal(); // 0x006afe80
@@ -878,25 +878,63 @@ bool LockFreeQueue::Pop(void* out)
 }
 
 // @ 0x006b04a0
-void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
+void CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
 {
-    int side;
-    if (flag == 0 && pos != &mHead && key[1] >= *(unsigned*)(pos + 0x14) &&
-        (key[1] != *(unsigned*)(pos + 0x14) || key[0] >= *(unsigned*)(pos + 0x10)))
-        side = 1;
-    else
-        side = 0;
-    char* node = (char*)operator new[](0x20, "App", 0, 0, kEastlAllocFile, 0xd1);
-    unsigned* dst = (unsigned*)(node + 0x10);
-    if (dst != 0) {
-        dst[0] = key[0];
-        dst[1] = key[1];
-        dst[2] = key[2];
+    char* self = (char*)this;
+    int a4 = (int)out;
+    int a8 = (int)pos;
+    int a12 = (int)key;
+    int a16 = flag;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1025;
+    char* __restrict rp_self = (char*)(self);
+    char* __restrict rp_a4 = (char*)(a4);
+    char* __restrict rp_a8 = (char*)(a8);
+    t1002 = (int)((int)(a8));
+    t1006 = (int)((int)(self));
+    do {
+        if ((unsigned char)(a16) == (unsigned char)0) {
+            t1007 = (int)(t1006 + (int)4);
+            if (t1002 != t1007) {
+                t1008 = (int)((int)(a12));
+                if ((unsigned __int64)*(__int64*)((char*)(t1008)) >= (unsigned __int64)*(__int64*)(rp_a8 + 16)) {
+                    t1011 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1011 = (int)((int)0);
+    } while (0);
+    t1012 = (int)operator new[](32, "App", 0, 0, kEastlAllocFile, 209);
+    t1015 = (int)(t1012);
+    t1016 = (int)(t1015 + (int)16);
+    if (t1016 != (int)0) {
+        t1017 = (int)((int)(a12));
+        t1018 = (int)(*(int*)((char*)(t1017)));
+        *(int*)((char*)(t1016)) = (int)(t1018);
+        t1019 = (int)(*(int*)((char*)(t1017) + 4));
+        *(int*)((char*)(t1016) + 4) = (int)(t1019);
+        t1020 = (int)(*(int*)((char*)(t1017) + 8));
+        *(int*)((char*)(t1016) + 8) = (int)(t1020);
     }
-    RBTreeInsert_009216a0(node, pos, &mHead, side);
-    ++mSize;
-    *out = node;
-    return out;
+    t1021 = (int)(t1006 + (int)4);
+    RBTreeInsert_009216a0((void*)t1015, (void*)t1002, (void*)t1021, t1011);
+    t1025 = (int)((int)(a4));
+    *(int*)(rp_self + 20) += (int)1;
+    *(int*)(rp_a4) = (int)(t1015);
+    return;
 }
 
 // @ 0x006b0530

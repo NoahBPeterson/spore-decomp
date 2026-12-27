@@ -255,7 +255,6 @@ struct __declspec(novtable) cSplitModelKernelDescription {
         mData.mKernelDataVariation.raw = 0;
         mData.mKernelType = -1;
     }
-    cSplitModelKernelDescription(const cSplitModelKernelDescription* src);   // 0x007e0110
 };
 
 struct KernelState {
@@ -426,16 +425,22 @@ __declspec(noinline)
 SplitModelKernelEffect_s007dfe80::SplitModelKernelEffect_s007dfe80()
 {
     *(void**)this = gSplitModelKernelEffectVtable_007dfe80;
+    _ReadWriteBarrier();
     m34 = 0x30aa211;
-    m3c = 0;
+    int zero = 0;
+    _ReadWriteBarrier();
+    m3c = zero;
     m38 = kMapDescriptionVtable;
-    m44 = 0;
-    m48 = 0;
+    _ReadWriteBarrier();
+    m44 = zero;
+    m48 = zero;
     m40 = -1;
-    void* p = (char*)gEmptyString16;
-    m4c = p;
-    m50 = p;
+    void* empty = (void*)gEmptyString16;
+    _ReadWriteBarrier();
+    m4c = empty;
+    m50 = empty;
     m54 = ((char*)gEmptyString16) + 1;
+    _ReadWriteBarrier();
 }
 
 // @ 0x007dfed0
@@ -460,12 +465,14 @@ void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser,
 }
 
 // @ 0x007e0110
+// The constructor seen with its base: the base has a destructor, so the call needs an unwind frame.
+struct cSplitModelKernelDescription_s007e0110 : cMapDescription {
+    cSafeDynamicKernelStorage mData;    // +0x8
+    cSplitModelKernelDescription_s007e0110(const cSplitModelKernelDescription* src);
+};
 __declspec(noinline)
-cSplitModelKernelDescription::cSplitModelKernelDescription(const cSplitModelKernelDescription* src)
+cSplitModelKernelDescription_s007e0110::cSplitModelKernelDescription_s007e0110(const cSplitModelKernelDescription* src)
 {
-    mRefCount = 0;
-    _ReadWriteBarrier();
-    *(const uint32_t**)this = (const uint32_t*)kMapDescriptionVtable;
     mData.ConstructFrom(src->mData);
 }
 
@@ -490,8 +497,8 @@ void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
 void cSplitModelKernelEffectCommand::OnEndBlock(bool atEnd)
 {
     if (!atEnd) {
-        cSplitModelKernelDescription* desc = new ("Swarm", 0, 0, 0, 0)
-            cSplitModelKernelDescription((const cSplitModelKernelDescription*)&mDesc);
+        cSplitModelKernelDescription* desc = (cSplitModelKernelDescription*)new ("Swarm", 0, 0, 0, 0)
+            cSplitModelKernelDescription_s007e0110((const cSplitModelKernelDescription*)&mDesc);
         ((::DescInstaller*)mpEffectsParser)->InstallB(mName.mpBegin, 0x10, (int)(desc));
     }
 }

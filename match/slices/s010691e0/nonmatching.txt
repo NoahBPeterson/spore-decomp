@@ -1,1 +1,0 @@
-01069aa0  1167  complete (capture-bar/SETI/trade-route window refresh: main-window width, capture meters A/B visibility, per-city star meters + tooltips, seti frame, trade-route frame, hide unused star meters); expression evaluation order and float temp reuse differ (1442 vs 1522 bytes) [flags /O2 /MD /Gy /TP /arch:SSE /fp:fast]

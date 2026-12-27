@@ -13,6 +13,7 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "EA/Variant.h"
+#include "EA/Messaging/MessageBasic.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -280,9 +281,8 @@ struct tRecordArray {
     uint32_t      mPad04;               // +0x04
     uint32_t      mnCount;              // +0x08
     uint32_t      mPad0c;               // +0x0c
-    uint32_t      mFlags;               // +0x10
-    uint16_t      mPad14;               // +0x14
-    uint16_t      mType;                // +0x16
+    uint16_t      mFlags;               // +0x10
+    uint16_t      mType;                // +0x12
 };
 struct tVariant {
     uint32_t mPad00[4];                 // +0x00
@@ -427,6 +427,7 @@ ResourceKey kNullKey;   // 0x016d9fb4
 struct Property_s00fe_5a20 {
     char pad0[8];
     int count;          // +8 (indirect arrays)
+    int pad0c;
     unsigned short flags;   // +0x10, bits 0x30 = indirect
     unsigned short type;    // +0x12
 };
@@ -457,10 +458,31 @@ struct RBNode {
     uint32 key;             // +0x10
     uint32 value;           // +0x14
 };
-struct PropMap {            // map<uint32, AutoRefCount<cPropertyList> > at +0x10
+struct KeyMapTag {};
+template <class T> struct KeyMap {                // eastl::map<uint32, T>
+    struct Entry { uint32 first; T second; Entry(uint32 key) : first(key), second(0) {} };
+    struct Position { RBNode* mpNode; Position() {} Position(RBNode* node) : mpNode(node) {} };
     uint32 pad;
     RBNode anchor;
-    IPropList*& operator[](const uint32& key);   // 0xdd85c0
+    Position insert(Position hint, const Entry& entry, KeyMapTag tag);
+    T& operator[](const uint32& key)
+    {
+        RBNode* pCurrent = anchor.mpNodeParent;
+        RBNode* pRangeEnd = &anchor;
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        Position it(pRangeEnd);
+        if (it.mpNode == &anchor || key < it.mpNode->key)
+            it = insert(it, Entry(key), KeyMapTag());
+        return *(T*)&it.mpNode->value;
+    }
+};
+struct PropMap : KeyMap<IPropList*> {   // map<uint32, AutoRefCount<cPropertyList> > at +0x10, operator[] 0xdd85c0
     void** Find(void** out, const uint32* key);  // 0xe5c780
     RBNode* end() { return &anchor; }
     RBNode* lower_bound(const uint32& key)
@@ -479,21 +501,28 @@ struct PropMap {            // map<uint32, AutoRefCount<cPropertyList> > at +0x1
     RBNode* find(const uint32& key)
     {
         RBNode* it = lower_bound(key);
-        RBNode* itEnd = end();
-        return (it == itEnd || key < it->key) ? itEnd : it;
+        if (it == end() || key < it->key) return end();
+        return it;
     }
 };
-struct StatusMap {          // map<uint32, int> at +0x2c
-    uint32 pad;
-    RBNode anchor;
-    int& operator[](const uint32& key);          // 0xbadea0
+struct StatusMap : KeyMap<int> {        // map<uint32, int> at +0x2c, operator[] 0xbadea0
     void** Find(void** out, const uint32* key);  // 0xe5c780
 };
-struct StageMap {           // map<uint32, uint32> at +0x48
-    uint32 pad;
-    RBNode anchor;
-    uint32& operator[](const uint32& key);       // 0x643a40
-};
+struct StageMap : KeyMap<uint32> {};    // map<uint32, uint32> at +0x48, operator[] 0x643a40
+static __forceinline bool ReadIntProperty(IPropList* list, uint32 id, int& value)
+{
+    Property_s00fe_5a20* p;
+    if (!list->GetProperty(id, &p) || p->type != 9) return false;
+    value = *PropData(p);
+    return true;
+}
+static __forceinline bool ReadBoolProperty(IPropList* list, uint32 id, bool& value)
+{
+    Property_s00fe_5a20* p;
+    if (!list->GetProperty(id, &p) || p->type != 1) return false;
+    value = *(bool*)PropData(p);
+    return true;
+}
 struct IRef { virtual void v0(); virtual void Release(); };
 struct Tool { virtual void v0(); virtual void v1(); virtual void Release(); };   // release at +8
 struct ToolManager { };    // 0x104e340 ret 8
@@ -549,7 +578,6 @@ struct TerrainSphere {
 };
 struct TerrainEditor { };   // 0xf67d90
 struct MissionCardPanel { };   // 0xe15d30 ret 4
-static __forceinline ::SP::cSPUIEventLog* BadgeEventLogText() { return (::SP::cSPUIEventLog*)SP::EventLog(); }
 struct GMgr {
 };
 struct GNamed { };   // 0xae0930 ret 0x18
@@ -571,47 +599,34 @@ extern "C" SpaceGame* SpaceGameGet() throw(...);         // 0x1002bd0
 UFOSim* GetUFOSimulator();         // 0xffbe50
 extern "C" Achievements* GetController_00675250() throw(...);   // 0x675250
 void FUN_00fe3d30(int index, uint32 v);                           // 0xfe3d30 cdecl
-struct Z12 { uint32 a, b, c; };
-typedef void (__thiscall *VFn)(void*);
-struct HeapMsg {
-virtual void v0();
-virtual void AddRef();
-virtual void Release();
-    int refcount;               // +4
-    uint32 slot0;               // +8
-    char pad[0x24];             // +0xc..0x2f
-    uint32 id30;                // +0x30
-    uint32 pad34;
-    uint32 mask38;              // +0x38
-    uint32 pad3c;
+struct Z12 { uint32 a, b, c; Z12() : a(0), b(0), c(0) {} };
+static __forceinline void PostBadgeEvent(uint32 event, uint32 badge, const Z12& key = Z12(), const Z12& from = Z12(),
+                                         const Z12& to = Z12(), const Z12& extra = Z12())
+{
+    FUN_00e39ab0(event, 0, (int*)&key, (uint32_t*)&from, 0, badge, (uint32_t*)&to, (int*)&extra);
+}
+inline void* operator new(unsigned int, void* p) { return p; }
+struct CountedMsg {                                  // vtable 0x013eb90c
+    long refcount;                                   // +0x04
+    CountedMsg() { _InterlockedExchange(&refcount, 0); }
+    virtual void v0();
+    virtual void AddRef();
+    virtual void Release();
 };
-struct StackMsg {
-    void* vtbl;                 // +0
-    long refcount;              // +4
-    struct Slot { uint32 v, pad; } slot[5];   // +8
-    uint32 id30;                // +0x30
-    uint32 pad34;
-    uint32 mask38;              // +0x38
+struct BadgeMsg : EA::Messaging::MessageBasic<5>, CountedMsg {   // vtable 0x013eb844; values +0x08, id +0x30
+    uint32 mask38;                                   // +0x38: the values that hold a reference
     uint32 pad3c;
-    StackMsg(uint32 a)
+    BadgeMsg() : mask38(0) {}
+    __forceinline ~BadgeMsg()
     {
-        id30 = 0;
-        vtbl = (void*)0x13eb90c;
-        _InterlockedExchange(&refcount, 0);
-        vtbl = (void*)0x13eb844;
-        mask38 = 0;
-        slot[0].v = a;
-    }
-    __forceinline ~StackMsg()
-    {
-        vtbl = (void*)0x13eb844;
+        int i = 0;
         uint32 bit = 1;
-        for (int i = 0; i < 32; i++) {
+        for (; i < 32; i++) {
             if (mask38 & bit) {
-                IRef* p = *(IRef**)((char*)this + 8 + i * 8);
+                IRef* p = (IRef*)mData[i].mpVoid;
                 if (p) p->Release();
             }
-            bit = (bit << 1) | ((int)bit < 0);
+            bit = _rotl(bit, 1);
         }
     }
 };
@@ -920,50 +935,74 @@ int SP::cSPBadgeManager::FUN_00fe42a0() const
 // @ 0x00fe43c0
 bool SP::cSPBadgeManager::FUN_00fe43c0(uint32_t nBadge, uint32_t nIndex) const
 {
+    uint32_t nKey = nBadge;
     tPairNode* pFound;
-    mBadgeMap.find(&pFound, &nBadge);
-    ::cPropertyList* pList = (pFound == mBadgeMap.end()) ? 0 : (::cPropertyList*)pFound->mValue;
+    tPairNode** ppFound = mBadgeMap.find(&pFound, &nKey);
+    ::cPropertyList* pList = (*ppFound != mBadgeMap.end()) ? (::cPropertyList*)(*ppFound)->mValue : 0;
     tRecordArray* pRecords = pList->GetRecords(0x2cc641b);
-    const tBadgeRecord* pData;
-    uint32_t nCount;
-    if ((pRecords->mFlags & 0x30) != 0) {
-        nCount = pRecords->mnCount;
-        pData = pRecords->mpData;
-    } else {
-        nCount = (pRecords->mType != 0) ? 1 : 0;
-        pData = (pRecords->mType != 0) ? (const tBadgeRecord*)pRecords : 0;
-    }
-    for (uint32_t i = 0; i < nCount; ++i) {
-        switch (pData[i].mId) {
-        case 0x31611e3a: return nIndex == 0;
-        case 0xd1fa0631: return nIndex == 1;
-        case 0x47da68d6: return nIndex == 2;
-        case 0xb9547ef2: return nIndex == 3;
-        case 0x8924fd25: return nIndex == 4;
-        case 0xa3e30892: return nIndex == 5;
-        case 0x9e1db41e: return nIndex == 7;
-        case 0xa29e0098: return nIndex == 8;
-        case 0x2f45f0a4: return nIndex == 9;
-        case 0x0aacb7e2: return nIndex == 10;
-        case 0x1f6ee366: return nIndex == 11;
-        case 0x37a262d3: return nIndex == 12;
-        case 0x8067c9b6: return nIndex == 13;
-        case 0x81f2f78a: return nIndex == 14;
-        case 0xe84d2d88: return nIndex == 15;
-        case 0x77eb981b: return nIndex == 16;
-        case 0x56b5c1d1: return nIndex == 17;
-        case 0x5e814d93: return nIndex == 30;
-        case 0x697063d2: return nIndex == 18;
-        case 0x44340b8f: return nIndex == 19;
-        case 0xc1cb1d84: return nIndex == 20;
-        case 0x0d403154: return nIndex == 21;
-        case 0x376826b0: return nIndex == 22;
-        case 0x48b1e34d: return nIndex == 23;
-        case 0xe21c0641: return nIndex == 24;
-        case 0x3872bad2: return nIndex == 25;
-        case 0xadaca7eb: return nIndex == 26;
-        case 0x49b76eb1: return nIndex == 27;
-        case 0x25f2300a: return nIndex == 28;
+    const int nCount = (pRecords->mFlags & 0x30) ? (int)pRecords->mnCount : (pRecords->mType != 0);
+    const tBadgeRecord* pData = (pRecords->mFlags & 0x30) ? pRecords->mpData :
+        (pRecords->mType ? (const tBadgeRecord*)pRecords : 0);
+    for (int i = 0; i < nCount; ++i) {
+        const uint32_t id = pData[i].mId;
+        if (id == 0x31611e3a) {
+            if (nIndex == 0) return true;
+        } else if (id == 0xd1fa0631) {
+            if (nIndex == 1) return true;
+        } else if (id == 0x47da68d6) {
+            if (nIndex == 2) return true;
+        } else if (id == 0xb9547ef2) {
+            if (nIndex == 3) return true;
+        } else if (id == 0x8924fd25) {
+            if (nIndex == 4) return true;
+        } else if (id == 0xa3e30892) {
+            if (nIndex == 5) return true;
+        } else if (id == 0x9e1db41e) {
+            if (nIndex == 7) return true;
+        } else if (id == 0xa29e0098) {
+            if (nIndex == 8) return true;
+        } else if (id == 0x2f45f0a4) {
+            if (nIndex == 9) return true;
+        } else if (id == 0x0aacb7e2) {
+            if (nIndex == 10) return true;
+        } else if (id == 0x1f6ee366) {
+            if (nIndex == 11) return true;
+        } else if (id == 0x37a262d3) {
+            if (nIndex == 12) return true;
+        } else if (id == 0x8067c9b6) {
+            if (nIndex == 13) return true;
+        } else if (id == 0x81f2f78a) {
+            if (nIndex == 14) return true;
+        } else if (id == 0xe84d2d88) {
+            if (nIndex == 15) return true;
+        } else if (id == 0x77eb981b) {
+            if (nIndex == 16) return true;
+        } else if (id == 0x56b5c1d1) {
+            if (nIndex == 17) return true;
+        } else if (id == 0x5e814d93) {
+            if (nIndex == 30) return true;
+        } else if (id == 0x697063d2) {
+            if (nIndex == 18) return true;
+        } else if (id == 0x44340b8f) {
+            if (nIndex == 19) return true;
+        } else if (id == 0xc1cb1d84) {
+            if (nIndex == 20) return true;
+        } else if (id == 0x0d403154) {
+            if (nIndex == 21) return true;
+        } else if (id == 0x376826b0) {
+            if (nIndex == 22) return true;
+        } else if (id == 0x48b1e34d) {
+            if (nIndex == 23) return true;
+        } else if (id == 0xe21c0641) {
+            if (nIndex == 24) return true;
+        } else if (id == 0x3872bad2) {
+            if (nIndex == 25) return true;
+        } else if (id == 0xadaca7eb) {
+            if (nIndex == 26) return true;
+        } else if (id == 0x49b76eb1) {
+            if (nIndex == 27) return true;
+        } else if (id == 0x25f2300a) {
+            if (nIndex == 28) return true;
         }
     }
     return false;
@@ -1029,25 +1068,49 @@ void SP::cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, cWString& strOut)
     ((eastl::basic_string<wchar_t>&)strOut).assign(pszText, pszText + WStrLen(pszText));
 }
 
+extern "C" unsigned char g_016e0d08[];
+
+
+struct C_00e5c780_s00fe4830 { int FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00fe4830
 void SP::cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, cWString& strOut) const
 {
-    tPairNode* pBadge;
-    tPairNode** ppBadge = mBadgeMap.find(&pBadge, &nBadge);
-    if (*ppBadge == mBadgeMap.end())
-        return;
-    ::cPropertyList* pList = (::cPropertyList*)(*ppBadge)->mValue;
-    if (pList == 0)
-        return;
-    *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
-    cString text;
-    tPairNode* pEvent;
-    tPairNode** ppEvent = mEventCounts.find(&pEvent, &nBadge);
-    uint32_t propertyId = (*ppEvent != mEventCounts.end() && (*ppEvent)->mValue <= 1)
-                        ? 0x04a37dfb : 0x04a37dfc;
-    SP::GetPropertyAsText((SP::cPropertyList const*)pList, propertyId, (SP::cString*)&text);
-    const wchar_t* pszText = text.c_str();
-    ((eastl::basic_string<wchar_t>&)strOut).assign(pszText, pszText + WStrLen(pszText));
+    int x4;
+    int v_l24;
+    int t29;
+    *(int*)&(x4) = (int)nBadge;
+    int t1011 = *(int*)((int)((C_00e5c780_s00fe4830*)((int)this + 16))->FUN_00e5c780((unsigned int)(((int)((int)&v_l24))), (unsigned int)(((int)((int)&x4)))));
+    if (t1011 != ((int)((int)this + 20))) {
+        int t1014 = *(int*)((char*)t1011 + 20);
+        if (t1014 != 0) {
+            int v_l20[5];
+            *(int*)((char*)(((int)((int)(*(int*)g_016e0d08)))) + 68) = (int)nBadge;
+            ((SP::cString*)&v_l20)->SP::cString::cString();
+            *(int*)&(x4) = (int)nBadge;
+            int t1023 = (int)((C_00e5c780_s00fe4830*)(((int)((int)this + 44))))->FUN_00e5c780((unsigned int)(((int)((int)&v_l24))), (unsigned int)(((int)((int)&x4))));
+            int t1026 = *(int*)t1023;
+            do {
+                if (t1026 != ((int)this + 48)) {
+                    if ((unsigned int)*(int*)((char*)t1026 + 20) <= 1) {
+                        t29 = 77823483;
+                        SP::GetPropertyAsText((SP::cPropertyList const*)t1014, t29, (SP::cString*)&v_l20);
+                        break;
+                    }
+                }
+                t29 = 77823484;
+                SP::GetPropertyAsText((SP::cPropertyList const*)t1014, t29, (SP::cString*)&v_l20);
+            } while (0);
+            int t1034 = (int)((SP::cString*)&v_l20)->c_str();
+            int t1037 = t1034;
+            if (*(unsigned short*)t1034 != 0) {
+                do {
+                    t1037 = t1037 + 2;
+                } while (*(unsigned short*)t1037 != 0);
+            }
+            ((eastl::basic_string<wchar_t>*)&strOut)->assign((const wchar_t*)t1034, (const wchar_t*)(t1034 + (((t1037 - t1034) >> 1) * 2)));
+            ((SP::cString*)&v_l20)->SP::cString::~cString();
+        }
+    }
 }
 
 // @ 0x00fe4900
@@ -1294,11 +1357,10 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     ((SP::cSPSpaceTrading_s0103_c3a0*)SP::SpaceTrading())->ConsiderRareGroupRequest(badge);
     TerrainSphere* sphere = ((TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
     mStatus[badge] = 1;
-    if (!FUN_00fe3df0(badge))
+    if (!((bool (__thiscall*)(void*, uint32_t))&::FUN_00fe3df0)(this, badge))
         mStage[badge] = ((SP::cSPBadgeManager*)this)->FUN_00fe42a0() + 1;
     IPropList* list = mBadges[badge];
-    SpaceGame* game = SpaceGameGet();
-    SubSystem* sub = ((SubSystem*)((SP::cSPSimulatorSpaceGame*)game)->f5180(8));
+    SubSystem* sub = ((SubSystem*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(8));
     ((SP::cTelemetryItem*)sub)->SetDataSize(8);
     sub->data->badge = badge;
     if (list) {
@@ -1329,19 +1391,18 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     ToolManager* toolMgr = (ToolManager*)SP::ToolManager();
     if (list) {
         if (list->Has(0x43333dd)) {
-            Property_s00fe_5a20* p;
-            int v = (int)sphere;
-            if (list->GetProperty(0x43333dd, &p) && p->type == 9) v = *PropData(p);
-            ((SP::cSPBadgeManager*)this)->FUN_00fe5430(0xc, v);
+            int amount;   // stays unset when the property is not an integer
+            ReadIntProperty(list, 0x43333dd, amount);
+            ((SP::cSPBadgeManager*)this)->FUN_00fe5430(0xc, amount);
         }
         if (list->Has(0x2cb2281)) {
             Property_s00fe_5a20* p = list->GetPropertyRef(0x2cb2281);
             int n = PropArrayCount(p);
             ResourceKey* keys = PropArrayData(p);
             if (n > 0) {
-                for (int i = 0; i < n; i++, keys++) {
+                for (int i = 0; i < n; i++) {
                     ResourceKey key;
-                    key.instanceID = keys->instanceID;
+                    key.instanceID = keys[i].instanceID;
                     key.typeID = 0;
                     key.groupID = 0;
                     if (key.instanceID != kNullKey.instanceID || kNullKey.typeID != 0 || kNullKey.groupID != 0) {
@@ -1355,26 +1416,23 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
                 }
             }
         }
-        Property_s00fe_5a20* p;
-        if (list->GetProperty(0x5d25642, &p) && p->type == 1) {
-            char* b = (char*)((p->flags & 0x30) ? *(char**)p : (char*)p);
-            if (*b) {
-                ((cDepthCounter*)sphere)->Increment(0);
-                BadgeEventLogText()->PostFeedbackEvent(0x544d10b3, 0x131a9f54, 0, false, 1, 0);
-            }
+        bool counted;
+        if (ReadBoolProperty(list, 0x5d25642, counted) && counted) {
+            ((cDepthCounter*)sphere)->Increment(0);
+            SP::EventLog()->PostFeedbackEvent(0x544d10b3, 0x131a9f54, 0, false, 1, 0);
         }
-        if (list->GetProperty(0x3570ad0, &p) && p->type == 9) {
-            int v = *PropData(p);
-            if (v != 0) inv->GrantReward(v);
-        }
+        int reward;
+        if (ReadIntProperty(list, 0x3570ad0, reward) && reward != 0) inv->GrantReward(reward);
         cString text;
         SP::GetPropertyAsText((SP::cPropertyList const*)list, 0x2cb2284, (SP::cString*)&text);
-        uint32 evt = BadgeEventLogText()->PostFeedbackEvent(0x6da7f9a3, 0x131a9f54, 0, false, 1, 0);
-        BadgeEventLogText()->ModifyEventText(evt, text.c_str());
+        uint32 evt = SP::EventLog()->PostFeedbackEvent(0x6da7f9a3, 0x131a9f54, 0, false, 1, 0);
+        const wchar_t* message = text.c_str();
+        SP::EventLog()->ModifyEventText(evt, message);
     }
     ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->CalcMaxTravelDistance();
 
-    StackMsg msg(badge);
+    BadgeMsg msg;
+    msg.mData[0].mUint32 = badge;
     ((MsgServer*)EA::Messaging::GetServer())->MessageSend(0x38cf2fc, &msg, 0);
 
     int index = 0;
@@ -1392,8 +1450,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     }
     if (index != 0) {
         ((SP::cSPSpaceTrading*)SP::SpaceTrading())->MarkNPCStores(1);
-        Z12 a = {0, 0, 0}, b = {0, 0, 0}, c = {0, 0, 0}, d = {0, 0, 0};
-        FUN_00e39ab0(0x687b36a1, 0, (int*)&c, (uint32_t*)&b, 0, badge, (uint32_t*)&a, (int*)&d);
+        PostBadgeEvent(0x687b36a1, badge);
         FUN_00fe3d30(index, ((::cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)("SPG_MasterBadge"), 1, 0, 0, 0, 0));
     } else {
         ((SP::cSPSpaceTrading*)SP::SpaceTrading())->MarkNPCStores(0);
@@ -1401,31 +1458,24 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb379fbce, 1);
 
     if (badge == 0x4dc4aacb) {
-        void** vt = (void**)0x13eb844;
-        HeapMsg* m = (HeapMsg*)operator new[](0x40, "Simulator", 0, 0, 0, 0);
-        if (m) {
-            m->id30 = 0;
-            *(void**)m = (void*)0x13eb90c;
-            _InterlockedExchange((long*)&m->refcount, 0);
-            *(void**)m = vt;
-            m->mask38 = 0;
-            ((VFn)vt[1])(m);
-        }
-        m->id30 = 0x64e43b9;
-        m->slot0 = 0x4dc4aacb;
-        ((MsgServer*)SP::MessageServer())->Post(m->id30, m, 0, 0);
+        void* memory = operator new[](sizeof(BadgeMsg), "Simulator", 0, 0, 0, 0);
+        BadgeMsg* m = memory ? new (memory) BadgeMsg : 0;
+        if (m) m->AddRef();
+        m->mId = 0x64e43b9;
+        m->mData[0].mUint32 = 0x4dc4aacb;
+        ((MsgServer*)SP::MessageServer())->Post(m->mId, m, 0, 0);
         m->Release();
     } else if (badge == 0xa9e986a3) {
         uint32 id = 0;
         switch (((Empire*)SP::GetPlayerEmpire())->archetype) {
-        case 9: id = 0x33f68284; break;
-        case 10: id = 0x39b4e19a; break;
-        case 11: id = 0x13ebce3c; break;
-        case 12: id = 0x278f32d4; break;
         case 13: id = 0xa9afd0df; break;
+        case 16: id = 0x53f9ee27; break;
         case 14: id = 0xad1f3843; break;
         case 15: id = 0xdc2042dc; break;
-        case 16: id = 0x53f9ee27; break;
+        case 11: id = 0x13ebce3c; break;
+        case 10: id = 0x39b4e19a; break;
+        case 12: id = 0x278f32d4; break;
+        case 9: id = 0x33f68284; break;
         case 17: id = 0xf48bdca4; break;
         case 18: id = 0x7dca8049; break;
         }

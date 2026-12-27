@@ -919,7 +919,7 @@ struct cRefBase {
     cRefBase() : mRefCount(0) {}
     void SetVtbl(void* v) { *(void**)this = v; }   // set the implicit vptr
 };
-struct cEffectParams : cRefBase {
+struct __declspec(novtable) cEffectParams : cRefBase {   // the destructor writes no vtable of its own
     virtual ~cEffectParams();
     int   i08, i0c;
     float f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40;
@@ -1149,7 +1149,7 @@ struct Particle_s00a9_bf20 {
     float angle2;            // +0x5c
 };
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
-float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
+double FUN_007cdb90(float* range);                         // 0x007cdb90 (random in [range[0],range[1]])
 extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
 namespace EA { namespace Swarm { void CreatePathPoints(int count, const float* data, float scale, void* params, void* extra); } }  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
@@ -1178,18 +1178,27 @@ struct SwarmParamArray {
     uint32_t m_end;                          // +0x04
     uint32_t m_capacityAndFlags;             // +0x08
 };
-static inline void TransformPoint(const Xform& xf, cSPVector3& v)
+static inline cSPVector3 RotateVector(const Xform& xf, const cSPVector3& v)
 {
-    if (xf.flags & 2) {
-        cSPVector3 r;
-        r.x = (xf.m[3] * v.y + xf.m[6] * v.z) + xf.m[0] * v.x;
-        r.y = (xf.m[4] * v.y + xf.m[7] * v.z) + xf.m[1] * v.x;
-        r.z = (xf.m[5] * v.y + xf.m[8] * v.z) + xf.m[2] * v.x;
-        v = r;
-    }
-    v.x = xf.scale * v.x + xf.t.x;
-    v.y = xf.t.y + xf.scale * v.y;
-    v.z = xf.t.z + xf.scale * v.z;
+    float x = xf.m[3] * v.y;
+    x += xf.m[6] * v.z;
+    x += xf.m[0] * v.x;
+    float y = xf.m[4] * v.y;
+    y += xf.m[7] * v.z;
+    y += xf.m[1] * v.x;
+    float z = xf.m[5] * v.y;
+    z += xf.m[8] * v.z;
+    z += xf.m[2] * v.x;
+    return cSPVector3(x, y, z);
+}
+static __forceinline void TransformPoint(const Xform& xf, cSPVector3& v)
+{
+    if (xf.flags & 2)
+        v = RotateVector(xf, v);
+    const cSPVector3 scaled(v.x * xf.scale, v.y * xf.scale, v.z * xf.scale);
+    v.x = xf.t.x + scaled.x;
+    v.y = xf.t.y + scaled.y;
+    v.z = xf.t.z + scaled.z;
 }
 class SwarmEmitter {
 public:
@@ -1230,6 +1239,18 @@ public:
     uint32_t m_pad1bc[(0x218 - 0x1bc) / 4];  // +0x1bc .. +0x217
     SwarmParamArray m_params;                // +0x218
 
+    // name guessed: flag 6 limits the height, flag 7 makes it a chance
+    __forceinline bool IsHeightAccepted(float height) const
+    {
+        if (Bit(m_desc->flags, 6)) {
+            if (height < m_minHeight || height > m_maxHeight)
+                return false;
+        } else if (Bit(m_desc->flags, 7)) {
+            if (!(g_Random_s00a9_bf20.RandomDoubleUniform() < height))
+                return false;
+        }
+        return true;
+    }
     bool ConstrainLocal(Particle_s00a9_bf20* p);                       // 0x00a9c710
     bool SetParameter(int command, float* data, int count); // 0x00a9ca50
     void UpdateBasis(float* data);                          // 0x00a9b480
@@ -2064,42 +2085,114 @@ void cFastParticlesEffect::Start(int transition)
 }
 
 // @ 0x00a94220
+struct il2c_vc0_s00a94220 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00a94220 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual bool s29(int, int, int, int, int);
+};
+struct Fv3_s00a94220 { float x, y, z; __forceinline Fv3_s00a94220(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
 bool cFastParticlesEffect::SetFloatParams(int type, const float* values, int count)
 {
-    if (type < 0xf) {
-        switch (type) {
-        case 0:  mEmitVelocityScale = values[0]; return 1;
-        case 1:  mSizeScale = values[0]; return 1;
-        case 2:  mLifeScale = values[0]; return 1;
-        case 3:  mEmitScale = values[0]; return 1;
-        case 4:  mAlphaScale = values[0]; return 1;
-        case 5:
-            mColorScale.x = values[0];
-            mColorScale.y = values[1];
-            mColorScale.z = values[2];
-            return 1;
-        case 0xe:
-            if (mTextureParticlesID >= 0) {
-                void* p = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
-                return ((int (__thiscall*)(void*, int, int, int, int, const float*))
-                        VS(p, 0x74))(p, 0, mTextureParticlesID, 0, count, values) != 0;
-            }
-            break;
-        default:
-            break;
+    int t1003;
+    bool t1005;
+    bool t1008;
+    bool t1011;
+    bool t1014;
+    bool t1017;
+    float t1020;
+    float t1021;
+    float t1023;
+    bool t1026;
+    int t1031;
+    int t1039;
+    bool t1040;
+    bool t1047;
+    t1003 = (int)((int)this) + 4;
+    switch ((int)(type)) {
+      case 0:
+        t1005 = true;
+        *(float*)((char*)(t1003) + 296) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1005);
+      case 1:
+        t1008 = true;
+        *(float*)((char*)(t1003) + 308) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1008);
+      case 2:
+        t1011 = true;
+        *(float*)((char*)(t1003) + 304) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1011);
+      case 3:
+        t1014 = true;
+        *(float*)((char*)(t1003) + 300) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1014);
+      case 4:
+        t1017 = true;
+        *(float*)((char*)(t1003) + 312) = (float)(*(float*)((char*)((int)(values))));
+        return (bool)(t1017);
+      case 5:
+        t1020 = (float)(*(float*)((char*)((int)(values))));
+        t1021 = (float)(*(float*)((char*)((int)(values)) + 4));
+        t1023 = (float)(*(float*)((char*)((int)(values)) + 8));
+        *(Fv3_s00a94220*)((char*)(t1003) + 316) = Fv3_s00a94220((float)(t1020), (float)(t1021), (float)(t1023));
+        t1026 = true;
+        return (bool)(t1026);
+      case 14:
+        if ((int)*(int*)((char*)(t1003) + 388) >= (int)0) {
+            t1031 = (int)((il2c_vc0_s00a94220*)(((int)(*(int*)((char*)(t1003) + 32)))))->s8();
+            t1039 = (int)(t1031);
+            t1040 = (bool)((il2c_vc1_s00a94220*)(t1039))->s29((int)((int)0), (int)(((int)(*(int*)((char*)(t1003) + 388)))), (int)((int)0), (int)((int)(count)), (int)((int)(values)));
+            return (bool)((unsigned char)(t1040));
         }
-    } else if (type == 0x101) {
-        // Same writes as the earlier stand-in source: word 0 is an integer stored as a u16 at 0x114 (the low half of
-        // mLODEmitScale.x), the other five words are floats.
-        *(unsigned short*)&mLODEmitScale.x = (unsigned short)*(const int*)&values[0];
-        mLODSizeScale.x = values[1];
-        mLODAlphaScale.x = values[2];
-        mLODEmitScale.y = values[3];
-        mLODSizeScale.y = values[4];
-        mLODAlphaScale.y = values[5];
-        return 1;
+        return false;
+      case 257:
+        *(float*)((char*)(t1003) + 272) = (float)(*(float*)((char*)((int)(values))));
+        *(float*)((char*)(t1003) + 280) = (float)(*(float*)((char*)((int)(values)) + 4));
+        *(float*)((char*)(t1003) + 288) = (float)(*(float*)((char*)((int)(values)) + 8));
+        *(float*)((char*)(t1003) + 276) = (float)(*(float*)((char*)((int)(values)) + 12));
+        *(float*)((char*)(t1003) + 284) = (float)(*(float*)((char*)((int)(values)) + 16));
+        t1047 = true;
+        *(float*)((char*)(t1003) + 292) = (float)(*(float*)((char*)((int)(values)) + 20));
+        return (bool)(t1047);
     }
-    return 0;
+    return false;
 }
 
 // The larger of two values, by reference (the shape of eastl::max).
@@ -2279,48 +2372,126 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a947b0(unsigned char freeIt)
 }
 
 // @ 0x00a94800
+struct il2c_vc0_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc2_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc3_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int, int);
+};
+struct il2c_vc4_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int);
+};
+struct il2c_vc5_s00a94800 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4(int, int);
+};
+struct Fv3_s00a94800 { float x, y, z; __forceinline Fv3_s00a94800(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
 void cFastParticlesEffect::Init(cIEffectsWorld* pWorld, cIEffectsManager* pManager, cEffectParams* pParams)
 {
-    mWorld = pWorld;
-    mGlobalParams = ((cGlobalParams* (__thiscall*)(void*))VS(pWorld, 0x2c))(pWorld);
-
-    float big = g_fBoundsInit;
-    float nbig = -big;
-    mBoundingBox.mMin.x = big;
-    mBoundingBox.mMin.y = big;
-    mBoundingBox.mMin.z = big;
-    mBoundingBox.mMax.x = nbig;
-    mBoundingBox.mMax.y = nbig;
-    mBoundingBox.mMax.z = nbig;
-
-    FUN_00a943a0();
-
-    void* p = ((void* (__thiscall*)(void*))VS(pWorld, 0x20))(pWorld);
-    if (p != 0) {
-        unsigned key = mTextureOverrideLow;
-        unsigned hi  = mTextureOverrideHigh;
-        unsigned words[8];
-        unsigned* src = (unsigned*)((char*)mDesc + 0xc0);
-        for (int i = 0; i < 8; i++) {
-            words[i] = src[i];
+    int t1005;
+    int t1008;
+    int t1009;
+    float t1012;
+    float t1016;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1036;
+    int t1047;
+    int t1055;
+    int t1056;
+    int t1064;
+    int t1072;
+    t1005 = (int)((int)this) + 4;
+    *(int*)((char*)(t1005) + 32) = (int)((int)(pWorld));
+    t1008 = (int)((int)(pWorld));
+    t1009 = (int)((il2c_vc0_s00a94800*)(t1008))->s11();
+    t1012 = g_fBoundsInit;
+    *(int*)((char*)(t1005) + 36) = (int)(t1009);
+    *(Fv3_s00a94800*)((char*)(t1005) + 104) = Fv3_s00a94800(t1012, t1012, t1012);
+    t1016 = -t1012;
+    *(Fv3_s00a94800*)((char*)(t1005) + 116) = Fv3_s00a94800(t1016, t1016, t1016);
+    t1020 = (int)(t1005 + (int)(-4));
+    ((cFastParticlesEffect*)t1020)->FUN_00a943a0();
+    t1026 = (int)((int)(pWorld));
+    t1027 = (int)((il2c_vc1_s00a94800*)(t1026))->s8();
+    t1030 = (int)(t1027);
+    if (t1030 != (int)0) {
+        int v_l32[8];
+        t1031 = (int)(*(int*)((char*)(t1005) + 28));
+        t1034 = (int)(t1031 + (int)192);
+        t1036 = (int)((int)&v_l32);
+        memcpy((void*)(t1036), (const void*)(t1034), (unsigned int)((int)32));
+        unsigned __int64 il2c_q64 = *(unsigned __int64*)((char*)(t1005) + 380);
+        if (il2c_q64 != 0xffffffffffffffffui64) {
+            (*(int*)&v_l32[0]) = (int)(((unsigned int)il2c_q64));
+            (*(int*)&v_l32[1]) = (int)(((unsigned int)(il2c_q64 >> 32)));
         }
-        if ((key & hi) != 0xffffffffu) {
-            words[0] = key;
-            words[1] = hi;
+        (*(unsigned char*)&v_l32[2]) = (unsigned char)((int)0);
+        if ((*(unsigned char*)((char*)&v_l32[0] + 9)) == (unsigned char)15) {
+            t1047 = (int)((il2c_vc2_s00a94800*)((int)(pManager)))->s5();
+            t1055 = (int)(t1047);
+            t1056 = (int)((il2c_vc3_s00a94800*)(t1055))->s9((int)(((int)((*(int*)&v_l32[0])))), (int)(((int)((*(int*)&v_l32[1])))), (int)(((int)((*(unsigned char*)&v_l32[2])))));
+            (*(unsigned char*)&v_l32[2]) = (unsigned char)((unsigned char)(t1056));
         }
-        char flag = 0;
-        if (((char*)words)[9] == 0x0f) {
-            void* q = ((void* (__thiscall*)(void*))VS(pManager, 0x14))(pManager);
-            flag = ((char  (__thiscall*)(void*, unsigned, unsigned, char))
-                    VS(q, 0x24))(q, words[0], words[1], 0);
-        }
-        ((void (__thiscall*)(void*, void*, unsigned*, int*))
-         VS(p, 0x18))(p, this, words, &mTextureParticlesID);
-        ((void (__thiscall*)(void*, char, void*))
-         VS(p, 0x10))(p, flag, mOffsets);
-        mCurrentFormat = flag;
+        t1064 = (int)(t1030);
+        ((il2c_vc4_s00a94800*)(t1064))->s6((int)(((int)(t1005 + (int)(-4)))), (int)(((int)((int)&v_l32))), (int)(((int)(t1005 + (int)388))));
+        t1072 = (int)(t1030);
+        t1027 = (int)((il2c_vc5_s00a94800*)(t1072))->s4((int)(((int)((*(unsigned char*)&v_l32[2])))), (int)(((int)(t1005 + (int)392))));
+        *(unsigned char*)((char*)(t1005) + 396) = (unsigned char)(((unsigned char)((*(unsigned char*)&v_l32[2]))));
     }
-    (void)pParams;
+    return;
 }
 
 // @ 0x00a94940
@@ -3675,27 +3846,7 @@ void SwarmRecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
     }
 }
 
-// @ 0x00a99870
-cEffectParams::~cEffectParams()
-{
-    FreeCounted(v2a8.mpBegin);
-    FreeCounted(v28c.mpBegin);
-    FreeCounted(v250.mpBegin);
-    FreeCounted(v21c.mpBegin);
-    v1b0.Clear();
-    FreeCounted(v1b0.mpBegin);
-    FreeCounted(v19c.mpBegin);
-    FreeCounted(v188.mpBegin);
-    FreeCounted(v170.mpBegin);
-    FreeCounted(v110.mpBegin);
-    FreeCounted(vf0.mpBegin);
-    FreeCounted(vc4.mpBegin);
-    FreeCounted(vb0.mpBegin);
-    FreeCounted(v9c.mpBegin);
-    FreeCounted(v84.mpBegin);
-    FreeCounted(v68.mpBegin);
-    SetVtbl((void*)0x13ef094);
-}
+
 
 struct C_00a99410_s00a99a10 { int FUN_00a99410(unsigned int, unsigned int, unsigned int); };
 struct C_00d73090_s00a99a10 { int FUN_00d73090(unsigned int, unsigned int); };
@@ -3712,22 +3863,65 @@ void SwarmRecVec::resize(uint32_t n)
     ((C_00d73090_s00a99a10*)this)->FUN_00d73090((unsigned int)(((int)((*(int*)&mpBegin) + ((((int)n * 8) - (int)n) * 4)))), (unsigned int)(*(int*)&mpEnd));
 }
 
+struct C_00d73090_s00a99a90 { int FUN_00d73090(unsigned int, unsigned int); };
 // @ 0x00a99a90
 void SwarmRecVec::resizeZero(uint32_t n)
 {
-    if (size() < n) {
-        Rec7 tmp;
-        tmp.w0=0; tmp.w1=0; tmp.w2=0; tmp.w3=0; tmp.w4=0; tmp.w5=0; tmp.w6=0;
-        insert(mpEnd, n - size(), tmp);
-    } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+    if ((unsigned int)n > (unsigned int)(((int)mpEnd - (int)mpBegin) / 28)) {
+        int v_l28[7];
+        int t1020 = (int)mpEnd;
+        int t1031 = (int)n - (((int)mpEnd - (int)mpBegin) / 28);
+        (*(float*)&v_l28[6]) = (float)0;
+        this->insert((Rec7*)t1020, t1031, *(const Rec7*)&v_l28);
+        return;
     }
+    ((C_00d73090_s00a99a90*)this)->FUN_00d73090((unsigned int)(((int)((*(int*)&mpBegin) + ((((int)n * 8) - (int)n) * 4)))), (unsigned int)(*(int*)&mpEnd));
 }
 
+extern "C" char g_013ef094[];
+struct S_00a87300;
+extern "C" void __stdcall FUN_00a87300(S_00a87300* first, S_00a87300* last) throw(...);   // 0x00a87300
+// free the counted array a vector (begin, end, capacity) at this address points to
+__forceinline void FreeVector_s00a99870(void* vec)
+{
+    int p = *(int*)vec;
+    if (p != 0 && *(int*)(p - 4) != 0)
+        operator delete[]((void*)p);
+}
+// @ 0x00a99870
+cEffectParams::~cEffectParams()
+{
+    int self = (int)this;
+    FreeVector_s00a99870((void*)(self + 680));
+    FreeVector_s00a99870((void*)(self + 652));
+    int i = 1;
+    int item = self + 644;
+    do {
+        item -= 52;
+        FreeVector_s00a99870((void*)item);
+        --i;
+    } while (i >= 0);
+    int list = self + 432;
+    ((void (__thiscall*)(void*, void*, void*))&FUN_00a87300)((void*)list, *(void**)list, *(void**)(list + 4));
+    FreeVector_s00a99870((void*)list);
+    FreeVector_s00a99870((void*)(self + 412));
+    FreeVector_s00a99870((void*)(self + 392));
+    FreeVector_s00a99870((void*)(self + 368));
+    FreeVector_s00a99870((void*)(self + 272));
+    FreeVector_s00a99870((void*)(self + 240));
+    FreeVector_s00a99870((void*)(self + 196));
+    FreeVector_s00a99870((void*)(self + 176));
+    FreeVector_s00a99870((void*)(self + 156));
+    FreeVector_s00a99870((void*)(self + 132));
+    FreeVector_s00a99870((void*)(self + 104));
+    *(int*)self = (int)g_013ef094;
+}
+
+extern "C" char g_01458aec[];   // cEffectParams vtable
 // @ 0x00a99b20
 cEffectParams::cEffectParams()
 {
+    *(void**)this = g_01458aec;
     i08 = 0; i0c = 0;
     f10 = 2.0f; f14 = 2.0f; f18 = 0.0f;
     f1c = -1.0f; f20 = -1.0f; f24 = -1.0f; f28 = -1.0f;
@@ -4818,37 +5012,37 @@ void Group_s00a9_b480::SetEnabled(bool enabled)
 // @ 0x00a9c710
 bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
 {
-    cSPVector3 pos = p->pos;
+    cSPVector3 pos;
+    pos.x = p->pos.x;
+    pos.y = p->pos.y;
+    pos.z = p->pos.z;
     if (m_local) {
         TransformPoint(m_xfA, pos);
         TransformPoint(m_xfB, pos);
     }
 
-    if (m_sampler == 0 || !m_sampler->Contains(&pos))
+    Sampler* sampler = m_sampler;
+    if (!sampler)
+        return false;
+    if (!sampler->Contains(&pos))
         return false;
 
-    float h = m_sampler->Height(&pos);
-    uint32_t flags = m_desc->flags;
-    if (Bit(flags, 6)) {
-        if (m_minHeight > h) return false;
-        if (h > m_maxHeight) return false;
-    } else if (Bit(flags, 7)) {
-        if (!(h > g_Random_s00a9_bf20.RandomDoubleUniform()))
-            return false;
-    }
+    const float height = m_sampler->Height(&pos);
+    if (!IsHeightAccepted(height))
+        return false;
 
-    if (Bit(flags, 5)) {
+    if (Bit(m_desc->flags, 5)) {
+        pos.z = height;
         float range[2];
         range[0] = m_bboxMin.z;
         range[1] = m_bboxMax.z;
-        pos.z = h + FUN_007cdb90(range);
+        pos.z += FUN_007cdb90(range);
     }
 
     if (m_local) {
         m_xfB.InvTransform(&pos);
         m_xfA.InvTransform(&pos);
     }
-
     p->pos = pos;
     return true;
 }

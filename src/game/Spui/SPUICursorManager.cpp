@@ -913,25 +913,44 @@ bool cSPUICursorManager::AddStandardCursors()
   return true;
 }
 
+struct il2c_bi_i_s008024e0 { int m0; __forceinline il2c_bi_i_s008024e0(int p0) { m0 = p0; } il2c_bi_i_s008024e0(const il2c_bi_i_s008024e0&); };
+struct C_00e5c780_s008024e0 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x008024e0
 bool cSPUICursorManager::Remove(uint32_t k)
 {
-  uint32_t key = k;
-  CursorNode* it;
-  mCursorMap.Find(&it, &key);
-  bool removed = false;
-  if (it != mCursorMap.EndNode()) {
-    CursorInfo* info = &it->mValue.second;
-    if (info == mpGlobalCursor) mpGlobalCursor = 0;
-    if (info == mpLocalCursor) mpLocalCursor = 0;
-    if (info == mpActiveCursor) mpActiveCursor = 0;
-    if (info == mpCanvasCursor) mpCanvasCursor = 0;
-    removed = DestroyEntry(CursorMapIter(it));
-    mCursorMap.Erase(CursorMapIter(it));
-    if (mbCursorVisible && mpActiveCursor != 0)
-      Refresh();
-  }
-  return removed;
+    int x4;
+    int v_l4;
+    int t1005 = (int)this; int& t1005_r = t1005;
+    int t1009 = t1005_r + 12;
+    *(int*)&(x4) = (int)k;
+    ((C_00e5c780_s008024e0*)t1009)->FUN_00e5c780((unsigned int)(((int)((int)&v_l4))), (unsigned int)(((int)((int)&x4))));
+    int t1014 = *(volatile int*)&v_l4;
+    if (t1014 != (t1005_r + 16)) {
+        int t1016 = t1014 + 20;
+        if (t1016 == *(int*)((char*)t1005_r + 48)) {
+            *(int*)((char*)t1005_r + 48) = 0;
+        }
+        if (t1016 == *(int*)((char*)t1005_r + 44)) {
+            *(int*)((char*)t1005_r + 44) = 0;
+        }
+        if (t1016 == *(int*)((char*)t1005_r + 56)) {
+            *(int*)((char*)t1005_r + 56) = 0;
+        }
+        if (t1016 == *(int*)((char*)t1005_r + 52)) {
+            *(int*)((char*)t1005_r + 52) = 0;
+        }
+        typedef bool (cSPUICursorManager::*DestroyFn)(il2c_bi_i_s008024e0);
+        bool t1023 = (((cSPUICursorManager*)t1005_r)->*reinterpret_cast<DestroyFn>(&cSPUICursorManager::DestroyEntry))(il2c_bi_i_s008024e0(t1014));
+        typedef void (CursorMap::*EraseFn)(void*, il2c_bi_i_s008024e0);
+        (((CursorMap*)t1009)->*reinterpret_cast<EraseFn>(&CursorMap::Erase))(&x4, il2c_bi_i_s008024e0(t1014));
+        if (*(unsigned char*)((char*)t1005_r + 64) != 0) {
+            if (*(int*)((char*)t1005_r + 56) != 0) {
+                ((cSPUICursorManager*)t1005_r)->Refresh();
+            }
+        }
+        return t1023;
+    }
+    return false;
 }
 
 // @ 0x00802580

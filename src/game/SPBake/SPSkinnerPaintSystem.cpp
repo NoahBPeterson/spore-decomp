@@ -2669,20 +2669,31 @@ void D_005240e0::FUN_005240e0(int a4, int a8, int a12, int a16, int a20)
     ((C_00523900*)(((int)this)))->FUN_00523900((unsigned int)(v_l8), (unsigned int)(a4), (*(il2c_bvn_i_ff*)((int)&a8)), (unsigned int)(a20));
 }
 
+// cMeshPosition as this function passes it: built in place from the two locals, with no constructor calls
+struct UvArg_s00524150 {
+    float mU; float mV;
+    UvArg_s00524150(const UvArg_s00524150& o) : mU(o.mU), mV(o.mV) {}
+};
+struct MeshPositionArg_s00524150 {
+    int mTriIndex;
+    UvArg_s00524150 mUV;
+    MeshPositionArg_s00524150(const MeshPositionArg_s00524150& o) : mTriIndex(o.mTriIndex), mUV(o.mUV) {}
+};
+#pragma optimize("y", off)
 // @ 0x00524150
 void nSPSkinner::cPaintSystem::AddParticle(nSPSkinner::cPaintBrushDescription* desc, cSPVector3 worldPos,
                                            unsigned int seed)
 {
-    unsigned int tri = (unsigned int)-1;
-    cSPVector2 uv;
-    mpBakedMesh->FindClosestPoint(worldPos, 0, &tri, &uv, 0, 0);
-    if (tri != (unsigned int)-1) {
-        nSPSkinner::cMeshPosition pos;
-        pos.mTriIndex = tri;
-        pos.mUV = uv;
-        AddParticle(desc, pos, seed);
+    int tri;
+    int uv[2];
+    tri = -1;
+    mpBakedMesh->FindClosestPoint(worldPos, 0, (unsigned int*)&tri, (cSPVector2*)uv, 0, 0);
+    if (tri != -1) {
+        typedef void (D_005240e0::*AddAt)(nSPSkinner::cPaintBrushDescription*, MeshPositionArg_s00524150, unsigned int);
+        (((D_005240e0*)this)->*reinterpret_cast<AddAt>(&D_005240e0::FUN_005240e0))(desc, *(MeshPositionArg_s00524150*)&tri, seed);
     }
 }
+#pragma optimize("", on)
 
 
 struct WeightAllocTag {

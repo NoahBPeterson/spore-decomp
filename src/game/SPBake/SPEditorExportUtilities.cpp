@@ -2242,6 +2242,7 @@ struct UIntVecOut { unsigned int *erase(unsigned int *, unsigned int *); };
 struct C_004778c0 { void FUN_004778c0(int, int, int, int); };
 
 // @ 0x00461680
+namespace Resource_s0040_4660 { struct ThreadedObject_s0040_4660 { virtual int Release(); }; }
 extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, int a24, int a28)
 {
     int v_l408_21;
@@ -4898,6 +4899,12 @@ void ForceEmitSerializedModelCopy(const cSerializedModelRetail& s)
     cSerializedModelRetail c(s);
     (void)c;
 }
+struct cRetailCreatureBlock;
+void ScaleBoneSubtree(cRetailCreatureBlock *, int, int, float);
+struct ShaderDataInit;
+ShaderDataInit * __fastcall InitShaderData21e(ShaderDataInit *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Vec8Thing { int FUN_0077d970(unsigned int); };
 #pragma auto_inline(on)
 
 // UseName (0x004615b0) is LogCapabilityName: it returns the id FeedbackLookupName hands back.
@@ -4922,36 +4929,86 @@ struct BabyScaleEntry {
 };
 extern const float g_zero;
 
+#pragma optimize("y", off)
 // @ 0x0046a8a0
 namespace SP { namespace EditorUtils {
 void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1)
 {
-    BabyScaleEntry table[6] = {
-        BabyScaleEntry(CapabilityNameId(0xb00f0fe9), kBabyNeckScale),
-        BabyScaleEntry(CapabilityNameId(0xb00f0fe5), kBabyHeadScale),
-        BabyScaleEntry(CapabilityNameId(0xb00f0fec), kBabyBodyScale),
-        BabyScaleEntry(CapabilityNameId(0xb00f0fe2), kBabyLimbScale),
-        BabyScaleEntry(CapabilityNameId(0xb00f0fef), kBabyFootScale),
-        BabyScaleEntry(0, g_zero),
-    };
-
-    cRetailCreatureBlock* bones = ((cRetailRuntimeCreature*)a1)->mBlocks.mpBegin;
-    int count = ((cRetailRuntimeCreature*)a1)->mBlocks.size();
-    unsigned int* capCodes = (unsigned int*)((cRetailRuntimeCreature*)a1)->mCapCodes.mWords[0];
-    for (int i = 0; i < count; i++) {
-        unsigned int* first = capCodes + bones[i].mCapOffset;
-        unsigned int* last = first + bones[i].mNumCaps;
-        for (BabyScaleEntry* entry = table; entry->mCapabilityId != 0; entry++) {
-            unsigned int* found = first;
-            while (found != last && *found != (unsigned int)entry->mCapabilityId)
-                found++;
-            if (found != last) {
-                ScaleBoneSubtree(bones, count, i, entry->mScale);
+    int v_l44_f;
+    float v_l40_h;
+    int v_l36_c;
+    float v_l32_p;
+    int v_l28_g;
+    float v_l24;
+    float v_l92_k;
+    int v_l88_12;
+    float v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    int v_l68_i;
+    int v_l64_z;
+    int v_l60_f;
+    float v_l56_a;
+    int v_l52_w;
+    float v_l48;
+    int v_l96;
+    int v_l104_d;
+    float v_l100;
+    float v_l116_47;
+    int v_l112_10;
+    float v_l108;
+    int v_l120;
+    int v_l136_b;
+    int v_l132_13;
+    int v_l128_b;
+    float v_l124;
+    v_l84 = (float)(2.0f);
+    v_l88_12 = (int)CapabilityNameId((int)-1341190167);
+    v_l60_f = v_l88_12;
+    v_l56_a = (float)v_l84;
+    v_l92_k = (float)(1.2f);
+    v_l96 = (int)CapabilityNameId((int)-1341190171);
+    v_l52_w = v_l96;
+    v_l48 = (float)v_l92_k;
+    v_l100 = (float)(1.4f);
+    v_l104_d = (int)CapabilityNameId((int)-1341190164);
+    v_l44_f = v_l104_d;
+    v_l40_h = (float)v_l100;
+    v_l108 = (float)(1.6f);
+    v_l112_10 = (int)CapabilityNameId((int)-1341190174);
+    v_l36_c = v_l112_10;
+    v_l32_p = (float)v_l108;
+    v_l116_47 = (float)(1.5f);
+    v_l120 = (int)CapabilityNameId((int)-1341190161);
+    v_l28_g = v_l120;
+    v_l24 = (float)v_l116_47;
+    v_l124 = (float)(0.0f);
+    v_l128_b = 0;
+    int v_l20_q = v_l128_b;
+    float v_l16_i = (float)v_l124;
+    int v_l12_40 = *(int*)((char*)a1 + 152);
+    v_l132_13 = (int)a1 + 152;
+    int v_l8 = (int)((int)(*(int*)((char*)v_l132_13 + 4) - *(int*)(char*)v_l132_13) / 140);
+    v_l64_z = *(int*)((char*)a1 + 172);
+    v_l68_i = 0;
+    for (; v_l68_i < v_l8; v_l68_i = v_l68_i + 1) {
+        v_l72_l = (int)(v_l64_z + (int)((int)*(unsigned short*)((char*)v_l12_40 + v_l68_i * 140 + 12) << 2));
+        v_l76_107 = (int)(v_l72_l + (int)((int)*(unsigned char*)((char*)v_l12_40 + v_l68_i * 140 + 16) << 2));
+        v_l80_20 = (int)&v_l60_f;
+        for (; *(int*)(char*)v_l80_20 != 0; v_l80_20 = v_l80_20 + 8) {
+            v_l136_b = v_l72_l;
+            while (v_l136_b != v_l76_107 && *(int*)(char*)v_l136_b != *(int*)(char*)v_l80_20) {
+                v_l136_b = v_l136_b + 4;
+            }
+            if (v_l136_b != v_l76_107) {
+                ScaleBoneSubtree((cRetailCreatureBlock *)v_l12_40, (int)v_l8, (int)v_l68_i, *(float*)((char*)v_l80_20 + 4));
                 break;
             }
         }
     }
 }
+#pragma optimize("", on)
 }}
 
 Vec3Copy __cdecl Vec3_MulMat3_B(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
@@ -5890,26 +5947,135 @@ inline void AssignJobRef(cThreadedJobObj*& slot, cThreadedJobObj* job)
     }
 }
 
+#pragma optimize("y", off)
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" unsigned char g_013eb430[];
+template<class T> __forceinline bool il2c_nz_s0046dad0(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k_s0046dad0(T v) { return v; }
 // @ 0x0046dad0
 void BuildEditorMaterials(cRetailSkinPart* ed, uint32_t id, cAtomicObj* a, cAtomicObj* b)
 {
-    float gloss = kDefaultMaterialGloss;
-    AssignJobRef(ed->mpMaterialJob, new (EAAllocate(sizeof(cThreadedJobObj), "Editor", 0, 0, 0, 0)) cThreadedJobObj());
-    BuildMaterialInfoCall(ed->mpMaterialJob, id, a, b, gloss, 1);
-    ed->mBlockMaterialJobs.clear();
-    ((RefVector*)&ed->mBlockMaterialJobs)->resize(ed->mBlocks.size());
-    for (int i = 0, n = ed->mBlocks.size(); i < n; i++) {
-        if (ed->mpBlocks[i] && !ed->mpBlocks[i]->IsFlagSet(10)) {
-            EA::RectT<float>* rect = &ed->mUVRects.mpBegin[i];
-            cThreadedJobPtr job(new (EAAllocate(sizeof(cThreadedJobObj), "Editor", 0, 0, 0, 0)) cThreadedJobObj());
-            BuildMaterialInfoCall(job.get(), id, a, b, gloss, 1);
-            cBlockUvParams* uv = new (EAAllocate(sizeof(cBlockUvParams), "Editor", 0, 0, 0, 0)) cBlockUvParams();
-            uv->mQuad.Set(rect->mTop, rect->mLeft, rect->mRight - rect->mLeft, rect->mBottom - rect->mTop);
-            job.get()->PushBack(uv);
-            AssignJobRef(ed->mBlockMaterialJobs.mpBegin[i], job.get());
+    int v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    float v_l8;
+    unsigned char v_l89_41;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int dead_0_a[3];
+    int v_l64_z;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    int v_l48;
+    int v_l96;
+    float v_l104_d;
+    int v_l100;
+    float v_l116_47;
+    float v_l112_10;
+    float v_l108;
+    int v_l124_49;
+    int v_l120;
+    int v_l160_37;
+    int dead_2_17[3];
+    int v_l144_42;
+    int v_l140_62;
+    int dead_1[3];
+    v_l8 = (float)(60.0f);
+    v_l32_p = (int)operator new[](28, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+    if (v_l32_p != 0) {
+        v_l52_w = (int)FUN_0077d1d0((void*)v_l32_p);
+    } else {
+        v_l52_w = 0;
+    }
+    v_l48 = (int)ed + 184;
+    if (v_l52_w != *(int*)(char*)v_l48) {
+        v_l44_f = *(int*)(char*)v_l48;
+        if (v_l52_w != 0) {
+            _InterlockedIncrement((long volatile*)((v_l52_w) + 4));
+        }
+        *(int*)(char*)v_l48 = v_l52_w;
+        if (v_l44_f != 0) {
+            ((Resource_s0040_4660::ThreadedObject_s0040_4660*)v_l44_f)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
+        }
+    }
+    v_l56_a = (int)ed->mpMaterialJob;
+    ((void (__cdecl*)(unsigned int, unsigned int, unsigned int, unsigned int, float, unsigned int))&BuildCreatureMaterialInfo)((unsigned int)v_l56_a, (unsigned int)id, (unsigned int)a, (unsigned int)b, (float)v_l8, 1);
+    v_l60_f = (int)ed + 228;
+    ((mig_s00425a80::ThreadedVec*)v_l60_f)->erase((mig_s00425a80::ThreadedPtr*)*(int*)(char*)v_l60_f, (mig_s00425a80::ThreadedPtr*)*(int*)((char*)v_l60_f + 4));
+    v_l64_z = (int)ed + 192;
+    ((RefVector*)((int)ed + 228))->resize((unsigned int)((int)(*(int*)((char*)v_l64_z + 4) - *(int*)(char*)v_l64_z) >> 2));
+    v_l16_i = 0;
+    v_l80_20 = (int)ed + 192;
+    v_l12_40 = (int)((int)(*(int*)((char*)v_l80_20 + 4) - *(int*)(char*)v_l80_20) >> 2);
+    for (; v_l16_i < v_l12_40; v_l16_i = v_l16_i + 1) {
+        if (*(int*)((char*)ed->mpBlocks + v_l16_i * 4) != 0) {
+            v_l84 = (int)((int)ed->mpBlocks + (v_l16_i << 2));
+            if (il2c_k_s0046dad0((unsigned int)10) < (unsigned int)60) {
+                v_l88_12 = *(int*)((char*)*(int*)(char*)v_l84 + (int)(il2c_k_s0046dad0((unsigned int)10) >> 5) * 4 + 3528);
+                v_l89_41 = (unsigned char)(unsigned char)(unsigned char)il2c_nz_s0046dad0((int)((int)(1 << (int)(unsigned int)(il2c_k_s0046dad0((unsigned int)10) % (unsigned int)32)) & v_l88_12));
+            } else {
+                v_l89_41 = 0;
+            }
+            if ((int)v_l89_41 == 0) {
+                v_l24 = (int)((v_l16_i << 4) + *(int*)((char*)ed + 144));
+                v_l36_c = (int)operator new[](28, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+                if (v_l36_c != 0) {
+                    v_l100 = (int)FUN_0077d1d0((void*)v_l36_c);
+                } else {
+                    v_l100 = 0;
+                }
+                v_l20_q = v_l100;
+                if (v_l20_q != 0) {
+                    v_l96 = v_l20_q;
+                    _InterlockedIncrement((long volatile*)((v_l96) + 4));
+                }
+                ((void (__cdecl*)(unsigned int, unsigned int, unsigned int, unsigned int, float, unsigned int))&BuildCreatureMaterialInfo)((unsigned int)v_l20_q, (unsigned int)id, (unsigned int)a, (unsigned int)b, (float)v_l8, 1);
+                v_l40_h = (int)operator new[](28, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+                if (v_l40_h != 0) {
+                    v_l160_37 = (int)InitShaderData21e((ShaderDataInit *)v_l40_h);
+                } else {
+                    v_l160_37 = 0;
+                }
+                v_l28_g = v_l160_37;
+                v_l104_d = (float)(*(float*)((char*)v_l24 + 12) - *(float*)((char*)v_l24 + 4));
+                v_l120 = v_l28_g + 12;
+                v_l116_47 = (float)(*(float*)((char*)v_l24 + 8) - *(float*)(char*)v_l24);
+                v_l112_10 = *(float*)(char*)v_l24;
+                v_l108 = *(float*)((char*)v_l24 + 4);
+                *(float*)(char*)v_l120 = (float)v_l116_47;
+                *(float*)((char*)v_l120 + 4) = (float)v_l104_d;
+                *(float*)((char*)v_l120 + 8) = (float)v_l112_10;
+                *(float*)((char*)v_l120 + 12) = (float)v_l108;
+                ((Vec8Thing*)v_l20_q)->FUN_0077d970((unsigned int)v_l28_g);
+                v_l144_42 = (int)(*(int*)((char*)ed + 228) + (v_l16_i << 2));
+                v_l140_62 = v_l20_q;
+                if (v_l140_62 != *(int*)(char*)v_l144_42) {
+                    v_l124_49 = *(int*)(char*)v_l144_42;
+                    if (v_l140_62 != 0) {
+                        _InterlockedIncrement((long volatile*)((v_l140_62) + 4));
+                    }
+                    *(int*)(char*)v_l144_42 = v_l140_62;
+                    if (v_l124_49 != 0) {
+                        ((Resource_s0040_4660::ThreadedObject_s0040_4660*)v_l124_49)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
+                    }
+                }
+                if (v_l20_q != 0) {
+                    ((Resource_s0040_4660::ThreadedObject_s0040_4660*)v_l20_q)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
+                }
+            }
         }
     }
 }
+#pragma optimize("", on)
 
 // The vertex buffers PrepareBuildCreature fills in (the head of the upload model mesh that the creature build object
 // holds): each vector has an out-of-line reserve and PushByte in retail.
@@ -6993,7 +7159,6 @@ extern "C" unsigned char g_015d3e94_s00460d40[4] = {0};   // 0x015d3e94
 
 // ---- Definitions elsewhere in src/game that this file knows by other names ----
 struct SharedPtr { SharedPtr& Assign(SP::cJob* job); };
-namespace Resource_s0040_4660 { struct ThreadedObject_s0040_4660 { virtual int Release(); }; }
 typedef Resource_s0040_4660::ThreadedObject_s0040_4660 ThreadedRefCounted;
 struct TransformVec_s0041e090 { void clearDtors(); void resize(unsigned int n); };
 typedef TransformVec_s0041e090 TransformStorage;

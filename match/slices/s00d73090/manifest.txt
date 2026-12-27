@@ -2,3 +2,4 @@
 # Common compilation flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d73090/s00d73090.cpp  ?FindOrAdd@cAgentInfoMap@SP@@QAEPAUcAgentInfo@2@PAI@Z  00d73bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d73090/s00d73090.cpp  ?erase@CellVector@@QAEPAUCell@@PAU2@0@Z  00d73090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00d73090/s00d73090.cpp  ?PlaceSurfaceSamples@@YAXHPAUcSurfaceSampler@@PAUVector3@@MM@Z  00d73350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

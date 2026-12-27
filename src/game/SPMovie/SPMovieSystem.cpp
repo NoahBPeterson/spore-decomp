@@ -629,17 +629,6 @@ void StreamA::FUN_00fc7ec0(AudioSamples* samples)
   }
 }
 
-// @ 0x00fc7f30
-__declspec(noinline)
-StreamC::StreamC()
-{
-  mpVtable = (Vtbl*)g_1491730;
-  mField04 = 0;
-  mField08 = 0;
-  mField0c = 0;
-  mField18 = 0;
-  mField1c = 0;
-}
 
 #include "SP/cViewer.h"
 #include "rw/graphics/EmbeddedState.h"
@@ -1425,84 +1414,191 @@ void cMovieCheat::Execute(int argc)
             operator delete[](str.b);
     }
 }
+namespace SP { class cIMaterialManager; }
+namespace SP { SP::cIMaterialManager * MaterialManager(); }
+namespace SP { class cICheatManager; }
+namespace SP { SP::cICheatManager * CheatManager(); }
+extern "C" void* GetDefaultAllocatorX();
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+void * rw_atom_singleton_get();
+void * filesys_create(void *);
 
+struct S1_00fd90c0;
+struct il2c_vc0_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc2_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual void s17(int);
+};
+struct il2c_vc3_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int);
+};
+struct il2c_vc4_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_gm5_s00fd90c0 { void m(unsigned int); };
+typedef void (il2c_gm5_s00fd90c0::*il2c_gp5_s00fd90c0)(unsigned int);
+struct il2c_vc6_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int);
+};
+struct il2c_vc7_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc8_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(int, int, int);
+};
+struct il2c_vc9_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc10_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc11_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc12_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc13_s00fd90c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebc58[];
+extern "C" unsigned char g_01493980[];
+extern "C" unsigned char g_01493990[];
+extern "C" unsigned char g_014939dc[];
+extern "C" int g_016e61a8;
+extern "C" int g_016f4b10;
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00fc7dd0_s00fd90c0 { int FUN_00fc7dd0(unsigned int); };
+struct C_00fc8080_s00fd90c0 { int FUN_00fc8080(); };
+struct C_00fcd940_s00fd90c0 { int FUN_00fcd940(unsigned int); };
+struct C_00fcde80_s00fd90c0 { S1_00fd90c0* FUN_00fcde80(); };
+struct C_00fd8c40_s00fd90c0 { int FUN_00fd8c40(unsigned int); };
+struct C_00fd95e0_s00fd90c0 { int FUN_00fd95e0(); };
+struct C_00fd9680_s00fd90c0 { int FUN_00fd9680(); };
+struct S1_00fd90c0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void v13(float);
+};
+struct S2_00fd90c0 {
+    char pad_0[192];
+    float f_c0;
+};
+struct B1_00fd90c0 {
+    int m[4];
+};
 // @ 0x00fd90c0
 bool MovieSys::Init()
 {
-    void* mm = SP::MaterialManager();
-    ((void(__thiscall*)(void*, u32, void*, void*))VTP(mm)[0x2c / 4])(
-        mm, 4, &DAT_01493980, raw + 0x24);
-
-    void* p;
-    p = operator new[](0x20, kGraphicsAllocTag, 0, 0, 0, 0);
-    p = p ? ((Vp6Ext*)E(p))->Ctor940(4) : 0;
-    *(void**)(raw + 0x0c) = p;
-
-    p = operator new[](0x3c, kGraphicsAllocTag, 0, 0, 0, 0);
-    p = p ? ((Vid*)E(p))->f9680() : 0;
-    *(void**)(raw + 0x10) = p;
-
-    p = operator new[](0x1c, kGraphicsAllocTag, 0, 0, 0, 0);
-    p = p ? (void*)new (p) StreamA(EA::Trace::GetDefaultAllocatorX()) : 0;
-    *(void**)(raw + 0x18) = p;
-
-    p = operator new[](0x24, kGraphicsAllocTag, 0, 0, 0, 0);
-    p = p ? (void*)new (p) StreamB() : 0;
-    *(void**)(raw + 0x1c) = p;
-
-    p = operator new[](0x0c, kGraphicsAllocTag, 0, 0, 0, 0);
-    p = p ? E(p)->init() : 0;
-    *(void**)(raw + 0x14) = p;
-
-    if (DAT_016f4b10 == 0) {
-        void* x = rw_atom_singleton_get();
-        void* tmp;
-        ((RequestDesc*)&tmp)->init(0, (unsigned int)x);
-        filesys_create(&tmp);
+    int r1;
+    int r2;
+    int r3;
+    int r4;
+    int r5;
+    S1_00fd90c0* obj1;
+    int buf1[2];
+    int n1;
+    int r6;
+    int t1003 = (int)this;
+    ((il2c_vc0_s00fd90c0*)(int)SP::MaterialManager())->s11(4, (int)g_01493980, t1003 + 36);
+    C_00fcd940_s00fd90c0* obj2 = (C_00fcd940_s00fd90c0*)(int)operator new[](32, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (obj2 != 0) {
+        r1 = (int)((Vp6Ext*)obj2)->Ctor940(4);
+    } else {
+        r1 = 0;
     }
-
-    p = operator new[](0x3c, kGraphicsAllocTag, 0, 0, 0, 0);
-    p = p ? (void*)new (p) rw::movie::VideoEncoder_Jpeg() : 0;
-    *(void**)(raw + 0x64) = p;
-    ((void(__thiscall*)(void*, float))VTP(p)[0x34 / 4])(p, DAT_014007f4);
-    ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x64))[0x44 / 4])(*(void**)(raw + 0x64), 0x2328);
-    ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x64))[0x24 / 4])(*(void**)(raw + 0x64), 0x140);
-    ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x64))[0x2c / 4])(*(void**)(raw + 0x64), 0xf0);
-
-    if (rw::audio::core::gSystem != 0) {
-        u32 v = (u32)(int)*(float*)((char*)rw::audio::core::gSystem + 0xc0);
-        *(u32*)(raw + 0x328) = v;
-        if (v > 0x5622) *(u32*)(raw + 0x328) = v >> 1;
+    *(volatile int*)((char*)t1003 + 0xc) = r1;
+    C_00fd9680_s00fd90c0* obj3 = (C_00fd9680_s00fd90c0*)(int)operator new[](60, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (obj3 != 0) {
+        r2 = (int)((Vid*)obj3)->f9680();
+    } else {
+        r2 = 0;
     }
-
-    p = operator new[](0x20, kGraphicsAllocTag, 0, 0, 0, 0);
-    if (p) {
-        new (p) StreamC();
-        *(void**)p = &DAT_01493990;
+    *(volatile int*)((char*)t1003 + 0x10) = r2;
+    C_00fc7dd0_s00fd90c0* obj4 = (C_00fc7dd0_s00fd90c0*)(int)operator new[](28, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (obj4 != 0) {
+        r3 = (int)&((StreamA*)obj4)->StreamA::StreamA((void *)((int)GetDefaultAllocatorX()));
+    } else {
+        r3 = 0;
     }
-    *(void**)(raw + 0x68) = p;
-    void** vt = (void**)(*(void**)p) ;
-    ((void(__thiscall*)(void*, void*))vt[1])(p, EA::Trace::GetDefaultAllocatorX());
-    ((void(__thiscall*)(void*, u32))VTP(*(void**)(raw + 0x68))[0x24 / 4])(*(void**)(raw + 0x68), *(u32*)(raw + 0x328));
-    ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x68))[0x2c / 4])(*(void**)(raw + 0x68), 2);
-
-    p = operator new[](0x110, kAppZoneName, 0, 0, 0, 0);
-    p = p ? (void*)new (p) cMovieCheat(this) : 0;
-    void* cheat = SP::CheatManager();
-    ((void(__thiscall*)(void*, const char*, void*, int))VTP(cheat)[0x18 / 4])(
-        cheat, "movie", p, 0);
-
-    void* param = raw + 8;
-    void* ms;
-    ms = MsgServer();
-    ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee1008);
-    ms = MsgServer();
-    ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee100e);
-    ms = MsgServer();
-    ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee100f);
-    ms = MsgServer();
-    ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9a);
-    ms = MsgServer();
-    ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9c);
+    *(volatile int*)((char*)t1003 + 0x18) = r3;
+    C_00fc8080_s00fd90c0* obj5 = (C_00fc8080_s00fd90c0*)(int)operator new[](36, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (obj5 != 0) {
+        r4 = (int)&((StreamB*)obj5)->StreamB::StreamB();
+    } else {
+        r4 = 0;
+    }
+    *(volatile int*)((char*)t1003 + 0x1c) = r4;
+    C_00fd95e0_s00fd90c0* obj6 = (C_00fd95e0_s00fd90c0*)(int)operator new[](12, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (obj6 != 0) {
+        r5 = (int)((Ext*)obj6)->init();
+    } else {
+        r5 = 0;
+    }
+    *(volatile int*)((char*)t1003 + 0x14) = r5;
+    if (g_016f4b10 == 0) {
+        B1_00fd90c0 n2;
+        ((RequestDesc*)&n2)->init(0, (int)rw_atom_singleton_get());
+        filesys_create((void *)(&n2.m));
+    }
+    C_00fcde80_s00fd90c0* obj7 = (C_00fcde80_s00fd90c0*)(int)operator new[](60, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (obj7 != 0) {
+        obj1 = (S1_00fd90c0*)&((rw::movie::VideoEncoder_Jpeg*)obj7)->rw::movie::VideoEncoder_Jpeg::VideoEncoder_Jpeg();
+    } else {
+        obj1 = 0;
+    }
+    *(volatile int*)((char*)t1003 + 0x64) = (int)obj1;
+    obj1->v13(15.0f);
+    ((il2c_vc2_s00fd90c0*)*(int*)((char*)t1003 + 0x64))->s17(9000);
+    ((il2c_vc3_s00fd90c0*)*(int*)((char*)t1003 + 0x64))->s9(320);
+    ((il2c_vc4_s00fd90c0*)*(int*)((char*)t1003 + 0x64))->s11(240);
+    S2_00fd90c0* obj8 = (S2_00fd90c0*)g_016e61a8;
+    if (obj8 != 0) {
+        int n3 = (unsigned int)obj8->f_c0;
+        *(volatile int*)((char*)t1003 + 0x328) = n3;
+        if ((unsigned int)n3 > 22050) {
+            *(volatile int*)((char*)t1003 + 0x328) = (int)((unsigned int)n3 >> 1);
+        }
+    }
+    int r7 = (int)operator new[](32, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+    if (r7 != 0) {
+        ((StreamC*)r7)->StreamC::StreamC();
+        *(volatile int*)r7 = (int)g_01493990;
+        n1 = r7;
+    } else {
+        n1 = 0;
+    }
+    *(volatile int*)((char*)t1003 + 0x68) = n1;
+    int t1110 = *(int*)n1 + 4;
+    (((il2c_gm5_s00fd90c0*)(((int)(*(int*)((char*)t1003 + 104)))))->*(*(il2c_gp5_s00fd90c0*)&(*(int*)t1110)))((unsigned int)((int)GetDefaultAllocatorX()));
+    ((il2c_vc6_s00fd90c0*)*(int*)((char*)t1003 + 0x68))->s9(*(int*)((char*)t1003 + 0x328));
+    ((il2c_vc7_s00fd90c0*)*(int*)((char*)t1003 + 0x68))->s11(2);
+    C_00fd8c40_s00fd90c0* obj9 = (C_00fd8c40_s00fd90c0*)(int)operator new[](272, (char const *)g_013ebc58, 0, 0, (char const *)0, 0);
+    if (obj9 != 0) {
+        r6 = (int)&((cMovieCheat*)obj9)->cMovieCheat::cMovieCheat((void *)t1003);
+    } else {
+        r6 = 0;
+    }
+    ((il2c_vc8_s00fd90c0*)(int)SP::CheatManager())->s6((int)g_014939dc, r6, 0);
+    int n4 = t1003 + 8;
+    ((il2c_vc9_s00fd90c0*)FUN_0067dcc0())->s9(n4, 32378888);
+    ((il2c_vc10_s00fd90c0*)FUN_0067dcc0())->s9(n4, 32378894);
+    ((il2c_vc11_s00fd90c0*)FUN_0067dcc0())->s9(n4, 32378895);
+    ((il2c_vc12_s00fd90c0*)FUN_0067dcc0())->s9(n4, 72277402);
+    ((il2c_vc13_s00fd90c0*)FUN_0067dcc0())->s9(n4, 72277404);
     return true;
 }
+

@@ -39,6 +39,7 @@ using SP::cCameraManager;
 #include "EA/Hash/HashString.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/PropertyHelpers.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/EditorAccessors.h"
 namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
 extern "C" const char kAllocNameUI[];
@@ -1263,7 +1264,6 @@ struct PtrVec_s00e4_8bb0 {  // 0xe25bd0
     void** cap;
     void Erase(void*, void*);
 };
-struct SpVecF { float* begin; float* end; float* cap; void resize(int); };      // 0x4afc80
 void* __cdecl VecInsert(void* dst, const void* src, u32_s00e4_8bb0 n);      // 0x11e0744
 void* __cdecl memmove_(void* d, const void* s, u32_s00e4_8bb0 n);
 void* __fastcall LayoutCtor(void* p);                             // 0x810000
@@ -1275,9 +1275,20 @@ struct CString_s00e4_8bb0 {
     void ctor();                                                 // 0x6b5060
     SP::cString* Str() { return (SP::cString*)this; }
 };
+struct SpVecF { float* begin; float* end; float* cap; void resize(int); };      // 0x4afc80
+struct SpVecFloat : SpVecF {                                     // the same vector as a local object
+    uint32_t mAllocator[2];
+    SpVecFloat() { begin = 0; end = 0; cap = 0; }
+    ~SpVecFloat() { if (begin && ((int*)begin)[-1]) operator delete[](begin); }
+};
+struct Pair2f {                                                   // a point passed by value
+    float x, y;
+    Pair2f(float ax, float ay) : x(ax), y(ay) {}
+    Pair2f(const Pair2f& o) : x(o.x), y(o.y) {}
+};
 struct Timeline_s00e4_8bb0 {
     void FUN_00e46600(void* key, int a, int b, int c);           // 0xe46600
-    void FUN_00e46d80(float a, float b, int c, float d, float e, int f); // 0xe46d80
+    void FUN_00e46d80(Pair2f pos, int c, Pair2f offset, int f);   // 0xe46d80
 };
 struct RefHolder {
     unsigned int GetC();                                              // 0x8332a0 (thiscall getter)
@@ -1388,11 +1399,12 @@ struct Vec4 {
     float x, y, z, w;
     Vec4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
     Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    // a turn about y by the angle, forward or back
+    enum eDirection { kReverse };
+    explicit Vec4(const float& angle) { x = 0.0f; z = 0.0f; float a = angle; y = 1.0f; w = a; }
+    Vec4(const float& angle, eDirection) { x = 0.0f; z = 0.0f; float a = angle; y = 1.0f; w = -a; }
 };
-struct IWindow_s00e4_9a40 {
-virtual void w0();
-virtual void w1();
-virtual void w2();
+struct IWindow_s00e4_9a40 : EA::COM::IRefCount {        // slots 0..2: AddRef, Release, destructor
 virtual void w3();
 virtual void w4();
 virtual void w5();
@@ -1452,7 +1464,10 @@ virtual void w23();
     virtual int GetKind();                              // +0x60
 };
 struct cMission {
-    IWindow_s00e4_9a40* GetPanelWindow();                          // 0x00ff35d0
+    IWindow_s00e4_9a40* GetPanelWindow()                           // 0x00ff35d0 (one getter, folded with the palette item's)
+    {
+        return (IWindow_s00e4_9a40*)((SP::cSPPaletteItem*)this)->GetItemType();
+    }
 };
 static __forceinline cModel* SourceModel(void* mission) {
     return (cModel*)((SP::cSPMission*)mission)->GetSourcePlanet();
@@ -1506,7 +1521,13 @@ virtual void w9();
     virtual void SetActive(int on);                     // +0x28
 };
 extern cSink* g_169e230;                                // 0x0169e230
-struct cImage { uint32_t pad0; uint8_t flags; };        // flags at +4, bit 0 = loaded
+extern "C" const char g_1654c00[];                      // game-mode ids (retail relocates them)
+extern "C" const char g_1654c01[];
+struct cAtomicRefObject {                               // here: the mission image
+    uint32_t pad0;
+    uint8_t  flags;                                     // +0x04, bit 0 = loaded
+    bool IsLoaded() const { return (flags & 1) != 0; }
+};
 struct cResourceManager {
 virtual void w0();
 virtual void w1();
@@ -1515,34 +1536,34 @@ virtual void w3();
 virtual void w4();
 virtual void w5();
 virtual void w6();
-    virtual cImage* GetImage(Key12 key, int flags);     // +0x1c
+    virtual cAtomicRefObject* GetImage(Key12 key, int flags);   // +0x1c
 };
-struct cImageRef {
-    cImage* p;
-    void Set(cImage* img);                              // 0x00576650
+struct cAtomicRefPtr {
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr& operator=(cAtomicRefObject* object);                      // 0x00576650
+    cAtomicRefObject* operator->() const { return mpObject; }
 };
-struct AnimBuf {
-    uint32_t d[0x80 / 4];
-    void Destroy();                                     // 0x0059a1e0: ~cSPUIWindowAnimation
-};
-struct cAnimator {
-    void RemoveAnimation(IWindow_s00e4_9a40* win, int channel);    // 0x007f6210
-    void AddAnimation(AnimBuf* anim, IWindow_s00e4_9a40* win, int flags);   // 0x007f8d10
-    void Update();                                      // 0x007f63b0
-};
-AnimBuf* __cdecl SPUICreateWindowAnimationRotation(AnimBuf* out, IWindow_s00e4_9a40* win, Vec4 rot,
-                                                   float duration, float from, int type);   // 0x007f8140
+class IWindowMethods;
+struct WindowRotationAnimData;
+template <class T> struct AnimationInstance;
+AnimationInstance<WindowRotationAnimData>* SPUICreateWindowAnimationRotation(AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* win,
+    float vx, float vy, float vz, float vw, float duration, float from, int type);   // 0x007f8140
+typedef cSPUIAnimator::cAnimation (*CreateRotation_s00e4_9a40)(IWindow_s00e4_9a40* win, Vec4 rotation,
+                                                            float startTime, float duration, int type);   // 0x007f8140
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface* win, const F4* quat);   // 0x00808230
-static __forceinline void Rotate(void* win, const F4* quat) { SetWindowRotation((UIWindowInterface*)win, quat); }
+static __forceinline void SetRotation(IWindow_s00e4_9a40* win, const Vec4& rotation)
+{
+    SetWindowRotation((UIWindowInterface*)win, (const F4*)&rotation);
+}
 struct cSubPanel { void FUN_00e49db0(); };              // 0x00e49db0
 struct cMissionPanel {
     char       pad0[0xc];
     char       mbFlag;            // +0x0c
     char       pad1[0x18 - 0xd];
     cMission*  mpMission;         // +0x18
-    cImageRef  mImage;            // +0x1c
-    IWindow_s00e4_9a40*   mpWindow;          // +0x20
+    cAtomicRefPtr mImage;         // +0x1c
+    EA::AutoRefCount<IWindow_s00e4_9a40> mpWindow;   // +0x20
     char       pad2[0x38 - 0x24];
     cSubPanel  mSub;              // +0x38
     char       pad3[0x40 - 0x39];
@@ -1552,7 +1573,7 @@ struct cMissionPanel {
     char       pad5[0x88 - 0x54];
     int        mState;            // +0x88
     float      mTimer;            // +0x8c
-    cAnimator* mpAnimator;        // +0x90
+    cSPUIAnimator* mpAnimator;    // +0x90
     float      mDuration;         // +0x94
     float      mDuration2;        // +0x98
     float      mDuration3;        // +0x9c
@@ -3143,48 +3164,140 @@ void Timeline::FUN_00e47460()
     cs.Str()->~cString();
 }
 
+struct il2c_vc0_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual int s31(int, int);
+};
+struct il2c_vc1_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc2_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(float, float);
+};
+struct C_006b5060_s00e47520 { void FUN_006b5060(); };
+struct C_006b5240_s00e47520 { int FUN_006b5240(); };
+extern "C" void __cdecl FUN_00808b20(...);
+struct C_00828740_s00e47520 { void FUN_00828740(); };
+struct C_00828c30_s00e47520 { void FUN_00828c30(unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d410(...);
+struct C_00e3cf60_s00e47520 { void FUN_00e3cf60(unsigned int); };
 // @ 0x00e47520
 void PL::FUN_00e47520(int flag, PL* t)
 {
-    if (m78 == 0)
-        return;
-    ((CPL*)this)->SetFlag(*(bool*)&flag);
-    if (m7c != 0)
-        m7c->Slot7C(1, flag);
-    if ((char)flag == 0)
-        return;
-    if (t == 0)
-        return;
-
-    cString s;
-    char b = ((cSPUITimeline_s00e4_5760*)t)->FUN_00e46140(&s);
-    if ((t->mD4 > 1 && ((cSPUITimeline_s00e4_5760*)t)->FUN_00e46180(&s)) || b) {
-        ((PL*)::SP::Adjectives())->Fn3cf60(t);
-
-        WString_s00e4_7520 vec = { 0, 0, 0 };
-        ((cWString*)&vec)->RangeInitialize(s.c_str());
-
-        Variant var(vec);
-        Fn828c30((void*)0x60c6eb8, &var, 1, 0);
-        if (var.mFlags & 4)
-            ((EA::Variant*)&var)->Destruct(false);
-        if (((((int)vec.mCapacity - (int)vec.mBegin) & ~1) > 2) && vec.mBegin != 0)
-            operator delete[]((void*)vec.mBegin);
-
-        func20h();
-        if (m80 != 0) {
-            float* r1 = m80->Rect();
-            float a = r1[3] - r1[1];
-            AutoSizeWindowForText_00806e40(m80, 0, 1);
-            float* r2 = m80->Rect();
-            float b2 = (r2[3] - r2[1]) - a;
-            float* r3 = m78->Rect();
-            m78->Resize(r3[2] - r3[0], (r3[3] - r3[1]) + b2);
+    int v_l40[5];
+    int t1025;
+    int t1026;
+    int t1027;
+    int v_l56[4];
+    int v_l20[5];
+    int t1002 = (int)this;
+    if (*(int*)((char*)t1002 + 120) != 0) {
+        int t1004 = (int)flag;
+        (((CPL*)this)->*reinterpret_cast<void (CPL::*)(int)>(&CPL::SetFlag))(t1004);
+        int t1008 = *(int*)((char*)t1002 + 124);
+        if (t1008 != 0) {
+            ((il2c_vc0_s00e47520*)t1008)->s31(1, t1004);
         }
-    } else {
-        ((CPL*)this)->SetFlag(false);
+        if ((unsigned char)t1004 != (unsigned char)0) {
+            if ((int)t != 0) {
+                t1004 = (int)&v_l40;
+                ((SP::cString*)((C_006b5060_s00e47520*)t1004))->SP::cString::cString();
+                t1008 = (int)&v_l40;
+                t1004 = (int)t;
+                int t1021 = (int)((cSPUITimeline_s00e4_5760*)t1004)->FUN_00e46140((void *)t1008);
+                unsigned char t1024 = (unsigned char)((unsigned char)t1021);
+                if (!(*(int*)((char*)t + 212) <= 1 || (t1025 = (int)((int)&v_l40), t1026 = (int)t, t1027 = (int)((cSPUITimeline_s00e4_5760*)t1026)->FUN_00e46180((void *)t1025), (unsigned char)t1027 == (unsigned char)0)) || t1024 != (unsigned char)0) {
+                    ((C_00e3cf60_s00e47520*)((int)FUN_00b3d410()))->FUN_00e3cf60((unsigned int)t);
+                    t1008 = (int)&v_l40;
+                    t1004 = (int)((SP::cString*)t1008)->c_str();
+                    t1021 = (int)&v_l56;
+                    (v_l56[0]) = 0;
+                    (v_l56[1]) = 0;
+                    (v_l56[2]) = 0;
+                    ((cWString*)t1021)->RangeInitialize((const wchar_t*)t1004);
+                    t1008 = (int)&v_l56;
+                    t1004 = (int)&v_l20;
+                    ((PropVal_5a74d0*)t1004)->PropVal_5a74d0::PropVal_5a74d0(*(cWString const*)t1008);
+                    t1021 = (int)&v_l20;
+                    t1008 = t1002;
+                    ((C_00828c30_s00e47520*)t1008)->FUN_00828c30(101478072, t1021, 1, 0);
+                    if ((unsigned char)((*(unsigned char*)&v_l20[4]) & 4) != 0) {
+                        t1004 = (int)&v_l20;
+                        ((EA::Variant*)t1004)->Destruct(false);
+                    }
+                    t1021 = (v_l56[2]);
+                    t1008 = (v_l56[0]);
+                    t1004 = t1021 - t1008;
+                    t1021 = t1004 & (-2);
+                    if (t1021 > 2) {
+                        if (t1008 != 0) {
+                            operator delete[]((void *)t1008);
+                        }
+                    }
+                    t1008 = t1002;
+                    ((C_00828740_s00e47520*)t1008)->FUN_00828740();
+                    t1004 = *(int*)((char*)t1002 + 128);
+                    if (t1004 != 0) {
+                        t1021 = (int)((il2c_vc1_s00e47520*)t1004)->s14();
+                        t1008 = *(int*)((char*)t1002 + 128);
+                        float t1077 = *(float*)((char*)t1021 + 12);
+                        float t1078 = t1077 - *(float*)((char*)t1021 + 4);
+                        *(float*)&(flag) = (float)t1078;
+                        AutoSizeWindowForText_00806e40((void*)t1008, 0, 1);
+                        t1004 = *(int*)((char*)t1002 + 128);
+                        t1021 = (int)((il2c_vc2_s00e47520*)t1004)->s14();
+                        t1008 = *(int*)((char*)t1002 + 120);
+                        t1077 = *(float*)((char*)t1021 + 12);
+                        t1078 = t1077 - *(float*)((char*)t1021 + 4);
+                        t1077 = t1078 - (*(float*)&flag);
+                        *(float*)&(flag) = (float)t1077;
+                        t1004 = (int)((il2c_vc3_s00e47520*)t1008)->s14();
+                        t1078 = *(float*)((char*)t1004 + 12);
+                        t1077 = t1078 - *(float*)((char*)t1004 + 4);
+                        t1078 = t1077 + (*(float*)&flag);
+                        t1021 = *(int*)((char*)t1002 + 120);
+                        t1077 = *(float*)((char*)t1004 + 8);
+                        ((il2c_vc4_s00e47520*)t1021)->s29((float)(t1077 - *(float*)t1004), (float)t1078);
+                    }
+                } else {
+                    t1008 = t1002;
+                    ((CPL*)t1008)->SetFlag(false);
+                }
+                t1004 = *(int*)((char*)t1002 + 120);
+                t1002 = *(int*)((char*)t + 32);
+                FUN_00808b20(t1002, t1004, 1);
+                t1021 = (int)&v_l40;
+                ((SP::cString*)((C_006b5240_s00e47520*)t1021))->SP::cString::~cString();
+            }
+        }
     }
-    SPUIHelpers::AnchorTooltipToWindow(t->m20, m78, 1);
 }
 
 // @ 0x00e47700
@@ -3763,98 +3876,67 @@ void C::ShutdownRecursive()
     }
 }
 
+static __forceinline float WindowHeight(void* win) { const float* r = CALLR0(win, 14); return r[3] - r[1]; }
+
 // @ 0x00e48fa0
 void C::LayoutChildren(void* v2, int a, int b, float f)
 {
-    int count = (int)(mpChildEnd - mpChildBegin);
+    const int count = (int)(mpChildEnd - mpChildBegin);
     if (count <= 0)
         return;
     if (!SP::Adjectives())
         return;
 
-    float limit = *(float*)((char*)this + 0x70) + f;
+    int used2 = 0;
+    int used1 = 0;
     float pos = f;
-    float avail = 0.0f;
-    if (mpParentWin) {
-        float* r = CALLR0(mpParentWin, 14);
-        avail = r[3] - r[1];
-    }
+    float limit = *(float*)((char*)this + 0x70) + f;
+    float avail = mpParentWin ? WindowHeight(mpParentWin) : 0.0f;
 
-    int used1 = 0, used2 = 0;
-
-    SpVecF vec;
-    vec.begin = 0;
-    vec.end = 0;
-    vec.cap = 0;
+    SpVecFloat vec;
     vec.resize(count);
 
-    if (count > 0) {
-        int i = 0;
-        do {
-            C* ch = mpChildBegin[i];
-            float off = 0.0f;
-            if (*(u32_s00e4_8bb0*)((char*)ch + 0x68) != 0x6701aff5 && *(void**)((char*)ch + 0xa8)) {
-                Key3_s00e4_8bb0 kk;
-                kk.a = kk.b = kk.c = 0;
-                FUN_00e39420(*(void**)((char*)ch + 0xa8), 0x10, (rw::math::fpu::Vector3Template<float, 0>*)&kk);
+    for (int i = 0; i < count; ++i) {
+        C* ch = mpChildBegin[i];
+        float off = 0.0f;
+        void* owner = *(void**)((char*)ch + 0xa8);
+        if (*(u32_s00e4_8bb0*)((char*)ch + 0x68) != 0x6701aff5 && owner) {
+            Key3_s00e4_8bb0 kk = { 0, 0, 0 };
+            FUN_00e39420(owner, 0x10, (rw::math::fpu::Vector3Template<float, 0>*)&kk);
 
-                void* props = 0;
-                void* pm = SP::PropertyManager();
-                if (props) { props = 0; CALL0(props, 1); }
-                CALLG3(pm, 11, kk.a, kk.c, &props);
+            EA::AutoRefCount<SP::cPropertyList> props;
+            SP::PropertyManager()->GetPropertyList(kk.a, kk.c, props.AsPPTypeParam());
 
-                int kind = 0;
-                if (props) {
-                    void* pr = 0;
-                    if (CALLG2(props, 9, 0x1ef3be2, &pr) &&
-                        *(short*)((char*)pr + 0x12) == 9) {
-                        kind = *((EA::Variant*)pr)->GetInt();
-                    }
-                }
+            int kind = 0;
+            const EA::Variant* pr;
+            if (props && props->GetProperty(0x1ef3be2, &pr) && *(short*)((char*)pr + 0x12) == 9)
+                kind = *pr->GetInt();
 
-                V2 sz;
-                sz.x = sz.y = 0.0f;
-                ((EntryPanel_s00e3_f970*)SP::Adjectives())->GetAnimVec2((Vec2_s00e3_f970*)&sz, (IObj_s00e3_f970*)ch);
-                float s = sz.y;
-
-                if (kind == 1) {
-                    float t = (float)used1 + 0.5f;
-                    used1++;
-                    limit = (float)used1 * s + *(float*)((char*)this + 0x70) + f;
-                    off = t * s + *(float*)((char*)this + 0x70) * 0.5f;
-                } else {
-                    off = (*(float*)((char*)this + 0x70) * -0.5f - s * 0.5f) - (float)used2 * s;
-                    used2++;
-                    pos = f - (float)used2 * s;
-                }
-
-                if (props) CALL0(props, 1);
+            V2 sz;
+            const float s = ((V2*)((EntryPanel_s00e3_f970*)SP::Adjectives())->GetAnimVec2((Vec2_s00e3_f970*)&sz, (IObj_s00e3_f970*)ch))->y;
+            if (kind == 1) {
+                off = ((float)used1 + 0.5f) * s + *(float*)((char*)this + 0x70) * 0.5f;
+                used1++;
+                limit = (float)used1 * s + *(float*)((char*)this + 0x70) + f;
+            } else {
+                off = *(float*)((char*)this + 0x70) * -0.5f - s * 0.5f - (float)used2 * s;
+                used2++;
+                pos = f - (float)used2 * s;
             }
-            vec.begin[i] = off;
-            i++;
-        } while (i < count);
+        }
+        vec.begin[i] = off;
     }
 
     float delta = 0.0f;
-    if (!(0.0f <= pos)) {
+    if (pos < 0.0f)
         delta = -pos;
-    } else if (limit > avail) {
+    else if (limit > avail)
         delta = avail - limit;
-    }
 
-    if (count > 0) {
-        int i = 0;
-        do {
-            C* ch = mpChildBegin[i];
-            float o = vec.begin[i] + delta;
-            ((Timeline_s00e4_8bb0*)ch)->FUN_00e46d80(((V2*)v2)->x, ((V2*)v2)->y,
-                                          b, 0.0f, o, 1);
-            i++;
-        } while (i < count);
+    for (int i = 0; i < count; ++i) {
+        Timeline_s00e4_8bb0* const ch = (Timeline_s00e4_8bb0*)mpChildBegin[i];
+        ch->FUN_00e46d80(*(const Pair2f*)v2, b, Pair2f(0.0f, vec.begin[i] + delta), 1);
     }
-
-    if (vec.begin && ((int*)vec.begin)[-1])
-        operator delete[](vec.begin);
 }
 
 // @ 0x00e492d0
@@ -4431,9 +4513,7 @@ void cUnlockPanel::FUN_00e49e80()
 // @ 0x00e49f80
 void cMissionPanel::Update(float dt)
 {
-    AnimBuf animA, animB, animC, animD, animE;
     Key12 key;
-    F4 qB, qC;
     IWindow_s00e4_9a40* panelWin = 0;
     mpWindow->SetAnchor(4.0f, 10.0f);
     if (mpMission != 0) {
@@ -4443,7 +4523,7 @@ void cMissionPanel::Update(float dt)
             mpWindow->SetAnchor(off[0], off[1]);
         }
     }
-    mTimer = dt + mTimer;
+    mTimer += dt;
 
     switch (mState)
     {
@@ -4463,40 +4543,37 @@ void cMissionPanel::Update(float dt)
             }
             key = *mpTarget;
             key.b = 0x2f7d0004;
-            key.c = (SP::GetCurrentGameMode() != 0x1654c00) ? 0x02231c8b : 0xb1b0f42e;
-            mImage.Set(((cResourceManager *)SP::TextureManager())->GetImage(key, 0));
-            if (mImage.p != 0) mState = 1;
+            key.c = ((const char*)SP::GetCurrentGameMode() != g_1654c00) ? 0x02231c8b : 0xb1b0f42e;
+            mImage = ((cResourceManager *)SP::TextureManager())->GetImage(key, 0);
+            if (mImage.mpObject != 0) mState = 1;
             else               ((cKeyQueue*)&mSub)->FUN_00e49db0();
         }
         break;
 
     case 1:
         if (panelWin) panelWin->SetFlag(1, true);
-        if (!(mImage.p->flags & 1)) break;
+        if (!mImage->IsLoaded()) break;
         if (mbFlag != 0) {
             FUN_00e493c0(*mpTarget);
             ((cKeyQueue*)&mSub)->FUN_00e49db0();
             mpAnimator->RemoveAnimation(mpWindow, -1);
-            qB.x = 0.0f; qB.y = 1.0f; qB.z = 0.0f; qB.w = gWindowRotationAngle + gWindowRotationOffset;
-            Rotate(mpWindow, &qB);
+            SetRotation(mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle + gWindowRotationOffset));
             mpWindow->SetFlag(1, true);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animB, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
+                ((CreateRotation_s00e4_9a40)::SPUICreateWindowAnimationRotation)(mpWindow, Vec4(gWindowRotationAngle),
                                                   SPUIHelpers::GetElapsedSeconds(), mDuration, 2),
                 mpWindow, 0);
-            animB.Destroy();
             mTimer = 0.0f;
             mState = 3;
-        } else {
-            mpAnimator->RemoveAnimation(panelWin, -1);
-            mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animA, panelWin, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
-                                                  SPUIHelpers::GetElapsedSeconds(), mDuration, 1),
-                panelWin, 0);
-            animA.Destroy();
-            mTimer = 0.0f;
-            mState = 2;
+            break;
         }
+        mpAnimator->RemoveAnimation(panelWin, -1);
+        mpAnimator->AddAnimation(
+            ((CreateRotation_s00e4_9a40)::SPUICreateWindowAnimationRotation)(panelWin, Vec4(gWindowRotationAngle),
+                                              SPUIHelpers::GetElapsedSeconds(), mDuration, 1),
+            panelWin, 0);
+        mTimer = 0.0f;
+        mState = 2;
         break;
 
     case 2:
@@ -4505,14 +4582,12 @@ void cMissionPanel::Update(float dt)
             FUN_00e493c0(*mpTarget);
             ((cKeyQueue*)&mSub)->FUN_00e49db0();
             mpAnimator->RemoveAnimation(mpWindow, -1);
-            qC.x = 0.0f; qC.y = 1.0f; qC.z = 0.0f; qC.w = gWindowRotationAngle + gWindowRotationOffset;
-            Rotate(mpWindow, &qC);
+            SetRotation(mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle + gWindowRotationOffset));
             mpWindow->SetFlag(1, true);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animC, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
+                ((CreateRotation_s00e4_9a40)::SPUICreateWindowAnimationRotation)(mpWindow, Vec4(gWindowRotationAngle),
                                                   SPUIHelpers::GetElapsedSeconds(), mDuration, 2),
                 mpWindow, 0);
-            animC.Destroy();
             mTimer = 0.0f;
             mState = 3;
         }
@@ -4531,10 +4606,9 @@ void cMissionPanel::Update(float dt)
         if (mTimer > mDuration2) {
             mpAnimator->RemoveAnimation(mpWindow, -1);
             mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animD, mpWindow, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
+                ((CreateRotation_s00e4_9a40)::SPUICreateWindowAnimationRotation)(mpWindow, Vec4(gWindowRotationAngle, Vec4::kReverse),
                                                   SPUIHelpers::GetElapsedSeconds(), mDuration, 1),
                 mpWindow, 0);
-            animD.Destroy();
             mTimer = 0.0f;
             mState = 5;
         }
@@ -4543,18 +4617,17 @@ void cMissionPanel::Update(float dt)
     case 5:
         if (panelWin) panelWin->SetFlag(1, false);
         if (mTimer > mDuration) {
-            if (mbFlag == 0) {
+            if (mbFlag != 0) {
+                mState = 0;
+            } else {
                 mpWindow->SetFlag(1, false);
                 mpAnimator->RemoveAnimation(panelWin, -1);
                 mpAnimator->AddAnimation(
-                    SPUICreateWindowAnimationRotation(&animE, panelWin, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
+                    ((CreateRotation_s00e4_9a40)::SPUICreateWindowAnimationRotation)(panelWin, Vec4(gWindowRotationAngle, Vec4::kReverse),
                                                       SPUIHelpers::GetElapsedSeconds(), mDuration, 2),
                     panelWin, 0);
-                animE.Destroy();
                 mTimer = 0.0f;
                 mState = 6;
-            } else {
-                mState = 0;
             }
         }
         break;
@@ -4569,7 +4642,7 @@ void cMissionPanel::Update(float dt)
                 cModelPanel* panel = (cModelPanel*)FUN_00e19cf0((VObj*)model);
                 if (panel != 0) {
                     panel->Notify();
-                    if (SP::GetCurrentGameMode() == 0x1654c01)
+                    if ((const char*)SP::GetCurrentGameMode() == g_1654c01)
                         g_169e230->SetActive(0);
                 }
             }
@@ -4581,7 +4654,7 @@ void cMissionPanel::Update(float dt)
         if (mTimer > mDuration3) {
             mTimer = 0.0f;
             mState = 0;
-            mImage.Set(0);
+            mImage = 0;
         }
         break;
     }

@@ -41,6 +41,7 @@ using SP::cTribe;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
 #include "cSPVector3.h"
+#include "SPGonzago/CivModeCallees.h"
 using EA::AutoRefCount;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cGameNounManager;
@@ -1163,6 +1164,17 @@ struct cActionCircle {
     cActionCircle* Assign(const cActionCircle* pSrc);                        // 0x00d5d4b0
     cActionCircle* CopyInit(const cActionCircle* pSrc);                      // 0x00c278e0
 };
+struct VecFalseType { VecFalseType() {} };                                   // eastl::false_type: "not an integral type"
+struct VecRefIterator {                                                     // eastl::generic_iterator over the refs
+    void* mpIterator;
+    explicit VecRefIterator(void* p) : mpIterator(p) {}
+};
+extern "C" VecRefIterator UninitCopyRefs_00829110(VecRefIterator first, VecRefIterator last, VecRefIterator dest, VecFalseType) throw(...); // 0x00829110
+static __forceinline void* UninitializedCopyRefs(void* first, void* last, void* dest)
+{
+    const VecRefIterator end(UninitCopyRefs_00829110(VecRefIterator(first), VecRefIterator(last), VecRefIterator(dest), VecFalseType()));
+    return end.mpIterator;
+}
 struct VecA {                                                               // +0x064, size 0x14
     void* mpBegin;                                                           // +0x00
     void* mpEnd;                                                             // +0x04
@@ -1171,6 +1183,11 @@ struct VecA {                                                               // +
     void* mpField74;                                                         // +0x74
     void* Assign(const VecA* pSrc);                                          // 0x01011cc0
     void  InitBuffer(int nCount, void* pSrcBuf) { ((V_00b93c60*)this)->init(nCount, (int)pSrcBuf); }
+    __forceinline void CopyInit(const VecA& x)
+    {
+        InitBuffer((void**)x.mpEnd - (void**)x.mpBegin, (void*)&x.mpField70);
+        mpEnd = UninitializedCopyRefs(x.mpBegin, x.mpEnd, mpBegin);
+    }
 };
 struct VecB {                                                               // +0x078, size 0x10
     void* mpBegin;                                                           // +0x00
@@ -1179,6 +1196,11 @@ struct VecB {                                                               // +
     void* mpField84;                                                         // +0x84
     void* Assign(const VecB* pSrc);                                          // 0x01011cc0
     void  InitBuffer(int nCount, void* pSrcBuf) { ((V_00b93c60*)this)->init(nCount, (int)pSrcBuf); }
+    __forceinline void CopyInit(const VecB& x)
+    {
+        InitBuffer((void**)x.mpEnd - (void**)x.mpBegin, (void*)&x.mpField84);
+        mpEnd = UninitializedCopyRefs(x.mpBegin, x.mpEnd, mpBegin);
+    }
 };
 struct VecC {                                                               // +0x08c, size 0x58
     void* mpBegin;                                                           // +0x8c
@@ -1189,7 +1211,23 @@ struct VecC {                                                               // +
     void* mpFieldA0;                                                         // +0xa0
     uint8_t mBuf[0x40];                                                      // +0xa4
     void* Erase(void* pFirst, void* pLast);                                  // 0x00e25bd0
-    void* Assign(void* pFirst, void* pLast, void* pSrcAlloc);                // 0x00bdf600
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00bdf600
+    __forceinline VecC& operator=(const VecC& x)
+    {
+        if (this != &x) {
+            Erase(mpBegin, mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecC& x)
+    {
+        mpBufPtr = mBuf;
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x40;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
 struct VecD {                                                               // +0x0f4, size 0x5c
     void* mpBegin;                                                           // +0xf4
@@ -1200,7 +1238,22 @@ struct VecD {                                                               // +
     uint8_t mBuf[0x48];                                                      // +0x108
     void* InitFixed(int n);                                                  // 0x00da1d40
     void* Erase(void* pFirst, void* pLast);                                  // 0x009e0480
-    void* Assign(void* pFirst, void* pLast, void* pSrcAlloc);                // 0x00da1250
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00da1250
+    __forceinline VecD& operator=(const VecD& x)
+    {
+        if (this != &x) {
+            Erase(mpBegin, mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecD& x)
+    {
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x48;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
 struct VecE {                                                               // +0x150, size 0x28
     void* mpBegin;                                                           // +0x150
@@ -1210,7 +1263,28 @@ struct VecE {                                                               // +
     void* mpField160;                                                        // +0x160
     uint8_t mBuf[0x14];                                                      // +0x164
     void* InitFixed(int n);                                                  // 0x00da3b30
-    void* Assign(void* pFirst, void* pLast, void* pDest);                    // 0x00da1e70
+    __forceinline int* Erase(int* pFirst, int* pLast)
+    {
+        memcpy(pFirst, pLast, (char*)mpEnd - (char*)pLast);
+        mpEnd = (int*)mpEnd - (pLast - pFirst);
+        return pFirst;
+    }
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00da1e70
+    __forceinline VecE& operator=(const VecE& x)
+    {
+        if (this != &x) {
+            Erase((int*)mpBegin, (int*)mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecE& x)
+    {
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x14;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
 struct VecF {                                                               // +0x1e4, size 0x28
     void* mpBegin;                                                           // +0x1e4
@@ -1220,23 +1294,39 @@ struct VecF {                                                               // +
     void* mpBufPtr;                                                          // +0x1f4
     void* mpField1f8;                                                        // +0x1f8
     uint8_t mBuf[0x10];                                                      // +0x1fc
-    void* Assign(void* pFirst, void* pLast, void* pDest);                    // 0x00da1f10
+    __forceinline int* Erase(int* pFirst, int* pLast)
+    {
+        memcpy(pFirst, pLast, (char*)mpEnd - (char*)pLast);
+        mpEnd = (int*)mpEnd - (pLast - pFirst);
+        return pFirst;
+    }
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00da1f10
+    __forceinline VecF& operator=(const VecF& x)
+    {
+        if (this != &x) {
+            Erase((int*)mpBegin, (int*)mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecF& x)
+    {
+        mpBufPtr = mBuf;
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x10;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
-extern "C" void UninitCopyRefs_00829110(void* pOut, void* pSrcBegin, void* pSrcEnd, void* pDest, void* pSrc) throw(...); // 0x00829110
+extern void* g_vtbl_0147c1e0[];
 struct cSocialBand_s00da_49f0 {
     void** mpVTable;                                                         // +0x000
     void* mpField04;                                                         // +0x004
     RefCounted* mpField08;                                                   // +0x008
     RefCounted* mpField0c;                                                   // +0x00c
-    uint32_t mField10;                                                       // +0x010 (Init leaves 0x10..0x30 untouched)
-    uint32_t mField14;                                                       // +0x014
-    uint32_t mField18;                                                       // +0x018
-    uint32_t mField1c;                                                       // +0x01c
-    uint32_t mField20;                                                       // +0x020
-    uint32_t mField24;                                                       // +0x024
-    uint32_t mField28;                                                       // +0x028
-    uint32_t mField2c;                                                       // +0x02c
-    uint32_t mField30;                                                       // +0x030
+    cSPVector3 mField10;                                                     // +0x010 (Init leaves 0x10..0x30 untouched)
+    cSPVector3 mField1c;                                                     // +0x01c
+    cSPVector3 mField28;                                                     // +0x028
     float mField34;                                                          // +0x034
     float mField38;                                                          // +0x038
     float mField3c;                                                          // +0x03c
@@ -1991,7 +2081,7 @@ struct SocialRespond {
     Obj** mTargets;                  // +0x5c
 
     int Activate(Creature_s00da_3b90* c, int slot);
-    void Deactivate();               // 0x00d9f7e0
+    SocialRespond* Deactivate();     // 0x00d9f7e0
 };
 struct CreatureEx;
 struct LocoEx;
@@ -2487,25 +2577,41 @@ namespace SP { SP::cGameNounManager * NounManager(); }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct cStarRecordVector_s00ae_6970 { void Destroy(); };
 
+extern "C" void __cdecl FUN_00db4a20(...);
+extern "C" void __cdecl FUN_018eb4b7(...);
+extern "C" unsigned char g_0147c198[];
+struct C_00bc96a0_s00d9b3a0 { int FUN_00bc96a0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00bc9b00(...);
+struct C_00bca620_s00d9b3a0 { int FUN_00bca620(unsigned int, unsigned int, unsigned int); };
+struct C_00bcb0b0_s00d9b3a0 { int FUN_00bcb0b0(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00bcb480_s00d9b3a0 { void FUN_00bcb480(unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00d999d0(...);
 // @ 0x00d9b3a0
 bool FUN_00d9b3a0(Creature* self)
 {
-    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x8000000, 0);
-    if (h == 0) { FUN_00da6270(self, 0x14); return false; }
-    int r = (int)BuildingTarget(WatchMemoryBlock((void*)h));
-    if (r == 0) { FUN_00da6270(self, 0x14); return false; }
-    int blk[2];
-    blk[0] = (int)self; blk[1] = r;
-    BehaviorMgr* mgr = (BehaviorMgr*)GetOrderManager();
-    AnimHandle* node = mgr->FindNode(0x668e405, (void*)&FUN_00d9b2d0, blk);
-    if (node == 0) {
-        node = mgr->AddOrder(0x668e405, 0x20, 0x18eb4b7, kWildAnimalSocial);
-        *(void**)((char*)node + 0x224) = (void*)0xdb4a20;
-        *(int*)((char*)node + 0x1a4) = 0;
-        *(int*)((char*)node + 0x1ac) = 0;
-        *(int*)((char*)node + 0x1a8) = r;
+    int v_l8[2];
+    int t1004 = (int)((C_00bc96a0_s00d9b3a0*)(((int)(((int)(*(int*)((char*)self + 2892))) + 8))))->FUN_00bc96a0(134217728, 0);
+    if (t1004 == 0) {
+        FUN_00da6270((cSPCreatureCitizen_s00da_5900 *)self, 20);
+        return false;
     }
-    mgr->SetNode(node, self, 0, 0);
+    int t1016 = (int)BuildingTarget((void*)((unsigned int)(int)WatchMemoryBlock((cStimulusContext *)t1004)));
+    if (t1016 == 0) {
+        FUN_00da6270((cSPCreatureCitizen_s00da_5900 *)self, 20);
+        return false;
+    }
+    int t1026 = (int)&v_l8;
+    (v_l8[0]) = (int)self;
+    (v_l8[1]) = t1016;
+    int t1031 = (int)((C_00bca620_s00d9b3a0*)((int)GetOrderManager()))->FUN_00bca620(107537413, (unsigned int)((int)&FUN_00d9b2d0), t1026);
+    if (t1031 == 0) {
+        t1031 = (int)((C_00bcb0b0_s00d9b3a0*)((int)GetOrderManager()))->FUN_00bcb0b0(107537413, 32, (unsigned int)&FUN_018eb4b7, (unsigned int)g_0147c198);
+        *(int*)((char*)t1031 + 548) = (int)((int)&CancelSocialAction);
+        *(int*)((char*)t1031 + 420) = 0;
+        *(int*)((char*)t1031 + 428) = 0;
+        *(int*)((char*)t1031 + 424) = t1016;
+    }
+    ((C_00bcb480_s00d9b3a0*)(((int)(*(int*)((char*)self + 2892)))))->FUN_00bcb480((unsigned int)t1031, (unsigned int)self, 0, 0);
     return true;
 }
 
@@ -2594,27 +2700,43 @@ void FUN_00d9b610(Creature* self, int a, int b, int c2, int d, DrainTimerMemory*
     (void)a;(void)b;(void)c2;(void)d;
 }
 
+extern "C" void __cdecl FUN_00db4a20(...);
+extern "C" void __cdecl FUN_018eb4b7(...);
+extern "C" unsigned char g_0147c1ac[];
+struct C_00bc96a0_s00d9b660 { int FUN_00bc96a0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00bc9b00(...);
+struct C_00bca620_s00d9b660 { int FUN_00bca620(unsigned int, unsigned int, unsigned int); };
+struct C_00bcb0b0_s00d9b660 { int FUN_00bcb0b0(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00bcb480_s00d9b660 { void FUN_00bcb480(unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00d999d0(...);
 // @ 0x00d9b660
 bool FUN_00d9b660(Creature* self)
 {
-    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x1000, 0);
-    if (h == 0) { FUN_00da6270(self, 0x15); return false; }
-    int r = (int)FUN_00d994c0(WatchMemoryBlock((void*)h));
-    if (r == 0) { FUN_00da6270(self, 0x15); return false; }
-    int blk[2];
-    blk[0] = (int)self; blk[1] = r;
-    BehaviorMgr* mgr = (BehaviorMgr*)GetOrderManager();
-    AnimHandle* node = mgr->FindNode(0x156bb1c6, (void*)&FUN_00d9b2d0, blk);
-    if (node == 0) {
-        node = mgr->AddOrder(0x156bb1c6, 0x20, 0x18eb4b7, kGiftInField);
-        *(void**)((char*)node + 0x224) = (void*)0xdb4a20;
-        *(int*)((char*)node + 0x1a4) = 0;
-        *(int*)((char*)node + 0x1ac) = 0;
-        *(int*)((char*)node + 0x1a8) = r;
-        *(int*)((char*)node + 0x1b0) = 0;
+    int v_l8[2];
+    int t1004 = (int)((C_00bc96a0_s00d9b660*)(((int)(((int)(*(int*)((char*)self + 2892))) + 8))))->FUN_00bc96a0(4096, 0);
+    if (t1004 == 0) {
+        FUN_00da6270((cSPCreatureCitizen_s00da_5900 *)self, 21);
+        return false;
     }
-    mgr->SetNode(node, self, 0, 0);
-    mgr->Activate(1, 2, self, kBehaviorFloatMax, 0, 0);
+    int t1016 = (int)FireTarget((cSPCreatureBase *)((unsigned int)(int)WatchMemoryBlock((cStimulusContext *)t1004)));
+    if (t1016 == 0) {
+        FUN_00da6270((cSPCreatureCitizen_s00da_5900 *)self, 21);
+        return false;
+    }
+    int t1026 = (int)&v_l8;
+    (v_l8[0]) = (int)self;
+    (v_l8[1]) = t1016;
+    int t1031 = (int)((C_00bca620_s00d9b660*)((int)GetOrderManager()))->FUN_00bca620(359379398, (unsigned int)((int)&FUN_00d9b2d0), t1026);
+    if (t1031 == 0) {
+        t1031 = (int)((C_00bcb0b0_s00d9b660*)((int)GetOrderManager()))->FUN_00bcb0b0(359379398, 32, (unsigned int)&FUN_018eb4b7, (unsigned int)g_0147c1ac);
+        *(int*)((char*)t1031 + 548) = (int)((int)&CancelSocialAction);
+        *(int*)((char*)t1031 + 420) = 0;
+        *(int*)((char*)t1031 + 428) = 0;
+        *(int*)((char*)t1031 + 424) = t1016;
+        *(int*)((char*)t1031 + 432) = 0;
+    }
+    ((C_00bcb480_s00d9b660*)(((int)(*(int*)((char*)self + 2892)))))->FUN_00bcb480((unsigned int)t1031, (unsigned int)self, 0, 0);
+    ((cAgentOrderManager*)(((int)(*(int*)((char*)self + 2888)))))->Activate(1, 2, (IRefCount_s00bc_a040 *)self, (float)((float)(3.402823466e38f)), (void *)0, (IRefCount_s00bc_a040 *)0);
     return true;
 }
 
@@ -2938,25 +3060,112 @@ int SOCIAL_RESPOND_memory_block::CalculateGroupContribution(cSPCreatureBase* c)
     return (t1068 + 112);
 }
 
+struct il2c_vc0_s00d9c100 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int s45(int);
+};
+
+
 // @ 0x00d9c100
 float SOCIAL_RESPOND_memory_block::FUN_00d9c100(cSPCreatureBase* c, cAbility* ability)
 {
-    u32 fl = c->mFlags_b58;
-    u8 bits = (u8)(fl >> 9);
-    if (bits & 1) {
-        float r = *(float*)((u8*)ability + 0x3c);
-        void* v = ((cNounManager*)SP::NounManager())->GetItemID();
-        cListItem** begin = *(cListItem***)v;
-        cListItem** end = *(cListItem***)((u8*)v + 4);
-        for (cListItem** it = begin; it != end; ++it) {
-            cListItem* e = *it;
-            int f = ((SpeciesDB*)e->mpDB_b20)->FindField10(ability->mField_10);
-            if (f != -1 && e->FUN_b4(f))
-                r += *(float*)((u8*)ability + 0x3c) * g_1582f18;
+    int t1000;
+    int t1001;
+    int t1002;
+    unsigned char t1;
+    float t1005;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1018;
+    int t1020;
+    int t1021;
+    int t1026;
+    int t1027;
+    float t1030;
+    float t1031;
+    float t1032;
+    float a4 = *(float*)&c;
+    int a8 = (int)ability;
+    t1000 = (int)c;
+    t1001 = (int)(*(int*)((char*)(t1000) + 2904));
+    t1002 = (int)((unsigned int)(t1001) >> (int)9);
+    t1 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
+    if (t1 != (unsigned char)0) {
+        t1005 = (float)(*(float*)((char*)((int)(a8)) + 60));
+        *(float*)&(a4) = (float)(t1005);
+        t1008 = (int)SP::NounManager();
+        t1011 = (int)(t1008);
+        t1012 = (int)((cNounManager*)t1011)->GetItemID();
+        t1015 = (int)(*(int*)((char*)(t1012)));
+        t1016 = (int)(*(int*)((char*)(t1012) + 4));
+        if (t1015 != t1016) {
+            do {
+                t1018 = (int)(*(int*)((char*)(t1015)));
+                t1020 = (int)(*(int*)((char*)(t1018) + 2848));
+                t1021 = (int)((SpeciesDB*)(t1020))->FindField10((unsigned int)((int)(*(int*)((char*)((int)(a8)) + 16))));
+                if (t1021 != (int)(-1)) {
+                    t1026 = (int)(t1018);
+                    t1027 = (int)((il2c_vc0_s00d9c100*)(t1026))->s45((int)(t1021));
+                    if (t1027 != (int)0) {
+                        t1030 = (float)(*(float*)((char*)((int)(a8)) + 60));
+                        t1031 = (float)(t1030 * (float)g_1582f18);
+                        t1032 = (float)(t1031 + (float)(a4));
+                        *(float*)&(a4) = (float)(t1032);
+                    }
+                }
+                t1015 = (int)(t1015 + (int)4);
+            } while (t1015 != t1016);
         }
-        return r;
+        return (float)((float)(a4));
     }
-    return 0.0f;
+    return (float)((float)0);
 }
 
 // @ 0x00d9c1a0
@@ -3291,34 +3500,54 @@ void SortCreatureHeap(int* first, int* last, Vector3 position)
     GonzagoHeap::sort<int*>(first, last, position, Fd9da80);
 }
 
+struct il2c_vc0_s00d9f010 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00d9f010 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00d9f010 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s00d9f010 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013eb394[];
+struct FixedPtrVec { void Free(); };                                              // 0x008e2b20
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00d9f010
 __declspec(noinline) cSocialBand_s00da_5900::~cSocialBand_s00da_5900()
 {
-    PaintSystem* self = (PaintSystem*)this;
-    int* p = self->mpField1e4;
-    if (p != 0 && p != self->mpField1f4)
-        operator delete[](p);
-    ((void(__thiscall*)(void*))(void*)0x00afbad0)(self->mActionCircle);   // ~cActionCircle
-    if (self->mpField0e8) {
-        void** vt = *(void***)self->mpField0e8;
-        ((void(__thiscall*)(void*))vt[1])(self->mpField0e8);
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 484);
+    if (t1003 != 0) {
+        if (t1003 != *(int*)((char*)t1002 + 500)) {
+            operator delete[]((void *)t1003);
+        }
     }
-    if (self->mpField0e4) {
-        void** vt = *(void***)self->mpField0e4;
-        ((void(__thiscall*)(void*))vt[1])(self->mpField0e4);
+    ((SP::cActionCircle_s00af_ab70*)(t1002 + 376))->~cActionCircle_s00af_ab70();
+    int t1011 = *(int*)((char*)t1002 + 232);
+    if (t1011 != 0) {
+        ((il2c_vc0_s00d9f010*)t1011)->s1();
     }
-    ((void(__thiscall*)(void*))(void*)0x008e2b20)(self->mVec2b8c);      // Vec2b::Free
-    ((void(__thiscall*)(void*))(void*)0x00ae6970)(self->mVec78);        // vector dtor
-    ((void(__thiscall*)(void*))(void*)0x00ae6970)(self->mVec64);        // vector dtor
-    if (self->mpField0c) {
-        void** vt = *(void***)self->mpField0c;
-        ((void(__thiscall*)(void*))vt[1])(self->mpField0c);
+    int t1017 = *(int*)((char*)t1002 + 228);
+    if (t1017 != 0) {
+        ((il2c_vc1_s00d9f010*)t1017)->s1();
     }
-    if (self->mpField08) {
-        void** vt = *(void***)self->mpField08;
-        ((void(__thiscall*)(void*))vt[1])(self->mpField08);
+    ((FixedPtrVec*)(t1002 + 140))->Free();
+    ((cStarRecordVector_s00ae_6970*)(t1002 + 120))->Destroy();
+    ((cStarRecordVector_s00ae_6970*)(t1002 + 100))->Destroy();
+    int t1035 = *(int*)((char*)t1002 + 12);
+    if (t1035 != 0) {
+        ((il2c_vc2_s00d9f010*)t1035)->s1();
     }
-    *(void**)self = (void*)0x013eb394;                                  // PaintSystem vtbl
+    int t1040 = *(int*)((char*)t1002 + 8);
+    if (t1040 != 0) {
+        ((il2c_vc3_s00d9f010*)t1040)->s1();
+    }
+    *(int*)t1002 = (int)g_013eb394;
 }
 
 // @ 0x00d9f0a0
@@ -3342,23 +3571,48 @@ bool FindSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, const int* key)
 }
 
 // @ 0x00d9f130
-bool FindPrimaryAgentForSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, void* agent)
+int FindPrimaryAgentForSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, void* agent)
 {
-    unsigned int u = *(unsigned int*)((char*)self + 0x1a8) & 0xbfffffff;
-    cSocialBand_s00d9_ec20* band;
-    if (u < (unsigned int)(((char*)gSocialBandPool.mpEnd - (char*)gSocialBandPool.mpBegin) / 0x210)) {
-        int* slot = (int*)((char*)gSocialBandPool.mpBegin + u * 0x210);
-        band = (*slot >= 0) ? (cSocialBand_s00d9_ec20*)(slot + 1) : 0;
-    } else {
-        band = 0;
+    int t1004;
+    int t1005;
+    int t1013;
+    int t1012;
+    int t1018;
+    unsigned char t2;
+    int t1019;
+    int t1021;
+    int t1022;
+    int t1023;
+    unsigned char t1029;
+    int t1032;
+    int a4 = (int)self;
+    int a8 = (int)agent;
+    t1004 = (int)((int)(int)gSocialBandPool.mpBegin);
+    t1005 = (int)(((int)((int)(int)gSocialBandPool.mpEnd)) - t1004);
+    t1013 = (int)(t1005 / (int)528);
+    t1012 = (int)(((int)(*(int*)((char*)((int)(a4)) + 424))) & (int)(-1073741825));
+    do {
+        if ((unsigned int)(t1012) < (unsigned int)(t1013)) {
+            t1018 = (int)((unsigned int)(((int)(*(int*)((char*)(((int)(((int)(t1012) * 528) + t1004))))))) >> (int)31);
+            t2 = (unsigned char)((unsigned char)(t1018) & (unsigned char)1);
+            if (t2 == (unsigned char)0) {
+                t1019 = (int)(((int)(((int)(t1012) * 528) + t1004)) + (int)4);
+                break;
+            }
+        }
+        t1019 = (int)((int)0);
+    } while (0);
+    if ((int)(a8) != (int)0) {
+        t1021 = (int)(*(int*)((char*)(t1019) + 8));
+        t1022 = (int)((int)(a8));
+        t1023 = (int)((SP::cSPCreatureCitizen*)(t1022))->GetTribe();
+        if (t1023 == t1021) {
+            t1029 = (unsigned char)((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(a8)) + 2892)))) + 472)) != (int)((int)(-1267824637)));
+            return (int)(t1029);
+        }
     }
-    if (agent != 0) {
-        int tribe = band->mTribeID;
-        int at = (int)((void*(__thiscall*)(void*))(void*)0x00c22f50)(agent);   // GetTribe
-        if (at == tribe)
-            return *((int*)(*(int*)((char*)agent + 0xb4c) + 0x1d8)) != (int)0xb46e8803;
-    }
-    return true;
+    t1032 = (int)((int)2);
+    return (int)(t1032);
 }
 
 // @ 0x00d9f1c0
@@ -3571,30 +3825,44 @@ extern "C" void Fd9f6f0(int* first, int* mid, int* last, Vector3 vec) throw(...)
 }
 
 // @ 0x00d9f7e0
-__declspec(noinline) void SocialRespond::Deactivate()
+__declspec(noinline) SocialRespond* SocialRespond::Deactivate()
 {
-    int* self = (int*)this;
-    self[0] = 0; self[1] = 0; self[3] = 0; self[5] = 0;
-    self[2] = 1;
-    ((char*)self)[0x24] = 0;
-    ((char*)self)[0x25] = 0;
-    ((char*)self)[0x2c] = 0;
-    self[6] = 0;   // +0x18
-    self[7] = 0;   // +0x1c
-    self[10] = 0;  // +0x28
-    self[0xf] = 0; // +0x3c
-    ((char*)self)[0x40] = 0;
-    self[0x13] = 0;
-    self[0x14] = 0;
-    self[0x15] = 0;
-    self[0x16] = 0;
-    self[0x11] = 0;
-    self[0x12] = 0;
-    int* p = self + 0x1d;   // +0x74
-    self[0x1b] = (int)(size_t)p;
-    self[0x18] = (int)(size_t)p;
-    self[0x17] = (int)(size_t)p;
-    self[0x19] = (int)(size_t)(self + 0x20);
+    float t1001;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    t1001 = (float)((float)0);
+    t1003 = (int)this;
+    t1004 = (int)((int)0);
+    *(int*)((char*)(t1003)) = (int)(t1004);
+    *(int*)((char*)(t1003) + 4) = (int)(t1004);
+    *(int*)((char*)(t1003) + 12) = (int)(t1004);
+    *(int*)((char*)(t1003) + 20) = (int)(t1004);
+    *(int*)((char*)(t1003) + 8) = (int)((int)1);
+    *(unsigned char*)((char*)(t1003) + 36) = (unsigned char)((unsigned char)(t1004));
+    *(unsigned char*)((char*)(t1003) + 37) = (unsigned char)((unsigned char)(t1004));
+    *(unsigned char*)((char*)(t1003) + 44) = (unsigned char)((unsigned char)(t1004));
+    *(float*)((char*)(t1003) + 24) = (float)(t1001);
+    *(float*)((char*)(t1003) + 28) = (float)(t1001);
+    *(float*)((char*)(t1003) + 40) = (float)(t1001);
+    *(int*)((char*)(t1003) + 60) = (int)(t1004);
+    *(unsigned char*)((char*)(t1003) + 64) = (unsigned char)((unsigned char)(t1004));
+    *(int*)((char*)(t1003) + 76) = (int)(t1004);
+    *(int*)((char*)(t1003) + 80) = (int)(t1004);
+    *(int*)((char*)(t1003) + 84) = (int)(t1004);
+    *(int*)((char*)(t1003) + 88) = (int)(t1004);
+    _ReadWriteBarrier();
+    t1005 = (int)(t1003 + (int)116);
+    *(float*)((char*)(t1003) + 68) = (float)(t1001);
+    *(float*)((char*)(t1003) + 72) = (float)(t1001);
+    *(int*)((char*)(t1003) + 108) = (int)(t1005);
+    *(int*)((char*)(t1003) + 96) = (int)(t1005);
+    *(int*)((char*)(t1003) + 92) = (int)(t1005);
+    _ReadWriteBarrier();
+    t1006 = (int)(t1005 + (int)12);
+    *(int*)((char*)(t1003) + 100) = (int)(t1006);
+    return (SocialRespond*)t1003;
 }
 
 // @ 0x00d9f990
@@ -3804,19 +4072,78 @@ void __cdecl FUN_00d9fd00(void** first, void** last, int depth, Cmp3 cmp)
 // @ 0x00d9fe20
 GlyphLayoutInfo* __cdecl FUN_00d9fe20(GlyphLayoutInfo* first, GlyphLayoutInfo* last, GlyphLayoutInfo pivot, GlyphPred pred)
 {
-    while (pred(*first, pivot))
-        ++first;
+    int t17;
+    int t18;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1017;
+    float t1020;
+    int t1021;
+    float t1022;
+    float t1023;
+    float t1024;
+    float t1025;
+    float t1026;
+    float t1027;
+    int t1028;
+    int t1030;
+    int t1035;
+    int v_l32[8];
+    int t1036;
+    int t1043;
+    t17 = (int)first;
+    t18 = (int)last;
     for (;;) {
-        --last;
-        while (pred(pivot, *last))
-            --last;
-        if (first >= last)
-            return first;
-        GlyphLayoutInfo tmp = *first;
-        *first = *last;
-        *last = tmp;
-        ++first;
+        t1006 = (int)pred;
+        t1007 = (int)((int)&pivot);
+        t1009 = (int)((int (__cdecl*)(int, int))(t1006))((int)(t17), (int)(t1007));
+        if ((unsigned char)(t1009) != (unsigned char)0) {
+            t17 = (int)(t17 + (int)32);
+        } else {
+            t18 = (int)(t18 - (int)32);
+            t1012 = (int)((int)&pivot);
+            t1013 = (int)((int (__cdecl*)(int, int))(t1006))((int)(t1012), (int)(t18));
+            if ((unsigned char)(t1013) != (unsigned char)0) {
+                do {
+                    t18 = (int)(t18 - (int)32);
+                    t1016 = (int)((int)&pivot);
+                    t1017 = (int)((int (__cdecl*)(int, int))(t1006))((int)(t1016), (int)(t18));
+                } while ((unsigned char)(t1017) != (unsigned char)0);
+            }
+            if ((unsigned int)(t17) >= (unsigned int)(t18)) {
+                break;
+            }
+            t1020 = (float)(*(float*)((char*)(t17) + 4));
+            t1021 = (int)(*(int*)((char*)(t17)));
+            (*(float*)&v_l32[1]) = (float)(t1020);
+            t1022 = (float)(*(float*)((char*)(t17) + 8));
+            (*(float*)&v_l32[2]) = (float)(t1022);
+            t1023 = (float)(*(float*)((char*)(t17) + 12));
+            (*(float*)&v_l32[3]) = (float)(t1023);
+            t1024 = (float)(*(float*)((char*)(t17) + 16));
+            (*(float*)&v_l32[4]) = (float)(t1024);
+            t1025 = (float)(*(float*)((char*)(t17) + 20));
+            (*(float*)&v_l32[5]) = (float)(t1025);
+            t1026 = (float)(*(float*)((char*)(t17) + 24));
+            (*(float*)&v_l32[6]) = (float)(t1026);
+            t1027 = (float)(*(float*)((char*)(t17) + 28));
+            t1028 = (int)(t17);
+            t1030 = (int)(t18);
+            memcpy((void*)(t1028), (const void*)(t1030), (unsigned int)((int)32));
+            t1035 = (int)((int)&v_l32);
+            t1036 = (int)(t18);
+            (*(int*)&v_l32[0]) = (int)(t1021);
+            (*(float*)&v_l32[7]) = (float)(t1027);
+            memcpy((void*)(t1036), (const void*)(t1035), (unsigned int)((int)32));
+            t17 = (int)(t17 + (int)32);
+        }
     }
+    t1043 = (int)(t17);
+    return (GlyphLayoutInfo*)t1043;
 }
 
 struct Hints_00d9ff00 {
@@ -4670,38 +4997,74 @@ void SocialBand::AddOther(Creature_s00da_1330* e)
     SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject*)sub);
 }
 
+struct il2c_vc0_s00da1c10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+
+
 // @ 0x00da1c10
-bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
+bool FUN_00da1c10(Creature_s00da_1330* c, int a8, int a12, int a16, int a20, ReactResult* res)
 {
-    if (res) {
-        res->f1 = 5;
-        res->f2 = 0;
-        res->f3 = 0;
+    int t1007;
+    int t1010;
+    int t1013;
+    int t1017;
+    int v_l20[5];
+    int t1021;
+    int t1027;
+    int t1032;
+    int t1038;
+    int t1041;
+    int t1048;
+    int t1051;
+    int a4 = (int)c;
+    int a24 = (int)res;
+    if ((int)(a24) != (int)0) {
+        *(int*)((char*)((int)(a24)) + 4) = (int)((int)5);
+        *(int*)((char*)((int)(a24)) + 8) = (int)((int)0);
+        *(int*)((char*)((int)(a24)) + 12) = (int)((int)0);
     }
-    void* block = c->mTribe->anim.Play(0, 0x200000);
-    if (!block)
-        return false;
-    Creature_s00da_1330* other = (Creature_s00da_1330*)FireTarget((cSPCreatureBase*)WatchMemoryBlock(block));
-    if (!other)
-        return false;
-    BandKey key;
-    key.mTribe1 = other->GetTribe();
-    key.mTribe2 = c->GetTribe();
-    key.mPos = *c->sub.GetPos();
-    BandKey* kp = &key;
-    void* fn = (void*)&FindSocialBandGroup;
-    OrderManager* mgr = ((OrderManager* (__cdecl*)(uint32_t, void*, void*))&GetOrderManager)(0xf445d1cc, fn, kp);
-    OrderNode* node = mgr->FindNode(0xf445d1cc, fn, kp);
-    if (!node)
-        return false;
-    c->mTribe->FUN_00bcb480(node, c, res, fn);
-    SocialBand* band = (SocialBand*)gSocialBandPool.GetObject(node->mBandId);
-    band->AddOther(c);
-    ((Stimuli*)&c->mTribe->anim)->Add(0, 0x2000000, kBehaviorFloatMax, 0);
-    ((ReactRunner*)res)->FUN_00d9d100(c, band);
-    ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(1);
-    res->f0 = 0;
-    return true;
+    t1007 = (int)((Anim*)(((int)(((int)(*(int*)((char*)((int)(a4)) + 2892))) + (int)8))))->Play(0, 2097152);
+    if (t1007 != (int)0) {
+        t1010 = (int)WatchMemoryBlock((void*)t1007);
+        t1013 = (int)FireTarget((cSPCreatureBase*)t1010);
+        if (t1013 != (int)0) {
+            t1017 = (int)((SP::cSPCreatureCitizen*)(t1013))->GetTribe();
+            (*(int*)&v_l20[0]) = (int)(t1017);
+            t1021 = (int)((SP::cSPCreatureCitizen*)(a4))->GetTribe();
+            (*(int*)&v_l20[1]) = (int)(t1021);
+            t1027 = (int)((il2c_vc0_s00da1c10*)(((int)((int)(a4) + (int)192))))->s11();
+            (*(int*)&v_l20[2]) = (int)(((int)(*(int*)((char*)(t1027)))));
+            t1032 = (int)((int)&v_l20);
+            (*(int*)&v_l20[3]) = (int)(((int)(*(int*)((char*)(t1027) + 4))));
+            (*(int*)&v_l20[4]) = (int)(((int)(*(int*)((char*)(t1027) + 8))));
+            t1038 = (int)((cAgentOrderManager*)GetOrderManager())->FindNode(0xf445d1cc, (bool (*)(void*, void*))&FindSocialBandGroup, (void*)t1032);
+            t1041 = (int)(t1038);
+            if (t1041 != (int)0) {
+                ((TribeHolder*)(*(int*)((char*)((int)(a4)) + 2892)))->FUN_00bcb480((OrderNode*)t1041, (Creature_s00da_1330*)a4, (void*)a24, (void*)&FindSocialBandGroup);
+                t1048 = (int)gSocialBandPool.GetObject(*(int*)((char*)(t1041) + 424));
+                t1051 = (int)(t1048);
+                ((SocialBand*)t1051)->AddOther((Creature_s00da_1330*)a4);
+                ((Stimuli*)(*(int*)((char*)((int)(a4)) + 2892) + 8))->Add(0, 33554432, (float)(3.402823466e38f), 0);
+                ((ReactRunner*)a24)->FUN_00d9d100((Creature_s00da_1330*)a4, (void*)t1051);
+                ((CreatureBase_s00c1_4350*)a4)->UpdateLocomotion(1);
+                *(int*)((char*)((int)(a24))) = (int)((int)0);
+                return (bool)((true));
+            }
+        }
+    }
+    return (bool)((false));
 }
 
 __forceinline void BigVec::DoInsert(void* pos, uint32_t n, const Elem32& value)
@@ -5314,7 +5677,6 @@ struct cBehaviorSpaceTurret;
 int __cdecl AddPosseMember(cBehaviorSpaceTurret* pTurret, void* pCreature);  // 0x00d54330
 }
 void* PosseSim_Instance();                                                   // 0x00d539d0
-struct FixedPtrVec { void Free(); };                                              // 0x008e2b20
 struct Proposer_s00d9f840 {                                                  // a creature
   virtual void AddRef();
   virtual void Release();                                                    // +0x04
@@ -5644,37 +6006,24 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Init()
     return (cSocialBand_s00da_49f0*)t1006;
 }
 
+// The three vectors above assign through functions other code already has under the names of its own vectors.
+struct false_type {};
+struct LogReporterVec { void do_assign(void** first, void** last, false_type); };   // 0x00bdf600, SPGonzago/SPCity.cpp
+__forceinline void* VecC::Assign(void* pFirst, void* pLast, VecFalseType tag) { return (this->*(void* (VecC::*)(void*, void*, VecFalseType))&LogReporterVec::do_assign)(pFirst, pLast, tag); }
+__forceinline void* VecD::Assign(void* pFirst, void* pLast, VecFalseType tag) { return (this->*(void* (VecD::*)(void*, void*, VecFalseType))&AnalysisInfoVector::assign)(pFirst, pLast, tag); }
+__forceinline void* VecE::Assign(void* pFirst, void* pLast, VecFalseType tag) { return (this->*(void* (VecE::*)(void*, void*, VecFalseType))&IntV::assign)(pFirst, pLast, tag); }
+
 // @ 0x00da5030
 cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Assign(const cSocialBand_s00da_49f0* pSrc)
 {
     mpField04 = pSrc->mpField04;
 
-    if (mpField08 != pSrc->mpField08) {
-        if (pSrc->mpField08)
-            pSrc->mpField08->AddRef();
-        RefCounted* pOld = mpField08;
-        mpField08 = pSrc->mpField08;
-        if (pOld)
-            pOld->Release();
-    }
-    if (mpField0c != pSrc->mpField0c) {
-        if (pSrc->mpField0c)
-            pSrc->mpField0c->AddRef();
-        RefCounted* pOld = mpField0c;
-        mpField0c = pSrc->mpField0c;
-        if (pOld)
-            pOld->Release();
-    }
+    AssignRef(mpField08, pSrc->mpField08);
+    AssignRef(mpField0c, pSrc->mpField0c);
 
     mField10 = pSrc->mField10;
-    mField14 = pSrc->mField14;
-    mField18 = pSrc->mField18;
     mField1c = pSrc->mField1c;
-    mField20 = pSrc->mField20;
-    mField24 = pSrc->mField24;
     mField28 = pSrc->mField28;
-    mField2c = pSrc->mField2c;
-    mField30 = pSrc->mField30;
     mField34 = pSrc->mField34;
     mField38 = pSrc->mField38;
     mField3c = pSrc->mField3c;
@@ -5693,50 +6042,22 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Assign(const cSocialBand_s00da_4
     mVecA.Assign(&pSrc->mVecA);
     mVecB.Assign(&pSrc->mVecB);
 
-    if (&mVecC != &pSrc->mVecC) {
-        mVecC.Erase(mVecC.mpBegin, mVecC.mpEnd);
-        mVecC.Assign(pSrc->mVecC.mpBegin, pSrc->mVecC.mpEnd, (void*)pSrc);
-    }
+    mVecC = pSrc->mVecC;
 
-    if (mpFieldE4 != pSrc->mpFieldE4) {
-        if (pSrc->mpFieldE4)
-            pSrc->mpFieldE4->AddRef();
-        RefCounted* pOld = mpFieldE4;
-        mpFieldE4 = pSrc->mpFieldE4;
-        if (pOld)
-            pOld->Release();
-    }
-    if (mpFieldE8 != pSrc->mpFieldE8) {
-        if (pSrc->mpFieldE8)
-            pSrc->mpFieldE8->AddRef();
-        RefCounted* pOld = mpFieldE8;
-        mpFieldE8 = pSrc->mpFieldE8;
-        if (pOld)
-            pOld->Release();
-    }
+    AssignRef(mpFieldE4, pSrc->mpFieldE4);
+    AssignRef(mpFieldE8, pSrc->mpFieldE8);
     mFieldEc = pSrc->mFieldEc;
     mFieldF0 = pSrc->mFieldF0;
 
-    if (&mVecD != &pSrc->mVecD) {
-        mVecD.Erase(mVecD.mpBegin, mVecD.mpEnd);
-        mVecD.Assign(pSrc->mVecD.mpBegin, pSrc->mVecD.mpEnd, (void*)pSrc);
-    }
-    if (&mVecE != &pSrc->mVecE) {
-        memcpy(mVecE.mpBegin, mVecE.mpEnd, 0);
-        mVecE.mpEnd = (uint8_t*)mVecE.mpEnd + ((int)((uint8_t*)mVecE.mpEnd - (uint8_t*)mVecE.mpBegin) >> 2) * -4;
-        mVecE.Assign(pSrc->mVecE.mpBegin, pSrc->mVecE.mpEnd, mVecE.mpBegin);
-    }
+    mVecD = pSrc->mVecD;
+    mVecE = pSrc->mVecE;
 
     mActionCircle.Assign(&pSrc->mActionCircle);
 
     mField1dc = pSrc->mField1dc;
     mField1e0 = pSrc->mField1e0;
 
-    if (&mVecF != &pSrc->mVecF) {
-        memcpy(mVecF.mpBegin, mVecF.mpEnd, 0);
-        mVecF.mpEnd = (uint8_t*)mVecF.mpEnd + ((int)((uint8_t*)mVecF.mpEnd - (uint8_t*)mVecF.mpBegin) >> 2) * -4;
-        mVecF.Assign(pSrc->mVecF.mpBegin, pSrc->mVecF.mpEnd, mVecF.mpBegin);
-    }
+    mVecF = pSrc->mVecF;
 
     return this;
 }
@@ -5744,7 +6065,7 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Assign(const cSocialBand_s00da_4
 // @ 0x00da52e0
 cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da_49f0* pSrc)
 {
-    mpVTable = (void**)0x0147c1e0;
+    mpVTable = g_vtbl_0147c1e0;
     mpField04 = pSrc->mpField04;
     mpField08 = pSrc->mpField08;
     if (mpField08)
@@ -5753,15 +6074,15 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     if (mpField0c)
         mpField0c->AddRef();
 
-    mField10 = pSrc->mField10;
-    mField14 = pSrc->mField14;
-    mField18 = pSrc->mField18;
-    mField1c = pSrc->mField1c;
-    mField20 = pSrc->mField20;
-    mField24 = pSrc->mField24;
-    mField28 = pSrc->mField28;
-    mField2c = pSrc->mField2c;
-    mField30 = pSrc->mField30;
+    mField10.x = pSrc->mField10.x;
+    mField10.y = pSrc->mField10.y;
+    mField10.z = pSrc->mField10.z;
+    mField1c.x = pSrc->mField1c.x;
+    mField1c.y = pSrc->mField1c.y;
+    mField1c.z = pSrc->mField1c.z;
+    mField28.x = pSrc->mField28.x;
+    mField28.y = pSrc->mField28.y;
+    mField28.z = pSrc->mField28.z;
     mField34 = pSrc->mField34;
     mField38 = pSrc->mField38;
     mField3c = pSrc->mField3c;
@@ -5777,24 +6098,11 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     mField5c = pSrc->mField5c;
     mField60 = pSrc->mField60;
 
-    int nA = (int)((uint8_t*)pSrc->mVecA.mpEnd - (uint8_t*)pSrc->mVecA.mpBegin) / 4;
-    mVecA.InitBuffer(nA, (void*)&pSrc->mVecA.mpField70);
-    void* pEndA = 0;
-    UninitCopyRefs_00829110(&pEndA, pSrc->mVecA.mpBegin, pSrc->mVecA.mpEnd, mVecA.mpBegin, (void*)pSrc);
-    mVecA.mpEnd = pEndA;
+    mVecA.CopyInit(pSrc->mVecA);
 
-    int nB = (int)((uint8_t*)pSrc->mVecB.mpEnd - (uint8_t*)pSrc->mVecB.mpBegin) / 4;
-    mVecB.InitBuffer(nB, (void*)&pSrc->mVecB.mpField84);
-    void* pEndB = 0;
-    UninitCopyRefs_00829110(&pEndB, pSrc->mVecB.mpBegin, pSrc->mVecB.mpEnd, mVecB.mpBegin, (void*)pSrc);
-    mVecB.mpEnd = pEndB;
+    mVecB.CopyInit(pSrc->mVecB);
 
-    uint8_t* pBufC = mVecC.mBuf;
-    mVecC.mpBufPtr = pBufC;
-    mVecC.mpEnd = pBufC;
-    mVecC.mpBegin = pBufC;
-    mVecC.mpCap = pBufC + 0x40;
-    mVecC.Assign(pSrc->mVecC.mpBegin, pSrc->mVecC.mpEnd, (void*)pSrc);
+    mVecC.CopyInit(pSrc->mVecC);
 
     mpFieldE4 = pSrc->mpFieldE4;
     if (mpFieldE4)
@@ -5805,29 +6113,16 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     mFieldEc = pSrc->mFieldEc;
     mFieldF0 = pSrc->mFieldF0;
 
-    uint8_t* pBufD = mVecD.mBuf;
-    mVecD.mpEnd = pBufD;
-    mVecD.mpBegin = pBufD;
-    mVecD.mpCap = pBufD + 0x48;
-    mVecD.Assign(pSrc->mVecD.mpBegin, pSrc->mVecD.mpEnd, (void*)pSrc);
+    mVecD.CopyInit(pSrc->mVecD);
 
-    uint8_t* pBufE = mVecE.mBuf;
-    mVecE.mpEnd = pBufE;
-    mVecE.mpBegin = pBufE;
-    mVecE.mpCap = pBufE + 0x14;
-    mVecE.Assign(pSrc->mVecE.mpBegin, pSrc->mVecE.mpEnd, (void*)pSrc);
+    mVecE.CopyInit(pSrc->mVecE);
 
     mActionCircle.CopyInit(&pSrc->mActionCircle);
 
     mField1dc = pSrc->mField1dc;
     mField1e0 = pSrc->mField1e0;
 
-    uint8_t* pBufF = mVecF.mBuf;
-    mVecF.mpBufPtr = pBufF;
-    mVecF.mpEnd = pBufF;
-    mVecF.mpBegin = pBufF;
-    mVecF.mpCap = pBufF + 0x10;
-    mVecF.Assign(pSrc->mVecF.mpBegin, pSrc->mVecF.mpEnd, (void*)pSrc);
+    mVecF.CopyInit(pSrc->mVecF);
 
     return this;
 }

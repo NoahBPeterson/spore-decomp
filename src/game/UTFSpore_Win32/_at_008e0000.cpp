@@ -1942,31 +1942,66 @@ bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080&
 }
 
 // @ 0x008eae80
+struct Selector_s008eae80 { virtual void s0(); virtual int Match(int element, int flags); };
+struct Decl_s008eae80 { virtual void s0(); virtual void Apply(int style); };
 void EA::XHTML::Style::ComputeStyle(void* pElement, EA::XHTML::Style::Rule** pRules, unsigned int nRuleCount, EA::XHTML::Style::StyleState* pStyle)
 {
-    if (nRuleCount == 0) {
-        return;
-    }
-    for (unsigned int i = 0; i < nRuleCount; ++i) {
-        EA::XHTML::Style::Rule* pRule = pRules[i];
-        EA::XHTML::Style::Selector* pSelector = pRule->mpSelector;
-        if (pSelector == 0 || pSelector->Match(pElement, 0)) {
-            for (EA::XHTML::Style::Declaration* p = pRule->mpDeclarations->mList[0].mpFirst; p != 0;
-                 p = p->mpNext) {
-                p->Apply(pStyle);
+    int a4 = (int)pElement;
+    int a8 = (int)pRules;
+    int a12 = (int)nRuleCount;
+    int a16 = (int)pStyle;
+
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1039;
+    if ((unsigned int)((int)(a12)) > (unsigned int)0) {
+        t1007 = (int)((int)0);
+        while ((unsigned int)(t1007) < (unsigned int)((int)(a12))) {
+            t1008 = (int)(*(int*)((char*)((int)(a8)) + (t1007)*4));
+            t1009 = (int)(*(int*)((char*)(t1008) + 4));
+            if (t1009 == (int)0 || (t1013 = (int)((Selector_s008eae80*)(t1009))->Match((int)((int)(a4)), (int)((int)0)), (unsigned char)(t1013) != (unsigned char)0)) {
+                t1016 = (int)(*(int*)((char*)((int)(a8)) + (t1007)*4));
+                t1017 = (int)(*(int*)((char*)(t1016) + 8));
+                t1018 = (int)(*(int*)((char*)(t1017)));
+                while (t1018 != (int)0) {
+                    t1021 = (int)(t1018);
+                    ((Decl_s008eae80*)(t1021))->Apply((int)((int)(a16)));
+                    t1018 = (int)(*(int*)((char*)(t1018) + 4));
+                }
             }
+            t1007 = (int)(t1007 + (int)1);
+        }
+        t1025 = (int)((int)0);
+        while ((unsigned int)(t1025) < (unsigned int)((int)(a12))) {
+            t1026 = (int)(*(int*)((char*)((int)(a8)) + (t1025)*4));
+            t1027 = (int)(*(int*)((char*)(t1026) + 4));
+            if (t1027 == (int)0 || (t1031 = (int)((Selector_s008eae80*)(t1027))->Match((int)((int)(a4)), (int)((int)0)), (unsigned char)(t1031) != (unsigned char)0)) {
+                t1034 = (int)(*(int*)((char*)((int)(a8)) + (t1025)*4));
+                t1035 = (int)(*(int*)((char*)(t1034) + 8));
+                t1036 = (int)(*(int*)((char*)(t1035) + 4));
+                while (t1036 != (int)0) {
+                    t1039 = (int)(t1036);
+                    ((Decl_s008eae80*)(t1039))->Apply((int)((int)(a16)));
+                    t1036 = (int)(*(int*)((char*)(t1036) + 4));
+                }
+            }
+            t1025 = (int)(t1025 + (int)1);
         }
     }
-    for (unsigned int i = 0; i < nRuleCount; ++i) {
-        EA::XHTML::Style::Rule* pRule = pRules[i];
-        EA::XHTML::Style::Selector* pSelector = pRule->mpSelector;
-        if (pSelector == 0 || pSelector->Match(pElement, 0)) {
-            for (EA::XHTML::Style::Declaration* p = pRule->mpDeclarations->mList[1].mpFirst; p != 0;
-                 p = p->mpNext) {
-                p->Apply(pStyle);
-            }
-        }
-    }
+    return;
 }
 
 // @ 0x008eaf30

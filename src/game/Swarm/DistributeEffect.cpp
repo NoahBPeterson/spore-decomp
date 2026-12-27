@@ -189,20 +189,33 @@ static __forceinline Vec3f MulCols(const Mat33f& m, const Vec3f& v)
                     m.zAxis.z * v.z + m.yAxis.z * v.y + m.xAxis.z * v.x);
 }
 
-static __forceinline Mat33f MulMat33(const Mat33f& a, const Mat33f& b)
+// A 3x3 matrix addressed as [row][column].
+struct MatrixRows {
+    Vec3f mRows[3];
+    Vec3f& operator[](int i) { return mRows[i]; }
+    const Vec3f& operator[](int i) const { return mRows[i]; }
+};
+
+static __forceinline void MulRows33(MatrixRows& out, const MatrixRows& a, const MatrixRows& b, int rows)
 {
-    Mat33f out;
-    out.xAxis.x = a.xAxis.x * b.xAxis.x + a.xAxis.y * b.yAxis.x + a.xAxis.z * b.zAxis.x;
-    out.xAxis.y = a.xAxis.x * b.xAxis.y + a.xAxis.y * b.yAxis.y + a.xAxis.z * b.zAxis.y;
-    out.xAxis.z = a.xAxis.x * b.xAxis.z + a.xAxis.y * b.yAxis.z + a.xAxis.z * b.zAxis.z;
-    out.yAxis.x = a.yAxis.x * b.xAxis.x + a.yAxis.y * b.yAxis.x + a.yAxis.z * b.zAxis.x;
-    out.yAxis.y = a.yAxis.x * b.xAxis.y + a.yAxis.y * b.yAxis.y + a.yAxis.z * b.zAxis.y;
-    out.yAxis.z = a.yAxis.x * b.xAxis.z + a.yAxis.y * b.yAxis.z + a.yAxis.z * b.zAxis.z;
-    out.zAxis.x = a.zAxis.x * b.xAxis.x + a.zAxis.y * b.yAxis.x + a.zAxis.z * b.zAxis.x;
-    out.zAxis.y = a.zAxis.x * b.xAxis.y + a.zAxis.y * b.yAxis.y + a.zAxis.z * b.zAxis.y;
-    out.zAxis.z = a.zAxis.x * b.xAxis.z + a.zAxis.y * b.yAxis.z + a.zAxis.z * b.zAxis.z;
-    return out;
+    MatrixRows product;
+    for (int i = 0; i < rows; ++i) {
+        product[i][0] = a[i][0] * b[0][0] + a[i][1] * b[1][0] + a[i][2] * b[2][0];
+        product[i][1] = a[i][0] * b[0][1] + a[i][1] * b[1][1] + a[i][2] * b[2][1];
+        product[i][2] = a[i][0] * b[0][2] + a[i][1] * b[1][2] + a[i][2] * b[2][2];
+    }
+    out = product;
 }
+
+static __forceinline void SetVec3(Vec3f& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+static __forceinline void ScaleVec3(Vec3f& v, const float& s) { SetVec3(v, v.x * s, v.y * s, v.z * s); }
+static __forceinline void AddVec3(Vec3f& v, const Vec3f& d) { SetVec3(v, v.x + d.x, v.y + d.y, v.z + d.z); }
 
 // Inline retail definitions for dev-only EA::Swarm::cTransform members
 inline EA::Swarm::cTransform::cTransform()
@@ -446,14 +459,14 @@ struct cDistributeRenderer {                              // retail cIRenderer i
     virtual void Slot1();                                 // +0x04
     virtual void Slot2();                                 // +0x08
     virtual void Slot3();                                 // +0x0c
-    virtual void Slot4();                                 // +0x10
+    virtual void GetFormatOffsets(int format, uint8_t* offsets);                          // +0x10
     virtual void Slot5();                                 // +0x14
-    virtual void Slot6();                                 // +0x18
+    virtual void CreateTextureSet(cITextureParticleStreamer* streamer, const cDistributeDrawInfo& info, int* setID); // +0x18
     virtual void ReleaseUnshared(int setID);              // +0x1c
     virtual void SetTextureSetColor(int setID, const Vec3f* color, float alpha);          // +0x20
     virtual void SetTextureSetVisible(int setID, bool visible);                           // +0x24
     virtual void Slot10();                                // +0x28
-    virtual void Slot11();                                // +0x2c
+    virtual void CreateModelSet(cIModelParticleStreamer* streamer, const cDistributeDrawInfo& info, int* setID);     // +0x2c
     virtual void ReleaseShared(int setID);                // +0x30
     virtual void SetModelSetColor(int setID, const Vec3f* color, float alpha);            // +0x34
     virtual void SetModelSetVisible(int setID, bool visible);                             // +0x38
@@ -474,13 +487,26 @@ struct cDistributeRenderer {                              // retail cIRenderer i
     virtual bool SetShaderParams(int setType, int setID, int paramType, int count, const float* data); // +0x74
 };
 
-struct cDistributeResourceManager {
+struct cDistributeResources {                             // the interface that picks a vertex format for a resource
     virtual void Slot0();
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual uint8_t GetFormat(unsigned __int64 resourceID, int defaultFormat); // +0x24
+};
+
+struct cDistributeResourceManager {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual cDistributeResources* GetResources();         // +0x14
     virtual void Slot6();
     virtual void Slot7();
     virtual void Slot8();
@@ -1723,15 +1749,15 @@ cDistributeSample* CopyBackwardDistributeSamples(cDistributeSample* first, cDist
 // @ 0x00a8a140
 void EA::Swarm::cTransform::PostTransformBy(const EA::Swarm::cTransform& b)
 {
-    mTranslation = mTranslation * b.mScale;
+    const int rowCount = 3;
+    const int modifications = 1;
+    ScaleVec3(mTranslation, b.mScale);
     mTranslation = RotateByMatrix(mTranslation, b.mRotation);
-    mTranslation.x += b.mTranslation.x;
-    mTranslation.y += b.mTranslation.y;
-    mTranslation.z += b.mTranslation.z;
-    mRotation = MulMat33(mRotation, b.mRotation);
+    AddVec3(mTranslation, b.mTranslation);
+    MulRows33((MatrixRows&)mRotation, (const MatrixRows&)mRotation, (const MatrixRows&)b.mRotation, rowCount);
     mScale = mScale * b.mScale;
     mFlags |= b.mFlags;
-    ++mModificationCount;
+    mModificationCount += modifications;
 }
 
 struct XfCopy_00a8a450 {
@@ -2374,44 +2400,109 @@ cIComponent** cComponentVector::erase(cIComponent** first, cIComponent** last)
 }
 }}  // namespace EA::Swarm
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct Vertex3D;
+Vertex3D* __cdecl CopyBackwardVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* destEnd);
 // @ 0x00a8c540
 namespace EA { namespace Swarm {
-struct FloatCopy6_00a8c540 {
-    float f[6];
-    FloatCopy6_00a8c540(const FloatCopy6_00a8c540& o)
-    {
-        f[0] = o.f[0];
-        f[1] = o.f[1];
-        f[2] = o.f[2];
-        f[3] = o.f[3];
-        f[4] = o.f[4];
-        f[5] = o.f[5];
-    }
-};
-
 void cSurfaceRecVector::insert(cSurfaceRec* position, const cSurfaceRec& value)
 {
-    if (mpEnd != mpCapacity) {
-        const cSurfaceRec* src = &value;
-        if (src >= position && src < mpEnd)
-            ++src;
-        ::new (mpEnd) FloatCopy6_00a8c540(*reinterpret_cast<const FloatCopy6_00a8c540*>(mpEnd - 1));
-        CopyBackSurfaceRecs(position, mpEnd - 1, mpEnd);
-        *position = *src;
-        ++mpEnd;
-    } else {
-        unsigned nPrev = size();
-        unsigned nNew = (nPrev > 0) ? (2 * nPrev) : 1;
-        cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(EAAllocate(nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
-        cSurfaceRec* pNewEnd = UninitCopySurfaceRecs(mpBegin, position, pNew);
-        ::new (pNewEnd) FloatCopy6_00a8c540(*reinterpret_cast<const FloatCopy6_00a8c540*>(&value));
-        ++pNewEnd;
-        pNewEnd = UninitCopySurfaceRecs(position, mpEnd, pNewEnd);
-        FreeBlock(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + nNew;
+    int pa8;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1022;
+    int t1024;
+    int t1031;
+    int t1032;
+    int t10;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1042;
+    int t1043;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t27;
+    int t28;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        pa8 = (int)&value;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)position)) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1004)) {
+                pa8 = (int)(pa8 + (int)24);
+            }
+        }
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 24;
+            *(float*)((char*)(t1004)) = (float)(*(float*)(il2c_s1));
+            *(float*)((char*)(t1004) + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)(t1004) + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)(t1004) + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)(t1004) + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)(t1004) + 20) = (float)(*(float*)(il2c_s1 + 20));
+        }
+        t1008 = (int)(*(int*)((char*)(t1003) + 4));
+        t1009 = (int)(t1008 + (int)(-24));
+        CopyBackwardVertex3D((::Vertex3D*)position, (::Vertex3D*)t1009, (::Vertex3D*)t1008);
+        *(int*)((char*)((int)position)) = (int)(((int)(*(int*)((char*)(pa8)))));
+        *(int*)((char*)((int)position) + 4) = (int)(((int)(*(int*)((char*)(pa8) + 4))));
+        *(int*)((char*)((int)position) + 8) = (int)(((int)(*(int*)((char*)(pa8) + 8))));
+        *(int*)((char*)((int)position) + 12) = (int)(((int)(*(int*)((char*)(pa8) + 12))));
+        *(int*)((char*)((int)position) + 16) = (int)(((int)(*(int*)((char*)(pa8) + 16))));
+        *(int*)((char*)((int)position) + 20) = (int)(((int)(*(int*)((char*)(pa8) + 20))));
+        *(int*)((char*)(t1003) + 4) += (int)24;
+        return;
     }
+    t1022 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1024 = (int)(t1022);
+    t1031 = (int)(t1024 / (int)24);
+    if (t1031 != (int)0) {
+        t1032 = (int)(t1031 + t1031);
+    } else {
+        t1032 = (int)((int)1);
+    }
+    if (t1032 != (int)0) {
+        t10 = (int)(t1032 * (int)2);
+        t1033 = (int)(t1032 + t10);
+        t1034 = (int)(t1033 + t1033);
+        t1035 = (int)(t1034 + t1034);
+        t1036 = (int)(t1035 + t1035);
+        t1037 = (int)::operator new[]((unsigned int)t1036, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+        t1040 = (int)(t1037);
+    } else {
+        t1040 = (int)((int)0);
+    }
+    t1042 = (int)(*(int*)((char*)(t1003)));
+    t1043 = (int)UninitCopySurfaceRecs((cSurfaceRec*)t1042, (cSurfaceRec*)position, (cSurfaceRec*)t1040);
+    if (t1043 != (int)0) {
+        *(float*)((char*)(t1043)) = (float)(*(float*)((char*)&value));
+        *(float*)((char*)(t1043) + 4) = (float)(*(float*)((char*)&value + 4));
+        *(float*)((char*)(t1043) + 8) = (float)(*(float*)((char*)&value + 8));
+        *(float*)((char*)(t1043) + 12) = (float)(*(float*)((char*)&value + 12));
+        *(float*)((char*)(t1043) + 16) = (float)(*(float*)((char*)&value + 16));
+        *(float*)((char*)(t1043) + 20) = (float)(*(float*)((char*)&value + 20));
+    }
+    t1048 = (int)(t1043 + (int)24);
+    t1047 = (int)(*(int*)((char*)(t1003) + 4));
+    t1049 = (int)UninitCopySurfaceRecs((cSurfaceRec*)position, (cSurfaceRec*)t1047, (cSurfaceRec*)t1048);
+    t1052 = (int)(t1049);
+    if (*(int*)t1003 != 0 && *(int*)(*(int*)t1003 - 4) != 0)
+        ::operator delete[]((void*)*(int*)t1003);
+    t27 = (int)(t1032 * (int)2);
+    *(int*)((char*)(t1003)) = (int)(t1040);
+    t28 = (int)(((int)(t1032 + t27)) * (int)8);
+    *(int*)((char*)(t1003) + 4) = (int)(t1052);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1040 + t28)));
+    return;
 }
 }}  // namespace EA::Swarm
 
@@ -5126,6 +5217,82 @@ bool cDistributeEffect::SetUnknownParam(int param, EA::COM::IUnknown32* data)
     return changed;
 }
 
+enum { kDrawFlagStatic = 4, kDrawDirect = 15 };  // from cIRenderer::tDrawFlags and tDrawMode
+
+static __forceinline unsigned __int64& ResourceIDOf(uint32_t& low) { return reinterpret_cast<unsigned __int64&>(low); }
+static __forceinline const unsigned __int64& ResourceIDOf(const uint32_t& low) { return reinterpret_cast<const unsigned __int64&>(low); }
+
+static __forceinline void ClearSampleVector(cDistributeSampleVector& samples)
+{
+    cDistributeSample* const first = samples.mpBegin;
+    cDistributeSample* const last = samples.mpEnd;
+    CopyDistributeSamples(last, last, first);
+    samples.mpEnd -= last - first;
+}
+
+// @ 0x00a91bc0
+__declspec(noinline) void cDistributeEffect::CreateRenderSet()
+{
+    if (TestFlag(mFlags, 11)) {
+        mTargetSampleCount = mDesc->mDensity;
+        return;
+    }
+
+    const cDistributeDescription* const desc = CurrentDescription(this);
+    const bool isModel = TestFlag(desc->mFlags, 8);
+    SetFlag(&mFlags, 14, isModel);
+
+    const cDistributeDrawInfo& descInfo = desc->mDrawInfo;
+    cDistributeDrawInfo info = descInfo;
+    bool noResource = ResourceIDOf(info.mResourceIDLo) == 0;
+    const unsigned __int64& overrideID = ResourceIDOf(mOverrideIDLo);
+    if (overrideID != ~0ui64) {
+        if (!isModel && info.mDrawMode == kDrawDirect && ResourceIDOf(info.mResourceID2Lo) != ~0ui64) {
+            ResourceIDOf(info.mResourceID2Lo) = overrideID;
+            noResource = ResourceIDOf(info.mResourceID2Lo) == 0;
+        } else {
+            ResourceIDOf(info.mResourceIDLo) = overrideID;
+            noResource = ResourceIDOf(info.mResourceIDLo) == 0;
+        }
+    }
+
+    if (!noResource) {
+        info.mDrawFlags |= kDrawFlagStatic;
+        info.mFormat = isModel ? 9 : 0;
+        if (info.mDrawMode == kDrawDirect) {
+            if (!isModel && ResourceIDOf(info.mResourceID2Lo) != ~0ui64 && overrideID != ~0ui64) {
+                ResourceIDOf(info.mResourceID2Lo) = overrideID;
+                ResourceIDOf(info.mResourceIDLo) = ResourceIDOf(descInfo.mResourceIDLo);
+            }
+            info.mFormat = mWorld->GetManager()->GetResources()->GetFormat(ResourceIDOf(info.mResourceIDLo), info.mFormat);
+        }
+
+        cDistributeRenderer* const renderer = mWorld->GetRenderer();
+        if (isModel)
+            renderer->CreateModelSet(this, info, &mSetID);
+        else
+            renderer->CreateTextureSet(this, info, &mSetID);
+
+        if (mSetID >= 0) {
+            if ((mFlags & 1) && TestFlag(mFlags, 1) && mTargetSampleCount > 0 && mTargetSampleCount == mRenderSampleCount) {
+                if (isModel)
+                    renderer->SetModelSetVisible(mSetID, true);
+                else
+                    renderer->SetTextureSetVisible(mSetID, true);
+            }
+            mCurrentFormat = info.mFormat;
+            renderer->GetFormatOffsets(mCurrentFormat, mOffsets);
+            mTargetSampleCount = mDesc->mDensity;
+        }
+    }
+
+    if (mSetID < 0) {
+        mTargetSampleCount = 0;
+        ClearSamples(0);
+        ClearSampleVector(mRenderSamples);
+    }
+}
+
 static __forceinline const int& MinRef_00a92d90(const int& a, const int& b)
 {
     return (a < b) ? a : b;
@@ -6068,28 +6235,73 @@ struct SampleVector {
   void erase_all();
 };
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct C_00537dc0_s00a8ce30 { void FUN_00537dc0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00a8ce30 {
+    __forceinline void f_s00a8ce30() {
+        int t1063;
+        t1063 = (int)(*(int*)((char*)this));
+        if (t1063 != (int)0) {
+            if ((int)*(int*)((char*)(t1063) - 4) != (int)0) {
+                operator delete[]((void *)t1063);
+            }
+        }
+    }
+};
 // @ 0x00a8ce30
 void SampleVector::insert(cDistributeSample_s00a8c850* pos, const cDistributeSample_s00a8c850& value)
 {
-  if (mpEnd != mpCapacity) {
-    const cDistributeSample_s00a8c850* pv = &value;
-    if (pv >= pos && pv < mpEnd) ++pv;
-    if (mpEnd) ::new ((void*)mpEnd) cDistributeSample_s00a8c850(*(mpEnd - 1));
-    migrated_00a8c850::MoveSamplesBack(pos, mpEnd - 1, mpEnd);
-    *pos = *pv;
-    ++mpEnd;
-    return;
-  }
-  int count = (int)(mpEnd - mpBegin);
-  int newCap = (count == 0) ? 1 : count * 2;
-  cDistributeSample_s00a8c850* buf = 0;
-  if (newCap != 0)
-    buf = (cDistributeSample_s00a8c850*)::operator new((unsigned)(newCap * 0x4c), migrated_00a8c850::kAllocatorName, 0, 0, migrated_00a8c850::kAllocatorFile, 0xd1);
-  cDistributeSample_s00a8c850* newPos = migrated_00a8c850::UninitCopySamples(mpBegin, pos, buf);
-  if (newPos) ::new ((void*)newPos) cDistributeSample_s00a8c850(value);
-  cDistributeSample_s00a8c850* newEnd = migrated_00a8c850::UninitCopySamples(pos, mpEnd, newPos + 1);
-  if (mpBegin && ((int*)mpBegin)[-1] != 0) ::operator delete[](mpBegin);
-  mpBegin = buf; mpEnd = newEnd; mpCapacity = (cDistributeSample_s00a8c850*)((char*)buf + newCap * 0x4c);
+    int t1038, t1044;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 76);
+            }
+        }
+        if (t1004 != 0) {
+            ((EA::Swarm::cDistributeSample*)t1004)->EA::Swarm::cDistributeSample::cDistributeSample(*(const EA::Swarm::cDistributeSample*)(t1004 + (-76)));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        EA::Swarm::CopyBackwardDistributeSamples((EA::Swarm::cDistributeSample *)pos, (EA::Swarm::cDistributeSample *)(t1012 + (-76)), (EA::Swarm::cDistributeSample *)t1012);
+        ((C_00537dc0_s00a8ce30*)pos)->FUN_00537dc0(pa8);
+        *(int*)((char*)pos + 56) = (int)(((int)(*(int*)((char*)pa8 + 56))));
+        *(int*)((char*)pos + 60) = (int)(((int)(*(int*)((char*)pa8 + 60))));
+        *(int*)((char*)pos + 64) = (int)(((int)(*(int*)((char*)pa8 + 64))));
+        *(int*)((char*)pos + 68) = (int)(((int)(*(int*)((char*)pa8 + 68))));
+        *(int*)((char*)pos + 72) = (int)(((int)(*(int*)((char*)pa8 + 72))));
+        *(int*)((char*)t1003 + 4) += 76;
+        return;
+    }
+    int t1036 = (t1004 - *(int*)t1003) / 76;
+    if (t1036 != 0) {
+        t1038 = t1036 + t1036;
+    } else {
+        t1038 = 1;
+    }
+    if (t1038 != 0) {
+        int t1039 = t1038;
+        int t1041 = (int)operator new[]((unsigned int)(t1039 * 76), (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+        t1044 = t1041;
+    } else {
+        t1044 = 0;
+    }
+    int t1046 = *(int*)t1003;
+    int t1047 = (int)port_00a89f70::CopyTransforms((port_00a89f70::cSPTransform_s00a8_9f70 const *)t1046, (port_00a89f70::cSPTransform_s00a8_9f70 const *)pos, (port_00a89f70::cSPTransform_s00a8_9f70 *)t1044);
+    if (t1047 != 0) {
+        ((EA::Swarm::cDistributeSample*)t1047)->EA::Swarm::cDistributeSample::cDistributeSample(*(const EA::Swarm::cDistributeSample*)&value);
+    }
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1062 = (int)port_00a89f70::CopyTransforms((port_00a89f70::cSPTransform_s00a8_9f70 const *)pos, (port_00a89f70::cSPTransform_s00a8_9f70 const *)t1056, (port_00a89f70::cSPTransform_s00a8_9f70 *)(t1047 + 76));
+    ((il2c_m1_00a8ce30*)t1003)->f_s00a8ce30();
+    *(int*)t1003 = t1044;
+    *(int*)((char*)t1003 + 4) = t1062;
+    *(int*)((char*)t1003 + 8) = ((t1038 * 76) + t1044);
 }
 
 // @ 0x00a8cfe0
@@ -6103,6 +6315,7 @@ void SampleVector::erase_all()
 }
 
 // ---- migrated from match/slices/s00a91860/s00a91860.cpp ----
+struct cRetailEffectParams { ~cRetailEffectParams(); };   // 0x007d4ae0, SPEngine/SPAppGameModelEffect.cpp
 namespace migrated_00a91860 {
 void BitVecDoInsert(void* begin, void* end, int value);
 struct Vector3_s00a91860 { float x, y, z; Vector3_s00a91860() {} Vector3_s00a91860(float a, float b, float c) : x(a), y(b), z(c) {} Vector3_s00a91860(const Vector3_s00a91860& v) : x(v.x), y(v.y), z(v.z) {} };
@@ -6149,7 +6362,6 @@ struct cRenderer_s00a91860 {
   virtual cRenderer_s00a91860* GetById(int id);
   virtual cRenderTarget_s00a91860* GetTarget();
 };
-struct cDistributeSample_s00a91860 { uint8_t mTransform[0x38]; float mColor[4]; int mIndex; };
 class cDistributeEffect_s00a91860 { public:
   uint8_t p[0x180];
   template <class T> T& at(unsigned off) { return *(T*)(p + off); }
@@ -6160,7 +6372,6 @@ class cDistributeEffect_s00a91860 { public:
   SampleVec_s00a91860& samples() { return at<SampleVec_s00a91860>(0xa8); }
   SurfaceRecVec_s00a91860& surfaceRecs() { return at<SurfaceRecVec_s00a91860>(0x11c); }
   void PinSamplesToSurface(int first, int last);
-  void CreateRenderSet();
   void Start(void* a, void* b, int* counts);
   void Shutdown();
   void Start(int renderSet);
@@ -6177,106 +6388,6 @@ void ClearBitVector(void* begin, int end, void* endField);
 struct StubEffect_s00a91860 { void e3(int v); };
 struct cEffectParams_s00a91860 { uint8_t m[0x4c]; ~cEffectParams_s00a91860(); };
 void operator_delete(void* p);
-struct cDistSnap_s00a91860 {
-  uint32_t w[8];
-  uint8_t b(int byteIndex) const { return ((const uint8_t*)w)[8 + byteIndex]; }
-  void setB(int byteIndex, uint8_t v) { ((uint8_t*)w)[8 + byteIndex] = v; }
-};
-struct cDistDesc_s00a91860 {
-  uint32_t mPad00[2]; uint32_t mFlags; int mField0c; int mField10; uint8_t mByte14;
-  uint8_t mPad15[0x138 - 0x15]; cDistSnap_s00a91860 mSnap;
-};
-struct cDistSub_s00a91860 {
-  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-  virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
-  virtual uint8_t Resolve(uint32_t lo, uint32_t hi, int flag);
-};
-struct cDistTarget_s00a91860 {
-  virtual void t0(); virtual void t1(); virtual void t2(); virtual void t3(); virtual void t4();
-  virtual cDistSub_s00a91860* GetSub();
-  virtual void t6(); virtual void t7(); virtual void t8(); virtual void t9(); virtual void t10();
-  virtual void t11(); virtual void t12(); virtual void t13(); virtual void t14(); virtual void t15();
-  virtual void t16(); virtual void t17(); virtual void t18(); virtual void t19(); virtual void t20();
-  virtual void t21(); virtual void t22(); virtual void t23(); virtual void t24(); virtual void t25();
-  virtual void t26(); virtual void t27();
-  virtual cDistDesc_s00a91860* Prepare(uint8_t type, int arg1, int arg2);
-};
-struct cDistStream_s00a91860 {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-  virtual void SetFlags(int flag, uint8_t* out);
-  virtual void v5();
-  virtual void Build2d(int* key, cDistSnap_s00a91860* snap, int* outHandle);
-  virtual void v7(); virtual void v8();
-  virtual void Commit2d(int handle, int on);
-  virtual void v10();
-  virtual void Build3d(int* key, cDistSnap_s00a91860* snap, int* outHandle);
-  virtual void v12(); virtual void v13();
-  virtual void Commit3d(int handle, int on);
-};
-struct cDistWorld_s00a91860 {
-  virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
-  virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
-  virtual cDistStream_s00a91860* GetStream();
-  virtual void w9(); virtual void w10(); virtual void w11();
-  virtual cDistTarget_s00a91860* GetTarget();
-};
-
-__forceinline void cDistributeEffect_s00a91860::CreateRenderSet()
-{
-  if ((this->flags() >> 0xb) & 1) { this->at<int>(0xd4) = this->at<cDistDesc_s00a91860*>(0x14)->mField0c; return; }
-  cDistDesc_s00a91860* desc = this->at<cDistDesc_s00a91860*>(0x14);
-  if ((desc->mFlags >> 0xe) & 1)
-    desc = this->at<cDistWorld_s00a91860*>(0x1c)->GetTarget()->Prepare(this->at<cDistDesc_s00a91860*>(0x14)->mByte14,
-                                                                        this->at<cDistDesc_s00a91860*>(0x14)->mField10,
-                                                                        this->at<int>(0x18));
-  bool is3d = ((desc->mFlags >> 8) & 1) != 0;
-  if (is3d) this->setFlags(this->flags() | 0x4000u); else this->setFlags(this->flags() & ~0x4000u);
-  cDistSnap_s00a91860 snap = desc->mSnap;
-  uint32_t lo = this->at<uint32_t>(0xf0);
-  uint32_t hi = this->at<uint32_t>(0xf4);
-  bool snapEmpty = (snap.w[0] | snap.w[1]) == 0;
-  bool build;
-  if ((lo & hi) != 0xffffffffu) {
-    if (!is3d && snap.b(1) == 0x0f && (snap.w[6] & snap.w[7]) != 0xffffffffu) { snap.w[6] = lo; snap.w[7] = hi; }
-    else { snap.w[0] = lo; snap.w[1] = hi; }
-    build = (lo | hi) != 0;
-  } else {
-    build = !snapEmpty;
-  }
-  if (build) {
-    snap.setB(2, snap.b(2) | 4); snap.setB(0, is3d ? 9 : 0);
-    if (snap.b(1) == 0x0f) {
-      if (!is3d && (snap.w[6] & snap.w[7]) != 0xffffffffu && (lo & hi) != 0xffffffffu) {
-        snap.w[6] = lo; snap.w[7] = hi; snap.w[0] = desc->mSnap.w[0]; snap.w[1] = desc->mSnap.w[1];
-      }
-      snap.setB(0, this->at<cDistWorld_s00a91860*>(0x1c)->GetTarget()->GetSub()->Resolve(snap.w[0], snap.w[1], snap.b(0)));
-    }
-    cDistStream_s00a91860* stream = this->at<cDistWorld_s00a91860*>(0x1c)->GetStream();
-    int* handle = &this->at<int>(0xec);
-    if (is3d) stream->Build3d(&this->at<int>(0x10), &snap, handle);
-    else stream->Build2d(&this->at<int>(0x0c), &snap, handle);
-    int id = *handle;
-    if (id >= 0) {
-      if ((this->flags() & 1) && ((this->flags() >> 1) & 1) && this->at<int>(0xd4) > 0 && this->at<int>(0xd4) == this->at<int>(0xd0)) {
-        if (is3d) stream->Commit3d(id, 1); else stream->Commit2d(id, 1);
-      }
-      uint8_t flag = snap.b(0);
-      this->at<uint8_t>(0xf8) = flag;
-      stream->SetFlags(flag, &this->at<uint8_t>(0xf9));
-      this->at<int>(0xd4) = this->at<cDistDesc_s00a91860*>(0x14)->mField0c;
-    }
-  }
-  if (this->at<int>(0xec) < 0) {
-    this->at<int>(0xd4) = 0;
-    reinterpret_cast<EA::Swarm::cDistributeEffect*>(this)->ClearSamples(0);
-    cDistributeSample_s00a91860* first = this->at<cDistributeSample_s00a91860*>(0xa8);
-    cDistributeSample_s00a91860* last = this->at<cDistributeSample_s00a91860*>(0xac);
-    EA::Swarm::CopyDistributeSamples((EA::Swarm::cDistributeSample*)last, (EA::Swarm::cDistributeSample*)last, (EA::Swarm::cDistributeSample*)first);
-    this->at<char*>(0xac) += ((int)((char*)first - (char*)last) / 0x4c) * 0x4c;
-  }
-}
-
-
 // @ 0x00a91e40
 void cDistributeEffect_s00a91860::Start(void* a, void* b, int* counts)
 {
@@ -6337,71 +6448,153 @@ void cDistributeEffect_s00a91860::Start(void* a, void* b, int* counts)
   counts[2] += fx.size();
 }
 
+struct il2c921_gm0 { void m(unsigned int); };
+typedef void (il2c921_gm0::*il2c921_gp0)(unsigned int);
+struct il2c921_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+};
+struct il2c921_vc2 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c921_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+};
+struct il2c921_vc4 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c921_vc5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+};
+struct il2c921_vc6 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c921_vc7 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct il2c_m1_00a921c0 {
+    __forceinline int f() {
+        int t1010;
+        int t1017;
+        int t1011;
+        t1010 = (int)(*(int*)((char*)this));
+        t1011 = (int)((int)0);
+        if (t1010 != t1011) {
+            ((il2c921_vc1*)(t1010))->s3();
+            t1017 = (int)(*(int*)((char*)this));
+            if (t1017 != t1011) {
+                *(int*)((char*)this) = (int)(t1011);
+                ((il2c921_vc2*)(t1017))->s1();
+            }
+        }
+        return t1011;
+    }
+};
+
+extern "C" int __fastcall FUN_00a8c4e0(char* self, int edx_unused, int a4, int a8);
+extern "C" int __fastcall FUN_00a8d020(char* self, int edx_unused, int a4, int a8);
+struct Callee_s00a921c0 { void Take(int, int); };
 // @ 0x00a921c0
-static void ReleaseChild_s00a921c0(ChildObj_s00a91860** pp)
-{
-  ChildObj_s00a91860* p = *pp;
-  if (!p) return;
-  p->v3();
-  p = *pp;
-  if (!p) return;
-  *pp = 0;
-  p->v1();
-}
 void cDistributeEffect_s00a91860::Shutdown()
 {
-  ((EffectVt_s00a91860*)this)->e3(1);
-  {
-    void* p0 = this->at<void*>(0x15c);
-    if (p0) {
-      ((ChildObj_s00a91860*)p0)->v3();
-      p0 = this->at<void*>(0x15c);
-      if (p0) { this->at<void*>(0x15c) = 0; ((ChildObj_s00a91860*)p0)->v1(); }
+    int t1003;
+    int t1004;
+    int t1011;
+    int t1023;
+    int t1029;
+    int t1035;
+    int t1041;
+    int t1047;
+    int t1048;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1059;
+    int t1060;
+    int t1068;
+    int t1074;
+    int t1078;
+    int t1079;
+    int t1080;
+    int t1085;
+    int t1086;
+    int t1087;
+    int t1088;
+    int t1093;
+    t1003 = (int)((int)this);
+    t1004 = (int)(*(int*)((char*)(t1003)));
+    (((il2c921_gm0*)this)->*(*(il2c921_gp0*)&(*(int*)((char*)(t1004) + 12))))((unsigned int)((int)1));
+    t1011 = ((il2c_m1_00a921c0*)((int)(t1003 + (int)348)))->f();
+    t1023 = (int)(*(int*)((char*)(t1003) + 352));
+    if (t1023 != t1011) {
+        ((il2c921_vc3*)(t1023))->s3();
+        t1029 = (int)(*(int*)((char*)(t1003) + 352));
+        if (t1029 != t1011) {
+            *(int*)((char*)(t1003) + 352) = (int)(t1011);
+            ((il2c921_vc4*)(t1029))->s1();
+        }
     }
-  }
-  {
-    void* p1 = this->at<void*>(0x160);
-    if (p1) {
-      ((ChildObj_s00a91860*)p1)->v3();
-      p1 = this->at<void*>(0x160);
-      if (p1) { this->at<void*>(0x160) = 0; ((ChildObj_s00a91860*)p1)->v1(); }
+    t1035 = (int)(*(int*)((char*)(t1003) + 356));
+    if (t1035 != t1011) {
+        ((il2c921_vc5*)(t1035))->s3();
+        t1041 = (int)(*(int*)((char*)(t1003) + 356));
+        if (t1041 != t1011) {
+            *(int*)((char*)(t1003) + 356) = (int)(t1011);
+            ((il2c921_vc6*)(t1041))->s1();
+        }
     }
-  }
-  {
-    void* p2 = this->at<void*>(0x164);
-    if (p2) {
-      ((ChildObj_s00a91860*)p2)->v3();
-      p2 = this->at<void*>(0x164);
-      if (p2) { this->at<void*>(0x164) = 0; ((ChildObj_s00a91860*)p2)->v1(); }
+    t1047 = (int)(*(int*)((char*)(t1003) + 36));
+    if (t1047 != t1011) {
+        t1048 = (int)(t1047);
+        ((::cRetailEffectParams*)t1048)->::cRetailEffectParams::~cRetailEffectParams();
+        ::operator delete[]((void*)t1047);
+        *(int*)((char*)(t1003) + 36) = (int)(t1011);
     }
-  }
-  {
-    cEffectParams_s00a91860* cp = this->at<cEffectParams_s00a91860*>(0x24);
-    if (cp) {
-      cp->~cEffectParams_s00a91860();
-      operator_delete(cp);
-      this->at<cEffectParams_s00a91860*>(0x24) = 0;
+    t1055 = (int)(*(int*)((char*)(t1003) + 20));
+    if ((unsigned char)*(unsigned char*)((char*)(t1055) + 20) >= (unsigned char)1) {
+        t1056 = (int)(*(int*)((char*)(t1003) + 220));
+        t1057 = (int)(t1056 - (int)*(int*)((char*)(t1003) + 216));
+        t1058 = (int)(t1057 >> (int)2);
+        t1011 = (int)((int)0);
+        while (t1011 < t1058) {
+            t1059 = (int)(*(int*)((char*)(t1003) + 216));
+            t1060 = (int)(*(int*)((char*)(t1059) + (t1011)*4));
+            ((il2c921_vc7*)(t1060))->s1();
+            t1011 = (int)(t1011 + (int)1);
+        }
     }
-  }
-  if (((uint8_t*)(unsigned)this->at<int>(0x14))[0x14] >= 1) {
-    RefPtrVec_s00a91860* fx = &this->effects();
-    int n = (this->at<int>(0xdc) - this->at<int>(0xd8)) >> 2;
-    for (int i = 0; i < n; ++i) {
-      void** slot = fx->mpBegin + i;
-      void* child = *slot;
-      ((SampleObj_s00a91860*)child)->v1();
-    }
-  }
-  {
-    RefPtrVec_s00a91860* fx = &this->effects();
-    eraseRange_RefPtr(fx->mpBegin, fx->mpEnd);
-    SurfaceRecVec_s00a91860* sv = &this->surfaceRecs();
-    sv->erase(sv->mpBegin, sv->mpEnd);
-  }
-  BitVec_s00a91860& b0 = this->at<BitVec_s00a91860>(0x130);
-  b0.erase(b0.mpBegin, b0.mpEnd);
-  BitVec_s00a91860& b1 = this->at<BitVec_s00a91860>(0x144);
-  b1.erase(b1.mpBegin, b1.mpEnd);
+    t1068 = (int)(t1003 + (int)216);
+    { union { int (__fastcall* pf)(char*, int, int, int); void (Callee_s00a921c0::*pm)(int, int); } call; call.pf = &FUN_00a8c4e0; (((Callee_s00a921c0*)t1068)->*call.pm)(*(int*)((char*)(t1003) + 216), *(int*)((char*)(t1003) + 220)); }
+    t1074 = (int)(t1003 + (int)284);
+    { union { int (__fastcall* pf)(char*, int, int, int); void (Callee_s00a921c0::*pm)(int, int); } call; call.pf = &FUN_00a8d020; (((Callee_s00a921c0*)t1074)->*call.pm)(*(int*)((char*)(t1003) + 284), *(int*)((char*)(t1003) + 288)); }
+    t1078 = (int)(*(int*)((char*)(t1003) + 308));
+    t1079 = (int)(*(int*)((char*)(t1003) + 304));
+    t1080 = (int)(*(int*)((char*)(t1003) + 308));
+    memcpy((void*)((unsigned int)(t1079)), (const void*)((unsigned int)(t1078)), (unsigned int)((unsigned int)((int)(t1080 - t1078))));
+    t1085 = (int)(t1079 - t1078);
+    *(int*)((char*)(t1003) + 308) += t1085;
+    _ReadWriteBarrier();
+    t1086 = (int)(*(int*)((char*)(t1003) + 328));
+    t1087 = (int)(*(int*)((char*)(t1003) + 324));
+    t1088 = (int)(*(int*)((char*)(t1003) + 328));
+    memcpy((void*)((unsigned int)(t1087)), (const void*)((unsigned int)(t1086)), (unsigned int)((unsigned int)((int)(t1088 - t1086))));
+    t1093 = (int)(t1087 - t1086);
+    *(int*)((char*)(t1003) + 328) += t1093;
+    return;
 }
 
 // @ 0x00a92310
@@ -6578,12 +6771,6 @@ void EA::Swarm::cDistributeEffect::PinSamplesToSurface(int first, int last)
             }
         }
     }
-}
-
-// @ 0x00a91bc0
-__declspec(noinline) void EA::Swarm::cDistributeEffect::CreateRenderSet()
-{
-  reinterpret_cast<migrated_00a91860::cDistributeEffect_s00a91860*>(this)->CreateRenderSet();
 }
 
 // ---- declarations for the simulator / element functions migrated from _at_00a80000.cpp ----

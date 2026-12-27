@@ -985,6 +985,16 @@ struct UFO {
             int           mnWheelDirection;   // +0x5c  0 none, 1 forward, 2 back
             float         mfWheel;            // +0x60
             float         mfPreviousWheel;    // +0x64
+            float         mZoom;
+            u8            mPad6c[0xb4 - 0x6c];
+            float         mTargetZoom;
+            u8            mPadB8[0xd5 - 0xb8];
+            bool          mAtZoomLimit;
+            bool          mZoomingIn;
+            bool          mSnapped;
+            bool          mResetPending;
+            bool          mAtNearTransition;
+            bool          mAtFarTransition;
         };
     };
     void  aea0(float delta);   // UpdateMouseWheel
@@ -2441,47 +2451,6 @@ cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_
     mApproachDone = true;
 }
 
-// @ 0x0101ad50
-void cSPSpacePlanetCameraController_s0101_9f50::UpdateEffects()
-{
-    EA::Messaging::Server* server = SP::MessageServer();
-    if (server == 0)
-        return;
-
-    float altitude = 0.0f;
-    PlanetModelUFO* ufo = (PlanetModelUFO *)(::SP::PlanetModel()->mpISphere);
-    if (ufo != 0)
-        altitude = ufo->v3()->mAltitude;
-
-    ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0101_9f50())->GetPlayerInventory();
-    PlayerInventory* inv = ((PlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0101_9f50())->GetPlayerInventory());
-
-    cSPVector3* position;
-    if (inv->mShipLocked != 0 && (((SP::cGameTimeManager*)::SP::GameTimeManager())->mCachedPauseState & 1) == 0)
-        position = &inv->mShipPosition;
-    else
-        position = inv->mBase.GetPosition();
-
-    double sum = (double)position->x * (double)position->x
-               + (double)position->y * (double)position->y
-               + (double)position->z * (double)position->z;
-    float maxDistance = kEffectMaxDistance;
-    float distance = (float)sqrt(sum) - altitude;
-    if (distance > kEffectMaxDistance)
-        distance = kEffectMaxDistance;
-
-    SlotMessage msg;
-    msg.mArg = 0;
-    msg.mVtable = vtbl_UI_BehaviorMessage;
-    _InterlockedExchange(&msg.mRefCount, 0);
-    msg.mVtable = vtbl_SlotMessage;
-    msg.mListenerMask = 0;
-    msg.mPayloadA = distance;
-    msg.mPayloadB = maxDistance;
-    server->MessageSend(0x60e4e46e, &msg, 0);
-    msg.Destruct();
-}
-
 static __forceinline float GetElapsedSeconds(const EA::Stopwatch& stopwatch)
 {
     return (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
@@ -2576,9 +2545,8 @@ void UFO::b0f0()
 // @ 0x0101b160
 void UFO::b160(float p2, float p3)
 {
-    char* s = (char*)raw;
     int ctx = GetUniverseContext();
-    float f = *(float*)(s + 0x68);
+    float f = mZoom;
     float speed = -(p2 * p3);
     float lo = 0.0f;
     if (ctx == 1) lo = gSolarMinZoomDistance;
@@ -2588,70 +2556,64 @@ void UFO::b160(float p2, float p3)
     if (ctx == 1) hi = gSolarMaxZoomDistance;
     else if (ctx == 2) hi = gGalaxyMaxZoomDistance;
     float clampHi = hi;
-    float nearT, farT;
-    if (ctx == 1) {
-        nearT = E_s0101_aea0((void *)SP::GetActiveStarID())->FUN_00c8b800() ? gSolarNearTransitionDistance : 400.0f;
-        farT = gSolarFarTransitionDistance;
-    } else {
-        nearT = gGalaxyNearTransitionDistance;
-        farT = gGalaxyMaxZoomDistance;
-    }
+    float nearT = ctx == 1
+        ? (((::Obj48*)SP::GetActiveStarID())->CanHavePlanets() ? gSolarNearTransitionDistance : 400.0f)
+        : gGalaxyNearTransitionDistance;
+    float farT = ctx == 1 ? gSolarFarTransitionDistance : gGalaxyMaxZoomDistance;
 
     void* inv = ((SP::cSPSimulatorSpaceGame*)E_s0101_aea0(FUN_00ffbe50()))->GetPlayerInventory();
-    float cur = *(float*)(s + 0xb4);
-    char cKeep = *(char*)((char*)inv + 0x74c);
-    bool near = kCameraEpsilon > fabs(f - cur);
+    float cur = mTargetZoom;
+    u8 cKeep = ((cPlayerInventory*)inv)->m74C;
+    bool near = 1.52587891e-5f > fabs(f - cur);
     bool outside = (cur <= lo) || (hi <= cur);
-    *(char*)(s + 0xd5) = cKeep && near && outside;
+    mAtZoomLimit = cKeep && near && outside;
 
-    if (*(char*)(s + 0xd7) != 0) {
-        if (f >= nearT && farT >= f && fabs(speed) > kCameraEpsilon && (cur - f) * speed < 0.0f)
-            *(char*)(s + 0xd7) = 0;
+    if (mSnapped != 0) {
+        if (f >= nearT && farT >= f && fabs(speed) > 1.52587891e-5f && (cur - f) * speed < 0.0f)
+            mSnapped = 0;
     }
 
-    if (*(char*)(s + 0xd7) == 0) {
+    if (mSnapped == 0) {
         ((SP::cSPSimulatorSpaceGame*)E_s0101_aea0(FUN_00ffbe50()))->GetPlayerInventory();
         char trans;
         if (ctx == 1) trans = TransitionFromSolarToGalaxy();
         else trans = FUN_01042450();
         if (!trans || f > nearT) {
             clampLo = nearT;
-            *(char*)(s + 0xd9) = 0;
+            mAtNearTransition = 0;
         } else if (f == nearT) {
-            if (!*(char*)(s + 0xd9)) {
-                *(char*)(s + 0xd9) = 1;
+            if (!mAtNearTransition) {
+                mAtNearTransition = 1;
                 b0f0();
                 speed = 0.0f;
             }
         } else {
-            *(char*)(s + 0xd7) = 1;
-            *(float*)(s + 0xb4) = lo;
+            mSnapped = 1;
+            mTargetZoom = lo;
             FUN_01017fe0();
         }
-        if (ctx != 1 || !FUN_010423d0() || f < farT) {
+        trans = ctx == 1 ? FUN_010423d0() : false;
+        if (!trans || f < farT) {
             clampHi = farT;
-            *(char*)(s + 0xda) = 0;
+            mAtFarTransition = 0;
         } else if (f == farT) {
-            if (!*(char*)(s + 0xda)) {
-                *(char*)(s + 0xda) = 1;
+            if (!mAtFarTransition) {
+                mAtFarTransition = 1;
                 b0f0();
                 speed = 0.0f;
             }
         } else {
-            *(char*)(s + 0xd7) = 1;
-            *(float*)(s + 0xb4) = hi;
+            mSnapped = 1;
+            mTargetZoom = hi;
             FUN_01017fe0();
         }
     }
 
-    *(char*)(s + 0xd6) = cKeep && near && *(float*)(s + 0xb4) == nearT && 0.0f > speed;
+    mZoomingIn = cKeep && near && mTargetZoom == nearT && 0.0f > speed;
 
-    if (*(char*)(s + 0xd7) == 0) {
-        bool up = f > *(float*)(s + 0xb4);
-        float v = E_s0101_aea0(s)->FUN_01017790(0, up) * speed + f;
-        if (v < clampLo) v = clampLo;
-        if (v > clampHi) v = clampHi;
-        *(float*)(s + 0xb4) = v;
+    if (mSnapped == 0) {
+        float v = reinterpret_cast<cSPSpacePlanetCameraController*>(this)->FUN_01017790(false, f > mTargetZoom) * speed + f;
+        mTargetZoom = SseClamp(v, clampLo, clampHi);
     }
 }
 

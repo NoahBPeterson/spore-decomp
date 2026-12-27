@@ -1,1 +1,0 @@
-00848ed0 260 Canvas::FUN_00848ed0: complete; register allocation/hoisting of the w/h sums differs (original keeps x in edx, computes mLeft+w in eax); difftest WEAK (340 valid, 29.5% coverage) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]

@@ -239,6 +239,12 @@ Node_6ae210::~Node_6ae210()
         mpJob->Release();
 }
 
+// The same code as 0x00fc7e50 (cSPUILayeredObject::GetWindow), where the retail linker folded it.
+SP::cJob* SP::cAsyncResourceRequest::GetJob()
+{
+    return *(SP::cJob**)mFutureResource;
+}
+
 // @ 0x006ae280
 bool SP::cAsyncResourceRequest::IsComplete()
 {
@@ -318,10 +324,6 @@ bool FUN_006ae2f0(char* p1, void* p2)
         return true;
     }
 }
-
-// @ 0x006ae3f0
-void FUN_006ae3f0()
-{}
 
 // @ 0x006ae4c0
 bool Self::Get(void** out)
@@ -455,6 +457,25 @@ struct AsyncLock_6af150 {
 };
 namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
 struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // eastl rbtree find, defined in SPAudio/AudioSystem.cpp
+
+// @ 0x006ae3f0
+// Looks a request up by key under the manager's lock and hands out a new reference to it.
+struct RequestRef_s006ae3f0 { virtual void AddRef(); };
+bool __fastcall FUN_006ae3f0(char* self, int, void* key, RequestRef_s006ae3f0** ppRequest)
+{
+    AsyncLock_6af150 lock((EA::Thread::Mutex*)(self + 0x10));
+    ((RbTree_00a21dc0*)(self + 64))->Find(&key, key);   // the result comes back in the key's own slot
+    int node = (int)key;
+    int end = (int)self + 68;
+    if (node != end) {
+        RequestRef_s006ae3f0* request = *(RequestRef_s006ae3f0**)(node + 28);
+        *ppRequest = request;
+        request->AddRef();
+        return true;
+    }
+    return false;
+}
+
 
 // SP::cAsyncResourceManager::mMap: the pending requests by resource key.
 struct RequestMap : RBTree {

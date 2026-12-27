@@ -17,6 +17,7 @@ extern "C" char g_1565550[];
 #include "cSPTransform.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
+#include "sse_helpers.h"
 extern "C" void* const kRefCountBaseVtbl[];
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
     void FUN_00a6f010(unsigned int);  // 0x00a6f010
@@ -89,6 +90,7 @@ struct cAnimationCurveVector {
     void DoInsertValues(cAnimationCurve* position, uint32_t n, const cAnimationCurve& value); // 0x00aa1f40
     void resize(uint32_t n);                                                                  // 0x00aa2150
     void Erase(cAnimationCurve* first, cAnimationCurve* last);                                // 0x00aa1ef0
+    inline cAnimationCurve& operator[](uint32_t i);
 };
 struct cAnimationCurve {                                   // size 0x28
     Vector2 mLengthRange;              // 0x00
@@ -113,6 +115,7 @@ struct cAnimationCurve {                                   // size 0x28
     }
 };
 extern "C" long double __cdecl cConfigManagerUnnamedB90(cAnimationCurve* curve) throw(...);          // 0x007cdb90
+inline cAnimationCurve& cAnimationCurveVector::operator[](uint32_t i) { return mpBegin[i]; }
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -202,6 +205,10 @@ struct cEffectParams {
 struct cLODScales { float v0; float v1; float v2; };
 struct cLODScalesVector {
     cLODScales* mpBegin; cLODScales* mpEnd; cLODScales* mpCapacity; int mAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cLODScales* begin() { return mpBegin; }
+    cLODScales* end() { return mpEnd; }
 };
 struct cModelEffect {
     void* mpVtbl;                      // 0x00
@@ -247,6 +254,19 @@ inline void CallVirtualStop(cModelEffect* self, int x)
     typedef void (__thiscall* Fn)(cModelEffect*, int);
     Fn fn = (Fn)(*(void***)self)[3];
     fn(self, x);
+}
+// linear sample of a curve at t in [0, 1]
+__forceinline float SampleCurve(const cAnimationCurve& curve, float t)
+{
+    uint32_t last = (uint32_t)(curve.mCurve.mpEnd - curve.mCurve.mpBegin) - 1;
+    if (last == 0)
+        return curve.mCurve.mpBegin[0];
+    t = (float)last * t;
+    int index = SseTruncToInt(t);
+    float frac = t - (float)index;
+    if (frac > 0.0f)
+        return (curve.mCurve.mpBegin[index + 1] - curve.mCurve.mpBegin[index]) * frac + curve.mCurve.mpBegin[index];
+    return curve.mCurve.mpBegin[index];
 }
 // ---- items of slice s00aa1f40 end
 
@@ -396,14 +416,13 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
 {
     if (mRenderer == 0)
         return;
-    char hasLOD = mHasLOD;
-    if (hasLOD || mModelDirty) {
-        if (hasLOD) {
+    if (mHasLOD || mModelDirty) {
+        if (mHasLOD) {
             if (mLODSizeScale.x != mLODSizeScale.y || mModelDirty) {
                 cSPTransform_s00aa_1f40 xform(mComponentXform);
+                xform.mScale *= (mLODSizeScale.y - mLODSizeScale.x) * lerp + mLODSizeScale.x;
                 xform.mFlags |= 1;
                 xform.mModCount++;
-                xform.mScale = ((mLODSizeScale.y - mLODSizeScale.x) * lerp + mLODSizeScale.x) * xform.mScale;
                 mRenderer->SetTransform(mModelID, &xform);
             }
             mRenderer->SetColor(mModelID, &mModelColor,
@@ -415,48 +434,35 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
         mModelDirty = 0;
     }
 
-    if (mAnimationInfo.mpBegin != mAnimationInfo.mpEnd) {
+    if (!mAnimationInfo.empty()) {
         float dx = mLastLocation.x - mComponentXform.mTranslation.x;
         float dy = mLastLocation.y - mComponentXform.mTranslation.y;
         float dz = mLastLocation.z - mComponentXform.mTranslation.z;
         float dist = (float)(sqrt((double)dx * dx + (double)dy * dy + (double)dz * dz) / (double)mComponentXform.mScale);
-        for (uint32_t i = 0; i < (uint32_t)(mAnimationInfo.mpEnd - mAnimationInfo.mpBegin); ++i) {
-            cLODScales* info = mAnimationInfo.mpBegin + i;
-            cAnimationCurve* curve = mDesc->mAnimationCurves.mpBegin + i;
-            float step = dt;
-            if (curve->mSpeedScale > 0.0f)
-                step = curve->mSpeedScale * dist;
-            float v = step * info->v1 + info->v0;
-            info->v0 = v;
-            if (v > g_one) {
-                if (curve->mMode == 1) {
-                    info->v0 = g_one;
-                } else if (curve->mMode == 2) {
+        for (uint32_t i = 0; i < mAnimationInfo.size(); ++i) {
+            cLODScales& info = mAnimationInfo.mpBegin[i];
+            if (mDesc->mAnimationCurves[i].mSpeedScale > 0.0f)
+                info.v0 += mDesc->mAnimationCurves[i].mSpeedScale * dist * info.v1;
+            else
+                info.v0 += dt * info.v1;
+            if (info.v0 > 1.0f) {
+                if (mDesc->mAnimationCurves[i].mMode == 1) {
+                    info.v0 = 1.0f;
+                } else if (mDesc->mAnimationCurves[i].mMode == 2) {
                     CallVirtualStop(this, 0);
                     return;
                 } else {
-                    info->v0 = 0.0f;
-                    float r = (float)cConfigManagerUnnamedB90(curve);
-                    if (r > 0.0)
-                        info->v1 = g_one / r;
+                    info.v0 = 0.0f;
+                    float r = (float)cConfigManagerUnnamedB90(&mDesc->mAnimationCurves[i]);
+                    if (r > 0.0f)
+                        info.v1 = 1.0f / r;
                     else
-                        info->v1 = 0.0f;
+                        info.v1 = 0.0f;
                 }
             }
-            float sample;
-            uint32_t nseg = (uint32_t)(curve->mCurve.mpEnd - curve->mCurve.mpBegin) - 1;
-            if (nseg == 0) {
-                sample = curve->mCurve.mpBegin[0];
-            } else {
-                float u = (float)nseg * info->v0;
-                int idx = (int)u;
-                float frac = u - (float)idx;
-                if (frac <= 0.0f)
-                    sample = curve->mCurve.mpBegin[idx];
-                else
-                    sample = (curve->mCurve.mpBegin[idx + 1] - curve->mCurve.mpBegin[idx]) * frac + curve->mCurve.mpBegin[idx];
-            }
-            mRenderer->SetAnimParam(mModelID, (int)curve->mChannel, info->v2 * sample);
+            const cAnimationCurve& curve = mDesc->mAnimationCurves[i];
+            cIRenderer* renderer = mRenderer;
+            renderer->SetAnimParam(mModelID, curve.mChannel, info.v2 * SampleCurve(curve, info.v0));
         }
         mLastLocation = mComponentXform.mTranslation;
     }

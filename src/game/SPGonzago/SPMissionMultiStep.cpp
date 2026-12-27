@@ -8,6 +8,7 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
 #include "SP/cSPMission.h"
+#include "SP/EastlStandIns.h"
 #include "SP/NoOp.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
@@ -797,29 +798,47 @@ void cMissionMultiStep_s00c5_a580::Shutdown()
     (void)nRewards;
 }
 
+struct il2c_vc0_s00c5ac60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_bv16_s00c5ac60 { int d[4]; };
+extern "C" unsigned char g_0146f5d4[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00c5ac60
 void cMissionMultiStep_s00c5_a580::GetUILongDescriptionSoFar(void* pString)
 {
-    if (!((SP::cSPMission*)this)->IsActive())
-        return;
-
-    void** pStr = (void**)pString;
-    if (pStr[0] != pStr[1]) {
-        *(uint16_t*)pStr[0] = 0;
-        pStr[1] = pStr[0];
-    }
-
-    if (mCurrentStepIndex >= 0) {
-        for (int i = 0; i <= mCurrentStepIndex; ++i) {
-            cMissionStep* pStep = mpStepsBegin[i];
-            int nState = pStep->GetStepState();
-            if (nState == 3 || nState == 9) {
-                wchar_t* pBuffer = nullptr;
-                wchar_t* pBufferEnd = nullptr;
-                AppendMissionString(pString, L"%s\n\n", pBuffer);
-                if (pBufferEnd - pBuffer > 2 && pBuffer != nullptr)
-                    operator_delete__(pBuffer);
-            }
+    int v_l16[4];
+    if ((unsigned char)((int)((SP::cSPMission*)(int)this)->IsActive()) != (unsigned char)0) {
+        int t1010 = *(int*)(char*)pString;
+        if (t1010 != *(int*)((char*)pString + 4)) {
+            *(unsigned short*)t1010 = (unsigned short)(0);
+            *(int*)((char*)pString + 4) = *(int*)(char*)pString;
+        }
+        int t1013 = 0;
+        if (*(int*)((char*)this + 516) >= t1013) {
+            do {
+                int t1019 = (int)((il2c_vc0_s00c5ac60*)*(int*)((char*)mCurrentStepIndex + t1013*4))->s24();
+                if (t1019 == 3 || t1019 == 9) {
+                    (v_l16[0]) = (int)g_01667bac;
+                    (v_l16[1]) = (int)g_01667bac;
+                    (v_l16[2]) = (int)g_01667bae;
+                    ((cMissionMultiStep*)this)->GetUILongDescription((unsigned int)t1013, (void *)((unsigned int)&v_l16));
+                    ((::SP::string*)pString)->sprintf((const char*)g_0146f5d4, (*(il2c_bv16_s00c5ac60*)&v_l16));
+                    int t1036 = (v_l16[0]);
+                    if ((((v_l16[2]) - t1036) & (-2)) > 2) {
+                        if (t1036 != 0) {
+                            operator delete[]((void *)t1036);
+                        }
+                    }
+                }
+                t1013 = t1013 + 1;
+            } while (t1013 <= *(int*)((char*)this + 516));
         }
     }
 }

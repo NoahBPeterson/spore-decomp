@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007a11c0  420  complete; loop/iterator skeleton and spill layout differ
 007a1400  657  complete; register allocation and local layout differ; difftest WEAK (200 valid, 27% coverage) after giving each FixedIdVec6/StreamIdVec/ElemVec method its own // 0x annotation line

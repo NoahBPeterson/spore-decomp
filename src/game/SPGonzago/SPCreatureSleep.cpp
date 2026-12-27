@@ -31,6 +31,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
+    char WaitForAnimEventOrEnd(int, unsigned int*, int, int, int);  // 0x00c14ef0
 };
 struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
     void FUN_00c19940(bool);  // 0x00c19940
@@ -104,10 +105,17 @@ namespace SP {
 struct SpatialObj { uint32_t pad[0x34 / 4]; Loco mLoco; };   // loco embedded at +0x34
 }
 namespace SP {
+struct MemberList {
+    int* mpBegin;
+    int* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+}
+namespace SP {
 struct HomeInfo {
     uint32_t pad0[0x40 / 4];
-    int* m40;                                         // +0x40
-    int* m44;                                         // +0x44
+    MemberList mMembers;                              // +0x40
+    MemberList& GetMembers() { return mMembers; }
     uint32_t pad_48[(0x104 - 0x48) / 4];
     int m104;                                         // +0x104
     uint32_t pad_108[(0x160 - 0x108) / 4];
@@ -158,17 +166,11 @@ public:
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
-    bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
     void  MoveToPointAndFacingAtSpeed(int stt, const Vec3* p, const Vec3* d, float f0, float f1); // 0x00c1c5c0
 };
 }
 namespace SP {
 struct LayoutMgr { };   // 0x00af0af0 (thiscall, pops 12)
-}
-namespace SP {
-struct cPlanetModel_s00d7_0080 {
-    Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* c, float lo, float hi);  // 0x00b81780
-};
 }
 namespace SP {
 }
@@ -193,7 +195,7 @@ namespace SP {
 unsigned gU_15840fc = 0x81d12704;        // 0x15840fc
 }
 namespace SP {
-bool SLEEP_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, unsigned a3, int* st, int, float dt);
+bool SLEEP_Tick(cSPCreatureBase_s00d7_0080* self, int, int, unsigned events, int, void* memory, int, float dt);
 }
 namespace SP {
 void SLEEP_Deactivate(cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st);
@@ -222,89 +224,97 @@ float FUN_00d705b0(SP::cSPCreatureBase_s00d7_0080* self)
     return 0.0f;
 }
 
+struct SleepState {
+    int mStep;        // 0 stand up, 1 pick a place, 2 walk there, 3 lie down, 4 asleep
+    int mAnimation;
+};
+
+static __forceinline bool TestFlag(const SP::cSPCreatureBase_s00d7_0080* self, int bit) { return (self->mFlags.raw >> bit) & 1; }
+
+// A creature sleeps while its herd does: an adult walks to a free place around the nest, a baby to one around its
+// parent, lies down there and regains health.
 // @ 0x00d705f0
-bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigned a3, int* st, int, float dt)
+bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, unsigned events, int, void* memory, int, float dt)
 {
+    SleepState* const state = (SleepState*)memory;
     if (self->mE38) {
-        float hp = self->mCombatant.GetHealth();
-        unsigned fl = self->mFlags.raw;
-        float mult = ((fl >> 8) & 1) ? SP::kA_1687a28 : SP::kA_1687a20;
-        ((SP::cCombatant*)&self->mCombatant)->PartialRepair(hp * mult * dt);
+        if (TestFlag(self, 8))
+            ((SP::cCombatant*)&self->mCombatant)->PartialRepair(self->mCombatant.GetHealth() * SP::kA_1687a28 * dt);
+        else
+            ((SP::cCombatant*)&self->mCombatant)->PartialRepair(self->mCombatant.GetHealth() * SP::kA_1687a20 * dt);
     }
 
-    if (!((SP::cSPCreatureBase*)self)->IsAdult()) {
-        SP::cSPCreatureBase_s00d7_0080* c = (SP::cSPCreatureBase_s00d7_0080*)self->GetHomeInfo()->m164;
-        if (!c || c->mpBehaviorTree->m1d8 != 0x2d852f4)
-            return false;
-    } else {
+    if (((SP::cSPCreatureBase*)self)->IsAdult()) {
         if (!((LayoutTableManager*)CreateLayoutManager())->LookupA((SP::cSPCreatureBase*)self, 2, 0))
             return false;
+    } else {
+        SP::cSPCreatureBase_s00d7_0080** slot = &self->GetHomeInfo()->m164;
+        SP::cSPCreatureBase_s00d7_0080* parent = *slot;
+        if (!parent || parent->mpBehaviorTree->m1d8 != 0x2d852f4)
+            return false;
     }
 
-    SP::Vec3 pt;
-    switch (*st) {
+    switch (state->mStep) {
     case 0: {
-        unsigned tmp;
-        if (self->WaitForAnimEventOrEnd(SP::gU_15840fc, tmp, 0x3a74a08, 0, 1))
+        unsigned event;
+        if (((CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(SP::gU_15840fc, &event, 0x3a74a08, 0, 1))
             ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c19940(0);
-        if (self->AnimationFinishedHandle(st[1])) {
+        if (self->AnimationFinishedHandle(state->mAnimation)) {
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
-            *st = 2;
-            return true;
+            state->mStep = 2;
         }
         break;
     }
     case 1: {
-        if (!((SP::cSPCreatureBase*)self)->IsAdult()) {
-            // near the home: look at the creature currently there
-            SP::cSPCreatureBase_s00d7_0080* c = (SP::cSPCreatureBase_s00d7_0080*)self->GetHomeInfo()->m164;
-            float tR = c->mLoco.GetFootprintRadius();
-            float sr = self->mLoco.GetFootprintRadius();
-            int count = self->GetHomeInfo()->m104;
-            float lo = tR * tR;
-            float hi = sqrtf((float)count * sr * sr + tR);
-            SP::Vec3 ctr = *c->mLoco.GetPosition();
-            SP::cPlanetModel_s00d7_0080* pm = (cPlanetModel_s00d7_0080*)SP::PlanetModel();
-            pm->MakeRandomWorldPosition(&pt, &ctr, lo, hi);
+        cSPVector3 place;
+        if (((SP::cSPCreatureBase*)self)->IsAdult()) {
+            // around the nest: far enough out for every adult's footprint
+            int adults = self->GetHomeInfo()->GetMembers().size() - self->GetHomeInfo()->m104;
+            if (adults < 0)
+                adults = 0;
+            float inner;
+            SP::SpatialObj** nest = &self->GetHomeInfo()->m160;
+            if (*nest) {
+                nest = &self->GetHomeInfo()->m160;
+                inner = (*nest)->mLoco.GetFootprintRadius();
+            } else {
+                inner = 0.0f;
+            }
+            inner += self->mLoco.GetFootprintRadius();
+            const float footprint = self->mLoco.GetFootprintRadius() * SP::kA_13f08e4;
+            const float outer = sqrtf(inner * inner + (float)adults * footprint * footprint);
+            const cSPVector3 center = *(const cSPVector3*)((SP::cNearNoun*)self->GetHomeInfo())->GetPosition();
+            place = SP::PlanetModel()->MakeRandomWorldPosition(center, inner, outer);
         } else {
-            SP::HomeInfo* h = self->GetHomeInfo();
-            int count = (int)(h->m44 - h->m40) - h->m104;
-            if (count < 0)
-                count = 0;
-            SP::SpatialObj* so = self->GetHomeInfo()->m160;
-            float f40 = (so != 0) ? so->mLoco.GetFootprintRadius() : 0.0f;
-            float sr = self->mLoco.GetFootprintRadius();
-            float sum = sr + f40;
-            float r125 = self->mLoco.GetFootprintRadius() * SP::kA_13f08e4;
-            float dist = sqrtf(sum * sum + (float)count * r125 * r125);
-            SP::Vec3 ctr = *((SP::cNearNoun*)self->GetHomeInfo())->GetPosition();
-            SP::cPlanetModel_s00d7_0080* pm = (cPlanetModel_s00d7_0080*)SP::PlanetModel();
-            pm->MakeRandomWorldPosition(&pt, &ctr, f40, dist);
+            SP::cSPCreatureBase_s00d7_0080** slot = &self->GetHomeInfo()->m164;
+            SP::cSPCreatureBase_s00d7_0080* parent = *slot;
+            const float inner = parent->mLoco.GetFootprintRadius();
+            const float footprint = self->mLoco.GetFootprintRadius();
+            place = SP::PlanetModel()->MakeRandomWorldPosition(*(const cSPVector3*)parent->mLoco.GetPosition(), inner,
+                sqrtf(inner * inner + (float)self->GetHomeInfo()->m104 * footprint * footprint));
         }
         if (!self->mLoco.SlotF8())
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&pt), SP::kThree2, SP::kTwo);
-        *st = 2;
-        return true;
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)2, (Vec3f*)&place, SP::kThree2, SP::kTwo);
+        state->mStep = 2;
+        break;
     }
     case 2:
         if (((CLocoObject*)&self->mLoco)->IsNearGoal()) {
-            *st = 3;
-            st[1] = ((CreatureBase*)self)->PlayAnimation(0x5652208, 1, -1);
-            return true;
+            state->mStep = 3;
+            state->mAnimation = ((CreatureBase*)self)->PlayAnimation(0x5652208, 1, -1);
         }
         break;
     case 3:
-        if (self->AnimationFinishedHandle(st[1])) {
-            *st = 4;
+        if (self->AnimationFinishedHandle(state->mAnimation)) {
+            state->mStep = 4;
             self->mFlags.raw |= 0x400;
             self->mE38 = 1;
-            return true;
         }
         break;
     case 4:
-        if ((self->mF90 || (a3 & 0x180000)) && self->AnimationFinishedHandle(st[1]))
-            st[1] = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5652209, -1, 0);
+        if ((self->mF90 || (events & 0x180000)) && self->AnimationFinishedHandle(state->mAnimation))
+            state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5652209, -1, 0);
         break;
     }
     return true;

@@ -52,3 +52,8 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestUnloadableTextures@@YA_NPAUcEditorModel_s004f_3de0@SP@@PAUFlags128@@@Z  004ecec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestSymmetry@@YA_NPAUcEditorModel_s004f_3de0@SP@@PAUFlags128@@@Z  004ed7f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?_E366@@YGHH@Z  00f3b2c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?ReadKeysFromFile@EditorValidity@SP@@YAXIAAUKeyVector@@@Z  004eb270  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?AddSpecialPaints@@YAXHPAUVSet@@H@Z  004ea310  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestEndEffectors@@YA_NPAUModelG4f@@PAUFlags128@@@Z  004f31c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?TestFloatingParts@@YA_NPAUModelG4f@@PAUFlags128@@@Z  004f3650  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?Collect9950@@YAXUDeclareParam@@PAUVec@@@Z  004e9950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

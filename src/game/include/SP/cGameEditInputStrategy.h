@@ -105,7 +105,7 @@ class cGameEditInputStrategy : public SP::cInputStrategy /* +0x0 */, public EA::
   virtual int GetRefCount() const;                                       // slot 3, (no retail slot), inherited from EA::RefCountVTemplate<int>
 
   void Paste(cSPVector3 const &);                                        // 0x00572c50, private
-  void RotateSelected(bool);                                             // 0x00b938b0, private
+  void RotateSelected(bool);                                             // 0x00d15c00, private
   void RotateObject(cSPVector3 const &);                                 // 0x00d15330, private
   int StartSelection(SP::cGameData *, int, cSPVector3 const &);          // 0x00d15ab0
   unsigned int GetGameplayMarkerTypeFromUI();                            // 0x00d15fb0, private
@@ -120,8 +120,8 @@ class cGameEditInputStrategy : public SP::cInputStrategy /* +0x0 */, public EA::
   void Copy();                                                           // 0x00d19460, private
   void PopulateLoadPlanetDialogGrid();                                   // 0x00d194c0, private
   void ShowGameplayMarkerProperties(SP::cGameplayMarker *, bool, bool);  // 0x00d1a2b0, private
-  void CreateTemplateInstance(cSPVector3 const &, unsigned int);         // dev only, private
-  int EndSelection(SP::cGameData *, int, cSPVector3 const &);            // dev only
+  void CreateTemplateInstance(cSPVector3 const &, unsigned int);         // 0x00d15160, private
+  int EndSelection(SP::cGameData *, int, cSPVector3 const &);            // 0x00d15280
   void StartRotatingObject(cSPVector3 const &);                          // dev only, private
   void ShowOptionsPanel(unsigned int);                                   // dev only, private
   void HideGameplayMarkerProperties();                                   // dev only, private

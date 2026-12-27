@@ -45,6 +45,7 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SubSet@cGameCameraController@SP@ns_f4ef20@@QAEDHM@Z  00f4efe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SampleCurveValue@cGameCameraController@SP@ns_f4ef20@@QAEMXZ  00f4f480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?Advance@cChannel@SP@ns_f4ef20@@QAEXM@Z  00f4f530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SetParams@cGameCameraController@SP@ns_f4ef20@@QAEDHMMM@Z  00f4f630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?ReadFromScript@cGameCameraController@SP@ns_f4ef20@@QAEXXZ  00f4fa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?GetBrushVector@cGameCameraController@SP@ns_f4ef20@@QAEPAMXZ  00f4faa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?UpdateBrushSize@cGameCameraController@SP@ns_f4ef20@@QAEXXZ  00f4fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -60,3 +61,9 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?fill4e0n@ns_f42a50@@YAPAUT4e0@1@PAU21@IABU21@@Z  00f42780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f45b50@Scenario9@ns_f455e0@@QAE_NXZ  00f45b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?FindTerrainTemplate@ns_f42a50b@@YA_NPAUFmTriple@1@IH@Z  00f43200  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f41890@ns_f40d00@@YIXPAXHPAH@Z  00f41890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f40ed0@ns_f40d00@@YI_NPAXHPAD1_N2@Z  00f40ed0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f416b0@ns_f40d00@@YIHPAXHHPAHHPAUcTrack@s00f3de30@@_N3PA_ND@Z  00f416b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?ApplyAction@W@ns_f43a10@@QAE_NUActionKeyValue@2@@Z  00f43bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?f44bf0@ScenarioObj8@ns_f447f0@@QAE_NPAX@Z  00f44bf0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46630@cEditor_s00f46560@ns_f46560@@QAEEPAX@Z  00f46630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

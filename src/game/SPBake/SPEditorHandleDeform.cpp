@@ -755,18 +755,36 @@ Vector3* RotHandle::GetP1(Vector3* out, bool transform)
     }
 }
 
+#pragma optimize("y", off)
+extern "C" unsigned char g_015d4e28[];
+extern "C" int __cdecl FUN_0041daf0(...);
+extern "C" int __cdecl FUN_0041db10(...);
+extern "C" void __cdecl FUN_004a89e0(...);
 // @ 0x004822d0
 void* RotHandle::GetOrientation(void* out)
 {
-    Vector3 t;
-    Mat3_s0048_1f00 basis;
-    rw::math::fpu::Vector3Value d = this->mP1 - this->mP0;
-    Unchecked_idl0(&t, &d, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
-    void BuildMatrix(Mat3_s0048_1f00*, const Vector3*, void*);   // @ 0x004a89e0
-    BuildMatrix(&basis, &t, (void*)0x15d4e28);
-    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&basis)));
-    return out;
+    float v_l44_f;
+    int v_l40_h[9];
+    int v_l64_z[3];
+    int v_l100_b;
+    int v_l96_a;
+    int v_l92;
+    int v_l88_m[3];
+    int dead_0[11];
+    v_l92 = (int)FUN_0041db10((unsigned int)&v_l64_z, (unsigned int)((int)this + 156), (unsigned int)((int)this + 144));
+    float v_l52_w = *(float*)(char*)v_l92;
+    float v_l48 = *(float*)((char*)v_l92 + 4);
+    v_l44_f = *(float*)((char*)v_l92 + 8);
+    v_l96_a = *(int*)((char*)mBlock + 16);
+    v_l100_b = (int)Unchecked_idl0((Vector3*)((unsigned int)&v_l88_m), (const Vector3*)((unsigned int)&v_l52_w), (const Vector3*)(v_l96_a + 28));
+    float v_l76_c = *(float*)(char*)v_l100_b;
+    float v_l72_a = *(float*)((char*)v_l100_b + 4);
+    float v_l68 = *(float*)((char*)v_l100_b + 8);
+    FUN_004a89e0((unsigned int)&v_l40_h, (unsigned int)&v_l76_c, g_015d4e28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&v_l40_h);
+    return (void*)out;
 }
+#pragma optimize("", on)
 
 // @ 0x004823b0
 void RotHandle::Update()

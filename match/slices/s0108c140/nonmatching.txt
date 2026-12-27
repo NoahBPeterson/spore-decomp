@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0108c140 0 havok-equivalent
 0108ca40  0  regalloc: exact size (211) and the right instructions, 35 diff lines left: retail puts the owner in edi and the critical section in esi, ours the other way round, and the store of the second scale before the first. The scales are one-float classes copied as integers (two float homes, no x87); the constraint pointer is taken before the type test; the critical section is read after the info is filled. Tried without effect: 180 forms of the two branches, setter by value or reference, lock as guard object or helper, owner re-read, info constructor, up to 16 more symbols (operand order hash).; flags: /vc71 /O2 /MD /Gy /TP

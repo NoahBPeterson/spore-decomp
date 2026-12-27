@@ -1,1 +1,0 @@
-00645e20  2  regalloc: body written from retail (the single-selection test is inlined twice); retail reads the second begin into edx and copies it to eax, ours keeps it in eax, which rotates the scratch registers after it

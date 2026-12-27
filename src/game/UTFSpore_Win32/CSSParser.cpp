@@ -2613,11 +2613,14 @@ namespace s008f55f0 {
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 
-extern const char gPseudoClassTable[];  // 0x0154d328
+struct ColorName5 {
+    const wchar_t* mpName;
+    unsigned mColor;                    // ARGB
+};
+extern const ColorName5 gColorNames[144];  // 0x0154d328, aliceblue to yellowgreen
 extern const char gFontWeightTable[];
 extern const char gFontSizeTable[];
 extern const float kf255;               // 0x013f2100
-extern const float kPercentScale;       // 0x0142ef14
 
 struct String5 {
     wchar_t* mpBegin;
@@ -2646,6 +2649,18 @@ struct Reader5 {
     String5 mMatchText;
     int mResult;
     bool MatchEscape();
+    __forceinline bool MatchHexDigit()
+    {
+        if (mScanPos < mScanEnd) {
+            const wchar_t ch = *mScanPos;
+            if ((unsigned)(ch - L'0') <= 9 || (unsigned)(ch - L'a') <= 5 || (unsigned)(ch - L'A') <= 5) {
+                mMatchText.push_back(ch);
+                mScanPos++;
+                return true;
+            }
+        }
+        return false;
+    }
 };
 
 struct Selector5 {
@@ -2786,11 +2801,12 @@ public:
     __forceinline void Error(unsigned int code) { SameLayout<EA::XHTML::Style::CSSParser>(this)->Error(AsPointer(code)); }
     __forceinline void SkipRestOfRule() { SameLayout<EA::XHTML::Style::CSSParser>(this)->SkipBlock(); }
     bool MatchSymbol(const void* pTable, int* pValue);           // 0x008f5200
-    bool MatchSymbolPseudo(const void* pTable, unsigned* pValue); // 0x008f51a0
+    char MatchSymbolColor(const ColorName5* pTable, unsigned* pValue); // 0x008f51a0, finds the token in a table of 144 names
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
     bool MatchSymbolFontSize(const void* pTable, float* pValue);
     __forceinline bool MatchLength(Length5* pLength) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->MatchLength(SameLayout<EA::XHTML::Style::Length>(pLength)); }
     __forceinline bool ParseSimpleSelector(SelectorList5* pList) { return SameLayout<EA::XHTML::Style::CSSParser>(this)->ParseSimpleSelector(SameLayout<EA::XHTML::Style::SelectorList>(pList)); }
+    __forceinline const wchar_t* MatchText() const { return mReader.mMatchText.mpBegin; }
     void Consume() { mTokenValue.swap(mReader.mMatchText); Advance(); }
     __forceinline bool TakeToken(int token)
     {
@@ -2835,33 +2851,22 @@ bool Parser55::MatchColor(unsigned* pColor)
     if (mToken == 6) {
         ColorStatics5();
         mReader.mMatchText.Empty();
-        int nDigits = 0;
-        do {
-            if (mReader.mScanPos >= mReader.mScanEnd)
-                break;
-            wchar_t ch = *mReader.mScanPos;
-            if (ch - L'0' <= 9 || ch - L'a' <= 5 || ch - L'A' <= 5) {
-                mReader.mMatchText.push_back(ch);
-                mReader.mScanPos += 1;
-                nDigits++;
-            } else {
-                break;
-            }
-        } while (nDigits < 6);
-        unsigned long value = wcstoul(mReader.mMatchText.mpBegin, 0, 16);
-        int nChars = (int)(mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin);
-        switch (nChars) {
+        for (int nDigits = 0; nDigits < 6 && mReader.MatchHexDigit(); nDigits++) {
+        }
+
+        const unsigned value = wcstoul(mReader.mMatchText.mpBegin, 0, 16);
+        switch (mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin) {
+        case 6:
+            *pColor = value | 0xff000000;
+            break;
+        case 8:
+            break;
         case 3:
             *pColor = ((((((value & 0xf00) << 4) + (value & 0xf0)) << 4) + (value & 0xf)) * 0x11) | 0xff000000;
             break;
         case 4:
             *pColor = (((((((value & 0xf000) << 4) + (value & 0xf00)) << 4) + (value & 0xf0)) << 4) +
                        (value & 0xf)) * 0x11;
-            break;
-        case 6:
-            *pColor = (unsigned)(value | 0xff000000);
-            break;
-        case 8:
             break;
         default:
             Error(0x23b0003);
@@ -2872,49 +2877,37 @@ bool Parser55::MatchColor(unsigned* pColor)
         return true;
     }
 
-    if (!MatchKeyword(L"rgb"))
-        return MatchSymbolPseudo(gPseudoClassTable, pColor);
+    if (MatchKeyword(L"rgb")) {
+        if (MatchToken(0xb)) {
+            float channels[3];
+            int i = 0;
+            do {
+                SkipWhitespaceTokens();
+                if (mToken == 4) {
+                    float channel = (float)wcstod(MatchText(), 0);
+                    Advance();
+                    if (TakeToken(0x18))
+                        channel *= 2.55f;
+                    channels[i++] = channel;
+                    SkipSpace();
+                    if (!TakeToken(0x13))
+                        break;
+                }
+            } while (i < 3);
 
-    if (!MatchToken(0xb)) {
-        Error(0x23b0003);
-        return false;
-    }
-
-    float channels[3];
-    int i = 0;
-    do {
-        while (mToken == 2) {
-            mTokenValue.Empty();
-            Advance();
-        }
-        if (mToken == 4) {
-            float v = (float)wcstod(mReader.mMatchText.mpBegin, 0);
-            Advance();
-            if (mToken == 0x18) {
-                mTokenValue.swap(mReader.mMatchText);
-                Advance();
-                v *= kPercentScale;
-            }
-            channels[i] = v;
-            i++;
             SkipSpace();
-            if (mToken != 0x13)
-                break;
-            mTokenValue.swap(mReader.mMatchText);
-            Advance();
+            if (i == 3 && MatchToken(0xc)) {
+                const uint8_t red = (uint8_t)ClampChannel5(channels[0]);
+                const uint8_t green = (uint8_t)ClampChannel5(channels[1]);
+                const uint8_t blue = (uint8_t)ClampChannel5(channels[2]);
+                *pColor = EA::XHTML::Style::MakeColor(0xff, red, green, blue);
+                return true;
+            }
         }
-    } while (i < 3);
-
-    SkipSpace();
-    if (i != 3 || !MatchToken(0xc)) {
         Error(0x23b0003);
         return false;
     }
-
-    *pColor = EA::XHTML::Style::MakeColor(0xff, (unsigned char)ClampChannel5(channels[0]),
-                         (unsigned char)ClampChannel5(channels[1]),
-                         (unsigned char)ClampChannel5(channels[2]));
-    return true;
+    return MatchSymbolColor(gColorNames, pColor);
 }
 
 // @ 0x008f5f70
@@ -2987,7 +2980,7 @@ void* Parser55::ParseSelectorList(Stylesheet5* pSheet)
     }
 }
 
-// @ 0x008f6420
+// @ 0x008f6420  (source in match/slices/s008f55f0/s008f55f0.cpp)
 bool Parser55::ParseFontWeight(PropertyList5* pList)
 {
     float weight;
@@ -3005,7 +2998,7 @@ bool Parser55::ParseFontWeight(PropertyList5* pList)
     return false;
 }
 
-// @ 0x008f64f0
+// @ 0x008f64f0  (source in match/slices/s008f55f0/s008f55f0.cpp)
 bool Parser55::ParseFontSize(PropertyList5* pList)
 {
     Length5 length = { 0.0f, 0 };

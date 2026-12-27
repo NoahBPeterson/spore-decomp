@@ -29,6 +29,7 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridFillN@@YAXUGridIter@@IABUGridV@@UGridNotTrivialTag@@@Z  00703160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0ObjList@?A0x54aa1fed@@QAE@ABU01@@Z  00701170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridAssignBackward@@YAPAUcGrid@SP@@PAU12@00@Z  00703690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Shutdown@cHierGrid@SP@@QAE_NXZ  00704060  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Resize@GridVector@?A0x54aa1fed@@QAEXI@Z  00704140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0CellTable_00702a10@@QAE@ABU0@@Z  00702a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?ClearBuckets@CellMap@?A0x54aa1fed@@QAEXPAPAU?$hash_node@U?$pair@$$CBIUcCellInfo@SP@@@eastl@@@eastl@@I@Z  00702660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

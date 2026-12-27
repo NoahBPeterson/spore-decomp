@@ -54,9 +54,10 @@ void  PrimeT2KInputStream(void*);                                   // 0x008cc0b
 int   ATOFixed(const uint8*, int);                                  // 0x008b6a70
 int   backwardsATOI(const uint8* p);                                // 0x008b6b50
 char* tsi_T1Find(T1Class* blob, const char* needle, int start, int limit); // 0x008b6e90
-int   tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code);     // 0x008b71a0
 void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6); // 0x008b8230
 }
+
+static int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code);   // 0x008b71a0
 
 // These three are C++-linkage functions (C++ definitions in glyph.cpp / util.cpp).
 void  Delete_GlyphClass(GlyphClass* g);                                        // 0x008b0280
@@ -372,7 +373,7 @@ static inline unsigned HexDigitValue(uint8 c, unsigned dflt)
 
 static inline int ff_ishex(uint8 c)
 {
-    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (uint8)(c - 'a') < 6;
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
 }
 
 static inline uint8 ff_nib(uint8 c)
@@ -424,7 +425,7 @@ static int16 GetGlyphYMax(GlyphClass* g)
     if (n > 1) {
         do {
             int16 v = p[i];
-            if (m < v)
+            if (v > m)
                 m = v;
             ++i;
         } while (i < n);
@@ -543,76 +544,74 @@ static __declspec(noinline) int ATOFixed_s008b6a70(const uint8* p, int exponent)
 // @ 0x008b6bb0
 static int DecryptData(uint8* data, int len)
 {
-    uint16 r = 0xd971;
-    uint16 r2 = 0;
-    int16 count = 0;
+    uint8 c0, c1, c2, c3;   // the last four plain characters
+    uint16 r, r2, count;
     int i;
-    uint8 X = 0, Y = 0, Z = 0;
 
-    if (!ff_ishex(data[0]) || !ff_ishex(data[1]) || !ff_ishex(data[2]) || !ff_ishex(data[3])) {
-        if (len <= 0)
-            return len;
-        for (i = 0; i < len; ++i) {
-            uint8 Xp = X, Yp = Y, Zp = Z;
-            uint8 b = data[i];
-            uint8 dec = (uint8)(r >> 8) ^ b;
-            uint16 sum = (uint16)(b + r);
-            X = Yp;
-            Z = Xp;
-            r = (uint16)(0x58bf - sum * (uint16)0x3193);
-            if (count == 0) {
-                Y = dec;
-                data[i] = dec;
-                if (Zp == ' ' && dec == ' ') {
-                    if ((Xp == 'R' && Yp == 'D') || (Xp == '-' && Yp == '|')) {
-                        count = (int16)backwardsATOI(data + i - 4);
-                        r2 = 0x10ea;
-                    }
-                }
-            } else {
-                uint8 dec2 = (uint8)(r2 >> 8) ^ dec;
-                --count;
-                r2 = (uint16)(0x58bf - (uint16)(dec + r2) * (uint16)0x3193);
-                Y = dec2;
-                data[i] = dec2;
-            }
-        }
-        return len;
-    }
-
-    int out = 0;
     i = 0;
-    while (i < len) {
-        uint8 c1;
-        do { c1 = data[i++]; } while (c1 == ' ' || c1 == '\n' || c1 == '\r' || c1 == '\t');
-        uint8 c2;
-        do { c2 = data[i++]; } while (c2 == ' ' || c2 == '\n' || c2 == '\r' || c2 == '\t');
-        uint8 b = (uint8)((ff_nib(c1) << 4) | ff_nib(c2));
-        uint8 Xp = X, Yp = Y, Zp = Z;
-        uint8 dec = (uint8)(r >> 8) ^ b;
-        uint16 sum = (uint16)(b + r);
-        X = Yp;
-        Z = Xp;
-        r = (uint16)(0x58bf - sum * (uint16)0x3193);
-        if (count == 0) {
-            Y = dec;
-            data[out] = dec;
-            if (Zp == ' ' && dec == ' ') {
-                if ((Xp == 'R' && Yp == 'D') || (Xp == '-' && Yp == '|')) {
-                    count = (int16)backwardsATOI(data + out - 4);
-                    r2 = 0x10ea;
+    r = 55665;
+    count = 0;
+    c1 = c2 = c3 = 0;
+
+    if (ff_ishex(data[0]) && ff_ishex(data[1]) && ff_ishex(data[2]) && ff_ishex(data[3])) {
+        int out = 0;
+        while (i < len) {
+            uint8 hi, lo;
+            while ((hi = data[i++]) == ' ' || hi == '\n' || hi == '\r' || hi == '\t')
+                ;
+            while ((lo = data[i++]) == ' ' || lo == '\n' || lo == '\r' || lo == '\t')
+                ;
+            uint8 cipher = (uint8)(ff_nib(hi) << 4);
+            cipher |= ff_nib(lo);
+            c0 = c1;
+            c1 = c2;
+            c2 = c3;
+            if (count != 0) {
+                uint8 plain = (uint8)(cipher ^ (r >> 8));
+                r = (uint16)((cipher + r) * 52845 + 22719);
+                uint8 second = (uint8)(plain ^ (r2 >> 8));
+                r2 = (uint16)((plain + r2) * 52845 + 22719);
+                count--;
+                c3 = second;
+                data[out] = second;
+            } else {
+                uint8 plain = (uint8)(cipher ^ (r >> 8));
+                r = (uint16)((cipher + r) * 52845 + 22719);
+                c3 = plain;
+                data[out] = plain;
+                if (c0 == ' ' && c3 == ' ' && ((c1 == 'R' && c2 == 'D') || (c1 == '-' && c2 == '|'))) {
+                    count = (uint16)backwardsATOI(data + out - 4);
+                    r2 = 4330;
                 }
             }
-        } else {
-            uint8 dec2 = (uint8)(r2 >> 8) ^ dec;
-            --count;
-            r2 = (uint16)(0x58bf - (uint16)(dec + r2) * (uint16)0x3193);
-            Y = dec2;
-            data[out] = dec2;
+            out++;
         }
-        ++out;
+        len = i;
+    } else {
+        for (; i < len; i++) {
+            c0 = c1;
+            c1 = c2;
+            c2 = c3;
+            uint8 cipher = data[i];
+            uint8 plain = (uint8)(cipher ^ (r >> 8));
+            r = (uint16)((cipher + r) * 52845 + 22719);
+            if (count != 0) {
+                uint8 second = (uint8)(plain ^ (r2 >> 8));
+                r2 = (uint16)((plain + r2) * 52845 + 22719);
+                count--;
+                c3 = second;
+                data[i] = c3;
+            } else {
+                c3 = plain;
+                data[i] = c3;
+                if (c0 == ' ' && c3 == ' ' && ((c1 == 'R' && c2 == 'D') || (c1 == '-' && c2 == '|'))) {
+                    count = (uint16)backwardsATOI(data + i - 4);
+                    r2 = 4330;
+                }
+            }
+        }
     }
-    return i;
+    return len;
 }
 
 // @ 0x008b6e90
@@ -741,7 +740,7 @@ extern "C" uint16 T1CodeOfName(T1Blob* t, const char* name)
 }
 
 // @ 0x008b71a0
-extern "C" int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code)
+static int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code)
 {
     int n = t->numGlyphs;
     int16* codes = reinterpret_cast<int16*>(t->adobeCodes);
@@ -1227,7 +1226,7 @@ extern "C" void* New_EmptyGlyph(tsiMemObject*, int, int, int, int);   // 0x008b0
 // @ 0x008b8230
 __declspec(noinline) void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6)
 {
-    int16 numGlyphs = t->numGlyphs;
+    int numGlyphs = t->numGlyphs;
     GlyphClass* g = static_cast<GlyphClass*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
     t->glyph = g;
     g->f34 = 3;
@@ -1235,47 +1234,38 @@ __declspec(noinline) void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* 
     if (idx < static_cast<uint16>(numGlyphs)) {
         uint8* cs = reinterpret_cast<uint8*>(t->charStringOffsets[idx]);
         if (cs != 0) {
-            int16 n = backwardsATOI(cs - 5);
-            int16 cb = t->charBase;
-            int len = static_cast<int>(n) - static_cast<int>(cb);
+            int len = static_cast<int16>(backwardsATOI(cs - 5));
+            int base = t->charBase;
+            len -= base;
             t->curX = 0;
             t->curY = 0;
             t->inFlex = 0;
-            if (p5 == 0) {
-                p5 = 0;
-                p6 = 0;
-            }
-            Type1BuildChar(t, cs + cb, len, 0, reinterpret_cast<T1Outline*>(p5), p6);
+            if (p5 != 0)
+                Type1BuildChar(t, cs + base, len, 0, reinterpret_cast<T1Outline*>(p5), p6);
+            else
+                Type1BuildChar(t, cs + base, len, 0, 0, 0);
             glyph_CloseContour(t->glyph);
         }
     }
     g = t->glyph;
-    int16* yPts = g->yPts;
-    int16* xPts = g->xPts;
-    int c = g->contour;
-    yPts[c] = 0;
-    xPts[c] = 0;
-    yPts[c + 1] = static_cast<int16>(t->wy);
-    xPts[c + 1] = static_cast<int16>(t->wx);
+    g->yPts[g->contour] = 0;
+    g->xPts[g->contour] = 0;
+    g->yPts[g->contour + 1] = static_cast<int16>(t->wy);
+    g->xPts[g->contour + 1] = static_cast<int16>(t->wx);
     *outX = static_cast<int16>(t->wx);
-    int x0 = xPts[c];
-    int x1 = xPts[c + 1];
-    int mid = (x0 + x1) >> 1;
-    int maxY = static_cast<uint16>(yPts[0]);
-    int i = 1;
-    if (c > 1) {
-        do {
-            int16 v = yPts[i];
-            if (static_cast<int16>(maxY) < v)
-                maxY = static_cast<uint16>(v);
-            ++i;
-        } while (i < c);
+    int n = g->contour;
+    int mid = (g->xPts[n] + g->xPts[n + 1]) >> 1;
+    int16* y = g->yPts;
+    int16 maxY = y[0];
+    for (int i = 1; i < n; ++i) {
+        if (y[i] > maxY)
+            maxY = y[i];
     }
-    int16 em = static_cast<int16>(t->upem);
-    yPts[c + 2] = static_cast<int16>(maxY + em / 10);
-    xPts[c + 2] = static_cast<int16>(mid);
-    yPts[c + 3] = static_cast<int16>(yPts[c + 2] - em);
-    xPts[c + 3] = static_cast<int16>(mid);
+    uint16 em = static_cast<uint16>(t->upem);
+    y[g->contour + 2] = static_cast<int16>(maxY + em / 10);
+    g->xPts[g->contour + 2] = static_cast<int16>(mid);
+    y[g->contour + 3] = static_cast<int16>(y[g->contour + 2] - em);
+    g->xPts[g->contour + 3] = static_cast<int16>(mid);
     *outW = em;
     t->glyph = 0;
     FlipContourDirection(g);
@@ -1640,7 +1630,6 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
     int size = t->len;
     uint8 numeric;
     uint8 kind = 0;
-    uint8* name = 0;
     int i;
 
     t->encoding = (uint8*)tsi_T1Find(t, "/Encoding ", 0, size);
@@ -1682,9 +1671,11 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
     t->hashClass->mReserved28 = nextCode;
 
     // the last four characters read, the newest in c0
-    uint8 c0 = 0, c1 = 0, c2 = 0, c3;
+    uint8 c0, c1, c2, c3;
+    c2 = c1 = c0 = 0;
     int skip = 0;
     int glyph = 0;
+    uint8* name = 0;
     for (i = (int)((uint8*)p - t->base); i < size; i++) {
         c3 = c2;
         c2 = c1;
@@ -1697,9 +1688,10 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
         } else if (c3 == ' ' && c0 == ' ' && ((c2 == 'R' && c1 == 'D') || (c2 == '-' && c1 == '|'))) {
             uint8* q = name;
             int newCode = 0;
-            uint32 index;
-            uint16 a, out;
+            uint16 a;
+            uint16 out;
             uint32 slot;
+            int index;
             skip = (int16)backwardsATOI(&base[i - 4]);
             for (int n = 0; *q >= '!' && n < 0x3f; n++)
                 q++;
@@ -1710,9 +1702,9 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
                 slot = 0xfffe;
                 t->glyphMap[glyph] = PSNameToCodeFromEncodingVector((T1Blob*)t, (const char*)name, (uint16*)&slot);
                 if (t->glyphMap[glyph] == 0xffff || t->glyphMap[glyph] == 0xfff5) {
+                    newCode = 1;
                     index = nextCode;
                     t->glyphMap[glyph] = nextCode++;
-                    newCode = 1;
                 }
             } else {
                 out = 0xfffe;
@@ -1722,9 +1714,9 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
                 else if (kind == 1)
                     t->glyphMap[glyph] = a;
                 if (t->glyphMap[glyph] == 0xffff || t->glyphMap[glyph] == 0xfff5) {
+                    newCode = 1;
                     out = nextCode;
                     t->glyphMap[glyph] = nextCode++;
-                    newCode = 1;
                 }
                 t->adobeCodes[glyph] = t->glyphMap[glyph];
                 index = out;
@@ -1734,10 +1726,12 @@ static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
                     t->hashClass->table = (T1HashEntry*)tsi_AllocMem(t->mem, t->numGlyphs * sizeof(T1HashEntry));
                 t->hashClass->table[t->hashClass->count].name = (const char*)name;
                 t->hashClass->table[t->hashClass->count].code = index;
-                t->hashClass->table[t->hashClass->count].value = glyph;
+                t->hashClass->table[t->hashClass->count].value = (uint16)glyph;
                 t->hashClass->count++;
             } else {
-                put_hashClass((T1CharStrings*)t->hashClass, numeric ? slot : index, t->glyphMap[glyph], (const char*)name);
+                if (numeric)
+                    index = slot;
+                put_hashClass((T1CharStrings*)t->hashClass, index, t->glyphMap[glyph], (const char*)name);
             }
             if (++glyph >= t->numGlyphs)
                 break;
@@ -2560,16 +2554,12 @@ extern "C" void Type2BuildChar(CFFClass_s008bb550*, InputStream_s008bb550*, int3
 __declspec(noinline) GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb550* t, uint16 glyphIndex,
                                    uint16* outAwx, uint16* outSomething)
 {
-    int numCharStrings = t->CharStrings->count;
-    GlyphClass_s008bb550* glyph = static_cast<GlyphClass_s008bb550*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
-    t->glyph = glyph;
-    glyph->curveType = 3;
+    int numCharStrings = static_cast<uint16>(t->CharStrings->count);
+    GlyphClass_s008bb550* g = static_cast<GlyphClass_s008bb550*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
+    t->glyph = g;
+    g->curveType = 3;
     t->gNumStackValues = 0;
-    if (glyphIndex < (uint16)numCharStrings) {
-        int16 mn;
-        int16* oox;
-        int32 i, len;
-        uint32 off;
+    if (glyphIndex < numCharStrings) {
         t->awx = t->privateDictData.defaultWidthX;
         t->awy = 0;
         t->lsbx = 0;
@@ -2580,43 +2570,43 @@ __declspec(noinline) GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb
         t->pointAdded = 0;
         t->widthDone = 0;
         t->stkClrOpCalled = 0;
-        off = t->CharStrings->offsets[glyphIndex];
-        len = t->CharStrings->offsets[glyphIndex + 1] - off;
+        uint32 off = t->CharStrings->offsets[glyphIndex];
+        int32 len = t->CharStrings->offsets[glyphIndex + 1] - off;
         Seek_InputStream(t->in, t->CharStrings->base + off);
         Type2BuildChar(t, t->in, len, 0);
         glyph_CloseContour(reinterpret_cast<GlyphClass*>(t->glyph));
-        oox = t->glyph->oox;
-        mn = oox[0];
-        for (i = 1; i < t->glyph->pointCount; i++)
-            if (oox[i] < mn)
-                mn = oox[i];
-        t->lsbx = mn;
+        int n = t->glyph->pointCount;
+        int16* x = t->glyph->oox;
+        int16 minX = x[0];
+        for (int i = 1; i < n; ++i) {
+            if (x[i] < minX)
+                minX = x[i];
+        }
+        t->lsbx = minX;
     }
-    {
-        GlyphClass_s008bb550* g = t->glyph;
-        uint16 upem = (uint16)t->upem;
-        uint16 maxy;
-        int16 midx;
-        int32 i;
-        g->ooy[g->pointCount] = 0;
-        g->oox[g->pointCount] = 0;
-        g->ooy[g->pointCount + 1] = (int16)t->awy;
-        g->oox[g->pointCount + 1] = (int16)t->awx;
-        *outAwx = (uint16)t->awx;
-        midx = (int16)((g->oox[g->pointCount] + g->oox[g->pointCount + 1]) >> 1);
-        maxy = (uint16)g->ooy[0];
-        for (i = 1; i < g->pointCount; i++)
-            if (g->ooy[i] > (int16)maxy)
-                maxy = g->ooy[i];
-        g->ooy[g->pointCount + 2] = (int16)(maxy + upem / 10);
-        g->oox[g->pointCount + 2] = midx;
-        g->ooy[g->pointCount + 3] = (int16)(g->ooy[g->pointCount + 2] - upem);
-        g->oox[g->pointCount + 3] = midx;
-        *outSomething = upem;
-        t->glyph = 0;
-        FlipContourDirection(reinterpret_cast<GlyphClass*>(g));
-        return g;
+    g = t->glyph;
+    g->ooy[g->pointCount] = 0;
+    g->oox[g->pointCount] = 0;
+    g->ooy[g->pointCount + 1] = static_cast<int16>(t->awy);
+    g->oox[g->pointCount + 1] = static_cast<int16>(t->awx);
+    *outAwx = static_cast<uint16>(t->awx);
+    int n = g->pointCount;
+    int mid = (g->oox[n] + g->oox[n + 1]) >> 1;
+    int16* y = g->ooy;
+    int16 maxY = y[0];
+    for (int i = 1; i < n; ++i) {
+        if (y[i] > maxY)
+            maxY = y[i];
     }
+    uint16 em = static_cast<uint16>(t->upem);
+    y[g->pointCount + 2] = static_cast<int16>(maxY + em / 10);
+    g->oox[g->pointCount + 2] = static_cast<int16>(mid);
+    y[g->pointCount + 3] = static_cast<int16>(y[g->pointCount + 2] - em);
+    g->oox[g->pointCount + 3] = static_cast<int16>(mid);
+    *outSomething = em;
+    t->glyph = 0;
+    FlipContourDirection(reinterpret_cast<GlyphClass*>(g));
+    return g;
 }
 
 // @ 0x008bdec0

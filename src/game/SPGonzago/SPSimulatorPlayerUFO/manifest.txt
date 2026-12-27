@@ -40,6 +40,12 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ??1cSPSimulatorPlayerUFO_s01000bb0@@QAE@XZ  01000bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?OnTick@cPlayerUFOTick@@QAEX_K@Z  01001cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?InitForPlanet@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXXZ  00ffd390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?AddPosseMember@PlayerUFO@@QAEPAXHD@Z  010027b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?ScaledTravelTime@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAEMPAX@Z  00ffc7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffd830@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXPAX@Z  00ffd830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_010019a0@CReg_s01001700@@QAEXXZ  010019a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  @FUN_01000520@8  01000520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  @FUN_01001360_s01001360@12  01001360  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?CanReach@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAE_NPAUICiv@@@Z  00ffc8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffe3d0@cSPSimulatorPlayerUFO_s00ff_e130@SP@@QAEXM_N@Z  00ffe3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_01001700@CReg_s01001700@@QAEXIE@Z  01001700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

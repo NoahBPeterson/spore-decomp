@@ -20,6 +20,9 @@ extern "C" char g_147ffc8[];
 #include "SP/Accessor.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
+#define STANDIN_RECTT_00572600
+#define STANDIN_SELF_GUARDED_ONLY
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cGameData.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cGameNounManager.h"
@@ -1104,7 +1107,15 @@ namespace SP { void* MissionUI(); }        // 0x00b3d3f0
 class cPanel { public: void FUN_00e18dd0(void* p, int n); };   // 0x00e18dd0
 
 static inline void** Vt(void* p) { return *(void***)p; }
-struct Rect { float left, top, right, bottom; };
+struct Rect {
+  float left, top, right, bottom;
+  Rect() {}
+  Rect(const Rect& o) : left(o.left), top(o.top), right(o.right), bottom(o.bottom) {}
+  Rect& operator=(const Rect& o) { left = o.left; top = o.top; right = o.right; bottom = o.bottom; return *this; }
+  float Width() const { return right - left; }
+  float Height() const { return bottom - top; }
+  void SetHeight(float h) { bottom = top + h; }
+};
 struct IWindow_s00e1_2f80 {
   virtual void AddRef();                              // 0x00
   virtual void Release();                             // 0x04
@@ -1194,7 +1205,7 @@ class cSPUIAnimator_s00e1_2f80 { public:
   __forceinline void AddAnimation(const struct AnimTmp& anim, IWindow_s00e1_2f80* w, int flags) {   // 0x7f8d10
     ((SPUIAnimatorImpl*)this)->AddAnimation((const AnimationStorage*)&anim, (EA::COM::IRefCount*)w, flags); }
 };
-struct AnimTmp { uint32_t d[0x1f]; ~AnimTmp(); };     // dtor body 0x59a1e0
+struct AnimTmp { uint32_t d[0x20]; ~AnimTmp(); };     // dtor body 0x59a1e0
 struct Vec2 { float x, y; Vec2(float a, float b) : x(a), y(b) {} };
 class cSPUILayout_s00e1_2f80 { public:
   void Shutdown(int);          // 0x811ad0
@@ -1234,9 +1245,9 @@ AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, con
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
   char  pad48[0x68 - 0x48];
-  float f68, f6c, f70, f74;     // +0x68 rect
-  float f78, f7c, f80, f84;     // +0x78 rect
-  float f88, f8c, f90, f94;     // +0x88 rect
+  Rect area68;     // +0x68
+  Rect area78;     // +0x78
+  Rect area88;     // +0x88
   __declspec(noinline) void InitForCreature(bool animate, int kind);  // 0x00e133b0 (cUIMissionCard::InitForCreature)
   void Expand(bool a);
 };
@@ -1248,6 +1259,11 @@ struct Rect_s00e1_3b50 {
     float x1, y1, x2, y2;
     Rect_s00e1_3b50() {}
     Rect_s00e1_3b50(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {}
+    Rect_s00e1_3b50(const Rect_s00e1_3b50& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    Rect_s00e1_3b50& operator=(const Rect_s00e1_3b50& o) { x1 = o.x1; y1 = o.y1; x2 = o.x2; y2 = o.y2; return *this; }
+    float Width() const { return x2 - x1; }
+    float Height() const { return y2 - y1; }
+    void SetHeight(float h) { y2 = y1 + h; }
 };
 struct IWindow_s00e1_3b50 {
 virtual void w0();
@@ -1327,9 +1343,17 @@ struct cAnimator {
         ((SPUIAnimatorImpl*)this)->AddAnimation((const AnimationStorage*)anim, (EA::COM::IRefCount*)win, flags); }
     void Clear();                                                  // 0x007f8f00
 };
-AnimBuf* __cdecl SPUICreateWindowAnimationTargetSize(AnimBuf* out, IWindow_s00e1_3b50* win,
-                                                     const float* size, float now, float duration,
-                                                     int type);                       // 0x007f8230
+struct WindowPositionAnimData;
+template <class T> struct AnimationInstance;
+class IWindowMethods;
+AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetSize(
+    AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
+    const rw::math::fpu::Vector2Template<float, 0>* size, float duration, float from, int type);   // 0x007f8230
+inline AnimBuf* SPUICreateWindowAnimationTargetSize(AnimBuf* out, IWindow_s00e1_3b50* win, const Vec2& size, float now, float duration, int type)
+{
+    return (AnimBuf*)SPUICreateWindowAnimationTargetSize((AnimationInstance<WindowPositionAnimData>*)out, (IWindowMethods*)win,
+                                                         (const rw::math::fpu::Vector2Template<float, 0>*)&size, now, duration, type);
+}
 struct cUICard_s00e1_3b50 {
     void*      vtbl0;
     void*      vtbl4;
@@ -2289,7 +2313,7 @@ public:
     __forceinline float FUN_00c2f650();   // 0x00c2f650
 };
 __forceinline float IMissionValue::FUN_00c2f650() { return ::FUN_00c2f650((int*)this); }
-struct MissionStub { char FUN_00c2e4f0(int param); };
+struct MissionStub { char FUN_00c2e4f0(int param); void FUN_00c2e780(); };
 __forceinline bool IMission::GetProgressIconLayout(ResourceKey* out) { return ((MissionStub*)this)->FUN_00c2e4f0((int)out) != 0; }
 class cSPUILayout_s00e1_5c00 {
 public:
@@ -2535,7 +2559,8 @@ float g_f10 = 10.0f;            // 0x01473c70
 extern float    g_f5;             // 0x01486110
 struct Rect_s00e1_6a70 {
     float x1, y1, x2, y2;
-    __forceinline Rect_s00e1_6a70(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
+    __forceinline Rect_s00e1_6a70(const float& l, const float& t, const float& r, const float& b) : x1(l), y1(t), x2(r), y2(b) {}
+    Rect_s00e1_6a70() {}
 };
 class IWindow_s00e1_6a70 {
 public:
@@ -2636,8 +2661,8 @@ public:
     __forceinline void GetObjectiveTitle(string16* out) { ((PB_s00f1_ae10*)this)->GetNameB((EditorObject*)out); }   // 0x00f1ba00
     __forceinline bool IsEntryComplete(int i) { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetByte(i) != 0; }   // 0x00f19be0
     void  GetEntryText(int i, string16* out);   // 0x00f1ba50
-    __forceinline bool IsEntryNew(int i) { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetKind(i) != 0; }        // 0x00f19c80
-    __forceinline bool HasTimer() { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->IsActive() != 0; }              // 0x00f19b80
+    __forceinline unsigned char IsEntryNew(int i) { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetKind(i); }        // 0x00f19c80
+    __forceinline bool HasTimer() { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->IsActive(); }              // 0x00f19b80
     void  GetTimerText(string16* out);    // 0x00f1dc50
 };
 struct GameState {
@@ -3132,9 +3157,9 @@ struct cMissionPanelDerived : cUIMissionCardPanelStub
 // ---- items of slice s00e1b2d0 end
 
 // @ 0x00e12f80
-extern "C" void FUN_00e12f80(void* p, int v) throw(...)
+extern "C" void FUN_00e12f80(void* p, bool v) throw(...)
 {
-  if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 1, v);
+  if (p) ((IWindow_s00e1_2f80*)p)->SetFlag(1, v);
 }
 
 // @ 0x00e12fa0
@@ -3277,10 +3302,18 @@ IWindow_s00e1_2f80* cUICard_s00e1_2f80::DoVcallF0(int v)
   return p24->FindWindowByID(v, true);
 }
 
+// The card's own vtable (cUICard_s00e1_2f80 is declared without one).
+struct CardVtbl_s00e1_33b0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34();
+  virtual int v38();
+};
 // @ 0x00e133b0
 void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
 {
-  IWindow_s00e1_2f80* card = DoVcallF0(((int(__thiscall*)(void*))Vt(this)[0x38 / 4])(this));
+  IWindow_s00e1_2f80* card = DoVcallF0(((CardVtbl_s00e1_33b0*)this)->v38());
   IWindow_s00e1_2f80* old = p40;
   if (old && old != card) old->SetFlag(1, false);
   old = p40;
@@ -3290,6 +3323,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
     if (old) old->Release();
   }
   if (!p30 || !p38 || !p3c || !p44 || !card) return;
+  float y;
   float t = SPUIHelpers_GetElapsedSeconds();
   p28->CancelAll();
   const Rect& compArea = p38->GetArea();
@@ -3297,25 +3331,20 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   const Rect& cardArea = card->GetArea();
   const Rect& area44 = p44->GetArea();
   AutoSizeWindowForText_00806e40(p30, 0, 1);
-  const Rect& bgArea = p30->GetArea();
-  float top0 = bgArea.top;
-  float bottom0 = bgArea.bottom;
+  Rect bg = p30->GetArea();
   if (SP::GetCurrentGameMode() == 0x1654c10) {
     IWindow_s00e1_2f80* a = DoVcallF0(0x7f453b8);
     IWindow_s00e1_2f80* b = DoVcallF0(0x7f5abd0);
     b->GetArea();
-    float h1 = Height(p30->GetArea());
-    float h2 = Height(a->GetArea());
-    bool big = h1 > h2;
+    y = Height(p30->GetArea());
+    bool big = y > Height(a->GetArea());
     FUN_00e12f80(a, big);
     FUN_00e12f80(p30, !big);
     if (big) {
-      const Rect& r = a->GetArea();
-      top0 = r.top;
-      bottom0 = r.bottom;
+      bg = a->GetArea();
     }
   }
-  float y = (bottom0 - top0) + top0;
+  y = (bg.bottom - bg.top) + bg.top;
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
@@ -3332,7 +3361,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   float y2 = (c.bottom - c.top) + c.top;
   card->SetLayoutLocation(cardArea.left, y2);
   card->SetFlag(1, true);
-  float y3 = (cardArea.bottom - cardArea.top) + y2;
+  y = (cardArea.bottom - cardArea.top) + y2;
   IWindow_s00e1_2f80* w = 0;
   switch (kind) {
   case 1: w = DoVcallF0(0x574efda); break;
@@ -3340,46 +3369,48 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   }
   if (w) {
     const Rect& r = w->GetArea();
+    float yy = y - bg.top;
     float hh = r.bottom - r.top;
-    float yy = y3 - top0;
-    if (hh > yy) y3 = (hh - yy) + y3;
-    w->SetLayoutLocation(r.left, (((y3 - top0) * 0.5f) + top0) - hh * 0.5f);
+    if (hh > yy) y = (hh - yy) + y;
+    yy = hh * 0.5f;
+    hh = (y - bg.top) * 0.5f + bg.top;
+    w->SetLayoutLocation(r.left, hh - yy);
   }
-  Rect ra, rb, rc;
-  ra.left = f68;
-  ra.top = f6c;
-  ra.right = (f70 - f68) + f68;
-  ra.bottom = (f6c + (float)fabs(y3 - f6c)) + 8.0f;
-  rb.left = f78;
-  rb.top = f7c;
-  rb.right = (f80 - f78) + f78;
-  rb.bottom = (f7c + (float)fabs(y3 - f7c)) + 8.0f;
-  rc.left = f88;
-  rc.top = f8c;
-  rc.right = (f90 - f88) + f88;
-  rc.bottom = ((ra.bottom - f74) + (f94 - f8c)) + f8c;
+  Rect ra = area68;
+  Rect rc = area88;
+  ra.right = ra.left + (area68.right - area68.left);
+  ra.bottom = ra.top + (float)fabs(y - area68.top) + 8.0f;
+  Rect rb = area78;
+  rb.right = rb.left + (area78.right - area78.left);
+  rb.bottom = rb.top + (float)fabs(y - area78.top) + 8.0f;
+  rc.right = rc.left + (area88.right - area88.left);
+  rc.SetHeight((ra.bottom - area68.bottom) + area88.Height());
   IWindow_s00e1_2f80* w35 = DoVcallF0(0x35b08191);
-  float wA = ra.bottom - ra.top;
   if (animate) {
-    p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p38, Vec2(ra.right - ra.left, wA), t,
-        (float)fabs(wA - Height(compArea)) * 0.002f, 1), p38, 0);
+    IWindow_s00e1_2f80* winA = p38;
+    ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(winA, Vec2(ra.right - ra.left, ra.Height()), t,
+        (float)fabs(ra.Height() - compArea.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)winA, 0);
     if (notMode) {
-      float wB = rb.bottom - rb.top;
-      p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p3c, Vec2(rb.right - rb.left, wB), t,
-          (float)fabs(wB - Height(area3c)) * 0.002f, 1), p3c, 0);
+      IWindow_s00e1_2f80* winB = p3c;
+      ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(winB, Vec2(rb.right - rb.left, rb.Height()), t,
+        (float)fabs(rb.Height() - area3c.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)winB, 0);
     }
-    float wC = rc.bottom - rc.top;
-    p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p44, Vec2(rc.right - rc.left, wC), t,
-        (float)fabs(wC - Height(area44)) * 0.002f, 1), p44, 0);
+    IWindow_s00e1_2f80* winC = p44;
+    ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(winC, Vec2(rc.right - rc.left, rc.Height()), t,
+        (float)fabs(rc.Height() - area44.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)winC, 0);
     if (w35) {
-      p28->AddAnimation(SPUICreateWindowAnimationTargetSize(w35, Vec2(rc.right - rc.left, wC), t,
-          (float)fabs(wC - Height(area44)) * 0.002f, 1), w35, 0);
+      ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(w35, Vec2(rc.right - rc.left, rc.Height()), t,
+        (float)fabs(rc.Height() - area44.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)w35, 0);
     }
   } else {
-    p38->SetSize(ra.right - ra.left, wA);
-    if (notMode) p3c->SetSize(rb.right - rb.left, rb.bottom - rb.top);
-    p44->SetSize(rc.right - rc.left, rc.bottom - rc.top);
-    if (w35) w35->SetSize(rc.right - rc.left, rc.bottom - rc.top);
+    p38->SetSize(ra.Width(), ra.Height());
+    if (notMode) p3c->SetSize(rb.Width(), rb.Height());
+    p44->SetSize(rc.right - rc.left, rc.Height());
+    if (w35) w35->SetSize(rc.right - rc.left, rc.Height());
   }
   IWindow_s00e1_2f80* bw = DoVcallF0(0x5397388);
   if (bw) {
@@ -3404,105 +3435,84 @@ __declspec(noinline) void cUICard_s00e1_3b50::ResizeToContent(bool animate, int 
 
     float now = SPUIHelpers_GetElapsedSeconds();
     mpAnimator->Clear();
-    const Rect_s00e1_3b50* areaA = &mpWinA->GetArea();
-    const Rect_s00e1_3b50* areaB = &mpWinB->GetArea();
-    const Rect_s00e1_3b50* areaC = &mpWinC->GetArea();
+    const Rect_s00e1_3b50& areaA = mpWinA->GetArea();
+    const Rect_s00e1_3b50& areaB = mpWinB->GetArea();
+    const Rect_s00e1_3b50& areaC = mpWinC->GetArea();
     AutoSizeWindowForText_00806e40((IWindow_s00e1_2f80*)mpTextWin, 0, 1);
-    const Rect_s00e1_3b50* r = &mpTextWin->GetArea();
-    float top = r->y1;
-    float bottom = r->y2;
-
+    Rect_s00e1_3b50 bg = mpTextWin->GetArea();
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         IWindow_s00e1_3b50* c1 = FindWindowByID(0x7f453b8);
         IWindow_s00e1_3b50* c2 = FindWindowByID(0x7f5abd0);
         c2->GetArea();
-        const Rect_s00e1_3b50* t = &mpTextWin->GetArea();
-        float textH = t->y2 - t->y1;
-        const Rect_s00e1_3b50* ca = &c1->GetArea();
-        bool bigger = textH > (ca->y2 - ca->y1);
+        float textH = mpTextWin->GetArea().Height();
+        bool bigger = textH > c1->GetArea().Height();
         FUN_00e12f80(c1, bigger);
         FUN_00e12f80(mpTextWin, !bigger);
         if (bigger) {
-            const Rect_s00e1_3b50* ra = &c1->GetArea();
-            top = ra->y1;
-            bottom = ra->y2;
+            bg = c1->GetArea();
         }
     }
 
-    float y = (bottom - top) + top;
+    float y = (bg.y2 - bg.y1) + bg.y1;
     IWindow_s00e1_3b50* d0 = mpDescWin;
     if (d0 && d0->GetCaption()) {
         IWindow_s00e1_3b50* d = mpDescWin;
-        const Rect_s00e1_3b50* da = &d->GetArea();
-        d->SetLocation(da->x1, y);
+        d->SetLocation(d->GetArea().x1, y);
         FUN_005e1fd0((IWindow_s00e1_2f80**)&mpDescWin)->SetOption(true);
-        const Rect_s00e1_3b50* da2 = &mpDescWin->GetArea();
-        y = (da2->y2 - da2->y1) + y;
+        const Rect_s00e1_3b50& da = mpDescWin->GetArea();
+        y = (da.y2 - da.y1) + y;
     }
 
-    uint32_t extraId = 0;
+    IWindow_s00e1_3b50* extra = 0;
     switch (style) {
-    case 1: extraId = 0x574efda; break;
-    case 2: extraId = 0xf5a74bec; break;
-    default: break;
+    case 1: extra = FindWindowByID(0x574efda); break;
+    case 2: extra = FindWindowByID(0xf5a74bec); break;
     }
-    IWindow_s00e1_3b50* extra = extraId ? FindWindowByID(extraId) : 0;
     if (extra) {
-        const Rect_s00e1_3b50* ea = &extra->GetArea();
-        float eh = ea->y2 - ea->y1;
-        if (eh > (y - top))
-            y = (eh - (y - top)) + y;
-        extra->SetLocation(ea->x1, ((y - top) * 0.5f + top) - eh * 0.5f);
+        const Rect_s00e1_3b50& ea = extra->GetArea();
+        float space = y - bg.y1;
+        float eh = ea.y2 - ea.y1;
+        if (eh > space) y = (eh - space) + y;
+        space = eh * 0.5f;
+        eh = (y - bg.y1) * 0.5f + bg.y1;
+        extra->SetLocation(ea.x1, eh - space);
     }
 
-    Rect_s00e1_3b50 rA(mAreaA.x1, mAreaA.y1, (mAreaA.x2 - mAreaA.x1) + mAreaA.x1,
-            (float)fabs((y + 8.0f) - mAreaA.y1) + mAreaA.y1);
-    Rect_s00e1_3b50 rC(mAreaC.x1, mAreaC.y1, (mAreaC.x2 - mAreaC.x1) + mAreaC.x1,
-            ((rA.y2 - mAreaA.y2) + (mAreaC.y2 - mAreaC.y1)) + mAreaC.y1);
+    Rect_s00e1_3b50 rA = mAreaA;
+    Rect_s00e1_3b50 rC = mAreaC;
+    rA.x2 = rA.x1 + (mAreaA.x2 - mAreaA.x1);
+    rA.y2 = rA.y1 + (float)fabs((y + 8.0f) - mAreaA.y1);
+    rC.x2 = rC.x1 + (mAreaC.x2 - mAreaC.x1);
+    rC.SetHeight(mAreaC.y2 - mAreaC.y1 + (rA.y2 - mAreaA.y2));
 
     IWindow_s00e1_3b50* child = mpMainWin->FindWindowByID(0x35b08191, true);
     bool notX = SP::GetCurrentGameMode() != 0x1654c10;
-    float hA = rA.y2 - rA.y1;
-
     if (animate) {
         AnimBuf anim;
-        float size[2];
-        size[0] = rA.x2 - rA.x1;
-        size[1] = hA;
-        mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, mpWinA, size, now,
-                                     (float)fabs(hA - (areaA->y2 - areaA->y1)) * 0.002f, 1), mpWinA, 0);
+        IWindow_s00e1_3b50* winA = mpWinA;
+        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, winA, Vec2(rA.x2 - rA.x1, rA.Height()), now,
+            (float)fabs(rA.Height() - areaA.Height()) * 0.002f, 1), (EA::COM::IRefCount*)winA, 0);
         anim.Destroy();
         if (notX) {
-            size[0] = mAreaB.x2 - mAreaB.x1;
-            float hB = mAreaB.y2 - mAreaB.y1;
-            size[1] = hB;
-            mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, mpWinB, size, now,
-                                         (float)fabs(hB - (areaB->y2 - areaB->y1)) * 0.002f, 1), mpWinB, 0);
+            IWindow_s00e1_3b50* winB = mpWinB;
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, winB, Vec2(mAreaB.x2 - mAreaB.x1, mAreaB.Height()), now,
+                (float)fabs(mAreaB.Height() - areaB.Height()) * 0.002f, 1), (EA::COM::IRefCount*)winB, 0);
             anim.Destroy();
         }
-        float hC = rC.y2 - rC.y1;
-        float wC = rC.x2 - rC.x1;
-        size[0] = wC;
-        size[1] = hC;
-        mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, mpWinC, size, now,
-                                     (float)fabs(hC - (areaC->y2 - areaC->y1)) * 0.002f, 1), mpWinC, 0);
+        IWindow_s00e1_3b50* winC = mpWinC;
+        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, winC, Vec2(rC.x2 - rC.x1, rC.Height()), now,
+            (float)fabs(rC.Height() - areaC.Height()) * 0.002f, 1), (EA::COM::IRefCount*)winC, 0);
         anim.Destroy();
         if (child) {
-            size[0] = wC;
-            size[1] = hC;
-            mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, child, size, now,
-                                         (float)fabs(hC - (areaC->y2 - areaC->y1)) * 0.002f, 1), child, 0);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, child, Vec2(rC.x2 - rC.x1, rC.Height()), now,
+                (float)fabs(rC.Height() - areaC.Height()) * 0.002f, 1), (EA::COM::IRefCount*)child, 0);
             anim.Destroy();
         }
     } else {
-        mpWinA->SetSize(rA.x2 - rA.x1, hA);
-        if (notX)
-            mpWinB->SetSize(mAreaB.x2 - mAreaB.x1, mAreaB.y2 - mAreaB.y1);
-        float hC = rC.y2 - rC.y1;
-        float wC = rC.x2 - rC.x1;
-        mpWinC->SetSize(wC, hC);
-        if (child)
-            child->SetSize(wC, hC);
+        mpWinA->SetSize(rA.Width(), rA.Height());
+        if (notX) mpWinB->SetSize(mAreaB.Width(), mAreaB.Height());
+        mpWinC->SetSize(rC.Width(), rC.Height());
+        if (child) child->SetSize(rC.Width(), rC.Height());
     }
 
     IWindow_s00e1_3b50* btnWin = mpMainWin->FindWindowByID(0x5397388, true);
@@ -3603,65 +3613,125 @@ uint32_t CardLayout::GetCardColor()
     return (c->IsFailed() ? 0x3e2e7 : 0) + 0xffbbadbf;
 }
 
+struct il2c_so3_s00e14360 { int m0; int m1; int m2; };
+struct il2c_gm0_s00e14360 { void m(); };
+typedef void (il2c_gm0_s00e14360::*il2c_gp0_s00e14360)();
+struct il2c_vc1_s00e14360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s00e14360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc4_s00e14360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+};
+extern "C" unsigned char g_01654c02[];
+extern "C" unsigned char g_01654c04[];
+extern "C" unsigned char g_01654c05[];
+struct S1_00e14360 {
+};
+struct S2_00e14360 {
+    char pad_0[8];
+    int f_8;
+    int f_c;
+    char pad_10[8];
+    int f_18;
+};
+struct S3_00e14360 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int v3(int);
+};
+struct S4_00e14360 {
+    void FUN_00c44ed0(unsigned int);
+};
+struct S6_00e14360 {
+};
+struct InitBlock { InitBlock* Init(); };   // 0x00644b10, SPEditors/SPUIAssetBrowser.cpp
+struct TwoRef { void Release2(); };       // 0x00644b60
+struct B1_00e14360 {
+    int m[18];
+};
 // @ 0x00e14360
 bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
 {
-    if (ev->mType == 0xc)
-        ((CardVtblView*)this)->v09();
-
-    if (ev->mType == 0xa && ev->mId == 1) {
-        IWindow_s00e1_3b50* w = (IWindow_s00e1_3b50*)sender;
-        if (w->GetID() == 0x54bf5692 || w->GetID() == 0x5397388) {
-            if (mpMission) {
-                IMissionBase* m = mpMission->Cast(0x2aa5ada);
-                if (m)
-                    ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(w == (IWindow_s00e1_3b50*)ev->mpSender);
-            }
-        }
+    int t1020, t1021, t1051, t1057, t1060, t1061, t1067, t1070, t1071;
+    if (((S2_00e14360*)ev)->f_8 == 12) {
+        (((il2c_gm0_s00e14360*)this)->*(*(il2c_gp0_s00e14360*)&(*(int*)((char*)mpVtbl0 + 36))))();
     }
-
-    switch (ev->mId) {
-    case 0x5235aa8:
-        if (ev->mType == 0x287259f6)
-            ((CardVtblView*)this)->v08();
-        return true;
-    case 0x5235138:
-        if (ev->mType == 0x287259f6) {
-            if (SP::GetCurrentGameMode() == SP::kCivMode && CivModeStrategy()->mFlag148)
-                return true;
-            if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)TribeModeStrategy())->F_cd44a0())
-                return true;
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial())
-                return true;
-            ((cPanel*)SP::MissionUI())->FUN_00e18dd0((void*)-14, (int)mpMission);
-        }
-        return true;
-    case 0xf4e6882f:
-        if (ev->mType == 0x287259f6 && mpMission) {
-            CMissionTarget* q = (CMissionTarget*)mpMission->Cast(0x7406a570);
-            if (q) {
-                EventCtx ctx;
-                ctx.Init();
-                switch (SP::GetCurrentGameMode() - 0x1654c00) {
-                case 0: ctx.mColor = 0x817d7b6d; break;
-                case 1: ctx.mColor = 0x710c185a; break;
-                case 2: ctx.mColor = 0x8799ddcb; break;
-                case 4: ctx.mColor = 0x5126162d; break;
-                case 5: ctx.mColor = 0xfeb98c35; break;
-                default: break;
+    if (((S2_00e14360*)ev)->f_8 == 10) {
+        if (((S2_00e14360*)ev)->f_c == 1) {
+            int t1015 = ((il2c_vc1_s00e14360*)sender)->s7();
+            if (t1015 == 1421825682 || (t1020 = (int)sender, t1021 = (int)((il2c_vc2_s00e14360*)t1020)->s7(), t1021 == 87651208)) {
+                S3_00e14360* obj1 = (S3_00e14360*)*(int*)((char*)this + 0x9c);
+                if (obj1 != 0) {
+                    S4_00e14360* obj2 = (S4_00e14360*)obj1->v3(44718810);
+                    if (obj2 != 0) {
+                        if ((int)sender == ((S2_00e14360*)ev)->f_18) {
+                            ((SP::cSPMission_s00c4_6ab0*)obj2)->SetVisibleInStarmap(true);
+                        } else {
+                            ((SP::cSPMission_s00c4_6ab0*)obj2)->SetVisibleInStarmap(false);
+                        }
+                    }
                 }
-                ctx.mFlag13 = 0;
-                ctx.mFlag24 = 1;
-                Vector3* p = &q->GetView()->mPoint;
-                ctx.mPos = *p;
-                FUN_0064a990((cSPUIAssetBrowserLaunch*)&ctx);
-                ctx.Destroy();
             }
         }
-        return true;
-    default:
-        return false;
     }
+    int n1 = ((S2_00e14360*)ev)->f_c;
+    if (n1 != -186218449) {
+        if (n1 != 86200632) {
+            if (n1 != 86203048) {
+                return false;
+            }
+            if (((S2_00e14360*)ev)->f_8 == 678582774) {
+                ((il2c_vc4_s00e14360*)this)->s8();
+            }
+        } else if (((S2_00e14360*)ev)->f_8 == 678582774) {
+            if ((int)SP::GetCurrentGameMode() != (int)g_01654c04 || (t1051 = (int)CivModeStrategy(), *(unsigned char*)((char*)t1051 + 328) == 0)) {
+                int t1054 = (int)SP::GetCurrentGameMode();
+                if (t1054 != (int)g_01654c02 || (t1057 = (int)SP::TribeModeStrategy(), t1060 = t1057, t1061 = (int)((TM*)t1060)->F_cd44a0(), (unsigned char)t1061 == (unsigned char)0)) {
+                    int t1064 = (int)SP::GetCurrentGameMode();
+                    if (t1064 != (int)g_01654c05 || (t1067 = (int)((int(__cdecl*)(...))&FUN_010666a0)(), t1070 = t1067, t1071 = (int)((T5d20*)t1070)->isStateSpecial(), (unsigned char)t1071 == (unsigned char)0)) {
+                        int n2 = *(int*)((char*)this + 0x9c);
+                        ((cPanel*)(int)SP::MissionUI())->FUN_00e18dd0((void *)(-14), (int)n2);
+                    }
+                }
+            }
+        }
+    } else if (((S2_00e14360*)ev)->f_8 == 678582774) {
+        S3_00e14360* obj3 = (S3_00e14360*)*(int*)((char*)this + 0x9c);
+        if (obj3 != 0) {
+            S6_00e14360* obj4 = (S6_00e14360*)obj3->v3(1946592624);
+            if (obj4 != 0) {
+                B1_00e14360 n3;
+                ((InitBlock*)&n3)->Init();
+                switch ((unsigned int)((int)SP::GetCurrentGameMode() + -23415808)) {
+                  case 0:
+                    *&n3.m[0] = -2122482835;
+                    break;
+                  case 1:
+                    *&n3.m[0] = 1896618074;
+                    break;
+                  case 2:
+                    *&n3.m[0] = -2019959349;
+                    break;
+                  case 4:
+                    *&n3.m[0] = 1361450541;
+                    break;
+                  case 5:
+                    *&n3.m[0] = -21394379;
+                }
+                S6_00e14360* obj5 = obj4;
+                *(unsigned char*)((char*)&n3.m[0] + 0x13) = 0;
+                *(unsigned char*)&n3.m[9] = 1;
+                *(il2c_so3_s00e14360*)((char*)&n3.m + 0x18) = *(il2c_so3_s00e14360*)((char*)(((MissionStub*)obj5)->*reinterpret_cast<S1_00e14360* (MissionStub::*)()>(&MissionStub::FUN_00c2e780))() + 0x504);
+                ((void(__cdecl*)(...))&FUN_0064a990)(&n3.m);
+                ((TwoRef*)&n3)->Release2();
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00e14590
@@ -4125,146 +4195,105 @@ void PromoteHeap_e14fb0(SortRef* first, int topPosition, int position, SortRef v
     *(first + position) = value;
 }
 
+struct il2c_vc31_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc65_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc28_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(float, float);
+};
+struct il2c_vc60_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc14_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_ro_s00e15060 { virtual void s0() throw(); virtual void s1() throw(); virtual void s2() throw(); };
+struct il2c_rp0_s00e15060 {
+    int p;
+    __forceinline il2c_rp0_s00e15060& operator=(int q) { if (q != p) { int old = p; if (q) ((il2c_ro_s00e15060*)q)->s0(); p = q; if (old) ((il2c_ro_s00e15060*)old)->s1(); } return *this; }
+};
+struct il2c_rp1_s00e15060 {
+    int p;
+    __forceinline il2c_rp1_s00e15060& operator=(int q) { if (q != p) { int old = p; if (q) ((il2c_ro_s00e15060*)q)->s1(); p = q; if (old) ((il2c_ro_s00e15060*)old)->s2(); } return *this; }
+};
 // @ 0x00e15060
 __declspec(noinline) bool cUICard::Init(bool bVisible)
 {
-    cSPUILayout* pOldLayout = mLayout.mpObject;
-    cSPUILayout* pNewLayout = new ("Simulator", 0, 0, 0, 0) cSPUILayout();
-    if (pNewLayout != pOldLayout) {
-        if (pNewLayout != nullptr)
-            pNewLayout->AddRef();
-        mLayout.mpObject = pNewLayout;
-        if (pOldLayout != nullptr)
-            pOldLayout->Release();
-    }
-    if (mLayout.mpObject == nullptr)
+    char* self = (char*)this;
+    cSPUILayout* pLayout = new ("UI", 0, 0, 0, 0) cSPUILayout();
+    *(il2c_rp1_s00e15060*)(self + 28) = (int)pLayout;
+    if (*(int*)(self + 28) == 0) {
         return false;
-
-    const wchar_t* pLayoutName = nullptr;
-    uint32_t gameMode = SP::GetCurrentGameMode();
-    switch (gameMode) {
-    case eGameModeClg:
-        pLayoutName = L"ClgMissionCard";
+    }
+    switch ((unsigned int)(SP::GetCurrentGameMode() - eGameModeClg)) {
+    case 0:
+        (*(cSPUILayout**)(self + 28))->Init(L"ClgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeCrg:
-        pLayoutName = L"CrgMissionCard";
+    case 1:
+        (*(cSPUILayout**)(self + 28))->Init(L"CrgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeTrg:
-        pLayoutName = L"TrgMissionCard";
+    case 2:
+        (*(cSPUILayout**)(self + 28))->Init(L"TrgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeCvg:
-        pLayoutName = L"CvgMissionCard";
+    case 4:
+        (*(cSPUILayout**)(self + 28))->Init(L"CvgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeSpg:
-        pLayoutName = L"SpgMissionCard";
+    case 5:
+        (*(cSPUILayout**)(self + 28))->Init(L"SpgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeScenario:
-        pLayoutName = L"ScenarioMissionCard";
-        break;
-    default:
+    case 16:
+        (*(cSPUILayout**)(self + 28))->Init(L"ScenarioMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
     }
-    if (pLayoutName != nullptr)
-        mLayout.mpObject->Init(pLayoutName, 1, true, 0xec2fd2c3);
-
-    IWindow* pOldMain = mpMainWin.mpObject;
-    IWindow* pNewMain = ((IWindow*)((cSPUILayout*)mLayout.mpObject)->FindWindowByID(0x55ebc68, true));
-    if (pNewMain != pOldMain) {
-        if (pNewMain != nullptr)
-            pNewMain->AddRef();
-        mpMainWin.mpObject = pNewMain;
-        if (pOldMain != nullptr)
-            pOldMain->Release();
-    }
-    if (mpMainWin.mpObject == nullptr)
+    *(il2c_rp0_s00e15060*)(self + 36) = (int)(*(cSPUILayout**)(self + 28))->FindWindowByID(0x55ebc68, true);
+    if (*(int*)(self + 36) == 0) {
         return false;
-
-    mLayout.mpObject->SetVisibility(bVisible);
-    mpMainWin.mpObject->Show(1, bVisible ? 1 : 0);
-
-    if (mpAnimator == nullptr)
-        mpAnimator = new ("UI/MissionCardAnimator", 0, 0, 0, 0) MissionCardAnimator();
-
-    mpMainWin.mpObject->SetWinProc(this);
-    mpMainWin.mpObject->SetPosition(mOffsetY, mOffsetX);
-    mbExpanded = true;
-
-    IWindow* pDesc = mpMainWin.mpObject->FindWindowByID(0x65b94b7, 1);
-    if (pDesc != mpDescriptionWin.mpObject) {
-        if (pDesc != nullptr)
-            pDesc->AddRef();
-        IWindow* pOld = mpDescriptionWin.mpObject;
-        mpDescriptionWin.mpObject = pDesc;
-        if (pOld != nullptr)
-            pOld->Release();
     }
-
-    IWindow* pBg = mpMainWin.mpObject->FindWindowByID(0x5235140, 1);
-    if (pBg != mpBackgroundWin.mpObject) {
-        if (pBg != nullptr)
-            pBg->AddRef();
-        IWindow* pOld = mpBackgroundWin.mpObject;
-        mpBackgroundWin.mpObject = pBg;
-        if (pOld != nullptr)
-            pOld->Release();
+    (*(cSPUILayout**)(self + 28))->SetVisibility(bVisible);
+    (*(il2c_vc31_s00e15060**)(self + 36))->s31(1, *(int*)&bVisible);
+    if (*(int*)(self + 40) == 0) {
+        cSPUIAnimator* pAnimator = new ("UI/MissionCardAnimator", 0, 0, 0, 0) cSPUIAnimator();
+        *(cSPUIAnimator**)(self + 40) = pAnimator;
     }
-
-    IWindow* pClip = mpMainWin.mpObject->FindWindowByID(0x74cb0c14, 1);
-    if (pClip != mpClipFrameWin.mpObject) {
-        if (pClip != nullptr)
-            pClip->AddRef();
-        IWindow* pOld = mpClipFrameWin.mpObject;
-        mpClipFrameWin.mpObject = pClip;
-        if (pOld != nullptr)
-            pOld->Release();
+    (*(il2c_vc65_s00e15060**)(self + 36))->s65((int)this);
+    (*(il2c_vc28_s00e15060**)(self + 36))->s28(*(float*)(self + 20), *(float*)(self + 24));
+    il2c_vc60_s00e15060* main = *(il2c_vc60_s00e15060**)(self + 36);
+    *(unsigned char*)(self + 17) = 1;
+    *(il2c_rp0_s00e15060*)(self + 44) = main->s60(106665143, 1);
+    *(il2c_rp0_s00e15060*)(self + 48) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(86200640, 1);
+    *(il2c_rp0_s00e15060*)(self + 52) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(1959463956, 1);
+    *(il2c_rp0_s00e15060*)(self + 56) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(1421825682, 1);
+    *(il2c_rp0_s00e15060*)(self + 60) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(1958696622, 1);
+    *(il2c_rp0_s00e15060*)(self + 68) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(-710720928, 1);
+    il2c_vc14_s00e15060* back = *(il2c_vc14_s00e15060**)(self + 48);
+    if (back != 0) {
+        if (*(int*)(self + 56) != 0) {
+            if (*(int*)(self + 60) != 0) {
+                if (*(int*)(self + 68) != 0) {
+                    *(EA::RectT_s0057_2580<float>*)(self + 88) = *(const EA::RectT_s0057_2580<float>*)back->s14();
+                    *(EA::RectT_s0057_2580<float>*)(self + 104) = *(const EA::RectT_s0057_2580<float>*)(*(il2c_vc14_s00e15060**)(self + 56))->s14();
+                    *(EA::RectT_s0057_2580<float>*)(self + 120) = *(const EA::RectT_s0057_2580<float>*)(*(il2c_vc14_s00e15060**)(self + 60))->s14();
+                    *(EA::RectT_s0057_2580<float>*)(self + 136) = *(const EA::RectT_s0057_2580<float>*)(*(il2c_vc14_s00e15060**)(self + 68))->s14();
+                }
+            }
+        }
     }
-
-    IWindow* pCompleted = mpMainWin.mpObject->FindWindowByID(0x54bf5692, 1);
-    if (pCompleted != mpCompletedBackgroundWin.mpObject) {
-        if (pCompleted != nullptr)
-            pCompleted->AddRef();
-        IWindow* pOld = mpCompletedBackgroundWin.mpObject;
-        mpCompletedBackgroundWin.mpObject = pCompleted;
-        if (pOld != nullptr)
-            pOld->Release();
+    il2c_vc14_s00e15060* desc = *(il2c_vc14_s00e15060**)(self + 44);
+    if (desc != 0) {
+        float* area = (float*)desc->s14();
+        *(float*)(self + 72) = area[0];
+        *(float*)(self + 76) = area[1];
+        *(float*)(self + 80) = area[2];
+        *(float*)(self + 84) = area[3];
     }
-
-    IWindow* pIcon = mpMainWin.mpObject->FindWindowByID(0x74bf56ae, 1);
-    if (pIcon != mpMissionIconWin.mpObject) {
-        if (pIcon != nullptr)
-            pIcon->AddRef();
-        IWindow* pOld = mpMissionIconWin.mpObject;
-        mpMissionIconWin.mpObject = pIcon;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-
-    IWindow* pJournal = mpMainWin.mpObject->FindWindowByID(0xd5a34260, 1);
-    if (pJournal != mpJournalIconWin.mpObject) {
-        if (pJournal != nullptr)
-            pJournal->AddRef();
-        IWindow* pOld = mpJournalIconWin.mpObject;
-        mpJournalIconWin.mpObject = pJournal;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-
-    if (mpBackgroundWin.mpObject != nullptr && mpCompletedBackgroundWin.mpObject != nullptr &&
-        mpMissionIconWin.mpObject != nullptr && mpJournalIconWin.mpObject != nullptr) {
-        mBackgroundInitialArea = *mpBackgroundWin.mpObject->GetArea();
-        mClipFrameInitialArea = *mpCompletedBackgroundWin.mpObject->GetArea();
-        mCompletedBackgroundInitialArea = *mpMissionIconWin.mpObject->GetArea();
-        mDescriptionInitialArea = *mpJournalIconWin.mpObject->GetArea();
-    }
-
-    if (mpDescriptionWin.mpObject != nullptr) {
-        EA::RectT_s00e1_4a30<float>* pRect = mpDescriptionWin.mpObject->GetArea();
-        mIconArea.mLeft = pRect->mLeft;
-        mIconArea.mTop = pRect->mTop;
-        mIconArea.mRight = pRect->mRight;
-        mIconArea.mBottom = pRect->mBottom;
-    }
-
     return true;
 }
 
@@ -5080,7 +5109,7 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                 string16 entryText;
                 log->GetEntryText(i, &entryText);
                 done = ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->IsKindAb(i);
-                bool isNew = log->IsEntryNew(i);
+                unsigned char isNew = log->IsEntryNew(i);
                 if (isNew) {
                     if (!done && !mbAlerted[i]) {
                         mbAlerted[i] = 1;
@@ -5117,18 +5146,19 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                     adjust = newHeight - oldHeight;
                 }
                 const Rect_s00e1_6a70* rowArea = &rowWin->GetRealArea();
-                Rect_s00e1_6a70 placed(rowArea->x1, total, rowArea->x2,
-                            ((rowArea->y2 - rowArea->y1) + adjust) + total);
-                rowWin->SetLayoutArea(placed);
+                Rect_s00e1_6a70 moved;
+                moved.y1 = total;
+                moved.y2 = ((rowArea->y2 - rowArea->y1) + adjust) + total;
+                rowWin->SetLayoutArea(Rect_s00e1_6a70(rowArea->x1, moved.y1, rowArea->x2, moved.y2));
 
                 IWindow_s00e1_6a70* iconWin = mpRoot->FindWindowByID(i + 0x792dd06, true);
                 if (iconWin) {
                     iconWin->SetFlag(1, notNew);
                     iconWin->SetFlag(0x10, !noPlayers);
                     if (notNew) {
-                        EA::ResourceMan::Key key;
-                        FillIconResource(&key, ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetField(i));
-                        SetWindowImageResource(iconWin, &key, 0);
+                        uint32_t key[3];
+                        FillIconResource((EA::ResourceMan::Key*)key, ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetField(i));
+                        SetWindowImageResource(iconWin, (EA::ResourceMan::Key*)key, 0);
                     }
                 }
                 mpRoot->FindWindowByID(i + 0x7a2f850, true)->SetFlag(1, !notNew);
@@ -5147,7 +5177,12 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
         if (hasTimer) {
             log->GetTimerText(&text);
             timerWin->SetCaption(text.mpBegin);
-            timerWin->SetFlag(2, ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetProgressF() < g_TimerWarnSeconds);
+            bool warn;
+            if (((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetProgressF() < g_TimerWarnSeconds)
+                warn = true;
+            else
+                warn = false;
+            timerWin->SetFlag(2, warn);
         }
     }
 }
@@ -7411,16 +7446,16 @@ void cUIMissionCardPanel_s00e1_d020::SetSlot(void* pMission)
 // @ 0x00e1d710
 void cMissionSlot::OnNotify(void* pSender, uint32_t nMessage)
 {
-    if (pSender != nullptr) {
-        IWindow_s00e1_d020* pWindow = (IWindow_s00e1_d020*)pSender;
+    IWindow_s00e1_d020* pWindow = (IWindow_s00e1_d020*)pSender;
+    if (pWindow != nullptr) {
         if (pWindow->GetOwner() != nullptr)
-            ((IWindow_s00e1_d020*)pWindow->GetOwner())->SetParent(pSender);
+            ((IWindow_s00e1_d020*)pWindow->GetOwner())->SetParent(pWindow);
     }
 
     if (mnMessage == (int32_t)0xbf7ce923 && (int32_t)nMessage == 0x5107b1a) {
         cUIMissionCardPanel_s00e1_d020* pPanel =
             (cUIMissionCardPanel_s00e1_d020*)((uint8_t*)this - 0x40);
-        int32_t nSel = mnSelected;
+        int32_t nSel = pPanel->mnSelected;
         if (nSel >= 0 &&
             nSel < (int32_t)(pPanel->mSlots.mpEnd - pPanel->mSlots.mpBegin)) {
             _ReadWriteBarrier();

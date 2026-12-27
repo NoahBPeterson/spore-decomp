@@ -221,6 +221,11 @@ def merge_trees(sha):
     return git("rev-parse", sha + "^1^{tree}", sha + "^{tree}").split()
 
 
+def merge_delta(sha):
+    """File paths, modes and full before/after blob IDs, independent of unrelated changes on main."""
+    return git("diff", "--raw", "--no-abbrev", "--no-renames", sha + "^1", sha)
+
+
 def fixes_file():
     path = os.path.join(ROOT, "tools", "site", "credit_fixes.json")
     if not os.path.exists(path):
@@ -231,45 +236,64 @@ def fixes_file():
 
 def merged_prs(prs_path):
     """The merged pull requests of --prs in the order they reached main. A batch is a pull request that merges two or
-    more others, each with its own "Merge pull request #N from ..." commit. It lands them all at once, and the commit
+    more others, each with its own merge commit. It lands them all at once, and the commit
     GitHub records for them may be the batch's own, whose diff holds everybody's work. So each of them gets its own
     merge commit as mergeCommit and the batch is left out: the work in it is theirs. A wrapper around just one
-    pull request counts as a batch only if it has exactly the same before and after trees as that merge. A wrapper
+    pull request counts as a batch if it made the same changes, even if main advanced meanwhile. A wrapper
     that adds work of its own is kept, after the pull request inside it, and gets only what it added ("base", the
     commit its work starts from). A pull request that GitHub rebased onto main put several commits there and records
     only the last: credit_fixes.json's "rebased" names the commit before the first, which becomes its "base" too."""
     with open(prs_path, encoding="utf-8") as f:
-        prs = [p for p in json.load(f) if (p.get("mergeCommit") or {}).get("oid")]
+        prs = json.load(f)
+    # A contributor may rebase after a maintainer has taken their branch. GitHub then leaves
+    # the PR open or closed without a mergeCommit. Require its own merge inside a maintainer PR.
+    merged = {p["number"]: p["mergeCommit"]["oid"] for p in prs if (p.get("mergeCommit") or {}).get("oid")}
     login = {p["number"]: (p.get("author") or {}).get("login") for p in prs}
+    wrappers = {sha for n, sha in merged.items() if login[n] == MAINTAINER}
     first = set(git("rev-list", "--first-parent", "HEAD").split())
     inside = {}          # merge commit on main -> [(order, pull request it brought in, that one's own merge commit)]
     for i, line in enumerate(git("log", "--reverse", "--topo-order", "--merges", "--format=%H %s", "HEAD").splitlines()):
         sha, _, subject = line.partition(" ")
         m = re.match(r"Merge pull request #(\d+) from ([^/]+)/", subject)
+        if not m:
+            m = re.fullmatch(r"Merge #(\d+) by ([A-Za-z0-9-]+)", subject)
         if m and sha not in first and login.get(int(m.group(1))) == m.group(2):
             path = git("rev-list", "--ancestry-path", "--topo-order", "--reverse", "%s..HEAD" % sha).split()
             landed = next((c for c in path if c in first), None)
-            inside.setdefault(landed, []).append((i, int(m.group(1)), sha))
+            number = int(m.group(1))
+            if number not in merged:
+                # Only accept a merge on the maintainer's integration branch itself, never
+                # an unrelated merge buried in the history of a contributor's branch.
+                if landed not in wrappers or sha not in git(
+                        "rev-list", "--first-parent", landed + "^2", "^" + landed + "^1").split():
+                    continue
+            inside.setdefault(landed, []).append((i, number, sha))
     own, batches, wrapped = {}, set(), {}
     for landed, members in inside.items():
         if not landed:
             continue
-        same = len(members) == 1 and [a == b for a, b in zip(merge_trees(landed), merge_trees(members[0][2]))]
-        if len(members) > 1 or same[0]:
-            if len(members) > 1 or same[1]:
-                batches.add(landed)
-            else:
-                wrapped[landed] = members[0][2]
-            when = datetime.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", landed)), datetime.timezone.utc)
-            when = when.strftime("%Y-%m-%dT%H:%M:%SZ")
-            for i, n, sha in members:
-                # A repeated merge after a rebase can be empty. Keep the merge that brought in the work,
-                # including when the repeat is in a later batch.
-                if n in own:
-                    before, after = merge_trees(sha)
-                    if before == after:
-                        continue
-                own[n] = (when, i, sha)
+        if len(members) == 1:
+            inner = members[0][2]
+            before, after = merge_trees(landed)
+            start, end = merge_trees(inner)
+            if before != start:
+                # Main moved while the branch waited. Accept only an identical file delta.
+                if merge_delta(landed) != merge_delta(inner):
+                    continue
+            elif after != end:
+                wrapped[landed] = inner
+        if landed not in wrapped:
+            batches.add(landed)
+        when = datetime.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", landed)), datetime.timezone.utc)
+        when = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+        for i, n, sha in members:
+            # A repeated merge after a rebase can be empty. Keep the merge that brought in the work,
+            # including when the repeat is in a later batch.
+            if n in own:
+                before, after = merge_trees(sha)
+                if before == after:
+                    continue
+            own[n] = (when, i, sha)
     rebased = {int(n): sha for n, sha in fixes_file().get("rebased", {}).items()}
     out = []
     for p in prs:
@@ -277,7 +301,9 @@ def merged_prs(prs_path):
             p = dict(p, base=rebased[p["number"]])
         if p["number"] in own:
             when, i, sha = own[p["number"]]
-            out.append((when, i, dict(p, mergeCommit={"oid": sha})))
+            out.append((when, i, dict(p, mergeCommit={"oid": sha}, mergedAt=p.get("mergedAt") or when)))
+        elif p["number"] not in merged:
+            continue
         elif p["mergeCommit"]["oid"] in wrapped:
             sha = p["mergeCommit"]["oid"]
             when = max([p.get("mergedAt") or ""] + [w for w, _i, inner in own.values() if inner == wrapped[sha]])
@@ -386,7 +412,8 @@ def load_facts(path):
     facts = {}
     if path and os.path.exists(path):
         try:
-            d = json.load(open(path))
+            with open(path) as stream:
+                d = json.load(stream)
             if d.get("key") == key:
                 facts = {sha: (None if f is None else {k: set(v) for k, v in f.items()}) for sha, f in d["prs"].items()}
         except (ValueError, KeyError, AttributeError):
@@ -396,8 +423,9 @@ def load_facts(path):
 
 def save_facts(path, key, facts):
     if path:
-        json.dump({"key": key, "prs": {sha: (None if f is None else {k: sorted(v) for k, v in f.items()})
-                                       for sha, f in facts.items()}}, open(path, "w"))
+        with open(path, "w") as stream:
+            json.dump({"key": key, "prs": {sha: (None if f is None else {k: sorted(v) for k, v in f.items()})
+                                           for sha, f in facts.items()}}, stream)
 
 
 def credit_fixes(*owners):
@@ -431,11 +459,13 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
     owner, named, eowner, gen, rows = {}, {}, {}, {}, []
     for p in merged_prs(prs_path):
         sha = p["mergeCommit"]["oid"]
-        if sha not in facts:
-            facts[sha] = pr_facts(sha, p.get("base"))
+        # A newly recognized inner PR can change the base of an already cached wrapper.
+        fact_key = sha + ":" + p["base"] if p.get("base") else sha
+        if fact_key not in facts:
+            facts[fact_key] = pr_facts(sha, p.get("base"))
             if len(facts) % 100 == 0:    # after a version bump this takes minutes, and the next merge cancels the build
                 save_facts(cache, key, facts)
-        f = facts[sha]
+        f = facts[fact_key]
         if f is None:
             continue
         added, removed = f["added"], f["removed"]

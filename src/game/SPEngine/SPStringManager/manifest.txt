@@ -19,3 +19,5 @@
 ../src/game/SPEngine/SPStringManager.cpp  ?WriteResource@@YG_NPAUStringTable@SP@@PAUStream_s006b7880@2@II@Z  006b7880  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?GetNext@TokenCursorTable_s006b65d0@@QAE_NPADPAH1@Z  006b65d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?ScalarDeletingDtor@StringTableDtor_s006b68a0@@QAEPAXI@Z  006b68a0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  ?erase@StringSet@SP@@QAEHPAPAVcString_s006b_6920@2@@Z  006b6740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  ?insert@StringSet@SP@@QAEPADPADPAPAVcString_s006b_6920@2@UInsertTag@2@@Z  006b67b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

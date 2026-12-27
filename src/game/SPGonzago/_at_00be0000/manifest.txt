@@ -2,6 +2,7 @@
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bec060@cCityWalls@@QAEXXZ  00bec060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?GetCenter@cCityWalls@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00bec190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FindNearestPosition@cCityWalls@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@PBV2345@H@Z  00bec660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00be0000.cpp  ?UpdateGatePosition@cCityWalls@@QAEXH@Z  00bec790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00becac0@S@@QAEXH@Z  00becac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00becc80@S@@QAEXXZ  00becc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bed1c0@S@@QAEPAXPAX@Z  00bed1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -30,3 +31,4 @@
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00becb10@S@@QAEPAMPAM0@Z  00becb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?ctor@CityWalls@SP@@QAEPAU12@XZ  00bedb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bee200@CityWalls@SP@@QAEXXZ  00bee200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00be0000.cpp  ?Init@cVehicleLike@@QAEXPAUcCity_s00be_eb70@@H@Z  00beeb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

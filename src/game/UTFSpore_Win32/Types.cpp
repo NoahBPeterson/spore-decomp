@@ -173,32 +173,19 @@ void Mat4::SetIdentity()
     m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1.0f;
 }
 
+inline PointRow operator*(const PointRow& a, const float& s);
+inline PointRow& operator+=(PointRow& a, const PointRow& b);
+
 // @ 0x0095e890
 void Mat4::Translate(const float* v)
 {
     if (flags == 0) flags = 1;
-    float w = m[15];
-    float x = v[0], y = v[1], z = v[2];
-    m[12] = m[12] + w * x;
-    m[13] = m[13] + w * y;
-    m[14] = m[14] + w * z;
-    m[15] = m[15] + w * 0.0f;
+    const PointRow d(v[0], v[1], v[2], 0.0f);
+    *(PointRow*)&m[12] += d * m[15];
     if (flags == 3) {
-        w = m[11];
-        m[8] = m[8] + w * x;
-        m[9] = m[9] + w * y;
-        m[10] = m[10] + w * z;
-        m[11] = m[11] + w * 0.0f;
-        w = m[7];
-        m[4] = m[4] + w * x;
-        m[5] = m[5] + w * y;
-        m[6] = m[6] + w * z;
-        m[7] = m[7] + w * 0.0f;
-        w = m[3];
-        m[1] = w * y + m[1];
-        m[0] = m[0] + w * x;
-        m[2] = w * z + m[2];
-        m[3] = m[3] + w * 0.0f;
+        *(PointRow*)&m[8] += d * m[11];
+        *(PointRow*)&m[4] += d * m[7];
+        *(PointRow*)&m[0] += d * m[3];
     }
 }
 
@@ -362,47 +349,55 @@ void* CM::BuildMat33(const float* src)
 // @ 0x0095f1c0
 float* CM::TransformPoint4(float* out, const float* v)
 {
-    float x = v[0], y = v[1], z = v[2];
-    float r0 = m[12] + (m[8] * z + (m[4] * y + x * m[0]));
-    float r1 = m[13] + (m[9] * z + (m[5] * y + m[1] * x));
-    float r2 = m[14] + (m[10] * z + (m[6] * y + m[2] * x));
-    float w = m[15] + (m[11] * z + (m[7] * y + m[3] * x));
-    out[0] = r0;
-    out[1] = r1;
-    out[2] = r2;
-    if (w != 1.0f) {
-        w = 1.0f / w;
-        out[0] = w * r0;
-        out[1] = w * r1;
-        out[2] = w * r2;
+    const PointRow* rows = Rows();
+    const PointRow first = rows[0] * v[0];
+    PointRow r = first;
+    r += rows[1] * v[1];
+    r += rows[2] * v[2];
+    r += rows[3];
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
+    if (r.w != 1.0f) {
+        r.w = 1.0f / r.w;
+        out[0] *= r.w;
+        out[1] *= r.w;
+        out[2] *= r.w;
     }
     return out;
+}
+
+inline void SetRow(float* pRow, float x, float y, float z, float w)
+{
+    pRow[0] = x;
+    pRow[1] = y;
+    pRow[2] = z;
+    pRow[3] = w;
 }
 
 // @ 0x0095f320
 void BuildRotation(float* out, float* axis, float angle)
 {
-    float s = (float)sin(angle);
-    float c = (float)cos(angle);
-    float t = 1.0f - c;
-    float x = axis[0], y = axis[1], z = axis[2];
-    float xs = x * s, ys = y * s, zs = z * s;
-    out[0] = x * (x * t) + c;
-    out[1] = y * (x * t) + zs;
-    out[2] = z * (x * t) - ys;
-    out[3] = 0.0f;
-    out[5] = y * (y * t) + c;
-    out[7] = 0.0f;
-    out[4] = x * (y * t) - zs;
-    out[6] = z * (y * t) + xs;
-    out[11] = 0.0f;
-    out[8] = x * (z * t) + ys;
-    out[9] = y * (z * t) - xs;
-    out[10] = z * (z * t) + c;
-    out[12] = 0.0f;
-    out[13] = 0.0f;
-    out[14] = 0.0f;
-    out[15] = 1.0f;
+    const float s = (float)sin(angle);
+    const float c = (float)cos(angle);
+    const float t = 1.0f - c;
+    const float xt = axis[0] * t, yt = axis[1] * t, zt = axis[2] * t;
+    const float xs = axis[0] * s, ys = axis[1] * s, zs = axis[2] * s;
+
+    const float m00 = axis[0] * xt + c;
+    const float m01 = axis[1] * xt + zs;
+    const float m02 = axis[2] * xt - ys;
+    const float m10 = axis[0] * yt - zs;
+    const float m11 = axis[1] * yt + c;
+    const float m12 = axis[2] * yt + xs;
+    const float m20 = axis[0] * zt + ys;
+    const float m21 = axis[1] * zt - xs;
+    const float m22 = axis[2] * zt + c;
+
+    SetRow(out + 0, m00, m01, m02, 0.0f);
+    SetRow(out + 4, m10, m11, m12, 0.0f);
+    SetRow(out + 8, m20, m21, m22, 0.0f);
+    SetRow(out + 12, 0.0f, 0.0f, 0.0f, 1.0f);
 }
 
 // @ 0x0095f490

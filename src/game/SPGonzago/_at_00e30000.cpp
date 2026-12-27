@@ -20,6 +20,9 @@ extern "C" char const kEastlAllocFile[];
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cSPSwatch.h"
+#include "SP/EditorAccessors.h"
+#include "EA/AutoRefCount.h"
+#include "SPGonzago/SwatchViewCallees.h"
 #include "EA/Stopwatch.h"
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
@@ -136,9 +139,10 @@ public:
     virtual void v00();
     virtual void v04();
 };
+namespace SP { class cTelemetryItem; }
 class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
-    void Init();
+    void Init(const SP::cTelemetryItem* pItem);   // 0x00e2f6e0
     void ApplyFrame(struct CardFrame_e2fcb0* pFrame);
     cSPUIAssetDiscoveryCard* Clone();
 
@@ -160,7 +164,7 @@ public:
     int HandleCardMessage(int nMessage, int nData, int nFlags);
     int HandleAssetMessage(int nMessage, int nData);
     void ReleaseCurrentCard();
-    void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
+    void PushCard(cSPUIAssetDiscoveryCard** ppCard);
     uint8_t mPad14[0x0c];               // 0x14
     void* mpMessageTarget;              // 0x20
     uint8_t mPad24[0x08];               // 0x24
@@ -407,7 +411,7 @@ struct MgrCard {
     char   pad1[0x24 - 0x1c];
     HT     ht;                          // +0x24  frame hash table
     char   pad2[0x44 - 0x34];
-    void Add(void** out, int p);
+    void Add(int pItem);
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
@@ -704,6 +708,8 @@ struct PA_Agg : public IUnknown32_s00e3_3270 {
     ~PA_Agg() {}
 };
 struct cContentValidationSummarizer : public IUnknown32_s00e3_3270 {
+    void* mpUnused0c;                             // +0x0c
+    cContentValidationSummarizer() : mpUnused0c(0) {}
     ~cContentValidationSummarizer() {}
 };
 class cUISporepediaPlanetLargeAssetView : public IWinProc_s00e3_3270,
@@ -717,7 +723,6 @@ class cUISporepediaPlanetLargeAssetView : public IWinProc_s00e3_3270,
     void ReleaseWindows();                        // 0x00e33f90
     void LoadLayout();                            // 0x00e34020
 
-    void* mpUnused0c;                             // +0x0c
     AutoRefCount_s00e3_3270<cSPUILayout> mpLayout;           // +0x10
     AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpIconWindow;           // +0x14
     AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpIcon2Window;          // +0x18
@@ -909,8 +914,12 @@ struct cSPSwatchModel {
 };
 extern "C" float DAT_016ac5ec[3];                           // 0x016ac5ec
 void __cdecl FUN_00e20f10(void* pModel, float* pDir);       // 0x00e20f10
+void __cdecl FUN_00e210b0(void* effect);                    // 0x00e210b0
 struct cSPSwatchView : ITracerBase, CVSBase, PaintBase {
-    char         mPad10[0x108];                             // +0x10 .. +0x117
+    char         mPad10[0xf4];                              // +0x10 .. +0x103
+    struct cSPSwatchModel** mpModelsBegin;                  // +0x104
+    struct cSPSwatchModel** mpModelsEnd;                    // +0x108
+    char         mPad10c[0x0c];                             // +0x10c .. +0x117
     void*        mpCreature;                                // +0x118
     char         mPad1c[0x60];                              // +0x11c .. +0x17b
     uint32_t     m17c;                                      // +0x17c (asset id triple)
@@ -923,7 +932,7 @@ struct cSPSwatchView : ITracerBase, CVSBase, PaintBase {
     ~cSPSwatchView();                                       // 0x00e34290
     void Update(uint32_t delta);                            // 0x00e34310
     void InitSwatch(const ViewRecord& key, const ViewRecord& outer,
-                    uint32_t a, uint32_t b, uint32_t c);    // 0x00e34540
+                    uint32_t window, uint32_t effectID, uint32_t effectGroup);    // 0x00e34540
 };
 struct cAssetSwatchWidget {
     char              mPad00[0x10];
@@ -942,7 +951,7 @@ struct cAssetSwatchWidget {
     void LoadLayout();                                      // 0x00e34020
     void CreateSwatch();                                    // 0x00e34af0
     bool HandleMessage(void* window, const struct UIMessage_00e34a00* message);   // 0x00e34a00
-    void HandleMessage2();                                  // 0x00e34bd0
+    bool HandleMessage2(int nMode, struct Asset_s00e34bd0* pAsset, int, int, int);   // 0x00e34bd0
 };
 void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x00e34200
 // ---- items of slice s00e34290 end
@@ -1120,6 +1129,7 @@ struct TooltipRefCount {
     virtual void AddRef() = 0;
     int mnRefCount;
     __forceinline TooltipRefCount() : mnRefCount(0) {}
+    virtual ~TooltipRefCount() {}
 };
 class cSPUITooltipPanel : public IBase, public TooltipRefCount {
 public:
@@ -1233,34 +1243,35 @@ struct ColorPropertyBinding {
 };
 // ---- items of slice s00e39ab0 end
 
-// @ 0x00e30010
-void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags)
+// @ 0x00e30010  (retail's this is the deque of cards at +0x24 of the manager)
+struct CardRef_s00e30010 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
+void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard)
 {
-    cSPUIAssetDiscoveryCard* pCard = (cSPUIAssetDiscoveryCard*)*ppCard;
-    if (pCard != nullptr)
+    CardDeque_00e30c60* d = (CardDeque_00e30c60*)this;
+    CardRef_s00e30010* pCard = (CardRef_s00e30010*)*ppCard;
+    if (pCard != 0)
         pCard->AddRef();
 
-    if (mpCardsEnd - mpCardsCur <= 1)
+    if ((d->mItEnd.mpCurrentArrayPtr - d->mpPtrArray) + 1 >= (int)d->mnPtrArraySize)
         ((SP::cBitVector*)this)->InsertAtFront(1, 1);
 
-    uint32_t pBlock = (uint32_t)(intptr_t)operator new[](0x100, "Simulator", 0, 0,
-                                                       "EASTL/allocator.h", 0xd1);
-    *(uint32_t*)(mpCardsCap + 1) = pBlock;
-    if (mpCardsCur != nullptr) {
-        *mpCardsCur = pCard;
-        if (pCard != nullptr)
+    void* pBlock = operator new[](0x100, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    d->mItEnd.mpCurrentArrayPtr[1] = (cSPUIAssetDiscoveryCard**)pBlock;
+    if (d->mItEnd.mpCurrent != 0) {
+        *d->mItEnd.mpCurrent = (cSPUIAssetDiscoveryCard*)pCard;
+        if (pCard != 0)
             pCard->AddRef();
     }
 
-    cSPUIAssetDiscoveryCard** ppBlockStart = mpCardsCap;
-    mpCardsCap = ppBlockStart + 1;
-    mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*(uint32_t*)(ppBlockStart + 1);
-    mpCardsCur = mpCardsEnd;
-    mpCardsBegin = mpCardsCur;
+    cSPUIAssetDiscoveryCard*** pArray = d->mItEnd.mpCurrentArrayPtr + 1;
+    d->mItEnd.mpCurrentArrayPtr = pArray;
+    d->mItEnd.mpBegin = *pArray;
+    d->mItEnd.mpEnd = d->mItEnd.mpBegin + 64;
+    d->mItEnd.mpCurrent = *(cSPUIAssetDiscoveryCard** volatile*)&d->mItEnd.mpBegin;
 
-    if (pCard != nullptr)
+    if (pCard != 0)
         pCard->Release();
-    (void)nFlags;
 }
 void * __fastcall FUN_0066bd40(void *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -1791,31 +1802,52 @@ MgrA::MgrA()
 {
 }
 
+extern "C" unsigned char g_01481858[];   // the discovery card vtable
+struct CardRef_s00e30d20 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
+struct CardSlots_s00e30d20 {   // the deque of cards at +0x24 of the manager
+    __forceinline void Push(CardRef_s00e30d20* null, CardRef_s00e30d20* card, CardRef_s00e30d20*& slot) {
+        CardRef_s00e30d20** current = *(CardRef_s00e30d20***)((char*)this + 24);
+        CardRef_s00e30d20** next = current + 1;
+        do {
+            if (next != *(CardRef_s00e30d20***)((char*)this + 32)) {
+                *(CardRef_s00e30d20***)((char*)this + 24) = next;
+                if (current != (CardRef_s00e30d20**)null) {
+                    *current = card;
+                    if (card == null)
+                        break;
+                    card->AddRef();
+                }
+            } else {
+                ((cSPUIAssetDiscoveryManager*)this)->PushCard((cSPUIAssetDiscoveryCard**)&slot);
+            }
+            if (card != null)
+                card->Release();
+        } while (0);
+    }
+};
 // @ 0x00e30d20
-void MgrCard::Add(void** out, int p)
+void MgrCard::Add(int pItem)
 {
-    Card* c = (Card*)operator new[](0x1c, "UI/AssetDiscoveryCard", 0, 0, 0, 0);
-    if (c) {
-        c->rc = 0;
-        ((void***)c)[1] = &g_vt_card0;
-        c->p08 = 0; c->p0c = 0; c->p10 = 0; c->p14 = 0; c->p18 = 0;
+    int zero = 0;
+    char* c = (char*)operator new[](28, "UI/AssetDiscoveryCard", zero, zero, (const char*)zero, zero);
+    CardRef_s00e30d20* card;
+    if (c != (char*)zero) {
+        *(int*)(c + 4) = zero;
+        *(int*)c = (int)g_01481858;
+        *(int*)(c + 8) = zero;
+        *(int*)(c + 12) = zero;
+        *(int*)(c + 16) = zero;
+        *(int*)(c + 20) = zero;
+        *(int*)(c + 24) = zero;
+        card = (CardRef_s00e30d20*)c;
     } else {
-        c = 0;
+        card = 0;
     }
-    if (c) ((void(__thiscall*)(void*))(*(void***)c)[1])(c);
-    ((TC*)c)->f_e2f6e0(p);
-    void** e = *(void***)((char*)this + 0x3c);
-    void* n = (char*)e + 4;
-    if (n == *(void**)((char*)this + 0x44)) {
-        ((TC*)((char*)this + 0x24))->f_e30010(&c);
-    } else {
-        *(void**)((char*)this + 0x3c) = n;
-        if (e) {
-            *e = (void*)c;
-            if (c) ((void(__thiscall*)(void*))(*(void***)c)[1])(c);
-        }
-    }
-    if (c) ((void(__thiscall*)(void*))(*(void***)c)[2])(c);
+    CardRef_s00e30d20* slot = card;
+    if (card != (CardRef_s00e30d20*)zero)
+        card->AddRef();
+    ((cSPUIAssetDiscoveryCard*)card)->Init((const SP::cTelemetryItem*)pItem);
+    ((CardSlots_s00e30d20*)((char*)this + 36))->Push((CardRef_s00e30d20*)zero, card, slot);
 }
 
 // @ 0x00e30dc0
@@ -2141,10 +2173,12 @@ void cSPUISwatchView::ShutdownView()
 
 // @ 0x00e33de0
 cUISporepediaPlanetLargeAssetView::cUISporepediaPlanetLargeAssetView()
-: mpUnused0c(0), mbVisible(false), mbInitialized(false), mbPending(false)
 {
     for (int i = 0; i < 5; ++i)
         mpEffects[i] = 0;
+    mbVisible = false;
+    mbInitialized = false;
+    mbPending = false;
 }
 
 // @ 0x00e33e70
@@ -2412,6 +2446,7 @@ cSPSwatchView::~cSPSwatchView()
 
 float gImpostorModelRotationRate;                                            // 0x016ac604
 float gRingEffectRotationRate;                                            // 0x016ac614
+uint32_t gRingEffectID;                                     // 0x016ac624
 float g_16ac660;                                            // 0x016ac660
 cSPVector3 g_16ac654;                                       // 0x016ac654
 rw::math::fpu::Matrix33Template<float, 0> g_16ac630;        // 0x016ac630
@@ -2475,21 +2510,64 @@ void cAssetSwatchWidget::InitLayout()
     ((cUISporepediaPlanetLargeAssetView*)this)->LoadLayout();
 }
 
-// @ 0x00e34540
-void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, uint32_t a, uint32_t b, uint32_t c)
+// cSPTransform::PostTranslateBy, inline here
+static __forceinline void TranslateBy(cSPTransform& transform, const cSPVector3& offset)
 {
-    m17c = outer.m00;
-    m180 = outer.m04;
-    m184 = outer.m08;
-    CVSBase::Update(0);
-    (void)a;
-    (void)b;
-    (void)c;
-    (void)key;
-    if (mpCreature) {
-        cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
-        FUN_00e20f10(pModel, DAT_016ac5ec);
-        ((cSPTransform*)&pModel->mTransform)->PreRotateY(0.0f);
+    cSPVector3& translation = transform.mTranslation;
+    const float x = translation.x + offset.x;
+    const float y = translation.y + offset.y;
+    const float z = translation.z + offset.z;
+    translation.x = x;
+    translation.y = y;
+    translation.z = z;
+    transform.mFlags |= cSPTransform::kHasTranslation;
+    transform.mModificationCount++;
+}
+typedef void (Cam::*SetTargetFn_00e34540)(cSPVector3, bool);
+typedef void (__thiscall* SwatchInitFn_00e34540)(void* self, int key, int window, int parent, int a, int b, int lod, int c);
+typedef EA::AutoRefCount<SwatchEffect_00e34540> SwatchEffectRef;
+
+// @ 0x00e34540
+void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, uint32_t window, uint32_t effectID, uint32_t effectGroup)
+{
+    (ViewRecord&)m17c = outer;
+    ((cSPSwatch_s005f_2260*)this)->SetShowName(false);
+    ((SwatchInitFn_00e34540)&FUN_005f4f80)(this, (int)&key, window, 0, 0, 1, 1, -1);
+    const cSPVector3& offset = (const cSPVector3&)DAT_016ac5ec;
+    if (cSPSwatchModel* const pModel = (cSPSwatchModel*)mpCreature) {
+        TranslateBy((cSPTransform&)pModel->mTransform, offset);
+        FUN_00e210b0(pModel);
+    }
+    ((SP::cSPSwatch*)this)->SetEditorCameraController(true);
+    if (SwatchObject_00e34540* const pCamera = ((SwatchManager_00e34540*)SP::SwatchManager())->GetCameraManager()->GetActiveCamera()) {
+        if (Cam* const pController = (Cam*)pCamera->AsInterface(0x29da727))
+            (pController->*reinterpret_cast<SetTargetFn_00e34540>(&Cam::SetSomething))(offset, true);
+    }
+    *(RefPtr*)&mpSwatchRef = (Counted_s0047_8930*)mpModelsEnd[-1];
+    if (mpSwatchRef)
+        FUN_00e210b0(mpSwatchRef);
+    for (uint32_t i = 0, count = mpModelsEnd - mpModelsBegin; i < count; ++i)
+        TranslateBy((cSPTransform&)mpModelsBegin[i]->mTransform, offset);
+
+    SwatchEffectWorld_00e34540* const pEffects = ((SwatchView3D_00e34540*)mPad10)->GetEffectWorld();
+    if (pEffects && (effectID | effectGroup) != 0) {
+        SwatchEffectRef& effect = (SwatchEffectRef&)mpTarget;
+        if (pEffects->CreateVisualEffect(effectID, effectGroup, effect.AsPPTypeParam())) {
+            SwatchTransform_00e34310 transform;
+            ((cSPTransform&)transform).SetTranslation(offset);
+            effect->SetSourceTransform(&transform);
+            effect->Start(0);
+        }
+    }
+    const uint32_t ringEffectID = gRingEffectID;
+    if (pEffects && ringEffectID != 0) {
+        SwatchEffectRef& ring = (SwatchEffectRef&)mpExtra;
+        if (pEffects->CreateVisualEffect(ringEffectID, 0, ring.AsPPTypeParam())) {
+            SwatchTransform_00e34310 transform;
+            ((cSPTransform&)transform).SetTranslation(offset);
+            ring->SetSourceTransform(&transform);
+            ring->Start(0);
+        }
     }
 }
 
@@ -2606,10 +2684,148 @@ void cAssetSwatchWidget::CreateSwatch()
     }
 }
 
-// @ 0x00e34bd0
-void cAssetSwatchWidget::HandleMessage2()
+// forward declarations for 0x00e34bd0
+struct ResKey_s00e34bd0 { int m0; int m1; int m2; };
+struct RefObject_s00e34bd0 { virtual void AddRef() throw(); virtual void Release() throw(); };
+struct RefPtr_s00e34bd0 {
+    int p;
+    __forceinline RefPtr_s00e34bd0& operator=(int q) { if (q != p) { int old = p; if (q) ((RefObject_s00e34bd0*)q)->AddRef(); p = q; if (old) ((RefObject_s00e34bd0*)old)->Release(); } return *this; }
+};
+struct Secondary_s00e34bd0 { virtual void AddRef(); virtual void Release(); virtual void v2(); virtual int Cast(int id); };
+struct PropSource_s00e34bd0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual int GetPropertyList(int id, int* out);
+};
+namespace SP { namespace Pollen { struct PropChangeNotifier { bool Notify(SP::cPropertyList* pList); }; } }
+#define STANDIN_STARS_00e34bd0
+#include "SPGonzago/StandInCallees.h"
+struct cVec3;
+struct cModelObj { cVec3* GetPos(); };
+struct cPlanetRef { int GetCommContext(); };
+struct SimPlanet { void* GetNameRow(bool wantCol0) const; };
+struct IPlanet_s00b7daf0;
+struct cPlanetRegistry_s00b7daf0 { void FUN_00b7daf0(IPlanet_s00b7daf0* planet); };
+int __stdcall FUN_00b7d4f0(int* p);
+extern "C" int __cdecl FUN_01046fc0(...);
+extern "C" unsigned char g_015a57d0[];
+struct Asset_s00e34bd0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45();
+    virtual int GetRecord();
+};
+struct Castable_s00e34bd0 {   // the found window, Cast is slot 3
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int Cast(int id);
+};
+struct Control_s00e34bd0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void SetState(int, int);
+};
+struct PlanetRef_s00e34bd0 {   // released through slot 48
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void Release();
+};
+struct SwatchView_s00e34bd0 {
+    char pad_0[16];
+    cSPUILayout* mpLayout;
+    RefPtr_s00e34bd0 f_14;
+    char pad_18[20];
+    int f_2c;
+    char pad_30[16];
+    int f_40;
+    int f_44;
+    unsigned char f_48;
+    char pad_49[1];
+    unsigned char f_4a;
+    __forceinline bool Show(int nMode, Asset_s00e34bd0* pAsset);
+};
+bool SwatchView_s00e34bd0::Show(int nMode, Asset_s00e34bd0* pAsset)
 {
-    (void)mpView;
+    int x8;
+    this->f_48 = 1;
+    Asset_s00e34bd0** op1 = (Asset_s00e34bd0**)&this->f_2c;
+    Asset_s00e34bd0* obj1 = *op1;
+    if (pAsset != obj1) {
+        if (pAsset != 0) {
+            ((Secondary_s00e34bd0*)((int)pAsset + 16))->AddRef();
+        }
+        this->f_2c = (int)pAsset;
+        if (obj1 != 0) {
+            ((Secondary_s00e34bd0*)((int)obj1 + 16))->Release();
+        }
+    }
+    this->f_14 = nMode;
+    ((cAssetSwatchWidget*)this)->InitLayout();
+    Asset_s00e34bd0* obj2 = 0;
+    *&x8 = (int)obj2;
+    PropSource_s00e34bd0* obj3 = (PropSource_s00e34bd0*)SP::PropertyManager();
+    Asset_s00e34bd0* obj4 = (Asset_s00e34bd0*)x8;
+    PropSource_s00e34bd0* obj5 = obj3;
+    if (obj4 != obj2) {
+        Asset_s00e34bd0* r1042 = (Asset_s00e34bd0*)x8;
+        *&x8 = (int)obj2;
+        if (r1042 != 0) {
+            r1042->v1();
+        }
+    }
+    if ((unsigned char)obj5->GetPropertyList(302746062, &x8) != 0) {
+        ((SP::Pollen::PropChangeNotifier*)g_015a57d0)->Notify((SP::cPropertyList*)x8);
+    }
+    if (pAsset != obj2) {
+        Asset_s00e34bd0* obj6 = (Asset_s00e34bd0*)((Secondary_s00e34bd0*)((int)pAsset + 16))->Cast(95860788);
+        if (obj6 != obj2) {
+            int x4;
+            int obj7 = obj6->GetRecord();
+            *(ResKey_s00e34bd0*)((char*)this + 0x34) = *(ResKey_s00e34bd0*)((cModelObj*)obj7)->GetPos();
+            int n1 = (int)this + 52;
+            PlanetRef_s00e34bd0* obj8 = 0;
+            if (((SP::cStarMap_s0104_4360*)FUN_01046fc0())->FindEntryByLongId(((cPlanetRef*)obj7)->GetCommContext(), 1484749511, (unsigned int)obj8) != 0) {
+                cSPUILayout* obj9 = this->mpLayout;
+                if (obj9 != (cSPUILayout*)obj8) {
+                    Castable_s00e34bd0* obj10 = (Castable_s00e34bd0*)obj9->FindWindowByID(103204840, true);
+                    if (obj10 != (Castable_s00e34bd0*)obj8) {
+                        Control_s00e34bd0* obj11 = (Control_s00e34bd0*)obj10->Cast(-1898807686);
+                        if (obj11 != (Control_s00e34bd0*)obj8) {
+                            obj11->SetState(4, 1);
+                        }
+                    }
+                }
+            }
+            *&x4 = (int)obj8;
+            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)obj7, (n00bb59b0::cPlanet**)&x4);
+            PlanetRef_s00e34bd0* obj12 = (PlanetRef_s00e34bd0*)x4;
+            if (obj12 != obj8) {
+                this->f_40 = (int)((SimPlanet*)obj12)->GetNameRow(obj8 != 0);
+                this->f_44 = (int)obj8;
+            }
+            int r1 = (int)SP::PlanetImpostorManager();
+            int r2 = ((int (__thiscall*)(int, int))&FUN_00b7d4f0)(r1, n1);
+            this->f_4a = r2;
+            if ((unsigned char)r2 != 0) {
+                ((cAssetSwatchWidget*)this)->CreateSwatch();
+            } else {
+                PlanetRef_s00e34bd0* obj13 = (PlanetRef_s00e34bd0*)x4;
+                if (obj13 != obj8) {
+                    ((cPlanetRegistry_s00b7daf0*)r1)->FUN_00b7daf0((IPlanet_s00b7daf0*)obj13);
+                }
+            }
+            PlanetRef_s00e34bd0* obj14 = (PlanetRef_s00e34bd0*)x4;
+            if (obj14 != 0) {
+                obj14->Release();
+            }
+        }
+    }
+    Asset_s00e34bd0* obj15 = (Asset_s00e34bd0*)x8;
+    if (obj15 != 0) {
+        obj15->v1();
+    }
+    return true;
+}
+// @ 0x00e34bd0
+bool cAssetSwatchWidget::HandleMessage2(int nMode, Asset_s00e34bd0* pAsset, int, int, int)
+{
+    return ((SwatchView_s00e34bd0*)this)->Show(nMode, pAsset);
 }
 
 // @ 0x00e34da0
@@ -2733,13 +2949,11 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
 // @ 0x00e36260
 cSPUITooltipPanel::~cSPUITooltipPanel()
 {
-    if (m_pLayout10 == nullptr) {
-        if (m_pTargetWin1c != nullptr) {
-            m_pTargetWin1c->AddWindow(m_pWindow0c);
-            m_pWindow0c->SetAreaRect(&m_rect20.l);
-        }
-    } else {
+    if (m_pLayout10 != nullptr) {
         ((cSPUILayout*)(cSPUILayout_s00e3_6150*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)(UIWindowInterface*)m_pTargetWin1c, false, 0x5b598fa);
+    } else if (m_pTargetWin1c != nullptr) {
+        m_pTargetWin1c->AddWindow(m_pWindow0c);
+        m_pWindow0c->SetAreaRect(&m_rect20.l);
     }
 
     if (m_pTargetWin1c != nullptr)
@@ -2750,41 +2964,85 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
         m_pWindow0c->Release();
 }
 
+struct il2c_vc0_s00e362f0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc1_s00e362f0 {
+    virtual void s0();
+};
+struct il2c_vc2_s00e362f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc3_s00e362f0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int);
+};
+struct il2c_vc4_s00e362f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(float, float);
+};
+struct il2c_vc5_s00e362f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_vc6_s00e362f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int, int);
+};
+struct il2c_vc7_s00e362f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(float, float);
+};
+struct il2c_vc8_s00e362f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+struct il2c_vc9_s00e362f0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int);
+};
+struct il2c_vc10_s00e362f0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_007c3f70_s00e362f0 { void FUN_007c3f70(); };
+struct il2c_Vf_s00e362f0 { float x, y, z, w; };
 // @ 0x00e362f0
 void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
-    cWindowManager* pManager = (cWindowManager*)SP::WindowManager();
-    cViewer viewer;
-    viewer.Construct();
-    ((SP::cViewer*)&viewer)->Init(false);
-    ((SP::cViewer*)&viewer)->SetRenderTarget(*(SP::cRenderTargetRectID*)&m_pRaster14, true);
-
-    IView* pView = (IView*)pManager->GetView();
-    if (pView != nullptr)
-        pView->AddRef0();
-
-    Vector4 bounds = *pView->GetBounds();
-    pManager->SetWindow(m_pWindow0c, false);
-    pManager->SetViewport(m_rect20.r - m_rect20.l,
-                          m_rect20.b - m_rect20.t);
-    pManager->Reset24();
-
-    Vector4 points;
-    points.x = 0.0f;
-    points.y = 0.0f;
-    points.z = 0.0f;
-    points.w = 0.0f;
-    cBoundingBox* pBox = (cBoundingBox*)Canvas_0067cad0();
-    pBox->AddPoints(a4, a4, &points, a4);
-
-    pManager->SetViewport(m_rect20.r - m_rect20.l + (bounds.x - a3),
-                          m_rect20.b - m_rect20.t + (bounds.y - a4));
-    pManager->Reset24();
-    pManager->SetWindow(m_pWindow0c, false);
-
-    if (pView != nullptr)
-        pView->Release1();
-    viewer.Shutdown();
+    int v_l372[93];
+    il2c_Vf_s00e362f0 il2c_v0;
+    int v_l388[4];
+    int t1005 = (int)SP::WindowManager();
+    ((C_007c3f70_s00e362f0*)&v_l372)->FUN_007c3f70();
+    ((SP::cViewer*)&v_l372)->Init(false);
+    ((SP::cViewer*)&v_l372)->SetRenderTarget(*(SP::cRenderTargetRectID const*)((int)this + 20), true);
+    int t1025 = (int)((il2c_vc0_s00e362f0*)t1005)->s1();
+    if (t1025 != 0) {
+        ((il2c_vc1_s00e362f0*)t1025)->s0();
+    }
+    int t1038 = (int)((il2c_vc2_s00e362f0*)t1025)->s13();
+    il2c_v0.x = *(float*)t1038;
+    il2c_v0.y = *(float*)((char*)t1038 + 4);
+    il2c_v0.z = *(float*)((char*)t1038 + 8);
+    il2c_v0.w = *(float*)((char*)t1038 + 12);
+    ((il2c_vc3_s00e362f0*)t1005)->s2(*(int*)((char*)this + 12), 0);
+    float t1057 = *(float*)((char*)this + 40) - *(float*)((char*)this + 32);
+    ((il2c_vc4_s00e362f0*)t1005)->s3((float)t1057, (float)(*(float*)((char*)this + 44) - *(float*)((char*)this + 36)));
+    ((il2c_vc5_s00e362f0*)t1005)->s9();
+    (v_l388[0]) = ((int)&v_l372);
+    (v_l388[1]) = 0;
+    (v_l388[2]) = 0;
+    (v_l388[3]) = 0;
+    ((il2c_vc6_s00e362f0*)(int)Canvas_0067cad0())->s3((int)a1, (int)a2, ((int)&v_l388), (int)a4);
+    ((il2c_vc7_s00e362f0*)t1005)->s3((float)(il2c_v0.z - il2c_v0.x), (float)(il2c_v0.w - il2c_v0.y));
+    ((il2c_vc8_s00e362f0*)t1005)->s9();
+    ((il2c_vc9_s00e362f0*)t1005)->s2(t1025, 0);
+    ((il2c_vc10_s00e362f0*)t1025)->s1();
+    ((SP::cViewer*)&v_l372)->SP::cViewer::~cViewer();
 }
 
 // @ 0x00e36480
@@ -3045,14 +3303,19 @@ bool cUITimedTooltip::Init(EA::ResourceMan::Key nKey, uint32_t nId, uint32_t nTi
     void* pMemory = operator new[](0x18, kAllocNameUI, 0, 0, 0, 0);
     m_pLayout = pMemory != nullptr ? new (pMemory) cSPUILayout() : nullptr;
 
-    if (!m_pLayout->Init(nKey, false, 0x5b598f6)) {
-        m_pLayout.Reset();
-        return m_pLayout != nullptr;
+    bool bLoaded = m_pLayout->Init(nKey, false, 0x5b598f6);
+    cSPUILayout* pLayout = m_pLayout;
+    if (!bLoaded) {
+        if (pLayout != nullptr) {
+            *(cSPUILayout**)&m_pLayout = 0;
+            pLayout->Release();
+            return m_pLayout != nullptr;
+        }
+    } else {
+        m_nKey08 = nId;
+        pLayout->SetReloadCallback(ReloadTooltip, this);
+        ReloadTooltip(this, m_pLayout, true);
     }
-
-    m_nKey08 = nId;
-    m_pLayout->SetReloadCallback(ReloadTooltip, this);
-    ReloadTooltip(this, m_pLayout, true);
     return m_pLayout != nullptr;
 }
 

@@ -264,7 +264,7 @@ struct cFlagState {
     bool mEnabled;                 // 0x00
     u8   mPad0001[3];
 };
-void __cdecl SP_SetMissionFlag(void* a, void* b, cFlagState state);   // 0x00c52d80
+void* __cdecl SP_SetMissionFlag(void* list, const Vector3& position, cFlagState state);   // 0x00c52d80
 // ---- items of slice s00c52080 end
 
 // ---- items of slice s00c53180 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -558,47 +558,6 @@ typedef bool (__thiscall *VFnB)(void* pThis);
 // ---- items of slice s00c54110 end
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gResourceNone;
-typedef int intptr_t;
-#define nullptr 0
-struct Vec3_s00c5_4f90 {
-    float mX;
-    float mY;
-    float mZ;
-};
-struct cMethodTable {
-    void* mSlots[0x100];
-};
-struct cDispatchObject {
-    cMethodTable* mpMethods;                    // 0x00
-
-    void* Call(int nSlot) {
-        return ((void* (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
-    }
-    char CallChar(int nSlot) {
-        return ((char (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
-    }
-    char CallChar1(int nSlot, uint32_t nArg1, void* pArg2) {
-        return ((char (*)(void*, uint32_t, void*))mpMethods->mSlots[nSlot >> 2])(this, nArg1,
-                                                                                 pArg2);
-    }
-    void* Call1(int nSlot, uint32_t nArg1) {
-        return ((void* (*)(void*, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, nArg1);
-    }
-    void* Call2(int nSlot, uint32_t nArg1, void* pArg2) {
-        return ((void* (*)(void*, uint32_t, void*))mpMethods->mSlots[nSlot >> 2])(this, nArg1,
-                                                                                  pArg2);
-    }
-    void* Call3(int nSlot, uint32_t nArg1, uint32_t nArg2, void* pArg3) {
-        return ((void* (*)(void*, uint32_t, uint32_t, void*))mpMethods->mSlots[nSlot >> 2])(
-            this, nArg1, nArg2, pArg3);
-    }
-};
-class cSpaceObject {
-public:
-    uint8_t mPad000[0x120];                     // 0x000
-    cDispatchObject mPointingInterface;         // 0x120
-};
 class cSPMissionFetch_s00c5_4f90 {
 public:
     char VerifyTargetPlanet(void* pTarget, void* pOut);
@@ -612,26 +571,20 @@ public:
     int32_t mnState;                            // 0x1f0
     uint32_t mnTargetType;                      // 0x1f4
     uint8_t mPad1f8[0x18];                      // 0x1f8
-    uint8_t mToolResource[0x0c];                // 0x210
-    uint8_t mSearchA[0x34];                     // 0x21c
-    uint8_t mSearchB[0x10];                     // 0x250
+    EA::ResourceMan::Key mFetchPlantSpeciesKey;                // 0x210
+    Key_s00c5_4110 mFetchAnimalSpeciesKey;       // 0x21c
+    uint8_t mPad228[0x28];                      // 0x228
+    cVec3Vector mPlayerItems;                  // 0x250
+    uint8_t mPad258[8];                         // 0x258
 };
 struct cSearchVector {
     void* mpBegin;                              // 0x00
     void* mpEnd;                                // 0x04
     void* mpCapacity;                           // 0x08
 };
-class cNounManager {
-public:
-    cSearchVector* GetAlienSearchList();
-    cSearchVector* GetHerdSearchList();
-};
-char CompareResourceHandle(const void* pHandle, const void* pValue);
-void* FindAliensSubMission(void* pSearch, void* pTarget);
-void* FindHerdSubMission(void* pSearch, void* pTarget);
-void* ProcessAliensSubMission(void* pSearch, void* pOut);
-void* ProcessToolSubMission(void* pTool, void* pOut);
-void AssignRefCount(void* pDst, void* pValue);
+extern "C" int FUN_00ace2c0() throw(...);
+void* __cdecl FUN_00acd9d0();
+typedef cSearchVector* (__thiscall* GetSearchList)(void*);
 // ---- items of slice s00c54f90 end
 
 // ---- items of slice s00c52fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1249,11 +1202,11 @@ bool FindPlayerItem(cVec3Vector* list, Vector3* out)
 }
 
 // @ 0x00c52f80
-extern "C" void SP_SetMissionFlagDefault(void* a, void* b) throw(...)
+extern "C" void* SP_SetMissionFlagDefault(void* list, const Vector3& position) throw(...)
 {
     cFlagState state;
     state.mEnabled = false;
-    SP_SetMissionFlag(a, b, state);
+    return SP_SetMissionFlag(list, position, state);
 }
 
 // @ 0x00c52fa0
@@ -1701,100 +1654,7 @@ void SP::cSPMissionFetch::ValidateSpecies(const EA::ResourceMan::Key* pLostSpeci
     ((cSPMission_s00c4_7a10*)this)->FUN_00c48470((int*)pLostSpecies);
 }
 
-// @ 0x00c54380
-bool FetchMission::Init()
-{
-    int i = 0;
-    if (!InitBase())
-        return false;
 
-    ((VFn0)(*(void***)this)[0x16c / 4])(this);
-
-    int prop[3] = { 0, 0, 0 };
-    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
-        mType = prop[0];
-
-    ((cSPMissionFetch*)this)->ReadDropOffFields();
-    uint32_t t = ((SP::cSPMission*)this)->ReadTargetPlanetType();
-    char one = 1;
-    if (t == 0x2ca33bdb) {
-        if (mSubtype == 0x809ab04a) {
-            PickParams pp;
-            ((HashTableCtl*)&pp)->Reset();
-            pp.mType = 0x38;
-            pp.mCost = 2;
-            void* pl = PickPlanet(&pp);
-            if (pl) {
-                ((Trading34*)SP::SpaceTrading())->addRareCommodity(pl);
-            }
-            ((TwoArrayOwner*)&pp)->Free();
-        }
-    } else {
-        void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(t);
-        if (rec)
-            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
-        if (mSubtype == 0xbb448992) {
-            uint32_t sp = ((SP::cSPMission*)this)->ReadTargetAnimalSpeciesType();
-            ((SP::cSPMission*)this)->GetAnimalSpeciesFromType(sp, (*(EA::ResourceMan::Key*)(&mKeyB)));
-        }
-        if (GetTargetPlanet() == 0) {
-            PickParams pp;
-            ((HashTableCtl*)&pp)->Reset();
-            pp.mType = 0x38;
-            uint32_t ft = mType;
-            if ((int)ft > 0x2dc69129) {
-                if ((int)ft > 0x736c417f) {
-                    if (ft == 0x7ecbe6f5)
-                        pp.mType = 0x3c;
-                } else {
-                    switch (ft) {
-                    case 0x736c417f: pp.mB0e = one; pp.mB0d = one; break;
-                    case 0x3e994b2b: pp.mCost = 0x10; pp.mCost2 = 0x10; break;
-                    case 0x69412983: pp.mCost = 0x20; pp.mCost2 = 0x20; break;
-                    default: break;
-                    }
-                }
-            } else if (ft == 0x2dc69129) {
-                pp.mB0e = one;
-            } else if ((int)ft > 0x6d5c48c) {
-                if (ft == 0x19ec2c8b)
-                    pp.mType = 0x3c;
-                else if (ft == 0x23da98ff) {
-                    pp.mB0e = one; pp.mB0d = one;
-                }
-            } else if (ft == 0x6d5c48c) {
-                pp.mB0e = one; pp.mB0d = one;
-            } else if (ft == 0xbfb44ccc) {
-                pp.mCost = 0x20; pp.mCost2 = 0x20;
-            } else if (ft == 0xfb3b1635) {
-                pp.mCost = 4; pp.mCost2 = 4;
-            }
-
-            void* pl = PickPlanet(&pp);
-            if (!pl) {
-                ((TwoArrayOwner*)&pp)->Free();
-                return false;
-            }
-            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pl));
-            void* tp = GetTargetPlanet();
-            FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
-            ((TwoArrayOwner*)&pp)->Free();
-        }
-    }
-
-    if (!((::cSPMissionFetch*)this)->HasPickedFetchItem() && !((SP::cSPMissionFetch*)this)->PickFetchItem())
-        return false;
-    ((VFn0)(*(void***)this)[0x188 / 4])(this);
-    if (!((VFnB)(*(void***)this)[0x128 / 4])(this))
-        return false;
-    if (mType == 0x69412983) {
-        void* tp = GetTargetPlanet();
-        ((cSPMission*)this)->SetEmpire((cEmpire*)(FUN_00c71e30(tp)));
-    }
-    ((SP::cSPMission*)this)->PickRewards();
-    ((VFn0)(*(void***)this)[0x170 / 4])(this);
-    return true;
-}
 
 namespace EA { namespace ResourceMan { bool operator!=(const Key& a, const Key& b); } }   // 0x005f78f0
 __forceinline bool KeyNe(const Key_s00c5_4110* a, const EA::ResourceMan::Key& b)
@@ -2006,117 +1866,68 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
     BaseHandleMessage(msg, m);
 }
 
-// declarations needed by FindNearestNoun (moved from _at_00c50000.cpp)
-struct NounManager {
-    void* GetDataVector(void* a, void* b, void* c, void* d, uint32_t e);  // 0x00b21340
+int FindNearestNoun(Key_s00c5_4110* pKey, void* out);   // 0x00c54e50, SPGonzago/_at_00c54e50.cpp
+// City and tribe targets expose their spatial interface at the same offset.
+struct FetchTarget {
+    virtual void AddRef();
+    virtual void Release();
+    char pad[0x120 - 4];
+    PosProv position;
 };
-struct NearNoun {
+// The counted pointer constructor is defined in SPTribeDisplayStrategy.cpp.
+struct IRefCountPtr {
+    EA::COM::IRefCount* mp;
+    IRefCountPtr(EA::COM::IRefCount* p);
 };
-struct UFOPlayer {
-};
-namespace SP { struct Vec3; }
-namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
-    SP::Vec3 const* GetPosition();  // 0x00c6acc0
-}; }
-
-// @ 0x00c54e50
-bool FindNearestNoun(void* out, Key_s00c5_4110* pKey)
-{
-    void* v = ((NounManager* (__cdecl *)())&SP::NounManager)()->GetDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                           (void*)0x00accc30, (void*)0x00b1e500, 0x1be418e);
-    float* const pMax = (float*)0x0146e760;          // FLT_MAX
-    float best = *pMax;
-    char* const vb = (char*)v;
-    int* const pBegin = *(int**)(vb + 4);
-    int count = (*(int*)(vb + 8) - *pBegin) >> 2;
-    void* inv = ((SP::cSPSimulatorSpaceGame*)((UFOPlayer* (__cdecl *)())&(cSPSimulatorSpaceGame* (__cdecl *)())&SP::GetUFOSimulator)())->GetPlayerInventory();
-    const float* invPos = (const float*)((char*)inv + 0x718);
-    for (int i = 0; i < count; ++i) {
-        NearNoun* noun = *(NearNoun**)(pBegin + i);
-        Key_s00c5_4110* k = (Key_s00c5_4110*)(*(int*)((char*)noun + 0xa4) + 0x504);
-        if (k->a != pKey->a || k->b != pKey->b || k->c != pKey->c)
-            continue;
-        float* p = (float*)((SP::cNearNoun*)noun)->GetPosition();
-        float dy = p[1] - invPos[1];
-        float dx = p[0] - invPos[0];
-        float dz = p[2] - invPos[2];
-        float d2 = dz * dz + dy * dy + dx * dx;
-        if (best > d2) {
-            best = d2;
-            NearNoun* noun2 = *(NearNoun**)(pBegin + i);
-            float* p2 = (float*)((SP::cNearNoun*)noun2)->GetPosition();
-            *(Vec3*)out = *(Vec3*)p2;
-        }
-    }
-    return best != *pMax;
-}
-
+extern "C" const EA::ResourceMan::Key g_16907d4;
+extern "C" void* FUN_00ac9dd0(void* list, const Vector3& position) throw(...);
 // @ 0x00c54f90
 char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
 {
-    if (GetUniverseContext() != 0)
-        return 0;
-
-    void* pTargetPlanet = GetTargetPlanet();
-    if (SP::GetActivePlanet() != pTargetPlanet)
-        return 0;
-
-    if (mnState != 0)
-        return 0;
-
-    uint32_t nType = mnTargetType;
-    if ((int32_t)nType >= 0x3e994b2c) {
-        if (nType == 0x69412983) {
-            cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetHerdSearchList();
-            if (pSearch->mpBegin == pSearch->mpEnd)
-                return 0;
-            void* pFound = FindHerdSubMission(pSearch, pTarget);
-            AssignRefCount(&pFound, pFound);
-            if (pTarget == nullptr)
-                return 0;
-            void* pPosition = ((cSpaceObject*)pTarget)->mPointingInterface.Call(0x2c);
-            *(Vec3_s00c5_4f90*)pOut = *(Vec3_s00c5_4f90*)pPosition;
-            ((cDispatchObject*)pTarget)->Call(0x04);
-            return 1;
+    // After the lookup, reuse the input slot for the counted result.
+    if (!GetUniverseContext()) {
+        void* targetPlanet = GetTargetPlanet();
+        if (SP::GetActivePlanet() == targetPlanet && !mnState) {
+            switch ((int)mnTargetType) {
+            case 0x3e994b2b:
+            case 0x69412983: {
+                cSearchVector* list = ((GetSearchList)FUN_00ace2c0)(SP::NounManager());
+                if (list->mpBegin == list->mpEnd)
+                    return false;
+                ((IRefCountPtr*)&pTarget)->IRefCountPtr::IRefCountPtr(
+                    (EA::COM::IRefCount*)FUN_00ac9dd0(list, *(const Vector3*)pTarget));
+                FetchTarget* target = (FetchTarget*)pTarget;
+                if (!target)
+                    return false;
+                *(Vec3*)pOut = *target->position.GetPos();
+                target->Release();
+                return true;
+            }
+            case 0xfb3b1635: {
+                cSearchVector* list = ((GetSearchList)FUN_00acd9d0)(SP::NounManager());
+                if (list->mpBegin == list->mpEnd)
+                    return false;
+                ((IRefCountPtr*)&pTarget)->IRefCountPtr::IRefCountPtr(
+                    (EA::COM::IRefCount*)SP_SetMissionFlagDefault(list, *(const Vector3*)pTarget));
+                FetchTarget* target = (FetchTarget*)pTarget;
+                if (!target)
+                    return false;
+                *(Vec3*)pOut = *target->position.GetPos();
+                target->Release();
+                return true;
+            }
+            case 0x6d5c48c:
+                return FindPlayerItem(&mPlayerItems, (Vector3*)pOut);
+            case 0x2dc69129:
+                return FindNearestNoun(&mFetchAnimalSpeciesKey, pOut);
+            case 0x736c417f:
+                if (EA::ResourceMan::operator!=(mFetchPlantSpeciesKey, g_16907d4))
+                    return FindPlayerItem(&mPlayerItems, (Vector3*)pOut);
+                return FindNearestNoun(&mFetchAnimalSpeciesKey, pOut);
+            }
         }
-        if (nType != 0x736c417f)
-            return 0;
-        if (CompareResourceHandle(mToolResource, gResourceNone))
-            return (char)(intptr_t)ProcessToolSubMission(mSearchB, pOut);
-        return (char)(intptr_t)ProcessAliensSubMission(mSearchA, pOut);
     }
-
-    if (nType == 0x3e994b2b) {
-        cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetHerdSearchList();
-        if (pSearch->mpBegin == pSearch->mpEnd)
-            return 0;
-        void* pFound = FindHerdSubMission(pSearch, pTarget);
-        AssignRefCount(&pFound, pFound);
-        if (pTarget == nullptr)
-            return 0;
-        void* pPosition = ((cSpaceObject*)pTarget)->mPointingInterface.Call(0x2c);
-        *(Vec3_s00c5_4f90*)pOut = *(Vec3_s00c5_4f90*)pPosition;
-        ((cDispatchObject*)pTarget)->Call(0x04);
-        return 1;
-    }
-    if (nType == 0xfb3b1635) {
-        cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetAlienSearchList();
-        if (pSearch->mpBegin == pSearch->mpEnd)
-            return 0;
-        void* pFound = FindAliensSubMission(pSearch, pTarget);
-        AssignRefCount(&pFound, pFound);
-        if (pTarget == nullptr)
-            return 0;
-        void* pPosition = ((cSpaceObject*)pTarget)->mPointingInterface.Call(0x2c);
-        *(Vec3_s00c5_4f90*)pOut = *(Vec3_s00c5_4f90*)pPosition;
-        ((cDispatchObject*)pTarget)->Call(0x04);
-        return 1;
-    }
-    if (nType == 0x6d5c48c)
-        return (char)(intptr_t)ProcessToolSubMission(mSearchB, pOut);
-    if (nType == 0x2dc69129)
-        return (char)(intptr_t)ProcessAliensSubMission(mSearchA, pOut);
-    return 0;
+    return false;
 }
 
 // @ 0x01342770

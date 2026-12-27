@@ -5,3 +5,5 @@
 ../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc1c00@@YIPAHPAH@Z  00fc1c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc19a0@@YG_NH@Z  00fc19a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc1ad0@@YGMHHHHH@Z  00fc1ad0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc1e40@@YI_NPAD@Z  00fc1e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc1c70@@YI_NPADHH@Z  00fc1c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

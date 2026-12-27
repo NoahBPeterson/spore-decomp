@@ -882,14 +882,16 @@ struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
 
 struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
 
-struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; bool mbInserted; };
+struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; unsigned char mbInserted;
+  HashInsertResult(int n, int slot, unsigned char f) : mpNode((HashNode*)n), mpSlot((HashNode**)slot), mbInserted(f) {} };
 
 struct HashAllocator { void CheckRehash(RehashInfo_s0068_4ee0*, unsigned, unsigned, int); };
 
 struct HashTable {
   void* mpUnk0; HashNode** mpBuckets; unsigned mBucketCount; unsigned mCount; HashAllocator mAlloc;
-  HashInsertResult* findOrInsert(HashInsertResult* out, const unsigned int* key, int unused);
+  HashInsertResult findOrInsert(const unsigned int* key, int unused);
   void Rehash(unsigned newBucketCount);                          // 0x00685660
+  void FUN_00685660(unsigned newBucketCount);                    // 0x00685660
 };
 
 struct WStr_s0042_92a0 { void AllocateSelf(uint32_t n); };      // 0x00429760 (eastl::basic_string<wchar_t>)
@@ -1032,48 +1034,91 @@ VariantVec::~VariantVec() {
 }
 
 // @ 0x00685f90
-HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned int* key, int unused) {
-  (void)unused;
-  unsigned int k = key[0];
-  unsigned int hash = k % mBucketCount;
-  HashNode** slot = &mpBuckets[hash];
-  HashNode* node = *slot;
-  while (node != 0) {
-    if (k == node->mKey[0]) {
-      out->mpNode = node;
-      out->mbInserted = 0;
-      out->mpSlot = slot;
-      return out;
+HashInsertResult HashTable::findOrInsert(const unsigned int* key, int unused)
+{
+    int a8 = (int)key;
+    int v_l8[2];
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1033;
+    unsigned int t1035;
+    int t1036;
+    int t1040;
+    int t20;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1045;
+    int t1048;
+    t1002 = (int)(*(int*)((char*)((int)(a8))));
+    t1006 = (int)((int)(this));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                return HashInsertResult(t1016, t1015, 0);
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 12));
+        } while (t1016 != (int)0);
     }
-    node = node->mpNext;
-  }
-
-  RehashInfo_s0068_4ee0 info;
-  mAlloc.CheckRehash(&info, mBucketCount, mCount, 1);
-
-  HashNode* pNew = (HashNode*)::operator new[](
-      0x10, "App", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1);
-  if (pNew != 0) {
-    pNew->mKey[0] = key[0];
-    pNew->mKey[1] = key[1];
-    pNew->mKey[2] = key[2];
-  }
-  pNew->mpNext = 0;
-  if (info.mbRehashed != 0) {
-    unsigned int newCount = info.mNewBucketCount;
-    hash = k % newCount;
-    Rehash(newCount);
-  }
-
-  pNew->mpNext = mpBuckets[hash];
-  mpBuckets[hash] = pNew;
-  mCount += 1;
-  out->mpNode = pNew;
-  out->mpSlot = &mpBuckets[hash];
-  out->mbInserted = 1;
-  return out;
+    t1017 = (int)(*(int*)((char*)(t1006) + 12));
+    t1018 = (int)((int)&v_l8);
+    t1019 = (int)(t1006 + (int)16);
+    ((PoolRehashPolicy*)(t1019))->GetRehashRequired((unsigned char*)(t1018), (unsigned int)(t1009), (unsigned int)(t1017), (unsigned int)((int)1));
+    t1023 = (int)::operator new[](16, "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    t1026 = (int)(t1023);
+    if (t1026 != (int)0) {
+        t1028 = (int)(*(int*)((char*)((int)(a8))));
+        *(int*)((char*)(t1026)) = (int)(t1028);
+        t1029 = (int)(*(int*)((char*)((int)(a8)) + 4));
+        *(int*)((char*)(t1026) + 4) = (int)(t1029);
+        t1030 = (int)(*(int*)((char*)((int)(a8)) + 8));
+        *(int*)((char*)(t1026) + 8) = (int)(t1030);
+    }
+    *(int*)((char*)(t1026) + 12) = (int)((int)0);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1031 = (int)((*(int*)&v_l8[1]));
+        t1033 = (int)(t1002);
+        t1035 = (unsigned int)((unsigned int)(t1033) % (unsigned int)(t1031));
+        t1036 = (int)(t1006);
+        t1014 = (int)((int)(t1035));
+        ((HashTable*)(t1036))->FUN_00685660((unsigned int)(t1031));
+    }
+    t1040 = (int)(*(int*)((char*)(t1006) + 4));
+    t20 = (int)(t1014 * (int)4);
+    t1041 = (int)(t20);
+    t1042 = (int)(*(int*)((char*)(t1041) + t1040));
+    *(int*)((char*)(t1026) + 12) = (int)(t1042);
+    t1043 = (int)(*(int*)((char*)(t1006) + 4));
+    *(int*)((char*)(t1041) + t1043) = (int)(t1026);
+    *(int*)((char*)(t1006) + 12) += (int)1;
+    t1045 = (int)(*(int*)((char*)(t1006) + 4));
+    t1048 = (int)(t1045 + t1041);
+    return HashInsertResult(t1026, t1048, 1);
 }
 
 // @ 0x00686080
@@ -1951,6 +1996,37 @@ struct AssetList_00a64560 {
     AssetListIterator_00a64560 begin() { return AssetListIterator_00a64560(mAnchor.mpNext); }
     AssetListIterator_00a64560 end() { return AssetListIterator_00a64560(&mAnchor); }
     bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    void swap(AssetList_00a64560& x)
+    {
+        const AssetListNode_00a64560 temp(mAnchor);
+        mAnchor = x.mAnchor;
+        x.mAnchor = temp;
+        if (mAnchor.mpNext == &x.mAnchor)
+            mAnchor.mpNext = mAnchor.mpPrev = &mAnchor;
+        else
+            mAnchor.mpNext->mpPrev = mAnchor.mpPrev->mpNext = &mAnchor;
+        if (x.mAnchor.mpNext == &mAnchor)
+            x.mAnchor.mpNext = x.mAnchor.mpPrev = &x.mAnchor;
+        else
+            x.mAnchor.mpNext->mpPrev = x.mAnchor.mpPrev->mpNext = &x.mAnchor;
+    }
+    AssetListIterator_00a64560 erase(AssetListIterator_00a64560 it)
+    {
+        AssetListNode_00a64560* const prev = it.mpNode->mpPrev;
+        AssetListNode_00a64560* const next = it.mpNode->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        it.mpNode->mpNext = 0;
+        it.mpNode->mpPrev = 0;
+        return AssetListIterator_00a64560(next);
+    }
+    void push_back(AssetListNode_00a64560& node)
+    {
+        node.mpPrev = mAnchor.mpPrev;
+        node.mpNext = &mAnchor;
+        mAnchor.mpPrev = &node;
+        node.mpPrev->mpNext = &node;
+    }
     static void Remove(AssetListNode_00a64560& node)
     {
         AssetListNode_00a64560* const prev = node.mpPrev;
@@ -1992,64 +2068,27 @@ namespace Eapd {
 // @ 0x00a645c0
 void EapdAssetManager_s00a6_3dd0::RearrangeLists()
 {
-    char* a44 = (char*)this + 0x44;
-    char* a4c = (char*)this + 0x4c;
-    void* d4c = *(void**)a4c;
-    void* d44 = *(void**)a44;
-    void* e4c = *(void**)(a4c + 4);
-    void* e44 = *(void**)(a44 + 4);
-    *(void**)a44 = d4c;
-    *(void**)(a44 + 4) = e4c;
-    *(void**)a4c = d44;
-    *(void**)(a4c + 4) = e44;
-
-    if (*(void**)a44 == a4c) {
-        *(void**)(a44 + 4) = a44;
-        *(void**)a44 = a44;
-    } else {
-        void* p = *(void**)(a44 + 4);
-        *(void**)p = a44;
-        void* q = *(void**)a44;
-        *(void**)((char*)q + 4) = a44;
-    }
-    if (*(void**)a4c == a44) {
-        *(void**)(a4c + 4) = a4c;
-        *(void**)a4c = a4c;
-    } else {
-        void* p = *(void**)(a4c + 4);
-        *(void**)p = a4c;
-        void* q = *(void**)a4c;
-        *(void**)((char*)q + 4) = a4c;
-    }
-
-    void* cur = *(void**)a44;
-    while (cur != a44) {
-        // the node's callback (+0x8, cdecl, node on the stack) says what to do with it:
-        // 0 = drop it, 1 = move it to the other list; any other answer asks again
-        int r = ((int (__cdecl*)(void*))*(void**)((char*)cur + 8))(cur);
-        void* next = *(void**)cur;
-        if (r == 0) {
-            void* v = *(void**)((char*)cur + 4);
-            *(void**)v = next;
-            *(void**)((char*)next + 4) = v;
-            *(void**)cur = 0;
-            *(void**)((char*)cur + 4) = 0;
-            char* alloc = (char*)this + 0xc;
-            void** vtbl = *(void***)alloc;
-            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
-            cur = next;
-        } else if (r == 1) {
-            void* prev = *(void**)((char*)cur + 4);
-            *(void**)prev = next;
-            *(void**)((char*)next + 4) = prev;
-            *(void**)cur = 0;
-            *(void**)((char*)cur + 4) = 0;
-            void* tail = *(void**)(a4c + 4);
-            *(void**)((char*)cur + 4) = tail;
-            *(void**)cur = a4c;
-            *(void**)(a4c + 4) = cur;
-            *(void**)tail = cur;
-            cur = next;
+    typedef int (__cdecl* AssetCallback)(AssetListNode_00a64560*);   // stands behind the links, at +0x8
+    AssetList_00a64560& pending = *(AssetList_00a64560*)&mpSent44;
+    AssetList_00a64560& kept = *(AssetList_00a64560*)&mpSent4c;
+    pending.swap(kept);
+    AssetListIterator_00a64560 it = pending.begin();
+    while (it != pending.end()) {
+        AssetListNode_00a64560& node = *it;
+        // the callback says what to do with the asset; any other answer asks again
+        switch ((*(AssetCallback*)(&node + 1))(&node)) {
+        case 0: {   // drop it
+            AssetListIterator_00a64560 next = it;
+            ++next;
+            AssetList_00a64560::Remove(*it);
+            ((AssetAllocator_00a64560*)&mpAlloc0c)->Free(&*it);
+            it = next;
+            break;
+        }
+        case 1:     // move it to the other list
+            it = pending.erase(it);
+            kept.push_back(node);
+            break;
         }
     }
 }

@@ -4,6 +4,7 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 // Object file: SPEditors/SPPollinator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
 #include "EA/ResourceMan/Key.h"
 #include "EA/DateTime/DateTime.h"
 #include "game/types.h"
@@ -768,7 +769,6 @@ struct DequeIterator_s0061_08a0 {
 };
 extern "C" void FUN_0060dbd0();   // 0x0060dbd0 deque::DoPushBackSlow
 extern "C" void FUN_0060f700();   // 0x0060f700 deque::erase(iterator)
-extern "C" void FUN_0060f4a0();   // 0x0060f4a0 deque::erase(iterator, iterator)
 extern "C" void FUN_00610e90();   // 0x00610e90 deque::PopFront
 template <class T, int N = 64>
 struct deque_s0061_08a0 {
@@ -804,8 +804,6 @@ struct deque_s0061_08a0 {
     }
     void DoReallocPtrArray(uint32_t n, int side);
     iterator erase(iterator position) { return ((iterator(__thiscall*)(deque_s0061_08a0*, iterator))FUN_0060f700)(this, position); }  // 0x0060f700
-    iterator erase(iterator first, iterator last) { return ((iterator(__thiscall*)(deque_s0061_08a0*, iterator, iterator))FUN_0060f4a0)(this, first, last); }  // 0x0060f4a0
-    void CancelId(int id);                      // 0x00610df0
     void PopFront() { ((void(__thiscall*)(deque_s0061_08a0*))FUN_00610e90)(this); }  // 0x00610e90
 };
 typedef deque_s0061_08a0<AutoRefCount<cITransaction>, 64> TransactionDeque_s0061_08a0;
@@ -815,8 +813,6 @@ struct TxnMem_s0061_08a0 {
 };
 void* __cdecl Alloc0x110(size_t);
 typedef DequeIterator_s0061_08a0<AutoRefCount<cITransaction>, 64> TxnIterator_s0061_08a0;
-// remove_if over the transaction deque: the cancel-by-id predicate (this = the pollinator's deque).
-TxnIterator_s0061_08a0 __cdecl RemoveIfById_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, int id, void* pDeque);  // 0x0060e6e0
 TxnIterator_s0061_08a0 __cdecl RemoveIfCancelled_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, void* pDeque);  // 0x0060e800
 void* __cdecl AllocSmallA(size_t);  // 0x00615970
 struct TxnFab_s0061_08a0 {
@@ -1285,7 +1281,7 @@ struct JobHolder {   // pair<const unsigned, SP::cPollinator::cActiveTransaction
     uint16_t mRetries;                                 // +0xc
     JobHolder(const uint32_t& jobId, const SP::cPollinator::cActiveTransaction& transaction);  // 0x0060d9f0
     void Destroy();
-    ~JobHolder() {}
+    __declspec(noinline) ~JobHolder() {}
 };
 // eastl::map<unsigned, cActiveTransaction> (the pollinator's active transactions, at +0x34)
 struct ActiveNodeBase {
@@ -2825,9 +2821,214 @@ template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator
     return mItBegin + i;
 }
 
+namespace SP { extern "C" void* GetCommandServer() throw(...); }  // 0x006895b0
+class IRefCounted;
+namespace UI { void SetInsertDiscHandle(IRefCounted* pHandle); }  // 0x0060b8b0
+namespace SP { namespace Pollen { class IUnknownCast; void SetAuthManager(IUnknownCast* pManager); } }  // 0x00607530
+extern "C" SP::cICommandServer::cGameCommandInfo g_151fafc[3];  // the pollinator's three cheat commands
+#include "SP/cIConfigManager.h"
+// What Init (0x0060f910) builds and calls.
+#pragma intrinsic(memcpy)
+extern "C" char g_13fbb28[];  // the vtable of the "pollen" command's subcommand (Execute 0x0060d1e0)
+extern "C" char g_13fb82c[];  // cPollinatorCheat's vtable
+extern "C" char g_13fb824[];  // its message handler part's vtable
+#include "SPEditors/PollinatorCallees.h"
+struct Layout_s0060f910 { char mBase[0x5c]; mig_00614050::cAssetCache* mpAssetCache; };
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+namespace SP {
+struct cAtomic_0060f910 {
+    long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { const long n = _InterlockedDecrement(&mnValue); return n; }
+    void SetValue(long n) { _InterlockedExchange(&mnValue, n); }
+};
+// The empty tag that selects string8's sprintf constructor, passed by value.
+static inline int SprintfTag()
+{
+    union { bool mbUnused; int mValue; } tag;
+    tag.mbUnused = false;
+    return tag.mValue;
+}
+struct cName_0060f910 {  // a string8 with the retail constructor inlined
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    __forceinline cName_0060f910(const char* pBegin, const char* pEnd) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf((uint32_t)(pEnd - pBegin) + 1);
+        mpEnd = Copy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    ~cName_0060f910() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    __forceinline void AllocateSelf(uint32_t n)
+    {
+        mpBegin = (char*)operator new[](n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static char* Copy(const char* pBegin, const char* pEnd, char* pDest)
+    {
+        memcpy(pDest, pBegin, (size_t)(pEnd - pBegin));
+        return pDest + (pEnd - pBegin);
+    }
+};
+struct cFilter_0060f910 {  // the cookie handler: reference counted through its member
+    virtual ~cFilter_0060f910();
+    cAtomic_0060f910 mRefCount;
+    void AddRef() { mRefCount.Increment(); }
+    void Release()
+    {
+        if (mRefCount.Decrement() == 0) {
+            mRefCount.SetValue(1);
+            delete this;
+        }
+    }
+};
+struct cManager_0060f910 {
+    virtual int AddRef();
+    virtual int Release();
+    PV(2) PV(3)
+    virtual bool Init();  // +0x10
+};
+struct cLocale_0060f910 { PV(0) PV(1) PV(2) PV(3) PV(4) virtual const wchar_t** GetLanguage(); };  // +0x14
+struct cAmount_0060f910 { uint32_t mnKey, mnAmount; cAmount_0060f910(const uint32_t& key, const uint32_t& amount) : mnKey(key), mnAmount(amount) {} };
+struct cAmountMap_0060f910 {  // vector_map<uint32_t, uint32_t>
+    cAmount_0060f910* mpBegin; cAmount_0060f910* mpEnd; cAmount_0060f910* mpCapacity;
+    cAmount_0060f910* lower_bound(const uint32_t& key)
+    {
+        cAmount_0060f910* first = mpBegin;
+        int n = (int)(mpEnd - mpBegin);
+        while (n > 0) {
+            const int half = n >> 1;
+            cAmount_0060f910* const mid = first + half;
+            if (mid->mnKey < key) { first = mid + 1; n -= half + 1; }
+            else n = half;
+        }
+        return first;
+    }
+    void insert(const cAmount_0060f910& value)
+    {
+        cAmount_0060f910* const pos = lower_bound(value.mnKey);
+        if (pos == mpEnd || value.mnKey < pos->mnKey) {
+            if (pos == mpEnd && mpEnd != mpCapacity)
+                ::new (mpEnd++) cAmount_0060f910(value);
+            else
+                ((IdMap*)this)->InsertOne(pos, (void*)&value);
+        }
+    }
+};
+static inline cManager_0060f910* AuthInterface(SP::Pollen::cAuthManager_s0060_7800* p) { return p ? (cManager_0060f910*)p->mInterface : 0; }
+static inline bool ReadUint(cPropertyList* pList, uint32_t id, uint32_t& value)
+{
+    const EA::Variant* pVariant;
+    if (pList && pList->GetProperty(id, &pVariant) && pVariant->mTypeId == EA::Variant::kTypeUint32) {
+        value = *((pVariant->mFlags & 0x30) ? (const uint32_t*)pVariant->mPointer.mpData : (const uint32_t*)pVariant);
+        return true;
+    }
+    return false;
+}
+}
+using SP::cName_0060f910;
+
 // @ 0x0060f910
-void cPollinatorInit(void* self)
-{ (void)self; }
+bool SP::cPollinator::Init()
+{
+    if (SP::CheatManager()) {
+        if (EA::ArgScript::cCommandBase* const pCommand = (EA::ArgScript::cCommandBase*)operator new[](0x10, "Pollinator", 0, 0, 0, 0)) {
+            pCommand->EA::ArgScript::cCommandBase::cCommandBase();
+            *(void**)pCommand = g_13fbb28;
+        }
+        if (int* const pCheat = (int*)operator new[](0x18, "Pollinator", 0, 0, 0, 0)) {
+            ((EA::ArgScript::cCommandBase*)pCheat)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(void**)(pCheat + 4) = gPaintSystemVtbl;
+            _ReadWriteBarrier();
+            *(void**)pCheat = g_13fb82c;
+            *(void**)(pCheat + 4) = g_13fb824;
+            pCheat[5] = 0;
+        }
+    }
+
+    mpHTTPClient = new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPClient();
+    mpHTTPClient->SetNotificationTarget((void (__cdecl*)(void*, EA::Internet::HTTPClient*, unsigned int, EA::Internet::HTTPClient::Job*, EA::Internet::HTTPClient::JobUpdate*))&::NotificationFunction, 0);
+
+    static const char kUnknown[] = "Unknown";
+    cName_0060f910 version(kUnknown, kUnknown + 7);
+    cName_0060f910 platform(kUnknown, kUnknown + 7);
+    SP::ConfigManager()->GetConfigString(5, (eastl::basic_string<char, eastl::allocator>&)version);
+    SP::ConfigManager()->GetConfigString(4, (eastl::basic_string<char, eastl::allocator>&)platform);
+    if (SP::sAppProperties->mpData->mbOffline)
+        mpHTTPClient.mpObject->SetUserAgent(D_00475930(SprintfTag(), "SPORE-CSA-2-COMPLETE/%s (Pollinator; %s)", platform.mpBegin, version.mpBegin).mpBegin);
+    else
+        mpHTTPClient.mpObject->SetUserAgent(D_00475930(SprintfTag(), "SPORE/%s (Pollinator; %s)", platform.mpBegin, version.mpBegin).mpBegin);
+    mpHTTPClient->Init();
+
+    AutoRefCount<cFilter_0060f910> pCookies((cFilter_0060f910*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::CookieHandler_s0060_a720(10, 0x800));
+    ((CellHolder*)mpHTTPClient.mpObject)->AddCell((EA::UTFWinControls::IWinGrid::CellData*)pCookies.mpObject);
+
+    AutoRefCount<cManager_0060f910> pInsertDisc((cManager_0060f910*)new ("Pollinator", 0, 0, 0, 0) ::UI::InsertDisc());
+    pInsertDisc->Init();
+    ::UI::SetInsertDiscHandle((IRefCounted*)pInsertDisc.mpObject);
+
+    AutoRefCount<cManager_0060f910> pAuthManager(AuthInterface(new ("Pollinator", 0, 0, 0, 0) SP::Pollen::cAuthManager_s0060_7800()));
+    pAuthManager->Init();
+    SP::Pollen::SetAuthManager((SP::Pollen::IUnknownCast*)pAuthManager.mpObject);
+
+    if (EA::Messaging::Server* const pServer = EA::Messaging::GetServer()) {
+        pServer->AddHandler(this, 0x164d214);
+        pServer->AddHandler(this, 0x2ba2010);
+        pServer->AddHandler(this, 0x73e46f6);
+        pServer->AddHandler(this, 0x611a3f72);
+        pServer->AddHandler(this, 0x238de9c);
+        pServer->AddHandler(this, 0x457076f);
+        pServer->AddHandler(this, 0x46d05ee);
+        pServer->AddHandler(this, 0x55be439);
+        pServer->AddHandler(this, 0x55e8bc8);
+        pServer->AddHandler(this, 0x55e8be4);
+        pServer->AddHandler(this, 0x56cd8c4);
+        pServer->AddHandler(this, 0x49a3777);
+        pServer->AddHandler(this, 0x5d313c7);
+        pServer->AddHandler(this, 0x5fff3ff);
+        ((SP::cICommandServer*)SP::GetCommandServer())->RegisterCommands(g_151fafc, 3);
+        for (int i = 0; i < 3; ++i)
+            EA::Messaging::GetServer()->AddHandler(this, g_151fafc[i].mnID);
+    }
+
+    mpAsssetDirectory = (SP::Pollen::cAssetDirectory*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::PollinatorAssetDirectory();
+    if (mpAsssetDirectory)
+        ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->Init();
+    mig_00614050::cAssetCache*& pAssetCache = ((Layout_s0060f910*)this)->mpAssetCache;
+    pAssetCache = (mig_00614050::cAssetCache*)new ("Pollinator", 0, 0, 0, 0) mig_00613240::cListenerSet();
+    if (pAssetCache)
+        pAssetCache->Init((mig_00614050::cPollinator_s0061_4050*)this);
+
+    AutoRefCount<cPropertyList> pConfig;
+    SP::PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, pConfig.AsPPTypeParam());
+    if (pConfig) {
+        const EA::Variant* pVariant;
+        pConfig->GetProperty(0x4363000, &pVariant);
+    }
+    uint32_t timeout = 30;
+    ReadUint(pConfig, 0x5c29d33, timeout);
+    mpHTTPClient->SetTimeoutSeconds(timeout);
+    ReadUint(pConfig, 0x5433c88, mnActiveLowWater);
+    ReadUint(pConfig, 0x5433ca3, mnActiveHighWater);
+
+    const EA::Variant* pAmounts;
+    if (pConfig && pConfig->GetProperty(0x4598a70, &pAmounts)) {
+        const uint32_t* p = (const uint32_t*)((pAmounts->mFlags & 0x30) ? pAmounts->mPointer.mpData : pAmounts->mTypeId ? (void*)pAmounts : 0);
+        const uint32_t n = (pAmounts->mFlags & 0x30) ? pAmounts->mPointer.mElementCount : pAmounts->mTypeId != 0;
+        const uint32_t* const pEnd = p + (n & ~1u);
+        while (p != pEnd) {
+            const uint32_t key = *p++;
+            const uint32_t amount = *p++;
+            ((cAmountMap_0060f910&)mRefillAmounts).insert(cAmount_0060f910(key, amount));
+        }
+    }
+
+    StrSprintf((BasicString8*)&mAcceptLanguage, "%ls, en;q=0.5", *((cLocale_0060f910*)SP::StatusDisplay())->GetLanguage());
+    return true;
+}
 
 struct HTTPRequestHeaders_00610140 {
     bool AddHeaderEntry(int field, const eastl::basic_string<char, eastl::allocator>& value);  // 0x00944d50
@@ -2847,22 +3048,61 @@ struct ITransactionTimeout {
     virtual int GetTimeoutSeconds();  // +0x1c
 };
 
+struct il2c_vc0_s00610070 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct il2c_vc1_s00610070 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
+struct il2c_vc2_s00610070 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int);
+};
+struct il2c_vc3_s00610070 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct C_0060f260_s00610070 { void FUN_0060f260(unsigned int, unsigned int, unsigned int); };
+struct C_00946680_s00610070 { int FUN_00946680(unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00610070
 bool SP::cPollinator::RetryTransaction(cActiveTransaction& entry)
 {
-    RetailRequest_s0061_0070* const pRequest = (RetailRequest_s0061_0070*)entry.mpRequest.mpObject;
-    if (pRequest->mpRequestBodyStream && !pRequest->mpRequestBodyStream->SetPosition(0, EA::IO::kPositionTypeBegin)) return false;
-    if (pRequest->mpResponseBodyStream) {
-        if (!pRequest->mpResponseBodyStream->SetPosition(0, EA::IO::kPositionTypeBegin)) return false;
-        if (!pRequest->mpResponseBodyStream->SetSize(0)) return false;
+    int x4;
+    int t1009;
+    bool t1013;
+    int t1019, t1022, t1023, t1026;
+    int v_l16[4];
+    int v_l24[2];
+    int t1002 = (int)((int)&entry);
+    int t1006 = *(int*)((char*)(((int)(*(int*)((char*)t1002 + 4)))) + 3468);
+    if (!(t1006 == 0 || (t1009 = (int)((il2c_vc0_s00610070*)t1006)->s10(0, 0), (unsigned char)t1009 != (unsigned char)0))) {
+        t1013 = false;
+        return t1013;
     }
-    const uint32_t jobId = mpHTTPClient.mpObject->AddNewJob(
-        entry.mpRequest.mpObject, 0, false, ((ITransactionTimeout*)entry.mpTransaction.mpObject)->GetTimeoutSeconds());
-    if (jobId == 0) return false;
-    ++entry.mRetries;
-    JobHolder holder(jobId, entry);
-    char result[8];
-    ((ActiveTransactionMap*)&mActiveTransactions)->DoInsertValue(result, holder, false);
+    int t1016 = *(int*)((char*)(((int)(*(int*)((char*)t1002 + 4)))) + 3472);
+    if (t1016 != 0 && (t1019 = (int)((il2c_vc1_s00610070*)t1016)->s10(0, 0), ((unsigned char)t1019 == (unsigned char)0 || (t1022 = (int)(*(int*)((char*)t1002 + 4)), t1023 = (int)(*(int*)((char*)t1022 + 3472)), t1026 = (int)((il2c_vc2_s00610070*)t1023)->s8(0), (unsigned char)t1026 == (unsigned char)0)))) {
+        t1013 = false;
+        return t1013;
+    }
+    int t1035 = *(int*)((char*)t1002 + 4);
+    int t1039 = *(int*)((char*)this + 4);
+    int t1040 = (int)((C_00946680_s00610070*)t1039)->FUN_00946680(t1035, 0, 0, (unsigned int)(((int)((il2c_vc3_s00610070*)(((int)(*(int*)t1002))))->s7())));
+    *(int*)&(x4) = t1040;
+    if (t1040 == 0) {
+        t1013 = false;
+        return t1013;
+    }
+    *(unsigned short*)((char*)t1002 + 8) += 1;
+    int t1047 = (int)((int (__thiscall*)(void*, void*, int))&FUN_0060d9f0)(&v_l16, &x4, t1002);
+    *(unsigned char*)&(x4) = 0;
+    ((C_0060f260_s00610070*)(((int)((int)this + 52))))->FUN_0060f260((unsigned int)(((int)((int)&v_l24))), t1047, x4);
+    ((JobHolder*)&v_l16)->~JobHolder();
     return true;
 }
 
@@ -3171,25 +3411,64 @@ void cPollinator_s0060_f910::UpdateMyFeed(void* a, void* b, void* c, void* d)
 }
 }  // namespace SP
 
+struct il2c_vc0_s006106f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s006106f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s006106f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_0060db40_s006106f0 { void FUN_0060db40(unsigned int); };
+struct C_00610140_s006106f0 { int FUN_00610140(); };
+extern "C" int __cdecl FUN_00615a30(...);
+#define STANDIN_FEED_TRANSACTIONS
+#include "SPGonzago/StandInCallees.h"
+struct il2c_m1_006106f0 {
+    __forceinline void f_s006106f0(int t1013) {
+        int t1017;
+        int t1021;
+        int t1022;
+        int t1025;
+        int t1036;
+        if (t1013 != (int)0) {
+            int x4;
+            t1017 = (int)(t1013);
+            *(int*)&(x4) = (int)(t1013);
+            ((il2c_vc0_s006106f0*)(t1017))->s1();
+            t1021 = (int)(*(int*)((char*)((int)this) + 8));
+            if (t1021 != (int)*(int*)((char*)((int)this) + 12)) {
+                t1022 = (int)(t1021 + (int)(-4));
+                *(int*)((char*)((int)this) + 8) = (int)(t1022);
+                if (t1022 != (int)0) {
+                    *(int*)((char*)(t1022)) = (int)(t1013);
+                    t1025 = (int)(t1013);
+                    ((il2c_vc1_s006106f0*)(t1025))->s1();
+                }
+            } else {
+                ((C_0060db40_s006106f0*)((int)this))->FUN_0060db40((unsigned int)(((int)((int)&x4))));
+            }
+            t1036 = (int)(t1013);
+            ((il2c_vc2_s006106f0*)(t1036))->s2();
+        }
+    }
+};
 // @ 0x006106f0
 namespace SP {
 void cPollinator_s0060_f910::DeleteMyFeed(void* a)
 {
-    if (mEnabled == 0) return;
-    cITransaction* t = 0;
-    void* const mem = Alloc0x18(0x18);
-    if (mem) t = ((TxnMem*)mem)->DeleteMyFeed(a);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        if (mTransactionQueue.mItBegin.mpCurrent == mTransactionQueue.mItBegin.mpBegin) {
-            mTransactionQueue.DoPushFrontSlow_0060db40(ref);
+    int t1013;
+    if (mEnabled != 0) {
+        int t1005 = (int)FUN_00615a30(24);
+        if (t1005 != 0) {
+            t1013 = ((int)(int)new ((void*)t1005) SP::Pollen::cDeleteMyFeedTransaction_s0061_9150((const char*)a));
         } else {
-            mTransactionQueue.mItBegin.mpCurrent = mTransactionQueue.mItBegin.mpCurrent - 1;
-            *mTransactionQueue.mItBegin.mpCurrent = ref;
+            t1013 = 0;
         }
-        t->Release();
+        ((il2c_m1_006106f0*)((int)((int)this + 8)))->f_s006106f0(t1013);
+        ((C_00610140_s006106f0*)this)->FUN_00610140();
     }
-    ProcessTransactionQueue();
 }
 }  // namespace SP
 
@@ -3252,19 +3531,62 @@ void cPollinator_s0060_f910::SubscribeToFeed(void* a)
 }
 }  // namespace SP
 
+struct il2c_vc0_s00610810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00610810 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00610810 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_0060db40_s00610810 { void FUN_0060db40(unsigned int); };
+struct C_00610140_s00610810 { int FUN_00610140(); };
+extern "C" int __cdecl FUN_00615a60(...);
+struct il2c_m1_00610810 {
+    __forceinline void f_s00610810(int t1013) {
+        int t1017;
+        int t1021;
+        int t1022;
+        int t1025;
+        int t1036;
+        if (t1013 != (int)0) {
+            int x4;
+            t1017 = (int)(t1013);
+            *(int*)&(x4) = (int)(t1013);
+            ((il2c_vc0_s00610810*)(t1017))->s1();
+            t1021 = (int)(*(int*)((char*)((int)this) + 8));
+            if (t1021 != (int)*(int*)((char*)((int)this) + 12)) {
+                t1022 = (int)(t1021 + (int)(-4));
+                *(int*)((char*)((int)this) + 8) = (int)(t1022);
+                if (t1022 != (int)0) {
+                    *(int*)((char*)(t1022)) = (int)(t1013);
+                    t1025 = (int)(t1013);
+                    ((il2c_vc1_s00610810*)(t1025))->s1();
+                }
+            } else {
+                ((C_0060db40_s00610810*)((int)this))->FUN_0060db40((unsigned int)(((int)((int)&x4))));
+            }
+            t1036 = (int)(t1013);
+            ((il2c_vc2_s00610810*)(t1036))->s2();
+        }
+    }
+};
 // @ 0x00610810
 namespace SP {
 void cPollinator_s0060_f910::UnsubscribeToFeed(void* a)
 {
-    if (mEnabled == 0) return;
-    cITransaction* t = 0;
-    void* const mem = Alloc0x18(0x18);
-    if (mem) t = ((TxnMem*)mem)->UnsubscribeFeed(a);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_front(ref);
+    int t1013;
+    if (mEnabled != 0) {
+        int t1005 = (int)FUN_00615a60(24);
+        if (t1005 != 0) {
+            t1013 = (int)new ((void*)t1005) SP::Pollen::cFeedUnsubscribeTransaction_s0061_9150((const char*)a);
+        } else {
+            t1013 = 0;
+        }
+        ((il2c_m1_00610810*)((int)((int)this + 8)))->f_s00610810(t1013);
+        ((C_00610140_s00610810*)this)->FUN_00610140();
     }
-    ProcessTransactionQueue();
 }
 }  // namespace SP
 
@@ -3421,11 +3743,14 @@ void Pollinator54::PostAddPending(void* p)
 }
 
 // @ 0x00610df0
-template <class T, int N>
-void deque_s0061_08a0<T, N>::CancelId(int id)
+void SP::Pollen::cTransactionQueue::FlushTransactions(unsigned int id)
 {
-    iterator first = RemoveIfById_s0061_08a0(mItBegin, mItEnd, id, this);
-    erase(first, mItEnd);
+    deque<TransactionPtr>& queue = reinterpret_cast<deque<TransactionPtr>&>(mQueue);
+    port_0060e6e0::Predicate pred = { id, (uint32_t)this };
+    typedef port_0060e6e0::DequeIterator Iterator;
+    Iterator first = port_0060e6e0::remove_if(reinterpret_cast<const Iterator&>(queue.mItBegin),
+                                             reinterpret_cast<const Iterator&>(queue.mItEnd), pred);
+    queue.erase(reinterpret_cast<const deque<TransactionPtr>::iterator&>(first), queue.mItEnd);
 }
 template struct deque_s0061_08a0<AutoRefCount<cITransaction>, 64>;
 
@@ -3441,12 +3766,6 @@ void TxnDeque_00610e90::Clear()
     erase(first, mItEnd);
 }
 
-namespace SP { extern "C" void* GetCommandServer() throw(...); }  // 0x006895b0
-class IRefCounted;
-namespace UI { void SetInsertDiscHandle(IRefCounted* pHandle); }  // 0x0060b8b0
-namespace SP { namespace Pollen { class IUnknownCast; void SetAuthManager(IUnknownCast* pManager); } }  // 0x00607530
-namespace mig_00613240 { struct cListenerSet { void Shutdown(); }; }  // 0x00613a10
-extern "C" SP::cICommandServer::cGameCommandInfo g_151fafc[3];  // the pollinator's three cheat commands
 extern "C" const char* g_151fb20;
 extern "C" const char* g_151fb24;
 struct cICheatManager_s00610f30 {
@@ -3523,7 +3842,7 @@ __declspec(noinline) void SP::cPollinator::CancelTransactions(unsigned int id)
         if (pNode->mValue.mpTransaction.mpObject->TypeID() == id)
             ((HTTPClientImpl*)mpHTTPClient.mpObject)->CancelJob(pNode->mKey);
     }
-    ((TransactionDeque_s0061_08a0*)&mTransactionQueue)->CancelId(id);
+    mTransactionQueue.FlushTransactions(id);
 }
 
 // @ 0x006111c0

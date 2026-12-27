@@ -1789,67 +1789,86 @@ float cRaidEvent::GetTravelProgress()
     return ((float)AsMission()->mElapsedTimeMS - (limit - travelTime)) / travelTime;
 }
 
+struct il2c_vc0_s00c5b9c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" int __cdecl FUN_00b3d2c0(...);
+struct C_00c46b80_s00c5b9c0 { void FUN_00c46b80(); };
+struct il2c_vc_s00c5b9c0 {};
+union il2c_fn_s00c5b9c0 { u8 (__fastcall* f)(void*, void*, void*, void*); u8 (il2c_vc_s00c5b9c0::*m)(void*, void*); };
+extern "C" int __cdecl FUN_01021090(...);
+extern "C" void __cdecl FUN_0102c0c0(...);
 // @ 0x00c5b9c0
 void __fastcall FUN_00c5b9c0(cRaidEvent* self, void* dummy)
 {
-  (void)dummy;
-  float val;
-  void* prop;
-
-  if (self->b21c == 0 && self->mMissionPropList != 0) {
-    val = 0.0f;
-    prop = 0;
-    if (((MissionObjVt*)self->mMissionPropList)->GetProperty(0x39787b3, &prop) != 0 &&
-        *(u16*)((char*)prop + 0x12) == 0xd) {
-      val = *((EA::Variant*)prop)->GetFloat();
-    }
-    cPlanet* planet = (cPlanet*)self->AsMission()->GetTargetPlanet();
-    if (planet != 0) {
-      cEntity* ent = ((cEntity*)((CPlanet*)planet)->FUN_00c71e30());
-      if (ent != 0) {
-        u32 other = ent->empireID;
-        u32 me = SP::GetPlayerEmpireID();
-        bool relationOk = true;
-        if (other != me) {
-          SP::RelationshipManager()->RecordEvent(other, me, (SP::eRelationshipEvents)0x526e519, val);
-          if (((u8(__thiscall*)(void*, u32, u32))&FUN_00d01fb0)(SP::RelationshipManager(), other, me) == 0)
-            relationOk = false;
+    int t1043;
+    il2c_fn_s00c5b9c0 knownFn;
+    knownFn.f = &FUN_00d01fb0;
+    if ((unsigned char)self->b21c == 0) {
+        if ((int)(self->mMissionPropList) != 0) {
+            int v_l4;
+            il2c_vc0_s00c5b9c0* __restrict rq1 = (il2c_vc0_s00c5b9c0*)(*(int*)&self->mMissionPropList);
+            float v_l8 = (float)(float)0;
+            if ((unsigned char)((int)rq1->s9(60262323, (int)(((int)((int)&v_l4))))) != 0) {
+                if (*(unsigned short*)((char*)v_l4 + 18) == 13) {
+                    v_l8 = *(float*)((int)((EA::Variant*)v_l4)->GetFloat());
+                }
+            }
+            int t1018 = (int)((SP::cSPMission*)self)->GetTargetPlanet();
+            if (t1018 != 0) {
+                int t1022 = (int)((CPlanet*)t1018)->FUN_00c71e30();
+                if (t1022 != 0) {
+                    int t1026 = *(int*)((char*)t1022 + 132);
+                    int t1031 = (int)SP::GetPlayerEmpireID();
+                    if (t1026 == t1031 || (((SP::cRelationshipManager*)((int)SP::RelationshipManager()))->RecordEvent(t1026, t1031, (SP::eRelationshipEvents)86435097, (float)v_l8), t1043 = (int)(((il2c_vc_s00c5b9c0*)((int)SP::RelationshipManager()))->*knownFn.m)((void*)t1026, (void*)t1031), (unsigned char)t1043 != (unsigned char)0)) {
+                        ((SP::cSPBadgeManager*)((int)((SP::cGameNounManager*)((int)SpaceGameGet()))->GetPlayerTribe()))->FUN_00fe5430(18, 1);
+                    }
+                }
+            }
         }
-        if (relationOk)
-          ((SP::cSPBadgeManager*)SpaceGameGet()->SetGameDataOwner2())->FUN_00fe5430(0x12, 1);
-      }
     }
-  }
-  ReleaseCreaturePosse(self->AsMission()->GetTargetPlanet());
-  self->HandlerComplete();
+    ReleaseCreaturePosse((void*)((int)((SP::cSPMission*)(int)self)->GetTargetPlanet()));
+    ((C_00c46b80_s00c5b9c0*)self)->FUN_00c46b80();
 }
 
+struct C_00970b30_s00c5bab0 { int FUN_00970b30(); };
+extern "C" int __cdecl FUN_00b3d2a0(...);
+extern "C" int __cdecl FUN_00b3d2c0(...);
+struct C_00ba9370_s00c5bab0 { int FUN_00ba9370(unsigned int); };
+struct C_00c46b80_s00c5bab0 { void FUN_00c46b80(); };
+union il2c_fn_s00c5bab0 { u8 (__fastcall* f)(cRelationshipManager*, void*, cEmpire*, cEmpire*); u8 (il2c_vc_s00c5b9c0::*m)(cEmpire*, cEmpire*); };
+extern "C" int __cdecl FUN_01021090(...);
+extern "C" void __cdecl FUN_0102c0c0(...);
 // @ 0x00c5bab0
 void __fastcall FUN_00c5bab0(cRaidEvent* self, void* dummy)
 {
-  (void)dummy;
-  ReleaseCreaturePosse(self->AsMission()->GetTargetPlanet());
-  if (GetUniverseContext() == 0) {
-    if (self->AsMission()->GetTargetPlanet() == SP::GetActivePlanet()) {
-      self->HandlerComplete();
-      return;
-    }
-  }
-  if (self->mMissionPropList != 0) {
-    u32 other = self->targetEmpireID;
-    if (other != SP::GetPlayerEmpireID()) {
-      cCivObject* emp = ((cCivObject*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(other));
-      if (emp != 0) {
-        if (((u8(__thiscall*)(void*, void*, void*))&FUN_00d01ff0)(SP::RelationshipManager(), emp, 0) != 0) {
-          float f = 0.0f;
-          SP::GetFloatProperty(self->mMissionPropList, 0x39787ae, *(float*)&f);
-          float v = (float)(f < 0.0f ? -f : f);
-          SP::RelationshipManager()->RecordEvent(other, SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x526e51c, v);
+    il2c_fn_s00c5bab0 allyFn;
+    allyFn.f = &FUN_00d01ff0;
+    ReleaseCreaturePosse((void*)((int)((SP::cSPMission*)((C_00970b30_s00c5bab0*)(int)self))->GetTargetPlanet()));
+    if ((int)GetUniverseContext() == 0) {
+        if (((int)((SP::cSPMission*)((C_00970b30_s00c5bab0*)self))->GetTargetPlanet()) == (int)((int(__cdecl*)(...))&FUN_01021260)()) {
+            ((C_00c46b80_s00c5bab0*)self)->FUN_00c46b80();
+            return;
         }
-      }
     }
-  }
-  ((cSPMission_s00c4_5860*)self)->OnFail();
+    if ((int)self->mMissionPropList != 0) {
+        int t1024 = self->targetEmpireID;
+        if (t1024 != (int)SP::GetPlayerEmpireID()) {
+            int t1032 = (int)((cStarManager_s00ba_8830*)((C_00ba9370_s00c5bab0*)((int)SP::StarManager())))->GetEmpireByID((unsigned int)t1024);
+            if (t1032 != 0) {
+                if ((unsigned char)((int)(((il2c_vc_s00c5b9c0*)((int)SP::RelationshipManager()))->*allyFn.m)((cEmpire*)t1032, (cEmpire*)0)) != (unsigned char)0) {
+                    int v_l4;
+                    *(float*)&(v_l4) = (float)0;
+                    SP::GetFloatProperty((SP::cPropertyList const *)(*(int*)&self->mMissionPropList), 60262318, *(float*)((unsigned int)&v_l4));
+                    float t19 = (float)fabs((double)((*(float*)&v_l4)));
+                    ((SP::cRelationshipManager*)((int)SP::RelationshipManager()))->RecordEvent((unsigned int)(((int)(self->targetEmpireID))), (unsigned int)((int)SP::GetPlayerEmpireID()), (SP::eRelationshipEvents)86435100, t19);
+                }
+            }
+        }
+    }
+    ((cSPMission_s00c4_5860*)self)->OnFail();
 }
 
 // @ 0x00c5bbc0

@@ -12,6 +12,7 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?InitLayout@cAssetSwatchWidget@@QAEXXZ  00e34470  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?RefreshRecord@cAssetView@@QAEXI@Z  00e34da0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?SetTool@cToolButton@@QAE_NII@Z  00e34eb0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Render@cSPUITooltipPanel@@QAEXIIII@Z  00e362f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ??1cUITimedTooltip@@UAE@XZ  00e364d0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Shutdown@cUITimedTooltip@@QAEXXZ  00e36500  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Hide@cUITimedTooltip@@QAEXXZ  00e36620  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -49,3 +50,10 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?FUN_00e31190@@YIXPAUCardView@@@Z  00e31190  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?step@CardView@@QAEXH@Z  00e311b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?SetValue@ColorPropertyBinding@@QAE_NPAVIPropertyList_s00e3_9ab0@@@Z  00e39ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?PushCard@cSPUIAssetDiscoveryManager@@QAEXPAPAVcSPUIAssetDiscoveryCard@@@Z  00e30010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Add@MgrCard@@QAEXH@Z  00e30d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ??0cUISporepediaPlanetLargeAssetView@@QAE@XZ  00e33de0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ??1cSPUITooltipPanel@@UAE@XZ  00e36260  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Init@cUITimedTooltip@@QAE_NVKey@ResourceMan@EA@@III@Z  00e36b30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?HandleMessage2@cAssetSwatchWidget@@QAE_NHPAUAsset_s00e34bd0@@HHH@Z  00e34bd0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?InitSwatch@cSPSwatchView@@QAEXABUViewRecord@@0III@Z  00e34540  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

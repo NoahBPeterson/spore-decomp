@@ -15,4 +15,5 @@
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkIndicesDirty@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHPBM@Z  00faf400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?SetupTerrainMesh@SP@@YGXPAVVertexBufferRaw@@PAVIBuf@@II@Z  00faef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?ClearAboveBelowRange@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHHH@Z  00faf070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?InterpolateRibbonPoly@@YA?AUcRibbonFaceVertex@@ABUcRibbonFacePoly@SP@@ABV?$Vector2Template@M$0A@@fpu@math@rw@@@Z  00fafb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?FUN_00faf4e0@cTerrainSphereQuad@@QAEXHPAVRasterState@graphics@rw@@H@Z  00faf4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

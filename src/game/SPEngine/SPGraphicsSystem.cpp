@@ -487,7 +487,7 @@ public:
     void* GetLazyBuffer();
     void GetBakeBuffer(unsigned int* out, int index);
     void UpdateManagers(float param1, float param2);   // SP::cGraphicsSystem::UpdateManagers(float, float)
-    void RecycleBakingRTTs(unsigned int param1, unsigned int param2);
+    void RecycleBakingRTTs();                 // 0x007a5020
     void ReleaseRTT(void*& texture, const RectID& rect);
     void InitBufferTexture(int index);
     void* GetBufferTexture(int index, char skipSync);
@@ -1031,15 +1031,42 @@ void __fastcall GetBakeBufferKey(BakeRectGraphics* graphics, unsigned, unsigned 
     key->mGroup = result->mGroup;
 }
 
-// @ 0x007a5020
-void cGraphicsSystemView::RecycleBakingRTTs(unsigned int, unsigned int)
+struct IRenderTargets_s007a5020 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void ReleaseRenderTarget(int page, int alloc);
+};
+struct IViewReset_s007a5020 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void Reset();
+};
+// drops one of the view's render targets: hand it back to the manager, then release the texture's count
+__forceinline void RecycleTarget_s007a5020(int view, int textureOffset, int rectOffset)
 {
-    ReleaseRTT(mGIFExportTexture, mGIFExportRectID);
-    ReleaseRTT(mShadowBlurTexture, mShadowBlurTextureRectID);
-    ReleaseRTT(mAOTexture, mFinalBakedTextureRectID);
-    ReleaseRTT(mFinalBakedTexture, mSmallFinalBakedTextureRectID);
-    ReleaseRTT(mShadowTexture, mShadowTextureRectID);
-    (*(void(**)(void))(*(unsigned int*)this + 0x34))();
+    if (*(int*)(view + textureOffset) != 0) {
+        (*(IRenderTargets_s007a5020**)(view + 24))->ReleaseRenderTarget(*(int*)(view + rectOffset), *(int*)(view + rectOffset + 4));
+        int texture = *(int*)(view + textureOffset);
+        if (texture != 0) {
+            int count = texture + 8;
+            *(int*)(view + textureOffset) = 0;
+            _InterlockedDecrement((long volatile*)count);
+            if ((int)_InterlockedExchangeAdd((long volatile*)count, 0) < 1)
+                _InterlockedIncrement((long volatile*)count);
+            else
+                _InterlockedExchangeAdd((long volatile*)count, 0);
+        }
+    }
+}
+// @ 0x007a5020
+void cGraphicsSystemView::RecycleBakingRTTs()
+{
+    int view = (int)this;
+    RecycleTarget_s007a5020(view, 84, 216);
+    RecycleTarget_s007a5020(view, 108, 256);
+    RecycleTarget_s007a5020(view, 96, 240);
+    RecycleTarget_s007a5020(view, 100, 248);
+    RecycleTarget_s007a5020(view, 112, 264);
+    ((IViewReset_s007a5020*)this)->Reset();
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 

@@ -18,6 +18,8 @@
 #include "SP/cSPEditorSkinManager.h"
 #include "SP/cSPEditorSkinPart.h"
 #include "SP/cSkinObject.h"
+#define STANDIN_SKINOBJECT_004cb340
+#include "SPGonzago/StandInCallees.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/string.h"
@@ -67,6 +69,7 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    ~RefVector();                 // 0x0041eb80
     void resize(unsigned int);  // 0x0041ee90
 };
 namespace nSPSkinner {
@@ -696,23 +699,74 @@ extern "C" char g_15d8e28[];                        // 0x015d8e28
 struct RasterSkinPart : public SP::cSPEditorSkinPart {
     void SetModel(uint32_t instance, uint32_t group, bool allowHighQuality);   // 0x004cc470
 };
-// @ 0x004c3070
-void __fastcall create_ui_raster(SP::cSPEditorSkinManager* self, int, SP::cAppModeEditorBase* app, SP::cSPEditorModel* model, SP::cIModelWorld* world)
+// @ 0x004c3070  Built /Od: the local names set the frame layout.
+struct SkinRaster_s004c3070 {
+    void create_ui_raster(int app, int model, int world);
+};
+void SkinRaster_s004c3070::create_ui_raster(int a4, int a8, int a12)
 {
-    self->mApp = app;
-    self->mModel = model;
-    self->mSceneObjectModelWorld = world;
-    IDGenerator_0067de60()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
-    RasterTexRef& normal = reinterpret_cast<RasterTexRef&>(self->mNormalTex);
-    RasterTexRef& diffuse = reinterpret_cast<RasterTexRef&>(self->mDiffuseTex);
-    normal.Reset();
-    diffuse.Reset();
-    RegisterCreatureModels(self->mTextureKey.mInstance, self->mTextureKey.mGroup, (int)&diffuse, (int)&normal, (int)g_15d8e28);
-    static_cast<RasterSkinPart*>(self->mTorsoSkin.mpObject)->SetModel(0xfeb8102, 0xefeb80ec, true);
-    RasterSkinPart* complete = static_cast<RasterSkinPart*>(self->mCompleteSkin.mpObject);
-    complete->SetModel(0xcff37532, 0xefeb80ec, true);
-    reinterpret_cast<RasterTexRef&>(complete->mDiffuseTex) = diffuse.get();
-    reinterpret_cast<RasterTexRef&>(complete->mNormalTex) = normal.get();
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l60_k;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    *(int*)((char*)(int)this + 12) = a4;
+    *(int*)((char*)(int)this + 16) = a8;
+    *(int*)((char*)(int)this + 20) = a12;
+    IDGenerator_0067de60()->Generate((EA::ResourceMan::Key*)((int)this + 100), 793667612, 96, 0, 41, 0);
+    v_l12_40 = (int)this + 116;
+    if ((int)*(int*)(char*)v_l12_40 != 0) {
+        v_l8 = (int)(int)*(int*)(char*)v_l12_40;
+        *(int*)(char*)v_l12_40 = 0;
+        ((RasterTex*)v_l8)->Release();
+    }
+    v_l20_q = (int)this + 112;
+    if ((int)*(int*)(char*)v_l20_q != 0) {
+        v_l16_i = (int)(int)*(int*)(char*)v_l20_q;
+        *(int*)(char*)v_l20_q = 0;
+        ((RasterTex*)v_l16_i)->Release();
+    }
+    RegisterCreatureModels((int)*(int*)((char*)(int)this + 100), (unsigned int)*(int*)((char*)(int)this + 108), v_l20_q, v_l12_40, (int)g_15d8e28);
+    v_l24 = (int)(int)*(int*)((char*)(int)this + 24);
+    ((RasterSkinPart*)v_l24)->SetModel((unsigned int)267092226, (unsigned int)-269778708, true);
+    v_l28 = (int)(int)*(int*)((char*)(int)this + 28);
+    ((RasterSkinPart*)v_l28)->SetModel((unsigned int)-806128334, (unsigned int)-269778708, true);
+    v_l32 = (int)(int)*(int*)((char*)(int)this + 28);
+    v_l44_e = v_l32 + 252;
+    v_l40 = (int)(int)*(int*)((char*)(int)this + 112);
+    if (v_l40 != (int)*(int*)(char*)v_l44_e) {
+        v_l36_i = (int)(int)*(int*)(char*)v_l44_e;
+        if (v_l40 != 0) {
+            _InterlockedIncrement((long volatile*)((v_l40) + 8));
+        }
+        *(int*)(char*)v_l44_e = v_l40;
+        if (v_l36_i != 0) {
+            ((RasterTex*)v_l36_i)->Release();
+        }
+    }
+    v_l48_y = (int)(int)*(int*)((char*)(int)this + 28);
+    v_l60_k = v_l48_y + 256;
+    v_l56_b = (int)(int)*(int*)((char*)(int)this + 116);
+    if (v_l56_b != (int)*(int*)(char*)v_l60_k) {
+        v_l52 = (int)(int)*(int*)(char*)v_l60_k;
+        if (v_l56_b != 0) {
+            _InterlockedIncrement((long volatile*)((v_l56_b) + 8));
+        }
+        *(int*)(char*)v_l60_k = v_l56_b;
+        if (v_l52 != 0) {
+            ((RasterTex*)v_l52)->Release();
+        }
+    }
+    return;
 }
 
 // @ 0x004c3230
@@ -777,113 +831,364 @@ void cSPEditorSkinManager::UpdateTorso(cEditorUIState uiState)
 }  // namespace SP
 struct FixedVec1_6560 { void FUN_004c6560(char *, unsigned int, char *); };
 
+struct S23_004c38e0;
+struct S11_004c38e0;
+struct S16_004c38e0;
+struct il2c_ov0_s004c38e0 { virtual void s0(); };
+struct il2c_oh0_s004c38e0 { char pad[188]; il2c_ov0_s004c38e0 m; };
+struct il2c_ov1_s004c38e0 { virtual void s0(); virtual void s1(); };
+struct il2c_oh1_s004c38e0 { char pad[188]; il2c_ov1_s004c38e0 m; };
+struct il2c_gm0_s004c38e0 { void m(); };
+typedef void (il2c_gm0_s004c38e0::*il2c_gp0_s004c38e0)();
+struct il2c_gm1_s004c38e0 { void m(); };
+typedef void (il2c_gm1_s004c38e0::*il2c_gp1_s004c38e0)();
+
+extern "C" unsigned char g_013eb430[];
+struct C_00425990_s004c38e0 { void FUN_00425990(); };
+struct C_00435a10_s004c38e0 { void FUN_00435a10(unsigned int, unsigned int); };
+struct C_00435d40_s004c38e0 { bool FUN_00435d40(); };
+struct C_0044c030_s004c38e0 { bool FUN_0044c030(); };
+struct C_00454860_s004c38e0 { void FUN_00454860(unsigned int); };
+struct C_004c5d50_s004c38e0 { void FUN_004c5d50(); };
+struct C_004c5e30_s004c38e0 { void FUN_004c5e30(); };
+struct C_004c5e70_s004c38e0 { void FUN_004c5e70(); };
+struct C_004c5fc0_s004c38e0 { void FUN_004c5fc0(unsigned int); };
+struct C_004c60e0_s004c38e0 { void FUN_004c60e0(unsigned int, unsigned int); };
+struct C_004c6150_s004c38e0 { void FUN_004c6150(unsigned int); };
+struct C_004c64d0_s004c38e0 { void FUN_004c64d0(); };
+struct C_004cc190_s004c38e0 { int FUN_004cc190(); };
+struct C_004cc760_s004c38e0 { int FUN_004cc760(); };
+struct C_004ce9d0_s004c38e0 { void FUN_004ce9d0(); };
+struct C_004e1bf0_s004c38e0 { void FUN_004e1bf0(); };
+struct C_00540470_s004c38e0 { void FUN_00540470(unsigned int); };
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+__forceinline bool il2c_cc_ne_s004c38e0(int a, int b) { return a != b; }
+template<class T> __forceinline bool il2c_nz_s004c38e0(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k_s004c38e0(T v) { return v; }
+
+struct FixedVectorPtr4 { FixedVectorPtr4(); };                    // 0x004ce9d0
+struct D_004c38e0 {
+    void FUN_004c38e0(int a4, int a8, int a12, int a16);
+    void FUN_004c3230(unsigned int, unsigned int);
+    int FUN_004c4290();
+    char pad_0[16];
+    S23_004c38e0* f_10;
+    int f_14;
+    char pad_18[4];
+    int f_1c;
+    char pad_20[40];
+    int f_48;
+    int f_4c;
+    char pad_50[16];
+    int f_60;
+};
+struct S2_004c38e0 {
+    int f_0;
+    int f_4;
+};
+struct S4_004c38e0 {
+    void FUN_004cd020(unsigned int);
+};
+struct S5_004c38e0 {
+    void FUN_004cc470(unsigned int, unsigned int, unsigned int);
+};
+struct S6_004c38e0 {
+    void FUN_004cc7d0(unsigned int);
+};
+struct S7_004c38e0 {
+    void FUN_004cca40(unsigned int);
+};
+struct S8_004c38e0 {
+    char pad_0[4];
+    S7_004c38e0* f_4;
+};
+struct S10_004c38e0 {
+    char pad_0[4];
+    S11_004c38e0* f_4;
+};
+struct S11_004c38e0 {
+    void FUN_004cc540(unsigned int, unsigned int);
+};
+struct S12_004c38e0 {
+    void FUN_004cc6f0();
+};
+struct S15_004c38e0 {
+    char pad_0[8];
+    S16_004c38e0* f_8;
+};
+struct S16_004c38e0 {
+    char pad_0[24];
+    int f_18;
+};
+struct S20_004c38e0 {
+    char pad_0[80];
+    unsigned char f_50;
+};
+struct S21_004c38e0 {
+    void FUN_004c5d80(unsigned int);
+    int f_0;
+};
+struct S23_004c38e0 {
+    int FUN_004accf0();
+    char pad_0[24];
+    int f_18;
+    char pad_1c[60];
+    int f_58;
+};
+
 // @ 0x004c38e0
-namespace SP {
-void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditorUIState uiState)
+void SP::cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditorUIState uiState)
 {
-    (void)unused;
-    UpdateTorso(uiState);
-    if (mModel != 0) {
-        uint32_t blockCount = mModel->GetBlockCount();
-        cSPEditorBlock** blockList = reinterpret_cast<cSPEditorBlock**>(mModel->mBlockList.mpBegin);
-        uint8_t anyFlag = 0;
-        AllocTag alloc;
-        BlockSet128 blocks(alloc);
-        ((B_004c5e30*)&blocks)->FUN_004c5e30();
-        FixedVec16 counts;
-        uint8_t countInit = 0;
-        counts.Init(static_cast<int>(mLimbSkins.size()), &countInit);
-
-        for (uint32_t i = 0; i < blockCount; i++) {
-            cSPEditorBlock* block = blockList[i];
-            RetailEditorBlock* rblock = AsRetailBlock(block);
-            if (!rblock->IsValid())
-                continue;
-
-            if (rblock->HasAnyBlockFlag()) {
-                uint8_t flag = 0;
-                if (rblock->mFlags.test(10))
-                    flag = rblock->mFlags.test(9) ? 1 : 0;
-                anyFlag |= flag;
-                blocks.push_back((uint32_t&)block);
-                continue;
-            }
-
-            if (rblock->mSocketConnector != 0)
-                continue;
-            if (!rblock->mFlags.test(11))
-                continue;
-            if (!rblock->mFlags.test(10))
-                continue;
-
-            int found = -1;
-            int freeSlot = -1;
-            int skinCount = static_cast<int>(mLimbSkins.size());
-            for (int j = 0; found == -1 && j < skinCount; j++) {
-                if (mLimbSkins[j].first == block)
-                    found = j;
-                else if (mLimbSkins[j].first == 0)
-                    freeSlot = j;
-            }
-
-            if (found == -1) {
-                if (freeSlot == -1) {
-                    freeSlot = skinCount;
-                    reinterpret_cast<LimbSkinVector*>(&mLimbSkins)->PushBack5fc0(LimbSkinEntry(0, SkinPartRef(0)));
-                    EA::AutoRefCount<cSPEditorSkinPart>& newSkin = mLimbSkins.mpEnd[-1].second;
-                    newSkin = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart;
-                    static_cast<SkinPartRetailTargets*>(newSkin.mpObject)->SetDefaultMaterial(mDefaultMaterial);
-                    newSkin->Init(static_cast<uint32_t>(freeSlot) - 0x70020768, 0xefeb80ec, true);
-                    static_cast<SkinPartRetailTargets*>(newSkin.mpObject)->UpdateSceneObject(
-                reinterpret_cast<cIModelWorld_s004cc190*>(static_cast<cIModelWorld*>(mSceneObjectModelWorld)));
-                    newSkin->SetVisibility(false);
+    int v_l8;
+    int dead_5_b[15];
+    int dead_4[15];
+    int dead_3_46[15];
+    int dead_2_10[15];
+    int dead_1_33[15];
+    int dead_0[15];
+    int v_l544;
+    int v_l540_10;
+    int dead_8_19[12];
+    int dead_7_11[15];
+    int dead_6[15];
+    char v_l1061_w;
+    S7_004c38e0* v_l1060_m;
+    S8_004c38e0* v_l1056_31;
+    S7_004c38e0* v_l1052;
+    S6_004c38e0* v_l1048_m;
+    S5_004c38e0* v_l1044_d;
+    S4_004c38e0* v_l1040_a;
+    int dead_27[3];
+    S2_004c38e0* v_l1024_f;
+    S2_004c38e0* v_l1020_u;
+    unsigned char v_l1013_z;
+    int v_l1012_i;
+    unsigned char v_l1005_a;
+    int v_l1004_z;
+    int v_l1000_x;
+    int dead_26_i[2];
+    unsigned char v_l985_24;
+    int v_l984_15;
+    unsigned char v_l977_11;
+    int v_l976_18;
+    int dead_22_f[2];
+    S2_004c38e0* v_l964_50;
+    int dead_21_f[2];
+    char v_l949;
+    int v_l948_c;
+    C_004cc190_s004c38e0* v_l944_13;
+    int v_l940_19;
+    int v_l936_a;
+    int v_l932_c;
+    int v_l928;
+    unsigned char v_l921_27;
+    int v_l920_32;
+    int v_l916_28;
+    int v_l912_a;
+    S21_004c38e0* v_l908;
+    int v_l904_13;
+    int v_l900_32;
+    int v_l896_c;
+    int dead_17_q[9];
+    int dead_16_n[15];
+    int dead_15[15];
+    int dead_14_g[15];
+    int dead_13_o[15];
+    unsigned char v_l613_27;
+    int v_l612;
+    int v_l608_a;
+    unsigned char v_l601_30;
+    int v_l600_27;
+    int v_l596_25;
+    unsigned char v_l589;
+    int* v_l588_17;
+    int v_l584_b;
+    int v_l580_21;
+    int dead_9[8];
+    S16_004c38e0* v_l1120_k;
+    S15_004c38e0* v_l1116_k;
+    int v_l1112_i;
+    S6_004c38e0* v_l1108;
+    S11_004c38e0* v_l1104_e;
+    unsigned char v_l1097;
+    int v_l1096;
+    S12_004c38e0* v_l1092_9;
+    S11_004c38e0* v_l1088_p;
+    S10_004c38e0* v_l1084_41;
+    int v_l1080_n;
+    int v_l1076_g;
+    int dead_31_a[2];
+    S2_004c38e0* v_l1124;
+    int dead_33[3];
+    int v_l1156_b;
+    int dead_32_g[3];
+    int v_l1140_40;
+    S20_004c38e0* v_l1136;
+    S7_004c38e0* v_l1132_3;
+    S8_004c38e0* v_l1128;
+    ((SP::cSPEditorSkinManager*)this)->UpdateTorso(uiState);
+    if (((D_004c38e0*)this)->f_10 != 0) {
+        v_l8 = ((SP::cSPEditorModel*)((D_004c38e0*)this)->f_10)->GetBlockCount();
+        v_l948_c = ((D_004c38e0*)this)->f_10->f_18;
+        v_l588_17 = (int*)v_l948_c;
+        v_l589 = 0;
+        ((C_00540470_s004c38e0*)&v_l544)->FUN_00540470((int)&v_l949);
+        ((B_004c5e30*)&v_l544)->FUN_004c5e30();
+        ((FixedVectorPtr4*)&v_l584_b)->FixedVectorPtr4::FixedVectorPtr4();
+        v_l921_27 = 0;
+        v_l964_50 = (S2_004c38e0*)&((D_004c38e0*)this)->f_48;
+        ((SP::FixedVec16*)&v_l584_b)->Init((v_l964_50->f_4 - v_l964_50->f_0) >> 3, (uint8_t*)(int)&v_l921_27);
+        v_l596_25 = 0;
+        for (; v_l596_25 < v_l8; ++v_l596_25) {
+            v_l600_27 = v_l588_17[v_l596_25];
+            if (((C_0044c030_s004c38e0*)v_l600_27)->FUN_0044c030()) {
+                if (((m00435d40::Entity*)v_l600_27)->HasAnyBlockFlag()) {
+                    v_l601_30 = 0;
+                    if (il2c_k_s004c38e0((unsigned int)10) < 60) {
+                        v_l976_18 = *(int*)((char*)v_l600_27 + (int)(il2c_k_s004c38e0((unsigned int)10) >> 5) * 4 + 3528);
+                        v_l977_11 = (unsigned char)il2c_nz_s004c38e0((1 << (int)(unsigned int)(il2c_k_s004c38e0((unsigned int)10) % 32)) & v_l976_18);
+                    } else {
+                        v_l977_11 = 0;
+                    }
+                    if (v_l977_11 != 0) {
+                        if (il2c_k_s004c38e0((unsigned int)9) < 60) {
+                            v_l984_15 = *(int*)((char*)v_l600_27 + (int)(il2c_k_s004c38e0((unsigned int)9) >> 5) * 4 + 3528);
+                            v_l985_24 = (unsigned char)il2c_nz_s004c38e0((1 << (int)(unsigned int)(il2c_k_s004c38e0((unsigned int)9) % 32)) & v_l984_15);
+                        } else {
+                            v_l985_24 = 0;
+                        }
+                        v_l601_30 = v_l985_24;
+                    }
+                    v_l589 = (unsigned char)(unsigned char)(int)((int)v_l589 | (int)v_l601_30);
+                    ((C_00454860_s004c38e0*)&v_l544)->FUN_00454860((int)&v_l600_27);
+                } else {
+                    v_l1000_x = *(int*)((char*)v_l600_27 + 0x33c);
+                    if ((unsigned char)il2c_cc_ne_s004c38e0(v_l1000_x, 0) == 0) {
+                        if (il2c_k_s004c38e0((unsigned int)11) < 60) {
+                            v_l1004_z = *(int*)((char*)v_l600_27 + (int)(il2c_k_s004c38e0((unsigned int)11) >> 5) * 4 + 3528);
+                            v_l1005_a = (unsigned char)il2c_nz_s004c38e0((1 << (int)(unsigned int)(il2c_k_s004c38e0((unsigned int)11) % 32)) & v_l1004_z);
+                        } else {
+                            v_l1005_a = 0;
+                        }
+                        if (v_l1005_a != 0) {
+                            if (il2c_k_s004c38e0((unsigned int)10) < 60) {
+                                v_l1012_i = *(int*)((char*)v_l600_27 + (int)(il2c_k_s004c38e0((unsigned int)10) >> 5) * 4 + 3528);
+                                v_l1013_z = (unsigned char)il2c_nz_s004c38e0((1 << (int)(unsigned int)(il2c_k_s004c38e0((unsigned int)10) % 32)) & v_l1012_i);
+                            } else {
+                                v_l1013_z = 0;
+                            }
+                            if (v_l1013_z != 0) {
+                                v_l612 = -1;
+                                v_l608_a = -1;
+                                v_l904_13 = 0;
+                                v_l1020_u = (S2_004c38e0*)&((D_004c38e0*)this)->f_48;
+                                v_l900_32 = (v_l1020_u->f_4 - v_l1020_u->f_0) >> 3;
+                                for (; v_l612 == -1 && v_l904_13 < v_l900_32; ++v_l904_13) {
+                                    if (*(int*)((char*)((D_004c38e0*)this)->f_48 + v_l904_13 * 8) == v_l600_27) {
+                                        v_l612 = v_l904_13;
+                                    } else if (*(int*)((char*)((D_004c38e0*)this)->f_48 + v_l904_13 * 8) == 0) {
+                                        v_l608_a = v_l904_13;
+                                    }
+                                }
+                                if (v_l612 == -1) {
+                                    if (v_l608_a == -1) {
+                                        v_l1024_f = (S2_004c38e0*)&((D_004c38e0*)this)->f_48;
+                                        v_l608_a = (v_l1024_f->f_4 - v_l1024_f->f_0) >> 3;
+                                        v_l936_a = 0;
+                                        if (v_l936_a != 0) {
+                                            ((il2c_oh0_s004c38e0*)v_l936_a)->m.s0();
+                                        }
+                                        v_l940_19 = 0;
+                                        v_l932_c = v_l940_19;
+                                        ((SP::SkinPartRef*)&v_l928)->Copy6150((SP::SkinPartRef*)(int)&v_l936_a);
+                                        ((SP::LimbSkinVector*)&((D_004c38e0*)this)->f_48)->PushBack5fc0(*(const SP::LimbSkinEntry*)(int)&v_l932_c);
+                                        ((SP::SkinPartRef*)&v_l928)->Dtor5d50();
+                                        if (v_l936_a != 0) {
+                                            ((il2c_oh1_s004c38e0*)v_l936_a)->m.s1();
+                                        }
+                                        v_l908 = (S21_004c38e0*)(((D_004c38e0*)this)->f_4c - 4);
+                                        v_l944_13 = (C_004cc190_s004c38e0*)operator new[](304, (const char*)g_013eb430, 0, 0, 0, 0);
+                                        ((SP::SkinPartRef*)v_l908)->Assign5d80((SP::RetailSkinPart*)(v_l944_13 != 0 ? v_l944_13->FUN_004cc190() : 0));
+                                        v_l1040_a = (S4_004c38e0*)v_l908->f_0;
+                                        v_l1040_a->FUN_004cd020(((D_004c38e0*)this)->f_60);
+                                        v_l1044_d = (S5_004c38e0*)v_l908->f_0;
+                                        v_l1044_d->FUN_004cc470(v_l608_a - 1879181160, -269778708, 1);
+                                        v_l1048_m = (S6_004c38e0*)v_l908->f_0;
+                                        v_l1048_m->FUN_004cc7d0(((D_004c38e0*)this)->f_14);
+                                        v_l1052 = (S7_004c38e0*)v_l908->f_0;
+                                        ((SP::cSPEditorSkinPart*)v_l1052)->SetVisibility(0 != 0);
+                                    }
+                                    *(int*)((char*)((D_004c38e0*)this)->f_48 + v_l608_a * 8) = v_l600_27;
+                                    v_l1056_31 = (S8_004c38e0*)(((D_004c38e0*)this)->f_48 + (v_l608_a << 3));
+                                    v_l1060_m = v_l1056_31->f_4;
+                                    ((SP::cSPEditorSkinPart*)v_l1060_m)->SetVisibility(1 != 0);
+                                    v_l612 = v_l608_a;
+                                }
+                                *(unsigned char*)(v_l584_b + v_l612) = 1;
+                                ((C_00540470_s004c38e0*)&v_l896_c)->FUN_00540470((int)&v_l1061_w);
+                                ((B_004c5e70*)&v_l896_c)->FUN_004c5e70();
+                                ((C_00454860_s004c38e0*)&v_l896_c)->FUN_00454860((int)&v_l600_27);
+                                v_l613_27 = SP::CollectPartsRec((SP::cSPEditorBlock_s0048_c0f0*)v_l600_27, *(vector_s0048_c0f0<SP::cSPEditorBlock_s0048_c0f0*>*)&v_l896_c);
+                                if ((int)v_l613_27 != 0 || (v_l1076_g = (int)(int)((int)*(int*)((char*)(int)this + 72) + (v_l612 << 3)), v_l1080_n = (int)(int)*(int*)((char*)v_l1076_g + 4), !((int)(unsigned char)((SP::SkinPartRetailTargets*)v_l1080_n)->NeedsHighQualityPass() == 0))) {
+                                    v_l1084_41 = (S10_004c38e0*)(((D_004c38e0*)this)->f_48 + (v_l612 << 3));
+                                    v_l1088_p = v_l1084_41->f_4;
+                                    v_l1088_p->FUN_004cc540((int)&v_l896_c, 0);
+                                }
+                                ((C_004e1bf0*)&v_l896_c)->FUN_004e1bf0();
+                            }
+                        }
+                    }
                 }
-                mLimbSkins[freeSlot].first = block;
-                mLimbSkins[freeSlot].second->SetVisibility(true);
-                found = freeSlot;
-            }
-
-            counts.mpBegin[found] = 1;
-
-            AllocTag partAlloc;
-            BlockSet64 parts(partAlloc);
-            ((B_004c5e70*)&parts)->FUN_004c5e70();
-            parts.push_back((uint32_t&)block);
-            if (CollectPartsRec(reinterpret_cast<cSPEditorBlock_s0048_c0f0*>(block),
-                                *reinterpret_cast<vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>*>(&parts)) ||
-                static_cast<SkinPartRetailTargets*>(mLimbSkins[found].second.mpObject)->NeedsHighQualityPass())
-                static_cast<SkinPartRetailTargets*>(mLimbSkins[found].second.mpObject)->Update(
-                    *reinterpret_cast<eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>*>(&parts),
-                    false);
-        }
-
-        if (anyFlag)
-            static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->ResetHighQualityTimer();
-        if (static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->NeedsHighQualityPass() || mModel->mSkinNeedsUpdating || paintAll)
-            anyFlag = 1;
-        if (anyFlag) {
-            static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->Update(
-                *reinterpret_cast<eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>*>(&blocks),
-                paintAll);
-            static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->UpdateSceneObject(
-                reinterpret_cast<cIModelWorld_s004cc190*>(static_cast<cIModelWorld*>(mSceneObjectModelWorld)));
-            mCompleteSkin->mResource->mModel.mModelType = mModel->mModelType;
-        }
-
-        int skinCount = static_cast<int>(mLimbSkins.size());
-        for (int i = 0; i < skinCount; i++) {
-            if (mLimbSkins[i].first != 0 && counts.mpBegin[i] == 0) {
-                mLimbSkins[i].first = 0;
-                mLimbSkins[i].second->SetVisibility(false);
             }
         }
-        for (uint32_t i = 0; i < blockCount; i++)
-            AsRetailBlock(blockList[i])->SetFlag(9, false);
-        mModel->mSkinNeedsUpdating = false;
+        if (v_l589 != 0) {
+            v_l1092_9 = (S12_004c38e0*)((D_004c38e0*)this)->f_1c;
+            v_l1092_9->FUN_004cc6f0();
+        }
+        v_l1096 = ((D_004c38e0*)this)->f_1c;
+        if (!((int)(unsigned char)((SP::SkinPartRetailTargets*)v_l1096)->NeedsHighQualityPass() == 0) || (v_l1097 = (unsigned char)(unsigned char)*(unsigned char*)((char*)(int)*(int*)((char*)(int)this + 16) + 80), (int)v_l1097 != 0) || (int)(unsigned char)paintAll != 0) {
+            v_l589 = 1;
+        }
+        if (v_l589 != 0) {
+            v_l1104_e = (S11_004c38e0*)((D_004c38e0*)this)->f_1c;
+            v_l1104_e->FUN_004cc540((int)&v_l544, (unsigned char)paintAll);
+            v_l1108 = (S6_004c38e0*)((D_004c38e0*)this)->f_1c;
+            v_l1108->FUN_004cc7d0(((D_004c38e0*)this)->f_14);
+            v_l1112_i = ((D_004c38e0*)this)->f_10->f_58;
+            v_l1116_k = (S15_004c38e0*)((D_004c38e0*)this)->f_1c;
+            v_l1120_k = v_l1116_k->f_8;
+            v_l1120_k->f_18 = v_l1112_i;
+        }
+        v_l916_28 = 0;
+        v_l1124 = (S2_004c38e0*)&((D_004c38e0*)this)->f_48;
+        v_l912_a = (v_l1124->f_4 - v_l1124->f_0) >> 3;
+        for (; v_l916_28 < v_l912_a; ++v_l916_28) {
+            if (*(int*)((char*)((D_004c38e0*)this)->f_48 + v_l916_28 * 8) != 0) {
+                if (*(unsigned char*)(v_l584_b + v_l916_28) == 0) {
+                    *(int*)((char*)((D_004c38e0*)this)->f_48 + v_l916_28 * 8) = 0;
+                    v_l1128 = (S8_004c38e0*)(((D_004c38e0*)this)->f_48 + (v_l916_28 << 3));
+                    v_l1132_3 = v_l1128->f_4;
+                    ((SP::cSPEditorSkinPart*)v_l1132_3)->SetVisibility(0 != 0);
+                }
+            }
+        }
+        v_l920_32 = 0;
+        for (; v_l920_32 < v_l8; ++v_l920_32) {
+            ((C_00435a10_s004c38e0*)v_l588_17[v_l920_32])->FUN_00435a10(9, 0);
+        }
+        v_l1136 = (S20_004c38e0*)((D_004c38e0*)this)->f_10;
+        v_l1136->f_50 = 0;
+        v_l1140_40 = v_l584_b;
+        for (; (unsigned int)v_l1140_40 < (unsigned int)v_l580_21; ++v_l1140_40) {
+        }
+        SP::FreeFixedVectorOverflow((SP::FixedVec8*)&v_l584_b);
+        v_l1156_b = v_l544;
+        for (; (unsigned int)v_l1156_b < (unsigned int)v_l540_10; v_l1156_b += 4) {
+        }
+        ((C_00425990_s004c38e0*)&v_l544)->FUN_00425990();
     }
-    UpdatePaintedSkin();
+    ((SP::cSPEditorSkinManager*)this)->UpdatePaintedSkin();
 }
-}  // namespace SP
 
 template<class T> __forceinline T il2c_k_s004c4290(T v) { return v; }
 // @ 0x004c4290
@@ -990,48 +1295,214 @@ cMWModel* cSPEditorSkinManager::GetModel(cSPEditorSkinManager::eSkinIdentifier w
 }
 }
 
+struct S14_004c4650;
+struct il2c_vc0_s004c4650 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60();
+    virtual void s61(int, int);
+};
+
+extern "C" int __cdecl FUN_00401080(...);
+struct C_0041eb80_s004c4650 { int FUN_0041eb80(); };
+struct C_0041ee90_s004c4650 { void FUN_0041ee90(unsigned int); };
+struct C_00426280_s004c4650 { void FUN_00426280(unsigned int, unsigned int); };
+struct C_005227a0_s004c4650 { void FUN_005227a0(); };
+struct C_00522a40_s004c4650 { void FUN_00522a40(unsigned int); };
+struct C_00526430_s004c4650 { bool FUN_00526430(); };
+#pragma pack(push, 1)
+struct il2c_pi_4_int_8919c3cc_s004c4650 { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
+#pragma pack(pop)
+template<class T> __forceinline T il2c_k_s004c4650(T v) { return v; }
+
+struct Elem24 { Elem24* Identity(int unused); };                  // 0x00429360
+namespace mig_s00425a80 { struct ThreadedPtr; struct ThreadedVec { ThreadedPtr* erase(ThreadedPtr* first, ThreadedPtr* last); }; }   // 0x00426280
+struct D_004c4650 {
+    void FUN_004c4650(int a4);
+    void FUN_004c38e0(unsigned int, unsigned int, unsigned int, unsigned int);
+    bool FUN_004c58b0();
+    char pad_0[28];
+    int f_1c;
+    char pad_20[60];
+    int f_5c;
+    char pad_60[36];
+    unsigned char f_84;
+};
+struct S2_004c4650 {
+    void FUN_00426280(unsigned int, unsigned int);
+    int f_0;
+    int f_4;
+};
+struct S3_004c4650 {
+    il2c_vc0_s004c4650* f_0;
+};
+struct S4_004c4650 {
+    int f_0;
+};
+struct S5_004c4650 {
+    char pad_0[164];
+    int f_a4;
+};
+struct S6_004c4650 {
+    void FUN_00404f90();
+};
+struct S8_004c4650 {
+    int FUN_00453540();
+};
+struct S9_004c4650 {
+    S8_004c4650* f_0;
+};
+struct S10_004c4650 {
+    void FUN_004ca6e0();
+};
+struct S11_004c4650 {
+    void FUN_004cb340();
+};
+struct S12_004c4650 {
+    void FUN_004cb820();
+};
+struct S13_004c4650 {
+    char pad_0[8];
+    S14_004c4650* f_8;
+};
+struct S14_004c4650 {
+    char pad_0[152];
+    int f_98;
+};
+struct S15_004c4650 {
+    char pad_0[192];
+    int f_c0;
+};
+struct S16_004c4650 {
+    char pad_0[8];
+    int f_8;
+};
+struct S17_004c4650 {
+    int f_0;
+    int f_4;
+};
+struct B1_004c4650 {
+    void FUN_00429360(unsigned int);
+    int m[2];
+};
+
 // @ 0x004c4650
-namespace SP {
-void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
+void SP::cSPEditorSkinManager::SetPaintingEnabled(bool enable)
 {
-    if (enable && !mPaintEnabled) {
-        Update(0, true, cEditorUIState());
-        mCompleteSkin->BuildSkeleton();
-        mCompleteSkin->BuildWeights();
-        mCompleteSkin->BuildCharts();
-
-        RetailCreatureResource* res = reinterpret_cast<RetailCreatureResource*>(mCompleteSkin->mResource.mpObject);
-        DeformRecord* deforms = res->mDeforms.mpBegin;
-        cSPEditorBlock** blocks = mCompleteSkin->mOrderedBlocks.mpBegin;
-        int numDeforms = res->mDeforms.size();
-
-        MeshVector meshes;
-        AsMeshVector(mCompleteSkin->mBakedParts).clear();
-        ((RefVector*)&AsMeshVector(mCompleteSkin->mBakedParts))->resize(numDeforms);
-        for (int i = 0; i < numDeforms; i++) {
-            if ((deforms[i].mFlags & 1) == 0) {
-                cMWModel* model = blocks[i]->mModel;
-                meshes.clear();
-                model->mWorld->GetBakedMeshes(model, AsMeshes(&meshes));
-                if (!((VectorU32*)&meshes)->empty())
-                    AssignMesh(mCompleteSkin->mBakedParts.mpBegin[i], meshes[0]);
+    S3_004c4650* v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    B1_004c4650 v_l20_q;
+    int* v_l12_40;
+    int v_l8;
+    S17_004c4650* v_l92_k;
+    int v_l88_12;
+    S16_004c4650* v_l84;
+    S15_004c4650* v_l80_20;
+    S14_004c4650* v_l76_107;
+    S13_004c4650* v_l72_l;
+    S12_004c4650* v_l68_i;
+    S11_004c4650* v_l64_z;
+    S10_004c4650* v_l60_f;
+    char v_l53_d;
+    int v_l52_w;
+    int v_l48;
+    int v_l104_a;
+    S2_004c4650* v_l100_34;
+    int v_l96;
+    S5_004c4650* v_l128;
+    S4_004c4650* v_l124_26;
+    S3_004c4650* v_l120_16;
+    int dead_0[3];
+    int v_l136_13;
+    S6_004c4650* v_l132;
+    S4_004c4650* obj1;
+    int v_l152_13;
+    int dead_1[2];
+    int dead_2_13[3];
+    S8_004c4650* v_l156;
+    if ((unsigned char)enable != 0 && ((D_004c4650*)this)->f_84 == 0) {
+        *(unsigned char*)&v_l52_w = 0;
+        *(unsigned char*)((char*)&v_l52_w + 1) = 0;
+        v_l48 = 0;
+        ((SP::cSPEditorSkinManager*)this)->Update((cSPEditorBlock*)0, true, *(cEditorUIState*)&v_l52_w);
+        v_l60_f = (S10_004c4650*)((D_004c4650*)this)->f_1c;
+        v_l60_f->FUN_004ca6e0();
+        v_l64_z = (S11_004c4650*)((D_004c4650*)this)->f_1c;
+        ((SP::cSkinObject_s004c_b340*)v_l64_z)->BuildMesh();
+        v_l68_i = (S12_004c4650*)((D_004c4650*)this)->f_1c;
+        ((SP::cSkinObject_s004c_b340*)v_l68_i)->BuildBones();
+        v_l72_l = (S13_004c4650*)((D_004c4650*)this)->f_1c;
+        v_l76_107 = v_l72_l->f_8;
+        v_l36_c = v_l76_107->f_98;
+        v_l80_20 = (S15_004c4650*)((D_004c4650*)this)->f_1c;
+        v_l12_40 = (int*)v_l80_20->f_c0;
+        v_l84 = (S16_004c4650*)((D_004c4650*)this)->f_1c;
+        v_l88_12 = v_l84->f_8;
+        v_l92_k = (S17_004c4650*)(v_l88_12 + 152);
+        v_l8 = (v_l92_k->f_4 - v_l92_k->f_0) / 140;
+        v_l32_p = 0;
+        v_l28_g = 0;
+        v_l24 = 0;
+        ((Elem24*)&v_l20_q)->Identity((int)&v_l53_d);
+        v_l96 = ((D_004c4650*)this)->f_1c;
+        v_l100_34 = (S2_004c4650*)(v_l96 + 164);
+        ((mig_s00425a80::ThreadedVec*)v_l100_34)->erase((mig_s00425a80::ThreadedPtr*)v_l100_34->f_0, (mig_s00425a80::ThreadedPtr*)v_l100_34->f_4);
+        v_l104_a = ((D_004c4650*)this)->f_1c;
+        ((RefVector*)(v_l104_a + 164))->resize(v_l8);
+        v_l40_h = 0;
+        for (; v_l40_h < v_l8; ++v_l40_h) {
+            if ((*(unsigned short*)((char*)v_l36_c + v_l40_h * 140 + 8) & 1) == 0) {
+                v_l120_16 = (S3_004c4650*)*(int*)((char*)v_l12_40[v_l40_h] + 0x10);
+                v_l44_f = v_l120_16;
+                ((mig_s00425a80::ThreadedVec*)&v_l32_p)->erase((mig_s00425a80::ThreadedPtr*)v_l32_p, (mig_s00425a80::ThreadedPtr*)v_l28_g);
+                v_l44_f->f_0->s61((int)v_l44_f, (int)&v_l32_p);
+                if (!((VectorU32*)&v_l32_p)->empty()) {
+                    v_l124_26 = (S4_004c4650*)((il2c_k_s004c4650(0) << 2) + v_l32_p);
+                    v_l128 = (S5_004c4650*)((D_004c4650*)this)->f_1c;
+                    obj1 = (S4_004c4650*)(v_l128->f_a4 + (v_l40_h << 2));
+                    v_l136_13 = v_l124_26->f_0;
+                    if (v_l136_13 != obj1->f_0) {
+                        v_l132 = (S6_004c4650*)obj1->f_0;
+                        if (v_l136_13 != 0) {
+                            _InterlockedIncrement((long volatile*)(v_l136_13 + 4));
+                        }
+                        obj1->f_0 = v_l136_13;
+                        if (v_l132 != 0) {
+                            v_l132->FUN_00404f90();
+                        }
+                    }
+                }
             }
         }
-        ((nSPSkinner::cPaintSystem*)TickState::Get())->ResetEditorAOCache();
-        mPaintEnabled = true;
-    } else if (!enable && mPaintEnabled) {
-        if (IsSkinPaintRunning())
-            TickState::Get()->ClearPtr(mPaintRequest.mpObject);
-        ((nSPSkinner::cPaintSystem*)TickState::Get())->ResetEditorAOCache();
-        if (mPaintRequest.mpObject) {
-            nSPSkinner::cPaintRequest* oldReq = mPaintRequest.mpObject;
-            mPaintRequest.mpObject = 0;
-            oldReq->Release();
+        ((nSPSkinner::cPaintSystem*)FUN_00401080())->ResetEditorAOCache();
+        ((D_004c4650*)this)->f_84 = 1;
+        ((RefVector*)&v_l32_p)->RefVector::~RefVector();
+    } else {
+        if ((unsigned char)enable == 0) {
+            if (((D_004c4650*)this)->f_84 != 0) {
+                if (((SP::cSPEditorSkinManager*)this)->IsSkinPaintRunning()) {
+                    v_l152_13 = ((D_004c4650*)this)->f_5c;
+                    ((C_00522a40_s004c4650*)FUN_00401080())->FUN_00522a40(v_l152_13);
+                }
+                ((nSPSkinner::cPaintSystem*)FUN_00401080())->ResetEditorAOCache();
+                S9_004c4650* obj2 = (S9_004c4650*)&((D_004c4650*)this)->f_5c;
+                if (obj2->f_0 != 0) {
+                    v_l156 = obj2->f_0;
+                    if (il2c_k_s004c4650(0) != 0) {
+                        ((il2c_pi_4_int_8919c3cc_s004c4650*)il2c_k_s004c4650((char*)0))->f();
+                    }
+                    obj2->f_0 = 0;
+                    if (v_l156 != 0) {
+                        ((EA::RefCountTemplate<int>*)v_l156)->Release();
+                    }
+                }
+                ((D_004c4650*)this)->f_84 = 0;
+            }
         }
-        mPaintEnabled = false;
     }
 }
-}  // namespace SP
 
 // @ 0x004c58b0
 namespace SP {
@@ -1516,41 +1987,38 @@ public:
 namespace SP {
 bool cSPEditorSkinManager_s004c_4650::PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag)
 {
-    if (which == 0) {
+    switch (which) {
+    case cSPEditorSkinManager::kSPSkinTorso:
         return mTorsoSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
-    }
-    if (which == 1) {
+        break;
+    case cSPEditorSkinManager::kSPSkinTorsoAndLimbs:
         return mCompleteSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
-    }
-    if (which == 2) {
-        char found = 0;
-        float bestDist = 0.0f;
-        cSPVector3 bestPos;
-        cSPVector3 bestNormal;
-        BlockVec* vec = &mBlockTransforms;
-        int n = vec->Size();
-        for (int i = 0; i < n; ++i) {
-            if (vec->mpBegin[i].block != 0) {
-                cSPVector3 pos;
-                cSPVector3 normal;
-                float dist;
-                if (vec->mpBegin[i].part->PickSkinPart(lod, dir, &pos, &normal, &dist, flag)) {
-                    if (found && bestDist <= dist) {
-                        continue;
+        break;
+    case cSPEditorSkinManager::kSPSkinDetachedBones: {
+        bool found = false;
+        cSPVector3 closestPoint, closestNormal;
+        float minDist;
+        float distance;
+        cSPVector3 contactPos, normal;
+        for (int i = 0, n = mBlockTransforms.Size(); i < n; ++i) {
+            if (mBlockTransforms.mpBegin[i].block != 0) {
+                if (mBlockTransforms[i].part->PickSkinPart(lod, dir, &contactPos, &normal, &distance, flag)) {
+                    if (!found || distance < minDist) {
+                        minDist = distance;
+                        closestPoint = contactPos;
+                        closestNormal = normal;
+                        found = true;
                     }
-                    bestDist = dist;
-                    bestPos = pos;
-                    bestNormal = normal;
-                    found = 1;
                 }
             }
         }
         if (found) {
-            *outPos = bestPos;
-            *outNormal = bestNormal;
-            *outDist = bestDist;
+            *outPos = closestPoint;
+            *outNormal = closestNormal;
+            *outDist = minDist;
             return true;
         }
+    }
     }
     return false;
 }
@@ -1785,14 +2253,23 @@ struct PairVec {
 void PairVec::PopBack6070()
 { --mpEnd; mpEnd->~Pair(); }
 
+#pragma optimize("y", off)
+namespace eastl { template <class T> class vector_s00513930 { public: T* erase(T* first, T* last); }; }  // 0x00514750
 // @ 0x004c60e0
 void SP::FixedVec16::Init(int count, uint8_t* value)
 {
-    if ((unsigned)count > (unsigned)(mpEnd - mpBegin))
-        insert(mpEnd, count - (unsigned)(mpEnd - mpBegin), value);
-    else
-        erase(mpBegin + count, mpEnd);
+    int v_l12_40;
+    int v_l8;
+    int dead_0[4];
+    if ((unsigned int)count > (unsigned int)((int)mpEnd - *(int*)(char*)this)) {
+        v_l12_40 = (int)(count - (int)((int)mpEnd - *(int*)(char*)this));
+        v_l8 = (int)mpEnd;
+        ((FixedVec1_6560*)this)->FUN_004c6560((char *)v_l8, (unsigned int)v_l12_40, (char *)value);
+    } else {
+        ((eastl::vector_s00513930<unsigned char>*)this)->erase((unsigned char*)(unsigned int)(*(int*)(char*)this + count), (unsigned char*)(unsigned int)mpEnd);
+    }
 }
+#pragma optimize("", on)
 
 // @ 0x004c6150
 namespace SP {

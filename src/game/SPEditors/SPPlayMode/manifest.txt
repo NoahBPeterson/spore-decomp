@@ -36,6 +36,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ??1cSPPlayModeAnimation@@QAE@XZ  0062b160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?RemoveCollisionCreature@cSPPlayMode@SP@@QAEXI@Z  0062b980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bec0@PM@@QAEXXZ  0062bec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?Stop@cSPPlayMode@SP@@QAEXXZ  0062c340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?BlockOthers@PlayModeCreature@@QAEXXZ  0062ca80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?CreatePathNode@cSPPlayMode_Creature@SP@@QAEPAVcPlayModePath@2@AAUcSPVector3@@MIM@Z  0062cb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Init@cSPPlayModeAnimation_s0062_e7e0@@QAEXPAXPAUcSPPlayModeUI_s0062_e7e0@@@Z  0062f2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

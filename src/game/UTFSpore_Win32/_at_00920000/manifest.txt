@@ -103,5 +103,8 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00929a70@BigFile@mig_00928b00@@QAE_NPBXI@Z  00929a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Release@RefHolder@@QAEHXZ  0092a860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FindArgument@CommandLine_s0092abb0@mig_0092abb0@@QAEIPB_W_N1PAUWString_s0092abb0@2@H@Z  0092b200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ReallocCore@cSPMemPool_s00927be0@mig_00927be0@@QAEPAXPAXHH@Z  00928730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009297a0@BigFile@mig_00928b00@@QAED_K@Z  009297a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00929900@BigFile@mig_00928b00@@QAED_JH@Z  00929900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_0092dc50_s0092d3e0@mig_0092d3e0@@YAOPBDPAPBD@Z  0092dc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_0092ddc0_s0092d3e0@mig_0092d3e0@@YAOPB_WPAPB_W@Z  0092ddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

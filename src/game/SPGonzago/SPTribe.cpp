@@ -7,6 +7,7 @@ extern "C" void* gPropertyList;          // 0x01581288
 
 #include <intrin.h>
 #include "game/types.h"
+#include "SP/InteractionDeques.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
@@ -45,6 +46,9 @@ extern "C" void* gPropertyList;          // 0x01581288
 #include "SP/cActionCircle.h"
 #include "SP/cEmptyBubble.h"
 #include "SP/cTextureAsyncQueueEntry.h"
+#define STANDIN_ONLY_GUARDED
+#define STANDIN_TRIBECALLEES
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cTribeChatArea.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cTribeHut.h"
@@ -1517,6 +1521,20 @@ namespace SP { class cEmpire; cEmpire* GetPlayerEmpire(); }              // 0x01
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* out, const char* fmt, ...);  // 0x00472fe0
 extern "C" void  __cdecl FUN_005f9450(void* str, const char* fmt, ...);  // 0x005f9450
+extern "C" unsigned char g_01473c74[];
+extern "C" unsigned char g_01473c84[];
+extern "C" unsigned char g_01473cb0[];
+extern "C" unsigned char g_01473cc5[];
+extern "C" unsigned char g_01473cc8[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+extern "C" unsigned char g_01473c74[];
+extern "C" unsigned char g_01473c84[];
+extern "C" unsigned char g_01473cb0[];
+extern "C" unsigned char g_01473cc5[];
+extern "C" unsigned char g_01473cc8[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
 struct IRef {
   virtual void AddRef();
   virtual void Release();
@@ -1571,7 +1589,7 @@ struct cSpatialView {
   u8     mPad_004[0x210];   // 0x004 .. 0x213
   bool   mbFlag214;         // 0x214 (cTribe+0x334)
 
-  void GetDebugToolTip(cString* out);   // 0x00c94470
+  int GetDebugToolTip(cString* out);    // 0x00c94470
 };
 struct TreeNode {
   TreeNode* mpLeft;     // 0x00
@@ -3091,7 +3109,7 @@ class cTribe_s00c9_5980 {
     void  AddExistingCreatureInternal(void* pCreature);     // 0x00c95d70
     void  RemoveCreature(void* pCreature, uchar bRemove);   // 0x00c95ee0
     void* SpawnHut_5fe0(void* pArg);                        // 0x00c95fe0
-    bool  UpdateHut_62b0();                                 // 0x00c962b0
+    bool  UpdateHut_62b0(int arg);                          // 0x00c962b0
     void* GetStructures();                                  // 0x00c966d0
     void* GetInhabitants();                                 // 0x00c967a0
 };
@@ -5780,6 +5798,7 @@ struct IStreamB;
 namespace SP {
 class cGameData_s00b1_81d0 { public:    // defined in SPGonzago/SPGameData.cpp
     bool Write(IStreamB* s);            // 0x00b18590
+    void VtableSlot40(int a);           // 0x00b183f0 (the caller reads al)
 };
 }
 // @ 0x00c8f820
@@ -6451,21 +6470,24 @@ static inline float* PutPosition(float* out, const cSPVector3& v)
 float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
 {
     TribePlaces* const self = (TribePlaces*)this;
+    float* const __restrict result = out;   // the original returns the position by value: the buffer overlaps nothing
     switch (kind) {
     case 0:
         if (((::cTribe*)this)->GetToolOfType(10))
-            return PutPosition(out, self->mFireIdlePosition);
-        break;
-    case 2: {
-        ToolPlace* const tool = (ToolPlace*)((::cTribe*)this)->GetToolOfType(9);
-        if (tool)
-            return PutPosition(out, tool->GetPosition());
-        break;
+            return PutPosition(result, self->mFireIdlePosition);
+        // no fire: the hut location below (falls through)
+    case 2:
+        if (kind == 2) {
+            ToolPlace* const tool = (ToolPlace*)((::cTribe*)this)->GetToolOfType(9);
+            if (tool)
+                return PutPosition(result, tool->GetPosition());
+        }
+        // falls through
+    default:
+        if (kind < 0 || kind >= 3)
+            return PutPosition(result, self->GetPosition());
+        return PutPosition(result, self->mHutLocations[kind]);
     }
-    }
-    if (kind < 0 || kind >= 3)
-        return PutPosition(out, self->GetPosition());
-    return PutPosition(out, self->mHutLocations[kind]);
 }
 
 // @ 0x00c91250
@@ -7625,120 +7647,214 @@ cFishingHotSpot* findHotSpot(u32 key)
   return 0;
 }
 
+struct String { char* b; char* e; char* c; int allocator; };   // SPGonzago/SPRelationshipSimulator.cpp
+struct Noun;
+struct RelBook {
+    float GetRel(uint32_t a, uint32_t b, int flag);      // 0x00d00a10
+    String A1bb0(uint32_t a, uint32_t b);                // 0x00d01bb0
+    String A1db0(Noun* a, Noun* b);                      // 0x00d01db0
+};
+struct BasicString {                                     // SPGonzago/InteractionAgent.cpp
+    BasicString* assign(const char* first, const char* last);   // 0x00454cb0
+    BasicString* append(const char* first, const char* last);   // 0x00455d60
+};
+struct Event_s00c94470 {};
+struct Tribe_s00c94470 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual int GetID();                        // 0x4c
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void v35();
+    virtual int GetMembers();                   // 0x90
+    virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40();
+    virtual int GetFood();                      // 0xa4
+    char pad_4[820];
+    int mPopulation;                            // +0x338
+    unsigned char mbPacked;                     // +0x33c
+};
+struct View_s00c94470 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual int IsSelected();                   // 0x58
+};
+struct Range_s00c94470 { int first; int last; };
+
 // @ 0x00c94470
-void cSpatialView::GetDebugToolTip(cString* out)
+int cSpatialView::GetDebugToolTip(cString* out)
 {
-  cTribe_s00c9_3a40* tribe = (cTribe_s00c9_3a40*)((char*)this - offsetof(cTribe_s00c9_3a40, mSpatial120));
-
-  cString text;
-  text.ctor();
-
-  void* relMgr = SP::RelationshipManager();
-  SP::eGameMode mode = SP::GetCurrentGameMode();
-
-  char* selected = 0;
-  char* selectedEnd = 0;
-  switch (mode) {
-  case SP::kTribeMode: {
-    void* nouns = SP::NounManager();
-    void* player = ((SP::cGameNounManager*)nouns)->GetPlayerTribe();
-    void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
-    if (s != &text) {
-      selected = *(char**)s;
-      selectedEnd = *((char**)s + 1);
-    }
-    break;
-  }
-  case SP::kCivMode: {
-    void* nouns = SP::NounManager();
-    void* player = ((SP::cGameNounManager*)nouns)->GetPlayerCivilization();
-    void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
-    if (s != &text) {
-      selected = *(char**)s;
-      selectedEnd = *((char**)s + 1);
-    }
-    break;
-  }
-  case SP::kSpaceMode: {
-    void* empire = SP::GetPlayerEmpire();
-    void* player = *(void**)((char*)empire + 0x84);
-    u32 id = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-    void* s = ((cRelationshipManager*)relMgr)->GetDebugString(&text, id, player);
-    if (s != &text) {
-      selected = *(char**)s;
-      selectedEnd = *((char**)s + 1);
-    }
-    break;
-  }
-  default:
-    break;
-  }
-
-  if (selectedEnd - selected > 1 && selected != 0)
-    operator delete[](selected);
-
-  u32 count;
-  if (this->mbFlag214 != 0 && tribe->mbFlag33c == 0)
-    count = tribe->mCount338;
-  else {
-    CitizenVec* v = (CitizenVec*)((void*(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x90))(tribe);
-    count = (u32)(v->mpEnd - v->mpBegin);
-  }
-
-  u32 food = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0xa4))(tribe);
-  StrSprintf((BasicString8*)out, "Tribe\n%s\nPopulation = %d\nFood = %d", &text, count, food);
-
-  if (mode == SP::kTribeMode) {
-    bool valid = ((bool(__thiscall*)(cSpatialView*))VF(this, 0x58))(this);
-    if (!valid) {
-      out->Append("\nRelationship Events:", "");
-
-      cString line;
-      line.ctor();
-
-      void* nouns = SP::NounManager();
-      void* playerTribe = ((SP::cGameNounManager*)nouns)->GetPlayerTribe();
-      u32 a = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
-      u32 b = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-      relMgr = SP::RelationshipManager();
-      float f = ((cRelationshipManager*)relMgr)->GetRelationship((void*)a);
-      FUN_005f9450(out, "\n  This Tribe Feelings for Player [%.3f]:", (double)f);
-
-      CitizenVec* events = (CitizenVec*)GetRelationshipEvents();
-      for (cCitizen** p = events->mpBegin; p != events->mpEnd; ++p) {
-        u32 ev = (u32)*p;
-        u32 c = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
-        u32 d = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-        relMgr = SP::RelationshipManager();
-        float val = ((cRelationshipManager*)relMgr)->CalculateRelationshipEvent((void*)c, (void*)d);
-        float absVal = val < 0 ? -val : val;
-        if (absVal >= 0.1f) {
-          line.Load(0xa14ee9b6, ev, 0);
-          const wchar_t* s = line.GetText();
-          FUN_005f9450(out, "\n    %ls [%.3f]", s, (double)val);
+    union { void (SP::cRelationshipManager_s00d0_3860::*mReal)(uint32_t, uint32_t); float (Event_s00c94470::*mCall)(int, int, int); } event = { &SP::cRelationshipManager_s00d0_3860::CalculateRelationshipEvent };
+    union { String (RelBook::*mReal)(uint32_t, uint32_t); String* (Event_s00c94470::*mCall)(int, int, int); } text1 = { &RelBook::A1bb0 };
+    union { String (RelBook::*mReal)(Noun*, Noun*); String* (Event_s00c94470::*mCall)(int, int, int); } text2 = { &RelBook::A1db0 };
+    int buf1[4];
+    int n1;
+    int buf2[4];
+    String* obj1;
+    String* obj2;
+    int n2;
+    int n3;
+    int buf3[4];
+    String* obj3;
+    String* obj4;
+    int n4[5];    // an SP::cString
+    int n5;
+    int n6;
+    char* __restrict rp_self = (char*)this;
+    __declspec(align(64)) int alignment = 0;
+    int n7 = (int)g_01667bac;
+    View_s00c94470* obj5 = (View_s00c94470*)this;
+    *&buf1[0] = n7;
+    *&buf1[1] = n7;
+    *&buf1[2] = (int)g_01667bad;
+    RelBook* obj6 = (RelBook*)SP::RelationshipManager();
+    int r1 = SP::GetCurrentGameMode();
+    int n8 = r1;
+    switch ((unsigned int)r1) {
+      case 23415813:
+        n1 = *(int*)((char*)SP::GetPlayerEmpire() + 0x84);
+        obj1 = (((Event_s00c94470*)obj6)->*text1.mCall)((int)&buf2, ((Tribe_s00c94470*)((int)obj5 + -288))->GetID(), n1);
+        obj2 = (String*)&buf1;
+        if (obj1 != obj2) {
+            ((BasicString*)obj2)->assign(obj1->b, obj1->e);
         }
-      }
-
-      for (cCitizen** p = events->mpBegin; p != events->mpEnd; ++p) {
-        u32 ev = (u32)*p;
-        u32 c = ((u32(__thiscall*)(void*))VF(tribe, 0x4c))(tribe);
-        u32 d = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
-        relMgr = SP::RelationshipManager();
-        float val = ((cRelationshipManager*)relMgr)->CalculateRelationshipEvent((void*)c, (void*)d);
-        float absVal = val < 0 ? -val : val;
-        if (absVal >= 0.1f) {
-          line.Load(0xa14ee9b6, ev, 0);
-          const wchar_t* s = line.GetText();
-          FUN_005f9450(out, "\n    %ls [%.3f]", s, (double)val);
+        n2 = *&buf2[0];
+        if (*&buf2[2] - n2 > 1) {
+            if (n2 != 0) {
+                operator delete[]((void*)n2);
+            }
         }
-      }
-
-      line.GetText();
-      line.dtor();
+        break;
+      case 23415812:
+        obj3 = (((Event_s00c94470*)obj6)->*text2.mCall)((int)&buf3, (int)obj5 + -288, (int)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
+        obj4 = (String*)&buf1;
+        if (obj3 != obj4) {
+            ((BasicString*)obj4)->assign(obj3->b, obj3->e);
+        }
+        n3 = *&buf3[0];
+        if (*&buf3[2] - n3 > 1) {
+            if (n3 != 0) {
+                operator delete[]((void*)n3);
+            }
+        }
+        break;
+      case 23415810:
+        String* obj7 = (((Event_s00c94470*)obj6)->*text2.mCall)((int)&n4, (int)obj5 + -288, (int)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
+        String* obj8 = (String*)&buf1;
+        if (obj7 != obj8) {
+            ((BasicString*)obj8)->assign(obj7->b, obj7->e);
+        }
+        int n9 = *&n4[0];
+        if (*&n4[2] - n9 > 1) {
+            if (n9 != 0) {
+                operator delete[]((void*)n9);
+            }
+        }
     }
-  }
-
-  text.dtor();
+    Tribe_s00c94470* obj9 = (Tribe_s00c94470*)((int)obj5 + -288);
+    if (*(unsigned char*)(rp_self + 532) != 0 && obj9->mbPacked == 0) {
+        n5 = obj9->mPopulation;
+    } else {
+        Range_s00c94470* obj10 = (Range_s00c94470*)obj9->GetMembers();
+        n5 = (obj10->last - obj10->first) >> 2;
+    }
+    StrSprintf((BasicString8*)out, (const char*)g_01473cc8, *&buf1[0], n5, obj9->GetFood());
+    if (n8 == 0x1654c02) {
+        if ((unsigned char)obj5->IsSelected() == 0) {
+            ((BasicString*)out)->append((const char*)g_01473cb0, (const char*)g_01473cc5);
+            ((SP::cString*)&n4)->SP::cString::cString();
+            Tribe_s00c94470* obj11 = (Tribe_s00c94470*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+            FUN_005f9450(out, (const char*)g_01473c84, (double)((RelBook*)SP::RelationshipManager())->GetRel(obj9->GetID(), obj11->GetID(), 0));
+            int r2 = (int)GetRelationshipEvents();
+            int n10 = *(int*)r2;
+            int n11 = r2;
+            if (n10 != *(int*)((char*)r2 + 4)) {
+                do {
+                    int n12 = *(int*)n10;
+                    float f1 = (((Event_s00c94470*)SP::RelationshipManager())->*event.mCall)(obj9->GetID(), obj11->GetID(), n12);
+                    float f2 = f1;
+                    if ((float)fabs((double)f1) >= 0.1f) {
+                        ((SP::cString*)&n4)->Load(0xa14ee9b6, n12, 0);
+                        FUN_005f9450(out, (const char*)g_01473c74, ((SP::cString*)&n4)->c_str(), (double)f2);
+                    }
+                    r2 = n11;
+                    n10 += 4;
+                } while (n10 != *(int*)((char*)r2 + 4));
+            }
+            Range_s00c94470* obj12 = (Range_s00c94470*)*(int*)r2;
+            if ((int)obj12 != *(int*)((char*)r2 + 4)) {
+                do {
+                    int n13 = obj12->first;
+                    float f3 = (((Event_s00c94470*)SP::RelationshipManager())->*event.mCall)(obj11->GetID(), obj9->GetID(), n13);
+                    float f4 = f3;
+                    if ((float)fabs((double)f3) >= 0.1f) {
+                        ((SP::cString*)&n4)->Load(0xa14ee9b6, n13, 0);
+                        FUN_005f9450(out, (const char*)g_01473c74, ((SP::cString*)&n4)->c_str(), (double)f4);
+                    }
+                    n6 = n11;
+                    obj12 = (Range_s00c94470*)&obj12->last;
+                } while ((int)obj12 != *(int*)((char*)n6 + 4));
+            }
+            ((SP::cString*)&n4)->~cString();
+        }
+    }
+    int n14 = *&buf1[0];
+    int n15 = *&buf1[2] - n14;
+    if (n15 > 1) {
+        if (n14 != 0) {
+            n15 = ((int (__cdecl*)(void*))static_cast<void (__cdecl*)(void*)>(&operator delete[]))((void*)n14);    // the result is what eax holds
+        }
+    }
+    return n15;
 }
 
 struct CheatObject2 : IRefCounted {                                                // a reference counted string
@@ -8101,24 +8217,33 @@ bool Read_00c95780(ISerializerReadStream* pStream, void* pData)
     SpVector<cSPVector3>* pOut = (SpVector<cSPVector3>*)pData;
     pOut->erase(pOut->mpBegin, pOut->mpEnd);
 
-    int32_t count = 0;
-    EA::IO::ReadInt32(pReader->GetStream()->GetStream(), &count, 1, 0);
+    int zero = 0;
+    int count = zero;
+    EA::IO::IStream* stream = pReader->GetStream()->GetStream();
+    EA::IO::ReadInt32(stream, &count, 1, zero);
     ((Vec3VecOps*)pOut)->Reserve(count);
 
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        cSPVector3 pos(0.0f, 0.0f, 0.0f);
-        ReadPositionValue(pReader, &pos);
-        cSPVector3* pEnd = pOut->mpEnd;
-        if (pEnd < pOut->mpCapacity) {
-            pOut->mpEnd = pEnd + 1;
-            if (pEnd != 0) {
-                pEnd->x = pos.x;
-                pEnd->y = pos.y;
-                pEnd->z = pos.z;
+    int i = 0;
+    if ((unsigned)count > (unsigned)zero) {
+        do {
+            int pos[3];
+            pos[0] = zero;
+            pos[1] = zero;
+            pos[2] = zero;
+            ReadPositionValue(pReader, (cSPVector3*)pos);
+            int* pEnd = (int*)pOut->mpEnd;
+            if ((unsigned)pEnd < (unsigned)pOut->mpCapacity) {
+                pOut->mpEnd = (cSPVector3*)((int)pEnd + 12);
+                if ((int)pEnd != zero) {
+                    pEnd[0] = pos[0];
+                    pEnd[1] = pos[1];
+                    pEnd[2] = pos[2];
+                }
+            } else {
+                ((Vec3VecOps*)pOut)->DoInsertValue((cSPVector3*)pEnd, *(cSPVector3*)pos);
             }
-        } else {
-            ((Vec3VecOps*)pOut)->DoInsertValue(pEnd, pos);
-        }
+            ++i;
+        } while ((unsigned)i < (unsigned)count);
     }
 
     return pReader->v1c();
@@ -8437,45 +8562,121 @@ SP::cTribeTool* cTribe_s00c9_a080::GetBackupTool(SP::eTribeToolType type) const
     return pTool;
 }
 
+struct Cast_s00c962b0 { virtual void AddRef(); virtual void Release(); virtual void v2(); virtual int Cast(int typeID); };
+struct Ref_s00c962b0 { virtual void AddRef(); virtual void Release(); };
+struct Tool_s00c962b0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void SetTribe(int tribe);             // 0x54
+};
+struct Place_s00c962b0 {   // the spatial object at +0x34
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void SetPosition(int position);       // 0x38
+    virtual void SetOrientation(int orientation); // 0x3c
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual int GetUp(int out);                   // 0x5c
+};
+struct Frame_s00c962b0 { float position[3]; float down[3]; int up[3]; int orientation[4]; };
+struct Call_s00c962b0 {};
+
 // @ 0x00c962b0
-bool SP::cTribe_s00c9_5980::UpdateHut_62b0()
+bool SP::cTribe_s00c9_5980::UpdateHut_62b0(int arg)
 {
-    bool r = false;
-    (void)r;
-    if (!mpObject_368) return false;
-
-    void* nounMgr = (void*)SP::NounManager();
-    void* noun = (void*)((SP::cGameNounManager*)nounMgr)->CreateNoun((EA::COM::ClassId)0x629bafe);
-    void* tool = 0;
-    if (noun) tool = ((void*(__thiscall*)(void*, uint))vc(noun, 0xc))(noun, 0x629baec);
-
-    void* prev = mpHandle_260;
-    if (tool != prev) {
-        if (tool) ((void(__thiscall*)(void*))vc(tool, 0))(tool);
-        mpHandle_260 = tool;
-        if (prev) ((void(__thiscall*)(void*))vc(prev, 4))(prev);
+    union { void (SP::cGameData_s00b1_81d0::*mReal)(int); bool (Call_s00c962b0::*mCall)(int); } slot40 = { &SP::cGameData_s00b1_81d0::VtableSlot40 };
+    Frame_s00c962b0 frame;
+    int self = (int)this;
+    bool changed = (((Call_s00c962b0*)self)->*slot40.mCall)(arg);
+    if (changed != 0) {
+        ((SP::cTribe_s00c9_5980*)self)->SetupChatAreas();
     }
-
-    ((void(__thiscall*)(void*, void*))vc(mpHandle_260, 0x54))(mpHandle_260, this);
-
-    void* o = mpObject_368;
-    void* sub = (void*)((uchar*)o + 0x34);
-    ((void(__thiscall*)(void*, void*))vc(sub, 0x38))(sub, (void*)0);
-
-    float v[3];
-    void* res = ((void*(__thiscall*)(void*, float*))vc(sub, 0x5c))(sub, v);
-
-    float nv[3];
-    nv[0] = ((float*)res)[0] * -1.0f;
-    nv[1] = ((float*)res)[1] * -1.0f;
-    nv[2] = ((float*)res)[2] * -1.0f;
-
-    float out[3];
-    void* planet = (void*)SP::PlanetModel();
-    FUN_00b7f250(planet, nv, out);
-
-    ((void(__thiscall*)(void*, void*))vc(sub, 0x3c))(sub, out);
-    return true;
+    if (*(int*)((char*)self + 608) == 0) {
+        ((cTribe_s00c9_a080*)self)->UpdateToolPositions();
+        float x = *(float*)((char*)self + 744);
+        frame.position[0] = x;
+        float y = *(float*)((char*)self + 748);
+        frame.position[1] = y;
+        float z = *(float*)((char*)self + 752);
+        frame.position[2] = z;
+        SP::cGameNounManager* nouns = SP::NounManager();
+        int noun = (int)nouns->CreateNoun((EA::COM::ClassId)0x629bafe);
+        int tool;
+        if (noun != 0) {
+            tool = ((Cast_s00c962b0*)noun)->Cast(0x629baec);
+        } else {
+            tool = 0;
+        }
+        int previous = *(int*)((char*)self + 608);
+        if (tool != previous) {
+            if (tool != 0) {
+                ((Ref_s00c962b0*)tool)->AddRef();
+            }
+            *(int*)((char*)self + 608) = tool;
+            if (previous != 0) {
+                ((Ref_s00c962b0*)previous)->Release();
+            }
+        }
+        ((Tool_s00c962b0*)*(int*)((char*)self + 608))->SetTribe(self);
+        ((Place_s00c962b0*)(*(int*)((char*)self + 608) + 52))->SetPosition((int)&frame.position);
+        int object = *(int*)((char*)self + 872);
+        int up = ((Place_s00c962b0*)(object + 52))->GetUp((int)&frame.up);
+        float ux = *(float*)(char*)up;
+        float uy = *(float*)((char*)up + 4);
+        float uz = *(float*)((char*)up + 8);
+        int down = (int)&frame.down;
+        int position = (int)&frame.position;
+        int orientation = (int)&frame.orientation;
+        _ReadWriteBarrier();
+        float nx = -ux;
+        float ny = -uy;
+        float nz = -uz;
+        _ReadWriteBarrier();
+        *(float*)&frame.down[0] = nx;
+        frame.down[1] = ny;
+        frame.down[2] = nz;
+        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(
+            (rw::math::fpu::QuaternionTemplate<float, 0>*)orientation, (const ::Vec3*)position, (const ::Vec3*)down);
+        ((Place_s00c962b0*)(*(int*)((char*)self + 608) + 52))->SetOrientation((int)&frame.orientation);
+    }
+    bool result = changed;
+    return result;
 }
 
 struct cNameString : eastl::string16 {
@@ -8732,30 +8933,55 @@ extern "C" int __fastcall FUN_00c967a0(char* self, int edx_unused)
     return (int)(t1045);
 }
 
+struct Frame_s00c96950 {       // the found key and the entry built when it is missing
+    int mIter;
+    char pad0[8];
+    int mTribeDeque[11];
+    int mKey;
+    int mValueDeque[11];
+};
+struct Finder_s00c96950 { void FUN_00c929a0(unsigned int out, unsigned int key); };
+struct Insert_s00c96950 { void FUN_00c94d60(unsigned int out, unsigned int value, unsigned int flag); };
+typedef eastl::deque<EA::AutoRefCount<SP::cInteraction>, eastl::allocator, 64> Deque_s00c96950;
+
 // @ 0x00c96950
 void* CHash::FUN_00c96950(void* pArg)
 {
-    u32 slot = 0;
-    void* r = FUN_00c929a0(&slot, pArg);
-    if (slot != (u32)(size_t)((u8**)mpBuckets)[mW08])
-        return (u8*)r + 4;
-
-    u8 probe[0x2c];
-    for (int i = 0; i < 0x2c; ++i)
-        probe[i] = 0;
-    SELF(probe)->FUN_00ca09f0(0);
-
-    u8 keyBlob[0x40];
-    for (int i = 0; i < 0x40; ++i)
-        keyBlob[i] = 0;
-    *(u32*)keyBlob = *(u32*)pArg;
-    ((Thing*)&keyBlob[0x34])->FUN_00c93750((int32_t*)&keyBlob[0x00]);
-
-    u8 outBlob[0x2c];
-    SELF(probe)->FUN_00c94d60(&outBlob[0x00], &keyBlob[0x00], 0);
-    SELF(&keyBlob[0x34])->FUN_00abf900();
-    SELF(&keyBlob[0x00])->FUN_00abf900();
-    return (u8*)&outBlob[0x00];
+    int key = (int)pArg;
+    int flag;
+    Frame_s00c96950 frame;
+    int iterAddress = (int)&frame.mIter;
+    int self = (int)this;
+    ((Finder_s00c96950*)self)->FUN_00c929a0(iterAddress, key);
+    int bucketCount = *(int*)((char*)self + 8);
+    int buckets = *(int*)((char*)self + 4);
+    int iter = frame.mIter;
+    if (iter == *(int*)((char*)buckets + bucketCount * 4)) {
+        int zero = 0;
+        int probe = (int)&frame.mTribeDeque;
+        frame.mTribeDeque[0] = zero;
+        frame.mTribeDeque[1] = zero;
+        frame.mTribeDeque[2] = zero;
+        frame.mTribeDeque[3] = zero;
+        frame.mTribeDeque[4] = zero;
+        frame.mTribeDeque[5] = zero;
+        frame.mTribeDeque[6] = zero;
+        frame.mTribeDeque[7] = zero;
+        frame.mTribeDeque[8] = zero;
+        frame.mTribeDeque[9] = zero;
+        ((Deque_s00c96950*)probe)->DoInit(zero);
+        int keyValue = *(int*)(char*)key;
+        int tribe = (int)&frame.mTribeDeque;
+        int value = (int)&frame.mValueDeque;
+        frame.mKey = keyValue;
+        ((Thing*)value)->FUN_00c93750((int32_t*)tribe);
+        *(unsigned char*)&flag = (unsigned char)zero;
+        ((Insert_s00c96950*)self)->FUN_00c94d60((int)&frame.mIter, (int)&frame.mKey, flag);
+        ((Deque_s00c96950*)&frame.mValueDeque)->~Deque_s00c96950();
+        ((Deque_s00c96950*)&frame.mTribeDeque)->~Deque_s00c96950();
+        iter = frame.mIter;
+    }
+    return (void*)(iter + 4);
 }
 
 // @ 0x00c96a00

@@ -109,10 +109,10 @@ extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);        // 0x00f473
 extern "C" unsigned char __cdecl LoadArithmeticaFileImpl(void* a, void* b, void* c); // 0x007f2240
 struct cTerrainSphere_b11160 { void DirectionToSurfacePosition(void* out, const void* in); }; // 0x00f98800
 namespace SP { class cTerrainSphere; cTerrainSphere* ActiveTerrainSphere() throw(); }  // 0x00f48aa0
-static __forceinline cTerrainSphere_b11160* SP_GetActiveTerrainSphere() { return (cTerrainSphere_b11160*)SP::ActiveTerrainSphere(); }
 
 extern const float DAT_01485720;   // 1.0f
-struct ScaledDirection { float x, y, z; unsigned int lazyInitFlag; };
+struct CameraDirection { float x, y, z; CameraDirection() {} };
+struct ScaledDirection : CameraDirection { unsigned int lazyInitFlag; };
 extern ScaledDirection gCurrentOffset;   // 0x0167bd60
 
 struct Vec4f_00b11530 {
@@ -140,7 +140,6 @@ struct Spring3f_b11160 { __forceinline void Set(float* v, char flag) { ((Spring3
 struct CamObj_b11160 { void Fn(void* v, char flag); };
 struct cTerrainCameraCtlZoom_b11160 { void ReloadZoomProgram(); };
 struct cTerrainCameraController_b11160 {
-    void* DirectionToSurfacePosition(void* out);  // 0x00b11790
     __declspec(noinline) void  ResetState();      // 0x00b118a0
 };
 struct SmoothFloat_b118a0 {
@@ -213,6 +212,7 @@ struct cLocalInputState_b12890
 struct Basis3_b12890 { void* Build(void* out); };
 struct cTerrainCameraController_b12890
 {
+    CameraDirection* DirectionToSurfacePosition(CameraDirection* out);  // 0x00b11790
     void*    vptr0;
     void*    vptr1;
     void*    vptr2;
@@ -1022,42 +1022,48 @@ void GmeEditorResBase::Destroy()
     mVtbl0 = (int)g_13eb938;
 }
 
-// @ 0x00b11790
-void* cTerrainCameraController_b11160::DirectionToSurfacePosition(void* out)
+static inline CameraDirection& ScratchDirection()
 {
-    char* s = (char*)this;
-    cTerrainSphere_b11160* sp = SP_GetActiveTerrainSphere();
-    if (sp != 0) {
-        if ((gCurrentOffset.lazyInitFlag & 1) == 0)
-            gCurrentOffset.lazyInitFlag |= 1;
-        float f = *(float*)(s + 0x28);
-        float rx = *(float*)(s + 0x54);
-        float ry = *(float*)(s + 0x58);
-        float rz = *(float*)(s + 0x5c);
-        float px = rx * f;
-        float py = ry * f;
-        float pz = rz * f;
-        gCurrentOffset.x = px;
-        gCurrentOffset.y = py;
-        gCurrentOffset.z = pz;
-        sp->DirectionToSurfacePosition(out, &gCurrentOffset.x);
+    if (!(gCurrentOffset.lazyInitFlag & 1))
+        gCurrentOffset.lazyInitFlag |= 1;
+    return gCurrentOffset;
+}
+
+static inline CameraDirection Scaled(const Vector3_b12890& a, float s)
+{
+    CameraDirection r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
+// @ 0x00b11790
+CameraDirection* cTerrainCameraController_b12890::DirectionToSurfacePosition(CameraDirection* out)
+{
+    SP::cTerrainSphere* sphere = SP::ActiveTerrainSphere();
+    if (sphere) {
+        CameraDirection& d = ScratchDirection();
+        const float scale = mCameraAnchorRadius.current;
+        CameraDirection v;
+        v = Scaled(mCameraAnchorDirection.current, scale);
+        d.x = v.x;
+        d.y = v.y;
+        d.z = v.z;
+        ((cTerrainSphere_b11160*)sphere)->DirectionToSurfacePosition(out, &d);
         return out;
     }
-    if ((gCurrentOffset.lazyInitFlag & 1) == 0)
-        gCurrentOffset.lazyInitFlag |= 1;
-    float f = *(float*)(s + 0x28);
-    float rx = *(float*)(s + 0x54);
-    float ry = *(float*)(s + 0x58);
-    float rz = *(float*)(s + 0x5c);
-    float px = rx * f;
-    float py = ry * f;
-    float pz = rz * f;
-    gCurrentOffset.x = px;
-    gCurrentOffset.y = py;
-    gCurrentOffset.z = pz;
-    *(float*)((char*)out + 0) = gCurrentOffset.x;
-    *(float*)((char*)out + 4) = gCurrentOffset.y;
-    *(float*)((char*)out + 8) = gCurrentOffset.z;
+
+    CameraDirection& d = ScratchDirection();
+    const float scale = mCameraAnchorRadius.current;
+    CameraDirection v;
+    v = Scaled(mCameraAnchorDirection.current, scale);
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    out->x = d.x;
+    out->y = d.y;
+    out->z = d.z;
     return out;
 }
 
@@ -5007,6 +5013,12 @@ struct IntVecNode_s00b1b980 : RBNodeBase_s00b1b980 {   // map<int, vector<Elem38
 };
 
 struct Iter_s00b1b980 { RBNodeBase_s00b1b980* mpNode; };
+// the hint iterator, built in the argument slot by DoInsert's callers
+struct HintArg_s00b1b980 {
+  int mpNode;
+  __forceinline HintArg_s00b1b980(int p) { mpNode = p; }
+  HintArg_s00b1b980(const HintArg_s00b1b980&);
+};
 struct InsertResult_s00b1b980 { RBNodeBase_s00b1b980* first; bool second; };
 
 extern "C" bool __cdecl CompareStringSlices(const void* a, const void* b) throw(...);  // 0x00812210 (operator<)
@@ -5023,12 +5035,12 @@ struct IntStrMap_s00b1b980 {
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
   char mAllocator[4];  // +0x18  stateless eastl::allocator (never written)
-  __declspec(noinline) string8_s00b1b980* Index(const int& key);                    // 0x00b1ba90
+  __declspec(noinline) string8_s00b1b980* Index(int keyAddress);                       // 0x00b1ba90 (the key by address)
   string8_s00b1b980* BeforeLeafInsert_s00b1ba90(const int& key);
-  string8_s00b1b980* operator[](const int& key) { return Index(key); }
+  string8_s00b1b980* operator[](const int& key) { return Index((int)&key); }
   // 0x00b1ad00; the trailing slot is an unused flag argument that the original fills with the
   // caller's (dead) key-pointer stack slot, so callers pass that value through
-  void DoInsert(Iter_s00b1b980* out, IntStrNode_s00b1b980* hint, IntStrPair_s00b1b980* value, unsigned int unusedFlag);
+  void DoInsert(void* out, HintArg_s00b1b980 hint, void* value, int leftFlag);
   void Free(RBNodeBase_s00b1b980* node);                                            // 0x00e4b990
   void destroy() { Free(mAnchor.mpNodeParent); }
   // inlined eastl::rbtree::reset(): only the anchor's links/colour and the size
@@ -5088,10 +5100,10 @@ struct IntVecMap_s00b1b980 {
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
   char mAllocator[4];  // +0x18  stateless eastl::allocator (never written)
-  __declspec(noinline) Elem38Vector_s00b1b980* Index(const int& key);                             // 0x00b1c150
-  Elem38Vector_s00b1b980* operator[](const int& key) { return Index(key); }
+  __declspec(noinline) Elem38Vector_s00b1b980* Index(int keyAddress);                               // 0x00b1c150 (the key by address)
+  Elem38Vector_s00b1b980* operator[](const int& key) { return Index((int)&key); }
   // 0x00b1b8b0; the trailing slot is unused and carries the caller's (dead) key-pointer value
-  void DoInsert(Iter_s00b1b980* out, RBNodeBase_s00b1b980* hint, IntVecPair_s00b1b980* value, unsigned int unusedFlag);
+  void DoInsert(void* out, HintArg_s00b1b980 hint, void* value, int leftFlag);
   void Free(RBNodeBase_s00b1b980* node);                                            // 0x00b1b830
   void destroy() { Free(mAnchor.mpNodeParent); }
   // inlined eastl::rbtree::reset(): only the anchor's links/colour and the size
@@ -5111,7 +5123,7 @@ struct IntVecMap_s00b1b980 {
 };
 
 __forceinline TransitionVector& TransitionMap::operator[](const int& key) {  // 0x00b1c150
-  return *(TransitionVector*)((IntVecMap_s00b1b980*)this)->Index(key);
+  return *(TransitionVector*)((IntVecMap_s00b1b980*)this)->Index((int)&key);
 }
 __forceinline void StateMapA_s00b1c8d0::FreeTree(void* pNode) { ((IntVecMap*)this)->DoNuke((IntVecNode*)pNode); }
 
@@ -5486,7 +5498,7 @@ bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int typ
       }
     }
     // name of the state being left: copied once, then released (nothing reads the copy)
-    string8_s00b1b980* s = mMaps.str.Index(mStateId);
+    string8_s00b1b980* s = mMaps.str.Index((int)&mStateId);
     unsigned int n = (unsigned int)(s->mpEnd - s->mpBegin);
     char* buf;
     char* cap;
@@ -5510,24 +5522,62 @@ bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int typ
 // ---- items of slice s00b1b980 end ----
 
 // @ 0x00b1ba90
-string8_s00b1b980* IntStrMap_s00b1b980::Index(const int& key) {
-  IntStrNode_s00b1b980* pCurrent = (IntStrNode_s00b1b980*)mAnchor.mpNodeParent;
-  RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
-  if (pCurrent) {
-    do {
-      if ((unsigned)pCurrent->first < (unsigned)key) pCurrent = (IntStrNode_s00b1b980*)pCurrent->mpNodeRight;
-      else { pLowerBound = pCurrent; pCurrent = (IntStrNode_s00b1b980*)pCurrent->mpNodeLeft; }
-    } while (pCurrent);
-  }
-  if (pLowerBound == &mAnchor || (unsigned)key < (unsigned)((IntStrNode_s00b1b980*)pLowerBound)->first) {
-    string8_s00b1b980 empty;
-    IntStrPair_s00b1b980 pair;
-    ((String4*)&pair)->ctor((void*)&key, &empty);
-    Iter_s00b1b980 it;
-    DoInsert(&it, (IntStrNode_s00b1b980*)pLowerBound, &pair, (unsigned int)&key & ~0xFFu);
-    return &((IntStrNode_s00b1b980*)it.mpNode)->second;
-  }
-  return &((IntStrNode_s00b1b980*)pLowerBound)->second;
+string8_s00b1b980* IntStrMap_s00b1b980::Index(int a4)
+{
+    int t1000;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1011;
+    int v_l36[4];
+    int t1012;
+    int t1013;
+    int v_l20[5];
+    int t1014;
+    int t1024;
+    int t1025;
+    int t1031;
+    t1000 = (int)((int)(a4));
+    t1005 = (int)this;
+    t1006 = (int)(*(int*)((char*)(t1005) + 12));
+    t1008 = (int)(((int)(t1005 + (int)4)));
+    if (t1006 != (int)0) {
+        t1009 = (int)(*(int*)((char*)(t1000)));
+        do {
+            if ((unsigned int)*(int*)((char*)(t1006) + 16) >= (unsigned int)(t1009)) {
+                t1008 = (int)(t1006);
+                t1006 = (int)(*(int*)((char*)(t1006) + 4));
+            } else {
+                t1006 = (int)(*(int*)((char*)(t1006)));
+            }
+        } while (t1006 != (int)0);
+    }
+    if (t1008 != ((int)(t1005 + (int)4))) {
+        if ((unsigned int)(((int)(*(int*)((char*)(t1000))))) >= (unsigned int)*(int*)((char*)(t1008) + 16)) {
+            t1031 = (int)(t1008 + (int)20);
+            return (string8_s00b1b980*)t1031;
+        }
+    }
+    t1011 = (int)((int)&v_l36);
+    t1012 = (int)gEmptyString;
+    t1013 = (int)((int)&v_l20);
+    (*(int*)&v_l36[0]) = (int)(t1012);
+    (*(int*)&v_l36[1]) = (int)(t1012);
+    (*(int*)&v_l36[2]) = (int)(gEmptyString + 1);
+    t1014 = (int)((String4*)t1013)->ctor((void*)t1000, (void*)t1011);
+    *(unsigned char*)&(a4) = (unsigned char)((int)0);
+    DoInsert(&a4, HintArg_s00b1b980(t1008), (void*)t1014, a4);
+    t1024 = (int)((*(int*)&v_l20[3]));
+    t1025 = (int)((*(int*)&v_l20[1]));
+    t1008 = (int)((int)(a4));
+    if (((int)(t1024 - t1025)) > (int)1) {
+        if (t1025 != (int)0) {
+            delete[] (char*)t1025;
+        }
+    }
+    t1031 = (int)(t1008 + (int)20);
+    return (string8_s00b1b980*)t1031;
 }
 
 // @ 0x00b1b980
@@ -5565,31 +5615,60 @@ void cStateMachineHost::DeclareState(int index, const char* name) {
 }
 
 // @ 0x00b1c150
-Elem38Vector_s00b1b980* IntVecMap_s00b1b980::Index(const int& key) {
-  IntVecNode_s00b1b980* pCurrent = (IntVecNode_s00b1b980*)mAnchor.mpNodeParent;
-  RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
-  if (pCurrent) {
-    do {
-      // the original orders the keys as unsigned (`jb`/`jae`)
-      if ((unsigned)pCurrent->first < (unsigned)key) pCurrent = (IntVecNode_s00b1b980*)pCurrent->mpNodeRight;
-      else { pLowerBound = pCurrent; pCurrent = (IntVecNode_s00b1b980*)pCurrent->mpNodeLeft; }
-    } while (pCurrent);
-  }
-  if (pLowerBound != &mAnchor && (unsigned)((IntVecNode_s00b1b980*)pLowerBound)->first <= (unsigned)key) {
-    return &((IntVecNode_s00b1b980*)pLowerBound)->second;
-  }
-  // value_type(key, mapped_type()): the zeroed mapped_type() is copy-constructed into the pair
-  Elem38Vector_s00b1b980 empty;
-  IntVecPair_s00b1b980 value;
-  value.first = key;
-  new (&value.second) Elem38Vector_s00b1b980(empty);   // 0x00b1a350
-  Iter_s00b1b980 it;
-  DoInsert(&it, pLowerBound, &value, (unsigned int)&key & ~0xFFu);
-  Elem38_s00b1b980* pb = value.second.mpBegin;
-  value.second.Destruct(value.second.mpBegin, value.second.mpEnd);
-  if (pb && ((int*)pb)[-1]) delete[] (char*)pb;
-  empty.Destruct(empty.mpBegin, empty.mpEnd);
-  return &((IntVecNode_s00b1b980*)it.mpNode)->second;
+Elem38Vector_s00b1b980* IntVecMap_s00b1b980::Index(int a4)
+{
+    int t1000;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1028;
+    int t1029;
+    int il2c_f1;
+    struct { int v_l44[5]; int v_l24; int v_l20[5]; } fr0;
+    t1000 = (int)((int)(a4));
+    t1006 = (int)this;
+    t1007 = (int)(*(int*)((char*)(t1006) + 12));
+    t1008 = (int)((int)0);
+    t1010 = (int)(((int)(t1006 + (int)4)));
+    if (t1007 != t1008) {
+        t1011 = (int)(*(int*)((char*)(t1000)));
+        do {
+            if ((unsigned int)*(int*)((char*)(t1007) + 16) >= (unsigned int)(t1011)) {
+                t1010 = (int)(t1007);
+                t1007 = (int)(*(int*)((char*)(t1007) + 4));
+            } else {
+                t1007 = (int)(*(int*)((char*)(t1007)));
+            }
+        } while (t1007 != t1008);
+    }
+    il2c_f1 = 0;
+    if (t1010 != ((int)(t1006 + (int)4))) {
+        if ((unsigned int)(((int)(*(int*)((char*)(t1000))))) >= (unsigned int)*(int*)((char*)(t1010) + 16)) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        fr0.v_l24 = (int)(((int)(*(int*)((char*)(t1000)))));
+        (*(int*)&fr0.v_l44[0]) = (int)(t1008);
+        (*(int*)&fr0.v_l44[1]) = (int)(t1008);
+        (*(int*)&fr0.v_l44[2]) = (int)(t1008);
+        ((Elem38Vector_s00b19440*)fr0.v_l20)->Elem38Vector_s00b19440::Elem38Vector_s00b19440(*(const Elem38Vector_s00b19440*)fr0.v_l44);
+        *(unsigned char*)&(a4) = (unsigned char)((unsigned char)(t1008));
+        DoInsert(&a4, HintArg_s00b1b980(t1010), &fr0.v_l24, a4);
+        t1028 = (int)((*(int*)&fr0.v_l20[0]));
+        t1029 = (int)((int)(a4));
+        ((Elem38Vector_s00b1b980*)fr0.v_l20)->Destruct((Elem38_s00b1b980*)t1028, (Elem38_s00b1b980*)fr0.v_l20[1]);
+        if (t1028 != t1008) {
+            if ((int)*(int*)((char*)(t1028) - 4) != t1008) {
+                delete[] (char*)t1028;
+            }
+        }
+        ((Elem38Vector_s00b1b980*)fr0.v_l44)->Destruct((Elem38_s00b1b980*)t1008, (Elem38_s00b1b980*)t1008);
+        return (Elem38Vector_s00b1b980*)(t1029 + 20);
+    }
+    return (Elem38Vector_s00b1b980*)(t1010 + 20);
 }
 
 // @ 0x00b1c220
@@ -5740,10 +5819,21 @@ void __stdcall SetValue(int value, const char* pName)
 }
 }  // namespace port_00b1c580
 
+// The list as the function holds it: the vector with its allocator, 0x14 bytes in the frame.
+struct TransitionList_s00b1c630 : Elem38Vector_s00b1b980 {
+  int mAllocator;
+  int mPad10;
+};
+
+static __forceinline void AssignText_s00b1c630(string8_s00b1b980& s, const char* text)
+{
+  s.assign(text, text + strlen(text));
+}
+
 // @ 0x00b1c630
 void cStateMachineHost::SetupTransitions(int a) {
   Elem38_s00b1b980 t;
-  t.name.assign("transition", "");
+  AssignText_s00b1c630(t.name, "transition");
   t.state = a;
   t.field10 = 0;
   t.value20 = -1;
@@ -5753,7 +5843,7 @@ void cStateMachineHost::SetupTransitions(int a) {
   t.field34 = 0;
   t.value1c = 0;
 
-  Elem38Vector_s00b1b980 v;
+  TransitionList_s00b1c630 v;
   t.value18 = 6;
   t.value28 = 6;
   v.push_back(t);
@@ -5764,8 +5854,7 @@ void cStateMachineHost::SetupTransitions(int a) {
   t.value1c = -1;
   v.push_back(t);
 
-  int count = mConfigs.GetCount();
-  for (int i = 0; i < count; ++i) {
+  for (int i = 0, count = mConfigs.GetCount(); i < count; ++i) {
     int value = mConfigs.GetItem(i)->value;
     t.value18 = value;
     t.value1c = value;
@@ -5777,11 +5866,11 @@ void cStateMachineHost::SetupTransitions(int a) {
 
   mMaps.str.clear();
   mMaps.vec.clear();
-  mMaps.str.operator[](0)->assign("TriggerNeutral", "");
+  AssignText_s00b1c630(*mMaps.str.operator[](0), "TriggerNeutral");
   *(Elem38Vector*)mMaps.vec.operator[](0) = *(Elem38Vector*)&v;
 
   // ~vector<Elem38>: destroy each record's name buffer, then release the array block
-  for (Elem38_s00b1b980* p = v.mpBegin; p != v.mpEnd; ++p) {
+  for (Elem38_s00b1b980* p = v.mpBegin; p < v.mpEnd; ++p) {
     if ((p->name.mpCapacity - p->name.mpBegin) > 1 && p->name.mpBegin)
       delete[] p->name.mpBegin;
   }

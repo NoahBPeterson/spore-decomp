@@ -535,12 +535,24 @@ struct cPlayerCityMusic {
 }
 }
 struct cSPTransform_s00ea_c530 {
-    float m[12];                                     // opaque 0x30-byte transform
+    float m[14];                                     // opaque 0x38-byte transform
     cSPTransform_s00ea_c530();                                  // 0x00409930
-    void SetA(const Vector3* v);                  // 0x006ba800
+    void SetA(const Vector3* axis, float angle);  // 0x006ba800
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
+static __forceinline void CopyVector(Vector3& to, const Vector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
+static __forceinline float DotProduct(const Vector3& a, const Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
 struct CityMusicVoice {
     // --- vtable (the slots at +0x2c and +0x5c are the two used below) ------
     virtual void         V00();
@@ -554,7 +566,7 @@ struct CityMusicVoice {
     virtual void         V20();
     virtual void         V24();
     virtual void         V28();
-    virtual Vector3*  V2c(float t);               // +0x2c
+    virtual Vector3*  V2c();                      // +0x2c
     virtual void         V30();
     virtual void         V34();
     virtual void         V38();
@@ -1011,40 +1023,27 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
     if (range == SP::Audio::kGonzagoZero)
         return;
 
-    // the vector this voice samples its position into (reused by both halves)
     Vector3 v;
-
     if (mF4 == 0) {
-        float* p = FUN_0059aed0(&v.x, g_16c71e8, id);
-        mV124.x = p[0];
-        mV124.y = p[1];
-        mV124.z = p[2];
+        CopyVector(mV124, *(Vector3*)FUN_0059aed0(&v.x, g_16c71e8, id));
 
         if (mEd != 0) {
             if (creature->m1e0 == 1.0f)
                 creature->m1e0 = m104;
         }
+        float angle;
+        if (mEd != 0)
+            angle = (creature->m1e0 - m110) * g_15a9108 / (m114 - m110);
+        else
+            angle = (creature->m1e0 - m11c) * g_15a9108 / (m120 - m11c);
         cSPTransform_s00ea_c530 xf;                             // 0x00409930
-        float lo, hi;
-        if (mEd != 0) {
-            lo = m110;
-            hi = m114;
-        } else {
-            lo = m11c;
-            hi = m120;
-        }
-        Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
-            (rw::math::fpu::Vector3Template<float, 0> const*)(V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo))));   // 0x00449c20
-        xf.SetA(n);                                  // 0x006ba800
+        xf.SetA((Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
+            (rw::math::fpu::Vector3Template<float, 0> const*)V2c()), angle);   // 0x00449c20, 0x006ba800
         ((cSPTransform_s00b43d50*)&xf)->TransformVector((Vector3_s00b43d50*)&mV124);                  // 0x0049d640
         mF4 = 1;
     }
 
-    Vector3* q = V5c(&v);                         // vtable +0x5c
-    long double dot = mV124.x * (long double)q->x
-                    + mV124.y * (long double)q->y
-                    + mV124.z * (long double)q->z;
-    float t = (float)(acos(dot) / g_15a9108);        // 0x011e08c8
+    float t = (float)(acos(DotProduct(*V5c(&v), mV124)) * (1.0f / g_15a9108));        // 0x011e08c8
 
     float lo, hi;
     if (mEd != 0) {
@@ -1060,18 +1059,17 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
     creature->m1e0 = t;
 
     if (mEd == 0) {
-        void* ev = mpE0;
-        if (ev == 0)
-            return;
-        RecordEvent4((uint32_t)ev, 0x71bc3009, t, 0);   // 0x00435f40
+        if (mpE0 != 0)
+            RecordEvent4((uint32_t)mpE0, 0x71bc3009, t, 0);   // 0x00435f40
     } else {
-        long double c = CeilToFloat(t);                    // 0x0083ce70
+        float c = CeilToFloat(t);                    // 0x0083ce70
         if (m118 == c)
             return;
-        m118 = (float)c;
+        m118 = c;
         ((XObjD*)owner)->CommitAllProperties();                // 0x00eab900
     }
 }
+
 
 // globals this file uses, with the values the game starts with
 char g_16c71e8[1176];  // 0x016c71e8

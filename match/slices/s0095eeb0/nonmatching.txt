@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-0095f1c0  289  CM::TransformPoint4: complete; reciprocal branch and SSE schedule differ
-0095f320  319  BuildRotation: complete; sin/cos x87 interleave with SSE differs (xs/ys/zs products spilled by the original); equiv: PASS (400 inputs, 100% coverage)

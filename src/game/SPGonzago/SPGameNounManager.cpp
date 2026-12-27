@@ -939,9 +939,13 @@ struct PInfo {
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
 struct UIMessageData {
     int mnRefCount;      // +0x04
-    uint32_t mSlot0[2];  // +0x08
-    uint32_t mSlot1[2];  // +0x10
-    uint32_t mRest[6];   // +0x18..+0x2f
+    union {
+        uint32_t mValues[10];  // five two-word message slots
+        struct {
+            uint32_t mSlot0[2];  // +0x08
+            uint32_t mSlot1[2];  // +0x10
+        };
+    };
     uint32_t mId;        // +0x30
     uint32_t mPad34;     // +0x34
     UIMessageData() : mId(0) {}
@@ -2898,11 +2902,66 @@ void __thiscall cGameNounManager_s00b1_fd50::PostRemove(void* p)
     }
 }
 
+struct il2c_vc0_s00b20e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc1_s00b20e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc2_s00b20e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int);
+};
+struct il2c_gm3_s00b20e40 { void m(); };
+typedef void (il2c_gm3_s00b20e40::*il2c_gp3_s00b20e40)();
+struct il2c_vc4_s00b20e40 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_00b3d350(...);
+#define STANDIN_PLANETORIENT
+#include "SPGonzago/StandInCallees.h"
+struct C_00b815a0_s00b20e40 { int FUN_00b815a0(unsigned int, unsigned int); };
+struct C_00c2e4e0_s00b20e40 { void FUN_00c2e4e0(); };
 // @ 0x00b20e40
 void* __thiscall cGameNounManager_s00b1_fd50::CreateDebugNoun(unsigned a, void* b)
 {
-    (void)a; (void)b;
-    return 0;
+    int v_l28[3];
+    int t1015;
+    int t1016;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1030;
+    int v_l16[4];
+    int t1034;
+    int t1040;
+    int t1041;
+    int t1047;
+    int t1004 = (int)((SP::cGameNounManager*)this)->CreateNoun((EA::COM::ClassId)1386897698);
+    int t1010 = (int)&v_l28;
+    ((il2c_vc0_s00b20e40*)(t1004 + 52))->s14((int)((C_00b815a0_s00b20e40*)(int)SP::PlanetModel())->FUN_00b815a0(t1010, a));
+    ((cPlanetModel_s00b7_ea80*)FUN_00b3d350())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&v_l16, (const Vec3*)((il2c_vc1_s00b20e40*)(t1004 + 52))->s11());
+    ((il2c_vc2_s00b20e40*)(t1004 + 52))->s15((int)&v_l16);
+    int t1045 = *(int*)((char*)t1004 + 296);
+    if ((int)b != t1045) {
+        if ((int)b != 0) {
+            (((il2c_gm3_s00b20e40*)b)->*(*(il2c_gp3_s00b20e40*)&(*(int*)((char*)(((int)(*(int*)(char*)b)))))))();
+        }
+        *(int*)((char*)t1004 + 296) = (int)b;
+        if (t1045 != 0) {
+            ((il2c_vc4_s00b20e40*)t1045)->s1();
+        }
+    }
+    ((C_00c2e4e0_s00b20e40*)t1004)->FUN_00c2e4e0();
+    return (void*)t1004;
 }
 
 // 0x00b211e0 counts the managed nouns by noun id: the live ones into pSetA, the pending ones into pSetB.
@@ -5472,27 +5531,67 @@ cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const Vector3* volat
 // @ 0x00b26320
 void cGameNounManager_s00b2_5c30::FUN_00b26320()
 {
-    if (mpPlayer.mpObject != 0) {
-        RemoveNoun((cGameData_s00b2_5c30*)mpPlayer.mpObject);
-        ProcessPending();
-        mpPlayer.Reset();
-    }
+    UIMessage msg;
+    msg.mSlot0[0] = 0;
+    SP::MessageServer()->MessageSend(0x1a0219e, &msg, 0);
     FUN_00b25fe0();
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
+    if (mpPlayer.mpObject != 0) {
+        RemoveNoun((cGameData_s00b2_5c30*)mpPlayer.mpObject);
+        ProcessPending();
+        if (mpPlayer.mpObject != 0) {
+            cRefCounted* pOld = mpPlayer.mpObject;
+            mpPlayer.mpObject = 0;
+            pOld->Release();
+        }
+    }
+
+    // Walk the intrusive list through its sentinel before validating the class sets.
+    NounLink_s00b211e0* link = &mNouns.mAnchor;
+    do {
+        link = link->mpNext;
+    } while (link != &mNouns.mAnchor);
     ValidateClassSets();
+
+    // Removal unlinks each noun, so hold counted references until both maps have drained.
+    ContextTeardown::RefVector<SP::cGameData> found;
+    found.mpBegin = 0;
+    found.mpEnd = 0;
+    found.mpCapacity = 0;
+    for (NounList_s00b211e0::iterator it = mNouns.begin(), last = mNouns.end(); it != last; ++it) {
+        EA::AutoRefCount<SP::cGameData> ref((SP::cGameData*)*it);
+        ((cNounRefVector_s00b2_25d0*)&found)->push_back(ref);
+    }
+    unsigned count = (unsigned)(found.mpEnd - found.mpBegin);
+    for (unsigned i = 0; i < count; ++i)
+        RemoveNoun((cGameData_s00b2_5c30*)found.mpBegin[i]);
+
     mPlanetaryContextPoliticalMap.mTree.clear();
     mAvatar.Reset();
     mAvatarHerd.Reset();
-    for (cGameData_s00b2_5c30** pp = mPosseMembers.mpBegin; pp != mPosseMembers.mpEnd; ++pp)
-        (*pp)->ClearPosseMemberFlag();                       // clears bit 0x100 at +0xb58
-    mPosseMembers.mpEnd = mPosseMembers.mpBegin;
+    int posseCount = (int)(mPosseMembers.mpEnd - mPosseMembers.mpBegin);
+    for (int j = 0; j < posseCount; ++j)
+        mPosseMembers.mpBegin[j]->ClearPosseMemberFlag();
+    ((cFoundNouns_s00b2_2650*)&mPosseMembers)->clear();
     mPlayerTribe.Reset();
     mpPlayer.Reset();
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
+    found.Destroy();
+
+    // As in SlotMessage::Destruct, only marked slots hold references.
+    SlotMessage& slots = *(SlotMessage*)&msg;
+    slots.vptr = g_013eb844;
+    for (int i = 0; i < 32; ++i) {
+        if ((1u << i) & msg.mRCFlags) {
+            cRefCounted* object = (cRefCounted*)msg.mValues[i * 2];
+            if (object)
+                object->Release();
+        }
+    }
 }
 
 // @ 0x00b26600

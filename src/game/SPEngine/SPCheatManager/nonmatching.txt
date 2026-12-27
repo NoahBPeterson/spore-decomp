@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0067eae0 19 regalloc: cCheatHelpCommand::Execute; with a real name vector (ctor, dtor, size()), an if/else and the default key assigned first the size is exact. Left: an eax/ecx/edx rotation from the second list.size() on; about 300 variants (accessors, local order, flag tests) did not move it; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f0c0 150 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f470 182 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f790 248 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

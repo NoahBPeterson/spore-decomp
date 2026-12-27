@@ -901,7 +901,7 @@ namespace SP {
 class cUniversePairVector {
 public:
     tUniversePair* Insert(tUniversePair* pPosition, const tUniversePair& value);
-    __declspec(noalias) tUniversePair* DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
+    __declspec(noalias) void DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
 
     tUniversePair* mpBegin;                              // +0x00
     tUniversePair* mpEnd;                                // +0x04
@@ -3936,18 +3936,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::StartGrobShock(cStarRecordRef* pR
 }
 }  // namespace SP
 
-// @ 0x01015250
-__declspec(noinline)
-SP::tUniversePair* __thiscall SP::cUniversePairVector::DoInsertValue(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
-{
-    // Placeholder body: the real slow path (322 bytes, reallocation + shift) is not
-    // reconstructed yet. The volatile store keeps Insert's out-of-line call.
-    volatile uint32_t placeholder = 0;
-    (void)pPosition;
-    (void)value;
-    (void)placeholder;
-    return 0;
-}
+
 
 // @ 0x010153a0
 SP::tUniversePair* __thiscall SP::cUniversePairVector::Insert(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
@@ -4085,7 +4074,7 @@ static inline void LoadInt_s0101_54f0(cPropertyList* l, uint32_t id, int& dst)
 {
     Property* p;
     if (l && l->GetProperty(id, &p) && p->mType == 9)
-        dst = *p->GetInt();
+        dst = *((EA::Variant*)p)->GetInt();
 }
 static inline void LoadFloat_s0101_54f0(cPropertyList* l, uint32_t id, float& dst)
 {
@@ -4104,34 +4093,46 @@ struct RBAnchor_s0101_54f0 {
     void* right;
     void* left;
     void* parent;
-    int color;
-    RBAnchor_s0101_54f0() : left(0), parent(0), color(0) {}
+    char color;
 };
 struct RBMap_s0101_54f0 {
     uint32_t mCompare;
     RBAnchor_s0101_54f0 mAnchor;
     int mnSize;
-    RBMap_s0101_54f0()
+    RBMap_s0101_54f0() : mAnchor()
     {
         mAnchor.right = &mAnchor;
         mAnchor.left = &mAnchor;
         mAnchor.parent = 0;
-        *(char*)&mAnchor.color = 0;
+        mAnchor.color = 0;
         mnSize = 0;
     }
 };
-struct V4_s0101_54f0 { virtual void f(); };
-struct V8_s0101_54f0 { virtual void f(); int pad; };
-struct E10_s0101_54f0 { virtual void f(); int pad; int a; int b; E10_s0101_54f0() : a(0), b(0) {} };
-struct E08_s0101_54f0 { virtual void f(); int a; E08_s0101_54f0() : a(0) {} };
-struct EF_s0101_54f0 { virtual void f(); float a; EF_s0101_54f0() : a(0.0f) {} };
-struct EFI_s0101_54f0 { virtual void f(); float a; int b; EFI_s0101_54f0() : a(0.0f), b(0) {} };
 struct GrobWarAttackEvent_s0101_54f0 {
     virtual void f();
     int a; float x, y, z; int b;
-    GrobWarAttackEvent_s0101_54f0() : a(0), b(0) { x = 0.0f; y = 0.0f; z = 0.0f; }
+    GrobWarAttackEvent_s0101_54f0() : a(0), x(0.0f), y(0.0f), z(0.0f), b(0) {}
     void Init();                                                          // 0x0100e150
 };
+struct Ev34_s0101_54f0 { virtual void f(); };
+struct Ac38_s0101_54f0 { virtual void f(); int pad; };
+struct Ev40_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev40_s0101_54f0() : t(0) {} };
+struct Ac50_s0101_54f0 { virtual void f(); int pad; };
+struct Ev58_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev58_s0101_54f0() : t(0) {} };
+struct Ac68_s0101_54f0 { virtual void f(); int pad; };
+struct Ev70_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev70_s0101_54f0() : t(0) {} };
+struct Ac80_s0101_54f0 { virtual void f(); int pad; };
+struct Ev88_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev88_s0101_54f0() : t(0) {} };
+struct Ac98_s0101_54f0 { virtual void f(); int pad; };
+struct Eva0_s0101_54f0 { virtual void f(); unsigned __int64 t; Eva0_s0101_54f0() : t(0) {} };
+struct Acb0_s0101_54f0 { virtual void f(); };
+struct Accc_s0101_54f0 { virtual void f(); };
+struct Evd0_s0101_54f0 { virtual void f(); int a; Evd0_s0101_54f0() : a(0) {} };
+struct Acd8_s0101_54f0 { virtual void f(); };
+struct Evdc_s0101_54f0 { virtual void f(); float a; Evdc_s0101_54f0() : a(0.0f) {} };
+struct Ace4_s0101_54f0 { virtual void f(); };
+struct Eve8_s0101_54f0 { virtual void f(); float a; int b; Eve8_s0101_54f0() : a(0.0f), b(0) {} };
+struct Acf4_s0101_54f0 { virtual void f(); };
 struct GonzagoA_s0101_54f0 { virtual void a0(); int padA; };
 struct GonzagoB_s0101_54f0 { virtual void b0(); int padB; };
 struct GonzagoDispatchHeaders_s0101_54f0 {
@@ -4151,40 +4152,42 @@ inline cGonzagoSimulator_s0101_54f0::~cGonzagoSimulator_s0101_54f0()
     ((GonzagoDispatchHeaders_s0101_54f0*)this)->mpSecondaryTable = vtbl_cEditorResource;
     _ReadWriteBarrier();
 }
+struct Sub110_s0101_54f0 {               // sub-object at +0x110, inline constructor
+    int m110, m114, m118;
+    unsigned m11c;
+    int m120;
+    unsigned m124;
+    int m128, m12c, m130;
+    Sub110_s0101_54f0() : m110(-1), m114(0), m120(2), m124(0), m128(0), m12c(0), m130(0) {}
+};
 struct cSimulatorUniverse_s0101_54f0 : cGonzagoSimulator_s0101_54f0 {
     PropListPtr_s0101_54f0 mTuning;           // +0x10
     int m14;                       // +0x14
     RBMap_s0101_54f0 mTimeOfLastUpdate;       // +0x18 (anchor +0x1c)
     int pad30;
-    V4_s0101_54f0 ev34;                       // +0x34
-    V8_s0101_54f0 ac38;                       // +0x38
-    E10_s0101_54f0 ev40;                      // +0x40
-    V8_s0101_54f0 ac50;                       // +0x50
-    E10_s0101_54f0 ev58;                      // +0x58
-    V8_s0101_54f0 ac68;                       // +0x68
-    E10_s0101_54f0 ev70;                      // +0x70
-    V8_s0101_54f0 ac80;                       // +0x80
-    E10_s0101_54f0 ev88;                      // +0x88
-    V8_s0101_54f0 ac98;                       // +0x98
-    E10_s0101_54f0 eva0;                      // +0xa0
-    V4_s0101_54f0 acb0;                       // +0xb0
+    Ev34_s0101_54f0 ev34;                     // +0x34
+    Ac38_s0101_54f0 ac38;                     // +0x38
+    Ev40_s0101_54f0 ev40;                     // +0x40
+    Ac50_s0101_54f0 ac50;                     // +0x50
+    Ev58_s0101_54f0 ev58;                     // +0x58
+    Ac68_s0101_54f0 ac68;                     // +0x68
+    Ev70_s0101_54f0 ev70;                     // +0x70
+    Ac80_s0101_54f0 ac80;                     // +0x80
+    Ev88_s0101_54f0 ev88;                     // +0x88
+    Ac98_s0101_54f0 ac98;                     // +0x98
+    Eva0_s0101_54f0 eva0;                     // +0xa0
+    Acb0_s0101_54f0 acb0;                     // +0xb0
     GrobWarAttackEvent_s0101_54f0 evb4;       // +0xb4
-    V4_s0101_54f0 accc;                       // +0xcc
-    E08_s0101_54f0 evd0;                      // +0xd0
-    V4_s0101_54f0 acd8;                       // +0xd8
-    EF_s0101_54f0 evdc;                       // +0xdc
-    V4_s0101_54f0 ace4;                       // +0xe4
-    EFI_s0101_54f0 eve8;                      // +0xe8
-    V4_s0101_54f0 acf4;                       // +0xf4
+    Accc_s0101_54f0 accc;                     // +0xcc
+    Evd0_s0101_54f0 evd0;                     // +0xd0
+    Acd8_s0101_54f0 acd8;                     // +0xd8
+    Evdc_s0101_54f0 evdc;                     // +0xdc
+    Ace4_s0101_54f0 ace4;                     // +0xe4
+    Eve8_s0101_54f0 eve8;                     // +0xe8
+    Acf4_s0101_54f0 acf4;                     // +0xf4
     EventMap_s0101_54f0 mEventList;           // +0xf8
     int pad104[3];
-    int m110;                      // +0x110
-    int m114;                      // +0x114
-    int m118;                      // +0x118
-    unsigned m11c;                 // +0x11c
-    int m120;                      // +0x120
-    unsigned m124;                 // +0x124
-    int m128, m12c, m130;
+    Sub110_s0101_54f0 mSub110;           // +0x110
     int m134, m138;
     float f13c, f140, f144, f148, f14c, f150, f154;
     int m158;
@@ -4195,6 +4198,7 @@ struct cSimulatorUniverse_s0101_54f0 : cGonzagoSimulator_s0101_54f0 {
     RBMap_s0101_54f0 mThird;                  // +0x198 (anchor +0x19c)
     int pad1ac;
 
+    void AddEvent(UniverseEvent_s0101_54f0* e, UniverseAction_s0101_54f0* a) { mEventList[e].push_back(a); }
     cSimulatorUniverse_s0101_54f0();
     virtual void a0() = 0;
     virtual void b0() = 0;
@@ -4203,25 +4207,18 @@ struct cSimulatorUniverse_s0101_54f0 : cGonzagoSimulator_s0101_54f0 {
 
 // @ 0x010154f0
 cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
-    : m14(0), m110(-1), m114(0), m120(2), m124(0), m128(0), m12c(0), m130(0),
-      f13c(0.0f), f140(0.0f), f144(0.0f), f148(0.0f), f150(0.0f), f154(0.0f), m158(0), m15c(0)
+    : m14(0), f13c(0.0f), f140(0.0f), f144(0.0f), f148(0.0f), f150(0.0f), f154(0.0f), m158(0), m15c(0)
 {
     reinterpret_cast<cSimulatorUniverse_s0101_54f0*&>(gSimUniverse) = this;
     SP::cIPropertyManager* mgr = SP::PropertyManager();
     mgr->GetPropertyList(0x3e9793b5, 0x2ae0c7e, mTuning.AsPPTypeParam());
-    {
-        Property* p;
-        cPropertyList* t = mTuning.mpObject;
-        if (t && t->GetProperty(0x4a4b35f, &p) && p->mType == 9)
-            m124 = *p->GetInt();
-    }
-    m124 = m124 * 1000;
-    LoadInt_s0101_54f0(mTuning.mpObject, 0x4a5e5bb, m118);
+    LoadInt_s0101_54f0(mTuning.mpObject, 0x4a4b35f, (int&)mSub110.m124);
+    mSub110.m124 = mSub110.m124 * 1000;
+    LoadInt_s0101_54f0(mTuning.mpObject, 0x4a5e5bb, mSub110.m118);
     {
         float v = 0.0f;
         LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5bc, v);
-        v *= kfThousand;
-        m11c = (unsigned)X87RoundToInt64(v);
+        mSub110.m11c = (unsigned)X87RoundToInt64(v * kfThousand);
     }
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5bd, f13c);
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5be, f140);
@@ -4233,8 +4230,7 @@ cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
     {
         float v = 0.0f;
         LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5d2, v);
-        v *= kfThousand;
-        m15c = (unsigned)X87RoundToInt64(v);
+        m15c = (unsigned)X87RoundToInt64(v * kfThousand);
     }
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9da9, f160);
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9da7, f164);
@@ -4244,51 +4240,15 @@ cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9d9f, f178);
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9d9c, f174);
     evb4.Init();
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac38;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev34;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac50;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev40;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac68;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev58;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac80;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev70;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac98;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev88;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&acb0;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&eva0;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&accc;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&evb4;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ace4;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&evdc;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&acf4;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&eve8;
-        mEventList[e].push_back(a);
-    }
+    AddEvent((UniverseEvent_s0101_54f0*)&ev34, (UniverseAction_s0101_54f0*)&ac38);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev40, (UniverseAction_s0101_54f0*)&ac50);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev58, (UniverseAction_s0101_54f0*)&ac68);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev70, (UniverseAction_s0101_54f0*)&ac80);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev88, (UniverseAction_s0101_54f0*)&ac98);
+    AddEvent((UniverseEvent_s0101_54f0*)&eva0, (UniverseAction_s0101_54f0*)&acb0);
+    AddEvent((UniverseEvent_s0101_54f0*)&evb4, (UniverseAction_s0101_54f0*)&accc);
+    AddEvent((UniverseEvent_s0101_54f0*)&evdc, (UniverseAction_s0101_54f0*)&ace4);
+    AddEvent((UniverseEvent_s0101_54f0*)&eve8, (UniverseAction_s0101_54f0*)&acf4);
 }
 
 typedef void (*ShockHeapFn)(tGrobShockData*, int, int, int, tGrobShockData, UniverseShockCompare);
@@ -4403,74 +4363,189 @@ struct cThunk_s01011530 {
 // @ 0x01012450
 int cWarRaid::Start(int arg1, void* arg2)
 {
-    int enemy = ((cEmpire_s01011530*)SP::GetPlayerEmpire())->GetRandomEnemy(1);
-    if (enemy == 0)
-        return 0;
-    cMissionMgrT* mm = (cMissionMgrT*)SP::GetMissionManager();
-    if (arg1 == 0)
-        return 0;
-
-    void* avatar = (void*)((cBioElemSort*)arg1)->SortBanners();
-    void* av2    = ((SP::cGameNounManager*)avatar)->GetAvatar();
-    void* civ    = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)av2);
-
-    void* mission = mm->CreateMissionFromID(0x77184bae, arg1, (unsigned int)civ, 0);
-    if (mission == 0)
-        return 0;
-
-    void* raid = ((cMission_s01011530*)mission)->GetEvent(0x3960c0a);
-    if (raid == 0)
-        return 0;
-
-    int count = ((cRaidEvent*)raid)->GenerateBomberCount();
-    ((cRaidEvent*)raid)->SetTargetEmpire((SP::cEmpire *)enemy);
-    ((cRaidEvent*)raid)->FUN_c47180(arg1);
-    ((cRaidEvent*)raid)->FUN_c5b390(count);
-    ((cRaidEvent*)raid)->Accept();
-
-    void* tmp = mission;
-    ((cMission_s01011530*)mission)->v0();
-    ((W00e1c7f0*)arg2)->FUN_00e1c7f0(*(const P*)&tmp);
-    if (tmp)
-        ((cMission_s01011530*)tmp)->v1();
-    return 1;
+    int a4 = arg1;
+    int a8 = (int)arg2;
+    int t1001;
+    int t1004;
+    int t1050;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t1051;
+    int t1055;
+    int t1059;
+    int t1063;
+    int t1069;
+    int t1074;
+    int t1078;
+    int t1087;
+    int t1092;
+    t1001 = (int)SP::GetPlayerEmpire();
+    t1004 = (int)(t1001);
+    t1050 = ((cEmpire_s01011530*)t1004)->GetRandomEnemy(1);
+    if (t1050 == (int)0) {
+        return (int)(t1050);
+    }
+    t1012 = (int)SP::GetMissionManager();
+    t1015 = (int)((int)(a4));
+    t1016 = (int)(t1012);
+    if (t1015 != (int)0) {
+        t1017 = (int)(t1015);
+        t1018 = (int)((cBioElemSort*)t1017)->SortBanners();
+        t1021 = (int)(t1018);
+        t1022 = (int)((SP::cGameNounManager*)t1021)->GetAvatar();
+        t1029 = (int)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)t1022);
+        t1032 = (int)(t1016);
+        t1033 = (int)((cMissionMgrT*)t1032)->CreateMissionFromID(0x77184bae, t1015, (unsigned int)t1029, 0);
+        t1036 = (int)(t1033);
+        if (t1036 != (int)0) {
+            t1039 = (int)(t1036);
+            t1040 = (int)((cMission_s01011530*)t1039)->GetEvent(0x3960c0a);
+            t1043 = (int)(t1040);
+            if (t1043 != (int)0) {
+                int x4;
+                t1045 = (int)(t1043);
+                t1046 = (int)((cRaidEvent*)t1045)->GenerateBomberCount();
+                t1049 = (int)(t1046);
+                t1051 = (int)(t1043);
+                ((cRaidEvent*)t1051)->SetTargetEmpire((SP::cEmpire*)t1050);
+                t1055 = (int)(t1043);
+                ((cRaidEvent*)t1055)->FUN_c47180(t1015);
+                t1059 = (int)(t1043);
+                ((cRaidEvent*)t1059)->FUN_c5b390(t1049);
+                t1063 = (int)(t1043);
+                ((cRaidEvent*)t1063)->Accept();
+                t1069 = (int)(t1036);
+                *(int*)&(x4) = (int)(t1036);
+                ((cMission_s01011530*)t1069)->v0();
+                t1074 = (int)((int)(a8));
+                ((W00e1c7f0*)t1074)->FUN_00e1c7f0(*(const P*)&x4);
+                if ((int)((int)(x4)) != (int)0) {
+                    t1078 = (int)((int)(x4));
+                    ((cMission_s01011530*)t1078)->v1();
+                }
+                t1087 = (int)((int)1);
+                return (int)(t1087);
+            }
+        }
+    }
+    t1092 = (int)((int)0);
+    return (int)(t1092);
 }
 
 // @ 0x01012540
 int cGrobWarRaid::Start(int arg1, int arg2)
 {
-    if (arg1 == 0)
-        return 0;
-    void* empire = SP::GetPlayerEmpire();
-    void* x      = ((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID();
-    void* mm = SP::GetMissionManager();
-    if (mm == 0)
-        return 0;
-
-    void* mission = ((cMissionMgrT*)mm)->CreateMissionFromID(0x25089345, arg1, (unsigned int)empire, 0);
-    if (mission == 0)
-        return 0;
-
-    void* raid = ((cMission_s01011530*)mission)->GetEvent(0x3960c0a);
-    if (raid == 0)
-        return 0;
-
-    ((cRaidEvent*)raid)->SetTargetEmpire((SP::cEmpire *)((int)x));
-    ((cRaidEvent*)raid)->FUN_c47180(arg1);
-    int count = ((cRaidEvent*)raid)->GenerateBomberCount();
-    ((cRaidEvent*)raid)->FUN_c5b390(count);
-    ((cRaidEvent*)raid)->Accept();
-
-    void* a = ((cMission_s01011530*)mission)->vA4();
-    void* b = ((cStarRecordRef_s00ce_6950*)arg1)->GetCommContext();
-    ((cThunk_s01011530*)SP::GetCommManager())->FUN_aeb7a0(*(void**)((char*)empire + 0x84), b, a, 0x8b756f4b, mission, 0, 0);
-
-    void* tmp = mission;
-    ((cMission_s01011530*)mission)->v0();
-    ((W00e1c7f0*)arg2)->FUN_00e1c7f0(*(const P*)&tmp);
-    if (tmp)
-        ((cMission_s01011530*)tmp)->v1();
-    return 1;
+    int a4 = arg1;
+    int a8 = (int)arg2;
+    int x4;
+    int t1001;
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1031;
+    int t1032;
+    int t1035;
+    int t1039;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t1058;
+    int t1064;
+    int t1065;
+    int t1066;
+    int t1069;
+    int t1070;
+    int t1076;
+    int t1082;
+    int t1086;
+    int t1087;
+    int t1091;
+    int t1100;
+    int il2c_f1;
+    t1001 = (int)((int)(a4));
+    if (t1001 == (int)0) {
+        t1002 = (int)((int)0);
+        return (int)(t1002);
+    }
+    t1006 = (int)SP::GetPlayerEmpire();
+    t1009 = (int)(t1006);
+    t1010 = (int)SP::StarManager();
+    t1013 = (int)(t1010);
+    t1014 = (int)((cStarManager_s00ba_8830*)t1013)->GetByFieldID();
+    *(int*)&(x4) = (int)(t1014);
+    t1017 = (int)SP::GetMissionManager();
+    if (t1017 == (int)0) {
+        return (int)(t1017);
+    }
+    t1024 = (int)(t1017);
+    t1025 = (int)((cMissionMgrT*)t1024)->CreateMissionFromID(0x25089345, t1001, (unsigned int)t1009, 0);
+    t1028 = (int)(t1025);
+    il2c_f1 = 0;
+    if (t1028 != (int)0) {
+        t1031 = (int)(t1028);
+        t1032 = (int)((cMission_s01011530*)t1031)->GetEvent(0x3960c0a);
+        t1035 = (int)(t1032);
+        if (t1035 != (int)0) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        t1039 = (int)((int)0);
+        return (int)(t1039);
+    }
+    t1041 = (int)((int)(x4));
+    t1042 = (int)(t1035);
+    ((cRaidEvent*)t1042)->SetTargetEmpire((SP::cEmpire*)t1041);
+    t1046 = (int)(t1035);
+    ((cRaidEvent*)t1046)->FUN_c47180(t1001);
+    t1050 = (int)(t1035);
+    t1051 = (int)((cRaidEvent*)t1050)->GenerateBomberCount();
+    t1054 = (int)(t1035);
+    ((cRaidEvent*)t1054)->FUN_c5b390(t1051);
+    t1058 = (int)(t1035);
+    ((cRaidEvent*)t1058)->Accept();
+    t1064 = (int)(*(int*)((char*)(t1009) + 132));
+    t1065 = (int)(t1028);
+    t1069 = (int)(t1001);
+    ((void*(__thiscall*)(void*, void*, void*, void*, int, void*, int, int))FUN_00aeb7a0)(SP::GetCommManager(), (void*)t1064, ((cStarRecordRef_s00ce_6950*)t1069)->GetCommContext(), ((cMission_s01011530*)t1065)->vA4(), 0x8b756f4b, (void*)t1028, 0, 0);
+    t1082 = (int)(t1028);
+    cMission_s01011530* __restrict rq1 = (cMission_s01011530*)t1028;
+    *(int*)&(x4) = (int)(t1028);
+    rq1->v0();
+    t1086 = (int)((int)&x4);
+    t1087 = (int)((int)(a8));
+    ((W00e1c7f0*)t1087)->FUN_00e1c7f0(*(const P*)t1086);
+    t1091 = (int)((int)(x4));
+    if (t1091 != (int)0) {
+        ((cMission_s01011530*)t1091)->v1();
+    }
+    t1100 = (int)((int)1);
+    return (int)(t1100);
 }
 
 // ---- 0x01012820 helpers

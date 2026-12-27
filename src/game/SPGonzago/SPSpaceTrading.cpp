@@ -712,10 +712,12 @@ struct RBNode {
     ResourceKey mKey;                                                        // +0x10
     uint32_t mValue;                                                         // +0x1c
 };
+struct RareMapKey;
 struct RBAnchorSet {
     uint32_t pad0;
     RBNode mAnchor;                                                          // +0x04
     uint32_t mnSize;                                                         // +0x14
+    RBNode** FUN_0103b590(RBNode** pOut, RBNode* parent, RareMapKey* key, int bUnique);   // 0x0103b590
 };
 struct RareMapKey { ResourceKey mKey; uint32_t mValue; };
 void FUN_0103b1b0(int* a, int param2, int n, int start);
@@ -747,7 +749,7 @@ struct ObjV20 {
     virtual void v7();                                                       // +0x1c
     virtual void* v8();                                                      // +0x20
 };
-void FUN_0103b4e0(vector_s0103_b3e0<ResourceKey>* self, uint32_t count);
+struct ResourceKeyVector_s0103b4e0 : vector_s0103_b3e0<ResourceKey> { void FUN_0103b4e0(uint32_t count); };  // 0x0103b4e0
 // ---- items of slice s0103b3e0 end
 
 // ---- items of slice s0103d380 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1130,8 +1132,74 @@ public:
     void* mCap;                  // +0x08
     void  __thiscall FUN_004548d0(int n) { ((D_004548d0*)this)->FUN_004548d0(n); }   // 0x004548d0 reserve
     void clear() { ((Vec12*)this)->erase((T12*)mBegin, (T12*)mEnd); }                // 0x0050f740
+    int size() const { return (int)((EA::ResourceMan::Key*)mEnd - (EA::ResourceMan::Key*)mBegin); }
     EA::ResourceMan::Key& operator[](int i) { return ((EA::ResourceMan::Key*)mBegin)[i]; }
     void __thiscall FUN_004e3e10(EA::ResourceMan::Key *a, EA::ResourceMan::Key const &b) { ((KeyVector*)this)->DoInsertValue(a, b); } // 0x004e3e10 SPVector<Key>::DoInsertKey
+};
+// The list of rares that belong to one group (SPVector<ResourceKey>, inlined here).
+struct RareKeyVector {
+    typedef EA::ResourceMan::Key Key;
+    Key* mpBegin;                // +0x00
+    Key* mpEnd;                  // +0x04
+    Key* mpCapacity;             // +0x08
+    uint32_t mAllocator[2];      // +0x0c
+    RareKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RareKeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    static Key* CopyElements(Key* first, Key* last, Key* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    // Keys have no destructor: the loop is empty, and the compiler drops it.
+    static void DestroyElements(Key* first, Key* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    __forceinline Key* erase(Key* first, Key* last)
+    {
+        Key* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const Key& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Key(key);
+        else
+            ((KeyVector*)this)->DoInsertValue(mpEnd, key);
+    }
+};
+struct RareGroupEntry {
+    EA::ResourceMan::Key mGroupKey;  // +0x00
+    uint32_t mGroupID;               // +0x0c
+    RareKeyVector mRares;            // +0x10
+};
+struct RareGroupVector {
+    RareGroupEntry* mpBegin;     // +0x00
+    RareGroupEntry* mpEnd;       // +0x04
+    RareGroupEntry* mpCapacity;  // +0x08
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    RareGroupEntry& operator[](uint32_t i) { return mpBegin[i]; }
+    RareGroupEntry& back() { return *(mpEnd - 1); }
+    RareGroupEntry* erase(RareGroupEntry* first, RareGroupEntry* last)
+    {
+        RareGroupEntry* const position = (RareGroupEntry*)CopyKeyVecRange((KeyVecEntry*)last, (KeyVecEntry*)mpEnd, (KeyVecEntry*)first);
+        ((tHost*)this)->FUN_00733030(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) RareGroupEntry();
+        else
+            ((SpVec24*)this)->FUN_01040090(mpEnd, &RareGroupEntry());
+    }
 };
 // The IDs of every property list in one group.
 struct PropertyListIDs {
@@ -1162,7 +1230,7 @@ public:
     SpVec3   mVec34;             // +0x034
     uint8_t  m040[0x70];         // +0x040 -> +0x0b0
     SpVec3   mVecB0;             // +0x0b0
-    SpVec24  mVecBC;             // +0x0bc
+    RareGroupVector mVecBC;      // +0x0bc
     uint8_t  m0c8[0x570];        // +0x0c8 -> +0x638
     void*    m638;               // +0x638
     void*    m63c;               // +0x63c
@@ -2643,16 +2711,43 @@ void eastl_iter_swap(cSpaceInventoryItemPtr& a, cSpaceInventoryItemPtr& b)
     b = temp;
 }
 
+struct IRef_s0103a3c0 { virtual void AddRef(); virtual void Release(); };
+struct IManager_s0103a3c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void GetProperty(uint32_t instance, uint32_t group, void** ppList);
+};
+struct IList_s0103a3c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6();
+    virtual int HasProperty(uint32_t id);
+};
 // @ 0x0103a3c0
 bool SP::IsItemARare(uint32_t* pItemID)
 {
-    cPropertyListPtr pPropList;
-    PropertyManager_s0103_93a0()->GetProperty(*pItemID, 0x34d97fa, (void**)&pPropList);
-    if (!(pPropList.get() != 0 && pPropList->HasProperty(0x34f1a4f)))
-        return false;
-    ResourceKey tradeType = {0, 0, 0};
-    GetPropertyAsKey(pPropList.get(), 0x34f1a4f, &tradeType);
-    return tradeType.instance == 0x7ecbe6f5;
+    void* pList = 0;
+    int pManager = (int)SP::PropertyManager();
+    if (pList != 0) {
+        IRef_s0103a3c0* __restrict pOld = (IRef_s0103a3c0*)pList;
+        pList = 0;
+        _ReadWriteBarrier();
+        pOld->Release();
+    }
+    ((IManager_s0103a3c0*)pManager)->GetProperty(*pItemID, 0x34d97fa, &pList);
+    if (pList != 0) {
+        if ((unsigned char)((IList_s0103a3c0*)pList)->HasProperty(0x34f1a4f) == 0) {
+            if (pList != 0)
+                ((IRef_s0103a3c0*)pList)->Release();
+        } else {
+            ResourceKey tradeType = {0, 0, 0};
+            GetPropertyAsKey((PropertyList*)pList, 0x34f1a4f, &tradeType);
+            bool rare = tradeType.instance == 0x7ecbe6f5;
+            if (pList != 0)
+                ((IRef_s0103a3c0*)pList)->Release();
+            return rare;
+        }
+    }
+    return false;
 }
 
 // @ 0x0103a480
@@ -2837,40 +2932,33 @@ struct Trading34 {
     void addRareCommodity(void* p2);
 };
 
+inline bool ReadFloatProperty(const SP::cPropertyList* list, uint32_t id, float& value);
+
 // @ 0x0103aa00
-void Trading34::addRareCommodity(void* p2)
+void Trading34::addRareCommodity(void* planet)
 {
+    const int count = mKeys.size();
     AutoRefCount<SP::cPropertyList> props;
     ResourceKey_s0103_c3a0 key = {0, 0, 0};
-    int count = mKeys.size();
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode && *(int*)((char*)p2 + 0x28) > 1 &&
-        !((::cNoun_s00b8_d970*)p2)->FUN_00b8d970() && GetPlayerEmpire() != 0 &&
-        ((::cBioElemSort*)(int)((RareNoun*)p2))->SortBanners() != ((Empire*)GetPlayerEmpire())->f_c30c60()) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && (int)((SP::cPlanetRecord*)planet)->type > 1 &&
+        !((::cNoun_s00b8_d970*)planet)->FUN_00b8d970() && SP::GetPlayerEmpire() != 0 &&
+        ((::cBioElemSort*)planet)->SortBanners() != cEmpireFUN_00c30c60((cEmpire*)SP::GetPlayerEmpire())) {
         if (!FUN_0103a930(&mKeys)) return;
         bool found = false;
         do {
-            int idx = 0;
             for (int i = 0; i < count; ++i) {
-                PropertyManager_Get_s0103_c3a0()->GetPropertyList(((ResourceKey_s0103_c3a0*)((char*)mKeys.mpBegin + idx))->instance, 0x34d97fa, props.AsOutParam());
+                PropertyManager_Get_s0103_c3a0()->GetPropertyList(mKeys[i].instance, 0x34d97fa, props.AsOutParam());
                 GetPropertyAsKey_s0103_c3a0(props.get(), 0x34f1a4f, &key);
                 if (key.instance == 0x7ecbe6f5) {
-                    float chance;
-                    void* pr;
-                    if (props.get() && ((VProp24*)props.get())->v24(0x34f1a4e, &pr) &&
-                        *(short*)((char*)pr + 0x12) == 0xd) {
-                        float* f = ((EA::Variant*)pr)->GetFloat();
-                        chance = *f;
-                    }
-                    double roll = ::SP::sMathRandom.RandomDoubleUniform();
-                    if (roll < (double)chance) {
-                        float amt = 0.0f;
-                        SP::GetFloatProperty(props.get(), 0x34f1a49, *(float*)&amt);
-                        int n = (int)amt;
-                        SP::AddArtifact(p2, 4, (ResourceKey_s0103_c3a0*)((char*)mKeys.mpBegin + idx), n, 0, gTradeOrigin, 1);
+                    float chance;  // Retail assumes the list supplies this property.
+                    ReadFloatProperty(props.get(), 0x34f1a4e, chance);
+                    if (SP::sMathRandom.RandomDoubleUniform() < chance) {
+                        float amount = 0.0f;
+                        SP::GetFloatProperty(props.get(), 0x34f1a49, amount);
+                        SP::AddArtifact(planet, 4, &mKeys[i], (uint32_t)amount, 0, gTradeOrigin, 1);
                         found = true;
                     }
                 }
-                idx += 0xc;
             }
         } while (!found);
     }
@@ -3205,50 +3293,78 @@ void WriteSTLSequenceT(IStreamWrite* stream, NPCVector* list)
 }
 
 // @ 0x0103b4e0
-void FUN_0103b4e0(vector_s0103_b3e0<ResourceKey>* self, uint32_t count)
+void ResourceKeyVector_s0103b4e0::FUN_0103b4e0(uint32_t count)
 {
-    if ((uint32_t)self->size() < count) {
-        ResourceKey* newBegin = 0;
-        if (count != 0)
-            newBegin = (ResourceKey*)operator_new(count * 0xc, "Simulator", 0, 0,
+    if (count > (uint32_t)((*(int*)((char*)this + 8) - *(int*)this) / 12)) {
+        int newBegin;
+        if (count != 0) {
+            newBegin = (int)operator_new(count * 12, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
-        CopyPlugInConfigs((const rw::audio::core::PlugInConfig *)self->mpBegin, (const rw::audio::core::PlugInConfig *)self->mpEnd, (rw::audio::core::PlugInConfig *)newBegin);
-        ResourceKey* oldBegin = self->mpBegin;
-        if (oldBegin != 0 && oldBegin != (ResourceKey*)&self->mpAllocator)
-            operator delete[](oldBegin);
-        int keep = (int)(self->mpEnd - oldBegin);
-        self->mpBegin = newBegin;
-        self->mpEnd = newBegin + keep;
-        self->mpCapacity = newBegin + count;
+        } else {
+            newBegin = 0;
+        }
+        CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)mpBegin, (const rw::audio::core::PlugInConfig*)mpEnd, (rw::audio::core::PlugInConfig*)newBegin);
+        int oldBegin = (int)mpBegin;
+        if (oldBegin != 0 && oldBegin != *(int*)((char*)this + 16))
+            operator delete[]((void*)oldBegin);
+        int size = *(int*)((char*)this + 4) - *(int*)this;
+        int keep = size / 12;
+        int twice = keep * 2;
+        int triple = keep + twice;
+        int endBytes = triple * 4;
+        int newEnd = newBegin + endBytes;
+        int twiceCount = count * 2;
+        int tripleCount = count + twiceCount;
+        int capBytes = tripleCount * 4;
+        int newCapacity = newBegin + capBytes;
+        *(int*)this = newBegin;
+        *(int*)((char*)this + 4) = newEnd;
+        *(int*)((char*)this + 8) = newCapacity;
     }
 }
 
 // @ 0x0103b590
-void FUN_0103b590(RBAnchorSet* tree, RBNode** pOut, RBNode* parent, RareMapKey* key, int bUnique)
+RBNode** RBAnchorSet::FUN_0103b590(RBNode** pOut, RBNode* parent, RareMapKey* key, int bUnique)
 {
-    int left = 0;
-    if (bUnique == 0 && parent != &tree->mAnchor) {
-        bool less = key->mKey.instance < parent->mKey.instance;
-        if (key->mKey.instance == parent->mKey.instance) {
-            less = key->mKey.group < parent->mKey.group;
-            if (key->mKey.group == parent->mKey.group)
-                less = key->mKey.type < parent->mKey.type;
+    int self = (int)this;
+    do {
+        if ((unsigned char)bUnique == 0) {
+            if ((int)parent != self + 4) {
+                unsigned char less;
+                int instance = *(int*)key;
+                int parentInstance = *(int*)((char*)parent + 16);
+                if (instance != parentInstance) {
+                    less = (unsigned int)instance < (unsigned int)parentInstance;
+                } else {
+                    int group = *(int*)((char*)key + 8);
+                    int parentGroup = *(int*)((char*)parent + 24);
+                    if (group != parentGroup)
+                        less = (unsigned int)group < (unsigned int)parentGroup;
+                    else
+                        less = (unsigned int)*(int*)((char*)key + 4) < (unsigned int)*(int*)((char*)parent + 20);
+                }
+                bUnique = 1;
+                if (less == 0)
+                    break;
+            }
         }
-        left = 1;
-        if (less)
-            left = 0;
-    }
-    RBNode* node = (RBNode*)operator_new(0x20, "Simulator", 0, 0,
+        bUnique = 0;
+    } while (0);
+    int node = (int)operator_new(32, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
-    if (node != 0) {
-        node->mKey = key->mKey;
-        node->mValue = key->mValue;
+    int* value = (int*)(node + 16);
+    if (value != 0) {
+        value[0] = ((int*)key)[0];
+        value[1] = ((int*)key)[1];
+        value[2] = ((int*)key)[2];
+        value[3] = ((int*)key)[3];
     }
-    RBTreeInsert(node, parent, &tree->mAnchor, left);
-    ++tree->mnSize;
-    *pOut = node;
+    RBTreeInsert((RBNode*)node, parent, (RBNode*)(self + 4), bUnique);
+    *(int*)(self + 20) += 1;
+    *pOut = (RBNode*)node;
+    return pOut;
 }
 
 // @ 0x0103b640
@@ -3324,34 +3440,110 @@ SP::cSPSpaceTrading_s0103_b3e0::cSPSpaceTrading_s0103_b3e0()
     int t1010 = t1002;
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_01499b1c[];
+extern "C" unsigned char g_01499b2c[];
+extern "C" unsigned char g_01499b30[];
+struct C_005c7f10_s0103b7c0 { void FUN_005c7f10(); };
+struct C_00733030_s0103b7c0 { void FUN_00733030(unsigned int, unsigned int); };
+struct C_00b5b9a0_s0103b7c0 { void FUN_00b5b9a0(); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_0103b7c0 {
+    __forceinline int f_s0103b7c0() {
+        int t1015;
+        int t1016;
+        int t1023;
+        t1015 = (int)(*(int*)((char*)this + 4));
+        t1016 = (int)(*(int*)((char*)this));
+        ((C_00733030_s0103b7c0*)((int)this))->FUN_00733030((unsigned int)(t1016), (unsigned int)(t1015));
+        t1023 = (int)(*(int*)((char*)((int)this)));
+        return t1023;
+    }
+};
+struct il2c_m2_0103b7c0 {
+    __forceinline void f_s0103b7c0() {
+        int t1027;
+        t1027 = (int)(*(int*)((char*)this + 12));
+        ((WorldMapStorage*)((int)this))->DoNukeSubtree((eastl::rbtree_node_base*)(unsigned int)(t1027));
+    }
+};
+struct il2c_m3_0103b7c0 {
+    __forceinline void f_s0103b7c0() {
+        int t1003;
+        t1003 = (int)(*(int*)((char*)this));
+        if (t1003 != (int)0) {
+            if ((int)*(int*)((char*)(t1003) - 4) != (int)0) {
+                operator delete[]((void *)t1003);
+            }
+        }
+    }
+};
+struct il2c_m4_0103b7c0 {
+    __forceinline void f_s0103b7c0() {
+        int t1007;
+        int t1008;
+        int t1009;
+        int t1010;
+        int t1011;
+        t1007 = (int)(*(int*)((char*)this));
+        if (t1007 != (int)0) {
+            t1008 = (int)(*(int*)((char*)this + 16));
+            t1009 = (int)(*(int*)((char*)this + 12));
+            t1010 = (int)(*(int*)((char*)this + 8));
+            t1011 = (int)(*(int*)((char*)this + 4));
+            *(int*)((char*)this) = (int)((int)0);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1007, (EA::Messaging::IHandler *)t1011, (unsigned int const *)t1010, (unsigned int)t1009, (int)t1008);
+        }
+    }
+};
+struct il2c_m5_0103b7c0 {
+    __forceinline void f_s0103b7c0() {
+        int t1044;
+        t1044 = (int)(*(int*)((char*)this));
+        if (t1044 != (int)0) {
+            if ((int)*(int*)((char*)(t1044) - 4) != (int)0) {
+                operator delete[]((void *)t1044);
+            }
+        }
+    }
+};
+struct il2c_m6_0103b7c0 {
+    __forceinline void f_s0103b7c0() {
+        int t1049;
+        t1049 = (int)(*(int*)((char*)this));
+        if (t1049 != (int)0) {
+            if ((int)*(int*)((char*)(t1049) - 4) != (int)0) {
+                operator delete[]((void *)t1049);
+            }
+        }
+    }
+};
 // @ 0x0103b7c0
 SP::cSPSpaceTrading_s0103_b3e0::~cSPSpaceTrading_s0103_b3e0()
 {
-    mpVtbl00 = (void*)0x1499b30;
-    mpVtbl04 = (void*)0x1499b2c;
-    mpVtblIHandler = (void*)0x1499b1c;
-    if (mpStoreArray != 0 && ArrayCapacity(mpStoreArray) != 0)
-        operator delete[](mpStoreArray);
-    if (mpAutoServer != 0) {
-        void* d = mpAutoIDs;
-        uint32_t e = mAutoCount;
-        uint32_t f = mAutoIndex;
-        mpAutoServer = 0;
-        EA::Messaging::RemoveHandler(0, (EA::Messaging::IHandler *)mpAutoHandler, (const unsigned int *)d, e, f);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01499b30;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_01499b2c;
+    int* vp2 = (int*)((char*)t1002 + 28);
+    *vp2 = (int)g_01499b1c;
+    ((il2c_m3_0103b7c0*)((int)(t1002 + 228)))->f_s0103b7c0();
+    ((il2c_m4_0103b7c0*)((int)(t1002 + 208)))->f_s0103b7c0();
+    int t1023 = ((il2c_m1_0103b7c0*)((int)(t1002 + 188)))->f_s0103b7c0();
+    if (t1023 != 0) {
+        if (*(int*)((char*)t1023 - 4) != 0) {
+            operator delete[]((void *)t1023);
+        }
     }
-    mRareGroups.Destroy(mRareGroups.mpBegin, mRareGroups.mpEnd);
-    if (mRareGroups.mpBegin != 0 && ArrayCapacity(mRareGroups.mpBegin) != 0)
-        operator delete[](mRareGroups.mpBegin);
-    mRareMap.DoNukeSubtree((void*)mRareMap.mpParent);
-    mNPCItems.DestroyAll();
-    mUserItems.DestroyAll();
-    mNPCStore.DestroyStore();
-    if (mpCommodityB != 0 && ArrayCapacity(mpCommodityB) != 0)
-        operator delete[](mpCommodityB);
-    if (mpCommodityA != 0 && ArrayCapacity(mpCommodityA) != 0)
-        operator delete[](mpCommodityA);
-    mpVtblIHandler = (void*)0x13eb394;
-    cGonzagoSubsystem_dtor(this);
+    ((il2c_m2_0103b7c0*)((int)(t1002 + 160)))->f_s0103b7c0();
+    ((C_005c7f10_s0103b7c0*)(t1002 + 136))->FUN_005c7f10();
+    ((C_005c7f10_s0103b7c0*)(t1002 + 116))->FUN_005c7f10();
+    ((VecDtor*)(t1002 + 72))->dtor();
+    ((il2c_m5_0103b7c0*)((int)(t1002 + 52)))->f_s0103b7c0();
+    ((il2c_m6_0103b7c0*)((int)(t1002 + 32)))->f_s0103b7c0();
+    int* vp3 = (int*)((char*)t1002 + 28);
+    *vp3 = (int)g_013eb394;
+    ((C_00b5b9a0_s0103b7c0*)t1002)->FUN_00b5b9a0();
 }
 
 // @ 0x0103b8d0
@@ -3467,7 +3659,7 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
     if (less) {
         if (parent == tree->mAnchor.mpNodeLeft) {
             RBNode* inserted = 0;
-            FUN_0103b590(tree, &inserted, parent, key, 0);
+            tree->FUN_0103b590(&inserted, parent, key, 0);
             pOut->mpNode = inserted;
             pOut->mbInserted = 1;
             return (void**)pOut;
@@ -3477,7 +3669,7 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
     bool before = (*(ResourceKey_s0103_c3a0*)&found->mKey) < (*(ResourceKey_s0103_c3a0*)&key->mKey);
     if (before) {
         RBNode* inserted = 0;
-        FUN_0103b590(tree, &inserted, parent, key, 0);
+        tree->FUN_0103b590(&inserted, parent, key, 0);
         pOut->mpNode = inserted;
         pOut->mbInserted = 1;
         return (void**)pOut;
@@ -3487,23 +3679,7 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
     return (void**)pOut;
 }
 
-// @ 0x0103bd10
-int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
-{
-    for (;;) {
-        while (fn(*first, (int)pred) != 0)
-            ++first;
-        while (fn((int)pred, *(last - 1)) != 0)
-            --last;
-        if (first >= last)
-            break;
-        eastl_iter_swap(*(cSpaceInventoryItemPtr*)first, *(cSpaceInventoryItemPtr*)last);
-        ++first;
-    }
-    if (pred != 0)
-        ((ObjV08*)pred)->v2();
-    return first;
-}
+// 0x0103bd10 is in _at_0103bd10.cpp.
 
 // @ 0x0103bd90
 void FUN_0103bd90(int* first, int* mid, int* last, int (*cmp)(int, int))
@@ -3551,12 +3727,11 @@ Entry24* FUN_0103be80(Entry24* first, Entry24* last, Entry24* out)
 // @ 0x0103bef0
 bool SP::cSPSpaceTrading_s0103_b3e0::FUN_0103bef0(ResourceKey_s0103_b3e0 key)
 {
-    PropertyList* volatile prop = 0;
-    if (IsToolAvailableForTrading(key.mInstance, key.mType, key.mGroup, (PropertyList**)&prop)) {
+    PropertyList* prop = 0;
+    if ((((SP::cSPSpaceTrading*)this)->*reinterpret_cast<bool (SP::cSPSpaceTrading::*)(ResourceKey_s0103_b3e0, PropertyList**)>(&SP::cSPSpaceTrading::IsToolAvailableForTrading))(key, &prop)) {
         const bool r = AreBasicToolConditionsMet(prop, 0);
-        PropertyList* p = prop;
-        if (p != 0)
-            p->Release();
+        if (prop != 0)
+            prop->Release();
         return r;
     }
     if (prop != 0)
@@ -3603,27 +3778,56 @@ int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b)
     return ka < kb;
 }
 
+struct il2c_vc0_s0103c1f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s0103c1f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s0103c1f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct C_00eeee80_s0103c1f0 { void FUN_00eeee80(unsigned int, unsigned int); };
+struct GaitFoot;
+template <class T> struct GaitVec { T* erase(T* first, T* last); };
 // @ 0x0103c1f0
 void FUN_0103c1f0(int* self, vector_s0103_b3e0<ResourceKey>* list)
 {
-    list->mpBegin = list->mpEnd;      // erase(begin(), end())
-    int count = 0;
-    ObjV20* writer = (ObjV20*)(*(ObjV20**)self)->v8();
-    void* base = writer->v6();
-    EA::IO::ReadInt32((EA::IO::IStream *)base, &count, 1, 0);
-    FUN_0103b4e0(list, (uint32_t)count);
-    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-        ResourceKey key = {0, 0, 0};
-        FUN_00ae2ed0(self, &key);
-        if (list->mpEnd < list->mpCapacity) {
-            ResourceKey* slot = list->mpEnd;
-            list->mpEnd = slot + 1;
-            *slot = key;
-        } else {
-            FUN_00eeee80(list->mpEnd, &key);
-        }
+    int x8;
+    ((GaitVec<GaitFoot>*)list)->erase((GaitFoot*)(unsigned int)(((int)(*(int*)list))), (GaitFoot*)(unsigned int)(((int)(*(int*)((char*)list + 4)))));
+    il2c_vc0_s0103c1f0* __restrict rq1 = (il2c_vc0_s0103c1f0*)self;
+    *(int*)&(x8) = 0;
+    int t1022 = (int)((il2c_vc1_s0103c1f0*)((int)rq1->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1022, (int *)(((int)((int)&x8))), 1, 0);
+    ((ResourceKeyVector_s0103b4e0*)list)->FUN_0103b4e0(x8);
+    int t1034 = 0;
+    if ((unsigned int)x8 > 0) {
+        do {
+            int v_l12[3];
+            (v_l12[0]) = 0;
+            (v_l12[1]) = 0;
+            (v_l12[2]) = 0;
+            ((void(__cdecl*)(...))&FUN_00ae2ed0)(self, (unsigned int)(((int)((int)&v_l12))));
+            int t1039 = *(int*)((char*)list + 4);
+            if ((unsigned int)t1039 < (unsigned int)*(int*)((char*)list + 8)) {
+                *(int*)((char*)list + 4) = (int)(((int)(t1039 + 12)));
+                if (t1039 != 0) {
+                    *(int*)t1039 = (int)(((int)((v_l12[0]))));
+                    *(int*)((char*)t1039 + 4) = (int)(((int)((v_l12[1]))));
+                    *(int*)((char*)t1039 + 8) = (int)(((int)((v_l12[2]))));
+                }
+            } else {
+                ((C_00eeee80_s0103c1f0*)list)->FUN_00eeee80(t1039, (unsigned int)(((int)((int)&v_l12))));
+            }
+            t1034 = t1034 + 1;
+        } while ((unsigned int)t1034 < x8);
     }
-    (*(ObjV20**)self)->v7();
+    ((il2c_vc2_s0103c1f0*)self)->s7();
 }
 
 // @ 0x0103c2c0
@@ -3982,31 +4186,78 @@ void SP::cSPSpaceTrading_s0103_c3a0::RefreshNPCSpiceCosts(cPlanetRef_s00b8_dae0*
     }
 }
 
+extern "C" unsigned char g_01444434[];
+extern "C" unsigned char g_01499ba0[];
+extern "C" unsigned char g_01499bc4[];
+extern "C" unsigned char g_016df56c[];
+extern "C" unsigned char g_016df570[];
+extern "C" unsigned char g_016df574[];
+struct C_00eeee80_s0103cf20 { void FUN_00eeee80(unsigned int, unsigned int); };
 // @ 0x0103cf20
-cNPCStore_s0103_c3a0::cNPCStore_s0103_c3a0()
+// cNPCStore's constructor, written as a function: the vtables are stored by hand.
+void* __fastcall ConstructNPCStore_s0103_cf20(char* self)
 {
-    mnRefCount = 0;
-    mNPCInventory.mpBegin = 0;
-    mNPCInventory.mpEnd = 0;
-    mNPCInventory.mpCapacity = 0;
-    mInventoryAges.mpBegin = 0;
-    mInventoryAges.mpEnd = 0;
-    mInventoryAges.mpCapacity = 0;
-
-    mSpiceID.Init();
-    mSpiceCost.Init();
-    mPlanetKey = 0xffffffff;
-
-    // The two inline vectors start out empty.
-    mSpiceCost.Clear();
-    mSpiceID.Clear();
-
-    mbNeedsReset = 0;
-    for (int i = 0; i < 3; ++i) {
-        mSpiceCost.push_back(0.0f);
-        ResourceKey_s0103_c3a0 noKey = {0, 0, 0};
-        mSpiceID.push_back(noKey);
-    }
+    *(int*)(self + 4) = 0;
+    *(volatile int*)(self + 8) = (int)g_01444434;
+    *(int*)self = (int)g_01499bc4;
+    *(int*)(self + 8) = (int)g_01499ba0;
+    ((SP::cGonzagoTimer*)(self + 16))->SP::cGonzagoTimer::cGonzagoTimer();
+    *(int*)(self + 52) = 0;
+    *(int*)(self + 56) = 0;
+    *(int*)(self + 60) = 0;
+    *(int*)(self + 72) = 0;
+    *(int*)(self + 76) = 0;
+    *(int*)(self + 80) = 0;
+    int ids = (int)self + 96;
+    int idStorage = ids + 24;
+    *(int*)(ids + 16) = idStorage;
+    *(int*)(ids + 4) = idStorage;
+    *(int*)ids = idStorage;
+    int costs = (int)self + 156;
+    *(int*)(ids + 8) = idStorage + 36;
+    int costStorage = costs + 24;
+    *(int*)(costs + 16) = costStorage;
+    *(int*)(costs + 4) = costStorage;
+    *(int*)costs = costStorage;
+    *(int*)(costs + 8) = costStorage + 12;
+    *(int*)(self + 12) = -1;
+    _ReadWriteBarrier();
+    int oldEnd = *(int*)(costs + 4);
+    int begin = *(int*)costs;
+    int bytes = *(int*)(costs + 4) - oldEnd;
+    int slot = begin;
+    memcpy((void*)begin, (const void*)oldEnd, bytes);
+    *(int*)(costs + 4) += ((-((oldEnd - slot) >> 2)) * 2) * 2;
+    ((GaitVec<GaitFoot>*)ids)->erase((GaitFoot*)*(int*)ids, (GaitFoot*)*(int*)(ids + 4));
+    *(unsigned char*)(self + 92) = 0;
+    int count = 3;
+    do {
+        float* pos = *(float**)(costs + 4);
+        float zero = 0;
+        *(float*)&slot = zero;
+        if ((unsigned int)pos < (unsigned int)*(int*)(costs + 8)) {
+            *(float**)(costs + 4) = pos + 1;
+            if (pos != 0)
+                *pos = zero;
+        } else {
+            ((vector_s0103_b3e0<float>*)costs)->DoInsertValue(pos, (float*)&slot);
+        }
+        int idEnd = *(int*)(ids + 4);
+        if ((unsigned int)idEnd < (unsigned int)*(int*)(ids + 8)) {
+            *(int*)(ids + 4) = idEnd + 12;
+            if (idEnd != 0) {
+                *(int*)idEnd = *(int*)g_016df56c;
+                _ReadWriteBarrier();
+                *(int*)(idEnd + 4) = *(int*)g_016df570;
+                _ReadWriteBarrier();
+                *(int*)(idEnd + 8) = *(int*)g_016df574;
+            }
+        } else {
+            ((C_00eeee80_s0103cf20*)ids)->FUN_00eeee80(idEnd, (unsigned int)g_016df56c);
+        }
+        --count;
+    } while (count != 0);
+    return self;
 }
 
 // 0x0103d090: not byte-exact; the byte-exact version is the lifted one in match/slices/s0103d090/s0103d090.cpp
@@ -5060,101 +5311,55 @@ void __thiscall SpVec24::FUN_01040090(void* dst, void* src)
 // @ 0x01040220
 void __thiscall CToolManager::FUN_01040220()
 {
-    int n = (int)((char*)mVec34.mEnd - (char*)mVec34.mBegin) / 0xc;
-    void* local_4c = 0;
-    int local_30[3];
-    local_30[0] = 0; local_30[1] = 0; local_30[2] = 0;
+    const int count = mVec34.size();
+    EA::AutoRefCount<SP::cPropertyList> list;
+    EA::ResourceMan::Key type;
+    mVecBC.clear();
 
-    void* oldEnd = mVecBC.mEnd;
-    void* r = CopyKeyVecRange((KeyVecEntry *)oldEnd, (KeyVecEntry *)oldEnd, (KeyVecEntry *)mVecBC.mBegin);
-    ((tHost*)&mVecBC)->FUN_00733030(r, mVecBC.mEnd);
-    mVecBC.mEnd = (char*)mVecBC.mEnd - ((int)((char*)oldEnd - (char*)mVecBC.mBegin) / 0x24) * 0x24;
-
-    if (n > 0) {
-        for (int pass = 0; pass < 2; pass++) {
-            int key = (pass == 0) ? (int)0x7ecbe6f5 : (int)0xeb1a8062;
-            for (int i = 0; i < n; i++) {
-                uint8_t* elem = (uint8_t*)mVec34.mBegin + i * 0xc;
-                uint32_t elemId = *(uint32_t*)elem;
-                void* pm = SP::PropertyManager();
-                if (local_4c != 0) {
-                    void* old = local_4c;
-                    local_4c = 0;
-                    ((void(__thiscall*)(void*))VFN(old, 4))(old);
+    // The rares, by group.
+    for (int i = 0; i < count; ++i) {
+        SP::PropertyManager()->GetPropertyList(mVec34[i].mInstance, 0x34d97fa, list.AsPPTypeParam());
+        SP::GetPropertyAsKey_006a1250(list, 0x34f1a4f, &type);
+        if (type.mInstance == 0x7ecbe6f5) {
+            uint32_t groupID;   // as in the original, not set when the item has no group
+            if (PropertyList_s0103_eff0* properties = (PropertyList_s0103_eff0*)list.get()) {
+                Property_s0103_eff0* property;
+                if (properties->GetProperty(0x3c72dc6, property) && property->mnType == 9)
+                    groupID = *property->GetValueUInt32();
+            }
+            bool found = false;
+            for (uint32_t k = 0; k < mVecBC.size(); ++k) {
+                if (mVecBC[k].mGroupID == groupID) {
+                    mVecBC[k].mRares.push_back(mVec34[i]);
+                    found = true;
+                    break;
                 }
-                ((void(__thiscall*)(void*, uint32_t, int, void**))VFN(pm, 0x2c))(pm, elemId, 0x34d97fa, &local_4c);
-                SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)local_4c, 0x34f1a4f, (EA::ResourceMan::Key*)local_30);
-                if (local_30[0] != key) continue;
-
-                int val = 0;
-                if (local_4c != 0) {
-                    void* tmp = 0;
-                    char c = ((char(__thiscall*)(void*, int, void**))VFN(local_4c, 0x24))(local_4c, 0x3c72dc6, &tmp);
-                    if (c != 0 && *(uint16_t*)((char*)tmp + 0x12) == 9) {
-                        void* t = tmp;
-                        if ((*(uint8_t*)((char*)tmp + 0x10) & 0x30) != 0) {
-                            t = *(void**)tmp;
-                        }
-                        val = *(int*)t;
-                    }
-                }
-
-                int cnt = (int)((char*)mVecBC.mEnd - (char*)mVecBC.mBegin) / 0x24;
-                if (pass == 0) {
-                    int idx;
-                    for (idx = 0; idx < cnt; idx++) {
-                        if (*(int*)((char*)mVecBC.mBegin + idx * 0x24 + 0xc) == val) break;
-                    }
-                    if (idx >= cnt) {
-                        uint8_t* base = (uint8_t*)mVecBC.mEnd;
-                        if (mVecBC.mEnd < mVecBC.mCap) {
-                            mVecBC.mEnd = base + 0x24;
-                        } else {
-                            uint8_t tmpItem[0x24];
-                            *(uint32_t*)(tmpItem + 0x00) = 0;
-                            *(uint32_t*)(tmpItem + 0x04) = 0;
-                            *(uint32_t*)(tmpItem + 0x08) = 0;
-                            *(uint32_t*)(tmpItem + 0x10) = 0;
-                            *(uint32_t*)(tmpItem + 0x14) = 0;
-                            *(uint32_t*)(tmpItem + 0x18) = 0;
-                            mVecBC.FUN_01040090(mVecBC.mEnd, tmpItem);
-                            base = (uint8_t*)mVecBC.mEnd - 0x24;
-                        }
-                        *(uint32_t*)(base + 0x00) = 0;
-                        *(uint32_t*)(base + 0x04) = 0;
-                        *(uint32_t*)(base + 0x08) = 0;
-                        *(uint32_t*)(base + 0x10) = 0;
-                        *(uint32_t*)(base + 0x14) = 0;
-                        *(uint32_t*)(base + 0x18) = 0;
-                        *(int*)(base + 0x0c) = val;
-                    }
-                    uint8_t* item = (uint8_t*)mVecBC.mBegin + idx * 0x24;
-                    SpVec3* sub = (SpVec3*)(item + 0x10);
-                    if (sub->mEnd < sub->mCap) {
-                        uint8_t* e = (uint8_t*)sub->mEnd;
-                        sub->mEnd = e + 0xc;
-                        *(uint32_t*)(e + 0) = *(uint32_t*)elem;
-                        *(uint32_t*)(e + 4) = *(uint32_t*)(elem + 4);
-                        *(uint32_t*)(e + 8) = *(uint32_t*)(elem + 8);
-                    } else {
-                        sub->FUN_004e3e10((EA::ResourceMan::Key *)sub->mEnd, *(const EA::ResourceMan::Key*)elem);
-                    }
-                } else {
-                    for (int j = 0; j < cnt; j++) {
-                        uint8_t* item = (uint8_t*)mVecBC.mBegin + j * 0x24;
-                        if (*(int*)(item + 0xc) == val) {
-                            *(uint32_t*)(item + 0x00) = *(uint32_t*)elem;
-                            *(uint32_t*)(item + 0x04) = *(uint32_t*)(elem + 4);
-                            *(uint32_t*)(item + 0x08) = *(uint32_t*)(elem + 8);
-                        }
-                    }
-                }
+            }
+            if (!found) {
+                mVecBC.push_back();
+                mVecBC.back().mGroupID = groupID;
+                mVecBC.back().mRares.clear();
+                mVecBC.back().mRares.push_back(mVec34[i]);
             }
         }
     }
-    if (local_4c != 0) {
-        void* o = local_4c;
-        ((void(__thiscall*)(void*))VFN(o, 4))(o);
+
+    // The item each group stands for.
+    for (int i = 0; i < count; ++i) {
+        SP::PropertyManager()->GetPropertyList(mVec34[i].mInstance, 0x34d97fa, list.AsPPTypeParam());
+        SP::GetPropertyAsKey_006a1250(list, 0x34f1a4f, &type);
+        if (type.mInstance == 0xeb1a8062) {
+            uint32_t groupID;   // as in the original, not set when the item has no group
+            if (PropertyList_s0103_eff0* properties = (PropertyList_s0103_eff0*)list.get()) {
+                Property_s0103_eff0* property;
+                if (properties->GetProperty(0x3c72dc6, property) && property->mnType == 9)
+                    groupID = *property->GetValueUInt32();
+            }
+            for (uint32_t k = 0; k < mVecBC.size(); ++k) {
+                if (mVecBC[k].mGroupID == groupID)
+                    mVecBC[k].mGroupKey = mVec34[i];
+            }
+        }
     }
 }
 

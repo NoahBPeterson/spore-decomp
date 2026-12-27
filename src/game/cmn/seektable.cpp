@@ -15,74 +15,12 @@ namespace audio
 namespace core
 {
 
-// ---------------------------------------------------------------------------
-// 0x0114c2e0 -- format-0 variable-length integer decoder.  The prefix nibble of
-// the first byte selects the byte count (1..5); the payload carries the value
-// and, in the signed form, the sign in its low bit (value = -1 - magnitude).
-// ---------------------------------------------------------------------------
+// 0x0114c2e0 is in _at_0114c2e0.cpp: retail compiled the reader below without seeing its body.
 class Unpack0
 {
 public:
     static int UnpackInt32(const unsigned char* pSrc, unsigned int* pDst);
 };
-
-// @ 0x0114c2e0
-int Unpack0::UnpackInt32(const unsigned char* pSrc, unsigned int* pDst)
-{
-    int v0 = pSrc[0];
-    int magnitude;
-    int sign;
-    int count;
-
-    if (v0 < 0xc0)
-    {
-        magnitude = pSrc[0] >> 1;
-        sign = v0 & 1;
-        count = 1;
-    }
-    else if (v0 < 0xf0)
-    {
-        int v1 = pSrc[1];
-        magnitude = ((((v0 << 8) | v1) >> 1) & 0xffff9fff) + 0x60;
-        sign = v1 & 1;
-        count = 2;
-    }
-    else if (v0 < 0xfc)
-    {
-        int v1 = pSrc[1];
-        int v2 = pSrc[2];
-        magnitude = ((((v0 << 8) | v1) << 8) | v2) & 0xff0fffff;
-        magnitude >>= 1;
-        magnitude += 0x1860;
-        sign = v2 & 1;
-        count = 3;
-    }
-    else if (v0 < 0xff)
-    {
-        int v1 = pSrc[1];
-        int v2 = pSrc[2];
-        int v3 = pSrc[3];
-        magnitude = ((((((v0 << 8) | v1) << 8) | v2) << 8) | v3) & 0x3ffffff;
-        magnitude >>= 1;
-        magnitude += 0x61860;
-        sign = v3 & 1;
-        count = 4;
-    }
-    else
-    {
-        magnitude = (((((pSrc[1] << 8) | pSrc[2]) << 8) | pSrc[3]) << 8) | pSrc[4];
-        sign = 0;
-        count = 5;
-    }
-
-    if (sign != 0)
-    {
-        *pDst = -1 - magnitude;
-        return count;
-    }
-    *pDst = magnitude;
-    return count;
-}
 
 // ---------------------------------------------------------------------------
 // 0x0114c3e0 -- run-length reader over the packed table: a count (signed, so a
@@ -106,41 +44,37 @@ struct BitStreamReader
 // @ 0x0114c3e0
 int BitStreamReader::Next()
 {
-    int value;
-    if (mRemaining <= 0)
-    {
-        {
-            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-            _ReadWriteBarrier();
-            *mppData += used;
+    int v_l4;
+    int t1002 = (int)this;
+    int il2c_f1 = 0;
+    do {
+        if ((int)mRemaining <= 0) {
+            int t1006 = (int)((int (__cdecl*)(...))&Unpack0::UnpackInt32)((unsigned int)(*(int*)(char*)mppData), (unsigned int)(int)&v_l4);
+            *(int*)(char*)mppData += t1006;
+            mRemaining = (int)(((int)(v_l4 + 1)));
+            mbValid = 1;
+            if (v_l4 < 0) {
+                mbValid = 0;
+                mRemaining = (int)(((int)((1) - v_l4)));
+            }
+            if (mbValid == 0) {
+                break;
+            }
+            int t1017 = (int)((int (__cdecl*)(...))&Unpack0::UnpackInt32)((unsigned int)(*(int*)(char*)mppData), (unsigned int)(int)&v_l4);
+            *(int*)(char*)mppData += t1017;
+            mValue += (int)v_l4;
         }
-        mRemaining = value + 1;
-        mbValid = 1;
-        if (value < 0)
-        {
-            mbValid = 0;
-            mRemaining = 1 - value;
+        if (mbValid != 0) {
+            il2c_f1 = 1;
+            break;
         }
-        if (mbValid != 0)
-        {
-            {
-            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-            _ReadWriteBarrier();
-            *mppData += used;
-        }
-            mValue += value;
-        }
+    } while (0);
+    if (il2c_f1 == 0) {
+        int t1025 = (int)((int (__cdecl*)(...))&Unpack0::UnpackInt32)((unsigned int)(*(int*)(char*)mppData), (unsigned int)(int)&v_l4);
+        *(int*)(char*)mppData += t1025;
+        mValue += (int)v_l4;
     }
-    if (mbValid == 0)
-    {
-        {
-            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-            _ReadWriteBarrier();
-            *mppData += used;
-        }
-        mValue += value;
-    }
-    --mRemaining;
+    mRemaining -= 1;
     return mValue;
 }
 

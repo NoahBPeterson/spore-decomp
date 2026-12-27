@@ -676,8 +676,7 @@ public:
     eastl::DequePtrBase mUndoList;                                                                             // +0x31c (Win + 0x528)
     eastl::DequePtrBase mRedoList;                                                                             // +0x348 (Win + 0x554)
     ScrollbarSlot mScrollbars[2];                                                                              // +0x374 (Win + 0x580)
-    float mScrollX;                                                                                            // +0x39c (Win + 0x5a8)
-    float mScrollY;                                                                                            // +0x3a0 (Win + 0x5ac)
+    Point2 mScrollPosition;                                                                                    // +0x39c (Win + 0x5a8)
     float mTextExtentX;                                                                                        // +0x3a4 (Win + 0x5b0)
     float mTextExtentY;                                                                                        // +0x3a8 (Win + 0x5b4)
     EA::Stopwatch mAutoScrollTimer;                                                                            // +0x3ac (Win + 0x5b8)
@@ -754,7 +753,6 @@ public:
 };
 #pragma pack(pop)
 
-// Preserved solely for 00989bb0.c2force symbol binding (?F989BB0@IWinTextEdit_s0098_9870@UTFWinControls@EA@@QAEXID@Z).
 class IWinTextEdit_s0098_9870 {
 public:
     void* mpVtbl;
@@ -762,7 +760,7 @@ public:
     uint32_t mFlags;                                                                                           // +0x008
     uint32_t mEditData[(0x2e8 - 0x00c) / 4];
     uint32_t mPasswordMode;                                                                                    // +0x2e8
-    void F989BB0(uint32_t flag, char on);                                                                      // 0x00989bb0
+    int F989BB0(uint32_t flag, char on);                                                                       // 0x00989bb0
 };
 
 struct TextEditRect : public EA::RectT<float> {
@@ -772,6 +770,7 @@ struct TextEditRect : public EA::RectT<float> {
         mRight = r;
         mBottom = b;
     }
+    float Width() const { return mRight - mLeft; }
     float Height() const { return mBottom - mTop; }
 };
 
@@ -827,7 +826,7 @@ public:
 
     void SendErrorMessage(uint32_t errorCode);                                                                 // 0x00989240
     bool OnMouseUp(int, int, int, int);                                                                        // 0x009894c0
-    uint32_t OnPreKeyDown(uint32_t context, uint32_t key);                                                     // 0x00989500
+    bool OnPreKeyDown(uint32_t context, uint32_t key, uint32_t modifiers);                                    // 0x00989500
     void ShowCaret(bool show);                                                                                 // 0x00989660
     void CalculateVisibleArea();                                                                               // 0x00989870
     void NotifyTextChanged();                                                                                  // 0x009899b0
@@ -1014,26 +1013,277 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseUp(int, int, int, int)
 }
 
 // @ 0x00989500
-uint32_t EA::UTFWinControls::WinTextEdit::OnPreKeyDown(uint32_t, uint32_t key)
+struct il2c_vc0_s00989500 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual int s10();
+};
+bool EA::UTFWinControls::WinTextEdit::OnPreKeyDown(uint32_t, uint32_t key, uint32_t)
 {
-    WindowIface* win = AsWindowIface();
-    uint32_t r = win->GetFlags() >> 4;
-    if (r & 1)
-        return r & 0xffffff00;
-    switch (key) {
-    case 8: case 0xd: case 0x1b: case 0x20: case 0x21: case 0x22: case 0x23:
-    case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x2e:
-    case 0x6a: case 0x6b: case 0x6d: case 0x6e: case 0x6f:
-    case 0xba: case 0xbb: case 0xbc: case 0xbd: case 0xbe: case 0xbf: case 0xc0:
-    case 0xdb: case 0xdc: case 0xde:
-        return 1;
-    case 0x2d:
-        return (mTextEditFlags >> 2) & 1;
-    default:
-        if ((key < 0x41 || key > 0x5a) && key - 0x30 > 9)
-            return r & 0xffffff00;
-        return 1;
+    int t1002;
+    int t1006;
+    int t1009;
+    unsigned char t2;
+    int t1010;
+    unsigned char t1011;
+    unsigned char t1012;
+    unsigned char t1013;
+    int t1015;
+    bool t1016;
+    bool t1018;
+    t1002 = (int)((int)this);
+    t1006 = (int)((il2c_vc0_s00989500*)((t1002 + (int)(4))))->s10();
+    t1009 = (int)((unsigned int)(t1006) >> (int)4);
+    t2 = (unsigned char)((unsigned char)(t1009) & (unsigned char)1);
+    if (t2 == (unsigned char)0) {
+        t1010 = (int)((int)key);
+        t1009 = (int)(t1010 + (int)(-8));
+        switch ((unsigned int)(t1009)) {
+          case 37:
+            t1011 = (unsigned char)(*(unsigned char*)((char*)(t1002) + 532));
+            t1012 = (unsigned char)(t1011 >> (int)2);
+            t1013 = (unsigned char)(t1012 & (unsigned char)1);
+            return (bool)(t1013);
+          case 1:
+          case 2:
+          case 3:
+          case 4:
+          case 6:
+          case 7:
+          case 8:
+          case 9:
+          case 10:
+          case 11:
+          case 12:
+          case 13:
+          case 14:
+          case 15:
+          case 16:
+          case 17:
+          case 18:
+          case 20:
+          case 21:
+          case 22:
+          case 23:
+          case 33:
+          case 34:
+          case 35:
+          case 36:
+          case 39:
+          case 40:
+          case 41:
+          case 42:
+          case 43:
+          case 44:
+          case 45:
+          case 46:
+          case 47:
+          case 48:
+          case 49:
+          case 50:
+          case 51:
+          case 52:
+          case 53:
+          case 54:
+          case 55:
+          case 56:
+          case 57:
+          case 58:
+          case 59:
+          case 60:
+          case 61:
+          case 62:
+          case 63:
+          case 64:
+          case 65:
+          case 66:
+          case 67:
+          case 68:
+          case 69:
+          case 70:
+          case 71:
+          case 72:
+          case 73:
+          case 74:
+          case 75:
+          case 76:
+          case 77:
+          case 78:
+          case 79:
+          case 80:
+          case 81:
+          case 82:
+          case 83:
+          case 84:
+          case 85:
+          case 86:
+          case 87:
+          case 88:
+          case 89:
+          case 90:
+          case 91:
+          case 92:
+          case 93:
+          case 94:
+          case 95:
+          case 96:
+          case 97:
+          case 100:
+          case 104:
+          case 105:
+          case 106:
+          case 107:
+          case 108:
+          case 109:
+          case 110:
+          case 111:
+          case 112:
+          case 113:
+          case 114:
+          case 115:
+          case 116:
+          case 117:
+          case 118:
+          case 119:
+          case 120:
+          case 121:
+          case 122:
+          case 123:
+          case 124:
+          case 125:
+          case 126:
+          case 127:
+          case 128:
+          case 129:
+          case 130:
+          case 131:
+          case 132:
+          case 133:
+          case 134:
+          case 135:
+          case 136:
+          case 137:
+          case 138:
+          case 139:
+          case 140:
+          case 141:
+          case 142:
+          case 143:
+          case 144:
+          case 145:
+          case 146:
+          case 147:
+          case 148:
+          case 149:
+          case 150:
+          case 151:
+          case 152:
+          case 153:
+          case 154:
+          case 155:
+          case 156:
+          case 157:
+          case 158:
+          case 159:
+          case 160:
+          case 161:
+          case 162:
+          case 163:
+          case 164:
+          case 165:
+          case 166:
+          case 167:
+          case 168:
+          case 169:
+          case 170:
+          case 171:
+          case 172:
+          case 173:
+          case 174:
+          case 175:
+          case 176:
+          case 177:
+          case 185:
+          case 186:
+          case 187:
+          case 188:
+          case 189:
+          case 190:
+          case 191:
+          case 192:
+          case 193:
+          case 194:
+          case 195:
+          case 196:
+          case 197:
+          case 198:
+          case 199:
+          case 200:
+          case 201:
+          case 202:
+          case 203:
+          case 204:
+          case 205:
+          case 206:
+          case 207:
+          case 208:
+          case 209:
+          case 210:
+          case 213:
+          default:
+            if ((unsigned int)(t1010) >= (unsigned int)65) {
+                if ((unsigned int)(t1010) <= (unsigned int)90) {
+                    t1016 = true;
+                    return (bool)(t1016);
+                }
+            }
+            t1015 = (int)(t1010 + (int)(-48));
+            if ((unsigned int)(t1015) > (unsigned int)9) {
+                break;
+            }
+          case 0:
+          case 5:
+          case 19:
+          case 24:
+          case 25:
+          case 26:
+          case 27:
+          case 28:
+          case 29:
+          case 30:
+          case 31:
+          case 32:
+          case 38:
+          case 98:
+          case 99:
+          case 101:
+          case 102:
+          case 103:
+          case 178:
+          case 179:
+          case 180:
+          case 181:
+          case 182:
+          case 183:
+          case 184:
+          case 211:
+          case 212:
+          case 214:
+            t1016 = true;
+            _ReadWriteBarrier();
+            return (bool)(t1016);
+        }
     }
+    t1018 = false;
+    return (bool)(t1018);
 }
 
 // @ 0x00989660
@@ -1229,31 +1479,104 @@ __declspec(noinline) bool EA::UTFWinControls::TextEditIface::GetSelectionBounds(
 }
 
 // @ 0x00989bb0
-void EA::UTFWinControls::IWinTextEdit_s0098_9870::F989BB0(uint32_t flag, char on)
+struct il2c_vc0_s00989bb0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual int s36();
+};
+int EA::UTFWinControls::IWinTextEdit_s0098_9870::F989BB0(uint32_t flag, char on)
 {
-    uint32_t old = mFlags;
-    if (on)
-        mFlags |= flag;
-    else
-        mFlags = ~flag & mFlags;
-    uint32_t diff = mFlags ^ old;
-    if ((diff & 0x21) && !(mFlags & 0x21))
-        ((EA::Stopwatch*)((char*)this + 0x3cc))->Restart();
-    uint32_t bits = mFlags >> 7;
-    uint8_t* lowByte = static_cast<uint8_t*>(static_cast<void*>(&bits));
-    mPasswordMode = static_cast<uint32_t>(*lowByte & 1);
-    if (diff & 0xb8) {
-        WindowIface* iw = (WindowIface*)((char*)this - 0x208);
-        ((void (__thiscall*)(void*))((*(void***)(iw))[0x90 / 4]))(iw);
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    unsigned char t2;
+    unsigned char t4;
+    int t1013;
+    int t1018;
+    int t1019;
+    int t1020;
+    unsigned char t7;
+    t1002 = (int)((int)this);
+    t1003 = (int)(*(int*)((char*)(t1002) + 8));
+    t1004 = (int)(*(int*)((char*)(t1002) + 8));
+    if ((unsigned char)on != (unsigned char)0) {
+        t1005 = (int)(t1003 | (int)flag);
+        *(int*)((char*)(t1002) + 8) = (int)(t1005);
+    } else {
+        t1006 = (int)((int)flag);
+        t1007 = (int)(~t1006);
+        t1008 = (int)(t1007 & t1003);
+        *(int*)((char*)(t1002) + 8) = (int)(t1008);
     }
+    t1009 = (int)(*(int*)((char*)(t1002) + 8));
+    t1011 = (int)(*(int*)((char*)(t1002) + 8));
+    t1012 = (int)(t1011 ^ t1004);
+    t2 = (unsigned char)((unsigned char)(t1012) & (unsigned char)33);
+    if (t2 != (unsigned char)0) {
+        t4 = (unsigned char)((unsigned char)(t1009) & (unsigned char)33);
+        if (t4 == (unsigned char)0) {
+            t1013 = (int)(t1002 + (int)972);
+            ((EA::Stopwatch*)t1013)->Restart();
+        }
+    }
+    t1018 = (int)((unsigned int)(((int)(*(int*)((char*)(t1002) + 8)))) >> (int)7);
+    t1019 = (int)((unsigned char)(t1018));
+    t1020 = (int)(t1019 & (int)1);
+    t7 = (unsigned char)((unsigned char)(t1012) & (unsigned char)184);
+    *(int*)((char*)(t1002) + 744) = (int)(t1020);
+    if (t7 != (unsigned char)0) {
+        t1018 = (int)((il2c_vc0_s00989bb0*)((t1002 + (int)(-520))))->s36();
+    }
+    return (int)(t1018);
 }
 
 // @ 0x00989c60
 void EA::UTFWinControls::TextEditIface::SetScrollPosition(const Point2* pt)
 {
-    if (mScrollX != pt->x || mScrollY != pt->y) {
-        mScrollX = pt->x;
-        mScrollY = pt->y;
+    if (mScrollPosition.x != pt->x || mScrollPosition.y != pt->y) {
+        mScrollPosition.x = pt->x;
+        mScrollPosition.y = pt->y;
         const ScrollbarSlot& verticalSlot = mScrollbars[1];
         IWinScrollbar* vertical = verticalSlot.scrollbar;
         if (vertical)
@@ -3449,8 +3772,9 @@ int EA::UTFWinControls::TextEditIface::GetParagraphAtTextIndexImpl(uint32_t inde
     if (mDirtyFlags & 4)
         Owner()->RecalculateLineBreaks();
     uint32_t value = index;
-    const Paragraph* p = UpperBoundIndex(mParagraphs.mpBegin, mParagraphs.mpEnd, value, TextIndexComparator());
-    return static_cast<int>(p - (mParagraphs.mpBegin + 1));
+    return static_cast<int>(
+        (UpperBoundIndex(mParagraphs.mpBegin, mParagraphs.mpEnd, value, TextIndexComparator()) - 1)
+        - mParagraphs.mpBegin);
 }
 
 // @ 0x0098e930
@@ -3459,8 +3783,9 @@ int EA::UTFWinControls::TextEditIface::GetParagraphAtPositionImpl(float y)
     if (mDirtyFlags & 4)
         Owner()->RecalculateLineBreaks();
     float value = y;
-    const Paragraph* p = UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, value, YPosComparator());
-    return static_cast<int>((p - 1) - mParagraphs.mpBegin);
+    return static_cast<int>(
+        (UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, value, YPosComparator()) - 1)
+        - mParagraphs.mpBegin);
 }
 
 // @ 0x0098e9a0
@@ -3705,18 +4030,16 @@ void EA::UTFWinControls::TextEditIface::ScrollToCursorImpl()
 {
     if (mDirtyFlags & 5)
         Owner()->RecalculateCursorPosition();
-    Point2 pt;
-    pt.x = mScrollX;
-    pt.y = mScrollY;
-    pt.x = MinVal(pt.x, mTextExtentX - (mVisibleArea.mRight - mVisibleArea.mLeft));
-    pt.x = MaxVal(pt.x, mCaretRect.mRight - (mVisibleArea.mRight - mVisibleArea.mLeft));
+    Point2 pt = mScrollPosition;
+    pt.x = MinVal(pt.x, mTextExtentX - Owner()->mVisibleArea.Width());
+    pt.x = MaxVal(pt.x, mCaretRect.mRight - Owner()->mVisibleArea.Width());
     pt.x = MinVal(pt.x, mCaretRect.mLeft);
     pt.x = MaxVal(pt.x, 0.0f);
-    pt.y = MinVal(pt.y, mTextExtentY - (mVisibleArea.mBottom - mVisibleArea.mTop));
-    pt.y = MaxVal(pt.y, mCaretRect.mBottom - (mVisibleArea.mBottom - mVisibleArea.mTop));
+    pt.y = MinVal(pt.y, mTextExtentY - Owner()->mVisibleArea.Height());
+    pt.y = MaxVal(pt.y, mCaretRect.mBottom - Owner()->mVisibleArea.Height());
     pt.y = MinVal(pt.y, mCaretRect.mTop);
     pt.y = MaxVal(pt.y, 0.0f);
-    if (pt.x != mScrollX || pt.y != mScrollY)
+    if (pt.x != mScrollPosition.x || pt.y != mScrollPosition.y)
         AsScrollVtbl()->SetScrollPosition(&pt);
 }
 

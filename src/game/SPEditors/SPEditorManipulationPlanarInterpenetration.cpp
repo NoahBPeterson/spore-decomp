@@ -10,9 +10,13 @@
 #include "SP/cSPEditorSkinManager.h"
 #include <math.h>
 #include "cSPVector3.h"
+#include <intrin.h>
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
+#include <new>
+#include "SPEditors/PlanarInterpenetrationCallees.h"
 struct TransformSource;
 struct cSPEditorBlock_s004a_6f10;
 namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block, void* pileList); } }   // 0x004a6f10
@@ -93,19 +97,13 @@ struct PileList {  // eastl::sp_vector<AutoRefCount<cSPEditorBlock> >: three poi
   RefA** mpCapacity;
   uint32_t mAllocator[2];
   PileList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  void FUN_00454280(RefA** first, RefA** last);                        // 0x00454280
-  void FUN_00454ee0(RefA** position, RefA* const& value);   // 0x00454ee0
-  __forceinline void push_back(RefA* const& value) {
-    if (mpEnd < mpCapacity) {
-      RefA** slot = mpEnd++;
-      if (slot) {
-        *slot = value;
-        if (value)
-          value->AddRef();
-      }
-    } else {
-      FUN_00454ee0(mpEnd, value);
-    }
+  __forceinline void erase(RefA** first, RefA** last) { ((eastl::BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last); }
+  __forceinline void DoInsertValue(RefA** position, RefA* const& value) { ((RefPtrVec*)this)->DoInsertValue((cRefCounted**)position, (cRefCounted**)&value); }
+  __forceinline void push_back(const EA::AutoRefCount<RefA>& block) {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) EA::AutoRefCount<RefA>(block);
+    else
+      DoInsertValue(mpEnd, block.mpObject);
   }
 };
 struct BaseManip : EA::COM::IUnknown32_s005b_4170 {
@@ -148,7 +146,7 @@ struct Model {
   float GetScale();             // 0x004adaa0
   float GetFloorZ();            // 0x004adb00
   void SetUsingSymmetry(bool);  // 0x004adc20
-  bool UsingSymmetry();         // 0x004adc40
+  __forceinline bool UsingSymmetry() { return ((SP::cSPEditorModel*)this)->UsingSymmetry(); }  // 0x004adc40
   unsigned GetBlockCount();     // 0x004accf0
 };
 }
@@ -188,7 +186,7 @@ namespace PM {
 } using namespace ::PM; struct cSwarmManager {
   void SetXformFrom(int id, ::TransformSource const *b);  // 0x0045b080
   void Remove(int key);               // 0x0045b150
-  void PlayFrom(uint32_t key, int mode, char* src, int key2);   // 0x0045ae40
+  void PlayFrom(int key, int mode, char* src, int key2);   // 0x0045ae40
 }; namespace PM { using ::cSwarmManager;
 }
 namespace SP {
@@ -206,13 +204,15 @@ void MoveBlockAndPile(TransformSource* block, void* pile, V3 pos, M3 orient);  /
 // 0x004a6d20 is defined in SPBake/_at_004a6d20.cpp as an extern "C" function; declare it with that same linkage.
 extern "C" void __cdecl FUN_004a6d20(int a4, int a8, int a12, int a16, int a20, int a24, int a28, int a32);
 namespace PM {
-void BuildPileList(TransformSource* block, void* pile, int depth);   // 0x0048c790
-void RecordBlockAndPileHistory(TransformSource* block, void* pile);  // 0x004961d0
-void ReleaseRefs(TransformSource* block, void* pile);                // 0x004a8860
-void SetSymmetricBlocksUIState(TransformSource* block, void* pile, int state);  // 0x004a7f30
-
-RefA** RemoveCopyBlocks(RefA** first, RefA** last, RefA** result, RefA* const* value);  // 0x005aa740
+static __forceinline void RecordBlockAndPileHistory(TransformSource* block, void* pile) { FUN_004961d0((SavedTransformBlock*)block, (SavedBlockVec*)pile); }
+static __forceinline void ReleaseRefs(TransformSource* block, void* pile) { ::ReleaseRefs((RefObj_s004a_7c30*)block, (SocketUintVector*)pile); }
+static __forceinline void SetSymmetricBlocksUIState(TransformSource* block, void* pile, int state) { ::SetSymmetricBlocksUIState((cSPEditorBlock_s004a_7c30*)block, (unsigned int)pile, (unsigned char)state); }
 }
+struct BlockHolder {  // the manipulated block, EA::AutoRefCount<cSPEditorBlock> in the original
+  PM::TransformSource* mpObject;
+  PM::TransformSource* operator->() const { return mpObject; }
+  operator PM::TransformSource*() const { return mpObject; }
+};
 class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<int> {
  public:
   RefA* m1c;   // +0x1c
@@ -226,8 +226,10 @@ class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<in
   void PostEvent(uint32_t id);
   bool OnMouseUp(int button, float x, float y, int mods);      // 0x005b4170
   bool DoOnMouseMove(float x, float y, int mods);   // 0x005b4340
+  bool DoOnMouseDown(int button, float x, float y, int mods);  // 0x005b4bf0
   void SetBlock(RefA** src, uint32_t a, uint32_t b, uint32_t c, bool d, bool e);
 };
+extern "C" RefA** RemoveCopyBlocks(RefA** first, RefA** last, RefA** result, RefA* const* value) throw(...);  // 0x005aa740
 // Inlined eastl::remove over the pile: locate `block`, then shift the tail down with
 // remove_copy (0x005aa740).  Returns end when the block is not present.
 inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block) {
@@ -235,7 +237,7 @@ inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block)
     ++first;
   if (first != last) {
     RefA** next = first + 1;
-    return PM::RemoveCopyBlocks(next, last, first, &block);
+    return RemoveCopyBlocks(next, last, first, &block);
   }
   return first;
 }
@@ -473,10 +475,85 @@ extern "C" int __fastcall FUN_005b4ad0(char* self, int edx_unused, int a4, int a
 
 // @ 0x005b4b40
 PlanarInter::PlanarInter()
-    : m1c(0), m20(0), mPile(), mV(), m44(false), m45(false) {
+    : m1c(0), m20(0), mPile() {
+  mV.x = 0.0f;
+  mV.y = 0.0f;
+  mV.z = 0.0f;
+  _ReadWriteBarrier();
+  m44 = false;
+  m45 = false;
   mChangedObject = false;
 }
 
+static __forceinline float Dot(const PM::V3& a, const PM::V3& b)
+{
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline PM::V3 Normalize(const PM::V3& v)
+{
+  float sum = v.x * v.x;
+  sum += v.y * v.y;
+  sum += v.z * v.z;
+  const float length = PM::SqrtF(sum);
+  const float inverse = 1.0f / length;
+  return PM::V3(inverse * v.x, inverse * v.y, inverse * v.z);
+}
+// The block's boolean attributes: 0x3c bits.
+static __forceinline bool IsFlagSet(const uint32_t* pFlags, unsigned int index)
+{
+  bool result;
+  if (index < 0x3c) {
+    const uint32_t flag = pFlags[index / 32];
+    result = (flag & (1u << (index % 32))) != 0;
+  } else {
+    result = false;
+  }
+  return result;
+}
+
 // @ 0x005b4bf0
-void Stub_005b4bf0()
-{}
+bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods)
+{
+  using namespace PM;
+  using PM::TransformSource;
+  typedef EA::AutoRefCount<SP::cSPEditorBlock_s004541f0> PileRef;
+  (void)button; (void)mods;
+  BlockHolder& block = (BlockHolder&)m1c;
+  Model* const model = block->model;
+  ((eastl::BlockVector&)mPile).erase((PileRef*)mPile.mpBegin, (PileRef*)mPile.mpEnd);
+  m46 = model->UsingSymmetry();
+  if (m45) {
+    for (int i = 0, count = (int)model->GetBlockCount(); i < count; ++i) {
+      if (((TransformSource*)((SP::cSPEditorModel*)model)->GetBlock(i))->socket == 0) {
+        FUN_0048c790((int)((SP::cSPEditorModel*)model)->GetBlock(i), (int)&mPile, 0);  // adds the block and what sits on it
+        mPile.push_back(EA::AutoRefCount<RefA>((RefA*)((SP::cSPEditorModel*)model)->GetBlock(i)));
+      }
+    }
+  } else {
+    FUN_0048c790((int)(TransformSource*)block, (int)&mPile, 0);
+    if (TransformSource* const symmetric = block->sym) {
+      FUN_0048c790((int)symmetric, (int)&mPile, 0);
+      mPile.push_back(EA::AutoRefCount<RefA>((RefA*)symmetric));
+    }
+  }
+  RefA** const pileEnd = mPile.mpEnd;
+  mPile.erase(RemoveBlockFromPile(mPile.mpBegin, pileEnd, m1c), pileEnd);
+  RecordBlockAndPileHistory(block, &mPile);
+
+  V3 origin, dir;
+  ((App*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
+  V3 position(block->pos);
+  const float facing = fabsf(Dot(Normalize(V3(-origin.x, -origin.y, 0.0f)), V3(1.0f, 0.0f, 0.0f)));
+  if (facing > 0.5f && !IsFlagSet(&block->flags, 0)) {
+    // Seen from the side, the block snaps to the symmetry plane.
+    block->model->SetUsingSymmetry(false);
+    position.x = 0.0f;
+    MoveBlockAndPile(block, &mPile, position, block->orient);
+    block->model->SetUsingSymmetry(m46);
+  }
+  if (!model->UsingSymmetry())
+    ReleaseRefs(block, &mPile);
+  SetSymmetricBlocksUIState(block, &mPile, 0);
+  ((cSwarmManager*)SP::EditorEffects())->PlayFrom(0x16d0daed, 1, (char*)(TransformSource*)block, 0);
+  return true;
+}

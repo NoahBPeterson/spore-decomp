@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPReservationGrid.cpp  ?DoInsertValueGrow@Map100@@QAEXPAUReservedPair@@ABU2@@Z  00cc7aa0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ??1cReservationGrid@@QAE@XZ  00cc7c50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?eraseKey@Map100@@QAEIABI@Z  00cc7e60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?Get@Map100@@QAEAAUcReservedSpot@@ABI@Z  00cc8040  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -15,3 +16,4 @@
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?ReserveRCoord@cReservationGrid@@QAE_NI@Z  00cc8140  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?GetRClusterByCoord@cReservationGrid@@QAEXIPAUMap121@@I@Z  00cc81f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPReservationGrid.cpp  ?ReserveSpotsInside@cReservationGrid@@QAEXPAUMap100@@ABUcVector3@@MI@Z  00cc8350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPReservationGrid.cpp  ?Map100_DoAssignFromIterator@@YIXPADHPAUReservedPair@@1Urandom_access_iterator_tag@eastl@@@Z  00cc7d20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

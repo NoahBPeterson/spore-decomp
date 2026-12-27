@@ -320,7 +320,7 @@ struct GlyphKey;
 void      FUN_008d3750(GlyphKey* first, GlyphKey* last);
 void      FUN_008d3820(GlyphKey* first, GlyphKey* last);
 unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
-void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
+void      FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
 struct HeapKey16 { unsigned k0, k1, k2, k3; };  // the 16-byte heap node, passed by value
 struct OwnerIterator {
@@ -1166,30 +1166,55 @@ const GlyphKey& FUN_008d38d0(const GlyphKey& a, const GlyphKey& b, const GlyphKe
 
 
 // @ 0x008d3a10
-void* FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
+void FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
 {
-    while (start < idx) {
-        int parent = (idx - 1) >> 1;
-        unsigned* p = (unsigned*)((char*)base + parent * 0x10);
-        unsigned p0 = p[0];
-        bool less = p0 < k0;
-        if (p0 == k0) {
-            less = (unsigned short)(k2 >> 0x10) <= *(unsigned short*)((char*)p + 0xa);
-            if (*(unsigned short*)((char*)p + 0xa) == (unsigned short)(k2 >> 0x10)) {
-                less = (unsigned short)k2 <= (unsigned short)p[2];
-                if ((unsigned short)p[2] == (unsigned short)k2)
-                    less = p[1] < k1;
+    int first = base;
+    int value0 = k0;
+    int parent = (idx - 1) >> 1;
+    if (idx > start) {
+        for (;;) {
+            unsigned short high = *(unsigned short*)((char*)&k2 + 2);
+            int index = parent;
+            int key = *(int*)((char*)(index * 16) + first);
+            int node = index * 16 + first;
+            unsigned char less;
+            if (key == value0) {
+                int nodeHigh = *(unsigned short*)((char*)node + 10);
+                if ((unsigned short)nodeHigh != high) {
+                    less = (unsigned short)nodeHigh > high;
+                } else {
+                    int nodeLow = *(unsigned short*)((char*)node + 8);
+                    *(int*)&high = k2;
+                    if ((unsigned short)nodeLow != high) {
+                        less = (unsigned short)nodeLow > high;
+                    } else {
+                        less = (unsigned int)*(int*)((char*)node + 4) < k1;
+                    }
+                }
+            } else {
+                less = (unsigned int)key < (unsigned int)value0;
             }
-        }
-        if (!less)
+            if (less != 0) {
+                int dst = idx * 16 + first;
+                *(int*)(char*)dst = *(int*)(char*)node;
+                *(int*)((char*)dst + 4) = *(int*)((char*)node + 4);
+                *(int*)((char*)dst + 8) = *(int*)((char*)node + 8);
+                *(int*)((char*)dst + 12) = *(int*)((char*)node + 12);
+                idx = parent;
+                parent = (parent - 1) >> 1;
+                if (idx > start) {
+                    continue;
+                }
+            }
             break;
-        unsigned* dst = (unsigned*)((char*)base + idx * 0x10);
-        dst[0] = p[0]; dst[1] = p[1]; dst[2] = p[2]; dst[3] = p[3];
-        idx = parent;
+        }
     }
-    unsigned* dst = (unsigned*)((char*)base + idx * 0x10);
-    dst[0] = k0; dst[1] = k1; dst[2] = k2; dst[3] = k3;
-    return dst;
+    int dst = idx * 16 + first;
+    *(int*)(char*)dst = value0;
+    char* second = (char*)dst + 4;
+    *(int*)second = k1;
+    *(int*)((char*)dst + 8) = k2;
+    *(int*)((char*)dst + 12) = k3;
 }
 
 // @ 0x008d3ad0
@@ -1384,65 +1409,56 @@ OwnerNode* cMsgQueue::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 // @ 0x008d3e30
 void cMsgQueue::FUN_008d3e30(RunRec* rec, unsigned flags)
 {
-    if ((char)flags == 0) {
-        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
-        if (r != 0) {
-            FUN_008d3690(r);
+    if ((char)flags != 0) {
+        if ((unsigned)mCount >= 0x20)
             return;
-        }
-    } else if ((unsigned)mCount < 0x20) {
-        int local_24 = rec->mKey8;
-        OwnerNode* i4 = rec->mpOwner;
-        int local_20 = rec->mKey4;
+
+        OwnerNode* owner = rec->mpOwner;
+        int key = rec->mKey4;
+        int childKey = rec->mKey8;
         flags = rec->mFlags16;
-        if (i4 == 0 || local_20 == 0)
-            i4 = FUN_008d3dc0(rec, &local_20, &flags, &local_24);
-        if (i4 != 0 && i4->mpFn != 0) {
+        if (owner == 0 || key == 0)
+            owner = FUN_008d3dc0(rec, &key, &flags, &childKey);
+        if (owner != 0 && owner->mpFn != 0) {
             RunRec* dst = &mRuns[mCount];
             *dst = *rec;
             dst->mDup18 = 0;
 
-            unsigned u = 0;
-            if (mCount != 0) {
-                RunRec* p = mRuns;
-                do {
-                    if (rec->mKeyC == p->mKeyC && rec->mb14 == p->mb14 &&
-                        rec->mb15 == p->mb15)
-                        return;
-                    if (p->mKey4 == local_20 && p->mpOwner == i4 &&
-                        p->mb14 == rec->mb14 && p->mb15 == rec->mb15)
-                        dst->mDup18 = 1;
-                    u++;
-                    p++;
-                } while (u < (unsigned)mCount);
+            for (unsigned i = 0; i < (unsigned)mCount; ++i) {
+                const RunRec* p = &mRuns[i];
+                if (rec->mKeyC == p->mKeyC && rec->mb14 == p->mb14 &&
+                    rec->mb15 == p->mb15)
+                    return;
+                if (p->mKey4 == key && p->mpOwner == owner &&
+                    p->mb14 == rec->mb14 && p->mb15 == rec->mb15)
+                    dst->mDup18 = 1;
             }
 
-            dst->mpOwner = i4;
-            dst->mKey4 = local_20;
-            dst->mKey8 = local_24;
+            dst->mpOwner = owner;
+            dst->mKey4 = key;
+            dst->mKey8 = childKey;
             dst->mFlags16 = (unsigned short)flags;
             if (flags & 0x800)
                 dst->mf10 = -dst->mf10;
             mCount++;
             if ((flags & 0x2000) == 0)
-                i4->mpFn(0x5ece0000, dst, i4->mpData);
-            if (local_24 != 0 && (flags & 0x1000) == 0) {
-                char c = i4->mpIface->slotC((void*)local_24, this);
-                if (c != 0) {
-                    RunRec tmp;
-                    tmp.mpOwner = i4;
-                    tmp.mKey4 = local_24;
-                    tmp.mKey8 = local_24;
-                    tmp.mKeyC = 0;
-                    tmp.mf10 = 0.0f;
-                    tmp.mb14 = dst->mb14;
-                    tmp.mb15 = dst->mb15;
-                    tmp.mFlags16 = 0x1000;
-                    tmp.mDup18 = 0;
-                    FUN_008d3e30(&tmp, 1);
+                owner->mpFn(0x5ece0000, dst, owner->mpData);
+            if (childKey != 0 && (flags & 0x1000) == 0) {
+                if (owner->mpIface->slotC((void*)childKey, this)) {
+                    RunRec child = { owner };
+                    child.mKey4 = childKey;
+                    child.mKey8 = childKey;
+                    child.mFlags16 = 0x1000;
+                    child.mb14 = dst->mb14;
+                    child.mb15 = dst->mb15;
+                    FUN_008d3e30(&child, 1);
                 }
             }
         }
+    } else {
+        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
+        if (r)
+            FUN_008d3690(r);
     }
 }
 

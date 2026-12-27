@@ -343,11 +343,10 @@ struct S935 {
     cSPVector3 b;
     cSPVector3 Sub() const;
 };
-struct Vec3O {                                   // rw::math::fpu::Vector3Template<float,0>: out-of-line copy ctor
-    float v[3];
+struct Vec3O : rw::math::fpu::Vector3Template<float, 0> {   // out-of-line copy ctor
     Vec3O(const Vec3O& o);                       // 0x004098a0
-    float& operator[](int i) { return v[i]; }
-    float operator[](int i) const { return v[i]; }
+    float& operator[](int i) { return (&x)[i]; }
+    float operator[](int i) const { return (&x)[i]; }
 };
 struct Matrix3_s0049_28d0 {
     float m[9];
@@ -355,10 +354,11 @@ struct Matrix3_s0049_28d0 {
     Matrix3_s0049_28d0(const Matrix3_s0049_28d0& src) { Assign(&src); }
     __forceinline void Assign(const Matrix3_s0049_28d0* src) { SameObject<Matrix33>(*this).Assign(SameObject<const Matrix33>(*src)); }             // 0x0041cb40
 };
-struct Vec3W {                                  // Vector3 with inline movss copy + writable operator[]
-    float x, y, z;
+struct Vec3W : rw::math::fpu::Vector3Template<float, 0> {   // Vector3 with inline movss copy + writable operator[]
     Vec3W() {}
-    Vec3W(const Vec3W& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3W(const Vec3W& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3W(const rw::math::fpu::Vector3Template<float, 0>& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3W& operator=(const rw::math::fpu::Vector3Template<float, 0>& o) { x = o.x; y = o.y; z = o.z; return *this; }
     float& operator[](int i) { return (&x)[i]; }
     float operator[](int i) const { return (&x)[i]; }
 };
@@ -371,13 +371,18 @@ Matrix3_s0049_28d0* Mat_Inverse(Matrix3_s0049_28d0* out, const Matrix3_s0049_28d
 __forceinline float VectorLength(Vec3W* v) { return VectorLength((const void*)v); }                                          // 0x0040ae50
 struct cSPEditorBlock2;
 struct BBox2 { Vec3P mn, mx; };                  // 24 bytes
+struct BlockParent_s0049_28d0 {                  // the counted pointer's conversion
+    cSPEditorBlock2* mpObject;
+    operator cSPEditorBlock2*() const { return mpObject; }
+    cSPEditorBlock2* get() const { return *this; }
+};
 struct cSPEditorBlock2 {
     char pad0[0x48];
     Vec3W position;                            // +0x48
     char pad54[0x60 - 0x54];
     Matrix3_s0049_28d0 rotation;                            // +0x60 (36 bytes)
     char pad1[0x33c - 0x84];
-    cSPEditorBlock2* parent;                     // +0x33c
+    BlockParent_s0049_28d0 parent;               // +0x33c
     char pad2[0xdc8 - 0x340];
     uint32_t bits[2];                            // +0xdc8 bitset<60>
     bool TestBit(unsigned i) const {
@@ -4890,22 +4895,26 @@ class cSPEditorLimbStructure_s0048_8600 { public:
 struct Vector3T_s0048_9530 {
     float x, y, z;
     Vector3T_s0048_9530() {}
-    Vector3T_s0048_9530(const Vector3T_s0048_9530& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Vector3T_s0048_9530(const Vector3T_s0048_9530& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
 struct Matrix33T_s0048_9530 { Vector3T_s0048_9530 xAxis, yAxis, zAxis; };
 struct RwVec3_s0048_9530 : Vector3T_s0048_9530 {
-    RwVec3_s0048_9530(const Vector3T_s0048_9530& v);                                // @ 0x4098a0 (out-of-line copy ctor)
+    __forceinline RwVec3_s0048_9530(const Vector3T_s0048_9530& v) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(v)); }   // 0x4098a0
+    __forceinline RwVec3_s0048_9530(const RwVec3_s0048_9530& v) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(v)); }
 };
-struct RwMat33 { Vector3T_s0048_9530 m[3];
+struct RwMat33 {
+    Vector3T_s0048_9530 xAxis, yAxis, zAxis;
     RwMat33() {}
-    RwMat33(const RwMat33& o);                                // @ 0x41cb40 (out-of-line copy ctor)
-    Vector3T_s0048_9530& operator[](int i) { return m[i]; }
+    RwMat33(const RwMat33& o) { Assign(o); }
+    __forceinline RwMat33& Assign(const RwMat33& o) { SameObject<Matrix33>(*this).Assign(SameObject<const Matrix33>(o)); return *this; }   // 0x41cb40
+    Vector3T_s0048_9530& operator[](int i) { return (&xAxis)[i]; }
 };
 struct cSPVector3_s0048_9530 : Vector3T_s0048_9530 {
     cSPVector3_s0048_9530() {}
     cSPVector3_s0048_9530(const Vector3T_s0048_9530& v) : Vector3T_s0048_9530(v) {}
+    __forceinline cSPVector3_s0048_9530(const RwVec3_s0048_9530& v) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(v)); }   // 0x4098a0
     cSPVector3_s0048_9530& operator=(const Vector3T_s0048_9530& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 Vector3T_s0048_9530 operator-(const Vector3T_s0048_9530& a, const Vector3T_s0048_9530& b);    // @ 0x41db10
@@ -5066,9 +5075,14 @@ struct cSPVector3_s0048_a4e0 : Vector3T_s0048_a4e0 {
     cSPVector3_s0048_a4e0& operator=(const Vector3T_s0048_a4e0& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 Vector3T_s0048_a4e0 operator-(const Vector3T_s0048_a4e0& v);                       // @ 0x422020
-Vector3T_s0048_a4e0 operator+(const Vector3T_s0048_a4e0& a, const Vector3T_s0048_a4e0& b);    // @ 0x41dc10
+struct VectorResult_s0048_a4e0 : Vector3T_s0048_a4e0 {     // what the vector operators return
+    VectorResult_s0048_a4e0() {}
+    VectorResult_s0048_a4e0(const VectorResult_s0048_a4e0& v) { x = v.x; y = v.y; z = v.z; }
+};
+VectorResult_s0048_a4e0 operator+(const Vector3T_s0048_a4e0& a, const Vector3T_s0048_a4e0& b);    // @ 0x41dc10
 __forceinline float VectorLength(const Vector3T_s0048_a4e0& v) { return VectorLength((const void*)&v); }                       // @ 0x40ae50
 inline float Abs_s0048_a4e0(float x) { float r = (float)::fabs((double)x); return r; }
+inline float Value_s0048_a4e0(float v) { return v; }     // gives fabs's result a slot of its own, as in retail
 template<class T> struct AutoRefCount_s0048_a4e0 {
     T* mpObject;
     ~AutoRefCount_s0048_a4e0() { if (mpObject) mpObject->Release(); }
@@ -5125,7 +5139,7 @@ void SetSymmetricBlocksUIState(cSPEditorBlock_s0048_a4e0* block, vector_s0048_a4
 }
 }
 namespace SP {
-Vector3T_s0048_a4e0 operator-(const Vector3T_s0048_a4e0& a, const Vector3T_s0048_a4e0& b);                 // @ 0x41db10
+VectorResult_s0048_a4e0 operator-(const Vector3T_s0048_a4e0& a, const Vector3T_s0048_a4e0& b);                 // @ 0x41db10
 }
 namespace SP {
 Vector3T_s0048_a4e0 operator/(const Vector3T_s0048_a4e0& v, const float& s);                    // @ 0x453880
@@ -5465,14 +5479,21 @@ template<class T> struct vector_s0048_c0f0 {
 };
 template<int N> struct bitset_s0048_c0f0 {
     uint32_t mWord[(N + 31) / 32];
+    uint32_t GetWord(uint32_t i) const { return mWord[i >> 5]; }
     bool test(uint32_t i) const {
-        if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
+        if (i < N) return (GetWord(i) & (1u << (i % 32))) != 0;
         return false;
     }
 };
 namespace SP {
  class cSPEditorLimbJoint_s0048_c0f0; 
+ class cSPEditorBlock_s0048_c0f0;
 }
+struct BlockLink_s0048_c0f0 {                              // the smart pointer's accessors
+    SP::cSPEditorBlock_s0048_c0f0* mpObject;
+    operator SP::cSPEditorBlock_s0048_c0f0*() const { return mpObject; }
+    SP::cSPEditorBlock_s0048_c0f0* operator->() const { return mpObject; }
+};
 template void vector_s0048_c0f0<SP::cSPEditorLimbJoint_s0048_c0f0*>::eraseOne(SP::cSPEditorLimbJoint_s0048_c0f0**);
 namespace SP {
 class cSPEditorBlock_s0048_c0f0;
@@ -5485,8 +5506,8 @@ class cSPEditorBlock_s0048_c0f0 { public:
     char pad0[0x48 - 4];
     cSPVector3 mPosition;                       // +0x48
     char pad1[0x33c - 0x54];
-    cSPEditorBlock_s0048_c0f0* mLink33c;                   // +0x33c
-    vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*> mSymmetricBlocks;   // +0x340
+    BlockLink_s0048_c0f0 mLink33c;              // +0x33c
+    vector_s0048_c0f0<BlockLink_s0048_c0f0> mSymmetricBlocks;   // +0x340
     char pad3[0xdc8 - 0x354];
     bitset_s0048_c0f0<60> mFlags;                          // +0xdc8
 
@@ -5494,6 +5515,7 @@ class cSPEditorBlock_s0048_c0f0 { public:
     void GetBBox(cSPBoundingBox_s0048_c0f0* out, int a, int b, int c); // @ 0x44ae00
     bool F_4513e0();                            // @ 0x4513e0
     cSPVector3* F_4513a0(cSPVector3* out);      // @ 0x4513a0
+    cSPVector3 F_4513a0();                      // the same, returning the vector by value
     bool F_44c030();                            // @ 0x44c030
 };
 }
@@ -5508,6 +5530,8 @@ class cSPEditorLimbJoint_s0048_c0f0 { public:
     char pad40[0x64 - 0x40];                    // +0x40
     int mJointType;                             // +0x64
     char pad68[0x6c - 0x68];                    // +0x68
+
+    cSPEditorLimbJoint_s0048_c0f0();
 };
 }
 namespace SP {
@@ -5531,7 +5555,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-struct VAlloc {};
+struct VAlloc { VAlloc() {} };
 }
 namespace SP {
 struct VSet { char pad[0x14]; VSet(const VAlloc& a); };          // @ 0x540470
@@ -7782,61 +7806,63 @@ void cSPEditorLimbStructure_s0048_9530::FinalizeJoints(cSPEditorLimbJoint_s0048_
 }
 }
 
+// A position that is copied by a call of the copy constructor.
+struct CopiedPosition : cSPVector3_s0048_9530 {
+    __forceinline CopiedPosition(const Vector3T_s0048_9530& v) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(v)); }   // 0x4098a0
+    __forceinline CopiedPosition(const CopiedPosition& v) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(v)); }
+};
 // @ 0x00489cf0
 namespace SP {
 void cSPEditorLimbStructure_s0048_9530::RepinJoint(cSPEditorLimbJoint_s0048_9530* joint)
 {
     if (!joint->mLowerJoints.empty()) {
-        cSPEditorLimbJoint_s0048_9530* lower = joint->FindFirstLimbLowerJoint();
-        if (lower) {
-            const Vector3T_s0048_9530* src = (joint->mUpperJoint == 0)
-                ? &joint->mTargetPosition : &joint->mJointBlock->GetPosition();
-            RwVec3_s0048_9530 base(*src);
-            int mode = (joint->mUpperJoint != 0) ? 2 : 0;
-            RwMat33 basis = joint->GetBasis(mode);
-            cSPVector3_s0048_9530 d = lower->mTargetPosition - base;
-            float len = VectorLength(d);
-            if (joint->Sign(false) == 0) base[0] = 0.0f;
-            RepinBlockToTorso(joint->mJointBlock, RwVec3_s0048_9530(base), basis, 0);
-            FUN_00496760(joint->mJointBlock, len, 0);
+        cSPEditorLimbJoint_s0048_9530* limb = joint->FindFirstLimbLowerJoint();
+        if (limb) {
+            RwVec3_s0048_9530 start(joint->mUpperJoint == 0 ? joint->mTargetPosition : joint->mJointBlock->GetPosition());
+            int basisMode = (joint->mUpperJoint != 0) ? 2 : 0;
+            RwMat33 frame = joint->GetBasis(basisMode);
+            cSPVector3_s0048_9530 diff = limb->mTargetPosition - start;
+            float limbLength = VectorLength(diff);
+            if (joint->Sign(false) == 0) start[0] = 0.0f;
+            ScratchSlots<1>();
+            RepinBlockToTorso(joint->mJointBlock, start, frame, 0);
+            FUN_00496760(joint->mJointBlock, limbLength, 0);
             FUN_004961d0(mBaseBlock, this);
         }
-    } else if (joint->mJointBlock->mFlags.test(0x2c)) {
-        RwVec3_s0048_9530 pos(joint->mJointBlock->GetPosition());
-        RwVec3_s0048_9530 pos2(static_cast<const Vector3T_s0048_9530&>(pos));
-        if (joint->mJointBlock->GetLink()) {
-            cSPVector3_s0048_9530 linkPos;
-            linkPos = joint->mJointBlock->GetLink()->GetLinkData()->GetPos();
-        }
-        RwMat33 basis = joint->GetBasis(2);
-        RwMat33 orient = FUN_004a25f0(basis, joint->Sign(false));
-        if (joint->Sign(false) == 0) pos[0] = 0.0f;
-        RepinBlockToTorso(joint->mJointBlock, pos, orient, 0);
+    } else if (joint->mJointBlock->mFlags.testw(0x2c)) {
+        CopiedPosition position(joint->mJointBlock->GetPosition());
+        CopiedPosition pos2(position);
+        if (joint->mJointBlock->GetLink())
+            cSPVector3_s0048_9530 linkPos(joint->mJointBlock->GetLink()->GetLinkData()->GetPos());
+        RwMat33 matrix = joint->GetBasis(2);
+        RwMat33 orient = FUN_004a25f0(matrix, joint->Sign(false));
+        if (joint->Sign(false) == 0) position[0] = 0.0f;
+        RepinBlockToTorso(joint->mJointBlock, position, orient, 0);
     } else {
-        cSPVector3_s0048_9530 pos(joint->mJointBlock->GetPosition());
+        cSPVector3_s0048_9530 position(joint->mJointBlock->GetPosition());
         RwMat33 orient(joint->mJointBlock->GetTorsoOrientation());
-        if (joint->Sign(false) == 0) pos[0] = 0.0f;
-        RepinBlockToTorso(joint->mJointBlock, pos, orient, 0);
+        if (joint->Sign(false) == 0) position[0] = 0.0f;
+        RepinBlockToTorso(joint->mJointBlock, position, orient, 0);
     }
 
-    int jointSign = joint->Sign(true);
-    int blockSign = ViewAs449< mig_0044f240::D_0044f240 >(joint->mJointBlock)->FUN_0044f240();
-    if (blockSign != jointSign) {
-        int unused = ViewAs449< mig_0044f240::D_0044f240 >(joint->mJointBlock)->FUN_0044f240();
-        if (jointSign == 0) {
+    int wanted = joint->Sign(true);
+    int blockSign = joint->mJointBlock->FUN_0044f240();
+    if (blockSign != wanted) {
+        int unused = joint->mJointBlock->FUN_0044f240();
+        if (wanted == 0) {
             RwMat33 m(joint->mJointBlock->GetTorsoOrientation());
-            cSPVector3_s0048_9530 a(joint->mJointBlock->GetPosition());
-            cSPVector3_s0048_9530 b(m[1]);
-            cSPVector3_s0048_9530 c(m[2]);
-            a[0] = 0.0f;
-            b[0] = 0.0f;
-            c[0] = 0.0f;
-            b = normalized_safe(b);
-            c = normalized_safe(c);
-            cSPVector3_s0048_9530 nb(-b);
-            m = MatrixFromAxes2(nb, c);
+            cSPVector3_s0048_9530 newPos(joint->mJointBlock->GetPosition());
+            cSPVector3_s0048_9530 yAxis(m[1]);
+            cSPVector3_s0048_9530 zAxis(m[2]);
+            newPos[0] = 0.0f;
+            yAxis[0] = 0.0f;
+            zAxis[0] = 0.0f;
+            ScratchSlots<11>();
+            yAxis = SameFunction<cSPVector3_s0048_9530 (*)(const Vector3T_s0048_9530&)>(static_cast<Vec3NormalizeSafeFn>(&::SP::normalized_safe))(yAxis);
+            zAxis = SameFunction<cSPVector3_s0048_9530 (*)(const Vector3T_s0048_9530&)>(static_cast<Vec3NormalizeSafeFn>(&::SP::normalized_safe))(zAxis);
+            m = MatrixFromAxes2(cSPVector3_s0048_9530(-yAxis), zAxis);
             FUN_004961d0(mBaseBlock, this);
-            RepinBlockToTorso(joint->mJointBlock, a, m, 0);
+            RepinBlockToTorso(joint->mJointBlock, newPos, m, 0);
         }
     }
     for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
@@ -7847,7 +7873,7 @@ void cSPEditorLimbStructure_s0048_9530::RepinJoint(cSPEditorLimbJoint_s0048_9530
 // Declarations the functions below use (from _at_00480000.cpp).
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void FUN_00449ce0();  // 0x00449ce0
-    void A49420(const Matrix3_s0044_8fa0& m, bool flag);   // @ 0x449420
+    void SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag);   // @ 0x449420
 };
 
 namespace SP {
@@ -7905,37 +7931,38 @@ void cSPEditorLimbStructure_s0048_a4e0::AdjustJoint(cSPEditorLimbJoint_s0048_a4e
     if (joint) {
         if (joint != anchor && joint != mBaseJoint) {
             cSPVector3_s0048_a4e0 anchorTarget = anchor->mTargetPosition;
-            bool flatten = flattenX && Abs_s0048_a4e0(joint->mTargetPosition[0]) < 0.001f;
-            if (joint->mJointBlock == mEndBlock) flatten = false;
-            cSPVector3_s0048_a4e0 baseTarget = mBaseJoint->mTargetPosition;
+            bool centered = flattenX && Value_s0048_a4e0(fabs(joint->mTargetPosition[0])) < 0.001f;
+            if (joint->mJointBlock == mEndBlock) centered = false;
+            cSPVector3_s0048_a4e0 baseMoved = mBaseJoint->mTargetPosition;
             cSPVector3_s0048_a4e0 target = anchorTarget;
-            cSPVector3_s0048_a4e0 axis = anchor->mPositionAtCreation - mBaseJoint->mPositionAtCreation;
-            float axisLen = VectorLength(axis) + 1e-12f;
-            cSPVector3_s0048_a4e0 axisDir = axis / axisLen;
-            cSPVector3_s0048_a4e0 rel = joint->mPositionAtCreation - mBaseJoint->mPositionAtCreation;
-            float along = Dot_s0048_a4e0(axisDir, rel);
-            cSPVector3_s0048_a4e0 proj = along * axisDir;
-            float projLen = VectorLength(proj) + 1e-12f;
-            float side = Dot_s0048_a4e0(axisDir, normalized_safe(proj));
-            if (side < 0.0f) projLen *= -1.0f;
-            cSPVector3_s0048_a4e0 perp = joint->mPositionAtCreation - (mBaseJoint->mPositionAtCreation + proj);
-            if (flatten) {
-                baseTarget[0] = 0.0f;
+            cSPVector3_s0048_a4e0 oldAxis = anchor->mPositionAtCreation - mBaseJoint->mPositionAtCreation;
+            float axisLength = VectorLength(oldAxis) + 1e-12f;
+            ScratchSlots<1>();
+            cSPVector3_s0048_a4e0 baseDirection = oldAxis / axisLength;
+            cSPVector3_s0048_a4e0 onLine = Dot_s0048_a4e0(baseDirection, cSPVector3_s0048_a4e0(joint->mPositionAtCreation - mBaseJoint->mPositionAtCreation)) * baseDirection;
+            ScratchSlots<6>();
+            float distOnAxis = VectorLength(onLine) + 1e-12f;
+            float dirSign = Dot_s0048_a4e0(baseDirection, normalized_safe(onLine));
+            if (dirSign < 0.0f) distOnAxis *= -1.0f;
+            cSPVector3_s0048_a4e0 away = joint->mPositionAtCreation - (mBaseJoint->mPositionAtCreation + onLine);
+            if (centered) {
+                baseMoved[0] = 0.0f;
                 target[0] = 0.0f;
-                perp[0] = 0.0f;
+                away[0] = 0.0f;
             }
-            cSPVector3_s0048_a4e0 dir = target - baseTarget;
-            float dirLen = VectorLength(dir) + 1e-12f;
-            float ratio = dirLen / axisLen;
-            dir = Normalize(dir);
-            float weight = 1.0f;
-            cSPVector3_s0048_a4e0 newPos = dir * projLen * ratio + perp * weight + baseTarget;
-            Vector3T_s0048_a4e0 delta(newPos - joint->mTargetPosition);
-            joint->mTargetPosition = newPos;
+            cSPVector3_s0048_a4e0 currentDir = target - baseMoved;
+            ScratchSlots<1>();
+            float spanLength = VectorLength(currentDir) + 1e-12f;
+            float factor = spanLength / axisLength;
+            currentDir = SameFunction<cSPVector3_s0048_a4e0 (*)(const Vector3T_s0048_a4e0&)>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(currentDir);
+            float sideWeight = 1.0f;
+            cSPVector3_s0048_a4e0 targetPosition = currentDir * distOnAxis * factor + away * sideWeight + baseMoved;
+            Vector3T_s0048_a4e0 moveDelta(targetPosition - joint->mTargetPosition);
+            joint->mTargetPosition = targetPosition;
             for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
                 cSPEditorLimbJoint_s0048_a4e0* child = joint->mLowerJoints.mpBegin[i];
                 if (child != skip)
-                    child->MoveTarget(child->mTargetPosition + delta);
+                    child->MoveTarget(child->mTargetPosition + moveDelta);
             }
         }
         AdjustJoint(joint->mUpperJoint, anchor, joint, true);
@@ -7943,75 +7970,67 @@ void cSPEditorLimbStructure_s0048_a4e0::AdjustJoint(cSPEditorLimbJoint_s0048_a4e
 }
 }  // namespace SP
 
+namespace SP {
+inline cSPEditorLimbJoint_s0048_c0f0::cSPEditorLimbJoint_s0048_c0f0() { SameObject<VSet>(mLowerJoints).VSet::VSet(VAlloc()); }
+}
 // @ 0x0048c0f0
 namespace SP {
 cSPEditorLimbJoint_s0048_c0f0* cSPEditorLimbStructure_s0048_c0f0::BuildJoints(cSPEditorBlock_s0048_c0f0* block, cSPEditorLimbJoint_s0048_c0f0* upper, bool b)
 {
-    if (block == 0) return 0;
+    if (block) {
+        cSPEditorLimbJoint_s0048_c0f0* joint = new(kEditorAllocName, 0, 0, 0, 0) cSPEditorLimbJoint_s0048_c0f0();
+        joint->mJointBlock = block;
+        joint->mUpperJoint = upper;
+        cSPVector3 start(b && block->F_4513e0() ? block->F_4513a0() : block->mPosition);
+        joint->mTargetPosition = start;
+        joint->mOriginalPosition = start;
+        joint->mPositionAtCreation = start;
 
-    void* mem = operator new[](0x6c, kEditorAllocName, 0, 0, 0, 0);
-    cSPEditorLimbJoint_s0048_c0f0* joint;
-    if (mem != 0) {
-        VAlloc alloc;
-        new ((char*)mem + 8) VSet(alloc);
-        joint = (cSPEditorLimbJoint_s0048_c0f0*)mem;
-    } else {
-        joint = 0;
-    }
-
-    joint->mJointBlock = block;
-    joint->mUpperJoint = upper;
-    cSPVector3 pos;
-    cSPVector3* src;
-    if (b && block->F_4513e0()) {
-        cSPVector3 tmp;
-        src = block->F_4513a0(&tmp);
-    } else {
-        src = (cSPVector3*)((char*)block + 0x48);
-    }
-    pos = *src;
-    joint->mTargetPosition = pos;
-    joint->mOriginalPosition = pos;
-    joint->mPositionAtCreation = pos;
-
-    bool flagged = false;
-    cSPVector3 limbPos;
-    GetLimbOriginalPosition(&limbPos);
-    (void)limbPos;
-
-    if (block->mFlags.test(0x2d)) {
-        joint->mJointType = 0;
-        flagged = true;
-        mFeet.push_back(joint);
-    }
-    if (block->mFlags.test(0x2c)) {
-        mHands.push_back(joint);
-        if (!flagged) {
-            joint->mJointType = 1;
-            flagged = true;
+        bool typed = false;
+        cSPVector3 limbOrigin;
+        GetLimbOriginalPosition(&limbOrigin);
+        if (block->mFlags.test(0x2d)) {
+            joint->mJointType = 0;
+            typed = true;
+            mFeet.push_back(joint);
+            ScratchSlots<2>();
         }
-    }
-    if (!flagged) {
-        bool b2 = !(block->mLink33c != 0 && block->mLink33c->mFlags.test(0xb));
-        cSPEditorBlock_s0048_c0f0* foot = GetFirstFootBlock(block);
-        if (foot == 0) foot = (SP::cSPEditorBlock_s0048_c0f0 *)(SP::EditorUtils::FindSymmetricFoot((SP::cSPEditorBlock_s004a_9920 *)block));
-        if (foot == 0) foot = (SP::cSPEditorBlock_s0048_c0f0 *)(SP::EditorUtils::FindSymmetricFoot((SP::cSPEditorBlock_s004a_9920 *)block));
-        if (foot == 0)
-            joint->mJointType = (-(int)b2 & 2) + 3;
-        else if (foot->mFlags.test(0x2c))
-            joint->mJointType = (-(int)b2 & 2) + 3;
-        else if (foot->mFlags.test(0x2d))
-            joint->mJointType = (-(int)b2 & 2) + 2;
-    }
-
-    for (int i = 0, n = block->mSymmetricBlocks.size(); i < n; i++) {
-        cSPEditorBlock_s0048_c0f0* sb = block->mSymmetricBlocks[i];
-        if (sb != 0 && sb->mFlags.test(0x1f)) {
-            cSPEditorLimbJoint_s0048_c0f0* child = BuildJoints(sb, joint, b);
-            if (child) joint->mLowerJoints.push_back(child);
+        if (block->mFlags.test(0x2c)) {
+            mHands.push_back(joint);
+            ScratchSlots<2>();
+            if (!typed) {
+                joint->mJointType = 1;
+                typed = true;
+            }
         }
+        if (!typed) {
+            bool isTop = !block->mLink33c || (block->mLink33c && !block->mLink33c->mFlags.test(0xb));
+            cSPEditorBlock_s0048_c0f0* footBlock = GetFirstFootBlock(block);
+            if (!footBlock) footBlock = (SP::cSPEditorBlock_s0048_c0f0 *)(SP::EditorUtils::FindSymmetricFoot((SP::cSPEditorBlock_s004a_9920 *)block));
+            if (!footBlock) footBlock = (SP::cSPEditorBlock_s0048_c0f0 *)(SP::EditorUtils::FindSymmetricFoot((SP::cSPEditorBlock_s004a_9920 *)block));
+            if (footBlock) {
+                if (footBlock->mFlags.test(0x2c)) joint->mJointType = isTop ? 5 : 3;
+                else if (footBlock->mFlags.test(0x2d)) joint->mJointType = isTop ? 4 : 2;
+            } else {
+                joint->mJointType = isTop ? 5 : 3;
+            }
+        }
+
+        vector_s0048_c0f0<BlockLink_s0048_c0f0>& children = block->mSymmetricBlocks;
+        for (int i = 0, n = children.size(); i < n; i++) {
+            cSPEditorBlock_s0048_c0f0* child = children[i];
+            if (child && child->mFlags.test(0x1f)) {
+                cSPEditorLimbJoint_s0048_c0f0* lower = BuildJoints(child, joint, b);
+                if (lower) {
+                    joint->mLowerJoints.push_back(lower);
+                    ScratchSlots<2>();
+                }
+            }
+        }
+        return joint;
+    } else {
+        return 0;
     }
-    return joint;
 }
 }  // namespace SP
 
@@ -9181,28 +9200,64 @@ void FUN_004904a0(cSPEditorBlock* self, void** vec, PtrBag* bag, int type)
     }
 }
 
+struct il2c_vc0_s004905d0 {
+    enum { il2c_ecxfirst_s004905d0 = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w0_s004905d0 { il2c_vc0_s004905d0* p; __forceinline void c_s004905d0() { p->s1(); } };
+struct il2c_vc1_s004905d0 {
+    enum { il2c_ecxfirst_s004905d0 = 1 };
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_w1_s004905d0 { il2c_vc1_s004905d0* p; __forceinline int c_s004905d0() { return p->s2(); } };
+__forceinline bool HasRelevantPoints2_004905d0(void* self, int ctx);   // RWXform is defined further down
+struct C_004541f0_s004905d0 { int FUN_004541f0(unsigned int); };
+struct C_004accb0_s004905d0 { int FUN_004accb0(unsigned int); };
+struct C_004accf0_s004905d0 { int FUN_004accf0(); };
 // @ 0x004905d0
 void FUN_004905d0(cSPEditorBlock* self, void** vec, PtrBag* bag)
 {
-    if (self->mgr == 0)
-        return;
-    SubMgr* mgr = self->mgr;
-    for (int i = 0, n = mgr->Count(); i < n; ++i) {
-        cSPEditorBlock* child = (cSPEditorBlock*)mgr->Get(i);
-        if (child == self)
-            continue;
-        void** it = (void**)*vec;
-        void** end = (void**)vec[1];
-        while (it != end && *it != child)
-            ++it;
-        if (it == end) {
-            if (self->F2(child)) {
-                cSPEditorBlock* tmp = child;
-                if (tmp)
-                    ((IRefCounted*)tmp)->AddRef();
-                bag->Insert((void**)&tmp);
-                if (tmp)
-                    ((IRefCounted*)tmp)->Release();
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l36_i;
+    int v_l32;
+    int dead_0_d[2];
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int v_l28 = (int)self->mgr;
+    if (v_l28 != 0) {
+        v_l8 = (int)self->mgr;
+        v_l12_40 = 0;
+        v_l16_i = (int)((SP::cSPEditorModel*)((C_004accf0_s004905d0*)v_l8))->GetBlockCount();
+        for (; v_l12_40 < v_l16_i; v_l12_40 = v_l12_40 + 1) {
+            v_l20_q = (int)((SP::cSPEditorModel*)((C_004accb0_s004905d0*)v_l8))->GetBlock((unsigned int)v_l12_40);
+            if (v_l20_q != (int)self) {
+                v_l32 = *(int*)((char*)vec + 4);
+                v_l36_i = *(int*)(char*)vec;
+                v_l44_e = v_l36_i;
+                while (v_l44_e != v_l32 && (v_l40 = *(int*)(char*)v_l44_e, v_l40 != v_l20_q)) {
+                    v_l44_e = v_l44_e + 4;
+                }
+                v_l48_y = *(int*)((char*)vec + 4);
+                if (v_l44_e == v_l48_y) {
+                    if ((int)(unsigned char)HasRelevantPoints2_004905d0(self, v_l20_q) != 0) {
+                        v_l52 = v_l20_q;
+                        v_l24 = v_l52;
+                        if (v_l24 != 0) {
+                            ((il2c_w0_s004905d0*)&v_l24)->c_s004905d0();
+                        }
+                        ((C_004541f0_s004905d0*)bag)->FUN_004541f0((unsigned int)&v_l24);
+                        if (v_l24 != 0) {
+                            ((il2c_w1_s004905d0*)&v_l24)->c_s004905d0();
+                        }
+                    }
+                }
             }
         }
     }
@@ -10420,89 +10475,85 @@ bool Sub_492de0(Owner* p)
 // @ 0x00492e70
 float FUN_00492e70(cSPEditorBlock2* p, Vec3W* outPos, Matrix3_s0049_28d0* outRot, int* outIdx, float scale, char flag)
 {
-    cSPEditorBlock2* t1 = p->parent;
-    if (t1 != 0) {
-    cSPEditorBlock2* t2 = p->parent;
-    cSPEditorBlock2* blk = t2;
-    Vec3O pos(*(const Vec3O*)&p->position);
-    Matrix3_s0049_28d0 rot(p->rotation);
-    BBox2 bb;
-    blk->GetBBox(&bb, 0, 0, 0);
-    Vec3W center;
-    blk->FUN_0043d240(&center, 0);
-    Vec3O a(*(const Vec3O*)&bb.mn);
-    Vec3O b(*(const Vec3O*)&bb.mx);
-    float dx = b[0] - a[0];
-    float dy = b[1] - a[1];
-    float len = (float)sqrt(dy * dy + dx * dx);
-    float scaled = len * 0.08f * scale;
+    if (p->parent) {
+        cSPEditorBlock2* carrier = p->parent.get();
+        Vec3O place(SameObject<const Vec3O>(p->position));
+        Matrix3_s0049_28d0 rot(p->rotation);
+        BBox2 extent;
+        carrier->GetBBox(&extent, 0, 0, 0);
+        Vec3W center;
+        carrier->FUN_0043d240(&center, 0);
+        Vec3O low(SameObject<const Vec3O>(extent.mn));
+        Vec3O max(SameObject<const Vec3O>(extent.mx));
+        float boxDx = max[0] - low[0];
+        float ySize = max[1] - low[1];
+        float span = (float)sqrt(boxDx * boxDx + ySize * ySize);
+        float radius = span * 0.08f * scale;
 
-    Matrix3_s0049_28d0 invRot;
-    Vec3W tSub, tMul;
-    Vec3W vl(*Vec_MulMat(&tMul, Vec_Sub(&tSub, &pos, &blk->position), Mat_Inverse(&invRot, &blk->rotation)));
-    float ex = vl[0] - center[0];
-    float ey = vl[1] - center[1];
-    float dist = (float)sqrt(ey * ey + ex * ex);
+        // into the parent's space
+        Vec3W relativeVector(SameFunction<rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const Matrix3_s0049_28d0&)>(&Unchecked_idl0)(place - carrier->position, SameFunction<Matrix3_s0049_28d0 (*)(const Matrix3_s0049_28d0&)>(&Matrix3_Transposed)(carrier->rotation)));
+        float offsetX = relativeVector[0] - center[0];
+        float offsetY = relativeVector[1] - center[1];
+        float dist = (float)sqrt(offsetX * offsetX + offsetY * offsetY);
 
-    Vec3W best(*(Vec3W*)&pos);
-    float bestD = -1.0f;
-    if (flag && scaled > dist) {
-        vl[0] = center[0];
-        vl[1] = center[1];
-        Vec3W tMul2, tAdd;
-        best = *Vec_Add(&tAdd, Vec_MulMat(&tMul2, &vl, &blk->rotation), &blk->position);
-        bestD = dist;
-    }
-
-    float second = -1.0f;
-    Vec3W cand(*(Vec3W*)&pos);
-    Matrix3_s0049_28d0 candRot(rot);
-    int n = blk->FUN_0044e800();
-    if (n > 0) {
-        int idx = blk->FUN_0044d9e0(*(Vec3W*)&pos, scaled * 0.25f);
-        if (idx != -1) {
-            Snap_004928d0(blk, *(Vec3W*)&pos, rot, &cand, &candRot, idx);
-            Vec3W tDiff;
-            Vec3W diff(*Vec_Sub(&tDiff, (Vec3W*)&pos, &cand));
-            second = VectorLength(&diff);
-            *outIdx = idx;
+        Vec3W best(place);
+        float bestGap = -1.0f;
+        if ((unsigned char)flag && radius > dist) {
+            relativeVector[0] = center[0];
+            relativeVector[1] = center[1];
+            best = SameFunction<rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const Matrix3_s0049_28d0&)>(&Unchecked_idl0)(relativeVector, carrier->rotation) + carrier->position;
+            bestGap = dist;
         }
-    }
 
-    if (p->TestBit(0x1c) && bestD != -1.0f && p->FUN_00438440(p->parent, 0x1c)) {
-        *(Vec3P*)outPos = *(Vec3P*)&best;
-        *outIdx = -1;
-        return bestD;
-    }
-    if (p->FUN_00438440(p->parent, 0x1d) && p->TestBit(0x1d) && second != -1.0f) {
-        *(Vec3P*)outPos = *(Vec3P*)&cand;
-        *outRot = candRot;
-        return second;
-    }
-    return -1.0f;
+        float otherD = -1.0f;
+        Vec3W otherPlace(place);
+        Matrix3_s0049_28d0 snapped(rot);
+        int number = carrier->FUN_0044e800();
+        if (number > 0) {
+            ScratchSlots<9>();
+            int idx = carrier->FUN_0044d9e0(place, radius * 0.25f);
+            if (idx != -1) {
+                ScratchSlots<9>();
+                Snap_004928d0(carrier, place, rot, &otherPlace, &snapped, idx);
+                otherD = VectorLength(&Vec3W(place - otherPlace));
+                ScratchSlots<1>();
+                *outIdx = idx;
+            }
+        }
+
+        if (p->TestBit(0x1c) && bestGap != -1.0f && p->FUN_00438440(p->parent, 0x1c)) {
+            *(Vec3P*)outPos = *(Vec3P*)&best;
+            *outIdx = -1;
+            return bestGap;
+        } else if (p->FUN_00438440(p->parent, 0x1d) && p->TestBit(0x1d) && otherD != -1.0f) {
+            *(Vec3P*)outPos = *(Vec3P*)&otherPlace;
+            *outRot = snapped;
+            return otherD;
+        }
+        return -1.0f;
     }
     return -1.0f;
 }
 
+// /Od build: the stack layout depends on the local names.
 // @ 0x004934d0
 void FUN_004934d0(cSPEditorModel934* model, Vec3N pos, unsigned char flag)
 {
     if (Vector3_NotEqual(&pos, &g_v492d64d8)) {
         if (model != 0) {
-            bool saved = model->UsingSymmetry();
+            bool bSymmetry = model->UsingSymmetry();
             model->SetUsingSymmetry(false);
-            int count = (int)model->GetBlockCount();
-            for (int i = 0; i < count; i++) {
-                Blk934* blk = (Blk934*)model->GetBlock(i);
-                if (flag && !BlockBlocked((Blk_s0044_e800*)blk))
-                    continue;
-                Vec3W r;
-                Vec3W* p = Vec_Add(&r, (const Vec3W*)&blk->pos, (const Vec3W*)&pos);
-                Vec3N p2; p2.x = p->x; p2.y = p->y; p2.z = p->z;
-                blk->SetPosition934(&p2, true);
-                blk->historyPos = blk->pos;
+            for (int i = 0, blockCount = (int)model->GetBlockCount(); i < blockCount; i++) {
+                Blk934* pBlock = (Blk934*)model->GetBlock(i);
+                if (!flag || BlockBlocked((Blk_s0044_e800*)pBlock)) {
+                    Vec3W vSum;
+                    Vec3W* pvSum = Vec_Add(&vSum, (const Vec3W*)&pBlock->pos, (const Vec3W*)&pos);
+                    Vec3N vNew; vNew.x = pvSum->x; vNew.y = pvSum->y; vNew.z = pvSum->z;
+                    pBlock->SetPosition934(&vNew, true);
+                    pBlock->historyPos = pBlock->pos;
+                }
             }
-            model->SetUsingSymmetry(saved);
+            model->SetUsingSymmetry(bSymmetry);
         }
     }
 }
@@ -10957,86 +11008,143 @@ int* D961::Find(int* out, int key)
 }
 
 // @ 0x004961d0
+struct SavedMatrix33 { float m[9]; };
 struct SavedTransformBlock {
     char pad0[0x48];
     rw::math::fpu::Vector3Template<float, 0> mPosition;               // +0x48
     rw::math::fpu::Vector3Template<float, 0> mSavedPosition;          // +0x54
-    float mMatrix60[9];                         // +0x60
-    float mSavedMatrix84[9];                    // +0x84
-    float mMatrixA8[9];                         // +0xa8
-    float mSavedMatrixCC[9];                    // +0xcc
-    float mMatrixF0[9];                         // +0xf0
-    float mSavedMatrix114[9];                   // +0x114
+    SavedMatrix33 mMatrix60;                         // +0x60
+    SavedMatrix33 mSavedMatrix84;                    // +0x84
+    SavedMatrix33 mMatrixA8;                         // +0xa8
+    SavedMatrix33 mSavedMatrixCC;                    // +0xcc
+    SavedMatrix33 mMatrixF0;                         // +0xf0
+    SavedMatrix33 mSavedMatrix114;                   // +0x114
 };
 void FUN_004961d0(SavedTransformBlock* save, SavedBlockVec* vec)
 {
     if (save != 0) {
         save->mSavedPosition = save->mPosition;
-        for (int k = 0; k < 9; ++k)
-            save->mSavedMatrix84[k] = save->mMatrix60[k];
-        for (int k = 0; k < 9; ++k)
-            save->mSavedMatrixCC[k] = save->mMatrixA8[k];
-        for (int k = 0; k < 9; ++k)
-            save->mSavedMatrix114[k] = save->mMatrixF0[k];
+        save->mSavedMatrix84 = save->mMatrix60;
+        save->mSavedMatrixCC = save->mMatrixA8;
+        save->mSavedMatrix114 = save->mMatrixF0;
     }
-    int n = (int)(vec->end - vec->begin);
-    for (int i = 0; i < n; ++i) {
-        SavedTransformBlock* b = vec->begin[i];
+    for (int i = 0, n = (int)(vec->end - vec->begin); i < n; ++i) {
+        SavedTransformBlock** ppBlock = &vec->begin[i];
+        SavedTransformBlock* b = *ppBlock;
         b->mSavedPosition = b->mPosition;
-        for (int k = 0; k < 9; ++k)
-            b->mSavedMatrix84[k] = b->mMatrix60[k];
-        for (int k = 0; k < 9; ++k)
-            b->mSavedMatrixCC[k] = b->mMatrixA8[k];
-        for (int k = 0; k < 9; ++k)
-            b->mSavedMatrix114[k] = b->mMatrixF0[k];
+        b->mSavedMatrix84 = b->mMatrix60;
+        b->mSavedMatrixCC = b->mMatrixA8;
+        b->mSavedMatrix114 = b->mMatrixF0;
     }
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0>* (*Vec3ScaleFn_00496300)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*, const float*);
+
+// /Od build: the stack layout depends on the local names, so they are left as lifted.
 // @ 0x00496300
 bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, cSPVector3 /*origin*/, cSPVector3 posA, cSPVector3 posB, bool flag)
 {
-    rw::math::fpu::Vector3Template<float, 0> rel;
-    Vector3_Sub_s0049_6300(&rel, &blk->mPos48, &posB);
-    bool placed = false;
-    int count = (int)(list->mpEnd - list->mpBegin);
-    if (flag) {
-        Block_s0049_6300* best = blk;
-        BBox_s0049_6300 box;
-        blk->GetBBox(&box, 0, false, 0);
-        float bestY = posB.z + rel.z + box.mMin.z;
-        for (int i = 0; i < count; i++) {
-            Block_s0049_6300* b = list->mpBegin[i];
-            BBox_s0049_6300 bb;
-            b->GetBBox(&bb, 1, false, 0);
-            float y = b->mPos48.z + rel.z + bb.mMin.z;
-            if (y < bestY) {
-                bestY = y;
-                best = b;
+    int v_l72_k[3];
+    int v_l60_g;
+    float v_l56_j;
+    int v_l52_a[8];
+    unsigned char v_l17;
+    int v_l16_i[3];
+    float v_l188_15;
+    int v_l184_b[3];
+    float v_l172;
+    float v_l168_17;
+    float v_l164_21;
+    int v_l160_d[3];
+    int v_l148_13[3];
+    int v_l136[3];
+    float v_l124_33;
+    int v_l120_c[6];
+    int v_l96[6];
+    float v_l196_20;
+    float v_l192;
+    int v_l216_26;
+    int v_l212;
+    int v_l208[3];
+    int v_l228_10;
+    int v_l224_a;
+    int v_l220;
+    int v_l272_18;
+    int v_l268_d;
+    int v_l264_16;
+    int v_l260;
+    int v_l256;
+    int v_l252;
+    int v_l248_d;
+    int v_l244_34;
+    int v_l240_63;
+    int v_l236_18;
+    int v_l232;
+    int v_l284_c;
+    int v_l280_19;
+    int v_l276;
+    v_l212 = (int)(int)((int (__cdecl*)(...))static_cast<Vec3BinaryFn>(&rw::math::fpu::operator-))((unsigned int)(int)&v_l72_k, (unsigned int)((int)blk + 72), (unsigned int)(int)&posB);
+    *(float*)&v_l16_i[0] = *(float*)(char*)v_l212;
+    *(float*)&v_l16_i[1] = *(float*)((char*)v_l212 + 4);
+    *(float*)&v_l16_i[2] = *(float*)((char*)v_l212 + 8);
+    v_l17 = (unsigned char)0;
+    *(int*)&v_l52_a[7] = (int)(int)((int)((int)*(int*)((char*)(int)list + 4) - (int)*(int*)(char*)(int)list) >> 2);
+    if ((int)(unsigned char)flag != 0) {
+        *(int*)&v_l52_a[6] = (int)blk;
+        v_l216_26 = (int)blk->GetBBox((BBox_s0049_6300*)&v_l96, 0, 0 != 0, (int*)0);
+        *(float*)&v_l52_a[5] = (float)((float)(*(float*)((char*)(int)&posB + (il2c_k(2) << 2)) + (float)*(float*)((char*)(int)&v_l16_i + (il2c_k(2) << 2))) + (float)*(float*)((char*)v_l216_26 + (il2c_k(2) << 2)));
+        *(int*)&v_l52_a[4] = 0;
+        for (; *(int*)&v_l52_a[4] < *(int*)&v_l52_a[7]; *(int*)&v_l52_a[4] = *(int*)&v_l52_a[4] + 1) {
+            v_l220 = (int)(int)((int)*(int*)(char*)(int)list + (*(int*)&v_l52_a[4] << 2));
+            v_l224_a = (int)(int)*(int*)(char*)v_l220;
+            v_l228_10 = (int)((Block_s0049_6300*)v_l224_a)->GetBBox((BBox_s0049_6300*)&v_l120_c, 1, 0 != 0, (int*)0);
+            *(float*)&v_l52_a[3] = *(float*)((char*)v_l228_10 + (il2c_k(2) << 2));
+            v_l232 = (int)(int)((int)*(int*)(char*)(int)list + (*(int*)&v_l52_a[4] << 2));
+            v_l236_18 = (int)(int)*(int*)(char*)v_l232;
+            if ((float)*(float*)&v_l52_a[5] > (float)((float)(*(float*)((char*)v_l236_18 + (il2c_k(2) << 2) + 72) + (float)*(float*)((char*)(int)&v_l16_i + (il2c_k(2) << 2))) + *(float*)&v_l52_a[3])) {
+                v_l240_63 = (int)(int)((int)*(int*)(char*)(int)list + (*(int*)&v_l52_a[4] << 2));
+                v_l244_34 = (int)(int)*(int*)(char*)v_l240_63;
+                *(float*)&v_l52_a[5] = (float)((float)(*(float*)((char*)v_l244_34 + (il2c_k(2) << 2) + 72) + (float)*(float*)((char*)(int)&v_l16_i + (il2c_k(2) << 2))) + *(float*)&v_l52_a[3]);
+                v_l248_d = (int)(int)((int)*(int*)(char*)(int)list + (*(int*)&v_l52_a[4] << 2));
+                *(int*)&v_l52_a[6] = (int)(int)*(int*)(char*)v_l248_d;
             }
         }
-        if (bestY < -0.0001f) {
-            float k = -1.0f;
-            rw::math::fpu::Vector3Template<float, 0> t;
-            Vector3_Mul(&t, &posA, &k);
-            float scale = -bestY / t.z;
-            rw::math::fpu::Vector3Template<float, 0> t2;
-            Vector3_Mul(&t2, &t, &scale);
-            rw::math::fpu::Vector3Template<float, 0> r2;
-            Vector3_Add(&r2, &rel, &t2);
-            rel = r2;
-            placed = true;
+        if ((float)(-0.0001f) > *(float*)&v_l52_a[5]) {
+            v_l124_33 = (float)(-1.0f);
+            v_l252 = (int)(int)((int (__cdecl*)(...))static_cast<Vec3ScaleFn_00496300>(&Vector3_Mul))((unsigned int)(int)&v_l136, (unsigned int)(int)&posA, (unsigned int)(int)(int)&v_l124_33);
+            *(float*)&v_l52_a[0] = *(float*)(char*)v_l252;
+            *(float*)&v_l52_a[1] = *(float*)((char*)v_l252 + 4);
+            *(float*)&v_l52_a[2] = *(float*)((char*)v_l252 + 8);
+            v_l56_j = (float)((float)-(float)*(float*)&v_l52_a[5] / (float)*(float*)((char*)(int)&v_l52_a + (il2c_k(2) << 2)));
+            v_l256 = (int)(int)((int (__cdecl*)(...))static_cast<Vec3ScaleFn_00496300>(&Vector3_Mul))((unsigned int)(int)&v_l148_13, (unsigned int)(int)&v_l52_a, (unsigned int)(int)(int)&v_l56_j);
+            *(float*)&v_l52_a[0] = *(float*)(char*)v_l256;
+            *(float*)&v_l52_a[1] = *(float*)((char*)v_l256 + 4);
+            *(float*)&v_l52_a[2] = *(float*)((char*)v_l256 + 8);
+            v_l260 = (int)(int)((int (__cdecl*)(...))static_cast<Vec3BinaryFn>(&rw::math::fpu::operator+))((unsigned int)(int)&v_l160_d, (unsigned int)(int)&v_l16_i, (unsigned int)(int)&v_l52_a);
+            *(float*)&v_l16_i[0] = *(float*)(char*)v_l260;
+            *(float*)&v_l16_i[1] = *(float*)((char*)v_l260 + 4);
+            *(float*)&v_l16_i[2] = *(float*)((char*)v_l260 + 8);
+            v_l17 = (unsigned char)1;
         }
     }
-    rw::math::fpu::Vector3Template<float, 0> p;
-    Vector3_Add(&p, &posB, &rel);
-    blk->SetPosition(p, true);
-    for (int i = 0; i < count; i++) {
-        Block_s0049_6300* b = list->mpBegin[i];
-        rw::math::fpu::Vector3Template<float, 0> np;
-        Vector3_Add(&np, &b->mPos48, &rel);
-        b->SetPosition(np, true);
+    v_l264_16 = (int)(int)((int (__cdecl*)(...))static_cast<Vec3BinaryFn>(&rw::math::fpu::operator+))((unsigned int)(int)&v_l184_b, (unsigned int)(int)&posB, (unsigned int)(int)&v_l16_i);
+    v_l172 = *(float*)(char*)v_l264_16;
+    v_l168_17 = *(float*)((char*)v_l264_16 + 4);
+    v_l164_21 = *(float*)((char*)v_l264_16 + 8);
+    blk->SetPosition(*(const rw::math::fpu::Vector3Template<float, 0>*)&v_l172, true);
+    v_l60_g = 0;
+    for (; v_l60_g < *(int*)&v_l52_a[7]; v_l60_g = v_l60_g + 1) {
+        v_l268_d = (int)(int)((int)*(int*)(char*)(int)list + (v_l60_g << 2));
+        v_l272_18 = (int)(int)*(int*)(char*)v_l268_d;
+        v_l276 = (int)(int)((int (__cdecl*)(...))static_cast<Vec3BinaryFn>(&rw::math::fpu::operator+))((unsigned int)(int)&v_l208, (unsigned int)(v_l272_18 + 72), (unsigned int)(int)&v_l16_i);
+        v_l196_20 = *(float*)(char*)v_l276;
+        v_l192 = *(float*)((char*)v_l276 + 4);
+        v_l188_15 = *(float*)((char*)v_l276 + 8);
+        v_l280_19 = (int)(int)((int)*(int*)(char*)(int)list + (v_l60_g << 2));
+        v_l284_c = (int)(int)*(int*)(char*)v_l280_19;
+        ((Block_s0049_6300*)v_l284_c)->SetPosition(*(const rw::math::fpu::Vector3Template<float, 0>*)&v_l196_20, true);
     }
-    return placed;
+    return *(bool*)&v_l17;
 }
 
 // @ 0x00496760
@@ -13622,92 +13730,255 @@ void FUN_4a1020(cSPEditorModel_s004a_0b70* model)
     }
 }
 
-// 0x004a1070 (byte-exact lifted version: match/slices/s004a1070/s004a1070.cpp)
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int state, unsigned char flag);   // 0x004a7f30
+struct Elem24 { Elem24* Identity(int unused); };                                  // 0x00429360
+#define STANDIN_BLOCKID
+#include "SPGonzago/StandInCallees.h"
+struct LimbOps_s004a1070 { void FUN_0048a4c0(); void FUN_0048bfa0(); };
+template<class T> __forceinline bool NonZero_s004a1070(T v) { return v != 0; }
+template<class T> __forceinline T Value_s004a1070(T v) { return v; }
+struct il2c_vc0_s004a1070 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12(int, int);
+};
+struct il2c_vc1_s004a1070 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12(int, int);
+};
+struct il2c_vc2_s004a1070 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12(int, int);
+};
+struct il2c_vc3_s004a1070 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int, int);
+};
+
+#pragma pack(push, 1)
+struct Fr0_004a1070 {
+    int dead0[112];
+};
+struct Fr1_004a1070 {
+    int dead0[1];
+};
+#pragma pack(pop)
 namespace SP { namespace EditorUtils {
+// @ 0x004a1070
 void MoveBlockOrientToSurfaces(cSPEditorBlock_s004a_0b70* block)
 {
-    cSPEditorModel_s004a_0b70* model = block->mEditorModel;
-    ::cSPEditorHandle* handle = block->mHandle;
-    block->SetBooleanAttribute(0xc, false);
-    handle->SetActive(true, false);
-    if (model->UsingSymmetry()) {
-        cSPEditorBlock_s004a_0b70* sym = block->mSymmetricBlock;
-        if (sym && sym->mHandle) {
-            sym->mHandle->SetActive(true, false);
-        }
-    }
-    cSPEditorBlock_s004a_0b70* socket = block->mSocketConnector;
-    if (socket) {
-        socket->FUN_438a40(block);
-        GetEditorMessageManager()->Post(0x3f1bf59, 0, block, 0);
-    }
-    block->RecursiveFlag();
-    bool anyUnsnapped = false;
-    cSPEditorBlock_s004a_0b70* liveBlock = 0;
-    ::cSPEditorHandle* firstHandle = 0;
-    UIntVector_s004a_0b70 selected;
-    selected.mpBegin = 0; selected.mpEnd = 0; selected.mpCapacity = 0;
-    SPAllocTmp allocTmp;
-    selected.AllocatorInit(&allocTmp);
-    vector_s004a_0b70<AutoRefCount_s004a_0b70<cSPEditorBlock_s004a_0b70> >* children = &socket->mChildren;
-    int i = 0;
-    int n = (int)(children->mpEnd - children->mpBegin);
-    for (; i < n; i++) {
-        if ((*children)[i]->mFlags.test(0xc)) {
-            (*children)[i]->SetUIState(true, true);
-            SetSymmetricBlocksUIState((*children)[i], 0, 0);
-            uint32_t b = (uint32_t)(cSPEditorBlock_s004a_0b70*)(*children)[i];
-            selected.push_back(b);
-            if ((*children)[i]->mHandle) {
-                firstHandle = (*children)[i]->mHandle;
-            }
-            anyUnsnapped = true;
-            if ((*children)[i]->mFlags.test(0x14) && (*children)[i]->mFlags.test(0x2d)) {
-                liveBlock = (*children)[i];
+    Fr0_004a1070 fb;
+    Fr1_004a1070 fa;
+    (*((int*)((char*)&fb + 432))) = (int)(int)*(int*)((char*)(int)block + 40);
+    (*((int*)((char*)&fb + 196))) = (int)(int)*(int*)((char*)(int)block + 1004);
+    (*((int*)((char*)&fb + 436))) = (*((int*)((char*)&fb + 196)));
+    ((SP::cSPEditorBlock*)(int)block)->SetFlag((SP::cSPEditorBlock::eBlockFlags)12, 0 != 0);
+    ((il2c_vc0_s004a1070*)(*((int*)((char*)&fb + 436))))->s12(1, 0);
+    if ((int)(unsigned char)((SP::cSPEditorModel*)(*((int*)((char*)&fb + 432))))->UsingSymmetry() != 0) {
+        (*((int*)((char*)&fb + 192))) = (int)(int)*(int*)((char*)(int)block + 992);
+        (*((int*)((char*)&fb + 396))) = (*((int*)((char*)&fb + 192)));
+        if ((*((int*)((char*)&fb + 396))) != 0) {
+            (*((int*)((char*)&fb + 188))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 396))) + 1004);
+            if ((*((int*)((char*)&fb + 188))) != 0) {
+                (*((int*)((char*)&fb + 184))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 396))) + 1004);
+                (*((int*)((char*)&fb + 0))) = (*((int*)((char*)&fb + 184)));
+                ((il2c_vc1_s004a1070*)(*((int*)((char*)&fb + 0))))->s12(1, 0);
             }
         }
     }
-    if (firstHandle) {
-        firstHandle->SetActive(true, false);
+    (*((int*)((char*)&fb + 180))) = (int)(int)*(int*)((char*)(int)block + 828);
+    (*((int*)((char*)&fb + 444))) = (*((int*)((char*)&fb + 180)));
+    if ((*((int*)((char*)&fb + 444))) != 0) {
+        ((SP::IMessageManager*)(*((int*)((char*)&fb + 444))))->RefreshLinked((SP::IMessageManager*)block);
+        ((cSwarmManager*)SP::EditorEffects())->PlayFrom(66174809, 0, (char*)block, 0);
     }
-    if (!anyUnsnapped && socket && socket->mFlags.test(5)) {
-        int world = block->mModelWorld;
-        float scale = block->GetScaleF();
-        int id = block->GetSomeId();
-        cSPEditorBlock_s004a_0b70* nb = FUN_4a0b70(world, id, scale);
-        if (nb) {
-            model->AddBlock(nb, true);
-            nb->SetBooleanAttribute(0xc, true);
-            if (socket->mSymmetricBlock) nb->Split(3);
-            block->Attach(nb);
-            nb->SetOrientation(&block->mAxes[0], 0);
-            nb->SetPosition(&block->mPosition, 0);
-            nb->SetAnim(nb->GetAnim());
-            nb->SetBooleanAttribute(0x39, socket->mFlags.test(0x39));
-            nb->SetBooleanAttribute(0x3a, socket->mFlags.test(0x3a));
-            SetSymmetricBlocksUIState(nb, 0, 0);
+    ((mig_0044ede0::Block_s005ab7a0*)block)->FUN_0044ede0();
+    (*((unsigned char*)((char*)&fb + 431))) = (unsigned char)0;
+    (*((int*)((char*)&fb + 440))) = 0;
+    (*((int*)((char*)&fb + 400))) = 0;
+    (*((int*)((char*)&fb + 408))) = 0;
+    (*((int*)((char*)&fb + 412))) = 0;
+    (*((int*)((char*)&fb + 416))) = 0;
+    ((Elem24*)((int*)((char*)&fb + 420)))->Identity((int)((int*)((char*)&fb + 207)));
+    (*((int*)((char*)&fb + 404))) = (*((int*)((char*)&fb + 444))) + 832;
+    (*((int*)((char*)&fb + 388))) = 0;
+    (*((int*)((char*)&fb + 392))) = (int)(int)((int)((int)*(int*)((char*)(*((int*)((char*)&fb + 404))) + 4) - (int)*(int*)(char*)(*((int*)((char*)&fb + 404)))) >> 2);
+    for (; (*((int*)((char*)&fb + 388))) < (*((int*)((char*)&fb + 392))); (*((int*)((char*)&fb + 388))) = (*((int*)((char*)&fb + 388))) + 1) {
+        (*((int*)((char*)&fb + 176))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+        (*((int*)((char*)&fb + 172))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 176)));
+        if (Value_s004a1070((unsigned int)12) < (unsigned int)60) {
+            (*((int*)((char*)&fb + 168))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 172))) + (int)(Value_s004a1070((unsigned int)12) >> 5) * 4 + 3528);
+            (*((unsigned char*)((char*)&fb + 167))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)12) % (unsigned int)32)) & (*((int*)((char*)&fb + 168)))));
+        } else {
+            (*((unsigned char*)((char*)&fb + 167))) = (unsigned char)0;
+        }
+        if ((int)(*((unsigned char*)((char*)&fb + 167))) != 0) {
+            (*((int*)((char*)&fb + 160))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+            (*((int*)((char*)&fb + 156))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 160)));
+            ((Blk_s0044_bcf0*)(*((int*)((char*)&fb + 156))))->Abcf0(true, true);
+            (*((int*)((char*)&fb + 152))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+            (*((int*)((char*)&fb + 148))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 152)));
+            ::SetSymmetricBlocksUIState((cSPEditorBlock_s004a_7c30*)(*((int*)((char*)&fb + 148))), 0, 0);
+            (*((int*)((char*)&fb + 144))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+            (*((int*)((char*)&fb + 140))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 144)));
+            (*((int*)((char*)&fb + 200))) = (*((int*)((char*)&fb + 140)));
+            ((UIntVecOut*)((int*)((char*)&fb + 408)))->push_back(*(const unsigned int*)((int*)((char*)&fb + 200)));
+            (*((int*)((char*)&fb + 128))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+            (*((int*)((char*)&fb + 124))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 128)));
+            (*((int*)((char*)&fb + 120))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 124))) + 1004);
+            if ((*((int*)((char*)&fb + 120))) != 0) {
+                (*((int*)((char*)&fb + 116))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+                (*((int*)((char*)&fb + 112))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 116)));
+                (*((int*)((char*)&fb + 108))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 112))) + 1004);
+                (*((int*)((char*)&fb + 400))) = (*((int*)((char*)&fb + 108)));
+            }
+            (*((unsigned char*)((char*)&fb + 431))) = (unsigned char)1;
+            (*((int*)((char*)&fb + 104))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+            (*((int*)((char*)&fb + 100))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 104)));
+            if (Value_s004a1070((unsigned int)20) < (unsigned int)60) {
+                (*((int*)((char*)&fb + 96))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 100))) + (int)(Value_s004a1070((unsigned int)20) >> 5) * 4 + 3528);
+                (*((unsigned char*)((char*)&fb + 95))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)20) % (unsigned int)32)) & (*((int*)((char*)&fb + 96)))));
+            } else {
+                (*((unsigned char*)((char*)&fb + 95))) = (unsigned char)0;
+            }
+            if ((int)(*((unsigned char*)((char*)&fb + 95))) != 0) {
+                (*((int*)((char*)&fb + 88))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+                (*((int*)((char*)&fb + 84))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 88)));
+                if (Value_s004a1070((unsigned int)45) < (unsigned int)60) {
+                    (*((int*)((char*)&fb + 80))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 84))) + (int)(Value_s004a1070((unsigned int)45) >> 5) * 4 + 3528);
+                    (*((unsigned char*)((char*)&fb + 79))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)45) % (unsigned int)32)) & (*((int*)((char*)&fb + 80)))));
+                } else {
+                    (*((unsigned char*)((char*)&fb + 79))) = (unsigned char)0;
+                }
+                if ((int)(*((unsigned char*)((char*)&fb + 79))) != 0) {
+                    (*((int*)((char*)&fb + 72))) = (int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 404))) + ((*((int*)((char*)&fb + 388))) << 2));
+                    (*((int*)((char*)&fb + 440))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 72)));
+                }
+            }
         }
     }
-    if (socket && socket->mFlags.test(0xb) && BlockBlocked(socket) && !EntHasFlag((cSPEditorBlock_s004a_7c30 *)socket)) {
-        cSPEditorLimbStructure_s004a_0b70 limbA;
-        cSPEditorLimbStructure_s004a_0b70 limbB;
-        limbA.Build(socket, 0, 1);
-        limbA.Apply();
-        if (socket->mSymmetricBlock) {
-            limbB.Build(socket->mSymmetricBlock, 0, 1);
-            limbB.Apply();
-        }
-        limbA.FixAll();
-        if (socket->mSymmetricBlock) {
-            limbB.FixAll();
-            limbB.FixB();
-            limbB.FixC();
-        }
-        limbA.FixB();
-        limbA.FixC();
+    if ((*((int*)((char*)&fb + 400))) != 0) {
+        ((il2c_vc2_s004a1070*)(*((int*)((char*)&fb + 400))))->s12(1, 0);
     }
-    MessageServer_s004a_0b70()->Post(0x48e5912, 0, 0);
-    (void)liveBlock;
+    if ((int)(*((unsigned char*)((char*)&fb + 431))) == 0) {
+        if ((*((int*)((char*)&fb + 444))) != 0) {
+            if (Value_s004a1070((unsigned int)5) < (unsigned int)60) {
+                (*((int*)((char*)&fb + 68))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + (int)(Value_s004a1070((unsigned int)5) >> 5) * 4 + 3528);
+                (*((unsigned char*)((char*)&fb + 67))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)5) % (unsigned int)32)) & (*((int*)((char*)&fb + 68)))));
+            } else {
+                (*((unsigned char*)((char*)&fb + 67))) = (unsigned char)0;
+            }
+            if ((int)(*((unsigned char*)((char*)&fb + 67))) != 0) {
+                (*((int*)((char*)&fb + 60))) = (int)(int)*(int*)((char*)(int)block + 24);
+                (*((int*)((char*)&fb + 384))) = (int)(int)FUN_4a0b70((unsigned int)(*((int*)((char*)&fb + 60))), (unsigned int)((cSPEditorBlock_s0045_11d0*)block)->GetSomeId(), (float)(float)((cSPEditorBlock_s004a_0b70*)block)->GetScaleF());
+                if ((*((int*)((char*)&fb + 384))) != 0) {
+                    ((SP::cSPEditorModel_s004a_b690*)(*((int*)((char*)&fb + 432))))->AddBlock((SP::cSPEditorBlock_s004a_b690*)(*((int*)((char*)&fb + 384))), true);
+                    ((SP::cSPEditorBlock*)(*((int*)((char*)&fb + 384))))->SetFlag((SP::cSPEditorBlock::eBlockFlags)12, 1 != 0);
+                    (*((int*)((char*)&fb + 56))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + 992);
+                    if ((*((int*)((char*)&fb + 56))) != 0) {
+                        ((cSPEditorBlock_s0044_f420*)(*((int*)((char*)&fb + 384))))->Split(3);
+                    }
+                    ((SP::IMessageManager*)(*((int*)((char*)&fb + 444))))->AddChildBlock((SP::IMessageManager*)(*((int*)((char*)&fb + 384))));
+                    ((SP::cSPEditorBlock*)(*((int*)((char*)&fb + 384))))->SetOrientation(*(const cSPMatrix3*)((int)block + 96), false);
+                    ((SP::cSPEditorBlock_s0044_8380*)(*((int*)((char*)&fb + 384))))->SetPosition(*(const cSPVector3*)((int)block + 72), false);
+                    ((SP::cSPEditorBlock_s004a_c610*)(*((int*)((char*)&fb + 384))))->F_43eb50((float)(float)((TransformSource*)block)->GetAnim());
+                    if (Value_s004a1070((unsigned int)57) < (unsigned int)60) {
+                        (*((int*)((char*)&fb + 52))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + (int)(Value_s004a1070((unsigned int)57) >> 5) * 4 + 3528);
+                        (*((unsigned char*)((char*)&fb + 51))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)57) % (unsigned int)32)) & (*((int*)((char*)&fb + 52)))));
+                    } else {
+                        (*((unsigned char*)((char*)&fb + 51))) = (unsigned char)0;
+                    }
+                    ((SP::cSPEditorBlock*)(*((int*)((char*)&fb + 384))))->SetFlag((SP::cSPEditorBlock::eBlockFlags)57, *(bool*)((char*)&fb + 51));
+                    if (Value_s004a1070((unsigned int)58) < (unsigned int)60) {
+                        (*((int*)((char*)&fb + 44))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + (int)(Value_s004a1070((unsigned int)58) >> 5) * 4 + 3528);
+                        (*((unsigned char*)((char*)&fb + 43))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)58) % (unsigned int)32)) & (*((int*)((char*)&fb + 44)))));
+                    } else {
+                        (*((unsigned char*)((char*)&fb + 43))) = (unsigned char)0;
+                    }
+                    ((SP::cSPEditorBlock*)(*((int*)((char*)&fb + 384))))->SetFlag((SP::cSPEditorBlock::eBlockFlags)58, *(bool*)((char*)&fb + 43));
+                    ::SetSymmetricBlocksUIState((cSPEditorBlock_s004a_7c30*)(*((int*)((char*)&fb + 384))), 0, 0);
+                }
+            }
+        }
+    }
+    if ((*((int*)((char*)&fb + 444))) != 0) {
+        if (Value_s004a1070((unsigned int)11) < (unsigned int)60) {
+            (*((int*)((char*)&fb + 36))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + (int)(Value_s004a1070((unsigned int)11) >> 5) * 4 + 3528);
+            (*((unsigned char*)((char*)&fb + 35))) = (unsigned char)(unsigned char)(unsigned char)NonZero_s004a1070((int)(int)((int)(1 << (int)(unsigned int)(Value_s004a1070((unsigned int)11) % (unsigned int)32)) & (*((int*)((char*)&fb + 36)))));
+        } else {
+            (*((unsigned char*)((char*)&fb + 35))) = (unsigned char)0;
+        }
+        if ((int)(*((unsigned char*)((char*)&fb + 35))) != 0) {
+            if ((int)(unsigned char)(int)BlockBlocked((cSPEditorBlock_s004a_7c30*)(*((int*)((char*)&fb + 444)))) != 0) {
+                if ((int)(unsigned char)(int)EntHasFlag((cSPEditorBlock_s004a_7c30*)(*((int*)((char*)&fb + 444)))) == 0) {
+                    ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 296)))->SP::cSPEditorLimbStructure_s0048_8600::cSPEditorLimbStructure_s0048_8600();
+                    ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 208)))->SP::cSPEditorLimbStructure_s0048_8600::cSPEditorLimbStructure_s0048_8600();
+                    ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 296)))->BuildLimb((cSPEditorBlock_s0048_8600*)(*((int*)((char*)&fb + 444))), false, true);
+                    ((LimbOps_s004a1070*)((int*)((char*)&fb + 296)))->FUN_0048bfa0();
+                    (*((int*)((char*)&fb + 28))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + 992);
+                    if ((*((int*)((char*)&fb + 28))) != 0) {
+                        (*((int*)((char*)&fb + 24))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + 992);
+                        ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 208)))->BuildLimb((cSPEditorBlock_s0048_8600*)(*((int*)((char*)&fb + 24))), false, true);
+                        ((LimbOps_s004a1070*)((int*)((char*)&fb + 208)))->FUN_0048bfa0();
+                    }
+                    ((D_00489ae0*)((int*)((char*)&fb + 296)))->FUN_00489ae0();
+                    (*((int*)((char*)&fb + 20))) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 444))) + 992);
+                    if ((*((int*)((char*)&fb + 20))) != 0) {
+                        ((D_00489ae0*)((int*)((char*)&fb + 208)))->FUN_00489ae0();
+                        ((LimbOps_s004a1070*)((int*)((char*)&fb + 208)))->FUN_0048a4c0();
+                        ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 208)))->Clear();
+                    }
+                    ((LimbOps_s004a1070*)((int*)((char*)&fb + 296)))->FUN_0048a4c0();
+                    ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 296)))->Clear();
+                    ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 208)))->SP::cSPEditorLimbStructure_s0048_8600::~cSPEditorLimbStructure_s0048_8600();
+                    ((SP::cSPEditorLimbStructure_s0048_8600*)((int*)((char*)&fb + 296)))->SP::cSPEditorLimbStructure_s0048_8600::~cSPEditorLimbStructure_s0048_8600();
+                }
+            }
+        }
+    }
+    (*((int*)((char*)&fa + 0))) = (int)SP::MessageServer();
+    ((il2c_vc3_s004a1070*)(*((int*)((char*)&fa + 0))))->s5(76437778, 0, 0);
+    (*((int*)((char*)&fb + 16))) = (*((int*)((char*)&fb + 408)));
+    for (; (unsigned int)(*((int*)((char*)&fb + 16))) < (unsigned int)(*((int*)((char*)&fb + 412))); (*((int*)((char*)&fb + 16))) = (*((int*)((char*)&fb + 16))) + 4) {
+    }
+    ((mig_s00425240::ObjectVector*)((int*)((char*)&fb + 408)))->Free();
+    return;
 }
 }}  // namespace SP::EditorUtils
 
@@ -16397,78 +16668,127 @@ cSPVector3_s004a_b690 cSPEditorModel_s004a_b690::GetNearestBlockPointToPoint(cSP
 }
 }  // namespace SP
 
+// The inline bodies of the vector and box helpers, as a header would hold them. The compiler declines to expand them in
+// GetBestBlockPointBasedOnDistance, but they use up its inlining budget there, so its last position copies are calls.
+inline float VectorLength(const Vector3T_s004a_b690& v)
+{
+    return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z));
+}
+inline cSPVector3_s004a_b690 cSPBoundingBox_s004a_b690::GetCorner(uint32_t mask) const
+{
+    cSPVector3_s004a_b690 corner;
+    corner.x = (mask & 1) ? mMax.x : mMin.x;
+    corner.y = (mask & 2) ? mMax.y : mMin.y;
+    corner.z = (mask & 4) ? mMax.z : mMin.z;
+    return corner;
+}
+// The part of v at right angles to n.
+inline Vector3T_s004a_b690 ProjectOffAxis(const Vector3T_s004a_b690& v, const Vector3T_s004a_b690& n)
+{
+    float d = v.x * n.x;
+    d = d + v.y * n.y;
+    d = d + v.z * n.z;
+    Vector3T_s004a_b690 along;
+    along.x = d * n.x;
+    along.y = d * n.y;
+    along.z = d * n.z;
+    Vector3T_s004a_b690 r;
+    r.x = v.x - along.x;
+    r.y = v.y - along.y;
+    r.z = v.z - along.z;
+    return r;
+}
+inline cSPVector3_s004a_b690 ProjectOffAxis(const cSPVector3_s004a_b690& v, const cSPVector3_s004a_b690& n)
+{
+    float d = v.x * n.x;
+    d = d + v.y * n.y;
+    d = d + v.z * n.z;
+    cSPVector3_s004a_b690 along;
+    along.x = d * n.x;
+    along.y = d * n.y;
+    along.z = d * n.z;
+    cSPVector3_s004a_b690 r;
+    r.x = v.x - along.x;
+    r.y = v.y - along.y;
+    r.z = v.z - along.z;
+    return r;
+}
+inline float DotProduct_s004a_bc50(const Vector3T_s004a_b690& a, const Vector3T_s004a_b690& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// A position made from the result of a vector operator.
+struct Point_s004a_bc50 : cSPVector3_s004a_b690 {
+    Point_s004a_bc50(const Vector3T_s004a_b690& v) : cSPVector3_s004a_b690(static_cast<const cSPVector3_s004a_b690&>(v)) {}
+};
+__forceinline float PointLength_s004a_bc50(const Point_s004a_bc50& point) { return VectorLength(point); }
+
 // @ 0x004abc50
 namespace SP {
 cSPVector3_s004a_b690 cSPEditorModel_s004a_b690::GetBestBlockPointBasedOnDistance(cSPVector3_s004a_b690 point, cSPEditorBlock_s004a_b690* ignoreBlock, cSPVector3_s004a_b690 axis, bool findNearest, bool usePositions, bool flatten, bool useChain)
 {
     cSPVector3_s004a_b690 target(flatten ? ProjectOffAxis(point, axis) : point);
-    float best = findNearest ? 1000000.0f : -1000000.0f;
-    cSPVector3_s004a_b690 bestPos(-1.0f, -1.0f, -1.0f);
+    float bestDist = findNearest ? 1000000.0f : -1000000.0f;
+    cSPVector3_s004a_b690 result(-1.0f, -1.0f, -1.0f);
 
-    for (int i = 0, count = mBlockList.size(); i < count; i++) {
+    for (int i = 0, size = mBlockList.size(); i < size; i++) {
         cSPEditorBlock_s004a_b690* blk = mBlockList[i];
         bool skip = false;
         if (useChain) {
             skip = ignoreBlock ? ignoreBlock->IsInChain(blk) : false;
-            if (!skip) {
-                if (ignoreBlock->GetPartner())
-                    skip = ignoreBlock->GetPartner()->IsInChain(blk);
-            }
+            if (!skip && ignoreBlock->GetPartner())
+                skip = ignoreBlock->GetPartner()->IsInChain(blk);
         } else {
             skip = ignoreBlock == blk;
-            if (!skip) {
-                if (ignoreBlock->GetPartner())
-                    skip = ignoreBlock->GetPartner() == blk;
-            }
+            if (!skip && ignoreBlock->GetPartner())
+                skip = ignoreBlock->GetPartner() == blk;
         }
         if (!skip) {
             if (usePositions) {
                 Vector3T_s004a_b690 pos(blk->GetPosition());
                 Vector3T_s004a_b690 posT(flatten ? ProjectOffAxis(pos, axis) : pos);
-                float dist = VectorLength(posT - target);
+                float dist = VectorLength(Vector3T_s004a_b690(posT - target));
+                ScratchSlots<1>();
                 if (findNearest) {
-                    if (best > dist) { best = dist; bestPos = pos; }
+                    if (bestDist > dist) { bestDist = dist; result = pos; }
                 } else {
-                    if (dist > best) { best = dist; bestPos = pos; }
+                    if (dist > bestDist) { bestDist = dist; result = pos; }
                 }
             } else {
-                cSPBoundingBox_s004a_b690 box = blk->GetBBox(0, true, false);
+                cSPBoundingBox_s004a_b690 bounds = blk->GetBBox(0, true, false);
                 float totalWeight = 0.0f;
                 Vector3T_s004a_b690 center(blk->GetPosition());
                 if (flatten)
                     center = ProjectOffAxis(center, axis);
-                Vector3T_s004a_b690 toCenter(target - center);
-                Vector3T_s004a_b690 extent(box.mMin - box.mMax);
-                float reach = VectorLength(toCenter) + VectorLength(extent);
-                float weights[8];
+                Vector3T_s004a_b690 direction(target - center);
+                float range = VectorLength(direction) + VectorLength(Vector3T_s004a_b690(bounds.mMin - bounds.mMax));
+                ScratchSlots<2>();
+                float cornerWeights[8];
                 for (int k = 0; k < 8; k++) {
-                    cSPVector3_s004a_b690 corner = box.GetCorner(k);
-                    cSPVector3_s004a_b690 cornerT(flatten ? ProjectOffAxis(corner, axis) : corner);
-                    Vector3T_s004a_b690 rel(corner - center);
-                    float w = -1.0f;
-                    if (rel.x * toCenter.x + rel.y * toCenter.y + rel.z * toCenter.z > 0.0f) {
-                        w = reach - VectorLength(cornerT - target);
-                        totalWeight += w;
+                    cSPVector3_s004a_b690 c = bounds.GetCorner(k);
+                    cSPVector3_s004a_b690 flat(flatten ? ProjectOffAxis(c, axis) : c);
+                    Vector3T_s004a_b690 toCorner(c - center);
+                    float weight = -1.0f;
+                    if (DotProduct_s004a_bc50(toCorner, direction) > 0.0f) {
+                        weight = range - VectorLength(Vector3T_s004a_b690(flat - target));
+                        totalWeight += weight;
                     }
-                    weights[k] = w;
+                    cornerWeights[k] = weight;
                 }
                 cSPVector3_s004a_b690 acc(kZeroVec);
                 for (int k = 0; k < 8; k++) {
-                    if (weights[k] > 0.0f) {
-                        acc += box.GetCorner(k) * weights[k] / totalWeight;
+                    if (cornerWeights[k] > 0.0f) {
+                        Point_s004a_bc50 term(bounds.GetCorner(k) * cornerWeights[k] / totalWeight);
+                        acc += term;
                     }
                 }
-                cSPVector3_s004a_b690 off = target - acc;
-                float dist = VectorLength(off);
+                float accD = PointLength_s004a_bc50(target - acc);
                 if (findNearest) {
-                    if (best > dist) { best = dist; bestPos = acc; }
+                    if (bestDist > accD) { bestDist = accD; result = acc; }
                 } else {
-                    if (dist > best) { best = dist; bestPos = acc; }
+                    if (accD > bestDist) { bestDist = accD; result = acc; }
                 }
             }
         }
     }
-    return bestPos;
+    return result;
 }
 }  // namespace SP
 
@@ -16979,7 +17299,7 @@ __forceinline cSPVector3 Tracker_s0043_7b00::GetOffsetB(bool a0) { typedef cSPVe
 __forceinline Vector3T_s004a_6f10 cSPEditorBlock_s004a_6f10::GetOffsetA(bool a0) { typedef Vector3T_s004a_6f10 (cSPEditorBlock_s004a_6f10::*F)(bool); return (this->*reinterpret_cast<F>(static_cast<TrackerPick>(&::Tracker::GetTrianglePickDirection)))(a0); }
 __forceinline Vector3T_s004a_6f10 cSPEditorBlock_s004a_6f10::GetOffsetB(bool a0) { typedef Vector3T_s004a_6f10 (cSPEditorBlock_s004a_6f10::*F)(bool); return (this->*reinterpret_cast<F>(static_cast<TrackerPick>(&::Tracker::GetTrianglePickOrigin)))(a0); }
 __forceinline void Blk_s0044_e800::Corner(Vec3N* a0, int a1) { typedef void (Blk_s0044_e800::*F)(Vec3N*, int); (this->*reinterpret_cast<F>(&::SP::EditorBlock::F3d240))(a0, a1); }
-__forceinline void cSPEditorBlock2::FUN_0043d240(Vec3W* a0, int a1) { typedef void (cSPEditorBlock2::*F)(Vec3W*, int); (this->*reinterpret_cast<F>(&::SP::EditorBlock::F3d240))(a0, a1); }
+__forceinline void cSPEditorBlock2::FUN_0043d240(Vec3W* a0, int a1) { typedef void (cSPEditorBlock2::*F)(Vec3W*, int); (this->*reinterpret_cast<F>(&sp7a0::Block_s005ab7a0::FUN_0043d240))(a0, a1); }
 namespace SP { __forceinline void cSPEditorBlock_s0048_a4e0::SetModelBasedOnSymmetrySign(int a0, bool a1, bool a2, bool a3, int a4) { typedef void (cSPEditorBlock_s0048_a4e0::*F)(int, bool, bool, bool, int); (this->*reinterpret_cast<F>(&::SP::EditorBlockPlacementView::SetModelBasedOnSymmetrySign))(a0, a1, a2, a3, a4); } }
 __forceinline void PickBlock::ClearNodeState() { typedef void (PickBlock::*F)(); (this->*reinterpret_cast<F>(&::SceneObject_s0043_7400::ClearNodeState))(); }
 __forceinline void PickBlock::SetNodeStateChecked(int a0, bool a1) { typedef void (PickBlock::*F)(int, bool); (this->*reinterpret_cast<F>(&::SceneObject_s0043_7400::SetNodeStateChecked))(a0, a1); }
@@ -16987,7 +17307,7 @@ __forceinline void RefObj_s004a_7c30::SetRef(int a0) { typedef void (RefObj_s004
 __forceinline int cSPEditorBlock_s004a_6690::GetSkinIdentifierForPicking() { typedef int (cSPEditorBlock_s004a_6690::*F)(); return (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0043_a460::GetSkinIdentifierForPicking))(); }
 __forceinline bool cSPEditorBlock_s004a_6690::HasRelevantPoints2(cSPEditorBlock_s004a_6690* a0) { typedef bool (cSPEditorBlock_s004a_6690::*F)(cSPEditorBlock_s004a_6690*); return (this->*reinterpret_cast<F>(&::m00437b00::RWXform::HasRelevantPoints2))(a0); }
 __forceinline void cSPEditorBlock_s004a_0b70::SetPosition(Vector3T_s004a_0b70* a0, int a1) { typedef void (cSPEditorBlock_s004a_0b70::*F)(Vector3T_s004a_0b70*, int); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s0044_8380::SetPosition))(a0, a1); }
-__forceinline void cSPEditorBlock_s004a_0b70::SetOrientation(Vector3T_s004a_0b70* a0, int a1) { typedef void (cSPEditorBlock_s004a_0b70::*F)(Vector3T_s004a_0b70*, int); (this->*reinterpret_cast<F>(&::cSPEditorBlock_s0044_8fa0::A49420))(a0, a1); }
+__forceinline void cSPEditorBlock_s004a_0b70::SetOrientation(Vector3T_s004a_0b70* a0, int a1) { typedef void (cSPEditorBlock_s004a_0b70::*F)(Vector3T_s004a_0b70*, int); (this->*reinterpret_cast<F>(&::cSPEditorBlock_s0044_8fa0::SetOrientationAndRefresh))(a0, a1); }
 __forceinline float cSPEditorBlock_s004a_0b70::GetAnim() { typedef float (cSPEditorBlock_s004a_0b70::*F)(); return (this->*reinterpret_cast<F>(&::TransformSource::GetAnim))(); }
 __forceinline void cSPEditorBlock_s004a_0b70::SetAnim(float a0) { typedef void (cSPEditorBlock_s004a_0b70::*F)(float); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s004a_c610::F_43eb50))(a0); }
 __forceinline Vec3_s004a_3dc0* Vector3_Normalize(Vec3_s004a_3dc0* a0, const Vec3_s004a_3dc0* a1) { return SameFunction<Vec3_s004a_3dc0* (*)(Vec3_s004a_3dc0*, const Vec3_s004a_3dc0*)>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(a0, a1); }
@@ -17094,3 +17414,5 @@ __declspec(noinline) void RepinBlockToTorso(cSPEditorBlock_s0048_5b90* block, Ve
 namespace SP {
 __declspec(noinline) mig_0044f240::D_0044f240* GetFirstFootBlock(mig_0044f240::D_0044f240* block) { return ViewAs449<mig_0044f240::D_0044f240>(::GetFirstFootBlock(ViewAs449<EditorBlock>(block))); }
 }
+
+__forceinline bool HasRelevantPoints2_004905d0(void* self, int ctx) { return ((m00437b00::RWXform*)self)->HasRelevantPoints2((m00437b00::Ctx*)ctx); }   // 0x00438420

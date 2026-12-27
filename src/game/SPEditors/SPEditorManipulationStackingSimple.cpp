@@ -89,7 +89,7 @@ struct hkRigidBody_s00ae_f610 {  // defined in Havok/_at_01080000.cpp
 void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
 
 // ---- items of slice s005bc0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPVector3_s005b_c0f0 { float x, y, z; cSPVector3_s005b_c0f0() {} cSPVector3_s005b_c0f0(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cSPVector3_s005b_c0f0 { float x, y, z; cSPVector3_s005b_c0f0() {} cSPVector3_s005b_c0f0(float a, float b, float c) : x(a), y(b), z(c) {} cSPVector3_s005b_c0f0(const cSPVector3_s005b_c0f0& v) : x(v.x), y(v.y), z(v.z) {} };
 namespace EA {
 template <typename T>
 class AutoRefCount_s005b_c0f0 {
@@ -168,16 +168,16 @@ struct cSPMatrix3_s005b_c0f0 {
   cSPMatrix3_s005b_c0f0(const cSPMatrix3_s005b_c0f0& o) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o))); }
 };
 struct cSPEditorModelRefCount_s005b_c0f0 {   // EA::RefCountTemplate<int> sub-object of cSPEditorModel (vptr at +4, count at +8)
-  virtual void Destroy(int flag);
+  virtual ~cSPEditorModelRefCount_s005b_c0f0();
   int mnRefCount;
   void AddRef() { ++mnRefCount; }
   __forceinline int Release() {
-    int n = --mnRefCount;
+    int n = (*(volatile int*)&mnRefCount += -1);
     if (n == 0) {
       mnRefCount = 1;
-      Destroy(1);
+      delete this;
     }
-    return n;
+    return mnRefCount;
   }
 };
 class cSPEditorModel_s005b_c0f0 {
@@ -206,9 +206,12 @@ class cSPEditorBlock_s005b_c0f0 {
   cSPEditorBlock_s005b_c0f0** mChildrenBegin;  // +0x340
   cSPEditorBlock_s005b_c0f0** mChildrenEnd;    // +0x344
   char pad348[0xdc8 - 0x348];
-  volatile unsigned int mFlagsA;    // +0xdc8 (read afresh at every test, as retail does)
-  volatile unsigned int mFlagsB;    // +0xdcc
+  unsigned int mBooleanAttributes[2];   // +0xdc8
   bool NeedPostUpdate();                // 0x00435c80
+  cSPVector3_s005b_c0f0 GetPosition() const { return mPosition; }
+  cSPMatrix3_s005b_c0f0 GetBaseOrientation() const { return mBaseOrientation; }
+  cSPEditorModel_s005b_c0f0* GetModel() const { return mpModel; }
+  bool GetBooleanAttribute(int i) const { bool b = ((mBooleanAttributes[i >> 5] >> (i & 31)) & 1) != 0; return b; }
 };
 }
 namespace SP {
@@ -267,7 +270,7 @@ void RecordBlockAndPileHistory_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void
 void UpdatePostBlock_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block);                                    // 0x0049cfd0
 BlockRef_s005b_c0f0* RemoveCopyBlocks_s005b_c0f0(BlockRef_s005b_c0f0* first, BlockRef_s005b_c0f0* last, BlockRef_s005b_c0f0* result,
                                                 const BlockRef_s005b_c0f0* value);                    // 0x005aa740
-struct EffectVecTemp_s005b_c0f0 { EA::Swarm::cIVisualEffect_s005b_c0f0** mpBegin; EA::Swarm::cIVisualEffect_s005b_c0f0** mpEnd; EA::Swarm::cIVisualEffect_s005b_c0f0** mpCapacity; };   // the returned temporary, freed by hand as retail does
+struct EffectVecTemp_s005b_c0f0 { EA::Swarm::cIVisualEffect_s005b_c0f0** mpBegin; EA::Swarm::cIVisualEffect_s005b_c0f0** mpEnd; EA::Swarm::cIVisualEffect_s005b_c0f0** mpCapacity; int mAllocator[2]; };   // the returned temporary, freed by hand as retail does
 EffectVecTemp_s005b_c0f0 GetBlockEffects_s005b_c0f0(cSPEditorModel_s005b_c0f0* model, unsigned int effectId);   // 0x004a37f0
 float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 pos, cSPMatrix3_s005b_c0f0 m2,
                                       cSPVector3_s005b_c0f0* outPos, cSPMatrix3_s005b_c0f0* outRot, bool* flag, int mode,
@@ -550,56 +553,65 @@ template <typename T> sp_vector<T>& sp_vector<T>::operator=(const sp_vector<T>& 
 }
 }  // namespace eastl
 
+namespace SP {
+static inline BlockRef_s005b_c0f0* RemoveBlock_s005b_c0f0(BlockRef_s005b_c0f0* first, BlockRef_s005b_c0f0* last, const BlockRef_s005b_c0f0& value)
+{
+  while (first != last && !(*first == value))
+    ++first;
+  if (first != last) {
+    BlockRef_s005b_c0f0* i = first;
+    return RemoveCopyBlocks_s005b_c0f0(++i, last, first, &value);
+  }
+  return first;
+}
+// The effect list comes back in the caller's buffer, whose storage is freed here.
+static __forceinline void CopyBlockEffects_s005b_c0f0(eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>* list, cSPEditorModel_s005b_c0f0* model, EffectVecTemp_s005b_c0f0* effects)
+{
+  typedef EffectVecTemp_s005b_c0f0* (*GetEffectsFn)(EffectVecTemp_s005b_c0f0*, cSPEditorModel_s005b_c0f0*, unsigned int);
+  *list = reinterpret_cast<const eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>&>(*((GetEffectsFn)&GetBlockEffects_s005b_c0f0)(effects, model, 0x6027fb5a));
+  if (effects->mpBegin && ((int*)effects->mpBegin)[-1] != 0)
+    operator delete[](effects->mpBegin);
+}
+}  // namespace SP
+
 // @ 0x005bcaa0
 namespace SP {
 bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, float x, float y, unsigned int flags)
 {
-  (void)button; (void)flags;
-  cSPEditorModel_s005b_c0f0* model = mBlock.mpObject->mpModel;
-  if (model)
-    model->AddRef();
+  EA::AutoRefCount_s005b_c0f0<cSPEditorModel_s005b_c0f0> model(mBlock->mpModel);
 
   ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mPileList.mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mPileList.mpEnd);
-  BuildPileList_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
+  BuildPileList_s005b_c0f0(mBlock, &mPileList, 0);
 
-  BlockRef_s005b_c0f0* first = mPileList.mpBegin;
   BlockRef_s005b_c0f0* last = mPileList.mpEnd;
-  while (first != last && first->mpObject != mBlock.mpObject)
-    ++first;
-  if (first != last)
-    first = RemoveCopyBlocks_s005b_c0f0(first + 1, last, first, &mBlock);
-  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
+  BlockRef_s005b_c0f0* newLast = RemoveBlock_s005b_c0f0(mPileList.mpBegin, last, mBlock);
+  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)newLast, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
 
-  RecordBlockAndPileHistory_s005b_c0f0(mBlock.mpObject, &mPileList);
+  RecordBlockAndPileHistory_s005b_c0f0(mBlock, &mPileList);
   if (!model->UsingSymmetry())
-    ReleaseRefs((RefObj_s004a_7c30*)mBlock.mpObject, (SocketUintVector*)&mPileList);
+    ReleaseRefs((RefObj_s004a_7c30*)(cSPEditorBlock_s005b_c0f0*)mBlock, (SocketUintVector*)&mPileList);
 
-  if (!TestFlagBit_s005b(mBlock.mpObject->mFlagsA, 12)) {
-    if (TestFlagBit_s005b(mBlock.mpObject->mFlagsB, 12) || TestFlagBit_s005b(mBlock.mpObject->mFlagsB, 13))
-    {
-      EffectVecTemp_s005b_c0f0 tmp = GetBlockEffects_s005b_c0f0(mBlock.mpObject->mpModel, 0x6027fb5a);
-      mEffectList = reinterpret_cast<const eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>&>(tmp);
-      if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1] != 0)
-        operator delete[](tmp.mpBegin);
-    }
+  if (!mBlock->GetBooleanAttribute(12)) {
+    EffectVecTemp_s005b_c0f0 effects;
+    if (mBlock->GetBooleanAttribute(44))
+      CopyBlockEffects_s005b_c0f0(&mEffectList, mBlock->GetModel(), &effects);
+    else if (mBlock->GetBooleanAttribute(45))
+      CopyBlockEffects_s005b_c0f0(&mEffectList, mBlock->GetModel(), &effects);
     if (mEffectList.size() == 0)
       ((cUIHints*)GetUIHints_s005b_c0f0())->TriggerHint(0xf49e842);
   }
 
-  ((void (*)(cSPEditorBlock_s005b_c0f0*, void*, int))&::SetSymmetricBlocksUIState)(mBlock.mpObject, &mPileList, 0);
+  ((void (*)(cSPEditorBlock_s005b_c0f0*, void*, int))&::SetSymmetricBlocksUIState)(mBlock, &mPileList, 0);
   mX = x;
   mY = y;
 
-  cSPVector3_s005b_c0f0 alignedPos = mBlock.mpObject->mPosition;
-  cSPMatrix3_s005b_c0f0 localRot(mBlock.mpObject->mOrientation);
-  bool flagC = ((SP::EditorPart*)mBlock.mpObject)->IsPinnedOrLocked(0);
-  float score = GetAlignmentPosition_s005b_c0f0(mBlock.mpObject, &mPileList, mBlock.mpObject->mPosition, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation),
-                                                &alignedPos, &localRot, &flagC, 1, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation));
-  if (score > g_13eb1bc)
+  cSPVector3_s005b_c0f0 alignedPos(mBlock->mPosition);
+  cSPMatrix3_s005b_c0f0 localRot(mBlock->mOrientation);
+  bool isPinned = ((SP::EditorPart*)mBlock.mpObject)->IsPinnedOrLocked(0);
+  float score = GetAlignmentPosition_s005b_c0f0(mBlock, &mPileList, mBlock->GetPosition(), mBlock->GetBaseOrientation(),
+                                                &alignedPos, &localRot, &isPinned, 1, mBlock->GetBaseOrientation());
+  if (score > -1.0f)
     mUnk70 = true;
-
-  if (model)
-    model->Release();
   return true;
 }
 }  // namespace SP

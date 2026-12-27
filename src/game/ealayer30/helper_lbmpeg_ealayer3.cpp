@@ -709,94 +709,72 @@ void HELPER_CEALayer3::GetScaleFactors(int ch, int gr)
 namespace rw { namespace audio { namespace core {
 __declspec(noinline) void HELPER_CEALayer3::Huffman_UnpackTableSet(int ch, unsigned gr, void* out)
 {
-    unsigned int widths[4];              // bit width of each of the four sections
-    uint8_t modeExt = mModeExt;
-
-    widths[0] = 0;
-    widths[1] = 0;
-    widths[2] = 0;
-    widths[3] = 0;
-
-    GrInfo* g = &mGrInfo[ch][gr];
-    unsigned int band = g->scalefac_compress;   // sfb band index for this granule
-
+    unsigned int modeExt = mModeExt;
+    unsigned int widths[4] = {0};   // bit width of each of the four sections
     int groupSet;
+    GrInfo* g = &mGrInfo[ch][gr];
+    unsigned int compress = g->scalefac_compress;
     int layout = 0;
-
     if (g->block_type == 2) {
         if (g->mixed_block_flag == 0)
             groupSet = 1;
+        else if (g->mixed_block_flag == 1)
+            groupSet = 2;
         else
-            groupSet = ((g->mixed_block_flag != 1) - 1) & 2;
+            groupSet = 0;
     } else {
         groupSet = 0;
     }
-
-    // long-block / non-"mixed" granules: derive widths from the band index
     if ((modeExt != 1 && modeExt != 3) || ch != 1) {
-        if (band < 400) {
-            widths[0] = (band >> 4) / 5;
-            widths[1] = (band >> 4) % 5;
+        if (compress < 400) {
+            unsigned int n = compress >> 4;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
             g->pre_flag = 0;
-            widths[2] = (band >> 2) & 3;
-            widths[3] = band & 3;
+            widths[2] = (compress >> 2) & 3; widths[3] = compress & 3;
             layout = 0;
-        } else if (band < 500) {
-            widths[1] = (band - 400) >> 2;
-            widths[0] = widths[1] / 5;
-            widths[1] = widths[1] % 5;
+        } else if (compress < 500) {
+            unsigned int n = (compress - 400) >> 2;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
             g->pre_flag = 0;
             layout = 1;
-            widths[2] = band & 3;
-            widths[3] = 0;
-        } else if (band <= 0x1ff) {
-            widths[0] = (band - 500) / 3;
-            widths[1] = (band - 500) % 3;
-            widths[2] = 0;
-            g->pre_flag = 1;
-            layout = 2;
-            widths[3] = 0;
+            widths[2] = compress & 3; widths[3] = 0;
+        } else if (compress < 0x200) {
+            unsigned int n = compress - 500;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; g->pre_flag = 1; layout = 2; widths[3] = 0;
         }
     }
-
-    // joint-stereo second channel of the second granule uses the alt scale
+    // intensity stereo: the second channel has its own ranges
     if ((modeExt == 1 || modeExt == 3) && ch == 1) {
-        unsigned int b = band >> 1;
-        if (b < 0xb4) {
-            widths[0] = b / 0x24;
-            widths[1] = (b % 0x24) / 6;
-            widths[2] = (b % 0x24) % 6;
-            layout = 3;
-            widths[3] = 0;
-            g->pre_flag = 0;
-        } else if (b < 0xf4) {
-            widths[0] = ((b + 0xc) >> 4) & 3;
-            widths[1] = ((b - 4) >> 2) & 3;
-            widths[2] = b & 3;
-            layout = 4;
-            widths[3] = 0;
-            g->pre_flag = 0;
-        } else if (b <= 0xfe) {
-            widths[0] = (b - 0xf4) / 3;
-            widths[1] = (b - 0xf4) % 3;
-            widths[2] = 0;
-            layout = 5;
-            widths[3] = 0;
-            g->pre_flag = 0;
+        unsigned int half = compress >> 1;
+        if (half < 180) {
+            unsigned int d = 6;
+            widths[0] = half / 36; widths[1] = (half % 36) / d; widths[2] = (half % 36) % d;
+            widths[3] = 0; g->pre_flag = 0; layout = 3;
+        } else if (half < 244) {
+            widths[0] = ((half + 0xc) >> 4) & 3;
+            widths[1] = ((half - 4) >> 2) & 3;
+            widths[2] = half & 3; widths[3] = 0; g->pre_flag = 0; layout = 4;
+        } else if (half < 255) {
+            unsigned int n = half - 244;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; widths[3] = 0; g->pre_flag = 0; layout = 5;
         }
     }
-
     memset(out, 0, 0x2d);
-
-    const uint8_t* glen = g_huffGroupLen + (groupSet + layout * 3) * 4;
+    uint8_t* scale = (uint8_t*)out;
+    const uint8_t (*groups)[3][4] = (const uint8_t (*)[3][4])g_huffGroupLen;
     int pos = 0;
-    for (unsigned int s = 0; s < 4; s++) {
-        uint8_t n = glen[s];
-        for (unsigned int k = 0; k < n; k++) {
-            uint8_t v = 0;
-            if (widths[s] != 0)
-                v = (uint8_t)GetBits((int)widths[s]);
-            ((uint8_t*)out)[pos] = v;
+    for (unsigned int sec = 0; sec < 4; sec++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
+            unsigned int v = widths[sec];
+            if (v != 0)
+                v = (uint16_t)GetBits((int)v);
+            scale[pos] = (uint8_t)v;
             pos++;
         }
     }
@@ -1072,34 +1050,45 @@ uint32_t HELPER_CEALayer3_s0115_a5b0::ProcessHeader(uint32_t header)
 }
 }}}  // namespace rw::audio::core
 
+struct il2c_vc0_s0115af60 {
+    virtual void s0();
+    virtual int s1(int);
+};
+extern "C" unsigned char g_014ce8b8[];
+extern "C" unsigned char g_016e61a8[];
+struct C_01170510_s0115af60 { void FUN_01170510(); };
 // @ 0x0115af60
 namespace rw { namespace audio { namespace core {
 int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
 {
-    if (mOpened)
-        FUN_01170510();
-    typedef int (__thiscall* OpenFn)(void*, unsigned);
-    const uint8_t* p = (const uint8_t*)data;
-    OpenFn fn = (OpenFn)vftable[1];
-    mOpened = 1;
-    mBufPtr = p;
-    mBufPtrBase = p;
-    int r = fn(this, *p);
-    if (r == -1)
-        return -1;
-    r = OpenSynth();
-    if (r < 0)
-        return -1;
-    if (mpDecodedFrame == 0) {
-        mFrameSamples = 0x240;
-        unsigned bytes = (unsigned)mChannels * 0x900;
-        mpDecodedFrame = (float*)((rw::audio::core::System*)gSystem)->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
-        if (mpDecodedFrame == 0)
-            return -1;
+    int t1014;
+    if (mOpened != 0) {
+        ((C_01170510_s0115af60*)this)->FUN_01170510();
     }
-    mSynthState[0] = 1;
-    mSynthState[1] = 1;
-    FUN_01170500();
+    mOpened = 1;
+    *(int*)&mBufPtr = (int)data;
+    *(int*)&mBufPtrBase = (int)data;
+    if (((int)((il2c_vc0_s0115af60*)this)->s1((int)(((int)(*(unsigned char*)(char*)data))))) == (-1)) {
+        t1014 = (-1);
+        return t1014;
+    }
+    if (((int)((::CMpegBase*)this)->OpenSynth()) < 0) {
+        t1014 = (-1);
+        return t1014;
+    }
+    if ((int)mpDecodedFrame == 0) {
+        mFrameSamples = (unsigned short)(576);
+        int t1021 = mChannels;
+        int t1025 = (int)((rw::audio::core::System*)(((int)((int)(*(int*)g_016e61a8)))))->Alloc((unsigned int)(((int)(((int)(t1021 + ((int)(t1021 * 8)))) << 8))), (char const *)g_014ce8b8, 16, (EA::Allocator::ICoreAllocator *)0);
+        *(int*)&mpDecodedFrame = t1025;
+        if (t1025 == 0) {
+            t1014 = (-1);
+            return t1014;
+        }
+    }
+    *(unsigned char*)&mSynthState = 1;
+    *(unsigned char*)((char*)this + 45) = 1;
+    ((::CMpegBase*)this)->FUN_01170500();
     return 0;
 }
 }}}  // namespace rw::audio::core

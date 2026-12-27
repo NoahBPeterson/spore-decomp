@@ -1787,67 +1787,50 @@ void FUN_00fcfbb0(int p, int ch)
 }
 
 // @ 0x00fcfc70
-void FUN_00fcfc70(int p, int gr, int ch)
+void FUN_00fcfc70(int p, int, int, int block)
 {
-    int    off = gr * 0x80;
-    int    band;
-    byte   flags;
-    int    fmt;
+    int off = block * 0x80;
+    int   last;
 
-    if (*(int*)(p + 0x238c) == 0)
-        flags = FUN_00fd36c0(p, (short*)(*(int*)(p + 4) + off),
-                             *(int*)(p + 0x70) != 0,
-                             (byte*)*(int*)(p + 8), (byte*)*(int*)(p + 0xc));
+    if (*(int*)(p + 0x238c) != 0)
+        last = FUN_00fcf330(p, (short*)(*(int*)(p + 4) + off), *(int*)(p + 0x70) != 0);
     else
-        flags = FUN_00fcf330(p, (short*)(*(int*)(p + 4) + off),
-                             *(int*)(p + 0x70) != 0);
+        last = FUN_00fd36c0(p, (short*)(*(int*)(p + 4) + off), *(int*)(p + 0x70) != 0,
+                            *(byte**)(p + 8), *(byte**)(p + 0xc));
 
-    FUN_00fcf1b0((DcBlock*)p, gr, *(short**)(p + 0x10), *(DcNeighbour**)(p + 8),
+    FUN_00fcf1b0((DcBlock*)p, block, *(short**)(p + 0x10), *(DcNeighbour**)(p + 8),
                  *(DcNeighbour**)(p + 0xc));
 
-    *(int*)(*(int*)(p + 0xc) + 4) = *(int*)(p + 0x18 + gr * 4);
+    *(int*)(*(int*)(p + 0xc) + 4) = *(int*)(p + 0x18 + block * 4);
     *(int*)(*(int*)(p + 8) + 4) = *(int*)(*(int*)(p + 0xc) + 4);
     *(short*)(*(int*)(p + 0xc) + 0xa) = *(short*)(off + *(int*)(p + 4));
     *(short*)(*(int*)(p + 8) + 0xa) = *(short*)(*(int*)(p + 0xc) + 0xa);
     *(short*)(*(int*)(p + 0xc) + 8) = *(unsigned short*)(&kRefFrameForMode[*(int*)(p + 0x14)]);
     *(short*)(*(int*)(p + 8) + 8) = *(short*)(*(int*)(p + 0xc) + 8);
 
-    fmt = kPlaneForBlock[gr];
-    if (flags < 3 && *(short*)(*(int*)(p + 4) + 2 + off) == 0) {
+    if (last <= 2 && *(short*)(*(int*)(p + 4) + off + 2) == 0) {
         (*gIdctDcOnly)(*(int*)(p + 4) + off,
-                        *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
-                        *(int*)(p + 0x1cc));
-        *(short*)(off + *(int*)(p + 4)) = 0;
-        FUN_00fcfbb0(p, gr);
-        return;
+                       *(int*)(*(int*)(p + 0xf4) + 0x50 + kPlaneForBlock[block] * 4),
+                       *(int*)(p + 0x1cc));
+        *(short*)(*(int*)(p + 4) + off) = 0;
     }
-
-    if (flags < 0xb) {
-        int* d;
+    else if (last <= 10) {
         (*gIdctSparse)(*(int*)(p + 4) + off,
-                        *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
-                        *(int*)(p + 0x1cc));
-        d = (int*)(*(int*)(p + 4) + off);
-        d[0] = 0;
-        d[1] = 0;
-        d[2] = 0;
-        d[3] = 0;
-        d[4] = 0;
-        d[5] = 0;
-        d[8] = 0;
-        d[9] = 0;
-        d[12] = 0;
-        d[13] = 0;
-        *(short*)(d + 16) = 0;
-        FUN_00fcfbb0(p, gr);
-        return;
+                       *(int*)(*(int*)(p + 0xf4) + 0x50 + kPlaneForBlock[block] * 4),
+                       *(int*)(p + 0x1cc));
+        memset((void*)(*(int*)(p + 4) + off), 0, 16);
+        memset((void*)(*(int*)(p + 4) + off + 0x10), 0, 8);
+        memset((void*)(*(int*)(p + 4) + off + 0x20), 0, 8);
+        memset((void*)(*(int*)(p + 4) + off + 0x30), 0, 8);
+        *(short*)(*(int*)(p + 4) + off + 0x40) = 0;
     }
-
-    (*gIdctFull)(*(int*)(p + 4) + off,
-                    *(int*)(*(int*)(p + 0xf4) + 0x50 + fmt * 4),
-                    *(int*)(p + 0x1cc));
-    memset((void*)(*(int*)(p + 4) + off), 0, 0x80);
-    FUN_00fcfbb0(p, gr);
+    else {
+        (*gIdctFull)(*(int*)(p + 4) + off,
+                     *(int*)(*(int*)(p + 0xf4) + 0x50 + kPlaneForBlock[block] * 4),
+                     *(int*)(p + 0x1cc));
+        memset((void*)(*(int*)(p + 4) + off), 0, 0x80);
+    }
+    FUN_00fcfbb0(p, block);
 }
 
 // @ 0x00fcfe60

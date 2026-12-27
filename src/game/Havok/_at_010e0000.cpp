@@ -253,11 +253,29 @@ struct hkSymmetricAgent_hkTransformAgent : hkTransformAgent {
     virtual void processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010e0000&, hkProcessCollisionOutput&);
 };
 
+struct il2c_vc0_s010e0020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int, int);
+};
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x010e0020  hkTransformAgent::updateShapeCollectionFilter
 void hkTransformAgent::updateShapeCollectionFilter(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input)
 {
-    hkTransformedChildBody childBody(bodyA);
-    m_childAgent->updateShapeCollectionFilter(childBody, bodyB, input);
+    int a4 = (int)&bodyA;
+    int a8 = (int)&bodyB;
+    int a12 = (int)&input;
+    int v_l68[16];
+    int v_l84[4];
+    __declspec(align(16)) int il2c_al = 0;
+    int t1006 = *(int*)((char*)((int)(hs_bind(a4))));
+    ((::hkTransform_s00b6_5b10*)&v_l68)->setMul(*(const ::hkTransform_s00b6_5b10*)*(int*)((char*)a4 + 8), *(const ::hkTransform_s00b6_5b10*)(t1006 + 32));
+    (v_l84[3]) = (int)a4;
+    (v_l84[2]) = (int)(((int)((int)&v_l68)));
+    int t1018 = *(int*)((char*)t1006 + 12);
+    (v_l84[1]) = *(int*)((char*)a4 + 4);
+    (v_l84[0]) = t1018;
+    ((il2c_vc0_s010e0020*)*(int*)((char*)this + 12))->s7((int)(((int)((int)&v_l84))), (int)a8, (int)a12);
 }
 
 // @ 0x010e0200  hkSymmetricAgent<hkTransformAgent>::getPenetrations

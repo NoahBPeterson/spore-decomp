@@ -100,7 +100,7 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?PreGameModeTransition2@cGonzagoSubsystem@ba5650@@QAEXHH@Z  00ba6400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6440@ba5650@@YGII@Z  00ba6440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6460@ba5650@@YGHPAUPlanetObj@1@@Z  00ba6460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba64a0@ba5650@@YGXHHH@Z  00ba64a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?InitTerraforming@cStarManager@ba5650@@QAEXHHH@Z  00ba64a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba65e0@cVarListSerializerHost@ba5650@@QAEDPAH@Z  00ba65e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?AllocID@PlanetObj@ba5650@@QAEID@Z  00ba6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6650@ba5650@@YAII@Z  00ba6650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -161,4 +161,20 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FindNext@BannerList@@QAEHPAUGameObj@@@Z  00ba6f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?ctor@cStarManager_s00bae490@migrated_bad7a0@@QAEPAU12@XZ  00bae490  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?find@HashTable@@QAE?AUiterator@1@ABI@Z  00db4780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?CopyCtor@PPD@@QAEPAU1@ABU1@@Z  00ba3ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba27b0@@YGHPAX0@Z  00ba27b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba4600@@YAXPAX@Z  00ba4600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6bb0@ba6750@@YA_NPAMPAUGameObj@@PAI0@Z  00ba6bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?ElemCSortHeap@@YAXPAUInsertElem0C@@0P6A_NPBU1@1@Z@Z  00ba85c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Walk@TerrainTool_s00baf460@migrated_bae6f0@@QAEHPAUEntryVec_s00baecc0@2@@Z  00baf460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Run_00ba30c0@W@@QAE?AUInsertRes_s00ba30c0@@PAIH@Z  00ba30c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?GetOrAdd2@Eh@@QAEPAXPBX@Z  00ba3a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  _FUN_00ba4f30@4  00ba4f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6800@@YAXPAXHHHHHP6AD00@Z@Z  00ba6800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?ModelWorldCheatExecute@@YIXPAD@Z  00ba7dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba0080@@YAXPAUSimCtx@@@Z  00ba0080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba1280@@YAXXZ  00ba1280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba1590@ba1590@@YAXXZ  00ba1590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba95f0@@YAPAHPAH00@Z  00ba95f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Create@CreateTool_baf130@migrated_bae6f0@@QAEPAXPAUCreateItem_baf130@2@PAUCreateState_baf130@2@PAUInvObj_baf130@2@@Z  00baf130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?RandomConeDirection@@YAPAMPAMM@Z  00ba8650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

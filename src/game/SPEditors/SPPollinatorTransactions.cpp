@@ -1603,7 +1603,8 @@ struct cMsgString8 : IMsgBaseA, IMsgBaseB {
   virtual int AddRef() { return ((::C_00768530*)this)->AddRef(); }
   virtual int Release() { return ::FUN_0067da30((char*)this, 0); }
   static void operator delete(void* p) { operator delete[](p); }
-  virtual ~cMsgString8();
+  virtual ~cMsgString8() {}
+  void* ScalarDeletingDtor(unsigned int flags);   // 0x00618b90
   cMsgString8(const char* s) : mString(string8_s0061_8150::CtorZero()) { mString.RangeInit(s); }
 };
 }
@@ -2316,7 +2317,7 @@ struct basic_string_s0061_a650 {
   struct CtorSprintf {};
   struct CtorZero {};
   basic_string_s0061_a650(CtorZero) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  basic_string_s0061_a650(CtorSprintf, const T* pFormat, ...);  // 0x00472f50 (char)
+  basic_string_s0061_a650(CtorSprintf, const T* pFormat, ...) throw();  // 0x00472f50 (char)
   basic_string_s0061_a650& sprintf(const T* pFormat, ...);       // 0x00472fe0 (char)
   // (out of line at 0x0057cb10 elsewhere; this TU inlines it with AllocateSelf expanded)
   basic_string_s0061_a650(const basic_string_s0061_a650& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator) {
@@ -2408,7 +2409,7 @@ struct basic_string_s0061_a650 {
 };
 }
 typedef eastl::basic_string_s0061_a650<char> string8_s0061_a650;
-template <> __forceinline string8_s0061_a650& string8_s0061_a650::assign(const char* pBegin, const char* pEnd) {
+template <> __forceinline string8_s0061_a650& string8_s0061_a650::assign(const char* pBegin, const char* pEnd) throw() {
   return *(string8_s0061_a650*)((::BasicString*)this)->assign(pBegin, pEnd);
 }
 namespace EA {
@@ -2644,11 +2645,8 @@ struct String8S {
   char* mpEnd;           // +0x04
   char* mpCapacity;      // +0x08
   unsigned int mAlloc;   // +0x0c
-  String8S() {
-    mpBegin = gEmptyString;
-    mpEnd = gEmptyString;
-    mpCapacity = gEmptyString + 1;
-  }
+  String8S() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+  String8S(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { range_init(p); }
   void range_init(const char* p);      // 0x0057cc10
   void sprintf(const char* fmt, ...);  // 0x00472fe0
   void assign(const char* b, const char* e);      // 0x00454cb0
@@ -2669,6 +2667,7 @@ struct String16S {
   char* mpEnd;           // +0x04
   char* mpCapacity;      // +0x08
   unsigned int mAlloc;   // +0x0c
+  String16S() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 2) {}
 };
 }
 }
@@ -2713,6 +2712,7 @@ struct Vec70S {  // 0x14-byte eastl::vector<T, sp_allocator> header
   void* mpCapacity;  // +0x08
   unsigned int mStateC;
   unsigned int mState10;
+  Vec70S() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 }
 }
@@ -4761,8 +4761,7 @@ void make_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
     int parentPosition = ((heapSize - 2) >> 1) + 1;
     do {
       --parentPosition;
-      unsigned int temp = *(first + parentPosition);
-      AdjustHeap(first, parentPosition, heapSize, parentPosition, temp, cmp);
+      adjust_heap(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), *(const cTimeGreaterInl*)&cmp);
     } while (parentPosition != 0);
   }
 }
@@ -4788,11 +4787,21 @@ string8N::string8N(const string8N& x)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x00618b90 ??_GcMsgString8@Pollen@SP@@UAEPAXI@Z
+extern "C" char g_013ef094[];
+extern "C" char g_013eb938[];
+// @ 0x00618b90
 // (retail's function at this address is the scalar deleting destructor: it takes the delete flag and pops 4)
 namespace SP { namespace Pollen {
-cMsgString8::~cMsgString8()
-{}
+void* cMsgString8::ScalarDeletingDtor(unsigned int flags)
+{
+  // the bases' vtables, the refcounted base first
+  ((void**)this)[1] = g_013ef094;
+  ((void**)this)[0] = g_013eb938;
+  mString.~string8_s0061_8150();
+  if (flags & 1)
+    operator delete[](this);
+  return this;
+}
 }}  // namespace SP::Pollen
 
 // @ 0x00618c70
@@ -5023,7 +5032,7 @@ __declspec(noinline) void partial_sort(unsigned int* first, unsigned int* middle
     if (compare(*i, *first)) {
       unsigned int temp = *i;
       *i = *first;
-      AdjustHeap(first, 0, (int)(middle - first), 0, temp, compare);
+      adjust_heap(first, 0, (int)(middle - first), 0, temp, *(const cTimeGreaterInl*)&compare);
     }
   }
   SortHeap(first, middle, compare);
@@ -5288,16 +5297,17 @@ bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTP
 }
 }}  // namespace SP::Pollen
 
+extern "C" char g_013ec47c[];
 // @ 0x0061a810
 namespace SP { namespace Pollen {
 extern void* vtGetAssetFeedTransaction_s0061_a650[];    // 0x013FC604
 extern void* vtGetAssetFeedTransactionEx_s0061_a650[];  // 0x013FC628
 struct VtblPtr_s0061_a650 { void* vptr; };
 cGetAssetFeedTransaction_s0061_a650::cGetAssetFeedTransaction_s0061_a650(uint32_t lo, uint32_t hi)
-: cFeedTransactionBase_s0061_a650(3, (const char*)0x013ec47c, 0) {
+: cFeedTransactionBase_s0061_a650(3, g_013ec47c, 0) {
   ((VtblPtr_s0061_a650*)this)->vptr = vtGetAssetFeedTransaction_s0061_a650;
   string8_s0061_a650 tmp(eastl::basic_string_s0061_a650<char>::CtorSprintf(), "%I64u", lo, hi);
-  mStringParam.assign(tmp.mpBegin, tmp.mpEnd);
+  mStringParam.assign(tmp.mpBegin, tmp.mpBegin + strlen(tmp.mpBegin));
   mFlag = 1;
 }
 }}  // namespace SP::Pollen
@@ -5925,39 +5935,14 @@ void cContentValidationTransaction::Destroy()
 }
 }}  // namespace SP::Pollen
 
+extern "C" unsigned int g_013fc854[];
+extern "C" char g_013fc850[];
 // @ 0x0061be80
 namespace SP { namespace Pollen {
 cContentValidationTransaction::cContentValidationTransaction(const char* a, const char* b, int c, void* d, void* e, void* f)
+: mVtbl(g_013fc854), mPad4(0), mp8(d), mpC(e), mp10(f), mStr78(a), mStr88(b)
 {
-  mp8 = d;
-  mpC = e;
-  mVtbl = (unsigned int*)0x13fc854;
-  mp10 = f;
-  mPad4 = 0;
-  mVec14.mpBegin = 0;
-  mVec14.mpEnd = 0;
-  mVec14.mpCapacity = 0;
-  mVec28.mpBegin = 0;
-  mVec28.mpEnd = 0;
-  mVec28.mpCapacity = 0;
-  mVec3c.mpBegin = 0;
-  mVec3c.mpEnd = 0;
-  mVec3c.mpCapacity = 0;
-  mStr50.mpBegin = gEmptyString;
-  mStr50.mpEnd = gEmptyString;
-  mStr50.mpCapacity = gEmptyString + 2;
-  mStr78.mpBegin = 0;
-  mStr78.mpEnd = 0;
-  mStr78.mpCapacity = 0;
-  mStr78.range_init(a);
-  mStr88.mpBegin = 0;
-  mStr88.mpEnd = 0;
-  mStr88.mpCapacity = 0;
-  mStr88.range_init(b);
-  mStr98.mpBegin = gEmptyString;
-  mStr98.mpEnd = gEmptyString;
-  mStr98.mpCapacity = gEmptyString + 1;
-  if (c != 0) mStr98.sprintf((const char*)0x13fc850, c);
+  if (c != 0) mStr98.sprintf(g_013fc850, c);
 }
 }}  // namespace SP::Pollen
 
@@ -5999,29 +5984,52 @@ FeedDescription* FeedDescriptionVector::AllocateAndCopy(unsigned count,
 }
 }}  // namespace SP::Pollen
 
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+struct C_00618af0_s0061c280 { void FUN_00618af0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x0061c280
 namespace SP { namespace Pollen {
 void FixedString8::set_capacity(unsigned int n)
 {
-  if (n != 0xffffffffu && (unsigned int)(mpEnd - mpBegin) < n) {
-    char* dst = (char*)operator new[](
-        n, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include"
-        "\\EASTL/allocator.h",
-        0xd1);
-    unsigned int size = (unsigned int)(mpEnd - mpBegin);
-    memcpy(dst, mpBegin, size);
-    dst[size] = 0;
-    if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != (char*)mAllocator.mpPoolBegin)
-      operator delete[](mpBegin);
-    mpBegin = dst;
-    mpEnd = dst + size;
-    mpCapacity = dst + n;
-    return;
-  }
-  if (n < (unsigned int)(mpEnd - mpBegin)) ((::string8*)this)->Resize0(n);
-  FixedString8 tmp(*this);
-  swap(tmp);
+    int v_l20[5];
+    int t1004 = (int)this;
+    if ((int)n != (-1)) {
+        if ((unsigned int)n > (unsigned int)(*(int*)((char*)t1004 + 4) - *(int*)t1004)) {
+            int t1009 = (int)operator new[]((unsigned int)n, (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+            int t1014 = *(int*)t1004;
+            int t1015 = *(int*)((char*)t1004 + 4) - t1014;
+            memcpy((void*)t1009, (const void*)t1014, t1015);
+            int t1019 = t1015 + t1009;
+            *(unsigned char*)t1019 = 0;
+            int t1020 = *(int*)t1004;
+            if ((*(int*)((char*)t1004 + 8) - t1020) > 1) {
+                if (t1020 != 0) {
+                    if (t1020 != *(int*)((char*)t1004 + 16)) {
+                        operator delete[]((void *)t1020);
+                    }
+                }
+            }
+            *(int*)t1004 = t1009;
+            *(int*)((char*)t1004 + 4) = t1019;
+            *(int*)((char*)t1004 + 8) = (t1009 + (int)n);
+            return;
+        }
+    }
+    if ((unsigned int)n < (unsigned int)(*(int*)((char*)t1004 + 4) - *(int*)t1004)) {
+        ((::string8*)this)->Resize0(n);
+    }
+    ((SP::Pollen::string8N*)((C_00618af0_s0061c280*)&v_l20))->SP::Pollen::string8N::string8N(*(SP::Pollen::string8N const*)t1004);
+    ((SP::Pollen::FixedString8*)t1004)->swap(*(SP::Pollen::FixedString8*)((unsigned int)&v_l20));
+    int t1046 = (v_l20[0]);
+    if (((v_l20[2]) - t1046) > 1) {
+        if (t1046 != 0) {
+            if (t1046 != (v_l20[4])) {
+                operator delete[]((void *)t1046);
+            }
+        }
+    }
 }
 }}  // namespace SP::Pollen
 

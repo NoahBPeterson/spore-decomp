@@ -26,6 +26,7 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "SP/cLight.h"
+#include "rw/math/vpu/VecFloat.h"
 #include "SP/cPropertyList.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/AutoRefCount.h"
@@ -526,9 +527,6 @@ struct Deque38 {
 struct cLightingWorld {
     char pad[0x1000];
     void CreateEnvLightSample(SP::cEnvLightingCacheEntry* pEntry, const cSPVector3* pPos, int gridIndex);
-    void UpdateLightPosition(uint32_t id, const cSPVector3* pos);
-    void RemoveLightFromList(uint32_t id, int index, int* list);
-    void UpdateLocalLightSample(int* info);
 };
 void FillVec4(Vector4* first, Vector4* last, const Vector4* value);        // 0x705e90
 void UninitFillVec4(Vector4* first, uint32_t n, const Vector4* value);     // 0x705ec0
@@ -555,7 +553,7 @@ extern "C" void copy8(char* dst, char* src, uint32_t n) throw(...);          // 
 void CopyElems8(char* first, char* last, char* dst);        // 0x73fe50
 extern "C" void fill_pair8(char* dst, uint32_t n, const void* value) throw(...); // 0xa52da0
 void* UninitCopy8(char* first, char* last, char* dst);      // 0x006ac440
-extern "C" void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value) throw(...); // 0x7961d0
+extern "C" void AddSphereLighting(cSPVector3 position, float fade, int count, const SP::cSphereLight* lights, float* coeffs) throw(...);   // 0x007961d0
 struct __declspec(align(16)) V32_s0070_70d0 { float f[8]; };
 V32_s0070_70d0* UninitCopy32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* result);      // 0x7051e0
 V32_s0070_70d0* CopyBack32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* resultEnd);     // 0x705220
@@ -578,7 +576,6 @@ struct LightFreeVec {
     void DoInsertValue(void** position, void* const& value);  // 0x006C1570
 };
 struct CellInfo_s0070_8100 { int x, y; };
-struct V32_s0070_8100 { union { float f[8]; uint32_t u[8]; }; };
 struct VecCell {
     CellInfo_s0070_8100* mpBegin;      // +0x00
     CellInfo_s0070_8100* mpEnd;        // +0x04
@@ -613,25 +610,8 @@ struct ClearVec {
     void* mpExtra;      // +0x60
     void clear();
 };
-struct IdVec_s0070_8100 {
-    uint32_t* mpBegin;       // +0x00
-    uint32_t* mpEnd;         // +0x04
-    uint32_t* mpCapacity;    // +0x08
-};
-
-struct SampleVec {
-    V32_s0070_8100* mpBegin;            // +0x00
-    V32_s0070_8100* mpEnd;              // +0x04
-    V32_s0070_8100* mpCapacity;         // +0x08
-    char pad0c[8];
-    IdVec_s0070_8100 mIds;              // +0x14
-    char pad20[8];
-    int mCount;              // +0x28
-    void DoInsertValue(V32_s0070_8100* position, const V32_s0070_8100* value);   // 0x707a50
-};
 struct cLightingWorld_s0070_8100 {
     void DestroyLightingInfo(void* e);  // 0x00708710 (cLightingWorld::DestroyLightingInfo)
-    void AddLocalSample(uint32_t id, int index, SampleVec* vec);  // 0x00708810 (cLightingWorld::AddLocalSample)
 };
 struct cLightingConfig_s0070_8100 {
     cLightingConfig_s0070_8100& operator=(const cLightingConfig_s0070_8100& x);
@@ -723,7 +703,40 @@ struct Vec3 {
     float x, y, z;
     Vec3(float a, float b, float c) { x = a; y = b; z = c; }
     Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3& operator=(Vec3 o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
+static inline Vec3 operator*(float s, Vec3 v)
+{
+    const float x = s * v.x;
+    const float y = s * v.y;
+    const float z = s * v.z;
+    return Vec3(x, y, z);
+}
+static inline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vec3 operator-(const Vec3& a, const Vec3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return Vec3(x, y, z);
+}
+static inline Vec3 operator-(const Vec3& v) { return Vec3(-v.x, -v.y, -v.z); }
+struct Matrix3_s0070_8f40 {
+    float m[9];             // columns: result.x = m[0] * x + m[3] * y + m[6] * z
+};
+static inline Vec3 operator*(const Matrix3_s0070_8f40& r, const Vec3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    return Vec3(r.m[0] * x + r.m[3] * y + r.m[6] * z, r.m[1] * x + r.m[4] * y + r.m[7] * z,
+                r.m[2] * x + r.m[5] * y + r.m[8] * z);
+}
+static inline Vec3 operator*(Vec3 v, float s)
+{
+    const float x = v.x * s;
+    const float y = v.y * s;
+    const float z = v.z * s;
+    return Vec3(x, y, z);
+}
 extern "C" uint32_t __cdecl FUN_007623f0(Vec3 a, Vec3 b) throw(...);                  // 0x007623f0
 extern "C" uint32_t __cdecl FUN_007624c0(Vec3 pos, Vec3 axis, float w) throw(...);    // 0x007624c0
 __declspec(align(16)) struct Vector4_s0070_8f40 {
@@ -757,6 +770,13 @@ struct DirLight {                                               // 0x1c bytes at
     float k;                // +0x0c
     float dx, dy, dz;       // +0x10
 };
+struct CoeffVector_s0070_8f40 {                                   // eastl::vector<Vector4>
+    Vector4_s0070_8f40* mpBegin;
+    Vector4_s0070_8f40* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Vector4_s0070_8f40& operator[](unsigned i) { return mpBegin[i]; }
+};
 struct Config {                                                 // object at cLightingWorld+0x10
     char pad00[4];
     uint32_t mFlags;        // +0x04 (bits 0-3: DirLight present, 4: ambient override, 5: sun)
@@ -785,6 +805,7 @@ struct SlotDeque_s0070_8f40 {                                              // sp
     char pad08[0xc];
     int mLast;              // +0x14
     int mFirst;             // +0x18
+    bool IsUsed(unsigned idx) const { return idx < (unsigned)Capacity() && !Bit(*(unsigned*)Entry(idx), 31); }
     int Capacity() const { int n = (int)(mpEnd - mpBegin); return n * 128 + mLast - 0x7f; }
     char* Entry(unsigned idx) const { return mpBegin[idx >> 7] + (idx & 0x7f) * STRIDE; }
 };
@@ -885,10 +906,31 @@ extern PropertyList* sAppProperties;                            // 0x015fd918
 struct EffectRef {
     IEffect* mp;
     EffectRef& operator=(IEffect* p);                           // AutoRefCount::operator= (0x00b5f950)
+    void Assign(IEffect* p)
+    {
+        IEffect* const old = mp;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
+        }
+    }
 };
 struct Vec3_s0070_a5b0 {
     float x, y, z;
-    Vec3_s0070_a5b0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    void Set(float a, float b, float c)
+    {
+        x = a;
+        y = b;
+        z = c;
+    }
+    Vec3_s0070_a5b0& operator*=(const float& s)
+    {
+        Set(x * s, y * s, z * s);
+        return *this;
+    }
 };
 struct Vec4u : Vec3_s0070_a5b0 { float w; };                               // unaligned 16-byte vector
 __declspec(align(16)) struct Vector4_s0070_a5b0 {
@@ -900,6 +942,7 @@ __declspec(align(16)) struct Vector4_s0070_a5b0 {
     Vector4_s0070_a5b0(__m128 v) : m(v) {}
     Vector4_s0070_a5b0(const Vector4_s0070_a5b0& o) : m(o.m) {}
     Vector4_s0070_a5b0& operator=(const Vector4_s0070_a5b0& o) { m = o.m; return *this; }
+    Vector4_s0070_a5b0& operator+=(const Vector4_s0070_a5b0& o) { m = _mm_add_ps(m, o.m); return *this; }
     bool operator==(const Vector4_s0070_a5b0& o) const
     {
         bool r = _mm_movemask_ps(_mm_cmpeq_ps(m, o.m)) == 0xf;
@@ -920,12 +963,31 @@ struct FixedVec4 {
     ~FixedVec4() { if (mpBegin && mpBegin != mpPool) EastlFree(mpBegin); }
     Vec4u& operator[](int i) { return mpBegin[i]; }
 };
+static inline Vector4_s0070_a5b0 operator*(float s, const Vector4_s0070_a5b0& v) { return Vector4_s0070_a5b0(_mm_mul_ps(_mm_set1_ps(s), v.m)); }
+static inline Vector4_s0070_a5b0 operator-(const Vector4_s0070_a5b0& a, const Vector4_s0070_a5b0& b) { return Vector4_s0070_a5b0(_mm_sub_ps(a.m, b.m)); }
+static inline Vector4_s0070_a5b0 operator+(const Vector4_s0070_a5b0& a, const Vector4_s0070_a5b0& b) { return Vector4_s0070_a5b0(_mm_add_ps(a.m, b.m)); }
+static inline float Dot(const Vec3_s0070_a5b0& a, const Vec3_s0070_a5b0& b)
+{
+    return a.z * b.z + a.y * b.y + b.x * a.x;
+}
+static inline const int& Min(const int& a, const int& b) { return b < a ? b : a; }
+static inline bool GetIntProperty(PropertyList* props, uint32_t id, int& out)
+{
+    Property* prop;
+    if (props->GetProperty(id, prop) && prop->mType == 9) {
+        out = *((EA::Variant*)prop)->GetInt();
+        return true;
+    }
+    return false;
+}
 static inline Vector4_s0070_a5b0 Desaturate(const Vector4_s0070_a5b0& v, float t)
 {
+    float lum = v.y * 0.587f;
+    lum += v.x * 0.299f;
+    lum += v.z * 0.114f;
     Vector4_s0070_a5b0 c = v;
-    float lum = v.y * 0.587f + v.x * 0.299f + v.z * 0.114f;
     Vector4_s0070_a5b0 gray(_mm_set_ps(c.w, lum, lum, lum));
-    return Vector4_s0070_a5b0(_mm_add_ps(_mm_mul_ps(_mm_sub_ps(v.m, gray.m), _mm_set1_ps(t)), gray.m));
+    return t * (v - gray) + gray;
 }
 struct World {                                                  // object at cLightingWorld+0x0c
     char pad00[0x48];
@@ -933,11 +995,17 @@ struct World {                                                  // object at cLi
     int mNumLights;         // +0x54
     Vec4u mLights[1];       // +0x58
 };
+struct Vec4List {
+    Vector4_s0070_a5b0* mpBegin;
+    Vector4_s0070_a5b0* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Vector4_s0070_a5b0& operator[](unsigned i) { return mpBegin[i]; }
+};
 struct Config_s0070_a5b0 {                                                 // object at cLightingWorld+0x10
     PropertyList* mProps;   // +0x00
     char pad04[0xb8];
-    Vector4_s0070_a5b0* mAddBegin;     // +0xbc
-    Vector4_s0070_a5b0* mAddEnd;       // +0xc0
+    Vec4List mAdd;           // +0xbc
     char pad0c4[0xc];
     float mScale;           // +0xd0
     float mSunThreshold;    // +0xd4
@@ -955,6 +1023,7 @@ struct SlotDeque_s0070_a5b0 {                                              // sp
     int mFirst;             // +0x18
     int Capacity() const { int n = (int)(mpEnd - mpBegin); return n * 128 + mLast - 0x7f; }
     char* Entry(unsigned idx) const { return mpBegin[idx >> 7] + (idx & 0x7f) * STRIDE; }
+    bool IsUsed(unsigned idx) const { return idx < (unsigned)Capacity() && !Bit(*(unsigned*)Entry(idx), 31); }
 };
 struct DequeIter {                                              // eastl::deque iterator, 0x2c-byte elements
     char* mpCur;
@@ -1202,6 +1271,15 @@ template <> __forceinline SpVector<SseVec4>& SpVector<SseVec4>::operator=(const 
 }
 struct LightFlags {
     uint32_t mWord;
+    bool test(uint32_t i) const {
+        if (i < 7) {
+            const int w = (int)mWord;
+            const int bit = 1 << i;
+            const bool r = (w & bit) != 0;
+            return r;
+        }
+        return false;
+    }
     void set(uint32_t i) {
         if (i < 7) mWord |= (1u << (i & 31));
     }
@@ -1395,6 +1473,9 @@ template <typename T> struct LWVectorView {
     T* mpEnd;
     T* mpCapacity;
     bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
     eastl::vector_allocator_slot<eastl::sp_vector_allocator, sizeof(eastl::sp_vector_allocator)> mAllocator;
     ~LWVectorView() {
         for (T* p = mpBegin; p < mpEnd; ++p)
@@ -1612,9 +1693,35 @@ struct LWLocalLightCells : SlotDequeCore<LightCfgCopy> {
     LightCfgCopy* Get(unsigned idx) { return (LightCfgCopy*)((W6890*)this)->get(idx); }   // 0x00706890
     ~LWLocalLightCells() { ((H63c*)this)->Free(); }
 };
-struct LWGlobalLights {
-    LWVectorView<SP::cSphereLight> mLightArray;
-    LWVectorView<unsigned> mIDs;
+inline rw::math::vpu::Vector4::Vector4() {}
+inline SP::cSphereLight::cSphereLight() {}
+inline SP::cSphereLight& SP::cSphereLight::operator=(const SP::cSphereLight& x)
+{
+    mColourAndIntensity.mV = x.mColourAndIntensity.mV;
+    mPositionAndSize.mV = x.mPositionAndSize.mV;
+    return *this;
+}
+struct LWSphereLights : LWVectorView<SP::cSphereLight> {
+    void push_back()   // appends a light whose fields the caller fills in
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cSphereLight;
+        else
+            ((Vec32*)this)->DoInsertValue((V32_s0070_70d0*)mpEnd, (const V32_s0070_70d0*)&SP::cSphereLight());   // 0x00707a50
+    }
+};
+struct LWLightIDs : LWVectorView<unsigned> {
+    void push_back(const unsigned& id)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) unsigned(id);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, id);
+    }
+};
+struct LWGlobalLights {   // retail SP::cLocalLightList: the world has one, and so does every cell
+    LWSphereLights mLightArray;
+    LWLightIDs mIDs;
     unsigned mModCount;
     void InitEmpty() {
         mLightArray.mpBegin = 0; mLightArray.mpEnd = 0; mLightArray.mpCapacity = 0;
@@ -1668,7 +1775,6 @@ inline SP::cLightingInfoInternal::cLightingInfoInternal()
     mEnvCacheID = -1;
 }
 inline SP::cLightingInfoInternal::~cLightingInfoInternal() {}
-inline rw::math::vpu::Vector4::Vector4() {}
 inline SP::cShaderDataLightingInfo::cShaderDataLightingInfo()
     : mType(0), mNumCoeffs(0), mDummy(0), mSunDir(0.0f, 0.0f, 0.0f), mCelStrength(0.0f)
 {
@@ -1727,8 +1833,12 @@ struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWR
     virtual int AddRef();
     virtual int Release();
     virtual unsigned AddLight(const cSPVector3& position, const cSPColorRGB& colour, float strength, float size);   // 0x0070d850
+    virtual void UpdateLightPosition(unsigned lightID, const cSPVector3& position);   // 0x007070d0
     virtual SP::cLightingInfo* CreateLightingInfo(float radius, const cSPVector3& position);   // 0x0070c830
     void NotifyLightAdded(SP::cLocalLightInfo* info);   // 0x00705f40
+    void AddLightToList(int lightID, int cellIndex, LWGlobalLights* list);   // 0x00708810
+    void RemoveLightFromList(int lightID, int cellIndex, LWGlobalLights* list);   // 0x00707270
+    void UpdateLocalLightSample(SP::cLightingInfoInternal* info);   // 0x00707370
     virtual void RemoveLight(unsigned lightID);   // 0x007085a0
     virtual void UpdateLightingInfo(float r, const cSPVector3& p, SP::cLightingInfo* infoIn);   // 0x0070cab0
     float LightFade(const cSPVector3& p, float r) { return ((W5970*)this)->f((int)&p, r); }   // 0x00705970
@@ -1922,6 +2032,7 @@ struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18
 };
+namespace EA { namespace Allocator { struct SegNode; } }
 struct LightMemPool {
     uint8_t   mInitialized;             // +0x000
     uint32_t  mFlags;                   // +0x004
@@ -1967,6 +2078,8 @@ struct LightMemPool {
     bool  Dispose();                                // 0x00927a50
     bool  LazyInit(int, int, int, int, int, int);   // 0x009274d0
     void  Sub(int);                                 // 0x00926fd0
+    void LinkSegment(EA::Allocator::SegNode* node);
+    uint32_t RoundToPage(uint32_t size) const { return (size + mAuxPtr - 1) & ~(mAuxPtr - 1); }
     void  Release(int param);                       // 0x009276c0
     static LightMemPool* Create(int, int, int, int, int, int);
 };
@@ -2900,126 +3013,95 @@ LightCfg::LightCfg()
     *(uint32_t*)&zhColor[3] = g_litQuad.w;
 }
 
-// @ 0x007070d0
-void SP::cLightingWorld::UpdateLightPosition(unsigned int id, cSPVector3 const & pos)
+inline rw::math::vpu::VecFloat::VecFloat(float f) { mV = _mm_set_ps(f, f, f, f); }
+inline float rw::math::vpu::VecFloat::GetFloat() const { return mV.m128_f32[0]; }
+template <int N> static __forceinline void SetLane(__m128& v, const rw::math::vpu::VecFloat& value)
 {
-    int iVar7 = (id & 0x7f) * 0xc4;
-    int iVar5 = (id >> 7) * 4;
-    int iVar6 = *reinterpret_cast<int*>(*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x428) + iVar5);
-    char* entry = (char*)iVar6 + 4 + iVar7;
-    if (entry[0x24] != 0) {
-        int cell = *reinterpret_cast<int*>(*reinterpret_cast<int*>(entry + 0x28) + 4) * 0x20;
-        float* p = (float*)(*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d4) + cell + 0x10);
-        p[0] = pos.x;
-        p[1] = pos.y;
-        p[2] = pos.z;
-        ++*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5fc);
-        *reinterpret_cast<char*>(reinterpret_cast<char*>(this) + 0x660) = 1;
+    __m128 copy = v;
+    copy.m128_f32[N] = value.GetFloat();
+    v = copy;
+}
+inline void rw::math::vpu::Vector4::SetX(float x) { SetLane<0>(mV, x); }
+inline void rw::math::vpu::Vector4::SetY(float y) { SetLane<1>(mV, y); }
+inline void rw::math::vpu::Vector4::SetZ(float z) { SetLane<2>(mV, z); }
+
+// @ 0x007070d0
+void cRetailLightingWorld::UpdateLightPosition(unsigned lightID, const cSPVector3& position)
+{
+    SP::cLocalLightInfo& info = mLocalLights[lightID];
+    if (info.mGlobal) {
+        const int listIndex = info.mCells.mpBegin[0].mIndex;
+        LWSphereLights& lights = mGlobalLights.mLightArray;
+        lights.mpBegin[listIndex].mPositionAndSize.SetX(position.x);
+        lights.mpBegin[listIndex].mPositionAndSize.SetY(position.y);
+        lights.mpBegin[listIndex].mPositionAndSize.SetZ(position.z);
+        ++mGlobalLights.mModCount;
+        mLocalLightingUpdateNeeded = true;
     }
-    int* p20 = *reinterpret_cast<int**>(entry + 0x20);
-    if (p20) {
-        if (*reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x448) == 0) {
-            *reinterpret_cast<int*>(entry + 0x20) = 0;
+    if (info.mDecal) {
+        if (mDecalManager.mp) {
+            info.mDecal->mTransform.SetTranslation(position);
+            mDecalManager.mp->DecalUpdated(info.mDecal);
         } else {
-            p20[1] = *reinterpret_cast<const int*>(&pos.x);
-            p20[2] = *reinterpret_cast<const int*>(&pos.y);
-            *reinterpret_cast<uint16_t*>(p20) |= 4;
-            ++*reinterpret_cast<uint16_t*>(reinterpret_cast<char*>(p20) + 2);
-            p20[3] = *reinterpret_cast<const int*>(&pos.z);
-            void* mgr = *reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x448);
-            (reinterpret_cast<void(__thiscall*)(void*, int*)>((*reinterpret_cast<void***>(mgr))[5]))(mgr, p20);
+            info.mDecal = 0;
         }
     }
-    float* out = (float*)(*reinterpret_cast<int*>(*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x428) + iVar5) + 0x14 + iVar7);
-    out[0] = pos.x;
-    out[1] = pos.y;
-    out[2] = pos.z;
+    mLocalLights[lightID].mPosition = position;
 }
 
 // @ 0x00707270
-void cLightingWorld::RemoveLightFromList(uint32_t id, int index, int* list)
+void cRetailLightingWorld::RemoveLightFromList(int lightID, int cellIndex, LWGlobalLights* list)
 {
-    struct LocalLightSlot {
-        uint32_t mHeader;
-        SP::cLocalLightInfo mInfo;
-    };
-    LocalLightSlot** blocks = *reinterpret_cast<LocalLightSlot***>(reinterpret_cast<char*>(this) + 0x428);
-    SP::cLocalLightInfo* entry = &blocks[id >> 7][id & 0x7f].mInfo;
-    uint32_t lastId = *reinterpret_cast<uint32_t*>(list[6] - 4);
-    if (lastId != id) {
-        SP::cLocalLightInfo::cCellInfo* cellInfo = &entry->mCells.mpBegin[index];
-        int cellId = cellInfo->mCellID;
-        int cellIndex = cellInfo->mIndex;
-        SP::cLocalLightInfo* other = &blocks[lastId >> 7][lastId & 0x7f].mInfo;
-        int count = static_cast<int>(other->mCells.mpEnd - other->mCells.mpBegin);
+    SP::cLocalLightInfo& info = mLocalLights[lightID];
+    const int lastID = list->mIDs.back();
+    if (lastID != lightID) {
+        // The last light of the list moves into the free place.
+        const SP::cLocalLightInfo::cCellInfo& cell = info.mCells.mpBegin[cellIndex];
+        const int cellID = cell.mCellID;
+        const int listIndex = cell.mIndex;
+        SP::cLocalLightInfo& last = mLocalLights[lastID];
+        const int count = (int)(last.mCells.mpEnd - last.mCells.mpBegin);
         for (int i = 0; i < count; ++i) {
-            if (other->mCells.mpBegin[i].mCellID == cellId)
-                other->mCells.mpBegin[i].mIndex = cellIndex;
+            SP::cLocalLightInfo::cCellInfo& lastCell = last.mCells.mpBegin[i];
+            if (lastCell.mCellID == cellID)
+                lastCell.mIndex = listIndex;
         }
-        int* dst = reinterpret_cast<int*>(list[0] + cellIndex * 0x20);
-        int* src = reinterpret_cast<int*>(list[1] - 0x20);
-        for (int k = 0; k < 8; ++k)
-            dst[k] = src[k];
-        *reinterpret_cast<int*>(list[5] + cellIndex * 4) = *reinterpret_cast<int*>(list[6] - 4);
+        list->mLightArray.mpBegin[listIndex] = list->mLightArray.back();
+        list->mIDs.mpBegin[listIndex] = list->mIDs.back();
     }
-    list[1] -= 0x20;
-    list[6] -= 4;
-    ++list[10];
-    entry->mCells.mpBegin[index].mCellID = -1;
-    entry->mCells.mpBegin[index].mIndex = -1;
+    list->mLightArray.pop_back();
+    list->mIDs.pop_back();
+    ++list->mModCount;
+    info.mCells.mpBegin[cellIndex].mCellID = -1;
+    info.mCells.mpBegin[cellIndex].mIndex = -1;
 }
 
-// Declarations the functions below use (from s007070d0.cpp).
-void __cdecl AddSphereLighting(float x, float y, float z, float w, int count, int base,
-                               int dst);
+static __forceinline float GetW(const rw::math::vpu::Vector4& v)
+{
+    __m128 copy = v.mV;
+    return copy.m128_f32[3];
+}
 
 // @ 0x00707370
-void cLightingWorld::UpdateLocalLightSample(int* info)
+void cRetailLightingWorld::UpdateLocalLightSample(SP::cLightingInfoInternal* info)
 {
-    float* pfVar1 = (float*)(*(int*)(*(int*)((char*)this + 0x608) + ((uint32_t)info[9] >> 7) * 4)
-                             + 0x10 + (info[9] & 0x7f) * 0x1e0);
-    float* pSrc;
-    if (info[10] < 0)
-        pSrc = (float*)((char*)this + 0x260);
-    else
-        pSrc = (float*)(*(int*)(*(int*)((char*)this + 0x594) + ((uint32_t)info[10] >> 7) * 4)
-                        + 0x10 + (info[10] & 0x7f) * 0x1f0);
-    for (int k = 0; k < 0x70; ++k)
-        pfVar1[k] = pSrc[k];
-    *((uint8_t*)pfVar1 + 1) = *(uint8_t*)((char*)this + 0x38);
-    float fVar7;
-    if (*(char*)((char*)this + 0x424) != 0)
-        fVar7 = pfVar1[0xb];
-    else
-        fVar7 = 1.0f;
-    fVar7 = *(float*)&info[7] * fVar7;
-    if (0.0f < fVar7) {
-        int uVar3 = *(int*)((char*)this + 0x5d4);
-        if (uVar3 != *(int*)((char*)this + 0x5d8)) {
-            Vector4 val;
-            val.f[0] = *(float*)&info[3];
-            val.f[1] = *(float*)&info[4];
-            val.f[2] = *(float*)&info[5];
-            val.f[3] = fVar7;
-            AddSphereLighting(val.f[0], val.f[1], val.f[2], val.f[3],
-                              (*(int*)((char*)this + 0x5d8) - uVar3) >> 5, uVar3,
-                              (int)(pfVar1 + 0xc));
+    SP::cLocalLightingCacheEntry& entry = mLocalLightingCache[info->mLocalCacheID];
+    const SP::cShaderDataLightingInfo* source = info->mEnvCacheID >= 0 ? &mEnvLightingCache[info->mEnvCacheID].mShaderData : &mGlobalShaderDataLightingInfo;
+    memcpy(&entry.mShaderData, source, sizeof(SP::cShaderDataLightingInfo));
+    entry.mShaderData.mNumCoeffs = (unsigned char)mNumSHCoeffs;
+    const float fade = info->mFade * (mAtmosphereLightingEnabled ? GetW(entry.mShaderData.mBaseLight) : 1.0f);
+    if (fade > 0.0f) {
+        if (!mGlobalLights.mLightArray.empty()) {
+            const SP::cSphereLight* lights = mGlobalLights.mLightArray.mpBegin;
+            const int count = mGlobalLights.mLightArray.size();
+            AddSphereLighting(info->mPosition, fade, count, lights, (float*)entry.mShaderData.mCoeffs);
         }
-        int li = info[8];
-        if (li >= 0) {
-            int* piVar2 = (int*)(*(int*)(*(int*)((char*)this + 0x63c) + ((uint32_t)li >> 7) * 4)
-                                 + 4 + (li & 0x7f) * 0x38);
-            int base = piVar2[0];
-            Vector4 val;
-            val.f[0] = *(float*)&info[3];
-            val.f[1] = *(float*)&info[4];
-            val.f[2] = *(float*)&info[5];
-            val.f[3] = fVar7;
-            AddSphereLighting(val.f[0], val.f[1], val.f[2], val.f[3],
-                              (piVar2[1] - base) >> 5, base, (int)(pfVar1 + 0xc));
+        if (info->mLocalCellID >= 0) {
+            LWGlobalLights& cellLights = *(LWGlobalLights*)&mLocalLightCells[info->mLocalCellID].mLights;
+            AddSphereLighting(info->mPosition, fade, cellLights.mLightArray.size(), cellLights.mLightArray.mpBegin, (float*)entry.mShaderData.mCoeffs);
         }
     }
-    *info = (int)pfVar1;
+    info->mShaderData = &entry.mShaderData;
 }
 
 // @ 0x007074e0
@@ -3469,7 +3551,7 @@ void cRetailLightingWorld::RemoveLight(unsigned lightID)
 {
     SP::cLocalLightInfo& info = mLocalLights[lightID];
     if (info.mGlobal) {
-        ((cLightingWorld*)this)->RemoveLightFromList(lightID, 0, (int*)&mGlobalLights);
+        RemoveLightFromList(lightID, 0, &mGlobalLights);
         if (mGlobalLights.mLightArray.empty()) {
             for (LWGlobalSamples::iterator it = mGlobalSamples.begin(), end = mGlobalSamples.end(); it != end; ++it)
                 ReleaseLocalLightSample(&*it);
@@ -3545,39 +3627,15 @@ void ClearVec::clear()
 }
 
 // @ 0x00708810
-void cLightingWorld_s0070_8100::AddLocalSample(uint32_t id, int index, SampleVec* vec)
+void cRetailLightingWorld::AddLightToList(int lightID, int cellIndex, LWGlobalLights* list)
 {
-    char* entry = (char*)(*(int*)(*(int*)((char*)this + 0x428) + ((uint32_t)id >> 7) * 4))
-                  + 4 + (id & 0x7f) * 0xc4;
-    *(int*)(*(int*)(entry + 0x28) + 4 + index * 8) =
-        (int)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 5);
-    V32_s0070_8100* p = vec->mpEnd;
-    if (p < vec->mpCapacity) {
-        vec->mpEnd = p + 1;
-    } else {
-        V32_s0070_8100 tmp;
-        vec->DoInsertValue(p, &tmp);
-    }
-    V32_s0070_8100* dst = (V32_s0070_8100*)((char*)vec->mpEnd - 0x20);
-    const V32_s0070_8100* src = (const V32_s0070_8100*)entry;
-    dst->u[0] = src->u[0];
-    dst->u[1] = src->u[1];
-    dst->u[2] = src->u[2];
-    dst->u[3] = src->u[7];
-    dst->u[4] = src->u[4];
-    dst->u[5] = src->u[5];
-    dst->u[6] = src->u[6];
-    dst->u[7] = src->u[3];
-    uint32_t* ip = vec->mIds.mpEnd;
-    if (ip < vec->mIds.mpCapacity) {
-        vec->mIds.mpEnd = ip + 1;
-        if (ip)
-            *ip = id;
-    } else {
-        uint32_t local = id;
-        ((SpUIntVector*)&vec->mIds)->DoInsertValue(ip, local);
-    }
-    ++vec->mCount;
+    SP::cLocalLightInfo& info = mLocalLights[lightID];
+    info.mCells.mpBegin[cellIndex].mIndex = list->mLightArray.size();
+    list->mLightArray.push_back();
+    list->mLightArray.back().mColourAndIntensity = _mm_set_ps(info.mStrength, info.mColour.z, info.mColour.y, info.mColour.x);
+    list->mLightArray.back().mPositionAndSize = _mm_set_ps(info.mSize, info.mPosition.z, info.mPosition.y, info.mPosition.x);
+    list->mIDs.push_back(lightID);
+    ++list->mModCount;
 }
 
 // Retail inlines the base destructors into ~cLightingManager.
@@ -3850,74 +3908,39 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
     ((ClearVec*)this)->clear();
     Config* cfg = mCfg;
     if (!cfg) {
-        mAmbient[0] = g_defAmbient[0] * 0.1f;
-        mAmbient[1] = g_defAmbient[1] * 0.1f;
-        mAmbient[2] = g_defAmbient[2] * 0.1f;
+        *(Vec3*)mAmbient = 0.1f * *(const Vec3*)g_defAmbient;
         mDirLights.push_back(FUN_007623f0(Vec3(1.0f, 1.0f, 1.0f), Vec3(1.0f, 0.7f, 1.0f)));
         mDirLights.push_back(FUN_007623f0(Vec3(-1.0f, -1.0f, -1.0f), Vec3(0.7f, 1.0f, 1.0f)));
     } else {
-        ((uint32_t*)mAmbient)[0] = g_cfgAmbient[0];
-        ((uint32_t*)mAmbient)[1] = g_cfgAmbient[1];
-        ((uint32_t*)mAmbient)[2] = g_cfgAmbient[2];
-        if (Bit(cfg->mFlags, 4)) {
-            ((uint32_t*)mAmbient)[0] = cfg->mAmbient[0];
-            ((uint32_t*)mAmbient)[1] = cfg->mAmbient[1];
-            ((uint32_t*)mAmbient)[2] = cfg->mAmbient[2];
+        *(RGB3_s0070_8f40*)mAmbient = *(const RGB3_s0070_8f40*)g_cfgAmbient;
+        if (((const LightFlags*)&cfg->mFlags)->test(4))
+            *(RGB3_s0070_8f40*)mAmbient = *(const RGB3_s0070_8f40*)cfg->mAmbient;
+        if (((const LightFlags*)&cfg->mFlags)->test(5)) {
+            Vec3 dir = *(const Vec3*)&cfg->vx;
+            const Vec3 rgb = *(const Vec3*)&cfg->m78;
+            const Vec3 color = cfg->m84 * rgb;
+            const float w = cfg->m88;
+            if (mFlags & 2)
+                dir = *(const Matrix3_s0070_8f40*)m * dir;
+            const Vec3 pos = dir * mScale + *(const Vec3*)mPos;
+            mSunLight = FUN_007624c0(pos, color, w);
         }
-        if (Bit(cfg->mFlags, 5)) {
-            float a = cfg->m84;
-            float vx = cfg->vx, vy = cfg->vy, vz = cfg->vz;
-            float p = cfg->m7c * a;
-            float q = a * cfg->m80;
-            float last = cfg->m88;
-            float r = a * cfg->m78;
-            if (mFlags & 2) {
-                float nx = (m[3] * vy + m[6] * vz) + m[0] * vx;
-                float ny = (m[1] * vx + m[4] * vy) + m[7] * vz;
-                float nz = (m[2] * vx + m[5] * vy) + m[8] * vz;
-                vx = nx;
-                vy = ny;
-                vz = nz;
-            }
-            float s = mScale;
-            mSunLight = FUN_007624c0(Vec3(s * vx + mPos[0], mPos[1] + vy * s, mPos[2] + s * vz), Vec3(r, p, q), last);
-        }
-        {
-            unsigned i = 0;
-            unsigned mask = 1;
-            for (int off = 0; off < 0x70; off += 0x1c, i++, mask = (mask << 1) | (mask >> 31)) {
-                if (i < 7 && FlagSet(mCfg->mFlags, mask)) {
-                    Config* c = mCfg;
-                    float n1 = -*(float*)((char*)c + off + 0x18);
-                    float n2 = -*(float*)((char*)c + off + 0x1c);
-                    float n3 = -*(float*)((char*)c + off + 0x20);
-                    float d1 = *(float*)((char*)c + off + 0xc) - mAmbient[1];
-                    float d2 = *(float*)((char*)c + off + 0x10) - mAmbient[2];
-                    float d0 = *(float*)((char*)c + off + 8) - mAmbient[0];
-                    float k = *(float*)((char*)c + off + 0x14);
-                    float t = k * d1;
-                    float u = k * d0;
-                    float v = k * d2;
-                    float ox = n1, oy = n2, oz = n3;
-                    if (mFlags & 2) {
-                        ox = (m[3] * n2 + m[6] * n3) + n1 * m[0];
-                        oy = (m[1] * n1 + m[4] * n2) + m[7] * n3;
-                        oz = (m[2] * n1 + m[5] * n2) + m[8] * n3;
-                    }
-                    mDirLights.push_back(FUN_007623f0(Vec3(ox, oy, oz), Vec3(u, t, v)));
-                }
+        for (int i = 0; i < 4; i++) {
+            if (((const LightFlags*)&mCfg->mFlags)->test(i)) {
+                Vec3 dir = -*(const Vec3*)&mCfg->mLights[i].dx;
+                const Vec3 rgb = *(const Vec3*)&mCfg->mLights[i].px;
+                const Vec3 color = mCfg->mLights[i].k * (rgb - *(const Vec3*)mAmbient);
+                if (mFlags & 2)
+                    dir = *(const Matrix3_s0070_8f40*)m * dir;
+                mDirLights.push_back(FUN_007623f0(dir, color));
             }
         }
-        cfg = mCfg;
         mDirty = mEnabled;
-        mEnabled = cfg->mScale > 0.0f;
-        cfg = mCfg;
-        if (cfg->mAddBegin == cfg->mAddEnd) {
+        mEnabled = mCfg->mScale > 0.0f;
+        if (((CoeffVector_s0070_8f40*)&mCfg->mAddBegin)->empty()) {
             mInfo.mNumBands = 0;
         } else {
-            int count = (int)(cfg->mAddEnd - cfg->mAddBegin);
-            int limit = 25;
-            const int& n = MinRef(count, limit);
+            const int& n = MinRef((int)((CoeffVector_s0070_8f40*)&mCfg->mAddBegin)->size(), 25);
             mInfo.mNumBands = (unsigned char)n;
             for (int i = 0; i < mInfo.mNumBands; i++)
                 mInfo.mCoeffs[i] = mCfg->mAddBegin[i];
@@ -3957,19 +3980,15 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
     {
         int limit = mEnvCache.Capacity();
         for (int i = 0; i < limit; i++) {
-            if ((unsigned)i < (unsigned)mEnvCache.Capacity()) {
-                if (!Bit(*(unsigned*)mEnvCache.Entry(i), 31))
-                    ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)((EnvSample*)(mEnvCache.Entry(i) + 0x10)));
-            }
+            if (mEnvCache.IsUsed(i))
+                ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)(mEnvCache.Entry(i) + 0x10));
         }
     }
     {
         int limit = mLocalCache.Capacity();
         for (int i = 0; i < limit; i++) {
-            if ((unsigned)i < (unsigned)mLocalCache.Capacity()) {
-                if (!Bit(*(unsigned*)mLocalCache.Entry(i), 31))
-                    ((cLightingWorld*)this)->UpdateLocalLightSample((int*)((int*)((int*)(*(int*)(mLocalCache.Entry(i) + 0x1d0)))));
-            }
+            if (mLocalCache.IsUsed(i))
+                ((cRetailLightingWorld*)this)->UpdateLocalLightSample(*(SP::cLightingInfoInternal**)(mLocalCache.Entry(i) + 0x1d0));
         }
     }
     if (mEnvFlag)
@@ -4153,14 +4172,9 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
 
     PropertyList* props = sAppProperties;
     if (props) {
-        Property* prop;
-        if (props->GetProperty(0x641a468, prop) && prop->mType == 9) {
-            int bands = *((EA::Variant*)prop)->GetInt();
-            mNumBands = bands;
-            mNumCoeffs = bands * bands;
-        }
-        if (props->GetProperty(0x641a467, prop) && prop->mType == 9)
-            mBudget = *((EA::Variant*)prop)->GetInt();
+        if (GetIntProperty(props, 0x641a468, mNumBands))
+            mNumCoeffs = mNumBands * mNumBands;
+        GetIntProperty(props, 0x641a467, mBudget);
     }
 
     Config_s0070_a5b0* cfg = mCfg;
@@ -4188,9 +4202,8 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
             dirs[i] *= mCfg->mLightScale;
         }
 
-        Vector4_s0070_a5b0 work[56];
-        Vector4_s0070_a5b0* zh = work;
-        Vector4_s0070_a5b0* sh = work + 7;
+        Vector4_s0070_a5b0 zh[7];
+        Vector4_s0070_a5b0 sh[49];
         for (int j = 0; j < 3; j++) {
             dirs[mWorld->mNumLights] = mCfg->mColors[j];
             CalcAtmosphereZH(mWorld->mNumLights + 1, (float const*)&dirs[0], mNumBands, zh);
@@ -4206,8 +4219,7 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
                 }
             }
             for (int k = 0; k < mNumBands; k++) {
-                __m128 scale = _mm_set1_ps(mCfg->mScale);
-                zh[k].m = _mm_mul_ps(scale, zh[k].m);
+                zh[k] = mCfg->mScale * zh[k];
             }
 
             bool changed = false;
@@ -4224,44 +4236,33 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
         }
 
         World* world = mWorld;
-        Vec3_s0070_a5b0& sun = mSun;
-        float d = sun.z * world->mDir.z + sun.y * world->mDir.y + world->mDir.x * sun.x;
-        if (mCfg->mSunThreshold > d) {
+        if (Dot(mSun, world->mDir) < mCfg->mSunThreshold) {
             mDirty = true;
-            sun = world->mDir;
+            mSun = world->mDir;
         }
 
         cfg = mCfg;
         if (cfg->mEffectA > 0.0f || cfg->mEffectB > 0.0f) {
             IEffect* effect = AsEffectsManager(SP::EffectsManager())->GetEffect(0x16f280b, 0);
             if (mEffect.mp != effect) {
-                IEffect* old = mEffect.mp;
-                if (effect != old) {
-                    if (effect)
-                        effect->AddRef();
-                    mEffect.mp = effect;
-                    if (old)
-                        old->Release();
-                }
+                mEffect.Assign(effect);
                 mDirty = true;
             }
         }
 
-        SHAccumulate(&sun.x, mNumBands, &mZH[0][0], sh);
-        ApplyNormalizationConstants(mNumBands, sh + 1);
+        SHAccumulate(&mSun.x, mNumBands, &mZH[0][0], sh);
+        ApplyNormalizationConstants(mNumBands, sh);
         mInfo.mNumBands = (unsigned char)mNumCoeffs;
         for (int i = 0; i < mNumCoeffs; i++)
             mInfo.mCoeffs[i] = sh[i];
 
         cfg = mCfg;
-        if (cfg->mAddBegin != cfg->mAddEnd) {
-            int count = (int)(cfg->mAddEnd - cfg->mAddBegin);
-            int limit = 25;
-            const int& n = (limit < count) ? limit : count;
+        if (!cfg->mAdd.empty()) {
+            const int n = Min((int)cfg->mAdd.size(), 25);
             for (int i = 0; i < n; i++)
-                mInfo.mCoeffs[i].m = _mm_add_ps(mCfg->mAddBegin[i].m, mInfo.mCoeffs[i].m);
+                mInfo.mCoeffs[i] += mCfg->mAdd[i];
         }
-        mInfo.mDir = sun;
+        mInfo.mDir = mSun;
         mInfo.mAmbient = mInfo.mCoeffs[0];
         mActive = &mInfo;
     } else {
@@ -4295,11 +4296,9 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
             int budget = mBudget;
             if (mEnvIdx < limit) {
                 while (mEnvIdx < limit && budget > 0) {
-                    if ((unsigned)mEnvIdx < (unsigned)mEnvCache.Capacity()) {
-                        if (!Bit(*(unsigned*)mEnvCache.Entry(mEnvIdx), 31)) {
-                            ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)(mEnvCache.Entry(mEnvIdx) + 0x10));
-                            budget--;
-                        }
+                    if (mEnvCache.IsUsed(mEnvIdx)) {
+                        ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)(mEnvCache.Entry(mEnvIdx) + 0x10));
+                        budget--;
                     }
                     mEnvIdx++;
                 }
@@ -4324,11 +4323,9 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
         int budget = mBudget;
         if (mLocalIdx < limit) {
             while (mLocalIdx < limit && budget > 0) {
-                if ((unsigned)mLocalIdx < (unsigned)mLocalCache.Capacity()) {
-                    if (!Bit(*(unsigned*)mLocalCache.Entry(mLocalIdx), 31)) {
-                        ((cLightingWorld*)this)->UpdateLocalLightSample((int*)((int*)(*(int*)(mLocalCache.Entry(mLocalIdx) + 0x1d0))));
-                        budget--;
-                    }
+                if (mLocalCache.IsUsed(mLocalIdx)) {
+                    ((cRetailLightingWorld*)this)->UpdateLocalLightSample(*(SP::cLightingInfoInternal**)(mLocalCache.Entry(mLocalIdx) + 0x1d0));
+                    budget--;
                 }
                 mLocalIdx++;
             }
@@ -4628,7 +4625,7 @@ void cRetailLightingWorld::CreateLocalLightSample(SP::cLightingInfoInternal* inf
     uint32_t id = mLocalLightingCache.create(SP::cLocalLightingCacheEntry());
     info->mLocalCacheID = id;
     mLocalLightingCache.At(id).mData.mInfo = info;
-    ((cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
+    UpdateLocalLightSample(info);
 }
 
 // @ 0x0070c4b0
@@ -4769,7 +4766,7 @@ void cRetailLightingWorld::UpdateLightingInfo(float r, const cSPVector3& p, SP::
         }
     }
     if (updateSample)
-        ((cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
+        UpdateLocalLightSample(info);
 }
 
 // @ 0x0070cce0
@@ -4997,7 +4994,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
                     }
                     LightCfgCopy& cell = cells[cellId];
                     info->mCells.mpBegin[n].mCellID = cellId;
-                    ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, n, (SampleVec*)&cell);
+                    AddLightToList(id, n, (LWGlobalLights*)&cell.mLights);
                     ++n;
                 }
             }
@@ -5007,7 +5004,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
         const bool wasEmpty = mGlobalLights.mLightArray.mpBegin == mGlobalLights.mLightArray.mpEnd;
         ((Vec8b*)&info->mCells)->resize(1);
         info->mCells.mpBegin[0].mCellID = -1;
-        ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, 0, (SampleVec*)&mGlobalLights);
+        AddLightToList(id, 0, &mGlobalLights);
         if (wasEmpty) {
             for (LWGlobalSamples::iterator it = mGlobalSamples.begin(), end = mGlobalSamples.end(); it != end; ++it)
                 CreateLocalLightSample(&*it);
@@ -5508,8 +5505,8 @@ struct FreePool {
     void* mpLock;                 // +0x4e4
 
     void BinInsert(FreeChunk* p, uint32 size, char unlink);  // 0x00926960
-    void SplitChunk(FreeChunk* p, int size, uint32 align,
-                    uint32 a5, uint32 a6, char flag);        // 0x00926af0
+    FreeChunk* SplitChunk(FreeChunk* p, int size, uint32 nb,
+                          uint32 align, uint32 offset, char flag);  // 0x00926af0
     void* AllocSegment(uint32 nBytes);                       // 0x00926f10
 };
 
@@ -5642,117 +5639,132 @@ bool LightMemPool::Contains(unsigned p)
 
 namespace EA { namespace Allocator {
 
-// @ 0x00926af0
-void FreePool::SplitChunk(FreeChunk* p, int size, uint32 align,
-                           uint32 a5, uint32 a6, char flag)
+// puts `chunk` at the end of the unsorted list
+static inline void LinkUnsorted(FreePool* pool, FreeChunk* chunk)
 {
-    uint32 off;
+    FreeChunk* const bin = &pool->mUnsorted;
+    FreeChunk* const last = bin->bk;
+    chunk->fd = bin;
+    chunk->bk = last;
+    bin->bk = chunk;
+    last->fd = chunk;
+}
+
+// @ 0x00926af0
+FreeChunk* FreePool::SplitChunk(FreeChunk* p, int size, uint32 nb,
+                                 uint32 align, uint32 offset, char flag)
+{
+    uint32 chunk;
     if (flag != 0)
-        off = (((p->head & 0x7ffffff8) - align + (uint32)p + 8 + a6) & -(int)a5) - a6;
+        chunk = (((p->head & 0x7ffffff8) - nb + (uint32)p + 8 + offset) & -(int)align) - offset;
     else
-        off = ((uint32)p + a5 + 7 + a6 & -(int)a5) - a6;
+        chunk = (((uint32)p + align + offset + 7) & -(int)align) - offset;
+    chunk -= 8;
+    const uint32 span = chunk - (uint32)p + nb;
     p->fd->bk = p->bk;
     p->bk->fd = p->fd;
-    off -= 8;
-    uint32 span = off - (uint32)p + align;
-    int rem = size - (int)span;
+    const uint32 rem = size - span;
     if (rem < 0x10) {
         *(uint32*)((char*)p + size + 4) |= 1;
     } else {
-        FreeChunk* p2 = (FreeChunk*)((char*)p + span);
-        FreeChunk* bk = mUnsorted.bk;
-        p2->fd = &mUnsorted;
-        p2->bk = bk;
-        mUnsorted.bk = p2;
-        bk->fd = p2;
+        FreeChunk* tail = (FreeChunk*)((char*)p + span);
+        LinkUnsorted(this, tail);
         if (span < 0x200)
-            mDv = p2;
+            mDv = tail;
         p->head = span | 1;
-        p2->head = rem | 1;
-        *(uint32*)((char*)p2 + rem) = rem;
+        tail->head = rem | 1;
+        *(uint32*)((char*)tail + rem) = rem;
     }
-    uint32 csize = p->head & 0x7ffffff8;
-    uint32 left = csize - align;
+    const uint32 whole = p->head & 0x7ffffff8;
+    const uint32 left = whole - nb;
     if (left < 0x10) {
-        *(uint32*)((char*)p + csize + 4) |= 1;
-        return;
+        *(uint32*)((char*)p + whole + 4) |= 1;
+    } else {
+        FreeChunk* fit = (FreeChunk*)((char*)p + left);
+        LinkUnsorted(this, p);
+        if (nb < 0x200)
+            mDv = p;
+        fit->head = nb;
+        *(uint32*)((char*)fit + nb + 4) |= 1;
+        p->head = left | 1;
+        fit->prev_size = left;
     }
-    FreeChunk* bk2 = mUnsorted.bk;
-    p->fd = &mUnsorted;
-    p->bk = bk2;
-    mUnsorted.bk = p;
-    FreeChunk* q = (FreeChunk*)((char*)p + left);
-    bk2->fd = p;
-    if (align < 0x200)
-        mDv = p;
-    q->head = align;
-    *(uint32*)((char*)q + align + 4) |= 1;
-    p->head = left | 1;
-    q->prev_size = left;
+    return (FreeChunk*)chunk;
 }
 
 }} // namespace EA::Allocator
 
+inline void LightMemPool::LinkSegment(EA::Allocator::SegNode* node)
+{
+    EA::Allocator::SegNode* anchor = (EA::Allocator::SegNode*)mSegSentinel;
+    node->mpPrev = anchor;
+    node->mpNext = anchor->mpNext;
+    anchor->mpNext = node;
+    node->mpNext->mpPrev = node;
+}
+static inline void PoolCloseSegment(EA::Allocator::FreeChunk* chunk)
+{
+    const uint32_t size = ((chunk->head & 0x7ffffff8) - 9) & 0xfffffff8;
+    chunk->head = (chunk->head & 0x80000007) | size;
+    *(uint32_t*)((char*)chunk + size) = size;
+    *(uint32_t*)((char*)chunk + size + 4) = 8;
+    *(uint32_t*)((char*)chunk + size + 8) = 8;
+    *(uint32_t*)((char*)chunk + size + 12) = 9;
+}
 // @ 0x00926c20
 uint32_t* LightMemPool::NewSegment(unsigned size, char flag)
 {
-    uint32_t align = mAuxPtr;
-    uint32_t commitSize = (align - 1 + size) & ~(align - 1);
-    uint32_t kind = 1;
+    using namespace EA::Allocator;
+    uint32_t commitSize = RoundToPage(size);
     size = commitSize;
     if (commitSize < mAlignReserve)
-        size = (mAlignReserve - 1 + align) & ~(align - 1);
+        size = RoundToPage(mAlignReserve);
     uint32_t reserveSize = (size + 0xffff) & 0xffff0000u;
-    uint32_t* node = 0;
-    void* lpAddress = VirtualAlloc(0, reserveSize, 0x2000, 4);
-    if (lpAddress != 0) {
+    uint32_t kind = 1;
+    SegNode* node = 0;
+    void* reserved = VirtualAlloc(0, reserveSize, 0x2000, 4);
+    if (reserved != 0) {
         if (commitSize < mMinAlloc)
-            commitSize = (mMinAlloc - 1 + mAuxPtr) & ~(mAuxPtr - 1);
-        if (reserveSize < commitSize || flag != 0)
+            commitSize = RoundToPage(mMinAlloc);
+        if (commitSize > reserveSize || flag != 0)
             commitSize = reserveSize;
-        node = (uint32_t*)VirtualAlloc(lpAddress, commitSize, 0x1000, 4);
+        node = (SegNode*)VirtualAlloc(reserved, commitSize, 0x1000, 4);
     }
     if (node == 0) {
-        unsigned flAllocationType = 0x3000;
+        reserveSize = commitSize = size;
+        unsigned type = 0x3000;
         if (mLargeFlag != 0)
-            flAllocationType = 0x103000;
-        node = (uint32_t*)VirtualAlloc(0, size, flAllocationType, 4);
-        if (node == 0)
-            return 0;
-        kind = 3;
-        reserveSize = size;
-        commitSize = size;
+            type = 0x103000;
+        node = (SegNode*)VirtualAlloc(0, commitSize, type, 4);
+        if (node != 0)
+            kind = 3;
     }
-    node[0] = ((uint32_t)node + 0x27) & 0xfffffff8u;
-    *(unsigned char*)((char*)node + 0xc) = (unsigned char)((kind >> 1) & 1);
-    node[2] = commitSize;
-    node[1] = commitSize;
-    bool atTop = (uint32_t)mSegTail != (uint32_t)this + 0x448;
-    node[7] = (uint32_t)((char*)this + 0x448);
-    *(unsigned char*)((char*)node + 0xd) = (unsigned char)atTop;
-    *(unsigned char*)((char*)node + 0xf) = (unsigned char)atTop;
-    *(unsigned char*)((char*)node + 0xe) = 1;
-    node[4] = 0;
-    node[5] = 0;
-    node[6] = (uint32_t)mSegHead;
-    mSegHead = node;
-    *(uint32_t*)(node[6] + 0x1c) = (uint32_t)node;
-    node[2] = reserveSize;
-    if (mTopFlag == 0 && (uint32_t)mSegTail != (uint32_t)mSegHead) {
-        mTopFlag = 1;
-        mTopLimit = 0;
+    if (node != 0) {
+        SegNode* anchor = (SegNode*)mSegSentinel;
+        node->mAlignedBase = ((uint32_t)node + 0x27) & 0xfffffff8u;
+        const bool mapped = (kind & 2) != 0;
+        node->mFlagC = mapped;
+        node->mSizeB = commitSize;
+        node->mSizeA = commitSize;
+        const bool shared = (SegNode*)mSegTail != anchor;
+        node->mFlagD = shared;
+        node->mFlagF = shared;
+        node->mFlagE = 1;
+        node->mUnk10 = 0;
+        node->mUnk14 = 0;
+        LinkSegment(node);
+        node->mSizeB = reserveSize;
+        if (mTopFlag == 0 && mSegTail != mSegHead) {
+            mTopFlag = 1;
+            mTopLimit = 0;
+        }
+        FreeChunk* chunk = (FreeChunk*)node->mAlignedBase;
+        chunk->prev_size = 0;
+        chunk->head = ((uint32_t)node - (uint32_t)chunk + commitSize) | kind;
+        PoolCloseSegment(chunk);
+        return (uint32_t*)chunk;
     }
-    uint32_t* chunk = (uint32_t*)node[0];
-    uint32_t top = (uint32_t)node + (commitSize - node[0]);
-    uint32_t size8 = top & 0x7ffffff8u;
-    uint32_t prevSize = size8 - 0x10;
-    chunk[1] = (top & 0x80000007u) | kind | prevSize;
-    chunk[0] = 0;
-    *(uint32_t*)((char*)chunk + prevSize) = prevSize;
-    *(uint32_t*)((char*)chunk + size8 - 0xc) = 8;
-    *(uint32_t*)((char*)chunk + size8 - 8) = 8;
-    *(uint32_t*)((char*)chunk + size8 - 4) = 9;
-    return chunk;
+    return 0;
 }
 
 struct PoolChunk_00926db0 {
@@ -6123,7 +6135,9 @@ bool LightMemPool::LazyInit(int a, int b, int c, int d, int e, int f)
         memset(mSegSentinel, 0, 0x20);
         mSegHead = mSegSentinel;
         mSegTail = mSegSentinel;
-        mFlags = (mFlags & 1) | 0x48;
+        const uint32_t old = mFlags;
+        mFlags = 0x48;
+        mFlags |= old & 1;
         mTopLimit = 0;
         mTopFlag = 0;
         mHeapUsed = 0;

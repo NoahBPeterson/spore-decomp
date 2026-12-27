@@ -620,6 +620,19 @@ struct WStr {
     WStr(NoInit) {}
     WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     WStr(const WStr& o);
+    void AllocateSelf(size_t n) {
+        if (n > 1) {
+            mpBegin = (wchar_t*)operator_new(n * sizeof(wchar_t), "App", 0, 0, kEastlAllocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString16;
+            mpCapacity = gEmptyString16 + 1;
+        }
+    }
+    static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
+        memcpy(dest, first, (size_t)(last - first) * sizeof(wchar_t));
+        return dest + (last - first);
+    }
     void DoFree(wchar_t* p, size_t n) {
         if (p)
             operator delete[](p);
@@ -644,20 +657,11 @@ struct WStr {
     bool empty() const { return mpBegin == mpEnd; }
     WStr& operator=(const WStr& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
 };
-inline WStr::WStr(const WStr& o) {
-    size_t n = o.mpEnd - o.mpBegin;
-    size_t cap = n + 1;
-    wchar_t* p;
-    if (cap > 1) {
-        p = (wchar_t*)operator_new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
-        mpCapacity = p + cap;
-    } else {
-        p = gEmptyString16;
-        mpCapacity = gEmptyString16 + 1;
-    }
-    memcpy(p, o.mpBegin, n * 2);
-    mpBegin = p;
-    mpEnd = p + n;
+__forceinline WStr::WStr(const WStr& o) {
+    const wchar_t* first = o.mpBegin;
+    const wchar_t* last = o.mpEnd;
+    AllocateSelf((size_t)(last - first) + 1);
+    mpEnd = UninitializedCopy(first, last, mpBegin);
     *mpEnd = 0;
 }
 WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0
@@ -677,9 +681,10 @@ namespace File { bool Exists(const wchar_t* path); }
 
 extern "C" void __cdecl RegisterDirectory(uint32_t id, const wchar_t* path, int flags) throw(...); // 0x00688bb0
 extern "C" bool GetDirString(uint32_t id, WStr* out, int flags) throw(...);   // 0x00688830
-const wchar_t* GetDir4a214a();                                          // 0x00688cd0
-__forceinline const wchar_t* GetPluginsDir() { return GetDir4a214a(); }
-extern "C" bool __cdecl FUN_006baec0(WStr* path) throw(...);                                // 0x006baec0
+namespace SP { const wchar_t* GetExecutableDir(); }                     // 0x00688cd0
+namespace eastl { template <class T> class basic_string_s005f_7da0; }
+namespace SP { bool __cdecl FindDirectoryUp(eastl::basic_string_s005f_7da0<wchar_t>& path); }  // 0x006baec0
+__forceinline bool FindDirectoryUp(WStr* path) { return SP::FindDirectoryUp(*(eastl::basic_string_s005f_7da0<wchar_t>*)path); }
 struct WStr6;
 bool __cdecl FUN_006ab840(void* hive, const wchar_t* key, const wchar_t* val, WStr6* out);
 __forceinline bool RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out)  // 0x006ab840
@@ -1870,26 +1875,36 @@ PropWatcher32Obj::PropWatcher32Obj(void* list, void* owner, uint32_t value)
     ((PropWatcher*)this)->Read(list);
 }
 
+extern "C" long (__cdecl* g_013cc4c8)(const char*);   // the import table entry for atol
+extern "C" char g_0153c326[];                          // the message ID, an address-like constant in retail
 // @ 0x007e72d0
 void QuitCheat::Execute(cArguments* args)
 {
-    if (args->HasFlag("crash"))
-        *(int*)0 = 0;
-    int count = 0;
-    const char* const* argv = args->MainArguments(&count, 0, 1);
-    long v = 0;
-    if (count > 0)
-        v = atol(argv[0]);
-    MsgObj* m = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
-    if (m) {
-        m->f30 = 0;
-        m->vt = &gVtbl_13eb90c;
-        m->ref = 0;
-        m->vt = &gVtbl_13eb844;
-        m->f38 = 0;
+    cArguments* arguments = args;
+    _ReadWriteBarrier();
+    if (arguments->HasFlag("crash")) {
+        int* bad = 0;
+        *bad = (int)bad;            // a deliberate crash
     }
-    m->val = (int)v;
-    SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
+    long value = 0;
+    *(int*)&args = 0;
+    const char* const* argv = arguments->MainArguments((int*)&args, 0, 1);
+    if ((int)args > 0)
+        value = g_013cc4c8(argv[0]);
+    MsgObj* block = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
+    MsgObj* m;
+    if (block) {
+        block->f30 = 0;
+        block->vt = &gVtbl_13eb90c;
+        _InterlockedExchange((long volatile*)&block->ref, 0);
+        block->vt = &gVtbl_13eb844;
+        block->f38 = 0;
+        m = block;
+    } else {
+        m = 0;
+    }
+    m->val = (int)value;
+    SP_MessageServer()->SendMessage((int)g_0153c326, (int)m, 0, 0);
 }
 
 extern "C" bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out) throw(...);   // 0x00410370
@@ -2056,14 +2071,14 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
             }
         } else if (dataDir.empty()) {
             dataDir.appendC(L"Data/");
-            if (!FUN_006baec0(&dataDir)) dataDir.appendC(L"./");
+            if (!::FindDirectoryUp(&dataDir)) dataDir.appendC(L"./");
         }
     }
     if (!useRegistry) {
         if (cmd->FindSwitch(L"baseGame", 0, 0, 0) != -1) mBaseGameMode = true;
         if (mBaseGameMode) {
             dataDir.assignC(L"BaseData");
-            if (!FUN_006baec0(&dataDir) && !dataDir.empty()) {
+            if (!::FindDirectoryUp(&dataDir) && !dataDir.empty()) {
                 *dataDir.mpBegin = 0;
                 dataDir.mpEnd = dataDir.mpBegin;
             }
@@ -2084,16 +2099,16 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
             configDir.assign(reg.mpBegin, reg.mpEnd);
         } else {
             configDir.assignC(L"Data/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
+            if (!::FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         }
     } else {
         if (mBaseGameMode) {
             configDir.assignC(L"BaseData/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"Data/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
+            if (!::FindDirectoryUp(&configDir)) configDir.appendC(L"Data/");
+            if (!::FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         } else {
             configDir.assignC(L"Data/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
+            if (!::FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         }
     }
     EA::IO::ResolvePath(cfgBuf, L"Config/", configDir.mpBegin, 4);
@@ -2127,7 +2142,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     bool skip = false;
     if (cmd->FindSwitch(L"dataBaseDir", 0, (eastl::string16*)&dbDir, 0) == -1 && mDevDirs && !mBaseGameMode) {
         dbDir.appendC(L"BaseData");
-        if (!FUN_006baec0(&dbDir)) {
+        if (!::FindDirectoryUp(&dbDir)) {
             if (!dbDir.empty()) {
                 *dbDir.mpBegin = 0;
                 dbDir.mpEnd = dbDir.mpBegin;
@@ -2154,7 +2169,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
 bool cAppSystem::LoadPlugins()
 {
     WStr dir;
-    if (!GetDirString(0x39b84d3, &dir, 0)) dir.assignC(GetPluginsDir());
+    if (!GetDirString(0x39b84d3, &dir, 0)) dir.assignC(SP::GetExecutableDir());
     const wchar_t* name = (const wchar_t*)EntryFindFirst(dir.mpBegin, gDllMask, 0, false);
     if (name) {
         do {

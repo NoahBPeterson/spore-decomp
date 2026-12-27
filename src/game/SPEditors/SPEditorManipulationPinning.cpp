@@ -77,6 +77,8 @@ class Vector3Template_s005b_1e30 {
 }  // namespace rw::math::fpu
 }
 }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
 inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 struct QuaternionBase {
   float x, y, z, w;
@@ -97,6 +99,7 @@ struct cSPQuaternion_s005b_1e30 {
 };
 inline cSPQuaternion_s005b_1e30 operator*(const cSPQuaternion_s005b_1e30& q, float s) { return cSPQuaternion_s005b_1e30(q.x * s, q.y * s, q.z * s, q.w * s); }
 inline cSPQuaternion_s005b_1e30 operator+(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b) { return cSPQuaternion_s005b_1e30(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline cSPQuaternion_s005b_1e30 operator-(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b) { return cSPQuaternion_s005b_1e30(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
 struct cSPMatrix3_s005b_1e30 {
   float m[9];
   cSPMatrix3_s005b_1e30() {}
@@ -257,8 +260,11 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector();                      // 0x00453eb0
   T* erase(T* first, T* last);       // 0x00454280
-  void clear() { T* first = mpBegin; T* last = mpEnd; erase(first, last); }
+  void clear();
 };
+template <> inline void sp_vector<EA::AutoRefCount<RWXform> >::clear() {
+  ((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mpEnd);
+}
 template <> inline sp_vector<EA::AutoRefCount<RWXform> >::~sp_vector() { ((BlockVector*)this)->~BlockVector(); }
 template <> inline EA::AutoRefCount<RWXform>* sp_vector<EA::AutoRefCount<RWXform> >::erase(EA::AutoRefCount<RWXform>* first, EA::AutoRefCount<RWXform>* last) {
   return (EA::AutoRefCount<RWXform>*)((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
@@ -358,12 +364,6 @@ struct cSPQuaternionW {
 uint32_t kPinningAlignOnFeedback = 0;     // 0x015e9a0c
 uint32_t kPinningAlignOffFeedback = 0;    // 0x015e99a4
 inline float PinLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
-inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) {
-  return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-inline cSPVector3 operator*(const cSPVector3& a, float s) {
-  return cSPVector3(a.x * s, a.y * s, a.z * s);
-}
 struct cSPMatrix3_s005b_2d90 {
   cSPVector3 xAxis, yAxis, zAxis;
   cSPMatrix3_s005b_2d90() {}
@@ -781,18 +781,21 @@ extern "C" int __cdecl Stub_005b1c80(const float* a, const float* b)
   return !(a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]);
 }
 
+inline float Dot_s005b_1cd0(const cSPQuaternion_s005b_1e30& a, cSPQuaternion_s005b_1e30 b)
+{
+  float dot = a.y * b.y;
+  dot += a.w * b.w;
+  dot += a.z * b.z;
+  dot += a.x * b.x;
+  return dot;
+}
+
 // @ 0x005b1cd0
 __declspec(noinline) cSPQuaternion_s005b_1e30 __cdecl Lerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
 {
-  float dot = b.y * a.y + b.w * a.w + b.z * a.z + b.x * a.x;
-  if (dot > 0.0f) {
-    float dw = b.w - a.w;
-    float dy = (b.y - a.y) * t;
-    return cSPQuaternion_s005b_1e30(a.x + (b.x - a.x) * t, a.y + dy, a.z + (b.z - a.z) * t, a.w + dw * t);
-  } else {
-    float nt = -t;
-    return cSPQuaternion_s005b_1e30(a.x + (a.x + b.x) * nt, a.y + (a.y + b.y) * nt, a.z + (a.z + b.z) * nt, a.w + (a.w + b.w) * nt);
-  }
+  if (Dot_s005b_1cd0(a, b) > 0.0f)
+    return a + (b - a) * t;
+  return a + (a + b) * -t;
 }
 
 struct cPinVector : cSPVector3 {
@@ -915,23 +918,23 @@ cSPEditorManipulationPinning::~cSPEditorManipulationPinning()
 {}
 }  // namespace SP
 
+inline float Dot_s005b_2500(const cSPQuaternion_s005b_1e30& a, cSPQuaternion_s005b_1e30 b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+
 // @ 0x005b2500
 extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t) throw(...)
 {
   cSPQuaternion_s005b_1e30 q0(a);
-  cSPQuaternion_s005b_1e30 q1(b);
-  float dot = cSPQuaternion_s005b_1e30::Dot(q0, q1);
+  float dot = Dot_s005b_2500(q0, b);
   if (dot < 0.0f) {
     q0 = -q0;
     dot = -dot;
   }
-  if (dot > cos(gSlerpEpsilonAngle))
+  if (dot > cosf(gSlerpEpsilonAngle))
     return Nlerp(q0, b, t);
-  double omega = acos((double)dot);
-  double inv = 1.0 / sin(omega);
-  float s0 = (float)(sin((1.0f - t) * omega) * inv);
-  float s1 = (float)(sin(t * omega) * inv);
-  return q0 * s0 + q1 * s1;
+  float omega = acosf(dot);
+  float sinOmega = sinf(omega);
+  cSPQuaternion_s005b_1e30 r = q0 * (sinf((1.0f - t) * omega) / sinOmega);
+  return r + b * (sinf(t * omega) / sinOmega);
 }
 
 // @ 0x005b26f0
@@ -942,40 +945,48 @@ extern "C" cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSP
   return r;
 }
 
+namespace {
+inline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+inline bool operator!=(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b) { return a.x != b.x || a.y != b.y || a.z != b.z || a.w != b.w; }
+__forceinline float Scaled(const float& value, const float& factor) { return value * factor; }
+}
+
+// Moves the block a step towards the target position and orientation, then pins it to the torso again.
 // @ 0x005b2750
 namespace SP {
 void cSPEditorManipulationPinning::Update(float dt)
 {
   cSPVector3 origin, dir;
-  AppViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
+  ((cSPApp*)App())->GetViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, &origin, &dir);
 
-  RWXform* b = mBlock.mpObject;
-  cSPVector3 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
-  cSPVector3 newPos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
-  cSPMatrix3_s005b_1e30 m(b->mTransform);
-  cSPQuaternion_s005b_1e30 q = rw::math::fpu::QuaternionFromMatrix33(m, 0.0f);
-  float dts = dt * 0.001f;
-  if (dts > 0.05f)
-    dts = 0.05f;
+  cSPVector3 position(mBlock->mPosition);
+  cPinVector newPosition(position);
+  // The conversion writes into newOrientation; both quaternions are then filled from what it returns.
+  cSPQuaternion_s005b_1e30 newOrientation;
+  cSPQuaternion_s005b_1e30 orientation(*(const QuaternionBase*)rw::math::fpu::QuaternionFromMatrix33(
+      (rw::math::fpu::QuaternionTemplate<float, 0>*)&newOrientation,
+      (const rw::math::fpu::Matrix33Template<float, 0>*)&mBlock->GetTransform(), 0.0f));
+  (cSPQuaternionW&)newOrientation = orientation;
 
-  if (pos.x != mTargetPosition.x || pos.y != mTargetPosition.y || pos.z != mTargetPosition.z) {
-    float dx = ((mTargetPosition.x - pos.x) * dts) * 12.0f;
-    float dy = ((mTargetPosition.y - pos.y) * dts) * 12.0f;
-    float dz = ((mTargetPosition.z - pos.z) * dts) * 12.0f;
-    newPos = cSPVector3(pos.x + dx, pos.y + dy, pos.z + dz);
+  const float elapsed = dt * 0.001f;
+  float step = elapsed;
+  if (step > 0.05f)
+    step = 0.05f;
+
+  if (position != mTargetPosition)
+    newPosition = position + (mTargetPosition - position) * step * 12.0f;
+  if (orientation != mTargetOrientation)
+    newOrientation = cSPQuaternion_s005b_1e30(*(const QuaternionBase*)&Slerp_005b2500(orientation, mTargetOrientation, Scaled(step, 12.0f)));
+
+  {
+    cSPMatrix3_s005b_1e30 rot;
+    Matrix3FromQuaternion(&rot, &newOrientation);
+    EditorUtils::RepinBlockToTorso(mBlock, newPosition, rot, false);
   }
-  if (q.x != mTargetOrientation.x || q.y != mTargetOrientation.y || q.z != mTargetOrientation.z ||
-      q.w != mTargetOrientation.w) {
-    q = Slerp_005b2500(q, mTargetOrientation, dts * 12.0f);
-  }
-
-  cSPMatrix3_s005b_1e30 rot;
-  Matrix3FromQuaternion(&rot, &q);
-  EditorUtils::RepinBlockToTorso(mBlock.mpObject, newPos, rot, 0);
-  EditorUtils::SetSymmetricBlocksUIState(mBlock.mpObject, &mPileList, 0);
+  EditorUtils::SetSymmetricBlocksUIState(mBlock, &mPileList, 0);
 
   if (mTotalElapsedTime < 1.0f) {
-    mTotalElapsedTime += dts;
+    mTotalElapsedTime += elapsed;
     if (mTotalElapsedTime >= 1.0f)
       mMoveCursor = false;
   }

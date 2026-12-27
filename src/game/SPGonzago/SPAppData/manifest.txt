@@ -46,4 +46,6 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4c8c0@@YAXXZ  00e4c8c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4c9e0@@YAXXZ  00e4c9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4cad0@@YAXPB_WH@Z  00e4cad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPGonzago/SPAppData.cpp  ?Insert@MapTree_s00e4_b280@@QAE?AUMapIterator_s00e4_b280@@PAUMapNode_s00e4_b280@@PBX_N@Z  00e4b280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?SP_sAssetCreate@@YAPAXPB_WPAUAssetKey_s00e4_b730@@PAUcAssetArray_s00e4_b730@@@Z  00e4b730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?SP_sIsUpToDate@@YADPAX@Z  00e4c370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -59,6 +59,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  ??$sort@HURecordCmp@@@eastl@@YAXPAH0URecordCmp@@@Z  00717960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$do_copy@UAppEditor@@@copy_impl@eastl@@SAPAUAppEditor@@PAU2@00@Z  00717a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$do_copy@UAppEditor@@@copy_backward_impl@eastl@@SAPAUAppEditor@@PAU2@00@Z  00717b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?insertRange@AppEditor@@QAEXHPADH@Z  00717cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?assign@Vec20@@QAEAAU1@ABU1@@Z  00715120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f7150d0@@YAXPAH0URecordCmp@@@Z  007150d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$quick_sort_impl@HURecordCmp@@@eastl@@YAXPAH0HURecordCmp@@@Z  00716080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -77,3 +78,5 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?addPair120@MeshBuilder@@QAEXHHM@Z  00716e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?less@RecordCmp@@QBE_NII@Z  007144f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushColor@MeshBuilder@@QAEXABV?$Vector4Template@M$0A@@fpu@math@rw@@H@Z  007167c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?CopyFloats48@@YAPAUFloat12@@PAU1@00@Z  007149a0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??0FUN_00718370@@QAE@H@Z  00718370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

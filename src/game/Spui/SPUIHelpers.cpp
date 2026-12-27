@@ -14,6 +14,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/CustomDrawable.h"
+#include "EA/UTFWinControls/IButtonDrawable.h"
 #include "EA/UTFWinControls/IImageDrawable.h"
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
@@ -96,6 +98,7 @@ using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
 using EA::ResourceMan::Key;
 using EA::UTFWin::Image;
+using EA::UTFWinControls::IButtonDrawable;
 using EA::UTFWinControls::IImageDrawable;
 
 namespace EA { namespace Allocator {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
@@ -128,6 +131,7 @@ struct SFV;
 
 namespace SPUIHelpers {
 cSPUILayoutManager* GetLayoutManager();                              // 0x00805070
+cButtonWin* CreateButtonFromResource(const Key& key, int type, int controlID, UIPoint pos, UIWindowInterface* parent);  // 0x00807a50
 void CenterWindowInRect(EA::UTFWin::IWindow* pWin, const EA::RectT<float>& rect); // 0x00806d10
 }
 
@@ -166,10 +170,6 @@ extern void* kWindowTransformVtbl0;                                 // 0x014179b
 extern void* kWindowTransformVtbl1;                                 // 0x0141799c
 extern void* kCallbackWinProcVtbl0;                                 // 0x01417a68
 extern void* kCallbackWinProcVtbl1;                                 // 0x01417a4c
-extern void* kBtnRadioVtbl0;                                        // 0x014178b0
-extern void* kBtnRadioVtbl1;                                        // 0x01417874
-extern void* kBtnRadioVtbl2;                                        // 0x0141785c
-extern void* kBtnStdVtbl0;                                          // 0x0141788c
 ICoreAllocator* sBackingAllocator = 0;                           // 0x0164c4b8
 extern cUIAllocatorObject sUIAllocator;                             // 0x0164c598
 extern int   gWindowNodeOffset;                                     // 0x01440aec
@@ -520,22 +520,40 @@ struct ImgDrawObj {
     IImageDrawable mDrawable;                                       // +0x0c
 };
 
-struct ButtonDrawObj {
-    void* mVt0;                                                     // +0x00
-    void* mVt1;                                                     // +0x04
-    uint32_t mRefCount;                                             // +0x08
-    void* mVt2;                                                     // +0x0c
-    ButtonDrawObj* ctor();
-};
+namespace EA { namespace UTFWinControls {
+struct DrawState;
+class ButtonDrawable : public UTFWin::CustomDrawable, public IButtonDrawable {  // defined in UTFSpore_Win32/Button.cpp
+public:
+    ButtonDrawable();                                               // 0x00966dc0
+    virtual int AddRef();                                           // 0x00980320
+    virtual int Release();                                          // 0x009800e0
+    virtual ~ButtonDrawable();                                      // 0x00806760
+    virtual void* AsInterface(EA::COM::InterfaceId iid);            // 0x009646d0
+    void CreateRenderables(UTFWin::RenderContext* ctx, const float* rc, const DrawState* st);  // 0x009656d0
+    virtual void CreateRenderables(UTFWin::RenderContext& context, const RectT<float>& rect, const UTFWin::DrawParams& params)
+    {
+        CreateRenderables(&context, reinterpret_cast<const float*>(&rect), reinterpret_cast<const DrawState*>(&params));
+    }
+    virtual bool GetSourceRect(uint32_t stateFlags, float* pRect);
+    virtual void GetSerializationInfo(UTFWin::SerInfo& info);       // 0x00965640
+    virtual unsigned int GetClassId() const;                        // 0x00964760
+    virtual UTFWin::IDrawable* AsIDrawable();                       // 0x0096ff50
+    virtual void SetImage(UTFWin::Image* image, bool tileable);     // 0x00964710
 
-struct ButtonDrawDispatch {
-    virtual void s0();
-    virtual void Release(int);                                      // +0x04
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void SetImage(void* img, int idx);                      // +0x14
+    UTFWin::Image* mpImage;                                         // +0x10
+    bool mbTileable;                                                // +0x14
 };
+class ButtonDrawableStandard : public ButtonDrawable {
+public:
+    virtual void slot_6_GetNaturalSize();                           // 0x00964770
+    virtual bool GetSourceRect(uint32_t stateFlags, float* pRect);  // 0x00966b20
+};
+class ButtonDrawableRadio : public ButtonDrawable {
+public:
+    virtual void slot_6_GetNaturalSize();                           // 0x009647b0
+    virtual bool GetSourceRect(uint32_t stateFlags, float* pRect);  // 0x00966bb0
+};
+} }
 
 struct ScrollCtor {
     SFV* ctor();                                                    // 0x0082a040
@@ -2923,53 +2941,29 @@ UIWindowInterface* CreateImageWindow(const Key* key, float x, float y, UIWindowI
 }
 
 // @ 0x00807a50
-extern "C" cButtonWin* CreateImageButton(const Key* key, int type, void* unused) throw(...)
+// Makes a button (type 3: a radio button) that shows the image resource `key` and puts it into `parent`.
+cButtonWin* SPUIHelpers::CreateButtonFromResource(const Key& key, int type, int controlID, UIPoint pos, UIWindowInterface* parent)
 {
-    Key reqKey;
-    reqKey.mInstance = key->mInstance;
-    reqKey.mGroup = key->mGroup;
-    reqKey.mType = 0;
-    void* img = 0;
-    SPUIHelpers::CreateImageFromResource2(&reqKey, &img, 0, 0xffffffff, 0xffffffff);
-    if (img == 0) return 0;
-    void* alloc = GetDefaultAllocator_009512c0();
-    ButtonDrawObj* d = 0;
-    if (type == 3) {
-        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableRadio"), (EA::Allocator::ICoreAllocator*)alloc));
-        if (d != 0) {
-            d->ctor();
-            d->mVt0 = &kBtnRadioVtbl0;
-            d->mVt1 = &kBtnRadioVtbl1;
-            d->mVt2 = &kBtnRadioVtbl2;
-        }
-    } else {
-        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)alloc));
-        if (d != 0) {
-            d->ctor();
-            d->mVt0 = &kBtnStdVtbl0;
-            d->mVt1 = &kBtnRadioVtbl1;
-            d->mVt2 = &kBtnRadioVtbl2;
-        }
+    cButtonWin* button = 0;
+    Image* image = 0;
+    Key imageKey(key.mInstance, 0x2f7d0004u, key.mGroup);
+    SPUIHelpers::CreateImageFromResource2(&imageKey, reinterpret_cast<void**>(&image), 0, 0xffffffff, 0xffffffff);
+    if (image != 0) {
+        Ref<IButtonDrawable> drawable;
+        if (type != 3)
+            drawable = ::new (AllocAligned(sizeof(EA::UTFWinControls::ButtonDrawableStandard), 4, "UI/ButtonDrawableStandard", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) EA::UTFWinControls::ButtonDrawableStandard;
+        else
+            drawable = ::new (AllocAligned(sizeof(EA::UTFWinControls::ButtonDrawableRadio), 4, "UI/ButtonDrawableRadio", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) EA::UTFWinControls::ButtonDrawableRadio;
+        drawable->SetImage(image, false);
+        WinButtonObj* mem = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, "UI/WinButton", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()));
+        WinButtonObj* o;
+        button = (mem != 0 && (o = ((WinButtonObj*)((EA::UTFWinControls::WinButton*)mem)->Construct())) != 0) ? &o->mButton : 0;
+        button->SetButtonDrawable(drawable.p);
+        InitButtonWindow(button, type, controlID, &pos, parent);
     }
-    cButtonWin* result = 0;
-    if (d != 0) {
-        reinterpret_cast<IUnknown32*>(&d->mVt2)->AddRef();
-        reinterpret_cast<IImageDrawable*>(d)->SetImage(static_cast<EA::UTFWin::Image*>(img));
-        ButtonDrawDispatch* disp = reinterpret_cast<ButtonDrawDispatch*>(d);
-        disp->SetImage(img, 0);
-        void* wa = GetDefaultAllocator_009512c0();
-        WinButtonObj* wm = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)wa));
-        cButtonWin* btn = 0;
-        if (wm != 0) {
-            WinButtonObj* o = ((WinButtonObj*)((EA::UTFWinControls::WinButton*)wm)->Construct());
-            btn = o ? &o->mButton : 0;
-        }
-        btn->SetButtonDrawable(d);
-        result = btn;
-        disp->Release(0);
-    }
-    (void)unused;
-    return result;
+    if (image != 0)
+        image->Release();
+    return button;
 }
 
 // @ 0x00807bb0
@@ -2996,17 +2990,44 @@ char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, 
     return SetWindowIconImage(w, (int)img, (void *)stateIndex);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00807cb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+};
+struct il2c_vc1_s00807cb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00807cb0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00807cb0
 unsigned char SetWindowIconFromResource(UIWindowInterface* w, const Key* res, int idx)
 {
-    if (w == 0) return 0;
-    w->GetRealArea();
-    void* img = 0;
-    char c = SPUIHelpers::CreateImageFromResource2(res, &img, 0, 0xffffffff, 0xffffffff);
-    unsigned char r = 0;
-    if (c != 0) r = SetWindowIconImage(w, (int)img, (void *)idx);
-    if (img != 0) static_cast<IUnknown32*>(img)->Release();
-    return r;
+    int x4;
+    if ((int)w == 0) {
+        return false;
+    }
+    int t1006 = (int)w;
+    il2c_vc0_s00807cb0* __restrict rq1 = (il2c_vc0_s00807cb0*)w;
+    *(int*)&(x4) = 0;
+    rq1->s13();
+    if ((int)x4 != 0) {
+        il2c_vc1_s00807cb0* __restrict rq2 = (il2c_vc1_s00807cb0*)x4;
+        *(int*)&(x4) = 0;
+        _ReadWriteBarrier();
+        rq2->s1();
+    }
+    char t1022 = SPUIHelpers::CreateImageFromResource2(res, (void**)&x4, 0, -1, -1);
+    if (t1022 != 0) {
+        t1022 = SetWindowIconImage(w, x4, (void*)idx);
+    }
+    if ((int)x4 != 0) {
+        ((il2c_vc2_s00807cb0*)x4)->s1();
+    }
+    return (unsigned char)t1022;
 }
 
 // @ 0x00807d30
@@ -3169,6 +3190,14 @@ void SetWindowOffset(UIWindowInterface* w, float a, float b)
     w->InvalidateTransform();
 }
 
+static __forceinline void OffsetRect(float* r, float dx, float dy)
+{
+    r[0] += dx;
+    r[1] += dy;
+    r[2] += dx;
+    r[3] += dy;
+}
+
 // @ 0x00808370
 float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
 {
@@ -3182,8 +3211,9 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
         w->GetChildrenBegin(&cur);
         if (cur != *w->GetChildrenEnd(&end)) {
             do {
-                UIWindowInterface* child = ChildNodeToWindow(cur);
+                ChildNode* node = cur;
                 cur = cur->mpNext;
+                UIWindowInterface* child = ChildNodeToWindow(node);
                 float r[4];
                 ComputeWindowBounds(r, child, onlyVisible);
                 if (r[0] != r[2] && r[1] != r[3]) {
@@ -3194,7 +3224,7 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
                         out[3] = r[3];
                     } else {
                         out[0] = out[0] < r[0] ? out[0] : r[0];
-                        out[1] = r[1] < out[1] ? r[1] : out[1];
+                        out[1] = out[1] < r[1] ? out[1] : r[1];
                         out[2] = out[2] > r[2] ? out[2] : r[2];
                         out[3] = out[3] > r[3] ? out[3] : r[3];
                     }
@@ -3202,14 +3232,11 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
             } while (cur != *w->GetChildrenEnd(&end));
         }
         WindowAreaVec4* p = w->GetArea();
-        float x0 = out[0] + p->x;
-        float x1 = out[1] + p->y;
-        float x2 = out[2] + p->x;
-        float x3 = out[3] + p->y;
-        out[0] = x0 < p->x ? x0 : p->x;
-        out[1] = x1 < p->y ? x1 : p->y;
-        out[2] = x2 < p->z ? x2 : p->z;
-        out[3] = x3 < p->w ? x3 : p->w;
+        OffsetRect(out, p->x, p->y);
+        out[0] = out[0] < p->x ? out[0] : p->x;
+        out[1] = out[1] < p->y ? out[1] : p->y;
+        out[2] = out[2] > p->z ? out[2] : p->z;
+        out[3] = out[3] > p->w ? out[3] : p->w;
     }
     return out;
 }
@@ -3782,20 +3809,40 @@ struct cSPUIMessageBoxW {
 };
 extern const float g_zero_13eb1bc;   // 0x013eb1bc
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00809db0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00809db0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01417ba8[];
+extern "C" unsigned char g_015112d2[];
+extern "C" unsigned char g_015112d6[];
+struct C_00816a20_s00809db0 { void FUN_00816a20(unsigned int, unsigned int, float, float); };
 // @ 0x00809db0
 extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...)
 {
-    cSPUIMessageBoxW* mem = (cSPUIMessageBoxW*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
-    cSPUIMessageBoxW* box;
-    if (mem)
-        box = mem->ctor(where);
-    else
-        box = 0;
-    if (box) vcall0(box, 0);
-    char ok = box->Init((const ResourceKeyW *)key, true);
-    if (ok) box->Show((const char*)0x15112d6, (const char*)0x15112d2, g_zero_13eb1bc, g_zero_13eb1bc);
-    if (box) vcall0(box, 4);
-    return ok;
+    int t1011;
+    int t1003 = (int)operator new[](120, (char const *)g_01417ba8, 0, 0, (char const *)0, 0);
+    if (t1003 != 0) {
+        t1011 = ((int)((CalloutMessageBox*)t1003)->ctor816cb0((int)where));
+    } else {
+        t1011 = 0;
+    }
+    _ReadWriteBarrier();
+    if (t1011 != 0) {
+        ((il2c_vc0_s00809db0*)t1011)->s0();
+    }
+    bool t1023 = ((cSPUIMessageBoxW*)t1011)->Init((const ResourceKeyW*)key, true);
+    if (t1023 != 0) {
+        ((C_00816a20_s00809db0*)t1011)->FUN_00816a20((unsigned int)g_015112d6, (unsigned int)g_015112d2, (float)((float)(-1.0f)), (float)((float)(-1.0f)));
+    }
+    if (t1011 != 0) {
+        ((il2c_vc1_s00809db0*)t1011)->s1();
+    }
+    return t1023;
 }
 
 struct il2c_vc0_s00809e40 {
@@ -4102,6 +4149,9 @@ float cPropLayout::MeasureOverflow()
 // ---- declarations carried over from Spui/_at_00820000.cpp for the functions migrated below ----
 #include "vector_copy.h"
 #include "EA/Trace/LogReporterVector.h"
+#define STANDIN_DOINSERTVALUE_004B6000
+#define STANDIN_IN_SPUIHELPERS
+#include "SPGonzago/StandInCallees.h"
 struct IRef { virtual void AddRef(); virtual void Release(); };
 struct C25c {
   char pad0[0x10];
@@ -4493,13 +4543,133 @@ inline void Handler::Func1(ObjT1* a, uint32_t b, ObjT1* c, uint32_t d)
 }
 
 // @ 0x00829c50
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> RefVec_00e25bd0;
+typedef EA::AutoRefCount_s004b_5690<SP::cPropertyList_s004b_5690> RefPtr_004b6000;
+typedef eastl::vector_s004b_5690<RefPtr_004b6000, eastl::sp_vector_allocator_s004b_5690> RefVec_004b6000;
+struct il2c_vc0_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc1_s00829c50 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc3_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc4_s00829c50 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc5_s00829c50 {
+    virtual void s0();
+};
+struct il2c_vc6_s00829c50 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct il2c_m1_00829c50 {
+    __forceinline void f(int& a4, int a8) {
+        int t1019;
+        int t1020;
+        int t1026;
+        int t1029;
+        int t1033;
+        int t1034;
+        int t1037;
+        int t1041;
+        int t1048;
+        t1019 = (int)(*(int*)((char*)this + 4));
+        t1020 = (int)(*(int*)((char*)this));
+        ((RefVec_00e25bd0*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)t1020, (EA::AutoRefCount<EA::Trace::ILogReporter>*)t1019);
+        t1026 = (int)((int)(a8));
+        *(int*)&(a4) = (int)(t1026);
+        if (t1026 != (int)0) {
+            t1029 = (int)(t1026);
+            ((il2c_vc2_s00829c50*)(t1029))->s0();
+        }
+        t1033 = (int)(*(int*)((char*)((int)this) + 4));
+        do {
+            if ((unsigned int)(t1033) < (unsigned int)*(int*)((char*)((int)this) + 8)) {
+                t1034 = (int)(t1033 + (int)4);
+                *(int*)((char*)((int)this) + 4) = (int)(t1034);
+                if (t1033 != (int)0) {
+                    *(int*)((char*)(t1033)) = (int)(t1026);
+                    if (t1026 == (int)0) {
+                        break;
+                    }
+                    t1037 = (int)(t1026);
+                    ((il2c_vc3_s00829c50*)(t1037))->s0();
+                }
+            } else {
+                t1041 = (int)((int)&a4);
+                ((RefVec_004b6000*)this)->DoInsertValue((RefPtr_004b6000*)t1033, *(const RefPtr_004b6000*)t1041);
+                t1026 = (int)((int)(a4));
+            }
+            if (t1026 != (int)0) {
+                t1048 = (int)(t1026);
+                ((il2c_vc4_s00829c50*)(t1048))->s1();
+            }
+        } while (0);
+    }
+};
+
 inline void Handler::Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d)
 {
-  mPtr28 = a;
-  mVec.erase(mVec.mpBegin, mVec.mpEnd);
-  mVec.push_back(b);
-  mPtr2c = c;
-  m10 = d;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1009;
+    int t1015;
+    int t1052;
+    int t1053;
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1070;
+    int t1074;
+    t1003 = (int)this;
+    t1004 = (int)(*(int*)((char*)(t1003) + 40));
+    _ReadWriteBarrier();
+    t1006 = (int)a;
+    if (t1006 != t1004) {
+        _ReadWriteBarrier();
+        if (t1006 != (int)0) {
+            t1009 = (int)(t1006);
+            ((il2c_vc0_s00829c50*)(t1009))->s0();
+        }
+        *(int*)((char*)(t1003) + 40) = (int)(t1006);
+        if (t1004 != (int)0) {
+            t1015 = (int)(t1004);
+            ((il2c_vc1_s00829c50*)(t1015))->s1();
+        }
+    }
+    ((il2c_m1_00829c50*)((int)(t1003 + (int)20)))->f((int&)a, (int)b);
+    t1052 = (int)(*(int*)((char*)(t1003) + 44));
+    t1053 = (int)c;
+    if (t1053 != t1052) {
+        if (t1053 != (int)0) {
+            t1056 = (int)(t1053);
+            ((il2c_vc5_s00829c50*)(t1056))->s0();
+        }
+        *(int*)((char*)(t1003) + 44) = (int)(t1053);
+        if (t1052 != (int)0) {
+            t1062 = (int)(t1052);
+            ((il2c_vc6_s00829c50*)(t1062))->s1();
+            t1066 = (int)d;
+            *(int*)((char*)(t1003) + 16) = (int)(t1066);
+            return;
+        }
+        t1070 = (int)d;
+        *(int*)((char*)(t1003) + 16) = (int)(t1070);
+        return;
+    }
+    t1074 = (int)d;
+    *(int*)((char*)(t1003) + 16) = (int)(t1074);
+    return;
 }
 
 // @ 0x00829d30
@@ -4931,36 +5101,35 @@ bool SFV::OnMessage(ObjT1* pSender, SpuiWindowMessage* pMsg)
   bool handled = false;
   switch (pMsg->mType) {
     case 0x1c:
-      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
-        pMsg->mArg4p->m66(this);
+      if (pSender == m10.mpObject) {
+        ObjT1* pOther = pMsg->mArg4p;
+        if (pOther != m10.mpObject)
+          pOther->m66(this);
       }
       break;
     case 9: {
       int step = pMsg->mArg4 / -120;
       ScrollBar* bar = m20.mpObject;
-      int inc = bar->m20();
-      int val = bar->m10();
-      bar->m9(val + inc * step * 2, 1);
+      int delta = bar->m20() * step * 2;
+      int val = bar->m10() + delta;
+      m20.mpObject->m9(val, 1);
       handled = true;
       break;
     }
     case 0x1b:
-      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
-        pMsg->mArg4p->m65(this);
+      if (pSender == m10.mpObject) {
+        ObjT1* pOther = pMsg->mArg4p;
+        if (pOther != m10.mpObject)
+          pOther->m65(this);
       }
       break;
     case 0x8ef0c8dd:
       if (pSender == m10.mpObject && pMsg->mSrc == m1c.mpObject) {
-        UIRectangle* r = m18.mpObject->m14();
-        UIRectangle area;
-        area.left = r->left;
-        area.top = r->top;
-        area.right = r->right;
-        area.bottom = r->bottom;
-        float delta = -(float)pMsg->mArg3 - area.top;
-        area.top = area.top + delta;
-        area.bottom = area.bottom + delta;
-        m18.mpObject->m27(&area);
+        UIRectangleF area(*reinterpret_cast<const UIRectangleF*>(m18.mpObject->m14()));
+        const float delta = -(float)pMsg->mArg3 - area.t;
+        area.t += delta;
+        area.b += delta;
+        m18.mpObject->m27(reinterpret_cast<UIRectangle*>(&area));
       }
       break;
   }

@@ -1339,18 +1339,28 @@ void FF367E0::Apply(void* obj)
     ((FFApply_c367e0*)this)->Dispatch(obj);
 }
 
+struct il2c_vc0_s00c36870 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
 // @ 0x00c36870
 bool FUN_00c36870(cGameObj64* a, void* b)
 {
-    if (a->mpField64 && (C0B7C0*)a->mpField64)
-    {
-        typedef void* (__thiscall* Fn)(void*, uint32_t);
-        void* r = ((Fn)(*(void***)a->mpField64)[3])(a->mpField64, 0xd0036e08);
-        if (r && *(uint8_t*)((char*)r + 0xb5e) == 0 &&
-            *(uint8_t*)((char*)r + 0x135) != 0 && b)
-        {
-            if (((Simulator::cCreatureBase*)r)->CheckTargetA(b))
-                return true;
+    if (*(int*)((char*)a + 100) != 0) {
+        int t1001 = *(volatile int*)((char*)a + 100);
+        if (t1001 != 0) {
+            int t1004 = (int)((il2c_vc0_s00c36870*)t1001)->s3((int)((-805081592)));
+            if (t1004 != 0) {
+                if (*(unsigned char*)((char*)t1004 + 2910) == 0) {
+                    if (*(unsigned char*)((char*)t1004 + 309) != 0) {
+                        if ((int)b != 0) {
+                            if ((unsigned char)((int)((Simulator::cCreatureBase*)t1004)->CheckTargetA(b)) != (unsigned char)0) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     return false;

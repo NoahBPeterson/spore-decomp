@@ -822,7 +822,7 @@ void RBmpFont_s00885d60::SetAllocator(void* a)
 }
 
 // @ 0x00885fa0
-extern "C" void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4)
+extern "C" __declspec(noinline) void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4)
 {
     int t1002;
     int t1004;
@@ -935,8 +935,39 @@ bool RBmpFont::GetKerning(GlyphId g1, GlyphId g2, Kerning& kerning, int directio
 }
 }  // namespace RT
 
+extern "C" void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4);
 // @ 0x00886780
-void FUN_00886780() {}
+// The copy constructor of the font's narrow string.
+extern "C" int __fastcall FUN_00886780(char* self, int, int src)
+{
+    int t1004;
+    int t1005;
+    int t1021;
+    int t1009;
+    int t1013;
+    int t1017;
+    int t1022;
+    int t1023;
+    int t1025;
+    t1004 = (int)self;
+    t1005 = (int)((int)0);
+    *(int*)((char*)(t1004)) = (int)(t1005);
+    *(int*)((char*)(t1004) + 4) = (int)((int)(*(int*)((char*)(t1004))));
+    *(int*)((char*)(t1004) + 8) = (int)(t1005);
+    *(int*)((char*)(t1004) + 16) = (int)(((int)(*(int*)((char*)((int)(src)) + 16))));
+    t1021 = (int)(*(int*)((char*)((int)(src)) + 4));
+    t1009 = (int)(*(int*)((char*)((int)(src))));
+    t1013 = (int)(t1004);
+    ((void (__thiscall*)(void*, int))&FUN_00885fa0)((void*)t1013, (int)(((int)(((int)(t1021 - t1009)) + (int)1))));
+    t1017 = (int)(*(int*)((char*)(t1004)));
+    memcpy((void*)((unsigned int)(t1017)), (const void*)((unsigned int)(t1009)), (unsigned int)((unsigned int)(((int)(t1021 - t1009)))));
+    t1022 = (int)(t1017 - t1009);
+    t1023 = (int)(t1022 + t1021);
+    *(int*)((char*)(t1004) + 4) = (int)(t1023);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)(t1004) + 4)))) = (unsigned char)((int)0);
+    t1025 = (int)(t1004);
+    return (int)(t1025);
+}
 
 // @ 0x00886850
 namespace RT {

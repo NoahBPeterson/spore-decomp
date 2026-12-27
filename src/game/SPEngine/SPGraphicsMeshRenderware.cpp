@@ -558,16 +558,19 @@ struct RegionRangeList {
     int Find(int x);                                            // @ 0x00729ad0
 };
 
-struct VDesc { uint8_t mPad[0xf]; uint8_t mStride; };
+struct VertexBufferRaw { unsigned int FUN_011f3620(unsigned int lockFlags, unsigned int offset, unsigned int size); };
+struct VDesc {
+    uint8_t mPad[0xf];
+    uint8_t mStride;
+    uint8_t GetStride() const { return mStride; }
+};
 struct VBi {
     VDesc* m_desc;
     void* mPad4;
-    int m_base;
-    int m_numVertices;
+    uint32_t m_base;
+    uint32_t m_numVertices;
     int mPad10[2];
     void* m_disposableBuffer;
-    void* Lock(int flags, int offset, int size);                // @ 0x011f3620
-    void Unlock();                                              // @ 0x011f36a0
 };
 struct LockHandle { void* mpPtr; void* mpPad1; void* mpPad2; };
 struct IBuf {
@@ -1396,26 +1399,25 @@ void* LockVertexBufferData(VBi* p1, void* p2, void** p3)
             *p3 = p2;
             ((IRefObject*)p2)->AddRef();
         }
-        return rb;
+    } else {
+        unsigned count = p1->m_numVertices;
+        VDesc* desc = p1->m_desc;
+        void* locked = (void*)((VertexBufferRaw*)p1)->FUN_011f3620(1, desc->GetStride() * p1->m_base, desc->GetStride() * count);
+        if (locked != 0) {
+            int size = desc->GetStride() * p1->m_numVertices;
+            void* seg = AllocEltBuffer(size);
+            if (seg != 0) {
+                memcpy((char*)seg + 0xc, locked, (unsigned int)size);
+                *p3 = seg;
+                ((IRefObject*)seg)->AddRef();
+                rb = (char*)seg + 0xc;
+            } else {
+                rb = 0;
+            }
+            ((rw::graphics::VertexBuffer*)p1)->Unlock();
+        }
     }
-
-    VDesc* desc = p1->m_desc;
-    void* locked = p1->Lock(1, desc->mStride * p1->m_base, desc->mStride * p1->m_numVertices);
-    if (locked == 0)
-        return rb;
-
-    unsigned size = desc->mStride * p1->m_numVertices;
-    void* seg = AllocEltBuffer((int)size);
-    if (seg == 0) {
-        p1->Unlock();
-        return 0;
-    }
-    void* out = (char*)seg + 0xc;
-    memcpy(out, locked, (unsigned int)size);
-    *p3 = seg;
-    ((IRefObject*)seg)->AddRef();
-    p1->Unlock();
-    return out;
+    return rb;
 }
 
 // @ 0x00729bd0

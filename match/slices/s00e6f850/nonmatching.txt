@@ -1,2 +1,1 @@
 # bare-8hex-VA  diff-bytes  reason (one line each)
-00e6fd70  299  FUN_00e6fd70 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): original keeps the avatar pointer in EAX and folds each scalar difference into a memory operand; cl saves it in EBX and loads both operands (same 463-byte size); both radius tests (5 and 20 squared), avatar/anchor selection and the two e6f660 sites match; equiv UNSUPPORTED (0/400 valid, input read faults)

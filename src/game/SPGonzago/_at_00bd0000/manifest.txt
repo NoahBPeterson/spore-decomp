@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00bd0000.cpp  ?Dtor@cBuilding@@QAEXXZ  00bd0dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?Delete@cBuildingHouse@@QAEPAXE@Z  00bd1450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?GetBuildingSingleton@@YAPAIXZ  00bd1690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ??0cBuildingCityHall@@QAE@XZ  00bd1af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

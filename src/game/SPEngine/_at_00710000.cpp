@@ -1542,28 +1542,36 @@ extern "C" int __cdecl FUN_00714910(int a4, int a8, int a12)
 }
 
 // @ 0x007149a0
-void __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
+Float12* __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
 {
-    for (; first != last; first += 1, dst += 1) {
-        if (dst != 0) {
-            float* d = dst->v;
-            const float* s = first->v;
-            d[0] = s[0];
-            float* d2 = d + 6;
-            const float* s2 = s + 6;
-            d2[-5] = s2[-5];
-            d2[-4] = s2[-4];
-            d2[-3] = s2[-3];
-            d2[-2] = s2[-2];
-            d2[-1] = s2[-1];
-            d2[0] = s2[0];
-            d2[1] = s2[1];
-            d2[2] = s2[2];
-            d2[3] = s2[3];
-            d2[4] = s2[4];
-            d2[5] = s2[5];
-        }
+    int& a4 = *(int*)&first;
+    int& a8 = *(int*)&last;
+    int& a12 = *(int*)&dst;
+    if (a4 != a8) {
+        int d = a12 + 24;
+        int s = a4 + 24;
+        do {
+            if (a12 != 0) {
+                *(float*)a12 = *(float*)a4;
+                *(float*)(d - 20) = *(float*)(s - 20);
+                *(float*)(d - 16) = *(float*)(s - 16);
+                *(float*)(d - 12) = *(float*)(s - 12);
+                *(float*)(d - 8) = *(float*)(s - 8);
+                *(float*)(d - 4) = *(float*)(s - 4);
+                *(float*)d = *(float*)s;
+                *(float*)(d + 4) = *(float*)(s + 4);
+                *(float*)(d + 8) = *(float*)(s + 8);
+                *(float*)(d + 12) = *(float*)(s + 12);
+                *(float*)(d + 16) = *(float*)(s + 16);
+                *(float*)(d + 20) = *(float*)(s + 20);
+            }
+            a4 = a4 + 48;
+            s = s + 48;
+            a12 = a12 + 48;
+            d = d + 48;
+        } while (a4 != a8);
     }
+    return (Float12*)a12;
 }
 
 // @ 0x00714a20
@@ -2694,7 +2702,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
 }
 
 // @ 0x00717cb0
-void AppEditor::insertRange(int count, char* first, int index)
+void AppEditor::insertRange(int count, char* first, volatile int index)
 {
     Vec14x4* e = (Vec14x4*)((char*)this + index * 0x14);
     e->v.v.insert(e->v.v.mpEnd, first, first + count * 8, index);
@@ -2818,17 +2826,44 @@ void __fastcall FUN_00718050(SelEditor* self)
 }
 
 // @ 0x00718370
-void* __fastcall FUN_00718370(int* self, int unused, int* src)
+struct S0_00718370 { char pad[4]; __forceinline S0_00718370(char* self, int a4) {
+        int t1006;
+        int t1007;
+        int t1016;
+        int t1017;
+        int t1018;
+        int t1024;
+        t1006 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        t1007 = (int)(t1006 - (int)*(int*)((char*)((int)(a4))));
+        ((SP::evector<SP::cSPEditorPart*>*)self)->evector::evector((unsigned int)(t1007 >> 2), *(const uint32_t*)(a4 + 12));
+        t1016 = (int)(*(int*)((char*)((int)(a4))));
+        t1017 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        t1018 = (int)(*(int*)((char*)((int)(self))));
+        t1024 = (int)(((int)memcpy((void*)((unsigned int)(t1018)), (const void*)((unsigned int)(t1016)), (unsigned int)((unsigned int)(((int)(t1017 - t1016)))))) + ((int)(((int)(((int)(t1017 - t1016)) >> (int)2)) * (int)4)));
+        *(int*)((char*)((int)(self)) + 4) = (int)(t1024);
+    } ~S0_00718370(); };
+struct FUN_00718370 { S0_00718370 m0; FUN_00718370(int a4); };
+
+FUN_00718370::FUN_00718370(int a4) : m0((char*)this, a4)
 {
-    int n0 = src[1] - src[0];
-    ::new ((void*)self) SP::evector<SP::cSPEditorPart*>((unsigned)(n0 >> 2), *(const uint32_t*)(src + 3));
-    int* end0 = (int*)memcpy((void*)self[0], (const void*)src[0], (unsigned)n0);
-    self[1] = (int)end0 + (n0 >> 2) * 4;
-    int n1 = src[6] - src[5];
-    ::new ((void*)(self + 5)) SP::evector<SP::cSPEditorPart*>((unsigned)(n1 >> 2), *(const uint32_t*)(src + 8));
-    int* end1 = (int*)memcpy((void*)self[5], (const void*)src[5], (unsigned)n1);
-    self[6] = (int)end1 + (n1 >> 2) * 4;
-    return self;
+    char* self = (char*)this;
+    int t1025;
+    int t1026;
+    int t1029;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1043;
+    t1025 = (int)(*(int*)((char*)((int)(a4)) + 24));
+    t1026 = (int)(t1025 - (int)*(int*)((char*)((int)(a4)) + 20));
+    t1029 = (int)((int)(self) + (int)20);
+    ((SP::evector<SP::cSPEditorPart*>*)t1029)->evector::evector((unsigned int)(t1026 >> 2), *(const uint32_t*)(a4 + 32));
+    t1034 = (int)(*(int*)((char*)((int)(a4)) + 24));
+    t1035 = (int)(*(int*)((char*)((int)(a4)) + 20));
+    t1036 = (int)(*(int*)((char*)(t1029)));
+    t1043 = (int)(((int)memcpy((void*)((unsigned int)(t1036)), (const void*)((unsigned int)(t1035)), (unsigned int)((unsigned int)(((int)(t1034 - t1035)))))) + ((int)(((int)(((int)(t1034 - t1035)) >> (int)2)) * (int)4)));
+    *(int*)((char*)(t1029) + 4) = (int)(t1043);
+    return;
 }
 
 // @ 0x00718520

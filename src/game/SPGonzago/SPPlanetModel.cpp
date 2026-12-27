@@ -553,7 +553,6 @@ struct TileMapKey {
     u32 m10;                // +0x10
     u32 m14;                // +0x14
 };
-typedef void (__thiscall *MapFindFn)(void *self, void *pOut, const void *pKey);
 typedef void (__thiscall *MapInsertFn)(void *self, void *pRec, const void *pKey, void *pArg);
 struct LookupBuffer {
     u32        mRec[5];     // +0x00..0x13 located/inserted record
@@ -748,11 +747,6 @@ class cNatlBounds {
 struct CellRec {                       // 0x18
     char    _p00[0x14];
     int32_t mId;                       // +0x14
-};
-struct GameDataVec {                   // returned by cGameNounManager::GetGameDataVector
-    char      _p00[4];
-    int32_t*  mpBegin;                 // +0x04
-    int32_t*  mpEnd;                   // +0x08
 };
 class cCellGrid {
  public:
@@ -4044,26 +4038,6 @@ void *PaintSystemPool::InitPool(const HashTag &h, const EqTag &e)
     return this;
 }
 
-// @ 0x00b85ca0
-void *TileMapIndex::IndexLookup(void *pKey)
-{
-    LookupBuffer buf;
-    ((MapFindFn)0x00b83af0)(this, &buf, pKey);
-    if (buf.mRec[0] == (u32)mpTable[mIndex]) {
-        const u32 *pIn = (const u32 *)pKey;
-        buf.key.m0  = pIn[0];
-        buf.key.m4  = pIn[1];
-        buf.key.m8  = pIn[2];
-        buf.mTail0  = buf.mRec[3];
-        buf.mTail1  = buf.mRec[4];
-        buf.key.mC  = buf.mRec[0];
-        buf.key.m10 = buf.mRec[1];
-        buf.key.m14 = buf.mRec[2];
-        ((MapInsertFn)0x00b848f0)(this, &buf, &buf.key, (void *)((u32)pKey & 0xffffff00));
-    }
-    return (u8 *)buf.mRec[0] + 0xc;
-}
-
 // @ 0x00b85d40
 Vec3f *SpVector3::insert(Vec3f *pos, const Vec3f *pVal)
 {
@@ -4703,71 +4677,74 @@ uint32_t cPlanetModel_s00b8_7dc0::GetCellValue(const RwVector3* dir)
 }
 }  // namespace SP
 
+struct GameDataList {                  // returned by cGameNounManager::GetGameDataVector
+    char _p00[4];
+    struct Items {
+        int32_t* mpBegin;
+        int32_t* mpEnd;
+        int32_t* begin() const { return mpBegin; }
+        int32_t* end() const { return mpEnd; }
+    } mItems;                          // +0x04
+};
+inline float DistanceSquaredTo(const float* a, const float* b)
+{
+    const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return x * x + y * y + z * z;
+}
+
 // @ 0x00b894a0
 int32_t cCellGrid::CellFromDirection(float* dir)
 {
-    float x = dir[0];
-    float ax = Abs(x);
-    float y = dir[1];
-    float ay = Abs(y);
-    float z = dir[2];
-    float az = Abs(z);
+    const float x = dir[0], ax = Abs(x);
+    const float y = dir[1], ay = Abs(y);
+    const float z = dir[2], az = Abs(z);
 
     int iX, iY, iFace;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            iX = (int)((y / x + 1.0f) * 32.0f);
-            iY = (int)((z / ax + 1.0f) * 32.0f);
-            if (x < kZero)
-                iFace = 3;
-            else
-                iFace = 2;
-        } else {
-            iX = (int)((z / y + 1.0f) * 32.0f);
-            iY = (int)((x / ay + 1.0f) * 32.0f);
-            if (y < kZero)
-                iFace = 5;
-            else
-                iFace = 4;
-        }
+    if (az >= ax && az >= ay) {
+        iX = SseTruncToInt((x / z + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[1] / az + 1.0f) * 32.0f);
+        iFace = dir[2] >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        iX = SseTruncToInt((z / y + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[0] / ay + 1.0f) * 32.0f);
+        iFace = dir[1] >= 0.0f ? 4 : 5;
     } else {
-        iX = (int)((x / z + 1.0f) * 32.0f);
-        iY = (int)((y / az + 1.0f) * 32.0f);
-        if (z < kZero)
-            iFace = 1;
-        else
-            iFace = 0;
+        iX = SseTruncToInt((y / x + 1.0f) * 32.0f);
+        iY = SseTruncToInt((dir[2] / ax + 1.0f) * 32.0f);
+        iFace = dir[0] >= 0.0f ? 2 : 3;
     }
     if (iX == 0x40) iX = 0x3f;
     if (iY == 0x40) iY = 0x3f;
 
-    int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
-    if (result == 0) {
+    const CellRec& cell = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]];
+    if (cell.mId == 0) {
+        // An unowned cell belongs to the nearest city.
         void* nounMgr = FUN_00b3d300();
-        GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
+        const GameDataList* list = (const GameDataList*)((NounMgrOps*)nounMgr)->GetGameDataVector(
             (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
-        int32_t* it = gv->mpBegin;
-        if (it != gv->mpEnd) {
+        const GameDataList::Items& cities = list->mItems;
+        int32_t* it = cities.begin();
+        int32_t* const end = cities.end();
+        if (it != end) {
             Vec3 local;
-            float* c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
-            result = *it;
-            float best = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
-                         (dir[0] - c[0]) * (dir[0] - c[0]);
-            while (++it != gv->mpEnd) {
-                c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
-                float d = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
-                          (dir[0] - c[0]) * (dir[0] - c[0]);
+            const float* c = (const float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
+            int32_t nearest = *it;
+            const float dx = dir[0] - c[0], dz = dir[2] - c[2], dy = dir[1] - c[1];
+            float best = dx * dx + dy * dy + dz * dz;
+            while (++it != end) {
+                c = (const float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
+                const float d = DistanceSquaredTo(dir, c);
                 if (best > d) {
-                    result = *it;
+                    nearest = *it;
                     best = d;
                 }
             }
-            return result;
+            return nearest;
         }
-        result = 0;
+        return 0;
     }
-    return result;
+    return cell.mId;
 }
 
 // @ 0x00b89770
@@ -5900,6 +5877,20 @@ struct cPlanetModel_s00b82470 {
 
 template <class T> static inline const T& MinRef_s00b82470(const T& a, const T& b) { return (b < a) ? b : a; }
 
+// A ray from the planet's centre; retail aligns it to 16 bytes, too.
+__declspec(align(16)) struct SurfaceRay {
+    struct { float x, y, z, w; } mPos;
+    float mLength;
+    float mMaxT;
+    SurfaceRay() : mLength(0.0f), mMaxT(0.0f) { mPos.w = 0.0f; }
+};
+
+static __forceinline float DistanceSquaredFrom(const Vec3_s00b82470& a, float x, const Vec3_s00b82470& b)
+{
+    const Vec3_s00b82470 d = { a.x - x, a.y - b.y, a.z - b.z };
+    return d.z * d.z + d.y * d.y + d.x * d.x;
+}
+
 // A ray and its length; retail aligns it to 16 bytes.
 struct RayVector_s00b82470 { float x, y, z, w; };
 __declspec(align(16)) struct SegmentRay_s00b82470 {
@@ -5926,9 +5917,10 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectRay(Vec3_s00b82470* out, const Ve
             d.x = from->x - p.x;
             d.y = from->y - p.y;
             d.z = from->z - p.z;
-            const float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            const float dist = sqrtf(d.y * d.y + (d.x * d.x + d.z * d.z));
 
-            SegmentRay_s00b82470 ray(*from, *dir, dist);
+            const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
+            SegmentRay_s00b82470 ray(*from, direction, dist);
             ray.mMaxT = *(const uint32_t*)&maxT;
 
             RayHitResult_s00b82470 hit;
@@ -6007,105 +5999,103 @@ float cPlanetModel_s00b82470::SampleTerrainHeight(const Vec3_s00b82470* dir)
 // @ 0x00b82620
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, SnapOpt_s00b82470* opt)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        Project(out, from, dir);
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 p;
+        RayCast(&p, from, dir);
+        float length = kProjRange_s00b82470;
+        if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
+            Vec3_s00b82470 d;
+            d.x = from->x - p.x;
+            d.y = from->y - p.y;
+            d.z = from->z - p.z;
+            length = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
+        }
+        const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
+        const Vec3_s00b82470 origin = { from->x, from->y, from->z };
+        SegmentRay_s00b82470 ray(origin, direction, length);
+        ray.mMaxT = (uint32_t)opt;
+        RayHitResult_s00b82470 hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, gWorld_s00b82470, &hit);
+        if (hit.status != 0)
+            p = hit.pos;
+
+        float water;
+        if (mpISphere != 0) {
+            cTerrainMapSet_s00b82470* const m = mpISphere->GetMapSet();
+            water = m->mWaterHeight * m->mMaxHeight + m->mRadius;
+        } else {
+            water = 0.0f;
+        }
+        const float x = from->x;
+        if (x * x + (from->y * from->y + from->z * from->z) >= water * water &&
+            IntersectRaySphere(*from, *dir, kFallback_s00b82470, water, &water)) {
+            const Vec3_s00b82470 step = { dir->x * water, dir->y * water, dir->z * water };
+            Vec3_s00b82470 q;
+            q.z = from->z + step.z;
+            q.y = from->y + step.y;
+            q.x = x + step.x;
+            if ((p.x == kFallback_s00b82470.x && p.y == kFallback_s00b82470.y && p.z == kFallback_s00b82470.z) ||
+                DistanceSquaredFrom(q, x, *from) < DistanceSquaredFrom(p, x, *from)) {
+                out->x = q.x;
+                out->y = q.y;
+                out->z = q.z;
+                return out;
+            }
+        }
+        out->x = p.x;
+        out->y = p.y;
+        out->z = p.z;
         return out;
     }
-    Vec3_s00b82470 p;
-    RayCast(&p, from, dir);
-    float span = kProjRange_s00b82470;
-    float waterProbe = 0.0f;
-    if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-        span = (float)sqrt((double)((from->z - p.z) * (from->z - p.z) +
-                                    (from->y - p.y) * (from->y - p.y)) +
-                           (from->x - p.x) * (from->x - p.x));
-        waterProbe = span;
-    }
-    ProjRay_s00b82470 ray;
-    ray.pos.x = from->x;
-    ray.pos.y = from->y;
-    ray.pos.z = from->z;
-    ray.pad0 = 0.0f;
-    ray.dir.x = dir->x;
-    ray.dir.y = dir->y;
-    ray.dir.z = dir->z;
-    ray.pad1 = 0.0f;
-    ray.h0 = span;
-    ray.tail = (uint32_t)opt;
-    RayHitResult_s00b82470 hit;
-    FUN_00b672e0_s00b82470(&ray, this, (hkWorld_s00b82470*)gWorld_s00b82470, &hit);
-    if (hit.status != 0)
-        p = hit.pos;
-    if (mpISphere == 0) {
-        waterProbe = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        waterProbe = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    float fx = from->x;
-    if (waterProbe * waterProbe <= (from->y * from->y + from->z * from->z) + fx * fx &&
-        IntersectRaySphere(*from, *dir, kFallback_s00b82470, waterProbe, &waterProbe)) {
-        float ny = from->y + dir->y * waterProbe;
-        float nz = from->z + dir->z * waterProbe;
-        float nx = fx + dir->x * waterProbe;
-        if ((p.x == kFallback_s00b82470.x && p.y == kFallback_s00b82470.y && p.z == kFallback_s00b82470.z) ||
-            (((nz - from->z) * (nz - from->z) + (ny - from->y) * (ny - from->y)) +
-             (nx - from->x) * (nx - from->x) <
-             ((kFallback_s00b82470.z - from->z) * (kFallback_s00b82470.z - from->z) +
-              (kFallback_s00b82470.y - from->y) * (kFallback_s00b82470.y - from->y)) +
-                 (kFallback_s00b82470.x - from->x) * (kFallback_s00b82470.x - from->x))) {
-            out->x = nx;
-            out->y = ny;
-            out->z = nz;
-            return out;
-        }
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
+    Project(out, from, dir);
     return out;
 }
 
 // @ 0x00b82970
 Vec3_s00b82470* cPlanetModel_s00b82470::SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        DirectionToSurfacePosition(out, in);
-        return out;
-    }
-    Vec3_s00b82470 local;
-    DirectionToSurfacePosition(&local, in);
-    float len2 = local.x * local.x + (local.z * local.z + local.y * local.y);
-    float len = (float)sqrt((double)len2);
-    Vec3_s00b82470 p;
-    float h0, h1;
-    if (flag == 0) {
-        p = local;
-        h0 = GetRadiusX2() - len;
-        h1 = 0.0f;
-    } else {
-        p = *in;
-        h0 = kPoolStep_s00b82470;
-        h1 = len - (float)sqrt((double)(p.x * p.x + (in->y * in->y + in->z * in->z)));
-    }
-    RadialRay_s00b82470 ray;
-    ray.pos = p;
-    ray.pad0 = 0.0f;
-    ray.h0 = h0;
-    ray.h1 = h1;
-    RayHitResult_s00b82470 hit;
-    FUN_00b65b10_s00b82470(&ray, (hkWorld_s00b82470*)gWorld_s00b82470, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        if (len2 < (hit.pos.y * hit.pos.y + hit.pos.z * hit.pos.z) + hit.pos.x * hit.pos.x) {
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 local;
+        DirectionToSurfacePosition(&local, in);
+        SurfaceRay ray;
+        const float len2 = local.x * local.x + (local.z * local.z + local.y * local.y);
+        const float len = sqrtf(len2);
+        if (flag != 0) {
+            ray.mMaxT = len - sqrtf(in->x * in->x + (in->y * in->y + in->z * in->z));
+            const Vec3_s00b82470 start = { in->x, in->y, in->z };
+            ray.mPos.x = start.x;
+            ray.mPos.y = start.y;
+            ray.mPos.z = start.z;
+            ray.mLength = kPoolStep_s00b82470;
+        } else {
+            ray.mPos.x = local.x;
+            ray.mPos.y = local.y;
+            ray.mPos.z = local.z;
+            ray.mLength = GetRadiusX2() - len;
+            ray.mMaxT = 0.0f;
+        }
+        RayHitResult_s00b82470 hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10_s00b82470((const RadialRay_s00b82470*)&ray, gWorld_s00b82470, 0, true, 6, &hit);
+        if (hit.status != 0 && len2 < hit.pos.x * hit.pos.x + (hit.pos.z * hit.pos.z + hit.pos.y * hit.pos.y)) {
             out->x = hit.pos.x;
             out->y = hit.pos.y;
             out->z = hit.pos.z;
             return out;
         }
+        out->x = local.x;
+        out->y = local.y;
+        out->z = local.z;
+        return out;
     }
-    out->x = local.x;
-    out->y = local.y;
-    out->z = local.z;
+    DirectionToSurfacePosition(out, in);
     return out;
 }
 
@@ -6308,6 +6298,71 @@ Iterator HashTable::find(const Key& key)
     Node* const pNode = DoFindNode(mpBucketArray[n], key);
     return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray + mnBucketCount);
 }
+}
+
+// DoInsertValue and find return structs; these call them with the result buffer passed explicitly
+struct Thunks_s00b85ca0 {
+    typedef void (Thunks_s00b85ca0::*Find)(int*, int);
+    typedef void (Thunks_s00b85ca0::*Insert)(int*, int, int);
+};
+// @ 0x00b85ca0
+void *TileMapIndex::IndexLookup(void *pKey)
+{
+    int t1002;
+    int t1003;
+    int v_l52[5];
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    float t1015;
+    int v_l32[8];
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    float t1020;
+    int t1021;
+    float t1022;
+    int t1023;
+    int t1028;
+    t1002 = (int)pKey;
+    t1003 = (int)((int)&v_l52);
+    t1005 = (int)this;
+    (((Thunks_s00b85ca0*)this)->*reinterpret_cast<Thunks_s00b85ca0::Find>(&port_00b83af0::HashTable::find))((int*)t1003, t1002);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)((*(int*)&v_l52[0]));
+    if (t1011 == (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1012 = (int)(*(int*)((char*)(t1002)));
+        t1013 = (int)(*(int*)((char*)(t1002) + 8));
+        t1014 = (int)(*(int*)((char*)(t1002) + 4));
+        t1015 = (float)((*(float*)&v_l52));
+        (*(int*)&v_l32[0]) = (int)(t1012);
+        t1016 = (int)((*(int*)&v_l52[3]));
+        (*(int*)&v_l32[1]) = (int)(t1014);
+        t1017 = (int)((*(int*)&v_l52[4]));
+        (*(int*)&v_l32[2]) = (int)(t1013);
+        *(unsigned char*)&(pKey) = (unsigned char)((int)0);
+        t1018 = (int)pKey;
+        (*(int*)&v_l32[6]) = (int)(t1016);
+        (*(int*)&v_l32[7]) = (int)(t1017);
+        t1019 = (int)((int)&v_l32);
+        (*(float*)&v_l32[3]) = (float)(t1015);
+        t1020 = (float)((*(float*)&v_l52[1]));
+        t1021 = (int)((int)&v_l52);
+        (*(float*)&v_l32[4]) = (float)(t1020);
+        t1022 = (float)((*(float*)&v_l52[2]));
+        t1023 = (int)(t1005);
+        (*(float*)&v_l32[5]) = (float)(t1022);
+        (((Thunks_s00b85ca0*)t1023)->*reinterpret_cast<Thunks_s00b85ca0::Insert>(&HashTable_s00b848f0::DoInsertValue))((int*)t1021, t1019, t1018);
+        t1011 = (int)((*(int*)&v_l52[0]));
+    }
+    t1028 = (int)(t1011 + (int)12);
+    return (void*)t1028;
 }
 
 // @ 0x00b83b70
@@ -7401,31 +7456,40 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 #pragma intrinsic(_InterlockedExchange, _InterlockedDecrement)
 
+struct il2c_vc0_s00b87bb0 {
+    virtual ~il2c_vc0_s00b87bb0();
+};
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x00b87bb0
 void cGraphEditor_s00b87bb0::Reset()
 {
-    unsigned char* scratchEnd = mScratch.mpEnd;
-    memset(mScratch.mpBegin, 0, (unsigned)(scratchEnd - mScratch.mpBegin));
-
-    Vertex3D_s00b87bb0* begin = mVerts.mpBegin;
-    Vertex3D_s00b87bb0* end = mVerts.mpEnd;
-    CopyVertex3D_s00b87bb0(end, end, begin);
-    mVerts.mpEnd -= end - begin;
-
-    GraphNodeValue_s00b87bb0 value;
-    value.mValue[0] = 0.0f;
-    value.mValue[1] = 0.0f;
-    value.mValue[2] = 0.0f;
-    AddNode(&value, false);
-
-    Mode_s00b87bb0** ppMode = &mpLayer->mpMode;
-    Mode_s00b87bb0* pMode = *ppMode;
-    if (pMode != 0) {
-        *ppMode = 0;
-        long n = _InterlockedDecrement(&pMode->m_ref);
-        if (n == 0) {
-            _InterlockedExchange(&pMode->m_ref, 1);
-            ((void (__thiscall*)(Mode_s00b87bb0*, int))((RefObj_s00b87bb0*)pMode)->m_vtbl[0])(pMode, 1);
+    char* il2c_v0;
+    int t1004;
+    int v_l12[3];
+    il2c_v0 = (char*)this + 148;
+    memset((void*)(unsigned int)*(int*)((char*)this + 148), (int)0, (unsigned int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0));
+    int t1011 = *(int*)((char*)this + 128);
+    int t1012 = *(int*)((char*)this + 132);
+    CopyVertex3D((Vertex3D *)t1012, (Vertex3D *)t1012, (Vertex3D *)t1011);
+    int t1025 = (t1012 - t1011) / (-24);
+    int t1026 = t1025 + (t1025 * 2);
+    int t1027 = t1026 + t1026;
+    int t1028 = t1027 + t1027;
+    *(int*)((char*)this + 132) += (t1028 + t1028);
+    *(float*)&v_l12[0] = (float)(float)0;
+    (*(float*)&v_l12[1]) = (float)(float)0;
+    (*(float*)&v_l12[2]) = (float)(float)0;
+    ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)&v_l12, false);
+    int t1037 = (*(int*)&mpLayer) + 36;
+    int t1036 = *(int*)t1037;
+    if (t1036 != 0) {
+        int t1038 = t1036 + 4;
+        *(int*)t1037 = 0;
+        int t1042 = (int)_InterlockedDecrement((long volatile*)(t1038));
+        if (t1042 == 0) {
+            _InterlockedExchange((long volatile*)(t1038), (long)(1));
+            delete (il2c_vc0_s00b87bb0*)t1036;
         }
     }
 }

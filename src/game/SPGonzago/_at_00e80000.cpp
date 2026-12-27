@@ -304,16 +304,15 @@ void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float
 // @ 0x00e855e0
 void FUN_00e855e0(int n, float* a)
 {
+    int first = 0;
     int last = n - 1;
-    int r = 0;
     if (last < 0) {
-        last = 0;
-        r = n - 1;
+        const int swap = first;
+        first = last;
+        last = swap;
     }
-    if (r > last)
-        return;
 
-    for (; r <= last; ++r) {
+    for (int r = first; r <= last; ++r) {
         const float d = a[r * n + r];
 
         if (fabsf(d) < 1e-8f) {
@@ -328,8 +327,10 @@ void FUN_00e855e0(int n, float* a)
 
             // row pass: negate the scaled off-diagonal elements of row r
             for (int c = 0; c < n; ++c) {
-                if (c != r)
-                    a[r * n + c] = -(a[r * n + c] * inv);
+                if (c != r) {
+                    float& value = a[r * n + c];
+                    value = -(value / d);
+                }
             }
 
             // column pass: scale the off-diagonal elements of column r
@@ -342,10 +343,9 @@ void FUN_00e855e0(int n, float* a)
             for (int j = 0; j < n; ++j) {
                 if (j == r)
                     continue;
-                const float f = a[r * n + j] / inv;
                 for (int i = 0; i < n; ++i) {
                     if (i != r)
-                        a[i * n + j] += f * a[i * n + r];
+                        a[i * n + j] += a[i * n + r] * (a[r * n + j] / inv);
                 }
             }
         }
@@ -798,6 +798,9 @@ extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, int* out, 
     return k;
 }
 
+static inline float Dot(const Vector3_s00e8_5dc0& u, const Vector3_s00e8_5dc0& v) { return u.z * v.z + u.y * v.y + u.x * v.x; }
+static inline float Length(const Vector3_s00e8_5dc0& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+
 // @ 0x00e87360
 int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float r2, void** out, int max)
 {
@@ -806,28 +809,22 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
     if (t->mpPending == 0)
         return 0;
 
-    float mid[3];
-    mid[0] = a[0] + b[0] * DAT_01471064;
-    mid[1] = a[1] + b[1] * DAT_01471064;
-    mid[2] = a[2] + b[2] * DAT_01471064;
-
-    EffRec* list[513];
-    int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), (int*)out, max, list + 1);
+    // The leaves in the sphere around the cylinder, then only those that touch the cylinder itself.
+    const Vector3_s00e8_5dc0 sum = *(const Vector3_s00e8_5dc0*)a + *(const Vector3_s00e8_5dc0*)b * DAT_01471064;
+    Vector3_s00e8_5dc0 mid(sum);
+    EffRec* list[512];
+    int count = collectSphereBFS(t, &mid.x, sqrtf(r2 * r2 + r1 * r1), (int*)out, max, list);
     for (int i = 0; i < count; i++) {
-        EffRec* node = list[i + 1];
-        float nr = node->mRadius;
-        float d = (node->mCenter[2] - a[2]) * b[2]
-                + (node->mCenter[1] - a[1]) * b[1]
-                + (node->mCenter[0] - a[0]) * b[0];
-        float e0 = (node->mCenter[2] - a[2]) - b[2] * d;
-        float e1 = (node->mCenter[1] - a[1]) - b[1] * d;
-        float e2 = (node->mCenter[0] - a[0]) - b[0] * d;
-        if (!(d < -nr) && !(nr + r1 < d) && nr + r2 >= sqrtf(e2 * e2 + (e1 * e1 + e0 * e0)))
-            continue;
-        out[i] = out[count - 1];
-        list[i + 1] = list[count];
-        count--;
-        i--;
+        const EffRec* node = list[i];
+        const float radius = node->mRadius;
+        const Vector3_s00e8_5dc0 delta = *(const Vector3_s00e8_5dc0*)node->mCenter - *(const Vector3_s00e8_5dc0*)a;
+        const float d = Dot(*(const Vector3_s00e8_5dc0*)b, delta);
+        if (d < -radius || d > radius + r1 || Length(delta - *(const Vector3_s00e8_5dc0*)b * d) > radius + r2) {
+            ((int*)out)[i] = ((int*)out)[count - 1];
+            list[i] = list[count - 1];
+            count--;
+            i--;
+        }
     }
     return count;
 }

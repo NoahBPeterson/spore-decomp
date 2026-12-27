@@ -642,7 +642,6 @@ int EA::Internet::RCAtomicBlock::Release()
 // @ 0x0067da60
 EA::IO::StreamCompressionZLib_s0067_d550::StreamCompressionZLib_s0067_d550(IStream_s0067_d550* pOutputStream, int nHint)
 {
-  mOutputStream.mpObject = 0;
   mbOpen = false;
   mbInited = false;
   mpZLibStream = 0;
@@ -653,43 +652,4 @@ EA::IO::StreamCompressionZLib_s0067_d550::StreamCompressionZLib_s0067_d550(IStre
   if (pOutputStream) Open(pOutputStream, nHint);
 }
 
-// @ 0x0067db10
-EA::IO::StreamCompressionZLib_s0067_d550::~StreamCompressionZLib_s0067_d550()
-{
-  if (mbInited) {
-    if (mbOpen) Close();
-    if (mpZLibStream) {
-      deflateEnd(mpZLibStream);
-      operator delete[](mpZLibStream);
-      mpZLibStream = 0;
-    }
-    if (mpOutputBuffer) {
-      operator delete[](mpOutputBuffer);
-      mpOutputBuffer = 0;
-    }
-  }
-}
 
-// @ 0x0067dbc0
-EA::IO::StreamNode::~StreamNode()
-{
-  if (!!mbInited) {
-    if (mbOpen) {
-      mbOpen = false;
-      if (mInputStream.mpObject) {
-        IStream_s0067_d550* p = mInputStream.mpObject;
-        mInputStream.mpObject = 0;
-        p->Release();
-      }
-    }
-    if (mpZLibStream) {
-      inflateEnd(mpZLibStream);
-      operator delete[](mpZLibStream);
-      mpZLibStream = 0;
-    }
-    if (mpInputBuffer) {
-      operator delete[](mpInputBuffer);
-      mpInputBuffer = 0;
-    }
-  }
-}

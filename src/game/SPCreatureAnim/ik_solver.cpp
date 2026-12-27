@@ -25,6 +25,7 @@ struct Quat {
 
 struct Mat3 {
     float m[9];
+    float& operator()(int row, int col) { return m[row * 3 + col]; }
     void __thiscall RotateY(float angle);                                      // 0x009e5f50
     void __thiscall SetAxisCosSin(const Vec3& axis, float c, float s);         // 0x009e6cf0
 };
@@ -32,21 +33,14 @@ struct Mat3 {
 // unnamed retail callees and globals (address in the comment)
 namespace nSPCreatureAnim { float __cdecl SmoothBlend(float a, float b, float t); }          // 0x009b01e0
 __forceinline float Smoothstep(float a, float b, float t) { return nSPCreatureAnim::SmoothBlend(a, b, t); }
-struct cSPVector3;
-struct cSPQuaternion;
+#include "cSPVector3.h"
+#include "cSPQuaternion.h"
 namespace nSPCreatureAnim { cSPVector3 __cdecl QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }   // 0x0099c1a0
 typedef Vec3* (__cdecl *QuatRotateOut)(Vec3* out, const Quat* q, const Vec3* v);
 __forceinline Vec3* QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v) { return ((QuatRotateOut)&nSPCreatureAnim::QuatRotate)(out, q, v); }
 extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m) throw(...);                         // 0x009a4f10
-void Matrix33_Multiply(float* out, const float* a, const float* b);                             // 0x009e5c30
-namespace mig_s009ed8c0 { namespace checkerlib {
-class vector_3_s009e_d8c0;
-vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
-                                      vector_3_s009e_d8c0* out, float d);   // 0x009ed8c0
-} }
-typedef Vec3* (*SolvePlaneTargetFn)(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d);
-__forceinline Vec3* SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d)
-{ return ((SolvePlaneTargetFn)&mig_s009ed8c0::checkerlib::SolvePlaneTarget)(off, n, anchor, out, d); }
+Mat3 Matrix33_Multiply(const Mat3& a, const Mat3& b);                                           // 0x009e5c30
+namespace checkerlib { static vector_3 SolvePlaneTarget(const vector_3& off, const vector_3& anchor, const vector_3& n, float d); }   // 0x009ed8c0
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
 
 int g_splineMinCount = 3;    // 0x01550a3c
@@ -265,7 +259,7 @@ struct IkBonePair {
     uint8_t  pad0d8[0x108 - 0x0d8];
     unsigned m108;                                      // +0x108
 
-    void Construct(Body* aim, Body* target, float weight, unsigned mode);            // 0x009e68f0
+    IkBonePair* Construct(Body* aim, Body* target, float weight, unsigned mode);     // 0x009e68f0
     IkBonePair* ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target,
                             Vec3* targetSub, float bLen, float weight, unsigned mode); // 0x009e6a20
     void BuildCoefficients(float a, float b, float c, float d);                      // 0x009e6b40
@@ -474,38 +468,38 @@ extern "C" unsigned char g_01550a28[];
 // ---- items of slice s009f9b40_lift end
 
 // @ 0x009e5c30
-__declspec(noinline) void Matrix33_Multiply(float* out, const float* a, const float* b)
+// conjugation: transpose(a) * b * a
+__declspec(noinline) Mat3 Matrix33_Multiply(const Mat3& a, const Mat3& b)
 {
-    float a0 = a[0], a1 = a[1], a2 = a[2];
-    float a3 = a[3], a4 = a[4], a5 = a[5];
-    float a6 = a[6], a7 = a[7], a8 = a[8];
-    float b0 = b[0], b1 = b[1], b2 = b[2];
-    float b3 = b[3], b4 = b[4], b5 = b[5];
-    float b6 = b[6], b7 = b[7], b8 = b[8];
-
-    float c0 = (b8 * a6 + a0 * b2) + b5 * a3;
-    float c1 = (b1 * a0 + b4 * a3) + b7 * a6;
-    float c2 = (b0 * a0 + b3 * a3) + b6 * a6;
-
-    out[0] = (c0 * a2 + c2 * a0) + c1 * a3;
-    out[1] = (a1 * c2 + a4 * c1) + a7 * c0;
-    out[2] = (a2 * c2 + a5 * c1) + a8 * c0;
-
-    float d0 = (a1 * b2 + a4 * b5) + a7 * b8;
-    float d1 = (a1 * b1 + a4 * b4) + a7 * b7;
-    float d2 = (a1 * b0 + a4 * b3) + a7 * b6;
-
-    out[3] = (d2 * a0 + d1 * a3) + d0 * a2;
-    out[4] = (d2 * a1 + d1 * a4) + d0 * a7;
-    out[5] = (d2 * a2 + d1 * a5) + d0 * a8;
-
-    float e0 = (a2 * b2 + a5 * b5) + a8 * b8;
-    float e1 = (a2 * b1 + a5 * b4) + a8 * b7;
-    float e2 = (a2 * b0 + a5 * b3) + a8 * b6;
-
-    out[6] = (e2 * a0 + e1 * a3) + e0 * a2;
-    out[7] = (e2 * a1 + e1 * a4) + e0 * a7;
-    out[8] = (e2 * a2 + e1 * a5) + e0 * a8;
+    Mat3 r;
+    r(0, 0) = (a.m[0] * b.m[0] + a.m[3] * b.m[3] + a.m[6] * b.m[6]) * a.m[0]
+            + (a.m[0] * b.m[1] + a.m[3] * b.m[4] + a.m[6] * b.m[7]) * a.m[3]
+            + (a.m[0] * b.m[2] + a.m[3] * b.m[5] + a.m[6] * b.m[8]) * a.m[6];
+    r(0, 1) = (a.m[0] * b.m[0] + a.m[3] * b.m[3] + a.m[6] * b.m[6]) * a.m[1]
+            + (a.m[0] * b.m[1] + a.m[3] * b.m[4] + a.m[6] * b.m[7]) * a.m[4]
+            + (a.m[0] * b.m[2] + a.m[3] * b.m[5] + a.m[6] * b.m[8]) * a.m[7];
+    r(0, 2) = (a.m[0] * b.m[0] + a.m[3] * b.m[3] + a.m[6] * b.m[6]) * a.m[2]
+            + (a.m[0] * b.m[1] + a.m[3] * b.m[4] + a.m[6] * b.m[7]) * a.m[5]
+            + (a.m[0] * b.m[2] + a.m[3] * b.m[5] + a.m[6] * b.m[8]) * a.m[8];
+    r(1, 0) = (a.m[1] * b.m[0] + a.m[4] * b.m[3] + a.m[7] * b.m[6]) * a.m[0]
+            + (a.m[1] * b.m[1] + a.m[4] * b.m[4] + a.m[7] * b.m[7]) * a.m[3]
+            + (a.m[1] * b.m[2] + a.m[4] * b.m[5] + a.m[7] * b.m[8]) * a.m[6];
+    r(1, 1) = (a.m[1] * b.m[0] + a.m[4] * b.m[3] + a.m[7] * b.m[6]) * a.m[1]
+            + (a.m[1] * b.m[1] + a.m[4] * b.m[4] + a.m[7] * b.m[7]) * a.m[4]
+            + (a.m[1] * b.m[2] + a.m[4] * b.m[5] + a.m[7] * b.m[8]) * a.m[7];
+    r(1, 2) = (a.m[1] * b.m[0] + a.m[4] * b.m[3] + a.m[7] * b.m[6]) * a.m[2]
+            + (a.m[1] * b.m[1] + a.m[4] * b.m[4] + a.m[7] * b.m[7]) * a.m[5]
+            + (a.m[1] * b.m[2] + a.m[4] * b.m[5] + a.m[7] * b.m[8]) * a.m[8];
+    r(2, 0) = (a.m[2] * b.m[0] + a.m[5] * b.m[3] + a.m[8] * b.m[6]) * a.m[0]
+            + (a.m[2] * b.m[1] + a.m[5] * b.m[4] + a.m[8] * b.m[7]) * a.m[3]
+            + (a.m[2] * b.m[2] + a.m[5] * b.m[5] + a.m[8] * b.m[8]) * a.m[6];
+    r(2, 1) = (a.m[2] * b.m[0] + a.m[5] * b.m[3] + a.m[8] * b.m[6]) * a.m[1]
+            + (a.m[2] * b.m[1] + a.m[5] * b.m[4] + a.m[8] * b.m[7]) * a.m[4]
+            + (a.m[2] * b.m[2] + a.m[5] * b.m[5] + a.m[8] * b.m[8]) * a.m[7];
+    r(2, 2) = (a.m[2] * b.m[0] + a.m[5] * b.m[3] + a.m[8] * b.m[6]) * a.m[2]
+            + (a.m[2] * b.m[1] + a.m[5] * b.m[4] + a.m[8] * b.m[7]) * a.m[5]
+            + (a.m[2] * b.m[2] + a.m[5] * b.m[5] + a.m[8] * b.m[8]) * a.m[8];
+    return r;
 }
 
 #include <math.h>
@@ -520,31 +514,36 @@ namespace mig_s009e5f50 {
 
 namespace checkerlib
 {
-class vector_4_s009e_5f50 { public: float x, y, z, w; };
+class vector_4_s009e_5f50
+{
+public:
+    float x, y, z, w;
+    float& operator()(int i) { return (&x)[i]; }
+};
 class matrix_4x4
 {
 public:
     float el[16];
+    float& operator()(int row, int col) { return el[row * 4 + col]; }
 };
 
-inline void SwapF(float& a, float& b) { float t = a; a = b; b = t; }
+inline void SwapF(float& a, float& b) { float t = b; b = a; a = t; }
 
 // @ 0x009e6040
 // returns false when the matrix is singular.
 __declspec(noinline) bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50* bv, int numRhs)
 {
-    float* a = m.el;
-    float* b = (float*)bv;
     const int N = 4;
+    int i, j;
 
     for (int k = 0; k < N; ++k)
     {
         // pivot search over column k
         float best = 1.1754944e-38f;
         int piv = N;
-        for (int i = k; i < N; ++i)
+        for (i = k; i < N; ++i)
         {
-            float v = (float)fabs(a[i * 4 + k]);
+            float v = (float)fabs(m(i, k));
             if (best < v) { best = v; piv = i; }
         }
         if (piv >= N)
@@ -552,41 +551,47 @@ __declspec(noinline) bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50*
 
         if (piv != k)
         {
-            for (int j = k; j < N; ++j)
-                SwapF(a[piv * 4 + j], a[k * 4 + j]);
-            for (int j = 0; j < numRhs; ++j)
-                SwapF(b[j * 4 + piv], b[j * 4 + k]);
+            for (j = k; j < N; ++j)
+                SwapF(m(k, j), m(piv, j));
+            for (j = 0; j < numRhs; ++j)
+                SwapF(bv[j](k), bv[j](piv));
         }
 
-        float p = a[k * 4 + k];
+        float p = m(k, k);
         if (fabs(p) < 1e-6)
             return false;
         float inv = 1.0f / p;
 
         // scale the pivot row
-        for (int j = k + 1; j < N; ++j)
-            a[k * 4 + j] = inv * a[k * 4 + j];
-        for (int j = 0; j < numRhs; ++j)
-            b[j * 4 + k] = inv * b[j * 4 + k];
+        for (j = k + 1; j < N; ++j)
+            m(k, j) *= inv;
+        for (j = 0; j < numRhs; ++j)
+            bv[j](k) *= inv;
 
         // eliminate below
-        for (int r = k + 1; r < N; ++r)
+        for (i = k + 1; i < N; ++i)
         {
-            float f = a[r * 4 + k];
-            for (int c = k + 1; c < N; ++c)
-                a[r * 4 + c] = a[r * 4 + c] - a[k * 4 + c] * f;
-            for (int c = 0; c < numRhs; ++c)
-                b[c * 4 + r] = b[c * 4 + r] - b[c * 4 + k] * f;
+            float f = m(i, k);
+            for (j = k + 1; j < N; ++j)
+            {
+                const float d = m(i, j);
+                m(i, j) = d - m(k, j) * f;
+            }
+            for (j = 0; j < numRhs; ++j)
+            {
+                float& d = bv[j](i);
+                d -= bv[j](k) * f;
+            }
         }
     }
 
     // back substitution
-    for (int i = N - 1; i >= 0; --i)
+    for (i = N - 1; i >= 0; --i)
     {
         for (int jj = N - 1; jj > i; --jj)
         {
-            for (int j = 0; j < numRhs; ++j)
-                b[j * 4 + i] = b[j * 4 + i] - b[j * 4 + jj] * a[i * 4 + jj];
+            for (int n = 0; n < numRhs; ++n)
+                bv[n](i) -= bv[n](jj) * m(i, jj);
         }
     }
     return true;
@@ -737,13 +742,21 @@ __declspec(noinline) void GoalState::MergeChild(unsigned childState, unsigned ch
 }
 
 // @ 0x009e68f0
-void IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
+IkBonePair* IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
 {
-    mTarget = target;
-    mAim = aim;
-    mWeight = weight;
-    mTargetSub = &target->pos;
-    mAimSub = &aim->pos;
+    Body* aimBody = *(Body* volatile*)&aim;
+    _ReadWriteBarrier();
+    Body* targetBody = *(Body* volatile*)&target;
+    mTarget = targetBody;
+    _ReadWriteBarrier();
+    mAim = aimBody;
+    _ReadWriteBarrier();
+    float w = weight;
+    _ReadWriteBarrier();
+    mWeight = w;
+    Vec3** targetSubSlot = &mTargetSub;
+    *targetSubSlot = &targetBody->pos;
+    mAimSub = &aimBody->pos;
     mPosA[2] = 0.0f; mPosA[1] = 0.0f; mPosA[0] = 0.0f;
     mPosB[2] = 0.0f; mPosB[1] = 0.0f; mPosB[0] = 0.0f;
     mPosC[2] = 0.0f; mPosC[1] = 0.0f; mPosC[0] = 0.0f;
@@ -753,18 +766,23 @@ void IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
     mPosG[2] = 0.0f; mPosG[1] = 0.0f; mPosG[0] = 0.0f;
     mPosH[2] = 0.0f; mPosH[1] = 0.0f; mPosH[0] = 0.0f;
     mPosI[2] = 0.0f; mPosI[1] = 0.0f; mPosI[0] = 0.0f;
-
-    mCachedALength = aim->boneRadius;
-    mCachedBLength = target->boneRadius;
-    mMode = mode;
-    mBoneALength = aim->boneRadius;
+    _ReadWriteBarrier();
+    Body* a = mAim;
+    Body* b = mTarget;
+    mCachedALength = a->boneRadius;
+    unsigned m = mode;
+    mCachedBLength = b->boneRadius;
+    mMode = m;
+    mBoneALength = mCachedALength;
     mCC = 0;
-    mBoneBLength = target->boneRadius;
     mD0 = 0;
     mD4 = 0;
+    mBoneBLength = mCachedBLength;
     m108 = 0;
-    aim->active = 1;
-    target->active = 1;
+    a->active = 1;
+    _ReadWriteBarrier();
+    mTarget->active = 1;
+    return this;
 }
 
 // @ 0x009e6a20
@@ -932,7 +950,54 @@ namespace mig_s009e6e10 {
 namespace nSPCreatureAnim
 {
 
-struct vector_3_s009e_6e10 { float x, y, z; };
+struct vector_3_s009e_6e10
+{
+    float x, y, z;
+
+    vector_3_s009e_6e10() {}
+    explicit vector_3_s009e_6e10(float f) { x = y = z = f; }
+    vector_3_s009e_6e10(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+    vector_3_s009e_6e10(const vector_3_s009e_6e10& v) : x(v.x), y(v.y), z(v.z) {}
+    vector_3_s009e_6e10& operator=(const vector_3_s009e_6e10& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    vector_3_s009e_6e10& operator*=(float s) { x = s * x; y = s * y; z = s * z; return *this; }
+    vector_3_s009e_6e10& operator/=(float s) { return *this *= 1.0f / s; }
+
+    // The value getters matter: a length or dot product written with them reads x from the vector and y, z from copies.
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float LengthSquared() const
+    {
+        float sum = GetX() * GetX();
+        sum += GetY() * GetY();
+        sum += GetZ() * GetZ();
+        return sum;
+    }
+};
+inline vector_3_s009e_6e10 operator-(const vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b)
+{
+    return vector_3_s009e_6e10(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+inline vector_3_s009e_6e10 operator*(float s, const vector_3_s009e_6e10& a)
+{
+    return vector_3_s009e_6e10(s * a.x, s * a.y, s * a.z);
+}
+inline void operator+=(vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b)
+{
+    a.x += b.GetX(); a.y += b.GetY(); a.z += b.GetZ();
+}
+inline void operator-=(vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b)
+{
+    a.x -= b.GetX(); a.y -= b.GetY(); a.z -= b.GetZ();
+}
+inline float DotProduct(const vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b)
+{
+    return a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ();
+}
+inline vector_3_s009e_6e10 CrossProduct(vector_3_s009e_6e10 a, const vector_3_s009e_6e10& b)
+{
+    return vector_3_s009e_6e10(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
 struct vector_4_s009e_6e10 { float x, y, z, w; };
 
 struct creature_body_instance_data_s009e_6e10;
@@ -991,29 +1056,17 @@ static inline float rsqrt_fast(float x)
 bool ComputeAltitudeLine(const vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b, const vector_3_s009e_6e10& c,
                                 float* outDist, vector_3_s009e_6e10* outNormal)
 {
-    vector_3_s009e_6e10 u;
-    u.x = c.x - a.x; u.y = c.y - a.y; u.z = c.z - a.z;
-    vector_3_s009e_6e10 v;
-    v.x = b.x - a.x; v.y = b.y - a.y; v.z = b.z - a.z;
-    vector_3_s009e_6e10 n;
-    n.x = v.y * u.z - v.z * u.y;
-    n.y = v.z * u.x - v.x * u.z;
-    n.z = v.x * u.y - v.y * u.x;
-    if (1e-5 < ((double)n.x * n.x + (double)n.y * n.y) + (double)n.z * n.z)
+    vector_3_s009e_6e10 v = b - a;
+    vector_3_s009e_6e10 u = c - a;
+    vector_3_s009e_6e10 n = CrossProduct(v, u);
+    if (n.LengthSquared() > 1e-5)
     {
-        vector_3_s009e_6e10 m;
-        m.x = n.y * v.z - n.z * v.y;
-        m.y = n.z * v.x - n.x * v.z;
-        m.z = n.x * v.y - n.y * v.x;
-        float inv = (float)(1.0 / (sqrt(((double)m.x * m.x + (double)m.y * m.y) + (double)m.z * m.z) + 1e-08f));
-        m.x *= inv; m.y *= inv; m.z *= inv;
-        *outDist = (m.z * u.z + m.y * u.y) + m.x * u.x;
+        vector_3_s009e_6e10 m = CrossProduct(n, v);
+        float inv = (float)(1.0 / (sqrt(m.LengthSquared()) + 1e-08f));
+        m = inv * m;
+        *outDist = DotProduct(m, u);
         if (outNormal)
-        {
-            outNormal->x = m.x;
-            outNormal->y = m.y;
-            outNormal->z = m.z;
-        }
+            *outNormal = m;
         return true;
     }
     return false;
@@ -1025,26 +1078,17 @@ bool ComputeAltitudeLine(const vector_3_s009e_6e10& a, const vector_3_s009e_6e10
 bool ComputeAltitudePlane(const vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b, const vector_3_s009e_6e10& c,
                                  const vector_3_s009e_6e10& d, float* outDist, vector_3_s009e_6e10* outNormal)
 {
-    vector_3_s009e_6e10 u;
-    u.x = c.x - a.x; u.y = c.y - a.y; u.z = c.z - a.z;
-    vector_3_s009e_6e10 v;
-    v.x = b.x - a.x; v.y = b.y - a.y; v.z = b.z - a.z;
-    vector_3_s009e_6e10 n;
-    n.x = v.y * u.z - v.z * u.y;
-    n.y = v.z * u.x - v.x * u.z;
-    n.z = v.x * u.y - v.y * u.x;
-    float n2 = (n.x * n.x + n.y * n.y) + n.z * n.z;
-    if (1e-5 < n2)
+    vector_3_s009e_6e10 v = b - a;
+    vector_3_s009e_6e10 u = c - a;
+    vector_3_s009e_6e10 w = d - a;
+    vector_3_s009e_6e10 n = CrossProduct(v, u);
+    float n2 = n.LengthSquared();
+    if (n2 > 1e-5)
     {
-        float inv = (float)(1.0 / (sqrt((double)n2) + 1e-08f));
-        n.x *= inv; n.y *= inv; n.z *= inv;
-        *outDist = (n.z * (d.z - a.z) + n.y * (d.y - a.y)) + n.x * (d.x - a.x);
+        n /= (float)sqrt(n2) + 1e-08f;
+        *outDist = DotProduct(n, w);
         if (outNormal)
-        {
-            outNormal->x = n.x;
-            outNormal->y = n.y;
-            outNormal->z = n.z;
-        }
+            *outNormal = n;
         return true;
     }
     return false;
@@ -1054,26 +1098,21 @@ bool ComputeAltitudePlane(const vector_3_s009e_6e10& a, const vector_3_s009e_6e1
 void SolveAltitudeLine(creature_body_instance_data_s009e_6e10* b0, creature_body_instance_data_s009e_6e10* b1,
                               creature_body_instance_data_s009e_6e10* b2, float dist, float weight)
 {
-    if (g_IKAltitudeNormalize == 0 || 0.0f < b2->ik_invmass ||
-        (0.0f < b0->ik_invmass && 0.0f < b1->ik_invmass))
-    {
-        float cur;
-        vector_3_s009e_6e10 normal = { 0.0f, 0.0f, 0.0f };
-        ComputeAltitudeLine(b0->ik_particle, b1->ik_particle, b2->ik_particle, &cur, &normal);
-        float err = dist - cur;
-        float f = (b0->ik_invmass * err) * weight * 0.5f;
-        b0->ik_particle.x -= normal.x * f;
-        b0->ik_particle.y -= normal.y * f;
-        b0->ik_particle.z -= normal.z * f;
-        f = (b1->ik_invmass * err) * weight * 0.5f;
-        b1->ik_particle.x -= normal.x * f;
-        b1->ik_particle.y -= normal.y * f;
-        b1->ik_particle.z -= normal.z * f;
-        f = (b2->ik_invmass * err) * weight * 0.5f;
-        b2->ik_particle.x += normal.x * f;
-        b2->ik_particle.y += normal.y * f;
-        b2->ik_particle.z += normal.z * f;
-    }
+    if (g_IKAltitudeNormalize != 0)
+        if (b2->ik_invmass <= 0.0f)
+            if (b0->ik_invmass <= 0.0f || b1->ik_invmass <= 0.0f)
+                return;
+
+    float cur;
+    vector_3_s009e_6e10 normal(0.0f);
+    ComputeAltitudeLine(b0->ik_particle, b1->ik_particle, b2->ik_particle, &cur, &normal);
+    float err = dist - cur;
+    float f0 = b0->ik_invmass * err * weight * 0.5f;
+    b0->ik_particle -= f0 * normal;
+    float f1 = b1->ik_invmass * err * weight * 0.5f;
+    b1->ik_particle -= f1 * normal;
+    float f2 = b2->ik_invmass * err * weight * 0.5f;
+    b2->ik_particle += f2 * normal;
 }
 
 // @ 0x009e72b0
@@ -1081,31 +1120,23 @@ void SolveAltitudePlane(creature_body_instance_data_s009e_6e10* b0, creature_bod
                                creature_body_instance_data_s009e_6e10* b2, creature_body_instance_data_s009e_6e10* b3,
                                float dist, float weight)
 {
-    if (g_IKAltitudeNormalize == 0 || 0.0f < b3->ik_invmass ||
-        (0.0f < b0->ik_invmass && 0.0f < b1->ik_invmass && 0.0f < b2->ik_invmass))
-    {
-        float cur;
-        vector_3_s009e_6e10 normal = { 0.0f, 0.0f, 0.0f };
-        ComputeAltitudePlane(b0->ik_particle, b1->ik_particle, b2->ik_particle, b3->ik_particle,
-                             &cur, &normal);
-        float err = dist - cur;
-        float f = (b0->ik_invmass * err) * weight * 0.5f;
-        b0->ik_particle.x -= normal.x * f;
-        b0->ik_particle.y -= normal.y * f;
-        b0->ik_particle.z -= normal.z * f;
-        f = (b1->ik_invmass * err) * weight * 0.5f;
-        b1->ik_particle.x -= normal.x * f;
-        b1->ik_particle.y -= normal.y * f;
-        b1->ik_particle.z -= normal.z * f;
-        f = (b2->ik_invmass * err) * weight * 0.5f;
-        b2->ik_particle.x -= normal.x * f;
-        b2->ik_particle.y -= normal.y * f;
-        b2->ik_particle.z -= normal.z * f;
-        f = (b3->ik_invmass * err) * weight * 0.5f;
-        b3->ik_particle.x += normal.x * f;
-        b3->ik_particle.y += normal.y * f;
-        b3->ik_particle.z += normal.z * f;
-    }
+    if (g_IKAltitudeNormalize != 0)
+        if (b3->ik_invmass <= 0.0f)
+            if (b0->ik_invmass <= 0.0f || b1->ik_invmass <= 0.0f || b2->ik_invmass <= 0.0f)
+                return;
+
+    float cur;
+    vector_3_s009e_6e10 normal(0.0f);
+    ComputeAltitudePlane(b0->ik_particle, b1->ik_particle, b2->ik_particle, b3->ik_particle, &cur, &normal);
+    float err = dist - cur;
+    float f0 = b0->ik_invmass * err * weight * 0.5f;
+    b0->ik_particle -= f0 * normal;
+    float f1 = b1->ik_invmass * err * weight * 0.5f;
+    b1->ik_particle -= f1 * normal;
+    float f2 = b2->ik_invmass * err * weight * 0.5f;
+    b2->ik_particle -= f2 * normal;
+    float f3 = b3->ik_invmass * err * weight * 0.5f;
+    b3->ik_particle += f3 * normal;
 }
 
 // @ 0x009e7510
@@ -1236,14 +1267,17 @@ __declspec(noinline) void SetConstraintAltitudes(creature_body_instance_data_s00
 {
     if (d == 0)
     {
+        const vector_3_s009e_6e10& pa = a->ik_particle_rest;
+        const vector_3_s009e_6e10& pb = b->ik_particle_rest;
+        const vector_3_s009e_6e10& pc = c->ik_particle_rest;
         con->altitudes[0].enabled =
-            ComputeAltitudeLine(a->ik_particle_rest, b->ik_particle_rest, c->ik_particle_rest,
+            ComputeAltitudeLine(pa, pb, pc,
                                 &con->altitudes[0].altitude, 0);
         con->altitudes[1].enabled =
-            ComputeAltitudeLine(b->ik_particle_rest, c->ik_particle_rest, a->ik_particle_rest,
+            ComputeAltitudeLine(pb, pc, pa,
                                 &con->altitudes[1].altitude, 0);
         con->altitudes[2].enabled =
-            ComputeAltitudeLine(c->ik_particle_rest, a->ik_particle_rest, b->ik_particle_rest,
+            ComputeAltitudeLine(pc, pa, pb,
                                 &con->altitudes[2].altitude, 0);
         con->altitudes[0].body = a;
         con->altitudes[1].body = b;
@@ -1252,18 +1286,22 @@ __declspec(noinline) void SetConstraintAltitudes(creature_body_instance_data_s00
     }
     else
     {
+        const vector_3_s009e_6e10& pa = a->ik_particle_rest;
+        const vector_3_s009e_6e10& pb = b->ik_particle_rest;
+        const vector_3_s009e_6e10& pc = c->ik_particle_rest;
+        const vector_3_s009e_6e10& pd = d->ik_particle_rest;
         con->altitudes[0].enabled =
-            ComputeAltitudePlane(a->ik_particle_rest, b->ik_particle_rest, c->ik_particle_rest,
-                                 d->ik_particle_rest, &con->altitudes[0].altitude, 0);
+            ComputeAltitudePlane(pa, pb, pc,
+                                 pd, &con->altitudes[0].altitude, 0);
         con->altitudes[1].enabled =
-            ComputeAltitudePlane(a->ik_particle_rest, d->ik_particle_rest, b->ik_particle_rest,
-                                 c->ik_particle_rest, &con->altitudes[1].altitude, 0);
+            ComputeAltitudePlane(pa, pd, pb,
+                                 pc, &con->altitudes[1].altitude, 0);
         con->altitudes[2].enabled =
-            ComputeAltitudePlane(a->ik_particle_rest, c->ik_particle_rest, d->ik_particle_rest,
-                                 b->ik_particle_rest, &con->altitudes[2].altitude, 0);
+            ComputeAltitudePlane(pa, pc, pd,
+                                 pb, &con->altitudes[2].altitude, 0);
         con->altitudes[3].enabled =
-            ComputeAltitudePlane(b->ik_particle_rest, d->ik_particle_rest, c->ik_particle_rest,
-                                 a->ik_particle_rest, &con->altitudes[3].altitude, 0);
+            ComputeAltitudePlane(pb, pd, pc,
+                                 pa, &con->altitudes[3].altitude, 0);
         con->altitudes[0].body = a;
         con->altitudes[1].body = b;
         con->altitudes[2].body = c;
@@ -1276,6 +1314,23 @@ __declspec(noinline) void SetConstraintAltitudes(creature_body_instance_data_s00
 
 
 #include <stddef.h>
+// The body of 0x0099c1a0 (animation.cpp) is here as well: with it in view cl knows that it keeps no address of its arguments.
+__declspec(noinline) inline cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
+{
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return cSPVector3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                      2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+
 namespace mig_s009e7bb0 {
 // Slice s009e7bb0 -- two helpers of the IK goal solver (nSPCreatureAnim::IKCreatureToGoals, 0x009f4660):
 //   0x009e7bb0  `IKCreatureToGoals'::ik_utils::DelegateGoals: for every child body of `body` that carries
@@ -1288,60 +1343,63 @@ namespace mig_s009e7bb0 {
 
 namespace checkerlib
 {
+// The value getters matter: the operators written with them read x from the vector and y, z from copies.
+// The same goes for the setter in the quaternion's constructor and for Add, which assigns a whole vector where += adds in place.
 class vector_3_s009e_7bb0
 { public:
     float x, y, z;
     vector_3_s009e_7bb0() {}
+    vector_3_s009e_7bb0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     vector_3_s009e_7bb0(const vector_3_s009e_7bb0& o) : x(o.x), y(o.y), z(o.z) {}
     vector_3_s009e_7bb0& operator=(const vector_3_s009e_7bb0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    vector_3_s009e_7bb0& operator+=(const vector_3_s009e_7bb0& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    vector_3_s009e_7bb0& operator/=(float s) { x /= s; y /= s; z /= s; return *this; }
+    void  Add(const vector_3_s009e_7bb0& o) { *this = vector_3_s009e_7bb0(GetX() + o.GetX(), GetY() + o.GetY(), GetZ() + o.GetZ()); }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
 class vector_4_s009e_7bb0
 { public:
     float x, y, z, w;
     vector_4_s009e_7bb0() {}
+    vector_4_s009e_7bb0(float x_, float y_, float z_, float w_) { Set(x_, y_, z_, w_); }
     vector_4_s009e_7bb0(const vector_4_s009e_7bb0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
     vector_4_s009e_7bb0& operator=(const vector_4_s009e_7bb0& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+    void  Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float GetW() const { return w; }
 };
 
-inline vector_3_s009e_7bb0 make_v3(float x, float y, float z)
-{
-    vector_3_s009e_7bb0 r;
-    r.x = x; r.y = y; r.z = z;
-    return r;
-}
-inline vector_3_s009e_7bb0 operator+(const vector_3_s009e_7bb0& a, const vector_3_s009e_7bb0& b) { return make_v3(a.x + b.x, a.y + b.y, a.z + b.z); }
-
-inline vector_4_s009e_7bb0 QuaternionConjugate(const vector_4_s009e_7bb0& q)
-{
-    vector_4_s009e_7bb0 r;
-    r.x = -q.x; r.y = -q.y; r.z = -q.z; r.w = q.w;
-    return r;
-}
-
-// Hamilton product a*b (rotation b, then a).
-inline vector_4_s009e_7bb0 QuaternionProduct(const vector_4_s009e_7bb0& a, const vector_4_s009e_7bb0& b)
-{
-    vector_4_s009e_7bb0 r;
-    r.x = ((b.x * a.w + b.w * a.x) - a.z * b.y) + a.y * b.z;
-    r.y = ((a.y * b.w + a.z * b.x) + b.y * a.w) - b.z * a.x;
-    r.z = ((a.z * b.w - a.y * b.x) + b.z * a.w) + b.y * a.x;
-    r.w = ((b.w * a.w - b.x * a.x) - a.y * b.y) - b.z * a.z;
-    return r;
-}
+inline vector_3_s009e_7bb0 operator+(const vector_3_s009e_7bb0& a, const vector_3_s009e_7bb0& b) { return vector_3_s009e_7bb0(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ()); }
+inline vector_3_s009e_7bb0 operator-(const vector_3_s009e_7bb0& a, const vector_3_s009e_7bb0& b) { return vector_3_s009e_7bb0(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ()); }
+inline vector_3_s009e_7bb0 operator*(const vector_3_s009e_7bb0& a, float s) { return vector_3_s009e_7bb0(a.GetX() * s, a.GetY() * s, a.GetZ() * s); }
+inline vector_4_s009e_7bb0 operator+(const vector_4_s009e_7bb0& a, const vector_4_s009e_7bb0& b) { return vector_4_s009e_7bb0(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline vector_4_s009e_7bb0 operator-(const vector_4_s009e_7bb0& a, const vector_4_s009e_7bb0& b) { return vector_4_s009e_7bb0(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline vector_4_s009e_7bb0 operator*(const vector_4_s009e_7bb0& a, float s) { return vector_4_s009e_7bb0(a.x * s, a.y * s, a.z * s, a.w * s); }
+inline float DotProduct(const vector_4_s009e_7bb0& a, const vector_4_s009e_7bb0& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
 
 // a * conjugate(b): the rotation that takes b's orientation to a's.
-inline void QuaternionRelative(vector_4_s009e_7bb0& r, const vector_4_s009e_7bb0& a0, const vector_4_s009e_7bb0& b0)
+inline vector_4_s009e_7bb0 QuaternionRelative(const vector_4_s009e_7bb0& a, const vector_4_s009e_7bb0& b)
 {
-    vector_4_s009e_7bb0 a = a0;
-    vector_4_s009e_7bb0 b = b0;
-    r.x = ((a.x * b.w - b.x * a.w) + b.y * a.z) - b.z * a.y;
-    r.y = ((a.y * b.w - a.z * b.x) - b.y * a.w) + b.z * a.x;
-    r.z = ((a.y * b.x + a.z * b.w) - b.y * a.x) - b.z * a.w;
-    r.w = ((a.y * b.y + a.z * b.z) + a.x * b.x) + a.w * b.w;
+    vector_4_s009e_7bb0 r;
+    r.x = b.GetW() * a.x - a.GetW() * b.x + a.GetZ() * b.GetY() - a.GetY() * b.GetZ();
+    r.y = a.GetY() * b.GetW() - a.GetZ() * b.x - a.GetW() * b.GetY() + a.x * b.GetZ();
+    r.z = a.GetY() * b.x + a.GetZ() * b.GetW() - a.x * b.GetY() - a.GetW() * b.GetZ();
+    r.w = a.GetY() * b.GetY() + a.GetZ() * b.GetZ() + a.x * b.x + a.GetW() * b.GetW();
+    return r;
 }
 
-__forceinline vector_3_s009e_7bb0 QuaternionVectorTransform(const vector_4_s009e_7bb0& q, const vector_3_s009e_7bb0& v)   // 0x0099c1a0
-{ return ((vector_3_s009e_7bb0 (__cdecl*)(const vector_4_s009e_7bb0&, const vector_3_s009e_7bb0&))&::nSPCreatureAnim::QuatRotate)(q, v); }
+// a + b with b flipped into the hemisphere of a (b and -b are the same rotation).
+inline vector_4_s009e_7bb0 QuaternionAddAligned(const vector_4_s009e_7bb0& a, const vector_4_s009e_7bb0& b)
+{
+    if (DotProduct(a, b) < 0.0f)
+        return a - b;
+    return a + b;
+}
+
+typedef vector_3_s009e_7bb0 (__cdecl* RotateFn)(const vector_4_s009e_7bb0& q, const vector_3_s009e_7bb0& v);   // 0x0099c1a0
 vector_4_s009e_7bb0 Normalize(const vector_4_s009e_7bb0& q, float* pLength);                       // 0x0099cae0
 }  // namespace checkerlib
 using namespace checkerlib;
@@ -1359,8 +1417,7 @@ struct ik_goals_data_s009e_7bb0
     unsigned char NumBIdx;       // +0x3
 
     ik_goals_data_s009e_7bb0() : TypeAndFlags(4), Reserved(0), ChildIdx(0xff), NumBIdx(0xff) {}
-    __forceinline void MergeChild(ik_goals_data_s009e_7bb0 child, unsigned long childIdx)  // 0x009e67c0
-    { ((::GoalState*)this)->MergeChild(*(const unsigned*)&child, childIdx); }
+    void Clear() { TypeAndFlags = 4; Reserved = 0; ChildIdx = 0xff; NumBIdx = 0xff; }
 };
 
 struct goal_pos_rot_s009e_7bb0                                   // size 0x24
@@ -1440,8 +1497,7 @@ void ik_utils_DelegateGoals(creature_instance_data_s009e_7bb0* creature, creatur
                             int* numDelegated, int* numPos, int* numRot, vector_3_s009e_7bb0* sumPos,
                             vector_4_s009e_7bb0* sumRot, ik_goals_data_s009e_7bb0* goals)
 {
-    unsigned long numChildren = body->static_data->num_children;
-    for (unsigned long i = 0; i < numChildren; ++i)
+    for (unsigned long i = 0, numChildren = body->static_data->num_children; i < numChildren; ++i)
     {
         creature_body_instance_data_s009e_7bb0& child = body->first_child[i];
         if ((child.ik_goals.TypeAndFlags & 7) == 4)
@@ -1451,77 +1507,30 @@ void ik_utils_DelegateGoals(creature_instance_data_s009e_7bb0* creature, creatur
         switch (child.ik_goal_mode)
         {
         case 0:
-            goals->MergeChild(child.ik_goals, i);
+            ((::GoalState*)goals)->MergeChild(*(const unsigned*)&child.ik_goals, i);
             break;
         case 1:
         {
             ++*numPos;
-            goals->MergeChild(child.ik_goals, i);
-            vector_4_s009e_7bb0 rot;
-            QuaternionRelative(rot, child.ik_delegate_rot, child.static_data->joint_orientation_q);
-            if (((sumRot->w * rot.w + sumRot->y * rot.y) + sumRot->z * rot.z) + sumRot->x * rot.x < 0.0f)
-            {
-                sumRot->x = sumRot->x - rot.x;
-                sumRot->y = sumRot->y - rot.y;
-                sumRot->z = sumRot->z - rot.z;
-                sumRot->w = sumRot->w - rot.w;
-            }
-            else
-            {
-                sumRot->x = sumRot->x + rot.x;
-                sumRot->y = sumRot->y + rot.y;
-                sumRot->z = sumRot->z + rot.z;
-                sumRot->w = sumRot->w + rot.w;
-            }
-            const float scale = creature->requested_scale;
-            const creature_body_static_data_s009e_7bb0* bs = body->static_data;
-            const creature_body_static_data_s009e_7bb0* cs = child.static_data;
-            vector_3_s009e_7bb0 link;
-            link.x = scale * bs->ik_joint_r__SCALABLE.x - cs->parent_local_joint_r__SCALABLE.x * scale;
-            link.y = bs->ik_joint_r__SCALABLE.y * scale - cs->parent_local_joint_r__SCALABLE.y * scale;
-            link.z = bs->ik_joint_r__SCALABLE.z * scale - cs->parent_local_joint_r__SCALABLE.z * scale;
-            const vector_3_s009e_7bb0& t = QuaternionVectorTransform(rot, link);
-            sumPos->x = sumPos->x + (t.x + child.ik_delegate_pos.x);
-            sumPos->y = sumPos->y + (child.ik_delegate_pos.y + t.y);
-            sumPos->z = (child.ik_delegate_pos.z + t.z) + sumPos->z;
+            ((::GoalState*)goals)->MergeChild(*(const unsigned*)&child.ik_goals, i);
+            const vector_4_s009e_7bb0 rot = QuaternionRelative(child.ik_delegate_rot, child.static_data->joint_orientation_q);
+            *sumRot = QuaternionAddAligned(*sumRot, rot);
+            const vector_3_s009e_7bb0 link = body->static_data->ik_joint_r__SCALABLE * creature->requested_scale
+                - child.static_data->parent_local_joint_r__SCALABLE * creature->requested_scale;
+            sumPos->Add(child.ik_delegate_pos + ((RotateFn)&::nSPCreatureAnim::QuatRotate)(rot, link));
             break;
         }
         case 2:
         {
             ++*numPos;
             ++*numDelegated;
-            child.ik_goals.TypeAndFlags = 4;
-            child.ik_goals.Reserved = 0;
-            child.ik_goals.ChildIdx = 0xff;
-            child.ik_goals.NumBIdx = 0xff;
+            child.ik_goals.Clear();
             child.ik_invmass = -1.0f;
-            vector_4_s009e_7bb0 rot;
-            QuaternionRelative(rot, child.ik_goal_orientation, child.static_data->joint_orientation_q);
-            if (((sumRot->y * rot.y + sumRot->z * rot.z) + sumRot->w * rot.w) + sumRot->x * rot.x < 0.0f)
-            {
-                sumRot->x = sumRot->x - rot.x;
-                sumRot->y = sumRot->y - rot.y;
-                sumRot->z = sumRot->z - rot.z;
-                sumRot->w = sumRot->w - rot.w;
-            }
-            else
-            {
-                sumRot->x = sumRot->x + rot.x;
-                sumRot->y = sumRot->y + rot.y;
-                sumRot->z = sumRot->z + rot.z;
-                sumRot->w = sumRot->w + rot.w;
-            }
-            const float scale = creature->requested_scale;
-            const creature_body_static_data_s009e_7bb0* bs = body->static_data;
-            const creature_body_static_data_s009e_7bb0* cs = child.static_data;
-            vector_3_s009e_7bb0 link;
-            link.x = scale * bs->ik_joint_r__SCALABLE.x - cs->parent_local_joint_r__SCALABLE.x * scale;
-            link.y = bs->ik_joint_r__SCALABLE.y * scale - cs->parent_local_joint_r__SCALABLE.y * scale;
-            link.z = bs->ik_joint_r__SCALABLE.z * scale - cs->parent_local_joint_r__SCALABLE.z * scale;
-            const vector_3_s009e_7bb0& t = QuaternionVectorTransform(rot, link);
-            sumPos->x = sumPos->x + (child.ik_particle_goal.x + t.x);
-            sumPos->y = sumPos->y + (child.ik_particle_goal.y + t.y);
-            sumPos->z = (child.ik_particle_goal.z + t.z) + sumPos->z;
+            const vector_4_s009e_7bb0 rot = QuaternionRelative(child.ik_goal_orientation, child.static_data->joint_orientation_q);
+            *sumRot = QuaternionAddAligned(*sumRot, rot);
+            const vector_3_s009e_7bb0 link = body->static_data->ik_joint_r__SCALABLE * creature->requested_scale
+                - child.static_data->parent_local_joint_r__SCALABLE * creature->requested_scale;
+            sumPos->Add(child.ik_particle_goal + ((RotateFn)&::nSPCreatureAnim::QuatRotate)(rot, link));
             break;
         }
         }
@@ -1531,54 +1540,29 @@ void ik_utils_DelegateGoals(creature_instance_data_s009e_7bb0* creature, creatur
 // Smaller of two values, returned by reference (std::min semantics).
 template <typename T> inline const T& min_ref(const T& a, const T& b) { return (b < a) ? b : a; }
 
+inline void AddWeight(float& sum, const float& weight) { sum += weight; }
+
 // Folds the extra goal of the root body into its goal and derives the root goal position / orientation;
 // rootRot receives the root orientation relative to the rest pose, rootPos the scaled rest centre.
 // @ 0x009e8210
 __declspec(noinline) void IKComputeRootGoal(creature_instance_data_s009e_7bb0* creature, creature_body_instance_data_s009e_7bb0* root,
                        vector_4_s009e_7bb0* rootRot, vector_3_s009e_7bb0* rootPos)
 {
-    const float scale = creature->requested_scale;
-    rootPos->x = root->static_data->rest_center__SCALABLE.x * scale;
-    rootPos->y = root->static_data->rest_center__SCALABLE.y * scale;
-    rootPos->z = root->static_data->rest_center__SCALABLE.z * scale;
+    *rootPos = root->static_data->rest_center__SCALABLE * creature->requested_scale;
 
-    // goal += goal_extra (position + weight)
-    root->goal.pos.x = root->goal.pos.x + root->goal_extra.pos.x;
-    root->goal.pos.y = root->goal_extra.pos.y + root->goal.pos.y;
-    root->goal.pos.z = root->goal_extra.pos.z + root->goal.pos.z;
-    root->goal.pos_weight = root->goal_extra.pos_weight + root->goal.pos_weight;
+    // goal += goal_extra, the rotation aligned to the goal's hemisphere
+    root->goal.pos += root->goal_extra.pos;
+    AddWeight(root->goal.pos_weight, root->goal_extra.pos_weight);
+    root->goal.rot = QuaternionAddAligned(root->goal.rot, root->goal_extra.rot);
+    AddWeight(root->goal.rot_weight, root->goal_extra.rot_weight);
 
-    // goal.rot += +-goal_extra.rot (hemisphere aligned), weights add
-    float dot = ((root->goal.rot.x * root->goal_extra.rot.x + root->goal.rot.y * root->goal_extra.rot.y)
-                 + root->goal.rot.z * root->goal_extra.rot.z) + root->goal.rot.w * root->goal_extra.rot.w;
-    if (dot < 0.0f)
-    {
-        root->goal.rot.x = root->goal.rot.x - root->goal_extra.rot.x;
-        root->goal.rot.y = root->goal.rot.y - root->goal_extra.rot.y;
-        root->goal.rot.z = root->goal.rot.z - root->goal_extra.rot.z;
-        root->goal.rot.w = root->goal.rot.w - root->goal_extra.rot.w;
-    }
-    else
-    {
-        root->goal.rot.x = root->goal.rot.x + root->goal_extra.rot.x;
-        root->goal.rot.y = root->goal.rot.y + root->goal_extra.rot.y;
-        root->goal.rot.z = root->goal.rot.z + root->goal_extra.rot.z;
-        root->goal.rot.w = root->goal.rot.w + root->goal_extra.rot.w;
-    }
-    root->goal.rot_weight = root->goal_extra.rot_weight + root->goal.rot_weight;
-
-    // position: weighted average, blended with the rest centre while the weight is below 1
+    // Root position: average of the goals, blended with the rest centre while the weight is below 1.
     if (root->goal.pos_weight > 0.0f)
     {
-        float inv = 1.0f / root->goal.pos_weight;
-        root->goal.pos.x = inv * root->goal.pos.x;
-        root->goal.pos.y = inv * root->goal.pos.y;
-        root->goal.pos.z = inv * root->goal.pos.z;
-        float t = min_ref(root->goal.pos_weight, 1.0f);
-        float s = 1.0f - t;
-        root->ik_root_pos.x = root->goal.pos.x * t + rootPos->x * s;
-        root->ik_root_pos.y = root->goal.pos.y * t + rootPos->y * s;
-        root->ik_root_pos.z = root->goal.pos.z * t + rootPos->z * s;
+        root->goal.pos /= root->goal.pos_weight;
+        const float t = min_ref(root->goal.pos_weight, 1.0f);
+        const float s = 1.0f - t;
+        root->ik_root_pos = root->goal.pos * t + *rootPos * s;
         root->goal.pos_weight = 1.0f;
     }
     else
@@ -1586,39 +1570,20 @@ __declspec(noinline) void IKComputeRootGoal(creature_instance_data_s009e_7bb0* c
         root->ik_root_pos = *rootPos;
     }
 
-    // orientation: normalized goal, blended with the rest orientation while the weight is below 1
+    // Root orientation: the same with the rest orientation.
     if (root->goal.rot_weight > 0.0f)
     {
         root->goal.rot = Normalize(root->goal.rot, 0);
-        if (root->goal.rot_weight >= 1.0f)
+        if (root->goal.rot_weight < 1.0f)
         {
-            root->ik_goal_orientation = root->goal.rot;
+            const float t = min_ref(root->goal.rot_weight, 1.0f);
+            const float s = 1.0f - t;
+            root->ik_goal_orientation = Normalize(QuaternionAddAligned(root->goal.rot * t, root->static_data->rest_orientation_q * s), 0);
             root->goal.rot_weight = 1.0f;
         }
         else
         {
-            float t = min_ref(root->goal.rot_weight, 1.0f);
-            float s = 1.0f - t;
-            const vector_4_s009e_7bb0& rest = root->static_data->rest_orientation_q;
-            vector_4_s009e_7bb0 a;
-            a.x = root->goal.rot.x * t;
-            a.y = root->goal.rot.y * t;
-            a.z = root->goal.rot.z * t;
-            a.w = root->goal.rot.w * t;
-            vector_4_s009e_7bb0 b;
-            b.x = rest.x * s;
-            b.y = rest.y * s;
-            b.z = rest.z * s;
-            b.w = rest.w * s;
-            if (((a.x * b.x + a.y * b.y) + a.z * b.z) + a.w * b.w < 0.0f)
-            {
-                a.x = a.x - b.x; a.y = a.y - b.y; a.z = a.z - b.z; a.w = a.w - b.w;
-            }
-            else
-            {
-                a.x = a.x + b.x; a.y = a.y + b.y; a.z = a.z + b.z; a.w = a.w + b.w;
-            }
-            root->ik_goal_orientation = Normalize(a, 0);
+            root->ik_goal_orientation = root->goal.rot;
             root->goal.rot_weight = 1.0f;
         }
     }
@@ -1628,7 +1593,7 @@ __declspec(noinline) void IKComputeRootGoal(creature_instance_data_s009e_7bb0* c
     }
 
     root->ik_goal_ready = 1;
-    QuaternionRelative(*rootRot, root->ik_goal_orientation, root->static_data->rest_orientation_q);
+    *rootRot = QuaternionRelative(root->ik_goal_orientation, root->static_data->rest_orientation_q);
     root->ik_orientation_rest = root->ik_goal_orientation;
     root->ik_particle = root->ik_root_pos;
     root->ik_particle_rest = root->ik_root_pos;
@@ -1637,6 +1602,7 @@ __declspec(noinline) void IKComputeRootGoal(creature_instance_data_s009e_7bb0* c
     root->ik_invmass = 0.0f;
     root->ik_parent_length = 0.0f;
 }
+
 } // namespace nSPCreatureAnim
 } // namespace mig_s009e7bb0
 
@@ -1663,12 +1629,21 @@ class vector_3_s009e_8860
 {
 public:
     float x, y, z;
+    void Set(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    vector_3_s009e_8860& Divide(float s) { Set(x / s, y / s, z / s); return *this; }
     vector_3_s009e_8860& operator=(const vector_3_s009e_8860& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 class vector_4_s009e_8860
 {
 public:
     float x, y, z, w;
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float GetW() const { return w; }
     vector_4_s009e_8860& operator=(const vector_4_s009e_8860& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
 __forceinline vector_4_s009e_8860 Normalize(const vector_4_s009e_8860& q, float* pLength)   // 0x0099cae0
@@ -1847,81 +1822,6 @@ __declspec(noinline) void IKFinishGoals(creature_instance_data_s009e_8860* creat
     body->ik_particle_goal_prev.z = pz;
 }
 
-// @ 0x009e90a0
-void FUN_009e90a0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
-                  const vector_3_s009e_8860* vec, vector_3_s009e_8860* outPos, vector_4_s009e_8860* outRot)
-{
-    body->ik_blend_pos.x = body->ik_in_pos.x + body->ik_blend_pos.x;
-    body->ik_blend_pos.y = body->ik_in_pos.y + body->ik_blend_pos.y;
-    body->ik_blend_pos.z = body->ik_in_pos.z + body->ik_blend_pos.z;
-    body->ik_blend_pos_weight = body->ik_in_pos_weight + body->ik_blend_pos_weight;
-
-    float dot = ((body->ik_blend_rot.x * body->ik_in_rot.x + body->ik_blend_rot.y * body->ik_in_rot.y)
-                 + body->ik_blend_rot.z * body->ik_in_rot.z) + body->ik_blend_rot.w * body->ik_in_rot.w;
-    float rx, ry, rz, rw;
-    if (0.0f <= dot)
-    {
-        rx = body->ik_blend_rot.x + body->ik_in_rot.x;
-        ry = body->ik_blend_rot.y + body->ik_in_rot.y;
-        rz = body->ik_blend_rot.z + body->ik_in_rot.z;
-        rw = body->ik_blend_rot.w + body->ik_in_rot.w;
-    }
-    else
-    {
-        rx = body->ik_blend_rot.x - body->ik_in_rot.x;
-        ry = body->ik_blend_rot.y - body->ik_in_rot.y;
-        rz = body->ik_blend_rot.z - body->ik_in_rot.z;
-        rw = body->ik_blend_rot.w - body->ik_in_rot.w;
-    }
-    body->ik_blend_rot.x = rx;
-    body->ik_blend_rot.y = ry;
-    body->ik_blend_rot.z = rz;
-    body->ik_blend_rot.w = rw;
-    body->ik_blend_rot_weight = body->ik_in_rot_weight + body->ik_blend_rot_weight;
-
-    if (body->ik_blend_rot_weight > 0.0f)
-    {
-        vector_4_s009e_8860 r;
-        Normalize(&r, body->ik_blend_rot, 0);
-        body->ik_blend_rot.x = r.x;
-        body->ik_blend_rot.y = r.y;
-        body->ik_blend_rot.z = r.z;
-        body->ik_blend_rot.w = r.w;
-        body->ik_blend_rot_weight = 1.0f;
-        outRot->x = body->ik_blend_rot.x;
-        outRot->y = body->ik_blend_rot.y;
-        outRot->z = body->ik_blend_rot.z;
-        outRot->w = body->ik_blend_rot.w;
-    }
-    else
-    {
-        outRot->x = body->ik_cached_rot.x;
-        outRot->y = body->ik_cached_rot.y;
-        outRot->z = body->ik_cached_rot.z;
-        outRot->w = body->ik_cached_rot.w;
-    }
-
-    if (body->ik_blend_pos_weight > 0.0f)
-    {
-        float invN = 1.0f / body->ik_blend_pos_weight;
-        body->ik_blend_pos.x = invN * body->ik_blend_pos.x;
-        body->ik_blend_pos.y = body->ik_blend_pos.y * invN;
-        body->ik_blend_pos.z = body->ik_blend_pos.z * invN;
-        body->ik_blend_pos_weight = 1.0f;
-        vector_3_s009e_8860 t;
-        QuaternionVectorTransform(&t, *outRot, *vec);
-        outPos->x = body->ik_blend_pos.x + t.x;
-        outPos->y = t.y + body->ik_blend_pos.y;
-        outPos->z = t.z + body->ik_blend_pos.z;
-    }
-    else
-    {
-        outPos->x = fallbackPos->x;
-        outPos->y = fallbackPos->y;
-        outPos->z = fallbackPos->z;
-    }
-}
-
 inline vector_3_s009e_8860 operator+(const vector_3_s009e_8860& a, const vector_3_s009e_8860& b)
 {
     vector_3_s009e_8860 r;
@@ -1944,6 +1844,79 @@ inline vector_3_s009e_8860& operator/=(vector_3_s009e_8860& v, float s)
 // The two helpers of animation.cpp, seen with this slice's vector types.
 typedef vector_4_s009e_8860 (__cdecl* NormalizeFn)(const vector_4_s009e_8860& q, float* pLength);
 typedef vector_3_s009e_8860 (__cdecl* RotateFn)(const vector_4_s009e_8860& q, const vector_3_s009e_8860& v);
+
+inline float DotProduct(const vector_4_s009e_8860& a, const vector_4_s009e_8860& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+// The result of a vector sum: built by a constructor, which the plain vector class of this slice does not have.
+struct vector_sum_3 : vector_3_s009e_8860
+{
+    vector_sum_3(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+};
+
+inline vector_sum_3 Add(const vector_3_s009e_8860& a, const vector_3_s009e_8860& b)
+{
+    return vector_sum_3(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ());
+}
+
+// @ 0x009e90a0
+void FUN_009e90a0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
+                  const vector_3_s009e_8860* vec, vector_3_s009e_8860* outPos, vector_4_s009e_8860* outRot)
+{
+    body->ik_blend_pos.x += body->ik_in_pos.x;
+    body->ik_blend_pos.y += body->ik_in_pos.y;
+    body->ik_blend_pos.z += body->ik_in_pos.z;
+    body->ik_blend_pos_weight += body->ik_in_pos_weight;
+
+    // Add the new rotation, flipped into the hemisphere of the running sum (q and -q are the same rotation).
+    vector_4_s009e_8860& sum = body->ik_blend_rot;
+    const vector_4_s009e_8860& in = body->ik_in_rot;
+    const float dot = DotProduct(sum, in);
+    float rx, ry, rz, rw;
+    if (dot < 0.0f)
+    {
+        rx = sum.x - in.x;
+        ry = sum.y - in.y;
+        rz = sum.z - in.z;
+        rw = sum.w - in.w;
+    }
+    else
+    {
+        rx = sum.x + in.x;
+        ry = sum.y + in.y;
+        rz = sum.z + in.z;
+        rw = sum.w + in.w;
+    }
+    sum.x = rx;
+    sum.y = ry;
+    sum.z = rz;
+    sum.w = rw;
+    body->ik_blend_rot_weight += body->ik_in_rot_weight;
+
+    if (body->ik_blend_rot_weight > 0.0f)
+    {
+        body->ik_blend_rot = ((NormalizeFn)&::checkerlib::Normalize)(body->ik_blend_rot, 0);
+        body->ik_blend_rot_weight = 1.0f;
+        *outRot = body->ik_blend_rot;
+    }
+    else
+    {
+        *outRot = body->ik_cached_rot;
+    }
+
+    if (body->ik_blend_pos_weight > 0.0f)
+    {
+        body->ik_blend_pos.Divide(body->ik_blend_pos_weight);
+        body->ik_blend_pos_weight = 1.0f;
+        *outPos = Add(((RotateFn)&::nSPCreatureAnim::QuatRotate)(*outRot, *vec), body->ik_blend_pos);
+    }
+    else
+    {
+        *outPos = *fallbackPos;
+    }
+}
 
 // @ 0x009e92f0
 void FUN_009e92f0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
@@ -1988,15 +1961,36 @@ namespace mig_s009e9430 {
 
 namespace checkerlib
 {
+// The getters and Set matter: they decide which components an inlined operator reads through a copy.
 class vector_3_s009e_9430
 { public:
     float x, y, z;
+    vector_3_s009e_9430() {}
+    vector_3_s009e_9430(float x_, float y_, float z_) { Set(x_, y_, z_); }
+    vector_3_s009e_9430(const vector_3_s009e_9430& o) : x(o.x), y(o.y), z(o.z) {}
+    vector_3_s009e_9430& operator=(const vector_3_s009e_9430& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    vector_3_s009e_9430& operator+=(const vector_3_s009e_9430& o) { Set(GetX() + o.GetX(), GetY() + o.GetY(), GetZ() + o.GetZ()); return *this; }
+    void  Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
 class vector_4_s009e_9430
 { public:
     float x, y, z, w;
+    vector_4_s009e_9430() {}
+    vector_4_s009e_9430(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    vector_4_s009e_9430(const vector_4_s009e_9430& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    vector_4_s009e_9430& operator=(const vector_4_s009e_9430& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
     void __thiscall assign(const vector_4_s009e_9430* src);   // 0x00572600
 };
+
+inline vector_3_s009e_9430 operator+(const vector_3_s009e_9430& a, const vector_3_s009e_9430& b) { return vector_3_s009e_9430(a.x + b.GetX(), a.y + b.GetY(), a.z + b.GetZ()); }
+inline vector_3_s009e_9430 operator-(const vector_3_s009e_9430& a, const vector_3_s009e_9430& b) { return vector_3_s009e_9430(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ()); }
+inline vector_3_s009e_9430 operator*(const vector_3_s009e_9430& a, float s) { return vector_3_s009e_9430(a.x * s, a.y * s, a.z * s); }
+inline vector_4_s009e_9430 operator+(const vector_4_s009e_9430& a, const vector_4_s009e_9430& b) { return vector_4_s009e_9430(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline vector_4_s009e_9430 operator-(const vector_4_s009e_9430& a, const vector_4_s009e_9430& b) { return vector_4_s009e_9430(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline float DotProduct(const vector_4_s009e_9430& a, const vector_4_s009e_9430& b) { return b.w * a.w + b.z * a.z + b.x * a.x + b.y * a.y; }
 
 __forceinline vector_4_s009e_9430* QuatNormalize(vector_4_s009e_9430* out, const vector_4_s009e_9430* in, float* lenOut)  // 0x0099cae0
 { return ((vector_4_s009e_9430* (__cdecl*)(vector_4_s009e_9430*, const vector_4_s009e_9430*, float*))&::checkerlib::Normalize)(out, in, lenOut); }
@@ -2060,29 +2054,38 @@ typedef char AssertStaticJoint[offsetof(creature_body_static_data_s009e_9430, pa
 typedef char AssertBodyCenter[offsetof(creature_body_instance_data_s009e_9430, ik_center_local) == 0x58 ? 1 : -1];
 typedef char AssertBodyRest[offsetof(creature_body_instance_data_s009e_9430, ik_rest_orientation) == 0x200 ? 1 : -1];
 
-// a * conjugate(b) written the way the original orders each product (see the two uses below).
-inline void RelativeA(vector_4_s009e_9430& r, const vector_4_s009e_9430& q, const vector_4_s009e_9430& j)
+// a * conjugate(b): the rotation that takes b's orientation to a's.
+inline vector_4_s009e_9430 QuaternionRelative(const vector_4_s009e_9430& a, const vector_4_s009e_9430& b)
 {
-    r.x = ((q.x * j.w - j.x * q.w) + j.y * q.z) - j.z * q.y;
-    r.y = ((q.y * j.w - q.z * j.x) - j.y * q.w) + j.z * q.x;
-    r.z = ((q.y * j.x + q.z * j.w) - j.y * q.x) - j.z * q.w;
-    r.w = ((q.y * j.y + j.z * q.z) + j.x * q.x) + q.w * j.w;
+    return vector_4_s009e_9430(b.w * a.x - a.w * b.x + a.z * b.y - a.y * b.z,
+             a.y * b.w - a.z * b.x - a.w * b.y + a.x * b.z,
+             a.y * b.x + a.z * b.w - a.x * b.y - a.w * b.z,
+             a.y * b.y + a.z * b.z + a.x * b.x + a.w * b.w);
 }
 
-// Blended-goal quaternion transform (mode 1).
-inline void XformA(vector_3_s009e_9430& r, const vector_4_s009e_9430& q, const vector_3_s009e_9430& v)
+// a + b with b flipped into the hemisphere of a (b and -b are the same rotation).
+inline vector_4_s009e_9430 QuaternionAddAligned(const vector_4_s009e_9430& a, const vector_4_s009e_9430& b)
 {
-    r.x = (((-(q.z * q.z) + -(q.y * q.y)) * v.x + (q.z * q.x + q.w * q.y) * v.z) + (q.y * q.x - q.w * q.z) * v.y) * 2.0f + v.x;
-    r.y = (((q.y * q.x + q.w * q.z) * v.x + (-(q.z * q.z) + -(q.x * q.x)) * v.y) + (q.y * q.z - q.w * q.x) * v.z) * 2.0f + v.y;
-    r.z = (((q.z * q.x - q.w * q.y) * v.x + (-(q.y * q.y) + -(q.x * q.x)) * v.z) + (q.y * q.z + q.w * q.x) * v.y) * 2.0f + v.z;
+    if (DotProduct(a, b) < 0.0f)
+        return a - b;
+    return a + b;
 }
 
-// Anchored-goal quaternion transform (mode 2).
-inline void XformB(vector_3_s009e_9430& r, const vector_4_s009e_9430& q, const vector_3_s009e_9430& v)
+// v rotated by the unit quaternion q (the same body as 0x0099c1a0, inlined here).
+__forceinline vector_3_s009e_9430 RotateVector(const vector_4_s009e_9430& q, const vector_3_s009e_9430& v)
 {
-    r.x = (((q.z * q.x + q.w * q.y) * v.z + (q.y * q.x - q.w * q.z) * v.y) + (-(q.z * q.z) + -(q.y * q.y)) * v.x) * 2.0f + v.x;
-    r.y = (((-(q.z * q.z) + -(q.x * q.x)) * v.y + (q.z * q.y - q.w * q.x) * v.z) + (q.y * q.x + q.w * q.z) * v.x) * 2.0f + v.y;
-    r.z = (((q.z * q.y + q.w * q.x) * v.y + (-(q.y * q.y) + -(q.x * q.x)) * v.z) + (q.z * q.x - q.w * q.y) * v.x) * 2.0f + v.z;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return vector_3_s009e_9430(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+             2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+             2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
 
 // @ 0x009e9430
@@ -2288,73 +2291,27 @@ __declspec(noinline) void IKSumDelegatedGoals(creature_instance_data_s009e_9430*
     unsigned long numChildren = body->static_data->num_children;
     for (unsigned long i = 0; i < numChildren; ++i)
     {
-        creature_body_instance_data_s009e_9430* child = &body->first_child[i];
-        switch (child->ik_goal_mode)
+        creature_body_instance_data_s009e_9430& child = body->first_child[i];
+        switch (child.ik_goal_mode)
         {
         case 1:
         {
             ++*count;
-            vector_4_s009e_9430 q;
-            RelativeA(q, child->ik_delegate_rot, child->static_data->joint_orientation_q);
-            if (0.0f <= ((sumRot->x * q.x + sumRot->w * q.w) + sumRot->y * q.y) + sumRot->z * q.z)
-            {
-                sumRot->y = sumRot->y + q.y;
-                sumRot->x = sumRot->x + q.x;
-                sumRot->z = sumRot->z + q.z;
-                sumRot->w = sumRot->w + q.w;
-            }
-            else
-            {
-                sumRot->y = sumRot->y - q.y;
-                sumRot->x = sumRot->x - q.x;
-                sumRot->z = sumRot->z - q.z;
-                sumRot->w = sumRot->w - q.w;
-            }
-            const float scale = creature->requested_scale;
-            creature_body_static_data_s009e_9430* cs = child->static_data;
-            creature_body_static_data_s009e_9430* bs = body->static_data;
-            vector_3_s009e_9430 d;
-            d.x = bs->ik_joint_r__SCALABLE.x * scale - cs->parent_local_joint_r__SCALABLE.x * scale;
-            d.y = bs->ik_joint_r__SCALABLE.y * scale - cs->parent_local_joint_r__SCALABLE.y * scale;
-            d.z = bs->ik_joint_r__SCALABLE.z * scale - cs->parent_local_joint_r__SCALABLE.z * scale;
-            vector_3_s009e_9430 t;
-            XformA(t, q, d);
-            sumPos->x = sumPos->x + (child->ik_delegate_pos.x + t.x);
-            sumPos->y = sumPos->y + (child->ik_delegate_pos.y + t.y);
-            sumPos->z = (child->ik_delegate_pos.z + t.z) + sumPos->z;
+            const vector_4_s009e_9430 rot = QuaternionRelative(child.ik_delegate_rot, child.static_data->joint_orientation_q);
+            *sumRot = QuaternionAddAligned(*sumRot, rot);
+            const vector_3_s009e_9430 link = body->static_data->ik_joint_r__SCALABLE * creature->requested_scale
+                - child.static_data->parent_local_joint_r__SCALABLE * creature->requested_scale;
+            *sumPos += child.ik_delegate_pos + RotateVector(rot, link);
             break;
         }
         case 2:
         {
             ++*count;
-            vector_4_s009e_9430 q;
-            RelativeA(q, child->ik_goal_orientation, child->static_data->joint_orientation_q);
-            if (0.0f <= ((sumRot->y * q.y + sumRot->z * q.z) + sumRot->w * q.w) + sumRot->x * q.x)
-            {
-                sumRot->y = sumRot->y + q.y;
-                sumRot->x = sumRot->x + q.x;
-                sumRot->z = sumRot->z + q.z;
-                sumRot->w = sumRot->w + q.w;
-            }
-            else
-            {
-                sumRot->y = sumRot->y - q.y;
-                sumRot->x = sumRot->x - q.x;
-                sumRot->z = sumRot->z - q.z;
-                sumRot->w = sumRot->w - q.w;
-            }
-            const float scale = creature->requested_scale;
-            creature_body_static_data_s009e_9430* cs = child->static_data;
-            creature_body_static_data_s009e_9430* bs = body->static_data;
-            vector_3_s009e_9430 d;
-            d.x = bs->ik_joint_r__SCALABLE.x * scale - cs->parent_local_joint_r__SCALABLE.x * scale;
-            d.y = bs->ik_joint_r__SCALABLE.y * scale - cs->parent_local_joint_r__SCALABLE.y * scale;
-            d.z = bs->ik_joint_r__SCALABLE.z * scale - cs->parent_local_joint_r__SCALABLE.z * scale;
-            vector_3_s009e_9430 t;
-            XformB(t, q, d);
-            sumPos->x = (child->ik_particle_goal.x + t.x) + sumPos->x;
-            sumPos->y = sumPos->y + (child->ik_particle_goal.y + t.y);
-            sumPos->z = (child->ik_particle_goal.z + t.z) + sumPos->z;
+            const vector_4_s009e_9430 rot = QuaternionRelative(child.ik_goal_orientation, child.static_data->joint_orientation_q);
+            *sumRot = QuaternionAddAligned(*sumRot, rot);
+            const vector_3_s009e_9430 link = body->static_data->ik_joint_r__SCALABLE * creature->requested_scale
+                - child.static_data->parent_local_joint_r__SCALABLE * creature->requested_scale;
+            *sumPos += child.ik_particle_goal + RotateVector(rot, link);
             break;
         }
         }
@@ -3687,11 +3644,6 @@ namespace mig_s009ed8c0 {
 // Slice s009ed8c0 -- checkerlib vector / matrix / quaternion helpers used by the
 // nSPCreatureAnim IK solver.  Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 //
-// Register conventions in the original:
-//   0x009ed8c0  ECX = offset, EDX = normal, ESI = anchor, stack = (out, d), returns out in EAX.
-//               A non-standard register ABI (an argument lives in ESI), so it is modelled here as
-//               a plain 5-argument cdecl, exactly as the caller slice s009f1990 declares it.  This
-//               is why s009ed8c0 can never be byte-exact.
 //   0x009edb70  ordinary cdecl with a hidden sret matrix pointer (first stack arg).
 //   0x009edcf0  ordinary __thiscall (ECX = out quaternion, 4 stack args, ret 0x10).
 #pragma intrinsic(sqrt)
@@ -3701,42 +3653,6 @@ namespace checkerlib
 
 class vector_3_s009e_d8c0 { public: float x, y, z; };
 class vector_4_s009e_d8c0 { public: float x, y, z, w; };
-
-// The point on the plane { x : n.x = d } that is at the same distance from `anchor` as `off`
-// describes:  moved = off + n*d - n*(n.(anchor+off)), perp = off - n*(n.off),
-// disc = (perp.moved)^2 - (|moved|^2 - |off|^2)*|perp|^2,
-// t = (sqrt(disc) - perp.moved) / (|perp|^2 + 1e-8), out = anchor + perp*t + moved.
-// @ 0x009ed8c0
-__declspec(noinline) vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
-                           vector_3_s009e_d8c0* out, float d)
-{
-    float nx = n->x, ny = n->y, nz = n->z;
-    float ox = off->x, oy = off->y, oz = off->z;
-    float ax = anchor->x, ay = anchor->y, az = anchor->z;
-
-    float dot = (nx * (ax + ox) + ny * (ay + oy)) + nz * (az + oz);
-    float mx = (ox + nx * d) - nx * dot;
-    float my = (oy + ny * d) - ny * dot;
-    float mz = (oz + nz * d) - nz * dot;
-
-    float dot2 = (nz * oz + ny * oy) + nx * ox;
-    float px = ox - nx * dot2;
-    float py = oy - ny * dot2;
-    float pz = oz - nz * dot2;
-
-    float p2 = (py * py + pz * pz) + px * px;
-    float f5 = (pz * mz + py * my) + px * mx;
-    float disc = f5 * f5 - (((my * my + mz * mz) + mx * mx) - ((oz * oz + oy * oy) + ox * ox)) * p2;
-    if (disc > 0.0f)
-        disc = (float)sqrt((double)disc);
-    else
-        disc = 0.0f;
-    float t = (disc - f5) / (p2 + 1e-8f);
-    out->x = ax + (px * t + mx);
-    out->y = ay + (py * t + my);
-    out->z = az + (pz * t + mz);
-    return out;
-}
 
 } // namespace checkerlib
 } // namespace mig_s009ed8c0
@@ -3786,6 +3702,16 @@ inline cross_product_3 CrossProduct(const vector_3& a, const vector_3& b)
     return cross_product_3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
+inline vector_3 operator+(const vector_3& a, const vector_3& b)
+{
+    return vector_3(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ());
+}
+inline vector_3 operator-(const vector_3& a, const vector_3& b)
+{
+    return vector_3(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ());
+}
+inline vector_3 operator*(const vector_3& a, const float& s) { return vector_3(a.x * s, a.y * s, a.z * s); }
+
 // Scales v to unit length; the small term keeps a zero vector finite.
 inline void NormalizeSafe(vector_3& v) { v /= v.Length() + 1e-8f; }
 
@@ -3800,6 +3726,20 @@ inline matrix_3x3::matrix_3x3(mode m)
 {
     if (m == Identity)
         InitIdentity();
+}
+
+// The point on the plane { x : n.x = d } that is as far from `anchor` as `anchor + off` is.  Only this file calls it, so
+// the compiler passes off, anchor and n in registers.
+// @ 0x009ed8c0
+static __declspec(noinline) vector_3 SolvePlaneTarget(const vector_3& off, const vector_3& anchor, const vector_3& n, float d)
+{
+    vector_3 moved = off + n * d - n * DotProduct(n, anchor + off);
+    vector_3 perp = off - n * DotProduct(n, off);
+    float a = DotProduct(perp, perp);
+    float b = DotProduct(perp, moved);
+    float disc = b * b - (DotProduct(moved, moved) - DotProduct(off, off)) * a;
+    float root = disc > 0.0f ? sqrtf(disc) : 0.0f;
+    return anchor + (moved + perp * ((root - b) / (a + 1e-8f)));
 }
 
 // The rotation that takes unit direction a onto unit direction b.  *pCos (if given) receives a.b.  Parallel directions
@@ -3881,24 +3821,31 @@ __forceinline Quat* Quat::FromAxisSC(const Vec3* axis, float s, float c, int fla
 }
 
 
+// a vector that is copied float by float
+struct SplineVec : Vec3 {
+    SplineVec() {}
+    SplineVec(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    SplineVec& operator=(const Vec3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+
 // @ 0x009eddc0
 void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
 {
     Vec3 tmp;
-    Vec3 p0 = ctx->start->pos;
+    SplineVec p0 = ctx->start->pos;
     Body* end = ctx->end;
-    Vec3 p1 = end->pos;
+    SplineVec p1 = end->pos;
 
     // Start/end frames in world space.
-    Vec3 tan0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startTan);
-    Vec3 up0  = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startUp);
-    Vec3 vel0, acc0, vel1, acc1;
+    SplineVec tan0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startTan);
+    SplineVec up0  = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startUp);
+    SplineVec vel0, acc0, vel1, acc1;
     if (ctx->count >= g_splineMinCount) {
         vel0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startVel);
         acc0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startAcc);
     }
-    Vec3 tan1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endTan);
-    Vec3 up1  = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endUp);
+    SplineVec tan1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endTan);
+    SplineVec up1  = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endUp);
     if (ctx->count >= g_splineMinCount) {
         vel1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endVel);
         acc1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endAcc);
@@ -4124,7 +4071,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
         do {
             Mat3 local, conj, rq, rt, rm;
             QuatToMat3(local, n->localRot.x, n->localRot.y, n->localRot.z, n->localRot.w);
-            Matrix33_Multiply(conj.m, local.m, accum.m);
+            ((void (__cdecl*)(float*, const float*, const float*))Matrix33_Multiply)(conj.m, local.m, accum.m);
 
             QuatToMat3(rq, n->quat.x, n->quat.y, n->quat.z, n->quat.w);
             // rt = rq * conj
@@ -4541,13 +4488,11 @@ void __thiscall IKContext::Update(Body* p)
                 c.z = p->pos.z - a.z;
                 float proj = (c.z * n.z + c.y * n.y) + c.x * n.x;
                 float blend = Smoothstep(curLen * -0.9396926f, curLen * -0.70710677f, proj);
-                Vec3 sl;
                 if (blend > 0.0f) {
-                    Vec3 tmp;
-                    Vec3* s = SolvePlaneTarget(&v1, &n, &a, &tmp, planeD);
-                    slideX = s->x;
-                    slideY = s->y;
-                    slideZ = s->z;
+                    const checkerlib::vector_3& s = checkerlib::SolvePlaneTarget((const checkerlib::vector_3&)c, (const checkerlib::vector_3&)a, (const checkerlib::vector_3&)n, planeD);
+                    slideX = s.x;
+                    slideY = s.y;
+                    slideZ = s.z;
                 }
                 float rx = v1.x, ry = v1.y, rz = v1.z;
                 if (blend < 1.0f) {
@@ -4563,10 +4508,10 @@ void __thiscall IKContext::Update(Body* p)
                         v1.x = c.x * 0.7f;
                         v1.y = c.y * 0.7f;
                         v1.z = c.z * 0.7f;
-                        Vec3* s = SolvePlaneTarget(&c, &n, &a, &sl, planeD);
-                        rx = s->x;
-                        ry = s->y;
-                        rz = s->z;
+                        const checkerlib::vector_3& s = checkerlib::SolvePlaneTarget((const checkerlib::vector_3&)v1, (const checkerlib::vector_3&)a, (const checkerlib::vector_3&)n, planeD);
+                        rx = s.x;
+                        ry = s.y;
+                        rz = s.z;
                     }
                 }
                 if (blend == 1.0f) {
@@ -4885,6 +4830,12 @@ void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
 #include <stdio.h>
 #include <string.h>
 struct IKVec { void Resize(unsigned int n); };   // 0x009c2ef0
+struct Copy108c { Copy108c& operator=(const Copy108c& o); };   // SPCreatureAnim/creature.cpp, 0x009be850
+struct Copy108 { Copy108& operator=(const Copy108& o); };     // SPCreatureAnim/creature.cpp, 0x009befa0
+struct S_009bf600;
+S_009bf600* FUN_009bf600(S_009bf600* first, S_009bf600* last, S_009bf600* dest);   // SPCreatureAnim/SmallFunctions3.cpp
+void* FUN_009bf500(void* first, void* last, void* dst);
+
 namespace mig_s009f3390 {
 // Slice s009f3390 -- nSPCreatureAnim IK solver iteration helpers (ik_solver.cpp).
 //
@@ -4945,6 +4896,9 @@ class vector_3_s009f_3390
 {
 public:
     float x, y, z;
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
 
 class vector_4_s009f_3390
@@ -5049,6 +5003,7 @@ struct ik_constraint_s009f_3390                                  // size 0x10c (
     ik_constraint_s009f_3390*               multi_branch_child_next; // +0xd4
     uint32_t                     pad_0d8[(0x10c - 0xd8) / 4];
 
+    ik_constraint_s009f_3390() {}
     ik_constraint_s009f_3390(creature_body_instance_data_s009f_3390* bi, creature_body_instance_data_s009f_3390* bj,
                   float restLength, unsigned long flags);                       // 0x009e68f0
     ik_constraint_s009f_3390(const ik_constraint_s009f_3390& other);                                  // 0x009be850
@@ -5363,6 +5318,14 @@ __declspec(noinline) void IKSolveDistances(creature_instance_data_s009f_3390* cr
                      creature->Bodies.mpBegin);
 }
 
+template <typename T> inline const T& max_ref_s009f_3390(const T& a, const T& b) { return (a < b) ? b : a; }
+template <typename T> inline const T& min_ref_s009f_3390(const T& a, const T& b) { return (b < a) ? b : a; }
+inline vector_3_s009f_3390 operator-(const vector_3_s009f_3390& a, const vector_3_s009f_3390& b)
+{
+    return make_v3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+inline float Length(const vector_3_s009f_3390& v) { return sqrtf(v.GetX() * v.GetX() + (v.GetY() * v.GetY() + v.GetZ() * v.GetZ())); }
+
 // ---------------------------------------------------------------------------
 // Build one ik_constraint_s009f_3390 spanning the < maximum> bodies from `start` up to
 // `end`, and append it to the vector_s009f_3390. Returns the body where the walk stopped.
@@ -5383,27 +5346,18 @@ creature_body_instance_data_s009f_3390* AddSerialSpineConstraint(
         ++count;
     }
 
-    ik_constraint_s009f_3390 made(b, start, parentLength, 0x401);
-    if (constraints->mpEnd < constraints->mpCapacity)
-        ::new (constraints->mpEnd++) ik_constraint_s009f_3390(made);
-    else
-        constraints->push_back(made);
+    ik_constraint_s009f_3390 made;
+    constraints->push_back(*(ik_constraint_s009f_3390*)((::IkBonePair*)&made)->Construct((::Body*)b, (::Body*)start, parentLength, 0x401));
 
+    const vector_3_s009f_3390 chord = start->ik_particle_rest - b->ik_particle_rest;
     ik_constraint_s009f_3390* c = constraints->mpEnd - 1;
     c->spine_count = count;
-    const float dx = start->ik_particle_rest.x - b->ik_particle_rest.x;
-    const float dy = start->ik_particle_rest.y - b->ik_particle_rest.y;
-    const float dz = start->ik_particle_rest.z - b->ik_particle_rest.z;
-    const float restLength = (float)sqrt((double)dz * dz + (double)dy * dy
-                                         + (double)dx * dx);
+    const float restLength = Length(chord);
     c->spine_chord_rest_length = restLength;
-
     const float ratio = (1.0f / restLength) * parentLength;
-    const float hi = ratio + 0.7f;
-    const float lo = ratio - 0.5f;
-    const float maxSoft = (hi <= 5.0f) ? 5.0f : hi;
-    const float minSoft = (0.8f <= lo) ? 0.8f : lo;
-    c->SetSoft(minSoft - 0.01f, maxSoft + 0.01f, 0.5f, 0.7f);
+    const float maxLimit = 5.0f;
+    const float minLimit = 0.8f;
+    c->SetSoft(min_ref_s009f_3390(minLimit, ratio - 0.5f) - 0.01f, max_ref_s009f_3390(maxLimit, ratio + 0.7f) + 0.01f, 0.5f, 0.7f);
 
     return b;
 }
@@ -5457,44 +5411,90 @@ namespace nSPCreatureAnim {}
 __declspec(noinline) void eastl::vector_s009f_3390<nSPCreatureAnim::ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>::DoInsertValue(
     nSPCreatureAnim::ik_constraint_s009f_3390* position, const nSPCreatureAnim::ik_constraint_s009f_3390& value)
 {
-    if (mpEnd == mpCapacity)
-    {
-        unsigned int oldSize = (unsigned int)(mpEnd - mpBegin) / 0x10c;
-        unsigned int newSize = (oldSize == 0) ? 1u : oldSize * 2u;
-        nSPCreatureAnim::ik_constraint_s009f_3390* pNew = 0;
-        if (newSize != 0)
-        {
-            pNew = (nSPCreatureAnim::ik_constraint_s009f_3390*)operator new(
-                newSize * 0x10c, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\"
-                "EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1025;
+    int t1032;
+    int t1034;
+    int t1035;
+    int t1037;
+    int t1040;
+    int t1042;
+    int t1043;
+    int t1046;
+    int t1048;
+    int t1052;
+    int t1054;
+    int t1055;
+    int t1058;
+    int t1063;
+    int t1064;
+    t1003 = (int)this;
+    int a4 = (int)position;
+    int a8 = (int)&value;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)268);
+            }
         }
-
-        nSPCreatureAnim::ik_constraint_s009f_3390* pMid =
-            (nSPCreatureAnim::ik_constraint_s009f_3390*)memmove(pNew, mpBegin, (char*)position - (char*)mpBegin);
-        if (pMid != 0)
-            ::new (pMid) nSPCreatureAnim::ik_constraint_s009f_3390(value);
-        nSPCreatureAnim::ik_constraint_s009f_3390* pAfter =
-            (nSPCreatureAnim::ik_constraint_s009f_3390*)memmove(pMid + 1, position,
-                                                     (char*)mpEnd - (char*)position);
-
-        if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete(mpBegin);
-
-        mpBegin    = pNew;
-        mpEnd      = pAfter;
-        mpCapacity = pNew + newSize;
+        if (t1004 != (int)0) {
+            t1009 = (int)(t1004 + (int)(-268));
+            (((::Copy108c*)t1004)->*reinterpret_cast<void (::Copy108c::*)(unsigned int)>(&::Copy108c::operator=))((unsigned int)(t1009));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-268));
+        ((void (__cdecl*)(...))&::FUN_009bf600)((unsigned int)((int)(a4)), (unsigned int)(t1014), (unsigned int)(t1013));
+        t1018 = (int)((int)(a4));
+        (((::Copy108*)t1018)->*reinterpret_cast<void (::Copy108::*)(unsigned int)>(&::Copy108::operator=))((unsigned int)(t1008));
+        *(int*)((char*)(t1003) + 4) += (int)268;
         return;
     }
-
-    nSPCreatureAnim::ik_constraint_s009f_3390* pInsert = position;
-    if (position >= mpBegin && position < mpEnd)
-        ++pInsert;
-
-    ::new (mpEnd) nSPCreatureAnim::ik_constraint_s009f_3390(value);
-    memmove(pInsert + 1, pInsert, (char*)mpEnd - (char*)pInsert);
-    *pInsert = value;
-    ++mpEnd;
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1032 = (int)(t1025 / (int)268);
+    if (t1032 != (int)0) {
+        t1034 = (int)(t1032 + t1032);
+    } else {
+        t1034 = (int)((int)1);
+    }
+    if (t1034 != (int)0) {
+        t1035 = (int)(t1034);
+        t1037 = (int)operator new(t1035 * 268, "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\"
+            "EASTL\\include\\EASTL/allocator.h", 0xd1);
+        t1040 = (int)(t1037);
+    } else {
+        t1040 = (int)((int)0);
+    }
+    t1042 = (int)(*(int*)((char*)(t1003)));
+    t1043 = ((int (__cdecl*)(...))&::FUN_009bf500)((unsigned int)(t1042), (unsigned int)((int)(a4)), (unsigned int)(t1040));
+    t1046 = (int)(t1043);
+    if (t1046 != (int)0) {
+        t1048 = (int)(t1046);
+        (((::Copy108c*)t1048)->*reinterpret_cast<void (::Copy108c::*)(unsigned int)>(&::Copy108c::operator=))((unsigned int)((int)(a8)));
+    }
+    t1052 = (int)(*(int*)((char*)(t1003) + 4));
+    t1054 = (int)(t1046 + (int)268);
+    t1055 = ((int (__cdecl*)(...))&::FUN_009bf500)((unsigned int)((int)(a4)), (unsigned int)(t1052), (unsigned int)(t1054));
+    t1058 = (int)(t1055);
+    int oldBegin = *(int*)t1003;
+    if (oldBegin != 0) {
+        if (*(int*)(oldBegin - 4) != 0)
+            operator delete[]((void*)oldBegin);
+    }
+    t1063 = (int)(t1034 * (int)268);
+    t1064 = (int)(t1063 + t1040);
+    *(int*)((char*)(t1003)) = (int)(t1040);
+    *(int*)((char*)(t1003) + 4) = (int)(t1058);
+    *(int*)((char*)(t1003) + 8) = (int)(t1064);
+    return;
 }
 
 } // namespace mig_s009f3390

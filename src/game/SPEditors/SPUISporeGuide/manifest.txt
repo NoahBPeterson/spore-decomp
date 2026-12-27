@@ -1,7 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPUISporeGuide.cpp  ?Init@SporeGuidePage@@QAE_NPAX@Z  00672480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?OnRelease@SporeGuidePage@@QAE_NXZ  006725a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?AssignFrom@EString@@QAEPAU1@PAU1@@Z  00672880  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?FUN_00672910@@YAPAXPAX00@Z  00672910  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?Destroy@CDetok_s0067_2960@@QAEXXZ  00672960  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?CopyUninitializedDetokenizerStrings@@YA?AV?$generic_iterator@PAV?$fixed_string@_W$0CA@$00@eastl@@X@eastl@@V12@00@Z  00672c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??0Record_s0067_2cf0@@QAE@ABU0@@Z  00672cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?FUN_00672db0@@YAPAURec58_s0067_2db0@@PAU1@00@Z  00672db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

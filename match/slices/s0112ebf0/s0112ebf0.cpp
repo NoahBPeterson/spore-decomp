@@ -197,52 +197,68 @@ void FUN_0112ebf0(char* p)
     return;
 }
 
+extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...);
+struct WaveBufferPlayer {
+    int mPosition;
+    unsigned mBytesDone;
+    unsigned mSamplesDone;
+    int mState;
+    int mStarted;
+    int mFormat;
+    char mStreamData[120];
+    unsigned mSamplesLeft;
+    int mStream;
+    int mTotalBytes;
+    int mBytesUsed;
+    int mHandle;
+    int mStartHandle;
+    unsigned mChunkSize;
+    SndPlayer* mpDecoder;
+    int mSingleMode;
+    int mExtra;
+    unsigned mSampleCount;
+    unsigned mFrameRate;
+    short mBlockAlign;
+    short mCodecType;
+    int mPending;
+    unsigned mChanBuf[4];
+};
 // @ 0x0112eeb0 -- WAVE packet submit (gain table + sound player).
 void FUN_0112eeb0(int id, int* d)
 {
-    int i = 0;
-    int* q = d + 0x32;
-    while (i < 4)
-    {
-        if (id == *q) break;
-        ++i;
-        ++q;
-    }
-    d[0x31] -= 1;
-    if (*d < d[0x26] && (u32)d[0x24] != 0)
-    {
-        u32 uVar7 = (u32)d[0x2a];
-        unsigned ch = *(u16*)((char*)d + 0xc2);
-        if ((short)ch < 2) uVar7 = uVar7 >> 1;
-        if (uVar7 > (u32)d[0x24]) uVar7 = (u32)d[0x24];
-        int n = (short)d[0x30];
-        unsigned blocks = uVar7 / (u32)(n * (int)(short)ch);
-
-        SndPlayer* player = (SndPlayer*)d[0x2b];
-        player->SubmitPacket(d[0x27], uVar7, blocks);
-
-        int base = d[0x32 + i];
-        unsigned vals[8];
-        SndPacket pkt;
-        int step = n ? (0x4000 / (n * 4)) : 0;
-        for (int k = 0; k < n; ++k)
-        {
-            vals[k] = (unsigned)base;
-            pkt.data[k] = (unsigned)base;
-            base += step;
+    WaveBufferPlayer* const self = (WaveBufferPlayer*)d;
+    int slot = 0;
+    for (; slot < 4; ++slot)
+        if ((unsigned)id == self->mChanBuf[slot])
+            break;
+    --self->mPending;
+    if (self->mPosition < self->mTotalBytes && (unsigned)self->mSamplesLeft > 0) {
+        unsigned count = self->mChunkSize;
+        if (self->mCodecType <= 1)
+            count >>= 1;
+        if (count > (unsigned)self->mSamplesLeft)
+            count = self->mSamplesLeft;
+        const unsigned frames = count / (unsigned)(self->mBlockAlign * self->mCodecType);
+        unsigned outputs[6];
+        SndPacket packet;
+        self->mpDecoder->SubmitPacket(self->mBytesUsed, count, frames);
+        char* const data = (char*)self->mChanBuf[slot];
+        for (int i = 0; i < self->mBlockAlign; ++i) {
+            char* const out = data + i * (0x4000 / (self->mBlockAlign * 4));
+            outputs[i] = (unsigned)out;
+            packet.data[i] = (unsigned)out;
         }
-        player->SubmitOffsets(vals, blocks);
-        pkt.count = blocks | 0x80000000u;
-        SNDPKTPLAY_submit(d[0x28], &pkt);
-        d[1] += uVar7;
-        d[2] += blocks;
-        *d += uVar7;
-        d[0x27] += uVar7;
-        d[0x31] += 1;
-        d[0x24] -= uVar7;
-        return;
-    }
-    if (d[0x31] == 0 && d[0x24] == 0) d[3] = 3;
+        self->mpDecoder->SubmitOffsets(outputs, frames);
+        packet.count = frames | 0x80000000u;
+        SNDPKTPLAY_submit_0113f5c0(self->mHandle, (int)&packet);
+        self->mBytesDone += count;
+        self->mSamplesDone += frames;
+        self->mPosition += count;
+        self->mBytesUsed += count;
+        ++self->mPending;
+        self->mSamplesLeft -= count;
+    } else if (self->mPending == 0 && (unsigned)self->mSamplesLeft <= 0)
+        self->mState = 3;
 }
 
 // 0x0112f080: not byte-exact; the byte-exact version is the lifted one in match/slices/s0112f080/s0112f080.cpp -- set a plug-in parameter from a scaled float table entry.

@@ -1659,49 +1659,70 @@ tSlot* cSlotVec::EraseRange(tSlot* pFirst, tSlot* pLast)
     return pFirst;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00afc150 {
+    __forceinline void f_s00afc150() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
+                operator delete[]((void *)t1066);
+            }
+        }
+    }
+};
 // @ 0x00afc150
 void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
 {
-    tSlot* pOldEnd = mpEnd;
-    if (pOldEnd != mpCap) {
-        tSlot* pIns = pValue;
-        if (pPos <= pValue && pValue < pOldEnd)
-            pIns = (tSlot*)((char*)pValue + 0x18);
-        if (pOldEnd != 0)
-            ((Slot9aa0*)((char*)pOldEnd - 0x18))->CopyConstruct((Slot9aa0*)((char*)pOldEnd - 0x18));
-        FUN_00afa4a0((Slot9aa0*)pPos, (Slot9aa0*)((char*)pOldEnd - 0x18), (Slot9aa0*)pOldEnd);
-        ((Slot9aa0*)pPos)->Assign((Slot9aa0*)pIns);
-        mpEnd = (tSlot*)((char*)mpEnd + 0x18);
+    int t1072, t1073;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)pValue;
+        if ((unsigned int)pValue >= (unsigned int)pPos) {
+            if ((unsigned int)pValue < t1004) {
+                t1008 = (int)pValue + 24;
+            }
+        }
+        if (t1004 != 0) {
+            ((SP::cActionCircle_s00af_9aa0::tSlot*)t1004)->CopyConstruct((const SP::cActionCircle_s00af_9aa0::tSlot*)(t1004 + (-24)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00afa4a0)(pPos, (unsigned int)(t1013 + (-24)), t1013);
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)pPos)->Assign((const SP::cActionCircle_s00af_9aa0::tSlot*)t1008);
+        *(int*)((char*)t1003 + 4) += 24;
         return;
     }
-
-    int32_t nCount = (int32_t)((char*)pOldEnd - (char*)mpBegin) / 0x18;
-    int32_t nNew;
-    tSlot* pNew = 0;
-    if (nCount == 0) {
-        nNew = 1;
+    int t1032 = (t1004 - *(int*)t1003) / 24;
+    if (t1032 != 0) {
+        t1072 = t1032 + t1032;
     } else {
-        nNew = nCount * 2;
+        t1072 = 1;
     }
-    if (nNew != 0)
-        pNew = (tSlot*)operator new[]((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
-    tSlot* pB = mpBegin;
-    tSlot* pMid = (tSlot*)FUN_00afa380((Slot9aa0*)pB, (Slot9aa0*)pPos, (Slot9aa0*)pNew);
-    FUN_00afa3f0(pB, pPos, pNew);
-    if (pMid != 0)
-        ((Slot9aa0*)pMid)->CopyConstruct((Slot9aa0*)pValue);
-
-    tSlot* pOldEnd2 = mpEnd;
-    tSlot* pNewEnd = (tSlot*)FUN_00afa380((Slot9aa0*)pPos, (Slot9aa0*)pOldEnd2, (Slot9aa0*)((char*)pMid + 0x18));
-    FUN_00afa3f0(pPos, pOldEnd2, (char*)pMid + 0x18);
-
-    tSlot* pOldBegin = mpBegin;
-    if (pOldBegin != 0 && *(int32_t*)((char*)pOldBegin - 4) != 0)
-        operator delete[](pOldBegin);
-
-    mpEnd = pNewEnd;
-    mpBegin = pNew;
-    mpCap = (tSlot*)((char*)pNew + nNew * 0x18);
+    if (t1072 != 0) {
+        int t1034 = t1072 + (t1072 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = t1036 + t1036;
+        t1073 = (int)operator new[]((unsigned int)t1037, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1073 = 0;
+    }
+    int t1044 = *(int*)t1003;
+    int t1045 = (int)((int(__cdecl*)(...))&FUN_00afa380)(t1044, pPos, t1073);
+    ((void(__cdecl*)(...))&FUN_00afa3f0)(t1044, pPos, t1073);
+    if (t1045 != 0) {
+        ((SP::cActionCircle_s00af_9aa0::tSlot*)t1045)->CopyConstruct((const SP::cActionCircle_s00af_9aa0::tSlot*)pValue);
+    }
+    int t1059 = t1045 + 24;
+    int t1058 = *(int*)((char*)t1003 + 4);
+    int t1071 = (int)((int(__cdecl*)(...))&FUN_00afa380)(pPos, t1058, t1059);
+    ((void(__cdecl*)(...))&FUN_00afa3f0)(pPos, t1058, t1059);
+    ((il2c_m1_00afc150*)t1003)->f_s00afc150();
+    *(int*)t1003 = t1073;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1073 + ((t1072 + (t1072 * 2)) * 8))));
 }
 
 // @ 0x00afc2a0

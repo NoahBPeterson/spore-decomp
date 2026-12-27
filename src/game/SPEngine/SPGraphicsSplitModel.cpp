@@ -79,7 +79,7 @@ struct VCtor {
     VCtor *c0(const float *); VCtor *c1(const float *); VCtor *c2(const float *); VCtor *c3(const float *); VCtor *c4(const float *);
 };
 struct PlaneQ { float x, y, z, d; long double IntersectRay(float *pStart, float *pEnd); };
-struct CylinderQ { float ox, oy, oz, dx, dy, dz, radiusSq; long double Intersect(float *pStart, float *pEnd); };
+struct CylinderQ { cSPVector3 o, d; float radiusSq; long double Intersect(float *pStart, float *pEnd); };
 struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart, float *pEnd); };
 extern int V_13ebc60;                       // 0x013ebc60
 extern int V_140f558;                       // 0x0140f558
@@ -126,7 +126,7 @@ struct SplitElem20Vector {
     void *mBegin;
     void *mEnd;
     void *mCapacityEnd;
-    void * __thiscall reserve(unsigned int count);
+    void __thiscall reserve(unsigned int count);
 };
 struct Pair8_a9d0 { int mA, mB; };
 struct PairIter_a9d0 {
@@ -264,11 +264,15 @@ struct RefElem {                                        // 8 bytes
             _InterlockedIncrement(&p->mnRefCount);
         x = o.x;
     }
-    RefElem& Assign(const RefElem& o);                  // 0x008dee30
+};
+struct AutoRefObj {                                     // UTFSpore_Win32/Manager.cpp
+    SplitRefObject* p;
+    int x;
+    AutoRefObj& operator=(const AutoRefObj& src);        // 0x008dee30
 };
 
 // 0x008dee30. The body is in view for the insert below: cl then knows that the insert keeps no pointer to its argument.
-__declspec(noinline) RefElem& RefElem::Assign(const RefElem& o)
+__declspec(noinline) inline AutoRefObj& AutoRefObj::operator=(const AutoRefObj& o)
 {
     SplitRefObject* const object = o.p;
     SplitRefObject* const old = p;
@@ -389,7 +393,7 @@ extern "C" void  UninitFillRecs(int a, int b, int c, int d) throw(...);
 void  FUN_0079b470(int a, int b, int c);
 void  FUN_0079f770(int a, int b, int c);
 void  FUN_0079fcc0(int a, int b, int c);
-void  FUN_0799dc0(int a, int b, int c);
+int   FUN_0799dc0(int a, int b, int c);
 void* FUN_011e0744(void* dst, const void* src, unsigned int n);       // 0x011e0744
 void __fastcall FUN_0079fef0(void* self);
 
@@ -921,28 +925,21 @@ VCtor *VCtor::c1(const float *src)
     return this;
 }
 
+static inline float DotVectors(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline cSPVector3 SubtractVectors(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 ScaleBy(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 // @ 0x007999a0
 long double CylinderQ::Intersect(float *pStart, float *pEnd)
 {
-    float dx0 = *pStart - ox;
-    float dy0 = pStart[1] - oy;
-    float dz0 = pStart[2] - oz;
-    float dx1 = *pEnd - ox;
-    float dy1 = pEnd[1] - oy;
-    float dz1 = pEnd[2] - oz;
-    float along0 = (dz * dz0 + dy * dy0) + dx * dx0;
-    float along1 = (dz * dz1 + dy * dy1) + dx * dx1;
-    float perpZ0 = (dz0 - dz * along0);
-    float perpY0 = (dy0 - dy * along0);
-    float perpX0 = (dx0 - dx * along0);
-    double dist0 = ABS(sqrt((double)perpX0 * perpX0 + (double)perpY0 * perpY0 + (double)perpZ0 * perpZ0) -
-                       sqrt((double)radiusSq));
-    float perpZ1 = (dz1 - dz * along1);
-    float perpY1 = (dy1 - dy * along1);
-    float perpX1 = (dx1 - along1 * dx);
-    return (long double)dist0 /
-           (ABS(sqrt((double)perpZ1 * perpZ1 + (double)perpY1 * perpY1 + (double)perpX1 * perpX1) -
-                sqrt((double)radiusSq)) + (double)dist0);
+    const cSPVector3& first = *(const cSPVector3*)pStart;
+    const cSPVector3& last = *(const cSPVector3*)pEnd;
+    const cSPVector3 start(SubtractVectors(first, o));
+    const cSPVector3 end(SubtractVectors(last, o));
+    const cSPVector3 startOffset(SubtractVectors(start, ScaleBy(d, DotVectors(start, d))));
+    const float startDistance = fabsf(sqrtf(DotVectors(startOffset, startOffset)) - sqrtf(radiusSq));
+    const cSPVector3 endOffset(SubtractVectors(end, ScaleBy(d, DotVectors(end, d))));
+    const float endDistance = fabsf(sqrtf(DotVectors(endOffset, endOffset)) - sqrtf(radiusSq));
+    return startDistance / (endDistance + startDistance);
 }
 
 // @ 0x00799b00
@@ -1014,37 +1011,32 @@ VCtor *VCtor::c4(const float *src)
     return this;
 }
 
+static inline cSPVector3 ScaleVector(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 AddVectors(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00799110
 void FUN_00799110(int mode, float weight, const cSPVector3* srcA, const cSPVector3* srcB, cSPVector3* dst)
 {
     switch (mode) {
     case 1: {
-        float invWeight = 1.0f - weight;
-        float bx = srcA->x * invWeight;
-        float by = srcA->y * invWeight;
-        float bz = srcA->z * invWeight;
-        dst->x = srcB->x * weight + bx;
-        dst->y = srcB->y * weight + by;
-        dst->z = srcB->z * weight + bz;
+        const cSPVector3 blended(AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight)));
+        dst->x = blended.x;
+        dst->y = blended.y;
+        dst->z = blended.z;
         return;
     }
     case 2: {
-        float invWeight = 1.0f - weight;
-        cSPVector3 blended;
-        blended.x = srcB->x * weight + srcA->x * invWeight;
-        blended.y = srcB->y * weight + srcA->y * invWeight;
-        blended.z = srcB->z * weight + srcA->z * invWeight;
+        const cSPVector3 blended(AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight)));
         cSPVector3 normalized;
-        Vector3_Normalize(&normalized, &blended);
-        srcB = &normalized;
+        srcB = Vector3_Normalize(&normalized, &blended);
         break;
     }
     case 3:
-        if (weight <= 0.5f) {
-            *dst = *srcA;
+        if (weight > 0.5f) {
+            *dst = *srcB;
             return;
         }
-        *dst = *srcB;
+        *dst = *srcA;
         return;
     case 4:
         srcB = srcA;
@@ -1168,33 +1160,44 @@ __declspec(noinline) int* __fastcall SP_cSplitInstance_ctor(int* this_)
 
 __forceinline void Tc::m_07993a0() { SP_cSplitInstance_ctor((int*)this); }
 
+static inline Vec2 ScaleVector(const Vec2& v, float s)
+{
+    const Vec2 r = { v.x * s, v.y * s };
+    return r;
+}
+static inline Vec2 DivideVector(const Vec2& v, float s)
+{
+    const Vec2 r = { v.x / s, v.y / s };
+    return r;
+}
+static inline Vec2 AddVectors(const Vec2& a, const Vec2& b)
+{
+    const Vec2 r = { a.x + b.x, a.y + b.y };
+    return r;
+}
+static inline float VectorLength(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
+
 // @ 0x007994d0
 void FUN_007994d0(int mode, float weight, const Vec2* srcA, const Vec2* srcB, Vec2* dst)
 {
     switch (mode) {
     case 1: {
-        float invWeight = 1.0f - weight;
-        float bx = srcA->x * invWeight;
-        float by = srcA->y * invWeight;
-        dst->x = srcB->x * weight + bx;
-        dst->y = srcB->y * weight + by;
+        const Vec2 blended = AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight));
+        dst->x = blended.x;
+        dst->y = blended.y;
         return;
     }
     case 2: {
-        float invWeight = 1.0f - weight;
-        float ny = srcB->y * weight + srcA->y * invWeight;
-        float nx = srcB->x * weight + srcA->x * invWeight;
-        float invLen = 1.0f / (float)sqrt((double)nx * nx + (double)ny * ny);
-        dst->x = invLen * nx;
-        dst->y = invLen * ny;
+        const Vec2 blended = AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight));
+        *dst = DivideVector(blended, VectorLength(blended));
         return;
     }
     case 3:
-        if (weight <= 0.5f) {
-            *dst = *srcA;
+        if (weight > 0.5f) {
+            *dst = *srcB;
             return;
         }
-        *dst = *srcB;
+        *dst = *srcA;
         return;
     case 4:
         *dst = *srcA;
@@ -3066,23 +3069,36 @@ __forceinline void Builder::Cb6(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctx
 { ((Slicer*)this)->Run((Mesh*)src, (Job_s0079_e950*)pr, (UShortVec_s0079_e950*)ivA, (UShortVec_s0079_e950*)ivB, (Out_s0079_e950*)ctxA, (Out_s0079_e950*)ctxB); }
 
 // @ 0x0079a4f0
-__declspec(noinline) void *SplitElem20Vector::reserve(unsigned int count)
+__declspec(noinline) void SplitElem20Vector::reserve(unsigned int count)
 {
-    unsigned int capacity = (unsigned int)(((char *)mCapacityEnd - (char *)mBegin) / 20);
-    if (capacity >= count) {
-        return (void *)capacity;
+    int self = (int)this;
+    unsigned int capacity = (*(int*)((char*)self + 8) - *(int*)((char*)self)) / 20;
+    if (count > capacity) {
+        int fresh;
+        if (count != 0) {
+            fresh = (int)operator new[](count * 20, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+        } else {
+            fresh = 0;
+        }
+        int begin = *(int*)((char*)self);
+        memcpy((void*)fresh, (const void*)begin, *(int*)((char*)self + 4) - begin);
+        int old = *(int*)((char*)self);
+        if (old != 0) {
+            if (*(int*)((char*)old - 4) != 0) {
+                operator delete[]((void*)old);
+            }
+        }
+        int used = (*(int*)((char*)self + 4) - *(int*)((char*)self)) / 20;
+        int usedTimes4 = used * 4;
+        int usedTimes5 = used + usedTimes4;
+        int newEnd = fresh + usedTimes5 * 4;
+        int countTimes4 = count * 4;
+        int countTimes5 = count + countTimes4;
+        int newCapacity = fresh + countTimes5 * 4;
+        *(int*)((char*)self) = fresh;
+        *(int*)((char*)self + 4) = newEnd;
+        *(int*)((char*)self + 8) = newCapacity;
     }
-    char *fresh = 0;
-    if (count != 0) {
-        fresh = (char *)::operator new(count * 20, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-    }
-    FUN_011e0744(fresh, mBegin, (int)((char *)mEnd - (char *)mBegin));
-    FreeDebugBlock(mBegin);
-    unsigned int used = (unsigned int)(((char *)mEnd - (char *)mBegin) / 20);
-    mBegin = fresh;
-    mEnd = fresh + used * 20;
-    mCapacityEnd = fresh + count * 20;
-    return mCapacityEnd;
 }
 
 // Declarations the functions below use (from _at_00790000.cpp).
@@ -3355,39 +3371,77 @@ UShortVec& UShortVec::CopyFrom(const UShortVec& other)
     return *this;
 }
 
+struct Release_s0079f4e0 {
+    __forceinline void Free() {
+        int old = *(int*)(char*)this;
+        if (old != 0) {
+            if (*(int*)((char*)old - 4) != 0) {
+                operator delete[]((void*)old);
+            }
+        }
+    }
+};
+
 // @ 0x0079f4e0
 void RefVec::DoInsertValue(RefElem* pos, const RefElem& val)
 {
-    if (mpEnd != mpCap) {
-        const RefElem* pv = &val;
-        if (pv >= pos && pv < mpEnd)
-            pv++;
-        RefElem* e = mpEnd;
-        if (e)
-            e->CopyFrom(e[-1]);
-        FUN_00799e00((SharedPair*)pos, (SharedPair*)(mpEnd - 1), (SharedPair*)mpEnd);
-        pos->Assign(*pv);
-        mpEnd++;
+    int self = (int)this;
+    int end = *(int*)((char*)self + 4);
+    if (end != *(int*)((char*)self + 8)) {
+        const RefElem* source = &val;
+        if ((unsigned int)source >= (unsigned int)pos) {
+            if ((unsigned int)source < (unsigned int)end) {
+                source = source + 1;
+            }
+        }
+        if (end != 0) {
+            char* previous = (char*)end - 8;
+            int object = *(int*)previous;
+            *(int*)end = object;
+            if (object != 0) {
+                _InterlockedIncrement((long volatile*)(object + 4));
+            }
+            *(int*)((char*)end + 4) = *(int*)(previous + 4);
+        }
+        int last = *(int*)((char*)self + 4);
+        FUN_00799e00((SharedPair*)pos, (SharedPair*)(last - 8), (SharedPair*)last);
+        *(AutoRefObj*)pos = *(const AutoRefObj*)source;
+        *(int*)((char*)self + 4) += 8;
         return;
     }
-    uint size = (uint)(mpEnd - mpBegin);
-    const uint newCap = (size ? (2 * size) : 1);
-    RefElem* mem = 0;
-    if (newCap)
-        mem = (RefElem*)::operator new(newCap * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-    RefElem* b = mpBegin;
-    RefElem* ne = (RefElem*)FUN_007992e0((int*)b, (int*)pos, (int*)mem);
-    Fn8def80((AutoRefObj*)b, (AutoRefObj*)pos, (AutoRefObj*)mem);
-    if (ne)
-        ne->CopyFrom(val);
-    RefElem* e = mpEnd;
-    RefElem* ne2 = (RefElem*)FUN_007992e0((int*)pos, (int*)e, (int*)(ne + 1));
-    Fn8def80((AutoRefObj*)pos, (AutoRefObj*)e, (AutoRefObj*)(ne + 1));
-    if (mpBegin && ((int*)mpBegin)[-1])
-        operator delete[](mpBegin);
-    mpBegin = mem;
-    mpEnd = ne2;
-    mpCap = mem + newCap;
+    int size = (end - *(int*)((char*)self)) >> 3;
+    int newCap;
+    if ((unsigned int)size > 0) {
+        newCap = size + size;
+    } else {
+        newCap = 1;
+    }
+    int mem;
+    if (newCap != 0) {
+        mem = (int)operator new[](newCap * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    } else {
+        mem = 0;
+    }
+    int begin = *(int*)((char*)self);
+    int ne = (int)FUN_007992e0((int*)begin, (int*)pos, (int*)mem);
+    Fn8def80((AutoRefObj*)begin, (AutoRefObj*)pos, (AutoRefObj*)mem);
+    if (ne != 0) {
+        int object = (int)val.p;
+        *(int*)ne = object;
+        if (object != 0) {
+            _InterlockedIncrement((long volatile*)(object + 4));
+        }
+        *(int*)((char*)ne + 4) = val.x;
+    }
+    int after = ne + 8;
+    int oldEnd = *(int*)((char*)self + 4);
+    int newEnd = (int)FUN_007992e0((int*)pos, (int*)oldEnd, (int*)after);
+    Fn8def80((AutoRefObj*)pos, (AutoRefObj*)oldEnd, (AutoRefObj*)after);
+    ((Release_s0079f4e0*)self)->Free();
+    *(int*)((char*)self) = mem;
+    int capacity = mem + newCap * 8;
+    *(int*)((char*)self + 4) = newEnd;
+    *(int*)((char*)self + 8) = capacity;
 }
 
 // @ 0x0079f640
@@ -3508,44 +3562,64 @@ __declspec(noinline) void ReleaseAndClear(RefVec* v)
     entries.clear();
 }
 
+struct CSplitCtor { int* copy(int* src); };   // SPEngine/SPAppSplitModelEffect.cpp, 0x00799450
+
 // @ 0x0079f8d0
 void Tc::m_0079f8d0(int firstArg, int lastArg)
 {
-    VecBase* v = (VecBase*)this;
-    SplitInstanceSlot* first = (SplitInstanceSlot*)firstArg;
-    SplitInstanceSlot* last = (SplitInstanceSlot*)lastArg;
-    SplitInstanceSlot* end = (SplitInstanceSlot*)v->mpEnd;
-    if (end == (SplitInstanceSlot*)v->mpCapacity) {
-        int units = (int)(end - (SplitInstanceSlot*)v->mpBegin);
-        int cap = (units == 0) ? 1 : (units * 2);
-        SplitInstanceSlot* nb = 0;
-        if (cap != 0)
-            nb = (SplitInstanceSlot*)::operator new(cap * sizeof(SplitInstanceSlot), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        FUN_0799dc0((int)v->mpBegin, (int)first, (int)nb);
-        SplitInstanceSlot* dst = nb + (first - (SplitInstanceSlot*)v->mpBegin);
-        if (dst != 0) {
-            dst->mKey = last->mKey;
-            ((Tc*)(&dst->mBody))->m_0799450(&last->mBody);
+    int lastElement;
+    int self = (int)this;
+    int end = *(int*)((char*)self + 4);
+    if (end != *(int*)((char*)self + 8)) {
+        lastElement = lastArg;
+        if ((unsigned int)lastElement >= (unsigned int)firstArg) {
+            if ((unsigned int)lastElement < (unsigned int)end) {
+                lastElement = lastElement + 120;
+            }
         }
-        SplitInstanceSlot* moved = dst + 1;
-        FUN_0799dc0((int)first, (int)v->mpEnd, (int)moved);
-        if (spNeedsDelete(v->mpBegin)) operator delete[](v->mpBegin);
-        v->mpEnd = moved + ((SplitInstanceSlot*)v->mpEnd - first);
-        v->mpBegin = nb;
-        v->mpCapacity = nb + cap;
+        if (end != 0) {
+            *(int*)end = *(int*)((char*)end - 120);
+            ((CSplitCtor*)(end + 4))->copy((int*)(end - 116));
+        }
+        int last = *(int*)((char*)self + 4);
+        int previous = last - 120;
+        FUN_0079aaa0((Elem_0079aaa0*)firstArg, (Elem_0079aaa0*)previous, (Elem_0079aaa0*)last);
+        *(int*)firstArg = *(int*)lastElement;
+        *(unsigned char*)((char*)firstArg + 4) = *(unsigned char*)((char*)lastElement + 4);
+        *(cSPTransform*)(firstArg + 8) = *(const cSPTransform*)(lastElement + 8);
+        int source = lastElement + 64;
+        *(cSPTransform*)(firstArg + 64) = *(const cSPTransform*)source;
+        char* endSlot = (char*)self + 4;
+        *(int*)endSlot += 120;
         return;
     }
-    if (last >= first && last < end) ++last;
-    if (end != 0) {
-        end->mKey = (end - 1)->mKey;
-        ((Tc*)(&end->mBody))->m_0799450(&(end - 1)->mBody);
+    int bytes = end - *(int*)((char*)self);
+    int size = bytes / 120;
+    int newCap;
+    if (size != 0) {
+        newCap = size + size;
+    } else {
+        newCap = 1;
     }
-    FUN_0079aaa0((Elem_0079aaa0*)first, (Elem_0079aaa0*)(end - 1), (Elem_0079aaa0*)end);
-    first->mKey = last->mKey;
-    *(uint8_t*)&first->mBody.mFlags = *(uint8_t*)&last->mBody.mFlags;
-    ((Tc*)(first->mBody.mWords))->m_0537dc0(last->mBody.mWords);
-    ((Tc*)(first->mBody.mWords + 0x0e))->m_0537dc0(last->mBody.mWords + 0x0e);
-    v->mpEnd = end + 1;
+    int mem;
+    if (newCap != 0) {
+        mem = (int)operator new[](newCap * 120, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    } else {
+        mem = 0;
+    }
+    int begin = *(int*)((char*)self);
+    int dst = FUN_0799dc0(begin, firstArg, mem);
+    if (dst != 0) {
+        int source = lastArg + 4;
+        *(int*)dst = *(int*)lastArg;
+        ((CSplitCtor*)(dst + 4))->copy((int*)source);
+    }
+    int after = dst + 120;
+    int newEnd = FUN_0799dc0(firstArg, *(int*)((char*)self + 4), after);
+    ((Release_s0079f4e0*)self)->Free();
+    *(int*)((char*)self) = mem;
+    *(int*)((char*)self + 4) = newEnd;
+    *(int*)((char*)self + 8) = mem + newCap * 120;
 }
 
 // Declarations the functions below use (from s0079f8d0.cpp).
@@ -3942,9 +4016,6 @@ void __fastcall FUN_0079fef0(void* self)
     PushBackSlowSlot78(v);
 }
 
-struct CSplitCtor {
-    int* copy(int* source);  // 0x00799450
-};
 
 // Room for a cSPTransform that the copy constructor below fills, so it has no default constructor of its own.
 struct SplitInstanceTransform {
@@ -4233,8 +4304,9 @@ struct ApplyHost {
 };
 extern unsigned g_renderStateDirty;     // 0x16fa38c
 extern int g_drawFlag;                  // 0x16f9238
-struct MeshList {                           // 12-byte RefVector
+struct MeshList {                           // RefVector: 12 bytes and the allocator slot
     int* b; int* e; int* c;
+    int mAllocatorSlot[2];
     MeshList() : b(0), e(0), c(0) {}
     ~MeshList();                            // 0x41eb80 (RefVector::~RefVector)
 };
@@ -4522,6 +4594,18 @@ __declspec(noinline) void VecV20::Resize(unsigned n)
     }
 }
 
+struct SplitInstIterator {
+    SplitInstEntry* mpEntry;
+    SplitInstEntry* mpLast;
+    SplitInstIterator(SplitInstEntry* entry, SplitInstEntry* last) : mpEntry(entry), mpLast(last) { SkipFree(); }
+    void SkipFree() { while (mpEntry != mpLast && mpEntry->key != -2) ++mpEntry; }
+    SplitInstIterator& operator++() { ++mpEntry; SkipFree(); return *this; }
+    SplitInstEntry* operator->() const { return mpEntry; }
+    bool operator!=(const SplitInstIterator& other) const { return mpEntry != other.mpEntry; }
+};
+static inline SplitInstIterator BeginInstances(const SplitInstList& list) { return SplitInstIterator(list.b, list.e); }
+static inline SplitInstIterator EndInstances(const SplitInstList& list) { return SplitInstIterator(list.e, list.e); }
+
 // @ 0x007a11c0
 void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
 {
@@ -4533,93 +4617,80 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
     }
     g_renderStateDirty |= 0x8000;
     g_drawFlag = 1;
-    if (mMgr == 0) {
-        int n = (int)(pVec[1] - pVec[0]);
-        if (n != 0) {
-            int off = 0;
-            do {
-                ElemList* el = (ElemList*)((char*)*pVec + off);
-                unsigned cnt = (unsigned)(el->e - el->b);
-                for (unsigned j = 0; j < cnt; ++j)
-                    model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
-                off += 0x14;
-                --n;
-            } while (n != 0);
+    const SplitMgrData* const mgr = mMgr;
+    if (mgr != 0) {
+        const unsigned n = (unsigned)(mgr->me - mgr->mb);
+        for (unsigned i = 0; i < n; ++i) {
+            const ElemList& el = (*pVec)[i];
+            const SplitInstList& inst = mMgr->mb[i];
+            for (SplitInstIterator it = BeginInstances(inst), last = EndInstances(inst); it != last; ++it) {
+                model->SetTransform(it->xform, a);
+                for (unsigned j = 0, cnt = (unsigned)(el.e - el.b); j < cnt; ++j)
+                    model->DrawMesh(el.b[j].mesh, el.b[j].material, b, a);
+            }
         }
     } else {
-        int n = (int)(mMgr->me - mMgr->mb);
-        if (n != 0) {
-            int off1 = 0;
-            int off2 = 0;
-            do {
-                SplitInstList* inst = (SplitInstList*)((char*)mMgr->mb + off1);
-                ElemList* el = (ElemList*)((char*)*pVec + off2);
-                SplitInstEntry* last = inst->e;
-                SplitInstEntry* it = inst->b;
-                for (; it != last && it->key != -2; ++it) {}
-                if (it != last) {
-                    do {
-                        model->SetTransform(it->xform, a);
-                        unsigned cnt = (unsigned)(el->e - el->b);
-                        for (unsigned j = 0; j < cnt; ++j)
-                            model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
-                        do {
-                            ++it;
-                        } while (it != last && it->key != -2);
-                    } while (it != last);
-                }
-                off2 += 0x14;
-                off1 += 0x1c;
-                --n;
-            } while (n != 0);
+        const unsigned n = (unsigned)(pVec[1] - pVec[0]);
+        for (unsigned i = 0; i < n; ++i) {
+            const ElemList& el = (*pVec)[i];
+            for (unsigned j = 0, cnt = (unsigned)(el.e - el.b); j < cnt; ++j)
+                model->DrawMesh(el.b[j].mesh, el.b[j].material, b, a);
         }
     }
 }
 
+static __forceinline unsigned StreamIndex(const SplitStreamDesc& stream, int i) { return *(unsigned*)(stream.data + stream.stride * i) & g_sizeMask[stream.maskIdx]; }
+static __forceinline char* ElementData(const CompiledStreamElem& elem, unsigned index) { return (char*)(index * elem.stride + elem.base); }
+static __forceinline char* ElementData(const CompiledStreamObj& obj, unsigned index) { return obj.mpData + obj.mStride * index; }
 // @ 0x007a1400
 __declspec(noinline) ModelDst* GeomBuilder::Build(ModelSrc* src)
 {
     if (mpB == mpE) return 0;
-    ((StreamIdVec*)&mDst->streams)->Resize((int)(src->streamEnd - src->streamBegin));
-    int nLists = (int)(mListsE - mListsB);
+    ModelDst* const dst = mDst;
+    ((StreamIdVec*)&dst->streams)->Resize((int)(src->streamEnd - src->streamBegin));
+    const int nLists = (int)(mListsE - mListsB);
     for (int i = 0; i < nLists; ++i) {
-        SplitStreamDesc* dstStream = mDst->streams + i;
-        dstStream->mCount = (int)(mpE - mpB);
-        ((::FixedIdVector6*)dstStream->mIdVec)->Assign((*(FixedIdVector6 const*)((Handle const*)(src->streamBegin[i].mIdVec))));
-        ElemList* el = mListsB + i;
-        RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
-        Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
+        const SplitStreamDesc& srcStream = src->streamBegin[i];
+        SplitStreamDesc& dstStream = mDst->streams[i];
+        const ElemList& el = mListsB[i];
+        dstStream.mCount = (int)(mpE - mpB);
+        ((::FixedIdVector6*)dstStream.mIdVec)->Assign(*(FixedIdVector6 const*)srcStream.mIdVec);
+        RangeInfo ri((int)((unsigned short*)el.e - (unsigned short*)el.b), (unsigned short*)el.b);
+        Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)&dstStream);
     }
     ((ElemVec*)&mDst->elems)->Resize((int)(src->se - src->sb));
-    unsigned nSrc = (unsigned)(src->se - src->sb);
+    const unsigned nSrc = (unsigned)(src->se - src->sb);
     for (unsigned k = 0; k < nSrc; ++k) {
-        CompiledStreamElem* e = src->sb + k;
-        if (g_streamTable[e->k0] == 0) continue;
+        const CompiledStreamElem& e = src->sb[k];
+        if (g_streamTable[e.k0] == 0) continue;
         ((SplitSectionVector*)&mDst->elems)->push_back();
-        CompiledStreamElem* d = mDst->elemsEnd - 1;
-        d->k3 = e->k3; d->k1 = e->k1; d->k0 = e->k0; d->k2 = e->k2;
-        int kind = e->k3;
-        if (kind < 0) continue;
-        if (kind <= 2) {
-            CompiledStreamObj* obj = (CompiledStreamObj*)&d->data;
-            unsigned cnt = (unsigned)(mpE - mpB);
-            BuildObj((int)cnt, e->w, obj);
-            cnt = (unsigned)(mpE - mpB);
+        CompiledStreamElem& d = mDst->elemsEnd[-1];
+        d.k3 = e.k3;
+        d.k1 = e.k1;
+        d.k0 = e.k0;
+        d.k2 = e.k2;
+        switch (e.k3) {
+        case 0:
+        case 1:
+        case 2: {
+            CompiledStreamObj& obj = *(CompiledStreamObj*)&d.data;
+            BuildObj((int)(mpE - mpB), e.w, &obj);
+            const unsigned cnt = (unsigned)(mpE - mpB);
             for (unsigned j = 0; j < cnt; ++j) {
-                PairElem* p = mpB + j;
-                SplitStreamDesc* sd = src->streamBegin + p->a;
-                char* out = obj->mpData + obj->mStride * j;
-                unsigned v1 = *(unsigned*)(sd->data + sd->stride * p->b) & g_sizeMask[sd->maskIdx];
-                if (p->f != 0.0f) {
-                    unsigned v2 = *(unsigned*)(sd->data + sd->stride * p->c) & g_sizeMask[sd->maskIdx];
-                    FUN_00799e70(d->k0, d->k2, p->f, (void*)(int)(v1 * e->stride + e->base),
-                                 (void*)(int)(v2 * e->stride + e->base), out);
-                } else {
-                    MOVE(out, (void*)(v1 * e->stride + e->base), e->w);
-                }
+                const PairElem& p = mpB[j];
+                const SplitStreamDesc& stream = src->streamBegin[p.a];
+                const float weight = p.f;
+                if (weight != 0.0f)
+                    FUN_00799e70(d.k0, d.k2, weight, ElementData(e, StreamIndex(stream, p.b)),
+                                 ElementData(e, StreamIndex(stream, p.c)), ElementData(obj, j));
+                else
+                    MOVE(ElementData(obj, j), ElementData(e, StreamIndex(stream, p.b)), e.w);
             }
-        } else if (kind == 8) {
-            ((Handle*)&d->data)->Assign((Handle const*)&e->data);
+            break;
+        }
+        case 8:
+            ((Handle*)&d.data)->Assign((Handle const*)&e.data);
+            break;
         }
     }
     return mDst;

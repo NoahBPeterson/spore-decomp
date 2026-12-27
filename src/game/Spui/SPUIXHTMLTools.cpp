@@ -340,7 +340,7 @@ struct cDataURI_s0083_7820 {
             mScheme.mpBegin && mScheme.mpBegin != mScheme.mpBuffer)
             operator delete[](mScheme.mpBegin);
     }
-    bool GetStream(void** out);  // 0x00836990 (cDataURI::GetStream)
+    bool GetStream(void** out);  // 0x00837820 (cDataURI::GetStream)
 };
 static inline unsigned HexVal(wchar_t c) {
     if (c >= L'0' && c <= L'9') return (unsigned)(c - L'0');
@@ -348,27 +348,30 @@ static inline unsigned HexVal(wchar_t c) {
     if (c >= L'a' && c <= L'f') return (unsigned)(c - 0x57);
     return 0;
 }
-struct CharFixed32 {
-    char* a;        // +0x00 begin
-    char* b;        // +0x04 end
-    char* c;        // +0x08 capacity
-    char* d;        // +0x0c allocator
-    char* e;        // +0x10 inline buffer
-    char  mData[32];// +0x14
+struct CharFixed32 : RawFixed {
+    uint8_t mData[32];
 
     CharFixed32() {
-        char* p = mData;
-        a = p;
-        b = p;
-        c = p + 32;
-        d = 0;
-        e = p;
-        *p = 0;
+        mBuffer = mData;
+        mEnd = mData;
+        mBegin = mData;
+        mCapacity = mData + 32;
+        *mData = 0;
     }
     ~CharFixed32() {
-        if ((c - a) > 1 && a && a != e) operator delete[](a);
+        if (mCapacity - mBegin > 1 && mBegin && mBegin != mBuffer)
+            operator delete[](mBegin);
     }
+    const char* begin() const { return (const char*)mBegin; }
 };
+
+namespace eastl {
+struct allocator_s0060_7800;
+template <class T, class Allocator> struct basic_string_s0060_7800 {  // SPEditors/SPAuthentication.cpp
+    unsigned int find(const T* s, unsigned int pos) const; // 0x00608340
+};
+}
+
 struct EStr {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
@@ -378,7 +381,10 @@ struct EStr {
     wchar_t  mBuf[0x20];   // +0x14
 
     EStr* Construct(const unsigned short* src);           // 0x006743f0
-    unsigned find(const wchar_t* needle, unsigned pos);   // 0x00608340
+    unsigned find(const wchar_t* needle, unsigned pos) const {
+        typedef eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800> String;
+        return reinterpret_cast<const String*>(this)->find(needle, pos);
+    }
     ~EStr() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpInline)
             operator delete[](mpBegin);
@@ -668,9 +674,32 @@ void RawFixed::Reserve(uint32_t n)
         operator delete[]((void*)tmp.mBegin);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x008371e0
 __declspec(noinline) cDataURI::cDataURI(const wchar_t* p)
+    : mScheme(FixedString<32>::kDoNotInitialize), mValue(FixedString<1024>::kDoNotInitialize)
 {
+    int self = (int)this;
+    int schemeBuffer = self + 24;
+    *(int*)((char*)self + 20) = schemeBuffer;
+    *(int*)((char*)self + 8) = schemeBuffer;
+    *(int*)((char*)self + 4) = schemeBuffer;
+    _ReadWriteBarrier();
+    int schemeEnd = schemeBuffer + 64;
+    *(int*)((char*)self + 12) = schemeEnd;
+    int zero = 0;
+    _ReadWriteBarrier();
+    *(unsigned short*)schemeBuffer = (unsigned short)zero;
+    _ReadWriteBarrier();
+    int valueBuffer = self + 108;
+    *(int*)((char*)self + 104) = valueBuffer;
+    _ReadWriteBarrier();
+    int valueEnd = valueBuffer + 2048;
+    *(int*)((char*)self + 92) = valueBuffer;
+    *(int*)((char*)self + 88) = valueBuffer;
+    *(int*)((char*)self + 96) = valueEnd;
+    *(unsigned short*)valueBuffer = (unsigned short)zero;
     init(p);
 }
 
@@ -909,29 +938,25 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
 
     EStr uri;
     uri.Construct((const unsigned short*)req->mPath);
-    if (uri.find(gDataUriPrefix, 0) == 0xffffffffu) {
-        mProvider->FinishRequest(req, 3);
-        return false;
-    }
+    if (uri.find(gDataUriPrefix, 0) != 0xffffffffu) {
+        cDataURI data(uri.mpBegin);
+        void* stream = 0;
+        if (((cDataURI_s0083_7820*)&data)->GetStream(&stream)) {
+            ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
 
-    cDataURI_s0083_7820 data(uri.mpBegin);
-    void* stream = 0;
-    if (!data.GetStream(&stream)) {
+            {
+                CharFixed32 mime;
+                mime.Reserve2(data.mScheme.size());
+                for (unsigned i = 0; i < data.mScheme.size(); ++i)
+                    mime.AppendN(1, (unsigned char)data.mScheme.begin()[i]);
+                ((BasicString*)&req->mMime)->assign(mime.begin(), mime.begin() + strlen(mime.begin()));
+                mProvider->FinishRequest(req, 2);
+            }
+            if (stream) ((MemoryStream*)stream)->Release();
+            return true;
+        }
         if (stream) ((MemoryStream*)stream)->Release();
-        mProvider->FinishRequest(req, 3);
-        return false;
     }
-
-    ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
-
-    CharFixed32 mime;
-    int n = (int)(data.mScheme.mpEnd - data.mScheme.mpBegin);
-    ((RawFixed*)&mime)->Reserve2((unsigned)n);
-    for (int i = 0; i < n; ++i)
-        ((RawFixed*)&mime)->AppendN(1, (unsigned char)data.mScheme.mpBegin[i]);
-    ((BasicString*)&req->mMime)->assign(mime.a, mime.a + strlen(mime.a));
-
-    mProvider->FinishRequest(req, 2);
-    if (stream) ((MemoryStream*)stream)->Release();
-    return true;
+    mProvider->FinishRequest(req, 3);
+    return false;
 }

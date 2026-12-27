@@ -1,122 +1,123 @@
-// Slice s00e5fa80 -- SPGonzago/SPCellGame.obj (cell stage): random cell extents,
-// the "lookat target position" resolver, and a couple of small update helpers.
+// Slice s00e5fa80 -- SPGonzago/SPCellGame.obj (cell stage): the point a cell's eyes look at.
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell TU; no /EHsc)
+#include "../../../src/game/include/cSPVector3.h"
+#include "../../../src/game/include/cSPTransform.h"
+#include "../../../src/game/include/SP/eLookAtTarget.h"
 #include "types.h"
 
-typedef uint8_t  uint8;
-typedef uint16_t uint16;
-typedef uint32_t uint32;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
-#define I(p,o) (*(int*)((char*)(p) + (o)))
-#define F(p,o) (*(float*)((char*)(p) + (o)))
-#define B(p,o) (*(uint8*)((char*)(p) + (o)))
-#define GF(a)  (*(float*)(a))
-#define GI(a)  (*(int*)(a))
-
-struct ObjectPool {                    // cSPObjectPool at gspCellGame + 0x1c
-    void* Get(int id);                 // 0x00b72210
-    void* GetSafe(int id);             // 0x00b721d0
+struct LookAtCell {                    // the head of SP::cSPCell
+    unsigned int id;                   // +0x000
+    bool         mAtDestination;       // +0x004
+    cSPVector3   mDestination;         // +0x008
+    char         pad_014[0x48 - 0x14];
+    cSPTransform mTransform;           // +0x048
 };
-extern char* gspCellGame;              // 0x016b3c04
 
-extern float gDirA[3];                 // 0x015a7c40
-extern float gRotDir[3];               // 0x015a7c28
+struct cObjectPool {                   // see src/game/include/SP/cObjectPool.h
+    char  mStorage[0x1c];
+    void* Get(uint32_t handle);        // 0x00b721d0
+};
 
-// ---------------------------------------------------------------- helpers
-float* FUN_00e5eb20(void* out, int cell);              // 0x00e5eb20
-void  FUN_00e5aab0(float* out, int id);                // 0x00e5aab0
-char  FUN_00e5aae0(float* out);                        // 0x00e5aae0 (out in ESI)
+struct LookAtCellGame {                // the part of SP::cCellGame used here
+    char         pad_0000[0x1c];
+    cObjectPool  mCells;               // +0x001c
+    char         pad_0038[0x411c - 0x38];
+    unsigned int mPlayerCell;          // +0x411c
+};
 
-// @ 0x00e5fc90  resolve a cell's lookat/target position from a mode selector
-float* FUN_00e5fc90(float* out, int cell, int mode, int id)
+struct LookAtViewer {
+    void FUN_007c4900(cSPVector3& start, cSPVector3& direction);   // 0x007c4900  the ray under the mouse
+};
+struct LookAtCameraManager {
+    virtual void vf00(); virtual void vf04(); virtual void vf08(); virtual void vf0c(); virtual void vf10(); virtual void vf14();
+    virtual void vf18(); virtual void vf1c(); virtual void vf20(); virtual void vf24(); virtual void vf28(); virtual void vf2c();
+    virtual void vf30(); virtual void vf34(); virtual void vf38(); virtual void vf3c(); virtual void vf40(); virtual void vf44();
+    virtual void vf48(); virtual void vf4c(); virtual void vf50(); virtual void vf54();
+    virtual LookAtViewer* GetViewer();                             // +0x58
+};
+
+extern LookAtCellGame* gCellGame;              // 0x016b3c04
+extern const Vector3 gCellAxisX;               // 0x015a7c28
+extern const Vector3 gCellAxisZ;               // 0x015a7c40
+extern const Vector3 gCellWorldCenter;         // 0x016b3c28
+
+LookAtCameraManager* FUN_0067dd10();                    // 0x0067dd10
+cSPVector3 FUN_00e5eb20(LookAtCell* cell);              // 0x00e5eb20  the way the cell faces
+cSPVector3 FUN_00e5aab0(unsigned int handle);           // 0x00e5aab0  the position of the cell with this handle
+
+inline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Vector3 operator*(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline Vector3 operator+(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline Vector3 operator-(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline cSPVector3 operator*(const Vector3& v, const Matrix33& m)
 {
-    float dx, dy, dz;
-    float rx, ry, rz;
-
-    switch (mode) {
-    case 1: {
-        float tmp[3];
-        float* p = FUN_00e5eb20(tmp, cell);
-        dx = p[0];
-        dy = p[1];
-        dz = p[2];
-        break;
-    }
-    case 2:
-        dx = F(cell, 0x68) * gRotDir[1] + F(cell, 0x74) * gRotDir[2] + F(cell, 0x5c) * gRotDir[0];
-        dy = F(cell, 0x6c) * gRotDir[1] + F(cell, 0x78) * gRotDir[2] + F(cell, 0x60) * gRotDir[0];
-        dz = F(cell, 0x70) * gRotDir[1] + F(cell, 0x7c) * gRotDir[2] + F(cell, 0x64) * gRotDir[0];
-        break;
-    case 3:
-        rx = F(cell, 0x4c) - (F(cell, 0x68) * gRotDir[1] + F(cell, 0x74) * gRotDir[2] +
-                              F(cell, 0x5c) * gRotDir[0]) * 10.0f;
-        ry = F(cell, 0x50) - (F(cell, 0x6c) * gRotDir[1] + F(cell, 0x78) * gRotDir[2] +
-                              F(cell, 0x60) * gRotDir[0]) * 10.0f;
-        rz = F(cell, 0x54) - (F(cell, 0x70) * gRotDir[1] + F(cell, 0x7c) * gRotDir[2] +
-                              F(cell, 0x64) * gRotDir[0]) * 10.0f;
-        goto store;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8: {
-        void* o = ((ObjectPool*)((char*)gspCellGame + 0x1c))->GetSafe(id);
-        if (o != 0) {
-            FUN_00e5aab0(out, id);
-            return out;
-        }
-        /* fallthrough */
-    }
-    case 0:
-        dx = gDirA[0];
-        dy = gDirA[1];
-        dz = gDirA[2];
-        break;
-    case 9:
-        out[0] = F(cell, 8);
-        out[1] = F(cell, 0xc);
-        out[2] = F(cell, 0x10);
-        return out;
-    case 10: {
-        float tmp[3];
-        if (FUN_00e5aae0(tmp)) {
-            out[0] = tmp[0];
-            out[1] = tmp[1];
-            out[2] = tmp[2];
-            return out;
-        }
-        out[0] = F(cell, 0x4c);
-        out[1] = F(cell, 0x50);
-        out[2] = F(cell, 0x54);
-        return out;
-    }
-    case 0xb: {
-        void* o = ((ObjectPool*)((char*)gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x411c));
-        if (o != 0) {
-            out[0] = F(o, 0x4c);
-            out[1] = F(o, 0x50);
-            out[2] = F(o, 0x54);
-            return out;
-        }
-        out[0] = F(cell, 0x4c);
-        out[1] = F(cell, 0x50);
-        out[2] = F(cell, 0x54);
-        return out;
-    }
-    default:
-        out[0] = F(cell, 0x4c);
-        out[1] = F(cell, 0x50);
-        out[2] = F(cell, 0x54);
-        return out;
-    }
-
-    rx = F(cell, 0x4c) + dx * 10.0f;
-    ry = F(cell, 0x50) + dy * 10.0f;
-    rz = F(cell, 0x54) + dz * 10.0f;
-store:
-    out[0] = rx;
-    out[1] = ry;
-    out[2] = rz;
-    return out;
+    return cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                      v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                      v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
 }
 
+inline LookAtCell* CellFromHandle(LookAtCellGame* game, unsigned int handle)
+{
+    cObjectPool* cells = &game->mCells;
+    return (LookAtCell*)cells->Get(handle);
+}
+
+// 0x00e5aae0: where the ray under the mouse meets the plane the cells swim in.
+static __declspec(noinline) bool FUN_00e5aae0(cSPVector3& out)
+{
+    cSPVector3 start, direction;
+    FUN_0067dd10()->GetViewer()->FUN_007c4900(start, direction);
+    float offset = -Dot(gCellWorldCenter, gCellAxisZ);
+    float slope = Dot(direction, gCellAxisZ);
+    if (slope != 0.0f) {
+        float t = -((Dot(start, gCellAxisZ) + offset) / slope);
+        if (t >= 0.0f) {
+            out = start + direction * t;
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00e5fc90  resolve a cell's lookat/target position from a mode selector
+cSPVector3 FUN_00e5fc90(LookAtCell* cell, int target, unsigned int id)
+{
+    const cSPVector3& position = cell->mTransform.mTranslation;
+
+    switch (target) {
+    case 11:
+        if (LookAtCell* player = CellFromHandle(gCellGame, gCellGame->mPlayerCell))
+            return player->mTransform.mTranslation;
+        return position;
+    case 10: {
+        cSPVector3 mouse;
+        if (FUN_00e5aae0(mouse))
+            return mouse;
+        return position;
+    }
+    case SP::TARGET_UP:
+        return position + gCellAxisZ * 10.0f;
+    case SP::TARGET_FORWARD:
+        return position + FUN_00e5eb20(cell) * 10.0f;
+    case SP::TARGET_LEFT:
+        return position + gCellAxisX * cell->mTransform.mRotation * 10.0f;
+    case SP::TARGET_RIGHT:
+        return position - gCellAxisX * cell->mTransform.mRotation * 10.0f;
+    case SP::TARGET_DESTINATION:
+        return cell->mDestination;
+    case SP::TARGET_PURSUE_TARGET:
+    case SP::TARGET_FLEE_TARGET:
+    case SP::TARGET_OBJECT:
+    case SP::TARGET_FOOD:
+    case SP::TARGET_PREDATOR:
+        if (CellFromHandle(gCellGame, id))
+            return FUN_00e5aab0(id);
+        return position + gCellAxisZ * 10.0f;
+    default:
+        return position;
+    }
+}

@@ -77,7 +77,6 @@ struct PFHoleTable {
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
 void FUN_006bf1e0(void* a);                          // 0x6bf1e0
-void FUN_006bf430(void* a);                          // 0x6bf430
 void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
 void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
 // ---- items of slice s006bede0 end
@@ -798,8 +797,39 @@ Index_006bf370::Index_006bf370(EA::Allocator::ICoreAllocator* allocator)
 }
 
 // @ 0x006bf430
-void FUN_006bf430(void*)
-{}
+// Destructor of the v2 index (Index_006bf370 above): frees the record hash table at +0x28, then the node pool at +0x08.
+// Retail stores no vtable pointer here, so this is a novtable view of the object.
+struct il2c_vc0_s006bf430 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int, int);
+};
+struct WinProcPool { void Destroy(); };                             // 0x00925e60
+struct S0_006bf430 { virtual void v0(); char pad[4]; __forceinline ~S0_006bf430() {} };
+struct S1_006bf430 { char pad[4]; __forceinline ~S1_006bf430() { ((WinProcPool*)this)->Destroy(); } };
+struct __declspec(novtable) FUN_006bf430 : public S0_006bf430 { virtual void v0(); S1_006bf430 mPool; ~FUN_006bf430(); };
+struct il2c_m1_006bf430 {
+    __forceinline void f() {
+        int t1012;
+        int t1013;
+        int t1014;
+        int t5;
+        ((HT*)this)->DoFreeNodes((uint32*)(*(int*)((char*)this + 4)), (uint32)(*(int*)((char*)this + 8)));
+        t1012 = (int)(*(int*)((char*)((int)this) + 8));
+        t1013 = (int)(*(int*)((char*)((int)this) + 4));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)(t1012) > (unsigned int)1) {
+            t1014 = (int)(*(int*)((char*)((int)this) + 28));
+            t5 = (int)(t1012 * (int)4);
+            ((il2c_vc0_s006bf430*)(t1014))->s3((int)(t1013), (int)((int)(t5 + (int)4)));
+        }
+    }
+};
+FUN_006bf430::~FUN_006bf430()
+{
+    ((il2c_m1_006bf430*)((char*)this + 40))->f();
+}
 
 // The v2 index stores the 64-bit-position record layout. The shared
 // PFRecordInfo header describes the older 16-byte record; this one is 24 bytes.
@@ -879,7 +909,7 @@ struct SortNode_s006bf240 {
 };
 void FUN_006bea00(Ref_6bf5d0* first, Ref_6bf5d0* last, Cmp_6bf5d0 compare);    // 0x006bea00 eastl::make_heap
 void FUN_006bea40(Ref_6bf5d0* first, Ref_6bf5d0* last, Cmp_6bf5d0 compare);    // 0x006bea40 eastl::sort_heap
-extern "C" void FUN_006be980(Ref_6bf5d0* first, int top, int heapSize, int position,
+extern "C" __declspec(noinline) void FUN_006be980(Ref_6bf5d0* first, int top, int heapSize, int position,
                              Ref_6bf5d0 value, Cmp_6bf5d0 compare);            // 0x006be980 eastl::adjust_heap
 
 // @ 0x006bf240
@@ -1265,30 +1295,49 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
     ((RBSet*)set)->DoInsertValue(&out, root, &rec, c & 0xffffff00u);
 }
 
+struct il2c_m1_006bff10 {
+    __forceinline int f_s006bff10() {
+        int t1020;
+        int t1022;
+        int t1023;
+        int t1028;
+        int t1032;
+        t1020 = (int)(*(int*)((char*)this + 12));
+        t1022 = (int)((int)0);
+        if (t1020 != t1022) {
+            do {
+                t1023 = (int)(*(int*)((char*)(t1020)));
+                ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)t1023);
+                t1028 = (int)(*(int*)((char*)(t1020) + 4));
+                operator delete[]((void *)t1020);
+                t1020 = (int)(t1028);
+            } while (t1028 != t1022);
+        }
+        t1032 = (int)((int)this + (int)4);
+        *(int*)((char*)((int)this) + 12) = (int)(t1022);
+        *(unsigned char*)((char*)((int)this) + 16) = (unsigned char)((unsigned char)(t1022));
+        *(int*)((char*)((int)this) + 20) = (int)(t1022);
+        *(int*)((char*)((int)this) + 8) = (int)(t1032);
+        return t1032;
+    }
+};
 // @ 0x006bff10
 void HoleTable::FUN_006bff10(HoleTable* other)
 {
-    char* o = other->data;
-    HoleNode* it  = *(HoleNode**)(o + 0x10);
-    HoleNode* end = *(HoleNode**)(o + 0x0c);
-    while (it != end) {
-        FUN_006bfda0(it->rec.startLo, it->rec.startHi, it->rec.sizeLo, it->rec.sizeHi);
-        it = (HoleNode*)RBTreeIncrement((RBNode*)it);
+    int t1004 = *(int*)((char*)other + 16);
+    int t1006 = (int)other + 12;
+    if (t1004 != t1006) {
+        do {
+            int t1010 = *(int*)((char*)t1004 + 24);
+            int t1011 = *(int*)((char*)t1004 + 20);
+            int t1012 = *(int*)((char*)t1004 + 16);
+            int t1013 = (int)this;
+            ((HoleTable*)t1013)->FUN_006bfda0((unsigned int)t1012, (unsigned int)t1011, (unsigned int)t1010, (unsigned int)((unsigned int)*(int*)((char*)t1004 + 28)));
+            t1004 = (int)RBTreeIncrement((RBNode *)t1004);
+        } while (t1004 != t1006);
     }
-    HoleNode* n = *(HoleNode**)(o + 0x14);
-    char* p = o + 8;
-    while (n) {
-        ((WorldMapStorage*)p)->DoNukeSubtree((eastl::rbtree_node_base*)*(void**)n);
-        HoleNode* nxt = *(HoleNode**)((char*)n + 4);
-        operator delete[](n);
-        n = nxt;
-    }
-    *(void**)(p + 0x0c) = 0;
-    *(u8*)(p + 0x10)    = 0;
-    *(void**)(p + 0x14) = 0;
-    void* self = p + 4;
-    *(void**)(p + 8) = self;
-    *(void**)(self)  = self;
+    int t1032 = ((il2c_m1_006bff10*)((int)((int)other + 8)))->f_s006bff10();
+    *(int*)t1032 = t1032;
 }
 
 // @ 0x006bff90

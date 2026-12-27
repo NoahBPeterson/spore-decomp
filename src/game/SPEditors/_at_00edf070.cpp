@@ -315,7 +315,7 @@ struct cEditData_s00edfbf0 {
     char mbPreviewDirty;      // +0x6c
 };
 struct Obj { char fn253e0(); };                                             // 0x00f253e0
-bool fn27670(void* data);                                                   // 0x00f27670
+bool __fastcall fn27670(void* data);                                        // 0x00f27670
 
 // @ 0x00edfbf0
 void Host::FBF0(int* position)

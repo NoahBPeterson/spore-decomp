@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004582b0  1490  cSPEditorBudget::Update: complete; /Od frame is 0x84 bytes smaller (three inline-callee holes between the window temps not reproduced), so slots shift

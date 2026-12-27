@@ -25,3 +25,5 @@
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?FUN_00ff4310@cSPPlayerInventory@@QAEXXZ  00ff4310  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?FUN_00ff46e0@cSPPlayerInventory@@QAEXXZ  00ff46e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?UseToolSet@cSPPlayerInventory@@QAEXI@Z  00ff4b90  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlayerInventory.cpp  ?LoadToolData@cSpaceInventory_s00c8_7be0@@QAEXXZ  00ff4d50  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlayerInventory.cpp  ?AddToInventory@cSPPlayerInventory@@QAEEPAXI_N@Z  00ff48d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
