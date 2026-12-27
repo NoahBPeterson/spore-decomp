@@ -35,6 +35,7 @@
 ../src/game/SPEditors/_at_00590000.cpp  ?Destroy@cItemFlagMapHolder@SP@@QAEXXZ  00596190  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ??0?$fixed_hash_map_storage@$0BI@$03$04$0EM@@SP@@QAE@II@Z  005961e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?clear@?$fixed_vector_base@_K@eastl@@QAEXXZ  005962b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00590000.cpp  ?FUN_005995d0@cSpaceInventory599040@mig599040@@QAE_NXZ  005995d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?CanAfford@cSPEditorAppEconomy59e360@mig59e360@@QAE_NABUResourceKey59e360@2@@Z  0059e360  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?AddBlockValue@cSPEditorAppEconomy59e360@mig59e360@@UAEXPAVcSPEditorBlock59e360@2@@Z  0059e380  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?DeductBlockValue@cSPEditorAppEconomy59e360@mig59e360@@UAEXPAVcSPEditorBlock59e360@2@@Z  0059e3a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

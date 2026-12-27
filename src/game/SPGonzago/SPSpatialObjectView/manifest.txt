@@ -11,10 +11,12 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?CreateEffect1@cSpatialObject@Simulator@@QAEXPAX@Z  00c8b080  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?CreateAndStartEffect@cSpatialObject@Simulator@@QAEPAUSpatialEffect@2@PAXH0@Z  00c8b130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?sub_b1b0@cSpatialObject@Simulator@@QAEPAUSpatialEffect@2@PAXH0@Z  00c8b1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?sub_b220@cSpatialObject@Simulator@@QAE_NHHDPAPAX@Z  00c8b220  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?sub_b2e0@cSpatialObject@Simulator@@QAEXXZ  00c8b2e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetIsInWorld@cSpatialObjectView@Simulator@@QAEX_N@Z  00e92620  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??1cSpatialObjectView@Simulator@@QAE@XZ  00e92660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetModel_926d0@cSpatialObjectView@Simulator@@QAEXPAX@Z  00e926d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?MakeView_740@cSpatialObjectView@Simulator@@QAEXPAX000@Z  00e92740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  @FUN_00e92910@12  00e92910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetModel@cSpatialObjectView@Simulator@@QAEPAXXZ  00e929b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?GetData@cSpatialObjectView@Simulator@@QAEPAXXZ  00e929f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

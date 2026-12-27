@@ -19,6 +19,7 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/EAString.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
+#include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 inline void* operator new(unsigned int, void* storage);  // placement new, defined below (used by SporeGuidePage::Init)
 struct Str16 {  // defined in SPEditors/MoreSmallFunctions.cpp
@@ -1188,31 +1189,29 @@ extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned shor
     return first;
 }
 
+#pragma intrinsic(wcscmp)
 // @ 0x006741b0
 int __stdcall FindRange(int* p, unsigned short* key)
 {
-    int i = p[0];
-    for (;;) {
-        if (i == p[1]) return 0;
-        unsigned* q = *(unsigned**)(i + 900);
-        unsigned* qEnd = *(unsigned**)(i + 0x388);
-        for (; q != qEnd; q += 0x15) {
-            unsigned short* s = (unsigned short*)*q;
-            unsigned short* k = key;
-            int cmp;
-            for (;;) {
-                unsigned short a = *s, b = *k;
-                if (a != b) { cmp = (b < a) ? 1 : -1; break; }
-                if (a == 0) { cmp = 0; break; }
-                a = s[1]; b = k[1];
-                if (a != b) { cmp = (b < a) ? 1 : -1; break; }
-                s += 2; k += 2;
-                if (a == 0) { cmp = 0; break; }
+    int t1001 = *(int*)(char*)p;
+    int t9 = *(int*)((char*)p + 4);
+    if (t1001 != t9) {
+        do {
+            int t1008 = *(int*)((char*)t1001 + 900);
+            int t1009 = *(int*)((char*)t1001 + 904);
+            if (t1008 != t1009) {
+                do {
+                    if ((int)wcscmp((const wchar_t*)(*(int*)t1008), (const wchar_t*)(int)key) == 0) {
+                        return t1001;
+                    }
+                    t1008 = t1008 + 84;
+                } while (t1008 != t1009);
             }
-            if (cmp == 0) return i;
-        }
-        i += 0x63c;
+            t1001 = t1001 + 1596;
+        } while (t1001 != t9);
     }
+    t1001 = 0;
+    return t1001;
 }
 
 // @ 0x00674230
@@ -1305,10 +1304,101 @@ __declspec(noinline) EStr* EStr::Construct(const unsigned short* src)
     return this;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00674440 {
+    __forceinline void f_s00674440(int t1004) {
+        int t1011;
+        char* op2 = (char*)(t1004) + 16;
+        *(int*)(op2) = (int)((int)this);
+        *(int*)((char*)(t1004) + 8) = (int)(((int)((int)this + (int)64)));
+        *(int*)((char*)(t1004) + 4) = (int)((int)this);
+        *(int*)((char*)(t1004)) = (int)((int)this);
+        t1011 = (int)((int)0);
+        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1011));
+    }
+};
+struct il2c_m2_00674440 {
+    __forceinline void f_s00674440(int t1054) {
+        int t1061;
+        char* op3 = (char*)(t1054) + 16;
+        *(int*)(op3) = (int)((int)this);
+        *(int*)((char*)(t1054) + 4) = (int)((int)this);
+        *(int*)((char*)(t1054)) = (int)((int)this);
+        *(int*)((char*)(t1054) + 8) = (int)(((int)((int)this + (int)64)));
+        t1061 = (int)((int)0);
+        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1061));
+    }
+};
+struct il2c_m3_00674440 {
+    __forceinline void f_s00674440() {
+        int t1077;
+        t1077 = (int)(*(int*)((char*)this));
+        if (t1077 != (int)0) {
+            if (t1077 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1077);
+            }
+        }
+    }
+};
 // @ 0x00674440
 void EStrVec::DoInsertValueSkeleton(EStr* pos, const EStr* v)
 {
-    (void)pos; (void)v;
+    int t1084, t1083;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)v;
+        if ((unsigned int)v >= (unsigned int)pos) {
+            if ((unsigned int)v < t1004) {
+                t1008 = (int)v + 84;
+            }
+        }
+        if (t1004 != 0) {
+            ((il2c_m1_00674440*)((int)(t1004 + 20)))->f_s00674440(t1004);
+            char* op1 = (char*)t1004 - 84;
+            ((Str16*)t1004)->f((wchar_t const *)(((int)(*(int*)op1))), (wchar_t const *)(((int)(*(int*)((char*)t1004 - 80)))));
+        }
+        int t1017 = *(int*)((char*)t1003 + 4);
+        MoveAssignBackward((EStr *)pos, (EStr *)(t1017 + (-84)), (EStr *)t1017);
+        if ((int)pos != t1008) {
+            int t1022 = *(int*)(char*)pos;
+            if (t1022 != *(int*)((char*)pos + 4)) {
+                *(unsigned short*)t1022 = (unsigned short)(0);
+                *(int*)((char*)pos + 4) = (int)(((int)(*(int*)(char*)pos)));
+            }
+            ((Str16*)pos)->f((wchar_t const *)(((int)(*(int*)t1008))), (wchar_t const *)(((int)(*(int*)((char*)t1008 + 4)))));
+        }
+        *(int*)((char*)t1003 + 4) += 84;
+        return;
+    }
+    int t1041 = (t1004 - *(int*)t1003) / 84;
+    if (t1041 != 0) {
+        t1084 = t1041 + t1041;
+    } else {
+        t1084 = 1;
+    }
+    if (t1084 != 0) {
+        int t1043 = t1084 * 84;
+        t1083 = (int)operator new[]((unsigned int)t1043, (char const *)(*(unsigned char(*)[1])&g_013eb430), 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1083 = 0;
+    }
+    int t1050 = *(int*)t1003;
+    int t1051 = (int)UninitCopy((EStr *)t1050, (EStr *)pos, (EStr *)t1083);
+    DestroyValues((EStr *)t1050, (EStr *)pos, (EStr *)t1083);
+    if (t1051 != 0) {
+        ((il2c_m2_00674440*)((int)(t1051 + 20)))->f_s00674440(t1051);
+        ((Str16*)t1051)->f((wchar_t const *)(((int)(*(int*)(char*)v))), (wchar_t const *)(((int)(*(int*)((char*)v + 4)))));
+    }
+    int t1070 = t1051 + 84;
+    int t1069 = *(int*)((char*)t1003 + 4);
+    int t1082 = (int)UninitCopy((EStr *)pos, (EStr *)t1069, (EStr *)t1070);
+    DestroyValues((EStr *)pos, (EStr *)t1069, (EStr *)t1070);
+    ((il2c_m3_00674440*)t1003)->f_s00674440();
+    *(int*)((char*)t1003 + 4) = t1082;
+    *(int*)t1003 = t1083;
+    *(int*)((char*)t1003 + 8) = ((t1084 * 84) + t1083);
 }
 
 // @ 0x006745d0

@@ -21,9 +21,11 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?InitMiniMap@cSPSimulatorSpaceGame@SP@@QAEXXZ  01005130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?f5320@SimGame@@QAEXXZ  01005320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?f53a0@@YA_NXZ  010053a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  @SP_cSPSimulatorSpaceGame_ConfigUpdated@8  010060d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006280@@YAPAXPAUSpaceStringEntry@@00@Z  01006280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  _FUN_010062d0  010062d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006600@@YA_NPAXPAPAX@Z  01006600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?AddNPC_UFO@cSPSimulatorSpaceGame@SP@@QAEXPAVcSPGameDataUFO@2@@Z  01009a40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?EraseFront@cObjectList@@QAEPAXPAE@Z  01009ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?DoInsertValue@ControlDrawableVector@@QAEXPAUcControlDrawable@@ABU2@@Z  01009af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?DoInsertValue@ElementVector@@QAEXPAUElement@@ABU2@@Z  01009c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

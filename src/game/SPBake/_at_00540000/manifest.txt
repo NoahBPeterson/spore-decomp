@@ -65,6 +65,7 @@
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_0054a470@D_0054a470@s0054a470@@QAEHH@Z  0054a470  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_0054a670@D_0054a670@s0054a670@@QAEHH@Z  0054a670  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?DoInsertValue@PairVec_54a920@s0054a920@@QAEXPAUPair20_54a920@2@ABU32@@Z  0054a920  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00540000.cpp  ?FUN_0054aba0@V@s0054aba0@@QAEPAXPAD@Z  0054aba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_0054ac70@D_0054ac70@s0054ac70@@QAEHH@Z  0054ac70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ??4IntVector_s00568d10@s0054afe0@@QAEPAXPAU01@@Z  0054afe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_0054b480@D_0054b480@s0054b480@@QAEHHHH@Z  0054b480  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

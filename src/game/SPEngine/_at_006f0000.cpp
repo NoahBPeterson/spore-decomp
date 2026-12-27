@@ -1877,15 +1877,18 @@ cViewer* cRenderInstanceSet::Setup180(void* src)
 // @ 0x006f4020
 void cRenderInstanceSet::Tick154(int dt)
 {
-    float old = mF154;
-    float target = mF1a8;
-    if (old != target) {
-        mF154 = (target - old) * mF1ac + old;
-        mF1ac = fabsf((float)(unsigned int)dt * mF1b0 * 0.001f) + mF1ac;
-        if (mF1ac < 1.0f) return;
-        mF154 = target;
+    float t2, t1006, t1007, t1008, t1009;
+    if (!(mF154 == mF1a8)) {
+        float t1004 = mF1ac;
+        mF154 = (float)(((float)(((float)(((float)(mF1a8 - mF154)) * t1004)) + mF154)));
+        double t5 = (double)fabs((double)(((((float)(unsigned int)dt) * (float)mF1b0) * (float)(0.001f))));
+        mF1ac = (float)((t5 + (double)((float)t1004)));
+        if (!((t5 + (double)((float)t1004)) >= (double)1)) {
+            return;
+        }
+        mF154 = (float)mF1a8;
     }
-    mF1ac = 0.0f;
+    mF1ac = (float)(float)0;
 }
 
 // @ 0x006f40b0
@@ -2655,15 +2658,22 @@ void __cdecl FUN_006ff750(EA::IO::IStream* io)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x006ffa80
 void VertexCtx::SubClip(float d)
 {
-    *(float*)((char*)this + 0x0c) -= d;
-    *(float*)((char*)this + 0x34) -= d;
-    *(float*)((char*)this + 0x5c) -= d;
-    *(float*)((char*)this + 0x84) -= d;
-    *(float*)((char*)this + 0xac) -= d;
-    *(float*)((char*)this + 0xd4) -= d;
+    *(float*)((char*)this + 12) = (float)(*(float*)((char*)this + 12) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 52) = (float)(*(float*)((char*)this + 52) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 92) = (float)(*(float*)((char*)this + 92) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 132) = (float)(*(float*)((char*)this + 132) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 172) = (float)(*(float*)((char*)this + 172) - (float)d);
+    _ReadWriteBarrier();
+    *(float*)((char*)this + 212) = (float)(*(float*)((char*)this + 212) - (float)d);
 }
 
 // globals this file uses, with the values the game starts with

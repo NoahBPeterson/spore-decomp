@@ -381,6 +381,8 @@ class WinTextEdit {   // defined in UTFSpore_Win32/TextEdit.cpp
 public:
     bool Init();                                                  // 0x0098cc70
     void Shutdown();                                              // 0x0098c520
+public:
+    WinTextEdit();
 };
 } }
 // EA::UTFWinControls::WinTextEdit with its real bases, for the interface casts and virtual calls below.
@@ -970,61 +972,93 @@ void IMECompositionS::SetFlag(int x)
     void* sub = &mpWinBase208;
     ((void(__thiscall*)(void*, int, int))VTOBJ(sub)[0x60 / 4])(sub, x, 1);
 }
+void * __fastcall IMEServerWin32Ctor(void *);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s007f4710 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc1_s007f4710 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s007f4710 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s007f4710 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_01414ba4[];
+extern "C" unsigned char g_01414d84[];
+extern "C" unsigned char g_0141506c[];
+extern "C" unsigned char g_0141507c[];
 // @ 0x007f4710
 bool IMEServiceS::Init()
 {
-    void* server = EA::Messaging::GetServer();
-    void* mem = operator new[](0xd8, g_name_IMEServer, 0, 0, 0, 0);
-    void* srv;
-    if (mem) {
-        srv = IMEServerWin32Ctor(mem);
+    int t1015;
+    int t1052;
+    int t1005 = (int)this;
+    int t1006 = (int)EA::Messaging::GetServer();
+    int t1009 = 0;
+    int t1011 = (int)operator new[](216, (char const *)g_0141507c, (int)t1009, (unsigned int)t1009, (char const *)t1009, (int)t1009);
+    if (t1011 != t1009) {
+        t1015 = (int)IMEServerWin32Ctor((void *)t1011);
     } else {
-        srv = 0;
+        t1015 = 0;
     }
-    mpIMEServer = srv;
-    ((::IMEServerWin32Ctor_s0084_a340*)srv)->SetCanvas((int)(FUN_0067dcf0()));
-    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(SP_InputManager()));
-    ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
-    ((FV0)VTOBJ(srv)[4 / 4])(srv);
-
-    IMEProxyS* pmem = (IMEProxyS*)operator new[](0x44, g_name_IMEProxy, 0, 0, 0, 0);
-    IMEProxyS* proxy;
-    if (pmem) {
-        pmem->mpVtbl = &g_vt_1414d84;
-        _InterlockedExchange(&pmem->mRefCount, 0);
-        pmem->mpVtbl = &g_vt_1414ba4;
-        pmem->mbInitialized = false;
-        pmem->mnTickCount = 0;
-        pmem->mpMessageServer = 0;
-        pmem->mPtX = 0x7fffffff;
-        pmem->mPtY = 0x7fffffff;
-        pmem->mbNonTextEditCompositionEnabled = false;
-        pmem->mpIMEServer = 0;
-        pmem->mpWinMgr = 0;
-        pmem->mpWinLastFocus = 0;
-        pmem->mbWinCompositionEnabled = true;
-        pmem->mpWinComposition = 0;
-        pmem->mpWinCompositionTextStyle = 0;
-        pmem->mbWinCandidateListEnabled = true;
-        pmem->mpWinCandidateList = 0;
-        pmem->mpWinCandidateListTextStyle = 0;
-        proxy = pmem;
+    *(int*)&mpIMEServer = t1015;
+    ((IMEServerWin32Ctor_s0084_a340*)(*(int*)&mpIMEServer))->SetCanvas((int)((unsigned int)((int(__cdecl*)(...))&FUN_0067dcf0)()));
+    ((IMEServerWin32Ctor_s0084_a350*)(*(int*)&mpIMEServer))->SetSomething((int)((unsigned int)(int)SP_InputManager()));
+    ((il2c_vc0_s007f4710*)(*(int*)&mpIMEServer))->s6(t1006);
+    ((il2c_vc1_s007f4710*)(*(int*)&mpIMEServer))->s1();
+    int t1044 = (int)operator new[](68, (char const *)g_0141506c, (int)t1009, (unsigned int)t1009, (char const *)t1009, (int)t1009);
+    if (t1044 != t1009) {
+        *(int*)t1044 = (int)g_01414d84;
+        _InterlockedExchange((long volatile*)((t1044 + 4)), (long)(0));
+        *(int*)t1044 = (int)g_01414ba4;
+        *(unsigned char*)((char*)t1044 + 8) = (unsigned char)((unsigned char)t1009);
+        *(int*)((char*)t1044 + 12) = t1009;
+        *(int*)((char*)t1044 + 16) = t1009;
+        _ReadWriteBarrier();
+        *(int*)((char*)t1044 + 20) = 2147483647;
+        *(int*)((char*)t1044 + 24) = 2147483647;
+        unsigned char t1051 = 1;
+        *(unsigned char*)((char*)t1044 + 28) = (unsigned char)((unsigned char)t1009);
+        *(int*)((char*)t1044 + 32) = t1009;
+        *(int*)((char*)t1044 + 36) = t1009;
+        *(int*)((char*)t1044 + 40) = t1009;
+        *(unsigned char*)((char*)t1044 + 44) = (unsigned char)t1051;
+        *(int*)((char*)t1044 + 48) = t1009;
+        *(int*)((char*)t1044 + 52) = t1009;
+        *(unsigned char*)((char*)t1044 + 56) = (unsigned char)t1051;
+        *(int*)((char*)t1044 + 60) = t1009;
+        *(int*)((char*)t1044 + 64) = t1009;
+        t1052 = t1044;
     } else {
-        proxy = 0;
+        t1052 = 0;
     }
-    void* old = mpIMEProxy;
-    if (proxy != old) {
-        if (proxy)
-            ((FV0)VTOBJ(proxy)[8 / 4])(proxy);
-        mpIMEProxy = proxy;
-        if (old)
-            ((FV0)VTOBJ(old)[0xc / 4])(old);
+    int t1053 = *(int*)&mpIMEProxy;
+    if (t1052 != t1053) {
+        if (t1052 != t1009) {
+            ((il2c_vc2_s007f4710*)t1052)->s2();
+        }
+        *(int*)&mpIMEProxy = t1052;
+        if (t1053 != t1009) {
+            ((il2c_vc3_s007f4710*)t1053)->s3();
+        }
     }
-    void* cur = mpIMEProxy;
-    if (cur == 0)
+    int t1066 = *(int*)&mpIMEProxy;
+    if (t1066 == t1009) {
         return false;
-    return ((IMEProxyS*)cur)->Init(mpIMEServer, (int)server);
+    }
+    return (bool)((unsigned char)((bool)((IMEProxyS*)t1066)->Init((void *)mpIMEServer, (int)t1006)));
 }
 
 // @ 0x007f4860
@@ -1065,28 +1099,39 @@ WideFixedBuf::WideFixedBuf(const wchar16* s)
     append(reinterpret_cast<const wchar_t*>(s), reinterpret_cast<const wchar_t*>(s + WLen(s)));
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_01414dac[];
+extern "C" unsigned char g_01414db8[];
+extern "C" unsigned char g_01414eb0[];
+extern "C" unsigned char g_01414fd0[];
 // @ 0x007f4920
 IMECompositionS* IMECompositionS::Construct()
 {
-    ((WinTextEditCtor*)this)->Ctor();
-    mpVtbl658 = g_13eb394;
-    mb660 = 0;
-    m664 = 0;
-    mpVtbl0 = &g_vt_1414fd0;
-    mpVtbl4 = &g_vt_1414eb0;
-    *(void**)&mAt20c = &g_vt_1414db8;
-    mpVtbl658 = &g_vt_1414dac;
-    mp688 = 0;
-    mp68c = 0;
-    mp694 = 0;
-    m69c = 0;
-    m698 = 0;
-    mp6b8 = 0;
-    c6a8 = 0xffffffff;
-    c6ac = 0xffffffff;
-    c6b0 = 0xffffffff;
-    c6b4 = 0xffffffff;
-    return this;
+    int t1002 = (int)this;
+    ((EA::UTFWinControls::WinTextEdit*)this)->EA::UTFWinControls::WinTextEdit::WinTextEdit();
+    int* vp1 = (int*)((char*)t1002 + 1624);
+    *vp1 = (int)g_013eb394;
+    *(unsigned char*)((char*)t1002 + 1632) = (unsigned char)(0);
+    *(int*)((char*)t1002 + 1636) = 0;
+    *(int*)t1002 = (int)g_01414fd0;
+    int* vp2 = (int*)((char*)t1002 + 4);
+    *vp2 = (int)g_01414eb0;
+    int* vp3 = (int*)((char*)t1002 + 524);
+    *vp3 = (int)g_01414db8;
+    int* vp4 = (int*)((char*)t1002 + 1624);
+    *vp4 = (int)g_01414dac;
+    *(int*)((char*)t1002 + 1672) = 0;
+    *(int*)((char*)t1002 + 1676) = 0;
+    *(int*)((char*)t1002 + 1684) = 0;
+    *(int*)((char*)t1002 + 1692) = 0;
+    *(int*)((char*)t1002 + 1688) = 0;
+    *(int*)((char*)t1002 + 1720) = 0;
+    int t1007 = (-1);
+    *(int*)((char*)t1002 + 1704) = t1007;
+    *(int*)((char*)t1002 + 1708) = t1007;
+    *(int*)((char*)t1002 + 1712) = t1007;
+    *(int*)((char*)t1002 + 1716) = t1007;
+    return (IMECompositionS*)t1002;
 }
 
 // @ 0x007f49b0

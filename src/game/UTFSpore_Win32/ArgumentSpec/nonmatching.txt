@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-008387c0 144 cArgumentSpec::ArgTypeFromName - complete; only name/this register swap (ebx/edi); equiv: WEAK (53% cov, no mismatch, /EHsc /GS-) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00839090  358  cFileParser::AddFilePath (token split, EH, /EHsc /GS- flags) - complete; register allocation and one-store scheduling differ; equiv: WEAK (57% cov, no mismatch) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0083a9f0 73 layout: R49 (2026-11-17): header member types lack empty-string ctors/dtors (retail EH state 5); needs header approval | Earlier note: complete: cArgumentSpec ctor; EH handler residual + arg-load scheduling + EH state number differ

@@ -231,11 +231,100 @@ static inline unsigned SndStream_swap32(unsigned v, bool swapped)
     return (v >> 24) | ((v >> 8) & 0xff00) | ((v << 8) & 0xff0000) | (v << 24);
 }
 
+extern "C" unsigned char g_016e6268[];
 // @ 0x01131f00
 void SndStream_unlinkAll(SndStreamState* self)
 {
-    for (int i = 0; i < 6; ++i)
-        SndStream_unlinkChannel(self->channels[i]);
+    if (!(*(float*)((char*)self + 336) == (float)0)) {
+        int t1006 = (int)(*(int*)g_016e6268);
+        int t1007 = (int)self + 316;
+        if (t1007 == t1006) {
+            *(int*)g_016e6268 = *(int*)t1006;
+        }
+        int t1009 = *(int*)((char*)t1007 + 4);
+        if (t1009 != 0) {
+            *(int*)t1009 = *(int*)t1007;
+        }
+        int t1011 = *(int*)t1007;
+        if (t1011 != 0) {
+            *(int*)((char*)t1011 + 4) = *(int*)((char*)t1007 + 4);
+        }
+    }
+    if (!(*(float*)((char*)self + 372) == (float)0)) {
+        int t1015 = (int)(*(int*)g_016e6268);
+        int t1016 = (int)self + 352;
+        if (t1016 == t1015) {
+            *(int*)g_016e6268 = *(int*)t1015;
+        }
+        int t1018 = *(int*)((char*)t1016 + 4);
+        if (t1018 != 0) {
+            *(int*)t1018 = *(int*)t1016;
+        }
+        int t1020 = *(int*)t1016;
+        if (t1020 != 0) {
+            *(int*)((char*)t1020 + 4) = *(int*)((char*)t1016 + 4);
+        }
+    }
+    if (!(*(float*)((char*)self + 408) == (float)0)) {
+        int t1024 = (int)(*(int*)g_016e6268);
+        int t1025 = (int)self + 388;
+        if (t1025 == t1024) {
+            *(int*)g_016e6268 = *(int*)t1024;
+        }
+        int t1027 = *(int*)((char*)t1025 + 4);
+        if (t1027 != 0) {
+            *(int*)t1027 = *(int*)t1025;
+        }
+        int t1029 = *(int*)t1025;
+        if (t1029 != 0) {
+            *(int*)((char*)t1029 + 4) = *(int*)((char*)t1025 + 4);
+        }
+    }
+    if (!(*(float*)((char*)self + 444) == (float)0)) {
+        int t1033 = (int)(*(int*)g_016e6268);
+        int t1034 = (int)self + 424;
+        if (t1034 == t1033) {
+            *(int*)g_016e6268 = *(int*)t1033;
+        }
+        int t1036 = *(int*)((char*)t1034 + 4);
+        if (t1036 != 0) {
+            *(int*)t1036 = *(int*)t1034;
+        }
+        int t1038 = *(int*)t1034;
+        if (t1038 != 0) {
+            *(int*)((char*)t1038 + 4) = *(int*)((char*)t1034 + 4);
+        }
+    }
+    if (!(*(float*)((char*)self + 480) == (float)0)) {
+        int t1042 = (int)(*(int*)g_016e6268);
+        int t1043 = (int)self + 460;
+        if (t1043 == t1042) {
+            *(int*)g_016e6268 = *(int*)t1042;
+        }
+        int t1045 = *(int*)((char*)t1043 + 4);
+        if (t1045 != 0) {
+            *(int*)t1045 = *(int*)t1043;
+        }
+        int t1047 = *(int*)t1043;
+        if (t1047 != 0) {
+            *(int*)((char*)t1047 + 4) = *(int*)((char*)t1043 + 4);
+        }
+    }
+    if (!(*(float*)((char*)self + 516) == (float)0)) {
+        int t1052 = (int)(*(int*)g_016e6268);
+        int t1053 = (int)self + 496;
+        if (t1053 == t1052) {
+            *(int*)g_016e6268 = *(int*)t1052;
+        }
+        int t1055 = *(int*)((char*)t1053 + 4);
+        if (t1055 != 0) {
+            *(int*)t1055 = *(int*)t1053;
+        }
+        int t1057 = *(int*)t1053;
+        if (t1057 != 0) {
+            *(int*)((char*)t1057 + 4) = *(int*)((char*)t1053 + 4);
+        }
+    }
 }
 
 struct Voice_01132090 {
@@ -346,15 +435,16 @@ extern "C" int SndStream_getState(int index) throw(...)
     return 0;
 }
 
+extern "C" unsigned char g_016e61e0[];
 // @ 0x01132320
 void SndStream_removeLine(unsigned a)
 {
-    SndStreamState* s = StreamSlot<SndStreamState>(a & 0xff);
-    int v = SNDI_getLineIndex(a);
-    if (reinterpret_cast<int>(s->currentLine) != v) {
-        FUN_01141230(&s->lineQueue, v);
-        FUN_011411a0(s->freeLinePool, v);
-        s->currentLine = reinterpret_cast<SndLineNode*>(v);
+    int t1005 = *(int*)((char*)(((int)a & 255)*4) + (int)g_016e61e0);
+    int t1006 = (int)((int(__cdecl*)(...))&FUN_01141270)((unsigned int)((int)(a)));
+    ((void(__cdecl*)(...))&FUN_01141230)((unsigned int)(t1005 + 276), t1006);
+    ((int(__cdecl*)(...))&FUN_011411a0)((unsigned int)(t1005 + 288), t1006);
+    if (*(int*)((char*)t1005 + 300) == t1006) {
+        *(int*)((char*)t1005 + 300) = 0;
     }
 }
 
