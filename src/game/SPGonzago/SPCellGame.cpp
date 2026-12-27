@@ -2074,7 +2074,7 @@ extern "C" void  __cdecl FUN_00e53580();
 extern "C" void  __cdecl FUN_00e53130();
 namespace SP { void __cdecl FUN_00e82c10(void* pAsset, int32_t a, int32_t b, int32_t c); }
 extern "C" void  __cdecl FUN_00e528f0(int, float);
-extern "C" int   __cdecl SP_sAttach(int, int, int, void*, int);       // 0x00e5f450
+namespace SP { int __cdecl sAttach(int parent, int index, int child, const cSPTransform& transform, bool permanent); }   // 0x00e5f450
 struct cCellGame_s00e7_2430;                    // defined after cCellPool below
 struct cCellGame_s00e7_2430 {
     char pad0[0x1c];
@@ -2652,7 +2652,6 @@ int      FUN_00e76480(int a, int b, const void* c, const void* d,
                       const void* e, int f, int g, int h, int i, int j, int k); // 0x00e76480
 int      FUN_00e74a20(int a1, float* pos, int a3, int a4, int a5, float a6,
                       float a7, float a8, const void* def, int a10);   // 0x00e74a20
-void     sAttach(int handle, int idx, int obj, cSPTransform_s00e7_6880* xf, int flag); // 0x00e5f450
 float*   Matrix3FromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b440
 float*   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
 extern "C" float*   QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
@@ -7648,7 +7647,7 @@ void SP::sAttachPart(uint32_t* cell, uint32_t index, uint32_t* source, uint8_t* 
         *(const rw::math::fpu::Matrix33Template<float, 0>*)from.mRotation);
     transform.Invert();
     transform.Accumulate(*(const cSPTransform_s00e7_6880*)((char*)source + 0x48));
-    *(int*)((char*)cell + 0x168) = SP_sAttach(*cell, index, *source, &transform, 0);
+    *(int*)((char*)cell + 0x168) = SP::sAttach(*cell, index, *source, *(const cSPTransform*)&transform, false);
 }
 
 // @ 0x00e62440
@@ -12719,7 +12718,7 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     local.copyFrom((int)((char*)self + 0x48));
     InvertTransform(local);
     ComposeTransform(local, *(cSPTransform_s00e7_2430*)((char*)edi_obj + 0x48));
-    int att = SP_sAttach(*self, -1, *edi_obj, &local, 0);
+    int att = SP::sAttach(*self, -1, *edi_obj, *(const cSPTransform*)&local, false);
     *(int*)((char*)self + 0x168) = att;
     FUN_00e59710(*edi_obj, *self, kind, f * g_1486d94, f, 0);
     return 1;
@@ -13865,7 +13864,7 @@ extern "C" __declspec(noinline) int sCreateLeakAttachment(void* obj, float* pos,
 
     int created = FUN_00e74a20(I(obj, 0x35c), pos, I(obj, 0x80), a4, a3, F(obj, 0x58),
                                0.0f, 1.0f, quat, 0);
-    sAttach(I(obj, 0), a5, created, &parent, 1);
+    SP::sAttach(I(obj, 0), a5, created, *(const cSPTransform*)&parent, true);
     void* pool = (char*)gCellGame + 0x1c;
     int inst = (int)((cCellPool*)pool)->Get(created);
     I(inst, 0x14c) = I(obj, 0);
@@ -13947,7 +13946,7 @@ __declspec(noinline) int sCreateCellAttachment(void* obj, char flag, float* pos,
     parent.Invert();
     parent.Accumulate(xf);
 
-    sAttach(I(obj, 0), -1, created, &parent, 1);
+    SP::sAttach(I(obj, 0), -1, created, *(const cSPTransform*)&parent, true);
     return created;
 }
 

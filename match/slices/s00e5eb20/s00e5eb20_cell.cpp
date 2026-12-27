@@ -236,31 +236,6 @@ void __cdecl sCellPullToward(int handleA, int handleB, float dist, char skipDist
   }
 }
 
-// @ 0x00e5f450
-int __cdecl sAttach(int type, int index, int parent, const void* xform, char flag) {
-  const int handle = gspCellGame->mAttachPool.Alloc();
-  if (handle == 0)
-    return 0;
-  cCell* cell;
-  {
-    cObjectPool& cells = gspCellGame->mCells;
-    cell = (cCell*)cells.Get(parent);
-  }
-  cell->mAttachSlot = type;
-  cell->mAttachHandle = handle;
-  cAttachment* att;
-  {
-    cObjectPool& attachPool = gspCellGame->mAttachPool;
-    att = (cAttachment*)attachPool.Get(handle);
-  }
-  att->mField4 = type;
-  att->mField8 = index;
-  att->mFieldC = parent;
-  att->mTransform.Assign(xform);
-  att->mFlag48 = flag;
-  return handle;
-}
-
 // Keeps the register-convention statics above emitted (they are called once each here).
 bool __cdecl sCellHelpersAnchor(int flags, int level, int* p1) {
   // A 16-byte aligned local anywhere in the file makes cl 15 stop passing static helpers' arguments in

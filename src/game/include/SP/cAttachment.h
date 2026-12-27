@@ -15,9 +15,10 @@ struct cAttachment {
  public:  // data (retail offsets)
   unsigned int id;                                             // 0x000 relaid
   unsigned int idParent;                                       // 0x004 relaid
-  unsigned int idChild;                                        // 0x008 relaid
-  cSPTransform transform;                                      // 0x00c relaid
-  bool permanent;                                              // 0x044 relaid
+  int mRetailIndex;                                            // 0x008 (override)
+  unsigned int idChild;                                        // 0x00c relaid
+  cSPTransform transform;                                      // 0x010 relaid
+  bool permanent;                                              // 0x048 relaid
 };
 #pragma pack(pop)
 // sizeof(cAttachment) expected 0x48 (unverified)
