@@ -45,26 +45,11 @@ enum {
 // ---- items of slice s010f3460 end
 
 // ---- items of slice s010f7100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-// Upper clamp of an AABB coordinate before it is quantised to 16 bits.
-struct hkAabbMaxValue { float x, y, z, w; };   // plain aggregate: hkVector4 has constructors, retail has static data
-hkAabbMaxValue gAabbMaxValue = { 65532.0f, 65532.0f, 65532.0f, 65532.0f };
-typedef unsigned short ushort;
-typedef unsigned int   uint;
-typedef unsigned int   undefined4;
-extern void FUN_010f6ea0(int a, int b, int c, int d, uint e, uint f,
-                         int *g, int *h);
-extern void FUN_010f7100(int param_1, int param_2, ushort *param_3, ushort param_4,
-                         uint param_5, uint param_6, int *param_7, int *param_8);
-extern void FUN_010f7480(int param_1, int param_2, short *param_3, ushort param_4,
-                         uint param_5, uint param_6, int *param_7, int *param_8);
-/* ------------------------------------------------------------------ */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-struct hk3AxisSweep {
-    void updateAabbs(undefined4 *param_2, float *param_3, int param_4,
-                     int *param_5, int *param_6);
-};
+__declspec(align(16)) struct hkFpuVector { float x, y, z, w; };   // hkVector4 without its constructors
+extern const hkFpuVector hk3AxisSweep_maxIntValue;   // 0x015ba360
+extern void FUN_010f6ea0(int sweep, int nodes, int node, int nodeIndex, unsigned int newMin, unsigned int newMax, int* newPairs, int* deletedPairs);
+extern void FUN_010f7100(int sweep, int nodes, unsigned short* node, unsigned short nodeIndex, unsigned int newMin, unsigned int newMax, int* newPairs, int* deletedPairs);
+extern void FUN_010f7480(int sweep, int nodes, short* node, unsigned short nodeIndex, unsigned int newMin, unsigned int newMax, int* newPairs, int* deletedPairs);
 // ---- items of slice s010f7100 end
 
 // ---- items of slice s010fadd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -241,6 +226,11 @@ public:
 		// a marker node keeps the byte offset of its marker, with bit 0 set
 		__forceinline hkUint32 getMarkerOffset() const { return hkUint32(m_handle) & ~1u; }
 	};
+	struct hkBpAabb
+	{
+		hkUint32 m_min[4];
+		hkUint32 m_max[4];
+	};
 	struct hkBpMarker
 	{
 		BpInt m_nodeIndex;                         // +0
@@ -270,6 +260,10 @@ public:
 			bitField, *(mig_s010f94c0::hkArray<mig_s010f94c0::hkBroadPhaseHandlePair_d0b0>*)&pairsOut,
 			addPairs);
 	}
+
+	virtual void updateAabbs(hkBroadPhaseHandle_s010f_add0* objects[], const hkAabb_s010f_add0* aabbs, int numObjects,
+	                         hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs, hkArray_s010f_add0<hkBroadPhaseHandlePair>& deletedPairs);
+	__forceinline void convertAabb(const hkAabb_s010f_add0& aabb, hkBpAabb& aabbOut) const;   // to the integer space of the end points
 
 	hkVector4 m_offsetLow;              // +0x10
 	hkVector4 m_offsetHigh;             // +0x20
@@ -303,118 +297,105 @@ static __forceinline void hkToggleBit(hkUint32* bitField, int index)
 
 // ---- items of slice s010fdf80, s010ff9e0 (dead agent-process stand-ins, unused by this file) removed
 
-// @ 0x010f7800
-void hk3AxisSweep::updateAabbs(undefined4 *param_2, float *param_3, int param_4, int *param_5, int *param_6)
+template <class A, class B> static __forceinline void hkSetAdd4(hkFpuVector& v, const A& a, const B& b) { v.x = a.x + b.x; v.y = a.y + b.y; v.z = a.z + b.z; v.w = a.w + b.w; }
+template <class A> static __forceinline void hkMul4(hkFpuVector& v, const A& a) { v.x *= a.x; v.y *= a.y; v.z *= a.z; v.w *= a.w; }
+static __forceinline void hkSetMin4(hkFpuVector& v, const hkFpuVector& a, const hkFpuVector& b)
 {
-    int param_1 = (int)this;
-    undefined4 *local_78;
-    float local_70;
-    float local_6c;
-    float local_68;
-    float local_64;
-    float local_60;
-    float local_5c;
-    float local_58;
-    float local_54;
-    ushort kMinX;
-    ushort kMinY;
-    ushort kMinZ;
-    ushort kMaxX;
-    ushort kMaxY;
-    ushort kMaxZ;
-    int iVar1;
-    int iVar2;
-    int iVar4;
+	v.x = (a.x < b.x) ? a.x : b.x;
+	v.y = (a.y < b.y) ? a.y : b.y;
+	v.z = (a.z < b.z) ? a.z : b.z;
+	v.w = (a.w < b.w) ? a.w : b.w;
+}
+static __forceinline void hkSetMax4(hkFpuVector& v, const hkFpuVector& a, const hkFpuVector& b)
+{
+	v.x = (a.x > b.x) ? a.x : b.x;
+	v.y = (a.y > b.y) ? a.y : b.y;
+	v.z = (a.z > b.z) ? a.z : b.z;
+	v.w = (a.w > b.w) ? a.w : b.w;
+}
 
-    local_78 = param_2;
-    if (param_2 < param_2 + param_4) {
-        do {
-            local_70 = (param_3[0] + *(float *)(param_1 + 0x10)) * *(float *)(param_1 + 0x30);
-            local_6c = (param_3[1] + *(float *)(param_1 + 0x14)) * *(float *)(param_1 + 0x34);
-            local_68 = (param_3[2] + *(float *)(param_1 + 0x18)) * *(float *)(param_1 + 0x38);
-            local_64 = (param_3[3] + *(float *)(param_1 + 0x1c)) * *(float *)(param_1 + 0x3c);
-            if (gAabbMaxValue.x <= local_70) {
-                local_70 = gAabbMaxValue.x;
-            }
-            if (gAabbMaxValue.y <= local_6c) {
-                local_6c = gAabbMaxValue.y;
-            }
-            if (gAabbMaxValue.z <= local_68) {
-                local_68 = gAabbMaxValue.z;
-            }
-            if (gAabbMaxValue.w <= local_64) {
-                local_64 = gAabbMaxValue.w;
-            }
-            if (local_70 <= 0.0f) {
-                local_70 = 0.0f;
-            }
-            if (local_6c <= 0.0f) {
-                local_6c = 0.0f;
-            }
-            if (local_68 <= 0.0f) {
-                local_68 = 0.0f;
-            }
-            if (local_64 <= 0.0f) {
-                local_64 = 0.0f;
-            }
-            local_70 = local_70 + 65536.0f;
-            kMinX = (ushort)(*(uint *)&local_70 >> 7);
-            local_6c = local_6c + 65536.0f;
-            kMinY = (ushort)(*(uint *)&local_6c >> 7);
-            local_68 = local_68 + 65536.0f;
-            kMinZ = (ushort)(*(uint *)&local_68 >> 7);
-            local_64 = local_64 + 65536.0f;
-            local_60 = (param_3[4] + *(float *)(param_1 + 0x20)) * *(float *)(param_1 + 0x30);
-            local_5c = (param_3[5] + *(float *)(param_1 + 0x24)) * *(float *)(param_1 + 0x34);
-            local_58 = (param_3[6] + *(float *)(param_1 + 0x28)) * *(float *)(param_1 + 0x38);
-            local_54 = (param_3[7] + *(float *)(param_1 + 0x2c)) * *(float *)(param_1 + 0x3c);
-            if (gAabbMaxValue.x <= local_60) {
-                local_60 = gAabbMaxValue.x;
-            }
-            if (gAabbMaxValue.y <= local_5c) {
-                local_5c = gAabbMaxValue.y;
-            }
-            if (gAabbMaxValue.z <= local_58) {
-                local_58 = gAabbMaxValue.z;
-            }
-            if (gAabbMaxValue.w <= local_54) {
-                local_54 = gAabbMaxValue.w;
-            }
-            if (local_60 <= 0.0f) {
-                local_60 = 0.0f;
-            }
-            if (local_5c <= 0.0f) {
-                local_5c = 0.0f;
-            }
-            if (local_58 <= 0.0f) {
-                local_58 = 0.0f;
-            }
-            if (local_54 <= 0.0f) {
-                local_54 = 0.0f;
-            }
-            local_60 = local_60 + 65536.0f;
-            kMaxX = (ushort)(*(uint *)&local_60 >> 7);
-            local_5c = local_5c + 65536.0f;
-            kMaxY = (ushort)(*(uint *)&local_5c >> 7);
-            local_58 = local_58 + 65536.0f;
-            kMaxZ = (ushort)(*(uint *)&local_58 >> 7);
-            local_54 = local_54 + 65536.0f;
-            iVar1 = *(int *)(param_1 + 0x40);
-            iVar2 = *(int *)*local_78;
-            iVar4 = iVar2 * 0x10 + iVar1;
-            FUN_010f6ea0(param_1, iVar1, iVar4, iVar2,
-                         (uint)kMinX & 0xfffe, (uint)kMaxX & 0xffff | 1,
-                         param_5, param_6);
-            FUN_010f7100(param_1, iVar1, (ushort *)iVar4, (ushort)iVar2,
-                         (uint)kMinY & 0xfffe, (uint)kMaxY & 0xffff | 1,
-                         param_5, param_6);
-            FUN_010f7480(param_1, iVar1, (short *)iVar4, (ushort)iVar2,
-                         (uint)kMinZ & 0xfffe, (uint)kMaxZ & 0xffff | 1,
-                         param_5, param_6);
-            param_3 = param_3 + 8;
-            local_78 = local_78 + 1;
-        } while (local_78 < param_2 + param_4);
-    }
+union hkVectorIntUnion4
+{
+	hkFpuVector v;
+	hkUint32 i[4];
+};
+static __forceinline void hkConvertToUint16(hkFpuVector& v, hkUint16* out)
+{
+	v.x += 65536.0f;
+	v.y += 65536.0f;
+	v.z += 65536.0f;
+	v.w += 65536.0f;
+	hkVectorIntUnion4 u;
+	u.v = v;
+	out[0] = hkUint16(u.i[0] >> 7);
+	out[1] = hkUint16(u.i[1] >> 7);
+	out[2] = hkUint16(u.i[2] >> 7);
+	out[3] = hkUint16(u.i[3] >> 7);
+}
+
+__forceinline void hk3AxisSweep_s010f_add0::convertAabb(const hkAabb_s010f_add0& aabb, hkBpAabb& aabbOut) const
+{
+	hkUint16 minI[8];
+	{
+		hkFpuVector zero = { 0.0f, 0.0f, 0.0f, 0.0f };
+		hkFpuVector mi;
+		hkSetAdd4(mi, aabb.m_min, m_offsetLow);
+		hkMul4(mi, m_scale);
+		hkSetMin4(mi, mi, hk3AxisSweep_maxIntValue);
+		hkSetMax4(mi, mi, zero);
+		hkConvertToUint16(mi, minI);
+	}
+	hkUint16 maxI[8];
+	{
+		hkFpuVector zero = { 0.0f, 0.0f, 0.0f, 0.0f };
+		hkFpuVector ma;
+		hkSetAdd4(ma, m_offsetHigh, aabb.m_max);
+		hkMul4(ma, m_scale);
+		hkSetMin4(ma, ma, hk3AxisSweep_maxIntValue);
+		hkSetMax4(ma, ma, zero);
+		hkConvertToUint16(ma, maxI);
+	}
+	aabbOut.m_min[0] = minI[0] & 0xfffe;
+	aabbOut.m_min[1] = minI[1] & 0xfffe;
+	aabbOut.m_min[2] = minI[2] & 0xfffe;
+	aabbOut.m_max[0] = maxI[0] | 1;
+	aabbOut.m_max[1] = maxI[1] | 1;
+	aabbOut.m_max[2] = maxI[2] | 1;
+}
+
+// Move the two end points of a node along one axis and report the overlaps that begin or end.
+static __forceinline void hkUpdateAxisX(hk3AxisSweep_s010f_add0* sweep, hk3AxisSweep_s010f_add0::hkBpNode* nodes, hk3AxisSweep_s010f_add0::hkBpNode& node, hkUint32 nodeIndex,
+	hkUint32 newMin, hkUint32 newMax, hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs, hkArray_s010f_add0<hkBroadPhaseHandlePair>& deletedPairs)
+{
+	FUN_010f6ea0(int(sweep), int(nodes), (int)&node, int(nodeIndex), newMin, newMax, (int*)&newPairs, (int*)&deletedPairs);
+}
+static __forceinline void hkUpdateAxisY(hk3AxisSweep_s010f_add0* sweep, hk3AxisSweep_s010f_add0::hkBpNode* nodes, hk3AxisSweep_s010f_add0::hkBpNode& node, hkUint32 nodeIndex,
+	hkUint32 newMin, hkUint32 newMax, hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs, hkArray_s010f_add0<hkBroadPhaseHandlePair>& deletedPairs)
+{
+	FUN_010f7100(int(sweep), int(nodes), (unsigned short*)&node, hkUint16(nodeIndex), newMin, newMax, (int*)&newPairs, (int*)&deletedPairs);
+}
+static __forceinline void hkUpdateAxisZ(hk3AxisSweep_s010f_add0* sweep, hk3AxisSweep_s010f_add0::hkBpNode* nodes, hk3AxisSweep_s010f_add0::hkBpNode& node, hkUint32 nodeIndex,
+	hkUint32 newMin, hkUint32 newMax, hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs, hkArray_s010f_add0<hkBroadPhaseHandlePair>& deletedPairs)
+{
+	FUN_010f7480(int(sweep), int(nodes), (short*)&node, hkUint16(nodeIndex), newMin, newMax, (int*)&newPairs, (int*)&deletedPairs);
+}
+
+// @ 0x010f7800
+void hk3AxisSweep_s010f_add0::updateAabbs(hkBroadPhaseHandle_s010f_add0* objects[], const hkAabb_s010f_add0* aabbs, int numObjects,
+                                          hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs, hkArray_s010f_add0<hkBroadPhaseHandlePair>& deletedPairs)
+{
+	hkBroadPhaseHandle_s010f_add0** const end = objects + numObjects;
+	for (hkBroadPhaseHandle_s010f_add0** object = objects; object < end; aabbs++, object++)
+	{
+		hkBpAabb box;
+		convertAabb(*aabbs, box);
+		hkBpNode* nodes = m_nodes.begin();
+		const hkUint32 nodeIndex = (*object)->m_id;
+		hkBpNode& node = nodes[nodeIndex];
+		hkUpdateAxisX(this, nodes, node, nodeIndex, box.m_min[0], box.m_max[0], newPairs, deletedPairs);
+		hkUpdateAxisY(this, nodes, node, nodeIndex, box.m_min[1], box.m_max[1], newPairs, deletedPairs);
+		hkUpdateAxisZ(this, nodes, node, nodeIndex, box.m_min[2], box.m_max[2], newPairs, deletedPairs);
+	}
 }
 
 // @ 0x010fb590

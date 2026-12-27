@@ -1728,20 +1728,6 @@ struct hkGsk_s0110_c160 {
     // 0x00cde0
     void convertFeatureToClosestDistance(const hkVector4_s0110_c160& in, hkGskOut_s0110_c160& out);
 };
-struct ClosestLineSegLineSegResult {
-    float p0[4];      // 0x00  point on segment A
-    float d0[4];      // 0x10  point on segment B
-    float dir[4];     // 0x20  A - B
-    float dist2;      // 0x30  |dir|^2
-    char  pad_34[0x50];
-};
-__forceinline void FUN_01105940(const float* a0, const float* a1, const float* b0,
-                                const float* b1, ClosestLineSegLineSegResult* result)   // 0x01105940
-{
-    hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
-        *(const hkVector4*)a0, *(const hkVector4*)a1, *(const hkVector4*)b0, *(const hkVector4*)b1,
-        *(hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult*)result);
-}
 // ---- items of slice s0110c160 end
 
 // @ 0x01100cf0
@@ -4217,24 +4203,78 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
 }
 
 // ---- support object for hkGsk::checkTriangleBoundaries (migrated from slice s0110c160) ----
-struct hkVector4_s0110c330 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s0110c330 {
+    float x, y, z, w;
+    __forceinline hkVector4_s0110c330() {}
+    __forceinline void operator=(const hkVector4_s0110c330& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+    __forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+    __forceinline void setSub4(const hkVector4_s0110c330& a, const hkVector4_s0110c330& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setNeg4(const hkVector4_s0110c330& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+    __forceinline void setCross(const hkVector4_s0110c330& a, const hkVector4_s0110c330& b)
+    {
+        const float nx = a.y * b.z - a.z * b.y;
+        const float ny = a.z * b.x - a.x * b.z;
+        const float nz = a.x * b.y - a.y * b.x;
+        set(nx, ny, nz, 0.0f);
+    }
+    // the same with the stores written out: checkTriangleBoundaries only gets its register choice from this form,
+    // subdivideTriangle only from the one above
+    __forceinline void setCrossDirect(const hkVector4_s0110c330& a, const hkVector4_s0110c330& b)
+    {
+        const float nx = a.y * b.z - a.z * b.y;
+        const float ny = a.z * b.x - a.x * b.z;
+        const float nz = a.x * b.y - a.y * b.x;
+        x = nx; y = ny; z = nz; w = 0.0f;
+    }
+    __forceinline void setInterpolate4(const hkVector4_s0110c330& a, const hkVector4_s0110c330& b, float t)
+    {
+        const float s = 1.0f - t;
+        x = s * a.x + t * b.x;
+        y = s * a.y + t * b.y;
+        z = s * a.z + t * b.z;
+        w = s * a.w + t * b.w;
+    }
+    __forceinline float dot3(const hkVector4_s0110c330& a) const { return x * a.x + y * a.y + z * a.z; }
+};
+struct ClosestLineSegLineSegResult_s0110c330 {
+    hkVector4_s0110c330 m_closestPointA;
+    hkVector4_s0110c330 m_closestAminusB;
+    float m_distanceSquared;
+};
+__forceinline int closestLineSegLineSeg(const hkVector4_s0110c330& A, const hkVector4_s0110c330& dA, const hkVector4_s0110c330& B,
+                                        const hkVector4_s0110c330& dB, ClosestLineSegLineSegResult_s0110c330& result)
+{
+    return hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
+        (const hkVector4&)A, (const hkVector4&)dA, (const hkVector4&)B, (const hkVector4&)dB,
+        (hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult&)result);
+}
+template <class T> __forceinline void hkSwap_s0110c330(T& a, T& b) { T t = a; a = b; b = t; }
+// one bit per negative component: x 8, y 4, z 2
+static __forceinline int hkLessZeroMask(const hkVector4_s0110c330& v)
+{
+    const bool x = v.x < 0.0f;
+    const bool y = v.y < 0.0f;
+    const bool z = v.z < 0.0f;
+    const bool w = v.w < 0.0f;
+    return ((z * 2) | (y * 4) | (x * -8) | (int)w) & 0xe;
+}
 struct hkGsk_s0110c330 {
     char pad00[0x14];
-    int mFlag_14;                     // +0x14
+    int m_featureChange;                      // +0x14
     char pad18[8];
-    hkVector4_s0110c330 mPlaneA_20;   // +0x20
-    char pad30[0x70];
-    hkVector4_s0110c330 mPlaneB_a0;   // +0xa0
-    char padb0[0x70];
-    hkVector4_s0110c330 mNormal_120;  // +0x120
+    hkVector4_s0110c330 m_verticesA[4];       // +0x20
+    hkVector4_s0110c330 m_verticesAinA[4];    // +0x60
+    hkVector4_s0110c330 m_verticesBinA[4];    // +0xa0
+    hkVector4_s0110c330 m_verticesB[4];       // +0xe0
+    hkVector4_s0110c330 m_normal;             // +0x120
     char pad130[0x30];
-    float mA_160;                     // +0x160
-    float mB_164;                     // +0x164
-    float mC_168;                     // +0x168
-    int mD_16c;                       // +0x16c
-    int mE_170;                       // +0x170
-    unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);
-    int subdivideTriangle(float* other, float* tri, int* pA, int* pB, char flag, int param7);
+    hkVector4_s0110c330 m_dets;               // +0x160
+    int m_maxDimA;                            // +0x170
+    int checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType);
+    int subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim, bool wasEdge,
+                          int supportType);
 };
 
 // @ 0x0110c160
@@ -4272,95 +4312,43 @@ int __fastcall TriangleHalfspaceResolve(int /*unused*/, float* tri, const float*
 }
 
 // @ 0x0110c330
-unsigned int hkGsk_s0110c330::checkTriangleBoundaries(const float* point, float* tri, int supportType) {
-    float e20 = tri[8] - tri[4];
-    float e24 = tri[9] - tri[5];
-    float e25 = tri[10] - tri[6];
-    // e26..e28 / n0..n2 / d80..d88 / d40..d48 / e10..e12 are all spilled to
-    // 32-bit memory by the original; e20/e24/e25 and d68 stay in x87 registers.
-    volatile float e26 = tri[0] - tri[8];
-    volatile float e27 = tri[1] - tri[9];
-    volatile float e28 = tri[2] - tri[10];
+int hkGsk_s0110c330::checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType)
+{
+    hkVector4_s0110c330 edge0, edge1, edge2;
+    edge0.setSub4(tri[2], tri[1]);
+    edge1.setSub4(tri[0], tri[2]);
+    edge2.setSub4(tri[1], tri[0]);
+    hkVector4_s0110c330 normal;
+    normal.setCrossDirect(edge0, edge1);
 
-    volatile float n0 = e28 * e24 - e27 * e25;
-    volatile float n1 = e26 * e25 - e28 * e20;
-    volatile float n2 = e27 * e20 - e24 * e26;
+    hkVector4_s0110c330 d0, d1, d2;
+    d0.setSub4(point, tri[1]);
+    d1.setSub4(point, tri[2]);
+    d2.setSub4(point, tri[0]);
+    hkVector4_s0110c330 c0, c1, c2;
+    c0.setCrossDirect(d0, edge0);
+    c1.setCrossDirect(d1, edge1);
+    c2.setCrossDirect(d2, edge2);
 
-    // d60/d64 are spilled to 32-bit memory by the original (0x0110c3c9/0x0110c3d3);
-    // d68 is kept in an x87 register.
-    volatile float d60 = point[0] - tri[4];
-    volatile float d64 = point[1] - tri[5];
-    float d68 = point[2] - tri[6];
-    volatile float d80 = point[0] - tri[8];
-    volatile float d84 = point[1] - tri[9];
-    volatile float d88 = point[2] - tri[10];
-    volatile float d40 = point[0] - tri[0];
-    volatile float d44 = point[1] - tri[1];
-    volatile float d48 = point[2] - tri[2];
+    hkVector4_s0110c330 dets;
+    dets.set(c0.dot3(normal), c1.dot3(normal), c2.dot3(normal), 0.0f);
+    m_dets(0) = dets.x;
+    m_dets(1) = dets.y;
+    m_dets(3) = dets.w;
+    m_dets(2) = dets.z;
 
-    volatile float e10 = tri[4] - tri[0];      // v1 - v0
-    volatile float e11 = tri[5] - tri[1];
-    volatile float e12 = tri[6] - tri[2];
-
-    // b0/b1 are spilled to 32-bit memory in the original (0x0110c422/0x0110c430)
-    // while b2 stays in an x87 register, so only the first two round here.
-    volatile float b0 = d64 * e25 - d68 * e24;
-    volatile float b1 = d68 * e20 - e25 * d60;
-    float b2 = e24 * d60 - d64 * e20;
-    // The sign tests read these back from 32-bit memory in the original, so a
-    // tiny negative that rounds to -0.0 counts as "not negative".
-    volatile float v160 = b0 * n0 + (b1 * n1 + b2 * n2);
-
-    volatile float c0 = d84 * e28 - d88 * e27;
-    volatile float c1 = d88 * e26 - e28 * d80;
-    volatile float c2 = e27 * d80 - d84 * e26;
-    // v164 is compared while still in an x87 register (mask @0x0110c557) and only
-    // rounded by the store to mB_164, so it must stay a plain float local.
-    float v164 = c0 * n0 + (c1 * n1 + c2 * n2);
-
-    // The original spills these three edge-plane values to 32-bit memory before
-    // the final dot product (see 0x0110c496/0x0110c4ac/0x0110c4c2); rounding at
-    // that point is observable when the products overflow to Inf.
-    volatile float h0 = d44 * e12 - d48 * e11;
-    volatile float h1 = d48 * e10 - e12 * d40;
-    volatile float h2 = e11 * d40 - d44 * e10;
-    volatile float v168 = h0 * n0 + (h1 * n1 + h2 * n2);
-
-    mA_160 = v160;
-    mB_164 = v164;
-    mC_168 = v168;
-    mD_16c = 0;
-
-    unsigned int mask = ((v168 < 0.0f) << 1) |
-                        ((v164 < 0.0f) << 2) |
-                        ((v160 < 0.0f) ? (unsigned)-8 : 0u);
-    mask &= 0xe;
-
-    if (supportType != 0) {
-        mNormal_120.x = n0;
-        mNormal_120.y = n1;
-        mNormal_120.z = n2;
-        mNormal_120.w = 0.0f;
+    const int mask = hkLessZeroMask(dets);
+    if (supportType) {
+        m_normal = normal;
         if (mask == 0xe) {
-            float dot = n0 * (mPlaneA_20.x - mPlaneB_a0.x) +
-                        ((mPlaneA_20.y - mPlaneB_a0.y) * n1 +
-                        n2 * (mPlaneA_20.z - mPlaneB_a0.z));
-            if (dot < 0.0f) {
-                mNormal_120.w = 0.0f;
-                mNormal_120.x = -n0;
-                mNormal_120.y = -n1;
-                mNormal_120.z = -n2;
-                float t;
-                t = tri[0]; tri[0] = tri[4]; tri[4] = t;
-                t = tri[1]; tri[1] = tri[5]; tri[5] = t;
-                t = tri[2]; tri[2] = tri[6]; tri[6] = t;
-                t = tri[3]; tri[3] = tri[7]; tri[7] = t;
-                t = tri[0x10]; tri[0x10] = tri[0x14]; tri[0x14] = t;
-                t = tri[0x11]; tri[0x11] = tri[0x15]; tri[0x15] = t;
-                t = tri[0x12]; tri[0x12] = tri[0x16]; tri[0x16] = t;
-                t = tri[0x13]; tri[0x13] = tri[0x17]; tri[0x17] = t;
-                t = mA_160; mA_160 = mB_164; mB_164 = t;
-                mFlag_14 = 1;
+            hkVector4_s0110c330 aMinusB;
+            aMinusB.setSub4(m_verticesA[0], m_verticesBinA[0]);
+            if (aMinusB.x * normal(0) + aMinusB(1) * normal(1) + aMinusB(2) * normal(2) < 0.0f) {
+                m_normal.setNeg4(normal);
+                hkSwap_s0110c330(tri[0], tri[1]);
+                hkSwap_s0110c330(tri[4], tri[5]);
+                hkSwap_s0110c330(m_dets.x, m_dets.y);
+                m_featureChange = 1;
             }
         }
     }
@@ -4368,209 +4356,100 @@ unsigned int hkGsk_s0110c330::checkTriangleBoundaries(const float* point, float*
 }
 
 // @ 0x0110c720
-int hkGsk_s0110c330::subdivideTriangle(float* other, float* tri, int* pA, int* pB, char flag, int param7)
+// Reduces a triangle against an edge that crosses or touches its plane.
+// Returns 0 when the edge lost a vertex, 1 when it pierces the triangle, 2 when the triangle lost a vertex.
+int hkGsk_s0110c330::subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim,
+                                       bool wasEdge, int supportType)
 {
-    float local_b0, local_ac, local_a8, local_a4;
-    float local_90, local_8c, local_88, local_84;
-    float local_80, local_7c, local_78, local_74;
-    ClosestLineSegLineSegResult seg0;
-    ClosestLineSegLineSegResult seg1;
-
-    if (flag != '\0') {
-        float* pfVar6 = tri + 8;
-        volatile float l90 = tri[4] - pfVar6[0];
-        volatile float l8c = tri[5] - tri[9];
-        volatile float l88 = tri[6] - tri[10];
-        volatile float l84 = tri[7] - tri[0xb];
-        local_90 = l90;
-        local_8c = l8c;
-        local_88 = l88;
-        local_84 = l84;
-        local_80 = tri[0] - pfVar6[0];
-        local_7c = tri[1] - tri[9];
-        local_78 = tri[2] - tri[10];
-        local_74 = tri[3] - tri[0xb];
-        float fVar1 = local_78 * l8c - local_7c * l88;
-        float fVar3 = l88 * local_80 - local_78 * l90;
-        float fVar2 = local_7c * l90 - l8c * local_80;
-        volatile float dA = other[4] - tri[0];
-        volatile float dB = other[5] - tri[1];
-        volatile float dC = other[6] - tri[2];
-        local_b0 = dA;
-        local_ac = dB;
-        local_a8 = dC;
-        volatile float v94 = (other[1] - tri[1]) * fVar3 +
-                             ((other[2] - tri[2]) * fVar2 + fVar1 * (other[0] - tri[0]));
-        float v2 = dB * fVar3 + (dC * fVar2 + fVar1 * dA);
-        int iVar8, iVar5;
-        if (0.0f <= v94) iVar8 = 0; else iVar8 = 8;
-        if (0.0f <= v2)  iVar5 = 0; else iVar5 = 8;
-        if (iVar8 == iVar5) {
-            float a94 = v94 < 0.0f ? -v94 : v94;
-            float a2 = v2 < 0.0f ? -v2 : v2;
-            if (a2 < a94) {
-                float t;
-                t = other[0]; other[0] = other[4]; other[4] = t;
-                t = other[1]; other[1] = other[5]; other[5] = t;
-                t = other[2]; other[2] = other[6]; other[6] = t;
-                t = other[3]; other[3] = other[7]; other[7] = t;
-                t = other[0x10]; other[0x10] = other[0x14]; other[0x14] = t;
-                t = other[0x11]; other[0x11] = other[0x15]; other[0x15] = t;
-                t = other[0x12]; other[0x12] = other[0x16]; other[0x16] = t;
-                t = other[0x13]; other[0x13] = other[0x17]; other[0x17] = t;
-            }
-            iVar8 = checkTriangleBoundaries(other, tri, 8);
-            if (iVar8 == 0xe) {
-                *pA = *pA - 1;
-                return 0;
-            }
-        } else {
-            float fVar1b = v94 / (v94 - v2);
-            float fVar2b = 1.0f - fVar1b;
-            local_b0 = fVar1b * other[4] + fVar2b * other[0];
-            local_ac = fVar2b * other[1] + fVar1b * other[5];
-            local_a8 = fVar2b * other[2] + fVar1b * other[6];
-            local_a4 = fVar2b * other[3] + fVar1b * other[7];
-            iVar8 = checkTriangleBoundaries(&local_b0, tri, 0);
-            if (iVar8 == 0xe) {
-                return 1;
+    hkVector4_s0110c330 p;
+    if (wasEdge) {
+        hkVector4_s0110c330 edge0, edge1;
+        edge0.setSub4(tri[1], tri[2]);
+        edge1.setSub4(tri[0], tri[2]);
+        {
+            hkVector4_s0110c330 normal;
+            normal.setCross(edge0, edge1);
+            hkVector4_s0110c330 d0;
+            d0.setSub4(edge[0], tri[0]);
+            hkVector4_s0110c330 d1;
+            d1.setSub4(edge[1], tri[0]);
+            const float dist0 = normal(0) * d0.x + normal.y * d0.y + normal.z * d0.z;
+            const float dist1 = normal(0) * d1.x + normal.y * d1.y + normal.z * d1.z;
+            const int side0 = dist0 < 0.0f ? 8 : 0;
+            const int side1 = dist1 < 0.0f ? 8 : 0;
+            if (side0 != side1) {
+                p.setInterpolate4(edge[0], edge[1], dist0 / (dist0 - dist1));
+                if (checkTriangleBoundaries(p, tri, 0) == 0xe) return 1;
+            } else {
+                if (fabs(dist0) > fabs(dist1)) {
+                    hkSwap_s0110c330(edge[0], edge[1]);
+                    hkSwap_s0110c330(edge[4], edge[5]);
+                }
+                if (checkTriangleBoundaries(edge[0], tri, 8) == 0xe) {
+                    --(*edgeDim);
+                    return 0;
+                }
             }
         }
-        local_b0 = other[4] - other[0];
-        local_ac = other[5] - other[1];
-        local_a8 = other[6] - other[2];
-        local_a4 = other[7] - other[3];
-        FUN_01105940(other, &local_b0, pfVar6, &local_90, &seg0);
-        FUN_01105940(other, &local_b0, pfVar6, &local_80, &seg1);
-        unsigned int uVar7 = (unsigned int)(seg0.dist2 < seg1.dist2);
-        tri[uVar7 * 4] = pfVar6[0];
-        tri[uVar7 * 4 + 1] = tri[9];
-        tri[uVar7 * 4 + 2] = tri[10];
-        tri[uVar7 * 4 + 3] = tri[0xb];
-        pfVar6 = tri + (uVar7 + 4) * 4;
-        pfVar6[0] = tri[0x18];
-        pfVar6[1] = tri[0x19];
-        pfVar6[2] = tri[0x1a];
-        pfVar6[3] = tri[0x1b];
-        *pB = *pB - 1;
+        p.setSub4(edge[1], edge[0]);
+        ClosestLineSegLineSegResult_s0110c330 result0, result1;
+        closestLineSegLineSeg(edge[0], p, tri[2], edge0, result0);
+        closestLineSegLineSeg(edge[0], p, tri[2], edge1, result1);
+        const int farther = result0.m_distanceSquared > result1.m_distanceSquared;
+        tri[farther] = tri[2];
+        tri[farther + 4] = tri[6];
+        --(*triDim);
         return 2;
     }
 
-    float* pfVar6 = tri + 4;
-    local_90 = mA_160;
-    local_8c = mB_164;
-    local_88 = mC_168;
-    local_84 = *(float*)&mD_16c;
-
-    float fVar1 = (tri[4] - other[0]) * mNormal_120.x +
-                  ((tri[5] - other[1]) * mNormal_120.y +
-                  (tri[6] - other[2]) * mNormal_120.z);
-    float fVar2 = (tri[0] - other[0]) * mNormal_120.x +
-                  ((tri[1] - other[1]) * mNormal_120.y +
-                  (tri[2] - other[2]) * mNormal_120.z);
-    if (fVar2 * fVar1 < 0.0f) {
-        fVar2 = fVar2 / (fVar2 - fVar1);
-        fVar1 = 1.0f - fVar2;
-        local_b0 = fVar2 * pfVar6[0] + fVar1 * tri[0];
-        local_ac = fVar1 * tri[1] + fVar2 * tri[5];
-        local_a8 = fVar1 * tri[2] + fVar2 * tri[6];
-        local_a4 = fVar2 * tri[7] + fVar1 * tri[3];
-        int iVar8 = checkTriangleBoundaries(&local_b0, tri, 0);
-        if (iVar8 == 0xe) {
-            return 1;
+    hkVector4_s0110c330 oldDets = m_dets;
+    {
+        hkVector4_s0110c330 d1;
+        d1.setSub4(edge[1], tri[0]);
+        const float dist1 = m_normal.dot3(d1);
+        hkVector4_s0110c330 d0;
+        d0.setSub4(edge[0], tri[0]);
+        const float dist0 = m_normal.dot3(d0);
+        if (dist0 * dist1 < 0.0f) {
+            const float t = dist0 / (dist0 - dist1);
+            p.setInterpolate4(edge[0], edge[1], t);
+            if (checkTriangleBoundaries(p, tri, 0) == 0xe) return 1;
         }
     }
-    int iVar8 = checkTriangleBoundaries(pfVar6, tri, 0);
-    if (iVar8 == 0xe) {
-        *pA = *pA - 1;
-        tri[0] = pfVar6[0];
-        tri[1] = tri[5];
-        tri[2] = tri[6];
-        tri[3] = tri[7];
-        tri[0x10] = tri[0x14];
-        tri[0x11] = tri[0x15];
-        tri[0x12] = tri[0x16];
-        tri[0x13] = tri[0x17];
-        mE_170 = param7;
+    int mask = checkTriangleBoundaries(edge[1], tri, 0);
+    if (mask == 0xe) {
+        --(*edgeDim);
+        edge[0] = edge[1];
+        edge[4] = edge[5];
+        m_maxDimA = supportType;
         return 0;
     }
-    int n = iVar8;
-    if (n == 6) {
-        // LAB_ccb7
-        *pB = *pB - 1;
-        tri[0] = tri[8];
-        tri[1] = tri[9];
-        tri[2] = tri[10];
-        tri[3] = tri[0xb];
-        tri[0x10] = tri[0x18];
-        tri[0x11] = tri[0x19];
-        tri[0x12] = tri[0x1a];
-        tri[0x13] = tri[0x1b];
-        return 2;
-    }
-    if (n == 10) {
-        // LAB_cc74
-        *pB = *pB - 1;
-        tri[4] = tri[8];
-        tri[5] = tri[9];
-        tri[6] = tri[10];
-        tri[7] = tri[0xb];
-        tri[0x14] = tri[0x18];
-        tri[0x15] = tri[0x19];
-        tri[0x16] = tri[0x1a];
-        tri[0x17] = tri[0x1b];
-        return 2;
-    }
-    if (n != 0xc) {
-        if (n != 8) {
-            if (n == 4) {
-                if ((mC_168 - local_88) * local_90 <= (mA_160 - local_90) * local_88) {
-                    // LAB_cc37
-                    *pB = *pB - 1;
-                    return 2;
-                }
-            } else if (n == 2 &&
-                       ((mB_164 - local_8c) * local_90 < (mA_160 - local_90) * local_8c)) {
-                // LAB_cc74
-                *pB = *pB - 1;
-                tri[4] = tri[8];
-                tri[5] = tri[9];
-                tri[6] = tri[10];
-                tri[7] = tri[0xb];
-                tri[0x14] = tri[0x18];
-                tri[0x15] = tri[0x19];
-                tri[0x16] = tri[0x1a];
-                tri[0x17] = tri[0x1b];
+    // drop vertex 0 (falls out of the block), vertex 1 (after it) or vertex 2
+    do {
+        if (mask != 6) {
+            if (mask == 0xa) break;
+            if (mask == 0xc || mask == 8 && (m_dets.y - oldDets.y) * oldDets.z > (m_dets.z - oldDets.z) * oldDets.y) {
+                --(*triDim);
                 return 2;
             }
-            // LAB_ccb7
-            *pB = *pB - 1;
-            tri[0] = tri[8];
-            tri[1] = tri[9];
-            tri[2] = tri[10];
-            tri[3] = tri[0xb];
-            tri[0x10] = tri[0x18];
-            tri[0x11] = tri[0x19];
-            tri[0x12] = tri[0x1a];
-            tri[0x13] = tri[0x1b];
-            return 2;
+            if (mask == 8) break;
+            if (mask == 4) {
+                if (!((m_dets.z - oldDets.z) * oldDets.x > (m_dets.x - oldDets.x) * oldDets.z)) {
+                    --(*triDim);
+                    return 2;
+                }
+            } else if (mask == 2 && (m_dets.x - oldDets.x) * oldDets.y > (m_dets.y - oldDets.y) * oldDets.x) {
+                break;
+            }
         }
-        if ((mB_164 - local_8c) * local_88 <= (mC_168 - local_88) * local_8c) {
-            // LAB_cc74
-            *pB = *pB - 1;
-            tri[4] = tri[8];
-            tri[5] = tri[9];
-            tri[6] = tri[10];
-            tri[7] = tri[0xb];
-            tri[0x14] = tri[0x18];
-            tri[0x15] = tri[0x19];
-            tri[0x16] = tri[0x1a];
-            tri[0x17] = tri[0x1b];
-            return 2;
-        }
-    }
-    // LAB_cc37
-    *pB = *pB - 1;
+        --(*triDim);
+        tri[0] = tri[2];
+        tri[4] = tri[6];
+        return 2;
+    } while (0);
+    --(*triDim);
+    tri[1] = tri[2];
+    tri[5] = tri[6];
     return 2;
 }
 
