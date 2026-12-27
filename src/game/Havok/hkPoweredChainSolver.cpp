@@ -21,6 +21,12 @@ struct __declspec(align(16)) hkAlignedVector4 : public hkVector4 {
     {
         x = a.x * b.x; y = a.y * b.y; z = a.z * b.z; w = a.w * b.w;
     }
+    // the x, y and z components only: w may hold something else
+    __forceinline void setMul3(hkReal s, const hkVector4& a) { x = s * a.x; y = s * a.y; z = s * a.z; }
+    __forceinline void mul3(const hkVector4& a) { x = x * a.x; y = y * a.y; z = z * a.z; }
+    __forceinline void add3(const hkVector4& a) { x = a.x + x; y = a.y + y; z = a.z + z; }
+    __forceinline void sub3(const hkVector4& a) { x = x - a.x; y = y - a.y; z = z - a.z; }
+    __forceinline void setMul4(hkReal s, const hkVector4& a) { x = s * a.x; y = s * a.y; z = s * a.z; w = s * a.w; }
     // this = rotation * v; the w component becomes zero
     __forceinline void setMul3(const struct hkAlignedMatrix3& rotation, const hkVector4& v);
 };
@@ -169,7 +175,7 @@ static __forceinline void setMulJacobian(hkAlignedVector4& out, const hkAlignedV
 // the right hand side of a row: tau times its error, less the damped velocity change since the start of the step
 // and the scaled start velocity (the accumulators keep the start velocities in their scratch areas)
 static __forceinline hkReal calculateLinearRowVelocity(
-    const hkPoweredChainSolverInfo* info, const hkPoweredChainVelocityAccumulator& accA,
+    const hkPoweredChainSolverParams* params, const hkPoweredChainVelocityAccumulator& accA,
     const hkPoweredChainVelocityAccumulator& accB, const hkPoweredChainLinearJacobian& jac, hkReal tau, const hkReal& damping)
 {
     hkAlignedVector4 deltaVel, startVel, sum;
@@ -189,7 +195,7 @@ static __forceinline hkReal calculateLinearRowVelocity(
         angB = accB.m_scratchAngularVel;
         setMulJacobian(startVel, linA, angA, linB, angB, jac);
     }
-    startVel.mul4(tau * info->m_params->m_tauScale);
+    startVel.mul4(tau * params->m_tauScale);
     deltaVel.mul4(damping);
     sum.setAdd4(startVel, deltaVel);
     return tau * jac.m_linear.w - (sum.horizontalAdd3());   // retail's operand order needs the parentheses
@@ -226,9 +232,9 @@ void _hkPoweredChain_CalculateVelocities(const hkPoweredChainSolverInfo* info, h
     for (int i = 0; i < info->m_numConstraints; i++) {
         const hkPoweredChainVelocityAccumulator& accA = info->accumulator(i);
         const hkPoweredChainVelocityAccumulator& accB = info->accumulator(i + 1);
-        rhs[i].m_lin(0) = calculateLinearRowVelocity(info, accA, accB, linearJacobians[0], info->m_tau, info->m_damping);
-        rhs[i].m_lin(1) = calculateLinearRowVelocity(info, accA, accB, linearJacobians[1], info->m_tau, info->m_damping);
-        rhs[i].m_lin(2) = calculateLinearRowVelocity(info, accA, accB, linearJacobians[2], info->m_tau, info->m_damping);
+        rhs[i].m_lin(0) = calculateLinearRowVelocity(info->m_params, accA, accB, linearJacobians[0], info->m_tau, info->m_damping);
+        rhs[i].m_lin(1) = calculateLinearRowVelocity(info->m_params, accA, accB, linearJacobians[1], info->m_tau, info->m_damping);
+        rhs[i].m_lin(2) = calculateLinearRowVelocity(info->m_params, accA, accB, linearJacobians[2], info->m_tau, info->m_damping);
         rhs[i].m_lin.w = 0.0f;
         const hkPoweredChainMotorInfo& motorInfo = info->m_motorInfo[i];
         rhs[i].m_ang(0) = calculateMotorRowVelocity(info, accA, accB, angularJacobians[0], motorInfo.m_motors[0].m_tau,
@@ -326,5 +332,74 @@ extern "C" void _hkPoweredChain_ScanAndDisableMotors(hkPoweredChainSolverInfo* i
         info->m_motorInfo[worstConstraint].setMotorState(worstMotor, state);
         *constraintIndexOut = worstConstraint;
         *motorIndexOut = worstMotor;
+    }
+}
+
+// ---- the constraint chains without motors: one solver step on a chain of coupled linear rows
+
+// A chain's schema, as the solver reads it from the schema stream.
+struct hkConstraintChainSchema {
+    int m_type;
+    int m_numConstraints;                   // +0x04
+    hkReal m_tau;
+    hkReal m_damping;
+    int m_accumulatorOffsets[1];            // +0x10 (numConstraints + 1 entries)
+};
+
+// One row of the LU decomposition of a chain that has one row per constraint.
+struct hkStiffSpringChainMatrixRow {
+    hkReal m_lower;
+    hkReal m_diagonal;
+    hkReal m_upper;
+};
+
+// adds a linear row's impulse to the velocities of both bodies and to the impulse the row has applied so far
+static __forceinline void applyLinearRowImpulse(const hkReal& impulse, const hkPoweredChainLinearJacobian& jac,
+                                                hkPoweredChainVelocityAccumulator& accA,
+                                                hkPoweredChainVelocityAccumulator& accB, hkReal& appliedImpulse)
+{
+    hkAlignedVector4 angA, angB, linA, linB;
+    angA.setMul4(impulse, accA.m_invMasses);
+    angB.setMul4(impulse, accB.m_invMasses);
+    linA.setMul3(angA.w, jac.m_linear);
+    linB.setMul3(angB.w, jac.m_linear);
+    accA.m_linearVel.add3(linA);
+    accB.m_linearVel.sub3(linB);
+    angA.mul3(jac.m_angular[0]);
+    angB.mul3(jac.m_angular[1]);
+    accA.m_angularVel.add3(angA);
+    accB.m_angularVel.add3(angB);
+    appliedImpulse += impulse;
+}
+
+// @ 0x010b22a0
+// Solves the tridiagonal system of a chain of stiff springs: the buffer holds the rows' Jacobians, the LU decomposition
+// of the chain's matrix and room for the intermediate velocities (numConstraints + 1).
+extern "C" void hkSolveStiffSpringChain(const hkPoweredChainSolverParams* params, char* accumulatorsBase,
+                                        const hkConstraintChainSchema* schema, char* buffer, hkReal* impulses)
+{
+    const int numConstraints = schema->m_numConstraints;
+    const int* offsets = schema->m_accumulatorOffsets;
+    const hkPoweredChainLinearJacobian* jacobians = (const hkPoweredChainLinearJacobian*)buffer;
+    const hkStiffSpringChainMatrixRow* matrix = (const hkStiffSpringChainMatrixRow*)(
+        buffer + schema->m_numConstraints * sizeof(hkPoweredChainLinearJacobian));
+    hkReal* velocities = (hkReal*)(
+        buffer + schema->m_numConstraints * (sizeof(hkPoweredChainLinearJacobian) + sizeof(hkStiffSpringChainMatrixRow)));
+    velocities++;
+    velocities[-1] = 0.0f;
+
+    for (int i = 0; i < numConstraints; i++) {
+        const hkPoweredChainVelocityAccumulator& accA = *(const hkPoweredChainVelocityAccumulator*)(accumulatorsBase + offsets[i]);
+        const hkPoweredChainVelocityAccumulator& accB = *(const hkPoweredChainVelocityAccumulator*)(accumulatorsBase + offsets[i + 1]);
+        const hkReal rhs = calculateLinearRowVelocity(params, accA, accB, jacobians[i], schema->m_tau, schema->m_damping);
+        velocities[i] = (rhs - velocities[i - 1] * matrix[i].m_lower) / matrix[i].m_diagonal;
+    }
+
+    hkReal impulse = 0.0f;
+    for (int i = numConstraints - 1; i >= 0; i--) {
+        impulse = velocities[i] - matrix[i].m_upper * impulse;
+        hkPoweredChainVelocityAccumulator& accA = *(hkPoweredChainVelocityAccumulator*)(accumulatorsBase + offsets[i]);
+        hkPoweredChainVelocityAccumulator& accB = *(hkPoweredChainVelocityAccumulator*)(accumulatorsBase + offsets[i + 1]);
+        applyLinearRowImpulse(impulse, jacobians[i], accA, accB, impulses[i]);
     }
 }
