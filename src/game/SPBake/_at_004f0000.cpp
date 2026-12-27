@@ -2862,10 +2862,9 @@ struct NodeVec : Vec<GraphNode, 7> {
 };
 struct EdgeVec : Vec<GraphEdge, 6> {
 };
-// The same two vectors under the names UTFSpore_Win32/_at_00500000.cpp defines their resize() by.
+// Element types under which UTFSpore_Win32/_at_00500000.cpp defines resize() of the same two vectors.
 struct E48;
 struct Transform_s00501240;
-template <class T> struct vector_s00501240 { void resize(unsigned int n); };
 
 struct UIntVec {         // eastl::fixed_vector<uint32_t, 256>
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; uint32_t mAlloc[2];
