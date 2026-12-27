@@ -669,7 +669,7 @@ inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
 inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 #define VF(o, n) (*(void**)((uint8_t*)(*(void**)(o)) + (n)))
 extern "C" void* __cdecl FUN_00ac8730(void* p) throw(...);
-struct CTribeMode { void FUN_00cd50b0(int member, void* flag); };  // 0x00cd50b0
+struct CTribeMode { void FUN_00cd50b0(void* member, int flag); };  // 0x00cd50b0
 void __fastcall FUN_00e0ad00(cPaletteGrid*, void*, unsigned int);  // 0x00e0ad00
 struct S00e24c90 { void* __thiscall FindItem(int a); };            // cSPUIPosse::FindItem
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
@@ -3272,7 +3272,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
             for (MemberIterator it(mMembers.mpLeft); it != MemberIterator(&mMembers); ++it) {
                 if (item == it->mpCreature) {
                     void* const member = it->mpStrategy;
-                    ((CTribeMode*)SP::TribeModeStrategy())->FUN_00cd50b0((int)member, (void*)1);
+                    ((CTribeMode*)SP::TribeModeStrategy())->FUN_00cd50b0(member, 1);
                 }
             }
         }
