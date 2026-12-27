@@ -37,9 +37,12 @@ extern "C" char g_1470128[];
 #include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "cSPVector3.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SPGonzago/MissionCallees.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::cStar;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb720(int, int, int, int, int, int);  // 0x00aeb720
@@ -73,6 +76,7 @@ namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(uint32_t planetId);  // 0x00c47180
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
     void OnComplete();  // 0x00c46b80
@@ -1065,9 +1069,185 @@ bool cSPMissionStory201::GetTagString(unsigned tag, wstring* out)
 void cSPMissionStory201::GetUIShortDescription()
 {}
 
+// ---- helpers for 0x00c5f770 ----
+struct T12;
+struct Vec12 { T12* erase(T12*, T12*); };                              // 0x0050f740, SPStarManager.cpp
+struct cStarManager { void UpdateItem(void* pItem, void* pConfig); };  // 0x00badd10, SPUIGlobalUICiv.cpp
+namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080, GetStarRecords
+namespace n00bb4100 { namespace SP { struct cSPGameDataUFO_s00bb4100; struct cStarManager { void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100*, int); }; } }   // 0x00bb4af0
+namespace ba5650 { void __stdcall FUN_00ba6310(int, int, unsigned int); }   // 0x00ba6310
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);         // 0x00bba790, GetPlanetRecords
+void* __cdecl GetPlayerHomePlanet();                                        // 0x01021370
+
+namespace RuinSearch {
+struct TypeSet {   // eastl::bitset of planet types or tech levels
+    unsigned mWord;
+    __forceinline TypeSet(unsigned word) : mWord(word) {}
+    struct Reference {   // eastl::bitset::reference
+        unsigned* mpWord;
+        unsigned  mIndex;
+        __forceinline Reference(TypeSet& set, unsigned i) : mpWord(&set.mWord), mIndex(i & 0x1f) {}
+        __forceinline operator bool() const { return (*mpWord & (1u << (mIndex & 0x1f))) != 0; }
+    };
+    __forceinline Reference operator[](unsigned i) { return Reference(*this, i); }
+};
+struct SpeciesKeys {
+    T12* mpBegin;
+    T12* mpEnd;
+    T12* mpCapacity;
+    int  mAllocator[2];
+    __forceinline SpeciesKeys() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~SpeciesKeys()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct Preferences {   // SP::cStarManager::tGenerationPreferences
+    TypeSet     mPlanetTypes;
+    TypeSet     mSolarTech;
+    TypeSet     mPlanetTech;
+    bool        mFillAllSlots;
+    bool        mMustHavePlants;
+    bool        mMustHaveAnimals;
+    bool        mPickSpecies;
+    TypeSet     mFullBiosphereRows;
+    TypeSet     mFullPlantColumns;
+    TypeSet     mFullHerbivoreColumns;
+    TypeSet     mFullCarnivoreColumns;
+    SpeciesKeys mPlantKeys;
+    SpeciesKeys mAnimalKeys;
+    __forceinline Preferences()
+        : mPlanetTypes(0x7f), mSolarTech(0x3f), mPlanetTech(0x3f), mFillAllSlots(false), mMustHavePlants(false),
+          mMustHaveAnimals(false), mPickSpecies(true), mFullBiosphereRows(0xf), mFullPlantColumns(0xf),
+          mFullHerbivoreColumns(0xf), mFullCarnivoreColumns(0xf) {}
+};
+struct Star { virtual void AddRef(); virtual void Release(); };
+struct Stars {   // eastl::vector<EA::AutoRefCount<SP::cStarRecord> >
+    Star** mpBegin;
+    Star** mpEnd;
+    Star** mpCapacity;
+    int    mAllocator[2];
+    __forceinline Stars() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~Stars()
+    {
+        Star** const last = mpEnd;
+        for (Star** it = mpBegin; it < last; ++it)
+            if (*it)
+                (*it)->Release();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Planets {
+    SP::cPlanetRecord** mpBegin;
+    SP::cPlanetRecord** mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct ScoreFlags {
+    bool mFlagA;
+    bool mFlagB;
+    __forceinline ScoreFlags() : mFlagA(false), mFlagB(false) {}
+};
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct Scorer : Slots<97> { virtual float ScorePlanet(SP::cPlanetRecord* planet, ScoreFlags* flags); };   // +0x184
+__forceinline const cSPVector3& GetPosition(Star* star) { return *(const cSPVector3*)((GameStar_00df7ce0*)star)->GetPosition(); }
+__forceinline n00bb9950::cStarRecord* GetStarRecord(void* planet) { return (n00bb9950::cStarRecord*)((::cBioElemSort*)planet)->SortBanners(); }
+__forceinline void Clear(void* keys) { SpeciesKeys& v = *(SpeciesKeys*)keys; ((Vec12*)&v)->erase(v.mpBegin, v.mpEnd); }
+}
+
 // @ 0x00c5f770
-__declspec(noinline) bool cSPMissionStory201::FUN_00c5f770()
-{ return GetUniverseContext() != 0; }
+// Picks the planet that holds the ruin: the best scored one around the mission's planet, which becomes a
+// planet of type 4 without plants or animals.
+bool cSPMissionStory201::FUN_00c5f770()
+{
+    using namespace RuinSearch;
+    Preferences preferences;
+    preferences.mFullHerbivoreColumns = 7;
+    preferences.mFullCarnivoreColumns = 3;
+    preferences.mPlanetTypes = 0x38;
+    preferences.mSolarTech = 2;
+
+    Star* const origin = (Star*)GetStarRecord((*(cPlanet**)((char*)this + 0x9c))->m13c);
+    const cSPVector3 position = GetPosition(origin);
+    Stars stars;
+    const float minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
+    const float maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
+    const unsigned jumps = ((::H_00c45c20*)this)->f();
+    const unsigned char pickClosest = ((::cSPMission_s00c4_5860*)this)->ReadPickClosestStar();
+    float closest = 3.402823466e+38f;
+    SP::cPlanetRecord* picked = 0;
+    SP::cStarManager* const starManager = SP::StarManager();
+    void* const home = GetPlayerHomePlanet();
+
+    SP::cStarManager::tStarSearchCriteria criteria;
+    criteria.acceptableStarTypes = 0x1ff1;
+    criteria.acceptableSolarTech = preferences.mSolarTech.mWord;
+    if (minRange >= 0.0f)
+        criteria.minRadius = minRange;
+    if (maxRange > 0.0f)
+        criteria.maxRadius = maxRange;
+    criteria.maxTravelDistance = maxRange;
+    criteria.numJumps = jumps;
+    ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&position, &criteria, (n00bb0ca0::EAVec*)&stars);
+
+    const int count = stars.size();
+    ScoreFlags flags;
+    int index = SP::sMathRandom.RandomUint32Uniform(count);
+    for (int tries = 0; tries < count; tries++, index = (index + 1) % count) {
+        Star* const star = stars.mpBegin[index];
+        if (((::cStarRecord_s00bb_9af0*)star)->TestFlag(1) || ((::cStarRecord_s00bb_9af0*)star)->TestFlag(8))
+            continue;
+        if (!preferences.mSolarTech[((StarState_00df7f60*)star)->GetState()])
+            continue;
+        if (origin == star)
+            continue;
+        float distance = 0.0f;
+        if (pickClosest) {
+            const cSPVector3& p = GetPosition(star);
+            const float x = position.x - p.x;
+            const float y = position.y - p.y;
+            const float z = position.z - p.z;
+            distance = z * z;
+            distance += x * x;
+            distance += y * y;
+            if (distance > closest)
+                continue;
+        }
+        ((n00bb9950::cStarRecord*)star)->SetFlags(0x1000, false);
+        ((n00bb4100::SP::cStarManager*)starManager)->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)&preferences);
+        const Planets& planets = *(const Planets*)((int (__thiscall*)(Star*))FUN_00bba790)(star);
+        const int planetCount = planets.size();
+        for (int i = 0; i < planetCount; i++) {
+            SP::cPlanetRecord* const planet = planets.mpBegin[i];
+            if (planet == home)
+                continue;
+            if (!preferences.mPlanetTypes[planet->type])
+                continue;
+            if (!preferences.mPlanetTech[((::SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType()])
+                continue;
+            if (((Scorer*)this)->ScorePlanet(planet, &flags) <= 0.0f)
+                continue;
+            closest = distance;
+            picked = planet;
+        }
+    }
+    if (picked) {
+        ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((uint32_t)picked);
+        picked->type = (SP::ePlanetType)4;
+        ((void (__thiscall*)(void*, void*, int, int))ba5650::FUN_00ba6310)(SP::StarManager(), picked, 0x4f3d572f, 0xaf);
+        picked->flags &= ~8;
+        Clear(&picked->animalSpecies);
+        Clear(&picked->plantSpecies);
+        ((::cStarManager*)SP::StarManager())->UpdateItem(picked, 0);
+        GetStarRecord(picked)->SetFlags(8, true);
+        GetStarRecord(picked)->SetFlags(0x40000, true);
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00c5fcf0
 bool cSPMissionStory201::FUN_00c5fcf0()
