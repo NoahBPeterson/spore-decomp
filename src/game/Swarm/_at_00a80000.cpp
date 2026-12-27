@@ -260,7 +260,7 @@ typedef int   (__thiscall *VFI)(void*);
 extern const float DAT_01677e14;                     // factor from a curve's value to an angle
 static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
 // The curve's value at t in 0..1, linear between two keys.
-static __forceinline float SampleCurve(const CurveView& curve, float t)
+static __forceinline float SampleCurve(const CurveView& curve, float t, float zero = 0.0f)
 {
     const uint32_t last = curve.size() - 1;
     if (last == 0)
@@ -268,7 +268,7 @@ static __forceinline float SampleCurve(const CurveView& curve, float t)
     t *= (float)last;
     const int index = SseTruncToInt(t);
     const float fraction = t - (float)index;
-    if (fraction > 0.0f)
+    if (fraction > zero)
         return Between(curve.mpBegin[index], curve.mpBegin[index + 1], fraction);
     return curve.mpBegin[index];
 }
@@ -1400,13 +1400,13 @@ void __thiscall Sim::Build()
 
     c = this->cfg;
     if (!c->mCurve28.empty()) {
-        const float value = SampleCurve(c->mCurve28, this->f1c);
+        const float value = SampleCurve(c->mCurve28, this->f1c, DAT_01485378);
         ((EA::Swarm::cTransform_s005a2600*)&local)->PreRotateX(value * DAT_01677e14);
     }
 
     c = this->cfg;
     if (!c->mCurve3c.empty()) {
-        const float value = SampleCurve(c->mCurve3c, this->f1c);
+        const float value = SampleCurve(c->mCurve3c, this->f1c, DAT_01485378);
         ((MatX*)&local)->Rotate(value * DAT_01677e14);
     }
 

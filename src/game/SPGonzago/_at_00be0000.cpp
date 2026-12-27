@@ -708,12 +708,8 @@ struct cCityWalls_s00be_e450 {
 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
-float g_C478 = 0.0f;   // 0x0168c478
-float g_C47C = 0.0f;   // 0x0168c47c
-float g_C480 = 0.0f;   // 0x0168c480
-float g_C484 = 0.0f;   // 0x0168c484
-float g_C488 = 0.0f;   // 0x0168c488
-float g_C48C = 0.0f;   // 0x0168c48c
+extern cSPVector3 g_C478;   // 0x0168c478
+extern cSPVector3 g_C484;   // 0x0168c484
 extern "C" char g_smDataSerializerList_cCultureSet[];   // 0x0156fa30
 #pragma function(memset)
 extern "C" cSPVector3 g_PointOffsets[8];   // 0x01469150
@@ -725,13 +721,12 @@ struct SpVector_s00be_eb70 {
     cSPVector3& push_back()
     {
         if (mpEnd < mpCapacity)
-            ++mpEnd;
-        else {
-            cSPVector3 tmp;
-            ((Vector3Insert*)this)->DoInsertValue(mpEnd, tmp);
-        }
+            new (mpEnd++) cSPVector3;
+        else
+            ((Vector3Insert*)this)->DoInsertValue(mpEnd, cSPVector3());
         return mpEnd[-1];
     }
+    cSPVector3& back() { return mpEnd[-1]; }
 };
 struct Locator {
 virtual void v00();
@@ -770,22 +765,8 @@ struct cPlanetModel_s00be_eb70 {
 unsigned int __cdecl GetClassId(int a, int b);  // 0x00bebc90 (cdecl)
 struct Rec4 {
     cSPVector3 p[8];
+    cSPVector3& Corner(int i) { return p[i]; }
 };
-__forceinline cSPVector3 RotateScaled(const Quaternion& q, const float* ps, float vx, float vy, float vz)
-{
-    float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-    float xy = q.y * q.x, xz = q.z * q.x, yz = q.z * q.y;
-    float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
-    float rx = (((xy - wz) * vy + (wy + xz) * vz) * 2.0f + (1.0f - (zz + yy) * 2.0f) * vx) * *ps;
-    float ry = (((yz - wx) * vz + (wz + xy) * vx) * 2.0f + (1.0f - (zz + xx) * 2.0f) * vy) * *ps;
-    float rz = (((wx + yz) * vy + (xz - wy) * vx) * 2.0f + (1.0f - (yy + xx) * 2.0f) * vz) * *ps;
-    return cSPVector3(rx, ry, rz);
-}
-__forceinline cSPVector3 AddPos(const Locator& loc, const cSPVector3& o)
-{
-    const cSPVector3* p = const_cast<Locator&>(loc).GetPosition();
-    return cSPVector3(p->x + o.x, p->y + o.y, p->z + o.z);
-}
 class cVehicleLike {
 public:
 virtual void v00();
@@ -825,10 +806,10 @@ virtual void v5c();
     uint32_t pad19c[0x22];          // to 0x224
     cSPVector3  mV224;                 // +0x224 source of the copy below
     cSPVector3  mV230;                 // +0x230 copy target
-    uint32_t pad23c[0x20];          // to 0x25c
+    uint32_t pad23c[8];             // to 0x25c
     float    mScale;                // +0x25c
     uint32_t pad260;
-    IntrusiveObj* mpCity;           // +0x264
+    EA::AutoRefCount<cCity_s00be_eb70> mpCity;   // +0x264
     cSPVector3  mV268;                 // +0x268
     uint32_t mBlock274[49];         // +0x274 .. 0x338
     cSPVector3  mPos;                  // +0x338
@@ -2037,47 +2018,117 @@ bool Spatial::LoadModelWalls(int arg)
     return ok;
 }
 
+static __forceinline void SetVector3(Vector3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// v turned by the unit quaternion q.
+static __forceinline cSPVector3 Rotated(const Vector3& v, const Quaternion& q)
+{
+    const float x = q.x, y = q.y, z = q.z, w = q.w;
+    const float xx = x * x;
+    const float yy = y * y;
+    const float zz = z * z;
+    const float xy = y * x;
+    const float xz = z * x;
+    const float yz = z * y;
+    const float wx = w * x;
+    const float wy = w * y;
+    const float wz = w * z;
+    cSPVector3 r(2.0f * ((xy - wz) * v.y + (wy + xz) * v.z) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                 2.0f * ((yz - wx) * v.z + (wz + xy) * v.x) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                 2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+    return r;
+}
+static __forceinline void Scale(Vector3& v, const float& s)
+{
+    SetVector3(v, v.x * s, v.y * s, v.z * s);
+}
+static __forceinline rw::math::fpu::Vector3Value SumOf(const Vector3& a, const Vector3& b)
+{
+    rw::math::fpu::Vector3Value r;
+    SetVector3(r, a.x + b.x, a.y + b.y, a.z + b.z);
+    return r;
+}
+static __forceinline rw::math::fpu::Vector3Value Negated(const Vector3& v)
+{
+    return rw::math::fpu::Vector3Value(-v.x, -v.y, -v.z);
+}
+static __forceinline const Quaternion& OrientationOf(Locator& locator)
+{
+    return *locator.GetOrientation();
+}
+
 // @ 0x00beeb70
 void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
 {
-    if (city != mpCity) {
-        IntrusiveObj* old = mpCity;
-        if (city)
-            city->AddRef();
-        mpCity = city;
-        if (old)
-            old->Release();
+    mpCity = city;
+    SP::cGameData_s00b1_81d0* const gameData = (SP::cGameData_s00b1_81d0*)this;
+    IRef* const owner = (IRef*)city;
+    gameData->SetOwner(owner);
+    Locator& cityLocator = city->mLocator;
+    const cSPVector3* const position = cityLocator.GetPosition();
+    mPos = *position;
+    const cSPVector3* const newPosition = &mPos;
+    mLocator.SetPosition(newPosition);
+    mLocator.SetOrientation(cityLocator.GetOrientation());
+    cCity_s00bd_91e0* const owned = (cCity_s00bd_91e0*)city;
+    const void* const data = owned->GetCivilizationData();
+    const cSPVector3* const vector = (const cSPVector3*)data;
+    mV268 = *vector;
+    int classId = model;
+    const bool useDefault = classId == 0;
+    if (useDefault) {
+        cCity_s00bd_81d0* const source = (cCity_s00bd_81d0*)city;
+        const int defaultId = GetClassId(source->GetVehicleSpecialty(), mSpecialtyArg);
+        classId = defaultId;
     }
-    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)city);
-    mPos = *city->mLocator.GetPosition();
-    mLocator.SetPosition(&mPos);
-    mLocator.SetOrientation(city->mLocator.GetOrientation());
-    mV268 = *((const cSPVector3*)((cCity_s00bd_91e0*)city)->GetCivilizationData());
-    if (model == 0)
-        model = GetClassId(((cCity_s00bd_81d0*)city)->GetVehicleSpecialty(), mSpecialtyArg);
-    SetModel(model);
+    SetModel(classId);
 
-    for (int i = 0; i < 8; ++i) {
-        cSPVector3& r = mPoints.push_back();
-        cSPVector3 t(g_PointOffsets[i]);
-        r = t;
+    int count = 8;
+    for (int i = 0; i < count; ++i) {
+        mPoints.push_back();
+        cSPVector3& point = mPoints.back();
+        point = cSPVector3(g_PointOffsets[i].x, g_PointOffsets[i].y, g_PointOffsets[i].z);
     }
-    FUN_00bee150();
+    cCityWalls* const walls = (cCityWalls*)this;
+    walls->FUN_00bee150();
 
-    const Quaternion* qp = mLocator.GetOrientation();
+    const Quaternion& rotation = OrientationOf(mLocator);
+    const float x = rotation.x, y = rotation.y, z = rotation.z, w = rotation.w;
     Quaternion q;
-    q.x = qp->x; q.y = qp->y; q.z = qp->z; q.w = qp->w;
-    cSPVector3 o0 = RotateScaled(q, &mScale, g_C478, g_C47C, g_C480);
-    mpRecs->p[0] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(AddPos(mLocator, o0));
-    cSPVector3 o1 = RotateScaled(q, &mScale, g_C484, g_C488, g_C48C);
-    mpRecs->p[1] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(AddPos(mLocator, o1));
-    cSPVector3 o2 = RotateScaled(q, &mScale, -g_C484, -g_C488, -g_C48C);
-    mpRecs->p[2] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(AddPos(mLocator, o2));
-    cSPVector3 o3 = RotateScaled(q, &mScale, -g_C478, -g_C47C, -g_C480);
-    mpRecs->p[3] = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->FUN_00b81630(AddPos(mLocator, o3));
+    q.x = x; q.y = y; q.z = z; q.w = w;
+
+    int index = 0;
+    cSPVector3 offset0(Rotated(g_C478, q));
+    Scale(offset0, mScale);
+    mpRecs->Corner(index++) = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(SumOf(*mLocator.GetPosition(), offset0));
+
+    cSPVector3 offset1(Rotated(g_C484, q));
+    Scale(offset1, mScale);
+    mpRecs->Corner(index++) = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(SumOf(*mLocator.GetPosition(), offset1));
+
+    cSPVector3 offset2(Rotated(Negated(g_C484), q));
+    Scale(offset2, mScale);
+    mpRecs->Corner(index++) = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->DirectionToSurfacePosition(SumOf(*mLocator.GetPosition(), offset2));
+
+    cSPVector3 offset3(Rotated(Negated(g_C478), q));
+    Scale(offset3, mScale);
+    mpRecs->Corner(index++) = ((cPlanetModel_s00be_eb70*)SP::PlanetModel())->FUN_00b81630(SumOf(*mLocator.GetPosition(), offset3));
+
     mpRecs->p[4] = mpRecs->p[2];
     mpRecs->p[5] = mpRecs->p[1];
-    memset(mBlock274, 0, sizeof(mBlock274));
+    // 196 bytes, cleared one by one
+    char* const cells = (char*)mBlock274;
+    int rows = 14;
+    int columns = 14;
+    for (int row = 0; row < rows; ++row) {
+        char* const line = cells + row * columns;
+        for (int column = 0; column < columns; ++column)
+            line[column] = 0;
+    }
 }
 
 // @ 0x00bef4e0

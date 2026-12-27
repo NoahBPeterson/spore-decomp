@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ac00a0 205 (size 203 vs 220) cInteractionStack::Remove (pop the top interaction, clear the parent's map entry and re-notify): same v20 guard, back()/v04/pop_back sequence, the second back()+v04, the Lookup of the new top's map with the stack as key, and the v38/v04 tail; the original re-reads v38's result and materialises the key from a stack slot, this compiler folds the loads - scheduling only
