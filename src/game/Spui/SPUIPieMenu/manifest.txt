@@ -2,6 +2,7 @@
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetCallback@cSPUIPieMenu@@QAE_NP6AXHPAX@Z0@Z  00817eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetTextColor@cSPUIPieMenuItem@@QAEXH@Z  00817ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetEnabled@cSPUIPieMenuItem@@QAEXH@Z  00817fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?SetItemEnabled@cSPUIPieMenu@@QAEXIH@Z  008181e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetItemTextColor@cSPUIPieMenu@@QAE_NIH@Z  00818250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetHoverCallback@cSPUIPieMenu@@QAE_NP6AXHPAX_N@Z0@Z  008182c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?Hide@cSPUIPieMenu@@QAEXXZ  00818330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

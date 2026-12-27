@@ -236,7 +236,7 @@ struct cSPEditorBlock {
     void UpdateAfterClone();                                       // 0x0044a070
 
     void A_00448fa0(Vector3 pos, bool updatePhysics);
-    void A49420(const Matrix3& m, bool flag);
+    void SetOrientationAndRefresh(const Matrix3& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3 dir);
     void FUN_00449ce0();
     void A49d40(cSPBoundingBox_s0044_8fa0* bbox);

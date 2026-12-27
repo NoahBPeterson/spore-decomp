@@ -29,3 +29,4 @@
 ../src/game/SPEngine/_at_00700000.cpp  ??0DerE@@QAE@XZ  00704c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??0DerF@@QAE@XZ  00704cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??0DerG@@QAE@XZ  00704d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?Image_Read@@YA_NPAXPAUImageData@@@Z  00704400  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 00b0fbe0 68 Spring1f::Reset: complete; scheduling differs
-00b102c0 133 camera height update via cDistGrid + cTerrainMapSet; call schedule/selector differs

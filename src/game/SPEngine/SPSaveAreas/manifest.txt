@@ -27,3 +27,4 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  ?SP_CreateCachedDirectorySave@@YA_NIPB_W0PAPAUIRef6@@1I@Z  006b2dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_SP_cAppSystem_CreateHTTPServer$0  0120e480  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_OpenPreCommitFile$0  0120e4f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?FreeTarget@SendSel@@YA_NPAUTarget@1@H@Z  006b2090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

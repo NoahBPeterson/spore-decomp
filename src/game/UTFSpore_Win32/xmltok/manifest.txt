@@ -95,3 +95,4 @@
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?normal_scanDecl@@YAHPBUencoding@@PBD1PAPBD@Z  0090cc60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?XmlInitEncodingNS_x@@YAHHPBUencoding@@PBD1PAPBD222PAPBU1@PAH@Z  00917080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?XmlInitEncodingNS_x2@@YAHHPBUencoding@@PBD1PAPBD222PAPBU1@PAH@Z  00917240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  _unknown_toUtf8  00916960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

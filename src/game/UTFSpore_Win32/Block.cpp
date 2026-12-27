@@ -780,6 +780,7 @@ public:
 namespace EA {
 namespace XHTML {
 namespace Layout {
+struct FloatRectArg { float m0; float m1; float m2; float m3; __forceinline FloatRectArg(float p0, float p1, float p2, float p3) { m0 = p0; m1 = p1; m2 = p2; m3 = p3; } FloatRectArg(const FloatRectArg&); };
 class PickingContext {
 public:
     uint32_t mData0[0x538 / 4];            // +0x0
@@ -790,7 +791,7 @@ public:
     float mMarginRight;                    // +0x558
     float mYPos;                           // +0x55c
 
-    void SetContextRectRelative(float l, float t, float r, float b);     // 0x008edeb0
+    void SetContextRectRelative(FloatRectArg r);                          // 0x008edeb0
     char Flush(void* pEntry);                                            // 0x008ee010
     void PlaceFloat(struct FloatEntry* pItem);                           // 0x008edf60
     void Fn8edd80(Style::ParagraphStyle* pOut);                          // 0x008edd80
@@ -905,31 +906,43 @@ public:
 }
 // ---- items of slice s008e6340 end
 
+struct C_008eaba0_s008e6b70 { int FUN_008eaba0(unsigned int, unsigned int); };
+struct C_008edd50_s008e6b70 { void FUN_008edd50(unsigned int); };
+struct C_008edd80_s008e6b70 { void FUN_008edd80(unsigned int); };
 // @ 0x008e6b70
 // Block::PickContent: moved from match/slices/s008e6340/s008e6340.cpp (not byte-exact here).
 namespace EA { namespace XHTML { namespace Layout {
 bool Block_s008e_6340::PickContent(PickingContext& pc, void* pArg)
 {
-    if (pc.mRelPos.mX < mPickRect.mLeft)
-        return false;
-    if (pc.mRelPos.mY < mPickRect.mTop)
-        return false;
-    if (mPickRect.mRight <= pc.mRelPos.mX)
-        return false;
-    if (mPickRect.mBottom <= pc.mRelPos.mY)
-        return false;
-
-    Style::ParagraphStyle saved;
-    pc.Fn8edd80(&saved);
-    pc.Fn8edd50(mParaStyle);
-    pc.SetContextRectRelative(mContentRect.mLeft, mContentRect.mTop, mContentRect.mRight,
-                              mContentRect.mBottom);
-    pc.mYPos = 0.0f;
-    if (Fn8eaba0(pc, pArg))
-        return true;
-    if (pc.FlushAll(pArg))
-        return true;
-    pc.Fn8edd50(saved);
+    int v_l8[2];
+    bool t1031;
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a4 = (char*)&pc;
+    float t1004 = *(float*)(rp_a4 + 1336);
+    if (t1004 >= *(float*)(rp_self + 164)) {
+        float t1007 = *(float*)(rp_a4 + 1340);
+        if (t1007 >= *(float*)(rp_self + 168)) {
+            if (*(float*)(rp_self + 172) > t1004) {
+                if (*(float*)(rp_self + 176) > t1007) {
+                    ((C_008edd80_s008e6b70*)(int)((int)&pc))->FUN_008edd80((unsigned int)&v_l8);
+                    ((C_008edd50_s008e6b70*)(int)((int)&pc))->FUN_008edd50((unsigned int)((int)this + 72));
+                    int t1021 = (int)((int)&pc);
+                    ((PickingContext*)t1021)->SetContextRectRelative((FloatRectArg((float)(*(float*)(rp_self + 148)), (float)(*(float*)(rp_self + 152)), (float)(*(float*)(rp_self + 156)), (float)(*(float*)(rp_self + 160)))));
+                    *(float*)(rp_a4 + 1372) = (float)(float)0;
+                    int t1028 = (int)((C_008eaba0_s008e6b70*)(int)this)->FUN_008eaba0((unsigned int)((int)((int)&pc)), (unsigned int)pArg);
+                    if ((unsigned char)t1028 != (unsigned char)0) {
+                        t1031 = true;
+                        return t1031;
+                    }
+                    if ((unsigned char)((int)((EA::XHTML::Layout::PickingContext*)(int)((int)&pc))->FlushAll((void *)pArg)) != (unsigned char)0) {
+                        t1031 = true;
+                        return t1031;
+                    }
+                    ((C_008edd50_s008e6b70*)(int)((int)&pc))->FUN_008edd50((unsigned int)&v_l8);
+                }
+            }
+        }
+    }
     return false;
 }
 }}}  // namespace EA::XHTML::Layout

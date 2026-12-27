@@ -1,3 +1,0 @@
-# s00b930c0 -- all 16 rework VAs settled.  00b93870 is byte-exact (manifest.txt);
-# the other 15 are complete reconstructions recorded in nonmatching.txt.
-

@@ -487,38 +487,85 @@ void* __fastcall FUN_009986e0(void* self)
     return a;
 }
 
-// @ 0x00998770
-static void __cdecl TexResourceCtor(char* a)
-{
-    *(void**)(a + 0) = (void*)g_141aa84;
-    *(void**)(a + 8) = (void*)g_13ebcdc;
-    _InterlockedExchange((volatile long*)(a + 0xc), 0);
-    *(unsigned*)(a + 0x10) = 0;
-    *(unsigned*)(a + 0x14) = 0;
-    *(unsigned*)(a + 0x18) = 0;
-    *(void**)(a + 0) = (void*)g_14469f0;
-    *(void**)(a + 8) = (void*)g_14469dc;
-    *(unsigned*)(a + 0x1c) = 0;
-    *(unsigned*)(a + 4) = 0;
-}
+struct il2c_vc0_s00998770 {
+    virtual void s0();
+};
+struct il2c_vc1_s00998770 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int, int, int);
+};
+struct il2c_vc2_s00998770 {
+    virtual void s0();
+    virtual void s1();
+};
 
+extern "C" unsigned char g_01446a20[];
+// @ 0x00998770
 bool RWTexFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
     char* self = (char*)this;
-    char* obj = (char*)operator new[](0x30, "UTFWin/RWTextureResource", 0, 0, 0, 0);
-    if (obj != 0)
-        TexResourceCtor(obj);
-    (*(void(__thiscall**)(char*))*(void**)obj)(obj);
-    if (param2 != 0) {
-        char ok = (*(char(__thiscall**)(char*, int, char*, void*, void*))((char*)*(void**)self + 0x24))(
-            self, param2, obj + 8, p4, p5);
-        if (!ok) {
-            (*(void(__thiscall**)(char*))((char*)*(void**)obj + 4))(obj);
-            return false;
+    int a4 = param2;
+    int a8 = (int)out;
+    int a12 = (int)p4;
+    int a16 = (int)p5;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1012;
+    int t1015;
+    int t1025;
+    int t1026;
+    int t1031;
+    bool t1037;
+    int t1040;
+    bool t1043;
+    t1003 = (int)((int)0);
+    t1005 = (int)((int)(self));
+    t1006 = (int)operator new[](48, (const char*)g_01446a20, t1003, (unsigned int)t1003, (const char*)t1003, t1003);
+    if (t1006 != t1003) {
+        *(volatile int*)((char*)(t1006)) = (int)((int)g_141aa84);
+        int* vp1 = (int*)((char*)(t1006) + 8);
+        *vp1 = (int)((int)g_13ebcdc);
+        t1009 = (int)((int)0);
+        _InterlockedExchange((long volatile*)(((int)(t1006 + (int)12))), (long)(t1009));
+        *(int*)((char*)(t1006) + 16) = (int)(t1003);
+        *(int*)((char*)(t1006) + 20) = (int)(t1003);
+        *(int*)((char*)(t1006) + 24) = (int)(t1003);
+        *(int*)((char*)(t1006)) = (int)((int)g_14469f0);
+        int* vp2 = (int*)((char*)(t1006) + 8);
+        *vp2 = (int)((int)g_14469dc);
+        *(int*)((char*)(t1006) + 28) = (int)(t1003);
+        *(int*)((char*)(t1006) + 4) = (int)(t1003);
+        t1012 = (int)(t1006);
+    } else {
+        t1012 = (int)((int)0);
+    }
+    t1015 = (int)(t1012);
+    ((il2c_vc0_s00998770*)(t1015))->s0();
+    if ((int)(a4) != t1003) {
+        t1025 = (int)(t1005);
+        int ab1 = (int)(t1012 + (int)8); int& ar1 = ab1;
+        t1026 = (int)((il2c_vc1_s00998770*)(t1025))->s9((int)((int)(a4)), (int)(ar1), (int)((int)(a12)), (int)((int)(a16)));
+        if ((unsigned char)(t1026) == (unsigned char)0) {
+            t1031 = (int)(t1012);
+            ((il2c_vc2_s00998770*)(t1031))->s1();
+            t1037 = false;
+            return t1037;
         }
     }
-    *out = obj + 8;
-    return true;
+    t1040 = (int)(t1012 + (int)8);
+    *(int*)((char*)((int)(a8))) = (int)(t1040);
+    t1043 = true;
+    return t1043;
 }
 
 // @ 0x00998820
