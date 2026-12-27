@@ -222,18 +222,36 @@ struct TempServerString {
     }
 };
 
-template <int N>
-struct FixedString {
+// the allocator part of a fixed string: it remembers the inline buffer
+struct FixedStringPool {
+    int   mnPad;
+    char* mpSelf;
+
+    FixedStringPool() {}
+    explicit FixedStringPool(char* pBuffer) : mpSelf(pBuffer) {}
+};
+struct FixedStringBase {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
-    int mnAllocPad;
-    char* mpSelf;
+    FixedStringPool mPool;
+
+    FixedStringBase() {}
+    explicit FixedStringBase(char* pBuffer) : mPool(pBuffer) {}
+};
+
+template <int N>
+struct FixedString : FixedStringBase {
     char mBuffer[N];
 
-    FixedString() {}
+    FixedString() {}                                                // (storage only)
+    explicit FixedString(char* pBuffer) : FixedStringBase(pBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + N;
+        *mpBegin = 0;
+    }
     FixedString(const FixedString& o) {
-        mpSelf = mBuffer;
+        mPool.mpSelf = mBuffer;
         char* buf = mBuffer;
         mpEnd = buf;
         mpBegin = buf;
@@ -252,7 +270,7 @@ struct FixedString {
         return *this;
     }
     void Init() {
-        mpSelf = mBuffer;
+        mPool.mpSelf = mBuffer;
         mpEnd = mBuffer;
         mpBegin = mBuffer;
         mpCapacity = mBuffer + N;
@@ -260,7 +278,7 @@ struct FixedString {
     }
     void Destroy() {
         char* b = mpBegin;
-        if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
+        if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mPool.mpSelf)
             operator delete[](b);
     }
     __forceinline void assign(const char* first, const char* last) { ((::FixedString512*)this)->assign(first, last); }
@@ -287,7 +305,7 @@ struct FixedString {
 struct RequestHostString : FixedString<0x40> {
     char mExtra[0x100 - 0x40];
     void Init() {
-        mpSelf = mBuffer;
+        mPool.mpSelf = mBuffer;
         mpEnd = mBuffer;
         mpBegin = mBuffer;
         mpCapacity = mBuffer + 0x100;
@@ -1521,10 +1539,10 @@ void __stdcall HeaderDestroyRange(Job* first, Job* last)
 {
     for (; first < last; ++first) {
         char* b = first->second.mpBegin;
-        if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
+        if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mPool.mpSelf)
             operator delete[](b);
         char* a = first->first.mpBegin;
-        if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
+        if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mPool.mpSelf)
             operator delete[](a);
     }
 }
@@ -1548,10 +1566,10 @@ Job* HeaderDestroyRangeDst(Job* first, Job* last, Job* dst)
     if (first != last) {
         do {
             char* b = first->second.mpBegin;
-            if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
+            if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mPool.mpSelf)
                 operator delete[](b);
             char* a = first->first.mpBegin;
-            if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
+            if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mPool.mpSelf)
                 operator delete[](a);
             ++first;
             ++dst;
@@ -2257,7 +2275,10 @@ struct sso_string {
 typedef eastl::basic_string_s00944660<char> HeapString;
 typedef eastl::sso_string<0x200>          SsoString200;
 typedef eastl::sso_string<0x10>           SsoString10;
-typedef ::eastl::FixedString<0x40>        HeaderString;
+struct HeaderString : ::eastl::FixedString<0x40> {
+    HeaderString() : ::eastl::FixedString<0x40>(mBuffer) {}
+    ~HeaderString() { Destroy(); }
+};
 
 
 struct URLClass {
@@ -2272,7 +2293,7 @@ struct URLClass {
 struct HeaderPair {
     HeaderString first;                                // +0x00
     HeaderString second;                               // +0x54
-    HeaderPair() {}                                    // (storage only; not emitted)
+    HeaderPair() {}
     HeaderPair(const HeaderPair& o);                   // 0x00943650
     HeaderPair& operator=(const HeaderPair& o);        // 0x009436b0
 };                                                     // 0xa8
@@ -2352,7 +2373,13 @@ bool HeaderMap::RemoveHeaderEntry(int field, int nWhich) {
     return RemoveHeaderEntryWorker(name, nWhich);
 }
 
-// @ 0x00944af0
+// @ 0x00944af0  eastl::vector<pair<string, string>>::push_back() (an empty header)
+void HeaderVec::push_back_empty() {
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) HeaderPair;
+    else
+        insert(mpEnd, HeaderPair());
+}
 
 // @ 0x00944bd0
 
@@ -2360,7 +2387,20 @@ bool HeaderMap::RemoveHeaderEntry(int field, int nWhich) {
 
 // @ 0x00944d00
 
-// @ 0x00944d50
+// @ 0x00944d50  EA::Internet::HTTPHeaders::AddHeaderEntryField (by field id, ret 8)
+bool HeaderMap::AddHeaderEntryField(int field, const char** ppValue) {
+    const char* name = HeaderFieldToFieldString(field);
+    bool added;
+    if (name == 0 || *name == 0) {
+        added = false;
+    } else {
+        mHeaders.push_back_empty();
+        mHeaders.mpEnd[-1].first.assign(name);
+        mHeaders.mpEnd[-1].second.assign(*ppValue);
+        added = true;
+    }
+    return added;
+}
 
 // @ 0x00944db0  EA::Internet::HTTPHeaders::AddHeaderEntryFieldV (by id, nullable, ret 8)
 bool HeaderMap::AddHeaderEntryFieldV(int field, const char* pV2) {
