@@ -816,13 +816,37 @@ public:
     u8    m_pad_cc[0x2e4 - 0xcc];                    // 0xcc
     int   m_broadPhaseQuerySize;                     // 0x2e4
 };
+class hkBroadPhase_s010cbaa0;
+struct hkWorldRayCastInput_s010cbaa0;
+class hkCollisionFilter_s010cbaa0;
+class hkRayHitCollector_s010cc160;
+class hkCollidable_s010cbaa0;
+struct hkLinearCastInput_s010cbaa0;
+class hkCollidableCollidableFilter_d0b0;
+struct hkCollisionInput_s010cbaa0;
+struct hkCollisionAgentConfig_s010cbaa0;
+class hkCdPointCollector_s010cbaa0;
+class hkWorld_s0109_f870m;
+class hkSimulationIsland_s010a_32c0;
+void hkWorldOperationUtil_removeIslandFromDirtyList_f870m(hkWorld_s0109_f870m *, hkSimulationIsland_s010a_32c0 *);
+struct hkWorldRayCaster_s010cbaa0 { void castRay(hkBroadPhase_s010cbaa0 &, hkWorldRayCastInput_s010cbaa0 const &, hkCollisionFilter_s010cbaa0 const *, char const *, hkRayHitCollector_s010cc160 &); };
+struct hkWorldLinearCaster_s010cbaa0 { void linearCast(hkBroadPhase_s010cbaa0 const &, hkCollidable_s010cbaa0 const *, hkLinearCastInput_s010cbaa0 const &, hkCollidableCollidableFilter_d0b0 const *, hkCollisionInput_s010cbaa0 const &, hkCollisionAgentConfig_s010cbaa0 *, hkCdPointCollector_s010cbaa0 &, hkCdPointCollector_s010cbaa0 *); };
 // ---- items of slice s01084cf0 end
 
+extern "C" unsigned char g_0149da34[];
 // @ 0x01082990
 void hkWorld_s00ae_f610::castRay(const hkWorldRayCastInput& input, hkRayHitCollector& output) const
 {
-    hkWorldRayCaster caster;
-    caster.castRay(*m_broadPhase, input, m_collisionFilter, 0, output);
+    int v_l84[20];
+    __declspec(align(16)) int il2c_al = 0;
+    int t1003 = 0;
+    (v_l84[16]) = t1003;
+    (v_l84[17]) = t1003;
+    int t1006 = *(int*)((char*)this + 124);
+    int t1007 = *(int*)((char*)this + 100);
+    int t1008 = (int)&v_l84;
+    (v_l84[0]) = (int)g_0149da34;
+    ((hkWorldRayCaster_s010cbaa0*)t1008)->castRay(*(hkBroadPhase_s010cbaa0*)t1007, *(hkWorldRayCastInput_s010cbaa0 const*)((int)&input), (hkCollisionFilter_s010cbaa0 const *)t1006, (char const *)t1003, *(hkRayHitCollector_s010cc160*)((int)&output));
 }
 
 // @ 0x010829e0
@@ -855,15 +879,25 @@ int hkWorld_s00ae_f610::stepDeltaTime(hkReal physicsDeltaTime)
     return result;
 }
 
+extern "C" unsigned char g_0149dab4[];
 // @ 0x01082b90
 void hkWorld_s00ae_f610::linearCast(const hkCollidable* collA, const hkLinearCastInput_s0108_2350& input, hkCdPointCollector& castCollector, hkCdPointCollector* startCollector) const
 {
-    hkWorldLinearCaster caster;
-    caster.m_shapeInputTolerance = 1.1920929e-007f;     // 0x1.0p-23f
-    // hkCollisionFilter derives from hkCollidableCollidableFilter as its second base (+8)
-    const void* filter = m_collisionFilter ? (const void*)((const char*)m_collisionFilter + 8) : 0;
-    caster.linearCast(*m_broadPhase, collA, input, filter, m_collisionInput, m_collisionInput->m_config,
-                      castCollector, startCollector);
+    int v_l84[20];
+    int t1005;
+    __declspec(align(16)) int il2c_al = 0;
+    int t1003 = *(int*)((char*)this + 124);
+    (v_l84[0]) = (int)g_0149dab4;
+    (v_l84[16]) = 872415232;
+    if (t1003 != 0) {
+        t1005 = t1003 + 8;
+    } else {
+        t1005 = 0;
+    }
+    int t1007 = *(int*)((char*)this + 120);
+    int t1009 = *(int*)((char*)t1007 + 32);
+    int t1013 = (int)&v_l84;
+    ((hkWorldLinearCaster_s010cbaa0*)t1013)->linearCast(*(hkBroadPhase_s010cbaa0 const*)(((int)(*(int*)((char*)this + 100)))), (hkCollidable_s010cbaa0 const *)collA, *(hkLinearCastInput_s010cbaa0 const*)((int)&input), (hkCollidableCollidableFilter_d0b0 const *)t1005, *(hkCollisionInput_s010cbaa0 const*)t1007, (hkCollisionAgentConfig_s010cbaa0 *)t1009, *(hkCdPointCollector_s010cbaa0*)((int)&castCollector), (hkCdPointCollector_s010cbaa0 *)startCollector);
 }
 
 // @ 0x01082bf0
@@ -954,29 +988,76 @@ hkBool_s00ae_f610 hkWorld_s00ae_f610::removeEntity(hkRigidBody_s00ae_f610* entit
     return hkBool_s00ae_f610(true);
 }
 
+struct il2c_vc0_s01083320 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct C_0109afe0_s01083320 { void FUN_0109afe0(unsigned int); };
+struct il2c_m1_01083320 {
+    __forceinline void f_s01083320(int a4) {
+        int t1028;
+        int t1029;
+        int t1031;
+        int t1035;
+        int t1036;
+        int t1037;
+        int t1038;
+        t1028 = (int)(*(int*)((char*)this + 8));
+        t1029 = (int)(*(int*)((char*)this + 4));
+        t1031 = (int)(t1028 & (int)1073741823);
+        if (t1029 == t1031) {
+            hkArrayUtil_s0107::_reserveMore((void *)this, 4);
+        }
+        t1035 = (int)(*(int*)((char*)((int)this) + 4));
+        t1036 = (int)(*(int*)((char*)((int)this)));
+        *(int*)((char*)(t1036) + (t1035)*4) = (int)((int)(a4));
+        t1037 = (int)(*(int*)((char*)((int)this) + 4));
+        t1038 = (int)(t1037 + (int)1);
+        *(int*)((char*)((int)this) + 4) = (int)(t1038);
+    }
+};
+struct il2c_m2_01083320 {
+    __forceinline void f_s01083320(int t1002) {
+        int t1050;
+        unsigned char t1051;
+        int t1052;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            t1051 = (unsigned char)(*(unsigned char*)((char*)this + 12));
+            if (t1051 == (unsigned char)0) {
+                t1052 = (int)(t1002);
+                ((hkWorld_s00ae_f610*)(t1052))->executePendingOperations();
+            }
+        }
+    }
+};
 // @ 0x01083320
 hkPhantom_s0108_2350* hkWorld_s00ae_f610::addPhantom(hkPhantom_s0108_2350* phantom)
 {
-    if (m_lockCountForPhantoms + m_lockCount != 0) {
-        hkWorldOperationPrefix op;
-        op.m_type = 0xd;
-        op.m_object = phantom;
-        m_pendingOperations->queuePhantomOperation(op);
-        return 0;
+    int v_l8[2];
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 140);
+    if ((*(int*)((char*)t1002 + 144) + t1003) != 0) {
+        *(unsigned char*)&v_l8[0] = 13;
+        (v_l8[1]) = (int)phantom;
+        ((C_0109afe0_s01083320*)*(int*)((char*)t1002 + 132))->FUN_0109afe0((unsigned int)&v_l8);
+        return (hkPhantom_s0108_2350*)0;
     }
-    m_lockCount = m_lockCount + 1;
-    if (phantom->m_collidable.m_motion == 0)
-        phantom->m_collidable.m_motion = phantom->getMotionState();
-    phantom->m_world = this;
-    phantom->addReference();
-    m_phantoms.pushBack(phantom);
-    hkWorldOperationUtil::addPhantomBP(this, phantom);
-    hkWorldCallbackUtil::firePhantomAdded(this, phantom);
-    ((::hkPhantom_s0108_e080*)phantom)->firePhantomAdded();
-    m_lockCount = m_lockCount - 1;
-    if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
-        executePendingOperations();
-    return phantom;
+    *(int*)((char*)t1002 + 140) = (t1003 + 1);
+    if (*(int*)((char*)phantom + 36) == 0) {
+        *(int*)((char*)phantom + 36) = ((int)((il2c_vc0_s01083320*)phantom)->s3());
+    }
+    *(int*)((char*)phantom + 8) = t1002;
+    ((hkBaseRef*)phantom)->addReference();
+    ((il2c_m1_01083320*)((int)(t1002 + 204)))->f_s01083320((int)phantom);
+    hkWorldOperationUtil::addPhantomBP((hkWorld_s010a07c0 *)t1002, (hkPhantom_s010a07c0 *)phantom);
+    hkWorldCallbackUtil::firePhantomAdded((hkWorld_s00ae_f610 *)t1002, (hkPhantom_s0109_e8e0 *)phantom);
+    ((hkPhantom_s0108_e080*)phantom)->firePhantomAdded();
+    *(int*)((char*)t1002 + 140) -= 1;
+    if (*(int*)((char*)t1002 + 140) == 0) {
+        ((il2c_m2_01083320*)((int)(t1002 + 136)))->f_s01083320(t1002);
+    }
+    return (hkPhantom_s0108_2350*)phantom;
 }
 
 // @ 0x01083400

@@ -1512,11 +1512,20 @@ __declspec(noinline) bool cSPMissionMultiDelivery_00c570e0::IsInBuyerPlanetList(
 namespace SP {
 tPickupInfo* cSPMissionMultiDelivery_s00c5_62b0::GetItemInfoForPlanet(void* pPlanet)
 {
-    for (int32_t i = 0; i < GetNumBuyerItems(); ++i) {
-        if (mpBuyerItems[i].mpPlanet.mpObject == pPlanet)
-            return &mpBuyerItems[i];
+    int t1009 = ((*(int*)&mpBuyerItemsEnd) - (int)mpBuyerItems) / 20;
+    int t1011 = 0;
+    if (t1009 > 0) {
+        int t1013 = *(int*)&mpBuyerItems;
+        int t1015 = *(int*)&mpBuyerItems;
+        do {
+            if (*(int*)t1015 == (int)pPlanet) {
+                return (tPickupInfo*)(t1013 + ((t1011 + (t1011 * 4)) * 4));
+            }
+            t1011 = t1011 + 1;
+            t1015 = t1015 + 20;
+        } while (t1011 < t1009);
     }
-    return 0;
+    return (tPickupInfo*)0;
 }
 }  // namespace SP
 
@@ -1534,22 +1543,42 @@ bool cSPMissionMultiDelivery_s00c5_62b0::IsItemPickedUpInPlanet()
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vr_s00c571d0 { __forceinline int d4_s00c571d0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00c571d0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00c571d0
 namespace SP {
 bool cSPMissionMultiDelivery_s00c5_62b0::DeliverItemsToBuyer(void* pPlanet, int32_t count, int32_t* pDelivered)
 {
-    int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
-    for (int32_t i = 0; i < numItems; ++i) {
-        tItemInfo* pItem = &mpRunnerItems[i];
-        if ((void*)pItem->mpPlanet.mpObject == pPlanet) {
-            int32_t remaining = pItem->mRequested - pItem->mDelivered;
-            int32_t carried = min_ref(remaining, count);
-            pItem->mDelivered += carried;
-            if (pDelivered)
-                *pDelivered = carried;
-            if (pItem->mDelivered >= pItem->mRequested)
-                return true;
-        }
+    int t1022;
+    int t1011 = (((il2c_vr_s00c571d0*)((char*)this + 500))->d4_s00c571d0()) / 12;
+    int t1013 = 0;
+    if (t1011 > 0) {
+        int t1015 = 0;
+        do {
+            int t1018 = t1015 + *(int*)&mpRunnerItems;
+            if (*(int*)((char*)t1015 + *(int*)&mpRunnerItems) == (int)pPlanet) {
+                int t1021 = *(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 4) - *(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 8);
+                _ReadWriteBarrier();
+                int v_l4 = t1021;
+                if (count < t1021) {
+                    t1022 = (int)&count;
+                } else {
+                    t1022 = (int)&v_l4;
+                }
+                int t1023 = *(int*)(char*)t1022;
+                int t1024 = (int)pDelivered;
+                *(int*)((char*)t1018 + 8) += t1023;
+                if (t1024 != 0) {
+                    *(int*)(char*)t1024 = t1023;
+                }
+                if (*(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 8) >= *(int*)((char*)(t1015 + *(int*)&mpRunnerItems) + 4)) {
+                    return true;
+                }
+            }
+            t1013 = t1013 + 1;
+            t1015 = t1015 + 12;
+        } while (t1013 < t1011);
     }
     return false;
 }

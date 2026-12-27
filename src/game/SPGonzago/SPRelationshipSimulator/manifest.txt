@@ -4,6 +4,7 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00b40@@YGMHPAUcEmpire_s00d0_07f0@@@Z  00d00b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?LoadProperties@cRelationshipManager_s00d0_0db0@@QAEXXZ  00d00db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A0ee0@RelCalc_s00d0_0ee0@@QAEMPAUNoun@@0@Z  00d00ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?WriteFloatMap@@YAXPAUISerializer@@PAURelTree@@@Z  00d01110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?InsertImpl@RelTree@@QAE?AUIter@@PAURBNode@@PBURelValue@@_N@Z  00d012a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?Insert@RelTree@@QAE?AUInsRes@@PBURelValue@@UTrueTag@@@Z  00d01340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?InsertHint@RelTree@@QAE?AUIter@@U2@PBURelValue@@UTrueTag@@@Z  00d01920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -18,6 +19,8 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  @FUN_00d01fb0@16  00d01fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?GetRelationshipEvents@@YAPAUIdVec@@XZ  00d026d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?AddRef@@YIHPAURefCountHeader@@@Z  00d04e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d05010@@YIPAUcSPUILayoutManager_s00d04750@@PAU1@@Z  00d05010  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d05140@Vec20@@QAEXI@Z  00d05140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d05380@Vec20@@QAEPAUElem20@@PAU2@PAUPair@@@Z  00d05380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?PreUpdateTick@RelBook@@UAEXII@Z  00d06c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_013621a0@@YAXXZ  013621a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

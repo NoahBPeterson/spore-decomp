@@ -2372,22 +2372,63 @@ void __fastcall Ctor76b460(Viewer76* self, int unused, int* block, void* res0c, 
     }
 }
 
+struct il2c_vc0_s0076b5d0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc1_s0076b5d0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s0076b5d0 {
+    virtual void s0(); virtual void s1();
+};
+struct E28;
+E28 * CopyRange28(E28 *, E28 *, E28 *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 // @ 0x0076b5d0
 void __fastcall ResetRefs76bs(void* self)
 {
-    char* s = (char*)self;
-    if (*(void**)(s + 0x13c)) {
-        void* p = *(void**)(s + 0x13c);
-        if (p) { *(void**)(s + 0x13c) = 0; ((SP::cJob*)p)->Release(); }
+    int t1003 = (int)self;
+    int t1004 = 0;
+    if (*(int*)((char*)t1003 + 316) != t1004) {
+        int t1005 = *(volatile int*)((char*)t1003 + 316);
+        if (t1005 != t1004) {
+            *(int*)((char*)t1003 + 316) = t1004;
+            ((SP::cJob*)t1005)->Release();
+        }
     }
-    if (*(void**)(s + 0x18)) {
-        ((SP::cViewer*)*(void**)(s + 0x18))->Shutdown();
-        void* p = *(void**)(s + 0x18);
-        if (p) { ((SP::cViewer*)p)->~cViewer(); operator delete[](p); }
+    int t1009 = *(int*)((char*)t1003 + 24);
+    if (t1009 != t1004) {
+        ((SP::cViewer*)t1009)->Shutdown();
+        int t1013 = *(int*)((char*)t1003 + 24);
+        if (t1013 != t1004) {
+            ((SP::cViewer*)t1013)->SP::cViewer::~cViewer();
+            ((int(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1013));
+        }
     }
-    if (*(void**)(s + 0xc)) { void* p = *(void**)(s + 0xc); *(void**)(s + 0xc) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
-    if (*(void**)(s + 0x10)) { void* p = *(void**)(s + 0x10); *(void**)(s + 0x10) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
-    if (*(void**)(s + 0x14)) { void* p = *(void**)(s + 0x14); *(void**)(s + 0x14) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
+    if (*(int*)((char*)t1003 + 12) != t1004) {
+        int t1021 = *(volatile int*)((char*)t1003 + 12);
+        if (t1021 != t1004) {
+            *(int*)((char*)t1003 + 12) = t1004;
+            ((il2c_vc0_s0076b5d0*)t1021)->s1();
+        }
+    }
+    if (*(int*)((char*)t1003 + 16) != t1004) {
+        int t1026 = *(volatile int*)((char*)t1003 + 16);
+        if (t1026 != t1004) {
+            *(int*)((char*)t1003 + 16) = t1004;
+            ((il2c_vc1_s0076b5d0*)t1026)->s1();
+        }
+    }
+    if (*(int*)((char*)t1003 + 20) != t1004) {
+        int t1031 = *(volatile int*)((char*)t1003 + 20);
+        if (t1031 != t1004) {
+            *(int*)((char*)t1003 + 20) = t1004;
+            ((il2c_vc2_s0076b5d0*)t1031)->s1();
+            return;
+        }
+    }
 }
 
 struct Object_0076b660 {
@@ -2514,14 +2555,31 @@ void* __cdecl QuatFromBasis(void* out, void* src, float w)
 // @ 0x0076b9a0
 E28* __cdecl CopyRange28(E28* first, E28* last, E28* dest)
 {
-    E28* d = dest;
-    while (first != last) {
-        if (d)
-            *d = *first;
-        first = (E28*)((char*)first + 0x28);
-        d = (E28*)((char*)d + 0x28);
+    if ((*(int*)&first) != (int)last) {
+        int t1006 = (*(int*)&dest) + 16;
+        int t1007 = (*(int*)&first) + 16;
+        do {
+            if ((*(int*)&dest) != 0) {
+                *(int*)((char*)((*(int*)&dest))) = *(int*)((char*)((*(int*)&first)));
+                *(int*)((char*)t1006 - 12) = *(int*)((char*)t1007 - 12);
+                *(float*)((char*)t1006 - 8) = (float)(*(float*)((char*)t1007 - 8));
+                *(float*)((char*)t1006 - 4) = (float)(*(float*)((char*)t1007 - 4));
+                *(float*)t1006 = (float)(*(float*)t1007);
+                *(float*)((char*)t1006 + 4) = (float)(*(float*)((char*)t1007 + 4));
+                *(unsigned char*)((char*)t1006 + 8) = (unsigned char)(*(unsigned char*)((char*)t1007 + 8));
+                *(unsigned char*)((char*)t1006 + 9) = (unsigned char)(*(unsigned char*)((char*)t1007 + 9));
+                *(int*)((char*)t1006 + 12) = *(int*)((char*)t1007 + 12);
+                *(int*)((char*)t1006 + 16) = *(int*)((char*)t1007 + 16);
+                *(int*)((char*)t1006 + 20) = *(int*)((char*)t1007 + 20);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 40);
+            t1007 = t1007 + 40;
+            (*(int*)&dest) = (int)((*(int*)&dest) + 40);
+            t1006 = t1006 + 40;
+        } while ((*(int*)&first) != (int)last);
+        return (E28*)(*(int*)&dest);
     }
-    return d;
+    return (E28*)((int)((*(int*)&dest)));
 }
 
 // @ 0x0076ba30
@@ -2851,42 +2909,79 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
     return true;
 }
 
+struct R_s0076cc00 {
+    static unsigned char g_013eb8a4[];
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_0076cc00 {
+    __forceinline void f_s0076cc00() {
+        int t1067;
+        t1067 = (int)(*(int*)((char*)this));
+        if (t1067 != (int)0) {
+            if ((int)*(int*)((char*)(t1067) - 4) != (int)0) {
+                R_s0076cc00::FUN_00f47380((unsigned int)(t1067));
+            }
+        }
+    }
+};
 // @ 0x0076cc00
 void E28Vec::insert(E28_s0076_cc00* position, const E28_s0076_cc00* value)
 {
-    if (mEnd != mCap) {
-        E28_s0076_cc00* last = mEnd;
-        if (value >= position && value < mEnd)
-            value = value + 1;
-        if (last)
-            ((E28*)last)->operator=(*(const E28*)(last - 1));
-        while (last != position) {
-            --last;
-            *last = last[-1];
+    int t1071, t1049;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 40);
+            }
         }
-        *position = *value;
-        mEnd += 1;
+        if (t1003 != 0) {
+            ((E28*)t1003)->operator=(*(E28 const*)(((int)(t1003 + (-40)))));
+        }
+        int t1014 = *(int*)((char*)t1002 + 4);
+        int t1015 = t1014 + (-40);
+        if (t1015 != (int)position) {
+            do {
+                t1015 = t1015 - 40;
+                t1014 = t1014 - 40;
+                memcpy((void*)t1014, (const void*)(t1015), 40);
+            } while (t1015 != (int)position);
+        }
+        memcpy((void*)position, (const void*)(pa8), 40);
+        *(int*)((char*)t1002 + 4) += 40;
         return;
     }
-    uint32_t count = (uint32_t)(mEnd - mBegin);
-    uint32_t newCap = count;
-    if (count)
-        newCap = count * 2;
-    else
-        newCap = 1;
-    E28_s0076_cc00* newData = 0;
-    if (newCap)
-        newData = (E28_s0076_cc00*)operator new[](newCap * sizeof(E28_s0076_cc00), "Graphics", 0, 0,
-                                                 kAllocatorFile, 0xd1);
-    E28_s0076_cc00* newEnd = (E28_s0076_cc00*)CopyRange28((E28*)mBegin, (E28*)position, (E28*)newData);
-    if (newEnd)
-        ((E28*)newEnd)->operator=(*(const E28*)value);
-    E28_s0076_cc00* after = (E28_s0076_cc00*)CopyRange28((E28*)position, (E28*)mEnd, (E28*)(newEnd + 1));
-    if (mBegin && *(int*)((char*)mBegin - 4) != 0)
-        operator delete[](mBegin);
-    mBegin = newData;
-    mEnd = after;
-    mCap = newData + newCap;
+    int t1040 = (t1003 - *(int*)t1002) / 40;
+    if (t1040 != 0) {
+        t1071 = t1040 + t1040;
+    } else {
+        t1071 = 1;
+    }
+    if (t1071 != 0) {
+        int t1042 = t1071 + (t1071 * 4);
+        int t1043 = t1042 + t1042;
+        int t1044 = t1043 + t1043;
+        int t1045 = t1044 + t1044;
+        int t1046 = (int)operator new[]((unsigned int)t1045, (char const *)((int)R_s0076cc00::g_013eb8a4), 0, 0, (char const *)g_013ebb38, 209);
+        t1049 = t1046;
+    } else {
+        t1049 = 0;
+    }
+    int t1051 = *(int*)t1002;
+    int t1052 = (int)CopyRange28((E28 *)t1051, (E28 *)position, (E28 *)t1049);
+    if (t1052 != 0) {
+        ((E28*)t1052)->operator=(*(E28 const*)value);
+    }
+    int t1061 = *(int*)((char*)t1002 + 4);
+    int t1066 = (int)CopyRange28((E28 *)position, (E28 *)t1061, (E28 *)(t1052 + 40));
+    ((il2c_m1_0076cc00*)t1002)->f_s0076cc00();
+    *(int*)t1002 = t1049;
+    *(int*)((char*)t1002 + 4) = t1066;
+    *(int*)((char*)t1002 + 8) = (int)(((int)(t1049 + ((t1071 + (t1071 * 4)) * 8))));
 }
 
 struct cCaptureVec_0076cd30 {

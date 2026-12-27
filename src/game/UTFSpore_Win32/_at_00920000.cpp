@@ -570,80 +570,120 @@ bool EapdSymbolTable::LoadSymbols(EapdStream* stream)
     mLock.Unlock();
     return ok;
 }
+wchar_t * SkipComponent(wchar_t *, wchar_t *);
+namespace EA { namespace Trace { int CriticalSectionLock(void *); } }
+namespace EA { namespace Trace { int CriticalSectionUnlock(void *); } }
+namespace EA { namespace Trace { void CriticalSectionDestroy(void *); } }
+namespace EA { namespace Allocator { int ChunkToMemory(int); } }
+namespace EA { namespace Allocator { int PreviousChunk(int *); } }
+namespace EA { namespace Allocator { unsigned int __fastcall FUN_009267e0(int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Allocator { struct Pool { bool FreeBlock(void *, char); }; } }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0143d820[];
+struct C_00685f30_s009209c0 { void FUN_00685f30(unsigned int, unsigned int); };
 // @ 0x009209c0
 unsigned HashTable::lookup(unsigned key)
 {
-    EapdLock* lk = (EapdLock*)((char*)this + 8);
-    lk->Lock(1, (void*)g_143d820);
-    EapdEastlTable* t = (EapdEastlTable*)((char*)this + 0x108);
-    EapdFind it;
-    t->find(&it, &key);
-    EapdNode* end = t->mpBuckets[t->mnBucketCount];
-    EapdNode* p = it.node;
-    unsigned* found = 0;
-    if (p != end) {
-        while (true) {
-            if (p->mKey != key)
-                break;
-            if (found == 0 || found[1] < p->mExtra)
-                found = &p->mValue;
-            p = p->mpNext;
-            if (p == 0) {
-                EapdNode** slot = it.slot + 1;
-                do {
-                    p = *slot;
-                    ++slot;
-                } while (p == 0);
+    int v_l8[2];
+    int t1025;
+    int t1004 = (int)this;
+    int& t1004_r = t1004;
+    int t1005 = t1004_r + 8;
+    ((EA::Thread::RWMutex*)t1005)->Lock((EA::Thread::RWMutex::LockType)1, *(unsigned int const*)g_0143d820);
+    int t1012 = t1004_r + 264;
+    int t1014 = 0;
+    ((C_00685f30_s009209c0*)t1012)->FUN_00685f30((unsigned int)&v_l8, (unsigned int)&key);
+    int t1018 = *(int*)((char*)t1012 + 8);
+    int t1019 = *(int*)((char*)t1012 + 4);
+    if (((int)((v_l8[0]))) != *(int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4)) {
+        int t1020 = (v_l8[0]);
+        int t1021 = *(volatile int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4);
+        int t1022 = (int)key;
+        _ReadWriteBarrier();
+        int t1023 = (v_l8[1]);
+        while (*(int*)t1020 == t1022) {
+            if (t1014 == 0 || (t1025 = (int)(*(int*)((char*)t1020 + 8)), t1025 > *(int*)((char*)t1014 + 4))) {
+                t1014 = t1020 + 4;
             }
-            if (p == end)
-                break;
+            t1020 = *(int*)((char*)t1020 + 12);
+            if (t1020 == 0) {
+                do {
+                    t1020 = *(int*)((char*)t1023 + 4);
+                    t1023 = t1023 + 4;
+                } while (t1020 == 0);
+            }
+            if (t1020 != t1021) {
+                continue;
+            }
+            break;
+        }
+        if (t1014 != 0) {
+            int t1027 = *(int*)t1014;
+            ((EA::Thread::RWMutex*)t1005)->Unlock();
+            return (unsigned)(t1027);
         }
     }
-    unsigned r = 0;
-    if (found != 0)
-        r = *found;
-    lk->Unlock();
-    return r;
+    ((EA::Thread::RWMutex*)t1005)->Unlock();
+    return (unsigned)(0);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0143d820[];
+struct C_00920560_s00920a70 { void FUN_00920560(unsigned int, unsigned int); };
+struct C_009223a0_s00920a70 { void FUN_009223a0(unsigned int, unsigned int); };
+struct C_00922480_s00920a70 { void FUN_00922480(); };
 // @ 0x00920a70
 unsigned HashTable::find2(unsigned key, unsigned* out)
 {
-    EapdLock* lk = (EapdLock*)((char*)this + 8);
-    lk->Lock(1, (void*)g_143d820);
-    EapdGroupTable* t = (EapdGroupTable*)((char*)this + 0x128);
-    EapdGroupFind it;
-    t->Find(&it, &key);
-    EapdGroupNode* end = t->mpBuckets[t->mnBucketCount];
-    EapdGroupNode* p = it.node;
-    unsigned* found = 0;
-    if (p != end) {
-        while (true) {
-            if (p->mKey != key)
-                break;
-            if (found == 0 || found[1] < p->mExtra)
-                found = &p->mValue;
-            p = p->mpNext;
-            if (p == 0) {
-                EapdGroupNode** slot = it.slot + 1;
-                do {
-                    p = *slot;
-                    ++slot;
-                } while (p == 0);
+    int v_l8[2];
+    int t1025;
+    int t1004 = (int)this;
+    int& t1004_r = t1004;
+    int t1005 = t1004_r + 8;
+    ((EA::Thread::RWMutex*)((C_009223a0_s00920a70*)t1005))->Lock((EA::Thread::RWMutex::LockType)1, *(unsigned int const*)g_0143d820);
+    int t1012 = t1004_r + 296;
+    int t1014 = 0;
+    ((C_00920560_s00920a70*)t1012)->FUN_00920560((unsigned int)&v_l8, (unsigned int)&key);
+    int t1018 = *(int*)((char*)t1012 + 8);
+    int t1019 = *(int*)((char*)t1012 + 4);
+    if (((int)((v_l8[0]))) != *(int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4)) {
+        int t1020 = (v_l8[0]);
+        int t1021 = *(volatile int*)((char*)(((int)(*(int*)((char*)t1012 + 4)))) + (((int)(*(int*)((char*)t1012 + 8))))*4);
+        int t1022 = (int)key;
+        _ReadWriteBarrier();
+        int t1023 = (v_l8[1]);
+        while (*(int*)t1020 == t1022) {
+            if (t1014 == 0 || (t1025 = (int)(*(int*)((char*)t1020 + 8)), t1025 > *(int*)((char*)t1014 + 4))) {
+                t1014 = t1020 + 4;
             }
-            if (p == end)
-                break;
+            t1020 = *(int*)((char*)t1020 + 16);
+            if (t1020 == 0) {
+                do {
+                    t1020 = *(int*)((char*)t1023 + 4);
+                    t1023 = t1023 + 4;
+                } while (t1020 == 0);
+            }
+            if (t1020 != t1021) {
+                continue;
+            }
+            break;
+        }
+        if (t1014 != 0) {
+            int t1027 = (int)out;
+            if (t1027 != 0) {
+                *(int*)t1027 = *(int*)((char*)t1014 + 8);
+            }
+            int t1029 = *(int*)t1014;
+            ((EA::Thread::RWMutex*)((C_00922480_s00920a70*)t1005))->Unlock();
+            return (unsigned)(t1029);
         }
     }
-    unsigned r = 0;
-    if (found != 0) {
-        if (out != 0)
-            *out = found[2];
-        r = *found;
-    }
-    lk->Unlock();
-    return r;
+    ((EA::Thread::RWMutex*)((C_00922480_s00920a70*)t1005))->Unlock();
+    return (unsigned)(0);
 }
 
 // volatile: retail keeps the guard's lock pointer in memory across the loop, not in a register.
@@ -795,33 +835,54 @@ wchar_t* ComponentAt(wchar_t* first, wchar_t* last, int index)
     return last;
 }
 
+extern "C" unsigned char g_01667b88[];
 // @ 0x00920e30
 wchar_t* FindExtension(wchar_t* first, wchar_t* last)
 {
-    if (last == g_pNullStr) {
-        wchar_t c = *first;
-        last = first;
-        while (c != 0) {
-            ++last;
-            c = *last;
+    int t1005, t1013;
+    if ((*(int*)&last) == (int)(*(int*)g_01667b88)) {
+        int t1004 = (*(int*)&first);
+        if (*(unsigned short*)((char*)((*(int*)&first))) != 0) {
+            do {
+                t1004 = t1004 + 2;
+            } while (*(unsigned short*)t1004 != 0);
+        }
+        (*(int*)&last) = t1004;
+    }
+    if ((unsigned int)((*(int*)&first)) >= (unsigned int)((*(int*)&last)) || (t1005 = (int)(*(unsigned short*)((char*)((*(int*)&last)) - 2)), !((unsigned short)t1005 == 92 || (unsigned short)t1005 == 47))) {
+        if ((unsigned int)((*(int*)&first) + 4) <= (unsigned int)((*(int*)&last))) {
+            int t1007 = *(unsigned short*)((char*)((*(int*)&first)));
+            if ((unsigned short)t1007 == 92 || (unsigned short)t1007 == 47) {
+                int t1008 = *(unsigned short*)((char*)((*(int*)&first)) + 2);
+                if ((unsigned short)t1008 == 92 || (unsigned short)t1008 == 47) {
+                    (*(int*)&first) = (int)SkipComponent((wchar_t *)((*(int*)&first)), (wchar_t *)((*(int*)&last)));
+                }
+            }
+        }
+        t1013 = (*(int*)&last) + (-2);
+        if ((unsigned int)t1013 >= (unsigned int)((*(int*)&first))) {
+            for (;;) {
+                int t1014 = *(unsigned short*)t1013;
+                int t1015 = (unsigned short)t1014;
+                if ((unsigned short)t1015 != 92) {
+                    if ((unsigned short)t1015 != 47) {
+                        if ((unsigned short)t1014 != 58) {
+                            if ((unsigned short)t1014 == 46) {
+                                return (wchar_t*)t1013;
+                            }
+                            t1013 = t1013 - 2;
+                            if ((unsigned int)t1013 >= (unsigned int)((*(int*)&first))) {
+                                continue;
+                            }
+                        }
+                    }
+                }
+                break;
+            }
         }
     }
-    if (first < last && (last[-1] == L'\\' || last[-1] == L'/'))
-        return last;
-    if ((first + 2 <= last) && (first[0] == L'\\' || first[0] == L'/') &&
-        (first[1] == L'\\' || first[1] == L'/'))
-        first = SkipComponent(first, last);
-    wchar_t* p = last - 1;
-    while (first <= p) {
-        wchar_t c = *p;
-        if (c == L'\\' || c == L'/' || c == L':')
-            break;
-        if (c == L'.')
-            return p;
-        if (--p < first)
-            return last;
-    }
-    return last;
+    t1013 = (*(int*)&last);
+    return (wchar_t*)t1013;
 }
 
 // @ 0x00920ee0

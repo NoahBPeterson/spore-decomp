@@ -1331,12 +1331,38 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 {
   if (src != dst) ((BasicString*)dst)->assign(src->begin, src->end);
 }
+namespace EA { eastl::basic_string<char, eastl::allocator> * ConvertToString8(eastl::basic_string<char, eastl::allocator> *, eastl::basic_string<wchar_t, eastl::allocator> const &); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+int __cdecl FUN_0093c570(...);
+void __cdecl FUN_00f47380(...) throw();
+struct G0_00694c10 {
+    int v_l28[4];
+    __forceinline G0_00694c10(int a8, int& t1003) {
+        t1003 = (int)EA::ConvertToString8((eastl::basic_string<char, eastl::allocator> *)((int)&v_l28), *(eastl::basic_string<wchar_t, eastl::allocator> const*)a8);
+    }
+    __forceinline ~G0_00694c10() {
+        int t1012;
+        int t1013;
+        int t1014;
+        t1012 = (int)((*(int*)&v_l28[2]));
+        t1013 = (int)((*(int*)&v_l28[0]));
+        t1014 = (int)(t1012 - t1013);
+        if (t1014 > (int)1) {
+            if (t1013 != (int)0) {
+                operator delete[]((void *)t1013);
+            }
+        }
+    }
+};
 // @ 0x00694c10
 extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...)
 {
-  StrBuf tmp = EA_ConvertToString8(v);
-  if (&tmp != dst) ((BasicString*)dst)->assign(tmp.begin, tmp.end);
+    int t1003;
+    G0_00694c10 o0((int)v, t1003);
+    if (t1003 != (int)dst) {
+        ((BasicString*)dst)->assign((char const *)((unsigned int)*(int*)t1003), (char const *)((unsigned int)*(int*)((char*)t1003 + 4)));
+    }
 }
 
 // @ 0x00694c80
@@ -1405,18 +1431,39 @@ extern "C" char* DestroyObj60Range(char* first, char* last, char* out)
   return out;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
 // @ 0x00694e60
 Big2* Big2::init(void* a)
 {
-  f0 = (u32)a;
-  f4 = 0; f8 = 0; fc = 0;
-  f18 = 0; f1c = 0; f20 = 0;
-  f2c = ((char*)gEmptyString16); f30 = ((char*)gEmptyString16); f34 = g_1667bae;
-  f3c = ((char*)gEmptyString16); f40 = ((char*)gEmptyString16); f44 = g_1667bae;
-  f4c = ((char*)gEmptyString16); f50 = ((char*)gEmptyString16); f54 = g_1667bae;
-  f5c = 0; f60 = 0; f64 = 0;
-  f70 = 0;
-  return this;
+    int t1001 = (int)this;
+    *(int*)t1001 = (int)a;
+    int t1003 = 0;
+    *(int*)((char*)t1001 + 4) = t1003;
+    *(int*)((char*)t1001 + 8) = t1003;
+    *(int*)((char*)t1001 + 12) = t1003;
+    *(int*)((char*)t1001 + 24) = t1003;
+    *(int*)((char*)t1001 + 28) = t1003;
+    *(int*)((char*)t1001 + 32) = t1003;
+    *(int*)((char*)t1001 + 52) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 44) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 48) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 60) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 64) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 68) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 76) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 80) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 84) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 92) = t1003;
+    *(int*)((char*)t1001 + 96) = t1003;
+    *(int*)((char*)t1001 + 100) = t1003;
+    *(int*)((char*)t1001 + 112) = t1003;
+    return (Big2*)t1001;
 }
 
 // @ 0x00694ec0
@@ -1534,23 +1581,39 @@ void* Sorter::run(char* first)
   return this;
 }
 
+struct R_s00695490 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+extern "C" void __cdecl FUN_00694320(...);
 // @ 0x00695490
 void Vec60::reserve(unsigned int n)
 {
-  if ((unsigned)(cap - begin) < n) {
-    SerializerFieldRecord* p = n ? (SerializerFieldRecord*)operator new[](
-        n * sizeof(SerializerFieldRecord), "App", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    SerializerFieldRecord* oldbegin = begin;
-    SerializerFieldRecord* oldend = end;
-    UninitCopy60(oldbegin, oldend, p);
-    DestroyObj60Range((char*)oldbegin, (char*)oldend, (char*)p);
-    if (oldbegin != 0 && *((int*)oldbegin - 1) != 0)
-      operator delete[](oldbegin);
-    begin = p;
-    end = p + (oldend - oldbegin);
-    cap = p + n;
-  }
+    int t1020;
+    int t1004 = (int)this;
+    if ((unsigned int)n > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 96)) {
+        if ((int)n != 0) {
+            int t1016 = ((int)n + ((int)n * 2)) * 32;
+            t1020 = (int)operator new[]((unsigned int)t1016, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+        } else {
+            t1020 = 0;
+        }
+        int t1023 = *(int*)((char*)t1004 + 4);
+        int t1027 = *(int*)t1004;
+        FUN_00694320(t1027, t1023, t1020);
+        DestroyObj60Range((char*)t1027, (char*)t1023, (char*)t1020);
+        int t1031 = *(int*)t1004;
+        if (t1031 != 0) {
+            if (*(int*)((char*)t1031 - 4) != 0) {
+                operator delete[]((void *)t1031);
+            }
+        }
+        int t1044 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 96;
+        *(int*)t1004 = t1020;
+        *(int*)((char*)t1004 + 4) = (((t1044 + (t1044 * 2)) * 32) + t1020);
+        *(int*)((char*)t1004 + 8) = ((((int)n + ((int)n * 2)) * 32) + t1020);
+    }
 }
 
 static __forceinline SerializerFieldRecord* UninitializedMove60(

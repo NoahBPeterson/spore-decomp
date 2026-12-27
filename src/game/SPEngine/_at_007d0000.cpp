@@ -1073,33 +1073,56 @@ void* SerResp(void* stream, int* vec)
     }
     return stream;}
 
+struct il2c_vc0_s007d04b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc1_s007d04b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc2_s007d04b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
 // @ 0x007d04b0
 void* SerDlg(void* stream, int* vec)
 {
-    IStream* out = (IStream*)stream;
-    uint32_t n = (uint32_t)((vec[1] - vec[0]) / 0x68);
-    EA::IO::WriteUint32(out, &n, 1, 0);
-    if (n != 0) {
-        int off = 0;
+    int x4;
+    int v_l4;
+    int t1002 = (int)vec;
+    int t1015 = (*(int*)((char*)t1002 + 4) - *(int*)t1002) / 104;
+    int t1009 = (int)stream;
+    *(int*)&(vec) = t1015;
+    EA::IO::WriteUint32((EA::IO::IStream *)t1009, (unsigned int const *)((unsigned int)&vec), 1, 0);
+    if ((unsigned int)t1015 > 0) {
+        int t1020 = 0;
+        *(int*)&(x4) = t1015;
         do {
-            char* e = (char*)vec[0] + off;
-            uint8_t b = *(uint8_t*)e;
-            EA::IO::StreamWrite(out, &b, 1);
-            uint32_t v = *(uint32_t*)(e + 4);
-            EA::IO::WriteUint32(out, &v, 1, 0);
-            uint16_t h = *(uint16_t*)(e + 8);
-            EA::IO::WriteUint16(out, &h, 1, 0);
-            float f = *(float*)(e + 0x18);
-            EA::IO::WriteUint32(out, (const uint32_t*)&f, 1, 0);
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x1c, 0x24);
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0xc, 0xc);
-            SerTree(stream, e + 0x4c);
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x40, 0xc);
-            off += 0x68;
-            n--;
-        } while (n != 0);
+            int t1024 = *(int*)t1002 + t1020;
+            *(unsigned char*)&(vec) = (unsigned char)(unsigned char)(*(unsigned char*)t1024);
+            EA::IO::StreamWrite((EA::IO::IStream *)t1009, (void const *)((unsigned int)&vec), 1);
+            *(int*)&(vec) = *(int*)((char*)t1024 + 4);
+            EA::IO::WriteUint32((EA::IO::IStream *)t1009, (unsigned int const *)((unsigned int)&vec), 1, 0);
+            *(int*)&(vec) = *(unsigned short*)((char*)t1024 + 8);
+            EA::IO::WriteUint16((EA::IO::IStream *)t1009, (unsigned short const *)((unsigned int)&vec), 1, 0);
+            *(float*)&(v_l4) = *(float*)((char*)t1024 + 24);
+            EA::IO::WriteUint32((EA::IO::IStream *)t1009, (unsigned int const *)((unsigned int)&v_l4), 1, 0);
+            ((il2c_vc0_s007d04b0*)t1009)->s14((t1024 + 28), 36);
+            ((il2c_vc1_s007d04b0*)t1009)->s14((t1024 + 12), 12);
+            SerTree((void *)t1009, (char *)(t1024 + 76));
+            ((il2c_vc2_s007d04b0*)t1009)->s14((t1024 + 64), 12);
+            t1020 = t1020 + 104;
+            *(int*)&(x4) = (int)((int)x4 - 1);
+        } while ((int)x4 != 0);
     }
-    return stream;
+    return (void*)t1009;
 }
 
 // @ 0x007d4540
@@ -1670,28 +1693,33 @@ void cAbilityCmd::SetIface(int, int, int)
     }
 }
 
+struct il2c_vc0_s007d7dc0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int, float, float);
+};
 // @ 0x007d7dc0
 void cAbilityCmd::Activate(int arg)
 {
-    if (mActive == 0 && mIface != 0) {
-        AbilityDesc* desc = (AbilityDesc*)mDesc;
-        mActive = 1;
-        float scale = *(float*)0x01488874;
-        if (desc->mKind == 4)
-            scale = *desc->mScale;
-        float pos[3];
-        pos[0] = desc->mPosition[0];
-        pos[1] = desc->mPosition[1];
-        pos[2] = desc->mPosition[2];
-        float p[3];
-        p[0] = mPosition.x;
-        p[1] = mPosition.y;
-        p[2] = mPosition.z;
-        float radius = *desc->mRadius;
-        void** vt = *(void***)mIface;
-        int r = ((int(__thiscall*)(void*, float*, float*, float, float))
-                 vt[0xc / 4])(mIface, p, pos, radius, scale);
-        mId = r;
+    int v_l24[3];
+    int v_l12[3];
+    if (mActive == 0) {
+        int t1003 = *(int*)&mIface;
+        if (t1003 != 0) {
+            int t1004 = *(int*)&mDesc;
+            mActive = 1;
+            float v_l28 = (float)(float)(0.1f);
+            if (*(unsigned char*)((char*)t1004 + 12) == 4) {
+                v_l28 = *(float*)*(int*)((char*)t1004 + 64);
+            }
+            int t1008 = *(int*)((char*)t1004 + 24);
+            (*(float*)&v_l24[0]) = *(float*)t1008;
+            (*(float*)&v_l24[1]) = *(float*)((char*)t1008 + 4);
+            (*(float*)&v_l24[2]) = *(float*)((char*)t1008 + 8);
+            (*(float*)&v_l12[0]) = *(float*)((char*)this + 24);
+            (*(float*)&v_l12[1]) = *(float*)((char*)this + 28);
+            (*(float*)&v_l12[2]) = *(float*)((char*)this + 32);
+            mId = ((int)((il2c_vc0_s007d7dc0*)t1003)->s3(((int)&v_l12), ((int)&v_l24), (float)(*(float*)*(int*)((char*)t1004 + 44)), (float)v_l28));
+        }
     }
 }
 
@@ -1708,25 +1736,32 @@ void cAbilityCmd::Deactivate(int)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f1fdc[];
+extern "C" unsigned char g_01412454[];
+extern "C" unsigned char g_01412458[];
 // @ 0x007d7ed0
 cAbilityCmd* AbilityCmdNew(void* arg)
 {
-    cAbilityCmd* p = (cAbilityCmd*)operator new[](0x28, "Swarm", 0, 0, 0, 0);
-    if (p != 0) {
-        p->mAbilityVtbl = (void**)0x013ef094;
-        p->mUnk08 = 0;
-        p->mBaseVtbl = (void**)0x01412458;
-        p->mAbilityVtbl = (void**)0x01412454;
-        p->mDesc = arg;
-        p->mIface = 0;
-        p->mActive = 0;
-        p->mPosition.x = 0.0f;
-        p->mPosition.y = 0.0f;
-        p->mPosition.z = 0.0f;
-        p->mId = -1;
-        return p;
+    int t1001 = (int)operator new[](40, (char const *)g_013f1fdc, 0, 0, (char const *)0, 0);
+    if (t1001 != 0) {
+        *(volatile int*)((char*)t1001 + 4) = (int)g_013ef094;
+        *(int*)((char*)t1001 + 8) = 0;
+        *(int*)t1001 = (int)g_01412458;
+        *(int*)((char*)t1001 + 4) = (int)g_01412454;
+        *(int*)((char*)t1001 + 12) = (int)arg;
+        *(int*)((char*)t1001 + 16) = 0;
+        *(unsigned char*)((char*)t1001 + 20) = 0;
+        *(float*)((char*)t1001 + 24) = (float)(float)0;
+        _ReadWriteBarrier();
+        *(float*)((char*)t1001 + 28) = (float)(float)0;
+        *(float*)((char*)t1001 + 32) = (float)(float)0;
+        *(int*)((char*)t1001 + 36) = (int)((-1));
+        return (cAbilityCmd*)t1001;
     }
-    return 0;
+    return (cAbilityCmd*)0;
 }
 
 cAbilityCmd* (*gAbilityCmdFactory)(void*);

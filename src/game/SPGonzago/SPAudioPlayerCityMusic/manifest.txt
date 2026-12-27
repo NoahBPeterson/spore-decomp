@@ -23,6 +23,8 @@
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?reserve@StarRecordVector@@QAEXI@Z  00eade60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eae010@@YAPAHUListConstIterator@@0PAH@Z  00eae010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eae040@@YAPAHUListConstIterator@@0PAH@Z  00eae040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?DoInsertValueEnd@StarRecordVector@@QAEXPAMPBM@Z  00eae430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eae9b0@@YAXPAUIReader@@PAH@Z  00eae9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?ScalarDeletingDtor@ResMusic@@QAEPAU1@E@Z  00eaf2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  _do_fill_Music  00eaf350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?Read@cPlayerCityMusic_s00ea_ffc0@@QAE_NH@Z  00eb0a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -32,6 +34,7 @@
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?Redo@cPlayerCityMusic_s00ea_0910@@QAEXXZ  00eb0c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?Erase@MusicStorage@@QAEPAXPAD0@Z  00eb0810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eadee0@cList@@QAEXPAH0H@Z  00eadee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?ResetUndoBuffer@cPlayerCityMusic_s00eb_0ea0@@QAEXXZ  00eb10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?InitMusicDataAttributes@Simulator@@YAXXZ  01387660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ??$uninitialized_copy_ptr@UResMusic@@@eastl@@YAPAUResMusic@@PAU1@00@Z  00eaf3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBI@0@@Z  00eafe40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
