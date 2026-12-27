@@ -176,7 +176,6 @@ struct S8 {
     S8*  m730();                                             // 0x6ec730
     void m840(int a, int b);                                 // 0x6ec840
     void m8a0(int* pos, int* v);                             // 0x6ec8a0
-    Eff* maa0(Eff* src);                                     // 0x6ecaa0
     void mb40(ushort* pos, uint n, const ushort* value);     // 0x6ecb40
     void mdd0(int a, int b);                                 // 0x6ecdd0
     void me30(int a, int b, int c);                          // 0x6ece30
@@ -462,27 +461,6 @@ void S8::m8a0(int* pos, int* v)
     vec->m_begin = dst;
     vec->m_end = ne;
     vec->m_cap = dst + n;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x006ecaa0
-Eff* S8::maa0(Eff* src)
-{
-    Eff* dst = (Eff*)this;
-
-    dst->m_c0 = src->m_c0;
-    ((S8*)dst->m_str)->m660(src->m_str);
-    dst->m_f98 = src->m_f98;
-    dst->m_f9C = src->m_f9C;
-    dst->m_iA0 = src->m_iA0;
-    dst->m_iA4 = src->m_iA4;
-    dst->m_fA8 = src->m_fA8;
-    dst->m_fAC = src->m_fAC;
-    dst->m_fB0 = src->m_fB0;
-    dst->m_fB4 = src->m_fB4;
-    dst->m_fB8 = src->m_fB8;
-    dst->m_fBC = src->m_fBC;
-    return dst;
 }
 
 // ---------------------------------------------------------------------------

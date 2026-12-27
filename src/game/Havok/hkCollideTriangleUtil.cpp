@@ -358,22 +358,32 @@ int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4& point
 	return 0;
 }
 
+// The dot product with x added last (hkVector4.h's dot3 associates the other way) and hkVector4::setCross without the w
+// write hkVector4.h's setCross has.
+static __forceinline hkReal dot3XLast(const hkVector4& a, const hkVector4& b) { return a.x*b.x + (a.y*b.y + a.z*b.z); }
+static __forceinline void setCross3(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+	r.x = a.y*b.z - a.z*b.y;
+	r.y = a.z*b.x - a.x*b.z;
+	r.z = a.x*b.y - a.y*b.x;
+}
+
 // @ 0x01105d80
 void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache)
 {
-	hkVector4 e, f;
+	__declspec(align(16)) hkVector4 e, f;
 	e.setSub4(triangle[0], triangle[1]);
 	f.setSub4(triangle[2], triangle[1]);
-	hkReal EE = e.lengthSquared3();
-	hkReal FF = f.lengthSquared3();
-	hkReal FE = f.dot3(e);
+	hkReal EE = dot3XLast(e, e);
+	hkReal FF = dot3XLast(f, f);
+	hkReal FE = dot3XLast(f, e);
 	hkReal inv = 1.0f / (FF*EE - FE*FE);
 	cache.m_QQ = inv * EE;
 	cache.m_RR = inv * FF;
 	cache.m_QR = inv * FE;
-	hkVector4 cross;
-	cross.setCross(e, f);
-	cache.m_invTriNormal = 1.0f / cross.length3();
+	__declspec(align(16)) hkVector4 cross;
+	setCross3(cross, e, f);
+	cache.m_invTriNormal = 1.0f / sqrtf(cross.x*cross.x + (cross.y*cross.y + cross.z*cross.z));
 }
 
 // hkVector4::lengthInverse3 (dev PDB name), inlined in retail; the shared header only declares it.

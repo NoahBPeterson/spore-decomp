@@ -88,27 +88,10 @@ struct MObj {
   float mInitialY;       // +0x10
   MObj();
   void* AsInterface(int typeID);
-  void OnMouseDown(int a1, float a2, float a3, int a4);
-  bool OnMouseMove(float a1, float a2, int a3);
 };
 MObj::MObj()
     : mChangedObject(false), mUseDeadZone(true), mMovedOutsideDeadZone(false),
       mDeadZoneSize(2.0f), mInitialX(0.0f), mInitialY(0.0f) {}
-
-// Base vtable layout of cSPEditorManipulationObject — just enough to name the
-// dispatches at +0x18 (OnMouseDown) and +0x20 (OnMouseMove) without disturbing
-// the byte-exact MObj constructor above.
-struct MObjVtbl {
-  virtual void v00();
-  virtual void v04();
-  virtual void v08();
-  virtual void v0c();
-  virtual void v10();
-  virtual void v14();
-  virtual void BaseOnMouseDown(int a1, float a2, float a3, int a4);  // +0x18
-  virtual void v1c();
-  virtual bool BaseOnMouseMove(float a1, float a2, int a3);          // +0x20
-};
 
 // @ 0x005b0fb0
 void* MObj::AsInterface(int typeID) {
@@ -116,27 +99,6 @@ void* MObj::AsInterface(int typeID) {
   if (typeID != 0xee3f516e)
     result = 0;
   return result;
-}
-
-// @ 0x005b0fd0
-void MObj::OnMouseDown(int a1, float a2, float a3, int a4) {
-  mInitialX = a2;
-  mInitialY = a3;
-  mMovedOutsideDeadZone = false;
-  ((MObjVtbl*)this)->BaseOnMouseDown(a1, a2, a3, a4);
-}
-
-// @ 0x005b1010
-bool MObj::OnMouseMove(float a1, float a2, int a3) {
-  if (mUseDeadZone) {
-    if (mMovedOutsideDeadZone == false &&
-        mDeadZoneSize < sqrtf((a1 - mInitialX) * (a1 - mInitialX) +
-                              (a2 - mInitialY) * (a2 - mInitialY)))
-      mMovedOutsideDeadZone = true;
-  }
-  if (mUseDeadZone != false && mMovedOutsideDeadZone == false)
-    return true;
-  return ((MObjVtbl*)this)->BaseOnMouseMove(a1, a2, a3);
 }
 
 // @ 0x005b1080
@@ -375,11 +337,6 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other,
   if (vec.mb != 0 && ((int*)vec.mb)[-1] != 0) {
     FUN_00f47380(vec.mb);
   }
-}
-
-// @ 0x005b1c80
-int __cdecl FUN_005b1c80(const float* a, const float* b) {
-  return !(a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]);
 }
 
 // @ 0x005b1cd0

@@ -231,7 +231,18 @@ struct PairBlock {
 
     PairBlock* Assign(const PairBlock* s);
     PairBlock* Construct(const PairBlock* s);
+    void dtor();
 };
+
+// @ 0x00f307e0
+// Releases the two references, the second first (the payload needs no destruction).
+void PairBlock::dtor()
+{
+    if (CountedObject_s00f30800* second = p1)
+        second->Release();
+    if (CountedObject_s00f30800* first = p0)
+        first->Release();
+}
 
 // eastl::copy for impact-list entries: assigns [first, last) to dst, returns the end of the copy.
 PairBlock* __cdecl FUN_00f309d0(PairBlock* first, PairBlock* last, PairBlock* dst);  // 0x00f309d0

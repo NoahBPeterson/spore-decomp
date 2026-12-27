@@ -1166,6 +1166,7 @@ template <class T> struct SpVector {
     uint32_t mAllocator[2];
     SpVector() {}
     SpVector(const SpVector& x);
+    SpVector& operator=(const SpVector& x);
     __forceinline ~SpVector() {
         if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
             EastlFree(mpBegin);
@@ -1188,6 +1189,17 @@ template <> __forceinline SpVector<SseVec4>::SpVector(const SpVector& x)
     reinterpret_cast<Vec10*>(this)->init(n, reinterpret_cast<int>(x.mAllocator));
     mpEnd = reinterpret_cast<SseVec4*>(UninitCopyVec4(&x.mpBegin->m, &x.mpEnd->m, &mpBegin->m));
 }
+// The two element vectors assign through the operators defined for them as VecSHO and Vec4.
+template <> __forceinline SpVector<SHObject>& SpVector<SHObject>::operator=(const SpVector& x)
+{
+    *reinterpret_cast<VecSHO*>(this) = *reinterpret_cast<const VecSHO*>(&x);
+    return *this;
+}
+template <> __forceinline SpVector<SseVec4>& SpVector<SseVec4>::operator=(const SpVector& x)
+{
+    *reinterpret_cast<Vec4*>(this) = *reinterpret_cast<const Vec4*>(&x);
+    return *this;
+}
 struct LightFlags {
     uint32_t mWord;
     void set(uint32_t i) {
@@ -1195,19 +1207,25 @@ struct LightFlags {
     }
 };
 namespace SP {
+// The point light's eight words: copy construction goes member by member, assignment as one block.
+struct cPointLightBlock_s007089a0 {
+    cSPColorRGB color;                               // +0x00
+    float strength;                                  // +0x0c
+    float radius;                                    // +0x10
+    cSPVector3 pos;                                  // +0x14
+    cPointLightBlock_s007089a0() {}
+    cPointLightBlock_s007089a0(const cPointLightBlock_s007089a0& o)
+        : color(o.color), strength(o.strength), radius(o.radius), pos(o.pos) {}
+};
 class cRetailLightingConfig {
 public:
     cRetailLightingConfig();                                                   // 0x00706DD0
-    cRetailLightingConfig& operator=(const cRetailLightingConfig& other);      // 0x007089A0
     ~cRetailLightingConfig() {}
 
     RefPtr<cPropertyList> mpPropList;                // +0x00
     LightFlags mFlags;                               // +0x04
     cLight mLights[4];                               // +0x08
-    cSPColorRGB mPointLightColor;                    // +0x78
-    float mPointLightStrength;                       // +0x84
-    float mPointLightRadius;                         // +0x88
-    cSPVector3 mPointLightPos;                       // +0x8c
+    cPointLightBlock_s007089a0 mPointLight;          // +0x78
     cSPColorRGB mSkylight;                           // +0x98
     bool mbCameraSpaceLighting;                      // +0xa4
     SpVector<SHObject> mSHObjects;                   // +0xa8
@@ -3541,19 +3559,7 @@ void DestroyLightingManager(int* self)
     (void)self;
 }
 
-// @ 0x007089a0
-cLightingConfig_s0070_8100& cLightingConfig_s0070_8100::operator=(const cLightingConfig_s0070_8100& x)
-{
-    if (this != &x) {
-        const char* s = (const char*)&x;
-        char* d = (char*)this;
-        for (int i = 0; i < 0xa4; ++i) d[i] = s[i];
-        d[0xa4] = s[0xa4];
-        release(d + 0x18);
-        for (int i = 0xb0; i < 0x13c; ++i) d[i] = s[i];
-    }
-    return *this;
-}
+// @ 0x007089a0 ??4cRetailLightingConfig@SP@@QAE (compiler-generated copy assignment, emitted for the copies below)
 
 // @ 0x00708d90
 void Vec8b::resize(uint32_t n)
@@ -4350,18 +4356,18 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     // point light
     if (props->GetProperty(0x100eac7, const_cast<const EA::Variant**>(&prop))) {
         config->mFlags.set(5);
-        config->mPointLightPos = AsVector3(prop);
+        config->mPointLight.pos = AsVector3(prop);
     }
     if (props->GetProperty(0x100eac8, const_cast<const EA::Variant**>(&prop))) {
         const cSPVector3& c = AsVector3(prop);
-        config->mPointLightColor.x = c.x;
-        config->mPointLightColor.y = c.y;
-        config->mPointLightColor.z = c.z;
+        config->mPointLight.color.x = c.x;
+        config->mPointLight.color.y = c.y;
+        config->mPointLight.color.z = c.z;
     }
     if (props->GetProperty(0x100eac9, const_cast<const EA::Variant**>(&prop)))
-        config->mPointLightStrength = AsFloat(prop);
+        config->mPointLight.strength = AsFloat(prop);
     if (props->GetProperty(0x100eaca, const_cast<const EA::Variant**>(&prop)))
-        config->mPointLightRadius = AsFloat(prop);
+        config->mPointLight.radius = AsFloat(prop);
 
     // directional lights: (dir, colour, strength) keys per light
     SP::cLight* light = config->mLights;

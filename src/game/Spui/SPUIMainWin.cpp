@@ -480,7 +480,7 @@ struct UITextStyleReader {
     char* mpVecCap;                                                         // +0x3c
     uint32_t mVecAlloc;                                                     // +0x40
     FixedStringHashtable mStyles;                                           // +0x44
-    void Dtor();                                                            // 0x00815b50
+    __declspec(noinline) void Dtor();                                       // 0x00815b50
 };
 
 namespace EA {
@@ -2367,11 +2367,18 @@ void ColorLocalizedCheat::Wrap(EA::ArgScript::cArguments* args)
 // @ 0x00815b50
 void UITextStyleReader::Dtor()
 {
-    mStyles.DoFreeNodes(mStyles.mpBucketArray, mStyles.mnBucketCount);
-    FixedHashNode** buckets = mStyles.mpBucketArray;
-    mStyles.mnElementCount = 0;
-    if (mStyles.mnBucketCount > 1 && buckets)
-        operator delete[](buckets);
+    FixedStringHashtable* table = &mStyles;
+    table->DoFreeNodes(table->mpBucketArray, table->mnBucketCount);
+    FixedHashNode* buckets = (FixedHashNode*)table->mpBucketArray;
+    table->mnElementCount = 0;
+    if (table->mnBucketCount > 1 && buckets != table->mpPoolSentinel) {
+        if (buckets >= table->mpPoolBegin && buckets < table->mpPoolEnd) {
+            buckets->mpFreeNext = table->mpFreeHead;
+            table->mpFreeHead = buckets;
+        } else {
+            operator delete[](buckets);
+        }
+    }
     if (mpVecCap - mpVecBegin > 1 && mpVecBegin)
         operator delete[](mpVecBegin);
     if (mpMapCap - mpMapBegin > 1 && mpMapBegin)

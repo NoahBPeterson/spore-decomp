@@ -1391,7 +1391,7 @@ struct Elt {
     char* m14;
     char rest[0xc0 - 0x18];
     Elt();                               // 0x006ec730
-    Elt(const Elt& o);                   // 0x006ecaa0
+    __declspec(noinline) Elt(const Elt& o);   // 0x006ecaa0
     Elt& operator=(const Elt& o);        // 0x006ecfc0
     ~Elt()
     {
@@ -2092,7 +2092,6 @@ struct S8 {
     __declspec(noinline) S8*  m730();                                            // 0x006ec730
     void m840(int a, int b);                                // 0x6ec840
     void m8a0(RefIface** pos, RefIface** pValue);           // 0x6ec8a0 ref-pointer vector DoInsertValue
-    void maa0();                                            // 0x6ecaa0
     void mb40(ushort* pos, unsigned n, const ushort* pValue); // 0x6ecb40 ushort vector DoInsertValues(n copies)
     void mdd0(int a, int b);                                // 0x6ecdd0
     void me30(int a, int b, int c);                         // 0x6ece30
@@ -5895,9 +5894,35 @@ void RendererEltVector::DoDestroyValues(Elt* first, Elt* last) throw()
         first->~Elt();
 }
 
+// The fields an Elt copy carries over: a kind byte, an inline wide string and the trailing values.
+struct EltFields_s006ecaa0 {
+    unsigned char mKind;          // +0x00  copied as a single byte
+    char  pad01[3];
+    char  mName[0x94];            // +0x04  WStrFixed
+    float mF98, mF9C;             // +0x98
+    int   mIA0, mIA4;             // +0xa0
+    float mFA8, mFAC, mFB0, mFB4, mFB8, mFBC;   // +0xa8
+};
+
 // @ 0x006ecaa0
-void S8::maa0()
-{ }
+Elt::Elt(const Elt& o)
+{
+    EltFields_s006ecaa0* dst = (EltFields_s006ecaa0*)this;
+    const EltFields_s006ecaa0* src = (const EltFields_s006ecaa0*)&o;
+
+    dst->mKind = src->mKind;
+    ((WStrFixed*)dst->mName)->WStrFixed::WStrFixed((const WStrRange*)src->mName);
+    dst->mF98 = src->mF98;
+    dst->mF9C = src->mF9C;
+    dst->mIA0 = src->mIA0;
+    dst->mIA4 = src->mIA4;
+    dst->mFA8 = src->mFA8;
+    dst->mFAC = src->mFAC;
+    dst->mFB0 = src->mFB0;
+    dst->mFB4 = src->mFB4;
+    dst->mFB8 = src->mFB8;
+    dst->mFBC = src->mFBC;
+}
 
 namespace port_006ecb40 {
 typedef unsigned short u16;

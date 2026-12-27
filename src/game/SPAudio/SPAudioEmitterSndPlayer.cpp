@@ -86,7 +86,9 @@ namespace SP { namespace Audio {
 // @ 0x00a38dd0
 bool SP::Audio::cEmitterSndPlayer::Create()
 {
-    return EmitterSndPlayer::Create();
+    // Retail normalises the base result, so here it reads as a char rather than a bool.
+    typedef char (EmitterSndPlayer::*CreateFn)();
+    return (this->*reinterpret_cast<CreateFn>(&EmitterSndPlayer::Create))();
 }
 
 // @ 0x00a38de0

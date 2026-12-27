@@ -3,3 +3,5 @@
 ../src/game/UTFSpore_Win32/EAProcess.cpp  ?WideSearchEnvironmentPath@@YA_NPB_WPA_W0@Z  00935e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAProcess.cpp  ?SearchEnvironmentPath@Process@EA@@YA_NPBDPAD0@Z  00935e30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAProcess.cpp  ?OpenFile@Process@EA@@YA_NPB_W@Z  00935e60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAProcess.cpp  ?Process_OpenFileA@@YA_NPBD@Z  00935f80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAProcess.cpp  ?OpenBrowser@Process@EA@@YA_NPB_W_N@Z  00935fb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

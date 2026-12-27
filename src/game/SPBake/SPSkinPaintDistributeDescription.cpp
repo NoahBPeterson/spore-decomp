@@ -95,7 +95,16 @@ namespace eastl {
 extern char gEmptyString;           // 0x01667bac
 }
 
+struct OneScratchSlot;    // picks the description's default constructor, which reserves one slot, not three
 struct EffectString : eastl::basic_string<char, eastl::allocator> {
+    EffectString(OneScratchSlot*)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ScratchSlots<1>();
+        AllocateSelf();
+    }
     EffectString()
     {
         mpBegin = 0;
@@ -400,6 +409,7 @@ void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescripti
 // @ 0x0052e9d0
 cSPSkinPaintDistributeDescription* ReadDistributeDescriptionCommand(IStream* stream, int version)
 {
+    ScratchSlots<3>();      // frame of the declined constructor expansion
     cSPSkinPaintDistributeDescription* const p =
         new ("Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeDescription();
     FUN_005300d0((int)stream, version, (int)p);
@@ -408,6 +418,7 @@ cSPSkinPaintDistributeDescription* ReadDistributeDescriptionCommand(IStream* str
 
 // @ 0x0052ea60
 cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription()
+    : mEffect(static_cast<OneScratchSlot*>(0))
 {
 }
 
@@ -438,7 +449,7 @@ void cSPSkinPaintDistributeEffectCommand::OnRegister(cIParser* parser, ArgScript
 {
     mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     cBlockCommandBase::OnRegister(parser, state);
-    SetChildState(&mStateObj);
+    SetChildState(&static_cast<ArgScriptStateHolder*>(this)->mStateObj);
     RegisterCommand(kDistributeParticleKeyword,
                     new ("ArgScript/SPSkinPaintDistributeParticle", 0, 0, 0, 0) cSPSkinPaintDistributeParticleCommand());
     RegisterCommand(kDistributeParticlesKeyword,

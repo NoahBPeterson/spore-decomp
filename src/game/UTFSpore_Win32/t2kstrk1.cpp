@@ -103,9 +103,6 @@ struct StrokeState {
     short* ptsB;                    // +0x18
 };
 extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
-static __declspec(noinline) void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1,
-                                              short x2, short y2, short on2);
-static __declspec(noinline) int FUN_008c9c40(int dy, int dx);
 static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, short y2,
                                                short x3, short y3, short x4, short y4,
                                                short* ox, short* oy);
@@ -132,8 +129,9 @@ struct StrokeState_s008c_9e00 {
 struct StrokeState;
 void addPointA(StrokeState* st, short x, short y, short on);                      // 0x008c9b10 (cdecl)
 void addPointB(StrokeState* st, short x, short y, short on);                      // 0x008c9be0 (cdecl)
-static __declspec(noinline) void FUN_008c9b70_s008c_9e00(StrokeState_s008c_9e00* st, int x1, int y1, int on1,
-                                                int x2, int y2, int on2)   // @ 0x008c9b70
+// @ 0x008c9b70
+static __declspec(noinline) void FUN_008c9b70(StrokeState_s008c_9e00* st, int x1, int y1, int on1,
+                                              int x2, int y2, int on2)
 {
     int n = st->nA;
     st->nA = n + 6;
@@ -149,7 +147,8 @@ static __declspec(noinline) void FUN_008c9b70_s008c_9e00(StrokeState_s008c_9e00*
     p[4] = (short)y2;
     p[5] = (short)on2;
 }
-static __declspec(noinline) int FUN_008c9c40_s008c_9e00(int dy, int dx)                // @ 0x008c9c40
+// @ 0x008c9c40
+static __declspec(noinline) int FUN_008c9c40(int dy, int dx)
 {
     if (dx == 0) {
         if (dy < 0)
@@ -479,24 +478,6 @@ __declspec(noinline) void addPointA(StrokeState* st, short x, short y, short on)
     p[2] = on;
 }
 
-// @ 0x008c9b70
-static void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1, short x2, short y2, short on2)
-{
-    int n = st->nA;
-    st->nA = n + 6;
-    if (st->nA > st->capA) {
-        st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
-    }
-    short* p = st->ptsA + n;
-    p[0] = x1;
-    p[1] = y1;
-    p[2] = on1;
-    p[3] = x2;
-    p[4] = y2;
-    p[5] = on2;
-}
-
 // @ 0x008c9be0
 __declspec(noinline) void addPointB(StrokeState* st, short x, short y, short on)
 {
@@ -510,33 +491,6 @@ __declspec(noinline) void addPointB(StrokeState* st, short x, short y, short on)
     p[0] = x;
     p[1] = y;
     p[2] = on;
-}
-
-// @ 0x008c9c40
-static int FUN_008c9c40(int dy, int dx)
-{
-    if (dx == 0) {
-        if (dy < 0)
-            dy = -dy;
-        return dy;
-    }
-    if (dy == 0) {
-        if (dx < 0)
-            dx = -dx;
-        return dx;
-    }
-    if (dy < 0)
-        dy = -dy;
-    if (dx < 0)
-        dx = -dx;
-    int est;
-    if (dy > dx)
-        est = (dx >> 1) + dy;
-    else
-        est = (dy >> 1) + dx;
-    int sq = dy * dy + dx * dx;
-    est = (sq / est + est + 1) >> 1;
-    return (sq / est + est + 1) >> 1;
 }
 
 // @ 0x008c9ca0
@@ -585,14 +539,14 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
 
     if ((acr < (lenProd >> 3) && 0 < dot) || (outer == 0 && acr < (lenProd >> 2) && dot < 0)) {
         // nearly straight (or a hairpin turn on the inner side): a plain bevel across the corner
-        int d = FUN_008c9c40_s008c_9e00(2 * (y0 - y2), 2 * (x2 - x0));
+        int d = FUN_008c9c40(2 * (y0 - y2), 2 * (x2 - x0));
         if (d == 0)
             s = 0x10000;
         else
             s = util_FixDiv(w2, d);
         int ny = util_FixMul(y0 - y2, s);
         int nx = util_FixMul(x2 - x0, s);
-        int dd = FUN_008c9c40_s008c_9e00(8 * ny, 8 * nx);
+        int dd = FUN_008c9c40(8 * ny, 8 * nx);
         if (0 < dd) {
             int w8 = w * 8;
             ny = ScaleTo(w8, ny, dd);
@@ -607,14 +561,14 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
         o1x = st->offX;
         o1y = st->offY;
     } else {
-        int d = FUN_008c9c40_s008c_9e00(2 * (y0 - y1), 2 * dx1);
+        int d = FUN_008c9c40(2 * (y0 - y1), 2 * dx1);
         if (d == 0)
             s = 0x10000;
         else
             s = util_FixDiv(w2, d);
         o1x = util_FixMul(y0 - y1, s);
         o1y = util_FixMul(dx1, s);
-        int dd = FUN_008c9c40_s008c_9e00(8 * o1x, 8 * o1y);
+        int dd = FUN_008c9c40(8 * o1x, 8 * o1y);
         if (0 < dd) {
             int w8 = w * 8;
             o1x = ScaleTo(w8, o1x, dd);
@@ -622,14 +576,14 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
         }
     }
     {
-        int d = FUN_008c9c40_s008c_9e00(2 * (y1 - y2), 2 * dx2);
+        int d = FUN_008c9c40(2 * (y1 - y2), 2 * dx2);
         if (d == 0)
             s = 0x10000;
         else
             s = util_FixDiv(w2, d);
         o2x = util_FixMul(y1 - y2, s);
         o2y = util_FixMul(dx2, s);
-        int dd = FUN_008c9c40_s008c_9e00(8 * o2x, 8 * o2y);
+        int dd = FUN_008c9c40(8 * o2x, 8 * o2y);
         if (0 < dd) {
             int w8 = w * 8;
             o2x = ScaleTo(w8, o2x, dd);
@@ -656,7 +610,7 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
         px = ixB & 0xffff;
         py = iyB & 0xffff;
         if (hitA == 0 && outer != 0) {
-            FUN_008c9b70_s008c_9e00(st, x1 + o1x, y1 + o1y, outer, x1 + o2x, y1 + o2y, outer);
+            FUN_008c9b70(st, x1 + o1x, y1 + o1y, outer, x1 + o2x, y1 + o2y, outer);
         } else {
             addPointA((StrokeState*)st, ixA, iyA, outer);
         }
@@ -678,7 +632,7 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
     }
 
     if (joinType == 0 || outer == 0) {
-        int d = FUN_008c9c40_s008c_9e00((short)px - x1, (short)py - y1);
+        int d = FUN_008c9c40((short)px - x1, (short)py - y1);
         if (d <= w2 || outer == 0) {
             add(st, px, py, outer);
             return;
@@ -688,7 +642,7 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
             // round-ish join: a short extension along the miter direction closes the corner
             int ey = (short)((short)py - (short)y1);
             int ex = (short)((short)px - (short)x1);
-            int d = FUN_008c9c40_s008c_9e00(ex, ey);
+            int d = FUN_008c9c40(ex, ey);
             if (d == 0)
                 s = 0x10000;
             else

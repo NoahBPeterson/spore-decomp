@@ -468,67 +468,6 @@ LRESULT __stdcall CanvasWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-// @ 0x00849b10
-bool Canvas::Init()
-{
-    if (mhWndParent)
-        return true;
-
-    HKL hkl = GetKeyboardLayout(0);
-    mnSystemLCID = (unsigned short)(unsigned)hkl;
-    WCHAR locale[128];
-    GetLocaleInfoW(mnSystemLCID, 0x1004, locale, 0x80);
-    mnSystemCodePage = wcstoul(locale, 0, 10);
-    mhBackgroundBrush = CreateSolidBrush(0x41235f);
-
-    WNDCLASSEXW wc;
-    wc.cbSize = sizeof(wc);
-    wc.style = 8;
-    wc.lpfnWndProc = (void*)CanvasWindowProc;
-    wc.cbClsExtra = 0;
-    wc.cbWndExtra = 0;
-    wc.hInstance = GetModuleHandleA(0);
-    wc.hIcon = 0;
-    wc.hCursor = LoadCursorA(0, (LPCSTR)0x7f00);
-    wc.hbrBackground = 0;
-    wc.lpszMenuName = 0;
-    wc.lpszClassName = L"Canvas";
-    wc.hIconSm = 0;
-    EnumResourceNamesA(GetModuleHandleA(0), (LPCSTR)0xe, FUN_00847950, (LONG_PTR)&wc);
-    mClassAtom = RegisterClassExW(&wc);
-
-    mhWndParent = CreateWindowExW(mWin32Style, (LPCWSTR)(unsigned)mClassAtom, 0, mWin32StyleEx,
-                                  CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
-                                  (HWND)mhWndOwner, 0, GetModuleHandleA(0), 0);
-    mhCursor = LoadCursorA(0, (LPCSTR)0x7f00);
-    SetWindowLongW(mhWndParent, -0x15, (LONG)this);
-    ShowWindow(mhWndParent, 0);
-    UpdateWindow(mhWndParent);
-
-    CanvasEventData rc;
-    CanvasEventData* p = v15(&rc);
-    mRectDesiredLeft = p->v[0];
-    mRectDesiredTop = p->v[1];
-    mRectDesiredRight = p->v[2];
-    mRectDesiredBottom = p->v[3];
-
-    _ReadWriteBarrier();   // pin the mhWndParent load below the rect stores
-    *(void**)(g_01650388 + 0x10) = mhWndParent;
-    SetTimer(mhWndParent, 0, mnIdleTimerIntervalMs, 0);
-    v10(0x2a);
-
-    mbCursorShadowSupported = SystemParametersInfoA(0x101a, 0, &mCursorShadow, 0) != 0;
-    mbMouseTrailsSupported = SystemParametersInfoA(0x5e, 0, &mMouseTrails, 0) != 0;
-    mbMouseSonarSupported = SystemParametersInfoA(0x101c, 0, &mMouseSonar, 0) != 0;
-
-    CanvasEventSmall ev;
-    ev.mCommand = 0x1ee1004;
-    ev.mpSender = this;
-    ev.mpData = 0;
-    SendCanvasEvent((CanvasEvent*)&ev);
-    return true;
-}
-
 // @ 0x00849d20
 void Canvas::SetStyle(int style)
 {

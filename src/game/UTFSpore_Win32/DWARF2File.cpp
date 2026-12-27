@@ -14,6 +14,10 @@ struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cp
 }; } }
 void operator delete[](void*);  // 0x00f47380
 using EA::IO::FileStream;
+namespace EA { namespace Trace {
+struct FixedString2048 {  // defined in UTFSpore_Win32/ealog_imp.cpp
+    void push_back(char c);   // 0x00924c60
+}; } }
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_006abeb0(unsigned int size);   // 0x006abeb0  allocator
@@ -169,7 +173,8 @@ struct StrBase {
             operator delete[](mpBegin);
     }
     ~StrBase() { DeallocateSelf(); }
-    __declspec(noinline) StrBase& assign(const char* first, const char* last)  // 0x009199c0
+    // @ 0x009199c0
+    __declspec(noinline) StrBase& assign(const char* first, const char* last)
     {
         const unsigned n = last - first;
         if (n <= (unsigned)(mpEnd - mpBegin)) {
@@ -183,8 +188,11 @@ struct StrBase {
     }
     char* erase(char* f, char* l) { if (f != l) { memmove(f, l, (mpEnd - l) + 1); mpEnd -= (l - f); } return f; }
     void append(const char* first, const char* last);  // 0x00942e50
-    StrBase& append(uint32_t c);                       // 0x00924c60
-    StrBase* AppendRet(uint32_t c);                    // 0x00919c10
+    __forceinline StrBase& append(uint32_t c) {
+        ((EA::Trace::FixedString2048*)this)->push_back((char)c);
+        return *this;
+    }
+    __declspec(noinline) StrBase* AppendRet(uint32_t c);   // 0x00919c10
     void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void reserve(unsigned n);                          // 0x00886560
     StrBase& operator=(const StrBase& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
@@ -194,13 +202,13 @@ struct FixedString2048 : StrBase {
     FixedString2048();                                   // 0x00919a60
     void swap(FixedString2048& o);                       // 0x00919a80
 };
-struct StrPair {
+struct StrPair_s00919b70 {
     FixedString2048 a;     // +0
     FixedString2048 b;     // +0x114
-    StrPair();         // 0x00919b20
-    ~StrPair();        // 0x00919b70
+    StrPair_s00919b70();         // 0x00919b20
+    __declspec(noinline) ~StrPair_s00919b70();   // 0x00919b70
 };
-struct Ctx : StrPair {
+struct Ctx : StrPair_s00919b70 {
     uint64_t f228;
     uint64_t f230;
     uint64_t f238;
@@ -290,9 +298,9 @@ struct Holder {
     char pad2a9[0x2d8 - 0x2a8 - 1];
     char f2d8[0x10];
     bool F919620(void* a1, Info_s0091_9620* info);          // 0x00919620
-    bool F919bc0(StrPair* p, FixedString2048* out);  // 0x00919bc0
+    bool F919bc0(StrPair_s00919b70* p, FixedString2048* out);  // 0x00919bc0
     bool F919c30(Info_s0091_9620* p, FixedString2048* out);     // 0x00919c30
-    uint32_t F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4);
+    uint32_t F91a010(uint8_t flags, void* a2, StrPair_s00919b70* out, uint32_t* arg4);
     bool F919c10dummy();
 };
 // ---- items of slice s00919620 end
@@ -1138,8 +1146,48 @@ void FixedString2048::swap(FixedString2048& o)
 }
 
 // @ 0x00919b20
-StrPair::StrPair()
+StrPair_s00919b70::StrPair_s00919b70()
 {
+}
+
+// @ 0x00919b70
+StrPair_s00919b70::~StrPair_s00919b70()
+{
+}
+
+// @ 0x00919bc0
+bool Holder::F919bc0(StrPair_s00919b70* p, FixedString2048* out)
+{
+    out->assign(p->b.mpBegin, p->b.mpEnd);
+    out->append("/", "/" + 1);
+    out->append(p->a.mpBegin, p->a.mpEnd);
+    return true;
+}
+
+// @ 0x00919c10
+StrBase* StrBase::AppendRet(uint32_t c)
+{
+    append(c);
+    return this;
+}
+
+// @ 0x00919c30
+bool Holder::F919c30(Info_s0091_9620* p, FixedString2048* out)
+{
+    if (!(p->flags & 1))
+        return false;
+    IStream* st = &sub4;
+    if (!st->SetPosition(p->f8, 0))
+        return false;
+    uint32_t c;
+    do {
+        if (st->Read(&c, 1) != 1)
+            return false;
+        if ((uint8_t)c == 0)
+            break;
+        out->append(c);
+    } while ((uint8_t)c != 0);
+    return true;
 }
 
 // @ 0x00919ca0
@@ -1205,7 +1253,7 @@ bool Parser_s0091_9620::F919ca0(void* a1, Ctx* ctx)
 }
 
 // @ 0x0091a010
-uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4)
+uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair_s00919b70* out, uint32_t* arg4)
 {
     if (f280 == 0)
         return 0;

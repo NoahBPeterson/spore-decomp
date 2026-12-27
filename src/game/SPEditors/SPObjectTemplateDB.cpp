@@ -3258,7 +3258,7 @@ namespace W1G2_58 {
 class c5590c0 {
 public:
     uint32_t pad[0x40];
-    void sub(int a, int b, int c, int d);   // @ 0x005590C0
+    char sub(void* obj, void* key, int a, int b);   // 0x005590c0
 };
 }
 }
@@ -5442,10 +5442,26 @@ int D_00559050::FUN_00559050(int a4)
     return (int)this;
 }
 
+void* FUN_00564f20(void* key);   // 0x00564f20
+bool LoadAssetParameters(IStream_s0055_beb0* s, ParamVec<AssetParam>* params, ParamVec<ExtraParam>* extra);   // 0x0055cb50
+struct AssetEntry_s005590c0 {
+    char pad00[0x18];
+    uint32_t mParameters;   // +0x18
+};
+
 // @ 0x005590c0
 namespace Editor { namespace W1G2_58 {
-void c5590c0::sub(int a, int b, int c, int d)
+char c5590c0::sub(void* obj, void* key, int a, int b)
 {
+    (void)a; (void)b;
+    void* p = FUN_00564f20(key);
+    if (p != 0)
+    {
+        IStream_s0055_beb0* stream = ((IRecord*)obj)->GetStream();
+        return (char)LoadAssetParameters(stream,
+                                         (ParamVec<AssetParam>*)&((AssetEntry_s005590c0*)p)->mParameters, 0);
+    }
+    return 0;
 }
 }}  // namespace Editor::W1G2_58
 
@@ -5485,6 +5501,8 @@ cObjectTemplateDB::cObjectTemplateDB()
 namespace Editor { namespace W1G2_58 {
 c5594e0::c5594e0()
 {
+    mpVtbl = &vtbl_ITracerBase;
+    mpVtbl = &vtbl_cILayer;
 }
 }}  // namespace Editor::W1G2_58
 
@@ -8742,6 +8760,8 @@ struct LookupDB {
     ldb5631e0::eastl::vector_5631e0<ldb5631e0::LookupAsset_5631e0, ldb5631e0::eastl::sp_vector_allocator_5631e0> mAssetList;   // +0x14
     ldb5631e0::eastl::vector_set_5631e0<uint32_t, ldb5631e0::eastl::less_5631e0<uint32_t>, ldb5631e0::eastl::sp_vector_allocator_5631e0> mFreeList;   // +0x28
     int FindAssetIndex(const ResourceKey& key);
+    void FUN_00562d50(void* keys, void* constraints);                  // 0x00562d50
+    bool FUN_00562e90(void* keys, void* count, void* constraints);     // 0x00562e90
 };
 static inline bool KeyNotEqual_5631e0(const ldb5631e0::LookupAsset_5631e0* a, const ResourceKey* k) {
     return !(a->mKey.mInstanceID == k->mInstanceID && a->mKey.mTypeID == k->mTypeID &&
@@ -8818,12 +8838,29 @@ bool CandidateDBStub::TryFilterCandidates(void* a, void* b, void* pRange)
 }
 }  // namespace SP
 
+struct ConstraintVec_s00562d50 {                                       // eastl::vector<FunctionalMatch::Constraint>
+    SP::ConstraintArg_s0056_2c00* mpBegin;
+    SP::ConstraintArg_s0056_2c00* mpEnd;
+};
+
 // @ 0x00562d50
+// Clears the index list, fills it from the constraint list, runs the reassignment pass, and returns the asset keys.
 namespace SP {
-bool FUN_00562d50(void* this_, void* a)
+void LookupDB::FUN_00562d50(void* keys, void* constraints)
 {
-    (void)this_; (void)a;
-    return false;
+    int p30;      // unused locals: retail's /Od frame has them, and these names give its slot order
+    int n10;
+    int begin;
+    int t32;
+    U32Vec* t25 = &((LookupDB_s0056_2c00*)this)->mIndices;
+    ((UIntVecOut*)t25)->erase(t25->mpBegin, t25->mpEnd);
+    int p32 = (int)(((ConstraintVec_s00562d50*)constraints)->mpEnd - ((ConstraintVec_s00562d50*)constraints)->mpBegin);
+    const m46::SP::FunctionalMatch::Constraint_s005646b0* n30 =
+        (const m46::SP::FunctionalMatch::Constraint_s005646b0*)((ConstraintVec_s00562d50*)constraints)->mpBegin;
+    ((m46::SP::FunctionalMatch::ConstraintList*)this)->Set(
+        (uint32_t)&((LookupDB_s0056_2c00*)this)->mIndices, n30, (unsigned)p32);
+    ((LookupDB_s0056_2c00*)this)->FUN_005628d0(&((LookupDB_s0056_2c00*)this)->mIndices);
+    ((LookupDB_s0056_2c00*)this)->GetAssetKeys(&((LookupDB_s0056_2c00*)this)->mIndices, keys);
 }
 }  // namespace SP
 
@@ -8843,11 +8880,24 @@ bool FUN_00562de0(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 }  // namespace SP
 
 // @ 0x00562e90
+// Clears the index list, fills it from the constraint list, runs the reassignment pass, and returns a random selection of count asset keys.
 namespace SP {
-bool FUN_00562e90(void* this_, void* a)
+bool LookupDB::FUN_00562e90(void* keys, void* count_, void* constraints)
 {
-    (void)this_; (void)a;
-    return false;
+    int p30;      // unused locals: retail's /Od frame has them, and these names give its slot order
+    int n10;
+    int begin;
+    int t32;
+    U32Vec* t25 = &((LookupDB_s0056_2c00*)this)->mIndices;
+    ((UIntVecOut*)t25)->erase(t25->mpBegin, t25->mpEnd);
+    int p32 = (int)(((ConstraintVec_s00562d50*)constraints)->mpEnd - ((ConstraintVec_s00562d50*)constraints)->mpBegin);
+    const m46::SP::FunctionalMatch::Constraint_s005646b0* n30 =
+        (const m46::SP::FunctionalMatch::Constraint_s005646b0*)((ConstraintVec_s00562d50*)constraints)->mpBegin;
+    ((m46::SP::FunctionalMatch::ConstraintList*)this)->Set(
+        (uint32_t)&((LookupDB_s0056_2c00*)this)->mIndices, n30, (unsigned)p32);
+    ((LookupDB_s0056_2c00*)this)->FUN_005628d0(&((LookupDB_s0056_2c00*)this)->mIndices);
+    return ((LookupDB_s0056_2c00*)this)->GetAssetKeys(&((LookupDB_s0056_2c00*)this)->mIndices, keys)
+        && ((SP::cSPObjectTemplateDB_s0055_beb0*)this)->RandomizeFirstN((ParamVec<Key3>*)keys, (int)count_);
 }
 }  // namespace SP
 

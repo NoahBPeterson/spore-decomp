@@ -5509,3 +5509,33 @@ bool g_ragdollKeycodeOk;   // 0x016e5aad
 namespace ns_010ef580 {
 bool g_hkSolverKeycodeOk;   // 0x016e5abc
 }
+
+class hkConvexShape_s0110_e510 { public: char pad00[0xc]; float m_radius; };
+class hkTransform_s0110_e510;
+class hkGsk_s0110_e510 {  // defined in Havok/hkGsk.cpp
+public:
+    int getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
+                          const hkTransform_s0110_e510& aTb, hkVector4& separatingNormalOut);   // 0x0110e510
+};
+
+// @ 0x010ed380
+// Point/plane query: the GSK normal turned into a's frame, with the separation (less both radii) in w.
+void FUN_010ed380(const hkCdBody* a, const hkCdBody* b, const void*, hkGsk_s0110_e510* gsk, hkVector4* out)
+{
+    typedef ns_010ec0a0::hkTransform_s010ec0a0 Transform;
+    const hkConvexShape_s0110_e510* shapeA = (const hkConvexShape_s0110_e510*)a->m_shape;
+    const hkConvexShape_s0110_e510* shapeB = (const hkConvexShape_s0110_e510*)b->m_shape;
+    Transform xf;
+    xf.setMulInverseMul(*(const Transform*)a->m_motion, *(const Transform*)b->m_motion);
+    hkVector4 p;
+    gsk->getClosestFeature(shapeA, shapeB, *(const hkTransform_s0110_e510*)&xf, p);
+    const Transform* xa = (const Transform*)a->m_motion;
+    out->x = p.x * xa->m_col0.x + p.y * xa->m_col1.x + p.z * xa->m_col2.x;
+    out->y = p.x * xa->m_col0.y + p.y * xa->m_col1.y + p.z * xa->m_col2.y;
+    out->z = p.x * xa->m_col0.z + p.y * xa->m_col1.z + p.z * xa->m_col2.z;
+    _ReadWriteBarrier();
+    out->w = 0.0f;
+    _ReadWriteBarrier();
+    // the depth test reads the shapes' own +0xc field, not the bodies' one
+    out->w = p.w - shapeA->m_radius - shapeB->m_radius;
+}

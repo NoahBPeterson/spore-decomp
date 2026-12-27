@@ -138,7 +138,6 @@ struct Sound {
     bool Stop(int reason, bool force);               // 0x00a1bba0
     bool ShutdownImpl();                             // 0x00a1be10
     int  Pause(bool pause, u32 index, float fade, bool force); // 0x00a1bf50
-    void UpdateGainAndDistance(float param);         // 0x00a1c120
     bool CalculateDistanceToListener();              // 0x00a1c290
     bool CreateEmitter();                            // 0x00a1c2f0
 };
@@ -551,61 +550,6 @@ int Sound::Pause(bool pause, u32 index, float fade, bool force)
         }
     }
     return mPauseCount;
-}
-
-// ===========================================================================
-// 0x00a1c120  Sound::UpdateGainAndDistance (slot 0x5c)
-// ===========================================================================
-struct ISoundGain_a1c1 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64();
-    virtual float GetGain();   // +0x68
-};
-
-// @ 0x00a1c120
-void Sound::UpdateGainAndDistance(float param)
-{
-    float gain;
-    if (mMode == 0xf) {
-        if (mbDirect) {
-            void* sys = GetSystemAT();
-            Vec3* p = (Vec3*)((void*(__thiscall*)(void*, u32))VTSLOT(sys, 0x7c))(sys, mPosHandle);
-            ((void(__thiscall*)(Sound*, float, Vec3*))VTSLOT(this, 0xd8))(this, param, p);
-            gain = mDirGain1;
-            float dx = mDirectPos.x - p->x;
-            float dy = mDirectPos.y - p->y;
-            float dz = mDirectPos.z - p->z;
-            mEffectiveGain = mDirGain0 * gain;
-            mDistanceToListener = (float)fabs((float)sqrt(dx * dx + dy * dy + dz * dz));
-        } else {
-            void* sys = GetSystemAT();
-            Vec3* p = (Vec3*)((void*(__thiscall*)(void*, u32))VTSLOT(sys, 0x7c))(sys, mPosHandle);
-            float dx = mPos.x - p->x;
-            float dy = mPos.y - p->y;
-            float dz = mPos.z - p->z;
-            mDistanceToListener = (float)fabs((float)sqrt(dx * dx + dy * dy + dz * dz));
-            gain = ((ISoundGain_a1c1*)this)->GetGain();
-            mEffectiveGain = gain * mMaxGainChange;
-        }
-        if (mDistanceToListener != mLastDistance)
-            mb9e = 1;
-        mLastDistance = mDistanceToListener;
-    } else {
-        gain = ((ISoundGain_a1c1*)this)->GetGain();
-        mEffectiveGain = gain * mMaxGainChange;
-    }
-
-    if (mC38 != 0) {
-        float fade = mPauseFader.mCurrent;
-        float g = ((LerpF*)((char*)this + 0xc94))->Get() * fade * gain;
-        float out = ((RCurve*)((char*)this + 0x1a7c))->GetOutputValue(g);
-        ((Emitter*)mC38)->SetCurveGain(out);
-    }
 }
 
 // ===========================================================================

@@ -61,3 +61,4 @@
 ../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?MixConnectPrimitive@Sound2@@UAE_NIPAUIRetailAudioPrimitive@@@Z$0  01218d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ConfigureSound@Sound2@@QAE_NXZ  00a20060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?ConfigureNoteImpl@Sound2@@QAEDXZ$0  01218270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?UpdateGainAndDistanceImpl@Sound2@@QAEXM@Z  00a1c120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
