@@ -5770,7 +5770,8 @@ void hkGeomConvexHullBuilder_s0111_bc80::createConvexHull(const hkVector4_s0111_
 	}
 
 	// otherwise retry on the original vertices with other tolerances
-	if (!tolerances.m_removeCollinear)
+	if (tolerances.m_removeCollinear)
+		return;
 	{
 		tolerances.m_recentre = true;
 		if (!valid)
