@@ -794,7 +794,7 @@ virtual void v28();
 virtual void v34();
     virtual void SetPosition(const Vector3* pPos);     // +0x38
     virtual void v3c();
-    virtual void Notify();                            // +0x40  retail vtable entry slot 16
+    virtual void SetScale(float scale);                            // +0x40  retail vtable entry slot 16
 virtual void v44();
 virtual void v48();
 virtual void v4c();
@@ -5031,56 +5031,60 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
         Quaternion q;
         QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
         ufo->mOrientation = q;
-        ufo->mSpatial.Notify();
+        ufo->mSpatial.SetScale(g_1495390);
         ufo->OnContextChange(1);
         win->RemoveIcon(ufo, 1, 0);
     }
 }
 
+// ---- helpers for 0x01008100
+typedef cSPGameDataUFO_s0100_77e0 UFO_s01008100;
+struct UFORef_s01008100 { UFO_s01008100* mpObject; ~UFORef_s01008100() { if (mpObject) mpObject->Release(); } };
+struct UFORefVector_s01008100 {
+    UFORef_s01008100* mpBegin;
+    UFORef_s01008100* mpEnd;
+    UFORef_s01008100* erase(UFORef_s01008100* position)
+    {
+        if (position + 1 < mpEnd)
+            FUN_006782c0((void**)(position + 1), (void**)mpEnd, (void**)position);
+        --mpEnd;
+        mpEnd->~UFORef_s01008100();
+        return position;
+    }
+};
+static inline Vector3 SumVector_s01008100(const Vector3& a, const Vector3& b)
+{
+    Vector3 result;
+    result.x = a.x + b.x;
+    result.y = a.y + b.y;
+    result.z = a.z + b.z;
+    return result;
+}
+static inline cSPVector3 Sum_s01008100(const Vector3& a, const Vector3& b) { return SumVector_s01008100(a, b); }
 // @ 0x01008100
 void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
 {
-    cSPSimulatorSpaceGame_s0100_77e0* self = this;
-    Vector3* cityPos = GetCurrentStar()->GetCities();
-
-    cSPSimulatorSpaceGame_s0100_77e0* sim = GetUFOSimulator_s0100_77e0();
+    const Vector3* const cityPos = GetCurrentStar()->GetCities();
+    cSPSimulatorSpaceGame_s0100_77e0* const sim = GetUFOSimulator_s0100_77e0();
     sim->BeginChase(2);
-    cSPGameDataUFO_s0100_77e0* player = sim->GetPlayerInventory();
-
     Vector3 playerPos;
-    player->mSpatial.GetPositionOut(&playerPos);
+    sim->GetPlayerInventory()->mSpatial.GetPositionOut(&playerPos);
 
-    cSPGameDataUFO_s0100_77e0** cur = self->mUFOsBegin;
-    for (;;) {
-        if (cur == self->mUFOsEnd)
-            break;
-        cSPGameDataUFO_s0100_77e0** nxt = cur + 1;
-        cSPGameDataUFO_s0100_77e0* ufo = *cur;
+    UFORefVector_s01008100& ufos = *(UFORefVector_s01008100*)&mUFOsBegin;
+    for (UFORef_s01008100* it = ufos.mpBegin; it != ufos.mpEnd;) {
+        UFO_s01008100* const ufo = it->mpObject;
         if (ufo->IsDestroyed()) {
-            for (cSPGameDataUFO_s0100_77e0** d = cur, ** s = nxt; s != self->mUFOsEnd; ++s)
-                *d++ = *s;
-            self->mUFOsEnd -= 1;
-            cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
-            if (tail)
-                tail->Release();
+            it = ufos.erase(it);
             continue;
         }
-        ++cur;
-
+        ++it;
         ufo->SetDestination(cityPos);
         ufo->PopToDestination();
         ufo->SetDestinationOffset((const Vector3*)&::g_16dc100);
-
-        Vector3 d2;
-        d2.x = cityPos->x + kZAxis.x;
-        d2.y = cityPos->y + kZAxis.y;
-        d2.z = cityPos->z + kZAxis.z;
-        ufo->SetDestination(&d2);
-
-        Quaternion q;
-        QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
-        ufo->mOrientation = q;
-        ufo->mSpatial.Notify();
+        ufo->SetDestination((const Vector3*)&Sum_s01008100(*cityPos, *(const Vector3*)&kZAxis));
+        Quaternion facing;
+        ufo->mOrientation = *QuaternionFromFacingAndUp(&facing, &playerPos, (const Vector3*)&kZAxis);
+        ufo->mSpatial.SetScale(1.0f / 65536.0f);
         ufo->OnContextChange(2);
     }
 }
