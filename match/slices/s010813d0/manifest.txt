@@ -10,3 +10,4 @@ slices/s010813d0/s010813d0.cpp  ?setRotatedDir@hkVector4@@QAEXABVhkRotation@@ABV
 slices/s010813d0/s010813d0.cpp  ?setCrossSkewSymmetric@hkMatrix3@@QAEXABVhkVector4@@@Z  010817c0  /vc71 /O2 /MD /Gy /TP
 slices/s010813d0/s010813d0.cpp  ?setAxisAngle@hkQuaternion@@QAEXABVhkVector4@@M@Z  01082310  /vc71 /O2 /MD /Gy /TP
 slices/s010813d0/s010813d0.cpp  ?mul@hkMatrix3@@QAEXABV1@@Z  010820b0  /vc71 /O2 /MD /Gy /TP
+slices/s010813d0/s010813d0.cpp  ?transpose@hkMatrix3@@QAEXXZ  01081520  /vc71 /O2 /MD /Gy /TP

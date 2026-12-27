@@ -261,3 +261,30 @@ extern "C" char* FUN_00a67ce0() throw(...) { return g_016758d4 + 0x240; }
 // @ 0x00ea8ec0
 struct cMixModeDispatch_s00ea_8ec0 { char pad[0x71]; bool field; bool IsRunning(); };
 bool cMixModeDispatch_s00ea_8ec0::IsRunning() { return field; }
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct EapdSystem0cMember : VirtualSlots<3> { virtual int target(int a); };
+struct EapdSystem0c
+{
+    int mOther[165];
+    EapdSystem0cMember mMember;                 // +0x294
+    int forward(int a);
+};
+// @ 0x00a67b40
+int EapdSystem0c::forward(int a) { return mMember.target(a); }
+
+struct EapdSystem14Member : VirtualSlots<5> { virtual int target(int a); };
+struct EapdSystem14
+{
+    int mOther[165];
+    EapdSystem14Member mMember;                 // +0x294
+    int forward(int a);
+};
+// @ 0x00a67b50
+int EapdSystem14::forward(int a) { return mMember.target(a); }
+}  // namespace forwarding

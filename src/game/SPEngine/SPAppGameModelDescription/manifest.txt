@@ -49,3 +49,5 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?FUN_007d0b30@@YIXPAU?$ModelVec@UcSplitTxf@@@@HPAUcSplitTxf@@1@Z  007d0b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0cSplitTxf@@QAE@ABU0@@Z  007d0d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ??1cGameModelDescription@@QAE@XZ  007d0f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  __unwindfunclet$?SWARM_GameModelAddCommands@@YAXPAX0PAH@Z$0  01215cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  __unwindfunclet$?OnEndBlock@cGameModelEffectCommand@@QAEXD@Z$0  01215d70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

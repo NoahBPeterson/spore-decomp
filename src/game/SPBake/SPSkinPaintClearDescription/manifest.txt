@@ -9,3 +9,4 @@
 ../src/game/SPBake/SPSkinPaintClearDescription.cpp  _ErrorStringCtor  0052df30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintClearDescription.cpp  ??0MapStr@@QAE@PAPAX@Z  0052dfe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintClearDescription.cpp  __unwindfunclet$?Execute@cSPSkinPaintClearCommand_s0052d460@@UAEXAAVcArguments@ArgScript@EA@@@Z$0  0120bcb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintClearDescription.cpp  __unwindfunclet$?SWARM_SPSkinPaintClearAddCommands@@YAXPAUcFormatParser@ArgScript@@@Z$0  0120bc70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include

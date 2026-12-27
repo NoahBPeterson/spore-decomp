@@ -84,3 +84,4 @@
 ../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00efe5c0@@YAIXZ  00efe5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?Count@S_00f04060@@QBEHXZ  00f04060  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?NounId@PaletteCtx_s00f0_d3e0@@QAEPAXXZ  00f0d3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?forward@AssetData@forwarding@@QAEXXZ  00641400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

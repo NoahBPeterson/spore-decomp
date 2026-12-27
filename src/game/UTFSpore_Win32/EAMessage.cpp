@@ -649,6 +649,12 @@ bool EA::Messaging::MessageQueue::GetNextMessage(Message& out)
     return false;
 }
 
+// @ 0x00883aa0 (RemoveHandlerFunction is the same code, folded onto this address)
+bool EA::Messaging::Server::RemoveHandler(EA::Messaging::IHandler* handler, unsigned int id, int priority)
+{
+    return RemoveHandlerInternal(handler, id, priority);
+}
+
 // @ 0x008845d0
 bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id, int priority)
 {

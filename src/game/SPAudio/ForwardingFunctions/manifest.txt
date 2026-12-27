@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPAudio/ForwardingFunctions.cpp  ?forward@SoundPlayer@forwarding@@QAEXHPAX@Z  0112ccc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/ForwardingFunctions.cpp  ?forward@Sound14@forwarding@@QAE_NI@Z  00a1aee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
