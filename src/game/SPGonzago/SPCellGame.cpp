@@ -2838,9 +2838,6 @@ extern "C" int* FUN_00e52910_00e52910(int slot) throw(...);   // level kind -> b
 extern float  gK_1486110;         // 0x01486110  5.0f
 float gK_14007f4 = 15.0f;         // 0x014007f4  15.0f
 float gK_13ec5b4 = 1000.0f;         // 0x013ec5b4  1000.0f
-extern "C" void  __fastcall FUN_00e78b20(float* center, int pool, float radius, int exclude); // 0x00e78b20
-extern "C" void  FUN_00e577a0(int cell, float* dir);                       // 0x00e577a0
-extern "C" void* FUN_00e74a20(int pool, void* pos, int z, int entry);      // 0x00e74a20 CreateCell
 // ---- items of slice s00e794f0 end
 
 // declared here for FUN_00e61630; defined below
@@ -14739,6 +14736,17 @@ __declspec(noinline) void FUN_00e794f0(int a, int b, float c, char back)
     *(char*)(gCellGame + 0x518c) = 0;
 }
 
+// Keep the sweep with its caller so cl can pass the centre and pool in registers.
+// @ 0x00e78b20
+static __declspec(noinline) void __cdecl FUN_00e78b20(int center, int pool, float radius, int exclude)
+{
+    int hits[512];
+    const int n = collectSphereBFS((EffTree*)pool, (float*)center, radius, hits, 0x200, 0);
+    for (int i = 0; i < n; ++i)
+        if (hits[i] != exclude)
+            FUN_00e780a0(hits[i], 0, 0.0f, 0);
+}
+
 // @ 0x00e79720
 namespace SP {
 __declspec(noinline) void sCinematicGoldy_Start()
@@ -14753,40 +14761,38 @@ __declspec(noinline) void sCinematicGoldy_Start()
     char* c = (char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x516c));
     if (c != 0) FUN_00e780a0(*(int*)c, 0, 0.0f, 0);
 
-    char scratch[0x18];
-    float* d = FUN_00e5eb20_f((float*)scratch, (int)self);
-    FUN_00e577a0((int)(self + 0x4c), d);
-
-    FUN_00e78b20((float*)(gCellUI + 0x48), *(int*)(gCellGame + 0x40fc), gK_1486110,
-                 *(int*)(gCellGame + 0x411c));
-    FUN_00e78b20((float*)(gCellUI + 0x48), *(int*)(gCellGame + 0x40fc), gK_14007f4,
-                 *(int*)(gCellGame + 0x411c));
-
-    char posA[0xc], posB[0xc];
-    int e1 = SP::StaticResourceHandle(1);
-    char* cellA = (char*)FUN_00e74a20(*(int*)(gCellGame + 0x40fc), posA, 0, e1);
-    int e2 = SP::StaticResourceHandle(2);
-    char* cellB = (char*)FUN_00e74a20(*(int*)(gCellGame + 0x40fc), posB, 0, e2);
+    CellAxis posA, posB;
+    Vector3 direction;
+    FUN_00e577a0((int)(self + 0x4c), FUN_00e5eb20_f(&direction.x, (int)self),
+                 (const CellAxis*)(gCellUI + 0x48), &posA, &posB);
+    FUN_00e78b20((int)&posA, *(int*)(gCellGame + 0x40fc), gK_1486110, *(int*)(gCellGame + 0x411c));
+    FUN_00e78b20((int)&posB, *(int*)(gCellGame + 0x40fc), gK_14007f4, *(int*)(gCellGame + 0x411c));
+    const int cellA = FUN_00e74a20(*(int*)(gCellGame + 0x40fc), (int)&posA, 0.0f,
+                                     SP::StaticResourceHandle(1), 2, 1.0f, 0.0f, 1, 0, 0);
+    const int cellB = FUN_00e74a20(*(int*)(gCellGame + 0x40fc), (int)&posB, 0.0f,
+                                     SP::StaticResourceHandle(2), 3, 1.0f, 0.0f, 1, 0, 0);
 
     *(char*)(gCellGame + 0x518c) = 1;
 
-    char* p1 = (char*)((cCellPool*)(gCellGame + 0x1c))->Get((int)cellA);
+    char* p1 = (char*)((cCellPool*)(gCellGame + 0x1c))->Get(cellA);
     *(char*)(p1 + 0x354) = 1;
 
-    char* p2 = (char*)((cCellPool*)(gCellGame + 0x1c))->Get((int)cellB);
+    char* p2 = (char*)((cCellPool*)(gCellGame + 0x1c))->Get(cellB);
     *(float*)(p2 + 0x230) = gK_13ec5b4;
+    const float cameraTime = gK_1473c70;
     *(char*)(p2 + 0x354)  = 1;
-    *(int*)(p2 + 0x22c)   = (int)cellA;
-    *(int*)(gCellUI + 0xe0)   = (int)cellA;
-    *(float*)(gCellUI + 0xf4) = gK_1473c70;
+    *(int*)(p2 + 0x22c)   = cellA;
+    *(int*)(gCellUI + 0xe0)   = cellA;
+    *(float*)(gCellUI + 0xf4) = cameraTime;
 
     int slot = ((cCellPool*)(gCellGame + 0x54))->Alloc();
     cCellCmd_s00e7_94f0* cmd = (cCellCmd_s00e7_94f0*)((cCellPool*)(gCellGame + 0x54))->Get(slot);
-    cmd->t1c = gK_14007f4;
-    cmd->t20 = gK_14007f4;
+    const float duration = gK_14007f4;
+    cmd->t1c = duration;
+    cmd->t20 = duration;
     cmd->kind24 = 0x24;
-    cmd->src28 = (int)cellA;
-    cmd->arg2c = (int)cellB;
+    cmd->src28 = cellA;
+    cmd->arg2c = cellB;
     cmd->arg30 = -1;
     cmd->arg34 = -1;
     cmd->arg38 = 0; cmd->arg3c = 0;
@@ -14800,7 +14806,7 @@ __declspec(noinline) void sCinematicGoldy_Start()
 
     *(int*)(gCellGame + 0x5194) = slot;
     *(int*)(gCellGame + 0x5198) = slot;
-    GetTriggerMgr()->PostTrigger("goldies_demise", 0, 0, 0, 0, 0);
+    ((cTriggerMgr*)GetTriggerMgr())->PostTrigger((int)"goldies_demise", 0, 0, 0, 0, 0);
 }
 }  // namespace SP
 
