@@ -123,3 +123,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyUnlockedItem@cCreatureCollectableItemsScenario@@QAEX_KPAVcSporeCreature@@PAVcItemTracker@@_N@Z  00d3d4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CRGFilterPickedObjectCallback@@YA_NPAUcPickedModelRay@@@Z  00d39070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyNounCreatureCollision@@YAXPAX00ABUVector3@@101M@Z  00d3a0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Evaluate@cCreatureLevelUpScenario@port_00d41560@@QAE_NH@Z  00d41560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

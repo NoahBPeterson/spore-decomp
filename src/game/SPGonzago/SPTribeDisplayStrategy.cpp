@@ -1132,15 +1132,12 @@ struct cTribeDisplayStrategy_s00cc_d050 {
     Swatch* m_swatch;                            // +0x2b8
     RefObj* m_swatchWin;                         // +0x2bc
     Pool    m_pool;                              // +0x2c0
-    u8      pad4d8[0x4dc - 0x4d8];
-    void*   m_p4dc;                              // +0x4dc
-    u8      pad4e0[0x4f0 - 0x4e0];
+    u8      mTargetedTrees[0x18];                // +0x4d8  eastl::vector_map<uint64_t, cSPVector3>
     void*   m_helperA;                           // +0x4f0
     void*   m_helperB;                           // +0x4f4
 
     void Deactivate();                           // 0x00ccd050
     void UpdateTargetedTreeEffects();            // 0x00ccd3a0
-    void FUN_00ccd3a0();                         // 0x00ccd3a0
     void MakeTribeIcons();                       // 0x00ccd8a0
     void DrawLayer(void* p2, unsigned p3, unsigned p4);   // 0x00ccdc30
     void OnWinProcAdd(void* p2);                 // 0x010829f0
@@ -4360,12 +4357,258 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     ((Simulator::cSelectionEffectStreamer*)m_helperB)->DestroyEffect();
 }
 
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int size);   // 0x011e0744, the CRT's memcpy
+extern "C" void* gPropertyManager;                                // 0x0158128c
+extern float gDefaultFloatValue;                                  // 0x015d9c6c
+struct SPVec;
+struct cQueryMgr { void FUN_00b09070(uint32_t position, float radius, SPVec* found, int kind); };   // 0x00b09070, defined in SPGonzago/SPPlanet.cpp
+struct cFruitObj2 { uint32_t GetSlotCount(); };                   // 0x00b05980, defined in SPGonzago/SPPlanet.cpp
+struct cFruitGroupOps_s00b0_1690 { void SetEffect(uint32_t mode, uint8_t force); };   // 0x00b01b50, defined in SPGonzago/SPPlanet.cpp
+namespace SP { namespace Audio { struct SoundVector { __declspec(noalias) void VectorInsert(unsigned int* position, const unsigned int* value); }; } }   // 0x00ea9440, defined in SPAudio/SPAudioMixMode.cpp
+
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void Slot(VirtualSlots<N>*); };
+template <> struct VirtualSlots<0> {};
+
+// The trees the player's tribe is sent to gather from, keyed by their rounded position.
+namespace TargetedTrees {
+struct Entry {                                                    // eastl::pair<uint64_t, cSPVector3>
+    uint64_t  first;
+    cSPVector3 second;
+};
+struct EntryMap {                                                 // eastl::vector_map<uint64_t, cSPVector3>
+    Entry*  mpBegin;
+    Entry*  mpEnd;
+    Entry*  mpCapacity;
+    int     mAllocator[2];
+    uint8_t mCompare;
+
+    EntryMap() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~EntryMap() { if (mpBegin) operator delete[](mpBegin); }
+    EntryMap& operator=(const EntryMap& other)
+    {
+        ((::Vec3D*)this)->Assign((const ::Vec3D&)other);
+        mCompare = other.mCompare;
+        return *this;
+    }
+    Entry* begin() { return mpBegin; }
+    Entry* end() { return mpEnd; }
+    static __forceinline Entry* Copy(Entry* first, Entry* last, Entry* dest)
+    {
+        for (; first != last; ++first, ++dest)
+            *(::Vertex3D*)dest = *(const ::Vertex3D*)first;
+        return dest;
+    }
+    __forceinline Entry* erase(Entry* position)
+    {
+        if (position + 1 < mpEnd)
+            Copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+    __forceinline uint32_t erase(const uint64_t& key)
+    {
+        Entry* const it = find(key);
+        if (it != mpEnd) {
+            erase(it);
+            return 1;
+        }
+        return 0;
+    }
+    __forceinline Entry* find(const uint64_t& key)
+    {
+        Entry* const last = mpEnd;
+        Entry* const it = (Entry*)FUN_00ccad80_impl((unsigned char*)mpBegin, (unsigned char*)last, &key, mCompare);
+        Entry* const next = (it == last || key < it->first) ? it : it + 1;
+        return it != next ? it : last;
+    }
+    cSPVector3& operator[](const uint64_t& key) { return *(cSPVector3*)((::CitizenTree*)this)->DoInsertValue((void*)&key); }
+};
+struct FruitGroup {
+    char  mPad00[0xa0];
+    void* mpEffect;                                               // +0xa0
+    void SetEffect(uint32_t mode) { ((::cFruitGroupOps_s00b0_1690*)this)->SetEffect(mode, 0); }
+    uint32_t GetSlotCount() { return ((::cFruitObj2*)this)->GetSlotCount(); }
+};
+struct GroupSet {                                                 // eastl::vector_set<FruitGroup*>
+    FruitGroup** mpBegin;
+    FruitGroup** mpEnd;
+    FruitGroup** mpCapacity;
+    int     mAllocator[2];
+
+    GroupSet() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~GroupSet() { if (mpBegin) operator delete[](mpBegin); }
+    FruitGroup** erase(FruitGroup** first, FruitGroup** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(FruitGroup* const& group)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) FruitGroup*(group);
+        else
+            ((SP::Audio::SoundVector*)this)->VectorInsert((unsigned int*)mpEnd, (const unsigned int*)&group);
+    }
+    __forceinline FruitGroup** lower_bound(FruitGroup* key)
+    {
+        FruitGroup** first = mpBegin;
+        int count = (int)(mpEnd - first);
+        while (count > 0) {
+            int half = count >> 1;
+            if (first[half] < key) {
+                first += half + 1;
+                count += -1 - half;
+            } else {
+                count = half;
+            }
+        }
+        return first;
+    }
+    __forceinline bool contains(FruitGroup* key)
+    {
+        FruitGroup** const it = lower_bound(key);
+        FruitGroup** const next = (it == mpEnd || key < *it) ? it : it + 1;
+        return it != next;
+    }
+};
+struct FoundGroups {                                              // eastl::fixed_vector<FruitGroup*, 256>
+    FruitGroup** mpBegin;
+    FruitGroup** mpEnd;
+    FruitGroup** mpCapacity;
+    int     mAllocator[2];
+    int     mFlag;
+    FruitGroup*  mBuffer[256];
+
+    __forceinline FoundGroups() : mFlag(0)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mBuffer + 256;
+    }
+    __forceinline ~FoundGroups()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct Value {                                                    // an EA::Variant
+    float    mFloat;
+    char     mPad04[0x0c];
+    uint8_t  mFlags;                                              // +0x10
+    uint8_t  mPad11;
+    uint16_t mType;                                               // +0x12
+};
+struct PropertyList : VirtualSlots<9> {
+    virtual bool Get(uint32_t id, Value*& value);                 // +0x24
+};
+static inline const float& FloatOf(const Value* value)
+{
+    const uint16_t type = value->mType;
+    if (type == 0xd || type == 0x10) {
+        if (value->mFlags & 0x30)
+            return **(const float* const*)value;
+        return *(type ? &value->mFloat : 0);
+    }
+    return gDefaultFloatValue;
+}
+static inline float GetFloat(PropertyList* properties, uint32_t id, float defaultValue)
+{
+    Value* value;
+    if (properties && properties->Get(id, value))
+        return FloatOf(value);
+    return defaultValue;
+}
+struct SpatialPart : VirtualSlots<20> {
+    virtual bool IsMoving();                                      // +0x50
+};
+struct Order {
+    int        mType;
+    char       mPad04[0x2c - 4];
+    cSPVector3 mTarget;                                           // +0x2c
+};
+struct Citizen {
+    char                  mPad000[0xc0];
+    SpatialPart           mSpatial;                               // +0xc0
+    char                  mPad0c4[0xb4c - 0xc4];
+    ::cAgentOrderManager* mpOrders;                               // +0xb4c
+};
+struct Citizens { Citizen** mpBegin; Citizen** mpEnd; };
+struct GatheringTribe : VirtualSlots<36> {
+    virtual Citizens& GetCitizens();                              // +0x90
+};
+static inline uint64_t KeyOf(const cSPVector3& position)
+{
+    return (((((uint64_t)(int64_t)position.x) << 16) | (int64_t)position.y) << 16) | (int64_t)position.z;
+}
+static __forceinline void FindGroups(const cSPVector3& position, float radius, FoundGroups& found)
+{
+    ((::cQueryMgr*)SP::FruitManager())->FUN_00b09070((uint32_t)&position, radius, (SPVec*)&found, 0);
+}
+}
+
 // @ 0x00ccd3a0
+// Lights up the trees that the tribe's citizens are on their way to, and clears the ones nobody goes to any more.
 void cTribeDisplayStrategy_s00cc_d050::UpdateTargetedTreeEffects()
 {
-    // Rebuild the shared 0x18-byte vertex scratch from this object's +0x4d8 array and
-    // mark the player tribe's rideable-tree markers.  Not reconstructed (eastl
-    // fixed-vector / rbtree template bodies, atexit-guarded statics, _ftol2 packing).
+    using namespace TargetedTrees;
+    GatheringTribe* const tribe = (GatheringTribe*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+    Citizens& citizens = tribe->GetCitizens();
+
+    static EntryMap sLastTargets;
+    EntryMap& targets = (EntryMap&)mTargetedTrees;
+    sLastTargets = targets;
+    static GroupSet sTargetedGroups;
+    sTargetedGroups.clear();
+
+    const float radius = GetFloat((PropertyList*)gPropertyManager, 0x2ffd8df3, 10.0f);
+
+    for (Citizen **it = citizens.mpBegin, **last = citizens.mpEnd; it != last; ++it) {
+        Citizen* const citizen = *it;
+        Order* const order = (Order*)citizen->mpOrders->FirstPending();
+        if (order && order->mType == 2 && citizen->mSpatial.IsMoving()) {
+            const cSPVector3& target = order->mTarget;
+            const uint64_t key = KeyOf(target);
+
+            Entry* const old = sLastTargets.find(key);
+            if (old != sLastTargets.mpEnd) {
+                if (old + 1 < sLastTargets.mpEnd)
+                    CopyVertex3D((::Vertex3D*)(old + 1), (::Vertex3D*)sLastTargets.mpEnd, (::Vertex3D*)old);
+                --sLastTargets.mpEnd;
+            }
+            if (targets.find(key) == ((EntryMap&)mTargetedTrees).end())
+                targets[key] = target;
+
+            FoundGroups found;
+            FindGroups(target, radius, found);
+            for (FruitGroup** group = found.mpBegin; group != found.mpEnd; ++group) {
+                FruitGroup* const item = *group;
+                uint32_t effect = 0;
+                if (item) {
+                    if (item->mpEffect)
+                        effect = 1;
+                    if (item->GetSlotCount() > 0)
+                        effect = 2;
+                }
+                item->SetEffect(effect);
+                if (effect)
+                    sTargetedGroups.push_back(item);
+            }
+        }
+    }
+
+    for (Entry* entry = sLastTargets.mpBegin; entry != sLastTargets.mpEnd; ++entry) {
+        const cSPVector3 position = entry->second;
+        FoundGroups found;
+        FindGroups(position, radius, found);
+        for (FruitGroup** group = found.mpBegin; group != found.mpEnd; ++group) {
+            if (!sTargetedGroups.contains(*group))
+                (*group)->SetEffect(0);
+        }
+
+        targets.erase(entry->first);
+    }
 }
 
 extern "C" void FUN_00b1e500();                                   // 0x00b1e500
@@ -4622,7 +4865,7 @@ void cTribeDisplayStrategy_s00cc_d050::DrawLayer(void* p2, unsigned p3, unsigned
         if (bar != 0)
             bar->Update(ratio, tribe->v0a4());
         ((cTribeDisplayStrategy_s00cc_c190*)this)->Update();
-        FUN_00ccd3a0();
+        UpdateTargetedTreeEffects();
         FUN_00cc9890();
         ((cTDS*)m78)->FUN_00ccb2c0(f * 0.001f);
         m50->FUN_00e313c0((float)p4 * 0.001f);

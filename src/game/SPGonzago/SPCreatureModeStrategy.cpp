@@ -64,6 +64,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/MissionMgr.h"
+#include "SP/cSPEditorPaintTheme.h"
 #include "SP/DirtyState.h"
 using SP::cStaticBuffer;
 #include "nSPBehaviorTree/Stimuli.h"
@@ -264,8 +265,8 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
 }; }
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
-    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
     void AddToSet(unsigned int const*);  // 0x00c78420
+    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
     bool HasEntryInSet(unsigned int const*);  // 0x00c77c50
 }; }
 struct cCreatureDisplayStrategyA_s00d2aec0 {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
@@ -3721,6 +3722,7 @@ public:
     void AddTotal(int n);               // 0x005939b0 (ret 4)
 };
 struct cTerrainSphere_s00cd8070 {           // defined in SPGonzago/SmallFunctions.cpp
+    int  FUN_00c77340(unsigned int key);     // 0x00c77340 (whether the map holds key)
     void FUN_00c79f00(int key, int value);   // 0x00c79f00 (stores value under key in the map at +0x698)
 };
 class cTerrainSphere_s00d4_8010
@@ -3825,8 +3827,10 @@ struct cForageRadiusSource {
     char  mPad_0000[0x358];
     float mRadius;                                        // +0x358
 };
+struct HomeInfo;
 struct cSPCreatureBase {
     char mPad_0000[0xe84];
+    HomeInfo* FUN_00c04590();                             // 0x00c04590, defined in SPGonzago/SPLinkMissingB.cpp
     __forceinline cForageRadiusSource* GetForageRadiusSource() { return (cForageRadiusSource*)((const ::SP::cSPCreatureBase*)this)->GetArchetype(); }  // 0x00c0c1a0
 };
 // ---- items of slice s00d38a30 end
@@ -10902,10 +10906,280 @@ void __stdcall FUN_00d414e0(uint32_t tuningId)
     }
 }
 
-// @ 0x00d41560
-void __cdecl FUN_00d41560()
+struct Vertex3D {                                                    // one decal segment (SP::cTerrainDecalSegmentInfo)
+    rw::math::fpu::Vector3Template<float, 0> mPosition;
+    float mSize;
+    int   mTextureID;
+    rw::math::fpu::Vector3Template<float, 0> mColor;
+    int   mDecalID;
+};
+struct Vertex3DVec { void push_back(const Vertex3D* value); };       // 0x00b85db0, defined in SPGonzago/SPPlanetModel.cpp
+struct ModeSetter { void SetValue(uint32_t value); };                // 0x00d4af70, defined in SPGonzago/SPDramaManager.cpp
+struct Sim { void goStop(); };                                       // 0x00ad7dc0, defined in SPGonzago/_at_00ad79d0.cpp
+void __fastcall FUN_00bbc3f0(char* terraformingManager);             // 0x00bbc3f0, defined in SPGonzago/SmallFunctions.cpp
+namespace port_00d41560 {
+
+// One guide line of the creature game: a decal size and the points it runs through.
+struct cGuideLine {
+    float mSize;                                                    // +0x00
+    eastl::vector<cSPVector3, eastl::sp_vector_allocator> mPoints;  // +0x04
+};
+
+struct cDecalTerrain {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4();
+    virtual uint32_t AddDecalSegments(struct cSegmentList* segments);   // +0xb8
+    virtual void vbc();
+    virtual void RemoveDecal(uint32_t decalID);                                  // +0xc0
+};
+struct cDecalPlanet {
+    char           pad00[0x24];
+    cDecalTerrain* mpTerrain;    // +0x24
+};
+static __forceinline cDecalPlanet* DecalPlanet() { return (cDecalPlanet*)SP::PlanetModel(); }
+
+struct cSegmentVec { void FUN_00cc5440(uint32_t count); };   // 0x00cc5440: the segment vector's reserve
+struct cSegmentList {                                        // SP::cTerrainDecalSegListInfo, with the vector's inline members
+    void*    mpRoadInstance;
+    uint32_t mBegin, mEnd, mCapacity;
+    uint32_t mAllocator[2];
+
+    cSegmentList() : mBegin(0), mEnd(0), mCapacity(0) {}
+    void Reserve(uint32_t count) { ((cSegmentVec*)&mBegin)->FUN_00cc5440(count); }
+    void Add(const ::Vertex3D& segment) { ((::Vertex3DVec*)&mBegin)->push_back(&segment); }
+};
+
+struct cDecalIDs {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator[2];
+
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void push_back(uint32_t id) { ((::UIntVecOut*)this)->push_back(id); }
+    uint32_t* erase(uint32_t* first, uint32_t* last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct ISpatialPart {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();    // +0x2c
+};
+struct cAvatarView {
+    char         pad000[0xc0];
+    ISpatialPart mSpatial;                      // +0xc0
+    char         pad0c4[0xb5e - 0xc4];
+    bool         mbIsDead;                      // +0xb5e
+
+    bool IsAdult() const { return ((const SP::cSPCreatureBase*)this)->IsAdult(); }
+    void* GetNest() { return ((::cSPCreatureBase*)this)->FUN_00c04590(); }
+};
+static __forceinline cAvatarView* Avatar() { return (cAvatarView*)SP::NounManager()->GetAvatar(); }
+
+struct cPlayerFlags {
+    int  Has(uint32_t flag) { return ((::cTerrainSphere_s00cd8070*)this)->FUN_00c77340(flag); }
+    bool Get(uint32_t flag, int* value) { return ((SP::cPlayer_s00c7_7380*)this)->GetFlagValue(flag, value); }
+    void Set(int flag, int value) { ((::cTerrainSphere_s00cd8070*)this)->FUN_00c79f00(flag, value); }
+    void Clear(uint32_t flag) { ((::Sphere_s00d40cc0*)this)->ClearFlag(flag); }
+};
+static __forceinline cPlayerFlags* Player() { return (cPlayerFlags*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere(); }
+
+struct cStrategyView {
+    char pad00[0x4c];
+    eastl::vector<cGuideLine, eastl::sp_vector_allocator> mGuideLines;   // +0x4c
+    char pad60[0x68 - 0x60];
+    ::cCreatureDisplayStrategyA_s00d2aec0* mpDisplay;                    // +0x68
+    char pad6c[0xde - 0x6c];
+    bool mbDelayedTransitionFromCLG;                                     // +0xde
+
+    bool CanAdvanceToTribe() { return ((bool (__thiscall*)(void*))&::FUN_00d38900)(this); }
+};
+
+struct cDramaState {
+    char     pad00[0x6c];
+    uint32_t mFlags;            // +0x6c
+    bool IsFlagSet(int bit) const { return (mFlags >> bit) & 1; }
+    int  GetLevel() { return ((SP::cSPEditorPaintTheme*)this)->GetPropThemeID(); }
+};
+static __forceinline cDramaState* DramaState() { return (cDramaState*)DramaManagerInstance(); }
+
+struct cMissionState {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual int GetState();     // +0x60
+};
+static inline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
 {
+    float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
 }
+struct cNestHerd : SP::cNearNoun {
+    char      pad000[0x160];
+    SP::cNest* mpNest;          // +0x160
+};
+static __forceinline bool IsCinematicPlaying() { return FUN_00ac80f0(SP::TribeRelationshipManager()) != 0; }
+
+enum {
+    kGuideFlag    = 0x54fb6bf,
+    kLevelUpFlag  = 0x3a8d77c,
+    kNestFlag     = 0x514a219,
+    kPosseWindowA = 0x6455b55,
+    kPosseWindowB = 0x652a628,
+    kPosseWindowC = 0x44827b8,
+    kMissionComplete = 5
+};
+
+class cCreatureLevelUpScenario {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Stop();        // +0x14
+    bool Evaluate(int event);   // 0x00d41560
+
+    uint32_t  mState;           // +0x04
+    cDecalIDs mGuideDecals;     // +0x08
+    char      pad1c[0x30 - 0x1c];
+    bool      mbGuidesShown;    // +0x30
+};
+
+// @ 0x00d41560
+bool cCreatureLevelUpScenario::Evaluate(int event)
+{
+    cPlayerFlags* player = Player();
+    cAvatarView* avatar = Avatar();
+    if (!player || !avatar || avatar->mbIsDead) {
+        Stop();
+        return false;
+    }
+
+    cStrategyView* strategy = (cStrategyView*)::SP::g_CreatureModeStrategy;
+    SP::PlanetModel();
+    void* nest = avatar->GetNest();
+
+    if (player->Has(kGuideFlag)) {
+        if (!mbGuidesShown && mGuideDecals.empty()) {
+            mbGuidesShown = true;
+            cDecalPlanet* planet = DecalPlanet();
+            FUN_00bbc3f0((char*)SP::TerraformingManager());
+            cDecalTerrain* terrain = planet->mpTerrain;
+            if (!strategy->mGuideLines.empty()) {
+                for (cGuideLine *line = strategy->mGuideLines.begin(), *end = strategy->mGuideLines.end(); line != end; ++line) {
+                    if (line->mPoints.empty())
+                        continue;
+                    cSegmentList* segments = new ("Simulator", 0, 0, 0, 0) cSegmentList;
+                    segments->Reserve(line->mPoints.size());
+                    for (cSPVector3 *point = line->mPoints.begin(), *last = line->mPoints.end(); point != last; ++point) {
+                        ::Vertex3D segment;
+                        segment.mPosition = *point;
+                        segment.mSize = line->mSize;
+                        segment.mTextureID = 0x53496b14;
+                        segment.mDecalID = -1;
+                        segment.mColor.x = 0.54509807f;
+                        segment.mColor.y = 0.27058825f;
+                        segment.mColor.z = 0.07450981f;
+                        segments->Add(segment);
+                    }
+                    uint32_t added = terrain->AddDecalSegments(segments);
+                    mGuideDecals.push_back(added);
+                }
+            }
+        }
+    } else if (!mGuideDecals.empty()) {
+        mbGuidesShown = false;
+        cDecalTerrain* terrain = DecalPlanet()->mpTerrain;
+        for (uint32_t i = 0, count = mGuideDecals.size(); i < count; ++i)
+            terrain->RemoveDecal(mGuideDecals.mpBegin[i]);
+        mGuideDecals.clear();
+    }
+
+    int levelUpState = 0;
+    if (player->Get(kLevelUpFlag, &levelUpState)) {
+        switch (levelUpState) {
+        case 3:
+            player->Clear(kLevelUpFlag);
+            break;
+        case 2: {
+            cAvatarView* creature = Avatar();
+            if (!creature->mbIsDead && creature->IsAdult() && !IsCinematicPlaying()) {
+                ((::Scenario*)this)->FUN_00d3fcf0();
+                player->Set(kLevelUpFlag, 3);
+            }
+            break;
+        }
+        case 1:
+            if (strategy && strategy->mpDisplay) {
+                if (DramaState()->IsFlagSet(4)) {
+                    strategy->mpDisplay->SetPosseWindowState(kPosseWindowA, false);
+                    strategy->mpDisplay->SetPosseWindowState(kPosseWindowB, false);
+                } else if (strategy->CanAdvanceToTribe()) {
+                    strategy->mpDisplay->SetPosseWindowState(kPosseWindowA, true);
+                    strategy->mpDisplay->SetPosseWindowState(kPosseWindowB, true);
+                    strategy->mpDisplay->SetPosseWindowState(kPosseWindowC, false);
+                }
+            }
+            break;
+        }
+    }
+
+    int nestState;
+    if (player->Get(kNestFlag, &nestState)) {
+        if (nestState == 1) {
+            if (avatar->IsAdult()) {
+                uint32_t missions[2] = { 0x3a5e2b34, 0x51bc3d0 };
+                for (uint32_t i = 0; i < 2; ++i) {
+                    uint32_t id = missions[i];
+                    IRefLite* mission = ((::MissionMgr*)GetCreatureMissionManager())->GetMissionByID(id);
+                    if (!mission) {
+                        ((::MissionMgr*)GetCreatureMissionManager())->AddTutorialMission(id);
+                        break;
+                    }
+                    if (((cMissionState*)mission)->GetState() != kMissionComplete)
+                        break;
+                }
+                player->Set(kNestFlag, 2);
+                ((::Sim*)SP::TribeRelationshipManager())->goStop();
+            }
+        } else if (nestState == 2) {
+            if (!strategy->mbDelayedTransitionFromCLG) {
+                cNestHerd* herd = (cNestHerd*)GetDesiredAvatarHerd(1);
+                float claimDistance = g_01582fa4 * g_01582fa4;
+                if (herd != nest) {
+                    const cSPVector3& avatarPosition = avatar->mSpatial.GetPosition();
+                    const cSPVector3& herdPosition = (const cSPVector3&)*herd->GetPosition();
+                    if (claimDistance > DistanceSquared(herdPosition, avatarPosition)) {
+                        FUN_00d40cc0(herd->mpNest);
+                        ((::ModeSetter*)DramaManagerInstance())->SetValue(DramaState()->GetLevel() + 1);
+                        ((::cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CRG_ClaimNest", 1, 1, 0, 0, 0);
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+}  // namespace port_00d41560
 
 // @ 0x00d41a70
 void SetGlobalAudioProperties(cCreature* avatar)
