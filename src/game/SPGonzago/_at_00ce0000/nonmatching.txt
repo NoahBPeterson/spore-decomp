@@ -1,6 +1,2 @@
 # va  diff-bytes  reason
-00cee340 0 other: moved from slices/s00cedff0/s00cedff0.cpp
-00cee3d0 0 other: moved from slices/s00cedff0/s00cedff0.cpp
 00ceedb0 0 other: moved from slices/s00cedff0/s00cedff0.cpp
-00cee4a0 0 other: moved from match/slices/s00cedff0/s00cedff0.cpp
-00cee820 0 other: moved from match/slices/s00cedff0/s00cedff0.cpp

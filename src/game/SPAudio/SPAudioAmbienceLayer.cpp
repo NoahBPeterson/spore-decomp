@@ -608,51 +608,87 @@ extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int a4)
     ((::BasicString*)(t1010))->assign((char const*)((unsigned int)(t1001)), (char const*)((unsigned int)(t1009)));
     return;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+void SetGlobalProperty(int, float);
+void PostSoundMessage(unsigned int, unsigned int);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00a35610 {
+    __forceinline void f_s00a35610() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            operator delete[]((void *)t1054);
+        }
+    }
+};
 // @ 0x00a35610
 void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
 {
-    AmbienceTag** end = mpEnd;
-    if (end != mpCapacity) {
-        if (pos <= value && value < end)
-            value = value + 1;
-        if (end != 0)
-            *end = end[-1];
-        int moveBytes = (int)(mpEnd - 1) - (int)pos;
-        memmove(mpEnd - (moveBytes >> 2), pos, moveBytes);
-        *pos = *value;
-        mpEnd = mpEnd + 1;
-        return;
-    }
-    int count = mpEnd - mpBegin;
-    AmbienceTag** dst;
-    do {
-        if (count == 0) {
-            count = 1;
-        } else {
-            count = count * 2;
-            if (count == 0) {
-                dst = 0;
-                break;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
             }
         }
-        dst = (AmbienceTag**)operator new[](
-            count * 4, "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    } while (0);
-    int headBytes = (int)pos - (int)mpBegin;
-    AmbienceTag** headCopy = (AmbienceTag**)memcpy(dst, mpBegin, (unsigned int)headBytes);
-    AmbienceTag** insertSlot = headCopy + (headBytes >> 2);
-    if (insertSlot != 0)
-        *insertSlot = *value;
-    AmbienceTag** oldEnd = mpEnd;
-    AmbienceTag** tailCopy = (AmbienceTag**)memcpy(insertSlot + 1, pos, (unsigned int)((int)oldEnd - (int)pos));
-    if (mpBegin != 0)
-        operator delete[]((void*)mpBegin);
-    mpBegin = dst;
-    mpEnd = tailCopy + (((int)oldEnd - (int)pos) >> 2);
-    mpCapacity = dst + count;
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00a35610*)t1003)->f_s00a35610();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 // @ 0x00a35720
@@ -685,28 +721,29 @@ void cAmbienceLayer::Destroy()
     mRefCountVptr = 0x013ef094;
 }
 
+struct C_00645ed0_s00a35840 { void FUN_00645ed0(unsigned int, unsigned int); };
+struct C_00a26ce0_s00a35840 { void FUN_00a26ce0(unsigned int, unsigned int, unsigned int); };
 // @ 0x00a35840
 void cAmbienceLayer::SetProperty(uint32_t key, float value)
 {
-    struct PropertyInsertPair {
-        uint32_t key;
-        float value;
-    };
-    PropertyMapNode* foundNode = 0;
-    void* foundBucket = 0;
-    FindPropertyMapEntry(&mProperties, key, &foundNode, &foundBucket);
-    if (foundNode == mProperties.mpBuckets[mProperties.mnBucketCount]) {
-        uint32_t tag = key & 0xffffff00;
-        PropertyInsertPair entry;
-        entry.key = key;
-        entry.value = value;
-        InsertPropertyMapEntry(&mProperties, &entry, &tag);
+    int v_l20[2];
+    int v_l12[3];
+    int t1003 = (int)this + 140;
+    ((C_00645ed0_s00a35840*)t1003)->FUN_00645ed0((unsigned int)&v_l20, (unsigned int)&key);
+    int t1012 = (v_l20[0]);
+    int t1013 = (int)key;
+    if (t1012 == *(int*)((char*)*(int*)((char*)t1003 + 4) + *(int*)((char*)t1003 + 8)*4)) {
+        *(unsigned char*)&(key) = 0;
+        (v_l20[0]) = t1013;
+        (*(float*)&v_l20[1]) = (float)(float)value;
+        ((C_00a26ce0_s00a35840*)t1003)->FUN_00a26ce0((unsigned int)&v_l12, (unsigned int)&v_l20, key);
     } else {
-        if (foundNode->mValue == value)
+        if (*(float*)((char*)t1012 + 4) == (float)value) {
             return;
-        foundNode->mValue = value;
+        }
+        *(float*)((char*)t1012 + 4) = (float)(float)value;
     }
-    SetGlobalProperty(key, value);
+    SetGlobalProperty((int)t1013, (float)((float)value));
 }
 
 // @ 0x00a358d0
@@ -955,28 +992,76 @@ void AmbRefPairVec::PushBack(AmbRefPair* value)
     }
 }
 
+struct il2c_vc0_s00a35f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1_s00a35f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc2_s00a35f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+struct C_00621f50_s00a35f70 { void FUN_00621f50(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00883860(...);
+struct il2c_m1_00a35f70 {
+    __forceinline int f_s00a35f70(int t1005, int t1058) {
+        int t1039;
+        int t1040;
+        int t1042;
+        int t1043;
+        int t1045;
+        int t1048;
+        int t1049;
+        int t1054;
+        int t1060;
+        int t1061;
+        t1039 = (int)(*(int*)((char*)this + 4));
+        t1040 = (int)(t1039 - (int)*(int*)((char*)this));
+        t1042 = (int)(t1040 >> (int)3);
+        if (t1042 > t1058) {
+            do {
+                t1043 = (int)(*(int*)((char*)((int)this)));
+                t1045 = (int)(*(int*)((char*)(t1043) + (t1058)*8 + 4));
+                t1048 = (int)(t1045);
+                t1049 = (int)((il2c_vc1_s00a35f70*)(t1048))->s12();
+                if (t1049 == t1005) {
+                    t1054 = (int)(t1045);
+                    ((il2c_vc2_s00a35f70*)(t1054))->s5();
+                }
+                t1058 = (int)(t1058 + (int)1);
+            } while (t1058 < t1042);
+        }
+        t1060 = (int)(*(int*)((char*)((int)this) + 4));
+        t1061 = (int)(*(int*)((char*)((int)this)));
+        ((C_00621f50_s00a35f70*)((int)this))->FUN_00621f50((unsigned int)(t1061), (unsigned int)(t1060));
+        return t1058;
+    }
+};
 // @ 0x00a35f70
 bool cAmbienceLayer::Shutdown()
 {
-    IMessageServer* server = (IMessageServer *)EA::Messaging::GetServer();
-    if (server)
-        server->RemoveHandler(this, 0x3a127dc, -9999);
-    mbInitialized = false;
-    if (mbPlaying) {
-        SetProperty(mPropIdDensity, 0.0f);
-        SetProperty(mPropIdX, 0.0f);
-        SetProperty(mPropIdY, 0.0f);
-        SetProperty(mPropIdZ, 0.0f);
-        PostSoundMessage(mVoiceHandle, 1);
-        mbPlaying = false;
+    int t1006 = (int)EA::Messaging::GetServer();
+    int t1058 = 0;
+    if (t1006 != t1058) {
+        ((il2c_vc0_s00a35f70*)t1006)->s11((int)this, 60893148, (int)((-9999)));
     }
-    int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
-    for (int i = 0; i < count; ++i) {
-        IRetailAudioPrimitive* prim = mPrimitives.mpBegin[i].second;
-        if (prim->GetOwner() == this)
-            prim->Shutdown();
+    mbInitialized = (unsigned char)((unsigned char)t1058);
+    if (mbPlaying != (unsigned char)t1058) {
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdDensity, (float)((float)0));
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdX, (float)((float)0));
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdY, (float)((float)0));
+        ((SP::Audio::cAmbienceLayer*)this)->SetProperty((unsigned int)mPropIdZ, (float)((float)0));
+        PostSoundMessage((unsigned int)mVoiceHandle, 1);
+        mbPlaying = (unsigned char)((unsigned char)t1058);
     }
-    EraseAmbRefPairRange(&mPrimitives, 0, mPrimitives.mpBegin, mPrimitives.mpEnd);
+    t1058 = ((il2c_m1_00a35f70*)((int)((int)this + 116)))->f_s00a35f70((int)this, t1058);
     return true;
 }
 
@@ -1171,29 +1256,66 @@ bool cAmbienceLayer::ReadTuningValues()
     return true;
 }
 
+struct il2c_vc0_s00a36570 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int, int);
+};
+extern "C" unsigned char g_014335e4[];
+extern "C" unsigned char g_014335e8[];
+extern "C" unsigned char g_014530bc[];
+extern "C" unsigned char g_014530c4[];
+extern "C" unsigned char g_014530c8[];
+extern "C" unsigned char g_014530ca[];
+struct C_00455d60_s00a36570 { void FUN_00455d60(unsigned int, unsigned int); };
+struct C_0057cb10_s00a36570 { void FUN_0057cb10(unsigned int); };
+int __cdecl FUN_00883860(...);
+int __cdecl FUN_00932e80(...);
+void __cdecl FUN_00f47380(...) throw();
+struct G0_00a36570 {
+    int v_l28[4];
+    __forceinline G0_00a36570(int t1010) {
+        ((C_0057cb10_s00a36570*)((int)((int)&v_l28)))->FUN_0057cb10((unsigned int)(t1010));
+    }
+    __forceinline ~G0_00a36570() {
+        int t1070;
+        int t1071;
+        int t1072;
+        t1070 = (int)((*(int*)&v_l28[2]));
+        t1071 = (int)((*(int*)&v_l28[0]));
+        t1072 = (int)(t1070 - t1071);
+        if (t1072 > (int)1) {
+            if (t1071 != (int)0) {
+                operator delete[]((void *)t1071);
+            }
+        }
+    }
+};
 // @ 0x00a36570
 bool cAmbienceLayer::Init()
 {
-    if (!ReadTuningValues())
-        return false;
-    AmbienceString propName;
-    propName.copyCtor(&mName);
-    propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXBegin + 2);
-    mPropIdX = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
-    mPropIdY = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisZStr);
-    mPropIdZ = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    if (&mName != &propName)
-        ((BasicString*)&mName)->assign(propName.mpBegin, propName.mpEnd);
-    propName.append(kSuffixDensityBegin, kSuffixDensityEnd);
-    mPropIdDensity = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    IMessageServer* server = (IMessageServer *)EA::Messaging::GetServer();
-    if (server)
-        server->AddHandler(this, 0x3a127dc);
-    if ((propName.mpEnd - propName.mpBegin) > 1 && propName.mpBegin)
-        operator delete[]((void*)propName.mpBegin);
-    return true;
+    bool t1004 = (bool)((SP::Audio::cAmbienceLayer*)this)->ReadTuningValues();
+    if (t1004 == 0) {
+        return (bool)((unsigned char)t1004);
+    }
+    int t1010 = (int)this + 16;
+    G0_00a36570 o0(t1010);
+    ((C_00455d60_s00a36570*)((int)((int)&o0.v_l28)))->FUN_00455d60((unsigned int)g_014530c8, (unsigned int)g_014530ca);
+    mPropIdX = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    ((EStr*)((int)((int)&o0.v_l28)))->replace_0091ba20((unsigned int)(((o0.v_l28[1]) - (o0.v_l28[0])) - 1), 1, (char const *)g_014335e8);
+    mPropIdY = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    ((EStr*)((int)((int)&o0.v_l28)))->replace_0091ba20((unsigned int)(((o0.v_l28[1]) - (o0.v_l28[0])) - 1), 1, (char const *)g_014335e4);
+    mPropIdZ = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    if (t1010 != (int)((int)&o0.v_l28)) {
+        ((BasicString*)((int)((int)&o0.v_l28)))->assign((char const *)((unsigned int)*(int*)t1010), (char const *)((unsigned int)*(int*)((char*)t1010 + 4)));
+    }
+    ((C_00455d60_s00a36570*)((int)((int)&o0.v_l28)))->FUN_00455d60((unsigned int)g_014530bc, (unsigned int)g_014530c4);
+    mPropIdDensity = (int)EA::Hash::FNV1_String8((char const *)(o0.v_l28[0]), (unsigned int)(-2128831035), 1);
+    int t1060 = (int)EA::Messaging::GetServer();
+    if (t1060 != 0) {
+        ((il2c_vc0_s00a36570*)t1060)->s8((int)this, 60893148);
+    }
+    return (bool)(1);
 }
 
 // @ 0x00a366e0

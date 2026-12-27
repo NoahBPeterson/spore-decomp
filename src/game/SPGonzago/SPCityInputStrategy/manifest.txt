@@ -1,12 +1,16 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf0fe0@cCityInputStrategy@@QAEIXZ  00cf0fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?OnKeyDown@cCityInputStrategy@@QAEIPAXI@Z  00cf1000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?MenuOff@cCityInputStrategy@@QAEIPAXI@Z  00cf1060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  _FUN_00cf10d0  00cf10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf14d0@cCityInputStrategy@@QAEXXZ  00cf14d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1540@cCityInputStrategy@@QAEIXZ  00cf1540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?OnMouseWheel@cCityInputStrategy@@QAEIPAXI@Z  00cf15e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityInputStrategy.cpp  ?UpdateMovingObject@cCityInputStrategy@@QAEIPAX0@Z  00cf16f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf17b0@cCityInputStrategy@@QAEIPAX0@Z  00cf17b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1aa0@@YGIPAX0@Z  00cf1aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?EnterWeaponMode@cCityInputStrategy@@QAEXH@Z  00cf1be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityInputStrategy.cpp  ?RestoreCommunityEditorOrShopping@cCityInputStrategy_s00cf_1ca0@SP@@QAE_NH@Z  00cf1f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?ToggleTribeBanning@CityInputStrategy_s00cf_2fd0@@QAEXXZ  00cf2fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?ToggleCityBanning@CityInputStrategy_s00cf_2fd0@@QAEXXZ  00cf3040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?OnRightClick@CityInputStrategy_s00cf_3bf0@@QAEHII@Z  00cf4440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -146,22 +146,26 @@ struct FStr32_s0094_fb80 {   // eastl::fixed_string<char,32>
 char __fastcall StreamSSLSocket_Connect(void* self);  // 0x00950970 (stays in the slice: not this object's)
 char __fastcall StreamSSLSocket_SaveClientSession(void* self);  // 0x00950a20 (stays in the slice: not this object's)
 
+struct il2c_vc0_s00950080 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int);
+};
 // @ 0x00950080
 int __cdecl SSLSocketBIOShutdown(void* p)
 {
-    int r = 0;
-    if (p != 0) {
-        if (I32(p, 0x10) != 0) {
-            if (I32(p, 0xc) != 0) {
-                Obj8* o = (Obj8*)(B(I32(p, 0x20)) + 8);
-                o->b30(2);
+    if ((int)p != 0) {
+        if (*(int*)((char*)p + 16) != 0) {
+            if (*(int*)((char*)p + 12) != 0) {
+                ((il2c_vc0_s00950080*)(((int)(((int)(*(int*)((char*)p + 32))) + 8))))->s12(2);
             }
-            I32(p, 0xc) = 0;
-            I32(p, 0x14) = 0;
+            *(int*)((char*)p + 12) = 0;
+            *(int*)((char*)p + 20) = 0;
         }
-        r = 1;
+        return 1;
     }
-    return r;
+    return 0;
 }
 
 // @ 0x009500c0
@@ -351,28 +355,32 @@ int Sock::Write(int buf, int len, unsigned char flag)
     return -1;
 }
 
+extern "C" void __cdecl FUN_01176f90(...);
 // @ 0x00950540
 int __cdecl Fn00950540(void* bio, int b, int c)
 {
-    int r = 0;
-    if (b != 0) {
-        void* t = (void*)(B(I32(bio, 0x20)) + 0x80);
-        r = ((::SocketSecondaryView*)t)->StreamRead((void*)(b), c, 0);
-        BIO_clear_flags(bio, 0xf);
+    int t1001 = 0;
+    if ((int)b != 0) {
+        int t1005 = *(int*)((char*)bio + 32);
+        int t1011 = ((int)((SocketSecondaryView*)(((int)(t1005 + 128))))->StreamRead((void *)b, (int)c, 0));
+        FUN_01176f90(bio, 15);
+        t1001 = t1011;
     }
-    return r;
+    return t1001;
 }
 
+extern "C" void __cdecl FUN_01176f90(...);
 // @ 0x00950580
 int __cdecl Fn00950580(void* bio, int b, int c)
 {
-    int r = 0;
-    if (b != 0) {
-        void* t = (void*)(B(I32(bio, 0x20)) + 0x80);
-        r = ((SocketSecondaryView*)t)->StreamWrite((void const*)((void const*)b), c, 0);
-        BIO_clear_flags(bio, 0xf);
+    int t1001 = 0;
+    if ((int)b != 0) {
+        int t1005 = *(int*)((char*)bio + 32);
+        int t1011 = ((int)((SocketSecondaryView*)(((int)(t1005 + 128))))->StreamWrite((void const *)b, (int)c, 0));
+        FUN_01176f90(bio, 15);
+        t1001 = t1011;
     }
-    return r;
+    return t1001;
 }
 
 // @ 0x009505c0
@@ -438,18 +446,31 @@ int* Sock::AppendVSprintf(const char* fmt, void* ap)
 }
 
 
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_0143ff90[];
+extern "C" unsigned char g_0143ffc8[];
+extern "C" unsigned char g_01440018[];
+extern "C" unsigned char g_014400f0[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00950740 { virtual void f(); char p0[4]; int m0; __forceinline il2c_bc0_s00950740(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x00950740
 void __fastcall Fn00950740(void* self)
 {
-    PTR(self, 0) = (void*)0x014400F0;
-    PTR(self, 8) = (void*)0x01440018;
-    PTR(self, 0x80) = (void*)0x0143FFC8;
-    PTR(self, 0x88) = (void*)0x0143FF90;
-    char* v = (char*)PTR(self, 0xa0);
-    if ((int)(B(PTR(self, 0xa8)) - v) > 1 && v != 0 && v != (char*)PTR(self, 0xb0))
-        operator delete[](v);
-    PTR(self, 0x80) = (void*)0x013EB938;
-    ((SocketDtorView*)self)->Destroy();
+    int t1002 = (int)self;
+    *(int*)t1002 = (int)g_014400f0;
+    *(int*)((char*)t1002 + 8) = (int)g_01440018;
+    ((il2c_bc0_s00950740*)((char*)t1002 + 128))->il2c_bc0_s00950740::il2c_bc0_s00950740((int)g_0143ff90);
+    int t1003 = *(int*)((char*)t1002 + 160);
+    if ((*(int*)((char*)t1002 + 168) - t1003) > 1) {
+        if (t1003 != 0) {
+            if (t1003 != *(int*)((char*)t1002 + 176)) {
+                operator delete[]((void *)t1003);
+            }
+        }
+    }
+    *(int*)((char*)t1002 + 128) = (int)g_013eb938;
+    ((SocketDtorView*)t1002)->Destroy();
 }
 
 #include "EA/Sockets/StreamSocket.h"

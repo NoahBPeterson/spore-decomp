@@ -1,6 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPJobManager.cpp  ?GetHighestBitPowerOf2@EA@@YAII@Z  0068f450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  _InvokeJobCallback  0068f5a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?GetFreeLink@cJobManagerExt@@QAEPAUcJobLink@SP@@XZ  00690050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?PromoteJobPriorityUnderLock@cJobManager@SP@@QAEXAAVcJobData@2@H@Z  006908a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?DoInsertValue@WaitingList@@QAEXPAPAVcJob@SP@@ABQAV23@@Z  00690c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?AddJobDependency@cJobManager@SP@@QAEXAAVcJobData@2@0_N@Z  00691260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?RunJob@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobThread@SP@@PAVcJobData@4@@Z  00691d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Reset@ClsF4A0@@QAEXXZ  0068f4a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Acquire@ClsF540@@QAEXXZ  0068f540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

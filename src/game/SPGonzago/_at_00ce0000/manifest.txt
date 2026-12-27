@@ -7,9 +7,13 @@
 ../src/game/SPGonzago/_at_00ce0000.cpp  ??0cBuildingTuning@SP@@QAE@XZ  00cece70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?GetCreatorScaleModifier@cScaleContext@@QAEMPBUMover_s00ce6960@@@Z  00ce6960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee2c0@@YIXPAUBundleObj_s00cee2c0@@PAX1IMMI@Z  00cee2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee340@@YIPAXPAUVecObj_s00cee340@@PAX@Z  00cee340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?GetTotalAmount@EngSub34@SP@@QBEMXZ  00cee380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee3d0@@YIXPAX00@Z  00cee3d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee4a0@@YIPAXPAUVecObj_s00cee340@@PAXPAM@Z  00cee4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ??1cGameBundleContainer_s00cee7a0@SP@@UAE@XZ  00cee7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /GR- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee7e0@@YIXPAUVecObj18_s00cee7e0@@PAX@Z  00cee7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee820@@YIXPAUVecObj18_s00cee7e0@@PAX1@Z  00cee820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee8e0@@YGXMHPAM@Z  00cee8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee920@@YGXPAX0M0PAM@Z  00cee920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee9c0@@YGXMMPAM@Z  00cee9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

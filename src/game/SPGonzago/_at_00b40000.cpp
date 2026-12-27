@@ -4062,36 +4062,55 @@ __declspec(noinline) void cObj452b0::F()
 
     mHash40.Clear();
 }
+void FUN_00b4d8c0();
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const *, unsigned int, float); }
+struct cMarkerOwner { void AddMarker(float const *, bool); };
 
+extern "C" void __cdecl FUN_0116dd1b(...);
+struct il2c_vc0_s00b452f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+extern "C" unsigned char g_0167eb70[];
+struct C_00645ed0_s00b452f0 { void FUN_00645ed0(unsigned int, unsigned int); };
 // @ 0x00b452f0
 void SP::cGonzagoPhysics::ApplyImpulse(SP::cSpatialObject* pObject, const cSPVector3& impulse, bool bFlag)
 {
-    if (mPhysicsMode == 0)
-    {
-        FUN_00b54340(pObject, &impulse, bFlag);
+    int t1002 = (int)this;
+    if ((int)mPhysicsMode == 0) {
+        ((void(__cdecl*)(...))&FUN_00b54340)(pObject, (unsigned int)(((int)((int)((int)&impulse)))), (unsigned int)(((int)((int)((*(int*)&bFlag))))));
         return;
     }
-
-    if (pObject != 0)
-    {
-        void* r = ((cIfaceB8*)pObject)->Get(0x116dd1b);
-        if (r != 0)
-        {
-            ((cValH*)r)->Register(&impulse, 0);
+    if ((int)pObject != 0) {
+        int t1015 = (int)((il2c_vc0_s00b452f0*)pObject)->s46((int)((int)&FUN_0116dd1b));
+        if (t1015 != 0) {
+            ((cMarkerOwner*)t1015)->AddMarker((float const *)(((int)((int)((int)&impulse)))), false);
             return;
         }
     }
-
-    if (mPhysicsMode == 1)
-    {
-        cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
-        void* node = 0;
-        ht->Find(&node, &pObject);
-        if (node != ht->mBuckets[ht->mBucketCount])
-        {
-            cVal* v = (cVal*)((cValNode*)node)->mValue;
-            v->SetValue(&impulse);
-            v->mFlag34 = 0;
+    if ((int)mPhysicsMode == 1) {
+        int x4;
+        int v_l8[2];
+        *(int*)&(x4) = (int)pObject;
+        int t1028 = (int)(*(int*)g_0167eb70) + 88;
+        ((C_00645ed0_s00b452f0*)t1028)->FUN_00645ed0((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)((int)&x4))));
+        int t1035 = (v_l8[0]);
+        if (t1035 != *(int*)((char*)(((int)(*(int*)((char*)t1028 + 4)))) + (((int)(*(int*)((char*)t1028 + 8))))*4)) {
+            int t1036 = *(int*)((char*)t1035 + 4);
+            ((cSpatialProxy*)t1036)->ApplyLinearImpulse((float *)(((int)((int)((int)&impulse)))));
+            *(unsigned char*)((char*)t1036 + 52) = 0;
         }
     }
 }
@@ -7222,34 +7241,75 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
     return 0;
 }
 
+struct R_s00b4d140 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00b4d140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int);
+};
+struct il2c_vc1_s00b4d140 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00b4d140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc3_s00b4d140 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00b4d140
 void Sim_s00b4_c270::d140()
 {
-    if (mReentry != 0) return;
-
-    void* pmgr = SP::PropertyManager();
-
-    void* ref = 0;
-    void* vec[3];
-    vec[0] = 0; vec[1] = 0; vec[2] = 0;
-
-    void* pm2 = SP::PropertyManager();
-    ((VObjPM*)pm2)->v48(0x2a8cb47, vec);                     // fills vec[0]/vec[1]
-
-    for (uint* it = (uint*)vec[0], *last = (uint*)vec[1]; it != last; ++it) {
-        void* elem = (void*)*it;
-        void* in = ref;
-        if (in != 0) {
-            ref = 0;
-            ((RefObj_s00b4_c270*)in)->Release();
+    int v_l32[3];
+    int v_l20[5];
+    int t1001 = 0;
+    (v_l32[1]) = (int)this;
+    if ((int)mReentry == t1001) {
+        int t1008 = (int)SP::PropertyManager();
+        (v_l32[0]) = t1001;
+        (v_l20[0]) = t1001;
+        (v_l20[1]) = t1001;
+        (v_l20[2]) = t1001;
+        ((il2c_vc0_s00b4d140*)(int)SP::PropertyManager())->s18(44616519, ((int)&v_l20));
+        int t1019 = (v_l20[0]);
+        int t1020 = (v_l20[1]);
+        int t1021 = t1019;
+        (v_l32[2]) = t1020;
+        if (t1019 != t1020) {
+            do {
+                int t1023 = (v_l32[0]);
+                int t1024 = *(int*)t1021;
+                if (t1023 != t1001) {
+                    il2c_vc1_s00b4d140* __restrict rq1 = (il2c_vc1_s00b4d140*)t1023;
+                    (v_l32[0]) = t1001;
+                    _ReadWriteBarrier();
+                    rq1->s1();
+                }
+                if ((unsigned char)((int)((il2c_vc2_s00b4d140*)t1008)->s11(t1024, 44616519, ((int)&v_l32))) != (unsigned char)0) {
+                    ((Sim_s00b4_c270*)(v_l32[1]))->ce30((void *)(v_l32[0]));
+                }
+                t1021 = t1021 + 4;
+            } while (t1021 != (v_l32[2]));
+            t1019 = (v_l20[0]);
         }
-        if (((VObjPM*)pmgr)->v2c((uint)elem, 0x2a8cb47, &ref))
-            ce30(ref);
+        if (t1019 != t1001) {
+            if (*(int*)((char*)t1019 - 4) != t1001) {
+                R_s00b4d140::FUN_00f47380(t1019);
+            }
+        }
+        int t1048 = (v_l32[0]);
+        if (t1048 != t1001) {
+            ((il2c_vc3_s00b4d140*)t1048)->s1();
+        }
     }
-
-    void* hdr = vec[1];
-    if (hdr != 0 && *(int*)((char*)hdr - 4) != 0) operator delete[](hdr);
-    if (ref != 0) ((RefObj_s00b4_c270*)ref)->Release();
 }
 
 // ---- nonmatching reconstruction of slice s00b4d220 (GB1 ctor / phys helpers) --
@@ -7469,34 +7529,38 @@ void* __fastcall FUN_00b4d540(char* self)
 // @ 0x00b4d5d0
 Rec74_s00b4d5d0* Rec74_s00b4d5d0::FUN_00b4d5d0(char* a, u32 b, float c, u32 d, u32 e, u32 f)
 {
-    char* self = (char*)this;
-    st32(self, 0x0, ld32(a, 0));
-    st32(self, 0x4, ld32(a, 4));
-    st32(self, 0x8, ld32(a, 8));
-    st32(self, 0xc, b);
-    stf(self, 0x10, c);
-    st32(self, 0x14, d);
-    st32(self, 0x18, f);
-    stf(self, 0x20, 0.0f);
-    stf(self, 0x24, 0.0f);
-    stf(self, 0x3c, 0.0f);
-    stf(self, 0x38, 0.0f);
-    stf(self, 0x34, 0.0f);
-    stf(self, 0x30, 0.0f);
-    stf(self, 0x40, 0.0f);
-    stf(self, 0x44, 0.0f);
-    stf(self, 0x48, 0.0f);
-    stf(self, 0x4c, 0.0f);
-    stf(self, 0x50, 0.0f);
-    stf(self, 0x54, 0.0f);
-    stf(self, 0x58, 0.0f);
-    stf(self, 0x5c, 0.0f);
-    stf(self, 0x60, 0.0f);
-    stf(self, 0x64, 0.0f);
-    stf(self, 0x68, 0.0f);
-    stf(self, 0x6c, 0.0f);
-    st32(self, 0x70, e);
-    return this;
+    float t1006;
+    __declspec(align(16)) int il2c_al = 0;
+    int t1003 = (int)this;
+    *(int*)t1003 = (int)(((int)(*(int*)(char*)a)));
+    *(int*)((char*)t1003 + 4) = (int)(((int)(*(int*)((char*)a + 4))));
+    *(int*)((char*)t1003 + 8) = (int)(((int)(*(int*)((char*)a + 8))));
+    *(int*)((char*)t1003 + 12) = (int)b;
+    *(float*)((char*)t1003 + 16) = (float)(((float)((float)c)));
+    float t1012 = (float)0;
+    *(int*)((char*)t1003 + 20) = (int)d;
+    *(int*)((char*)t1003 + 24) = (int)f;
+    *(float*)((char*)t1003 + 32) = (float)t1012;
+    *(float*)((char*)t1003 + 36) = (float)t1012;
+    *(float*)((char*)t1003 + 60) = (float)t1012;
+    *(float*)((char*)t1003 + 56) = (float)t1012;
+    *(float*)((char*)t1003 + 52) = (float)t1012;
+    *(float*)((char*)t1003 + 48) = (float)t1012;
+    *(float*)((char*)t1003 + 64) = (float)t1012;
+    *(float*)((char*)t1003 + 68) = (float)t1012;
+    *(float*)((char*)t1003 + 72) = (float)t1012;
+    *(float*)((char*)t1003 + 76) = (float)t1012;
+    *(float*)((char*)t1003 + 80) = (float)t1012;
+    *(float*)((char*)t1003 + 84) = (float)t1012;
+    *(float*)((char*)t1003 + 88) = (float)t1012;
+    *(float*)((char*)t1003 + 92) = (float)t1012;
+    *(float*)((char*)t1003 + 96) = (float)t1012;
+    *(float*)((char*)t1003 + 100) = (float)t1012;
+    char* op1 = (char*)t1003 + 104;
+    *(float*)op1 = (float)t1012;
+    *(float*)((char*)t1003 + 108) = (float)t1012;
+    *(int*)((char*)t1003 + 112) = (int)e;
+    return (Rec74_s00b4d5d0*)t1003;
 }
 
 struct __declspec(align(16)) Vec4_s00b4d670 {
@@ -8481,22 +8545,22 @@ struct __declspec(align(16)) AlignedVectorSlot {
 // @ 0x00b4fc80
 void __cdecl FUN_00b4fc80(PropHolder_s00b4_ed50* self, void* unused, void* props)
 {
-    AlignedVectorSlot slot;
-    if (!props)
-        return;
-    self->mPropB = SP_GetPropertyFloat(props, 0x635002bd, self->mPropB);
-    self->mPropA = SP_GetPropertyFloat(props, 0x959b621c, self->mPropA);
-    self->mPropC = SP_GetPropertyFloat(props, 0xfe64124b, self->mPropC);
-    self->mPropD = SP_GetPropertyFloat(props, 0xc09b2ebf, self->mPropD);
-    self->mFlag = (signed char)GetTutorialToolPrice(props, 0x57a59e5f, self->mFlag);
-    _ReadWriteBarrier();
-    RwVector3* pv = &slot.mVec;
-    bool ok = GetPropertyAsVector3(props, 0xfc485e65, pv);
-    if (ok) {
-        self->mVecX = slot.mVec.x;
-        self->mVecY = slot.mVec.y;
-        self->mVecZ = slot.mVec.z;
-        self->mVecW = 0.0f;
+    float t5, t9, t13, t17;
+    __declspec(align(16)) int il2c_al = 0;
+    if ((int)props != 0) {
+        int v_l16[3];
+        *(float*)((char*)self + 152) = ((float)SP::GetPropertyFloat((SP::cPropertyList const *)props, 1666187965, *(float*)((char*)self + 152)));
+        *(float*)((char*)self + 148) = ((float)SP::GetPropertyFloat((SP::cPropertyList const *)props, (unsigned int)(-1784978916), *(float*)((char*)self + 148)));
+        *(float*)((char*)self + 156) = ((float)SP::GetPropertyFloat((SP::cPropertyList const *)props, (unsigned int)(-26996149), *(float*)((char*)self + 156)));
+        *(float*)((char*)self + 160) = ((float)SP::GetPropertyFloat((SP::cPropertyList const *)props, (unsigned int)(-1063571777), *(float*)((char*)self + 160)));
+        int t1019 = *(signed char*)((char*)self + 176);
+        *(unsigned char*)((char*)self + 176) = (unsigned char)((unsigned char)(int)GetTutorialToolPrice((void*)props, (unsigned)1470471775, (int)t1019));
+        if ((unsigned char)(int)GetPropertyAsVector3((void*)props, (unsigned int)(-62366107), (RwVector3*)((unsigned int)&v_l16)) != 0) {
+            *(float*)((char*)self + 128) = (*(float*)&v_l16);
+            *(float*)((char*)self + 132) = (*(float*)&v_l16[1]);
+            *(float*)((char*)self + 136) = (*(float*)&v_l16[2]);
+            *(float*)((char*)self + 140) = (float)0;
+        }
     }
 }
 

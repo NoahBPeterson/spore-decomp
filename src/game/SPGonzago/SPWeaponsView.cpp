@@ -1027,36 +1027,68 @@ cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
     }
     return (cSpatialObjectView*)pView;
 }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct R_s00cc3140 {
+    static int __cdecl FUN_00b3d300(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct il2c_vc0_s00cc3140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int);
+};
+struct il2c_vc1_s00cc3140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s00cc3140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual void s17(int, int, int);
+};
+extern "C" unsigned char g_01460774[];
+extern "C" unsigned char g_01460b50[];
+struct C_00c8b130_s00cc3140 { void FUN_00c8b130(unsigned int, unsigned int, unsigned int); };
 // @ 0x00cc3140
 cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
 {
-    cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator new[](0x38, "Simulator/cCulturalProjectileView", 0, 0, 0, 0);
-    if (pView) {
-        pView->ctor();
-        pView->mpVtbl = g_1460774;
+    int t1035;
+    int v_l12[3];
+    int t1007 = (int)operator new[](56, (char const *)g_01460b50, 0, 0, (char const *)0, 0);
+    if (t1007 != 0) {
+        ((Simulator::cSpatialObjectView*)t1007)->Simulator::cSpatialObjectView::cSpatialObjectView();
+        *(int*)t1007 = (int)g_01460774;
     } else {
-        pView = nullptr;
+        t1007 = 0;
     }
-    VT_24_1(pView, pObject);
-    pView->mFlag34 = 0;
-
-    cSpatialObject* pObj = (cSpatialObject*)pView->mpObject;
-    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(0x4cc9a429u), 0, 0);
-    ((Simulator::cSpatialObject*)pObj)->F00(0, g_14767c4);
-    cEffectHandle* e = (cEffectHandle*)pObj->GetEffectObject(0);
-    if (e) {
-        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(pObject));
-        if (noun) {
-            Vector3 pos;
-            pos.x = *(float*)(noun + 0xc4);
-            pos.y = *(float*)(noun + 0xc8);
-            pos.z = *(float*)(noun + 0xcc);
-            e->SetParam(5, &pos.x, 3);
+    ((il2c_vc0_s00cc3140*)t1007)->s9((int)pObject);
+    *(unsigned char*)((char*)t1007 + 52) = 0;
+    ((C_00c8b130_s00cc3140*)*(int*)((char*)t1007 + 12))->FUN_00c8b130(1288283177, 0, 0);
+    ((Simulator::cSpatialObject*)*(int*)((char*)t1007 + 12))->F00(0, (float)((float)(1024.0f)));
+    int t1028 = (int)((Simulator::cSpatialObject*)*(int*)((char*)t1007 + 12))->FindEntry(0);
+    if (t1028 != 0) {
+        int t1042 = (int)((SP::cGameNounManager*)((int)SP::NounManager()))->GetCivilizationById((unsigned int)(((il2c_vc1_s00cc3140*)pObject)->s19()));
+        if (t1042 != 0) {
+            (*(float*)&v_l12[0]) = *(float*)((char*)t1042 + 196);
+            il2c_vc2_s00cc3140* __restrict rq1 = (il2c_vc2_s00cc3140*)t1028;
+            (*(float*)&v_l12[1]) = *(float*)((char*)t1042 + 200);
+            int t1051 = t1028;
+            (*(float*)&v_l12[2]) = *(float*)((char*)t1042 + 204);
+            rq1->s17(5, ((int)&v_l12), 3);
         }
     }
-    return (cSpatialObjectView*)pView;
+    return (cSpatialObjectView*)t1007;
 }
 
 struct CivTool { bool IsActive(); };                    // 0x00cf1540
@@ -1093,39 +1125,79 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
     }
 }
 
+struct il2c_vc0_s00cc3380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int);
+};
+struct il2c_vc1_s00cc3380 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00cc3380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc3_s00cc3380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual void s17(int, int, int);
+};
+extern "C" unsigned char g_014607a8[];
+extern "C" unsigned char g_01460b2c[];
+struct C_00b25f40_s00cc3380 { int FUN_00b25f40(unsigned int); };
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00c888e0_s00cc3380 { int FUN_00c888e0(unsigned int); };
+struct C_00c88a00_s00cc3380 { void FUN_00c88a00(unsigned int, float); };
+struct C_00c8b130_s00cc3380 { void FUN_00c8b130(unsigned int, unsigned int, unsigned int); };
+struct C_00e92af0_s00cc3380 { void FUN_00e92af0(); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00cc3380
 void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
 {
-    cResourceProjectileView* v = (cResourceProjectileView*)
-        operator new[](0x34, "Simulator/cResourceProjectileView", 0, 0, 0, 0);
-    if (v) {
-        v->ctor();
-        v->mpVtbl = g_14607a8;
+    int t17, t1045;
+    int t1007 = (int)operator new[](52, (char const *)g_01460b2c, 0, 0, (char const *)0, 0);
+    if (t1007 != 0) {
+        ((Simulator::cSpatialObjectView*)((C_00e92af0_s00cc3380*)t1007))->Simulator::cSpatialObjectView::cSpatialObjectView();
+        *(int*)t1007 = (int)g_014607a8;
+    } else {
+        t1007 = 0;
     }
-    VT_24_1(v, p);
-
-    u32 kind = 0x4aad8baf;
-    if (p) {
-        cProjectileQuery* hit = (cProjectileQuery*)VT_0C_1(p, 0x5776a28);
-        if (hit && ((FnC8E7C0_s00c8_e7c0*)hit)->f())
-            kind = 0xf95108a3;
-    }
-    cSpatialObject* obj = (cSpatialObject*)v->mpObject;
-    ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(kind), 0, 0);
-    ((Simulator::cSpatialObject*)obj)->F00(0, 1024.0f);
-    cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
-    if (e) {
-        u32 empireId = VT_4C_0(p);
-        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(empireId);
-        if (noun) {
-            Vector3 pos;
-            pos.x = *(float*)(noun + 0xc4);
-            pos.y = *(float*)(noun + 0xc8);
-            pos.z = *(float*)(noun + 0xcc);
-            e->SetParam(5, &pos.x, 3);
+    ((il2c_vc0_s00cc3380*)t1007)->s9((int)p);
+    do {
+        if ((int)p != 0) {
+            int t1022 = (int)((il2c_vc1_s00cc3380*)p)->s3(91712040);
+            if (t1022 != 0) {
+                if ((unsigned char)((int)((FnC8E7C0_s00c8_e7c0*)t1022)->f()) != (unsigned char)0) {
+                    t17 = (-112129885);
+                    ((C_00c8b130_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12)))))->FUN_00c8b130(t17, 0, 0);
+                    break;
+                }
+            }
+        }
+        t17 = 1252887471;
+        ((C_00c8b130_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12)))))->FUN_00c8b130(t17, 0, 0);
+    } while (0);
+    ((Simulator::cSpatialObject*)((C_00c88a00_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12))))))->F00(0, (float)((float)(1024.0f)));
+    int t1038 = (int)((Simulator::cSpatialObject*)((C_00c888e0_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12))))))->FindEntry(0);
+    if (t1038 != 0) {
+        int t1052 = (int)((SP::cGameNounManager*)((C_00b25f40_s00cc3380*)((int)SP::NounManager())))->GetCivilizationById((unsigned int)(((il2c_vc2_s00cc3380*)p)->s19()));
+        if (t1052 != 0) {
+            int v_l12[3];
+            (*(float*)&v_l12[0]) = *(float*)((char*)t1052 + 196);
+            il2c_vc3_s00cc3380* __restrict rq1 = (il2c_vc3_s00cc3380*)t1038;
+            (*(float*)&v_l12[1]) = *(float*)((char*)t1052 + 200);
+            int t1061 = t1038;
+            (*(float*)&v_l12[2]) = *(float*)((char*)t1052 + 204);
+            rq1->s17(5, ((int)&v_l12), 3);
         }
     }
-    return v;
+    return (void*)t1007;
 }
 
 // @ 0x00cc3490
@@ -1438,37 +1510,86 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3f40(u32 fbits, u32 f2)
     }
 }
 
+struct R_s00cc4160 {
+    static unsigned char g_013cc480[];
+    static unsigned char g_013ebb38[];
+    static unsigned char g_013f09b4[];
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+struct il2c_m1_00cc4160 {
+    __forceinline void f_s00cc4160() {
+        int t1051;
+        t1051 = (int)(*(int*)((char*)this));
+        if (t1051 != (int)0) {
+            if (t1051 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1051);
+            }
+        }
+    }
+};
 // @ 0x00cc4160
 void cc4160_vec::insert(float* pos, const float* value)
 {
-    float* end = m_end;
-    if (end != m_cap) {
-        if (pos <= value && value < end)
-            ++value;
-        if (end)
-            *end = end[-1];
-        int n = (int)((char*)(m_end - 1) - (char*)pos);
-        memmove((char*)m_end - ((n >> 2) << 2), pos, (unsigned int)n);
-        *pos = *value;
-        m_end = m_end + 1;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1055;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t19;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(float*)(char*)t1004 = (float)(*(float*)((char*)t1004 - 4));
+        }
+        int t1009 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1009 - 1;
+        ((void (__cdecl*)(...))(*(int*)R_s00cc4160::g_013cc480))((int)((int*)t1009 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(float*)(char*)pos = (float)(*(float*)(char*)t1008);
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    int count = (int)(m_end - m_begin);
-    int newCap = count == 0 ? 1 : count * 2;
-    float* dst = 0;
-    if (newCap != 0)
-        dst = (float*)operator new[]((unsigned int)(newCap * 4), "Simulator", 0, 0, kEaAllocFile, 0xd1);
-    memcpy(dst, m_begin, (unsigned int)((char*)pos - (char*)m_begin));
-    float* p = dst + (pos - m_begin);
-    if (p)
-        *p = *value;
-    float* q = (float*)memcpy(p + 1, pos, (unsigned int)((char*)m_end - (char*)pos));
-    float* newEnd = q + (m_end - pos);
-    if (m_begin != 0 && m_begin != m_alloc)
-        operator delete[](m_begin);
-    m_begin = dst;
-    m_end = newEnd;
-    m_cap = dst + newCap;
+    int t1025 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1025 > 0) {
+        t1055 = (int)(t1025 + t1025);
+    } else {
+        t1055 = 1;
+    }
+    if (t1055 != 0) {
+        int t1027 = (int)(t1055 + t1055);
+        int t1028 = (int)(t1027 + t1027);
+        int t1029 = (int)operator new[]((unsigned int)t1028, (char const *)((int)R_s00cc4160::g_013f09b4), 0, 0, (char const *)((int)R_s00cc4160::g_013ebb38), 209);
+        t1032 = (int)t1029;
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = (int)(*(int*)(char*)t1003);
+    int t1041 = (int)((int*)memcpy((void*)t1032, (const void*)(t1033), (unsigned int)((char*)pos - (char*)t1033)) + ((int*)pos - (int*)t1033));
+    if (t1041 != 0) {
+        *(float*)(char*)t1041 = (float)(*(float*)(char*)value);
+    }
+    int t1043 = (int)(*(int*)((char*)t1003 + 4));
+    int t1050 = (int)((int*)memcpy((void*)((t1041 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1043 - (char*)pos)) + ((int*)t1043 - (int*)pos));
+    ((il2c_m1_00cc4160*)t1003)->f_s00cc4160();
+    *(int*)(char*)t1003 = (int)t1032;
+    *(int*)((char*)t1003 + 4) = (int)t1050;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1032 + (int)(t1055 * 4))));
 }
 
 // @ 0x00cc4270
