@@ -1991,18 +1991,37 @@ int hkBufferedStreamReader::tell() const
         return (m_current - m_end) + t;
     return -1;
 }
+class hkRigidBody_s00ae_f610;
+struct hkContactPointRemovedEvent;
+struct hkEntityCallbackUtil { static void fireContactPointRemovedInternal(hkRigidBody_s00ae_f610 *, hkContactPointRemovedEvent &); };
+struct hkSimpleContactConstraintData { void freeContactPoint(unsigned short); };
+struct CritSec { void enter(); };
 
+struct il2c_vc0_s01080830 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int, int, int);
+};
+extern "C" unsigned char g_016e4178[];
 // @ 0x01080830
 hkBufferedStreamReader::hkBufferedStreamReader(hkStreamReader* s, int bufSize)
 {
-    m_stream = s;
-    m_buf = (char*)hkMemory::s_instance->alignedAllocate(0x40, bufSize, HK_MEMORY_CLASS_STREAM_s0108_0040);
-    m_current = 0;
-    m_end = 0;
-    m_bufSize = bufSize;
-    m_markPos = -1;
-    m_markLimit = -1;
-    m_stream->addReference();
+    int t1005 = (int)this;
+    *(unsigned short*)((char*)t1005 + 6) = 1;
+    *(int*)t1005 = (int)((int)(*(unsigned char(*)[1])&g_0149d274));
+    *(int*)((char*)t1005 + 8) = (int)s;
+    *(int*)((char*)t1005 + 12) = ((int)((il2c_vc0_s01080830*)(int)(*(int*)g_016e4178))->s2(64, (int)bufSize, 23));
+    int t1011 = (-1);
+    *(int*)((char*)t1005 + 16) = 0;
+    *(int*)((char*)t1005 + 20) = 0;
+    *(int*)((char*)t1005 + 24) = (int)bufSize;
+    *(int*)((char*)t1005 + 28) = t1011;
+    *(int*)((char*)t1005 + 32) = t1011;
+    int* lq1 = (int*)((char*)t1005 + 8);
+    int t1013 = *lq1;
+    if (*(unsigned short*)((char*)t1013 + 4) != 0) {
+        *(unsigned short*)((char*)t1013 + 6) += 1;
+    }
+    int t1015 = t1005;
 }
 
 // @ 0x01080890
@@ -2186,17 +2205,31 @@ hkBufferedStreamWriter::~hkBufferedStreamWriter()
         hkMemory::s_instance->alignedDeallocate(m_buf);
 }
 
+struct il2c_vc0_s01080c30 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int, int, int);
+};
+extern "C" unsigned char g_0149d2a4[];
+extern "C" unsigned char g_016e4178[];
 // @ 0x01080c30
 hkBufferedStreamWriter::hkBufferedStreamWriter(hkStreamWriter* s, int bufSize)
 {
-    m_stream = s;
-    m_ownBuf = true;
-    if (m_stream != 0)
-        m_stream->addReference();
-    void* buf = hkMemory::s_instance->alignedAllocate(0x40, bufSize, HK_MEMORY_CLASS_STREAM_s0108_0040);
-    m_bufSize = bufSize;
-    m_buf = (char*)buf;
-    m_current = 0;
+    int t1002 = (int)this;
+    *(unsigned short*)((char*)t1002 + 6) = (unsigned short)(1);
+    *(int*)((char*)t1002 + 8) = (int)s;
+    *(int volatile*)t1002 = (int)g_0149d2a4;
+    *(unsigned char*)((char*)t1002 + 24) = (unsigned char)(1);
+    int t1005 = *(volatile int*)((char*)t1002 + 8);
+    if (t1005 != 0) {
+        if (*(unsigned short*)((char*)t1005 + 4) != 0) {
+            *(unsigned short*)((char*)t1005 + 6) += 1;
+        }
+    }
+    int t1010 = (int)((il2c_vc0_s01080c30*)(int)(*(int*)g_016e4178))->s2(64, (int)bufSize, 23);
+    *(int*)((char*)t1002 + 20) = (int)bufSize;
+    *(int*)((char*)t1002 + 12) = t1010;
+    *(int*)((char*)t1002 + 16) = 0;
+    int t1014 = t1002;
 }
 
 // @ 0x01080cc0
@@ -5758,57 +5791,121 @@ void hkEntity_s0108_8960::deactivate()
         hkWorldOperationUtil::markIslandInactive((hkWorld_s0109_f870*)m_world, (hkSimulationIsland_s0109_e8e0*)m_simulationIsland);
 }
 
+struct il2c_vc0_s01088b30 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s01088b30 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int);
+};
+struct il2c_vc2_s01088b30 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int);
+};
+struct il2c_vc3_s01088b30 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc4_s01088b30 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc5_s01088b30 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc6_s01088b30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_0149e0ec[];
+extern "C" unsigned char g_0149e0fc[];
+extern "C" unsigned char g_0149e10c[];
+extern "C" unsigned char g_0149e11c[];
+extern "C" unsigned char g_0149e128[];
+extern "C" unsigned char g_0149e130[];
 // @ 0x01088b30
 void hkEntity_s0108_8960::calcStatistics(hkStatisticsCollector* c) const
 {
-    c->beginObject("Entity", 2, this);
-    hkWorldObject_s0108_8960::calcStatistics(c);
-    c->addReferencedObject("Motion", 4, m_motion);
-    c->addReferencedObject("Deactivator", 4, m_deactivator);
-    if (-1 < m_collisionListeners.m_capacityAndFlags)
-        c->addArray("CollisionListnr", 4, m_collisionListeners.m_data,
-                    m_collisionListeners.m_size << 2, m_collisionListeners.m_capacityAndFlags << 2);
-    if (-1 < m_activationListeners.m_capacityAndFlags)
-        c->addArray("ActLstnrPtrs", 4, m_activationListeners.m_data,
-                    m_activationListeners.m_size << 2, m_activationListeners.m_capacityAndFlags << 2);
-    if (-1 < m_entityListeners.m_capacityAndFlags)
-        c->addArray("ListenerPtrs.", 4, m_entityListeners.m_data,
-                    m_entityListeners.m_size << 2, m_entityListeners.m_capacityAndFlags << 2);
-    c->endObject();
+    int t1005 = (int)this;
+    ((il2c_vc0_s01088b30*)c)->s1((int)g_0149e130, 2, t1005);
+    ((hkWorldObject_s0108_8960*)t1005)->hkWorldObject_s0108_8960::calcStatistics((hkStatisticsCollector *)c);
+    ((il2c_vc1_s01088b30*)c)->s3((int)g_0149e128, 4, *(int*)((char*)t1005 + 88));
+    ((il2c_vc2_s01088b30*)c)->s3((int)g_0149e11c, 4, (int)(((int)(*(int*)((char*)t1005 + 108)))));
+    int t1026 = *(int*)((char*)t1005 + 164);
+    if ((t1026 & (-2147483648)) == 0) {
+        int t1032 = ((int)(*(int*)((char*)t1005 + 160))) * 4;
+        ((il2c_vc3_s01088b30*)c)->s2((int)g_0149e10c, 4, (int)(((int)(*(int*)((char*)t1005 + 156)))), t1032, ((t1026 & 1073741823) * 4));
+    }
+    int t1037 = *(int*)((char*)t1005 + 176);
+    if ((t1037 & (-2147483648)) == 0) {
+        int t1043 = ((int)(*(int*)((char*)t1005 + 172))) * 4;
+        ((il2c_vc4_s01088b30*)c)->s2((int)g_0149e0fc, 4, (int)(((int)(*(int*)((char*)t1005 + 168)))), t1043, ((t1037 & 1073741823) * 4));
+    }
+    int t1048 = *(int*)((char*)t1005 + 188);
+    if ((t1048 & (-2147483648)) == 0) {
+        int t1054 = ((int)(*(int*)((char*)t1005 + 184))) * 4;
+        ((il2c_vc5_s01088b30*)c)->s2((int)g_0149e0ec, 4, (int)(((int)(*(int*)((char*)t1005 + 180)))), t1054, ((t1048 & 1073741823) * 4));
+    }
+    ((il2c_vc6_s01088b30*)c)->s6();
 }
 
+extern "C" void __cdecl FUN_0107f530(...);
 // @ 0x01088c20
 void hkEntity_s0108_8960::addEntityListener(hkEntityListener* l)
 {
-    int i = 0;
-    if (0 < m_entityListeners.m_size) {
-        hkEntityListener** p = m_entityListeners.m_data;
+    int t1002 = (int)this + 180;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    int t1004 = 0;
+    if (t1003 > 0) {
+        int t1005 = *(int*)t1002;
         do {
-            if (*p == 0) {
-                if (-1 < i) { m_entityListeners.m_data[i] = l; return; }
-                break;
+            if (*(int*)t1005 == 0) {
+                if (t1004 < 0) {
+                    break;
+                }
+                *(int*)((char*)(((int)(*(volatile int*)t1002))) + t1004*4) = (int)l;
+                return;
             }
-            ++i; ++p;
-        } while (i < m_entityListeners.m_size);
+            t1004 = t1004 + 1;
+            t1005 = t1005 + 4;
+        } while (t1004 < t1003);
     }
-    m_entityListeners.pushBack(l);
+    if (((int)(*(volatile int*)((char*)t1002 + 4))) == ((int)(((int)(*(int*)((char*)t1002 + 8))) & 1073741823))) {
+        hkArrayUtil_s0107::_reserveMore((void *)t1002, 4);
+    }
+    *(int*)((char*)(((int)(*(int*)t1002))) + (((int)(*(int*)((char*)t1002 + 4))))*4) = (int)l;
+    *(int*)((char*)t1002 + 4) = (int)(((int)(((int)(*(int*)((char*)t1002 + 4))) + 1)));
 }
 
+extern "C" void __cdecl FUN_0107f530(...);
 // @ 0x01088c90
 void hkEntity_s0108_8960::addCollisionListener(hkCollisionListener* l)
 {
-    int i = 0;
-    if (0 < m_collisionListeners.m_size) {
-        hkCollisionListener** p = m_collisionListeners.m_data;
+    int t1002 = (int)this + 156;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    int t1004 = 0;
+    if (t1003 > 0) {
+        int t1005 = *(int*)t1002;
         do {
-            if (*p == 0) {
-                if (-1 < i) { m_collisionListeners.m_data[i] = l; return; }
-                break;
+            if (*(int*)t1005 == 0) {
+                if (t1004 < 0) {
+                    break;
+                }
+                *(int*)((char*)(((int)(*(volatile int*)t1002))) + t1004*4) = (int)l;
+                return;
             }
-            ++i; ++p;
-        } while (i < m_collisionListeners.m_size);
+            t1004 = t1004 + 1;
+            t1005 = t1005 + 4;
+        } while (t1004 < t1003);
     }
-    m_collisionListeners.pushBack(l);
+    if (((int)(*(volatile int*)((char*)t1002 + 4))) == ((int)(((int)(*(int*)((char*)t1002 + 8))) & 1073741823))) {
+        hkArrayUtil_s0107::_reserveMore((void *)t1002, 4);
+    }
+    *(int*)((char*)(((int)(*(int*)t1002))) + (((int)(*(int*)((char*)t1002 + 4))))*4) = (int)l;
+    *(int*)((char*)t1002 + 4) = (int)(((int)(((int)(*(int*)((char*)t1002 + 4))) + 1)));
 }
 
 // @ 0x01088d00
@@ -5903,16 +6000,23 @@ void hkEntity_s0108_8960::deallocateInternalArrays()
 // @ 0x01089280
 void hkConstraintConstructionKit::begin(hkGenericConstraintData* data)
 {
-    m_scheme = ((hkGenericConstraintData_s008d_c790*)data)->getScheme();                // FUN_008dc790: lea eax,[ecx+0xc]
-    m_constraint = data;
-    m_stiffnessReference = 0;
-    m_dampingReference = 0;
-    m_linearDofSpecifiedA[0] = 0; m_linearDofSpecifiedA[1] = 0; m_linearDofSpecifiedA[2] = 0;
-    m_linearDofSpecifiedB[0] = 0; m_linearDofSpecifiedB[1] = 0; m_linearDofSpecifiedB[2] = 0;
-    m_pivotSpecifiedA = 0;
-    m_pivotSpecifiedB = 0;
-    m_angularBasisSpecifiedA = 0;
-    m_angularBasisSpecifiedB = 0;
+    int t1004 = (int)this;
+    *(int*)((char*)t1004 + 4) = ((int)((hkGenericConstraintData_s008d_c790*)data)->getScheme());
+    int t1009 = 0;
+    *(int*)t1004 = (int)data;
+    *(int*)((char*)t1004 + 8) = t1009;
+    *(int*)((char*)t1004 + 12) = t1009;
+    *(unsigned char*)((char*)t1004 + 16) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 17) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 18) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 19) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 20) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 21) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 24) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 25) = (unsigned char)((unsigned char)t1009);
+    char* op1 = (char*)t1004 + 22;
+    *(unsigned char*)op1 = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1004 + 23) = (unsigned char)((unsigned char)t1009);
 }
 
 static inline hkVector4_s0108_8960* expandVec4Slot_s0108(hkArray_s0108_8960<hkVector4_s0108_8960>* a)
@@ -6781,23 +6885,34 @@ hkConstraintInstance_s0108_b2f0::~hkConstraintInstance_s0108_b2f0()
 		m_constraintData->removeReference();
 }
 
+extern "C" unsigned char g_0149e1a8[];
+struct C_01082590_s0108bf10 { void FUN_01082590(); };
 // @ 0x0108bf10
 hkConstraintInstance_s0108_b2f0::hkConstraintInstance_s0108_b2f0(hkEntity_s0108_b2f0* entityA, hkEntity_s0108_b2f0* entityB, hkConstraintData_s0108_b2f0* data, ConstraintPriority priority)
 {
-	m_world = 0;
-	m_constraintData = data;
-	m_priority = (uint8_t)priority;
-	m_wantRuntime = 0;
-	m_dynamics = 0;
-	m_field20 = 0;
-	m_runtime = 0;
-	m_entityA = entityA;
-	m_entityB = entityB;
-	m_entityA->addReference();
-	if (m_entityB)
-		m_entityB->addReference();
-	if (m_constraintData->m_memSizeAndFlags)
-		++m_constraintData->m_referenceCount;
+    int t1006 = (int)this;
+    *(unsigned short*)((char*)t1006 + 6) = 1;
+    *(int*)t1006 = (int)g_0149e1a8;
+    *(int*)((char*)t1006 + 8) = 0;
+    *(int*)((char*)t1006 + 12) = (int)data;
+    char* op1 = (char*)t1006 + 24;
+    *(unsigned char*)op1 = (unsigned char)(((unsigned char)((unsigned char)priority)));
+    *(unsigned char*)((char*)t1006 + 25) = (unsigned char)(0);
+    *(int*)((char*)t1006 + 28) = 0;
+    *(int*)((char*)t1006 + 32) = 0;
+    *(int*)((char*)t1006 + 36) = 0;
+    *(int*)((char*)t1006 + 16) = (int)entityA;
+    *(int*)((char*)t1006 + 20) = (int)entityB;
+    ((C_01082590_s0108bf10*)entityA)->FUN_01082590();
+    int t1012 = *(int*)((char*)t1006 + 20);
+    if (t1012 != 0) {
+        ((C_01082590_s0108bf10*)t1012)->FUN_01082590();
+    }
+    int t1016 = *(int*)((char*)t1006 + 12);
+    if (*(unsigned short*)((char*)t1016 + 4) != 0) {
+        *(unsigned short*)((char*)t1016 + 6) += 1;
+    }
+    int t1017 = t1006;
 }
 
 // @ 0x0108bf80
@@ -8598,24 +8713,51 @@ class hkStatisticsCollector_d0b0 { public:
     virtual void vslot3(); virtual void vslot4(); virtual void vslot5();
     virtual void endObject(); };
 
+struct il2c_vc0_s0108d900 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s0108d900 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc2_s0108d900 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc3_s0108d900 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc4_s0108d900 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_0149e4a0[];
+extern "C" unsigned char g_0149e4ac[];
+extern "C" unsigned char g_0149e4b8[];
 // @ 0x0108d900
 void hkSimpleConstraintContactMgr_d0b0::calcStatistics(void* collector) const
 {
-    hkStatisticsCollector_d0b0* c = (hkStatisticsCollector_d0b0*)collector;
-    c->beginObject(0, 8, this);
-    if (m_contactConstraintData.m_properties.m_capacityAndFlags >= 0)
-        c->addArray("Props", 8, m_contactConstraintData.m_properties.m_data,
-                    m_contactConstraintData.m_properties.m_size * 0x14,
-                    (m_contactConstraintData.m_properties.m_capacityAndFlags & 0x3fffffff) * 0x14);
-    if (m_contactConstraintData.m_contactPoints.m_capacityAndFlags >= 0)
-        c->addArray("ContactPts", 8, m_contactConstraintData.m_contactPoints.m_data,
-                    m_contactConstraintData.m_contactPoints.m_size << 5,
-                    (m_contactConstraintData.m_contactPoints.m_capacityAndFlags & 0x3fffffff) << 5);
-    if (m_contactConstraintData.m_idToIndex.m_capacityAndFlags >= 0)
-        c->addArray("ContactIds", 8, m_contactConstraintData.m_idToIndex.m_data,
-                    m_contactConstraintData.m_idToIndex.m_size,
-                    m_contactConstraintData.m_idToIndex.m_capacityAndFlags & 0x3fffffff);
-    c->endObject();
+    int t1005 = (int)this;
+    ((il2c_vc0_s0108d900*)collector)->s1(0, 8, t1005);
+    int t1010 = *(int*)((char*)t1005 + 80);
+    if ((t1010 & (-2147483648)) == 0) {
+        int t1015 = *(int*)((char*)t1005 + 76);
+        ((il2c_vc1_s0108d900*)collector)->s2((int)g_0149e4b8, 8, (int)(((int)(*(int*)((char*)t1005 + 72)))), (t1015 * 20), ((t1010 & 1073741823) * 20));
+    }
+    int t1023 = *(int*)((char*)t1005 + 56);
+    if ((t1023 & (-2147483648)) == 0) {
+        int t1029 = ((int)(*(int*)((char*)t1005 + 52))) * 32;
+        ((il2c_vc2_s0108d900*)collector)->s2((int)g_0149e4ac, 8, (int)(((int)(*(int*)((char*)t1005 + 48)))), t1029, ((t1023 & 1073741823) * 32));
+    }
+    int t1034 = *(int*)((char*)t1005 + 36);
+    if ((t1034 & (-2147483648)) == 0) {
+        int t1037 = t1034 & 1073741823;
+        ((il2c_vc3_s0108d900*)collector)->s2((int)g_0149e4a0, 8, (int)(((int)(*(int*)((char*)t1005 + 28)))), (int)(((int)(*(int*)((char*)t1005 + 32)))), t1037);
+    }
+    ((il2c_vc4_s0108d900*)collector)->s6();
 }
 
 class hkCollisionDispatcher_d0b0 { public:

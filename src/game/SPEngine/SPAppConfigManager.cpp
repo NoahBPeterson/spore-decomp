@@ -43,6 +43,7 @@
 #include "eastl/string.h"
 #include "eastl/memory.h"
 #include "EA/Swarm/cIEffectsManager.h"
+#include "EA/DateTime/DateTime.h"
 unsigned char FUN_00685520(int id);
 extern "C" const char kAppZoneName[];
 namespace SP { bool GetPropertyAsKey(cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }
@@ -1277,61 +1278,94 @@ void  FUN_0092e470(int a, int b);
 
 void  EADateTime_Set(int a);
 
+#pragma optimize("y", off)
+extern "C" unsigned char g_013cc4e0[];
+extern "C" unsigned char g_013f01bc[];
+extern "C" unsigned char g_013f39d0[];
+extern "C" unsigned char g_013f39dc[];
+extern "C" unsigned char g_013f39e4[];
+extern "C" unsigned char g_013f39ec[];
+extern "C" unsigned char g_013f3a00[];
+extern "C" unsigned char g_013f3a08[];
+struct C_0092e200_s00541680 { void FUN_0092e200(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_0092e470_s00541680 { void FUN_0092e470(unsigned int, unsigned int); };
+struct S2_s00541680 { int m0; int m1; };
+struct S1_00541680 {
+    int FUN_00454d50(unsigned int, unsigned int, unsigned int);
+    int f_0;
+};
+struct S2_00541680 {
+};
+namespace SP { class cICheatManager; }
+namespace SP { SP::cICheatManager * CheatManager(); }
+void RegisterConfigScriptCommands(void *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct PropPair;
+PropPair * CopyBackward_7ceec0(PropPair *, PropPair *, PropPair *);
+PropPair * CopyRange_7cee40(PropPair *, PropPair *, PropPair *);
 // @ 0x00541680
 extern "C" char SP_ConfigManager_Init(void* param_1, int* param_2) throw(...)
 {
-    char local_11 = 0;
-    EADateTime_Set(1);
-    wchar_t* s = (wchar_t*)*(int*)param_1;
-    int y = 0, mo = 0, d = 0;
-    int iVar1 = swscanf(s, L"%d-%d-%d", &y, &mo, &d);
-    if (iVar1 == 3) {
-        unsigned short* p = gCfgDateTable;
-        while (*p != 0) p = p + 1;
-        iVar1 = ((WVec*)param_1)->find((const wchar_t*)gCfgDateTable, 0, (int)(p - gCfgDateTable));
-        if (iVar1 != -1) {
-            unsigned int h = 0, mi = 0;
-            int se = 0;
-            int iVar2 = swscanf(s + iVar1 + 1, L"%d:%d:%d", &h, &mi, &se);
-            if (iVar2 == 3) {
-                FUN_0092e200(y, mo, d, h, mi, se);
-                unsigned short* q = gCfgTime12;
-                while (*q != 0) q = q + 1;
-                iVar2 = ((WVec*)param_1)->find((const wchar_t*)gCfgTime12, iVar1, (int)(q - gCfgTime12));
-                if (iVar2 == -1) {
-                    unsigned short* r = gCfgTime24;
-                    while (*r != 0) r = r + 1;
-                    iVar1 = ((WVec*)param_1)->find((const wchar_t*)gCfgTime24, iVar1, (int)(r - gCfgTime24));
-                    iVar2 = swscanf(s + iVar1 + 1, L"%d:%d", &h, &mi);
-                    if (iVar2 == 2) {
-                        local_11 = 1;
+    int v_l28_g;
+    int v_l24;
+    unsigned char v_l17;
+    int v_l16_i;
+    int v_l12_40;
+    int dead_0;
+    int v_l48_i;
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    v_l17 = 0;
+    ((EA::DateTime::DateTime*)&v_l36)->Set((EA::DateTime::TimeFrame)1);
+    int v_l8 = ((S1_00541680*)param_1)->f_0;
+    if ((((int (__cdecl*)(...))(*(int*)g_013cc4e0))((v_l8), (int)g_013f3a08, ((int)&v_l28_g), ((int)&v_l24), ((int)&v_l12_40))) == 3) {
+        int n1 = (int)g_013f3a00;
+        while (*(unsigned short*)n1 != 0) {
+            n1 += 2;
+        }
+        v_l48_i = ((WVec*)param_1)->find((wchar_t const *)g_013f3a00, 0, (int)((n1 - (int)g_013f3a00) >> 1));
+        if (v_l48_i != -1) {
+            if ((((int (__cdecl*)(...))(*(int*)g_013cc4e0))((((v_l8) + ((v_l48_i) << 1)) + 2), (int)g_013f39ec, ((int)&v_l44), ((int)&v_l16_i), ((int)&v_l40_w))) == 3) {
+                ((C_0092e200_s00541680*)&v_l36)->FUN_0092e200(v_l28_g, v_l24, v_l12_40, v_l44, v_l16_i, v_l40_w);
+                int n2 = (int)g_013f39e4;
+                while (*(unsigned short*)n2 != 0) {
+                    n2 += 2;
+                }
+                if (((WVec*)param_1)->find((wchar_t const *)g_013f39e4, (unsigned int)v_l48_i, (int)((n2 - (int)g_013f39e4) >> 1)) == -1) {
+                    int n3 = (int)g_013f39dc;
+                    while (*(unsigned short*)n3 != 0) {
+                        n3 += 2;
+                    }
+                    v_l48_i = ((WVec*)param_1)->find((wchar_t const *)g_013f39dc, (unsigned int)v_l48_i, (int)((n3 - (int)g_013f39dc) >> 1));
+                    if ((((int (__cdecl*)(...))(*(int*)g_013cc4e0))((((v_l8) + ((v_l48_i) << 1)) + 2), (int)g_013f39d0, ((int)&v_l44), ((int)&v_l16_i))) == 2) {
+                        v_l17 = 1;
                     } else {
-                        iVar2 = swscanf(s + iVar1 + 1, L"%d", &h);
-                        if (iVar2 == 1) {
-                            mi = h % 100;
-                            h = h / 100;
-                            local_11 = 1;
+                        if ((((int (__cdecl*)(...))(*(int*)g_013cc4e0))((((v_l8) + ((v_l48_i) << 1)) + 2), (int)g_013f01bc, ((int)&v_l44))) == 1) {
+                            v_l16_i = (unsigned int)v_l44 % 100;
+                            v_l44 = (unsigned int)v_l44 / 100;
+                            v_l17 = 1;
                         }
                     }
-                    if (local_11 != 0) {
-                        if (s[iVar1] == L'-') {
-                            FUN_0092e470(8, h);
-                            FUN_0092e470(9, mi);
+                    if (v_l17 != 0) {
+                        if (*(unsigned short*)((char*)v_l8 + v_l48_i * 2) == 45) {
+                            ((C_0092e470_s00541680*)&v_l36)->FUN_0092e470(8, v_l44);
+                            ((C_0092e470_s00541680*)&v_l36)->FUN_0092e470(9, v_l16_i);
                         } else {
-                            FUN_0092e470(8, -(int)h);
-                            FUN_0092e470(9, -(int)mi);
+                            ((C_0092e470_s00541680*)&v_l36)->FUN_0092e470(8, -v_l44);
+                            ((C_0092e470_s00541680*)&v_l36)->FUN_0092e470(9, -v_l16_i);
                         }
                     }
                 } else {
-                    local_11 = 1;
+                    v_l17 = 1;
                 }
             }
         }
     }
-    param_2[0] = 0;
-    param_2[1] = 0;
-    return local_11;
+    *(S2_s00541680*)(*(S2_00541680**)&param_2) = *(S2_s00541680*)&v_l36;
+    return (char)(*(bool*)&v_l17);
 }
+#pragma optimize("", on)
 
 // @ 0x007c7a10
 bool cConfigManager::SavePreferences()
@@ -1351,15 +1385,23 @@ const char* cOptionCheat::Description(int which)
     return s;
 }
 
+struct il2c_vr_s007c7ac0 { __forceinline int d4_s007c7ac0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s007c7ac0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x007c7ac0
 bool ConfigStateView::SetOptionDefault(uint32_t id, uint32_t value)
 {
-    cOptionView* begin = mOptionsBegin;
-    for (unsigned i = 0; i < (unsigned)((int)((char*)mOptionsEnd - (char*)begin) / 0xac); i++) {
-        if (begin[i].mID == id) {
-            begin[i].mDefaultSetting = value;
-            return true;
-        }
+    int t1012 = 0;
+    if (((((il2c_vr_s007c7ac0*)((char*)this + 68))->d4_s007c7ac0()) / 172) != 0) {
+        int t1015 = *(int*)&mOptionsBegin;
+        int t1017 = t1015;
+        do {
+            if (*(int*)t1017 != (int)id) {
+                t1012 = t1012 + 1;
+                t1017 = t1017 + 172;
+            } else {
+                *(int*)((char*)(t1012 * 172) + t1015 + 4) = (int)value;
+                return true;
+            }
+        } while ((unsigned int)t1012 < (unsigned int)(((int)mOptionsEnd - t1015) / 172));
     }
     return false;
 }
@@ -1672,29 +1714,74 @@ void __cdecl RegisterConfigScriptCommands(void* parser)
     ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_keyProp2, c);
 }
 
+struct il2c_vc0_s007c8880 {
+    virtual void s0();
+};
+struct il2c_vc1_s007c8880 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s007c8880 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s007c8880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc4_s007c8880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc5_s007c8880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc6_s007c8880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual int s49();
+};
+struct il2c_gm7_s007c8880 { void m(unsigned int); };
+typedef void (il2c_gm7_s007c8880::*il2c_gp7_s007c8880)(unsigned int);
+extern "C" int __cdecl FUN_008408d0(...);
 // @ 0x007c8880
 void cConfigManager::SetScriptPath(const void* a, const void* b)
 {
-    if (mScriptParser == 0) {
-        IParser* p = CreateParser();
-        IParser* old = mScriptParser;
-        if (p != old) {
-            if (p != 0)
-                ((VFn0)VSLOT(p, 0))(p);
-            mScriptParser = p;
-            if (old != 0)
-                ((VFn0)VSLOT(old, 4))(old);
+    if ((int)mScriptParser == 0) {
+        int t1005 = (int)FUN_008408d0();
+        int t1008 = *(int*)&mScriptParser;
+        if (t1005 != t1008) {
+            if (t1005 != 0) {
+                ((il2c_vc0_s007c8880*)t1005)->s0();
+            }
+            *(int*)&mScriptParser = t1005;
+            if (t1008 != 0) {
+                ((il2c_vc1_s007c8880*)t1008)->s1();
+            }
         }
-        ((VFn0)VSLOT(mScriptParser, 8))(mScriptParser);
-        ((VFn2)VSLOT(mScriptParser, 0x24))(mScriptParser, 0, 1);
-        ((VFn1)VSLOT(mScriptParser, 0x10))(mScriptParser, &mState);
-        void* cm = ((ICheat*)::SP::CheatManager());
-        void* c = ((VFnR)VSLOT(cm, 0x38))(cm);
-        void* r = ((VFnR)VSLOT(c, 0xc4))(c);
-        ((VFn1)VSLOT(mScriptParser, 0xbc))(mScriptParser, r);
-        RegisterConfigScriptCommands(mScriptParser);
+        ((il2c_vc2_s007c8880*)(*(int*)&mScriptParser))->s2();
+        ((il2c_vc3_s007c8880*)(*(int*)&mScriptParser))->s9(0, 1);
+        ((il2c_vc4_s007c8880*)(*(int*)&mScriptParser))->s4(((int)this + 32));
+        int t1047 = (int)((il2c_vc5_s007c8880*)(int)SP::CheatManager())->s14();
+        int t1050 = *(int*)&mScriptParser;
+        int t1055 = *(int*)t1050 + 188;
+        (((il2c_gm7_s007c8880*)t1050)->*(*(il2c_gp7_s007c8880*)&(*(int*)t1055)))((unsigned int)(((int)((il2c_vc6_s007c8880*)t1047)->s49())));
+        RegisterConfigScriptCommands((void *)(*(int*)&mScriptParser));
+        mPad14 = (int)a;
+        mPad1c = (int)b;
+        return;
     }
-    mPad14 = (uint32_t)a;
+    mPad14 = (int)a;
     mPad1c = (int)b;
 }
 
@@ -1809,80 +1896,228 @@ void cSetOptionCommand::Execute(cArguments* args)
         throw cError("Unknown option: '%x'", id);
 }
 
+struct il2c_vc0_s007c8e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39(int);
+};
+extern "C" unsigned char g_013fc890[];
+extern "C" unsigned char g_01411934[];
+extern "C" unsigned char g_01411944[];
+extern "C" unsigned char g_0141194c[];
+extern "C" unsigned char g_01411954[];
+extern "C" unsigned char g_014f9174[];
+extern "C" void __cdecl ErrorStringCtor(...);
+extern "C" void __stdcall FUN_011e0912(unsigned int, unsigned int);
 // @ 0x007c8e50
 void cAlertCommand::Execute(cArguments* args)
 {
-    int count = 0;
-    const char* const* mainArgs = args->MainArguments(&count, 1, 2);
-    const char* id = mainArgs[0];
-    int delay = 0x7d0;
-    if (count > 1)
-        delay = mpParser->GetInt(mainArgs[1]);
-    int type = 2;
-    if (args->HasFlag("info"))
-        type = 0;
-    if (args->HasFlag("warning"))
-        type = 1;
-    ConfigStateView* st = mpState;
-    bool show = args->HasFlag("always") || st->mFirstRun || type != 2;
-    if (type != 2 || !st->mUnknown43) {
-        if (type == 2)
-            type = 1;
-        if (!st->mUnknown42)
+    int v_l24[2];
+    int t1029;
+    unsigned char t1032;
+    int t1037, t1038;
+    int v_l16[4];
+    int t1006 = (int)this;
+    int t1008 = (int)((EA::ArgScript::cArguments*)(int)args)->MainArguments((int *)((int)&v_l24), 1, 2);
+    (v_l24[1]) = *(int*)t1008;
+    int t1041 = 2000;
+    if ((v_l24[0]) > 1) {
+        t1041 = (int)((il2c_vc0_s007c8e50*)(*(int*)&mpParser))->s39((int)((int)(*(int*)((char*)t1008 + 4))));
+    }
+    int t1020 = 2;
+    if ((unsigned char)((int)((EA::ArgScript::cArguments*)(int)args)->HasFlag((char const *)g_01411954)) != (unsigned char)0) {
+        t1020 = 0;
+    }
+    if ((unsigned char)((int)((EA::ArgScript::cArguments*)(int)args)->HasFlag((char const *)g_0141194c)) != (unsigned char)0) {
+        t1020 = 1;
+    }
+    t1029 = (int)((EA::ArgScript::cArguments*)args)->HasFlag((char const *)g_01411944);
+    do {
+        if ((unsigned char)t1029 == (unsigned char)0) {
+            t1029 = *(int*)&mpState;
+            if (*(unsigned char*)((char*)t1029 + 64) == 0) {
+                if (t1020 != 2) {
+                    t1032 = 0;
+                    break;
+                }
+            }
+        }
+        t1032 = 1;
+    } while (0);
+    do {
+        if (t1020 == 2) {
+            if (*(unsigned char*)((char*)(*(int*)&mpState) + 67) != 0) {
+                break;
+            }
+            t1020 = 1;
+        }
+        if (*(unsigned char*)((char*)(*(int*)&mpState) + 66) == 0) {
             return;
+        }
+    } while (0);
+    if (t1032 != 0) {
+        t1037 = 0;
+        t1038 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013fc890, 1);
+        if (t1038 != 0) {
+            t1037 = *(int*)t1038;
+        }
+        ((void(__cdecl*)(...))&FUN_006bb1c0)((unsigned int)((int)((v_l24[1]))), t1041, t1020, t1037);
     }
-    if (show) {
-        int v = 0;
-        int* opt = (int*)args->OptionArguments((const char*)0x13fc890, 1);
-        if (opt)
-            v = *opt;
-        FUN_006bb1c0((void*)id, (void*)delay, (void*)(size_t)type, (void*)(size_t)v);
-    }
-    if (type == 2) {
-        st->mAbortApp = true;
-        throw cError("Terminal alert");
+    if (t1020 == 2) {
+        *(unsigned char*)((char*)(*(int*)&mpState) + 65) = 1;
+        ErrorStringCtor((unsigned int)&v_l16, g_01411934);
+        FUN_011e0912((unsigned int)((int)((int)&v_l16)), (unsigned int)g_014f9174);
     }
 }
 
 extern "C" char g_13fc77c[];
 extern "C" char g_13fc778[];
 
+struct il2c_vc0_s007c8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual int s40(int);
+};
+struct il2c_vc1_s007c8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int, int);
+};
+struct il2c_vc2_s007c8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int, int);
+};
+struct il2c_vc3_s007c8f70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual int s27(int, int);
+};
+extern "C" unsigned char g_013fc778[];
+extern "C" unsigned char g_013fc77c[];
+extern "C" unsigned char g_0153d1e0[];
+extern "C" unsigned char g_0153d1e4[];
 // @ 0x007c8f70
 void cCardCommand::Execute(cArguments* args)
 {
-    const char* const* a = args->MainArguments(2);
-    if (mpState->mCurrentCardVendor.mpBegin == mpState->mCurrentCardVendor.mpEnd || mpState->mFoundCard)
-        return;
-    int id = mpParser->GetUInt(a[0]);
-    const char* name = a[1];
-    if (id == (int)mpState->mCardID) {
-        mpState->mFoundCard = true;
-        ((BasicString*)&mpState->mCardName)->assign(name, name + strlen(name));
-        void* flag = mpState->mFoundCard ? (void*)g_13fc77c : (void*)g_13fc778;
-        ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_isCardFound, flag);
-        ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardName, (void*)name);
+    int t1003, t1005, t1009, t1015, t1019, t1023, t1031, t1047;
+    t1003 = (int)this;
+    t1005 = (int)((EA::ArgScript::cArguments*)(int)args)->MainArguments(2);
+    t1009 = *(int*)&mpState;
+    if (*(int*)((char*)t1009 + 16) != *(int*)((char*)t1009 + 20)) {
+        if ((unsigned char)*(unsigned char*)((char*)t1009 + 13) == (unsigned char)0) {
+            t1015 = (int)((il2c_vc0_s007c8f70*)(int)mpParser)->s40((int)(((int)(*(int*)t1005))));
+            t1019 = *(int*)((char*)t1005 + 4);
+            if (t1015 == *(int*)((char*)mpState + 8)) {
+                *(unsigned char*)((char*)mpState + 13) = (unsigned char)1;
+                t1023 = *(int*)&mpState;
+                ((BasicString*)(t1023 + 48))->assign((char const *)t1019, (char const *)((int)strlen((const char*)(t1019)) + t1019));
+                if (!((unsigned char)*(unsigned char*)((char*)mpState + 13) == (unsigned char)0)) {
+                    t1031 = (int)g_013fc77c;
+                } else {
+                    t1031 = (int)g_013fc778;
+                }
+                ((il2c_vc1_s007c8f70*)(int)mpParser)->s27((int)(*(int*)g_0153d1e4), t1031);
+                ((il2c_vc2_s007c8f70*)(int)mpParser)->s27((int)(*(int*)g_0153d1e0), t1019);
+            }
+            if (!((unsigned char)*(unsigned char*)((char*)mpState + 13) == (unsigned char)0)) {
+                t1047 = (int)g_013fc77c;
+            } else {
+                t1047 = (int)g_013fc778;
+            }
+            t1009 = (int)((il2c_vc3_s007c8f70*)(int)mpParser)->s27((int)(*(int*)g_0153d1e4), t1047);
+        }
     }
-    void* flag = mpState->mFoundCard ? (void*)g_13fc77c : (void*)g_13fc778;
-    ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_isCardFound, flag);
+    return;
 }
 
+struct il2c_vc0_s007c9040 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(int);
+};
+struct il2c_vc1_s007c9040 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual int s40(int);
+};
+struct il2c_vc2_s007c9040 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int, int);
+};
+extern "C" unsigned char g_0153d1dc[];
+struct C_00454cb0_s007c9040 { void FUN_00454cb0(unsigned int, unsigned int); };
+struct C_00838020_s007c9040 { int FUN_00838020(unsigned int, unsigned int, unsigned int); };
+struct il2c_m1_007c9040 {
+    __forceinline void f_s007c9040() {
+        int t1016;
+        t1016 = (int)(*(int*)((char*)((int)this)));
+        if (t1016 != (int)*(int*)((char*)((int)this) + 4)) {
+            *(unsigned char*)((char*)(t1016)) = (unsigned char)((int)0);
+            *(int*)((char*)((int)this) + 4) = (int)(((int)(*(int*)((char*)((int)this)))));
+        }
+    }
+};
 // @ 0x007c9040
 void cUnknownCmd::Execute(cArguments* args)
 {
-    ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
-    int count = 0;
-    const char* const* mainArgs = args->MainArguments(&count, 2, 0x7fffffff);
-    mState->mCurrentCardVendor.clear();
-    if (mState->mFoundCard)
-        return;
-    const char* name = mainArgs[0];
-    for (int i = 1; i < count; i++) {
-        ConfigStateView* st = mState;
-        int id = mpParser->GetUInt(mainArgs[i]);
-        if (id == (int)st->mVendorID) {
-            ((BasicString*)&st->mCurrentCardVendor)->assign(name, name + strlen(name));
-            ((BasicString*)&mState->mCardVendor)->assign(name, name + strlen(name));
-            ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardVendor, (void*)name);
+    int v_l4;
+    ((il2c_vc0_s007c9040*)mpParser)->s35((int)this);
+    int t1011 = (int)((EA::ArgScript::cArguments*)((C_00838020_s007c9040*)args))->MainArguments((int *)(((int)((int)&v_l4))), 2, 2147483647);
+    ((il2c_m1_007c9040*)((int)((*(int*)&mState) + 16)))->f_s007c9040();
+    if (*(unsigned char*)((char*)mState + 13) == 0) {
+        int t1021 = 1;
+        int t1023 = *(int*)t1011;
+        if (v_l4 > t1021) {
+            do {
+                int t1029 = *(int*)&mState;
+                if (((int)((il2c_vc1_s007c9040*)mpParser)->s40((int)(((int)(*(int*)((char*)t1011 + t1021*4)))))) == *(int*)((char*)t1029 + 4)) {
+                    ((BasicString*)((C_00454cb0_s007c9040*)(((int)(t1029 + 16)))))->assign((char const *)t1023, (char const *)((int)strlen((const char*)(t1023)) + t1023));
+                    ((BasicString*)((C_00454cb0_s007c9040*)((*(int*)&mState) + 32)))->assign((char const *)t1023, (char const *)((int)strlen((const char*)(t1023)) + t1023));
+                    ((il2c_vc2_s007c9040*)mpParser)->s27((int)(((int)((int)(*(int*)g_0153d1dc)))), t1023);
+                }
+                t1021 = t1021 + 1;
+            } while (t1021 < v_l4);
         }
     }
 }
@@ -2007,17 +2242,44 @@ void cConfigManager::SetOption(int id, unsigned setting)
     }
 }
 
+struct il2c_vc0_s007c95d0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+extern "C" unsigned char g_015fd91c[];
+struct G0_007c95d0 {
+    int v_l32[5];
+    __forceinline G0_007c95d0(int t1008) {
+        (*(int*)&v_l32[0]) = (int)(t1008);
+        (*(unsigned short*)((char*)&v_l32[0] + 18)) = (unsigned short)((unsigned short)((int)(10)));
+        (*(unsigned short*)&v_l32[4]) = (unsigned short)((unsigned short)((int)(0)));
+    }
+    __forceinline ~G0_007c95d0() {
+        if (((unsigned char)((unsigned char)((*(unsigned short*)&v_l32[4])) & (unsigned char)4)) != (unsigned char)0) {
+            ((EA::Variant*)((int)((int)&v_l32)))->Destruct(false);
+        }
+    }
+};
 // @ 0x007c95d0
 void cConfigManager::ResetToDefaults()
 {
-    IPrefs* prefs = AppPrefs();
-    for (cOptionView* p = mState.mOptionsBegin; p != mState.mOptionsEnd; p++) {
-        p->mCurrentSetting = p->mDefaultSetting;
-        if (prefs != 0) {
-            CfgVariant v(p->mCurrentSetting);
-            prefs->SetProperty(p->mID, v);
-        }
-        ApplyOption(p);
+    int t1005 = *(int*)((char*)this + 100);
+    int t1007 = *(int*)g_015fd91c;
+    if (t1005 != *(int*)((char*)this + 104)) {
+        do {
+            *(int*)((char*)t1005 + 8) = *(int*)((char*)t1005 + 4);
+            if (t1007 != 0) {
+                int* hs_p1 = (int*)((char*)t1005 + 4);
+                G0_007c95d0 o0(((int)(*hs_p1)));
+                ((il2c_vc0_s007c95d0*)t1007)->s5(*(int*)(char*)t1005, (int)&o0.v_l32);
+            }
+            ((cConfigManager*)this)->ApplyOption(*(cOptionRetail const*)t1005);
+            t1005 = t1005 + 172;
+        } while (t1005 != *(int*)((char*)this + 104));
     }
 }
 
@@ -3461,35 +3723,84 @@ void Vec8::insert(P8* pos, uint32_t n, const P8& value)
     ((InsCVec*)this)->DoInsertValues((InsCE*)pos, n, (const InsCE&)value);
 }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_007cf1f0 {
+    __forceinline void f_s007cf1f0() {
+        int t1056;
+        t1056 = (int)(*(int*)((char*)this));
+        if (t1056 != (int)0) {
+            operator delete[]((void *)t1056);
+        }
+    }
+};
 // @ 0x007cf1f0  insert(pos, value)
 void Vec8::insert(P8* pos, const P8& value)
 {
-    if (mpEnd != mpEndCap) {
-        const P8* pValue = &value;
-        if (pValue >= pos && pValue < mpEnd)
-            ++pValue;
-        if (mpEnd)
-            mpEnd[0] = mpEnd[-1];
-        char* src = (char*)pos;
-        int n = (int)((char*)(mpEnd - 1) - src);
-        memmove((char*)mpEnd - (n >> 3) * 8, src, n);
-        *pos = *pValue;
-        mpEnd = (P8*)((char*)mpEnd + 8);
+    int t1060;
+    int t1035;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t20;
+    int t1049;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t25;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 8);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_t0 = (char*)t1004 - 8;
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)il2c_t0)));
+            char* op1 = il2c_t0 + 4;
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)op1)));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int t1011 = (int)(t1010 + (-8));
+        int t1013 = (int)(((int)(t1011 - (int)pos)) >> 3);
+        int t1014 = (int)(t1013 + t1013);
+        int t1015 = (int)(t1014 + t1014);
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)(t1010 - (int)(t1015 + t1015)), (int)pos, ((int)(t1011 - (int)pos)));
+        *(int*)(char*)pos = (int)(*(int*)(char*)pa8);
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)t1003 + 4) += 8;
         return;
     }
-    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-    const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-    P8* const nb = nNewSize ? (P8*)operator new[](nNewSize * 8, "App", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    const uint32_t off1 = (uint32_t)((char*)pos - (char*)mpBegin);
-    P8* mid = (P8*)((char*)memcpy(nb, mpBegin, off1) + off1);
-    if (mid) { mid->a = value.a; mid->b = value.b; }
-    const uint32_t off2 = (uint32_t)((char*)mpEnd - (char*)pos);
-    P8* ne = (P8*)((char*)memcpy((char*)mid + 8, pos, off2) + off2);
-    if (mpBegin) operator delete[](mpBegin);
-    mpBegin = nb;
-    mpEnd = ne;
-    mpEndCap = (P8*)((char*)nb + nNewSize * 8);
+    int t1029 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 3);
+    if ((unsigned int)t1029 > 0) {
+        t1060 = (int)(t1029 + t1029);
+    } else {
+        t1060 = 1;
+    }
+    if (t1060 != 0) {
+        int t1031 = (int)(t1060 * 8);
+        t1035 = (int)operator new[]((unsigned int)t1031, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1035 = 0;
+    }
+    int t1036 = (int)(*(int*)(char*)t1003);
+    int t1044 = (int)((double*)memcpy((void*)t1035, (const void*)(t1036), (unsigned int)((char*)pos - (char*)t1036)) + ((double*)pos - (double*)t1036));
+    if (t1044 != 0) {
+        *(int*)(char*)t1044 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1044 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+    }
+    int t1048 = (int)(*(int*)((char*)t1003 + 4));
+    int t1055 = (int)((double*)memcpy((void*)((t1044 + 8)), (const void*)(int)pos, (unsigned int)((char*)t1048 - (char*)pos)) + ((double*)t1048 - (double*)pos));
+    ((il2c_m1_007cf1f0*)t1003)->f_s007cf1f0();
+    *(int*)(char*)t1003 = (int)t1035;
+    *(int*)((char*)t1003 + 4) = (int)t1055;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1035 + (int)(t1060 * 8))));
 }
 
 // ---- Vec16 insert (0x007cf310) ----
