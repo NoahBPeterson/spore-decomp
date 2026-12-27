@@ -7,31 +7,24 @@
 01082210  0  other: not byte-exact in match/slices/s010813d0/s010813d0.cpp either: 207 bytes against retail's 241
 010840e0  2296  complete (Havok 3.1 hkWorld::hkWorld: members, op queue, version warning, solver + 6 deactivation classes, broad phase + listeners, dispatcher/filter/collision input, contact-mgr factories, 9-way simulation switch, critical sections, quality info, islands, fixed rigid body, border, maintenance mgr; 67/67 calls in original order, all pushed sizes/memory classes/ids identical; 3168 vs 3088 B); prebuilt-Havok toolset (calls _ftol2, keeps x87 temps unspilled), flags /O2 /MD /Gy /TP /GS- /fp:fast
 010869e0 0 havok-equivalent
-01087050 0 havok-equivalent; equiv UNSUPPORTED: 0/1200 inputs valid (original also takes extents in ESI, a custom register, so the emulated write faults); ECX receiver fixed
-010878b0 472 havok-equivalent; equiv WEAK (185 valid, 92% cov, no mismatch)
 010880e0 157 havok-equivalent; equiv PASS (400 valid, 100% cov); proved equivalent in match/slices/s010878b0 (proof not moved); also see match/slices/s010880e0: schedule: cl hoists the -500/500/1.0 constant loads to the top, retail interleaves them with the stores in source order
 01088500 37 havok-equivalent; equiv PASS (400 valid, 100% cov); flags: /vc71 /O2 /MD /Gy /TP
-01088570 750 havok-equivalent; equiv PASS (400 valid, 100% cov)
 01088f70 347 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 01089fc0 347 flags: /vc71 /O2 /MD /Gy /TP
 0108a180 256 flags: /vc71 /O2 /MD /Gy /TP
 0108a3f0 1007 hkGenericConstraintData::buildJacobianInternal: complete - the whole scheme command walker (all 26 command cases, the six-argument scheme-handler calls, modifier vtbl dispatch at slots 1/2, hkReplacePreviousRhs RHS patch, strength/rhsFactor commands); 1248 vs 1416 B, x87 switch dispatch and register allocation differ; equiv WEAK (320 valid inputs, 0 mismatches, 52.4% coverage < 60%) flags: /vc71 /O2 /MD /Gy /TP
-0108b2f0 1543 complete (flags /O2 /MD /Gy /TP /fp:fast): all 7 calls in original order; 1635 vs 1763 B; older-cl x87 scheduling differs. difftest --ulp 1 PASS 400 valid inputs, 100.0% coverage; the default raw-memory compare still flags input 74 only, a 1-ULP pool solver value (0x4e7b00b0: orig 0x0000007f vs ours 0x0000007e), traced to the x87 product grouping in the pivot transform  Closer version, lifted by a tool (85% of its instructions): match/slices/s0108b2f0_lift/s0108b2f0_lift.cpp
-0108bba0 729 ?buildJacobian@hkBallSocketChainData@@...; 787-byte chain solver; reconstruction keeps every call (hkBeginConstraints, stabilized ball-socket row builder, hkConstraintBuildJacobianAndSetData) and the pivot transforms but cl13 picks a different loop/register/stack layout throughout
 0108c140 0 havok-equivalent; flags: /vc71 /O2 /MD /Gy /TP
 0108c590  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108c750  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108c7e0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108c950  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108c9d0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
-0108ca40 0 regalloc: (2026-12-19) 54 diff lines at best; retail keeps both scale factors in integer registers with memory homes. The old source misses two zeroed members (the jacobian size and the solver result count). Earlier: havok-equivalentequiv PASS (399 valid, 100% cov); flags: /vc71 /O2 /MD /Gy /TP
+0108ca40  0  regalloc: exact size (211) and the right instructions, 35 diff lines left: retail puts the owner in edi and the critical section in esi, ours the other way round, and the store of the second scale before the first. The scales are one-float classes copied as integers (two float homes, no x87); the constraint pointer is taken before the type test; the critical section is read after the info is filled. Tried without effect: 180 forms of the two branches, setter by value or reference, lock as guard object or helper, owner re-read, info constructor, up to 16 more symbols (operand order hash).; flags: /vc71 /O2 /MD /Gy /TP
 0108cb20 0 other: moved from match/slices/s0108c140/s0108c140.cpp
 0108cbb0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
-0108cdb0 0 havok-equivalent; flags: /vc71 /O2 /MD /Gy /TP
 0108d0b0 265 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (192 valid, 100% cov, no mismatches); chk 255 vs 265 (219 diff): x87 fistp emulated with integer ops so xmm0 stays untouched; schedule/size differ
 0108d1c0 605 havok-equivalent
 0108d420 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
-0108d590 700 havok-equivalent
 0108d900 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108db50 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dbb0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
@@ -39,7 +32,6 @@
 0108dfe0  0  other: restored from match/slices/s0108dfe0/s0108dfe0.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108e550  0  other: restored from match/slices/s0108e550/s0108e550.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108eb30 1500 completeall 7 calls in original order, same callees/conventions; x87 scheduling and frame (0xb4 vs 0xd4) differ; equiv 5/165 float-rounding mismatches on huge-magnitude inputs (cancellation), cause not found; flags: /vc71 /O2 /MD /Gy /TP /fp:fast
-0108f420 1014 completefaithful transcription (1170 vs 1199 bytes); equiv FAIL on one special-float input only, orig x87 indefinite NaN 0xffc00000 vs 0 in m_angularVelocity.xyz (invalid-op handling under /fp:fast), all other outputs including translation/rotation/velocity match; flags: /vc71 /O2 /MD /Gy /TP /fp:fast
 0108faa0 0 migrate: byte-exact in match/slices/s0108eb30/s0108eb30.cpp, not yet in src/game: stand-in layout/call sequence differs
 0108fb10 0 migrate: byte-exact in match/slices/s0108fb10/s0108fb10.cpp, not yet in src/game: volatile vtable store and atom-array init differ
 0108fb40 0 migrate: byte-exact in match/slices/s0108fb10/s0108fb10.cpp, not yet in src/game: hkMemory singleton relocation differs
