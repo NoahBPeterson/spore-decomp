@@ -19,6 +19,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
 #include "cSPVector3.h"
+#include "cSPVector4.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
@@ -160,8 +161,8 @@ struct PairTable {
 };
 struct MatrixTable {
     char pad0[0x10c];
-    void* mpData;                           // +0x10c
-    uint32_t* Set(uint32_t index, const uint32_t* mat);
+    cSPVector4* mpData;                     // +0x10c
+    void Set(uint32_t index, const float* mat);
 };
 struct Vec4 {
     uint32_t* mpBegin;                      // +0x00
@@ -1438,13 +1439,11 @@ void PairTable::Set(uint32_t key, uint32_t value)
 }
 
 // @ 0x007145b0
-uint32_t* MatrixTable::Set(uint32_t index, const uint32_t* mat)
+void MatrixTable::Set(uint32_t index, const float* mat)
 {
-    uint32_t* dst = (uint32_t*)((char*)mpData + index * 0x30);
-    dst[0] = mat[0]; dst[1] = mat[4]; dst[2] = mat[8];  dst[3] = mat[12];
-    dst[4] = mat[1]; dst[5] = mat[5]; dst[6] = mat[9];  dst[7] = mat[13];
-    dst[8] = mat[2]; dst[9] = mat[6]; dst[10] = mat[10]; dst[11] = mat[14];
-    return dst + 8;
+    mpData[index * 3 + 0] = cSPVector4(mat[0], mat[4], mat[8], mat[12]);
+    mpData[index * 3 + 1] = cSPVector4(mat[1], mat[5], mat[9], mat[13]);
+    mpData[index * 3 + 2] = cSPVector4(mat[2], mat[6], mat[10], mat[14]);
 }
 
 // @ 0x007146c0
