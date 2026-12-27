@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPCityTerritory.cpp  ?ApplyTo@cCityTerritory@@QAEXPAX@Z  00beba10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityTerritory.cpp  ?AsInterface@cCityTerritory@@QAEPAXI@Z  00beb9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityTerritory.cpp  ?AsInterface2@cCityTerritory@@QAEPAXI@Z  00bebd40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityTerritory.cpp  ?WriteSerializableObjectCheck@cCityTerritory@@QAE_NPAX@Z  00bebe50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

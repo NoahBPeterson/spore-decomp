@@ -203,6 +203,7 @@ struct HTInsertOut {
     u32   mnHash;                                        // +0x00
     void* mpNode;                                        // +0x04
 };
+struct HashValue; struct InsertResult; struct TrueType_s00a6_a810;
 struct HashTable {
     char    pad0[4];
     void**  mpBucketArray;                               // +0x04
@@ -228,7 +229,8 @@ struct HashTable {
         return it;
     }
     void*  insert_node(HTInsertOut* out, const EString_s00a6_f110__g7* key, u32 hash);  // 0xa6a810 ret 0xc
-    void** FindOrInsert(const EString_s00a6_f110__g7& key);             // @0xa6f930
+    InsertResult DoInsertValue(const HashValue& value, TrueType_s00a6_a810);   // 0x00a6a810
+    void** FindOrInsert(const EString_s00a6_f110__g7* key);             // @0xa6f930
 };
 struct HTPair {
     EString_s00a6_f110__g7 first;
@@ -600,18 +602,73 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     }
 }
 
-// @ 0x00a6f930
-void** HashTable::FindOrInsert(const EString_s00a6_f110__g7& key)
-{
-    iterator it = find((const char *const &)key);
-    if (it.mpNode != end().mpNode)
-        return (void**)((char*)it.mpNode + 0x10);
+struct HT_007e2ea0 {   // SPEngine/SPAppStateManager.cpp
+    struct iterator { void* mpNode; void* mpBucket; iterator(const iterator&); };
+    iterator find(const char* const& k);   // 0x007e2ea0
+};
+struct TaggedString8 { TaggedString8* InitRange(const char* const* range, const void** tag); };   // 0x006a3f40
+struct il2c_fr0_s00a6f930 {
+    int v_l32;
+    char pad0[8];
+    int v_l20[5];
+};
 
-    HTInsertOut out;
-    void* def = 0;
-    HTPair pair(key, def);
-    insert_node(&out, (const EString_s00a6_f110__g7*)&pair, 0);
-    return (void**)((char*)out.mpNode + 0x10);
+// @ 0x00a6f930
+void** HashTable::FindOrInsert(const EString_s00a6_f110__g7* key)
+{
+    int& a4 = *(int*)&key;
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1013;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1035;
+    il2c_fr0_s00a6f930 fr0;
+    t1002 = (int)((int)(a4));
+    t1003 = (int)((int)&fr0.v_l32);
+    t1005 = (int)this;
+    (((HT_007e2ea0*)this)->*reinterpret_cast<void (HT_007e2ea0::*)(int, int)>(&HT_007e2ea0::find))(t1003, t1002);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)(fr0.v_l32);
+    if (t1011 != (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1013 = (int)(t1011 + (int)16);
+        return (void**)t1013;
+    }
+    t1015 = (int)((int)&a4);
+    t1016 = (int)((int)&fr0.v_l20);
+    *(int*)&(a4) = (int)((int)0);
+    t1017 = (int)((TaggedString8*)t1016)->InitRange((const char* const*)t1002, (const void**)t1015);
+    *(unsigned char*)&(a4) = (unsigned char)((int)0);
+    t1020 = (int)((int)(a4));
+    t1021 = (int)((int)&fr0.v_l32);
+    t1022 = (int)(t1005);
+    (((HashTable*)t1022)->*reinterpret_cast<void (HashTable::*)(int, int, int)>(&HashTable::DoInsertValue))(t1021, t1017, t1020);
+    t1026 = (int)((*(int*)&fr0.v_l20[2]));
+    t1027 = (int)((*(int*)&fr0.v_l20[0]));
+    t1028 = (int)(fr0.v_l32);
+    t1029 = (int)(t1026 - t1027);
+    t1030 = (int)(t1028 + (int)16);
+    if (t1029 > (int)1) {
+        if (t1027 != (int)0) {
+            operator delete[]((void*)t1027);
+        }
+    }
+    t1035 = (int)(t1030);
+    return (void**)t1035;
 }
 
 // @ 0x00a6f9c0
@@ -624,7 +681,7 @@ void DescInstaller::InstallA(const char* name, int index, int arg)
     HashTable::iterator it = table->find((const char *const &)mName);
     if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         void* value = mFactory->CreateDescription(index, arg);
-        *table->FindOrInsert(mName) = value;
+        *table->FindOrInsert(&mName) = value;
     }
 }
 
@@ -638,7 +695,7 @@ void DescInstaller::InstallB(const char* name, int index, int arg)
     HashTable::iterator it = table->find((const char *const &)mName);
     if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         int value = PV2<int>(mFactory, 0x24, index, arg);
-        *table->FindOrInsert(mName) = (void*)value;
+        *table->FindOrInsert(&mName) = (void*)value;
     }
 }
 

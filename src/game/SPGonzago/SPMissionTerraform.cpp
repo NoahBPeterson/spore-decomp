@@ -497,91 +497,134 @@ float cSPMissionObj1f5::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
     }
     return value;
 }
+int GetUniverseContext();
+namespace SP { class cPlanetRecord; }
+namespace SP { SP::cPlanetRecord * GetActivePlanetRecord(); }
+struct cBioElemSort { unsigned int SortBanners(); };
 
 // unnamed retail callees used by the terraform title lookup (address in the comment)
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); void* GetActivePlanet(); }                  // 0x010212a0
 inline int IsArchivedMission() { return FUN_01021240(); }  // 0x01021240
 void* __cdecl FUN_00b8de30(void* pRecord);              // 0x00b8de30
 
+#define STANDIN_SPOBJECT_TITLE
+#define STANDIN_HAS_CCITYDATA_S00FE_FF80
+#include "SPGonzago/StandInCallees.h"
 // @ 0x00c61070
 void cSPMissionObj1f5::GetUITitle(wstring* pOut)
 {
-    if (mUITitle.IsEmpty() && mMissionTypeKey == 0xd85005e9) {
-        switch (mTerraformState) {
-        case 0:
-            if (mFlag1F4) {
-                GetText(0x2fd4e76a, pOut);
-                mUITitle = *pOut;
-                return;
-            }
-            if (GetUniverseContext() == 1) {
-                if (SP::GetActivePlanetRecord() != 0) {
-                    void* pRecord = GetTargetPlanet() != 0 ?
-                                    GetTargetPlanet()->mpStarRecord : 0;
-                    if (SP::GetActivePlanetRecord() == pRecord) {
-                        GetText(0x791cfa76, pOut);
-                        mUITitle = *pOut;
-                        return;
-                    }
-                }
-                int archived = IsArchivedMission();
-                void* pRecord = GetTargetPlanet() != 0 ?
-                                FUN_00b8de30(GetTargetPlanet()->mpStarRecord) : 0;
-                if (archived != 0 && archived == (int)(size_t)pRecord) {
-                    GetText(0x639f0b00, pOut);
-                    mUITitle = *pOut;
+    int t1022, t1034, t1047, t1060, t1078, t1090, t1106, t1118, t1134, t1146;
+    int t1003 = (int)this;
+    int t1005 = t1003 + 332;
+    if (*(int*)((char*)t1003 + 332) == *(int*)((char*)t1005 + 4)) {
+        if ((int)mMissionTypeKey == (-665844247)) {
+            int t1007 = mTerraformState;
+            switch ((unsigned int)(t1007)) {
+              case 0:
+                if (mFlag1F4 != 0) {
+                    ((SP::cSPMission*)this)->GetText(802482026, (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
                     return;
                 }
-            } else if (GetUniverseContext() == 0) {
-                if (SP::GetActivePlanetRecord() != 0) {
-                    void* pRecord = GetTargetPlanet() != 0 ?
-                                    GetTargetPlanet()->mpStarRecord : 0;
-                    if (SP::GetActivePlanetRecord() == pRecord) {
-                        GetText(0xdf81d02e, pOut);
-                        mUITitle = *pOut;
-                        return;
+                if ((int)GetUniverseContext() == 1) {
+                    t1022 = (int)SP::GetActivePlanetRecord();
+                    if (t1022 != 0) {
+                        if (((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) != 0) {
+                            t1034 = *(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316);
+                        } else {
+                            t1034 = 0;
+                        }
+                        if (t1022 == t1034) {
+                            ((SP::cSPMission*)t1003)->GetText(2031942262, (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                            ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
+                            return;
+                        }
                     }
-                }
-            }
-            break;
-        case 1:
-            if (GetUniverseContext() == 0) {
-                if (SP::GetActivePlanetRecord() != 0) {
-                    void* pRecord = GetTargetPlanet() != 0 ?
-                                    GetTargetPlanet()->mpStarRecord : 0;
-                    if (SP::GetActivePlanetRecord() == pRecord) {
-                        GetText(0x14dae625, pOut);
-                        mUITitle = *pOut;
-                        return;
+                    t1047 = (int)((int(__cdecl*)(...))&FUN_01021240)();
+                    if (((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) != 0) {
+                        t1060 = (int)((cBioElemSort*)*(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316))->SortBanners();
+                    } else {
+                        t1060 = 0;
                     }
-                }
-            }
-            break;
-        case 2:
-            if (GetUniverseContext() == 0) {
-                if (SP::GetActivePlanetRecord() != 0) {
-                    void* pRecord = GetTargetPlanet() != 0 ?
-                                    GetTargetPlanet()->mpStarRecord : 0;
-                    if (SP::GetActivePlanetRecord() == pRecord) {
-                        GetText(0xe050be3a, pOut);
-                        mUITitle = *pOut;
-                        return;
+                    if (t1047 == 0) {
+                        break;
                     }
+                    if (t1047 != t1060) {
+                        break;
+                    }
+                    ((SP::cSPMission*)t1003)->GetText(1671367424, (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
+                    return;
                 }
-            }
-            break;
-        case 3:
-            if (mFlag1F5) {
-                GetText(0x8c5de162, pOut);
-                mUITitle = *pOut;
+                if ((int)GetUniverseContext() != 0) {
+                    break;
+                }
+                t1078 = (int)SP::GetActivePlanetRecord();
+                if (t1078 == 0) {
+                    break;
+                }
+                if (((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) != 0) {
+                    t1090 = *(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316);
+                } else {
+                    t1090 = 0;
+                }
+                if (t1078 != t1090) {
+                    break;
+                }
+                ((SP::cSPMission*)t1003)->GetText((unsigned int)(-545140690), (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
+                return;
+              case 1:
+                if ((int)GetUniverseContext() != 0) {
+                    break;
+                }
+                t1106 = (int)SP::GetActivePlanetRecord();
+                if (t1106 == 0) {
+                    break;
+                }
+                if (((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) != 0) {
+                    t1118 = *(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316);
+                } else {
+                    t1118 = 0;
+                }
+                if (t1106 != t1118) {
+                    break;
+                }
+                ((SP::cSPMission*)t1003)->GetText(349890085, (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
+                return;
+              case 2:
+                if ((int)GetUniverseContext() != 0) {
+                    break;
+                }
+                t1134 = (int)SP::GetActivePlanetRecord();
+                if (t1134 == 0) {
+                    break;
+                }
+                if (((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) != 0) {
+                    t1146 = *(int*)((char*)((int)((SP::cSPMission*)t1003)->GetTargetPlanet()) + 316);
+                } else {
+                    t1146 = 0;
+                }
+                if (t1134 != t1146) {
+                    break;
+                }
+                ((SP::cSPMission*)t1003)->GetText((unsigned int)(-531579334), (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
+                return;
+              case 3:
+                if (mFlag1F5 == 0) {
+                    ((SP::cSPMission*)this)->GetText((unsigned int)(-1040889041), (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
+                    return;
+                }
+                ((SP::cSPMission*)this)->GetText((unsigned int)(-1940004510), (eastl::basic_string<wchar_t, eastl::allocator> *)pOut);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)t1005)->assign(*(const eastl::basic_string<wchar_t, eastl::allocator>*)pOut);
                 return;
             }
-            GetText(0xc1f54b2f, pOut);
-            mUITitle = *pOut;
-            return;
         }
     }
-    cSPMission::GetUITitle(pOut);
+    ((SPObject*)t1003)->GetUITitle((MissionWideStringAlloc*)pOut);
 }
 
 // @ 0x00c61300

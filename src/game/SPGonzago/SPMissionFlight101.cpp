@@ -466,39 +466,71 @@ namespace SP { SP::cGameNounManager * NounManager(); }
 namespace SP { void * CastingManager(); }
 struct cSPUISpace_s0106_da70 { void PushToolWindowId(unsigned int); };
 
+struct il2c_vc0_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00c55a80 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+void* FUN_010666a0();   // 0x010666a0
 // @ 0x00c55a80
 void cSPMissionFlight101::OnSubMissionAccept()
 {
-    cSubMission* pCurr = ((cSubMission*)((::cMissionMultiStep*)this)->GetCurrSubMission());
-    if (pCurr == nullptr)
-        return;
-
-    cDispatchObject* pObject = (cDispatchObject*)pCurr;
-    void* pHerdKey = pCurr->HasKey(0x3470926);
-    void* pEradicateKey = pCurr->HasKey(0x2afd27e);
-    void* pHuntKey = pCurr->HasKey(0x2f9998c);
-    void* pSpiceKey = pCurr->HasKey(0x32a12f0);
-
-    if (pHerdKey == nullptr) {
-        if (pEradicateKey != nullptr) {
-            PlayMissionEvent(0x501d04fa);
+    int t1039;
+    int t1045;
+    int t1049;
+    int t1052;
+    int t1063;
+    int t1075;
+    int t1087;
+    int t1002 = (int)((cMissionMultiStep*)this)->GetCurrSubMission();
+    if (t1002 != 0) {
+        int t1012 = (int)((il2c_vc0_s00c55a80*)t1002)->s3(54987046);
+        int t1019 = (int)((il2c_vc1_s00c55a80*)t1002)->s3(45077118);
+        int t1026 = (int)((il2c_vc2_s00c55a80*)t1002)->s3(49912204);
+        int t1033 = (int)((il2c_vc3_s00c55a80*)t1002)->s3(53089008);
+        if (t1012 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId(1355285574);
+            if ((int)SP::GetActivePlanet() != (int)((SP::cSPMission*)this)->GetTargetPlanet()) {
+                return;
+            }
+            if ((int)GetUniverseContext() != 0) {
+                return;
+            }
+            ((cSPMissionFlight101*)this)->SetupEradicateObjects();
             return;
         }
-        if (pHuntKey != nullptr) {
-            PlayMissionEvent(0xf2f1fa77);
+        if (t1019 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId(1344079098);
             return;
         }
-        if (pSpiceKey != nullptr) {
-            PlayMissionEvent(0x3826c46f);
-            mbHerdsInfected = true;
+        if (t1026 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId((unsigned int)((unsigned int)-219022729));
+            return;
         }
-        return;
+        if (t1033 != 0) {
+            ((cSPUISpace_s0106_da70*)(int)FUN_010666a0())->PushToolWindowId(942064751);
+            mbHerdsInfected = 1;
+        }
     }
-
-    PlayMissionEvent(0x50c80446);
-    void* pTarget = GetTargetPlanet();
-    if (SP::GetActivePlanet() == pTarget && GetUniverseContext() == 0)
-        SetupEradicateObjects();
 }
 
 struct il2c_s12_s00c55b80 { int d[3]; };

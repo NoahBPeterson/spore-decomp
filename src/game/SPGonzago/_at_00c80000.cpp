@@ -1080,47 +1080,74 @@ __declspec(noinline) void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
   }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00bba790_s00c8c2a0 { int FUN_00bba790(); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct C_00ff2e30_s00c8c2a0 { void FUN_00ff2e30(); };
 // @ 0x00c8c2a0
 extern "C" void FUN_00c8c2a0(cSim* sim) throw(...)
 {
-  ((cSim_s00bb_9ad0*)sim)->FUN_00bb9ad0(1);
-  ((PAggC_s00a1_6a90*)sim)->SetMethod(-1);
-  ((n00bb9950::cStarRecord*)sim)->SetFlags(4, 0);
-
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    ((cPlanetModel_s00b8_d190*)noun)->SetGenerated(0);
-    if (noun->GetMode() > 1) {
-      noun->mFlag_194 = 1;
-
-      s32 districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
-      for (s32 d = 0; d < districtCount; ++d) {
-        cDistrict* district = noun->mpDistricts_15c[d];
-        ((cCitySummary*)district)->ResetForward();
-        if (district) {
-          district->FUN_00ff2e30();
-          operator delete[](district);
-        }
-      }
-      memcpy(noun->mpDistricts_15c, noun->mpDistricts_160,
-             (char*)noun->mpDistricts_160 - (char*)noun->mpDistricts_160);
-      noun->mpDistricts_160 = noun->mpDistricts_15c;
-
-      s32 fieldCount = noun->mpFields_174 - noun->mpFields_170;
-      for (s32 f = 0; f < fieldCount; ++f) {
-        cFieldObject* field = noun->mpFields_170[f];
-        if (field) {
-          NoOp();
-          operator delete[](field);
-        }
-      }
-      memcpy(noun->mpFields_170, noun->mpFields_174,
-             (char*)noun->mpFields_174 - (char*)noun->mpFields_174);
-      noun->mpFields_174 = noun->mpFields_170;
+    char* il2c_e1;
+    char* il2c_e0;
+    ((cSim_s00bb_9ad0*)sim)->FUN_00bb9ad0(1);
+    ((PAggC_s00a1_6a90*)sim)->SetMethod((int)(-1));
+    ((n00bb9950::cStarRecord*)sim)->SetFlags(4, false);
+    int t1018 = (int)((C_00bba790_s00c8c2a0*)sim)->FUN_00bba790();
+    int t32 = t1018;
+    int t34 = 0;
+    int t33 = ((int)(((int)(*(int*)((char*)t32 + 4))) - *(int*)t32)) >> 2;
+    if (t33 > 0) {
+        do {
+            int t1027 = *(int*)((char*)(((int)(*(int*)t32))) + t34*4);
+            ((cPlanetModel_s00b8_d190*)t1027)->SetGenerated(false);
+            t1018 = (int)((SimCivObject_c7_s00b8_dab0*)t1027)->GetRecordType();
+            if (t1018 > 1) {
+                *(int*)((char*)t1027 + 404) = 1;
+                _ReadWriteBarrier();
+                int t1037 = 0;
+                int t1038 = ((int)(((int)(*(int*)((char*)t1027 + 352))) - *(int*)((char*)t1027 + 348))) >> 2;
+                if (t1038 > 0) {
+                    do {
+                        ((cCitySummary*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1027 + 348)))) + t1037*4)))))->ResetForward();
+                        int t1045 = *(int*)((char*)(((int)(*(int*)((char*)t1027 + 348)))) + t1037*4);
+                        if (t1045 != 0) {
+                            ((C_00ff2e30_s00c8c2a0*)t1045)->FUN_00ff2e30();
+                            operator delete[]((void *)t1045);
+                        }
+                        t1037 = t1037 + 1;
+                    } while (t1037 < t1038);
+                }
+                il2c_e0 = (char*)t1027 + 348;
+                int t1053 = *(int*)(il2c_e0 + 4);
+                int t1054 = *(int*)il2c_e0;
+                memcpy((void*)t1054, (const void*)t1053, (unsigned int)((unsigned int)(((int)(*(int*)((char*)t1027 + 352) - t1053)))));
+                int t1062 = -((int)(((int)(t1053 - t1054)) >> 2));
+                int t1063 = t1062 + t1062;
+                *(int*)((char*)t1027 + 352) += ((int)(t1063 + t1063));
+                int t1067 = ((int)(((int)(*(int*)((char*)t1027 + 372))) - *(int*)((char*)t1027 + 368))) >> 2;
+                int t1068 = 0;
+                if (t1067 > 0) {
+                    do {
+                        int t1070 = *(int*)((char*)(((int)(*(int*)((char*)t1027 + 368)))) + t1068*4);
+                        if (t1070 != 0) {
+                            ((void (__thiscall*)(void*))&NoOp)((void*)t1070);
+                            operator delete[]((void *)t1070);
+                        }
+                        t1068 = t1068 + 1;
+                    } while (t1068 < t1067);
+                }
+                il2c_e1 = (char*)t1027 + 368;
+                int t1078 = *(int*)(il2c_e1 + 4);
+                int t1079 = *(int*)il2c_e1;
+                t1018 = (int)memcpy((void*)t1079, (const void*)t1078, (unsigned int)((unsigned int)(((int)(*(int*)((char*)t1027 + 372) - t1078)))));
+                int t1086 = -((int)(((int)(t1078 - t1079)) >> 2));
+                int t1087 = t1086 + t1086;
+                *(int*)((char*)t1027 + 372) += ((int)(t1087 + t1087));
+            }
+            t34 = t34 + 1;
+        } while (t34 < t33);
     }
-  }
 }
 
 struct il2c_vc0_s00c8c420 {

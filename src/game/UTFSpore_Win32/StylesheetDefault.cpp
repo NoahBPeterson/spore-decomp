@@ -513,13 +513,14 @@ __declspec(noinline) RuleNode* Stylesheet_s008f_9220::AddRule(const wchar_t* pNa
 namespace EA { namespace XHTML { namespace Style {
 __declspec(noinline) Stylesheet_s008f_9220::Stylesheet_s008f_9220(void* p)
 : mAllocator(0, -1, 0, 0, 0) {
-    mpFirst = 0;
-    mpLast = 0;
-    char* buf = (char*)this + 0x4c;
-    mField44 = buf;
-    mVecEnd = (void**)buf;
-    mVecBegin = (void**)buf;
-    mVecCap = (void**)(buf + 0x20);
+    *(int*)&mpFirst = 0;
+    char* op1 = (char*)this + 0x30;
+    *(int*)op1 = 0;
+    int t1009 = (int)this + 0x4c;
+    *(volatile int*)&mField44 = t1009;
+    *(volatile int*)&mVecEnd = t1009;
+    *(int*)&mVecBegin = t1009;
+    *(int*)&mVecCap = t1009 + 0x20;
     mField6c = p;
     mAllocator.Init(0, 0, 0, 0, 0);
 }

@@ -39,3 +39,4 @@
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?condSect0@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c3d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?doctype4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c480  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  _doctype0  0090c6b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  ?condSect0_real@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090b570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
