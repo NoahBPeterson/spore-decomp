@@ -1,1 +1,0 @@
-00f12340  724  complete layout refresh pass over the palette category pages and their items (page records, sub item UIs, the host key triple at +0x24/+0x28/+0x2c); our 789 vs 818 bytes -- register allocation and local-init scheduling across the large frame. equiv: WEAK (238 valid inputs, no mismatches, low coverage)

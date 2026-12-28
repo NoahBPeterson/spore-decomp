@@ -1,1 +1,1 @@
-00f3b710  188  schedule: (2026-12-19) 15 diff lines left: retail saves ebx and loads the key before the first branch, ours does both after the list calls. On a match it also removes the noun through 0x00d53490(noun, 0, 0). Prover UNKNOWN (the saved registers sit at other stack offsets across the calls). Earlier: complete reconstruction; list/destructor loop register allocation differs
+

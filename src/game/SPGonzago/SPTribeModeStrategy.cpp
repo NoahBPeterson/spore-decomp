@@ -48,6 +48,7 @@ extern "C" void* GetCommandServer() throw(...);           // 0x006895b0
 #include "SP/cPlanetModel.h"
 #include "SP/cPlayer.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cStarManager.h"
 #include "SP/cTribeTool.h"
@@ -1654,16 +1655,10 @@ static __forceinline void UpdateStarItem(cPlanetTree* pTree, PlanetPopulation* p
     ((n00bb4f30::cStarManager*)SP::StarManager())->UpdateStarItem((n00bb4f30::cStarItem*)pTree, pPopulation);
 }
 struct cPlacement {
-    void** mpVtbl_00;
-
-    const Vec3* GetPosition()
-    {
-        return VTABLE_SLOT_CALL(const Vec3* (__thiscall*)(cPlacement*), this, 0x2c)(this);
-    }
-    const Quat4* GetRotation()
-    {
-        return VTABLE_SLOT_CALL(const Quat4* (__thiscall*)(cPlacement*), this, 0x30)(this);
-    }
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual const Vec3* GetPosition();                           // +0x2c
+    virtual const Quat4* GetRotation();                          // +0x30
 };
 struct cNoun {
     void** mpVtbl_00;
@@ -1701,27 +1696,58 @@ struct cSurfaceCellList {
     cSurfaceCell* mpEnd_30;
 };
 cSurfaceCellList* gSurfaceCellList = 0;                       // 0x0169b2c8
+struct SimSelf_s00bb_f630 { int FUN_00bbf730(const int*, float); };     // 0x00bbf730, defined in SPGonzago/_at_00bb0000.cpp
+void TerraFlushDbg();                                                    // 0x00bbc400, defined in SPGonzago/_at_00bb0000.cpp
 struct cTerraformingManager {
-    void** mpVtbl_00;
-    u32 AddPoke(const Vec3* pPosition, float fRadius)             // 0x00bbf730
-    {
-        return VTABLE_SLOT_CALL(u32 (__thiscall*)(cTerraformingManager*, const Vec3*, float), this, 0x00)(this, pPosition, fRadius);
-    }
-    void AddSurfacePoint(cSurfaceCell* pCell, s32 nMode)          // 0x00bbd730
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cTerraformingManager*, cSurfaceCell*, s32), this, 0x00)(this, pCell, nMode);
-    }
-    void Commit()                                                // 0x00bbc400
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cTerraformingManager*), this, 0x00)(this);
-    }
+    void AddSurfacePoint(cSurfaceCell* pCell, s32 nMode);         // 0x00bbd730
+    void Commit() { ((void (__thiscall*)(cTerraformingManager*))TerraFlushDbg)(this); }
 };
+extern Vec3 gDefaultOrigin;
+extern Mat3 gDefaultRotation;
+// Flags, change count, translation, scale and rotation: the layout of cSPTransform, with the inline constructor retail uses here.
 struct ModelInstance {
+    typedef rw::math::fpu::Vector3Template<float, 0> Vector;
+    typedef rw::math::fpu::Matrix33Template<float, 0> Matrix;
+
     u16 mFlags_00;
     u16 mCount_02;
-    Vec3 mOrigin_04;
+    Vector mOrigin_04;
     float mScale_10;
-    Mat3 mRotation_14;
+    Matrix mRotation_14;
+
+    __forceinline ModelInstance() : mFlags_00(0), mCount_02(0)
+    {
+        mOrigin_04.x = gDefaultOrigin.x;
+        mOrigin_04.y = gDefaultOrigin.y;
+        mOrigin_04.z = gDefaultOrigin.z;
+        mScale_10 = 1.0f;
+        const Matrix& identity = *(const Matrix*)&gDefaultRotation;
+        mRotation_14.xAxis = Value(identity.xAxis);
+        mRotation_14.yAxis = Value(identity.yAxis);
+        mRotation_14.zAxis = Value(identity.zAxis);
+    }
+    __forceinline void SetRotation(const Matrix& rotation)
+    {
+        mRotation_14 = rotation;
+        mFlags_00 |= 2;
+        ++mCount_02;
+    }
+    __forceinline void SetTranslation(const Vector& translation)
+    {
+        mOrigin_04 = translation;
+        mFlags_00 |= 4;
+        ++mCount_02;
+    }
+
+private:
+    static __forceinline Vector Value(const Vector& v)
+    {
+        Vector result;
+        result.x = v.x;
+        result.y = v.y;
+        result.z = v.z;
+        return result;
+    }
 };
 struct cRenderEntity {
     void** mpVtbl_00;
@@ -10945,60 +10971,63 @@ void FUN_00cdd960()
     }
 }
 
+// A counted reference to a property list, filled in by the property manager.
+struct PropertyListRef {
+    cPropertyList* mpList;
+
+    __forceinline PropertyListRef() : mpList(0) {}
+    __forceinline ~PropertyListRef()
+    {
+        if (mpList)
+            mpList->Release();
+    }
+    // Drops the held list and gives the place for a new one.
+    __forceinline cPropertyList** AsPPTypeParam()
+    {
+        if (mpList) {
+            cPropertyList* const pOld = mpList;
+            mpList = 0;
+            pOld->Release();
+        }
+        return &mpList;
+    }
+};
+__forceinline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+
 // @ 0x00cdd9c0
 s32 FUN_00cdd9c0(bool bBuildInstances)
 {
-    cPropertyList* pList = 0;
-    cPoly* pPropertyManager = (cPoly*)SP::PropertyManager();
-    VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, u32, u32, cPropertyList**), pPropertyManager, 0x2c)
-        (pPropertyManager, 0x535dc193, 0x2be764e2, &pList);
-
-    float fProperty = SP::GetPropertyFloat((const SP::cPropertyList*)pList, 0x49b71de, gMinTribeRadius);
-    float fValue = gMinTribeRadius > fProperty ? gMinTribeRadius : fProperty;
-
-    cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
-    cRenderEntity* pEntity = pModel->mpEntity_024;
-    cTerraformingManager* pTerra = (cTerraformingManager*)GetTerraformingManager();
-
-    NounVecOut<cNoun>* pVec =
-        (NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector(F_cd7d10, Fn_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e);
     s32 nCount = 0;
-    cNoun** pIt = pVec->mItems_04.mpBegin;
-    cNoun** const pEnd = pVec->mItems_04.mpEnd;
-    while (pIt != pEnd) {
-        cNoun* pNoun = *pIt;
+    PropertyListRef list;
+    SP::PropertyManager()->GetPropertyList(0x535dc193, 0x2be764e2, list.AsPPTypeParam());
+
+    cRenderEntity* const pEntity = ((cPlanetModel*)GetPlanetModel())->mpEntity_024;
+    float fRadius = SP::GetPropertyFloat(list.mpList, 0x49b71de, gMinTribeRadius);
+    fRadius = Larger(gMinTribeRadius, fRadius);
+    cTerraformingManager* const pTerra = (cTerraformingManager*)GetTerraformingManager();
+
+    const PtrVec_s00cd_d500<cNoun>& nouns =
+        ((NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector(F_cd7d10, Fn_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e))->mItems_04;
+    for (cNoun **pIt = nouns.mpBegin, **pEnd = nouns.mpEnd; pIt != pEnd; ++pIt) {
+        cNoun* const pNoun = *pIt;
         if (pNoun->mNounType_108 == 0x57f09e5e) {
             ++nCount;
-            pNoun->mTerraformSlot_11c = pTerra->AddPoke(pNoun->mPlacement_034.GetPosition(), fValue);
-
+            pNoun->mTerraformSlot_11c = ((SimSelf_s00bb_f630*)pTerra)->FUN_00bbf730((const int*)pNoun->mPlacement_034.GetPosition(), fRadius);
             if (bBuildInstances) {
                 ModelInstance instance;
-                instance.mFlags_00 = 0;
-                instance.mCount_02 = 0;
-                instance.mOrigin_04 = gDefaultOrigin;
-                instance.mScale_10 = gModelScale;
-                instance.mRotation_14 = gDefaultRotation;
-                Mat3 rotation;
-                instance.mRotation_14 = *(Mat3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)pNoun->mPlacement_034.GetRotation());
-                instance.mFlags_00 |= 2;
-                ++instance.mCount_02;
-                instance.mOrigin_04 = *pNoun->mPlacement_034.GetPosition();
-                instance.mFlags_00 |= 4;
-                ++instance.mCount_02;
-                pEntity->AddInstance(&instance, pList);
+                ModelInstance::Matrix rotation;
+                instance.SetRotation(*SP::Matrix3FromQuaternion(&rotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)pNoun->mPlacement_034.GetRotation()));
+                instance.SetTranslation(*(const ModelInstance::Vector*)pNoun->mPlacement_034.GetPosition());
+                pEntity->AddInstance(&instance, list.mpList);
             }
         }
-        ++pIt;
     }
 
-    cSurfaceCellList* pSurface = gSurfaceCellList;
-    s32 nCells = pSurface->mpEnd_30 - pSurface->mpBegin_2c;
-    for (s32 i = 0; i < nCells; ++i)
-        pTerra->AddSurfacePoint(&pSurface->mpBegin_2c[i], 0);
+    const cSurfaceCellList& surface = *gSurfaceCellList;
+    const u32 nCells = surface.mpEnd_30 - surface.mpBegin_2c;
+    for (u32 i = 0; i < nCells; ++i)
+        pTerra->AddSurfacePoint(&surface.mpBegin_2c[i], 0);
     pTerra->Commit();
-
-    if (pList != 0)
-        pList->Release();
     return nCount;
 }
 

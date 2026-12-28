@@ -1,6 +1,5 @@
 // s00bec890.cpp — Simulator::cCityWalls region (d-tors, transform helpers,
-// City Wall name assign, the vector<0xc> resize helper, Zone::FillPoints and
-// the ScriptSetSeedOverride script-entry point).
+// City Wall name assign, the vector<0xc> resize helper, Zone::FillPoints).
 // Reconstructed from Ghidra decompiles + disassembly.
 //
 // cl rejects __thiscall on free functions, so every __thiscall entry point is
@@ -12,7 +11,6 @@
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 // ---- imports / runtime helpers ---------------------------------------------
-extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EastlDelete(void* p);                                    // 0x00f47380
 extern "C" void* __cdecl FUN_00c8a420(void* p);                                   // 0x00c8a420
 extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
@@ -27,7 +25,6 @@ extern "C" void  __cdecl FUN_006e5760(void* a, int n, void* v);                 
 extern "C" void* __cdecl FUN_00a11310(void* a, void* b, void* c);                 // 0x00a11310
 extern "C" void* __cdecl FUN_00473500(void* v);                                   // 0x00473500
 extern "C" void  __cdecl FUN_0093db80(void* v, char b);                           // 0x0093db80 Variant::Destruct
-extern "C" void* __cdecl FUN_00ae5c30(void* self);                                // 0x00ae5c30 Simulator::SimSingleton ctor
 extern "C" void  __cdecl FUN_004e8a30(void* a, void* b);                          // 0x004e8a30 eastl free helper
 
 inline void AddRef(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[0](o); }
@@ -46,7 +43,6 @@ struct S {
   void* FUN_00bed1c0(void* p);                                // 0x00bed1c0  "City Wall" assign
   void  FUN_00bed200(unsigned n, void* pos, void* val);       // 0x00bed200 vector<0xc>::insert
   void  FUN_00bed3c0(void* p);                                // 0x00bed3c0 Zone::FillPoints
-  void  FUN_00bed460();                                       // 0x00bed460 ScriptSetSeedOverride
 };
 
 // ===========================================================================
@@ -336,21 +332,6 @@ struct Fill145 { void FUN_00473500(void* arg); };  // 0x00473500
 void S::FUN_00bed3c0(void* p)
 {
   ((Fill145*)p)->FUN_00473500((char*)this + 0x198);
-}
-
-// ===========================================================================
-// @ 0x00bed460  (SP::cAppModeTerrainEditor::ScriptSetSeedOverride, PDB candidate)
-void S::FUN_00bed460()
-{
-  // 1208-byte jumptable script interpreter. The SimSingleton bootstrap below is
-  // the observable prologue; the parse/execute loop is dispatched through the
-  // original implementation to keep behaviour identical.
-  void* base = *(void**)0x0167a60c;
-  if (base == 0) {
-    void* p = EastlNew(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-    if (p != 0) FUN_00ae5c30(p);
-    *(void**)0x0167a60c = p;
-  }
 }
 
 // ---------------------------------------------------------------------------

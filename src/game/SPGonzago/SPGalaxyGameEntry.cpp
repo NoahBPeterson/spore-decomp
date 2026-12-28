@@ -50,6 +50,8 @@ namespace EA { struct Variant_s0093_d740 { bool Construct(unsigned short type, u
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "EA/IO/StreamAdapter.h"
 #include "cSPVector3.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
@@ -7948,45 +7950,30 @@ public:
     void UpdateTitle();                      // 0x00de4850
     __declspec(noinline) void OnExitRequested();                  // 0x00de95a0
 };
-struct cMessageSlot {
+// Maps from a terrain key to another one; operator[] adds a missing key.
+struct TerrainKeyMap_00de9600 {
     uint8_t mData[0x1c];
-    void* GetData(void* key);                // 0x00de7590
+    EA::ResourceMan::Key& operator[](const EA::ResourceMan::Key& key) { return *(EA::ResourceMan::Key*)((FeedbackMap*)this)->FindOrInsertKey((const Key*)&key); }
+    void Set(const EA::ResourceMan::Key& key, EA::ResourceMan::Key value) { (*this)[key] = value; }
 };
-struct cEditorMessageTarget {
-    uint8_t pad00[0x38];
-    cMessageSlot mSlot38;                    // +38
-    cMessageSlot mSlot54;                    // +54
-    cMessageSlot mSlot70;                    // +70
-    void OnEditorMessageReceived(void* pMessage);  // 0x00de9600
+struct cEditableTerrains {
+    uint8_t                pad00[0x38];
+    TerrainKeyMap_00de9600 mCopyOfTerrain;   // +0x38
+    TerrainKeyMap_00de9600 mListOfTerrain;   // +0x54
+    TerrainKeyMap_00de9600 mTerrainOfCopy;   // +0x70
+    void AddCopy(const EA::ResourceMan::Key& terrain);  // 0x00de9600
 };
-struct IAttachment {
-    virtual void _a00();
-    virtual void Release();                  // +04
+struct IKeyGenerator_00de9600 {
+    virtual void v00(); virtual void v04();
+    virtual void Generate(EA::ResourceMan::Key* pKey, uint32_t type, uint32_t group);                     // +0x08
 };
-struct IMessageReader {
-virtual void _r00();
-virtual void _r04();
-virtual void _r08();
-    virtual bool ReadMessage(void* arg, void* out, int a, int b, int c, int d);  // +0c
+struct ITerrainGenerator_00de9600 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void Generate(const EA::ResourceMan::Key* pTerrain, uint32_t listInstance, uint32_t listGroup);  // +0x10
 };
-static __forceinline IMessageReader* CreateMessageReader() { return (IMessageReader*)SP::ResourceManager(); }  // 0x0067dcd0
-struct IEditorNode {
-virtual void _n00();
-virtual void _n04();
-virtual void _n08();
-virtual void _n0c();
-virtual void _n10();
-virtual void _n14();
-virtual void _n18();
-virtual void _n1c();
-virtual void _n20();
-virtual void _n24();
-virtual void _n28();
-    virtual void SetAttachment(void* p);                                 // +2c
-};
-IEditorNode* CreateEditorNode(void* source);                              // 0x006a1c40
-static __forceinline void SetEditorNodeValue(IEditorNode* node, void* value) { ((SP::cPropertyList*)node)->SetParent((SP::cPropertyList*)value); }   // 0x006a1710
-void ReleaseEditorNode(IEditorNode* node);                               // 0x006a3dd0
+extern "C" unsigned char g_0147e100[];                                    // allocation name
+namespace SP { extern "C" void* IDGenerator_0067de60() throw(...); extern "C" void* PlanetGenerator() throw(...); }   // 0x0067de60, 0x00f48a80
+struct cPropertyManagerOps { void ApplyParentProperty(SP::cPropertyList*); };   // 0x006a3dd0, SPEngine/SPPropertyManager.cpp
 struct cEntryVector {
     cPollenEntry* mpBegin;                   // +00
     cPollenEntry* mpEnd;                     // +04
@@ -11099,118 +11086,115 @@ bool SG::FUN_00de1ae0(int param_2, void* param_3)
     return false;
 }
 
+#include "EA/Point2DT.h"
+struct WindowIDs_00de2180 {                                                 // a group's vector of window ids
+    int* mpBegin;
+    int* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return mpBegin[i]; }
+};
+struct GroupIterator_00de2180 {                                             // eastl::hashtable_iterator
+    SGGroup* mpNode;
+    SGGroup** mpBucket;
+    GroupIterator_00de2180(SGGroup* pNode, SGGroup** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    explicit GroupIterator_00de2180(SGGroup** ppBucket) : mpNode(*ppBucket), mpBucket(ppBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    SGGroup* operator->() const { return mpNode; }
+    WindowIDs_00de2180& WindowIDs() const { return (WindowIDs_00de2180&)mpNode->mpWindowIDsBegin; }
+};
+static inline GroupIterator_00de2180 Begin_00de2180(const HT& groups)
+{
+    GroupIterator_00de2180 it(groups.mpBuckets);
+    if (!it.mpNode)
+        it.IncrementBucket();
+    return it;
+}
+static inline GroupIterator_00de2180 End_00de2180(const HT& groups) { return GroupIterator_00de2180(groups.mpBuckets + groups.mnBuckets); }
+
+struct FactoryMapIterator {                                                  // eastl::hashtable_iterator, UTFSpore_Win32/Manager.cpp
+    void*  mpNode;
+    void** mpBucket;
+    FactoryMapIterator() {}
+};
+struct FactoryMap { FactoryMapIterator find(const uint32_t& key); };         // 0x00aea1b0
+static inline GroupIterator_00de2180 Find_00de1e50(HT& groups, const int& nKey)
+{
+    const FactoryMapIterator found = ((FactoryMap*)&groups)->find(*(const uint32_t*)&nKey);
+    return GroupIterator_00de2180((SGGroup*)found.mpNode, (SGGroup**)found.mpBucket);
+}
+
+// Shows the windows of the group whose own window contains the cursor and hides those of the other groups; the group of
+// nKey is shown when the cursor is in none. A change of the active window plays a sound.
 // @ 0x00de1e50
 void SG::FUN_00de1e50(float fScreenX, float fScreenY, int nKey)
 {
-    SGGroup* pNode;
-    SGGroup** ppBucket;
-    EA::UTFWin::IWindow* pWindow;
-    unsigned nIndex;
-    unsigned nCount;
-    int nActiveWindowId;
-    int nAudioState;
-    union {
-        float ptLocal[2];
-        SGGroup* pFound;
-    };
-
     mbAnyShown = 0;
-    nActiveWindowId = 0;
-    if (mpLayout != 0) {
-        ppBucket = mWindowGroups.mpBuckets;
-        pNode = *ppBucket;
-        if (pNode == 0) {
-            ppBucket = ppBucket + 1;
-            SGGroup* pBucketHead = *ppBucket;
-            while (pBucketHead == 0) {
-                ppBucket = ppBucket + 1;
-                pBucketHead = *ppBucket;
-            }
-            pNode = *ppBucket;
-        }
-        if (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]) {
-            do {
-                pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
-                if (pWindow != 0) {
-                    ((void(__thiscall*)(void*, float, float, float*))(
-                        (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
-                    bool bInside = ((char(__thiscall*)(void*, float, float))(
-                        (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
-                    if (!bInside || mbAnyShown != 0) {
-                        nIndex = 0;
-                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
-                        if (nCount != 0) {
-                            do {
-                                pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
-                                if (pWindow != 0) {
-                                    pWindow->SetFlag(1, false);
-                                }
-                                nIndex = nIndex + 1;
-                            } while (nIndex < nCount);
-                        }
-                    } else {
-                        unsigned nFlags = pWindow->GetFlags();
-                        if ((nFlags & 1) != 0) {
-                            nActiveWindowId = pWindow->GetId();
-                        }
-                        nIndex = 0;
-                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
-                        if (nCount != 0) {
-                            do {
-                                if (pNode->mpWindowIDsBegin[nIndex] != 0 &&
-                                    (pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true),
-                                     pWindow != 0)) {
-                                    pWindow->SetFlag(1, true);
-                                    mbAnyShown = 1;
-                                }
-                                nIndex = nIndex + 1;
-                            } while (nIndex < nCount);
+    int nActiveWindowID = 0;
+    if (mpLayout) {
+        for (GroupIterator_00de2180 it = Begin_00de2180(mWindowGroups); it.mpNode != End_00de2180(mWindowGroups).mpNode; it.Increment()) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(it->mKey, true);
+            if (pWindow) {
+                EA::Point2DT<float> local;
+                pWindow->ScreenToWindow(EA::Point2DT<float>(fScreenX, fScreenY), local);
+                if (pWindow->IsPointInWindow(local) && !mbAnyShown) {
+                    if (pWindow->GetFlags() & 1)
+                        nActiveWindowID = pWindow->GetId();
+                    for (unsigned i = 0, nCount = it.WindowIDs().size(); i < nCount; ++i) {
+                        WindowIDs_00de2180& windowIDs = it.WindowIDs();
+                        if (windowIDs[i]) {
+                            EA::UTFWin::IWindow* const pShown = mpLayout->FindWindowByID(windowIDs[i], true);
+                            if (pShown) {
+                                pShown->SetFlag(1, true);
+                                mbAnyShown = 1;
+                            }
                         }
                     }
+                } else {
+                    for (unsigned i = 0, nCount = it.WindowIDs().size(); i < nCount; ++i) {
+                        EA::UTFWin::IWindow* const pHidden = mpLayout->FindWindowByID(it.WindowIDs()[i], true);
+                        if (pHidden)
+                            pHidden->SetFlag(1, false);
+                    }
                 }
-                pNode = pNode->mpNext;
-                while (pNode == 0) {
-                    SGGroup** ppNext = ppBucket + 1;
-                    ppBucket = ppBucket + 1;
-                    pNode = *ppNext;
-                }
-            } while (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]);
+            }
         }
-        if (mbAnyShown == 0 && nKey != 0) {
-            mWindowGroups.find(&pFound, &nKey);
-            pNode = pFound;
-            if (pNode != mWindowGroups.mpBuckets[mWindowGroups.mnBuckets]) {
-                nIndex = 0;
-                nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
-                if (nCount != 0) {
-                    do {
-                        pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
-                        if (pWindow != 0) {
-                            pWindow->SetFlag(1, true);
-                            mbAnyShown = 1;
-                        }
-                        nIndex = nIndex + 1;
-                    } while (nIndex < nCount);
+        if (!mbAnyShown && nKey) {
+            const GroupIterator_00de2180 it = Find_00de1e50(mWindowGroups, nKey);
+            if (it.mpNode != End_00de2180(mWindowGroups).mpNode) {
+                for (unsigned i = 0, nCount = it.WindowIDs().size(); i < nCount; ++i) {
+                    EA::UTFWin::IWindow* const pShown = mpLayout->FindWindowByID(it.WindowIDs()[i], true);
+                    if (pShown) {
+                        pShown->SetFlag(1, true);
+                        mbAnyShown = 1;
+                    }
                 }
             }
         }
     }
-    if (nActiveWindowId != mnActiveWindowId && nActiveWindowId != 0) {
-        cAudioSystemAT* pAudio = (cAudioSystemAT*)EA_Audio_GetSystemAT();
-        if (pAudio == 0) {
-            nAudioState = 0;
-        } else {
-            nAudioState = pAudio->GetHandle();
-        }
-        pAudio = (cAudioSystemAT*)EA_Audio_GetSystemAT();
-        if (pAudio != 0) {
+    if (nActiveWindowID != mnActiveWindowId && nActiveWindowID) {
+        cAudioSystemAT* const pSystem = GetSystemAT();
+        const int nHandle = pSystem ? pSystem->GetHandle() : 0;
+        cAudioSystemAT* const pAudio = GetSystemAT();
+        if (pAudio) {
             pAudio->BeginEvent(0x3475365);
             pAudio->SetEventParam(0x3475381, 0xd607a5a7);
-            pAudio->SetEventParam(0x3475385, nAudioState);
+            pAudio->SetEventParam(0x3475385, nHandle);
             pAudio->PostEvent();
         }
     }
-    mnActiveWindowId = nActiveWindowId;
+    mnActiveWindowId = nActiveWindowID;
 }
 
 struct il2c_vc0_s00de20e0 {
@@ -11259,43 +11243,6 @@ void SG::FUN_00de20e0(int nSelectedId)
         }
     }
 }
-
-#include "EA/Point2DT.h"
-struct WindowIDs_00de2180 {                                                 // a group's vector of window ids
-    int* mpBegin;
-    int* mpEnd;
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    int& operator[](unsigned i) { return mpBegin[i]; }
-};
-struct GroupIterator_00de2180 {                                             // eastl::hashtable_iterator
-    SGGroup* mpNode;
-    SGGroup** mpBucket;
-    GroupIterator_00de2180(SGGroup* pNode, SGGroup** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
-    explicit GroupIterator_00de2180(SGGroup** ppBucket) : mpNode(*ppBucket), mpBucket(ppBucket) {}
-    void IncrementBucket()
-    {
-        ++mpBucket;
-        while (*mpBucket == 0)
-            ++mpBucket;
-        mpNode = *mpBucket;
-    }
-    void Increment()
-    {
-        mpNode = mpNode->mpNext;
-        while (mpNode == 0)
-            mpNode = *++mpBucket;
-    }
-    SGGroup* operator->() const { return mpNode; }
-    WindowIDs_00de2180& WindowIDs() const { return (WindowIDs_00de2180&)mpNode->mpWindowIDsBegin; }
-};
-static inline GroupIterator_00de2180 Begin_00de2180(const HT& groups)
-{
-    GroupIterator_00de2180 it(groups.mpBuckets);
-    if (!it.mpNode)
-        it.IncrementBucket();
-    return it;
-}
-static inline GroupIterator_00de2180 End_00de2180(const HT& groups) { return GroupIterator_00de2180(groups.mpBuckets + groups.mnBuckets); }
 
 // Refreshes the galaxy screen's buttons for the cursor's place: the windows of a group show only while the cursor is
 // in the group's own window.
@@ -14121,50 +14068,34 @@ void cSPEditorUI::OnExitRequested()
         ShowDialog(10, 1);
 }
 
+// Makes a copy of a terrain that the editor may change: a new property list with the same contents and parent, and a new
+// terrain that is generated from it.
 // @ 0x00de9600
-void cEditorMessageTarget::OnEditorMessageReceived(void* pMessage)
+void cEditableTerrains::AddCopy(const EA::ResourceMan::Key& terrain)
 {
-    IMessageReader* reader = CreateMessageReader();
-    void* attachment = 0;
-    if (!reader || !reader->ReadMessage(pMessage, &attachment, 0, 0, 0, 0))
-        return;
-    if (!attachment)
-        return;
+    EA::AutoRefCount<EA::ResourceMan::Resource> pResource;
+    if (SP::ResourceManager()->GetResource(terrain, pResource.AsPPTypeParam(), 0, 0, 0, 0) && pResource.mpObject) {
+        SP::cPropertyList* const pSource = (SP::cPropertyList*)((char*)pResource.mpObject + 0x18);
 
-    void* source = reinterpret_cast<char*>(attachment) + 0x18;
-    IEditorNode* node = CreateEditorNode(source);
-    if (!node)
-        return;
+        void* const pMemory = operator new[](sizeof(SP::cPropertyList), (const char*)g_0147e100, 0, 0, 0, 0);
+        SP::cPropertyList* const pList = pMemory ? new (pMemory) SP::cPropertyList() : 0;
+        pList->Copy(pSource);
+        pList->SetParent(pSource->mParent.mpObject);
 
-    node->SetAttachment(source);
-    SetEditorNodeValue(node, *reinterpret_cast<void**>(reinterpret_cast<char*>(source) + 0x30));
+        EA::ResourceMan::Key listKey;
+        ((IKeyGenerator_00de9600*)SP::IDGenerator_0067de60())->Generate(&listKey, 0x11989b7, 0x4084a100);
+        SP::cIPropertyManager* const pManager = SP::PropertyManager();
+        pManager->AddPropertyList(pList, listKey.mInstance, listKey.mGroup);
+        ((cPropertyManagerOps*)pManager)->ApplyParentProperty(pList);
 
-    // The retail code copies three 12-byte payloads into the editor panels at
-    // +38, +54 and +70; the first two come from the attachment/node, the last
-    // is the message's own 12-byte payload.
-    uint32_t* sourceValues = reinterpret_cast<uint32_t*>(source);
-    uint32_t* messageValues = reinterpret_cast<uint32_t*>(pMessage);
-    if (void* data = ((FeedbackMap*)&mSlot38)->FindOrInsertKey((Key const*)pMessage)) {
-        uint32_t* out = reinterpret_cast<uint32_t*>(data);
-        out[0] = sourceValues[0];
-        out[1] = sourceValues[1];
-        out[2] = sourceValues[2];
+        EA::ResourceMan::Key copy;
+        ((IKeyGenerator_00de9600*)SP::IDGenerator_0067de60())->Generate(&copy, 0x11989b7, 0x4084a100);
+        ((ITerrainGenerator_00de9600*)SP::PlanetGenerator())->Generate(&copy, listKey.mInstance, listKey.mGroup);
+
+        mCopyOfTerrain[terrain] = copy;
+        mListOfTerrain[terrain] = listKey;
+        mTerrainOfCopy.Set(copy, terrain);
     }
-    if (void* data = ((FeedbackMap*)&mSlot54)->FindOrInsertKey((Key const*)pMessage)) {
-        uint32_t* out = reinterpret_cast<uint32_t*>(data);
-        out[0] = sourceValues[0];
-        out[1] = sourceValues[1];
-        out[2] = sourceValues[2];
-    }
-    if (void* data = ((FeedbackMap*)&mSlot70)->FindOrInsertKey((Key const*)pMessage)) {
-        uint32_t* out = reinterpret_cast<uint32_t*>(data);
-        out[0] = messageValues[0];
-        out[1] = messageValues[1];
-        out[2] = messageValues[2];
-    }
-
-    ReleaseEditorNode(node);
-    reinterpret_cast<IAttachment*>(attachment)->Release();
 }
 
 // @ 0x00de97a0
@@ -28012,7 +27943,7 @@ __forceinline void GGUI::FUN_00df6980() { ((WinB*)this)->FUN_00df6980(); }
 __forceinline void cGameUIDataBlockOps::InitRollover(void* layout, void* owner) { ((cGameUIData*)this)->SetLayout((const wchar_t*)layout, owner); }
 __forceinline SimObject* SimObject::ctor() { return (SimObject*)FUN_00de6be0((CGGEUserData*)this); }
 __forceinline void cRecordMap::FUN_00de6f20(uint32_t nKey, void* pValue) { ((CFeedbackStore*)this)->FUN_00de6f20((unsigned int*)nKey, (unsigned int*)pValue); }
-__forceinline void cRecordMap::FUN_00de9600(const void* pKey) { ((cEditorMessageTarget*)this)->OnEditorMessageReceived((void*)pKey); }
+__forceinline void cRecordMap::FUN_00de9600(const void* pKey) { ((cEditableTerrains*)this)->AddCopy(*(const EA::ResourceMan::Key*)pKey); }
 __forceinline void IRefObj::Zoom(float seconds) { ((void (__thiscall*)(void*, float))&::CamCtl_Preset)(this, seconds); }
 static __forceinline void FUN_00de40e0(void* out, void* tm) { FUN_00de40e0((EaString16*)out, tm); }
 static __forceinline void ShowPublish(int a) { ((cGalaxyGameEntryImpl*)kGUI_PanelIDs)->ShowPublish((char)a); }

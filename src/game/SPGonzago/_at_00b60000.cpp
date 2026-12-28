@@ -20,6 +20,7 @@ extern "C" char g_14613b8[];
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "cSPUILayout.h"
+#include "cSPTransform.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cPlanet.h"
 #include "SP/cPropertyManager.h"
@@ -340,7 +341,7 @@ template <typename T> struct hkLocalArray : hkArray<T> {
 struct __declspec(align(16)) Vec16 { float x, y, z, w; };
 struct Tri { int a, b, c; };
 struct cSPTransform_s00b6_4470 { uint8_t d[0x38]; };
-void* translateTransform(void* out, void* in, void* delta);   // 0x006271a0
+__declspec(noalias) void* translateTransform(void* out, void* in, void* delta);   // 0x006271a0
 struct Property {
     uint8_t pad[0x12];
     short type;                 // +0x12 (9 = int)
@@ -1205,7 +1206,6 @@ extern float         kFloat50;          // 0x013f1cac  50.0f
 struct cToolGate;
 extern cToolGate* gToolGate;            // 0x0169d3c8
 struct cTextRoot;
-void EA_Locale_SetNumberString(int value, int sign, wchar_t* buf, int count);  // 0x00881ae0
 extern "C" cTextRoot* StatusDisplay() throw(...);                                                     // 0x0067de40
 struct cToolGate {
 };
@@ -1350,7 +1350,6 @@ struct cConvTarget {
     int m668;                                           // +0x668
     int m66c;                                           // +0x66c
 
-    int FUN_00bd8960();                                 // 0x00bd8960
 };
 struct cConvInfo {
     u8  pad000[0x64c];
@@ -4655,6 +4654,47 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
     return false;
 }
 
+extern int gMaxLayerTriangles;                                            // 0x0156ae40
+
+template <> __declspec(noalias) ::rw::math::fpu::Matrix33Template<float, 0>& ::rw::math::fpu::Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m);
+extern const cSPMatrix3 g_16872f8;                                        // 0x016872f8  identity
+
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mRotation.Assign(g_16872f8);
+}
+
+inline cSPVector3 Negated(cSPVector3 v) { return cSPVector3(-v.x, -v.y, -v.z); }
+
+// @ 0x00b65250
+// Builds the collision shape of one level of detail: the layer's vertices and triangles, moved by -offset and scaled,
+// in a mesh shape, wrapped with its MOPP code in a new hkMoppBvTreeShape.  0 if the layer has no geometry.
+hkMoppBvTreeShape_s00b63eb0* __cdecl FUN_00b65250(Sec* model, int layer, float scale, const cSPVector3& offset)
+{
+    hkSimpleMeshShape_s010c6490* mesh;
+    bool found;
+    {
+    cSPTransform transform;
+    transform.SetTranslation(Negated(offset));
+    transform.SetScale(scale);
+    mesh = new hkSimpleMeshShape_s010c6490(g_15ba104);
+    found = CollectLayerGeometry(model, layer, true, gMaxLayerTriangles, (const cSPTransform_s00b6_4470&)transform,
+                             (hkArray<Vec16>*)&mesh->m_vertices, &mesh->m_triangles);
+    }
+    if (found) {
+    hkShapeCollection_s00b63eb0* collection = (hkShapeCollection_s00b63eb0*)mesh;
+    hkMoppFitToleranceRequirements_s00b63eb0 requirements;
+    hkMoppCode_s00b63eb0* code = hkMoppUtility_s00b63eb0::buildCode(collection, requirements);
+    hkMoppBvTreeShape_s00b63eb0* shape = new hkMoppBvTreeShape_s00b63eb0(collection, code);
+    collection->removeReference();
+    code->removeReference();
+    return shape;
+    }
+    return 0;
+}
+
 // An array that starts empty.
 template <typename T> struct hkEmptyArray : hkArray<T> {
     hkEmptyArray()
@@ -4690,15 +4730,6 @@ struct hkConvexVerticesShape_s010c19a0 {                                  // def
     }
     void operator delete(void*) {}
 };
-
-extern const cSPMatrix3 g_16872f8;                                        // 0x016872f8  identity
-
-inline cSPMatrix3::cSPMatrix3() {}
-inline cSPTransform::cSPTransform()
-    : mFlags(0), mModificationCount(0)
-{
-    mRotation.Assign(g_16872f8);
-}
 
 // Makes a convex shape around the vertices of the object's layer, moved by -offset.
 // @ 0x00b653d0
@@ -7861,95 +7892,125 @@ void FUN_00b6b0a0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
     UpdateLabel(e, flag, pos, x, name, v, a, 0, dt);
 }
 
-// @ 0x00b6b1a0
-void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
-{
-    WString text;
-    text.mBegin = gEmptyString16;
-    text.mEnd   = gEmptyString16;
-    text.mCap   = gEmptyString16 + 1;
+// the text pointer survives these calls in a register
+template<> __declspec(noalias) eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t*, const wchar_t*);   // SPGonzago/SPCinematicManager.cpp
+int __fastcall FUN_00bd8960(cCity* city, void*);                                // 0x00bd8960
 
-    if (obj != 0) {
-        wchar_t buf[0x28];
-        buf[0] = 0;
-        int n = obj->FUN_00bd8960();
-        EA_Locale_SetNumberString(n, n >> 31, buf, 0x28);
-        wchar_t* end = buf;
-        while (*end != 0)
+// the tooltip's string
+struct ChargeText_s00b6_b1a0 : eastl::string16 {
+    __forceinline ChargeText_s00b6_b1a0()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    __forceinline void operator=(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
             ++end;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(buf, end);
+        assign(text, text + (end - text));
+    }
+    __forceinline ~ChargeText_s00b6_b1a0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct CaptionText_s00b6_b1a0 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; u32 mAllocator; };   // a cWString, released by hand
+struct PropRef_s00b6_b1a0 {                              // EA::AutoRefCount of a property list
+    cProp* mpObject;
+    PropRef_s00b6_b1a0() : mpObject(0) {}
+    __forceinline ~PropRef_s00b6_b1a0() { if (mpObject) mpObject->p04(); }
+    __forceinline cProp** AsPPTypeParam()
+    {
+        if (mpObject) {
+            cProp* const old = mpObject;
+            mpObject = 0;
+            old->p04();
+        }
+        return &mpObject;
+    }
+};
 
-        int diff = obj->m668 - obj->m66c;
+static __forceinline cUIWindow* FindWindow_s00b6_b1a0(cSPUILayout* layout, u32 id) { return (cUIWindow*)layout->FindWindowByID(id, true); }
 
+// Shows the city's charge as the tooltip text and sets its two rows of five bars, the caption and the colour swatch.
+// @ 0x00b6b1a0
+void FUN_00b6b1a0(cConvSelf* self, cConvTarget* city)
+{
+    ChargeText_s00b6_b1a0 text;
+    if (city) {
+        wchar_t buffer[40];
+        const int charge = ((int (__fastcall*)(cCity*))FUN_00bd8960)((cCity*)city);
+        buffer[0] = 0;
+        SetNumberString(charge, buffer, 40);
+        text = buffer;
+
+        const int difference = city->m668 - city->m66c;
         for (int i = 0; i < 5; ++i) {
-            cUIWindow* win = ((cUIWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(i + 0x4fe1aa0, 1));
-            cUIWindow* fill = win->w0c(0x10edf11);
-            if (fill != 0) {
-                float f = 0.0f;
-                if (diff > 0) {
-                    if (i < diff)
-                        f = kFloat100;
-                } else if (diff < 0) {
-                    if (i < -diff)
-                        f = kFloat50;
+            cSPUILayout* const layout = (cSPUILayout*)self->mLayout;
+            cUIWindow* const bar = ((cUIWindow*)layout->FindWindowByID(0x4fe1aa0 + i, true))->w0c(0x10edf11);
+            if (bar) {
+                float value = 0.0f;
+                if (difference > 0) {
+                    if (i < difference)
+                        value = 100.0f;
+                } else if (difference < 0) {
+                    if (i < -difference)
+                        value = 50.0f;
                 }
-                fill->w04(f);
+                bar->w04(value);
             }
         }
 
-        cUIWindow* caption = ((cUIWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x2cf2f74, 1));
-        if (caption != 0) {
-            ((cCivRefTable*)gToolGate)->SetField0C((SP::cCivilization_s00cf_e160*)obj);
-            {
-                SP::cString s;
-                s.Load(0xdc351566, 0x68c71fb, 0);
-                {
-                    WString cap;
-                    cap.mBegin = 0;
-                    cap.mEnd   = 0;
-                    cap.mCap   = 0;
-                    ((cWString*)&cap)->RangeInitialize(s.c_str());
-                    caption->w80(cap.mBegin);
-                }
-            }
+        cUIWindow* const caption = FindWindow_s00b6_b1a0((cSPUILayout*)self->mLayout, 0x2cf2f74);
+        if (caption) {
+            ((cCivRefTable*)gToolGate)->SetField0C((SP::cCivilization_s00cf_e160*)city);
+            SP::cString name;
+            name.Load(0xdc351566, 0x68c71fb, 0);
+            const wchar_t* const source = name.c_str();
+            CaptionText_s00b6_b1a0 copy;
+            copy.mpBegin = 0;
+            copy.mpEnd = 0;
+            copy.mpCapacity = 0;
+            ((cWString*)&copy)->RangeInitialize(source);
+            wchar_t* const captionText = copy.mpBegin;
+            caption->w80(captionText);
+            if (copy.mpCapacity - captionText > 1 && captionText)
+                operator delete[](captionText);
         }
 
-        cUIWindow* swatch = ((cUIWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x68da668, 1));
-        if (swatch != 0) {
-            u32 color = 0xffffffffu;
-            cLivingUniverse* universe = (cLivingUniverse*)SP::GetActivePlanet();
-            if (universe != 0) {
-                cPlanet* planet = universe->mActivePlanet;
-                if (planet != 0) {
-                    cPropertyManager* pm = ((cPropertyManager*)SP::PropertyManager());
-                    cProp* prop = 0;
-                    cPropSetter* holder = ((cPropSetter*)((cPlanetEco_s00b8_dad0*)planet)->GetCommodityKey());
-                    pm->q2c(holder->mPtr, 0x34d97fa, &prop);
-                    if (prop != 0) {
-                        cPropDesc* desc = 0;
-                        if (prop->p24(0x58cbb75, &desc) && desc->mType == 0x000a)
-                            color = *((EA::Variant*)desc)->GetUint32();
-                    }
-                    if (prop != 0)
-                        prop->p04();
+        cUIWindow* const swatch = FindWindow_s00b6_b1a0((cSPUILayout*)self->mLayout, 0x68da668);
+        if (swatch) {
+            u32 color = 0xffffffff;
+            if (SP::GetActivePlanet()) {
+                PropRef_s00b6_b1a0 properties;
+                cPlanet* const planet = ((cLivingUniverse*)SP::GetActivePlanet())->mActivePlanet;
+                if (planet) {
+                    ((cPropertyManager*)SP::PropertyManager())->q2c(((cPropSetter*)((cPlanetEco_s00b8_dad0*)planet)->GetCommodityKey())->mPtr,
+                                                                    0x34d97fa, properties.AsPPTypeParam());
+                    cPropDesc* property;
+                    if (properties.mpObject && properties.mpObject->p24(0x58cbb75, &property) && property->mType == 10)
+                        color = *((EA::Variant*)property)->GetUint32();
                 }
             }
-            color |= 0xff000000u;
-            swatch->w5c(color);
+            swatch->w5c(color | 0xff000000);
         }
 
-        int count = ((cCity_s00bd_91e0*)obj)->CountEmptyTurrets();
+        const int turrets = ((cCity_s00bd_91e0*)city)->CountEmptyTurrets();
         for (int i = 0; i < 5; ++i) {
-            cUIWindow* win = ((cUIWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(i + 0x4fe38f0, 1));
-            cUIWindow* fill = win->w0c(0x10edf11);
-            if (fill != 0) {
-                float f = (i < count) ? kFloat100 : 0.0f;
-                fill->w04(f);
+            cSPUILayout* const layout = (cSPUILayout*)self->mLayout;
+            cUIWindow* const bar = ((cUIWindow*)layout->FindWindowByID(0x4fe38f0 + i, true))->w0c(0x10edf11);
+            if (bar) {
+                float value = 0.0f;
+                if (i < turrets)
+                    value = 100.0f;
+                bar->w04(value);
             }
         }
     }
-
-    self->mWnd->w80(text.mBegin);
+    self->mWnd->w80(text.mpBegin);
 }
 
 // @ 0x00b6b810
