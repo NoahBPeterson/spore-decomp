@@ -2095,6 +2095,18 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
         SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
+// x * m.xAxis + y * m.yAxis + z * m.zAxis + w * m.wAxis, where x, y, z and w are the lanes of the four vectors.
+static __forceinline Vector4_s011f9b10 CombineRows_s011fa6d0(const Vector4_s011f9b10& x, const Vector4_s011f9b10& y, const Vector4_s011f9b10& z, const Vector4_s011f9b10& w,
+                                                          const Matrix44_s011f9b10& m)
+{
+    Vector4_s011f9b10 r;
+    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(x.mV, x.mV, _MM_SHUFFLE(0, 0, 0, 0)));
+    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(y.mV, y.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(z.mV, z.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(w.mV, w.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
+    return r;
+}
+
 // 011fa6d0 -- upload the product of the live transform and the first cached matrix.
 // @ 0x011fa6d0
 void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShader)
@@ -2102,15 +2114,15 @@ void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShad
     if (g_transformType != 4)
     {
         Matrix44_s011f9b10 m;
-        const Matrix44_s011f9b10& a = *(const Matrix44_s011f9b10*)g_transform;
-        Vector4_s011f9b10 x = TransformRow(a.xAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 y = TransformRow(a.yAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 z = TransformRow(a.zAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 w = TransformRow(a.wAxis, (*(const Matrix44_s011f9b10*)g_view));
-        m.xAxis.mV = x.mV;
-        m.yAxis.mV = y.mV;
-        m.zAxis.mV = z.mV;
-        m.wAxis.mV = w.mV;
+        const Matrix44_s011f9b10& transform = *(const Matrix44_s011f9b10*)g_transform;
+        const Matrix44_s011f9b10& view = *(const Matrix44_s011f9b10*)g_view;
+        // The row is named once for each of its lanes: the original loads it again for each.
+        Matrix44_s011f9b10 product;
+        product.xAxis.mV = CombineRows_s011fa6d0(transform.xAxis, transform.xAxis, transform.xAxis, transform.xAxis, view).mV;
+        product.yAxis.mV = CombineRows_s011fa6d0(transform.yAxis, transform.yAxis, transform.yAxis, transform.yAxis, view).mV;
+        product.zAxis.mV = CombineRows_s011fa6d0(transform.zAxis, transform.zAxis, transform.zAxis, transform.zAxis, view).mV;
+        product.wAxis.mV = CombineRows_s011fa6d0(transform.wAxis, transform.wAxis, transform.wAxis, transform.wAxis, view).mV;
+        m.CopyRows(product);
         if (vertexShader != 0)
             SetVSFloatConst(g_d3dDevice, reg, &m, count);
         else
