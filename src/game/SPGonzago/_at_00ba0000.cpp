@@ -152,7 +152,7 @@ void FUN_00b9bed0(void*);
 void FUN_00ba0080(SimCtx*);
 namespace ba5650 { struct TelemetryCreature; struct PlanetState_ba5fd0; void* FUN_00ba5e10(TelemetryCreature*, int);
     void FUN_00ba61b0(int, int*); void FUN_00ba5fd0(PlanetState_ba5fd0*); void FUN_00ba6120(int); }
-void FUN_00ba91b0(void*, void*);
+void __fastcall FUN_00ba91b0(void* self, int, void* star);
 void LoadAndRegisterPropertyList(void*, unsigned int);
 namespace ba6750 { int FUN_00ba6b40(int*, int, void*, float); }
 namespace mig_s00b97280 { struct Rec18_s00b97280; Rec18_s00b97280* CopyConstruct18(Rec18_s00b97280*, Rec18_s00b97280*, Rec18_s00b97280*); }
@@ -7259,28 +7259,30 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     ((Brush*)out)->f8450();
 }
 
-// @ 0x00ba91b0
-void FUN_00ba91b0(void* self, void* star)
+static __forceinline const float& MaxOf_s00ba91b0(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline double RandomRange_s00ba91b0(double lo, double hi)
 {
-    char* p = (char*)star;
-    p[0x98] = 0;
-    void* props = *(void**)((char*)self + 0x1a4);
+    double r = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    return r >= hi ? hi : (lo > r ? lo : r);
+}
+struct tVec3_s00ba91b0 { float x, y, z; };
+struct tStarOrbit_s00ba91b0 { char mPad00[0x98]; bool mb98; tVec3_s00ba91b0 mAxis; float ma8; };
+struct tStarManager_s00ba91b0 { char mPad00[0x1a4]; void* mpProperties; };
+static __forceinline float GetFloat_s00ba91b0(tStarManager_s00ba91b0* m, int id) { void* const list = m->mpProperties; return FUN_010431e0(list, id); }
 
-    float f = FUN_010431e0(props, 0x1960010);
-    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= g_1466024) a = g_1466024;
-
-    float cone[3] = { 0.0f, 0.0f, 0.0f };
-    float* v = (float*)RandomConeDirection(cone, a * g_1465eb0);
-    *(float*)(p + 0x9c) = v[0];
-    *(float*)(p + 0xa0) = v[1];
-    *(float*)(p + 0xa4) = v[2];
-
-    float g = FUN_010431e0(props, 0x1960011);
-    float base = g <= 1.0f ? 1.0f : g;
-    float lo = base * 0.9f;
-    float hi = base * 1.1f;
-    float r = (float)(SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo);
-    *(float*)(p + 0xa8) = r < hi ? (r < lo ? lo : r) : hi;
+// @ 0x00ba91b0
+void __fastcall FUN_00ba91b0(void* self, int, void* star)
+{
+    tStarManager_s00ba91b0* const manager = (tStarManager_s00ba91b0*)self;
+    tStarOrbit_s00ba91b0* const orbit = (tStarOrbit_s00ba91b0*)star;
+    orbit->mb98 = false;
+    const float spread = SseClamp(GetFloat_s00ba91b0(manager, 0x1960010), 0.0f, 89.0f) * 0.0174532925f;
+    {
+        tVec3_s00ba91b0 axis;
+        orbit->mAxis = *(tVec3_s00ba91b0*)RandomConeDirection(&axis.x, spread);
+    }
+    const float base = MaxOf_s00ba91b0(1.0f, GetFloat_s00ba91b0(manager, 0x1960011));
+    orbit->ma8 = (float)RandomRange_s00ba91b0(base * 0.9f, base * 1.1f);
 }
 
 // @ 0x00ba9370
@@ -8787,7 +8789,7 @@ void StarTool_e6f0::Build()
 __forceinline void* GameData_AddRef(void* g) { return (void*)((C_00801920*)g)->Get(); }             // 0x00801920
 __forceinline double GameData_Float(void* g, int i) { return FUN_00c84c60((int)g, i); }  // 0x00c84c60
 __forceinline void Planet_MakeBodyID(unsigned id, void** out) { ba5650::FUN_00ba61b0(id, (int*)out); }  // 0x00ba61b0
-__forceinline void FUN_00ba91b0(void* owner, void* state) { ::FUN_00ba91b0(owner, state); }  // 0x00ba91b0
+__forceinline void FUN_00ba91b0(void* owner, void* state) { ((void(__thiscall*)(void*, void*))::FUN_00ba91b0)(owner, state); }  // 0x00ba91b0
 extern "C" void __cdecl FUN_00c714f0(void* item, void* state);      // 0x00c714f0
 extern "C" void __cdecl FUN_00c71750(void* item, void* state);      // 0x00c71750
 struct BodyTool_e9b0 { char pad0[0xac]; char count; char pad1[0x9f]; int field70; void MakeMoons(PlanetState_baf130* st); };

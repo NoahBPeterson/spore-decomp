@@ -145,3 +145,5 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridMerge@n00bbaa80@@YAHPAXPAHH1HH@Z  00bbada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbecc0@SimSelf@@QAE_NPAHHPAUPlanetRecord@@PAE@Z  00bbecc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbee30@SimSelf@@QAE_NPAHH_NPAUPlanetRecord@@PAE@Z  00bbee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbdff0@@YGXPAMM@Z  00bbdff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbdbf0@@YGXPAMM@Z  00bbdbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -4384,19 +4384,46 @@ struct IntStringMap {
   IntStringNode* DoCopySubtree(const IntStringNode* src, IntStringNode* dest);  // 0x00b1aa50
 };
 
+struct tString_s00b1aa50 {  // eastl::string
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  __forceinline tString_s00b1aa50(const tString_s00b1aa50& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  __forceinline void AllocateSelf(unsigned n) {
+    if (n > 1) {
+      mpBegin = (char*)SPORE_ALLOC(n);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      mpBegin = gEmptyString;
+      mpEnd = mpBegin;
+      mpCapacity = gEmptyString + 1;
+    }
+  }
+  __forceinline void RangeInitialize(const char* first, const char* last) {
+    const unsigned n = (unsigned)(last - first);
+    AllocateSelf(n + 1);
+    char* const dest = mpBegin;
+    memcpy(dest, first, (unsigned)(last - first));
+    mpEnd = dest + n;
+    *mpEnd = 0;
+  }
+};
+struct tValue_s00b1aa50 {  // eastl::pair<const int, string>
+  int first;
+  tString_s00b1aa50 second;
+  __forceinline tValue_s00b1aa50(const tValue_s00b1aa50& x) : first(x.first), second(x.second) {}
+};
+
 // @ 0x00b1aa50
 IntStringNode* IntStringMap::DoCopySubtree(const IntStringNode* pNodeSource, IntStringNode* pNodeDest) {
-  IntStringNode* pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
+  IntStringNode* const pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
   if (pNodeSource->mpNodeRight)
     pNewNodeRoot->mpNodeRight = DoCopySubtree((const IntStringNode*)pNodeSource->mpNodeRight, pNewNodeRoot);
-  pNodeDest = pNewNodeRoot;
-  pNodeSource = (const IntStringNode*)pNodeSource->mpNodeLeft;
-  while (pNodeSource) {
-    IntStringNode* pNewNode = (IntStringNode*)SPORE_ALLOC(0x24);
-    if (&pNewNode->first) {
-      pNewNode->first = pNodeSource->first;
-      new (&pNewNode->second) string8_s00b1a7b0(pNodeSource->second.mpBegin, pNodeSource->second.mpEnd);
-    }
+  for (pNodeSource = (const IntStringNode*)pNodeSource->mpNodeLeft, pNodeDest = pNewNodeRoot; pNodeSource;
+       pNodeSource = (const IntStringNode*)pNodeSource->mpNodeLeft) {
+    IntStringNode* const pNewNode = (IntStringNode*)SPORE_ALLOC(0x24);
+    ::new (&pNewNode->first) tValue_s00b1aa50(*(const tValue_s00b1aa50*)&pNodeSource->first);
     pNewNode->mpNodeRight = 0;
     pNewNode->mpNodeLeft = 0;
     pNewNode->mpNodeParent = pNodeDest;
@@ -4405,7 +4432,6 @@ IntStringNode* IntStringMap::DoCopySubtree(const IntStringNode* pNodeSource, Int
     if (pNodeSource->mpNodeRight)
       pNewNode->mpNodeRight = DoCopySubtree((const IntStringNode*)pNodeSource->mpNodeRight, pNewNode);
     pNodeDest = pNewNode;
-    pNodeSource = (const IntStringNode*)pNodeSource->mpNodeLeft;
   }
   return pNewNodeRoot;
 }
