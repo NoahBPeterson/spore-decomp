@@ -19,15 +19,10 @@ extern float g_1571768;         // 0x01571768  identity quat x
 extern float g_157176c;         // 0x0157176c  identity quat y
 extern float g_1571770;         // 0x01571770  identity quat z
 extern float g_1571774;         // 0x01571774  identity quat w
-extern const void* g_1654c05;   // 0x01654c05  game-mode tag
 
 // ---- free / non-member callees ----------------------------------------------
 void* __cdecl FUN_00c0ff80(void* pA, void* pB, void* pC);          // 0x00c0ff80
 void  __cdecl FUN_00c0fea0(uint32_t* pDst, uint32_t* pSrc);         // 0x00c0fea0
-void* __cdecl SP_GetCurrentGameMode();                              // 0x00b5b800
-void* __cdecl FUN_00b3d240();                                       // 0x00b3d240
-void* __cdecl FUN_00b33f40();                                       // 0x00b33f40
-void  __cdecl FUN_009b3410(float f);                                // 0x009b3410
 void* __cdecl FUN_004d9050(void* pAnim);                            // 0x004d9050
 void* __cdecl FUN_004d9030(void* pAnim);                            // 0x004d9030
 int   __cdecl FUN_009b2340(void* pOut, int nMax, void* pObj, void* pFlags, int, int); // 0x009b2340
@@ -320,7 +315,7 @@ public:
     void FUN_00c21090();
     void FUN_00c213d0(int nElapsed);                // 0x00c213d0
     void FUN_00c214a0(cAnimatingCreature* pOther, int param_3); // 0x00c214a0
-    bool CheckCreatureModel(char param_2, int param_3);          // 0x00c21bf0
+    int  CheckCreatureModel(char bForce, int param_3);           // 0x00c21bf0
 };
 
 // =============================================================================================
@@ -559,136 +554,208 @@ void cSPCreatureBase::FUN_00c214a0(cAnimatingCreature* pOther, int param_3)
     eastl_DoFreeNodes(map.mppBuckets, map.mnBucketCount);
 }
 
-// @ 0x00c21bf0
-bool cSPCreatureBase::CheckCreatureModel(char param_2, int param_3)
+// ---- the functions CheckCreatureModel calls, as the files that define them name them
+namespace SP { class cGameViewManager; enum eGameMode; cGameViewManager* GameViewManager(); eGameMode GetCurrentGameMode(); }   // 0x00b3d240, 0x00b5b800
+extern "C" unsigned int FUN_00b33f40() throw(...);           // 0x00b33f40, the creature animation manager
+struct IUnknown_s00a0_3da0;
+struct cAnimatingCreature_s00a0_3da0 {
+    void FUN_00a04af0(IUnknown_s00a0_3da0* pOwner);          // 0x00a04af0
+    void SetSpeedState(int nState);                          // 0x00a04ad0
+    void SetIsAdult(unsigned char bAdult);                   // 0x00a04ca0
+    void FUN_00a04cc0(unsigned char bFlag);                  // 0x00a04cc0
+};
+struct cAnimatingCreature_s00a0_4c80 { void SetTurnRate(int nRate); };                  // 0x00a04c80
+struct cAnimatingCreature_s00a0_4d20 { int Release(); };                                // 0x00a05270
+struct CCB_s00c0_ce80 { float ce80(int nPart, int nWhich); void d240(); };              // 0x00c0ce80, 0x00c0d240
+struct cSPCreatureBase_s00c1_2310 { unsigned int InterruptAnimation(unsigned int nAnimID, int nSlot, char bPause); };   // 0x00c12310
+namespace mig59acb0 {
+class cAnimatingCreature59acb0;
+struct AnimatingCreatureRef59acb0 { AnimatingCreatureRef59acb0& operator=(cAnimatingCreature59acb0* p); };   // 0x0059acb0
+}
+struct Animator_c21bf0 { void FUN_009b3410(float fScale); };                            // 0x009b3410
+struct CreatureInstance_c21bf0 { Animator_c21bf0* mpAnimator; void FUN_009b7b10(int a, int b); };                       // 0x009b7b10
+
+struct Vector_c21bf0 { float x, y, z; };
+struct Quaternion_c21bf0 {
+    float x, y, z, w;
+    __forceinline Quaternion_c21bf0() {}
+    __forceinline Quaternion_c21bf0(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    __forceinline Quaternion_c21bf0(const Quaternion_c21bf0& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct Color_c21bf0 {
+    float r, g, b, a;
+    __forceinline Color_c21bf0() {}
+    __forceinline Color_c21bf0(const Color_c21bf0& c) : r(c.r), g(c.g), b(c.b), a(c.a) {}
+    __forceinline Color_c21bf0& operator=(const Color_c21bf0& c) { r = c.r; g = c.g; b = c.b; a = c.a; return *this; }
+};
+struct ModelKey_c21bf0 {
+    unsigned int mnInstance, mnType, mnGroup;
+    __forceinline ModelKey_c21bf0() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+extern const Color_c21bf0 gDefaultCreatureColor;             // 0x01571768
+struct AnimatingCreature_c21bf0;
+struct CreatureScene_c21bf0 {                                // what holds the animated creatures of a view
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual AnimatingCreature_c21bf0* Create(const ModelKey_c21bf0& rKey, int, const Vector_c21bf0& rPosition,
+                                             const Quaternion_c21bf0& rOrientation, int);   // +0x30
+    virtual void s34(); virtual void s38();
+    virtual void Remove(AnimatingCreature_c21bf0* pCreature);                               // +0x3c
+    virtual void Add(AnimatingCreature_c21bf0* pCreature, int, int);                        // +0x40
+};
+struct AnimatingCreature_c21bf0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual CreatureScene_c21bf0* GetScene();                // +0x70
+    char  mPad04[0x3c - 0x04];
+    float mfScale;                                           // +0x3c
+    char  mPad40[0x74 - 0x40];
+    Color_c21bf0 mColor;                                     // +0x74
+    bool  mbHasColor;                                        // +0x84
+    char  mPad85[0x151 - 0x85];
+    bool  mbInGameView;                                      // +0x151
+    char  mPad152[0x17c - 0x152];
+    CreatureInstance_c21bf0* mpInstance;                     // +0x17c
+};
+struct GameViewManager_c21bf0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70();
+    virtual CreatureScene_c21bf0* GetCreatureScene();        // +0x74
+};
+struct Locomotive_c21bf0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const Vector_c21bf0& GetPosition();              // +0x2c
+    virtual const Quaternion_c21bf0& GetOrientation();       // +0x30
+    virtual float GetScale();                                // +0x34
+};
+struct SpeciesProfile_c21bf0 {
+    char            mPad00[0x504];
+    ModelKey_c21bf0 mAdultModel;                             // +0x504
+    ModelKey_c21bf0 mBabyModel;                              // +0x510
+    char            mPad51c[0x20];
+    unsigned int    mnVersion;                               // +0x53c
+};
+struct Creature_c21bf0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74();
+    virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4();
+    virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+    virtual void sc0(); virtual void sc4(); virtual void sc8(); virtual void scc(); virtual void sd0(); virtual void sd4();
+    virtual int GetTurnRate();                               // +0xd8
+    virtual void sdc();
+    virtual const Vector_c21bf0& GetIdentityColor();         // +0xe0
+    char                      mPad04[0xc0 - 0x04];
+    Locomotive_c21bf0         mLocomotive;                   // +0xc0
+    char                      mPadc4[0xb20 - 0xc4];
+    SpeciesProfile_c21bf0*    mpSpeciesProfile;              // +0xb20
+    unsigned int              mnModelVersion;                // +0xb24
+    char                      mPadb28[0x0c];
+    int                       mnAge;                         // +0xb34
+    char                      mPadb38[0x1c];
+    AnimatingCreature_c21bf0* mpAnimatingCreature;           // +0xb54
+    unsigned int              mnFlags;                       // +0xb58
+    char                      mPadb5c[9];
+    bool                      mbHasColor;                    // +0xb65
+    char                      mPadb66[0xe84 - 0xb66];
+    cSpeciesArchetype*        mpArchetype;                   // +0xe84
+    char                      mPade88[0xf98 - 0xe88];
+    int                       mnSpeedState;                  // +0xf98
+    __forceinline bool IsInGameView() const { return (mnFlags >> 9) & 1; }
+};
+
+static __forceinline void Clear_c21bf0(AnimatingCreature_c21bf0*& rpCreature)
 {
-    cAnimatingCreature* pOld = mpAnimatingCreature;
-    cSpeciesProfile* pProfile = mpSpeciesProfile;
-
-    // Fast path: nothing changed and no force flag.
-    bool bRebuild = true;
-    if (pOld != 0 && !(pProfile != 0 && pProfile->mn53c != mn0B24) && param_2 == 0)
-        bRebuild = false;
-
-    if (bRebuild) {
-    FUN_00c0d240();
-
-    pOld = mpAnimatingCreature;
-    if (pOld != 0) {
-        mpAnimatingCreature = 0;
-        pOld->Release();
+    AnimatingCreature_c21bf0* const p = rpCreature;
+    if (p) {
+        rpCreature = 0;
+        ((cAnimatingCreature_s00a0_4d20*)p)->Release();
     }
+}
 
-    uint32_t nName = 0, nArg2 = 0, nArg3 = 0;
-    bool bHaveName = true;
-    if (pProfile != 0) {
-        if (mn0B34 == 0) {
-            if (pProfile->mn510 == 0)
-                bHaveName = false;
-            else {
-                nName = pProfile->mn510;
-                nArg2 = pProfile->mn514;
-                nArg3 = pProfile->mn518;
-            }
-        } else {
-            if (pProfile->mn504 == 0)
-                bHaveName = false;
-            else {
-                nName = pProfile->mn504;
-                nArg2 = pProfile->mn508;
-                nArg3 = pProfile->mn50c;
+// @ 0x00c21bf0
+// Builds the animated creature again when the species has changed, and brings what it shows up to date.
+int cSPCreatureBase::CheckCreatureModel(char bForce, int param_3)
+{
+    Creature_c21bf0* const self = (Creature_c21bf0*)this;
+    AnimatingCreature_c21bf0*& rpCreature = self->mpAnimatingCreature;
+    SpeciesProfile_c21bf0* const pProfile = self->mpSpeciesProfile;
+
+    if (!rpCreature || (pProfile && pProfile->mnVersion != self->mnModelVersion) || bForce) {
+        ((CCB_s00c0_ce80*)this)->d240();
+        AnimatingCreature_c21bf0* const pOld = self->mpAnimatingCreature;
+        Clear_c21bf0(rpCreature);
+
+        ModelKey_c21bf0 key;
+        if (pProfile) {
+            if (self->mnAge == 0) {
+                if (pProfile->mBabyModel.mnInstance)
+                    key = pProfile->mBabyModel;
+            } else {
+                if (pProfile->mAdultModel.mnInstance)
+                    key = pProfile->mAdultModel;
             }
         }
-
-        if (bHaveName && nName != 0) {
-            uint8_t* c0 = (uint8_t*)this + 0xc0;
-            // this->mloco.vtable[0x30]() -> float[4] current orientation
-            float* q = (float*)vcall_p(c0, 0x30);
-            float qx = -q[0];
-            float qy = q[1];
-            float qz = -q[2];
-            float qw = q[3];
-
-            float aStack[4];
-            aStack[0] = qx; aStack[1] = qy; aStack[2] = qz; aStack[3] = qw;
-
-            if (((mn0B58 >> 9) & 1) != 0 && SP_GetCurrentGameMode() == g_1654c05) {
-                void* pMgr = FUN_00b3d240();
-                void* pSub = vcall_p(pMgr, 0x74);
-                if (pSub != 0) {
-                    uint32_t aLocal = 0;
-                    (void)aLocal;
-                    (void)pSub;
-                }
-            } else {
-                void* pMgr = FUN_00b33f40();
-                if (pMgr != 0) {
-                    (void)pMgr;
-                }
+        if (key.mnInstance) {
+            Quaternion_c21bf0 orientation = self->mLocomotive.GetOrientation();
+            orientation = Quaternion_c21bf0(orientation.y, -orientation.x, orientation.w, -orientation.z);   // half a turn about z
+            if (self->IsInGameView() && SP::GetCurrentGameMode() == 0x1654c05) {
+                if (CreatureScene_c21bf0* const pScene = ((GameViewManager_c21bf0*)SP::GameViewManager())->GetCreatureScene())
+                    *(mig59acb0::AnimatingCreatureRef59acb0*)&rpCreature = (mig59acb0::cAnimatingCreature59acb0*)pScene->Create(
+                        key, 0, self->mLocomotive.GetPosition(), orientation, 1);
+            } else if (FUN_00b33f40()) {
+                *(mig59acb0::AnimatingCreatureRef59acb0*)&rpCreature = (mig59acb0::cAnimatingCreature59acb0*)((CreatureScene_c21bf0*)FUN_00b33f40())->Create(
+                    key, 0, self->mLocomotive.GetPosition(), orientation, 1);
             }
 
-            (void)nName; (void)nArg2; (void)nArg3;
-
-            if (mpAnimatingCreature != 0) {
-                float q45 = vcall_f(c0, 0x34);
-                *(float*)((char*)mpAnimatingCreature + 0x3c) = q45;
-                SP_GetCurrentGameMode();
-                float fw = g_1571774;
-                float fx = g_1571768;
-                float fy = g_157176c;
-                float fz = g_1571770;
-                if (mbB65) {
-                    float* pv = (float*)vcall_p(this, 0xe0);
-                    fx = pv[0];
-                    fy = pv[1];
-                    fz = pv[2];
-                }
-                float* pTgt = (float*)((char*)mpAnimatingCreature + 0x74);
-                pTgt[0] = fx;
-                pTgt[1] = fy;
-                pTgt[2] = fz;
-                pTgt[3] = fw;
-                *((uint8_t*)mpAnimatingCreature + 0x84) = mbB65;
-                mpAnimatingCreature->SetAttachments(this);
-                if (mpSpeciesProfile != 0) {
-                    mn0B24 = pProfile->mn53c;
-                    if (mpAnimatingCreature->mpInstanceData != 0) {
-                        float fv = FUN_00c0ce80(2, 1);
-                        FUN_009b3410(fv);
+            if (AnimatingCreature_c21bf0* const pNew = rpCreature) {
+                pNew->mfScale = self->mLocomotive.GetScale();
+                SP::GetCurrentGameMode();
+                Color_c21bf0 color = gDefaultCreatureColor;
+                if (self->mbHasColor)
+                    *(Vector_c21bf0*)&color = self->GetIdentityColor();
+                rpCreature->mColor = color;
+                rpCreature->mbHasColor = self->mbHasColor;
+                ((cAnimatingCreature_s00a0_3da0*)rpCreature)->FUN_00a04af0((IUnknown_s00a0_3da0*)this);
+                if (self->mpSpeciesProfile) {
+                    self->mnModelVersion = pProfile->mnVersion;
+                    if (CreatureInstance_c21bf0* const pInstance = self->mpAnimatingCreature->mpInstance) {
+                        Animator_c21bf0* const pAnimator = pInstance->mpAnimator;
+                        pAnimator->FUN_009b3410(((CCB_s00c0_ce80*)this)->ce80(2, 1));
                     }
                 }
-                if (((mn0B58 >> 9) & 1) != 0) {
-                    void* pA = vcall_p(mpAnimatingCreature, 0x70);
-                    vcall_vii(pA, 0x40, 2, 1);
-                }
-                FUN_00c12310(0x2481de5, 0xffffffff, 0);
+                if (self->IsInGameView())
+                    rpCreature->GetScene()->Add(rpCreature, 2, 1);
+                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x2481de5, -1, 0);
             }
         }
-    }
 
-    FUN_00c214a0(pOld, param_3);
-    if (pOld != 0) {
-        int r = vcall_i(pOld, 0x70);
-        if (r != 0) {
-            pOld->SetAttachments(0);
-            void* p = vcall_p(pOld, 0x70);
-            vcall_v(p, 0x3c);
-        }
-    }
-    }
-
-    if (mpAnimatingCreature != 0) {
-        *((uint8_t*)mpAnimatingCreature + 0x151) = (uint8_t)((mn0B58 >> 9) & 1);
-        void* pA = vcall_p(this, 0xd8);
-        mpAnimatingCreature->FUN_00a04c80(pA);
-        mpAnimatingCreature->FUN_00a04ca0(mn0B34 == 1);
-        mpAnimatingCreature->FUN_00a04ad0((int)mnF98);
-        mpAnimatingCreature->FUN_00a04cc0((mpArchetype != 0 && mpArchetype->mb388 != 0) ? 1 : 0);
-        if (mpArchetype != 0 && mpArchetype->mb388 != 0 &&
-            mpAnimatingCreature->mpInstanceData != 0) {
-            mpAnimatingCreature->mpInstanceData->FUN_009b7b10(0, 0);
+        FUN_00c214a0((cAnimatingCreature*)pOld, param_3);
+        if (pOld && pOld->GetScene()) {
+            ((cAnimatingCreature_s00a0_3da0*)pOld)->FUN_00a04af0(0);
+            pOld->GetScene()->Remove(pOld);
         }
     }
 
-    return (mpAnimatingCreature != 0 && mpAnimatingCreature->mpInstanceData != 0) ? true : false;
+    if (rpCreature) {
+        rpCreature->mbInGameView = self->IsInGameView();
+        cAnimatingCreature_s00a0_4c80* const pCreature = (cAnimatingCreature_s00a0_4c80*)rpCreature;
+        pCreature->SetTurnRate(self->GetTurnRate());
+        ((cAnimatingCreature_s00a0_3da0*)rpCreature)->SetIsAdult(self->mnAge == 1);
+        ((cAnimatingCreature_s00a0_3da0*)rpCreature)->SetSpeedState(self->mnSpeedState);
+        ((cAnimatingCreature_s00a0_3da0*)rpCreature)->FUN_00a04cc0((self->mpArchetype && self->mpArchetype->mb388) ? 1 : 0);
+        if (self->mpArchetype && self->mpArchetype->mb388 && rpCreature->mpInstance)
+            rpCreature->mpInstance->FUN_009b7b10(0, 0);
+    }
+    return self->mpAnimatingCreature && self->mpAnimatingCreature->mpInstance;
 }
