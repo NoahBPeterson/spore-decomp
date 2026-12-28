@@ -25798,82 +25798,62 @@ void* UI2::F_e170(int* p)
     return this;
 }
 
+struct MissionItem_00dfe220 { unsigned mID; char pad04[0x1c]; unsigned mState; };   // state at +0x20
+struct MissionKey_00dfe220 {
+    unsigned mInstance, mType, mGroup;
+    MissionKey_00dfe220() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct MissionKeys_00dfe220 { MissionKey_00dfe220 mKeys[4]; };          // +0x8c
 // @ 0x00dfe220
+// Empties the space game's missions panel, shows its parts and fills it with the first mission that fits.
 void SP::cSPUIMissions::UpdateMissionFieldsSpace()
 {
     ((GGUI*)this)->FUN_00df97e0();
-
     mIndex = 0;
     mCount = 0;
     mCur = 0;
     m7f = 0;
-
-    char* item = (char*)mItem;
-    ((GGUI*)this)->FUN_00df9c80(*(unsigned*)item);
-    mTimer20 = *(unsigned*)(item + 0x20);
+    ((GGUI*)this)->FUN_00df9c80(((const MissionItem_00dfe220*)mItem)->mID);
+    mTimer20 = ((const MissionItem_00dfe220*)mItem)->mState;
     m7c = 1;
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName)->assign(kEmptyString16, kEmptyString16);
+    MissionKeys_00dfe220& keys = (MissionKeys_00dfe220&)m8c;
+    keys.mKeys[0] = keys.mKeys[1] = keys.mKeys[3] = keys.mKeys[2] = MissionKey_00dfe220();
 
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName)->assign((wchar_t const*)((const unsigned short*)0x13ec468), (wchar_t const*)((const unsigned short*)0x13ec468));
-
-    m8c.mTemplate.mInstanceID = 0;
-    m8c.mTemplate.mTypeID = 0;
-    m8c.mTemplate.mGroupID = 0;
-    m8c.a3 = 0;
-    m8c.a4 = 0;
-    m8c.a5 = 0;
-    mA4 = 0;
-    mA8 = 0;
-    mAC = 0;
-    mB0[0] = 0;
-    mB0[1] = 0;
-    mB0[2] = 0;
-
-    unsigned table[8] = { 0x7ca16b4, 0, 0x7bfce80, 1, 0x7ca3288, 0, 0x7ca46c1, 0 };
-
-    for (int i = 0; i < 3; ++i) {
-        Slot_s00df_d5b0& sl = mSlots[i];
-        sl.x = 0;
-        sl.y = 0;
-        sl.z = 0;
-        sl.state = 0;
-
-        EA::UTFWin::IWindow* win = mLayout.FindWindowByID(g_147ebe0[i], true);
-        if (win != 0) {
-            void* box = win->AsInterface((EA::COM::InterfaceId)0x8ed27e7a);
-            if (box != 0) {
-                ((void(__thiscall*)(void*, int, int))(*(void***)box)[0x28 / 4])(box, 4, 0);
-                EA::UTFWin::IWindow* panel = ((EA::UTFWin::IWindow*(__thiscall*)(void*))(*(void***)box)[0x10 / 4])(box);
-                panel->SetFlag(0x10, true);
+    const unsigned parts[8] = { 0x7ca16b4, 0, 0x7bfce80, 1, 0x7ca3288, 0, 0x7ca46c1, 0 };   // window, shown
+    for (unsigned i = 0; i < 3; ++i) {
+        (MissionKey_00dfe220&)mSlots[i] = MissionKey_00dfe220();
+        mSlots[i].state = 0;
+        EA::UTFWin::IWindow* const button = mLayout.FindWindowByID(g_147ebe0[i], true);
+        if (button) {
+            void* const drawable = button->AsInterface((EA::COM::InterfaceId)0x8ed27e7a);
+            if (drawable) {
+                ((void (__thiscall*)(void*, int, int))(*(void***)drawable)[0x28 / 4])(drawable, 4, 0);
+                ((EA::UTFWin::IWindow* (__thiscall*)(void*))(*(void***)drawable)[0x10 / 4])(drawable)->SetFlag(0x10, true);
             }
         }
-        win = mLayout.FindWindowByID(g_147ebec[i], true);
-        if (win != 0)
-            win->SetFlag(2, true);
+        EA::UTFWin::IWindow* const label = mLayout.FindWindowByID(g_147ebec[i], true);
+        if (label)
+            label->SetFlag(2, true);
     }
+    for (unsigned i = 0; i < 8; i += 2)
+        mLayout.FindWindowByID(parts[i], true)->SetFlag(1, parts[i + 1] != 0);
 
-    for (int i = 0; i < 8; i += 2) {
-        EA::UTFWin::IWindow* win = mLayout.FindWindowByID(table[i], true);
-        win->SetFlag(1, table[i + 1] != 0);
-    }
-
-    EA::UTFWin::IWindow* win = mLayout.FindWindowByID(0x7ccdc3b, true);
-    if (win != 0)
-        win->SetText((const wchar_t*)0x13ec468);
-
-    win = mLayout.FindWindowByID(0x7e0bb68, true);
-    if (win != 0)
-        win->SetFlag(1, false);
-
+    EA::UTFWin::IWindow* const text = mLayout.FindWindowByID(0x7ccdc3b, true);
+    if (text)
+        text->SetText(kEmptyString16);
+    EA::UTFWin::IWindow* const hint = mLayout.FindWindowByID(0x7e0bb68, true);
+    if (hint)
+        hint->SetFlag(1, false);
     ((GGUI*)this)->FUN_00df9b30(0);
     m7e = 1;
 
-    void* app = SP::AppSystem();
-    char active = ((char(__thiscall*)(void*))(*(void***)app)[0x54 / 4])(app);
-    if (active == 0 && *(unsigned*)((char*)g_16a1344_s00df_d5b0 + 0x1f8) == 0) {
-        unsigned qmf[3];
-        QueryMissionFields(qmf);
-        if (qmf[0] != 0) {
-            ((void(__thiscall*)(void*, void*))(*(void***)this)[0x40 / 4])(this, qmf);
+    void* const app = SP::AppSystem();
+    if (!((char (__thiscall*)(void*))(*(void***)app)[0x54 / 4])(app) && *(unsigned*)((char*)g_16a1344_s00df_d5b0 + 0x1f8) == 0) {
+        unsigned fields[3];
+        QueryMissionFields(fields);
+        if (fields[0]) {
+            ((void (__thiscall*)(void*, void*))(*(void***)this)[0x40 / 4])(this, fields);
             ((GGUI*)this)->FUN_00df9ef0();
         }
     }
