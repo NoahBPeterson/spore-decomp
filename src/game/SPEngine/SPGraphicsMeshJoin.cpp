@@ -8154,7 +8154,7 @@ struct PointArray {                                       // a cEltArrayRef of 1
 };
 struct Element { char mPad00[0x10]; PointArray mArray; };
 struct ElementOwner { char mPad00[8]; Element* mpElements; };   // +0x08
-struct Transform {                                        // EA::Swarm::cTransform
+struct TransformView {                                        // EA::Swarm::cTransform
     unsigned short mFlags;                                // +0x00
     char mPad02[0x10 - 2];
     float mScale;                                         // +0x10
@@ -8192,7 +8192,7 @@ static __forceinline void TransformPacked(ElementOwner* elements, int count, con
 void FUN_00734d00(const cSPTransform_s00b6_4470* pTransform, MeshGroup* group)
 {
     using namespace s00734d00;
-    const Transform* transform = (const Transform*)pTransform;
+    const TransformView* transform = (const TransformView*)pTransform;
     if (transform->mScale != 1.0f || (transform->mFlags & 6)) {
         IndexVector indices;
         CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 1, 3, 14);

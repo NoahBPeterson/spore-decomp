@@ -11294,8 +11294,7 @@ void RelevelVector_s00fa_47b0::DoInsertValue(cRelevel_s00fa_47b0* position, cons
     return;
 }
 
-struct RefObj;
-struct cTerrainEditor_s00f6_7a60 { void SetActiveObject(RefObj* object); };              // 0x00f67a60, SPTerrain/SmallFunctions.cpp
+#include "SPTerrain/TerrainEditorCallees.h"
 // The terrain sphere as its shutdown sees it.
 namespace s00fa48d0 {
 struct Releasable {

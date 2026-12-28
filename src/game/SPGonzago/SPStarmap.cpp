@@ -2594,13 +2594,8 @@ done:
 }
 
 // ---- the callees of 0x010468f0
-namespace SP {
-struct cEmpire_s00c7_5d70;
-class cPlayer_s00c7_b120 { public: bool GetWarFlag2(unsigned int empireID); };                       // 0x00c7a710, SPGonzago/SPPlayer.cpp
-class cPersonalityUnlockTable { public: bool TryGet(cEmpire_s00c7_5d70* empire, int* value); };      // 0x00c75d70, there too
-}
-struct C_00fec590_s01012910 { unsigned int FUN_00fecbf0(); };                 // 0x00fecbf0, SPGonzago/SPMissionManager.cpp
-struct cSPMissionManager_s00fe_e3d0 { char FUN_00fee3d0(void* empire, void* planet); };   // 0x00fee3d0, there too
+#include "SP/cPlayerViews.h"
+#include "SPGonzago/MissionCallees.h"
 struct RelBook { bool A1f20(unsigned int empireA, unsigned int empireB); };   // 0x00d01f20, SPGonzago/SPRelationshipSimulator.cpp
 struct EmpireNode_010468f0 {                                                  // a node of the empires' map
   EmpireNode_010468f0* mpRight; EmpireNode_010468f0* mpLeft; EmpireNode_010468f0* mpParent;
