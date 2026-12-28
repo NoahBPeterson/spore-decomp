@@ -1660,11 +1660,7 @@ void FUN_00fefec0(void** vec)
 struct Owner;
 struct Src;
 struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator); };       // 0x00b93c60
-struct VO { void FUN_00acd2d0(void* object); };                                                    // 0x00acd2d0
-struct IVM02_s00c0_3170 { void FUN_00c03170(int tool); };                                          // 0x00c03170
-class cVObj;
-class cSPCreatureBase_s00c1_c9f0 { public: cVObj* FUN_00c1d430(unsigned int behavior); };          // 0x00c1d430
-struct VecAutoRef { __declspec(noalias) VecAutoRef* assign(const VecAutoRef& other); };                                // 0x01011cc0
+#include "SPGonzago/SpawnTribesmenCallees.h"
 struct TribeRef_00feff80;
 extern "C" SP::cCitizen* __cdecl FUN_00c099e0(const SP::Vec3* position, uint32_t profile, int age, SP::cRefTarget* herd, bool isAvatar, bool useVignette);   // 0x00c099e0
 extern "C" void __cdecl Fn_00d3d420() throw(...);                                                  // 0x00d3d420
