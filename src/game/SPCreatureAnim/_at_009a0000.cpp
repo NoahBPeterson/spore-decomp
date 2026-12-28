@@ -1786,9 +1786,31 @@ struct BoneFrame {
     BoneFrameTransform mTransform;
     float mBones[2];
 };
-struct BoneFrameHeader { int pad00[3]; int mBoneCount; char pad10[0x28]; };
+struct BoneFrameHeader {
+    int pad00[3];
+    uint32_t mBoneCount;                                                                // +0x0c
+    int pad10[2];
+    uint32_t mBonesUsed[8];                                                             // +0x18, one bit for each bone
+    __forceinline bool HasBone(uint32_t bone) const
+    {
+        if (bone >= 0xff) return false;
+        return (mBonesUsed[bone >> 5] & (1u << (bone & 0x1f))) != 0;
+    }
+};
+struct PoseBoneDef {
+    char pad000[0x204];
+    uint32_t mFirstChild, mChildCount;                                                  // +0x204
+    char pad20c[0x440 - 0x20c];
+    uint32_t mTakenFrom, mTakenTo;                                                      // +0x440
+};
+struct PoseBone { const PoseBoneDef* mpDef; char pad004[700 - 4]; };
+struct PoseBoneVector {
+    PoseBone* mpBegin; PoseBone* mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline const PoseBone& operator[](uint32_t n) const { return *(mpBegin + n); }
+};
 struct BoneFrameCache { BoneFrameHeader* mpHeader; int mFrameCount; int mStamp; };
-struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; };
+struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; char pad1aa[0x13a]; PoseBoneVector mBones; };
 struct BoneSource { char pad00[0x2c]; BoneFrameTransform mTransform; };
 struct BoneFrameCacheOps : BoneFrameCache {
     void PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked);  // 0x009ae240
@@ -3204,41 +3226,24 @@ __declspec(noinline) int __fastcall FUN_009ae1c0(int* p)
 }
 
 // @ 0x009ae240
-void __fastcall FUN_009ae240(int* param_1, int edx_dummy, int param_2, int param_3, uint32_t param_4, uint32_t* param_5)
+// Packs a bone and everything below it into the frame, as long as the frame has room.
+void BoneFrameCacheOps::PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked)
 {
-    (void)edx_dummy;
-    int* piVar2 = (int*)(param_4 * 700 + *(int*)(param_3 + 0x2e4));
-    if (*(uint32_t*)(*param_1 + 0xc) <= *param_5) return;
-    int iVar5;
-    int* piVar4;
-    bool doPack = true;
-    if (*(uint32_t*)(*piVar2 + 0x440) <
-        (uint32_t)((*(int*)(param_3 + 0x2e8) - *(int*)(param_3 + 0x2e4)) / 700)) {
-        if ((uint32_t)((*(int*)(param_3 + 0x2e8) - *(int*)(param_3 + 0x2e4)) / 700) <=
-            *(uint32_t*)(*piVar2 + 0x444)) {
-            doPack = false;
-        } else {
-            iVar5 = param_2 + 0x54 + *param_5 * 8;
-            piVar4 = (int*)(*(uint32_t*)(*piVar2 + 0x440) * 700 + *(int*)(param_3 + 0x2e4));
+    const PoseBone& part = pose->mBones[bone];
+    if (*pPacked >= mpHeader->mBoneCount) return;
+    if (part.mpDef->mTakenFrom < pose->mBones.size()) {
+        if (part.mpDef->mTakenTo < pose->mBones.size()) {
+            ((void (__thiscall*)(void*, const PoseBone*, float*))&PackBoneFrame)(this, &pose->mBones[part.mpDef->mTakenFrom], frame->mBones + *pPacked * 2);
+            ++*pPacked;
         }
-    } else {
-        if ((0xfe < param_4) ||
-            ((*(uint32_t*)(*param_1 + 0x18 + (param_4 >> 5) * 4) & (1u << ((uint8_t)param_4 & 0x1f))) == 0)) {
-            doPack = false;
-        } else {
-            iVar5 = param_2 + 0x54 + *param_5 * 8;
-            piVar4 = piVar2;
-        }
+    } else if (mpHeader->HasBone(bone)) {
+        ((void (__thiscall*)(void*, const PoseBone*, float*))&PackBoneFrame)(this, &part, frame->mBones + *pPacked * 2);
+        ++*pPacked;
     }
-    if (doPack) {
-        FUN_009ac640(piVar4, (void*)iVar5);
-        *param_5 = *param_5 + 1;
-    }
-    uint32_t uVar3 = *(uint32_t*)(*piVar2 + 0x204);
-    uint32_t uVar1 = *(int*)(*piVar2 + 0x208) + uVar3;
-    for (; uVar3 < uVar1; uVar3 = uVar3 + 1) {
-        FUN_009ae240(param_1, 0, param_2, param_3, uVar3, param_5);
-    }
+    uint32_t child = part.mpDef->mFirstChild;
+    const uint32_t end = part.mpDef->mChildCount + child;
+    for (; child < end; ++child)
+        PackBones(frame, pose, child, pPacked);
 }
 
 // @ 0x009ae350
@@ -3254,7 +3259,7 @@ __declspec(noinline) void BoneFrameCacheOps::StoreFrame(int index, float weight,
     frame->mFlags |= pose->mFlagB ? 4 : 0;
     frame->mTransform.Set(source->mTransform);
     uint32_t packed = 0;
-    ((void(__thiscall*)(void*, BoneFrame*, BonePose*, uint32_t, uint32_t*))&FUN_009ae240)(this, frame, pose, 0, &packed);
+    PackBones(frame, pose, 0, &packed);
     mStamp = g_bakedAnimIdCounter;
     ++g_bakedAnimIdCounter;
 }
