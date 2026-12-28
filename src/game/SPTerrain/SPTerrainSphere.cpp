@@ -7428,12 +7428,12 @@ namespace port_006f1770 { struct ResSub; void AssignByKey(unsigned int key, ResS
 
 struct cSphereHead_00f9f9f0 { char mData[0x0c]; };
 struct cSphereResources_00f9f9f0 { void* mpResources; };      // a base class of the sphere, at +0x0c
-struct cTerrainSphere_00f9f9f0 : cSphereHead_00f9f9f0, cSphereResources_00f9f9f0 {
+struct cEffectSurfaceOwner_00f9f9f0 : cSphereHead_00f9f9f0, cSphereResources_00f9f9f0 {
     void RegisterEffectSurfaces();                               // 0x00f9f9f0
 };
 
 // @ 0x00f9f9f0
-void cTerrainSphere_00f9f9f0::RegisterEffectSurfaces()
+void cEffectSurfaceOwner_00f9f9f0::RegisterEffectSurfaces()
 {
     char* const self = (char*)this;
     SP::cTerrainMapSet*& mapSet = *(SP::cTerrainMapSet**)(self + 0x2c);
