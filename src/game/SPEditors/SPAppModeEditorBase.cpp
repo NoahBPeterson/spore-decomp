@@ -4526,8 +4526,8 @@ public:
     int AddRef() { return ++mnRefCount; }
     int Release()
     {
-        int n = mnRefCount - 1;
-        mnRefCount = n;
+        const int n = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
         if (n == 0) {
             mnRefCount = 1;
             delete this;
@@ -4565,8 +4565,8 @@ public:
 };
 struct cSkinMesh {
     uint32_t pad0[2];
-    ResourceKey* mpBegin;   // +0x08
-    ResourceKey* mpEnd;     // +0x0c
+    char* mpBegin;          // +0x08, 12 bytes each
+    char* mpEnd;            // +0x0c
 };
 struct cSkinVertex { uint32_t mData[5]; };
 class cSkinObject_s0057_f6c0 {
@@ -4574,23 +4574,28 @@ public:
     uint32_t pad0[0x34 / 4];
     cSkinMesh* mpMesh;           // +0x34
     uint32_t pad38[(0x7c - 0x38) / 4];
-    cSkinVertex* mpVertsBegin;   // +0x7c
-    cSkinVertex* mpVertsEnd;     // +0x80
+    char* mpVertsBegin;          // +0x7c, 20 bytes each
+    char* mpVertsEnd;            // +0x80
     void BuildSkeleton();        // 0x004ca6e0
     __forceinline void FUN_004cb340() { ((::SP::cSkinObject_s004c_b340*)this)->BuildMesh(); }         // 0x004cb340
     void FUN_004cb820();         // 0x004cb820
-    __forceinline bool IsMeshValid() { return mpMesh && (mpMesh->mpEnd - mpMesh->mpBegin) == (mpVertsEnd - mpVertsBegin); }
+    __forceinline bool IsMeshValid()
+    {
+        const cSkinMesh* const pMesh = mpMesh;
+        return pMesh && (mpVertsEnd - mpVertsBegin) / 20 == (pMesh->mpEnd - pMesh->mpBegin) / 12;
+    }
 };
 struct cSkinUpdateFlags {
     bool mbA;
     bool mbB;
-    cSkinUpdateFlags() : mbA(false), mbB(false) {}
+    int mnC;
+    cSkinUpdateFlags() : mbA(false), mbB(false), mnC(0) {}
 };
 class cSPEditorSkinManager_s0057_f6c0 {
 public:
     __forceinline cSkinObject_s0057_f6c0* GetSkin(int index) { return (cSkinObject_s0057_f6c0*)((::SP::cSPEditorSkinManager*)this)->GetSkinPart((::SP::cSPEditorSkinManager::eSkinIdentifier)index); }                                  // 0x004c49e0
     __forceinline bool IsSkinUpToDate();                                            // 0x004c4630
-    void Update(int a, int b, cSkinUpdateFlags flags, int c);         // 0x004c38e0
+    void Update(int a, int b, cSkinUpdateFlags flags);                // 0x004c38e0
     void ExportSkin(const wchar_t* pDir, const wchar_t* pName);       // 0x004c5980
 };
 class cEditorPainter {   // 0x88 bytes
@@ -4619,9 +4624,9 @@ public:
     cSPEditorBlock_s0057_f6c0* GetRigblock();     // 0x0047e6c0
 };
 namespace UI {
-class BehaviorMessage_s0057_f6c0 {
+class __declspec(novtable) BehaviorMessage_s0057_f6c0 {
 public:
-    BehaviorMessage_s0057_f6c0() : mID(0) { _InterlockedExchange(&mnRefCount, 0); }
+    __forceinline BehaviorMessage_s0057_f6c0() : mID(0) { *(void**)this = vtbl_UI_BehaviorMessage; _InterlockedExchange(&mnRefCount, 0); }
     virtual void v00();
     virtual int AddRef();    // +4
     virtual int Release();   // +8
@@ -4631,9 +4636,9 @@ public:
     uint32_t pad34;
 };
 }
-class cEditorSavedMessage : public UI::BehaviorMessage_s0057_f6c0 {   // 0x40 bytes
+class __declspec(novtable) cEditorSavedMessage : public UI::BehaviorMessage_s0057_f6c0 {   // 0x40 bytes
 public:
-    cEditorSavedMessage() : m38(0) {}
+    __forceinline cEditorSavedMessage() { *(void**)this = vtbl_SlotMessage; m38 = 0; }
     uint32_t m38;            // +0x38
     uint32_t pad3c;
 };
@@ -4718,7 +4723,7 @@ public:
 
     __forceinline void RebuildSkin(cSkinObject_s0057_f6c0* pSkin)
     {
-        mpSkinManager->Update(0, 1, cSkinUpdateFlags(), 0);
+        mpSkinManager->Update(0, 1, cSkinUpdateFlags());
         ((SP::cSkinObject_s004c_a6e0*)pSkin)->BuildSkeleton();
         pSkin->FUN_004cb340();
         ((SP::cSkinObject_s004c_b340*)pSkin)->BuildBones();
@@ -5082,7 +5087,7 @@ struct cSkinObject_s0058_2fe0 {
 struct cSkinHolder {
     __forceinline cSkinObject_s0058_2fe0* GetSkin(int index) { return (cSkinObject_s0058_2fe0*)((::SP::cSPEditorSkinManager*)this)->GetSkinPart((::SP::cSPEditorSkinManager::eSkinIdentifier)index); }                             // 0x004c49e0
     __forceinline bool IsSkinUpToDate();                                       // 0x004c4630
-    void Update(int a, int b, cSkinUpdateFlags flags, int c);    // 0x004c38e0
+    void Update(int a, int b, cSkinUpdateFlags flags);           // 0x004c38e0
 };
 struct cCreatureStructure_s0058_2fe0 {
     __forceinline void FUN_0059b390();                                         // 0x0059b390
@@ -5212,7 +5217,7 @@ public:
 
     __forceinline void RebuildSkin(cSkinHolder* pHolder, cSkinObject_s0058_2fe0* pSkin)
     {
-        pHolder->Update(0, 1, cSkinUpdateFlags(), 0);
+        pHolder->Update(0, 1, cSkinUpdateFlags());
         ((SP::cSkinObject_s004c_a6e0*)pSkin)->BuildSkeleton();
         pSkin->FUN_004cb340();
         ((SP::cSkinObject_s004c_b340*)pSkin)->BuildBones();
@@ -15287,8 +15292,29 @@ void cEditorColladaExportCheat::ParseLine(const EA::ArgScript::Line& line)
 
 __forceinline void SP::cAppModeEditorBase_s0057_f6c0::RemoveTorsoFromEffectsMask() { ((SP::cAppModeEditorBase*)this)->SP::cAppModeEditorBase::RemoveTorsoFromEffectsMask(); }
 
+struct SkinQuery { bool IsSkinUpToDate(); };                          // 0x004c4630
 // @ 0x0057f6c0
 namespace SP {
+// The two vectors a skin's size check compares.
+struct SkinMeshVector { ResourceKey* mpBegin; ResourceKey* mpEnd; unsigned size() const { return (unsigned)(mpEnd - mpBegin); } };
+struct SkinVertexVector { cSkinVertex* mpBegin; cSkinVertex* mpEnd; unsigned size() const { return (unsigned)(mpEnd - mpBegin); } };
+static __forceinline bool IsMeshValid(const cSkinObject_s0057_f6c0* pSkin)
+{
+    const cSkinMesh* const pMesh = pSkin->mpMesh;
+    return pMesh && ((const SkinVertexVector*)&pSkin->mpVertsBegin)->size() == ((const SkinMeshVector*)&pMesh->mpBegin)->size();
+}
+// Hands the model to the editor's request handler; false without one.
+static __forceinline bool RequestFrom(cEditorRequestHandler* pHandler, const ResourceKey& key, int what)
+{
+    if (!pHandler)
+        return false;
+    cEditorRequest request;
+    request.mA = (uint16_t)what;
+    request.mB = 4;
+    request.mID = 0x2ea8fb98;
+    pHandler->Request(key, &request);
+    return true;
+}
 void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMode)
 {
     if (mpEditorModel) {
@@ -15303,7 +15329,8 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
     mb4b3 = false;
     mb4b4 = false;
     mb4b2 = true;
-    mModelValidity = BuildPartMask(pStream, mpEditorSaveModel->GetName(), true);
+    const wchar_t* pModelName = mpEditorSaveModel->GetName();
+    mModelValidity = BuildPartMask(pStream, pModelName, true);
     ((SP::cSPEditorUI_s005d_cd80*)mpUI)->UpdateUIBasedOnModelSaveability();
     mModelSaveValidity = BuildPartMask(pStream, mpEditorSaveModel->GetName(), false);
 
@@ -15326,7 +15353,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
         }
         mpPainter = new ("Editor", 0, 0, 0, 0) cEditorPainter();
         if (mpSkinManager) {
-            bool bUpToDate = mpSkinManager->IsSkinUpToDate();
+            const bool bUpToDate = ((SkinQuery*)mpSkinManager)->IsSkinUpToDate();
             mpPainter->Init(this, mpEditorModel, mpSaveModelWorld);
             float rangeMin = kRotateStepAngle;
             float rangeMax = kPainterRangeMax;
@@ -15341,7 +15368,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
 
     const wchar_t* pName = (const wchar_t*)mpEditorSaveModel->GetFileName();
     Resource::IResourceManager* pResourceManager = Resource::GetManager_s0057_f6c0();
-    Resource::Database* pSaveArea = SP::GetSaveArea(mSaveAreaID);
+    Resource::Database* pSaveArea = (Resource::Database*)::SP_GetSaveArea(mSaveAreaID);
     const wchar_t* pDir = pSaveArea->GetLocation();
 
     if (saveMode == 0) {
@@ -15350,8 +15377,9 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
         eastl::sp_vector_s0057_f6c0<ResourceKey> keys;
         eastl::sp_vector_s0057_f6c0<Resource::Database*> databases;
         pResourceManager->GetRecordKeyList(keys, &filter, &databases);
-        int count = keys.size();
-        for (int i = 0; i < count; ++i) {
+        int i = 0;
+        const int count = keys.size();
+        for (; i < count; ++i) {
             Resource::Database* pDatabase = databases[i];
             if (SP::IsSaveArea(pDatabase))
                 pDatabase->DeleteRecord(keys[i]);
@@ -15360,7 +15388,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
     }
 
     ResourceKey nameKey = key;
-    const uint32_t groupID = key.groupID;
+    const uint32_t groupID = nameKey.groupID;
     eastl::wstring fileName;
     Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
     pResourceManager->SetKeyName(nameKey, fileName.c_str());
@@ -15385,7 +15413,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
     Resource::CreateNameFromKey(&nameKey, &fileName, pResourceManager, pSaveArea, pName);
     pResourceManager->SetKeyName(nameKey, fileName.c_str());
 
-    wchar_t name[256];
+    wchar_t name[260];
     switch (saveMode) {
     case 2:
         if (mpSkinManager && mpUI) {
@@ -15394,7 +15422,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
                 break;
             }
             cSkinObject_s0057_f6c0* pSkin = mpSkinManager->GetSkin(1);
-            bool bMeshValid = pSkin->IsMeshValid();
+            bool bMeshValid = IsMeshValid(pSkin);
             if (!mpSkinManager->IsSkinUpToDate() || !bMeshValid)
                 RebuildSkin(pSkin);
             EA::IO::SplitPath(mpEditorModel->GetName(), 0, 0, name, 0, 4);
@@ -15404,14 +15432,8 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
                 SP::EditorUtils::ExportCurrentCreatureToZPR((SP::cSPEditorSkinPart*)pSkin, path.c_str());
             }
         } else {
-            cEditorRequestHandler* pHandler = GetEditorRequestHandler();
-            if (!pHandler)
+            if (!RequestFrom(GetEditorRequestHandler(), key, 0x24))
                 break;
-            cEditorRequest request;
-            request.mB = 4;
-            request.mA = 0x24;
-            request.mID = 0x2ea8fb98;
-            pHandler->Request(key, &request);
         }
         if (mpUI)
             ((SP::cSPEditorUI_s005d_bd20*)mpUI)->ShowGeneralMessage(L"Model exported");
@@ -15423,7 +15445,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
         path.sprintf(L"%ls/%ls.xsf", pDir, name);
         cSkinObject_s0057_f6c0* pSkin = GetSkin();
         if (pSkin) {
-            bool bMeshValid = pSkin->IsMeshValid();
+            bool bMeshValid = IsMeshValid(pSkin);
             if (mpSkinManager->IsSkinUpToDate() && bMeshValid)
                 ((Ed*)mpSkinManager)->Diag5980(pDir, name);
             else
