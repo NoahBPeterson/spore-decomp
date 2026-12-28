@@ -457,18 +457,6 @@ void FUN_0120dac0(Frame fp)
     Clean<T_530670>(fp, -0xa8);
 }
 
-// @ 0x0120db60  (FuncInfo 0x014fb424)
-void FUN_0120db60(Frame fp)
-{
-    Clean<T_4a9b10>(fp, -0x10);
-    Clean<T_571ee0>(fp, -0x8c);
-    Clean<T_421cf0>(fp, -0x50);
-    Clean<T_530670>(fp, -0x8c);
-    Clean<T_530670>(fp, -0x60);
-    Clean<T_530670>(fp, -0x70);
-    Clean<T_421cf0>(fp, -0x50);
-}
-
 // @ 0x0120dbb0  (FuncInfo 0x014fb480)
 void FUN_0120dbb0(Frame fp)
 {

@@ -3,6 +3,7 @@
 // hit/trail/radar/shield effects, ring sounds and the ambient audio source.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
+#include "sse_helpers.h"
 
 #pragma warning(disable: 4100)
 
@@ -17,16 +18,6 @@ struct Vector3 {
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct Vec3POD { float x, y, z; };
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
 struct Quaternion { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
@@ -35,7 +26,7 @@ struct Matrix3 {
 
 extern const Vector3 kZero2;                    // 0x016c6350
 extern const Matrix3 kIdentity;                 // 0x016c6940
-extern const char kUnkE93160[];                 // 0x015a8af4
+extern "C" const char g_15a8af4[];
 extern const float kDtScale;                    // 0x015a8b50 (0.01f)
 
 const Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);   // 0x0059c190 (cdecl)
@@ -240,6 +231,7 @@ public:
     void Update(int dt, int unused);            // 0x00e9d300
 };
 
+// @ 0x00e9d300
 void cSPUFOGfx::Update(int dt, int unused)
 {
     cSPGameDataUFO* ufo = mpObject ? (cSPGameDataUFO*)mpObject->Cast(0xb033b403) : 0;
@@ -254,12 +246,15 @@ void cSPUFOGfx::Update(int dt, int unused)
     RenderState* rs = loco->GetRenderState();
     if (rs) {
         float alpha;
-        if (!(ufo->CheckState(1) || ufo->mMode == 5)) {
+        switch (int(ufo->CheckState(1) || ufo->mMode == 5)) {
+        case 0:
             rs->flags &= ~6u;
             alpha = 1.0f;
-        } else {
+            break;
+        default:
             rs->flags |= 6;
             alpha = 0.3f;
+            break;
         }
         rs->alpha = alpha;
     }
@@ -310,7 +305,8 @@ void cSPUFOGfx::Update(int dt, int unused)
                 empire->GetColor((Vector3*)&color);
                 mColor = *(Vector3*)&color;
                 mpObject->GetRenderState()->flags |= 4;
-                SetTint(mpObject->GetRenderState(), color);
+                cSpatialObject* object = mpObject;
+                SetTint(object->GetRenderState(), color);
             }
         }
         mbFlag31 = false;
@@ -321,7 +317,7 @@ void cSPUFOGfx::Update(int dt, int unused)
         if (vd->f8c > 0.0f)
             NotifyDirty(0, 0);
         else
-            NotifyDirty(1, kUnkE93160);
+            NotifyDirty(1, g_15a8af4);
     }
 
     CreateHitEffects();
@@ -362,7 +358,7 @@ void cSPUFOGfx::Update(int dt, int unused)
     float cur = vd->xf.mfScale;
     if (!contextChanged && cur != target) {
         float fdt = (float)(uint32_t)dt;
-        float t = Clamp(fdt * kDtScale, 0.0f, 1.0f);
+        float t = SseClamp(fdt * kDtScale, 0.0f, 1.0f);
         int mode = SP::GetModeInfo()->mType;
         if (mode != 1 && mode != 2)
             target = (target - cur) * t + cur;

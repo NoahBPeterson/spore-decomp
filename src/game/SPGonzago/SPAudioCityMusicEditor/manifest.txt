@@ -11,8 +11,9 @@
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?SetVisibility@cCityMusicEditor_s00ea_0910@@QAEXH@Z  00ea0010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?HandleMessage@cCityMusicHandler@@QAEDHPAUMessage@@@Z  00ea1710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?FUN_00e9ff20@@YAMHHH@Z  00e9ff20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  @FUN_00e9fe90@12  00e9fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ??0CityMusicEditor_00ea0ea0@@QAE@XZ  00ea0ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?FUN_00ea1060@@YIXPAUcCityMusicEditor_s00ea_0910@@@Z  00ea1060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?Init@cCityMusicEditor_s00ea_0910@@QAEDXZ  00ea17b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?DoMessage@cCityMusicEditor_s00ea_0910@@QAE_NHPAUMessage@@@Z  00ea0910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?SetWindow@cWindowPulse@@QAEXPAUIWnd@@@Z  00e9fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?Redraw@cCityMusicEditor_s00ea_0910@@QAEXXZ  00ea0460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

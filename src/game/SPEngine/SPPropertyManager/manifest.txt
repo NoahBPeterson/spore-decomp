@@ -72,3 +72,4 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?CopyVec12@@YAPAXPAXIPBX@Z  006a4100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?GetIDFromName@cPropertyManager@SP@@UAE_NPBDPAI@Z  006a5f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cPropCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  006a9790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  __unwindfunclet$?Execute@cPropCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z$0  0120db60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

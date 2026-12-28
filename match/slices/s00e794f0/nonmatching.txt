@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e79c30  928  FUN_00e79c30(int,int,float): complete; per-cell eat/digest step - record selection by controller mode with the 0xe0 fallback, then the 0x21c/0x224/0x228/0x230/0x234 timer cascade driving step helpers 0x00e6f660/0x00e6f800/0x00e6f940/0x00e6ff60, the 0x00e791f0 announce and the 0x00e52910/0x00e67c40 avatar snap. Large body; many scheduling/frame differences

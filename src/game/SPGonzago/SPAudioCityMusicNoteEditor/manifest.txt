@@ -7,8 +7,8 @@
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Shutdown@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Init@cCityMusicNoteEditor@Audio@SP@@QAE_NPAUcUILayout@123@_N@Z  00ea4250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?Destroy@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawNoteDuration@@YAXPAUcUILayout@cCityMusicNoteEditor@Audio@SP@@H@Z  00ea30b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawMelody@cCityMusicNoteEditor@Audio@SP@@QAEXH@Z  00ea3420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawNoteDuration@@YAXPAUcUILayout@cCityMusicNoteEditor@Audio@SP@@_N@Z  00ea30b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawMelody@cCityMusicNoteEditor@Audio@SP@@QAEX_N@Z  00ea3420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?FastRoundToInt23@cCityMusicNoteEditor@Audio@SP@@QAEXIM@Z  00ea2da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?LoopMelody@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?ReloadConfig@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

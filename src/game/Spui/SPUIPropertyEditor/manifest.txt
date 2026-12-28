@@ -45,3 +45,4 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyVariant@@QAE@ABV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00820b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyVariant@@QAE@ABV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00820b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ??0cSPUIPropertyEditor@SP@@QAE@XZ  0081e2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?ProcessSpinnerButtons@cPropertyUI@SP@@QAEXI@Z  00823e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

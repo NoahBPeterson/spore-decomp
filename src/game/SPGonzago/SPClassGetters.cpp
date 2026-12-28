@@ -501,6 +501,16 @@ struct SnapCity {
 };
 SP::cActionCircle* SnapCity::GetBuildingLayout() { return &mBuildingLayout; }
 
+// What the HUD has selected, which SPCityVisualizer.cpp calls. Retail's linker folded it into 0x00ff0420, a function
+// with the same code (EA::ResourceMan::DatabasePackedFile::GetAccessFlags), so it has no address of its own.
+struct cHudTarget_00d5e0c0;
+struct cHud_00d5e0c0 {
+    char mData[0x14];
+    cHudTarget_00d5e0c0* mpTarget;                 // +0x14
+    cHudTarget_00d5e0c0* GetTarget();
+};
+cHudTarget_00d5e0c0* cHud_00d5e0c0::GetTarget() { return mpTarget; }
+
 // The base window's Init, which Spui/IMESupport.cpp calls. Retail's linker folded it into 0x00b1fbf0, a function with the
 // same code (SP::AlwaysTrue), so it has no address of its own.
 bool EA::UTFWin::Window::Init() { return true; }
