@@ -406,3 +406,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df6140@cDownloadDialog@@QAE_NPAUObj@@MM@Z  00df6140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UpdateMissionFieldsSpace@cSPUIMissions@SP@@QAEXXZ  00dfe220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@cUICalloutSequencer@@QAEXUsTimeStep@@@Z  00de23a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_e002b0@cEditorModeUI_s00df_f790@@QAE_NHPAH@Z  00e002b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
