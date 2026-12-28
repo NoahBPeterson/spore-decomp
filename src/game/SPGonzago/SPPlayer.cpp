@@ -4259,21 +4259,12 @@ struct cSpaceGfx_00c77d30 {                                               // SP:
     cSpaceEffectsPtr_00c77d30 mpEffects80;                                // +0x80
 };
 static __forceinline cSpaceGfx_00c77d30* SpaceGfx_00c77d30() { return (cSpaceGfx_00c77d30*)SP::SpaceGfx(); }
-struct cSolarSystem_s00c8_6aa0 { void ActivateGraphics(bool activate); }; // 0x00c86c70
-struct cSPVector3_00c77d30 { float x, y, z; cSPVector3_00c77d30(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {} };
-namespace rw { namespace math { namespace fpu { template <class T, int N> class Vector3Template; } } }
-class cSPGameDataUFO { public: void SetDestination(const rw::math::fpu::Vector3Template<float, 0>* pDestination); };   // 0x00c3bfe0
-struct ResourceKey;
-namespace SP {
-class cSPSpaceTrading_s0103_eff0 { public: void FUN_0103fba0(const ResourceKey* key, int value); };                    // 0x0103fba0
-class cSPUIEventLog { public: uint32_t PostFeedbackEvent(uint32_t instanceID, uint32_t groupID, const float* pPosition, bool bAlways, int unused, void* userData); };   // 0x00dd8640
-cSPUIEventLog* EventLog();                                                // 0x00b3d3e0
-class cSpaceInventory { public: bool FUN_00599440(int a, int b, int c); };
-}
+struct Destination_00c77d30 { float x, y, z; Destination_00c77d30(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {} };
+#include "SPGonzago/PlayerCommandCallees.h"
 
 static __forceinline void Show_00c77d30(cSpaceEffectsPtr_00c77d30* p) { p->mpObject->SetVisible(true); }
 
-static __forceinline void MoveUFO_00c77d30(const cSPVector3_00c77d30& destination)
+static __forceinline void MoveUFO_00c77d30(const Destination_00c77d30& destination)
 {
     ((cSPGameDataUFO*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->SetDestination((const rw::math::fpu::Vector3Template<float, 0>*)&destination);
 }
@@ -4303,11 +4294,11 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
         return true;
     }
     if (nCommand == 0x06667038) {
-        MoveUFO_00c77d30(cSPVector3_00c77d30(500.0f, 0.0f, 0.0f));
+        MoveUFO_00c77d30(Destination_00c77d30(500.0f, 0.0f, 0.0f));
         return true;
     }
     if (nCommand == 0x06666683) {
-        MoveUFO_00c77d30(cSPVector3_00c77d30(100.0f, 0.0f, 0.0f));
+        MoveUFO_00c77d30(Destination_00c77d30(100.0f, 0.0f, 0.0f));
         return true;
     }
     if (nCommand == 0x06526395) {
