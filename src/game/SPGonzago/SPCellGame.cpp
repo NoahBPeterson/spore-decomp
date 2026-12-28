@@ -5990,7 +5990,7 @@ namespace SP {
 // The AI types that do not react to a hit: their case has a body that compiles to nothing, as RestNothing below.
 static inline void HitNothing(char*, const cSPCellData*) {}
 
-// @ 0x00e576f0  (not byte-exact yet: two registers)
+// @ 0x00e576f0
 static __declspec(noinline) void sOnGetHitAI(char* cell, int source)
 {
   Ref t; t.Init();
@@ -5998,12 +5998,10 @@ static __declspec(noinline) void sOnGetHitAI(char* cell, int source)
   const cAIData* selectedAI;
   switch (*(int*)(*(int*)(gCellGame + 0x5190) + 0x7c)) {
     case 0:
-      selectedAI = &def->ai_easy;
-      if (selectedAI->type == -1) selectedAI = &def->ai;
+      selectedAI = def->ai_easy.type == -1 ? &def->ai : &def->ai_easy;
       break;
     case 2:
-      selectedAI = &def->ai_hard;
-      if (selectedAI->type == -1) selectedAI = &def->ai;
+      selectedAI = def->ai_hard.type == -1 ? &def->ai : &def->ai_hard;
       break;
     case 1:
       selectedAI = &def->ai;

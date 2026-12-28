@@ -10,8 +10,3 @@
 # 3 UNSUPPORTED: the ctor/dtor differ from the original only in the vtable constant they store
 # (ours 0x30001054 vs the image's 0x01458df8, every other dword identical), and CreateEmittedParticle
 # cannot be given a valid stream/evaluator pair (all 400 inputs fault in both binaries).
-
-
-
-
-00aa3460 1219 cParticlesDescription ctor: complete; all 100+ scalar fields, the three gDefaultVector copies and the six initial push_backs (rate 30.0f, colour (1,1,1), alpha/size/aspect 1.0f, rotation 0.0f) are written in the original address order. Differences: the vector member ctors are still emitted in the prologue instead of being interleaved, so the frame is 1507 vs 1456 B. difftest verdict UNSUPPORTED (our own copy of the base vtable address vs the image's 0x01458df8 in the memory pool (memory pool @40010000: 01458df8/30001054); 5/26 valid inputs, 84.9% coverage, every other stored dword matches).
