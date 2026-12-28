@@ -4284,70 +4284,6 @@ char __stdcall FUN_01055130(void* param_1)
     return true;
 }
 
-// @ 0x010551b0
-void __stdcall FUN_010551b0(void* param_1, float* param_2)
-{
-    Obj* tool = (Obj*)param_1;
-    Vector3 old = tool->mVec154;
-    Vector3 nw;
-    nw.x = param_2[0];
-    nw.y = param_2[1];
-    nw.z = param_2[2];
-    tool->mVec160 = nw;
-
-    if (!tool->mpUnk16c)
-        return;
-
-    const float kZero = 0.0f;
-    bool oldNonZero = (old.x != kZero || old.y != kZero || old.z != kZero);
-    bool newNonZero = (nw.x != kZero || nw.y != kZero || nw.z != kZero);
-    bool changed = (old.x != nw.x || old.y != nw.y || old.z != nw.z);
-    if (!(oldNonZero && newNonZero && changed))
-        return;
-
-    XformMsg_s0105_4110 msg;
-    ((XformMsgObj*)&msg)->construct();
-    msg.mFlags |= 4;
-    msg.mCount++;
-    msg.mVec = old;
-
-    // unit direction of the aim change, falling back to an orthogonal of the
-    // old vector when the two are (nearly) coincident.
-    Vector3 unitOld;
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&unitOld.x, (rw::math::fpu::Vector3Template<float, 0> const*)&old.x);
-    Vector3 delta;
-    delta.x = nw.x - old.x;
-    delta.y = nw.y - old.y;
-    delta.z = nw.z - old.z;
-    float len2 = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
-    Vector3 dir;
-    if (len2 <= 1.5258789e-05f) {
-        Vector3 ortho;
-        ::SP::FindOrthoVector((::rw::math::fpu::Vector3Template<float, 0>*)&ortho.x, *(const ::rw::math::fpu::Vector3Template<float, 0>*)&unitOld.x);
-        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir.x, (rw::math::fpu::Vector3Template<float, 0> const*)&ortho.x);
-    } else {
-        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir.x, (rw::math::fpu::Vector3Template<float, 0> const*)&delta.x);
-    }
-
-    // right = dir x unitOld, up = unitOld x right, basis = {right, up, dir}
-    Vector3 right;
-    right.x = dir.y * unitOld.z - dir.z * unitOld.y;
-    right.y = dir.z * unitOld.x - dir.x * unitOld.z;
-    right.z = dir.x * unitOld.y - dir.y * unitOld.x;
-    Vector3 up;
-    up.x = unitOld.y * right.z - unitOld.z * right.y;
-    up.y = unitOld.z * right.x - unitOld.x * right.z;
-    up.z = unitOld.x * right.y - unitOld.y * right.x;
-
-    msg.mBasis[0] = right.x; msg.mBasis[1] = right.y; msg.mBasis[2] = right.z;
-    msg.mBasis[3] = up.x;    msg.mBasis[4] = up.y;    msg.mBasis[5] = up.z;
-    msg.mBasis[6] = dir.x;   msg.mBasis[7] = dir.y;   msg.mBasis[8] = dir.z;
-
-    msg.mFlags |= 2;
-    msg.mCount++;
-    ((VfnV)tool->mpUnk16c->mpVtbl->mSlots[kV18])(tool->mpUnk16c, &msg);
-}
-
 static __forceinline cSPVector3 Normalized_s0105_54c0(cSPVector3 v)
 {
     float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -5096,6 +5032,61 @@ bool __stdcall DragInputProjectile_StartTool(cStrategyTool* pTool, const Vector3
         }
     }
     return bResult;
+}
+
+// The point that stands for "no drag": a drag from or to it is not drawn.
+extern const cSPVector3 gNoDragPoint;                                   // 0x016e1b14
+
+static inline bool IsSamePoint(const Vector3& a, const Vector3& b)
+{
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+static inline float DragLength(const Vector3& a, const Vector3& b)
+{
+    float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+static inline cSPVector3 Difference(const Vector3& a, const Vector3& b)
+{
+    cSPVector3 r(a);
+    r.x -= b.x;
+    r.y -= b.y;
+    r.z -= b.z;
+    return r;
+}
+// Moves the end of the drag and turns the drag effect to point from its origin to there.
+// @ 0x010551b0
+void __stdcall DragInputProjectile_UpdateDrag(cStrategyTool* pTool, const Vector3* pTarget)
+{
+    pTool->mDragEnd = *pTarget;
+    if (pTool->mDragEffect) {
+        if (IsSamePoint(pTool->mDragOrigin, gNoDragPoint) || IsSamePoint(pTool->mDragEnd, gNoDragPoint) || IsSamePoint(pTool->mDragOrigin, pTool->mDragEnd))
+            return;
+
+        XformMsg transform;
+        transform.SetTranslation(pTool->mDragOrigin);
+
+        Vector3 up;
+        SP::normalized_safe(&up, &pTool->mDragOrigin);
+        Vector3 facing;
+        if (DragLength(pTool->mDragEnd, pTool->mDragOrigin) > gProjectileMinDistance2) {
+            Vector3 unit;
+            facing = *SP::normalized_safe(&unit, &Difference(pTool->mDragEnd, pTool->mDragOrigin));
+        } else {
+            Vector3 ortho, unit;
+            facing = *SP::normalized_safe(&unit, SP::FindOrthoVector(&ortho, up));
+        }
+        const cSPVector3 side = Cross_01057990(facing, up);
+        const cSPVector3 forward = Cross_01057990(up, side);
+
+        Matrix33 basis;
+        basis.xAxis = side;
+        basis.yAxis = forward;
+        basis.zAxis = up;
+        transform.SetRotation(basis);
+
+        pTool->mDragEffect->SetSourceTransform(transform);
+    }
 }
 
 // 0x01021300 SP::GetPlayerEmpire() and 0x00b3d390 take no arguments: the value pushed before each
