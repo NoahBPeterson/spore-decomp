@@ -34,6 +34,8 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "EA/UTFWin/IWindowMgr.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "SPEditors/EditorHelpers.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
 int ResourceKeyToIcon(int*);
 extern "C" void* g_14426a0[];
 struct VObj; extern "C" void* __cdecl FUN_00b18e00(void*) throw(...); namespace Simulator { __forceinline void* SpatialObjectCast(VObj* object) { return ((void* (__cdecl*)(void*))FUN_00b18e00)(object); } }
@@ -2076,81 +2078,95 @@ void* __cdecl FUN_00ed9040(int id, float* pos)
     return found;
 }
 
+struct Vec12 { void DoAssignValues(rw::math::fpu::Vector3Template<float, 0>* position, const rw::math::fpu::Vector3Template<float, 0>& value); };   // 0x00ac4720
+struct Points_00ed9150 {                    // eastl::fixed_vector<cSPVector3, 128>
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    int mOverflowAllocator;
+    void* mpPoolBegin;                      // +0x10
+    int mField14;
+    char mBuffer[128 * sizeof(cSPVector3)]; // +0x18
+    __forceinline Points_00ed9150() { mpBegin = mpEnd = (cSPVector3*)(mpPoolBegin = mBuffer); mpCapacity = mpBegin + 128; }
+    __forceinline ~Points_00ed9150() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    __forceinline void push_back(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value);
+        else
+            ((Vec12*)this)->DoAssignValues((rw::math::fpu::Vector3Template<float, 0>*)mpEnd, value);
+    }
+    __forceinline void Append(const cSPVector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPVector3(value.x, value.y, value.z);
+        else
+            ((Vec12*)this)->DoAssignValues((rw::math::fpu::Vector3Template<float, 0>*)mpEnd, value);
+    }
+    __forceinline int size() const { return mpEnd - mpBegin; }
+    __forceinline cSPVector3& back() { return *(mpEnd - 1); }
+};
+static __forceinline bool Same_00ed9150(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline cSPVector3 Minus_00ed9150(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Plus_00ed9150(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Scaled_00ed9150(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Unit_00ed9150(const cSPVector3& v)
+{
+    float p0 = 0.0f, p1 = 0.0f, p2 = 0.0f, p3 = 0.0f, p4 = 0.0f, p5 = 0.0f;
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Scaled_00ed9150(v, inverse);
+}
+
 // @ 0x00ed9150
+// Lays the points of a dotted line effect evenly between two places, and restarts the effect when their number changes.
 void __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f)
 {
-    const float* pA = pos;
-    const float* pB = (const float*)objPos;
-    float dx = pB[0] - pA[0];
-    float dy = pB[1] - pA[1];
-    float dz = pB[2] - pA[2];
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect>& line = *(EA::AutoRefCount<EA::Swarm::cIVisualEffect>*)out;
+    const cSPVector3& from = *(const cSPVector3*)pos;
+    const cSPVector3& to = *(const cSPVector3*)objPos;
 
-    int count = 3;
-    float scale = f;
+    float dx = 0.0f, dz = 0.0f, dy = 0.0f;
+    dx = to.x - from.x;
+    dy = to.y - from.y;
+    dz = to.z - from.z;
+    const float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+    unsigned int count = 3;
     if (f <= 0.0f) {
-        scale = dist * (1.0f / 3.0f);
-    } else if (f * 3.0f > dist) {
-        scale = dist * (1.0f / 3.0f);
-    } else if (dist > f * 128.0f) {
-        scale = dist * (1.0f / 128.0f);
+        f = distance * (1.0f / 3.0f);
+    } else if (f * 3.0f > distance) {
+        f = distance * (1.0f / 3.0f);
+        count = 3;
+    } else if (distance > f * 128.0f) {
         count = 128;
+        f = distance * (1.0f / 128.0f);
     } else {
-        count = (int)(dist / f) + 1;
+        count = (unsigned int)(distance / f) + 1;
     }
 
-    void* cursor = *(void**)out;
     int oldCount = 0;
-    float* oldPts = (float*)((void* (__thiscall*)(void*, int, int*))(*(void***)cursor)[0x50 / 4])(cursor, 13, &oldCount);
-    if (oldCount == count &&
-        oldPts[0] == pA[0] && oldPts[1] == pA[1] && oldPts[2] == pA[2] &&
-        oldPts[(oldCount - 1) * 3 + 0] == pB[0] &&
-        oldPts[(oldCount - 1) * 3 + 1] == pB[1] &&
-        oldPts[(oldCount - 1) * 3 + 2] == pB[2])
+    const cSPVector3* const old = (const cSPVector3*)line->GetVectorParams(EA::Swarm::cIVisualEffect::kParamPath, &oldCount);
+    if (oldCount == (int)count && Same_00ed9150(old[0], from) && Same_00ed9150(old[oldCount - 1], to))
         return;
 
-    float len = sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-    float inv = 1.0f / len;
-    float sx = dx * inv * scale;
-    float sy = dy * inv * scale;
-    float sz = dz * inv * scale;
+    const cSPVector3 step = Scaled_00ed9150(Unit_00ed9150(Minus_00ed9150(to, from)), f);
+    Points_00ed9150 points;
+    for (unsigned int i = 0; i < count; ++i)
+        points.Append(Plus_00ed9150(from, Scaled_00ed9150(step, (float)i)));
+    if (!Same_00ed9150(points.back(), to))
+        points.push_back(to);
 
-    float pts[130 * 3];
-    int n = 0;
-    for (int i = 0; i < count; i++) {
-        float t = (float)i;
-        pts[n * 3 + 0] = pA[0] + sx * t;
-        pts[n * 3 + 1] = pA[1] + sy * t;
-        pts[n * 3 + 2] = pA[2] + sz * t;
-        n++;
+    if (oldCount != points.size()) {
+        const bool isRunning = line->IsRunning();
+        if (isRunning)
+            line->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+        EA::Swarm::cIVisualEffect* const effect = line;
+        EA::Swarm::cIEffectsManager* const manager = SP::EffectsManager();
+        EA::Swarm::cIVisualEffect** const slot = line.AsPPTypeParam();
+        ((bool (__thiscall*)(EA::Swarm::cIEffectsManager*, unsigned __int64, EA::Swarm::cIVisualEffect**))(*(void***)manager)[0x2c / 4])(manager, effect->GetEffectID(), slot);
+        if (isRunning)
+            line->Start(EA::Swarm::cIVisualEffect::kHardTransition);
     }
-    int last = n - 1;
-    if (!(pts[last * 3 + 0] == pB[0] && pts[last * 3 + 1] == pB[1] && pts[last * 3 + 2] == pB[2])) {
-        pts[n * 3 + 0] = pB[0];
-        pts[n * 3 + 1] = pB[1];
-        pts[n * 3 + 2] = pB[2];
-        n++;
-    }
-
-    if (n != oldCount) {
-        void* cur = *(void**)out;
-        char b = (char)((FV_r0)(*(void***)cur)[0x10 / 4])(cur);
-        if (b)
-            ((FV_i_s00ed_9150)(*(void***)cur)[0xc / 4])(cur, 1);
-        void* old = *(void**)out;
-        void* fx = SP::EffectsManager();
-        if (old != 0) {
-            *(void**)out = 0;
-            ((FV_v_s00ed_9150)(*(void***)old)[4 / 4])(old);
-        }
-        unsigned __int64 h = ((unsigned __int64 (__thiscall*)(void*, void*))(*(void***)old)[0x60 / 4])(old, out);
-        ((void (__thiscall*)(void*, unsigned __int64))(*(void***)fx)[0x2c / 4])(fx, h);
-        if (b)
-            ((FV_i_s00ed_9150)(*(void***)(*(void**)out))[8 / 4])(*(void**)out, 1);
-    }
-
-    void* cur2 = *(void**)out;
-    ((void (__thiscall*)(void*, int, void*, int))(*(void***)cur2)[0x40 / 4])(cur2, 13, pts, n);
+    line->SetVectorParams(EA::Swarm::cIVisualEffect::kParamPath, points.mpBegin, points.size());
 }
 
 // @ 0x00ed9560
