@@ -16,12 +16,12 @@ const uint32_t kPredatorHerdDefinition = 0xc21f9669;
 const uint32_t kPropertyTypeFloat = 0xd;
 
 extern const cSPVector3 kForwardAxis;          // 0x0169e4a4
-extern const cSPVector3 kZeroVector;           // 0x0169e440
+extern const cSPVector3 kNoTranslation;           // 0x0169e440
 extern const cSPMatrix3 kIdentityMatrix;       // 0x0169e4b0
 
 inline cSPMatrix3::cSPMatrix3() {}
 inline cSPTransform::cSPTransform()
-    : mFlags(0), mModificationCount(0), mTranslation(kZeroVector), mScale(1.0f)
+    : mFlags(0), mModificationCount(0), mTranslation(kNoTranslation), mScale(1.0f)
 {
     mRotation.Assign(kIdentityMatrix);
 }
