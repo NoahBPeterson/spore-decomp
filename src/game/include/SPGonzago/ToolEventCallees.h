@@ -3,6 +3,8 @@
 #ifndef GAME_SPGONZAGO_TOOLEVENTCALLEES_H
 #define GAME_SPGONZAGO_TOOLEVENTCALLEES_H
 
+#include "EA/ResourceMan/Key.h"
+
 namespace EA {
 // EA::Variant as UTFSpore_Win32/_at_00930000.cpp defines it.
 struct Variant_s0093_d740 {
@@ -10,9 +12,8 @@ struct Variant_s0093_d740 {
 };
 }
 
-struct Key;
 struct KeyVec_s00ba_c830;
 // Defined in SPGonzago/SPUIGlobalUICiv.cpp without its unused object pointer.
-__declspec(noalias) void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out);                                                  // 0x00bad080
+__declspec(noalias) void __stdcall FUN_00bad080(EA::ResourceMan::Key* base, KeyVec_s00ba_c830* out);                                                  // 0x00bad080
 
 #endif  // GAME_SPGONZAGO_TOOLEVENTCALLEES_H
