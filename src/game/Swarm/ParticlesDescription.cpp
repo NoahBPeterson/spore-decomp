@@ -398,6 +398,14 @@ static inline Vec2 MakePair(float x, float y) { Vec2 v; v.x = x; v.y = y; return
 
 // a vector that is copied one float at a time
 struct cPoint3 : Vec3 {
+    cPoint3()
+    {
+        x = gDefaultVector.x;
+        y = gDefaultVector.y;
+        z = gDefaultVector.z;
+        // Finish the default point copy before initializing the attractor curve.
+        _ReadWriteBarrier();
+    }
     cPoint3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
 
@@ -413,6 +421,17 @@ struct cParticleBBox {
     void ExpandToMin();                                             // helper slot
     void SetToPoint(const Vec3& v) { mMin = v; mMax = v; }
     inline void Inflate(const Vec3& e, float s);
+};
+
+struct ParticleDrawInfo {
+    uint64_t mTexture;
+    uint8_t mFormat, mDrawMode, mDrawFlags, mBuffer;
+    uint16_t mLayer;
+    float mSortOffset;
+    uint64_t mMaterial;
+    ParticleDrawInfo()
+        : mTexture(0xffffffffffffffffULL), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0),
+          mLayer(0), mSortOffset(0.0f), mMaterial(0xffffffffffffffffULL) {}
 };
 
 struct cParticlesDescription : GmeRefCount {
@@ -441,14 +460,7 @@ struct cParticlesDescription : GmeRefCount {
     cPoint3          mColorVary;            // +0x0e8
     SimpleVectorF    mAlphaCurve;           // +0x0f4
     float            mAlphaVary;            // +0x108
-    uint64_t         mTexture;              // +0x110 (natural 8-byte align)
-    uint8_t          mField118;             // +0x118
-    uint8_t          mDrawInfoType;         // +0x119
-    uint8_t          mField11a;             // +0x11a
-    uint8_t          mField11b;             // +0x11b
-    uint16_t         mW11c;                 // +0x11c
-    float            mf120;                 // +0x120
-    uint64_t         mMaterial;             // +0x128 (natural 8-byte align)
+    ParticleDrawInfo mDrawInfo;             // +0x110
     uint8_t          mB130;                 // +0x130
     uint8_t          mOverrideSet;          // +0x131
     uint8_t          mTileX;                // +0x132
@@ -1917,15 +1929,14 @@ cParticlesDescription::cParticlesDescription()
       mShapeBox(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f),
       mRingThickness(-1.0f), mLoopTime(1.0f), mLoopMode(0), mSpeedScale(0.0f), mSizeVary(0.0f), mAspectVary(0.0f),
       mRotationVary(0.0f), mRotationOffset(0.0f), mColorVary(gDefaultVector), mAlphaVary(0.0f),
-      mTexture(0xffffffffffffffffULL), mField118(0), mDrawInfoType(0), mField11a(0), mField11b(0), mW11c(0),
-      mf120(0.0f), mMaterial(0xffffffffffffffffULL), mB130(0), mOverrideSet(0), mTileX(1), mTileY(1), mB134(0),
+      mB130(0), mOverrideSet(0), mTileX(1), mTileY(1), mB134(0),
       mStart(0), mCount(0), mRandom(0), mRateSpeed(0.0f), mForceVec(gDefaultVector), mWorldWind(0.0f),
       mWorldGravity(0.0f), mBombStrength(0.0f), mBombOffset(gDefaultVector), mDrag(0.0f), mf164(0.0f),
       mScrew(0.0f), mBloomAlphaMin(0), mBloomAlphaMax(0xff), mBloomSizeMin(0), mBloomSizeMax(0xff),
       mBounce(1.0f), mInterval(0.0f), mStrength(0.0f), mScout(0.0f), mVertical(0.0f), mKillHeight(-1.0e9f),
       mDeath(0.0f), mHeightRange(-10000.0f, 10000.0f), mPinToMapID(-1),
       mSurface(0xffffffffffffffffULL), mMapID(-1), mWalkDelay(5.0f, 5.0f), mWalkStrengthMin(0.0f), mWalkStrengthMax(0.0f),
-      mWalkTurnMin(0.25f), mWalkTurnMax(0.0f), mWalkMix(0.0f), mWalkMode(2), mAttractorPos(gDefaultVector),
+      mWalkTurnMin(0.25f), mWalkTurnMax(0.0f), mWalkMix(0.0f), mWalkMode(2),
       mAttractorRange(1.0f), mKillRange(0.0f)
 {
     mRateCurve.PushBack(30.0f);
@@ -2190,13 +2201,13 @@ namespace {
 // @ 0x00aa44f0
 void cParticleMaterialCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    mState->mDesc.mDrawInfoType = 0xf;
+    mState->mDesc.mDrawInfo.mDrawMode = 0xf;
     mState->mDesc.mFlags &= ~0x200000u;
 
     int n;
     const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mDesc.mTexture = mState->mpParser->GetResourceInstance(1, a[0]);
+        mState->mDesc.mDrawInfo.mTexture = mState->mpParser->GetResourceInstance(1, a[0]);
 
     const char* const* p = args.OptionArguments("overrideSet", 1);
     if (p != 0)
@@ -2204,19 +2215,19 @@ void cParticleMaterialCommand::Execute(EA::ArgScript::cArguments& args)
     else
         mState->mDesc.mOverrideSet = 0;
 
-    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mTexture);
+    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mDrawInfo.mTexture);
 }
 
 // @ 0x00aa45a0
 void cParticleTextureCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    mState->mDesc.mDrawInfoType = 0;
+    mState->mDesc.mDrawInfo.mDrawMode = 0;
     mState->mDesc.mFlags &= ~0x200000u;
 
     int n;
     const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mDesc.mTexture = mState->mpParser->GetResourceInstance(0, a[0]);
+        mState->mDesc.mDrawInfo.mTexture = mState->mpParser->GetResourceInstance(0, a[0]);
 
     const char* const* t = args.OptionArguments("tile", &n, 1, 2);
     if (t != 0) {
@@ -2227,7 +2238,7 @@ void cParticleTextureCommand::Execute(EA::ArgScript::cArguments& args)
             mState->mDesc.mTileY = 1;
     }
 
-    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mTexture);
+    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mDrawInfo.mTexture);
 
     const char* const* p = args.OptionArguments("overrideSet", 1);
     if (p != 0)
@@ -2246,18 +2257,18 @@ void cParticleTextureCommand::Execute(EA::ArgScript::cArguments& args)
 // @ 0x00aa46e0
 void cParticleModelCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    mState->mDesc.mDrawInfoType = 0;
+    mState->mDesc.mDrawInfo.mDrawMode = 0;
     mState->mDesc.mFlags |= 0x200000u;
 
     int n;
     const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mDesc.mTexture = mState->mpParser->GetResourceInstance(2, a[0]);
+        mState->mDesc.mDrawInfo.mTexture = mState->mpParser->GetResourceInstance(2, a[0]);
 
     const char* const* p = args.OptionArguments("material", 1);
     if (p != 0) {
-        mState->mDesc.mMaterial = mState->mpParser->GetResourceInstance(1, p[0]);
-        mState->mDesc.mDrawInfoType = 0xf;
+        mState->mDesc.mDrawInfo.mMaterial = mState->mpParser->GetResourceInstance(1, p[0]);
+        mState->mDesc.mDrawInfo.mDrawMode = 0xf;
     }
 
     const char* const* q = args.OptionArguments("overrideSet", 1);
@@ -2266,8 +2277,8 @@ void cParticleModelCommand::Execute(EA::ArgScript::cArguments& args)
     else
         mState->mDesc.mOverrideSet = 0;
 
-    mState->mDesc.mField11a |= 8;
-    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mTexture);
+    mState->mDesc.mDrawInfo.mDrawFlags |= 8;
+    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mDrawInfo.mTexture);
 }
 
 // @ 0x00aa47e0

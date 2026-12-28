@@ -46,7 +46,6 @@ struct Camera
     virtual void v08();
     virtual void v0c();
     virtual int GetLookPoint(int a, int b, float* out, int c, int d, int e);          // vtable +0x10
-    uint32_t FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, int p7);  // 0x00a7eba0
     bool Clamp(struct ShellVector* p, float radius, struct ShellVector* dir);
     bool FUN_00a7e760(float radius, int unused2, float* pos, float* outDir, cAnimXformA* tf, int unused6);  // 0x00a7e760
     bool FUN_00a7eec0(int unused1, int target, float* vec, float* outQuat, int unused5, int unused6);  // 0x00a7eec0
@@ -175,65 +174,6 @@ bool __stdcall FUN_00a7e980(float* pos, float* outPos, float* outDir, uint32_t* 
         outQuat[3] = q[3];
     }
     return true;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00a7eba0
-// ---------------------------------------------------------------------------
-uint32_t Camera::FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, int p7)
-{
-    float dx = (float)p7;
-    float dy = (float)p6;
-    float dz = 0.0f;
-
-    float pos[3];
-    if (!((CspBase*)this)->GetPos(pos, (void*)p3, (void*)p4, (void*)0))
-        return 0;
-
-    float* p = pos;
-    float len = X87Len3(p[0], p[1], p[2]);
-    if (len > g_13f11c8)
-    {
-        float cross0 = p[1] * dy - p[2] * dx;
-        float cross1 = p[2] * dz - p[0] * dy;
-        float cross2 = p[0] * dx - p[1] * dz;
-        float *c = &cross0;
-        float axis0 = dy * cross0;
-        float axis1 = dz * cross1;
-        float axis2 = dx * cross2;
-        float v0 = dy * cross0 - dz * cross2;
-        float v1 = dz * cross1 - dx * cross0;
-        float v2 = dx * cross2 - dy * cross1;
-        float* v = &v0;
-        float sum = X87Len3(v0, v1, v2);
-        if (sum > g_13f11c8)
-        {
-            if (outDir != 0)
-            {
-                float qx = p[2] * sum + v1 * len;
-                float qy = p[1] * sum + v0 * len;
-                float qz = p[0] * sum + v2 * len;
-                float inv = 1.0f / (X87Len3(qx, qy, qz) * len);
-                qx *= inv; qy *= inv; qz *= inv;
-                float w = p[1] * qz - p[2] * qy;
-                float x = p[2] * qx - p[0] * qz;
-                float y = p[0] * qy - p[1] * qx;
-                float s = (p[1] * qy + p[2] * qz) + p[0] * qx;
-                float basis[4] = { w, x, y, s };
-                void* q = FUN_007dcb00(&w, basis, outDir);
-                outDir[0] = ((float*)q)[0];
-                outDir[1] = ((float*)q)[1];
-                outDir[2] = ((float*)q)[2];
-                outDir[3] = ((float*)q)[3];
-            }
-            (void)c; (void)v; (void)axis0; (void)axis1; (void)axis2;
-            float scaled = len / sum;
-            outDir[0] = v0 * scaled;
-            outDir[1] = v1 * scaled;
-            outDir[2] = v2 * scaled;
-        }
-    }
-    return 1;
 }
 
 // ---------------------------------------------------------------------------

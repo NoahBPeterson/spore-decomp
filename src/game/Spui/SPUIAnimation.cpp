@@ -839,8 +839,10 @@ bool WindowTargetShadeAlphaUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         uint32_t cur = anim->mData.mpWin->GetShadeColor();
+        IWindowMethods* w = anim->mData.mpWin;
         uint32_t alpha = ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t);
-        anim->mData.mpWin->SetShadeColor((alpha << 0x18) + (cur & 0xffffff));
+        uint32_t color = (alpha << 0x18) + (cur & 0xffffff);
+        w->SetShadeColor(color);
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {

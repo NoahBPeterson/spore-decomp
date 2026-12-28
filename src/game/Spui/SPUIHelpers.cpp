@@ -1448,17 +1448,18 @@ WindowAreaVec4* ComputeWindowArea(WindowAreaVec4* out, UIWindowInterface* w)
 }
 
 // @ 0x00805fe0
-WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4* out, UIWindowInterface* w)
+WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4* __restrict out, UIWindowInterface* w)
 {
     out->x = 0; out->y = 0; out->z = 0; out->w = 0;
     if (w == 0) return out;
-    UIRectangleF area(*(UIRectangleF*)w->GetArea());
-    UIPoint size(area.r - area.l, area.b - area.t);
-    UIPoint tmp;
-    UIPoint topLeft = *w->ToScreen(&tmp, UIPoint(0.0f, 0.0f));
-    UIPoint* bottomRight = w->ToScreen(&tmp, size);
-    float right = bottomRight->x, bottom = bottomRight->y;
-    out->x = topLeft.x; out->y = topLeft.y; out->z = right; out->w = bottom;
+    EA::UTFWin::IWindow* window = reinterpret_cast<EA::UTFWin::IWindow*>(w);
+    const EA::RectT<float>& rect = window->GetPhysicalArea();
+    UIRectangleF area(rect.mLeft, rect.mTop, rect.mRight, rect.mBottom);
+    EA::Point2DT<float> size(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> topLeft;
+    topLeft = window->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    size = window->WindowToScreen(size);
+    out->x = topLeft.x; out->y = topLeft.y; out->z = size.x; out->w = size.y;
     return out;
 }
 
