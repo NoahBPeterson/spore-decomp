@@ -5989,7 +5989,7 @@ namespace SP {
 // The AI types that do not react to a hit: their case has a body that compiles to nothing, as RestNothing below.
 static inline void HitNothing(char*, const cSPCellData*) {}
 
-// @ 0x00e576f0  (not byte-exact yet: two registers)
+// @ 0x00e576f0
 static __declspec(noinline) void sOnGetHitAI(char* cell, int source)
 {
   Ref t; t.Init();
