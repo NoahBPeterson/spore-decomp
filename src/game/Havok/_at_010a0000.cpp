@@ -4108,43 +4108,67 @@ void hkMassChangerConstraintData::toiCollisionResponseBeginCallback(const void* 
     bodyB.m_transform.mul(*(const hkReal*)&maxMass);
 }
 
+// The body a constraint query points at, as far as the mass changer uses it: its inverse inertia and mass at +0x30.
+struct hkMassChangerBody
+{
+    char m_transformAndVelocities[0x30];
+    hkVector4_s010a_32c0 m_invMasses;
+
+    __forceinline hkVector4_s010a_32c0& getInvMasses() { return m_invMasses; }
+};
+
+static __forceinline void hkSetMul4(hkVector4_s010a_32c0& out, const hkReal& s, const hkVector4_s010a_32c0& v)
+{
+    out.x = s * v.x;
+    out.y = s * v.y;
+    out.z = s * v.z;
+    out.w = s * v.w;
+}
+
+static __forceinline void hkMul4(hkVector4_s010a_32c0& v, hkReal s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.w *= s;
+}
+
+static __forceinline void hkCopy4(hkVector4_s010a_32c0& out, const hkVector4_s010a_32c0& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    out.w = v.w;
+}
+
 // @ 0x010a3c90
 void hkMassChangerConstraintData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
 {
     hkInitQueryOut(const_cast<hkConstraintQueryIn&>(in), 0, 0, out);
 
-    // +0x30 of each velocity accumulator is the 4-float linear-velocity block scaled here.
-    hkVector4_s010a_32c0* velA = (hkVector4_s010a_32c0*)((char*)in.m_bodyA + 0x30);
-    hkVector4_s010a_32c0* velB = (hkVector4_s010a_32c0*)((char*)in.m_bodyB + 0x30);
+    hkMassChangerBody* bodyA = (hkMassChangerBody*)in.m_bodyA;
+    hkMassChangerBody* bodyB = (hkMassChangerBody*)in.m_bodyB;
+    const int factorA = *(const int*)&m_minLinearMass;
+    const int factorB = *(const int*)&m_maxLinearMass;
 
-    const hkVector4_s010a_32c0 savedA = *velA;
-    const hkVector4_s010a_32c0 savedB = *velB;
+    hkVector4_s010a_32c0& massesA = bodyA->getInvMasses();
+    hkVector4_s010a_32c0& massesB = bodyB->getInvMasses();
 
+    // The contact rows are built with scaled masses; the bodies get their own back afterwards.
     hkVector4_s010a_32c0 scaledA;
-    scaledA.x = savedA.x * m_minLinearMass;
-    scaledA.y = savedA.y * m_minLinearMass;
-    scaledA.z = savedA.z * m_minLinearMass;
-    scaledA.w = savedA.w * m_minLinearMass;
+    hkVector4_s010a_32c0 savedA(bodyA->getInvMasses());
+    hkVector4_s010a_32c0 savedB(bodyB->getInvMasses());
+    hkSetMul4(scaledA, *(const hkReal*)&factorA, savedA);
     hkVector4_s010a_32c0 scaledB;
-    scaledB.x = savedB.x * m_maxLinearMass;
-    scaledB.y = savedB.y * m_maxLinearMass;
-    scaledB.z = savedB.z * m_maxLinearMass;
-    scaledB.w = savedB.w * m_maxLinearMass;
-
-    velA->x = savedA.x * m_minLinearMass;
-    velA->y = savedA.y * m_minLinearMass;
-    velA->z = savedA.z * m_minLinearMass;
-    velA->w = savedA.w * m_minLinearMass;
-    velB->x = savedB.x * m_maxLinearMass;
-    velB->y = savedB.y * m_maxLinearMass;
-    velB->z = savedB.z * m_maxLinearMass;
-    velB->w = savedB.w * m_maxLinearMass;
+    hkSetMul4(scaledB, *(const hkReal*)&factorB, savedB);
+    hkMul4(massesA, *(const hkReal*)&factorA);
+    hkMul4(massesB, *(const hkReal*)&factorB);
 
     hkSetInvMassBuildJacobian(scaledA, scaledB, const_cast<hkConstraintQueryIn&>(in), out);
     ((hkSimpleContactConstraintData*)this)->hkSimpleContactConstraintData::buildJacobian((const hkConstraintQueryIn_s010a_3ed0&)in, (hkConstraintQueryOut_s010a_3ed0&)out);
 
-    *velA = savedA;
-    *velB = savedB;
+    hkCopy4(massesA, savedA);
+    hkCopy4(massesB, savedB);
     hkSetInvMassBuildJacobian(savedA, savedB, const_cast<hkConstraintQueryIn&>(in), out);
 }
 

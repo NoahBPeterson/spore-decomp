@@ -3704,35 +3704,33 @@ void hkCapsuleCapsuleAgent_s010d_4730::staticGetClosestPoints(const hkCdBody& bo
     hkTimerCommand(g_hkTimerEndTag1);
 }
 
-static __forceinline bool hkCapsuleCapsule_isPenetrating(const hkVector4_s010d_4730* capA, const float& radiusA, const hkVector4_s010d_4730* capB, const float& radiusB)
-{
-    hkCollideTriangleUtil_s010d_4730::ClosestLineSegLineSegResult result;
-    hkVector4_s010d_4730 dirA;
-    hkFpu::setSub4(dirA, capA[1], capA[0]);
-    hkVector4_s010d_4730 dirB;
-    hkFpu::setSub4(dirB, capB[1], capB[0]);
-    hkCollideTriangleUtil_s010d_4730::closestLineSegLineSeg(capA[0], dirA, capB[0], dirB, result);
-    const float radiusSum = radiusA + radiusB;
-    return result.m_distanceSquared < radiusSum * radiusSum;
-}
-
 // @ 0x010d4ed0
 void hkCapsuleCapsuleAgent_s010d_4730::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_4730& input, hkCdBodyPairCollector_s010d_4730& collector)
 {
+    // cl 13.10 gives these four their stack slots by name and scope: renaming or moving one changes the frame.
+    hkCollideTriangleUtil_s010d_4730::ClosestLineSegLineSegResult segResult;
+    hkVector4_s010d_4730 dirB;
+    hkVector4_s010d_4730 verticesB[2];
+    hkVector4_s010d_4730 verticesA[2];
+
     hkTimerCommand(hkTtrcCapsCaps);
     {
         const hkCapsuleShape_s010d_4730* capsuleA = (const hkCapsuleShape_s010d_4730*)bodyA.m_shape;
         const hkCapsuleShape_s010d_4730* capsuleB = (const hkCapsuleShape_s010d_4730*)bodyB.m_shape;
 
-        hkVector4_s010d_4730 vertsA[2];
         const hkTransform_s010d_4730& transA = *(const hkTransform_s010d_4730*)bodyA.m_motion;
-        hkFpuTransformPoints(transA.m_basis[0], transA.m_basis[1], transA.m_basis[2], transA.m_translation, &capsuleA->m_vertexA, 2, vertsA);
+        hkFpuTransformPoints(transA.m_basis[0], transA.m_basis[1], transA.m_basis[2], transA.m_translation, &capsuleA->m_vertexA, 2, verticesA);
 
-        hkVector4_s010d_4730 vertsB[2];
         const hkTransform_s010d_4730& transB = *(const hkTransform_s010d_4730*)bodyB.m_motion;
-        hkFpuTransformPoints(transB.m_basis[0], transB.m_basis[1], transB.m_basis[2], transB.m_translation, &capsuleB->m_vertexA, 2, vertsB);
+        hkFpuTransformPoints(transB.m_basis[0], transB.m_basis[1], transB.m_basis[2], transB.m_translation, &capsuleB->m_vertexA, 2, verticesB);
 
-        if (hkCapsuleCapsule_isPenetrating(vertsA, capsuleA->m_radius, vertsB, capsuleB->m_radius))
+        hkVector4_s010d_4730 dirA;
+        hkFpu::setSub4(dirA, verticesA[1], verticesA[0]);
+        hkFpu::setSub4(dirB, verticesB[1], verticesB[0]);
+        hkCollideTriangleUtil_s010d_4730::closestLineSegLineSeg(verticesA[0], dirA, verticesB[0], dirB, segResult);
+
+        const float radiusSum = capsuleA->m_radius + capsuleB->m_radius;
+        if (segResult.m_distanceSquared < radiusSum * radiusSum)
             collector.addCdBodyPair(bodyA, bodyB);
     }
     hkTimerCommand(g_hkTimerEndTag1);

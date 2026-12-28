@@ -4,4 +4,3 @@
 # and penetration paths; none of these three are byte-exact yet (the frame size
 # and x87 schedule differ, the same class of difference that blocks the
 # equivalent hkCapsuleTriangleAgent paths in slice s010d37d0).
-010d4ed0  941  hkCapsuleCapsuleAgent::staticGetPenetrations; complete (4 world-space segment endpoints, direction vectors by subtraction, hkCollideTriangleUtil::closestLineSegLineSeg with a 0x24-byte result, addCdBodyPair when distanceSquared < (rA+rB)^2); size 1109 vs 1072, frame 0xc4 vs 0xe4; remaining diff is x87 schedule plus 32 extra bytes of reserved scratch; equiv PASS 398 valid inputs, 90.8% coverage
