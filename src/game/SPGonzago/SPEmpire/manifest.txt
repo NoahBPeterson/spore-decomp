@@ -86,3 +86,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireRead@@YI_NPAUcEmpire@@HPAUIStream@@@Z  00c31240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?RemoveStar@cEmpire@SP@@QAE_NPAVcStarRecord@2@_N@Z  00c34ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?Destroy@cEmpire_s00c3_3ab0@SP@@QAEXXZ  00c34320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c322f0@@YIXPAX0H@Z  00c322f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
