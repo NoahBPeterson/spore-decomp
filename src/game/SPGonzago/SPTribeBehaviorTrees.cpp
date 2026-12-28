@@ -18007,6 +18007,20 @@ __declspec(noinline) uint32_t GroupMovementPool::CreateObject()
 }
 
 static __forceinline bool SameVector_00dbe520(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+// The callbacks of a movement order: 0x00db4a60 places its targets, 0x00db3e90 compares it with another.
+static __forceinline void* PlaceTargetsCallback_00dbe520()
+{
+    union { void (cSocialActionHost::*mpMethod)(cSocialData*, bool); void* mpAddress; } u;
+    u.mpMethod = &cSocialActionHost::PlaceTargets;
+    return u.mpAddress;
+}
+static __forceinline void* CheckTargetCallback_00dbe520()
+{
+    union { bool (cSocialActionHost::*mpMethod)(cSocialTarget*); void* mpAddress; } u;
+    u.mpMethod = &cSocialActionHost::CheckSocialTarget;
+    return u.mpAddress;
+}
+
 // Starts a creature moving: to its order's target, to the place it was sent, or on with what it was doing.
 // @ 0x00dbe520
 bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsigned flags, MoveResult* res, MoveParams* mp)
@@ -18106,7 +18120,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 else
                     spd = self->mLoco.GetRadius() * 1.6f;
                 gm->mF1b4 = spd + 1.0f;
-                gm->mpFunc = (void*)0xdb4a60;
+                gm->mpFunc = PlaceTargetsCallback_00dbe520();
                 ((P_00c70110*)gm->mObjPtr)->assign((O_00c70110*)tgt);
                 *(cSPVector3*)&gm->mDestX = dest;
                 gm->mF1b8 = f14 + f18;
@@ -18124,10 +18138,10 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             blk.mpCreature = self;
             blk.mDest = dest;
             blk.mpTarget = tgt;
-            MoveState* st = (MoveState*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4eb9c78, (bool (*)(void*, void*))0xdb3e90, &blk);
+            MoveState* st = (MoveState*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4eb9c78, (bool (*)(void*, void*))CheckTargetCallback_00dbe520(), &blk);
             if (!st) {
                 st = (MoveState*)((::VignetteList*)::GetOrderManager())->Insert((const char*)0x4eb9c78, 0x20, (int)self->GetNounID(), (int)kMoveName);
-                st->mpFunc224 = (void*)0xdb4a20;
+                st->mpFunc224 = (void*)&CancelSocialAction;
                 int const h = gMovePool.CreateObject();
                 st->mMoveHandle = h;
                 MoveState* gm = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(h);
@@ -18137,7 +18151,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 else
                     spd = self->mLoco.GetRadius();
                 gm->mF1b4 = spd + 1.0f;
-                gm->mpFunc = (void*)0xdb4a60;
+                gm->mpFunc = PlaceTargetsCallback_00dbe520();
                 ((P_00c70110*)gm->mObjPtr)->assign((O_00c70110*)tgt);
                 *(cSPVector3*)&gm->mDestX = dest;
                 gm->mF1b8 = f14 + f18;
@@ -18148,7 +18162,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 gm->mI248 = 0;
             }
             resOut = res;
-            ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, (void*)0xdb3e90);
+            ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, CheckTargetCallback_00dbe520());
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(st->mMoveHandle);
             movement->FUN_00db6ef0(self ? &self->mLoco : 0);
         }
