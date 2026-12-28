@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/Interaction.cpp  ?SlotVectorInsert@@YA_NPAUSlotVector@@PAX@Z  00abece0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

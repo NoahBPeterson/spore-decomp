@@ -2963,95 +2963,81 @@ int32 GetNumGlyphs_sfntClass(sfntClass* t)
 GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outAW, uint16* outVAW)
 {
     GlyphClass* g;
-    sfnt_DirectoryEntry* de;
-    InputStream* in;
-    int32 m, lsb, aw, vlsb, vaw;
-    uint32 lo, hi;
+    int32 ppem = 0;
 
     *outAW = 0;
     *outVAW = 0;
 
     if (t->T1 != NULL) {
-        m = 0;
-        if (t->xPPEm != -1 && t->yPPEm != -1) {
-            m = t->xPPEm;
-            if (t->yPPEm <= t->xPPEm) m = t->yPPEm;
+        const int32 xPPEm = t->xPPEm;
+        if (xPPEm != -1) {
+            const int32 yPPEm = t->yPPEm;
+            if (yPPEm != -1)
+                ppem = xPPEm < yPPEm ? xPPEm : yPPEm;
         }
-        if ((uint8)flag == 0) {
-            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, (uint16)glyph, (int16*)outAW,
-                                                   (int16*)outVAW, NULL, -1);
-        } else {
-            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, (uint16)glyph, (int16*)outAW,
-                                                   (int16*)outVAW, t->ffhint, m);
-            if (g->pointCount == 0) {
+        if ((uint8)flag != 0) {
+            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, glyph, (int16*)outAW, (int16*)outVAW, t->ffhint, ppem);
+            if (g->pointCount == 0)
                 FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
-            }
-        }
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    if (t->T2 != NULL) {
-        g = (GlyphClass*)tsi_T2GetGlyphByIndex((::CFFClass_s008bb550*)t->T2, (uint16)glyph, outAW, (uint16*)outVAW);
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    if (t->PFR != NULL) {
-        if ((uint8)flag == 0) {
-            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, (uint16)glyph, (int16*)outAW, outVAW, NULL);
         } else {
-            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, (uint16)glyph, (int16*)outAW, outVAW, t->ffhint);
-            if (g->pointCount == 0) {
-                FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
-            }
+            g = (GlyphClass*)tsi_T1GetGlyphByIndex(t->T1, glyph, (int16*)outAW, (int16*)outVAW, NULL, -1);
         }
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    if (t->head->glyphDataFormat == 2002) {
+    } else if (t->T2 != NULL) {
+        g = (GlyphClass*)tsi_T2GetGlyphByIndex((::CFFClass_s008bb550*)t->T2, (uint16)glyph, outAW, outVAW);
+    } else if (t->PFR != NULL) {
+        if ((uint8)flag != 0) {
+            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, glyph, (int16*)outAW, outVAW, t->ffhint);
+            if (g->pointCount == 0)
+                FFT1HintClass_releaseMem((::FFT1HintClass*)t->ffhint);
+        } else {
+            g = (GlyphClass*)tsi_PFRGetGlyphByIndex(t->PFR, glyph, (int16*)outAW, outVAW, NULL);
+        }
+    } else if (t->head->glyphDataFormat == 2002) {
         g = (GlyphClass*)BuildGlyphT2KS((::T2KSFont*)t, NULL, glyph, outAW, (int16*)outVAW, 0, 0);
-        g->f76 = (uint16)glyph;
-        return g;
-    }
-    de = (sfnt_DirectoryEntry*)s008cfd50::GetTableDirEntry_sfntClass((s008cfd50::sfntClass*)t, 0x676c7966);
-    if (de != NULL && t->loca != NULL && (t->hmtx != NULL || t->vmtx != NULL)
-        && glyph >= 0 && glyph < t->numGlyphs) {
-        lo = t->loca->offsets[glyph];
-        hi = t->loca->offsets[glyph + 1];
-        if (t->hmtx != NULL) {
-            aw = t->hmtx->aw[glyph];
-            lsb = (uint16)t->hmtx->lsb[glyph];
-        } else {
-            aw = 0x800;
-            lsb = 0;
-        }
-        if (t->vmtx != NULL) {
-            vaw = t->vmtx->aw[glyph];
-            vlsb = (uint16)t->vmtx->lsb[glyph];
-        } else {
-            vaw = 0;
-            vlsb = 0;
-            if (t->hhea != NULL) {
-                vaw = (uint16)(t->hhea->LineGap - t->hhea->Descender + t->hhea->Ascender);
-                vlsb = vaw / 10;
-            }
-        }
-        if (lo < hi) {
-            in = (InputStream*)New_InputStream2(t->mem, t->in, de->offset + lo, hi - lo, 2, NULL);
-            if (t->head->glyphDataFormat == 2000) {
-                g = (GlyphClass*)New_GlyphClassT2K(t->mem, in, (int32)flag, lsb, aw, vlsb, vaw, t->model);
+    } else {
+        sfnt_DirectoryEntry* const de = (sfnt_DirectoryEntry*)s008cfd50::GetTableDirEntry_sfntClass(
+            (s008cfd50::sfntClass*)t, 0x676c7966 /* 'glyf' */);
+        if (de != NULL && t->loca != NULL && (t->hmtx != NULL || t->vmtx != NULL)
+            && glyph >= 0 && glyph < t->numGlyphs) {
+            int32 lsb, aw, tsb, ah;
+            const uint32 start = t->loca->offsets[glyph];
+            const uint32 end = t->loca->offsets[glyph + 1];
+            const uint32 length = end - start;
+
+            if (t->hmtx != NULL) {
+                aw = t->hmtx->aw[glyph];
+                lsb = (uint16)t->hmtx->lsb[glyph];
             } else {
-                g = (GlyphClass*)s008ce020::New_GlyphClass((s008ce020::tsiMemObject*)t->mem, (s008ce020::InputStream2*)in, (char)flag, lsb, aw, vlsb, vaw);
+                aw = 0x800;
+                lsb = 0;
             }
-            Delete_InputStream(in, NULL);
+            tsb = 0;
+            ah = 0;
+            if (t->vmtx != NULL) {
+                ah = t->vmtx->aw[glyph];
+                tsb = (uint16)t->vmtx->lsb[glyph];
+            } else if (t->hhea != NULL) {
+                ah = (uint16)(t->hhea->LineGap + t->hhea->Ascender - t->hhea->Descender);
+                tsb = (uint16)((uint16)ah / 10);
+            }
+
+            if (end > start) {
+                InputStream* in = (InputStream*)New_InputStream2(t->mem, t->in, de->offset + start, length, 2, NULL);
+                if (t->head->glyphDataFormat == 2000)
+                    g = (GlyphClass*)New_GlyphClassT2K(t->mem, in, flag, lsb, aw, tsb, ah, t->model);
+                else
+                    g = (GlyphClass*)s008ce020::New_GlyphClass((s008ce020::tsiMemObject*)t->mem,
+                                                               (s008ce020::InputStream2*)in, (char)flag, lsb, aw, tsb, ah);
+                Delete_InputStream(in, NULL);
+            } else {
+                g = (GlyphClass*)New_EmptyGlyph(t->mem, lsb, aw, tsb, ah);
+            }
+            *outAW = (uint16)aw;
+            *outVAW = (uint16)ah;
         } else {
-            g = (GlyphClass*)New_EmptyGlyph(t->mem, lsb, aw, vlsb, vaw);
+            g = (GlyphClass*)New_EmptyGlyph(t->mem, 0, 0, 0, 0);
         }
-        *outAW = (uint16)aw;
-        *outVAW = (uint16)vaw;
-        g->f76 = (uint16)glyph;
-        return g;
     }
-    g = (GlyphClass*)New_EmptyGlyph(t->mem, 0, 0, 0, 0);
     g->f76 = (uint16)glyph;
     return g;
 }

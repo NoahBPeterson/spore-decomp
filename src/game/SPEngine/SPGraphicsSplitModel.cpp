@@ -92,35 +92,21 @@ extern int V_140f580;                       // 0x0140f580
 extern int V_140f588;                       // 0x0140f588
 extern int V_140f58c;                       // 0x0140f58c
 extern "C" const char g_013eb8a4[];         // 0x013eb8a4 (defined in SPEngine/_at_00790000.cpp)
-extern float DAT_01634510;                  // 0x01634510
-extern float DAT_01634514;                  // 0x01634514
-extern float DAT_01634518;                  // 0x01634518
-extern float DAT_01634650[9];               // 0x01634650
+extern cSPVector3 DAT_01634510;             // 0x01634510  the zero translation
+extern cSPMatrix3 DAT_01634650;             // 0x01634650  the identity rotation
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void*) throw();                                                          // 0x00f47380
 extern "C" const char kEastlAllocFile[];                                                        // 0x013ebb38
 #define ABS(x) fabs(x)
 static const char* const ALLOC_PATH_s0079a4f0 =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-struct SplitSource {
-    unsigned int flags;
-    float    offset[3];
-    float    scale;
-    float    matrix[9];
-};
+// An effect's own transform and the world transform made from it and its parent's.
 struct SplitStateCombine {
+    enum { kOwnScale = 1, kParentTranslation = 2 };
     unsigned int flags;
-    unsigned char orientFlags;
-    unsigned char pad05[3];
-    float    position[3];
-    float    scaleFactor;
-    float    matrix[9];
-    unsigned short mask;
-    unsigned short count;
-    float    outPosition[3];
-    float    outScale;
-    float    outMatrix[9];
-    SplitStateCombine * __thiscall combine(const SplitSource *src);
+    cSPTransform mLocal;
+    cSPTransform mWorld;
+    void combine(const cSPTransform& parent);
 };
 struct SplitElem20Vector {
     void *mBegin;
@@ -1340,72 +1326,78 @@ void FUN_00799e70(int param_1, int param_2, float param_3, void* param_4, void* 
     }
 }
 
-// @ 0x0079a0d0
-SplitStateCombine *SplitStateCombine::combine(const SplitSource *src)
+// Inline bodies of cSPTransform members that retail only has inlined.
+inline void cSPTransform::MakeIdentity()
 {
-    const float *mat = matrix;
-    const float *srcMat = src->matrix;
-    float product[9];
-    int i;
-    for (i = 0; i != 9; i = i + 1) {
-        outMatrix[i] = DAT_01634650[i];
+    mRotation = DAT_01634650;
+    mScale = 1.0f;
+    mTranslation = DAT_01634510;
+    mFlags = 0;
+    mModificationCount = 0;
+}
+inline bool cSPTransform::HasRotation() const { return (mFlags >> 1) & 1; }      // kHasRotation
+inline bool cSPTransform::HasTranslation() const { return (mFlags >> 2) & 1; }   // kHasTranslation
+inline void cSPTransform::PostScaleBy(float s)
+{
+    mScale *= s;
+    mFlags |= kHasScale;
+    mModificationCount++;
+}
+static __forceinline void AddToVector(cSPVector3& v, const cSPVector3& offset)
+{
+    const float x = v.x + offset.x, y = v.y + offset.y, z = v.z + offset.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+inline void cSPTransform::PostTranslateBy(cSPVector3 const& offset)
+{
+    AddToVector(mTranslation, offset);
+    mFlags |= kHasTranslation;
+    mModificationCount++;
+}
+// A 3x3 matrix addressed as [row][column], and the product of two of them.
+struct SplitMatrixRow {
+    float x, y, z;
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct SplitMatrixRows {
+    SplitMatrixRow mRows[3];
+    SplitMatrixRow& operator[](int i) { return mRows[i]; }
+    const SplitMatrixRow& operator[](int i) const { return mRows[i]; }
+};
+static __forceinline void MultiplyRows(SplitMatrixRows& product, const SplitMatrixRows& a, const SplitMatrixRows& b)
+{
+    for (int i = 0; i < 3; ++i) {
+        product[i][0] = a[i][0] * b[0][0] + a[i][1] * b[1][0] + a[i][2] * b[2][0];
+        product[i][1] = a[i][0] * b[0][1] + a[i][1] * b[1][1] + a[i][2] * b[2][1];
+        product[i][2] = a[i][0] * b[0][2] + a[i][1] * b[1][2] + a[i][2] * b[2][2];
     }
-    outScale = 1.0f;
-    outPosition[0] = DAT_01634510;
-    outPosition[1] = DAT_01634514;
-    outPosition[2] = DAT_01634518;
-    count = 0;
-    mask = 0;
-    outScale = src->scale;
-    count = count + 1;
-    if ((flags & 1) != 0) {
-        outScale = scaleFactor * outScale;
-        mask = mask | 1;
-        count = count + 1;
-    }
-    if ((orientFlags & 4) != 0) {
-        outPosition[0] = position[0];
-        outPosition[1] = position[1];
-        outPosition[2] = position[2];
-        mask = mask | 4;
-        count = count + 1;
-    }
-    if (((flags & 2) != 0) && ((src->flags & 4) != 0)) {
-        outPosition[0] = outPosition[0] + src->offset[0];
-        outPosition[1] = src->offset[1] + outPosition[1];
-        outPosition[2] = src->offset[2] + outPosition[2];
-        mask = mask | 4;
-        count = count + 1;
-    }
-    if ((orientFlags & 2) == 0) {
-        if ((src->flags & 2) == 0) {
-            return this;
+}
+
+// @ 0x0079a0d0
+void SplitStateCombine::combine(const cSPTransform& parent)
+{
+    mWorld.MakeIdentity();
+    mWorld.SetScale(parent.mScale);
+    if (flags & kOwnScale)
+        mWorld.PostScaleBy(mLocal.mScale);
+    if (mLocal.HasTranslation())
+        mWorld.SetTranslation(mLocal.mTranslation);
+    if ((flags & kParentTranslation) && parent.HasTranslation())
+        mWorld.PostTranslateBy(parent.mTranslation);
+    if (mLocal.HasRotation()) {
+        if (parent.HasRotation()) {
+            SplitMatrixRows product;
+            MultiplyRows(product, (const SplitMatrixRows&)mLocal.mRotation, (const SplitMatrixRows&)parent.mRotation);
+            mWorld.SetRotation((const cSPMatrix3&)product);
+        } else {
+            mWorld.SetRotation(mLocal.mRotation);
         }
-        mat = srcMat;
-    } else if ((src->flags & 2) == 0) {
-        mat = matrix;
-    } else {
-        // retail multiplies with scalar SSE: (a0*b0 + a1*b1) + a2*b2, so the rounding of the
-        // source's per-column products is reproduced only with the _mm_*_ss intrinsics.
-        for (i = 0; i != 3; i = i + 1) {
-            __m128 c0 = _mm_set_ss(srcMat[i]);
-            __m128 c1 = _mm_set_ss(srcMat[3 + i]);
-            __m128 c2 = _mm_set_ss(srcMat[6 + i]);
-            for (int row = 0; row != 3; row = row + 1) {
-                __m128 p = _mm_mul_ss(c0, _mm_set_ss(matrix[row * 3]));
-                p = _mm_add_ss(p, _mm_mul_ss(c1, _mm_set_ss(matrix[row * 3 + 1])));
-                p = _mm_add_ss(p, _mm_mul_ss(c2, _mm_set_ss(matrix[row * 3 + 2])));
-                product[row * 3 + i] = _mm_cvtss_f32(p);
-            }
-        }
-        mat = product;
+    } else if (parent.HasRotation()) {
+        mWorld.SetRotation(parent.mRotation);
     }
-    for (i = 0; i != 9; i = i + 1) {
-        outMatrix[i] = mat[i];
-    }
-    mask = mask | 2;
-    count = count + 1;
-    return this;
 }
 
 int FUN_0079a5a0(int param_1, int param_2);  // 0x0079a5a0, defined in _at_00790000.cpp

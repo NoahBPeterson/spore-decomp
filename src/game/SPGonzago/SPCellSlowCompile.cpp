@@ -1293,141 +1293,166 @@ float __cdecl FUN_00e837c0(uint32_t propertyId, float time)
 }
 }  // namespace SP
 
-// @ 0x00e83910
-extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
+extern "C" void WriteTextureAsyncFallback(void* pRecord, void* pArea, int, const void* pKey) throw(...);   // 0x006b4b60
+void* SP_GetSaveArea(unsigned int nArea);                    // 0x006b1f90
+struct cSPMemPool { void* LockedAlloc(unsigned int nSize, int, int, int, int, int); };   // 0x009289f0
+namespace SP {
+struct cFilterTarget { bool Rejects(unsigned __int64 id); };   // 0x00595110
+struct COps { void EnsureBaseUnlocksForEditor(unsigned int id); };   // 0x00598540
+}
+struct ResourceKey_e83910 {
+    u32 mnInstance, mnType, mnGroup;
+    __forceinline ResourceKey_e83910() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct Record_e83910 {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void s08();
+    virtual void* Cast(u32 nType);                           // +0x0c
+};
+struct SavedRecord_e83910 {                                  // a resource object: its key follows the reference count
+    virtual int  AddRef();
+    virtual int  Release();
+    int                mnRefCount;                           // +0x04
+    ResourceKey_e83910 mKey;                                 // +0x08
+};
+template <class T> struct Ref_e83910 {                       // EA::AutoRefCount
+    T* mpObject;
+    __forceinline Ref_e83910() : mpObject(0) {}
+    __forceinline ~Ref_e83910() { if (mpObject) mpObject->Release(); }
+    __forceinline T** AsPPTypeParam()
+    {
+        if (mpObject) {
+            T* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct RecordInfo_e83910 { u32 mnOffset; u32 mnSize; u32 mnFlags; u32 mnReserved; };
+struct RecordStore_e83910 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30();
+    virtual bool OpenRecord(const ResourceKey_e83910& rKey, int, int, int, int, RecordInfo_e83910* pInfo);   // +0x34
+};
+struct ResourceManager_e83910 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual bool GetResource(const ResourceKey_e83910& rKey, void* ppResource, int, int, int, int);          // +0x0c
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual bool WriteResource(void* pResource, int, void* pArea, int, int);                                 // +0x20
+    virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38();
+    virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50();
+    virtual void s54();
+    virtual RecordStore_e83910* FindDatabase(const ResourceKey_e83910& rKey);                                   // +0x58
+    virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
+    virtual void Cache(void* pResource, int);                                                                // +0x6c
+};
+struct IDGenerator_e83910 {
+    virtual void s00();
+    virtual void MakeKey(ResourceKey_e83910* pKey, u32 nType, u32 nGroup, int, u32 nMask, int);              // +0x04
+};
+struct AssetName_e83910 {                                    // an eastl wide string
+    u16 *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator;
+    __forceinline AssetName_e83910() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(g_1667bae) {}
+    __forceinline ~AssetName_e83910() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+// Copies a record from one database into another; sets the flag when all of it was copied.
+static __forceinline void CopyRecord_e83910(RecordStore_e83910* pFrom, const ResourceKey_e83910& rFrom, void* pTo, const ResourceKey_e83910& rTo, u8& rbCopied)
 {
-    cTerrainSphere* ed = (cTerrainSphere*)((SP::cTerrainEditor*)MOPS(SP::NounManager()))->GetCurrentTerrainSphere();
-    ed->mKeyA = arg2;
-    ed->mKeyB = arg3;
-
-    cResKey local_40;
-    local_40.v0 = 0;
-    local_40.v1 = 0;
-    local_40.v2 = 0;
-
-    void* idgen = IDGenerator_0067de60();
-    ((void (__thiscall*)(void*, void*, u32, u32, u32, u32, u32))VT(idgen)[0x04 / 4])(
-        idgen, &local_40, 0x2b978c46, 0x62, 0, 0x62, 0);
-
-    void* guard = 0;
-    void* mgr = SP::ResourceManager();
-    if (guard) Release(guard);
-
-    void* obj = 0;
-    u8 ok = ((u8 (__thiscall*)(void*, u32, void**, u32, u32, u32, u32))VT(mgr)[0x0c / 4])(
-                mgr, arg1, &obj, 0, 0, 0, 0);
-    if (ok)
-    {
-        MOPS(ed)->FUN_00c7a1f0(*(u32*)&obj);
-        if (ed->mpCollectables)
-        {
-            MOPS(ed->mpCollectables)->FUN_00598540(0x465c50ba);
-            u32* p = gVerbTable;
-            do
-            {
-                u64 a = SP::MakeItemId(gVerbBaseA, p[-1]);
-                u64 b = SP::MakeItemId(gVerbBaseB, p[0]);
-                MOPS(ed->mpCollectables)->AddStaticItemInfo(
-                    (i32)b, (i32)(b >> 32), 0, 0, 0, 0, 0, 0.0f, 0);
-                ((SP::cCollectableItems*)ed->mpCollectables)->LockItem(b);
-                if (guard && MOPS(ed->mpCollectables)->FUN_00595110((void*)a, (i32)(a >> 32)))
-                    MOPS(ed->mpCollectables)->FUN_00596da0((i32)b, (i32)(b >> 32), 0);
-                p += 2;
-            } while ((u32)p < 0x148610c);
-            ((SP::cCollectableItems*)ed->mpCollectables)->ClearNewFlags();
-        }
-        void* blk = 0;
-        MOPS(obj)->FUN_004ba150(&blk);
-        *((u32*)blk + 2) = local_40.v0;
-        *((u32*)blk + 3) = local_40.v1;
-        *((u32*)blk + 4) = local_40.v2;
-        FUN_006ad010((char*)blk);
-        cResKey key2;
-        key2.v0 = local_40.v0;
-        key2.v1 = local_40.v1;
-        key2.v2 = 0x1a99b06b;
-        void* dbg = EA::ResourceMan::GetManager();
-        ((void (__thiscall*)(void*, void*, u32))VT(dbg)[0x6c / 4])(dbg, blk, 1);
-        void* sa = FUN_006b1f90(0x11ac199, 0, &key2);
-        FUN_006b4b60(blk, sa);
-        SP::cSPEditorSpeciesManager* spm = SP::GetSpeciesManagerInstance();
-        ((SP::cSPEditorSpeciesManager_s004d_f2d0*)MOPS(spm))->SetAvatarSpecies((*(EA::ResourceMan::Key const*)(&local_40)));
-        Release(blk);
+    RecordInfo_e83910 info;
+    if (pFrom->OpenRecord(rFrom, 0, 1, 6, 0, &info) && info.mnSize != 0xffffffff) {
+        void* const pData = ((cSPMemPool*)gMemPool)->LockedAlloc(info.mnSize, 0, 0, 0, 0, 0);
+        void* const pRead = FUN_008ddb00(pFrom, (void*)&rFrom, pData, (void*)info.mnSize, 1, 0);
+        if (pRead == (void*)info.mnSize)
+            rbCopied = FUN_008ddb90(pTo, (void*)&rTo, pData, pRead, 1);
+        if (pData)
+            ((::MemPool*)gMemPool)->Release((int)pData);
     }
+}
 
-    cResKey keyA;
-    keyA.v0 = *(u32*)&local_40.v0;
-    keyA.v1 = 0x2f7d0004;
-    keyA.v2 = local_40.v2;
-    void* resmgr = SP::ResourceManager();
-    void* res = ((void* (__thiscall*)(void*, void*))VT(resmgr)[0x58 / 4])(resmgr, &keyA);
-    void* sa2 = FUN_006b1f90(0x11ac199, 0, 0);
-    u8 flag = 0;
+// @ 0x00e83910
+// Gives the planet a creature of the player's own: a copy of the species under a new key, with its pictures and its metadata.
+extern "C" void FUN_00e83910(const ResourceKey_e83910& rKey, u32 nKeyA, u32 nKeyB, SP::cFilterTarget* pUnlocked) throw(...)
+{
+    cTerrainSphere* const pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    pSphere->mKeyA = nKeyA;
+    pSphere->mKeyB = nKeyB;
 
-    if (res && sa2)
-    {
-        u8 c1 = ((u8 (__thiscall*)(void*, void*, u32, u32, u32, u32, void*))VT(res)[0x34 / 4])(
-                    res, &keyA, 0, 1, 6, 0, &keyA.v2);
-        if (c1 && keyA.v2 != 0xffffffff)
-        {
-            void* p = MOPS(gMemPool)->FUN_009289f0(keyA.v2, 0, 0, 0, 0, 0);
-            void* r2 = FUN_008ddb00(res, &keyA, p, (void*)keyA.v2, 1, 0);
-            if (r2 == (void*)keyA.v2)
-                flag = FUN_008ddb90(sa2, &keyA, p, r2, 1);
-            if (p) ((::MemPool*)MOPS(gMemPool))->Release((int)(p));
-            if (flag)
-            {
-                keyA.v1 = (keyA.v1 & 0xffffff01) | 1;
-                u8 c2 = ((u8 (__thiscall*)(void*, void*, u32, u32, u32, u32, void*))VT(res)[0x34 / 4])(
-                            res, &keyA, 0, 1, 6, 0, &keyA.v2);
-                if (c2 && keyA.v2 != 0xffffffff)
-                {
-                    void* q = MOPS(gMemPool)->FUN_009289f0(keyA.v2, 0, 0, 0, 0, 0);
-                    void* r3 = FUN_008ddb00(res, &keyA, q, (void*)keyA.v2, 1, 0);
-                    if (r3 == (void*)keyA.v2)
-                        flag = FUN_008ddb90(sa2, &keyA, q, r3, 1);
-                    if (q) ((::MemPool*)MOPS(gMemPool))->Release((int)(q));
-                }
+    ResourceKey_e83910 newKey;
+    ((IDGenerator_e83910*)IDGenerator_0067de60())->MakeKey(&newKey, 0x2b978c46, 0x62, 0, 0x62, 0);
+
+    Ref_e83910<Record_e83910> pSpecies;
+    ResourceManager_e83910* const pManager = (ResourceManager_e83910*)SP::ResourceManager();
+    if (pManager->GetResource(rKey, pSpecies.AsPPTypeParam(), 0, 0, 0, 0)) {
+        Record_e83910* const pProfile = pSpecies.mpObject;
+        MOPS(pSphere)->FUN_00c7a1f0((u32)pProfile);
+        if (pSphere->mpCollectables) {
+            ((SP::COps*)pSphere->mpCollectables)->EnsureBaseUnlocksForEditor(0x465c50ba);
+            for (int i = 0; i < 24; i += 2) {
+                const u64 idEditor = SP::MakeItemId(gVerbBaseA, gVerbTable[i - 1]);
+                const u64 idCell = SP::MakeItemId(gVerbBaseB, gVerbTable[i]);
+                MOPS(pSphere->mpCollectables)->AddStaticItemInfo((i32)idCell, (i32)(idCell >> 32), 0, 0, 0, 0, 0, 0.0f, 0);
+                ((SP::cCollectableItems*)pSphere->mpCollectables)->LockItem(idCell);
+                if (pUnlocked && pUnlocked->Rejects(idEditor))
+                    ((SP::cCollectableItems*)pSphere->mpCollectables)->UnlockItem(idCell, 0);
             }
+            ((SP::cCollectableItems*)pSphere->mpCollectables)->ClearNewFlags();
+        }
+
+        Ref_e83910<SavedRecord_e83910> pCopy;
+        MOPS(pProfile)->FUN_004ba150((void**)&pCopy.mpObject);
+        pCopy.mpObject->mKey = newKey;
+        FUN_006ad010((char*)pCopy.mpObject);
+        ResourceKey_e83910 textureKey = newKey;
+        textureKey.mnType = 0x1a99b06b;
+        ((ResourceManager_e83910*)EA::ResourceMan::GetManager())->Cache(pCopy.mpObject, 1);
+        SavedRecord_e83910* const pSaved = pCopy.mpObject;
+        WriteTextureAsyncFallback(pSaved, SP_GetSaveArea(0x11ac199), 0, &textureKey);
+        SP::cSPEditorSpeciesManager_s004d_f2d0* const pSpeciesManager = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
+        pSpeciesManager->SetAvatarSpecies((const EA::ResourceMan::Key&)newKey);
+    }
+
+    ResourceKey_e83910 fromKey = rKey;
+    fromKey.mnType = 0x2f7d0004;
+    RecordStore_e83910* const pFrom = ((ResourceManager_e83910*)SP::ResourceManager())->FindDatabase(fromKey);
+    ResourceKey_e83910 toKey = newKey;
+    toKey.mnType = 0x2f7d0004;
+    void* const pArea = SP_GetSaveArea(0x11ac199);
+    u8 bCopied = 0;
+    if (pFrom && pArea) {
+        CopyRecord_e83910(pFrom, fromKey, pArea, toKey, bCopied);
+        if (bCopied) {
+            fromKey.mnGroup = (fromKey.mnGroup & 0xffffff01) | 1;
+            toKey.mnGroup = (toKey.mnGroup & 0xffffff01) | 1;
+            CopyRecord_e83910(pFrom, fromKey, pArea, toKey, bCopied);
         }
     }
 
-    cResKey keyB;
-    keyB.v0 = ((u32*)&keyA.v0)[0];
-    keyB.v1 = 0x30bdee3;
-    keyB.v2 = ((u32*)&keyA.v0)[2];
-    void* guard2 = 0;
-    if (flag)
-    {
-        void* mgr2 = SP::ResourceManager();
-        if (guard2) { void* g = guard2; guard2 = 0; Release(g); }
-        if (((u8 (__thiscall*)(void*, void*, void**, u32, u32, u32, u32))VT(mgr2)[0x0c / 4])(
-                mgr2, &keyB, &guard2, 0, 0, 0, 0))
-        {
-            void* meta = guard2
-                ? ((void* (__thiscall*)(void*, u32))VT(guard2)[0x0c / 4])(guard2, 0x30bdee3)
-                : 0;
-            void* aobj = operator new[](0xd8, "Pollinator", 0, 0, 0, 0);
-            void* newMeta = aobj ? MOPS(aobj)->FUN_00550450() : 0;
-            if (newMeta)
-                ((void (__thiscall*)(void*))VT(newMeta)[0])(newMeta);   // AddRef
-            u16* ws0 = gEmptyString16;
-            u16* ws1 = gEmptyString16;
-            u16* ws2 = g_1667bae;
-            ((::D_00550cf0*)MOPS(meta))->FUN_00550cf0((int)(&ws0));
-            void* mid = ((void*)((::AssetMetadataSummary*)MOPS(meta))->GetSummary());
-            void* nm = ((void*)((::EditorObject*)MOPS(meta))->GetField78());
-            MOPS(newMeta)->FUN_00551240(&keyB, nm, mid, (u32)ws0, arg1, 0);
-            void* mgr3 = SP::ResourceManager();
-            ((void (__thiscall*)(void*, void*, u32, u32, u32, u32))VT(mgr3)[0x20 / 4])(
-                mgr3, newMeta, 0, arg2, 0, 0);
-            if (((u32)ws2 - (u32)ws0 & 0xfffffffe) > 2 && ws0)
-                operator delete[](ws0);
-            Release(newMeta);
+    ResourceKey_e83910 metadataKey = rKey;
+    metadataKey.mnType = 0x30bdee3;
+    Ref_e83910<Record_e83910> pResource;
+    if (bCopied) {
+        ResourceManager_e83910* const pResources = (ResourceManager_e83910*)SP::ResourceManager();
+        if (pResources->GetResource(metadataKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+            void* const pMetadata = pResource.mpObject ? pResource.mpObject->Cast(0x30bdee3) : 0;
+            void* const pMemory = operator new[](0xd8, "Pollinator", 0, 0, 0, 0);
+            Record_e83910* const pNew = pMemory ? (Record_e83910*)MOPS(pMemory)->FUN_00550450() : 0;
+            if (pNew)
+                pNew->AddRef();
+            {
+                AssetName_e83910 name;
+                ((::D_00550cf0*)pMetadata)->FUN_00550cf0((int)&name);
+                MOPS(pNew)->FUN_00551240(&newKey, (const void*)((::EditorObject*)pMetadata)->GetField78(),
+                    (const void*)((::AssetMetadataSummary*)pMetadata)->GetSummary(), (u32)name.mpBegin, (u32)&rKey, 0);
+                ((ResourceManager_e83910*)SP::ResourceManager())->WriteResource(pNew, 0, pArea, 0, 0);
+            }
+            if (pNew)
+                pNew->Release();
         }
-        Release(guard2);
     }
-    Release(obj);
 }
 
 // @ 0x00e83e30
@@ -1501,71 +1526,123 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
     if (local_2c) Release(local_2c);
 }
 
-// @ 0x00e84150
-void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
+struct PartVector { f32 x, y, z; };
+struct PartRotation { f32 x, y, z, w; };
+struct PartMatrix { f32 m[9]; };
+struct PartPosition : PartVector {
+    PartPosition(f32 ax, f32 ay, f32 az) { x = ax; y = ay; z = az; }
+};
+struct PartOrientation : PartRotation {
+    PartOrientation() {}                                // not an aggregate: returned in place
+};
+struct PartTransform {                                  // the cSPTransform the caller passes
+    u16        mFlags;                                  // +0x00
+    u16        mModCount;                               // +0x02
+    PartVector mTranslation;                            // +0x04
+    f32        mScale;                                  // +0x10
+    PartMatrix mRotation;                               // +0x14
+    __forceinline void SetTranslation(const PartVector& v) { mTranslation = v; mFlags |= 4; ++mModCount; }
+    __forceinline void SetRotation(const PartMatrix& m) { mRotation = m; mFlags |= 2; ++mModCount; }
+};
+struct PartDescription {
+    u8  pad000[0x21c];
+    i32 mId;                                            // +0x21c
+    u8  pad220[0x468 - 0x220];
+};
+struct PartDescriptionVector {
+    PartDescription* mpBegin;
+    PartDescription* mpEnd;
+    __forceinline i32 size() const { return mpEnd - mpBegin; }
+    __forceinline PartDescription& operator[](i32 i) const { return mpBegin[i]; }
+};
+struct PartList {
+    u8                    pad000[0x384];
+    PartDescriptionVector mParts;                       // +0x384
+};
+struct PartInstance {
+    u8           pad00[0x10];
+    PartVector   mPosition;                             // +0x10
+    PartRotation mOrientation;                          // +0x1c
+    u8           pad2c[0x2bc - 0x2c];
+};
+struct PartBody {
+    PartList*     mpList;                               // +0x00
+    u8            pad04[0x18 - 4];
+    PartVector    mPosition;                            // +0x18
+    u8            pad24[0x3c - 0x24];
+    PartRotation  mOrientation;                         // +0x3c
+    u8            pad4c[0x2e4 - 0x4c];
+    PartInstance* mpInstances;                          // +0x2e4
+};
+struct PartOwner {
+    u8        pad000[0x17c];
+    PartBody* mpBody;                                   // +0x17c
+    // Retail reads the pointer again for the size and for the body, so these two reads go through a volatile view.
+    __forceinline PartBody* Body() const { return *(PartBody* const volatile*)&mpBody; }
+};
+
+static __forceinline PartPosition Rotated(const PartRotation& q, const PartVector& v)
 {
-    i32* P = *(i32**)(param_1 + 0x17c);
-    i32* V = (i32*)*P;
-    i32 count = (*(i32*)((u8*)V + 0x388) - *(i32*)((u8*)V + 0x384)) / 0x468;
-    i32 i20 = *(i32*)((u8*)P + 0x2e4);
-    i32* pi23 = (i32*)(*(i32*)((u8*)V + 0x384) + 0x21c);
-    i32 idx = 0;
-    while (idx < count)
-    {
-        if (*pi23 == param_2)
-        {
-            u8* pP = (u8*)P;
-            u8* p20 = (u8*)i20;
-            f32 a = *(f32*)(pP + 0x3c);
-            f32 b = *(f32*)(pP + 0x40);
-            f32 c = *(f32*)(pP + 0x44);
-            f32 d = *(f32*)(pP + 0x48);
-            f32 e = *(f32*)(p20 + 0x10);
-            f32 f = *(f32*)(p20 + 0x14);
-            f32 g = *(f32*)(p20 + 0x18);
-            f32 h = *(f32*)(p20 + 0x1c);
-            f32 k = *(f32*)(p20 + 0x20);
-            f32 l = *(f32*)(p20 + 0x24);
-            f32 m = *(f32*)(p20 + 0x28);
+    const f32 wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    const f32 xx = -q.x * q.x, xy = q.x * q.y, xz = q.x * q.z;
+    const f32 yy = -q.y * q.y, yz = q.y * q.z, zz = -q.z * q.z;
+    return PartPosition(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                        2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                        2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+static __forceinline PartPosition Moved(const PartVector& a, const PartVector& b)
+{
+    return PartPosition(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+// The product a * b (b is applied last).  The order of the declarations and of the reads is in the bytes.
+static __forceinline PartOrientation Composed(const PartRotation& a, const PartRotation& b)
+{
+    f32 bw, ax, aw, bx, az, ay, by, bz;
+    bw = b.w;
+    ax = a.x;
+    aw = a.w;
+    bx = b.x;
+    az = a.z;
+    by = b.y;
+    ay = a.y;
+    bz = b.z;
+    PartOrientation result;
+    result.x = bx * aw + ax * bw - by * az + bz * ay;
+    result.y = az * bx + by * aw + ay * bw - bz * ax;
+    result.z = az * bw - ay * bx + bz * aw + by * ax;
+    result.w = aw * bw - bx * ax - ay * by - bz * az;
+    return result;
+}
 
-            f32 q[4];
-            q[0] = ((a * m + h * d) - b * l) + c * k;
-            q[1] = ((l * a + b * m) + k * d) - c * h;
-            q[2] = ((l * d - k * a) + c * m) + b * h;
-            q[3] = ((m * d - a * h) - k * b) - c * l;
+// @ 0x00e84150
+// The world transform of the part with the given id, kept in the plane z = 0; the identity if there is no such part.
+void FUN_00e84150(u8* param_1, i32 id, u16* param_3)
+{
+    const PartOwner* const owner = (const PartOwner*)param_1;
+    PartTransform* const transform = (PartTransform*)param_3;
 
-            f32 mat[9];
-            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)mat,
-                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
-
-            *param_3 |= 6;
-            *(f32*)((u8*)param_3 + 4) =
-                *(f32*)(pP + 0x18) +
-                ((((a * c + b * d) * g + (-(b * b) - (c * c)) * e) +
-                  (a * b - c * d) * f) * g_1470f1c + e);
-            *(u16*)((u8*)param_3 + 2) += 2;
-            *(f32*)((u8*)param_3 + 8) =
-                *(f32*)(pP + 0x1c) +
-                ((((b * c - a * d) * g + (-(a * a) - (c * c)) * f) +
-                  (a * b + c * d) * e) * g_1470f1c + f);
-            *(f32*)((u8*)param_3 + 0xc) = 0.0f;
-            for (int i = 0; i < 9; i++)
-                ((u32*)((u8*)param_3 + 0x14))[i] = ((u32*)mat)[i];
+    const PartDescriptionVector& parts = owner->Body()->mpList->mParts;
+    const i32 count = parts.size();
+    for (i32 i = 0; i < count; ++i) {
+        const PartInstance& instance = owner->mpBody->mpInstances[i];
+        if (owner->mpBody->mpList->mParts[i].mId == id) {
+            const PartBody& body = *owner->Body();
+            PartPosition position = Moved(body.mPosition, Rotated(body.mOrientation, instance.mPosition));
+            PartMatrix rotation;
+            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&(const PartRotation&)Composed(instance.mOrientation, body.mOrientation));
+            position.z = 0.0f;
+            transform->SetTranslation(position);
+            transform->SetRotation(rotation);
             return;
         }
-        idx++;
-        i20 += 0x2bc;
-        pi23 = (i32*)((u8*)pi23 + 0x468);
     }
 
-    for (int i = 0; i < 9; i++)
-        ((u32*)((u8*)param_3 + 0x14))[i] = gEditorMat[i];
-    *(f32*)((u8*)param_3 + 0x10) = gOne;
-    *(u32*)((u8*)param_3 + 4) = gEditorVecA;
-    *(u32*)((u8*)param_3 + 8) = gEditorVecB;
-    *(u32*)((u8*)param_3 + 0xc) = gEditorVecC;
-    *(u16*)((u8*)param_3 + 0) = 0;
-    *(u16*)((u8*)param_3 + 2) = 0;
+    transform->mRotation = *(const PartMatrix*)gEditorMat;
+    transform->mScale = 1.0f;
+    transform->mTranslation = *(const PartVector*)&gEditorVecA;
+    transform->mFlags = 0;
+    transform->mModCount = 0;
 }
 
 // @ 0x00e84470

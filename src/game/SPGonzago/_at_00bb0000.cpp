@@ -285,12 +285,6 @@ struct DebugDrawObj {
     void begin(float* pos, float radius) { ((::s00b2c980::SpaceTool*)this)->FUN_00b2d870(pos, radius); }   // 0xb2d870
     void flush(unsigned flags) { ((::s00b29820::StageManagerCe0*)this)->Apply(flags); }             // 0xb2a750
 };
-struct PlanetSceneObj {
-    int  field_38;                 // +0x38
-};
-struct GridObj {
-    char* data;                    // +0x10
-};
 struct DrawBucketObj {
     void first(void* out);         // 0xc7ead0
     void next(void* out);          // 0xc7e160
@@ -8199,131 +8193,57 @@ void __stdcall FUN_00bbd6c0(int* param_1)
     ((::s00b29820::StageManagerCe0*)::SP::GamePlantManager())->Apply(0xf);
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> RwVec3_00bbd730;
+// The type the vector operators return: the sum order and the register use of 0x00bbd730 follow from which copies
+// go through a user-written copy constructor (cSPVector3) and which do not (this one).
+struct PathVector3 : RwVec3_00bbd730 {
+    PathVector3(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static __forceinline PathVector3 Difference(const RwVec3_00bbd730& a, const RwVec3_00bbd730& b) { return PathVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline PathVector3 Scaled(const RwVec3_00bbd730& v, float s) { return PathVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline void Add(RwVec3_00bbd730& a, const RwVec3_00bbd730& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline float LengthOfCopy(cSPVector3 v) { return sqrtf(v.z * v.z + (v.x * v.x + v.y * v.y)); }
+
+struct PathPoints { const RwVec3_00bbd730* mpBegin; const RwVec3_00bbd730* mpEnd; };
+struct PlantManager_00bbd730 { char mPad00[0x38]; CubeByteMap* mpPathMap; };   // +0x38
+extern const float kMinPathStep;   // 0x0146663c = 1.52587891e-05
+
 // @ 0x00bbd730
-void __stdcall FUN_00bbd730(int* param_1, char param_2)
+// Marks every cell of the cube map that a path crosses. With `apply` set, the change is applied when any of them was new.
+void __stdcall FUN_00bbd730(int* param_1, char apply)
 {
-    if (*param_1 != param_1[1]) {
-        bool hit = false;
-        float step = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() * 0.0078125f;
-        PlanetSceneObj* scene = (PlanetSceneObj*)SP::GamePlantManager();
-        char* grid = ((GridObj*)scene->field_38)->data;
-
-        float* p = (float*)*param_1;
-        float* end = (float*)param_1[1];
-        float* next = p + 3;
-        if (next == end)
-            return;
-
-        do {
-            float x = p[0];
-            float y = p[1];
-            float z = p[2];
-            float dx = next[0] - x;
-            float dy = next[1] - y;
-            float dz = next[2] - z;
-            float len = (float)sqrtf(dz * dz + (dx * dx + dy * dy));
-
-            if (1.5258789e-05f < len) {
-                float inv = 1.0f / len;
-                float t = 0.0f;
-                if (0.0f < len) {
-                    do {
-                        float ax = (float)fabs(x);
-                        float ay = (float)fabs(y);
-                        float az = (float)fabs(z);
-                        int i10, i11, i12;
-
-                        if ((az < ax) || (az < ay)) {
-                            if (ay < ax) {
-                                i10 = (int)((y / x + 1.0f) * 64.0f);
-                                i11 = (int)((z / ax + 1.0f) * 64.0f);
-                                i12 = 2;
-                                if (x < 0.0f)
-                                    i12 = 3;
-                            } else {
-                                i10 = (int)((z / y + 1.0f) * 64.0f);
-                                i11 = (int)((x / ay + 1.0f) * 64.0f);
-                                if (y < 0.0f)
-                                    i12 = 5;
-                                else
-                                    i12 = 4;
-                            }
-                        } else {
-                            i10 = (int)((x / z + 1.0f) * 64.0f);
-                            i11 = (int)((y / az + 1.0f) * 64.0f);
-                            if (z < 0.0f)
-                                i12 = 1;
-                            else
-                                i12 = 0;
-                        }
-                        if (i10 == 0x80)
-                            i10 = 0x7f;
-                        if (i11 == 0x80)
-                            i11 = 0x7f;
-
-                        char* cell = grid + ((i12 * 0x80 + i11) * 0x80 + i10);
-                        if (*cell == 0)
-                            hit = true;
-
-                        x = inv * dx * step + x;
-                        y = inv * dy * step + y;
-                        z = inv * dz * step + z;
-                        t = t + step;
-                        *cell = (char)0xff;
-                    } while (t < len);
+    const PathPoints& path = *(const PathPoints*)param_1;
+    if (path.mpBegin != path.mpEnd) {
+        bool changed = false;
+        const float step = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() * 0.0078125f;   // one cell: 1/128
+        unsigned char* const data = ((PlantManager_00bbd730*)SP::GamePlantManager())->mpPathMap->mpData;
+        const RwVec3_00bbd730* it = path.mpBegin;
+        const RwVec3_00bbd730* const end = path.mpEnd;
+        for (const RwVec3_00bbd730* prev = it++; it != end; prev = it++) {
+            cSPVector3 position = *prev;
+            const cSPVector3 offset = Difference(*it, *prev);
+            const float length = LengthOfCopy(offset);
+            if (length > kMinPathStep) {
+                const cSPVector3 direction = Scaled(offset, 1.0f / length);
+                for (float distance = 0.0f; distance < length; distance += step) {
+                    CubeCoord cell;
+                    DirectionToCell((const CubeVec3&)position, 128, cell);
+                    unsigned char& value = data[(cell.face * 128 + cell.y) * 128 + cell.x];
+                    if (value == 0)
+                        changed = true;
+                    value = 0xff;
+                    Add(position, Scaled(direction, step));
                 }
-
-                {
-                    float ex = next[0];
-                    float ey = next[1];
-                    float ez = next[2];
-                    float ax = (float)fabs(ex);
-                    float ay = (float)fabs(ey);
-                    float az = (float)fabs(ez);
-                    int i10, i11, i12;
-
-                    if ((az < ax) || (az < ay)) {
-                        if (ay < ax) {
-                            i10 = (int)((ey / ex + 1.0f) * 64.0f);
-                            i11 = (int)((ez / ax + 1.0f) * 64.0f);
-                            i12 = 2;
-                            if (ex < 0.0f)
-                                i12 = 3;
-                        } else {
-                            i10 = (int)((ez / ey + 1.0f) * 64.0f);
-                            i11 = (int)((ex / ay + 1.0f) * 64.0f);
-                            if (ey < 0.0f)
-                                i12 = 5;
-                            else
-                                i12 = 4;
-                        }
-                    } else {
-                        i10 = (int)((ex / ez + 1.0f) * 64.0f);
-                        i11 = (int)((ey / az + 1.0f) * 64.0f);
-                        if (ez < 0.0f)
-                            i12 = 1;
-                        else
-                            i12 = 0;
-                    }
-                    if (i10 == 0x80)
-                        i10 = 0x7f;
-                    if (i11 == 0x80)
-                        i11 = 0x7f;
-
-                    char* cell = grid + ((i12 * 0x80 + i11) * 0x80 + i10);
-                    if (*cell == 0)
-                        hit = true;
-                    *cell = (char)0xff;
-                }
+                CubeCoord cell;
+                DirectionToCell((const CubeVec3&)*it, 128, cell);
+                unsigned char& value = data[(cell.face * 128 + cell.y) * 128 + cell.x];
+                if (value == 0)
+                    changed = true;
+                value = 0xff;
             }
-
-            p = next;
-            next += 3;
-        } while (next != end);
-
-        if (hit && param_2 != 0) {
-            ((DebugDrawObj*)SP::GamePlantManager())->flush(0xf);
         }
+        if (changed && apply)
+            ((::s00b29820::StageManagerCe0*)::SP::GamePlantManager())->Apply(0xf);
     }
 }
 

@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPTerrain/SPTerrainSphereQuad.cpp  ?RebuildDecalIndices@cTerrainSphereQuad_s00fb_39b0@SP@@QAEEPAI@Z  00fb3f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

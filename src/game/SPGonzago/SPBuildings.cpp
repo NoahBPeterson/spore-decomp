@@ -4195,6 +4195,12 @@ struct DequeIterU32 {
     unsigned int*  mpBegin;
     unsigned int*  mpEnd;
     unsigned int** mpCurrentArrayPtr;
+    void SetSubarray(cStarRecordPtr** ppArray)
+    {
+        mpCurrentArrayPtr = ppArray;
+        mpBegin = *ppArray;
+        mpEnd = mpBegin + 64;
+    }
     DequeIterU32(const DequeIterU32& x)
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd),
           mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
@@ -4214,6 +4220,19 @@ struct DequeU32 {
     unsigned int pad0[2];
     DequeIterU32 mItBegin;    // +8
     DequeIterU32 mItEnd;      // +0x18
+    bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    cStarRecordPtr& front() { return *mItBegin.mpCurrent; }
+    void DoFreeSubarray(cStarRecordPtr* p) { if (p) delete[] p; }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd) {
+            ++mItBegin.mpCurrent;
+        } else {
+            DoFreeSubarray(mItBegin.mpBegin);
+            mItBegin.SetSubarray(mItBegin.mpCurrentArrayPtr + 1);
+            mItBegin.mpCurrent = mItBegin.mpBegin;
+        }
+    }
 };
 static inline bool WriteValue(EA::IO::IStream* stream, unsigned int value)
 {
@@ -4257,41 +4276,19 @@ bool __cdecl IsStarRecordDequeEmpty(void*, Deque64* pDeque)
     return true;
 }
 
-// The deque<...,64> at +0x200 of the building: iterator current, node block and node-map cursor.
 struct StarRecordDequeOwner_s00bd1080 {
-    char  mData00[0x200];
-    cStarRecordPtr*  mpCurrent;   // +0x200
-    cStarRecordPtr*  mpNodeBase;  // +0x204
-    cStarRecordPtr*  mpNodeEnd;   // +0x208
-    cStarRecordPtr** mpNodeMap;   // +0x20c
-    cStarRecordPtr*  mpEnd;       // +0x210
+    char mData00[0x1f8];
+    Simulator_bd0bb0::DequeU32 mRecords;  // iterators at +0x200 and +0x210
 };
 
 // @ 0x00bd1080
 cStarRecordPtr __fastcall PopStarRecord(StarRecordDequeOwner_s00bd1080* self)
 {
-    cStarRecordPtr* pCur = self->mpCurrent;
-    if (pCur == self->mpEnd)
+    if (self->mRecords.empty())
         return 0;
-
-    cStarRecordPtr* pNext = pCur + 1;
-    cStarRecordPtr value = *pCur;
-    if (pNext != self->mpNodeEnd) {
-        self->mpCurrent = pNext;
-        return value;
-    }
-
-    if (self->mpNodeBase != 0)
-        operator delete[](self->mpNodeBase);
-
-    cStarRecordPtr** pNode = self->mpNodeMap;
-    ++pNode;
-    self->mpNodeMap = pNode;
-    cStarRecordPtr* pNodeBase = *pNode;
-    self->mpNodeBase = pNodeBase;
-    self->mpNodeEnd = pNodeBase + 64;
-    self->mpCurrent = self->mpNodeBase;
-    return value;
+    const cStarRecordPtr record = self->mRecords.front();
+    self->mRecords.pop_front();
+    return record;
 }
 // ---- items of slice s00bd0510/s00bd0510.cpp end
 

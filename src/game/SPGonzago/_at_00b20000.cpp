@@ -1260,52 +1260,22 @@ int GameModeSave::FUN_00b28070() {
 
 // @ 0x00b282e0
 uint8_t GameModeSave::FUN_00b282e0() {
-    WStr path;
-    GetPath(&path);
-    WStr oldDir;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        PathJoin(&oldDir, &base, L".old\\");
-    }
-    EA_IO_Dir_Remove(oldDir.mpBegin, 1);
-    EA_IO_Dir_Create(oldDir.mpBegin);
-    bool ok;
-    {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"planetRecords.pkp")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"planetRecords.pkp")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"planetscripts.pld")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"planetscripts.pld")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"stars.db")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"stars.db")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"GGEUserData.dat")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"GGEUserData.dat")->mpBegin, true);
-    }
-    void* find = EA_IO_EntryFindFirst(path.mpBegin, L"*.spo", 0, 0);
-    const wchar_t* entry = (const wchar_t*)find;
-    while (entry != 0) {
-        if (ok) {
-            WStr dst; WStr src;
-            ok = EA_IO_File_Copy(PathJoin(&src, &path, entry)->mpBegin,
-                                 PathJoin(&dst, &oldDir, entry)->mpBegin, true);
-        }
-        entry = (const wchar_t*)EA_IO_EntryFindNext(find, 0);
-    }
-    EA_IO_EntryFindFinish(find);
-    if (ok) {
-        WStr marker;
-        ok = EA_IO_File_Touch(PathJoin(&marker, &oldDir, L"valid")->mpBegin, 1) != 0;
-    }
+    using port_00688f00::operator+;
+    SavePathStr path;
+    GetSavePath(this, &path);
+    const uint32_t last = path.size() - 1;
+    const WString oldDir = TrimAt(path, last) + L".old\\";
+    EA_IO_Dir_Remove(oldDir.c_str(), 1);
+    EA_IO_Dir_Create(oldDir.c_str());
+    bool ok = EA_IO_File_Copy((path + L"planetRecords.pkp").c_str(), (oldDir + L"planetRecords.pkp").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"planetscripts.pld").c_str(), (oldDir + L"planetscripts.pld").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"stars.db").c_str(), (oldDir + L"stars.db").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"GGEUserData.dat").c_str(), (oldDir + L"GGEUserData.dat").c_str(), true);
+    void* const first = EA_IO_EntryFindFirst(path.c_str(), L"*.spo", 0, 0);
+    for (void* entry = first; entry != 0; entry = EA_IO_EntryFindNext(first, 0))
+        ok = ok && EA_IO_File_Copy((path + (const wchar_t*)entry).c_str(), (oldDir + (const wchar_t*)entry).c_str(), true);
+    EA_IO_EntryFindFinish(first);
+    ok = ok && ::File::Create((oldDir + L"valid").c_str(), true);
     return ok;
 }
 
@@ -4665,59 +4635,70 @@ struct SpaceTool {
   EffectPlantMap mEffectPlants;                            // +0x190
 };
 
+} // the callees of 0x00b2e940
+namespace rw { namespace math { namespace fpu { template <class T, int Aligned> class Vector3Template; } } }
+struct SPVec;
+class cBigList { public: void FUN_00b09340(rw::math::fpu::Vector3Template<float, 0>* position, float radius, SPVec* cells, bool, bool); };   // 0x00b09340, SPGonzago/SPPlanet.cpp
+struct cFruitGroupOps { unsigned int FindNth(unsigned int, unsigned int, unsigned int); };   // 0x00b03320, there too
+unsigned __int64 __stdcall Fn_00b72410(unsigned int high, unsigned int low);   // 0x00b72410, SPGonzago/_at_00b70000.cpp
+void __fastcall FreeArrayBlock(void** vector);                                 // 0x007a41a0, SPEngine/SPGraphicsStaticBufferDraw.cpp
+namespace s00b2e940 {
+struct CellVec : FixedVec<void*, 32> {
+  ~CellVec() { if (mpBegin && ((u32*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct HitVec : FixedVec<void*, 256> {
+  ~HitVec() { FreeArrayBlock((void**)this); }
+};
+struct FruitCell { float mX, mY, mZ; float mRadius; };
+struct FruitDescription { u8 mPad00[0x44]; float m44; u8 mPad48[0x58 - 0x48]; int m58; };
+struct FruitNode { u64 mKey; FruitDescription* mpDescription; };
+struct AvatarSpatial {                                 // the avatar's spatial object, +0xc0
+  virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10();
+  virtual void Slot14(); virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+  virtual void Slot28();
+  virtual rw::math::fpu::Vector3Template<float, 0>* GetPosition();   // +0x2c
+};
+static __forceinline bool HasBit(u32 flags, int bit) { return (flags >> bit) & 1; }
+
+// Three times a second at most: looks for the fruit cell nearest to the avatar and spawns fruit when that cell changes.
 // @ 0x00b2e940
 void SpaceTool::FUN_00b2e940(float dt) {
-  if (((mReveal21 >> 2) & 1) == 0) return;
-
-  void* avatar = ((void*)((SP::cGameNounManager*)(((PropertyValue*)SP::NounManager())))->GetAvatar());
-  float remain = mTimer24 - dt;
-  mTimer24 = remain;
-  if (avatar == 0) return;
-  if (remain > 0.0f) return;
-  mTimer24 = 3.0f;
-
-  FixedVec<void*, 32> cells;
-  void* probe = ((TCP0)(VTO((char*)avatar + 0xc0))[0x2c / 4])((char*)avatar + 0xc0);
-  ((PropertyValue*)SP::FruitManager())->b09340(probe, 50.0f, &cells, 1, 0);
-  void* cell = cells.mpBegin != cells.mpEnd ? *cells.mpBegin : 0;
-
-  u64 key = 0;
-  if (cell != 0) {
-    float* pos = (float*)cell;
-    key = ((u64)(long long)pos[0] << 32) | ((u64)(long long)pos[1] << 16) |
-          (u64)(long long)pos[2];
-  }
-  if (key != mKey28) {
-    FUN_00b2d7c0((u32)mKey28, (u32)(mKey28 >> 32), 0);
-    mKey28 = key;
-    if (key != 0) {
-      void* mgr = SP::ObstacleManager();
-      FixedVec<void*, 256> hits;
-      ((PropertyValue*)mgr)->b79c30(cell, &hits, 1, *(float*)((char*)cell + 0xc), 0, 0);
-      if (hits.Size() != 0) {
-        void* first = *hits.mpBegin;
-        void* hit = ((PropertyValue*)SP::FruitManager())->b03320(0x3a8be428, *(int*)((char*)first + 0x50), 0);
-        if (hit != 0) {
-          void* ctx = ((PropertyValue*)mgr)->func8Ch();
-          u32 out[4];
-          u64 key2 = ((u64)*(u32*)((char*)hit + 0x50) << 32) |
-                     *(u32*)((char*)hit + 0x4c);
-          ((PropertyValue*)ctx)->b2b600((int*)out, (int*)&key2);
-          int n = ((PropertyValue*)out[1])->b2b6a0((int)out[0], (int)out[1], (int)out[2], (int)out[3]);
-          if (n > 0) {
-            char* o = *(char**)((char*)out[0] + 8);
-            ((PropertyValue*)this)->spawn(3, 1, (int)key, (int)(key >> 32), *(int*)(o + 0x58), n,
-                              *(float*)(o + 0x44));
-            ((PropertyValue*)this)->spawn(1, 2, (int)key, (int)(key >> 32), *(int*)(o + 0x58), n,
-                              *(float*)(o + 0x44));
+  if (HasBit(*(u32*)&mActive20, 2)) {
+    char* avatar = (char*)SP::NounManager()->GetAvatar();
+    mTimer24 -= dt;
+    if (avatar && mTimer24 <= 0.0f) {
+      mTimer24 = 3.0f;
+      CellVec cells;
+      ((cBigList*)SP::FruitManager())->FUN_00b09340(((AvatarSpatial*)(avatar + 0xc0))->GetPosition(), 50.0f, (SPVec*)&cells, true, false);
+      FruitCell* cell = cells.mpBegin != cells.mpEnd ? (FruitCell*)*cells.mpBegin : 0;
+      u64 key = 0;
+      if (cell)
+        key = (((X87RoundToInt64(cell->mX) << 16) | X87RoundToInt64(cell->mY)) << 16) | X87RoundToInt64(cell->mZ);
+      if (key != mKey28) {
+        (((s00b2c980::NounOwner*)this)->*reinterpret_cast<void (s00b2c980::NounOwner::*)(u64, void*)>(&s00b2c980::NounOwner::EraseNouns))(mKey28, 0);
+        mKey28 = key;
+        if (key != 0) {
+          SP::cObstacleManager* obstacles = (SP::cObstacleManager*)SP::ObstacleManager();
+          HitVec hits;
+          obstacles->Query((ObstaclePoint*)cell, (PointerVec*)&hits, 1, cell->mRadius, 0, 0);
+          if (hits.Size() > 0) {
+            char* fruit = (char*)((cFruitGroupOps*)SP::FruitManager())->FindNth(0x3a8be428, *(int*)((char*)*hits.mpBegin + 0x50), 0);
+            if (fruit) {
+              s00b2a8d0::DistributionMultiMap* map = (s00b2a8d0::DistributionMultiMap*)((PropertyValue*)obstacles)->func8Ch();
+              s00b2a8d0::DistributionRange range = map->equal_range(
+                  ((u64 (__thiscall*)(void*, u32, u32))&Fn_00b72410)(obstacles, *(u32*)(fruit + 0x50), *(u32*)(fruit + 0x4c)));
+              const int count = s00b2a8d0::HashTableDistance((const s00b2a8d0::HashTableIterator_s00b2a8d0&)range.first, (const s00b2a8d0::HashTableIterator_s00b2a8d0&)range.second);
+              if (count > 0) {
+                FruitDescription* description = (*(FruitNode**)&range.first)->mpDescription;
+                ((PropertyValue*)this)->spawn(3, 1, (int)key, (int)(key >> 32), description->m58, count, description->m44);
+                ((PropertyValue*)this)->spawn(1, 2, (int)key, (int)(key >> 32), description->m58, count, description->m44);
+              }
+            }
           }
         }
       }
-      hits.Release();
     }
   }
-  if (cells.mpBegin != 0 && ((u32*)cells.mpBegin)[-1] != 0)
-    operator_delete__(cells.mpBegin);
 }
 
 // @ 0x00b2ec10
@@ -5398,6 +5379,8 @@ struct NounRange_b2c830 {
   RBNode* second;
   NounRange_b2c830() {}
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct EqualKeys_b2c830 { bool value; EqualKeys_b2c830() : value(false) {} };
 struct NounMap_b2c830 {
   void equal_range(NounRange_b2c830* out, const long long& key) {
@@ -5411,7 +5394,11 @@ struct NounMap_b2c830 {
   int count(const long long& key) {
     NounRange_b2c830 range;
     equal_range(&range, key);
-    return Distance(range.first, range.second);
+    RBNode* const begin = range.first;
+    _ReadWriteBarrier();
+    RBNode* const end = range.second;
+    _ReadWriteBarrier();
+    return Distance(begin, end);
   }
   static int Distance(RBNode* first, RBNode* last) {
     int n = 0;
@@ -5424,15 +5411,15 @@ struct NounMap_b2c830 {
 };
 extern "C" int g_1568cf0;                          // 0x01568cf0
 extern cSPVector3 g_167e0a0;          // 0x0167e0a0
-struct S_b2c830 { void FUN_00b2c830(void* a, int b); };
+struct S_b2c830 { void FUN_00b2c830(void* a, bool b); };
 
 // @ 0x00b2c830
-void S_b2c830::FUN_00b2c830(void* a, int b) {
+void S_b2c830::FUN_00b2c830(void* a, bool b) {
   Noun_b2c830* noun = (Noun_b2c830*)a;
   NounMap_b2c830* nouns = (NounMap_b2c830*)((char*)this + 0x1c8);
 
   if (nouns->count(noun->m110) < g_1568cf0) {
-    if ((char)b || (!(noun->m238 & 1) && noun->m108 == 0)) {
+    if (b || (!(noun->m238 & 1) && noun->m108 == 0)) {
       noun->m34.m71 = true;
       noun->m34.m75 = false;
       noun->m34.v38(&g_167e0a0);
@@ -5922,7 +5909,7 @@ namespace s00b2c980 { __forceinline void PropertyValue::listErase() { reinterpre
 namespace s00b2c980 { __forceinline void PropertyValue::nukeStr(void* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(a)); } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline NodeBase* __cdecl RBTreeIncrement(const NodeBase* a) { return reinterpret_cast<NodeBase*>(::RBTreeIncrement((::RBNode*)a)); } } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline void __cdecl RBTreeErase(NodeBase* a, NodeBase* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } } }
-namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, reinterpret_cast<int>(b)); } }
+namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, (bool&)b); } }
 namespace s00b2c980 { __forceinline void NounOwner::ResetNouns() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2d0f0(); } }
 namespace s00b2f870 { __forceinline void* SpaceTool::FUN_00b18460(void* a) { return reinterpret_cast<cGameData_s00b1_8460*>(this)->AsInterface(reinterpret_cast<unsigned int>(a)); } }
 namespace s00b2f870 { __forceinline void SpaceTool::FUN_00b184c0() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); } }

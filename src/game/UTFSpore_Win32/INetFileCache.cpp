@@ -430,10 +430,13 @@ struct String : eastl::string8 {
 struct WStr6 : eastl::string16 {
     const wchar_t* c_str() const { return mpBegin; }
     uint size() const { return (uint)(mpEnd - mpBegin); }
+    struct NoInit {};
+    WStr6(NoInit) {}
     WStr6(const wchar_t* pSrc) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(pSrc); }
     WStr6() { mpBegin = (wchar_t*)((char*)gEmptyString16); mpEnd = (wchar_t*)((char*)gEmptyString16); mpCapacity = (wchar_t*)((char*)gEmptyString16) + 1; }
     ~WStr6() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
-    WStr6& Erase(unsigned int, unsigned int);                      // 0x4228e0
+    // noalias: changes no local but the string it is given
+    __declspec(noalias) WStr6& Erase(unsigned int, unsigned int);  // 0x4228e0
 };
 BasicString8 *StrSprintf(BasicString8 *s, char const *fmt, ...);                              // 0x472fe0
 inline void FreeStr(String& s)   { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator delete[](s.mpBegin); }
@@ -537,6 +540,12 @@ struct HT_009486e0 {
     StrIter findStr(char const *const &key);                             // 0x9486e0
     ::StringMap::StrIter begin() { ::StringMap::StrIter i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
     ::StringMap::StrIter end()   { return ::StringMap::StrIter(mpBucketArray + mnBucketCount); }
+    IterBool insert(const CacheMapPair& value)
+    {
+        IterBool result;
+        ((EA::Internet::HashTable*)this)->DoInsert((EA::Internet::InsertResult*)&result, (const EA::Internet::Pair*)&value, EA::Internet::HashTable::Tag1());
+        return result;
+    }
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
     ~HT_009486e0() { clear(); if (mnBucketCount > 1) operator delete[](mpBucketArray); }
 };
@@ -1338,68 +1347,80 @@ void EA::Internet::INetFileCache_s0094_8de0::ClearCacheMap()
     mDataMap.clear();
 }
 
+// One comma separated field of an .ini line; starts as a copy of the empty string.
+struct IniField : WStr6 {
+    IniField() : WStr6(NoInit())
+    {
+        const wchar_t* const pEmpty = (const wchar_t*)((char*)gEmptyString16);
+        RangeInitialize(pEmpty, pEmpty);
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const uint n = (uint)(pEnd - pBegin);
+        if (n + 1 > 1) {
+            mpBegin = (wchar_t*)operator new[]((n + 1) * sizeof(wchar_t), "EASTL", 0, 0, kEastlFile, 0xd1);
+            mpEnd = mpBegin + n;
+            mpCapacity = mpEnd + 1;
+        } else {
+            mpBegin = (wchar_t*)((char*)gEmptyString16);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+};
+
+// Reads one line of the cache's .ini file: key,file name,MIME type,size,timeout,created,last used,expires.
 // @ 0x00948f80
 bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue, void* pCacheVoid)
 {
     INetFileCache_s0094_8de0* pCache = (INetFileCache_s0094_8de0*)pCacheVoid;
     if (*pValue) {
         WStr6 sLine(pValue);
-        uint32_t fRaw[32];
-        WStr6* f = (WStr6*)fRaw;
-        for (int k = 7; k >= 0; --k) {
-            f[k].mpBegin = (wchar_t*)((char*)gEmptyString16);
-            f[k].mpEnd = (wchar_t*)((char*)gEmptyString16);
-            f[k].mpCapacity = (wchar_t*)((char*)gEmptyString16) + 1;
-        }
+        IniField fields[8];
         uint nField = 7;
-        for (int i = (int)(sLine.mpEnd - sLine.mpBegin) - 1; i >= 0; --i) {
-            if (nField == 0)
-                break;
+        for (int i = (int)sLine.size() - 1; i >= 0 && nField > 0; --i) {
             if (sLine.mpBegin[i] == L',') {
-                uint n = (uint)(sLine.mpEnd - sLine.mpBegin) - i;
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)&f[nField])->assign(&sLine.mpBegin[i + 1], &sLine.mpBegin[i + 1] + n - 1);
+                const wchar_t* const pField = &sLine.mpBegin[i + 1];
+                const uint n = sLine.size() - i;
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&fields[nField])->assign(pField, pField + n - 1);
                 sLine.Erase(i, n);
                 --nField;
             }
         }
         if (nField == 0) {
             Info info;
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&f[0])->assign(sLine.mpBegin, sLine.mpEnd);
-            StrSprintf((BasicString8 *)&info.msMIMEContentType, "%ls", f[2].mpBegin);
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&info.msCachedFileName)->assign(f[1].mpBegin, f[1].mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&fields[0])->assign(sLine.mpBegin, sLine.mpEnd);
+            StrSprintf((BasicString8*)&info.msMIMEContentType, "%ls", fields[2].c_str());
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&info.msCachedFileName)->assign(fields[1].mpBegin, fields[1].mpEnd);
             info.mpMemoryStream = 0;
-            info.mnDataSize = wcstoul(f[3].mpBegin, 0, 10);
+            info.mnDataSize = wcstoul(fields[3].c_str(), 0, 10);
             info.mnLocation = 2;
-            info.mnTimeoutSeconds = wcstoul(f[4].mpBegin, 0, 10);
-            info.mnTimeCreated = wcstoul(f[5].mpBegin, 0, 10);
-            info.mnTimeLastUsed = wcstoul(f[6].mpBegin, 0, 10);
-            info.mnTimeTimeout = wcstoul(f[7].mpBegin, 0, 10);
-            if (info.mnDataSize <= 0x3d0900) {
-                uint now = GetTime64();
-                if (info.mnTimeCreated > now) info.mnTimeCreated = now;
-                if (info.mnTimeLastUsed > now) info.mnTimeLastUsed = now;
+            info.mnTimeoutSeconds = wcstoul(fields[4].c_str(), 0, 10);
+            info.mnTimeCreated = wcstoul(fields[5].c_str(), 0, 10);
+            info.mnTimeLastUsed = wcstoul(fields[6].c_str(), 0, 10);
+            info.mnTimeTimeout = wcstoul(fields[7].c_str(), 0, 10);
+            if (info.mnDataSize <= 4000000) {
+                const uint now = (uint)GetTime64();
+                if (info.mnTimeCreated > now)
+                    info.mnTimeCreated = now;
+                if (info.mnTimeLastUsed > now)
+                    info.mnTimeLastUsed = now;
                 if (info.mnTimeTimeout > now) {
                     wchar_t path[260];
-                    EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.mpBegin, info.msCachedFileName.mpBegin);
+                    EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.c_str(), info.msCachedFileName.c_str());
                     if (EA::IO::File::Exists(path)) {
-                        String key;
-                        EA::ConvertToString8(&key, f[0]);
-                        CacheMapPair pr(key, info);
-                        IterBool ib;
-                        ((EA::Internet::HashTable*)&pCache->mDataMap)->DoInsert((EA::Internet::InsertResult*)&ib, (const EA::Internet::Pair*)&pr, EA::Internet::HashTable::Tag1());
+                        String key = String(String::NoInit());
+                        pCache->mDataMap.insert(CacheMapPair(*(const String*)EA::ConvertToString8(&key, fields[0]), info));
                     }
-                } else
+                } else {
                     pCache->RemoveCachedFile(&info.msCachedFileName);
-            } else {
-                if (info.msCachedFileName.mpEnd - info.msCachedFileName.mpBegin) {
-                    wchar_t path[260];
-                    EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.mpBegin, info.msCachedFileName.mpBegin);
-                    EA::IO::File::Remove(path);
                 }
+            } else if (info.msCachedFileName.size()) {
+                wchar_t path[260];
+                EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.c_str(), info.msCachedFileName.c_str());
+                EA::IO::File::Remove(path);
             }
         }
-        for (int k = 7; k >= 0; --k)
-            FreeWStr(f[k]);
     }
     return true;
 }

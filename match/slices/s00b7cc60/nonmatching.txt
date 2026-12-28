@@ -1,4 +1,3 @@
 # slice s00b7cc60 nonmatching functions (complete semantics, not byte-exact)
 # format: <va>  <diff-bytes>  <reason>  | difftest: <verdict>
 # cl flags: /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
-00b7d580  344  property-manager round trip. The vtable slot sequence and the temporary handle destroys are reproduced, and FUN_00c713e0 is now declared with its ecx receiver (no stack args) so the three probes reach the same code; our codegen is still far denser than the original's spill form. | difftest: WEAK - 180 valid inputs (needs 200), 81.0% coverage (111/137), 0 mismatches

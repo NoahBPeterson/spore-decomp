@@ -10,14 +10,14 @@
 #include "EA/Thread/Thread.h"
 #include <new>
 #include <string.h>
-// No <intrin.h> or <emmintrin.h>: with either, cl no longer passes FUN_00fcf230's third argument in ebx.
+// No <intrin.h> or <emmintrin.h>: with either, cl no longer passes FUN_00fcf230's branch table in ebx.
 #include <math.h>
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void ** CopyRefPtrRange(void **, void **, void **);
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
-unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
+static unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -109,7 +109,7 @@ extern "C" u32 g_bitMask_14923e8[];    // 0x14923e8
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int DecodeBitProb(BitState* s) throw(...);        // 0x00fcef80  get bit
 // Smallest value each coefficient token stands for (the extra bits are added on top).
-extern const int kDctTokenBaseValue[11] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67 };
+extern const int kDctTokenBaseValue[12] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67, 0 };   // by token; the last is the end of a block
 // Coefficient context band of each scan position (position 0 is never looked up).
 extern const int kCoeffContextBand[65] = {
     -1, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2,
@@ -1258,36 +1258,42 @@ extern "C" int DecodeBitProb(BitState* s) throw(...)
     return bit;
 }
 
+// Refills the bit cache with the next four bytes, most significant first.
+static __forceinline void LoadCacheWord(BitCache* s)
+{
+    u32 word = s->p[0];
+    word = (word << 8) + s->p[1];
+    word = (word << 8) + s->p[2];
+    word = (word << 8) + s->p[3];
+    s->cache = word;
+    s->p += 4;
+}
+
+// The two bit readers are static, so cl passes the arguments in registers as retail does.
 // @ 0x00fcf080
-u32 ReadCachedBits(BitCache* s, int count)
+static __declspec(noinline) u32 ReadCachedBits(BitCache* s, int count)
 {
     s->cache &= g_bitMask_14923e8[s->count];
-    u32 cache = s->cache;
-    int shift = count - s->count;
     u32 out = 0;
+    int shift = count - s->count;
     if (shift > 0) {
-        out = cache << shift;
-        cache = ((u32)s->p[0] << 24) | ((u32)s->p[1] << 16) | ((u32)s->p[2] << 8) | s->p[3];
-        s->p = s->p + 4;
-        shift -= 0x20;
+        out |= s->cache << shift;
+        LoadCacheWord(s);
+        shift -= 32;
     }
     s->count = -shift;
-    return (cache >> (-shift)) | out;
+    out |= s->cache >> s->count;
+    return out;
 }
 
 // @ 0x00fcf0e0
-u32 ReadCachedBit(BitCache* s)
+static u32 ReadCachedBit(BitCache* s)
 {
     if (s->count != 0) {
         int n = --s->count;
         return (s->cache >> n) & 1;
     }
-    const u8* p = s->p;
-    u32 word = p[0];
-    word = (word << 8) + p[1];
-    word = (word << 8) + p[2];
-    s->cache = (word << 8) + p[3];
-    s->p = p + 4;
+    LoadCacheWord(s);
     s->count = 0x1f;
     return s->cache >> 31;
 }
@@ -1366,20 +1372,11 @@ struct HuffBranch {
     int      pad;
 };
 
-// Refills the bit cache with the next four bytes, most significant first.
-static __forceinline void LoadCacheWord(BitCache* r)
-{
-    r->cache = (((((r->p[0] << 8) + r->p[1]) << 8) + r->p[2]) << 8) + r->p[3];
-    r->p += 4;
-}
-
 // @ 0x00fcf230
 // Decodes one Huffman symbol: a 6-bit table lookup, then bit by bit down the branch table.
 // static, so cl passes the arguments in registers as retail does.
-static int FUN_00fcf230(int table, BitCache* r, int groups)
+static int FUN_00fcf230(BitCache* r, const HuffBranch* branches, const HuffEntry* entries)
 {
-    const HuffEntry* entries = (const HuffEntry*)table;
-    const HuffBranch* branches = (const HuffBranch*)groups;
     unsigned bits = r->count;
     unsigned peek = ((1u << bits) - 1) & r->cache;
     unsigned idx;
@@ -1418,126 +1415,117 @@ static int FUN_00fcf230(int table, BitCache* r, int groups)
     return node.value;
 }
 
+// The part of the decoder object that reading one block's coefficients needs. Planes: 0 = luma, 1 = chroma.
+struct CoeffDecoder {
+    u8         pad000[0x13c];
+    BitCache   bits;                   // +0x013c
+    u8         pad148[0x1e8 - 0x148];
+    u8         scanOrder[0x40];        // +0x01e8
+    u8         pad228[0x268 - 0x228];
+    u8         endOfScan[0x100];       // +0x0268  by the number of positions read, starting at one
+    HuffBranch dcTree[2][12];          // +0x0368  [plane]
+    u8         pad488[0x500 - 0x488];
+    HuffBranch acTree[3][2][6][12];    // +0x0500  [context][plane][band]
+    u8         pad1940[0x21b0 - 0x1940];
+    HuffBranch zeroRunTree[2][14];     // +0x21b0  [position >= 6]
+    u8         pad2300[0x2390 - 0x2300];
+    HuffEntry  dcTable[2][64];         // +0x2390
+    HuffEntry  acTable[3][2][6][64];   // +0x2490
+    HuffEntry  zeroRunTable[2][64];    // +0x3690
+    int        dcEmptyBlocks[2];       // +0x3790  blocks still to come without a DC value
+    int        acEmptyBlocks[2];       // +0x3798  blocks still to come without AC values
+};
+
+enum { kTokenZeroRun = 0, kTokenFour = 4, kTokenCategory5 = 9, kTokenEndOfBlock = 11 };
+
+// Reads for how many blocks in a row, this one included, an end-of-block token holds.
+static __forceinline int ReadEmptyBlockRun(BitCache* r)
+{
+    int run = ReadCachedBits(r, 2) + 1;
+    if (run == 3)
+        run += ReadCachedBits(r, 2);
+    else if (run == 4) {
+        if (ReadCachedBit(r))
+            run = ReadCachedBits(r, 6) + 11;
+        else
+            run += ReadCachedBits(r, 2) + 3;
+    }
+    return run;
+}
+
+// The number of extra magnitude bits of a token above kTokenFour.
+static __forceinline int ExtraBitCount(int token)
+{
+    int count = token - kTokenFour;
+    if (token > kTokenCategory5)
+        count = 11;
+    return count;
+}
+
 // @ 0x00fcf330
+// Reads the Huffman-coded coefficients of one block and returns the end-of-scan value for the position reached.
 byte FUN_00fcf330(int p, short* out, int ch)
 {
-    BitCache* r = (BitCache*)(p + 0x13c);
-    int* count = (int*)(p + 0x3790 + ch * 4);
-    int  n = *count;
-    byte ret;
-    int  k = 0;
+    CoeffDecoder* d = (CoeffDecoder*)p;
+    BitCache* r = &d->bits;
+    int i = 1;
+    int context;   // 0 after a zero, 1 after a one, 2 after anything larger
 
-    if (n > 0) {
-        *count = n - 1;
-        ret = 0;
+    if (d->dcEmptyBlocks[ch] > 0) {
+        d->dcEmptyBlocks[ch]--;
+        context = 0;
     }
     else {
-        int base = p + 0x2390 + ch * 0x80;
-        int tbl  = p + 0x368 + ch * 0x90;
-        int i = FUN_00fcf230(base, r, tbl);
-
-        if (i == 0xb)
-            return *(byte*)(p + 0x268);
-
-        if (i == 0) {
-            int x = ReadCachedBits(r, 2) + 1;
-            if (x == 3) {
-                *count = ReadCachedBits(r, 1) + 2;
-                ret = 0;
-            }
-            else {
-                if (x == 4 && ReadCachedBit(r) != 0) {
-                    *count = ReadCachedBits(r, 6) + 10;
-                }
-                else {
-                    if (x == 4)
-                        x = ReadCachedBits(r, 2) + 7;
-                    *count = x - 1;
-                }
-                ret = 0;
-            }
+        int token = FUN_00fcf230(r, d->dcTree[ch], d->dcTable[ch]);
+        int val = kDctTokenBaseValue[token];
+        if (token == kTokenEndOfBlock)
+            return d->endOfScan[i - 1];
+        if (token == kTokenZeroRun) {
+            d->dcEmptyBlocks[ch] = ReadEmptyBlockRun(r) - 1;
+            context = 0;
         }
         else {
-            unsigned val = (unsigned)kDctTokenBaseValue[i];
-            if (i > 4) {
-                int neb = (i > 9) ? 11 : i - 4;
-                val += (unsigned)ReadCachedBits(r, neb);
-            }
-            int sgn = ReadCachedBit(r);
-            *out = (short)((-sgn ^ (int)val) + sgn);
-            ret = (val > 1) ? 2 : 1;
-            k = ret;
+            if (token > kTokenFour)
+                val += ReadCachedBits(r, ExtraBitCount(token));
+            int sign = ReadCachedBit(r);
+            *out = (short)((-sign ^ val) + sign);
+            context = (val > 1) + 1;
         }
     }
 
-    {
-        int* count2 = (int*)(p + 0x3798 + ch * 4);
-        int  m = *count2;
-        if (m > 0) {
-            *count2 = m - 1;
-            return *(byte*)(p + 0x268);
-        }
+    if (d->acEmptyBlocks[ch] > 0) {
+        d->acEmptyBlocks[ch]--;
+        return d->endOfScan[i - 1];
     }
 
-    int i = 1;
-    for (;;) {
-        int row = kCoeffContextBand[i] + 6 * (ch + k * 2);
-        int v = FUN_00fcf230(p + 0x2490 + row * 0x80, r, p + 0x500 + row * 0x90);
-
-        if (v == 0xb) {
-            if (i != 1)
-                return *(byte*)(p + 0x267 + i);
-            int x = ReadCachedBits(r, 2) + 1;
-            if (x == 3)
-                x = ReadCachedBits(r, 2) + 3;
-            else if (x == 4) {
-                if (ReadCachedBit(r) != 0)
-                    x = ReadCachedBits(r, 6) + 0xb;
-                else
-                    x = ReadCachedBits(r, 2) + 7;
-            }
-            *(int*)(p + 0x3798 + ch * 4) = x - 1;
-            return *(byte*)(p + 0x267 + i);
-        }
-
-        if (v == 0) {
-            int g = (i >= 6) ? 1 : 0;
-            int j = FUN_00fcf230(p + 0x3690 + g * 0x80, r, p + 0x21b0 + g * 0xa8);
-            if (j < 8)
-                k += j;
+    do {
+        int band = kCoeffContextBand[i];
+        int token = FUN_00fcf230(r, d->acTree[context][ch][band], d->acTable[context][ch][band]);
+        int val = kDctTokenBaseValue[token];
+        if (token == kTokenZeroRun) {
+            int late = i >= 6;
+            unsigned run = FUN_00fcf230(r, d->zeroRunTree[late], d->zeroRunTable[late]);
+            if (run < 8)
+                i += run;
             else
-                k += ReadCachedBits(r, 6) + 8;
-            ret = 0;
+                i += ReadCachedBits(r, 6) + 8;
+            context = 0;
         }
         else {
-            unsigned val = (unsigned)kDctTokenBaseValue[v];
-            if (v > 4) {
-                int neb = (v > 9) ? 11 : v - 4;
-                val += (unsigned)ReadCachedBits(r, neb);
+            if (token == kTokenEndOfBlock) {
+                if (i == 1)
+                    d->acEmptyBlocks[ch] = ReadEmptyBlockRun(r) - 1;
+                break;
             }
-            unsigned bit;
-            if (r->count != 0) {
-                int nb = r->count - 1;
-                r->count = nb;
-                bit = (r->cache >> nb) & 1;
-            }
-            else {
-                const byte* q = r->p;
-                r->cache = ((unsigned)q[0] << 24) | ((unsigned)q[1] << 16) |
-                          ((unsigned)q[2] << 8) | (unsigned)q[3];
-                r->p = q + 4;
-                r->count = 0x1f;
-                bit = (unsigned)(q[0] >> 7);
-            }
-            out[*(byte*)(p + 0x1e8 + i)] = (short)((-(int)bit ^ (int)val) + (int)bit);
-            ret = (val > 1) ? 2 : 1;
+            if (token > kTokenFour)
+                val += ReadCachedBits(r, ExtraBitCount(token));
+            int sign = ReadCachedBit(r);
+            out[d->scanOrder[i]] = (short)((-sign ^ val) + sign);
+            context = (val > 1) + 1;
         }
-
         i++;
-        if (i >= 0x40)
-            break;
-    }
-    return *(byte*)(p + 0x267 + i);
+    } while (i < 0x40);
+    return d->endOfScan[i - 1];
 }
 
 // @ 0x00fcf600

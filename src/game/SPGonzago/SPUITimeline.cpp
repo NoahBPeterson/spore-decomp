@@ -287,12 +287,8 @@ public:
 // ---- items of slice s00e36150 end
 
 // ---- items of slice s00e36ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" long long __stdcall allmul(long long a, long long b);     // 0x011e0a90
-extern "C" unsigned long long __stdcall aulldiv(unsigned long long a,
-                                                unsigned long long b); // 0x011e0970
 extern "C" int __cdecl Snprintf16(wchar_t* buf, unsigned int count, const wchar_t* fmt, ...); // 0x00939a30
 extern "C" int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);                     // 0x009399c0
-extern char gStageKeys[];                                   // DAT_01654c00 .. +5
 int  gStageTime0;
 int  gStageTime1;
 int  gStageTime2;
@@ -3127,106 +3123,75 @@ void __cdecl SetEditorState()
         pEditor->m_nState = 2;
 }
 
-// @ 0x00e36ff0
+// The game modes of the five stages.
+enum { kStageCell = 0x1654c00, kStageCreature = 0x1654c01, kStageTribe = 0x1654c02, kStageCivilization = 0x1654c04, kStageSpace = 0x1654c05 };
+
+// @ 0x00e36ff0  the time on the timeline of the controller's current entry, rounded down to its stage's step.
 int64_t SP::cSPUITimeline::GetTimelineTime(void* controller)
 {
-    int64_t total = 0;
-
-    if (controller != 0) {
-        int* cm = (int*)((::cCameraManager_s0098_f940*)controller)->ActiveControllerIndex();
-        if (cm != 0) {
-            int nodeIdx = *(int*)(cm[3] + 8);
-
-            int mode = ((Controller*)controller)->mModeE4;
-            char* scale = gStageKeys - 1;
-            bool accum = false;
-            switch (mode) {
-            case 0xa426730b:
-                scale = gStageKeys + 0;
-                break;
-            case 0xad56080c:
-                scale = gStageKeys + 1;
-                accum = true;
-                break;
-            case 0xbeb528cb:
-                scale = gStageKeys + 4;
-                accum = true;
-                break;
-            case 0xf71fa311:
-                scale = gStageKeys + 2;
-                accum = true;
-                break;
-            case 0x2db6dad3:
-                scale = gStageKeys + 5;
-                accum = true;
-                break;
+    uint64_t total = 0;
+    if (controller) {
+        int* const active = (int*)((::cCameraManager_s0098_f940*)controller)->ActiveControllerIndex();
+        if (active) {
+            uint32_t entry = *(uint32_t*)(active[3] + 8);
+            int stage = -1;
+            switch ((int)((Controller*)controller)->mModeE4) {
+            case (int)0xa426730b: stage = kStageCell; break;
+            case (int)0xad56080c: stage = kStageCreature; break;
+            case (int)0xf71fa311: stage = kStageTribe; break;
+            case (int)0xbeb528cb: stage = kStageCivilization; break;
+            case (int)0x2db6dad3: stage = kStageSpace; break;
             }
-
-            uint32_t m32c = 0;
-
-            if (accum) {
-                m32c = mT32c;
-                if ((int)m32c > (int)(intptr_t)(gStageKeys + 0)) {
-                    total = allmul((int64_t)gStageTime0, (int64_t)gStageT40);
-                } else if (mT310 != 0) {
-                    total = allmul((int64_t)(int)(mT30c - mT308), (int64_t)gStageTime0);
-                }
-
-                if (scale > gStageKeys + 1) {
-                    if ((int)m32c > (int)(intptr_t)(gStageKeys + 1))
-                        total += allmul((int64_t)(int)(gStageT50 - gStageT40), (int64_t)gStageTime1);
+            if (stage > kStageCell) {
+                const int reached = (int)mT32c;
+                if (reached > kStageCell)
+                    total = (int64_t)(int)gStageT40 * (int)gStageTime0;
+                else if (mT310 != 0)
+                    total = (int64_t)(int)(mT30c - mT308) * (int)gStageTime0;
+                if (stage > kStageCreature) {
+                    if (reached > kStageCreature)
+                        total += (int64_t)(int)(gStageT50 - gStageT40) * (int)gStageTime1;
                     else if (mT318 != 0)
-                        total += allmul((int64_t)(int)(mT314 - mT310), (int64_t)gStageTime1);
+                        total += (int64_t)(int)(mT314 - mT310) * (int)gStageTime1;
                 }
-
-                if (scale > gStageKeys + 2) {
-                    if ((int)m32c > (int)(intptr_t)(gStageKeys + 2))
-                        total += allmul((int64_t)(int)(gStageT60 - gStageT50), (int64_t)gStageTime2);
+                if (stage > kStageTribe) {
+                    if (reached > kStageTribe)
+                        total += (int64_t)(int)(gStageT60 - gStageT50) * (int)gStageTime2;
                     else if (mT320 != 0)
-                        total += allmul((int64_t)(int)(mT31c - mT318), (int64_t)gStageTime2);
+                        total += (int64_t)(int)(mT31c - mT318) * (int)gStageTime2;
                 }
-
-                if (scale > gStageKeys + 4) {
-                    if ((int)m32c > (int)(intptr_t)(gStageKeys + 4))
-                        total += allmul((int64_t)(int)(gStageT70 - gStageT60), (int64_t)gStageTime3);
+                if (stage > kStageCivilization) {
+                    if (reached > kStageCivilization)
+                        total += (int64_t)(int)(gStageT70 - gStageT60) * (int)gStageTime3;
                     else if (mT328 != 0)
-                        total += allmul((int64_t)(int)(mT324 - mT320), (int64_t)gStageTime3);
+                        total += (int64_t)(int)(mT324 - mT320) * (int)gStageTime3;
                 }
             }
-
-            uint32_t sel = (uint32_t)(scale - gStageKeys);
-            if (sel > 5)
-                return total;
-
-            uint32_t unit;
-            switch (sel) {
-            case 0:
-                total += allmul((int64_t)(int)(nodeIdx - mT308), (int64_t)gStageTime0);
-                unit = 100000000;
+            uint32_t step = 0;
+            switch (stage) {
+            case kStageCell:
+                total += (uint64_t)(entry - mT308) * (int)gStageTime0;
+                step = 100000000;
                 break;
-            case 1:
-                total += allmul((int64_t)(int)(nodeIdx - mT310), (int64_t)gStageTime1);
-                unit = 1000000;
+            case kStageCreature:
+                total += (uint64_t)(entry - mT310) * (int)gStageTime1;
+                step = 1000000;
                 break;
-            case 2:
-                total += allmul((int64_t)(int)(nodeIdx - mT318), (int64_t)gStageTime2);
-                unit = 10000;
+            case kStageTribe:
+                total += (uint64_t)(entry - mT318) * (int)gStageTime2;
+                step = 10000;
                 break;
-            case 3:
-                return total;
-            case 4:
-                total += allmul((int64_t)(int)(nodeIdx - mT320), (int64_t)gStageTime3);
-                unit = 100;
+            case kStageCivilization:
+                total += (uint64_t)(entry - mT320) * (int)gStageTime3;
+                step = 100;
                 break;
-            case 5:
-                total += allmul((int64_t)(int)(nodeIdx - mT328), (int64_t)gStageTime4);
-                unit = 100;
+            case kStageSpace:
+                total += (uint64_t)(entry - mT328) * (int)gStageTime4;
+                step = 100;
                 break;
-            default:
-                return total;
             }
-            unsigned long long q = aulldiv((unsigned long long)total, (unsigned long long)unit);
-            total = allmul((int64_t)q, (int64_t)unit);
+            if (step != 0)
+                total = total / step * step;
         }
     }
     return total;
@@ -3617,56 +3582,65 @@ Vector2 Timeline_s00e3_7f90::GetKeyPair(uint32_t nX, int32_t nOffset)
     return result;
 }
 
+static __forceinline float Halfway(float from, float to) { return (to - from) * 0.5f + from; }
+
+// A path of four points that jumps from one edge of the holder to the other is cut there: the point after or before the
+// jump moves half way to its neighbour, onto the edge. Points near the middle of the path take the outer point along.
+// Returns true when the cut is between the second and the third point.
 // @ 0x00e38020
 bool Timeline_s00e3_7f90::ClipTracks(Vector2* pFirst, Vector2* pSecond, Vector2* pThird, Vector2* pFourth, bool bFlip)
 {
-    if (m_pHolder == nullptr)
-        return false;
+    bool bCutInMiddle = false;
+    IWindow_s00e3_7f90* const pHolder = m_pHolder;
+    if (pHolder) {
+        const RectF* const pArea = pHolder->GetRect38();
+        const float fHeight = pArea->y1 - pArea->y0;
+        const float fTop = ((EA::UTFWin::IWindow*)m_pHolder)->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f)).y;
+        const float fBottom = ((EA::UTFWin::IWindow*)m_pHolder)->WindowToScreen(EA::Point2DT<float>(0.0f, fHeight)).y;
+        const float fUpper = (fBottom - fTop) * 0.375f + fTop;
+        const float fLower = (fBottom - fTop) * 0.625f + fTop;
 
-    RectF* pHolderRect = m_pHolder->GetRect38();
-    float fHeight = pHolderRect->y1 - pHolderRect->y0;
+        if (fUpper > pFourth->y && pThird->y > fLower) {
+            pFourth->x = Halfway(pThird->x, pFourth->x);
+            pFourth->y = fBottom;
+        } else if (pFourth->y > fLower && fUpper > pThird->y) {
+            pFourth->x = Halfway(pThird->x, pFourth->x);
+            pFourth->y = fTop;
+        }
 
-    Vector2 origin;
-    origin.x = 0.0f;
-    origin.y = 0.0f;
-    m_pHolder->SetPos64(origin.x, origin.y);
-    const float* pBounds = (const float*)m_pHolder->GetRect34();
-    float fTop = pBounds[1];
+        if (fUpper > pThird->y && pSecond->y > fLower) {
+            if (bFlip) {
+                pThird->x = Halfway(pSecond->x, pThird->x);
+                pThird->y = fBottom;
+                *pFourth = *pThird;
+            } else {
+                pSecond->x = Halfway(pSecond->x, pThird->x);
+                pSecond->y = fTop;
+                *pFirst = *pSecond;
+            }
+            bCutInMiddle = true;
+        } else if (pThird->y > fLower && fUpper > pSecond->y) {
+            if (bFlip) {
+                pThird->x = Halfway(pSecond->x, pThird->x);
+                pThird->y = fTop;
+                *pFourth = *pThird;
+            } else {
+                pSecond->x = Halfway(pSecond->x, pThird->x);
+                pSecond->y = fBottom;
+                *pFirst = *pSecond;
+            }
+            bCutInMiddle = true;
+        }
 
-    Vector2 offset;
-    offset.x = 0.0f;
-    offset.y = fHeight;
-    m_pHolder->SetPos64(offset.x, offset.y);
-    const float* pInner = (const float*)m_pHolder->GetRect34();
-    float fBottom = pInner[1];
-
-    float fLow = (fBottom - fTop) * 0.375f + fTop;
-    float fHigh = (fBottom - fTop) * 0.625f + fTop;
-    bool bResult = false;
-
-    if (fLow <= pThird->y && pFourth->y < fHigh) {
-        float fMid = (pFourth->x - pThird->x) * 0.5f + pThird->x;
-        pFourth->y = fTop;
-        pFourth->x = (pFourth->x - pThird->x) * 0.5f + pThird->x;
-        (void)fMid;
-        bResult = true;
-    } else if (fHigh < pThird->y && pThird->y <= fLow) {
-        pThird->y = fBottom;
-        pThird->x = (pThird->x - pThird->x) * 0.5f + pThird->x;
-        *pFirst = *pThird;
-        bResult = true;
+        if (fUpper > pSecond->y && pFirst->y > fLower) {
+            pFirst->x = Halfway(pFirst->x, pSecond->x);
+            pFirst->y = fTop;
+        } else if (pSecond->y > fLower && fUpper > pFirst->y) {
+            pFirst->x = Halfway(pFirst->x, pSecond->x);
+            pFirst->y = fBottom;
+        }
     }
-
-    if (fLow <= pSecond->y && pFourth->y < fHigh) {
-        pFourth->x = (pSecond->x - pFourth->x) * 0.5f + pFourth->x;
-        pFourth->y = fTop;
-        pFourth->x = (pFourth->x - pThird->x) * 0.5f + pThird->x;
-    } else if (fHigh < pSecond->y && pSecond->y <= fLow) {
-        pFirst->x = (pSecond->x - pFirst->x) * 0.5f + pFirst->x;
-        pFirst->y = fBottom;
-        (void)bFlip;
-    }
-    return bResult;
+    return bCutInMiddle;
 }
 namespace mig_006775f0 { struct cSpaceInventory { cSpaceInventory(); }; }
 int GetSetting1();

@@ -1,1 +1,0 @@
-00f2c470  ?FUN_00f2c470@@YIXPAUCtx2c60@@@Z  diff=287  scenario resource copy/serialize; complete, smaller than original (347). Three eastl append/insert helper call sites now used instead of the original inlined resize+copy chains; remaining diff is register allocation and the inlined-vs-called eastl growth paths. [equiv: FAIL]

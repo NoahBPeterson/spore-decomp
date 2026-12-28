@@ -1,2 +1,1 @@
-006e95a0  764  complete; bounds transform: half extents use the f6e6e90 |m| copy, the centre offset the signed matrix, guard is the FLT_MAX sentinel; SSE/x87 schedule differs; equiv: PASS 400/400, 100% coverage
 006e9b00  121  ctor-style field init (0x00..0x6c); declared to return this (S5*) so eax matches the original's `mov eax,ecx`; equiv: PASS 400/400, 100% coverage (original's C++ EH prolog not reproduced)

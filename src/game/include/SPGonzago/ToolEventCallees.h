@@ -12,8 +12,4 @@ struct Variant_s0093_d740 {
 };
 }
 
-struct KeyVec_s00ba_c830;
-// Defined in SPGonzago/SPUIGlobalUICiv.cpp without its unused object pointer.
-__declspec(noalias) void __stdcall FUN_00bad080(EA::ResourceMan::Key* base, KeyVec_s00ba_c830* out);                                                  // 0x00bad080
-
 #endif  // GAME_SPGONZAGO_TOOLEVENTCALLEES_H

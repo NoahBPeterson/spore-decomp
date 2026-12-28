@@ -762,6 +762,118 @@ void fnt_SFVTL(TTExecCtx* s)
   s->mMoveFn = fnt_MovePoint;
 }
 
+// IUP for one contour: every point no instruction touched moves with the touched points on either side of it.
+static __forceinline void fnt_InterpolateContour(TTZone* zone, short contour, unsigned char* touched, int mask, int* org,
+                                                 int* cur, short* unscaled)
+{
+#define NEXT_POINT(p) ((p) == end ? start : (p) + 1)
+  int p = zone->mStartPts[contour];
+  int start = p, end = zone->mEndPts[contour];
+  while (!(touched[p] & mask) && p <= end)
+    p++;
+  if (p > end)
+    return;
+  const int first = p;
+  do {
+    int before, after;                                     // the touched points around the untouched run
+    do {
+      before = p;
+      p = NEXT_POINT(p);
+      if (first == p)
+        return;
+    } while (touched[p] & mask);
+    after = p;
+    do
+      after = NEXT_POINT(after);
+    while (!(touched[after] & mask));
+
+    int low, high;
+    if (unscaled[before] < unscaled[after]) {
+      low = before;
+      high = after;
+    } else {
+      low = after;
+      high = before;
+    }
+    const int curLow = cur[low];
+    const int orgLow = org[low];
+    const int moveLow = curLow - orgLow;
+    const int unscaledLow = unscaled[low];
+    const int unscaledRange = unscaled[high] - unscaledLow;
+    if (unscaledRange) {
+      const int orgHigh = org[high];
+      int curRange = cur[high];
+      const int moveHigh = curRange - orgHigh;
+      curRange -= curLow;
+      if (unscaledRange < 0x8000 && curRange < 0x8000) {
+        const int half = unscaledRange >> 1;
+        while (p != after) {
+          int v = org[p];
+          if (v > orgLow && v < orgHigh) {
+            cur[p] = ((unscaled[p] - unscaledLow) * curRange + half) / unscaledRange + curLow;
+          } else {
+            if (v >= orgHigh)
+              v += moveHigh;
+            else
+              v += moveLow;
+            cur[p] = v;
+          }
+          p = NEXT_POINT(p);
+        }
+      } else {
+        int ratio = 0;
+        int needRatio = 1;
+        while (p != after) {
+          int v = org[p];
+          if (v <= orgLow) {
+            v += moveLow;
+          } else if (v >= orgHigh) {
+            v += moveHigh;
+          } else {
+            if (needRatio) {
+              ratio = util_FixDiv(curRange, unscaledRange);
+              needRatio = 0;
+            }
+            v = unscaled[p] - unscaledLow;
+            v = util_FixMul(v, ratio) + curLow;
+          }
+          cur[p] = v;
+          p = NEXT_POINT(p);
+        }
+      }
+    } else {
+      while (p != after) {
+        cur[p] += moveLow;
+        p = NEXT_POINT(p);
+      }
+    }
+  } while (p != first);
+#undef NEXT_POINT
+}
+
+// @ 0x008ad590
+void fnt_IUP(TTExecCtx* c)
+{
+  TTZone* zone = c->mZp2;
+  unsigned char* touched = zone->mTouchFlags;
+  int mask;
+  int *org, *cur;
+  short* unscaled;
+  if (c->mOpcodeByte & 1) {
+    cur = zone->mOrgX;
+    org = zone->mCurX;
+    unscaled = zone->mUnscaledX;
+    mask = 1;
+  } else {
+    cur = zone->mOrgY;
+    org = zone->mCurY;
+    unscaled = zone->mUnscaledY;
+    mask = 2;
+  }
+  for (short contour = 0; contour < zone->mContourCount; contour++)
+    fnt_InterpolateContour(zone, contour, touched, mask, org, cur, unscaled);
+}
+
 // @ 0x008ad850
 static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
 {
@@ -972,7 +1084,7 @@ void fnt_MSIRP(TTExecCtx* c)
 }
 
 // @ 0x008ade50
-void fnt_IUP(TTExecCtx* c)
+void fnt_ALIGNRP(TTExecCtx* c)
 {
   TTZone* zp0 = c->mZp0;
   TTZone* zp1 = c->mZp1;

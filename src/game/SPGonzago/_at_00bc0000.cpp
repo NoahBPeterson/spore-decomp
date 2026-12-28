@@ -2241,6 +2241,7 @@ struct Stimuli
 	void SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, IRefCounted* obj);
 	void ClearStimulus(Stimulus* s);
 	void ResetStimuli();
+	Stimulus* Add(uint32_t a, uint32_t b, float c, struct StimulusTarget* obj);   // 0x00bc97f0
 	void ClearAll(uint32_t a, uint32_t b);
 	uint32_t* UpdateStimuli(float dt);
 
@@ -9178,70 +9179,103 @@ void cAnimalTrap::Update()
         m110 = 0;
 }
 
+extern "C" int g_defaultInt;                                // 0x015d9c68
+extern const float kAnimDefaultFloatValue;                  // 0x015d9c6c
+// The inlined readers of one tuning value (SP::GetPropertyInt / GetPropertyFloat).
+static __forceinline const void* VariantStorage_bcc010(const EA::Variant* value)
+{
+    if (value->mFlags & 0x30)
+        return value->mPointer.mpData;
+    else if (value->mTypeId)
+        return value;
+    return 0;
+}
+static __forceinline const int& VariantInt_bcc010(const EA::Variant* value)
+{
+    if (value->mTypeId == EA::Variant::kTypeInt32 || value->mTypeId == EA::Variant::kTypeVoid)
+        return *(const int*)VariantStorage_bcc010(value);
+    return g_defaultInt;
+}
+static __forceinline const float& VariantFloat_bcc010(const EA::Variant* value)
+{
+    if (value->mTypeId == EA::Variant::kTypeFloat || value->mTypeId == EA::Variant::kTypeVoid)
+        return *(const float*)VariantStorage_bcc010(value);
+    return kAnimDefaultFloatValue;
+}
+static __forceinline int PropertyInt_bcc010(const SP::cPropertyList* list, uint32_t id, int defaultValue)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value))
+        return VariantInt_bcc010(value);
+    return defaultValue;
+}
+static __forceinline float PropertyFloat_bcc010(const SP::cPropertyList* list, uint32_t id, float defaultValue)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value))
+        return VariantFloat_bcc010(value);
+    return defaultValue;
+}
+struct Located_bcc010 {                                      // the spatial part of a noun
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                 // +0x2c
+};
+struct BehaviorTree_bcc010 {
+    uint32_t m00[2];
+    Stimuli  mStimuli;                                       // +0x08
+};
+struct WildCreature_bcc010 {
+    char                 m000[0xc0];
+    Located_bcc010       mLocation;                          // +0xc0
+    char                 m0c4[0x135 - 0xc4];
+    bool                 mb135;                              // +0x135
+    char                 m136[0xb4c - 0x136];
+    BehaviorTree_bcc010* mpBehavior;                         // +0xb4c
+    char                 mb50[0xb5e - 0xb50];
+    bool                 mb5e;                               // +0xb5e
+};
+struct WildCreatures_bcc010 {
+    WildCreature_bcc010** mpBegin;
+    WildCreature_bcc010** mpEnd;
+};
+static __forceinline float SquaredDistance_bcc010(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    float sum = dx * dx;
+    sum += dy * dy;
+    sum += dz * dz;
+    return sum;
+}
+
 // @ 0x00bcc010
+// Lets the creatures in range of the tool notice it, up to the number the tuning allows.
 void __thiscall cTribeTool::bcc010()
 {
-    TribeMgr* mgr = (TribeMgr*)SpeciesArchetypes();
-    void* svc = mgr->mpNoun->mpProps;
-    int selA;
-    if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0x1070c664, &selA)) {
-        selA = 5;
-    } else {
-        short t = *(short*)(selA + 0x12);
-        if (t == 9 || t == 0x10) {
-            if ((*(unsigned char*)(selA + 0x10) & 0x30) == 0)
-                selA = selA & -(int)(t != 0);
-            else
-                selA = *(int*)(*(int*)selA);
-        } else {
-            selA = *(int*)0x15d9c68;
-        }
-    }
+    TribeMgrNoun* const* const holder = &((TribeMgr*)SpeciesArchetypes())->mpNoun;
+    TribeMgrNoun* const noun = *holder;
+    const uint32_t most = PropertyInt_bcc010((const SP::cPropertyList*)noun->mpProps, 0x1070c664, 5);
+    float range = PropertyFloat_bcc010((const SP::cPropertyList*)noun->mpProps, 0xe17636cf, 50.0f);
+    range *= range;
 
-    int   selB;
-    float f;
-    if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0xe17636cf, &selB)) {
-        f = *(float*)0x13f1cac;
-    } else {
-        short t = *(short*)(selB + 0x12);
-        if (t == 0xd || t == 0x10) {
-            if ((*(unsigned char*)(selB + 0x10) & 0x30) == 0)
-                f = *(float*)(selB & -(int)(t != 0));
-            else
-                f = *(float*)*(int*)selB;
-        } else {
-            f = *(float*)0x15d9c6c;
-        }
-    }
-    float dist2 = f * f;
-
-    int    count = 0;
-    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
-    int*   vec = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                       (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
-    int*   p   = (int*)vec[1];
-    while (p != (int*)vec[2]) {
-        if ((unsigned)count >= (unsigned)selA) break;
-        char* obj = (char*)*p;
-        if (*(char*)(obj + 0xb5e) == 0 && *(char*)(obj + 0x135) != 0) {
-            float* a = (float*)((int(__thiscall*)(void*))VF(&mAnchor, 11))(&mAnchor);
-            float* b = (float*)((int(__thiscall*)(void*))VF(obj + 0xc0, 11))(obj + 0xc0);
-            float dx = b[0] - a[0];
-            float dy = b[1] - a[1];
-            float dz = b[2] - a[2];
-            float d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 < dist2) {
-                count++;
-                char* r = (char*)((void*(__thiscall*)(void*, int, int, float, void*))
-                                  VF(*(char**)(obj + 0xb4c) + 8, 0))(*(char**)(obj + 0xb4c) + 8,
-                                                                    0, 0x100, *(float*)0x1466a3c, this);
-                if (r != 0) {
-                    *(float*)(r + 0xc)  = *(float*)0x1485720;
-                    *(float*)(r + 0x10) = *(float*)0x1485720;
+    uint32_t count = 0;
+    cGameNounManager_s00bc_c010* const manager = (cGameNounManager_s00bc_c010*)SP::NounManager();
+    const WildCreatures_bcc010& creatures = *(const WildCreatures_bcc010*)(manager->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e) + 1);
+    for (WildCreature_bcc010** it = creatures.mpBegin; it != creatures.mpEnd && count < most; ++it) {
+        WildCreature_bcc010* const creature = *it;
+        if (!creature->mb5e && creature->mb135) {
+            const cSPVector3& position = ((Located_bcc010*)&mAnchor)->GetPosition();
+            const cSPVector3& creaturePosition = creature->mLocation.GetPosition();
+            if (SquaredDistance_bcc010(creaturePosition, position) < range) {
+                ++count;
+                Stimulus* const stimulus = creature->mpBehavior->mStimuli.Add(0, 0x100, 3.402823466e+38f, (StimulusTarget*)this);
+                if (stimulus) {
+                    ((float*)stimulus->pad0c)[0] = 1.0f;
+                    ((float*)stimulus->pad0c)[1] = 1.0f;
                 }
             }
         }
-        p++;
     }
     m10c = 0;
 }

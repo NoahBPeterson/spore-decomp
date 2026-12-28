@@ -1721,15 +1721,6 @@ struct NodePool_s00a2_e650 {
 void __cdecl FUN_011e0744(void*, void*, int);              // eastl::vector<bool>::DoInsertValue
 template<class R> static inline R vc0(void* o, int off)
 { return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
-template<class R, class A1> static inline R vc_s00a3_0460(void* o, int off, A1 a1)
-{ return ((R (__thiscall*)(void*, A1))(*(void***)o)[off / 4])(o, a1); }
-struct MapNode { u32 key; float val; u32 next; };
-struct SysMap {
-    void* f0;
-    MapNode** buckets;   // +4
-    u32       count;     // +8
-    void insert(u32 key, float val);
-};
 struct NodeMap {
     void* f0;
     int*  mpBuckets;       // +4
@@ -4333,8 +4324,6 @@ struct CString8_af30 {
 };
 void  __fastcall Disconnect(void* p);                         // 0x00a21590 (arg in ecx)
 struct EraseVecT { void erase(void* first, void* last); };    // 0x009e0480 (vector::erase)
-struct Vec12_s00a2_af30 { void pushEmpty(); };                           // 0x00a2ab40
-struct Vec18_s00a2_af30 { void pushEmpty(); };                           // 0x00a2ab80
 struct ZoneVec_s00a2_af30 { void push_back(const void* z); };            // 0x00a2abe0
 struct SimpleVec { void DoInsertValue(void** pos, void** value); }; // 0x00a80dd0
 struct PHTable_s00a2_af30 { void FreeBuckets(void** buckets, u32 n); };  // 0x00a24480
@@ -4353,11 +4342,12 @@ struct VoiceContainer_s00a2_af30 : VoiceContainer_s00a2_6e10 {
     __forceinline void Destroy();                                           // 0x00a343e0
 };
 struct OutRes {
-    u32 pad0, pad1;          // +0/+4
-    u32 h0, h1, h2;          // +8/+0xc/+0x10
-    Vec12_s00a2_af30  vecA;             // +0x14  (12-byte elements)
-    u32    pad20[0x194 / 4 - 7];
-    Vec18_s00a2_af30  vecB;             // +0x194 (24-byte elements)
+    struct Key { u32 instance, type, group; };
+    u32   pad0, pad1;                   // +0/+4
+    Key   mKey;                         // +8
+    Vec12 vecA;                         // +0x14  (12-byte elements)
+    u32   pad20[0x194 / 4 - 8];
+    Vec18 vecB;                         // +0x194 (24-byte elements)
 };
 bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, int);
 struct Submix_s00a2_af30 {
@@ -10759,114 +10749,7 @@ void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, con
     }
 }
 
-// @ 0x00a2b3e0
-bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, int)
-{
-    if (!obj || !out) return false;
-    int stream = ((int(__thiscall*)(void*))VFN(obj, 0x18))(obj);
-    if (!stream) return false;
-    void* sys = g_pSystem;
-    if (!sys) return false;
-
-    u32* hdr = (u32*)((void*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
-    out->h0 = hdr[0];
-    out->h1 = hdr[1];
-    out->h2 = hdr[2];
-
-    char buf[1024];
-    if (!ReadLine((void*)stream, buf, 0x400)) return false;
-    if (atol(buf) != 1) return false;
-    int len = (int)ReadLine((void*)stream, buf, 0x400);
-    if (!len) return false;
-
-    char *tb = 0, *te = 0, *cur = buf;
-    char* end = buf + len;
-    if (EA::Text::GetToken(buf, end, ' ', &tb, &te, &cur)) {
-        do {
-            ((Vec12*)((char*)out + 0x14))->pushEmpty();
-            u8* rec = *(u8**)((char*)out + 0x18) - 0xc;
-            int n = (int)(te - tb);
-            char tmp[1024];
-            strncpy(tmp, tb, n);
-            tmp[n] = 0;
-            *(u32*)(rec + 4) = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
-            u32 k;
-            memcpy(&k, tb, 4);
-            k = BSWAP(k);
-            *(u32*)(rec + 0) = k;
-            *(u32*)(rec + 8) = 0;
-            if (k == 0x53656e30u && (int)(te - tb) > 6) {
-                int n2 = (int)(te - tb) - 6;
-                strncpy(tmp, tb + 5, n2);
-                tmp[n2] = 0;
-                *(u32*)(rec + 8) = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
-            }
-        } while (EA::Text::GetToken(cur, end, ' ', &tb, &te, &cur));
-    }
-
-    len = (int)ReadLine((void*)stream, buf, 0x400);
-    while (len > 0) {
-        char* e2 = buf + len;
-        if (!EA::Text::GetToken(buf, e2, '=', &tb, &te, &cur)) return true;
-        u32 hash;
-        {
-            u8 c = (u8)*te; *te = 0;
-            hash = EA::Hash::FNV1_String8(tb, 0x811c9dc5u, 1);
-            *te = (char)c;
-        }
-        cur += 1;
-        if (!EA::Text::GetToken(cur, e2, ':', &tb, &te, &cur)) return true;
-        char tmp[1024];
-        int n = (int)(te - tb);
-        strncpy(tmp, tb, n);
-        tmp[n] = 0;
-        u32 id = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
-        u32 key;
-        memcpy(&key, tmp, 4);
-        key = BSWAP(key);
-        cur += 1;
-        if (!EA::Text::GetToken(cur, e2, ',', &tb, &te, &cur)) return true;
-        u32 num;
-        {
-            u8 c = (u8)*te; *te = 0;
-            num = (u32)atol(tb);
-            *te = (char)c;
-        }
-        ((Vec18*)((char*)out + 0x194))->pushEmpty();
-        u8* rec = *(u8**)((char*)out + 0x198) - 0x18;
-        *(u32*)(rec + 0x00) = hash;
-        *(u32*)(rec + 0x04) = num;
-        *(u32*)(rec + 0x08) = key;
-        *(u32*)(rec + 0x0c) = id;
-        cur += 1;
-        if (EA::Text::GetToken(cur, e2, ',', &tb, &te, &cur)) {
-            u8 c = (u8)*te; *te = 0;
-            *(float*)(rec + 0x10) = ParseFloat8(tb);
-            *(u32*)(rec + 0x14) |= 1;
-            *te = (char)c;
-        }
-        len = (int)ReadLine((void*)stream, buf, 0x400);
-    }
-    return true;
-}
-
-// types for 0x00a2b7d0
 namespace SubmixInit_00a2b7d0 {
-struct VoiceKey { u32 instance; u32 type; u32 group; VoiceKey() : instance(0), type(0), group(0) {} };
-// The properties a submix is configured from (the second base of the configuration, at +0x14)
-struct Properties {
-    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
-    virtual bool Has(u32 id);                          // +0x18
-    virtual void Slot07(); virtual void Slot08();
-    virtual bool GetBool(u32 id, bool* out);           // +0x24
-    virtual bool GetInt(u32 id, int* out);             // +0x28
-    virtual bool GetUint32(u32 id, u32* out);          // +0x2c
-    virtual void Slot0C();
-    virtual bool GetKey(u32 id, VoiceKey* out);          // +0x34
-    virtual void Slot0E();
-    virtual const wchar_t* GetString(u32 id);          // +0x3c
-};
-struct Configuration { char pad00[0x14]; Properties mProperties; };
 struct SubmixSystem {
     virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
     virtual void Slot06(); virtual void Slot07(); virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B();
@@ -10890,6 +10773,124 @@ struct SubmixSystem {
     virtual void Slot5C(); virtual void Slot5D(); virtual void Slot5E(); virtual void Slot5F(); virtual void Slot60();
     virtual void GetPlugins(int kind, void** first, void** second);   // +0x184
 };
+}
+
+// @ 0x00a2b3e0
+// A voice template is a text: a line with the version, a line with the plugins (four characters each; "Sen0" can have
+// the name of its target behind that, with one character on either side), then a line "property=plugin:index,value" for
+// each binding, where the value can be missing.
+bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, int)
+{
+    if (!obj || !out)
+        return false;
+    void* const stream = ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj);
+    if (!stream)
+        return false;
+    SubmixInit_00a2b7d0::SubmixSystem* const system = (SubmixInit_00a2b7d0::SubmixSystem*)g_pSystem;
+    if (!system)
+        return false;
+    out->mKey = *((const OutRes::Key*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
+    char line[1024];
+    if (!ReadLine(stream, line, sizeof(line)))
+        return false;
+    if (atol(line) != 1)
+        return false;
+    int length = ReadLine(stream, line, sizeof(line));
+    if (!length)
+        return false;
+    char name[100];
+    char* begin = 0;
+    char* current = line;
+    char* end = 0;
+    {
+        char* const lineEnd = line + length;
+        while (EA::Text::GetToken(current, lineEnd, ' ', &begin, &end, &current)) {
+            out->vecA.pushEmpty();
+            E12& plugin = out->vecA.mpEnd[-1];
+            const int nameLength = end - begin;
+            strncpy(name, begin, nameLength);
+            name[nameLength] = 0;
+            plugin.b = system->GetNameId(name);
+            plugin.a = _byteswap_ulong(*(u32*)begin);
+            plugin.c = 0;
+            if (plugin.a == 'Sen0' && end - begin > 6) {
+                const int targetLength = end - begin - 6;
+                strncpy(name, begin + 5, targetLength);
+                name[targetLength] = 0;
+                plugin.c = system->GetNameId(name);
+            }
+        }
+    }
+    while ((length = ReadLine(stream, line, sizeof(line))) > 0) {
+        current = line;
+        char* const lineEnd = line + length;
+        begin = 0;
+        end = 0;
+        if (!EA::Text::GetToken(current, lineEnd, '=', &begin, &end, &current))
+            break;
+        u32 property;
+        {
+            char* const tokenEnd = end;
+            const char saved = *tokenEnd;
+            *tokenEnd = 0;
+            property = EA::Hash::FNV1_String8(begin, 0x811c9dc5u, 1);
+            *tokenEnd = saved;
+        }
+        ++current;
+        if (!EA::Text::GetToken(current, lineEnd, ':', &begin, &end, &current))
+            break;
+        const int nameLength = end - begin;
+        strncpy(name, begin, nameLength);
+        name[nameLength] = 0;
+        const u32 pluginId = system->GetNameId(name);
+        const u32 pluginType = _byteswap_ulong(*(u32*)name);
+        ++current;
+        if (!EA::Text::GetToken(current, lineEnd, ',', &begin, &end, &current))
+            break;
+        int index;
+        {
+            char* const tokenEnd = end;
+            const char saved = *tokenEnd;
+            *tokenEnd = 0;
+            index = atol(begin);
+            *tokenEnd = saved;
+        }
+        out->vecB.pushEmpty();
+        E18& binding = out->vecB.mpEnd[-1];
+        binding.a = property;
+        binding.c = pluginId;
+        binding.b = index;
+        binding.d = pluginType;
+        ++current;
+        if (EA::Text::GetToken(current, lineEnd, ',', &begin, &end, &current)) {
+            char* const tokenEnd = end;
+            const char saved = *tokenEnd;
+            *tokenEnd = 0;
+            binding.f = ParseFloat8(begin);
+            binding.e |= 1;
+            *tokenEnd = saved;
+        }
+    }
+    return true;
+}
+
+// types for 0x00a2b7d0
+namespace SubmixInit_00a2b7d0 {
+struct VoiceKey { u32 instance; u32 type; u32 group; VoiceKey() : instance(0), type(0), group(0) {} };
+// The properties a submix is configured from (the second base of the configuration, at +0x14)
+struct Properties {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+    virtual bool Has(u32 id);                          // +0x18
+    virtual void Slot07(); virtual void Slot08();
+    virtual bool GetBool(u32 id, bool* out);           // +0x24
+    virtual bool GetInt(u32 id, int* out);             // +0x28
+    virtual bool GetUint32(u32 id, u32* out);          // +0x2c
+    virtual void Slot0C();
+    virtual bool GetKey(u32 id, VoiceKey* out);          // +0x34
+    virtual void Slot0E();
+    virtual const wchar_t* GetString(u32 id);          // +0x3c
+};
+struct Configuration { char pad00[0x14]; Properties mProperties; };
 typedef EA::Audio::ResourceVoiceTemplate Template;
 struct ResourceManager {
     virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
@@ -11290,14 +11291,15 @@ struct SoundVirtuals_00a2be10 {
     virtual void Release();
     virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void Stop(int reason, bool immediate);   // +0x18
-    int mHeader[3];
 };
+struct SoundMixable_00a2be10 : EA::Audio::IMixable { int mHeader[2]; };   // the sound's properties, at +0x04
 struct SoundNode_00a2be10 { SoundNode_00a2be10* mpNext; SoundNode_00a2be10* mpPrev; };
-struct Sound_00a2be10 : SoundVirtuals_00a2be10, SoundNode_00a2be10 {};
+struct Sound_00a2be10 : SoundVirtuals_00a2be10, SoundMixable_00a2be10, SoundNode_00a2be10 {};
 struct SoundRef_00a2be10 {
     Sound_00a2be10* mpObject;
-    SoundRef_00a2be10(Sound_00a2be10* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~SoundRef_00a2be10() { if (mpObject) mpObject->Release(); }
+    SoundVirtuals_00a2be10* Object() const { return mpObject; }
+    SoundRef_00a2be10(Sound_00a2be10* p) : mpObject(p) { if (mpObject) Object()->AddRef(); }
+    ~SoundRef_00a2be10() { if (mpObject) Object()->Release(); }
     Sound_00a2be10* operator->() const { return mpObject; }
 };
 struct SoundList_00a2be10 {
@@ -14375,66 +14377,134 @@ MixerTeardown_s00a30280::~MixerTeardown_s00a30280()
     ((il2c_m3_00a30280*)((int)((int)(self) + (int)2460)))->f();
 }
 
+// The system's property values: a hash table of floats by property id (eastl's hash_map).
+struct PropertyNode_s00a3_0460 { u32 first; float second; PropertyNode_s00a3_0460* next; };
+struct PropertyIterator_s00a3_0460 {
+    PropertyNode_s00a3_0460* mpNode;
+    PropertyNode_s00a3_0460** mpBucket;
+    PropertyIterator_s00a3_0460(PropertyNode_s00a3_0460* node, PropertyNode_s00a3_0460** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit PropertyIterator_s00a3_0460(PropertyNode_s00a3_0460** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    PropertyIterator_s00a3_0460(const PropertyIterator_s00a3_0460& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    bool operator==(const PropertyIterator_s00a3_0460& other) const { return mpNode == other.mpNode; }
+    PropertyNode_s00a3_0460* operator->() const { return mpNode; }
+};
+struct PropertyValue_s00a3_0460 {
+    u32 first;
+    float second;
+    PropertyValue_s00a3_0460(const u32& key, const float& value) : first(key), second(value) {}
+};
+struct PropertyInsertResult_s00a3_0460 {
+    PropertyIterator_s00a3_0460 first;
+    bool second;
+    PropertyInsertResult_s00a3_0460(const PropertyInsertResult_s00a3_0460& other) : first(other.first), second(other.second) {}
+};
+struct PropertyNotUnique_s00a3_0460 {
+    uint8_t mValue;
+    PropertyNotUnique_s00a3_0460() : mValue(0) {}
+};
+struct PropertyMap_s00a3_0460 {
+    int mFunctors;
+    PropertyNode_s00a3_0460** mpBuckets;   // +0x04
+    u32 mnBucketCount;                     // +0x08
+    u32 mnElementCount;                    // +0x0c
+    PropertyNode_s00a3_0460* DoFindNode(PropertyNode_s00a3_0460* node, const u32& key) const
+    {
+        for (; node; node = node->next)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    PropertyIterator_s00a3_0460 end() { return PropertyIterator_s00a3_0460(mpBuckets + mnBucketCount); }
+    PropertyIterator_s00a3_0460 find(const u32& key)
+    {
+        const u32 bucket = key % mnBucketCount;
+        PropertyNode_s00a3_0460* const node = DoFindNode(mpBuckets[bucket], key);
+        return node ? PropertyIterator_s00a3_0460(node, mpBuckets + bucket) : PropertyIterator_s00a3_0460(mpBuckets + mnBucketCount);
+    }
+    PropertyInsertResult_s00a3_0460 DoInsertValue(const PropertyValue_s00a3_0460& value, PropertyNotUnique_s00a3_0460);   // 0x00a26ce0
+    PropertyInsertResult_s00a3_0460 insert(const PropertyValue_s00a3_0460& value) { return DoInsertValue(value, PropertyNotUnique_s00a3_0460()); }
+};
+// The ids of the effect plug-ins that are switched off at the current performance level (eastl's vector).
+struct PluginMask_s00a3_0460 {
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32* begin() { return mpBegin; }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    u32* erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void resize(u32 count) { ((FixedVec11Obj*)this)->resize(count); }
+};
+// The members of the system that its properties reach, at their retail offsets.
+struct SystemState_s00a3_0460 {
+    char mHeader[0x1f8];
+    EA::Audio::IConfiguration* mpConfiguration;                // +0x1f8
+    char m1fc[0x119ba4 - 0x1fc];
+    EA::Audio::Submix** mpSubmixesBegin;               // +0x119ba4
+    EA::Audio::Submix** mpSubmixesEnd;                 // +0x119ba8
+    char m119bac[0x13777c - 0x119bac];
+    PropertyMap_s00a3_0460 mProperties;                        // +0x13777c
+    char m13778c[0x157438 - 0x13778c];
+    SoundList_00a2be10 mSounds;                                // +0x157438
+    char m157440[0x15bb7c - 0x157440];
+    PluginMask_s00a3_0460 mPerformanceLevelDspPluginMask;      // +0x15bb7c
+};
+
 // @ 0x00a30460
 void EA::Audio::System::SetProperty(unsigned int key, float value)
 {
-    char* s = (char*)this;
-    if (key < 0x194f967d) {
-        if (key == 0x194f967c) {
-            s[0x97] = (value == 0.0f);
-        } else if (key == 0x435b383) {
-            mDacOutputMode = value;
-            switch ((int)value) {
-            case 0: mNumOutputChannels = 1; break;
-            case 2: mNumOutputChannels = 4; break;
-            case 3: mNumOutputChannels = 6; break;
-            default:
-                mDacOutputMode = 1.0f;
-            case 1: mNumOutputChannels = 2; break;
-            }
-        } else if (key == 0x6a371e0) {
-            mDacOutputSampleRate = value;
-        } else if (key == 0x9cd802a) {
-            s[0x98] = (value == 0.0f);
+    SystemState_s00a3_0460* const state = (SystemState_s00a3_0460*)this;
+    switch (key) {
+    case 0x9cd802a:
+        mbMutedByProperty = value != 0.0f ? false : true;
+        break;
+    case 0x6a371e0:
+        mDacOutputSampleRate = value;
+        break;
+    case 0x435b383:
+        mDacOutputMode = value;
+        switch ((int)value) {
+        case 0: mNumOutputChannels = 1; break;
+        case 2: mNumOutputChannels = 4; break;
+        case 3: mNumOutputChannels = 6; break;
+        default: mDacOutputMode = 1.0f;   // stereo
+        case 1: mNumOutputChannels = 2; break;
         }
-    } else if (key == 0x6df5822d) {
+        break;
+    case 0x194f967c:
+        mbMutedForFocus = value != 0.0f ? false : true;
+        break;
+    case 0x899eb157:
+        mbMuted = value != 0.0f ? true : false;
+        break;
+    case 0x6df5822d: {
         mPerformanceLevel = (int)value;
-        void* dst = *(void**)(s + 0x15bb80);
-        void* src = *(void**)(s + 0x15bb7c);
-        FUN_011e0744(dst, src, 0);
-        *(int*)(s + 0x15bb80) += ((int)src - (int)dst >> 2) * -4;
-        int unusedA = 0;
-        void* unusedB = 0;
-        if (mPerformanceLevel == 1)
-            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xdf59188d);
-        else if (mPerformanceLevel == 2)
-            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xb5760a90);
-        (void)unusedA; (void)unusedB;
-        // default 2-ch allocation path: FUN_0089cb60(unusedA) then vector<bool>
-        // DoInsertValue(unusedB, unusedA*4).
-        void** subs = *(void***)(s + 0x119ba4);
-        void** sube = *(void***)(s + 0x119ba8);
-        int begin = *(int*)(s + 0x15bb7c);
-        int count = (*(int*)(s + 0x15bb80) - begin) >> 2;
-        for (; subs != sube; ++subs) {
-            void* p = *subs;
-            vc_s00a3_0460<void>(p, 0x20, mPerformanceLevel);
-            (void)begin; (void)count;
+        state->mPerformanceLevelDspPluginMask.clear();
+        unsigned int* pluginIds = 0;
+        unsigned int count = 0;
+        switch (mPerformanceLevel) {
+        case 1: state->mpConfiguration->GetPropertyAsUint32Array(0xdf59188d, &count, &pluginIds); break;
+        case 2: state->mpConfiguration->GetPropertyAsUint32Array(0xb5760a90, &count, &pluginIds); break;
         }
-    } else if (key == 0x899eb157) {
-        s[0x99] = (value != 0.0f);
+        state->mPerformanceLevelDspPluginMask.resize(count);
+        memcpy(state->mPerformanceLevelDspPluginMask.begin(), pluginIds, count * sizeof(unsigned int));
+        for (EA::Audio::Submix **submix = state->mpSubmixesBegin, **end = state->mpSubmixesEnd; submix != end; ++submix)
+            (*submix)->SetPerformanceData(mPerformanceLevel, state->mPerformanceLevelDspPluginMask.begin(), state->mPerformanceLevelDspPluginMask.size());
+        for (SoundList_00a2be10::iterator sound = state->mSounds.begin(), end = state->mSounds.end(); sound != end; ++sound)
+            (*sound)->SetProperty(0x6df5822d, (float)mPerformanceLevel, true);
+        break;
     }
-
-    SysMap* m = (SysMap*)(s + 0x13777c);
-    MapNode** buckets = m->buckets;
-    u32 n = m->count;
-    MapNode* node = buckets[key % n];
-    while (node != 0 && node->key != key)
-        node = (MapNode*)node->next;
-    if (node == 0)
-        m->insert(key, value);
+    }
+    const PropertyIterator_s00a3_0460 property = state->mProperties.find(key);
+    if (property == state->mProperties.end())
+        state->mProperties.insert(PropertyValue_s00a3_0460(key, value));
     else
-        node->val = value;
+        property->second = value;
 }
 
 namespace AudioResources {
