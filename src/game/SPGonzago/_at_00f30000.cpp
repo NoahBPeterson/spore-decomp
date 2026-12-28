@@ -10006,8 +10006,12 @@ static __declspec(noinline) Noun* FUN_00f3fa20(ActionRec* rec, ActionItem* item,
     if (!same && Actions()->FUN_00f3e8a0(item->mKey)->fn25ed0() && g_16c7aa4->mMode == 2)
         n = FUN_00f238e0(item);
     else
+    {
+        const int count = item->mParts.size();
+        ItemPart* const first = count != 0 ? *(ItemPart* volatile*)&item->mParts.mpBegin : 0;
         n = FUN_00eede20(thisArg, item->mPos, item->mRot, item->mScale, same,
-                         item->mKey, item, item->mParts.size() ? &item->mParts[0] : 0, active);
+                         item->mKey, item, first, active);
+    }
     n->mKey = item->mKey;
     n->mpItem = item;
     return n;
