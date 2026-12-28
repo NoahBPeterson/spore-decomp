@@ -5898,15 +5898,6 @@ float* nSPCreatureAnim::AniDyn::FUN_009b9340(float* param_1, int** param_2, Spat
 }
 
 struct HostE { void FUN_009d0460(float* out, float dt); };   // 0x009d0460, defined in gait_dynamics.cpp
-struct root_body_s009b_8720 {
-    const nSPCreatureAnim::creature_body_static_data_s009b_c580* static_data;   // +0x00
-    nSPCreatureAnim::creature_instance_data_s009b_8720* creature;               // +0x04
-    uint32_t pad_08[2];
-    checkerlib::vector_3 center;                       // +0x10
-    uint32_t pad_1c[(0x7c - 0x1c) / 4];
-    checkerlib::vector_3 root_delta;                   // +0x7c
-    float root_weight;                                                // +0x88
-};
 struct root_entry_s009b_8720 {
     root_body_s009b_8720* body;   // +0x00
     uint32_t pad_04[8];
