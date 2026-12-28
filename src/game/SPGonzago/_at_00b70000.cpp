@@ -6,6 +6,7 @@
 extern "C" char g_13ebb38[];
 
 #define STANDIN_GAMEDATA_OWNER   // SetOwner, from StandInCallees.h
+#include "sse_helpers.h"
 #include "sort_heap_by_position.h"
 #include "write_container.h"
 #include "game/types.h"
@@ -4101,45 +4102,82 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
     }
 }
 
+// ---- resizing the obstacle grid (0x00b74130)
+struct GridVector_s00b74130 {
+    float x, y, z;
+    __forceinline GridVector_s00b74130() {}
+    __forceinline GridVector_s00b74130(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct GridBox_s00b74130 {
+    GridVector_s00b74130 mLower, mUpper;
+    __forceinline GridBox_s00b74130()
+    {
+        mLower = GridVector_s00b74130(3.402823466e38f, 3.402823466e38f, 3.402823466e38f);
+        mUpper = GridVector_s00b74130(-3.402823466e38f, -3.402823466e38f, -3.402823466e38f);
+    }
+};
+struct PlanetModel_s00b74130 {
+    char  mPad00[0x34];
+    float mBaseRadius;              // +0x34
+    float mHeightRange;             // +0x38
+    char  mPad3c[0x18];
+    float mHeightScale;             // +0x54
+};
+struct TerrainSphere_s00b74130 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual PlanetModel_s00b74130* GetModel();   // +0x0c
+};
+static __forceinline const float& MaxOf_00b74130(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline int Log2_00b74130(int n)
+{
+    int bits = 0;
+    while (n) {
+        n >>= 1;
+        ++bits;
+    }
+    return bits - 1;
+}
+
+// Sizes the obstacle grid to a cube around the planet, with 50 units to spare.
 // @ 0x00b74130
 void __fastcall FUN_00b74130(cObstacleManager* self)
 {
-    int* s1 = (int*)SP_GetActiveTerrainSphere();
-    if (s1 == 0) return;
-    int* s2 = (int*)(*(int*(__thiscall**)(int*))(*(int*)s1 + 0xc))(s1);
-    if (s2 == 0) return;
-    int* s3 = (int*)(*(int*(__thiscall**)(int*))(*(int*)s1 + 0xc))(s1);
-    float size = *(float*)((char*)s3 + 0x38) * *(float*)((char*)s3 + 0x54)
-               + *(float*)((char*)s3 + 0x34) + 50.0f;
+    if (SP_GetActiveTerrainSphere() && ((TerrainSphere_s00b74130*)SP_GetActiveTerrainSphere())->GetModel()) {
+        const PlanetModel_s00b74130* const planet = ((TerrainSphere_s00b74130*)SP_GetActiveTerrainSphere())->GetModel();
+        float height[2];                         // the scale and the range of the terrain's heights
+        height[0] = planet->mHeightScale;
+        height[1] = planet->mHeightRange;
+        const float radius = height[1] * height[0] + planet->mBaseRadius + 50.0f;
 
-    float x0 = gBoxOrigin.x - size, x1 = gBoxOrigin.x + size;
-    float y0 = gBoxOrigin.y - size, y1 = gBoxOrigin.y + size;
-    float z0 = gBoxOrigin.z - size, z1 = gBoxOrigin.z + size;
+        GridBox_s00b74130 box;
+        box.mLower.x = gBoxOrigin.x - radius;
+        box.mLower.y = gBoxOrigin.y - radius;
+        box.mLower.z = gBoxOrigin.z - radius;
+        box.mUpper.x = gBoxOrigin.x + radius;
+        box.mUpper.y = gBoxOrigin.y + radius;
+        box.mUpper.z = gBoxOrigin.z + radius;
+        const GridVector_s00b74130 extent(box.mUpper.x - box.mLower.x, box.mUpper.y - box.mLower.y, box.mUpper.z - box.mLower.z);
+        const float size = MaxOf_00b74130(MaxOf_00b74130(extent.x, extent.y), extent.z);
 
-    float a0 = x1 - x0, a1 = y1 - y0, a2 = z1 - z0;
-    float* p = &a1;
-    if (a1 <= a0) p = &a0;
-    if (*p <= a2 && a2 != *p) p = &a2;
-    float fv = *p;
-
-    HierGrid* g = (HierGrid*)self->mpHierGrid;
-    if (g->mBegin != g->mEnd) ((SP::cHierGrid*)g)->Shutdown();
-
-    if (x0 <= x1) {
-        float t = fv * 2.0f;
-        float hi = t * 9.999999f;
-        float lo = t * 0.01f;
-        int i1 = (int)lo; if ((float)i1 < lo) i1++;
-        int b1 = 0; for (int v = i1; v != 0; v >>= 1) b1++;
-        int i2 = (int)hi; if ((float)i2 < hi) i2++;
-        int b2 = 0; for (int v = i2; v != 0; v >>= 1) b2++;
-        int minLevel = 0;
-        if (0 < b1 - 1) minLevel = b1 - 1;
-        int maxLevel = 7;
-        if (b2 - 1 < 7) maxLevel = b2 - 1;
-        if (maxLevel < minLevel) maxLevel = minLevel;
-        Vec3f v; v.x = x0; v.y = y0; v.z = z0;
-        ((SP::cHierGrid*)g)->Init((*(cSPVector3 const*)&(v)), fv, minLevel, maxLevel);
+        HierGrid* const grid = (HierGrid*)self->mpHierGrid;
+        if (grid->mBegin != grid->mEnd)
+            ((SP::cHierGrid*)grid)->Shutdown();
+        if (!(box.mLower.x > box.mUpper.x)) {
+            const float doubled = size * 2.0f;
+            const float largest = doubled * 9.999999f, smallest = doubled * 0.01f;
+            const int smallestLevel = Log2_00b74130(SseCeilToInt(smallest)), largestLevel = Log2_00b74130(SseCeilToInt(largest));
+            int minLevel = 0;
+            if (smallestLevel > minLevel)
+                minLevel = smallestLevel;
+            int maxLevel = 7;
+            if (largestLevel < maxLevel)
+                maxLevel = largestLevel;
+            if (maxLevel < minLevel)
+                maxLevel = minLevel;
+            ((SP::cHierGrid*)self->mpHierGrid)->Init(*(const cSPVector3*)&box.mLower, size, minLevel, maxLevel);
+        }
     }
 }
 
