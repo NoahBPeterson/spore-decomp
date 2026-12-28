@@ -4673,7 +4673,6 @@ void __cdecl f00ee2860(int p1, SP::cString* p2, SP::cString* p3)
 
 extern "C" unsigned char g_016c7aa4[];
 struct C_008105b0_s00ee3020 { int FUN_008105b0(unsigned int, unsigned int); };
-extern "C" void __cdecl FUN_00ee2960(unsigned int, unsigned int, unsigned char, unsigned int);
 // @ 0x00ee3020
 void cSPRecording::F3020()
 {
@@ -4694,7 +4693,7 @@ void cSPRecording::F3020()
             }
             t1030 = (unsigned char)(t1024 == t1023);
             t1033 = (int)this + 76;
-            FUN_00ee2960((unsigned int)((int)((C_008105b0_s00ee3020*)((int)((VecMgr_s00e0_9c90*)t1033)->At(t1024)))->FUN_008105b0((unsigned int)((int)(t1024 + 118869472)), 1)), t1027, (unsigned char)t1030, mbc6);
+            ((void (__cdecl*)(unsigned int, unsigned int, unsigned char, unsigned int))&f00ee2960)((unsigned int)((int)((C_008105b0_s00ee3020*)((int)((VecMgr_s00e0_9c90*)t1033)->At(t1024)))->FUN_008105b0((unsigned int)((int)(t1024 + 118869472)), 1)), t1027, (unsigned char)t1030, mbc6);
             t1024 = t1024 + 1;
         } while (t1024 < 3);
     }
@@ -10456,7 +10455,7 @@ struct IObj2 {
     virtual void  u42(); virtual void u43(); virtual void u44(); virtual void u45();
     virtual void* QueryB8(int key);     // 46 (0xb8)
 };
-struct DataObj { bool fn25f60(); };
+struct DataObj { char fn25ed0(); bool fn25f60(); };
 struct RKey_s00eec5c0 { int f0; unsigned f1; int f2; };
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct PropMgr_s00eec5c0 {
@@ -13078,3 +13077,172 @@ __forceinline bool __cdecl AssignString(void* first, const wchar_t** second) { r
 __forceinline void __cdecl SetButtonEnabled(IWindow* first, bool second) { ((void (__cdecl*)(IWindow*, bool))FUN_00e12fa0)(first, second); }
 __forceinline u8 XCat::FindCategory(u32 first, int* second, u8* third) { return ((u8 (__thiscall*)(XCat*, u32, int*, u8*))::FUN_00ee7910)(this, first, second, third); }
 __forceinline void OBJ174::Fn7910(u32 first, int* second, uint8_t* third) { ((void (__thiscall*)(OBJ174*, u32, int*, uint8_t*))::FUN_00ee7910)(this, first, second, third); }
+
+// ---- the callees of 0x00ee2960 with the types it uses
+namespace ns_f40d00 {
+int __fastcall FUN_00f416b0(void* self, int, int index, int* action, int key, ::s00f3de30::cTrack* extra, bool ignoreRules, bool any,
+                            bool* pFound, char flag);                             // 0x00f416b0, SPTerrain/_at_00f40000.cpp
+}
+namespace s00f3b0c0 {
+int FUN_00f3b320(int);                                                            // 0x00f3b320, SPGonzago/_at_00f30000.cpp
+int FUN_00f3b340(int);                                                            // 0x00f3b340, there too
+}
+struct V3_s00edcfc0;
+void f00edd130(int*, cString_s00edcfc0*);                                           // 0x00edd130, SPEditors/_at_00ed0000.cpp
+V3_s00edcfc0* f00edd240(V3_s00edcfc0*, int);                                      // 0x00edd240, there too: an image key
+void SetTooltipText(UIWindowInterface*, const wchar_t*, void*, char);             // 0x00806de0, Spui/SPUIHelpers.cpp
+unsigned char SetWindowIconFromResource(UIWindowInterface*, const EA::ResourceMan::Key*, int);   // 0x00807cb0, there too
+namespace s00ee2960 {
+struct ImageKey {
+    uint32_t mInstance;
+    uint32_t mType;
+    uint32_t mGroup;
+    ImageKey() throw() {}
+    ImageKey(const ImageKey&) throw();
+};
+struct ItemButton {                                                               // interface 0x8ed27e7a
+    enum { TYPE = 0x8ed27e7a };
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual IWindow_s00ee_2860* GetWindow() throw();                              // +0x10
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void SetButtonStateFlag(int flag, uint8_t value) throw();             // +0x28
+};
+inline ItemButton* AsButton(IWindow_s00ee_2860* window) throw()
+{
+    return window ? (ItemButton*)window->Cast(ItemButton::TYPE) : 0;
+}
+inline void SetButtonFlag(IWindow_s00ee_2860* window, int flag, uint8_t value) throw()
+{
+    if (ItemButton* button = AsButton(window))
+        button->SetButtonStateFlag(flag, value);
+}
+inline s00f3de30::cX* Tutorials() throw() { return *(s00f3de30::cX**)(*(char**)&gpGlobalUI + 0x74); }
+inline const int& Smaller(const int& a, const int& b) throw() { return (b < a) ? b : a; }
+typedef void (__cdecl* SetTooltipFn)(IWindow_s00ee_2860* window, const wchar_t* text, int, bool);
+typedef void (__cdecl* SetIconFn)(IWindow_s00ee_2860* window, const ImageKey& key, int);
+typedef ImageKey (__cdecl* ItemImageFn)(int id);
+typedef int (__thiscall* ItemsAllowedFn)(s00f3de30::cX*, int, PaletteItem*, int, int, int, int, int, bool);
+}  // namespace s00ee2960
+
+// Macros, not inline functions: those evaluate the arguments of these calls in another order than the shipped code.
+#define ITEM_SET_TOOLTIP(window, text) \
+    ((SetTooltipFn)(void (__cdecl*)(UIWindowInterface*, const wchar_t*, void*, char))&::SetTooltipText)(window, text, -1, true)
+#define ITEM_SET_ICON(window, key) ((SetIconFn)&::SetWindowIconFromResource)(window, key, 0)
+#define ITEM_IMAGE(id) ((ItemImageFn)&::f00edd240)(id)
+#define ITEM_SET_IMAGE(window, key) ((SetIconFn)&::SetWindowImage_00807bb0)(window, key, -1)
+#define ITEMS_ALLOWED(item) \
+    ((ItemsAllowedFn)&ns_f40d00::FUN_00f416b0)(Tutorials(), FUN_00efc520(), item, (item)->mID, 0, 0, 0, 0, true)
+
+// Refreshes the widgets of one palette entry: shows or hides them, and sets their images, tooltips and the count.
+// @ 0x00ee2960
+void __cdecl f00ee2960(IWindow_s00ee_2860* win, PaletteItem* item, bool isNext, bool isLocked)
+{
+    using namespace s00ee2960;
+    if (!win)
+        return;
+
+    bool hasItem = item != 0;
+    bool showSecond = hasItem && (char)s00f3b0c0::FUN_00f3b320(item->mType);
+    bool showCount = hasItem && (char)s00f3b0c0::FUN_00f3b340(item->mType);
+    bool showType2 = hasItem && item->mType == 2;
+
+    if (IWindow_s00ee_2860* w = win->FindWindowByID(0x75e0a48, true))
+        w->SetFlag(1, isNext);
+    if (IWindow_s00ee_2860* w = win->FindWindowByID(0x75e0ba0, true))
+        w->SetFlag(1, hasItem);
+
+    if (isNext) {
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x715cdc0, true))
+            w->SetFlag(1, !isLocked);
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7638b20, true))
+            w->SetFlag(1, !isLocked);
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7638be8, true))
+            w->SetFlag(1, isLocked);
+    }
+
+    if (hasItem) {
+        bool isHighlighted = item->mFlags14 & 1;
+        SP::cString title;
+        f00edd130((int*)item, (cString_s00edcfc0*)&title);
+        ImageKey key;
+        key.mInstance = kTutorialTypeTable[item->mType];
+        uint8_t flag10 = item->mFlag10;
+        key.mType = 0x2f7d0004;
+        key.mGroup = 0x8a7be0c0;
+
+        SetButtonFlag(win->FindWindowByID(0x7461828, true), 4, flag10);
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7df41c0, true))
+            w->SetFlag(1, showCount);
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7e20aa8, true))
+            w->SetFlag(1, false);
+
+        if (showCount) {
+            IWindow_s00ee_2860* countText = win->FindWindowByID(0x7df4c98, true);
+            IWindow_s00ee_2860* countMark = win->FindWindowByID(0x7e20aa8, true);
+            IWindow_s00ee_2860* addWindow = win->FindWindowByID(0x7e1f2f8, true);
+            ItemButton* addButton = AsButton(addWindow);
+            DataObj* tutorial = (DataObj*)Tutorials()->FUN_00f3e8a0(item->mID);
+            bool isTutorialLocked = tutorial && tutorial->fn25ed0();
+            SP::cString addText(0xea78cfb9, 0x7df5fb4, 0);
+            SP::cString lockedText(0xf3108302, 0x7ec7659, 0);
+            if (item->mCount == 0) {
+                countText->SetFlag(2, false);
+                addWindow->SetFlag(2, true);
+                addButton->SetButtonStateFlag(4, true);
+                ITEM_SET_TOOLTIP(addButton->GetWindow(), addText.c_str());
+                countMark->SetFlag(1, true);
+                const int kMax = 99;
+                int allowed = ITEMS_ALLOWED(item);
+                wchar_t buf[5];
+                countText->SetCaption(_ltow(Smaller(allowed, kMax), buf, 10));
+            } else {
+                countText->SetFlag(2, true);
+                addWindow->SetFlag(2, !isTutorialLocked);
+                addButton->SetButtonStateFlag(4, false);
+                const wchar_t* text = (isTutorialLocked ? lockedText : addText).c_str();
+                ITEM_SET_TOOLTIP(addButton->GetWindow(), text);
+                countMark->SetFlag(1, false);
+                wchar_t buf[5];
+                countText->SetCaption(_ltow(item->mCount, buf, 10));
+            }
+        }
+
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x74656a0, true))
+            w->SetFlag(1, showType2);
+        if (showType2) {
+            bool hasID = item->mID != -1;
+            if (IWindow_s00ee_2860* w = win->FindWindowByID(0x74656a0, true))
+                w->SetFlag(2, hasID);
+        }
+
+        IWindow_s00ee_2860* img = win->FindWindowByID(0x7394420, true);
+        ITEM_SET_ICON(img, key);
+        SP::cString details;
+        if (isHighlighted)
+            f00ee2860((int)item, &title, &details);
+        ITEM_SET_TOOLTIP(img, (isHighlighted ? details : title).c_str());
+        uint32_t color = isHighlighted ? 0xffff0000 : 0xffffffff;
+        img->SetShadeColor(color);
+        ITEM_SET_IMAGE(win->FindWindowByID(0x715cdd0, true), ITEM_IMAGE(item->mID));
+
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x75e06f8, true))
+            w->SetFlag(1, showSecond);
+        if (showSecond) {
+            IWindow_s00ee_2860* img2 = win->FindWindowByID(0x75e1200, true);
+            ITEM_SET_ICON(img2, key);
+            if (isHighlighted)
+                ITEM_SET_TOOLTIP(img2, details.c_str());
+            else
+                ITEM_SET_TOOLTIP(img2, title.c_str());
+            img2->SetShadeColor(color);
+            ITEM_SET_IMAGE(win->FindWindowByID(0x75e1208, true), ITEM_IMAGE(item->mImageID));
+        }
+
+        SetButtonFlag(win->FindWindowByID(0x7479d1a, true), 4, showSecond);
+    } else {
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7e20aa8, true))
+            w->SetFlag(1, false);
+        if (IWindow_s00ee_2860* w = win->FindWindowByID(0x7df41c0, true))
+            w->SetFlag(1, false);
+    }
+}

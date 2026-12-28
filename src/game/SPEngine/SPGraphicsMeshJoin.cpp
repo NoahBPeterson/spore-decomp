@@ -8022,9 +8022,6 @@ void  FUN_0071fd60(void*, int, int, void*, void*);
 
 static __forceinline void FUN_0071ec20(int m, int* out, int a, int b, int c) { ::CollectVertexIndices((const ::Mesh20*)m, &(::VecInt&)*out, a, b, c); }
 template <class A, class B> static __forceinline void FUN_007201d0(A* src, B* dst) { ::Obj15_copyAssign(&(const ::Obj15&)*src, &(::Obj15&)*dst); }
-void  FUN_006b9510(uint8_t*, int, int, int);
-void  FUN_006ba2f0(uint8_t*, int, int, int);
-void  FUN_006b9dc0(uint8_t*, int, int, int);
 static __forceinline void FUN_00733e90(int a, int b, void* c) { ::FUN_00733e90(a, b, (int)c); }  // 0x00733E90
 void  FUN_0041cb40(void*, void*);
 
@@ -8117,98 +8114,128 @@ void FUN_00734970(int param_1)
     ((::Vec20&)mesh->mPrimitives).assign((const ::Vec20&)primitives);
 }
 
-// @ 0x00734d00
-void FUN_00734d00(uint8_t* param_1, int param_2)
+}  // namespace s00734970
+
+struct cSPTransform_s00b6_4470;
+struct MeshGroup;                                                                   // here: an ElementOwner
+void FUN_006b9510(unsigned char* transform, int count, int points, int stride);     // 0x006b9510
+void FUN_006ba2f0(void* transform, int count, char* normals, int stride);           // 0x006ba2f0, SPEngine/_at_006b0000.cpp
+void FUN_006b9dc0(unsigned char* transform, int count, int tangents, int stride);   // 0x006b9dc0
+namespace s00734d00 {
+struct CountedData { virtual void AddRef(); virtual void Release(); };
+struct DataRef {
+    CountedData* mpData;
+    DataRef() : mpData(0) {}
+    ~DataRef() { if (mpData) mpData->Release(); }
+    DataRef& operator=(const DataRef& ref) { return *this = ref.mpData; }
+    DataRef& operator=(CountedData* pData)
+    {
+        if (pData != mpData) {
+            CountedData* const pOld = mpData;
+            if (pData)
+                pData->AddRef();
+            mpData = pData;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct PointArray {                                       // a cEltArrayRef of 12-byte elements
+    int mNumElts;                                         // +0x00
+    int mpData;                                           // +0x04
+    unsigned short mSize, mStride;                        // +0x08
+    DataRef mRef;                                         // +0x0c
+    PointArray() : mNumElts(0), mpData(0), mSize(12), mStride(12) {}
+};
+struct Element { char mPad00[0x10]; PointArray mArray; };
+struct ElementOwner { char mPad00[8]; Element* mpElements; };   // +0x08
+struct TransformView {                                        // EA::Swarm::cTransform
+    unsigned short mFlags;                                // +0x00
+    char mPad02[0x10 - 2];
+    float mScale;                                         // +0x10
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+struct IndexVector {                                      // eastl::vector<int>
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    int mAllocator[2];
+    IndexVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IndexVector() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    int& operator[](int i) { return mpBegin[i]; }
+    void clear() { erase(mpBegin, mpEnd); }
+    int* erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+static __forceinline void Collect(ElementOwner* mesh, IndexVector& indices, int semantic, int type)
 {
-    if (!(*(float*)(param_1 + 0x10) != 1.0f || (*param_1 & 6) != 0))
-        return;
-
-    VecI vec;
-    vec.mBegin = 0; vec.mEnd = 0; vec.mCap = 0;
-    FUN_0071ec20(param_2, (int*)&vec, 1, 3, 0xe);
-    FUN_0071ec20(param_2, (int*)&vec, 1, 4, 0xe);
-
-    int iVar6 = (int)(vec.mEnd - vec.mBegin);
-    int local_3c = 0;
-    if (iVar6 > 0)
-    {
-        do {
-            EltArray local;
-            local.mNumElts = 0; local.mData = 0;
-            local.mEltSize = 0xc; local.mEltStride = 0xc; local.mRC = 0;
-            EltArray* elt = (EltArray*)(vec.mBegin[local_3c] * 0x20 + 0x10 + *(int*)(param_2 + 8));
-            FUN_007201d0(elt, &local);
-            FUN_006b9510(param_1, local.mNumElts, (int)local.mData, local.mEltStride);
-            WRITE_HANDLE(elt, local);
-            if (local.mRC != 0) ((Fn_vv)VT(local.mRC)[1])(local.mRC);
-            local_3c++;
-        } while (local_3c < iVar6);
-    }
-
-    if (((*param_1 >> 1) & 1) != 0)
-    {
-        RESET_RANGE(vec);
-        FUN_0071ec20(param_2, (int*)&vec, 2, 7, 0xe);
-        FUN_0071ec20(param_2, (int*)&vec, 3, 7, 0xe);
-        if (vec.mBegin != vec.mEnd)
-        {
-            FUN_00733e90(param_2, (int)(vec.mEnd - vec.mBegin), vec.mBegin);
-            RESET_RANGE(vec);
-        }
-        FUN_0071ec20(param_2, (int*)&vec, 2, 3, 0xe);
-        FUN_0071ec20(param_2, (int*)&vec, 3, 3, 0xe);
-        iVar6 = (int)(vec.mEnd - vec.mBegin);
-        local_3c = 0;
-        if (iVar6 > 0)
-        {
-            do {
-                EltArray local;
-                local.mNumElts = 0; local.mData = 0;
-                local.mEltSize = 0xc; local.mEltStride = 0xc; local.mRC = 0;
-                EltArray* elt = (EltArray*)(vec.mBegin[local_3c] * 0x20 + 0x10 + *(int*)(param_2 + 8));
-                FUN_007201d0(elt, &local);
-                FUN_006ba2f0(param_1, local.mNumElts, (int)local.mData, local.mEltStride);
-                WRITE_HANDLE(elt, local);
-                if (local.mRC != 0) ((Fn_vv)VT(local.mRC)[1])(local.mRC);
-                local_3c++;
-            } while (local_3c < iVar6);
-        }
-    }
-
-    if ((((*param_1 >> 1) & 1) != 0) || *(float*)(param_1 + 0x10) != 1.0f)
-    {
-        RESET_RANGE(vec);
-        FUN_0071ec20(param_2, (int*)&vec, 0xd, 7, 0xe);
-        if (vec.mBegin != vec.mEnd)
-        {
-            int n = (int)(vec.mEnd - vec.mBegin);
-            for (int i = 0; i < n; i++)
-                FUN_00733a50((void*)(vec.mBegin[i] * 0x20 + *(int*)(param_2 + 8)));
-            RESET_RANGE(vec);
-        }
-        FUN_0071ec20(param_2, (int*)&vec, 0xc, 3, 0xe);
-        FUN_0071ec20(param_2, (int*)&vec, 0xd, 3, 0xe);
-        iVar6 = (int)(vec.mEnd - vec.mBegin);
-        local_3c = 0;
-        if (iVar6 > 0)
-        {
-            do {
-                EltArray local;
-                local.mNumElts = 0; local.mData = 0;
-                local.mEltSize = 0xc; local.mEltStride = 0xc; local.mRC = 0;
-                EltArray* elt = (EltArray*)(vec.mBegin[local_3c] * 0x20 + 0x10 + *(int*)(param_2 + 8));
-                FUN_007201d0(elt, &local);
-                FUN_006b9dc0(param_1, local.mNumElts, (int)local.mData, local.mEltStride);
-                WRITE_HANDLE(elt, local);
-                if (local.mRC != 0) ((Fn_vv)VT(local.mRC)[1])(local.mRC);
-                local_3c++;
-            } while (local_3c < iVar6);
-        }
-    }
-
-    if (vec.mBegin != 0 && *(int*)((uint8_t*)vec.mBegin - 4) != 0)
-        EAFree((void*)vec.mBegin);
+    CollectVertexIndices((const Mesh20*)mesh, (VecInt*)&indices, semantic, type, 14);
 }
+static __forceinline void TransformPacked(ElementOwner* elements, int count, const int* indices)
+{
+    for (int i = 0; i < count; ++i)
+        s00733a50::FUN_00733a50(&elements->mpElements[indices[i]]);
+}
+}
+
+// Transforms every point array of a mesh, and with a rotation or a scale its direction arrays too.
+// @ 0x00734d00
+void FUN_00734d00(const cSPTransform_s00b6_4470* pTransform, MeshGroup* group)
+{
+    using namespace s00734d00;
+    const TransformView* transform = (const TransformView*)pTransform;
+    if (transform->mScale != 1.0f || (transform->mFlags & 6)) {
+        IndexVector indices;
+        CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 1, 3, 14);
+        CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 1, 4, 14);
+        for (int i = 0, n = indices.size(); i < n; ++i) {
+            PointArray points;
+            Obj15_copyAssign((const Obj15*)&((ElementOwner*)group)->mpElements[indices[i]].mArray, (Obj15*)&points);
+            FUN_006b9510((unsigned char*)transform, points.mNumElts, points.mpData, points.mStride);
+            ((ElementOwner*)group)->mpElements[indices[i]].mArray = points;
+        }
+        if (transform->Has(1)) {
+            indices.clear();
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 2, 7, 14);
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 3, 7, 14);
+            if (!indices.empty()) {
+                ::FUN_00733e90((int)group, indices.size(), (int)indices.mpBegin);
+                indices.clear();
+            }
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 2, 3, 14);
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 3, 3, 14);
+            for (int i = 0, n = indices.size(); i < n; ++i) {
+                PointArray points;
+                Obj15_copyAssign((const Obj15*)&((ElementOwner*)group)->mpElements[indices[i]].mArray, (Obj15*)&points);
+                FUN_006ba2f0((void*)transform, points.mNumElts, (char*)points.mpData, points.mStride);
+                ((ElementOwner*)group)->mpElements[indices[i]].mArray = points;
+            }
+        }
+        if (transform->Has(1) || transform->mScale != 1.0f) {
+            indices.clear();
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 13, 7, 14);
+            if (!indices.empty()) {
+                TransformPacked((ElementOwner*)group, indices.size(), indices.mpBegin);
+                indices.clear();
+            }
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 12, 3, 14);
+            CollectVertexIndices((const Mesh20*)group, (VecInt*)&indices, 13, 3, 14);
+            for (int i = 0, n = indices.size(); i < n; ++i) {
+                PointArray points;
+                Obj15_copyAssign((const Obj15*)&((ElementOwner*)group)->mpElements[indices[i]].mArray, (Obj15*)&points);
+                FUN_006b9dc0((unsigned char*)transform, points.mNumElts, points.mpData, points.mStride);
+                ((ElementOwner*)group)->mpElements[indices[i]].mArray = points;
+            }
+        }
+    }
+}
+
+namespace s00734970 {
 
 struct RefVector {
     typedef void* Value;

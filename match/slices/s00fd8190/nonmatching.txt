@@ -10,4 +10,3 @@
                the ConvertToString16 + movie-system registration arm and the EString
                release are reproduced. difftest: UNSUPPORTED (unresolved fake callees).
                flags /O2 /MD /Gy /TP /arch:SSE
-00fd87c0  1109  SP::cMovieSystem::PlayMovie: complete; resource-manager lookup and type dispatch (0x34728492 vs generic), wide path sprintf ("%ls%ls"/"%ls"), MoviePlayer alloc/ctor, per-type callbacks and audio setup (mField20, +0x1c renderer id), decoder/video-op bindings, Open/OpenFiles/Prepare, fade-vs-HUD aspect and letterbox maths, play-param copy, letterbox init/visibility, material/video-op binding, HUD 0x4c/0x5c calls. Not byte-exact: indirect thiscall call sequence and scheduling (1239 vs 1140 bytes). difftest: WEAK (default inputs, no mismatch; 7.4% coverage). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

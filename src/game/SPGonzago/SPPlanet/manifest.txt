@@ -289,3 +289,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?QueryTrees@Mgr@@QAEXPAMPAPAXIMH0H@Z  00b0a0c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Unload@cPlanetManager@@QAEX_N@Z  00b0c190  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?LoadGameModeProperties@PaintMgr@@QAEXW4eGameMode@SP@@@Z  00b01db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?UpdateFruit@Mgr@@QAEXI@Z  00b09bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
