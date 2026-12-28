@@ -7936,12 +7936,7 @@ void Vec238_s2d680::Insert(E238_s2d680* position, const E238_s2d680& value)
     return;
 }
 
-// @ 0x00f2d7e0 -- serialize this 0x4e0 element from a cVarListSerializer / reader
-int SerializeE4e0_s2d680(void* self, void* reader)
-{
-    (void)self; (void)reader;
-    return 0;
-}
+// @ 0x00f2d7e0  (source in match/slices/s00f2d7e0/s00f2d7e0.cpp)
 
 struct Constraint_s2d680;
 namespace SP { namespace FunctionalMatch { struct CVec {
