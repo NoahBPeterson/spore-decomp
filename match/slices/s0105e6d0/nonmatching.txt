@@ -6,4 +6,3 @@
 # and the solar avoidance wrapper.  All three functions have complete C++
 # reconstructions; there are no PARTIAL entries.
 #
-0105e6d0  1009  Complete reconstruction (1211 vs 1213 bytes): normalizes the UFO-to-target direction, resolves the player state through GetUFOSimulator/GetPlayerInventory, handles the galaxy branch with the star record and planet record positions at +0xa0, the non-galaxy branch against the zero vector, then scans the inventory obstacle span at +0x10/+0x14, selects kind-1 vs default radii at 0x015b8e18/0x015b8e14, uses IntersectRaySphere hit times and keeps the nearest hit.  Remaining bytes are stack-slot/register allocation for the vector temporaries and the SSE/x87 expression schedule; equiv UNSUPPORTED (4 unresolved imports: GetUFOSimulator, GetStarRadius, IntersectRaySphere, GetActivePlanet).

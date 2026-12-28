@@ -2588,7 +2588,7 @@ struct RefVec {
     void  insertSlow(void* pos, void* value);              // 0xaea5d0
     __forceinline void  growAt(void* where, unsigned n, void* value) { ((StarVec*)this)->FUN_00babb70(where, n, value); }    // 0xbabb70
     void** FUN_00b05b40(void** pos, void** value);               // 0x00b05b40
-    void*  F05d80(void* pos);                              // 0x00b05d80
+    void*  Erase(void* pos);                              // 0x00b05d80
     void   ResizeRefs(uint32_t n);                             // 0x00b06d90
 };
 struct EffectVec {
@@ -7771,7 +7771,7 @@ EffectVec* EffectVec::Assign(EffectVec* other)
 }
 
 // @ 0x00b05d80
-void* RefVec::F05d80(void* pos)
+void* RefVec::Erase(void* pos)
 {
     if ((char*)pos + 4 < (char*)end) {
         copy_refs_005f4e10((char*)pos + 4, end, pos);

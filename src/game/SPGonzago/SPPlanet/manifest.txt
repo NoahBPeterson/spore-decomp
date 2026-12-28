@@ -145,7 +145,6 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?Find@PairTreeOps@@QAEPAXPAXPBI@Z  00b02430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?copyNode@RBTree@@QAEPAXPAUPoolElem@@0@Z  00b05000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?DestroyElements@ScatterVec@@QAEXPAUScatterE_s00b0_b3d0@@0@Z  00b051f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?F05d80@RefVec@@QAEPAXPAX@Z  00b05d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  _FUN_00b05de0  00b05de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?ReadTreeRefVector@Stream@@SAXPAU1@PAUTreeVec_s00b0_a310@@@Z  00b0a310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ??$insertion_sort@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAXPAPAUcSortPoint@@0UcNearestPointFirst@@@Z  00b00b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -291,3 +290,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?LoadGameModeProperties@PaintMgr@@QAEXW4eGameMode@SP@@@Z  00b01db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?UpdateFruit@Mgr@@QAEXI@Z  00b09bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c70e20@@YAMPAUPlanetData_s00c709d0@@H@Z  00c70e20  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?Erase@RefVec@@QAEPAXPAX@Z  00b05d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

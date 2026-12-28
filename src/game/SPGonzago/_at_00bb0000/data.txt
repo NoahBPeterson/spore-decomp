@@ -4,3 +4,4 @@
 0156c628 n00bb6a30::g_treeRoot
 0156c62c n00bb6a30::g_treeFlag
 0156c630 n00bb6a30::g_treeSize
+0146663c kMinPathStep

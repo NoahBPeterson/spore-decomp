@@ -117,3 +117,6 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?Matrix44Invert@@YAPAUMat4@@PAU1@PBU1@@Z  011fb310  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fc4c0@@YAPAXPAUMat4@@PBU1@@Z  011fc4c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?Initialize@ActiveState_s011f0840@graphics@rw@@SAHXZ  011f0840  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fba40@@YAXPAMM@Z  011fba40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?TransformPoint@@YAXPAUVec4@@PBU1@@Z  011fb950  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fc200@@YAXIIH@Z  011fc200  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

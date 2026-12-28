@@ -4,19 +4,27 @@
 #pragma warning(disable:4234)
 #include "types.h"
 
-#define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
 
-struct hkCollisionInput;
+struct hkCollisionInput {
+    void* m_dispatcher;           // +0x00
+    void* m_filter;               // +0x04
+    float m_tolerance;            // +0x08
+};
 
-// hkCdBody: shape*, motion*, transform*, radius/translation at +0xc (retail).
+// hkCdBody: shape, motion, transform and the body it is a part of.
 class hkCdBody { public:
     void* mShape;                 // +0x00
     void* mMotion;                // +0x04
     void* mTransform;             // +0x08
-    float mField0c;               // +0x0c
+    const hkCdBody* mParent;      // +0x0c
 };
 
-struct __declspec(align(16)) hkVector4 { float x, y, z, w; float& operator()(int i) { return (&x)[i]; } };
+struct hkTransform;
+struct __declspec(align(16)) hkVector4 {
+    float x, y, z, w;
+    float& operator()(int i) { return (&x)[i]; }
+    void setRotatedDir(const hkTransform& t, const hkVector4& v);   // 0x010814a0
+};
 struct __declspec(align(16)) hkTransform {
     float m[16];
     void setMulInverseMul(const hkTransform& a, const hkTransform& b);   // 0x010810f0
@@ -27,14 +35,23 @@ static __forceinline void SetRotatedDir(hkVector4& out, const hkTransform& t, co
     out.x = x * t.m[0] + y * t.m[4] + z * t.m[8];
     out.y = x * t.m[1] + y * t.m[5] + z * t.m[9];
     out.z = x * t.m[2] + y * t.m[6] + z * t.m[10];
-    out.w = 0.0f;
+    float& w = out.w;
+    w = 0.0f;
 }
 class hkGskShape;
 struct hkGskCachePart;
+// result of hkGsk::convertFeatureToClosestDistance
+struct hkGskOut {
+    hkVector4 m_separation;        // +0x00  separating direction, in A's space
+    hkVector4 m_pointAinA;         // +0x10
+    float     m_distance;          // +0x20
+    hkVector4 m_pointBinB;         // +0x30
+};
 class hkGsk {
 public:
     int getClosestFeature(const void* a, const void* b, const hkTransform& xf, hkVector4& out); // 0x0110e510
     void checkForChangesAndUpdateCache(void* cache);   // 0x0110cd00
+    void convertFeatureToClosestDistance(const hkVector4& direction, hkGskOut& out);   // 0x0110cde0
     int m_dimA;                    // +0x00
     int m_dimB;                    // +0x04
     int m_maxDimA;                 // +0x08
@@ -104,7 +121,12 @@ class hkCdBodyPairCollector { public:
     virtual void addCdBodyPair(const hkCdBody& a, const hkCdBody& b) = 0; // +0x04
 };
 
-struct hkProcessCollisionInput {};
+struct hkProcessCollisionInput : hkCollisionInput {
+    int   m_pad0c;
+    float m_startTime;            // +0x10
+    float m_endTime;              // +0x14
+    float m_deltaTime;            // +0x18
+};
 struct hkProcessCollisionOutput {};
 
 // ---------------------------------------------------------------------------
@@ -113,7 +135,9 @@ struct hkProcessCollisionOutput {};
 class hkGskBaseAgent {
 public:
     void* mpVtbl;            // +0x00
-    char pad04[8];           // +0x04
+    unsigned short m_memSize;   // +0x04
+    unsigned short m_refCount;  // +0x06
+    void* m_contactMgr;         // +0x08
     hkGskCachePart mCache;   // +0x0c (cached shape info, reused by getPenetrations)
     float mField18;          // +0x18
     float mField1c;          // +0x1c
@@ -125,6 +149,8 @@ public:
     void invalidateTim(hkCollisionInput& in);            // 0x010ed240
     void processCollisionNoTim(const hkCdBody& a, const hkCdBody& b,
                                const hkProcessCollisionInput& in, hkProcessCollisionOutput& out);   // 0x010ec700 (thiscall)
+    void processCollision(const hkCdBody& a, const hkCdBody& b,
+                          const hkProcessCollisionInput& in, hkProcessCollisionOutput& out);   // 0x010ed000
     void warpTime(float a, int b, hkCollisionInput& in);   // 0x010ed260
     static void staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b,
                                        const hkCollisionInput& in, hkCdPointCollector& out); // 0x010ed430
@@ -140,24 +166,12 @@ public:
 // external real callees
 // ---------------------------------------------------------------------------
 void hkTransform_setMulInverseMul(void* out, const void* a, const void* b); // 0x010810f0
-// the shape-cache builders take the cache in ecx (thiscall): __fastcall + dummy edx
-void __fastcall hkGskCache_init(void* self, void* edxDummy, void* shapeA, void* shapeB, const void* xf); // 0x01113e90
-void __fastcall FUN_01113fd0(void* self, void* edxDummy, void* shapeA, void* shapeB, const void* xf);    // 0x01113fd0
 struct hkGskQuery;
 int  FUN_0110fa20(const hkGskQuery* q, void* state, hkVector4& out2, hkVector4& out1); // 0x0110fa20
 void FUN_0111c2e0(void* p, int n, int a, int b, int c);                      // 0x0111c2e0
-void __fastcall FUN_0110cd00(void* gskThis, void* edxDummy, void* cache);    // 0x0110cd00
-// thiscall targets (first arg in ecx) - declared __fastcall so that ecx carries `this`
-void __fastcall FUN_0110cde0(void* gskThis, void* edxDummy, const hkVector4& q, void* out); // 0x0110cde0
-void __fastcall FUN_010814a0(void* dst, void* edxDummy, const hkTransform& xf, const hkVector4& in); // 0x010814a0
 extern const char DAT_014a4ba4[];
+extern void* const hkGskfAgent_vtable[];   // 0x014a531c
 
-// result of hkGsk::convertFeatureToClosestDistance (0x0110cde0)
-struct hkGskClosestInfo {
-    hkVector4 mPoint;      // +0x00
-    hkVector4 mNormal;     // +0x10
-    float     mDistance;   // +0x20
-};
 void hkArrayUtil_reserveExactly(void* array, int n, int elemsize);           // 0x0107f4a0
 struct hkThreadMemory { void deallocateChunk(void* p, int size, int cls); };  // 0x0107db10 (thiscall)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
@@ -245,50 +259,43 @@ void hkGskBaseAgent::warpTime(float a, int b, hkCollisionInput&)
     *(int*)&mField20 = 0;
 }
 
-// shape interface: slot 2 of the vtable (+0x08) is the shape type id
-struct hkShape {
-    virtual void v00() = 0;
-    virtual void v04() = 0;
-    virtual int getShapeType() = 0;      // +0x08
+// The outermost body of a chain; its collidable carries the allowed penetration depth.
+struct hkCollidable : hkCdBody {
+    int m_pad10[4];
+    float m_allowedPenetrationDepth;   // +0x20
 };
-
-struct hkGskBuilder { hkGskBuilder* build(hkCdBody* a, hkCdBody* b, int flags); };
-
-// @ 0x010ed2a0  hkGskBuilder::build (hkGskCache builder using two bodies)
-hkGskBuilder* hkGskBuilder::build(hkCdBody* a, hkCdBody* b, int flags)
+static __forceinline const hkCollidable* GetRootCollidable(const hkCdBody* body)
 {
-    char* p = (char*)this;
-    *(int*)(p + 8) = flags;
-    *(unsigned short*)(p + 6) = 1;
-    *(void**)p = (void*)0x14a531c;
-    void* shapeA = a->mShape;
-    void* shapeB = b->mShape;
+    while (body->mParent)
+        body = body->mParent;
+    return static_cast<const hkCollidable*>(body);
+}
+static __forceinline float hkMin2(float a, float b) { return a < b ? a : b; }
+
+static __forceinline void SetZero4(hkVector4& v) { v.x = v.y = v.z = v.w = 0; }
+
+struct hkGskBuilder : hkGskBaseAgent { hkGskBuilder* build(const hkCdBody* a, const hkCdBody* b, void* contactMgr); };
+
+// @ 0x010ed2a0  the constructor of the agent
+hkGskBuilder* hkGskBuilder::build(const hkCdBody* a, const hkCdBody* b, void* contactMgr)
+{
+    m_contactMgr = contactMgr;
+    m_refCount = 1;
+    mpVtbl = (void*)hkGskfAgent_vtable;
+    hkGskShape* shapeA = (hkGskShape*)a->mShape;
+    hkGskShape* shapeB = (hkGskShape*)b->mShape;
     hkTransform xf;
     xf.setMulInverseMul(*(const hkTransform*)a->mTransform, *(const hkTransform*)b->mTransform);
-    void* cache = p + 0xc;
-    int k = ((hkShape*)shapeB)->getShapeType();
-    if (k == 6)
-        FUN_01113fd0(cache, 0, shapeA, shapeB, &xf);
+    if (shapeB->v08() == 6)
+        mCache.FUN_01113fd0(shapeA, shapeB, xf);
     else
-        hkGskCache_init(cache, 0, shapeA, shapeB, &xf);
-    *(int*)(p + 0x2c) = 0;
-    *(int*)(p + 0x28) = 0;
-    *(int*)(p + 0x24) = 0;
-    *(int*)(p + 0x20) = 0;
-    *(int*)(p + 0x2c) = -1082130432;
-    *(int*)(p + 0x18) = -1082130432;
-    // depth = min of the two bodies' depth fields, taken from the last node of the
-    // +0x0c parent chain (next at +0x0c, depth float at +0x20)
-    void* n1 = (void*)a;
-    while (*(void**)((char*)n1 + 0xc) != 0)
-        n1 = *(void**)((char*)n1 + 0xc);
-    void* n2 = (void*)b;
-    while (*(void**)((char*)n2 + 0xc) != 0)
-        n2 = *(void**)((char*)n2 + 0xc);
-    float depthA = *(float*)((char*)n1 + 0x20);
-    float depthB = *(float*)((char*)n2 + 0x20);
-    *(float*)(p + 0x1c) = depthA > depthB ? depthB : depthA;
-    (void)shapeA;
+        mCache.FUN_01113e90(shapeA, shapeB, xf);
+    SetZero4(mSeparation);
+    mSeparation.w = -1.0f;
+    mField18 = -1.0f;
+    const float depthA = GetRootCollidable(a)->m_allowedPenetrationDepth;
+    const float depthB = GetRootCollidable(b)->m_allowedPenetrationDepth;
+    mField1c = hkMin2(depthA, depthB);
     return this;
 }
 
@@ -351,81 +358,108 @@ void hkGskBaseAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b,
     HK_TIMER_END1();
 }
 
+static __forceinline void Sub4(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+static __forceinline void AddMul4(hkVector4& out, float s, const hkVector4& a)
+{
+    out.x += s * a.x;
+    out.y += s * a.y;
+    out.z += s * a.z;
+    out.w += s * a.w;
+}
+static __forceinline void SetAddMul4(hkVector4& out, const hkVector4& a, const hkVector4& b, float s)
+{
+    out.x = a.x + b.x * s;
+    out.y = a.y + b.y * s;
+    out.z = a.z + b.z * s;
+    out.w = a.w + b.w * s;
+}
+static __forceinline void SetTransformedInversePos(hkVector4& out, const hkTransform& t, const hkVector4& p)
+{
+    out(3) = 0;
+    hkVector4 v;
+    Sub4(v, p, *(const hkVector4*)&t.m[12]);
+    out(0) = v.x * t.m[0] + v.z * t.m[2] + v.y * t.m[1];
+    out(1) = v.x * t.m[4] + v.z * t.m[6] + v.y * t.m[5];
+    out(2) = v.x * t.m[8] + v.z * t.m[10] + v.y * t.m[9];
+}
+static __forceinline void SetTransformedPos(hkVector4& out, const hkTransform& t, const hkVector4& p)
+{
+    out(0) = t.m[8] * p.z + t.m[4] * p.y + t.m[0] * p.x + t.m[12];
+    out(1) = t.m[9] * p.z + t.m[5] * p.y + t.m[1] * p.x + t.m[13];
+    out(2) = t.m[10] * p.z + t.m[6] * p.y + t.m[2] * p.x + t.m[14];
+    out(3) = 0;
+}
+static __forceinline void SetXYZW(hkVector4& out, const hkVector4& xyz, float w)
+{
+    out.x = xyz.x;
+    out.y = xyz.y;
+    out.z = xyz.z;
+    out.w = w;
+}
+
+// Runs the query from the cached features; 0 when the shapes are apart.
+static __forceinline int GetClosestPoints(hkGskShape* shapeA, hkGskShape* shapeB, const hkTransform& xf,
+                                          const hkGskCachePart& cache, hkGskOut& out)
+{
+    hkGsk gsk;
+    hkVector4 direction;
+    gsk.m_dimA = cache.m_numA;
+    gsk.m_dimB = cache.m_numB;
+    gsk.m_doNotHandlePenetration = false;
+    gsk.m_featureChange = 0;
+    gsk.m_maxDimA = cache.m_typeA;
+    gsk.m_maxDimB = cache.m_typeB;
+    shapeA->v28(&cache.m_indexA, gsk.m_dimA, gsk.m_verticesA);
+    shapeB->v28(&cache.m_indexA + gsk.m_dimA, gsk.m_dimB, gsk.m_verticesB);
+    const int ret = gsk.getClosestFeature(shapeA, shapeB, xf, direction);
+    if (ret == 0)
+        gsk.convertFeatureToClosestDistance(direction, out);
+    return ret;
+}
+
 // @ 0x010ed430
 void hkGskBaseAgent::staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b,
                                             const hkCollisionInput& in, hkCdPointCollector& out)
 {
-    HK_TIMER_BEGIN1(DAT_014a5350);
     hkTransform xf;
-    xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
     hkGskCachePart cache;
-    if (((int(__thiscall*)(void*))VFN(b.mShape, 8))(b.mShape) == 6)
-        FUN_01113fd0(&cache, 0, a.mShape, b.mShape, &xf);
-    else
-        hkGskCache_init(&cache, 0, a.mShape, b.mShape, &xf);
-
+    HK_TIMER_BEGIN1(DAT_014a5350);
+    {
+        hkGskShape* shapeA = (hkGskShape*)a.mShape;
+        hkGskShape* shapeB = (hkGskShape*)b.mShape;
+        xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
+        if (shapeB->v08() == 6)
+            cache.FUN_01113fd0(shapeA, shapeB, xf);
+        else
+            cache.FUN_01113e90(shapeA, shapeB, xf);
+    }
     HK_TIMER_BEGIN1(DAT_014a4ba4);
-    hkGsk gsk;
-    gsk.m_dimA = cache.m_numA;
-    gsk.m_dimB = cache.m_numB;
-    gsk.m_maxDimA = cache.m_typeA;
-    gsk.m_maxDimB = cache.m_typeB;
-    gsk.m_doNotHandlePenetration = false;
-    gsk.m_featureChange = 0;
 
-    hkVector4 bufA[12];
-    hkVector4 bufB[12];
-    ((void(__thiscall*)(void*, void*, int, void*))VFN(a.mShape, 0x28))(a.mShape, &cache, gsk.m_dimA, bufA);
-    ((void(__thiscall*)(void*, void*, int, void*))VFN(b.mShape, 0x28))(
-        b.mShape, (char*)&cache + 2 * gsk.m_dimA, gsk.m_dimB, bufB);
-
-    hkVector4 q;
-    if (gsk.getClosestFeature(a.mShape, b.mShape, xf, q) == 0) {
-        hkGskClosestInfo info;
-        FUN_0110cde0(&gsk, 0, q, &info);
-
-        hkVector4 pa;                    // closest point in a's frame
-        FUN_010814a0(&pa, 0, *(const hkTransform*)a.mTransform, info.mPoint);
-
-        float rA = *(const float*)((const char*)a.mShape + 0xc);
-        float rB = *(const float*)((const char*)b.mShape + 0xc);
-        float depth = info.mDistance - rA - rB;
-        float tol = *(const float*)((const char*)&in + 8);
-        if (!(depth > tol)) {
-            const float* p = (const float*)&info.mPoint;
-            float nrA = -rA;
-            info.mNormal.x = p[0] * nrA + info.mNormal.x;
-            info.mNormal.y = p[1] * nrA + info.mNormal.y;
-            info.mNormal.z = p[2] * nrA + info.mNormal.z;
-            info.mNormal.w = p[3] * nrA + info.mNormal.w;
-
-            float nd = -depth;
-            float X = p[0] * nd + info.mNormal.x;
-            float Y = p[1] * nd + info.mNormal.y;
-            float Z = p[2] * nd + info.mNormal.z;
-            const float* m = xf.m;
-            X -= m[12];
-            Y -= m[13];
-            Z -= m[14];
-
-            hkVector4 n;                 // separation in b's frame
-            n.x = (m[1] * Y + m[2] * Z) + m[0] * X;
-            n.y = (m[5] * Y + m[6] * Z) + m[4] * X;
-            n.z = (m[9] * Y + m[10] * Z) + m[8] * X;
-
-            const float* mb = (const float*)((const char*)b.mTransform);
-            hkCdPoint pt;
-            pt.mP.x = (mb[8] * n.z + mb[4] * n.y) + mb[0] * n.x + mb[12];
-            pt.mP.y = (mb[9] * n.z + mb[5] * n.y) + mb[1] * n.x + mb[13];
-            pt.mP.z = (mb[10] * n.z + mb[6] * n.y) + mb[2] * n.x + mb[14];
-            pt.mP.w = 0.0f;
-            pt.mN.x = pa.x;
-            pt.mN.y = pa.y;
-            pt.mN.z = pa.z;
-            pt.mN.w = depth;
-            pt.mBodyA = &a;
-            pt.mBodyB = &b;
-            out.addCdPoint(pt);
+    hkVector4 normal;
+    hkGskOut closest;
+    hkGskShape* shapeA = (hkGskShape*)a.mShape;
+    hkGskShape* shapeB = (hkGskShape*)b.mShape;
+    if (GetClosestPoints(shapeA, shapeB, xf, cache, closest) == 0) {
+        hkCdPoint point;
+        normal.setRotatedDir(*(const hkTransform*)a.mTransform, closest.m_separation);
+        const float distance = closest.m_distance - shapeA->mField0c - shapeB->mField0c;
+        closest.m_distance = distance;
+        if (distance < in.m_tolerance) {
+            AddMul4(closest.m_pointAinA, -shapeA->mField0c, closest.m_separation);
+            hkVector4 pointBinA;
+            SetAddMul4(pointBinA, closest.m_pointAinA, closest.m_separation, -distance);
+            SetTransformedInversePos(closest.m_pointBinB, xf, pointBinA);
+            point.mBodyA = &a;
+            point.mBodyB = &b;
+            SetTransformedPos(point.mP, *(const hkTransform*)b.mTransform, closest.m_pointBinB);
+            SetXYZW(point.mN, normal, distance);
+            out.addCdPoint(point);
         }
     }
     HK_TIMER_END1();
@@ -437,75 +471,99 @@ void hkGskBaseAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b,
 {
     HK_TIMER_BEGIN2(DAT_014a5368, DAT_014a5364);
     HK_TIMER_BEGIN1(DAT_014a5358);
-    hkGskShape* shapeA = (hkGskShape*)a.mShape;
-    hkGskShape* shapeB = (hkGskShape*)b.mShape;
-    hkTransform xf;
-    xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
-    hkGskCachePart& cache = mCache;
-    hkGsk gsk;
-    gsk.m_doNotHandlePenetration = true;
-    gsk.m_dimA = cache.m_numA;
-    gsk.m_dimB = cache.m_numB;
-    gsk.m_maxDimA = cache.m_typeA;
-    gsk.m_maxDimB = cache.m_typeB;
-    gsk.m_featureChange = 0;
-    shapeA->v28(&cache.m_indexA, gsk.m_dimA, gsk.m_verticesA);
-    shapeB->v28(&cache.m_indexA + gsk.m_dimA, gsk.m_dimB, gsk.m_verticesB);
-    hkVector4 p;
-    int ret = gsk.getClosestFeature(shapeA, shapeB, xf, p);
-    if (gsk.m_featureChange != 0)
-        gsk.checkForChangesAndUpdateCache(&cache);
-    if (ret == 0) {
-        float depth = p.w - shapeA->mField0c - shapeB->mField0c;
-        const hkTransform& xa = *(const hkTransform*)a.mTransform;
-        SetRotatedDir(mSeparation, xa, p);
-        mSeparation.w = depth;
-        if (depth < 0.0f)
+    {
+        hkGsk gsk;
+        hkVector4 p;
+        hkTransform xf;
+        hkGskShape* shapeA = (hkGskShape*)a.mShape;
+        hkGskShape* shapeB = (hkGskShape*)b.mShape;
+        xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
+        hkGskCachePart& cache = mCache;
+        gsk.m_doNotHandlePenetration = true;
+        gsk.m_dimA = cache.m_numA;
+        gsk.m_dimB = cache.m_numB;
+        gsk.m_maxDimA = cache.m_typeA;
+        gsk.m_maxDimB = cache.m_typeB;
+        gsk.m_featureChange = 0;
+        shapeA->v28(&cache.m_indexA, gsk.m_dimA, gsk.m_verticesA);
+        shapeB->v28(&cache.m_indexA + gsk.m_dimA, gsk.m_dimB, gsk.m_verticesB);
+        int ret = gsk.getClosestFeature(shapeA, shapeB, xf, p);
+        if (gsk.m_featureChange != 0)
+            gsk.checkForChangesAndUpdateCache(&cache);
+        if (ret == 0) {
+            float depth = p.w - shapeA->mField0c - shapeB->mField0c;
+            const hkTransform& xa = *(const hkTransform*)a.mTransform;
+            SetRotatedDir(mSeparation, xa, p);
+            mSeparation.w = depth;
+            if (depth < 0.0f)
+                out.addCdBodyPair(a, b);
+        } else {
+            mSeparation.w = 0; mSeparation.z = 0; mSeparation.y = 0; mSeparation.x = 0;
             out.addCdBodyPair(a, b);
-    } else {
-        mSeparation.w = 0; mSeparation.z = 0; mSeparation.y = 0; mSeparation.x = 0;
-        out.addCdBodyPair(a, b);
+        }
     }
     HK_TIMER_END1C(DAT_0143cd94);
 }
 
-// @ 0x010ed000  hkGskfAgent::processCollision
-void __fastcall FUN_010ed000(void* self, void* edxDummy, const hkCdBody& a, const hkCdBody& b,
-                             const hkProcessCollisionInput& in, hkProcessCollisionOutput& out)
+// The parts of a body's motion state that bound how far it moves in a step.
+struct hkSweptMotion {
+    hkTransform m_transform;       // +0x00
+    hkVector4 m_centerOfMass0;     // +0x40
+    hkVector4 m_centerOfMass1;     // +0x50  w is one over the length of the step
+    char m_pad60[0x3c];
+    float m_deltaAngle;            // +0x9c
+    float m_objectRadius;          // +0xa0
+};
+static __forceinline void Sub3(hkVector4& out, const hkVector4& a, const hkVector4& b)
 {
-    hkGskBaseAgent* agent = (hkGskBaseAgent*)self;
-    (void)edxDummy;
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+}
+static __forceinline void SetMul4(hkVector4& out, const float& s, const hkVector4& a)
+{
+    out.x = s * a.x;
+    out.y = s * a.y;
+    out.z = s * a.z;
+    out.w = s * a.w;
+}
+static __forceinline float Dot4xyz1(const hkVector4& plane, const hkVector4& a)
+{
+    return a.x * plane.x + a.y * plane.y + a.z * plane.z + plane.w;
+}
+// How far the bodies can come towards each other in deltaTime: a vector for the linear part, w for the turning.
+static __forceinline void CalcTimInfo(const hkSweptMotion& a, const hkSweptMotion& b, const float deltaTime, hkVector4& out)
+{
+    hkVector4 moveA;
+    Sub3(moveA, a.m_centerOfMass0, a.m_centerOfMass1);
+    hkVector4 moveB;
+    Sub3(moveB, b.m_centerOfMass1, b.m_centerOfMass0);
+    float partA = a.m_centerOfMass1.w * deltaTime;
+    float partB = b.m_centerOfMass1.w * deltaTime;
+    SetMul4(out, partA, moveA);
+    AddMul4(out, partB, moveB);
+    out(3) = partA * (a.m_objectRadius * a.m_deltaAngle) + partB * (b.m_objectRadius * b.m_deltaAngle);
+}
+
+// @ 0x010ed000  hkGskfAgent::processCollision
+void hkGskBaseAgent::processCollision(const hkCdBody& a, const hkCdBody& b,
+                                      const hkProcessCollisionInput& in, hkProcessCollisionOutput& out)
+{
     HK_TIMER_BEGIN2(DAT_014a530c, DAT_014a4bb8);
-    const float* ma = (const float*)a.mTransform;     // a's motion state (swept transform)
-    const float* mb = (const float*)b.mTransform;
-    const float* pi = (const float*)&in;
-    float T = pi[6];                                  // +0x18  time step
-    if (pi[4] != agent->mField18) {                   // +0x10 vs cached step +0x18
-        HK_TIMER_END1C(DAT_0143cd94);
-        return;
-    }
-    float dx = ma[0x40 / 4] - ma[0x50 / 4];
-    float dy = ma[0x44 / 4] - ma[0x54 / 4];
-    float dz = ma[0x48 / 4] - ma[0x58 / 4];
-    float bx = mb[0x50 / 4] - mb[0x40 / 4];
-    float by = mb[0x54 / 4] - mb[0x44 / 4];
-    float bz = mb[0x58 / 4] - mb[0x48 / 4];
-    float sA = T * ma[0x5c / 4];
-    float sB = T * mb[0x5c / 4];
-    float cst = ma[0xa0 / 4] * ma[0x9c / 4] * sA + mb[0xa0 / 4] * mb[0x9c / 4] * sB;
-    // x is rounded through esp+0x30 (weighted by mField20), y survives extended (mField24)
-    float X = bx * sB + dx * sA;
-    float sep = (bz * sB + dz * sA) * agent->mField28 + (by * sB + dy * sA) * agent->mField24;
-    sep = sep + X * agent->mField20;
-    sep = sep + cst;
-    if (agent->mField2c > pi[2]) {                    // in+8: latest valid toi
-        float toi = agent->mField2c - sep;
-        agent->mField2c = toi;
-        if (toi > pi[2]) {
-            agent->mField18 = pi[5];                  // in+0x14
-            agent->processCollisionNoTim(a, b, in, out);
+    do {
+        if (mField18 != in.m_startTime) {
+            hkVector4 tim;
+            CalcTimInfo(*(const hkSweptMotion*)a.mTransform, *(const hkSweptMotion*)b.mTransform, in.m_deltaTime, tim);
+            if (mSeparation.w > in.m_tolerance) {
+                mSeparation(3) = mSeparation(3) - Dot4xyz1(tim, mSeparation);
+                if (mSeparation.w > in.m_tolerance)
+                    break;   // still apart
+            }
         }
-    }
+        HK_TIMER_BEGIN1(DAT_014a4ba4);
+        mField18 = in.m_endTime;
+        processCollisionNoTim(a, b, in, out);
+    } while (0);
     HK_TIMER_END1C(DAT_0143cd94);
 }
 

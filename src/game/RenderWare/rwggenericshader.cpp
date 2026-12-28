@@ -47,14 +47,14 @@ extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void* hKey);
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13fa490[];   // registry DWORD format string
 
+// The smaller of two values, by reference as eastl::min returns it.
+template<class T> static __forceinline const T& MinRef_006ab800(const T& a, const T& b) { return a < b ? a : b; }
 // @ 0x006ab800
 void __fastcall FUN_006ab800(WStr6* self, int /*edx unused*/, WStr6* src, int idx, unsigned count)
 {
     unsigned size = (unsigned)(src->mpEnd - src->mpBegin);
     unsigned n = size - idx;
-    if (n > count)
-        n = count;
-    self->assign(src->mpBegin + idx, src->mpBegin + idx + n);
+    self->assign(src->mpBegin + idx, src->mpBegin + idx + MinRef_006ab800(n, count));
 }
 
 // @ 0x006ab840

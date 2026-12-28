@@ -4672,8 +4672,24 @@ cSPVector3_s0048_7850 Cross(const Vector3T_s0048_7850& a, const Vector3T_s0048_7
 float Dot3(const Vector3T_s0048_7850& v);                               // @ 0x4885d0
 extern cSPVector3_s0048_7850 DAT_015d5db8;                              // @ 0x15d5db8
 extern cSPVector3_s0048_7850 DAT_015d5e00;                              // @ 0x15d5e00
+typedef rw::math::fpu::Vector3Template<float, 0> LimbVectorBase;
+// The joint's vectors.  Retail expands the conversion from a base vector in place and calls the copy constructor.
+struct LimbVector3 : LimbVectorBase {
+    LimbVector3() {}
+    LimbVector3(const LimbVectorBase& v) { x = v.x; y = v.y; z = v.z; }
+    LimbVector3(const LimbVector3& v);                      // 0x004098a0
+    LimbVector3(const LimbVectorBase& v, int) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(v)); }   // the copy constructor, called from a constructor expanded in place
+};
+inline float SumOfThree(float a, float b, float c) { return a + b + c; }
+LimbVector3 LimbCross(const LimbVectorBase& a, const LimbVectorBase& b);   // 0x0044e460
+LimbVector3 LimbNormalize(const LimbVectorBase& v);                       // 0x00436ce0
+struct LimbRotation {
+    LimbVectorBase mRows[3];
+    const LimbVectorBase& operator[](int i) const { return mRows[i]; }
+};
 template<class T> struct vector_s0048_7850 {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
+    T& front() { return *mpBegin; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T& operator[](uint32_t i) { return mpBegin[i]; }
     T* begin() { return mpBegin; }
@@ -4709,6 +4725,7 @@ class cSPEditorBlock_s0048_7850 { public:
     bitset_s0048_7850<60> mFlags;                          // +0xdc8
     bool F_44c030();                            // @ 0x44c030
     cSPVector3_s0048_7850 F_43e080();                      // @ 0x43e080
+    const LimbRotation& GetOrientation() const { return (const LimbRotation&)mOrientation; }
 };
 }
 namespace SP {
@@ -4723,7 +4740,8 @@ class cSPEditorLimbJoint_s0048_7850 { public:
     cSPEditorLimbJoint_s0048_7850* FindFirstLimbLowerJoint();      // @ 0x487850
     cSPVector3_s0048_7850 GetLowerDirection(int mode);             // @ 0x4878e0
     cSPVector3_s0048_7850 GetUpperDirection(int mode);             // @ 0x487e90
-    cSPVector3_s0048_7850 GetUpVector(bool b);                     // @ 0x488100
+    LimbVector3 GetUpVector(bool b);                               // @ 0x488100
+    const LimbVectorBase& LowerPosition(uint32_t i) const { return (const LimbVectorBase&)mLowerJoints.mpBegin[i]->mTargetPosition; }
     int Sign(bool recurse);                             // @ 0x4874c0 (slice 76)
 };
 }
@@ -7258,51 +7276,51 @@ cSPEditorLimbJoint_s0048_7850* cSPEditorLimbJoint_s0048_7850::FindFirstLimbLower
 }
 }
 
+template <int N> inline void ScratchSlots_s00488100() { uint32_t s[N]; }   // stack room retail leaves unused
+namespace SP { float Dot3(const LimbVectorBase& v); }   // 0x004885d0
+
 // @ 0x00488100
 namespace SP {
-cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetUpVector(bool b)
+LimbVector3 cSPEditorLimbJoint_s0048_7850::GetUpVector(bool b)
 {
     if (mUpperJoint == 0 && mLowerJoints.empty())
-        return -mJointBlock->mOrientation.xAxis;
+        return -mJointBlock->GetOrientation()[0];
 
     if (mUpperJoint != 0 && !mLowerJoints.empty()) {
-        cSPVector3_s0048_7850 upper = mUpperJoint->mTargetPosition;
-        cSPVector3_s0048_7850 mine = mTargetPosition;
-        cSPVector3_s0048_7850 lower = mLowerJoints[0]->mTargetPosition;
-        cSPVector3_s0048_7850 a = mine - upper;
-        cSPVector3_s0048_7850 c = lower - mine;
-        cSPVector3_s0048_7850 cross = Cross(c, a);
-        float len2 = cross.x * cross.x + cross.y * cross.y + cross.z * cross.z;
-        if (len2 > 1.5258789e-05f)
-            return Normalize(cross);
+        // Local names decide the stack layout at /Od.
+        LimbVector3 upperPosition = (const LimbVectorBase&)mUpperJoint->mTargetPosition;
+        LimbVector3 m = (const LimbVector3&)mTargetPosition;
+        LimbVector3 lowerPosition = LowerPosition(0);
+        LimbVector3 toUpper = m - upperPosition;
+        LimbVector3 toBelow = lowerPosition - m;
+        LimbVector3 normal = LimbCross(toBelow, toUpper);
+        if (SumOfThree(normal.x * normal.x, normal.y * normal.y, normal.z * normal.z) > 1.52587890625e-05f)
+            return LimbNormalize(normal);
     }
 
     if (mUpperJoint != 0) {
         if (b) return mUpperJoint->GetUpVector(true);
-        if (mLowerJoints.empty()) {
-            cSPVector3_s0048_7850 mine = mTargetPosition;
-            cSPVector3_s0048_7850 upper = mUpperJoint->mTargetPosition;
-            cSPVector3_s0048_7850 a = mine - upper;
-            cSPVector3_s0048_7850 cross = Cross(a, DAT_015d5db8);
-            float len2 = cross.x * cross.x + cross.y * cross.y + cross.z * cross.z;
-            if (len2 < 1.5258789e-05f) {
-                cSPVector3_s0048_7850 cross2 = Cross(a, DAT_015d5e00);
-                float d = Dot3(cross2);
-                if (d < 1.5258789e-05f)
-                    return -DAT_015d5e00;
-                return Normalize(cross2);
+        else if (mLowerJoints.empty()) {
+            ScratchSlots_s00488100<5>();
+            LimbVector3 upperTarget((const LimbVectorBase&)mUpperJoint->mTargetPosition, 0);
+            LimbVector3 middle = (const LimbVector3&)mTargetPosition;
+            LimbVector3 upperVec = middle - upperTarget;
+            LimbVector3 upVector = LimbCross(upperVec, (const LimbVectorBase&)DAT_015d5db8);
+            if (SumOfThree(upVector.x * upVector.x, upVector.y * upVector.y, upVector.z * upVector.z) < 1.52587890625e-05f) {
+                upVector = LimbCross(upperVec, (const LimbVectorBase&)DAT_015d5e00);
+                if (Dot3(upVector) < 1.52587890625e-05f)
+                    return LimbVector3((const LimbVector3&)(const LimbVectorBase&)-(const LimbVectorBase&)DAT_015d5e00);
             }
-            return Normalize(cross);
+            return LimbNormalize(upVector);
         }
     }
 
-    int sign = Sign(false);
-    if (sign == 0) return -DAT_015d5e00;
-    for (uint32_t i = 0, n = mLowerJoints.size(); i < n; i++) {
+    if (Sign(false) == 0) return LimbVector3((const LimbVector3&)(const LimbVectorBase&)-(const LimbVectorBase&)DAT_015d5e00);
+    for (uint32_t i = 0; i < mLowerJoints.size(); i++) {
         if (mLowerJoints[i]->Sign(false) == 0)
-            return -DAT_015d5e00;
+            return LimbVector3((const LimbVector3&)(const LimbVectorBase&)-(const LimbVectorBase&)DAT_015d5e00);
     }
-    return mLowerJoints[0]->GetUpVector(false);
+    return mLowerJoints.front()->GetUpVector(false);
 }
 }  // namespace SP
 

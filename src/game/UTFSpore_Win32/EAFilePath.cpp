@@ -63,7 +63,7 @@ namespace Directory { int GetCurrentWorkingDirectory(wchar_t* buf); }  // 0x0093
 }
 namespace EA {
 namespace IO {
-void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode);
+wchar_t* FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode);
 }
 }
 namespace EA {
@@ -415,234 +415,175 @@ uint32 SplitDirectory(const wchar_t* path, wchar_t* out, uint32 maxCount)
 }
 }}  // namespace EA::IO
 
+static __forceinline void AppendSeparator(wchar_t* path)
+{
+    wchar_t* const end = path + wcslen(path);
+    if (!IsSepChar(end[-1])) {
+        end[0] = '\\';
+        end[1] = 0;
+    }
+}
+
+// The path without a base folder: a server path keeps its own root, "x:" takes that drive's current folder, and the
+// rest the current drive's or the current folder.
 // @ 0x00930480
 namespace EA { namespace IO {
-__declspec(noinline) void FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
+__declspec(noinline) wchar_t* FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
 {
-    wchar_t buf[522];
-    size_t n;
-    buf[0] = 0;
-
-    if ((uint32)(mode - 3) > 2) {
-        Directory::GetCurrentWorkingDirectory(buf);
-        n = wcslen(buf);
-        if (!IsFilePathSeparator(buf[n - 1])) {
-            buf[n] = L'\\';
-            buf[n + 1] = 0;
+    wchar_t base[522];
+    const wchar_t* path = src;
+    base[0] = 0;
+    if ((uint32)(mode - 3) <= 2) {
+        const wchar_t c0 = path[0];
+        wchar_t c1;
+        if (c0 && (c1 = path[1]) != 0 && IsSepChar(c0) && IsFilePathSeparator(c1)) {
+            base[0] = '\\';
+            base[1] = '\\';
+            base[2] = 0;
+            path += 2;
+        } else {
+            int drive;
+            if (c0 && c1 > 0 && c1 == ':' && (uint32)(towlower(c0) - 'a') <= 25) {
+                drive = towlower(path[0]) - 'a';
+                path += 2;
+            } else {
+                drive = _getdrive() - 1;
+            }
+            if (IsSepChar(*path) && drive >= 0) {
+                int letter;
+                if ((uint32)drive < 26)
+                    letter = drive + 'a';
+                else
+                    letter = 'c';
+                base[0] = (wchar_t)letter;
+                base[1] = ':';
+                base[2] = '\\';
+                base[3] = 0;
+                ++path;
+            } else {
+                if (!_wgetdcwd(drive + 1, base, 0x209))
+                    Directory::GetCurrentWorkingDirectory(base);
+                AppendSeparator(base);
+            }
         }
     } else {
-        bool fromDrive = false;
-        wchar_t c0 = src[0];
-        if (c0 == 0 || src[1] == 0) {
-            fromDrive = true;
-        } else {
-            bool done = false;
-            if (c0 == L'\\' || c0 == L'/' || c0 == L':') {
-                if (IsFilePathSeparator(src[1])) {
-                    buf[0] = L'\\';
-                    buf[1] = L'\\';
-                    buf[2] = 0;
-                    src += 2;
-                    done = true;
-                }
-            }
-            if (!done) {
-                if (src[1] != L':') {
-                    fromDrive = true;
-                } else {
-                    wchar_t w = (wchar_t)towlower(c0);
-                    if ((unsigned)(w - 0x61) > 0x19) {
-                        fromDrive = true;
-                    } else {
-                        w = (wchar_t)towlower(src[0]);
-                        uint32 drive = (uint32)(w - 0x61);
-                        wchar_t c1 = src[2];
-                        src += 2;
-                        if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && (int)drive >= 0) {
-                            if (drive < 0x1a)
-                                buf[0] = (wchar_t)(drive + L'a');
-                            else
-                                buf[0] = L'c';
-                            buf[1] = L':';
-                            buf[2] = L'\\';
-                            buf[3] = 0;
-                            src += 1;
-                        } else if (c1 == L'\\' || c1 == L'/' || c1 == L':') {
-                            if (drive < 0x1a)
-                                buf[0] = (wchar_t)(drive + L'a');
-                            else
-                                buf[0] = L'c';
-                            buf[1] = L':';
-                            buf[2] = L'\\';
-                            buf[3] = 0;
-                            src += 1;
-                        } else {
-                            // _wgetdcwd(drive+1, buf, 0x209)
-                            if (_wgetdcwd((int)drive + 1, buf, 0x209) == 0)
-                                Directory::GetCurrentWorkingDirectory(buf);
-                            n = wcslen(buf);
-                            if (!IsFilePathSeparator(buf[n - 1])) {
-                                buf[n] = L'\\';
-                                buf[n + 1] = 0;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (fromDrive) {
-            int drive = _getdrive() - 1;
-            wchar_t c1 = src[0];
-            if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && drive >= 0) {
-                if ((unsigned)drive < 0x1a)
-                    buf[0] = (wchar_t)(drive + L'a');
-                else
-                    buf[0] = L'c';
-                buf[1] = L':';
-                buf[2] = L'\\';
-                buf[3] = 0;
-                src += 1;
-            } else {
-                if (_wgetdcwd(drive + 1, buf, 0x209) == 0)
-                    Directory::GetCurrentWorkingDirectory(buf);
-                n = wcslen(buf);
-                if (!IsFilePathSeparator(buf[n - 1])) {
-                    buf[n] = L'\\';
-                    buf[n + 1] = 0;
-                }
-            }
-        }
+        Directory::GetCurrentWorkingDirectory(base);
+        AppendSeparator(base);
     }
-
-    FullPath(dest, src, buf, mode);
+    return FullPath(dest, path, base, mode);
 }
 }}  // namespace EA::IO
 
+// Joins src to the folder base and resolves "." and ".." components.  dest holds 0x104 characters: an overlong result
+// is cut and gives 0.  An empty base takes src's own root, a missing one the current folder.
 // @ 0x00930670
 namespace EA { namespace IO {
 __declspec(noinline) wchar_t* FullPath(wchar_t* dest, const wchar_t* src, const wchar_t* base, int mode)
 {
-    if (src == 0)
+    if (!src)
         return 0;
-    if (base == 0)
-        return (wchar_t*)FullPath(dest, (const wchar_t*)src, (const wchar_t*)0x104, mode);
+    if (!base)
+        return FullPath(dest, src, 0x104u, mode);
 
-    const wchar_t* pEnd = src + wcslen(src);
-    const wchar_t* pSeek = src;
+    const wchar_t* rest;                                   // what follows the folder
     wchar_t* out = dest;
-
-    const wchar_t* b0 = base;
-    const wchar_t* b1 = base;
-    const wchar_t* b2 = base;
-    bool copyBase = true;
-    if (pSeek == pEnd) {
-        SplitPathPtrs((const wchar_t*)base, &b0, &b1, &b2);
-        const wchar_t* q = b0;
-        if (*b0 == L'\\' || *b0 == L'/' || *b0 == L':')
-            q = b0 + 1;
-        pSeek = q;
-        if (base == q)
-            copyBase = false;
+    wchar_t* const limit = dest + 0x104;
+    const wchar_t* p = base;
+    const wchar_t* end = base + wcslen(base);
+    if (p == end) {
+        const wchar_t *pDir, *pName, *pExt;
+        SplitPathPtrs(src, &pDir, &pName, &pExt);
+        const wchar_t* afterRoot = pDir;
+        if (IsSepChar(*afterRoot))
+            ++afterRoot;
+        p = src;
+        rest = afterRoot;
+        end = afterRoot;
+    } else {
+        rest = src;
     }
-
-    if (copyBase) {
-        do {
-            wchar_t* prev = out;
-            wchar_t c = *b2++;
-            if (c == L'/')
-                c = L'\\';
-            if (prev == dest + 0x104) {
-                dest[0x103] = 0;
+    if (p != end) {
+        while (p != end) {
+            wchar_t c = *p++;
+            if (c == '/')
+                c = '\\';
+            if (out == limit) {
+                limit[-1] = 0;
                 return 0;
             }
-            *prev = c;
-            out = prev + 1;
-        } while (b2 != pSeek);
-
+            *out++ = c;
+        }
         if (!IsFilePathSeparator(out[-1])) {
-            if (out == dest + 0x104) {
-                dest[0x103] = 0;
+            if (out == limit) {
+                limit[-1] = 0;
                 return 0;
             }
-            *out = L'\\';
-            out = out + 1;
+            *out++ = '\\';
         }
     }
-
-    if (out == dest + 0x104) {
-        dest[0x103] = 0;
+    if (out == limit) {
+        limit[-1] = 0;
         return 0;
     }
     *out = 0;
 
-    // now append src with . and .. processing
     {
-        const wchar_t* dirStart;
-        const wchar_t* nameStart;
-        const wchar_t* extStart;
-        SplitPathPtrs(dest, &dirStart, &nameStart, &extStart);
-        bool bVar11 = (dirStart == dest);
-        const wchar_t* cur = dirStart;
-        if (*cur == L'\\' || *cur == L'/' || *cur == L':')
-            cur = cur + 1;
-        bool skip = false;
-        char atStart = 1;
-
+        const wchar_t* next = rest;
+        const wchar_t* pDir;
+        {
+            const wchar_t *pName, *pExt;
+            SplitPathPtrs(dest, &pDir, &pName, &pExt);
+        }
+        const bool noRoot = pDir == dest;
+        bool keepDots = noRoot;                            // ".." may stay when there is nothing left to remove
+        if (IsSepChar(*pDir))
+            ++pDir;
+        bool atStart = true;                               // at the start of a component
+        wchar_t c;
         do {
-            wchar_t c = *pSeek++;
-            if (c == L'\\' || c == L'/' || c == L':') {
-                if (atStart == 0) {
-                    atStart = 1;
-                    if (c == L'/')
-                        c = L'\\';
-                    if (out == dest + 0x104) {
-                        dest[0x103] = 0;
-                        return 0;
-                    }
-                    *out++ = c;
-                }
-                continue;
-            }
-            if (c == L'.') {
-                if (atStart != 0) {
-                    wchar_t nx = *pSeek;
-                    if (nx == 0 || IsFilePathSeparator(nx)) {
-                        if (dirStart < out && IsFilePathSeparator(out[-1]))
-                            continue;
-                    } else if (nx == L'.' &&
-                               ((pSeek[1] == 0 || IsFilePathSeparator(pSeek[1])) && !skip)) {
-                        const wchar_t* ps = out;
-                        if (dirStart < out) {
-                            int i = 0;
-                            do {
-                                if (IsFilePathSeparator(ps[-1]) && (++i > 1))
-                                    break;
-                                ps--;
-                            } while (dirStart < ps);
-                        }
-                        if (!((*ps == L'.' && ps[1] == L'.') &&
-                              !(ps[2] != 0 && !IsFilePathSeparator(ps[2])))) {
-                            if (ps == dirStart)
-                                skip = bVar11;
-                            out = (wchar_t*)ps;
-                            continue;   // loop back with pSeek already advanced
-                        }
-                    }
-                }
-                skip = false;
+            c = *next++;
+            if (IsSepChar(c)) {
+                if (atStart)
+                    continue;
+                atStart = true;
+                if (c == '/')
+                    c = '\\';
             } else {
-                skip = false;
+                if (c != '.') {
+                    keepDots = false;
+                } else if (atStart) {
+                    const wchar_t c1 = *next;
+                    if (c1 == 0 || IsFilePathSeparator(c1)) {
+                        if (out > dest && IsFilePathSeparator(out[-1]))
+                            continue;
+                    } else if (c1 == '.') {
+                        const wchar_t c2 = next[1];
+                        if ((c2 == 0 || IsFilePathSeparator(c2)) && !keepDots) {
+                            int nSeparators = 0;
+                            wchar_t* q;
+                            for (q = out; q > pDir; --q)
+                                if (IsFilePathSeparator(q[-1]) && ++nSeparators > 1)
+                                    break;
+                            if (!(q[0] == '.' && q[1] == '.' && (q[2] == 0 || IsFilePathSeparator(q[2])))) {
+                                out = q;
+                                if (q == pDir)
+                                    keepDots = noRoot;
+                                ++next;
+                                continue;
+                            }
+                        }
+                    }
+                }
+                atStart = false;
             }
-            atStart = 0;
-            if (out == dest + 0x104) {
-                dest[0x103] = 0;
+            if (out == limit) {
+                limit[-1] = 0;
                 return 0;
             }
             *out++ = c;
-            if (c == 0)
-                return dest;
-        } while (true);
+        } while (c);
     }
+    return dest;
 }
 }}  // namespace EA::IO
 

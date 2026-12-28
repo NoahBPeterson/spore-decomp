@@ -12,6 +12,9 @@ extern "C" void* kPieMenuRefCountVtable[];        // 0x01418f94
 extern "C" void* kPieMenuWinProcVtable[];         // 0x01418fa4
 extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 extern "C" char g_0122d76c[];                    // 0x0122d76c
+extern "C" float g_01545da4;                      // 0x01545da4, pi / 2
+extern "C" float g_01545da8;                      // 0x01545da8, pi
+extern "C" float g_0164dc04;                      // 0x0164dc04, 2 pi, set at startup
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -32,6 +35,7 @@ extern "C" char g_0122d76c[];                    // 0x0122d76c
 #include <intrin.h>
 #include "cSPUILayoutManager.h"
 #include "Spui/SPUIHelpers.h"
+#include "sse_helpers.h"
 namespace EA { namespace ResourceMan { class Key; }}
 bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -294,6 +298,7 @@ public:
     void Update();                                                      // 0x008189a0
     void SetText(const wchar_t* text, bool update);                     // 0x00819220
     void SetOrientation(bool lhs, bool update);                         // 0x008192e0
+    void TurnTo(bool lhs);
 };
 
 struct cPieMenuItemInfo {
@@ -1159,103 +1164,103 @@ void cSPUIPieMenuItem::SetOrientation(bool lhs, bool update)
     }
 }
 
+inline Point2D Offset(Point2D p, const EA::RectT<float>& r) { p.x += r.mLeft; p.y += r.mTop; return p; }
+inline int Fewest(int a, int b) { return a > b ? b : a; }
+inline float Lower(float a, float b) { return b > a ? a : b; }
+inline float Higher(float a, float b) { return a > b ? a : b; }
+template <class T> inline const T& MaxOf(const T& a, const T& b) { return a > b ? a : b; }
+inline void Include(EA::RectT<float>& r, const EA::RectT<float>& o) {
+    r.mLeft = Lower(r.mLeft, o.mLeft);
+    r.mTop = Lower(r.mTop, o.mTop);
+    r.mRight = Higher(r.mRight, o.mRight);
+    r.mBottom = Higher(r.mBottom, o.mBottom);
+}
+inline bool Overlap(const EA::RectT<float>& a, const EA::RectT<float>& b) {
+    return a.mRight > b.mLeft && b.mRight > a.mLeft && a.mBottom > b.mTop && b.mBottom > a.mTop;
+}
+__forceinline void cSPUIPieMenuItem::TurnTo(bool lhs) {
+    PieWindow** const slot = lhs ? &mpLHSWindow : &mpRHSWindow;
+    PieWindow* const w = *slot;
+    if (mpCurrentWindow != w) {
+        if (mpCurrentWindow && mpCurrentWindow->GetParent()) mpParentWindow->ChildRemove(mpCurrentWindow);
+        mpCurrentWindow = w;
+        if (mID != 0xffffffff) mpParentWindow->ChildAdd(w);
+        mFlags |= 2;
+        Update();
+        PieWindow* const icon = mpIconWindow;
+        SetIcon(0);
+        SetIcon(icon);
+    }
+}
+
 // @ 0x00819360
 void cSPUIPieMenu::RebuildLayout()
 {
     if (!mbLayoutDirty) return;
-    __declspec(align(16)) int idx[512];
-    int cnt = 0;
-    for (u32 i = 0; i < static_cast<u32>(mItems.mpEnd - mItems.mpBegin); ++i) {
-        cPieMenuItemInfo* it = &mItems.mpBegin[i];
-        if (it->mItem.mID != 0xffffffff) idx[cnt++] = i;
+    __declspec(align(16)) int used[512];
+    int count = 0;
+    for (u32 i = 0; i < static_cast<u32>(mItems.GetCount()); ++i) {
+        if (mItems.mpBegin[i].mItem.mID != 0xffffffff) used[count++] = i;
     }
-    if (cnt < 1) return;
-    mExtents.mLeft = 10000.0f;
-    mExtents.mTop = 10000.0f;
-    mExtents.mRight = -10000.0f;
-    mExtents.mBottom = -10000.0f;
-    int m = mMaxPerCircle;
-    int pos = 0;
-    if (cnt <= m) m = cnt;
-    cPieMenuItemInfo* base = mItems.mpBegin;
-    const EA::RectT<float>& r0 = base[idx[0]].mItem.mpCurrentWindow->GetArea();
-    float ch = r0.mBottom - r0.mTop;
-    float ang0;
-    if (mbStartAtTop) {
-        ang0 = -1.57079637f;
-    } else {
-        int mx = mMaxPerCircle;
-        ang0 = 3.14159274f / static_cast<float>(mx + ((mx & 1) ? 0 : 3));
-    }
-    float R = static_cast<float>(m) * ch * 0.25f;
-    if (R < 70.0f) R = 70.0f;
-    int lvl = -mMaxPerCircle;
+    if (count < 1) return;
+    (PieRect&)mExtents = PieRect(10000.0f, 10000.0f, -10000.0f, -10000.0f);
+    int first = 0;
+    int inCircle = Fewest(count, mMaxPerCircle);
+    const EA::RectT<float>& area = mItems.mpBegin[used[0]].mItem.mpCurrentWindow->GetArea();
+    const float itemHeight = area.mBottom - area.mTop;
+    float startAngle;
+    if (mbStartAtTop)
+        startAngle = -g_01545da4;
+    else
+        startAngle = g_01545da8 / static_cast<float>(mMaxPerCircle + ((mMaxPerCircle & 1) ? 0 : 3));
+    float radius = static_cast<float>(inCircle) * itemHeight * 0.25f;
+    if (radius < 70.0f) radius = 70.0f;
+    int level = -mMaxPerCircle;
     do {
-        int end = m + pos;
-        float step = 6.28318548f / static_cast<float>(m);
-        for (int j = pos; j < end; ++j) {
-            cPieMenuItemInfo* it = &mItems.mpBegin[idx[j]];
-            double ang = static_cast<double>(j) * step + ang0;
-            float x = static_cast<float>(cos(ang) * R);
-            float y = static_cast<float>(sin(ang) * R);
-            PieWindow* win = (x > -1.5258789e-05f) ? it->mItem.mpRHSWindow : it->mItem.mpLHSWindow;
-            if (it->mItem.mpCurrentWindow != win) {
-                if (it->mItem.mpCurrentWindow) {
-                    if (it->mItem.mpCurrentWindow->GetParent())
-                        it->mItem.mpParentWindow->ChildRemove(it->mItem.mpCurrentWindow);
-                }
-                it->mItem.mpCurrentWindow = win;
-                if (it->mItem.mID != 0xffffffff)
-                    it->mItem.mpParentWindow->ChildAdd(win);
-                it->mItem.mFlags |= 2;
-                it->mItem.Update();
-                PieWindow* icon = it->mItem.mpIconWindow;
-                it->mItem.SetIcon(0);
-                it->mItem.SetIcon(icon);
-            }
-            it->mItem.Update();
-            it->mLevel = ++lvl;
-            PieWindow* w = it->mItem.mpCurrentWindow;
-            w->GetPhysicalArea();
-            w->SetPosition(x - it->mItem.mAnchorX, y - it->mItem.mAnchorY);
-            it->mArea = w->GetPhysicalArea();
-            mExtents.mLeft = (it->mArea.mLeft <= mExtents.mLeft) ? it->mArea.mLeft : mExtents.mLeft;
-            mExtents.mTop = (it->mArea.mTop <= mExtents.mTop) ? it->mArea.mTop : mExtents.mTop;
-            mExtents.mRight = (mExtents.mRight <= it->mArea.mRight) ? it->mArea.mRight : mExtents.mRight;
-            mExtents.mBottom = (mExtents.mBottom <= it->mArea.mBottom) ? it->mArea.mBottom : mExtents.mBottom;
+        const float step = g_0164dc04 / static_cast<float>(inCircle);
+        int i = first;
+        const int end = first + inCircle;
+        for (; i < end; ++i, ++first) {
+            cPieMenuItemInfo& info = mItems.mpBegin[used[i]];
+            const float angle = static_cast<float>(i) * step + startAngle;
+            const float x = cosf(angle) * radius;
+            const float y = sinf(angle) * radius;
+            info.mItem.TurnTo(x < -1.5258789e-05f);
+            info.mItem.Update();
+            info.mLevel = ++level;
+            PieWindow* const window = info.mItem.mpCurrentWindow;
+            window->GetPhysicalArea();
+            const Point2D anchor(info.mItem.mAnchorX, info.mItem.mAnchorY);
+            window->SetPosition(x - anchor.x, y - anchor.y);
+            info.mArea = window->GetPhysicalArea();
+            Include(mExtents, info.mArea);
         }
-        pos = end;
-        int rem = cnt - pos;
-        if (rem != 0) {
-            float wv = mExtents.mBottom - mExtents.mTop;
-            float hv = mExtents.mRight - mExtents.mLeft;
-            const float* pm = (wv > hv) ? &wv : &hv;
-            m = static_cast<int>((*pm / ch) * 2.0f + 0.5f);
-            ang0 *= 0.5f;
+        const int left = count - first;
+        if (left != 0) {
+            const float height = mExtents.mBottom - mExtents.mTop, width = mExtents.mRight - mExtents.mLeft;
+            inCircle = SseRoundToInt(MaxOf(height, width) / itemHeight * 2.0f);
+            startAngle *= 0.5f;
         }
-        if (rem < m) m = rem;
-    } while (pos < cnt);
-    for (int pass = 3; pass != 0; --pass) {
-        for (int k = 0; k < cnt; ++k) {
-            cPieMenuItemInfo* a = base + k;
-            if (a->mLevel > 0) {
-                for (int j = 0; j < cnt; ++j) {
-                    cPieMenuItemInfo* b = base + j;
-                    if (b->mLevel < a->mLevel && a->mArea.mRight > b->mArea.mLeft && b->mArea.mRight > a->mArea.mLeft
-                        && a->mArea.mBottom > b->mArea.mTop && b->mArea.mBottom > a->mArea.mTop)
-                        DisjoinItems(b, a, a->mArea.mLeft + a->mItem.mAnchorX, a->mArea.mTop + a->mItem.mAnchorY);
+        if (inCircle > left) inCircle = left;
+    } while (first < count);
+    for (int pass = 0; pass < 3; ++pass) {
+        for (int i = 0; i < count; ++i) {
+            cPieMenuItemInfo& item = mItems.mpBegin[i];
+            if (item.mLevel > 0) {
+                for (int j = 0; j < count; ++j) {
+                    const cPieMenuItemInfo& other = mItems.mpBegin[j];
+                    if (other.mLevel < item.mLevel && Overlap(item.mArea, other.mArea)) {
+                        const Point2D anchor(item.mItem.mAnchorX, item.mItem.mAnchorY);
+                        (this->*(bool (cSPUIPieMenu::*)(const cPieMenuItemInfo*, cPieMenuItemInfo*, Point2D))&cSPUIPieMenu::DisjoinItems)(
+                            &other, &item, Offset(anchor, item.mArea));
+                    }
                 }
-                mExtents.mLeft = (a->mArea.mLeft <= mExtents.mLeft) ? a->mArea.mLeft : mExtents.mLeft;
-                mExtents.mTop = (a->mArea.mTop <= mExtents.mTop) ? a->mArea.mTop : mExtents.mTop;
-                mExtents.mRight = (mExtents.mRight <= a->mArea.mRight) ? a->mArea.mRight : mExtents.mRight;
-                mExtents.mBottom = (mExtents.mBottom <= a->mArea.mBottom) ? a->mArea.mBottom : mExtents.mBottom;
+                Include(mExtents, item.mArea);
             }
         }
     }
-    if (mpBoundsWin.mpObject) {
-        PieRect e(-R, -R, R, R);
-        mpBoundsWin.mpObject->SetPhysicalArea(e);
-    }
+    if (mpBoundsWin.mpObject)
+        mpBoundsWin.mpObject->SetPhysicalArea(PieRect(-radius, -radius, radius, radius));
     mbLayoutDirty = false;
 }
 

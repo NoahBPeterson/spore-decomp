@@ -50,7 +50,7 @@ struct RefVec : LogReporterVec {
     void  insertSlow(void* pos, void* value);              // 0xaea5d0
     void  growAt(void* where, unsigned n, void* value);    // 0xbabb70
     void** FUN_00b05b40(void** pos, void** value);               // 0x00b05b40
-    void*  F05d80(void* pos);                              // 0x00b05d80
+    void*  Erase(void* pos);                              // 0x00b05d80
     void   ResizeRefs(uint32_t n);                             // 0x00b06d90
 };
 
