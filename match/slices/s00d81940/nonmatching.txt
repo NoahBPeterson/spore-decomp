@@ -1,1 +1,0 @@
-00d81b60 1084 SP::DRINK_Tick: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (only 0/400 inputs valid, fault(read)=245, fault(write)=129); size 812 vs 1247, retail uses SSE for the target-vector math and a larger frame (0x60 vs 0x28), and expands the six switch bodies differently
