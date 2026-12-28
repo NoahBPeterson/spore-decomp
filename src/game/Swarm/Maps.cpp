@@ -223,7 +223,6 @@ struct cMapInfo {
     void   NormalizeRound();                                 // 0x00a75270
 
     Vec4   UnpackColor(int packed, uint32_t a);              // 0x00a754f0
-    int    ClassifyOrientation(const float* n, int* out);    // 0x00a75560
 
     void   SetVec3(float* out, uint32_t a);                  // 0x00a756a0 (stdcall)
     float* MulScale(float* out, float* s);                   // 0x00a756d0
@@ -436,47 +435,39 @@ extern "C" void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b) throw(...)
 }
 }}
 
-// Declarations the functions below use (from _at_00a70000.cpp).
-extern const float DAT_01471064;
-
-extern const float DAT_01485378;
-
-extern const float DAT_01485720;
-
 namespace EA {
 namespace Swarm {
 // @ 0x00a75560
-int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv)
+// Finds which face of a cube map a direction hits, and where on that face, both coordinates in [0, 1].
+void __cdecl ClassifyOrientation(const float* direction, int* face, float* faceU, float* faceV)
 {
-    float ax = n[0], ay = n[1], az = n[2];
-    float aax = ax < 0 ? -ax : ax;
-    float aay = ay < 0 ? -ay : ay;
-    float aaz = az < 0 ? -az : az;
+    float absX = fabsf(direction[0]);
+    float absY = fabsf(direction[1]);
+    float absZ = fabsf(direction[2]);
     float u, v;
-    int cls;
-    if (aaz >= aax && aaz >= aay) {
-        u = -(ax / az);
-        v = ay / aaz;
-        cls = (az < DAT_01485378) ? 2 : 0;
-        *out = cls;
-    } else if (aay >= aax) {
-        u = ax / aay;
-        v = az / ay;
-        cls = (ay < DAT_01485378) ? 1 : 3;
-        *out = cls;
+    int axis;
+    if (absZ >= absX && absZ >= absY) {
+        axis = 2;
+        u = -(direction[0] / direction[axis]);
+        v = direction[1] / absZ;
+        *face = (direction[axis] >= 0.0f) ? 0 : 2;
+    } else if (absY >= absX) {
+        axis = 1;
+        u = direction[0] / absY;
+        v = direction[2] / direction[axis];
+        *face = (direction[axis] >= 0.0f) ? 3 : 1;
     } else {
-        u = az / aax;
-        v = ay / ax;
-        cls = (ax < DAT_01485378) ? 5 : 4;
-        *out = cls;
-        if (cls == 4) {
+        axis = 0;
+        u = direction[2] / absX;
+        v = direction[1] / direction[axis];
+        *face = (direction[axis] >= 0.0f) ? 4 : 5;
+        if (*face == 4) {
             u = -u;
             v = -v;
         }
     }
-    *pu = (u + DAT_01485720) * DAT_01471064;
-    *pv = (v + DAT_01485720) * DAT_01471064;
-    return cls;
+    *faceU = (u + 1.0f) * 0.5f;
+    *faceV = (v + 1.0f) * 0.5f;
 }
 }}
 

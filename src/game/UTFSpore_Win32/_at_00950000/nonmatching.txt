@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0095dda0 312 faithful SerPropertyInfo::Commit; complete but codegen differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

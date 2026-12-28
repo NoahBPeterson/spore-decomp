@@ -4567,66 +4567,56 @@ bool Coder::DecodeFinish()
     return res;
 }
 
+// Saves the bytes as an image and, if asked to, appends the packed data after it, with its size and a checksum.
+namespace coder_image {
+struct ImageInfo { char pad00[0x10]; int mWidth, mHeight, mBitsPerPixel; char pad1c[0x438 - 0x1c]; int mColorCount; char pad43c[0x2a70 - 0x43c]; };
+struct ImageStream {
+    char mData[0x14];
+    __forceinline ImageStream() { Stream_CtorB((Stream*)this); }
+    __forceinline ~ImageStream() { ((Stream*)this)->DestroyB(); }
+};
+__forceinline bool WriteValue(EA::IO::IStream* stream, u32 value) { return EA::IO::WriteUint32(stream, &value, 1, 0); }
+}  // namespace coder_image
+
 // @ 0x0068e1a0
-char Coder::Serialize(void* io, int mode)
+char Coder::Serialize(void* io, int type)
 {
-    u32 ver = 4;
-    if (mode != 0 && !mData.empty())
-        return 0;
-    if (mode == 1)
-        ver = 6;
-    else if (mode == 2)
-        ver = 5;
-
-    u8 buf[0x2a70];
-    memset(buf, 0, 0x2a70);
-    u32 m14 = f14;
-    u32 m18 = f18;
-    u32 m1c = f1c * 8;
-    *(u32*)(buf + 0x10) = m14;
-    *(u32*)(buf + 0x14) = m18;
-    *(u32*)(buf + 0x18) = m1c;
-    if (f20 != 0)
-        *(u32*)(buf + 0x438) = 8;
-
-    SerCtx_s0068_d840 ctx;
-    ctx.ctor87cf40();
-    ((Stream*)&ctx)->AttachB(io);
-    if (!ctx.m87d2a0((int)ver, 1)) {
-        ((Stream*)&ctx)->DestroyB();
-        return 0;
+    using namespace coder_image;
+    EA::IO::IStream* const stream = (EA::IO::IStream*)io;
+    int format = 4;
+    if (type != 0 && !mData.empty())
+        return false;
+    switch (type) {
+    case 0:
+        format = 4;
+        break;
+    case 2:
+        format = 5;
+        break;
+    case 1:
+        format = 6;
+        break;
     }
-    int prod = (int)(m1c * m18);
-    int n = (prod + (prod >> 31 & 7)) >> 3;
-    char bl = (char)(((::Stream*)&ctx)->ReadB((int)(buf), (int)(mHeader.mpBegin), n) != 0);
-    ((Stream*)&ctx)->CloseB();
-
-    if (f55 != 0 && !mData.empty()) {
-        u32 h = CRC32((unsigned char const*)gSerTag, 4, 0xffffffff, 0);
-        h = CRC32(mData.mpBegin, mData.size(), h, 1);
-        u32 len = mData.size();
-        bool r = (bl != 0);
-        if (r) {
-            r = ((StreamFn2)VFN(io, 0x28))(io, 0, 2);
-            if (r) {
-                u32 tmp = len;
-                r = EA::IO::WriteUint32((EA::IO::IStream*)io, (const uint32_t*)&tmp, 1, 0);
-                if (r) {
-                    r = ((StreamFn2)VFN(io, 0x38))(io, gSerTag, 4);
-                    if (r) {
-                        r = ((StreamFn2)VFN(io, 0x38))(io, mData.mpBegin, (int)len);
-                        if (r) {
-                            tmp = h;
-                            r = EA::IO::WriteUint32((EA::IO::IStream*)io, (const uint32_t*)&tmp, 1, 0);
-                        }
-                    }
-                }
-            }
+    ImageInfo info;
+    memset(&info, 0, sizeof(info));
+    info.mWidth = f14;
+    info.mHeight = f18;
+    info.mBitsPerPixel = f1c * 8;
+    if (f20)
+        info.mColorCount = 8;
+    ImageStream image;
+    ((Stream*)&image)->AttachB(io);
+    if (((Stream*)&image)->OpenByIdB(format, 1)) {
+        bool ok = ((Stream*)&image)->ReadB((int)&info, (int)&mHeader[0], info.mBitsPerPixel * info.mWidth / 8);
+        ((Stream*)&image)->CloseB();
+        if (f55 && !mData.empty()) {
+            u32 crc = CRC32(gSerTag, 4, 0xffffffff, false);
+            crc = CRC32(&mData[0], mData.size(), crc, true);
+            ok = ok && stream->SetPosition(0, (EA::IO::PositionType)2) && WriteValue(stream, mData.size()) && stream->Write(gSerTag, 4) && stream->Write(&mData[0], mData.size()) && WriteValue(stream, crc);
         }
-        bl = r ? 1 : 0;
+        return ok;
     }
-    ((Stream*)&ctx)->DestroyB();
-    return bl;
+    return false;
 }
 
 // @ 0x0068e3b0
