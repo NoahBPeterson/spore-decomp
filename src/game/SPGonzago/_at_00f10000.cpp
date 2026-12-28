@@ -35,6 +35,7 @@ extern "C" char g_148be14[];
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
+#include "eastl/fixed_string.h"
 using SP::cString;
 #include <intrin.h>
 #include "sse_helpers.h"
@@ -1095,7 +1096,7 @@ template <unsigned int size, unsigned int alignment>
 struct aligned_buffer { __declspec(align(8)) char buffer[size]; };
 }
 namespace eastl {
-class fixed_vector_allocator
+class fixed_vector_allocator_s00f1_6580
 { public:
     allocator_s00f1_6580 mOverflowAllocator;
     void*     mpPoolBegin;
@@ -1107,7 +1108,7 @@ struct fixed_vector_int64_32
     int64_t*               mpBegin;
     int64_t*               mpEnd;
     int64_t*               mpCapacity;
-    fixed_vector_allocator mAllocator;
+    fixed_vector_allocator_s00f1_6580 mAllocator;
     aligned_buffer<32 * sizeof(int64_t), 8> mBuffer;
 
     fixed_vector_int64_32()
@@ -1520,7 +1521,8 @@ struct IWin_s00f1_70c0 {
 	PV2 PV2 PV                                               // +0x08..+0x18
 	virtual int GetWindowType();                             // +0x1c
 	PV2                                                      // +0x20..+0x24
-	virtual bool IsVisible();                                // +0x28
+	virtual int GetFlags();                                  // +0x28 (bit 0: visible)
+	bool IsVisible() { return (GetFlags() & 1) != 0; }
 	PV2 PV                                                   // +0x2c..+0x34
 	virtual void GetRect(int id);                            // +0x38
 	PV8 PV8                                                  // +0x3c..+0x78
@@ -1534,13 +1536,14 @@ struct IWinContainer {
 	PV2 PV2 PV                                               // +0x08..+0x18
 	virtual int GetWindowType();                             // +0x1c
 	PV2                                                      // +0x20..+0x24
-	virtual bool IsVisible();                                // +0x28
+	virtual int GetFlags();                                  // +0x28 (bit 0: visible)
+	bool IsVisible() { return (GetFlags() & 1) != 0; }
 	PV2 PV                                                   // +0x2c..+0x34
 	virtual void GetRect(int id);                            // +0x38
 	PV8 PV8                                                  // +0x3c..+0x78
 	virtual void SetVisible(int a, bool b);                  // +0x7c
 	PV8 PV8 PV8 PV4                                          // +0x80..+0xec
-	virtual IWin_s00f1_70c0* FindChildWindow(uint id, int a, int b);    // +0xf0
+	virtual IWin_s00f1_70c0* FindChildWindow(uint id, int a);    // +0xf0
 	PV2 PV2 PV                                               // +0xf4..+0x108
 	virtual int GetOwnerId(int a);                           // +0x10c
 };
@@ -1610,7 +1613,7 @@ struct WinOwner : WinOwnerBase, IWinContent {                // IWinContent live
 struct IWindowManager_s00f1_70c0 {
 	virtual void v0();                                       // +0x00
 	virtual IWinContent* GetActiveContent();                 // +0x04
-	PV8 PV8 PV2                                              // +0x08..+0x48
+	PV8 PV8 PV                                               // +0x08..+0x48
 	virtual void ContentSet(int a, IWin_s00f1_70c0* w);                 // +0x4c
 };
 struct IGlobalSlots {
@@ -1620,7 +1623,7 @@ struct IGlobalSlots {
 IGlobalSlots* GlobalSlots();                                 // 0x0067ca90
 struct IAudioSystem {
 	virtual void v0();                                       // +0x00
-	PV8 PV8 PV8 PV
+	PV4 PV2 PV
 	virtual int GetSomething();                              // +0x20
 };
 IAudioSystem* EAAudioGetSystemAT();                          // 0x00a206f0
@@ -1629,6 +1632,33 @@ extern "C" void  FUN_00e12f80(void* win, int value);                    // 0x00e
 extern "C" void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
 // 0x00eec570
 extern "C" void* __cdecl FUN_00f14120(void* out, const wchar_t* fmt, ...);  // 0x00f14120
+// the message DoMessage gets (the shared UI window message)
+struct ProgressMessage_s00f1_70c0 {
+	IWin_s00f1_70c0* mpWindow;                               // +0x00
+	uint32_t mPad04;                                         // +0x04
+	uint32_t mType;                                          // +0x08
+	int mControlId;                                          // +0x0c
+	int mKey;                                                // +0x10
+	uint32_t mPad14;                                         // +0x14
+	int mOwnerId;                                            // +0x18
+};
+// eastl::fixed_string<wchar_t, 32>
+struct FixedText_s00f1_70c0 {
+	wchar_t* mpBegin;                                        // +0x00
+	wchar_t* mpEnd;                                          // +0x04
+	wchar_t* mpCapacity;                                     // +0x08
+	void* mpOverflowAllocator;                               // +0x0c
+	wchar_t* mpPoolBegin;                                    // +0x10
+	wchar_t mBuffer[32];                                     // +0x14
+	__forceinline FixedText_s00f1_70c0()
+	{
+		mpPoolBegin = mBuffer;
+		mpBegin = mpEnd = mBuffer;
+		mpCapacity = mBuffer + 32;
+		*mpBegin = 0;
+	}
+	__forceinline ~FixedText_s00f1_70c0() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }   // 0x0057cb80, the same code for every size
+};
 struct cString_s00f1_70c0 {
 	uint32_t mPad00;                                         // +0x00
 	uint32_t mPad04;                                         // +0x04
@@ -6896,211 +6926,184 @@ __declspec(noinline) void cScenarioPaletteOwner::Shutdown()
 }
 
 // @ 0x00f170c0
+// The progress panel's message handler: panel start, the scenario buttons, and
+// the steps of the level-up animation, one per control that finishes.
+// a window counts as visible when it exists and its flags say so
+#define WIN_VISIBLE(w) ((w) ? (w)->IsVisible() : false)
+static __forceinline bool IsWindowReady(IWinContainer* pWindow)
+{
+	return mrc_s00f0db40::m00f0e250((mrc_s00f0db40::IFlagObj*)pWindow) != 0;
+}
+#define PANEL_WINDOW(id) ((cSPUILayout*)mpLayout)->FindWindowByID(id, 1)
 bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 {
-	bool ok = false;
-	int news = data[2];
+	const ProgressMessage_s00f1_70c0* const pMessage = (const ProgressMessage_s00f1_70c0*)data;
+	bool bHandled = false;
 
-	if (news == 1) {
-		if (data[4] != 0x1b)
-			return false;
-		if (mState != 0)
-			return false;
-		if (mpWinB != 0 && mpWinB->IsVisible()) {
-			FUN_00e12f80(mpWinB, 0);
-			mState = 9;
-			return true;
-		}
-		if (!mrc_s00f0db40::m00f0e250((mrc_s00f0db40::IFlagObj*)mpWinA))
-			return true;
-		FUN_00e12f80(mpWinA, 0);
-		mpScenario = (void*)1;
-		mState = 10;
-		((cScenarioResultsRecorder*)this)->RecordResults(1);
-		return true;
-	}
-
-	if (news == 0x287259f6) {
-		switch (data[3]) {
+	switch (pMessage->mType) {
+	case 0x287259f6:                                                 // a button was pressed
+		switch (pMessage->mControlId) {
 		case 0x7c79940:
 		case 0x7c79948:
-			if (mpWinA != 0)
-				((IWin_s00f1_70c0*)mpWinA)->SetVisible(1, false);
-			mpScenario = (void*)((data[3] != 0x7c79948) + 1);
+			if (mpWinA)
+				mpWinA->SetVisible(1, false);
+			mpScenario = (void*)((pMessage->mControlId != 0x7c79948) + 1);
 			mState = 10;
-			((cScenarioResultsRecorder*)this)->RecordResults(1);
-			return true;
-
-		case 0x7c79c50:
-			{
-				IAudioSystem* sysA = EAAudioGetSystemAT();
-				RecordEvent2(0x9ef448c0, sysA != 0 ? sysA->GetSomething() : 0);
-			}
-			if (mpWinA != 0)
-				((IWin_s00f1_70c0*)mpWinA)->SetVisible(1, false);
+			((cScenarioResultsRecorder*)this)->RecordResults(true);
+			bHandled = true;
+			break;
+		case 0x7c79c50: {
+			IAudioSystem* const pAudio = EAAudioGetSystemAT();
+			RecordEvent2(0x9ef448c0, pAudio ? pAudio->GetSomething() : 0);
+			if (mpWinA)
+				mpWinA->SetVisible(1, false);
 			mState = 9;
-			return true;
-
-		case 0x7c79c78:
-			{
-				IAudioSystem* sysB = EAAudioGetSystemAT();
-				RecordEvent2(0x9ef448c0, sysB != 0 ? sysB->GetSomething() : 0);
-			}
-			if (mpWinB != 0)
-				((IWin_s00f1_70c0*)mpWinB)->SetVisible(1, false);
+			bHandled = true;
+			break;
+		}
+		case 0x7c79c78: {
+			IAudioSystem* const pAudio = EAAudioGetSystemAT();
+			RecordEvent2(0x9ef448c0, pAudio ? pAudio->GetSomething() : 0);
+			if (mpWinB)
+				mpWinB->SetVisible(1, false);
 			mState = 9;
-			return true;
-
+			bHandled = true;
+			break;
+		}
 		case 0x7e20437:
-			if (!FUN_00f135b0(0))
-				return true;
-			((Host*)mpFieldB4)->FUN_00f12970();
-			return true;
-
-		default:
-			return false;
+			if (FUN_00f135b0(0))
+				((Host*)mpFieldB4)->FUN_00f12970();
+			bHandled = true;
+			break;
 		}
-	}
-
-	if (news != 0x7e1a521)
-		return false;
-
-	IWin_s00f1_70c0* win = (IWin_s00f1_70c0*)data[0];
-	if (win->GetOwnerId(0) != data[6])
-		return false;
-	bool notVis = !(win != 0 && win->IsVisible());
-	bool visA = win != 0 && win->IsVisible();
-	uint type = win->GetWindowType();
-
-	switch (type) {
-	case 0x774b418:
-		if (!notVis)
-			return false;
-		if (mState == 10)
-			mState2 = 3;
-		return false;
-
-	case 0x7c79d78:
-		if (mState != 2)
-			return true;
-		if (!visA)
-			return true;
-		if (mTimer > 0.0f) {
-			mState = 3;
-			return true;
-		}
-		mState = 0;
-		return true;
-
-	case 0x7db8990:
-		if (mState == 6 && visA) {
-			FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e09668, 1)), 0);
-			mState = 7;
-			return true;
-		}
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e09668, 1)), 1);
-		return true;
-
-	case 0x7e098d0:
-		if (mState != 5)
-			return true;
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7db8991, 1)), 0);
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7db8990, 1)), 1);
-		mState = 6;
-		RecordEvent2(0x3c035721, GetRecorderState());
-		{
-			LayoutObj* layout = mpLayout;
-			int arg = mCountD0 + 0x7d10de0;
-			SetWindowImageFromLayout((UIWindowInterface*)((IWin_s00f1_70c0*)((cSPUILayout*)layout)->FindWindowByID(0x7c55300, 1)), (cSPUILayout*)layout, arg, -1);
-			*(uint32_t*)(*(char**)((char*)gpGlobalUI + 0x7c) + 0x20) = mCountD0;
-			cString_s00f1_70c0 a;
-			a.ctor(0x623d2fc0, 0x7ceb16a, 0);
-			FUN_00e12fc0(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c79b20, 1)), (void*)a.GetText());
-			cString_s00f1_70c0 b;
-			b.ctor(0x623d2fc0, 0x7ceb16b, 0);
-			FUN_00e12fc0(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c79b21, 1)), (void*)b.GetText());
-			b.dtor();
-			a.dtor();
-		}
-		return true;
-
-	case 0x7e09668:
-		if (mState != 7)
-			return true;
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7db8990, 1)), 0);
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c66c00, 1)), 1);
-		{
-			cString_s00f1_70c0 out;
-			FUN_00f14120(&out, L"%d/%d", mCountD0, FUN_00eec570());
-			FUN_00e12fc0(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7c79af8, 1)), (void*)out.mText);
-			((Host*)mpSubA)->FUN_00f126d0();
-			out.dtor();
-		}
-		mState = 8;
-		return true;
-
-	case 0x7e09670:
-		if (!visA)
-			return true;
-		FUN_00e12f80(win, 0);
-		return true;
-
-	case 0x7eb2740:
-		if (mState == 4 && visA) {
-			FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e098d0, 1)), 0);
-			mState = 5;
-			return true;
-		}
-		if (!notVis)
-			return true;
-		FUN_00e12f80(((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x7e098d0, 1)), 1);
-		return true;
-
-	case 0x7c796d0:
-	case 0x7c79820:
-	case 0x7c79918:
 		break;
 
-	default:
-		return false;
-	}
+	case 0x7e1a521:                                                  // a window finished its animation
+		if (pMessage->mpWindow->GetOwnerId(0) == pMessage->mOwnerId) {
+			const bool bVisible = WIN_VISIBLE(pMessage->mpWindow);
+			const bool bHidden = !WIN_VISIBLE(pMessage->mpWindow);
+			switch ((uint32_t)pMessage->mpWindow->GetWindowType()) {
+			case 0x7c79918:
+			case 0x7c79820:
+			case 0x7c796d0:
+				if (mState == 1 && bVisible) {
+					FUN_00e12f80(mpWinA->FindChildWindow(0x7c79d78, 1), 1);
+					if (mpWindow->mMode == 5)
+						FUN_00e12f80(mpWinA->FindChildWindow(0x7e09670, 1), 1);
+					if (mTimeC0 == mTimeC8)
+						mState = 0;
+					else
+						mState = 2;
+				} else if (mState == 10 && bHidden) {
+					if (mpScenario == (void*)1 && FUN_00f135b0(1))
+						((Host*)mpFieldB4)->FUN_00f12970();
+					else
+						mState2 = 3;
+				} else if (mState == 9 && bHidden) {
+					// one of the two panels is gone: show the other one
+					IWinContainer* const& rOther = pMessage->mpWindow == (IWin_s00f1_70c0*)mpWinA ? mpWinB : mpWinA;
+					IWin_s00f1_70c0* const pOther = (IWin_s00f1_70c0*)rOther;
+					FUN_00e12f80(pOther, 1);
+					((IWindowManager_s00f1_70c0*)SP::WindowManager())->ContentSet(0, pOther);
+					mState = 0;
+				}
+				bHandled = true;
+				break;
+			case 0x774b418:
+				if (bHidden && mState == 10)
+					mState2 = 3;
+				break;
+			case 0x7c79d78:
+				if (mState == 2 && bVisible) {
+					if (mTimer > 0.0f)
+						mState = 3;
+					else
+						mState = 0;
+				}
+				bHandled = true;
+				break;
+			case 0x7db8990:
+				if (mState == 6 && bVisible) {
+					FUN_00e12f80(PANEL_WINDOW(0x7e09668), 0);
+					mState = 7;
+				} else if (bHidden) {
+					cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+					FUN_00e12f80(pLayout->FindWindowByID(0x7e09668, 1), 1);
+				}
+				bHandled = true;
+				break;
+			case 0x7e09670:
+				if (bVisible)
+					FUN_00e12f80(pMessage->mpWindow, 0);
+				bHandled = true;
+				break;
+			case 0x7e09668:
+				if (mState == 7 && bHidden) {
+					FUN_00e12f80(PANEL_WINDOW(0x7db8990), 0);
+					FUN_00e12f80(PANEL_WINDOW(0x7c66c00), 1);
+					FixedText_s00f1_70c0 progress;
+					FUN_00f14120(&progress, L"%d/%d", mCountD0, FUN_00eec570());
+					cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+					FUN_00e12fc0(pLayout->FindWindowByID(0x7c79af8, 1), progress.mpBegin);
+					((Host*)mpSubA)->FUN_00f126d0();
+					mState = 8;
+				}
+				bHandled = true;
+				break;
+			case 0x7e098d0:
+				if (mState == 5 && bHidden) {
+					FUN_00e12f80(PANEL_WINDOW(0x7db8991), 0);
+					FUN_00e12f80(PANEL_WINDOW(0x7db8990), 1);
+					mState = 6;
+					RecordEvent2(0x3c035721, GetRecorderState());
+					SetWindowImageFromLayout((UIWindowInterface*)PANEL_WINDOW(0x7c55300), (cSPUILayout*)mpLayout, mCountD0 + 0x7d10de0, -1);
+					*(int*)(*(char**)((char*)gpGlobalUI + 0x7c) + 0x20) = mCountD0;
+					SP::cString title(0x623d2fc0, 0x7ceb16a, 0);
+					{
+						cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+						FUN_00e12fc0(pLayout->FindWindowByID(0x7c79b20, 1), (void*)title.c_str());
+					}
+					SP::cString text(0x623d2fc0, 0x7ceb16b, 0);
+					{
+						cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+						FUN_00e12fc0(pLayout->FindWindowByID(0x7c79b21, 1), (void*)text.c_str());
+					}
+				}
+				bHandled = true;
+				break;
+			case 0x7eb2740:
+				if (mState == 4 && bVisible) {
+					FUN_00e12f80(PANEL_WINDOW(0x7e098d0), 0);
+					mState = 5;
+				} else if (bHidden) {
+					cSPUILayout* const pLayout = (cSPUILayout*)mpLayout;
+					FUN_00e12f80(pLayout->FindWindowByID(0x7e098d0, 1), 1);
+				}
+				bHandled = true;
+				break;
+			}
+		}
+		break;
 
-	if (mState == 1 && visA) {
-		IWin_s00f1_70c0* w = mpWinA->FindChildWindow(0x7c79d78, 1, 1);
-		FUN_00e12f80(w, 0);
-		if (mpWindow->mMode == 5) {
-			w = mpWinA->FindChildWindow(0x7e09670, 1, 1);
-			FUN_00e12f80(w, 0);
+	case 1:                                                          // a key: escape closes the panel
+		if (pMessage->mKey == 0x1b && mState == 0) {
+			if (WIN_VISIBLE(mpWinB)) {
+				FUN_00e12f80(mpWinB, 0);
+				mState = 9;
+			} else if (IsWindowReady(mpWinA)) {
+				FUN_00e12f80(mpWinA, 0);
+				mpScenario = (void*)1;
+				mState = 10;
+				((cScenarioResultsRecorder*)this)->RecordResults(true);
+			}
+			bHandled = true;
 		}
-		if (mTimeC0 != mTimeC8) {
-			mState = 2;
-			return true;
-		}
-	} else if (mState == 10 && notVis) {
-		if (mpScenario != (void*)1 || !FUN_00f135b0(1)) {
-			mState2 = 3;
-			return true;
-		}
-		((Host*)mpFieldB4)->FUN_00f12970();
-		return true;
-	} else {
-		if (mState != 9)
-			return true;
-		if (!notVis)
-			return true;
-		IWin_s00f1_70c0* w = (void*)data[0] == (void*)mpWinA ? (IWin_s00f1_70c0*)mpWinB : (IWin_s00f1_70c0*)mpWinA;
-		FUN_00e12f80(w, 1);
-		((IWindowManager_s00f1_70c0*)SP::WindowManager())->ContentSet(0, w);
+		break;
 	}
-	mState = 0;
-	return true;
+	return bHandled;
 }
+#undef PANEL_WINDOW
+#undef WIN_VISIBLE
 
 struct R_s00f17870 {
     static unsigned char g_013f09b4[];
