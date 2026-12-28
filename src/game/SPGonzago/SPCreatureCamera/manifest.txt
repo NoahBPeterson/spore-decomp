@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?CollectMessageHandlers@@YA_NPAUMsgSource@@PAUMsgMap@@@Z  00d29610  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?AimTowardsTarget@cCamView@@QAEX_N@Z  00d27810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?AvoidTerrainOcclusion@cCreatureCamera_s00d2_5ac0@SP@@QAEXXZ  00d26030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d24550@cCreatureCamera@@QAEXXZ  00d24550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

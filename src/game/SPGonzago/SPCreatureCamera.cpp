@@ -309,6 +309,9 @@ public:
     void UpdateCamera_Free();                                // 0x00d21d90
     void FUN_00d21b10(float x, float y, float z);            // 0x00d21b10
     void FUN_00d21bc0(float x, float y, float z);            // 0x00d21bc0
+    void FUN_00d239a0();                                     // 0x00d239a0
+    void FUN_00d24070();                                     // 0x00d24070
+    void FUN_00d24550();                                     // 0x00d24550
 
     bool mbEnableInput;                       // +0x10
     bool mbSkipInit;                          // +0x11
@@ -2204,6 +2207,72 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
     } else {
         ((tCamCtrl*)this)->FUN_00d20880(position, *(const tVec4*)&m154);
         ((cCreatureCamera*)this)->FUN_00d21bc0(0.0f, 0.0f, distance);
+    }
+}
+
+extern "C" bool IsMouseButtonDown(unsigned int code) throw(...);   // 0x008d2fb0
+// The part of `v` that is perpendicular to `up`, which has length 1.
+inline cSPVector3 LevelPart(const Vector3& v, const Vector3& up) { return Minus(v, Times(up, DotProduct(up, v))); }
+inline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+
+// A mouse button ends the camera's move. Otherwise, once the avatar can be controlled again, the angle between the
+// reference heading and the direction the camera looks in, seen from above, becomes the camera's yaw.
+// @ 0x00d24550
+void cCreatureCamera::FUN_00d24550()
+{
+    if (IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
+        mI1EC = 0;
+        mI1F0 = 0;
+    }
+    if (mI1EC == 0 && mI1F0 == 1) {
+        const unsigned char controllable = FUN_00d20970();
+        if (SP::NounManager()->GetAvatar() && controllable) {
+            if (mb1F4)
+                FUN_00d239a0();
+            else
+                FUN_00d24070();
+            return;
+        }
+        mI1EC = 1;
+    } else if (mI1EC == 1 && mI1F0 == 0) {
+        const unsigned char controllable = FUN_00d20970();
+        if (SP::NounManager()->GetAvatar() && controllable) {
+            Vector3 level;
+            {
+                Vector3 forward;
+                {
+                    Vector3 storage;
+                    SetVector(forward, *RotateByQuat(&storage, &gCameraForwardAxis, &mQ60));
+                }
+                {
+                    Vector3 storage;
+                    SetVector(level, LevelPart(forward, *SP::normalized_safe(&storage, &mV48)));
+                }
+            }
+            {
+                Vector3 heading;
+                {
+                    const cSPVector3 direction(level);
+                    SP::normalized_safe(&heading, &direction);
+                }
+                float yaw = acosf(SseClamp(DotProduct(mReferenceHeading, heading), -1.0f, 1.0f));
+                {
+                    Vector3 storage;
+                    if (DotProduct(CrossProduct(mReferenceHeading, *SP::normalized_safe(&storage, &mV114)), heading) > 0.0f)
+                        yaw *= -1.0f;
+                }
+                mF174 = yaw;
+                mFieldF8 = yaw;
+                mI1EC = 0;
+            }
+        }
     }
 }
 
