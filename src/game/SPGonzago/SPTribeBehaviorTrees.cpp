@@ -18534,9 +18534,7 @@ static __forceinline void* PlaceTargetsCallback_00dbe520()
 }
 static __forceinline void* CheckTargetCallback_00dbe520()
 {
-    union { bool (cSocialActionHost::*mpMethod)(cSocialTarget*); void* mpAddress; } u;
-    u.mpMethod = &cSocialActionHost::CheckSocialTarget;
-    return u.mpAddress;
+    return (void*)&MatchesMoveOrder;
 }
 
 // Starts a creature moving: to its order's target, to the place it was sent, or on with what it was doing.
@@ -18621,7 +18619,6 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             }
         }
 
-<<<<<<< HEAD
         MoveStateOwner* const owner = self->mpAnimMgr->mpOwner;
         int handle;
         MoveResult* resOut;
@@ -18640,8 +18637,8 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                     spd = self->mLoco.GetRadius() * 1.6f;
                 gm->mF1b4 = spd + 1.0f;
                 gm->mpFunc = PlaceTargetsCallback_00dbe520();
-                ((P_00c70110*)gm->mObjPtr)->assign((O_00c70110*)tgt);
-                *(cSPVector3*)&gm->mDestX = dest;
+                ((P_00c70110*)((char*)&gm->mpTarget))->assign((O_00c70110*)tgt);
+                *(cSPVector3*)&gm->mDest.x = dest;
                 gm->mF1b8 = f14 + f18;
                 gm->mF1bc = (f14 + f10) + f18;
                 gm->mF1c0 = f1c;
@@ -18671,8 +18668,8 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                     spd = self->mLoco.GetRadius();
                 gm->mF1b4 = spd + 1.0f;
                 gm->mpFunc = PlaceTargetsCallback_00dbe520();
-                ((P_00c70110*)gm->mObjPtr)->assign((O_00c70110*)tgt);
-                *(cSPVector3*)&gm->mDestX = dest;
+                ((P_00c70110*)((char*)&gm->mpTarget))->assign((O_00c70110*)tgt);
+                *(cSPVector3*)&gm->mDest.x = dest;
                 gm->mF1b8 = f14 + f18;
                 gm->mF1bc = (f14 + f10) + f18;
                 gm->mF1c0 = f1c;
@@ -18684,142 +18681,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, CheckTargetCallback_00dbe520());
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(st->mMoveHandle);
             movement->FUN_00db6ef0(self ? &self->mLoco : 0);
-||||||| ddda538c3c
-    MoveStateOwner* const owner = self->mpAnimMgr->mpOwner;
-    int handle;
-    MoveResult* resOut;
-    if (owner) {
-        handle = owner->mMoveHandle;
-        if (handle == 0) {
-            handle = gMovePool.CreateObject();
-            owner->mMoveHandle = handle;
-            MoveState* gm = gMovePool.GetObject(handle);
-            Tribe_s00db_e140* tribe = ((NounMgr*)SP::NounManager())->FUN_00bfc5f0();
-            if (citizen) tribe = citizen->GetTribe();
-            float spd;
-            if (tribe)
-                spd = tribe->mField268 * DAT_01471064;
-            else
-                spd = self->mLoco.GetRadius() * kF13eedb8;
-            gm->mF1b4 = spd + kF1485720;
-            gm->mpFunc = (void*)0xdb4a60;
-            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
-            gm->mF1bc = (f14 + f10) + f18;
-            gm->mDestX = dest.x;
-            gm->mDestY = dest.y;
-            gm->mF1c0 = f1c;
-            gm->mF1b8 = f14 + f18;
-            gm->mDestZ = dest.z;
-            gm->mF1c8 = kF147c218;
-            gm->mb244 = self->FUN_00c0c160() != -1;
-            gm->mb23c = 0;
-=======
-    MoveStateOwner* const owner = self->mpAnimMgr->mpOwner;
-    int handle;
-    MoveResult* resOut;
-    if (owner) {
-        handle = owner->mMoveHandle;
-        if (handle == 0) {
-            handle = gMovePool.CreateObject();
-            owner->mMoveHandle = handle;
-            MoveState* gm = gMovePool.GetObject(handle);
-            Tribe_s00db_e140* tribe = ((NounMgr*)SP::NounManager())->FUN_00bfc5f0();
-            if (citizen) tribe = citizen->GetTribe();
-            float spd;
-            if (tribe)
-                spd = tribe->mField268 * DAT_01471064;
-            else
-                spd = self->mLoco.GetRadius() * kF13eedb8;
-            gm->mF1b4 = spd + kF1485720;
-            gm->mpFunc = (void*)0xdb4a60;
-            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
-            gm->mF1bc = (f14 + f10) + f18;
-            gm->mDest.x = dest.x;
-            gm->mDest.y = dest.y;
-            gm->mF1c0 = f1c;
-            gm->mF1b8 = f14 + f18;
-            gm->mDest.z = dest.z;
-            gm->mF1c8 = kF147c218;
-            gm->mb244 = self->FUN_00c0c160() != -1;
-            gm->mb23c = 0;
->>>>>>> refs/tri/n2372
         }
-<<<<<<< HEAD
-||||||| ddda538c3c
-        gMovePool.GetObject(handle)->FUN_00db6ef0(&self->mLoco);
-        resOut = res;
-    } else {
-        MoveBlock blk;
-        blk.mpCreature = self;
-        blk.mpTarget = tgt;
-        blk.mDest = dest;
-        MoveState* st = ((MoveFinder*)::GetOrderManager())->FUN_00bca620(0x4eb9c78, (void*)0xdb3e90, &blk);
-        if (!st) {
-            st = ((MoveFinder*)::GetOrderManager())->FUN_00bcb0b0(0x4eb9c78, 0x20, self->GetNounID(), kMoveName);
-            st->mpFunc224 = (void*)0xdb4a20;
-            int const h = gMovePool.CreateObject();
-            st->mMoveHandle = h;
-            MoveState* gm = gMovePool.GetObject(h);
-            float spd;
-            if (citizen)
-                spd = ((Tribe_s00db_e140*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->mField268 * DAT_01471064;
-            else
-                spd = self->mLoco.GetRadius() * kF13eedb8;
-            gm->mF1b4 = spd + kF1485720;
-            gm->mpFunc = (void*)0xdb4a60;
-            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
-            gm->mF1bc = (f14 + f10) + f18;
-            gm->mDestX = dest.x;
-            gm->mDestY = dest.y;
-            gm->mF1c0 = f1c;
-            gm->mF1b8 = f14 + f18;
-            gm->mDestZ = dest.z;
-            gm->mF1c8 = kF147c218;
-            gm->mb244 = self->FUN_00c0c160() != -1;
-            gm->mI248 = 0;
-        }
-        resOut = res;
-        self->mpAnimMgr->FUN_00bcb480(st, self, resOut, (void*)0xdb3e90);
-        gMovePool.GetObject(st->mMoveHandle)->FUN_00db6ef0(&self->mLoco);
-    }
-=======
-        gMovePool.GetObject(handle)->FUN_00db6ef0(&self->mLoco);
-        resOut = res;
-    } else {
-        MoveBlock blk;
-        blk.mpCreature = self;
-        blk.mpTarget = tgt;
-        blk.mDest = dest;
-        MoveState* st = ((MoveFinder*)::GetOrderManager())->FUN_00bca620(0x4eb9c78, (void*)0xdb3e90, &blk);
-        if (!st) {
-            st = ((MoveFinder*)::GetOrderManager())->FUN_00bcb0b0(0x4eb9c78, 0x20, self->GetNounID(), kMoveName);
-            st->mpFunc224 = (void*)0xdb4a20;
-            int const h = gMovePool.CreateObject();
-            st->mMoveHandle = h;
-            MoveState* gm = gMovePool.GetObject(h);
-            float spd;
-            if (citizen)
-                spd = ((Tribe_s00db_e140*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->mField268 * DAT_01471064;
-            else
-                spd = self->mLoco.GetRadius() * kF13eedb8;
-            gm->mF1b4 = spd + kF1485720;
-            gm->mpFunc = (void*)0xdb4a60;
-            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
-            gm->mF1bc = (f14 + f10) + f18;
-            gm->mDest.x = dest.x;
-            gm->mDest.y = dest.y;
-            gm->mF1c0 = f1c;
-            gm->mF1b8 = f14 + f18;
-            gm->mDest.z = dest.z;
-            gm->mF1c8 = kF147c218;
-            gm->mb244 = self->FUN_00c0c160() != -1;
-            gm->mI248 = 0;
-        }
-        resOut = res;
-        self->mpAnimMgr->FUN_00bcb480(st, self, resOut, (void*)0xdb3e90);
-        gMovePool.GetObject(st->mMoveHandle)->FUN_00db6ef0(&self->mLoco);
-    }
->>>>>>> refs/tri/n2372
 
         self->FUN_00c14750(1);
         if (self->mpAux->mField61c)
