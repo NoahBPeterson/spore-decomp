@@ -67,6 +67,7 @@ namespace SP {
 class cPlanetModel {  // defined in SPGonzago/SPPlanetModel.cpp
 public:
     float GetWaterHeight() const;  // 0x00b7e390
+    float GetWaterDepth(const cSPVector3& position, bool useSurface) const;  // 0x00b7e430
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct ObstaclePoint;
@@ -119,7 +120,7 @@ extern "C" char kDefaultPosX;                                                   
 extern "C" char kDefaultPosY;                                                         // 0x016c6ae0
 extern "C" char kDefaultPosZ;                                                         // 0x016c6ae4
 
-extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
+extern "C" float VectorLength(const cSPVector3* v) throw(...);                                              // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 
 extern "C" void* Instance() throw(...);                                                         // 0x00bc30b0
@@ -211,6 +212,7 @@ public:
     float GetAtmosphereScore();                         // 0x00c709d0
     float GetTemperatureScore();                        // 0x00c70a20
     int   GetTechLevel();                               // 0x00c70e00
+    void  FUN_00c70fb0();                               // 0x00c70fb0, returns the terraform score
 };
 namespace SP { namespace Audio {
 class cMixModeManagerImpl {  // defined in SPAudio/SPAudioMixModeManager.cpp
@@ -510,103 +512,97 @@ IEventModifier::IEventModifier()
 }
 }}  // namespace SP::Audio
 
+// An effect map: a picture over the planet's surface.
+struct cEffectMap {
+    virtual int   AddRef();                                  // +0x00
+    virtual int   Release();                                 // +0x04
+    virtual void  v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual float GetValueAt(const cSPVector3& position);    // +0x20
+};
+static __forceinline int TerraformScoreOf(cPlanet_s00c8_30f0* planet) { return (planet->*(int (cPlanet_s00c8_30f0::*)())&cPlanet_s00c8_30f0::FUN_00c70fb0)(); }
+template <int N> struct tEffectsManagerSlots : tEffectsManagerSlots<N - 1> { virtual void Slot(tEffectsManagerSlots<N>*); };
+template <> struct tEffectsManagerSlots<0> {};
+struct cEffectMaps : tEffectsManagerSlots<35> {
+    virtual cEffectMap* GetMap(uint32_t id, int);            // +0x8c
+};
+struct cEffectMapRef {                                       // EA::AutoRefCount<cEffectMap>
+    cEffectMap* mpObject;
+    cEffectMapRef(cEffectMap* map) : mpObject(map) { if (mpObject) mpObject->AddRef(); }
+    ~cEffectMapRef() { if (mpObject) mpObject->Release(); }
+};
+namespace EA { namespace COM { class IRefCount; } }
+struct IRefCountPtr {
+    cEffectMap* mpObject;
+    __declspec(noalias) IRefCountPtr(EA::COM::IRefCount* object);                // 0x00572660
+    ~IRefCountPtr() { if (mpObject) mpObject->Release(); }
+};
+struct cSphereMaps {                                         // what GetHeightAt works on
+    char  pad00[0x34];
+    float mBaseHeight, mHeightScale, mWaterLevel;            // +0x34
+    float mUnknown40, mWaterOffset;                          // +0x40
+};
+struct cPlanetSphere {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08();
+    virtual SP::cTerrainMapSet* GetMapSet();                 // +0x0c
+};
+struct cAudioPlanet { char pad00[0x24]; cPlanetSphere* mpISphere; };   // SP::cPlanetModel
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };   // 0x00b7e3e0, is the position under water
+namespace SP { class cAppModeEditorBase_s00576550 { public: struct Vector3_s00576550 { float x, y, z; }; unsigned int PickHover(const Vector3_s00576550& position); }; }   // 0x00576550
+struct cAppWithMode : tEffectsManagerSlots<14> { virtual unsigned int GetMode(); };   // +0x38
+
 // @ 0x00ea5000
-u32 __stdcall GetSurfaceTypeAt(float height)
+// Which kind of ground is at a place: 1 water, 2 shallow water, 3 where two effect maps are full, 4 and 5 under water on a
+// cold or hot planet that is not terraformed, two ids for well above the water and below the lowest ground, or 0.
+unsigned int __stdcall GetSurfaceTypeAt(const cSPVector3& position)
 {
-    if (((SettingObj*)SP::AssetBrowser())->mbDisabled != 0)
+    if (((SettingObj*)SP::AssetBrowser())->mbDisabled)
         return 0;
-    void* app = SP::App();
-    if (vt::call0<u32>(app, 0x38) == 0xdbdba1 && *(void**)&g_EditorState != 0)
-        return GetEditorSurfaceType(height);
+    if (((cAppWithMode*)SP::App())->GetMode() == 0xdbdba1 && *(void**)&g_EditorState)
+        return ((SP::cAppModeEditorBase_s00576550*)*(void**)&g_EditorState)->PickHover((const SP::cAppModeEditorBase_s00576550::Vector3_s00576550&)position);
 
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
-    if (planet == 0)
+    SP::cPlanetModel* const planet = SP::PlanetModel();
+    if (!planet)
         return 0;
-    void* obj = ((PlanetModel*)SP::PlanetModel())->m24;
-    if (obj == 0)
+    cPlanetSphere* const sphere = ((cAudioPlanet*)SP::PlanetModel())->mpISphere;
+    if (!sphere)
         return 0;
 
-    void* effect = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x107ae878, 0);
-    if (effect != 0) {
-        vt::call0<void>(effect, 0x0);
-        float v = vt::call1<float>(effect, 0x20, height);
-        if (v == 0.0f) {
-            vt::call0<void>(effect, 0x4);
-            return 0;
-        }
-    }
+    const cEffectMapRef mask(((cEffectMaps*)SP::EffectsManager())->GetMap(0x107ae878, 0));
+    if (mask.mpObject && mask.mpObject->GetValueAt(position) == 0.0f)
+        return 0;
 
-    if (planet->CheckAbove(height)) {
-        float d = VectorLength(height) - ((SP::cPlanetModel*)planet)->GetWaterHeight();
-        if (d > 0.5f) {
-            if (effect != 0)
-                vt::call0<void>(effect, 0x4);
-            return 0x7fd0653au;
-        }
-        Terraforming* tf = (Terraforming*)SP::GetActivePlanet();
-        if (tf != 0) {
-            ((::VPlanet*)tf)->GetTemperatureScore();
-            bool low = (0.2f <= ((::VPlanet*)tf)->GetTemperatureScore()) || (tf->GetTerraformScore() != 0) ? false : true;
-            bool high = (((::VPlanet*)tf)->GetTemperatureScore() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
-            if (low) {
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
+    if (((cPlanetModel_s00b7e3e0*)planet)->FUN_00b7e3e0((float*)&position)) {
+        if (VectorLength(&position) - planet->GetWaterHeight() > 0.5f)
+            return 0x7fd0653a;
+        cPlanet_s00c8_30f0* const record = (cPlanet_s00c8_30f0*)SP::GetActivePlanet();
+        if (record) {
+            record->GetTemperatureScore();
+            const bool isCold = record->GetTemperatureScore() < 0.2f && TerraformScoreOf(record) == 0;
+            const bool isHot = record->GetTemperatureScore() > 0.8f && TerraformScoreOf(record) == 0;
+            if (isCold)
                 return 4;
-            }
-            if (high) {
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
+            if (isHot)
                 return 5;
-            }
         }
-        float h = planet->GetWaterDepth(height, 1);
-        if (h > 0.0f) {
-            if (h > 1.0f) {
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
+        const float depth = planet->GetWaterDepth(position, true);
+        if (depth > 0.0f) {
+            if (depth > 1.0f)
                 return 1;
-            }
-            if (effect != 0)
-                vt::call0<void>(effect, 0x4);
             return 2;
         }
     }
 
-    {
-        MapInfo* info = vt::call0<MapInfo*>(obj, 0xc);
-        float h = (info->f44 + info->f3c) * info->f38 + info->f34;
-        TerrainMapSet* set = vt::call0<TerrainMapSet*>(obj, 0xc);
-        float gh = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)((const void*)(size_t)*(u32*)&height)));
-        if (h > gh) {
-            if (effect != 0)
-                vt::call0<void>(effect, 0x4);
-            return 0x2fe99727u;
-        }
-    }
+    const cSphereMaps* const maps = (const cSphereMaps*)sphere->GetMapSet();
+    const float lowest = (maps->mWaterOffset + maps->mWaterLevel) * maps->mHeightScale + maps->mBaseHeight;
+    if (lowest > sphere->GetMapSet()->GetHeightAt(position))
+        return 0x2fe99727;
 
-    void* pa = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x2c9c762, 0);
-    AutoRef ra(pa);
-    void* pb = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x1c8a626, 0);
-    AutoRef rb(pb);
-    if (ra.mp != 0 && rb.mp != 0) {
-        float x = vt::call1<float>(ra.mp, 0x20, height);
-        if (x == 1.0f) {
-            float y = vt::call1<float>(rb.mp, 0x20, height);
-            if (y == 1.0f) {
-                vt::call0<void>(rb.mp, 0x4);
-                vt::call0<void>(ra.mp, 0x4);
-                if (effect != 0)
-                    vt::call0<void>(effect, 0x4);
-                return 3;
-            }
-        }
-    }
-    if (rb.mp != 0)
-        vt::call0<void>(rb.mp, 0x4);
-    if (ra.mp != 0)
-        vt::call0<void>(ra.mp, 0x4);
-    if (effect != 0)
-        vt::call0<void>(effect, 0x4);
+    const IRefCountPtr first((EA::COM::IRefCount*)((cEffectMaps*)SP::EffectsManager())->GetMap(0x2c9c762, 0));
+    const IRefCountPtr second((EA::COM::IRefCount*)((cEffectMaps*)SP::EffectsManager())->GetMap(0x1c8a626, 0));
+    if (first.mpObject && second.mpObject && first.mpObject->GetValueAt(position) == 1.0f && second.mpObject->GetValueAt(position) == 1.0f)
+        return 3;
     return 0;
 }
 
