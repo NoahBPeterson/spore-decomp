@@ -189,7 +189,7 @@ struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlan
 };
 struct cSPSimPlanetHighLOD_s00ff_8460 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
     void AddToList(unsigned int const*, RCObject*);  // 0x00ff88c0
-    void SpawnRallyChargeup(void*, float*);  // 0x00ff8e00
+    void SpawnRallyChargeup(const cSPVector3& position, uint32_t raider);  // 0x00ff8e00
 };
 struct SlotMessage;
 namespace eastl { struct rbtree_node_base; }
@@ -6282,7 +6282,7 @@ __declspec(noinline) bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105
             pRaid->mbPlayerOwned = false;
             ((SP::cSPMission*)pRaid)->Accept();
             cPlayer_s0105_93e0* pPlayer = ((cPlayer_s0105_93e0*)((SP::cGameNounManager*)SpaceGameGet_s0105_93e0())->GetAvatar());
-            ((::cSPSimPlanetHighLOD_s00ff_8460*)pPlayer)->SpawnRallyChargeup((void*)&(position), (float*)(0x638207a));
+            ((::cSPSimPlanetHighLOD_s00ff_8460*)pPlayer)->SpawnRallyChargeup((const cSPVector3&)position, 0x638207a);
         }
     }
     return true;
