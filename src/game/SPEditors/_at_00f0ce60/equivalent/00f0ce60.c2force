@@ -1,0 +1,9 @@
+# 0x00f0ce60: c2's choices that make cl 15.00 build retail's bytes from _at_00f0ce60.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _colorCount$4553 -180
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _effectsCount$4532 -176
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _modelsCount$4526 -172
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _effectsData$4533 -168
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _heightData$4554 -164
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _heights$4556 -108
+slot ?HandleMessage@PaletteItemOneClickPaint@@UAE_NIPAX@Z _effects$4518 -68
