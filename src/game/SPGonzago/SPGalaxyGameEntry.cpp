@@ -27280,96 +27280,83 @@ void cEditorModeUI_s00df_f790::sub_e001a0(int* ev)
     b7e = 1;
 }
 
+struct IEffect_e002b0 { virtual void v00(); virtual void Release(); virtual void Start(int); virtual void Stop(int); };
+struct PositionRecord_e002b0 { EA::ResourceMan::Key mKeys[3]; };
+
 // @ 0x00e002b0
 bool cEditorModeUI_s00df_f790::sub_e002b0(int msg, int* params)
 {
-    if (msg == 0x04249453) {
-        u8 buf[12];
-        sub_dfb0d0(buf);
-        return true;
-    }
-    if (msg == 0x07be7df5) {
-        int a = params[2];
-        if (a == 4) {
-            ((GObj2*)*(int*)0x16a1344)->sub_de86d0(2, 0);
-            return true;
-        }
-        if (a == 3) {
-            void* r = (void*)sub_dd9190();
-            ((Swarm*)r)->FUN_00dda0d0(0);
-            if (p84) {
-                ((void (__thiscall*)(void*, int))(*(void***)p84)[3])(p84, 1);
-                if (p84) {
-                    void* t = p84;
-                    p84 = 0;
-                    ((void (__thiscall*)(void*))(*(void***)t)[1])(t);
-                }
-            }
-            return true;
-        }
-        if (a == 0) {
-            void* r = (void*)sub_dd9190();
-            ((Swarm*)r)->FUN_00dda0d0(2);
-            ((UI_s00df_a5c0*)this)->FUN_a710(1);
-            return true;
-        }
-        if (a == 2) {
-            mode = 0;
-            ((cGalaxyGameEntryImpl*)*(int*)0x16a1344)->ShowGalaxy(0);
-            return true;
-        }
-        if (a == 5) {
-            void* r = (void*)sub_dd9190();
-            ((ClsB*)r)->sub_ddb760();
-            return true;
-        }
-        if (a == 1) {
-            sub_dfa370();
-            ((UI_s00df_a5c0*)this)->FUN_ab20(1);
-            return true;
-        }
-        return true;
-    }
-    if (msg == 0xcc0bf723) {
+    switch ((uint32_t)msg) {
+    case 0xcc0bf723:
         if (mode == 8 && params != 0) {
-            int x = params[0];
-            if (x == 1 || x == 3) {
-                int pm = prevMode;
-                if (pm == 1) {
-                    mode = 1;
-                    b7e = 1;
-                    keyB.mInstance = 0; keyB.mType = 0; keyB.mGroup = 0;
-                } else if (pm == 9) {
-                    keyA.mInstance = 0; keyA.mType = 0; keyA.mGroup = 0;
-                    mode = 0;
-                    keyB.mInstance = 0; keyB.mType = 0; keyB.mGroup = 0;
-                }
-                ((UI_s00df_a5c0*)this)->FUN_ab20(1);
-                b7e = 1;
-                return true;
-            }
-            if (x == 2) {
-                keyA.mInstance = keyB.mInstance; keyA.mType = keyB.mType; keyA.mGroup = keyB.mGroup;
-                keyB.mInstance = 0; keyB.mType = 0; keyB.mGroup = 0;
+            switch (params[0]) {
+            case 2:
                 mode = prevMode;
+                keyA = keyB;
+                keyB = EA::ResourceMan::Key();
                 if (mode == 1) {
                     sub_dffda0();
                     b7e = 1;
-                    ((UI_s00df_a5c0*)this)->FUN_ab20(1);
+                    ((UI_s00df_a5c0*)this)->FUN_ab20(true);
                     b7e = 1;
-                    return true;
+                } else if (mode == 9) {
+                    PositionRecord_e002b0* const record = (PositionRecord_e002b0*)FUN_00ef19f0();
+                    record->mKeys[0] = keyA;
+                    record->mKeys[2] = EA::ResourceMan::Key();
+                    ((cBigEditorObject_s00e3_dca0*)SP::Adjectives())->Activate(1, (const void*)0x1654c10, 1);
+                    f28 = 10;
                 }
-                if (mode == 9) {
-                    X19* e = (X19*)FUN_00ef19f0();
-                    e->f00 = keyA.mInstance; e->f04 = keyA.mType; e->f08 = keyA.mGroup;
-                    e->f18 = 0; e->f1c = 0; e->f20 = 0;
-                    ((cBigEditorObject_s00e3_dca0*)sub_b3d410())->Activate(1, (int*)0x1654c10, 1);
-                    f28 = 0xa;
-                    return true;
+                break;
+            case 1:
+            case 3:
+                if (prevMode == 1) {
+                    mode = 1;
+                    b7e = 1;
+                    keyB = EA::ResourceMan::Key();
+                } else if (prevMode == 9) {
+                    keyA = EA::ResourceMan::Key();
+                    mode = 0;
+                    keyB = EA::ResourceMan::Key();
                 }
+                ((UI_s00df_a5c0*)this)->FUN_ab20(true);
+                b7e = 1;
+                break;
             }
         }
         return true;
+    case 0x7be7df5: {
+        const int action = params[2];
+        if (action == 4) {
+            ((GObj2*)*(int*)&g_16a1344)->sub_de86d0(2, 0);
+        } else if (action == 3) {
+            ((Swarm*)sub_dd9190())->FUN_00dda0d0(0);
+            if (p84) {
+                ((IEffect_e002b0*)p84)->Stop(1);
+                IEffect_e002b0* const old = (IEffect_e002b0*)p84;
+                if (old) {
+                    p84 = 0;
+                    old->Release();
+                }
+            }
+        } else if (action == 0) {
+            ((Swarm*)sub_dd9190())->FUN_00dda0d0(2);
+            ((UI_s00df_a5c0*)this)->FUN_a710(1);
+        } else if (action == 2) {
+            mode = 0;
+            ((cGalaxyGameEntryImpl*)*(int*)&g_16a1344)->ShowGalaxy(0);
+        } else if (action == 5) {
+            ((ClsB*)sub_dd9190())->sub_ddb760();
+        } else if (action == 1) {
+            FUN_00dfa370();
+            ((UI_s00df_a5c0*)this)->FUN_ab20(true);
+        }
+        return true;
+    }
+    case 0x4249453: {
+        char unused[12];
+        ((UI_s00df_a5c0*)this)->FUN_b0d0((char)(int)unused);
+        return true;
+    }
     }
     return false;
 }

@@ -17,6 +17,9 @@
 #include "SP/cSpatialObject.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Messaging/Server.h"
+#include "SP/cPlanetModel.h"
+#include "SP/MathHelpers.h"
+#include "EA/Random/RandomLinearCongruential.h"
 struct Vec3f;
 namespace SP { struct Vec3; }
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -660,5 +663,190 @@ void __cdecl FUN_00d6d530(void* c, int p2, int p3, int p4, int p5, void* state, 
         egg->Release();
 }
 
+// ---- the pair of creatures that mates (0x00d6d5c0)
+class cAnimState;
+int IsAnimRunning(cAnimState*);                                                               // 0x00d99550
+unsigned char PlayIdleAnimation(cSPCreatureBase*, unsigned int, unsigned int);                // 0x00d99570
+namespace SP { class cNest; }
+bool FUN_00d40cc0(SP::cNest*);                                                                // 0x00d40cc0
+void* PosseSim_Instance();                                                                    // 0x00d539d0
+int __fastcall GetNumPosseMembers(void*);                                                     // 0x00d52df0
+struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); };              // 0x00ae0930
+namespace SP { class cCreatureModeStrategy_s00d3_c970 { public: void SignalCreatureEvent(unsigned int eventId); }; }   // 0x00d3cdc0
+namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }   // 0x0169e294
+extern "C" void* CreatureModeStrategy() throw(...);                                           // 0x00d38840
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }                     // 0x01601760
+namespace rw { namespace math { namespace fpu {
+unsigned char operator==(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&); // 0x004232c0
+} } }
+extern Vector3f g_169ed64;                                                                    // 0x0169ed64  the zero vector
+struct cKillInfo {
+    Creature* mpCreature;               // +0x00
+    Creature* mpOther;                  // +0x04
+    int       mField08;                 // +0x08
+    int       mPad0c[3];
+    cKillInfo(Creature* creature, Creature* other) : mpCreature(creature), mpOther(other), mField08(0) {}
+};
+class cCreatureModeStrategy_s00d3_9360 { public: void OnCreatureEvent(unsigned int eventID, cKillInfo* info); };   // 0x00d39360
+struct MatePairState {
+    int    mStep;                       // 0 and 1 wait for the mate, 2 mate
+    int    mMatingStep;
+    bool   mDone;                       // +0x08
+    int    mAnimation;                  // +0x0c
+};
+static __forceinline Vector3f Difference(const Vector3f& a, const Vector3f& b)
+{
+    Vector3f r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3f Negated(const Vector3f& v)
+{
+    Vector3f r;
+    r.x = -v.x;
+    r.y = -v.y;
+    r.z = -v.z;
+    return r;
+}
+static __forceinline Vector3f Times(const Vector3f& v, const float& f)
+{
+    Vector3f r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+static __forceinline void CopyTo(const Vector3f& v, cSPVector3& out)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// What the tick needs of the creature's bases: the slot that sets its target, and its cCombatant part.
+struct MateTargeting {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void SetTarget(void* combatant, int, int);                    // +0x84
+};
+struct MateHead { uint8_t mData[0x5a8]; };
+struct MateCombatant { void* mpVtable; };
+struct MateBases : MateHead, MateCombatant {};
+
+// The two creatures walk up to each other, face each other and mate.
+// @ 0x00d6d5c0
+bool MATE_LEAD_Tick(void* creature, int, int, unsigned, int, void* memory, int, float)
+{
+    MatePairState* const state = (MatePairState*)memory;
+    switch (state->mStep) {
+    case 2: {
+        Creature* const self = (Creature*)creature;
+        Creature* const mate = (Creature*)((Simulator_cCreatureBase*)self)->ApplyCombatTarget();
+        if (!mate)
+            return false;
+        switch (state->mMatingStep) {
+        case 0: {
+            SP::cPlanetModel* const planet = SP::PlanetModel();
+            const cSPVector3 matePosition = SpatialOf(mate).GetPosition();
+            cSPVector3 mateGoal = SpatialOf(mate).GetPosition();
+            cSPVector3 selfGoal = SpatialOf(self).GetPosition();
+            cSPVector3 direction;
+            SP::normalized_safe(&direction, &(const cSPVector3&)cSPVector3(Difference(selfGoal, matePosition)));
+            if (direction == g_169ed64)
+                CopyTo(Negated(SpatialOf(self).GetFacing()), direction);
+            mateGoal = planet->DirectionToSurfaceOrWaterPosition(Difference(matePosition, Times(direction, SpatialOf(mate).SpatialSlot29())));
+            selfGoal = planet->DirectionToSurfaceOrWaterPosition(Sum(matePosition, Times(direction, SpatialOf(self).SpatialSlot29())));
+            ((::cSPCreatureBase_s00c1_bad0*)mate)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (Vec3f*)&mateGoal, (Vec3f*)&direction, 0.1f, SpatialOf(mate).SpatialSlot29());
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (Vec3f*)&selfGoal, (Vec3f*)&(const cSPVector3&)cSPVector3(Negated(direction)), 0.1f, SpatialOf(self).SpatialSlot29());
+            state->mMatingStep = 1;
+            break;
+        }
+        case 1:
+            if (((CLocoObject*)&mate->mLoco)->IsNearGoal() && ((CLocoObject*)&self->mLoco)->IsNearGoal()) {
+                ((VFn_v)VSLOT(&self->mLoco, 0xec))(&self->mLoco);
+                ((VFn_v)VSLOT(&mate->mLoco, 0xec))(&mate->mLoco);
+                if (TestFlag(self, 9)) {
+                    Herd* const herd = (Herd*)GetDesiredAvatarHerd(1);
+                    if (herd && herd->mpMember)
+                        FUN_00d40cc0((SP::cNest*)herd->mpMember);
+                }
+                {
+                    EggEventTarget target;
+                    ((::Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(
+                        0x112aea10, (int)((CamInfo*)&target)->initDefault(&self->mLoco), 0);
+                    ((CActTarget_s00ad_7ad0*)&target)->Dtor();
+                }
+                ((::cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CRG_LaidEgg", 1, 0, 0, 0, 0);
+                ((SP::cCreatureModeStrategy_s00d3_c970*)CreatureModeStrategy())->SignalCreatureEvent(0x335dd8bb);
+                switch (SP::sMathRandom.RandomUint32Uniform(4)) {
+                case 0:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x31527640, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x31527641, -1, 0);
+                    break;
+                case 1:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4f39ea7, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x4f39ece, -1, 0);
+                    break;
+                case 2:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4f39ead, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x4f39ee6, -1, 0);
+                    break;
+                case 3:
+                    state->mAnimation = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4f39ebd, -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)mate)->InterruptAnimation(0x4f39eef, -1, 0);
+                    break;
+                }
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd335362f, &cKillInfo(self, mate));
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd335362f, &cKillInfo(mate, self));
+                *(uint32_t*)&self->mFlags |= 0x40;
+                state->mMatingStep = 2;
+            }
+            break;
+        case 2:
+            if (self->FUN_00c12400(state->mAnimation)) {
+                state->mDone = true;
+                ((CreatureBase*)self)->FUN_00c02c20(GetNumPosseMembers(PosseSim_Instance()) + 1);
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd3353630, &cKillInfo(self, mate));
+                ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0xd3353630, &cKillInfo(mate, self));
+                return false;
+            }
+            break;
+        case 3:
+            if (self->FUN_00c123f0(0))
+                return false;
+            break;
+        }
+        break;
+    }
+    case 0:
+    case 1: {
+        Creature* const self = (Creature*)creature;
+        void* const stimulus = ((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(8, 0);
+        Creature* const mate = (Creature*)GetAnimalFromStimulus((cStimulusContext*)stimulus);
+        if (!stimulus || !mate)
+            return false;
+        if (state->mStep != 1 && ((unsigned char)IsAnimRunning((cAnimState*)stimulus)
+            || (PlayIdleAnimation((cSPCreatureBase*)mate, 8, 0) && mate->mpBehaviorTree->mKey != 0x91bffc22))) {
+            state->mStep = 1;
+        } else if (mate->mpBehaviorTree->mKey == 0x91bffc22) {
+            state->mStep = 2;
+            state->mMatingStep = 0;
+            ((MateTargeting*)self)->SetTarget(static_cast<MateCombatant*>((MateBases*)mate), 1, 0);
+        }
+        break;
+    }
+    }
+    return true;
+}
+
 // globals this file uses, with the values the game starts with
 float DAT_01582f8c = 15.0f;  // 0x01582f8c
+Vector3f g_169ed64;           // 0x0169ed64

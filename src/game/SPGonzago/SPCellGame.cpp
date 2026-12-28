@@ -3019,7 +3019,7 @@ bool        FUN_00e69a90(int a, int b, int c, int d, float e, float f);         
 bool        FUN_00e69c10(int a, int b, int c, float d, float t);                // 0x00e69c10
 bool         FUN_00e69e00(int a, int b, int c, float d, float t);                // 0x00e69e00
 bool        FUN_00e6a090(int a, int b, int c, float d, float t);                // 0x00e6a090
-void        FUN_00e75c30(float t);                                              // 0x00e75c30
+bool        FUN_00e75c30(float t);                                              // 0x00e75c30
 void        FUN_00e76360(void* a, int b, int c, int d, void* e, void* f, void* g,
                          int h, float i, int j, int k, float l);                // 0x00e76360
 
@@ -14243,15 +14243,20 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
 
 // ---- cell generation and mating helpers (0x00e75900 to 0x00e76360)
 // Retail offsets of the fields these read; SP/cSPCell.h, SP/cCellGame.h and SP/cCellUI.h place them elsewhere.
+struct Point_s00e75900 { float x, y, z; };
 struct Cell_s00e75900 {
-    char  mPad000[0xa0];
+    int   mHandle;                // +0x00
+    char  mPad004[0x4c - 0x04];
+    Point_s00e75900 mPosition;          // +0x4c
+    char  mPad058[0xa0 - 0x58];
     float mAlpha;                 // +0xa0
     char  mPad0a4[0x112 - 0xa4];
     bool  f_112;                  // +0x112
     bool  f_113;                  // +0x113
     char  mPad114[0x16c - 0x114];
     bool  f_16c;                  // +0x16c
-    char  mPad16d[0x178 - 0x16d];
+    int   mPartner;               // +0x170, a cell handle
+    char  mPad174[0x178 - 0x174];
     bool  f_178;                  // +0x178
     char  mPad179;
     bool  f_17a;                  // +0x17a
@@ -14262,7 +14267,9 @@ struct Cell_s00e75900 {
     bool  f_17f;                  // +0x17f
     char  mPad180[0x188 - 0x180];
     bool  f_188;                  // +0x188
-    char  mPad189[0x1b0 - 0x189];
+    bool  f_189;                  // +0x189
+    int   f_18c;                  // +0x18c
+    char  mPad190[0x1b0 - 0x190];
     int   f_1b0;                  // +0x1b0
     char  mPad1b4[0x1c4 - 0x1b4];
     float f_1c4[3];               // +0x1c4
@@ -14300,11 +14307,17 @@ struct CellGame_s00e75900 {
     float           f_51cc;       // +0x51cc
     char            mPad51d0[4];
     int             mMateCellIndex; // +0x51d4
+    char            mPad51d8[4];
+    bool            f_51dc;       // +0x51dc
 };
 struct CellUI_s00e75900 {
     char         mPad000[0x90];
     cSPUILayout* mpLayout;        // +0x90
-    char         mPad094[0x936 - 0x94];
+    char         mPad094[0xe4 - 0x94];
+    bool         f_e4;            // +0xe4
+    Point_s00e75900 f_e8;         // +0xe8
+    float        f_f4;            // +0xf4
+    char         mPad0f8[0x936 - 0xf8];
     bool         f_936;           // +0x936
 };
 #define gspCellGame_s00e75900 (*(CellGame_s00e75900**)&gCellGame)
@@ -14428,6 +14441,78 @@ bool FUN_00e75c20()
 {
     FUN_00e75b80();
     return false;
+}
+
+static __forceinline Point_s00e75900 Difference_s00e75900(const Point_s00e75900& a, const Point_s00e75900& b)
+{
+    Point_s00e75900 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Point_s00e75900 Sum_s00e75900(const Point_s00e75900& a, const Point_s00e75900& b)
+{
+    Point_s00e75900 r;
+    r.x = a.x + b.x;
+    r.z = a.z + b.z;
+    r.y = a.y + b.y;
+    return r;
+}
+static __forceinline Point_s00e75900 Times_s00e75900(const Point_s00e75900& v, float f)
+{
+    Point_s00e75900 r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+static __forceinline float Length_s00e75900(const Point_s00e75900& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+static __forceinline Cell_s00e75900* GetCell_s00e75900(cObjectPool& cells, unsigned int handle) { return (Cell_s00e75900*)cells.Get(handle); }
+static __forceinline void StartMating(Cell_s00e75900* cell, const Cell_s00e75900* partner)
+{
+    cell->f_17c = true;
+    cell->f_17b = true;
+    cell->f_17f = true;
+    cell->f_178 = true;
+    cell->f_17a = true;
+    cell->f_17e = true;
+    cell->f_188 = true;
+    cell->f_16c = true;
+    cell->f_189 = true;
+    cell->mPartner = partner->mHandle;
+}
+
+// Moves the player's cell and its mate towards each other, with the camera on the point between them.
+// @ 0x00e75c30
+bool FUN_00e75c30(float time)
+{
+    Cell_s00e75900* const mate = GetCell_s00e75900(gspCellGame_s00e75900->mCells, gspCellGame_s00e75900->mMateCellIndex);
+    Cell_s00e75900* const avatar = GetCell_s00e75900(gspCellGame_s00e75900->mCells, gspCellGame_s00e75900->mAvatarCellIndex);
+    if (!mate || !avatar)
+        return false;
+
+    FUN_00e82690(0x1e08f6a, 1.0f);
+    StartMating(mate, avatar);
+    StartMating(avatar, mate);
+    ((void (__cdecl*)(int, float))&FUN_00e68170)((int)mate, time);
+    CellApplyTurn((Cell_s00e6_e8c0*)mate, 1.0f, time);
+    ((void (__cdecl*)(int, float))&FUN_00e68170)((int)avatar, time);
+    CellApplyTurn((Cell_s00e6_e8c0*)avatar, 1.0f, time);
+    if (Length_s00e75900(Difference_s00e75900(avatar->mPosition, mate->mPosition)) > 4.0f) {
+        FUN_00e6f800((int)avatar, mate->mHandle, time, 1.0f, 1.0f, 8, 0, 0);
+        FUN_00e6f800((int)mate, avatar->mHandle, time, 1.0f, 1.0f, 8, 0, 0);
+    }
+    mate->f_18c = 0x41;
+    avatar->f_18c = 0x42;
+
+    gspCellUI_s00e75900->f_e4 = true;
+    const Point_s00e75900& start = mate->mPosition;
+    const Point_s00e75900& end = avatar->mPosition;
+    gspCellUI_s00e75900->f_e8 = Sum_s00e75900(start, Times_s00e75900(Difference_s00e75900(end, start), 0.5f));
+    gspCellUI_s00e75900->f_f4 = 3.0f;
+    gspCellGame_s00e75900->f_51dc = true;
+    return true;
 }
 
 // @ 0x00e75ea0
