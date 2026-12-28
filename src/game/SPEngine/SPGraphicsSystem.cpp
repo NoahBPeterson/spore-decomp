@@ -28,6 +28,7 @@
 #include "EA/Text/TextStyle.h"
 #include "SP/cTextureInstance.h"
 #include "SP/cShadowWorld.h"
+#include "SPEngine/GraphicsSystemCallees.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
@@ -2175,7 +2176,6 @@ struct FilterChain_006f8d40 : IStartupRefCounted {
     FilterChain_006f8d40();                                               // 0x006f8d40
     char mData[0x228 - 0x04];
 };
-struct cEffectsResources { bool ResourceInfoInit(); };                    // 0x006f1860
 namespace port_006f2710 {
 struct cEffectsResources31b0 : IStartupRefCounted {
     cEffectsResources31b0();                                              // 0x006f31b0
@@ -2195,8 +2195,8 @@ struct cEffectsRendererMain : IStartupRefCounted {
     char mData[0x388 - 0x04];
 };
 struct ShadowWorldPrimary { virtual void v00(); int mPad; };
-struct cShadowWorld_00781d60 : ShadowWorldPrimary, IStartupRefCounted {   // the reference count's vtable is at +0x08
-    cShadowWorld_00781d60();                                              // 0x00781d60
+struct ShadowWorldObject : ShadowWorldPrimary, IStartupRefCounted {   // the reference count's vtable is at +0x08
+    ShadowWorldObject();                                              // 0x00781d60
     char mData[0x228 - 0x0c];
 };
 
@@ -2269,7 +2269,7 @@ struct cGraphicsSystemStartupView {
     StartupRef<FilterChain_006f8d40> mFilterChainRenderer;                // +0x030
     StartupRef<port_006f2710::cEffectsResources31b0> mEffectsResources;   // +0x034
     StartupRef<cEffectsRendererMain> mEffectsRenderer;                    // +0x038
-    StartupRef<cShadowWorld_00781d60> mShadowWorld;                       // +0x03c
+    StartupRef<ShadowWorldObject> mShadowWorld;                       // +0x03c
     char pad040[0x80 - 0x40];
     void* mCameraSnapshotZTexture;                                        // +0x080
     char pad084[0x8c - 0x84];
@@ -2338,9 +2338,9 @@ bool cGraphicsSystemStartupView::Init()
     mEffectsRenderer->SetRenderLevel(0x1f);
     FUN_0067e020((int)(cEffectsRendererMain*)mEffectsRenderer);
 
-    mShadowWorld = new ("App", 0, 0, 0, 0) cShadowWorld_00781d60();
-    ((SP::cShadowWorld*)(cShadowWorld_00781d60*)mShadowWorld)->Update();
-    FUN_0067dfd0((int)(IStartupRefCounted*)(cShadowWorld_00781d60*)mShadowWorld);
+    mShadowWorld = new ("App", 0, 0, 0, 0) ShadowWorldObject();
+    ((SP::cShadowWorld*)(ShadowWorldObject*)mShadowWorld)->Update();
+    FUN_0067dfd0((int)(IStartupRefCounted*)(ShadowWorldObject*)mShadowWorld);
 
     mRenderer->AddRenderObject(new ("App", 0, 0, 0, 0) StartupRenderObject(), 0, 0);
 
