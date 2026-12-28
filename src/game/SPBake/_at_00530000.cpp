@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "vector_trunc_helpers.h"
 #include "SP/EditorUtils/ExportContainers.h"
 #include "cSPVector3.h"
 #include "SPGonzago/VectorOperators.h"
@@ -1198,22 +1199,31 @@ Vector3_s53e120* cPaintVarCtx::ToLocal(Vector3_s53e120* out, uint32_t color)
 }
 #pragma optimize("", on)
 
+struct ColorChannels { int x, y, z; };
+static __forceinline void CopyFields(rw::math::fpu::Vector3Value& out, const rw::math::fpu::Vector3Value& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+static __forceinline void SetChannels(cColor32* out, uint8_t r, uint8_t g, uint8_t b)
+{
+    out->mB = b;
+    out->mG = g;
+    out->mR = r;
+    out->mA = 0;
+}
+// Vector3_Mul as its callers see it: the product comes back as a value.
+typedef rw::math::fpu::Vector3Value (__cdecl* VectorMulFn)(const rw::math::fpu::Vector3Value& v, const float& s);
+
 // @ 0x0053eba0
 cColor32* cPaintVarCtx::MapColor(cColor32* out, const Vector3_s53e120* p)
 {
-    Vector3_s53e120 scaled;
-    const rw::math::fpu::Vector3Value& delta = *p - mOffset;
-    Vector3_s53e120* pScaled = Vector3_Mul(&scaled, &delta, &mInvScale);
-    int iX = (int)pScaled->x;
-    int iY = (int)pScaled->y;
-    int iZ = (int)pScaled->z;
-    uint8_t vB = (uint8_t)iZ;
-    uint8_t vG = (uint8_t)iY;
-    uint8_t vR = (uint8_t)iX;
-    out->mB = vB;
-    out->mG = vG;
-    out->mR = vR;
-    out->mA = 0;
+    ColorChannels cell;
+    rw::math::fpu::Vector3Value scaled;
+    CopyFields(scaled, ((VectorMulFn)&Vector3_Mul)(*p - mOffset, mInvScale));
+    TruncVector3ToInts(&scaled.x, &cell.x);
+    SetChannels(out, (uint8_t)cell.x, (uint8_t)cell.y, (uint8_t)cell.z);
     return out;
 }
 
