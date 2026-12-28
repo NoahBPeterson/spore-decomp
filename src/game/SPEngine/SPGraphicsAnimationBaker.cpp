@@ -28,16 +28,8 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-struct Arena {   // thiscall members (this = the arena in ecx)
-    u32 GetNumExportedObjects();                          // 0x011e23a0
-    int GetExportedObjectByIndex(u32 index, void* obj);   // 0x011e28e0
-};
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
-extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
-namespace SP { void  RegisterResource(u32, u32) throw(...); }                          // FUN_006acfe0
-extern "C" void  WriteTextureAsyncFallback(u32, u32) throw(...);                          // WriteTextureAsyncFallback
-extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 struct cAnimationBaker {
     static void GetBakedAnimations(EA::ResourceMan::Resource* pSource, EA::ResourceMan::Resource** ppBaked);
 };
@@ -45,10 +37,6 @@ struct cAnimationBaker {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
-extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
-namespace SP { void  RegisterResource(u32, u32) throw(...); }                          // FUN_006acfe0
-extern "C" void  WriteTextureAsyncFallback(u32, u32) throw(...);                          // WriteTextureAsyncFallback
-extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 
 // @ 0x006c12e0
 u32 VecDtorRange(u32 first, u32 last, u32 out)
@@ -297,20 +285,156 @@ void FixedVec4::DoInsertValue(u32* pos, const u32& value)
     *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
+void* SP_GetSaveArea(uint32_t key);   // 0x006b1f90
+void RegisterKDTreeAsset(void* a, void* b, void* c, int count, int d, int e, const char* name);   // 0x006c24b0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key* key, EA::ResourceMan::Resource* resource) throw(...);   // 0x006acfe0
+struct IResProv;
+struct Key3;
+extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...);   // 0x006b4b60
+
+struct SizeAlign_006c1680 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_006c1680(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_006c1680 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_006c1680();    // 0x006c0fa0
+    ~Descriptor_006c1680();   // 0x00c2e4e0
+};
+struct DescriptorArray_006c1680 {
+    Descriptor_006c1680 mDescriptors[4];
+};
+struct ArenaDescriptor_006c1680 : DescriptorArray_006c1680 {
+    ArenaDescriptor_006c1680()
+    {
+        (SizeAlign_006c1680&)mDescriptors[0] = SizeAlign_006c1680(0, 1);
+    }
+};
+struct TargetResource_006c1680 {
+    void* mMemory[4];
+    TargetResource_006c1680()
+    {
+        memset(mMemory, 0, sizeof(mMemory));
+        mMemory[0] = 0;
+    }
+};
+struct ExportedObject_006c1680 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetResource_006c1680 mResource;
+    ArenaDescriptor_006c1680 mDescriptor;
+    ExportedObject_006c1680() : mnType(0), mpObject(0) {}
+};
+struct Arena_006c1680 {
+    int GetNumExportedObjects();   // 0x011e23a0
+    void GetExportedObjectByIndex(int index, ExportedObject_006c1680* object);   // 0x011e28e0
+};
+struct ArenaResource_006c1680 {
+    char mHead[0x18];
+    Arena_006c1680* mpArena;   // +0x18
+};
+
+static inline void InsertValue_006c1680(void* pVector, u32* pPosition, const u32& value)
+{
+    ((FixedVec4*)pVector)->DoInsertValue(pPosition, value);
+}
+static inline void InsertValue_006c1680(void* pVector, u32** pPosition, u32* const& value)
+{
+    ((FixedVec4*)pVector)->DoInsertValue((u32*)pPosition, (const u32&)value);
+}
+static inline void InsertValue_006c1680(void* pVector, ExportedObject_006c1680* pPosition, const ExportedObject_006c1680& value)
+{
+    ((FixedVec38*)pVector)->DoInsertValue((Elem38*)pPosition, (const Elem38&)value);
+}
+// the header of a fixed_vector
+template <typename T> struct VectorBase_006c1680 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator;
+    T* mpPoolBegin;
+    int mPad14;
+    __forceinline ~VectorBase_006c1680()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[]((void*)mpBegin);
+    }
+};
+template <typename T, int nCapacity> struct FixedVector_006c1680 : VectorBase_006c1680<T> {
+    char mBuffer[nCapacity * sizeof(T)];   // +0x18
+    FixedVector_006c1680()
+    {
+        mpPoolBegin = (T*)mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + nCapacity;
+    }
+    __forceinline ~FixedVector_006c1680()
+    {
+        T* const pEnd = mpEnd;
+        for (T* p = mpBegin; p < pEnd; ++p)
+            p->~T();
+    }
+    int size() const { return mpEnd - mpBegin; }
+    T& operator[](int i) { return mpBegin[i]; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) T(value);
+        else
+            InsertValue_006c1680(this, mpEnd, value);
+    }
+};
+static inline u32* Find_006c1680(u32* first, u32* last, const u32& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+
 // @ 0x006c1680
+// Saves the parts of a baked animation: collects the exported objects of the known types, clears the first word of
+// each animation while the asset is written, and puts those words back afterwards.
 void CollectArenaObjects(int self, u32* out, u32 a3)
 {
-    void* arena = *(void**)(self + 0x18);
-    for (int i = 0; i < (int)((Arena*)arena)->GetNumExportedObjects(); ++i) {
-        char obj[0x38];
-        sub_11e0b85(obj + 0x18, 8, 4, (void*)0x6c0fa0, (void*)&NoOp);
-        *(u32*)(obj + 0x18) = 0;
-        *(u32*)(obj + 0x1c) = 1;
-        ((Arena*)arena)->GetExportedObjectByIndex(i, obj);
-        sub_11e0b22(obj + 0x18, 8, 4, (void*)&NoOp);
+    Arena_006c1680* const pArena = ((ArenaResource_006c1680*)self)->mpArena;
+    FixedVector_006c1680<u32, 8> types;
+    types.mpEnd = types.mpBegin + 7;
+    types[0] = 0x70001;
+    types[1] = 0x70002;
+    types[2] = 0x70003;
+    types[3] = 0x7000f;
+    types[4] = 0xff0000;
+    types[5] = 0xff0001;
+    types[6] = 0x7000c;
+    const int nCount = pArena->GetNumExportedObjects();
+    FixedVector_006c1680<ExportedObject_006c1680, 32> objects;
+    for (int i = 0; i < nCount; ++i) {
+        ExportedObject_006c1680 object;
+        pArena->GetExportedObjectByIndex(i, &object);
+        if (Find_006c1680(types.mpBegin, types.mpEnd, object.mnType) != types.mpEnd)
+            objects.push_back(object);
     }
-    SP::RegisterResource(a3, out[0]);
-    WriteTextureAsyncFallback(out[0], sub_b1f90(0x49a3d83, 0, 0));
+    FixedVector_006c1680<u32*, 32> animations;
+    FixedVector_006c1680<u32, 32> values;
+    const int nObjects = objects.size();
+    for (int i = 0; i < nObjects; ++i) {
+        if (objects[i].mnType == 0x7000c) {
+            u32* pAnimation = (u32*)objects[i].mpObject;
+            animations.push_back(pAnimation);
+            values.push_back(*pAnimation);
+            *pAnimation = 0;
+        }
+    }
+    RegisterKDTreeAsset(out, (void*)self, objects.mpBegin, objects.size(), (int)types.mpBegin, types.size(), "RenderAsset/Animations");
+    FUN_006acfe0((EA::ResourceMan::Key*)a3, (EA::ResourceMan::Resource*)out[0]);
+    WriteTextureAsyncFallback((void*)out[0], SP_GetSaveArea(0x49a3d83), 0, 0);
+    const int nAnimations = animations.size();
+    for (int i = 0; i < nAnimations; ++i) {
+        u32* const pAnimation = animations[i];
+        *pAnimation = values[i];
+    }
 }
 
 // @ 0x006c1ae0
