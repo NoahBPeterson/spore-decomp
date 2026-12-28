@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00918cf0 555 regalloc: complete loop/switch but the register allocation differs throughout and the shared SetPosition/return tails are duplicated in ours; size 733 vs 761 (retail frame 0x24 with edi=this and the id in [esp+0x38]); ReadVarU64 is called through a different shape so the surrounding spills never line up; difftest UNSUPPORTED (fake-arity: the tool cannot model the 64-bit first argument, 0/200 valid inputs). flags: /O2 /MD /Gy /TP /GS-
-009195c0  0  other: restored from match/slices/s009186e0/s009186e0.cpp; flags: /O2 /MD /Gy /TP /GS-
