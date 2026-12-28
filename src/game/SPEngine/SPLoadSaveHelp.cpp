@@ -841,7 +841,6 @@ bool WriteValue_693390(EA::IO::IStream* pStream, char value);                   
 bool WriteValue_693390(EA::IO::IStream* pStream, unsigned char value);                        // 0x00692780
 bool WriteValue_693390(EA::IO::IStream* pStream, short value, int nEndian);                   // 0x006927a0
 bool WriteValue_693390(EA::IO::IStream* pStream, unsigned short value, int nEndian);          // 0x006927a0
-bool WriteValue_693390(EA::IO::IStream* pStream, wchar_t value, int nEndian);                 // 0x006927a0
 bool WriteValue_693390(EA::IO::IStream* pStream, int value, int nEndian);                     // 0x006927c0
 bool WriteValue_693390(EA::IO::IStream* pStream, unsigned int value, int nEndian);            // 0x006927c0
 bool WriteValue_693390(EA::IO::IStream* pStream, float value, int nEndian);                   // 0x006927c0
@@ -908,6 +907,19 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
   }
   return false;
 }
+
+// One per type; retail's linker merged those with the same code.
+bool WriteValue_693390(EA::IO::IStream* pStream, bool value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, char value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned char value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, short value, int nEndian) { return EA::IO::WriteUint16(pStream, (const unsigned short*)&value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned short value, int nEndian) { return EA::IO::WriteUint16(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, int value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned int value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, float value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, __int64 value, int nEndian) { return EA::IO::WriteUint64(pStream, (const unsigned __int64*)&value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned __int64 value, int nEndian) { return EA::IO::WriteUint64(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, double value, int nEndian) { return EA::IO::WriteUint64(pStream, (const unsigned __int64*)&value, 1, nEndian); }
 
 struct Stream_00693900 {
     virtual int AddRef();
