@@ -2340,17 +2340,166 @@ namespace SP { namespace nSpaceCheats {
 __forceinline void cSPMission_s01023fc0::Accept() { ((::SP::cSPMission*)this)->Accept(); }
 }}
 
+// ---- collaborators of cCommandToolCheat::Execute (0x010234a0) ----
+struct ToolKey_s0102_34a0 {                                          // EA::ResourceMan::Key of a tool: only the instance is set
+    unsigned int mInstance, mType, mGroup;
+    explicit ToolKey_s0102_34a0(unsigned int instance) : mInstance(instance), mType(0), mGroup(0) {}
+};
+struct cInvItem {                                                    // SP::cSPSpaceInventoryItem
+    virtual void v00(); virtual int AddRef();
+    virtual int Release();                                           // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual ToolKey_s0102_34a0* GetItemID();                         // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual const wchar_t* GetItemName();                            // +0x28
+    uint32_t mPad04[4];
+    int mItemType;                                                   // +0x14 (2: a tool)
+    uint32_t mPad18[(0x7c - 0x18) / 4];
+    int mAmmo;                                                       // +0x7c
+};
+struct cWString { __declspec(noalias) void RangeInitialize(const wchar_t* text); };        // 0x00579a90
+namespace EA { namespace Hash { unsigned int FNV1_String8(const char*, unsigned int, int); } }   // 0x00932e80
+struct ToolInst_s0104_cbc0 { bool HasFlag(); };                      // 0x0104cbc0 (does it use ammunition?)
+struct Key; struct cSPSpaceToolData_s0104_e060;
+struct cSPToolManager { bool CreateToolFromToolID(const Key* key, cSPSpaceToolData_s0104_e060** tool); };   // 0x0104e340
+namespace SP { class cSPToolManager; cSPToolManager* ToolManager(); }    // 0x00b3d390
+struct cGameNounManager_s0100_3480 { void Fn3480(); };               // 0x01003480 (puts the active tool away)
+struct cMissionMgr_s00fe_ba80 { void FUN_00feba80(bool); };          // 0x00feba80
+struct EapdInstance_s00ff_5b80 { void* GetInputIface(); };           // 0x00ff5b80 (the inventory's list of items)
+struct cVectorBase { void DtorSharedLibVec(); };                     // 0x005c7f10
+struct ToolInventory_s0102_34a0 { bool AddToolByID(const ToolKey_s0102_34a0* key); };   // 0x00ff4840
+struct cSpaceInventory;
+void __fastcall FUN_00ff3e80(cSpaceInventory* inventory);           // 0x00ff3e80
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void CalcMaxTravelDistance(); }; }   // 0x00ffc6d0
+struct cSPPlayerInventory { void UseToolSet(unsigned int id); void FUN_00ff4b10(cInvItem* item); };   // 0x00ff4b90, 0x00ff4b10
+struct ToolUI_s0102_34a0 { void SetBusy(bool busy); };               // 0x01066170
+
+struct ToolItemList_s0102_34a0 { cInvItem** mpBegin; cInvItem** mpEnd; };
+struct ToolItemVector_s0102_34a0 {                                   // eastl::vector<EA::AutoRefCount<SP::cSPSpaceInventoryItem> >
+    cInvItem** mpBegin; cInvItem** mpEnd; cInvItem** mpCapacity; uint32_t mAllocator[2];
+    ToolItemVector_s0102_34a0(const ToolItemVector_s0102_34a0& x);   // 0x01023100
+    ~ToolItemVector_s0102_34a0() { ((cVectorBase*)this)->DtorSharedLibVec(); }
+};
+struct ToolItemRef_s0102_34a0 {                                      // EA::AutoRefCount
+    cInvItem* mpObject;
+    ToolItemRef_s0102_34a0() : mpObject(0) {}
+    ~ToolItemRef_s0102_34a0() { if (mpObject) mpObject->Release(); }
+    cInvItem* operator->() const { return mpObject; }
+    operator cInvItem*() const { return mpObject; }
+};
+struct ToolName16_s0102_34a0 : public eastl::basic_string<wchar_t> {
+    __forceinline ToolName16_s0102_34a0(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((::cWString*)this)->RangeInitialize(text); }
+    __forceinline ~ToolName16_s0102_34a0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+class cSpaceInventoryView_s0102_34a0 {                               // the virtual functions of SP::cSPPlayerInventory used here
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual int FindItem(int type, const ToolKey_s0102_34a0* key);   // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual bool RemoveItem(int index, cInvItem** item, int count);  // +0x7c
+    virtual bool AddItem(cInvItem* item, bool quiet, bool stack);    // +0x80
+};
+static __forceinline cSpaceInventoryView_s0102_34a0* InventoryOf(SP::cSPSimulatorSpaceGame* game) { return (cSpaceInventoryView_s0102_34a0*)game->GetPlayerInventory(); }
+static __forceinline bool AddTool(void* inventory, const ToolKey_s0102_34a0* key) { return ((ToolInventory_s0102_34a0*)inventory)->AddToolByID(key); }
+static __forceinline ToolUI_s0102_34a0* ToolUI(SP::cSPSimulatorSpaceGame* game) { return *(ToolUI_s0102_34a0**)((char*)game + 0x14); }
+
 // @ 0x010234a0
+// The "tool" cheat: "tool add <name> <amount>", "tool set|enable|disable <name>", "tool enable all" and "tool list".
 namespace SP { namespace nSpaceCheats {
 void cCommandToolCheat::Execute(EA::ArgScript::cArgumentsView* args)
 {
-    int numArgs = args->NumArguments();
+    const int numArgs = args->NumArguments();
     if (numArgs == 4) {
-        EA::ArgScript::Output(mpFormatParser, "%s\n", args->operator[](1));
+        const eastl::sim_string_s0102_3fc0 command((*args)[1]);
+        const eastl::sim_string_s0102_3fc0 name((*args)[2]);
+        const int amount = mpFormatParser->ParseInt((*args)[3]);
+        const ToolKey_s0102_34a0 key(EA::Hash::FNV1_String8(name.c_str(), 0x811c9dc5, 1));
+        ToolItemRef_s0102_34a0 tool;
+        if (((::cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const ::Key*)&key, (cSPSpaceToolData_s0104_e060**)&tool.mpObject)) {
+            if (((ToolInst_s0104_cbc0*)tool.mpObject)->HasFlag())
+                tool->mAmmo = amount;
+            InventoryOf(SpaceGame())->AddItem(tool, false, true);
+            cSPUIWindow* const window = (cSPUIWindow*)((cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
+            window->SetMode(9);
+            const unsigned int id = tool->GetItemID()->mInstance;
+            window->mpState->mValue = id;
+            ((unsigned int*)window->mpState)[8] = 2;
+            EA::ArgScript::Output(mpFormatParser, "  tool added\n");
+        } else {
+            EA::ArgScript::Output(mpFormatParser, "  FAILED: could not find a tool by that name\n");
+        }
     } else if (numArgs == 3) {
-        EA::ArgScript::Output(mpFormatParser, "%s\n", args->operator[](1));
+        const eastl::sim_string_s0102_3fc0 command((*args)[1]);
+        const eastl::sim_string_s0102_3fc0 name((*args)[2]);
+        if (command == "set") {
+            cSPSimulatorSpaceGame* const game = SpaceGame();
+            if (game) {
+                ::cSPPlayerInventory* const inventory = game->GetPlayerInventory();
+                if (inventory) {
+                    ((cGameNounManager_s0100_3480*)game)->Fn3480();
+                    inventory->UseToolSet(EA::Hash::FNV1_String8(name.c_str(), 0x811c9dc5, 1));
+                }
+            }
+        } else if (command == "enable") {
+            cSPSimulatorSpaceGame* const game = SpaceGame();
+            if (game) {
+                ::cSPPlayerInventory* const inventory = game->GetPlayerInventory();
+                if (inventory) {
+                    if (name == "all") {
+                        ToolUI(game)->SetBusy(false);
+                        const ToolItemVector_s0102_34a0 items(*(const ToolItemVector_s0102_34a0*)((C_00ff3ba0*)inventory)->Get());
+                        for (cInvItem** it = items.mpBegin, ** const last = items.mpEnd; it != last; ++it)
+                            AddTool(inventory, (*it)->GetItemID());
+                        ToolUI(game)->SetBusy(true);
+                        ((cMissionMgr_s00fe_ba80*)SP::GetMissionManager())->FUN_00feba80(true);
+                    } else {
+                        const ToolKey_s0102_34a0 key(SPIDFromName(name.c_str()));
+                        if (AddTool(inventory, &key))
+                            EA::ArgScript::Output(mpFormatParser, "  tool added\n");
+                        else
+                            EA::ArgScript::Output(mpFormatParser, "  FAILED: could not find a tool by that name\n");
+                    }
+                }
+            }
+            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
+        } else if (command == "disable") {
+            cSPSimulatorSpaceGame* const game = SpaceGame();
+            if (game) {
+                ::cSPPlayerInventory* const inventory = game->GetPlayerInventory();
+                if (inventory) {
+                    const ToolKey_s0102_34a0 key(SPIDFromName(name.c_str()));
+                    const int index = InventoryOf(game)->FindItem(2, &key);
+                    if (index != -1) {
+                        ToolItemRef_s0102_34a0 item;
+                        if (InventoryOf(game)->RemoveItem(index, &item.mpObject, -1)) {
+                            inventory->FUN_00ff4b10(item);
+                            FUN_00ff3e80((::cSpaceInventory*)game->GetPlayerInventory());
+                            EA::ArgScript::Output(mpFormatParser, "  tool removed\n");
+                        }
+                    } else {
+                        EA::ArgScript::Output(mpFormatParser, "  FAILED: could not find a tool by that name in the inventory\n");
+                    }
+                }
+            }
+            ((cSPSimulatorPlayerUFO_s00ff_c230*)FUN_00ffbe50())->CalcMaxTravelDistance();
+        }
     } else if (numArgs == 2) {
-        EA::ArgScript::Output(mpFormatParser, "%s\n", args->operator[](1));
+        const eastl::sim_string_s0102_3fc0 command((*args)[1]);
+        if (command == "list") {
+            ::cSPPlayerInventory* const inventory = SpaceGame()->GetPlayerInventory();
+            if (inventory) {
+                const ToolItemList_s0102_34a0& items = *(const ToolItemList_s0102_34a0*)((EapdInstance_s00ff_5b80*)inventory)->GetInputIface();
+                for (cInvItem** it = items.mpBegin; it != items.mpEnd; ++it) {
+                    if ((*it)->mItemType == 2) {
+                        const ToolName16_s0102_34a0 name((*it)->GetItemName());
+                        EA::ArgScript::Output(mpFormatParser, "  %S\n", name.c_str());
+                    }
+                }
+            }
+        }
     }
 }
 }}
