@@ -20,6 +20,7 @@
 #include "SP/cGameData.h"
 #include "SP/cMWModel.h"
 #include "Simulator/cSpatialObjectView.h"
+#include "sse_helpers.h"
 class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP { class cPlanetModel; }
@@ -210,10 +211,10 @@ static const float* VariantColor(const EA::Variant& v)          // inline of EA:
 // @ 0x00e8d6b0
 uint32_t PackColor(float fRed, float fGreen, float fBlue, float fAlpha)
 {
-    uint32_t nRed = (uint32_t)(int)(fRed * 255.0f);
-    uint32_t nGreen = (uint32_t)(int)(fGreen * 255.0f);
-    uint32_t nBlue = (uint32_t)(int)(fBlue * 255.0f);
-    uint32_t nAlpha = (uint32_t)(int)(fAlpha * 255.0f);
+    int nAlpha = SseTruncToInt(fAlpha * 255.0f);
+    int nBlue = SseTruncToInt(fBlue * 255.0f);
+    int nGreen = SseTruncToInt(fGreen * 255.0f);
+    int nRed = SseTruncToInt(fRed * 255.0f);
     return (((nRed << 8) | (nGreen & 0xff)) << 8 | (nBlue & 0xff)) << 8 |
            (nAlpha & 0xff);
 }
