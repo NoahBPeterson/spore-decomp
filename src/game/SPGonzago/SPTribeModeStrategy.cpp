@@ -7922,7 +7922,7 @@ void cTribeModeStrategy::ShowTribeUI()
     music->Activate();
 
     if (!mb_3a3) {
-        cTribe_s00cd8070* tribe = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetPlayerTribe();
+        cTribe_s00cd8070* tribe = (cTribe_s00cd8070*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
         if (tribe)
             ((cTribeModeStrategy_s00cd8070*)this)->OnBabyBorn(((cPositional_s00cd8070*)(tribe->GetHut() + 0x34))->GetPosition());
     }
@@ -7930,7 +7930,7 @@ void cTribeModeStrategy::ShowTribeUI()
     FUN_00d49450();
     FUN_00d49b60(gpTribeModeObject ? (uint32_t)gpTribeModeObject + 4 : 0);
 
-    cTribe_s00cd8070* tribe = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetPlayerTribe();
+    cTribe_s00cd8070* tribe = (cTribe_s00cd8070*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     cTerrainCameraController_b137d0* camera = (cTerrainCameraController_b137d0*)SP::ActiveGameCamera();
     rw::math::fpu::Matrix33Template<float, 0> axes = RotationMatrix_00cd7770(tribe->mPositional.GetOrientation());
     rw::math::fpu::QuaternionTemplate<float, 0> result;
