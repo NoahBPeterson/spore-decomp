@@ -2849,7 +2849,6 @@ bool FUN_00e79a00(int cmd, float dt);  // 0x00e79a00 (stays in the slice: not th
 extern float const kOne;      // 0x01485720
 static void FUN_00e76a80(int self, int other, float dt);                   // 0x00e76a80
 extern "C" void   FUN_00e71c00(int cell, int other, float dt);             // 0x00e71c00
-namespace SP { void   sUpdatePartsBasedAI(float dt); }                                  // 0x00e71300
 extern "C" void   FUN_00e704b0(int cell, int other, float dt);             // 0x00e704b0
 namespace SP { void   sUpdateCellAIChomp(int cell, int other, float dt); }             // 0x00e702d0
 extern "C" void   FUN_00e6f990(int cell, float dt);                        // 0x00e6f990
@@ -15598,6 +15597,56 @@ static void FUN_00e7a0d0(int t1001, float a4)
     return;
 }
 
+extern "C" void FUN_00e70f20(cCell* cell, const CellFilter* filter, float turn, int style, int axial, float dt);   // 0x00e70f20
+// @ 0x00e71300
+// Runs a resting cell's timers, then turns it away from the cell it is held by or lets it look for one.
+static void sUpdatePartsBasedAI(cCell* cell, int definition, float dt)
+{
+    cSPVector3 direction;
+    if (cell->mSleepTimer > 0.0f) {
+        cell->mSleepTimer -= dt;
+        if (cell->mSleepTimer <= 0.0f)
+            cell->mAwakeTimer = ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->awakeTime;
+        cell->mState0 = 0x17;
+        return;
+    }
+    cell->mAwakeTimer -= dt;
+    if (cell->mAwakeTimer <= 0.0f)
+        cell->mSleepTimer = ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->sleepTime;
+
+    if (cell->mFlag17e) {
+        const cCell* const other = gspCellGame->mCellPool.GetCell(cell->mEatenCell);
+        if (!other || *(const int*)cell->pad174)
+            return;
+        cSPVector3 away;
+        away.x = other->mPosition.x - cell->mPosition.x;
+        away.y = other->mPosition.y - cell->mPosition.y;
+        away.z = other->mPosition.z - cell->mPosition.z;
+        direction.x = away.x;
+        direction.y = away.y;
+        direction.z = away.z;
+        float turned[4];
+        const cSPVector3* __restrict const unit = (const cSPVector3*)SP::normalized_safe((Vector3*)turned, (const Vector3*)&direction);
+        direction = *unit;
+        if (!(direction.z * direction.z + direction.y * direction.y + direction.x * direction.x > gMinPos))
+            return;
+        direction.x = -direction.x;
+        direction.y = -direction.y;
+        direction.z = -direction.z;
+        cell->mDesiredOrientation = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)QuaternionFromFacingAndUp_0069b600(turned, &direction.x, gCellAxisZ);
+        CellApplyTurn((Cell_s00e6_e8c0*)cell, 5.0f, dt);
+    } else {
+        CellFilter filter;
+        FUN_00e686c0(cell, (cCell*)definition, &filter.f0, &filter.f4);
+        filter.b9 = 1;
+        filter.bA = 1;
+        filter.bB = 1;
+        filter.b8 = 0;
+        FUN_00e70f20(cell, &filter, ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->turnFactor, FUN_00e67c40((int)cell, definition),
+                     ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->axialMovement, dt);
+    }
+}
+
 // @ 0x00e7a190
 void FUN_00e7a190(int* self, int* other, float dt)
 {
@@ -15649,7 +15698,7 @@ void FUN_00e7a190(int* self, int* other, float dt)
 
         void* ent = FUN_00e52910_00e52910((int)other);
         switch (*(int*)ent) {
-        case 0x1001: SP::sUpdatePartsBasedAI(dt); break;
+        case 0x1001: sUpdatePartsBasedAI((cCell*)self, (int)other, dt); break;
         case 0x1003: OrientToAvatar((cCell*)self, dt); return;
         case 0x1004: FUN_00e704b0((int)self, (int)other, dt); return;
         case 0x1005: SP::sUpdateCellAIChomp((int)self, (int)other, dt); return;
