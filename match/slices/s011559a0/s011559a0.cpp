@@ -99,86 +99,151 @@ static void CpuId(int* out, int leaf) {
     }
 }
 
+// The object a converted block goes through, and the block of float samples.
+struct cSampleBlock {
+    int mField00;
+    const float* mpSamples;                     // +0x04
+    unsigned char mPad08[0x0e - 0x08];
+    unsigned short mStride;                     // +0x0e  samples from one channel to the next
+};
+struct cSampleOutput {
+    unsigned char mPad00[0x0c];
+    unsigned char* mpEnd;                       // +0x0c
+};
+// The tap: +0x04 its output, +0x20 (byte) the channels, +0x3c on or off, +0x40 the capture buffer, +0x48 the sample
+// rate and +0x4c (byte) set once a block was captured. cl keeps retail's stack slots only while the fields are read by offset.
+#define TAP_OUTPUT(tap)   (**(cSampleOutput***)((tap) + 0x04))
+#define TAP_CHANNELS(tap) (*(unsigned char*)((tap) + 0x20))
+#define TAP_ENABLED(tap)  (*(int*)((tap) + 0x3c))
+#define TAP_CAPTURE(tap)  (*(void**)((tap) + 0x40))
+#define TAP_RATE(tap)     (*(unsigned int*)((tap) + 0x48))
+#define TAP_CAPTURED(tap) (*(unsigned char*)((tap) + 0x4c))
+struct cMixRate {
+    unsigned char mPad00[0x0c];
+    float mSampleRate;                          // +0x0c
+};
+struct cMixContext {
+    unsigned char mPad00000[0x3000c];
+    cSampleBlock* mpBlock;                      // +0x3000c
+    unsigned char mPad30010[0x30018 - 0x30010];
+    cMixRate* mpRate;                           // +0x30018
+};
+// Scratch for one converted sample.
+union cSampleBits {
+    short mSample;
+    int mWord;
+    unsigned char mBytes[8];
+};
+
 // @ 0x01155e10
-int FUN_01155e10(int obj, int ctx) {
-    if (*(int*)(obj + 0x3c) != 0) {
-        if (*(int*)(obj + 0x48) == 0)
-            *(int*)(obj + 0x48) = (int)(double)Af(*(int*)(ctx + 0x30018) + 0xc);
-        int iVar3 = *(int*)(ctx + 0x3000c);
-        int iVar4 = *(int*)(*(int*)(*(int*)(obj + 4)) + 0xc);
-        unsigned char* src = (unsigned char*)(iVar4 - 0xc00);
-        *(int*)(*(int*)(*(int*)(obj + 4)) + 0xc) = (int)src;
-        unsigned nch = A8(obj + 0x20);
-        for (unsigned c = 0; c < nch; c++) {
-            unsigned short stride = A16(iVar3 + 0xe);
-            int base = *(int*)(iVar3 + 4);
+// Converts one block to big-endian 16-bit samples and copies it to the tap's capture buffer.
+int FUN_01155e10(int tap, cMixContext* context)
+{
+    if (TAP_ENABLED(tap) != 0) {
+        if (TAP_RATE(tap) == 0)
+            TAP_RATE(tap) = (unsigned int)context->mpRate->mSampleRate;
+        cSampleBlock* block = context->mpBlock;
+        cSampleOutput* output = TAP_OUTPUT(tap);
+        unsigned char* end = output->mpEnd;
+        unsigned char* samples = end - 0xc00;
+        output->mpEnd = samples;
+        for (unsigned c = 0; c < TAP_CHANNELS(tap); c++) {
+            const float* in = block->mpSamples + block->mStride * c;
             for (int s = 0; s < 0x100; s++) {
-                float f = Af(base + stride * c * 4 + s * 4);
-                if (f > 1.0f) f = 1.0f;
-                else if (f < -1.0f) f = -1.0f;
-                unsigned char* d = src + (nch * s + c) * 2;
-                int v = (int)(f * 32767.0f);
-                d[0] = (unsigned char)(v >> 8);
-                d[1] = (unsigned char)v;
+                float f = in[s];
+                if (f > 1.0f)
+                    f = 1.0f;
+                else if (f < -1.0f)
+                    f = -1.0f;
+                cSampleBits bits;
+                bits.mSample = (short)(int)(f * 32767.0f);
+                unsigned char* out = samples + (TAP_CHANNELS(tap) * s + c) * 2;
+                out[0] = (unsigned char)(bits.mWord >> 8);
+                out[1] = (unsigned char)bits.mWord;
             }
         }
-        Sub_11e0744((void*)A32(obj + 0x40), src, nch << 9);
-        *(int*)(*(int*)(*(int*)(obj + 4)) + 0xc) = iVar4;
-        A8(obj + 0x4c) = 1;
+        Sub_11e0744(TAP_CAPTURE(tap), samples, TAP_CHANNELS(tap) << 9);
+        (TAP_OUTPUT(tap))->mpEnd = end;
+        TAP_CAPTURED(tap) = 1;
     }
     return 1;
 }
 
+#define DEG_TO_RAD 0.0174532942f
+#define HALF_PI 1.5707964f
+extern "C" double MixSinPoly(float x);         // 0x01163ce0
+extern "C" double MixCosPoly(float x);         // 0x01163c30
+void AudioLock();                              // 0x01133450
+void AudioUnlock();                            // 0x01133460
+
+static inline void* AudioAlloc(unsigned size, const char* name)
+{
+    return SYS->Alloc(size, name, 0x10, 0);
+}
+
+// An azimuth between the last speaker and the first one, counted backwards from the front, in radians.
+static inline float RadiansBeforeFront(float degrees)
+{
+    float angle = 360.0f - degrees;
+    angle *= -1.0f;
+    return angle * DEG_TO_RAD;
+}
+
 // @ 0x01155f40
-void SNDI_precalcaztospkrvol(void) {
-    FUN_01133450();
-    *(void**)g_16f16d0 = SYS->Alloc((unsigned)g_16e7bff << 8, "Azimuth to Spkr Table", 0x10, 0);
-    FUN_01133460();
+// Fills one table per speaker with the volume (0..255) it has for each of the 256 azimuths.
+void SNDI_precalcaztospkrvol(void)
+{
+    float gain[2];                             // of the two speakers around the azimuth
 
-    unsigned char* p = *(unsigned char**)g_16f16d0;
-    for (int i = 0; i < (int)g_16e7bff; i++) { g_16f16b8[i] = p; p += 0x100; }
+    AudioLock();
+    *(void**)g_16f16d0 = AudioAlloc(g_16e7bff << 8, "Azimuth to Spkr Table");
+    AudioUnlock();
 
-    for (int sp = 0; sp < 0x100; sp++) {
-        float ang = (float)(unsigned short)(sp << 8) * g_14ce780;
+    for (int i = 0; i < g_16e7bff; i++)
+        g_16f16b8[i] = *(unsigned char**)g_16f16d0 + i * 0x100;
+
+    for (int az = 0; az < 0x100; az++) {
+        const float angle = (float)(unsigned short)(az << 8) * (360.0f / 65536.0f);
         if (g_16e7bff == 1) {
-            g_16f16b8[0][sp] = 0x7f;
+            g_16f16b8[0][az] = 0x7f;
             continue;
         }
-        for (int i = 0; i < (int)g_16e7bff; i++)
-            g_16f16b8[i][sp] = 0;
+        for (int i = 0; i < g_16e7bff; i++)
+            g_16f16b8[i][az] = 0;
 
-        float az0 = g_16e7bd0[0];
-        if (az0 >= ang) {
-            float a0 = ang * g_14ce784;
-            float b0 = az0 * g_14ce784;
+        if (g_16e7bd0[0] >= angle) {
             if (g_16e7bff >= 5) {
-                float hi = g_16e7bd0[1] * g_14ce784;
-                float t = ((a0 - hi) / (b0 - hi)) * g_1447a08;
-                g_16f16b8[0][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
-                g_16f16b8[1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
+                // a centre speaker: between speakers 0 and 1
+                const float end = g_16e7bd0[1] * DEG_TO_RAD;
+                const float t = (angle * DEG_TO_RAD - end) / (g_16e7bd0[0] * DEG_TO_RAD - end) * HALF_PI;
+                gain[0] = MixSinPoly(t);
+                gain[1] = MixCosPoly(t);
+                g_16f16b8[0][az] = (unsigned char)SseRoundToInt(gain[0] * 255.0f);
+                g_16f16b8[1][az] = (unsigned char)SseRoundToInt(gain[1] * 255.0f);
             } else {
-                float hi = ((g_13ec4d4 - g_16e7bd0[g_16e7bff - 1]) * g_13eb1bc) * g_14ce784;
-                float t = ((a0 - hi) / (b0 - hi)) * g_1447a08;
-                g_16f16b8[0][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
-                g_16f16b8[g_16e7bff - 1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
+                const float end = RadiansBeforeFront(g_16e7bd0[g_16e7bff - 1]);
+                const float t = (angle * DEG_TO_RAD - end) / (g_16e7bd0[0] * DEG_TO_RAD - end) * HALF_PI;
+                gain[0] = MixSinPoly(t);
+                gain[1] = MixCosPoly(t);
+                g_16f16b8[0][az] = (unsigned char)SseRoundToInt(gain[0] * 255.0f);
+                g_16f16b8[g_16e7bff - 1][az] = (unsigned char)SseRoundToInt(gain[1] * 255.0f);
             }
+        } else if (angle >= g_16e7bd0[g_16e7bff - 1]) {
+            const float end = RadiansBeforeFront(g_16e7bd0[g_16e7bff - 1]);
+            const float t = (RadiansBeforeFront(angle) - end) / (g_16e7bd0[0] * DEG_TO_RAD - end) * HALF_PI;
+            gain[0] = MixSinPoly(t);
+            gain[1] = MixCosPoly(t);
+            g_16f16b8[0][az] = (unsigned char)SseRoundToInt(gain[0] * 255.0f);
+            g_16f16b8[g_16e7bff - 1][az] = (unsigned char)SseRoundToInt(gain[1] * 255.0f);
         } else {
-            float last = g_16e7bd0[g_16e7bff - 1];
-            if (ang >= last) {
-                float hi = ((g_13ec4d4 - last) * g_13eb1bc) * g_14ce784;
-                float t = ((((g_13ec4d4 - ang) * g_13eb1bc) * g_14ce784 - hi) /
-                           (az0 * g_14ce784 - hi)) * g_1447a08;
-                g_16f16b8[0][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
-                g_16f16b8[g_16e7bff - 1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
-            } else {
-                for (int i = 0; i < (int)g_16e7bff; i++) {
-                    float lo = g_16e7bd0[i];
-                    if (ang >= lo && g_16e7bd0[i + 1] >= ang) {
-                        float hi = g_16e7bd0[i + 1] * g_14ce784;
-                        float t = ((ang * g_14ce784 - hi) / (lo * g_14ce784 - hi)) * g_1447a08;
-                        g_16f16b8[i][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
-                        g_16f16b8[i + 1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
-                    }
+            for (int i = 0; i < g_16e7bff; i++) {
+                if (angle >= g_16e7bd0[i] && g_16e7bd0[i + 1] >= angle) {
+                    const float end = g_16e7bd0[i + 1] * DEG_TO_RAD;
+                    const float t = (angle * DEG_TO_RAD - end) / (g_16e7bd0[i] * DEG_TO_RAD - end) * HALF_PI;
+                    gain[0] = MixSinPoly(t);
+                    gain[1] = MixCosPoly(t);
+                    g_16f16b8[i][az] = (unsigned char)SseRoundToInt(gain[0] * 255.0f);
+                    g_16f16b8[i + 1][az] = (unsigned char)SseRoundToInt(gain[1] * 255.0f);
                 }
             }
         }

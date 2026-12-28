@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?Advance@TokenReader@@QAEEXZ  008d4ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?FUN_008d4a10@@YAPADPBD@Z  008d4a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?AddBinding@TriggerMap@Input@EA@@QAEXABUBinding@23@@Z  008d48d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?make_lower@ByteRange@@QAEXXZ  008d4aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
