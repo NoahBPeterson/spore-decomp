@@ -1057,16 +1057,11 @@ extern "C" const float   g_angleStep;   // 0x0162a8e0  (2*pi)
 struct IVt {
     void** mpVtbl;      // +0x0
 };
-typedef void (__thiscall* Fn0)(IVt*);
-typedef void (__thiscall* Fn1)(IVt*, int);
-typedef void (__thiscall* Fn2)(IVt*, int, int);
 typedef void (__thiscall* FnP)(IVt*, const cSPVector3&);
 typedef void (__thiscall* FnPi)(IVt*, const cSPVector3&, int);
-typedef void (__thiscall* FnPv)(IVt*, const void*);
 extern "C" const Vector3 g_axisX;      // 0x01536700
 extern "C" const Vector3 g_axisY;      // 0x0153670c
 extern "C" const Vector3 g_axisZ;      // 0x01536718
-typedef void (__thiscall* FnPvi)(IVt*, const void*, int);
 typedef void (__thiscall* FnVii)(IVt*, int, const int*, int);
 static const int s_boxQuads[6][4] = {
     { 1, 3, 7, 5 },
@@ -3468,65 +3463,6 @@ extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
     ((il2c_vc10_s0071c900*)self)->s4();
 }
 
-// @ 0x0071c9e0
-extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments) throw(...)
-{
-    ((Fn0)self->mpVtbl[3])(self);       // +0xc  begin mesh
-    ((Fn1)self->mpVtbl[0x13])(self, 0); // +0x4c  texture stage 0
-
-    int half = segments / 2;
-    if (half >= 0) {
-        float fSeg = (float)segments;
-        for (int ring = 0; ring <= half; ++ring) {
-            float v = (float)(ring * 2) / fSeg;
-            float polar = ((float)ring / fSeg) * g_angleStep;
-            float cosP = (float)cos(polar);
-            float sinP = (float)sin(polar);
-            for (int i = 0; i <= segments; ++i) {
-                float u = (float)i / fSeg;
-                float az = u * g_angleStep;
-                float cosA = (float)cos(az);
-                float sinA = (float)sin(az);
-
-                Vector3 p;
-                p.x = cosA * sinP * radius;
-                p.y = sinA * sinP * radius;
-                p.z = cosP * radius;
-                ((FnPv)self->mpVtbl[6])(self, &p);      // +0x18 position
-
-                Vector3 n;
-                n.x = cosA * sinP;
-                n.y = sinA * sinP;
-                n.z = cosP;
-                ((FnPv)self->mpVtbl[7])(self, &n);      // +0x1c normal
-
-                Vector3 uv;
-                uv.x = u;
-                uv.y = v;
-                uv.z = 0.0f;
-                ((FnPvi)self->mpVtbl[8])(self, &uv, 0);  // +0x20 texcoord
-            }
-        }
-    }
-
-    for (int row = 0; row < half; ++row) {
-        int rowStart = row * (segments + 1);
-        int nextRow = rowStart + segments + 1;
-        for (int i = 0; i < segments; ++i) {
-            ((Fn1)self->mpVtbl[0x14])(self, 9);         // +0x50 primitive type
-            ((Fn2)self->mpVtbl[0x19])(self, 7, rowStart + i);
-            ((Fn2)self->mpVtbl[0x19])(self, 7, nextRow + i);
-            if (row < half - 1)
-                ((Fn2)self->mpVtbl[0x19])(self, 7, nextRow + i + 1);
-            if (row > 0)
-                ((Fn2)self->mpVtbl[0x19])(self, 7, rowStart + i + 1);
-            ((Fn0)self->mpVtbl[0x1f])(self);           // +0x7c end primitive
-        }
-    }
-
-    ((Fn0)self->mpVtbl[4])(self);       // +0x10 end mesh
-}
-
 static __forceinline void AddPosition(Rend* mesh, const cSPVector3& position) { mesh->v6((Vector3*)&position); }
 static __forceinline void AddNormal(Rend* mesh, const Vector3& normal) { mesh->v7((Vector3*)&normal); }
 static __forceinline void AddTexCoord(Rend* mesh, float u, float v)
@@ -3543,6 +3479,59 @@ static __forceinline cSPVector3 Negative(const Vector3& v)
 }
 
 static __forceinline cSPVector3 Subtract(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+// The point of the unit sphere at the given azimuth and polar angle.
+static __forceinline cSPVector3 SphereNormal(float azimuth, float polar)
+{
+    return cSPVector3(cosf(azimuth) * sinf(polar), sinf(azimuth) * sinf(polar), cosf(polar));
+}
+static __forceinline cSPVector3 SpherePosition(float radius, float azimuth, float polar)
+{
+    return cSPVector3(cosf(azimuth) * sinf(polar) * radius, sinf(azimuth) * sinf(polar) * radius, cosf(polar) * radius);
+}
+// Builds a UV sphere: a grid of (segments / 2 + 1) rings with segments + 1 vertices each, then its quads. The quads at
+// the poles lose one corner and become triangles.
+// @ 0x0071c9e0
+extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments) throw(...)
+{
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
+    mesh->v19(0);
+
+    int row = 0;
+    const int half = segments / 2;
+    for (; row <= half; ++row) {
+        const float v = (float)(row * 2) / (float)segments;
+        const float polar = (float)row / (float)segments * g_angleStep;
+        for (int i = 0; i <= segments; ++i) {
+            const float u = (float)i / (float)segments;
+            const float azimuth = u * g_angleStep;
+            AddPosition(mesh, SpherePosition(radius, azimuth, polar));
+            AddNormal(mesh, SphereNormal(azimuth, polar));
+            AddTexCoord(mesh, u, v);
+        }
+    }
+
+    row = 0;
+    if (half > 0) {
+        const int columns = segments + 1;
+        for (; row < half; ++row) {
+            const int rowStart = row * columns;
+            const int nextRow = rowStart + columns;
+            for (int i = 0; i < segments; ++i) {
+                mesh->v20(9);
+                mesh->v25(7, rowStart + i);
+                mesh->v25(7, nextRow + i);
+                if (row < half - 1)
+                    mesh->v25(7, nextRow + i + 1);
+                if (row > 0)
+                    mesh->v25(7, rowStart + i + 1);
+                mesh->v31();
+            }
+        }
+    }
+    mesh->v4();
+}
 
 // @ 0x0071cc20
 extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)

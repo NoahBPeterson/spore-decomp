@@ -135,3 +135,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?SetWindowIconFromResource@@YAEPAUUIWindowInterface@@PBVKey@ResourceMan@EA@@H@Z  00807cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _FUN_00809db0  00809db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Func2@Handler@@QAEXPAUObjT1@@00I@Z  00829c50  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /GS- /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?Tick@cPropLayout@@QAEXXZ  008297b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

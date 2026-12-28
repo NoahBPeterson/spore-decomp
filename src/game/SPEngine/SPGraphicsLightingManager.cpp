@@ -5352,48 +5352,61 @@ void CalcHemisphereZH(float* out)
     *reinterpret_cast<SH7*>(out) = *reinterpret_cast<SH7*>(&gHemiZH0);
 }
 
+static __forceinline __m128 SplatFloat(float f) { return _mm_set_ps1(f); }
+
+// Turns the coefficient pair (lo, hi) = (-m, +m) of a band; c and s are the cosine and sine of m times the angle.
+static __forceinline void RotatePair(__m128& lo, __m128& hi, float c, float s)
+{
+    __m128 newLo = _mm_mul_ps(lo, SplatFloat(c));
+    newLo = _mm_add_ps(newLo, _mm_mul_ps(hi, SplatFloat(s)));
+    __m128 newHi = _mm_mul_ps(hi, SplatFloat(c));
+    newHi = _mm_sub_ps(newHi, _mm_mul_ps(lo, SplatFloat(s)));
+    hi = newHi;
+    lo = newLo;
+}
+
+// The same rotation, with the cosine and sine read from the table at each use.
+static __forceinline void RotateTablePair(__m128& lo, __m128& hi, const float& c, const float& s)
+{
+    __m128 newHi = _mm_mul_ps(SplatFloat(c), hi);
+    const __m128 loSine = _mm_mul_ps(SplatFloat(s), lo);
+    __m128 newLo = _mm_mul_ps(SplatFloat(s), hi);
+    const __m128 loCosine = _mm_mul_ps(SplatFloat(c), lo);
+    newHi = _mm_sub_ps(newHi, loSine);
+    newLo = _mm_add_ps(newLo, loCosine);
+    hi = newHi;
+    lo = newLo;
+}
+
+// Rotates the spherical-harmonics coefficients v (n bands of four-component vectors) by angle around the z axis.
 // @ 0x00783410
 void RotateSHAroundZ(float angle, int n, float* v)
 {
     if (n < 2)
         return;
-    float co = static_cast<float>(cos(static_cast<double>(angle)));
-    float si = static_cast<float>(sin(static_cast<double>(angle)));
-    cSPVector4* q = reinterpret_cast<cSPVector4*>(v);
-
-    __m128 CO = _mm_set_ss(co);
-    __m128 SI = _mm_set_ss(si);
-    __m128 cob = _mm_set1_ps(co);
-    __m128 sib = _mm_set1_ps(si);
-
-    __m128 lo1 = _mm_loadu_ps((const float*)&q[1]);
-    __m128 hi1 = _mm_loadu_ps((const float*)&q[3]);
-    _mm_storeu_ps((float*)&q[3], _mm_sub_ps(_mm_mul_ps(hi1, cob), _mm_mul_ps(lo1, sib)));
-    _mm_storeu_ps((float*)&q[1], _mm_add_ps(_mm_mul_ps(lo1, cob), _mm_mul_ps(hi1, sib)));
-
+    __m128* __restrict band = reinterpret_cast<__m128*>(v) + 1;
+    __m128& first = band[0];
+    __m128& last = band[2];
+    const float cosine = cosf(angle);
+    const float sine = sinf(angle);
+    RotatePair(first, last, cosine, sine);
     if (n < 3)
         return;
 
-    float cs[1024];
-    cs[0] = co;
-    cs[1] = si;
-    for (int i = 2; i < n; i++) {
-        int pi = 2 * (i - 1);
-        __m128 cp = _mm_set_ss(cs[pi - 2]);
-        __m128 sp = _mm_set_ss(cs[pi - 1]);
-        __m128 c = _mm_sub_ss(_mm_mul_ss(cp, CO), _mm_mul_ss(sp, SI));
-        __m128 s = _mm_add_ss(_mm_mul_ss(cp, SI), _mm_mul_ss(sp, CO));
-        cs[pi] = _mm_cvtss_f32(c);
-        cs[pi + 1] = _mm_cvtss_f32(s);
-        for (int m = i; m >= 1; m--) {
-            __m128 cm = _mm_set1_ps(cs[2 * (m - 1)]);
-            __m128 sm = _mm_set1_ps(cs[2 * (m - 1) + 1]);
-            int lidx = i * i + i - m;
-            int hidx = i * i + i + m;
-            __m128 lv = _mm_loadu_ps((const float*)&q[lidx]);
-            __m128 hv = _mm_loadu_ps((const float*)&q[hidx]);
-            _mm_storeu_ps((float*)&q[hidx], _mm_sub_ps(_mm_mul_ps(cm, hv), _mm_mul_ps(sm, lv)));
-            _mm_storeu_ps((float*)&q[lidx], _mm_add_ps(_mm_mul_ps(sm, hv), _mm_mul_ps(cm, lv)));
+    float table[256];   // cosine and sine of 1, 2, 3.. times the angle
+    table[0] = cosine;
+    table[1] = sine;
+    int next = 2;
+    for (int i = 2; i < n; ++i) {
+        table[next] = table[next - 2] * cosine - table[next - 1] * sine;
+        table[next + 1] = table[next - 2] * sine + table[next - 1] * cosine;
+        band += 2 * i - 1;
+        next += 2;
+        for (int k = 0; k < i; ++k) {
+            const float* const multiple = &table[2 * (i - k - 1)];
+            __m128& hi = band[2 * i - k];
+            __m128& lo = band[k];
+            RotateTablePair(lo, hi, multiple[0], multiple[1]);
         }
     }
 }

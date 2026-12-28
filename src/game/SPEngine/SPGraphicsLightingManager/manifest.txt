@@ -112,3 +112,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?UpdateLightPosition@cRetailLightingWorld@@UAEXIABUcSPVector3@@@Z  007070d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?SplitChunk@FreePool@Allocator@EA@@QAEPAUFreeChunk@23@PAU423@HIIID@Z  00926af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?LazyInit@LightMemPool@@QAE_NHHHHHH@Z  009274d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?RotateSHAroundZ@@YAXMHPAM@Z  00783410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

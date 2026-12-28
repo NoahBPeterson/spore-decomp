@@ -128,10 +128,10 @@ struct Vec8 {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 struct RCObj;
 namespace SP { struct ModelPtrVector { void resize(int n); }; }  // 0x00758ee0, defined in SPEngine/SmallFunctions.cpp
 struct Val7e20 {  // defined in SPEngine/SPGraphicsMorphModel.cpp
-    Val7e20* Ctor(Val7e20*, RCObj*, RCObj*);  // 0x00757e20
+    Val7e20(Val7e20*, RCObj*, RCObj*);  // 0x00757e20
 };
 struct cCellList {  // defined in SPEngine/_at_00700000.cpp
-    cCellList* Construct();  // 0x007004d0
+    cCellList();  // 0x007004d0
 };
 struct Bone;
 struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp

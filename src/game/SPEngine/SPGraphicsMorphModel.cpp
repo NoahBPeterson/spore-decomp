@@ -37,7 +37,7 @@ namespace SP { struct ModelPtrVector {  // defined in SPEngine/SmallFunctions.cp
     void resize(int);  // 0x00758ee0
 }; } using ::SP::ModelPtrVector;
 struct cCellList {  // defined in SPEngine/_at_00700000.cpp
-    cCellList* Construct();  // 0x007004d0
+    cCellList();  // 0x007004d0
 };
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     __declspec(noalias) void m4a0(int*, int*);  // 0x006ec4a0
@@ -323,7 +323,7 @@ struct Val7e20 {
   int i70;                   // +0x70
   RCObj* p74;                // +0x74
   RCObj* p78;                // +0x78
-  Val7e20* Ctor(Val7e20* src, RCObj* a2, RCObj* a3);  // 0x00757e20
+  Val7e20(Val7e20* src, RCObj* a2, RCObj* a3);  // 0x00757e20
   void Dtor();                                         // 0x0041f2d0
 };
 
@@ -588,7 +588,7 @@ void __cdecl TeardownLightArrays(int count, void** arrays);  // 0x00762d70 (defi
 __declspec(noinline) Holder841* __cdecl CreateMorphDynamicDraw(int* src); // 0x007585c0
 
 // @ 0x00757e20
-Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
+Val7e20::Val7e20(Val7e20* src, RCObj* a2, RCObj* a3)
 {
   this->w00 = 0;
   this->w02 = 0;
@@ -609,7 +609,6 @@ Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
   if (a2) ((void (__thiscall*)(RCObj*))(*(void***)a2)[0])(a2);
   this->p78 = a3;
   if (a3) ++a3->refcount;
-  return this;
 }
 
 // @ 0x00757ff0
