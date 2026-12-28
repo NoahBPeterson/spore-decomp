@@ -15581,7 +15581,7 @@ bool StartSocialPower(cSocialCitizen_s00db4140* self, void*, void*, void*, void*
                     cSocialCitizen_s00db4140* const citizen = (cSocialCitizen_s00db4140*)(*it)->AsInterface(0x4f176642);
                     if (!citizen || !FireTarget((cSPCreatureBase*)citizen) || citizen == self)
                         continue;
-                    int* const stimulus = (int*)citizen->mpBrain->mStimuli.Add(0, 0x10000000, 10.0f, (StimulusTarget*)self);
+                    int* const stimulus = (int*)citizen->mpBrain->mStimuli.Add(0, 0x10000000, 5.0f, (StimulusTarget*)self);
                     if (stimulus)
                         stimulus[3] = 1;
                 }
