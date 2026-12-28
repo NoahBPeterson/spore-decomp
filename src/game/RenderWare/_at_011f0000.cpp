@@ -2226,6 +2226,40 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
 }
 
 // 011fa6d0 -- upload the product of the live transform and the first cached matrix.
+// A vector register with its copy constructor, and the lane writes of rw::math::vpu (retail inlines all of them).
+struct Vector_s011fca60
+{
+    __m128 mV;
+    Vector_s011fca60() {}
+    explicit Vector_s011fca60(const __m128& v) : mV(v) {}
+};
+template <int Lanes>
+static __forceinline Vector_s011fca60 Shuffle_s011fca60(const Vector_s011fca60& a, const Vector_s011fca60& b)
+{
+    Vector_s011fca60 result;
+    result.mV = _mm_shuffle_ps(a.mV, b.mV, Lanes);
+    return result;
+}
+static __forceinline void SetX_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011fca60<_MM_SHUFFLE(0, 0, 1, 1)>(v, from), v);
+}
+static __forceinline void SetY_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011fca60<_MM_SHUFFLE(1, 1, 0, 0)>(v, from), v);
+}
+static __forceinline void SetZ_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
+{
+    v = Shuffle_s011fca60<_MM_SHUFFLE(0, 2, 1, 0)>(v, Shuffle_s011fca60<_MM_SHUFFLE(2, 2, 3, 3)>(v, from));
+}
+// Copies the three normal lanes and leaves w untouched.
+static __forceinline void CopyNormal_s011fca60(float* out, const float* in)
+{
+    SetX_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+    SetY_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+    SetZ_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
+}
+
 // @ 0x011fa6d0
 void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShader)
 {
@@ -2812,25 +2846,21 @@ void __cdecl TransformPoint(Vec4* out, const Vec4* v)
     if (g_cachedInverse == 0) {
         if (g_transformType == 3) {
             Matrix44InvertRigid(&g_invStorage, (Mat4*)g_transform);
+            g_cachedInverse = &g_invStorage;
         } else if (g_transformType == 4) {
             g_cachedInverse = &g_identity;
-            *out = *v;
-            return;
         } else {
             Mat4 tmp;
-            g_invStorage = *Matrix44Invert(&tmp, (Mat4*)g_transform);
+            g_invStorage.CopyRows(*Matrix44Invert(&tmp, (Mat4*)g_transform));
+            g_cachedInverse = &g_invStorage;
         }
-        g_cachedInverse = &g_invStorage;
     }
-    if (g_cachedInverse == &g_identity) {
-        *out = *v;
-        return;
-    }
-    Vec4 t;
-    D3DXVec3Transform(&t, v, g_cachedInverse);
-    Vec4 r = *out;
-    r.x = t.x; r.y = t.y; r.z = t.z;
-    *out = r;
+    if (g_cachedInverse != &g_identity) {
+        Vec4 t;
+        D3DXVec3Transform(&t, v, g_cachedInverse);
+        CopyNormal_s011fca60(&out->x, &t.x);
+    } else
+        out->m = v->m;
 }
 
 extern "C" {
@@ -2843,14 +2873,15 @@ extern u32  g_1718a00;      // 0x01718a00 flags of g_17189f0
 static __forceinline float RwScaleByRsqrt(const __m128& n2, float s)
 {
     __m128 a = _mm_shuffle_ps(n2, n2, 0);
+    __m128 y = _mm_rsqrt_ps(a);
+    // the constants after y: cl then keeps y in xmm1, as retail does
     __m128 half = _mm_set1_ps(0.5f);
     __m128 one = _mm_set1_ps(1.0f);
-    __m128 y = _mm_rsqrt_ps(a);
     y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
     y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
-    float r;
-    _mm_store_ss(&r, y);
-    return r * s;
+    Vec4 r;
+    r.m = y;
+    return s * r.x;
 }
 
 // 0x011fba40  normal length helper: out = s / |transformedNormal|
@@ -3025,17 +3056,12 @@ void __cdecl FUN_011fc200(u32 a, u32 b, int flag)
     u32 dummy;
     const Light_s011f9b10* p = FirstLight(dummy);
     Vec4 local;
-    local.y = 0.0f;
-    local.z = 0.0f;
-    local.w = 1.0f;
-    if (p == 0 || p->type == 0 || p->type == 4) {
-        local.x = kFltMax;
-    } else {
+    local.m = Vec4v(0.0f, 0.0f, 0.0f, 1.0f).m;
+    if (p && p->type != 0 && p->type != 4) {
         if ((g_1718a00 & 1) == 0) {
             const float k = 0.57735026f;
-            Vec4v v(k, k, k, k);
             g_1718a00 |= 1;
-            g_17189f0 = v;
+            g_17189f0.m = Vec4v(k, k, k, k).m;
         }
         const Vec4* basis = (const Vec4*)g_view;
         __m128 r2 = _mm_mul_ps(basis[2].m, _mm_set1_ps(g_17189f0.z));
@@ -3044,8 +3070,9 @@ void __cdecl FUN_011fc200(u32 a, u32 b, int flag)
         __m128 sq = _mm_add_ps(_mm_add_ps(r0, r1), r2);
         sq = _mm_mul_ps(sq, sq);
         __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
-        local.x = RwScaleByRsqrt(_mm_add_ps(sq, yz), p->range);
-    }
+        local.SetX(RwScaleByRsqrt(_mm_add_ps(sq, yz), p->range));
+    } else
+        local.SetX(kFltMax);
     SetShaderConstant(a, &local, 1, flag);
 }
 
@@ -3186,39 +3213,6 @@ void* __cdecl FUN_011fc4c0(Mat4* out, const Mat4* in)
     return out;
 }
 
-// A vector register with its copy constructor, and the lane writes of rw::math::vpu (retail inlines all of them).
-struct Vector_s011fca60
-{
-    __m128 mV;
-    Vector_s011fca60() {}
-    explicit Vector_s011fca60(const __m128& v) : mV(v) {}
-};
-template <int Lanes>
-static __forceinline Vector_s011fca60 Shuffle_s011fca60(const Vector_s011fca60& a, const Vector_s011fca60& b)
-{
-    Vector_s011fca60 result;
-    result.mV = _mm_shuffle_ps(a.mV, b.mV, Lanes);
-    return result;
-}
-static __forceinline void SetX_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
-{
-    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011fca60<_MM_SHUFFLE(0, 0, 1, 1)>(v, from), v);
-}
-static __forceinline void SetY_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
-{
-    v = Shuffle_s011fca60<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011fca60<_MM_SHUFFLE(1, 1, 0, 0)>(v, from), v);
-}
-static __forceinline void SetZ_s011fca60(Vector_s011fca60& v, const Vector_s011fca60& from)
-{
-    v = Shuffle_s011fca60<_MM_SHUFFLE(0, 2, 1, 0)>(v, Shuffle_s011fca60<_MM_SHUFFLE(2, 2, 3, 3)>(v, from));
-}
-// Copies the three normal lanes and leaves w untouched.
-static __forceinline void CopyNormal_s011fca60(float* out, const float* in)
-{
-    SetX_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
-    SetY_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
-    SetZ_s011fca60(*(Vector_s011fca60*)out, *(const Vector_s011fca60*)in);
-}
 // @ 0x011fca60
 void __cdecl FUN_011fca60(float* out, const float* in)
 {
