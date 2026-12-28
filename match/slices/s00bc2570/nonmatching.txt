@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00bc2c50  342  FUN_00bc2c50: complete day-fraction applier (zero-dir guard, FUN_00bc2520 guard, axis/frac sign fixup, sin/cos quaternion delta, FUN_007dcb00 compose, 1/sqrt normalize, vcall 0x3c store, FUN_01021740). Retail reuses its argument slots for the locals (frame 0x30 vs our 0x40) and uses x87 for the normalize; equiv UNSUPPORTED (unresolved refs: _sinf, _cosf)
