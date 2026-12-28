@@ -14,7 +14,7 @@
 00b19a90  FUN_00b19a90(const string8* s) -> int   # table lookup @0x1568208 (11 entries)
 00b19ad0  FUN_00b19ad0(const string8* s) -> int   # table lookup @0x1568260 (10 entries)
 00b19b10  FUN_00b19b10(void* container, const char* lit) -> int  # walk an intrusive red-black map (leftmost at container+8, anchor at container+4) comparing each node's string8 key at +0x14; returns the int at +0x10
-00b19b60  cSPEditorPaintTheme::GetMostFrequentPaintFromMapList() -> bool  # tally paint usage across a map list and pick the most frequent
+00b19b60 ?AllTargetsExist@StateMachineLoader@@QAE_NXZ  # whether every transition of the state machine leads to one of its states
 00b19c80  Variant::SetInt(int arg) -> Variant*    # zero +0x10/+0x12 then Set(0x11,0x29,arg,4,1) @0x93dd80; returns this
 00b19cb0  StrTree::LowerBound(RBNode** out, const string8* key)  # RB lower_bound using FUN_005f7870(nodeBegin,keyBegin,minLen) over keys at node+0x10/+0x14; root at this+0xc
 00b19d40  Elem38::operator=(const Elem38& o) -> Elem38&  # string8 assign @0x454cb0 of o.name then copy fields +0x10..+0x34 (the dword at +0xc is not copied)
