@@ -3415,6 +3415,7 @@ extern "C" const wchar_t g_149c120[];                // 0x0149c120
 
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     void Reserve(int, int);  // 0x00666630
+    bool CheckFlag(bool);    // 0x00666680
 };
 struct VecMgr_s00e0_9c90 { int At(int i); };         // 0x00e09c90
 struct PlanetCls { void* find(int* key); };          // 0x0103ac40
@@ -3565,23 +3566,153 @@ void cString12::Swap_01065510(cString12* other)
         other->Assign2_010652d0(tmp.mpBegin, tmp.mpEnd);
 }
 
+struct FeedRef_010655a0 {
+    unsigned int mId, mType, mGroup;
+    FeedRef_010655a0(unsigned int id, unsigned int type, unsigned int group) : mId(id), mType(type), mGroup(group) {}
+};
+struct CItem {   // defined in SPEditors/SPUIFeedListItem.cpp
+    void Refresh(unsigned short*);   // 0x006666c0, sets the text
+};
+struct ItemWindow_010655a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual void Refresh(int id);    // +0x50
+};
+struct FeedElement_010655a0 {
+    virtual int AddRef();
+    virtual int Release();
+    char pad04[0xa0 - 4];
+    ItemWindow_010655a0* mpWindow;   // +0xa0
+    char pada4[0x17c - 0xa4];
+    int mFeedId;                     // +0x17c
+    void FUN_00666660(bool enabled); // 0x00666660
+};
+// An eastl::list of feed ids; eastl::find takes the iterators by value.
+struct IdNode_010655a0 {
+    IdNode_010655a0* mpNext;
+    IdNode_010655a0* mpPrev;
+    int mId;
+};
+struct IdIterator_010655a0 {
+    IdNode_010655a0* mpNode;
+    IdIterator_010655a0(IdNode_010655a0* pNode) : mpNode(pNode) {}
+    IdIterator_010655a0(const IdIterator_010655a0& x) : mpNode(x.mpNode) {}
+    int& operator*() const { return mpNode->mId; }
+    IdIterator_010655a0& operator++() { mpNode = mpNode->mpNext; return *this; }
+    bool operator!=(const IdIterator_010655a0& x) const { return mpNode != x.mpNode; }
+};
+struct IdList_010655a0 {
+    IdNode_010655a0 mAnchor;
+    IdIterator_010655a0 begin() { return IdIterator_010655a0(mAnchor.mpNext); }
+    IdIterator_010655a0 end() { return IdIterator_010655a0(&mAnchor); }
+};
+static inline IdIterator_010655a0 FindId(IdIterator_010655a0 first, IdIterator_010655a0 last, const int& id)
+{
+    while ((first != last) && !(*first == id))
+        ++first;
+    return first;
+}
+struct ElementPtr_010655a0 {
+    FeedElement_010655a0* mpObject;
+    ElementPtr_010655a0& operator=(FeedElement_010655a0* pObject)
+    {
+        if (pObject != mpObject) {
+            FeedElement_010655a0* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator FeedElement_010655a0*() const { return mpObject; }
+};
+struct FixedText_010655a0 {          // eastl::fixed_string<wchar_t, 32>
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    int             mPad;
+    unsigned short  mBuffer[32];
+    FixedText_010655a0() { mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 32; *mpBegin = 0; }
+};
+void FUN_010654f0(FixedText_010655a0* text, const unsigned short* format, int first, int second);   // 0x010654f0
+extern const unsigned short g_146e428[];             // L"%d/%d"
+struct MgrCard {                     // defined in SPGonzago/_at_00e30000.cpp
+    void AddOrUpdate(int, void*, unsigned int, unsigned char, int);   // 0x00e30e20
+};
+struct FeedPanel_010655a0 {
+    char pad00[0x14];
+    int mCardId;                     // +0x14
+    char pad18[0x34 - 0x18];
+    IdList_010655a0 mNewIds;         // +0x34
+    char pad40[0xd0 - 0x40];
+    FeedList* mpFeedList;            // +0xd0
+    ElementPtr_010655a0 mpSelected;  // +0xd4
+};
+
 // @ 0x010655a0
+// Refreshes the feed's collections: marks the new ones, shows how many of each one's items are owned, and keeps one
+// selected.
 void cEmpire::PopulateFeed_010655a0()
 {
-    ((FeedList*)mpFeedList)->FUN_00662920(1);
-    void* list = ((FeedList*)mpFeedList)->FUN_00662a20(0);
-    if (list == 0)
-        return;
+    FeedPanel_010655a0* const panel = (FeedPanel_010655a0*)this;
+    panel->mpFeedList->FUN_00662920(true);
+    cSPUIFeedListCategory* const category = (cSPUIFeedListCategory*)panel->mpFeedList->FUN_00662a20(0);
+    if (category) {
+        PlanetCls* const trading = (PlanetCls*)SP::SpaceTrading();
+        bool incomplete = false;
+        const unsigned int count = ((S_00664600*)category)->Count();
+        for (unsigned int i = 0; i < count; ++i) {
+            FeedElement_010655a0* const element = (FeedElement_010655a0*)category->FUN_00664610(i);
+            bool changed = false;
+            const FeedRef_010655a0* entries;
+            int total = 0;
+            int owned = 0;
+            ((CFeed*)element)->Reserve((int)&total, (int)&entries);     // reads the element's entries
+            for (int j = 0; j < total; ++j) {
+                const int id = entries[j].mId;
+                if (FindId(panel->mNewIds.begin(), panel->mNewIds.end(), id) != panel->mNewIds.end()) {
+                    changed = true;
+                    const int feedId = element->mFeedId;
+                    SimSlot* const missionUI = (SimSlot*)SP::MissionUI();
+                    ((MgrCard*)missionUI->mpE30)->AddOrUpdate(id, (void*)feedId, 0xf45f7d78, 0, 0);
+                }
+                const FeedRef_010655a0 key(id, 0, 0);
+                if ((int)trading->find((int*)&key) == 1)
+                    ++owned;
+            }
 
-    SP::SpaceTrading();
-    unsigned count = ((S_00664600*)mpFeedList)->Count();
-    for (unsigned i = 0; i < count; ++i)
-    {
-        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory*)mpFeedList)->FUN_00664610(i);
-        ((CFeed*)item)->Reserve(0, 0);
+            if (element != panel->mpSelected && changed) {
+                element->mpWindow->Refresh(element->mFeedId);
+                const int feedId = element->mFeedId;
+                SimSlot* const missionUI = (SimSlot*)SP::MissionUI();
+                ((MgrCard*)missionUI->mpE30)->AddOrUpdate(feedId, (void*)panel->mCardId, 0x2c765c39, 0, 0);
+            }
+
+            if (owned > 0) {
+                FixedText_010655a0 text;
+                FUN_010654f0(&text, g_146e428, owned, total);
+                ((CItem*)element)->Refresh(text.mpBegin);
+                element->FUN_00666660(true);
+            } else if (element->mFeedId != 0x56624a99) {
+                element->FUN_00666660(false);
+                incomplete = true;
+            } else {
+                element->FUN_00666660(incomplete);
+                if (!incomplete && panel->mpSelected == element) {
+                    panel->mpSelected = (FeedElement_010655a0*)category->FUN_00664610(0);
+                    panel->mpFeedList->FUN_00662c10(panel->mpSelected);
+                }
+            }
+
+            if (panel->mpSelected == 0 && ((CFeed*)element)->CheckFlag(false))
+                panel->mpSelected = element;
+        }
+        panel->mpFeedList->FUN_00662c10(panel->mpSelected);
     }
-    if (mpSelected != 0)
-        ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
 }
 
 static inline wchar_t* UCopy16(const wchar_t* first, const wchar_t* last, wchar_t* dest)
