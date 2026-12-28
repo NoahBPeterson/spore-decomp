@@ -891,8 +891,6 @@ uint32_t Node::SpawnToolIcon()
     return (int)(v * g_01581354);
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00c9d030
 void Node::ReleaseToolIcon()
 {
