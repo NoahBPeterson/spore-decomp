@@ -349,6 +349,7 @@ struct ShaderState {
     void Reset();
     bool __thiscall BaseRead(Stream* s, int a, int b);
     bool Read(Stream* s, int a, int b);
+    bool Write(EA::IO::IStream* stream);               // 0x006e6100
 };
 __forceinline int ShaderStateRaw::AddRef() { return ((S_006e54c0*)this)->f(); }
 __forceinline int ShaderStateRaw::Release() { return ShaderState_Release((ShaderState*)this); }
@@ -1624,115 +1625,54 @@ __declspec(noinline) bool ShaderState::Read(Stream* s, int a, int b)
     return true;
 }
 
+extern "C" int FUN_00777740(int* pShader) throw(...);                      // 0x00777740, the size of a shader's code
+extern "C" void FUN_00777720(int* pShader, int size, int pData) throw(...); // 0x00777720, copies the code
+static __forceinline void WriteByte(EA::IO::IStream* stream, uint8_t value) { EA::IO::StreamWrite(stream, &value, 1); }
+static __forceinline void WriteWord(EA::IO::IStream* stream, uint16_t value) { EA::IO::WriteUint16(stream, &value, 1, 0); }
+static __forceinline void WriteDword(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+
 // @ 0x006e6100
-// SP::cDirectShader::Write -- stand-in class (real header class is in SP/cDirectShader.h).
-extern "C" char FUN_00777760(void* self, void* stream);          // 0x00777760
-extern "C" char FUN_00777740(const void* name);                  // 0x00777740
-extern "C" void FUN_00777720(const void* name, int n, void* buf);// 0x00777720
-extern "C" void StreamWrite(void* stream, const void* p, int n); // 0x093a9a0
-extern "C" void WriteU32(void* stream, const void* v, int a, int b); // 0x093aa70
-extern "C" void WriteU16(void* stream, const void* v, int a, int b); // 0x093a9d0
-extern "C" void* EastlAlloc(unsigned int, const char*, int, int, const char*, int); // 0xf473a0
-extern "C" void EastlFree(void*);                                // 0xf47380
-extern "C" void VecInsertBytes(char* begin, int n, char* value); // 0x006e5a30
-
-struct ShaderHost_s006e6100 {
-    char Write(void* stream)
-    {
-        if (!FUN_00777760(this, stream))
-            return 0;
-
-        char* bufBegin = 0;
-        char* bufEnd = 0;
-        char* bufCap = 0;
-
-        unsigned char* base = (unsigned char*)this;
-        for (int slot = 0; slot < 0x10; ++slot) {
-            const void* name = *(const void**)(base + 0x48 + slot * 4);
-            if (name == 0)
-                continue;
-
-            unsigned char* rec = base + 0x20c + slot * 0x14;
-
-            {
-                char idx = (char)slot;
-                StreamWrite(stream, &idx, 1);
-            }
-
-            int len = FUN_00777740(name);
-            if ((int)(bufEnd - bufBegin) < len) {
-                char z = 0;
-                VecInsertBytes(bufBegin, len, &z);
-                bufEnd = bufBegin + len;
-            } else {
-                bufEnd = bufBegin + len;
-            }
-            FUN_00777720(name, len, bufBegin);
-            WriteU32(stream, &len, 1, 0);
-            StreamWrite(stream, bufBegin, len);
-
-            const void* name2 = *(const void**)(rec + 0x40);
-            int len2 = FUN_00777740(name2);
-            if ((int)(bufEnd - bufBegin) < len2) {
-                char z = 0;
-                VecInsertBytes(bufBegin, len2, &z);
-                bufEnd = bufBegin + len2;
-            } else {
-                bufEnd = bufBegin + len2;
-            }
-            FUN_00777720(name2, len2, bufBegin);
-            WriteU32(stream, &len2, 1, 0);
-            StreamWrite(stream, bufBegin, len2);
-
-            {
-                unsigned char* v = (unsigned char*)this;
-                unsigned int count = (*(unsigned int*)(v + 0xcc) - *(unsigned int*)(v + 0xc8)) / 0xc;
-                WriteU32(stream, &count, 1, 0);
-                const SpriteRef* p = *(const SpriteRef**)(v + 0xc8);
-                for (unsigned int i = 0; i < count; ++i, ++p) {
-                    unsigned int w0 = p->type;
-                    unsigned int w1 = p->f1;
-                    unsigned int w2 = p->f2;
-                    unsigned int w3 = p->f3;
-                    unsigned int d4 = *(const unsigned int*)&p->f4;
-                    WriteU16(stream, &w0, 1, 0);
-                    WriteU16(stream, &w1, 1, 0);
-                    WriteU16(stream, &w2, 1, 0);
-                    WriteU16(stream, &w3, 1, 0);
-                    WriteU32(stream, &d4, 1, 0);
-                }
-            }
-
-            {
-                unsigned char* v = (unsigned char*)this;
-                unsigned int count = (*(unsigned int*)(v + 0x20c) - *(unsigned int*)(v + 0x208)) / 0xc;
-                WriteU32(stream, &count, 1, 0);
-                const SpriteRef* p = *(const SpriteRef**)(v + 0x208);
-                for (unsigned int i = 0; i < count; ++i, ++p) {
-                    unsigned int w0 = p->type;
-                    unsigned int w1 = p->f1;
-                    unsigned int w2 = p->f2;
-                    unsigned int w3 = p->f3;
-                    unsigned int d4 = *(const unsigned int*)&p->f4;
-                    WriteU16(stream, &w0, 1, 0);
-                    WriteU16(stream, &w1, 1, 0);
-                    WriteU16(stream, &w2, 1, 0);
-                    WriteU16(stream, &w3, 1, 0);
-                    WriteU32(stream, &d4, 1, 0);
-                }
-            }
+// Writes what Read reads: for every vertex shader in use its index, the code of both shaders and their constants.
+bool ShaderState::Write(EA::IO::IStream* stream)
+{
+    if (!((SP::cShaderBase*)this)->SP::cShaderBase::Write(stream))
+        return false;
+    ByteVec buf;
+    for (int i = 0; i < 16; ++i) {
+        if (!vs[i])
+            continue;
+        WriteByte(stream, (uint8_t)i);
+        uint32_t size;
+        size = FUN_00777740((int*)vs[i]);
+        buf.Resize(size);
+        FUN_00777720((int*)vs[i], size, (int)buf.b);
+        WriteDword(stream, size);
+        EA::IO::StreamWrite(stream, buf.b, size);
+        size = FUN_00777740((int*)ps[i]);
+        buf.Resize(size);
+        FUN_00777720((int*)ps[i], size, (int)buf.b);
+        WriteDword(stream, size);
+        EA::IO::StreamWrite(stream, buf.b, size);
+        WriteDword(stream, tabA[i].size());
+        for (int j = 0, n = tabA[i].size(); j < n; ++j) {
+            WriteWord(stream, tabA[i].b[j].type);
+            WriteWord(stream, tabA[i].b[j].f1);
+            WriteWord(stream, tabA[i].b[j].f2);
+            WriteWord(stream, tabA[i].b[j].f3);
+            WriteDword(stream, *(const uint32_t*)&tabA[i].b[j].f4);
         }
-
-        {
-            unsigned char term = 0xff;
-            StreamWrite(stream, &term, 1);
+        WriteDword(stream, tabB[i].size());
+        for (int j = 0, n = tabB[i].size(); j < n; ++j) {
+            WriteWord(stream, tabB[i].b[j].type);
+            WriteWord(stream, tabB[i].b[j].f1);
+            WriteWord(stream, tabB[i].b[j].f2);
+            WriteWord(stream, tabB[i].b[j].f3);
+            WriteDword(stream, *(const uint32_t*)&tabB[i].b[j].f4);
         }
-
-        if (bufBegin != 0)
-            EastlFree(bufBegin);
-        return 1;
     }
-};
+    WriteByte(stream, 0xff);
+    return true;
+}
 
 // @ 0x0070e2c0
 int MaterialManagerIdHelper::GetIDFromMaterial(Mat* m)
@@ -2319,7 +2259,7 @@ bool MaterialManagerInit::Init()
 struct DirectShaderRecord {
     char mReserved[0x38];
     uint32_t mID;   // +0x38
-    bool Write(EA::IO::IStream* stream);   // 0x006e6100 (SP::cDirectShader::Write)
+    bool Write(EA::IO::IStream* stream) { return ((ShaderState*)this)->Write(stream); }   // 0x006e6100 (SP::cDirectShader::Write)
 };
 struct FragmentShaderRecord {
     char mReserved[0x38];

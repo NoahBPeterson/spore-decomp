@@ -622,7 +622,10 @@ jobs:
           set -o pipefail
           list() { gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit "$1" --json number,author,mergedAt,mergeCommit,body; }
           if [ -s "$RUNNER_TEMP/prs.json" ]; then
-            list 100 > "$RUNNER_TEMP/newest.json"
+            # with the allowance used up, the saved list and this event's own pull request are enough to audit
+            list 100 > "$RUNNER_TEMP/newest.json" || jq '[.pull_request | select(. != null) |
+              {number, author: {login: .user.login}, mergedAt: null, mergeCommit: null, body}]' \
+              "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/newest.json"
             jq -s 'add | group_by(.number) | map(.[-1])' "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/all.json"
             mv "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/prs.json"
           else

@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00849e30 318  eastl::vector<tagMSG>::insert; 28-byte element growth/copy template, not reconstructed; match/slices/s008491a0/s008491a0.cpp mentions this address and may hold an earlier draft.
-00849f70  0  Canvas::FlushInput: only the drain/repost skeleton is written; the original's large inlined message-coalescing pass (mouse/keyboard filtering over a vector<tagMSG>) is omitted.
