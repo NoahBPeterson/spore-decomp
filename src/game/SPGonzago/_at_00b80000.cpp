@@ -569,8 +569,7 @@ struct PushVec {
 struct VO { void FUN_00acb810(unsigned char* dst, unsigned char* src); };       // 0x00acb810
 #define PushPtrBack(pv, p)  ((PushVec*)(pv))->pushBack((void**)(p))
 #define PushRuleBack(pv, d, s) ((VO*)(pv))->FUN_00acb810((unsigned char*)(d), s)
-class cSPNameGenerator_s005e_cf80;
-extern "C" cSPNameGenerator_s005e_cf80* NameGenerator() throw(...);   // 0x004010a0
+#include "SPGonzago/PlanetRecordCallees.h"
 void* __stdcall WStrResolve(void* from, int lit);                             // 0x005ecf80
 struct CitySummary;
 extern "C" CitySummary* __fastcall FUN_00ff3440(CitySummary* self) throw(...);   // 0x00ff3440 (cCivData)
@@ -1827,14 +1826,6 @@ void cPropertyList::Dtor()
 #include <new>
 // What the planet record's reader below creates and fills: the civilizations, tribes, plant cargo rules and
 // commodity nodes of a planet.
-struct GO_00ff0590 { void Serialize_00ff0590(void* stream); };       // 0x00ff0590
-struct GO_00bfe2d0 { void Serialize_00bfe2d0(void* stream); };       // 0x00bfe2d0
-struct GO_00bc3230 { void Serialize_00bc3230(void* stream); };       // 0x00bc3230
-struct cCitySummary;
-struct Boid_s00dd_be40;
-template <typename T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600
-class cSPNameGenerator_s005e_cf80 { public: void* GetName(void* out, unsigned int key); };                  // 0x005ecf80
-void __fastcall FUN_00ff2e80(cCitySummary* self, void* edx, void* stream);   // 0x00ff2e80
 extern const wchar_t* gpDefaultTribeName;                            // 0x0151ac94
 namespace port_00b8eaa0 {
 struct NamedAllocation {
@@ -1843,12 +1834,12 @@ struct NamedAllocation {
         return ::operator new[](size, name, flags, debugFlags, file, line);
     }
 };
-struct CivData {
+struct PlanetCiv {
     uint32_t mData[0x50 / 4];
-    static __forceinline CivData* Create()
+    static __forceinline PlanetCiv* Create()
     {
-        void* const memory = operator new[](sizeof(CivData), "Simulator/cCivData", 0, 0, 0, 0);
-        return memory ? (CivData*)FUN_00ff3440((CitySummary*)memory) : 0;
+        void* const memory = operator new[](sizeof(PlanetCiv), "Simulator/cCivData", 0, 0, 0, 0);
+        return memory ? (PlanetCiv*)FUN_00ff3440((CitySummary*)memory) : 0;
     }
     __forceinline void Read(SP::cIObjectDatabaseIStream* stream)
     {
@@ -1935,7 +1926,7 @@ struct PlanetRecord {
     uint32_t   mDataF0[(0x134 - 0xf0) / 4];
     Vector<RuleData> mRules;             // +0x134
     uint32_t   mData140[(0x15c - 0x140) / 4];
-    Vector<CivData*> mCivs;              // +0x15c
+    Vector<PlanetCiv*> mCivs;              // +0x15c
     uint32_t   mData168[2];
     Vector<TribeData*> mTribes;          // +0x170
     __forceinline void SetName(const eastl::basic_string<wchar_t, eastl::allocator>& name)
@@ -1964,7 +1955,7 @@ bool cPropertyList::Serialize(void* pStream)
     ReadCount(stream, count);
     planet->mCivs.clear();
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-        CivData* civ = CivData::Create();
+        PlanetCiv* civ = PlanetCiv::Create();
         civ->Read(stream);
         planet->mCivs.push_back(civ);
     }
