@@ -3554,7 +3554,7 @@ struct RecordedEventMap {
     }
 };
 struct cSpaceTuning { float FUN_01040820(float relationship); };                // 0x01040820
-namespace SP { void* TribeMissionManager(); }                                   // 0x00cd3440
+namespace SP { extern "C" void* TribeMissionManager(); }                        // 0x00cd3440
 struct TribeMissionManagerView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
