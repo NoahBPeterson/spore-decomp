@@ -2968,10 +2968,10 @@ struct ChildList {
     AutoRefCount_s0048_ef30<cSPEditorBlock_s0044_f420>& operator[](int i) { return mpBegin[i]; }
 };
 struct BlockList_s0048_ef30 {
-    cSPEditorBlock_s0044_f420** mpBegin; cSPEditorBlock_s0044_f420** mpEnd;
+    AutoRefCount_s0048_ef30<cSPEditorBlock_s0044_f420>* mpBegin; AutoRefCount_s0048_ef30<cSPEditorBlock_s0044_f420>* mpEnd;
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const;                                          // 0x526430
-    cSPEditorBlock_s0044_f420*& operator[](int i) { return mpBegin[i]; }
+    AutoRefCount_s0048_ef30<cSPEditorBlock_s0044_f420>& operator[](int i) { return mpBegin[i]; }
 };
 struct CandVec_s0048_ef30 {
     Candidate_s0048_ef30* mpBegin; Candidate_s0048_ef30* mpEnd; Candidate_s0048_ef30* mpCap; uint32_t mAlloc[2];
@@ -8900,11 +8900,42 @@ float F_48e590(Block_s0048_e590* self, BlockList_s0048_e590* blocks, Vector3_s00
     }
 }
 
+// A vector whose copies are made member by member, as floats.
+struct FloatVec3 : V3u {
+    FloatVec3(const V3u& v) { x = v.x; y = v.y; z = v.z; }
+    void Set(const V3u& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline float Fabs_s0048_ef30(float x) { return fabsf(x); }
+inline float AbsOf_s0048_ef30(float x) { float a = Fabs_s0048_ef30(x); return a; }
+inline bool IsNaNBits_s0048_ef30(float f) { return 0x7f800000 < (*(uint32_t*)&f & 0x7fffffff); }
+#pragma intrinsic(acos)
+// The candidate list without automatic cleanup: retail destroys it with a call in one place and inline in the other.
+struct VectorInit_s0048_ef30 { void Init(const EditorAllocTag& a); };   // 0x00540470
+struct CandVec2 { void Destroy(); };
+struct CandList_s0048_ef30 {
+    Candidate_s0048_ef30* mpBegin; Candidate_s0048_ef30* mpEnd; Candidate_s0048_ef30* mpCap; uint32_t mAlloc[2];
+    CandList_s0048_ef30(const EditorAllocTag& a) { ViewAs449<VectorInit_s0048_ef30>(this)->Init(a); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Candidate_s0048_ef30& operator[](int i) { return mpBegin[i]; }
+    inline void DestroyInline() { for (Candidate_s0048_ef30* p = mpBegin; p < mpEnd; ++p) {} ((CandVec_s0048_ef30*)this)->Free(); }
+    CandVec_s0048_ef30& Vec() { return *(CandVec_s0048_ef30*)this; }
+};
+inline float ReturnAfterCall(const float& result, CandList_s0048_ef30& list) { ((CandVec2*)&list)->Destroy(); return result; }
+inline float ReturnAfterInline(const float& result, CandList_s0048_ef30& list) { list.DestroyInline(); return result; }
+inline float DotOf_s0048_ef30(const V3u& a, const V3u& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Matrix3_s0048_ef30& RotationOf_s0048_ef30(Transform& t) { return t.mRot; }
+typedef V3u (*V3uUnaryFn)(const V3u&);
+struct MatrixArgument_s0048_ef30 : Matrix3_s0048_ef30 {
+    MatrixArgument_s0048_ef30(const Matrix3_s0048_ef30& m) { ScratchSlots<9>(); Assign(m); }
+    MatrixArgument_s0048_ef30(const MatrixArgument_s0048_ef30&);
+};
+typedef Matrix3_s0048_ef30 (*AlignBasisFn)(MatrixArgument_s0048_ef30, FloatVec3, FloatVec3);
+
 // @ 0x0048ef30
 float GetLateralAlignmentPosition(cSPEditorBlock_s0044_f420* self, BlockList_s0048_ef30* list, V3u* outPos, Matrix3_s0048_ef30* outBasis, float k)
 {
-    V3u pos(self->mPosition);
-    *outPos = pos;
+    V3u position(self->mPosition);
+    *outPos = position;
     *outBasis = self->mOrientation;
     if (list->empty())
         return -1.0f;
@@ -8912,66 +8943,75 @@ float GetLateralAlignmentPosition(cSPEditorBlock_s0044_f420* self, BlockList_s00
     V3u center;
     self->GetBBox(0, 0, 0).GetCenter(center);
     center[1] = self->mPosition[1];
-    V3u lat(self->mOrientation[1]);
-    lat[2] = 0.0f;
-    lat = Normalize(lat);
-    CandVec_s0048_ef30 cands((EditorAllocTag()));
-    for (int i = 0, n = list->size(); i < n; ++i) {
-        cSPEditorBlock_s0044_f420* other = (*list)[i];
-        V3u center2;
-        other->GetBBox(0, 0, 0).GetCenter(center2);
-        center2[1] = (*list)[i]->mPosition[1];
-        Matrix3_s0048_ef30 m((*list)[i]->mOrientation);
-        V3u rel = (center - center2) * Inverse(m);
-        float off = rel[0];
-        V3u axis2(m[1]);
-        axis2[2] = 0.0f;
-        axis2 = Normalize(axis2);
-        float dot = lat.x * axis2.x + lat.y * axis2.y + lat.z * axis2.z;
-        V3u d2(center2);
-        d2[0] = d2[0] - off;
+    V3u sideAxis(self->mOrientation[1]);
+    sideAxis[2] = 0.0f;
+    sideAxis = ((V3uUnaryFn)static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(sideAxis);
+    CandList_s0048_ef30 cands((EditorAllocTag()));
+    ScratchSlots<12>();
+    for (int i = 0, num = list->size(); i < num; ++i) {
+        V3u blockCenter2;
+        (*list)[i]->GetBBox(0, 0, 0).GetCenter(blockCenter2);
+        ScratchSlots<7>();
+        blockCenter2[1] = (*list)[i]->mPosition[1];
+        Matrix3_s0048_ef30 otherOrientation((*list)[i]->mOrientation);
+        FloatVec3 relative((center - blockCenter2) * Inverse(otherOrientation));
+        ScratchSlots<5>();
+        float off = relative[0];
+        V3u otherLateral(otherOrientation[1]);
+        otherLateral[2] = 0.0f;
+        otherLateral = ((V3uUnaryFn)static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(otherLateral);
+        float dot = DotOf_s0048_ef30(sideAxis, otherLateral);
+        V3u d2(blockCenter2);
+        d2[0] -= off;
         if (0.95 < dot) {
-            if (0.2f * k > Abs_s0048_ef30(off)) {
-                Candidate_s0048_ef30 cand;
-                cand.score = 0.0f;
-                PosRot b;
-                V3u v3 = center2 - center;
-                cand.score = VectorLength(v3) * Abs_s0048_ef30(off) * dot;
-                V3u v4(rel);
-                v4[0] = v4[0] - off;
-                v4 = v4 * m;
-                v4 += center2;
+            if (0.2f * k > AbsOf_s0048_ef30(off)) {
+                Candidate_s0048_ef30 candidate;
+                candidate.score = 0.0f;
+                PosRot frame;
+                float score = VectorLength(&FloatVec3(blockCenter2 - center)) * AbsOf_s0048_ef30(off) * dot;
+                candidate.score = score;
+                ScratchSlots<1>();
+                V3u newPos(relative);
+                newPos[0] -= off;
+                static_cast<FloatVec3&>(newPos).Set(newPos * otherOrientation);
+                newPos += blockCenter2;
                 Transform xf;
-                xf.SetRotation(self->mOrientation);
-                b.mPos = v4;
+                RotationOf_s0048_ef30(xf) = self->mOrientation;
+                xf.mFlags |= 2;
+                xf.mVersion++;
+                frame.mPos = newPos;
                 if (dot != 1.0f) {
                     float ang = (float)acos(dot);
-                    if (!IsNaN(ang))
+                    if (!IsNaNBits_s0048_ef30(ang))
                         xf.PreRotate(g_UpAxis, ang);
                 }
-                b.mRot = xf.mRot;
-                cand.pr = b;
-                cands.push_back(cand);
+                static_cast<Matrix3_s0048_ef30&>(frame.mRot) = RotationOf_s0048_ef30(xf);
+                candidate.pr = frame;
+                cands.Vec().push_back(candidate);
             }
         }
     }
-    if (cands.empty()) {
-        return -1.0f;
-    } else {
+    if (!cands.Vec().empty()) {
         float best = kFloatMax;
         PosRot bestPr;
-        bestPr.mPos = pos;
+        bestPr.mPos = position;
         bestPr.mRot = self->mOrientation;
-        for (int i = 0, n = cands.size(); i < n; ++i) {
+        for (int i = 0, num = cands.size(); i < num; ++i) {
             if (best > cands[i].score) {
                 best = cands[i].score;
                 bestPr = cands[i].pr;
             }
         }
-        *outBasis = AlignBasis(Matrix3_s0048_ef30(self->mOrientation), bestPr.mRot[1], bestPr.mRot[2]);
+        ScratchSlots<2>();
+        *outBasis = ((AlignBasisFn)&AlignBasis)(self->mOrientation, bestPr.mRot[1], bestPr.mRot[2]);
         *outPos = bestPr.mPos;
-        return best;
+        return ReturnAfterCall(+best, cands);
+    } else {
+        ScratchSlots<1>();
+        return ReturnAfterInline(-1.0f, cands);
     }
+    ((CandVec2*)&cands)->Destroy();
+    ScratchSlots<4>();
 }
 
 // @ 0x0048f790
