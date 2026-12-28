@@ -12,6 +12,7 @@ class hkMemory { public: static hkMemory* s_instance; };   // 0x016E4178
 #include "EA/Thread/Mutex.h"
 #include "rw/audio/core/Collection.h"
 #include "rw/audio/core/TimerManager.h"
+#include <intrin.h>   // __rdtsc
 struct hkArrayUtil_s0107
 {
     static void _reserveExactly(void* array, int newCapacity, int elemSize);   // 0x0107F4A0
@@ -1542,91 +1543,6 @@ public:
 void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4_s0112& out,
                                 hkWingedEdge::Triangle*& triA, hkWingedEdge::Triangle*& triB);
 
-// @ 0x01122d50
-hkWingedEdge::WingedEdgeStatus
-hkWingedEdge::initializePolytopeExpansion(hkArray<Triangle*>& list, int, Edge* edge, Vertex*& vertex)
-{
-    Edge* startEdge = edge;
-
-    const int n = list.m_size;
-    for (int i = 0; i < n; ++i)
-    {
-        Edge* e = edge;
-        if (e == 0)
-            return WE_FINISHED;
-
-        Triangle* tri  = list.m_data[i];
-        Triangle* next = list.m_data[(i + 1 < n) ? i + 1 : 0];
-
-        tri->m_vertices[0].m_triangle = tri;
-        tri->m_vertices[1].m_triangle = tri;
-        tri->m_vertices[2].m_triangle = tri;
-
-        tri->m_vertices[1].m_next = &tri->m_vertices[2];
-        tri->m_vertices[2].m_next = &tri->m_vertices[0];
-        tri->m_vertices[0].m_next = &tri->m_vertices[1];
-
-        tri->m_vertices[0].m_vertex = e->m_next->m_vertex;
-        tri->m_vertices[1].m_vertex = e->m_vertex;
-        tri->m_vertices[2].m_vertex = vertex;
-
-        e->m_edge = &tri->m_vertices[0];
-
-        tri->m_vertices[0].m_edge = e;
-        next->m_vertices[1].m_edge = &tri->m_vertices[2];
-        tri->m_vertices[2].m_edge = &next->m_vertices[1];
-
-        Vertex* a = tri->m_vertices[0].m_vertex;
-        Vertex* b = tri->m_vertices[1].m_vertex;
-        Vertex* c = tri->m_vertices[2].m_vertex;
-
-        hkReal ux = a->m_pos.x - b->m_pos.x;
-        hkReal uy = a->m_pos.y - b->m_pos.y;
-        hkReal uz = a->m_pos.z - b->m_pos.z;
-        hkReal vx = b->m_pos.x - c->m_pos.x;
-        hkReal vy = b->m_pos.y - c->m_pos.y;
-        hkReal vz = b->m_pos.z - c->m_pos.z;
-
-        hkReal nx = vz * uy - vy * uz;
-        hkReal ny = uz * vx - vz * ux;
-        hkReal nz = vy * ux - uy * vx;
-
-        tri->m_normal.w = 0.0f;
-        tri->m_normal.x = nx;
-        tri->m_normal.y = ny;
-        tri->m_normal.z = nz;
-
-        hkReal len2 = nx * nx + (ny * ny + nz * nz);
-        if (len2 == 0.0f)
-            return WE_FINISHED;
-
-        hkReal inv;
-        if (len2 == 0.0f)
-            inv = 0.0f;
-        else
-            inv = 1.0f / hkSqrt(len2);
-
-        tri->m_normal.x = nx * inv;
-        tri->m_normal.y = ny * inv;
-        tri->m_normal.z = nz * inv;
-        tri->m_normal.w = inv * 0.0f;
-
-        tri->m_dist = tri->m_normal.x * a->m_pos.x
-                    + (tri->m_normal.y * a->m_pos.y + tri->m_normal.z * a->m_pos.z);
-
-        Vertex* farVertex = e->m_next->m_vertex;
-        edge = farVertex->m_edge;
-        farVertex->m_edge = 0;
-    }
-
-    for (int t = 0; t < m_numAllocatedTriangles; ++t)
-        m_triangles[t].m_state = 0;
-    for (int v = 0; v < m_numVertices; ++v)
-        m_vertices[v].m_edge = 0;
-
-    return (startEdge == edge) ? WE_OK : WE_FINISHED;
-}
-
 struct __declspec(align(16)) InlineVector4_s01122f70 {
     hkReal x, y, z, w;
     __forceinline void setSub4(const hkVector4_s0112& a, const hkVector4_s0112& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
@@ -1733,6 +1649,62 @@ hkWingedEdge::findVisibleTriangles(Triangle* tri, const hkVector4_s0112& pos, in
     ++m_numTriangles;
 
     return result;
+}
+
+// @ 0x01122d50
+hkWingedEdge::WingedEdgeStatus
+hkWingedEdge::initializePolytopeExpansion(hkArray<Triangle*>& list, int, Edge* edge, Vertex*& vertex)
+{
+    Edge* current = edge;
+    for (int i = 0; i < list.m_size; ++i)
+    {
+        if (current == 0)
+            return WE_FINISHED;
+
+        Triangle* tri = list.m_data[i];
+        Triangle* next = (i + 1 < list.m_size) ? list.m_data[i + 1] : list.m_data[0];
+
+        tri->m_vertices[0].m_triangle = tri;
+        tri->m_vertices[1].m_triangle = tri;
+        tri->m_vertices[2].m_triangle = tri;
+
+        tri->m_vertices[1].m_next = &tri->m_vertices[2];
+        tri->m_vertices[2].m_next = &tri->m_vertices[0];
+        tri->m_vertices[0].m_next = &tri->m_vertices[1];
+
+        tri->m_vertices[0].m_vertex = current->m_next->m_vertex;
+        tri->m_vertices[1].m_vertex = current->m_vertex;
+        tri->m_vertices[2].m_vertex = vertex;
+
+        current->m_edge = &tri->m_vertices[0];
+        tri->m_vertices[0].m_edge = current;
+        next->m_vertices[1].m_edge = &tri->m_vertices[2];
+        tri->m_vertices[2].m_edge = &next->m_vertices[1];
+
+        Vertex* a = tri->m_vertices[0].m_vertex;
+        Vertex* b = tri->m_vertices[1].m_vertex;
+        Vertex* c = tri->m_vertices[2].m_vertex;
+
+        InlineVector4_s01122f70 u;
+        u.setSub4(a->m_pos, b->m_pos);
+        InlineVector4_s01122f70 v;
+        v.setSub4(b->m_pos, c->m_pos);
+
+        InlineVector4_s01122f70& n = (InlineVector4_s01122f70&)tri->m_normal;
+        n.setCross(u, v);
+        const hkReal length2 = n.lengthSquared3();
+        if (length2 == 0.0f)
+            return WE_FINISHED;
+        n.normalize3();
+        tri->m_dist = n.dot3(tri->m_vertices[0].m_vertex->m_pos);
+
+        Edge* const nextEdge = current->m_next->m_vertex->m_edge;
+        current->m_next->m_vertex->m_edge = 0;
+        current = nextEdge;
+    }
+
+    resetVertexEdgesAndStates();
+    return (edge == current) ? WE_OK : WE_FINISHED;
 }
 
 // @ 0x01122f70
@@ -4748,8 +4720,6 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-extern "C" unsigned __int64 __rdtsc(void);
-#pragma intrinsic(__rdtsc)
 
 extern const char hkMonitorTimerEndTag[] = "Et";         // "Et" at 0x0149cc34
 
@@ -5292,61 +5262,62 @@ hkDashpotAction* hkDashpotAction::construct(hkEntity_s01129d50* a, hkEntity_s011
     return this;
 }
 
+static __forceinline void hkMonitorStamp_s01129fc0(const char* name)
+{
+    void* end = TlsGetValue((*(uint32_t*)&g_hkMonitorStreamEndTls));
+    if (TlsGetValue((*(uint32_t*)&g_hkMonitorStreamCurrentTls)) < end)
+    {
+        hkMonitorCommand* command = (hkMonitorCommand*)TlsGetValue((*(uint32_t*)&g_hkMonitorStreamCurrentTls));
+        command->m_commandAndMonitor = name;
+        volatile uint32_t ticks = ((uint32_t (__cdecl*)())__rdtsc)();
+        _ReadWriteBarrier();
+        command->m_time0 = ticks;
+        TlsSetValue((*(uint32_t*)&g_hkMonitorStreamCurrentTls), command + 1);
+    }
+}
+// The indexed operator makes add4 read each lane from memory, as retail does.
+struct __declspec(align(16)) ImpulseVector4_s01129fc0 : hkVector4_s01129d50 {
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
+    __forceinline void setSub4(const hkVector4_s01129d50& a, const hkVector4_s01129d50& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setMul4(float s, const hkVector4_s01129d50& a) { x = a.x * s; y = a.y * s; z = a.z * s; w = a.w * s; }
+    __forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+    __forceinline void add4(const hkVector4_s01129d50& a) { ImpulseVector4_s01129fc0& t = *this; const ImpulseVector4_s01129fc0& b = (const ImpulseVector4_s01129fc0&)a; t(0) += b(0); t(1) += b(1); t(2) += b(2); t(3) += b(3); }
+};
 // @ 0x01129fc0
 void hkDashpotAction::applyAction(const hkStepInfo_s01129d50& stepInfo)
 {
-    HK_TIMER_BEGIN("TtDashpot");
+    hkMonitorStamp_s01129fc0("TtDashpot");
 
+    const float dt = stepInfo.m_deltaTime * 151.0f;
     hkEntity_s01129d50* entityA = m_entityA;
     hkEntity_s01129d50* entityB = m_entityB;
-    float dt = stepInfo.m_deltaTime * 151.0f;
 
-    hkVector4_s01129d50 pointA;
+    ImpulseVector4_s01129fc0 pointA;
+    ImpulseVector4_s01129fc0 pointB;
     pointA.setTransformedPos(entityA->m_motion->m_transform, m_point[0]);
-    hkVector4_s01129d50 pointB;
+    const hkVector4_s01129d50& velocityA = entityA->m_motion->m_linearVelocity;
     pointB.setTransformedPos(entityB->m_motion->m_transform, m_point[1]);
 
-    hkX87Real dx = (hkX87Real)pointA.x - pointB.x;
-    hkX87Real dy = (hkX87Real)pointA.y - pointB.y;
-    float dz = pointA.z - pointB.z;
-    float dw = pointA.w - pointB.w;
+    ImpulseVector4_s01129fc0 distance;
+    distance.setSub4(pointA, pointB);
+    ImpulseVector4_s01129fc0 relativeVelocity;
+    relativeVelocity.setSub4(velocityA, entityB->m_motion->m_linearVelocity);
 
-    const hkVector4_s01129d50& velA = entityA->m_motion->m_linearVelocity;
-    const hkVector4_s01129d50& velB = entityB->m_motion->m_linearVelocity;
-    float vx = velA.x - velB.x;
-    float vy = velA.y - velB.y;
-    float vz = velA.z - velB.z;
-    float vw = velA.w - velB.w;
-
-    hkX87Real k1reg = (hkX87Real)dt * m_strength;
-    float k1 = (float)k1reg;
-    m_impulse.x = (float)(k1reg * dx);
-    m_impulse.y = (float)(dy * k1);
-    m_impulse.z = dz * k1;
-    m_impulse.w = dw * k1;
-
-    hkX87Real k2 = (hkX87Real)dt * m_damping;
-    hkX87Real vxk2 = (hkX87Real)vx * k2;
-    float vyk2 = (float)((hkX87Real)vy * k2);
-    float vzk2 = (float)((hkX87Real)vz * k2);
-    float vwk2 = (float)((hkX87Real)vw * k2);
-    m_impulse.x = (float)(vxk2 + m_impulse.x);
-    m_impulse.y = vyk2 + m_impulse.y;
-    m_impulse.z = vzk2 + m_impulse.z;
-    m_impulse.w = vwk2 + m_impulse.w;
-
-    hkVector4_s01129d50 negImpulse;
-    negImpulse.x = m_impulse.x * -1.0f;
-    negImpulse.y = m_impulse.y * -1.0f;
-    negImpulse.z = m_impulse.z * -1.0f;
-    negImpulse.w = m_impulse.w * -1.0f;
-
-    entityA->activate();
-    entityA->m_motion->applyPointImpulse(negImpulse, pointA);
+    ImpulseVector4_s01129fc0& impulse = (ImpulseVector4_s01129fc0&)m_impulse;
+    impulse.setMul4(dt * m_strength, distance);
+    relativeVelocity.mul4(dt * m_damping);
+    impulse.add4(relativeVelocity);
+    {
+        ImpulseVector4_s01129fc0 negImpulse;
+        negImpulse.setMul4(-1.0f, impulse);
+        entityA->activate();
+        entityA->m_motion->applyPointImpulse(negImpulse, pointA);
+    }
     entityB->activate();
-    entityB->m_motion->applyPointImpulse(m_impulse, pointB);
+    entityB->m_motion->applyPointImpulse(impulse, pointB);
 
-    HK_TIMER_END();
+    hkMonitorStamp_s01129fc0(hkMonitorTimerEndTag);
 }
 
 struct il2c_vc0_s0112a200 {

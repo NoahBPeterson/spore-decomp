@@ -612,87 +612,129 @@ void Mp3Player_tick(Mp3Player* self)
 }
 } } }  // namespace rw::audio::core
 
+// The RIFF fields are read byte by byte into the variable they fill.
+static inline void ReadBE32_01131b70(const unsigned char* data, unsigned* value)
+{
+    unsigned char* const bytes = (unsigned char*)value;
+    bytes[0] = data[3];
+    bytes[1] = data[2];
+    bytes[2] = data[1];
+    bytes[3] = data[0];
+}
+static inline void ReadLE32_01131b70(const unsigned char* data, unsigned* value)
+{
+    unsigned char* const bytes = (unsigned char*)value;
+    bytes[0] = data[0];
+    bytes[1] = data[1];
+    bytes[2] = data[2];
+    bytes[3] = data[3];
+}
+static inline void ReadLE16_01131b70(const unsigned char* data, unsigned short* value)
+{
+    unsigned char* const bytes = (unsigned char*)value;
+    bytes[0] = data[0];
+    bytes[1] = data[1];
+}
+// What the parser keeps of the current RIFF chunk: 16 bytes on retail's stack, of which it uses two fields.
+struct RiffChunk_01131b70 {
+    unsigned short mnFormatTag;      // +0x00
+    unsigned short mnField02;
+    unsigned mnField04;
+    unsigned mnSize;                 // +0x08
+    unsigned mnField0c;
+};
+struct Stream_01131b70 {
+    char mPad00[0xa0];
+    volatile int mnRemaining;        // +0xa0  bytes left in the file
+    char mPada4[0x40];
+    int mnFieldE4;                   // +0xe4
+};
+
 // @ 0x01131b70
 namespace rw { namespace audio { namespace core {
 int SndStream_parseHeader(unsigned char* data, unsigned len, int a2, SndStreamState* self, unsigned* out)
 {
+    Stream_01131b70* const stream = (Stream_01131b70*)self;
     if (len < 4) {
         *out = 0;
         return 0;
     }
-    int r = Mp3Player_parseHeader(data, self);
-    if (r > 0 && r <= (int)len) {
-        int v = fi(self, 0xa0) - r;
-        fi(self, 0xa0) = v;
-        *out = r;
-        if (v > 0)
-            return 1;
-        if (v < 0) {
-            *out = 0;
-            fi(self, 0xa0) = 0;
-        }
-        return 2;
-    }
-    if (r == -2) {
-        unsigned v = ((((data[6] & 0x7f) << 7 | (data[7] & 0x7f)) << 7 | (data[8] & 0x7f)) << 7 |
-                      (data[9] & 0x7f)) + 10;
-        if (v < len) {
-            fi(self, 0xa0) -= v;
-            *out = v;
-            return 1;
-        }
-    } else if (r == -3) {
-        if (len < 0x14)
-            return 0;
-        if ((((unsigned)data[8] << 24) | ((unsigned)data[9] << 16) | ((unsigned)data[10] << 8) |
-             (unsigned)data[11]) != 0x57415645) {
-            *out = 0;
-            fi(self, 0xa0) = 0;
+    const int header = Mp3Player_parseHeader(data, stream);
+    if (header > 0 && header <= (int)len) {
+        stream->mnRemaining -= header;
+        *out = header;
+        if (stream->mnRemaining <= 0) {
+            if (stream->mnRemaining < 0) {
+                *out = 0;
+                stream->mnRemaining = 0;
+            }
             return 2;
         }
-        unsigned char* p = data + 0xc;
-        unsigned char* end = data + len;
-        while (p < end) {
-            unsigned tag = ((unsigned)p[0] << 24) | ((unsigned)p[1] << 16) |
-                           ((unsigned)p[2] << 8) | (unsigned)p[3];
-            unsigned sz = ((unsigned)p[4] << 24) | ((unsigned)p[5] << 16) |
-                          ((unsigned)p[6] << 8) | (unsigned)p[7];
-            if (tag == 0x666d7420) {
-                if (sz < 0x10)
-                    goto checkp;
-                if ((((unsigned)p[8] << 8) | (unsigned)p[9]) != 0x55) {
+        return 1;
+    }
+    if (header == -2) {  // ID3 tag: skip it
+        const unsigned tagSize = ((((((data[6] & 0x7f) << 7) | (data[7] & 0x7f)) << 7) | (data[8] & 0x7f)) << 7 |
+                                  (data[9] & 0x7f)) + 10;
+        if (tagSize < len) {
+            stream->mnRemaining -= tagSize;
+            *out = tagSize;
+            return 1;
+        }
+    } else if (header == -3) {  // RIFF: find the data chunk
+        if (len < 0x14)
+            return 0;
+        unsigned format;
+        ReadBE32_01131b70(data + 8, &format);
+        if (format != 0x57415645) {  // 'WAVE'
+            *out = 0;
+            stream->mnRemaining = 0;
+            return 2;
+        }
+        unsigned char* chunk = data + 0xc;
+        unsigned char* const end = data + len;
+        while (chunk < end) {
+            unsigned tag;
+            RiffChunk_01131b70 info;
+            ReadBE32_01131b70(chunk, &tag);
+            ReadLE32_01131b70(chunk + 4, &info.mnSize);
+            const unsigned size = info.mnSize;
+            if (tag == 0x666d7420) {  // 'fmt '
+                if (size < 0x10)
+                    break;
+                ReadLE16_01131b70(chunk + 8, &info.mnFormatTag);
+                if (info.mnFormatTag != 0x55) {  // WAVE_FORMAT_MPEGLAYER3
                     *out = 0;
-                    fi(self, 0xa0) = 0;
+                    stream->mnRemaining = 0;
                     return 2;
                 }
-            } else if (tag == 0x64617461) {
-                p += 8;
-                goto checkp;
+            } else if (tag == 0x64617461) {  // 'data'
+                chunk += 8;
+                break;
             }
-            p = p + sz + 8;
+            chunk += size + 8;
         }
-checkp:
-        if (p < end) {
-            *out = (unsigned)(p - data);
+        if (chunk < end) {
+            *out = (unsigned)(chunk - data);
             return 1;
         }
-    } else if (r == -1) {
-        fi(self, 0xa0) = 0;
+    } else if (header == -1) {
+        stream->mnRemaining = 0;
         *out = 0;
         return 2;
-    } else if (r == 0) {
-        unsigned char* q = (unsigned char*)Mp3Player_findSync(data, (int)len);
-        if (q == 0) {
-            fi(self, 0xa0) += 3;
+    } else if (header == 0) {
+        unsigned char* const sync = (unsigned char*)Mp3Player_findSync(data, (int)len);
+        if (sync != 0) {
+            const unsigned skipped = (unsigned)(sync - data);
+            if (skipped < len) {
+                stream->mnRemaining -= skipped;
+                stream->mnFieldE4 = 0;
+                *out = skipped;
+                return 1;
+            }
+        } else {
+            stream->mnRemaining += 3;
             *out = 0;
             return 0;
-        }
-        unsigned d = (unsigned)(q - data);
-        if (d < len) {
-            fi(self, 0xa0) -= d;
-            fi(self, 0xe4) = 0;
-            *out = d;
-            return 1;
         }
     }
     *out = 0;
@@ -777,113 +819,9 @@ int __cdecl SNDSTRMI_destroyall(void)
 	return 0;
 }
 
-// @ 0x01132b80
-int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* state, int size, void* streamPtr, int flag, int a8)
-{
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-	AudioLock();
-
-	int idx = 0;
-	if (g_numStreams != 0)
-	{
-		do
-		{
-			if (g_streamStates[idx] == 0)
-			{
-				int base = g_numChannels * 4 + 0x208;
-				char* region = (char*)state + base;
-				char* trackArea = region + numTracks * 0x28;
-				int avail = F_0113f1c0(a3);
-
-				SNDMEMI_alloc(state, 0x208);
-				FUN_01141190(state->m_list114);
-				FUN_01141190(state->m_list120);
-
-				for (int i = 0; i < numTracks; i++)
-					FUN_011411a0(state->m_list120, region + i * 0x28);
-
-				int res = F_0113f1d0((int)&rw::audio::core::SndStream_releaseCallback, (int)&rw::audio::core::SndStream_releaseLine,
-				                       (int)state, (int*)trackArea, F_0113f1c0(a3));
-				state->m_result = res;
-				if (res < 0)
-				{
-					AudioUnlock();
-					return res;
-				}
-
-				if (flag == 0)
-				{
-					unsigned align = (unsigned)(avail + (int)trackArea) & 0xf;
-					if (align != 0)
-						avail += 0x10 - align;
-					int h = (int)Stream_Create(numTracks + 2, avail + (int)trackArea,
-					                     (size - base) - numTracks * 0x28 - avail, a8, 0, 0);
-					state->m_handle = h;
-					if (h == 0)
-					{
-						F_0113f750(state->m_result);
-						AudioUnlock();
-						return -9;
-					}
-					state->m_owned = 0;
-				}
-				else
-				{
-					state->m_handle = (int)streamPtr;
-					state->m_owned = 1;
-				}
-
-				state->m_position = 0;
-				state->m_08 = -1;
-				state->m_key[0] = ((int*)key)[0];
-				state->m_key[1] = ((int*)key)[1];
-				state->m_key[2] = ((int*)key)[2];
-				state->m_key[3] = ((int*)key)[3];
-				state->m_channelBuf = state->m_mixBuf;
-
-				for (int i = 0; i < g_numChannels; i++)
-					state->m_channelBuf[i] = (float)(int)*(int8_t*)&state->m_key[1] * 0.007874016f;
-
-				float vol = (float)(int)*(int8_t*)key * 0.007874016f;
-				for (int i = 0; i < 6; i++)
-				{
-					SNDCHANNEL* ch = &state->m_channels[i];
-					ch->m_start = kChanDefault;
-					ch->m_flag = 0;
-					ch->m_index = (uint8_t)i;
-					ch->m_volume = vol;
-				}
-				state->m_16 = 1;
-
-				int active = 0;
-				for (int i = 0; i < (int)(uint32_t)g_numStreams; i++)
-					if (g_streamStates[i] != 0)
-						active++;
-				if (active == 0)
-				{
-					FUN_01141690((void*)&rw::audio::core::SndStream_parseChunk);
-					g_parseFn = (void*)&SNDSTRMI_destroyall;
-				}
-
-				g_streamStates[idx] = state;
-				if (flag == 0)
-				{
-					int t = ((RwStream*)state->m_handle)->FUN_011e6c70();
-					FUN_01141740(idx, t / 3);
-				}
-				state->m_98 = 0;
-				SndStream_purge(idx);
-				AudioUnlock();
-				return idx;
-			}
-			idx++;
-		} while (idx < (int)(uint32_t)g_numStreams);
-	}
-
-	AudioUnlock();
-	return -9;
-}
+// 0x01132b80 is in sst.cpp
+struct Parameters_01132b80;
+int __cdecl SNDSTRMI_create(const Parameters_01132b80* parameters, int numTracks, int a3, char* mem, int size, void* streamPtr, int flag, int a8);
 
 struct RequestStream_01132e70 {
     int QueueFile(const char* name, __int64 offset, void* callback, int user);   // 0x011e69d0
@@ -953,7 +891,7 @@ extern "C" void __cdecl FUN_01132f90(int a, int b, int c) throw(...)
 // @ 0x01132fb0
 extern "C" int __cdecl FUN_01132fb0(int p1, int p2, int p3, int p4, int p5, int p6) throw(...)
 {
-	return SNDSTRMI_create((char*)p2, p3, p4, (SNDSTREAMSTATE*)p5, p6, (void*)p1, 1, 0);
+	return SNDSTRMI_create((const Parameters_01132b80*)p2, p3, p4, (char*)p5, p6, (void*)p1, 1, 0);
 }
 
 // @ 0x01132fe0

@@ -21,3 +21,4 @@
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?DoCreateNode@NameStringMap_s00894440@@QAEPAXPAI@Z  00895450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?DoInsertValue@NameStringMap_s00894440@@QAE?AUInsertResult_s00894440@@HH@Z  008954c0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?Rehash@?$HashTable@$0P@$0CI@$03@FixedHash@@QAEXI@Z  008950f0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchColor@TextStyleReader_s00895630@@QAE_NPAI@Z  00895e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1058,6 +1058,42 @@ bool TextStyleReader_s00895630::MatchInteger(uint32_t* pValue)
     return false;
 }
 
+extern float kColourScale;   // 0x013f2100, 255
+
+typedef Alternative_s00895630<
+            Alternative_s00895630< Range_s00895770<48, 57>, Range_s00895770<97, 102> >,
+            Range_s00895770<65, 70> >   ColorDigitExpr_s00895630;
+
+// The two empty expressions MatchColor keeps as function-local statics.
+struct ColorExpression_s00895630 : MatchExpression_s00895770
+{
+    ColorExpression_s00895630() {}
+};
+
+// Clamp one rgb() channel into 0..255 before the byte conversion.
+static __forceinline float ClampColorChannel(float v)
+{
+    if (v < 0.0f)
+        return 0.0f;
+    if (v > kColourScale)
+        return kColourScale;
+    return v;
+}
+
+static __forceinline const char* TextData(const MatchString_s00895770& text) { return text.mpBegin; }
+
+// Moves one hex digit to the matched text.
+static __forceinline bool TakeHexDigit(TextStyleReader_s00895630& reader)
+{
+    if (reader.mScanPos < reader.mScanEnd && ColorDigitExpr_s00895630::match(*reader.mScanPos))
+    {
+        reader.mMatchText.push_back(*reader.mScanPos);
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00895e30  EA::Text::TextStyleReader::MatchColor
 bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 {
@@ -1065,121 +1101,83 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 
     if (mToken == TokenPound)
     {
-        text.mpEnd = text.mpBegin;
-        *text.mpBegin = 0;
+        static ColorExpression_s00895630 sHexDigit;
+        static ColorExpression_s00895630 sHexColor;
 
-        int i = 0;
-        do
+        ClearText(text);
+        for (int i = 0; i < 8 && TakeHexDigit(*this); ++i)
         {
-            if (!MatchHexDigit())
-                break;
-            ++i;
-        } while (i < 8);
-
-        uint32_t value = (uint32_t)strtoul(text.mpBegin, 0, 16);
-
-        size_t n = MatchLengthInChars();
-        if (n != 8)
-        {
-            if (n == 6)
-            {
-                *pValue = value | 0xff000000;
-                Advance();
-                return true;
-            }
-
-            if (n == 4)
-            {
-                uint32_t t = (((value & 0xf000) << 4 | (value & 0xf00)) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
-                value = (t << 4) | t;
-            }
-            else
-            {
-                if (n != 3)
-                {
-                    BeginToken((const void*)0x02600004);
-                    Advance();
-                    return false;
-                }
-
-                uint32_t t = ((value & 0xf00) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
-                value = ((t | 0xfff00000) << 4) | t;
-            }
         }
 
-        *pValue = value;
+        const uint32_t value = (uint32_t)strtoul(text.mpBegin, 0, 16);
+        const int n = text.mpEnd - text.mpBegin;
+        if (n == 8)
+            *pValue = value;
+        else if (n == 6)
+            *pValue = value | 0xff000000;
+        else if (n == 4)
+        {
+            const uint32_t t = (((value & 0xf000) << 4 | (value & 0xf00)) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
+            *pValue = (t << 4) | t;
+        }
+        else if (n == 3)
+        {
+            const uint32_t t = ((value & 0xf00) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
+            *pValue = ((t | 0xfff00000) << 4) | t;
+        }
+        else
+        {
+            BeginToken((const void*)0x02600004);
+            Advance();
+            return false;
+        }
         Advance();
         return true;
     }
-    else
+
+    if (MatchSymbol("rgb"))
     {
-        if (!MatchSymbol("rgb"))
-            return false;
-
-        if (!MatchToken(TokenOpenParen))
+        if (MatchToken(TokenOpenParen))
         {
-            BeginToken((const void*)0x02600004);
-            return false;
-        }
+            int i = 0;
+            float rgb[3];
 
-        int i = 0;
-        float rgb[3];
-
-        do
-        {
-            if (mToken == TokenFloat || mToken == TokenInteger)
+            do
             {
-                float value = (float)strtod(text.mpBegin, 0);
-                Advance();
-
-                if (mToken == TokenPercent)
+                if (mToken == TokenFloat || mToken == TokenInteger)
                 {
-                    SwapTextStrings(mTokenValue, text);
+                    float value = (float)strtod(TextData(text), 0);
                     Advance();
-                    value *= 2.55f;
+
+                    if (mToken == TokenPercent)
+                    {
+                        SwapTextStringsFwd_s00895630(mTokenValue, text);
+                        Advance();
+                        value *= 2.55f;
+                    }
+
+                    rgb[i++] = value;
+
+                    if (mToken != TokenComma)
+                        break;
+
+                    SwapTextStringsFwd_s00895630(mTokenValue, text);
+                    Advance();
                 }
+            } while (i < 3);
 
-                rgb[i] = value;
-                ++i;
-
-                if (mToken != TokenComma)
-                    break;
-
-                SwapTextStrings(mTokenValue, text);
-                Advance();
+            if (i == 3 && MatchToken(TokenCloseParen))
+            {
+                const uint8_t red = (uint8_t)ClampColorChannel(rgb[0]);
+                const uint8_t green = (uint8_t)ClampColorChannel(rgb[1]);
+                const uint8_t blue = (uint8_t)ClampColorChannel(rgb[2]);
+                *pValue = EA::XHTML::Style::MakeColor(0xff, red, green, blue);
+                return true;
             }
-        } while (i < 3);
-
-        if (i != 3 || !MatchToken(TokenCloseParen))
-        {
-            BeginToken((const void*)0x02600004);
-            return false;
         }
-
-        float r = rgb[0];
-        if (r < 0.0f)
-            r = 0.0f;
-        else if (r > 255.0f)
-            r = 255.0f;
-        unsigned char rb = (unsigned char)r;
-
-        float g = rgb[1];
-        if (g < 0.0f)
-            g = 0.0f;
-        else if (g > 255.0f)
-            g = 255.0f;
-        unsigned char gb = (unsigned char)g;
-
-        float b = rgb[2];
-        if (b < 0.0f)
-            b = 0.0f;
-        else if (b > 255.0f)
-            b = 255.0f;
-        unsigned char bb = (unsigned char)b;
-
-        *pValue = EA::XHTML::Style::MakeColor(0xff, rb, gb, bb);
-        return true;
+        BeginToken((const void*)0x02600004);
     }
+    return false;
 }
 
 // @ 0x00896120  EA::Text::TextStyleReader::ParseFontFamilies

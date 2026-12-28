@@ -3238,6 +3238,13 @@ void recentreVertices(hkArrayVector4* verts, hkVector4_s0111_5400* extents, hkVe
     }
 }
 
+static __forceinline void setCols_s0111(hkMatrix3_s0111_5400& m, const hkVector4_s0111_5400& a, const hkVector4_s0111_5400& b, const hkVector4_s0111_5400& c)
+{
+    set4_s0111(m.m_row[0], a.x, b.x, c.x, 0.0f);
+    set4_s0111(m.m_row[1], a.y, b.y, c.y, 0.0f);
+    set4_s0111(m.m_row[2], a.z, b.z, c.z, 0.0f);
+}
+
 // @ 0x01116050
 void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVector4_s0111_5400& scale, hkVector4_s0111_5400& translation)
 {
@@ -3246,8 +3253,9 @@ void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVecto
 
     for (int i = 0; i < verts.m_size; ++i)
     {
+        const hkVector4_s0111_5400& zero = (const hkVector4_s0111_5400&)g_vecZero;
         __declspec(align(16)) hkMatrix3_s0111_5400 m;
-        setCols_s0111(m, &verts.m_data[i].x, g_vecZero, g_vecZero);
+        setCols_s0111(m, verts.m_data[i], zero, zero);
         m.mul(scaleM);
         set4_s0111(verts.m_data[i], m.m_row[0].x, m.m_row[1].x, m.m_row[2].x, 0.0f);
         add4_s0111(verts.m_data[i], translation);
@@ -6621,6 +6629,14 @@ static __forceinline void addMul4_s0111(hkVector4_s00b6_5b10& o, float s, const 
     o.x += x; o.y += y; o.z += z; o.w += w;
 }
 
+static __forceinline int floorToInt_s0111(double v) { return hkMath::hkFloatToInt(hkMath::hkFloor((float)v)); }
+static __forceinline int toGrid_s0111(double plane, const float& origin, const float& scale)
+{
+    const float start = origin;
+    const float factor = scale;
+    return floorToInt_s0111((plane - start) * factor);
+}
+
 // @ 0x0111db80
 void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int* outLo)
 {
@@ -6644,8 +6660,8 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
     double planeMax = node->planeMax;
     if (numAxes == 1)
     {
-        int low = hkMath::hkFloatToInt(hkMath::hkFloor((float)((planeMin - this->origin[axis]) * this->sat)));
-        int high = hkMath::hkFloatToInt(hkMath::hkFloor((float)((planeMax - this->origin[axis]) * this->sat)));
+        int low = toGrid_s0111(planeMin, this->origin[axis], this->sat);
+        int high = toGrid_s0111(planeMax, this->origin[axis], this->sat);
         low = (low - build->cellBase[axis]) >> build->cellShift;
         high = ((high - build->cellBase[axis]) >> build->cellShift) + 1;
         low = clampByte_s0111(low);
@@ -6660,10 +6676,15 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
     double offset;
     {
         hkVector4_s00b6_5b10 base;
-        set4_s0111(base, (float)build->cellBase[0], (float)build->cellBase[1], (float)build->cellBase[2]);
+        base.x = (float)build->cellBase[0];
+        base(1) = (float)build->cellBase[1];
+        base(2) = (float)build->cellBase[2];
         hkVector4_s00b6_5b10 corner = *(const hkVector4_s00b6_5b10*)this->origin;
-        addMul4_s0111(corner, 1.0f / this->sat, base);
-        offset = corner.x * normal[0] + corner.y * normal[1] + corner.z * normal[2];
+        const float cellSize = 1.0f / this->sat;
+        corner.x += cellSize * base.x;
+        corner.y += cellSize * base.y;
+        corner.z += cellSize * base.z;
+        offset = corner.x * normal[0] + (corner.y * normal[1] + corner.z * normal[2]);
     }
     const double cellScale = 1.0 / (1 << build->cellShift);
     planeMin = (planeMin - offset) * this->sat * cellScale;

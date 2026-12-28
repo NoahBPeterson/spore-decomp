@@ -1,2 +1,2 @@
-slices/s011369e0/s011369e0.cpp  ?FUN_011376a0@@YGDE@Z  011376a0  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s011369e0/s011369e0.cpp  ?FUN_01136de0@@YAXH@Z  01136de0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011369e0/s011369e0.cpp  ?FUN_011376a0@@YGDE@Z  011376a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s011369e0/s011369e0.cpp  ?FUN_01136de0@@YAXH@Z  01136de0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

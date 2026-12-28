@@ -6,6 +6,5 @@
                and thiscall scheduling differ equiv: UNSUPPORTED (unresolved IdObj::m4).
                distance computation diverge equiv: UNSUPPORTED (0/1200 valid inputs).
                ecx and the string relocation rendering differs equiv: WEAK (75% coverage).
-00f21080  200  falloff callback loop: complete; SSE register allocation and the
                repeated min/max clamp schedule differ equiv: WEAK (26% coverage).
                argument setup differ equiv: UNSUPPORTED (0/1200 valid inputs).

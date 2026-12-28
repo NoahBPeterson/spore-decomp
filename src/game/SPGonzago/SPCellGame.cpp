@@ -14646,6 +14646,83 @@ void FUN_00e75ea0()
     FUN_00e75c30(0.0f);
 }
 
+// A point whose copies all go member by member.
+struct MatePoint_s00e760f0 {
+    float x, y, z;
+    MatePoint_s00e760f0() {}
+    MatePoint_s00e760f0(float a, float b, float c) : x(a), y(b), z(c) {}
+    MatePoint_s00e760f0(const MatePoint_s00e760f0& v) : x(v.x), y(v.y), z(v.z) {}
+    MatePoint_s00e760f0& operator=(const MatePoint_s00e760f0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline MatePoint_s00e760f0 operator*(const MatePoint_s00e760f0& v, float s) { return MatePoint_s00e760f0(v.x * s, v.y * s, v.z * s); }
+static __forceinline MatePoint_s00e760f0 operator+(MatePoint_s00e760f0 a, MatePoint_s00e760f0 b) { return MatePoint_s00e760f0(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+Vector3* RandomDirection3(Vector3* out);   // 0x00b7e560
+
+// 0x00e5cae0: a random unit direction in the XY plane, written over the caller's vector
+static __declspec(noinline) MatePoint_s00e760f0* FUN_00e5cae0(MatePoint_s00e760f0* v)
+{
+    RandomDirection3((Vector3*)v);
+    float x = v->x, y = v->y;
+    float s = 1.0f / sqrtf(x * x + y * y + kVectorEpsilon);
+    *v = MatePoint_s00e760f0(x * s, y * s, s * 0.0f);
+    return v;
+}
+
+// 0x00e53e30: from the centre of a box along a direction, halfway across the box on the nearer side.
+// It touches nothing but its three arguments; the original's compiler saw that from the body, noalias says it here.
+__declspec(noalias) void FUN_00e53e30(float* out, float* box, float* direction);
+
+static __forceinline float MateDistance_s00e760f0()
+{
+    cHandleRef ref;
+    return *(float*)((char*)SP::GlobalsGet(&ref) + 0x110);
+}
+
+// @ 0x00e760f0
+// Makes the player's mate at the edge of the view when there is none yet, and starts its arrival.
+void FUN_00e760f0()
+{
+    if (gspCellGame->mCellPool.GetSafe(gspCellGame_s00e75900->mMateCellIndex) == 0) {
+        MatePoint_s00e760f0 direction;
+        MatePoint_s00e760f0 position;
+        FUN_00e5cae0(&direction);
+        FUN_00e53e30(&position.x, (float*)&gCellGameExtents, &direction.x);
+        const float distance = MateDistance_s00e760f0();
+        position = position + direction * distance;
+        const int level = SP_sGetSourceLevel(0, gspCellGame->mpSerializableData->mLevel);
+        gspCellGame_s00e75900->mMateCellIndex = ((int (*)(int, const Vector3*, float, int, int, float, float, int, int, int))&::CreateCell)(
+            gspCellGame->midPlayerCell, (const Vector3*)&position, 0.0f, FUN_00e4cce0(0x1a), level, 1.0f, 0.0f, 1, 0, 0);
+    }
+    Cell_s00e75900* player = (Cell_s00e75900*)gspCellGame->mCellPool.Get(gspCellGame->mAvatarCellIndex);
+    float duration = FUN_00e6d200((cCell*)player, 0, 0x43, player->f_1b0);
+
+    int id = Interactions_s00e75900().Alloc();
+    SP::cCellInteraction* c = (SP::cCellInteraction*)Interactions_s00e75900().At(id);
+    c->endTimer = 8.0f;
+    c->durationTotal = 8.0f;
+    c->type = (SP::eInteractionType)0x2e;
+    c->idCell1 = 0;
+    c->idCell2 = 0;
+    c->cell1Part = -1;
+    c->cell2Part = -1;
+    c->param1 = 0;
+    c->param2 = 0;
+    c->fparam1 = 0.0f;
+    c->fparam2 = 0.0f;
+    const cSPVector3& center = *(const cSPVector3*)&gCellWorldCenter;
+    c->vparam1 = center;
+    c->vparam2 = center;
+    c->qparam1 = *(const cSPQuaternion*)&kQuatIdentity;
+    c->pparam1 = 0;
+    c->bparam1 = false;
+    c->uparam1 = 0;
+    c->contact = 0;
+    c->contactFired = false;
+    ((SP::cCellInteraction*)Interactions_s00e75900().At(id))->timers[0] = duration;
+    FUN_00e53d50(0.0f, duration);
+}
+
 // @ 0x00e76320
 void FUN_00e76320()
 {
@@ -15354,6 +15431,65 @@ static __forceinline const int& Min_s00e780a0(const int& a, const int& b) { retu
 void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int a7, float a8, void* out, int* count);
 static __forceinline char* PoolGetSafe_s00e780a0(cCellPool& pool, int handle) { return (char*)pool.cObjectPool::Get(handle); }
 static __forceinline char* PoolGet_s00e780a0(cCellPool& pool, int handle) { return (char*)pool.At(handle); }
+
+struct cCell;
+namespace SP { void sPoke_Start(cCell* source, cCell* target, int part, const cSPVector3* pos, const cSPVector3* dir, float dt); }
+
+// @ 0x00e777a0
+namespace SP {
+// The source's spike goes into the target: the target leaks at the wound and starts its poked animation.
+void sPoke_Start(cCell* source, cCell* target, int part, const cSPVector3* pos, const cSPVector3* dir, float dt)
+{
+    if (source->mFlag17f == 1)
+        return;
+    cHandleRef ref;
+    const int leak = *(int*)((char*)FUN_00e4cc40(target->mType, &ref) + 0xcc);
+    if (leak == 0)
+        return;
+    int level = source->mSourceLevel;
+    if (level == -1)
+        level = SP_sGetSourceLevel(0, gspCellGame->mpSerializableData->mLevel);
+    if (sCreateLeakAttachment(target, (float*)pos, level, leak, -1) != 0) {
+        cCell* cell = (cCell*)gspCellGame->mCellPool.Get(source->mHandle);
+        float duration = ::FUN_00e6d200(cell, 0, 0x1c, cell->mState1);
+        ::FUN_00e51ee0(0xe, duration, source->mHandle, target->mHandle, part, -1, 0, 0, 0.0f, 0.0f, (float*)dir, 0, 0, 0, 0, 0);
+        FUN_00e593b0(source->mHandle, target->mHandle, part, (int*)dir);
+        return;
+    }
+}
+}  // namespace SP
+
+// A point whose copies all go member by member.
+struct ExpelPoint_s00e76540 {
+    float x, y, z;
+    ExpelPoint_s00e76540() {}
+    ExpelPoint_s00e76540(float a, float b, float c) : x(a), y(b), z(c) {}
+    ExpelPoint_s00e76540(const ExpelPoint_s00e76540& v) : x(v.x), y(v.y), z(v.z) {}
+    ExpelPoint_s00e76540& operator=(const ExpelPoint_s00e76540& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline ExpelPoint_s00e76540 operator*(const ExpelPoint_s00e76540& v, float s) { return ExpelPoint_s00e76540(v.x * s, v.y * s, v.z * s); }
+static __forceinline ExpelPoint_s00e76540 operator+(const ExpelPoint_s00e76540& a, const ExpelPoint_s00e76540& b) { return ExpelPoint_s00e76540(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline void operator+=(ExpelPoint_s00e76540& a, const ExpelPoint_s00e76540& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+
+// @ 0x00e76540
+namespace SP {
+// Sends a new cell out of `source`: it starts at `direction` times the cell's radius from its centre, `levelOffset` source levels away.
+int sExpel(void* source, int levelOffset, int type, void* direction, float speed, float fadeTime, float startTime)
+{
+    cCell* cell = (cCell*)source;
+    const ExpelPoint_s00e76540& offset = *(const ExpelPoint_s00e76540*)direction;
+    const ExpelPoint_s00e76540 center = *(const ExpelPoint_s00e76540*)&cell->mPosition;
+    ExpelPoint_s00e76540 position = offset * cell->mRadius + center;
+    int level = cell->mSourceLevel;
+    if (level == -1)
+        level = SP_sGetSourceLevel(0, gspCellGame->mpSerializableData->mLevel);
+    const int wanted = level + levelOffset;
+    const int used = Min_s00e780a0(Max_s00e780a0(wanted, 0), 0x13);
+    ExpelPoint_s00e76540 velocity = offset * speed;
+    return FUN_00e76480(type, cell->mEffectGroup, used, (int)&position, (int)&velocity, 0, 0.0f, startTime, 0.0f, fadeTime, -1);
+}
+}  // namespace SP
+
 
 // @ 0x00e780a0
 __declspec(noinline) void FUN_00e780a0(int handle, u8 flag, float a3, int a4)

@@ -520,3 +520,5 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e66980@@YAXXZ  00e66980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e725c0@@YA_NPAH0H@Z  00e725c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sOnGetHitAI@SP@@YAXPADH@Z  00e576f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sPoke_Start@SP@@YAXPAUcCell@@0HPBUcSPVector3@@1M@Z  00e777a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e760f0@@YAXXZ  00e760f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
