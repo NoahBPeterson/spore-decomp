@@ -3,12 +3,7 @@
 #define GAME_SP_CSPEDITORBLOCKSNAP_H
 #include "game/types.h"
 #include "SP/cSPEditorModel.h"
-struct Vec3_s004a_3dc0 {
-    float x, y, z;
-    Vec3_s004a_3dc0() {}
-    Vec3_s004a_3dc0(const Vec3_s004a_3dc0& o) : x(o.x), y(o.y), z(o.z) {}
-    const float& operator[](int i) const { return (&x)[i]; }
-};
+#include "SP/PickVector.h"
 struct Plane_s004a_3dc0 { float a, b, c, d; Plane_s004a_3dc0() {} Plane_s004a_3dc0(float x, float y, float z, float w); };
 struct Bits64 {
     uint32_t w[2];

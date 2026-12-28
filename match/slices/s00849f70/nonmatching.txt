@@ -1,3 +1,2 @@
 0084acf0  51   IMEServerWin32 scalar deleting dtor: cleanup block calls SetEnabled(false) (derived slot 5 = 0x0084a230); inlined SetEnabled and shared ??1 outline differ; chk diff 51 (chk binds by ~size, equiv uses symbols); equiv PASS 219/500 valid (100% cov)
-0084ad40  382  WriteCompositionString: inlined Imm/resize/VecFill schedule differs
 0084a9a0  141  UninitializedCopyWStrings: inlined ctor register schedule differs

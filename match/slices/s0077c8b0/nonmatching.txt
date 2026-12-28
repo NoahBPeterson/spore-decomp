@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-0077cd50  951  interpolated light-probe constant complete; equiv WEAK (400 valid, 3.4% cov: g_16f6e64 is null in the harness, so both sides return after the null check). Retail (983 B) unrolls the 68-float lerp as 4 rows of 17 floats; ours (360 B) is a flat loop that MSVC auto-vectorizes
 0077d710  188  two-kind descriptor factory complete; equiv PASS (400 valid, 63.6% cov). The 0x200 early-out, first-kind vtbl/kind/size/payload init plus memcpy, and the 0x20d ctor+CopyWire path are reproduced. Retail's 0x20d path carries an FS:0 exception frame and destructor functor around the ctor; plain C++ emits no EH frame, so ours is 171 B vs 229 B

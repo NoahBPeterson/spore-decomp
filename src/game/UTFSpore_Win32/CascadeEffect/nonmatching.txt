@@ -1,2 +1,1 @@
 # <va> <diff-bytes> <reason>
-009673b0 415 same algorithm, VC8 keeps the elapsed-time float in x87 instead of spilling it to a stack slot for SSE compares. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -1,1 +1,1 @@
-004906e0  613  basis-from-two-edges / Transform construction; complete, NaN-aware branch on !(1.5258789e-05f >= |dot|), maxss/minss-style clamp, Transform::Init + SetAngleAxis(v1,acos) reproduced; equivalence PASS (399 valid, 100.0% coverage); not byte-exact - frame layout / instruction selection differ
+

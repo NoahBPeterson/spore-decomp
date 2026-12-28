@@ -1,3 +1,3 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
-007c2730 78 schedule: Loading pixel pairs before the stores gives 95 vs 90 bytes and leaves a different EAX at exit. Earlier: expand_2_32: complete; cl keeps the table index as (src&0xc)>>2 with a scale-4 load instead of folding it into a scale-1 load, and assigns the loop registers differently flags: /O2 /MD /Gy /EHsc /TP
+007c2730 78 other: retail is hand-written assembly: own prologue order, the masked value 0xc used directly as a byte offset, dec ecx loop flags: /O2 /MD /Gy /EHsc /TP
 007c3410 1030 complete WriteAnimatedCSAGIF (SEH, string, GIF writer, message post); frame/layout differences; difftest WEAK (149 valid, 14% coverage: the bitmap path needs the FileStream ctor, which calls the unemulated MultiByteToWideChar; GetSaveArea key 0x011ac198 is now passed as a value)

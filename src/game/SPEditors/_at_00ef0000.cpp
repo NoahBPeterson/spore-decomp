@@ -888,6 +888,7 @@ struct Vec2v {                                                        // eastl v
     void* mpBegin; void* mpEnd; void* mpCapacity; u32 mAlloc;
     void Erase(void* first, void* last);  // 0x50f740 (thiscall, ret 8)
 };
+struct HashTag1_s008e0e10 { unsigned char v; };   // the unique-keys tag
 struct HashTable {                       // eastl hashtable, 0x20 bytes
     u32   mHead;       // +0x00
     void* mpBuckets;   // +0x04
@@ -895,7 +896,7 @@ struct HashTable {                       // eastl hashtable, 0x20 bytes
     u32   mAlloc;      // +0x0c
     u32   pad1[4];
     void vecRelease(void* buckets, u32 n);   // 0x93dc70 (thiscall, ret 8)
-    void * insertNode3(void *, void *, void *);
+    void * insertNode3(void *, void *, HashTag1_s008e0e10);   // 0x008dfcd0
 };
 struct ModelVector {               // eastl::vector<AutoRefCount<cMWModel>>
     void* mpBegin; void* mpEnd; void* mpCapacity; u32 mAlloc;
@@ -5109,7 +5110,7 @@ void cSim::FUN_00ef1b70(u32 v)
             *(unsigned char*)&(v) = (unsigned char)0;
             t1028 = (int)&v_l12;
             t1029 = t1018;
-            ((HashTable*)t1029)->insertNode3((void *)t1028, (void *)t1014, (void *)v);
+            ((HashTable*)t1029)->insertNode3((void *)t1028, (void *)t1014, *(HashTag1_s008e0e10 *)&v);
             if (*(int*)t1014 != 0) {
                 t1033 = (int)((int (__cdecl*)(unsigned int))&IsOutsideReservedRange)((unsigned int)t1014);
                 _ReadWriteBarrier();

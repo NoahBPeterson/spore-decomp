@@ -174,7 +174,7 @@ extern "C" const wchar_t* Locale_FindByShortName(const wchar_t**, const LocView*
 extern "C" int      Locale_MakeLocaleAvailable(const LocView*, const LocView*) throw(...);          // 0x0087d9a0
 extern int __cdecl FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride,
                                        const wchar_t* pFormat); // 0x00881c50
-extern int __cdecl FtoaEnglish16(double a, uint16_t* buf, int n, int radix, int flags);
+extern wchar_t* __cdecl FtoaEnglish16(double value, wchar_t* buffer, int size, int precision, bool sci); // 0x0092d9b0
 
 template <int N>
 struct FixedWString {
@@ -746,6 +746,74 @@ bool Locale_FindByLcid(const LocInfo* info, LocBuf* out)
     return false;
 }
 
+inline uint32_t WideLength(const wchar_t* p)
+{
+    const wchar_t* e = p;
+    while (*e) ++e;
+    return (uint32_t)(e - p);
+}
+inline wchar_t WideToLower(wchar_t c)
+{
+    if (c <= 0xff)
+        return (wchar_t)tolower((uint8_t)c);
+    return c;
+}
+inline const wchar_t* WideFindFirstOf(const wchar_t* p1, const wchar_t* e1, const wchar_t* p2, const wchar_t* e2)
+{
+    for (; p1 != e1; ++p1)
+        for (const wchar_t* t = p2; t != e2; ++t)
+            if (*p1 == *t)
+                return p1;
+    return e1;
+}
+// eastl::basic_string<wchar_t> with the members retail inlines in Locale_FindLower.
+class SearchString : public eastl::basic_string<wchar_t> {
+public:
+    SearchString(const wchar_t* p) { RangeInitialize(p, p + WideLength(p)); }
+    ~SearchString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    void make_lower()
+    {
+        for (wchar_t* p = mpBegin; p < mpEnd; ++p)
+            *p = WideToLower(*p);
+    }
+    uint32_t find_first_of(const wchar_t* p) const { return find_first_of(p, 0, WideLength(p)); }
+    uint32_t find_first_of(const wchar_t* p, uint32_t position, uint32_t n) const
+    {
+        if (position < length()) {
+            const wchar_t* const r = WideFindFirstOf(mpBegin + position, mpEnd, p, p + n);
+            if (r != mpEnd)
+                return (uint32_t)(r - mpBegin);
+        }
+        return 0xffffffff;
+    }
+private:
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (wchar_t*)::operator new[](n * sizeof(wchar_t), "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (wchar_t*)gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        const uint32_t n = (uint32_t)(last - first);
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, first, (size_t)(last - first) * sizeof(wchar_t));
+        mpEnd = mpBegin + (last - first);
+        *mpEnd = 0;
+    }
+};
+
 // @ 0x0087e230
 __declspec(noinline) uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
 {
@@ -754,72 +822,23 @@ __declspec(noinline) uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out
         wchar_t b[0x20];
         GetFieldAsString(0, *pp, a, 0x20, L'^');
         int idx = 0;
-        int n = GetFieldAsString(0, a, b, 0x20, L',');
-        while (n > 0) {
+        for (int n = GetFieldAsString(0, a, b, 0x20, L','); n > 0; n = GetFieldAsString(idx, a, b, 0x20, L',')) {
             ++idx;
             if (_wcsicmp(b, name) == 0)
                 return GetFieldAsString(1, *pp, out, cap, L'^');
 
-            wchar_t taiwan[8];
-            taiwan[0] = (wchar_t)0x59d3;
-            taiwan[1] = (wchar_t)0x59c6;
-            taiwan[2] = (wchar_t)0x59ce;
-            taiwan[3] = (wchar_t)0x59d0;
-            taiwan[4] = (wchar_t)0x59c6;
-            taiwan[5] = (wchar_t)0x59c9;
-            taiwan[6] = 0;
-            wchar_t* pt = taiwan;
+            wchar_t taiwan[7] = { 0x59d3, 0x59c6, 0x59ce, 0x59d0, 0x59c6, 0x59c9, 0 };
+            wchar_t* t = taiwan;
             do {
-                *pt ^= (wchar_t)0x59a7;
-                ++pt;
-            } while (*pt);
+                *t ^= 0x59a7;
+                ++t;
+            } while (*t);
 
-            const wchar_t* e = b;
-            while (*e) ++e;
-            int blen = (int)(e - b);
-
-            uint16_t* buf;
-            uint16_t* bufEnd;
-            if ((unsigned)(blen + 1) < 2) {
-                buf    = (uint16_t*)gEmptyString16;
-                bufEnd = (uint16_t*)gEmptyString16 + 1;
-            } else {
-                buf = (uint16_t*)::operator new[]((blen + 1) * 2, "EASTL", 0, 0,
-                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                        0xd1);
-                bufEnd = buf + (blen + 1);
-            }
-            memcpy(buf, b, (unsigned)blen * 2);
-            buf[blen] = 0;
-            for (uint16_t* q = buf; q < buf + blen; ++q) {
-                uint16_t c = *q;
-                if (c < 0x100) c = (uint16_t)tolower(c & 0xff);
-                *q = c;
-            }
-
-            const wchar_t* te = taiwan;
-            while (*te) ++te;
-            if (blen != 0 && buf != bufEnd) {
-                for (uint16_t* q = buf; ; ++q) {
-                    for (const uint16_t* t = (const uint16_t*)taiwan;
-                         t != (const uint16_t*)te; ++t) {
-                        if (*q == *t) {
-                            int at = (int)(q - buf);
-                            if (at != -1 && _wcsicmp((wchar_t*)(buf + at), name) == 0) {
-                                uint32_t r = GetFieldAsString(1, *pp, out, cap, L'^');
-                                if (((int)((char*)bufEnd - (char*)buf) & ~1) > 2 && buf != 0)
-                                    operator delete[](buf);
-                                return r;
-                            }
-                            break;
-                        }
-                    }
-                    if (++q == bufEnd) break;
-                }
-            }
-            if (((int)((char*)bufEnd - (char*)buf) & ~1) > 2 && buf != 0)
-                operator delete[](buf);
-            n = GetFieldAsString(idx, a, b, 0x20, L',');
+            SearchString s(b);
+            s.make_lower();
+            const uint32_t pos = s.find_first_of(taiwan);
+            if (pos != 0xffffffff && _wcsicmp(&s.mpBegin[pos], name) == 0)
+                return GetFieldAsString(1, *pp, out, cap, L'^');
         }
     }
     return (uint32_t)-1;
@@ -2615,13 +2634,108 @@ int EA::Locale::SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapac
     return result;
 }
 
+// The element the number format is parsed into, with its text in eastl::fixed_string's layout. cl builds the array of
+// eight through the vector constructor iterator, so the constructor below exists out of line.
+struct FmtTextAllocator_s00881c50 {
+    int      mOverflowAllocator;
+    wchar_t* mpPoolBegin;
+    FmtTextAllocator_s00881c50(void* pPool) : mpPoolBegin((wchar_t*)pPool) {}
+};
+struct FmtTextBase_s00881c50 {
+    wchar_t*                   mpBegin;
+    wchar_t*                   mpEnd;
+    wchar_t*                   mpCapacity;
+    FmtTextAllocator_s00881c50 mAllocator;
+    FmtTextBase_s00881c50(void* pPool) : mAllocator(pPool) {}
+};
+struct FmtText_s00881c50 : FmtTextBase_s00881c50 {
+    wchar_t mArray[16];
+    FmtText_s00881c50() : FmtTextBase_s00881c50(mArray)
+    {
+        mpEnd = mAllocator.mpPoolBegin;
+        mpBegin = mAllocator.mpPoolBegin;
+        mpCapacity = mAllocator.mpPoolBegin + 16;
+        *mAllocator.mpPoolBegin = 0;
+    }
+    ~FmtText_s00881c50()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) {
+            if (mpBegin != mAllocator.mpPoolBegin)
+                operator delete[](mpBegin);
+        }
+    }
+};
+struct FmtElem_s00881c50 {
+    FmtText_s00881c50 s;                                   // +0x00
+    int               flags;                               // +0x34
+    int               type;                                // +0x38
+    unsigned          width;                               // +0x3c
+    unsigned          prec;                                // +0x40
+    const wchar_t*    begin;                               // +0x44
+    const wchar_t*    end;                                 // +0x48
+
+    FmtElem_s00881c50();                                   // 0x0087f0e0
+};
+
 // @ 0x00881c50
+// Writes value into pBuffer after pFormat (%N the whole part, %F the fraction, %p the decimal point). A field marked with
+// '?' is left out when the fraction is empty.
 __declspec(noinline) int FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity,
                                             const wchar_t* pFormatOverride, const wchar_t* pFormat)
 {
-    static volatile int sink;
-    sink = (int)value + (pBuffer != 0) + bufferCapacity + (pFormatOverride != 0) + (pFormat != 0);
-    return sink;
+    int result = -1;
+    if (pBuffer && pFormat) {
+        wchar_t number[128];
+        wchar_t* p = number;
+        FtoaEnglish16(value, p, 128, 10, false);
+
+        while (*p && (*p == L'-' || *p == L'+' || iswctype(*p, 4)))
+            ++p;
+        const wchar_t* fraction;
+        switch (*p) {                       // a switch: with an if cl skips this test when the number is empty
+        case 0:  fraction = p; break;
+        default: fraction = p + 1; break;
+        }
+        *p = 0;
+
+        FmtElem_s00881c50 elements[8];
+        int count = 8;
+        LocScan_s008813e0 scan;
+        if (Locale_ParseFormat((wchar_t*)pFormat, (FormatField*)elements, &count, (wchar_t**)&scan.cur)) {
+            if (scan.cur == 0) {
+                EA::Locale::LocaleFormatter_UpdateFormatElements((FormatField*)elements, count, pFormatOverride);
+                scan.len = wcslen(pFormat);
+                scan.cur = pFormat;
+
+                int  point = -1;
+                bool hasFraction = true;
+                for (int i = 0; i < count; ++i) {
+                    switch (elements[i].type) {
+                    case 1:
+                    case 2:
+                        ((LocBuf*)&elements[i].s)->Assign(number);
+                        break;
+                    case 3:
+                        ((LocBuf*)&elements[i].s)->Assign(fraction);
+                        if ((elements[i].flags & 1) && *fraction == 0) {
+                            elements[i].flags |= 0x20;
+                            hasFraction = false;
+                        }
+                        break;
+                    case 13:
+                        point = i;
+                        break;
+                    }
+                }
+                if (point > 0 && !hasFraction && (elements[point].flags & 1))
+                    elements[point].flags |= 0x20;
+
+                result = MakeStringFromFormatElements_s008804d0(pBuffer, bufferCapacity, (LocScan_s00880170*)&scan,
+                                                                (LocElem_s00880170*)elements, count);
+            }
+        }
+    }
+    return result;
 }
 
 // @ 0x00881ea0
@@ -3302,26 +3416,7 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
 LocaleTree sLanguageDataMap;  // 0x01549180
 LocaleTree sCountryDataMap;  // 0x0154919c
 
-// 0x0087f0e0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
-// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
-struct il2c_m1_0087f0e0 {
-    __forceinline void f(int t1001) {
-        int t1004;
-        char* op1 = (char*)(t1001) + 16;
-        *(int*)(op1) = (int)((int)this);
-        *(int*)((char*)(t1001) + 8) = (int)(((int)((int)this + (int)32)));
-        t1004 = (int)((int)0);
-        *(int*)((char*)(t1001) + 4) = (int)((int)this);
-        *(int*)((char*)(t1001)) = (int)((int)this);
-        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1004));
-    }
-};
-
 // @ 0x0087f0e0
-extern "C" int __fastcall FUN_0087f0e0(char* self, int edx_unused)
+FmtElem_s00881c50::FmtElem_s00881c50()
 {
-    int t1001;
-    t1001 = (int)((int)(self));
-    ((il2c_m1_0087f0e0*)((int)(t1001 + (int)20)))->f(t1001);
-    return (int)(t1001);
 }

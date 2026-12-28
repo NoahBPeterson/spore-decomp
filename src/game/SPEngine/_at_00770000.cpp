@@ -1335,18 +1335,6 @@ struct GfxConst {
 };
 struct ImgElt { __forceinline void GetImageResource(unsigned arg) { ((cAtomicRefPtr*)this)->operator=((cAtomicRefObject*)arg); } };
 struct CtorObj { void* vtbl; volatile long refcount; int field2; int field3; int field4; };
-static __forceinline int FloorToInt(float x) {
-    int i = _mm_cvtss_si32(_mm_set_ss(x));
-    if (x < (float)i)
-        --i;
-    return i;
-}
-static __forceinline int CeilToInt(float x) {
-    int i = _mm_cvtss_si32(_mm_set_ss(x));
-    if ((float)i < x)
-        ++i;
-    return i;
-}
 struct WireRef {
     unsigned char pad0[8];
     volatile long refcount;      // +8
@@ -3661,31 +3649,52 @@ void __cdecl ModelTintWithFade(unsigned reg, unsigned count, int isVS)
         SETPS(g_d3dDevice, reg, &tint.r, 1);
 }
 
+// A looping animation of shader constants: four matrices and a vector for each key frame.
+struct ShaderConstantFrame {
+    float matrices[4][4][4];
+    float vector[4];
+};
+struct ShaderConstantAnimation {
+    int frameCount;
+    float framesPerSecond;
+    bool interpolate;
+    ShaderConstantFrame frames[1];
+};
+static __forceinline float BlendConstant(float from, float to, float weight) { return from * (1.0f - weight) + to * weight; }
+static __forceinline void SetFrameConstants(unsigned reg, const ShaderConstantFrame* frame, unsigned count, int isVS)
+{
+    if (isVS)
+        SETVS(g_d3dDevice, reg, (const float*)frame, count);
+    else
+        SETPS(g_d3dDevice, reg, (const float*)frame, count);
+}
+
 // @ 0x0077cd50
+// Sets the constants of the running animation, blended between its two nearest key frames when it asks for that.
 void __cdecl FUN_0077cd50(unsigned reg, unsigned count, int isVS)
 {
-    int* base = (int*)g_16f6e64;
-    if (base == 0)
+    const ShaderConstantAnimation* animation = (const ShaderConstantAnimation*)g_16f6e64;
+    if (!animation)
         return;
-    int n = base[0];
-    float t = (float)base[1] * *gpShaderTime;
-    int i0 = FloorToInt(t);
-    float* cur = (float*)((char*)base + 0xc + (i0 % n) * 0x110);
-    const float* data = cur;
-    float lerped[4 * 16 + 4];
-    if (((unsigned char*)base)[8]) {
-        int i1 = CeilToInt(t);
-        const float* next = (const float*)((char*)base + 0xc + (i1 % n) * 0x110);
-        float frac = t - (float)i0;
-        float inv = 1.0f - frac;
-        for (int i = 0; i < 4 * 16 + 4; ++i)
-            lerped[i] = cur[i] * inv + next[i] * frac;
-        data = lerped;
+    const float time = animation->framesPerSecond * *gpShaderTime;
+    const ShaderConstantFrame* frame = &animation->frames[SseFloorToInt(time) % animation->frameCount];
+    if (animation->interpolate) {
+        ShaderConstantFrame blended;
+        const ShaderConstantFrame* next = &animation->frames[SseCeilToInt(time) % animation->frameCount];
+        const float weight = time - (float)SseFloorToInt(time);
+        for (int row = 0; row < 4; ++row) {
+            blended.vector[row] = BlendConstant(frame->vector[row], next->vector[row], weight);
+            for (int column = 0; column < 4; ++column) {
+                blended.matrices[0][row][column] = BlendConstant(frame->matrices[0][row][column], next->matrices[0][row][column], weight);
+                blended.matrices[1][row][column] = BlendConstant(frame->matrices[1][row][column], next->matrices[1][row][column], weight);
+                blended.matrices[2][row][column] = BlendConstant(frame->matrices[2][row][column], next->matrices[2][row][column], weight);
+                blended.matrices[3][row][column] = BlendConstant(frame->matrices[3][row][column], next->matrices[3][row][column], weight);
+            }
+        }
+        SetFrameConstants(reg, &blended, count, isVS);
+    } else {
+        SetFrameConstants(reg, frame, count, isVS);
     }
-    if (isVS)
-        SETVS(g_d3dDevice, reg, data, count);
-    else
-        SETPS(g_d3dDevice, reg, data, count);
 }
 
 // @ 0x0077d130

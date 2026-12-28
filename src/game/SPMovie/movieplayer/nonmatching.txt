@@ -1,2 +1,1 @@
 # Slice s00fcb210: complete functions that are not byte-exact.
-00fcb210 636 868	WEAK (21.8% cov; imports: WaitForSingleObject/SleepEx dominate) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

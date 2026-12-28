@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006bfda0  300  schedule: complete; 2026-12-10 re-read against retail (predecessor test vs begin(), tail test vs header node with the original arguments, count at set+0x14, node merge keeps start); carries are setcc in ours, adc in retail; flags: /O2 /MD /Gy /EHsc /TP

@@ -2,7 +2,6 @@
 00a25c40 199 complete; AudioSystem::Update SEH frame + queue/stopwatch timing loop reproduced; 269 vs 651 bytes. [equiv: FAIL 5/7 valid, fault at 00a0f9b1] flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a27760  0  other: restored from match/slices/s00a26e10/s00a26e10.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00a29be0 791 complete; wide-string hashtable lookups, IConfiguration vtable slots and x87/branch shapes differ; size 1039 vs 1086. difftest WEAK (400/400 valid, 5.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a2b3e0 858 FactoryVoiceTemplate::ReadResource: complete gauntlet parser (ReadLine/atol/tokenizer/vtable-interning loops + SEH); retail field offsets and vtable slots reconstructed, PDB layout not used; difftest WEAK (207 valid, 4.4% cov, no mismatch) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2c6c0 3526 complete; frame/spill layout differs (original reuses the cmd arg slot as an out-param local), switch tree and vcall arg ordering differ
 00a2e0e0  0  other: restored from match/slices/s00a2d790/s00a2d790.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2e650 1433 complete effect-creation routine; frame/register allocation and EH state layout differ (structure aligned)

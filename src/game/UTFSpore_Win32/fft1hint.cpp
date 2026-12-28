@@ -708,8 +708,93 @@ int* SetupStemWeights(FFT1HintClass* h, int scale, int* src, int count, int refW
 // @ 0x008a7e30
 void SetInterpolation(FFT1HintClass* h)
 {
-    // PARTIAL: per-hint-set interpolation table builder (two passes over x_hints/y_hints).
-    (void)h;
+    // For every hint set and both axes: turn the hinted coordinates into a table of
+    // segments (IntOrus / mult / offset), pixel = orus * mult + offset.
+    int scale = h->xScale;
+    int pos = h->xpos;
+    for (int set = 0; set < h->numHintSets; set++) {
+        // the hints from numSorted on come from the extra strokes and edges, out of order
+        short numSorted = h->x_hints[set].num_hints - h->x_strokes[set].num_hints - h->x_edges[set].numEdges;
+        const hints_t* hints = &h->x_hints[set];
+        short* orus = hints->IntOrus;
+        short numHints = h->x_hints[set].num_hints;
+        const short* hintOrus = hints->hint_array;
+        const int* hintPix = hints->hint_pix;
+        int isY = 0;
+        int* mult = hints->mult_ptr;
+        int* offset = hints->offset_ptr;
+        unsigned short count;
+        for (;;) {
+            if (numHints == 0) {
+                mult[0] = scale;
+                offset[0] = pos;
+                count = 0;
+            } else {
+                unsigned char needSort = numHints > numSorted;
+                short lastOrus;
+                int lastPix;
+                if (needSort) {
+                    // insertion sort of the indices; orus[] holds them until it is overwritten below
+                    for (int i = 0; i < numSorted; i++)
+                        orus[i] = (short)i;
+                    for (int i = numSorted; i < numHints; i++) {
+                        short v = hintOrus[i];
+                        int j;
+                        for (j = i; j > 0 && v < hintOrus[orus[j - 1]]; j--)
+                            orus[j] = orus[j - 1];
+                        orus[j] = (short)i;
+                    }
+                    int first = orus[0];
+                    lastOrus = orus[0] = hintOrus[first];
+                    lastPix = hintPix[first];
+                } else {
+                    lastOrus = orus[0] = hintOrus[0];
+                    lastPix = hintPix[0];
+                }
+                mult[0] = scale;
+                offset[0] = lastPix - util_FixMul(lastOrus, scale);
+                int k = 1;
+                for (int i = 1; i < numHints; i++) {
+                    int idx = needSort ? orus[i] : i;
+                    short delta = (short)(hintOrus[idx] - lastOrus);
+                    if (delta > 0) {
+                        orus[k] = hintOrus[idx];
+                        lastOrus = orus[k];
+                        mult[k] = util_FixDiv(hintPix[idx] - lastPix, delta);
+                        lastPix = hintPix[idx];
+                        offset[k] = lastPix - util_FixMul(lastOrus, mult[k]);
+                        if (mult[k] == mult[k - 1] && offset[k] == offset[k - 1])
+                            orus[k - 1] = lastOrus;  // same line: extend the previous segment
+                        else
+                            k++;
+                    }
+                }
+                mult[k] = scale;
+                offset[k] = lastPix - util_FixMul(lastOrus, scale);
+                if (mult[k] == mult[k - 1] && offset[k] == offset[k - 1])
+                    count = k - 1;
+                else
+                    count = k;
+            }
+            if (isY != 0)
+                break;
+
+            h->nxIntOrus_ptr[set] = count;
+            isY = 1;
+            scale = h->yScale;
+            pos = h->ypos;
+            numSorted = h->y_hints[set].num_hints - h->y_strokes[set].num_hints - h->y_edges[set].numEdges;
+            hints = &h->y_hints[set];
+            orus = hints->IntOrus;
+            numHints = h->y_hints[set].num_hints;
+            hintOrus = hints->hint_array;
+            hintPix = hints->hint_pix;
+            mult = hints->mult_ptr;
+            offset = hints->offset_ptr;
+        }
+        h->nyIntOrus_ptr[set] = count;
+        scale = h->xScale;  // pos keeps ypos for the next set, as in retail
+    }
 }
 
 // @ 0x008a8180
