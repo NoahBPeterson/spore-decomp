@@ -897,10 +897,10 @@ extern const int g_hkBoxBoxNextAxis[4] = { 1, 2, 0, 1 };     // 0x014a5ec4 {1, 2
 typedef uint16_t hkContactPointId;
 class hkBool_s0110_b3a0 {
 public:
-    char m_bool;
+    bool m_bool;
     hkBool_s0110_b3a0() {}
     hkBool_s0110_b3a0(bool b) : m_bool(b) {}
-    operator bool() const { return m_bool != 0; }
+    operator bool() const { return m_bool; }
 };
 class __declspec(align(16)) hkVector4_s00b6_5b10 {
 public:
@@ -986,7 +986,11 @@ __forceinline int compareLessThan4(const hkVector4_s00b6_5b10& v, const hkVector
 }
 __forceinline int compareLessThanZero4(const hkVector4_s00b6_5b10& v)
 {
-    return ((v.x < 0.0f) ? 8 : 0) | ((v.y < 0.0f) ? 4 : 0) | ((v.z < 0.0f) ? 2 : 0) | ((v.w < 0.0f) ? 1 : 0);
+    const hkBool_s0110_b3a0 x = v.x < 0.0f;
+    const hkBool_s0110_b3a0 y = v.y < 0.0f;
+    const hkBool_s0110_b3a0 z = v.z < 0.0f;
+    const hkBool_s0110_b3a0 w = v.w < 0.0f;
+    return (int(x) * -8) | (int(y) * 4) | (int(z) * 2) | int(w);
 }
 __forceinline void setAbs4(hkVector4_s00b6_5b10& r, const hkVector4_s00b6_5b10& v)
 {
@@ -1026,11 +1030,13 @@ __forceinline hkReal dot3_s0110_b3a0(const hkVector4_s00b6_5b10& a, const hkVect
 {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
-static uint8_t vertexIdFromNormal(const hkVector4_s00b6_5b10& n, hkReal din)
+// The feature id of the box vertex a normal points away from: the signs of x, y and z, and that of the plane distance.
+// @ 0x011088b0
+static uint16_t vertexIdFromNormal(const hkVector4_s00b6_5b10& n, hkReal din)
 {
-    int mask = compareLessThanZero4(n);
-    uint32_t bits = *reinterpret_cast<const uint32_t*>(&din);
-    return (uint8_t)(((mask << 4) & 0xe0) | ((bits >> 28) & 8));
+    uint16_t id = (compareLessThanZero4(n) << 4) & 0xe0;
+    id |= (*reinterpret_cast<const uint32_t*>(&din) >> 28) & 8;
+    return id;
 }
 class hkBoxBoxCollisionDetection_s0110_b3a0 {
 public:
@@ -3042,14 +3048,6 @@ static void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const 
     const int maskB = ~compareLessThanZero4_s0110(bv) & 0xe;
     out->m_lo = (unsigned char)(((maskA | 1) << 4) | loSel);
     out->m_hi = (unsigned char)((maskB << 4) + hiSel);
-}
-
-// @ 0x011088b0
-int hkPackSigns1(const hkVector4_s0110_8460& v, unsigned int hiBits)
-{
-    const unsigned int s = ((v.x >= 0.0f) ? 8u : 0u) | ((v.y >= 0.0f) ? 4u : 0u)
-                         | ((v.z >= 0.0f) ? 2u : 0u) | ((v.w >= 0.0f) ? 1u : 0u);
-    return (int)((s & 0xe0) | ((hiBits >> 28) & 8u));
 }
 
 // @ 0x01108940
