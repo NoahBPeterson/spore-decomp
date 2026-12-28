@@ -15,6 +15,7 @@
 #include "SP/cTerrainSphereQuad.h"
 #include "SP/cTerrainStateMgr.h"
 #include "SP/cViewer.h"
+#include "SP/cIApp.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cWeatherManager.h"
 #include "SPTerrain/TerrainSphereCallees.h"
@@ -2469,6 +2470,7 @@ struct cTerrainSphere141 {
     Rect_s00f9_a610     mRects[24];            // +0x374
 
     void FUN_00f9a610();                                   // 0x00f9a610
+    void SetParameter(void* context);                      // 0x00f9ef70
     void FUN_00f9a680(int key, const float3* v);           // 0x00f9a680
     void FUN_00f9a6f0(int key, const float3* v);           // 0x00f9a6f0
     void FUN_00f9a760(int key, float v);                   // 0x00f9a760
@@ -6517,6 +6519,9 @@ struct cTerrainSphere {
     Rect mRects[4][6]; uint8_t mFlag4F4, mPad4f5[0x894 - 0x4f5];
     cJob* mpJob894; uint8_t mPad898[0x8a4 - 0x898]; int mJobId8a4;
     uint8_t mPad8a8[0x8d8 - 0x8a8]; IRefObj32* mpP8d8; IRefObj32* mpP8dc; IRefObj32* mpP8e0;
+    // Reads the buffer index anew on every call: retail loads it twice in GrowHeightUpdateBBox.
+    __forceinline Rect& BackBox(int face) { return mRects[1 - *(volatile int*)&mFaceBase][face]; }
+    void GrowHeightUpdateBBox(int face, const Rect& rect);
     void FUN_00f99ba0(int face);
 };
 
@@ -6683,19 +6688,26 @@ bool __fastcall FUN_00f999e0_moved(void* self_)
     return t1045;
 }
 
+static __forceinline float LesserOf(float a, float b) { return b > a ? a : b; }
+static __forceinline float GreaterOf(float a, float b) { return a > b ? a : b; }
+static __forceinline bool IsEmpty(const s00f99680::Rect& r) { return r.left == r.right || r.top == r.bottom; }
+
+// SP::cTerrainSphere::GrowHeightUpdateBBox: adds a rectangle to the changed area of one face of the back buffer.
 // @ 0x00f99ac0
-void __fastcall FUN_00f99ac0_moved(void* self_, int face, const float* rect)
+void s00f99680::cTerrainSphere::GrowHeightUpdateBBox(int face, const Rect& rect)
 {
-    namespace ns = s00f99680;
-    ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
-    ns::Rect& r = self->mRects[1 - self->mFaceBase][face];
-    if (r.left != r.right && r.top != r.bottom) {
-        r.left = r.left < rect[0] ? r.left : rect[0];
-        r.top = r.top < rect[1] ? r.top : rect[1];
-        r.right = r.right > rect[2] ? r.right : rect[2];
-        r.bottom = r.bottom > rect[3] ? r.bottom : rect[3];
+    Rect& old = BackBox(face);
+    if (IsEmpty(old)) {
+        old.left = rect.left;
+        old.top = rect.top;
+        old.right = rect.right;
+        old.bottom = rect.bottom;
     } else {
-        r.left = rect[0]; r.top = rect[1]; r.right = rect[2]; r.bottom = rect[3];
+        Rect& box = BackBox(face);
+        box.left = LesserOf(box.left, rect.left);
+        box.top = LesserOf(box.top, rect.top);
+        box.right = GreaterOf(box.right, rect.right);
+        box.bottom = GreaterOf(box.bottom, rect.bottom);
     }
 }
 
@@ -7087,63 +7099,89 @@ extern "C" void _ReadWriteBarrier(void);
 
 } // namespace s00f9ee90
 
-// @ 0x00f9ef70
-void __fastcall FUN_00f9ef70_moved(void* self_, void* arg)
-{
-    struct AppObj { void* v38() { return 0; } };
-    struct Eff {
-        virtual void v00() {} virtual void v04() {}
-        virtual bool Query(uint32_t, uint32_t, void**) { return false; }
-        virtual void v0c() {} virtual void v10() {} virtual void v14() {}
-        virtual void Fill(uint32_t, const void*, uint32_t) {}
-    };
-    
-    extern void* __cdecl SP_CreateOfflineEffect(void*);
-    extern int __cdecl SP_RunOfflineWorld(void*, void*, int);
-    extern bool __cdecl ResolveModels(void*, uint32_t, int*, void**);
+// The effects world and an effect as 0x007dae20 names them (EA::Swarm::cIEffectsWorld, EA::Swarm::cIVisualEffect).
+struct WorldObject;
+struct SimObject;
+int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned int dtMs, float maxSeconds, int unused, float* outElapsed, char verbose, void* effectName);   // 0x007dae20
+namespace SP { EA::Swarm::cIEffectsWorld* GetOfflineWorld(EA::Swarm::cIEffectsManager* pManager); }   // 0x007dad80
 
-    AppObj* app = (AppObj*)SP::App();
-    if (app->v38() == (void*)0x01654c10)
+// The part of the terrain sphere that running its offline effects needs.
+struct TerrainSphereView {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual unsigned int GetScriptSeed() const;   // +0x18
+    uint8_t pad04[0x28 - 4];
+    SP::cPropertyList* mpDefinition;              // +0x28
+};
+
+// Holds the effect being run; handing out the slot releases the effect held before.
+struct OfflineEffectRef {
+    EA::Swarm::cIVisualEffect* mpObject;
+    OfflineEffectRef() : mpObject(0) {}
+    ~OfflineEffectRef() { if (mpObject) mpObject->Release(); }
+    void Reset(EA::Swarm::cIVisualEffect* effect)
+    {
+        EA::Swarm::cIVisualEffect* const old = mpObject;
+        mpObject = effect;
+        if (old)
+            old->Release();
+    }
+    EA::Swarm::cIVisualEffect** AsOutParam()
+    {
+        if (mpObject)
+            Reset(0);
+        return &mpObject;
+    }
+    operator EA::Swarm::cIVisualEffect*() const { return mpObject; }
+    EA::Swarm::cIVisualEffect* operator->() const { return mpObject; }
+};
+
+static inline uint64_t EffectID(const Key& key)
+{
+    uint64_t id = key.mGroup;
+    id <<= 32;
+    id |= key.mInstance;
+    return id;
+}
+static inline bool CreateEffect(EA::Swarm::cIEffectsWorld* world, const Key& key, EA::Swarm::cIVisualEffect** effect)
+{
+    return world->CreateVisualEffect(EffectID(key), effect);
+}
+static inline int RunOfflineEffect(EA::Swarm::cIEffectsWorld* world, EA::Swarm::cIVisualEffect* effect, unsigned int seed, EA::Swarm::cIEffectsManager* manager)
+{
+    return SP_RunOfflineWorld((WorldObject*)world, (SimObject*)effect, seed, 33, gFloatMax, (int)manager, 0, 0, 0);
+}
+
+// @ 0x00f9ef70
+// Runs the offline effects of this planet's definition: every effect listed in property 0x06875cfd, then the
+// standard one (0xf3cfbb40), which gets the definition's key as its identifier.
+void cTerrainSphere141::SetParameter(void*)
+{
+    TerrainSphereView* self = (TerrainSphereView*)this;
+    if (SP::App()->NumAppModes() == 0x01654c10)   // slot +0x38: the id of the active mode
         return;
-    void* mgr = (void*)SP::EffectsManager();
-    Eff* eff = (Eff*)SP_CreateOfflineEffect(mgr);
-    int n = 0;
-    void* array = 0;
-    void* capture = 0;
-    char* self = (char*)self_;
-    void* props = *(void**)(self + 0x28);
-    typedef int (__thiscall *RunEffectFn)(void*, uint32_t, float, void*, void*, void*, void*);
-    RunEffectFn runEffect = (RunEffectFn)(*(void***)self_)[6];   // +0x18
-    if (ResolveModels(props, 0x6875cfd, &n, &array) && n > 0) {
-        char* p = (char*)array;
-        for (int i = 0; i < n; ++i, p += 0xc) {
-            if (capture) {
-                void* old = capture; capture = 0;
-                ((Eff*)old)->v04();
-            }
-            if (eff->Query(*(uint32_t*)p, *(uint32_t*)(p + 8), &capture)) {
-                runEffect(self_, 0x21, gFloatMax, mgr, 0, 0, 0);
-                SP_RunOfflineWorld(eff, capture, 0);
-            }
+
+    EA::Swarm::cIEffectsManager* manager = SP::EffectsManager();
+    EA::Swarm::cIEffectsWorld* world = SP::GetOfflineWorld(manager);
+    OfflineEffectRef effect;
+    Key* keys;
+    int count;
+    SP::cPropertyList* definition = self->mpDefinition;
+    if (FUN_006a0ae0(definition, 0x06875cfd, &count, &keys)) {
+        for (int i = 0; i < count; ++i) {
+            if (CreateEffect(world, keys[i], effect.AsOutParam()))
+                RunOfflineEffect(world, effect, 0, manager);
         }
     }
-    if (capture) {
-        void* old = capture; capture = 0;
-        ((Eff*)old)->v04();
+    if (world->CreateVisualEffect(0xf3cfbb40u, effect.AsOutParam())) {
+        const SP::cPropertyList* source = self->mpDefinition;
+        const Key key = source->mKey;
+        int identifier[3];
+        identifier[0] = key.mInstance;
+        identifier[1] = key.mGroup;
+        identifier[2] = 1;
+        effect->SetIntParams(EA::Swarm::cIVisualEffect::kParamIntUser2, identifier, 3);
+        SP_RunOfflineWorld((WorldObject*)world, (SimObject*)(EA::Swarm::cIVisualEffect*)effect, self->GetScriptSeed(), 33, gFloatMax, (int)manager, 0, 0, 0);
     }
-    if (eff->Query(0xf3cfbb40u, 0, &capture)) {
-        Vec4 v;
-        v.x = *(float*)((char*)props + 8);
-        v.y = *(float*)((char*)props + 12);
-        v.z = *(float*)((char*)props + 16);
-        v.w = 1.0f;
-        ((Eff*)capture)->Fill(6, &v, 3);
-        int h = runEffect(self_, 0x21, gFloatMax, mgr, &v, 0, 0);
-        SP_RunOfflineWorld(eff, capture, h);
-    }
-    if (capture)
-        ((Eff*)capture)->v04();
-    (void)arg;
 }
 
 // @ 0x00f9f100

@@ -3,6 +3,7 @@
 #include "SP/cTextureManager.h"
 #include "SP/cTextureInstance.h"
 #include <intrin.h>
+#include "clock_helpers.h"
 #include "SP/cILightingManager.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -251,7 +252,8 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         break;
     }
 
-    step->mCycles.mpBegin[step->mState].mElapsed += __rdtsc() - start;
+    // The volatile read only keeps the state load in front of the vector load, as in the original.
+    step->mCycles.mpBegin[*(volatile int*)&step->mState].mElapsed += __rdtsc() - start;
     if (step->mDone)
         ++step->mCompletionCount;
     if (advance)
@@ -295,7 +297,7 @@ bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
         return true;
 
     cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
-    unsigned __int64 start = __rdtsc();
+    unsigned __int64 start = ReadCpuCycles();
     bool advance = true;
 
     switch (mState) {
@@ -335,13 +337,18 @@ bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
         editor->SyncTerrain(param);
         sphere->RebuildSurface();
         break;
-    case 10:
-        {
-            bool loaded = TexturesLoaded();
-            if (!loaded)
-                advance = loaded;
+    case 10: {
+        while (mNextTexture < mFootprintTextures.size()) {
+            cTerrainTexture_s00fc1290* texture = mFootprintTextures[mNextTexture];
+            if (!(texture->mFlags & 1))
+                break;
+            ++mNextTexture;
         }
+        bool loaded = mNextTexture == mFootprintTextures.size();
+        if (!loaded)
+            advance = loaded;
         break;
+    }
     case 11:
         ((cTerrainSphere_s00fa_5610*)sphere)->AddPaintDecalsFromModels(param);
         break;
@@ -360,8 +367,7 @@ bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
         break;
     }
 
-    const unsigned __int64 end = __rdtsc();
-    mCycles[mState] += end - start;
+    mCycles[mState] += ReadCpuCycles() - start;
     if (mDone)
         ++mCompletionCount;
     if (advance)
@@ -666,63 +672,58 @@ RasterState* RasterState::Construct(EmbeddedState_s00fc_2080* st, uint32_t stage
     return this;
 }
 
+// The same corner as TerraVertex, as plain data: the clipper copies whole corners and leaves its buffers unset.
+struct ClipVertex {
+    float x, y, z;
+    float mTexCoord[2];
+    float mWeight;
+    float mUnused18;
+};
+
 // @ 0x00fc2c70
+// Clips a convex polygon (in place) by the plane through the origin with this normal.
 void TerraSmooth(float* items, int* count, float* normal)
 {
-    unsigned char cls[16];
-    float out[112];
-    int n = *count;
+    ClipVertex* vertices = (ClipVertex*)items;
+    const Vector3f* plane = (const Vector3f*)normal;
+    unsigned char inFront[16];
+    ClipVertex clipped[16];
     int kept = 0;
-    bool allPos = true;
-    bool allNeg = true;
-
-    if (n <= 0) return;
-
-    // Classify every item against the plane through `normal`.
-    for (int i = 0; i < n; i++) {
-        float* it = items + i * 7;
-        bool pos = (it[0] * normal[0] + it[2] * normal[2]) + it[1] * normal[1] > 0.0f;
-        cls[i] = pos;
-        if (pos) allNeg = false; else allPos = false;
+    bool allInFront = true;
+    bool allBehind = true;
+    for (int i = 0; i < *count; ++i) {
+        inFront[i] = (vertices[i].x * plane->x + vertices[i].y * plane->y + vertices[i].z * plane->z > 0.0f) ? 1 : 0;
+        if (!inFront[i])
+            allInFront = false;
+        else
+            allBehind = false;
     }
-
-    if (allPos) return;
-    if (allNeg) {
+    if (allInFront)
+        return;
+    if (allBehind) {
         *count = 0;
         return;
     }
 
-    // Keep the first item when it is on the positive side, then walk the
-    // ring, painting one boundary item per sign change and copying every
-    // positive run item after it.
-    if (cls[0]) {
-        for (int k = 0; k < 7; k++) out[k] = items[k];
+    unsigned char previous = inFront[0];
+    if (previous) {
+        clipped[0] = vertices[0];
         kept = 1;
     }
-
-    float* dst = out + kept * 7;
-    float* cur = items;
-    unsigned char prev = cls[0];
-    for (int i = 1; i <= n; i++) {
-        int j = i % n;
-        if (prev != cls[j]) {
-            float tmp[7];
-            if (prev)
-                TerraPaint((TerraVertex*)cur, (TerraVertex*)(items + j * 7), (Vector3f*)normal, (TerraVertex*)tmp);
+    for (int i = 1; i <= *count; ++i) {
+        const int next = i % *count;
+        if (previous != inFront[next]) {
+            ClipVertex crossing;
+            if (previous)
+                TerraPaint((const TerraVertex*)&vertices[i - 1], (const TerraVertex*)&vertices[next], plane, (TerraVertex*)&crossing);
             else
-                TerraPaint((TerraVertex*)(items + j * 7), (TerraVertex*)cur, (Vector3f*)normal, (TerraVertex*)tmp);
-            kept++;
-            for (int k = 0; k < 7; k++) *dst++ = tmp[k];
+                TerraPaint((const TerraVertex*)&vertices[next], (const TerraVertex*)&vertices[i - 1], plane, (TerraVertex*)&crossing);
+            clipped[kept++] = crossing;
         }
-        prev = cls[j];
-        if (prev && i != n) {
-            float* src = items + j * 7;
-            kept++;
-            for (int k = 0; k < 7; k++) *dst++ = src[k];
-        }
-        cur += 7;
+        if (inFront[next] && i != *count)
+            clipped[kept++] = vertices[next];
+        previous = inFront[next];
     }
-
     *count = kept;
-    memcpy(items, out, (uint32_t)kept * 0x1c);
+    memcpy(vertices, clipped, kept * sizeof(ClipVertex));
 }

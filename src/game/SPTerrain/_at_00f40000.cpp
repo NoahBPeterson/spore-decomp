@@ -75,6 +75,7 @@ struct TutCmds_s2a490 { TutCmds_s2a490* Build_00f2aac0(); };
 namespace s00f3b0c0 { int FUN_00f3b370(int x); struct CardLayout; struct SpeciesKey_s00f3b0c0; }
 struct ScenarioObj { void f_425d0(int param); };
 struct EditorModelList; struct Key3; class TypedObject;
+struct P; struct W00e1c7f0 { __declspec(noalias) void FUN_00e1c7f0(const P& value); };   // eastl::vector<EA::AutoRefCount<..> >::push_back, SPGonzago/SPLinkMissingB.cpp
 Key3* FUN_00eef810(Key3*, uint32_t, int, TypedObject*);
 void ConstraintVectorDestroy(void*);  // 0x004e1780
 #include "SPEditors/MatchConstraint.h"
@@ -369,6 +370,8 @@ float gRealOne;               // _HK_REAL_ONE, 0x01485720
 #include "SP/GonzagoSystems.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Trace/ILogReporter.h"
+#include "eastl/vector.h"
 #include "SP/cLocalInputState.h"
 namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 struct IdObj;
@@ -844,7 +847,7 @@ __declspec(noinline) uint8_t __stdcall FUN_00f404d0(int nounId, int index)
 }
 
 } // namespace ns_f3fd90
-extern "C" void __fastcall FUN_00aea5d0(void*, int, void*, void*);
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(void*, int, void*, void*);   // 0x00aea5d0, vector insert
 
 namespace ns_f40d00 {
 
@@ -989,7 +992,9 @@ struct SurfaceNode {
     uint32_t     m_bits;
     int          m_id;
     NodePosition m_position;
-    char         m_pad14[0x238 - 0x14];
+    char         m_pad14[0x2c - 0x14];
+    char*        m_pLayouts;             // +0x2c: first word of the vector of 0x34-byte layouts
+    char         m_pad30[0x238 - 0x30];
 };
 struct SurfaceNodeTable {
     SurfaceNode* m_begin;
@@ -1362,58 +1367,56 @@ void __fastcall FUN_00f41a10(int self, int dummy, int id)
     }
 }
 
+struct SceneNoun : NounRef {
+    virtual void v2();
+    virtual void* AsInterface(unsigned int id);
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool GetIsDestroyed();
+};
+struct OrnamentView { char m_pad00[0x38]; int mKind; };
+static inline bool IsProxyOrnament(SceneNoun* noun)
+{
+    const OrnamentView* const view = (const OrnamentView*)noun->AsInterface(0x175cdc9);
+    if (view == 0) return false;
+    return view->mKind == 9;
+}
+typedef EA::AutoRefCount<SceneNoun> SceneNounPtr;
+struct SurfaceNodeStore { char m_pad00[0x2c10]; SurfaceNodeTable mNodes; };
+struct SurfaceNodeUser { char m_pad00[0x10]; SurfaceNodeStore* mpStore; };
+struct SceneNounList {
+    SceneNounPtr* mpBegin; SceneNounPtr* mpEnd; SceneNounPtr* mpCapacity;
+    __forceinline void clear()
+    {
+        typedef EA::AutoRefCount<EA::Trace::ILogReporter> tReporterRef;   // the instance the linker kept for every erase of counted pointers
+        ((eastl::vector<tReporterRef, eastl::sp_vector_allocator>*)this)->erase((tReporterRef*)mpBegin, (tReporterRef*)mpEnd);
+    }
+    __forceinline void push_back(const SceneNounPtr& noun)
+    {
+        if (mpEnd < mpCapacity) ::new ((void*)mpEnd++) SceneNounPtr(noun);
+        else ((void(__thiscall*)(SceneNounList*, SceneNounPtr*, const SceneNounPtr&))&FUN_00aea5d0)(this, mpEnd, noun);
+    }
+};
 // @ 0x00f40d00
 bool C_00f40d00::FUN_00f40d00(void* id, NodeVec* vec) {
-    const int self = (int)this;
-    bool found = 0;
-    FUN_00e25bd0(vec, 0, vec->begin, vec->end);
-    if (id == (void*)0xfffffffe) {
-        void* av = FUN_00b1fdb0(::SP::NounManager(), 0);
-        if (av && vc_c(av, 0x2c) == 0) {
-            void* ref = av;
-            vc_v(av, 0x00);
-            FUN_00e1c7f0(vec, 0, &ref);
-            if (ref) vc_v(ref, 0x04);
-        }
-        return 1;
+    SceneNounList& nouns = *(SceneNounList*)vec;
+    bool found = false;
+    nouns.clear();
+    if (id == (void*)-2) {
+        SceneNoun* const avatar = (SceneNoun*)::SP::NounManager()->GetAvatar();
+        if (avatar && !avatar->GetIsDestroyed())
+            ((W00e1c7f0*)&nouns)->FUN_00e1c7f0((const P&)(const SceneNounPtr&)SceneNounPtr(avatar));
+        return true;
     }
-    int* mgr = *(int**)(self + 0x10);
-    unsigned cnt = *(unsigned*)((char*)mgr + 0x2c24);
-    unsigned char* endp = *(unsigned char**)((char*)mgr + 0x2c14);
-    unsigned char* p = (cnt < 0x3fffffff)
-        ? (unsigned char*)(cnt * 0x238 + *(int*)((char*)mgr + 0x2c10))
-        : endp;
-    if (p == endp) return found;
-    for (;;) {
-        if (*(void**)(p + 4) == id) {
-            found = 1;
-            void* n = FUN_00f3d780((void*)self, 0, p + 4);
-            if (n) {
-                void* w = vc_p1(n, 0x0c, 0x175cdc9);
-                if (w && *(int*)((char*)w + 0x38) == 9) n = UnwrapNoun(n);
-            }
-            if (n && vc_c(n, 0x2c) == 0) {
-                void* ref = n;
-                vc_v(n, 0x00);
-                if (vec->end < vec->cap) {
-                    void** slot = (void**)vec->end;
-                    vec->end = slot + 1;
-                    if (slot) { *slot = n; vc_v(n, 0x00); }
-                } else {
-                    FUN_00aea5d0(vec, 0, vec->end, &ref);
-                    n = ref;
-                }
-                if (n) vc_v(n, 0x04);
-            }
+    const SurfaceNodeStore* const store = ((const SurfaceNodeUser*)this)->mpStore;
+    SurfaceNodeIterator it(store->mNodes.begin());
+    for (SurfaceNode* const end = store->mNodes.end(); end != it.m_current; it.Next()) {
+        if (it.m_current->m_id == (int)id) {
+            found = true;
+            SceneNoun* noun = (SceneNoun*)FUN_00f3d780(this, 0, &it.m_current->m_id);
+            if (noun && IsProxyOrnament(noun)) noun = (SceneNoun*)UnwrapNoun(noun);
+            if (noun && !noun->GetIsDestroyed())
+                nouns.push_back(SceneNounPtr(noun));
         }
-        for (;;) {
-            unsigned f = *(unsigned*)p;
-            p += 0x238;
-            if ((f >> 30) & 1) break;
-            if ((*(unsigned*)p >> 31) & 1) continue;
-            break;
-        }
-        if (p == endp) break;
     }
     return found;
 }
@@ -1536,7 +1539,7 @@ struct NounHash {
     int m_00; NounNode** mpBuckets; int m_bucketCount;
     NounNodeIterator FUN_00645ed0(const void* key);
     NounNodeIterator FUN_01068380(NounNodeIterator position);
-    EA::AutoRefCount<PlacedNoun>& FUN_00b6ff20(const int* key);
+    __declspec(noalias) EA::AutoRefCount<PlacedNoun>& FUN_00b6ff20(const int* key);
     int& FUN_00b474c0(PlacedNoun* const* key);
     NounNode* End() const { return mpBuckets[m_bucketCount]; }
 };
@@ -1760,7 +1763,7 @@ void Vec44::assign(unsigned n, const void* value)
 
 } // namespace ns_f41cf0
 
-namespace ns_f42a50b { struct FmTriple; bool __cdecl FindTerrainTemplate(FmTriple* out, uint32_t type, int32_t variant); }
+namespace ns_f42a50b { struct FmTriple { int32_t m00, m04, m08; void* FUN_00f3b5e0(int32_t* key, float f); }; bool __cdecl FindTerrainTemplate(FmTriple* out, uint32_t type, int32_t variant); }
 
 namespace ns_f43830 {
 
@@ -2601,45 +2604,46 @@ void* W::CreateAction(int a, void* b, void* c, float d)
 {
     ns_f40d00::NounItem* item = 0;
     ns_f40d00::CardInfo* const info = (ns_f40d00::CardInfo*)((::s00f3de30::cX*)this)->FUN_00f3e8a0(a);
-    if (info) {
+    while (info) {   // runs once: a break leaves with no item
         World* const world = mpWorld;
         void* const end = world->mItemsEnd;
         void* const last = world->mItemsSize < 0x3fffffffu ? (char*)world->mItemsBegin + world->mItemsSize * 0x238 : end;
-        if (CountItems(last, end) < 0x400) {
-            int index, indexKey;
-            {
-                NameRecord record;
-                indexKey = index = ((PanelItems*)&world->mItemsBegin)->AssignAt(As<TutCmds_s2a490>(&record)->Build_00f2aac0());
-                ((void(__thiscall*)(void*))FUN_00dfc5b0)(&record);
-            }
-            item = (ns_f40d00::NounItem*)((char*)mpWorld->mItemsBegin + index * 0x238 + 4);
-            item->m_id = a;
-            item->m_index = index;
-            *(V3u_*)item->m_position = *(const V3u_*)b;
-            *(V4u_*)item->m_rotation = *(const V4u_*)c;
-            if (d <= 0.0f) {
-                item->m_scale = ns_f40d00::FUN_00f3b520(info);
-                item->m_24 = g_fHalf;
-            } else {
-                V3u_ query;
-                FUN_00eec3d0(&query, item);
-                item->m_scale = ns_f3fd90::FUN_00f409a0((int*)item, (int)&query, d, 0, &item->m_24);
-            }
-            item->m_220 = 0.0f;
-            As<ns_f42a50::Vec34>(&item->mpBegin)->resize(GetNouns().size());
-            ::FUN_00eef7d0(As<EditorModelList>(item));
-            ns_f40d00::PlacedNoun* const placed = ns_f40d00::FUN_00f3fa20(this, item, info, (int)FUN_00efc520());
-            {
-                ns_f40d00::PlacedNoun* const placedKey = placed;
-                ((ns_f40d00::NounHash*)mSet090)->FUN_00b474c0(&placedKey) = index;
-            }
-            ((ns_f40d00::NounHash*)mSet0B0)->FUN_00b6ff20(&indexKey) = placed;
-            f_00eec440((int*)item);
-            ((::s00f3cf10::cSec3*)this)->FUN_00f3da90((char*)item, 0);
-            ((ns_f3fd90::C*)this)->FUN_00f40bb0((int*)item, placed);
-            ((void(__thiscall*)(void*))FUN_00f427c0)(this);
-            ((ActionMessageServer*)EA::Messaging::GetServer())->Send(0x07311fe9, (void*)a, 0);
+        if (CountItems(last, end) >= 0x400)
+            break;
+        int index, indexKey;
+        {
+            NameRecord record;
+            indexKey = index = ((PanelItems*)&world->mItemsBegin)->AssignAt(As<TutCmds_s2a490>(&record)->Build_00f2aac0());
+            ((void(__thiscall*)(void*))FUN_00dfc5b0)(&record);
         }
+        item = (ns_f40d00::NounItem*)((char*)mpWorld->mItemsBegin + index * 0x238 + 4);
+        item->m_id = a;
+        item->m_index = index;
+        *(V3u_*)item->m_position = *(const V3u_*)b;
+        *(V4u_*)item->m_rotation = *(const V4u_*)c;
+        if (d <= 0.0f) {
+            item->m_scale = ns_f40d00::FUN_00f3b520(info);
+            item->m_24 = g_fHalf;
+        } else {
+            V3u_ query;
+            FUN_00eec3d0(&query, item);
+            item->m_scale = ns_f3fd90::FUN_00f409a0((int*)item, (int)&query, d, 0, &item->m_24);
+        }
+        item->m_220 = 0.0f;
+        As<ns_f42a50::Vec34>(&item->mpBegin)->resize(GetNouns().size());
+        ::FUN_00eef7d0(As<EditorModelList>(item));
+        ns_f40d00::PlacedNoun* const placed = ns_f40d00::FUN_00f3fa20(this, item, info, (int)FUN_00efc520());
+        {
+            ns_f40d00::PlacedNoun* const placedKey = placed;
+            ((ns_f40d00::NounHash*)mSet090)->FUN_00b474c0(&placedKey) = index;
+        }
+        ((ns_f40d00::NounHash*)mSet0B0)->FUN_00b6ff20(&indexKey) = placed;
+        f_00eec440((int*)item);
+        ((::s00f3cf10::cSec3*)this)->FUN_00f3da90((char*)item, 0);
+        ((ns_f3fd90::C*)this)->FUN_00f40bb0((int*)item, placed);
+        ((void(__thiscall*)(void*))FUN_00f427c0)(this);
+        ((ActionMessageServer*)EA::Messaging::GetServer())->Send(0x07311fe9, (void*)a, 0);
+        break;
     }
     return item;
 }
@@ -2852,13 +2856,6 @@ struct PerActionBlock {   // 0x27e8 bytes, vec at +0x78
     char pad2[0x27e8 - 0x78 - 4];
 };
 
-struct HashNode {   // 0x238 bytes
-    uint32_t flags;
-    char pad[0x2c - 4];
-    Vec34 vec;
-    char pad2[0x238 - 0x30];
-};
-
 __declspec(align(8)) struct BigObj_s2a490 : IRef {
     uint32_t pad04;
     ResourceKey key;          // +0x08
@@ -2876,10 +2873,7 @@ __declspec(align(8)) struct BigObj_s2a490 : IRef {
     PerActionBlock* blocksBegin;   // +0x2bf4
     PerActionBlock* blocksEnd;     // +0x2bf8
     char pad2bfc[0x2c10 - 0x2bfc];
-    HashNode* hashBegin;      // +0x2c10
-    HashNode* hashEnd;        // +0x2c14
-    char pad2c18[0x2c24 - 0x2c18];
-    uint32_t hashCount;       // +0x2c24
+    ns_f40d00::SurfaceNodeTable nodes;   // +0x2c10
     char pad2c28[0x2c2c - 0x2c28];
     uint8_t m2c2c;
     char pad2c2d[3];
@@ -2948,20 +2942,110 @@ static void fm_push(FmEntryVec* v, int32_t a, int32_t b, int32_t c) {
 }
 }
 
+namespace ns_f42a50b {
+typedef SP::FunctionalMatch::ConstraintNode FilterNode;
+typedef SP::FunctionalMatch::Constraint_s0055_80e0 FilterValue;
+typedef mig_s004e2f20::eastl::CVec FilterStorage;
+
+struct FilterChildren {
+    FilterStorage::Element* begin;
+    FilterStorage::Element* end;
+    FilterStorage::Element* capacity;
+    unsigned allocator[2];
+
+    __forceinline void Clear() {
+        reinterpret_cast<FilterStorage*>(this)->DoDestroyValues(begin, end);
+        if (begin && ((int*)begin)[-1])
+            operator delete[](begin);
+    }
+};
+
+struct TerrainFilterList {
+    FilterNode* begin;
+    FilterNode* end;
+    FilterNode* capacity;
+    unsigned allocator[2];
+    TerrainFilterList() : begin(0), end(0), capacity(0) {}
+
+    __forceinline void Append(const FilterNode& value) {
+        if (end < capacity) {
+            FilterNode* dst = end++;
+            if (dst)
+                new (dst) FilterNode(value);
+        } else {
+            reinterpret_cast<FilterStorage*>(this)->DoInsertValue(
+                (FilterStorage::Element*)end, (const FilterStorage::Element&)value);
+        }
+    }
+
+    __forceinline void Add(unsigned property, int value) {
+        // The two fixed filters inline the destruction of the child vector at +0x10.
+        struct FilterStorageBuffer {
+            unsigned fields[4];
+            FilterChildren children;
+        } storage;
+        Append(*new (&storage) FilterValue(property, SP::FunctionalMatch::kEquals_s0055_80e0, value));
+        storage.children.Clear();
+    }
+};
+
+struct TerrainFilters : TerrainFilterList {
+    ~TerrainFilters() {
+        // The existing declaration is cdecl, but this call passes the vector in ECX.
+        ((void (__thiscall*)(void*))ConstraintVectorDestroy)(this);
+    }
+};
+
+// The same vector, with the destructor visible.
+struct TemplateFilters : TerrainFilterList {
+    ~TemplateFilters() {
+        reinterpret_cast<FilterStorage*>(this)->DoDestroyValues((FilterStorage::Element*)begin, (FilterStorage::Element*)end);
+        if (begin && ((int*)begin)[-1])
+            operator delete[](begin);
+        begin = end = capacity = 0;
+    }
+};
+
+struct TemplateMatches {
+    FmTriple* begin;
+    FmTriple* end;
+    FmTriple* capacity;
+    unsigned allocator[2];
+
+    TemplateMatches() : begin(0), end(0), capacity(0) {}
+    ~TemplateMatches() {
+        if (begin && ((int*)begin)[-1])
+            operator delete[](begin);
+    }
+};
+
+struct TemplateQuery {
+    struct Methods {
+        void* reserved[12];
+        bool (__thiscall* Find)(TemplateQuery*, TemplateMatches*, int, TerrainFilterList*);
+    };
+    const Methods* methods;
+};
+
+} // namespace ns_f42a50b
+
 namespace ns_f447f0 {
 // @ 0x00f43010
-static __declspec(noinline) V3u* F43010(V3u* out)
+static __declspec(noinline) V3u* F43010(V3u* __restrict out)
 {
-    FmEntryVec v; v.mpBegin = v.mpEnd = v.mpCapacity = 0;
-    fm_push(&v, 0x02dc9d1e, 0, 0x4178b8e8);
-    fm_push(&v, 0x54a32960, 0, 1);
-    fm_push(&v, 0x03cc89b1, 0, 0x913b23be);
-    V3u found = {0,0,0};
-    void* q = ::SP::ObjectTemplateDB_0067cb40();
-    bool ok = ((bool(__thiscall*)(void*, V3u*, FmEntryVec*, int))(*((char**)*(void**)q + 12)))(q, &found, &v, 1);
-    if (ok && v.mpBegin != v.mpEnd) { found.x = v.mpBegin->m00; found.y = v.mpBegin->m04; found.z = v.mpBegin->m08; }
-    v.Destroy();
-    *out = found;
+    TemplateFilters filters;
+    filters.Add(0x02dc9d1e, 0x4178b8e8);
+    filters.Add(0x54a32960, 1);
+    filters.Add(0x03cc89b1, 0x913b23be);
+    TemplateMatches matches;
+    TemplateQuery* const db = static_cast<TemplateQuery*>(::SP::ObjectTemplateDB_0067cb40());
+    if (db->methods->Find(db, &matches, 1, &filters) && matches.begin != matches.end) {
+        *out = *(const V3u*)matches.begin;
+        return out;
+    }
+    out->x = 0;
+    out->y = 0;
+    out->z = 0;
     return out;
 }
 
@@ -3144,45 +3228,22 @@ bool ScenarioObj8::f447f0(char flag)
 // Inserts an action at index idx (1..7), growing every per-action vector in the scenario by one slot.
 int ScenarioObj8::f44a40(int idx)
 {
-    BigObj_s2a490* r = mpManager;
-    int n = r->NumActions();
-    if ((uint32_t)(n - 1) > 6 || idx < 1 || idx > r->NumActions()) {
+    const int count = mpManager->NumActions();
+    if ((uint32_t)(count - 1) > 6 || idx <= 0 || idx > mpManager->NumActions())
         return -1;
-    }
-    Action* base = r->actions.mpBegin;
-    Action tmp;
-    r->actions.Insert((Action*)((char*)base + idx * 0x534), &tmp);
+    Action* const first = mpManager->actions.mpBegin;
+    BigObj_s2a490* const manager = mpManager;
+    manager->actions.Insert(first + idx, &(const Action&)Action());
 
-    PerActionBlock* b = mpManager->blocksBegin;
-    PerActionBlock* e = mpManager->blocksEnd;
-    if (b != e) {
-        do {
-            b->vec.set_capacity(n + 1);
-            char* dst = b->vec.mpBegin + idx * 0x4e0;
-            b->vec.Copy(dst, dst - 0x4e0);
-            b++;
-        } while (b != e);
+    for (PerActionBlock* block = mpManager->blocksBegin, * const end = mpManager->blocksEnd; block != end; ++block) {
+        block->vec.set_capacity(count + 1);
+        block->vec.Copy(block->vec.mpBegin + idx * 0x4e0, block->vec.mpBegin + idx * 0x4e0 - 0x4e0);
     }
-    BigObj_s2a490* r2 = mpManager;
-    HashNode* it;
-    if (r2->hashCount < 0x3fffffff) {
-        it = (HashNode*)((char*)r2->hashBegin + r2->hashCount * 0x238);
-    } else {
-        it = r2->hashEnd;
-    }
-    HashNode* end = r2->hashEnd;
-    if (end != it) {
-        do {
-            it->vec.set_capacity(n + 1);
-            char* dst = it->vec.mpBegin + idx * 0x34;
-            it->vec.Copy(dst, dst - 0x34);
-            uint32_t f;
-            do {
-                f = it->flags;
-                it = (HashNode*)((char*)it + 0x238);
-                if ((f >> 0x1e) & 1) break;
-            } while ((int)it->flags < 0);
-        } while (end != it);
+    ns_f40d00::SurfaceNodeIterator it(mpManager->nodes.begin());
+    for (ns_f40d00::SurfaceNode* const end = mpManager->nodes.end(); end != it.m_current; it.Next()) {
+        Vec34& layouts = *(Vec34*)&it.m_current->m_pLayouts;
+        layouts.set_capacity(count + 1);
+        layouts.Copy(layouts.mpBegin + idx * 0x34, layouts.mpBegin + idx * 0x34 - 0x34);
     }
     return idx;
 }
@@ -4897,7 +4958,7 @@ namespace ns_f42a50b {
 
 void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, const char* file, int line);
 void  __cdecl eastl_free(void* p);
-struct FmTriple { int32_t m00, m04, m08; void* FUN_00f3b5e0(int32_t* key, float f); };
+
 struct FmQuad { int32_t m00, m04, m08, m0C; };
 extern "C" void* FUN_00b3d300();
 extern "C" void FUN_00f42670(void*, int, void*);
@@ -5031,77 +5092,6 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
     ((FmApplyTarget*)&self->m004)->FUN_00f42670(5, &code);
     code.FUN_00f280f0();
 }
-
-typedef SP::FunctionalMatch::ConstraintNode FilterNode;
-typedef SP::FunctionalMatch::Constraint_s0055_80e0 FilterValue;
-typedef mig_s004e2f20::eastl::CVec FilterStorage;
-
-struct FilterChildren {
-    FilterStorage::Element* begin;
-    FilterStorage::Element* end;
-    FilterStorage::Element* capacity;
-    unsigned allocator[2];
-
-    __forceinline void Clear() {
-        reinterpret_cast<FilterStorage*>(this)->DoDestroyValues(begin, end);
-        if (begin && ((int*)begin)[-1])
-            operator delete[](begin);
-    }
-};
-
-struct TerrainFilters {
-    FilterNode* begin;
-    FilterNode* end;
-    FilterNode* capacity;
-    unsigned allocator[2];
-    TerrainFilters() : begin(0), end(0), capacity(0) {}
-    ~TerrainFilters() {
-        // The existing declaration is cdecl, but this call passes the vector in ECX.
-        ((void (__thiscall*)(void*))ConstraintVectorDestroy)(this);
-    }
-
-    __forceinline void Append(const FilterNode& value) {
-        if (end < capacity) {
-            FilterNode* dst = end++;
-            if (dst)
-                new (dst) FilterNode(value);
-        } else {
-            reinterpret_cast<FilterStorage*>(this)->DoInsertValue(
-                (FilterStorage::Element*)end, (const FilterStorage::Element&)value);
-        }
-    }
-
-    __forceinline void Add(unsigned property, int value) {
-        // The two fixed filters inline the destruction of the child vector at +0x10.
-        struct FilterStorageBuffer {
-            unsigned fields[4];
-            FilterChildren children;
-        } storage;
-        Append(*new (&storage) FilterValue(property, SP::FunctionalMatch::kEquals_s0055_80e0, value));
-        storage.children.Clear();
-    }
-};
-
-struct TemplateMatches {
-    FmTriple* begin;
-    FmTriple* end;
-    FmTriple* capacity;
-    unsigned allocator[2];
-
-    TemplateMatches() : begin(0), end(0), capacity(0) {}
-    ~TemplateMatches() {
-        if (begin && ((int*)begin)[-1])
-            operator delete[](begin);
-    }
-};
-
-struct TemplateQuery {
-    struct Methods {
-        void* reserved[12];
-        bool (__thiscall* Find)(TemplateQuery*, TemplateMatches*, int, TerrainFilters*);
-    };
-    const Methods* methods;
-};
 
 // @ 0x00f43200
 bool __cdecl FindTerrainTemplate(FmTriple* out, uint32_t type, int32_t variant)

@@ -2824,33 +2824,7 @@ __declspec(noinline) void baked_animation_s009ac530::Create(uint32_t numFrames, 
     *(Header32*)((char*)mpData + 0x18) = *(const Header32*)src;
 }
 
-// @ 0x009AC690
-__declspec(noinline) void baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
-    float v = time / mpData->mScale;
-    float low = v > 0.0f ? v : 0.0f;
-    float t = low > 1.0f ? 1.0f : low;
-    float f = (float)(uint32_t)(mpData->mFrames - 1) * t;
-    int lo = SseTruncToInt(f);
-    int hi = lo;
-    if ((float)lo != f)
-        hi = lo + 1;
-
-    const baked_animation_data_s009ac530* d = mpData;
-    int frames = (int)d->mFrames;
-    while (lo > 0 && !(*((const uint8_t*)d + 0x38 + (int)(d->mChannels * 8 + 0x54) * lo) & 1))
-        --lo;
-    int last = frames - 1;
-    while (hi < last && !(*((const uint8_t*)d + 0x38 + (int)(d->mChannels * 8 + 0x54) * hi) & 1))
-        ++hi;
-
-    if (hi >= frames) {
-        *outStart = lo;
-        *outEnd = last;
-    } else {
-        *outStart = lo;
-        *outEnd = hi;
-    }
-}
+// 0x009AC690 baked_animation_s009ac530::GetFrameRange: context.cpp (its caller 0x009AFE90 is compiled knowing its registers)
 
 // @ 0x009AC7A0
 __declspec(noinline) void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback) {

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00699600  284  MoveToward: complete real C++ (clamped step along to-from); oracle FAIL on the clobber channel only - every output value is identical on all inputs, ours keeps the from pointer in caller-saved edx (the original never writes edx; it holds from's x/y/z in xmm registers and reloads out into eax), and the normalize path is x87 where the original is SSE; hoisting from->x/y/z into locals flipped the caller's step-vs-copy branch by rounding, so it was reverted (208 vs 294 bytes)

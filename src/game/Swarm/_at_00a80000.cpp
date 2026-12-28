@@ -806,7 +806,6 @@ void* __fastcall FUN_00a81530(void* table)
 struct EllipsoidBounds { cSPVector3 mMin, mMax; };
 static inline cSPVector3 Midpoint(const cSPVector3& a, const cSPVector3& b) { return cSPVector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f); }
 static inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-static inline float Weigh(float weight, float distance) { return weight * (distance * distance); }
 
 // Picks a random point in the box until it lies inside the box's ellipsoid.
 // @ 0x00a81580
@@ -817,16 +816,19 @@ extern "C" float* FUN_00a81580(float* p, float* box) throw(...)
     cSPVector3 center = Midpoint(bounds.mMax, bounds.mMin);
     cSPVector3 half = Difference(bounds.mMax, center);
     cSPVector3 inverse;
-    inverse.x = half.x * half.x;
-    inverse.y = half.y * half.y;
-    inverse.z = half.z * half.z;
-    inverse.x = inverse.x > 0.0f ? 1.0f / inverse.x : 0.0f;
-    inverse.y = inverse.y > 0.0f ? 1.0f / inverse.y : 0.0f;
-    inverse.z = inverse.z > 0.0f ? 1.0f / inverse.z : 0.0f;
+    inverse[0] = half.x * half.x;
+    inverse[1] = half.y * half.y;
+    inverse[2] = half.z * half.z;
+    inverse[0] = inverse[0] > 0.0f ? 1.0f / inverse[0] : 0.0f;
+    inverse[1] = inverse[1] > 0.0f ? 1.0f / inverse[1] : 0.0f;
+    inverse[2] = inverse[2] > 0.0f ? 1.0f / inverse[2] : 0.0f;
     for (;;) {
         cConfigManagerUnnamedBE0(p, box);
         cSPVector3 delta = Difference(point, center);
-        float total = Weigh(inverse.x, delta.x) + Weigh(inverse.y, delta.y) + Weigh(inverse.z, delta.z);
+        delta.x *= delta.x;
+        delta.y *= delta.y;
+        delta.z *= delta.z;
+        float total = inverse.x * delta.x + inverse.y * delta.y + inverse.z * delta.z;
         if (total <= 1.0f)
             return p;
     }

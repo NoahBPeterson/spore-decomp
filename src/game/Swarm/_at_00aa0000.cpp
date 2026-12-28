@@ -2314,15 +2314,15 @@ void SwarmEd0_s00aa83b0::SetTransforms(const SwarmTransform_s00aa83b0& source, c
 // ---- slice s00aae8c0: Swarm particle pool + chain system (namespaced stand-ins) ----
 namespace s00aae8c0b_ns {
 
-struct Vec3 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 
 struct Particle {                 // matched to the original 0x88-byte particle
     Particle* next;               // +0x00 intrusive-list next
     Particle* prev;               // +0x04 intrusive-list prev
     float age;                    // +0x08
     float life;                   // +0x0c
-    Vec3 pos;                     // +0x10
-    Vec3 vel;                     // +0x1c
+    cSPVector3 pos;               // +0x10
+    cSPVector3 vel;               // +0x1c
     float size;                   // +0x28
     float aspect;                 // +0x2c
     float f30;                    // +0x30
@@ -2331,17 +2331,10 @@ struct Particle {                 // matched to the original 0x88-byte particle
     uint8_t b44;                  // +0x44
 };
 
-struct ImpulseTable {             // impulse falloff description at Desc+0x240
-    float* begin;                 // +0x00 keyed speed table
-    float* end;                   // +0x04
-    int    pad0[3];               // +0x08
-    float  speed;                 // +0x14 distance the table spans
-    float  threshold;             // +0x18 below this the impulse is dropped
-};
-
 struct ParticleFlags {            // 64-bit particle flag set
-    volatile uint32_t lo;         // +0x00 bits 0..31
-    volatile uint32_t hi;         // +0x04 bits 32..63
+    uint32_t lo;                  // +0x00 bits 0..31
+    uint32_t hi;                  // +0x04 bits 32..63
+    bool TestFlag(int bit) const { return ((lo >> bit) & 1) != 0; }   // of the low word
 };
 
 struct Desc {                     // cParticlesDescription (retail offsets)
@@ -2376,7 +2369,7 @@ struct Desc {                     // cParticlesDescription (retail offsets)
     float drag;                   // +0x160
     float f164;                   // +0x164
     uint32_t pad168[0x36];        // +0x168
-    ImpulseTable impulseTable;    // +0x240 embedded impulse table
+    EA::Swarm::cAttractor attractor;   // +0x240
     uint32_t vol25c[1];           // +0x25c
 };
 
@@ -2441,7 +2434,6 @@ extern tUpdateParticleFn kUpdateFns[];                 // 0x015655dc
 extern const float kMaxStep;                           // 0x01459420 (1/15)
 
 extern "C" void FUN_00aaa110();
-bool __cdecl ApplyDirectedImpulse(const ImpulseTable* table, const Vec3* dir, float scale, Vec3* out);
 
 static inline double RandRange(double lo, double hi)
 {
@@ -2462,10 +2454,10 @@ struct SwarmInitBlock {
 };
 SwarmInitBlock g_swarmInitBlock;           // 0x016793a0
 
-static __forceinline void AddScaled(Vec3& a, const Vec3& b, float s) { const float x = a.x + b.x * s, y = a.y + b.y * s, z = a.z + b.z * s; a.x = x; a.y = y; a.z = z; }
-static __forceinline void Scale(Vec3& a, float s) { const float x = a.x * s, y = a.y * s, z = a.z * s; a.x = x; a.y = y; a.z = z; }
-static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b) { Vec3 r = { a.x - b.x, a.y - b.y, a.z - b.z }; return r; }
-static __forceinline bool TestFlag(const volatile uint32_t& flags, unsigned bit) { return ((flags >> bit) & 1) != 0; }
+static inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static inline cSPVector3& operator*=(cSPVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
 } // namespace s00aae8c0b_ns
 
 // @ 0x00aae8c0
@@ -2480,28 +2472,34 @@ void s00aae8c0b_ns::SwarmModuleInit(char flag)
 }
 
 // @ 0x00aae900
+// Moves one particle by dt in steps of at most kMaxStep; false when it has expired or was killed.
 bool s00aae8c0b_ns::UpdatePhysicsTimeStep(s00aae8c0b_ns::Particle* p, float dt, s00aae8c0b_ns::Desc* d, s00aae8c0b_ns::ParticleEffectB* e)
 {
     p->age += dt;
     if (p->age >= p->life)
         return false;
 
+    cSPVector3& position = p->pos;
+    cSPVector3& velocity = p->vel;
     do {
         const float step = Min(dt, kMaxStep);
-        Vec3 oldPos = { p->pos.x, p->pos.y, p->pos.z };
-        AddScaled(p->pos, p->vel, step);
+        const cSPVector3 oldPosition(position);
+        position += velocity * step;
+
         Vec3 force = e->directionalForces;
-        if (TestFlag(d->flags.lo, 23)) {
-            Vec3 toAttractor = { e->attractorLocation.x - p->pos.x, e->attractorLocation.y - p->pos.y, e->attractorLocation.z - p->pos.z };
-            if (!ApplyDirectedImpulse(&d->impulseTable, &toAttractor, e->attractorIntensity, &force))
+        if (d->flags.TestFlag(23)) {
+            const cSPVector3 toAttractor = (const cSPVector3&)e->attractorLocation - position;
+            if (!EA::Swarm::ApplyAttractor(d->attractor, toAttractor, e->attractorIntensity, &force))
                 return false;
         }
-        AddScaled(p->vel, force, step);
-        Scale(p->vel, kOne - d->drag * step);
-        if (TestFlag(d->flags.lo, 12) && !e->ApplyForceMap(p, &oldPos))
+        velocity += (const cSPVector3&)force * step;
+        velocity *= 1.0f - d->drag * step;
+
+        if (d->flags.TestFlag(12) && !e->ApplyForceMap(p, (Vec3*)&oldPosition))
             return false;
         if (e->forceMap != 0 && !e->SampleForceMap(p, step))
             return false;
+
         dt -= step;
     } while (dt > g_zero);
     return true;

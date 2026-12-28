@@ -238,7 +238,6 @@ struct Rgb565 {
 
 struct EndpointColors {
     uint32_t v[2];
-    uint32_t findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality); // @ 0x007aeab0
 };
 
 struct IDxtWriter {
@@ -658,12 +657,6 @@ struct DxtColorBlock {
     uint16_t mColor1;
     uint32_t mIndices;
 };
-static __forceinline void AccWeighted(uint8_t& dest, int srcByte, int weight)
-{
-    int v = srcByte * weight + 0x80;
-    uint8_t add = (uint8_t)(((unsigned)(v >> 8) + (unsigned)v) >> 8);
-    dest = (uint8_t)(dest + add);
-}
 
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
@@ -862,58 +855,64 @@ bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src)
     }
 }
 
+// value / 255, rounded
+static __forceinline int DivideBy255(int value)
+{
+    value += 0x80;
+    return (value + (value >> 8)) >> 8;
+}
+// Adds the source colour, weighted by the destination's transparency, to the destination pixel.
+static __forceinline void AddUnder(uint8_t* dest, const uint8_t* source)
+{
+    const int weight = 0xff - dest[3];
+    dest[0] += DivideBy255(source[0] * weight);
+    dest[1] += DivideBy255(source[1] * weight);
+    dest[2] += DivideBy255(source[2] * weight);
+}
+
+// Puts each pixel of the smaller image under the 2x2 pixels it covers in the larger one.
 // @ 0x007ad0c0
 bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image)
 {
-    if (params->mFormat != 2)
-        return false;
-    int nRows = params->mHeight;
-    int nCols = params->mWidth;
-    if (nRows <= 0)
-        return true;
-    uint8_t* pSrc = params->mData;
-    uint8_t* pDst = image->mData;
-    int rowBytes = image->mWidth * 4;
-    uint8_t* pFirst = pSrc + 2;
-    for (int y = 0; y < nRows; ++y) {
-        uint8_t* pA = pDst + 2 * rowBytes * y;
-        uint8_t* pB = pDst + rowBytes + 2 * rowBytes * y;
-        uint8_t* pS = pFirst + 4 * nCols * y;
-        for (int x = 0; x < nCols; ++x) {
-            int s0 = pS[-2];
-            int s1 = pS[-1];
-            int s2 = pS[0];
-            uint8_t* pA0 = pA + 8 * x;
-            uint8_t* pB0 = pB + 8 * x;
-            int w = 0xff - pA0[3];
-            AccWeighted(pA0[0], s0, w); AccWeighted(pA0[1], s1, w); AccWeighted(pA0[2], s2, w);
-            w = 0xff - pA0[7];
-            AccWeighted(pA0[4], s0, w); AccWeighted(pA0[5], s1, w); AccWeighted(pA0[6], s2, w);
-            w = 0xff - pB0[3];
-            AccWeighted(pB0[0], s0, w); AccWeighted(pB0[1], s1, w); AccWeighted(pB0[2], s2, w);
-            w = 0xff - pB0[7];
-            AccWeighted(pB0[4], s0, w); AccWeighted(pB0[5], s1, w); AccWeighted(pB0[6], s2, w);
-            pS += 4;
+    const SP::cImageDataRaw& larger = *image;
+    const int height = params->mHeight;
+    const int width = params->mWidth;
+    if (params->mFormat == 2) {
+        uint8_t* dest = larger.mData;
+        const uint8_t* source = params->mData;
+        const int rowBytes = larger.mWidth * 4;
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                const int offset = 2 * rowBytes * y + x * 8;
+                AddUnder(dest + offset, source + x * 4);
+                AddUnder(dest + offset + 4, source + x * 4);
+                AddUnder(dest + rowBytes + offset, source + x * 4);
+                AddUnder(dest + rowBytes + offset + 4, source + x * 4);
+            }
+            source += width * 4;
         }
+        return true;
     }
-    return true;
+    return false;
 }
 
+// The palette entry nearest to the pixel over all four channels; returns the squared distance.
 // @ 0x007ad400
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors)
 {
-    uint32_t pa = (pixel >> 24) & 0xff, pr = (pixel >> 16) & 0xff;
-    uint32_t pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
     uint32_t best = 0x7fffffff;
     uint32_t index = 0;
     for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int da = (int)((c >> 24) & 0xff) - (int)pa;
-        int dr = (int)((c >> 16) & 0xff) - (int)pr;
-        int dg = (int)((c >> 8) & 0xff) - (int)pg;
-        int db = (int)(c & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(da * da + dr * dr + dg * dg + db * db);
-        if ((int)err < (int)best) { best = err; index = (uint32_t)i; }
+        const uint32_t color = colors[i];
+        const int da = (int)(pixel >> 24) - (int)(color >> 24);
+        const int dr = (int)((pixel >> 16) & 0xff) - (int)((color >> 16) & 0xff);
+        const int dg = (int)((pixel >> 8) & 0xff) - (int)((color >> 8) & 0xff);
+        const int db = (int)(pixel & 0xff) - (int)(color & 0xff);
+        const uint32_t distance = (uint32_t)(db * db + dg * dg + dr * dr + da * da);
+        if (distance < best) {
+            best = distance;
+            index = (uint32_t)i;
+        }
     }
     *outIndex = index;
     return best;
@@ -1295,7 +1294,7 @@ static void RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 }
 
 // @ 0x007ae5b0
-static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
+static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, int stride, uint8_t* dst)
 {
     const uint8_t* p = src;
     for (int i = 0; i < 4; i++) {
@@ -1305,76 +1304,67 @@ static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t*
     }
 }
 
-// Stand-in caller: keeps the file-local helper above and its register arguments.
-void PackAlpha4Bits(const uint8_t* src, uint8_t* dst, int stride)
-{
-    PackAlpha4BitBlock(src, dst, stride);
-}
-
 
 // @ 0x007ae660
-void InterpolatedAlphaBlock(int hi, int lo, const uint8_t* src, uint8_t* dst)
+// DXT5 alpha block: the two end values, then a 3-bit index per pixel, two rows (24 bits) at a time.
+#define ALPHA_INDEX(alpha) g_alphaIndexTable[(((alpha) - lo) * scale) >> 24]
+static __declspec(noinline) void InterpolatedAlphaBlock(const uint8_t* src, int lo, int hi, uint8_t* dst)
 {
     dst[0] = (uint8_t)hi;
     dst[1] = (uint8_t)lo;
-    if (hi - lo == 0) {
-        *(uint32_t*)(dst + 2) = 0;
-        *(uint16_t*)(dst + 6) = 0;
+    int range = hi - lo;
+    if (range == 0) {
+        memset(dst + 2, 0, 6);
         return;
     }
-    uint32_t scale = 0x7ffffffu / (uint32_t)(hi - lo);
-    uint32_t rows[4];
-    for (int r = 0; r < 4; r++) {
-        uint32_t v = 0;
-        for (int c = 3; c >= 0; c--) {
-            uint32_t a = src[r * 16 + c * 4 + 3];
-            uint32_t t = g_alphaIndexTable[((a - (uint32_t)lo) * scale) >> 24];
-            v = (v << 3) | t;
-        }
-        rows[r] = v;
+    uint32_t scale = 0x7ffffff / (uint32_t)range;
+    const uint8_t* p = src;
+    for (int i = 0; i < 2; ++i) {
+        uint32_t row[2];
+        row[0] = ALPHA_INDEX(p[15]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[11]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[7]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[3]);
+        p += 16;
+        row[1] = ALPHA_INDEX(p[15]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[11]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[7]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[3]);
+        p += 16;
+        row[0] |= row[1] << 12;
+        dst[2] = (uint8_t)row[0];
+        dst[3] = (uint8_t)(row[0] >> 8);
+        dst[4] = (uint8_t)(row[0] >> 16);
+        dst += 3;
     }
-    uint32_t lo24 = rows[0] | (rows[1] << 12);
-    dst[2] = (uint8_t)lo24;
-    dst[3] = (uint8_t)(lo24 >> 8);
-    dst[4] = (uint8_t)(lo24 >> 16);
-    uint32_t hi24 = rows[2] | (rows[3] << 12);
-    dst[5] = (uint8_t)hi24;
-    dst[6] = (uint8_t)(hi24 >> 8);
-    dst[7] = (uint8_t)(hi24 >> 16);
 }
+#undef ALPHA_INDEX
 
 // @ 0x007ae840
-void ExtractAlphaMinMaxMMX(const uint8_t* src, int stride, __m64* copy, uint32_t* out)
+// Copies the 4x4 block and finds the per-byte minimum and maximum of its pixels. Retail is hand-written MMX that eax and
+// ecx suffice for: eadxt keeps edx across the call, and the compiler cannot follow src into it, so eadxt's callers
+// reload what a store to the block could change. Hence the address as an integer and no use of edx here.
+__declspec(noinline) void ExtractAlphaMinMaxMMX(int src, int stride, __m64* copy, uint32_t* out)
 {
-    const uint8_t* p = src;
-    __m64 r0 = *(const __m64*)p;
-    __m64 r1 = *(const __m64*)(p + 8);
-    copy[0] = r0; copy[1] = r1;
-    __m64 mn = _mm_min_pu8(r0, r1);
-    __m64 mx = _mm_max_pu8(r1, r0);
-    p += stride;
-    __m64 r2 = *(const __m64*)p;
-    __m64 r3 = *(const __m64*)(p + 8);
-    copy[2] = r2; copy[3] = r3;
+    __m64 r0 = ((const __m64*)src)[0], r1 = ((const __m64*)src)[1];
+    src += stride;
+    __m64 r2 = ((const __m64*)src)[0], r3 = ((const __m64*)src)[1];
+    src += stride;
+    __m64 r4 = ((const __m64*)src)[0], r5 = ((const __m64*)src)[1];
+    __m64 r6 = ((const __m64*)(src + stride))[0], r7 = ((const __m64*)(src + stride))[1];
+    copy[0] = r0; copy[1] = r1; copy[2] = r2; copy[3] = r3;
+    copy[4] = r4; copy[5] = r5; copy[6] = r6; copy[7] = r7;
+    __m64 mn = _mm_min_pu8(r0, r1), mx = _mm_max_pu8(r1, r0);
     mn = _mm_min_pu8(mn, r2); mx = _mm_max_pu8(mx, r2);
     mn = _mm_min_pu8(mn, r3); mx = _mm_max_pu8(mx, r3);
-    p += stride;
-    __m64 r4 = *(const __m64*)p;
-    __m64 r5 = *(const __m64*)(p + 8);
-    copy[4] = r4; copy[5] = r5;
     mn = _mm_min_pu8(mn, r4); mx = _mm_max_pu8(mx, r4);
     mn = _mm_min_pu8(mn, r5); mx = _mm_max_pu8(mx, r5);
-    __m64 r6 = *(const __m64*)(p + stride);
-    __m64 r7 = *(const __m64*)(p + stride + 8);
-    copy[6] = r6; copy[7] = r7;
     mn = _mm_min_pu8(mn, r6); mx = _mm_max_pu8(mx, r6);
     mn = _mm_min_pu8(mn, r7); mx = _mm_max_pu8(mx, r7);
-    __m64 mn2 = _mm_srli_si64(mn, 32);
-    __m64 mx2 = _mm_srli_si64(mx, 32);
-    mn = _mm_min_pu8(mn, mn2);
-    mx = _mm_max_pu8(mx, mx2);
-    out[0] = (uint32_t)_mm_cvtsi64_si32(mn);
-    out[1] = (uint32_t)_mm_cvtsi64_si32(mx);
+    mn = _mm_min_pu8(mn, _mm_srli_si64(mn, 32));
+    mx = _mm_max_pu8(mx, _mm_srli_si64(mx, 32));
+    *(__m64*)out = mn;  // the high half is replaced by the maximum
+    out[1] = _mm_cvtsi64_si32(mx);
 }
 
 // @ 0x007ae920
@@ -1432,13 +1422,12 @@ static inline uint32_t StoreEndpoints(uint32_t e0, uint32_t e1, int alpha, uint8
     return best;
 }
 
-uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
+static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
 {
-    const uint32_t* colors = v;
     DxtColor c0, c1;
     uint32_t map[257];
-    c0.u = colors[0];
-    c1.u = colors[1];
+    c0 = *(const DxtColor*)&colors[0];
+    c1 = *(const DxtColor*)&colors[1];
     map[0] = 0;
 
     uint32_t thresh = 4;
@@ -1446,8 +1435,8 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
     if (quality >= 60) thresh = 1;
     if (quality >= 70) thresh = 0;
 
-    uint32_t e0 = RGB888TO565(c1.u);
-    uint32_t e1 = RGB888TO565(c0.u);
+    uint32_t e0 = RGB888TO565(colors[1]);
+    uint32_t e1 = RGB888TO565(colors[0]);
     uint32_t best = 0x7fffffff;
 
     if (quality >= 5) {
@@ -1676,30 +1665,30 @@ void __cdecl eadxt(void* dstVoid, const void* srcVoid, int stride, int count, in
 {
     uint8_t* dst = (uint8_t*)dstVoid;
     const uint8_t* src = (const uint8_t*)srcVoid;
-    uint32_t flags = (uint32_t)mode;
     for (int i = 0; i < count; ++i) {
-        uint32_t block[16];
+        __m64 block[8];
         EndpointColors mm;
-        ExtractAlphaMinMaxMMX(src, stride, (__m64*)block, mm.v);
-        if (flags & 0x100) {
-            PackAlpha4BitBlock((const uint8_t*)block, dst, 0x10);
+        ExtractAlphaMinMaxMMX((int)src, stride, block, mm.v);
+        if (mode & 0x100) {
+            PackAlpha4BitBlock((const uint8_t*)block, 0x10, dst);
             dst += 8;
-        } else if (flags & 0x200) {
-            InterpolatedAlphaBlock((int)(mm.v[1] >> 24), (int)(mm.v[0] >> 24), (const uint8_t*)block, dst);
+        } else if (mode & 0x200) {
+            InterpolatedAlphaBlock((const uint8_t*)block, mm.v[0] >> 24, mm.v[1] >> 24, dst);
             dst += 8;
         }
-        if (quality < 10 && flags != 0) {
-            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8) != 0)
-                RefineMinMaxColors(block, mm.v);
-            MapDXTBlock(block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
+        if (quality < 10 && mode) {
+            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8))
+                RefineMinMaxColors((const uint32_t*)block, mm.v);
+            MapDXTBlock((const uint32_t*)block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
         } else {
             uint32_t e0, e1;
-            mm.findendpoints(block, &e0, &e1, (int)flags, quality);
-            MapBlock(block, dst, e0, e1, (int)flags);
+            findendpoints(mm.v, (const uint32_t*)block, &e0, &e1, mode, quality);
+            MapBlock((const uint32_t*)block, dst, e0, e1, mode);
         }
         src += 0x10;
         dst += 8;
     }
+    _mm_empty();
 }
 
 struct MipRef_007af720 {
@@ -1823,54 +1812,41 @@ int DxtJobData::DXTCompressRow(int row)
     SP::cImageDataRaw* out = mOutput.p;
     int blocksW = (src->mWidth + 3) >> 2;
     __declspec(align(8)) int block[16];
-    if (row + 3 < src->mHeight) {
-        int rem = src->mWidth & 3;
+    int last = row + 3;
+    if (last < src->mHeight) {
         int nBlocks = blocksW;
-        if (rem != 0)
-            nBlocks = blocksW - 1;
+        int rem = src->mWidth & 3;
+        if (rem)
+            --nBlocks;
         if (nBlocks > 0)
-            eadxt(out->mData + (row >> 2) * mBlockSize * blocksW, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
+            eadxt(out->mData + blocksW * (row >> 2) * mBlockSize, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
                   nBlocks, mMode, mQuality);
-        if (rem != 0) {
+        if (rem) {
             int x = nBlocks * 4;
             const int* rowp = (const int*)src->mData + src->mWidth * row;
-            int* bp = block;
-            for (int y = 4; y != 0; y--) {
-                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
-                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
-                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
-                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
-                bp += 4;
-                rowp += src->mWidth;
+            for (int y = 0; y < 4; y++, rowp += src->mWidth) {
+                for (int c = 0; c < 4; ++c)
+                    block[y * 4 + c] = x + c < src->mWidth ? rowp[x + c] : rowp[src->mWidth - 1];
             }
-            eadxt(out->mData + ((row >> 2) * blocksW + nBlocks) * mBlockSize, block, 0x10, 1, mMode, mQuality);
+            eadxt(out->mData + mBlockSize * ((row >> 2) * blocksW + nBlocks), block, 0x10, 1, mMode, mQuality);
         }
         return 4;
     }
-    if (row >= src->mHeight)
-        return 0;
-    if (blocksW > 0) {
-        int dstBlock = (row >> 2) * blocksW;
-        int x = 0;
-        for (int n = blocksW; n != 0; n--) {
+    if (row < mSource.p->mHeight) {
+        for (int i = 0; i < blocksW; ++i) {
             const int* rowp = (const int*)src->mData + src->mWidth * row;
-            int* bp = block;
-            int y = 0;
-            do {
-                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
-                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
-                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
-                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
-                if (++y < src->mHeight)
+            int x = i * 4;
+            for (int y = 0; y < 4; ++y) {
+                for (int c = 0; c < 4; ++c)
+                    block[y * 4 + c] = x + c < src->mWidth ? rowp[x + c] : rowp[src->mWidth - 1];
+                if (y + 1 < src->mHeight)
                     rowp += src->mWidth;
-                bp += 4;
-            } while (y < 4);
-            eadxt(out->mData + mBlockSize * dstBlock, block, 0x10, 1, mMode, mQuality);
-            dstBlock++;
-            x += 4;
+            }
+            eadxt(out->mData + mBlockSize * ((row >> 2) * blocksW + i), block, 0x10, 1, mMode, mQuality);
         }
+        return src->mHeight - row;
     }
-    return src->mHeight - row;
+    return 0;
 }
 
 // @ 0x007afe10

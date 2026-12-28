@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006fa2c0 344  complete: cFragmentDecl assignment/merge into the active-state sampler table (resolve table index, BuildSamplerString, then per-char SetTexture + sampler-dirty bit OR + state-word copies). 456 bytes vs 445. [equiv: WEAK — 246 valid inputs, 41.1% coverage]. Build flags /O2 /MD /Gy /EHsc /TP /arch:SSE2. Obj symbol ?FragmentDeclAssign@@YAXHPBD@Z (free function rather than a member; the retail site is a thiscall helper).

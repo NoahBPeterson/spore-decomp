@@ -1,2 +1,1 @@
 007dc260  214  cSmoothCameraController::UpdateSubjectMotion; x87 sqrt/normalise schedule differs
-007dcb00  242  FUN_007dcb00 quaternion product; all four products and the out[3] expression order match the original; 31/32 valid inputs match and the one miss is a sign of zero at out[3] (+0.0 orig vs -0.0 ours on input 7)

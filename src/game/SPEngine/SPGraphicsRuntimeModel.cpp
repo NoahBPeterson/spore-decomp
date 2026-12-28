@@ -476,51 +476,40 @@ struct Mgr8c { char pad[0x1c]; Rec8c* begin; Rec8c* end; };
 
 extern unsigned int g_maskTable[];
 
+// Builds an index table: entry k names the first record that covers k, and the position of k within that record.
 // @ 0x0076fdc0
-Item8* __cdecl buildIndex(Mgr8c* mgr, Vec8* vec) {
-    const int n = (int)(mgr->end - mgr->begin);
-    const int numItems = (int)(vec->end - vec->begin);
-    int local_c = 0;
-    int off = 0;
-    Item8* result = 0;
-    if (n <= 0)
-        return (Item8*)(unsigned)((int)((char*)mgr->end - (char*)mgr->begin) * 0xea0ea0eb);
-    Item8* items = vec->begin;
-    do {
-        Rec8c* r = (Rec8c*)((char*)mgr->begin + off);
-        if (r->data == 0) {
-            const int cnt = r->count2;
-            if (cnt > 0) {
-                int i = 0;
-                do {
-                    if (i < numItems && items[i].a == -1) {
-                        items[i].a = local_c;
-                        items[i].b = i;
+void __cdecl buildIndex(Mgr8c* mgr, Vec8* vec)
+{
+    int i = 0;
+    const int recordCount = mgr->end - mgr->begin;
+    const int itemCount = vec->end - vec->begin;
+    for (; i < recordCount; ++i) {
+        if (mgr->begin[i].data == 0) {
+            const int count = mgr->begin[i].count2;
+            for (int j = 0; j < count; ++j) {
+                if (j < itemCount) {
+                    Item8& item = vec->begin[j];
+                    if (item.a == -1) {
+                        item.a = i;
+                        item.b = j;
                     }
-                    ++i;
-                } while (i < cnt);
-                result = (Item8*)(void*)i;
+                }
             }
         } else {
-            const int cnt = r->count;
-            int j = 0;
-            if (cnt > 0) {
-                do {
-                    int val = *(int*)((char*)r->data + r->stride * j);
-                    val &= (int)g_maskTable[r->field8];
-                    result = &items[val];
-                    if (val < numItems && items[val].a == -1) {
-                        items[val].a = local_c;
-                        items[val].b = j;
+            const Rec8c& record = mgr->begin[i];
+            const int count = record.count;
+            for (int j = 0; j < count; ++j) {
+                const int index = *(const int*)((const char*)record.data + record.stride * j) & g_maskTable[record.field8];
+                if (index < itemCount) {
+                    Item8& item = vec->begin[index];
+                    if (item.a == -1) {
+                        item.a = i;
+                        item.b = j;
                     }
-                    ++j;
-                } while (j < cnt);
+                }
             }
         }
-        off += 0x8c;
-        ++local_c;
-    } while (local_c < n);
-    return result;
+    }
 }
 
 // @ 0x0076fef0

@@ -195,3 +195,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Construct@saAnimResource@@QAEPAU1@XZ  00a0b9b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?CreateWorld@saAnimManager@@QAEPAUsaWorld@@PAU2@@Z  00a0bbd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?DoInsertValue@ItemVec_s00a0_bcf0@@QAEXPAURec_s00a0_bcf0@@ABU2@@Z  00a0bcf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _UpdateGoalWeight  009ff880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetFeedbackValue@anim_creature_s00a0_5c20@@QAEMI@Z  00a060a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _RaySlab  00a02530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Init@AnimMgr@@QAE_N_N@Z  00a0f350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

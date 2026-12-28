@@ -2,3 +2,6 @@
 ../src/game/SPCreatureAnim/context.cpp  ?MirrorSagittalContextTarget@nSPCreatureAnim@@YAXPAI0@Z  009b0280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/context.cpp  ?FUN_009ae450@@YI_NPAH0PAM1@Z  009ae450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/context.cpp  ?EvaluateNode@blend_pose@mig_009afda0@@QAEXIPAM0@Z  009afda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/context.cpp  ?EvaluateBodyState@baked_animation_s009ac530@nSPCreatureAnim@@QAEXMPAUcreature_instance_data@2@_NMM@Z  009afe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/context.cpp  ?EvaluateDependents@blend_pose@mig_009afda0@@QAEXIIPBUcSPVector3@@PBV?$QuaternionTemplate@M$0A@@fpu@math@rw@@@Z  009ae590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/context.cpp  ?GetFrameRange@baked_animation_s009ac530@nSPCreatureAnim@@QAEXMPAH0@Z  009ac690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

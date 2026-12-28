@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006e1260  624  3D cumulative-moment pass; all five scratch arrays, the 0x40x0x40 inner accumulation and writeback translated, local layout/schedule differs
 006e1650  289  plane moment sum with fixed coordinate; all three axis branches reproduced, codegen differs

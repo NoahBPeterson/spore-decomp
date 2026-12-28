@@ -35,6 +35,13 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+#include "cSPQuaternion.h"
+namespace nSPCreatureAnim
+{
+cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
+cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
+}
 struct V3;
 void QuatFromVectors(V3 *, V3 const *, V3 const *, V3 const *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -174,7 +181,7 @@ struct B_s009fa9a0 {
 };
 void F_009b4ba0(void* out, const void* q, int n);          // 0x009b4ba0
 void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
-void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
+cSPVector3 f_009fae30(const Cr_s009fa9a0* cr, const B_s009fa9a0* body, float dt);
 void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body);
 void f_009fb130(B_s009fa9a0* body, float dt);
 void f_009fb510(Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
@@ -846,47 +853,71 @@ void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 	          (e2 * e0 - -(e1 * e3)) * y7) * 2.0f + y0;
 }
 
-// @ 0x009fae30
-void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
+namespace body_torque
 {
-	B_s009fa9a0* p = body->link;
-	float inv = 1.0f / (dt * dt + 1e-8f);
-	float dx = p->jnt[1].pos.x - p->jnt[0].pos.x;
-	float dy = p->jnt[1].pos.y - p->jnt[0].pos.y;
-	float dz = p->jnt[1].pos.z - p->jnt[0].pos.z;
+inline const cSPVector3& AsVector(const Vec3_s009fa9a0& v) { return reinterpret_cast<const cSPVector3&>(v); }
+inline const cSPQuaternion& AsQuaternion(const Quat_s009fa9a0& q) { return reinterpret_cast<const cSPQuaternion&>(q); }
 
-	float ax = cr->mA4.x * g_01550ae4 + (cr->mBC.x * g_01550ae0 + dx * gSpringStiffness * inv);
-	float ay = cr->mA4.y * g_01550ae4 + (cr->mBC.y * g_01550ae0 + dy * gSpringStiffness * inv);
-	float az = cr->mA4.z * g_01550ae4 + (cr->mBC.z * g_01550ae0 + dz * gSpringStiffness * inv);
+// Value getters, as in the game's checkerlib::vector_3 (see ik_solver.cpp): a length written with them reads x from the
+// vector and y, z from copies.
+inline float GetX(const cSPVector3& v) { return v.x; }
+inline float GetY(const cSPVector3& v) { return v.y; }
+inline float GetZ(const cSPVector3& v) { return v.z; }
+inline float LengthSquared(const cSPVector3& v) { return GetY(v) * GetY(v) + GetZ(v) * GetZ(v) + GetX(v) * GetX(v); }
 
-	if ((az * az + ay * ay) + ax * ax > 1e-6f)
+inline void SetXYZ(cSPVector3& v, const float& x, const float& y, const float& z) { v.x = x; v.y = y; v.z = z; }
+
+// The result of a subtraction; like checkerlib's cross product it is built from components passed by reference.
+struct difference_3 : cSPVector3
+{
+	difference_3(const float& x, const float& y, const float& z) { SetXYZ(*this, x, y, z); }
+};
+
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return difference_3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator*(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 operator/(const cSPVector3& v, const float& s) { return v * (1.0f / s); }
+inline cSPVector3& operator*=(cSPVector3& v, const float& s) { v.x = v.x * s; v.y = v.y * s; v.z = v.z * s; return v; }
+inline cSPVector3& operator/=(cSPVector3& v, const float& s) { return v *= 1.0f / s; }
+inline cSPVector3& operator+=(cSPVector3& v, const cSPVector3& b) { v.x = v.x + b.x; v.y = v.y + b.y; v.z = v.z + b.z; return v; }
+
+inline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
+{
+	cSPVector3 r;
+	r.x = a.z * b.y - a.y * b.z;
+	r.y = a.x * b.z - a.z * b.x;
+	r.z = a.y * b.x - a.x * b.y;
+	return r;
+}
+
+inline cSPVector3 ToBodySpace(const cSPQuaternion& q, const cSPVector3& v) { return nSPCreatureAnim::QuatRotateInverse(q, v); }
+} // namespace body_torque
+
+// The torque that turns the body towards its acceleration: the link's position error over dt^2 (a spring) plus two
+// accelerations of the creature, crossed with the creature's axis m35c in world space.  The result is in body space.
+// @ 0x009fae30
+cSPVector3 f_009fae30(const Cr_s009fa9a0* cr, const B_s009fa9a0* body, float dt)
+{
+	using namespace body_torque;
+
+	cSPVector3 accel = AsVector(body->link->jnt[1].pos) - AsVector(body->link->jnt[0].pos);
+	accel *= gSpringStiffness;
+	accel /= dt * dt + 1e-8f;
+	accel += AsVector(cr->mBC) * g_01550ae0;
+	accel += AsVector(cr->mA4) * g_01550ae4;
+
+	if (LengthSquared(accel) > 1e-6f)
 	{
-		Cr_s009fa9a0* ty = body->owner;
-		Vec3_s009fa9a0 r;
-		fn_0099c1a0((float*)&r, (const float*)&body->jnt[1].rot, (const float*)&ty->m35c);
-
-		float f = 1.0f / ((ty->m368 * cr->m70) * -1.0f);
-		float rx = r.x * f;
-		float ry = r.y * f;
-		float rz = r.z * f;
-		float sc = ty->m374;
-
-		Vec3_s009fa9a0 c;
-		c.x = sc * (rz * ay - ry * az);
-		c.y = sc * (rx * az - rz * ax);
-		c.z = sc * (ry * ax - rx * ay);
-
-		Vec3_s009fa9a0 res;
-		fn_0099c310((float*)&res, (float const*)(&body->jnt[1].rot), (float const*)&c);
-		out[0] = res.x;
-		out[1] = res.y;
-		out[2] = res.z;
-		return;
+		const cSPQuaternion& orientation = AsQuaternion(body->jnt[1].rot);
+		const Cr_s009fa9a0* owner = body->owner;
+		const float divisor = owner->m368 * cr->m70 * -1.0f;
+		const cSPVector3 cross = CrossProduct(nSPCreatureAnim::QuatRotate(orientation, AsVector(owner->m35c)) / divisor, accel);
+		{
+			const cSPVector3 torque = ToBodySpace(orientation, cross * owner->m374);
+			return torque;
+		}
 	}
-
-	out[0] = 0.0f;
-	out[1] = 0.0f;
-	out[2] = 0.0f;
+	const cSPVector3 none(0.0f, 0.0f, 0.0f);
+	return none;
 }
 
 // @ 0x009fb090

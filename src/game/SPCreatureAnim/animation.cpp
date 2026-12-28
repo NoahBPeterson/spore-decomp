@@ -1196,58 +1196,62 @@ extern "C" __declspec(noinline) int __fastcall FUN_0099d060(uint32_t* self)
 
 #define B9(o, off)  (*(uint8_t*)((uint8_t*)(o) + (off)))
 
+#pragma inline_depth()     // the default again: the table's accessors below are inlined
+// One entry of the owner's table at +0x1c, a {key, group} pair to look up, and the owner itself.
+struct KeyMaskEntry_s0099d0b0 {
+    unsigned __int64 mask;    // +0x00
+    uint8_t pad08[3];
+    uint8_t group;            // +0x0b
+    uint8_t id;               // +0x0c
+    uint8_t pad0d[3];
+};
+struct KeyMaskKey_s0099d0b0 { unsigned int id, group; };
+struct KeyMaskTable_s0099d0b0 {       // eastl::vector
+    KeyMaskEntry_s0099d0b0* mBegin;
+    KeyMaskEntry_s0099d0b0* mEnd;
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+    const KeyMaskEntry_s0099d0b0& operator[](unsigned int i) const { return mBegin[i]; }
+};
+struct KeyMaskOwner_s0099d0b0 {
+    uint8_t pad00[0x1c];
+    KeyMaskTable_s0099d0b0 mTable;    // +0x1c
+};
+
 // @ 0x0099d0b0
-extern "C" int __cdecl FUN_0099d0b0(unsigned int* owner, unsigned int* keys, unsigned int count, unsigned int* out)
+// The mask bits that every key has in the table; returns the index of the lowest one, or a negative error.
+extern "C" int __cdecl FUN_0099d0b0(const KeyMaskOwner_s0099d0b0* owner, const KeyMaskKey_s0099d0b0* keys, unsigned int count, unsigned __int64* out)
 {
-  if (owner == 0 || keys == 0 || count == 0)
-    return -1;
+    if (owner == 0 || keys == 0 || count == 0)
+        return -1;
 
-  unsigned int accLo = 0xffffffff;
-  unsigned int accHi = 0xffffffff;
-  unsigned int anyFlag = 0;
-  unsigned int i = 0;
-
-  while (i < count) {
-    unsigned int keyLo = keys[i * 2];
-    unsigned int keyHi = keys[i * 2 + 1];
-    unsigned int orLo = 0;
-    unsigned int orHi = 0;
-
-    unsigned int n = (F9(owner, 0x20) - F9(owner, 0x1c)) >> 4;
-    if (n != 0) {
-      uint8_t* p = *(uint8_t**)((uint8_t*)owner + 0x1c);
-      do {
-        if (B9(p, 0xb) != 0)
-          anyFlag = 1;
-        if ((unsigned int)B9(p, 0xc) == keyLo && (unsigned int)B9(p, 0xb) == keyHi) {
-          orLo |= F9(p, 0);
-          orHi |= F9(p, 4);
+    unsigned int i = 0;
+    unsigned __int64 common = ~(unsigned __int64)0;
+    bool anyGroup = false;
+    for (; i < count; i++) {
+        unsigned __int64 found = 0;
+        const unsigned int id = keys[i].id, group = keys[i].group;
+        unsigned int n = owner->mTable.size();
+        for (unsigned int j = 0; j < n; j++) {
+            const KeyMaskEntry_s0099d0b0& e = owner->mTable[j];
+            anyGroup |= (e.group != 0);
+            unsigned __int64 mask = e.mask;
+            if (e.id == id && e.group == group)
+                found |= mask;
         }
-        p += 0x10;
-      } while (--n != 0);
+        common = found & common;
+        if (common == 0) {
+            if (out)
+                *out = 0;
+            return anyGroup ? -2 : -3;
+        }
     }
-
-    accLo &= orLo;
-    accHi &= orHi;
-
-    if (accLo == 0 && accHi == 0) {
-      if (out != 0) {
-        out[0] = 0;
-        out[1] = 0;
-      }
-      return (int)anyFlag - 3;
-    }
-    i++;
-  }
-
-  if (out != 0) {
-    out[0] = accLo;
-    out[1] = accHi;
-  }
-  return FUN_0099c600(((unsigned __int64)(unsigned int)(-(accHi + (accLo != 0)) & accHi) << 32) | (unsigned int)(-accLo & accLo));
+    if (out)
+        *out = common;
+    return FUN_0099c600(common & (0 - common));
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct S_009b3450 { int f(); };
+#pragma inline_depth(0)
 
 // Declarations the functions below use (from _at_00990000.cpp).
 struct DeformSlot_s0099d1f0 {

@@ -112,3 +112,4 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?FUN_007cd6d0@cConfigManager@@QAEXXZ  007cd6d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Update@cConfigManager@@QAEXXZ  007cd8b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Configure@cConfigManager@@QAE_NXZ  007cd8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?setSlot@MapZ@@QAE_NHPBUSlotRecord@@@Z  007cf8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

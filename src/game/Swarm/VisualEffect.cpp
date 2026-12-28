@@ -440,72 +440,46 @@ float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
     return ((3.0f - (f + f)) * r) * f * f + lo;
 }
 
+static __forceinline void MakeIdentity(cSPTransform& transform)
+{
+    transform.mRotation = g_identityMatrix3;
+    transform.mScale = 1.0f;
+    transform.mTranslation = (const cSPVector3&)g_defaultPosition;
+    transform.mFlags = 0;
+    transform.mModificationCount = 0;
+}
+static __forceinline void SetFlag(uint32_t* flags, int bit, bool on)
+{
+    if (on)
+        *flags |= 1u << bit;
+    else
+        *flags &= ~(1u << bit);
+}
+
 // @ 0x00a81e50
 void VisualEffectRetail::Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
                               EffectParamsRetail* params)
 {
-    float one = g_one;
-
     mFlags = 0;
     mCurrentLOD = 0;
-
-    mRigidTransform.mRotation = g_identityMatrix3;
-    mRigidTransform.mScale = one;
-    mRigidTransform.mTranslation.x = g_defaultPosition.x;
-    mRigidTransform.mTranslation.y = g_defaultPosition.y;
-    mRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mRigidTransform.mModificationCount = 0;
-    mRigidTransform.mFlags = 0;
-
-    mSourceTransform.mRotation = g_identityMatrix3;
-    mSourceTransform.mScale = one;
-    mSourceTransform.mTranslation.x = g_defaultPosition.x;
-    mSourceTransform.mTranslation.y = g_defaultPosition.y;
-    mSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mSourceTransform.mFlags = 0;
-    mSourceTransform.mModificationCount = 0;
-
-    mCmptRigidTransform.mRotation = g_identityMatrix3;
-    mCmptRigidTransform.mScale = one;
-    mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
-    mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
-    mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptRigidTransform.mFlags = 0;
-    mCmptRigidTransform.mModificationCount = 0;
-
-    mCmptSourceTransform.mRotation = g_identityMatrix3;
-    mCmptSourceTransform.mScale = one;
-    mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
-    mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
-    mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptSourceTransform.mModificationCount = 0;
-    mCmptSourceTransform.mFlags = 0;
-
-    mLODSizeScale.x = g_zero;
-    mSizeScaleLOD = g_zero;
-    mLODDistanceScale = one;
+    MakeIdentity(mRigidTransform);
+    MakeIdentity(mSourceTransform);
+    MakeIdentity(mCmptRigidTransform);
+    MakeIdentity(mCmptSourceTransform);
+    Vector2f& sizeScale = mLODSizeScale;
+    sizeScale.x = -1.0f;
+    mSizeScaleLOD = -1.0f;
+    mLODDistanceScale = 1.0f;
 
     mWorld = world;
-    mGlobalParams = world->GetGlobalParams();
-    int kind = world->GetWorldKind();
+    mGlobalParams = mWorld->GetGlobalParams();
+    const int kind = mWorld->GetWorldKind();
+    SetFlag(&mFlags, 0, kind == 1 || kind == 3);
+    SetFlag(&mFlags, 1, kind == 3);
 
-    if (kind == 1 || kind == 3)
-        mFlags |= 1u;
-    else
-        mFlags &= ~1u;
-    if (kind == 3)
-        mFlags |= 2u;
-    else
-        mFlags &= ~2u;
-
-    mCurrentRange.x = g_defaultRangeMin;
-    mCurrentRange.y = g_defaultRangeMax;
-    mWorldPosition.x = g_defaultPosition.x;
-    mWorldPosition.y = g_defaultPosition.y;
-    mWorldPosition.z = g_defaultPosition.z;
-    mWorldUp.x = g_defaultWorldUp.x;
-    mWorldUp.y = g_defaultWorldUp.y;
-    mWorldUp.z = g_defaultWorldUp.z;
+    mCurrentRange = (const Vector2f&)g_defaultRangeMin;   // one Vector2 in retail: min at 0x016779fc, max at 0x01677a00
+    mWorldPosition = g_defaultPosition;
+    mWorldUp = g_defaultWorldUp;
 }
 
 // @ 0x00a82050
@@ -1089,13 +1063,6 @@ static __forceinline cSPVector3 RotateVector(const Matrix3f& m, const Vector3f& 
     return cSPVector3(m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z,
                       m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z,
                       m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z);
-}
-static __forceinline void SetFlag(uint32_t* flags, int bit, bool on)
-{
-    if (on)
-        *flags |= 1u << bit;
-    else
-        *flags &= ~(1u << bit);
 }
 static __forceinline bool TestFlag(uint32_t flags, int bit) { return static_cast<unsigned char>((flags >> bit) & 1) != 0; }
 

@@ -79,3 +79,5 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?FarthestPoint@cTerrainSphereProbe@@QAE_NPBUProbeVector3@@PAU2@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PBUcProbeBlock@@H@Z  00f72a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?CubeMapBuild@@YA_NPAUCubeMapBuildTarget_s00f922b0@@PBEH@Z  00f922b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?UpdateAttachPoint@AttachPointUpdater@@QAE_NPAUAttachPoint@@@Z  00f75c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?SetTransforms@cDistributeEffectOld@@QAEXPBX0@Z  00f75990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?DownSampleMap@?$cTerrainMap@M@SP@@QAEXABV12@@Z  00f87ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

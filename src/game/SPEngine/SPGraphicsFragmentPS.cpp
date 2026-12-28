@@ -447,11 +447,13 @@ unsigned int g_rasterDelta = 0;         // 0x016f8b00
 extern unsigned char g_uvMapping[];        // 0x016f85b4
 TexTable* g_texTable = 0;               // 0x016f6ddc
 extern void* g_shaderData[];               // 0x016f65a8
+extern void* gActiveShaderContext;         // 0x016f6dac
+extern unsigned int g_samplerDirty[];      // 0x016f9530
+extern unsigned int g_samplerState[];      // 0x016f9fc8, 14 per stage
 extern void* g_rasterShadow[];             // 0x016f5c58
-uint8_t* g_shaderQuality = 0;           // 0x016f6e84
+int8_t* g_shaderQuality = 0;            // 0x016f6e84
 uint32_t* g_shaderMode = 0;             // 0x016f6db0
-uint32_t g_shaderEnabled = 0;           // 0x016f65b4
-extern "C" uint16_t* g_shaderMaskPtr;          // 0x016f6ee0
+extern "C" uint32_t* g_shaderMaskPtr;          // 0x016f6ee0
 cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
 
 extern "C" {
@@ -602,72 +604,76 @@ bool ShaderNameMatches(const char** name)
   return false;
 }
 
-// @ 0x006fa2c0
-extern "C" __declspec(noinline) void FragmentDeclAssign(int activeState, const char* in) throw(...)
+// One pixel or vertex shader's fragment records per shader-data index: five words, records of 0x1c bytes.
+struct FragRecList {
+  FragRec* mpBegin;
+  FragRec* mpEnd;
+  FragRec* mpCapacity;
+  int mAllocator[2];
+
+  int size() const { return (int)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
+};
+struct PixelFragmentShader {
+  char mHead[0x188];
+  FragRecList mPixelRecs[16];  // +0x188
+};
+struct ShaderContext {
+  int mField0;
+  int mIndex;  // +0x04
+};
+
+static __forceinline void SetSampler(int stage, int state, uint32_t value)
 {
-  int idx = 0;
-  if (*(int*)0x16f6dac != 0) {
-    idx = *(int*)(*(int*)0x16f6dac + 4);
-    if (*(int*)(activeState + 0x188 + idx * 0x14) ==
-        *(int*)(activeState + 0x18c + idx * 0x14)) {
-      idx = 0;
-    }
+  g_samplerDirty[stage] |= 1u << (state - 1);
+  g_samplerState[state + stage * 14] = value;
+}
+
+// The texture stage of fragment id: the stages every fragment before it in the list uses, added up.
+static __forceinline int FragmentStage(const char* fragments, int id)
+{
+  int stage = 0;
+  for (int i = 0; (uint8_t)fragments[i] != id; ++i)
+    stage += g_pixelFragments[(uint8_t)fragments[i]].mField40;
+  return stage;
+}
+
+// Binds a fragment's texture to a stage, with the sampler states the fragment sets (0 leaves a filter alone).
+static __forceinline void BindFragmentTexture(int stage, const cPixelFragmentInfo& info)
+{
+  rw::graphics::ActiveState::SetTexture(stage, *(const rw::graphics::Raster**)info.mImage.p);
+  g_rasterDelta |= 1u << stage;
+  for (int i = 0; i < info.mField54; ++i)
+    SetSampler(stage, i + 1, info.mTail[i]);
+  if (info.mField48)
+    SetSampler(stage, 6, info.mField48);
+  if (info.mField4C)
+    SetSampler(stage, 5, info.mField4C);
+  if (info.mField50)
+    SetSampler(stage, 7, info.mField50);
+}
+
+// @ 0x006fa2c0
+// Picks the pixel fragments of a shader for the current state, writes their ids to out as a 0-terminated string
+// and binds the texture of each fragment that has one.
+extern "C" __declspec(noinline) void FragmentDeclAssign(PixelFragmentShader* shader, char* out)
+{
+  int index = 0;
+  if (gActiveShaderContext) {
+    index = ((ShaderContext*)gActiveShaderContext)->mIndex;
+    if (shader->mPixelRecs[index].empty())
+      index = 0;
   }
+  FragRecList& recs = shader->mPixelRecs[index];
+  int count = FilterFragmentRegions(recs.size(), recs.mpBegin, out);
+  out[count] = 0;
 
-  const FragDecl* decls = *(const FragDecl**)(activeState + 0x188 + idx * 0x14);
-  const int built = FilterFragmentRegions(
-      (int)((*(int*)(activeState + 0x18c + idx * 0x14) - (int)decls) / 0x1c),
-      (void*)decls, (char*)in);
-  ((char*)in)[built] = 0;
-
-  for (int i = 0; i < built; ++i) {
-    const uint32_t ch = (uint8_t)in[i];
-    const uint32_t entry = 0x1619904 + ch * 0x64;
-    if (*(uint32_t*)entry == 0)
-      continue;
-
-    int reg = 0;
-    const char* q = in;
-    uint32_t c = (uint8_t)*q;
-    if (c != ch) {
-      do {
-        reg += *(uint8_t*)(0x1619900 + c * 0x64);
-        c = (uint8_t)q[1];
-        ++q;
-      } while (c != ch);
-      if (reg >= 0x11)
-        continue;
-    }
-
-    rw::graphics::ActiveState::SetTexture(reg, *(const rw::graphics::Raster**)entry);
-    g_rasterDelta |= (1u << (reg & 0x1f));
-
-    const int nState = *(int*)(0x1619914 + ch * 0x64);
-    if (nState > 0) {
-      uint32_t dirty = *(uint32_t*)(0x16f9530 + reg * 4);
-      const uint32_t* src = (const uint32_t*)(0x1619918 + ch * 0x64);
-      uint32_t* dst = (uint32_t*)(0x16f9fcc + reg * 0x38);
-      uint32_t bits = 1;
-      for (int k = nState; k != 0; --k) {
-        *dst++ = *src++;
-        dirty |= bits;
-        bits = (bits >> 31) | (bits << 1);
-      }
-      *(uint32_t*)(0x16f9530 + reg * 4) = dirty;
-    }
-
-    uint32_t w;
-    if ((w = *(uint32_t*)(0x1619908 + ch * 0x64)) != 0) {
-      *(uint32_t*)(0x16f9530 + reg * 4) |= 0x20;
-      *(uint32_t*)(0x16f9fe0 + reg * 0x38) = w;
-    }
-    if ((w = *(uint32_t*)(0x161990c + ch * 0x64)) != 0) {
-      *(uint32_t*)(0x16f9530 + reg * 4) |= 0x10;
-      *(uint32_t*)(0x16f9fdc + reg * 0x38) = w;
-    }
-    if ((w = *(uint32_t*)(0x1619910 + ch * 0x64)) != 0) {
-      *(uint32_t*)(0x16f9530 + reg * 4) |= 0x40;
-      *(uint32_t*)(0x16f9fe4 + reg * 0x38) = w;
+  for (int i = 0; i < count; ++i) {
+    int id = (uint8_t)out[i];
+    if (g_pixelFragments[id].mImage.p) {
+      int stage = FragmentStage(out, id);
+      if (stage < 17)
+        BindFragmentTexture(stage, g_pixelFragments[id]);
     }
   }
 }
@@ -1132,7 +1138,7 @@ extern "C" __declspec(noinline) bool LoadAndSelectPS(void* self, const char* nam
 extern "C" __declspec(noinline) bool __cdecl DispatchCB(void* self)
 {
   uint32_t local[8];
-  ((void(__cdecl*)(void*, void*))FragmentDeclAssign)(self, local);
+  FragmentDeclAssign((PixelFragmentShader*)self, (char*)local);
   return LoadAndSelectPS(self, (const char*)local);
 }
 
@@ -1513,94 +1519,84 @@ void ReadFragmentTable(EA::IO::IStream* io)
 }
 
 // @ 0x006fcb90
+// Picks the shader fragments the current state asks for: a record needs all its required state bits, none of its
+// excluded ones, the vertex elements it reads, a shader quality at least its own and its operand test. Writes one
+// fragment id per picked record to out and returns how many.
 int FilterFragmentRegions(int count, void* records, char* out)
 {
-  int written = 0;
-  uint32_t mask = 0;
   const FragRec* rec = (const FragRec*)records;
-  while (count > 0) {
-    --count;
-
-    if (((rec->mReqMask & mask) != rec->mReqMask) || ((rec->mExclMask & mask) != 0) ||
-        (rec->mVertMask != (((uint32_t*)g_vertexDescriptor)[4] & rec->mVertMask))) {
-      ++rec;
+  int written = 0;
+  uint32_t state = 0;
+  for (int i = 0; i < count; ++i, ++rec) {
+    if ((rec->mReqMask & state) != rec->mReqMask)
       continue;
-    }
-
-    bool reach;
-    if (rec->mQuality < 0)
-      reach = true;
-    else if (g_shaderQuality == 0)
-      reach = (rec->mQuality == 0);
-    else
-      reach = (*g_shaderQuality <= (uint8_t)rec->mQuality);
-    if (!reach) {
-      ++rec;
+    if ((rec->mExclMask & state) != 0)
       continue;
+    if (rec->mVertMask != (rec->mVertMask & ((uint32_t*)g_vertexDescriptor)[4]))
+      continue;
+    if (rec->mQuality >= 0) {
+      if (g_shaderQuality) {
+        if (*g_shaderQuality > rec->mQuality)
+          continue;
+      } else if (rec->mQuality != 0) {
+        continue;
+      }
     }
 
     bool matched = false;
-    char add = 0;
+    int variant = 0;
     switch (rec->mOp) {
     case 0:
       matched = true;
       break;
     case 1:
-      matched = (g_shaderData[rec->mArg0] != 0);
-      break;
-    case 2:
-      matched = (g_shaderMode != 0 && *g_shaderMode == (uint32_t)rec->mArg0);
-      break;
-    case 4:
-      if (g_shaderData[rec->mArg0] != 0) {
-        matched = true;
-        add = *(char*)g_shaderData[rec->mArg0];
-      }
+      matched = g_shaderData[rec->mArg0] != 0;
       break;
     case 5:
-      matched = (g_shaderData[rec->mArg0] != 0 && g_shaderData[rec->mArg1] != 0);
+      matched = g_shaderData[rec->mArg0] != 0 && g_shaderData[rec->mArg1] != 0;
       break;
     case 6:
-      matched = (g_shaderData[rec->mArg0] != 0 && g_shaderData[rec->mArg1] != 0 &&
-                 g_shaderData[rec->mArg2] != 0);
+      matched = g_shaderData[rec->mArg0] != 0 && g_shaderData[rec->mArg1] != 0 && g_shaderData[rec->mArg2] != 0;
       break;
-    case 7:
-      matched = (g_shaderData[rec->mArg0] != 0 &&
-                 (uint16_t)*(uint8_t*)g_shaderData[rec->mArg0] == rec->mArg1);
+    case 2:
+      matched = g_shaderMode != 0 && *g_shaderMode == rec->mArg0;
+      break;
+    case 4:
+      matched = g_shaderData[rec->mArg0] != 0;
+      if (matched)
+        variant = *(uint8_t*)g_shaderData[rec->mArg0];
       break;
     case 9:
-      if (g_shaderData[rec->mArg0] != 0 && g_shaderData[rec->mArg1] != 0) {
-        add = *(char*)g_shaderData[rec->mArg0];
-        matched = true;
-      }
+      matched = g_shaderData[rec->mArg0] != 0 && g_shaderData[rec->mArg1] != 0;
+      if (matched)
+        variant = *(uint8_t*)g_shaderData[rec->mArg0];
       break;
-    case 10:
-      matched = (g_rasterShadow[rec->mArg0] != 0 && g_uvMapping[rec->mArg0] != 0);
+    case 7:
+      matched = g_shaderData[rec->mArg0] != 0 && (uint16_t)*(uint8_t*)g_shaderData[rec->mArg0] == rec->mArg1;
+      break;
+    case 0xa:
+      matched = g_rasterShadow[rec->mArg0] != 0 && g_uvMapping[rec->mArg0] != 0;
       break;
     case 0xb:
-      if (g_shaderEnabled != 0) {
-        int sc = FUN_00777a10();
-        if (sc > 0) {
-          matched = true;
-          add = (char)(sc - 1);
-        }
+      matched = g_shaderData[3] != 0;
+      if (matched) {
+        int elements = FUN_00777a10();
+        if (elements > 0)
+          variant = elements - 1;
+        else
+          matched = false;
       }
       break;
     case 0xc:
-      matched = ((rec->mArg0 & *g_shaderMaskPtr) == rec->mArg1);
-      break;
-    default:
+      matched = (rec->mArg0 & *g_shaderMaskPtr) == rec->mArg1;
       break;
     }
 
     if (matched) {
-      mask |= rec->mSetMask;
-      if (rec->mOutChar != 0) {
-        out[written] = (char)(rec->mOutChar + add);
-        ++written;
-      }
+      state |= rec->mSetMask;
+      if (rec->mOutChar != 0)
+        out[written++] = rec->mOutChar + variant;
     }
-    ++rec;
   }
   return written;
 }

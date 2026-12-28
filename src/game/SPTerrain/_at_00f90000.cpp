@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include "SP/cPropertyList.h"
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
 #include "SP/PropertyHelpers.h"
 #include "cSPTransform.h"
 #include "EA/IO/StreamAdapter.h"
@@ -19,10 +20,12 @@
 #include "SP/cDirectPropertyList.h"
 #include "cSPColorRGBA.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x016f89d0
 extern float const g_f1470f1c;   // 0x01470f1c   2.0f
 extern float* g_16f6e40;    // 0x016f6e40
+extern float* g_transform;  // 0x016f85ac ActiveState::m_transform, a 4x4 matrix
 extern float* g_016f6e74;   // 0x016f6e74
 extern float* g_016f6e7c;   // 0x016f6e7c
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; class cTerrainSphere; }   // 0x015fd918
@@ -34,7 +37,7 @@ extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char kMapDescriptionVtable[];
 extern "C" char vtbl_GmeIComponent[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
-void DrawTerrainGrid(int);
+void DrawTerrainGrid(int, int, int);
 void DrawTerrainOverlay(int, int, int);
 
 // ---- items of slice s00f918d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -196,6 +199,35 @@ extern "C" int __fastcall FUN_00f94f80(int self, int)
 extern const uint32_t g_15b1028[2][6];              // 0x015b1028
 
 // Plays the effects a terrain script's property list names, one after the other.
+struct cEffectScript {
+    unsigned m00, m04;
+    unsigned mFlags;                                // +0x08
+    bool HasFlag(unsigned bit) const { return (mFlags >> bit) & 1; }
+};
+struct IEffectHandle {
+    virtual void v00();
+    virtual void Release();                         // +0x04
+    virtual void SetA(int v);                       // +0x08
+    virtual void Stop(int v);                       // +0x0c
+    virtual bool IsPlaying();                       // +0x10
+    virtual void SetPosition(const void* p);        // +0x14
+    virtual void SetTransform(const void* p);       // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void SetFlag(bool b);                   // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParams(int n, const void* p, int one);   // +0x44
+};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
+// EA::AutoRefCount<IEffectHandle> with the assignment out of line (all instances share one body)
+struct cEffectRef {
+    IEffectHandle* mpObject;
+    void operator=(void* effect) { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)effect; }
+    __forceinline void Reset() { if (mpObject) { IEffectHandle* const old = mpObject; mpObject = 0; old->Release(); } }
+    IEffectHandle* operator->() const { return mpObject; }
+    operator IEffectHandle*() const { return mpObject; }
+};
 struct cTerrainScriptEffect {
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual void Finish(int v);                     // +0x0c
@@ -203,9 +235,21 @@ struct cTerrainScriptEffect {
     void FUN_00f95540();                            // 0x00f95540
     void FUN_00f94fa0();                            // 0x00f94fa0
 
-    char pad04[0x20 - 0x04];
+    char pad04[0x0c - 0x04];
+    cEffectScript* mpScript;                        // +0x0c
+    cDistributeWorldExt_00a92d90* mpWorld;          // +0x10
+    const void* mpParent;                           // +0x14
+    bool mbStarted;                                 // +0x18
+    float mTime;                                    // +0x1c
     int mCurrentEffect;                             // +0x20
-    char pad24[0xbc - 0x24];
+    float mNextTime;                                // +0x24
+    bool mbHidden;                                  // +0x28
+    cSPTransform mSourceTransform;                  // +0x2c
+    cSPTransform mTransform;                        // +0x64
+    int mLOD;                                       // +0x9c
+    int mStopMode;                                  // +0xa0
+    cEffectRef mEffect;                             // +0xa4
+    unsigned mStoppedEffects[5];                    // +0xa8  vector of the effects that still fade out
     SP::cPropertyList* mpProperties;                // +0xbc
     int mPropertiesModificationCount;               // +0xc0
     int mEffectCount;                               // +0xc4
@@ -563,7 +607,6 @@ namespace SP {
 
 
 unsigned __fastcall Sub_6237a0(void* self);   // 0x006237a0 (this in ecx)
-float fabs_f(float);
 void  __fastcall Sub_b5f950(void* self, int edx, void* value);   // 0x00b5f950
 } struct cTerrainEditorObj { void SetDepth(float v); }; namespace SP { using ::cTerrainEditorObj;   // 0x00f67540
 void* TerrainEditor();                              // 0x00f48a70
@@ -586,7 +629,6 @@ extern int   g_16f71ac;      // 0x016f71ac
 extern int   g_16f71b8;      // 0x016f71b8
 extern int   g_16f71bc;      // 0x016f71bc
 extern int   g_16f71c0;      // 0x016f71c0
-extern int   g_16f85ac;      // 0x016f85ac
 extern int   g_16f6e9c;      // 0x016f6e9c
 extern int   g_16f6ed8;      // 0x016f6ed8
 extern int   g_16f6edc;      // 0x016f6edc
@@ -667,32 +709,6 @@ struct OverlayReg {
     void*    mpFn3c;   // +0x3c
 };
 
-struct IEffectHandle {
-    virtual void v00();
-    virtual void Release();                         // +0x04
-    virtual void SetA(int v);                       // +0x08
-    virtual void Stop(int v);                       // +0x0c
-    virtual bool IsPlaying();                       // +0x10
-    virtual void SetPosition(const void* p);        // +0x14
-    virtual void SetTransform(const void* p);       // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void SetFlag(bool b);                   // +0x30
-    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
-    virtual void SetParams(int n, const void* p, int one);   // +0x44
-};
-
-
-struct cScriptSource {
-    char pad00[0x30];
-    SP::cPropertyList* mList;                       // +0x30
-    int   mStamp;                                   // +0x34
-};
-
-struct cEffectScript {
-    unsigned m00, m04;
-    unsigned mFlags;                                // +0x08
-};
-
 inline void cTerrainScriptEffect::FUN_00f95540() { ::FUN_00f95540((Owner_s00f95540*)this); }
 inline void cTerrainScriptEffect::FUN_00f94fa0() { ::FUN_00f94fa0(this); }
 
@@ -722,92 +738,65 @@ extern "C" void OverlayDtor_306();
 // @ 0x00f955f0
 void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
 {
-    char* s = (char*)this;
-    if (s[0x18] == 0) {
+    if (!mbStarted) {
         FUN_00f95540();
         return;
     }
-    cScriptSource* src = *(cScriptSource**)(s + 0xbc);
-    if (src == 0 || *(void**)(s + 0xc8) == 0) {
+    SP::cPropertyList* const properties = mpProperties;
+    if (properties == 0 || mpEffectKeys == 0) {
         Finish(1);
         return;
     }
-
-    unsigned mods = src->mList ? src->mList->GetModificationCount() : 0;
-    if (src->mStamp + (int)mods != *(int*)(s + 0xc0))
+    if (properties->mModificationCount + (properties->mParent ? properties->mParent->GetModificationCount() : 0)
+        != mPropertiesModificationCount)
         FUN_00f94fa0();
 
-    IEffectHandle** ref = (IEffectHandle**)(s + 0xa4);
-    bool noEffect = !(*ref && (*ref)->IsPlaying());
-
-    float nextTime = *(float*)(s + 0x24);
-    float time = *(float*)(s + 0x1c);
-    if ((nextTime != 0.0f && time >= nextTime) || noEffect) {
-        int count = *(int*)(s + 0xc4);
-        bool finished = false;
-        if (time > 0.0f) {
-            int idx = ++*(int*)(s + 0x20);
-            if (idx >= count) {
-                finished = true;
-            } else {
-                if (*ref && (*ref)->IsPlaying()) {
-                    cEffectScript* script = *(cEffectScript**)(s + 0x0c);
-                    int a0 = *(int*)(s + 0xa0);
-                    bool detach = true;
-                    if (!((script->mFlags >> 3) & 1)) {
-                        (*ref)->Stop(a0);
-                        detach = (a0 == 0);
-                    }
-                    if (detach) {
-                        ((RefVecObj*)(s + 0xa8))->push_back(*(P const*)ref);
-                        FUN_00f95540();
-                    }
-                    if (*ref) {
-                        IEffectHandle* old = *ref;
-                        *ref = 0;
-                        old->Release();
-                    }
-                }
+    const bool idle = !mEffect || !mEffect->IsPlaying();
+    if ((mNextTime != 0.0f && mTime >= mNextTime) || idle) {
+        if (mTime > 0.0f) {
+            ++mCurrentEffect;
+            if (mCurrentEffect >= mEffectCount) {
+                Finish(mStopMode);
+                return;
             }
-        } else if (*(int*)(s + 0x20) >= count) {
-            finished = true;
-        }
-        if (finished) {
-            Finish(*(int*)(s + 0xa0));
+            if (mEffect && mEffect->IsPlaying()) {
+                const bool keep = mpScript->HasFlag(3);
+                if (!keep)
+                    mEffect->Stop(mStopMode);
+                if (keep || mStopMode == 0) {
+                    ((RefVecObj*)mStoppedEffects)->push_back(*(P const*)&mEffect);
+                    FUN_00f95540();
+                }
+                mEffect.Reset();
+            }
+        } else if (mCurrentEffect >= mEffectCount) {
+            Finish(mStopMode);
             return;
         }
 
-        int idx = *(int*)(s + 0x20);
-        unsigned* seeds = *(unsigned**)(s + 0xd4);
-        if (seeds)
-            sRandom.SetSeed(seeds[idx]);
-        unsigned* elems = *(unsigned**)(s + 0xc8);
-        void* eff = ((cDistributeWorldExt_00a92d90*)*(void**)(s + 0x10))->CreateInternalEffect(elems[idx * 3], 0, *(void**)(s + 0x14));
-        Sub_b5f950(ref, 0, eff);
-        if (*ref) {
-            char* xforms = *(char**)(s + 0xcc);
-            if (xforms) {
-                (*ref)->SetTransform(xforms + idx * 0x38);
+        if (mpRandomSeeds)
+            sRandom.SetSeed(mpRandomSeeds[mCurrentEffect]);
+        mEffect = mpWorld->CreateInternalEffect(mpEffectKeys[mCurrentEffect].mInstance, 0, mpParent);
+        if (mEffect) {
+            if (mpTransforms) {
+                mEffect->SetTransform(&mpTransforms[mCurrentEffect]);
             } else {
-                (*ref)->SetTransform(s + 0x2c);
-                (*ref)->SetPosition(s + 0x64);
+                mEffect->SetTransform(&mSourceTransform);
+                mEffect->SetPosition(&mTransform);
             }
-            unsigned* params = *(unsigned**)(s + 0xd8);
-            if (params)
-                (*ref)->SetParams(4, params + idx, 1);
-            float* depth = *(float**)(s + 0xdc);
-            if (depth)
-                ((cTerrainEditorObj*)TerrainEditor())->SetDepth(depth[idx]);
-            (*ref)->SetA(*(int*)(s + 0x9c));
-            (*ref)->SetFlag(s[0x28] == 0);
+            if (mpEffectParams)
+                mEffect->SetParams(4, &mpEffectParams[mCurrentEffect], 1);
+            if (mpEditorDepths) {
+                const float& depth = mpEditorDepths[mCurrentEffect];
+                cTerrainEditorObj* const editor = (cTerrainEditorObj*)TerrainEditor();
+                editor->SetDepth(depth);
+            }
+            mEffect->SetA(mLOD);
+            mEffect->SetFlag(!mbHidden);
         }
-        float* nexts = *(float**)(s + 0xd0);
-        float next = 0.0f;
-        if (nexts && nexts[idx] != 0.0f)
-            next = nexts[idx] + *(float*)(s + 0x1c);
-        *(float*)(s + 0x24) = next;
+        mNextTime = mpDurations && mpDurations[mCurrentEffect] != 0.0f ? mpDurations[mCurrentEffect] + mTime : 0.0f;
     }
-    *(float*)(s + 0x1c) = *(float*)(s + 0x1c) + dt;
+    mTime += dt;
 }
 
 // An RGBA colour as four floats. operator* scales a copy, as retail does: all four are loaded before the first multiply.
@@ -872,7 +861,7 @@ struct TerrainSphereView
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual void v0c();
+    virtual SP::cTerrainMapSet* GetMapSet();   // +0x0c
     virtual TerrainPlanet* GetPlanet();   // +0x10
 };
 
@@ -947,58 +936,92 @@ char cTerrainOverlay::Reset()
     return 1;
 }
 
-// @ 0x00f95dd0
-void DrawTerrainGrid(int a)
+// A cube map of packed 8-bit colours, texels face by face.
+struct TerrainColorMap : public SP::cTerrainMapBase
 {
-    float* ebx = g_016f6e74;
-    if (!ebx)
-        return;
-    float quad[4];
-    if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))(*(void***)sAppProperties)[0x28/4])(sAppProperties, 0xc4a4780);
-        quad[0] = ((float*)obj)[0];
-        quad[1] = ((float*)obj)[1];
-        quad[2] = ((float*)obj)[2];
-        quad[3] = ((float*)obj)[3];
-    } else {
-        quad[0] = 1.0f;
-        quad[1] = 1.0f;
-        quad[2] = 1.0f;
-        quad[3] = 1.0f;
-        {
-            int* p = (int*)ActiveTerrainSphere();
-            if (p) {
-                float v0, v1, v2;
-                if (g_16f6e40) {
-                    v0 = g_16f6e40[0];
-                    v1 = g_16f6e40[1];
-                    v2 = g_16f6e40[2];
-                } else {
-                    v0 = *(float*)(g_16f85ac + 0x30);
-                    v1 = *(float*)(g_16f85ac + 0x34);
-                    v2 = *(float*)(g_16f85ac + 0x38);
-                }
-                void* r = ((void*(__thiscall*)(void*))((void**)*p)[3])(p);
-                int edi = *(int*)((char*)r + 0x14);
-                v0 = fabs_f(v0);
-                int gridW = *(int*)(edi + 8);
-                float fw = (float)gridW * K_half;
-                v1 = fabs_f(v1);
-                v2 = fabs_f(v2);
-                if (!(v2 >= fw) && !(v1 >= v2)) {
-                    /* lexical < case */
-                    int ix = (int)(v2 / v0 + 1.0f) * fw;
-                    (void)ix;
-                }
-            }
+    uint32_t* mpTexels;   // +0x10
+
+    // The texel the direction `dir` points at.
+    __forceinline uint32_t GetTexel(const rw::math::fpu::Vector3Template<float, 0>& dir) const
+    {
+        const float ax = fabsf(dir.x);
+        const float ay = fabsf(dir.y);
+        const float az = fabsf(dir.z);
+        const int size = mFaceSize;
+        const float half = (float)size * 0.5f;
+        int x, y, face;
+        if (az >= ax && az >= ay) {
+            x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+            y = SseTruncToInt((dir.y / az + 1.0f) * half);
+            face = (dir.z >= 0.0f) ? 0 : 1;
+        } else if (ay >= ax) {
+            x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+            y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+            face = (dir.y >= 0.0f) ? 4 : 5;
+        } else {
+            x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+            y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+            face = (dir.x >= 0.0f) ? 2 : 3;
         }
+        if (x == size) --x;
+        if (y == size) --y;
+        return mpTexels[(mFaceSize * face + y) * mFaceSize + x];
     }
-    float s = g_f1470f1c;
-    quad[2] *= s;
-    quad[1] *= s;
-    quad[0] *= s;
-    quad[3] = *ebx;
-    (void)a;
+};
+
+// The ground colour under the focus point, or under the active transform's origin when there is no focus point.
+static __forceinline uint32_t GetGroundTexel(TerrainSphereView* sphere)
+{
+    rw::math::fpu::Vector3Template<float, 0> position;
+    if (g_16f6e40)
+        position = *(const rw::math::fpu::Vector3Template<float, 0>*)g_16f6e40;
+    else
+        position = *(const rw::math::fpu::Vector3Template<float, 0>*)(g_transform + 12);
+    const TerrainColorMap* map = (const TerrainColorMap*)sphere->GetMapSet()->mMaps[SP::kMapColor].mpObject;
+    return map->GetTexel(position);
+}
+
+// Takes red, green and blue over and leaves alpha alone.
+static inline void SetRGB(cSPColorRGBA& color, const Vec4_s00f9_5ac0& source)
+{
+    color.x = source.x;
+    color.y = source.y;
+    color.z = source.z;
+}
+
+// @ 0x00f95dd0
+void DrawTerrainGrid(int reg, int unused, int vertexShader)
+{
+    float* overlay = g_016f6e74;
+    if (!overlay)
+        return;
+    cSPColorRGBA color;
+    if (*(char*)&g_16c9dd4) {
+        const cSPColorRGBA* p = VariantVector4(SP::sAppProperties->GetProperty(0xc4a4780));
+        cSPColorRGBA propColor;
+        cSPColorRGBA value(*p);   // copied out whole before it is stored
+        propColor.x = value.x;
+        propColor.y = value.y;
+        propColor.z = value.z;
+        propColor.w = value.w;
+        SetShaderConstant(reg, &propColor.x, vertexShader);
+    } else {
+        color.x = 1.0f;
+        color.y = 1.0f;
+        color.z = 1.0f;
+        color.w = 1.0f;
+        TerrainSphereView* sphere = (TerrainSphereView*)SP::ActiveTerrainSphere();
+        if (sphere) {
+            const uint32_t texel = GetGroundTexel(sphere);
+            SetRGB(color, UnpackColor_s00f95ac0(texel));
+        }
+        color.z *= 2.0f;
+        float w = *overlay;
+        color.x *= 2.0f;
+        color.y *= 2.0f;
+        color.w = w;
+        SetShaderConstant(reg, &color.x, vertexShader);
+    }
 }
 
 // @ 0x00f96110

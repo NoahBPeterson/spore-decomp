@@ -715,16 +715,31 @@ void cSmoothCameraController::OnUpdateTargetSet()
     SetCurrentZoomLevel(mCurrentZoomLevel);
 }
 
-// @ 0x007dcb00
-extern "C" float* FUN_007dcb00(float* out, const float* a, const float* b) throw(...)
+// ---- quaternion product: (a.w * bv + b.w * av + av x bv, a.w * b.w - av . bv), av / bv the vector parts
+static inline cSPVector3 Scale(const RwVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Add(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-    float b1 = b[1], b2 = b[2], a1 = a[1], a2 = a[2];
-    float b0 = b[0], a0 = a[0], b3 = b[3], a3 = a[3];
-    out[2] = (a3 * b2 + b3 * a2) + (a0 * b1 - b0 * a1);
-    out[0] = (a3 * b0 + b3 * a0) + (b2 * a1 - b1 * a2);
-    out[1] = (a3 * b1 + b3 * a1) + (b0 * a2 - b2 * a0);
-    out[3] = a3 * b3 - ((b0 * a0 + b2 * a2) + b1 * a1);
-    return out;
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline void Mult(Quaternion& result, const Quaternion& a, const Quaternion& b)
+{
+    const cSPVector3 av(a.x, a.y, a.z);
+    const cSPVector3 bv(b.x, b.y, b.z);
+    const cSPVector3 v = Add(Add(Scale(bv, a.w), Scale(av, b.w)), Cross(av, bv));
+    result.x = v.x;
+    result.y = v.y;
+    result.z = v.z;
+    result.w = a.w * b.w - Dot(av, bv);
+}
+
+// @ 0x007dcb00
+extern "C" Quaternion FUN_007dcb00(const Quaternion& a, const Quaternion& b) throw(...)
+{
+    Quaternion result;
+    Mult(result, a, b);
+    return result;
 }
 
 // @ 0x007dcc30

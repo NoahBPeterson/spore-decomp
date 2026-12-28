@@ -33,3 +33,5 @@
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?FUN_009e90a0@nSPCreatureAnim@mig_s009e8860@@YAXPAUcreature_body_instance_data_s009e_8860@12@PBVvector_3_s009e_8860@checkerlib@2@1PAV452@PAVvector_4_s009e_8860@52@@Z  009e90a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?SolvePlaneTarget@checkerlib@@YA?AVvector_3@1@ABV21@00M@Z  009ed8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?AddSerialSpineConstraint@nSPCreatureAnim@mig_s009f3390@@YAPAUcreature_body_instance_data_s009f_3390@12@PAV?$vector_s009f_3390@Uik_constraint_s009f_3390@nSPCreatureAnim@mig_s009f3390@@Usp_vector_allocator_s009f_3390@eastl@3@@eastl@2@PAU312@1H@Z  009f3f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?SolveSoftDistance@nSPCreatureAnim@mig_s009e6e10@@YAXPAUik_constraint_s009e_6e10@12@HM@Z  009e7840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+
