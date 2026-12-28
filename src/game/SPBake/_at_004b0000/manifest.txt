@@ -59,3 +59,4 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?SetEqFromRoots@DerivedCmp@s004b7b80@@QAEPAEPAEHHHHH@Z  004b89c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?ApplySkinPaintThemeToModel@EditorUtils@SP@@YAXPAVcEditorModelObj@2@PAX@Z  004b76c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004bafc0@s004bafc0@@YA_NPAH0@Z  004bafc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?CreateCellUpgradeCopy@cEditorResource_s004ba150@s004ba150_cell@@QAE_NPAPAV12@@Z  004ba150  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
