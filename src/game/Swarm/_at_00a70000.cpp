@@ -2956,7 +2956,8 @@ bool cSurface_00a7eec0::TryAlignDirection(int unused1, Vec3_00a7e3b0* point, Vec
                     const float inverse = 1.0f / (Length_00a7eec0(half) * length);
                     half = Mul_00a7eec0(half, inverse);
                     rw::math::fpu::QuaternionTemplate<float, 0> turn;
-                    *(Vec3_00a7e3b0*)&turn = Cross_00a7eec0(*direction, half);
+                    const Vec3_00a7e3b0 axis = Cross_00a7eec0(*direction, half);
+                    memcpy(&turn, &axis, sizeof(axis));
                     turn.w = Dot_00a7eec0(*direction, half);
                     rw::math::fpu::QuaternionTemplate<float, 0> product;
                     *outQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)FUN_007dcb00(&product, &turn, outQuat);
