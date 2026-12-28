@@ -81,3 +81,6 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ??$get_partition@PAUGridEntry_s0065_15a0@@U1@UCompareA_s006525d0@@@eastl@@YAPAUGridEntry_s0065_15a0@@PAU1@0U1@UCompareA_s006525d0@@@Z  00652e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ??$get_partition_ref@PAUGridEntry_s0065_15a0@@U1@UTypeGridEntrySort_s00653110@@@eastl@@YAPAUGridEntry_s0065_15a0@@PAU1@0U1@AAUTypeGridEntrySort_s00653110@@@Z  00653110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?SelectKey@cSPUIAssetGrid_s0065_53b0@@QAE_NPBUKey@@_N1PBURect_s0065_53b0@@@Z  00655840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ??$insertion_sort@PAUGridEntry_s0065_35b0@@UCompareA@@@eastl@@YAXPAUGridEntry_s0065_35b0@@0UCompareA@@@Z  006511b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ??$insertion_sort_simple@PAUGridEntry_s0065_35b0@@UCompareA@@@eastl@@YAXPAUGridEntry_s0065_35b0@@0UCompareA@@@Z  00651390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?OnSelectCommit@AssetGrid@@QAEXPAX0@Z  00654f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -57,7 +57,6 @@ struct HT {
 
     void   DoFreeNodes(uint32* buckets, uint32 count);   // 0x6be640
     uint32* eraseNode(uint32* out, uint32 node, uint32* buckets); // 0x6be820
-    uint32* lowerBound(uint32* out, uint32* key);          // 0x6be890
     void   rehash(uint32 newBucketCount);                 // 0x6be8d0
 };
 void   FUN_006be6e0(uint32* first, uint32* last);   // 0x6be6e0
@@ -69,11 +68,8 @@ void   FUN_006be7c0(uint32* a, int first, int last, uint32 value); // 0x6be7c0
 struct PFHoleTable {
     int   field_0;
     char  pad[0x24];
-    int64_t FUN_006bfc50(uint32 a, uint32 b);       // 0x6bfc50
     void    FUN_006bff10(PFHoleTable* other);        // 0x6bff10
-    bool    FUN_006bff90(uint32 a, uint32 b, int c, int d); // 0x6bff90
     void    FUN_006bef70(uint32 a, uint32 b);        // 0x6bef70
-    void    FUN_006bfda0(uint32 a, uint32 b, uint32 c, uint32 d); // 0x6bfda0
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
 void FUN_006bf1e0(void* a);                          // 0x6bf1e0
@@ -99,6 +95,83 @@ typedef unsigned char  u8;
 struct RBSet {
     void  DoInsertValue(void* a, void* node, void* b, u32 tag);  // 0x6bf8f0 ret 0x10
 };
+// A free range of the package file and eastl::set of them, ordered by position.
+struct FreeRange {
+    uint64 mnPosition;      // +0x00
+    uint64 mnSize;          // +0x08
+    FreeRange(uint64 position, uint64 size) : mnPosition(position), mnSize(size) {}
+};
+struct FreeRangeLess {
+    bool operator()(const FreeRange& a, const FreeRange& b) const { return a.mnPosition < b.mnPosition; }
+};
+struct FreeRangeNodeBase {
+    FreeRangeNodeBase* mpNodeRight;      // +0x00
+    FreeRangeNodeBase* mpNodeLeft;       // +0x04
+    FreeRangeNodeBase* mpNodeParent;     // +0x08
+    char               mColor;           // +0x0c
+};
+struct FreeRangeNode : FreeRangeNodeBase {
+    FreeRange mValue;                    // +0x10
+};
+struct FreeRangeIterator {
+    FreeRangeNode* mpNode;
+    FreeRangeIterator() {}
+    explicit FreeRangeIterator(FreeRangeNode* node) : mpNode(node) {}
+    FreeRangeIterator& operator++() { mpNode = (FreeRangeNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    FreeRangeIterator operator++(int) { FreeRangeIterator old(*this); mpNode = (FreeRangeNode*)RBTreeIncrement((RBNode*)mpNode); return old; }
+    FreeRangeIterator& operator--() { mpNode = (FreeRangeNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)mpNode); return *this; }
+    bool operator==(const FreeRangeIterator& other) const { return mpNode == other.mpNode; }
+    bool operator!=(const FreeRangeIterator& other) const { return mpNode != other.mpNode; }
+    FreeRange& operator*() const { return mpNode->mValue; }
+    FreeRange* operator->() const { return &mpNode->mValue; }
+};
+struct FreeRangeInsertResult {
+    FreeRangeIterator first;
+    bool              second;
+    FreeRangeInsertResult(const FreeRangeIterator& position, bool inserted) : first(position), second(inserted) {}
+};
+struct FreeRangeUniqueTag {};
+struct FreeRangeSet {
+    FreeRangeLess     mCompare;          // +0x00
+    FreeRangeNodeBase mAnchor;           // +0x04
+    unsigned          mnSize;            // +0x14
+
+    FreeRangeIterator begin() { return FreeRangeIterator((FreeRangeNode*)mAnchor.mpNodeLeft); }
+    FreeRangeIterator end() { return FreeRangeIterator((FreeRangeNode*)&mAnchor); }
+    FreeRangeIterator upper_bound(const FreeRange& value);                                                   // 0x006be890
+    FreeRangeIterator insert(FreeRangeIterator position, const FreeRange& value);                            // 0x006bfc20
+    FreeRangeIterator DoInsertValueImpl(FreeRangeNodeBase* parent, const FreeRange& value, bool forceToLeft); // 0x006bf140
+    FreeRangeInsertResult DoInsertValue(const FreeRange& value, FreeRangeUniqueTag);                         // 0x006bf2c0
+    FreeRangeIterator DoInsertValue(FreeRangeIterator position, const FreeRange& value, FreeRangeUniqueTag); // 0x006bf8f0
+
+    // folded by the linker with the lower_bound of another tree with 64-bit keys
+    __forceinline FreeRangeIterator lower_bound(const FreeRange& value)                                      // 0x00a057f0
+    {
+        FreeRangeIterator result;
+        ((RBTreeHead*)this)->FindRaw((void**)&result, (unsigned int*)&value);
+        return result;
+    }
+    __forceinline FreeRangeIterator eraseInline(FreeRangeIterator position)
+    {
+        --mnSize;
+        FreeRangeIterator next(position);
+        ++next;
+        sub_921880(position.mpNode, &mAnchor);
+        operator delete[](position.mpNode);
+        return next;
+    }
+    __forceinline FreeRangeIterator insertInline(FreeRangeIterator position, const FreeRange& value)
+    {
+        return DoInsertValue(position, value, FreeRangeUniqueTag());
+    }
+    // The set's erase, folded by the linker with the one of the version 1 hole table.
+    __forceinline FreeRangeIterator erase(FreeRangeIterator position)                                        // 0x008dae70
+    {
+        FreeRangeIterator next;
+        ((HoleSet_s008d_a140*)this)->Erase((void**)&next, position.mpNode);
+        return next;
+    }
+};
 struct HoleRec { u32 startLo, startHi, sizeLo, sizeHi; };
 struct HoleRange { u32 lo, hi; };
 struct HoleNode {
@@ -110,8 +183,9 @@ struct HoleNode {
 };
 struct HoleTable {
     char data[0x20];
-    void FUN_006bfda0(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi); // 0x6bfda0
-    bool FUN_006bff90(uint64 start, uint64 size);                       // 0x6bff90
+    uint64 Allocate(uint64 size);                                        // 0x6bfc50
+    void Free(uint64 position, uint64 size);                             // 0x6bfda0
+    bool AllocateAt(uint64 start, uint64 size);                         // 0x6bff90
     void FUN_006bff10(HoleTable* other);                                 // 0x6bff10
 };
 struct RecordInfo {
@@ -344,30 +418,19 @@ uint32* HT::eraseNode(uint32* out, uint32 node, uint32* buckets)
 }
 
 // @ 0x006be890
-__declspec(noinline) uint32* HT::lowerBound(uint32* out, uint32* key)
+__declspec(noinline) FreeRangeIterator FreeRangeSet::upper_bound(const FreeRange& value)
 {
-    struct Node {
-        Node* right;
-        Node* left;
-        Node* parent;
-        uint32 color;
-        uint64 key;
-    };
-    Node* node = *(Node**)((char*)this + 0xc);
-    Node* result = (Node*)((char*)this + 4);
-    if (node) {
-        uint64 value = *(const uint64*)key;
-        do {
-            if (value < node->key) {
-                result = node;
-                node = node->left;
-            } else {
-                node = node->right;
-            }
-        } while (node);
+    FreeRangeNode* node = (FreeRangeNode*)mAnchor.mpNodeParent;
+    FreeRangeNode* result = (FreeRangeNode*)&mAnchor;
+    while (node) {
+        if (mCompare(value, node->mValue)) {
+            result = node;
+            node = (FreeRangeNode*)node->mpNodeLeft;
+        } else {
+            node = (FreeRangeNode*)node->mpNodeRight;
+        }
     }
-    *out = (uint32)result;
-    return out;
+    return FreeRangeIterator(result);
 }
 
 extern "C" void* __cdecl memset_6be8d0(void* p, int c, unsigned n);  // 0x011e073e (memset thunk)
@@ -982,117 +1045,68 @@ bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsig
 void* FUN_006bf7d0(void*, void*)
 { return 0; }
 
-namespace port_006bf8f0 {
-struct EmptyTag {};
-struct Node {
-    Node* mpNodeRight;      // +0x00
-    Node* mpNodeLeft;       // +0x04
-    Node* mpNodeParent;     // +0x08
-    char  mColor;           // +0x0c
-};
-typedef unsigned __int64 MapKey;
-struct Less {
-    bool operator()(const MapKey& a, const MapKey& b) const { return a < b; }
-};
-struct ValueNode : Node {
-    MapKey mKey;            // +0x10
-};
-struct Iterator {
-    ValueNode* mpNode;
-    Iterator(ValueNode* pNode) : mpNode(pNode) {}
-    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
-    Iterator& operator++()
-    {
-        mpNode = (ValueNode*)RBTreeIncrement((RBNode *)mpNode);
-        return *this;
-    }
-};
-struct InsertResult {
-    Iterator first;
-    bool     second;
-    InsertResult(const Iterator& position, bool inserted) : first(position), second(inserted) {}
-};
-// a hole record: the 64-bit offset is the sort key
-struct HoleValue_s006bf140 {
-    MapKey   mOffset;       // +0x00
-    unsigned mSizeLo;       // +0x08
-    unsigned mSizeHi;       // +0x0c
-};
-struct HoleValueNode_s006bf140 : Node {
-    HoleValue_s006bf140 mValue;  // +0x10
-};
-// eastl::rbtree
-struct Tree {
-    Less     mCompare;
-    Node     mAnchor;       // +0x04
-    unsigned mnSize;        // +0x14
-    Iterator DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft);      // 0x006bf140
-    InsertResult DoInsertValue(const MapKey& value, EmptyTag);                                  // 0x006bf2c0
-    Iterator DoInsertValue(Iterator position, const MapKey& value, EmptyTag);
-};
-
 // @ 0x006bf140
-Iterator Tree::DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft)
+FreeRangeIterator FreeRangeSet::DoInsertValueImpl(FreeRangeNodeBase* pNodeParent, const FreeRange& value, bool bForceToLeft)
 {
     int side;
     if (bForceToLeft || (pNodeParent == &mAnchor) ||
-        (value < ((ValueNode*)pNodeParent)->mKey))
+        mCompare(value, ((FreeRangeNode*)pNodeParent)->mValue))
         side = 0;
     else
         side = 1;
-    HoleValueNode_s006bf140* const pNodeNew = (HoleValueNode_s006bf140*)operator new[](sizeof(HoleValueNode_s006bf140), "EASTL", 0, 0,
+    FreeRangeNode* const pNodeNew = (FreeRangeNode*)operator new[](sizeof(FreeRangeNode), "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    ::new (&pNodeNew->mValue) HoleValue_s006bf140((const HoleValue_s006bf140&)value);
+    ::new (&pNodeNew->mValue) FreeRange(value);
     RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     mnSize++;
-    return Iterator((ValueNode*)pNodeNew);
+    return FreeRangeIterator((FreeRangeNode*)pNodeNew);
 }
 
 // @ 0x006bf2c0
-InsertResult Tree::DoInsertValue(const MapKey& value, EmptyTag)
+FreeRangeInsertResult FreeRangeSet::DoInsertValue(const FreeRange& value, FreeRangeUniqueTag)
 {
-    ValueNode* pCurrent    = (ValueNode*)mAnchor.mpNodeParent;
-    ValueNode* pLowerBound = (ValueNode*)&mAnchor;
-    ValueNode* pParent;
+    FreeRangeNode* pCurrent    = (FreeRangeNode*)mAnchor.mpNodeParent;
+    FreeRangeNode* pLowerBound = (FreeRangeNode*)&mAnchor;
+    FreeRangeNode* pParent;
     bool bValueLessThanNode = true;
 
     while (pCurrent) {
-        bValueLessThanNode = (value < pCurrent->mKey);
+        bValueLessThanNode = mCompare(value, pCurrent->mValue);
         pLowerBound = pCurrent;
         if (bValueLessThanNode)
-            pCurrent = (ValueNode*)pCurrent->mpNodeLeft;
+            pCurrent = (FreeRangeNode*)pCurrent->mpNodeLeft;
         else
-            pCurrent = (ValueNode*)pCurrent->mpNodeRight;
+            pCurrent = (FreeRangeNode*)pCurrent->mpNodeRight;
     }
 
     pParent = pLowerBound;
 
     if (bValueLessThanNode) {
-        if (pLowerBound != (ValueNode*)mAnchor.mpNodeLeft) {
-            pLowerBound = (ValueNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pLowerBound);
+        if (pLowerBound != (FreeRangeNode*)mAnchor.mpNodeLeft) {
+            pLowerBound = (FreeRangeNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pLowerBound);
         } else {
-            const Iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
-            return InsertResult(itResult, true);
+            const FreeRangeIterator itResult(DoInsertValueImpl(pLowerBound, value, false));
+            return FreeRangeInsertResult(itResult, true);
         }
     }
 
-    if (pLowerBound->mKey < value) {
-        const Iterator itResult(DoInsertValueImpl(pParent, value, false));
-        return InsertResult(itResult, true);
+    if (mCompare(pLowerBound->mValue, value)) {
+        const FreeRangeIterator itResult(DoInsertValueImpl(pParent, value, false));
+        return FreeRangeInsertResult(itResult, true);
     }
 
-    return InsertResult(Iterator(pLowerBound), false);
+    return FreeRangeInsertResult(FreeRangeIterator(pLowerBound), false);
 }
 
 // @ 0x006bf8f0
-Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
+FreeRangeIterator FreeRangeSet::DoInsertValue(FreeRangeIterator position, const FreeRange& value, FreeRangeUniqueTag)
 {
     if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
-        Iterator itNext(position);
+        FreeRangeIterator itNext(position);
         ++itNext;
-        const bool bPositionLessThanValue = mCompare(position.mpNode->mKey, value);
+        const bool bPositionLessThanValue = mCompare(position.mpNode->mValue, value);
         if (bPositionLessThanValue) {
-            const bool bValueLessThanNext = mCompare(value, itNext.mpNode->mKey);
+            const bool bValueLessThanNext = mCompare(value, itNext.mpNode->mValue);
             if (bValueLessThanNext) {
                 if (position.mpNode->mpNodeRight)
                     return DoInsertValueImpl(itNext.mpNode, value, true);
@@ -1100,18 +1114,17 @@ Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
             }
         }
         {
-            const InsertResult result = DoInsertValue(value, EmptyTag());
+            const FreeRangeInsertResult result = DoInsertValue(value, FreeRangeUniqueTag());
             return result.first;
         }
     }
-    if (mnSize && mCompare(((const ValueNode*)mAnchor.mpNodeRight)->mKey, value))
+    if (mnSize && mCompare(((const FreeRangeNode*)mAnchor.mpNodeRight)->mValue, value))
         return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
     {
-        const InsertResult result = DoInsertValue(value, EmptyTag());
+        const FreeRangeInsertResult result = DoInsertValue(value, FreeRangeUniqueTag());
         return result.first;
     }
 }
-}  // namespace port_006bf8f0
 
 // @ 0x006bfa00
 unsigned int EA::ResourceMan::PFIndexModifiable::GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> * dst, EA::ResourceMan::KeyFilter * filter) const
@@ -1135,164 +1148,81 @@ void EA::ResourceMan::PFIndexModifiable::AddRecord(EA::ResourceMan::Key const & 
     *map->FindOrInsert(key) = value;
 }
 
-// Empty dispatch tag passed by value to the unique-key insertion overload.
-struct HoleInsertUniqueTag {};
-struct HoleTree {
-    void DoInsertValueHint(HoleNode** result, HoleNode* hint, const HoleRec* value, HoleInsertUniqueTag); // 0x006bf8f0
-    HoleNode** Insert(HoleNode** result, HoleNode* hint, const HoleRec* value);
-};
-
 // @ 0x006bfc20
-__declspec(noinline) HoleNode** HoleTree::Insert(HoleNode** result, HoleNode* hint, const HoleRec* value)
+__declspec(noinline) FreeRangeIterator FreeRangeSet::insert(FreeRangeIterator position, const FreeRange& value)
 {
-    DoInsertValueHint(result, hint, value, HoleInsertUniqueTag());
-    return result;
+    return DoInsertValue(position, value, FreeRangeUniqueTag());
 }
 
-// Local view of the hole table used by the best-fit search: a running extent,
-// then the rbtree (comparator, node base anchor, node count, allocator).
-struct HoleAnchor_6bfc50 {
-    HoleNode* mpNodeRight;   // +0x00
-    HoleNode* mpNodeLeft;    // +0x04
-    HoleNode* mpNodeParent;  // +0x08
-    uint32    mColor;        // +0x0c
-};
-struct HoleTable_s006bfc50 {
-    uint64 mTotal;                 // +0x00 running extent (low = size, high = offset)
-    uint32 mCompare;               // +0x08 tree comparator
-    HoleAnchor_6bfc50 mAnchor;     // +0x0c rbtree node base (right, left, parent, color)
-    uint32 mnSize;                 // +0x1c tree node count
-    char   m20[8];                 // +0x20 allocator + padding
+struct HoleTableView {
+    uint64       mnExtent;  // +0x00
+    FreeRangeSet mHoles;    // +0x08
 };
 
+// Takes `size` bytes from the smallest hole that is large enough, or from the end of the file, and returns where they
+// start.
 // @ 0x006bfc50
-int64_t PFHoleTable::FUN_006bfc50(uint32 a, uint32 b)
+uint64 HoleTable::Allocate(uint64 size)
 {
-    union Pair64 { uint64 q; uint32 d[2]; };
-    HoleTable_s006bfc50* const self = (HoleTable_s006bfc50*)this;
-    HoleNode* const pAnchor = (HoleNode*)&self->mAnchor;
-    HoleNode* pNode = (HoleNode*)self->mAnchor.mpNodeLeft;  // begin()
-    HoleNode* pBest = pAnchor;
-    uint32 bestLo = 0xffffffff;
-    uint32 bestHi = 0xffffffff;
-
-    if (pNode != pAnchor) {
+    HoleTableView& table = (HoleTableView&)*this;
+    FreeRangeIterator it = table.mHoles.begin();
+    uint64 bestSize = ~(uint64)0;
+    FreeRangeIterator best = table.mHoles.end();
+    if (it != table.mHoles.end()) {
         do {
-            const uint32 hi = pNode->rec.sizeHi;
-            const uint32 lo = pNode->rec.sizeLo;
-            if (hi >= b && (hi != b || lo >= a) && hi <= bestHi &&
-                (hi < bestHi || lo < bestLo)) {
-                bestLo = lo;
-                bestHi = hi;
-                pBest = pNode;
-                if (lo == a && hi == b)
+            if (it->mnSize >= size && it->mnSize < bestSize) {
+                best = it;
+                bestSize = it->mnSize;
+                if (bestSize == size)
                     break;
             }
-            pNode = (HoleNode*)RBTreeIncrement((RBNode*)pNode);
-        } while (pNode != pAnchor);
+            ++it;
+        } while (it != table.mHoles.end());
 
-        if (pBest != pAnchor) {
-            const uint32 startLo = pBest->rec.startLo;
-            const uint32 startHi = pBest->rec.startHi;
-            const uint32 holeLo  = pBest->rec.sizeLo;
-            const uint32 holeHi  = pBest->rec.sizeHi;
-            const uint32 newLo   = startLo + a;
-            const uint32 newHi   = startHi + b + (newLo < startLo ? 1 : 0);
-            const uint32 tailLo  = holeLo - a;
-            const uint32 tailHi  = holeHi - b - (holeLo < a ? 1 : 0);
-
-            HoleNode* pNext = (HoleNode*)RBTreeIncrement((RBNode*)pBest);
-            --self->mnSize;
-            RBTreeIncrement((RBNode*)pBest);
-            sub_921880(pBest, pAnchor);
-            operator delete[](pBest);
-
-            if (tailLo != 0 || tailHi != 0) {
-                HoleRec v;
-                Pair64 off;
-                off.d[0] = newLo;
-                off.d[1] = newHi;
-                *(uint64*)&v = off.q;
-                v.sizeLo = tailLo;
-                v.sizeHi = tailHi;
-                HoleNode* outIter;
-                ((HoleTree*)((char*)this + 8))->DoInsertValueHint(&outIter, pNext, &v, HoleInsertUniqueTag());
-            }
-            Pair64 start;
-            start.d[0] = startLo;
-            start.d[1] = startHi;
-            return (int64_t)start.q;
+        if (best != table.mHoles.end()) {
+            const uint64 restPosition = best->mnPosition + size;
+            const uint64 position = best->mnPosition;
+            const uint64 restSize = best->mnSize - size;
+            table.mHoles.eraseInline(best++);
+            if (restSize != 0)
+                table.mHoles.insertInline(best, FreeRange(restPosition, restSize));
+            return position;
         }
     }
-
-    const uint32 oldLo = (uint32)self->mTotal;
-    const uint32 oldHi = (uint32)(self->mTotal >> 32);
-    const uint32 newLo = oldLo + a;
-    const uint32 newHi = oldHi + b + (newLo < oldLo ? 1 : 0);
-    Pair64 total;
-    total.d[0] = newLo;
-    total.d[1] = newHi;
-    self->mTotal = total.q;
-    Pair64 old;
-    old.d[0] = oldLo;
-    old.d[1] = oldHi;
-    return (int64_t)old.q;
+    const uint64 position = table.mnExtent;
+    table.mnExtent += size;
+    return position;
 }
 
+// Gives a range back: joins it with the holes before and after it, or with the free space at the end of the file.
 // @ 0x006bfda0
-void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
+void HoleTable::Free(uint64 position, uint64 size)
 {
-    char* base = data;
-    char* set = base + 8;
-    HoleNode* anchor = (HoleNode*)(set + 4);     // end(): the tree's header node
-    HoleRec rec = { a, b, c, d };
-    HoleNode* root;
-    ((RBTreeHead*)set)->FindRaw((void**)&root, (unsigned int*)&rec);
-    if (root != *(HoleNode**)(base + 0x10)) {    // not begin(): a hole may end where this one starts
-        HoleNode* prev = (HoleNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)root);
-        u32 endLo = prev->rec.startLo + prev->rec.sizeLo;
-        u32 endHi = prev->rec.startHi + prev->rec.sizeHi
-                  + (endLo < prev->rec.startLo ? 1 : 0);
-        if (endLo == a && endHi == b) {
-            u32 nLo = prev->rec.sizeLo + c;
-            u32 nHi = prev->rec.sizeHi + d + (nLo < prev->rec.sizeLo ? 1 : 0);
-            rec.startLo = prev->rec.startLo;
-            rec.startHi = prev->rec.startHi;
-            rec.sizeLo = nLo;
-            rec.sizeHi = nHi;
-            (*(int*)(set + 0x14))--;
-            RBTreeIncrement((RBNode*)prev);
-            sub_921880(prev, set + 4);
-            operator delete[](prev);
+    HoleTableView& table = (HoleTableView&)*this;
+    FreeRange range(position, size);
+    FreeRangeIterator it = table.mHoles.lower_bound(range);
+    if (it != table.mHoles.begin()) {
+        FreeRangeIterator previous(it);
+        --previous;
+        const FreeRange& before = *previous;
+        if (before.mnPosition + before.mnSize == position) {
+            range.mnSize = before.mnSize + size;
+            range.mnPosition = before.mnPosition;
+            table.mHoles.eraseInline(previous);
         }
     }
-    if (root == anchor) {
-        u32 extLo = *(u32*)(base + 0);
-        u32 extHi = *(u32*)(base + 4);
-        u32 tailLo = a + c;
-        u32 tailHi = b + d + (tailLo < a ? 1 : 0);
-        if (tailLo == extLo && tailHi == extHi) {
-            *(u32*)(base + 0) = extLo - c;
-            *(u32*)(base + 4) = extHi - d - (extLo < c ? 1 : 0);
-            return;
+    if (it != table.mHoles.end()) {
+        if (range.mnPosition + range.mnSize == it->mnPosition) {
+            range.mnSize += it->mnSize;
+            table.mHoles.eraseInline(it++);
         }
     } else {
-        u32 eLo = rec.sizeLo + rec.startLo;
-        u32 eHi = rec.sizeHi + rec.startHi + (eLo < rec.sizeLo ? 1 : 0);
-        if (eLo == root->rec.startLo && eHi == root->rec.startHi) {
-            u32 nLo = rec.sizeLo + root->rec.sizeLo;
-            rec.sizeHi = rec.sizeHi + root->rec.sizeHi + (nLo < rec.sizeLo ? 1 : 0);
-            rec.sizeLo = nLo;
-            HoleNode* nxt = (HoleNode*)RBTreeIncrement((RBNode*)root);
-            (*(int*)(set + 0x14))--;
-            RBTreeIncrement((RBNode*)root);
-            sub_921880(root, set + 4);
-            operator delete[](root);
-            root = nxt;
+        if (position + size == table.mnExtent) {
+            table.mnExtent -= size;
+            return;
         }
     }
-    HoleNode* out;
-    ((RBSet*)set)->DoInsertValue(&out, root, &rec, c & 0xffffff00u);
+    table.mHoles.insertInline(it, range);
 }
 
 struct il2c_m1_006bff10 {
@@ -1328,11 +1258,8 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     int t1006 = (int)other + 12;
     if (t1004 != t1006) {
         do {
-            int t1010 = *(int*)((char*)t1004 + 24);
-            int t1011 = *(int*)((char*)t1004 + 20);
-            int t1012 = *(int*)((char*)t1004 + 16);
             int t1013 = (int)this;
-            ((HoleTable*)t1013)->FUN_006bfda0((unsigned int)t1012, (unsigned int)t1011, (unsigned int)t1010, (unsigned int)((unsigned int)*(int*)((char*)t1004 + 28)));
+            ((HoleTable*)t1013)->Free(*(const uint64*)((char*)t1004 + 16), *(const uint64*)((char*)t1004 + 24));
             t1004 = (int)RBTreeIncrement((RBNode *)t1004);
         } while (t1004 != t1006);
     }
@@ -1340,68 +1267,38 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     *(int*)t1032 = t1032;
 }
 
+// Takes the range that starts at `start` out of the holes.  Returns false when it is not free.
 // @ 0x006bff90
-bool HoleTable::FUN_006bff90(uint64 start, uint64 size)
+bool HoleTable::AllocateAt(uint64 start, uint64 size)
 {
-    const u32 startLo = (u32)start, startHi = (u32)(start >> 32);
-    const u32 sizeLo = (u32)size, sizeHi = (u32)(size >> 32);
-    u32* base = (u32*)data;
-    if ((sizeLo | sizeHi) == 0)
+    if (size == 0)
         return true;
 
-    u32 endLo = startLo + sizeLo;
-    u32 endHi = startHi + sizeHi + (endLo < startLo ? 1 : 0);
-    u32 extLo = base[0];
-    u32 extHi = base[1];
-    if (endHi < extHi || (endHi == extHi && endLo <= extLo)) {
-        // The range ends inside the current extent: split the hole that
-        // contains `start` and re-insert the two remainder ranges around it.
-        HoleRec key;
-        key.startLo = startLo; key.startHi = startHi;
-        key.sizeLo  = sizeLo;  key.sizeHi  = sizeHi;
-
-        HoleNode* node;
-        reinterpret_cast<HT*>(data + 8)->lowerBound((uint32*)&node, (uint32*)&key);  // 0x6be890
-        if (node == *(HoleNode**)(data + 0x10))             // set.end()
+    HoleTableView& table = (HoleTableView&)*this;
+    const uint64 end = start + size;
+    if (end > table.mnExtent) {
+        if (start < table.mnExtent)
             return false;
-
-        HoleNode* prev = (HoleNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)node);       // RBTreeDecrement
-        u32 plo   = prev->rec.startLo;
-        u32 phi   = prev->rec.startHi;
-        u32 pEndLo = plo + prev->rec.sizeLo;
-        u32 pEndHi = phi + prev->rec.sizeHi + (pEndLo < plo ? 1 : 0);
-
-        HoleNode* erased;
-        reinterpret_cast<HoleSet_s008d_a140*>(data + 8)->Erase((void**)&erased, prev);  // erase prev -> next
-
-        if (phi < startHi || (phi == startHi && plo < startLo)) {
-            // [prevStart, start) stays free.
-            HoleRec gap;
-            gap.startLo = plo;
-            gap.startHi = phi;
-            gap.sizeLo  = startLo - plo;
-            gap.sizeHi  = (startHi - phi) - (startLo < plo ? 1 : 0);
-            reinterpret_cast<HoleTree*>(data + 8)->Insert(&erased, node, &gap);  // 0x6bfc20
-        }
-        if (endHi < pEndHi || (endHi == pEndHi && endLo < pEndLo)) {
-            // [end, prevEnd) stays free.
-            HoleRec gap;
-            gap.startLo = endLo;
-            gap.startHi = endHi;
-            gap.sizeLo  = pEndLo - endLo;
-            gap.sizeHi  = (pEndHi - endHi) - (pEndLo < endLo ? 1 : 0);
-            reinterpret_cast<HoleTree*>(data + 8)->Insert(&node, node, &gap);    // 0x6bfc20
-        }
-    } else {
-        // The range extends past the current extent.
-        if (startHi < extHi || (startHi == extHi && startLo < extLo))
-            return false;
-        base[0] = endLo;
-        base[1] = endHi;
-        if (startHi > extHi || (startHi == extHi && startLo > extLo))
-            FUN_006bfda0(extLo, extHi, startLo - extLo,
-                         (startHi - extHi) - (startLo < extLo ? 1 : 0));
+        const uint64 extent = table.mnExtent;
+        table.mnExtent = end;
+        if (start > extent)
+            Free(extent, start - extent);
+        return true;
     }
+
+    FreeRangeIterator it = table.mHoles.upper_bound(FreeRange(start, size));
+    if (it == table.mHoles.begin())
+        return false;
+    FreeRangeIterator hole(it);
+    --hole;
+    const FreeRange range(*hole);
+    table.mHoles.erase(hole);
+    const uint64 holeStart = range.mnPosition;
+    const uint64 holeEnd = holeStart + range.mnSize;
+    if (holeStart < start)
+        table.mHoles.insert(it, FreeRange(holeStart, start - holeStart));
+    if (end < holeEnd)
+        table.mHoles.insert(it, FreeRange(end, holeEnd - end));
     return true;
 }
 
@@ -1414,7 +1311,7 @@ bool PFIndexModifiable::func24h(HoleTable* holes, uint64 beginOffset, uint64 end
             const uint64 offset = it->mInfo.mOffset;
             if (offset < beginOffset || offset >= endOffset || size > endOffset - offset)
                 return false;
-            if (!holes->FUN_006bff90(offset, size))
+            if (!holes->AllocateAt(offset, size))
                 return false;
         }
     }

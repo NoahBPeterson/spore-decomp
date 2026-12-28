@@ -9,6 +9,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/Stopwatch.h"
 #include "EA/Thread/Thread.h"
 #include <stddef.h>
+#include <wchar.h>
+#include <string.h>
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
@@ -99,6 +101,16 @@ extern "C" __declspec(dllimport) BOOL   __stdcall FindCloseChangeNotification(HA
 extern "C" __declspec(dllimport) DWORD  __stdcall GetLongPathNameW(const unsigned short*, unsigned short*, DWORD);
 extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...);
 
+int StripPathComponent(unsigned short* path, int component);  // 0x0092fee0, EAFilePath.cpp
+
+struct FileNotifyRecord {        // Win32 FILE_NOTIFY_INFORMATION
+    uint32_t       mNextOffset;  // +0x00  bytes to the next record, 0 in the last one
+    uint32_t       mAction;      // +0x04  1 added, 2 removed, 3 modified, 4 renamed from, 5 renamed to
+    uint32_t       mNameLength;  // +0x08  bytes
+    unsigned short mName[1];     // +0x0c  not terminated
+};
+typedef BOOL(__stdcall* ReadDirectoryChangesProc)(HANDLE, void*, DWORD, BOOL, DWORD, DWORD*, OVERLAPPED_*, void*);
+
 struct ThreadParameters_s00922500;
 struct RetailThread {  // defined in UTFSpore_Win32/_at_00920000.cpp
     enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
@@ -132,6 +144,8 @@ struct ThreadParams {
     void InitParams(); // 0x00922900
 };
 
+struct FileWatcher;
+typedef void(__cdecl* ChangeCallback)(FileWatcher*, const unsigned short* directory, const unsigned short* name, uint32_t change, void* data);
 struct FileWatcher {
     void*          m_vtbl;         // +0x000
     bool           m_bActive;      // +0x004
@@ -1342,56 +1356,62 @@ bool FileWatcher::Stop()
     return result;
 }
 
+// The body of the watcher thread: waits for changes in the directory and passes each changed file to the callback, until
+// Stop signals the second event.  `filter` is the set of FILE_NOTIFY_CHANGE_ bits.
 // @ 0x0092f650
-void FileWatcher::Worker(uint32_t bWatchSubtree)
+void FileWatcher::Worker(uint32_t filter)
 {
-    uint32_t share = m_shareMode;
-    char changes[0x2000];
-    memset(changes, 0, 0x1fff);
+    const BOOL watchSubtree = m_shareMode & 1;
+    char changes[0x2000] = { 0 };
 
     m_hChange = CreateEventA(0, 0, 0, 0);
-    if (m_hChange == 0) return;
-    m_ov.hEvent = m_hChange; // +0x238 mirrors +0x218
-    uint32_t notify = share & 1;
-    while (m_bRunning) {
-        DWORD bytesReturned = 0;
-        BOOL ok = ((BOOL(__stdcall*)(HANDLE, void*, DWORD, BOOL, DWORD, DWORD*, OVERLAPPED_*, void*))
-                   g_pfnTable)(m_hFile, changes, 0x2000, notify, bWatchSubtree,
-                                       &bytesReturned, &m_ov, 0);
-        if (!ok) break;
-        if (WaitForMultipleObjectsEx(2, &m_hChange, 0, 0xffffffff, 0) != 0) break;
-        if (!m_bRunning) break;
-
-        char* p = changes;
-        for (;;) {
-            uint32_t next = *(uint32_t*)p;
-            uint32_t attr = *(uint32_t*)(p + 4);
-            uint32_t nameBytes = *(uint32_t*)(p + 8);
-            unsigned short filename[0x100];
-            unsigned short fullPath[0x100];
-
-            memcpy(filename, p + 0xc, nameBytes);
-            filename[nameBytes / 2] = 0;
-            ConcatenatePathComponents(fullPath, m_path, filename);
-            GetLongPathNameW(fullPath, fullPath, 0x100);
-
-            if ((m_flags & 4) != 0 || !EA::IO::Directory::Exists((wchar_t const*)fullPath)) {
-                uint32_t flags = ((m_flags & 0x20) != 0) ? 0x28 : 8;
-                if (attr == 1 || attr == 5) flags = 2;
-                else if (attr == 2 || attr == 4) flags = 1;
-                if (m_callback) {
-                    ((void(__cdecl*)(FileWatcher*, const unsigned short*, const unsigned short*, uint32_t, void*))m_callback)
-                        (this, fullPath, filename, flags, m_callbackData);
-                }
-            }
-            if (next == 0)
+    if (m_hChange != 0) {
+        m_ov.hEvent = m_hChange;
+        while (m_bRunning) {
+            DWORD bytesReturned = 0;
+            if (!((ReadDirectoryChangesProc)g_pfnTable)(m_hFile, changes, sizeof(changes), watchSubtree, filter,
+                                                        &bytesReturned, &m_ov, 0))
                 break;
-            p += next;
+            if (WaitForMultipleObjectsEx(2, &m_hChange, 0, 0xffffffff, 0) != 0)
+                break;
+            if (!m_bRunning)
+                continue;
+
+            const FileNotifyRecord* record = (const FileNotifyRecord*)changes;
+            for (;;) {
+                unsigned short path[0x100];
+                unsigned short name[0x100];
+                memcpy(name, record->mName, record->mNameLength);
+                name[record->mNameLength / 2] = 0;
+                ConcatenatePathComponents(path, m_path, name);
+                GetLongPathNameW(path, path, 0x100);
+
+                if ((m_flags & 4) != 0 || !EA::IO::Directory::Exists((const wchar_t*)path)) {
+                    // Split the full path into the directory, which stays in `path`, and the file name.
+                    wcscpy((wchar_t*)name, (const wchar_t*)path);
+                    const unsigned length = wcslen((const wchar_t*)path);
+                    const int directoryLength = StripPathComponent(path, 8);
+                    memmove(name, name + directoryLength, (length + 1) * sizeof(unsigned short));
+
+                    uint32_t change = 8;
+                    if ((m_flags & 0x20) != 0)
+                        change = 0x28;
+                    if (record->mAction == 1 || record->mAction == 5)
+                        change = 2;
+                    else if (record->mAction == 2 || record->mAction == 4)
+                        change = 1;
+                    if (m_callback != 0)
+                        ((ChangeCallback)m_callback)(this, path, name, change, m_callbackData);
+                }
+                if (record->mNextOffset == 0)
+                    break;
+                record = (const FileNotifyRecord*)((const char*)record + record->mNextOffset);
+            }
         }
+        CancelIo(m_hFile);
+        CloseHandle(m_hChange);
+        m_hChange = 0;
     }
-    CancelIo(m_hFile);
-    CloseHandle(m_hChange);
-    m_hChange = 0;
 }
 
 // @ 0x0092f8b0

@@ -46,3 +46,4 @@
 ../src/game/Spui/SPUILayers.cpp  ?AddModel@cSPUILayeredObject@@QAEPAUcMWModel@SP@@IIP6APAU23@IIPAVcIModelWorld@3@@Z@Z  0080fac0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?OnMessage@ObjectWinProc@@QAE_NPAX0@Z  0080f9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?LayerManager_Init@@YI_NPAUS2_s0080f530@@@Z  0080f530  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?RenderBegin@LayeredObject@@QAE_NH@Z  0080e270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

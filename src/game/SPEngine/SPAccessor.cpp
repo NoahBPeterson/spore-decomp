@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/AutoRefCount.h"
 #include "cSPUILayeredObject.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArguments.h"
@@ -61,7 +64,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t*, wchar_t
 #pragma intrinsic(_ReadWriteBarrier)
 #define VT(p) (*(void***)(p))
 #define VFN(p, off, T) ((T)(VT(p)[(off) / 4]))
-struct IRef { virtual void r0(); virtual void Release(); };
 struct cTranslatorBase {
     int mBase4;
     cTranslatorBase();
@@ -76,17 +78,29 @@ struct WStr {
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
 };
-struct WStrEmpty {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
-};
 extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
 namespace SP { class cPropertyList; bool GetFloatProperty(const cPropertyList* list, uint32_t id, float& out); }  // 0x0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
 namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* buf, int cap); } }  // 0x00881ae0
+extern wchar_t gEmptyString16[];                                 // 0x01667bac
+extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
+#pragma intrinsic(wcscmp)
+struct TokenTranslatorSlots {                                    // the vtable of a string token translator
+    virtual ~TokenTranslatorSlots();
+    virtual int AddRef();
+    virtual int Release();
+    virtual int GetRefCount() const;
+    virtual bool TranslateToken(const wchar_t* token, void* out);   // slot 4
+};
+struct TokenServiceSlots {                                       // what 0x0067de50 returns
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual TokenTranslatorSlots* Translator();                  // slot 4
+};
 struct cTokenTranslator : cTranslatorBase {
-    IRef* mpPropList;                                            // +8
+    EA::AutoRefCount<SP::cPropertyList> mpPropList;              // +8
     virtual ~cTokenTranslator();
     virtual bool Lookup(const wchar_t* tok, void* outStr);       // slot 0x10 (approx.)
     bool Translate(const wchar_t* tok, WStr* out);
@@ -110,100 +124,115 @@ extern "C" void __stdcall SetHighlight(void* a, int b, u8 c) throw(...)
     VisitWindowTreeDepthFirst(a, (void*)FUN_0080d6b0, local);
 }
 
+static inline const wchar_t* FindCharacter(const wchar_t* first, const wchar_t* last, wchar_t c)
+{
+    while (first != last) {
+        if (*first == c)
+            return first;
+        ++first;
+    }
+    return first;
+}
+static inline size_t WideLength(const wchar_t* p)
+{
+    const wchar_t* e = p;
+    for (; *e; ++e) {}
+    return (size_t)(e - p);
+}
+struct TokenString {                                              // eastl::basic_string<wchar_t>, with its allocator word
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; unsigned mAllocator;
+    TokenString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
+    ~TokenString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    unsigned size() const { return mpEnd - mpBegin; }
+    unsigned find(wchar_t c, unsigned position) const
+    {
+        const wchar_t* p;
+        if (position < size() && (p = FindCharacter(mpBegin + position, mpEnd, c)) != mpEnd)
+            return (unsigned)(p - mpBegin);
+        return (unsigned)-1;
+    }
+};
+struct EmptyString {                                              // the same string, default constructed
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; unsigned mAllocator;
+    EmptyString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCap(gEmptyString16 + 1) {}
+    ~EmptyString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+
+// Replaces a token of a localized string:
+//   ^p<token>^<singular>^<plural>       the singular text when the token (looked up here or in the app's translator) is "1"
+//   prop_file:<instance>!<group>        loads the property list the tuning tokens read
+//   tuning_float:<id>, tuning_int:<id>  a number from that list
+//   br                                  a line break
 // @ 0x00b324f0
 bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
 {
     bool result = false;
     if (wcsncmp(tok, L"^p", 2) == 0) {
-        WStr s(tok);
-        int idx[3];
+        TokenString s(tok);
+        unsigned positions[3];
+        int position = 1;
         int count = 0;
-        int pos = 1;
-        while (count < 3) {
-            ++pos;
-            wchar_t* p = 0;
-            if ((unsigned)pos < s.size()) {
-                for (p = s.mpBegin + pos; p != s.mpEnd; ++p)
-                    if (*p == L'^') break;
-                if (p == s.mpEnd) p = 0;
+        do {
+            if (count >= 3)
+                break;
+            const unsigned found = s.find(L'^', position + 1);
+            if (found != (unsigned)-1) {
+                positions[count] = found;
+                s.mpBegin[found] = 0;
+                ++count;
             }
-            if (!p) { pos = -1; }
-            else pos = (int)(p - s.mpBegin);
-            if (pos == -1) break;
-            idx[count] = pos;
-            s.mpBegin[pos] = 0;
-            ++count;
-        }
+            position = found;
+        } while (position != (unsigned)-1);
         if (count != 3)
             return false;
-        WStrEmpty str2;
-        const wchar_t* t2 = s.mpBegin + idx[0] + 1;
-        if (!Lookup(t2, &str2)) {
-            void* det = FUN_0067de50();
-            void* d2 = VFN(det, 0x10, void*(__thiscall*)(void*))(det);
-            if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
-                return result;
+        EmptyString value;
+        const wchar_t* const token = s.mpBegin + positions[0] + 1;
+        if (((TokenTranslatorSlots*)this)->TranslateToken(token, &value)
+            || ((TokenServiceSlots*)FUN_0067de50())->Translator()->TranslateToken(token, &value)) {
+            if (LanguageEquals(&value, L"1"))
+                out->append(s.mpBegin + positions[1] + 1);
+            else
+                out->append(s.mpBegin + positions[2] + 1);
+            result = true;
         }
-        if (LanguageEquals(&str2, L"1"))
-            out->append(s.mpBegin + idx[1] + 1);
-        else
-            out->append(s.mpBegin + idx[2] + 1);
-        result = true;
         return result;
     }
-    if (wcsncmp(tok, L"prop_file:1", 10) == 0) {
-        const wchar_t* bang = wcschr(tok + 10, L'!');
-        if (bang) {
-            unsigned a = wcstoul(tok + 10, 0, 16);
-            unsigned b = wcstoul(bang + 1, 0, 16);
-            void* pm = ::SP::PropertyManager();
-            IRef** ref = &mpPropList;
-            if (*ref) {
-                IRef* old = *ref;
-                *ref = 0;
-                old->Release();
-            }
-            result = VFN(pm, 0x2c, bool(__thiscall*)(void*, unsigned, unsigned, IRef**))(pm, b, a, ref);
+    if (wcsncmp(tok, L"prop_file:", 10) == 0) {
+        const wchar_t* const file = tok + 10;
+        const wchar_t* const separator = wcschr(file, L'!');
+        if (separator) {
+            const unsigned instance = wcstoul(file, 0, 16);
+            const unsigned group = wcstoul(separator + 1, 0, 16);
+            result = SP::PropertyManager()->GetPropertyList(group, instance, mpPropList.AsPPTypeParam());
         }
     }
     if (mpPropList) {
-        wchar_t buf[256];
+        wchar_t buffer[256];
         if (wcsncmp(tok, L"tuning_float:", 13) == 0) {
-            unsigned id = wcstoul(tok + 13, 0, 16);
-            float fv;
-            if (SP::GetFloatProperty((const SP::cPropertyList*)mpPropList, id, fv)) {
-                EA::Locale::SetNumberString((double)fv, buf, 0x100, 0);
-                out->append(buf);
+            const unsigned id = wcstoul(tok + 13, 0, 16);
+            float number;
+            if (SP::GetFloatProperty(mpPropList.get(), id, number)) {
+                EA::Locale::SetNumberString(number, buffer, 256, 0);
+                out->append(buffer);
                 result = true;
             }
         } else if (wcsncmp(tok, L"tuning_int:", 11) == 0) {
-            unsigned id = wcstoul(tok + 11, 0, 16);
-            unsigned iv;
-            if (TryGetUIntProperty(mpPropList, id, &iv)) {
-                EA::Locale::SetNumberString((__int64)(int)iv, buf, 0x100);
-                out->append(buf);
+            const unsigned id = wcstoul(tok + 11, 0, 16);
+            int number;
+            if (TryGetUIntProperty(mpPropList.get(), id, (unsigned*)&number)) {
+                EA::Locale::SetNumberString((__int64)number, buffer, 256);
+                out->append(buffer);
                 result = true;
             }
         }
     }
-    wchar_t brk[3];
-    wchar_t nl[2];
-    brk[0] = 0x62; brk[1] = 0x72; brk[2] = 0;
-    nl[0] = 0xa; nl[1] = 0;
-    const wchar_t* a = tok;
-    const wchar_t* b = brk;
-    int cmp = 0;
-    for (;;) {
-        if (*a != *b) { cmp = (*a < *b) ? -1 : 1; break; }
-        if (*a == 0) break;
-        ++a; ++b;
+    const wchar_t lineBreak[] = {L'b', L'r', 0};
+    const wchar_t newLine[] = {L'\n', 0};
+    if (wcscmp(tok, lineBreak) == 0) {
+        out->assign(newLine, newLine + WideLength(newLine));
+        return true;
     }
-    if (cmp != 0)
-        return result;
-    const wchar_t* e = nl;
-    while (*e) ++e;
-    out->assign(nl, e);
-    return true;
+    return result;
 }
 
 // The engine's managers.

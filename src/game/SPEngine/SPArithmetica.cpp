@@ -37,8 +37,6 @@ double iat_floor(double);  // 0x011e0906
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 extern "C" int* __fastcall Fd018d0(void* self, int dummy, void* first, void* last) throw(...); // 0x00d018d0
-extern "C" void     __cdecl sub_6a4950(void* a, void* b);
-extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
 extern "C" __declspec(dllimport) double __cdecl sub_13cc4bc(double x);   // 0x013cc4bc: msvcr90 ceil
 extern "C" double   __cdecl sub_11e08bc(double x);
 extern "C" double   __cdecl sub_11e08c8(double x);
@@ -642,6 +640,7 @@ struct TokenName {
         }
         return *this;
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     __forceinline ~TokenName()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -825,96 +824,99 @@ void VarMap_s00b2f870::SetVar(const char* name, float v)
   mv->b[i] = v;
 }
 
+// The program's vectors as the loader uses them: resize out of line, clear (an erase of the whole range) inline.
+struct InstructionList : ArithCodeVec {
+    ArithCode& operator[](unsigned i) { return b[i]; }
+    __forceinline ArithCode* erase(ArithCode* first, ArithCode* last)
+    {
+        copy_705250((Quad16 const*)last, (Quad16 const*)e, (Quad16*)first);
+        e -= last - first;
+        return first;
+    }
+    void clear() { erase(b, e); }
+};
+struct LabelList : PairVec {
+    Pair& operator[](unsigned i) { return b[i]; }
+    __forceinline void erase(Pair* first, Pair* last) { ((int*(__thiscall*)(void*, void*, void*))Fd018d0)(this, first, last); }
+    void clear() { erase(b, e); }
+    void resize(unsigned count) { ((::Vec8*)this)->resize(count); }
+};
+struct TokenList : TokenNames {
+    __forceinline TokenName* erase(TokenName* first, TokenName* last)
+    {
+        TokenName* const position = (TokenName*)CopyStrings(last, mpEnd, first);
+        ((ENameVec*)this)->sub_6a4950(position, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void resize(unsigned count) { ((D_00553be0*)this)->FUN_00553be0(count); }
+};
+struct VariableList : TokenValues<float> {
+    void clear() { erase(mpBegin, mpEnd); }
+    void resize(unsigned count)
+    {
+        if (count > size())
+            DoInsertValues(mpEnd, count - size(), 0.0f);
+        else
+            erase(mpBegin + count, mpEnd);
+    }
+};
+struct ArithmeticaTables {
+    int mData[6];
+    TokenList mNames;               // +0x18
+    VariableList mVariables;        // +0x2c
+    InstructionList mCode;          // +0x40
+    int mCodeAllocator[2];
+    int mPad54;
+    int mStacks[10];                  // +0x58
+    LabelList mLabels;              // +0x80
+};
+
 // @ 0x007f2600
 bool VarMap_s00b2f870::LoadProgram(const uint32_t* const* program)
 {
-  const uint32_t* p = *program;
-  if (p[0] != 0x41525448 || p[1] != 1)
-    return false;
+    ArithmeticaTables& self = *(ArithmeticaTables*)this;
+    const uint32_t* const data = *program;
+    if (data[0] != 0x41525448)                          // 'ARTH'
+        return false;
+    if (data[1] != 1)                                   // version
+        return false;
 
-  // --- reset the program / callback / token / variable vectors ---------------
-  copy_705250((Quad16 const*)mCode.e, (Quad16 const*)mCode.e, (Quad16*)mCode.b);
-  mCode.e = mCode.b;
-  Fd018d0(&mPair, 0, mPair.b, mPair.e);
-  mPair.e = mPair.b;
-  {
-    void* nb = mNames.b;
-    void* ne = mNames.e;
-    void* u = CopyStrings((void*)(uintptr_t)ne, (void*)(uintptr_t)ne, nb);
-    sub_6a4950(u, mNames.e);
-    mNames.e = mNames.b;
-  }
-  sub_67c8b0(mVariables.b, mVariables.e, 0);
-  mVariables.e = mVariables.b;
+    self.mCode.clear();
+    self.mLabels.clear();
+    self.mNames.clear();
+    self.mVariables.clear();
 
-  // --- program records -------------------------------------------------------
-  uint32_t count = p[4];
-  mCode.resize(count);
-
-  uint32_t done = 0;
-  if ((int)count >= 4) {
-    uint32_t iters = ((count - 4) >> 2) + 1;
-    done = iters * 4;
-    const uint32_t* s = p + 5;
-    uint32_t off = 0;
-    do {
-      for (uint32_t k = 0; k < 4; k++) {
-        const uint32_t* r = s + 4 * k;
-        ArithCode& d = mCode.b[off + k];
-        d.f3 = r[0];
-        d.f1 = *(const float*)(r + 1);
-        d.f2 = r[2];
-        d.op = r[3];
-      }
-      s += 16;
-      off += 4;
-    } while (--iters);
-  }
-  if (done < count) {
-    const uint32_t* s = p + 5 + 4 * done;
-    for (uint32_t r = done; r < count; r++) {
-      ArithCode& d = mCode.b[r];
-      d.f3 = s[0];
-      d.f1 = *(const float*)(s + 1);
-      d.f2 = s[2];
-      d.op = s[3];
-      s += 4;
+    unsigned i;
+    int cursor = 0;
+    const unsigned count = data[4];
+    self.mCode.resize(count);
+    for (i = 0; i < count; ++i) {
+        cursor = 5 + i * 4;
+        self.mCode[i].f3 = data[cursor];
+        self.mCode[i].f1 = *(const float*)&data[cursor + 1];
+        self.mCode[i].f2 = data[cursor + 2];
+        self.mCode[i].op = data[cursor + 3];
     }
-  }
-  uint32_t cur = 1 + 4 * count;      // dword index of the last record
+    cursor += 4;
 
-  // --- callback-pair table ---------------------------------------------------
-  ((::Vec8*)&mPair)->resize((int)p[cur + 4]);
-  cur += 5;
-  uint32_t nPairs = (uint32_t)((char*)mPair.e - (char*)mPair.b) >> 3;
-  for (uint32_t k = 0; k < nPairs; k++) {
-    ((uint32_t*)mPair.b)[2 * k]     = p[cur];
-    ((uint32_t*)mPair.b)[2 * k + 1] = p[cur + 1];
-    cur += 2;
-  }
+    self.mLabels.resize(data[cursor++]);
+    for (i = 0; i < self.mLabels.size(); ++i) {
+        self.mLabels[i].first = data[cursor];
+        self.mLabels[i].second = data[cursor + 1];
+        cursor += 2;
+    }
 
-  sub_553be0((int)p[cur]);
-  uint32_t nVars = p[cur + 1];
-  uint32_t have = (uint32_t)(mVariables.e - mVariables.b);
-  if (have < nVars) {
-    float zero = 0.0f;
-    ((FloatVector*)&mVariables)->DoInsertValues(mVariables.e, (int)(nVars - have), &zero);
-  } else {
-    mVariables.e = mVariables.b + nVars;
-  }
-  cur += 2;
+    self.mNames.resize(data[cursor]);
+    self.mVariables.resize(data[cursor + 1]);
 
-  // --- token strings ---------------------------------------------------------
-  const char* s = (const char*)(p + cur);
-  uint32_t nNames = (uint32_t)(((char*)mNames.e - (char*)mNames.b) >> 4);
-  for (uint32_t k = 0; k < nNames; k++) {
-    EString& e = mNames.b[k];
-    const char* e2 = s;
-    while (*e2) e2++;
-    ((BasicString*)&e)->assign(s, e2);
-    s = s + (e.end - e.begin) + 1;
-  }
-  return true;
+    const char* text = (const char*)&data[cursor + 2];
+    for (i = 0; i < self.mNames.size(); ++i) {
+        ((BasicString*)&self.mNames[i])->assign(text, text + strlen(text));
+        text += self.mNames[i].size() + 1;
+    }
+    return true;
 }
 
 struct R_s007f2960 {

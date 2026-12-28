@@ -53,7 +53,18 @@ void __cdecl FUN_0092dc50(int, void*);
 void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line);
 void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void __cdecl DoInsertValue(char*, const char*, uint32_t); // 0x11e0744
-char* __cdecl SearchStr(const char*, const char*, const char*, const char*); // 0x609d50
+}
+
+// The copy of SPCookie.cpp that the linker merged with this one: SplitFirstToken needs to see that it changes nothing.
+// @ 0x00609d50
+inline __declspec(noinline) char* find_first_of_chars(char* first1, char* last1, const char* first2, const char* last2)
+{
+    for (; first1 != last1; ++first1) {
+        for (const char* p = first2; p != last2; ++p) {
+            if (*first1 == *p) return first1;
+        }
+    }
+    return last1;
 }
 
 extern char gEmptyString[];          // 0x1667bac
@@ -152,6 +163,14 @@ struct ArgStr : eastl::string8 {
     __forceinline void assignSub(const ArgStr& x, unsigned position, unsigned n) {
         assign(x.mpBegin + position, x.mpBegin + position + min_alt(n, x.size() - position));
     }
+    __forceinline void EraseFront(unsigned n) {
+        char* const first = mpBegin;
+        char* const last = first + min_alt(n, size());
+        if (first != last) {
+            memmove(first, last, (unsigned)(mpEnd - last) + 1);
+            mpEnd += first - last;
+        }
+    }
     __forceinline ArgStr& eraseRange(unsigned position, unsigned n) {
         const unsigned len = min_alt(n, size() - position);
         char* pBegin = mpBegin + position;
@@ -176,6 +195,15 @@ struct LocalStr : ArgStr {
         }
         mpEnd = mpBegin;
     }
+    __forceinline void AllocateEmpty(uint32_t n) {
+        if (n > 1) {
+            mpEnd = mpBegin = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpEnd = mpBegin = gEmptyString;
+            mpCapacity = gEmptyString + 1;
+        }
+    }
     __forceinline LocalStr(const eastl::string8* src) : ArgStr(NoInitTag()) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         const char* last = src->mpEnd;
@@ -194,6 +222,14 @@ struct LocalStr : ArgStr {
         char* dst = mpBegin;
         DoInsertValue(dst, first, (uint32_t)(last - first));
         mpEnd = dst + (last - first);
+        *mpEnd = 0;
+    }
+    __forceinline LocalStr(const eastl::string8& x, CopyTag) : ArgStr(NoInitTag()) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        const char* const first = x.mpBegin;
+        const char* const last = x.mpEnd;
+        AllocateEmpty((uint32_t)(last - first) + 1);
+        mpEnd = UninitCopyChars(first, last, mpBegin);
         *mpEnd = 0;
     }
     __forceinline LocalStr(const char* p) : ArgStr(NoInitTag()) {
@@ -751,7 +787,7 @@ int ArgStr::Find(const char* p, uint32_t pos)
     char* begin = mpBegin;
     char* end = mpEnd;
     if (pos < (uint32_t)(end - begin)) {
-        char* r = SearchStr(begin + pos, end, p, p + n);
+        char* r = find_first_of_chars(begin + pos, end, p, p + n);
         if (r != end) return (int)(r - begin);
     }
     return -1;
@@ -884,57 +920,27 @@ RetailEnumSpec* CopyBackwardEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* las
     return dst;
 }
 
+// Cuts the first token off `line`: leading delimiters are dropped, the token is returned and `line` keeps the text after
+// the delimiter that ended it.
 // @ 0x00839090
-ArgStr* SplitFirstTokenRaw(ArgStr* out, ArgStr* path, const char* delims)
+ArgStr SplitFirstToken(ArgStr& line, const char* delims)
 {
-    uint32_t one = 0;
-    LocalStr temp(path);
+    LocalStr rest(line, CopyTag());
+    line.assign(gStrG, gStrG);
 
-    path->assign(gStrG, gStrG);
-    if (delims && strlen(delims) != 0) {
-        int pos = temp.Find(delims, 0);
-        if (pos == 0) {
-            one = 1;
-            do {
-                char* b = temp.mpBegin;
-                char* en = temp.mpEnd;
-                uint32_t sz = (uint32_t)(en - b);
-                const uint32_t& cnt = (sz < one) ? sz : one;
-                char* p = b + cnt;
-                if (b != p) {
-                    memmove(b, p, en - p + 1);
-                    temp.mpEnd += b - p;
-                }
-                b = temp.mpBegin;
-                en = temp.mpEnd;
-                const char* dl = delims + strlen(delims);
-                if (en - b == 0) {
-                    pos = -1;
-                } else {
-                    char* r = SearchStr(b, en, delims, dl);
-                    pos = (r == en) ? -1 : (int)(r - b);
-                }
-            } while (pos == 0);
+    if (delims != 0 && strlen(delims) != 0) {
+        uint32_t position = rest.Find(delims, 0);
+        while (position == 0) {
+            rest.EraseFront(1);
+            position = rest.Find(delims, 0);
         }
-        if (pos != -1) {
-            path->AssignSub(temp, pos + 1, (uint32_t)-1);
-            temp.AssignSub(temp, 0, pos);
-        }
-        out->CopyCtor(temp);
-        return out;
+        if (position == -1)
+            return ArgStr(static_cast<const eastl::string8&>(rest));
+        line.AssignSub(rest, position + 1, ArgStr::npos);
+        rest.AssignSub(rest, 0, position);
+        return ArgStr(static_cast<const eastl::string8&>(rest));
     }
-
-    out->mpBegin = 0;
-    out->mpEnd = 0;
-    out->mpCapacity = 0;
-    char* lb = temp.mpBegin;
-    char* le = temp.mpEnd;
-    out->RangeInitialize((uint32_t)(le - lb) + 1);
-    char* od = out->mpBegin;
-    DoInsertValue(od, lb, (uint32_t)(le - lb));
-    out->mpEnd = od + (le - lb);
-    *out->mpEnd = 0;
-    return out;
+    return ArgStr(rest, CopyTag());
 }
 
 // @ 0x008392b0

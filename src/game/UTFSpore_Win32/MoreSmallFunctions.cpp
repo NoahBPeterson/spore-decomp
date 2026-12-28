@@ -37,7 +37,7 @@ typedef unsigned int size_t;
 struct ChildCacheTable { void Reset(); };   // defined in Window.cpp
 
 namespace EA { namespace UTFWin { class IWindowMgr; } }
-typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
+typedef bool (*CharFilterHookFn)(unsigned*, const wchar_t*, int, unsigned);
 
 struct N { N* l; N* r; };
 

@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/EAFileDirectory.cpp  ?GetFileTimeEpoch@@YA_JXZ  0092e680  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFileDirectory.cpp  ??0Entry@@QAE@ABU0@@Z  0092ed90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFileDirectory.cpp  ?Read@DirectoryIterator@IO@EA@@QAEIPB_WPAUDeque@@0II_N@Z  0092ef40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAFileDirectory.cpp  ?ReadRecursive@DirectoryIterator@IO@EA@@QAEIPB_WPAUDeque@@0I_N2I2@Z  0092f220  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -46,12 +46,6 @@ extern float    g_highlightRGB[3];     // @ 0x0150f738
 #define PV(n) virtual void pv##n();
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace SP {
-struct cSPColorRGB { float r, g, b; };
-}
-namespace SP {
-struct cSPColorRGBA { float r, g, b, a; };
-}
-namespace SP {
 }
 namespace SP {
 }
@@ -426,6 +420,14 @@ void SP::C_005a7410_s00ed6540::Init(EA::UTFWin::IWindow* parentWin, void* src)
     }
 }
 
+static inline const float* ColorData(const ::cSPColorRGBA& color) { return &color.x; }
+
+typedef void (__thiscall *SetColorFn)(IWindow_s005a_6e60*, uint32_t);
+static inline SetColorFn* ColorSlot(IWindow_s005a_6e60* window)
+{
+    return (SetColorFn*)(*(void***)window + 0x5c / 4);
+}
+
 // @ 0x005a7220
 void SP::C_005a7410_s00ed6540::Update(int delta)
 {
@@ -454,21 +456,14 @@ void SP::C_005a7410_s00ed6540::Update(int delta)
             ratio = (float)(f38 - half) / (float)half;
 
         IWindow_s005a_6e60* w = f18;
-        typedef void (__thiscall *SetColorFn)(IWindow_s005a_6e60*, uint32_t);
-        SP::cSPColorRGBA rgba;
-        rgba.r = g_highlightRGB[0];
-        SetColorFn* slot = (SetColorFn*)(*(char**)w + 0x5c);
-        rgba.g = g_highlightRGB[1];
-        rgba.b = g_highlightRGB[2];
-        rgba.a = ratio;
-        (*slot)(w, ColorRGBAToU32((float const*)&rgba));
+        (*ColorSlot(w))(w, ColorRGBAToU32(ColorData(::cSPColorRGBA(
+            g_highlightRGB[0], g_highlightRGB[1], g_highlightRGB[2], ratio))));
 
         f38 += delta;
         if (f38 > g_stepTime) {
             if (!f3c) {
                 IWindow_s005a_6e60* w2 = f18;
-                SetColorFn* slot2 = (SetColorFn*)(*(char**)w2 + 0x5c);
-                (*slot2)(w2, ColorRGBToU32((const float *)((SP::cSPColorRGB*)g_highlightRGB)));
+                (*ColorSlot(w2))(w2, ColorRGBToU32(g_highlightRGB));
                 f3d = false;
                 return;
             }

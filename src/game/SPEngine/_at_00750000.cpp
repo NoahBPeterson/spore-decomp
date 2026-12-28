@@ -36,7 +36,9 @@ extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 #pragma intrinsic(_InterlockedDecrement)
 
 // ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-char FUN_007559a0(int, int, char);
+namespace SP { class cGameModelResource; }
+namespace EA { namespace ResourceMan { class Database; } }
+bool WriteGameModel(SP::cGameModelResource* model, EA::ResourceMan::Database* database, bool async);  // 0x007559a0
 extern "C" int CopyRefPtr(int, int, int) throw(...);
 extern "C" void __stdcall ReleaseAutoRefRange(void*, void*) throw(...);   // 0x0059c410
 struct TC2 { void FUN_00700670(void* a, void* b); void FUN_00d018d0(void* a, void* b); };
@@ -396,7 +398,7 @@ void FUN_00755d40(int param_1, int param_2, char param_3)
   if (param_1 != 0) {
     int r = ((IFoo_755d40*)param_1)->a3(0xe6bce5);
     if (r != 0) {
-      FUN_007559a0(r, param_2, param_3);
+      ((char (__cdecl*)(int, int, char))WriteGameModel)(r, param_2, param_3);
       return;
     }
   }

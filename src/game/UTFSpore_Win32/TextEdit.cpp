@@ -86,7 +86,7 @@ extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                                                   // 0x009512c0
 
-typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
+typedef bool (*CharFilterHookFn)(unsigned*, const wchar_t*, int, unsigned);
 CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
 extern "C" uint32_t kSerTypeTable[];                                                                          // 0x0154eea0
 
@@ -833,6 +833,7 @@ public:
     bool ValidateChange();                                                                                     // 0x00989a90
     bool OnMouseWheel(int, int, int, int delta);                                                               // 0x00989d70
     bool OnFocusChange(int flag, void* other);                                                                 // 0x00989e60
+    bool HasEditFlag(unsigned mask) const { return (mTextEditFlags & mask) != 0; }
     bool OnKeyChar(int unused, unsigned key);                                                                  // 0x00989ec0
     bool DoMessage(void* msg);                                                                                  // 0x00989fe0
     void CreateScrollbar(int idx);                                                                             // 0x0098a090
@@ -1641,40 +1642,47 @@ bool EA::UTFWinControls::WinTextEdit::OnFocusChange(int flag, void* other)
 // @ 0x00989ec0
 bool EA::UTFWinControls::WinTextEdit::OnKeyChar(int, unsigned key)
 {
-    if (mTextEditFlags & 1)
+    if (HasEditFlag(kEditFlagReadOnly))
         return true;
     wchar_t ch = static_cast<wchar_t>(key);
     if (ch < 0x20) {
         switch (ch) {
-        case 9:
+        case L'\t':
             return false;
-        case 10:
-            if (!(mTextEditFlags & 2))
+        case L'\n':
+            if (!(mTextEditFlags & kEditFlagAcceptsReturn))
                 return false;
             break;
-        case 13:
-            if (!(mTextEditFlags & 2))
+        case L'\r':
+            if (!(mTextEditFlags & kEditFlagAcceptsReturn))
                 return false;
-            key = 10;
+            key = L'\n';
             break;
         default:
             return false;
         }
     }
-    unsigned sel = MinVal(mCursorIndex, mAnchorIndex);
-    if (sel == MaxVal(mCursorIndex, mAnchorIndex))
+
+    TextEditIface* edit = AsEditIface();
+    unsigned sel = MinVal(edit->mCursorIndex, edit->mAnchorIndex);
+    if (sel == MaxVal(edit->mCursorIndex, edit->mAnchorIndex))
         sel = mCursorIndex;
+
     if (mEnableFilter) {
-        CharFilterHookFn hook = g_charFilterHook;
-        if (hook && !hook(&key, mText.mpBegin, static_cast<int>(TextLength()), sel))
+        const int length = static_cast<int>(TextLength());
+        const wchar_t* text = mText.c_str();
+        const CharFilterHookFn& hook = g_charFilterHook;
+        if (hook && !hook(&key, text, length, sel))
             return true;
     }
-    wchar_t keyChar = static_cast<wchar_t>(key);
-    if (mCursorIndex == mAnchorIndex && (mTextEditFlags & 8)) {
-        Replace(mCursorIndex, 1, &keyChar, 1, true);
+
+    // The filter can replace the key. Pass its low UTF-16 code unit to the editor.
+    const wchar_t* keyChar = reinterpret_cast<const wchar_t*>(&key);
+    if (mCursorIndex == mAnchorIndex && HasEditFlag(kEditFlagOverwrite)) {
+        edit->Replace(mCursorIndex, 1, keyChar, 1, true);
         return true;
     }
-    ReplaceSelection(&keyChar, 1, true);
+    edit->ReplaceSelection(keyChar, 1, true);
     return true;
 }
 

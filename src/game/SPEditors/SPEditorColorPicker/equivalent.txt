@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPEditorColorPicker.cpp  ?GetSwatchArea@cSPEditorColorPicker_s005a_4250@@QAEXPAUcSPColorRGB_s005a_4250@SP@@HH@Z  005a4750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

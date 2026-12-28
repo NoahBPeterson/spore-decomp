@@ -9063,13 +9063,35 @@ bool ServerObj::OnPieMsg(int msg, int arg)
 // @ 0x00b7d440
 void __stdcall FUN_00b7d440(int value, int a2, unsigned flags, int* p4, int* p5, int* p6, int a7, int* p8, int* p9)
 {
-    int val = value;
-    int zero = 0;
-    if (p4) { p4[0] = val; p4[1] = zero; p4[2] = (flags & 0xe0ff28ff) | 0x2800; }
-    if (p5) { p5[0] = val; p5[1] = zero; p5[2] = (flags & 0xe4ff28ff) | 0x4002800; }
-    if (p6) { p6[0] = val; p6[1] = zero; p6[2] = (flags & 0xe5ff28ff) | 0x5002800; }
-    if (p8) { p8[0] = val; p8[1] = zero; p8[2] = (flags & 0xe0ff28ff) | 0x2800; }
-    if (p9) { p9[0] = val; p9[1] = zero; p9[2] = (flags & 0xe7ff28ff) | 0x7002800; }
+    ResourceKey5890 input;
+    input.group = flags;
+    input.type = 0;
+    input.instance = value;
+    if (p4) {
+        ResourceKey5890& key = *reinterpret_cast<ResourceKey5890*>(p4);
+        key = input;
+        key.group = (input.group & 0xe0ff28ff) | 0x2800;
+    }
+    if (p5) {
+        ResourceKey5890& key = *reinterpret_cast<ResourceKey5890*>(p5);
+        key = input;
+        key.group = (input.group & 0xe4ff28ff) | 0x4002800;
+    }
+    if (p6) {
+        ResourceKey5890& key = *reinterpret_cast<ResourceKey5890*>(p6);
+        key = input;
+        key.group = (input.group & 0xe5ff28ff) | 0x5002800;
+    }
+    if (p8) {
+        ResourceKey5890& key = *reinterpret_cast<ResourceKey5890*>(p8);
+        key = input;
+        key.group = (input.group & 0xe0ff28ff) | 0x2800;
+    }
+    if (p9) {
+        ResourceKey5890& key = *reinterpret_cast<ResourceKey5890*>(p9);
+        key = input;
+        key.group = (input.group & 0xe7ff28ff) | 0x7002800;
+    }
 }
 
 static __forceinline void MakePropertyKeys(ResourceKey5890 input, ResourceKey5890* first, ResourceKey5890* second)

@@ -215,3 +215,4 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ecabc0@@YAXPAURegion_s00ec9e20@@@Z  00ecabc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?Update@Rollover@@QAEXPAUArgSource@@PAXPAUQuery_s00eccaf0@@@Z  00ecd0c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?HandleMessage@cTestScript@@QAEEHPAX@Z  00ec6250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec70d0@@YAXPAX@Z  00ec70d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

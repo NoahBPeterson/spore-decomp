@@ -10,10 +10,12 @@
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cTransform.h"
 #include "SP/cGameModelDescription.h"
+#include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"
 #include "SP/cMWPickInfo.h"
 #include "SP/cPropertyList.h"
+#include "cSPColorRGB.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPUIAnimator.h"
@@ -156,6 +158,7 @@ struct cSwarmTransform {  // size 0x38, POD-compatible with EA::Swarm::cTransfor
     cSwarmTransform(Zeroed) : mFlags(0), mModificationCount(0) {}
     cSwarmTransform& operator=(const cSwarmTransform& o)   // 0x00537dc0
     { *(cSPTransform*)this = *(const cSPTransform*)&o; return *this; }
+    void SetScale(float scale) { ++mModificationCount; mScale = scale; }
     void Concat(const cSwarmTransform& o)                  // 0x00537f40
     { ((EA::Swarm::cTransform*)this)->PreTransformBy(*(const EA::Swarm::cTransform*)&o); }
 };
@@ -556,10 +559,10 @@ struct cMapResB : GmeEditorResBase, GmeRefCount {                  // 0x007d6440
 // the splitter object's vector of AutoRefCount<cEditorEvent> (members of eastl::vector, this = the vector)
 struct GmeRefVec {
     void push_back(GmeRefCount* const& ref);                       // 0x004e0e80
-    void DoInsertValue(void** pos, GmeRefCount* const& ref);       // 0x004e3260
+    __declspec(noalias) void DoInsertValue(void** pos, GmeRefCount* const& ref);  // 0x004e3260
 };
 struct cSafeDynamicKernelStorage { void* CreateRandomKernel(); };  // 0x007df780
-int   Sub_79ab90(int a, void* b, void* c, int d);
+int FUN_0079ab90(int kind, int type, int source, int value);        // 0x0079ab90
 Obj* (__cdecl* g_01675ef8)(int a, int b) = 0;                      // 0x01675ef8: creates a split component object
 struct EffectParamsHelper {
 };
@@ -2114,79 +2117,76 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
     return true;
 }
 
+struct SplitterObject : GmeRefCount {
+    int AddRef() { return mnRefCount += 1; }
+    void Release() { ReleaseRef(this); }
+};
+typedef EA::AutoRefCount<SplitterObject> SplitterRef;
+struct SplitterVector {                               // eastl::vector of references
+    SplitterRef* mpBegin; SplitterRef* mpEnd; SplitterRef* mpCapacity; int mAllocator[2];
+    SplitterVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void push_back(const SplitterRef& splitter) {
+        if (mpEnd < mpCapacity) {
+            SplitterRef* const slot = mpEnd++;
+            if (slot) new (slot) SplitterRef(splitter);
+        } else {
+            ((GmeRefVec*)this)->DoInsertValue((void**)mpEnd, *(GmeRefCount* const*)&splitter);
+        }
+    }
+};
+struct cModelSplitters : cMapResABase, SplitterVector {};   // 0x20 bytes, vtable 0x013ebc50, vector at +0x0c
+
+// Splits the model into one part per splitter of the description and hands the parts to the split controllers.
 // @ 0x007d7a10
 void cGameModelEffect::Init(int a, void* desc, int value)
 {
-    if (mDesc->mCmdBegin != mDesc->mCmdEnd) {
-        GmeRefCount* holder = (GmeRefCount*)operator new[](0x20, ALLOC_NAME, 0, 0, 0, 0);
-        if (holder != 0) {
-            holder->mnRefCount = 0;
-            ((int*)holder)[2] = 4;
-            ((int*)holder)[3] = 0;
-            ((int*)holder)[4] = 0;
-            ((int*)holder)[5] = 0;
-            *(void**)holder = (void*)0x013ebc50;
+    typedef SP::cGameModelDescription Description;
+    int* ids;
+    int count;
+    if (!((const Description*)mDesc)->mModelSplitters.empty()) {
+        void* const memory = operator new[](sizeof(cModelSplitters), ALLOC_NAME, 0, 0, 0, 0);
+        GmeRefCount* const splitters = memory ? new (memory) cModelSplitters : 0;
+        if (splitters != mModelSplitter.mpObject) {
+            GmeRefCount* const old = mModelSplitter.mpObject;
+            if (splitters) ++splitters->mnRefCount;
+            mModelSplitter.mpObject = splitters;
+            if (old) ReleaseRef(old);
         }
-        GmeRefCount* old = mModelSplitter.mpObject;
-        if (holder != old) {
-            if (holder != 0)
-                holder->mnRefCount += 1;
-            mModelSplitter.mpObject = holder;
-            if (old != 0)
-                ReleaseRef(old);
+        const int numSplits = ((const Description*)mDesc)->mSplitControllers.size();
+        int split = 0;
+        for (int part = 0, numParts = ((const Description*)mDesc)->mModelSplitters.size(); part < numParts; ++part) {
+            while (split < numSplits && HandleSplitCommand(a, desc, value, split, part))
+                ++split;
+            const Description::cModelSplitter& entry = ((const Description*)mDesc)->mModelSplitters[part];
+            char* const component = ((char* (__thiscall*)(void*, int, int, int))(*(void***)desc)[0x74 / 4])(desc, 0x10, entry.mAuxDescID, mPackageID);
+            int* const storage = (int*)(component + 8);
+            void* const kernel = ((cSafeDynamicKernelStorage*)storage)->CreateRandomKernel();
+            const int kernelType = *storage;
+            ((cModelSplitters*)mModelSplitter.mpObject)->push_back(
+                SplitterRef((SplitterObject*)FUN_0079ab90(entry.mSplitterType, kernelType, (int)kernel, entry.mFuzzyMode)));
+            operator delete[](kernel);
         }
-        int nDesc = (int)((mDesc->mSplitDescEnd - mDesc->mSplitDescBegin) / 0x68);
-        int nCmd = (int)((mDesc->mCmdEnd - mDesc->mCmdBegin) >> 3);
-        int i = 0;
-        for (int cmd = 0; cmd < nCmd; ++cmd) {
-            while (i < nDesc && HandleSplitCommand(a, desc, value, i, cmd))
-                ++i;
-            char* entry = mDesc->mCmdBegin + cmd * 8;
-            void* comp = ((void* (__thiscall*)(void*, int, void*, int))
-                          (*(void***)desc)[0x74 / 4])(desc, 0x10, *(void**)entry, mPackageID);
-            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->CreateRandomKernel();
-            GmeRefCount* ref = (GmeRefCount*)Sub_79ab90((int)entry[4], made, *(void**)((char*)comp + 8), (int)entry[5]);
-            if (ref != 0)
-                ref->mnRefCount += 1;
-            char* pobj = (char*)mModelSplitter.mpObject;
-            void** slot = *(void***)(pobj + 0x10);
-            if (slot < *(void***)(pobj + 0x14)) {
-                *(void***)(pobj + 0x10) = slot + 1;
-                if (slot != 0) { *slot = ref; if (ref != 0) ref->mnRefCount += 1; }
-            } else {
-                ((GmeRefVec*)(pobj + 0xc))->DoInsertValue(slot, ref);
-            }
-            if (ref != 0)
-                ReleaseRef(ref);
-            operator delete[](made);
-        }
-        for (; i < nDesc; ++i)
-            HandleSplitCommand(a, desc, value, i, 0x7fffffff);
+        for (; split < numSplits; ++split)
+            HandleSplitCommand(a, desc, value, split, 0x7fffffff);
     }
     mGameModelInstanceID = mDesc->mInstanceID;
     mGameModelGroupID = mDesc->mGroupID;
     if (value != 0) {
-        void* outPtr;
-        int outCount;
-        if (((EffectParamsRetail*)value)->GetIntParam(6, (int**)&outPtr, (unsigned int*)&outCount)) {
-            mGameModelInstanceID = *(unsigned*)outPtr;
-            if (outCount > 1)
-                mGameModelGroupID = *(unsigned*)((char*)outPtr + 4);
+        if (((EffectParamsRetail*)value)->GetIntParam(6, &ids, (unsigned int*)&count)) {
+            mGameModelInstanceID = ids[0];
+            if (count > 1)
+                mGameModelGroupID = ids[1];
         }
     }
-    mGameModelColor[0] = mDesc->mColour[0];
-    mGameModelColor[1] = mDesc->mColour[1];
-    mGameModelColor[2] = mDesc->mColour[2];
+    *(cSPColorRGB*)mGameModelColor = *(const cSPColorRGB*)mDesc->mColour;
     mGameModelAlpha = mDesc->mAlpha;
-    float s = mDesc->mSize;
-    mGameModelScale = s;
-    mComponentXform.mModificationCount += 1;
-    mComponentXform.mScale = s;
-    cIModelManager* mm = (cIModelManager*)SP::ModelManager();
-    mModelManager = mm;
-    int m = mDesc->mWorldID;
-    if (m == 0)
-        mGameModelWorld = ((cIModelWorld* (__thiscall*)(cIModelManager*))(*(void***)mm)[0x20 / 4])(mm);
+    const float scale = mDesc->mSize;
+    mGameModelScale = scale;
+    mComponentXform.SetScale(scale);
+    SP::cIModelManager* const manager = SP::ModelManager();
+    mModelManager = (cIModelManager*)manager;
+    if (mDesc->mWorldID != 0)
+        mGameModelWorld = (cIModelWorld*)manager->GetModelWorld(mDesc->mWorldID);
     else
-        mGameModelWorld = ((cIModelWorld* (__thiscall*)(cIModelManager*, int))(*(void***)mm)[0x1c / 4])(mm, m);
+        mGameModelWorld = (cIModelWorld*)manager->GetDefaultWorld();
 }

@@ -24,6 +24,7 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include "EA/UTFWin/Renderable2DTextGlyphInfo.h"
 #include "EA/UTFWin/Renderable2DTextSpan.h"
 #include <math.h>
+#include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
 struct DecalCell;
@@ -889,35 +890,13 @@ struct FontSelection {
 }
 }
 EA::Text::FontSelection g_fontTree;  // 0x0166ab0c
-struct TextLayoutObj {
-  char pad[0x248];
-  uint32_t mKind;  // +0x248
-  char pad2[4];
-  uint32_t mFlag;  // +0x250
-};
 // Declarations matching the definers' decorated names (0x00897640/70/f0 and the
 // three EA::Text::Typesetter getters are defined in other translation units).
 struct TripleFloat { void Set(float, float, float); };                       // 0x00897640
 struct cMissionManager_s0089_7670 { void* GetOtherVec(); };                 // 0x00897670
-void  FUN_0089c5d0(void*, int);                         // 0x0089c5d0
 struct FloatRange_s008975c0 { float Validate(); };                          // 0x008975c0
 // 0x00897680 (GetLineState) and 0x008976a0/0x0089d9a0 (GetLineLayout/FinalizeLine)
 // are EA::Text::Typesetter methods declared in EA/Text/Typesetter.h above.
-void  FUN_008945a0(void*, const void*);                 // 0x008945a0
-struct Draw2DLike {
-  virtual void v0();          // +0x0
-  void* mpRenderable;         // +0x4
-  void* mpWindowMgr;          // +0x8
-  uint32_t mColor;            // +0xc
-  bool mbClip;                // +0x10
-  float mClip[4];             // +0x14
-  char mBuilder[0x3bb8];      // +0x24 (Renderable2DBuilder mDefaultRenderable)
-};
-struct Draw2DWindowMgr {
-  virtual void w0();  // +0x0
-  char pad[0x88 - 4];
-  void* GetTextEngine();  // +0x88
-};
 // ---- items of slice s00952390 end
 
 // ---- items of slice s00953430 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1024,7 +1003,7 @@ class Renderable2DBuilder_s0095_3430 { public:
   void Add(const Vertex2D& value);              // 0x00952ee0
 
   __forceinline void BeginPartInline(int primType, Image_s0095_3430* pImage) {
-    if (mParts.mpBegin != mParts.mpEnd) {
+    if (!mParts.empty()) {
       Renderable2DPart_s0095_3430* pLast = mParts.mpEnd - 1;
       if (pLast->mPrimType == primType && pLast->mpImage == pImage) return;
     }
@@ -1753,47 +1732,68 @@ void ElementList_s00952230::AddElementRound(float x0, float y0, float x1, float 
 }
 
 // @ 0x00952390
-void FUN_00952390(Draw2DLike* self, const float* pRect, const uint16_t* pText, int count, void* pStyle, int halign, int valign)
+// Draws a text inside a rectangle, on one line or wrapped; wrap and alignments of "inherit" keep the style's own.
+void EA::UTFWin::Draw2D::DrawTextSpan(const EA::RectT<float>& rect, const wchar_t* pText, unsigned int count, const EA::Text::TextStyle* pStyle, EA::Text::TextWrap wrap, EA::Text::HAlignment hAlign, EA::Text::VAlignment vAlign)
 {
-  if (count == -1) count = 0;
+  if (mpRenderable == 0)
+    mpRenderable = reinterpret_cast<EA::UTFWin::Renderable2DBuilder*>(this + 1);
+  if (count == (unsigned int)-1)
+    count = (unsigned int)wcslen(pText);
+  if (pStyle == 0)
+    pStyle = (const EA::Text::TextStyle*)g_defaultTextStyle;
 
-  Draw2DWindowMgr* pMgr = (Draw2DWindowMgr*)self->mpWindowMgr;
-  void* pEngine = pMgr->GetTextEngine();
+  EA::Text::Typesetter& typesetter = mpWindowMgr->GetTypesetter();
+  EA::Text::LineLayout& layout = typesetter.GetLineLayout();
+  typesetter.Reset(true);
 
-  EA::Text::Typesetter* pTS = (EA::Text::Typesetter*)pEngine;
-  EA::Text::LineLayout* pLayout = &pTS->GetLineLayout();
-  pTS->Reset(true);
-
-  if (halign != 5 || valign != 4) {
-    FUN_008945a0(&pStyle, pStyle);
+  if (wrap == EA::Text::kTWInherit && hAlign == EA::Text::kHAInherit && vAlign == EA::Text::kVAInherit) {
+    typesetter.SetDefaultTextStyle(pStyle);
+  } else {
+    EA::Text::TextStyle style(*pStyle);
+    if (wrap != EA::Text::kTWInherit)
+      style.mTextWrap = wrap;
+    if (hAlign != EA::Text::kHAInherit)
+      style.mHAlignment = hAlign;
+    if (vAlign != EA::Text::kVAInherit)
+      style.mVAlignment = vAlign;
+    typesetter.SetDefaultTextStyle(&style);
   }
-  pTS->SetDefaultTextStyle((const EA::Text::TextStyle*)&pStyle);
-  TextLayoutObj* pObj = (TextLayoutObj*)((cMissionManager_s0089_7670*)pEngine)->GetOtherVec();
-  pTS->AddTextRun((const wchar_t*)pText, count);
+  const EA::Text::TextStyle& current = *(const EA::Text::TextStyle*)((cMissionManager_s0089_7670*)&typesetter)->GetOtherVec();
+  typesetter.AddTextRun(pText, count);
 
-  if (pObj->mFlag == 0) {
-    ((TripleFloat*)pEngine)->Set(pRect[0], pRect[1], pRect[2] - pRect[0]);
-    pTS->FinalizeLine();
-    float fMetric = ((FloatRange_s008975c0*)pLayout)->Validate();
-    if (pObj->mKind == 2) {
-      pLayout->OffsetSegment(0.0f, pRect[3] - pRect[1] - fMetric, pObj->mFlag, 0);
-    } else if (pObj->mKind == 1) {
-      pLayout->OffsetSegment(0.0f, (pRect[3] - pRect[1] - fMetric) * 0.5f, 0, 0);
+  if (current.mTextWrap == EA::Text::kTWNone) {
+    ((TripleFloat*)&typesetter)->Set(rect.mRight - rect.mLeft, rect.mLeft, rect.mTop);
+    typesetter.FinalizeLine();
+    const float height = ((FloatRange_s008975c0*)&layout)->Validate();
+    if (current.mVAlignment == EA::Text::kVABottom)
+      layout.OffsetSegment(0.0f, rect.mBottom - rect.mTop - height, 0, layout.mGlyphLayoutInfoArray.size());
+    else if (current.mVAlignment == EA::Text::kVACenter)
+      layout.OffsetSegment(0.0f, (float)floor((rect.mBottom - rect.mTop - height) * 0.5f), 0, layout.mGlyphLayoutInfoArray.size());
+    DrawTextGlyphs(layout);
+  } else {
+    float y = rect.mTop;
+    if (current.mVAlignment != EA::Text::kVATop) {
+      float height = 0.0f;
+      ((TripleFloat*)&typesetter)->Set(rect.mRight - rect.mLeft, 0.0f, 0.0f);
+      while (typesetter.GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
+        typesetter.FinalizeLine();
+        height += ((FloatRange_s008975c0*)&layout)->Validate();
+        typesetter.NextLine(false);
+      }
+      if (current.mVAlignment == EA::Text::kVABottom)
+        y = rect.mBottom - height;
+      else if (current.mVAlignment == EA::Text::kVACenter)
+        y += (float)floor((rect.mBottom - rect.mTop - height) * 0.5f);
+      typesetter.Reset(false);
+      typesetter.AddTextRun(pText, count);
     }
-    return;
+    ((TripleFloat*)&typesetter)->Set(rect.mRight - rect.mLeft, rect.mLeft, y);
+    while (typesetter.GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
+      typesetter.FinalizeLine();
+      DrawTextGlyphs(layout);
+      typesetter.NextLine(true);
+    }
   }
-
-  ((TripleFloat*)pEngine)->Set(pRect[0], pRect[1], pRect[2] - pRect[0]);
-  while (pTS->GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
-    pTS->FinalizeLine();
-    float fAdv = ((FloatRange_s008975c0*)pLayout)->Validate();
-    FUN_0089c5d0(pEngine, 0);
-  }
-  if (pObj->mKind == 2) {
-  } else if (pObj->mKind == 1) {
-  }
-  pTS->Reset(false);
-  pTS->AddTextRun((const wchar_t*)pText, count);
 }
 
 // @ 0x00952720
@@ -2350,21 +2350,46 @@ __declspec(noinline) Renderable2DPool_s0095_3430::~Renderable2DPool_s0095_3430()
 
 inline R2DPool::~R2DPool() { ((EA::UTFWin::Renderable2DPool_s0095_3430*)this)->~Renderable2DPool_s0095_3430(); }
 
+namespace EA { namespace UTFWin {
+static __forceinline void AddLineVertex(Renderable2DBuilder_s0095_3430* builder,
+                                         float x, float y, uint32_t color) {
+  Vertex2DVector& verts = reinterpret_cast<Vertex2DVector&>(builder->mVerts);
+  Drawing::Vertex2D_s0095_4a00* end = verts.mpEnd;
+  Drawing::Vertex2D_s0095_4a00 v;
+  v.x = x;
+  v.y = y;
+  v.c = color;
+  v.u = 0.0f;
+  v.v = 0.0f;
+  if (end < verts.mpCapacity) {
+    verts.mpEnd = end + 1;
+    if (end) {
+      memcpy(end, &v, sizeof(Point2D));
+      Point2D uv;
+      memcpy(&uv, &v.u, sizeof(uv));
+      end->c = color;
+      memcpy(&end->u, &uv, sizeof(uv));
+    }
+  } else {
+    verts.DoInsertValue(end, v);
+  }
+}
+}}  // namespace EA::UTFWin
+
 // @ 0x00953600
 namespace EA { namespace UTFWin {
 void Draw2D_s0095_3430::DrawLine4(float x0, float y0, float x1, float y1)
 {
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
 
+  x0 += 0.5f;
+  y0 += 0.5f;
+  x1 += 0.5f;
+  y1 += 0.5f;
+
   mpRenderable->BeginPartInline(0, 0);
-
-  x0 += g_half;
-  y0 += g_half;
-  x1 += g_half;
-  y1 += g_half;
-
-  AddVertexInline(mpRenderable, x0, y0, mColor);
-  AddVertexInline(mpRenderable, x1, y1, mColor);
+  AddLineVertex(mpRenderable, x0, y0, mColor);
+  AddLineVertex(mpRenderable, x1, y1, mColor);
   mpRenderable->EndPart(2);
 }
 }}  // namespace EA::UTFWin

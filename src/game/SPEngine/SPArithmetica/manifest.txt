@@ -21,3 +21,4 @@
 ../src/game/SPEngine/SPArithmetica.cpp  ?CompileToByteCode@cArithmeticaProgram@@QAE?AUArithmeticaByteCode@@XZ  007f1630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?ArithmeticaWriteResource@@YA_NPAX0@Z  007f1820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?Copy@cArithmeticaProgram@@QAEXABV1@@Z  007f21d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?LoadProgram@VarMap_s00b2f870@@QAE_NPBQBI@Z  007f2600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

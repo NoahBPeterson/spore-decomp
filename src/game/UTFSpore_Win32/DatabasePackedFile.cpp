@@ -71,6 +71,7 @@ struct HashTable {  // defined in UTFSpore_Win32/Manager.cpp
 };
 struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
     void GetRehashRequired(unsigned char*, int, int, int);  // 0x00921440
+    unsigned mWords[3];
 };
 struct WinProcPool {  // defined in UTFSpore_Win32/Window.cpp
     void Destroy();  // 0x00925e60
@@ -212,6 +213,7 @@ struct RecMapAllocator {
     int mnFlags;
     RecMapAllocator(IAlloc* pAllocator) : mpCoreAllocator(pAllocator), mnFlags(0) {}
 };
+struct RecMapTag {};
 struct RecMap {
     uint32_t cmp;
     RbAnchor mAnchor;
@@ -219,8 +221,8 @@ struct RecMap {
     RecMapAllocator mAllocator;
     RbNode* Anchor() { return (RbNode*)&mAnchor; }
     RbIter erase(RbIter it);                    // 0x8d93a0
-    __declspec(noinline) RbNode** DoInsertValue(RbNode** out, RbNode* parent, const PFPair* v, bool bForceToLeft);   // 0x8d98f0
-    RbNode** insert(RbNode** out, const PFPair* v, int unused);                             // 0x8d9f20
+    __declspec(noinline) RbIter DoInsertValue(RbNode* parent, const PFPair& value, bool bForceToLeft);   // 0x8d98f0
+    RbIter insert(const PFPair& value, RecMapTag);                                          // 0x8d9f20
     void DoNuke(RbNode* root);                  // 0x8de4f0
     RecMap(IAlloc* pAllocator) : mAnchor(), mnSize(0), mAllocator(pAllocator) { reset(); }
     void reset() {
@@ -567,7 +569,9 @@ struct HTIterator {
     HTNode** mpBucket;
     HTIterator() {}
     explicit HTIterator(HTNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    HTIterator(HTNode* node, HTNode** bucket) : mpNode(node), mpBucket(bucket) {}
     HTIterator(const HTIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    HTNode* operator->() const { return mpNode; }
     void IncrementBucket()
     {
         ++mpBucket;
@@ -584,11 +588,10 @@ struct HTIterator {
     }
     bool operator!=(const HTIterator& o) const { return mpNode != o.mpNode; }
 };   // 8-byte hashtable iterator
-struct HTInsertResult_s008db450 {
-    HTNode* mpNode;
-    HTNode** mpBucket;
-    bool mbInserted;
-    HTInsertResult_s008db450(HTNode* node, HTNode** bucket, bool inserted) : mpNode(node), mpBucket(bucket), mbInserted(inserted) {}
+struct HTConstIterator : HTIterator {
+    HTConstIterator(const HTIterator& x) : HTIterator(x) {}
+    const HTNode* operator->() const { return mpNode; }
+    HTConstIterator& operator++() { HTIterator::operator++(); return *this; }
 };
 struct HT {                     // the hashtable object (embedded at PFIndexModifiable+0x28)
     char       d00[4];
@@ -611,7 +614,6 @@ struct HT {                     // the hashtable object (embedded at PFIndexModi
     HTIterator end() { return HTIterator(mpBucketArray + mnBucketCount); }
 
     void find(void* out, const void* key);                    // 0x8db3d0
-    HTInsertResult_s008db450 InsertUnique(const void* val, unsigned flags); // 0x8db450
     void* GetFileInfoRef(const void* key);                    // 0x8dbb10
     HTIterator* erase(HTIterator* out, HTIterator it); // 0x88aa50
 };
@@ -650,12 +652,12 @@ __forceinline int HoleSet::Alloc(int size)
 class PFIndexModifiable_s008d_aff0 {
 public:
     void**     vtbl;            // +0x00
-    void*      mpAllocator;     // +0x04
+    EA::Allocator::ICoreAllocator* mpAllocator; // +0x04
     char       d08[0x20];       // +0x08..+0x27
     HT         mItemsMap;       // +0x28
     char       d4c[0x8];        // +0x4c..+0x53
 
-    bool Write(void** ppBuf, unsigned* pSize, unsigned count, char flag); // 0x8daff0
+    bool Write(void*& data, unsigned int& size, unsigned int count, bool allSaved); // 0x8daff0
     void SetIsSaved();                                   // 0x8db230
     bool CheckFilesInRange(unsigned a, unsigned b);      // 0x8db280
     bool CheckFilesInSizeRange(unsigned a, unsigned b);  // 0x8db310
@@ -663,7 +665,7 @@ public:
     void* _virtual_dtor(int flags);                      // 0x8db7b0
     void* GetFileInfo(const void* key);                  // 0x8db810
     bool RemoveFile(const void* key, void* out);         // 0x8db850
-    bool Read(void* buf, unsigned a3, unsigned count, char flag); // 0x8db9b0
+    bool Read(const void* data, unsigned int size, unsigned int count, bool saved); // 0x8db9b0
     int GetFiles(void* vec, void* filter);               // 0x8dbcf0
     unsigned GetAllFiles(int a2, unsigned a3, int a4, void* vec); // 0x8dbdb0
     void PutFileInfo(int a1, int* info);                 // 0x8dbeb0
@@ -1855,18 +1857,16 @@ bool EA::ResourceMan::DatabasePackedFile::ShouldRecordBeCompressed(unsigned char
 }
 
 // @ 0x008d98f0
-RbNode** RecMap::DoInsertValue(RbNode** out, RbNode* parent, const PFPair* v, bool bForceToLeft)
+RbIter RecMap::DoInsertValue(RbNode* parent, const PFPair& value, bool bForceToLeft)
 {
-    int side = (bForceToLeft || parent == Anchor() || KeyLess(v->key, parent->key)) ? 0 : 1;
+    int side = (bForceToLeft || parent == Anchor() || KeyLess(value.key, parent->key)) ? 0 : 1;
     RbNode* node = (RbNode*)mAllocator.mpCoreAllocator->Alloc(0x20, 0, mAllocator.mnFlags);
     PFPair* pv = (PFPair*)&node->key;
     if (pv)
-        *pv = *v;
+        *pv = value;
     RBTreeInsert(node, parent, Anchor(), side);
     ++mnSize;
-    *out = node;
-    _ReadWriteBarrier();
-    return out;
+    return RbIter(node);
 }
 
 // @ 0x008d99c0
@@ -2042,16 +2042,15 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
 }
 
 // @ 0x008d9f20
-RbNode** RecMap::insert(RbNode** out, const PFPair* v, int unused)
+RbIter RecMap::insert(const PFPair& value, RecMapTag)
 {
     RbNode* parent = Anchor();
     RbNode* n = mAnchor.parent;
     while (n) {
         parent = n;
-        n = KeyLess(v->key, n->key) ? n->left : n->right;
+        n = KeyLess(value.key, n->key) ? n->left : n->right;
     }
-    DoInsertValue(out, parent, v, false);
-    return out;
+    return DoInsertValue(parent, value, false);
 }
 
 // @ 0x008d9f80
@@ -2724,98 +2723,80 @@ int PFIndexModifiable::GetTotalDiskSize()
     }
     return nTotal;}
 
-// @ 0x008daff0
-bool PFIndexModifiable_s008d_aff0::Write(void** ppBuf, unsigned* pSize, unsigned count, char flag)
+// The map's end, its last bucket read through a pointer as retail does.
+static __forceinline HTIterator EndOf(const HT& map)
 {
-    bool bSameFirst = true;    // every record's key.mType equals the first record's
-    bool bSameLast = true;     // every record's key.mGroup equals the last record's
-    unsigned nFirstOffset = 0;
-    unsigned nLastOffset = 0;
+    _ReadWriteBarrier();
+    HTNode** const bucket = map.mpBucketArray + map.mnBucketCount;
+    return HTIterator(*(HTNode* volatile*)bucket, bucket);
+}
 
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0)
-            ++pb;
-        p = *pb;
-    }
-    if (mItemsMap.mnElementCount == 0) {
-        bSameFirst = false;
-        bSameLast = false;
+// Writes the index as Read reads it: a header word that says which key parts all records share, those parts, then
+// each record without them.
+// @ 0x008daff0
+bool PFIndexModifiable_s008d_aff0::Write(void*& data, unsigned int& size, unsigned int count, bool allSaved)
+{
+    bool constantType = true;
+    bool constantGroup = true;
+    bool constantInstanceHigh = true;
+    uint32 type = 0;
+    uint32 group = 0;
+
+    HTIterator it = mItemsMap.begin();
+    if (mItemsMap.mnElementCount != 0) {
+        type = it->mType;
+        group = it->mGroup;
+        ++it;
     } else {
-        nLastOffset = p->mGroup;
-        nFirstOffset = p->mType;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
+        constantType = false;
+        constantGroup = false;
     }
-    while (p != mItemsMap.mpBucketArray[mItemsMap.mnBucketCount]) {
-        if (!bSameFirst || p->mType != nFirstOffset)
-            bSameFirst = false;
-        if (bSameLast && p->mGroup == nLastOffset)
-            bSameLast = true;
-        else
-            bSameLast = false;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
+    for (const HTIterator end = EndOf(mItemsMap); it != end; ++it) {
+        constantType = constantType && it->mType == type;
+        constantGroup = constantGroup && it->mGroup == group;
     }
-    int nElem = 0x20;
-    *pSize = 4;
-    if (bSameFirst) {
-        *pSize = 8;
-        nElem = 0x1c;
-    }
-    if (bSameLast) {
-        *pSize += 4;
-        nElem -= 4;
-    }
-    *pSize += 4;
-    int nTotal = (int)*pSize + (nElem - 4) * (int)count;
-    *pSize = (unsigned)nTotal;
-    unsigned* pBuf = (unsigned*)((void* (__thiscall*)(void*, unsigned, const char*, int))
-                                 (*(void***)mpAllocator)[8 / 4])(mpAllocator, (unsigned)nTotal, (const char*)0x140a1dc, 0);
-    *ppBuf = pBuf;
-    if (pBuf == 0)
-        return false;
 
-    unsigned* pOut = pBuf;
-    int i = 1;
-    *pOut = (-(unsigned)bSameLast & 2) | (bSameFirst ? 1u : 0u) | 4;
-    if (bSameFirst) {
-        pBuf[1] = nFirstOffset;
-        i = 2;
+    uint32 recordSize = 8 * sizeof(uint32);
+    size = sizeof(uint32);
+    if (constantType) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
     }
-    if (bSameLast) {
-        pBuf[i] = nLastOffset;
-        ++i;
+    if (constantGroup) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
     }
-    pBuf[i] = 0;
-    pOut = pBuf + i + 1;
+    if (constantInstanceHigh) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
+    }
+    size += recordSize * count;
 
-    HTNode** pb2 = mItemsMap.mpBucketArray;
-    HTNode* q = *pb2;
-    if (q == 0) {
-        ++pb2;
-        while (*pb2 == 0) ++pb2;
-        q = *pb2;
+    data = mpAllocator->Alloc(size, "Resource/PFIndexModifiable_image", 0);
+    if (data) {
+        uint32* words = (uint32*)data;
+        uint32 index = 0;
+        words[index++] = (constantType ? 1 : 0) | (constantGroup ? 2 : 0) | (constantInstanceHigh ? 4 : 0);
+        if (constantType)
+            words[index++] = type;
+        if (constantGroup)
+            words[index++] = group;
+        words[index++] = 0;                 // the instances' high half
+
+        for (HTConstIterator record = mItemsMap.begin(), end = EndOf(mItemsMap); record != end; ++record) {
+            if (!constantType)
+                words[index++] = record->mType;
+            if (!constantGroup)
+                words[index++] = record->mGroup;
+            words[index++] = record->mInstance;
+            words[index++] = record->mnOffset;
+            words[index++] = record->mnSize | 0x80000000;
+            words[index++] = record->mnSizeDecompressed;
+            words[index++] = record->mnCompressionType | ((record->mbSaved || allSaved) ? 0x10000 : 0);
+        }
+        return true;
     }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    while (q != end) {
-        if (!bSameFirst)
-            *pOut++ = q->mType;
-        if (!bSameLast)
-            *pOut++ = q->mGroup;
-        pOut[0] = q->mInstance;
-        pOut[1] = q->mnOffset;
-        pOut[2] = q->mnSize | 0x80000000;
-        pOut[3] = q->mnSizeDecompressed;
-        unsigned hi = (q->mbSaved == 0 && flag == 0) ? 0u : 0x10000u;
-        pOut[4] = (unsigned)q->mnCompressionType | hi;
-        pOut += 5;
-        q = q->mpNext;
-        while (q == 0) { ++pb2; q = *pb2; }
-    }
-    return true;
+    return false;
 }
 
 // @ 0x008db230
@@ -2879,42 +2860,92 @@ __declspec(noinline) void HoleSet_s008d_aff0::Reset(int extent)
     mExtent = extent;
 }
 
+struct FileRecordInfo {
+    unsigned int mnOffset;   // +0x00
+    unsigned int mnSize;   // +0x04
+    unsigned int mnSizeDecompressed;   // +0x08
+    unsigned short mnCompressionType;   // +0x0c
+    bool mbSaved;   // +0x0e
+    FileRecordInfo() : mnOffset(0), mnSize(0), mnSizeDecompressed(0), mnCompressionType(0), mbSaved(false) {}
+};
+struct FileRecord {
+    EA::ResourceMan::Key first;
+    FileRecordInfo second;
+    FileRecord(const EA::ResourceMan::Key& key, const FileRecordInfo& value) : first(key), second(value) {}
+};
+struct FileRecordNode {
+    FileRecord mValue;
+    FileRecordNode* mpNext;
+};
+struct FileRecordIterator {
+    FileRecordNode* mpNode;
+    FileRecordNode** mpBucket;
+    FileRecordIterator(FileRecordNode* node, FileRecordNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    FileRecordIterator(FileRecordNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    FileRecordIterator(const FileRecordIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    FileRecord& operator*() const { return mpNode->mValue; }
+};
+struct FileInsertResult {
+    FileRecordIterator first;
+    bool second;
+    FileInsertResult(const FileRecordIterator& iterator, bool inserted) : first(iterator), second(inserted) {}
+    FileInsertResult(FileRecordNode* node, FileRecordNode** bucket, bool inserted) : first(node, bucket), second(inserted) {}
+};
+struct UniqueKeysTag {};
+struct RehashResult {
+    bool   mbNeeded;
+    uint32 mnBucketCount;
+};
+struct FileRecordMap {
+    uint32                         mnFunctors;     // +0x00
+    FileRecordNode**               mpBucketArray;  // +0x04
+    uint32                         mnBucketCount;  // +0x08
+    uint32                         mnElementCount; // +0x0c
+    PoolRehashPolicy               mRehashPolicy;  // +0x10
+    EA::Allocator::ICoreAllocator* mpAllocator;    // +0x1c
+    uint32                         mnAllocFlags;   // +0x20
+
+    __forceinline FileRecordNode* DoFindNode(FileRecordNode* node, const EA::ResourceMan::Key& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key.mInstance == node->mValue.first.mInstance && key.mType == node->mValue.first.mType && key.mGroup == node->mValue.first.mGroup)
+                return node;
+        }
+        return 0;
+    }
+    __forceinline FileRecordNode* DoAllocateNode(const FileRecord& value)
+    {
+        FileRecordNode* const node = (FileRecordNode*)mpAllocator->Alloc(sizeof(FileRecordNode), 0, mnAllocFlags);
+        if (node)
+            memcpy(&node->mValue, &value, sizeof(FileRecord));
+        node->mpNext = 0;
+        return node;
+    }
+    FileRecordIterator find(const EA::ResourceMan::Key& key);              // 0x008db3d0
+    FileRecordIterator end() { return FileRecordIterator(mpBucketArray + mnBucketCount); }
+    FileInsertResult DoInsertValue(const FileRecord& value, UniqueKeysTag);   // 0x008db450
+    FileInsertResult insert(const FileRecord& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
 // @ 0x008db450
-HTInsertResult_s008db450 HT::InsertUnique(const void* val, unsigned flags)
+FileInsertResult FileRecordMap::DoInsertValue(const FileRecord& value, UniqueKeysTag)
 {
-    (void)flags;
-    const unsigned* v = (const unsigned*)val;
-    unsigned group = v[2];
-    unsigned instance = v[0];
-    unsigned hash = instance ^ group;
-    unsigned bucket = hash % mnBucketCount;
-    HTNode* node = mpBucketArray[bucket];
-    unsigned savedHash = hash;
-    HTNode** slot = mpBucketArray + bucket;
-    if (node != 0) {
-        do {
-            if (instance == node->mInstance && v[1] == node->mType && group == node->mGroup)
-                return HTInsertResult_s008db450(node, slot, false);
-            node = node->mpNext;
-        } while (node != 0);
+    const uint32 hash = value.first.mInstance ^ value.first.mGroup;
+    uint32 bucket = hash % mnBucketCount;
+    FileRecordNode* const found = DoFindNode(mpBucketArray[bucket], value.first);
+    if (found == 0) {
+        RehashResult rehash;
+        mRehashPolicy.GetRehashRequired((unsigned char*)&rehash, mnBucketCount, mnElementCount, 1);
+        FileRecordNode* const node = DoAllocateNode(value);
+        if (rehash.mbNeeded) {
+            bucket = hash % rehash.mnBucketCount;
+            ((HashTable*)this)->DoRehash3(rehash.mnBucketCount);
+        }
+        node->mpNext = mpBucketArray[bucket];
+        mpBucketArray[bucket] = node;
+        ++mnElementCount;
+        return FileInsertResult(node, mpBucketArray + bucket, true);
     }
-    int rehash[2];
-    reinterpret_cast<PoolRehashPolicy*>((char*)this + 0x10)->GetRehashRequired((unsigned char*)&rehash[0], mnBucketCount, mnElementCount, 1);
-    HTNode* n = (HTNode*)((void* (__thiscall*)(void*, int, unsigned, unsigned))
-                          (*(void***)mpCoreAllocator)[8 / 4])(mpCoreAllocator, 0x20, 0, mnFlags);
-    if (n != 0) {
-        memcpy(n, val, 28);
-        hash = savedHash;
-    }
-    n->mpNext = 0;
-    if (*(unsigned char*)&rehash[0]) {
-        bucket = hash % (unsigned)rehash[1];
-        reinterpret_cast<HashTable*>(this)->DoRehash3(rehash[1]);
-    }
-    n->mpNext = mpBucketArray[(int)bucket];
-    mpBucketArray[(int)bucket] = n;
-    ++mnElementCount;
-    return HTInsertResult_s008db450(n, mpBucketArray + (int)bucket, true);
+    return FileInsertResult(found, mpBucketArray + bucket, false);
 }
 
 // @ 0x008db560
@@ -3016,7 +3047,7 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
 {
     (void)alloc;
     vtbl = (void**)g_1436878;
-    mpAllocator = alloc;
+    mpAllocator = (EA::Allocator::ICoreAllocator*)alloc;
     ((EA::Trace::C25f30*)((char*)this + 8))->F((int)(alloc), 0x80, 0x20);
     *(float*)((char*)this + 0x38) = g_1485720;
     *(float*)((char*)this + 0x3c) = 2.0f;
@@ -3126,131 +3157,65 @@ extern "C" void FUN_008db8f0(SortRecord_008db8f0** first, SortRecord_008db8f0** 
         FUN_008db630((int*)first, (int*)last, (int*)last, compare.mUnk00);
 }
 
+// Reads the index of a version 1 package: a header word that says which key parts all records share, those parts,
+// then each record without them.  A record's size has its top bit set when compression type and flags follow it.
 // @ 0x008db9b0
-bool PFIndexModifiable_s008d_aff0::Read(void* buf, unsigned a3, unsigned count, char flag)
+bool PFIndexModifiable_s008d_aff0::Read(const void* data, unsigned int size, unsigned int count, bool saved)
 {
-    (void)a3;
-    unsigned* p = (unsigned*)buf;
-    unsigned u = p[0];
-    if (((u >> 2) & 1) == 0)
+    const uint32* words = (const uint32*)data;
+    const uint32 header = words[0];
+    uint32 index = 1;
+    const bool constantType = (header & 1) != 0;
+    const bool constantGroup = ((header >> 1) & 1) != 0;
+    const bool constantInstanceHigh = ((header >> 2) & 1) != 0;
+    if (!constantInstanceHigh)
         return false;
-    unsigned i = 1;
-    unsigned firstOffset = 0xffffffff;
-    if (u & 1) {
-        firstOffset = p[1];
-        i = 2;
-    }
-    unsigned pos = 0xffffffff;
-    if ((u >> 1) & 1) {
-        pos = p[i];
-        ++i;
-    }
-    if (p[i] != 0)
+
+    const uint32 type = constantType ? words[index++] : 0xffffffff;
+    const uint32 group = constantGroup ? words[index++] : 0xffffffff;
+    const uint32 instanceHigh = words[index++];
+    if (instanceHigh != 0)
         return false;
-    if (count != 0) {
-        unsigned* q = p + i + 1;
-        unsigned sel = u;
-        do {
-            unsigned offset;
-            if (sel & 1)
-                offset = firstOffset;
-            else { offset = *q; ++q; }
-            if (((u >> 1) & 1) == 0) { pos = *q; ++q; }
 
-            unsigned mi = q[0];
-            unsigned f1 = q[1];
-            unsigned f2 = q[2];
-            unsigned f3 = q[3];
-            q += 4;
-
-            unsigned comp;
-            if ((int)f2 < 0) {
-                unsigned x = *q;
-                ++q;
-                f2 &= 0x7fffffff;
-                comp = (x & 0xffff) | (((x >> 16) & 1) << 16);
-            } else {
-                comp = (f2 == f3) ? 0u : 0xffffu;
-            }
-            if (flag)
-                comp = (comp & 0xffff) | 0x10000;
-
-            unsigned val[7];
-            val[0] = mi;
-            val[1] = offset;
-            val[2] = pos;
-            val[3] = f1;
-            val[4] = f2;
-            val[5] = f3;
-            val[6] = comp;
-            void* out[3];
-            mItemsMap.InsertUnique(&val[0], 0);
-
-            --count;
-            if (count == 0)
-                break;
-            sel = u & 0xff;
-        } while (true);
+    for (unsigned int i = 0; i < count; ++i) {
+        EA::ResourceMan::Key key;
+        FileRecordInfo info;
+        key.mType = constantType ? type : words[index++];
+        key.mGroup = constantGroup ? group : words[index++];
+        key.mInstance = words[index++];
+        info.mnOffset = words[index++];
+        info.mnSize = words[index++];
+        info.mnSizeDecompressed = words[index++];
+        if (info.mnSize & 0x80000000) {
+            const uint32 flags = words[index++];
+            info.mnSize &= 0x7fffffff;
+            info.mnCompressionType = (unsigned short)flags;
+            info.mbSaved = ((flags >> 16) & 1) != 0;
+        } else {
+            if (info.mnSize == info.mnSizeDecompressed)
+                info.mnCompressionType = 0;
+            else
+                info.mnCompressionType = 0xffff;
+            info.mbSaved = false;
+        }
+        if (saved)
+            info.mbSaved = true;
+        ((FileRecordMap&)mItemsMap).insert(FileRecord(key, info));
     }
     return true;
 }
 
-struct Key_008dbb10 {
-    unsigned int mInstance;
-    unsigned int mType;
-    unsigned int mGroup;
-};
-struct FileInfo_008dbb10 {
-    unsigned int mnOffset;   // +0x00
-    unsigned int mnSize;   // +0x04
-    unsigned int mnSizeDecompressed;   // +0x08
-    unsigned short mnCompressionType;   // +0x0c
-    bool mbSaved;   // +0x0e
-    FileInfo_008dbb10() : mnOffset(0), mnSize(0), mnSizeDecompressed(0), mnCompressionType(0), mbSaved(false) {}
-};
-struct Pair_008dbb10 {
-    Key_008dbb10 first;
-    FileInfo_008dbb10 second;
-    Pair_008dbb10(const Key_008dbb10& key, const FileInfo_008dbb10& value) : first(key), second(value) {}
-};
-struct Node_008dbb10 {
-    Pair_008dbb10 mValue;
-    Node_008dbb10* mpNext;
-};
-struct Iterator_008dbb10 {
-    Node_008dbb10* mpNode;
-    Node_008dbb10** mpBucket;
-    Iterator_008dbb10(Node_008dbb10* node, Node_008dbb10** bucket) : mpNode(node), mpBucket(bucket) {}
-    Iterator_008dbb10(Node_008dbb10** bucket) : mpNode(*bucket), mpBucket(bucket) {}
-    Iterator_008dbb10(const Iterator_008dbb10& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
-    Pair_008dbb10& operator*() const { return mpNode->mValue; }
-};
-struct InsertResult_008dbb10 {
-    Iterator_008dbb10 first;
-    bool second;
-    InsertResult_008dbb10(const Iterator_008dbb10& iterator, bool inserted) : first(iterator), second(inserted) {}
-};
-struct UniqueTag_008dbb10 {};
-struct Table_008dbb10 {
-    int mnFunctors;   // +0x00
-    Node_008dbb10** mpBucketArray;   // +0x04
-    unsigned int mnBucketCount;   // +0x08
-    Iterator_008dbb10 find(const Key_008dbb10& key);   // 0x008db3d0
-    Iterator_008dbb10 end() { return Iterator_008dbb10(mpBucketArray + mnBucketCount); }
-    InsertResult_008dbb10 DoInsertValue(const Pair_008dbb10& value, UniqueTag_008dbb10);   // 0x008db450
-    InsertResult_008dbb10 insert(const Pair_008dbb10& value) { return DoInsertValue(value, UniqueTag_008dbb10()); }
-};
 // @ 0x008dbb10
 void* HT::GetFileInfoRef(const void* key)
 {
-    Table_008dbb10& table = (Table_008dbb10&)*this;
-    const Key_008dbb10& id = *(const Key_008dbb10*)key;
+    FileRecordMap& table = (FileRecordMap&)*this;
+    const EA::ResourceMan::Key& id = *(const EA::ResourceMan::Key*)key;
     {
-        const Iterator_008dbb10 it = table.find(id);
+        const FileRecordIterator it = table.find(id);
         if (it.mpNode != table.end().mpNode)
             return &(*it).second;
     }
-    return &(*table.insert(Pair_008dbb10(id, FileInfo_008dbb10())).first).second;
+    return &(*table.insert(FileRecord(id, FileRecordInfo())).first).second;
 }
 
 struct FileKey_008dbcf0 {
