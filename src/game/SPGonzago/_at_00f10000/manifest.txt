@@ -152,3 +152,4 @@
 ../src/game/SPGonzago/_at_00f10000.cpp  ?RecordResults@cScenarioResultsRecorder@@QAEX_N@Z  00f16580  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?HandleMessage@cScenarioPlayMode_s00f1_c690@Simulator@@UAE_NIPAX@Z  00f1c690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?Update@Bar@@QAEXXZ  00f1ecf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?SetPaletteItem@cScenarioUnlockItemUI@@QAEXPAVcSPPaletteItem@SP@@@Z  00f12b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
