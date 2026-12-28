@@ -889,9 +889,6 @@ struct RefRecordOps {
 struct RefRecordOps2 {
     void* Assign2(const void* src);
 };
-struct cAppModeEditorBase {
-    void HandleGameCommandMessage(void* arg);
-};
 struct NounCreator {
     void* GetOrCreate();
 };
@@ -3718,6 +3715,7 @@ struct BeamFlags {
     void set(uint32_t i, bool value) { if (value) mWord[0] |= (1u << i); else mWord[0] &= ~(1u << i); }
 };
 struct BeamMgr2 {
+    void HandleGameCommandMessage(void* arg);
     uint32_t pad0[0x16504 / 4];
     Light** lightBegin;       // +0x16504
     Light** lightEnd;         // +0x16508
@@ -5568,7 +5566,7 @@ extern "C" int __fastcall FUN_00b01d30(char* self, int edx_unused, int a4)
     return (int)(t1040);
 }
 // @ 0x00b01db0
-void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
+void BeamMgr2::HandleGameCommandMessage(void* arg)
 {
     u8* self = (u8*)this;
     u32 key = (u32)arg;
