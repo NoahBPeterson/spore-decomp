@@ -45,6 +45,7 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSpeciesArchetype.h"
 #include "SP/cGameNounManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
@@ -1008,6 +1009,7 @@ struct Eh {
     uint     bucketCount;                                   // +0x08
     uint     size;                                          // +0x0c
     char     pad10[0x10];
+    HtNode* End() const { return bucket[bucketCount]; }
     void Find(HIter* it, const void* key);                  // 0x00645ed0
     void Insert2(HIter* it, const void* key, uint tag);     // 0x00ba3250
     void* GetOrAdd2(const void* key);                       // 0x00ba3a80
@@ -3844,97 +3846,91 @@ void* __fastcall FUN_00ba3ef0(void* self_)
     return s;
 }
 
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);   // 0x00b5f950, shared by every AutoRefCount
+namespace s00f3c060 { int GetThing(); }                     // 0x00f3c0e0
+namespace SP { struct cGameData_s00b1_81d0 { unsigned int GetDefinition(); }; }   // 0x00b18530
+// The vtable slots of a creature that the relationship lookup calls.
+struct RelationCreature {
+    virtual int AddRef(); virtual int Release();
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsDestroyed();                             // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v2a(); virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual bool IsAvatar();                                // +0xd0
+
+    const SP::cSPCreatureBase* Base() const { return (const SP::cSPCreatureBase*)this; }
+    bool TestFlag(int bit) const { return (Base()->mGeneralFlags >> bit) & 1; }
+    const port_00ba39f0::RelationKey& SpeciesKey() const { return (const port_00ba39f0::RelationKey&)Base()->mSpeciesKey; }
+};
+struct CreatureNode { RelationCreature* mpCreature; int mRelation; };   // a node of Goal::map2
+struct CreatureIterator { CreatureNode* mpNode; CreatureNode** mpBucket; };
+extern "C" char* gpGlobalUI;                                // 0x016c7aa4
+
 // @ 0x00ba3f90
 int Goal::Resolve(const void* key, void* a_, void* b_)
 {
-    Goal* self = this;
-    char* a = (char*)a_;
-    char* b = (char*)b_;
-    const uint* k = (const uint*)key;
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == &g_1654c10) {
-        if ((a == 0 || ((*(uint*)(a + 0xb58) >> 9) & 1)) &&
-            (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)))
+    RelationCreature* a = (RelationCreature*)a_;
+    RelationCreature* b = (RelationCreature*)b_;
+    if (SP_GetCurrentGameMode() == &g_1654c10) {
+        if ((!a || a->TestFlag(9)) && (!b || b->TestFlag(9)))
             return 6;
-        a = 0;
-        if (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)) {
-            if (a_ == 0) return 0;
-            a = (char*)a_;
-            if ((*(uint*)(a + 0xb58) >> 9) & 1) return 0;
-        }
-        if (a == 0) return 0;
-        char ok = (*(char(__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-        if (ok == 0 && *(char*)(a + 0xb5e) == 0) {
-            HIter it;
-            self->map2.Find(&it, &a);
-            if (it.node == self->map2.bucket[self->map2.bucketCount]) {
-                void* mgr = *(void**)0x016c7aa4;    // cThingManager singleton
-                void* thing = (*(void*(__thiscall**)(void*))((char*)*(void**)mgr + 0x74))(mgr);
-                int val;
-                if (((*(uint*)(a + 0xb58) >> 8) & 1) == 0) {
-                    void* gd = ((GameData_s00ba_3860*(*)(char*, void*))0x00b18530)(a, thing);
-                    val = ((int(__cdecl*)(void*, int, void*))0x00ba28a0)(gd, 0, a);
-                } else {
-                    val = 6;
+        RelationCreature* held = 0;
+        EA::AutoRefCount<EA::UTFWinControls::IWinText>& reference = (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)held;
+        if (b && !b->TestFlag(9))
+            reference = (EA::UTFWinControls::IWinText*)b;
+        else if (a && !a->TestFlag(9))
+            reference = (EA::UTFWinControls::IWinText*)a;
+        if (held) {
+            RelationCreature* creature = held;
+            _ReadWriteBarrier();
+            if (!creature->IsDestroyed() && !creature->Base()->mbDead) {
+                CreatureIterator it;
+                map2.Find((HIter*)&it, &held);
+                if (it.mpNode != (CreatureNode*)map2.End()) {
+                    const int relation = it.mpNode->mRelation;
+                    creature->Release();
+                    return relation;
                 }
-                void* slot = self->map2.GetOrAdd2(&a);
-                *(int*)slot = val;
-                (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
-                return val;
+                const int playerThing = ((int (__thiscall*)(void*))&s00f3c060::GetThing)(*(void**)(gpGlobalUI + 0x74));
+                const int relation = creature->TestFlag(8) ? 6
+                    : FUN_00ba28a0((void*)((SP::cGameData_s00b1_81d0*)creature)->GetDefinition(), playerThing, creature);
+                *(int*)map2.GetOrAdd2(&held) = relation;
+                const int stored = *(int*)map2.GetOrAdd2(&held);
+                creature->Release();
+                return stored;
             }
-            int r = *(int*)((char*)it.node + 4);
-            (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
-            return r;
+            creature->Release();
         }
-        (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
         return 0;
     }
-    if (a != 0) {
-        if (b != 0) {
-            char c1 = (*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a);
-            if (c1 == 0) {
-                char c2 = (*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b);
-                if (c2 == 0) goto lab_424d;
-            }
+    if (!a || !b || a->IsAvatar() || b->IsAvatar()) {
+        if (a && a->IsAvatar() && (!b || b->IsAvatar()))
+            return 6;
+        port_00ba39f0::RelationKey species = *(const port_00ba39f0::RelationKey*)key;
+        if (a && !a->IsAvatar())
+            species = a->SpeciesKey();
+        else if (b && !b->IsAvatar())
+            species = b->SpeciesKey();
+        port_00ba39f0::RelationMap& speciesRelations = (port_00ba39f0::RelationMap&)map1;
+        const port_00ba39f0::Iterator it = speciesRelations.find(species);
+        if (it.mpNode != speciesRelations.mpBucketArray[speciesRelations.mnBucketCount] && it->second.mnA)
+            return it->second.mnA;
+        if (a && !a->TestFlag(9)) {
+            const SP::cSpeciesArchetype* archetype = a->Base()->GetArchetype();
+            if (archetype)
+                return archetype->initialAvatarRelationship;
         }
-        if ((*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a) != 0) {
-            if (b == 0) return 6;
-            if ((*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b) != 0) return 6;
-        }
-    }
-    {
-        uint local[3];
-        local[0] = k[0]; local[1] = k[1]; local[2] = k[2];
-        if (a == 0 || (*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a) != 0) {
-            if (b != 0 && (*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b) == 0) {
-                local[0] = *(uint*)(b + 0xb28);
-                local[1] = *(uint*)(b + 0xb2c);
-                local[2] = *(uint*)(b + 0xb30);
-            }
-        } else {
-            local[0] = *(uint*)(a + 0xb28);
-            local[1] = *(uint*)(a + 0xb2c);
-            local[2] = *(uint*)(a + 0xb30);
-        }
-        HIter it;
-        self->map1.Find(&it, local);
-        if (it.node != self->map1.bucket[self->map1.bucketCount] &&
-            *(int*)((char*)it.node + 0xc) != 0)
-            return *(int*)((char*)it.node + 0xc);
-    }
-    {
-        if (a != 0 && ((*(uint*)(a + 0xb58) >> 9) & 1) == 0) {
-            const void* c = ((SP::cSPCreatureBase*)a)->GetArchetype();
-            if (c) return *(int*)((char*)c + 0x390);
-        }
-        if (b != 0 && ((*(uint*)(b + 0xb58) >> 9) & 1) == 0) {
-            const void* c = ((SP::cSPCreatureBase*)b)->GetArchetype();
-            if (c) return *(int*)((char*)c + 0x390);
+        if (b && !b->TestFlag(9)) {
+            const SP::cSpeciesArchetype* archetype = b->Base()->GetArchetype();
+            if (archetype)
+                return archetype->initialAvatarRelationship;
         }
     }
-lab_424d:
-    if (a != 0 && b != 0)
-        return ((int(__cdecl*)(char*, char*))0x00ba27b0)(a, b);
+    if (a && b)
+        return ((int (__thiscall*)(Goal*, void*, void*))&FUN_00ba27b0)(this, a, b);
     return 0;
 }
 
