@@ -24,3 +24,4 @@
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?ReadStyles@TextStyleReader_s00896800@@QAE_NXZ  00897350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??0TextStyleReader_s00895630@@QAE@IPBD0@Z  00897530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??ANameMap_00897350@@QAEAAIABUName_00897350@@@Z  00896210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?ParseProperty@TextStyleReader_s00895630@@QAE_NPAUTextStyle@Text@EA@@@Z  00896900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

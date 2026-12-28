@@ -586,87 +586,94 @@ static const IStaticDefinition_s00895630<float> sFontSizes_s00895630[] =
     { "x-large", 15.869999f }, { "x-small", 9.073725f }, { "xx-large", 18.2505f },
     { "xx-small", 7.8901954f }
 };
-static const IStaticDefinition_s00895630<int> sDigitSub_s00896800[] =
+static const IStaticDefinition_s00895630<int> sEffects[] = { { "depressed", 4 }, { "none", 0 }, { "outline", 1 }, { "raised", 3 }, { "shadow", 2 } };  // 0x015496f0
+
+// The properties ParseProperty knows, and their names (0x01549518, sorted by name).
+enum TextStyleProperty
 {
-    { "context", 1 }, { "depressed", 3 }, { "invalid", 4 }, { "national", 2 }, { "none", 0 }
+    PropertyBackgroundColor   = 0,
+    PropertyColor             = 1,
+    PropertyDigitSubstitution = 2,
+    PropertyFont              = 3,
+    PropertyFontEffect        = 4,
+    PropertyEmphasisPosition  = 5,
+    PropertyEmphasisStyle     = 6,
+    PropertyFontFamily        = 7,
+    PropertyFontPitch         = 8,
+    PropertyFontSize          = 9,
+    PropertyFontSmooth        = 10,
+    PropertyFontStretch       = 11,
+    PropertyFontStyle         = 12,
+    PropertyFontVariant       = 13,
+    PropertyFontWeight        = 14,
+    PropertyLetterSpacing     = 15,
+    PropertyLineSpacing       = 16,
+    PropertyPasswordMode      = 17,
+    PropertyTextAlign         = 18,
+    PropertyTextDecoration    = 19,
+    PropertyTextJustify       = 20,
+    PropertyTextOverflow      = 21,
+    PropertyVerticalAlign     = 22,
+    PropertyWordSpacing       = 23,
+    PropertyWrapOption        = 24,
+    PropertyIgnored           = 25
+};
+static const IStaticDefinition_s00895630<int> sProperties[] =
+{
+    { "background-color", PropertyBackgroundColor }, { "color", PropertyColor },
+    { "digit-substitution", PropertyDigitSubstitution }, { "font", PropertyFont },
+    { "font-effect", PropertyFontEffect }, { "font-emphasis-position", PropertyEmphasisPosition },
+    { "font-emphasis-style", PropertyEmphasisStyle }, { "font-family", PropertyFontFamily },
+    { "font-size", PropertyFontSize }, { "font-smooth", PropertyFontSmooth },
+    { "font-stretch", PropertyFontStretch }, { "font-style", PropertyFontStyle },
+    { "font-variant", PropertyFontVariant }, { "font-weight", PropertyFontWeight },
+    { "letter-spacing", PropertyLetterSpacing }, { "line-spacing", PropertyLineSpacing },
+    { "password-mode", PropertyPasswordMode }, { "text-align", PropertyTextAlign },
+    { "text-decoration", PropertyTextDecoration }, { "text-justify", PropertyTextJustify },
+    { "text-overflow-mode", PropertyTextOverflow }, { "text-valign", PropertyVerticalAlign },
+    { "vertical-align", PropertyVerticalAlign }, { "whitespace", PropertyWrapOption },
+    { "word-spacing", PropertyWordSpacing }, { "wrap-option", PropertyWrapOption }
 };
 
-// Property-name table (retail .data at 0x01549518).
-static const IStaticDefinition_s00895630<int> sPropertyTable_s00896800[] =
-{
-    { "background-color", 1 }, { "color", 0 }, { "emphasis-position", 5 },
-    { "emphasis-style", 2 },   { "font", 3 },  { "font-effect", 4 },
-    { "font-family", 7 },      { "font-pitch", 8 }, { "font-size", 9 },
-    { "font-size-adjust", 14 },{ "font-smooth", 10 }, { "font-style", 12 },
-    { "font-variant", 6 },     { "font-weight", 13 }, { "letter-spacing", 21 },
-    { "line-height", 11 },     { "text-alignment", 18 }, { "text-decoration", 17 },
-    { "text-indent", 15 },     { "text-overflow", 23 }, { "text-transform", 19 },
-    { "text-wrap", 20 },       { "vertical-align", 22 }, { "white-space", 24 },
-    { "word-spacing", 16 },    { "invalid", 25 }
-};
-
-// Per-property value tables (each keyed by the enum it assigns).
-static const IStaticDefinition_s00895630<int> sJustify_s00896800[] =
-{
-    { "bottom", 5 }, { "center", 1 }, { "left", 2 },
-    { "none", 0 }, { "right", 3 }, { "top", 4 }
-};
-static const IStaticDefinition_s00895630<float> sFontWeight_s00896800[] =
+// The values each property takes, sorted by name (0x015495f0 to 0x015497d0).
+static const IStaticDefinition_s00895630<int> sFontStyles[] = { { "italic", 2 }, { "normal", 0 }, { "oblique", 1 } };
+static const IStaticDefinition_s00895630<float> sFontWeights[] =
 {
     { "bold", 700.0f }, { "bolder", 900.0f }, { "lighter", 100.0f }, { "normal", 400.0f }
 };
-static const IStaticDefinition_s00895630<int> sPitch_s00896800[] =
-{ { "fixed", 0 }, { "variable", 1 } };
-static const IStaticDefinition_s00895630<int> sHAlign_s00896800[] =
-{ { "center", 1 }, { "justify", 3 }, { "left", 0 }, { "right", 2 } };
-static const IStaticDefinition_s00895630<int> sTextWrap_s00896800[] =
-{
-    { "char", 2 }, { "char-hyphen", 6 }, { "hyphen", 4 }, { "none", 0 },
-    { "word", 1 }, { "word-char", 3 },   { "word-hyphen", 5 }
-};
-static const IStaticDefinition_s00895630<int> sTextOverflow_s00896800[] =
-{ { "clip", 0 }, { "ellipsis", 1 }, { "fade", 2 } };
-static const IStaticDefinition_s00895630<unsigned short> sDecoration_s00896800[] =
+static const IStaticDefinition_s00895630<int> sFontVariants[] = { { "normal", 0 }, { "small-caps", 1 } };
+static const IStaticDefinition_s00895630<int> sFontPitches[] = { { "fixed", 0 }, { "variable", 1 } };
+static const IStaticDefinition_s00895630<unsigned short> sDecorations[] =
 {
     { "line-through", 4 }, { "none", 0 }, { "overline", 2 }, { "underline", 1 }
 };
-static const IStaticDefinition_s00895630<int> sEmphasisStyle_s00896800[] =
-{ { "accent", 1 }, { "circle", 3 }, { "disc", 4 }, { "dot", 2 }, { "none", 0 } };
-static const IStaticDefinition_s00895630<int> sEmphasisPosition_s00896800[] =
-{ { "before", 1 }, { "none", 0 } };
-static const IStaticDefinition_s00895630<int> sPassword_s00896800[] =
-{ { "disc", 1 }, { "none", 0 } };
-
-// Property selector ids (index into ParseProperty's dispatch table at 0x00896cf4).
-enum TextStylePropertyID_s00896800
+static const IStaticDefinition_s00895630<int> sVerticalAlignments[] = { { "bottom", 2 }, { "middle", 1 }, { "top", 0 } };
+static const IStaticDefinition_s00895630<int> sAlignments[] =
 {
-    PropertyColor            = 0,
-    PropertyBackgroundColor  = 1,
-    PropertyEmphasisStyle    = 2,
-    PropertyFont             = 3,
-    PropertyFontEffect       = 4,
-    PropertyEmphasisPosition = 5,
-    PropertyFontVariant      = 6,
-    PropertyFontFamily       = 7,
-    PropertyFontPitch        = 8,
-    PropertyFontSize         = 9,
-    PropertyFontSmooth       = 10,
-    PropertyLineHeight       = 11,
-    PropertyFontStyle        = 12,
-    PropertyFontWeight       = 13,
-    PropertyFontSizeAdjust   = 14,
-    PropertyTextIndent       = 15,
-    PropertyWordSpacing      = 16,
-    PropertyTextDecoration   = 17,
-    PropertyTextAlignment    = 18,
-    PropertyTextTransform    = 19,
-    PropertyTextWrap         = 20,
-    PropertyLetterSpacing    = 21,
-    PropertyVerticalAlign    = 22,
-    PropertyTextOverflow     = 23,
-    PropertyWhiteSpace       = 24,
-    PropertyUnknown          = 25
+    { "center", 1 }, { "justify", 3 }, { "left", 0 }, { "right", 2 }
 };
+static const IStaticDefinition_s00895630<int> sWrapOptions[] =
+{
+    { "emergency", 4 }, { "hard-wrap", 3 }, { "no-wrap", 0 }, { "normal", 1 },
+    { "nowrap", 0 }, { "soft-wrap", 2 }, { "wrap", 1 }
+};
+static const IStaticDefinition_s00895630<int> sFontSmoothing[] = { { "always", 1 }, { "auto", 0 }, { "never", 0 } };
+static const IStaticDefinition_s00895630<int> sJustifications[] =
+{
+    { "distribute", 2 }, { "inter-cluster", 4 }, { "inter-ideograph", 1 },
+    { "inter-word", 0 }, { "kashida", 5 }, { "newspaper", 3 }
+};
+static const IStaticDefinition_s00895630<int> sOverflowModes[] = { { "clip", 1 }, { "ellipsis", 2 }, { "none", 0 } };
+static const IStaticDefinition_s00895630<int> sEmphasisStyles[] =
+{
+    { "accent", 1 }, { "circle", 3 }, { "disc", 4 }, { "dot", 2 }, { "none", 0 }
+};
+static const IStaticDefinition_s00895630<int> sEmphasisPositions[] = { { "after", 1 }, { "before", 0 } };
+static const IStaticDefinition_s00895630<int> sDigitSubstitutions[] =
+{
+    { "context", 1 }, { "national", 3 }, { "none", 0 }, { "traditional", 4 }, { "western", 2 }
+};
+static const IStaticDefinition_s00895630<int> sPasswordModes[] = { { "none", 0 }, { "password", 1 } };
 
 enum
 {
@@ -714,7 +721,6 @@ void LexerSkipUntil_s00895630(void* pReader, const char* s);
 bool LexerMatchIdentStart_s00895630(void* pReader);
 bool LexerMatchOneChar_s00895630(void* pReader, char c);
 
-struct TextStyle_s00896800;
 
 class TextStyleReader_s00895630 : public TokenReader_s00895770   // scan window 0x00..0x0f, matched text 0x10
 {
@@ -748,14 +754,17 @@ public:
     bool MatchColor(uint32_t* pValue);
     template<typename T, int N>
     bool MatchSymbolTable(const IStaticDefinition_s00895630<T>* pTable, T* pValue);
+    // Looks the current identifier up in a table of names; the values of every enum are stored as int.
+    template<typename T, typename E, int N>
+    bool MatchValue(const IStaticDefinition_s00895630<T> (&table)[N], E* pValue) { return MatchSymbolTable<T, N>(table, (T*)pValue); }
     bool ParseFontFamilies(intptr_t pDest);
     bool ParseFontSize(intptr_t pStyle);
     bool MatchLength(float* pValue, float defaultLength);
     bool SkipCommand();
-    bool ParseFontEffect(TextStyle_s00896800* pStyle);
-    bool ParseProperty(TextStyle_s00896800* pStyle);
+    bool ParseFontEffect(EA::Text::TextStyle* pStyle);
+    bool ParseProperty(EA::Text::TextStyle* pStyle);
     uint32_t LookupStyleId();
-    bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle_s00896800* pStyle);
+    bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle);
     TextStyleReader_s00895630(uint32_t pManager, const char* pBegin, const char* pEnd);   // 0x00897530
 
     // lexer helpers (the EALexer predicates inlined at each call site)
@@ -812,41 +821,6 @@ __declspec(noinline) void TextStyleReader_s00895630::EndToken(const void* pToken
     }
     *(int*)(self + 912) = (int)pToken;
 }
-
-// The effect fields the parser writes are absent from the generated EA::Text::TextStyle header;
-// a stand-in with the retail field offsets keeps the byte-accurate addressing.
-struct TextStyle_s00896800
-{
-    uint8_t  mFontName[0x200];      // 0x000
-    float    mfFontSize;            // 0x200
-    int32_t  mFontStyle;            // 0x204
-    float    mfFontWeight;          // 0x208
-    int32_t  mFontVariant;          // 0x20c
-    int32_t  mPitch;                // 0x210
-    int32_t  mSmooth;               // 0x214
-    int32_t  mFontEffectType;       // 0x218
-    float    mfFontEffectSize;      // 0x21c
-    float    mfFontEffectOffset;    // 0x220
-    uint32_t mColor;                // 0x224
-    uint32_t mBackgroundColor;      // 0x228
-    uint32_t mShadowColor;          // 0x22c
-    uint32_t mUnderlineColor;       // 0x230
-    uint32_t mOverlineColor;        // 0x234
-    int32_t  mDecoration;
-    int32_t  mTextWrap;
-    int32_t  mJustify;
-    int32_t  mHAlignment;
-    int32_t  mTextOverflow;
-    int32_t  mVerticalAlign;
-    int32_t  mEmphasisStyle;
-    int32_t  mEmphasisPosition;
-    int32_t  mDigitSubstitution;
-    int32_t  mPasswordMode;
-    float    mfLineHeight;
-    float    mfTextIndent;
-    float    mfLetterSpacing;
-    float    mfWordSpacing;
-};
 
 inline void ClearText(MatchString_s00895770& text)
 {
@@ -1046,7 +1020,7 @@ bool TextStyleReader_s00895630::MatchToken(TextStyleToken_s00895630 token)
 {
     if (mToken == (int32_t)token)
     {
-        SwapTextStrings(mTokenValue, mMatchText);
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
         Advance();
         return true;
     }
@@ -1289,7 +1263,7 @@ bool TextStyleReader_s00895630::ParseFontSize(intptr_t pStyle)
 
 // @ 0x00896800  EA::Text::TextStyleReader::ParseFontEffect
 #pragma inline_depth(0)
-bool TextStyleReader_s00895630::ParseFontEffect(TextStyle_s00896800* pStyle)
+bool TextStyleReader_s00895630::ParseFontEffect(EA::Text::TextStyle* pStyle)
 {
     if (mToken == TokenIdent)
     {
@@ -1300,23 +1274,23 @@ bool TextStyleReader_s00895630::ParseFontEffect(TextStyle_s00896800* pStyle)
         }
     }
 
-    if (MatchSymbolTable<int, 5>(sDigitSub_s00896800, &pStyle->mFontEffectType))
+    if (MatchSymbolTable<int, 5>(sEffects, (int*)&pStyle->mEffect))
     {
         if (mToken == TokenFloat || mToken == TokenInteger)
         {
-            pStyle->mfFontEffectSize = (float)strtod(mMatchText.mpBegin, 0);
+            pStyle->mfEffectX = (float)strtod(mMatchText.mpBegin, 0);
             Advance();
 
-            if (MatchFloat(&pStyle->mfFontEffectOffset))
+            if (MatchFloat(&pStyle->mfEffectY))
             {
-                if (MatchColor(&pStyle->mShadowColor))
+                if (MatchColor(&pStyle->mEffectBaseColor))
                 {
-                    if (MatchColor(&pStyle->mUnderlineColor))
+                    if (MatchColor(&pStyle->mEffectColor))
                     {
-                        int32_t effect = pStyle->mFontEffectType;
+                        int32_t effect = pStyle->mEffect;
                         if (effect == 3 || effect == 4)
                         {
-                            if (!MatchColor(&pStyle->mOverlineColor))
+                            if (!MatchColor(&pStyle->mHighLightColor))
                                 return false;
                         }
                         return true;
@@ -1369,133 +1343,85 @@ bool TextStyleReader_s00895630::MatchFloat(float* pValue)
 }
 
 // @ 0x00896900  EA::Text::TextStyleReader::ParseProperty
-bool TextStyleReader_s00895630::ParseProperty(TextStyle_s00896800* pStyle)
+bool TextStyleReader_s00895630::ParseProperty(EA::Text::TextStyle* pStyle)
 {
     int property;
-
-    if (!MatchSymbolTable<int, 3>(sPropertyTable_s00896800, &property))
-    {
+    if (!MatchValue(sProperties, &property)) {
         BeginToken((const void*)0x02600008);
         return false;
     }
-
-    if (mToken != TokenColon)
+    if (!MatchToken(TokenColon))
         return true;
 
-    SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-    Advance();
-
-    switch (property)
-    {
-        case PropertyColor:
-            return MatchColor(&pStyle->mBackgroundColor);
-
-        case PropertyBackgroundColor:
-            return MatchColor(&pStyle->mColor);
-
-        case PropertyEmphasisStyle:
-            return MatchSymbolTable<int, 5>(sDigitSub_s00896800, &pStyle->mDigitSubstitution);
-
-        case PropertyFont:
-            for (;;)
-            {
-                if (MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mFontStyle))
-                    continue;
-                if (MatchSymbolTable<int, 2>(sPassword_s00896800, &pStyle->mFontVariant))
-                    continue;
-                if (MatchSymbolTable<float, 4>(sFontWeight_s00896800, &pStyle->mfFontWeight))
-                    continue;
-
-                if (!ParseFontSize((intptr_t)pStyle))
-                    return false;
-
-                return ParseFontFamilies((intptr_t)pStyle);
-            }
-
-        case PropertyFontEffect:
-            return ParseFontEffect(pStyle);
-
-        case PropertyEmphasisPosition:
-            return MatchSymbolTable<int, 2>(sEmphasisPosition_s00896800, &pStyle->mEmphasisPosition);
-
-        case PropertyFontVariant:
-            return MatchSymbolTable<int, 5>(sEmphasisStyle_s00896800, &pStyle->mEmphasisStyle);
-
-        case PropertyFontFamily:
-            return ParseFontFamilies((intptr_t)pStyle);
-
-        case PropertyFontPitch:
-            return MatchSymbolTable<int, 2>(sPitch_s00896800, &pStyle->mPitch);
-
-        case PropertyFontSize:
-            return ParseFontSize((intptr_t)pStyle);
-
-        case PropertyFontSmooth:
-            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mSmooth);
-
-        case PropertyLineHeight:
-            return MatchLength(&pStyle->mfLineHeight, 1.0f);
-
-        case PropertyFontStyle:
-            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mFontStyle);
-
-        case PropertyFontWeight:
-            return MatchSymbolTable<int, 2>(sPassword_s00896800, &pStyle->mFontVariant);
-
-        case PropertyFontSizeAdjust:
-            if (MatchFloat(&pStyle->mfFontWeight))
-                return true;
-            return MatchSymbolTable<float, 4>(sFontWeight_s00896800, &pStyle->mfFontWeight);
-
-        case PropertyTextIndent:
-            return MatchLength(&pStyle->mfTextIndent, 0.0f);
-
-        case PropertyWordSpacing:
-            return MatchLength(&pStyle->mfWordSpacing, 0.0f);
-
-        case PropertyTextDecoration:
-        {
-            unsigned short value = 0;
-
-            if (MatchSymbolTable<unsigned short, 4>(sDecoration_s00896800, &value))
-            {
-                for (;;)
-                {
-                    if (value != 0)
-                        pStyle->mDecoration |= value & 0xffff;
-                    else
-                        pStyle->mDecoration = 0;
-
-                    if (!MatchSymbolTable<unsigned short, 4>(sDecoration_s00896800, &value))
-                        break;
-                }
-            }
-            return true;
+    switch (property) {
+    case PropertyFontFamily:
+        return ParseFontFamilies((intptr_t)pStyle);
+    case PropertyFontStyle:
+        return MatchValue(sFontStyles, &pStyle->mStyle);
+    case PropertyFontWeight:
+        return MatchFloat(&pStyle->mfWeight) || MatchValue(sFontWeights, &pStyle->mfWeight);
+    case PropertyFontVariant:
+        return MatchValue(sFontVariants, &pStyle->mVariant);
+    case PropertyFontPitch:
+        return MatchValue(sFontPitches, &pStyle->mPitch);
+    case PropertyFontSmooth:
+        return MatchValue(sFontSmoothing, &pStyle->mSmooth);
+    case PropertyFontEffect:
+        return ParseFontEffect(pStyle);
+    case PropertyFontStretch:
+        return MatchLength(&pStyle->mfStretch, 1.0f);
+    case PropertyEmphasisStyle:
+        return MatchValue(sEmphasisStyles, &pStyle->mEmphasisStyle);
+    case PropertyEmphasisPosition:
+        return MatchValue(sEmphasisPositions, &pStyle->mEmphasisPosition);
+    case PropertyFontSize:
+        return ParseFontSize((intptr_t)pStyle);
+    case PropertyFont:
+        while (MatchValue(sFontStyles, &pStyle->mStyle)
+            || MatchValue(sFontVariants, &pStyle->mVariant)
+            || MatchValue(sFontWeights, &pStyle->mfWeight)) {
         }
-
-        case PropertyTextAlignment:
-            return MatchSymbolTable<int, 4>(sHAlign_s00896800, &pStyle->mHAlignment);
-
-        case PropertyTextTransform:
-            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mVerticalAlign);
-
-        case PropertyTextWrap:
-            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mJustify);
-
-        case PropertyLetterSpacing:
-            return MatchSymbolTable<int, 2>(sPitch_s00896800, &pStyle->mPasswordMode);
-
-        case PropertyVerticalAlign:
-            return MatchSymbolTable<int, 7>(sTextWrap_s00896800, &pStyle->mTextWrap);
-
-        case PropertyTextOverflow:
-            return MatchSymbolTable<int, 3>(sTextOverflow_s00896800, &pStyle->mTextOverflow);
-
-        case PropertyWhiteSpace:
-            return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
+        return ParseFontSize((intptr_t)pStyle) && ParseFontFamilies((intptr_t)pStyle);
+    case PropertyColor:
+        return MatchColor(&pStyle->mColor);
+    case PropertyBackgroundColor:
+        return MatchColor(&pStyle->mColorBackground);
+    case PropertyTextDecoration: {
+        unsigned short flag;
+        while (MatchValue(sDecorations, &flag)) {
+            if (flag != 0)
+                pStyle->mnDecorationFlags |= flag;
+            else
+                pStyle->mnDecorationFlags = 0;                          // "none"
+        }
+        return true;
     }
-
-    BeginToken((const void*)0x02600008);
+    case PropertyVerticalAlign:
+        return MatchValue(sVerticalAlignments, &pStyle->mVAlignment);
+    case PropertyTextJustify:
+        return MatchValue(sJustifications, &pStyle->mJustify);
+    case PropertyTextAlign:
+        return MatchValue(sAlignments, &pStyle->mHAlignment);
+    case PropertyWrapOption:
+        return MatchValue(sWrapOptions, &pStyle->mTextWrap) ? true : false;
+    case PropertyTextOverflow:
+        return MatchValue(sOverflowModes, &pStyle->mTextOverflow);
+    case PropertyLineSpacing:
+        return MatchLength(&pStyle->mfLineSpace, 0.0f);
+    case PropertyWordSpacing:
+        return MatchLength(&pStyle->mfWordSpacing, 0.0f);
+    case PropertyLetterSpacing:
+        return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
+    case PropertyDigitSubstitution:
+        return MatchValue(sDigitSubstitutions, &pStyle->mDigitSubstitution);
+    case PropertyPasswordMode:
+        return MatchValue(sPasswordModes, &pStyle->mPasswordMode);
+    case PropertyIgnored:
+        break;
+    default:
+        BeginToken((const void*)0x02600008);
+        break;
+    }
     return false;
 }
 
@@ -1513,7 +1439,7 @@ uint32_t TextStyleReader_s00895630::LookupStyleId()
 }
 
 // @ 0x00896d60  EA::Text::TextStyleReader::ReadStyle
-bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle_s00896800* pStyle)
+bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle)
 {
     uint16_t familyNames[kMaxFontFamilies][kMaxFamilyChars];
 
@@ -1626,12 +1552,12 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
         }
         else
         {
-            *pStyle = TextStyle_s00896800();
+            *pStyle = EA::Text::TextStyle();
         }
     }
     else
     {
-        *pStyle = TextStyle_s00896800();
+        *pStyle = EA::Text::TextStyle();
     }
 
     if (mToken == TokenOpenBrace)
@@ -1792,7 +1718,7 @@ bool TextStyleReader_s00896800::ReadStyles()
 
     while (!AtEoF()) {
         char name[0x20];
-        if (!ReadStyle(name, sizeof(name), &id, (TextStyle_s00896800*)&style))
+        if (!ReadStyle(name, sizeof(name), &id, &style))
             return false;
         const uint32_t added = ((EA::Text::TextStyleManager*)mpManager)->AddStyle(id, &style);
         id = added;
