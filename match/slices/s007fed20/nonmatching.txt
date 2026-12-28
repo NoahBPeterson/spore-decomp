@@ -1,3 +1,2 @@
 # va diff-bytes reason (equiv verdict in brackets)
 007fed20 - complete [WEAK 399/18.2%]; behavior-message factory (kind switch + ARef/Factory + SerItem binding); vtable dispatch + temp schedule differ (LTCG)
-007ff290 - complete [WEAK 399/23.1%]; BoolStateEvent HandleMessage (predicate/allocator + vtable dispatch); LTCG register allocation differs

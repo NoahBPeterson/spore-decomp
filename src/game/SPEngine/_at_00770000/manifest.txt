@@ -86,3 +86,6 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?SetSlot@cShaderPreviewA@@QAE_NHIIPAH@Z  007773c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Draw@cShaderPreviewA@@QAEXHPAII@Z  00776a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?RWShader_SetShConst_cameraLight@graphics@rw@@YAXIIH@Z  00779c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?DirectionalLights@@YAXIIH@Z  00779290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?DirectionalLightsObjectSpace@@YAXIIH@Z  007793e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?ModelTintWithFade@@YAXIIH@Z  0077cb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -962,7 +962,7 @@ uint32_t WalkFind(UIWindowInterface* p)
 }
 
 // @ 0x00805150
-bool Contains(UIWindowInterface* a, UIWindowInterface* b)
+__declspec(noinline) bool Contains(UIWindowInterface* a, UIWindowInterface* b)
 {
     if (a == 0) return false;
     while (b != 0) {
@@ -4459,48 +4459,53 @@ void SPUIHelpers_ForceEmit_0082()
     FUN_008076f0(0);
 }
 
+static __forceinline void ReleaseWindow(AutoRefWin& ref)
+{
+    if (ref.p) {
+        UIWindowInterface* const old = ref.p;
+        ref.p = 0;
+        old->Release();
+    }
+}
+
 // @ 0x008297b0
+// Follow the mouse, and move the window back to the parent it was taken from once it has its old width again.
 void cPropLayout::Tick()
 {
-    bool act;
+    bool active;
     if (m10) {
-        act = m10->IsDragging();
+        active = m10->IsDragging();
     } else {
-        UIWindowInterface* f = SP_WindowManager()->GetFocus(1);
-        act = Contains(m28.p, f) != 0;
+        UIWindowInterface* const focus = SP_WindowManager()->GetFocus(1);
+        active = Contains(m28, focus) != 0;
     }
-    UpdateLayout(act);
+    UpdateLayout(active);
     if (mPending) {
         mMoved = false;
-        UIWindowInterface* par = m28.p->GetParent();
-        UIRectangleF tmp;
-        UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
-        float delta = mOffset - (wa->r - wa->l);
-        UIWindowInterface* cur = m30.p;
-        if (cur && par != cur) {
-            float ad = delta < 0 ? -delta : delta;
-            if (!(ad < 0.1f)) return;
-            WindowAreaVec4* rawL = m28.p->GetArea();
-            UIRectangleF L(rawL->x, rawL->y, rawL->z, rawL->w);
-            UIPoint a1;
-            par->ToScreen(&a1, L.TopLeft());
-            UIPoint s1 = a1;
-            UIPoint a2;
-            par->ToScreen(&a2, L.BottomRight());
-            UIPoint s2 = a2;
-            par->RemoveWindow(m28.p);
-            m30.p->AddWindow(m28.p);
-            UIPoint p1;
-            m30.p->ToLocal(&p1, s1);
-            UIPoint p2;
-            m30.p->ToLocal(&p2, s2);
-            UIRectangleF nr(p1.x, p1.y, p2.x, p2.y);
-            m28.p->SetAreaRect(&nr.l);
-            cur = m30.p;
+        UIWindowInterface* const parent = m28->GetParent();
+        float delta;
+        {
+            WindowAreaVec4 tmp;
+            const WindowAreaVec4* const current = ComputeWindowArea(&tmp, m28);
+            delta = mOffset - (current->z - current->x);
         }
-        if (cur) {
-            m30.p = 0;
-            cur->Release();
+        if (m30.p && parent != m30.p) {
+            if (!(fabsf(delta) < 0.1f)) return;
+            UIRectangleF area;
+            area = *reinterpret_cast<const UIRectangleF*>(m28->GetArea());
+            EA::Point2DT<float> topLeft(area.l, area.t);
+            EA::Point2DT<float> bottomRight(area.r, area.b);
+            topLeft = AsIWindow(parent)->WindowToScreen(topLeft);
+            bottomRight = AsIWindow(parent)->WindowToScreen(bottomRight);
+            parent->RemoveWindow(m28);
+            AutoRefGet(m30)->AddWindow(m28);
+            topLeft = AsIWindow(m30.p)->ScreenToWindow(topLeft);
+            bottomRight = AsIWindow(m30.p)->ScreenToWindow(bottomRight);
+            area = UIRectangleF(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y);
+            m28->SetAreaRect(&area.l);
+            ReleaseWindow(m30);
+        } else {
+            ReleaseWindow(m30);
         }
         mPending = false;
     }

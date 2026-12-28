@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00942290  290  HTTPClient::ReadRawBody: complete; register/loop schedule differs; equiv PASS (2640 valid at --inputs 3000, 70.4% coverage)
-00942530  244  HTTPClient::DoJobUpdate: complete; timeout/notify branch layout differs; equiv PASS (554 valid, 65.1% coverage)
