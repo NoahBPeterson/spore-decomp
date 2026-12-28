@@ -105,3 +105,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b389f0@@YAXPAURefPair_s00b3_8190@@0USortCmp@@@Z  00b389f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b349b0@@YG?AUF3R@@H@Z  00b349b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?gv08@cEditorLayer@@UAEXI_N@Z  00b378d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?DrawLayer@cWorldLayer_00b33f50@@QAEXIIPBQBVcViewer@SP@@PAUcRenderStats@3@@Z  00b33f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
