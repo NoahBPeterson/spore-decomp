@@ -8252,22 +8252,20 @@ void* HashTable_s00b7_bd50::sub_b7c1b0(const void* key)
 int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
 {
     // `obj` itself is the map key (its address is passed to the lookups); `object` is the value used after them.
-    cSpatialObject* const object = obj;
+    cSpatialObject* const object = (cSpatialObject* const volatile&)obj;
     int result = 0;
     if (object && object->mpPropertyList) {
         float radius = object->mXf.mF10;
         HashTable_s00b7_bd50* map = &mMap54c8;
         HT68b* table = (HT68b*)map;
-        {
-            HT68b::iterator it = table->sub_b74800(&obj);
-            if (it.mpNode != map->End()) {
-                return (int)((char*)it.mpNode + 4);
-            }
-        }
+        HT68b::iterator it = table->sub_b74800(&obj);
+        if (it.mpNode != map->End())
+            return (int)((char*)it.mpNode + 4);
         MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
         value->mRadius = radius;
         if (!sub_b78880(value, object, res, 1)) {
-            table->erase(table->sub_b74800(&obj));
+            // the node after the erased one goes where the first lookup's result was
+            (table->*(void (HT68b::*)(HT68b::iterator*, HT68b::iterator))&HT68b::erase)(&it, table->sub_b74800(&obj));
             return 0;
         }
         result = (int)value;
@@ -8275,28 +8273,37 @@ int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
     return result;
 }
 
+static inline bool IsBitSet_00b7c360(unsigned int nBits, int nBit) { return ((nBits >> nBit) & 1) != 0; }
+
+// The menu's picture of an object, made again when the object has moved, turned or changed its size since.
 // @ 0x00b7c360
-void* cSPPieMenu::sub_b7c360(cSpatialObject* obj, void* res)
+void* cSPPieMenu::sub_b7c360(cSpatialObject* key, void* res)
 {
-    if (!obj || !(obj->mFlags & 0x4000) || !obj->mpPropertyList || !res) return 0;
-    float x = obj->mXf.mF10;
-    HashTable_s00b7_bd50* map = &mMap54e8;
+    // read once, on its own: `key` itself is what the lookups take the address of
+    cSpatialObject* const obj = (cSpatialObject* const volatile&)key;
+    if (!obj || !IsBitSet_00b7c360(obj->mFlags, 14) || !obj->mpPropertyList || !res)
+        return 0;
+    const float scale = obj->mXf.mF10, radius = obj->mXf.mF10;
+    HashTable_s00b7_bd50& map = mMap54e8;
     PieMenuHashIter it;
-    map->sub_b74800(&it, &obj);
-    if (it.node != map->End()) {
-        void* node = it.node;
-        if (!rw::math::fpu::operator!=(*(const RwVector3*)((char*)node + 8), *(const RwVector3*)&obj->mXf.mVec04) &&
-            NodeValue(node)->mXf.mF10 == x &&
-            !NotEqual((char*)node + 0x18, &obj->mXf.mVec14)) {
-            return NodeValue(node);
-        }
+    map.sub_b74800(&it, &key);
+    MenuItemValue* cached;
+    bool changed = it.node == map.End();
+    if (!changed) {
+        cached = NodeValue(it.node);
+        changed = rw::math::fpu::operator!=(*(const RwVector3*)&cached->mXf.mVec04, *(const RwVector3*)&obj->mXf.mVec04);
+        if (!changed)
+            changed = cached->mXf.mF10 != scale;
+        if (!changed)
+            changed = NotEqual(&cached->mXf.mVec14, &obj->mXf.mVec14);
     }
-    MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
-    value->mRadius = x * 1.05f;
+    if (!changed)
+        return cached;
+    MenuItemValue* const value = (MenuItemValue*)map.sub_b7c1b0(&key);
+    value->mRadius = radius * 1.05f;
     ((CTransformAssign*)value)->Assign(&obj->mXf);
-    if (!sub_b78880(value, obj, res, 1)) {
-        ((port_00b76620::HashTable*)map)->EraseKey(*(const unsigned*)&obj);
-    }
+    if (!sub_b78880(value, obj, res, 1))
+        ((port_00b76620::HashTable&)map).EraseKey(*(const unsigned*)&key);
     return value;
 }
 
