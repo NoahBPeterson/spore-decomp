@@ -12,3 +12,4 @@
 ../src/game/Spui/SPUIDebugConsole.cpp  ?f@C_802b80@@QAEXXZ  00802b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIDebugConsole.cpp  ?Init@DebugConsole_00802cd0@@QAE_NXZ  00802cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIDebugConsole.cpp  ?Output@cSPUIDebugConsole@@QAEXPBD0@Z  00802950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/Spui/SPUIDebugConsole.cpp  ?DoMessage@cSPUIDebugConsoleProc@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00803220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
