@@ -510,3 +510,5 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sUpdatePartsBasedAI@@YAXPAUcCell@@HM@Z  00e71300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?TurnTowards@@YA?AUcSPVector3@@ABU1@0M@Z  00e5b0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?DirectionFromAngle@@YA?AUcSPVector3@@M@Z  00e5aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sCellIsOutOfRange@SP@@YA_NPAUcCell@@@Z  00e5f8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7ce10@@YAXHD@Z  00e7ce10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1328,6 +1328,72 @@ void ResourceCache::Load()
   }
 }
 
+void EAFreeNothrow(void* p) throw(); // 0x00f47380
+
+// The save area of a group, without the group's second byte.
+inline uint32_t AreaGroupMasked(uint32_t group)
+{
+  if ((group & 0xc0000000u) == 0x40000000u)
+    return (AreaGroup(group)) & 0xffff00ffu;
+  return 0;
+}
+
+// The keys of a database (eastl::vector<Key, sp_vector_allocator>: the block's header word tells whether it is owned).
+struct KeyList_s006b15b0 {
+  Key* mpBegin;
+  Key* mpEnd;
+  Key* mpCapacity;
+  uint32_t mAllocator[2];
+  KeyList_s006b15b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~KeyList_s006b15b0()
+  {
+    if (mpBegin != 0 && ((EaHeader*)mpBegin)[-1].mRefCount != 0)
+      EAFreeNothrow(mpBegin);
+  }
+};
+
+inline AreaEntry_s006b0b80* FindEntry(AreaRec* area, const Key& key)
+{
+  AreaEntries_s006b0b80* entries = (AreaEntries_s006b0b80*)area;
+  AreaEntry_s006b0b80* end = entries->mpEnd;
+  AreaEntry_s006b0b80* it = entries->mpBegin;
+  for (; it != end; ++it)
+    if (it->mnInstance == key.mInstance && it->mnType == key.mType && it->mnGroup == key.mGroup)
+      break;
+  return it;
+}
+
+// @ 0x006b15b0
+// Adds the records of the database that no area lists yet.
+void ResourceCache::Refresh()
+{
+  KeyList_s006b15b0 keys;
+  ((EA::ResourceMan::Database*)m0c)->GetKeyList((eastl::vector<Key, eastl::sp_vector_allocator>*)&keys, 0);
+  for (Key *it = keys.mpBegin, *last = keys.mpEnd; it != last; ++it) {
+    const Key& key = *it;
+    if (key.mType == 0x2e5a9763)
+      continue;
+    uint64_t instance = key.mInstance;
+    uint64_t areaKey = AreaGroupMasked(key.mGroup);
+    areaKey = (areaKey << 32) | instance;
+    AreaIterator position = FindArea(areaKey);
+    if (position == end()) {
+      AreaIterator added;
+      position = *InsertKey(&added, areaKey);
+    }
+    AreaRec* area = position != end() ? *position : 0;
+    if (FindEntry(area, key) == ((AreaEntries_s006b0b80*)area)->mpEnd) {
+      AutoRecord_s006b14f0 record;
+      if (((EA::ResourceMan::Database*)m0c)->OpenRecord(key, &record.mpRecord, 1, 6, 1, 0)) {
+        m40 += area->AddFromEvent((int*)&key, record.mpRecord->GetStream()->GetSize());
+        record.mpRecord->RecordClose();
+        SpliceArea(&list, position);
+        mb15 = 1;
+      }
+    }
+  }
+}
+
 // @ 0x006b17a0
 void ResourceCache::Init()
 {
