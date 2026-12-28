@@ -232,6 +232,7 @@ struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureA
     float FUN_00a049f0(int);  // 0x00a049f0
     bool IsPlayingInfinite(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
+    void FUN_00a047d0(unsigned char);  // 0x00a047d0
 };
 namespace SP {
 class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
@@ -5156,7 +5157,10 @@ Vector3Ops* QuaternionVectorTransform(Vector3Ops* out, const Quaternion* q, cons
 float CCM_e4f0(void* creature);                                                // 0x00c0e4f0
 extern "C" bool __cdecl C5b0_00c0c5b0(int obj, int b, int* out) throw(...);                                     // 0x00c0c5b0
 void __cdecl FUN_00c10250(int creature, int animHandle, unsigned int slotA, int request);              // 0x00c10250
-void FUN_00c111b0();                                                           // 0x00c111b0
+namespace SP {
+bool SetSpatialObjectPosRotCallback(EA::COM::IUnknown32* object, rw::math::fpu::Vector3Template<float, 0>* position,
+                                    rw::math::fpu::Matrix33Template<float, 0>* rotation);   // 0x00c111b0
+}
 extern "C" void FUN_00b54200(void* self) throw(...);                                                 // 0x00b54200
 Matrix3 gM_168d964;   // 0x168d964  identity matrix (3x3)
 extern const Matrix3 gM_168db30;   // 0x168db30  identity matrix (3x3)
@@ -11460,6 +11464,112 @@ bool ApplyDamageOverTime(SPThing* p)
 }
 }  // namespace SP
 
+namespace rw { namespace math { namespace fpu {
+template <typename T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out, const Matrix33Template<T, Aligned>* m, T tolerance);   // 0x00472b80
+} } }
+
+namespace s00c111b0 {
+struct HeldVector {
+    float x, y, z;
+    HeldVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    HeldVector() {}
+    const float& operator[](int i) const { return (&x)[i]; }
+    float& operator[](int i) { return (&x)[i]; }
+    const float& At(int i) const { return (&x)[i]; }
+    HeldVector operator+(const HeldVector& v) const { return HeldVector((*this)[0] + v[0], (*this)[1] + v[1], (*this)[2] + v[2]); }
+    HeldVector operator*(float s) const { return HeldVector(At(0) * s, At(1) * s, At(2) * s); }
+    HeldVector& operator-=(const HeldVector& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    HeldVector operator-(const HeldVector& v) const { HeldVector r(x, y, z); r -= v; return r; }
+};
+struct HeldMatrix { float m[9]; };
+struct FpuQuaternion {
+    float x, y, z, w;
+    FpuQuaternion() {}
+    FpuQuaternion(const FpuQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct HeldOrientation {
+    float x, y, z, w;
+    HeldOrientation(const FpuQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+typedef FpuQuaternion (__cdecl* QuaternionFromMatrixFn)(const HeldMatrix* m, float tolerance);   // returned by value
+struct HeldBounds { HeldVector mMin, mMax; };
+struct HeldTransform {
+    uint16_t mFlags;                                              // +0x00
+    uint16_t mModificationCount;                                  // +0x02
+    HeldVector   mTranslation;                                        // +0x04
+    float    mScale;                                              // +0x10
+    HeldMatrix   mRotation;                                           // +0x14
+    void SetTranslation(const HeldVector& p) { mTranslation = p; mFlags |= 4; ++mModificationCount; }
+    void SetRotation(const HeldMatrix& r) { mRotation = r; mFlags |= 2; ++mModificationCount; }
+};
+struct HeldModel { char mPad00[8]; HeldTransform mTransform; };           // +0x08
+struct HeldUnknown {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t id);                       // +0x0c
+};
+struct HeldSpatial : HeldUnknown {
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const HeldVector& GetPosition();                          // +0x2c
+    virtual void v30(); virtual void v34();
+    virtual void SetPosition(const HeldVector& position);             // +0x38
+    virtual void SetOrientation(const HeldOrientation& orientation);  // +0x3c
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual const HeldBounds& GetLocalBounds();                       // +0x68
+    virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8();
+    virtual HeldModel* GetModel();                                    // +0xac
+    virtual void vb0(); virtual void vb4();
+    virtual void* Cast(uint32_t id);                              // +0xb8
+};
+struct HeldCreature {
+    char                          mPad000[0xc0];
+    HeldSpatial                       mSpatial;                       // +0xc0
+    char                          mPad0c4[0xb54 - 0xc4];
+    cAnimatingCreature_s00a0_3da0* mpAnimatedCreature;            // +0xb54
+};
+static __forceinline HeldVector Rotate(const HeldVector& v, const HeldMatrix& m)
+{
+    HeldVector r;
+    for (int i = 0; i < 3; ++i)
+        r[i] = v.x * m.m[i] + v.y * m.m[3 + i] + v.z * m.m[6 + i];
+    return r;
+}
+}
+
+namespace SP {
+// Moves and turns the object a creature holds. A held creature is placed by the middle of its bounds.
+// @ 0x00c111b0
+bool SetSpatialObjectPosRotCallback(EA::COM::IUnknown32* object, rw::math::fpu::Vector3Template<float, 0>* position,
+                                    rw::math::fpu::Matrix33Template<float, 0>* rotation)
+{
+    using namespace s00c111b0;
+    HeldSpatial* spatial;
+    if (object && (spatial = (HeldSpatial*)((HeldUnknown*)object)->AsInterface(0x1186577)) != 0) {
+        const HeldVector place(((const HeldVector*)position)->x, ((const HeldVector*)position)->y, ((const HeldVector*)position)->z);
+        spatial->SetPosition(place);
+        spatial->SetOrientation(HeldOrientation(((QuaternionFromMatrixFn)&rw::math::fpu::QuaternionFromMatrix33<float, 0>)((const HeldMatrix*)rotation, 0.0f)));
+        HeldCreature* const creature = (HeldCreature*)spatial->Cast(0xce9f6639);
+        if (creature && creature->mpAnimatedCreature) {
+            const HeldBounds& bounds = spatial->GetLocalBounds();
+            const HeldVector centre = (bounds.mMax + bounds.mMin) * 0.5f;
+            const HeldVector offset = Rotate(centre, *(const HeldMatrix*)rotation);
+            const HeldVector& old = creature->mSpatial.GetPosition();
+            creature->mSpatial.SetPosition(old - offset);
+            creature->mpAnimatedCreature->FUN_00a047d0(1);
+        } else {
+            if (spatial->GetModel()) {
+                spatial->GetModel()->mTransform.SetTranslation(place);
+                spatial->GetModel()->mTransform.SetRotation(*(const HeldMatrix*)rotation);
+            }
+        }
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
 
 // @ 0x00c11480
 bool CreatureBase::IsWithinSight(const Vector3Ops& target, float range, float angle)
@@ -11665,7 +11775,7 @@ bool CreatureBase::CreateBodyEffect(int partIdx, void* effect, void* obj, uint32
                 created = true;
                 if (!obj)
                     break;
-                rec->set_unknown_posrot = (nSPCreatureAnim::EffectCallback)FUN_00c111b0;
+                rec->set_unknown_posrot = SP::SetSpatialObjectPosRotCallback;
                 if (SP::GonzagoPhysics())
                     SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject*)obj);
             } while (0);

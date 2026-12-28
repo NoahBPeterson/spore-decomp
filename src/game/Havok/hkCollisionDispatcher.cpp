@@ -206,68 +206,65 @@ void hkCollisionDispatcher_s010cca60::internalRegisterCollisionAgent( unsigned c
 {
 	m_collisionAgentRegistered = 1;
 
-	for (int i = 0; i < m_shapeInheritance.m_size; i++)
+	const hkArray_s010c_ca60<ShapeInheritance>& inheritance = m_shapeInheritance;
+	// register the agent for the types these two stand in for
+	for (int i = 0; i < inheritance.m_size; i++)
 	{
-		if (m_shapeInheritance.m_data[i].m_alternateType == typeA)
+		const ShapeInheritance& entry = inheritance.m_data[i];
+		if (entry.m_alternateType == typeA || entry.m_alternateType == typeB)
 		{
-			internalRegisterCollisionAgent(agentTypes, agentType,
-				m_shapeInheritance.m_data[i].m_primaryType, typeB,
-				typeAReg, typeBReg, debugTable, level + 1);
-		}
-		else if (m_shapeInheritance.m_data[i].m_alternateType == typeB)
-		{
-			if (m_shapeInheritance.m_data[i].m_alternateType == typeA)
+			if (entry.m_alternateType == typeA)
 			{
-				internalRegisterCollisionAgent(agentTypes, agentType,
-					m_shapeInheritance.m_data[i].m_primaryType, typeB,
-					typeAReg, typeBReg, debugTable, level + 1);
+				internalRegisterCollisionAgent(agentTypes, agentType, entry.m_primaryType, typeB, typeAReg, typeBReg, debugTable, level + 1);
 			}
 			else
 			{
-				internalRegisterCollisionAgent(agentTypes, agentType,
-					typeA, m_shapeInheritance.m_data[i].m_primaryType,
-					typeAReg, typeBReg, debugTable, level + 1);
+				internalRegisterCollisionAgent(agentTypes, agentType, typeA, entry.m_primaryType, typeAReg, typeBReg, debugTable, level + 1);
 			}
 		}
 	}
 
-	int aStart = typeA;
-	int aEnd = typeA + 1;
-	int bStart = typeB;
-	int bEnd = typeB + 1;
+	int startA = typeA;
+	int startB = typeB;
+	int endA = typeA + 1;
+	int endB = typeB + 1;
+	int priority = level;
 	if (typeA == -1)
 	{
-		aStart = 1;
-		aEnd = 32;
-		level++;
+		startA = 1;
+		endA = 32;
+		priority++;
 	}
 	if (typeB == -1)
 	{
-		bStart = 1;
-		bEnd = 32;
-		level++;
+		startB = 1;
+		endB = 32;
+		priority++;
 	}
 
-	for (int a = aStart; a < aEnd; a++)
+	for (int a = startA; a < endA; a++)
 	{
-		for (int b = bStart; b < bEnd; b++)
+		for (int b = startB; b < endB; b++)
 		{
 			agentTypes[a][b] = (unsigned char)agentType;
 			if (debugTable)
 			{
-				DebugEntry* e = &(*debugTable)[a][b];
-				if (m_checkEnabled && level > e->m_priority)
+				DebugEntry& entry = (*debugTable)[a][b];
+				if (m_checkEnabled && priority > entry.m_priority)
 				{
-					char buf[1000];
+					const char* oldA = hkShapeType_toString(entry.m_typeA);
+					const char* oldB = hkShapeType_toString(entry.m_typeB);
+					const char* newA = hkShapeType_toString(typeA);
+					const char* newB = hkShapeType_toString(typeB);
+					char buf[1024];
 					hkString::snprintf(buf, 1000,
 						"Agent handling types <%s-%s> would override more specialized agent <%s-%s>\n"
 						"Maybe the order of registering your collision agent is wrong, make sure you register your alternate type agents first",
-						hkShapeType_toString(typeA), hkShapeType_toString(typeB),
-						hkShapeType_toString(e->m_typeA), hkShapeType_toString(e->m_typeB));
+						newA, newB, oldA, oldB);
 				}
-				e->m_typeA = (char)typeAReg;
-				e->m_typeB = (char)typeBReg;
-				e->m_priority = (char)level;
+				entry.m_typeA = (char)typeAReg;
+				entry.m_priority = (char)priority;
+				entry.m_typeB = (char)typeBReg;
 			}
 		}
 	}
