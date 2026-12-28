@@ -1957,8 +1957,7 @@ Vector3_s0048_34d0 g_ringVecB;  // 0x015d5954
 Vec3_s00cb2770 g_zeroVector;   // 0x015d5508
 
 #include "sse_helpers.h"
-namespace SP { class cSPEditorBlock_s004a_c610 { public: void F_43eb50(float scale); }; }   // 0x0043eb50
-struct TransformSource { float GetAnim(); };                                     // 0x0043eed0
+#include "SPBake/LimbScaleCallees.h"
 
 namespace LimbScale {
 struct BlockFlags {
