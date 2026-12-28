@@ -2995,13 +2995,13 @@ struct cItemMap_s00d4_7630 {
 };
 namespace SP {
 struct SummaryMap;                              // the same map as cItemMap_s00d4_7630
+struct fixed_vector_u64;
 struct cCollectableItems_s0059_7230 {           // defined in SPEditors/SPCollectableItems.cpp
     void BuildSetSummary(SummaryMap& summary, int maxLevel, const void* resourceKey);       // 0x00597f00
+    bool UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId, int maxLevel);           // 0x005976d0
 };
 }
-struct cItemSource_s00d4_7630 {                 // SP::cCollectableItems
-    bool Unlock(void* unlocked, u64_s00d4_7630 item, int set);                              // 0x005976d0
-};
+struct cItemSource_s00d4_7630 {};               // SP::cCollectableItems
 struct cAppObj {
     void** mVtbl_00;                            // +0x00
     void* V_50();                               // slot 0x50
@@ -13452,7 +13452,7 @@ bool cCreatureModeStrategy_s00d4_7630::UnlockItem(cItemSource_s00d4_7630* items,
          (item = FUN_00d3bfa0(summary, false, set == 1 ? 2 : 1, set)) != kNone) ||
         (item = FUN_00d3bfa0(summary, false, 2, set)) != kNone ||
         (item = FUN_00d3bfa0(summary, false, 2, -1)) != kNone)
-        result = items->Unlock(unlocked, item, set);
+        result = ((SP::cCollectableItems_s0059_7230*)items)->UnlockItemsFromSet(*(SP::fixed_vector_u64*)unlocked, item, set);
     return result;
 }
 

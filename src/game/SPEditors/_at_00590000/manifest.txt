@@ -19,7 +19,7 @@
 ../src/game/SPEditors/_at_00590000.cpp  ??$find@_K@?$hashtable_s0059_3840@UcStaticItemInfo_s0059_3840@@Vfixed_hashtable_allocator@eastl@@I@eastl@@QAE?AU?$hashtable_iterator@UcStaticItemInfo_s0059_3840@@U?$hash_node_s0059_3840@UcStaticItemInfo_s0059_3840@@@eastl@@@1@AB_K@Z  005949d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?DoInsertValue@?$hashtable_s0059_3840@UcItemPair@@Vallocator_s0059_3840@eastl@@I@eastl@@QAE?AUinsert_return_type@12@ABUcItemPair@@Utrue_type@2@@Z  00594b60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?ReadItemList@SP@@YAXPAVISerializer_s0059_3840@1@AAV?$list_s0059_3840@UItemId@@@eastl@@@Z  00594c70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00590000.cpp  ??$reverse_impl@UItemId@@@eastl@@YAXPAUItemId@@0@Z  00595000  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00590000.cpp  ??$reverse_impl@UItemId@@@eastl@@YAXPAUItemId@@0Ureverse_tag@0@@Z  00595000  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?IsItemVisible@cCollectableItems@SP@@QAE_N_K@Z  005950c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?IsItemNew@cCollectableItems@SP@@QAE_N_K@Z  00595190  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?IsKnownItem@cCollectableItems@SP@@QAE_N_K@Z  005951f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

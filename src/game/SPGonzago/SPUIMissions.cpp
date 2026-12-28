@@ -3359,8 +3359,8 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
     IWindow_s00e1_2f80* a = DoVcallF0(0x7f453b8);
     IWindow_s00e1_2f80* b = DoVcallF0(0x7f5abd0);
     b->GetArea();
-    y = Height(p30->GetArea());
-    bool big = y > Height(a->GetArea());
+    const float height = Height(p30->GetArea());
+    bool big = height > Height(a->GetArea());
     FUN_00e12f80(a, big);
     FUN_00e12f80(p30, !big);
     if (big) {

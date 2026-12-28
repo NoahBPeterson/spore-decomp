@@ -381,86 +381,86 @@ int GetFieldAsInt(int limit, const wchar_t* str, wchar_t sep)
     return (int)wcstol(buf, 0, 10);
 }
 
+// Reads the options and the type letter that follow a '%'. text ends on the type letter, or on the end of the
+// format (false) when there is none.
+static __forceinline bool ScanFormatField(wchar_t*& text, FormatField& field, bool& hasWidth, bool& hasPrecision, bool& hasDot)
+{
+    for (wchar_t c = *++text; c; c = *++text) {
+        switch (c) {
+        case L'#': field.flags |= 0x40; break;
+        case L'+': field.flags |= 0x04; break;
+        case L'-': field.flags |= 0x20; break;
+        case L'@': field.flags |= 0x80; break;
+        case L'?': field.flags |= 0x01; break;
+        case L'0': case L'1': case L'2': case L'3': case L'4':
+        case L'5': case L'6': case L'7': case L'8': case L'9':
+            if (c == L'0') {
+                if (!hasDot)
+                    field.flags |= 0x02;
+                else
+                    field.prec = 0;
+            } else if (!hasWidth) {
+                hasWidth = true;
+                field.width = c - L'0';
+            } else if (!hasPrecision) {
+                hasPrecision = true;
+                field.prec = c - L'0';
+            }
+            break;
+        case L'<': field.flags |= 0x10; break;
+        case L'>': field.flags |= 0x08; break;
+        case L'.': hasDot = hasWidth = true; break;
+        case L'%': field.type = 14; return true;
+        case L'H': field.type = 5; return true;
+        case L'h': field.type = 4; return true;
+        case L'A': field.type = 8; return true;
+        case L'N': field.type = 1; return true;
+        case L'W': field.type = 2; return true;
+        case L'F': field.type = 3; return true;
+        case L'M': field.type = 6; return true;
+        case L'S': field.type = 7; return true;
+        case L'd': field.type = 9; return true;
+        case L'm': field.type = 10; return true;
+        case L'y': field.type = 11; return true;
+        case L'$': field.type = 12; return true;
+        case L'p': field.type = 13; return true;
+        }
+    }
+    field.type = 0;
+    return false;
+}
+
+// Splits a format string into at most *pCount fields. *pCount becomes the number found; *pOut (when it is set on
+// entry) becomes the text after the last field, or null. False when a field has no type letter.
 // @ 0x0087d6d0
 __declspec(noinline) extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut) throw(...)
 {
-    int          count = 0;
-    bool         ret = true;
-    wchar_t*     p = s;
-    FormatField* f = fields;
-    wchar_t*     last = s - 1;
-    if (*pCount > 0) {
-        for (;;) {
-            bool bWidth = false;
-            bool bDot = false;
-            bool bPrec = false;
-            wchar_t* pc = wcschr(p, L'%');
-            if (pc == 0) break;
-            last = pc;
-            f->begin = pc;
-            f->end   = pc;
-            p = pc + 1;
-            f->flags = 0;
-            f->type  = 0;
-            f->width = (uint32_t)-1;
-            f->prec  = (uint32_t)-1;
-            bool done = false;
-            while (!done) {
-                wchar_t c = *p;
-                if (c == 0) { f->type = 0; ret = false; break; }
-                switch (c) {
-                case L'#': f->flags |= 0x40; break;
-                case L'$': f->type = 0xc; done = true; break;
-                case L'%': f->type = 0xe; done = true; break;
-                case L'+': f->flags |= 0x04; break;
-                case L'-': f->flags |= 0x20; break;
-                case L'.': bWidth = true; bDot = true; break;
-                case L'<': f->flags |= 0x10; break;
-                case L'>': f->flags |= 0x08; break;
-                case L'?': f->flags |= 0x01; break;
-                case L'@': f->flags |= 0x80; break;
-                case L'A': f->type = 8;   done = true; break;
-                case L'F': f->type = 3;   done = true; break;
-                case L'H': f->type = 5;   done = true; break;
-                case L'M': f->type = 6;   done = true; break;
-                case L'N': f->type = 1;   done = true; break;
-                case L'S': f->type = 7;   done = true; break;
-                case L'W': f->type = 2;   done = true; break;
-                case L'd': f->type = 9;   done = true; break;
-                case L'h': f->type = 4;   done = true; break;
-                case L'm': f->type = 10;  done = true; break;
-                case L'p': f->type = 0xd; done = true; break;
-                case L'y': f->type = 0xb; done = true; break;
-                default:
-                    if (c >= L'0' && c <= L'9') {
-                        if (c == L'0') {
-                            if (bDot) f->prec = 0;
-                            else      f->flags |= 0x02;
-                        } else if (bWidth) {
-                            if (!bPrec) { bPrec = true; f->prec = (uint32_t)(c - L'0'); }
-                        } else {
-                            bWidth = true;
-                            f->width = (uint32_t)(c - L'0');
-                        }
-                    }
-                    break;
-                }
-                if (!done) p++;
-            }
-            f->end = p;
-            last = p;
-            f++;
-            if (++count >= *pCount) break;
-            p++;
-        }
+    int count = 0;
+    wchar_t* p = s - 1;
+    bool isValid = true;
+    for (; count < *pCount; ++count) {
+        bool hasWidth = false, hasPrecision = false, hasDot = false;
+        p = wcschr(p + 1, L'%');
+        if (!p)
+            break;
+        FormatField& field = fields[count];
+        field.begin = p;
+        field.end = p;
+        field.flags = 0;
+        field.type = 0;
+        field.width = (uint32_t)-1;
+        field.prec = (uint32_t)-1;
+        if (!ScanFormatField(p, field, hasWidth, hasPrecision, hasDot))
+            isValid = false;
+        field.end = p;
     }
     *pCount = count;
-    if (*pOut != 0) {
+    if (*pOut) {
         *pOut = 0;
-        if (last != 0 && *last != 0 && last[1] != 0)
-            *pOut = last + 1;
+        if (p && *p && p[1])
+            *pOut = p + 1;
     }
-    return ret;
+    return isValid;
 }
 
 // @ 0x0087d9a0
@@ -552,64 +552,78 @@ __declspec(noinline) extern "C" bool Locale_SplitField(int index, wchar_t* s, Lo
     }
 }
 
+static inline void CopyWideString(wchar_t* to, const wchar_t* from)
+{
+    wchar_t c;
+    do {
+        c = *from++;
+        *to++ = c;
+    } while (c != 0);
+}
+static inline unsigned WideStringLength(const wchar_t* text)
+{
+    const wchar_t* p = text;
+    while (*p)
+        ++p;
+    return (unsigned)(p - text);
+}
+// Writes the digits of a field in groups of three, padded with zeros to the field's width.
 // @ 0x0087deb0
 __declspec(noinline) extern "C" void Locale_FormatGrouped(LocBuf* out, FormatField* spec, char noSign)
 {
-    const wchar_t* digits = spec->text.mpBegin;
-    wchar_t  buf[0x40];
+    wchar_t buf[0x40];
     wchar_t* dst = buf;
-    const wchar_t* p = digits;
-    if (*p == L'-') {
-        if (noSign == 0) { buf[0] = L'-'; dst = buf + 1; }
-        ++p;
+    const wchar_t* digits = spec->text.mpBegin;
+    const wchar_t* end = digits + (spec->text.mpEnd - spec->text.mpBegin);
+    if (*digits == L'-') {
+        if (!noSign)
+            *dst++ = L'-';
+        ++digits;
     }
-    unsigned len = (unsigned)(spec->text.mpEnd - p);
-    uint32_t width = spec->width;
-    unsigned pad = 0, pad2 = 0;
-    unsigned v = pad;
-    if ((int)width >= 0) {
-        if (len < width && (spec->flags & 2)) {
-            pad = width - len;
-        } else if (width < len) {
-            len = (width * 2) >> 1;
+    unsigned count = (unsigned)(end - digits);
+    unsigned leadingZeros = 0, trailingZeros = 0, padding = 0;
+    if ((int)spec->width >= 0) {
+        const unsigned width = spec->width;
+        if (count < width && (spec->flags & 2)) {
+            padding = width - count;
+        } else if (count > width) {
+            end = digits + width;
+            count = (unsigned)(end - digits);
         }
-        if (spec->type == 3) { pad2 = pad; pad = 0; }
-        v = pad;
+        if (spec->type == 3)
+            trailingZeros = padding;
+        else
+            leadingZeros = padding;
     }
-    unsigned groups = (len + v + 2) / 3;
-    unsigned rem = 3 - (len + v) % 3;
-    if (rem == 3) rem = 0;
-    if (groups == 0) groups = 1;
-    unsigned total = groups + v + len - 1;
-    while (total != 0) {
-        --total;
-        if (rem < 3) {
-            ++rem;
-            if (v == 0) {
-                if (len == 0) {
-                    if (pad2 != 0) { --pad2; *dst++ = L'0'; }
-                } else {
-                    --len;
-                    *dst++ = *p++;
-                }
-            } else {
-                --v;
+    unsigned groups = (count + padding + 2) / 3;
+    unsigned inGroup = 3 - (count + padding) % 3;
+    if (inGroup == 3)
+        inGroup = 0;
+    if (groups < 1)
+        groups = 1;
+    for (unsigned left = groups + padding + count - 1; left != 0;) {
+        --left;
+        if (inGroup < 3) {
+            ++inGroup;
+            if (leadingZeros > 0) {
+                --leadingZeros;
+                *dst++ = L'0';
+            } else if (count > 0) {
+                --count;
+                *dst++ = *digits++;
+            } else if (trailingZeros > 0) {
+                --trailingZeros;
                 *dst++ = L'0';
             }
-        } else if (groups != 0) {
+        } else if (groups > 0) {
             --groups;
-            rem = 0;
-            wchar_t* sep = gCountryThousandsSeparator.mpBegin;
-            wchar_t* q = dst;
-            wchar_t c;
-            do { c = *sep++; *q++ = c; } while (c != 0);
-            dst += (gCountryThousandsSeparator.mpEnd - gCountryThousandsSeparator.mpBegin);
+            inGroup = 0;
+            CopyWideString(dst, gCountryThousandsSeparator.mpBegin);
+            dst += gCountryThousandsSeparator.mpEnd - gCountryThousandsSeparator.mpBegin;
         }
     }
     *dst = 0;
-    wchar_t* e = buf;
-    while (*e) ++e;
-    out->AppendElement(buf, e);
+    out->AppendElement(buf, buf + WideStringLength(buf));
 }
 
 // @ 0x0087e060
