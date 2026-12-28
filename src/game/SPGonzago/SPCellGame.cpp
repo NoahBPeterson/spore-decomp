@@ -1327,6 +1327,78 @@ __forceinline SoundEntry* SoundMap::find(const int& key)
     }
     return range.first != range.second ? range.first : mpEnd;
 }
+int  FUN_00e59d90(int id);                                                // 0x00e59d90, a cell's sound material
+namespace SP { struct cVec3; }
+int  FUN_00e82620(int, SP::cVec3*);                                       // 0x00e82620 SP::PatchSoundStart
+void FUN_00e82700(int sound, float* position);                            // 0x00e82700
+struct CollisionSoundPair { int impactSound, pad04, dragSound, pad0c[3]; };   // the sounds of two materials
+extern char g_15a8434[];                                                  // 0x015a8434, their triangular table
+
+static __forceinline unsigned int TriangularNumber(unsigned int n) { return ((n + 1) * n) / 2; }
+static __forceinline void SwapMaterials(int& a, int& b) { int t = b; b = a; a = t; }
+static __forceinline const CollisionSoundPair& FindCollisionSounds(int& a, int& b)
+{
+    if (a < b)
+        SwapMaterials(a, b);
+    return ((const CollisionSoundPair*)g_15a8434)[TriangularNumber(a - 1) + b];
+}
+template <class T> static __forceinline void StopSound(T& sound)
+{
+    if (sound) {
+        FUN_00e826e0(sound);
+        sound = (T)0;
+    }
+}
+struct SoundEntryWords { int mWords[sizeof(SoundEntry) / 4]; };
+// eastl's vector erase of one entry
+static __forceinline SoundEntry* EraseSound(SoundMap& sounds, SoundEntry* position)
+{
+    if (position + 1 < sounds.mpEnd) {
+        SoundEntry* const last = sounds.mpEnd;
+        SoundEntry* result = position;
+        for (SoundEntry* first = position + 1; first != last; ++result, ++first)
+            *(SoundEntryWords*)result = *(const SoundEntryWords*)first;
+    }
+    --sounds.mpEnd;
+    return position;
+}
+
+// Starts the sounds of this tick's collisions, moves the running ones and drops those that ended five ticks ago.
+// @ 0x00e64e10
+void FUN_00e64e10()
+{
+#define COLLISION_SOUNDS (*(SoundMap*)(gspCellGfx + 0x184))
+    for (SoundEntry* it = COLLISION_SOUNDS.mpBegin; it != COLLISION_SOUNDS.mpEnd; ) {
+        SP::cCollisionSound& sound = it->second;
+        cSPVector3& position = it->second.pos;
+        const int tick = *(int*)(*(char**)(gCellGame + 0x5190) + 0x74);
+        if (sound.startTimestamp == tick) {
+            if (sound.impact == true) {
+                int a = FUN_00e59d90(sound.idSource);
+                int b = FUN_00e59d90(sound.idTarget);
+                const int handle = FUN_00e82620(FindCollisionSounds(a, b).impactSound, (SP::cVec3*)&position);
+                FUN_00e82700(handle, (float*)&position);
+                sound.impactSound = (SP::eCellSoundID)handle;
+            } else {
+                int a = FUN_00e59d90(sound.idSource);
+                int b = FUN_00e59d90(sound.idTarget);
+                const int handle = FUN_00e82620(FindCollisionSounds(a, b).dragSound, (SP::cVec3*)&position);
+                FUN_00e82700(handle, (float*)&position);
+                sound.dragSound = (SP::eCellSoundID)handle;
+            }
+            ++it;
+        } else if (sound.lastTimestamp < tick - 5) {
+            FUN_00e826e0(sound.dragSound);
+            StopSound(sound.dragSound);
+            StopSound(sound.impactSound);
+            it = EraseSound(COLLISION_SOUNDS, it);
+        } else {
+            FUN_00e82700(sound.dragSound, (float*)&position);
+            ++it;
+        }
+    }
+#undef COLLISION_SOUNDS
+}
 void __fastcall FUN_00e82130(int* it);                                    // 0x00e82130
 extern "C" void  FUN_00e65480(u32 a, u32 b);                      // 0x00e65480 map erase pair
 void FUN_00e671c0(void* cell);                                    // SP::sBomb_Start
@@ -21918,6 +21990,56 @@ extern "C" void __cdecl FUN_00e7c3f0(int a4, int a8, int a12, int a16, int a20, 
         FUN_00e75900((unsigned int)(t1004), (unsigned int)((int)(a8)), *(float*)(rp_a4 + 12), *(float*)(rp_a4 + 16), (float)::FUN_00e5a9c0((SP::cMarker *)(a4), (int)(a20), (int)(a16)), (unsigned int)(t1041), (unsigned int)((int)(a20)), (unsigned int)((int)(a12)), (unsigned int)((int)(a24)));
     }
     return;
+}
+
+struct PlacementSource;
+void __cdecl FUN_00e5aa20(unsigned int* pOut, const float* pPosition, const PlacementSource* pSource);   // 0x00e5aa20
+struct MarkerList_00e7c500 {
+    int                mLevel;                   // +0x00
+    int                mField04;
+    int                mCount;                   // +0x08
+    const SP::cMarker* mpMarkers;                // +0x0c
+};
+struct MarkerListRef_00e7c500 : EngineRefPtr {
+    __forceinline ~MarkerListRef_00e7c500() { FUN_00e82130((int*)this); }
+};
+
+// Scatters the markers of a list over a part of the level: `count` tries, the last one with the fraction left as its
+// chance. An encounter places its own list, on the five levels up to this one.
+// @ 0x00e7c500
+void FUN_00e7c500(float count, int flags, int level, int a4, const cExtents_s00e5fb50* bounds, int key, int a7)
+{
+    for (float left = count; left > 0.0f; left -= 1.0f) {
+        if (!(SP::sMathRandom.RandomDoubleUniform() > left)) {
+            MarkerListRef_00e7c500 ref;
+            const MarkerList_00e7c500* const list = (const MarkerList_00e7c500*)FUN_00e4cc40(key, &ref);
+            cExtents_s00e5fb50 extents;
+            FUN_00e5aa20((unsigned int*)&extents, (const float*)bounds, (const PlacementSource*)list);
+            for (int i = 0; i < list->mCount; ++i) {
+                const SP::cMarker* const marker = &list->mpMarkers[i];
+                switch (marker->distributeType) {
+                case SP::DIST_ENCOUNTER:
+                    if (marker->size == level) {
+                        ((void (__cdecl*)(cExtents_s00e5fb50*, const cExtents_s00e5fb50&, float))&sRandomExtents)(
+                            &extents, *bounds, marker->extentsScaleFactor);
+                        for (int j = -4; j <= 0; ++j) {
+                            const float scale = sGetBoxSizeMultiplier2(level, flags) * 0.85f;
+                            FUN_00e7c500((scale * scale * 2.25f) * HeightBlend(marker->count, marker->count_easy,
+                                                                               marker->count_med, marker->count_hard),
+                                         flags, level + j, a4, &extents, (int)marker->keyCellEncounter, a7);
+                        }
+                    }
+                    break;
+                case SP::DIST_DISTRIBUTE:
+                case SP::DIST_CLUSTER:
+                case SP::DIST_PLANT:
+                    if (marker->size == level)
+                        FUN_00e7c3f0((int)marker, (int)bounds, (int)&extents, flags, level, a7);
+                    break;
+                }
+            }
+        }
+    }
 }
 
 // (Kept at the end of the file: placed in address order it changes the /LTCG build of 0x00e7e130.)
