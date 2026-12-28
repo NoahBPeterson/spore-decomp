@@ -5070,47 +5070,49 @@ bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s7
     if (out[0] < 0 || out[3] < 0)
         return false;
 
-    SP::cEltArrayRef*   sourcePositions  = (SP::cEltArrayRef*)(model->mpSlots[out[0]].mPayload);
+    SP::cMeshData& source = *(SP::cMeshData*)model;
+    SP::cMeshData& target = *(SP::cMeshData*)buffers;
+    SP::cEltArrayRef* sourcePositions = &source.mEltArrays.mpBegin[out[0]].mArray;
 
     SP::cEltArrayRef sourceNormals(0, 0, 0, 0, 0, false);
     SP::cEltArrayRef sourceTangents(0, 0, 0, 0, 0, false);
     const bool hasNormals = out[1] >= 0;
     const bool hasTangents = out[2] >= 0;
     if (hasNormals)
-        ((Handle*)&sourceNormals)->Assign((const Handle*)model->mpSlots[out[1]].mPayload);
+        ((Handle*)&sourceNormals)->Assign((const Handle*)&source.mEltArrays.mpBegin[out[1]].mArray);
     if (hasTangents)
-        ((Handle*)&sourceTangents)->Assign((const Handle*)model->mpSlots[out[2]].mPayload);
+        ((Handle*)&sourceTangents)->Assign((const Handle*)&source.mEltArrays.mpBegin[out[2]].mArray);
 
-    if (buffers->mpSlots == buffers->mpSlotsEnd) {
+    if (target.mEltArrays.mpBegin == target.mEltArrays.mpEnd) {
         *(FourVecs_s738e50*)buffers = *(const FourVecs_s738e50*)model;
-        Obj15_copyAssign((const Obj15*)sourcePositions, (Obj15*)buffers->mpSlots[out[0]].mPayload);
+        Obj15_copyAssign((const Obj15*)sourcePositions, (Obj15*)&target.mEltArrays.mpBegin[out[0]].mArray);
         if (hasNormals)
-            Obj15_copyAssign((const Obj15*)&sourceNormals, (Obj15*)buffers->mpSlots[out[1]].mPayload);
+            Obj15_copyAssign((const Obj15*)&sourceNormals, (Obj15*)&target.mEltArrays.mpBegin[out[1]].mArray);
         if (hasTangents)
-            Obj15_copyAssign((const Obj15*)&sourceTangents, (Obj15*)buffers->mpSlots[out[2]].mPayload);
+            Obj15_copyAssign((const Obj15*)&sourceTangents, (Obj15*)&target.mEltArrays.mpBegin[out[2]].mArray);
     }
 
-    SP::cEltArrayRef* targetPositions = (SP::cEltArrayRef*)(buffers->mpSlots[out[0]].mPayload);
+    SP::cEltArrayRef* targetPositions = &target.mEltArrays.mpBegin[out[0]].mArray;
     SP::cEltArrayRef targetNormals(0, 0, 0, 0, 0, false);
     SP::cEltArrayRef targetTangents(0, 0, 0, 0, 0, false);
     if (hasNormals)
-        ((Handle*)&targetNormals)->Assign((const Handle*)buffers->mpSlots[out[1]].mPayload);
+        ((Handle*)&targetNormals)->Assign((const Handle*)&target.mEltArrays.mpBegin[out[1]].mArray);
     if (hasTangents)
-        ((Handle*)&targetTangents)->Assign((const Handle*)buffers->mpSlots[out[2]].mPayload);
+        ((Handle*)&targetTangents)->Assign((const Handle*)&target.mEltArrays.mpBegin[out[2]].mArray);
 
-    EltArray_s0073_30000* blendIndices = (EltArray_s0073_30000*)model->mpSlots[out[3]].mPayload;
+    EltArray_s0073_30000* blendIndices = (EltArray_s0073_30000*)&source.mEltArrays.mpBegin[out[3]].mArray;
     SP::cEltArrayRef blendWeights(0, 0, 0, 0, 0, false);
     int selector = 1;
     if (out[4] >= 0) {
-        ((Handle*)&blendWeights)->Assign((const Handle*)model->mpSlots[out[4]].mPayload);
-        int fmt = model->mpSlots[out[4]].mSelector;
+        ((Handle*)&blendWeights)->Assign((const Handle*)&source.mEltArrays.mpBegin[out[4]].mArray);
+        int fmt = source.mEltArrays.mpBegin[out[4]].mType;
         if ((unsigned)(fmt - 1) <= 3)
             selector = fmt;
         else if (fmt == 10)
             selector = 4;
     }
 
-    const int indexType = model->mpSlots[out[3]].mSelector;
+    const int indexType = source.mEltArrays.mpBegin[out[3]].mType;
     FUN_00731e70((uint32_t)selector, indexType,
                  blendIndices, (EltArray_s0073_30000*)&blendWeights,
                  (EltArray_s0073_30000*)sourcePositions, (EltArray_s0073_30000*)targetPositions,
