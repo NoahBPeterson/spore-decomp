@@ -15,8 +15,8 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 
 // ---- D3D9 / D3DX entry points ----------------------------------------------
-extern "C" __declspec(dllimport) void* __stdcall Direct3DCreate9(u32 sdkVersion);
-extern "C" __declspec(dllimport) int   __stdcall D3DXCheckVersion(u32 d3dVersion, u32 d3dxVersion);
+extern "C" void* __stdcall Direct3DCreate9(u32 sdkVersion);
+extern "C" int   __stdcall D3DXCheckVersion(u32 d3dVersion, u32 d3dxVersion);
 
 // ---- interfaces / globals (addresses from the card) ------------------------
 extern void* g_d3d9;            // 0x016f89c8 IDirect3D9*
@@ -396,7 +396,7 @@ DispMode __cdecl D3D9GetDesktopDisplayMode()
 // @ 0x011f82a0  (lifted from retail's machine code, byte-exact)
 extern "C" unsigned char g_016f89c8[];
 
-extern "C" int __cdecl FUN_011f82a0(int a4, int a8, int a12, int a16, int a20)
+extern "C" __declspec(noinline) int __cdecl FUN_011f82a0(int a4, int a8, int a12, int a16, int a20)
 {
     int t1000;
     int t1010;
@@ -525,117 +525,128 @@ extern "C" int __cdecl FUN_011f8400(int a4)
 
 // ---------------------------------------------------------------------------
 
-// @ 0x011f84b0  (Device::Initialize)
-// ---------------------------------------------------------------------------
-// Creates the IDirect3D9 object, validates the D3DX version, enumerates adapters
-// with a HAL device type (falling back to adapter 0 / REF), records the desktop
-// display mode and the device-selection parameters, then sets the MXCSR
-// flush-to-zero bit and selects the final present parameters.
-int __cdecl FUN_011f84b0(void)
-{
-    rw::graphics::ActiveState_s011f0840::Initialize();
+// The IDirect3D9 vtable slots used below (d3d9.h does not compile under /vc71).
+struct D3D9 {
+    virtual void __stdcall m00();
+    virtual void __stdcall m01();
+    virtual u32 __stdcall Release();
+    virtual void __stdcall m03();
+    virtual u32 __stdcall GetAdapterCount();
+    virtual void __stdcall m05();
+    virtual void __stdcall m06();
+    virtual void __stdcall m07();
+    virtual int __stdcall GetAdapterDisplayMode(u32 adapter, void* mode);
+    virtual void __stdcall m09();
+    virtual void __stdcall m10();
+    virtual void __stdcall m11();
+    virtual void __stdcall m12();
+    virtual void __stdcall m13();
+    virtual int __stdcall GetDeviceCaps(int adapter, int type, void* caps);
+    virtual void __stdcall m15();
+    virtual int __stdcall CreateDevice(int adapter, int type, void* window, u32 flags, void* present, void** device);
+};
 
-    void* d3d = ((void*(__stdcall*)(u32))Direct3DCreate9)(0x20);
-    g_d3d9 = d3d;
-    if (d3d == 0)
-        return 0;
-
-    if (D3DXCheckVersion(0x20, 0x1b) == 0) {
-        void* d = g_d3d9;
-        ((void(__stdcall*)(void*))VTD(d)[2])(d);
-        g_d3d9 = 0;
-        return 0;
-    }
-
-    {
-        void* d = g_d3d9;
-        g_adapterCount = ((int(__stdcall*)(void*))VTD(d)[0x10 / 4])(d);  // GetAdapterCount
-    }
-
-    u32 adapter = 0;
-    int mode = 1;
-    unsigned char caps[0x130];
-
-    if ((u32)g_adapterCount > 0) {
-        for (;;) {
-            void* d = g_d3d9;
-            int hr = ((int(__stdcall*)(void*, u32, int, void*))VTD(d)[0x38 / 4])(d, adapter, 1, caps);
-            if (hr >= 0)
-                break;
-            ++adapter;
-            if (adapter >= (u32)g_adapterCount)
-                break;
-        }
-    }
-
-    if ((u32)g_adapterCount == 0 || adapter >= (u32)g_adapterCount) {
-        void* d = g_d3d9;
-        if (((int(__stdcall*)(void*, u32, int, void*))VTD(d)[0x38 / 4])(d, 0, 2, caps) < 0) {
-            ((void(__stdcall*)(void*))VTD(d)[2])(d);
-            g_d3d9 = 0;
-            return 0;
-        }
-        adapter = 0;
-        mode = 2;
-    }
-
-    {
-        void* d = g_d3d9;
-        if (((int(__stdcall*)(void*, u32, void*))VTD(d)[0x20 / 4])(d, adapter, &g_171241c) < 0) {
-            ((void(__stdcall*)(void*))VTD(d)[2])(d);
-            g_d3d9 = 0;
-            return 0;
-        }
-    }
-
-    int selectedFormat = 0;
-    for (int i = 0; i < 9; ++i) {
-        if (FUN_011f82a0(adapter, mode, g_1712428, g_1712428, DAT_015d0814[i]) != 0) {
-            selectedFormat = DAT_015d0814[i];
-            break;
-        }
-        if (i == 8) {
-            void* d = g_d3d9;
-            ((void(__stdcall*)(void*))VTD(d)[2])(d);
-            g_d3d9 = 0;
-            return 0;
-        }
-    }
-
-    g_params[0] = 0;
-    g_params[1] = 1;
-    g_params[2] = g_171241c;
-    g_params[3] = g_1712420;
-    g_params[4] = g_1712424;
-    g_params[5] = g_1712428;
-    g_params[6] = g_1712428;
-    g_params[7] = selectedFormat;
-    g_params[8] = 0;
-    g_params[9] = 0;
-
-    {
-        unsigned int mxcsr = _mm_getcsr();
-        mxcsr |= 0x8000;
-        _mm_setcsr(mxcsr);
-    }
-
-    g_params[11] = 0;
-    g_params[12] = 0;
-    g_params[13] = 0;
-    g_params[14] = 2;
-    g_state = 1;
-    f011f94a0(0);
-    return 1;
-}
-
-// D3DCAPS9 (0x130 bytes); only DevCaps is read here.
 struct DeviceCaps9 {
     u32 head[7];
     u32 DevCaps;
     u32 tail[68];
 };
 
-// The IDirect3DDevice9 / IDirect3D9 vtable slots used by StartInternal (d3d9.h does not compile under /vc71).
+// g_params as Initialize fills it: the adapter it chose, the desktop mode and the back-buffer and depth formats.
+struct DeviceSelection {
+    u32 adapter;
+    int deviceType;
+    DispMode mode;
+    int backBufferFormat;
+    int depthFormat;
+    int m8, m9, m10, m11, m12, m13;
+    int vertexProcessing;
+};
+
+// @ 0x011f84b0  (Device::Initialize)
+// ---------------------------------------------------------------------------
+// Creates the IDirect3D9 object, validates the D3DX version, finds the first
+// adapter with a HAL device (falling back to adapter 0 and the reference device),
+// records the desktop display mode, picks the first depth format the device
+// accepts, then sets the MXCSR flush-to-zero bit and starts the shader registry.
+int __cdecl FUN_011f84b0(void)
+{
+    enum { kSdkVersion = 0x20, kD3DXVersion = 0x1b, kHal = 1, kReference = 2, kDepthFormats = 9 };
+
+    rw::graphics::ActiveState_s011f0840::Initialize();
+
+    g_d3d9 = Direct3DCreate9(kSdkVersion);
+    if (!g_d3d9)
+        return 0;
+
+    if (!D3DXCheckVersion(kSdkVersion, kD3DXVersion)) {
+        ((D3D9*)g_d3d9)->Release();
+        g_d3d9 = 0;
+        return 0;
+    }
+
+    g_adapterCount = ((D3D9*)g_d3d9)->GetAdapterCount();
+
+    int deviceType = kHal;
+    u32 adapter = 0;
+    DeviceCaps9 caps;
+    for (; adapter < (u32)g_adapterCount; ++adapter) {
+        if (((D3D9*)g_d3d9)->GetDeviceCaps(adapter, kHal, &caps) >= 0)
+            break;
+    }
+    if (adapter >= (u32)g_adapterCount) {
+        deviceType = kReference;
+        adapter = 0;
+        if (((D3D9*)g_d3d9)->GetDeviceCaps(0, kReference, &caps) < 0) {
+            ((D3D9*)g_d3d9)->Release();
+            g_d3d9 = 0;
+            return 0;
+        }
+    }
+
+    if (((D3D9*)g_d3d9)->GetAdapterDisplayMode(adapter, &g_171241c) < 0) {
+        ((D3D9*)g_d3d9)->Release();
+        g_d3d9 = 0;
+        return 0;
+    }
+
+    int depthFormat;
+    bool found = false;
+    for (u32 i = 0; i < kDepthFormats; ++i) {
+        depthFormat = DAT_015d0814[i];
+        if (FUN_011f82a0(adapter, deviceType, g_1712428, g_1712428, depthFormat)) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        ((D3D9*)g_d3d9)->Release();
+        g_d3d9 = 0;
+        return 0;
+    }
+
+    DeviceSelection& selection = *(DeviceSelection*)g_params;
+    selection.adapter = adapter;
+    selection.deviceType = deviceType;
+    selection.mode = *(const DispMode*)&g_171241c;
+    selection.backBufferFormat = ((const DispMode*)&g_171241c)->d;
+    selection.depthFormat = depthFormat;
+    selection.m8 = 0;
+    selection.m9 = 0;
+
+    _mm_setcsr(_mm_getcsr() | 0x8000);
+
+    selection.m11 = 0;
+    selection.m12 = 0;
+    selection.m13 = 0;
+    selection.vertexProcessing = 2;
+    g_state = 1;
+    f011f94a0(0);
+    return 1;
+}
+
+// D3DCAPS9 (0x130 bytes); only DevCaps is read here.
+// The IDirect3DDevice9 vtable slots used by StartInternal (d3d9.h does not compile under /vc71).
 struct D3DDev9 {
     virtual void __stdcall m00();
     virtual void __stdcall m01();
@@ -716,26 +727,6 @@ struct D3DDev9 {
     virtual void __stdcall m76();
     virtual int __stdcall SetSoftwareVertexProcessing(int software);
 };
-struct D3D9 {
-    virtual void __stdcall m00();
-    virtual void __stdcall m01();
-    virtual void __stdcall m02();
-    virtual void __stdcall m03();
-    virtual void __stdcall m04();
-    virtual void __stdcall m05();
-    virtual void __stdcall m06();
-    virtual void __stdcall m07();
-    virtual void __stdcall m08();
-    virtual void __stdcall m09();
-    virtual void __stdcall m10();
-    virtual void __stdcall m11();
-    virtual void __stdcall m12();
-    virtual void __stdcall m13();
-    virtual int __stdcall GetDeviceCaps(int adapter, int type, void* caps);
-    virtual void __stdcall m15();
-    virtual int __stdcall CreateDevice(int adapter, int type, void* window, u32 flags, void* present, void** device);
-};
-
 // @ 0x011f8680  (Device::StartInternal)
 // ---------------------------------------------------------------------------
 // Points the two default rasters at the built-in camera/zbuffer raster objects,
