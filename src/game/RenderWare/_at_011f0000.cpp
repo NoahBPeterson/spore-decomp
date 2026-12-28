@@ -1639,15 +1639,8 @@ struct ResourceDesc8 : RwResourceDescriptor
         : RwResourceDescriptor(size, alignment) {}
 };
 
-struct ResourceMem
-{
-    void* mem;         // +0x00 (rw::Resource's first memory-resource pointer)
-    u32   rest[3];
-};
-
 void* __cdecl BuildStateLookupShader(u32 key);
 ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderData);
-BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData);
 
 // 011f9b10 -- drop every raster reference and free the cached shader-data buffers that this
 // BuildState_s011f9b10 owns (external/reference buffers belong to the caller).
@@ -1715,54 +1708,6 @@ ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderD
     if (maxShaderData != 0)
         size += (maxShaderData - 1) * 20;
     return ResourceDesc8(size, 0x10);
-}
-
-// 011f9eb0 -- initialize a BuildState_s011f9b10 inside freshly allocated resource memory.
-// @ 0x011f9eb0
-BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData)
-{
-    BuildState_s011f9b10* bs = (BuildState_s011f9b10*)res->mem;
-    ResourceDesc8 d = BuildStateGetResourceDescriptor(shader, maxShaderData);
-    memset(bs, 0, d.m_base[0].size);
-
-    bs->m_uvMapping[0] = 0;
-    bs->m_uvMapping[1] = 0;
-    bs->m_uvMapping[2] = 0;
-    bs->m_uvMapping[3] = 0;
-    bs->m_uvMapping[4] = 0;
-    bs->m_uvMapping[5] = 0;
-    bs->m_uvMapping[6] = 0;
-    bs->m_uvMapping[7] = 0;
-    bs->m_uvMapping[8] = 0;
-    bs->m_uvMapping[9] = 0;
-    bs->m_uvMapping[10] = 0;
-    bs->m_uvMapping[11] = 0;
-    bs->m_uvMapping[12] = 0;
-    bs->m_uvMapping[13] = 0;
-    bs->m_uvMapping[14] = 0;
-    bs->m_uvMapping[15] = 0;
-    bs->m_uvMapping[16] = 0;
-    bs->m_primType = -1;
-    bs->m_vdesc = 0;
-
-    if (shader != 0)
-        bs->m_shader = BuildStateLookupShader(shader);
-    else
-        bs->m_shader = 0;
-
-    bs->m_maxShaderData = maxShaderData;
-    if (shader != 0)
-        bs->m_softStateDirty |= 4;
-
-    bs->m_color[0] = 1.0f;
-    bs->m_color[1] = 1.0f;
-    bs->m_color[2] = 1.0f;
-    bs->m_color[3] = 1.0f;
-    bs->m_fogEnd = 1.0f;
-    bs->m_fogColor[0] = 1.0f;
-    bs->m_fogColor[1] = 1.0f;
-    bs->m_fogColor[2] = 1.0f;
-    return bs;
 }
 
 // 011f9f90 -- reset the global shader hash table.
