@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SPGonzago/StarNameMapCallees.h"
 #include "SP/cCityData.h"
 #include "SP/cCivData.h"
 #include "SP/cPlanetModel.h"
@@ -153,8 +154,6 @@ struct CopyImpl {  // defined in UTFSpore_Win32/ealog_imp.cpp
     static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>*, const EA::AutoRefCount<EA::COM::IUnknown32>*, EA::AutoRefCount<EA::COM::IUnknown32>*);
 };
 namespace eastl {
-struct allocator_s005e_9440;
-template <class T, class A> class basic_string_s005e_9440 { public: static int compare(const T*, const T*, const T*, const T*); };
 template <class T> struct basic_string_s554170;
 struct sp_vector_allocator_s554170;
 template <class T, class A> class vector_s554760 { public: void DoInsertValue(T* position, const T& value); };
@@ -1168,50 +1167,6 @@ bool FUN_00bb15d0(void* prop, void* out, u32 type, FloatVec* vec) {
   return 0;
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x00bb1660  __cdecl(void* reader, void* map)
-// Deserialize the star-manager's wstring->int map.
-// ---------------------------------------------------------------------------
-void FUN_00bb1660(void* reader, void* map) {
-  char* m = (char*)map;
-  ((Helper*)reader)->NukeSubtree(m);
-  *(void**)(m + 8) = m + 4;
-  *(void**)(m + 0xc) = 0;
-  *(void**)(m + 4) = m + 4;
-  m[0x10] = 0;
-  *(void**)(m + 0x14) = 0;
-
-  u32 count = 0;
-  void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-  ReadInts(r, &count, 1, 0);
-
-  for (u32 i = 0; i < count; ++i) {
-    void* key[3];
-    key[0] = gEmptyString16;
-    key[1] = gEmptyString16;
-    key[2] = gEmptyString16 + 1;
-    s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-    r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693890(r);
-    ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
-
-    s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-    r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    int val = 0;
-    ReadInts(r, &val, 1, 0);
-    ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
-
-    WNode node;
-    node.mpBegin = key[0];
-    node.mpEnd = key[1];
-    node.mpCap = key[2];
-    node.mValue = val;
-    FUN_005e9de0(&node, &key, i);
-  }
-  ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
-}
-
 // ---- 0x00bb1830 / 0x00bb19d0: vectors of eastl strings, read from a serializer stream
 extern "C" char g_13ebb38[];   // 0x013ebb38  eastl's allocator.h path
 extern "C" char g_13f09b4[];   // 0x013f09b4  "Simulator"
@@ -1281,6 +1236,66 @@ struct String16Vector {
   void FUN_00bae000(u32 n);                                                          // 0x00bae000  reserve
   void InsertString16(SavedString<wchar_t>* pos, const SavedString<wchar_t>& value) { ((::s00547e90::WStrVec_547e90*)this)->DoInsertValue((::s00547e90::WStr_547e90*)pos, *(const ::s00547e90::WStr_547e90*)&value); }   // 0x00547e90  DoInsertValue
 };
+
+// A star's name and its number, as the star manager's map keeps them.
+struct StarName {
+  SavedString<wchar_t> mName;
+  int                  mValue;
+  StarName(const SavedString<wchar_t>& name, const int& value) : mName(name), mValue(value) {}
+};
+struct StarNameNode {
+  StarNameNode* mpRight;            // +0x00
+  StarNameNode* mpLeft;             // +0x04
+  StarNameNode* mpParent;           // +0x08
+  char          mColor;             // +0x0c
+  StarName      mEntry;             // +0x10
+};
+struct StarNameMap {                // eastl::map<eastl::wstring, int>
+  u32           mCompare;           // +0x00
+  StarNameNode* mpRight;            // +0x04
+  StarNameNode* mpLeft;             // +0x08
+  StarNameNode* mpRoot;             // +0x0c
+  char          mColor;             // +0x10
+  u32           mnSize;             // +0x14
+
+  void clear() {
+    ((::PosMap*)this)->DoNukeSubtree((::MapNode*)mpRoot);
+    mpRight = (StarNameNode*)&mpRight;
+    mpLeft = (StarNameNode*)&mpRight;
+    mpRoot = 0;
+    mColor = 0;
+    mnSize = 0;
+  }
+  typedef ::WStringIntTree_s005e_9440::insert_result InsertResult;
+  __forceinline InsertResult insert(const StarName& entry) {
+    return ((::WStringIntTree_s005e_9440*)this)->DoInsertValue((const ::WStringInt_s005e_9440&)entry, ::eastl::true_type());
+  }
+};
+
+// ---------------------------------------------------------------------------
+// @ 0x00bb1660  __cdecl(void* reader, void* map)
+// Deserialize the star-manager's wstring->int map.
+// ---------------------------------------------------------------------------
+void FUN_00bb1660(StringListReader* reader, StarNameMap* map) {
+  map->clear();
+
+  u32 count = 0;
+  ReadInts(reader->BeginItem()->GetStream(), &count, 1, 0);
+  for (u32 i = 0; i < count; ++i) {
+    SavedString<wchar_t> name;
+    FUN_00693890(reader->BeginItem()->GetStream(), &name);
+    reader->EndItem();
+    int value;
+    ReadInts(reader->BeginItem()->GetStream(), &value, 1, 0);
+    reader->EndItem();
+    const StarNameMap::InsertResult inserted = map->insert(StarName(name, value));
+    if (!inserted.second) {
+      const int newValue = value;
+      inserted.first.mpNode->mValue.second = newValue;
+    }
+  }
+  reader->EndItem();
+}
 
 // ---------------------------------------------------------------------------
 // @ 0x00bb1830  __cdecl(void* reader, EAVec* vec)
