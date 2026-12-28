@@ -48,6 +48,7 @@ struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void TickReverse();  // 0x00fcb710
     void Shutdown();  // 0x00fcb740
     void Release();  // 0x00fcb860
+    bool PreparePlayer(int);  // 0x00fcb920
 }; } }
 namespace rw { namespace movie {
 class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
@@ -86,15 +87,18 @@ public:
     virtual void RunCheat(const char* cmd) = 0;       // slot 8
 };
 }
+struct ScreenSize { int mWidth, mHeight; };
 struct IHud {
     virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0;
     virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0;
-    virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0;
+    virtual void v18() = 0; virtual const ScreenSize* GetScreenSize() = 0; virtual void v20() = 0;
     virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
     virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
     virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0;
-    virtual void v48() = 0; virtual void v4c() = 0;
+    virtual void v48() = 0; virtual void AddLayer(void* layer, int id, int flags) = 0;
     virtual void ShowHudMessage(int) = 0;             // +0x50
+    virtual void v54() = 0; virtual void v58() = 0;
+    virtual void SetLayerFlags(int id, int flags) = 0;   // +0x5c
 };
 // A two-word feedback handle; {-1, -1} means none.
 struct FeedbackId {
@@ -402,9 +406,21 @@ struct IAudioEncoderSink {
     virtual void v30() = 0; virtual void v34() = 0;
     virtual void Submit(AudioPacketDesc* desc) = 0;   // +0x38
 };
+namespace rw { namespace movie { class MoviePlayer; } }
 class cMovieSystem_s00fd_8190 {
 public:
-    char  mHead[0x64];          // +0x00
+    void* mBases[3];            // +0x00
+    void* mDataCallback;        // +0x0c
+    void* mAudioCallback;       // +0x10
+    void* mAudioStreamFilter;   // +0x14
+    void* mVideoFilter;         // +0x18
+    void* mSubtitleFilter;      // +0x1c
+    bool  mAudioStarted;        // +0x20
+    int   mFilterKeys[4];       // +0x24
+    rw::movie::MoviePlayer* mPlayer;  // +0x34
+    int   mPlayParams[6];       // +0x38
+    char* mPath[4];             // +0x50 (BasicString8)
+    float mPlayTime;            // +0x60
     void* mVideoEncoder;        // +0x64
     void* mAudioRenderer;       // +0x68
     char  mPad6c[4];            // +0x6c
@@ -435,9 +451,10 @@ public:
     PacketList mPackets;        // +0x31c (eastl::list<int> sentinel)
     char  mPad324[4];
     int   mAudioSampleRate;     // +0x328
+    bool  mPaused;              // +0x32c
 
     void SubmitFrame(int param);                    // 0x00fd86f0
-    bool PlayMovie(int unused, int* pInfo);         // 0x00fd87c0
+    bool PlayMovie(int movieKey, int* pParams);         // 0x00fd87c0
 };
 struct cCommandBase {
     void** vtbl;            // +0x00
@@ -1313,43 +1330,189 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
     ((EA::Thread::Mutex*)mx)->Unlock();
 }
 
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* text, const char* format, ...);                        // 0x00472fe0
+int  Snd9_System_Init(int);                                                                   // 0x01133120
+void FUN_01133250();                                                                          // 0x01133250
+bool FUN_00fc8300(unsigned int* p);                                                           // 0x00fc8300
+uint8_t FUN_00fc8330(uint32_t* p);                                                            // 0x00fc8330
+bool IsMChunk(const char* tag);                                                               // 0x00fc8620
+unsigned __cdecl AVIStreamerParseFunc(unsigned* data, unsigned size, unsigned a2, unsigned a3,
+                                      bool (__cdecl* cb)(unsigned*, unsigned), unsigned ctx, unsigned* out);  // 0x00fc81f0
+struct ICoreAllocator;
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* p);   // 0x00b5f950
+struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int key); };                                // 0x00fccdd0
+namespace rw { namespace movie {
+struct ChunkTracker;
+int  ValidateChunk(const int* header, unsigned int size, unsigned int type, ChunkTracker* tracker,
+                   bool (*callback)(const int*, void*), void* context, unsigned int* consumed);   // 0x00fc85b0
+bool IsSCChunk(const char* data);                                                             // 0x00fc8640
+class MoviePlayer {  // defined in SPMovie/movieplayer.cpp
+public:
+    char mPad00[0xac];
+    unsigned int mWidth;                                                                      // +0xac
+    unsigned int mHeight;                                                                     // +0xb0
+    MoviePlayer* Ctor(ICoreAllocator* allocator);                                             // 0x00fca720
+    void SetStreamerParseFunc(void* func);                                                    // 0x00fca950
+    void SetStreamerVideoFilterFunc(void* func);                                              // 0x00fca970
+    void SetStreamerAudioFilterFunc(void* func);                                              // 0x00fca990
+    void SetDataCallback(void* callback);                                                     // 0x00fca9b0
+    void SetVideoFilter(void* filter);                                                        // 0x00fca9d0
+    void SetAudioCallback(void* callback);                                                    // 0x00fca9f0
+    void SetStreamerSubtitleFilter(void* filter);                                             // 0x00fcaa10
+    void SetAudioStreamFilter(void* filter);                                                  // 0x00fcaa40
+    int  ConfigureVideo(const char* path, unsigned int sizeLo, unsigned int sizeHi,
+                        unsigned int offsetLo, unsigned int offsetHi);                        // 0x00fcaa70
+    void OpenFiles(unsigned int bufferSize, int flags);                                       // 0x00fcab70
+    void SetVideoPositionX(float x);                                                          // 0x00fcb150
+    void SetVideoPositionY(float y);                                                          // 0x00fcb180
+    void SetVideoScaleX(float scale);                                                         // 0x00fcb1b0
+    void SetVideoScaleY(float scale);                                                         // 0x00fcb1e0
+}; } }
+struct MovieInfo_fd87c0 { int mWidth, mHeight, mPad, mCompressed; };
+struct IMovieRecord_fd87c0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual int GetFormat();                         // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual const wchar_t* GetFolder();              // +0x28
+    virtual void v2c(); virtual void v30();
+    virtual bool OpenEntry(int key, int a, int b, int c, int d, MovieInfo_fd87c0* info);   // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual bool GetFileName(int key, wchar_t* name);   // +0x64
+};
+struct IResourceManager_fd87c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual IMovieRecord_fd87c0* FindDatabase(int key);   // +0x58
+};
+struct PlayParams_fd87c0 {
+    int   mFilter;
+    float mScale;
+    int   mPad08[2];
+    int   mPad10;
+    bool  mShowLetterbox;                            // +0x14
+    bool  mClearScreen;                              // +0x15
+};
+static __forceinline const float& Min_fd87c0(const float& a, const float& b) { return b < a ? b : a; }
+
 // @ 0x00fd87c0
-bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
+bool cMovieSystem_s00fd_8190::PlayMovie(int movieKey, int* pParams)
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x34) != 0) return false;
+    if (!mPlayer) {
+    IMovieRecord_fd87c0* const record = ((IResourceManager_fd87c0*)SP::ResourceManager())->FindDatabase(movieKey);
+    if (!record)
+        return false;
 
-    void* rm = SP::ResourceManager();
-    void* res = ((Fp1)Vt(rm)[0x58 / 4])(rm, (int)pInfo);
-    if (!res) return false;
-
-    char namebuf[0x200];
-    int n1 = 0, n2 = 0;
-    if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x034728492) {
-        if (!((Fi2)Vt(res)[0x64 / 4])(res, (int)pInfo, (int)namebuf)) return false;
-        ((Fp0)Vt(res)[0x28 / 4])(res);
+    int width, height;
+    if (record->GetFormat() == 0x34728492) {
+        wchar_t name[0x104];
+        if (!record->GetFileName(movieKey, name))
+            return false;
+        StrSprintf((BasicString8*)mPath, "%ls%ls", record->GetFolder(), name);
+        width = 0;
+        height = 0;
     } else {
-        if (!((Fi2)Vt(res)[0x34 / 4])(res, (int)pInfo, (int)namebuf)) return false;
-        if (n1 != 0) return false;
-        ((Fp0)Vt(res)[0x28 / 4])(res);
+        MovieInfo_fd87c0 info;
+        if (!record->OpenEntry(movieKey, 0, 1, 6, 1, &info) || info.mCompressed != 0)
+            return false;
+        width = info.mWidth;
+        height = info.mHeight;
+        StrSprintf((BasicString8*)mPath, "%ls", record->GetFolder());
     }
 
-    void* alloc = EA::Trace::GetDefaultAllocatorX();
-    void* player = operator new[](0x248, "Graphics", 0, 0, 0, 0);
-    *(void**)(p + 0x34) = player;
-    (void)alloc; (void)n2; (void)namebuf;
-    if (!player) return false;
+    void* const allocator = EA::Trace::GetDefaultAllocatorX();
+    rw::movie::MoviePlayer* const memory = (rw::movie::MoviePlayer*)new ("Graphics", 0, 0, 0, 0) char[0x248];
+    mPlayer = memory ? memory->Ctor((ICoreAllocator*)allocator) : 0;
 
-    if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x041e19be) {
-        ((F1)Vt(res)[0x0c / 4])(res, 0);
-    } else if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x0376840d7) {
-        if (GetSystemAT() != 0) {
-            *(bool*)(p + 0x20) = true;
+    const int type = ((int*)movieKey)[1];
+    if (type == 0x41e19be) {
+        mPlayer->SetStreamerParseFunc(&AVIStreamerParseFunc);
+        mPlayer->SetStreamerVideoFilterFunc(&FUN_00fc8300);
+        mPlayer->SetStreamerAudioFilterFunc(&FUN_00fc8330);
+    } else if (type == 0x376840d7) {
+        mPlayer->SetStreamerParseFunc(&rw::movie::ValidateChunk);
+        mPlayer->SetStreamerVideoFilterFunc(&IsMChunk);
+        mPlayer->SetStreamerAudioFilterFunc(&rw::movie::IsSCChunk);
+        if (GetSystemAT()) {
+            Snd9_System_Init(0);
+            FUN_01133250();
+            mAudioStarted = true;
+            mPlayer->SetVideoFilter(mVideoFilter);
+            mPlayer->SetStreamerSubtitleFilter(mSubtitleFilter);
         }
     } else {
         return false;
     }
+    mPlayer->SetDataCallback(mDataCallback);
+    mPlayer->SetAudioCallback(mAudioCallback);
+    mPlayer->SetAudioStreamFilter(mAudioStreamFilter);
+
+    const char* const path = mPath[0];
+    if ((mPlayer->*(int (rw::movie::MoviePlayer::*)(const char*, __int64, __int64))&rw::movie::MoviePlayer::ConfigureVideo)(path, width, height) != 0) {
+        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Shutdown();
+        rw::movie::MoviePlayer* const player = mPlayer;
+        if (player) {
+            ((rw::movie::MoviePlayer_s00fc_b210*)player)->Release();
+            operator delete[](player);
+        }
+        mPlayer = 0;
+        return false;
+    }
+    mPlayer->OpenFiles(0x400000, 0);
+    if (!((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->PreparePlayer(1)) {
+        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Shutdown();
+        rw::movie::MoviePlayer* const player = mPlayer;
+        if (player) {
+            ((rw::movie::MoviePlayer_s00fc_b210*)player)->Release();
+            operator delete[](player);
+        }
+        mPlayer = 0;
+        return false;
+    }
+
+    PlayParams_fd87c0& params = *(PlayParams_fd87c0*)mPlayParams;
+    if (params.mScale > 0.0f) {
+        mPlayer->SetVideoScaleX(params.mScale);
+        mPlayer->SetVideoScaleY(params.mScale);
+    } else {
+        const ScreenSize* const screen = Renderer_0067dd50()->GetScreenSize();
+        const float scaleY = (float)screen->mHeight / (float)mPlayer->mHeight;
+        const float scaleX = (float)screen->mWidth / (float)mPlayer->mWidth;
+        const float scale = Min_fd87c0(scaleX, scaleY);
+        mPlayer->SetVideoScaleX(scale);
+        mPlayer->SetVideoScaleY(scale);
+        mPlayer->SetVideoPositionX(SseMaxZero((float)screen->mWidth - (float)mPlayer->mWidth * scale) * 0.5f);
+        mPlayer->SetVideoPositionY(SseMaxZero((float)screen->mHeight - (float)mPlayer->mHeight * scale) * 0.5f);
+    }
+
+    params = *(const PlayParams_fd87c0*)pParams;
+    if (params.mShowLetterbox) {
+        if (!mLetterbox) {
+            cMovieLetterbox* const letterbox = (cMovieLetterbox*)new ("App", 0, 0, 0, 0) char[0x10];
+            *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&mLetterbox =
+                (EA::UTFWinControls::IWinText*)(letterbox ? letterbox->Construct() : 0);
+        }
+        if (mLetterbox) {
+            ((cMovieLetterbox*)mLetterbox)->Init();
+            ((cSPUILayout*)((cMovieLetterbox*)mLetterbox)->mpLayout)->SetVisibility(true);
+        }
+    }
+    ((RetailFxPrimitive_s00fc_cdd0*)mAudioCallback)->SetKey(mFilterKeys[params.mFilter]);
+    Renderer_0067dd50()->AddLayer(&(MovieSystemBase1&)*(MovieSystemBases*)this, 0x1b, 0);
+    if (params.mClearScreen)
+        Renderer_0067dd50()->SetLayerFlags(0x1b, 2);
+    mPlayTime = 0.0f;
+    mPaused = false;
     return true;
+    }
+    return false;
 }
 
 // @ 0x00fd8c40

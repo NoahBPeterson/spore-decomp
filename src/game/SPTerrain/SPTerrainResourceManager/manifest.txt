@@ -14,3 +14,4 @@
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  _SP_ClearSaveAreaPlanets  00f938b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?Get@cTerrainResourceManager@@QAEPAVcPropertyList@SP@@ABVKey@ResourceMan@EA@@@Z  00f93560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?SP_CopyDatabaseRecord@@YA_NABVKey@ResourceMan@EA@@PAVDatabase@23@1PAVFactory@23@AAUByteBuffer@@@Z  00f94660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPTerrain/SPTerrainResourceManager.cpp  @cTerrainResourceManager_EnsureIndex@8  00f940a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

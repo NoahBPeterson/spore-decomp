@@ -28,3 +28,4 @@
 ../src/game/SPBake/_at_00530000.cpp  ?FUN_0053fe30@C_00540470@ns53f960@@QAE_NIE@Z  0053fe30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?FUN_0053f960@C_00540470@ns53f960@@QAE_NPAHHHHH@Z  0053f960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?Generate@cPaintVarCtx@ns53e120@@QAE_NXZ  0053e690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?FUN_0053eda0@PaintVarCtx@ns53eda0@@QAE_N_N@Z  0053eda0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

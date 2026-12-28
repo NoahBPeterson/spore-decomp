@@ -2,4 +2,3 @@
 # SP::cSPUISpace posse / minimap / verb-tray UI handlers plus an eastl rbtree
 # insert, built with /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast (VS2008-era cl 15).
 # Equivalence verdicts are at the end of each line.
-00f0f330  898  complete; UpdateIcons (avatar forward-vector pick with the 1/len normalisation, the 5-second timer, a best-match float scan over the 0x188-stride entry list, then the rbtree icon walk that removes stale icons and feeds survivors through vtbl+0x2c / vtbl+0x5c / FUN_00e0df70); codegen diverges (1065 vs 1035 bytes - the original mixes x87 for the scan floats with SSE for the timer and hoists the rbtree iterator differently); equiv UNSUPPORTED (2 unresolved references: ?FUN_00cCombatant_GetDamageState@@YAHPAX@Z, ?DAT_01186577@@3EA [annotation-implausible 01186577])

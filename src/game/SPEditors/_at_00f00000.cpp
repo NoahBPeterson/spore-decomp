@@ -8763,7 +8763,8 @@ struct SimField14 { void FUN_00ed4890(uint); };
     char  GetKind(int);
     void* EachChild(void*, int);
 }; namespace mrc_s00f0ea20 { using ::cScenarioPlayProgressBar;
-} struct ScrollSource { int GetScrollPos(); void* FUN_00f3be60(void*); }; namespace mrc_s00f0ea20 { using ::ScrollSource;
+} struct MinimapWin { void Update(); bool FindIcon(unsigned id, const float* dir, bool flag); };  // defined in SPGonzago/SPUIMinimapWin.cpp
+struct ScrollSource { int GetScrollPos(); void* FUN_00f3be60(void*); }; namespace mrc_s00f0ea20 { using ::ScrollSource;
 struct SimGlobals {
     uint8_t                   pad00[0x14];
     SimField14*               field_14;
@@ -8799,7 +8800,6 @@ struct cSPUIMinimapWin
     void RemoveAllIcons();
     void FUN_00e0ad00(int);
     void RemoveIcon(void* id, int a, int b);
-    bool FindIcon(uint id, void* a, int b);
     void FUN_00e0c490(void*, void*);
     void* FUN_00e0acf0();
     void FUN_00e0c1f0(void*);
@@ -9062,124 +9062,131 @@ void cSPUISpace::ResetMinimap()
     ((MinimapTree*)((char*)this + 0x2ec))->clear();
 }
 
+struct Vec3_f0f330 { float x, y, z; };
+struct ISpatial_f0f330 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual Vec3_f0f330* GetPosition();                                   // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual const Vec3_f0f330& GetDirection(Vec3_f0f330* out);            // +0x5c
+};
+struct IGameObject_f0f330 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint type);                                        // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool IsDestroyed();                                           // +0x2c
+};
+struct Act_f0f330 { int mPad00; uint mId; char mPad08[0x180]; };
+struct ScenarioActs_f0f330 { char mPad00[0x84]; const Act_f0f330* mpBegin; const Act_f0f330* mpEnd; };
+struct IconTarget_f0f330 { uint mObjectId; int mActIndex; };
+struct IconNode_f0f330 { void* mpLinks[3]; int mColor; int mKey; IconTarget_f0f330 mTarget; };
+// the minimap is held by a smart pointer: the pointer is read before the arguments are evaluated
+static __forceinline cSPUIMinimapWin* Minimap_f0f330(const cSPUISpace* space) { return space->minimap; }
+static __forceinline float Length_f0f330(const Vec3_f0f330& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float LengthSquared_f0f330(float x, float y, float z) { return (x * x + z * z) + y * y; }
+static __forceinline IconNode_f0f330* EraseIcon_f0f330(MinimapTree& tree, IconNode_f0f330* node)
+{
+    --tree.size;
+    IconNode_f0f330* const next = (IconNode_f0f330*)RBTreeIncrement(node);
+    RBTreeErase(node, &tree.left);
+    operator_delete(node);
+    return next;
+}
+
 // @ 0x00f0f330
 void cSPUISpace::UpdateIcons(float dt)
 {
-    cGameNounManager_s00f0ea20* nouns = (cGameNounManager_s00f0ea20*)SP::NounManager();
-    void* avatar = nouns->GetAvatar();
-    if (this->minimap == 0 || avatar == 0)
+    char* const avatar = (char*)((cGameNounManager_s00f0ea20*)SP::NounManager())->GetAvatar();
+    if (!this->minimap || !avatar)
         return;
-
-    float cxLast = 0.0f;
-    bool flag = this->flag_2e8 != 0;
-    void* piVar1 = (char*)avatar + 0xc0;
-    float* pfVar7 = (float*)(*(void* (__thiscall**)(void*))(*(char**)piVar1 + 0x2c))(piVar1);
-    dt = this->timer - dt;
-    this->timer = dt;
-    if (dt <= 0.0f)
-    {
+    ISpatial_f0f330* const spatial = (ISpatial_f0f330*)(avatar + 0xc0);
+    Vec3_f0f330* const position = spatial->GetPosition();
+    bool dirty = *(bool*)&this->flag_2e8;
+    this->timer -= dt;
+    if (this->timer <= 0.0f) {
         this->timer = 5.0f;
-        float f14 = pfVar7[0];
-        float f3 = sqrtf(f14 * f14 + pfVar7[1] * pfVar7[1] + pfVar7[2] * pfVar7[2]);
-        if (1.5258789e-05f < f3)
-        {
-            float f16 = (1.0f / f3) * g_15ad5ec;
-            float s = 1.0f / (f3 + 1.5258789e-05f);
-            float cx = f14 * s;
-            float cy = pfVar7[1] * s;
-            float cz = pfVar7[2] * s;
-            cxLast = cx;
-            float* pfVar8 = (float*)this->minimap->FUN_00e0acf0();
-            if (f16 * f16 <
-                ((pfVar8[0] - cx) * (pfVar8[0] - cx) +
-                 (pfVar8[2] - cz) * (pfVar8[2] - cz)) +
-                 (pfVar8[1] - cy) * (pfVar8[1] - cy))
-            {
-                flag = true;
-                this->minimap->FUN_00e0c1f0(pfVar7);
+        const float length = Length_f0f330(*position);
+        if (length > 1.52587890625e-05f) {
+            const float radius = g_15ad5ec * (1.0f / length);
+            const float scale = 1.0f / (length + 1.52587890625e-05f);
+            Vec3_f0f330 normal;
+            normal.x = position->x * scale;
+            normal.y = position->y * scale;
+            normal.z = position->z * scale;
+            const Vec3_f0f330* const origin = (const Vec3_f0f330*)Minimap_f0f330(this)->FUN_00e0acf0();
+            if (LengthSquared_f0f330(origin->x - normal.x, origin->y - normal.y, origin->z - normal.z) > radius * radius) {
+                dirty = true;
+                Minimap_f0f330(this)->FUN_00e0c1f0(position);
             }
         }
     }
 
-    int best = -1;
-    cScenarioPlayProgressBar* progress = Sim()->progress;
-    void* n = Sim()->sim->FUN_00f3be60(*(void**)((char*)progress + 0xb8));
-    int iEnd = *(int*)((char*)n + 0x88);
+    cScenarioPlayProgressBar* const playMode = Sim()->progress;
+    const int current = *(int*)((char*)playMode + 0xb8);
+    ScrollSource* const scenarios = Sim()->sim;
+    int actIndex = -1;
+    const ScenarioActs_f0f330* const acts = (const ScenarioActs_f0f330*)scenarios->FUN_00f3be60((void*)current);
     int i = 0;
-    for (int e = *(int*)((char*)n + 0x84); e != iEnd; e += 0x188, i++)
-    {
-        if (progress->GetKind(i) == 0)
-        {
-            void* child = progress->EachChild(*(void**)((char*)e + 4), 0);
-            if (child != 0)
-            {
-                best = i;
+    for (const Act_f0f330 *it = acts->mpBegin, *const end = acts->mpEnd; it != end; ++it, ++i) {
+        if (!playMode->GetKind(i)) {
+            if (playMode->EachChild((void*)it->mId, 0)) {
+                actIndex = i;
                 break;
             }
-            if (best == -1)
-                best = i;
+            if (actIndex == -1)
+                actIndex = i;
         }
     }
-    this->minimap->FindIcon(0x79965de, (void*)(*(int*)((char*)Sim()->sim + 0x10) + 0x150), 0);
 
-    int node = *(int*)((char*)this + 0x2f4);
-    while (node != (int)((char*)this + 0x2f0))
-    {
-        void* uVar13 = *(void**)(node + 0x14);
-        int fStack_8 = *(int*)(node + 0x18);
-        void* uVar2 = *(void**)(node + 0x10);
-        bool bVar15 = fStack_8 != -1;
-        int* piVar10 = (int*)((GameDataBig*)SP::NounManager())->FindList((uint)(size_t)uVar13);
-        bool remove = false;
-        if (piVar10 == 0)
-            remove = true;
-        else if ((char)(*(uint (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10) != 0)
-            remove = true;
-        else if (bVar15 && progress->GetKind(fStack_8))
-            remove = true;
-        else
-        {
-            int* p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0xd0036e08);
-            if (p != 0 && !bVar15 && ((DamageState*)((char*)p + 0x5a8))->Get() == 2)
-                remove = true;
-            else
-            {
-                p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0x137e8e0);
-                if (p != 0 && !bVar15 && ((DamageState*)((char*)p + 0x508))->Get() == 2)
-                    remove = true;
-            }
+    ((::MinimapWin*)Minimap_f0f330(this))->FindIcon(0x79965de, (const float*)(*(char**)((char*)Sim()->sim + 0x10) + 0x150), false);
+    for (IconNode_f0f330* node = (IconNode_f0f330*)this->tree.right; node != (IconNode_f0f330*)&this->tree.left;) {
+        const int key = node->mKey;
+        const IconTarget_f0f330 icon = node->mTarget;
+        IGameObject_f0f330* const object = (IGameObject_f0f330*)((GameDataBig*)SP::NounManager())->FindList(icon.mObjectId);
+        if (!object) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
         }
-
-        int next;
-        if (remove)
-        {
-            this->minimap->RemoveIcon(uVar2, 1, 0);
-            *(int*)((char*)this + 0x300) = *(int*)((char*)this + 0x300) + -1;
-            next = (int)RBTreeIncrement((void*)node);
-            RBTreeErase((void*)node, (char*)this + 0x2f0);
-            operator_delete((void*)node);
+        if (object->IsDestroyed()) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
         }
-        else
-        {
-            piVar10 = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)&DAT_01186577);
-            if (piVar10 != 0)
-            {
-                bool selected = bVar15 && best == fStack_8;
-                void* icon = (*(void* (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10);
-                this->minimap->FindIcon((uint)(size_t)uVar2, icon, selected);
-            }
-            next = (int)RBTreeIncrement((void*)node);
+        const bool hasAct = icon.mActIndex != -1;
+        if (hasAct && playMode->GetKind(icon.mActIndex)) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
         }
-        node = next;
+        char* const creature = (char*)object->Cast(0xd0036e08);
+        if (creature && !hasAct && ((DamageState*)(creature + 0x5a8))->Get() == 2) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
+        }
+        char* const vehicle = (char*)object->Cast(0x137e8e0);
+        if (vehicle && !hasAct && ((DamageState*)(vehicle + 0x508))->Get() == 2) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
+        }
+        ISpatial_f0f330* const target = (ISpatial_f0f330*)object->Cast(0x1186577);
+        if (target)
+            ((::MinimapWin*)Minimap_f0f330(this))->FindIcon(key, &target->GetPosition()->x, hasAct && actIndex == icon.mActIndex);
+        node = (IconNode_f0f330*)RBTreeIncrement(node);
     }
 
-    void* v = (*(void* (__thiscall**)(void*, void*))(*(char**)piVar1 + 0x5c))(piVar1, (void*)&cxLast);
-    this->minimap->FUN_00e0c490(piVar1, v);
-    if (flag)
     {
+        Vec3_f0f330 direction;
+        Minimap_f0f330(this)->FUN_00e0c490(position, (void*)&spatial->GetDirection(&direction));
+    }
+    if (dirty) {
         this->flag_2e8 = 0;
-        this->minimap->FUN_00e0ad00(4);
-        this->minimap->FUN_00e0e1a0();
+        Minimap_f0f330(this)->FUN_00e0ad00(4);
+        Minimap_f0f330(this)->FUN_00e0e1a0();
     }
 }
 
@@ -9838,7 +9845,6 @@ extern "C" void __fastcall FUN_00c8a420(Spatial*);
 struct cMinimapWin_s00e0_acf0 { int* GetOrigin(); };
 struct Vec3_s00e0_c490;
 struct MinimapView_s00e0_c490 { bool SetAxes(const Vec3_s00e0_c490*, const Vec3_s00e0_c490*); };
-struct MinimapWin { void Update(); };
 struct cSPUIMinimapWin_s00e0_f050 { bool RemoveAllIcons(); };
 struct CardLayout { void UpdateScrollButtons(); void FUN_00f1f4e0(int); };
 struct cAmbienceLayer_s00ed_4890 { void FUN_00ed4890(int); };

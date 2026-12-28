@@ -4,4 +4,3 @@
 # differential harness (PASS/WEAK) or is unverifiable there because the analysis image's
 # globals (0x16c757c/0x16c7584) are zero, so any input faults on the null pointer.
 # cl flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00eca670  632  completed reconstruction; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid: reads the zeroed region table) -- palette window setup (679 B): cdfb10xx family wiring through vcall slots 0xf0/0x7c and the FUN_00eca4b0 dispatcher; vcall and argument schedules differ
