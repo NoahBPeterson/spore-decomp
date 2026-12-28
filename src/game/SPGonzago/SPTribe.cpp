@@ -6302,38 +6302,6 @@ void __cdecl InsertionSortSimple_c90a40(TribePoint* first, TribePoint* last, Tri
 }
 }  // namespace SP
 
-// @ 0x00c90b40
-float* __cdecl NearestOfThree(float* a, float* b, float* c, float x, float y, float z)
-{
-  float daY = y - a[1];
-  float dbY = y - b[1];
-  float dcY = y - c[1];
-  float dbX = x - b[0];
-  float dbZ = z - b[2];
-  float daX = x - a[0];
-  float dcX = x - c[0];
-  float daZ = z - a[2];
-  float dcZ = z - c[2];
-
-  if ((dbX * dbX + dbZ * dbZ) + dbY * dbY <=
-      (daX * daX + daY * daY) + daZ * daZ) {
-    if ((daX * daX + daZ * daZ) + daY * daY <
-        (dcZ * dcZ + dcY * dcY) + dcX * dcX)
-      return a;
-    if ((dcZ * dcZ + dcY * dcY) + dcX * dcX <=
-        (dbZ * dbZ + dbY * dbY) + dbX * dbX)
-      return b;
-  } else {
-    if ((dbX * dbX + dbZ * dbZ) + dbY * dbY <
-        (dcX * dcX + dcZ * dcZ) + dcY * dcY)
-      return b;
-    if ((dcX * dcX + dcZ * dcZ) + dcY * dcY <=
-        (daX * daX + daZ * daZ) + daY * daY)
-      return a;
-  }
-  return c;
-}
-
 template <typename T>
 struct Elem14Iter {
   T* mIterator;
@@ -7988,22 +7956,46 @@ template <> SpVector<cSPVector3>& SpVector<cSPVector3>::operator=(const SpVector
 
 namespace eastl {
 cSPVector3* quick_sort_impl(cSPVector3* first, cSPVector3* last, int depth, SP::ComparePositions compare); // 0x00c94ec0, the old view for the callers
-// a point whose copy constructor copies member by member
-struct Point_c94ec0 {
+struct PointBase_c94ec0 {
     float mX, mY, mZ;
-    Point_c94ec0(const Point_c94ec0& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+    PointBase_c94ec0() {}
+    PointBase_c94ec0(float x, float y, float z) : mX(x), mY(y), mZ(z) {}
 };
+struct Point_c94ec0 : PointBase_c94ec0 {
+    Point_c94ec0(float x, float y, float z) { mX = x; mY = y; mZ = z; }
+    Point_c94ec0(const Point_c94ec0& v) { mX = v.mX; mY = v.mY; mZ = v.mZ; }
+};
+inline Point_c94ec0 operator-(const Point_c94ec0& a, const Point_c94ec0& b)
+{
+    const float x = a.mX - b.mX, y = a.mY - b.mY, z = a.mZ - b.mZ;
+    const Point_c94ec0 difference(x, y, z);
+    return difference;
+}
+inline float DotProduct_c94ec0(PointBase_c94ec0 a, const PointBase_c94ec0& b) { return a.mX * b.mX + a.mY * b.mY + a.mZ * b.mZ; }
+inline float LengthSquared_c94ec0(const PointBase_c94ec0& v) { return DotProduct_c94ec0(v, v); }
 // orders points by their squared distance from a reference point
 struct NearerTo_c94ec0 {
     Point_c94ec0 mP;
-    bool operator()(const Point_c94ec0& a, const Point_c94ec0& b) const
-    {
-        const float ax = mP.mX - a.mX, ay = mP.mY - a.mY, az = mP.mZ - a.mZ;
-        const float bx = mP.mX - b.mX, by = mP.mY - b.mY, bz = mP.mZ - b.mZ;
-        return ay * ay + (az * az + ax * ax) < bx * bx + by * by + bz * bz;
-    }
+    bool operator()(const Point_c94ec0& a, const Point_c94ec0& b) const { return LengthSquared_c94ec0(mP - a) < LengthSquared_c94ec0(mP - b); }
 };
-const Point_c94ec0& Median_c94ec0(const Point_c94ec0& a, const Point_c94ec0& b, const Point_c94ec0& c, NearerTo_c94ec0 compare);   // 0x00c90b40 eastl::median
+// @ 0x00c90b40
+// eastl::median
+const Point_c94ec0& Median_c94ec0(const Point_c94ec0& a, const Point_c94ec0& b, const Point_c94ec0& c, NearerTo_c94ec0 compare)
+{
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    }
+    else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
 Point_c94ec0* GetPartition_c94ec0(Point_c94ec0* first, Point_c94ec0* last, Point_c94ec0 pivotValue, NearerTo_c94ec0 compare);   // 0x00c940d0 eastl::get_partition
 void PartialSort_c94ec0(Point_c94ec0* first, Point_c94ec0* middle, Point_c94ec0* last, NearerTo_c94ec0 compare);   // 0x00c94270 eastl::partial_sort
 // @ 0x00c94ec0

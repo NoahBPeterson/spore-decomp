@@ -163,3 +163,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?Frame@cTribe_s00c9_7220@@QAE_NIPAUcSPVector3@@0@Z  00c905c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ReserveToolsSlots@cTribe_s00c9_9140@@QAEX_N@Z  00c998c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Init@cTribe_s00c9_a080@@QAEXPBUcSPVector3@@HH_N@Z  00c9a100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?Median_c94ec0@eastl@@YAABUPoint_c94ec0@1@ABU21@00UNearerTo_c94ec0@1@@Z  00c90b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
