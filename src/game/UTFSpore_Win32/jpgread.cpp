@@ -134,7 +134,10 @@ struct jpeg_decompress_struct
     u8               density_align;         // +0x11d
     u16              X_density;             // +0x11e
     u16              Y_density;             // +0x120
-    u8               tail[0x4b6];           // +0x122
+    u8               gap122[0xe];           // +0x122
+    char             comment[1024];         // +0x130, filled by the comment marker's reader
+    u32              commentLength;         // +0x530
+    u8               tail[0xa4];            // +0x534
 };
 
 struct jpeg_compress_struct
@@ -165,7 +168,7 @@ void  __stdcall gseek(void* h, int off, int whence);  // 0x0087d540
 bool __stdcall gfree(void* p);                 // 0x0087d4c0 (C++ name in EAGimexGlue.cpp)
 extern "C" void*        __cdecl   memset(void* dst, int val, unsigned int n);
 extern "C" char*        __cdecl   strcpy(char* dst, const char* src);
-extern "C" char*        __cdecl   strncpy(char* dst, const char* src, unsigned int n);
+extern "C" __declspec(dllimport) char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
 extern "C" unsigned int __cdecl   strlen(const char* s);
 extern "C" int          __cdecl   setjmp3(void* jb, int arg);                      // 0x011e0cac
 #pragma function(memset)
@@ -287,35 +290,14 @@ int __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4)
 // @ 0x00864050
 GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
 {
-    jpeg_decompress_struct cinfo;
-    u8             jmpbuf[64];
-    jpeg_error_mgr errmgr;
-    char           comment[1024];
-    GINFO*         result = NULL;
-    int            ok = 1;
-    int            i;
-    int            isArgb;
-    int            width;
-    u32            height;
-    int            dpi;
-    int            bpp;
-    u32            commentLen = 0;
-    int            outWidth;
-    int            outComponents;
-    u32            outHeight;
-    u32            scanline;
-    u8             densityUnit;
-    u16            xDensity;
-    jpeg_memory_mgr* memMgr;
-    GINFO*         ginfo;
-    int            rc;
+    jpeg_decompress_struct  cinfo;
+    jpeg_extended_error_mgr jerr;
+    GINFO* ginfo = NULL;
+    int    ok = 1;
 
-    cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
-    errmgr.error_exit = &JpgErrorExit;
-    memMgr = cinfo.mem;
-
-    rc = setjmp3(jmpbuf, 0);
-    if (rc != 0) {
+    cinfo.err = lib_jpeg::jpeg_std_error(&jerr);
+    jerr.pub.error_exit = &JpgErrorExit;
+    if (setjmp(jerr.setjmp_buffer)) {
         FUN_00850370(&cinfo);
         return NULL;
     }
@@ -326,43 +308,42 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
     lib_jpeg::jpeg_stdio_src(&cinfo, gx->gstream);
     gJpgHasArgbMarker = 0;
     lib_jpeg::jpeg_read_header(&cinfo, 1);
-    isArgb = gJpgHasArgbMarker;
+    const int isArgb = gJpgHasArgbMarker;
     lib_jpeg::jpeg_start_decompress(&cinfo);
-    width = cinfo.output_width;
-    height = cinfo.output_height;
-    outWidth = cinfo.output_width;
-    outHeight = cinfo.output_height;
-    outComponents = cinfo.output_components;
-    scanline = cinfo.output_scanline;
-    densityUnit = cinfo.density_unit;
-    xDensity = cinfo.X_density;
-    dpi = 0;
-    if (densityUnit != 0)
-        dpi = xDensity;
-    {
-        u32 rowStride = static_cast<u32>(outComponents * outWidth);
-        u8** rowBuf = memMgr->alloc_sarray(&cinfo, 1, rowStride, 1);
-        while (scanline < outHeight)
-            lib_jpeg::jpeg_read_scanlines(&cinfo, rowBuf, 1);
-    }
+
+    const int rowBytes = cinfo.output_width * cinfo.output_components;
+    const int width = cinfo.output_width;
+    const int height = cinfo.output_height;
+    int dpi = 0;
+    if (cinfo.density_unit != 0)
+        dpi = cinfo.X_density;
+    const int components = cinfo.output_components;
+    u8** const row = cinfo.mem->alloc_sarray(&cinfo, 1, rowBytes, 1);
+    while (cinfo.output_scanline < cinfo.output_height)
+        lib_jpeg::jpeg_read_scanlines(&cinfo, row, 1);
     lib_jpeg::jpeg_finish_decompress(&cinfo);
     FUN_00850370(&cinfo);
-    if (ok != 0) {
-        bpp = 24;
-        if (outComponents == 1)
+
+    if (ok) {
+        int bpp;
+        switch (components) {
+        case 1:
             bpp = 8;
+            break;
+        default:
+            bpp = 24;
+            break;
+        }
         ginfo = static_cast<GINFO*>(galloc(sizeof(GINFO)));
-        result = NULL;
         if (ginfo != NULL) {
-            result = ginfo;
             memset(ginfo, 0, sizeof(GINFO));
             ginfo->signature = kJpegSignature;
             ginfo->size = sizeof(GINFO);
             ginfo->version = kAboutVersionVal;
             ginfo->framenum = 0;
             ginfo->width = width;
-            ginfo->height = static_cast<int>(height);
-            ginfo->subtype = (isArgb != 0);
+            ginfo->height = height;
+            ginfo->subtype = isArgb != 0;
             ginfo->packed = 1;
             ginfo->quality = 70;
             ginfo->alphabits = 0;
@@ -376,27 +357,25 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
             ginfo->numhotspots = 0;
             ginfo->dpi = static_cast<float>(dpi);
             ginfo->framename[0] = 0;
-            if (bpp < 15) {
+            if (bpp >= 15) {
+                ginfo->bpp = 32;
+                ginfo->originalbpp = bpp;
+                ginfo->numcolours = 0;
+            } else {
                 ginfo->bpp = 8;
                 ginfo->originalbpp = 8;
                 ginfo->numcolours = 256;
-                for (i = 0; i < 256; i++) {
+                for (int i = 0; i < 256; i++) {
                     ginfo->colourtbl[i].a = 0xff;
                     ginfo->colourtbl[i].r = static_cast<u8>(i);
                     ginfo->colourtbl[i].g = static_cast<u8>(i);
                     ginfo->colourtbl[i].b = static_cast<u8>(i);
                 }
             }
-            else {
-                ginfo->bpp = 32;
-                ginfo->originalbpp = bpp;
-                ginfo->numcolours = 0;
-            }
-            strncpy(ginfo->comment, comment, commentLen);
-            return ginfo;
+            strncpy(ginfo->comment, cinfo.comment, cinfo.commentLength);
         }
     }
-    return result;
+    return ginfo;
 }
 
 enum JpegColorSpace

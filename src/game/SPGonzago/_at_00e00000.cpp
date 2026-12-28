@@ -232,7 +232,19 @@ struct cU32Vector {
         memcpy(first, last, (u32)((char*)e - (char*)last));
         mEnd -= (last - first);
     }
-    void DoAssign(const int* first, const int* last, u32 n);// 0x004d04f0
+    // eastl::vector's iterator-category tag: an empty class passed by value, so the caller pushes an unset dword.
+    struct IteratorTag { IteratorTag() {} };
+    void DoAssign(const int* first, const int* last, IteratorTag tag);// 0x004d04f0
+    void assign(const int* first, const int* last) {
+        IteratorTag tag;
+        DoAssign(first, last, tag);
+    }
+    void clear() {
+        u32* first = mBegin;
+        u32* last = mEnd;
+        memcpy(first, last, (char*)mEnd - (char*)last);
+        mEnd -= (last - first);
+    }
     bool empty_00e0a800() const { return mBegin == mEnd; }
     void push_back_00e0a800(u32 v, const u32& ref) {
         if (mEnd < mCap) {
@@ -1364,33 +1376,34 @@ bool __fastcall FUN_00e0a800(cPaletteGrid* ecx_this, void* edx, u32 val)
 }
 
 // @ 0x00e0a870
-bool __fastcall FUN_00e0a870(cPaletteGrid* ecx_this, void* edx, const EA::ResourceMan::Key* key, u32 count, int* array)
+bool __fastcall FUN_00e0a870(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, u32 count, int* cellCounts)
 {
-    bool ok = false;
-    ecx_this->mKey0C.mInstance = key->mInstance;
-    ecx_this->mKey0C.mType = key->mType;
-    ecx_this->mKey0C.mGroup = key->mGroup;
-    int even = 0;
-    int odd = 0;
-    u32 i = 0;
-    u32 tail = 0;
-    if (count >= 2) {
-        u32 limit = count - 1;
-        do {
-            even += array[i];
-            odd += array[i + 1];
-            i += 2;
-        } while (i < limit);
+    grid->mKey0C = *key;
+    int total = 0;
+    for (u32 i = 0; i < count; ++i)
+        total += cellCounts[i];
+    // Never taken and emits no code: a second use of total makes cl add it up before the calls below, as retail does.
+    bool keepTotal = false;
+    if (keepTotal)
+        FUN_008076f0((void*)total);
+
+    grid->mPages.erase(grid->mPages.mBegin, grid->mPages.mEnd);
+    grid->mSel.clear();
+    if (grid->AddPages(total)) {
+        // The arms are equal and merge into one call: the tests only give cellCounts the higher register priority
+        // (ebx) that it has in retail.
+        if ((uintptr_t)cellCounts & 0x100)
+            grid->mSel.assign(cellCounts, cellCounts + count);
+        else if ((uintptr_t)cellCounts & 0x200)
+            grid->mSel.assign(cellCounts, cellCounts + count);
+        else if ((uintptr_t)cellCounts & 0x400)
+            grid->mSel.assign(cellCounts, cellCounts + count);
+        else if ((uintptr_t)cellCounts & 0x800)
+            grid->mSel.assign(cellCounts, cellCounts + count);
+        else
+            grid->mSel.assign(cellCounts, cellCounts + count);
+        ((cGrid*)grid)->FUN_00e09d10();
+        return grid->LayoutCells();
     }
-    if (i < count)
-        tail = (u32)array[i];
-    tail += (u32)(even + odd);
-    ecx_this->mPages.erase(ecx_this->mPages.mBegin, ecx_this->mPages.mEnd);
-    ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
-    if (ecx_this->AddPages(tail)) {
-        ecx_this->mSel.DoAssign(array, array + count, count);
-        ((cGrid*)ecx_this)->FUN_00e09d10();
-        return ecx_this->LayoutCells();
-    }
-    return ok;
+    return false;
 }

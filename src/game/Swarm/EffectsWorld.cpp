@@ -1602,13 +1602,28 @@ void cDistributeWorldExt_00a92d90::SetState(int state)
     mState = state;
 }
 
+// Packs a colour as 0xAARRGGBB, each channel clamped to [0, 1] and scaled to a byte.
+static __forceinline unsigned int PackColorRGBA(float r, float g, float b, float a)
+{
+    unsigned char red = SseSaturate255ToByte(r);
+    unsigned char green = SseSaturate255ToByte(g);
+    unsigned char blue = SseSaturate255ToByte(b);
+    unsigned char alpha = SseSaturate255ToByteInPlace(a);
+    return (((((alpha << 8) | red) << 8) | green) << 8) | blue;
+}
+
+extern "C" unsigned int g_1676bfc;
+extern "C" unsigned int g_1676c00;
+extern "C" unsigned int g_1676c04;
+extern "C" unsigned int g_1676c08;
+
 // @ 0x01308d20
 void init_1676bfc()
 {
-    *(int*)0x1676bfc = (int)0xffffff00;
-    *(int*)0x1676c00 = (int)0xffff00ff;
-    *(int*)0x1676c04 = (int)0xff0000ff;
-    *(int*)0x1676c08 = (int)0xff000000;
+    g_1676bfc = PackColorRGBA(1.0f, 1.0f, 0.0f, 1.0f);
+    g_1676c00 = PackColorRGBA(1.0f, 0.0f, 1.0f, 1.0f);
+    g_1676c04 = PackColorRGBA(0.0f, 0.0f, 1.0f, 1.0f);
+    g_1676c08 = PackColorRGBA(0.0f, 0.0f, 0.0f, 1.0f);
 }
 
 // @ 0x00a70d60
