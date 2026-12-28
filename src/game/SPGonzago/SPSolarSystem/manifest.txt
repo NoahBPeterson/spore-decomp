@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?ActivateGraphics@cSolarSystem_s00c8_6aa0@@QAEX_N@Z  00c86c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_00c84950@SolarSystem@SP@@QAEXPAUSimPlanet@@@Z  00c84950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?UpdatePlanet@SolarSystem@SP@@QAEXPAUcPlanet_s00c8_4d60@@M@Z  00c84d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?InitBinarySystem@SolarSystem@SP@@QAEXPAUString16@n00bb9950@@@Z  00c85200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
