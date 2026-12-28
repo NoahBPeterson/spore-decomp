@@ -214,54 +214,57 @@ Mutex_s0092_15c0::~Mutex_s0092_15c0()
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 namespace EA { namespace Thread { HANDLE GetThreadId(); }}  // 0x00921cc0 (stays in the slice: not this object's)
 
+namespace EA { namespace Thread {
+static __forceinline int AtomicGetValue(const AtomicInt<int>& n) { return _InterlockedExchangeAdd((volatile long*)&n.mValue, 0); }
+static __forceinline int AtomicSetValue(AtomicInt<int>& n, int value) { return _InterlockedExchange((volatile long*)&n.mValue, value); }
+static __forceinline int AtomicSubtract(AtomicInt<int>& n, int value) { return _InterlockedExchangeAdd((volatile long*)&n.mValue, -value) - value; }
+static __forceinline int AtomicDecrement(AtomicInt<int>& n) { return _InterlockedDecrement((volatile long*)&n.mValue); }
+}}  // namespace EA::Thread
+
 // @ 0x00922050
 namespace EA { namespace Thread {
 bool Condition_s009215c0::Signal(bool bBroadcast)
 {
-    if (mConditionData.mUnblockLock.Lock(g_mutexTimeout) < 0) return false;
-    int n;
-    if (mConditionData.mnWaitersToUnblock != 0) {
-        if (_InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, 0) == 0) {
+    int nSignalsToIssue;
+    if (mConditionData.mUnblockLock.Lock(g_mutexTimeout) < 0)
+        return false;
+
+    if (mConditionData.mnWaitersToUnblock) {
+        if (AtomicGetValue(mConditionData.mnWaitersBlocked) == 0) {
             mConditionData.mUnblockLock.Unlock();
             return true;
         }
         if (bBroadcast) {
-            n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
-            mConditionData.mnWaitersToUnblock += n;
-            mConditionData.mUnblockLock.Unlock();
-            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
-            return true;
+            nSignalsToIssue = AtomicSetValue(mConditionData.mnWaitersBlocked, 0);
+            mConditionData.mnWaitersToUnblock += nSignalsToIssue;
+        } else {
+            nSignalsToIssue = 1;
+            mConditionData.mnWaitersToUnblock++;
+            AtomicDecrement(mConditionData.mnWaitersBlocked);
         }
-        ++mConditionData.mnWaitersToUnblock;
-        n = 1;
-    } else {
-        if (_InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, 0)
-                <= mConditionData.mnWaitersDone) {
-            mConditionData.mUnblockLock.Unlock();
-            return true;
-        }
+    } else if (AtomicGetValue(mConditionData.mnWaitersBlocked) > mConditionData.mnWaitersDone) {
         if (mConditionData.mSemaphoreBlockLock.Wait(g_mutexTimeout) == -1) {
             mConditionData.mUnblockLock.Unlock();
             return false;
         }
         if (mConditionData.mnWaitersDone != 0) {
-            _InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked,
-                                    -mConditionData.mnWaitersDone);
+            AtomicSubtract(mConditionData.mnWaitersBlocked, mConditionData.mnWaitersDone);
             mConditionData.mnWaitersDone = 0;
         }
         if (bBroadcast) {
-            n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
-            mConditionData.mnWaitersToUnblock = n;
-            mConditionData.mUnblockLock.Unlock();
-            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
-            return true;
+            nSignalsToIssue = mConditionData.mnWaitersToUnblock =
+                AtomicSetValue(mConditionData.mnWaitersBlocked, 0);
+        } else {
+            nSignalsToIssue = mConditionData.mnWaitersToUnblock = 1;
+            AtomicDecrement(mConditionData.mnWaitersBlocked);
         }
-        mConditionData.mnWaitersToUnblock = 1;
-        n = 1;
+    } else {
+        mConditionData.mUnblockLock.Unlock();
+        return true;
     }
-    _InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, -1);
+
     mConditionData.mUnblockLock.Unlock();
-    ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
+    ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(nSignalsToIssue);
     return true;
 }
 }}  // namespace EA::Thread
