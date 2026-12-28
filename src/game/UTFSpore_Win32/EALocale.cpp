@@ -8,6 +8,7 @@
 #include "eastl/fixed_string.h"
 #include "EA/Locale/EALocale.h"
 #include <string.h>
+#include <new>
 #include <intrin.h>
 #include <wchar.h>
 #include <stdlib.h>
@@ -2700,7 +2701,6 @@ struct LocTraits_s008825f0 {
     unsigned int raw[0xca8 / 4];
     LocTraitsStr_s008825f0 mCountry;  // +0xca8
     LocTraitsStr_s008825f0 mLanguage; // +0xce0
-    unsigned int tail[5];
 };
 extern const char gEmbeddedVersion_s008825f0[];            // 0x01427914
 static inline int CompareW_s008825f0(const unsigned short* a, const unsigned short* b)
@@ -2709,129 +2709,87 @@ static inline int CompareW_s008825f0(const unsigned short* a, const unsigned sho
     return 1;
 }
 
-static __forceinline void ConvertName(FixedString16* out, const unsigned short* s)
-{
-    EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)out, (const wchar_t*)s);
-}
-static __forceinline int SplitFieldT(int index, const unsigned short* s, unsigned short* out, int cap, unsigned short sep)
-{
-    return GetFieldAsString(index, (const wchar_t*)s, (wchar_t*)out, cap, sep);
-}
-static __forceinline unsigned FindLowerT(const unsigned short* name, unsigned short* out, int cap)
-{
-    return Locale_FindLower((const wchar_t*)name, (wchar_t*)out, cap);
-}
-static __forceinline int FindInChtT(const unsigned short* name, unsigned short* out, int cap)
-{
-    return Locale_FindInCht((const wchar_t*)name, (wchar_t*)out, cap);
-}
-
 // @ 0x008825f0
-__declspec(noinline) FixedString16 __cdecl CRTGetLocale_s008825f0()
+// The locale the C library works in, as the names of this module: what was set here before, or what setlocale answers.
+__declspec(noinline) FixedString16* __cdecl CRTGetLocale_s008825f0(FixedString16* pResult)
 {
+    FixedString16 result;
     if (g_crtLocale.mpBegin != g_crtLocale.mpEnd) {
-        FixedString16 conv;
-        EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&conv, g_crtLocale.mpBegin);
-        FixedString16 tmp;
-        tmp.clear();
-        tmp.append(conv.mpBegin, conv.mpEnd);
-        conv.Free();
-        FixedString16 out;
-        out.append(tmp.mpBegin, tmp.mpEnd);
-        tmp.Free();
-        return out;
+        FixedString16 canonical((FixedString16::NoInit()));
+        result.Assign(*(const FixedString16*)EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&canonical, g_crtLocale.mpBegin));
+        canonical.Free();
+        ((FixedWString<16>*)pResult)->InitDst();
+        pResult->append(result.mpBegin, result.mpEnd);
+        result.Free();
+        return pResult;
     }
-    unsigned short bufLang[128], bufCountry[128], bufField[128], bufWord[128];
-    const char* szLocale = setlocale(0, 0);
-    if (szLocale != 0 && *szLocale != 0) {
-        const char* pVers = gEmbeddedVersion_s008825f0;
-        const char* p = szLocale;
-        while (*p == *pVers && *p != 0) { ++p; ++pVers; }
-        bool bVersion = (*p == 0) && (*pVers == 0);
-        if (bVersion) {
+    const char* pLocale = setlocale(1, 0);
+    if (pLocale && *pLocale) {
+        if (strcmp(pLocale, "C") == 0) {
             LocTraits_s008825f0 traits;
             InitLocaleFormatObj((LocaleFormatObj*)&traits);
             EA::Locale::GetLocaleTraits((LocaleFormatObj*)&traits, kSystemLocale);
-            if (traits.mCountry.mpBegin != traits.mCountry.mpEnd &&
-                traits.mLanguage.mpBegin != traits.mLanguage.mpEnd) {
-                FixedString16 out;
-                EA::Locale::MakeLocaleId((Loc<16>*)&out, (Loc<16>*)&traits.mCountry, (Loc<16>*)&traits.mLanguage);
+            if (traits.mLanguage.mpBegin != traits.mLanguage.mpEnd && traits.mCountry.mpBegin != traits.mCountry.mpEnd)
+            {
+                EA::Locale::MakeLocaleId((Loc<16>*)pResult, (Loc<16>*)&traits.mCountry, (Loc<16>*)&traits.mLanguage);
                 ((LocaleData_s0087dd10*)&traits)->Free();
-                return out;
+                ((eastl::fixed_string<wchar_t, 16, 1>*)&result)->~fixed_string();
+                return pResult;
             }
-            FixedString16 out(kSystemLocale);
+            pResult->FixedString16::FixedString16(kSystemLocale);
             ((LocaleData_s0087dd10*)&traits)->Free();
-            return out;
+            ((eastl::fixed_string<wchar_t, 16, 1>*)&result)->~fixed_string();
+            return pResult;
         }
-        int nLang = 0, nCountry = 0;
-        bool bInLang = true;
-        const char* q = szLocale;
-        char c = *q;
-        while (c != '.' && c != 0) {
-            if (c == '_') {
-                bufLang[nLang] = 0;
-                nLang = 0;
-                bInLang = false;
-                ++q;
-                bufCountry[nCountry] = (unsigned short)(char)*q;
-            } else if (bInLang) {
-                bufLang[nLang] = (unsigned short)(char)c;
-            } else {
-                bufCountry[nCountry] = (unsigned short)(char)c;
+
+        wchar_t language[128], country[128], field[128], word[128];
+        int n = 0;
+        bool bLanguage = true;
+        for (; *pLocale != '.' && *pLocale; ++pLocale, ++n) {
+            if (*pLocale == '_') {
+                language[n] = 0;
+                ++pLocale;
+                n = 0;
+                bLanguage = false;
             }
-            c = q[1];
-            ++q;
-            if (bInLang) ++nLang; else ++nCountry;
+            if (bLanguage)
+                language[n] = *pLocale;
+            else
+                country[n] = *pLocale;
         }
-        bufCountry[nCountry] = 0;
-        unsigned int iVar11 = FindLowerT(bufCountry, bufField, 0x80);
-        int iVar7 = FindInChtT(bufLang, bufField, 0x80);
-        for (const unsigned short* const* pp = (const unsigned short* const*)g_localeAliases;
-             iVar11 < 0x80 && iVar7 < 0x80 && *pp != 0; ++pp) {
-            if (SplitFieldT(3, *pp, bufField, 0x80, L'^') <= 0)
-                continue;
-            int n = 0;
-            if (SplitFieldT(0, bufField, bufWord, 0x80, L'^') >= 0x80)
-                continue;
-            bool nextName = false;
-            for (;;) {
-                ++n;
-                if (CompareW_s008825f0(bufWord, bufCountry)) {
-                    if (SplitFieldT(2, *pp, bufField, 0x80, L'^') >= 0x80)
+        country[n] = 0;
+        const int nCountry = Locale_FindLower(country, country, 128);
+        const int nLanguage = Locale_FindInCht(language, language, 128);
+        if (nCountry < 128 && nLanguage < 128) {
+            for (const wchar_t** ppAlias = g_localeAliases; *ppAlias; ++ppAlias) {
+                if (GetFieldAsString(3, *ppAlias, field, 128, L'^') <= 0)
+                    continue;
+                for (int i = 0; GetFieldAsString(i, field, word, 128, L'^') < 128;) {
+                    ++i;
+                    if (wcscmp(word, country) != 0)
+                        continue;
+                    if (GetFieldAsString(2, *ppAlias, field, 128, L'^') >= 128)
                         break;
-                    int m = 0;
-                    if (SplitFieldT(0, bufField, bufWord, 0x80, L'^') >= 0x80)
-                        break;
-                    for (;;) {
-                        if (CompareW_s008825f0(bufWord, bufLang)) {
-                            FixedString16 tok;
-                            tok = *(const FixedString16*)*pp;
-                            FixedString16 out;
-                            EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&out, tok.mpBegin);
-                            tok.Free();
-                            return out;
+                    for (int j = 0; GetFieldAsString(j, field, word, 128, L'^') < 128; ++j) {
+                        if (wcscmp(word, language) == 0) {
+                            FixedString16 canonical((FixedString16::NoInit())), alias((FixedString16::NoInit()));
+                            EA::Locale::GetCanonicalLocaleId((FixedWString<16>*)&canonical, (new (&alias) FixedString16(*ppAlias))->mpBegin);
+                            result = canonical;
+                            canonical.Free();
+                            alias.Free();
+                            pResult->FixedString16::FixedString16(result);
+                            result.Free();
+                            return pResult;
                         }
-                        ++m;
-                        if (SplitFieldT(m, bufField, bufWord, 0x80, L'^') >= 0x80) { nextName = true; break; }
-                        ++n;
-                        if (SplitFieldT(n, bufField, bufWord, 0x80, L'^') < 0x80)
-                            continue;
-                        nextName = true;
-                        break;
                     }
                 }
-                if (nextName)
-                    break;
-                if (SplitFieldT(n, bufField, bufWord, 0x80, L'^') >= 0x80)
-                    break;
             }
-            if (nextName)
-                continue;
         }
     }
-    FixedString16 out;
-    out.append(kSystemLocale.mpBegin, kSystemLocale.mpEnd);
-    return out;
+    ((FixedWString<16>*)pResult)->InitDst();
+    pResult->append(kSystemLocale.mpBegin, kSystemLocale.mpEnd);
+    result.Free();
+    return pResult;
 }
 
 // ---- stand-ins for the migrated SetLocale ----
@@ -2914,7 +2872,8 @@ __declspec(noinline) bool __cdecl SetLocale_s00882b30(const FixedString16& local
         wchar_t crtName[64];
         GetFieldAsString(0, alias, crtName, sizeof(crtName), L'^');
         name = crtName;
-        FixedString16 current = CRTGetLocale_s008825f0();
+        FixedString16 current((FixedString16::NoInit()));
+        CRTGetLocale_s008825f0(&current);
         if (current == name && gLocale == name)
             return true;
         if (!EA::Locale::CRTSetLocale((const wchar_t**)&name) && !bForce)
