@@ -67,7 +67,7 @@ struct hkMoppSphereVirtualMachine {
 
 static __forceinline int ToInt(float f)
 {
-    return (int)X87RoundToInt64(f);
+    return X87RoundToInt(f);
 }
 // @ 0x011013f0
 void hkMoppSphereVirtualMachine::querySphere(const hkMoppCode* code, const hkSphere& sphere, void* primitives)
