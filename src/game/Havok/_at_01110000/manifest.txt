@@ -97,3 +97,4 @@
 ../src/game/Havok/_at_01110000.cpp  ?isSingleLine@hkGeomConvexHullBuilder_s0111_b170@@SA?AVhkBool_s0111_b170@@MAAVhkGeomHull_s0111_b170@@00@Z  011161b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?calculateNewNeighbours@hkGeomConvexHullBuilder_s0111_17140@@SAXPBUhkVector4_s0111_17140@@ABUhkGeomConvexHullTolerances_s0111_17140@@MABU2@PBVhkGeomEdge_s0111_17140@@22AAV?$hkArray_s0111_17140@UWeightedNeighbour_s0111_17140@hkGeomConvexHullBuilder_s0111_17140@@@@@Z  011172b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?createConvexHull@hkGeomConvexHullBuilder_s0111_bc80@@SAXPBUhkVector4_s0111_bc80@@HAAVhkGeomHull_s0111_bc80@@AAV?$hkArray_s0111_bc80@UhkVector4_s0111_bc80@@@@H@Z  0111c2e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?sharesEdgePair@@YA?AUhkBool_s0111_5400@@PBUhkGeomEdge@@0000@Z  01115730  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

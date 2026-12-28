@@ -606,81 +606,88 @@ void GlobalState::Dispatch(void)
     D3D9SamplerStateDispatch();
 }
 
+static inline u32 HasConstantEdgeCap(const _D3DCAPS9* caps) { return caps->PrimitiveMiscCaps & 0x8000; }
+
+// Puts the device and the shadowed states back to what the engine assumes: everything the active state holds is
+// written again, then the states that were already waiting to be written wait again.
 // @ 0x011f1d70
 void GlobalState::D3D9Reset(void)
 {
+  u32 savedPalette;
+  u32 savedRender[7];
+  u32 savedRaster;
+  u32 savedSoftState;
+  u32 savedSampler[17];
+  u32 savedTextureStage[17];
+  u32 i;
+
   GlobalState_D3D9ClearActiveVertexDescriptor();
   FUN_011f9560();
 
-  u32 savedRender[7];
-  for (int i = 0; i < 7; ++i) {
+  savedSoftState = g_16f9528;
+  for (i = 0; i < 7; ++i) {
     savedRender[i] = g_16fa38c[i];
     g_16fa38c[i] = 0;
     g_16f9634[i] = 0;
   }
-  u32 savedSoftState = g_16f9528;
 
   ActiveState::Reset();
 
-  u32 savedRaster = g_16fa3a8;
-  u32 savedPalette = g_16fa384;
+  // Every state that has a meaning on this device.
+  g_16f9528 |= 0xfffff;
+  g_16fa38c[0] |= 0xf87fb387;
+  g_16fa38c[1] |= 0x37e200;
+  g_16fa38c[3] |= 0xfe000000;
+  g_16fa38c[4] |= 0xdffb3df7;
+  g_16fa38c[5] |= 0x9fffe3fb;
+  g_16fa38c[6] |= 0x7ff;
 
-  g_16fa38c[0] |= 0xf87fb387u;
-  g_16f9528 |= 0xfffffu;
-  g_16fa38c[1] |= 0x37e200u;
-  g_16fa38c[3] |= 0xfe000000u;
-  g_16fa38c[6] |= 0x7ffu;
-  g_16fa38c[5] |= 0x9fffe3fbu;
-  g_16fa38c[4] |= 0xdffb3df7u;
-
+  savedRaster = g_16fa3a8;
   g_16fa3a8 = 1;
   g_16f9650[0] = 0;
+  savedPalette = g_16fa384;
   g_16fa384 = 1;
   g_16f96a4 = 0;
 
-  u32 savedTextureDirty[17];
-  u32 savedSamplerDirty[17];
-
-  savedTextureDirty[0] = g_16f9f80[0];
+  savedTextureStage[0] = g_16f9f80[0];
   g_16f95a8[0] = 0;
-  g_16f9f80[0] = 0xee007ffu;
-
-  const _D3DCAPS9* caps = DevCapsManager::GetD3DCAPS9();
-  int constEdgeCaps = ((caps->PrimitiveMiscCaps & 0x8000u) != 0);
-  if (constEdgeCaps)
-    g_16f9f80[0] |= 0x80000000u;
-
-  savedSamplerDirty[0] = g_16f9530[0];
+  g_16f9f80[0] = 0xee007ff;
+  const _D3DCAPS9* const caps = DevCapsManager::GetD3DCAPS9();
+  if (HasConstantEdgeCap(caps))
+    g_16f9f80[0] |= 0x80000000;
+  savedSampler[0] = g_16f9530[0];
   g_16f95f0[0] = 0;
-  g_16f9530[0] = 0x1fffu;
+  g_16f9530[0] = 0x1fff;
 
-  int idx = 1;
-  do {
-    g_16f9650[idx] = 0;
-    g_16f95a8[idx] = 0;
-    g_16fa3a8 |= 1u << (idx & 0x1f);
-    savedTextureDirty[idx] = g_16f9f80[idx];
-    g_16f9f80[idx] = 0xee007ffu;
-    if (constEdgeCaps)
-      g_16f9f80[idx] = 0x8ee007ffu;
-    savedSamplerDirty[idx] = g_16f9530[idx];
-    g_16f95f0[idx] = 0;
-    g_16f9530[idx] = 0x1fffu;
-    ++idx;
-  } while (idx < 17);
+  for (i = 1; i < 17; ++i) {
+    g_16f9650[i] = 0;
+    g_16fa3a8 |= 1 << i;
+
+    savedTextureStage[i] = g_16f9f80[i];
+    g_16f95a8[i] = 0;
+    g_16f9f80[i] = 0xee007ff;
+    g_16f96b8[i][0] = g_16f96b8[i][0];  // no code, but retail steps a pointer over each of the two tables
+    if (HasConstantEdgeCap(caps))
+      g_16f9f80[i] |= 0x80000000;
+
+    savedSampler[i] = g_16f9530[i];
+    g_16f95f0[i] = 0;
+    g_16f9530[i] = 0x1fff;
+    g_16f9fc8[i][2] = g_16f9fc8[i][2];
+  }
 
   Dispatch();
   D3D9ClearDirtyFlags();
 
   g_16f9528 = savedSoftState;
-  for (int i = 0; i < 7; ++i)
+  for (i = 0; i < 7; ++i)
     g_16fa38c[i] = savedRender[i];
   g_16fa3a8 = savedRaster;
   g_16fa384 = savedPalette;
-  for (int i = 0; i < 17; ++i) {
-    g_16f9530[i] = savedSamplerDirty[i];
-    g_16f9f80[i] = savedTextureDirty[i];
-  }
+  for (i = 0; i < 17; ++i)
+    g_16f9530[i] = savedSampler[i];
+  for (i = 0; i < 17; ++i)
+    g_16f9f80[i] = savedTextureStage[i];
 }
 
 // @ 0x011f21a0
@@ -1168,7 +1175,7 @@ void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f
 }
 
 // @ 0x011f2bf0
-void GlobalState_D3D9ClearActiveVertexDescriptor(void)
+__declspec(noinline) void GlobalState_D3D9ClearActiveVertexDescriptor(void)
 {
     g_16fa55c = 0;
     (*(u32*)&g_vertexDescriptor) = 0;

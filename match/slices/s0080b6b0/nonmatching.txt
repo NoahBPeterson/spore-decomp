@@ -1,1 +1,0 @@
-0080bd50  558  scroll/layout update complete: forward group [0,limit) laid out right of `offset`, remainder left, `limit` = first record with `(flags>>3)&1`; v70(offset,rect[1]), f428=offset, v74(offset,f424); equiv WEAK (180 valid, 36.0% coverage, no mismatch). Ours (540 B) re-derives the record pointers per use where retail (608 B) keeps them in the frame

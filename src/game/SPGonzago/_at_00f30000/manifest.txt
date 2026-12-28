@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f301a0@@YGPBDH@Z  00f301a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?AreaRect@@YAMMM@Z  00f301e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?ApplyCollisionDamage@@YAXPAVcGameData@SP@@0PBUcSPVector3@@ABU3@2M1122M@Z  00f305d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?CopyFrom@Payload_s00f30800@@QAEPAU1@PBU1@@Z  00f30800  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?DestroyRange@ImpactList@@QAEXPAUPairBlock@@0@Z  00f308d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?Assign@PairBlock@@QAEPAU1@PBU1@@Z  00f30910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-0080bd50 490 scroll/layout update complete: forward group [0,limit) laid out right of `offset`, remainder left, `limit` = first record with `(flags>>3)&1`; v70(offset,rect[1]), f428=offset, v74(offset,f424); equiv WEAK (180 valid, 36.0% coverage, no mismatch). Ours (540 B) re-derives the record pointers per use where retail (608 B) keeps them in the frame flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0080cb30 98 complete; copy ctor: prefix copy, inline vector copy-range, layout addref; argument evaluation and register use differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; equiv UNSUPPORTED (1 unresolved: ElemCopy28)
 0080ba40 0 other: moved from match/slices/s0080b6b0/s0080b6b0.cpp

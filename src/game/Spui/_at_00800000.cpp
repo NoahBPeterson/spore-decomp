@@ -1893,61 +1893,79 @@ RecC_s0080_b6b0* Vec::erase(RecC_s0080_b6b0* first, RecC_s0080_b6b0* last)
     return first;
 }
 
-// @ 0x0080bd50
-void Big3::FUN_0080bd50(float offset)
-{
-    PtrVec list;
-    list.Init();
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0)
-            continue;
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0)
-                continue;
-        }
-        if (((r->flags >> 8) & 1) != 0)
-            continue;
-        VecRec* rec = r;
-        if (list.end < list.cap) {
-            VecRec** slot = (VecRec**)list.end;
-            list.end = (void**)(slot + 1);
-            if (slot != 0)
-                *slot = rec;
+// The visible tabs, with room for eleven entries before the heap is used.
+struct TabList_0080bd50 : PtrVec {
+    TabList_0080bd50() { inlineBuf = (void**)buf; begin = end = (void**)buf; cap = (void**)buf + 11; }
+    ~TabList_0080bd50()
+    {
+        if (begin != 0 && begin != inlineBuf)
+            operator delete[](begin);
+    }
+    int size() const { return (int)(end - begin); }
+    VecRec*& operator[](int index) { return ((VecRec**)begin)[index]; }
+    __forceinline void push_back(VecRec* const& value)
+    {
+        if (end < cap) {
+            VecRec** const slot = (VecRec**)end++;
+            if (slot)
+                *slot = value;
         } else {
-            list.InsertAt(list.end, (void* const*)&rec);
+            InsertAt(end, (void* const*)&value);
         }
     }
-    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
+};
+struct TabRect_0080bd50 {
+    float x0, y0, x1, y1;
+    TabRect_0080bd50(const TabRect_0080bd50& other) : x0(other.x0), y0(other.y0), x1(other.x1), y1(other.y1) {}
+    float Width() const { return x1 - x0; }
+};
+static __forceinline bool IsTabFlagSet(const VecRec& tab, int bit) { return ((unsigned char)(tab.flags >> bit) & 1) != 0; }
+
+// @ 0x0080bd50
+// Lays out the visible tabs: those before the first one with flag 3 from the
+// left edge, the rest from the right edge.
+void Big3::FUN_0080bd50(float offset)
+{
+    TabList_0080bd50 tabs;
+    for (unsigned int i = 0; i < (unsigned int)(records.end - records.begin); ++i) {
+        VecRec& tab = records.begin[i];
+        Win* const window = tab.ref;
+        if (!window)
+            continue;
+        if (IsTabFlagSet(tab, 10)) {
+            const unsigned short* const name = window->label();
+            if (!name || (unsigned int)wcslen((const wchar_t*)name) < 1)
+                continue;
+        }
+        if (!IsTabFlagSet(tab, 8)) {
+            VecRec* const shown = &records.begin[i];
+            tabs.push_back(shown);
+        }
+    }
+    Win* const area = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, true);
     f428 = offset;
-    win->w74(offset, f424);
-    int n = list.Count();
-    int limit = n;
-    for (int i = 0; i < n; ++i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        if (((r->flags >> 3) & 1) != 0) {
+    area->w74(offset, f424);
+    int limit = tabs.size();
+    for (int i = 0, count = tabs.size(); i < count; ++i) {
+        if (IsTabFlagSet(*tabs[i], 3)) {
             limit = i;
             break;
         }
     }
-    float acc = offset;
+    float x = 0.0f;
     for (int i = 0; i < limit; ++i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        float* rc = r->ref->rect();
-        r->ref->w70(acc, rc[1]);
-        acc += rc[2] - rc[0];
+        Win* const window = tabs[i]->ref;
+        const TabRect_0080bd50 rect(*(const TabRect_0080bd50*)window->rect());
+        window->w70(x, rect.y0);
+        x += rect.Width();
     }
-    acc = f428;
-    for (int i = n - 1; i >= limit; --i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        float* rc = r->ref->rect();
-        acc -= rc[2] - rc[0];
-        r->ref->w70(acc, rc[1]);
+    x = f428;
+    for (int i = tabs.size() - 1; i >= limit; --i) {
+        Win* const window = tabs[i]->ref;
+        const TabRect_0080bd50 rect(*(const TabRect_0080bd50*)window->rect());
+        x -= rect.Width();
+        window->w70(x, rect.y0);
     }
-    if (list.begin != 0 && list.begin != list.inlineBuf)
-        operator delete[](list.begin);
 }
 
 // A list of tabs, with room for eleven entries before the heap is used.

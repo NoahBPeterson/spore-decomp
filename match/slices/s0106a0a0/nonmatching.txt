@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-0106a280  470  FUN_0106a280: complete; the whole percent-bar computation is SSE (movss/mulss/subss/divss/comiss) in the retail build, which we cannot reproduce under /arch:IA32 (573 vs 595 bytes).
