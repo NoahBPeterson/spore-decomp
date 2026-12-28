@@ -24,6 +24,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 #include "EA/IO/FileStream.h"
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Text/FontDescriptionRetail.h"
+#include "SP/DequeStandIns.h"
 
 extern "C" char const kEastlAllocFile[];   // 0x013ebb38
 extern "C" char const kEastlTag[];         // 0x013f2150
@@ -3086,4 +3087,115 @@ il2c_R D_0088e2a0::FUN_0088e2a0(il2c_w1 a8, il2c_w1 a12)
         } while (t1008 != (int)(a12.x));
     }
     return il2c_R(((int)(a12.x)));
+}
+
+// ---- FontServer::AddDirectory
+namespace EA { namespace Text {
+unsigned int GetSystemFontDirectory(wchar_t* pDirectory, unsigned int nCapacity);     // 0x0088b8a0
+bool SplitTokenDelimited(const wchar_t* pSource, unsigned int nSourceLength, wchar_t cDelimiter, wchar_t* pToken,
+                         unsigned int nTokenLength, const wchar_t** ppNewSource);     // 0x0093d320
+}}  // namespace EA::Text
+extern "C" void* GetDefaultAllocatorX();                                             // 0x00925cb0
+struct Deque;                                                                       // DirectoryIterator's entry list
+namespace EA { namespace IO {
+class DirectoryIterator {
+public:
+    uint32_t       mnListSize;                  // +0x00
+    int            mnRecursionIndex;            // +0x04
+    const wchar_t* mpBaseDirectory;             // +0x08
+    uint32_t       mBaseDirectoryLength;        // +0x0c
+
+    DirectoryIterator() : mnListSize(0), mnRecursionIndex(0), mpBaseDirectory(0), mBaseDirectoryLength(0) {}
+    uint32_t ReadRecursive(const wchar_t* pDir, ::Deque* pList, const wchar_t* pFilter, uint32_t flags,
+                           bool bIncludeBaseDirectory, bool bFullPaths, uint32_t nMaxCount, bool bReadTimes);   // 0x0092f220
+};
+}}  // namespace EA::IO
+
+struct DirectoryEntry_s0088cb50 {
+    int             mType;                      // +0x00
+    eastl::string16 mName;                      // +0x04
+    int             mPad;                       // +0x14
+    int64_t         mTimes[3];                  // +0x18
+};
+struct DirectoryIt_s0088cb50 {
+    DirectoryEntry_s0088cb50*  mpCurrent;
+    DirectoryEntry_s0088cb50*  mpBegin;
+    DirectoryEntry_s0088cb50*  mpEnd;
+    DirectoryEntry_s0088cb50** mpCurrentArrayPtr;
+
+    DirectoryIt_s0088cb50() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+    DirectoryIt_s0088cb50(const DirectoryIt_s0088cb50& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DirectoryIt_s0088cb50& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+};
+struct DirectoryList_s0088cb50 {                // eastl::deque<DirectoryIterator::Entry, EASTLCoreAllocator, 4>
+    DirectoryEntry_s0088cb50** mpPtrArray;      // +0x00
+    uint32_t                   mnPtrArraySize;  // +0x04
+    DirectoryIt_s0088cb50      mItBegin;        // +0x08
+    DirectoryIt_s0088cb50      mItEnd;          // +0x18
+    void*                      mpAllocator;     // +0x28
+    int                        mnAllocatorFlags;// +0x2c
+
+    DirectoryList_s0088cb50(void* pAllocator = GetDefaultAllocatorX())
+        : mpPtrArray(0), mnPtrArraySize(0), mpAllocator(pAllocator), mnAllocatorFlags(0)
+    {
+        ((eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*)this)->DoInit(0);
+    }
+    ~DirectoryList_s0088cb50();                 // 0x005f96c0
+};
+struct AutoFutex_s0088cb50 {
+    EA::Thread::Futex& mFutex;
+    AutoFutex_s0088cb50(EA::Thread::Futex& futex) : mFutex(futex) { EnterCriticalSection(&mFutex); }
+    ~AutoFutex_s0088cb50() { LeaveCriticalSection(&mFutex); }
+};
+static inline bool IsPathSeparator_s0088cb50(int c) { return c == '\\' || c == '/' || c == ':'; }
+
+// Adds every font file of a directory (the system's font directory when none is given) that matches a comma-separated filter.
+// @ 0x0088cb50
+unsigned int EA::Text::FontServer::AddDirectory(const wchar_t* pFaceDirectory, const wchar_t* pFilter)
+{
+    AutoFutex_s0088cb50 lock(mMutex);
+
+    unsigned int nFaceCount = 0;
+    wchar_t systemDirectory[512];
+    uint32_t nLength;
+    if (pFaceDirectory)
+        nLength = wcslen(pFaceDirectory);
+    else {
+        pFaceDirectory = systemDirectory;
+        nLength = GetSystemFontDirectory(systemDirectory, 512);
+    }
+    if (nLength) {
+        EA::IO::DirectoryIterator reader;
+        DirectoryList_s0088cb50 files;
+        wchar_t filter[512] = { 0 };
+        const wchar_t defaultFilter[] = { '*', '.', 't', 't', '?', ',', '*', '.', 'o', 't', 'f', ',',
+                                          '*', '.', 'b', 'm', 'p', 'F', 'o', 'n', 't', ',', '*', '.', 'f', 'f', 's', 0 };
+        if (!pFilter)
+            pFilter = defaultFilter;
+        files.mpAllocator = mpCoreAllocator;
+        while (SplitTokenDelimited(pFilter, 0xffffffff, ',', filter, 512, &pFilter))
+            reader.ReadRecursive(pFaceDirectory, (::Deque*)&files, filter, 2, true, false, 0x100000, false);
+
+        if (files.mItBegin.mpCurrent != files.mItEnd.mpCurrent) {
+            wchar_t path[512];
+            wcscpy(path, pFaceDirectory);
+            if (!IsPathSeparator_s0088cb50(path[nLength - 1]))
+                path[nLength++] = '\\';
+            for (DirectoryIt_s0088cb50 it(files.mItBegin); it.mpCurrent != files.mItEnd.mpCurrent; ++it) {
+                wcsncpy(path + nLength, it.mpCurrent->mName.c_str(), 512 - nLength);
+                path[511] = 0;
+                nFaceCount += AddFace(path, EA::Text::kFontTypeUnknown);
+            }
+        }
+    }
+    return nFaceCount;
 }

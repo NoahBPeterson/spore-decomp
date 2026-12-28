@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?SetupGrad@@YAHPBM0HPAMH@Z  00917e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?AddY@SpriteList@@QAEXPBM@Z  00917ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?AddX@SpriteList@@QAEXPBM@Z  009177b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?RgbToHsl@@YAXEEEPAM00@Z  00918090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

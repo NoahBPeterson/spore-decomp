@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-008dd510 298 complete: Resource::FindEmbeddedPackageHeader; parse/scan flow reconstructed; buffer handling differs
 

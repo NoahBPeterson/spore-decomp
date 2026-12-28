@@ -10,6 +10,9 @@ extern "C" const float g_1485548;   // 0x01485548
 extern "C" const float g_13ef574;   // 0x013ef574
 extern "C" void* MemsetT(void*, int, unsigned);   // 0x011e073e
 namespace EA { namespace ResourceMan { class Manager; } }
+extern "C" const char kLibraryVectorName[];  // 0x013f2150 "EASTL"
+extern "C" char kEastlAllocFile[];           // 0x013ebb38 "...EASTL/allocator.h"
+namespace eastl { const char* search_char(const char* first1, const char* last1, const char* first2, const char* last2); }  // 0x00609d90
 extern EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0, swapped by SetResourceManagerGlobal
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -20,6 +23,7 @@ extern EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0, swapped by Se
 #include <math.h>
 #include <string.h>
 #include "EA/IO/FileStream.h"
+#include "eastl/string.h"
 bool RemoveDirectoryRecursive(const wchar_t* pPath, char bRecursive); // 0x00932890
 #include "EA/Thread/Mutex.h"
 #include <new>
@@ -904,7 +908,6 @@ extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0
 struct PFRecordWriteOps {
     void IStreamDestroy();                                                  // 0x008dcbf0
 };
-extern "C" void*    __cdecl memmove(void* d, const void* s, unsigned n);
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
 #pragma intrinsic(wcslen)
@@ -2238,52 +2241,106 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     return this;
 }
 
+// What the search below uses of eastl::string: the two sized constructors, the destructor and find.
+class SearchString : public eastl::string8 {
+public:
+    enum { npos = -1 };
+
+    SearchString(uint32_t n, char c)
+    {
+        AllocateSelf(n + 1);
+        memset(mpBegin, c, n);
+        TerminateAt(n);
+    }
+    __forceinline SearchString(const char* p, uint32_t n)
+    {
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, p, n);
+        TerminateAt(n);
+    }
+    ~SearchString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+
+    char& operator[](uint32_t i) { return mpBegin[i]; }
+    uint32_t find(const char* p, uint32_t position, uint32_t n) const
+    {
+        if ((uint32_t)npos - n >= position && position + n <= (uint32_t)(mpEnd - mpBegin)) {
+            const char* const found = eastl::search_char(mpBegin + position, mpEnd, p, p + n);
+            if (found != mpEnd || n == 0)
+                return (uint32_t)(found - mpBegin);
+        }
+        return (uint32_t)npos;
+    }
+    uint32_t find(const SearchString& x) const { return find(x.mpBegin, 0, x.length()); }
+
+private:
+    void AllocateSelf(uint32_t n)
+    {
+        mpBegin = (char*)operator new[](n, kLibraryVectorName, 0, 0, kEastlAllocFile, 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    void TerminateAt(uint32_t n)
+    {
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+};
+
+// Marks a package that is appended to another file (an executable).  Its first byte is inverted there, so that the
+// marker is not found in the executable that holds this table; a file that starts with it as it is here is itself one.
+static const unsigned char kEmbeddedPackageMarker[16] = { 0x7f, 0x9d, 0x88, 0xec, 0x8f, 0x24, 0x03, 0x6c,
+                                                          0xc9, 0xa6, 0x31, 0x56, 0x5b, 0xcf, 0x77, 0x20 };
+
+// Resource::FindEmbeddedPackageHeader: the offset just behind the marker in the file, 0 when the file starts with the
+// plain marker, -1 when there is none.
 // @ 0x008dd510
 extern "C" int FUN_008dd510(const wchar_t* path)
 {
-    char fsMem[sizeof(EA::IO::FileStream)];
-    EA::IO::FileStream* fs = new (fsMem) EA::IO::FileStream((const char*)0);
-    fs->EA::IO::FileStream::SetPath(path);
-    if (!fs->EA::IO::FileStream::Open(1, 6, 1, 0)) {
-        fs->EA::IO::FileStream::~FileStream();
+    const uint32_t kBlockSize = 0x200;
+    const uint32_t kMarkerSize = sizeof(kEmbeddedPackageMarker);
+
+    EA::IO::FileStream stream((const char*)0);
+    stream.SetPath(path);
+    if (!stream.Open(1, 6, EA::IO::FileStream::kShareRead, 0))
         return -1;
+
+    const uint32_t fileSize = stream.GetSize();
+    SearchString block(kBlockSize, 0);
+    SearchString marker((const char*)kEmbeddedPackageMarker, kMarkerSize);
+    marker[0] = ~marker[0];
+
+    uint32_t kept = 0;  // bytes at the start of the block that come from the one before
+    bool startsWithMarker = false;
+    uint32_t offset = 0;
+    int result = -1;
+    for (; offset < fileSize; offset += kBlockSize - (kMarkerSize - 1)) {
+        const uint32_t bytesRead = stream.Read(&block[kept], kBlockSize - kept);
+        if (offset == 0 && bytesRead >= 4)
+            startsWithMarker = memcmp(block.c_str(), kEmbeddedPackageMarker, 4) == 0;
+
+        const uint32_t position = block.find(marker);
+        result = position;
+        if (position != (uint32_t)SearchString::npos) {
+            if (position > bytesRead - kMarkerSize)
+                result = -1;
+            else
+                result = position + offset + kMarkerSize;
+            break;
+        }
+        memmove(&block[0], &block[kBlockSize - (kMarkerSize - 1)], kMarkerSize - 1);
+        kept = kMarkerSize - 1;
     }
-    unsigned total = fs->EA::IO::FileStream::GetSize();
-    unsigned* buf = (unsigned*)operator new[](0x201, "EASTL", 0, 0, "", 0xd1);
-    memset(buf, 0, 0x200);
-    *((char*)buf + 0x200) = 0;
-    unsigned char* pat = (unsigned char*)operator new[](0x11, "EASTL", 0, 0, "", 0xd1);
-    pat[0] = 0x7f; pat[1] = 0x9d; pat[2] = 0x88; pat[3] = 0xec;
-    pat[4] = 0x8f; pat[5] = 0x24; pat[6] = 3;   pat[7] = 0x6c;
-    pat[8] = 0xc9; pat[9] = 0xa6; pat[10] = 0x31; pat[11] = 0x56;
-    pat[12] = 0x5b; pat[13] = 0xcf; pat[14] = 0x77; pat[15] = 0x20;
-    pat[16] = 0;
-    pat[0] = (unsigned char)~pat[0];
-    int found = -1;
-    unsigned filled = 0;
-    if (total != 0) {
-        unsigned patLen = (unsigned)(pat + 0x10 - pat);
-        do {
-            unsigned got = fs->EA::IO::FileStream::Read((char*)buf + filled, 0x200 - filled);
-            unsigned r = FUN_00609d90(buf, buf + 0x80, pat, pat + patLen) == buf + 0x80
-                             ? (unsigned)((char*)buf + patLen - (char*)buf)
-                             : 0xffffffff;
-            if (r != 0xffffffff) {
-                found = got - 0x10 < r ? -1 : (int)(r + 0x10 + filled);
-                break;
-            }
-            memmove(buf, (char*)buf + 0x1f1, 0xf);
-            filled += 0x1f1;
-            if (filled >= total)
-                break;
-        } while (true);
-    }
-    fs->EA::IO::FileStream::Close();
-    operator delete[](pat);
-    if (buf != 0)
-        operator delete[](buf);
-    fs->EA::IO::FileStream::~FileStream();
-    return found;
+
+    stream.Close();
+    if (result != -1)
+        return result;
+    if (startsWithMarker)
+        return 0;
+    return -1;
 }
 
 // @ 0x008ddde0

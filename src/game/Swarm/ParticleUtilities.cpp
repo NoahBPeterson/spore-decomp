@@ -532,65 +532,93 @@ void HermiteStep(HState* s, float dt, HKeyVec* keys, float maxSpeed, HXform* xf)
     s->vel = nv;
 }
 
+namespace {
+
+// Vector of the path evaluator: the default constructor clears, copies go component by component.
+struct PathVec {
+    float x, y, z;
+    PathVec() { x = 0.0f; y = 0.0f; z = 0.0f; }
+    PathVec(float a, float b, float c) { x = a; y = b; z = c; }
+    PathVec(const PathVec& o) { x = o.x; y = o.y; z = o.z; }
+};
+
+__forceinline PathVec operator*(const PathVec& v, float s) { return PathVec(v.x * s, v.y * s, v.z * s); }
+__forceinline PathVec operator+(const PathVec& a, const PathVec& b) { return PathVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+// Weights of the start point, end point, start tangent and end tangent.
+struct HermiteWeights { float p0, p1, t0, t1; };
+
+// Position and velocity of the cubic Hermite segment of duration T at the parameter u.
+__forceinline void EvaluateHermite(float u, float T, const PathVec& p0, const PathVec& p1,
+                                   const PathVec& t0, const PathVec& t1, PathVec& pos, PathVec& vel)
+{
+    HermiteWeights b, d;                 // of the position, of the velocity
+    const float u2 = u * u;
+    const float u3 = u2 * u;
+    const float twoU = u * 2.0f;
+    const float k = (u3 - u2) - u2;
+    b.t0 = k + u;
+    d.p0 = u2 * 3.0f;                    // holds 3u^2 until the weight itself is known
+    b.t1 = u3 - u2;
+    b.p1 = u2 - b.t1 * 2.0f;
+    b.p0 = 1.0f - b.p1;
+    float& dt1 = d.t1;
+    dt1 = d.p0 - twoU;
+    d.t0 = dt1 - twoU + 1.0f;
+    d.p1 = twoU - dt1 * 2.0f;
+    d.p0 = -d.p1;
+    b.t0 *= T;
+    b.t1 *= T;
+    const float dp0 = d.p0 / T;
+    d.p1 /= T;
+    pos = p0 * b.p0 + p1 * b.p1 + t0 * b.t0 + t1 * b.t1;
+    vel = p0 * dp0 + p1 * d.p1 + t0 * d.t0 + t1 * dt1;
+}
+
+}  // namespace
+
 // @ 0x00a79f60
 bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defTan, HXform* xf)
 {
-    float newTime = s->time + dt;
-    float endTime = s->defaultEnd;
-    s->time = newTime;
-    if (endTime <= newTime)
+    const float now = s->time + dt;
+    s->time = now;
+    const float end = s->defaultEnd;
+    if (now >= end)
         return false;
 
-    HKey* first = keys->mpBegin;
-    HKey* last = keys->mpEnd - 1;
-    HKey* cur = FindAfter(first, last, newTime);
+    HKey* const first = keys->mpBegin;
+    HKey* const last = keys->mpEnd - 1;
+    PathVec& pos = (PathVec&)s->pos;
+    PathVec& vel = (PathVec&)s->vel;
+    HKey* cur = first;
+    while (cur < last && now >= cur->time)
+        ++cur;
 
-    float px = cur->p.x, py = cur->p.y, pz = cur->p.z;
-    float tx = cur->t.x, ty = cur->t.y, tz = cur->t.z;
-    float keyTime = cur->time;
-    float segEnd;
-    if (keyTime != 0.0f) {
-        if (keyTime < newTime)
-            return false;
-        segEnd = keyTime;
-    } else {
-        segEnd = endTime;
-    }
+    PathVec p1((const PathVec&)cur->p);
+    PathVec t1((const PathVec&)cur->t);
+    float time1 = cur->time;
+    if (time1 == 0.0f)
+        time1 = end;
+    else if (now > time1)
+        return false;
 
-    float ppx, ppy, ppz, ptx, pty, ptz, prevTime;
+    PathVec p0, t0;
+    float time0;
     if (cur > first) {
-        HKey* prev = cur - 1;
-        ppx = prev->p.x; ppy = prev->p.y; ppz = prev->p.z;
-        ptx = prev->t.x; pty = prev->t.y; ptz = prev->t.z;
-        prevTime = prev->time;
+        --cur;
+        time0 = cur->time;
+        p0 = (const PathVec&)cur->p;
+        t0 = (const PathVec&)cur->t;
     } else {
-        ppx = defPos->x; ppy = defPos->y; ppz = defPos->z;
-        ptx = defTan->x; pty = defTan->y; ptz = defTan->z;
-        prevTime = 0.0f;
+        p0 = *(const PathVec*)defPos;
+        t0 = *(const PathVec*)defTan;
+        time0 = 0.0f;
     }
 
-    float T = segEnd - prevTime;
-    if (T > 1e-6f) {
-        float inv = 1.0f / T;
-        float u = (newTime - prevTime) * inv;
-        float u2 = u * u;
-        float A = u2 * u - u2;
-        float u2x = u * 2.0f;
-        float h1 = u2 - A * 2.0f;
-        float h0 = 1.0f - h1;
-        float d1 = u2 * 3.0f - u2x;
-        float d2 = (d1 - u2x) + 1.0f;
-        float d3 = u2x - d1 * 2.0f;
-        float m1 = ((A - u2) + u) * T;
-        float m2 = A * T;
-        float dn = -d3 * inv;
-        float dp = d3 * inv;
-        s->pos.x = ((h0 * ppx + h1 * px) + m1 * ptx) + m2 * tx;
-        s->pos.y = ((h0 * ppy + h1 * py) + m1 * pty) + m2 * ty;
-        s->pos.z = ((h0 * ppz + h1 * pz) + m1 * ptz) + m2 * tz;
-        s->vel.x = ((dn * ppx + dp * px) + d2 * ptx) + d1 * tx;
-        s->vel.y = ((dn * ppy + dp * py) + d2 * pty) + d1 * ty;
-        s->vel.z = ((dn * ppz + dp * pz) + d2 * ptz) + d1 * tz;
+    const float T = time1 - time0;
+    if (!(1e-6f >= T)) {
+        const float u = (now - time0) / T;
+        EvaluateHermite(u, T, p0, p1, t0, t1, pos, vel);
         ((GroundCoverTransform*)xf)->TransformVectorByMatrix((float*)&s->pos);
         ((Xform*)xf)->TransformDir((Vector3*)&s->vel);
     }

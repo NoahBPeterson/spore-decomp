@@ -24,4 +24,5 @@
 ../src/game/SPAudio/eapdcoll.cpp  ?Init@ListTable_s00a65db0@Eapd@Audio@EA@@QAE_NHHH@Z  00a65db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Init@ListTable_s00a65e40@Eapd@Audio@EA@@QAE_NHHH@Z  00a65e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Add@CollRecv@Eapd@Audio@EA@@QAEXUAtom@234@IPAX@Z  00a58ba0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdcoll.cpp  ?Less@CollLess@Eapd@Audio@EA@@QAE_NPAUCollNode@234@0@Z  00a58570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?Sort@CollList@Eapd@Audio@EA@@QAEXUAtom@234@@Z  00a58fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
