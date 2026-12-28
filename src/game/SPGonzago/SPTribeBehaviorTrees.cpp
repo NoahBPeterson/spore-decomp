@@ -53,7 +53,6 @@ using EA::Messaging::IHandlerRC;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/DirtyState.h"
 #include "SP/cRelationshipManager.h"
-using SP::cRelationshipManager;
 #include "SP/SpeciesTuningStandIns.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "cSPVector3.h"
@@ -483,6 +482,7 @@ struct cTribeTool_s00c9_c1b0 {  // defined in SPGonzago/SPTribeTool.cpp
     unsigned int GetToolIconKey();  // 0x00c9d110
 };
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
     float CalculateAbsolute(unsigned int, unsigned int, int);
 };
@@ -17769,56 +17769,484 @@ Action* PickAction(PickContext* ctx)
     return result;
 }
 
-// @ 0x00dbab60
-uint32_t FUN_00dbab60(void* param_1, void* arg0, void* arg1, void* arg2, void* arg3, void* arg4, int arg5, int arg6, void* arg7)
+#include "SPGonzago/TribeAttackCallees.h"
+// ---- the attack on another tribe's buildings (views of the classes it uses) ----
+namespace nTribeAttack {
+#define AV1(n) virtual void s##n();
+#define AV4(n) virtual void s##n##a(); virtual void s##n##b(); virtual void s##n##c(); virtual void s##n##d();
+struct cSpatial {
+    AV4(0) AV4(4) AV1(8) AV1(9) AV1(10)
+    virtual const cSPVector3& GetPosition();                 // +0x2c
+    AV4(12) AV4(16) AV1(20) AV1(21)
+    virtual bool IsMoving();                                 // +0x58
+    AV4(23) AV1(27) AV1(28)
+    virtual float GetRadius();                               // +0x74
+    AV4(30) AV4(34) AV4(38) AV4(42) AV4(46) AV4(50) AV1(54)
+    virtual void SetNavigationGoal(const void* goal);        // +0xdc
+    AV1(56) AV1(57) AV1(58)
+    virtual void StopMoving();                               // +0xec
+};
+struct cBuilding {                       // a tribe's hut or tool
+    virtual int AddRef();
+    virtual int Release();
+    AV4(2) AV4(6) AV1(10)
+    virtual bool IsDestroyed();                              // +0x2c
+    AV4(12) AV4(16) AV1(20) AV1(21)
+    virtual int GetToolType();                               // +0x58
+    char     pad004[0x34 - 0x4];
+    cSpatial mSpatial;                                       // +0x034
+    char     pad038[0x120 - 0x38];
+    SP::cCombatant* AsCombatant() { return (SP::cCombatant*)mCombatant; }
+    char     mCombatant[4];                                  // +0x120
+};
+struct cBuildingRef {                    // EA::AutoRefCount<cBuilding>
+    cBuilding* mpObject;
+    cBuilding* get() const { return mpObject; }
+    cBuilding* operator->() const { return mpObject; }
+    __forceinline void Reset()
+    {
+        cBuilding* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+    void Assign(void* p) { ((RefCountWinText*)this)->operator=((EA::UTFWinControls::IWinText*)p); }
+};
+struct cTargetTribe {
+    AV4(0) AV4(4) AV4(8) AV4(12) AV1(16) AV1(17) AV1(18)
+    virtual uint32_t GetPoliticalID();                       // +0x4c
+    char     pad004[0x120 - 0x4];
+    cSpatial mSpatial;                                       // +0x120
+};
+struct cAttackParty {                    // what the attacking group shares
+    char  pad00[0x18];
+    int   mnArrived;                                         // +0x18
+    float mShoutTime;                                        // +0x1c
+    bool  mbAttacking;                                       // +0x20
+};
+struct cSounds;
+typedef int (__thiscall *PlaySoundFn)(cSounds*, uint32_t id, cSPVector3 position);
+typedef void (__thiscall *MoveSoundFn)(cSounds*, int sound, cSPVector3 position);
+struct cSoundsRef { cSounds* mp; cSounds* operator->() const { return mp; } };
+struct cModeStrategy { char pad000[0x1c8]; cSoundsRef mpSounds; };
+struct cGroup : ::EntryState {
+    char         pad000[0x10];
+    int          mnMembers;                                  // +0x010
+    char         pad014[0x1a4 - 0x14];
+    cAttackParty mParty;                                     // +0x1a4
+    char         pad1c5[0x1cc - 0x1c8];
+    int          mSound;                                     // +0x1cc
+};
+struct cBrain {
+    char      pad000[8];
+    ::Stimuli mStimuli;                                      // +0x008
+    char      pad024[0x600 - 8 - sizeof(::Stimuli)];
+    cGroup*   mpGroup;                                       // +0x600
+};
+struct cAbility {
+    char     pad000[8];
+    uint32_t mType;                                          // +0x008
+    int      mCategory;                                      // +0x00c
+    char     pad010[0x44 - 0x10];
+    float    mDamage;                                        // +0x044
+    char     pad048[0xa0 - 0x48];
+    float    mDuration;                                      // +0x0a0
+    char     pad0a4[0x114 - 0xa4];
+    bool     mbPassive;                                      // +0x114
+};
+struct cAbilityState { int mField0; float mCharge; int mField8[2]; };
+struct cAttacker {
+    AV4(0) AV4(4) AV4(8) AV4(12) AV1(16) AV1(17) AV1(18)
+    virtual uint32_t GetPoliticalID();                       // +0x4c
+    AV4(20) AV4(24) AV4(28) AV1(32)
+    virtual void SetTarget(void* target, int a, int b);      // +0x84
+    AV4(34) AV4(38) AV1(42) AV1(43)
+    virtual uint32_t GetAbilityCount();                      // +0xb0
+    virtual cAbility* GetAbility(uint32_t index);            // +0xb4
+    char     pad004[0x34 - 0x4];
+    char     mBundleContainer[0xc0 - 0x34];                  // +0x034
+    cSpatial mLocomotion;                                    // +0x0c0
+    char     pad0c4[0xb4c - 0xc4];
+    cBrain*  mpBrain;                                        // +0xb4c
+    char     padb50[0xb80 - 0xb50];
+    float    mTurnRate;                                      // +0xb80
+    char     padb84[0xc28 - 0xb84];
+    cAbilityState* mpAbilityStates;                          // +0xc28
+    char     padc2c[0xe8c - 0xc2c];
+    int      mCurrentAttack;                                 // +0xe8c
+
+    __forceinline void PlayAnimation(uint32_t id) { ((::CreatureBase*)this)->PlayAnimation(id, true, -1); }
+    __forceinline void InterruptAnimation(uint32_t id) { ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, -1, 0); }
+    __forceinline bool IsPlaying(int id) { return ((::CCM*)this)->e0c0(id); }
+    __forceinline bool AnimationFinished() { return ((bool (__thiscall*)(void*, int))(void (*)())::FUN_00c123f0)(this, 0); }
+    __forceinline void SetSprinting(bool sprint) { ((SP::cSPCreatureBase*)this)->SetSprinting(sprint); }
+    __forceinline bool IsSprinting() { return ((::cAvatar_s00c0_c120*)this)->IsDisplayMode(); }
+    __forceinline void MoveTo(const cSPVector3& position, float nearDistance, float farDistance) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&position, nearDistance, farDistance); }
+    __forceinline bool Fail() { return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)this, 0xf); }
+};
+struct cAttackState {
+    uint32_t      mState;                                    // +0x00
+    cBuildingRef  mpHut;                                     // +0x04
+    cBuildingRef  mpTool;                                    // +0x08
+    cTargetTribe* mpTribe;                                   // +0x0c
+    cSPVector3    mTargetPosition;                           // +0x10
+    int           mSlot;                                     // +0x1c
+    cSPVector3    mSlotPosition;                             // +0x20
+    float         mTimer;                                    // +0x2c
+    int           mnTriesLeft;                               // +0x30
+};
+struct cAbilityMask {                    // eastl::bitset<88>
+    uint32_t mWord[3];
+    cAbilityMask() { memset(mWord, 0, sizeof(mWord)); }
+    __forceinline void flip()
+    {
+        uint32_t i = 0;
+        do {
+            mWord[i] = ~mWord[i];
+            ++i;
+        } while (i < 3);
+        mWord[2] &= 0xffffff;
+    }
+    void reset(uint32_t i) { mWord[i >> 5] &= ~(1u << (i & 31)); }
+    __forceinline bool test(uint32_t i) const { if (i < 88) return (mWord[i >> 5] & (1u << (i & 31))) != 0; return false; }
+};
+struct cMoveGoal {                       // SP::tNavigationGoal
+    void* mpPath;
+    char  pad04[0x74 - 0x4];
+    cMoveGoal(const cSPVector3& position, float stopDistance, float acceptableDistance) { ((::cNavigationGoal*)this)->InitAt((float*)&position, stopDistance, acceptableDistance); }
+    ~cMoveGoal() { FreeArrayBlock(&mpPath); }
+};
+#undef AV1
+#undef AV4
+static __forceinline cSPVector3 Offset(const cSPVector3& a, const cSPVector3& b) 
 {
-    (void)arg1; (void)arg2; (void)arg3; (void)arg4; (void)arg5; (void)arg6; (void)arg7;
+    cSPVector3 offset;
+    offset.x = a.x - b.x;
+    offset.y = a.y - b.y;
+    offset.z = a.z - b.z;
+    return cSPVector3(offset.x, offset.y, offset.z);
+}
+static __forceinline cSPVector3 OffsetFrom(cSPVector3 a, const cSPVector3& b)
+{
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+static __forceinline float Square(float x) { return x * x; }
+static __forceinline float LengthSquared(const cSPVector3& v) { float sum = v.x * v.x; sum += v.z * v.z; sum += v.y * v.y; return sum; }
+static __forceinline cSPVector3 PointAlong(const cSPVector3& from, cSPVector3 direction, float distance)
+{
+    const float x = direction.x * distance + from.x;
+    const float y = direction.y * distance + from.y;
+    const float z = direction.z * distance + from.z;
+    cSPVector3 point;
+    point.x = x;
+    point.y = y;
+    point.z = z;
+    return point;
+}
+static __forceinline cSPVector3 Opposite(cSPVector3 v)
+{
+    const float x = -v.x;
+    const float y = -v.y;
+    const float z = -v.z;
+    return cSPVector3(x, y, z);
+}
+// The conversions to a base class at offset 0; each tests its pointer.
+static __forceinline void* AsNoun(const cBuildingRef& building) { return building.get() ? building.get() : 0; }
+static __forceinline PickContext* AsPickContext(cTargetTribe* tribe) { return tribe ? (PickContext*)tribe : 0; }
+enum eState {
+    kStart = 0, kWalk = 1, kArrive = 2, kShout = 3, kShoutEnd = 4, kApproach = 5, kRun = 6, kReserveSlot = 7,
+    kAttack = 8, kAttacking = 9, kWaitForSlot = 10, kDestroyed = 11, kLeave = 12
+};
+}
 
-    if (arg0 == 0)
-        return FUN_00da6270_s00db_ab60(param_1, 0xf);
+// @ 0x00dbab60
+// A citizen on a raid: the group gathers and shouts, then each attacks the tribe's tools and huts until none is left.
+// (Name descriptive.)
+bool TRIBE_ATTACK_BUILDINGS_Tick(nTribeAttack::cAttacker* creature, int, int, int, int, nTribeAttack::cAttackState* state, int, float dt)
+{
+    using namespace nTribeAttack;
+    if ((!state->mpTool.get() || state->mpTool->IsDestroyed()) && (!state->mpHut.get() || state->mpHut->IsDestroyed()))
+        return creature->Fail();
 
-    // actor validation: a specific "tribe" component id (0x4f396a66)
-    bool bActive = QueryStimulus((cStimulusContext*)arg0, 0x4f396a66) != 0;
-
-    if (!bActive && (*(int*)arg1 < 4 || DAT_01581374 != 0)) {
-        FUN_00b3d2c0(0.0f);
-        int n = (int)FUN_00d00780(0.0f);
-        bActive = n > 1;
+    cAttacker* const self = creature;
+    void* const stimulus = self->mpBrain->mStimuli.Find(0, 0x400000);
+    if (stimulus) {
+        cTargetTribe* const tribe = (cTargetTribe*)QueryStimulus((cStimulusContext*)stimulus, 0x4f396a66);
+        if (tribe && tribe == state->mpTribe) {
+            self->mpBrain->mStimuli.ClearAll(0, 0x400000);
+            return self->Fail();
+        }
     }
-    // distance/score test against the blackboard target (squared distance
-    // compared with 1.0f) -> return 0 when out of range
-    if (!bActive) {
-        float dx = 0.0f;
-        if (1.0f < dx * dx)
-            return 0;
+    cSpatial* const locomotion = &self->mLocomotion;
+    if (!locomotion->IsMoving() && (state->mState < kShoutEnd || *g_01581374)) {
+        if (((::cRelationshipManager*)SP::RelationshipManager())->Classify(
+                ((RelBook*)SP::RelationshipManager())->GetRel(self->GetPoliticalID(), state->mpTribe->GetPoliticalID(), 1)) >= 2)
+            return self->Fail();
+    }
+    int toolType = 12;
+    state->mTimer -= dt;
+
+    cSPVector3 position;
+    float radius;
+    SP::cCombatant* target;
+    if (state->mpTool.get()) {
+        position = state->mpTool->mSpatial.GetPosition();
+        radius = state->mpTool->mSpatial.GetRadius();
+        target = state->mpTool.get() ? state->mpTool->AsCombatant() : 0;
+        toolType = state->mpTool->GetToolType();
+    } else {
+        position = state->mpHut->mSpatial.GetPosition();
+        radius = state->mpHut->mSpatial.GetRadius();
+        target = state->mpHut.get() ? state->mpHut->AsCombatant() : 0;
+    }
+    const cSPVector3 moved = Offset(position, state->mTargetPosition);
+    float movedSquared = moved.z * moved.z;
+    movedSquared += moved.y * moved.y;
+    movedSquared += moved.x * moved.x;
+    if (movedSquared > 1.0f)
+        return false;
+
+    const float nearDistance = locomotion->GetRadius() + radius + 6.0f;
+    const float farSquared = Square(nearDistance + 6.0f);
+    cGroup* const group = self->mpBrain->mpGroup;
+    if (group) {
+        const uint32_t leader = group->CurrentId();
+        if (locomotion->IsMoving() && (uint32_t)self == leader) {
+            const cSPVector3& at = locomotion->GetPosition();
+            if (group->mSound == 0)
+                group->mSound = ((PlaySoundFn)(int (__fastcall*)(SoundSlots*, int, void*, float, float, float))::FUN_00bc2240)(
+                    ((cModeStrategy*)SP::TribeModeStrategy())->mpSounds.operator->(), 0xad1a17d, at);
+            else
+                ((MoveSoundFn)(void (__fastcall*)(SoundSlots*, int, int, float, float, float))::FUN_00bc23d0)(
+                    ((cModeStrategy*)SP::TribeModeStrategy())->mpSounds.operator->(), group->mSound, at);
+        }
     }
 
-    // score-based selection: best target gives the animation/route
-    if (arg0 != 0) {
-        // if ((cVar3 != 0) && (param_1 == pcVar9)) { cTribeModeStrategy::Instance();
-        //     FUN_00bc2240/FUN_00bc23d0 ... }
+    switch (state->mState) {
+    case kStart:
+        return self->Fail();
+
+    case kWalk: {
+        const cSPVector3* __restrict const at = &locomotion->GetPosition();
+        const cSPVector3 delta = OffsetFrom(position, *at);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&locomotion->GetPosition(),
+            (::Vec3f*)&((NormalizeValueFn)(NormalizeOutFn)SP::normalized_safe)(delta), 1.0f, 2.0f);
+        state->mState = kArrive;
+        break;
     }
 
-    switch (*(int*)arg1) {
-    case 0:  return 1;
-    case 1:  SP_normalized_safe(0, 0, 1.0f, 2.0f);
-             cSPCreatureBase_MoveToPointAndFacingAtSpeed(param_1, 2, 0, 0.0f, 0, 0);
-             return 1;
-    case 2:  // walk to the current goal
-             cSPCreatureBase_MoveToPointAtSpeed(param_1, 0, 0.0f);
-             return 1;
-    case 3:  cSPCreatureBase_SetSprinting(param_1, 1);
-             return 1;
-    case 4:  cSPCreatureBase_PlayAnimation(param_1, 0);
-             return 1;
-    case 5:  cSPCreatureBase_InterruptAnimation(param_1, 0);
-             cSPCreatureBase_PlayIdleAnimation(param_1);
-             return 1;
-    case 6:  cSPCreatureBase_Attack(param_1, 0);
-             return 1;
-    default: break;
+    case kArrive:
+        if (((::CLocoObject*)locomotion)->IsNearGoal()) {
+            locomotion->StopMoving();
+            cAttackParty& party = self->mpBrain->mpGroup->mParty;
+            ++party.mnArrived;
+            self->PlayAnimation(0x567db46);
+            self->mpBrain->mStimuli.ClearAll(0, 0x1000000);
+            ((cTribe*)state->mpTribe)->SetStimuli(0, 0x4000, 5.0f, self);
+            state->mState = kShout;
+            break;
+        }
+        break;
+
+    case kShout: {
+        cGroup* const party = self->mpBrain->mpGroup;
+        if (!self->IsPlaying(0x567db46) && !self->IsPlaying(0x567db4b)) {
+            const int pick = sMathRandom.RandomUint32Uniform(6);
+            if (pick > 1) {
+                self->PlayAnimation(0x567db46);
+            } else if (pick > 0) {
+                self->PlayAnimation(0x591b041);
+            } else {
+                switch (((SP::cSPCreatureCitizen*)self)->GetSpecializedTool()) {
+                case 1: self->PlayAnimation(0x591b019); break;
+                case 2: self->PlayAnimation(0x591aff8); break;
+                case 3: self->PlayAnimation(0x591b031); break;
+                default: self->PlayAnimation(0x591b041); break;
+                }
+            }
+        }
+        const uint32_t leader = party->CurrentId();
+        if ((uint32_t)self == leader && party->mParty.mnArrived == party->mnMembers && party->mParty.mShoutTime > 0.0f)
+            party->mParty.mShoutTime -= dt;
+        if (0.0f >= party->mParty.mShoutTime) {
+            self->InterruptAnimation(0x567db4b);
+            state->mState = kShoutEnd;
+            if ((uint32_t)self == leader) {
+                party->mParty.mbAttacking = true;
+                break;
+            }
+        }
+        break;
     }
-    return 1;
+
+    case kShoutEnd:
+        if (self->AnimationFinished()) {
+            if (state->mpTribe->mSpatial.IsMoving())
+                self->mpBrain->mpGroup->CurrentId();
+            state->mState = kApproach;
+            break;
+        }
+        break;
+
+    case kApproach: {
+        const cSPVector3 delta = Offset(locomotion->GetPosition(), position);
+        self->SetSprinting(true);
+        self->PlayAnimation(0x4cffb);
+        if (farSquared > LengthSquared(delta)) {
+            ((cTribe*)state->mpTribe)->SetStimuli(0, 0x4000, 5.0f, self);
+            state->mState = kReserveSlot;
+            break;
+        }
+        self->MoveTo(position, nearDistance, nearDistance);
+        state->mState = kRun;
+        break;
+    }
+
+    case kRun: {
+        const cSPVector3 delta = Offset(locomotion->GetPosition(), position);
+        if (farSquared > LengthSquared(delta)) {
+            ((cTribe*)state->mpTribe)->SetStimuli(0, 0x4000, 5.0f, self);
+            state->mState = kReserveSlot;
+            break;
+        }
+        break;
+    }
+
+    case kReserveSlot: {
+        SP::cTribe_s00c9_82a0* const tribe = (SP::cTribe_s00c9_82a0*)state->mpTribe;
+        const cSPVector3* const slot = (const cSPVector3*)tribe->ReserveToolSlot(toolType, &state->mSlot, (SP::cGameData_s00c9_82a0*)self);
+        if (state->mSlot < 0) {
+            locomotion->StopMoving();
+            state->mTimer = g_13eb95c;
+            state->mState = kWaitForSlot;
+            break;
+        }
+        const float distance = locomotion->GetRadius() + radius;
+        const cSPVector3 delta = Offset(*slot, position);
+        cSPVector3 direction;
+        SP::normalized_safe((rwVec3*)&direction, (const rwVec3*)&delta);
+        const cSPVector3 goal = FleeSum(FleeScaled(direction, distance + 0.1f), position);
+        const cSPVector3 facing = Opposite(direction);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&goal, (::Vec3f*)&facing, kPartyWalkSpeedA, gGroupMaxSpeed);
+        state->mSlotPosition = goal;
+        state->mState = kAttack;
+        break;
+    }
+
+    case kAttack:
+        if (((::CLocoObject*)locomotion)->IsNearGoal()) {
+            if (self->IsSprinting())
+                self->SetSprinting(false);
+            void* const bundle = ((const SP::cGameBundleContainer_s00cee330*)self->mBundleContainer)->GetBundle();
+            if (bundle)
+                ((void (__thiscall*)(void*, void*, void*))::FUN_00ac7de0)(SP::BundleManager(), bundle, ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
+            if (target->GetDamageState() != 2) {
+                if (!(0.0f > state->mTimer))
+                    break;
+                int best = -1;
+                cAbilityMask allowed;
+                allowed.flip();
+                allowed.reset(31);
+                float bestDamage = 0.0f;
+                for (uint32_t i = 0, count = self->GetAbilityCount(); i < count; ++i) {
+                    const cAbilityState& abilityState = self->mpAbilityStates[i];
+                    const cAbility* const ability = self->GetAbility(i);
+                    if (abilityState.mCharge >= 1.0f && allowed.test(ability->mType) && ability->mCategory == 1 &&
+                        !ability->mbPassive && ability->mDamage > bestDamage) {
+                        best = i;
+                        bestDamage = ability->mDamage;
+                    }
+                }
+                if (best != -1) {
+                    const cAbility* const ability = self->GetAbility(best);
+                    ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(best, 0);
+                    state->mTimer = SP::RandomInRange(DAT_01581244) + ability->mDuration;
+                    state->mState = kAttacking;
+                    break;
+                }
+                state->mTimer = 0.5f;
+                break;
+            }
+            state->mState = kDestroyed;
+            break;
+        }
+        break;
+
+    case kAttacking:
+        if (!((const SP::cSPCreatureBase*)self)->IsStealthed())
+            self->mTurnRate = ((float (__thiscall*)(void*))(float (*)())::FUN_00c0c070)(self) * DAT_01582ea8;
+        if (self->mCurrentAttack == -1) {
+            state->mState = target->GetDamageState() == 2 ? kDestroyed : kAttack;
+            self->MoveTo(state->mSlotPosition, 1.0f, 2.0f);
+            break;
+        }
+        break;
+
+    case kDestroyed:
+        if (self->AnimationFinished()) {
+            ((SP::cTribe_s00c9_82a0*)state->mpTribe)->FindSpot(toolType, state->mSlot);
+            state->mSlot = -1;
+            state->mState = kLeave;
+            if (locomotion->IsMoving()) {
+                state->mpTool.Reset();
+                state->mpHut.Reset();
+                Action* const action = PickAction(AsPickContext(state->mpTribe));
+                state->mpTool.Assign(FUN_00da8260((VObj*)action));
+                if (state->mpTool.get()) {
+                    state->mState = kApproach;
+                    self->SetTarget(state->mpTool->AsCombatant(), 1, 1);
+                    FUN_00da8370((Creature*)self, 0xf, AsNoun(state->mpTool));
+                    state->mTargetPosition = state->mpTool->mSpatial.GetPosition();
+                    return true;
+                }
+                state->mpHut.Assign(FUN_00cce8d0((VObj*)action));
+                if (state->mpHut.get()) {
+                    state->mState = kApproach;
+                    self->SetTarget(state->mpHut->AsCombatant(), 1, 1);
+                    FUN_00da8370((Creature*)self, 0xf, AsNoun(state->mpHut));
+                    state->mTargetPosition = state->mpHut->mSpatial.GetPosition();
+                    return true;
+                }
+            }
+            const float distance = locomotion->GetRadius() + radius + 4.0f;
+            self->SetTarget(0, 0, 0);
+            {
+                cMoveGoal goal(SP::PlanetModel()->MakeRandomWorldPosition(position, distance, distance + 2.0f), 1.0f, 2.0f);
+                locomotion->SetNavigationGoal(&goal);
+            }
+            ((::CCB_s00c0_ce80*)self)->cff0(2);
+            break;
+        }
+        break;
+
+    case kWaitForSlot:
+        if (0.0f > state->mTimer) {
+            --state->mnTriesLeft;
+            if (state->mnTriesLeft <= 0) {
+                Action* const action = PickAction(AsPickContext(state->mpTribe));
+                if (action) {
+                    ((RefCountWinText&)state->mpTool) = (EA::UTFWinControls::IWinText*)((FUN_00da8260((VObj*)action)));
+                    ((RefCountWinText&)state->mpHut) = (EA::UTFWinControls::IWinText*)((FUN_00cce8d0((VObj*)action)));
+                    state->mState = kApproach;
+                    self->SetTarget(action, 1, 1);
+                    break;
+                }
+            }
+            state->mState = kReserveSlot;
+            break;
+        }
+        break;
+
+    case kLeave:
+        if (self->AnimationFinished())
+            return self->Fail();
+        break;
+    }
+    return true;
 }
 
 struct R_s00dbe140 {

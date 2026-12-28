@@ -227,6 +227,13 @@ struct cCity_s00bd_a190 {  // defined in SPGonzago/SPCity.cpp
 struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
     void OnNoun(int);  // 0x00be1820
 };
+struct cCityTradeValue_s00bd9440 {  // defined in SPGonzago/SPCity.cpp
+    float ScaleTradeValue(float);  // 0x00bd9440
+};
+struct SelfB_s00bdd120 {  // defined in SPGonzago/SPCity.cpp
+    void FUN_00bdd120(float, int);  // 0x00bdd120
+};
+int GetRecorderState();  // 0x00435e90
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     bool RemoveID(unsigned int);  // 0x00be3230
 };
@@ -903,7 +910,6 @@ public:
 namespace SP {
 class cVehicleTree {
 public:
-    void TradeWithCityOrder_Tick();
     void OfferToBuyCityOrder_Activate();
     void MoveToPointOrder_Activate();
 };
@@ -6080,6 +6086,11 @@ struct cSpatialObject_s00dca100 {
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
     virtual bool IsPlayerControlled();                             // +0x58
     virtual cSPVector3 GetVelocity();                                 // +0x5c
+    PV(18) PV(19) PV(1a) PV(1b) PV(1c)
+    virtual float GetRadius();                                     // +0x74
+    PV(1e) PV(1f) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(2a) PV(2b)
+    PV(2c) PV(2d) PV(2e) PV(2f) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38)
+    virtual void MoveTo(const cSPVector3& position, float range);  // +0xe4
 
     __forceinline bool FUN_00c42e20() { return ((::CLocoObject*)this)->IsNearGoal(); }                                             // 0x00c42e20
     __forceinline bool FUN_00c42210(float f) { return ((::Simulator_cCreatureBase*)this)->IsWithinGoalRadius(f); }                                         // 0x00c42210
@@ -6141,6 +6152,7 @@ struct cCity_s00dca100 {
     __forceinline bool FUN_00bdb200(int nounID) { return ((::cCity_s00bd_a190*)this)->HasTradePartnerCiv(nounID); }                                      // 0x00bdb200
     __forceinline void FUN_00bdb3b0(struct cVehicle* v, int n) { ((::CStub*)this)->FUN_00bdb3b0((int)v, n); }                       // 0x00bdb3b0
     __forceinline void FUN_00be1820(int nounID) { ((::cSPPlanetNoun*)this)->OnNoun(nounID); }                                      // 0x00be1820
+    float FUN_00be1860(int politicalID, float cargoValue, struct cVehicle* vehicle);   // 0x00be1860
     __forceinline cCivilization_s00dca100* FUN_00bd9bf0() { return (cCivilization_s00dca100*)((SP::cCity*)this)->GetCivilization(); }                              // 0x00bd9bf0
 };
 
@@ -6166,7 +6178,14 @@ struct cVehicle {
     };
     char           pad2a8[0x508 - 0x2a8];
     cGameData      mGameData;                                      // +0x508
+    char           pad50c[0xb28 - 0x50c];
+    int            mCargoState;                                    // +0xb28  1: no cargo, 2: carries goods
+    char           padb2c[0xb58 - 0xb2c];
+    float          mCargoValue;                                    // +0xb58
+    char           padb5c[0xc50 - 0xb5c];
+    float          mTradeValue;                                    // +0xc50
 
+    __forceinline cCity_s00dca100* GetNearestCity() { return (cCity_s00dca100*)((::CStub_s00c9_ef20*)this)->GetNearestCity(); }   // 0x00c9f3d0
     __forceinline CityRef_s00dca100* FUN_00ca71d0() { return (CityRef_s00dca100*)::FUN_00ca71d0((::Object71d0*)this); }                                            // 0x00ca71d0
     __forceinline void FUN_00ca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }                                 // 0x00ca7250
     __forceinline void FUN_00caa900() { PopFrontOrder(this); }                                                // 0x00caa900
@@ -7894,12 +7913,155 @@ bool TradeWithCityOrder_Activate(BehaviorObj* self, int a2, int a3, int a4, int 
   return true;
 }
 
+// Drives a trade vehicle between its home city and the city it trades with.
 // @ 0x00dcc830
-namespace SP {
-void __thiscall cVehicleTree::TradeWithCityOrder_Tick()
+namespace SP { namespace VehicleTree {
+bool TradeWithCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, TradeMem* context, int, float dt)
 {
+    using port_a100::cCity_s00dca100;
+    using port_a100::cSpatialObject_s00dca100;
+    using port_a100::Fail;
+    port_a100::cVehicle* veh = (port_a100::cVehicle*)self;
+
+    TradeMem* mem = context;
+    if (veh->mPathFlags & 8)
+        return Fail(veh, "(22) trade: path failure");
+
+    cCity_s00dca100* target = veh->FUN_00ca71d0()->mpCity;
+    cCity_s00dca100* city = target ? target->Cast(0xee9b2232) : 0;
+    if (city && !city->IsDestroyed() && city->FUN_00bdb200(veh->Vf4c())) {
+        bool restart = false;
+        switch (mem->mState) {
+        case 0: {
+            cSpatialObject_s00dca100* loco = &veh->mLoco;
+            if (loco->FUN_00c42e20()) {
+                mem->mState = 1;
+                restart = true;
+                break;
+            }
+            if (!mem->mFlag8 && loco->FUN_00c42210(150.0f)) {
+                mem->mFlag8 = true;
+                cCity_s00dca100* home = veh->GetNearestCity();
+                if (home && !home->IsDestroyed())
+                    home->FUN_00bdb3b0(veh, 0);
+            }
+            return port_a100::FUN_00dc95b0(veh);
+        }
+        case 1: {
+            if (mem->mTime == 0.0f && veh->mCargoState == 2)
+                veh->FUN_00ca80e0(0x17);
+            const float time = mem->mTime + dt;
+            mem->mTime = time;
+            if (time > 2.0f) {
+                mem->mTime = 0.0f;
+                if (!city->IsDestroyed()) {
+                    cCity_s00dca100* home = veh->GetNearestCity();
+                    if (home && !home->IsDestroyed()) {
+                        float value;
+                        if (veh->mCargoState == 2)
+                            value = home->FUN_00be1860(((port_a100::cCivNoun*)city->FUN_00bd9bf0())->Vf4c(), veh->mCargoValue, veh);
+                        else
+                            value = home->FUN_00be1860(((port_a100::cCivNoun*)city->FUN_00bd9bf0())->Vf4c(), 0.0f, veh);
+                        veh->mCargoValue = value;
+                        veh->mCargoState = 1;
+                        mem->mState = 2;
+                        mem->mFlag8 = false;
+                        cSpatialObject_s00dca100* loco = &veh->mLoco;
+                        const float radius = loco->GetRadius();
+                        ((::Vehicle_s00c9_fb40*)veh)->SetTarget(loco->GetPosition(), radius + radius, radius * 4.0f);
+                        ::cSPVector3 parking;
+                        if (ParkingSpace(veh, &parking))
+                            loco->MoveTo(parking, 1.0f);
+                        veh->FUN_00ca80e0(0x14);
+                        return true;
+                    }
+                    veh->FUN_00ca7250("(25) trade: bad domestic city");
+                    veh->mCargoValue = 0.0f;
+                    veh->FUN_00caa900();
+                    return false;
+                }
+                return Fail(veh, "(24) trade: bad foreign city");
+            }
+            break;
+        }
+        case 2:
+            if (veh->mLoco.FUN_00c42e20()) {
+                MoveToDiplomacyPoint(veh, city);
+                mem->mState = 3;
+            }
+            return true;
+        case 3: {
+            cSpatialObject_s00dca100* loco = &veh->mLoco;
+            if (loco->FUN_00c42e20()) {
+                mem->mState = 4;
+                restart = true;
+                break;
+            }
+            if (!mem->mFlag8 && loco->FUN_00c42210(150.0f)) {
+                mem->mFlag8 = true;
+                city->FUN_00bdb3b0(veh, 0);
+            }
+            if (port_a100::FUN_00dc95b0(veh))
+                break;
+            return Fail(veh, "(26) trade: foreign city move failure");
+        }
+        case 4: {
+            if (mem->mTime == 0.0f && veh->mCargoState == 1)
+                veh->FUN_00ca80e0(0x16);
+            const float time = mem->mTime + dt;
+            mem->mTime = time;
+            if (time > 2.0f) {
+                mem->mTime = 0.0f;
+                if (!city->IsDestroyed()) {
+                    cSpatialObject_s00dca100* loco = &veh->mLoco;
+                    if (loco->IsPlayerControlled() && ::SP::sMathRandom.RandomUint32Uniform(3) == 0) {
+                        const ::cSPVector3& position = loco->GetPosition();
+                        const float x = position.x, y = position.y, z = position.z;
+                        Start3dSoundByName_00571f80((void*)0xb1a2a04e, (void*)GetRecorderState(), x, y, z);
+                    }
+                    const float value = city->FUN_00be1860(veh->Vf4c(), veh->mCargoValue, veh);
+                    const float tradeValue = veh->mTradeValue;
+                    ((::SelfB_s00bdd120*)city)->FUN_00bdd120(((::cCityTradeValue_s00bd9440*)city)->ScaleTradeValue(tradeValue), veh->Vf4c());
+                    veh->mCargoValue = value;
+                    veh->mCargoState = 2;
+                    mem->mFlag8 = false;
+                    veh->FUN_00ca80e0(0x15);
+                    const float radius = loco->GetRadius();
+                    ((::Vehicle_s00c9_fb40*)veh)->SetTarget(loco->GetPosition(), radius + radius, radius * 4.0f);
+                    ::cSPVector3 parking;
+                    if (ParkingSpace(veh, &parking))
+                        loco->MoveTo(parking, 1.0f);
+                    mem->mState = 5;
+                    return true;
+                }
+                return Fail(veh, "(27) trade: bad foreign city");
+            }
+            break;
+        }
+        case 5:
+            if (veh->mLoco.FUN_00c42e20()) {
+                cCity_s00dca100* home = (cCity_s00dca100*)FUN_00dcc440((BehaviorObj*)veh, 2, city);
+                if (home && !home->IsDestroyed()) {
+                    MoveToDiplomacyPoint(veh, home);
+                    mem->mState = 0;
+                    return true;
+                }
+                return Fail(veh, "(28) trade: bad domestic city");
+            }
+            break;
+        default:
+            return Fail(veh, "(29) trade: unknown exit");
+        }
+        if (restart)
+            mem->mTime = 0.0f;
+        return true;
+    }
+    veh->FUN_00ca7250("(23) trade: bad foreign city");
+    FUN_00dcc5c0((BehaviorObj*)veh);
+    veh->FUN_00caa900();
+    return false;
 }
-}  // namespace SP
+}}  // namespace SP::VehicleTree
 
 struct OfferToBuyState_s00dcce90 {
     uint32_t mState;                                               // +0x00

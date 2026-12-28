@@ -156,3 +156,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _OfferToBuyCityOrder_Tick  00dca7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc7970@@YA_NPAUcPathVehicle@@HHHHPAXHM@Z  00dc7970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?ActivateInvitation@cVehicleGroupOrder@vehicle_group_order@@QAEXPAUcVehicle@2@@Z  00dcc350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?TradeWithCityOrder_Tick@VehicleTree@SP@@YA_NPAUcVehicle_s00dc_a100@@HHHHPAUTradeMem@@HM@Z  00dcc830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

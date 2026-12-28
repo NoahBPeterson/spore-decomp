@@ -1,0 +1,1 @@
+slices/s00d4f2e0_lift/s00d4f2e0_lift.cpp  ?TriggerEvent@cNightPredatorEvent@@QAEXXZ  00d4f2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
