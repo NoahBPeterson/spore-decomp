@@ -363,7 +363,6 @@ struct RBTreeHead {
     __declspec(noinline) void DoInsertValueImpl(void* out, RowNode* parent, const RowValue* v, int side); // @ 0x005982e0
     struct TrueType {};
     __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v, TrueType tag);      // 0x00598340
-    __declspec(noalias) void* FindLower(void** outNode, uint32_t* key);          // 0x00a05730, only reads the key and the tree
     RowIter find(const uint64_t& key) {                                         // 0x00a05730
         RowNode* pCurrent = mAnchor.mpNodeParent;
         RowNode* pRangeEnd = (RowNode*)&mAnchor;
@@ -1757,7 +1756,7 @@ struct StaticInfoMap_s00595d40 {
     uint32_t                        mHashCodeBase;                      // +0x00
     StaticInfoNode_s00595d40**      mpBucketArray;                      // +0x04
     uint32_t                        mnBucketCount;                      // +0x08
-    __declspec(noalias) StaticInfoIter_s00595d40 find(const uint64_t& key);                                                    // 0x005949d0
+    StaticInfoIter_s00595d40 find(const uint64_t& key);                                                         // 0x005949d0
     StaticInfoIter_s00595d40 end() { return StaticInfoIter_s00595d40(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
     StaticInfoInsertResult_s00595d40 DoInsertValue(const StaticInfoPair_s00595d40& value, true_type_s00595d40); // 0x00594a40
     StaticInfoInsertResult_s00595d40 insert(const StaticInfoPair_s00595d40& value) { return DoInsertValue(value, true_type_s00595d40()); }
@@ -1768,9 +1767,10 @@ struct StaticInfoMap_s00595d40 {
 __declspec(noinline) cStaticItemInfo_s0059_7230* StaticInfoMap_s00595d40::index(const uint64_t& key)
 {
     {
-        StaticInfoIter_s00595d40 it = find(key);
-        if (it.mpNode != end().mpNode)
-            return &it.mpNode->mValue;
+        // The map's real find: its body is visible here, as in the original, so cl knows that it does not keep the key.
+        const StaticInfoMap::iterator it = ((StaticInfoMap*)this)->find(key);
+        if ((StaticInfoNode_s00595d40*)it.mpNode != end().mpNode)
+            return &((StaticInfoNode_s00595d40*)it.mpNode)->mValue;
     }
     return &insert(StaticInfoPair_s00595d40(key, cStaticItemInfo_s0059_7230())).first.mpNode->mValue;
 }
@@ -1806,14 +1806,13 @@ bool cCollectableItems_s0059_7230::UnlockItems(fixed_vector_u64& items, int cost
 bool cCollectableItems_s0059_7230::UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId, int maxLevel)
 {
     bool result = false;
-    cItemSetTreeNode* set;
-    ((::RBTreeHead*)&mItemSets)->FindLower((void**)&set, (uint32_t*)&setId);
-    if (set != (cItemSetTreeNode*)&mItemSets.mAnchor) {
+    const RowIter set = ((::RBTreeHead*)&mItemSets)->find(setId);
+    if (set.node != (RowNode*)&mItemSets.mAnchor) {
         bool sameLevel = true;
         int lastLevel = -1;
-        const int count = (int)(set->mValue.second.mpEnd - set->mValue.second.mpBegin);
+        const int count = (int)(((cItemSetTreeNode*)set.node)->mValue.second.mpEnd - ((cItemSetTreeNode*)set.node)->mValue.second.mpBegin);
         for (int i = 0; i < count; ++i) {
-            const uint64_t item = set->mValue.second.mpBegin[i];
+            const uint64_t item = ((cItemSetTreeNode*)set.node)->mValue.second.mpBegin[i];
             const cStaticItemInfo_s0059_7230& info = *((StaticInfoMap_s00595d40*)&mStaticItemInfos)->index(item);
             if (!((cFilterTarget*)this)->Rejects(item) && (maxLevel == -1 || info.mRowIndex < maxLevel)) {
                 sameLevel &= (lastLevel == -1 || lastLevel == info.mRowIndex);
