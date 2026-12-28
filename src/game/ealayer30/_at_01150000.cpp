@@ -938,50 +938,50 @@ void cRibbonEmitter::BuildSegments()
 void cRibbonEmitter::BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst,
                                         float* pSaved, float fScale)
 {
-	float afDelta[40];
-	int   nSeg = mCount1;
-	if (nSeg > 0) {
-		float* pfOut = afDelta;
-		float* pfSeg = (float*)((char*)this + 0xd4);
-		float* pfIn  = pSaved;
-		for (int k = 0; k < nSeg; k++) {
-			pfOut[0] = (pfSeg[0] - pfIn[0]) * 0.015625f;
-			pfOut[1] = (pfSeg[1] - pfIn[1]) * 0.015625f;
-			pfOut[2] = (pfSeg[2] - pfIn[2]) * 0.015625f;
-			pfOut[3] = (pfSeg[3] - pfIn[3]) * 0.015625f;
-			pfOut[4] = (pfSeg[4] - pfIn[4]) * 0.015625f;
-			pfOut += 5; pfSeg += 5; pfIn += 5;
-		}
+	const float STEP = 0.015625f;
+	float deltas[25];
+	int   lanes[5];
+	for (int s = 0; s < mCount1; s++)
+	{
+		for (int i = 0; i < 5; i++)
+			deltas[s * 5 + i] = (mWeights[s][i] - pSaved[s * 5 + i]) * STEP;
 	}
-	float fAlpha = (mField138 - fScale) * 0.015625f;
-	int   idx[5];
-	idx[0] = 0;
-	if (mCount0 == 4) {
-		idx[1] = 2; idx[2] = 3; idx[3] = 4;
-	} else {
-		idx[1] = 1; idx[2] = 2; idx[3] = 3; idx[4] = 4;
+	const float lfeDelta = (mField138 - fScale) * STEP;
+	if (mCount0 == 4)
+	{
+		lanes[0] = 0;
+		lanes[1] = 2;
+		lanes[2] = 3;
+		lanes[3] = 4;
 	}
-	for (u32 i = 0; i < (u32)mCount0; i++) {
-		FUN_01160300(pSrc->mpData + pSrc->mStride * i, pDst->mpData,
-		          pSaved[idx[i]], afDelta[idx[i]], 0x100);
+	else
+	{
+		lanes[0] = 0;
+		lanes[1] = 1;
+		lanes[2] = 2;
+		lanes[3] = 3;
+		lanes[4] = 4;
 	}
-	for (u32 s = 1; s < (u32)mCount1; s++) {
-		for (u32 i = 0; i < (u32)mCount0; i++) {
-			FUN_011600e0(pSrc->mpData + pSrc->mStride * i,
-			          pDst->mpData + pDst->mStride * s,
-			          pSaved[idx[i] + s * 5], afDelta[idx[i] + s * 5], 0x100);
-		}
+	float* row = pDst->mpData;
+	for (u32 i = 0; i < (u32)mCount0; i++)
+		FUN_01160300(pSrc->mpData + pSrc->mStride * i, row, pSaved[lanes[i]], deltas[lanes[i]], 0x100);
+	for (u32 s = 1; s < (u32)mCount1; s++)
+	{
+		row = pDst->mpData + pDst->mStride * s;
+		for (u32 i = 0; i < (u32)mCount0; i++)
+			FUN_011600e0(pSrc->mpData + pSrc->mStride * i, row, pSaved[lanes[i] + s * 5],
+			             deltas[lanes[i] + s * 5], 0x100);
 	}
-	if (mField21 == 6) {
-		if (mField20 == 6) {
-			FUN_01160300(pSrc->mpData + pSrc->mStride * 5,
-			          pDst->mpData + pDst->mStride * 5, fScale, fAlpha, 0x100);
-			return;
-		}
-		float* pfRow = pSrc->mpData + pSrc->mStride * 5;
-		FUN_01160300(pfRow, pDst->mpData, fScale, fAlpha, 0x100);
-		for (u32 s = 1; s < (u32)mCount1; s++) {
-			FUN_011600e0(pfRow, pDst->mpData + pDst->mStride * s, fScale, fAlpha, 0x100);
+	if (mField21 == 6)
+	{
+		if (mField20 == 6)
+			FUN_01160300(pSrc->mpData + pSrc->mStride * 5, pDst->mpData + pDst->mStride * 5, fScale, lfeDelta, 0x100);
+		else
+		{
+			float* const source = pSrc->mpData + pSrc->mStride * 5;
+			FUN_01160300(source, pDst->mpData, fScale, lfeDelta, 0x100);
+			for (u32 s = 1; s < (u32)mCount1; s++)
+				FUN_011600e0(source, pDst->mpData + pDst->mStride * s, fScale, lfeDelta, 0x100);
 		}
 	}
 }
