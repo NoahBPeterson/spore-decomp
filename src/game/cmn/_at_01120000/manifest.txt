@@ -19,3 +19,4 @@
 ../src/game/cmn/_at_01120000.cpp  _FUN_0112fc10  0112fc10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  _FUN_0112ff40  0112ff40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  _FUN_0112fa50  0112fa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite@core@audio@rw@@YAXPAPAM0MIIH@Z  0112d590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
