@@ -6342,36 +6342,50 @@ bool FUN_00732220(Caller220* self, int* vec, int val)
 
 namespace SP { void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }  // 0x00698650
 static __forceinline void FUN_00698650(float* m) { SP::OrthonormalizeMatrix((rw::math::fpu::Matrix33Template<float, 0>&)*m); }
-// @ 0x00732270  (vertex writer: normalised 3x3 matrix into a packed stream)
+struct Row_00732270 {
+    float x, y, z;
+    Row_00732270() {}
+    Row_00732270(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Rotation_00732270 { Row_00732270 rows[3]; };
+// A transform that notes which parts were set and counts its changes.
+struct Transform_00732270 {
+    enum { kHasRotation = 2, kHasTranslation = 4 };
+    uint16_t          mFlags;             // +0x00
+    uint16_t          mChangeCount;       // +0x02
+    Row_00732270      mTranslation;       // +0x04
+    float             mScale;             // +0x10
+    Rotation_00732270 mRotation;          // +0x14
+
+    void SetScale(float scale) { mScale = scale; ++mChangeCount; }
+    void SetRotation(const Rotation_00732270& rotation) { mRotation = rotation; mFlags |= kHasRotation; ++mChangeCount; }
+    void SetTranslation(const Row_00732270& translation) { mTranslation = translation; mFlags |= kHasTranslation; ++mChangeCount; }
+};
+static __forceinline float Length_00732270(const Row_00732270& v)
+{
+    return static_cast<float>(sqrt(static_cast<double>(v.x * v.x + v.y * v.y + v.z * v.z)));
+}
+
+// @ 0x00732270
+// Splits a 4x4 matrix into scale, rotation and translation.
 void FUN_00732270(float* pm, uint16_t* out)
 {
-    float tmp[9];
-    tmp[0] = pm[0];
-    tmp[1] = pm[4];
-    tmp[2] = pm[8];
-    tmp[3] = pm[1];
-    tmp[4] = pm[5];
-    tmp[5] = pm[9];
-    tmp[6] = pm[2];
-    tmp[7] = pm[6];
-    tmp[8] = pm[10];
+    Transform_00732270* const transform = (Transform_00732270*)out;
+    Rotation_00732270 rotation;
+    rotation.rows[0].x = pm[0];
+    rotation.rows[0].y = pm[4];
+    rotation.rows[0].z = pm[8];
+    rotation.rows[1].x = pm[1];
+    rotation.rows[1].y = pm[5];
+    rotation.rows[1].z = pm[9];
+    rotation.rows[2].x = pm[2];
+    rotation.rows[2].y = pm[6];
+    rotation.rows[2].z = pm[10];
 
-    out[1] = (uint16_t)(out[1] + 1);
-    // retail takes this root on the x87 stack (SqrtSq3X87); a float sqrt is used here,
-    // which is why this function is not byte-exact.
-    *(float*)((uint8_t*)out + 0x10) =
-        sqrtf(pm[9] * pm[9] + pm[5] * pm[5] + pm[1] * pm[1]);
-    FUN_00698650(tmp);
-    *(uint16_t*)out |= 2;
-    out[1] = (uint16_t)(out[1] + 1);
-    float* dst = (float*)((uint8_t*)out + 0x14);
-    for (int i = 0; i < 9; ++i)
-        dst[i] = tmp[i];
-    *(float*)((uint8_t*)out + 4)  = pm[3];
-    *(float*)((uint8_t*)out + 8)  = pm[7];
-    *(float*)((uint8_t*)out + 0xc) = pm[0xb];
-    *(uint16_t*)out |= 4;
-    out[1] = (uint16_t)(out[1] + 1);
+    transform->SetScale(Length_00732270(rotation.rows[1]));
+    FUN_00698650(&rotation.rows[0].x);
+    transform->SetRotation(rotation);
+    transform->SetTranslation(Row_00732270(pm[3], pm[7], pm[11]));
 }
 
 struct R_s00732360 {
