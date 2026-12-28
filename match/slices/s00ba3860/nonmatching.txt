@@ -1,2 +1,0 @@
-00ba3860 365 callback-driven scenegoal sync loop transcribed structurally; scheduler/register allocation diverges heavily
-00ba3f90 776 goal-state resolver; large multi-branch fn, register pressure and branch layout diverge

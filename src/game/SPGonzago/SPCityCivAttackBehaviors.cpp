@@ -496,27 +496,7 @@ template <> __forceinline void Vec3Vector::DoInsertValue(cSPVector3* pos, const 
 {
     ((SpVectorInsert*)this)->DoInsertValue(pos, v);
 }
-static __forceinline void AddStarRing(Vec3Vector& out, const cSPVector3& p, const cSPVector3& d,
-                               float scale, float angle, const float& step)
-{
-    for (int i = 5; i != 0; --i) {
-        float inv = 1.0f / (float)sqrt(p.x * p.x + (p.z * p.z + p.y * p.y));
-        float s = (float)sin(angle * 0.5f);
-        float c = (float)cos(angle * 0.5f);
-        float qy = (p.y * inv) * s;
-        float qz = (p.z * inv) * s;
-        float qx = s * (inv * p.x);
-        float rx = (((c * qy + qz * qx) * d.z + (qy * qx - c * qz) * d.y) * 2.0f +
-                     (1.0f - (qz * qz + qy * qy) * 2.0f) * d.x) * scale + p.x;
-        float ry = (((qz * qy - c * qx) * d.z + (c * qz + qy * qx) * d.x) * 2.0f +
-                     (1.0f - (qz * qz + qx * qx) * 2.0f) * d.y) * scale + p.y;
-        float rz = (((c * qx + qz * qy) * d.y + (qz * qx - c * qy) * d.x) * 2.0f +
-                     (1.0f - (qx * qx + qy * qy) * 2.0f) * d.z) * scale + p.z;
-        cSPVector3 r(rx, ry, rz);
-        out.push_back(r);
-        angle = step + angle;
-    }
-}
+
 struct Target {
     virtual void v00();
     virtual void v04();
@@ -1544,49 +1524,101 @@ void SpaceTurret_SampleCorners(int count, Vec3Vector& out, cSPVector3 center, cS
     }
 }
 
+static __forceinline float Length_s00d557f0(const cSPVector3& v)
+{
+    return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline cSPVector3 Normalized_s00d557f0(const cSPVector3& v)
+{
+    cSPVector3 r(v);
+    float inverse = 1.0f / Length_s00d557f0(v);
+    r.x *= inverse;
+    r.y *= inverse;
+    r.z *= inverse;
+    return r;
+}
+static __forceinline cSPVector3 Difference_s00d557f0(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+// The same rotation as RotationQuaternion, QuaternionFromAxisAngle and Rotate above. Only the order of the stores
+// and of the products differs, which is the one that gives retail's code here.
+struct RotationQuaternion_s00d557f0 {
+    float x, y, z, w;
+    RotationQuaternion_s00d557f0(const cSPVector3& v, float scalar) { y = v.y; z = v.z; x = v.x; w = scalar; }
+};
+static __forceinline RotationQuaternion_s00d557f0 QuaternionFromAxisAngle_s00d557f0(const cSPVector3& axis, float angle)
+{
+    float s = sinf(angle * 0.5f);
+    float c = cosf(angle * 0.5f);
+    return RotationQuaternion_s00d557f0(Scaled(axis, s), c);
+}
+static __forceinline cSPVector3 Rotate_s00d557f0(const RotationQuaternion_s00d557f0& q, const cSPVector3& v)
+{
+    float yy = q.y * q.y;
+    float xx = q.x * q.x;
+    float xy = q.x * q.y;
+    float zz = q.z * q.z;
+    float xz = q.z * q.x;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    float rx = (1.0f - (zz + yy) * 2.0f) * v.x + ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f;
+    float ry = (1.0f - (zz + xx) * 2.0f) * v.y + ((xy + wz) * v.x + (yz - wx) * v.z) * 2.0f;
+    float rz = (1.0f - (xx + yy) * 2.0f) * v.z + ((yz + wx) * v.y + (xz - wy) * v.x) * 2.0f;
+    return cSPVector3(rx, ry, rz);
+}
+
 // @ 0x00d557f0
-void SetStarPattern(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d, float radius)
+void SetStarPattern(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 direction, float radius)
 {
     out.clear();
+    // Steering: this copy is not used. Without it cl orders the operands of the first ring's
+    // normalisation differently (7 instructions).
+    float centerX = center.x;
     static float sStep = g_169ebf0 * 0.2f;
+    float angle;
 
-    int n = count;
-    if (n >= 5) {
-        AddStarRing(out, p, d, radius * 0.5f, 0.0f, sStep);
-        n -= 5;
-        if (n >= 5) {
-            AddStarRing(out, p, d, radius, sStep * 0.5f, sStep);
-            n -= 5;
+    if (count >= 5) {
+        float innerRadius = radius * 0.5f;
+        angle = 0.0f;
+        for (int i = 0; i < 5; ++i) {
+            cSPVector3 offset(Rotate_s00d557f0(QuaternionFromAxisAngle_s00d557f0(Normalized_s00d557f0(center), angle), direction));
+            out.push_back(center + offset * innerRadius);
+            angle += sStep;
+        }
+        count -= 5;
+        if (count >= 5) {
+            angle = 0.5f * sStep;
+            for (int i = 0; i < 5; ++i) {
+                cSPVector3 offset(Rotate_s00d557f0(QuaternionFromAxisAngle_s00d557f0(Normalized_s00d557f0(center), angle), direction));
+                out.push_back(center + offset * radius);
+                angle += sStep;
+            }
+            count -= 5;
         }
     }
 
-    int m = n / 10;
-    if (m != 0) {
-        const cSPVector3* v = out.mpBegin;
-        float dx = v[0].x - v[5].x;
-        float dy = v[0].y - v[5].y;
-        float dz = v[0].z - v[5].z;
-        float stepT = (float)sqrt(dx * dx + (dy * dy + dz * dz)) / (float)(m + 1);
-        for (int j = 0; j < 5; ++j) {
-            const cSPVector3* base = out.mpBegin;
-            cSPVector3 a = base[j];
-            cSPVector3 b = base[j + 5];
-            cSPVector3 c = base[(j < 4) ? j + 1 : 0];
-            if (m > 0) {
-                cSPVector3 d1(b.x - a.x, b.y - a.y, b.z - a.z);
-                cSPVector3 d2(b.x - c.x, b.y - c.y, b.z - c.z);
-                float inv1 = 1.0f / (float)sqrt(d1.y * d1.y + (d1.z * d1.z + d1.x * d1.x));
-                cSPVector3 u1(inv1 * d1.x, d1.y * inv1, d1.z * inv1);
-                float inv2 = 1.0f / (float)sqrt(d2.y * d2.y + (d2.z * d2.z + d2.x * d2.x));
-                cSPVector3 u2(inv2 * d2.x, d2.y * inv2, d2.z * inv2);
-                float t = stepT;
-                for (int k = m; k != 0; --k) {
-                    cSPVector3 q1(u1.x * t + a.x, u1.y * t + a.y, u1.z * t + a.z);
-                    out.push_back(q1);
-                    cSPVector3 q2(u2.x * t + c.x, u2.y * t + c.y, u2.z * t + c.z);
-                    out.push_back(q2);
-                    t = t + stepT;
-                }
+    int pointsPerSide = count / 10;
+    if (pointsPerSide != 0) {
+        float step = Length_s00d557f0(Difference_s00d557f0(out.mpBegin[0], out.mpBegin[5])) / (float)(pointsPerSide + 1);
+        for (int i = 0; i < 5; ++i) {
+            cSPVector3 tip = out.mpBegin[i];
+            cSPVector3 notch = out.mpBegin[i + 5];
+            const int following = i < 4 ? i + 1 : 0;
+            cSPVector3 next = out.mpBegin[following];
+            float distance = step;
+            for (int j = 0; j < pointsPerSide; ++j) {
+                cSPVector3 toNotch(Normalized_s00d557f0(Difference_s00d557f0(notch, tip)));
+                cSPVector3 fromNext(Normalized_s00d557f0(Difference_s00d557f0(notch, next)));
+                out.push_back(tip + toNotch * distance);
+                out.push_back(next + fromNext * distance);
+                distance += step;
             }
         }
     }

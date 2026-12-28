@@ -61,10 +61,14 @@ template <class T> static __forceinline T* CopyRefRange(T* first, T* last, T* de
 struct CT { bool FUN_00ac8df0(float* p); };                                                   // 0x00ac8df0
 namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }   // 0x00a206f0
 extern "C" int __fastcall FUN_00b21340(void*, int, int, int, int, int, int);            // 0x00b21340 GetGameDataVector
-struct Reg { uint32_t __thiscall findValue(int key); };                            // 0x00bc3db0
-struct Reg_s00bc_4730 { void resetByKey(uint32_t key); };                          // 0x00bc5040
+struct Reg { uint32_t __thiscall findValue(int key); unsigned char isDisabled(int key); };   // 0x00bc3db0, 0x00bc3df0
+struct Reg_s00bc_4730 { void resetByKey(uint32_t key); void resetAll(); };         // 0x00bc5040, 0x00bc4d60
 struct V3_s00bc_6360;
-struct SimClass { int CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_6360* pb); };   // 0x00bc64a0
+struct Sub;
+struct SimClass {
+    int CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_6360* pb);                 // 0x00bc64a0
+    int CreateEntryCopy(const Sub* definition, const V3_s00bc_6360* pa, const V3_s00bc_6360* pb);    // 0x00bc65f0
+};
 class cPlanetModel_s00b7e840 { public: unsigned int GetAverageRadius(float* pos); };          // 0x00b7e840
 class cPlanetModel_s00b7_ea80 { public: float GetRadiusAt(unsigned int dir); };               // 0x00b7ef70
 struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int n, int a); };                     // 0x00b93c60
@@ -213,6 +217,7 @@ using SP::sMathRandom;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#define GAME_STANDIN_TRIBE
 #include "SPGonzago/StandInCallees.h"
 #include "EA/Stopwatch.h"
 #include <float.h>
@@ -237,6 +242,7 @@ using SP::cSPTimer;
 using EA::Stopwatch;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VignetteUpdateCallees.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/MathHelpers.h"
@@ -333,27 +339,83 @@ struct Pair {
     char  pad[3];
     RCObj* mp8;     // +0x08
 };
-struct Rec {
-    int   f00;                        // +0x00
-    char  pad04[0x18 - 4];
-    int*  p18;                        // +0x18
-    int*  p1c;                        // +0x1c
-    char  pad20[0x2c - 0x20];
-    void** p2c;                       // +0x2c
-    int*  p30;                        // +0x30
-    char  pad34[0x40 - 0x34];
-    int*  p40;                        // +0x40
-    int*  p44;                        // +0x44
-    char  pad48[0x54 - 0x48];
-    int*  p54;                        // +0x54
-    int*  p58;                        // +0x58
-    char  pad5c[0x68 - 0x5c];
-    int   p68;                        // +0x68
+// The casting manager's hash map of cast records.  Each record owns four vectors of nouns.
+struct CastNoun {
+    virtual void AddRef(); virtual void Release();
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c(); virtual void Slot30(); virtual void Slot34();
+    virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44(); virtual void Slot48(); virtual void Slot4c();
+    virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5c(); virtual void Slot60(); virtual void Slot64();
+    virtual void Slot68(); virtual void Slot6c(); virtual void Slot70(); virtual void Slot74(); virtual void Slot78(); virtual void Slot7c();
+    virtual void Slot80(); virtual void Slot84(); virtual void Slot88(); virtual void Slot8c(); virtual void Slot90(); virtual void Slot94();
+    virtual void Slot98(); virtual void Slot9c(); virtual void Slota0(); virtual void Slota4(); virtual void Slota8(); virtual void Slotac();
+    virtual void Slotb0(); virtual void Slotb4(); virtual void Slotb8(); virtual void Slotbc(); virtual void Slotc0(); virtual void Slotc4();
+    virtual void Remove(bool bImmediate);                  // +0xc8
 };
+struct CastNounRef {                                       // EA::AutoRefCount
+    CastNoun* mpNoun;
+    ~CastNounRef() { if (mpNoun) mpNoun->Release(); }
+    operator CastNoun*() const { return mpNoun; }
+    CastNoun* operator->() const { return mpNoun; }
+};
+struct CastNounVector {                                    // eastl::vector<CastNounRef>
+    CastNounRef* mpBegin;
+    CastNounRef* mpEnd;
+    CastNounRef* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    CastNounRef& back() { return *(mpEnd - 1); }
+    CastNounRef& operator[](int i) { return mpBegin[i]; }
+    static __forceinline void DestroyRange(CastNounRef* first, CastNounRef* last) { for (; first < last; ++first) first->~CastNounRef(); }
+    __forceinline void erase(CastNounRef* first, CastNounRef* last)
+    {
+        CastNounRef* const newEnd = CopyRefRange(last, mpEnd, first);
+        DestroyRange(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct CastRecordNode {
+    char mPad00[0x18];
+    CastNounVector mCreatures, mPlants, mObjects, mProps;  // +0x18, +0x2c, +0x40, +0x54
+    CastRecordNode* mpNext;                                // +0x68
+};
+struct CastRecordIterator {                                // eastl::hashtable_iterator
+    CastRecordNode* mpNode;
+    CastRecordNode** mpBucket;
+    CastRecordIterator(CastRecordNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    __forceinline void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    __forceinline void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct CastRecordMap {
+    int mReserved00;
+    CastRecordNode** mpBuckets;                            // +0x04
+    int mnBucketCount;                                     // +0x08
+    __forceinline CastRecordIterator begin()
+    {
+        CastRecordIterator i(mpBuckets);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    __forceinline CastRecordIterator end() { return CastRecordIterator(mpBuckets + mnBucketCount); }
+};
+
 struct COwner {
-    char pad0[0xc4];
-    void** mpMap;    // +0xc4
-    int    mIndex;   // +0xc8
+    char pad0[0xc0];
+    CastRecordMap mRecords;   // +0xc0
     void FUN_00acd4a0();
 };
 struct CSysElem {
@@ -1899,7 +1961,6 @@ struct NounManagerSpawn {
 // ---- items of slice s00ad0510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  __fastcall CreateNoun(void*, int, void*);                 // 0x00b20c60
 static __forceinline void RemoveNoun(void* mgr, int, void* noun) { ((SP::cGameNounManager*)mgr)->RemoveNoun((SP::cGameData*)noun); }   // 0x00b225d0
-extern "C" void   __fastcall FUN_00c8fc50(void*, int, int);                 // 0x00c8fc50
 
 extern "C" void   __fastcall FUN_00d5bb30(void*, int);                      // 0x00d5bb30
 extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
@@ -3454,54 +3515,29 @@ void VO::FUN_00acd410(CStage* p)
     FUN_00accf80(p);
 }
 
+// Removes every noun the records hold and empties their vectors.
 // @ 0x00acd4a0
 void COwner::FUN_00acd4a0()
 {
-    cGameNounManager* mgr = SP_NounManager_s00ac_f4c0();
-    void** p = mpMap;
-    Rec* rec = (Rec*)*p;
-    if (!rec) {
-        ++p;
-        while (*p == 0) ++p;
-        rec = (Rec*)*p;
-    }
-    Rec* end = (Rec*)mpMap[mIndex];
-    while (rec != end) {
-        int n1 = (rec->p1c - rec->p18) >> 2;
-        int n2 = (rec->p30 - (int*)rec->p2c) >> 2;
-        int n3 = (rec->p44 - rec->p40) >> 2;
-        int n4 = (rec->p58 - rec->p54) >> 2;
-        int i = 0;
-        if (rec->p18 != rec->p1c) {
-            do {
-                if (n1 <= i) break;
-                (*(void (__thiscall*)(void*, int))((char*)*(void**)(rec->p1c - 1) + 0xc8))(*(void**)(rec->p1c - 1), 1);
-                ++i;
-            } while (rec->p18 != rec->p1c);
-        }
-        i = 0;
-        if (n2 > 0) {
-            do {
-                int v = (int)rec->p2c[i];
-                if (v) mgr->RemoveNoun((Plant*)v);
-                ++i;
-            } while (i < n2);
-        }
-        { int* b = (int*)rec->p2c; int* e = rec->p30; CopyRefRange(e, e, b); }
-        { int* q = rec->p30; for (int* it = q; it < rec->p30; ++it) { if (*it) ((RCObj*)*it)->Release(); } }
-        rec->p30 = (int*)((char*)rec->p30 - n2*4);
-        i = 0;
-        if (n3 > 0) { do { mgr->RemoveNoun((Plant*)rec->p40[i]); ++i; } while (i < n3); }
-        CopyRefRange(rec->p44, rec->p44, rec->p40);
-        { int* q = rec->p44; for (; q < rec->p44; ++q) { if (*q) ((RCObj*)*q)->Release(); } }
-        rec->p44 = (int*)((char*)rec->p44 - n3*4);
-        i = 0;
-        if (n4 > 0) { do { mgr->RemoveNoun((Plant*)rec->p54[i]); ++i; } while (i < n4); }
-        CopyRefRange(rec->p58, rec->p58, rec->p54);
-        { int* q = rec->p58; for (; q < rec->p58; ++q) { if (*q) ((RCObj*)*q)->Release(); } }
-        rec->p58 = (int*)((char*)rec->p58 - n4*4);
-        rec = (Rec*)rec->p68;
-        while (!rec) { ++p; rec = (Rec*)*p; }
+    cGameNounManager* manager = SP_NounManager_s00ac_f4c0();
+    for (CastRecordIterator it = mRecords.begin(), end = mRecords.end(); it.mpNode != end.mpNode; it.increment()) {
+        CastRecordNode& record = *it.mpNode;
+        const int creatureCount = record.mCreatures.size();
+        const int plantCount = record.mPlants.size();
+        const int propCount = record.mProps.size();
+        const int objectCount = record.mObjects.size();
+        for (int i = 0; !record.mCreatures.empty() && i < creatureCount; ++i)
+            record.mCreatures.back()->Remove(true);
+        for (int i = 0; i < plantCount; ++i)
+            if (record.mPlants[i])
+                manager->RemoveNoun((Plant*)(CastNoun*)record.mPlants[i]);
+        record.mPlants.clear();
+        for (int i = 0; i < objectCount; ++i)
+            manager->RemoveNoun((Plant*)(CastNoun*)record.mObjects[i]);
+        record.mObjects.clear();
+        for (int i = 0; i < propCount; ++i)
+            manager->RemoveNoun((Plant*)(CastNoun*)record.mProps[i]);
+        record.mProps.clear();
     }
 }
 
@@ -5035,61 +5071,102 @@ void __cdecl FUN_00ad0710(void* stream, TribeVec* vec)
     reader->Finish();
 }
 
+struct StagedNoun_ad08f0 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(unsigned type);                  // +0x0c
+};
+struct Creature_ad08f0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40();
+    virtual void s44();                                 // +0x44
+};
+struct StagedNounRef_ad08f0 { StagedNoun_ad08f0* mpObject; };
+template <class T> static __forceinline T* CastRef_ad08f0(const StagedNounRef_ad08f0& ref, unsigned type) { return ref.mpObject ? (T*)ref.mpObject->Cast(type) : 0; }
+struct StagedRecord_ad08f0 {                            // 0x0c bytes
+    virtual ~StagedRecord_ad08f0();
+    bool mbOnStage;                                     // +0x04
+    StagedNounRef_ad08f0 mNoun;                         // +0x08
+};
+struct StagedRecordVector_ad08f0 {
+    StagedRecord_ad08f0* mpBegin;
+    StagedRecord_ad08f0* mpEnd;
+    StagedRecord_ad08f0* mpCapacity;
+    int mnAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    StagedRecord_ad08f0& operator[](unsigned i) { return mpBegin[i]; }
+    static void DestroyRange(StagedRecord_ad08f0* first, StagedRecord_ad08f0* last)
+    {
+        for (; first < last; ++first)
+            first->~StagedRecord_ad08f0();
+    }
+    void Erase(StagedRecord_ad08f0* first, StagedRecord_ad08f0* last)
+    {
+        StagedRecord_ad08f0* const position = (StagedRecord_ad08f0*)FUN_00ac9740(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void Clear() { Erase(mpBegin, mpEnd); }
+};
+struct StageRecord_ad08f0 {                             // 0x20 bytes
+    int mKey;                                           // +0x00
+    void* mpVtbl;                                       // +0x04
+    bool mField08;                                      // +0x08
+    bool mField09;                                      // +0x09
+    StagedRecordVector_ad08f0 mStaged;                  // +0x0c
+};
+struct StageVector_ad08f0 {
+    StageRecord_ad08f0* mpBegin;
+    StageRecord_ad08f0* mpEnd;
+    StageRecord_ad08f0* mpCapacity;
+    __forceinline void DestroyRange(StageRecord_ad08f0* first, StageRecord_ad08f0* last) { ((ThisCall*)this)->FUN_00aca7b0((int*)first, (int*)last); }   // 0x00aca7b0
+    void Erase(StageRecord_ad08f0* first, StageRecord_ad08f0* last)
+    {
+        StageRecord_ad08f0* const position = (StageRecord_ad08f0*)FUN_00accec0((uchar*)last, (uchar*)mpEnd, (uchar*)first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void Clear() { Erase(mpBegin, mpEnd); }
+};
+struct CellTable_ad08f0 : CellMap {
+    __forceinline void Clear() { ((ThisCall*)this)->FUN_00accd70((int*)mpBucketArray, (int*)mnBucketCount); mUnused0c = 0; }
+};
+struct WideTable_ad08f0 : CellMap {
+    __forceinline void Clear() { ((WideHashtable*)this)->DoFreeNodes((void**)mpBucketArray, mnBucketCount); mUnused0c = 0; }
+};
 // @ 0x00ad08f0
 __declspec(noinline) void cCastingManager::Reset()
 {
-    cCastingManager* const self = this;
-    void* nouns = SP::NounManager();
+    SP::cGameNounManager* const nouns = (SP::cGameNounManager*)::SP::NounManager();
     g_1565cfc = 0;
     g_167a378 = 0;
-    ((COwner*)self)->FUN_00acd4a0();
-    ((ThisCall*)&self->mCells)->FUN_00accd70((int*)self->mCells.mpBucketArray, (int*)self->mCells.mnBucketCount);
-    self->mCells.mUnused0c = 0;
+    ((COwner*)this)->FUN_00acd4a0();
+    ((CellTable_ad08f0&)mCells).Clear();
 
-    int tribeCount = (int)(self->mTribes.end - self->mTribes.begin);
-    for (int i = 0; i < tribeCount; ++i)
-        FUN_00c8fc50(&self->mTribes.begin[i], 0, 0);
+    TribeRecordVector_ad0710& tribes = (TribeRecordVector_ad0710&)mTribes;
+    const unsigned tribeCount = (unsigned)(tribes.mpEnd - tribes.mpBegin);
+    for (unsigned i = 0; i < tribeCount; ++i)
+        ((SP::cTribe_s00c8_fbb0*)tribes.mpBegin[i].mTribe.mpObject)->FUN_00c8fc50(false);
+    tribes.Clear();
 
-    TribeEntry* tb = self->mTribes.begin;
-    TribeEntry* te = self->mTribes.end;
-    void* cleared = FUN_00acc2d0(te, te, tb);
-    ((ThisCall*)&self->mTribes)->FUN_00aca820((int*)cleared, (int*)self->mTribes.end);
-    self->mTribes.end = (TribeEntry*)((char*)self->mTribes.end - tribeCount * 0x18);
-
-    for (Elem20* rec = self->mRegistry.begin; rec != self->mRegistry.end; ++rec) {
-        int n = (int)(rec->list.vec.end - rec->list.vec.begin);
-        for (int i = 0; i < n; ++i) {
-            RegElem* r = &rec->list.vec.begin[i];
-            if (r->flag4)
-                ((VO*)self)->FUN_00accf80(r->ptr8);
-            if (r->ptr8) {
-                void* v = VTC(r->ptr8, 0x0c, TC_p1)(r->ptr8, (void*)0xce9f6639);
-                if (v)
-                    VTC(v, 0x44, TC_v0)(v);
-            }
+    StageVector_ad08f0& stages = (StageVector_ad08f0&)mRegistry;
+    for (StageRecord_ad08f0 *it = stages.mpBegin, *const end = stages.mpEnd; it != end; ++it) {
+        StagedRecordVector_ad08f0& staged = it->mStaged;
+        for (unsigned i = 0; i < staged.size(); ++i) {
+            if (staged[i].mbOnStage)
+                ((VO*)this)->FUN_00accf80(staged[i].mNoun.mpObject);
+            if (Creature_ad08f0* const creature = CastRef_ad08f0<Creature_ad08f0>(staged[i].mNoun, 0xce9f6639))
+                creature->s44();
             if (nouns)
-                RemoveNoun(nouns, 0, r->ptr8);
+                nouns->RemoveNoun((SP::cGameData*)staged[i].mNoun.mpObject);
         }
-        RegElem* rb = rec->list.vec.begin;
-        RegElem* re = rec->list.vec.end;
-        RegElem* ri = (RegElem*)FUN_00ac9740(re, re, rb);
-        while (ri < re) {
-            VTC(ri, 0x00, TC_v1)(ri, 0);
-            ++ri;
-        }
-        rec->list.vec.end = (RegElem*)((char*)rec->list.vec.end - (int)(re - rb) * 0x0c);
+        staged.Clear();
     }
+    stages.Clear();
 
-    Elem20* eb = self->mRegistry.begin;
-    Elem20* ee = self->mRegistry.end;
-    void* ec = FUN_00accec0((uchar*)ee, (uchar*)ee, (uchar*)eb);
-    ((ThisCall*)&self->mRegistry)->FUN_00aca7b0((int*)ec, (int*)self->mRegistry.end);
-    self->mRegistry.end = (Elem20*)((char*)self->mRegistry.end - (int)(ee - eb) * 0x20);
-
-    ((WideHashtable*)&self->mCells2)->DoFreeNodes((void**)self->mCells2.mpBucketArray, self->mCells2.mnBucketCount);
-    self->mCells2.mUnused0c = 0;
-    ((VO_s00ac_c140*)self)->FUN_00acc770();
-    self->mField100 = 0;
+    ((WideTable_ad08f0&)mCells2).Clear();
+    ((VO_s00ac_c140*)this)->FUN_00acc770();
+    mField100 = 0;
 }
 
 // @ 0x00ad0b30
@@ -10982,7 +11059,7 @@ SP::cCityVisualizer::cCityVisualizer()
 typedef char cCityVisualizerSizeCheck[sizeof(SP::cCityVisualizer) == 0xc88 ? 1 : -1];
 
 // @ 0x00d5ed70
-void Elem1CVec::push_back()
+__declspec(noinline) void Elem1CVec::push_back()
 {
     if (mEnd < mCap) {
         Elem1C* p = mEnd;
@@ -11011,11 +11088,215 @@ SP::cActionCircle* ActionCircleVec::erase(SP::cActionCircle* first, SP::cActionC
     return first;
 }
 
-// @ 0x00d5ef80
-// SP::cCityVisualizer::VignetteCheat - no source: large float/x87 vignette-selection
-// algorithm not reproduced. See partial.txt.
-void FUN_00d5ef80_stub()
+// The city visualizer as far as the vignette update reads it.
+typedef rw::math::fpu::Vector3Template<float, 0> VignettePoint;
+struct UpdatedVignetteDefinition { char mPad[0x7b4]; };
+struct UpdatedVignetteActor {                            // AutoRefCount of a creature
+    EA::COM::IUnknown32* mpObject;
+    ~UpdatedVignetteActor() { if (mpObject) mpObject->Release(); }
+};
+struct UpdatedVignetteActors {                           // eastl::vector of them
+    UpdatedVignetteActor* mpBegin;
+    UpdatedVignetteActor* mpEnd;
+    UpdatedVignetteActor* mpCapacity;
+    u32 mAllocator[2];
+    static __forceinline void Destroy(UpdatedVignetteActor* it, UpdatedVignetteActor* last)
+    {
+        for (; it < last; ++it)
+            it->~UpdatedVignetteActor();
+    }
+    __forceinline ~UpdatedVignetteActors()
+    {
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && ((uint*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __forceinline UpdatedVignetteActors& operator=(const UpdatedVignetteActors& other)
+    {
+        ((VecAutoRef*)this)->assign((const VecAutoRef&)other);
+        return *this;
+    }
+};
+struct UpdatedVignette {                                 // SP::cCityVisualizer::tVignetteInfo
+    uint mId;
+    bool mbCaptureEvent;
+    bool mbProtestEvent;
+    bool mbSpecialVignette;
+    UpdatedVignetteActors mActors;
+};
+struct UpdatedVignetteVector {
+    UpdatedVignette* mpBegin;
+    UpdatedVignette* mpEnd;
+    UpdatedVignette* mpCapacity;
+    u32 mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    UpdatedVignette& operator[](int i) { return mpBegin[i]; }
+    UpdatedVignette& back() { return *(mpEnd - 1); }
+    __forceinline void push_back() { ((Elem1CVec*)this)->push_back(); }
+    void FUN_00d5e560(UpdatedVignette* first, UpdatedVignette* last);   // 0x00d5e560 erase
+    void clear() { FUN_00d5e560(mpBegin, mpEnd); }
+    __forceinline void pop_back()
+    {
+        --mpEnd;
+        mpEnd->~UpdatedVignette();
+    }
+};
+struct UpdatedVignetteCircle {                           // SP::cActionCircle
+    char mPad00[0x50];
+    VignetteSlot* mpSlots;                               // +0x50
+    char mPad54[0x10];
+};
+struct UpdatedVignetteCity : CityNoun {                  // SP::cCity
+    PV2 PV                                               // 0x50..0x58
+    virtual const VignettePoint* GetPoliticalCenter(Vector3* out);   // 0x5c, hands its result back by value
+    char mPad004[0x29c];
+    bool mbCaptured;                                     // +0x2a0
+    __forceinline bool IsRiotOn() { return ((bool (__fastcall*)(UpdatedVignetteCity*))&::FUN_00bd7df0)(this); }
+    __forceinline int GetCreatureCount() { return ((City_s00bd_8120*)this)->GetCreatureCount(); }
+};
+struct UpdatedVignetteVisualizer {                       // SP::cCityVisualizer
+    char mPad000[0xa40];
+    bool mProtestVignetteStarted;                        // +0xa40
+    char mPada41[0xa4c - 0xa41];
+    int mCinematicBasedVignetteID;                       // +0xa4c
+    bool mbSpecialVignetteInProgress;                    // +0xa50
+    char mPada51[0xaf0 - 0xa51];
+    UpdatedVignetteCity* mpCity;                         // +0xaf0
+    char mPadaf4[0xba8 - 0xaf4];
+    UpdatedVignetteDefinition* mpDefinitions;            // +0xba8
+    UpdatedVignetteDefinition* mpDefinitionsEnd;         // +0xbac
+    char mPadbb0[0xbbc - 0xbb0];
+    UpdatedVignetteVector mVignettes;                    // +0xbbc
+    int mVignetteActorsNeeded;                           // +0xbd0
+    UpdatedVignetteCircle mVignetteCircle;               // +0xbd4
+    char mPadc38[4];
+    int mForcedVignette;                                 // +0xc3c
+    SP::cSPTimer mVignetteTimer;                         // +0xc40
+    __forceinline void StopVignetteInstance(UpdatedVignette* vignette) { ((cCityVisualizer*)this)->FUN_00d57f80((VignetteInstance*)vignette); }
+    __forceinline int FindAppropriateVignette() { return ((Viz_s00d5_b0c0*)this)->FUN_00d5b6c0(); }
+    __forceinline void StopGateCitizens() { ((void (__thiscall*)(void*))&::FUN_00d58080)(this); }
+};
+static __forceinline VignettePoint VignetteMinus(const VignettePoint& a, const VignettePoint& b)
 {
+    VignettePoint r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline VignettePoint VignetteTimes(const VignettePoint& a, float s)
+{
+    VignettePoint r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+static __forceinline float VignetteDot(const VignettePoint& a, const VignettePoint& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The part of v that is perpendicular to the unit vector n.
+static __forceinline VignettePoint PerpendicularPart(const VignettePoint& n, const VignettePoint& v)
+{
+    float along = VignetteDot(v, n);
+    return VignetteMinus(v, VignetteTimes(n, along));
+}
+
+// Starts a street vignette when the city is captured or rioting, when a cinematic asked for one, or now and then while
+// there are few of them, and drops the ones that are over.
+// @ 0x00d5ef80
+void Viz::FUN_00d5ef80()
+{
+    UpdatedVignetteVisualizer* const self = (UpdatedVignetteVisualizer*)this;
+    if (self->mpDefinitions == self->mpDefinitionsEnd)
+        return;
+    SimClass* manager = (SimClass*)SP::CinematicManager();
+    const int mode = ((SimGlobal*)SP::TribeRelationshipManager())->mode;
+    const bool inCinematic = mode == 1 || mode == 2;
+    const bool captured = self->mpCity->mbCaptured;
+    const bool protest = self->mpCity->IsRiotOn() && !self->mProtestVignetteStarted && !captured && !inCinematic;
+    const bool urgent = protest || captured;
+    const bool requested = self->mCinematicBasedVignetteID != -1;
+    const u64 elapsed = self->mVignetteTimer.GetElapsedTime();
+    const float chance = elapsed * 0.00025f;
+    const bool due = (self->mVignettes.empty()
+                      || (self->mVignettes.size() < self->mpCity->GetCreatureCount() / 20 && SP::sMathRandom.RandomDoubleUniform() < chance))
+                     && !inCinematic;
+    if (urgent || requested || due) {
+        self->mVignetteTimer.Restart();
+        bool started = true;
+        uint id;
+        if (!requested) {
+            VignetteSlot* slot;
+            if (self->mForcedVignette > -1 || urgent) {
+                slot = self->mVignetteCircle.mpSlots;
+                if (slot->mOccupied)
+                    ((Reg_s00bc_4730*)manager)->resetByKey(slot->mReservingId);
+                if (captured)
+                    ((Reg_s00bc_4730*)manager)->resetAll();
+            } else {
+                slot = (VignetteSlot*)((cSurfaceDecalManager*)&self->mVignetteCircle)->FindFreeDecal();
+            }
+            const int index = self->FindAppropriateVignette();
+            if (slot != 0 && index != -1) {
+                Vector3 position = slot->mPos;
+                Vector3 facing;
+                const VignettePoint* toward;
+                if (captured || protest) {
+                    Vector3 center, unit;
+                    toward = self->mpCity->GetPoliticalCenter(&center);
+                    const cSPVector3 offset(VignetteMinus(*toward, (const VignettePoint&)position));
+                    facing = *(Vector3*)SP::normalized_safe((VignettePoint*)&unit, &offset);
+                } else {
+                    Vector3 normal, random, unit;
+                    const VignettePoint* up = SP::normalized_safe((VignettePoint*)&normal, (const VignettePoint*)&position);
+                    toward = RandomDirection3((VignettePoint*)&random);
+                    facing = *(Vector3*)SP::normalized_safe((VignettePoint*)&unit, &cSPVector3(PerpendicularPart(*up, *toward)));
+                }
+                id = manager->CreateEntryCopy((const Sub*)&self->mpDefinitions[index], (const V3_s00bc_6360*)&position, (const V3_s00bc_6360*)&facing);
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->ReserveId(id);
+            } else {
+                started = false;
+            }
+        } else {
+            id = self->mCinematicBasedVignetteID;
+            self->mCinematicBasedVignetteID = -1;
+            self->StopGateCitizens();
+            for (int i = 0; i < self->mVignettes.size(); ++i) {
+                UpdatedVignette& vignette = self->mVignettes[i];
+                self->StopVignetteInstance(&vignette);
+                if (vignette.mbProtestEvent)
+                    self->mProtestVignetteStarted = false;
+                ((Reg_s00bc_4730*)SP::CinematicManager())->resetByKey(vignette.mId);
+            }
+            self->mVignettes.clear();
+        }
+        if (started) {
+            self->mVignettes.push_back();
+            self->mVignettes.back().mId = id;
+            self->mVignettes.back().mbCaptureEvent = captured;
+            self->mVignettes.back().mbProtestEvent = protest;
+            self->mVignettes.back().mbSpecialVignette = false;
+            if (protest)
+                self->mProtestVignetteStarted = true;
+        }
+    }
+
+    self->mVignetteActorsNeeded = 0;
+    self->mbSpecialVignetteInProgress = false;
+    for (int i = 0; i < self->mVignettes.size();) {
+        UpdatedVignette& vignette = self->mVignettes[i];
+        if (((Reg*)manager)->isDisabled(vignette.mId)) {
+            self->StopVignetteInstance(&vignette);
+            ((SP::cActionCircle_s00af_ab70*)&self->mVignetteCircle)->RemoveSlotsByReservingId(vignette.mId);
+            vignette = self->mVignettes.back();
+            self->mVignettes.pop_back();
+        } else {
+            self->mVignetteActorsNeeded += ((Reg*)manager)->findValue(vignette.mId);
+            if (vignette.mbSpecialVignette)
+                self->mbSpecialVignetteInProgress = true;
+            ++i;
+        }
+    }
 }
 
 __forceinline ActorVector::~ActorVector()

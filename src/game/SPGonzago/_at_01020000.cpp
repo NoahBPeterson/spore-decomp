@@ -14,6 +14,12 @@ using SP::cStar;
 #include "SP/PropertyHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPTimer.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
+#define STANDIN_BACKGROUND_010225d0
+#include "SPGonzago/StandInCallees.h"
+#include "SP/cGonzagoTimer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -288,36 +294,117 @@ struct cSPSpaceEconomyTuning {
     int   f0102f8d0(cEmpire* e, float* out);              // 0x0102f8d0
 };
 
-// @ 0x010225d0
-void SimulateBackground(void* pStar, int32_t nDelta)
+namespace SP {
+class cGameNounManager; cGameNounManager* NounManager();                                  // 0x00b3d300
+class cStarManager; cStarManager* StarManager();                                          // 0x00b3d2a0
+}
+extern "C" void* SpaceGameGet() throw(...);                                               // 0x01002bd0
+struct cPlanetRef { int GetCommContext(); };                                              // 0x00ce6950, the planet's id
+struct GoalVec { __declspec(noalias) char* FindOrAdd(unsigned int* key); };                                   // 0x00ba4e60
+struct S_00c8b770 { int Get(); };                                                         // 0x00c8b770, a star's solar system
+struct cBackgroundPlanet_s010225d0 {
+    bool IsActive() { return ((cPlanet_s00c7_0c00*)this)->FUN_00c70c00(); }
+    void* GetSimulator() { return ((SP::cSPOLDPaletteItemUIDragAndBuy*)this)->GetPaletteItem(); }   // 0x008414c0, folded
+    cPlanetRef*& GetRecord() { return *(cPlanetRef**)((char*)this + 0x13c); }
+};
+struct cBackgroundSystem_s010225d0 {
+    char mPad00[0x10];
+    cBackgroundPlanet_s010225d0** mpBegin;                 // +0x10
+    cBackgroundPlanet_s010225d0** mpEnd;                   // +0x14
+};
+struct cBackgroundRecords_s010225d0 {
+    cPlanetRef** mpBegin;
+    cPlanetRef** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct cBackgroundEmpire_s010225d0 { char mPad00[0x2c]; cBackgroundRecords_s010225d0 mPlanets; };       // +0x2c
+struct cBackgroundGame_s010225d0 { char mPad00[0x30]; cBackgroundEmpire_s010225d0* mpEmpire; };         // +0x30
+struct cPlanetReleaser_s010225d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void Release();                                // +0xc0
+};
+struct cBackgroundPlanetRef_s010225d0 {
+    cBackgroundPlanet_s010225d0* mpObject;
+    cBackgroundPlanetRef_s010225d0() : mpObject(0) {}
+    ~cBackgroundPlanetRef_s010225d0() { if (mpObject) ((cPlanetReleaser_s010225d0*)mpObject)->Release(); }
+};
+// The time since a planet's spice was last updated is kept by the noun manager, by the planet's id.
+struct cPlanetHistories_s010225d0 {
+    char mPad0000[0x11c0];
+    GoalVec mHistories;                                    // +0x11c0
+    SP::cSPTimer& SpiceTimer(unsigned int& planetID) { return *(SP::cSPTimer*)(mHistories.FindOrAdd(&planetID) + 0x80); }
+};
+static __forceinline cPlanetHistories_s010225d0* PlanetHistories_s010225d0()
 {
-    if (pStar != nullptr && ((cDispatchObject*)pStar)->CallInt(0x00) != 0) {
-        void* pPlanet = ((cDispatchObject*)pStar)->Call(0x00);
-        ((cSimPlanetLowLOD*)pPlanet)->UpdateTerraforming(nDelta);
+    return (cPlanetHistories_s010225d0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+}
+static __forceinline float SecondsSinceSpice_s010225d0(cPlanetRef* record)
+{
+    unsigned int planetID = record->GetCommContext();
+    const unsigned __int64 elapsed = ((SP::cSPTimer*)((int*)PlanetHistories_s010225d0()->mHistories.FindOrAdd(&planetID) + 0x20))->GetElapsedTime();
+    return (float)elapsed * 0.001f;
+}
+static __forceinline void RestartSpice_s010225d0(cPlanetRef* record, bool bFirst)
+{
+    unsigned int planetID = record->GetCommContext();
+    cPlanetHistories_s010225d0* const histories = PlanetHistories_s010225d0();
+    if (bFirst) {
+        histories->SpiceTimer(planetID).Start();
+        ((SP::cGonzagoTimer&)histories->SpiceTimer(planetID)).AddTime(1200000);
+    } else {
+        histories->SpiceTimer(planetID).Restart();
     }
+}
 
-    cSPBackgroundSimManager* pManager = g_pBackgroundSim;
-    pManager->mnElapsedTime += nDelta;
-    if (pManager->mnElapsedTime < 0x3e8)
-        return;
-
-    while (pManager->mnElapsedTime >= 0x3e8) {
-        pManager->mnElapsedTime -= 0x3e8;
-        cSolarSystem* pSystem = (cSolarSystem*)pManager->mpStar->Call(0x00);
-        if (pSystem == nullptr)
-            continue;
-        int32_t nPlanets = (int32_t)(pSystem->GetPlanet(0) != nullptr);
-        for (int32_t i = 0; i < nPlanets; ++i) {
-            void* pPlanet = pSystem->GetPlanet(i);
-            if (((cDispatchObject*)pPlanet)->CallInt(0x00) == 0)
-                continue;
-            void* pLowLOD = ((cDispatchObject*)pPlanet)->Call(0x00);
-            ((cSimPlanetLowLOD*)pLowLOD)->Tick(0x3e8);
+// @ 0x010225d0
+// Runs the parts of space that go on without the player, in steps of one second; false when no step was due.
+bool SimulateBackground(void* pPlanet, int32_t nDelta)
+{
+    cBackgroundPlanet_s010225d0* const planet = (cBackgroundPlanet_s010225d0*)pPlanet;
+    if (planet && planet->IsActive()) {
+        cSimPlanetLowLOD* const simulator = (cSimPlanetLowLOD*)planet->GetSimulator();
+        simulator->UpdateTerraforming(nDelta);
+    }
+    bool bSimulated = false;
+    g_pBackgroundSim->mnElapsedTime += nDelta;
+    while (g_pBackgroundSim->mnElapsedTime >= 1000) {
+        g_pBackgroundSim->mnElapsedTime -= 1000;
+        cBackgroundSystem_s010225d0* const system = (cBackgroundSystem_s010225d0*)((S_00c8b770*)g_pBackgroundSim->mpStar)->Get();
+        if (system) {
+            const int count = (int)(system->mpEnd - system->mpBegin);
+            for (int i = 0; i < count; ++i) {
+                cBackgroundPlanet_s010225d0* const other = system->mpBegin[i];
+                if (other->IsActive()) {
+                    SP::cSimPlanetLowLOD_s00c8_29e0* const simulator = (SP::cSimPlanetLowLOD_s00c8_29e0*)other->GetSimulator();
+                    (simulator->*(void (SP::cSimPlanetLowLOD_s00c8_29e0::*)(void*, void*, int))&SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c83050)(planet, other, 1000);
+                }
+            }
         }
+        if (planet) {
+            const float seconds = SecondsSinceSpice_s010225d0(planet->GetRecord());
+            RestartSpice_s010225d0(planet->GetRecord(), seconds == 0.0f);
+            ((CPlanet*)planet)->UpdatePlanetSpiceProduction(seconds);
+        }
+        const cBackgroundRecords_s010225d0& records = ((cBackgroundGame_s010225d0*)SpaceGameGet())->mpEmpire->mPlanets;
+        for (int i = 0, count = records.size(); i < count; ++i) {
+            cBackgroundPlanetRef_s010225d0 owned;
+            n00bb59b0::cPlanetRecord_s00bb59b0* const record = (n00bb59b0::cPlanetRecord_s00bb59b0*)records.mpBegin[i];
+            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet(record, (n00bb59b0::cPlanet**)&owned.mpObject);
+            if (owned.mpObject != planet) {
+                const float seconds = SecondsSinceSpice_s010225d0(records.mpBegin[i]);
+                RestartSpice_s010225d0(records.mpBegin[i], seconds == 0.0f);
+                ((CPlanet*)owned.mpObject)->UpdatePlanetSpiceProduction(seconds);
+            }
+        }
+        bSimulated = true;
     }
-
-    if (pStar != nullptr)
-        SimulateBackgroundTick(pStar, nDelta);
+    return bSimulated;
 }
 
 // @ 0x01022920

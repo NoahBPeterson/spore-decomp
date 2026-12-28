@@ -1,2 +1,1 @@
 # VA        diff  reason
-00bf8a70 725 cCivilization::UseSuperweapon: complete (fire the superweapon at a position: availability checks, cooldown timer restart, noun / spawn / notification setup); not byte-exact - large function, our reconstruction of the spawn and notification sequence differs (ours 650 B vs 856 B). difftest WEAK (324/400 valid, 11.6% coverage) (flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

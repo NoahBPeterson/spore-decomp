@@ -25,6 +25,7 @@ extern "C" char g_147b278[];
 #include "SP/cPropertyList.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cBehaviorTreeData.h"
 #include "SP/cStarManager.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSPTimer.h"
@@ -1070,10 +1071,6 @@ int __cdecl QueryStimulus(cStimulusContext*, u32);  // 0x00d998d0
 extern "C" void* __cdecl FUN_00bc97f0(u32 a, u32 b, float c, u32 d); // 0x00bc97f0
 typedef void (__thiscall *VoidThunk)(void*);
 typedef void* (__thiscall *PtrThunk1)(void*);
-static inline u32 CallV4c(void* o)
-{
-    return ((u32(__thiscall*)(void*))(*(void***)o)[0x4c / 4])(o);
-}
 namespace SP {
 struct Meteors {                        // sp_fixed_vector<AutoRefCount<cIVisualEffect>,128>
     void** mpBegin;                     // +0x00
@@ -1125,7 +1122,8 @@ struct cMeteorStrikeEvent_s00d5_0380 {
     void FUN_00d509f0(int flag);                                 // 0x00d509f0
     void FUN_00d50a40();                                         // 0x00d50a40
     u8   FUN_00d50b80();                                         // 0x00d50b80
-    u8   FUN_00d50c30();                                         // 0x00d50c30
+    __forceinline u32& EventData(const u32 key) { return *m_data44.Index(key); }  // value stored under key
+    bool IsEventFinished();                                      // 0x00d50c30
     void FUN_00d50e40(float dt);                                 // 0x00d50e40
     void FUN_00d50ef0();                                         // 0x00d50ef0
 };
@@ -4738,61 +4736,38 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50b80()
     return (u8)(mapv > v);
 }
 
-extern "C" void* __cdecl LowerBoundId(const void* first, const void* last, const unsigned* key, unsigned flag); // 0x00d01260 SP::LowerBoundId
-
 // @ 0x00d50c30
-u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
+// True when the event is over: it is not active, its herd is missing or empty, a member has no 0x4000 stimulus any more, or enough different
+// creatures have reached the herd. m_data44 holds the ids already counted and, under 0x5f0f28d, their number.
+bool SP::cMeteorStrikeEvent_s00d5_0380::IsEventFinished()
 {
-    u32 key = 0x5f115ab;
-    PairUR* end = m_gd5c.end();
-    PairUR* it = (PairUR*)LowerBoundId(m_gd5c.begin(), end, &key, *(u8*)&m_gd5c.mCompare);
-    if (it == end || it->first > key) it = end;
+    cDramaEventInstanceData_s00d4_bc60* const event = (cDramaEventInstanceData_s00d4_bc60*)this;
+    cGameDataInfo* herd = (cGameDataInfo*)event->GetGameData(0x5f115ab, 0x52aa6117);
+    if (m_f2c < 0.0f || herd == 0 || herd->mpArray40 == herd->mpArray44)
+        return true;
 
-    void* ctx = 0;
-    if (it != end && it->second != 0) {
-        ctx = ((IInterface*)it->second)->AsInterface(0x52aa6117);
-    }
-
-    if (m_f2c < 0.0f) return 1;
-    if (ctx == 0) return 1;
-    if (*(void**)((u8*)ctx + 0x40) == *(void**)((u8*)ctx + 0x44)) return 1;
-
-    int price = GetTutorialToolPrice((PropertyHolder*)m_pPropList40, 0xf51fc002, 3);
-
-    u32 key2 = 0x5f0f28d;
-    int target = (int)*m_data44.Index(key2);
-
-    int n = (int)((*(u8**)((u8*)ctx + 0x44) - *(u8**)((u8*)ctx + 0x40)) >> 2);
-    for (int i = 0; i < n; i++) {
-        void* creature = *(void**)(*(u8**)((u8*)ctx + 0x40) + i * 4);
-        void* bt = *(void**)((u8*)creature + 0xb4c);
-        if (((Stimuli*)((u8*)bt + 8))->Find(0, 0x4000) == 0) return 1;
-        void* h = ((Stimuli*)((u8*)bt + 8))->Find(0x2000, 0);
-        if (h != 0) {
-            void* a = (void*)QueryStimulus((cStimulusContext*)h, 0x17f243b);
-            if (a != 0) {
-                int skip = 0;
-                void* b = ((SP::cDramaEventInstanceData_s00d4_bc60*)this)->FUN_00d4cf10(0x5f11333, 0x4f396a66);
-                if (b != 0) {
-                    if (CallV4c(b) != CallV4c(a)) skip = 1;
-                }
-                if (!skip) {
-                    u32 idv = *(u32*)((u8*)a + 0x24);
-                    u32 k3 = idv;
-                    if (*m_data44.Index(k3) == 0) {
-                        target = target + 1;
-                        u32 k4 = 0x5f0f28d;
-                        *m_data44.Index(k4) = (u32)target;
-                        u32 k5 = *(u32*)((u8*)a + 0x24);
-                        *m_data44.Index(k5) = 1;
-                    }
+    PropertyHolder* const list = (PropertyHolder*)m_pPropList40;
+    const int required = GetTutorialToolPrice(list, 0xf51fc002, 3);
+    int count = EventData(0x5f0f28d);
+    const int size = herd->mpArray44 - herd->mpArray40;
+    for (int i = 0; i < size; ++i) {
+        SP::cSPCreatureBase* creature = (SP::cSPCreatureBase*)herd->mpArray40[i];
+        if (((Stimuli*)&creature->mpBehaviorTreeData->mStimuli)->Find(0, 0x4000) == 0)
+            return true;
+        void* stimulus = ((Stimuli*)&creature->mpBehaviorTreeData->mStimuli)->Find(0x2000, 0);
+        cGameData* source = stimulus ? (cGameData*)QueryStimulus((cStimulusContext*)stimulus, 0x17f243b) : 0;
+        if (source != 0) {
+            cGameData* tribe = (cGameData*)event->FUN_00d4cf10(0x5f11333, 0x4f396a66);
+            if (tribe == 0 || tribe->GetPoliticalID() == source->GetPoliticalID()) {
+                if (EventData(source->mID) == 0) {
+                    ++count;
+                    EventData(0x5f0f28d) = count;
+                    EventData(source->mID) = 1;
                 }
             }
         }
     }
-
-    u32 key6 = 0x5f0f28d;
-    return (u8)(price <= (int)*m_data44.Index(key6));
+    return (int)EventData(0x5f0f28d) >= required;
 }
 
 // @ 0x00d50e40

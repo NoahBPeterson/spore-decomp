@@ -12,6 +12,8 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);  // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);  // 0x0092c130 uses this
 namespace eastl { class allocator; }
+// Reads the range and writes the string only (0x00423650, defined in SPGonzago/SPCinematicManager.cpp).
+template <> __declspec(noalias) eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd);
 eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
@@ -106,6 +108,7 @@ struct WStringVec {
     WString_s0092_b840* mpCapacity;    // +0x08
     int mAllocator;         // +0x0c
     WStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     __forceinline WString_s0092_b840* erase(WString_s0092_b840* pos) {            // 0x0092B700
         return reinterpret_cast<WString_s0092_b840*>(
             reinterpret_cast<WStringVector*>(this)->Erase(reinterpret_cast<WStr6*>(pos)));
@@ -121,6 +124,19 @@ struct SplitBase {
     void Set(const char* s);
     __forceinline void InsertArgument(const wchar_t* arg, int index) {    // 0x0092B7B0
         reinterpret_cast<EA::CommandLine*>(this)->InsertArgument(arg, index);
+    }
+    __forceinline const WString_s0092_b840& GetArgument(unsigned index) const
+    {
+        if (index < mArgs.size())
+            return mArgs.mpBegin[index];
+        return mEmpty;
+    }
+    __forceinline void EraseArgument(unsigned index)
+    {
+        if (index < mArgs.size()) {
+            mArgs.erase(mArgs.mpBegin + index);
+            mText.clear();
+        }
     }
     __forceinline SplitBase(const char* s) { Set(s); }
     __forceinline SplitBase(const short* s) { Set(s); }
@@ -261,7 +277,7 @@ extern "C" unsigned char g_0143e41c[];
 extern "C" unsigned char g_01668f04[];
 extern "C" unsigned char g_01668f08[];
 // @ 0x0092b5f0
-int GetCurrentAppPath(eastl::basic_string<wchar_t,eastl::allocator>* out)
+__declspec(noalias) int GetCurrentAppPath(eastl::basic_string<wchar_t,eastl::allocator>* out)
 {
     int v_l524[131];
     if ((unsigned char)(*(unsigned char*)g_01668f08) == 0) {
@@ -489,103 +505,140 @@ __declspec(noinline, nothrow) void Split_s0092b840(WString_s0092_b840* text, WSt
 
 } // namespace mig_0092b840
 
-// helpers FixCommandLine (0x0092bbe0) uses; the slice keeps them in an anonymous namespace
-const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
-                          const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
-extern "C" int Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);               // 0x0087D9A0
+// 0x005728f0, defined in SPAppModeEditorBase.cpp: the last character of [begin, end) that is one of the pattern's, as a
+// pointer behind it; begin when there is none.
+__declspec(noalias) const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
+                                              const wchar_t* patBegin, const wchar_t* patEnd);
 
-static unsigned WStrLen(const wchar_t* s) {
+namespace s0092bbe0 {
+template <class T>
+__forceinline const T& Lesser(const T& a, const T& b) { return b < a ? b : a; }
+__forceinline unsigned Length(const wchar_t* s)
+{
     const wchar_t* p = s;
-    while (*p) ++p;
+    while (*p)
+        ++p;
     return (unsigned)(p - s);
 }
+const unsigned kNotFound = 0xffffffff;
 
-// Index of the last occurrence of any character of `pat` in `s`, or -1.
-static int LastIndexOf(const WString_s0092_b840& s, const wchar_t* pat) {
-    const wchar_t* end = s.mpBegin + s.size();
-    const wchar_t* p = FindLastOf(end, s.mpBegin, pat, pat + 1);
-    return (int)(p - s.mpBegin) - 1;
+// The wide string. FixCommandLine has over a thousand symbols and temporaries, where the order of operands turns
+// round, so this has no more small wrappers than it needs. make_lower and operator== are template instances this file has as well: with their bodies in view
+// the compiler knows what they leave alone.
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+
+    __forceinline String() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    __forceinline ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __declspec(noinline) void make_lower()                                  // 0x005e8e80
+    {
+        for (wchar_t* p = mpBegin; p < mpEnd; ++p)
+            *p = (wchar_t)towlower(*p);
+    }
+    __forceinline String& operator=(const String& x)
+    {
+        if (&x != this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    __forceinline String& operator=(const wchar_t* s)
+    {
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(s, s + Length(s));
+        return *this;
+    }
+    __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline unsigned find_last_of(const wchar_t* pattern, unsigned position, unsigned n) const
+    {
+        const unsigned length = size();
+        if (length) {
+            const wchar_t* const end = mpBegin + Lesser(length - 1, position) + 1;
+            const wchar_t* const found = FindLastOf(end, mpBegin, pattern, pattern + n);
+            if (found != mpBegin)
+                return (unsigned)(found - 1 - mpBegin);
+        }
+        return kNotFound;
+    }
+    __forceinline unsigned find_last_of(const wchar_t* pattern, unsigned position = kNotFound) const
+    {
+        return find_last_of(pattern, position, Length(pattern));
+    }
+};
+__declspec(noinline) bool operator==(const String& a, const String& b)       // 0x0087d9a0
+{
+    return (a.mpEnd - a.mpBegin) == (b.mpEnd - b.mpBegin) &&
+           memcmp(a.mpBegin, b.mpBegin, (a.mpEnd - a.mpBegin) * sizeof(wchar_t)) == 0;
+}
 }
 
+// Puts the program's path in front of the arguments, in place of a first argument that names the program already: the
+// two are compared by file name, without the extension and in lower case.
 // @ 0x0092bbe0
-void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
-    const bool hasArgs = (cmdline->mArgs.mpEnd != cmdline->mArgs.mpBegin);
+void FixCommandLine(SplitBase* cmdline, const wchar_t* path)
+{
+    using namespace s0092bbe0;
+    bool named = (int)cmdline->mArgs.size() > 0;
+    String appPath;
+    String firstArgument;
+    if (named)
+        firstArgument = (const String&)cmdline->GetArgument(0);
 
-    WString_s0092_b840 firstArg;
-    if (hasArgs) {
-        WString_s0092_b840* src = (cmdline->mArgs.mpEnd == cmdline->mArgs.mpBegin)
-                           ? &cmdline->mEmpty
-                           : cmdline->mArgs.mpBegin;
-        if (src != &firstArg)
-            firstArg.assign(src->mpBegin, src->mpEnd);
-    }
-
-    wchar_t buffer[512];
-    buffer[0] = 0;
-    for (int k = 1; k < 512; ++k)
-        buffer[k] = 0;
-
-    WString_s0092_b840 appPath;
-    if (arg != 0) {
-        wchar_t* d = buffer;
-        const wchar_t* s = arg;
-        wchar_t c;
-        do { c = *s++; *d++ = c; } while (c);
+    wchar_t buffer[512] = { 0 };
+    if (path) {
+        wcscpy(buffer, path);
     } else {
-        GetCurrentAppPath(reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(&appPath));
-        wchar_t* d = buffer;
-        const wchar_t* s = appPath.mpBegin;
-        wchar_t c;
-        do { c = *s++; *d++ = c; } while (c);
+        GetCurrentAppPath((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath);
+        wcscpy(buffer, appPath.mpBegin);
     }
 
-    if (hasArgs) {
-        if (appPath.size() == 0)
-            appPath.assign(buffer, buffer + WStrLen(buffer));
+    if (named) {
+        String appName;
+        String argumentName;
+        if (appPath.empty())
+            appPath = buffer;
 
-        // Directory portion of the application path, made lower case.
-        WString_s0092_b840 exeDir;
-        exeDir.assign(appPath.mpBegin, appPath.mpEnd);
-        int slash = LastIndexOf(exeDir, L"/");
-        if (slash >= 0)
-            exeDir.erase(0, (unsigned)slash + 1);
-        slash = LastIndexOf(exeDir, L"\\");
-        if (slash >= 0)
-            exeDir.erase((unsigned)slash, (unsigned)-1);
-        exeDir.make_lower();
+        appName = appPath;
+        unsigned position = appName.find_last_of(L"\\/:");
+        if (position < appName.size())
+            ((WStr6&)appName).Erase(0, position + 1);
+        position = appName.find_last_of(L".");
+        if (position < appName.size())
+            ((WStr6&)appName).Erase(position, kNotFound);
+        appName.make_lower();
 
-        // Directory portion of the first argument, made lower case.
-        WString_s0092_b840 argDir;
-        argDir.assign(firstArg.mpBegin, firstArg.mpEnd);
-        slash = LastIndexOf(argDir, L"/");
-        if (slash >= 0 &&
-            ((isalpha((unsigned char)argDir[0]) && argDir[1] == L':') ||
-             argDir[0] == L'\\' || argDir[0] == L'/'))
-            argDir.erase(0, (unsigned)slash + 1);
-        slash = LastIndexOf(argDir, L"\\");
-        if (slash >= 0)
-            argDir.erase((unsigned)slash, (unsigned)-1);
-        argDir.make_lower();
-
-        if (Locale_MakeLocaleAvailable(&exeDir, &argDir)) {
-            if (cmdline->mArgs.mpEnd != cmdline->mArgs.mpBegin) {
-                cmdline->mArgs.erase(cmdline->mArgs.mpBegin);
-                if (cmdline->mText.mpBegin != cmdline->mText.mpEnd) {
-                    *cmdline->mText.mpBegin = 0;
-                    cmdline->mText.mpEnd = cmdline->mText.mpBegin;
-                }
-            }
-            cmdline->InsertArgument(appPath.mpBegin, 0);
-        } else {
-            appPath.assign(buffer, buffer + WStrLen(buffer));
-            if (appPath.size() != 0)
-                cmdline->InsertArgument(appPath.mpBegin, 0);
+        argumentName = firstArgument;
+        position = argumentName.find_last_of(L"\\/:");
+        if (position < argumentName.size()) {
+            // only a full path is cut; retail has the same step in both arms
+            if (isalpha((unsigned char)argumentName.mpBegin[0]) && argumentName.mpBegin[1] == L':')
+                ((WStr6&)argumentName).Erase(0, position + 1);
+            else if (argumentName.mpBegin[0] == L'\\' || argumentName.mpBegin[0] == L'/')
+                ((WStr6&)argumentName).Erase(0, position + 1);
         }
-    } else {
-        appPath.assign(buffer, buffer + WStrLen(buffer));
-        if (appPath.size() != 0)
-            cmdline->InsertArgument(appPath.mpBegin, 0);
+        position = argumentName.find_last_of(L".");
+        if (position < argumentName.size())
+            ((WStr6&)argumentName).Erase(position, kNotFound);
+        argumentName.make_lower();
+
+        if (appName == argumentName) {
+            cmdline->EraseArgument(0);
+            ((EA::CommandLine*)cmdline)->InsertArgument(appPath.mpBegin, 0);
+        } else {
+            named = false;
+        }
     }
+
+    if (!named)
+        appPath = buffer;
+    if (!named && !appPath.empty())
+        ((EA::CommandLine*)cmdline)->InsertArgument(appPath.mpBegin, 0);
 }
 
 using mig_0092b840::Split_s0092b840;

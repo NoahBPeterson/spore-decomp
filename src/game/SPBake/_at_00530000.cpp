@@ -12,6 +12,7 @@
 #include <string.h>
 extern const float g_zero;
 extern float const kMinusOne;
+extern float kColourScale;   // 0x013f2100, 255
 struct Vector3_s53e120;
 int GetSetting8();
 float Fract(float, float *);
@@ -703,6 +704,7 @@ int FUN_0053e120(int value, int divisor, int* pQuotient)
 
 // Methods defined in other files (called here on objects this file only knows by offset).
 struct ForceGrid {  // SPBake/_at_004f0000.cpp
+    rw::math::fpu::Vector3Template<float, 0>* GetVec38(rw::math::fpu::Vector3Template<float, 0>* out);   // 0x004f9660
     bool FUN_004f9250(const float* point, float* out);                        // 0x004f9250
     bool GetBounds(rw::math::fpu::Vector3Template<float, 0>* pMin,
                    rw::math::fpu::Vector3Template<float, 0>* pMax);           // 0x004f95e0
@@ -885,7 +887,7 @@ struct VertexBlock {
     float   mX[4];            // +0x00
     float   mY[4];            // +0x10
     float   mZ[4];            // +0x20
-    uint8_t mRest[0x60];      // +0x30
+    uint8_t mRest[0x50];      // +0x30
 };
 typedef void (__thiscall* FnVecResize)(void* self, uint32_t count);
 typedef void (__thiscall* FnVecDestroy)(void* self);
@@ -968,7 +970,7 @@ struct cPaintVarCtx {
     cPaintVarEvalGrid* mpEvalAux; // +0x94
     void        Destroy();                                  // 0x0053e470
     void        Reset();                                    // 0x0053e580
-    char        Generate();                                 // 0x0053e690
+    bool        Generate();                                 // 0x0053e690
     cColor32*   MapColor(cColor32* out, const Vector3_s53e120* p);  // 0x0053eba0
     Vector3_s53e120*    ToLocal(Vector3_s53e120* out, uint32_t color);      // 0x0053eb10
     void        ResetOffset();                              // 0x0053eca0
@@ -1032,77 +1034,123 @@ uint8_t cPaintKey::ApplyMask(uint8_t mask)
     return result;
 }
 
-// @ 0x0053e690
-char cPaintVarCtx::Generate()
+// Dead locals of inlined helpers: they only take room in the /Od frame.
+template <int N> inline void PadSlots() { uint32_t unused[N]; }
+// A paint key colour that is returned and passed by value, as retail's own colour class is.
+struct cKeyColor : cColor32 {
+    cKeyColor() {}
+    cKeyColor(uint8_t b, uint8_t g, uint8_t r, uint8_t a) { mB = b; mG = g; mR = r; mA = a; }
+};
+typedef cKeyColor (__cdecl* FnAddKeys)(const cColor32& a, const cColor32& b);
+struct cPaintVarEvaluator;
+typedef bool (cPaintVarEvaluator::*FnEvaluate)(const cSPVector3& point, float* pDistance);
+struct cPaintVarEvaluator : cPaintVarEvalGrid {
+    uint32_t BlockCount() const { return (mVertexCount + 3) >> 2; }
+    const VertexBlock* Block(uint32_t i) const { return &mpBlocks[i]; }
+};
+// The counted pointer cPaintVarCtx holds its evaluator with.
+struct cPaintVarEvaluatorPtr {
+    cPaintVarEvaluator* mpObject;
+    cPaintVarEvaluator* operator->() const { return mpObject; }
+};
+inline cSPVector3 BlockPoint(const VertexBlock* pBlock, int lane)
 {
-    cPaintVarEvalGrid* ev = mpEval;
-    Vector3_s53e120 center;
-    Vector3_s53e120 color;
-    color = *ev->GetCenter(&center) / mScale;
-    if (color.x <= g_zero || color.x >= 255.0f
-        || color.y <= g_zero || color.y >= 255.0f
-        || color.z <= g_zero || color.z >= 255.0f)
-        return 0;
+    struct { float x, y, z; } p;
+    p.x = pBlock->mX[lane];
+    p.y = pBlock->mY[lane];
+    p.z = pBlock->mZ[lane];
+    return cSPVector3(p.x, p.y, p.z);
+}
 
-    float dist = kMinusOne;
-    uint32_t key = 0;
-    cPaintVarEvalGrid* grid = mpEval;
-    uint32_t blockCount = (grid->mVertexCount + 3) >> 2;
-    bool bFound = false;
-    for (uint32_t block = 0; block < blockCount && !bFound; ++block) {
-        VertexBlock* pBlock = &grid->mpBlocks[block];
-        for (int lane = 0; lane < 4; ++lane) {
-            Vector3_s53e120 pos;
-            pos.x = pBlock->mX[lane];
-            pos.y = pBlock->mY[lane];
-            pos.z = pBlock->mZ[lane];
-            cColor32 packed;
-            MapColor(&packed, &pos);
-            for (uint32_t mod = 0; mod < 8; ++mod) {
-                cColor32 shifted;
-                AddKeys(&shifted, &packed, (const cColor32*)&gPaintVarModNormal[mod * 4]);
-                key = shifted.mBits;
-                Vector3_s53e120 at;
-                ToLocal(&at, key);
-                ((FnCombine)ev->mpCombine)(ev, &at, &dist);
-                if (dist >= 0.0f) { bFound = true; break; }
+inline void GetLanePoint(cSPVector3& point, const VertexBlock* const& pBlock, const int& lane)
+{
+    struct { float x, y, z; } p;
+    p.x = pBlock->mX[lane];
+    p.y = pBlock->mY[lane];
+    p.z = pBlock->mZ[lane];
+    point.x = p.x;
+    point.y = p.y;
+    point.z = p.z;
+}
+
+// The search of Generate: returns as soon as a key's point lies outside the surface.  Its loop variables and result
+// storage are the caller's, because retail keeps them among the caller's own locals.
+__forceinline void FindOutsideKey(cPaintVarCtx* self, uint32_t vertexBlocks, uint32_t& first, const VertexBlock*& pVertexBlock, int& lane,
+    cColor32& vertexKey, uint32_t& side, cKeyColor& outsideKey, cSPVector3& outsidePoint, float& foundDistance,
+    cSPVector3& pointResult, cKeyColor& keyResult, cSPVector3& lanePoint)
+{
+    for (first = 0; first < vertexBlocks; ++first) {
+        pVertexBlock = ((const cPaintVarEvaluatorPtr&)self->mpEval)->Block(first);
+        for (lane = 0; lane < 4; ++lane) {
+            GetLanePoint(lanePoint, pVertexBlock, lane);
+            self->MapColor(&vertexKey, &lanePoint);
+            PadSlots<27>();
+            for (side = 0; side < 8; ++side) {
+                outsideKey = *(const cKeyColor*)AddKeys(&keyResult, &vertexKey, &((const cColor32*)gPaintVarModNormal)[side]);
+                outsidePoint = *self->ToLocal(&pointResult, outsideKey.mBits);
+                (((const cPaintVarEvaluatorPtr&)self->mpEval).operator->()->*(FnEvaluate&)((const cPaintVarEvaluatorPtr&)self->mpEval)->mpCombine)(outsidePoint, &foundDistance);
+                if (foundDistance >= g_zero) {
+                    return;
+                    return;   // never reached; retail has the second jump too
+                }
             }
-            if (bFound) break;
         }
     }
-    if (dist < 0.0f)
-        return 0;
+}
 
-    Vector3_s53e120 best;
-    uint32_t iter = 0;
-    cColor32 step;
-    step.mB = 1;
-    step.mG = 0;
-    step.mR = 0;
-    step.mA = 0;
-    float dist2;
+// Looks for a key next to one of the grid's vertices whose point lies outside the surface, then walks inwards along one
+// channel until the distance changes sign, and registers the last key that was still outside.
+// @ 0x0053e690
+bool cPaintVarCtx::Generate()
+{
+#define EVAL ((const cPaintVarEvaluatorPtr&)mpEval)
+    cSPVector3 centre((const rw::math::fpu::Vector3Template<float, 0>&)((const cSPVector3&)*((ForceGrid*)EVAL.operator->())->GetVec38(&(cSPVector3&)cSPVector3()) / mScale));
+    if (centre[0] <= g_zero || centre[0] >= kColourScale
+        || centre[1] <= g_zero || centre[1] >= kColourScale
+        || centre[2] <= g_zero || centre[2] >= kColourScale)
+        return false;
+
+    cKeyColor outsideKey;
+    cSPVector3 outsidePoint;
+    cKeyColor nextKey;
+    cSPVector3 nextPosition;
+    float nextDist;
+    uint32_t iterations;
+    float foundDistance = kMinusOne;
+    const uint32_t vertexBlocks = EVAL->BlockCount();
+    {
+        uint32_t first;
+        const VertexBlock* pVertexBlock;
+        int lane;
+        cColor32 vertexKey;
+        uint32_t side;
+        FindOutsideKey(this, vertexBlocks, first, pVertexBlock, lane, vertexKey, side, outsideKey, outsidePoint, foundDistance, (cSPVector3&)cSPVector3(), (cKeyColor&)cKeyColor(), (cSPVector3&)cSPVector3());
+    }
+    if (foundDistance < g_zero)
+        return false;
+
+    iterations = 0;
     do {
-        cColor32 shifted;
-        AddKeys(&shifted, (const cColor32*)&key, &step);
-        uint32_t candidate = shifted.mBits;
-        Vector3_s53e120 at;
-        ToLocal(&at, candidate);
-        ((FnCombine)ev->mpCombine)(ev, &at, &dist2);
-        if (dist2 >= 0.0f) {
-            key = candidate;
-            best = at;
-            dist = dist2;
+        PadSlots<10>();
+        nextKey = ((FnAddKeys)&AddKeys)(outsideKey, cKeyColor(1, 0, 0, 0));
+        nextPosition = *ToLocal(&(cSPVector3&)cSPVector3(), nextKey.mBits);
+        (EVAL.operator->()->*(FnEvaluate&)EVAL->mpCombine)(nextPosition, &nextDist);
+        if (nextDist >= g_zero) {
+            outsideKey = nextKey;
+            outsidePoint = nextPosition;
+            foundDistance = nextDist;
         }
-        ++iter;
-        if (iter > 0x80)
-            return 0;
-    } while (dist2 >= 0.0f);
+        if (++iterations > 128)
+            return false;
+    } while (nextDist >= g_zero);
 
-    RingEntry* pEntry = Register(key, 0);
+    PadSlots<6>();
+    RingEntry* pEntry = Register(outsideKey.mBits, 0);
     pEntry->mRaw[4] = 0;
     pEntry->mRaw[3] = 0;
     pEntry->mRaw[5] = 0;
-    return 1;
+    return true;
+#undef EVAL
 }
 
 #pragma optimize("y", off)
@@ -1496,6 +1544,7 @@ struct C_00540470 {
 };
 }
 
+#include "SPBake/PaintEvaluateCallees.h"
 namespace ns53eda0 {
 typedef cSPVector3 cSPVector3_s53x;
 namespace eastl {
@@ -1532,6 +1581,7 @@ void         EvalBuild(float* begin, float* end, float* out);
 struct EvalGuard {
     int* mpEval;
     EvalGuard(int* p);
+    ~EvalGuard() { End(); }
     void End();
 };
 struct PaintLookupKey {
@@ -1575,7 +1625,7 @@ struct PaintVarCtx {
         Evaluator* target = mpEvaluator;
         evaluator->mpCombine(target, point, (cSPVector3_s53x*)pOut);
     }
-    unsigned char FUN_0053eda0(char bWait);
+    bool          FUN_0053eda0(bool bWait);
     void          FUN_0053f300(int key, int* pOut);
     void          FUN_0053f4e0();
 };
@@ -1585,124 +1635,94 @@ void EvalGuard::End()
 {
     *(int*)((char*)mpEval + 0x1cc) = 0;
 }
+typedef PaintEvaluate::Cell (*AddCells)(const PaintEvaluate::Cell&, const PaintEvaluate::Cell&);
+typedef void (PaintVarCtx::*SampleAt)(PaintEvaluate::Cell, PaintEvaluate::Sample*);
+// Follows the surface from cell to cell until there are no more, sleeping now and then when it may wait; false when it cannot go on.
 // @ 0x0053eda0
-unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
+bool PaintVarCtx::FUN_0053eda0(bool bWait)
 {
-    char* self = (char*)this;
-    int ev = *(int*)(self + 0x94);
-    unsigned char result;
-    *(int*)(ev + 0x1cc) = 1;
-    eastl::vector_s53x<eastl::IntFloat>* mods =
-        (eastl::vector_s53x<eastl::IntFloat>*)(ev + 0x1b8);
-    mods->erase(mods->mpBegin, mods->mpEnd);
-    EvalGuard guard((int*)ev);
-    EA::LimitStopwatch_s53x timer;
-    timer.Init(4, false);
-    timer.SetTimeLimit(0, false);
+    using namespace PaintEvaluate;
+    ((Context*)this)->mpEvaluator->mBusy = 1;
+    ((Context*)this)->mpEvaluator->mModifiers.clear();
+    EvalGuard guard((int*)(PaintEvaluate::Evaluator*)((Context*)this)->mpEvaluator);
+    ::EA::LimitStopwatch timer(::EA::Stopwatch::kUnitsMilliseconds, 0, false);
     if (bWait)
         timer.SetTimeLimit(2, false);
-    unsigned int spin = 0;
-    for (;;) {
-        if (*(unsigned int*)(self + 0x38) <= *(unsigned int*)(self + 0x34)) {
-            FUN_0053f4e0();
-            result = 1;
-            guard.End();
-            return result;
+    for (uint32_t i = 0; ((Context*)this)->HasMore(); ++i)
+    {
+        if (bWait && (i & 0xf) == 0 && IsExpired(timer))
+        {
+            ::EA::Thread::ThreadSleep(0);
+            timer.SetTimeLimit(2, false);
         }
-        if (bWait && (spin & 0xf) == 0) {
-            __int64 now;
-            QueryPerformanceCounter(&now);
-            if (*(__int64*)(timer.data + 0x18) - now < 0) {
-                int wait = 0;
-                EA::Thread::ThreadSleep(&wait);
-                timer.SetTimeLimit(2, false);
-            }
-        }
-        unsigned int idx = *(unsigned int*)(self + 0x34);
-        *(unsigned int*)(self + 0x34) = idx + 1;
-        char* entry = (char*)(*(int*)(self + 0x20) + idx * 8);
-        ns53e120::cColor32 entryValue;
-        entryValue.mBits = *(int*)entry;
-        unsigned char applyMask = *(unsigned char*)(entry + 4);
-        unsigned char edgeMask = *(unsigned char*)(entry + 5);
-        if (applyMask != 0xff) {
-            unsigned char bit = 1;
-            for (unsigned int i = 0; i < 8; i = i + 1) {
-                if ((applyMask & bit) == 0) {
-                    ns53e120::cColor32 keybuf;
-                    ns53e120::cColor32* r = ns53e120::AddKeys(&keybuf, &entryValue,
-                                     (ns53e120::cColor32*)&gPaintVarModNormal[i * 4]);
-                    int out[2];
-                    FUN_0053f300(r->mBits, out);
-                    if (*(float*)&out[0] < 0.0f)
-                        edgeMask = edgeMask | bit;
-                }
-                bit = (unsigned char)(bit << 1);
-            }
-            applyMask = 0xff;
-            *(unsigned char*)(entry + 4) = applyMask;
-            *(unsigned char*)(entry + 5) = edgeMask;
-        }
-        unsigned char varBit = 1;
-        for (unsigned int j = 0; j < 6; j = j + 1) {
-            if ((varBit & entryValue.mA) == 0) {
-                char* tableEntry = (char*)&ns53d2b0::g_faces.f[j];
-                ns53e120::cColor32 keybuf;
-                ns53e120::AddKeys(&keybuf, &entryValue,
-                                   (ns53e120::cColor32*)(tableEntry + 8));
-                int localKey = keybuf.mBits;
-                unsigned int h = ((Obj*)(self + 0x3c))->FUN_00540340(localKey);
-                int found = 0;
-                bool bFound = false;
-                if (h < 0x4000) {
-                    int mapBegin = *(int*)(self + 0x3c);
-                    if (*(int*)(mapBegin + h * 8) == localKey) {
-                        found = *(int*)(mapBegin + 4 + h * 8);
-                        bFound = true;
-                    }
-                }
-                if (bFound) {
-                    if (*(unsigned int*)(self + 0x34) <= (unsigned int)found
-                        ? false : true) {
-                        int e2 = *(int*)(self + 0x20) + found * 8;
-                        *(unsigned char*)(e2 + 3) = *(unsigned char*)(e2 + 3)
-                            | *(unsigned char*)(tableEntry + 3);
-                        *(unsigned char*)(e2 + 4) = *(unsigned char*)(e2 + 4)
-                            | ((ns53e120::cPaintKey*)tableEntry)->ApplyMask(applyMask & *(unsigned char*)(tableEntry + 3));
-                        *(unsigned char*)(e2 + 5) = *(unsigned char*)(e2 + 5)
-                            | ((ns53e120::cPaintKey*)tableEntry)->ApplyMask(applyMask & edgeMask);
-                    }
-                    entryValue.mA =
-                        entryValue.mA | varBit;
-                } else {
-                    *(unsigned int*)(self + 0x1c) = h & 0xffffc000 | *(unsigned int*)(self + 0x1c);
-                    unsigned char tv = *(unsigned char*)(tableEntry + 3);
-                    unsigned char both = edgeMask & tv;
-                    if (both != 0 && both != tv) {
-                        int fresh = (int)((ns53e120::cPaintVarCtx*)this)->Register(localKey, h);
-                        *(unsigned char*)(fresh + 3) = *(unsigned char*)(tableEntry + 3);
-                        *(unsigned char*)(fresh + 4) = *(unsigned char*)(tableEntry + 0xd);
-                        *(unsigned char*)(fresh + 5) = ((ns53e120::cPaintKey*)tableEntry)->ApplyMask(edgeMask);
-                        entryValue.mA =
-                            entryValue.mA | varBit;
-                    }
+        PaintEvaluate::Entry* pNode = ((Context*)this)->TakeNext();
+        Cell cell = pNode->mCell;
+        uint8_t visibleMask = pNode->mVisible;
+        uint8_t edgeMask = pNode->mEdge;
+        if (visibleMask != 0xff)
+        {
+            uint8_t bit = 1;
+            for (uint32_t j = 0; j < 8; ++j, bit <<= 1)
+            {
+                if ((visibleMask & bit) == 0)
+                {
+                    PaintEvaluate::Sample sample;
+                    (this->*reinterpret_cast<SampleAt>(&PaintVarCtx::FUN_0053f300))(((AddCells)&ns53e120::AddKeys)(cell, ((const Cell*)gPaintVarModNormal)[j]), &sample);
+                    if (sample.mValue < 0.0f)
+                        edgeMask |= bit;
                 }
             }
-            varBit = (unsigned char)(varBit << 1);
+            visibleMask = 0xff;
+            pNode->mVisible = visibleMask;
+            pNode->mEdge = edgeMask;
         }
-        *(unsigned char*)(entry + 3) = entryValue.mA;
-        if (*(int*)(self + 0x1c) != 0)
-            break;
-        if (!((ns53f960::C_00540470*)this)->FUN_0053fe30(entryValue.mBits, edgeMask)) {
-            result = 0;
-            guard.End();
-            return result;
+        uint8_t neighborBit = 1;
+        for (uint32_t j = 0; j < 6; ++j, neighborBit <<= 1)
+        {
+            if ((neighborBit & cell.mDone) == 0)
+            {
+                PaintEvaluate::Face* pFace = (PaintEvaluate::Face*)&ns53d2b0::g_faces.f[j];
+                Cell neighborCell;
+                ns53e120::AddKeys((ns53e120::cColor32*)&neighborCell, (const ns53e120::cColor32*)&cell, (const ns53e120::cColor32*)&pFace->mStep);
+                uint32_t slot;
+                uint32_t foundIndex;
+                ScratchSlots<15>();
+                if (!((Context*)this)->mMap.Find(*(uint32_t*)&neighborCell, &foundIndex, &slot))
+                {
+                    ((Context*)this)->mOverflow |= slot & 0xffffc000;
+                    uint8_t faceMask = pFace->mCorners;
+                    uint8_t hits = edgeMask & faceMask;
+                    if (hits != 0 && hits != faceMask)
+                    {
+                        PaintEvaluate::Entry* pNew = (PaintEvaluate::Entry*)((ns53e120::cPaintVarCtx*)this)->Register(*(uint32_t*)&neighborCell, slot);
+                        pNew->mCell.mDone = pFace->mOpposite;
+                        pNew->mVisible = pFace->mShifted;
+                        pNew->mEdge = ((ns53e120::cPaintKey*)pFace)->ApplyMask(edgeMask);
+                        cell.mDone |= neighborBit;
+                    }
+                }
+                else
+                {
+                    if (foundIndex >= ((Context*)this)->mNext)
+                    {
+                        PaintEvaluate::Entry* pOther = &((Context*)this)->mpEntries[foundIndex];
+                        pOther->mCell.mDone |= pFace->mOpposite;
+                        pOther->mVisible |= ((ns53e120::cPaintKey*)pFace)->ApplyMask(visibleMask & pFace->mCorners);
+                        pOther->mEdge |= ((ns53e120::cPaintKey*)pFace)->ApplyMask(visibleMask & edgeMask);
+                    }
+                    cell.mDone |= neighborBit;
+                }
+                ScratchSlots<7>();
+            }
         }
-        spin = spin + 1;
+        pNode->mCell.mDone = cell.mDone;
+        if (((Context*)this)->mOverflow)
+            return false;
+        if (!((ns53f960::C_00540470*)this)->FUN_0053fe30(*(uint32_t*)&cell, edgeMask))
+            return false;
     }
-    result = 0;
-    guard.End();
-    return result;
+    FUN_0053f4e0();
+    return true;
 }
 // @ 0x0053f300
 void PaintVarCtx::FUN_0053f300(int key, int* pOut)

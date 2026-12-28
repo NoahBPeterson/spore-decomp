@@ -5560,58 +5560,123 @@ Elem44_s00f09d70* FUN_00f09db0(Elem44_s00f09d70* first, Elem44_s00f09d70* last, 
 // ---- 0x00f09e00 / 0x00f09fc0 / 0x00f0a1e0 support ----
 struct UILayoutW_s00f09d70 { void* FindWindowByID(unsigned id, bool recursive); }; // 0x008105b0
 struct ElemSub_s00f09d70 { int __thiscall IsValid(); };                            // 0x00f26380
-extern uint32_t g_Random_s00f09d70;               // 0x016c7f50
-extern int      g_Mode_s00f09d70;                 // 0x015ad4f8
+extern uint32_t gNextScenarioPick;                // 0x016c7f50
+
+struct EntryVector_s00f09d70 {   // eastl::vector
+    Elem44_s00f09d70* mpBegin;
+    Elem44_s00f09d70* mpEnd;
+    Elem44_s00f09d70* mpCapacity;
+    uint32_t mAllocator;
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    Elem44_s00f09d70& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+// A scenario slot (0x4e0 bytes).
+struct ScenarioSlot_s00f09d70 {
+    int mUnk00;
+    EntryVector_s00f09d70 mEntries;  // +0x04
+    uint32_t mUnk14[0x133];
+};
+struct ScenarioRecord_s00f09d70 {
+    uint32_t mUnk00[0x1c];
+    ScenarioSlot_s00f09d70* mpSlots;  // +0x70
+};
+
+// eastl::fixed_vector<uint32_t, 5>: indices of the entries that can be picked.
+struct IndexVector_s00f09d70 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t* mpPoolBegin;
+    uint32_t mUnk14;
+    uint32_t mBuffer[5];
+
+    IndexVector_s00f09d70() : mpPoolBegin(mBuffer) { mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 5; }
+    ~IndexVector_s00f09d70()
+    {
+        Destruct(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    static void Destruct(uint32_t* first, uint32_t* last)
+    {
+        for (; first < last; ++first) (*first).~uint32_t();
+    }
+    __declspec(noinline) void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x0060a600
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t& operator[](uint32_t i) { return *(mpBegin + i); }
+};
 
 // @ 0x00f09e00
+// Picks one of the current scenario slot's valid entries: at random in mode 1, the next in turn in mode 2.
 int __fastcall FUN_00f09e00(void* p)
 {
     int key = GD78_s00f09d70()->mFieldB8;
     int chosen = -1;
-    void* obj = 0;
-    if (p)
-        obj = (void*)(*(int(__thiscall**)(void*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
-    int rec = ((CGameDataFns_s00f09d70*)obj)->GetRec();
-    if (rec == 0)
+    CGameDataFns_s00f09d70* data = p ? (CGameDataFns_s00f09d70*)(*(void*(__thiscall**)(void*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b) : 0;
+    ScenarioRecord_s00f09d70* record = (ScenarioRecord_s00f09d70*)data->GetRec();
+    if (!record)
         return 0;
-    char* scen = (char*)(key * 0x4e0 + *(int*)(rec + 0x70));
-    char* base = *(char**)(scen + 4);
-    if (g_Mode_s00f09d70 == 1) {
-        int* buf[256];
-        int** first = buf;
-        int** last  = buf;
-        int** end   = buf + 256;
-        int total = (int)(*(int*)(scen + 8) - *(int*)(scen + 4)) / 0x44;
-        for (int i = 0; i < total; ++i) {
-            char* elem = base + i * 0x44;
-            if (((ElemSub_s00f09d70*)(elem + 4))->IsValid() != 0) {
-                if (last < end)
-                    *last++ = (int*)i;
+    ScenarioSlot_s00f09d70& slot = record->mpSlots[key];
+    if (g_pbMode == 1) {
+        IndexVector_s00f09d70 candidates;
+        for (uint32_t i = 0; i < slot.mEntries.size(); i++) {
+            Elem44_s00f09d70& entry = slot.mEntries[i];
+            if (((ElemSub_s00f09d70*)entry.sub)->IsValid()) {
+                uint32_t index = i;
+                candidates.push_back(index);
             }
         }
-        if (first != last) {
-            uint32_t r = ::SP::sMathRandom.RandomUint32Uniform((uint32_t)(last - first));
-            chosen = (int)first[r];
-        }
-        if (first != buf && first)
-            operator delete[](first);
-    } else if (g_Mode_s00f09d70 == 2) {
-        int total = (int)(*(int*)(scen + 8) - *(int*)(scen + 4)) / 0x44;
-        if (total == 0)
-            return 0;
-        for (int i = 0; i < total; ++i) {
-            chosen = (int)(g_Random_s00f09d70 % (uint32_t)total);
-            ++g_Random_s00f09d70;
-            char* elem = base + chosen * 0x44;
-            if (((ElemSub_s00f09d70*)(elem + 4))->IsValid() != 0)
+        if (!candidates.empty())
+            chosen = candidates[::SP::sMathRandom.RandomUint32Uniform(candidates.size())];
+    } else if (g_pbMode == 2) {
+        for (uint32_t i = 0, count = slot.mEntries.size(); i < count; i++) {
+            chosen = gNextScenarioPick++ % count;
+            Elem44_s00f09d70& entry = slot.mEntries[chosen];
+            if (((ElemSub_s00f09d70*)entry.sub)->IsValid())
                 break;
         }
-    } else {
-        return 0;
     }
     if (chosen == -1)
         return 0;
     return (key + 1) * 1000 + chosen;
+}
+
+// Retail's linker merged this with the identical code of another vector (0x0060a600, defined in SPCookie.cpp).
+void IndexVector_s00f09d70::DoInsertValue(uint32_t* position, const uint32_t& value)
+{
+    if (mpEnd != mpCapacity) {
+        const uint32_t* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new((void*)mpEnd) uint32_t(*(mpEnd - 1));
+        for (uint32_t* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = size();
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const uint32_t nBefore = (uint32_t)(position - mpBegin);
+        uint32_t* const pNewData = (uint32_t*)operator new[](nNewSize * sizeof(uint32_t), "Editor", 0, 0, (const char*)kEastlAllocFile, 0xd1);
+        memcpy(pNewData, mpBegin, nBefore * sizeof(uint32_t));
+        pNewData[nBefore] = value;
+        memcpy(pNewData + nBefore + 1, position, (nPrevSize - nBefore) * sizeof(uint32_t));
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize + 1;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 extern float FUN_00f08350_s00f09d70(void*, void*);           // 0x00f08350
@@ -8698,7 +8763,8 @@ struct SimField14 { void FUN_00ed4890(uint); };
     char  GetKind(int);
     void* EachChild(void*, int);
 }; namespace mrc_s00f0ea20 { using ::cScenarioPlayProgressBar;
-} struct ScrollSource { int GetScrollPos(); void* FUN_00f3be60(void*); }; namespace mrc_s00f0ea20 { using ::ScrollSource;
+} struct MinimapWin { void Update(); bool FindIcon(unsigned id, const float* dir, bool flag); };  // defined in SPGonzago/SPUIMinimapWin.cpp
+struct ScrollSource { int GetScrollPos(); void* FUN_00f3be60(void*); }; namespace mrc_s00f0ea20 { using ::ScrollSource;
 struct SimGlobals {
     uint8_t                   pad00[0x14];
     SimField14*               field_14;
@@ -8734,7 +8800,6 @@ struct cSPUIMinimapWin
     void RemoveAllIcons();
     void FUN_00e0ad00(int);
     void RemoveIcon(void* id, int a, int b);
-    bool FindIcon(uint id, void* a, int b);
     void FUN_00e0c490(void*, void*);
     void* FUN_00e0acf0();
     void FUN_00e0c1f0(void*);
@@ -9201,124 +9266,131 @@ void cSPUISpace::ResetMinimap()
     ((MinimapTree*)((char*)this + 0x2ec))->clear();
 }
 
+struct Vec3_f0f330 { float x, y, z; };
+struct ISpatial_f0f330 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual Vec3_f0f330* GetPosition();                                   // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual const Vec3_f0f330& GetDirection(Vec3_f0f330* out);            // +0x5c
+};
+struct IGameObject_f0f330 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint type);                                        // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool IsDestroyed();                                           // +0x2c
+};
+struct Act_f0f330 { int mPad00; uint mId; char mPad08[0x180]; };
+struct ScenarioActs_f0f330 { char mPad00[0x84]; const Act_f0f330* mpBegin; const Act_f0f330* mpEnd; };
+struct IconTarget_f0f330 { uint mObjectId; int mActIndex; };
+struct IconNode_f0f330 { void* mpLinks[3]; int mColor; int mKey; IconTarget_f0f330 mTarget; };
+// the minimap is held by a smart pointer: the pointer is read before the arguments are evaluated
+static __forceinline cSPUIMinimapWin* Minimap_f0f330(const cSPUISpace* space) { return space->minimap; }
+static __forceinline float Length_f0f330(const Vec3_f0f330& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float LengthSquared_f0f330(float x, float y, float z) { return (x * x + z * z) + y * y; }
+static __forceinline IconNode_f0f330* EraseIcon_f0f330(MinimapTree& tree, IconNode_f0f330* node)
+{
+    --tree.size;
+    IconNode_f0f330* const next = (IconNode_f0f330*)RBTreeIncrement(node);
+    RBTreeErase(node, &tree.left);
+    operator_delete(node);
+    return next;
+}
+
 // @ 0x00f0f330
 void cSPUISpace::UpdateIcons(float dt)
 {
-    cGameNounManager_s00f0ea20* nouns = (cGameNounManager_s00f0ea20*)SP::NounManager();
-    void* avatar = nouns->GetAvatar();
-    if (this->minimap == 0 || avatar == 0)
+    char* const avatar = (char*)((cGameNounManager_s00f0ea20*)SP::NounManager())->GetAvatar();
+    if (!this->minimap || !avatar)
         return;
-
-    float cxLast = 0.0f;
-    bool flag = this->flag_2e8 != 0;
-    void* piVar1 = (char*)avatar + 0xc0;
-    float* pfVar7 = (float*)(*(void* (__thiscall**)(void*))(*(char**)piVar1 + 0x2c))(piVar1);
-    dt = this->timer - dt;
-    this->timer = dt;
-    if (dt <= 0.0f)
-    {
+    ISpatial_f0f330* const spatial = (ISpatial_f0f330*)(avatar + 0xc0);
+    Vec3_f0f330* const position = spatial->GetPosition();
+    bool dirty = *(bool*)&this->flag_2e8;
+    this->timer -= dt;
+    if (this->timer <= 0.0f) {
         this->timer = 5.0f;
-        float f14 = pfVar7[0];
-        float f3 = sqrtf(f14 * f14 + pfVar7[1] * pfVar7[1] + pfVar7[2] * pfVar7[2]);
-        if (1.5258789e-05f < f3)
-        {
-            float f16 = (1.0f / f3) * g_15ad5ec;
-            float s = 1.0f / (f3 + 1.5258789e-05f);
-            float cx = f14 * s;
-            float cy = pfVar7[1] * s;
-            float cz = pfVar7[2] * s;
-            cxLast = cx;
-            float* pfVar8 = (float*)this->minimap->FUN_00e0acf0();
-            if (f16 * f16 <
-                ((pfVar8[0] - cx) * (pfVar8[0] - cx) +
-                 (pfVar8[2] - cz) * (pfVar8[2] - cz)) +
-                 (pfVar8[1] - cy) * (pfVar8[1] - cy))
-            {
-                flag = true;
-                this->minimap->FUN_00e0c1f0(pfVar7);
+        const float length = Length_f0f330(*position);
+        if (length > 1.52587890625e-05f) {
+            const float radius = g_15ad5ec * (1.0f / length);
+            const float scale = 1.0f / (length + 1.52587890625e-05f);
+            Vec3_f0f330 normal;
+            normal.x = position->x * scale;
+            normal.y = position->y * scale;
+            normal.z = position->z * scale;
+            const Vec3_f0f330* const origin = (const Vec3_f0f330*)Minimap_f0f330(this)->FUN_00e0acf0();
+            if (LengthSquared_f0f330(origin->x - normal.x, origin->y - normal.y, origin->z - normal.z) > radius * radius) {
+                dirty = true;
+                Minimap_f0f330(this)->FUN_00e0c1f0(position);
             }
         }
     }
 
-    int best = -1;
-    cScenarioPlayProgressBar* progress = Sim()->progress;
-    void* n = Sim()->sim->FUN_00f3be60(*(void**)((char*)progress + 0xb8));
-    int iEnd = *(int*)((char*)n + 0x88);
+    cScenarioPlayProgressBar* const playMode = Sim()->progress;
+    const int current = *(int*)((char*)playMode + 0xb8);
+    ScrollSource* const scenarios = Sim()->sim;
+    int actIndex = -1;
+    const ScenarioActs_f0f330* const acts = (const ScenarioActs_f0f330*)scenarios->FUN_00f3be60((void*)current);
     int i = 0;
-    for (int e = *(int*)((char*)n + 0x84); e != iEnd; e += 0x188, i++)
-    {
-        if (progress->GetKind(i) == 0)
-        {
-            void* child = progress->EachChild(*(void**)((char*)e + 4), 0);
-            if (child != 0)
-            {
-                best = i;
+    for (const Act_f0f330 *it = acts->mpBegin, *const end = acts->mpEnd; it != end; ++it, ++i) {
+        if (!playMode->GetKind(i)) {
+            if (playMode->EachChild((void*)it->mId, 0)) {
+                actIndex = i;
                 break;
             }
-            if (best == -1)
-                best = i;
+            if (actIndex == -1)
+                actIndex = i;
         }
     }
-    this->minimap->FindIcon(0x79965de, (void*)(*(int*)((char*)Sim()->sim + 0x10) + 0x150), 0);
 
-    int node = *(int*)((char*)this + 0x2f4);
-    while (node != (int)((char*)this + 0x2f0))
-    {
-        void* uVar13 = *(void**)(node + 0x14);
-        int fStack_8 = *(int*)(node + 0x18);
-        void* uVar2 = *(void**)(node + 0x10);
-        bool bVar15 = fStack_8 != -1;
-        int* piVar10 = (int*)((GameDataBig*)SP::NounManager())->FindList((uint)(size_t)uVar13);
-        bool remove = false;
-        if (piVar10 == 0)
-            remove = true;
-        else if ((char)(*(uint (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10) != 0)
-            remove = true;
-        else if (bVar15 && progress->GetKind(fStack_8))
-            remove = true;
-        else
-        {
-            int* p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0xd0036e08);
-            if (p != 0 && !bVar15 && ((DamageState*)((char*)p + 0x5a8))->Get() == 2)
-                remove = true;
-            else
-            {
-                p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0x137e8e0);
-                if (p != 0 && !bVar15 && ((DamageState*)((char*)p + 0x508))->Get() == 2)
-                    remove = true;
-            }
+    ((::MinimapWin*)Minimap_f0f330(this))->FindIcon(0x79965de, (const float*)(*(char**)((char*)Sim()->sim + 0x10) + 0x150), false);
+    for (IconNode_f0f330* node = (IconNode_f0f330*)this->tree.right; node != (IconNode_f0f330*)&this->tree.left;) {
+        const int key = node->mKey;
+        const IconTarget_f0f330 icon = node->mTarget;
+        IGameObject_f0f330* const object = (IGameObject_f0f330*)((GameDataBig*)SP::NounManager())->FindList(icon.mObjectId);
+        if (!object) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
         }
-
-        int next;
-        if (remove)
-        {
-            this->minimap->RemoveIcon(uVar2, 1, 0);
-            *(int*)((char*)this + 0x300) = *(int*)((char*)this + 0x300) + -1;
-            next = (int)RBTreeIncrement((void*)node);
-            RBTreeErase((void*)node, (char*)this + 0x2f0);
-            operator_delete((void*)node);
+        if (object->IsDestroyed()) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
         }
-        else
-        {
-            piVar10 = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)&DAT_01186577);
-            if (piVar10 != 0)
-            {
-                bool selected = bVar15 && best == fStack_8;
-                void* icon = (*(void* (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10);
-                this->minimap->FindIcon((uint)(size_t)uVar2, icon, selected);
-            }
-            next = (int)RBTreeIncrement((void*)node);
+        const bool hasAct = icon.mActIndex != -1;
+        if (hasAct && playMode->GetKind(icon.mActIndex)) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
         }
-        node = next;
+        char* const creature = (char*)object->Cast(0xd0036e08);
+        if (creature && !hasAct && ((DamageState*)(creature + 0x5a8))->Get() == 2) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
+        }
+        char* const vehicle = (char*)object->Cast(0x137e8e0);
+        if (vehicle && !hasAct && ((DamageState*)(vehicle + 0x508))->Get() == 2) {
+            Minimap_f0f330(this)->RemoveIcon((void*)key, 1, 0);
+            node = EraseIcon_f0f330(this->tree, node);
+            continue;
+        }
+        ISpatial_f0f330* const target = (ISpatial_f0f330*)object->Cast(0x1186577);
+        if (target)
+            ((::MinimapWin*)Minimap_f0f330(this))->FindIcon(key, &target->GetPosition()->x, hasAct && actIndex == icon.mActIndex);
+        node = (IconNode_f0f330*)RBTreeIncrement(node);
     }
 
-    void* v = (*(void* (__thiscall**)(void*, void*))(*(char**)piVar1 + 0x5c))(piVar1, (void*)&cxLast);
-    this->minimap->FUN_00e0c490(piVar1, v);
-    if (flag)
     {
+        Vec3_f0f330 direction;
+        Minimap_f0f330(this)->FUN_00e0c490(position, (void*)&spatial->GetDirection(&direction));
+    }
+    if (dirty) {
         this->flag_2e8 = 0;
-        this->minimap->FUN_00e0ad00(4);
-        this->minimap->FUN_00e0e1a0();
+        Minimap_f0f330(this)->FUN_00e0ad00(4);
+        Minimap_f0f330(this)->FUN_00e0e1a0();
     }
 }
 
@@ -9938,7 +10010,7 @@ char* g_pTable;   // 0x016c7d90
 UIState_s00f07c90* g_16c7d90b;   // 0x016c7d94
 UIState_s00f08c20* g_16c7d98_s08c20;   // 0x016c7d98
 char g_animator_s08c20;   // 0x016c7f30
-uint32_t g_Random_s00f09d70;   // 0x016c7f50
+uint32_t gNextScenarioPick;   // 0x016c7f50
 float g_16c7f54;   // 0x016c7f54
 cSPVector3 g_16c7fa8;   // 0x016c7fa8
 cSPVector3 g_16c7fb4;   // 0x016c7fb4
@@ -9977,7 +10049,6 @@ extern "C" void __fastcall FUN_00c8a420(Spatial*);
 struct cMinimapWin_s00e0_acf0 { int* GetOrigin(); };
 struct Vec3_s00e0_c490;
 struct MinimapView_s00e0_c490 { bool SetAxes(const Vec3_s00e0_c490*, const Vec3_s00e0_c490*); };
-struct MinimapWin { void Update(); };
 struct cSPUIMinimapWin_s00e0_f050 { bool RemoveAllIcons(); };
 struct CardLayout { void UpdateScrollButtons(); void FUN_00f1f4e0(int); };
 struct cAmbienceLayer_s00ed_4890 { void FUN_00ed4890(int); };

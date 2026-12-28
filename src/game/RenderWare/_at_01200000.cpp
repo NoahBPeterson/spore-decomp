@@ -2220,6 +2220,10 @@ void* Tree::m01204620(void* a1, const __m128* a2)
     return this;
 }
 
+// one lane of a vector, read back out of memory into every lane (movss [mem]; shufps x,x,0)
+static __forceinline __m128 SplatLane_tv(const __m128& v, int lane) { return _mm_set_ps1(((const Vec4Access_tv&)v).f[lane]); }
+static __forceinline __m128 Abs_tv(const __m128& v) { return _mm_max_ps(_mm_mul_ps(Splat_tv(-1.0f), v), v); }
+
 // @ 0x01204780
 AABB* AABB::Transform(AABB* out, const Matrix44Affine* xf)
 {
@@ -2228,21 +2232,19 @@ AABB* AABB::Transform(AABB* out, const Matrix44Affine* xf)
         out->mx = mx;
         return out;
     }
-    const __m128 half = Splat(0.5f);
-    __m128 center = _mm_mul_ps(_mm_add_ps(mx, mn), half);
-    __m128 ext = _mm_mul_ps(_mm_sub_ps(mx, mn), half);
-    __m128 tc = _mm_add_ps(_mm_add_ps(_mm_add_ps(
-                           _mm_mul_ps(xf->xAxis.mV, _mm_shuffle_ps(center, center, 0x00)),
-                           _mm_mul_ps(xf->yAxis.mV, _mm_shuffle_ps(center, center, 0x55))),
-                           _mm_mul_ps(xf->zAxis.mV, _mm_shuffle_ps(center, center, 0xaa))), xf->wAxis.mV);
-    __m128 te = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_max_ps(_mm_sub_ps(_mm_setzero_ps(), xf->xAxis.mV), xf->xAxis.mV),
-                                                 _mm_shuffle_ps(ext, ext, 0x00)),
-                                      _mm_mul_ps(_mm_max_ps(_mm_sub_ps(_mm_setzero_ps(), xf->yAxis.mV), xf->yAxis.mV),
-                                                 _mm_shuffle_ps(ext, ext, 0x55))),
-                           _mm_mul_ps(_mm_max_ps(_mm_sub_ps(_mm_setzero_ps(), xf->zAxis.mV), xf->zAxis.mV),
-                                      _mm_shuffle_ps(ext, ext, 0xaa)));
-    out->mn = _mm_sub_ps(tc, te);
-    out->mx = _mm_add_ps(tc, te);
+    const __m128 half = Splat_tv(0.5f);
+    const __m128 center = _mm_mul_ps(_mm_add_ps(mx, mn), half);
+    const __m128 newCenter = _mm_add_ps(_mm_add_ps(_mm_add_ps(
+        _mm_mul_ps(xf->xAxis.mV, SplatLane_tv(center, 0)),
+        _mm_mul_ps(xf->yAxis.mV, SplatLane_tv(center, 1))),
+        _mm_mul_ps(xf->zAxis.mV, SplatLane_tv(center, 2))), xf->wAxis.mV);
+    const __m128 extent = _mm_mul_ps(_mm_sub_ps(mx, mn), half);
+    const __m128 newExtent = _mm_add_ps(_mm_add_ps(
+        _mm_mul_ps(Abs_tv(xf->xAxis.mV), SplatLane_tv(extent, 0)),
+        _mm_mul_ps(Abs_tv(xf->yAxis.mV), SplatLane_tv(extent, 1))),
+        _mm_mul_ps(Abs_tv(xf->zAxis.mV), SplatLane_tv(extent, 2)));
+    out->mn = _mm_sub_ps(newCenter, newExtent);
+    out->mx = _mm_add_ps(newCenter, newExtent);
     return out;
 }
 

@@ -1,3 +1,4 @@
+#include "SPGonzago/ToolEventCallees.h"
 #include "vector_copy.h"
 #include "sse_helpers.h"
 #include "write_typed_value.h"
@@ -44,6 +45,7 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSpeciesArchetype.h"
 #include "SP/cGameNounManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
@@ -66,6 +68,7 @@ using eastl::rbtree_node_base;
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPlayerViews.h"
 #define STANDIN_PLAYER_INNER_00bb9bb0
+#define STANDIN_GAMEDATA
 #include "SPGonzago/StandInCallees.h"
 #include "SPGonzago/CityDataCallees.h"
 #include "SP/cPropertyList.h"
@@ -1007,6 +1010,7 @@ struct Eh {
     uint     bucketCount;                                   // +0x08
     uint     size;                                          // +0x0c
     char     pad10[0x10];
+    HtNode* End() const { return bucket[bucketCount]; }
     void Find(HIter* it, const void* key);                  // 0x00645ed0
     void Insert2(HIter* it, const void* key, uint tag);     // 0x00ba3250
     void* GetOrAdd2(const void* key);                       // 0x00ba3a80
@@ -1609,9 +1613,6 @@ __forceinline void FUN_00ba85c0(void* pBegin, void* pMiddle, void* pPred) { Elem
 void FUN_00829110(void* pOut, const int* pFirst, const int* pLast, int* pDest,
                   const void* pSource);                                 // 0x00829110
 __forceinline void RBTreeErase(void* pNode, void* pHead) { eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pHead); }  // 0x00921880
-int FUN_00bb9ae0(void* pObject);                                        // 0x00bb9ae0
-int GetAvatar(void* pNoun);                                             // 0x00b1fdb0
-const cSortTriple* GetUFOKey(void* pEmpire);                            // 0x00c326b0
 struct cWideString {
     wchar_t16* mpBegin;                                                 // +0x00
     wchar_t16* mpEnd;                                                   // +0x04
@@ -1697,12 +1698,15 @@ struct FixedMemoryStream {
 };
 FixedMemoryStream* ConstructMemoryStream(uint32_t nSize);                    // 0x0093ba40
 IPackedDatabase* ConstructDatabasePackedFile(int a, int b);              // 0x008d9f80
-struct cStarPickState {
+struct cStarPickVector {
+    void** mpBegin;                                                     // +0x00
+    void** mpEnd;                                                       // +0x04
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void*& operator[](uint32_t n) { return *(mpBegin + n); }
+};
+struct cStarPickState {                                                 // the star manager
     uint8_t mPad000[0xf0];                                              // +0x000
-    void** mpObjects;                                                   // +0x0f0
-    void** mpObjectsEnd;                                                // +0x0f4
-    uint8_t mPad0F8[0x150 - 0xf8];                                      // +0x0f8
-    cFeedbackTree mEmpiresByKey;                                        // +0x150
+    cStarPickVector mStars;                                             // +0x0f0
     bool HasKey(const cSortTriple* pKey);                               // 0x00ba9f80
 };
 __forceinline void FreeWideString(cWideString& str)
@@ -3609,35 +3613,83 @@ void __thiscall W::Run_00ba37a0()
   *(void**)s = (void*)g_13eb394;
 }
 
-// @ 0x00ba3860
-void __stdcall FUN_00ba3860(void* self)
-{
-    if (self == 0) return;
-    void* ctx = (*(void*(__thiscall**)(void*, uint))((char*)*(void**)self + 0xc))(self, 0xd0036e08);
-    if (ctx == 0) return;
-    void* planet = GameViewManager();
-    void* out[9];
-    void** vec = out;                       // local vector {begin, end, cap}
-    vec[0] = (void*)&out[4];                // begin = inline buffer
-    vec[1] = (void*)&out[4];                // end   = inline buffer (empty)
-    vec[2] = (void*)&out[8];                // cap   = inline buffer end
-    int n = (*(int(__thiscall**)(void*, int, int, void**, int, void*, void*))
-             ((char*)*(void**)((char*)ctx + 0xc0) + 0x2c))((char*)ctx + 0xc0, 0x41f00000,
-                                                           (int)out, vec + 0, 0,
-                                                           (void*)0xd9a9c0, ctx);
-    if (!(*(char(__thiscall**)(void*, int))((char*)*(void**)planet + 0x48))(planet, n)) return;
-    int count = (int)((char*)vec[1] - (char*)vec[0]) >> 2;
-    if (count <= 0) return;
-    for (int i = 0; i < count; ++i) {
-        void* e = ((void**)vec[0])[i];
-        if (e == 0) continue;
-        void* o = (*(void*(__thiscall**)(void*, uint))((char*)*(void**)e + 0xb8))(e, 0xd0036e08);
-        if (o == 0) continue;
-        if (*(int*)((char*)o + 0xb20) == *(int*)((char*)ctx + 0xb20)) {
-            Simulator::ToXmlObjectPtr(o, (const char *)0x10000, (int)((char*)*(void**)((char*)o + 0xb4c) + 8));
-            (*(void(__thiscall**)(void*, int))((char*)*(void**)ctx + 4))(ctx, 0);
+#include "SPGonzago/NearbyCreatureCallees.h"
+
+namespace port_00ba3860 {
+#define SLOTS4(n) virtual void a##n(); virtual void b##n(); virtual void c##n(); virtual void d##n();
+struct cPosition { float x, y, z; };
+struct cFoundObject {                                                          // SP::cSpatialObject
+    SLOTS4(0) SLOTS4(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cPosition& GetPosition();                                 // +0x2c
+    SLOTS4(3) SLOTS4(4) SLOTS4(5) SLOTS4(6) SLOTS4(7) SLOTS4(8) SLOTS4(9) SLOTS4(10)
+    virtual void vb0(); virtual void vb4();
+    virtual void* AsInterface(uint32_t nInterface);                         // +0xb8
+    virtual int AddRef();                                                   // +0xbc
+    virtual int Release();                                                  // +0xc0
+};
+struct cBehavior { void* mpUnknown[2]; Stimuli mStimuli; };                 // the stimuli at +0x08
+struct cCreature {                                                          // SP::cSPCreatureBase, with retail's offsets
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t nInterface);                         // +0x0c
+    SLOTS4(1) SLOTS4(2) SLOTS4(3) SLOTS4(4) SLOTS4(5) SLOTS4(6) SLOTS4(7) SLOTS4(8) SLOTS4(9) SLOTS4(10) SLOTS4(11) SLOTS4(12)
+    virtual bool IsPlayerControlled();                                      // +0xd0
+    char       mPad004[0xc0 - 0x04];
+    cFoundObject  mLocation;                                                   // +0x0c0
+    char       mPad0c4[0xb20 - 0xc4];
+    uint32_t   mSpecies;                                                    // +0xb20
+    char       mPadb24[0xb4c - 0xb24];
+    cBehavior* mpBehavior;                                                  // +0xb4c
+};
+struct cNearby {                                                            // eight nearby objects without an allocation
+    cFoundObject** mpBegin;
+    cFoundObject** mpEnd;
+    cFoundObject** mpCapacity;
+    int         mAllocator[3];
+    cFoundObject*  mBuffer[8];
+    cNearby() { mAllocator[2] = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 8; }
+    __forceinline ~cNearby()
+    {
+        cFoundObject** const pEnd = mpEnd;
+        for (cFoundObject** p = mpBegin; p < pEnd; ++p) {
+            if (*p)
+                (*p)->Release();
         }
-        (*(void(__thiscall**)(void*))((char*)*(void**)e + 0xc0))(e);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct cView {                                                              // SP::cGameViewManager
+    SLOTS4(0) SLOTS4(1) SLOTS4(2) SLOTS4(3) virtual void v40(); virtual void v44();
+    virtual bool FindNearbyObjects(const cPosition& center, float fRadius, cNearby* pFound, int nUnused,
+                                   bool (*pFilter)(void*, void*), void* pSearcher);   // +0x48
+};
+#undef SLOTS4
+}  // namespace port_00ba3860
+
+// Tells the creatures near one what it did: its own kind learns of the player's species, others of its species.
+// @ 0x00ba3860
+void __stdcall FUN_00ba3860(void* pNoun)
+{
+    using namespace port_00ba3860;
+    cCreature* const pCreature = pNoun ? (cCreature*)((cCreature*)pNoun)->AsInterface(0xd0036e08) : 0;
+    if (pCreature) {
+        cNearby nearby;
+        if (((cView*)GameViewManager())->FindNearbyObjects(pCreature->mLocation.GetPosition(), 30.0f, &nearby, 0, &FUN_00d9a9c0, pCreature)) {
+            for (uint32_t i = 0, count = nearby.size(); i < count; ++i) {
+                cFoundObject* const pObject = nearby.mpBegin[i];
+                cCreature* const pOther = pObject ? (cCreature*)pObject->AsInterface(0xd0036e08) : 0;
+                if (!pOther)
+                    continue;
+                if (pOther->mSpecies == pCreature->mSpecies) {
+                    pOther->mpBehavior->mStimuli.Add(0, 0x10000, 5.0f, (StimulusTarget*)pCreature);
+                    SP::UpdateEditorSelection((SP::cEditorGameObject*)pOther, (uint32_t)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
+                } else if (pOther->IsPlayerControlled()) {
+                    pOther->mpBehavior->mStimuli.Add(0, 0x10000, 5.0f, (StimulusTarget*)pCreature);
+                    SP::UpdateEditorSelection((SP::cEditorGameObject*)pOther, pCreature->mSpecies);
+                }
+            }
+        }
     }
 }
 
@@ -3795,97 +3847,90 @@ void* __fastcall FUN_00ba3ef0(void* self_)
     return s;
 }
 
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);   // 0x00b5f950, shared by every AutoRefCount
+namespace s00f3c060 { int GetThing(); }                     // 0x00f3c0e0
+// The vtable slots of a creature that the relationship lookup calls.
+struct RelationCreature {
+    virtual int AddRef(); virtual int Release();
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsDestroyed();                             // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v2a(); virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual bool IsAvatar();                                // +0xd0
+
+    const SP::cSPCreatureBase* Base() const { return (const SP::cSPCreatureBase*)this; }
+    bool TestFlag(int bit) const { return (Base()->mGeneralFlags >> bit) & 1; }
+    const port_00ba39f0::RelationKey& SpeciesKey() const { return (const port_00ba39f0::RelationKey&)Base()->mSpeciesKey; }
+};
+struct CreatureNode { RelationCreature* mpCreature; int mRelation; };   // a node of Goal::map2
+struct CreatureIterator { CreatureNode* mpNode; CreatureNode** mpBucket; };
+extern "C" char* gpGlobalUI;                                // 0x016c7aa4
+
 // @ 0x00ba3f90
 int Goal::Resolve(const void* key, void* a_, void* b_)
 {
-    Goal* self = this;
-    char* a = (char*)a_;
-    char* b = (char*)b_;
-    const uint* k = (const uint*)key;
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == &g_1654c10) {
-        if ((a == 0 || ((*(uint*)(a + 0xb58) >> 9) & 1)) &&
-            (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)))
+    RelationCreature* a = (RelationCreature*)a_;
+    RelationCreature* b = (RelationCreature*)b_;
+    if (SP_GetCurrentGameMode() == &g_1654c10) {
+        if ((!a || a->TestFlag(9)) && (!b || b->TestFlag(9)))
             return 6;
-        a = 0;
-        if (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)) {
-            if (a_ == 0) return 0;
-            a = (char*)a_;
-            if ((*(uint*)(a + 0xb58) >> 9) & 1) return 0;
-        }
-        if (a == 0) return 0;
-        char ok = (*(char(__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-        if (ok == 0 && *(char*)(a + 0xb5e) == 0) {
-            HIter it;
-            self->map2.Find(&it, &a);
-            if (it.node == self->map2.bucket[self->map2.bucketCount]) {
-                void* mgr = *(void**)0x016c7aa4;    // cThingManager singleton
-                void* thing = (*(void*(__thiscall**)(void*))((char*)*(void**)mgr + 0x74))(mgr);
-                int val;
-                if (((*(uint*)(a + 0xb58) >> 8) & 1) == 0) {
-                    void* gd = ((GameData_s00ba_3860*(*)(char*, void*))0x00b18530)(a, thing);
-                    val = ((int(__cdecl*)(void*, int, void*))0x00ba28a0)(gd, 0, a);
-                } else {
-                    val = 6;
+        RelationCreature* held = 0;
+        EA::AutoRefCount<EA::UTFWinControls::IWinText>& reference = (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)held;
+        if (b && !b->TestFlag(9))
+            reference = (EA::UTFWinControls::IWinText*)b;
+        else if (a && !a->TestFlag(9))
+            reference = (EA::UTFWinControls::IWinText*)a;
+        if (held) {
+            RelationCreature* creature = held;
+            _ReadWriteBarrier();
+            if (!creature->IsDestroyed() && !creature->Base()->mbDead) {
+                CreatureIterator it;
+                map2.Find((HIter*)&it, &held);
+                if (it.mpNode != (CreatureNode*)map2.End()) {
+                    const int relation = it.mpNode->mRelation;
+                    creature->Release();
+                    return relation;
                 }
-                void* slot = self->map2.GetOrAdd2(&a);
-                *(int*)slot = val;
-                (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
-                return val;
+                const int playerThing = ((int (__thiscall*)(void*))&s00f3c060::GetThing)(*(void**)(gpGlobalUI + 0x74));
+                const int relation = creature->TestFlag(8) ? 6
+                    : FUN_00ba28a0((void*)((SP::cGameData_s00b1_81d0*)creature)->GetDefinition(), playerThing, creature);
+                *(int*)map2.GetOrAdd2(&held) = relation;
+                const int stored = *(int*)map2.GetOrAdd2(&held);
+                creature->Release();
+                return stored;
             }
-            int r = *(int*)((char*)it.node + 4);
-            (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
-            return r;
+            creature->Release();
         }
-        (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
         return 0;
     }
-    if (a != 0) {
-        if (b != 0) {
-            char c1 = (*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a);
-            if (c1 == 0) {
-                char c2 = (*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b);
-                if (c2 == 0) goto lab_424d;
-            }
+    if (!a || !b || a->IsAvatar() || b->IsAvatar()) {
+        if (a && a->IsAvatar() && (!b || b->IsAvatar()))
+            return 6;
+        port_00ba39f0::RelationKey species = *(const port_00ba39f0::RelationKey*)key;
+        if (a && !a->IsAvatar())
+            species = a->SpeciesKey();
+        else if (b && !b->IsAvatar())
+            species = b->SpeciesKey();
+        port_00ba39f0::RelationMap& speciesRelations = (port_00ba39f0::RelationMap&)map1;
+        const port_00ba39f0::Iterator it = speciesRelations.find(species);
+        if (it.mpNode != speciesRelations.mpBucketArray[speciesRelations.mnBucketCount] && it->second.mnA)
+            return it->second.mnA;
+        if (a && !a->TestFlag(9)) {
+            const SP::cSpeciesArchetype* archetype = a->Base()->GetArchetype();
+            if (archetype)
+                return archetype->initialAvatarRelationship;
         }
-        if ((*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a) != 0) {
-            if (b == 0) return 6;
-            if ((*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b) != 0) return 6;
-        }
-    }
-    {
-        uint local[3];
-        local[0] = k[0]; local[1] = k[1]; local[2] = k[2];
-        if (a == 0 || (*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a) != 0) {
-            if (b != 0 && (*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b) == 0) {
-                local[0] = *(uint*)(b + 0xb28);
-                local[1] = *(uint*)(b + 0xb2c);
-                local[2] = *(uint*)(b + 0xb30);
-            }
-        } else {
-            local[0] = *(uint*)(a + 0xb28);
-            local[1] = *(uint*)(a + 0xb2c);
-            local[2] = *(uint*)(a + 0xb30);
-        }
-        HIter it;
-        self->map1.Find(&it, local);
-        if (it.node != self->map1.bucket[self->map1.bucketCount] &&
-            *(int*)((char*)it.node + 0xc) != 0)
-            return *(int*)((char*)it.node + 0xc);
-    }
-    {
-        if (a != 0 && ((*(uint*)(a + 0xb58) >> 9) & 1) == 0) {
-            const void* c = ((SP::cSPCreatureBase*)a)->GetArchetype();
-            if (c) return *(int*)((char*)c + 0x390);
-        }
-        if (b != 0 && ((*(uint*)(b + 0xb58) >> 9) & 1) == 0) {
-            const void* c = ((SP::cSPCreatureBase*)b)->GetArchetype();
-            if (c) return *(int*)((char*)c + 0x390);
+        if (b && !b->TestFlag(9)) {
+            const SP::cSpeciesArchetype* archetype = b->Base()->GetArchetype();
+            if (archetype)
+                return archetype->initialAvatarRelationship;
         }
     }
-lab_424d:
-    if (a != 0 && b != 0)
-        return ((int(__cdecl*)(char*, char*))0x00ba27b0)(a, b);
+    if (a && b)
+        return ((int (__thiscall*)(Goal*, void*, void*))&FUN_00ba27b0)(this, a, b);
     return 0;
 }
 
@@ -5775,7 +5820,7 @@ extern "C" int __fastcall FUN_00ba6fc0(char* self, int edx_unused, float a4, int
 }
 
 // @ 0x00ba7220
-extern "C" void __fastcall FUN_00ba7220(char* self, int edx_unused, int a4)
+extern "C" void __fastcall FUN_00ba7220(char* self, int edx_unused, const void* a4)
 {
     int t1002, t1004, t1006, t1008, t1009, t1010, t1011;
     t1002 = (int)((int)(self));
@@ -7730,32 +7775,39 @@ bool LoadDatabaseFromSave(IGameSave* pSave, uint32_t nVerbose)
     return true;
 }
 
+struct C_00bb9ae0_s00ba6bb0 { int FUN_00bb9ae0(); };
+extern "C" void* __fastcall FUN_00c326b0(void*, void*);
+__forceinline bool IsSameKey_00ba9f80(const cSortTriple& a, const cSortTriple& b)
+{
+    return *(const uint32_t*)&a.mX == *(const uint32_t*)&b.mX && *(const uint32_t*)&a.mY == *(const uint32_t*)&b.mY && a.mZ == b.mZ;
+}
+__forceinline bool IsEmpireID_00ba9f80(uint32_t id) { return (id >> 31) & 1; }
 // @ 0x00ba9f80
+// Is the key used by one of the stars, or by the empire that owns one or its captains?
 bool cStarPickState::HasKey(const cSortTriple* pKey)
 {
-    uint32_t nCount = (uint32_t)((char*)mpObjectsEnd - (char*)mpObjects) >> 2;
-    for (uint32_t i = 0; i < nCount; i++) {
-        void* pObject = mpObjects[i];
-        const cSortTriple* pObjectKey = (const cSortTriple*)((MC_s00bb_9b80*)pObject)->f_00bb9b80();
-        if (pKey->mX == pObjectKey->mX && pKey->mY == pObjectKey->mY &&
-            pKey->mZ == pObjectKey->mZ) {
-            return true;
+    bool found = false;
+    for (uint32_t i = 0; i < mStars.size(); i++) {
+        void*& star = mStars[i];
+        if (IsSameKey_00ba9f80(*pKey, *(const cSortTriple*)((MC_s00bb_9b80*)star)->f_00bb9b80())) {
+            found = true;
+            break;
         }
-        if (FUN_00bb9ae0(pObject) != 5) continue;
-        uint32_t nAvatarKey = (uint32_t)GetAvatar(pObject);
-        if ((int)nAvatarKey >= 0) continue;
-        if (nAvatarKey == 0xffffffff) continue;
-        mEmpiresByKey.Find(&nAvatarKey, nAvatarKey);
-        cFeedbackNode* pNode = (cFeedbackNode*)nAvatarKey;
-        if (pNode == (cFeedbackNode*)&mEmpiresByKey.mHead) continue;
-        void* pEmpire = pNode->mpValue;
-        if (!pEmpire) continue;
-        const cSortTriple* pUFOKey = GetUFOKey(pEmpire);
-        if (pKey->mX == pUFOKey->mX && pKey->mY == pUFOKey->mY && pKey->mZ == pUFOKey->mZ)
-            return true;
-        if (((SP::cEmpire_s00c3_2980*)pEmpire)->HasCaptainKeyAncestor(*(const Key*)pKey)) return true;
+        if (((C_00bb9ae0_s00ba6bb0*)star)->FUN_00bb9ae0() != 5) continue;
+        const uint32_t empireID = (uint32_t)((SP::cGameNounManager*)star)->GetAvatar();
+        if (!IsEmpireID_00ba9f80(empireID)) continue;
+        void* const empire = (void*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(empireID);
+        if (!empire) continue;
+        if (IsSameKey_00ba9f80(*pKey, *(const cSortTriple*)((void* (__fastcall*)(void*))FUN_00c326b0)(empire))) {
+            found = true;
+            break;
+        }
+        if (((SP::cEmpire_s00c3_2980*)empire)->HasCaptainKeyAncestor(*(const Key*)pKey)) {
+            found = true;
+            break;
+        }
     }
-    return false;
+    return found;
 }
 
 // @ 0x00baa110
@@ -8819,37 +8871,135 @@ void BodyTool_e9b0::MakeMoons(PlanetState_baf130* st)
     }
 }
 
-__forceinline void Banner_Event_ed60(void* self, void* data) { ((BannerList*)self)->Match(data); }    // 0x00ba6e00
-extern "C" void __cdecl Star_Event_ed60(void* self, void* data);      // 0x00bad7a0
-struct EventTool_ed60 { char pad0[0x1c]; char Dispatch(unsigned id, void* data); };
-// @ 0x00baed60
-char EventTool_ed60::Dispatch(unsigned id, void* data)
-{
-    char* self = (char*)this - 0x1c;
-    if (id < 0x4b719d5u) {
-        if (id == 0x4b719d4u) {
-            void* args = *(void**)((char*)data + 0x10);
-            void* pmgr = 0;
-            (void)args; (void)pmgr;
-            return 0;
+struct cToolKey_ed60 { unsigned mInstance, mType, mGroup; };
+} // namespace migrated_bae6f0
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { __declspec(noalias) void push_back(Triple_004e19a0 const&); };                                  // 0x004e19a0
+extern "C" bool __cdecl GetPropertyAsKey_006a1250(SP::cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);   // 0x006a1250
+void __stdcall FUN_00685a30(char* first, char* last);                                                      // 0x00685a30
+extern "C" char g_13eb938[];                                                                               // 0x013eb938
+namespace migrated_bae6f0 {
+struct cToolRefCounted_ed60 { virtual int AddRef(); virtual int Release(); };
+template <class T> struct cToolRef_ed60 {
+    T* mpObject;
+    cToolRef_ed60() : mpObject(0) {}
+    cToolRef_ed60(T* object) : mpObject(object) { if (object) object->AddRef(); }
+    ~cToolRef_ed60() { if (mpObject) mpObject->Release(); }
+    T** AsPointer()
+    {
+        if (mpObject) {
+            T* const object = mpObject;
+            mpObject = 0;
+            object->Release();
         }
-        if (id == 0x4249453u) {
-            int v[3];
-            v[0] = *(int*)((char*)data + 0x18);
-            v[1] = *(int*)((char*)data + 0x8);
-            v[2] = *(int*)((char*)data + 0x10);
-            ::ba6750::FUN_00ba7220((char*)self, 0, (int)v);
-            return 0;
-        }
-        if (id == 0x4b33711u) {
-            void* p = *(void**)((char*)data + 0x8);
-            if (p) Star_Event_ed60(self, p);
-            return 1;
-        }
-    } else if (id == 0x5e631c9u) {
-        Banner_Event_ed60(self, 0);
+        return &mpObject;
     }
-    return 0;
+};
+struct cToolPropertyManager_ed60 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(unsigned instance, unsigned group, cToolRefCounted_ed60** out);           // +0x2c
+};
+struct cToolWorld_ed60 : cToolRefCounted_ed60 {
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetProperties(void* list, int);                                                           // +0x18
+};
+struct cToolKeys_ed60 {                                                                                    // eastl::vector<Key>
+    cToolKey_ed60* mpBegin; cToolKey_ed60* mpEnd; cToolKey_ed60* mpCapacity; int mAllocator[2];
+    cToolKeys_ed60() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cToolKeys_ed60() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct cToolKeysVariant_ed60 : EA::Variant {
+    __forceinline cToolKeysVariant_ed60(const cToolKeys_ed60& keys) { ((EA::Variant_s0093_d740*)this)->Construct(0x20, 0x98, keys.mpBegin, sizeof(cToolKey_ed60), keys.size()); }
+};
+struct cToolPropertyList_ed60 {                                                                            // an SP::cPropertyList on the stack
+    void*                 mpVtbl;
+    int                   mPad04[5];
+    char*                 mpFirst;                                                                         // +0x18
+    char*                 mpLast;
+    int                   mPad20[4];
+    cToolRefCounted_ed60* mpParent;                                                                        // +0x30
+    int                   mnModificationCount;
+    __forceinline cToolPropertyList_ed60() { ((SP::cPropertyList*)this)->SP::cPropertyList::cPropertyList(); }
+    __forceinline ~cToolPropertyList_ed60()
+    {
+        if (mpParent)
+            mpParent->Release();
+        ((void (__thiscall*)(void*, char*, char*))&FUN_00685a30)(&mpFirst, mpFirst, mpLast);
+        if (mpFirst)
+            operator delete[](mpFirst);
+        mpVtbl = g_13eb938;
+    }
+};
+struct cToolMessage_ed60 { int m00, m04, m08, m0c; unsigned m10; int m14; unsigned m18; };
+struct cToolOwner_ed60 {
+    void FUN_00bad7a0(int);                                                                                // 0x00bad7a0
+};
+struct EventTool_ed60 {
+    cToolOwner_ed60* Owner() { return (cToolOwner_ed60*)((char*)this - 0x1c); }
+    bool HandleMessage(unsigned id, void* data);
+};
+
+// @ 0x00baed60
+// The message handler, at +0x1c of its owner.
+bool EventTool_ed60::HandleMessage(unsigned id, void* data)
+{
+    cToolMessage_ed60* const message = (cToolMessage_ed60*)data;
+    switch (id) {
+    case 0x4b33711:
+        if (message->m08)
+            Owner()->FUN_00bad7a0(message->m08);
+        return true;
+
+    case 0x4249453: {
+        cToolKey_ed60 key = { message->m18, (unsigned)message->m08, message->m10 };
+        ::ba6750::FUN_00ba7220((char*)Owner(), message->m08, &key);
+        return false;
+    }
+
+    case 0x4b719d4: {                                                                                      // a planet's object is placed: colour it from its properties
+        const unsigned instance = message->m10;
+        cToolRef_ed60<cToolRefCounted_ed60> object;
+        if (((cToolPropertyManager_ed60*)SP::PropertyManager())->GetPropertyList(instance, 0xe38475d9, object.AsPointer())) {
+            cToolKey_ed60 key = { 0, 0x11989b7, 0x4084a100 };
+            SP::GetPropertyAsUint32((const SP::cPropertyList*)object.mpObject, 0x66603a49, &key.mInstance);
+            cToolPropertyManager_ed60* const manager = (cToolPropertyManager_ed60*)SP::PropertyManager();
+            const unsigned group = key.mGroup;
+            const unsigned assetID = key.mInstance;
+            _ReadWriteBarrier();
+            cToolRef_ed60<cToolRefCounted_ed60> asset;
+            if (!manager->GetPropertyList(assetID, group, asset.AsPointer())) {
+                key.mGroup = 0x4184a100;
+                if (!manager->GetPropertyList(assetID, 0x4184a100, asset.AsPointer()))
+                    key.mGroup = 0x4184ac00;
+            }
+            cToolRef_ed60<cToolWorld_ed60> world((cToolWorld_ed60*)SP::GonzagoModelWorld());
+            if (world.mpObject) {
+                cToolKeys_ed60 keys;
+                ((void (__thiscall*)(cToolOwner_ed60*, const cToolKey_ed60*, cToolKeys_ed60*))::FUN_00bad080)(Owner(), &key, &keys);
+                const int count = keys.size();
+                for (int i = 0; i < count; ++i)
+                    keys.mpBegin[i].mType = 0xb1b104;
+                cToolKey_ed60 extra = { 0, 0, 0 };
+                if (GetPropertyAsKey_006a1250((const SP::cPropertyList*)asset.mpObject, 0x463cda3, (EA::ResourceMan::Key*)&extra))
+                    ((TripleVector_004e19a0*)&keys)->push_back(*(const Triple_004e19a0*)&extra);
+                if (GetPropertyAsKey_006a1250((const SP::cPropertyList*)asset.mpObject, 0x463d9ba, (EA::ResourceMan::Key*)&extra))
+                    ((TripleVector_004e19a0*)&keys)->push_back(*(const Triple_004e19a0*)&extra);
+                cToolPropertyList_ed60 list;
+                const cToolKeysVariant_ed60 value(keys);
+                ((SP::cPropertyList*)&list)->SP::cPropertyList::SetProperty(0x49b48ee, value);
+                world.mpObject->SetProperties(&list, 1);
+            }
+        }
+        return false;
+    }
+
+    case 0x5e631c9:
+        ((BannerList*)Owner())->Match(0);
+        return false;
+    }
+    return false;
 }
 } // namespace migrated_bae6f0
 

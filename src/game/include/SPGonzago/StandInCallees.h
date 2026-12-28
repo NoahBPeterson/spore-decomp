@@ -646,6 +646,7 @@ public:
 namespace SP {
 class cTribe_s00c8_fbb0 {                // SPGonzago/SPTribe.cpp
 public:
+    void FUN_00c8fc50(bool flag);            // 0x00c8fc50
     bool FUN_00c905a0();                 // 0x00c905a0
 };
 }
@@ -772,6 +773,13 @@ namespace SP { class cSPUICredits_s005f_e1d0 { public: ~cSPUICredits_s005f_e1d0(
 
 #ifdef STANDIN_STARS_00e34bd0            // callees of 0x00e34bd0 (SPGonzago/_at_00e30000.cpp)
 namespace SP { struct cStarMap_s0104_4360 { unsigned int FindEntryByLongId(unsigned int, unsigned int, unsigned int); }; }   // SPGonzago/SPStarmap.cpp, 0x01045190
+namespace n00bb59b0 { struct cPlanet; struct cPlanetRecord_s00bb59b0; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // SPGonzago/_at_00bb0000.cpp, 0x00bb59b0
+#endif
+
+#ifdef STANDIN_BACKGROUND_010225d0       // callees of 0x010225d0 (SPGonzago/_at_01020000.cpp)
+struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };   // SPGonzago/SmallFunctions.cpp, 0x00c70c00
+struct CPlanet { void UpdatePlanetSpiceProduction(float fSeconds); };   // SPGonzago/SPPlanet.cpp, 0x00c72190
+namespace SP { class cPlanet_s00c8_29e0; class cSimPlanetLowLOD_s00c8_29e0 { public: void FUN_00c83050(cPlanet_s00c8_29e0*, cPlanet_s00c8_29e0*, bool); }; }   // SPGonzago/SPSimPlanetLowLOD.cpp, 0x00c83050
 namespace n00bb59b0 { struct cPlanet; struct cPlanetRecord_s00bb59b0; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // SPGonzago/_at_00bb0000.cpp, 0x00bb59b0
 #endif
 

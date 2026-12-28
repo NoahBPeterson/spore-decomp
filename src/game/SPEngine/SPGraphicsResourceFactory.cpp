@@ -1328,9 +1328,11 @@ static __forceinline bool CreateJobInto(JobMgrView* jm, JobRef& r) {
     r.Reset();
     return jm->CreateJob(&r);
 }
-static __forceinline JobLockTable* LockTable(void* self) {
-    return *(JobLockTable**)((char*)*(void**)((char*)self + 0xc) + 8);
-}
+struct FactoryLocks {                 // the lock member of cGraphicsResourceFactory
+    uint32_t mHead[2];
+    struct Ptr { JobLockTable* p; JobLockTable* operator->() const { return p; } } mPrestreamLock;   // +0x08
+    bool TryLock(JobRef* a, JobRef* b) { return mPrestreamLock->TryLockJobs(a, b); }
+};
 
 struct MatNamesVec { uint32_t raw[0x98 / 4]; };
 static void FreeMatNames(MatNamesVec& v) {
@@ -3787,62 +3789,106 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
     return true;
 }
 
+// The mesh data a material list holds, counted with atomic adds.
+struct MeshData_00767c80 {
+    virtual ~MeshData_00767c80();
+    volatile long mnRefCount;
+    __forceinline void Release()
+    {
+        const long n = _InterlockedDecrement(&mnRefCount);
+        if (n == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            delete this;
+        }
+    }
+};
+struct MeshDataRef_00767c80 {
+    MeshData_00767c80* mpObject;
+    MeshDataRef_00767c80() : mpObject(0) {}
+    ~MeshDataRef_00767c80() { if (mpObject) mpObject->Release(); }
+};
+struct IMaterialOwner_00767c80 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct MaterialRef_00767c80 {
+    IMaterialOwner_00767c80* mpObject;
+    MaterialRef_00767c80() : mpObject(0) {}
+    ~MaterialRef_00767c80() { if (mpObject) mpObject->Release(); }
+    __forceinline IMaterialOwner_00767c80** AsPPTypeParam()
+    {
+        if (mpObject) {
+            IMaterialOwner_00767c80* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+    __forceinline MaterialRef_00767c80& operator=(const MaterialRef_00767c80& x)
+    {
+        IMaterialOwner_00767c80* const pNew = x.mpObject;
+        IMaterialOwner_00767c80* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct MaterialArray_00767c80 {         // an element array of a mesh, with the list that owns its materials
+    int mnCount;
+    unsigned int* mpData;
+    int mField08;
+    MaterialRef_00767c80 mOwner;        // +0x0c
+};
+struct MeshList_00767c80 {
+    char mHead[8];
+    EA::ResourceMan::Key mKey;          // +0x08
+    char mPad14[4];
+    SP::cMeshData** mpBegin;            // +0x18
+};
+
 // @ 0x00767c80
 bool FactoryReaders::ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
 {
-    *(uint32_t*)(obj + 8) = key3[0];
-    *(uint32_t*)(obj + 0xc) = key3[1];
-    *(uint32_t*)(obj + 0x10) = key3[2];
-    int one;
-    if (!EA::IO::ReadInt32(stream, &one, 1, 0) || one != 1)
-        return false;
+    MeshList_00767c80* const pList = (MeshList_00767c80*)obj;
+    pList->mKey.mInstance = key3[0];
+    pList->mKey.mType = key3[1];
+    pList->mKey.mGroup = key3[2];
+    int version;
     int count;
+    if (!EA::IO::ReadInt32(stream, &version, 1, 0) || version - 1 != 0)
+        return false;
     if (!EA::IO::ReadInt32(stream, &count, 1, 0))
         return false;
-    for (int i = 0; i < count; i++) {
-        void* p = 0;
-        if (!s0071f8f0::MeshDataLoad(stream, (s0071f8f0::cMeshData_s0071f8f0**)&p)) {
-            if (p) {
-                volatile int* rc = (volatile int*)((char*)p + 4);
-                if (_InterlockedExchangeAdd((volatile long*)rc, -1) - 1 == 0) {
-                    _InterlockedExchange((volatile long*)rc, 1);
-                    ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
-                }
-            }
+    for (int i = 0; i < count; ++i) {
+        MeshDataRef_00767c80 mesh;
+        if (!s0071f8f0::MeshDataLoad(stream, (s0071f8f0::cMeshData_s0071f8f0**)&mesh.mpObject))
             return false;
-        }
-        ((RefVector*)(obj + 0x18))->push_back(*(const Ref*)&p);
-        if (p) {
-            volatile int* rc = (volatile int*)((char*)p + 4);
-            if (_InterlockedExchangeAdd((volatile long*)rc, -1) - 1 == 0) {
-                _InterlockedExchange((volatile long*)rc, 1);
-                ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
-            }
-        }
+        ((RefVector*)&pList->mpBegin)->push_back((const Ref&)mesh);
     }
-    for (int i = 0; i < count; i++) {
-        const SP::cMeshData* e = (*(SP::cMeshData***)(obj + 0x18))[i];
-        int idx = SP::FindEltArrayIndex(e, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
-        if (idx >= 0) {
-            char* slot = (char*)&e->mEltArrays.mpBegin[idx].mArray;
-            void* local = 0;
-            void* mm = SP::MaterialManager();
-            int r = ((int(__thiscall*)(void*, void*, void*, void*, void*, void*))(*(void***)mm)[0x48 / 4])(
-                mm, stream, *(void**)slot, *((void**)slot + 1), &local, key3);
-            if (r < 0) {
-                if (local) ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
+    for (int i = 0; i < count; ++i) {
+        const SP::cMeshData* const pMesh = pList->mpBegin[i];
+        const int nArray = SP::FindEltArrayIndex(pMesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
+        if (nArray >= 0) {
+            MaterialArray_00767c80& materials = (MaterialArray_00767c80&)pMesh->mEltArrays.mpBegin[nArray].mArray;
+            MaterialRef_00767c80 owner;
+            SP::cIMaterialManager* const pManager = (SP::cIMaterialManager*)SP::MaterialManager();
+            IMaterialOwner_00767c80** const ppOwner = owner.AsPPTypeParam();
+            const uint32_t* const pKey = key3;
+            unsigned int* const pData = materials.mpData;
+            const int nCount = materials.mnCount;
+            if (pManager->ReadExternalReferences((EA::IO::IStream*)stream, nCount, pData, (SP::cAutoListRC**)ppOwner, (const EA::ResourceMan::Key*)pKey) < 0)
                 return false;
+            if (owner.mpObject) {
+                AdapterList* const pRemove = (AdapterList*)owner.mpObject;
+                void* const pItem = materials.mOwner.mpObject;
+                pRemove->Remove(pItem);
+                materials.mOwner = owner;
             }
-            if (local) {
-                ((AdapterList*)local)->Remove(*((void**)slot + 3));
-                void* old = *((void**)slot + 3);
-                if (local != old) {
-                    ((void(__thiscall*)(void*))(*(void***)local)[0])(local);
-                    *((void**)slot + 3) = local;
-                    if (old) ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
-                }
-            }
-            if (local) ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
         }
     }
     return true;
@@ -4392,64 +4438,54 @@ struct AsyncConvertRequest {
     bool CanConvert(JobRef* out);             // 0x0076a720
 };
 
+// The job functions of a request: each calls the request's own method of that step.
+void __cdecl ConvertReadJobCallback(int job, void* request);     // 0x00765190
+void __cdecl ConvertWaitJobCallback(int job, void* request);     // 0x00767330
+void __cdecl ConvertFinishJobCallback(int job, void* request);   // 0x00769d70
 // @ 0x00769f20
+// Five steps in a chain: two of the request's own jobs, the factory's lock, the read, the finish, then the unlock.
 __declspec(noinline) bool AsyncConvertRequest::SetupJobChain(JobRef* out)
 {
-    void* self = this;
-    AsyncReqStateView* s = (AsyncReqStateView*)self;
-    s->stateFC = 3;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    ((AsyncReqStateView*)this)->stateFC = 3;
+    JobLockGuard lock(GetJobManager());
     JobRef j1, j2, j3, j4;
-    if (!CreateJobInto(GetJobManager(), j1)) { jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j2)) { j1.Reset(); jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j3)) { j2.Reset(); j1.Reset(); jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j4)) { j3.Reset(); j2.Reset(); j1.Reset(); jm->Unlock(); return false; }
-
-    JobRef l1, l2;
-    if (!LockTable(self)->TryLockJobs(&l1, &l2)) {
-        l2.Reset(); l1.Reset();
-        j4.Reset(); j3.Reset(); j2.Reset(); j1.Reset();
-        jm->Unlock();
+    if (!CreateJobInto(GetJobManager(), j1) || !CreateJobInto(GetJobManager(), j2) ||
+        !CreateJobInto(GetJobManager(), j3) || !CreateJobInto(GetJobManager(), j4))
         return false;
-    }
+    JobRef l1, l2;
+    if (!(*(FactoryLocks**)((char*)this + 0xc))->TryLock(&l1, &l2))
+        return false;
 
-    j1.p->SetCallback((void*)0x767330, self);
+    j1.p->SetCallback((void*)ConvertWaitJobCallback, this);
     j1.p->mFlags = 4;
-    j1.p->SetOwner(self);
+    j1.p->SetOwner(this);
     ((SP::cJob*)j1.p)->Resume();
 
-    j2.p->SetCallback((void*)0x767340, self);
+    j2.p->SetCallback((void*)PreloadJobCallback, this);
     j2.p->mFlags = 0x80000000;
-    j2.p->SetOwner(self);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
     ((SP::cJob*)j2.p)->Resume();
 
     ((SP::cJob*)l1.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)l1.p)->Resume();
 
-    j3.p->SetCallback((void*)0x765190, self);
+    j3.p->SetCallback((void*)ConvertReadJobCallback, this);
     j3.p->mFlags = 4;
-    j3.p->SetOwner(self);
+    j3.p->SetOwner(this);
     ((SP::cJob*)j3.p)->AddDependency((SP::cJob*)l1.p);
     ((SP::cJob*)j3.p)->Resume();
 
-    j4.p->SetCallback((void*)0x769d70, self);
+    j4.p->SetCallback((void*)ConvertFinishJobCallback, this);
     j4.p->mFlags = 1;
-    j4.p->SetOwner(self);
+    j4.p->SetOwner(this);
     ((SP::cJob*)j4.p)->AddDependency((SP::cJob*)j3.p);
     ((SP::cJob*)j4.p)->Resume();
 
     ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
     ((SP::cJob*)l2.p)->Resume();
 
-    out->p = j4.p;
-    j4.p = 0;
-
-    l2.Reset(); l1.Reset();
-    j4.Reset(); j3.Reset(); j2.Reset(); j1.Reset();
-    jm->Unlock();
+    out->p = j4.Detach();
     return true;
 }
 
@@ -4501,63 +4537,46 @@ bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::Resou
 // @ 0x0076a400
 __declspec(noinline) bool AsyncConvertRequest::CreateRequestJob(JobRef* out)
 {
-    void* self = this;
     JobRef job;
-    JobMgrView* mgr = GetJobManager();
-    if (!mgr->CreateJob((JobRef*)job.Out()))
+    if (!CreateJobInto(GetJobManager(), job))
         return false;
-    ((SP::cJob*)job.p)->mpCallback = FUN_0076a3f0;
-    ((SP::cJob*)job.p)->mpCallbackData = self;
-    ((SP::cJob*)job.p)->mThreadAffinity = 1;
-    ((SP::cJob*)job.p)->SetResult(self);
+    job.p->SetCallback((void*)FUN_0076a3f0, this);
+    job.p->mFlags = 1;
+    job.p->SetOwner(this);
     ((SP::cJob*)job.p)->Resume();
-    *(SP::cJob**)out = (SP::cJob*)job.p;
-    job.p = 0;
+    out->p = job.Detach();
     return true;
 }
 
 // @ 0x0076a4d0
 __declspec(noinline) bool AsyncConvertRequest::TryLockChain(JobRef* out)
 {
-    void* self = this;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    JobLockGuard lock(GetJobManager());
     JobRef j1, j2;
-    if (!CreateJobInto(GetJobManager(), j1)) { jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j2)) { j1.Reset(); jm->Unlock(); return false; }
-
-    JobRef a, b;
-    if (!LockTable(self)->TryLockJobs(&a, &b)) {
-        b.Reset(); a.Reset();
-        j2.Reset(); j1.Reset();
-        jm->Unlock();
+    if (!CreateJobInto(GetJobManager(), j1) || !CreateJobInto(GetJobManager(), j2))
         return false;
-    }
+    JobRef a, b;
+    if (!(*(FactoryLocks**)((char*)this + 0xc))->TryLock(&a, &b))
+        return false;
 
     ((SP::cJob*)a.p)->Resume();
 
-    j1.p->SetCallback((void*)0x765190, self);
+    j1.p->SetCallback((void*)ConvertReadJobCallback, this);
     j1.p->mFlags = 4;
-    j1.p->SetOwner(self);
+    j1.p->SetOwner(this);
     ((SP::cJob*)j1.p)->AddDependency((SP::cJob*)a.p);
     ((SP::cJob*)j1.p)->Resume();
 
-    j2.p->SetCallback((void*)0x76a3f0, self);
+    j2.p->SetCallback((void*)FUN_0076a3f0, this);
     j2.p->mFlags = 1;
-    j2.p->SetOwner(self);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
     ((SP::cJob*)j2.p)->Resume();
 
     ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)b.p)->Resume();
 
-    out->p = j2.p;
-    j2.p = 0;
-
-    b.Reset(); a.Reset();
-    j2.Reset(); j1.Reset();
-    jm->Unlock();
+    out->p = j2.Detach();
     return true;
 }
 

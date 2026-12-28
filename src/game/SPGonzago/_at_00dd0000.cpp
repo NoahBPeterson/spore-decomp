@@ -717,17 +717,20 @@ struct KeyTree
 struct ResMgr { uint32_t pad[0x3c / 4]; KeyTree tree; };
 extern ResMgr* g_resMgr;                                               // [0x016a1344]
 uint g_nextKey;                                                 // [0x016a0c60]
+static unsigned char g_016a0b04;                                       // 0x016a0b04 the last planet had no model
+// @ 0x00dd91a0
+unsigned char FUN_00dd91a0() { return g_016a0b04; }
+// The models of a planet: the impostor manager makes them for a valid key; the rest have none.  File-local in the
+// original, which hands it a and b in edi and esi.
+// @ 0x00dd9130
 static __declspec(noinline) void SplitKey(const Key* k, Key* a, Key* b)
 {
-    if (PlanetImpostorManager()->IsValid(k))
-    {
-        Key kk = *k;
-        PlanetImpostorManager()->MakeVariants(kk, 0, 0, 0, 0, a, b);
-    }
-    else
-    {
-        a->a = 0; a->b = 0; a->c = 0;
-        b->a = 0; b->b = 0; b->c = 0;
+    if (PlanetImpostorManager()->IsValid(k)) {
+        PlanetImpostorManager()->MakeVariants(*k, 0, 0, 0, 0, a, b);
+    } else {
+        const Key none = { 0, 0, 0 };
+        *a = none;
+        *b = none;
     }
 }
 extern Vector3 g_v0b0c;                                                   // 0x016a0b0c
@@ -1019,6 +1022,7 @@ struct Swarm_s00dd_be40 : PtrVec<Boid_s00dd_be40*>
     ModelTransform mTransform;                                         // +0x38 (parent of every element's model)
     ITimer*  mpTimer;                                                  // +0x70 (slot 0x24 takes the step + a flag)
     void     SpawnOne();                                               // 0x00ddbe40
+    void     SpawnPlanet(const Key& key);                              // 0x00ddbad0
     void     FUN_00ddb600(Boid_s00dd_be40* b);                                    // 0x00ddb600 (ret 4)
     void     FUN_00ddb760();                                           // 0x00ddb760
     void     FUN_00ddb790();                                           // 0x00ddb790
@@ -1414,7 +1418,7 @@ public:
     bool ResetDefaults(int unused);
     void PushMatrix(uint32_t nKey);
     void UpdateTransition(unsigned int nElapsed, struct cViewer_s00dd_fbe0* pViewer);
-    void UpdateFade(float fDelta);
+    void UpdateFade(int elapsed, struct cViewer_s00dd_fbe0* pViewer);
     void UpdateSequence(int nDelta);
     void UpdateAlpha(int nDelta);
     void BeginSequence(uint8_t bFirst, uint8_t bSecond);
@@ -2182,51 +2186,51 @@ bool Swarm::FUN_00dd97a0(Boid* p, int unused)
     return r;
 }
 
+static inline float DistanceBetween_00dd9860(const Vec3& a, const Vec3& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return sqrtf(z * z + y * y + x * x);
+}
+static inline Vec3 Sum_00dd9860(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vec3 Difference_00dd9860(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vec3 Scaled_00dd9860(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+
+static inline void SetVec_00dd9860(Vec3& to, const Vec3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+// Flies a boid from one point of its path to the next: aims it at the middle of the leg, and scales it up as it leaves
+// and down as it arrives.
 // @ 0x00dd9860
 bool Swarm::FUN_00dd9860(Boid* b, int unused)
 {
-    bool r = true;
-    float dx = b->mV30.x - b->mPos.x;
-    float dy = b->mV30.y - b->mPos.y;
-    float dz = b->mV30.z - b->mPos.z;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    if (10.0f > dist) {
+    bool bFlying = true;
+    const float left = DistanceBetween_00dd9860(b->mV30, b->mPos);
+    if (10.0f > left) {
+        bFlying = false;
         b->mC8 = 3;
         ((EA::Stopwatch*)&b->mTimer)->Restart();
-        r = false;
     }
-    float f = 0.5f;
-    if (b->mFC == 0) {
-        f = 0.2f;
-    }
-    b->mV24.x = ((b->mV3C.x + b->mV30.x) * 0.5f - b->mPos.x) * f;
-    b->mV24.y = ((b->mV3C.y + b->mV30.y) * 0.5f - b->mPos.y) * f;
-    b->mV24.z = ((b->mV3C.z + b->mV30.z) * 0.5f - b->mPos.z) * f;
+    const Vec3 middle = Scaled_00dd9860(Sum_00dd9860(b->mV3C, b->mV30), 0.5f);
+    float scale = 0.5f;
+    if (b->mFC == 0)
+        scale = 0.2f;
+    SetVec_00dd9860(b->mV24, Scaled_00dd9860(Difference_00dd9860(middle, b->mPos), scale));
 
-    float ax = b->mV3C.x - b->mV30.x;
-    float ay = b->mV3C.y - b->mV30.y;
-    float az = b->mV3C.z - b->mV30.z;
-    float t = 1.0f - dist / sqrtf((az * az + ay * ay) + ax * ax);
-
-    if (b->mFC != 0) {
-        float f3 = gUFOScaleInterval;
-        if (b->mD6 != b->mD7) {
-            f3 = 0.05f;
-        }
+    float part = 1.0f - left / DistanceBetween_00dd9860(b->mV3C, b->mV30);
+    float interval = gUFOScaleInterval;
+    if (b->mFC) {
+        if (b->mD6 != b->mD7)
+            interval = 0.05f;
         b->m98 = 1.0f;
-        if (f3 > t) {
-            if (b->mD6 != 0) {
-                b->m98 = (t / f3) * 0.8f + 0.2f;
-                b->m98 = b->m98 * 5.0f;
-                return r;
-            }
-        } else if ((1.0f - f3 < t) && b->mD7 != 0) {
-            b->m98 = (1.0f - (t - (1.0f - f3)) / f3) * 0.8f + 0.2f;
+        if (interval > part) {
+            if (b->mD6)
+                b->m98 = part / interval * 0.8f + 0.2f;
+        } else if (part > 1.0f - interval) {
+            if (b->mD7)
+                b->m98 = (1.0f - (part - (1.0f - interval)) / interval) * 0.8f + 0.2f;
         }
-        t = b->m98;
+        part = b->m98;
     }
-    b->m98 = t * 5.0f;
-    return r;
+    b->m98 = part * 5.0f;
+    return bFlying;
 }
 
 // @ 0x00dd9a10
@@ -3646,6 +3650,87 @@ void Swarm_s00dd_be40::FUN_00ddb790()
     }
 }
 
+struct OutKey3 { int a, b, c; };
+struct KeyNode;
+struct cGalaxyGameEntryImpl { OutKey3* FUN_00de56f0(OutKey3& out, KeyNode* key); };                 // 0x00de56f0, SPGalaxyGameEntry.cpp
+struct cRecordMap { void FUN_00de9dc0(const void* key); };                                  // 0x00de9dc0, SPGalaxyGameEntry.cpp
+struct GalaxyKeyVector {                                                                           // eastl::vector, never empty here
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    uint mAllocator[2];
+    GalaxyKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~GalaxyKeyVector() { if (((uint*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+static __forceinline Vector3 MakeVector(float x, float y, float z)
+{
+    Vector3 v;
+    v.x = x; v.y = y; v.z = z;
+    return v;
+}
+static __forceinline Vector3 ScaledVector(const Vector3& v, float s) { return MakeVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline Quat AxisRotation(const Vector3& axis, float halfAngle)
+{
+    const Vector3 v = ScaledVector(axis, (float)sin(halfAngle));
+    return MakeQuat(v.x, v.y, v.z, (float)cos(halfAngle));
+}
+static float g_spawnDepth = -150.0f;                                                               // 0x015a2de8
+static float g_spawnScale = 7.0f;                                                                  // 0x015a2de4
+
+// Adds the element for one planet, or for the first known planet when the key is null.
+// @ 0x00ddbad0
+void Swarm_s00dd_be40::SpawnPlanet(const Key& key)
+{
+    g_016a0b04 = false;
+    Key wanted(key);
+    Key planet = { 0, 0, 0 };
+    if (wanted.a == 0) {
+        GalaxyKeyVector keys;
+        ((KeyCollector*)&g_resMgr->tree)->CollectKeys((KeyVector*)&keys);
+        planet = keys.mpBegin[0];
+    } else {
+        ((cRecordMap*)&g_resMgr->tree)->FUN_00de9dc0(&wanted);
+        OutKey3 found;
+        planet = *(const Key*)((cGalaxyGameEntryImpl*)&g_resMgr->tree)->FUN_00de56f0(found, (KeyNode*)&wanted);
+    }
+    Key kB = { 0, 0, 0 };
+    Key kA = { 0, 0, 0 };
+    SplitKey(&planet, &kA, &kB);
+    Resource* resA = mpMgr->Create(kA.a, kA.c, 0);
+    if (resA) {
+        resA->mRef++;
+        Boid_s00dd_be40* boid = (Boid_s00dd_be40*)new("Simulator", 0, 0, 0, 0) Boid();
+        boid->mResA = resA;
+        boid->mFC = 0;
+        Resource* resB = mpMgr->Create(kB.a, kB.c, 0);
+        boid->mResB = resB;
+        resB->mRef++;
+        ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
+        const float halfAngle = g_angle * 0.5f;
+        boid->mC8 = 0;
+        boid->mD5 = 0;
+        boid->mCC = 0;
+        boid->mpF8 = &gNames0c28;
+        boid->mAxis = g_v0ba4;
+        boid->mD6 = 0;
+        boid->mD7 = 0;
+        boid->mD0 = 0;
+        boid->mV18 = g_v0b0c;
+        boid->mV24 = g_v0b0c;
+        boid->mRot = AxisRotation(g_axis, halfAngle);
+        boid->mPos = MakeVector(0.0f, 0.0f, -600.0f);
+        boid->mStartPos = boid->mPos;
+        boid->mV30 = MakeVector(0.0f, 0.0f, g_spawnDepth);
+        boid->m98 = boid->mA8 = g_spawnScale;
+        boid->mDC = RandomRange(gNebulaPlanetMinAngularSpeed, gNebulaPlanetMaxAngularSpeed);
+        ((Behavior*)gNames0c28.mpBegin[0])->Start(boid);
+        ((SPVec4<Boid_s00dd_be40*>*)this)->push_back(boid);
+    } else {
+        ((FeedbackMap*)&g_resMgr->tree)->EraseUintKey((unsigned int const*)&planet);
+        g_016a0b04 = true;
+    }
+}
+
 // @ 0x00ddbe40
 void Swarm_s00dd_be40::SpawnOne()
 {
@@ -3745,75 +3830,70 @@ void Swarm_s00dd_be40::SpawnOne()
     }
 }
 
+// Starts a stopped stopwatch at the current time: EA::Stopwatch::Start, inline in retail.
+static __forceinline void StartStopwatch(EA::Stopwatch& watch)
+{
+    if (watch.mnStartTime == 0) {
+        if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+            watch.mnStartTime = __rdtsc();
+        else {
+            unsigned __int64 nNow;
+            QueryPerformanceCounter((LARGE_INTEGER*)&nNow);
+            watch.mnStartTime = nNow;
+        }
+    }
+}
+
+extern const float kNewElementScale;   // 0x0147d24c, 5: GlobalConstants.cpp
+
+// Adds one element with a random model to the swarm; null when no model loads in 100 tries.
 // @ 0x00ddc4a0
 Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
 {
-    uint32_t i;
-    Resource* res;
-    for (i = 0; i < 100; ++i)
-    {
+    Resource* pModel = 0;
+    uint32_t nTry = 0;
+    for (; nTry < 100; ++nTry) {
         ResourceKey key = FUN_00ddaf70(0x98e03c0d);
-        res = mpMgr2->Create(key.mInstanceID, key.mGroupID, 0);
-        if (res != 0)
+        pModel = mpMgr2->Create(key.mInstanceID, key.mGroupID, 0);
+        if (pModel)
             break;
     }
-    if (i == 100)
+    if (nTry >= 100)
         return 0;
+    pModel->mRef++;
 
-    res->mRef++;
-
-    IEff* eff = 0;
-    if (g_effectName.mpBegin != g_effectName.mpEnd)
-    {
-        EffectsMgr* em = (EffectsMgr*)SP::EffectsManager();
-        em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
-        if (eff)
-        {
-            eff->Slot0();
-            eff->Slot2(0);
+    IEff* pEffect = 0;
+    if (g_effectName.mpBegin != g_effectName.mpEnd) {
+        EffectsMgr* pEffects = (EffectsMgr*)SP::EffectsManager();
+        const uint nName = EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1);
+        pEffects->Find(nName, 0, &pEffect);
+        if (pEffect) {
+            pEffect->Slot0();
+            pEffect->Slot2(0);
         }
     }
 
-    Boid_s00dd_be40* boid = new("Simulator", 0, 0, 0, 0) Boid_s00dd_be40();
-    ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
-    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
-    {
-        if (boid->mWatch.mUnits == 1)
-        {
-            unsigned __int64 t = __rdtsc();
-            boid->mWatch.mStartLo = (uint32_t)t;
-            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
-        }
-        else
-        {
-            long long ctr;
-            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
-            boid->mWatch.mStartLo = (uint32_t)ctr;
-            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
-        }
-    }
-
-    boid->mC8 = 0;
-    boid->mD5 = 0;
-    boid->mResB = 0;
-    boid->mCC = 0;
-    boid->mpF8 = 0;
-    boid->mEffect = eff;
-
-    IAudioAT_s00dd_fbe0* audio = GetSystemAT();
-    boid->mD0 = audio ? (int)vc0_ret(audio, 0x20) : 0;
-
-    boid->mV18 = g_v0b0c;
-    boid->mV24 = g_v0b0c;
-    boid->mV30 = g_v0b0c;
-    boid->mPos = g_v0b0c;
-
-    boid->m98 = 5.0f;
-    boid->mD4 = 0;
-    boid->mResA = res;
-
-    push_back(boid);
-    return boid;
+    Boid_s00dd_be40* pBoid = (Boid_s00dd_be40*)new("Simulator", 0, 0, 0, 0) Boid();
+    EA::Stopwatch& watch = (EA::Stopwatch&)pBoid->mWatch;
+    watch.SetUnits(EA::Stopwatch::kUnitsSeconds);
+    StartStopwatch(watch);
+    pBoid->mC8 = 0;
+    pBoid->mD5 = 0;
+    pBoid->mResB = 0;
+    pBoid->mCC = 0;
+    pBoid->mpF8 = 0;
+    pBoid->mEffect = pEffect;
+    IAudioAT_s00dd_fbe0* pAudio = GetSystemAT();
+    pBoid->mD0 = pAudio ? (int)vc0_ret(pAudio, 0x20) : 0;
+    pBoid->mV18 = g_v0b0c;
+    pBoid->mV24 = g_v0b0c;
+    pBoid->mV30 = g_v0b0c;
+    pBoid->mPos = g_v0b0c;
+    pBoid->m98 = kNewElementScale;
+    pBoid->mD4 = 0;
+    pBoid->mResA = pModel;
+    ((SPVec4<Boid_s00dd_be40*>*)this)->push_back(pBoid);
+    return pBoid;
 }
 
 // @ 0x00ddc6d0
@@ -4584,38 +4664,98 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     ApproachValue(mfValue28, mfValue2c, mfTolerance);
 }
 
+// Zooms the camera to the view of a galaxy record and back, over a time that depends on the distance.
+struct CameraFade {
+    enum State { kFadingIn, kArrived, kFadingOut };
+    struct Vector {
+        float x, y, z;
+        Vector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+        Vector& operator=(const Vector& other) { x = other.x; y = other.y; z = other.z; return *this; }
+        Vector operator+(const Vector& other) const { return Vector(x + other.x, y + other.y, z + other.z); }
+        Vector operator-(const Vector& other) const { return Vector(x - other.x, y - other.y, z - other.z); }
+        Vector operator*(float scale) const { return Vector(x * scale, y * scale, z * scale); }
+    };
+    void*        mpVtable;                   // +0x00
+    unsigned int mElapsed;                   // +0x04, in milliseconds
+    uint32_t     mUnknown08;
+    int          mState;                     // +0x0c
+    uint32_t     mUnknown10[3];
+    float        mStartPitch;                // +0x1c
+    float        mPitch;                     // +0x20
+    float        mStartZoom;                 // +0x24
+    float        mZoom;                      // +0x28
+    float        mEndZoom;                   // +0x2c
+    float        mHeading;                   // +0x30
+    Vector       mPosition;                  // +0x34
+    Vector       mEndPosition;               // +0x40
+    Vector       mStartPosition;             // +0x4c
+};
+extern const float kCameraFadeDistance;      // 0x015a3188
+extern const float kCameraFadeEndPitch;      // 0x0147db40
+extern CameraFade::Vector gCameraFadeTarget; // 0x015a308c, heading, pitch and zoom
+double Ease_gge(float x, float p);           // 0x00dde7f0
+
+#include "SP/SlotMessage.h"
+
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct FadeMessageData {
+    unsigned int mData[12];
+    FadeMessageData(unsigned int id) { mData[10] = id; }
+};
+struct FadeMessageCount {
+    volatile long mnValue;
+    FadeMessageCount(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct FadeMessageInterface {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    FadeMessageCount mnRefCount;   // +0x04
+    FadeMessageInterface() : mnRefCount(0) {}
+};
+struct FadeArrivalMessage : FadeMessageData, FadeMessageInterface {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    FadeArrivalMessage(unsigned int id) : FadeMessageData(id), mField38(0) {}
+    void Destruct() { ((SlotMessage*)static_cast<FadeMessageInterface*>(this))->Destruct(); }   // 0x00421cf0
+    virtual void Slot0();
+};
+struct FadeMessageServer {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, FadeMessageInterface* message, int flags);   // +0x14
+};
+
 // @ 0x00ddfef0
-void cInterfaceState::UpdateFade(float fDelta)
+// Moves the view along; when it has arrived, says so and either stays there or ends.
+void cInterfaceState::UpdateFade(int elapsed, struct cViewer_s00dd_fbe0*)
 {
-    mnTimer = mnTimer + (int)fDelta;
-    float fElapsed = (float)mnTimer;
-    if (mnTimer < 0)
-        fElapsed = fElapsed + 4294967296.0f;
-    float fDuration = gInterfaceSpeed + gInterfaceSpeed;
-    fElapsed = fElapsed / (fDuration * 1000.0f);
-
-    if (mfTo4c == 0.0f || mfFrom50 == 0.0f) {
-        if (1.0f < fElapsed) {
-            PostInterfaceMessage(0x625e26a, 1);
-            if (mfTo4c == 0.0f)
-                mfTo4c = 1.0f;
+    CameraFade* const fade = (CameraFade*)this;
+    fade->mElapsed += elapsed;
+    const float half = sqrtf(1.0f / kCameraFadeDistance);
+    float amount = (float)fade->mElapsed / ((half + half) * 1000.0f);
+    if (fade->mState == CameraFade::kFadingIn || fade->mState == CameraFade::kFadingOut) {
+        if (amount > 1.0f) {
+            FadeArrivalMessage message(0);
+            message.mData[0] = 1;
+            ((FadeMessageServer*)SP::MessageServer())->Post(0x625e26a, 0, 0);
+            ((FadeMessageServer*)SP::MessageServer())->Post(0x7bcfc70, &message, 0);
+            if (fade->mState == CameraFade::kFadingIn)
+                fade->mState = CameraFade::kArrived;
             else
-                gInterfaceStarted = 0;
-            fElapsed = 1.0f;
+                gInterfaceNotifier = (cDispatchObject*)&gInterfaceVtable[0];
+            amount = 1.0f;
+            message.Destruct();
         }
-        if (mfFrom50 == 0.0f)
-            fElapsed = 1.0f - fElapsed;
-
-        float fBlend = fElapsed;
-        InterpolateGlobals(fElapsed);
-        mfValue28 = (mfValue2c - mfValue24) * fBlend + mfValue24;
-        mfValue20 = (-0.43633232f - mfValue2c) * fBlend + mfValue2c;
-        mfTolerance = mfFrom54 + (mfTo44 - mfFrom54) * fBlend;
-        mfStart38 = mfValue30 + (mfTo48 - mfValue30) * fBlend;
-        mfStart3c = mfValue2c + (mfTo4c - mfValue2c) * fBlend;
-        gInterfaceTargetX = mfValue20;
-        gInterfaceTargetY = mfValue30;
-        gInterfaceTargetZ = mfValue28;
+        if (fade->mState == CameraFade::kFadingOut)
+            amount = 1.0f - amount;
+        amount = (float)Ease_gge(amount, kCameraFadeDistance);
+        fade->mZoom = (fade->mEndZoom - fade->mStartZoom) * amount + fade->mStartZoom;
+        fade->mPitch = (kCameraFadeEndPitch - fade->mStartPitch) * amount + fade->mStartPitch;
+        fade->mPosition = fade->mStartPosition + (fade->mEndPosition - fade->mStartPosition) * amount;
+        const float pitch = fade->mPitch;
+        gCameraFadeTarget.x = fade->mHeading;
+        gCameraFadeTarget.y = pitch;
+        gCameraFadeTarget.z = fade->mZoom;
     }
 }
 

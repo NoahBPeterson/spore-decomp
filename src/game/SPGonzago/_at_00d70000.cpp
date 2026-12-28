@@ -462,8 +462,6 @@ struct PtrB770 {
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
-static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
 extern float DAT_01572070;      // 0x1572070
 typedef unsigned char    U8;
 typedef unsigned int     U32;
@@ -553,12 +551,7 @@ struct TribeObj : VT {
     U8       mPad04[0x34 - 0x04];
     TribeSub mSub34;                 // +0x34
 };
-struct NavigationGoal {
-    void* mpBuffer;                  // +0x00  owned keyed-vector buffer
-    U8    mPad04[0x54];
-    void __thiscall InitToward(const Vector3_s00d7_8ad0* pFrom, const Vector3_s00d7_8ad0* pTo,
-                               float speed, float turn);
-};
+struct cNavigationGoal { cNavigationGoal* InitToward(float* destination, float* facing, float stopDistance, float acceptableStop); };   // 0x00ad2a50
 // ---- items of slice s00d78ad0 end
 
 
@@ -1132,75 +1125,81 @@ void __cdecl ExitState(Creature* pCreature, int, int, int, int, StateInfo* pInfo
 }
 }  // namespace port_00d78960
 
+// The goal TRIBE_IN_HEAT_Tick sends: it lies on the stack, and its waypoint vector is freed there.
+struct HeatGoal {
+    float* mpPath[3];                // +0x00  InitToward clears it
+    char   mPad0C[0x74 - 0x0c];
+    __forceinline HeatGoal() {}      // empty: InitToward fills it in
+    __forceinline ~HeatGoal() { if (mpPath[0] && ((int*)mpPath[0])[-1] != 0) operator delete[](mpPath[0]); }
+};
+struct HeatVector : cSPVector3 {
+    __forceinline HeatVector() {}
+    __forceinline HeatVector(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline HeatVector(const cVec3& v) { x = v.mX; y = v.mY; z = v.mZ; }
+    __forceinline HeatVector(float a, float b, float c) { x = a; y = b; z = c; }
+    __forceinline HeatVector& operator-=(const cSPVector3& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+};
+__forceinline HeatVector Sum(const cSPVector3& a, const cSPVector3& b) { HeatVector r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline HeatVector Difference(const cSPVector3& a, const cSPVector3& b) { return HeatVector(a) -= b; }
+__forceinline HeatVector Scaled(const cSPVector3& a, float s) { HeatVector r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+__forceinline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// z first, as retail adds them
+__forceinline void SetSum(cSPVector3& out, const cSPVector3& a, const cSPVector3& b) { out.z = a.z + b.z; out.y = a.y + b.y; out.x = a.x + b.x; }
+
+// Sends a citizen in heat to a spot beside its tribe's building, facing the tool there.
 // @ 0x00d78ad0
-char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5, U32* pState)
+namespace SP {
+bool TRIBE_IN_HEAT_Tick(Creature_s00d7_8ad0* pCreature, int, int, int, int, U32* pState)
 {
-    if (((pCreature->mFlagsB58 >> 4) & 1) == 0) {
-        return 0;
-    }
-    if (FUN_00c0ba30((Simulator::cCreatureBase*)pCreature)) {
-        return 0;
-    }
-    if (*pState == 0) {
-        ((SP::cSPCreatureCitizen*)pCreature)->SetToolOnAnimEvent((SP::eTribeToolType)0);
-        if (((SP::cSPCreatureCitizen*)pCreature)->GetCurrentToolEffect() != 0) {
-            return 1;
-        }
-        void* pTribe = ((SP::cSPCreatureCitizen*)pCreature)->GetTribe();
-        TribeObj* pObj = (TribeObj*)((VT*)pTribe)->q43();
-        TribeSub* pSub = &pObj->mSub34;
-
-        Vector3_s00d7_8ad0 a = *((Vector3_s00d7_8ad0*)pSub->q11());
-        pSub->q29();
-        cVec3 r1 = mig59acb0::port59aed0::Rotate(*(const cVec3*)&gTable169EFD4, *(const cQuat*)pSub->q12());
-        cVec3 r2 = mig59acb0::port59aed0::Rotate(*(const cVec3*)&gTable169EFE0, *(const cQuat*)pSub->q12());
-
-        float d0 = ((r2.mX + r1.mX) * gFloat_147B9F0 + a.mX) - a.mX;
-        float d1 = ((r2.mY + r1.mY) * gFloat_147B9F0 + a.mY) - a.mY;
-        float d2 = ((r2.mZ + r1.mZ) * gFloat_147B9F0 + a.mZ) - a.mZ;
-        if ((d0 * r1.mX + d2 * r1.mZ) + d1 * r1.mY < 0.0f) {
-            float s = ((d0 * r1.mX + d2 * r1.mZ) + d1 * r1.mY) * gFloat_1470F1C;
-            d0 -= r1.mX * s;
-            d1 -= r1.mY * s;
-            d2 -= r1.mZ * s;
-        }
-        Vector3_s00d7_8ad0 d;
-        d.mX = d0 + a.mX;
-        d.mY = d1 + a.mY;
-        d.mZ = d2 + a.mZ;
-
-        Vector3_s00d7_8ad0 pos;
-        Vector3_s00d7_8ad0 src = *((Vector3_s00d7_8ad0*)((cTribe_s00c9_0b40*)((SP::cSPCreatureCitizen*)pCreature)->GetTribe())->GetToolPosition((float*)&pos, 0));
-        Vector3_s00d7_8ad0 dir;
-        dir.mX = src.mX - d.mX;
-        dir.mY = src.mY - d.mY;
-        dir.mZ = src.mZ - d.mZ;
-        Vector3_s00d7_8ad0 norm;
-        Vector3_Normalize((cSPVector3*)&norm, (const cSPVector3*)&dir);
-
-        NavigationGoal goal;
-        goal.mpBuffer = 0;
-        goal.InitToward(&d, &norm, DAT_01572070, 2.0f);
-        ((CreatureBase_s00c1_4350*)pCreature)->UpdateLocomotion(1);
-        ((VT*)&pCreature->mSpatial)->q55(&goal);
-        ((CCB_s00c0_ce80*)pCreature)->cff0(2);
-        *pState = 1;
-        if (goal.mpBuffer != 0 && ((U32*)goal.mpBuffer)[-1] != 0) {
-            operator delete[](goal.mpBuffer);
-        }
-        return 1;
-    }
-    if (*pState - 1 <= 1) {
-        if (((CLocoObject*)&pCreature->mSpatial)->IsNearGoal()) {
-            if (!((CCM*)pCreature)->e0c0(0x915f7deb)) {
-                ((CreatureBase*)pCreature)->PlayAnimation(0x915f7deb, true, -1);
+    if (((U8)(pCreature->mFlagsB58 >> 4) & 1) == 0)
+        return false;
+    if (FUN_00c0ba30((Simulator::cCreatureBase*)pCreature))
+        return false;
+    cSPCreatureCitizen* const citizen = (cSPCreatureCitizen*)pCreature;
+    switch (*pState) {
+        case 0:
+            citizen->SetToolOnAnimEvent((eTribeToolType)0);
+            if (citizen->GetCurrentToolEffect() == 0) {
+                TribeObj* const building = (TribeObj*)((VT*)citizen->GetTribe())->q43();
+                ::cSPVector3 tool, facing;
+                const HeatVector position = *(const ::cSPVector3*)building->mSub34.q11();
+                building->mSub34.q29();
+                const HeatVector forward = mig59acb0::port59aed0::Rotate(*(const cVec3*)&gTable169EFD4, *(const cQuat*)building->mSub34.q12());
+                HeatVector offset = Sum(Scaled(Sum((const ::cSPVector3&)mig59acb0::port59aed0::Rotate(*(const cVec3*)&gTable169EFE0, *(const cQuat*)building->mSub34.q12()), forward), 6.0f), position);
+                offset -= position;
+                {   // a scope of its own: retail gives these the stack slots of the temporaries above
+                    HeatVector destination;
+                    if (DotProduct(offset, forward) < 0.0f) {      // against the forward direction: mirror it
+                        const float k = 2.0f * DotProduct(offset, forward);
+                        const HeatVector back(forward.x * k, forward.y * k, forward.z * k);
+                        offset -= back;
+                        SetSum(destination, offset, position);
+                    } else {
+                        SetSum(destination, offset, position);
+                    }
+                    {
+                        const HeatVector toTool = Difference(*(const ::cSPVector3*)((cTribe_s00c9_0b40*)citizen->GetTribe())->GetToolPosition((float*)&tool, 0), destination);
+                        Vector3_Normalize(&facing, &toTool);
+                    }
+                    HeatGoal goal;
+                    ((::cNavigationGoal*)&goal)->InitToward((float*)&destination, (float*)&facing, DAT_01572070, 2.0f);
+                    ((CreatureBase_s00c1_4350*)pCreature)->UpdateLocomotion(1);
+                    pCreature->mSpatial.q55(&goal);
+                    ((CCB_s00c0_ce80*)pCreature)->cff0(2);
+                    *pState = 1;
+                }
             }
-        }
-        *pState = 2;
+            break;
+        case 1:
+        case 2:
+            if (((CLocoObject*)&pCreature->mSpatial)->IsNearGoal() && !((CCM*)pCreature)->e0c0(0x915f7deb))
+                ((CreatureBase*)pCreature)->PlayAnimation(0x915f7deb, true, -1);
+            *pState = 2;
+            break;
     }
-    return 1;
+    return true;
 }
-
+}  // namespace SP
 // globals this file uses, with the values the game starts with
 U8 gTable169EFD4;  // 0x0169efd4
 U8 gTable169EFE0;  // 0x0169efe0

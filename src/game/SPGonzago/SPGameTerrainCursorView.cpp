@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cPlanetModel.h"
@@ -208,14 +209,13 @@ static const float* VariantColor(const EA::Variant& v)          // inline of EA:
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e8d6b0
-uint32_t PackColor(float fRed, float fGreen, float fBlue, float fAlpha)
+uint32_t PackColor(float fAlpha, float fRed, float fGreen, float fBlue)
 {
-    uint32_t nRed = (uint32_t)(int)(fRed * 255.0f);
-    uint32_t nGreen = (uint32_t)(int)(fGreen * 255.0f);
-    uint32_t nBlue = (uint32_t)(int)(fBlue * 255.0f);
-    uint32_t nAlpha = (uint32_t)(int)(fAlpha * 255.0f);
-    return (((nRed << 8) | (nGreen & 0xff)) << 8 | (nBlue & 0xff)) << 8 |
-           (nAlpha & 0xff);
+    const int nBlue = SseTruncToInt(fBlue * 255.0f);
+    const int nGreen = SseTruncToInt(fGreen * 255.0f);
+    const int nRed = SseTruncToInt(fRed * 255.0f);
+    const int nAlpha = SseTruncToInt(fAlpha * 255.0f);
+    return (((nAlpha << 8 | (nRed & 0xff)) << 8 | (nGreen & 0xff)) << 8) | (nBlue & 0xff);
 }
 
 // @ 0x00e8d740

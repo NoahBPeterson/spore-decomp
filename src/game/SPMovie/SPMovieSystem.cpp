@@ -48,6 +48,7 @@ struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void TickReverse();  // 0x00fcb710
     void Shutdown();  // 0x00fcb740
     void Release();  // 0x00fcb860
+    bool PreparePlayer(int);  // 0x00fcb920
 }; } }
 namespace rw { namespace movie {
 class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
@@ -86,15 +87,18 @@ public:
     virtual void RunCheat(const char* cmd) = 0;       // slot 8
 };
 }
+struct ScreenSize { int mWidth, mHeight; };
 struct IHud {
     virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0;
     virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0;
-    virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0;
+    virtual void v18() = 0; virtual const ScreenSize* GetScreenSize() = 0; virtual void v20() = 0;
     virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
     virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
     virtual void v3c() = 0; virtual void v40() = 0; virtual void v44() = 0;
-    virtual void v48() = 0; virtual void v4c() = 0;
+    virtual void v48() = 0; virtual void AddLayer(void* layer, int id, int flags) = 0;
     virtual void ShowHudMessage(int) = 0;             // +0x50
+    virtual void v54() = 0; virtual void v58() = 0;
+    virtual void SetLayerFlags(int id, int flags) = 0;   // +0x5c
 };
 // A two-word feedback handle; {-1, -1} means none.
 struct FeedbackId {
@@ -292,12 +296,12 @@ public:
     bool mRecording;             // +0xa0
     bool mFieldA1;               // +0xa1
     MovieString<wchar_t> mFieldA4; // +0xa4
-    MovieEncoderPtr mWidth;       // +0xb4
-    int mHeight;                 // +0xb8
-    int mFPS;                    // +0xbc
-    float mFieldC0;              // +0xc0
-    float mFieldC4;              // +0xc4
-    float mFieldC8;              // +0xc8
+    MovieEncoderPtr mRecorder;   // +0xb4
+    int mWidth;                  // +0xb8 (the recording settings, a MovieSettings)
+    int mHeight;                 // +0xbc
+    float mFps;                  // +0xc0
+    float mTime;                 // +0xc4
+    float mQuality;              // +0xc8
     bool mAudio;                 // +0xcc
     bool mExcludeUI;             // +0xcd
     bool mFieldCe;               // +0xce
@@ -326,6 +330,7 @@ public:
     ~cMovieSystem();                                 // 0x00fd7cd0
     void StopRecordingMovie(unsigned int dtMs);      // 0x00fd7d80
     bool EndRecording();                             // 0x00fd7f80
+    bool RecordMovie(const wchar_t* path, const struct MovieSettings& settings);   // 0x00fd8190
 };
 struct cMovieLetterbox {
     void* mpInterfaceTable;          // +0x00
@@ -352,7 +357,6 @@ extern "C" unsigned int g_pMutexTag[];               // 0x01493900
 extern void* g_defaultCameraRaster;                         // 0x015d0838
 extern void* g_spMemPool;                                   // 0x016c8b44
 extern void* g_appProperties;                               // 0x015fd918
-float kFloat_13f0620 = 10000.0f;                                // 0x013f0620
 typedef void  (__thiscall *F0)(void*);
 typedef void  (__thiscall *F1)(void*, int);
 typedef void  (__thiscall *F2)(void*, int, int);
@@ -369,7 +373,7 @@ typedef int   (__thiscall *Fi4)(void*, int, int, int, int);
 typedef void  (__thiscall *WAppendFn)(void*, const wchar_t*);
 static inline void** Vt(void* o) { return *(void***)o; }
 void* SP_GetSaveArea(unsigned int key);                     // 0x006b1f90
-namespace EA { namespace IO { int   ResolvePath(void* buf, int a, int b, int c) throw(...); } }         // 0x009309b0
+extern "C" wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* name, const wchar_t* folder, int) throw(...);   // 0x009309b0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
 struct MovieEncoderAvi {
 };
@@ -402,9 +406,21 @@ struct IAudioEncoderSink {
     virtual void v30() = 0; virtual void v34() = 0;
     virtual void Submit(AudioPacketDesc* desc) = 0;   // +0x38
 };
+namespace rw { namespace movie { class MoviePlayer; } }
 class cMovieSystem_s00fd_8190 {
 public:
-    char  mHead[0x64];          // +0x00
+    void* mBases[3];            // +0x00
+    void* mDataCallback;        // +0x0c
+    void* mAudioCallback;       // +0x10
+    void* mAudioStreamFilter;   // +0x14
+    void* mVideoFilter;         // +0x18
+    void* mSubtitleFilter;      // +0x1c
+    bool  mAudioStarted;        // +0x20
+    int   mFilterKeys[4];       // +0x24
+    rw::movie::MoviePlayer* mPlayer;  // +0x34
+    int   mPlayParams[6];       // +0x38
+    char* mPath[4];             // +0x50 (BasicString8)
+    float mPlayTime;            // +0x60
     void* mVideoEncoder;        // +0x64
     void* mAudioRenderer;       // +0x68
     char  mPad6c[4];            // +0x6c
@@ -413,12 +429,12 @@ public:
     bool  mFieldA1;             // +0xa1
     char  mPadA2[2];
     char  mPathString[0x10];    // +0xa4
-    int   mWidth;               // +0xb4
-    int   mHeight;              // +0xb8
-    int   mFPS;                 // +0xbc
-    float mFieldC0;             // +0xc0
-    float mFieldC4;             // +0xc4
-    float mFieldC8;             // +0xc8
+    void* mpRecorder;           // +0xb4
+    int   mWidth;               // +0xb8
+    int   mHeight;              // +0xbc
+    float mFps;                 // +0xc0
+    float mTime;                // +0xc4
+    float mQuality;             // +0xc8
     bool  mAudio;               // +0xcc
     bool  mExcludeUI;           // +0xcd
     char  mPadCe[2];
@@ -435,10 +451,10 @@ public:
     PacketList mPackets;        // +0x31c (eastl::list<int> sentinel)
     char  mPad324[4];
     int   mAudioSampleRate;     // +0x328
+    bool  mPaused;              // +0x32c
 
-    bool RecordMovie(int unused, int* pInfo);       // 0x00fd8190
     void SubmitFrame(int param);                    // 0x00fd86f0
-    bool PlayMovie(int unused, int* pInfo);         // 0x00fd87c0
+    bool PlayMovie(int movieKey, int* pParams);         // 0x00fd87c0
 };
 struct cCommandBase {
     void** vtbl;            // +0x00
@@ -498,6 +514,70 @@ public:
 
     cMovieCheat(void* pOwner);                                  // 0x00fd8c40
     void Execute(int argc);                                     // 0x00fd8d80
+};
+// What RecordMovie sets up: the video and audio encoders, the .avi writer and the texture the frames are drawn to.
+void NoOp();                                                 // 0x00c2e4e0
+extern const char kMovieWriterErrorTag[];                    // 0x01493a70
+struct AudioFormatInfo { char mPad00[0xc0]; float mSampleRate; };
+extern AudioFormatInfo* g_pAudioFormatInfo;                  // 0x016e61a8
+struct MovieScreenRaster { char mPad00[0xc]; unsigned short mWidth, mHeight; };
+struct MovieRecordPath { MovieRecordPath& operator=(const wchar_t* path); };   // 0x005c3d90, eastl's wide string
+struct ISaveAreaFolder {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int GetFolderID();                                           // +0x28
+};
+struct IMovieVideoEncoder {
+    virtual void v00();
+    virtual void Init(void* allocator);                                  // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20();
+    virtual void SetWidth(int width);                                    // +0x24
+    virtual void v28();
+    virtual void SetHeight(int height);                                  // +0x2c
+    virtual void v30();
+    virtual void SetFrameRate(float fps);                                // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetQuality(int quality);                                // +0x44
+};
+struct IMovieAudioEncoder {
+    virtual void v00();
+    virtual void Init(void* allocator);                                  // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20();
+    virtual void SetSampleRate(uint32_t rate);                           // +0x24
+    virtual void v28();
+    virtual void SetChannels(int channels);                              // +0x2c
+};
+struct IMovieWriter {
+    virtual void v00();
+    virtual void Init(void* allocator);                                  // +0x04
+    virtual void v08();
+    virtual void Start();                                                // +0x0c
+    virtual void v10();
+    virtual void SetErrorCallback(void* callback, const void* context);  // +0x14
+    virtual void v18();
+    virtual void SetWriteCallback(void* callback, void* stream);         // +0x1c
+    virtual void v20();
+    virtual void SetVideoEncoder(IMovieVideoEncoder* encoder);           // +0x24
+    virtual void v28();
+    virtual void SetAudioEncoder(IMovieAudioEncoder* encoder);           // +0x2c
+};
+struct IFrameTextures {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual FeedbackId Create(int width, int height, int format, int, int, int); // +0x10
+};
+struct IMovieLayers {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void AddLayer(MovieLayer* layer, int id, int);               // +0x4c
+};
+struct RecordLock {
+    EA::Thread::Mutex& mMutex;
+    __forceinline RecordLock(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_pMutexTag[0]); }
+    __forceinline ~RecordLock() { mMutex.Unlock(); }
 };
 // ---- items of slice s00fd8190 end
 
@@ -829,16 +909,16 @@ int cMovieSystem::RecordFrames(int nFrames)
     if (mField2fc != 0) {
         BlitArgs args;
         args.a = 3;
-        args.b = mHeight;
-        args.c = mFPS;
+        args.b = mWidth;
+        args.c = mHeight;
         args.d = (int)(intptr_t)mField30c;
         int count = nFrames;
-        if ((float)count > mFieldC0)
-            count = SseRoundToInt(mFieldC0);
+        if ((float)count > mFps)
+            count = SseRoundToInt(mFps);
         if (count > 0) {
             int n = count;
             do {
-                ((IVideoOps*)mWidth)->Blit2(args);
+                ((IVideoOps*)mRecorder)->Blit2(args);
                 ++mCapturedFrames;
             } while (--n != 0);
         }
@@ -995,8 +1075,8 @@ cMovieLetterbox* cMovieLetterbox::Construct()
 cMovieSystem::cMovieSystem()
     : mVideoDecoder(0), mVideoOps(0), mAudioDecoder(0), mAudioRenderer(0), mpMaterial(0), mField38(0),
       mFadeInTime(0.0f), mFadeOutTime(0.0f), mField44(0.0f), mField48(0.0f), mField4c(false), mField4d(true),
-      mField60(0.0f), mField64(0), mField68(0), mRecording(false), mFieldA1(true), mHeight(0x140), mFPS(0xf0),
-      mFieldC0(15.0f), mFieldC4(0.0f), mFieldC8(0.8f), mAudio(true), mExcludeUI(false), mFieldCe(true),
+      mField60(0.0f), mField64(0), mField68(0), mRecording(false), mFieldA1(true), mWidth(0x140), mHeight(0xf0),
+      mFps(15.0f), mTime(0.0f), mQuality(0.8f), mAudio(true), mExcludeUI(false), mFieldCe(true),
       mRecordStream((const char*)0), mField2fc(0), mCapturedFrames(0), mFeedback(-1, -1), mField30c(0),
       mField310(0.0f), mField314(0.0f), mField328(0x5622), mField32c(false), mField32d(false)
 {
@@ -1048,7 +1128,7 @@ void cMovieSystem::StopRecordingMovie(unsigned int dtMs)
     }
     mx->Unlock();
     float dt = (float)dtMs;
-    float frame = mFieldC0 * g_13f9428 * dt + mField314;
+    float frame = mFps * g_13f9428 * dt + mField314;
     mField310 = dt * g_13f9428 + mField310;
     mField314 = frame;
     if (frame >= 1.0f) {
@@ -1056,7 +1136,7 @@ void cMovieSystem::StopRecordingMovie(unsigned int dtMs)
         int n = RecordFrames(SseFloorToInt(f));
         mField314 = mField314 - (float)n;
     }
-    float t = mFieldC4;
+    float t = mTime;
     if (t > 0.0f && t < mField310) {
         ((IMovieSystemRecord_s00fd7d80*)this)->StopRecording();
         MsgServer()->PostMsg(0x62ff415, 0, 0);
@@ -1074,7 +1154,7 @@ bool cMovieSystem::EndRecording()
         else if (mPlayer == 0)
             Renderer_0067dd50()->ShowHudMessage(0x1b);
         mField310 = 0.0f;
-        ((IVideoOps*)mWidth)->v10();
+        ((IVideoOps*)mRecorder)->v10();
         ((IVideoOps*)&mRecordStream)->v18();
         ((IVideoOps*)mField64)->v08();
         IFeedback* fb = GraphicsSystem_0067dda0();
@@ -1089,11 +1169,11 @@ bool cMovieSystem::EndRecording()
             au->v40_call(0x4501144, 0x52de7b41);
             au->v58();
         }
-        if (mWidth != 0) {
-            ((IMovieResource*)mWidth.mpObject)->Stop();
-            if (mWidth != 0)
-                ((IMovieResource*)mWidth.mpObject)->Release(true);
-            mWidth = 0;
+        if (mRecorder != 0) {
+            ((IMovieResource*)mRecorder.mpObject)->Stop();
+            if (mRecorder != 0)
+                ((IMovieResource*)mRecorder.mpObject)->Release(true);
+            mRecorder = 0;
         }
         PacketNode* head = (PacketNode*)&mPacketList;
         while (head->mpNext != head) {
@@ -1115,141 +1195,109 @@ bool cMovieSystem::EndRecording()
     return false;
 }
 
+void FUN_00fd71e0(int, int, int, int, struct IInputHandler_s00fd71e0*);   // 0x00fd71e0
+
+// Starts recording to <path>.avi in the movies folder.
 // @ 0x00fd8190
-bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
+bool cMovieSystem::RecordMovie(const wchar_t* path, const MovieSettings& settings)
 {
-    char* p = (char*)this;
-    if (*(bool*)(p + 0xa0)) return false;
-    if (!*(bool*)(p + 0xa1)) return false;
-
-    void* mx = p + 0x70;
-    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
-
-    void* sa = SP_GetSaveArea(0x011ac197);
-    int id = ((Fi0)Vt(sa)[0x28 / 4])(sa);
-
-    wchar_t name[0x100];
-    if (EA::IO::ResolvePath(name, (int)pInfo, id, 4) == 0) {
-        ((EA::Thread::Mutex*)mx)->Unlock();
+    if (mRecording || !mFieldA1)
         return false;
-    }
 
-    int len = 0;
-    while (name[len] != 0) ++len;
-    if (len < 0xff) {
-        const wchar_t* s = L".avi";
-        wchar_t* d = name + len;
-        wchar_t c;
-        do { c = *s++; *d++ = c; } while (c != 0);
-    }
-
-    void* fs = p + 0xd0;
-    int local;
-    ((Fv)Vt(fs)[0x3c / 4])(fs, &local);
-    if (!((Fi4)Vt(fs)[0x4c / 4])(fs, 0, 7, 2, 2)) {
-        ((EA::Thread::Mutex*)mx)->Unlock();
+    RecordLock lock(mRecordMutex);
+    wchar_t file[260];
+    if (!FUN_009309b0(file, path, (const wchar_t*)((ISaveAreaFolder*)SP_GetSaveArea(0x011ac197))->GetFolderID(), 4))
         return false;
-    }
+    const uint32_t length = wcslen(file);
+    if (length < 255)
+        wcscpy(file + length, L".avi");
 
-    for (int i = 0; i < 6; ++i)
-        ((int*)(p + 0xb8))[i] = pInfo[i];
-
-    if (((char*)pInfo)[0x16] != 0) {
-        char* cam = (char*)g_defaultCameraRaster;
-        unsigned short h = *(unsigned short*)(cam + 0xc);
-        unsigned short w = *(unsigned short*)(cam + 0xe);
-        int x = pInfo[1] * h;
-        int y = pInfo[0] * w;
-        if (x < y)      *(int*)(p + 0xb8) = x / w;
-        else if (x > y) *(int*)(p + 0xbc) = y / h;
-    }
-
-    void* enc = *(void**)(p + 0x64);
-    int rate = (int)(*(float*)(p + 0xc8) * kFloat_13f0620);
-    ((F1)Vt(enc)[0x44 / 4])(enc, rate);
-    ((Ff1)Vt(enc)[0x34 / 4])(enc, *(float*)(p + 0xc0));
-    ((F1)Vt(enc)[0x24 / 4])(enc, *(int*)(p + 0xb8));
-    ((F1)Vt(enc)[0x2c / 4])(enc, *(int*)(p + 0xbc));
-    ((Fv)Vt(enc)[0x04 / 4])(enc, EA::Trace::GetDefaultAllocatorX());
-
-    void* rec = operator new[](0x74, "Graphics", 0, 0, 0, 0);
-    if (rec) rec = ((rw::movie::MovieEncoder_Avi*)rec)->Ctor(0x4000);
-    *(void**)(p + 0xb4) = rec;
-
-    ((Fvv)Vt(rec)[0x1c / 4])(rec, (void*)0x00fd71e0, p + 0xd0);
-    ((Fvv)Vt(rec)[0x14 / 4])(rec, (void*)"MovieEncoder", (void*)0x00c2e4e0);
-    ((Fv)Vt(rec)[0x24 / 4])(rec, *(void**)(p + 0x64));
-
-    if (*(bool*)(p + 0xcc)) {
-        void* au = GetSystemAT();
-        if (au) {
-            for (int i = 0; i < 200; ++i)
-                ((void**)(p + 0x224))[i] = ((cSPMemPool*)g_spBindPool)->LockedAlloc(0, 0, 0, 0, 0, 0x800);
-            ((F1)Vt(au)[0x38 / 4])(au, 0x04640907);
-            ((F2)Vt(au)[0x40 / 4])(au, 0x04501144, 0x52de7b41);
-            ((F2)Vt(au)[0x4c / 4])(au, 0x04501150, 0);
-            ((Fvv)Vt(au)[0x48 / 4])(au, (void*)0x00fd7730, (void*)0x045705b8);
-            ((Fvv)Vt(au)[0x48 / 4])(au, (void*)0x00fd7730, this);
-            ((F0)Vt(au)[0x58 / 4])(au);
-            ((F1)Vt(au)[0x38 / 4])(au, 0x045010e7);
-            ((F2)Vt(au)[0x40 / 4])(au, 0x04501144, 0x52de7b41);
-            ((F2)Vt(au)[0x40 / 4])(au, 0x04502374, 0x800);
-            ((F2)Vt(au)[0x40 / 4])(au, 0x04597e49, *(int*)(p + 0x328));
-            ((Fvv)Vt(au)[0x48 / 4])(au, (void*)0x00fd7730, (void*)0x045705b8);
-            ((Fvv)Vt(au)[0x48 / 4])(au, (void*)0x00fd7730, this);
-            ((F0)Vt(au)[0x58 / 4])(au);
-
-            void* ar = *(void**)(p + 0x68);
-            ((Fv)Vt(ar)[0x04 / 4])(ar, EA::Trace::GetDefaultAllocatorX());
-            ((F1)Vt(ar)[0x24 / 4])(ar, *(int*)(p + 0x328));
-            ((F1)Vt(ar)[0x2c / 4])(ar, 2);
-            ((Fv)Vt(rec)[0x2c / 4])(rec, *(void**)(p + 0x68));
+    mRecordStream.SetPath(file);
+    if (mRecordStream.Open(2, 2, 7, 0)) {
+        (MovieSettings&)mWidth = settings;
+        if (settings.mField16) {   // keep the screen's proportions
+            const MovieScreenRaster* const screen = (MovieScreenRaster*)g_defaultCameraRaster;
+            const int screenHeight = screen->mHeight;
+            const int screenWidth = screen->mWidth;
+            const int a = settings.mHeight * screenWidth;
+            const int b = settings.mWidth * screenHeight;
+            if (a < b)
+                mWidth = a / screenHeight;
+            else if (a > b)
+                mHeight = b / screenWidth;
         }
+
+        ((IMovieVideoEncoder*)mField64)->SetQuality(SseRoundToInt(mQuality * 10000.0f));
+        ((IMovieVideoEncoder*)mField64)->SetFrameRate(mFps);
+        ((IMovieVideoEncoder*)mField64)->SetWidth(mWidth);
+        ((IMovieVideoEncoder*)mField64)->SetHeight(mHeight);
+        ((IMovieVideoEncoder*)mField64)->Init(EA::Trace::GetDefaultAllocatorX());
+
+        void* const memory = operator new[](0x74, "Graphics", 0, 0, 0, 0);
+        mRecorder = (IVideoOps*)(memory ? ((rw::movie::MovieEncoder_Avi*)memory)->Ctor(0x4000) : 0);
+        ((IMovieWriter*)mRecorder.mpObject)->SetWriteCallback((void*)&FUN_00fd71e0, &mRecordStream);
+        ((IMovieWriter*)mRecorder.mpObject)->SetErrorCallback((void*)&NoOp, kMovieWriterErrorTag);
+        ((IMovieWriter*)mRecorder.mpObject)->SetVideoEncoder((IMovieVideoEncoder*)mField64);
+
+        if (mAudio) {
+            IAudioSystem* const audio = GetSystemAT();
+            if (audio) {
+                uint32_t& sampleRate = (uint32_t&)mField328;
+                if (g_pAudioFormatInfo) {
+                    sampleRate = (uint32_t)g_pAudioFormatInfo->mSampleRate;
+                    if (sampleRate > 22050)
+                        sampleRate >>= 1;
+                }
+
+                void* buffers[200];
+                for (uint32_t i = 0; i < 200; ++i)
+                    buffers[i] = ((cSPMemPool*)g_spBindPool)->LockedAlloc(0x800, 0, 0, 0, 0, 0);
+
+                audio->v38_set(0x04640907);
+                audio->v40_call(0x04501144, 0x52de7b41);
+                audio->v4c_call(0x04501150, buffers, sizeof(buffers));
+                audio->v48_call(0x045705b8, (void*)&FUN_00fd7730);
+                audio->v48_call(0x045706c7, this);
+                audio->v58();
+                audio->v38_set(0x045010e7);
+                audio->v40_call(0x04501144, 0x52de7b41);
+                audio->v40_call(0x04502374, 0x800);
+                audio->v40_call(0x04597e49, sampleRate);
+                audio->v48_call(0x045705b8, (void*)&FUN_00fd7730);
+                audio->v48_call(0x045706c7, this);
+                audio->v58();
+
+                ((IMovieAudioEncoder*)mField68)->Init(EA::Trace::GetDefaultAllocatorX());
+                ((IMovieAudioEncoder*)mField68)->SetSampleRate(sampleRate);
+                ((IMovieAudioEncoder*)mField68)->SetChannels(2);
+                ((IMovieWriter*)mRecorder.mpObject)->SetAudioEncoder((IMovieAudioEncoder*)mField68);
+            }
+        }
+        ((IMovieWriter*)mRecorder.mpObject)->Init(EA::Trace::GetDefaultAllocatorX());
+
+        mFeedback = ((IFrameTextures*)GraphicsSystem_0067dda0())->Create(mWidth, mHeight, 0x15, 0, -1, 0);
+        mField30c = operator new[](mHeight * mWidth * 4, "Graphics", 0, 0, 0, 0);
+        mCapturedFrames = 0;
+        mField2fc = 0;
+        ((IMovieWriter*)mRecorder.mpObject)->Start();
+        mField310 = 0.0f;
+        mField314 = 1.0f;
+        mField2fc = 0;
+        mRecording = true;
+        (MovieRecordPath&)mFieldA4 = path;
+
+        if (!mExcludeUI)
+            ((IMovieLayers*)Renderer_0067dd50())->AddLayer(this, 0x25, 0);
+        else if (!mPlayer)
+            ((IMovieLayers*)Renderer_0067dd50())->AddLayer(this, 0x1b, 0);
+
+        // The listeners run without the lock.
+        mRecordMutex.Unlock();
+        MsgServer()->PostMsg(0x062ff413, 0, 0);
+        mRecordMutex.Lock(g_pMutexTag[0]);
+        return true;
     }
-
-    {
-        void* ar2 = *(void**)(p + 0x68);
-        ((Fv)Vt(ar2)[0x04 / 4])(ar2, EA::Trace::GetDefaultAllocatorX());
-        ((Fv)Vt(rec)[0x04 / 4])(rec, EA::Trace::GetDefaultAllocatorX());
-    }
-
-    void* fb = GraphicsSystem_0067dda0();
-    int probe[2];
-    void* r = ((Fp7)Vt(fb)[0x10 / 4])(fb, (int)&probe,
-                                      *(int*)(p + 0xb8), *(int*)(p + 0xbc),
-                                      0x15, 0, -1, 0);
-    (void)r;
-
-    {
-        int w2 = *(int*)(p + 0xbc) * *(int*)(p + 0xb8);
-        *(void**)(p + 0x30c) = operator new[]((unsigned)(w2 * 4), "Graphics", 0, 0, 0, 0);
-    }
-    *(int*)(p + 0x300) = 0;
-    *(int*)(p + 0x2fc) = 0;
-    ((F0)Vt(rec)[0x0c / 4])(rec);
-
-    *(float*)(p + 0x310) = 0.0f;
-    *(float*)(p + 0x314) = kOne;
-    *(int*)(p + 0x300) = 0;
-    *(int*)(p + 0x2fc) = 0;
-    *(bool*)(p + 0xa0) = true;
-
-    // eastl::basic_string<wchar_t>::append(this+0xa4, info)
-    ((WAppendFn)0x005c3d90)((void*)(p + 0xa4), (const wchar_t*)pInfo);
-
-    if (!*(bool*)(p + 0xcd)) {
-        void* hud = Renderer_0067dd50();
-        ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x25, 0);
-    } else if (*(void**)(p + 0x34) == 0) {
-        void* hud = Renderer_0067dd50();
-        ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x1b, 0);
-    }
-
-    ((EA::Thread::Mutex*)mx)->Unlock();
-    ((F3)Vt(MsgServer())[0x14 / 4])(MsgServer(), 0x062ff413, 0, 0);
-    ((EA::Thread::Mutex*)mx)->Lock(g_pMutexTag[0]);
-    ((EA::Thread::Mutex*)mx)->Unlock();
-    return true;
+    return false;
 }
 
 // @ 0x00fd86f0
@@ -1264,7 +1312,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
         desc.mChannels = 2;
         desc.mBlockSize = 0x200;
         desc.mData = param;
-        ((IAudioEncoderSink*)mWidth)->Submit(&desc);
+        ((IAudioEncoderSink*)mpRecorder)->Submit(&desc);
 
         PacketList* list = &mPackets;
         PacketListNode* node = (PacketListNode*)operator new[](sizeof(PacketListNode), "EASTL", 0, 0,
@@ -1282,43 +1330,189 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
     ((EA::Thread::Mutex*)mx)->Unlock();
 }
 
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* text, const char* format, ...);                        // 0x00472fe0
+int  Snd9_System_Init(int);                                                                   // 0x01133120
+void FUN_01133250();                                                                          // 0x01133250
+bool FUN_00fc8300(unsigned int* p);                                                           // 0x00fc8300
+uint8_t FUN_00fc8330(uint32_t* p);                                                            // 0x00fc8330
+bool IsMChunk(const char* tag);                                                               // 0x00fc8620
+unsigned __cdecl AVIStreamerParseFunc(unsigned* data, unsigned size, unsigned a2, unsigned a3,
+                                      bool (__cdecl* cb)(unsigned*, unsigned), unsigned ctx, unsigned* out);  // 0x00fc81f0
+struct ICoreAllocator;
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* p);   // 0x00b5f950
+struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int key); };                                // 0x00fccdd0
+namespace rw { namespace movie {
+struct ChunkTracker;
+int  ValidateChunk(const int* header, unsigned int size, unsigned int type, ChunkTracker* tracker,
+                   bool (*callback)(const int*, void*), void* context, unsigned int* consumed);   // 0x00fc85b0
+bool IsSCChunk(const char* data);                                                             // 0x00fc8640
+class MoviePlayer {  // defined in SPMovie/movieplayer.cpp
+public:
+    char mPad00[0xac];
+    unsigned int mWidth;                                                                      // +0xac
+    unsigned int mHeight;                                                                     // +0xb0
+    MoviePlayer* Ctor(ICoreAllocator* allocator);                                             // 0x00fca720
+    void SetStreamerParseFunc(void* func);                                                    // 0x00fca950
+    void SetStreamerVideoFilterFunc(void* func);                                              // 0x00fca970
+    void SetStreamerAudioFilterFunc(void* func);                                              // 0x00fca990
+    void SetDataCallback(void* callback);                                                     // 0x00fca9b0
+    void SetVideoFilter(void* filter);                                                        // 0x00fca9d0
+    void SetAudioCallback(void* callback);                                                    // 0x00fca9f0
+    void SetStreamerSubtitleFilter(void* filter);                                             // 0x00fcaa10
+    void SetAudioStreamFilter(void* filter);                                                  // 0x00fcaa40
+    int  ConfigureVideo(const char* path, unsigned int sizeLo, unsigned int sizeHi,
+                        unsigned int offsetLo, unsigned int offsetHi);                        // 0x00fcaa70
+    void OpenFiles(unsigned int bufferSize, int flags);                                       // 0x00fcab70
+    void SetVideoPositionX(float x);                                                          // 0x00fcb150
+    void SetVideoPositionY(float y);                                                          // 0x00fcb180
+    void SetVideoScaleX(float scale);                                                         // 0x00fcb1b0
+    void SetVideoScaleY(float scale);                                                         // 0x00fcb1e0
+}; } }
+struct MovieInfo_fd87c0 { int mWidth, mHeight, mPad, mCompressed; };
+struct IMovieRecord_fd87c0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual int GetFormat();                         // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual const wchar_t* GetFolder();              // +0x28
+    virtual void v2c(); virtual void v30();
+    virtual bool OpenEntry(int key, int a, int b, int c, int d, MovieInfo_fd87c0* info);   // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual bool GetFileName(int key, wchar_t* name);   // +0x64
+};
+struct IResourceManager_fd87c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual IMovieRecord_fd87c0* FindDatabase(int key);   // +0x58
+};
+struct PlayParams_fd87c0 {
+    int   mFilter;
+    float mScale;
+    int   mPad08[2];
+    int   mPad10;
+    bool  mShowLetterbox;                            // +0x14
+    bool  mClearScreen;                              // +0x15
+};
+static __forceinline const float& Min_fd87c0(const float& a, const float& b) { return b < a ? b : a; }
+
 // @ 0x00fd87c0
-bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
+bool cMovieSystem_s00fd_8190::PlayMovie(int movieKey, int* pParams)
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x34) != 0) return false;
+    if (!mPlayer) {
+    IMovieRecord_fd87c0* const record = ((IResourceManager_fd87c0*)SP::ResourceManager())->FindDatabase(movieKey);
+    if (!record)
+        return false;
 
-    void* rm = SP::ResourceManager();
-    void* res = ((Fp1)Vt(rm)[0x58 / 4])(rm, (int)pInfo);
-    if (!res) return false;
-
-    char namebuf[0x200];
-    int n1 = 0, n2 = 0;
-    if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x034728492) {
-        if (!((Fi2)Vt(res)[0x64 / 4])(res, (int)pInfo, (int)namebuf)) return false;
-        ((Fp0)Vt(res)[0x28 / 4])(res);
+    int width, height;
+    if (record->GetFormat() == 0x34728492) {
+        wchar_t name[0x104];
+        if (!record->GetFileName(movieKey, name))
+            return false;
+        StrSprintf((BasicString8*)mPath, "%ls%ls", record->GetFolder(), name);
+        width = 0;
+        height = 0;
     } else {
-        if (!((Fi2)Vt(res)[0x34 / 4])(res, (int)pInfo, (int)namebuf)) return false;
-        if (n1 != 0) return false;
-        ((Fp0)Vt(res)[0x28 / 4])(res);
+        MovieInfo_fd87c0 info;
+        if (!record->OpenEntry(movieKey, 0, 1, 6, 1, &info) || info.mCompressed != 0)
+            return false;
+        width = info.mWidth;
+        height = info.mHeight;
+        StrSprintf((BasicString8*)mPath, "%ls", record->GetFolder());
     }
 
-    void* alloc = EA::Trace::GetDefaultAllocatorX();
-    void* player = operator new[](0x248, "Graphics", 0, 0, 0, 0);
-    *(void**)(p + 0x34) = player;
-    (void)alloc; (void)n2; (void)namebuf;
-    if (!player) return false;
+    void* const allocator = EA::Trace::GetDefaultAllocatorX();
+    rw::movie::MoviePlayer* const memory = (rw::movie::MoviePlayer*)new ("Graphics", 0, 0, 0, 0) char[0x248];
+    mPlayer = memory ? memory->Ctor((ICoreAllocator*)allocator) : 0;
 
-    if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x041e19be) {
-        ((F1)Vt(res)[0x0c / 4])(res, 0);
-    } else if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x0376840d7) {
-        if (GetSystemAT() != 0) {
-            *(bool*)(p + 0x20) = true;
+    const int type = ((int*)movieKey)[1];
+    if (type == 0x41e19be) {
+        mPlayer->SetStreamerParseFunc(&AVIStreamerParseFunc);
+        mPlayer->SetStreamerVideoFilterFunc(&FUN_00fc8300);
+        mPlayer->SetStreamerAudioFilterFunc(&FUN_00fc8330);
+    } else if (type == 0x376840d7) {
+        mPlayer->SetStreamerParseFunc(&rw::movie::ValidateChunk);
+        mPlayer->SetStreamerVideoFilterFunc(&IsMChunk);
+        mPlayer->SetStreamerAudioFilterFunc(&rw::movie::IsSCChunk);
+        if (GetSystemAT()) {
+            Snd9_System_Init(0);
+            FUN_01133250();
+            mAudioStarted = true;
+            mPlayer->SetVideoFilter(mVideoFilter);
+            mPlayer->SetStreamerSubtitleFilter(mSubtitleFilter);
         }
     } else {
         return false;
     }
+    mPlayer->SetDataCallback(mDataCallback);
+    mPlayer->SetAudioCallback(mAudioCallback);
+    mPlayer->SetAudioStreamFilter(mAudioStreamFilter);
+
+    const char* const path = mPath[0];
+    if ((mPlayer->*(int (rw::movie::MoviePlayer::*)(const char*, __int64, __int64))&rw::movie::MoviePlayer::ConfigureVideo)(path, width, height) != 0) {
+        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Shutdown();
+        rw::movie::MoviePlayer* const player = mPlayer;
+        if (player) {
+            ((rw::movie::MoviePlayer_s00fc_b210*)player)->Release();
+            operator delete[](player);
+        }
+        mPlayer = 0;
+        return false;
+    }
+    mPlayer->OpenFiles(0x400000, 0);
+    if (!((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->PreparePlayer(1)) {
+        ((rw::movie::MoviePlayer_s00fc_b210*)mPlayer)->Shutdown();
+        rw::movie::MoviePlayer* const player = mPlayer;
+        if (player) {
+            ((rw::movie::MoviePlayer_s00fc_b210*)player)->Release();
+            operator delete[](player);
+        }
+        mPlayer = 0;
+        return false;
+    }
+
+    PlayParams_fd87c0& params = *(PlayParams_fd87c0*)mPlayParams;
+    if (params.mScale > 0.0f) {
+        mPlayer->SetVideoScaleX(params.mScale);
+        mPlayer->SetVideoScaleY(params.mScale);
+    } else {
+        const ScreenSize* const screen = Renderer_0067dd50()->GetScreenSize();
+        const float scaleY = (float)screen->mHeight / (float)mPlayer->mHeight;
+        const float scaleX = (float)screen->mWidth / (float)mPlayer->mWidth;
+        const float scale = Min_fd87c0(scaleX, scaleY);
+        mPlayer->SetVideoScaleX(scale);
+        mPlayer->SetVideoScaleY(scale);
+        mPlayer->SetVideoPositionX(SseMaxZero((float)screen->mWidth - (float)mPlayer->mWidth * scale) * 0.5f);
+        mPlayer->SetVideoPositionY(SseMaxZero((float)screen->mHeight - (float)mPlayer->mHeight * scale) * 0.5f);
+    }
+
+    params = *(const PlayParams_fd87c0*)pParams;
+    if (params.mShowLetterbox) {
+        if (!mLetterbox) {
+            cMovieLetterbox* const letterbox = (cMovieLetterbox*)new ("App", 0, 0, 0, 0) char[0x10];
+            *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&mLetterbox =
+                (EA::UTFWinControls::IWinText*)(letterbox ? letterbox->Construct() : 0);
+        }
+        if (mLetterbox) {
+            ((cMovieLetterbox*)mLetterbox)->Init();
+            ((cSPUILayout*)((cMovieLetterbox*)mLetterbox)->mpLayout)->SetVisibility(true);
+        }
+    }
+    ((RetailFxPrimitive_s00fc_cdd0*)mAudioCallback)->SetKey(mFilterKeys[params.mFilter]);
+    Renderer_0067dd50()->AddLayer(&(MovieSystemBase1&)*(MovieSystemBases*)this, 0x1b, 0);
+    if (params.mClearScreen)
+        Renderer_0067dd50()->SetLayerFlags(0x1b, 2);
+    mPlayTime = 0.0f;
+    mPaused = false;
     return true;
+    }
+    return false;
 }
 
 // @ 0x00fd8c40
