@@ -2536,68 +2536,76 @@ void cParser::ParseCommand(const char* pText)
     }
 }
 
+__forceinline unsigned FindFirst_00844270(const cString8& text, char c)
+{
+    if (text.size()) {
+        const char* p = text.mpBegin;
+        while (p != text.mpEnd && *p != c)
+            ++p;
+        if (p != text.mpEnd)
+            return static_cast<unsigned>(p - text.mpBegin);
+    }
+    return ~0u;
+}
+__forceinline cString8& AppendPart_00844270(cString8& to, const cString8& from, unsigned position, unsigned n)
+{
+    return to.append(from.mpBegin + position, from.mpBegin + position + eastl_min(n, from.size() - position));
+}
+__forceinline bool IsNameChar_00844270(unsigned char c) { return isalpha(c) || isdigit(c) || c == '_'; }
+__forceinline const char& CharAt_00844270(const cString8& text, unsigned n) { return *(text.mpBegin + n); }
+__forceinline bool IsDigit_00844270(const char& c) { return isdigit(static_cast<unsigned char>(c)) != 0; }
+
 // @ 0x00844270
+// Replaces each &name or &{name} in the text by the value of the parameter with that name.
 void SubstituteParameters(cArguments* params, cArguments* values, cString8* text)
 {
-    unsigned size = text->size();
-    if (size == 0) return;
-    const char* p = text->mpBegin;
-    while (p != text->mpEnd && *p != '&') ++p;
-    if (p == text->mpEnd) return;
-    unsigned amp = static_cast<unsigned>(p - text->mpBegin);
-    if (amp == ~0u) return;
+    unsigned name = FindFirst_00844270(*text, '&');
+    if (name == ~0u)
+        return;
 
     cString8 result;
-    unsigned start = 0;
+    unsigned end = 0;
     do {
-        unsigned total = text->size() - start;
-        unsigned len = amp - start;
-        const char* b = text->mpBegin;
-        result.append(b + start, b + start + (total < len ? total : len));
-        if (amp == ~0u) break;
-        ++amp;
-        bool brace = text->mpBegin[amp] == '{';
-        if (brace) ++amp;
-        if (amp >= text->size()) throw cError("missing parameter name");
-        unsigned char c = text->mpBegin[amp];
-        if (!(isalpha(c) || isdigit(c) || c == '_') || isdigit(static_cast<unsigned char>(text->mpBegin[amp])))
-            throw cError("bad parameter name");
-        start = amp + 1;
-        while (start < text->size()) {
-            unsigned char d = text->mpBegin[start];
-            if (!(isalpha(d) || isdigit(d) || d == '_')) break;
-            ++start;
-        }
-        if (brace && (start >= text->size() || text->mpBegin[start] != '}'))
-            throw cError("missing '}'");
-        int i = 0;
-        if (params->NumArguments() > 0) {
-            unsigned nameLen = start - amp;
-            do {
-                if (text->comparei(amp, nameLen, (*params)[i]) == 0) {
-                    if (!brace) result.push_back('(');
-                    const char* v = (*values)[i];
-                    const char* e = v + CharStrlen(v);
-                    result.append(v, e);
-                    if (!brace) result.push_back(')');
+        AppendPart_00844270(result, *text, end, name - end);
+        if (name != ~0u) {
+            ++name;
+            const bool braced = text->mpBegin[name] == '{';
+            if (braced)
+                ++name;
+            if (name >= text->size())
+                throw cError("missing parameter name");
+            if (!IsNameChar_00844270(text->mpBegin[name]) || IsDigit_00844270(CharAt_00844270(*text, name)))
+                throw cError("bad parameter name");
+            end = name + 1;
+            while (end < text->size() && IsNameChar_00844270(text->mpBegin[end]))
+                ++end;
+            if (braced && (end >= text->size() || text->mpBegin[end] != '}'))
+                throw cError("missing '}'");
+
+            int i = 0;
+            for (; i < params->NumArguments(); ++i) {
+                if (text->comparei(name, end - name, (*params)[i]) == 0) {
+                    if (!braced)
+                        result.push_back('(');
+                    result.append((*values)[i]);
+                    if (!braced)
+                        result.push_back(')');
                     break;
                 }
-                ++i;
-            } while (i < params->NumArguments());
+            }
+            if (i == params->NumArguments()) {
+                cString8 message("Unknown parameter: ", 0);
+                throw cError(AppendPart_00844270(message, *text, name, end - name).mpBegin);
+            }
+            if (braced)
+                ++end;
+            name = text->find('&', end);
+        } else {
+            break;
         }
-        if (i == params->NumArguments()) {
-            cString8 msg;
-            msg.append("Unknown parameter: ", "Unknown parameter: " + 19);
-            unsigned totalLeft = text->size() - amp;
-            unsigned lenLeft = start - amp;
-            msg.append(text->mpBegin + amp, text->mpBegin + amp + (totalLeft < lenLeft ? totalLeft : lenLeft));
-            throw cError(msg.mpBegin);
-        }
-        if (brace) ++start;
-        amp = text->find('&', start);
-    } while (start < text->size());
+    } while (end < text->size());
 
-    if (&result != text) text->assign(result.mpBegin, result.mpEnd);
+    *text = result;
 }
 
 struct cMacroDefinition {
