@@ -1333,7 +1333,6 @@ struct cJobPostFilter {
     void Init(int a, const int* p, const int* q, bool b81);
 };
 typedef unsigned int uint;
-#define VSLOT(obj, idx) ((*(void***)(obj))[idx])
 void operator delete(void*, const char*, int, int, int, int);
 struct RefVec_s007b_87f0 {  // 0041eb80 = ~RefVector
     void* b;
@@ -1410,15 +1409,6 @@ struct cFilterChainJob {
     void Shutdown();
     int  AddFilter(IRel* p);
 };
-struct PtrFixedVec {
-    void** begin;
-    void** end;
-    void** cap;
-    void*  buf[14];
-    PtrFixedVec() { begin = end = buf; cap = buf + 14; }
-    ~PtrFixedVec() { if (begin && begin != buf) operator delete[](begin); }
-};
-struct BBox6 { float mn[3]; float mx[3]; };
 struct CaptureCam {
     virtual void v0();
     virtual void AddRef();
@@ -6069,56 +6059,69 @@ ThumbObject_s007b8780::~ThumbObject_s007b8780()
     ((RefVec*)((char*)this + 0x20))->~RefVec();
 }
 
-// @ 0x007b87f0
-void __stdcall ComputeBoundingSphere(void* obj, float* outCenter, float* outRadius)
+namespace AO {
+// The models that FindModels returns: eastl::fixed_vector with its constructor and destructor.
+struct ModelFixedVector : public eastl::fixed_vector<SP::cMWModel*, 16, 1> {
+    ModelFixedVector() { mpPoolBegin = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    SP::cMWModel*& operator[](uint32_t i) { return mpBegin[i]; }
+    ~ModelFixedVector() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+};
+inline cSPVector3 Add(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 Scale(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline float Length(const cSPVector3& v) { return (float)sqrt(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+inline bool IsEmpty(const BoundingBox& box) { return box.mMin.x > box.mMax.x; }
+__forceinline void AddBoundingBox(BoundingBox& box, const BoundingBox& other)
 {
-    PtrFixedVec vec;
-    BBox6 bb;
-    bb.mn[0] = bb.mn[1] = bb.mn[2] = 0.0f;
-    bb.mx[0] = bb.mx[1] = 0.0f;
-    ((unsigned char*)&bb.mx[2])[0] = 0;
-    ((unsigned char*)&bb.mx[2])[1] = 0;
-
-    typedef bool (__thiscall* GetFn)(void*, PtrFixedVec*, BBox6*);
-    if (!((GetFn)VSLOT(obj, 11))(obj, &vec, &bb))
-        return;
-
-    bb.mn[0] = bb.mn[1] = bb.mn[2] = FLT_MAX;
-    bb.mx[0] = bb.mx[1] = bb.mx[2] = -FLT_MAX;
-
-    uint n = (uint)(vec.end - vec.begin);
-    for (uint i = 0; i < n; i++) {
-        void* e = vec.begin[i];
-        uint flags = *(uint*)((char*)e + 4);
-        if (((flags >> 15) & 1) && (flags & 1)) {
-            typedef const float* (__thiscall* BoundsFn)(void*, void*);
-            const float* b = ((BoundsFn)VSLOT(obj, 24))(obj, e);
-            const float* p = (const float*)((char*)e + 0xc);
-            float lo0 = p[0] + b[0], lo1 = p[1] + b[1], lo2 = p[2] + b[2];
-            float hi0 = p[0] + b[3], hi1 = p[1] + b[4], hi2 = p[2] + b[5];
-            if (bb.mn[0] > bb.mx[0]) {
-                bb.mn[0] = lo0; bb.mn[1] = lo1; bb.mn[2] = lo2;
-                bb.mx[0] = hi0; bb.mx[1] = hi1; bb.mx[2] = hi2;
-            } else {
-                if (bb.mn[0] > lo0) bb.mn[0] = lo0;
-                if (hi0 > bb.mx[0]) bb.mx[0] = hi0;
-                if (bb.mn[1] > lo1) bb.mn[1] = lo1;
-                if (hi1 > bb.mx[1]) bb.mx[1] = hi1;
-                if (bb.mn[2] > lo2) bb.mn[2] = lo2;
-                if (hi2 > bb.mx[2]) bb.mx[2] = hi2;
-            }
-        }
-    }
-    if (!(bb.mn[0] > bb.mx[0])) {
-        float dx = bb.mx[0] - bb.mn[0];
-        float dy = bb.mx[1] - bb.mn[1];
-        float dz = bb.mx[2] - bb.mn[2];
-        outCenter[0] = (bb.mx[0] + bb.mn[0]) * 0.5f;
-        outCenter[1] = (bb.mx[1] + bb.mn[1]) * 0.5f;
-        outCenter[2] = (bb.mx[2] + bb.mn[2]) * 0.5f;
-        *outRadius = sqrtf((dz * dz + dy * dy) + dx * dx) * 0.5f + 1.0f;
+    if (IsEmpty(box)) {
+        box = other;
+    } else {
+        if (box.mMin.x > other.mMin.x) box.mMin.x = other.mMin.x;
+        if (other.mMax.x > box.mMax.x) box.mMax.x = other.mMax.x;
+        if (box.mMin.y > other.mMin.y) box.mMin.y = other.mMin.y;
+        if (other.mMax.y > box.mMax.y) box.mMax.y = other.mMax.y;
+        if (box.mMin.z > other.mMin.z) box.mMin.z = other.mMin.z;
+        if (other.mMax.z > box.mMax.z) box.mMax.z = other.mMax.z;
     }
 }
+
+// @ 0x007b87f0
+void cThumbnailManagerAO::ComputeBoundingSphere(IModelWorld* world, cSPVector3* outCenter, float* outRadius)
+{
+    SP::cIModelWorld* modelWorld = (SP::cIModelWorld*)world;
+    ModelFixedVector models;
+    bool found;
+    {
+        SP::cMWPickInfo pickInfo(SP::cMWPickInfo::kLevelBoundingSphere, 0);
+        found = modelWorld->FindModels(&models, pickInfo);
+    }
+    if (found) {
+        BoundingBox bounds;
+        bounds.mMin = cSPVector3(FLT_MAX, FLT_MAX, FLT_MAX);
+        bounds.mMax = cSPVector3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+        for (uint32_t i = 0, count = models.size(); i < count; ++i) {
+            const uint32_t flags = *(const uint32_t*)models[i]->mFlags;
+            const bool flag15 = ((flags >> 15) & 1) != 0;
+            const bool flag0 = (flags & 1) != 0;
+            if (flag15 && flag0) {
+                BoundingBox box = (const BoundingBox&)modelWorld->StallGetBoundingBox(models[i]);
+                const cSPVector3& position = models[i]->mTransform.mTranslation;
+                box.mMin.x = position.x + box.mMin.x;
+                box.mMin.y = position.y + box.mMin.y;
+                box.mMin.z = position.z + box.mMin.z;
+                box.mMax.x = position.x + box.mMax.x;
+                box.mMax.y = position.y + box.mMax.y;
+                box.mMax.z = position.z + box.mMax.z;
+                AddBoundingBox(bounds, box);
+            }
+        }
+        if (!IsEmpty(bounds)) {
+            *outCenter = Scale(Add(bounds.mMax, bounds.mMin), 0.5f);
+            *outRadius = Length(Subtract(bounds.mMax, bounds.mMin)) * 0.5f + 1.0f;
+        }
+    }
+}
+}  // namespace AO
 
 struct Object_007b8b30 {
     virtual ~Object_007b8b30();

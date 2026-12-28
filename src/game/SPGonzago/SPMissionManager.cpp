@@ -2022,7 +2022,7 @@ void C_00fec590_s01012910::FUN_00fecbb0(uint32_t nKey)
 
 // @ 0x00fecbf0
 struct C_00e5c780_s00fecbf0 { int find(unsigned int, unsigned int); };  // 0x00e5c780 eastl::rbtree::find(out, key)
-uint32_t C_00fec590_s01012910::FUN_00fecbf0()
+__declspec(noinline) uint32_t C_00fec590_s01012910::FUN_00fecbf0()
 {
     int t1002 = (int)this;
     int t1003 = (int)FUN_00685520(2);
@@ -3211,139 +3211,136 @@ char cSPMissionManager_s00fe_e3d0::FUN_00feecb0()
     return 0;
 }
 
+// eastl::vector<float> as the mission choice uses it: the weight of each candidate.
+struct WeightVector_00feed30 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    int mAllocator[2];
+    WeightVector_00feed30() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~WeightVector_00feed30()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __forceinline void resize(int n) { ((SpVectorF*)this)->resize(n); }
+    float& operator[](int i) { return mpBegin[i]; }
+};
+
 // @ 0x00feed30
+// Chooses the next mission that an empire gives for a planet: the tutorial's for the player's home planet, else one
+// drawn by weight. A mission that cannot be made loses its weight, and another one is drawn.
 unsigned cSPMissionManager_s00fe_e3d0::FUN_00feed30(void* empire, void* planet)
 {
-    if (!FUN_00fee3d0(empire, planet)) {
+    if (!FUN_00fee3d0(empire, planet))
         return 0;
-    }
-    cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
-    void* home = cEmpireGetHomePlanet(player);
+    void* const player = SP::GetPlayerEmpire();
+    void* const home = cEmpireGetHomePlanet(player);
     unsigned result = 0;
-    SpVectorF weights;
-
     if (empire == player) {
         if (planet == home) {
             unsigned id = GetNextAvailableTutorialMission();
-            if (mForcedMission != 0) {
+            if (mForcedMission)
                 id = (unsigned)mForcedMission;
-            }
             result = (unsigned)CreateMissionFromID(id, planet, empire, 0);
             mForcedMission = 0;
-            return result;
-        }
-        int count = (int)(mColEnd - mColBegin);
-        weights.mpBegin = 0;
-        weights.mpEnd = 0;
-        weights.mpCap = 0;
-        weights.resize(count);
-        for (int i = 0; i < count; i++) {
-            Req38* req = &mColBegin[i];
-            float value = 0.0f;
-            if (FUN_00febd30(i)) {
-                int w = GetMissionWeightForColony(req->mMissionID);
-                float wf = (float)w;
-                value = FUN_00fedfe0(req->mMissionID) * wf;
-            }
-            weights.mpBegin[i] = value;
-        }
-        bool done = false;
-        do {
-            int idx = FUN_00fec010((int *)&weights);
-            if (idx < 0 || idx >= count) {
-                break;
-            }
-            unsigned id = mColBegin[idx].mMissionID;
-            if (mForcedMission != 0) {
-                id = (unsigned)mForcedMission;
-            }
-            result = (unsigned)CreateMissionFromID(id, planet, empire, 0);
-            if (result == 0) {
-                for (int i = 0; i < count; i++) {
-                    if (mColBegin[i].mMissionID == id) {
-                        weights.mpBegin[i] = 0.0f;
-                    }
+        } else {
+            const int count = (int)(mColEnd - mColBegin);
+            WeightVector_00feed30 weights;
+            weights.resize(count);
+            for (int i = 0; i < count; ++i) {
+                const unsigned id = mColBegin[i].mMissionID;
+                float weight;
+                if (FUN_00febd30(i)) {
+                    const float base = (float)GetMissionWeightForColony(id);
+                    weight = base * FUN_00fedfe0(id);
+                } else {
+                    weight = 0.0f;
                 }
-            } else {
-                done = true;
+                weights[i] = weight;
             }
-            mForcedMission = 0;
-        } while (!done);
+            bool done = false;
+            do {
+                const int index = FUN_00fec010((int*)&weights);
+                if (index < 0 || index >= count)
+                    break;
+                unsigned id = mColBegin[index].mMissionID;
+                if (mForcedMission)
+                    id = (unsigned)mForcedMission;
+                result = (unsigned)CreateMissionFromID(id, planet, empire, 0);
+                if (!result) {
+                    for (int i = 0; i < count; ++i) {
+                        if (mColBegin[i].mMissionID == id)
+                            weights[i] = 0.0f;
+                    }
+                } else {
+                    done = true;
+                }
+                mForcedMission = 0;
+            } while (!done);
+        }
     } else {
         if (FUN_00fecbf0()) {
             unsigned key = 0x2ab57fac;
             MapNode* slot;
-            MapNode* node = *mStates.find(&slot, &key);
+            MapNode* const node = *mStates.find(&slot, &key);
             if (node == &mStates.mAnchor || (node->mValue != 2 && node->mValue != 3)) {
                 result = (unsigned)CreateMissionFromID(0x2ab57fac, planet, empire, 0);
-                if (result != 0) {
-                    goto cleanup;
-                }
+                if (result)
+                    return result;
             }
-            char* ts = ((cGameNounManager_s00fe_e3d0*)SP::NounManager())->GetCurrentTerrainSphere();
-            void* out = 0;
-            if (((TerrainSphere*)ts)->FUN_00c75d70(empire, &out)) {
-                result = (unsigned)CreateMissionFromID((unsigned)out, planet, empire, 0);
-                if (result != 0) {
-                    goto cleanup;
-                }
+            void* mission;
+            if (((TerrainSphere*)((cGameNounManager_s00fe_e3d0*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c75d70(empire, &mission)) {
+                result = (unsigned)CreateMissionFromID((unsigned)mission, planet, empire, 0);
+                if (result)
+                    return result;
             }
         }
-        int count = (int)(mNpcEnd - mNpcBegin);
-        weights.mpBegin = 0;
-        weights.mpEnd = 0;
-        weights.mpCap = 0;
+        const int count = (int)(mNpcEnd - mNpcBegin);
+        WeightVector_00feed30 weights;
         weights.resize(count);
-        for (int i = 0; i < count; i++) {
-            Req38* req = &mNpcBegin[i];
-            float value = 0.0f;
+        for (int i = 0; i < count; ++i) {
+            const unsigned id = mNpcBegin[i].mMissionID;
+            float weight;
             if (IsNPCMissionAvailable(empire, i)) {
-                int w = GetMissionWeightForEmpire(req->mMissionID, empire);
-                float wf = (float)w;
-                value = FUN_00fedf20(req->mMissionID) * wf;
+                const float base = (float)GetMissionWeightForEmpire(id, empire);
+                weight = base * FUN_00fedf20(id);
+            } else {
+                weight = 0.0f;
             }
-            weights.mpBegin[i] = value;
+            weights[i] = weight;
         }
         bool done = false;
         do {
-            int idx = FUN_00fec010((int *)&weights);
-            if (idx < 0 || idx >= count) {
+            const int index = FUN_00fec010((int*)&weights);
+            if (index < 0 || index >= count)
                 break;
-            }
-            unsigned id = mNpcBegin[idx].mMissionID;
-            if (mForcedMission != 0) {
+            unsigned id = mNpcBegin[index].mMissionID;
+            if (mForcedMission)
                 id = (unsigned)mForcedMission;
-            }
             if (id == 0x9bd15777) {
                 if (FUN_00fecbf0()) {
                     void* asset = 0;
-                    StarMgr* star = (StarMgr*)SP::StarManager();
-                    star->PickRandomAsset(&asset, 1);
-                    if (asset != 0) {
+                    ((StarMgr*)SP::StarManager())->PickRandomAsset(&asset, 1);
+                    if (asset) {
                         result = (unsigned)CreateMissionFromID(0x831e4599, planet, empire, 0);
-                        if (result != 0) {
+                        if (result)
                             ((cMissionHelper*)result)->FUN_00c4b240(asset);
-                        }
                     }
                 }
             } else {
                 result = (unsigned)CreateMissionFromID(id, planet, empire, 0);
             }
-            if (result != 0) {
-                done = true;
-            } else {
-                for (int i = 0; i < count; i++) {
-                    if (mNpcBegin[i].mMissionID == id) {
-                        weights.mpBegin[i] = 0.0f;
-                    }
+            if (!result) {
+                for (int i = 0; i < count; ++i) {
+                    if (mNpcBegin[i].mMissionID == id)
+                        weights[i] = 0.0f;
                 }
+            } else {
+                done = true;
             }
             mForcedMission = 0;
         } while (!done);
-    }
-cleanup:
-    if (weights.mpBegin != 0 && ((unsigned*)weights.mpBegin)[-1] != 0) {
-        ::operator delete[](weights.mpBegin);
     }
     return result;
 }

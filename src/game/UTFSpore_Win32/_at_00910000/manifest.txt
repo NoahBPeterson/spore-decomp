@@ -23,3 +23,5 @@
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?HslToRgb@@YAXMMMPAE00@Z  00917f80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?GetAddressInfo@ExceptionHandlerWin32@@QAEIEIPAUAddressInfoStrings@@PAI@Z  0091d830  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?SetupGrad@@YAHPBM0HPAMH@Z  00917e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?AddY@SpriteList@@QAEXPBM@Z  00917ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  ?AddX@SpriteList@@QAEXPBM@Z  009177b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
