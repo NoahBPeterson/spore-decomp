@@ -1,2 +1,1 @@
 00d25ca0  193  register allocation / scheduling only; arithmetic and copy block identical, MSVC interleaves the mV48 subtract and reuses g_147a304 differently (339 vs 340 bytes). equiv: PASS (303 valid, 100% coverage)
-00d26030  728  structural: 923-byte planet-anchor routine; recreated branch and stack layout differs from the original (887 vs 923 bytes). equiv: WEAK (400 valid, 5.3% coverage; planet/avatar imports not faked)

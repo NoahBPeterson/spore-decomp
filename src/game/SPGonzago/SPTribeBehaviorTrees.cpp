@@ -544,7 +544,6 @@ namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat co
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 using SP::sMathRandom;
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
-void UpdateCreatureToolInteractions(void*);  // 0x00c238b0
 void FUN_00d9aa20(void*);  // 0x00d9aa20
 float RandomRange(float, float);  // 0x00572a10
 using rw::math::vpu::Quaternion;
@@ -9769,7 +9768,6 @@ struct il2c_vc4_s00daa070 {
     virtual void s25(); virtual void s26(); virtual void s27();
     virtual float s28();
 };
-void UpdateCreatureToolInteractions(void* pManager);  // 0x00c238b0
 struct il2c_Vf_s00daa070 { float x, y, z; };
 // @ 0x00daa070
 F10 __cdecl FUN_00daa070(void* p, u32, u32, u32 nFlags)
@@ -9789,7 +9787,7 @@ F10 __cdecl FUN_00daa070(void* p, u32, u32, u32 nFlags)
         float t1054 = il2c_v0.x;
         float t1058 = (*(float*)&nFlags);
         if (((float)(((float)(((float)(((float)t1048) * t1048)) + ((float)(((float)t1051) * t1051)))) + ((float)(((float)t1054) * t1054)))) > ((float)(((float)t1058) * t1058))) {
-            ((void (__thiscall*)(void*))&::UpdateCreatureToolInteractions)(p);
+            ((SP::cSPCreatureCitizen*)p)->CheckAwareness();
         }
         *(int*)((char*)(((int)(*(int*)((char*)p + 2892)))) + 1532) &= (-129);
     }

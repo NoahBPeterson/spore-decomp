@@ -47,3 +47,4 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?e92a10_c@@YAXPAX@Z  00e92a10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?DoInsertValue@SpatialEffectVector@Simulator@@QAEXPAUtEffectInfo@2@ABU32@@Z  00c8a910  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?CreateEffectInternal@cSpatialObject@Simulator@@QAEPAUSpatialEffect@2@PAXH0H@Z  00c8ae20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?UpdateEffects@cSpatialObject@Simulator@@QAEXXZ  00c8aa60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

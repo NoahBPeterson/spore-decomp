@@ -16,3 +16,5 @@
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?SetLocalExtents@SpatialObjS_s00b308f0@@QAEXABUBBox@@M@Z  00c89160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?LoadModel@SpatialObjS_s00b308f0@@QAE_NPAVcIModelWorld@SP@@@Z  00c8a550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?funcE30@SpatialObjS_s00b308f0@@QAE_NXZ  00c88e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?SetEffectHeight@Spatial@@QAEXHM@Z  00c8a200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?MoveEffects@Spatial@@QAEXABUcTransform@Swarm@EA@@@Z  00c89d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

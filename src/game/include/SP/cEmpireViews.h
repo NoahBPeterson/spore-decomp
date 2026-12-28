@@ -11,6 +11,7 @@ namespace SP {
 class cEmpire_s00c3_2980 {                // SPGonzago/SPEmpire.cpp
 public:
     cSPColorRGB_s00c3_2980 GetColor();    // 0x00c32cd0
+    void SetSpecies(void* species);       // 0x00c33690
 };
 }
 struct Empire_s00bc_e4c0 {                // SPGonzago/SmallFunctions.cpp

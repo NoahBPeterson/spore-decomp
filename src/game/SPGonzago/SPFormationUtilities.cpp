@@ -14,6 +14,8 @@ extern float g_defCenter[3];   // 0x167aec4
 extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
 #include <intrin.h>
+#include <new>
+#include "sse_helpers.h"
 #include "SP/GonzagoSystems.h"
 #include "hkThreadMemory.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -539,6 +541,9 @@ class cActionCircle_s00af_9aa0 {
     tSlot* mpEnd;
     tSlot* mpCapacity;
     int mAllocator[2];
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    tSlot& operator[](int i) { return mpBegin[i]; }
   } mSlots;
 
   void SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude);  // 0xaf9cf0
@@ -647,22 +652,18 @@ namespace SP {
 class cGameData_s00af_d1c0 : public EA::IRefCounted {};   // AddRef +0, Release +4
 }
 namespace SP {
-class cGameDataRef {
- public:
-	cGameData_s00af_d1c0* mpObject;                    // +0
-	void AddRef() { if (mpObject) mpObject->AddRef(); }
-	void Release() { if (mpObject) mpObject->Release(); }
-};
-}
-namespace SP {
 class cActionCircle_s00af_d1c0 {
  public:
 	struct tSlot {                          // 0x18 bytes
 		bool mOccupied;                     // +0x0
 		char _pad0[3];
-		cGameDataRef mReservingNoun;        // +0x4
+		EA::AutoRefCount<cGameData_s00af_d1c0> mReservingNoun;  // +0x4
 		unsigned int mReservingId;          // +0x8
-		Vector3 mPos;                    // +0xc
+		cSPVector3 mPos;                    // +0xc
+
+		tSlot(const cSPVector3& pos) : mOccupied(false), mReservingNoun(0), mReservingId(0), mPos(pos) {}
+		tSlot(const tSlot& x)
+			: mOccupied(x.mOccupied), mReservingNoun(x.mReservingNoun), mReservingId(x.mReservingId), mPos(x.mPos) {}
 	};
 
 	struct SlotVector {
@@ -673,25 +674,17 @@ class cActionCircle_s00af_d1c0 {
 		__forceinline void Erase(tSlot* first, tSlot* last) {          // 0x00afc0d0
 			((cSlotVec*)this)->EraseRange((::tSlot*)first, (::tSlot*)last);
 		}
-		__forceinline void InsertAtEnd(tSlot* where, tSlot* value) {   // 0x00afc150
+		__forceinline void InsertAtEnd(tSlot* where, const tSlot* value) {   // 0x00afc150
 			((cSlotVec*)this)->InsertOne((::tSlot*)where, (::tSlot*)value);
 		}
 		void Reserve(int count);                            // 0x00afbe80
 
-		__forceinline void push_back(tSlot& value) {
-			tSlot* end = mpEnd;
-			if (end != mpCapacity) {
-				mpEnd = end + 1;
-				if (end) {
-					end->mOccupied = false;
-					end->mReservingNoun.mpObject = 0;
-					end->mReservingId = 0;
-					end->mPos = value.mPos;
-				}
-			}
-			else {
-				InsertAtEnd(end, &value);
-			}
+		void clear() { Erase(mpBegin, mpEnd); }
+		void push_back(const tSlot& value) {
+			if (mpEnd < mpCapacity)
+				::new ((void*)mpEnd++) tSlot(value);
+			else
+				InsertAtEnd(mpEnd, &value);
 		}
 	};
 
@@ -709,15 +702,9 @@ class cActionCircle_s00af_d1c0 {
 	void SetRingSlots(float radius, float density, int count);       // 0x00afd6d0
 	void SetFanSlots(float radius, float spread, int count);         // 0x00afdc00
 
-	// Appends one slot holding pos (the vector's push_back plus the temporary's release).
-	__forceinline void AddSlot(const Vector3& pos) {
-		tSlot slot;
-		slot.mOccupied = false;
-		slot.mReservingNoun.mpObject = 0;
-		slot.mReservingId = 0;
-		slot.mPos = pos;
-		mSlots.push_back(slot);
-		slot.mReservingNoun.Release();
+	// Appends one free slot at pos.
+	__forceinline void AddSlot(const cSPVector3& pos) {
+		mSlots.push_back(tSlot(pos));
 	}
 };
 }
@@ -994,108 +981,61 @@ cSPVector3 FUN_00afa510(const cSPVector3& direction, float altitude)
   return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(direction), DirectionScale(DirectionNormalize(direction), altitude));
 }
 
+static inline float DistanceSquared(const cSPVector3_s00af_9aa0& a, const cSPVector3_s00af_9aa0& b)
+{
+  const float dx = a.mX - b.mX, dy = a.mY - b.mY, dz = a.mZ - b.mZ;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+// The same distance with z added first: the order of the additions decides the retail code.
+static inline float DistanceSquaredZFirst(const cSPVector3_s00af_9aa0& a, const cSPVector3_s00af_9aa0& b)
+{
+  const float dx = a.mX - b.mX, dy = a.mY - b.mY, dz = a.mZ - b.mZ;
+  return dz * dz + (dx * dx + dy * dy);
+}
+
+// And with y subtracted first.
+static inline float DistanceSquaredYFirst(const cSPVector3_s00af_9aa0& a, const cSPVector3_s00af_9aa0& b)
+{
+  const float dy = a.mY - b.mY, dx = a.mX - b.mX, dz = a.mZ - b.mZ;
+  return dz * dz + (dx * dx + dy * dy);
+}
+
+// Returns the index of the free slot nearest to p, or -1.
 // @ 0x00afa5d0
 int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlot(const cSPVector3_s00af_9aa0* p)
 {
   float best = g_fFLTMax;
-  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-  int i = 0;
   int found = -1;
-  if (3 < n) {
-    tSlot* a = mSlots.mpBegin;
-    tSlot* b = mSlots.mpBegin + 1;
-    tSlot* c = mSlots.mpBegin + 2;
-    tSlot* d = mSlots.mpBegin + 3;
-    do {
-      if (!a->mOccupied) {
-        float dx = p->mX - a->mPos.mX, dy = p->mY - a->mPos.mY, dz = p->mZ - a->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i; best = dist; }
+  const int n = mSlots.size();
+  for (int i = 0; i < n; ++i) {
+    const tSlot& slot = mSlots[i];
+    if (!slot.mOccupied) {
+      const float distance = DistanceSquaredYFirst(*p, slot.mPos);
+      if (distance < best) {
+        found = i;
+        best = distance;
       }
-      if (!b->mOccupied) {
-        float dx = p->mX - b->mPos.mX, dy = p->mY - b->mPos.mY, dz = p->mZ - b->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 1; best = dist; }
-      }
-      if (!c->mOccupied) {
-        float dx = p->mX - c->mPos.mX, dy = p->mY - c->mPos.mY, dz = p->mZ - c->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 2; best = dist; }
-      }
-      if (!d->mOccupied) {
-        float dx = p->mX - d->mPos.mX, dy = p->mY - d->mPos.mY, dz = p->mZ - d->mPos.mZ;
-        float dist = (dx * dx + dy * dy) + dz * dz;
-        if (dist < best) { found = i + 3; best = dist; }
-      }
-      i += 4;
-      a += 4;
-      b += 4;
-      c += 4;
-      d += 4;
-    } while (i < n - 3);
-  }
-  for (; i < n; i++) {
-    tSlot* s = mSlots.mpBegin + i;
-    if (!s->mOccupied) {
-      float dx = p->mX - s->mPos.mX, dy = p->mY - s->mPos.mY, dz = p->mZ - s->mPos.mZ;
-      float dist = (dx * dx + dy * dy) + dz * dz;
-      if (dist < best) { found = i; best = dist; }
     }
   }
   return found;
 }
 
+// As above, but nearest to p (times weight) and q together.
 // @ 0x00afa7c0
 int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlotWeighted(const cSPVector3_s00af_9aa0* p, const cSPVector3_s00af_9aa0* q, float weight)
 {
   float best = g_fFLTMax;
-  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-  int i = 0;
   int found = -1;
-  if (3 < n) {
-    tSlot* a = mSlots.mpBegin;
-    tSlot* b = mSlots.mpBegin + 1;
-    tSlot* c = mSlots.mpBegin + 2;
-    tSlot* d = mSlots.mpBegin + 3;
-    do {
-      if (!a->mOccupied) {
-        float px = p->mX - a->mPos.mX, py = p->mY - a->mPos.mY, pz = p->mZ - a->mPos.mZ;
-        float qx = q->mX - a->mPos.mX, qy = q->mY - a->mPos.mY, qz = q->mZ - a->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i; best = dist; }
+  const int n = mSlots.size();
+  for (int i = 0; i < n; ++i) {
+    const tSlot& slot = mSlots[i];
+    if (!slot.mOccupied) {
+      const float distance = DistanceSquaredZFirst(*p, slot.mPos) * weight + DistanceSquared(*q, slot.mPos);
+      if (distance < best) {
+        found = i;
+        best = distance;
       }
-      if (!b->mOccupied) {
-        float px = p->mX - b->mPos.mX, py = p->mY - b->mPos.mY, pz = p->mZ - b->mPos.mZ;
-        float qx = q->mX - b->mPos.mX, qy = q->mY - b->mPos.mY, qz = q->mZ - b->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i + 1; best = dist; }
-      }
-      if (!c->mOccupied) {
-        float px = p->mX - c->mPos.mX, py = p->mY - c->mPos.mY, pz = p->mZ - c->mPos.mZ;
-        float qx = q->mX - c->mPos.mX, qy = q->mY - c->mPos.mY, qz = q->mZ - c->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i + 2; best = dist; }
-      }
-      if (!d->mOccupied) {
-        float px = p->mX - d->mPos.mX, py = p->mY - d->mPos.mY, pz = p->mZ - d->mPos.mZ;
-        float qx = q->mX - d->mPos.mX, qy = q->mY - d->mPos.mY, qz = q->mZ - d->mPos.mZ;
-        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-        if (dist < best) { found = i + 3; best = dist; }
-      }
-      i += 4;
-      a += 4;
-      b += 4;
-      c += 4;
-      d += 4;
-    } while (i < n - 3);
-  }
-  for (; i < n; i++) {
-    tSlot* s = mSlots.mpBegin + i;
-    if (!s->mOccupied) {
-      float px = p->mX - s->mPos.mX, py = p->mY - s->mPos.mY, pz = p->mZ - s->mPos.mZ;
-      float qx = q->mX - s->mPos.mX, qy = q->mY - s->mPos.mY, qz = q->mZ - s->mPos.mZ;
-      float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
-      if (dist < best) { found = i; best = dist; }
     }
   }
   return found;
@@ -2000,6 +1940,39 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 	}
 }
 
+static inline Vector3 ScaleVector(const Vector3& v, float s)
+{
+	Vector3 r;
+	r.x = v.x * s;
+	r.y = v.y * s;
+	r.z = v.z * s;
+	return r;
+}
+static inline cSPVector3 ScalePosition(const Vector3& v, float s)
+{
+	return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline cSPVector3 AddPosition(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static inline cSPVector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline cSPVector3 UnitVector(const Vector3& v)
+{
+	const float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_fEps);
+	return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+// The point at altitude above the planet's surface in the direction of position (as FUN_00afa510).
+static inline cSPVector3 SurfacePosition(const Vector3& position, float altitude)
+{
+	return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(position),
+	                    ScalePosition(UnitVector(position), altitude));
+}
+
+// One ring of slots, as many as fit side by side around the circle (or count, if that is fewer).
 // @ 0x00afdc00
 void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int count)
 {
@@ -2009,67 +1982,26 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 	mSlotRadius = radius;
 
 	const float halfAngle = asin(radius / total);
-	const float sides = g_PI / (halfAngle + halfAngle);
-	int numSides = (int)sides;
-	if (sides < (float)numSides) {
-		numSides = numSides - 1;
-	}
-	if (count > 0 && count < numSides) {
-		numSides = count;
-	}
+	int numSlots = SseFloorToInt(g_PI / (halfAngle * 2.0f));
+	if (count > 0 && count < numSlots)
+		numSlots = count;
 
-	const float step = g_PI / (float)numSides;
+	const float step = g_PI / numSlots;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxisAlt : CrossProduct(UnitVector(mCenter), mFacing);
 
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxisAlt;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		const float cx = mCenter.x * inv;
-		const float cy = mCenter.y * inv;
-		const float cz = mCenter.z * inv;
-		computedAxis.x = mFacing.z * cy - mFacing.y * cz;
-		computedAxis.y = mFacing.x * cz - mFacing.z * cx;
-		computedAxis.z = mFacing.y * cx - mFacing.x * cy;
-		axis = &computedAxis;
-	}
-
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
-	mSlots.Reserve(numSides);
+	mSlots.clear();
+	mSlots.Reserve(numSlots);
 
 	float angle = 0.0f;
-	for (int n = numSides; n > 0; --n) {
-		const float s = sinf(angle);
-		const float c = cosf(angle);
-
-		Vector3 p;
-		p.x = (mFacing.x * c + axis->x * s) * total;
-		p.y = (mFacing.y * c + axis->y * s) * total;
-		p.z = (mFacing.z * c + axis->z * s) * total;
-
-		Vector3 pos;
-		if (!mbRelative) {
-			Vector3 q;
-			q.x = mCenter.x + p.x;
-			q.y = mCenter.y + p.y;
-			q.z = mCenter.z + p.z;
-			const float altitude = mAltitude;
-			const float inv = 1.0f / sqrtf(((q.y * q.y + q.z * q.z) + q.x * q.x) + kNormEps);
-			Vector3 dir;
-			dir.x = q.x * inv * altitude;
-			dir.y = q.y * inv * altitude;
-			dir.z = q.z * inv * altitude;
-			const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(q);
-			pos.x = surf.x + dir.x;
-			pos.y = surf.y + dir.y;
-			pos.z = surf.z + dir.z;
-		}
-		else {
-			pos = p;
-		}
-		AddSlot(pos);
-
-		angle = angle + step;
+	for (int i = 0; i < numSlots; ++i) {
+		const float s = sin(angle);
+		const float c = cos(angle);
+		const cSPVector3 direction = AddPosition(ScaleVector(mFacing, c), ScaleVector(axis, s));
+		// The scaled direction is written in both arms: held in a local, total would not get a register.
+		mSlots.push_back(tSlot(mbRelative
+			? ScalePosition(direction, total)
+			: SurfacePosition(AddPosition(mCenter, ScalePosition(direction, total)), mAltitude)));
+		angle += step;
 	}
 }
 

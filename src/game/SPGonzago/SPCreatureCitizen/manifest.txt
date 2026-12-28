@@ -95,3 +95,7 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c26170@cSPCreatureCitizen_s00c2_5a50@@QAEHXZ  00c26170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ForceOrdersUpdate@cSPCreatureCitizen_s00c2_5a50@@QAEXXZ  00c26450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c248d0@CitizenCall@@QAEXI@Z  00c248d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?PostDataLoad@cSPCreatureCitizen@SP@@UAE_NI@Z  00c276d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?Init@cSPCreatureCitizen@SP@@UAEXPAVcCity@2@PAVcTribe@2@W4eCreatureAge@CreatureEffects@2@ABUcSPVector3@@@Z  00c271d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?TakeHit@CitizenCombatant@@UAEXMIW4eDamageType@cCombatant@SP@@ABUcSPVector3@@PAV34@@Z  00c267e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?CheckAwareness@cSPCreatureCitizen@SP@@QAEXXZ  00c238b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

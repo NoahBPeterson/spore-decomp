@@ -1,3 +1,1 @@
 # complete behaviorally-equivalent source, not byte-exact (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00afa5d0  496  cActionCircle::FindClosestFreeSlot(point): 4-way unrolled nearest free-slot scan (FLT_MAX sentinel). Complete, but cl's unroll/index and FP register allocation differ substantially from orig [equiv: WEAK]
-00afa7c0  841  cActionCircle::FindClosestFreeSlotWeighted(p,q,weight): two-query-point variant of the 4-way unrolled scan (dist = (|p-slot|^2)*weight + |q-slot|^2, three query points p/q plus slot); cl scheduling/register allocation differs [equiv: WEAK]

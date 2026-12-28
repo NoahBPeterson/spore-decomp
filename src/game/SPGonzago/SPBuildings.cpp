@@ -656,8 +656,6 @@ void*  __cdecl FUN_00bfc720(void* a);                            // 0xbfc720
 void*  __cdecl FUN_00c8b2e0(void* a);                            // 0xc8b2e0 Simulator::cSpatialObject
 void*  __cdecl FUN_00bd9bf0(void* a);                            // 0xbd9bf0 SP::cCity::GetCivilization
 
-static __forceinline void* FUN_00b3d480(float a, float b, float c, float d, float e, float f) { return ((void* (__cdecl*)(float, float, float, float, float, float))::SP::CastingManager)(a, b, c, d, e, f); }  // 0xb3d480
-void*  __cdecl FUN_00d5cfd0(void* a, void* b, void* c, void* d, void* e, void* f); // 0xd5cfd0
 static __forceinline void* FUN_00b3d350(void* a) { return ((void* (__cdecl*)(void*))::SP::PlanetModel)(a); }  // 0xb3d350 SP::PlanetModel
 struct SVector3;
 struct cPlanetModel_s00b8_bb70 { bool FindClosestWater(SVector3 const*, float, SVector3*); };  // 0x00b8bb70
@@ -716,7 +714,7 @@ struct cOwnerT {
     void  UpdateCityFlags(void* pObj);   // 0x00bcd890
     bool  func7Ch(void* pPlanet);                                // 0x00bcda00
     __declspec(noinline) void  RefreshModelKeys();            // 0x00bcda90
-    __declspec(noinline) void  GetNextWanderNode(char mode, int count); // 0x00bcd690
+    __declspec(noinline) void  PossiblyEjectCitizensFromBuilding(bool killed, int damageType); // 0x00bcd690
 };
 __forceinline void cBuilding::FUN_00bcd4e0(u32 param_2) { ((cOwnerT*)this)->SetModelKey2((void*)param_2); }
 
@@ -878,7 +876,7 @@ struct Flag44 { char pad[0x44]; bool mFlag; };
 
 static __forceinline void F00be9b20(PlanetRec* rec, City* city, int a, uint ownerID, float damage, int attacker, bool b) { ((void (__cdecl*)(PlanetRec*, City*, int, uint, float, int, bool))FUN_00be9b20)(rec, city, a, ownerID, damage, attacker, b); }   // 0x00be9b20
 struct Building {
-    void F00bcd690(int a, int type) { ((cOwnerT*)this)->GetNextWanderNode(a, type); }   // 0x00bcd690 (ret 8)
+    void PossiblyEjectCitizensFromBuilding(bool killed, int type) { ((cOwnerT*)this)->PossiblyEjectCitizensFromBuilding(killed, type); }   // 0x00bcd690 (ret 8)
     virtual void s00();
     virtual void s04();
     virtual void s08();
@@ -2315,52 +2313,100 @@ void* cOwnerT::GetOwnerCivilization()
     return SP::NounManager()->GetCivilizationById(id2);
 }
 
-// @ 0x00bcd690
-void cOwnerT::GetNextWanderNode(char mode, int count)
+// The parts of SP::cBuilding that PossiblyEjectCitizensFromBuilding reads, at their retail offsets.
+struct Combatant_s00bcd690 {                                       // SP::cCombatant
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual cSPVector3 GetTargetOffset();                          // +0x20 (name inferred)
+};
+struct CitizenVisualizer_s00bcd690 {                               // SP::cAbandonedCitizenVisualizer
+    void EjectCitizens(int minCount, int maxCount, int empireID, cSPVector3 position, cSPVector3 velocity);   // 0x00d5cfd0
+};
+struct CastingManager_s00bcd690 {
+    unsigned char pad_000[0xbc];
+    CitizenVisualizer_s00bcd690* mpCitizenVisualizer;              // +0xbc
+    CitizenVisualizer_s00bcd690* GetCitizenVisualizer() { return mpCitizenVisualizer; }
+};
+static __forceinline int Distance_s00bcd690(const cSPTransform* first, const cSPTransform* last) { return last - first; }
+struct TransformVector_s00bcd690 {                                 // eastl::vector<cSPTransform>
+    cSPTransform* mpBegin;
+    cSPTransform* mpEnd;
+    const cSPTransform& operator[](int i) const { return mpBegin[i]; }
+};
+struct Building_s00bcd690 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48();
+    virtual int GetOwnerEmpire();                                  // +0x4c
+    unsigned char pad_004[0x34 - 0x4];
+    Spatial mSpatial;                                              // +0x34
+    unsigned char pad_038[0x120 - 0x34 - sizeof(Spatial)];
+    Combatant_s00bcd690 mCombatant;                                // +0x120
+    unsigned char pad_124[0x308 - 0x124];
+    TransformVector_s00bcd690 mDamageTransformsWorld;              // +0x308
+};
+typedef rw::math::fpu::Vector3Template<float, 0> RwVec3_s00bcd690;
+static __forceinline RwVec3_s00bcd690 Sum_s00bcd690(const RwVec3_s00bcd690& a, const RwVec3_s00bcd690& b)
 {
-    if (!((bool (__thiscall*)(void*))vc((u8*)this + 0x34, 0x48))((u8*)this + 0x34))
-        return;
+    RwVec3_s00bcd690 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline RwVec3_s00bcd690 Scaled_s00bcd690(const RwVec3_s00bcd690& v, float s)
+{
+    RwVec3_s00bcd690 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
 
-    u32 kind;
-    if (mode == 0) {
-        if (count != 0) return;
-        if ((float)((float)::RandomRange(1.0f)) >= 0.33f) return;
-        kind = 1;
-        count = 2;
+// SP::cBuilding::PossiblyEjectCitizensFromBuilding(bool, SP::cCombatant::eDamageType): a hit throws citizens out of
+// the building, from a random damage spot, or from the middle when the building dies or has no damage spots.
+// @ 0x00bcd690
+void cOwnerT::PossiblyEjectCitizensFromBuilding(bool killed, int damageType)
+{
+    Building_s00bcd690* const self = (Building_s00bcd690*)this;
+    if (!self->mSpatial.IsOnView()) return;
+
+    int minCount, maxCount;
+    if (killed) {
+        minCount = 2;
+        maxCount = 5;
     } else {
-        kind = 2;
-        count = 5;
+        if (damageType != 0) return;
+        if (!((float)::RandomRange(1.0f) < 0.33f)) return;
+        minCount = 1;
+        maxCount = 2;
     }
 
-    float ox = gDefaultOffset.x;
-    float oy = gDefaultOffset.y;
-    float oz = gDefaultOffset.z;
-    float px = ox, py = oy, pz = oz;
-
-    if (mode != 1 && *(u32*)((u8*)this + 0x308) != *(u32*)((u8*)this + 0x30c)) {
-        u32 span = *(u32*)((u8*)this + 0x30c) - *(u32*)((u8*)this + 0x308);
-        u32 i = SP::sMathRandom.RandomUint32Uniform(span / 0x38);
-        u8* e = (u8*)(*(u32*)((u8*)this + 0x308) + i * 0x38);
-        px = *(float*)(e + 4);
-        py = *(float*)(e + 8);
-        pz = *(float*)(e + 0xc);
-        float s = (float)((float)::RandomRange(5.0f)) + 4.0f;
-        ox = *(float*)(e + 0x20) * s;
-        oy = *(float*)(e + 0x24) * s;
-        oz = *(float*)(e + 0x28) * s;
+    RwVec3_s00bcd690 position;
+    RwVec3_s00bcd690 velocity;
+    velocity.x = gDefaultOffset.x;
+    velocity.y = gDefaultOffset.y;
+    velocity.z = gDefaultOffset.z;
+    if (killed != true && self->mDamageTransformsWorld.mpBegin != self->mDamageTransformsWorld.mpEnd) {
+        const cSPTransform& spot = self->mDamageTransformsWorld[SP::sMathRandom.RandomUint32Uniform(
+            Distance_s00bcd690(self->mDamageTransformsWorld.mpBegin, self->mDamageTransformsWorld.mpEnd))];
+        position = spot.mTranslation;
+        const float speed = (float)::RandomRange(5.0f) + 4.0f;
+        const cSPVector3 v = Scaled_s00bcd690(spot.mRotation.yAxis, speed);
+        velocity.x = v.x;
+        velocity.y = v.y;
+        velocity.z = v.z;
     } else {
-        Vec3 tmp;
-        float* r = (float*)((void* (__thiscall*)(void*, Vec3*))vc((u8*)this + 0x120, 0x20))(
-            (u8*)this + 0x120, &tmp);
-        float* q = (float*)((void* (__thiscall*)(void*))vc((u8*)this + 0x34, 0x2c))((u8*)this + 0x34);
-        px = r[0] + q[0];
-        py = r[1] + q[1];
-        pz = r[2] + q[2];
+        const cSPVector3 p(Sum_s00bcd690((const RwVec3_s00bcd690&)self->mSpatial.GetPosition(), self->mCombatant.GetTargetOffset()));
+        position.x = p.x;
+        position.y = p.y;
+        position.z = p.z;
     }
 
-    void* eff = FUN_00b3d480(px, py, pz, ox, oy, oz);
-    u32 id = ((u32 (__thiscall*)(void*))vc(this, 0x4c))(this);
-    ((void (__thiscall*)(void*, u32, u32, u32))FUN_00d5cfd0)(*(void**)((u8*)eff + 0xbc), kind, count, id);
+    ((CastingManager_s00bcd690*)::SP::CastingManager())->GetCitizenVisualizer()->EjectCitizens(
+        minCount, maxCount, self->GetOwnerEmpire(), position, velocity);
 }
 
 // @ 0x00bcd890
@@ -3324,7 +3370,7 @@ struct Owner_s00bcece0 {
     VPAD_BCECE0(30); VPAD_BCECE0(31); VPAD_BCECE0(32);
     virtual Parent_s00bcece0* GetParent();                         // +0x84
     FlagTarget_s00bcece0* GetFlagTarget();                         // 00bcd630
-    void Func_bcd690(bool killed, int type) { ((cOwnerT*)this)->GetNextWanderNode(killed, type); }                       // 00bcd690
+    void PossiblyEjectCitizensFromBuilding(bool killed, int type) { ((cOwnerT*)this)->PossiblyEjectCitizensFromBuilding(killed, type); }   // 0x00bcd690
     void Func_bcd550(int a) { ((cOwnerT*)this)->SetFlag(a); }                                       // 00bcd550
     void Func_bcda90() { ((cOwnerT*)this)->RefreshModelKeys(); }                                            // 00bcda90
 };
@@ -3489,7 +3535,7 @@ void Combatant_s00bcece0::Hit(float dmg, int attacker, int type, uint32_t extra,
     }
 
     if (mpAggro && !mpAggro->IsDone()) {
-        GetOwner()->Func_bcd690(killed, type);
+        GetOwner()->PossiblyEjectCitizensFromBuilding(killed, type);
         if (type == 0) {
             Vec3_s00bcece0* p = GetSpatial()->GetPosition();
             Vec3_s00bcece0 pos = *p;
@@ -3815,7 +3861,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3&
 
     if (!b->GetOwnerCity()->F00bd9d20() && type != 0xd)
         return;
-    b->F00bcd690(0, type);
+    b->PossiblyEjectCitizensFromBuilding(false, type);
     F00be9b20(((PlanetRec*)SP::GetActivePlanetRecord()), b->GetOwnerCity(), b->GetOwnerCity()->F00bd81f0(),
               b->GetOwnerCity()->GetPoliticalID(), damage, att, type == 0xd);
 }

@@ -14,6 +14,7 @@ extern const float kNodeRatioThreshold;
 #include "SP/cViewer.h"
 #include <xmmintrin.h>
 #include <math.h>
+#include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
@@ -24,6 +25,9 @@ extern const float kNodeRatioThreshold;
 #include "Simulator/cSelectionEffectStreamer.h"
 #include "cSPUIPosse.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIRenderer.h"
+#include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
@@ -363,20 +367,6 @@ struct CVehicleIcon_ce94 {
     virtual void SetTask(u32 id, void* layout, int); // +0x9c
     virtual void v40();
     virtual void ClearTask(int);                     // +0xa4
-};
-struct EffectDesc {
-    u32   mId;        // +0x00
-    u32   mField4;    // +0x04
-    u8    mbField8;   // +0x08
-    char  pad09[0xc - 9];
-    u8    mbFlagC;    // +0x0c
-    u8    mbFlagD;    // +0x0d
-    u8    mbFlagE;    // +0x0e
-    u8    mbFlagF;    // +0x0f
-    float mFloat10;   // +0x10
-    u32   mField14;   // +0x14
-    u32   mField18;   // +0x18
-    u32   mField1c;   // +0x1c
 };
 // ---- items of slice s00ce90c0 end
 
@@ -2205,52 +2195,56 @@ void Simulator::cCityDisplayStrategy::UpdateVehicleContinent(cGameData* vehicle)
     }
 }
 
+struct EffectsWorldView {   // EA::Swarm::cIEffectsWorld, where retail has GetRenderer one slot earlier than the header
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetRenderer() const;                                                         // +0x20
+};
+struct TextureParticleRendererView {   // EA::Swarm::cIRenderer; that header has no names for its slots
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void GetElementOffsets(int format, unsigned char* offsets);                        // +0x10
+    virtual void v14();
+    virtual bool CreateTextureParticleSet(void* streamer, const EA::Swarm::cIRenderer::cDrawInfo& info, int* set);   // +0x18
+    virtual void ReleaseTextureParticleSet(int set);                                           // +0x1c
+    virtual void UpdateTextureParticlesBoundingBox(int set, const EA::Swarm::cBoundingBox& bounds, float size);      // +0x20
+    virtual void SetTextureParticlesActive(int set, bool active);                              // +0x24
+};
+inline EA::Swarm::cBoundingBox::cBoundingBox(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) { mMin.x = minX; mMin.y = minY; mMin.z = minZ; mMax.x = maxX; mMax.y = maxY; mMax.z = maxZ; }
+inline EA::Swarm::cIRenderer::cDrawInfo::cDrawInfo()
+    : mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f), mResourceID2(~0ui64) {}
+
+// Packs a colour as ARGB bytes.
+static __forceinline unsigned int PackColor(const float& r, const float& g, const float& b, const float& a)
+{
+    unsigned char red = SseSaturate255ToByte(r);
+    unsigned char green = SseSaturate255ToByte(g);
+    unsigned char blue = SseSaturate255ToByte(b);
+    unsigned char alpha = SseSaturate255ToByteInPlace(a);
+    return ((((alpha << 8) | red) << 8 | green) << 8) | blue;
+}
+
 // @ 0x00ce9e20
 void Simulator::cSelectionEffectStreamer::BuildEffectDesc(int type, int variant)
 {
-    cSelectionEffectStreamer* self = this;
-    void* mgr = SP::EffectsManager();
-    void* sub = ((void*(__thiscall*)(void*))(*(void**)(*(char**)mgr + 0x5c)))(mgr);
-    void* fx = ((void*(__thiscall*)(void*))(*(void**)(*(char**)sub + 0x20)))(sub);
-
-    EffectDesc desc;
-    desc.mbField8 = 0;
-    desc.mField18 = 0xffffffff;
-    desc.mField1c = 0xffffffff;
-    self->mVariant = variant;
-    desc.mbFlagF = 0;
-    desc.mFloat10 = 0.0f;
-    if (type == 2) {
-        desc.mId = 0x784c7cc8;
-    } else {
-        desc.mId = 0xd21f4398;
-        if (variant != 0) desc.mId = 0x748de859;
-    }
-    desc.mbFlagD = (type == 1);
-    desc.mField4 = 0;
-    desc.mbFlagC = 0;
-    desc.mbFlagE = 3;
-    ((void(__thiscall*)(void*, cSelectionEffectStreamer*, EffectDesc*, void*))
-     (*(void**)(*(char**)fx + 0x18)))(fx, self, &desc, &self->mpEffect);
-    ((void(__thiscall*)(void*, void*, u8))
-     (*(void**)(*(char**)fx + 0x10)))(fx, &self->mbEffectFlag, desc.mbField8);
-    desc.mField14 = 0;
-    desc.mField18 = 0;
-    desc.mField1c = 0;
-    void* c = FUN_00ca10a0();
-    float fArg = (type == 1) ? 0.5f : 1.0f;
-    ((void(__thiscall*)(void*, void*, void*, float))
-     (*(void**)(*(char**)fx + 0x20)))(fx, &self->mpEffect, c, fArg);
-    ((void(__thiscall*)(void*, void*, int))
-     (*(void**)(*(char**)fx + 0x24)))(fx, &self->mpEffect, 1);
-
-    float f = (type == 1) ? 0.5f : 1.0f;
-    float fv = (f >= 0.0f) ? f : 0.0f;
-    float fscaled = fv * 255.0f;
-    if (fscaled > 255.0f) fscaled = 255.0f;
-    u32 alpha = (u32)(int)fscaled;
-    self->mColor = ((alpha & 0xff) << 24) | (0xff << 16) | (0xf2 << 8) | 0x99;
-    self->mType = type;
+    TextureParticleRendererView* renderer = (TextureParticleRendererView*)((EffectsWorldView*)SP::EffectsManager()->DefaultWorld())->GetRenderer();
+    mVariant = variant;
+    EA::Swarm::cIRenderer::cDrawInfo info;
+    if (type == 2)
+        info.mResourceID = 0x784c7cc8;
+    else if (variant == 0)
+        info.mResourceID = 0xd21f4398;
+    else
+        info.mResourceID = 0x748de859;
+    info.mFormat = 0;
+    info.mDrawMode = type == 1;
+    info.mDrawFlags = EA::Swarm::cIRenderer::kDrawFlagEmissive | EA::Swarm::cIRenderer::kDrawFlagNoFog;
+    renderer->CreateTextureParticleSet(this, info, (int*)&mpEffect);
+    renderer->GetElementOffsets(info.mFormat, &mbEffectFlag);
+    EA::Swarm::cBoundingBox bounds(-2000.0f, -2000.0f, -2000.0f, 2000.0f, 2000.0f, 2000.0f);
+    renderer->UpdateTextureParticlesBoundingBox((int)mpEffect, bounds, *FUN_00ca10a0());
+    renderer->SetTextureParticlesActive((int)mpEffect, true);
+    mColor = PackColor(1.0f, 0.95f, 0.6f, type != 1 ? 1.0f : 0.5f);
+    mType = type;
 }
 
 // @ 0x00cea030
@@ -2454,7 +2448,6 @@ void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
 }
 
 #include "EA/UTFWin/CustomWinProc.h"
-#include "sse_helpers.h"
 
 struct Quat_b137d0 { float x, y, z; };
 struct cTerrainCameraController_b137d0 { Quat_b137d0 GetOrientationDirA(); };

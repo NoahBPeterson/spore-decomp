@@ -690,7 +690,6 @@ virtual void v24();
 virtual void v28();
     virtual const Vector3& GetPosition();  // 0x2c
 };
-struct IValid { virtual bool IsValid(); };     // 0x2c bool result
 struct cCombatantView {                    // cCombatant subobject at turret+0x588
 virtual void   v00();
 virtual void v04();
@@ -739,17 +738,11 @@ struct cTurret {
     cTurret* GetSomething() { return this; }
     cTool* GetPrimaryTool();
     IObj*  FUN_00bce5c0() { return (IObj*)((cCreatureLike_s00bc_e5c0*)this)->GetCommunity(); }   // 0x00bce5c0
-    cPointerList* GetCandidateList();      // 0x00c420d0 -> &mCandidateList
 };
 struct cCity_s00bd_91e0 { Vector3* GetWallsCenter(Vector3* pOut); };   // 0x00bd9480, defined in SPGonzago/SPCity.cpp (SP::cCity)
 namespace SP { class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir) const; }; }   // 0x00b815a0
 struct SlotVector_s00d5_6630;
 struct SlotEntry_s00d5_6630 { uint32_t mNext; IObj* mpData; };
-struct SlotIter_s00d5_6630 {
-    SlotVector_s00d5_6630* mpOwner;
-    uint32_t    mIndex;
-    __forceinline void increment() { ((::SlotIter*)this)->increment(); }
-};
 static const uint32_t kSlotEmpty = 0x3fffffff;
 struct SlotBlock { SlotEntry_s00d5_6630 mEntries[128]; };
 struct SlotVector_s00d5_6630 {
@@ -766,9 +759,6 @@ struct SlotVector_s00d5_6630 {
     bool empty() const { return mBeginIndex == kSlotEmpty; }
     IObj* front() { return entry(mBeginIndex)->mpData; }
     uint32_t endIndex() { return (uint32_t)((mpEnd - mpBegin) * 128) + mEndSlot - 0x7f; }
-    SlotIter_s00d5_6630 begin() { SlotIter_s00d5_6630 it; it.mpOwner = this; it.mIndex = mBeginIndex; return it; }
-    SlotIter_s00d5_6630 end()   { SlotIter_s00d5_6630 it; it.mpOwner = this; it.mIndex = endIndex();  return it; }
-    uint32_t key(SlotIter_s00d5_6630& it) { return (uint32_t)it.mpOwner + it.mIndex; }
 };
 struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     uint32_t pad00[2];
@@ -792,11 +782,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     SlotVector_s00d5_6630 mTargetList;               // 0x0c
     SlotVector_s00d5_6630 mAgentList;                // 0x2c
     uint32_t pad4c[(0x74 - 0x4c) / 4];
-    cSpaceTurretStateInfo_s00d5_6630* GetState(IObj* agent)    // 0x00d56510 (mStateMap)
-    {
-        return (cSpaceTurretStateInfo_s00d5_6630*)&((StateMap*)pad74)->GetOrInsert(*(const int*)&agent);
-    }
-    cSpaceTurretStateInfo_s00d5_6630& State(IObj* const& pAgent)
+    cSpaceTurretStateInfo_s00d5_6630& State(IObj* const& pAgent)    // 0x00d56510 (mStateMap)
     {
         return (cSpaceTurretStateInfo_s00d5_6630&)((StateMap*)pad74)->GetOrInsert((const int&)pAgent);
     }
@@ -1766,95 +1752,106 @@ void cBehaviorSpaceTurret_s00d5_6630::Init()
     }
 }
 
+struct PtrList;
+struct GObj { PtrList* FUN_00c420d0(); };              // 0x00c420d0, the objects near a spatial object
+struct cMissionPart {                      // what a candidate returns at slot 0x0c
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsRemoved();              // 0x2c
+};
+struct cCommunityBody { uint32_t pad00[0x120 / 4]; ISpatial mSpatial; };   // 0x120
+struct PlainVector3 { float x, y, z; };
+static __forceinline cSPVector3 PositionDifference(const Vector3& to, const Vector3& from)
+{
+    const PlainVector3 d = { to.x - from.x, to.y - from.y, to.z - from.z };
+    return cSPVector3(d.x, d.y, d.z);
+}
+static __forceinline void DirectionBetween(Vector3* out, ISpatial& to, ISpatial& from)
+{
+    ::SP::normalized_safe(out, &PositionDifference(to.GetPosition(), from.GetPosition()));
+}
+static __forceinline float DotOf(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cCommunityBody* CommunityOf(cTurret* turret) { return (cCommunityBody*)turret->FUN_00bce5c0(); }
+// The community is used without a null check. __assume says so, and retail's lea for &community->mSpatial follows from it.
+static __forceinline cCommunityBody* KnownCommunity(cCommunityBody* community) { __assume(community != 0); return community; }
+
 // @ 0x00d56870
+// Once a second every turret that can act picks the nearby object with the highest priority (hostile vehicle 4, epic
+// creature 2, hostile citizen 1) that lies on its own side of the city, or drops its target.
 void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
 {
-    uint64_t elapsed = mScanTimer.GetElapsedTime();
+    const uint64_t elapsed = mScanTimer.GetElapsedTime();
     if (elapsed <= 1000)
         return;
-
     mScanTimer.Restart();
 
-    SlotIter_s00d5_6630 it = mAgentList.begin();
-    uint32_t lastKey = mAgentList.key(mAgentList.end());
-    while (mAgentList.key(it) != lastKey) {
-        IObj* pAgent = it.mpOwner->entry(it.mIndex)->mpData;
-        cTurret* pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
-        GetState(pAgent);
-        cCombatantView* pCombatant = (cCombatantView*)((uint8_t*)pTurret + 0x588);
-        int myTargetID = pCombatant->GetTargetID();
+    const TurretSlotVector& turrets = (const TurretSlotVector&)mAgentList;
+    TurretSlotIterator it;
+    it = turrets.begin();
+    for (; turrets.end() != it; ++it) {
+        IObj* pAgent = (IObj*)(*it).mpObject;
+        cTurret* const pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
+        State(pAgent);
+        cCombatantView* const pCombatant = &pTurret->mCombatant;
+        const int myTargetID = pCombatant->GetTargetID();
 
-        if (((SP::cCombatant*)pCombatant)->GetDamageState() == 2 || (((SP::cCombatant*)pCombatant)->IsStunned())) {
+        if (((SP::cCombatant*)pCombatant)->GetDamageState() == 2 || (char)((SP::cCombatant*)pCombatant)->IsStunned()) {
             pCombatant->SetTarget(0);
-        } else {
-            uint32_t bestPriority = 0;
-            IObj* pBest = 0;
+            continue;
+        }
 
-            cPointerList* pList = pTurret->GetCandidateList();
-            for (IAgent** pp = pList->mpBegin; pp != pList->mpEnd; ++pp) {
-                IAgent* pCand = *pp;
-                if (pCand == 0)
-                    continue;
-                IObj* pOther = pCand->ab8(0x013f94d4);
-                if (pOther == 0)
-                    continue;
-                if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
-                    continue;
-                if (((IValid*)pOther->v0c())->IsValid())
-                    continue;
-                if (pOther->v10() == myTargetID)
-                    continue;
+        const cPointerList* const pList = (const cPointerList*)((GObj*)&pTurret->mSpatial)->FUN_00c420d0();
+        IAgent* pBest = 0;
+        int bestPriority = 0;
+        for (IAgent** pp = pList->mpBegin; pp != pList->mpEnd; ++pp) {
+            IAgent* const pCand = *pp;
+            IAgent* const pOther = pCand ? (IAgent*)pCand->ab8(0x013f94d4) : 0;
+            if (pOther == 0)
+                continue;
+            if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
+                continue;
+            if (((cMissionPart*)pOther->a0c())->IsRemoved())
+                continue;
+            if (pOther->a10() == myTargetID)
+                continue;
 
-                uint32_t priority = 0;
-                uint8_t* pBehavior = pCand->a5c(0x137e8e0);
-                if (pBehavior != 0) {
-                    SP::cCombatant* pHost = (SP::cCombatant*)(pBehavior + 0x508);
-                    if (pHost->GetDamageState() == 2)
-                        continue;
-                    if (pHost->IsHostileTo((uint32_t)myTargetID))
-                        priority = 4;
+            int priority = 0;
+            uint8_t* const pBehavior = pOther->a5c(0x137e8e0);
+            if (pBehavior != 0) {
+                SP::cCombatant* const pHost = (SP::cCombatant*)(pBehavior + 0x508);
+                if (pHost->GetDamageState() == 2)
+                    continue;
+                priority = 0;
+                if (pHost->IsHostileTo((uint32_t)myTargetID))
+                    priority = 4;
+            } else {
+                uint8_t* const pPart = pOther->a5c(0x4f176642);
+                if (pPart != 0) {
+                    if (((SP::cCombatant*)(pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
+                        priority = 1;
                 } else {
-                    uint8_t* pPart = pCand->a5c(0x4f176642);
-                    if (pPart != 0) {
-                        if (((SP::cCombatant*)(pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
-                            priority = 1;
-                    } else {
-                        void* pBio = FUN_00ae33b0(pCand);
-                        if (pBio != 0 && ((C_s00c0_bd70*)pBio)->Flag388())
-                            priority = 2;
-                    }
-                }
-
-                if (priority > bestPriority) {
-                    IObj* pSelf = pTurret->FUN_00bce5c0();
-                    const Vector3& a = ((ISpatial*)((uint8_t*)pSelf + 0x120))->GetPosition();
-                    const Vector3& b = pTurret->mSpatial.GetPosition();
-                    Vector3 d1;
-                    d1.x = b.x - a.x;
-                    d1.y = b.y - a.y;
-                    d1.z = b.z - a.z;
-                    Vector3 n1;
-                    ::SP::normalized_safe(&n1, &d1);
-
-                    IObj* pSelf2 = pTurret->FUN_00bce5c0();
-                    const Vector3& a2 = ((ISpatial*)((uint8_t*)pSelf2 + 0x120))->GetPosition();
-                    const Vector3& b2 = pCand->a08()->GetPosition();
-                    Vector3 d2;
-                    d2.x = b2.x - a2.x;
-                    d2.y = b2.y - a2.y;
-                    d2.z = b2.z - a2.z;
-                    Vector3 n2;
-                    ::SP::normalized_safe(&n2, &d2);
-
-                    if (n1.x * n2.x + n1.y * n2.y + n1.z * n2.z > 0.5f) {
-                        bestPriority = priority;
-                        pBest = pOther;
-                    }
+                    void* const pBio = FUN_00ae33b0(pOther);
+                    if (pBio != 0 && ((C_s00c0_bd70*)pBio)->Flag388())
+                        priority = 2;
                 }
             }
-            pCombatant->SetTarget(pBest);
+
+            if (priority > bestPriority) {
+                Vector3 toTurret, toOther;
+                ::SP::normalized_safe(&toTurret, &PositionDifference(pTurret->mSpatial.GetPosition(),
+                                                                     CommunityOf(pTurret)->mSpatial.GetPosition()));
+                DirectionBetween(&toOther, *(ISpatial*)pOther->a08(), KnownCommunity(CommunityOf(pTurret))->mSpatial);
+                if (DotOf(toTurret, toOther) > 0.5f) {
+                    pBest = pOther;
+                    bestPriority = priority;
+                }
+            }
         }
-        it.increment();
+        if (pBest)
+            pCombatant->SetTarget(pBest);
+        else
+            pCombatant->SetTarget(0);
     }
 }
 

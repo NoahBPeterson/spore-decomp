@@ -68,3 +68,4 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02580@UIThing@@QAEX_N@Z  00e02580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?Insert@BanVec@@QAEXPAUBanEntry@@ABU2@@Z  00e03ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?HandleMessage@cSPUIGlobalUI_s00e0_33d0@@QAE_NIH@Z  00e03f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?OnModalWindowEnd@cSPUIGlobalUIRootWinProc@@QAEXII@Z  00e01db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -257,14 +257,10 @@ struct cPaletteGrid2 {
 };
 extern "C" void*  __cdecl Renderer_0067dd50() throw(...);
 extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag) throw(...);
-static float FUN_00e0af90_clamp(float v)
-{
-    if (v < -1.0f)
-        v = -1.0f;
-    if (v > 1.0f)
-        v = 1.0f;
-    return v;
-}
+struct cScreenSize { int mWidth, mHeight; int mRest[6]; };     // what the renderer's slot 0x1c points to
+static __forceinline float ClampToUnit(float v) { return SseClamp(v, -1.0f, 1.0f); }
+static inline const float& MaxOf(const float& a, const float& b) { return b > a ? b : a; }
+static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
 // ---- items of slice s00e0a4c0 end
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1193,7 +1189,8 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     __forceinline bool ProjectCenter(const Vector3* pPos, Vec2* pOut, int flag) { return ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pPos, (float*)pOut, (void*)flag) != 0; }
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
-extern "C" Vector3* ExpandCoord(Vector3* pOut, void* pMapSet, const Vec2* pUV, const Vector3* pAxisA, const Vector3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
+cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos, const cSPVector3& cameraDir, float cameraParam);   // 0x00e0cea0
+typedef Vector3* (__cdecl* HorizonPointFn)(Vector3*, void*, const Vec2*, const Vector3*, const Vector3*, float);     // GetHorizonPoint with its hidden result pointer
 extern "C" void* FUN_00ac80d0_00ac80d0(IMinimapTargetC* pTarget, const void* pEventId) throw(...);   // 0x00ac80d0
 struct Stopwatch { __forceinline __int64 GetElapsed() { return ((const EA::Stopwatch*)this)->GetElapsedTimeCycles(); } };
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
@@ -2028,15 +2025,9 @@ struct il2c_vc3_s00e0_ea40 { virtual void s0(); virtual void s1(); };
 extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4);
 
 // 0x00e0cea0: GetHorizonPoint
-struct V3_s00e0_cea0 { float x, y, z; };
-struct V2_s00e0_cea0 { float x, y; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Mat33;
-extern "C" char g_1654c05[];
-extern "C" char g_1654c04[];
-extern "C" const float g_1471064;
-extern "C" V3_s00e0_cea0* FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param);
 void __cdecl FUN_00e0b2c0(float* out, u32 unused, float* a, float* b, float w);   // 0x00e0b2c0
-extern "C" Mat33 Matrix33FromAxisAngle(const V3_s00e0_cea0& axis, float angle) throw(...);   // 0x00453b20
+extern "C" Mat33 Matrix33FromAxisAngle(const cSPVector3& axis, float angle) throw(...);   // 0x00453b20
 
 // 0x00e0d100: DrawIcon helpers and globals
 struct IAppModeTag_s00e0_d100 {
@@ -2265,42 +2256,26 @@ __declspec(noinline) void UpdatePallete(unsigned int * buf, int count, unsigned 
 }
 
 // @ 0x00e0af90
+// Hands a layer its window's screen rectangle in clip space (-1..1, y up): the low and high corner and one over the size.
 __declspec(noinline) void __cdecl RebuildBaseWindow(IWin* win) throw(...)
 {
-    float* src = (float*)((IWin*)Renderer_0067dd50())->v1C();
-    float m[8];
-    float* d = m;
-    int n = 8;
-    do {
-        *d++ = *src++;
-    } while (--n);
-
+    const cScreenSize screen = *(const cScreenSize*)((IWin*)Renderer_0067dd50())->v1C();
     float rect[4];
     SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
-    float x0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[3] - 0.5f) * 2.0f);
-    float y0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[1] - 0.5f) * 2.0f);
-    float x1 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[2] - 0.5f) * 2.0f);
-    float y1 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[3] - 0.5f) * 2.0f);
+    float left = ClampToUnit((1.0f / (float)screen.mWidth * rect[0] - 0.5f) * 2.0f);
+    float top = -ClampToUnit((1.0f / (float)screen.mHeight * rect[1] - 0.5f) * 2.0f);
+    float right = ClampToUnit((1.0f / (float)screen.mWidth * rect[2] - 0.5f) * 2.0f);
+    float bottom = -ClampToUnit((1.0f / (float)screen.mHeight * rect[3] - 0.5f) * 2.0f);
 
-    float ny0 = -y0;
-    float ny1 = -y1;
-
-    IWin* parent = win->v4C();
-    cHelper* h = 0;
-    if (parent != 0)
-        h = (cHelper*)parent->v0C(0x5234b49);
-
-    const float& xmin = (x0 > x1) ? x1 : x0;
-    ((LayerWinProc*)h)->SetFloat(xmin, 0);
-    const float& ymin = (ny0 > ny1) ? ny1 : ny0;
-    ((LayerWinProc*)h)->SetFloat(ymin, 1);
-    const float& xmax = (x1 > x0) ? x1 : x0;
-    ((LayerWinProc*)h)->SetFloat(xmax, 2);
-    const float& ymax = (ny1 > ny0) ? ny1 : ny0;
-    ((LayerWinProc*)h)->SetFloat(ymax, 3);
-    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(x1 - x0)), 4);
-    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(ny1 - ny0)), 5);
+    IWin* child = win->v4C();
+    LayerWinProc* layer = child ? (LayerWinProc*)child->v0C(0x5234b49) : 0;
+    layer->SetFloat(MinOf(left, right), 0);
+    layer->SetFloat(MinOf(top, bottom), 1);
+    layer->SetFloat(MaxOf(left, right), 2);
+    layer->SetFloat(MaxOf(top, bottom), 3);
+    layer->SetFloat(fabsf(1.0f / (right - left)), 4);
+    layer->SetFloat(fabsf(1.0f / (bottom - top)), 5);
 }
 
 // @ 0x00e0b230
@@ -3116,40 +3091,67 @@ void UpdateSpaceMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexe
     }
 }
 
-// @ 0x00e0cea0
-V3_s00e0_cea0* __cdecl FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param)
+// The helpers of 0x00e0cea0.
+typedef Mat33* (__cdecl* AxisAngleFn_00e0_cea0)(Mat33*, const cSPVector3*, float);    // Matrix33FromAxisAngle with its hidden result pointer
+// 2 * x * scale - scale, in double precision: -scale at x = 0, scale at x = 1.
+static __forceinline double HorizonTwist(double x, double scale) { return (double)(x * scale) + x * scale - scale; }
+static __forceinline cSPVector3 CameraCross(const cSPVector3& b, const cSPVector3& a)
 {
+    return cSPVector3(a.y * b.z - b.y * a.z, a.z * b.x - b.z * a.x, a.x * b.y - b.x * a.y);
+}
+static __forceinline float RowDot(const float& ax, const float& ay, const float& az, float x, float y, float z)
+{
+    float sum = ay * y;
+    sum += az * z;
+    sum += ax * x;
+    return sum;
+}
+static __forceinline float RowDotByRef(const float& ax, const float& ay, const float& az, const float& x, const float& y, const float& z)
+{
+    return (ay * y + az * z) + ax * x;
+}
+static __forceinline cSPVector3 TurnedBy(const Mat33& m, const cSPVector3& v)
+{
+    cSPVector3 r;
+    r.x = v.z * m.zAxis.x; r.x += v.x * m.xAxis.x; r.x += v.y * m.yAxis.x;
+    r.y = v.z * m.zAxis.y; r.y += v.x * m.xAxis.y; r.y += v.y * m.yAxis.y;
+    r.z = v.z * m.zAxis.z; r.z += v.x * m.xAxis.z; r.z += v.y * m.yAxis.z;
+    return r;
+}
+
+// @ 0x00e0cea0
+// Where on the planet's horizon the map point `range` lies: the camera position turned around the camera's side axis, then around its direction.
+cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos, const cSPVector3& cameraDir, float cameraParam)
+{
+    cSPVector3 result;
     int mode = SP::GetCurrentGameMode();
-    if (mode != (int)g_1654c05 && mode != (int)g_1654c04) {
-        FUN_00e0b2c0((float*)out, (u32)source, (float*)range, (float*)pos, param);
-        return out;
+    if (mode != 0x1654c05 && mode != 0x1654c04) {
+        FUN_00e0b2c0(&result.x, (u32)source, (float*)&range, (float*)&cameraPos, cameraParam);
+        return result;
     }
-    float ang = range->y * param;
-    ang = ang - param * g_1471064;
-    ang = -ang;
-    float h = range->x * param;
-    float twist = h + h - param;
-    V3_s00e0_cea0 v;
-    Mat33 tmp1;
-    {
-        V3_s00e0_cea0 axis;
-        axis.x = pos->y * dir->z - pos->z * dir->y;
-        axis.y = dir->x * pos->z - pos->x * dir->z;
-        axis.z = pos->x * dir->y - dir->x * pos->y;
-        Mat33 r1;
-        r1.Assign(*((Mat33*(__cdecl*)(Mat33*, const V3_s00e0_cea0*, float))Matrix33FromAxisAngle)(&tmp1, &axis, ang));
-        v.x = pos->y * r1.yAxis.x + pos->z * r1.zAxis.x + pos->x * r1.xAxis.x;
-        v.y = pos->y * r1.yAxis.y + pos->z * r1.zAxis.y + pos->x * r1.xAxis.y;
-        v.z = pos->y * r1.yAxis.z + pos->z * r1.zAxis.z + pos->x * r1.xAxis.z;
-    }
-    {
-        Mat33 r2;
-        r2.Assign(*((Mat33*(__cdecl*)(Mat33*, const V3_s00e0_cea0*, float))Matrix33FromAxisAngle)(&tmp1, dir, twist));
-        out->x = r2.zAxis.x * v.z + r2.xAxis.x * v.x + r2.yAxis.x * v.y;
-        out->y = r2.zAxis.y * v.z + r2.xAxis.y * v.x + r2.yAxis.y * v.y;
-        out->z = r2.zAxis.z * v.z + r2.xAxis.z * v.x + r2.yAxis.z * v.y;
-    }
-    return out;
+
+    float twist;
+    float& twistRef = twist;    // written through a reference: retail computes it on the x87 stack
+    twistRef = (float)HorizonTwist(range.x, cameraParam);
+    Mat33 temp, turn;
+    cSPVector3 axis(CameraCross(cameraDir, cameraPos));
+    const float tilt = range.y;
+    turn.Assign(*((AxisAngleFn_00e0_cea0)Matrix33FromAxisAngle)(&temp, &axis, -(tilt * cameraParam - cameraParam * 0.5f)));
+    const float x = cameraPos.x, y = cameraPos.y, z = cameraPos.z;
+    float b, a;
+    a = RowDot(turn.xAxis.x, turn.yAxis.x, turn.zAxis.x, x, y, z);
+    b = RowDotByRef(turn.xAxis.y, turn.yAxis.y, turn.zAxis.y, x, y, z);
+    axis.z = RowDot(turn.xAxis.z, turn.yAxis.z, turn.zAxis.z, x, y, z);
+    turn.Assign(*((AxisAngleFn_00e0_cea0)Matrix33FromAxisAngle)(&temp, &cameraDir, twist));
+    cSPVector3 turned;
+    turned.x = a;
+    turned.y = b;
+    turned.z = axis.z;
+    const cSPVector3 point(TurnedBy(turn, turned));
+    result.x = point.x;
+    result.y = point.y;
+    result.z = point.z;
+    return result;
 }
 
 // @ 0x00e0d2e0
@@ -3409,7 +3411,7 @@ bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vector3* pOut)
     uv.y = pMapPos->y / (float)mH;
 
     Vector3 local;
-    Vector3* pLocal = ExpandCoord(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
+    Vector3* pLocal = ((HorizonPointFn)GetHorizonPoint)(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
     *pOut = *pLocal;
 
     Vector3* pSurface = pm->DirectionToSurfacePosition(&local, pOut);

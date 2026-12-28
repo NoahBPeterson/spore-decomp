@@ -26,6 +26,7 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/cSPTimer.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cGonzagoTimer.h"
+#include "SP/cSpeciesProfile.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; struct ProfileVector; }
 namespace eastl {
@@ -716,13 +717,12 @@ float    gRelationshipThresholdClass2;     // 0x01581360  relationship threshold
 float    gRelationshipThresholdClass3;     // 0x01581364  relationship threshold (class 3)
 float    gRelationshipResetValue;     // 0x01581378  relationship reset value
 #define g_t15812c0 ((uint64_t)gTimeLimit)
-extern void DoInsertKey4(void* v, uint32_t* where, const uint32_t& value);   // 0x00b96600
+struct Boid_s00dd_be40;
+template <class T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 { void push_back(Triple_004e19a0 const&); };    // 0x004e19a0
-static __forceinline void FillEntryPushBack(void* v, const void* value)
-{
-    ((TripleVector_004e19a0*)v)->push_back(*(Triple_004e19a0 const*)value);
-}
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };                         // 0x0050f740
 extern const float C_13f9428;   // 0x013f9428  milliseconds->seconds scale
 class cSpatial
 {
@@ -821,8 +821,6 @@ virtual void t42();
 
     cTool* GetToolOfType(int);              // 0x00c8f6e0 (ret 4)
     __forceinline uint32_t GetSlot0() { return ((S_00c8e820*)this)->get(0); }
-    bool FUN_00c8e850();                        // 0x00c8e850
-    bool FUN_00c8e870();                        // 0x00c8e870
 };
 class cHerdNoun
 {
@@ -869,6 +867,7 @@ public:
                                       uint32_t type);   // 0x00b21340 (ret 0x14)
 };
 class cPropertyList;
+namespace SP { bool GetPropertyAsUint32Array(const SP::cPropertyList* list, uint32_t id, uint32_t& count, uint32_t*& data); }  // 0x006a0840
 bool GetPropertyAsUint32Array(cPropertyList* l, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006a0840
 extern "C" cPropertyList* gPropertyList;                     // 0x01581288
 struct cSettings { };         // 0x004df420 (thiscall, no args)
@@ -923,7 +922,11 @@ virtual void v21();
     virtual void Release(void* res, int flag);          // +0x58
 };
 extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);                  // 0x0067cb40
-uint32_t* FUN_00c8ea70(uint32_t n);
+void* TribeArchetypeData(uint32_t n);                     // 0x00c8ea70
+static __forceinline uint32_t* FUN_00c8ea70(uint32_t n) { return (uint32_t*)TribeArchetypeData(n); }
+struct Tribe;
+bool __fastcall FUN_00c8e850(Tribe* tribe);               // 0x00c8e850
+bool __fastcall FUN_00c8e870(Tribe* tribe);               // 0x00c8e870
 struct cG1581208 { uint32_t GetDefault(); };
 extern "C" cG1581208 g_1581208;  // 0x01581208
 extern "C" void* __cdecl FUN_00c93160(void* pos, int a, void* b, void* c, void* d, void* owner);  // 0x00c93160
@@ -1026,26 +1029,49 @@ struct cSPTimer_s00cc_5fe0
 };
 struct cTerrainSphere { char pad0[0x1100]; uint32_t mHandle; };
 extern const float kDefaultFeedbackTimerLimit = 25.0f;   // 0x013ebc5c
-static __forceinline void operator_delete(void* p) { operator delete[](p); }
 struct cRelationshipManager
 {
     int   Classify(float f);                                    // 0x00d00780 (ret 4)
 };
-struct cGrowthRecord { char pad0[0x50]; uint32_t mField50; };
-struct cInlineVec5
+struct cTribeArchetype { char pad0[0x50]; uint32_t mSpeciesId; };             // what 0x00c8ea70 returns
+struct cProfileKey { uint32_t x, y, z; };                                // 12 bytes, only copied
+struct cProfileVector5                                                        // vector of profiles with room for 5 inline
 {
-    void*    m0;    // +0x00 inline buffer (or heap block)
-    void*    m1;    // +0x04
-    uint32_t m2;    // +0x08 capacity
-    __forceinline void Init(int n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }
-    __forceinline int Run(void* obj, int a, int b, int c)
+    SP::cSpeciesProfile** mpBegin;      // +0x00
+    SP::cSpeciesProfile** mpEnd;        // +0x04
+    SP::cSpeciesProfile** mpCapacity;   // +0x08
+    uint32_t          mAlloc[2];    // +0x0c
+    uint32_t          mField14;     // +0x14
+    SP::cSpeciesProfile*  mBuffer[5];   // +0x18
+    __forceinline cProfileVector5() { mField14 = 0; mpEnd = mpBegin = mBuffer; mpCapacity = mBuffer + 5; }
+    __forceinline ~cProfileVector5() { if (mpBegin && *((uint32_t*)mpBegin - 1)) operator delete[](mpBegin); }
+    __forceinline void resize(unsigned int n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }
+};
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
+struct cKeyVector               // vector of 12-byte keys
+{
+    cProfileKey* mpBegin; cProfileKey* mpEnd; cProfileKey* mpCapacity;
+    __forceinline void clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }
+    __forceinline void push_back(const cProfileKey& v) { ((TripleVector_004e19a0*)this)->push_back((const Triple_004e19a0&)v); }
+};
+struct cProfileVector           // vector of profile pointers
+{
+    SP::cSpeciesProfile** mpBegin; SP::cSpeciesProfile** mpEnd; SP::cSpeciesProfile** mpCapacity;
+    __forceinline SP::cSpeciesProfile** erase(SP::cSpeciesProfile** first, SP::cSpeciesProfile** last)
     {
-        return ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(
-            *(SP::ProfileVector*)this, (SP::cSpeciesArchetype_s004d_f2d0*)obj, a, b, c != 0);
+        memmove(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(SP::cSpeciesProfile* const& v)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) (SP::cSpeciesProfile*)(v);
+        else
+            ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)mpEnd, (Boid_s00dd_be40* const&)v);
     }
 };
-void  memcpy_11e0744(void* dst, void* src, size_t n);   // 0x011e0744
-struct UIntVector { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; };
 struct GonzagoNode
 {
     GonzagoNode* mpLeft;    // +0x00
@@ -1111,13 +1137,12 @@ virtual void v35();
     char     pad50[0x10];                       // +0x50
     cTimerMap_s00cc_5fe0 mMap60;                           // +0x60 (map begin/end pair + root)
     char     pad70[0xc];                        // +0x70
-    UIntVector mVec7c;                          // +0x7c
+    cKeyVector mKeys7c;                         // +0x7c
     char     pad88[0xd0 - 0x88];
-    UIntVector mVecD0;                          // +0xd0
+    cProfileVector mProfilesD0;                 // +0xd0
     char     padDc[0xfc - 0xdc];
     uint32_t mTribePropId;                      // +0xfc
 
-    void FUN_00cc5f80();
     void FUN_00cc5fe0();
     void OnTick(uint64_t dt);
 };
@@ -1244,7 +1269,6 @@ static __forceinline void FUN_00cc5340(cTimerMap* map, void* node)
 {
     map->Erase(TimerIterator((cTimerNode*)node));
 }
-void  SpVectorErase(void* begin, void* end);            // 0x0050f740
 // ---- items of slice s00cc5fe0 end
 
 struct il2c_vc0_s00cc4fa0 {
@@ -1875,113 +1899,97 @@ void __declspec(noinline) ValidateAllTribes()
 }
 
 // @ 0x00cc5fe0
+// Picks the list of tribe archetypes that fits the player's tribe and the planet, then collects one creature profile for each.
 void cNpcTribeControllerW::FUN_00cc5fe0()
 {
-    FUN_00cc5f80();
+    ValidateAllTribes();
 
-    if (mVec7c.mpBegin == mVec7c.mpEnd)
+    cKeyVector& keys = mKeys7c;
+    if (keys.mpBegin == keys.mpEnd)
     {
         g_fTribeScale = 1.0f;
-        SpVectorErase((void*)mVec7c.mpBegin, (void*)mVec7c.mpEnd);
-
-        {
-            uint32_t* src = mVecD0.mpEnd;
-            uint32_t* dst = mVecD0.mpBegin;
-            memcpy_11e0744(dst, src, (size_t)(src - src));
-            mVecD0.mpEnd -= src - dst;
-        }
+        keys.clear();
+        cProfileVector& profiles = mProfilesD0;
+        profiles.clear();
 
         cTribe* tribe = ((cTribe*)SP::NounManager()->GetPlayerTribe());
-        (void)tribe;
-
-        uint32_t k1;
-        uint32_t k2;
-        if (tribe->FUN_00c8e850())
+        int tribeKind;
+        int planetKind;
+        if (FUN_00c8e850((Tribe*)tribe))
         {
-            if (tribe->FUN_00c8e870())
+            if (FUN_00c8e870((Tribe*)tribe))
             {
-                k1 = 0x5ece4770;
-                k2 = 0xb9de15f2;
+                tribeKind = 0x5ece4770;
+                planetKind = 0xb9de15f2;
             }
             else
             {
-                k1 = 0xa8ec6f99;
-                k2 = 0xfd159d91;
+                tribeKind = 0xa8ec6f99;
+                planetKind = 0xfd159d91;
             }
         }
         else
         {
-            k1 = 0xcfb01b93;
-            k2 = 0x17e5ef84;
+            tribeKind = 0xcfb01b93;
+            planetKind = 0x17e5ef84;
         }
 
         ((S_00c8e820*)tribe)->get(0);
         cTerrainSphere* sphere = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
         if (sphere->mHandle != 0)
-            k2 = sphere->mHandle;
+            planetKind = (int)sphere->mHandle;
 
         mTribePropId = 0xf7426b5e;
-        if (k1 == 0xa8ec6f99)
+        switch (tribeKind)
         {
-            if (k2 == 0xb9de15f2)       mTribePropId = 0x4252b6ff;
-            else if (k2 == 0xfd159d91)  mTribePropId = 0x1631b0c3;
-            else if (k2 == 0x17e5ef84)  mTribePropId = 0xf7426b5e;
-        }
-        else if (k1 == 0xcfb01b93)
-        {
-            if (k2 == 0xb9de15f2)       mTribePropId = 0x8da58d04;
-            else if (k2 == 0xfd159d91)  mTribePropId = 0x97a0e4c2;
-            else if (k2 == 0x17e5ef84)  mTribePropId = 0xfb43c9a7;
-        }
-        else if (k1 == 0x5ece4770)
-        {
-            if (k2 == 0xb9de15f2)       mTribePropId = 0xdb6b9;
-            else if (k2 == 0xfd159d91)  mTribePropId = 0xf18a299d;
-            else if (k2 == 0x17e5ef84)  mTribePropId = 0x8b4bf474;
+        case 0x5ece4770:
+            switch (planetKind)
+            {
+            case 0x17e5ef84:      mTribePropId = 0x8b4bf474; break;
+            case (int)0xfd159d91: mTribePropId = 0xf18a299d; break;
+            case (int)0xb9de15f2: mTribePropId = 0x000db6b9; break;
+            }
+            break;
+        case (int)0xcfb01b93:
+            switch (planetKind)
+            {
+            case 0x17e5ef84:      mTribePropId = 0xf7426b5e; break;
+            case (int)0xfd159d91: mTribePropId = 0x1631b0c3; break;
+            case (int)0xb9de15f2: mTribePropId = 0x4252b6ff; break;
+            }
+            break;
+        case (int)0xa8ec6f99:
+            switch (planetKind)
+            {
+            case 0x17e5ef84:      mTribePropId = 0xfb43c9a7; break;
+            case (int)0xfd159d91: mTribePropId = 0x97a0e4c2; break;
+            case (int)0xb9de15f2: mTribePropId = 0x8da58d04; break;
+            }
+            break;
         }
 
+        int count = 0;
+        uint32_t* data = 0;
+        if (SP::GetPropertyAsUint32Array((const SP::cPropertyList*)gPropertyList, mTribePropId, (uint32_t&)count, data) && count > 0)
         {
-            int count = 0;
-            uint32_t* data = 0;
-            count = 0;
-            data = 0;
-            if (GetPropertyAsUint32Array(gPropertyList, mTribePropId, &count, &data) && count > 0)
+            uint32_t i = 0;
+            uint32_t n = count / 2;         // the list holds pairs, the first of each is the archetype id
+            for (; i < n; ++i)
             {
-                int n = count / 2;
-                int i = 0;
-                if (n != 0)
+                uint32_t id = data[i * 2];
+                cTribeArchetype* archetype = (cTribeArchetype*)TribeArchetypeData(id);
+                SP::cSpeciesArchetype_s004d_f2d0* species =
+                    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(archetype->mSpeciesId, 0);
+                if (species)
                 {
-                    do
+                    cProfileVector5 found;
+                    found.resize(1);
+                    if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(*(SP::ProfileVector*)&found, species, 1, 0, false) > 0)
                     {
-                        cGrowthRecord* rec = (cGrowthRecord*)FUN_00c8ea70(data[i * 2]);
-                        uint32_t h = rec->mField50;
-                        void* obj = (void*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype((unsigned int)((void*)h), 0);
-                        if (obj)
-                        {
-                            cInlineVec5 vec;
-                            vec.Init(1);
-                            int r = vec.Run(obj, 1, 0, 0);
-                            if (r > 0)
-                            {
-                                uint32_t val = *(uint32_t*)vec.m0;
-                                if (mVecD0.mpEnd < mVecD0.mpCapacity)
-                                {
-                                    uint32_t* p = mVecD0.mpEnd;
-                                    mVecD0.mpEnd = p + 1;
-                                    *p = val;
-                                }
-                                else
-                                {
-                                    DoInsertKey4((void*)&mVecD0, mVecD0.mpEnd, val);
-                                }
-                                FillEntryPushBack((void*)(val + 0x504), (void*)vec.m0);
-                            }
-                            void* alloc = *(void**)vec.m0;
-                            if (alloc != 0 && *(uint32_t*)((char*)alloc - 4) != 0)
-                                operator_delete(alloc);
-                        }
-                        ++i;
-                    } while (i < n);
+                        SP::cSpeciesProfile* profile = found.mpBegin[0];
+                        profiles.push_back(profile);
+                        keys.push_back((const cProfileKey&)profile->animatedCreatureKey);
+                    }
                 }
             }
         }

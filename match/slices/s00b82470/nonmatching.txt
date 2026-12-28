@@ -1,4 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00b82620   753  cPlanetModel::ProjectOpt: complete; snap/tail handling and water-probe branch scheduling differ
-00b82970   404  cPlanetModel::SnapB: complete; radial-ray struct build and length expression scheduling differ
-00b82b40   530  cPlanetModel::SnapA: complete; radial-ray + water clamp branch layout differ

@@ -2633,7 +2633,7 @@ struct CalleeSet {
     void  FUN_00d09770(void* a, void* b) { ((::cCommunityEditor_s00d0_91c0*)this)->FUN_00d09770((int)a, (int)b); }   // 0x00d09770
     void  FUN_00d0c170(void* a, void* b);             // 0x00d0c170
     __forceinline void FUN_00d0ae50(void* a, void* b);             // 0x00d0ae50
-    void  FUN_00d11730(void* a, void* b);             // 0x00d11730
+    __forceinline void FUN_00d11730(void* a, void* b);             // 0x00d11730
     void  FUN_00d0a470(void* a, void* b) { ((::cCommunityEditor_s00d0_a160*)this)->ShowRolloverWindows((u32)a, (u32)b); }   // 0x00d0a470
     void  FUN_00d08ad0();                             // 0x00d08ad0
     __forceinline void FUN_00d08a70(void* a, void* b) { ((Obj8A70*)this)->Do((u32)a, (u32)b); } // 0x00d08a70
@@ -4154,13 +4154,13 @@ struct IEditorObj {
     virtual void*  GetObject(uint32_t nID);                 // +0x0c
     virtual void   s04();                                   // +0x10
     virtual void   s05();                                   // +0x14
-    virtual void   AttachObject(int nSlot, void* pObject);  // +0x18
+    virtual void   s06();                                   // +0x18
     virtual IEditorObj* GetViewport(void* pRect, void* pPoint);  // +0x1c
     virtual void   s08();                                   // +0x20
     virtual void   s09();                                   // +0x24
     virtual void   s10();                                   // +0x28
     virtual SVec3* GetPosition();                           // +0x2c
-    virtual SVec3* GetPositionCopy();                       // +0x30
+    virtual const void* GetOrientation();                   // +0x30
     virtual void   s13();                                   // +0x34
     virtual uint32_t GetKind();                             // +0x38
     virtual void*  GetSelection();                          // +0x3c
@@ -4171,7 +4171,7 @@ virtual void s19();
     virtual void*  GetUiRoot();                             // +0x50
 virtual void   s21();
 virtual void s22();
-    virtual void*  GetColor(void* pSelf, void* pOut, int nIndex, void* pArg, float fValue);  // +0x5c
+    virtual SVec3  GetDirection();                          // +0x5c
 virtual void   s24();
 virtual void s25();
 virtual void s26();
@@ -4196,8 +4196,6 @@ virtual void   s44();
 virtual void s45();
     virtual void*  FindEditorObject(uint32_t nID);          // +0xb8
 
-    void ApplyViewport(void* pRect, void* pPoint);          // 0x007c4900 (thiscall)
-    void DisbandUnit(char bFlag);                           // 0x00caa610 (thiscall)
 };
 struct ILinkAnchor : IEditorObj {                           // editor proxy with per-slot link flags
     uint8_t mPad04[0x274 - 4];
@@ -4223,7 +4221,7 @@ virtual void s11();
 virtual void s12();
 virtual void   s13();
 virtual void s14();
-    virtual void   GetSelectionSlots(void* pOut, int nCount);   // +0x3c
+    virtual void   GetCursorPosition(SVec3* pOut, int nMode);   // +0x3c
 virtual void   s16();
 virtual void s17();
 virtual void s18();
@@ -4231,7 +4229,7 @@ virtual void s19();
 virtual void   s20();
 virtual void s21();
 virtual void s22();
-    virtual void   AddEffect(uint32_t nID, const SVec3* pPos);  // +0x5c
+    virtual void   PlayEffect(uint32_t nID, const SVec3& pos, const SVec3& dir, int a, int nCost, float f);  // +0x5c
 };
 struct IWinProc {
 virtual void s0();
@@ -4255,25 +4253,24 @@ struct IActionCircle {
 struct LinkPair { uint32_t a, b; uint8_t mPad08[0x50 - 8]; };
 struct LinkPairList { LinkPair* mpBegin; LinkPair* mpEnd; };
 struct PlacementTrail {
-    SVec3* Add(IEditorObj** ppVehicle) { return (SVec3*)((V3Map*)this)->FindOrAdd(*(Any* const*)ppVehicle); }   // 0x00d0fee0
+    SVec3& operator[](IEditorObj* const& key) { return *(SVec3*)((V3Map*)this)->FindOrAdd((Any* const&)key); }   // 0x00d0fee0
 };
 struct VehicleList {
     IEditorObj** mpBegin;                                   // +0x00
     IEditorObj** mpEnd;                                     // +0x04
-    __forceinline void erase(IEditorObj** ppSlot) { FUN_00bf3420((RefVec*)this, 0, (RefObj**)ppSlot); } // 0x00bf3420
-    IEditorObj** find(IEditorObj* p) {
-        IEditorObj** pIt = mpBegin;
-        while (pIt != mpEnd && *pIt != p) ++pIt;
-        return pIt;
-    }
+    IEditorObj** begin() { return mpBegin; }
+    IEditorObj** end() { return mpEnd; }
+    __forceinline void erase(IEditorObj** ppSlot) { ((IEditorObj** (__thiscall*)(void*, IEditorObj**))&FUN_00bf3420)(this, ppSlot); } // 0x00bf3420
 };
+template <class Iterator, class T>
+inline Iterator FindValue(Iterator first, Iterator last, const T& value)    // eastl::find
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
 struct cCommunityEditor_s00d1_1730;
 __forceinline IEffectHost* FUN_00b3d240_s00d1_1730() { return (IEffectHost*)SP::GameViewManager(); } // 0x00b3d240
-float        DistancePointSegment(const SVec3* pA, const SVec3* pB,
-                                  const SVec3* pC, float fD);   // 0x00698e00
-IEditorObj*  PlanetModel(const SVec3* pOut1, const SVec3* pOut2,
-                         const SVec3* pIn);                 // 0x00b3d350
-void         BuildSurfaceOrientation(IEditorObj* pModel);   // 0x00b7f1f0
 IActionCircle* FUN_00bd7f40(ICreatureProxy* pCurrent);      // 0x00bd7f40
 // FUN_00bd8230 is the city route getter (City_s00bd_8230::GetRoutes)
 bool         FUN_00c3f540(ILinkAnchor* pAnchor);            // 0x00c3f540
@@ -4299,11 +4296,14 @@ static int LinkKind(IEditorObj* pObj1, IEditorObj* pObj2)
         return 2;
     return (k2 == 0x0ecade42u) ? 3 : 1;
 }
+struct cVehicle_s00caa610 {                                 // defined in SPGonzago/SPVehicle.cpp
+    void DisbandUnit(bool bFlag);                           // 0x00caa610
+};
 struct cCommunityEditor_s00d1_1730 {
     uint8_t         mPad00[0x40];
     IEditorObj*     mpSelection;                            // +0x40
     uint8_t         mPad44[0x68 - 0x44];
-    IEditorObj*     mpPlacementServices;                    // +0x68
+    SP::IWindow_s00d1_0840* mpWinBudget;                    // +0x68
     uint8_t         mPad6c[0x7c - 0x6c];
     IWinProc*       mpSellBackRollover;                     // +0x7c
     uint8_t         mPad80[0x84 - 0x80];
@@ -4322,14 +4322,18 @@ struct cCommunityEditor_s00d1_1730 {
 
     const SVec3* GetCommunityCenter() { return (const SVec3*)((::cCommunityEditor_s00d0_91c0*)this)->GetCommunityCenter(); }   // 0x00d09960 (thiscall)
     void RefreshOrCreateBuildingLinkEffect(LinkMap* map, int a, int b, SVec3 p1, SVec3 p2, int type);  // 0x00d11950 (cCommunityEditor::RefreshOrCreateBuildingLinkEffect)
-    void ResetPlacementVisual();                                            // 0x00d0dea0 (thiscall)
+    void ResetPlacementVisual() { ((::CE*)this)->FUN_00d0dea0(); }            // 0x00d0dea0 (thiscall)
     void SetManipulatedObject(void* pObject) { ((::cCommunityEditor_s00d0_91c0*)this)->SetManipulatedObject((::cSpatialObject*)pObject); }   // 0x00d09f60 (thiscall)
     void UpdatePlacementOverlay() { ((::cCommunityEditor_s00d0_a160*)this)->HidePlacementCursor(); }   // 0x00d0a5b0 (thiscall)
-    IEditorObj* FadeOutVehicle(IEditorObj* pVehicle);                       // 0x00d0a3f0 (thiscall)
+    int GetSelectedCost(IEditorObj* pVehicle) { return ((::cCommunityEditor_s00d0_a160*)this)->GetSelectedCost((SelectableObj*)pVehicle); }   // 0x00d0a3f0 (thiscall)
     int  EndVehiclePlacement(int nArg0, int nArg1);                         // 0x00d11730
     void UpdateBuildingLinkEffect(unsigned int deltaTime, tBuildingLinkEffect* link);  // 0x00d0d880
     void UpdateBuildingLinkEffects(LinkMap* map, int nMode, void* pArg);    // 0x00d11f80
 };
+__forceinline void CalleeSet::FUN_00d11730(void* a, void* b)
+{
+    ((cCommunityEditor_s00d1_1730*)this)->EndVehiclePlacement((int)a, (int)b);
+}
 // ---- items of slice s00d11730 end
 
 // ---- support for cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect (0x00d11950)
@@ -8713,60 +8717,35 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
 // @ 0x00d11730
 int cCommunityEditor_s00d1_1730::EndVehiclePlacement(int nArg0, int nArg1)
 {
-    if (mpSelection)
-        mpSelection->GetObject(0xee9b2232);
+    IEditorObj* pSelection = mpSelection;
+    if (pSelection)
+        pSelection->GetObject(0xee9b2232);
 
-    ICreatureProxy* pVehicle = 0;
-    if (mPlacementVehicle.p)
-        pVehicle = (ICreatureProxy*)mPlacementVehicle.p->FindEditorObject(0x137e8e0);
+    IEditorObj* pPlacement = mPlacementVehicle.p;
+    IEditorObj* pVehicle = pPlacement ? (IEditorObj*)pPlacement->FindEditorObject(0x137e8e0) : 0;
     if (pVehicle) {
-        IEditorObj* pUi = (IEditorObj*)((IEditorObj*)SP::App())->GetUiRoot();
-        SVec3 rect;
-        SVec3 point;
-        IEditorObj* pViewport = pUi->GetViewport(&rect, &point);
-        pViewport->ApplyViewport(&rect, &point);
+        SVec3 rayOrigin, rayDirection, cursor;
+        IViewerHolder_s00d0ae50* pHolder = (IViewerHolder_s00d0ae50*)((IApp_s00d0ae50*)SP::App())->GetViewerHolder();
+        ((const SP::cViewer*)pHolder->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&rayOrigin, (cSPVector3*)&rayDirection);
+        ((IEffectHost*)SP::GameViewManager())->GetCursorPosition(&cursor, 1);
+        cSPVector3 point = SP::ClosestPointOnLine(*(const Vector3*)&mPlanetOffset, *(const Vector3*)&rayOrigin, *(const Vector3*)&cursor);
+        Quaternion orientation;
+        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation_2(&orientation, (const Vec3*)&point, (const Vec3*)mPlacementVehicle.p->GetOrientation());
 
-        IEffectHost* pSelection = FUN_00b3d240_s00d1_1730();
-        SVec3 slotPos;
-        pSelection->GetSelectionSlots(&slotPos, 1);
-
-        SVec3 probe;
-        SVec3 pickPoint;
-        float fDist = DistancePointSegment(&pickPoint, &mPlanetOffset, &slotPos, 0.0f);
-        (void)fDist;
-
-        SVec3 surface;
-        IEditorObj* pModel = PlanetModel(&probe, &surface, pVehicle->GetPositionCopy());
-        BuildSurfaceOrientation(pModel);
-
-        float dx = probe.x - mPlanetOffset.x;
-        float dy = probe.y - mPlanetOffset.y;
-        float dz = probe.z - mPlanetOffset.z;
-        float fSurfaceDist = sqrtf(dx * dx + dy * dy + dz * dz);
-        if (fSurfaceDist < 15.0f) {
-            SVec3* pTrail = mTrail.Add(&mPlacementVehicle.p);
-            *pTrail = mPlanetOffset;
+        const SVec3& offset = mPlanetOffset;
+        float dx = point.x - offset.x, dy = point.y - offset.y, dz = point.z - offset.z;
+        if (sqrtf(dx * dx + dy * dy + dz * dz) < 15.0f) {
+            mTrail[mPlacementVehicle.p] = SVec3(mPlanetOffset);
         } else {
-            IEditorObj* pFaded = FadeOutVehicle(pVehicle);
-            mpPlacementServices->AttachObject(0, pFaded);
-
-            IEffectHost* pHost = FUN_00b3d240_s00d1_1730();
-            char colorBuf[0x0c];
-            void* pColor = mPlacementVehicle.p->GetColor(mPlacementVehicle.p, colorBuf,
-                                                        -1, pFaded, 1.0f);
-            (void)pColor;
-            SVec3* pPos = mPlacementVehicle.p->GetPosition();
-            pHost->AddEffect(0x64bf470, pPos);
-
+            int nCost = GetSelectedCost(pVehicle);
+            mpWinBudget->SetFlag(0, nCost);
+            ((IEffectHost*)SP::GameViewManager())->PlayEffect(0x64bf470, *mPlacementVehicle.p->GetPosition(), mPlacementVehicle.p->GetDirection(), -1, nCost, 1.0f);
             IEffectHost* pAudio = GetAudioSystem();
-            void* pAudioValue = 0;
-            if (pAudio)
-                pAudioValue = pAudio->s08();
-            KillSetiEffects(0x275cdfce, pAudioValue);
-            pFaded->DisbandUnit(0);
+            KillSetiEffects(0x275cdfce, pAudio ? pAudio->s08() : 0);
+            ((cVehicle_s00caa610*)pVehicle)->DisbandUnit(false);
 
-            IEditorObj** pFound = mPotentialVehicles.find(pFaded);
-            if (pFound != mPotentialVehicles.mpEnd)
+            IEditorObj** pFound = FindValue(mPotentialVehicles.begin(), mPotentialVehicles.end(), pVehicle);
+            if (pFound != mPotentialVehicles.end())
                 mPotentialVehicles.erase(pFound);
         }
     }
