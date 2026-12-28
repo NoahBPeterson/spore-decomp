@@ -1,0 +1,4 @@
+# 0x00c1cf20: c2's choices that make cl 15.00 build retail's bytes from SPCreatureBase.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00c1cf20@cSPCreatureBase_s00c1_c9f0@@QAEXXZ local260 ebx
+reg ?FUN_00c1cf20@cSPCreatureBase_s00c1_c9f0@@QAEXXZ local257 ebx

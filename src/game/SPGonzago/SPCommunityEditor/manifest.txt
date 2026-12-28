@@ -94,3 +94,4 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?BoundPositionInsideCommunity@cCommunityEditor_s00d0_b090@@QAE?AUVec3c@@U2@@Z  00d0b540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?HandleCommand@Class12@@QAE_NIPAVcMessageCommandDispatcherMessage@SP@@@Z  00d12910  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?EndVehiclePlacement@cCommunityEditor_s00d1_1730@@QAEHHH@Z  00d11730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d091c0@cCommunityEditor_s00d0_91c0@@QAEPAXH@Z  00d091c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5700,110 +5700,153 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
     return 0;
 }
 
-// @ 0x00f7ba80
-void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
+namespace s00f7ba80 {
+struct Vector {
+    float x, y, z;
+    Vector() {}
+    Vector(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector(const Vector& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector operator*(float s) const { return Vector(x * s, y * s, z * s); }
+    Vector operator+(const Vector& v) const { return Vector(x + v.x, y + v.y, z + v.z); }
+    Vector& operator+=(Vector v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+struct ListNode {
+    ListNode* mpNext;                                             // +0x00
+    ListNode* mpPrev;                                             // +0x04
+    ListNode() { mpPrev = 0; mpNext = 0; }
+};
+struct GrowingParticle : ListNode {
+    float  mAge;                                                  // +0x08
+    float  mLifeTime;                                             // +0x0c
+    Vector mPosition;                                             // +0x10
+    Vector mVelocity;                                             // +0x1c
+};
+struct Description {
+    char          mPad000[8];
+    unsigned int  mFlags;                                         // +0x008
+    char          mPad00c[0x68 - 0x0c];
+    float*        mpRateCurve;                                    // +0x068
+    char          mPad06c[0x130 - 0x6c];
+    unsigned char mPhysicsType;                                   // +0x130
+    char          mPad131[0x160 - 0x131];
+    float         mDrag;                                          // +0x160
+};
+struct Component {
+    virtual void c00(); virtual void c04(); virtual void c08();
+    virtual void Stop(int hard);                                  // +0x0c
+};
+struct ChainSystem { int mPad00[2]; Component mComponent; };      // +0x08
+struct BoundingBox {
+    Vector mMin, mMax;
+    __forceinline void AddPoint(const Vector& p)
+    {
+        if (p.x < mMin.x) mMin.x = p.x;
+        if (p.x > mMax.x) mMax.x = p.x;
+        if (p.y < mMin.y) mMin.y = p.y;
+        if (p.y > mMax.y) mMax.y = p.y;
+        if (p.z < mMin.z) mMin.z = p.z;
+        if (p.z > mMax.z) mMax.z = p.z;
+    }
+};
+struct ParticlesEffect {
+    char         mPad000[0x15];
+    bool         mDelayedStopActive;                              // +0x015
+    char         mPad016[2];
+    ListNode     mParticles;                                      // +0x018
+    int          mParticleCount;                                  // +0x020
+    Description* mpDesc;                                          // +0x024
+    char         mPad028[0x48 - 0x28];
+    double       mParticleSystemTime;                             // +0x048
+    int          mCurrentCycle;                                   // +0x050
+    int          mPad054;
+    double       mInverseRateCurveTime;                           // +0x058
+    int          mPad060;
+    Vector       mDirectionalForcesSum;                           // +0x064
+    char         mPad070[0x88 - 0x70];
+    BoundingBox  mBoundingBox;                                    // +0x088
+    char         mPad0a0[0x174 - 0xa0];
+    float        mCurrentEmitRateScale;                           // +0x174
+    char         mPad178[0x218 - 0x178];
+    ChainSystem* mpChainSystem;                                   // +0x218
+
+    __forceinline void AddParticle(GrowingParticle* p)
+    {
+        ListNode* const list = &mParticles;
+        p->mpPrev = list->mpPrev;
+        p->mpNext = list;
+        list->mpPrev = p;
+        p->mpPrev->mpNext = p;
+        ++mParticleCount;
+    }
+};
+typedef char (*UpdateFn)(GrowingParticle* p, float dt, Description* desc, ParticlesEffect* effect);
+
+static __forceinline void* AllocateParticle()
 {
-    char* s = (char*)this;
-    float f9, f2, f3, f4, f10, f11, f12;
-    int   i5, i8;
-    char* p6;
-    char  c7;
+    PoolNode* p;
+    do {
+        p = sPool.mpFreeHead;
+        if (p) {
+            sPool.mpFreeHead = p->mpNext;
+            break;
+        }
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
+    return p;
+}
+static __forceinline void FreeParticle(void* p)
+{
+    ((PoolNode*)p)->mpNext = sPool.mpFreeHead;
+    sPool.mpFreeHead = (PoolNode*)p;
+}
+static __forceinline char UpdateBallistic(GrowingParticle* p, float dt, Description* desc, ParticlesEffect* effect)
+{
+    p->mAge += dt;
+    if (p->mAge >= p->mLifeTime)
+        return false;
+    Vector& position = p->mPosition;
+    Vector& velocity = p->mVelocity;
+    Vector previous = velocity;
+    velocity += effect->mDirectionalForcesSum * dt;
+    velocity *= 1.0f - desc->mDrag * dt;
+    const float half = dt * 0.5f;
+    position += (velocity + previous) * half;
+    return true;
+}
+static __forceinline char UpdateParticle(GrowingParticle* p, float dt, Description* desc, ParticlesEffect* effect)
+{
+    const UpdateFn update = ((const UpdateFn*)sPhysicsUpdate)[desc->mPhysicsType];
+    if (update)
+        return update(p, dt, desc, effect);
+    return UpdateBallistic(p, dt, desc, effect);
+}
+static __forceinline bool TestBit(unsigned int flags, int bit) { return (flags >> bit) & 1; }
+}
 
-    f9 = param_2 * (float)*(double*)(s + 0x58) + (float)*(double*)(s + 0x48);
-    *(double*)(s + 0x48) = (double)f9;
-
-    if ((float)*(int*)(s + 0x50) <= f9) {
-        f9 = **(float**)(*(int*)(s + 0x24) + 0x68) * *(float*)(s + 0x174);
-        i8 = (int)(f9 < 0.0f ? f9 - 0.5f : f9 + 0.5f);
-        if ((float)i8 < f9)
-            i8 = i8 + 1;
-
-        for (i8 = i8 - *(int*)(s + 0x20); 0 < i8; i8 = i8 - 1) {
-            for (;;) {
-                p6 = (char*)g_16c9b68;
-                if (g_16c9b68 != 0) {
-                    g_16c9b68 = *(int**)g_16c9b68;
-                    *(void**)(p6 + 4) = 0;
-                    *(void**)p6 = 0;
-                    break;
-                }
-                c7 = EA_AddCore(&sPool, 0, 0);
-                if (c7 != 0)
-                    break;
-            }
-            c7 = FUN_00f79bf0(p6);
-            if (c7 != 0) {
-                i5 = *(int*)(s + 0x24);
-                int fncell = sPhysicsUpdate[(u32)*(uchar*)(i5 + 0x130)];
-                if (fncell == 0) {
-                    f9 = *(float*)(p6 + 8);
-                    *(float*)(p6 + 8) = f9 + param_2;
-                    if (f9 + param_2 < *(float*)(p6 + 0xc)) {
-                        f9  = *(float*)(s + 100);
-                        f2  = *(float*)(p6 + 0x24);
-                        f10 = *(float*)(s + 0x68);
-                        f3  = *(float*)(p6 + 0x1c);
-                        f4  = *(float*)(p6 + 0x20);
-                        f11 = *(float*)(s + 0x6c) * param_2 + *(float*)(p6 + 0x24);
-                        *(float*)(p6 + 0x24) = f11;
-                        f9  = f3 + f9 * param_2;
-                        *(float*)(p6 + 0x1c) = f9;
-                        f10 = f4 + f10 * param_2;
-                        *(float*)(p6 + 0x20) = f10;
-                        f12 = 1.0f - *(float*)(i5 + 0x160) * param_2;
-                        f9  = f9 * f12;
-                        *(float*)(p6 + 0x1c) = f9;
-                        f11 = f11 * f12;
-                        f10 = f10 * f12;
-                        *(float*)(p6 + 0x20) = f10;
-                        *(float*)(p6 + 0x24) = f11;
-                        f12 = param_2 * 0.5f;
-                        *(float*)(p6 + 0x14) = *(float*)(p6 + 0x14) + (f10 + f4) * f12;
-                        *(float*)(p6 + 0x10) = *(float*)(p6 + 0x10) + (f9 + f3) * f12;
-                        *(float*)(p6 + 0x18) = *(float*)(p6 + 0x18) + (f11 + f2) * f12;
-                        c7 = 1;
-                    } else {
-                        c7 = 0;
-                    }
-                } else {
-                    c7 = ((char(__thiscall*)(void*, float, int, char*))fncell)(p6, param_2, i5, s);
-                }
-                if (c7 != 0) {
-                    *(char**)(p6 + 4) = *(char**)(s + 0x1c);
-                    *(char**)p6       = s + 0x18;
-                    *(char**)(s + 0x1c) = p6;
-                    *(char**)*(char**)(p6 + 4) = p6;
-                    *(int*)(s + 0x20) = *(int*)(s + 0x20) + 1;
-
-                    if (*(float*)(p6 + 0x10) < *(float*)(s + 0x88))
-                        *(float*)(s + 0x88) = *(float*)(p6 + 0x10);
-                    f9 = *(float*)(p6 + 0x10);
-                    if (*(float*)(s + 0x94) <= f9 && f9 != *(float*)(s + 0x94))
-                        *(float*)(s + 0x94) = f9;
-                    if (*(float*)(p6 + 0x14) < *(float*)(s + 0x8c))
-                        *(float*)(s + 0x8c) = *(float*)(p6 + 0x14);
-                    f9 = *(float*)(p6 + 0x14);
-                    if (*(float*)(s + 0x98) <= f9 && f9 != *(float*)(s + 0x98))
-                        *(float*)(s + 0x98) = f9;
-                    if (*(float*)(p6 + 0x18) < *(float*)(s + 0x90))
-                        *(float*)(s + 0x90) = *(float*)(p6 + 0x18);
-                    f9 = *(float*)(p6 + 0x18);
-                    if (*(float*)(s + 0x9c) <= f9 && f9 != *(float*)(s + 0x9c))
-                        *(float*)(s + 0x9c) = f9;
+// Emits enough particles to keep the count the rate curve asks for, and moves each one by its first step.
+// @ 0x00f7ba80
+void Swarm_s00f7_b520::FUN_00f7ba80(float dt)
+{
+    using namespace s00f7ba80;
+    ParticlesEffect* const self = (ParticlesEffect*)this;
+    self->mParticleSystemTime += dt * self->mInverseRateCurveTime;
+    if (!(self->mCurrentCycle > self->mParticleSystemTime)) {
+        for (int count = SseCeilToInt(*self->mpDesc->mpRateCurve * self->mCurrentEmitRateScale) - self->mParticleCount; count > 0; --count) {
+            GrowingParticle* const p = new (AllocateParticle()) GrowingParticle;
+            if (((EA::Swarm::cParticlesEffectOld_s00f7_9bb0*)self)->InitParticle((EA::Swarm::cParticle_s00f7_9bb0*)p)) {
+                if (UpdateParticle(p, dt, self->mpDesc, self)) {
+                    self->AddParticle(p);
+                    self->mBoundingBox.AddPoint(p->mPosition);
                     continue;
                 }
             }
-            if (*(int*)(s + 0x218) == 0 ||
-                (*(float*)(p6 + 8) < *(float*)(p6 + 0xc) &&
-                 ((*(u32*)(*(int*)(s + 0x24) + 8) >> 0x1b & 1) == 0))) {
-                *(int**)p6 = g_16c9b68;
-                g_16c9b68 = (int*)p6;
+            if (self->mpChainSystem && (p->mAge >= p->mLifeTime || TestBit(self->mpDesc->mFlags, 27))) {
+                ((EA::Swarm::SwarmSystem*)self)->InitParticle2((EA::Swarm::cParticle_s00f7_9bb0*)p);
+                ChainSystem* const chain = self->mpChainSystem;
+                if (chain && self->mParticleCount == 0 && self->mDelayedStopActive)
+                    chain->mComponent.Stop(0);
             } else {
-                FUN_00f7a5d0(p6);
-                if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
-                    *(char*)(s + 0x15) != 0)
-                    ((void(__thiscall*)(void*, int))*(void**)(*(int*)(*(int*)(s + 0x218) + 8) + 0xc))
-                        (*(void**)(s + 0x218), 0);
+                FreeParticle(p);
             }
         }
     }
