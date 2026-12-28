@@ -289,7 +289,7 @@ public:
 
     virtual ~cDistributeEffect();                         // 0x00a8cb00
     __int64 GetResourceID();                              // 0x00a88220
-    int IsEmitMapDirty();                                 // 0x00a88350
+    bool IsEmitMapDirty();                                // 0x00a88350
     virtual void SetIsVisible(bool visible);              // 0x00a886f0
     void SetSampleAlpha(int index, float value);          // 0x00a887b0
     void RigidTransformRange(int first, int last);        // 0x00a88800
