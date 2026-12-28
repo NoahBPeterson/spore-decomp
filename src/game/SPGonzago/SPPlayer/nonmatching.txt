@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   [flags + difftest verdict]
 00c77d30 558 cPlayerCommand::ProcessCommand (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (unresolved global g_nCheatFlagKey); large command switch flags: /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-
 00c7a160 92 complete: AddRef-gated append of pObj->mn70 into the +0x11ac list (find then push_back, 0x10000/1 notify); equiv PASS (400 valid, 92.5% cov), register/schedule differences only flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c7a1f0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

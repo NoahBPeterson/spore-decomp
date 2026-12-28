@@ -5473,42 +5473,7 @@ void cPlayer::FUN_00c7a160(cPlayerInner* pObj)
     ((n00bb9950::cStarRecord*)pObj)->SetFlags(0x10000, true);
 }
 
-// ---- declarations for the lifted 0x00c7a1f0 (from match/slices/s00c7a1f0_lift) ----
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-};
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual int s11(int, int, int);
-};
-struct il2c_vc2 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc3 {
-    virtual void s0();
-    virtual void s1();
-};
-
+// ---- helpers of 0x00c7a1f0 ----
 struct node_005941f0;
 struct C_005941f0 { void FUN_005941f0(node_005941f0** pTable, unsigned int nBuckets); };
 namespace SP {
@@ -5516,452 +5481,179 @@ class cFilterTarget {  // defined in SPEditors/SPCollectableItems.cpp
 public:
     bool Rejects(unsigned __int64 id);                                    // 0x00595110
 }; }
-struct C_00596da0 { void FUN_00596da0(unsigned int, unsigned int, unsigned int); };
-struct C_005973a0 { void FUN_005973a0(unsigned int, unsigned int, unsigned int); };
-extern "C" void __cdecl FUN_006a0ae0(...);
-struct C_00a68fb0 { int FUN_00a68fb0(unsigned int); };
-struct C_00c78860 { int FUN_00c78860(unsigned int); };
-struct C_011e08d0 { int FUN_011e08d0(); };
+struct tPartKey_s00c7a1f0 { uint32_t mInstance, mType, mGroup; };
+extern "C" bool __cdecl FUN_006a0ae0(const void* list, uint32_t id, int* pCount, tPartKey_s00c7a1f0** ppKeys);   // 0x006a0ae0, a key array property
+struct C_005973a0 { bool FUN_005973a0(unsigned __int64 id, int cost); };   // 0x005973a0
+static __forceinline unsigned __int64 MakeItemID_s00c7a1f0(uint32_t nInstance, uint32_t nGroup) { return ((unsigned __int64)nGroup << 32) | nInstance; }
+
+// How often each kind of part occurs, by item id: eastl::fixed_hash_map<uint64_t, int, 32>.
+struct tPartNode_s00c7a1f0 {
+    unsigned __int64 mKey;                       // +0x00
+    int mValue;                                  // +0x08
+    int mPad0c;
+    tPartNode_s00c7a1f0* mpNext;                 // +0x10
+};
+struct tPartIterator_s00c7a1f0 {
+    tPartNode_s00c7a1f0* mpNode;
+    tPartNode_s00c7a1f0** mpBucket;
+    tPartIterator_s00c7a1f0(tPartNode_s00c7a1f0* pNode, tPartNode_s00c7a1f0** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    tPartIterator_s00c7a1f0& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    tPartNode_s00c7a1f0* operator->() const { return mpNode; }
+    bool operator!=(const tPartIterator_s00c7a1f0& x) const { return mpNode != x.mpNode; }
+};
+struct C_00c78860 { int* FUN_00c78860(const unsigned __int64* pKey); };    // 0x00c78860
+struct tPartHash_s00c7a1f0 { tPartHash_s00c7a1f0() {} };
+struct tPartEqual_s00c7a1f0 { tPartEqual_s00c7a1f0() {} };
+struct tPartCounts_s00c7a1f0 {
+    uint32_t mPad00;
+    tPartNode_s00c7a1f0** mpBuckets;             // +0x04
+    uint32_t mnBucketCount;                      // +0x08
+    uint32_t mnElementCount;                     // +0x0c
+    uint32_t mRehashPolicy[3];                   // +0x10
+    void* mpPoolHead;                            // +0x1c
+    uint32_t mPad20;
+    void* mpPoolBegin;                           // +0x24
+    void* mpPoolEnd;                             // +0x28
+    uint32_t mPad2c;
+    void* mpFixedBuckets;                        // +0x30
+    char mPad34[0x45c - 0x34];
+
+    tPartCounts_s00c7a1f0()
+    {
+        uint32_t equal;
+        uint32_t hash;
+        { tPartHash_s00c7a1f0 functor; equal = (uint32_t)&functor; }
+        { tPartHash_s00c7a1f0 functor; hash = (uint32_t)&functor; }
+        ((cUInt32Map*)this)->Construct(hash, equal);
+    }
+    ~tPartCounts_s00c7a1f0()
+    {
+        ((C_005941f0*)this)->FUN_005941f0((node_005941f0**)mpBuckets, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1 && mpBuckets != mpFixedBuckets) {
+            if ((void*)mpBuckets >= mpPoolBegin && (void*)mpBuckets < mpPoolEnd) {
+                *(void**)mpBuckets = mpPoolHead;
+                mpPoolHead = mpBuckets;
+            } else {
+                operator delete[](mpBuckets);
+            }
+        }
+    }
+    int& operator[](const unsigned __int64& key) { return *((C_00c78860*)this)->FUN_00c78860(&key); }
+    tPartIterator_s00c7a1f0 begin()
+    {
+        tPartIterator_s00c7a1f0 i(*mpBuckets, mpBuckets);
+        if (!i.mpNode)
+            i.IncrementBucket();
+        return i;
+    }
+    tPartIterator_s00c7a1f0 end() { return tPartIterator_s00c7a1f0(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount); }
+};
+struct tCreaturePart_s00c7a1f0 {
+    uint32_t mGroup;                             // +0x00
+    uint32_t mInstance;                          // +0x04
+    uint32_t mPad08;
+    uint32_t mnParent;                           // +0x0c
+    char mPad10[0x1d8 - 0x10];
+};
+struct tCreatureParts_s00c7a1f0 {
+    char mPad00[0x98];
+    tCreaturePart_s00c7a1f0* mpBegin;            // +0x98
+    tCreaturePart_s00c7a1f0* mpEnd;              // +0x9c
+};
+struct IPartProperties_s00c7a1f0 {
+    virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(uint32_t id, const EA::Variant** ppProperty);          // +0x24
+};
+struct IPartPropertyManager_s00c7a1f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, IPartProperties_s00c7a1f0** ppList);   // +0x2c
+};
+struct tPlayerItems_s00c7a1f0 { char mPad0000[0x10e8]; SP::cCollectableItems* mpItems; };
+static __forceinline const int& MinOf_s00c7a1f0(const int& a, const int& b) { return b < a ? b : a; }
 
 // @ 0x00c7a1f0
+// SP::cPlayer::UnlockAssociatedParts: for every part of the creature, unlocks the items that part names, and some at random
+// from up to eight lists.
 extern "C" void __fastcall FUN_00c7a1f0(char* self, int edx_unused, int a4)
 {
-    int t1003;
-    int t1004;
-    int t1008;
-    int v_l1253;
-    int t1009;
-    int t1010;
-    int v_l1116[279];
-    int t1014;
-    int t1015;
-    int t1016;
-    int t1024;
-    int t1022;
-    int v_l1252;
-    int t1025;
-    int t1026;
-    int v_l1248[5];
-    int t1027;
-    int t1028;
-    int t1029;
-    int t1030;
-    int v_l1264[2];
-    int t1031;
-    int t1032;
-    int t1033;
-    int t1034;
-    int t1035;
-    int t1038;
-    int t1039;
-    int t1040;
-    int t1041;
-    int t1042;
-    int t1043;
-    unsigned char t1045;
-    int t1046;
-    int t1049;
-    int v_l1268;
-    int t1050;
-    int t1053;
-    int t1054;
-    int t1056;
-    int t1061;
-    int t1064;
-    int t1065;
-    int t1066;
-    int t1067;
-    int t1070;
-    int t1071;
-    int v_l1228;
-    int t1072;
-    int t1076;
-    int t1077;
-    int v_l1224[2];
-    int t1078;
-    int t1082;
-    int v_l1212[8];
-    int v_l1148[8];
-    int v_l1180[8];
-    int t1083;
-    int t1084;
-    int t1085;
-    int t1088;
-    int v_l1216;
-    int t1089;
-    int t1090;
-    int t1093;
-    unsigned char t37;
-    int t1094;
-    int t39;
-    int t40;
-    int t1095;
-    int t41;
-    int t1096;
-    int t46;
-    int t1100;
-    int t47;
-    int t1101;
-    int t1102;
-    int t1103;
-    int t1104;
-    int t1105;
-    int t1106;
-    int t1107;
-    int t1108;
-    int t1109;
-    int t1110;
-    int t1111;
-    int t1112;
-    int t1113;
-    int t1117;
-    int t1118;
-    int t1119;
-    int t1120;
-    int t1121;
-    int t1122;
-    int t1123;
-    int t1124;
-    int t1125;
-    int t1126;
-    int t1130;
-    int t63;
-    int t1131;
-    int t64;
-    int t1132;
-    int t65;
-    int t1133;
-    int t1134;
-    int t1135;
-    int t1138;
-    int t69;
-    int t1139;
-    int t1140;
-    int t1141;
-    int t1143;
-    int t1144;
-    int t1145;
-    int t1146;
-    int t1147;
-    int t1148;
-    int t1151;
-    int t1152;
-    float t1153;
-    float t1154;
-    float t1155;
-    int t1156;
-    int t1160;
-    int t1166;
-    int t1167;
-    int t1168;
-    int t1169;
-    int t1170;
-    int t1171;
-    int t1175;
-    t1003 = (int)((int)(self));
-    t1004 = (int)((int)0);
-    if ((int)*(int*)((char*)(t1003) + 4328) != t1004) {
-        if ((int)(a4) != t1004) {
-            t1008 = (int)((int)&v_l1253);
-            t1009 = (int)((int)&v_l1253);
-            t1010 = (int)((int)&v_l1116);
-            ((cUInt32Map*)(t1010))->Construct((unsigned int)(t1009), (unsigned int)(t1008));
-            t1014 = (int)(*(int*)((char*)((int)(a4)) + 152));
-            t1015 = (int)(*(int*)((char*)((int)(a4)) + 156));
-            t1016 = (int)(t1015 - t1014);
-            (*(int*)&v_l1248[1]) = t1014;
-            t1024 = (int)(t1016 / (int)472);
-            t1022 = (int)((int)0);
-            v_l1252 = t1022;
-            if (t1024 != (int)0) {
-                t1025 = (int)((*(int*)&v_l1248[1]));
-                t1026 = (int)(t1025 + (int)4);
-                (*(int*)&v_l1248[0]) = t1026;
-                do {
-                    if ((unsigned int)*(int*)((char*)(t1026) + 8) >= (unsigned int)(t1022)) {
-                        t1027 = (int)(*(int*)((char*)(t1026) - 4));
-                        t1028 = (int)(*(int*)((char*)(t1026)));
-                        t1029 = (int)((int)0);
-                        t1030 = (int)(t1029 | t1028);
-                        (*(int*)&v_l1264[0]) = t1030;
-                        t1031 = (int)((int)&v_l1264);
-                        t1032 = (int)((int)0);
-                        t1033 = (int)(t1027 | t1032);
-                        t1034 = (int)((int)&v_l1116);
-                        (*(int*)&v_l1264[1]) = t1033;
-                        t1035 = (int)((C_00c78860*)(t1034))->FUN_00c78860((unsigned int)(t1031));
-                        *(int*)((char*)(t1035)) += (int)1;
-                        t1026 = (int)((*(int*)&v_l1248[0]));
-                        t1022 = (int)(v_l1252);
-                    }
-                    t1022 = (int)(t1022 + (int)1);
-                    t1026 = (int)(t1026 + (int)472);
-                    v_l1252 = t1022;
-                    (*(int*)&v_l1248[0]) = t1026;
-                } while ((unsigned int)(t1022) < (unsigned int)(t1024));
+    tPlayerItems_s00c7a1f0* const player = (tPlayerItems_s00c7a1f0*)self;
+    const tCreatureParts_s00c7a1f0* const creature = (const tCreatureParts_s00c7a1f0*)a4;
+    if (!player->mpItems || !creature)
+        return;
+
+    tPartCounts_s00c7a1f0 counts;
+    const tCreaturePart_s00c7a1f0* const parts = creature->mpBegin;
+    for (uint32_t i = 0, n = (uint32_t)(creature->mpEnd - creature->mpBegin); i < n; ++i) {
+        const tCreaturePart_s00c7a1f0& part = parts[i];
+        if (part.mnParent >= i)
+            ++counts[MakeItemID_s00c7a1f0(part.mInstance, part.mGroup)];
+    }
+
+    for (tPartIterator_s00c7a1f0 it = counts.begin(); it != counts.end(); ++it) {
+        const uint32_t instance = (uint32_t)it->mKey;
+        const uint32_t group = (uint32_t)(it->mKey >> 32);
+        const uint32_t times = it->mValue;
+        EA::AutoRefCount<IPartProperties_s00c7a1f0> list;
+        if (((IPartPropertyManager_s00c7a1f0*)SP::PropertyManager())->GetPropertyList(instance, group, list.AsPPTypeParam())) {
+            int firstCount = 0;
+            tPartKey_s00c7a1f0* pFirst = 0;
+            FUN_006a0ae0(list, 0x46bf76c, &firstCount, &pFirst);
+            int secondCount = 0;
+            tPartKey_s00c7a1f0* pSecond = 0;
+            FUN_006a0ae0(list, 0x4973416, &secondCount, &pSecond);
+            int picks[8] = { 0 };
+            int sizes[8] = { 0 };
+            tPartKey_s00c7a1f0* choices[8] = { 0 };
+            for (int k = 0; k < 8; ++k) {
+                const EA::Variant* pVariant;
+                if (list && list->GetProperty(0x52c6cc0 + k, &pVariant) && pVariant->mTypeId == EA::Variant::kTypeInt32)
+                    picks[k] = *(pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer) ? (const int*)pVariant->mPointer.mpData : &pVariant->mInt32);
+                sizes[k] = 0;
+                FUN_006a0ae0(list, 0x52c6cda + k, &sizes[k], &choices[k]);
+                picks[k] = MinOf_s00c7a1f0(sizes[k], picks[k]);
             }
-            t1038 = (int)((*(int*)&v_l1116[1]));
-            t1039 = (int)(*(int*)((char*)(t1038)));
-            (*(int*)&v_l1264[0]) = t1039;
-            (*(int*)&v_l1264[1]) = t1038;
-            if (t1039 == t1004) {
-                t1040 = (int)(t1038 + (int)4);
-                (*(int*)&v_l1264[1]) = t1040;
-                if ((int)*(int*)((char*)(t1040)) == t1004) {
-                    do {
-                        t1040 = (int)(t1040 + (int)4);
-                    } while ((int)*(int*)((char*)(t1040)) == t1004);
-                    (*(int*)&v_l1264[1]) = t1040;
-                }
-                t1041 = (int)(*(volatile int*)((char*)(t1040)));
-                (*(int*)&v_l1264[0]) = t1041;
-                t1039 = t1041;
-            }
-            t1042 = (int)((*(int*)&v_l1116[2]));
-            if (t1039 != (int)*(int*)((char*)(t1038) + (t1042)*4)) {
-                for (;;) {
-                    t1043 = (int)(*(int*)((char*)(t1039)));
-                    t1045 = (unsigned char)((int)32);
-                    (*(int*)&v_l1248[3]) = t1043;
-                    t1046 = (int)((C_011e08d0*)((int)(t1045)))->FUN_011e08d0();
-                    t1049 = (int)(*(int*)((char*)(t1039) + 8));
-                    (*(int*)&v_l1248[1]) = t1046;
-                    (*(int*)&v_l1248[4]) = t1049;
-                    v_l1268 = t1004;
-                    t1050 = (int)SP::PropertyManager();
-                    t1053 = t1050;
-                    t1054 = (int)(v_l1268);
-                    if (t1054 != t1004) {
-                        v_l1268 = t1004;
-                        t1056 = t1054;
-                        ((il2c_vc0*)(t1056))->s1();
-                    }
-                    t1061 = (int)((*(int*)&v_l1248[1]));
-                    t1064 = (int)((int)&v_l1268);
-                    t1065 = (int)((*(int*)&v_l1248[3]));
-                    t1066 = t1053;
-                    t1067 = (int)((il2c_vc1*)(t1066))->s11(t1065, t1061, t1064);
-                    if ((unsigned char)(t1067) != (unsigned char)0) {
-                        t1070 = (int)(v_l1268);
-                        t1071 = (int)((int)&v_l1228);
-                        t1072 = (int)((int)&v_l1248);
-                        (*(int*)&v_l1248[0]) = t1004;
-                        v_l1228 = t1004;
-                        FUN_006a0ae0((unsigned int)(t1070), (unsigned int)((int)74184556), (unsigned int)(t1072), (unsigned int)(t1071));
-                        t1076 = (int)(v_l1268);
-                        t1077 = (int)((int)&v_l1224);
-                        t1078 = (int)((int)&v_l1252);
-                        v_l1252 = t1004;
-                        (*(int*)&v_l1224[0]) = t1004;
-                        FUN_006a0ae0((unsigned int)(t1076), (unsigned int)((int)77018134), (unsigned int)(t1078), (unsigned int)(t1077));
-                        t1082 = (int)((int)0);
-                        (*(int*)&v_l1212[0]) = t1004;
-                        (*(int*)&v_l1212[1]) = t1082;
-                        (*(int*)&v_l1212[2]) = t1082;
-                        (*(int*)&v_l1212[3]) = t1082;
-                        (*(int*)&v_l1212[4]) = t1082;
-                        (*(int*)&v_l1212[5]) = t1082;
-                        (*(int*)&v_l1212[6]) = t1082;
-                        (*(int*)&v_l1212[7]) = t1082;
-                        (*(int*)&v_l1148[0]) = t1004;
-                        (*(int*)&v_l1148[1]) = t1082;
-                        (*(int*)&v_l1148[2]) = t1082;
-                        (*(int*)&v_l1148[3]) = t1082;
-                        (*(int*)&v_l1148[4]) = t1082;
-                        (*(int*)&v_l1148[5]) = t1082;
-                        (*(int*)&v_l1148[6]) = t1082;
-                        (*(int*)&v_l1148[7]) = t1082;
-                        (*(int*)&v_l1180[0]) = t1004;
-                        (*(int*)&v_l1180[1]) = t1082;
-                        (*(int*)&v_l1180[2]) = t1082;
-                        (*(int*)&v_l1180[3]) = t1082;
-                        (*(int*)&v_l1180[4]) = t1082;
-                        (*(int*)&v_l1180[5]) = t1082;
-                        (*(int*)&v_l1180[6]) = t1082;
-                        (*(int*)&v_l1180[7]) = t1082;
-                        t1083 = (int)((int)86797530);
-                        t1084 = (int)((int)0);
-                        (*(int*)&v_l1248[2]) = (int)((int)8);
-                        for (;;) {
-                            t1085 = (int)(v_l1268);
-                            if (t1085 != t1004) {
-                                t1088 = (int)((int)&v_l1216);
-                                t1089 = (int)(t1083 + (int)(-26));
-                                t1090 = (int)((il2c_vc2*)(t1085))->s9(t1089, t1088);
-                                if ((unsigned char)(t1090) != (unsigned char)0) {
-                                    t1093 = (int)(v_l1216);
-                                    if ((unsigned short)*(unsigned short*)((char*)(t1093) + 18) == (unsigned short)9) {
-                                        t37 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1093) + 16) & (unsigned char)48);
-                                        if (t37 != (unsigned char)0) {
-                                            t1093 = (int)(*(int*)((char*)(t1093)));
-                                        }
-                                        t1094 = (int)(*(int*)((char*)(t1093)));
-                                        t39 = (int)((int)&v_l1212);
-                                        *(int*)((char*)(t39) + t1084) = t1094;
-                                    }
-                                }
-                                t1085 = (int)(v_l1268);
-                            }
-                            t40 = (int)((int)&v_l1180);
-                            t1095 = (int)(t40 + t1084);
-                            t41 = (int)((int)&v_l1148);
-                            t1096 = (int)(t41 + t1084);
-                            *(int*)((char*)(t1096)) = (int)((int)0);
-                            FUN_006a0ae0((unsigned int)(t1085), (unsigned int)(t1083), (unsigned int)(t1096), (unsigned int)(t1095));
-                            t46 = (int)((int)&v_l1212);
-                            t1100 = (int)(*(int*)((char*)(t46) + t1084));
-                            t47 = (int)((int)&v_l1212);
-                            t1101 = (int)(t47 + t1084);
-                            if (t1100 < (int)*(int*)((char*)(t1096))) {
-                                t1096 = t1101;
-                            }
-                            t1102 = (int)(*(int*)((char*)(t1096)));
-                            t1083 = (int)(t1083 + (int)1);
-                            t1084 = (int)(t1084 + (int)4);
-                            (*(int*)&v_l1248[2]) = (int)((*(int*)&v_l1248[2]) - (int)1);
-                            *(int*)((char*)(t1101)) = t1102;
-                            if ((*(int*)&v_l1248[2]) == (int)0) {
-                                break;
-                            }
-                            t1004 = (int)((int)0);
-                        }
-                        t1103 = (int)((*(int*)&v_l1248[4]));
-                        if ((unsigned int)(t1103) > (unsigned int)0) {
-                            (*(int*)&v_l1248[1]) = t1103;
-                            do {
-                                t1104 = (int)((int)0);
-                                if ((*(int*)&v_l1248[0]) > t1104) {
-                                    t1105 = (int)((int)0);
-                                    do {
-                                        t1106 = (int)(v_l1228);
-                                        t1107 = (int)(*(int*)((char*)(t1105) + t1106 + 8));
-                                        t1108 = (int)(*(int*)((char*)(t1105) + t1106));
-                                        t1109 = (int)((int)0);
-                                        t1110 = (int)((int)0);
-                                        t1111 = (int)(t1107 | t1110);
-                                        t1112 = (int)(t1109 | t1108);
-                                        t1113 = (int)(*(int*)((char*)(t1003) + 4328));
-                                        ((C_00596da0*)(t1113))->FUN_00596da0((unsigned int)(t1112), (unsigned int)(t1111), (unsigned int)((int)0));
-                                        t1104 = (int)(t1104 + (int)1);
-                                        t1105 = (int)(t1105 + (int)12);
-                                    } while (t1104 < (*(int*)&v_l1248[0]));
-                                }
-                                t1117 = (int)((int)0);
-                                if (v_l1252 > t1117) {
-                                    t1118 = (int)((int)0);
-                                    do {
-                                        t1119 = (int)((*(int*)&v_l1224[0]));
-                                        t1120 = (int)(*(int*)((char*)(t1118) + t1119 + 8));
-                                        t1121 = (int)(*(int*)((char*)(t1118) + t1119));
-                                        t1122 = (int)((int)0);
-                                        t1123 = (int)((int)0);
-                                        t1124 = (int)(t1120 | t1123);
-                                        t1125 = (int)(t1122 | t1121);
-                                        t1126 = (int)(*(int*)((char*)(t1003) + 4328));
-                                        ((C_00596da0*)(t1126))->FUN_00596da0((unsigned int)(t1125), (unsigned int)(t1124), (unsigned int)((int)0));
-                                        t1117 = (int)(t1117 + (int)1);
-                                        t1118 = (int)(t1118 + (int)12);
-                                    } while (t1117 < v_l1252);
-                                }
-                                t1130 = (int)((int)0);
-                                (*(int*)&v_l1248[3]) = t1130;
-                                do {
-                                    t63 = (int)((int)&v_l1212);
-                                    t1131 = (int)(*(int*)((char*)(t63) + t1130));
-                                    t64 = (int)((int)&v_l1180);
-                                    t1132 = (int)(*(int*)((char*)(t64) + t1130));
-                                    t65 = (int)((int)&v_l1148);
-                                    t1133 = (int)(*(int*)((char*)(t65) + t1130));
-                                    (*(int*)&v_l1224[1]) = t1132;
-                                    if (t1131 > (int)0) {
-                                        (*(int*)&v_l1248[4]) = t1131;
-                                        do {
-                                            (*(int*)&v_l1248[2]) = (int)((int)0);
-                                            for (;;) {
-                                                t1134 = (int)((int)&SP::sMathRandom);
-                                                t1135 = (int)((C_00a68fb0*)(t1134))->FUN_00a68fb0((unsigned int)(t1133));
-                                                t1138 = (int)((*(int*)&v_l1224[1]));
-                                                t69 = (int)(t1135 * (int)2);
-                                                t1139 = (int)(t1135 + t69);
-                                                t1140 = (int)(*(int*)((char*)(t1138) + (t1139)*4 + 8));
-                                                t1141 = (int)(*(int*)((char*)(t1138) + (t1139)*4));
-                                                t1143 = (int)(*(int*)((char*)(t1003) + 4328));
-                                                t1144 = (int)((int)0);
-                                                t1145 = (int)(t1140 | t1144);
-                                                t1146 = (int)((int)0);
-                                                t1147 = (int)(t1146 | t1141);
-                                                t1148 = (int)((SP::cFilterTarget*)(t1143))->Rejects(((unsigned __int64)(unsigned int)(t1145) << 32) | (unsigned int)(t1147));
-                                                if ((unsigned char)(t1148) != (unsigned char)0) {
-                                                    t1151 = (int)((*(int*)&v_l1248[2]));
-                                                    t1152 = (int)(t1151 + (int)1);
-                                                    t1153 = (float)(t1133);
-                                                    t1154 = (float)(t1153 * (float)(2.0f));
-                                                    t1155 = (float)(t1152);
-                                                    (*(int*)&v_l1248[2]) = t1152;
-                                                    if (t1154 > t1155) {
-                                                        continue;
-                                                    }
-                                                }
-                                                break;
-                                            }
-                                            t1156 = (int)(*(int*)((char*)(t1003) + 4328));
-                                            ((C_005973a0*)(t1156))->FUN_005973a0((unsigned int)(t1147), (unsigned int)(t1145), (unsigned int)((int)0));
-                                            (*(int*)&v_l1248[4]) = (int)((*(int*)&v_l1248[4]) - (int)1);
-                                        } while ((*(int*)&v_l1248[4]) != (int)0);
-                                        t1130 = (int)((*(int*)&v_l1248[3]));
-                                    }
-                                    t1130 = (int)(t1130 + (int)4);
-                                    (*(int*)&v_l1248[3]) = t1130;
-                                } while (t1130 < (int)32);
-                                (*(int*)&v_l1248[1]) = (int)((*(int*)&v_l1248[1]) - (int)1);
-                            } while ((*(int*)&v_l1248[1]) != (int)0);
-                        }
-                        t1039 = (int)((*(int*)&v_l1264[0]));
-                        t1004 = (int)((int)0);
-                    }
-                    t1160 = (int)(v_l1268);
-                    if (t1160 != t1004) {
-                        ((il2c_vc3*)(t1160))->s1();
-                    }
-                    t1166 = (int)(*(int*)((char*)(t1039) + 16));
-                    (*(int*)&v_l1264[0]) = t1166;
-                    if (t1166 == t1004) {
+
+            for (uint32_t t = 0; t < times; ++t) {
+                for (int j = 0; j < firstCount; ++j)
+                    player->mpItems->UnlockItem(MakeItemID_s00c7a1f0(pFirst[j].mInstance, pFirst[j].mGroup), 0);
+                for (int j = 0; j < secondCount; ++j)
+                    player->mpItems->UnlockItem(MakeItemID_s00c7a1f0(pSecond[j].mInstance, pSecond[j].mGroup), 0);
+                for (int k = 0; k < 8; ++k) {
+                    const int pickCount = picks[k];
+                    const int size = sizes[k];
+                    const tPartKey_s00c7a1f0* const pChoices = choices[k];
+                    for (int j = 0; j < pickCount; ++j) {
+                        int tries = 0;
+                        unsigned __int64 id;
                         do {
-                            t1167 = (int)((*(int*)&v_l1264[1]));
-                            t1168 = (int)(t1167 + (int)4);
-                            (*(int*)&v_l1264[1]) = t1168;
-                            t1169 = (int)(*(int*)((char*)(t1168)));
-                            (*(int*)&v_l1264[0]) = t1169;
-                        } while (t1169 == t1004);
-                        t1166 = t1169;
+                            const tPartKey_s00c7a1f0& key = pChoices[SP::sMathRandom.RandomUint32Uniform(size)];
+                            id = MakeItemID_s00c7a1f0(key.mInstance, key.mGroup);
+                            if (!((SP::cFilterTarget*)player->mpItems)->Rejects(id))
+                                break;
+                            ++tries;
+                        } while ((float)tries < (float)size * 2.0f);
+                        ((C_005973a0*)player->mpItems)->FUN_005973a0(id, 0);
                     }
-                    t1038 = (int)((*(int*)&v_l1116[1]));
-                    t1042 = (int)((*(int*)&v_l1116[2]));
-                    if (t1166 == (int)*(int*)((char*)(t1038) + (t1042)*4)) {
-                        break;
-                    }
-                    t1039 = (int)((*(int*)&v_l1264[0]));
-                }
-            }
-            t1170 = (int)((int)&v_l1116);
-            ((C_005941f0*)(t1170))->FUN_005941f0((node_005941f0**)(t1038), (unsigned int)(t1042));
-            (*(int*)&v_l1116[3]) = t1004;
-            if ((unsigned int)((*(int*)&v_l1116[2])) > (unsigned int)1) {
-                t1171 = (int)((*(int*)&v_l1116[1]));
-                if (t1171 != (*(int*)&v_l1116[12])) {
-                    if ((unsigned int)(t1171) >= (unsigned int)((*(int*)&v_l1116[9]))) {
-                        if ((unsigned int)(t1171) < (unsigned int)((*(int*)&v_l1116[10]))) {
-                            t1175 = (int)((*(int*)&v_l1116[7]));
-                            *(int*)((char*)(t1171)) = t1175;
-                            return;
-                        }
-                    }
-                    t1171 = (int)FUN_00f47380((unsigned int)(t1171));
                 }
             }
         }
     }
-    return;
 }
 
 // @ 0x00c7a8f0 ??A?$Map@IUcAvatarEntry@@@MapIndex@@QAEAAUcAvatarEntry@@ABI@Z
