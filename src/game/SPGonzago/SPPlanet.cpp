@@ -6142,56 +6142,96 @@ void* __fastcall cFruitGroup_Ctor(cFruitGroup* self)
     return self;
 }
 
+extern "C" const float g_1485548;                       // 0x01485548 (kAvoidRadiusScale = 1.5f)
+
+struct EffectTransform_s00b0_7310;
+struct EffectVisual_s00b0_7310 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(int hardStart);               // +0x08
+    virtual void Stop(int hardStop);                 // +0x0c
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void SetTransform(const EffectTransform_s00b0_7310& transform);   // +0x18
+};
+struct EffectTransform_s00b0_7310 : XformMsg {
+    f32& Scale() const { return (f32&)pad[0]; }
+    Simulator::Matrix3& Rotation() const { return (Simulator::Matrix3&)pad[1]; }
+    void SetOffset(const Vector3& offset) { pos = offset; flags |= 4; ++counter; }
+    void SetRotation(const Simulator::Matrix3& rotation) { Rotation() = rotation; flags |= 2; ++counter; }
+    void SetScale(f32 scale) { Scale() = scale; ++counter; }
+};
+
 // @ 0x00b02dd0
 void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
 {
     ((Op*)self)->M8550(0);
+    struct Effects {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0;
+        virtual bool CreateVisualEffect(u32 instanceId, u32 groupId, void** out) = 0;
+    };
+    float one = kOne;
     self->m4c = -1;
     self->m54 = 0;
-    memcpy(self->mRot, &Simulator::kDefaultRotation, 0x24);
-    self->f68 = kOne;
-    self->f5c = Simulator::kDefaultOffset.x;
-    self->f60 = Simulator::kDefaultOffset.y;
-    self->f64 = Simulator::kDefaultOffset.z;
-    self->m58 = 0;
+    *(Simulator::Matrix3*)self->mRot = Simulator::kDefaultRotation;
+    self->f68 = one;
+    *(Vector3*)&self->f5c = ZeroVector3();
+    XformMsg& ownTransform = (XformMsg&)self->m58;
+    ownTransform.flags = 0;
+    ownTransform.counter = 0;
     self->m90 = 0;
     self->m50 = 0x3a8be428;
     if (self->m1cc != 0) {
-        void* p = self->m1d0;
         self->m1cc = 0;
-        if (p != 0) {
-            ((void(__thiscall*)(void*, int))*(void**)(*(int*)p + 0xc))(p, 1);
-            p = self->m1d0;
-            if (p != 0) {
+        void* old;
+        if (self->m1d0 != 0) {
+            ((EffectVisual_s00b0_7310*)self->m1d0)->Stop(1);
+            old = self->m1d0;
+            if (old != 0) {
                 self->m1d0 = 0;
-                ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+                ((EffectVisual_s00b0_7310*)old)->Release();
             }
         }
-        int mode = self->m1cc;
-        if (mode == 1) {
-            void* em = (void*)::SP::EffectsManager();
-            void* q = self->m1d0;
-            if (q != 0) {
+        switch (self->m1cc) {
+        case 1: {
+            Effects* em = (Effects*)::SP::EffectsManager();
+            old = self->m1d0;
+            if (old != 0) {
                 self->m1d0 = 0;
-                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+                ((EffectVisual_s00b0_7310*)old)->Release();
             }
-            ((void(__thiscall*)(void*, uint32, uint32, void*))*(void**)(*(int*)em + 0x2c))
-                (em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
-        } else if (mode == 2) {
-            void* em = (void*)::SP::EffectsManager();
-            void* q = self->m1d0;
-            if (q != 0) {
+            em->CreateVisualEffect(gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
+            break;
+        }
+        case 2: {
+            Effects* em = (Effects*)::SP::EffectsManager();
+            old = self->m1d0;
+            if (old != 0) {
                 self->m1d0 = 0;
-                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+                ((EffectVisual_s00b0_7310*)old)->Release();
             }
-            ((void(__thiscall*)(void*, uint32, uint32, void*))*(void**)(*(int*)em + 0x2c))
-                (em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, &self->m1d0);
+            em->CreateVisualEffect(gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, &self->m1d0);
+            break;
+        }
+        }
+        if (self->m1d0 != 0) {
+            EffectTransform_s00b0_7310 transform;
+            const EffectTransform_s00b0_7310& own = *(const EffectTransform_s00b0_7310*)&self->m58;
+            transform.SetOffset(own.pos);
+            transform.SetRotation(own.Rotation());
+            transform.SetScale(own.Scale() * g_1485548);
+            ((EffectVisual_s00b0_7310*)self->m1d0)->SetTransform(transform);
+            ((EffectVisual_s00b0_7310*)self->m1d0)->Start(0);
         }
     }
-    if (self->m1d0 != 0) {
+    {
         void* p = self->m1d0;
-        self->m1d0 = 0;
-        ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+        if (p != 0) {
+            self->m1d0 = 0;
+            ((EffectVisual_s00b0_7310*)p)->Release();
+        }
     }
 }
 
@@ -8799,25 +8839,6 @@ struct Xf56_s00b0_7310 { char d[0x38]; };
 struct cSPTransform;
 cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* dest);  // 0x00f339d0
 __forceinline Xf56_s00b0_7310* FUN_00f339d0(Xf56_s00b0_7310* first, Xf56_s00b0_7310* last, Xf56_s00b0_7310* dest) { return (Xf56_s00b0_7310*)FUN_00f339d0((cSPTransform*)first, (cSPTransform*)last, (cSPTransform*)dest); }
-extern "C" const float g_1485548;                       // 0x01485548 (kAvoidRadiusScale = 1.5f)
-
-struct EffectTransform_s00b0_7310;
-struct EffectVisual_s00b0_7310 {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Start(int hardStart);               // +0x08
-    virtual void Stop(int hardStop);                 // +0x0c
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void SetTransform(const EffectTransform_s00b0_7310& transform);   // +0x18
-};
-struct EffectTransform_s00b0_7310 : XformMsg {
-    f32& Scale() const { return (f32&)pad[0]; }
-    Simulator::Matrix3& Rotation() const { return (Simulator::Matrix3&)pad[1]; }
-    void SetOffset(const Vector3& offset) { pos = offset; flags |= 4; ++counter; }
-    void SetRotation(const Simulator::Matrix3& rotation) { Rotation() = rotation; flags |= 2; ++counter; }
-    void SetScale(f32 scale) { Scale() = scale; ++counter; }
-};
 // @ 0x00b07310
 void __fastcall cFruitGroup_Reset(cFruitGroup* self)
 {

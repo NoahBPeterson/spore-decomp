@@ -41,6 +41,8 @@ private:
 
 struct hkVector4Mem {                   // unaligned storage inside heap objects / caller structs
     hkReal x, y, z, w;
+    float& operator()(int i) { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
+    const float& operator()(int i) const { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
 };
 class __declspec(align(16)) hkVector4 : public hkVector4Mem {
 public:
@@ -274,7 +276,8 @@ public:
 };
 
 struct hkTransform {                                // size 0x40
-    float m[16];
+    hkVector4Mem m_columns[4];
+    const hkVector4Mem& column(int i) const { return m_columns[i]; }
 };
 
 struct hkAabb {                                     // size 0x20
@@ -310,45 +313,48 @@ public:
     float getMaximumProjection(const hkVector4& dir) const;                // 0x010ca670
 };
 
+// Rotate a direction by the inverse of the transform; w becomes 0.
+static inline void hkRotateInverse(hkVector4& out, const hkTransform& t, const hkVector4& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out.x = vx * t.column(0).x + vy * t.column(0).y + vz * t.column(0).z;
+    out.y = vx * t.column(1).x + vy * t.column(1).y + vz * t.column(1).z;
+    out.z = vx * t.column(2).x + vy * t.column(2).y + vz * t.column(2).z;
+    out.w = 0;
+}
+
+// Transform a position; w is left alone.
+static inline void hkTransformPosition(hkVector4& out, const hkTransform& t, const hkVector4& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out(0) = vx * t.column(0)(0) + vy * t.column(1)(0) + vz * t.column(2)(0) + t.column(3)(0);
+    out(1) = vx * t.column(0)(1) + vy * t.column(1)(1) + vz * t.column(2)(1) + t.column(3)(1);
+    out(2) = vx * t.column(0)(2) + vy * t.column(1)(2) + vz * t.column(2)(2) + t.column(3)(2);
+}
+
+static inline void hkSetMul4(hkVector4& out, float scale, const hkVector4& v)
+{
+    const float x = scale * v.x, y = scale * v.y, z = scale * v.z, w = scale * v.w;
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    out.w = w;
+}
+
+static inline float hkDot3(const hkVector4& a, const hkVector4& b)
+{
+    return b.z * a.z + b.x * a.x + b.y * a.y;
+}
+
 // @ 0x010ca670
 float hkConvexTransformShape::getMaximumProjection(const hkVector4& dir) const
 {
-    const float* m = m_transform.m;
-    float t;
-    hkVector4 d;
-    {
-        const float vx = dir.x, vy = dir.y, vz = dir.z;
-        t = vz * m[2];
-        t += vy * m[1];
-        t += vx * m[0];
-        d.x = t;
-        t = vz * m[6];
-        t += vy * m[5];
-        t += vx * m[4];
-        d.y = t;
-        t = vz * m[10];
-        t += vy * m[9];
-        t += vx * m[8];
-        d.z = t;
-        d.w = 0.0f;
-    }
-    const float proj = m_childShape->getMaximumProjection(d);
-    // y and z are read through volatile so that each is loaded before it is scaled, like x.
-    const float x = d.x * proj;
-    const float y = *(const volatile float*)&d.y * proj;
-    const float z = *(const volatile float*)&d.z * proj;
-    hkVector4 sp;
-    t = z * m[8];
-    t += y * m[4];
-    t += x * m[0];
-    sp.x = t + m[12];
-    t = z * m[9];
-    t += y * m[5];
-    t += x * m[1];
-    sp.y = t + m[13];
-    t = z * m[10];
-    t += y * m[6];
-    t += x * m[2];
-    sp.z = t + m[14];
-    return (sp.z * dir.z + sp.x * dir.x) + sp.y * dir.y;
+    hkVector4 localDir;
+    hkRotateInverse(localDir, m_transform, dir);
+    const float projection = m_childShape->getMaximumProjection(localDir);
+    hkVector4 localPoint;
+    hkSetMul4(localPoint, projection, localDir);
+    hkVector4 point;
+    hkTransformPosition(point, m_transform, localPoint);
+    return hkDot3(point, dir);
 }
