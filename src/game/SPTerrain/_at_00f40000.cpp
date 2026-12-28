@@ -1,3 +1,4 @@
+#include "EA/AutoRefCount.h"
 // src/game/SPTerrain/_at_00f40000.cpp -- migrated from slice(s) s00f4baa0, s00f4aaf0 by tools/migrate/rewrite.py
 // Object file: SPTerrain/_at_00f40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -2298,7 +2299,7 @@ struct ActionSetup {
     Words<(0x4e0 - 0x4bc) / 4> mTail4bc;
 };
 
-// (0x00f42a50 has its own marker below; this is the TU-local copy with register arguments.)
+// @ 0x00f42a50
 // initialises the action object from its key descriptor.  Retail passes the key in eax and the working set in
 // esi, which cl only does for a static function of the same translation unit.
 static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSetup* self)
@@ -2310,8 +2311,8 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     self->mField4b4 = 1;
     self->mField4b8 = 1;
     self->mField4a4 = -1;
-    self->mFlag001 = 0;
     self->mFlag002 = 0;
+    self->mFlag001 = 0;
 
     s00f3c060::FUN_00f3c1d0(As<unsigned>(key), As<float>(&self->mP49c), As<float>(&self->mP498), As<float>(&self->mP4a0));
 
@@ -2321,25 +2322,25 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
 
     switch (key->m_type) {
     case 0x2399be55: {
+        const float defaultValue = DAT_0148d33c;
         self->mFlag001 = 1;
-        self->mValue48c = DAT_0148d33c;
-        cRefObject* list = 0;
-        SP::PropertyManager()->GetPropertyList(0x2980610e, (unsigned int)DAT_015b052c, (SP::cPropertyList **)&list);
-        if (list != 0) {
-            float* values = 0;
+        self->mValue48c = defaultValue;
+        EA::AutoRefCount<cRefObject> list;
+        SP::PropertyManager()->GetPropertyList(0x2980610e, (unsigned int)DAT_015b052c, (SP::cPropertyList **)list.AsPPTypeParam());
+        if (list.mpObject != 0) {
             int count = 0;
-            SP::GetPropertyAsFloatArray((const SP::cPropertyList *)list, 0xf69d44ec, (int *)&values, (float **)&count);
+            float* values = 0;
+            SP::GetPropertyAsFloatArray((const SP::cPropertyList *)list.mpObject, 0xf69d44ec, &count, &values);
             if (values != 0 && count > 0)
                 self->mValue48c = values[count - 1];
-            list->Release();
         }
         break;
     }
     case 0x2b978c46: {
-        const SpeciesProfile* profile = As<SpeciesManager>(SP::GetSpeciesManagerInstance())->GetProfile(key);
+        const SpeciesProfile* profile = ((SpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(key);
         if (profile != 0) {
             if (profile->mLo5ac > profile->mHi5b0)
-                self->mField4ac = 0;
+                self->mField4ac = 1;
             else if (profile->mHi5b0 > profile->mLo5ac)
                 self->mField4ac = 5;
             else
@@ -2356,7 +2357,7 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
             self->mValue490 = (float)profile->mCount544;
             self->mField4b8 = 3;
 
-            switch (profile->mKey57c) {
+            switch ((int)profile->mKey57c) {
             case 0x372e2c04: case 0x9ea3031a: case 0xccc35c46: case 0x4178b8e8: case 0x65672ade:
                 code.mKind = 0;
                 break;
@@ -2370,10 +2371,10 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     case 0x24682294:
     case 0x476a98c7: {
         self->mField4ac = 3;
-        PropertyOwner* owner = 0;
-        if (As<ActionLookup>(SP::ResourceManager())->Resolve(key, &owner, 0, 0, 0, 0)) {
-            const unsigned* r = owner != 0 ? (const unsigned*)owner->GetProperty(0x3c609f8) : 0;
-            switch (r[0x18 / 4]) {
+        EA::AutoRefCount<PropertyOwner> owner;
+        if (As<ActionLookup>(SP::ResourceManager())->Resolve(key, owner.AsPPTypeParam(), 0, 0, 0, 0)) {
+            const unsigned* r = owner.mpObject != 0 ? (const unsigned*)owner.mpObject->GetProperty(0x3c609f8) : 0;
+            switch ((int)r[0x18 / 4]) {
             case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
             case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
                 self->mScore484 = gAwarenessRangeMedium;
@@ -2386,8 +2387,6 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
                 break;
             }
         }
-        if (owner != 0)
-            owner->Release();
         break;
     }
     default:
@@ -4973,7 +4972,6 @@ struct FmBuilder {
 };
 static void fm_release(void* p) { if (p) ((void(__thiscall*)(void*))(*((char**)*(void**)p + 1)))(p); }
 
-// @ 0x00f42a50
 void __cdecl f_42a50(Action* self, const ActionDesc* desc)
 {
     self->f484 = 0.0f;
