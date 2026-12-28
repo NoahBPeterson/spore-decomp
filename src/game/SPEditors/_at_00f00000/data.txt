@@ -6,3 +6,5 @@
 016c7aa4 gEditorServices_16c7aa4
 015ad4f8 g_pbMode
 016c7f50 gNextScenarioPick
+016c7f30 gPanelAnimator
+016c7df0 g_pbEntries

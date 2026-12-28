@@ -756,7 +756,7 @@ struct IDirect3DDevice9;
 extern IDirect3DDevice9* g_d3dDevice;                                   // 0x016f89d0
 namespace rw { namespace graphics {
 struct RasterReceiver {
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);   // 0x011f0440
+    int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);   // 0x011f0440
 }; } }
 struct MovieRaster_00fd7260 {                  // rw::graphics::Raster
     char                 pad00[8];

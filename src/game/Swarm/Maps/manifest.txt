@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Swarm/Maps.cpp  ?SetColor@MapInfo@@QAEXHPBUVec4@Swarm@EA@@@Z  00a752d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleNormal@cMapInfo_s00a7_5dd0@Swarm@EA@@QAE?AUcSPVector3@@PBM@Z  00a765f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SetPoint@MapInfo@@QAEXHII@Z  00a75340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Init11@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPBMHHEPAUIcOwner_s00a7_5dd0@23@E@Z  00a76070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Init9@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPBMHHEPAUIcOwner_s00a7_5dd0@23@E@Z  00a76420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

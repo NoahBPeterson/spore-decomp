@@ -361,6 +361,8 @@ float gRealOne;               // _HK_REAL_ONE, 0x01485720
 #include "EA/Messaging/Server.h"
 #include "Spui/cSPUICursorManager.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cStarRecord.h"
+#include "SP/cPlanetModel.h"
 #include "EA/Variant.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Accessor.h"
@@ -4936,9 +4938,8 @@ struct FmObj544 {
     char pad580[0x59C-0x580]; float f59C; char pad5A0[0x5AC-0x5A0]; float f5AC, f5B0;
 };
 struct FmObj401090 { FmObj544* FUN_004df550(const void* key); };
-struct FmSub5A8 { void BFC470(uint32_t v); };
-struct FmAvatar { char pad00[0x5A8]; FmSub5A8 m5A8; };
-struct FmNounMgr { void* B1FDB0(); };
+} struct CSlot38_s00bf_c470 { void DoC470(bool b); }; namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); } namespace ns_f42a50b { using ::CSlot38_s00bf_c470;  // 0x00bfc470
+struct FmAvatar { char pad00[0x5A8]; CSlot38_s00bf_c470 m5A8; };
 } struct FmCode { int32_t m00; FmCode *init(); void FUN_00f280f0(); }; namespace ns_f42a50b { using ::FmCode;
 struct FmApplyTarget { void FUN_00f42670(int32_t n, FmCode* code); };
 struct ActionDesc { char pad00[4]; uint32_t m04; };
@@ -4947,15 +4948,27 @@ struct Action {
     char pad174[0x484-0x174]; float f484; char pad488[0x48C-0x488]; float f48C, f490; char pad494[4];
     void* p498; void* p49C; void* p4A0; int32_t m4A4; int32_t m4A8, m4AC, m4B0, m4B4, m4B8;
 };
-struct FmRecord { int32_t m00, m04, m08, m0C, m10, m14, m18, m1C; float f20; char pad[0x234-0x24]; FmRecord* FUN_00f2aac0(); };
+template <typename T> struct FmList {
+    T* mpBegin;
+    T* mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    T& operator[](int i) { return mpBegin[i]; }
+};
+struct FmRecord {                     // the scenario's marker of the player's avatar, 0x234 bytes
+    int32_t mId; FmTriple mPosition; FmQuad mRotation; float mScale; char pad24[0x234 - 0x24];
+    FmRecord* FUN_00f2aac0();
+};
+struct FmPosseEntry { FmTriple mSpecies; char pad0c[0x20 - 0x0c]; bool mbFixed; char pad21[0x38 - 0x21]; };
 struct FmCtx {
-    char pad000[0x128]; char* m128; char* m12C; int32_t m130, m134, m138;
-    char pad13C[0x150-0x13C]; int32_t m150, m154, m158, m15C, m160, m164, m168; float f16C; int32_t m170;
-    uint8_t m174; char pad175[0x178-0x175]; char* m178; char* m17C;
+    char pad000[0x130]; ::ns_f447f0::V3u mAvatarSpecies; char pad13c[0x150 - 0x13c];
+    FmTriple mAvatarPosition; FmQuad mAvatarRotation; float mAvatarScale; int32_t m170;
+    bool m174; char pad175[3]; FmList<FmPosseEntry> mPosse;
+    bool HasAvatarSpecies(::EA::ResourceMan::Manager* resources) const { return resources->GetResource((const ::EA::ResourceMan::Key&)mAvatarSpecies, 0, 0, 0, 0, 0); }
+    void ShowAvatar() const { ((FmAvatar*)::SP::NounManager()->GetAvatar())->m5A8.DoC470(m174); }
 };
 struct FmBuilder {
-    char pad00[0x10]; FmCtx* mp10; char pad14[0x8C-0x14]; FmRecord* mp8C;
-    char pad90[0x128-0x90]; char* m128; char* m12C;
+    char pad00[0x10]; FmCtx* mp10; char pad14[0x8C - 0x14]; FmRecord* mp8C;
+    char pad90[0x128 - 0x90]; FmList<FmTriple> mSpecies;
     FmRecord* Build(const FmTriple& a, const FmQuad& b);
 };
 static void fm_release(void* p) { if (p) ((void(__thiscall*)(void*))(*((char**)*(void**)p + 1)))(p); }
@@ -5090,96 +5103,98 @@ bool __cdecl FindTerrainTemplate(FmTriple* out, uint32_t type, int32_t variant)
     return result;
 }
 
-// @ 0x00f43420
-FmRecord* FmBuilder::Build(const FmTriple& a, const FmQuad& b)
+} struct CSpatialPart_00f3b5e0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0C();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1C();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2C();
+    virtual const void* GetOrientation();                                               // +0x30
+    virtual void s34(); virtual void s38(); virtual void s3C();
+    virtual void SetScale(float scale);                                                 // +0x40
+    virtual void SetTransform(const cSPVector3& position, const void* orientation);     // +0x44
+};
+namespace SP { class cSpeciesProfile; class cHerd; class cSPCreatureAnimal; }
+extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(const cSPVector3* position, SP::cSpeciesProfile* profile, int age, SP::cHerd* herd, bool isAvatar, bool useVignette);
+struct PosseSim {
+    bool AddPosseMember(SP::cSPCreatureAnimal* member);                                 // 0x00d54330
+};
+struct Entry; struct Noun;
+class cRingPlacer { public: Entry* Place(Noun* target, Vector3* outPos); };             // 0x00d53b50, on the posse simulator
+namespace s00f3b0c0 {
+double FUN_00f3b590(float a, float b);
+} namespace ns_f42a50b {
+struct FmPosseAnimal {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* AsInterface(uint32_t id);                                             // +0x0c
+    char pad04[0xc0 - 4];
+    CSpatialPart_00f3b5e0 mSpatial;                                                     // +0xc0
+    char padC4[0x12f - 0xc4];
+    bool mbVisible;                                                                     // +0x12f
+};
+// @ 0x00f3b5e0  (a visible copy, not verified against retail; its row is with another file)
+static __declspec(noinline) FmPosseAnimal* FUN_00f3b5e0(const FmTriple& species, const cSPVector3& center, float radius)
 {
-    if (mp8C != 0) {
-        mp8C->m04 = a.m00;
-        mp8C->m08 = a.m04;
-        mp8C->m0C = a.m08;
-        mp8C->m10 = b.m00;
-        mp8C->m14 = b.m04;
-        mp8C->m18 = b.m08;
-        mp8C->m1C = b.m0C;
-        FUN_00f3da90(this, mp8C, 1);
-        return mp8C;
+    FmPosseAnimal* animal = 0;
+    if (*(int*)((char*)gpGlobalUI + 0xcc) != 1) {
+        void* profile = ((FmObj401090*)::SP::GetSpeciesManagerInstance())->FUN_004df550(&species);
+        if (profile != 0) {
+            cSPVector3 position = ::SP::PlanetModel()->MakeRandomWorldPosition(center, 3.0f, 20.0f);
+            float scale = (float)(::s00f3b0c0::FUN_00f3b590(1.0f, 0.05f) * radius);
+            animal = (FmPosseAnimal*)::FUN_00c099e0(&position, (::SP::cSpeciesProfile*)profile, 1,
+                // the avatar's herd: retail folded its getter with this function (0x00989360)
+                (::SP::cHerd*)((::SP::cStarRecord*)::SP::NounManager())->GetStarterWorldID(), false, false);
+            animal->mSpatial.SetScale(scale);
+            animal->mSpatial.SetTransform(position, animal->mSpatial.GetOrientation());
+            if (*(int*)((char*)gpGlobalUI + 0xcc) == 1)
+                animal->mbVisible = false;
+            ::PosseSim* posse = (::PosseSim*)PosseSim_Instance();
+            posse->AddPosseMember((::SP::cSPCreatureAnimal*)animal);
+            ((::cRingPlacer*)posse)->Place((::Noun*)animal, (Vector3*)&position);
+            animal->mSpatial.SetTransform(position, animal->mSpatial.GetOrientation());
+        }
     }
+    return animal;
+}
 
-    FmCtx* ctx = mp10;
-    ctx->m150 = a.m00;
-    ctx->m154 = a.m04;
-    ctx->m158 = a.m08;
-    ctx->m15C = b.m00;
-    ctx->m160 = b.m04;
-    ctx->m164 = b.m08;
-    ctx->m168 = b.m0C;
-
-    FmRecord* rec = (FmRecord*)FUN_00f473a0(0x234, (const char*)0x148d340, 0, 0, (const char*)0, 0);
-    if (rec != 0)
-        rec = rec->FUN_00f2aac0();
-    mp8C = rec;
-
-    rec->m00 = -2;
-    rec->m04 = ctx->m150;
-    rec->m08 = ctx->m154;
-    rec->m0C = ctx->m158;
-    rec->m10 = ctx->m15C;
-    rec->m14 = ctx->m160;
-    rec->m18 = ctx->m164;
-    rec->m1C = ctx->m168;
-    rec->f20 = ctx->f16C;
-
-    bool build = false;
-    if (ctx->m130 == 0) {
-        build = true;
-    } else {
-        void* o = SP::ResourceManager();
-        bool ok = ((bool(__thiscall*)(void*, int32_t*, int, int, int, int, int))(*((char**)*(void**)o + 3)))(o, &ctx->m130, 0, 0, 0, 0, 0);
-        if (!ok)
-            build = true;
-    }
-    if (build) {
-        V3u t;
-        ::ns_f447f0::F43010(&t);
-        ctx->m130 = t.x;
-        ctx->m134 = t.y;
-        ctx->m138 = t.z;
-    }
-
-    FUN_00f3fa20(&ctx->m130, 0);
-    FUN_00f3da90(this, mp8C, 0);
-
-    {
-        uint32_t flag = ctx->m174;
-        void* nm = FUN_00b3d300();
-        void* avatar = ((FmNounMgr*)nm)->B1FDB0();
-        ((FmAvatar*)avatar)->m5A8.BFC470(flag);
-    }
-
-    int32_t total = (int32_t)((ctx->m17C - ctx->m178) / 0x38);
-    if (total > 0) {
-        int32_t left = (int32_t)((m12C - m128) / 0xC);
-        for (int32_t i = 0; i < total; ++i) {
-            char* e = (char*)ctx->m178 + i * 0x38;
-            FmTriple t;
-            t.m00 = *(int32_t*)(e + 0);
-            t.m04 = *(int32_t*)(e + 4);
-            t.m08 = *(int32_t*)(e + 8);
-            if (*(int32_t*)(e + 0x20) == 0 && left > 0) {
-                int32_t n = (int32_t)((m12C - m128) / 0xC);
-                char* s = (char*)m128 + (n - left) * 0xC;
-                t.m00 = *(int32_t*)(s + 0);
-                t.m04 = *(int32_t*)(s + 4);
-                t.m08 = *(int32_t*)(s + 8);
+// @ 0x00f43420
+FmRecord* FmBuilder::Build(const FmTriple& position, const FmQuad& rotation)
+{
+    if (mp8C == 0) {
+        mp10->mAvatarPosition = position;
+        mp10->mAvatarRotation = rotation;
+        FmRecord* const record = (FmRecord*)operator new[](sizeof(FmRecord), "Simulator/cScenarioMarker", 0, 0u, (const char*)0, 0);
+        mp8C = record ? record->FUN_00f2aac0() : 0;
+        mp8C->mId = -2;
+        mp8C->mPosition = mp10->mAvatarPosition;
+        mp8C->mRotation = mp10->mAvatarRotation;
+        mp8C->mScale = mp10->mAvatarScale;
+        if (mp10->mAvatarSpecies.x == 0 ||
+            !mp10->HasAvatarSpecies(::SP::ResourceManager())) {
+            ::ns_f447f0::V3u species;
+            FmCtx* const context = mp10;
+            context->mAvatarSpecies = *::ns_f447f0::F43010(&species);
+        }
+        ::ns_f40d00::FUN_00f3fa20(this, (::ns_f40d00::NounItem*)mp8C, &mp10->mAvatarSpecies, 0);
+        ((::s00f3cf10::cSec3*)this)->FUN_00f3da90((char*)mp8C, 0);
+        mp10->ShowAvatar();
+        int left = mSpecies.size();
+        const int count = mp10->mPosse.size();
+        for (int i = 0; i < count; ++i) {
+            FmTriple species = mp10->mPosse[i].mSpecies;
+            if (!mp10->mPosse[i].mbFixed && left > 0) {
+                species = mSpecies[mSpecies.size() - left];
                 --left;
             }
-            void* q = t.FUN_00f3b5e0(&rec->m04, rec->f20);
-            if (q != 0) {
-                void* r = ((void*(__thiscall*)(void*, uint32_t))(*((char**)*(void**)q + 3)))(q, 0x13f94d4);
-                if (r != 0)
-                    ((FmSub5A8*)r)->BFC470(ctx->m174);
+            FmPosseAnimal* const animal = FUN_00f3b5e0(species, (const cSPVector3&)mp8C->mPosition, mp8C->mScale);
+            if (animal) {
+                CSlot38_s00bf_c470* const combatant = (CSlot38_s00bf_c470*)animal->AsInterface(0x13f94d4);
+                if (combatant)
+                    combatant->DoC470(mp10->m174);
             }
         }
+    } else {
+        mp8C->mPosition = position;
+        mp8C->mRotation = rotation;
+        ((::s00f3cf10::cSec3*)this)->FUN_00f3da90((char*)mp8C, (void*)1);
     }
     return mp8C;
 }

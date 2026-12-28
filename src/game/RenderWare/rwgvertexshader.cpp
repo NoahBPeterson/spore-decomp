@@ -75,9 +75,15 @@ extern VsEffectDef g_vsEffectDefs[];   // 0x0171a538 D3D9VertexShaderEffectDefs
 // ---- callees -----------------------------------------------------------------
 unsigned int __cdecl FUN_011fce20(unsigned char *a, unsigned char *b);                                            // 0x011fce20
 int*  __cdecl FUN_011f8af0(void);                                                        // 0x011f8af0 DevCapsManager::GetD3DCAPS9
-int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
-                           const char* fn, const char* profile, int flags,
-                           void** ppShader, void** ppErr, void* ppConst);                // 0x011e1fd4
+struct ID3DXBuffer {
+    virtual long __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;       // +0x08
+    virtual void* __stdcall GetBufferPointer() = 0;      // +0x0c
+};
+int __stdcall D3DXCompileShader(const char* src, unsigned int len, const void* defines, const void* include, const char* fn,
+                                const char* profile, unsigned int flags, ID3DXBuffer** shader, ID3DXBuffer** errors,
+                                void** constants);       // 0x011e1fd4
 
 
 // ===========================================================================
@@ -518,77 +524,97 @@ unsigned int FUN_011f78b0(void)
     return FUN_011fce20(g_170ee48, g_1711f00);
 }
 
+typedef long (__stdcall* CreateVertexShaderFn)(IDirect3DDevice9*, const void*, void**);
+
+// The effects of a generated vertex shader and one argument for each.
+struct VertexShaderKey
+{
+    byte mEffects[0x20];    // +0x00
+    int  mArguments[0x20];  // +0x20
+};
+
+// The vertex-shader version token of the current device caps, 0 without vertex shaders.
+static inline unsigned VertexShaderVersion()
+{
+    u16 version = *(u16*)((byte*)g_16f6568 + 0xe);
+    return version > 0 ? (version | 0xfffe0000u) : 0;
+}
+
+// The compiler profile of a vertex-shader version token.
+static inline const char* VertexShaderProfile(unsigned version)
+{
+    const char* profile = 0;
+    if (version == 0xfffe0101)
+        profile = "vs_1_1";
+    else if (version == 0xfffe0200)
+        profile = "vs_2_0";
+    else if (version == 0xfffe0261)
+        profile = "vs_2_a";
+    else if (version == 0xfffe0300)
+        profile = "vs_3_0";
+    return profile;
+}
+
 // ===========================================================================
 // @ 0x011f78d0  rw::graphics::(anonymous)::rwg_D3D9GenerateVertexShader
 // ===========================================================================
 char* FUN_011f78d0(int param_1)
 {
+    const VertexShaderKey* key = (const VertexShaderKey*)param_1;
+    ID3DXBuffer* shader = 0;
+    ID3DXBuffer* errors = 0;
+    void* handle = 0;
     char* dest = g_vsHlslBuffer;
-    unsigned outMask = 0;
-    unsigned inMask = 0;
+    byte texDims[8];
     unsigned texCount = 0;
-    byte texBuf[0x20];
+    unsigned inMask = 0;
+    unsigned outMask = 0;
+    unsigned i;
 
-    for (unsigned idx = 0; idx < 0x20; ++idx) {
-        unsigned e = *(byte*)(param_1 + idx);
+    for (i = 0; i < 0x20; ++i) {
+        unsigned e = key->mEffects[i];
         if (e == 0)
             break;
         const VsEffectDef& def = g_vsEffectDefs[e];
         outMask |= def.outputMask;
-        inMask  |= def.inputMask;
+        inMask |= def.inputMask;
         if (def.generate != 0)
-            dest = def.generate(dest, (int)e, *(int*)(param_1 + 0x20 + idx * 4));
-        unsigned n = g_vsEffectTexCoords[e];
-        if (n != 0) {
-            byte dim = g_vsEffectTexCoordDims[e];
-            byte* bp = texBuf + texCount;
-            unsigned q = n >> 2;
-            for (; q; --q) { *(unsigned*)bp = dim * 0x01010101u; bp += 4; }
-            for (q = n & 3; q; --q) { *bp++ = dim; }
-            texCount += n;
-        }
+            dest = def.generate(dest, (int)e, key->mArguments[i]);
+        for (unsigned j = 0; j < g_vsEffectTexCoords[e]; ++j)
+            texDims[texCount++] = g_vsEffectTexCoordDims[e];
     }
 
-    dest = (char*)FUN_011f6f60(dest, inMask);
-    dest = (char*)FUN_011f7100(dest, outMask | inMask, texCount, texBuf);
-    dest = (char*)FUN_011f72a0(dest, outMask, texCount, texBuf);
+    dest = FUN_011f6f60(dest, inMask);
+    dest = FUN_011f7100(dest, outMask | inMask, texCount, texDims);
+    dest = FUN_011f72a0(dest, outMask, texCount, texDims);
     dest = rw__graphics__D3D9TextCopy(dest, g_vsMainFmt);
-    dest = (char*)FUN_011f73c0(dest, inMask);
+    dest = FUN_011f73c0(dest, inMask);
 
     texCount = 0;
-    for (unsigned idx = 0; idx < 0x20; ++idx) {
-        unsigned e = *(byte*)(param_1 + idx);
+    for (i = 0; i < 0x20; ++i) {
+        unsigned e = key->mEffects[i];
         if (e == 0)
             break;
-        if (g_vsEffectDefs[e].dump != 0)
-            dest = g_vsEffectDefs[e].dump(dest, (int)e, (int)texCount);
+        const VsEffectDef& def = g_vsEffectDefs[e];
+        if (def.dump != 0)
+            dest = def.dump(dest, (int)e, (int)texCount);
         texCount += g_vsEffectTexCoords[e];
     }
-    dest = (char*)FUN_011f7550(dest, outMask, texCount);
+    dest = FUN_011f7550(dest, outMask, texCount);
     dest = rw__graphics__D3D9TextCopy(dest, g_vsRetFmt);
+    unsigned length = dest - g_vsHlslBuffer;
     *dest = 0;
 
-    unsigned v = *(unsigned short*)((byte*)g_16f6568 + 0xe);
-    unsigned u = (v == 0) ? 0 : (v | 0xfffe0000u);
-    const char* profile = 0;
-    if (u == 0xfffe0101) profile = "vs_1_1";
-    else if (u == 0xfffe0200) profile = "vs_2_0";
-    else if (u == 0xfffe0261) profile = "vs_2_a";
-    else if (u == 0xfffe0300) profile = "vs_3_0";
+    const char* profile = VertexShaderProfile(VertexShaderVersion());
 
-    void* shaderBuf = 0;
-    void* errBuf = 0;
-    int hr = FUN_011e1fd4(g_vsHlslBuffer, (int)(dest - g_vsHlslBuffer), 0, 0,
-                          "main", profile, 2, &shaderBuf, &errBuf, 0);
-    if (hr < 0)
+    if (D3DXCompileShader(g_vsHlslBuffer, length, 0, 0, "main", profile, 2, &shader, &errors, 0) < 0)
         return 0;
-    if (errBuf != 0)
-        (*(PFN_Release)VSlot(errBuf, 8))(errBuf);
-    void* dev = reinterpret_cast<void*&>(g_d3dDevice);
-    void* bytecode = ((PFN_GetBufferPointer)VSlot(shaderBuf, 0xc))(shaderBuf);
-    void* handle = 0;
-    (*(PFN_CreateVertexShader)VSlot(dev, 0x16c))(dev, bytecode, &handle);
-    (*(PFN_Release)VSlot(shaderBuf, 8))(shaderBuf);
+    if (errors != 0) {
+        errors->Release();
+        errors = 0;
+    }
+    (*(CreateVertexShaderFn**)g_d3dDevice)[0x16c / 4](g_d3dDevice, shader->GetBufferPointer(), &handle);
+    shader->Release();
     return (char*)handle;
 }
 

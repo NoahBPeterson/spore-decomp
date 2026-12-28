@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/_at_00c20000.cpp  _UpdatePathAhead  00c2cac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c20000.cpp  ?f_00c289b0@@YAXPAUTiming_s00c289b0@@PAUcCreatureFactory@@PAUBody_s00c289b0@@DM@Z  00c289b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c20000.cpp  _FUN_00c29b10  00c29b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c20000.cpp  _FUN_00c283d0  00c283d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

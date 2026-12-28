@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?MoveCopy34@@YAPAUChartRect@UV@@PBU12@0PAU12@@Z  00720dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  _FUN_0072fff0  0072fff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CopyFace28@@YAPAUcFaceCluster@SP@@PBU12@0PAU12@@Z  00720ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00720f10@@YIXPAUTwoBufs_s720f10@@H@Z  00720f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007211e0@@YAHPBUVec2f_s7211e0@@0@Z  007211e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

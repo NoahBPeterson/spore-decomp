@@ -410,8 +410,8 @@ public:
     char Method7450(unsigned char flags);                    // 0x006e7450
     void Method7880(int arg);                                // 0x006e7880
     void Method78b0(void* a, void* b, int c);                // 0x006e78b0
-    void Method79b0(int index, float x, float y, float z, float size,
-                    struct LabelStyle_006e79b0 style, float dx, float dy); // 0x006e79b0
+    void Method79b0(int index, cSPVector3 position, float size,
+                    struct LabelStyle_006e79b0 style, struct LabelOffset_006e79b0 offset); // 0x006e79b0
     void SetFlag(int index, unsigned char v);                // 0x006e7aa0
     void Method7ac0(void* arg);                              // 0x006e7ac0
     void Method7b50(void* arg);                              // 0x006e7b50
@@ -493,8 +493,7 @@ struct CullTree {
 };
 struct ModelBBox {
     char mReserved0[0x50];
-    float mMin[3];                     // +0x50
-    float mMax[3];                     // +0x5c
+    cSPBoundingBox mBounds;            // +0x50
 };
 struct TexSetEntry {
     char mReserved0[0x30];
@@ -512,8 +511,7 @@ struct TexSetVector {
 };
 struct ModelSetEntry {
     char mReserved0[0x2c];
-    float mMin[3];                     // +0x2c
-    float mMax[3];                     // +0x38
+    cSPBoundingBox mBounds;            // +0x2c
     char mReserved44[0x48 - 0x44];
     char mActive;                      // +0x48
     char mReserved49[0x64 - 0x49];
@@ -530,6 +528,24 @@ struct SingleModelEntry {
     void* mCullNode;                   // +0x5c
     void* mpOverride;                  // +0x60, takes over the setters when present
     int mObjID;                        // +0x64
+};
+struct ModelEntryVector {
+    ModelSetEntry* mpBegin;
+    ModelSetEntry* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline ModelSetEntry& operator[](int i) { return mpBegin[i]; }
+};
+struct SingleEntryVector {
+    SingleModelEntry* mpBegin;
+    SingleModelEntry* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline SingleModelEntry& operator[](int i) { return mpBegin[i]; }
+};
+struct ActiveIndexVector {
+    ushort* mpBegin;
+    ushort* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline ushort operator[](int i) const { return mpBegin[i]; }
 };
 struct E5;
 struct EffectSink;
@@ -3544,24 +3560,22 @@ struct SizeSource_006e79b0 {
     virtual const ScreenSize_006e79b0* GetScreenSize();   // +0x1c
 };
 
-struct LabelStyle_006e79b0 {
-    uint32_t mColor0;                                 // +0xb0
-    uint32_t mColor1;                                 // +0xb4
-    uint32_t mColor2;                                 // +0xb8
-    float    mScale;                                  // +0xbc
+struct LabelStyle_006e79b0 {   // the label's colour, +0xb0
+    float r, g, b, a;
 };
+struct LabelOffset_006e79b0 { float x, y; };
 // @ 0x006e79b0
-void Host3::Method79b0(int index, float x, float y, float z, float size, LabelStyle_006e79b0 style, float dx, float dy)
+void Host3::Method79b0(int index, cSPVector3 position, float size, LabelStyle_006e79b0 style, LabelOffset_006e79b0 offset)
 {
     Elemc0* e = (Elemc0*)((uint8_t*)m224 + index * 0xc0);
-    Point3_006e79b0 world(x, y, z);
+    Point3_006e79b0 world(position.x, position.y, position.z);
     Point3_006e79b0 screen;
     ((Viewer_006e79b0*)m20)->Project(&screen, &world);
     const ScreenSize_006e79b0* sz = ((SizeSource_006e79b0*)Renderer_0067dd50())->GetScreenSize();
     const float w = (float)sz->mWidth;
     const float h = (float)sz->mHeight;
-    e->f9c = (1.0f - screen.y) * h * g_RealHalf + dy;
-    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + dx;
+    e->f9c = (1.0f - screen.y) * h * g_RealHalf + offset.y;
+    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + offset.x;
     e->fAc = size;
     *(LabelStyle_006e79b0*)&e->colorB0 = style;
 }
@@ -4014,41 +4028,50 @@ void CCreature::m8420(int a, void* b)
         mpPrimaryHandler->r6f3ee0(a);
 }
 
+inline cSPVector3 ModelBoxCenter(const cSPBoundingBox& box)
+{
+    const float* const lo = &box.mMin.x;
+    const float* const hi = &box.mMax.x;
+    cSPVector3 sum(lo[0] + hi[0], lo[1] + hi[1], lo[2] + hi[2]);
+    return cSPVector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
+inline cSPVector3 SwarmCenter(const EA::Swarm::cBoundingBox& box)
+{
+    const float* const lo = &box.mMin.x;
+    const float* const hi = &box.mMax.x;
+    cSPVector3 sum(lo[0] + hi[0], lo[1] + hi[1], lo[2] + hi[2]);
+    return cSPVector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
 // @ 0x006e8480
 void CCreature::m8480(void* b)
 {
     CullTree* nextTree = (CullTree*)b;
+    int i;
     if (mCullTree == nextTree)
         return;
+    TexSetVector& texSets = *(TexSetVector*)&mTexBegin;
+    ModelEntryVector& modelSets = *(ModelEntryVector*)&mModelSetBegin;
+    SingleEntryVector& singles = *(SingleEntryVector*)&mSingleBegin;
     if (mCullTree != 0) {
-        int n = (int)(mTexEnd - mTexBegin);
-        if (n > 0) {
-            TexSetEntry* p = mTexBegin;
-            for (int i = 0; i < n; i++, p++) {
-                if (p->mCullNode) {
-                    mCullTree->Remove(p->mCullNode);
-                    p->mCullNode = 0;
-                }
+        for (int i = 0, n = texSets.size(); i < n; i++) {
+            TexSetEntry& e = texSets[i];
+            if (e.mCullNode) {
+                mCullTree->Remove(e.mCullNode);
+                e.mCullNode = 0;
             }
         }
-        n = (int)(mModelSetEnd - mModelSetBegin);
-        if (n > 0) {
-            ModelSetEntry* p = mModelSetBegin;
-            for (int i = 0; i < n; i++, p++) {
-                if (p->mCullNode) {
-                    mCullTree->Remove(p->mCullNode);
-                    p->mCullNode = 0;
-                }
+        for (int i = 0, n = modelSets.size(); i < n; i++) {
+            ModelSetEntry& e = modelSets[i];
+            if (e.mCullNode) {
+                mCullTree->Remove(e.mCullNode);
+                e.mCullNode = 0;
             }
         }
-        n = (int)(mSingleEnd - mSingleBegin);
-        if (n > 0) {
-            for (int i = 0; i < n; i++) {
-                void* v = mSingleBegin[i].mCullNode;
-                if (v) {
-                    mCullTree->Remove(v);
-                    mSingleBegin[i].mCullNode = 0;
-                }
+        i = 0;
+        for (int n = singles.size(); i < n; i++) {
+            if (singles[i].mCullNode) {
+                mCullTree->Remove(singles[i].mCullNode);
+                singles[i].mCullNode = 0;
             }
         }
     }
@@ -4063,40 +4086,27 @@ void CCreature::m8480(void* b)
         }
     }
     if (mCullTree != 0) {
-        int n = (int)(mActiveTexEnd - mActiveTexBegin);
-        for (int i = 0; i < n; i++) {
-            int idx = mActiveTexBegin[i];
-            TexSetEntry* e = &mTexBegin[idx];
-            if (e->mActive) {
-                float c[3];
-                c[0] = (e->mBounds.mMin[0] + e->mBounds.mMax[0]) * 0.5f;
-                c[1] = (e->mBounds.mMax[1] + e->mBounds.mMin[1]) * 0.5f;
-                c[2] = (e->mBounds.mMax[2] + e->mBounds.mMin[2]) * 0.5f;
-                e->mCullNode = mCullTree->Add(1.0f, c);
+        const ActiveIndexVector& activeTex = *(const ActiveIndexVector*)&mActiveTexBegin;
+        for (int i = 0, n = activeTex.size(); i < n; i++) {
+            TexSetEntry& e = texSets[activeTex[i]];
+            if (e.mActive) {
+                cSPVector3 center = SwarmCenter(e.mBounds);
+                e.mCullNode = mCullTree->Add(1.0f, &center.x);
             }
         }
-        n = (int)(mActiveModelEnd - mActiveModelBegin);
-        for (int i = 0; i < n; i++) {
-            int idx = mActiveModelBegin[i];
-            ModelSetEntry* e = &mModelSetBegin[idx];
-            if (e->mActive) {
-                float c[3];
-                c[0] = (e->mMin[0] + e->mMax[0]) * 0.5f;
-                c[1] = (e->mMax[1] + e->mMin[1]) * 0.5f;
-                c[2] = (e->mMax[2] + e->mMin[2]) * 0.5f;
-                e->mCullNode = mCullTree->Add(1.0f, c);
+        const ActiveIndexVector& activeModels = *(const ActiveIndexVector*)&mActiveModelBegin;
+        for (int i = 0, n = activeModels.size(); i < n; i++) {
+            ModelSetEntry& e = modelSets[activeModels[i]];
+            if (e.mActive) {
+                cSPVector3 center = ModelBoxCenter(e.mBounds);
+                e.mCullNode = mCullTree->Add(1.0f, &center.x);
             }
         }
-        n = (int)(mSingleEnd - mSingleBegin);
-        for (int i = 0; i < n; i++) {
-            SingleModelEntry* e = &mSingleBegin[i];
-            if (e->mActive && e->mModel != 0) {
-                ModelBBox* v = e->mModel;
-                float c[3];
-                c[0] = (v->mMax[0] + v->mMin[0]) * 0.5f;
-                c[1] = (v->mMax[1] + v->mMin[1]) * 0.5f;
-                c[2] = (v->mMax[2] + v->mMin[2]) * 0.5f;
-                e->mCullNode = mCullTree->Add(1.0f, c);
+        for (int i = 0, n = singles.size(); i < n; i++) {
+            if (singles[i].mActive && singles[i].mModel != 0) {
+                _ReadWriteBarrier();
+                cSPVector3 center = GetCenter_006e7dd0(singles[i].mModel->mBounds);
+                singles[i].mCullNode = mCullTree->Add(1.0f, &center.x);
             }
         }
     }

@@ -36,6 +36,7 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPBehaviorTree/Stimuli.h"
+#include "SP/cBehaviorTreeData.h"
 struct BoneSet;
 struct cOrientation;
 void CopyBoneSet(cOrientation const *, BoneSet *);
@@ -226,7 +227,9 @@ public:
     u8   m25c;                                  // +0x25c
     u8   mPad25d[0xd3];                         // +0x25d
     u32  m330;                                  // +0x330
-    u8   mPad334[0xcdc];                        // +0x334
+    u8   mPad334[0x818];                        // +0x334
+    SP::cBehaviorTreeData* mpBehaviorTreeData;  // +0xb4c
+    u8   mPadb50[0x4c0];                        // +0xb50
     cRefCounted* mpOwnerCity;                   // +0x1010
     cRefCounted* mpOwnerTribe;                  // +0x1014
     cRefVector   mVec1018;                      // +0x1018
@@ -261,9 +264,10 @@ public:
     void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
     void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
 };
+class cSPVector3_s00c8_ec60;
 class cTribe {
 public:
-    void FUN_00c8f540(Vec3* pOut, f32 fA, i32 nB, void* pC, void* pD, void* pE);  // 0x00c8f540
+    void FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32_t nA, void* pB, float fC, void* pD);  // 0x00c8f540
 };
 class cCreatureList {
 public:
@@ -518,7 +522,7 @@ struct St {
     float margin;              // +0x60
     float f64;                 // +0x64
     float f68;                 // +0x68
-    uint32_t pad4;
+    float f6c;                 // +0x6c
     uint8_t flags70;           // +0x70
     void F47520(const StEntry* e);
 };
@@ -1287,101 +1291,77 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
                      (float*)p3);
 }
 
-// @ 0x00c283d0
-extern "C" __declspec(noinline) u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self) throw(...)
+// The object as a citizen, or null.
+inline cCreatureBase* CitizenCast(cCreatureBase* creature)
 {
-    u8 bResult = 0;
-    SP::eGameMode pMode = SP::GetCurrentGameMode();
-    u32 nFlags = self->m330;
-    bool bMode10 = (pMode == 0x1654c10);
+    return ((cGameData*)creature)->GetNounID() == kCreatureCitizen ? creature : 0;
+}
 
-    if ((nFlags & 0xb) == 0)
-        return bResult;
-
-    bResult = 1;
-    void* pBody = &self->mLocomotion;
-    void* pField = ((Spatial*)pBody)->GetContext();
-    float fLimit = *(float*)((u8*)pField + 0x6c);
-
-    if ((nFlags & 2) != 0 && 2.0f < fLimit && !bMode10) {
-        self->m330 = nFlags & 0xfffffffd;
-        return 0;
-    }
-    if (30.0f < fLimit && !bMode10)
-        return 0;
-
-    pOut->x = g_0168dd78.x;
-    pOut->y = g_0168dd78.y;
-    pOut->z = g_0168dd78.z;
-
-    void* pClass = ((cDispatchObject*)self)->Call(0x20);
-    if (pClass == (void*)kCreatureAnimal) {
-        if (((SP::cSPCreatureBase*)self)->GetSimulationLOD() != 2)
-            return bResult;
-
-        cCreatureBase* pCitizen = (cCreatureBase*)FUN_00ac80d0_00ac80d0((cGameData*)self, kCreatureAnimal);
-        cCreatureList* pList = (cCreatureList*)((COps_s00c0_4590*)pCitizen)->FUN_00c04590();
-
-        Vec3 v;
-        float fDist;
-        if ((nFlags & 0x10) == 0) {
-            fDist = ((cDispatchObject*)pBody)->CallFloat(0x74);
-            fDist = fDist + fDist;
-            float* pPos = (float*)((cDispatchObject*)pBody)->Call(0x2c);
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-        }
-        else {
-            float* pPos = (float*)FUN_00c423c0((cRoadTail*)self);
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-            fDist = pCitizen->mLocomotion.CallFloat(0x74) +
-                    *(float*)((u8*)pField + 0x20);
-        }
-
-        i32 nCount = (i32)(pList->mpEnd - pList->mpBegin);
-        for (i32 i = 0; i < nCount; ++i) {
-            cCreatureBase* pOther = pList->mpBegin[i];
-            if (pOther == pCitizen)
-                continue;
-            float* pPos = (float*)pOther->mLocomotion.Call(0x2c);
-            float ox = pPos[0];
-            float oy = pPos[1];
-            float oz = pPos[2];
-            float fOther = pOther->mLocomotion.CallFloat(0x74);
-            float fSum = fOther + fDist;
-            if ((v.z - oz) * (v.z - oz) + (v.y - oy) * (v.y - oy) +
-                (v.x - ox) * (v.x - ox) < fSum * fSum)
-                ((Stimuli*)((u8*)pOther + 0xb4c + 8))->Add(
-                    (u32)0x2000000, 0, 5.0f, (StimulusTarget*)pCitizen);
-        }
-    }
-    else if (pClass == (void*)kCreatureCitizen) {
-        cCreatureBase* pCitizen = self;
-        cTribe* pTribe = (cTribe*)((SP::cSPCreatureCitizen*)pCitizen)->GetTribe();
-        if ((nFlags & 0x10) == 0) {
-            float fDist = 2.0f * pCitizen->mLocomotion.CallFloat(0x74);
-            float* pPos = (float*)pCitizen->mLocomotion.Call(0x2c);
-            Vec3 v;
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-            pTribe->FUN_00c8f540(&v, fDist, 0, (void*)0x2000000, (void*)0x40a00000, pCitizen);
-        }
-        else {
-            float fDist = pCitizen->mLocomotion.CallFloat(0x74) +
-                          *(float*)((u8*)pField + 0x20);
-            float* pPos = (float*)FUN_00c423c0((cRoadTail*)pCitizen);
-            Vec3 v;
-            v.x = pPos[0];
-            v.y = pPos[1];
-            v.z = pPos[2];
-            pTribe->FUN_00c8f540(&v, fDist, 0, (void*)0x2000000, (void*)0x40a00000, pCitizen);
+// @ 0x00c283d0
+// For a creature with any of the flags 1, 2 and 8: resets pOut and sends stimulus 0x2000000 to the herd or tribe members
+// around its position, or around its goal (flag 0x10). Returns 0 without such a flag or when the context's limit is exceeded.
+extern "C" __declspec(noinline) u8 __cdecl FUN_00c283d0(Vector3* pOut, cCreatureBase* self) throw(...)
+{
+    u8 result = 0;
+    bool scenario = SP::GetCurrentGameMode() == kScenarioMode;
+    u32 flags = self->m330;
+    if (flags & 0xb) {
+        result = 1;
+        Loco* loco = (Loco*)&self->mLocomotion;
+        St* context = loco->Context();
+        if ((flags & 2) && context->f6c > 2.0f && !scenario) {
+            result = 0;
+            self->m330 = flags & ~2;
+        } else if (context->f6c > 30.0f && !scenario) {
+            result = 0;
+        } else {
+            *pOut = g_0168dd78;
+            switch (((cGameData*)self)->GetNounID()) {
+            case kCreatureCitizen: {
+                cCreatureBase* citizen = CitizenCast(self);
+                cTribe* tribe = (cTribe*)((SP::cSPCreatureCitizen*)citizen)->GetTribe();
+                if (flags & 0x10) {
+                    float radius = ((Loco*)&citizen->mLocomotion)->GetRadius() + context->f20;
+                    tribe->FUN_00c8f540((cSPVector3_s00c8_ec60*)FUN_00c423c0((cRoadTail*)context), radius, 0x2000000, 0,
+                                        5.0f, citizen);
+                } else {
+                    Loco* citizenLoco = (Loco*)&citizen->mLocomotion;
+                    float radius = citizenLoco->GetRadius() * 2.0f;
+                    ((cTribe*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->FUN_00c8f540(
+                        (cSPVector3_s00c8_ec60*)citizenLoco->GetPosition(), radius, 0x2000000, 0, 5.0f, citizen);
+                }
+                break;
+            }
+            case kCreatureAnimal: {
+                if (((SP::cSPCreatureBase*)self)->GetSimulationLOD() == 2) {
+                    cCreatureBase* animal = (cCreatureBase*)FUN_00ac80d0_00ac80d0((cGameData*)self, kCreatureAnimal);
+                    cCreatureList* herd = (cCreatureList*)((COps_s00c0_4590*)animal)->FUN_00c04590();
+                    Vector3 position;
+                    float radius;
+                    if (flags & 0x10) {
+                        position = *(Vector3*)FUN_00c423c0((cRoadTail*)context);
+                        radius = ((Loco*)&animal->mLocomotion)->GetRadius() + context->f20;
+                    } else {
+                        radius = loco->GetRadius() * 2.0f;
+                        position = *loco->GetPosition();
+                    }
+                    for (u32 i = 0, count = herd->mpEnd - herd->mpBegin; i < count; ++i) {
+                        cCreatureBase* other = herd->mpBegin[i];
+                        if (animal != other) {
+                            Loco* otherLoco = (Loco*)&other->mLocomotion;
+                            cSPVector3 d = SubtractVector(position, *otherLoco->GetPosition());
+                            float reach = otherLoco->GetRadius() + radius;
+                            if (d.x * d.x + d.y * d.y + d.z * d.z < reach * reach)
+                                ((Stimuli&)other->mpBehaviorTreeData->mStimuli).Add(0x2000000, 0, 5.0f, (StimulusTarget*)animal);
+                        }
+                    }
+                }
+                break;
+            }
+            }
         }
     }
-    return bResult;
+    return result;
 }
 
 template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
@@ -3093,7 +3073,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         }
         if (arrived)
             UpdatePathAhead((Creature_s00c2_c7b0*)c, &heading, (WaypointPath*)st, (char*)&near_, &dist, &scale, (int*)&style);
-        if (FUN_00c283d0((Vec3*)ctx, (cCreatureBase*)c))
+        if (FUN_00c283d0((Vector3*)ctx, (cCreatureBase*)c))
             return;
         if (!near_ && style > 0 && st->mode != 2 && !(st->flags70 & 1))
             FUN_00c28700((cCreatureBase*)ctx, (u32)c, (i32*)st, (u32)&heading, dist, st20, &speed);
