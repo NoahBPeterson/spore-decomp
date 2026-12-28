@@ -5378,6 +5378,8 @@ struct NounRange_b2c830 {
   RBNode* second;
   NounRange_b2c830() {}
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct EqualKeys_b2c830 { bool value; EqualKeys_b2c830() : value(false) {} };
 struct NounMap_b2c830 {
   void equal_range(NounRange_b2c830* out, const long long& key) {
@@ -5391,7 +5393,11 @@ struct NounMap_b2c830 {
   int count(const long long& key) {
     NounRange_b2c830 range;
     equal_range(&range, key);
-    return Distance(range.first, range.second);
+    RBNode* const begin = range.first;
+    _ReadWriteBarrier();
+    RBNode* const end = range.second;
+    _ReadWriteBarrier();
+    return Distance(begin, end);
   }
   static int Distance(RBNode* first, RBNode* last) {
     int n = 0;
@@ -5404,15 +5410,15 @@ struct NounMap_b2c830 {
 };
 extern "C" int g_1568cf0;                          // 0x01568cf0
 extern cSPVector3 g_167e0a0;          // 0x0167e0a0
-struct S_b2c830 { void FUN_00b2c830(void* a, int b); };
+struct S_b2c830 { void FUN_00b2c830(void* a, bool b); };
 
 // @ 0x00b2c830
-void S_b2c830::FUN_00b2c830(void* a, int b) {
+void S_b2c830::FUN_00b2c830(void* a, bool b) {
   Noun_b2c830* noun = (Noun_b2c830*)a;
   NounMap_b2c830* nouns = (NounMap_b2c830*)((char*)this + 0x1c8);
 
   if (nouns->count(noun->m110) < g_1568cf0) {
-    if ((char)b || (!(noun->m238 & 1) && noun->m108 == 0)) {
+    if (b || (!(noun->m238 & 1) && noun->m108 == 0)) {
       noun->m34.m71 = true;
       noun->m34.m75 = false;
       noun->m34.v38(&g_167e0a0);
@@ -6017,7 +6023,7 @@ namespace s00b2c980 { __forceinline void PropertyValue::listErase() { reinterpre
 namespace s00b2c980 { __forceinline void PropertyValue::nukeStr(void* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(a)); } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline NodeBase* __cdecl RBTreeIncrement(const NodeBase* a) { return reinterpret_cast<NodeBase*>(::RBTreeIncrement((::RBNode*)a)); } } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline void __cdecl RBTreeErase(NodeBase* a, NodeBase* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } } }
-namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, reinterpret_cast<int>(b)); } }
+namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, (bool&)b); } }
 namespace s00b2c980 { __forceinline void NounOwner::ResetNouns() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2d0f0(); } }
 namespace s00b2f870 { __forceinline void* SpaceTool::FUN_00b18460(void* a) { return reinterpret_cast<cGameData_s00b1_8460*>(this)->AsInterface(reinterpret_cast<unsigned int>(a)); } }
 namespace s00b2f870 { __forceinline void SpaceTool::FUN_00b184c0() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); } }

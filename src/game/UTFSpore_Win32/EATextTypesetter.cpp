@@ -2064,7 +2064,6 @@ bool Holder_008980d0::NextFlagsRun(unsigned int* pStart, unsigned int* pEnd)
     return false;
 }
 
-// @ 0x00898230
 struct ScheduleLocation_s00898230 { unsigned mLine, mLineStart, mOffset; };
 struct LineEntry_s00898230 { char pad0[8]; unsigned mCharCount; char pad1[0x2c - 12]; };
 struct Typesetter_s00898230 {
@@ -2076,29 +2075,27 @@ struct Typesetter_s00898230 {
     char pad2[0x4c4 - 0x414];
     unsigned mCharBias;
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+// @ 0x00898230
 __declspec(noinline) void EA::Text::Typesetter::GetScheduleLocationFromCharIndex(unsigned int index, ScheduleLocation& loc, bool bBias) const
 {
     const Typesetter_s00898230* const self = (const Typesetter_s00898230*)this;
     if (bBias) index += self->mCharBias;
-    int count = (int)(self->mLinesEnd - self->mLinesBegin);
     unsigned start = 0;
     unsigned i = 0;
-    if (count) {
-        const LineEntry_s00898230* e = self->mLinesBegin;
-        do {
-            unsigned end = e->mCharCount + start;
-            if (index < end) {
+    const unsigned count = (unsigned)(self->mLinesEnd - self->mLinesBegin);
+    _ReadWriteBarrier();
+    for (; i < count; ++i) {
+            if (index < start + self->mLinesBegin[i].mCharCount) {
                 loc.mnScheduleIndex = i;
                 loc.mnCharBase = start;
                 loc.mnCharOffset = index - start;
                 return;
             }
-            ++i; ++e; start = end;
-        } while (i < (unsigned)count);
-    }
-    loc.mnScheduleIndex = self->mEndLine;
-    loc.mnCharBase = self->mEndStart;
-    loc.mnCharOffset = self->mEndOffset;
+            start += self->mLinesBegin[i].mCharCount;
+        }
+    loc = (const ScheduleLocation&)self->mEndLine;
 }
 
 // @ 0x0089a8e0

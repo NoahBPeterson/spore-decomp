@@ -371,33 +371,28 @@ struct SegCursor_s008880e0 {
     unsigned       mTotal;    // 0x14
     unsigned       mRemain;   // 0x18
 
-    void Seek(unsigned offset);
+    SegCursor_s008880e0& Seek(unsigned offset);
 };
 
 // @ 0x008880e0
-void SegCursor_s008880e0::Seek(unsigned offset)
+SegCursor_s008880e0& SegCursor_s008880e0::Seek(unsigned offset)
 {
-    Seg_s008880e0* end = mpEnd;
-    unsigned base = mBase;
-    unsigned pos = offset + base;
-    mpCur = mpBegin;
-    while (mpCur < end) {
-        unsigned n = mpCur->mCount;
-        if (pos < n) {
-            unsigned remain = pos - base;
-            if (remain < mTotal - base) {
+    unsigned pos = offset + mBase;
+    for (mpCur = mpBegin; mpCur < mpEnd; ++mpCur) {
+        if (pos < mpCur->mCount) {
+            if (pos - mBase < mTotal - mBase) {
                 mpPtr = mpCur->mpData + pos;
-                mRemain = remain;
-                return;
+                mRemain = pos - mBase;
+                return *this;
             }
             break;
         }
-        mpCur++;
-        pos -= n;
+        pos -= mpCur->mCount;
     }
-    mpCur = end - 1;
+    mpCur = mpEnd - 1;
     mpPtr = mpCur->mpData + mpCur->mCount;
-    mRemain = mTotal - base;
+    mRemain = mTotal - mBase;
+    return *this;
 }
 
 struct Segment_s00888160 {
@@ -421,31 +416,22 @@ struct SegIter_s00888160 {
 // @ 0x00888160
 SegIter_s00888160& SegIter_s00888160::Advance()
 {
-    unsigned limit = mLimit;
-    unsigned index = mIndex;
-    if (index < limit) {
-        mpCur += 1;
-        Segment_s00888160* seg = mpSeg;
-        unsigned short* cur = mpCur;
-        if (cur >= seg->End()) {
-            Segment_s00888160* segEnd = mpSegEnd;
-            seg += 1;
-            mpSeg = seg;
-            for (Segment_s00888160* it = seg; it < segEnd && it->mCount == 0;) {
-                it += 1;
-                mpSeg = it;
-            }
-            if (mpSeg < segEnd) {
+    if (mIndex < mLimit) {
+        ++mpCur;
+        if (mpCur >= mpSeg->End()) {
+            ++mpSeg;
+            while (mpSeg < mpSegEnd && mpSeg->mCount == 0)
+                ++mpSeg;
+            if (mpSeg < mpSegEnd) {
                 mpCur = mpSeg->mpBegin;
             } else {
-                mIndex = limit - mBias;
-                seg = segEnd - 1;
-                mpSeg = seg;
-                mpCur = seg->End();
+                mpSeg = mpSegEnd - 1;
+                mpCur = mpSeg->End();
+                mIndex = mLimit - mBias;
                 return *this;
             }
         }
-        mIndex = index + 1;
+        ++mIndex;
     }
     return *this;
 }
