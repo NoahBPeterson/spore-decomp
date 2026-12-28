@@ -9880,35 +9880,92 @@ void PartRebuild(ModelOuter* self)
 }
 
 // ---------------------------------------------------------------------------
+template <class T> static __forceinline T* CopyDown(T* first, T* last, T* dest)
+{
+    for (; first != last; ++dest, ++first) *dest = *first;
+    return dest;
+}
+template <class T> static __forceinline void DestroyTail(T* first, T* last)
+{
+    for (; first < last; ++first) first->~T();
+}
+// The index and part vectors as PartInit sees them: eastl::vector, with resize and erase inlined.
+template <class T> struct InlineVec {
+    T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
+    int count() const { return (int)(mpEnd - mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline T& operator[](unsigned i) { return mpBegin[i]; }
+    void DoInsertValues(T* pos, unsigned n, const T& value);   // 0x0071e870 for the index pairs
+    __forceinline void insert(T* pos, unsigned n, const T& value) { DoInsertValues(pos, n, value); }
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void resize(unsigned n)
+    {
+        if (n > size()) insert(mpEnd, n - size(), T());
+        else            erase(mpBegin + n, mpEnd);
+    }
+};
+struct PartOwner {
+    RefCounted_s00737b40* mp;
+    PartOwner() : mp(0) {}
+    ~PartOwner() { if (mp) mp->Release(); }
+    __forceinline PartOwner& operator=(const PartOwner& o) { return operator=(o.mp); }
+    __forceinline PartOwner& operator=(RefCounted_s00737b40* p)
+    {
+        if (p != mp) {
+            RefCounted_s00737b40* const old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct PartValue {
+    int f0, f4, f8, fC, f10, f14;
+    int16_t f18, f1A;
+    PartOwner mOwner;
+    PartValue() : f0(0), f4(0), f8(0), fC(0xe), f10(0), f14(0), f18(0), f1A(0) {}
+    __forceinline PartValue& operator=(const PartValue& o)
+    {
+        f0 = o.f0; f4 = o.f4; f8 = o.f8; fC = o.fC; f10 = o.f10; f14 = o.f14;
+        f18 = o.f18; f1A = o.f1A; mOwner = o.mOwner;
+        return *this;
+    }
+};
+struct PartIndex { int16_t a, b; PartIndex() : a(0), b(0) {} };
+struct PartGroup { char pad0[0x14]; InlineVec<PartIndex> mIndices; char pad28[0x64]; };
+struct PartModel { char pad0[8]; InlineVec<PartValue> mParts; InlineVec<PartGroup> mGroups; };
+
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
 __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
 {
     if (count <= 0)
         return;
-    int i;
-    for (i = 0; i < count; ++i) {
-        Part* p = self->partBegin + indices[i];
-        p->f0 = 0; p->f4 = 0; p->f8 = 0; p->fC = 0xe;
-        p->f10 = 0; p->f14 = 0; p->f18 = 0; p->f1A = 0;
-        if (p->pC) {
-            RefCounted_s00737b40* old = p->pC;
-            p->pC = 0;
-            old->Release();
-        }
-    }
+    PartModel* const model = (PartModel*)self;
+    const PartValue empty;
+    for (int i = 0; i < count; ++i)
+        model->mParts[indices[i]] = empty;
+
     bool changed = false;
-    Group_s00737b40* g = self->grpBegin;
-    for (; g != self->grpEnd; ++g) {
-        int n = (int)(g->idxEnd - g->idxBegin);
-        int w = 0;
-        for (i = 0; i < n; ++i) {
-            int idx = g->idxBegin[i].a;
-            if (*(int*)((char*)self->partBegin + idx * 0x20) != 0)
-                g->idxBegin[w++] = g->idxBegin[i];
+    const int groups = model->mGroups.count();
+    for (int g = 0; g < groups; ++g) {
+        const int n = model->mGroups[g].mIndices.count();
+        int kept = 0;
+        for (int j = 0; j < n; ++j) {
+            if (model->mParts[model->mGroups[g].mIndices[j].a].f0 != 0) {
+                model->mGroups[g].mIndices[kept] = model->mGroups[g].mIndices[j];
+                ++kept;
+            }
         }
-        if (w != n) {
-            // resize/erase tail
+        if (kept != n) {
+            model->mGroups[g].mIndices.resize(kept);
             changed = true;
         }
     }
