@@ -469,7 +469,7 @@ void __fastcall F52e40(void* self, int, int arg)
 // ---- items for cPosseSimulator::OnEvent (0x00d52e90)
 class cCombatant;
 class cSPCreatureBase;
-struct cCreatureBase;
+class cCreatureBase;
 struct cStimulusContext;
 class Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 public:

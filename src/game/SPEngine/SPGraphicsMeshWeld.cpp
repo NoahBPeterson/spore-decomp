@@ -29,6 +29,18 @@ void Obj15_copy(const Obj15* src, Obj15* dst);                        // 0x00720
 struct MeshEntries;
 void SetEntryKey(MeshEntries* m, int entry, int key, int arg);        // 0x0071f040
 
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <typename T, typename Allocator> class vector_s5690 {
+public:
+    void DoInsertValue(T* position, const T& value);                  // 0x004b5ad0
+};
+} }
+struct BakedArenaThing {                                               // defined in SPEngine/_at_006c0000.cpp
+    int mFields[9];
+    BakedArenaThing();                                                 // 0x006c3510, an empty cEltArrayT<cSPVector3>
+};
+
 namespace SP {
 void PushIndices(cMeshData* meshData);                                 // 0x007366e0
 int FindEltArrayIndex(const cMeshData* meshData, tMDSemantic semantic, int number, tMDDataType type, tMDElementClass eltClass); // 0x0071ddc0
@@ -67,7 +79,10 @@ inline T& EltAt(cEltArrayRef& r, int i) { return *(T*)(r.mData + i * r.mEltStrid
 template <typename T>
 class MeshVector : public eastl::vector<T, eastl::sp_vector_allocator> {
 public:
-    void DoInsertValue(T* position, const T& value);                  // 0x004b5ad0
+    __forceinline void DoInsertValue(T* position, const T& value)
+    {
+        ((s004b5690::eastl::vector_s5690<T, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(position, value);
+    }
     void push_back(const T& value)
     {
         if (this->mpEnd < this->mpCapacity) {
@@ -84,7 +99,6 @@ struct cEltArrayT : public EA::COM::IRefCount {
     int mRefCount;
     MeshVector<T> mEltData;                                            // +0x0c
     uint32_t mField20;
-    cEltArrayT();                                                      // 0x006c3510
     cEltArrayRefT<T> AsRef();                                          // 0x007217c0
 };
 }  // namespace SP
@@ -184,7 +198,7 @@ void SP::WeldVertices(SP::cMeshData* meshData)
 
     PointIndexMap pointMap;
     IndexRemap indicesRemap(points.mNumElts);
-    cEltArrayT<cSPVector3>* newPoints = new ("Graphics", 0, 0, 0, 0) cEltArrayT<cSPVector3>;
+    cEltArrayT<cSPVector3>* newPoints = (cEltArrayT<cSPVector3>*)new ("Graphics", 0, 0, 0, 0) BakedArenaThing;
     int newIndex = 0;
     for (int i = 0; i < points.mNumElts; i++) {
         cSPVector3 point(EltAt<cSPVector3>(points, i));
