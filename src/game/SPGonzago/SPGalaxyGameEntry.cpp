@@ -15618,62 +15618,52 @@ void cGalaxyGameEntryUIStateMachine::StartNewGameZoom()
 void cGalaxyGameEntryUIStateMachine::Update(int arg)
 {
     (void)arg;
-    if (!mpGameInfo || gpGGE->mb1f0)
-        return;
-
-    if (mCountdown > 0) {
-        if (mpGameInfo->mbAC) {
-            if (mCountdown == 2) {
-                StopZoomTransition();
-                --mCountdown;
-                return;
+    if (mpGameInfo && !gpGGE->mb1f0) {
+        if (mCountdown > 0) {
+            if (mpGameInfo->mbAC) {
+                if (mCountdown == 2) {
+                    StopZoomTransition();
+                    --mCountdown;
+                    return;
+                }
+            } else {
+                if (mCountdown == 2) {
+                    FUN_00de3be0(mpGameInfo);
+                    --mCountdown;
+                    return;
+                }
             }
-        } else {
-            if (mCountdown == 2) {
-                FUN_00de3be0(mpGameInfo);
-                --mCountdown;
-                return;
+            if (mCountdown == 1 && !gpGGE->mb140 && mpGameInfo->mA8 != 0) {
+                if (!((cSelf_s00e3_6e00*)GetAux410())->FUN_00e36e00())
+                    mCountdown = 2;
             }
-        }
-        if (mCountdown == 1 && !gpGGE->mb140 && mpGameInfo->mA8 != 0) {
-            if (!((cSelf_s00e3_6e00*)GetAux410())->FUN_00e36e00())
-                mCountdown = 2;
-        }
-        --mCountdown;
-        return;
-    }
-
-    if (gpGGE->mb140) {
-        gpGGE->NotifyStateChange(2, false);
-        ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
-        return;
-    }
-
-    if (mpGameInfo->mbAC) {
-        SpawnBehaviorMessage(mpGameInfo);
-        bool bOk;
-        WString path(mpGameInfo->mPath.mpBegin, &bOk);
-        path = PathJoin(path, gpSporePathBegin);
-        const wchar_t* text = path.mpBegin;
-        uint32_t a;
-        uint32_t b;
-        cGameMode* const mode = (cGameMode*)::SP::GamePersistenceManager();
-        if (!mode->QualifyName(text, &a, &b) && a == 0 && b == 0)
-            mpGameInfo->m8C = 3;
-        if (mpGameInfo->m8C == 3) {
-            ((cLocale*)LocaleManager())->GetCalloutText()->SetText(text, 0);
-            CalloutMessageBox(0, &kNotFoundText);
+            --mCountdown;
+        } else if (gpGGE->mb140) {
             gpGGE->NotifyStateChange(2, false);
-            return;
+            ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
+        } else if (mpGameInfo->mbAC) {
+            SpawnBehaviorMessage(mpGameInfo);
+            bool bOk;
+            WString path(mpGameInfo->mPath.mpBegin, &bOk);
+            path = PathJoin(path, gpSporePathBegin);
+            const wchar_t* text = path.mpBegin;
+            uint32_t a;
+            uint32_t b;
+            if (!((cGameMode*)::SP::GamePersistenceManager())->QualifyName(text, &a, &b) && a == 0 && b == 0)
+                mpGameInfo->m8C = 3;
+            if (mpGameInfo->m8C == 3) {
+                ((cLocale*)LocaleManager())->GetCalloutText()->SetText(text, 0);
+                CalloutMessageBox(0, &kNotFoundText);
+                gpGGE->NotifyStateChange(2, false);
+            } else {
+                EnterPlanet(mpGameInfo->mPath);
+            }
+        } else if (mpGameInfo->mA8 != 0) {
+            StartGame();
+        } else {
+            StartNewGameZoom();
         }
-        EnterPlanet(mpGameInfo->mPath);
-        return;
     }
-
-    if (mpGameInfo->mA8 != 0)
-        StartGame();
-    else
-        StartNewGameZoom();
 }
 
 // @ 0x00dec360

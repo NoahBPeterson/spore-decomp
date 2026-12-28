@@ -864,18 +864,37 @@ __forceinline void AppendMissions(SlotVector* pSlots, uint32_t (*pfnGet)(), bool
         }
     }
 }
+struct MissionMessage;
 class cUIMissionsHandler {
 public:
-    bool DoMessage(void* pMessage, int32_t nParam);     // 0x00e1d7a0
+    bool DoMessage(void* pWindow, MissionMessage* pMsg);     // 0x00e1d7a0
 
-    uint8_t mPad00[0x84];           // +0x000
+    uint8_t mPad00[0x68];           // +0x000
+    cSPUIFeedListCategory* mpCategoryA;     // +0x068
+    cSPUIFeedListCategory* mpCategoryB;     // +0x06c
+    uint8_t mPad70[0x14];           // +0x070
     uint32_t mnLastButton;          // +0x084
-    int32_t mnCardIndex;            // +0x088
+    int32_t mnSelected;             // +0x088
     uint32_t mnButtonId;            // +0x08c
 };
-void* __cdecl FUN_00e1a1a0();                       // 0x00e1a1a0
+uint32_t __fastcall FUN_00e1a1a0(CIndexedArray* pThis);        // 0x00e1a1a0 (the selected mission)
+void* __cdecl MissionInterfaceCast(void* pMission);            // 0x00e19cd0 EA::COM::interface_cast<cSPMission>
+class cStarProperties_s00e1_d7a0 { public: int32_t GetCount(); };   // 0x00fe3d10
+class cSPMission;
+class C_00fec590_s01012910 { public: bool FUN_00fec960(cSPMission* pMission); };   // 0x00fec960
+struct IAudioSystem_s00e1_d7a0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual uint32_t GetTime();                 // +0x20
+};
+extern "C" void* __cdecl GetSystemAT() throw(...);         // 0x00a206f0
 // 0x00b3d400 SP::Timeline (declared in SP/GonzagoSystems.h)
-bool __cdecl FUN_00fec960(cSPMission_s00e1_d020* pMission);    // 0x00fec960
 // 0x00e18200 cUIMissionCardPanel_s00e1_7c10::SetupMissionCard
 struct MissionMessage {
     IWindow_s00e1_d020* mpSender;          // +0x00
@@ -7491,61 +7510,73 @@ void cMissionSlot::OnNotify(void* pSender, uint32_t nMessage)
 }
 
 // @ 0x00e1d7a0
-bool cUIMissionsHandler::DoMessage(void* pMessage, int32_t nParam)
+bool cUIMissionsHandler::DoMessage(void* pWindow, MissionMessage* pMsg)
 {
-    MissionMessage* pMsg = (MissionMessage*)pMessage;
-    if (pMsg->mnMessageType != 0x287259f6)
-        return false;
+    bool bResult = false;
 
-    uint32_t nButtonId = pMsg->mpSender->GetID();
+    if (pMsg->mnMessageType == 0x287259f6) {
+        switch (pMsg->mpSender->GetID()) {
+        case 0x51d2fb8: {
+            RecordEvent2(0xa03e74b2, GetRecorderState());
+            bool bPressed = (pMsg->mpSender->GetState() & 4) == 4;
+            void* pMission = (void*)FUN_00e1a1a0((CIndexedArray*)((uint8_t*)this - 0x08));
+            void* pSpaceMission = MissionInterfaceCast(pMission);
+            if (pSpaceMission != nullptr) {
+                cUIMissionCardPanel_s00e1_7c10* pPanel = (cUIMissionCardPanel_s00e1_7c10*)SP::Timeline();
+                if (pPanel != nullptr) {
+                    if (bPressed) {
+                        if (((cStarProperties_s00e1_d7a0*)SpaceGameGet()->GetPlayerTribe())->GetCount()
+                                    + (int32_t)((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe90() < 3
+                            && ((C_00fec590_s01012910*)SP::GetMissionManager())->FUN_00fec960((::cSPMission*)pSpaceMission)) {
+                            if (!((cUIMissionCardPanel*)pPanel)->HasMissionCard((IMission*)pMission))
+                                pPanel->SetupMissionCard(pMission, 0, 1, 0);
+                        } else {
+                            mnButtonId = 0x29bcd888;
+                            uint32_t key[3] = { 0x29bcd888, 0xb1b104, 0xf5f6fde8 };
+                            FUN_00809db0((uint8_t*)this - 0x08 ? (uint8_t*)this + 0x38 : nullptr, key);
+                            IWinButton* pButton = FUN_005ca960((IWindow_s00e1_2f80*)pMsg->mpSender);
+                            if (pButton != nullptr)
+                                ((IWindow_s00e1_d020*)pButton)->SetFlags(4, 0);
+                        }
+                    } else {
+                        ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe00(pSpaceMission);
+                        pPanel->RemoveMissionCard(pMission);
+                    }
 
-    if (nButtonId == 0x3c4925e) {
-        mnButtonId = 0xbf7ce923;
-        uint32_t colors[3] = { 0xbf7ce923, 0xb1b104, 0xf5f6fde8 };
-        FUN_00809db0((uint8_t*)this + 0x38, colors);
-        return true;
-    }
-
-    if (nButtonId == 0x51d2fb8) {
-        bool bPressed = (pMsg->mpSender->GetState() & 4) == 4;
-        void* pMission = FUN_00e1a1a0();
-        if (pMission == nullptr)
-            return true;
-        cUIMissionCardPanel_s00e1_d020* pPanel = (cUIMissionCardPanel_s00e1_d020*)SP::Timeline();
-        if (pPanel == nullptr)
-            return true;
-
-        if (bPressed) {
-            ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe00(pMission);
-            if (FUN_00fec960((cSPMission_s00e1_d020*)pMission)) {
-                ((cUIMissionCardPanel_s00e1_7c10*)pPanel)->SetupMissionCard(pMission, 0, 1, 0);
-            } else {
-                mnButtonId = 0x29bcd888;
-                uint32_t colors[3] = { 0x29bcd888, 0xb1b104, 0xf5f6fde8 };
-                FUN_00809db0((uint8_t*)this + 0x38, colors);
-                pMsg->mpSender->SetFlags(4, 0);
+                    FeedItem* pItem = mpCategoryA->FUN_006646c0(mnSelected + 0x6146391);
+                    if (pItem == nullptr)
+                        pItem = mpCategoryB->FUN_006646c0(mnSelected + 0x6146391);
+                    if (pItem != nullptr)
+                        ((C_00666a40*)pItem)->m(((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(pSpaceMission));
+                }
             }
-        } else {
-            ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febe00(pMission);
+            bResult = true;
+            break;
         }
 
-        FeedItem* pItem = ((cSPUIFeedListCategory*)mnCardIndex)->FUN_006646c0(mnButtonId + 0x6146391);
-        if (pItem != nullptr) {
-            ((C_00666a40*)pItem)->m(((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(pMission));
+        case 0x3c4925e: {
+            IAudioSystem_s00e1_d7a0* pAudio = (IAudioSystem_s00e1_d7a0*)GetSystemAT();
+            RecordEvent2(0xa03e74b2, pAudio != nullptr ? pAudio->GetTime() : 0);
+            mnButtonId = 0xbf7ce923;
+            uint32_t key[3] = { 0xbf7ce923, 0xb1b104, 0xf5f6fde8 };
+            FUN_00809db0((uint8_t*)this - 0x08 ? (uint8_t*)this + 0x38 : nullptr, key);
+            bResult = true;
+            break;
         }
-        return true;
+
+        case 0x67a2878:
+        case 0x67a2ae0:
+        case 0x67a2b48:
+        case 0x67a2be0:
+            if (pMsg->mpSender->GetID() != mnLastButton) {
+                mnLastButton = pMsg->mpSender->GetID();
+                ((cUIMissionCardPanel_s00e1_d020*)((uint8_t*)this - 0x08))->Refresh();
+                bResult = true;
+            }
+            break;
+        }
     }
-
-    if (nButtonId != 0x67a2878 && nButtonId != 0x67a2ae0
-        && nButtonId != 0x67a2b48 && nButtonId != 0x67a2be0)
-        return false;
-
-    uint32_t nId = pMsg->mpSender->GetID();
-    if (nId == mnLastButton)
-        return false;
-    mnLastButton = nId;
-    ((cUIMissionCardPanel_s00e1_d020*)((uint8_t*)this - 0x08))->Refresh();
-    return true;
+    return bResult;
 }
 
 // @ 0x00e2e790
