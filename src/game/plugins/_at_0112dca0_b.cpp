@@ -374,13 +374,93 @@ int FUN_0112e700(int param)
     return 8;
 }
 
-extern float g_014a7d0c;   // 0x014a7d0c  100.0f
-extern float g_014a7d10;   // 0x014a7d10  1.0f
-extern float g_014a7d14;   // 0x014a7d14  averager seed 17066.667f
 
-// @ 0x0112e720 -- Voice::Voice (constructor).
-void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** outPlugIns,
-                 System* system);
+} } }
+#include "rw/audio/core/CpuCycleAverager.h"
+#include "rw/audio/core/PlugInConfig.h"
+#include "rw/audio/core/PlugInDescRunTime.h"
+struct Factory;    // the run-time description of a plug-in
+struct InitData;   // its configuration
+u8* audio_createObject(u8* obj, u32 a2, Factory* factory, const InitData* init, u8 flag);   // 0x0112cc10
+namespace rw { namespace audio { namespace core {
+
+// Where a voice finds a plug-in's processing functions.
+struct PlugInLocationDesc { void (*pPreProcess)(); void (*pProcess)(); u16 mSize; u16 pad; };
+typedef int (*PlugInSizeFn)(const PlugInConfig*);
+
+inline void OverRide(CpuCycleAverager& averager, float average)
+{
+    averager.mAverage = average;
+    for (int i = 0; i < 2; ++i)
+        averager.mHistory[i] = average;
+}
+
+// @ 0x0112e720 -- System::CreateVoice: one block holds the voice, its plug-ins' descriptions and the plug-ins.
+Voice* Voice_ctor(u8 processingStage, int numPlugIns, PlugInConfig* configs, PlugIn*** outPlugIns, System* system)
+{
+    int size = ((sizeof(Voice) - sizeof(PlugIn*) + numPlugIns * sizeof(PlugIn*) + 7) & ~7) + numPlugIns * sizeof(PlugInLocationDesc);
+    for (int i = 0; i < numPlugIns; ++i) {
+        const PlugInSizeFn getSize = (PlugInSizeFn)configs[i].plugInHandle->GetSize;
+        size = ((size + 15) & ~15) + getSize(&configs[i]);
+    }
+    Voice* const voice = (Voice*)system->Alloc(size ? size : sizeof(Voice), 0, 16, 0);
+    if (!voice)
+        return 0;
+    ((CpuCycleAverager*)voice->mAverager)->mSlotSwitcher = 0;
+    voice->mSize = size;
+    for (int i = 0; i < numPlugIns; ++i)
+        voice->mpPlugIns[i] = 0;
+    voice->mPitch = 1.0f;
+    voice->mpName = (char*)"Unknown";
+    voice->mpSystem = system;
+    voice->mProcessingStage = processingStage;
+    voice->mDecaySamples = 0.0f;
+    voice->mDecayEatenSamples = 0.0f;
+    voice->mExpelAfterDecaySamples = 0.0f;
+    voice->mNumPlugIns = (u8)numPlugIns;
+    voice->mState = 0;
+    voice->mExpelReason = 0;
+    voice->mCreationTimeStamp = system->mCommandTimeStamp;
+    voice->mPriority = 100.0f;
+    voice->mDiscontinuityPlugIn = 0;
+    voice->pad0[0] = 0;
+    voice->mCpuTicks = 0;
+    OverRide(*(CpuCycleAverager*)voice->mAverager, 17066.667f);
+    voice->mpPlugInLocationDescs = (PlugInLocationDesc*)(((u32)&voice->mpPlugIns[numPlugIns] + 7) & ~7);
+    char* memory = (char*)&voice->mpPlugInLocationDescs[numPlugIns];
+    int inputChannels = 0;
+    voice->mInputPlugInStartPoint = 0xff;
+    for (int i = 0; i < numPlugIns; ++i) {
+        PlugInConfig* const config = &configs[i];
+        PlugInDescRunTime* const desc = config->plugInHandle;
+        PlugInLocationDesc* const location = &voice->mpPlugInLocationDescs[i];
+        if (desc->plugInType <= 3)
+            voice->mInputPlugInStartPoint = (u8)i;
+        location->mSize = (u16)((PlugInSizeFn)desc->GetSize)(config);
+        char* const block = (char*)(((u32)memory + 15) & ~15);
+        memory = block + location->mSize;
+        voice->mpPlugIns[i] = (PlugIn*)audio_createObject((u8*)block, (u32)voice, (Factory*)desc, (const InitData*)config, (u8)inputChannels);
+        if (!voice->mpPlugIns[i]) {
+            for (int j = 0; j < voice->mNumPlugIns; ++j) {
+                if (voice->mpPlugIns[j]) {
+                    voice->mpPlugIns[j]->ReleaseEvent();
+                    voice->mpPlugIns[j]->~PlugIn();
+                }
+            }
+            voice->mpSystem->Free(voice, 0);
+            return 0;
+        }
+        location->pProcess = desc->pProcess;
+        location->pPreProcess = desc->pPreProcess;
+        inputChannels = config->outputChannels;
+    }
+    *outPlugIns = voice->mpPlugIns;
+    void** const command = (void**)(system->mpCommandBuffer + system->mCommandIndex);
+    system->mCommandIndex += 8;
+    command[0] = (void*)&FUN_0112e470;
+    command[1] = voice;
+    return voice;
+}
 
 // @ 0x0112e950 
 

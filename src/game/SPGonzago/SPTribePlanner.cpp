@@ -122,7 +122,8 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void ForceOrdersUpdate();  // 0x00c26450
 };
-struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+struct RelBook {
+    int GetRelLevel(uint32_t a, uint32_t b, int flag);   // 0x00d00a70  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
 };
 namespace SP { class cGameTimeManager; }
@@ -929,21 +930,8 @@ struct OrderContext {
     uint32_t mPad04[0x02];          // 0x04
     uint32_t mnCount;               // 0x0c
 };
-class cGonzagoSimulator : public IRefCounted {
-public:
-    void Update(float fDeltaTime, uint nFlags);
-
-    uint8_t mPad14[0x08];           // 0x14
-    cTribe_s00ce_3eb0* mpTribe;                // 0x1c
-    float mTimer;                   // 0x20
-    PlannerGroup_s00ce_3eb0* mpGroupBegin;     // 0x24
-    PlannerGroup_s00ce_3eb0* mpGroupEnd;       // 0x28
-};
 void* GetSimulatorContext();
-void* GetActiveContext();
 SP::cGameNounManager* NounManager();
-uint32_t GameTimeFlags();
-uint64_t GameTimeDelta(uint nFlags);
 void GiveCityOrder(int nOrder, float fRadius);
 void ReleaseVariant(Variant_s00ce_3eb0* pVariant);
 float GetTribeRadius(cTribe_s00ce_3eb0* pTribe);
@@ -3660,72 +3648,109 @@ bool __cdecl PlannerCheckWorkers(cTribePlannerContext* ctx, int, int, int, int, 
     return false;
 }
 
-// @ 0x00ce48f0
-void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
+struct Node_s00bc_8ff0;
+struct Cursor;
+bool __cdecl WalkTree(float f1, double t, Node_s00bc_8ff0* node, int p4, Cursor* cur, int p6, int p7, int p8);   // 0x00bc8ff0
+namespace SP { void* TribeRelationshipManager(); cGameNounManager* NounManager(); }       // 0x00b3d4d0
+namespace planner_00ce48f0 {
+struct TribeManager { char pad00[0x2c]; int mState; };
+struct GameTime { char pad00[0x48]; uint8_t mPauseFlags; };
+struct CitizenV {
+#define V(n) virtual void v##n();
+    V(00) V(04) V(08) V(0c) V(10) V(14) V(18) V(1c) V(20) V(24) V(28) V(2c) V(30) V(34) V(38) V(3c) V(40) V(44) V(48) V(4c) V(50) V(54) virtual int GetRole();   // +0x58
+    char pad04[0x120 - 4]; char mCombatant[1];
+};
+struct CitizenList { CitizenV** mpBegin; CitizenV** mpEnd; };
+struct Tribe {
+    virtual void AddRef(); virtual void Release();
+    V(08) V(0c) V(10) V(14) V(18) V(1c) V(20) V(24) V(28) V(2c) V(30) V(34) V(38) V(3c) V(40) V(44) V(48) virtual uint32_t GetPoliticalID();   // +0x4c
+    V(50) V(54) V(58) V(5c) V(60) V(64) V(68) V(6c) V(70) V(74) V(78) V(7c) V(80) V(84) V(88) V(8c) V(90) V(94) V(98) V(9c) V(a0) virtual int GetFood();   // +0xa4
+    V(a8) V(ac) V(b0) V(b4) V(b8) virtual CitizenList& GetMembers();   // +0xbc
+    char pad04[0x556 - 4]; bool mbExtinct;
+};
+struct Agent {
+    void* mpRoot; int m04; char mStimuli[1]; char pad09[0x1d0 - 9]; char mCursor[0x5e8 - 0x1d0]; int m5e8; char pad5ec[0x5fc - 0x5ec]; uint32_t mFlags;   // +0x1d0, +0x5e8, +0x5fc
+};
+struct PlanConfig { int m00; float mCooldown; };
+struct Plan { uint32_t mID; int mKind; int m08; float mTimer; char pad10[8]; bool mbReady; char pad19[0x54 - 0x19]; PlanConfig* mpConfig; };   // 0x58 bytes
+struct PlanGroup { int mTimer; Plan* mpBegin; Plan* mpEnd; Plan* mpCapacity; int m10, m14; };
+struct TribeRef {
+    Tribe* mpObject;
+    TribeRef() : mpObject(0) {}
+    ~TribeRef() { if (mpObject) mpObject->Release(); }
+    TribeRef& operator=(Tribe* object) { if (object != mpObject) { Tribe* const old = mpObject; if (object) object->AddRef(); mpObject = object; if (old) old->Release(); } return *this; }
+};
+struct Planner;
+struct PlanContext {
+    Tribe* mpTribe; Planner* mpPlanner; uint32_t mRoles; int mAdults, mMaxAdults, mFood, mAttitude, mPlayerAdults; TribeRef mPlayer;
+    PlanContext() : mRoles(0), mAdults(0), mMaxAdults(0), mFood(0) {}
+};
+struct Planner {
+    void* mVtable; char pad04[0xc]; Agent* mpAgent; PlanGroup* mpBegin; PlanGroup* mpEnd; char pad1c[0x2c - 0x1c]; float* mpTimers; char pad30[0x74 - 0x30]; Tribe* mpTribe; float mTimer;
+    void Update(unsigned __int64 elapsed);
+};
+// @ 0x00ce48f0  once a second: cools the plans down, then walks the tribe's behaviour tree.
+void Planner::Update(unsigned __int64 elapsed)
 {
-    if (mpTribe == nullptr || *(uint8_t*)((uint8_t*)mpTribe + 0x556) != 0)
+    if (!mpTribe || mpTribe->mbExtinct)
         return;
-
-    int* pContext = (int*)GetSimulatorContext();
-    if (pContext != nullptr) {
-        if (pContext[0xb] == 1 || pContext[0xb] == 2)
-            return;
-    }
-    if ((GameTimeFlags() & 1) != 0)
+    const int state = ((TribeManager*)SP::TribeRelationshipManager())->mState;
+    if (state == 1 || state == 2)
         return;
-
-    float fDelta = (float)GameTimeDelta(nFlags) * 0.001f;
-    mTimer += fDelta;
+    if (((GameTime*)SP::GameTimeManager())->mPauseFlags & 1)
+        return;
+    const double time = SP::GameTimeManager()->GetTimeAtStartOfFrame() * 0.001f;
+    mTimer += elapsed * 0.001f;
     if (mTimer < 1.0f)
         return;
-
     mTimer -= 1.0f;
-    uint32_t nDirty = 0;
-    if (GetActiveContext() != nullptr)
-        nDirty |= 2;
-
-    PlannerGroup_s00ce_3eb0* pGroup = mpGroupBegin;
-    for (; pGroup != mpGroupEnd; pGroup = (PlannerGroup_s00ce_3eb0*)((uint8_t*)pGroup + 0x18)) {
-        float fRemaining = pGroup->mOwnerId - 1.0f;
-        pGroup->mOwnerId = (uint32_t)fRemaining;
-        if (fRemaining < 0.0f) {
-            PlannerStep* pStep = pGroup->mpStepsBegin;
-            int nSteps = (int)(pGroup->mpStepsEnd - pStep);
-            for (int i = 0; i < nSteps; ++i, ++pStep) {
-                if (pStep->mKind == 4)
+    uint32_t flags = mpAgent->mFlags;
+    uint32_t* const stimuli = ((Stimuli*)mpAgent->mStimuli)->UpdateStimuli(1.0f);
+    if (((cAgentOrderManager*)mpAgent)->FirstPending())
+        flags |= 2;
+    for (PlanGroup* group = mpBegin, * end = mpEnd; group != end; ++group) {
+        float& timer = mpTimers[group->mTimer];
+        timer -= 1.0f;
+        if (timer < 0.0f) {
+            for (uint32_t i = 0, count = (uint32_t)(group->mpEnd - group->mpBegin); i < count; ++i) {
+                Plan& plan = group->mpBegin[i];
+                if (plan.mKind == 4)
                     continue;
-                pStep->mTimer -= 1.0f;
-                pStep->mActive = (pStep->mTimer < 0.0f);
-                if (pStep->mTimer < 0.0f) {
-                    nDirty |= 1;
-                    if (pStep->mpPlan == nullptr)
-                        pStep->mpPlan = (cTribePlanConfiguration_s00ce_3eb0*)SP::GetTribePlanConfiguration(pStep->mOwnerId);
-                    pStep->mTimer = (float)pStep->mpPlan->mSteps;
+                plan.mTimer -= 1.0f;
+                const bool ready = plan.mTimer < 0.0f;
+                plan.mbReady = ready;
+                if (ready) {
+                    flags |= 1;
+                    if (!plan.mpConfig)
+                        plan.mpConfig = (PlanConfig*)SP::GetTribePlanConfiguration(plan.mID);
+                    plan.mTimer = plan.mpConfig->mCooldown;
                 }
             }
         }
     }
-
-    void* pCitizens = mpTribe->GetCitizenList();
-    cSPCreatureCitizen** pBegin = (cSPCreatureCitizen**)*(void**)pCitizens;
-    cSPCreatureCitizen** pEnd = (cSPCreatureCitizen**)*((void**)pCitizens + 1);
-    for (cSPCreatureCitizen** ppCitizen = pBegin; ppCitizen != pEnd; ++ppCitizen) {
-        cSPCreatureCitizen* pCitizen = *ppCitizen;
-        int nDamageState = pCitizen->GetPopulation();
-        if (nDamageState != 2)
-            nDirty |= 1u << (nDamageState & 0x1f);
+    PlanContext context;
+    context.mpTribe = mpTribe;
+    context.mpPlanner = this;
+    CitizenList& members = mpTribe->GetMembers();
+    for (CitizenV** it = members.mpBegin, ** end = members.mpEnd; it != end; ++it) {
+        CitizenV* const citizen = *it;
+        if (((const SP::cCombatant*)citizen->mCombatant)->GetDamageState() != 2)
+            context.mRoles |= 1 << citizen->GetRole();
     }
-
-    SP::cGameNounManager* pNouns = NounManager();
-    cTribe_s00ce_3eb0* pPlayerTribe = ((cTribe_s00ce_3eb0*)pNouns->GetPlayerTribe());
-    if (pPlayerTribe != nullptr) {
-        uint32_t nPlayer = ((cTribe*)pPlayerTribe)->GetAdultPopulation();
-        uint32_t nLocal = ((cTribe*)mpTribe)->GetAdultPopulation();
-        pPlayerTribe->v10();
-        (void)nPlayer;
-        (void)nLocal;
+    context.mMaxAdults = Tribe_GetMaxPopulation((::Tribe*)mpTribe);
+    context.mAdults = ((cTribe*)mpTribe)->GetAdultPopulation();
+    context.mFood = mpTribe->GetFood();
+    context.mAttitude = -1;
+    context.mPlayerAdults = 0;
+    if (Tribe* const player = (Tribe*)SP::NounManager()->GetPlayerTribe()) {
+        context.mAttitude = ((RelBook*)SP::RelationshipManager())->GetRelLevel(mpTribe->GetPoliticalID(), player->GetPoliticalID(), 1);
+        context.mPlayerAdults = ((cTribe*)player)->GetAdultPopulation();
+        context.mPlayer = player;
     }
+    WalkTree(1.0f, time, (Node_s00bc_8ff0*)mpAgent->mpRoot, (int)&context, (Cursor*)mpAgent->mCursor, mpAgent->m5e8, (int)flags, (int)stimuli);
 }
+#undef V
+}  // namespace planner_00ce48f0
 
 namespace eastl_00ce4c40 {
 struct false_type {};
