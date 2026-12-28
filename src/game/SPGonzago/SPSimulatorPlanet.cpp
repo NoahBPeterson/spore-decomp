@@ -65,6 +65,9 @@ using SP::cCivilization;
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cSPMissionManager;
 using SP::cTerrainSphere;
@@ -930,7 +933,7 @@ struct cSPSimPlanetHighLOD_s00ff_8460 {
 
     ~cSPSimPlanetHighLOD_s00ff_8460();
     void AddToList(const unsigned* pSrc, RCObject* pObj);              // 0x00ff88c0
-    void SpawnRallyChargeup(void* pTarget, float* pPos);               // 0x00ff8e00
+    void SpawnRallyChargeup(const cSPVector3& position, uint32_t raider);   // 0x00ff8e00
 };
 static inline RCObject* Simulator_alloc(void* mem) { return (RCObject*)((cColonySimulator*)mem)->ctor(); }   // 0x00ff54e0
 extern "C" void* __cdecl FUN_01021240() throw(...);                       // 0x01021240  SimulatorUniverse::instance
@@ -3358,12 +3361,12 @@ struct XformMsg_s00ff8300 {
     Matrix3_s00ff8300 mRot;                                    // +0x14
     __forceinline XformMsg_s00ff8300();
 };
-extern const Matrix3_s00ff8300 g_IdentityMatrix_s00ff8300;     // 0x016db9d8
-extern const cSPVector3 g_DefaultPos_s00ff8300;                // 0x016db9fc
+extern const Matrix3_s00ff8300 gIdentityRotation;     // 0x016db9d8
+extern const cSPVector3 gDefaultTranslation;                // 0x016db9fc
 __forceinline XformMsg_s00ff8300::XformMsg_s00ff8300()
-    : mFlags(0), mCount(0), mPos(g_DefaultPos_s00ff8300), mScale(1.0f)
+    : mFlags(0), mCount(0), mPos(gDefaultTranslation), mScale(1.0f)
 {
-    mRot.Assign(g_IdentityMatrix_s00ff8300.m);
+    mRot.Assign(gIdentityRotation.m);
 }
 struct EffectManager_s00ff8300 {
     virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c();
@@ -3457,6 +3460,7 @@ void FUN_00ff84f0(int first, int last)
 struct ToolPoint {
     float x, y, z;
     ToolPoint() {}
+    ToolPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
 struct S28 {                            // a tool that a planet's record remembers
     int       mToolID;                  // +0x00
@@ -3934,25 +3938,66 @@ __declspec(noinline) void FUN_00ff8ad0(void)
     }
 }
 
-// @ 0x00ff8e00
-void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pPos)
-{
-    void* fx     = SP_EffectsManager();
-    unsigned hash = (unsigned)EA::Hash::FNV1_String8("SG_ufo_raider_rally_chargeup", 0x811c9dc5u, 1);
-    RCObject* effect = (RCObject*)((RCObject*)fx)->v0c((int)hash);
+struct EventSlot;
+struct EventMap { EventSlot& GetOrInsert(const uint32_t& key); };                 // 0x00dd85c0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up); }   // 0x0069b440
 
-    if (effect != 0) {
-        void* sim = SP_GetUFOSimulator();
-        void* inv = SP_GetPlayerInventory(sim);
-        float pos[3];
-        pos[0] = pPos[0];
-        pos[1] = pPos[1];
-        pos[2] = pPos[2];
-        float mat[9];
-        SP_Matrix3Assign(mat, pos);
-        SP_Matrix3FromFacingAndUp(mat, pos, (void*)pTarget);
-        FUN_00dd85c0(&this->mTree1c0, mat);
-        this->mpFx18 = effect;
+struct EffectTransform {                                       // cSPTransform with its constructor inlined
+    uint16_t  mFlags;                                          // +0x00
+    uint16_t  mModificationCount;                              // +0x02
+    ToolPoint mTranslation;                                    // +0x04
+    float     mScale;                                          // +0x10
+    Matrix3_s00ff8300 mRotation;                               // +0x14
+    __forceinline EffectTransform() : mFlags(0), mModificationCount(0)
+    {
+        const ToolPoint& origin = (const ToolPoint&)gDefaultTranslation;
+        mTranslation.x = origin.x;
+        mTranslation.y = origin.y;
+        mTranslation.z = origin.z;
+        mScale = 1.0f;
+        mRotation.Assign(gIdentityRotation.m);
+    }
+    void SetRotation(const Matrix3_s00ff8300& rotation) { mRotation = rotation; mFlags |= 2; ++mModificationCount; }
+    void SetTranslation(const ToolPoint& translation) { mTranslation = translation; mFlags |= 4; ++mModificationCount; }
+};
+static __forceinline ToolPoint UnitVector(const ToolPoint& v)
+{
+    float scale = 1.0f;
+    float x = v.x;
+    scale /= (float)sqrt(x * x + v.y * v.y + v.z * v.z);
+    x *= scale;
+    const float y = v.y * scale;
+    scale *= v.z;
+    return ToolPoint(x, y, scale);
+}
+static __forceinline ToolPoint VectorBetween(const ToolPoint& from, const ToolPoint& to)
+{
+    ToolPoint difference;
+    difference.x = to.x - from.x;
+    difference.y = to.y - from.y;
+    difference.z = to.z - from.z;
+    return difference;
+}
+// Plays the charge-up effect of a raider's rally portal, facing away from the player's UFO.
+// @ 0x00ff8e00
+void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(const cSPVector3& position, uint32_t raider)
+{
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    EA::Swarm::cIEffectsManager* const effects = (EA::Swarm::cIEffectsManager*)SP::EffectsManager();
+    EA::Swarm::cIVisualEffect** const created = effect.AsPPTypeParam();
+    const uint32_t effectId = EA::Hash::FNV1_String8("SG_ufo_raider_rally_chargeup", 0x811c9dc5, 1);
+    if (effects->CreateVisualEffect(effectId, 0, created)) {
+        EffectTransform transform;
+        SP::cSPGameDataUFO* const player = (SP::cSPGameDataUFO*)((SP::cSPSimulatorSpaceGame*)SP_GetUFOSimulator())->GetPlayerInventory();
+        const ToolPoint up = UnitVector((const ToolPoint&)player->GetPosition());
+        const ToolPoint unit = UnitVector(VectorBetween((const ToolPoint&)player->GetPosition(), (const ToolPoint&)position));
+        const ToolPoint facing(unit.x, unit.y, unit.z);
+        Matrix3_s00ff8300 rotation;
+        transform.SetRotation((const Matrix3_s00ff8300&)*SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, (const rw::math::fpu::Vector3Template<float, 0>&)facing, (const rw::math::fpu::Vector3Template<float, 0>&)up));
+        transform.SetTranslation((const ToolPoint&)position);
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+        effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        (EA::AutoRefCount<EA::Swarm::cIVisualEffect>&)((EventMap*)&mTree1c0)->GetOrInsert(raider) = effect;
     }
 }
 
