@@ -2318,6 +2318,85 @@ hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s0
     hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
     return false;
 }
+extern const char hkTtrcMultiSphere[] = "TtrcMultiSpher";          // 0x014a3ed8
+
+// A group of up to eight spheres in one shape; w is a sphere's radius.
+struct hkMultiSphereShape_s010c_3860
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    uint32_t m_flags;                        // +0x04
+    uint32_t m_userData;                     // +0x08
+};
+struct hkMultiSphereShapeData_s010c_3860 : hkMultiSphereShape_s010c_3860
+{
+    virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    int m_numSpheres;                        // +0x0c
+    hkVector4_s010c_3860 m_spheres[1];       // +0x10
+};
+
+static __forceinline void subtract4_s010c76a0(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    self.x -= a.x;
+    self.y -= a.y;
+    self.z -= a.z;
+    self.w -= a.w;
+}
+static __forceinline float& component_s010c76a0(hkVector4_s010c_3860& v, int i) { return (&v.x)[i]; }
+static __forceinline void mul4_s010c76a0(hkVector4_s010c_3860& self, float s)
+{
+    component_s010c76a0(self, 0) *= s;
+    component_s010c76a0(self, 1) *= s;
+    component_s010c76a0(self, 2) *= s;
+    component_s010c76a0(self, 3) *= s;
+}
+
+// The closest hit of the ray on any of the spheres: |from + t * dir| = radius for each, around its own centre.
+// @ 0x010c76a0
+hkBool_s010c_3860 hkMultiSphereShapeData_s010c_3860::castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const
+{
+    hkTimerCommand_s010c_3860(hkTtrcMultiSphere);
+
+    hkBool_s010c_3860 hit = false;
+    for (int i = 0; i < m_numSpheres; ++i)
+    {
+        hkVector4_s010c_3860 from;
+        hkVector4_s010c_3860 to = input.m_to;
+        subtract4_s010c76a0(to, m_spheres[i]);
+        from = input.m_from;
+        subtract4_s010c76a0(from, m_spheres[i]);
+        hkVector4_s010c_3860 dir;
+        hkFpu::setSub4(dir, to, from);
+
+        float projected = 2.0f * hkFpu::dot3(from, dir);
+        if (projected >= 0.0f) continue;     // moving away from the sphere
+        const float length2 = hkFpu::dot3(dir, dir);
+        const float outside = hkFpu::dot3(from, from) - m_spheres[i].w * m_spheres[i].w;
+        const float discriminant = projected * projected - outside * length2 * 4.0f;
+        if (discriminant <= 0.0f) continue;
+        float distance = (-projected - (float)sqrt(discriminant)) / 2.0f;
+        if (distance >= length2) continue;
+        if (distance < 0.0f) continue;
+
+        const float hitFraction = distance / length2;
+        if (hitFraction < output.m_hitFraction)
+        {
+            output.m_hitFraction = hitFraction;
+            hit = true;
+            setInterpolate4_s010c3880(output.m_normal, from, to, hitFraction);
+            const float inverseRadius = 1.0f / m_spheres[i].w;
+            output.m_shapeKey = i;
+            mul4_s010c76a0(output.m_normal, inverseRadius);
+        }
+    }
+
+    hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
+    return hit;
+}
 namespace mig_s010fc700 { struct hkAgentNnTrack_s010fc700; }
 namespace mig_s010fc700 { class hkStatisticsCollector; }
 namespace mig_s010fc700 { void hkAgentNnMachine_CalcStatistics(mig_s010fc700::hkAgentNnTrack_s010fc700 const *, mig_s010fc700::hkStatisticsCollector *); }
