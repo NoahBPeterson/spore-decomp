@@ -1878,85 +1878,38 @@ void Halton3::Set(int index)
 
 // ---- items of slice s00a7c630 begin
 extern const float kNegEps5_s00a7c630;    // 0x01457c8c  (-1e-5f)
-extern const float gkSettleTime;
-extern const float kNegPoint8_s00a7c630;  // 0x01457c90  (-0.8f)
 extern const float g_13f11c8;             // 0x013f11c8  (1e-6f)
 
 struct il2c_Vf_s00a7c7c0 { float x, y, z; };
 // @ 0x00a7c7c0
-int __cdecl OctantClassify(float a, float b, float c)
+int __cdecl OctantClassify(cSPVector3 v)
 {
     il2c_Vf_s00a7c7c0 il2c_v0;
-    double t1 = (double)fabs((double)((float)a));
+    double t1 = (double)fabs((double)(v.x));
     il2c_v0.x = (float)t1;
-    double t2 = (double)fabs((double)((float)b));
+    double t2 = (double)fabs((double)(v.y));
     il2c_v0.y = (float)t2;
-    il2c_v0.z = (float)(double)fabs((double)((float)c));
+    il2c_v0.z = (float)(double)fabs((double)(v.z));
     if (t1 > t2) {
         if (il2c_v0.x > il2c_v0.z) {
-            if ((float)a > (float)(0.0f)) {
+            if (v.x > (float)(0.0f)) {
                 return 0;
             }
             return 3;
         }
     } else {
         if (il2c_v0.y > il2c_v0.z) {
-            if ((float)b > (float)(0.0f)) {
+            if (v.y > (float)(0.0f)) {
                 return 1;
             }
             return 4;
         }
     }
     int t1009 = 2;
-    if (!((float)c > (float)(0.0f))) {
+    if (!(v.z > (float)(0.0f))) {
         t1009 = 5;
     }
     return t1009;
-}
-
-// @ 0x00a7c860
-void __cdecl SquareToSphere(float* out, float a, float b, float c)
-{
-    float x = a * 2.0f - 1.0f;
-    float y = b * 2.0f - 1.0f;
-    float z = c * 2.0f - 1.0f;
-    switch (OctantClassify(x, y, z)) {
-    case 0:
-    case 3: {
-        float r = x;
-        float sy = sinf(y * (0.785398185f / r));
-        float sz = sinf(z * (0.785398185f / r));
-        out[0] = sqrtf((1.0f - sy * sy) - sz * sz) * r;
-        out[1] = r * sy;
-        out[2] = r * sz;
-        return;
-    }
-    case 1:
-    case 4: {
-        float r = y;
-        float sx = sinf(x * (0.785398185f / r));
-        float sz = sinf(z * (0.785398185f / r));
-        out[0] = r * sx;
-        out[1] = sqrtf((1.0f - sx * sx) - sz * sz) * r;
-        out[2] = r * sz;
-        return;
-    }
-    case 2:
-    case 5: {
-        float r = z;
-        float sx = sinf(x * (0.785398185f / r));
-        float sy = sinf(y * (0.785398185f / r));
-        out[0] = r * sx;
-        out[1] = sy * r;
-        out[2] = r * sqrtf((1.0f - sx * sx) - sy * sy);
-        return;
-    }
-    default:
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        out[2] = 0.0f;
-        return;
-    }
 }
 
 // @ 0x00a7ca40
@@ -2090,43 +2043,6 @@ float PlaneSurface::DistanceFromPlaneSurface(const float* p, int c, int d)
         return sqrtf(dy * dy + (dx * dx + dz * dz));
     }
     return 0.0f;
-}
-
-// @ 0x00a7cfb0
-bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)
-{
-    float x = p[0] - kNegPoint8_s00a7c630;
-    float y = p[1];
-    float z = p[2] + g_13f11c8;
-    float r = sqrtf(z * z + y * y + x * x);
-    float rr = radius + DAT_01485720;
-    bool moved = false;
-    if (r < rr) {
-        float inv = DAT_01485720 / r;
-        dir[0] = inv * x;
-        dir[1] = y * inv;
-        dir[2] = z * inv;
-        p[0] = dir[0] * rr - gkSettleTime;
-        p[1] = dir[1] * rr;
-        p[2] = dir[2] * rr;
-        moved = true;
-    }
-
-    x = p[0] - gkSettleTime;
-    y = p[1];
-    z = p[2] + g_13f11c8;
-    r = sqrtf(z * z + y * y + x * x);
-    if (r < rr) {
-        float inv = DAT_01485720 / r;
-        dir[0] = inv * x;
-        dir[1] = y * inv;
-        dir[2] = z * inv;
-        p[0] = dir[0] * rr + gkSettleTime;
-        p[1] = dir[1] * rr;
-        p[2] = dir[2] * rr;
-        return true;
-    }
-    return moved;
 }
 
 struct ColorTarget_s00a7d1a0 {
@@ -2338,6 +2254,37 @@ static inline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_
     }
     p = Scale_d8a0(p, t->mScale);
     p = Add_d8a0(t->mTranslation, p);
+}
+
+// Pushes a point that is closer than radius + 1 to a unit sphere's centre out to that distance; normal is the direction.
+static __forceinline bool PushOutOfUnitSphere(const Vector3_s00a7d8a0& center, Vector3_s00a7d8a0& point, const float& radius,
+                                              Vector3_s00a7d8a0& normal)
+{
+    struct VectorOps {
+        static __forceinline float Len(const Vector3_s00a7d8a0& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+    };
+    Vector3_s00a7d8a0 rel(point.x - center.x, point.y - center.y, point.z - center.z);
+    rel[2] += 1e-6f;
+    const float dist = VectorOps::Len(rel);
+    if (radius + 1.0f > dist) {
+        const float x = rel.x;
+        const float inv = 1.0f / dist;
+        normal = Vector3_s00a7d8a0(x * inv, rel.y * inv, rel.z * inv);
+        point = Add_d8a0(center, Scale_d8a0(normal, radius + 1.0f));
+        return true;
+    }
+    return false;
+}
+// The shell is two unit spheres at x = -0.8 and x = 0.8; returns whether the point was inside one of them.
+// @ 0x00a7cfb0
+bool __stdcall ClampToShell(void*, Vector3_s00a7d8a0& point, float radius, Vector3_s00a7d8a0& normal)
+{
+    bool moved = false;
+    if (PushOutOfUnitSphere(Vector3_s00a7d8a0(-0.8f, 0.0f, 0.0f), point, radius, normal))
+        moved = true;
+    if (PushOutOfUnitSphere(Vector3_s00a7d8a0(0.8f, 0.0f, 0.0f), point, radius, normal))
+        return true;
+    return moved;
 }
 
 struct QuadPlaneElement_s00a7e080 { Vector3_s00a7d8a0 mNormal; float mD; };

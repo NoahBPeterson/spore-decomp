@@ -17,6 +17,9 @@ extern "C" char g_140e698[];
 #include <intrin.h>
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/Light.h"
+#include "rw/math/vpu/VecFloat.h"
+#include "rw/math/vpu/Vector4.h"
 #include "SP/cShaderBase.h"
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
@@ -125,10 +128,10 @@ struct Vec8 {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 struct RCObj;
 namespace SP { struct ModelPtrVector { void resize(int n); }; }  // 0x00758ee0, defined in SPEngine/SmallFunctions.cpp
 struct Val7e20 {  // defined in SPEngine/SPGraphicsMorphModel.cpp
-    Val7e20* Ctor(Val7e20*, RCObj*, RCObj*);  // 0x00757e20
+    Val7e20(Val7e20*, RCObj*, RCObj*);  // 0x00757e20
 };
 struct cCellList {  // defined in SPEngine/_at_00700000.cpp
-    cCellList* Construct();  // 0x007004d0
+    cCellList();  // 0x007004d0
 };
 struct Bone;
 struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
@@ -1090,21 +1093,20 @@ float* g_179670 = 0;   // 0x16f6dbc
 float* g_179b60 = 0;   // 0x16f6e34
 int g_flag_1632f44 = 0;          // 0x1632f44
 extern unsigned char g_buf_1632ea0[];  // 0x1632ea0
-int g_lightsCount = 0;   // 0x16f8910
+struct LightList { int count; rw::graphics::Light* item[8]; };   // one list per light type
+extern "C" LightList g_lightsArray[5];   // 0x16f8910
 void*          gpActiveCamera;   // 0x16fa5b8  the camera whose transform the shader constants read
 float* g_16f6e40 = 0;       // 0x16f6e40
 float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera light
 float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
-extern void*   FUN_011fca60(void* out, const void* in);
+extern void    FUN_011fca60(float* out, const float* in);   // world direction to object space
 extern void*   FUN_011f1120();
 extern "C" void*   Renderer_0067dd50() throw(...);
 struct D3D9Vtbl { void* slots[112]; };
 typedef void (__stdcall *PFN_SetConstF)(void* self, unsigned reg, const float* data, unsigned count);
 #define SETVS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[94]))((dev), (reg), (data), (n)))
 #define SETPS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[109]))((dev), (reg), (data), (n)))
-struct LightRow { char pad[0x10]; float px, py, pz; float cx, cy, cz, cw; };
 struct __declspec(align(16)) Vec4f { float x, y, z, w; };
-extern LightRow* g_lights[];    // 0x16f8914
 namespace rw {
 namespace graphics {
 void RWShader_SetShConst_projector(unsigned reg, unsigned count, int isVS);   // 0x007799f0
@@ -1290,11 +1292,16 @@ static __forceinline bool Invert(Mat4_s0077_bc10& out, const Mat4_s0077_bc10& m)
 
 // ---- items of slice s0077c8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int* g_16f6f00 = 0;   // 0x16f6f00
-float* g_16f6e60 = 0;   // 0x16f6e60
-void* g_16f6ebc = 0;   // 0x16f6ebc
+struct ShaderColor {
+    float r, g, b, a;
+    ShaderColor(float red, float green, float blue, float alpha) : r(red), g(green), b(blue), a(alpha) {}
+    ShaderColor(const ShaderColor& c) : r(c.r), g(c.g), b(c.b), a(c.a) {}
+};
+struct DistanceFade { float mAlpha, mNear, mFar; };   // the shader data of constant 0x245
+ShaderColor* g_modelTint = 0;            // 0x16f6e60  the shader data of constant 0x22e
+DistanceFade* g_distanceFade = 0;        // 0x16f6ebc
 void* g_16f6e64 = 0;   // 0x16f6e64
 void* g_16f6dd0 = 0;   // 0x16f6dd0
-float* g_lights0 = 0;   // 0x16f8914
 extern float  g_1632e28, g_1632e2c, g_1632e30, g_1632e34;  // 0x1632e28
 extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
@@ -3095,63 +3102,72 @@ void FUN_00779130(unsigned reg, unsigned p2, int isVS)
         SETPS(g_d3dDevice, reg, v, 8);
 }
 
-// @ 0x00779290
-void LightRows(unsigned reg, unsigned count, int isVS)
+using rw::math::vpu::VecFloat;
+template <class T> static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+__forceinline rw::math::vpu::Vector4::Vector4() {}
+__forceinline rw::math::vpu::Vector4::Vector4(const rw::math::vpu::Vector4& v) : mV(v.mV) {}
+__forceinline VecFloat::VecFloat() {}
+__forceinline VecFloat::VecFloat(const VecFloat& v) : mV(v.mV) {}
+__forceinline VecFloat::VecFloat(float f) : mV(_mm_set1_ps(f)) {}
+__forceinline VecFloat::operator float() const { return mV.m128_f32[0]; }
+static __forceinline VecFloat operator-(const VecFloat& v)
 {
-    int target = (int)((count + 1) >> 1);
-    int n = g_lightsCount;
-    if (target < n)
-        n = target;
-    float buf[256];
-    for (int i = 0; i < n; ++i) {
-        LightRow* L = g_lights[i];
-        float* o = buf + i * 8;
-        o[0] = -L->cx;
-        o[1] = -L->cy;
-        o[2] = -L->cz;
-        o[3] = 0.0f;
-        o[4] = L->px;
-        o[5] = L->py;
-        o[6] = L->pz;
-        o[7] = 1.0f;
+    VecFloat r;
+    r.mV = _mm_sub_ps(_mm_setzero_ps(), v.mV);
+    return r;
+}
+static __forceinline __m128 MakeRow(float x, float y, float z, float w)
+{
+    return _mm_set_ps(w, z, y, x);
+}
+
+// @ 0x00779290
+// Two rows per directional light: the direction towards it, then its colour; unused rows are zero.
+void DirectionalLights(unsigned reg, unsigned count, int isVS)
+{
+    rw::math::vpu::Vector4 rows[16];
+    const int numWanted = (count + 1) >> 1;
+    const int numActive = g_lightsArray[0].count;
+    const int numLights = Min(numActive, numWanted);
+    int row = 0;
+    for (int i = 0; i < numLights; ++i) {
+        const rw::graphics::Light* const light = g_lightsArray[0].item[i];
+        rw::math::vpu::Vector4 direction;
+        direction = light->m_direction.mV;
+        rows[row++] = MakeRow(-VecFloat(direction.mV.m128_f32[0]), -VecFloat(direction.mV.m128_f32[1]), -VecFloat(direction.mV.m128_f32[2]), 0.0f);
+        rows[row++] = MakeRow(light->m_color.red, light->m_color.green, light->m_color.blue, 1.0f);
     }
-    if (n < target)
-        memset(buf + n * 8, 0, (target - n) * 0x20);
+    for (int unused = numLights; unused < numWanted; ++unused)
+        memset(&rows[unused * 2], 0, 2 * sizeof(rw::math::vpu::Vector4));
     if (isVS)
-        SETVS(g_d3dDevice, reg, buf, count);
+        SETVS(g_d3dDevice, reg, (const float*)rows, count);
     else
-        SETPS(g_d3dDevice, reg, buf, count);
+        SETPS(g_d3dDevice, reg, (const float*)rows, count);
 }
 
 // @ 0x007793e0
-void LightRowsXform(unsigned reg, unsigned count, int isVS)
+// The same rows with the direction in object space.
+void DirectionalLightsObjectSpace(unsigned reg, unsigned count, int isVS)
 {
-    int target = (int)((count + 1) >> 1);
-    int n = g_lightsCount;
-    if (target < n)
-        n = target;
-    float buf[256];
-    for (int i = 0; i < n; ++i) {
-        LightRow* L = g_lights[i];
-        float lp[4] = { L->cx, L->cy, L->cz, L->cw };
-        float t[4];
-        FUN_011fca60(t, lp);
-        float* o = buf + i * 8;
-        o[0] = -t[0];
-        o[1] = -t[1];
-        o[2] = -t[2];
-        o[3] = 0.0f;
-        o[4] = L->px;
-        o[5] = L->py;
-        o[6] = L->pz;
-        o[7] = 1.0f;
+    rw::math::vpu::Vector4 rows[16];
+    const int numWanted = (count + 1) >> 1;
+    const int numActive = g_lightsArray[0].count;
+    const int numLights = Min(numActive, numWanted);
+    int row = 0;
+    for (int i = 0; i < numLights; ++i) {
+        const rw::graphics::Light* const light = g_lightsArray[0].item[i];
+        rw::math::vpu::Vector4 worldDirection, direction;
+        worldDirection = light->m_direction.mV;
+        FUN_011fca60((float*)&direction, (const float*)&worldDirection);
+        rows[row++] = MakeRow(-VecFloat(direction.mV.m128_f32[0]), -VecFloat(direction.mV.m128_f32[1]), -VecFloat(direction.mV.m128_f32[2]), 0.0f);
+        rows[row++] = MakeRow(light->m_color.red, light->m_color.green, light->m_color.blue, 1.0f);
     }
-    if (n < target)
-        memset(buf + n * 8, 0, (target - n) * 0x20);
+    for (int unused = numLights; unused < numWanted; ++unused)
+        memset(&rows[unused * 2], 0, 2 * sizeof(rw::math::vpu::Vector4));
     if (isVS)
-        SETVS(g_d3dDevice, reg, buf, count);
+        SETVS(g_d3dDevice, reg, (const float*)rows, count);
     else
-        SETPS(g_d3dDevice, reg, buf, count);
+        SETPS(g_d3dDevice, reg, (const float*)rows, count);
 }
 
 // @ 0x00779560
@@ -3588,61 +3604,49 @@ int GfxConst::InsertResource(unsigned a, unsigned b)
     return *(int*)((char*)this + 0xc) - 1;
 }
 
-// @ 0x0077cb40
-void __cdecl FUN_0077cb40(unsigned reg, unsigned p2, int isVS)
+static __forceinline rw::math::vpu::Vector4 ToObjectSpace(const rw::math::vpu::Vector4& worldDirection)
 {
-    float v[4];
-    v[0] = g_16f6e60[0];
-    v[1] = g_16f6e60[1];
-    v[2] = g_16f6e60[2];
-    v[3] = g_16f6e60[3];
-    float* fade = (float*)g_16f6ebc;
-    if (v[3] == 0.0f) {
-        float lit[4];
-        lit[0] = 3.0f;
-        lit[1] = 3.0f;
-        lit[2] = 2.0f;
-        lit[3] = 1.0f;
-        float shadow[4];
-        shadow[0] = 0.3f;
-        shadow[1] = 0.3f;
-        shadow[2] = 0.3f;
-        shadow[3] = 1.0f;
-        float in[4];
-        in[0] = g_lights0[8];
-        in[1] = g_lights0[9];
-        in[2] = g_lights0[10];
-        in[3] = g_lights0[11];
-        float out[4];
-        FUN_011fca60(out, in);
-        if (out[2] <= 0.2f) {
-            v[0] = shadow[0];
-            v[1] = shadow[1];
-            v[2] = shadow[2];
-            v[3] = shadow[3];
+    rw::math::vpu::Vector4 direction;
+    FUN_011fca60((float*)&direction, (const float*)&worldDirection);
+    return direction;
+}
+
+// @ 0x0077cb40
+// The tint of a model.  Its alpha selects a mode: 0 replaces the tint by a lit or a shadowed colour, depending on whether the
+// first light shines from above; 0.5 is the fade parameter; anything else fades with the distance from the camera.
+void __cdecl ModelTintWithFade(unsigned reg, unsigned count, int isVS)
+{
+    ShaderColor tint = *g_modelTint;
+    const DistanceFade* const fade = g_distanceFade;
+    if (tint.a == 0.0f) {
+        const ShaderColor lit(3.0f, 3.0f, 2.0f, 1.0f);
+        const ShaderColor shadowed(0.3f, 0.3f, 0.3f, 1.0f);
+        rw::math::vpu::Vector4 worldDirection, direction;
+        worldDirection = g_lightsArray[0].item[0]->m_direction.mV;
+        direction = ToObjectSpace(worldDirection).mV;
+        if (direction.mV.m128_f32[2] > 0.2f)
+            tint = lit;
+        else
+            tint = shadowed;
+    } else if (tint.a != 0.5f) {
+        if (fade) {
+            const Mat44* const cameraTransform = (const Mat44*)FUN_011f1120();
+            Mat44 camera;
+            cameraTransform->assignTo(&camera);
+            const float distance = sqrtf(camera.r[3].m128_f32[0] * camera.r[3].m128_f32[0] + camera.r[3].m128_f32[1] * camera.r[3].m128_f32[1]
+                                         + camera.r[3].m128_f32[2] * camera.r[3].m128_f32[2]);
+            const float amount = SseSaturate((distance - fade->mNear) / (fade->mFar - fade->mNear), 1.0f);
+            tint.a = (amount * 0.975f + 0.025f) * fade->mAlpha;
         } else {
-            v[0] = lit[0];
-            v[1] = lit[1];
-            v[2] = lit[2];
-            v[3] = lit[3];
+            tint.a = 1.0f;
         }
-    } else if (v[3] == 0.5f) {
-        v[3] = fade ? fade[0] : 1.0f;
-    } else if (fade) {
-        float m[16];
-        ((Mat44*)FUN_011f1120())->assignTo((Mat44*)m);
-        float dist = (float)sqrt(m[12] * m[12] + (m[13] * m[13] + m[14] * m[14]));
-        float k = (dist - fade[1]) / (fade[2] - fade[1]);
-        k = k < 0.0f ? 0.0f : k;
-        k = k > 1.0f ? 1.0f : k;
-        v[3] = (k * 0.975f + 0.025f) * fade[0];
     } else {
-        v[3] = 1.0f;
+        tint.a = fade ? fade->mAlpha : 1.0f;
     }
     if (isVS)
-        SETVS(g_d3dDevice, reg, v, 1);
+        SETVS(g_d3dDevice, reg, &tint.r, 1);
     else
-        SETPS(g_d3dDevice, reg, v, 1);
+        SETPS(g_d3dDevice, reg, &tint.r, 1);
 }
 
 // @ 0x0077cd50
@@ -4258,8 +4262,8 @@ void __cdecl FUN_0077e6d0() {
     DefineShader(0x211, NoOp, NoOp, NoOp, FUN_00777e50);   g_table1631ef0[0x211] = 0x14;
     DefineShader(0x212, NoOp, NoOp, NoOp, FUN_00777e90);   g_table1631ef0[0x212] = 0x20;
     DefineShader(0x213, NoOp, NoOp, NoOp, BoneMatrix3);   g_table1631ef0[0x213] = 0x30;
-    DefineShader(0x214, 0, 0, 0, LightRows);
-    DefineShader(0x215, 0, 0, 0, LightRowsXform);
+    DefineShader(0x214, 0, 0, 0, DirectionalLights);
+    DefineShader(0x215, 0, 0, 0, DirectionalLightsObjectSpace);
     DefineShader(0x216, NoOp, NoOp, NoOp, 0);   g_table1631ef0[0x216] = 1;
     DefineShader(0x217, NoOp, NoOp, NoOp, 0);   g_table1631ef0[0x217] = 1;
     DefineShader(0x219, 0, 0, 0, ArrayA);
@@ -4291,7 +4295,7 @@ void __cdecl FUN_0077e6d0() {
     DefineShader(0x237, NoOp, NoOp, NoOp, 0);   g_table1631ef0[0x237] = 1;
     DefineShader(0x23b, NoOp, NoOp, NoOp, FUN_00779130);   g_table1631ef0[0x23b] = 0x60;
     DefineShader(0x244, NoOp, NoOp, NoOp, 0);   g_table1631ef0[0x244] = 1;
-    DefineShader(0x22e, NoOp, NoOp, NoOp, FUN_0077cb40);   g_table1631ef0[0x22e] = 0x10;
+    DefineShader(0x22e, NoOp, NoOp, NoOp, ModelTintWithFade);   g_table1631ef0[0x22e] = 0x10;
     DefineShader(0x245, NoOp, NoOp, NoOp, NoOp);   g_table1631ef0[0x245] = 0xc;
     DefineShader(0x246, NoOp, NoOp, NoOp, NoOp);   g_table1631ef0[0x246] = 0x14;
     DefineShader(0x247, NoOp, NoOp, NoOp, F77e0a0);   g_table1631ef0[0x247] = 0x10;

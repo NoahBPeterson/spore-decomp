@@ -25,7 +25,7 @@ struct WideStr {
   long long Find(unsigned short* sub, int pos);
   void DeallocateSelf();   // 0x00933960
 };
-void FUN_006b8f40(void* s);
+void LocaleStringToLower(void* s);
 
 // @ 0x00671b80
 long double ParseFloatW(const wchar_t* s) {
@@ -88,7 +88,7 @@ bool cSPUISearchBox_s0067_2200::Execute(int* p) {
         int t1012 = (int)((il2c_vc0_s00672200*)p)->s3();
         if (t1012 != 0) {
             ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1012);
-            ((void(__cdecl*)(...))&FUN_006b8f40)((unsigned int)((int)((int)&v_l16)));
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
             if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
                 int t1029 = (v_l16[0]);
                 if ((((v_l16[2]) - t1029) & (-2)) > 2) {
@@ -102,7 +102,7 @@ bool cSPUISearchBox_s0067_2200::Execute(int* p) {
         int t1040 = (int)((il2c_vc1_s00672200*)p)->s4();
         if (t1040 != 0) {
             ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1040);
-            ((void(__cdecl*)(...))&FUN_006b8f40)((unsigned int)((int)((int)&v_l16)));
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
             if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
                 t1114 = (int)&v_l16;
                 ((WideStr*)t1114)->DeallocateSelf();
@@ -113,7 +113,7 @@ bool cSPUISearchBox_s0067_2200::Execute(int* p) {
         int t1059 = (int)((il2c_vc2_s00672200*)p)->s5();
         if (t1059 != 0) {
             ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1059);
-            ((void(__cdecl*)(...))&FUN_006b8f40)((unsigned int)((int)((int)&v_l16)));
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
             if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
                 t1114 = (int)&v_l16;
                 ((WideStr*)t1114)->DeallocateSelf();
@@ -128,7 +128,7 @@ bool cSPUISearchBox_s0067_2200::Execute(int* p) {
         }
         ((il2c_vc3_s00672200*)p)->s8((int)((int)((int)&v_l16)));
         if ((v_l16[0]) != (v_l16[1])) {
-            ((void(__cdecl*)(...))&FUN_006b8f40)((unsigned int)((int)((int)&v_l16)));
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
             if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
                 t1114 = (int)&v_l16;
                 ((WideStr*)t1114)->DeallocateSelf();
@@ -139,7 +139,7 @@ bool cSPUISearchBox_s0067_2200::Execute(int* p) {
         int t1098 = (int)((il2c_vc4_s00672200*)p)->s12();
         if (t1098 != 0) {
             ((C_005c3d90_s00672200*)&v_l16)->FUN_005c3d90(t1098);
-            ((void(__cdecl*)(...))&FUN_006b8f40)((unsigned int)((int)((int)&v_l16)));
+            ((void(__cdecl*)(...))&LocaleStringToLower)((unsigned int)((int)((int)&v_l16)));
             if (((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l16)->find((const wchar_t*)strBegin, 0)) != (-1)) {
                 t1114 = (int)&v_l16;
                 ((WideStr*)t1114)->DeallocateSelf();

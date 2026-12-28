@@ -141,3 +141,9 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b9340@AniDyn@nSPCreatureAnim@@QAEPAMPAMPAPAHPAUSpatialObject@2@M@Z  009b9340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009bc580@nSPCreatureAnim@@YAXPAUcreature_instance_data_s009b_c580@1@M@Z  009bc580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateBodyTransforms@nSPCreatureAnim@@YAXPAUcreature_instance_data_s009b_c580@1@M@Z  009bcc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?SegmentLengthSum@Solver@nSPCreatureAnim@@QAEMPAUBone@2@@Z  009b5200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?MarkPartRegions@CA@@YAXPAUCreature@1@@Z  009b5ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?AddGoalExtra@BoneInst@nSPCreatureAnim@@QAEXMABVvector_3@checkerlib@@ABVvector_4@4@@Z  009b5ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?InitWiggleSpatialInfo@nSPCreatureAnim@@YAXPAUcreature_anim@1@PAUwiggle_data@1@@Z  009ba590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b83b0@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FinalizeCreature@nSPCreatureAnim@@YA_NPAUcreature_static_data_s009c_4a30@1@@Z  009c4a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
