@@ -444,44 +444,51 @@ void TokenReader::MatchWhileHex(void* pred)
     }
 }
 
-// @ 0x008d5180
-extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
+// The reader's one-character steps.
+static __forceinline bool SkipChar(TokenReader* t, char c)
 {
-    uint8 c;
+    if (t->scanPos < t->scanEnd && c == *t->scanPos) {
+        ++t->scanPos;
+        return true;
+    }
+    return false;
+}
+static __forceinline char ReadChar(TokenReader* t) { return t->scanPos < t->scanEnd ? *t->scanPos++ : 0; }
+static __forceinline bool MatchAnyChar(TokenReader* t)
+{
+    if (t->scanPos < t->scanEnd) {
+        t->matchText.push_back(*t->scanPos);
+        ++t->scanPos;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008d5180
+// Reads a quoted string up to its closing quote, and decodes the escapes.
+extern "C" bool FUN_008d5180(TokenReader* t, char quote)
+{
     for (;;) {
-        char* p = t->scanPos;
-        char* e = t->scanEnd;
-        if (e <= p) return 0;
-        if ((int8)*p == term) {
-            t->scanPos = p + 1;
-            return 1;
-        }
-        if (e <= p) return 0;
-        if (*p == '\\') {
-            t->scanPos = p + 1;
-            if (p + 1 < e) {
-                c = (uint8)p[1];
-                t->scanPos = p + 2;
-            } else {
-                c = 0;
-            }
+        if (SkipChar(t, quote))
+            return true;
+        if (SkipChar(t, '\\')) {
+            const char c = ReadChar(t);
             switch (c) {
-            case '0':  t->matchText.push_back(0);     break;
-            case 'b':  t->matchText.push_back(8);     break;
-            case 'f':  t->matchText.push_back(0xc);   break;
-            case 'n':  t->matchText.push_back(0xa);   break;
-            case 'r':  t->matchText.push_back(0xd);   break;
-            case 'v':  t->matchText.push_back(0xb);   break;
+            case 'b':  t->matchText.push_back('\b'); break;
+            case 'r':
+            case 't':  t->matchText.push_back('\r'); break;      // retail reads \t as a carriage return, too
+            case 'f':  t->matchText.push_back('\f'); break;
+            case 'n':  t->matchText.push_back('\n'); break;
+            case 'v':  t->matchText.push_back('\v'); break;
+            case '0':  t->matchText.push_back(0); break;
+            case '\\': t->matchText.push_back('\\'); break;
             default:
                 t->matchText.push_back('\\');
-                t->matchText.push_back((char)c);
+                t->matchText.push_back(c);
                 break;
             }
-        } else {
-            if (e <= p) return 0;
-            c = (uint8)*p;
-            t->matchText.push_back((char)c);
-            t->scanPos = t->scanPos + 1;
+        } else if (!MatchAnyChar(t)) {
+            return false;
         }
     }
 }
