@@ -12782,168 +12782,174 @@ void CardLayout::FUN_00f1f4e0(int index)
     }
 }
 
+// The collaborators of 0x00f1f600 under the names their own files give them.
+struct RBNode;
+struct EntryIter {          // SPCreatureAnimManager.cpp: a 4-byte class with a copy constructor
+    RBNode* p;
+    EntryIter(RBNode* q) : p(q) {}
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+struct EntryMap { EntryIter Find(const unsigned int& key); };                                       // 0x00e5c780
+struct T00a18440 { void* FUN_00a18440(void*, int); };                                               // 0x00a18440
+struct StrObj { bool fn278b0(); };                                                                  // 0x00f278b0
+namespace ns_f40d00 { struct NodeVec; struct C_00f40d00 { bool FUN_00f40d00(void*, NodeVec*); }; }  // 0x00f40d00
+namespace s00f3b0c0 { bool __cdecl FUN_00f3b2f0(int); }                                             // 0x00f3b2f0
+struct NounSet_00f1f600 {                          // ScenarioGoal +0x08
+    int mCompare;
+    void* mAnchor;                                  // +0x04
+    void* end() { return &mAnchor; }
+};
+struct InsertResult_00f1f600 { void* mpNode; bool mbInserted; };
+
+struct Noun_00f1f600 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void* AsInterface(unsigned int id);     // +0x0c
+    char mPad04[0x20];
+    unsigned int mID;                               // +0x24
+};
+struct Spatial_00f1f600 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va();
+    virtual const Vector3& GetPosition();           // +0x2c
+};
+struct Avatar_00f1f600 : Noun_00f1f600 {
+    char mPad28[0xc0 - 0x28];
+    Spatial_00f1f600 mSpatial;                      // +0xc0
+};
+struct NounVec_00f1f600 {
+    Noun_00f1f600** mpBegin;
+    Noun_00f1f600** mpEnd;
+    Noun_00f1f600** mpCapacity;
+    int mAllocator[2];                              // retail reserves 0x14 bytes for the vector
+    NounVec_00f1f600() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~NounVec_00f1f600() { ((cStarRecordVector_s00ae_6970*)this)->Destroy(); }
+};
+// The goal list of ScenarioPlayState (+0x64), read through its accessors: written as plain pointer reads, cl keeps the
+// two pointers in registers over the first stores, and retail reads them again.
+struct GoalList_00f1f600 {
+    ScenarioGoal* mpBegin;
+    ScenarioGoal* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+};
+static __forceinline bool Contains(NounSet_00f1f600& set, unsigned int id) { return ((EntryMap*)&set)->Find(id).p == set.end(); }
+static __forceinline cSPVector3 Difference_00f1f600(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Dot_00f1f600(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Length_00f1f600(rw::math::fpu::Vector3Template<float, 0> v) { return sqrtf(Dot_00f1f600(v, v)); }
+// Retail calls 0x00f1aa10 as a member, although its body does not use `this`.
+static __forceinline float (CardLayout::*SearchRadiusMethod())(bool, void*)
+{
+    union { float (__stdcall* mFree)(int, float); float (CardLayout::*mMember)(bool, void*); } method;
+    method.mFree = &::FUN_00f1aa10;
+    return method.mMember;
+}
 // @ 0x00f1f600
 __declspec(noinline) void CardLayout::FUN_00f1f600()
 {
-    if (mState != 3 ||
-        mpGoalsBegin == mpGoalsEnd)
+    GoalList_00f1f600& goals = *(GoalList_00f1f600*)&mpGoalsBegin;
+    if (mState != 3 || goals.empty())
         return;
     mNearestDist = kNearestDistStart;
-    mNearestPos.x = gOriginPos.x;
-    mNearestPos.y = gOriginPos.y;
-    mNearestPos.z = gOriginPos.z;
-    int count = (mpGoalsEnd - mpGoalsBegin);
-    bool flag = false;
-    if (count != 0)
-    {
-        int i = 0;
-        do
-        {
-            ScenarioGoal* rec = &mpGoalsBegin[i];
-            char used = rec->mStarted;
-            if (used == 0 || rec->mActive != 0)
-            {
-                int type = rec->mType;
-                switch (type)
-                {
-                case 1:
-                case 7:
-                    if (used == 0)
-                    {
-                        bool is7 = (type == 7);
-                        void* mgr = *(void**)((char*)gpGlobalUI + 0x74);
-                        int r = ((CardLayout*)mgr)->FUN_00f3e8a0(rec->mParamA);
-                        if (!is7 && r != 0 && ((CardLayout*)r)->fn278b0())
-                        {
-                            if (rec->mStarted == 0)
-                                flag = true;
-                            break;
+    mNearestPos = (const Vector3&)gOriginPos;
+    bool unfinished = false;
+    for (unsigned int i = 0, count = goals.size(); i < count; ++i) {
+        ScenarioGoal& goal = mpGoalsBegin[i];
+        if (goal.mStarted && !goal.mActive)
+            continue;
+        switch (goal.mType) {
+        case 1:
+        case 7:
+            if (!goal.mStarted) {
+                const bool isLink = goal.mType == 7;
+                void* const data = *(void**)((char*)gpGlobalUI + 0x74);
+                void* const target = ((s00f3de30::cX*)data)->FUN_00f3e8a0(goal.mParamA);
+                if (isLink || !target || !((StrObj*)target)->fn278b0()) {
+                    Avatar_00f1f600* const avatar = (Avatar_00f1f600*)SP::NounManager()->GetAvatar();
+                    void* const combatant = avatar ? avatar->AsInterface(0x1186577) : 0;
+                    NounVec_00f1f600 nouns;
+                    ((ns_f40d00::C_00f40d00*)data)->FUN_00f40d00((void*)goal.mParamA, (ns_f40d00::NodeVec*)&nouns);
+                    const int nounCount = (int)(nouns.mpEnd - nouns.mpBegin);
+                    for (int j = 0; j < nounCount; ++j) {
+                        Noun_00f1f600* const noun = nouns.mpBegin[j];
+                        if (!Contains(*(NounSet_00f1f600*)goal.pad08, noun->mID))
+                            continue;
+                        Spatial_00f1f600* const spatial = (Spatial_00f1f600*)noun->AsInterface(0x1186577);
+                        if (!spatial)
+                            continue;
+                        const float radius = (this->*SearchRadiusMethod())(isLink, spatial);
+                        const Vector3& from = avatar->mSpatial.GetPosition();
+                        const float distance = Length_00f1f600(Difference_00f1f600(spatial->GetPosition(), from));
+                        if (distance < mNearestDist) {
+                            mNearestDist = distance;
+                            mNearestPos = spatial->GetPosition();
                         }
-                        void* avatar = (SP::NounManager())->GetAvatar();
-                        void* av;
-                        if (avatar != 0)
-                            av = (*(void* (__thiscall**)(void*, uint8_t*))(*(char**)avatar + 0xc))(avatar, (uint8_t*)0x01186577);
-                        else
-                            av = 0;
-                        PtrVec_s00f1_ef90 vec;
-                        vec.begin = 0;
-                        vec.end = 0;
-                        vec.cap = 0;
-                        ((CardLayout*)mgr)->FUN_00f40d00(rec->mParamA, &vec);
-                        int n = (int)((int*)vec.end - (int*)vec.begin);
-                        for (int j = 0; j < n; ++j)
-                        {
-                            void* p = (void*)((int*)vec.begin)[j];
-                            int key = *(int*)((char*)p + 0x24);
-                            void* out;
-                            // Unresolved: ScenarioGoal+0x08 is an ordered set (its end sentinel is at +0x0c) whose real
-                            // type is not identified yet, so it is still reached through the stand-in by offset.
-                            void* it = ((CardLayout*)((char*)rec + 8))->FUN_00e5c780(&out, &key);
-                            if (*(void**)it == (void*)((char*)rec + 0xc))
-                            {
-                                void* q = (*(void* (__thiscall**)(void*, uint8_t*))(*(char**)p + 0xc))(p, (uint8_t*)0x01186577);
-                                if (q != 0)
-                                {
-                                    float dist = ((float (__stdcall*)(int, void*))::FUN_00f1aa10)(is7, q);
-                                    float* pf = (*(float* (__thiscall**)(void*))(*(char**)((char*)avatar + 0xc0) + 0x2c))((char*)avatar + 0xc0);
-                                    float* qf = (*(float* (__thiscall**)(void*))(*(char**)q + 0x2c))(q);
-                                    float dx = qf[0] - pf[0];
-                                    float dy = qf[1] - pf[1];
-                                    float dz = qf[2] - pf[2];
-                                    float d = sqrtf(dx * dx + dy * dy + dz * dz);
-                                    if (d < mNearestDist)
-                                    {
-                                        mNearestDist = d;
-                                        float* qq = (*(float* (__thiscall**)(void*))(*(char**)q + 0x2c))(q);
-                                        mNearestPos.x = qq[0];
-                                        mNearestPos.y = qq[1];
-                                        mNearestPos.z = qq[2];
-                                    }
-                                    if (((CardLayout*)mgr)->FUN_00f3c870(av, q, dist, 0))
-                                    {
-                                        int k2 = *(int*)((char*)p + 0x24);
-                                        ((CardLayout*)((char*)rec + 8))->FUN_00a18440(&k2, 0);
-                                        FUN_00f1ae10(rec, q, 0);
-                                        if (is7)
-                                        {
-                                            ++mStats.mType7Done;
-                                            UI::cScenarioPlayProgressBar_Link(p, q);
-                                            FUN_00f1c4b0();
-                                        }
-                                        if (rec->mStarted != 0)
-                                            break;
-                                    }
-                                }
+                        if ((((Thunk_s00f1c030*)data)->*PairMethod_s00f1c030())(combatant, spatial, radius, false)) {
+                            const unsigned int id = noun->mID;
+                            InsertResult_00f1f600 inserted;
+                            ((T00a18440*)goal.pad08)->FUN_00a18440(&inserted, (int)&id);
+                            FUN_00f1ae10(&goal, spatial, 0);
+                            if (isLink) {
+                                ++mStats.mType7Done;
+                                UI::cScenarioPlayProgressBar_Link(noun, spatial);
+                                FUN_00f1c4b0();
                             }
-                        }
-                        vec.Destroy();
-                    }
-                    if (rec->mStarted == 0)
-                        flag = true;
-                    break;
-                case 6:
-                    {
-                        void* a = 0;
-                        void* b = 0;
-                        int r = FUN_00f3b2f0(type, &a, &b);
-                        if (FUN_00f1c030(rec->mParamA, rec->mParamB, r))
-                        {
-                            if (rec->mStarted == 0)
-                                FUN_00f1ae10(rec, a, b);
-                        }
-                        else
-                        {
-                            flag = true;
-                            if (rec->mStarted != 0)
-                                FUN_00f19ac0(rec, 0);
+                            if (goal.mStarted)
+                                break;
                         }
                     }
-                    break;
-                case 10:
-                    if (mbCompletionPending != 0 && mbCompletionShown == 0)
-                        flag = true;
-                    {
-                        int r = FUN_00f3b2f0(type, 0, 0);
-                        if (FUN_00f1c030(rec->mParamA, rec->mParamB, r))
-                        {
-                            void* g = *(void**)((char*)gpGlobalUI + 0x7c);
-                            if (g != 0)
-                                *(int*)((char*)g + 0xc) = i;
-                            SP::cString text;
-                            unsigned id;
-                            if (rec->mType == 10)
-                                id = 0x796cfe1;
-                            else if (rec->mType == 0xb)
-                                id = 0x796cfe5;
-                            else
-                                id = 0x796d59a;
-                            text.Load(0x21851ebe, id, 0);
-                            const wchar_t* t = text.c_str();
-                            const wchar_t* e = t;
-                            while (*e != 0)
-                                ++e;
-                            ((WString_s00f1_ef90*)&mText)->assign(t, e);
-                            mStatusKind = 2;
-                            FUN_00f1aae0(6);
-                        }
-                    }
-                    break;
-                case 11:
-                    if (mbCompletionPending != 0 && mbCompletionShown == 0)
-                        flag = true;
-                    break;
-                default:
-                    if (used == 0)
-                        flag = true;
-                    break;
                 }
+                if (!goal.mStarted)
+                    unfinished = true;
             }
-            ++i;
-        } while (i < count);
-        if (flag)
-            return;
+            break;
+        case 6: {
+            int a = 0;
+            int b = 0;
+            if (((cSPEditorVerbTray*)this)->FindPair(goal.mParamA, goal.mParamB, s00f3b0c0::FUN_00f3b2f0(goal.mType), &a, &b)) {
+                if (!goal.mStarted)
+                    FUN_00f1ae10(&goal, (void*)a, (void*)b);
+            } else {
+                unfinished = true;
+                if (goal.mStarted)
+                    FUN_00f19ac0(&goal, 0);
+            }
+            break;
+        }
+        case 10:
+            if (mbCompletionPending && !mbCompletionShown)
+                unfinished = true;
+            if (((cSPEditorVerbTray*)this)->FindPair(goal.mParamA, goal.mParamB, s00f3b0c0::FUN_00f3b2f0(goal.mType), 0, 0)) {
+                void* const hud = *(void**)((char*)gpGlobalUI + 0x7c);
+                if (hud)
+                    *(int*)((char*)hud + 0xc) = i;
+                SP::cString text;
+                if (goal.mType == 10)
+                    text.Load(0x21851ebe, 0x796cfe1, 0);
+                else if (goal.mType == 11)
+                    text.Load(0x21851ebe, 0x796cfe5, 0);
+                else
+                    text.Load(0x21851ebe, 0x796d59a, 0);
+                const wchar_t* const begin = text.c_str();
+                const wchar_t* end = begin;
+                while (*end != 0)
+                    ++end;
+                ((WString_s00f1_ef90*)&mText)->assign(begin, begin + (end - begin));
+                mStatusKind = 2;
+                FUN_00f1aae0(6);
+            }
+            break;
+        case 11:
+            if (mbCompletionPending && !mbCompletionShown)
+                unfinished = true;
+            break;
+        default:
+            if (!goal.mStarted)
+                unfinished = true;
+            break;
+        }
     }
-    FUN_00f1f3b0();
+    if (!unfinished)
+        FUN_00f1f3b0();
 }
 
 struct R_s00f1faa0 {
@@ -13432,7 +13438,6 @@ namespace s00f3c060 { bool __stdcall FUN_00f3c870(void*, void*, float, bool); st
 namespace ns_f41dc0 { struct Action; struct ScenarioObj { bool f_41dc0(Action*, int, void*); }; }
 namespace ns_f455e0 { struct Scenario9 { void f45fd0(int, int, char); void f46410(int, int, int); }; }
 
-struct T00a18440 { void* FUN_00a18440(void*, int); };
 struct D_00553be0 { void FUN_00553be0(int); };
 struct S_005507a0 { void* f(); };
 extern "C" void* GetController_00675250_x();
