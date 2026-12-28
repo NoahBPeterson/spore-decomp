@@ -51,6 +51,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "eastl/allocator.h"
 #include "SP/cAnimState.h"
 #include "SP/cHerd.h"
+#include "SP/eInteractableObjectType.h"
 #include "SP/cMWModel.h"
 #include "SP/cNest.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -419,7 +420,6 @@ struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
 namespace Ribbon_s00b86500 { struct PathVector; }  void __stdcall BuildPathRibbonOnShell(Ribbon_s00b86500::PathVector*, unsigned int);  // 0x00b86a10
 namespace Ribbon_s00b872c0 { struct PathVector; }  void __stdcall BuildPathRibbon(Ribbon_s00b872c0::PathVector*, unsigned int);  // 0x00b872c0
 void __fastcall FUN_00c6ee40(void*, void*, unsigned char, float*);  // 0x00c6ee40
-namespace SP { void __fastcall FUN_00c6ad60(void*, void*); }  // 0x00c6ad60
 namespace SP { class cEgg_s00c6_a550 { public: enum EggState { kBroken = 4 }; void SetState(EggState); }; }  // 0x00c6a670
 namespace SP { class cCreatureCamera_s00d2_47f0 { public: void ReloadTuning(); }; class cCreatureCamera_s00d2_5ac0 { public: void UpdateCamera(float); }; }
 extern "C" unsigned char FUN_00d1c610(int, int);  // 0x00d1c610
@@ -5782,7 +5782,7 @@ void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*
                 else if (nType == kInteractiveOrnamentNoun) {
                     void* pOrnament = FUN_00ac80d0(pNoun, nType);
                     if (pOrnament != 0)
-                        bStun = *(int32_t*)((char*)pOrnament + 0x110) == 6;
+                        bStun = *(int32_t*)((char*)pOrnament + 0x110) == ::SP::kInteractableObjectSeashell;
                 }
                 if (!HasGeneralFlag(pCreature->mGeneralFlags, 9) &&
                     ((::Simulator_cCreatureBase*)pCreature)->FindByCombatant(FUN_00b18e00(pNoun)) == -1) {
@@ -8969,7 +8969,7 @@ public:
     uint32_t pada8[(0x160 - 0xa8) / 4];
     char*    mpNest;                 // +0x160
     __forceinline Vector3* GetPosition() { return (Vector3*)((::SP::cNearNoun*)this)->GetPosition(); }  // 0x00c6acc0
-    __forceinline void     Refresh() { ((void (__fastcall*)(void*))&::SP::FUN_00c6ad60)(this); }              // 0x00c6ad60
+    __forceinline void     Refresh() { ((::SP::cHerd*)this)->CheckForMonkeyPersonality(); }                   // 0x00c6ad60
 };
 
 struct cPartRef   // RefCountTemplate-style element of the species part list

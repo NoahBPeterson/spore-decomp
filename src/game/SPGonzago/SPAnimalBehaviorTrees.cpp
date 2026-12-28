@@ -1798,7 +1798,7 @@ struct cGameObj
     uint8_t  pad0c4[0x135 - 0xc4];
     uint8_t  mFlag135;              // +0x135  "has a weapon/prop attached"
     uint8_t  pad136[0x15c - 0x136];
-    int32_t  mAction15c;            // +0x15c  current action/animation state id
+    ::SP::cHerd::eCreaturePersonality mCreaturePersonality;   // +0x15c  when this is a herd
     uint8_t  pad160[0x164 - 0x160];
     void*    mpOwner164;            // +0x164  owning game object (back pointer)
     void*    mpLink168;             // +0x168  intrusive list link; == &mpLink168 when unlinked
@@ -5944,7 +5944,7 @@ namespace SP {
 class cCreatureAux {
 public:
     uint32_t    pad00[0x15c / 4];                           // +0x000..+0x15b
-    int         mMoveMode;                                  // +0x15c
+    ::SP::cHerd::eCreaturePersonality mCreaturePersonality;    // +0x15c
     cNearNoun_s00d8_9430*  mpNoun;                                     // +0x160
 
     __forceinline const cSPVector3* GetNounPosition() { return (const cSPVector3*)NounPositionOf(this); }                          // 0x00c6acc0
@@ -11037,13 +11037,14 @@ float FUN_00d7e860(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 // ---- items of slice s00d7e290 end
 
 // @ 0x00d7e910
-float FUN_00d7e910(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6, void* a7, cKeySrc* a8)
+// Decides whether a creature takes what it holds to its nest: herds of decorators and monkeys do.
+float DECORATE_NEST_Decide(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6, void* a7, cKeySrc* a8)
 {    void* slot = ((::Stimuli*)&a1->mpB4c->mStimuli)->Find(0, 0x8000);
     if (slot != 0)
         return 1.0f;
 
     cGameObj* o = ((cSelf*)a1)->FUN_00c04590();
-    if (o->mAction15c == 3 || o->mAction15c == 4)
+    if (o->mCreaturePersonality == ::SP::cHerd::kDecorator || o->mCreaturePersonality == ::SP::cHerd::kMonkey)
     {
         if (((cSelf*)a1)->FUN_00c0f570() > 0)
         {
@@ -11057,7 +11058,7 @@ float FUN_00d7e910(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
                     return 1.0f;
                 }
                 StimulusTarget* r2 = FUN_00d2ec30(e);
-                if (r2 != 0 && o->mAction15c == 4)
+                if (r2 != 0 && o->mCreaturePersonality == ::SP::cHerd::kMonkey)
                 {
                     a1->mpB4c->mStimuli.Add(0, 0x8000, kTen, r2);
                     return 1.0f;
@@ -12906,7 +12907,7 @@ bool FindStuffTick(Creature_s00d8_3230* self, int arg2, int arg3, unsigned int f
 }
 
 // @ 0x00d83a60
-bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5, S1* st)
+bool __cdecl HIT_SELF_WITH_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5, S1* st)
 {    IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
     if (r != 0 && st->target != 0 && r->kind == 1) {
         switch (st->state) {
@@ -13154,7 +13155,8 @@ struct S3 {
 };
 
 // @ 0x00d83c30
-bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, float dt)
+// Holds an item out to another creature until it is taken (RECEIVE_ITEM_Tick), or gives up.
+bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, float time, float dt)
 {
     BoundingBox bounds0;
     BoundingBox bounds1;
@@ -13191,7 +13193,7 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
                 target->GetPosition();
                 loco->pv26();
                 Vec3_00d83a60 center = ((SpatialView*)&st->tgt->loco)->GetBoundingBox(&bounds0)->GetCenter();
-                st->handle = c->PlayAnimationWithTarget(st->flag ? 0x4f7caa9 : 0x39e4c65, &center, st->arg);
+                st->handle = ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(st->flag ? 0x4f7caa9 : 0x39e4c65, &center, st->arg);
                 st->state = 1;
             }
             break;
@@ -13204,7 +13206,7 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
             if (c->AnimationFinished2(st->handle) && !c->FUN_00c0e0c0(st->flag ? 0x4f7caaa : 0x39e4c68)) {
                 const BoundingBox& box = *((SpatialView*)&st->tgt->loco)->GetBoundingBox(&bounds1);
                 Vec3_00d83a60 center = (box.upper + box.lower) * 0.5f;
-                st->handle = c->PlayAnimationWithTarget(st->flag ? 0x4f7caaa : 0x39e4c68, &center, st->arg);
+                st->handle = ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(st->flag ? 0x4f7caaa : 0x39e4c68, &center, st->arg);
             }
             float& t2 = st->timer2;
             t2 += dt;
@@ -13319,7 +13321,8 @@ struct S5 {
 };
 
 // @ 0x00d841a0
-bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, void* a7, float dt)
+// Takes the item another creature holds out (OFFER_ITEM_Tick): eats it, or takes it to the nest.
+bool __cdecl RECEIVE_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, void* a7, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
     if (r != 0 && st->tgt != 0 && st->tgtObj != 0 && r->kind == 7) {
@@ -13386,7 +13389,7 @@ bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5*
                     void* part = (void*)::FUN_00ac80d0_00ac80d0((::IObj*)item, 0x3a2511e);
                     if (part == 0)
                         return false;
-                    if (AT(int, part, 0x110) == 3) {
+                    if (AT(int, part, 0x110) == ::SP::kInteractableObjectStick) {
                         IdleNode* n = (IdleNode*)((::cBehaviorTree*)c->mpBehavior)->mStimuli.Add(0, 0x40000, 60.0f, 0);
                         if (n != 0)
                             n->kind = 1;
@@ -16120,7 +16123,7 @@ bool DECORATE_NEST_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, D
             StepVector offset = direction * reach;
             *(StepVector*)&st->mDesiredPos = *(const StepVector*)NounPositionOf(aux) + offset;
             ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&st->mDesiredPos, c->mLoco.GetHeight(), 2.0f);
-            if (aux->mMoveMode == 3)
+            if (aux->mCreaturePersonality == ::SP::cHerd::kDecorator)
                 ((::CreatureBase*)c)->PlayAnimation(0x32859f13, 1, -1);
 
             st->mbDroppedItem = false;
@@ -16134,7 +16137,7 @@ bool DECORATE_NEST_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, D
 
 // @ 0x00d89a80
 namespace SP {
-void FUN_00d89a80(cSPCreatureBase_s00d8_9430* c, int, int, int, int, DecorateNestBlock* st)
+void DECORATE_NEST_Deactivate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, DecorateNestBlock* st)
 {
     c->mpBehavior->mStimuli.ClearAll(0, 0x8000);
     if (st != 0) {
@@ -16147,7 +16150,8 @@ void FUN_00d89a80(cSPCreatureBase_s00d8_9430* c, int, int, int, int, DecorateNes
 
 // @ 0x00d89ac0
 namespace SP {
-bool FUN_00d89ac0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, HitSelfWithItemBlock* st)
+// Starts when the player clicks their own creature while holding an ornament, or when a creature is given a stick.
+bool HIT_SELF_WITH_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, HitSelfWithItemBlock* st)
 {
     if (st != 0)
         st->mpObject.mpObject = 0;
@@ -18376,7 +18380,7 @@ bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, De
             int slot = -1;
             if (const int* const found = c->FindSlotByCombatant((int)ItemOf(st), 0))
                 slot = *found;
-            if (aux->mMoveMode == 3) {
+            if (aux->mCreaturePersonality == ::SP::cHerd::kDecorator) {
                 ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(st->mbUseMouthAnim ? 0x04f3ded5 : 0x32859f21,
                     (void*)&(SumOf(*(const StepVector*)loco->GetPosition(),
                                    ((NormalizeByValue)(NormalizeInto)&::SP::normalized_safe)(((DecorateNestLoco*)loco)->GetForward()))), slot);
@@ -18398,7 +18402,7 @@ bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, De
                 if (!st->mbDroppedItem && (dropped || c->AnimationFinished(0))
                     && ((::cSPCreatureBase_s00c1_5310*)c)->FUN_00c15d50((unsigned int)ItemOf(st), 0, 1)) {
                     st->mbDroppedItem = true;
-                    if (aux->mMoveMode == 3) {
+                    if (aux->mCreaturePersonality == ::SP::cHerd::kDecorator) {
                         void* const item = ::FUN_00ad2670(*(::VObj* const*)&st->mpObject);
                         for (::cNeighbourIterator near((void***)&c->GetNeighbours(), ::cNeighbourFilter_s00d8_cbb0()); near.mpCurrent != near.mpEnd; ::FUN_00b3d850((void**)&near)) {
                             DecorateNestCreature* const other = (DecorateNestCreature*)::FUN_00ac80d0_00ac80d0((::IObj*)::ClaimObject(near), g_orderNodeType);
