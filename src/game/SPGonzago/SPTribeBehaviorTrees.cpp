@@ -15474,7 +15474,7 @@ struct cSocialBlock_s00db4140 {
     bool     mbPlaced;                           // +0x08
     cSocialBlock_s00db4140() : mAnimation(0) {}
 };
-struct cVignette_s00db4140 {
+struct cSocialVignette_s00db4140 {
     char m_pad00[0x1a4];
     char mBlock[0x224 - 0x1a4];                  // +0x1a4
     bool (__cdecl* mpfnDestroyBlock)(Obj_s00db3c10*);   // +0x224
@@ -15555,7 +15555,7 @@ bool StartSocialPower(cSocialCitizen_s00db4140* self, void*, void*, void*, void*
 {
     ::cAgentOrder* vignette = ((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x74eab7f8, 0, self);
     if (((SP::cSPCreatureCitizen*)self)->IsLeader() && self->mLoco.GetIsPlayerOwned()) {
-        cVignette_s00db4140* const created = (cVignette_s00db4140*)((::VignetteList*)::GetOrderManager())->Insert(
+        cSocialVignette_s00db4140* const created = (cSocialVignette_s00db4140*)((::VignetteList*)::GetOrderManager())->Insert(
             (const char*)0x74eab7f8, 0x20, 0x18eb4b7, (int)"SocialPower");
         vignette = (::cAgentOrder*)created;
         cSocialBlock_s00db4140* const block = (cSocialBlock_s00db4140*)created->mBlock;
