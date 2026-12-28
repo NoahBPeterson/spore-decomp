@@ -262,10 +262,8 @@ extern "C" unsigned int g_1516838[24];  // 0x01516838  the palette icon keys; th
 typedef UIWindowInterface* (*CreateImageWindowFunc)(const Key* image, Vector2 position, UIWindowInterface* parent);
 #define CreateImageWindowAt ((CreateImageWindowFunc)CreateImageWindow)
 
-static __forceinline cSPPaletteCategory* CategoryAt(cSPPaletteCategory* data, int index)
-{
-  return (cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(index);
-}
+// PaletteCtrl::GetCategoryUI returns the pointer as an int in its own file.
+#define CategoryAt(data, index) ((cSPPaletteCategory*)((::PaletteCtrl*)(data))->GetCategoryUI(index))
 
 // Fills the panel: for each sub category a button, a window with its own palette, a caption, an arrow and, when it has
 // one, an icon.
