@@ -2775,52 +2775,66 @@ struct Skel {
     void Compact();
 };
 
+struct SkinIndices { int16_t mBone0, mBone1, mBone2, mBone3; };
+struct SkinWeights {
+    float mWeight[4];
+    float& operator[](int i) { return mWeight[i]; }
+};
+template <class T> struct SkinArray {
+    T* mpBegin;
+    T* mpEnd;
+    int mRest[3];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct SkinData {
+    char pad00[0x74];
+    SkinArray<SkinIndices> mIndices;      // +0x74
+    SkinArray<SkinWeights> mWeights;      // +0x88
+};
+
+// Adds up the weights of influences that name the same bone twice, and closes the gaps.
 // @ 0x0045bc80
 void Skel::Compact()
 {
-    Infl* in = infl[0];
-    Weights* wt = weights;
-    Infl** inflp = &infl[0];
-    for (unsigned int i = 0; i < (unsigned int)(inflp[1] - inflp[0]); i = i + 1) {
-        Infl* r = &in[i];
-        Weights* w = &wt[i];
-        if (r->j3 == r->j0) {
-            w->w0 = w->w0 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j3 == r->j1) {
-            w->w1 = w->w1 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j3 == r->j2) {
-            w->w2 = w->w2 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
+    SkinIndices* pIndices = ((SkinData*)this)->mIndices.mpBegin;
+    SkinWeights* pWeights = ((SkinData*)this)->mWeights.mpBegin;
+    for (uint32_t i = 0; i < ((SkinData*)this)->mIndices.size(); ++i) {
+        if (pIndices[i].mBone3 == pIndices[i].mBone0) {
+            pWeights[i][0] += pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
+        } else if (pIndices[i].mBone3 == pIndices[i].mBone1) {
+            pWeights[i][1] += pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
+        } else if (pIndices[i].mBone3 == pIndices[i].mBone2) {
+            pWeights[i][2] += pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
         }
-        if (r->j2 == r->j0) {
-            w->w0 = w->w0 + w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j2 == r->j1) {
-            w->w1 = w->w1 + w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
+        if (pIndices[i].mBone2 == pIndices[i].mBone0) {
+            pWeights[i][0] += pWeights[i][2];
+            pIndices[i].mBone2 = pIndices[i].mBone3;
+            pWeights[i][2] = pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
+        } else if (pIndices[i].mBone2 == pIndices[i].mBone1) {
+            pWeights[i][1] += pWeights[i][2];
+            pIndices[i].mBone2 = pIndices[i].mBone3;
+            pWeights[i][2] = pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
         }
-        if (r->j1 == r->j0) {
-            w->w0 = w->w0 + w->w1;
-            r->j1 = r->j2;
-            w->w1 = w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
+        if (pIndices[i].mBone1 == pIndices[i].mBone0) {
+            pWeights[i][0] += pWeights[i][1];
+            pIndices[i].mBone1 = pIndices[i].mBone2;
+            pWeights[i][1] = pWeights[i][2];
+            pIndices[i].mBone2 = pIndices[i].mBone3;
+            pWeights[i][2] = pWeights[i][3];
+            pIndices[i].mBone3 = -1;
+            pWeights[i][3] = 0.0f;
         }
     }
-    return;
 }
 
 // Declarations the functions below use (from _at_00450000.cpp).
