@@ -116,7 +116,7 @@ struct EffectVec {
     EffectRec* cap;     // +8
     EffectRec* allocateCopy(unsigned n, EffectRec* first, EffectRec* last);  // 0xb044c0
     void       destroyRange(EffectRec* first, EffectRec* last);              // 0xb006f0
-    EffectVec* F05c60(EffectVec* other);                                     // 0x00b05c60
+    EffectVec* Assign(EffectVec* other);                                     // 0x00b05c60
     EffectRec* F05d50(EffectRec* pos);                                       // 0x00b05d50
     void       F06190(EffectRec* pos, EffectRec* value);                     // 0x00b06190
 };
@@ -189,7 +189,7 @@ void** RefVec::F05b40(void** pos, void** value) {
 // 00b05c60  EffectVec::operator=
 // ---------------------------------------------------------------------------
 // @ 0x00b05c60
-EffectVec* EffectVec::F05c60(EffectVec* other) {
+EffectVec* EffectVec::Assign(EffectVec* other) {
     if (other == this) return this;
     EffectRec* ob = other->begin;
     EffectRec* oe = other->end;

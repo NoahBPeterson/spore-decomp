@@ -7,3 +7,4 @@
 01679474 EA::Swarm::kVectorZero
 01679420 EA::Swarm::kVector1679420
 01679450 EA::Swarm::kVector2Init
+016795bc gRibbonDefaultForce

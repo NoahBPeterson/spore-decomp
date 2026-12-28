@@ -3172,22 +3172,30 @@ void WriteVec2Array(int out, const char* name, const float* data, unsigned int c
     return;
 }
 
-// @ 0x0045d060 (nonmatching: inverse-bind-pose array writer)
+// Row-major 4x4 transform the Collada writers print column by column.
+struct MatrixRow_s0045d2c0 { float v[4]; inline float& operator[](int i) { return v[i]; } };
+struct Matrix44_s0045d2c0 {
+    MatrixRow_s0045d2c0 mRows[4];
+    Matrix44_s0045d2c0();                                 // 0x00402ab0
+    inline MatrixRow_s0045d2c0& operator[](int i) { return mRows[i]; }
+};
+// Empty, but retail calls it: the linker merged it with every other `return this`.
+__declspec(noinline) Matrix44_s0045d2c0::Matrix44_s0045d2c0() {}
+
+// @ 0x0045d060
 void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count)
 {
-    struct Mat4 { float m[4][4]; };
-    Mat4 mat;
-    float (*mp)[4] = mat.m;
+    Matrix44_s0045d2c0 mat;
     WriterFmt(out,
         "    <source id=\"%s\">\n      <float_array id=\"%s-array\" count=\"%d\">\n        ",
         name, name, count * 16);
     for (unsigned int i = 0; i < count; i = i + 1) {
-        *(Mat4*)mp = *(const Mat4*)((const char*)mats + (i << 6));
+        mat = ((const Matrix44_s0045d2c0*)mats)[i];
         WriterFmt(out, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f ",
-                  mp[0][0], mp[1][0], mp[2][0], mp[3][0],
-                  mp[0][1], mp[1][1], mp[2][1], mp[3][1],
-                  mp[0][2], mp[1][2], mp[2][2], mp[3][2],
-                  mp[0][3], mp[1][3], mp[2][3], mp[3][3]);
+                  mat[0][0], mat[1][0], mat[2][0], mat[3][0],
+                  mat[0][1], mat[1][1], mat[2][1], mat[3][1],
+                  mat[0][2], mat[1][2], mat[2][2], mat[3][2],
+                  mat[0][3], mat[1][3], mat[2][3], mat[3][3]);
     }
     WriterFmt(out,
         "\n      </float_array>\n      <technique_common>\n        <accessor source=\"#%s-array\" count=\"%d\" stride=\"16\">\n          <param name=\"TRANSFORM\" type=\"float4x4\"/>\n        </accessor>\n      </technique_common>\n    </source>\n",
@@ -3198,32 +3206,27 @@ void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int 
 // Declarations the functions below use (from _at_00450000.cpp).
 void VecWriterLines(int out, int n);
 
-// ---- s0045d2c0 recursive node writer (nonmatching) ------------------------
-struct Matrix44_s0045d2c0 { float m[16]; Matrix44_s0045d2c0() {} };
-
 // @ 0x0045d3e0
 void WriteNode(int out, char** names, int* parents, Matrix44_s0045d2c0* mats,
                unsigned int count, int parentIdx, int depth)
 {
-    Matrix44_s0045d2c0 tmp;
-    unsigned int i;
-    for (i = 0; i < count; i = i + 1) {
-        if (parents[i] != parentIdx) {
-            continue;
+    Matrix44_s0045d2c0 mat;
+    for (unsigned int i = 0; i < count; i = i + 1) {
+        if (parents[i] == parentIdx) {
+            mat = mats[i];
+            VecWriterLines(out, depth);
+            WriterFmt(out, "<node name=\"%s%d\" sid=\"%s%d\" id=\"%s%d\" type=\"JOINT\">\n",
+                      names[i], i, names[i], i, names[i], i);
+            VecWriterLines(out, depth);
+            WriterFmt(out, "  <matrix>%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f</matrix>\n",
+                      mat[0][0], mat[1][0], mat[2][0], mat[3][0],
+                      mat[0][1], mat[1][1], mat[2][1], mat[3][1],
+                      mat[0][2], mat[1][2], mat[2][2], mat[3][2],
+                      mat[0][3], mat[1][3], mat[2][3], mat[3][3]);
+            WriteNode(out, names, parents, mats, count, (int)i, depth + 1);
+            VecWriterLines(out, depth);
+            WriterStr(out, "</node>\n");
         }
-        tmp = mats[i];
-        VecWriterLines(out, depth);
-        WriterFmt(out, "<node name=\"%s%d\" sid=\"%s%d\" id=\"%s%d\" type=\"JOINT\">\n",
-                  names[i], i, names[i], i, names[i], i);
-        VecWriterLines(out, depth);
-        WriterFmt(out, "  <matrix>%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f</matrix>\n",
-                  tmp.m[0], tmp.m[4], tmp.m[8], tmp.m[12],
-                  tmp.m[1], tmp.m[5], tmp.m[9], tmp.m[13],
-                  tmp.m[2], tmp.m[6], tmp.m[10], tmp.m[14],
-                  tmp.m[3], tmp.m[7], tmp.m[11], tmp.m[15]);
-        WriteNode(out, names, parents, mats, count, (int)i, depth + 1);
-        VecWriterLines(out, depth);
-        WriterStr(out, "</node>\n");
     }
     return;
 }

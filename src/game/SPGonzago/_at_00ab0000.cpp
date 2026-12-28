@@ -13,12 +13,16 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/IO/IStream.h"
+#include "EA/RefCountTemplate.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/Messaging/Server.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/SwarmMath.h"
 #include "cSPTransform.h"
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* block, unsigned int size); }; } }
 extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);    // 0x007d27d0
@@ -60,6 +64,12 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Vec3;
+Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* dest);   // 0x007ec550
+struct SPVecFloat_s00455660 {   // eastl::vector<float>, defined in SPEngine/_at_00455660.cpp
+    void DoInsertValue(float* position, const float& value);   // 0x00455660
+};
+extern cSPVector3 gRibbonDefaultForce;   // 0x016795bc
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -445,9 +455,128 @@ extern "C" int __cdecl FUN_00ab3250(void* unused, Slotted* self, Entry16* out, i
 
 // ---- items of slice s00ab3300 begin ----
 namespace EA { namespace Swarm {
-struct cRibbonDescription {
-    char     mPad00[0x08];
-    uint32_t mFlags;                        // +0x08
+// eastl::vector<float>: its out-of-line grow function is only declared here (SPEngine/_at_00455660.cpp)
+struct cRibbonFloatCurve {
+    float*   mpBegin;                       // +0x00
+    float*   mpEnd;                         // +0x04
+    float*   mpCapacity;                    // +0x08
+    uint32_t mAllocator[2];                 // +0x0c
+    cRibbonFloatCurve() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const float& operator[](unsigned i) const { return mpBegin[i]; }
+    void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else
+            ((SPVecFloat_s00455660*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+struct cRibbonColorCurve {
+    typedef ::rw::math::fpu::Vector3Template<float, 0> value_type;
+    value_type* mpBegin;                    // +0x00
+    value_type* mpEnd;                      // +0x04
+    value_type* mpCapacity;                 // +0x08
+    uint32_t    mAllocator[2];              // +0x0c
+    cRibbonColorCurve() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    static __forceinline void Construct(value_type* slot, const value_type& value)
+    {
+        if (slot) {
+            slot->x = value.x;
+            slot->y = value.y;
+            slot->z = value.z;
+        }
+    }
+    // eastl::vector<Vector3>::DoInsertValue (matched as Vec3Vec::ScaleCurve in SPEngine/SPAppCloudDescription.cpp). The
+    // body is here as well: with it in view cl knows that the value's address is not kept. This copy differs from retail
+    // in scratch registers only.
+    __declspec(noinline) void DoInsertValue(value_type* position, const value_type& value)   // 0x007ed1b0
+    {
+        if (mpEnd != mpCapacity) {
+            const value_type* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            Construct(mpEnd, *(mpEnd - 1));
+            value_type* dest = mpEnd;
+            value_type* src = mpEnd - 1;
+            while (src != position)
+                *--dest = *--src;
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+            value_type* const pNewData = nNewSize ? (value_type*)operator new[](nNewSize * sizeof(value_type), "App", 0, 0,
+                                                                                  kEastlAllocFile, 0xd1) : 0;
+            value_type* pNewEnd = (value_type*)::CopyVec3Range((Vec3*)mpBegin, (Vec3*)position, (Vec3*)pNewData);
+            Construct(pNewEnd, value);
+            pNewEnd = (value_type*)::CopyVec3Range((Vec3*)position, (Vec3*)mpEnd, (Vec3*)(pNewEnd + 1));
+            if (mpBegin && ((int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity) {
+            Construct(mpEnd++, value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct cRibbonLife {
+    float mMin, mMax;
+    cRibbonLife(float low, float high) : mMin(low), mMax(high) {}
+};
+struct cRibbonTextureSlot {                 // 0x20 bytes
+    uint64_t mTexture;                      // +0x00
+    uint8_t  mDrawMode;                     // +0x08
+    uint8_t  mDrawInfoType;                 // +0x09
+    uint8_t  mBuffer;                       // +0x0a
+    uint8_t  mLayer;                        // +0x0b
+    uint16_t mDrawFlags;                    // +0x0c
+    float    mSortOffset;                   // +0x10
+    uint64_t mMaterial;                     // +0x18
+    cRibbonTextureSlot()
+        : mTexture((uint64_t)-1), mDrawMode(0), mDrawInfoType(0), mBuffer(0), mLayer(0), mDrawFlags(0),
+          mSortOffset(0.0f), mMaterial((uint64_t)-1) {}
+};
+struct cRibbonDescription : ::EA::RefCountTemplate<int> {
+    uint32_t           mFlags;              // +0x08
+    cRibbonLife        mLife;               // +0x0c
+    cRibbonFloatCurve  mOffset;             // +0x14
+    cRibbonFloatCurve  mWidth;              // +0x28
+    float              mTaper;              // +0x3c
+    float              mFade;               // +0x40
+    float              mAlphaDecay;         // +0x44
+    cRibbonColorCurve  mColor;              // +0x48
+    cRibbonFloatCurve  mAlpha;              // +0x5c
+    cRibbonColorCurve  mLengthColor;        // +0x70
+    cRibbonFloatCurve  mLengthAlpha;        // +0x84
+    cRibbonColorCurve  mEdgeColor;          // +0x98
+    cRibbonFloatCurve  mEdgeAlpha;          // +0xac
+    cRibbonFloatCurve  mStartEdgeAlpha;     // +0xc0
+    cRibbonFloatCurve  mEndEdgeAlpha;       // +0xd4
+    int                mSegmentCount;       // +0xe8
+    float              mSegmentLength;      // +0xec
+    cRibbonTextureSlot mTexture;            // +0xf0
+    int                mTileUV;             // +0x110
+    float              mSlipCurveSpeed;     // +0x114
+    float              mSlipUVSpeed;        // +0x118
+    float              mUVRepeat;           // +0x11c
+    cSPVector3         mDirectionalForce;   // +0x120
+    float              mWindStrength;       // +0x12c
+    float              mGravityStrength;    // +0x130
+    uint64_t           mColorMap;           // +0x138
+    uint64_t           mForceMap;           // +0x140
+    float              mMapRepulse;         // +0x148
+
+    cRibbonDescription();                   // 0x00ab2a50
+    virtual ~cRibbonDescription();          // 0x00ab2950
 };
 class cRibbonEffect {
 public:
@@ -999,101 +1128,28 @@ void RibbonView_s00ab22f0::FUN_00ab26a0(IRibbonHost_s00ab22f0* host, IRibbonCont
     mKind = block.mKind;
 }
 
-extern "C" char g_14595fc[];   // 0x014595fc (vtable)
-extern "C" float DAT_01470f1c;
-extern "C" float DAT_014595f8;
-extern "C" float DAT_014595f4;
 extern "C" float DAT_01485720;
-extern "C" float DAT_016795bc;
-extern "C" float DAT_016795c0;
-extern "C" float DAT_016795c4;
-struct Vec3Vec_s00ab22f0 {
-    float* mpBegin; float* mpEnd; float* mpCap;
-    void ScaleCurve(float* pos, const float* v);          // 0x007ed1b0
-};
-struct FloatVec_s00ab22f0 {
-    float* mpBegin; float* mpEnd; float* mpCap;
-    void DoInsertValue(float* pos, const float* v);       // 0x00455660
-};
-static inline void AppendVec3_s00ab22f0(Vec3Vec_s00ab22f0* vec, float value)
-{
-    float tmp[3];
-    tmp[0] = value; tmp[1] = value; tmp[2] = value;
-    float* end = vec->mpEnd;
-    if (end < vec->mpCap) {
-        vec->mpEnd = end + 3;
-        if (end) { end[0] = value; end[1] = value; end[2] = value; }
-    } else {
-        vec->ScaleCurve(end, tmp);
-    }
-}
-static inline void AppendFloat_s00ab22f0(FloatVec_s00ab22f0* vec, float value)
-{
-    float tmp = value;
-    float* end = vec->mpEnd;
-    if (end < vec->mpCap) {
-        vec->mpEnd = end + 1;
-        if (end) *end = value;
-    } else {
-        vec->DoInsertValue(end, &tmp);
-    }
-}
-struct RibbonEffectObj_s00ab22f0 {
-    char pad00[0x14c];
-    void* Construct();      // 0x00ab2a50
-};
-
 // @ 0x00ab2a50
-void* RibbonEffectObj_s00ab22f0::Construct()
+EA::Swarm::cRibbonDescription::cRibbonDescription()
+    : mFlags(0), mLife(2.0f, 2.0f),
+      mTaper(0.0f), mFade(0.0f), mAlphaDecay(0.0f),
+      mSegmentCount(50), mSegmentLength(0.066f),
+      mTileUV(-1), mSlipCurveSpeed(-999.0f), mSlipUVSpeed(0.0f), mUVRepeat(1.0f),
+      mDirectionalForce(gRibbonDefaultForce), mWindStrength(0.0f), mGravityStrength(0.0f),
+      mColorMap((uint64_t)-1), mForceMap((uint64_t)-1), mMapRepulse(0.0f)
 {
-    int* p = (int*)this;
-    float zero = 0.0f;
-    float one = DAT_01485720;
-
-    p[1] = 0;
-    p[0] = (int)g_14595fc;
-    p[2] = 0;
-    p[5] = 0; p[6] = 0; p[7] = 0;
-    p[10] = 0; p[0xb] = 0; p[0xc] = 0;
-    *(float*)&p[3] = DAT_01470f1c; *(float*)&p[4] = DAT_01470f1c;
-    *(float*)&p[0xf] = zero; *(float*)&p[0x10] = zero; *(float*)&p[0x11] = zero;
-    p[0x12] = 0; p[0x13] = 0; p[0x14] = 0;
-    p[0x17] = 0; p[0x18] = 0; p[0x19] = 0;
-    p[0x1c] = 0; p[0x1d] = 0; p[0x1e] = 0;
-    p[0x21] = 0; p[0x22] = 0; p[0x23] = 0;
-    p[0x26] = 0; p[0x27] = 0; p[0x28] = 0;
-    p[0x2b] = 0; p[0x2c] = 0; p[0x2d] = 0;
-    p[0x30] = 0; p[0x31] = 0; p[0x32] = 0;
-    p[0x35] = 0; p[0x36] = 0; p[0x37] = 0;
-    *(float*)&p[0x3b] = DAT_014595f8; p[0x3a] = 0x32;
-    *(uint8_t*)((char*)p + 0xf8) = 0;
-    *(uint8_t*)((char*)p + 0xf9) = 0;
-    *(uint8_t*)((char*)p + 0xfa) = 0;
-    *(uint8_t*)((char*)p + 0xfb) = 0;
-    *(float*)&p[0x40] = zero;
-    p[0x3c] = -1; p[0x3d] = -1; p[0x42] = -1; p[0x43] = -1;
-    *(uint16_t*)(p + 0x3f) = 0;
-    *(float*)&p[0x45] = DAT_014595f4; p[0x44] = -1;
-    *(float*)&p[0x46] = zero; *(float*)&p[0x47] = one;
-    *(float*)&p[0x48] = DAT_016795bc;
-    *(float*)&p[0x49] = DAT_016795c0;
-    *(float*)&p[0x4a] = DAT_016795c4;
-    *(float*)&p[0x4b] = zero; *(float*)&p[0x4c] = zero;
-    p[0x4e] = -1; p[0x4f] = -1; p[0x50] = -1; p[0x51] = -1;
-    *(float*)&p[0x52] = zero;
-    p[2] |= 0x88;
-
-    AppendVec3_s00ab22f0((Vec3Vec_s00ab22f0*)(p + 0x12), one);
-    AppendVec3_s00ab22f0((Vec3Vec_s00ab22f0*)(p + 0x1c), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 0x17), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 0x21), one);
-    AppendVec3_s00ab22f0((Vec3Vec_s00ab22f0*)(p + 0x26), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 0x2b), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 0x30), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 0x35), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 10), one);
-    AppendFloat_s00ab22f0((FloatVec_s00ab22f0*)(p + 5), zero);
-    return this;
+    uint32_t& flags = mFlags;
+    flags |= 0x88;
+    mColor.push_back(cSPVector3(1.0f, 1.0f, 1.0f));
+    mLengthColor.push_back(cSPVector3(1.0f, 1.0f, 1.0f));
+    mAlpha.push_back(1.0f);
+    mLengthAlpha.push_back(1.0f);
+    mEdgeColor.push_back(cSPVector3(1.0f, 1.0f, 1.0f));
+    mEdgeAlpha.push_back(1.0f);
+    mStartEdgeAlpha.push_back(1.0f);
+    mEndEdgeAlpha.push_back(1.0f);
+    mWidth.push_back(1.0f);
+    mOffset.push_back(0.0f);
 }
 
 struct RibbonTiling_s00ab22f0 {
@@ -1186,8 +1242,7 @@ Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* dest);
 __forceinline void* CopyVec3Range(void* first, void* last, void* dst) { return CopyVec3Range((Vec3*)first, (Vec3*)last, (Vec3*)dst); }
 // ---- remaining functions of this address range, migrated from match/slices ----
 // Their notes (and, for the byte-exact ones, their full source) live in the row files beside this .cpp.
-// @ 0x00ab1400  -- EA::Swarm::cParticlesEffect::AddRateCurveParticles (match/slices/s00ab1400)
-// @ 0x00ab18d0  -- EA::Swarm::cParticlesEffect::ApplyEffect (match/slices/s00ab1400)
+// 0x00ab18d0 -- EA::Swarm::cParticlesEffect::ApplyEffect (match/slices/s00ab1400); definition below with its marker
 // @ 0x00ab22f0  -- RibbonBase::FUN_00ab22f0 (match/slices/s00ab22f0)
 // 0x00ab3370 -- EA::Swarm::cRibbonEffect quad streaming (match/slices/s00ab3370); definition below with its marker
 // 0x00ab7720 -- ribbon quad/strip builders (match/slices/s00ab7720); definitions below with their markers
@@ -1352,9 +1407,20 @@ struct RibbonVector3 {
     RibbonVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     RibbonVector3(const V3& v) : x(v.x), y(v.y), z(v.z) {}
 };
+struct RibbonPoint {
+    float x, y, z;
+    RibbonPoint() {}
+    RibbonPoint(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
 struct RibbonBounds {
     RibbonVector3 mMinimum;
     RibbonVector3 mMaximum;
+    // An empty box: every point added to it moves both corners.
+    void SetEmpty(float bound)
+    {
+        (RibbonPoint&)mMinimum = RibbonPoint(bound, bound, bound);
+        (RibbonPoint&)mMaximum = RibbonPoint(-bound, -bound, -bound);
+    }
     RibbonBounds() : mMinimum(0.0f, 0.0f, 0.0f), mMaximum(0.0f, 0.0f, 0.0f) {}
 };
 struct RibbonTransform {
@@ -1385,15 +1451,45 @@ struct RibbonFixedVector {
         mpCapacity = mpBegin + kCount;
     }
 };
-struct RibbonMapPtr {
-    void* mpObject;
-    RibbonMapPtr() : mpObject(0) {}
-};
 struct RibbonStreamer {
     virtual void StreamTextureParticles(void* renderer);
 };
+// The interfaces the ribbon talks to; only the slots used here have names.
+struct RibbonMap {
+    virtual int AddRef(); virtual int Release(); virtual void Start(); virtual void Finish();
+    virtual unsigned ModificationCount(); virtual void GetBounds(void*) const; virtual bool PointInMap(const V3&) const;
+    virtual bool InWorldSpace() const;          // +0x1c
+};
+struct RibbonRenderer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int GetVertexOffsets(int format, unsigned char* offsets);                                   // +0x10
+    virtual int GetFormat(const void* wanted);                                                          // +0x14
+    virtual void AddTextureParticles(RibbonStreamer* streamer, const void* slot, int* id);              // +0x18
+};
+struct RibbonWorld {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c();
+    virtual RibbonRenderer* GetRenderer();      // +0x20
+    virtual void v24(); virtual void v28();
+    virtual void* GetGlobalParams();            // +0x2c
+};
+struct RibbonResources {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual int GetPreferredMaterialFormat(unsigned __int64 id, int format);                            // +0x24
+};
+struct RibbonManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual RibbonResources* GetResources();    // +0x14
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual RibbonMap* GetMap(unsigned __int64 id);                                                     // +0x8c
+};
 struct RibbonComponent {
-    virtual void Init(void* world, void* manager, void* params);
+    virtual void Init(RibbonWorld* world, RibbonManager* manager, void* params);
 };
 struct RibbonRefCount {
     int mnRefCount;
@@ -1408,8 +1504,8 @@ public:
     bool mStarted;                              // +0x010
     bool mIsVisible;                            // +0x011
     bool mBufferFull;                           // +0x012
-    void* mDesc;                                // +0x014
-    void* mRenderer;                            // +0x018
+    ::SP::EA::Swarm::cRibbonDescription* mDesc; // +0x014
+    RibbonRenderer* mRenderer;                  // +0x018
     void* mGlobalParams;                        // +0x01c
     double mOverallTime;                        // +0x020
     float mAge;                                 // +0x028
@@ -1443,18 +1539,18 @@ public:
     RibbonFixedVector<V3, 2> mRightHistory;           // +0x53c
     float m56c;                                       // +0x56c
     RibbonFixedVector<float, 84> mPositionHistoryDecay;   // +0x570
-    RibbonMapPtr mEmitMap;                      // +0x6d8
-    RibbonMapPtr mEmitColorMap;                 // +0x6dc
+    ::EA::AutoRefCount<RibbonMap> mEmitMap;     // +0x6d8
+    ::EA::AutoRefCount<RibbonMap> mEmitColorMap; // +0x6dc
     bool m6e0;                                  // +0x6e0
     bool m6e1;                                  // +0x6e1
     cRibbonEffect_s00ab9220(void* desc);
     virtual ~cRibbonEffect_s00ab9220();
     virtual void StreamTextureParticles(void* renderer);
-    virtual void Init(void* world, void* manager, void* params);        // Big::Init below, seen through its interface
+    virtual void Init(RibbonWorld* world, RibbonManager* manager, void* params);
 };
 // @ 0x00ab9720
 cRibbonEffect_s00ab9220::cRibbonEffect_s00ab9220(void* desc)
-    : mStarted(false), mIsVisible(true), mBufferFull(false), mDesc(desc), mRenderer(0), mGlobalParams(0),
+    : mStarted(false), mIsVisible(true), mBufferFull(false), mDesc((::SP::EA::Swarm::cRibbonDescription*)desc), mRenderer(0), mGlobalParams(0),
       mAge(0.0f), mLife(0.0f), mInvLife(0.0f), mMaxWidth(0.0f), mNumSegments(0), mOffsetCurveSlip(0.0f),
       m040(0.0f), m044(-999.0f), m048(1.0f), mLocation(0.0f, 0.0f, 0.0f), mRight(1.0f, 0.0f, 0.0f),
       mRenderCount(0), mLastRenderCount(0), mLastLocation(g_16797dc), mCurrentAlphaScale(1.0f), mCurrentSizeScale(1.0f),
@@ -1462,105 +1558,75 @@ cRibbonEffect_s00ab9220::cRibbonEffect_s00ab9220(void* desc)
       mTextureParticlesID(-1), mCurrentFormat(0), m56c(0.0f), m6e0(false), m6e1(false)
 {
 }
-// @ 0x00ab9a40  -- effect initialiser (match/slices/s00ab9220)
-void Big::Init(int* a2, int* a3, int unused3)
+extern "C" float g_1565760;              // the bound an empty box starts from
+static inline double RandomInRange(double lo, double hi)
 {
-    char* s = base();
-    Cfg* cfg;
-    *(int*)(s + 0x014) = vcall_i(a2, 0x20);
-    *(int*)(s + 0x018) = vcall_i(a2, 0x2c);
-    float k = *(float*)0x01565760;
-    *(float*)(s + 0x048) = k;
-    *(float*)(s + 0x04C) = k;
-    *(float*)(s + 0x050) = k;
-    float nk = -k;
-    *(float*)(s + 0x054) = nk;
-    *(float*)(s + 0x058) = nk;
-    *(float*)(s + 0x05C) = nk;
-    *(float*)(s + 0x024) = 0.0f;
-    cfg = *(Cfg**)(s + 0x010);
-    double lo = (double)*(float*)((char*)cfg + 0x0c);
-    double hi = (double)*(float*)((char*)cfg + 0x10);
-    double v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
-    if (v >= hi)
-        v = hi;
-    else if (!(lo <= v))
-        v = lo;
-    *(float*)(s + 0x028) = (float)v;
-    *(float*)(s + 0x02C) = (float)(1.0 / v);
-    cfg = *(Cfg**)(s + 0x010);
-    *(int*)(s + 0x034) = cfg->m0E8;
-    ((V12_s00ab9220*)(s + 0x130))->reserve((unsigned)cfg->m0E8 + 1);
-    ((VF*)(s + 0x56C))->reserve_f((unsigned)(*(Cfg**)(s + 0x010))->m0E8 + 1);
-    cfg = *(Cfg**)(s + 0x010);
-    ((V12_s00ab9220*)(s + 0x538))->reserve((((unsigned)cfg->m008 >> 6) & 1) ? (unsigned)cfg->m0E8 + 1 : 2u);
-    cfg = *(Cfg**)(s + 0x010);
-    *(float*)(s + 0x030) = cfg->m0EC;
-    {
-        unsigned n = (unsigned)((*(int*)((char*)cfg + 0x2c) - *(int*)((char*)cfg + 0x28)) >> 2);
-        unsigned i;
-        for (i = 0; i < n; i++) {
-            float f = *(float*)(*(int*)((char*)cfg + 0x28) + i * 4);
-            if (f > *(float*)(s + 0x030))
-                *(float*)(s + 0x030) = f;
-        }
+    const double v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi) return hi;
+    if (lo > v) return lo;
+    return v;
+}
+static inline float RandomLife(const ::SP::EA::Swarm::cRibbonLife& life) { return (float)RandomInRange(life.mMin, life.mMax); }
+static __forceinline bool HasRibbonFlag(const ::SP::EA::Swarm::cRibbonDescription* desc, int bit) { return ((desc->mFlags >> bit) & 1) != 0; }
+// @ 0x00ab9a40
+void cRibbonEffect_s00ab9220::Init(RibbonWorld* world, RibbonManager* manager, void* params)
+{
+    mRenderer = world->GetRenderer();
+    void* const globalParams = world->GetGlobalParams();
+    const float bound = g_1565760;
+    mGlobalParams = globalParams;
+    mBoundingBox.SetEmpty(bound);
+    mAge = 0.0f;
+    mLife = RandomLife(mDesc->mLife);
+    mInvLife = 1.0f / mLife;
+    mNumSegments = mDesc->mSegmentCount;
+
+    ((V12_s00ab9220*)&mPositionHistory)->reserve(mDesc->mSegmentCount + 1);
+    ((VF*)&mPositionHistoryDecay)->reserve_f(mDesc->mSegmentCount + 1);
+    if (HasRibbonFlag(mDesc, 6))
+        ((V12_s00ab9220*)&mRightHistory)->reserve(mDesc->mSegmentCount + 1);
+    else
+        ((V12_s00ab9220*)&mRightHistory)->reserve(2);
+
+    mMaxWidth = mDesc->mSegmentLength;
+    for (unsigned i = 0; i < mDesc->mWidth.size(); ++i) {
+        if (mDesc->mWidth[i] > mMaxWidth)
+            mMaxWidth = mDesc->mWidth[i];
     }
-    *(float*)(s + 0x030) = *(float*)(s + 0x030) * 0.5f;
-    if ((cfg->m140 & cfg->m144) != -1) {
-        int r2 = vcall_ii(a3, 0x8c, cfg->m140, cfg->m144);
-        int old = *(int*)(s + 0x6D4);
-        if (r2 != old) {
-            if (r2 != 0) vcall_i((int*)r2, 0x00);
-            *(int*)(s + 0x6D4) = r2;
-            if (old != 0) vcall_i((int*)old, 0x04);
-        }
+    mMaxWidth *= 0.5f;
+
+    if (mDesc->mForceMap != (uint64_t)-1)
+        mEmitMap = manager->GetMap(mDesc->mForceMap);
+    if (mDesc->mColorMap != (uint64_t)-1)
+        mEmitColorMap = manager->GetMap(mDesc->mColorMap);
+    if (mEmitMap) {
+        mEmitMap->Start();
+        m6e0 = mEmitMap->InWorldSpace();
     }
-    cfg = *(Cfg**)(s + 0x010);
-    if ((cfg->m138 & cfg->m13C) != -1) {
-        int r2 = vcall_ii(a3, 0x8c, cfg->m138, cfg->m13C);
-        int old = *(int*)(s + 0x6D8);
-        if (r2 != old) {
-            if (r2 != 0) vcall_i((int*)r2, 0x00);
-            *(int*)(s + 0x6D8) = r2;
-            if (old != 0) vcall_i((int*)old, 0x04);
-        }
+    if (mEmitColorMap) {
+        mEmitColorMap->Start();
+        m6e1 = mEmitColorMap->InWorldSpace();
     }
-    if (*(int*)(s + 0x6D4) != 0) {
-        vcall_i(*(int**)(s + 0x6D4), 0x08);
-        *(char*)(s + 0x6DC) = (char)vcall_i(*(int**)(s + 0x6D4), 0x1c);
-    }
-    if (*(int*)(s + 0x6D8) != 0) {
-        vcall_i(*(int**)(s + 0x6D8), 0x08);
-        *(char*)(s + 0x6DD) = (char)vcall_i(*(int**)(s + 0x6D8), 0x1c);
-    }
-    {
-        int* p = (int*)vcall_i(a2, 0x20);
-        cfg = *(Cfg**)(s + 0x010);
-        float t = cfg->m114;
-        if (t == -999.0f) {
-            *(float*)(s + 0x040) = -999.0f;
-        } else {
-            *(float*)(s + 0x040) = (float)(fmod((double)t, 1.0) * 30.0f);
-        }
-        *(float*)(s + 0x044) = (cfg->m118 * 30.0f) / (float)cfg->m0E8;
-        *(float*)(s + 0x568) = cfg->m044 * 30.0f;
-        if (p != 0) {
-            int st[8];
-            int i;
-            for (i = 0; i < 8; i++) st[i] = ((int*)cfg->m0F0)[i];
-            unsigned char* kind = (unsigned char*)st + 8;
-            if ((((unsigned)cfg->m008 >> 0xc) & 1) == 0)
-                kind[0] = 0;
-            else
-                kind[0] = (unsigned char)vcall_p1((int*)*(int*)(s + 0x014), 0x14, g_1565734);
-            if (kind[1] == 0x0f) {
-                int* q = (int*)vcall_i(a3, 0x14);
-                kind[0] = (unsigned char)vcall_iii(q, 0x24, st[0], st[1], (int)kind[0]);
-            }
-            vcall_ptr(p, 0x18, s - 4, st, s + 0x124);
-            vcall_ptr(p, 0x10, (void*)(int)kind[0], s + 0x128);
-            *(char*)(s + 0x12C) = (char)kind[0];
-        }
+
+    RibbonRenderer* const renderer = world->GetRenderer();
+    if (mDesc->mSlipCurveSpeed == -999.0f)
+        m044 = -999.0f;
+    else
+        m044 = fmodf(mDesc->mSlipCurveSpeed, 1.0f) * 30.0f;
+    m048 = mDesc->mSlipUVSpeed * 30.0f / mDesc->mSegmentCount;
+    m56c = mDesc->mAlphaDecay * 30.0f;
+
+    if (renderer) {
+        ::SP::EA::Swarm::cRibbonTextureSlot texture(mDesc->mTexture);
+        if (HasRibbonFlag(mDesc, 12))
+            texture.mDrawMode = (unsigned char)mRenderer->GetFormat(g_1565734);
+        else
+            texture.mDrawMode = 0;
+        if (texture.mDrawInfoType == 0xf)
+            texture.mDrawMode = (unsigned char)manager->GetResources()->GetPreferredMaterialFormat(texture.mTexture, texture.mDrawMode);
+        renderer->AddTextureParticles(this, &texture, &mTextureParticlesID);
+        renderer->GetVertexOffsets(texture.mDrawMode, mOffsets);
+        mCurrentFormat = texture.mDrawMode;
     }
 }
 // @ 0x00ab9e00  -- FUN_00ab9e00 (match/slices/s00ab9220)
@@ -1674,37 +1740,34 @@ void V12::insert_one(V3* pos, const V3& v)
 // @ 0x00ab9fe0  -- resize@V12 (match/slices/s00ab9220)
 // @ 0x00aba040  -- insert_n@VF (match/slices/s00ab9220)
 // The message handler's vectors and bounding box ('this' is the sub-object at base+4).
-struct Point_s00abb100 {
-  float x, y, z;
-  Point_s00abb100() {}
-  Point_s00abb100(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-};
-struct StoredPoint_s00abb100 {
-  float x, y, z;
-  StoredPoint_s00abb100(const StoredPoint_s00abb100& o) : x(o.x), y(o.y), z(o.z) {}
-};
-inline void* operator new(size_t, StoredPoint_s00abb100* p) { return p; }
+typedef ::cSPVector3 Point_s00abb100;
+typedef ::rw::math::fpu::Vector3Template<float, 0> StoredPoint_s00abb100;
+struct FillBBox { void FillSix(); };                    // 0x006e6d90, SPEngine/SPGraphicsEffectsRenderer.cpp
 struct V3Vec {
   StoredPoint_s00abb100* mBegin; StoredPoint_s00abb100* mEnd; StoredPoint_s00abb100* mCap;
   int pad0c[2];
   int size() const { return (int)(mEnd - mBegin); }
-  Point_s00abb100& operator[](int i) { return *(Point_s00abb100*)&mBegin[i]; }
+  StoredPoint_s00abb100& operator[](int i) { return mBegin[i]; }
   StoredPoint_s00abb100& back() { return mEnd[-1]; }
   void push_back(const StoredPoint_s00abb100& v) {
-    if (mEnd < mCap)
-      new (mEnd++) StoredPoint_s00abb100(v);
-    else
-      PushBack(mEnd, &v);
+    if (mEnd < mCap) {
+      StoredPoint_s00abb100* const slot = mEnd++;
+      if (slot) {
+        slot->x = v.x;
+        slot->y = v.y;
+        slot->z = v.z;
+      }
+    } else
+      ((V12*)this)->insert_one((V3*)mEnd, (const V3&)v);   // 0x00ab9e40
   }
   void __thiscall Erase(void* b, void* e);              // FUN_009e0480
   void __thiscall Reset(int n);                         // FUN_00ab9f70
-  void __thiscall PushBack(void* where, const void* v); // FUN_00ab9e40
 };
 struct InfoVec {
   void* mBegin; void* mEnd; void* mCap;
   int pad0c[2];
   void __thiscall Erase(void* b, void* e);              // FUN_009e0480
-  void __thiscall Finish(int n, void* p);               // FUN_00ab9fe0
+  void Finish(int n, const void* p) { ((V12_s00ab9220*)this)->resize(n, *(const V3_s00ab9220*)p); }   // 0x00ab9fe0
 };
 struct BoundsBox {
   Point_s00abb100 mn, mx;
@@ -1716,7 +1779,7 @@ struct BoundsBox {
     if (p.z < mn.z) mn.z = p.z;
     if (p.z > mx.z) mx.z = p.z;
   }
-  void __thiscall Reset();                              // FUN_006e6d90
+  void Reset() { ((FillBBox*)this)->FillSix(); }
 };
 struct BoolVec {
   float* mBegin; float* mEnd; float* mCap;
@@ -1727,8 +1790,8 @@ struct BoolVec {
     return first;
   }
   void clear() { erase(mBegin, mEnd); }
-  void fill(int n) { float v = g_1485720; Resize(n, &v); }
-  void __thiscall Clear();                              // FUN_005810a0
+  void fill(int n, float v) { Resize(n, &v); }
+  void Clear() { ((cBoolVec*)this)->EraseAll(); }
   void __thiscall Resize(int n, const float* v);        // FUN_00aba390
 };
 static __forceinline void BackTransformPoint_s00abb100(const EA::Swarm::cTransform& t, Point_s00abb100& v) {
@@ -1821,16 +1884,17 @@ bool __thiscall Analyzer::Handle(int id, const float* data, int count) {
       mPoints.Reset(n);
       mBox.Reset();
       for (int i = 0; i < n; ++i) {
-        Point_s00abb100 p(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+        const Point_s00abb100* points = (const Point_s00abb100*)data;
+        Point_s00abb100 p(points[i].x, points[i].y, points[i].z);
         BackTransformPoint_s00abb100(mXform, p);
-        mPoints[i] = p;
+        mPoints[i] = StoredPoint_s00abb100(p);
         mBox.Expand(p);
       }
       m0e = n > m34;
       if (!m0e)
         mPoints.push_back(mPoints.back());
       mValues.clear();
-      mValues.fill(mPoints.size());
+      mValues.fill(mPoints.size(), 1.0f);
       if (mDesc->Flag(6))
         mInfo.Finish(mPoints.size(), m6c);
       else
@@ -2533,6 +2597,7 @@ struct DDesc {
     float   mF50;            // +0x50
     float   mDist;           // +0x54
     float   mFadeDiv;        // +0x58
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
 };
 struct D {
     void*  mVtbl00;      // +0x00
@@ -2724,119 +2789,142 @@ bool D::OnParam(int msg, float* p, int)
     }
 }
 
+struct IEffect_s00abc650 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual void Stop(int hard);                                          // +0x0c
+};
+struct ILightSet_s00abc650 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c();
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c();
+    virtual void Slot40(); virtual void Slot44(); virtual void Slot48(); virtual void Slot4c();
+    virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5c();
+    virtual void Slot60(); virtual void Slot64();
+    virtual void SetLight(int light, const cSPVector3* color, float strength, float size);   // +0x68
+    virtual void SetEnabled(int light, int on);                                              // +0x6c
+};
+struct LightHost_s00abc650 {
+    char       mPad00[0x1c];
+    EA::Swarm::cTransform mTransform;       // +0x1c
+    char       mPad54[0x80 - 0x54];
+    cSPVector3 mViewPosition;               // +0x80
+};
+static __forceinline float Between_s00abc650(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline bool HasFlag_s00abc650(const uint& flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline float Distance_s00abc650(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+static __forceinline float SampleCurve_s00abc650(const FloatVec& curve, float t)
+{
+    const uint last = (uint)(curve.mpEnd - curve.mpBegin) - 1;
+    if (last == 0)
+        return *curve.mpBegin;
+    t *= (float)last;
+    const int index = SseTruncToInt(t);
+    const float fraction = t - (float)index;
+    if (fraction > 0.0f)
+        return Between_s00abc650(curve.mpBegin[index], curve.mpBegin[index + 1], fraction);
+    return curve.mpBegin[index];
+}
+
+struct LightColor {
+    float m[3];
+
+    LightColor() {}
+    LightColor(const float& red, const float& green, const float& blue)
+    {
+        m[0] = red;
+        m[1] = green;
+        m[2] = blue;
+    }
+    LightColor(const LightColor& other)
+    {
+        for (int i = 0; i < 3; ++i)
+            m[i] = other.m[i];
+    }
+};
+
+static __forceinline LightColor AddColor(const LightColor& base, const LightColor offset)
+{
+    LightColor result;
+    for (int i = 0; i < 3; ++i)
+        result.m[i] = base.m[i] + offset.m[i];
+    return result;
+}
+
+struct ColorCurve {
+    LightColor* mpBegin;
+    LightColor* mpEnd;
+    LightColor* mpCap;
+};
+
+static __forceinline LightColor SampleColor(const ColorCurve& curve, float t)
+{
+    const uint last = (uint)(curve.mpEnd - curve.mpBegin) - 1;
+    if (last == 0)
+        return curve.mpBegin[0];
+    t *= (float)last;
+    const int index = SseTruncToInt(t);
+    const float fraction = t - (float)index;
+    if (fraction > 0.0f) {
+        const LightColor& start = curve.mpBegin[index];
+        const LightColor* next = &curve.mpBegin[index + 1];
+        LightColor delta;
+        for (int i = 0; i < 3; ++i)
+            delta.m[i] = next->m[i] - start.m[i];
+        for (int i = 0; i < 3; ++i)
+            delta.m[i] *= fraction;
+        // next[-1] is start (index >= 0, so next is never the first sample); written this way the base is read again.
+        return AddColor(next[-1], delta);
+    }
+    return curve.mpBegin[index];
+}
+
 // @ 0x00abc650
 void D::Update(float dt, float t, float)
 {
-    void* res = mRes14;
-    if (res == 0)
-        return;
-    int idx = mIdx1c;
-    if (idx < 0)
+    if (mRes14 == 0 || mIdx1c < 0)
         return;
 
-    float cur = mRate24 * dt + mVal20;
-    mVal20 = cur;
-    if (cur > ::kOne) {
-        DDesc* d = mDesc0c;
-        if ((d->mFlags & 1) != 0) {
-            mVal20 = cur - ::kOne;
-        } else if (((d->mFlags >> 1) & 1) != 0) {
-            mVal20 = ::kOne;
-        } else {
-            (*(void(__thiscall**)(void*, int))(*(uint*)this + 0xc))(this, 0);
+    mVal20 += mRate24 * dt;
+    if (mVal20 > 1.0f) {
+        const uint flags = mDesc0c->mFlags;
+        if (HasFlag_s00abc650(flags, 0))
+            mVal20 -= 1.0f;
+        else if (HasFlag_s00abc650(flags, 1))
+            mVal20 = 1.0f;
+        else {
+            ((IEffect_s00abc650*)this)->Stop(0);
             return;
         }
-        if (((d->mFlags >> 4) & 1) != 0)
-            (*(void(__thiscall**)(void*, int, int))(*(uint*)res + 0x6c))(res, idx, 1);
+        if (mDesc0c->Flag(4))
+            ((ILightSet_s00abc650*)mRes14)->SetEnabled(mIdx1c, 1);
     }
-    float u = mVal20;
-    if (0.0f > u)
+    if (mVal20 < 0.0f)
         return;
 
-    float vx, vy, vz;
-    {
-        Elem0C* b0 = mDesc0c->mPosCurve.mpBegin;
-        uint n = (uint)(mDesc0c->mPosCurve.mpEnd - b0) - 1;
-        if (n == 0) {
-            vx = b0->x; vy = b0->y; vz = (float&)b0->z;
+    const LightColor sample = SampleColor((const ColorCurve&)mDesc0c->mPosCurve, mVal20);
+    const cSPVector3 color(mVec34 * sample.m[0], mVec38 * sample.m[1], mVec3c * sample.m[2]);
+    float size = (mScale30 * SampleCurve_s00abc650(mDesc0c->mScaleCurve, mVal20)) * Between_s00abc650(mMin28, mMax2c, t);
+    if (mDesc0c->mDist > 0.0f) {
+        float distance;
+        if (mDesc0c->Flag(2)) {
+            distance = Distance_s00abc650(((LightHost_s00abc650*)mParam10)->mViewPosition, *(const cSPVector3*)&mCur40);
         } else {
-            float f = (float)n * u;
-            int i = (int)f;
-            float frac = f - (float)i;
-            const float* e = (const float*)(b0 + i);
-            if (frac > 0.0f) {
-                vx = e[0] + (e[3] - e[0]) * frac;
-                vy = e[1] + (e[4] - e[1]) * frac;
-                vz = e[2] + (e[5] - e[2]) * frac;
-            } else {
-                vx = e[0]; vy = e[1]; vz = e[2];
-            }
+            cSPVector3 local(*(const cSPVector3*)&mCur40);
+            FUN_00a9ae50((const float*)&((LightHost_s00abc650*)mParam10)->mTransform, (float*)&local);
+            distance = local.x * local.x + local.y * local.y;
         }
+        const float falloff = 1.0f / (mDesc0c->mDist * distance + 1.0f);
+        size *= falloff;
     }
-    float vec[3];
-    vec[0] = mVec34 * vx;
-    vec[1] = mVec38 * vy;
-    vec[2] = mVec3c * vz;
-
-    float q;
-    {
-        DDesc* d = mDesc0c;
-        float* b0 = d->mScaleCurve.mpBegin;
-        uint n = (uint)(d->mScaleCurve.mpEnd - b0) - 1;
-        if (n == 0) {
-            q = b0[0];
-        } else {
-            float f = (float)n * u;
-            int i = (int)f;
-            float frac = f - (float)i;
-            if (frac > 0.0f)
-                q = b0[i] + (b0[i + 1] - b0[i]) * frac;
-            else
-                q = b0[i];
-        }
-    }
-    float amt = (mMax2c - mMin28) * t + mMin28;
-    amt = amt * (mScale30 * q);
-
-    DDesc* d = mDesc0c;
-    if (d->mDist > 0.0f) {
-        float m;
-        if (((d->mFlags >> 2) & 1) != 0) {
-            const float* hp = (const float*)mParam10;
-            float dx = hp[0x80 / 4] - mCur40;
-            float dy = hp[0x84 / 4] - mCur44;
-            float dz = hp[0x88 / 4] - mCur48;
-            m = _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(dx * dx + dy * dy + dz * dz)));
-        } else {
-            float pt[3];
-            pt[0] = mCur40;
-            pt[1] = mCur44;
-            pt[2] = mCur48;
-            FUN_00a9ae50((float const*)((char*)mParam10 + 0x1c), (float*)pt);
-            m = pt[1] * pt[1] + pt[0] * pt[0];
-        }
-        amt = amt * (::kOne / (d->mDist * m + ::kOne));
-    }
-
-    float fade = ::kOne;
-    if (d->mFadeDiv > 0.0f) {
-        float* b0 = d->mFadeCurve.mpBegin;
-        uint n = (uint)(d->mFadeCurve.mpEnd - b0) - 1;
-        float val;
-        if (n == 0) {
-            val = b0[0];
-        } else {
-            float f = (float)n * mVal20;
-            int i = (int)f;
-            float frac = f - (float)i;
-            if (frac > 0.0f)
-                val = b0[i] + (b0[i + 1] - b0[i]) * frac;
-            else
-                val = b0[i];
-        }
-        fade = val / mDesc0c->mFadeDiv;
-    }
-    (*(void(__thiscall**)(void*, int, float*, float, float))(*(uint*)mRes14 + 0x68))(mRes14, mIdx1c, vec, amt, fade);
+    float fade = 1.0f;
+    if (mDesc0c->mFadeDiv > 0.0f)
+        fade = SampleCurve_s00abc650(mDesc0c->mFadeCurve, mVal20) / mDesc0c->mFadeDiv;
+    ((ILightSet_s00abc650*)mRes14)->SetLight(mIdx1c, &color, size, fade);
 }
 
 // @ 0x00abca30
@@ -3578,9 +3666,10 @@ struct StopSinkRef_s00ab0590 {
 struct IAudioHandle_s00ab0590 {
     virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
     virtual void pv4(); virtual void pv5(); virtual void pv6(); virtual void pv7();
-    virtual void pv8();
+    virtual void UpdateFirst(int nID, const BoundingBox_s00ab0590& bounds, float fMaxSize);    // +0x20
     virtual void StopFirst(int nID, int nFlags);   // +0x24
-    virtual void pv10(); virtual void pv11(); virtual void pv12(); virtual void pv13();
+    virtual void pv10(); virtual void pv11(); virtual void pv12();
+    virtual void UpdateSecond(int nID, const BoundingBox_s00ab0590& bounds, float fMaxSize);   // +0x34
     virtual void StopSecond(int nID, int nFlags);  // +0x38
 };
 struct IAudioSource_s00ab0590 {
@@ -3593,6 +3682,7 @@ struct Component_s00ab0590 {
     virtual void Shutdown();
     virtual void Start(int nTransition);
     virtual void Stop(int nTransition);
+    virtual void ApplyEffect(float fDeltaTime, float fLodFactor, struct cComponentStats* pStats) = 0;   // +0x10
 };
 struct RefCount_s00ab0590 {
     int mRefCount;
@@ -3611,7 +3701,10 @@ struct FloatVector_s00ab0590 {
 struct cParticlesDescription_s00ab0590 {
     unsigned mPad0[2];
     unsigned mFlags;                            // +0x08
-    unsigned mPad0c[6];
+    unsigned mPad0c;
+    Range_s00ab0590 mParticleLifetime;          // +0x10
+    float    mPrerollTime;                      // +0x18
+    unsigned mPad1c[2];
     Range_s00ab0590 mRetrigger;                 // +0x24
     unsigned mPad2c[15];
     FloatVector_s00ab0590 mRate;                // +0x68
@@ -3623,8 +3716,15 @@ struct cParticlesDescription_s00ab0590 {
     unsigned mPad88[(0x130 - 0x88) / 4];
     unsigned char mPhysicsType;                 // +0x130
     unsigned char mPad131[3];
-    unsigned mPad134[(0x160 - 0x134) / 4];
+    unsigned mPad134[2];
+    Vector3_s00ab0590 mDirectionalForcesSum;    // +0x13c
+    float    mWindStrength;                     // +0x148
+    float    mGravityStrength;                  // +0x14c
+    unsigned mPad150[4];
     float    mDrag;                             // +0x160
+    unsigned mPad164[(0x200 - 0x164) / 4];
+    cRandomWalk mRandomWalk;                    // +0x200
+    Vector3_s00ab0590 mAttractorOrigin;         // +0x234
     bool Flag(int bit) const { return (mFlags >> bit) & 1; }
 };
 
@@ -3775,8 +3875,10 @@ public:
     virtual void Shutdown();
     virtual void Start(int nTransition);
     virtual void Stop(int nTransition);
+    virtual void ApplyEffect(float fDeltaTime, float fLodFactor, cComponentStats* pStats);   // 0x00ab18d0
     void Update(float dt);                                  // 0x00ab0d90
     void Emit(float dt);                                    // 0x00ab0590
+    void AddRateCurveParticles(float dt);                   // 0x00ab1400
     void StepFrame();                                       // 0x00ab0720
     __forceinline bool InitParticle(cParticle* p)           // 0x00aaeb90
     { return ((s00aae8c0a_ns::ParticleEffectB*)this)->InitParticle((s00aae8c0a_ns::Particle*)p); }
@@ -3932,6 +4034,99 @@ void cParticlesEffect::Emit(float dt)
             DestroyParticle(p);
         }
         --nToEmit;
+    }
+}
+
+// Vector arithmetic of the ballistic step below; views the project's Vector3_s00ab0590 fields.
+struct ParticleVector {
+    float x, y, z;
+    __forceinline ParticleVector(const float& ax, const float& ay, const float& az) { x = ax; y = ay; z = az; }
+    __forceinline ParticleVector(const ParticleVector& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline float X() const { return x; }
+    __forceinline float Y() const { return y; }
+    __forceinline float Z() const { return z; }
+    __forceinline void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ParticleVector operator*(const float& s) const { return ParticleVector(x * s, y * s, z * s); }
+    __forceinline ParticleVector operator+(const ParticleVector& v) const { return ParticleVector(X() + v.X(), Y() + v.Y(), Z() + v.Z()); }
+    __forceinline ParticleVector& operator+=(ParticleVector v) { Set(x + v.x, y + v.y, z + v.z); return *this; }
+    __forceinline ParticleVector& operator*=(const float& s) { const ParticleVector r(x * s, y * s, z * s); x = r.x; y = r.y; z = r.z; return *this; }
+};
+static __forceinline bool StepBallistic(cParticle* p, float dt, cParticlesDescription* d, cParticlesEffect* e)
+{
+    p->mAge += dt;
+    if (p->mAge >= p->mLife)
+        return false;
+    ParticleVector* const motion = (ParticleVector*)&p->mPosition;     // mPosition, then mVelocity
+    ParticleVector& position = motion[0];
+    ParticleVector& velocity = motion[1];
+    const ParticleVector old(velocity.x, velocity.y, velocity.z);
+    const ParticleVector accel((const ParticleVector&)e->mDirectionalForcesSum * dt);
+    velocity += accel;
+    const float drag = d->mDrag * dt;
+    velocity *= 1.0f - drag;
+    const ParticleVector move((old + velocity) * (dt * 0.5f));
+    position += move;
+    return true;
+}
+
+static __forceinline bool StepNewParticle(cParticlesEffect* e, cParticle* p, float dt)
+{
+    cParticlesDescription* const d = e->mDesc;
+    if (tUpdateParticleFn const update = kUpdateFns[d->mPhysicsType])
+        return update(p, dt, d, e);
+    const float drag = d->mDrag * dt;
+    if (drag > kPoolStepThreshold)
+        return UpdatePhysicsTimeStep(p, dt, d, e);
+    return StepBallistic(p, dt, d, e);
+}
+
+static __forceinline void SpawnParticle(cParticlesEffect* e, float time)
+{
+    cParticle* const p = AllocateParticle();
+    if (e->InitParticle(p) && StepNewParticle(e, p, time)) {
+        LinkParticle((cParticle*)&e->mParticles, p);
+        ++e->mParticleCount;
+        e->mBoundingBox.Expand(p->mPosition);
+    } else {
+        e->DestroyParticle(p);
+    }
+}
+
+// @ 0x00ab1400
+void cParticlesEffect::AddRateCurveParticles(float dt)
+{
+    mParticleSystemTime += dt * mInverseRateCurveTime;
+    if (mCurrentCycle > mParticleSystemTime)
+        return;
+
+    const int count = SseCeilToInt(mDesc->mRate[0] * mCurrentEmitRateScale);
+    while (mParticleSystemTime >= (double)mCurrentCycle) {
+        if (mDesc->Flag(27))
+            StepFrame();
+
+        const float cycleTime = (float)((mParticleSystemTime - (double)mCurrentCycle) * (double)mDesc->mRateLoop);
+        if (cycleTime < mDesc->mParticleLifetime.mMax && count > 0) {
+            int i = count;
+            do {
+                SpawnParticle(this, cycleTime);
+            } while (--i);
+        }
+
+        ++mCurrentCycle;
+        if (mDesc->mRateCurveCycles > 0 && mCurrentCycle >= mDesc->mRateCurveCycles) {
+            if (mDesc->Flag(28))
+                return;
+            Stop(0);
+            return;
+        }
+        if (mDesc->mRetrigger.mMin >= 0.0f) {
+            mParticleSystemTime -= RandomRange_s00ab0590(mDesc->mRetrigger) * mInverseRateCurveTime;
+            if ((double)mCurrentCycle > mParticleSystemTime) {
+                mRetriggerTime = (float)(mDesc->mRateLoop * ((double)mCurrentCycle - mParticleSystemTime));
+                mParticleSystemTime = (double)mCurrentCycle;
+                return;
+            }
+        }
     }
 }
 
@@ -5925,6 +6120,209 @@ void Trail_FillStrip(TrailData* self, VertexSink* sink)
 }
 } // namespace mig_00ab7720
 
+#include "EA/Swarm/cGlobalParams.h"
+#include "EA/Swarm/cDistributeEffect.h"
+struct S5 {
+    void m95a0(unsigned char* p);               // 0x006e95a0
+};
+extern float g_01565634;                        // 0x01565634 (35 squared)
+namespace EA { namespace Swarm {
+extern "C" float DAT_01565620;                  // 0x01565620 (FLT_MAX)
+
+static __forceinline float Lerp(const Vector2_s00ab0590& range, float t) { return (range.y - range.x) * t + range.x; }
+static __forceinline float SquaredDistance(const Vector3_s00ab0590& a, const Vector3_s00ab0590& b)
+{
+    const Vector3_s00ab0590 d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
+static __forceinline void AddTo(Vector3_s00ab0590& sum, const Vector3_s00ab0590& v)
+{
+    const float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+    sum.x = x; sum.y = y; sum.z = z;
+}
+static __forceinline void ResetBounds(BoundingBox_s00ab0590& box)
+{
+    const float big = DAT_01565620;
+    box.mMin = Vector3_s00ab0590(big, big, big);
+    box.mMax = Vector3_s00ab0590(-big, -big, -big);
+}
+// Either of the two "ignore LOD" flags (bits 0 and 1).
+static __forceinline bool IgnoresLod(const cParticlesDescription* d)
+{
+    const unsigned flags = d->mFlags;
+    const bool ignore0 = (flags & 1) != 0, ignore1 = ((flags >> 1) & 1) != 0;
+    return ignore0 || ignore1;
+}
+// Takes a dead particle out of the list and returns the one after it.
+static __forceinline cParticle* UnlinkParticle(cParticle* p)
+{
+    cParticle* const pPrev = p->mpPrev;
+    cParticle* const pNext = p->mpNext;
+    pPrev->mpNext = pNext;
+    pNext->mpPrev = pPrev;
+    p->mpNext = 0;
+    p->mpPrev = 0;
+    return pNext;
+}
+static __forceinline void RemoveParticle(cParticlesEffect* e, cParticle* p)
+{
+    --e->mParticleCount;
+    e->DestroyParticle(p);
+}
+
+// @ 0x00ab18d0
+void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponentStats* pStats)
+{
+    if (mPreroll) {
+        if (mDesc->Flag(28))
+            mParticleSystemTime = 1.0;
+        else
+            fDeltaTime += mDesc->mPrerollTime;
+        mPreroll = false;
+    } else if (mRenderCount > mLastRenderCount) {
+        const int nRendered = (mRenderCount - mLastRenderCount) * mParticleCount;
+        if (mDesc->Flag(21))
+            pStats->mModelRendered += nRendered;
+        else
+            pStats->mTextureRendered += nRendered;
+        mLastRenderCount = mRenderCount;
+    }
+
+    if (fDeltaTime < 0.0f)
+        return;
+
+    if (mDesc->Flag(28) && !mDelayedStopActive) {
+        const float timeLeft = (float)(1.0 - mParticleSystemTime) * mDesc->mRateLoop - 0.01f;
+        if (timeLeft <= 0.0f)
+            fDeltaTime = 0.0f;
+        else if (fDeltaTime > timeLeft)
+            fDeltaTime = timeLeft;
+    }
+
+    const Vector3_s00ab0590 location = mSourceTransform.mTranslation;
+    if (SquaredDistance(location, mLastEmitLocation) > g_01565634)
+        mLastEmitLocation = location;
+
+    mCurrentEmitRateScale = Lerp(mLODEmitScale, fLodFactor) * m164;
+    const float sizeScale = Lerp(mLODSizeScale, fLodFactor) * m16c;
+    m19c = Lerp(mLODAlphaScale, fLodFactor) * m170;
+    mCurrentColorScale = mColorScale;
+    if (mDesc->Flag(25)) {
+        m194 = 1.0f;
+        m198 = sizeScale;
+    } else {
+        m194 = sizeScale;
+        m198 = 1.0f;
+    }
+    if (mDesc->Flag(11))
+        m194 *= mSourceTransform.mScale;
+
+    // The globals apply to every effect with LOD, and to the others above the threshold.
+    if (!IgnoresLod(mDesc)) {
+        m194 *= ((cGlobalParams*)mGlobalParams)->mParticleScale;
+        mCurrentEmitRateScale = ((cGlobalParams*)mGlobalParams)->mParticleDensity * mCurrentEmitRateScale;
+    } else if (mDesc->mRate[0] > (float)((cGlobalParams*)mGlobalParams)->mParticleMultThreshold) {
+        m194 *= ((cGlobalParams*)mGlobalParams)->mParticleScale;
+        mCurrentEmitRateScale = ((cGlobalParams*)mGlobalParams)->mParticleDensity * mCurrentEmitRateScale;
+    }
+
+    if (mDesc->Flag(24)) {
+        mAttractorLocation = mDesc->mAttractorOrigin;
+        ((::GroundCoverTransform&)mSourceTransform).TransformVectorByMatrix(&mAttractorLocation.x);
+        mAttractorIntensity = 1.0f;
+    }
+
+    mOverallTime += fDeltaTime;
+
+    mDirectionalForcesSum = (const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mGravityDirection * mDesc->mGravityStrength;
+    AddTo(mDirectionalForcesSum, (const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mWindDirection * mDesc->mWindStrength);
+    ((const cTransform&)mRigidTransform).BackTransformDirection((::rw::math::fpu::Vector3Template<float, 0>&)mDirectionalForcesSum);
+    AddTo(mDirectionalForcesSum, mDesc->mDirectionalForcesSum);
+    if (mDesc->Flag(19))
+        ((cRWState&)mRandomWalkState).AccumulateForce((::rw::math::fpu::Vector3Template<float, 0>*)&mDirectionalForcesSum);
+
+    if (mBufferA.mpData != mBufferA.mpEnd && !m1f8) {
+        for (cSurfaceRec* pRec = (cSurfaceRec*)mVertices.mpBegin; pRec != (cSurfaceRec*)mVertices.mpEnd; ++pRec)
+            pRec->mpSurface->UpdateSurfaceState(pRec->mSurfaceInfo, (cTransform*)&mSourceTransform, (cTransform*)&mRigidTransform,
+                                                (char*)mBufferA.mpData + pRec->mStateDataOffset);
+        m1f8 = true;
+    }
+
+    cParticle* it = mParticles.mpNext;
+    ResetBounds(mBoundingBox);
+
+    if (kUpdateFns[mDesc->mPhysicsType]) {
+        while (it != (cParticle*)&mParticles) {
+            cParticle* const p = it;
+            if (kUpdateFns[mDesc->mPhysicsType](p, fDeltaTime, mDesc, this)) {
+                mBoundingBox.Expand(p->mPosition);
+                it = it->mpNext;
+            } else {
+                it = UnlinkParticle(it);
+                RemoveParticle(this, p);
+            }
+        }
+    } else if (mDesc->mDrag * fDeltaTime > kPoolStepThreshold) {
+        while (it != (cParticle*)&mParticles) {
+            cParticle* const p = it;
+            if (::s00aae8c0b_ns::UpdatePhysicsTimeStep((::s00aae8c0b_ns::Particle*)p, fDeltaTime, (::s00aae8c0b_ns::Desc*)mDesc,
+                                                       (::s00aae8c0b_ns::ParticleEffectB*)this)) {
+                mBoundingBox.Expand(p->mPosition);
+                it = it->mpNext;
+            } else {
+                it = UnlinkParticle(it);
+                RemoveParticle(this, p);
+            }
+        }
+    } else {
+        while (it != (cParticle*)&mParticles) {
+            cParticle* const p = it;
+            if (StepBallistic(p, fDeltaTime, mDesc, this)) {
+                mBoundingBox.Expand(p->mPosition);
+                it = it->mpNext;
+            } else {
+                it = UnlinkParticle(it);
+                RemoveParticle(this, p);
+            }
+        }
+    }
+
+    if (!mDelayedStopActive && !m22c)
+        ((cParticlesEffect_s00ab1400*)this)->GenerateNewParticles(fDeltaTime);
+
+    const float maxSize = mRigidTransform.mScale * mMaxParticleSize * m198 * m194;
+    ((::S5&)mBoundingBox).m95a0((unsigned char*)&mRigidTransform);
+    if (mSoundIndex >= 0)
+        mpAudioSource->GetHandle()->UpdateFirst(mSoundIndex, mBoundingBox, maxSize);
+    else if (mSoundIndex2 >= 0)
+        mpAudioSource->GetHandle()->UpdateSecond(mSoundIndex2, mBoundingBox, maxSize);
+
+    if (mParticleCount == 0 && mDelayedStopActive) {
+        mStarted = false;
+        if (mSoundIndex >= 0)
+            mpAudioSource->GetHandle()->StopFirst(mSoundIndex, 0);
+        else if (mSoundIndex2 >= 0)
+            mpAudioSource->GetHandle()->StopSecond(mSoundIndex2, 0);
+        if (mpStopSlot.mpObject)
+            mpStopSlot.mpObject->mSink.OnStop(0);
+        return;
+    }
+
+    if (mDesc->Flag(19)) {
+        mRandomWalkState.mNextTime -= fDeltaTime;
+        while (mRandomWalkState.mNextTime < 0.0f)
+            ((cRWState&)mRandomWalkState).Update(mDesc->mRandomWalk);
+    }
+
+    mLastEmitLocation = location;
+    if (mDesc->Flag(21))
+        pStats->mModelSamples += mParticleCount;
+    else
+        pStats->mTextureSamples += mParticleCount;
+}
+
+} }  // namespace EA::Swarm
+
 // 0x01471064
 extern "C" { float g_fHalf = 0.5f; }
 // 0x013eecd8
@@ -5946,9 +6344,7 @@ int g_1676088;     // 0x01676088
 int g_167608c;     // 0x0167608c
 extern "C" float DAT_014595f4 = -999.0f;   // 0x014595f4
 extern "C" float DAT_014595f8 = 0.066f;    // 0x014595f8
-extern "C" { float DAT_016795bc; }   // 0x016795bc
-extern "C" { float DAT_016795c0; }   // 0x016795c0
-extern "C" { float DAT_016795c4; }   // 0x016795c4
+cSPVector3 gRibbonDefaultForce;       // 0x016795bc
 float g_1459634 = -999.0f;   // 0x01459634
 V2_s00ab9220 g_16797c0;   // 0x016797c0
 V3_s00ab9220 g_1679790;   // 0x01679790
