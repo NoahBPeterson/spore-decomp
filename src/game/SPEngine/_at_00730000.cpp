@@ -55,6 +55,7 @@ struct Mat3_s0073_3230 {
     Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = cSPVector3(m.r[0]); r[1] = cSPVector3(m.r[1]); r[2] = cSPVector3(m.r[2]); }
 };
 struct ContV;
+struct EltArrayRet;
 struct EltArrayRet_s0073_2410
 {
     int32_t  mNumElts;    // +0x00
@@ -74,7 +75,7 @@ struct ContV
     int32_t mC;    // +0x0c
     int32_t m10;   // +0x10
     EltArrayRet_s0073_2410 Make16();
-    EltArrayRet_s0073_2410 Make4();
+    EltArrayRet Make4();
 };
 inline EltArrayRet_s0073_2410::EltArrayRet_s0073_2410(int32_t n, uint8_t* d, uint16_t sz, uint16_t st, ContV* rc)
     : mNumElts(n), mData(d), mEltSize(sz), mEltStride(st), mRC(rc)
@@ -227,16 +228,6 @@ struct SlotObj
     int32_t  mC;
     EltArray_s0073_4380 mElt;      // +0x10
 };
-struct VObj { void* vt[1]; };
-#define VT(p) (((VObj*)(p))->vt)
-typedef void      (__thiscall *Fn_vv)(void*);
-typedef void      (__thiscall *Fn_vvp)(void*, void*);
-typedef void*     (__thiscall *Fn_pvi)(void*, int);
-typedef EltArray_s0073_4380* (__thiscall *Fn_pav)(void*, void*);
-void  FUN_00734380(int, int, float);
-int*  FUN_00733760(int);
-EltArray_s0073_4380* FUN_00732ff0(void*);
-void  FUN_00424f70(void*);
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
@@ -476,60 +467,66 @@ void FUN_00733f20(void* pm)
     }
 }
 
+void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void operator delete(void*, const char*, int, unsigned int, const char*, int);
+
+struct StreamOwner {
+    ResObj760* value;
+    explicit StreamOwner(ResObj760* p) : value(p) { RefAddRef(value); }
+    ~StreamOwner() { RefRelease(value); }
+};
+
+struct EltArrayRet : EltArray_s0073_4380 {
+    ~EltArrayRet() { RefRelease(mRC); }
+};
+
+struct OwnedSlot : SlotObj {
+    ~OwnedSlot() { RefRelease(mElt.mRC); }
+};
+
 // @ 0x00734380
-void FUN_00734380(int param_1, int param_2, float fac)
+void FUN_00734380(int model, int usage, float fac)
 {
     (void)fac;
-    float f3[3];
-    int idx = FUN_0071ddc0(param_1, param_2, -1, 0, 0xe);
+    int idx = FUN_0071ddc0(model, usage, -1, 0, 0xe);
     if (idx < 0) return;
 
-    SlotObj* slot = (SlotObj*)(*(int*)(param_1 + 8) + idx * 0x20);
+    StreamVec* streams = reinterpret_cast<StreamVec*>(model);
+    SlotObj* slot = reinterpret_cast<SlotObj*>(streams->mBegin) + idx;
     if (!(slot->m8 > 2 && slot->m8 < 5)) return;
 
     uint32_t n = (uint32_t)slot->mElt.mNumElts;
     uint8_t* src = slot->mElt.mData;
-    uint16_t stride = slot->mElt.mEltStride;
 
-    void* mem = operator new[](0x24, "Graphics", 0, 0, 0, 0);
-    void* obj;
-    if (mem != 0) obj = ((Fn_pvi)FUN_00733760)(mem, (int)n);
-    else          obj = 0;
-
-    if (obj != 0) ((Fn_vv)VT(obj)[0])(obj);
-
+    StreamOwner owner(new ("Graphics", 0, 0, 0, 0) ResObj760(n));
     if (n != 0)
     {
-        int* out = (int*)((void**)obj)[3];
+        int* out = owner.value->mArr.mBegin;
         for (uint32_t i = 0; i < n; i++)
         {
-            float* s = (float*)(src + i * stride);
+            float* s = (float*)(src + i * slot->mElt.mEltStride);
             float x = s[0], y = s[1], z = s[2];
             int r = (int)(x * 127.0f) + 0x7f;
             int g = (int)(y * 127.0f) + 0x7f;
             int b = (int)(z * 127.0f) + 0x7f;
             out[i] = (((b << 8) | g) << 8) | r;
-            f3[0] = x; f3[1] = y; f3[2] = z;
         }
     }
 
-    EltArray_s0073_4380* ea = ((Fn_pav)FUN_00732ff0)(obj, f3);
+    EltArrayRet array = reinterpret_cast<ContV*>(owner.value)->Make4();
 
-    SlotObj tmp;
-    tmp.m0     = param_2;
+    OwnedSlot tmp;
+    tmp.m0     = usage;
     tmp.m4     = slot->m4;
     tmp.m8     = 7;
     tmp.mC     = slot->mC;
-    tmp.mElt   = *ea;
-    if (tmp.mElt.mRC != 0) ((Fn_vv)VT(tmp.mElt.mRC)[0])(tmp.mElt.mRC);
+    tmp.mElt   = array;
+    RefAddRef(tmp.mElt.mRC);
 
-    slot->m0 = param_2;
+    slot->m0 = usage;
     slot->m8 = 7;
-    ((Fn_vvp)FUN_00424f70)(&slot->mElt, &tmp.mElt);
-
-    if (tmp.mElt.mRC != 0) ((Fn_vv)VT(tmp.mElt.mRC)[1])(tmp.mElt.mRC);
-    void* h30 = 0;              // original reads an unwritten frame slot here
-    if (h30 != 0) ((Fn_vv)VT(h30)[1])(h30);
-    if (obj != 0) ((Fn_vv)VT(obj)[1])(obj);
+    reinterpret_cast<Handle*>(&slot->mElt)->Assign(reinterpret_cast<const Handle*>(&tmp.mElt));
 }
 
+// @ 0x01211470 __unwindfunclet$?FUN_00734380@@YAXHHM@Z$0
+// Unwind cleanup generated for the packed vertex stream builder (0x00734380).

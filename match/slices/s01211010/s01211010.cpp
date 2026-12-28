@@ -138,14 +138,6 @@ void* __cdecl s012114d0_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211500
-void* __cdecl s01211500_cleanup(Frame fp)
-{
-    cleanup_delete(((void**)((char*)fp - 0x28))[0], g_tagUI13eb8a4);
-    return 0;
-}
-
-// ============================================================================================================
 // @ 0x01211540  operator_delete__ on [ebp-0x20] (tag "Graphics"), then the -0x1c sub-object
 void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
 void operator delete(void*, const char*, int, unsigned int, const char*, int); // 0x00f47410
