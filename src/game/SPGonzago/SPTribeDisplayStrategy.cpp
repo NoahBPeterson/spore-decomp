@@ -2436,69 +2436,114 @@ void cPosseSet::Init()
     ((SP::cString*)t1047)->SP::cString::~cString();
 }
 
+// ---- items for cTribeDisplayStrategy::FUN_00cca3d0
+struct PosseInteraction {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual u32 GetInteractionID();                       // +0x1c
+};
+struct PosseInteractionAgent {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c();
+    virtual PosseInteraction* GetActiveInteraction();     // +0x20
+};
+struct PosseTool {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54();
+    virtual int GetToolType();                            // +0x58
+};
+struct PosseBehavior {
+    char mOrders[0x1d8];                                  // the agent's orders come first
+    u32  mnBehaviorID;                                    // +0x1d8
+};
+struct PosseCitizen {
+    char mUnused000[0x58];
+    PosseInteractionAgent mAgent;                         // +0x058
+    char mUnused05c[0xb4c - 0x5c];
+    PosseBehavior* mpBehavior;                            // +0xb4c
+    char mUnusedb50[0xb5e - 0xb50];
+    bool mbDead;                                          // +0xb5e
+};
+enum { kActivityNone = 0 };
+
+// The posse icon for what a tribe member is doing: by its behavior, else by the interaction it takes part in.
 // @ 0x00cca3d0
-u32 cTribeDisplayStrategy::FUN_00cca3d0(void* citizen)
+u32 cTribeDisplayStrategy::FUN_00cca3d0(void* pMember)
 {
-    u8* p = (u8*)this;
-    u8* c = (u8*)citizen;
-    if (ldu8(p, 0xb5e) != 0) {
-        return 0;
+    PosseCitizen* citizen = (PosseCitizen*)pMember;
+    if (citizen->mbDead)
+        return kActivityNone;
+
+    switch (citizen->mpBehavior->mnBehaviorID) {
+    case 0x4623e0c: {
+        const int* pOrder = (const int*)((cAgentOrderManager*)citizen->mpBehavior)->FirstPending();
+        if (pOrder != 0) {
+            switch (*pOrder) {
+            case 8:
+                return 4;
+            case 9:
+                return 14;
+            }
+        }
+        break;
     }
-    u32 v = ldu32(*(void**)((char*)p + 0xb4c), 0x1d8);
-    if (v < 0x4639cd2) {
-        if (v == 0x4639cd1) return 7;
-        if (v < 0x4625f65) {
-            if (v == 0x4625f64) return 9;
-            if (v == 0x4611ff4) return 8;
-            if (v == 0x461300f) return 3;
-            if (v == 0x4623e0c) {
-                void* o = ((cAgentOrderManager*)*(void**)((char*)p + 0xb4c))->FirstPending();
-                if (o != 0) {
-                    int k = *(int*)o;
-                    if (k == 8) return 4;
-                    if (k == 9) return 0xe;
+    case 0x462855e:
+    case 0xf56baff5:
+        return 14;
+    case 0x461300f:
+        return 3;
+    case 0x4625f64:
+        return 9;
+    case 0x462854d: {
+        const int* pOrder = (const int*)((cAgentOrderManager*)citizen->mpBehavior)->FirstPending();
+        if (pOrder != 0 && *pOrder == 3) {
+            PosseTool* pTool = (PosseTool*)FUN_00cca0c0((void*)(pOrder + 10));
+            if (pTool != 0) {
+                switch (pTool->GetToolType()) {
+                case 1:
+                case 2:
+                case 3:
+                case 9:
+                    return 10;
+                case 4:
+                case 5:
+                case 6:
+                    return 13;
+                case 7:
+                    return 12;
+                case 8:
+                    return 11;
                 }
             }
-        } else if (v == 0x462854d) {
-            void* o = ((cAgentOrderManager*)*(void**)((char*)p + 0xb4c))->FirstPending();
-            if (o != 0 && *(int*)o == 3) {
-                void* a = FUN_00cca0c0((char*)o + 0x28);
-                if (a != 0) {
-                    u32 s = (u32)(*(int(__thiscall**)(void*))((char*)vtbl(a) + 0x58))(a);
-                    s -= 1;
-                    if (s <= 8) {
-                        static const u8 tbl[9] = { 10, 10, 10, 13, 13, 13, 12, 11, 10 };
-                        return tbl[s];
-                    }
-                }
-            }
-        } else if (v == 0x462854e) {
-            return 1;
-        } else if (v == 0x462855e) {
-            return 0xe;
         }
-    } else {
-        if (v < 0x569236f) {
-            if (v == 0x569236e) return 7;
-            if (v == 0x5218bb3) return 1;
-            if (v == 0x562aa6f) return 8;
-            if (v == 0x562c0fb) return 8;
-        } else if (v == 0x5b9b7f5) {
-            return 7;
-        } else if (v == 0xb46e8803) {
-            return 5;
-        } else if (v == 0xf56baff5) {
-            return 0xe;
+        break;
+    }
+    case 0x4611ff4:
+    case 0x562aa6f:
+    case 0x562c0fb:
+        return 8;
+    case 0x462854e:
+    case 0x5218bb3:
+        return 1;
+    case 0xb46e8803:
+        return 5;
+    case 0x4639cd1:
+    case 0x569236e:
+    case 0x5b9b7f5:
+        return 7;
+    }
+
+    PosseInteraction* pInteraction = citizen->mAgent.GetActiveInteraction();
+    if (pInteraction != 0) {
+        switch (pInteraction->GetInteractionID()) {
+        case 0x3c19bc97:
+            return 6;
+        case 0xf09b40e0:
+            return 2;
         }
     }
-    void* q = (void*)(*(int(__thiscall**)(void*))((char*)vtbl(p) + 0x20))(p);
-    if (q != 0) {
-        u32 id = (u32)(*(int(__thiscall**)(void*))((char*)vtbl(q) + 0x1c))(q);
-        if (id == 0x3c19bc97) return 6;
-        if (id == 0xf09b40e0) return 2;
-    }
-    (void)c;
-    return 0;
+    return kActivityNone;
 }
 
 struct S1_00cca5b0;

@@ -2011,12 +2011,6 @@ __declspec(noinline) IntVector::IntVector(int count, int value)
     DoInitialize(count, value, tag);
 }
 
-// @ 0x00722d00
-void __cdecl BuildTextureChart(int param_1)
-{
-    (void)param_1;
-}
-
 __forceinline SP::cEltArrayRef::cEltArrayRef(SP::cEltArrayRef const& o)
     : mNumElts(o.mNumElts), mData(o.mData), mEltSize(o.mEltSize), mEltStride(o.mEltStride), mDataRC(o.mDataRC)
 {
