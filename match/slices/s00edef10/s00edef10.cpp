@@ -3,13 +3,13 @@
 // Spore scenario-editor "behavior" UI helpers (UI::cScenarioEditModeBehaviorUI
 // and friends) plus Simulator::cHideOnMoveScreenPosition.
 #include "types.h"
+#include "../../../src/game/include/cSPUILayout.h"
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 
 extern void* DAT_016c7aa4;
-extern int   DAT_0148a708[];
 
 struct Mgrs {
     char pad00[0x10];
@@ -33,9 +33,7 @@ struct Mgrs {
 #define VCP2F(p,off,a,b,f) (((void*(__thiscall*)(void*,int,int,float))VTP(p)[(off)/4])((void*)(p),(int)(a),(int)(b),(float)(f)))
 
 extern "C" int FindWindowByID(void*, int, int);
-extern "C" int FUN_00eece20(int);
 extern "C" int FUN_00efc520();
-extern "C" int FUN_00f078a0();
 extern "C" int FUN_00f3e8a0(int, int);
 extern "C" int FUN_00f26440(void*, int);
 extern "C" int FUN_00f28c10(void*, int);
@@ -363,59 +361,91 @@ static __declspec(noinline) void __cdecl f00edf2c0(int obj, int window, int visi
 }
 
 // ============================================================ 0x00edef10
-struct Win { char pad[4]; void* FindWindowByID(int, int); };
+int __cdecl ResourceKeyToIcon(int* key);   // 0x00eece20
+int FUN_00f078a0();                        // 0x00f078a0
+namespace s00f3de30 { class cX { public: void* FUN_00f3e8a0(int id); }; }   // 0x00f3e8a0
+extern const unsigned int kCategoryWindowIDs[6];   // 0x0148a708
+
+// The slots of EA::UTFWin::IWindow and EA::UTFWinControls::IWinButton that this panel calls.
+struct PanelButton {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
+    virtual void SetButtonStateFlag(unsigned int flag, bool on);   // +0x28
+};
+struct PanelWindow {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void s02();
+    virtual void* AsInterface(unsigned int id);                    // +0x0c
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void SetFlag(unsigned int flag, bool on);              // +0x7c
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55();
+    virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual PanelWindow* GetChild(unsigned int id, bool recurse);  // +0xf0
+};
+
+struct BehaviorPanel {
+    char pad00[0x10];
+    cSPUILayout* mpLayout;                             // +0x10
+    int m14;
+    EA::AutoRefCount<PanelWindow> mpWindow;            // +0x18 (the shown category window)
+    int m1c;
+    int mID;                                           // +0x20
+};
+
+// The window of the category that an object type belongs to.
+static __forceinline unsigned int GetCategoryWindowID(int type)
+{
+    switch (type) {
+    case (int)0xe34e8a60: return 0x79305e0;
+    case (int)0xb10e526f: return 0x79306c0;
+    case (int)0xcf56099a: return 0x79315e8;
+    case (int)0xd37c1045:
+    case 0x5b3d1d0d:      return 0x7930648;
+    case 0x6031c03a:      return 0x79306f0;
+    case (int)0xe137ff08:
+    case 0x7998ce71:      return 0x83ca530;
+    default:              return 0x83ca530;
+    }
+}
+
+static __forceinline void SetWindowFlag(PanelWindow* window, unsigned int flag, bool on)
+{
+    if (window)
+        window->SetFlag(flag, on);
+}
+
+static __forceinline void SetWindowButtonFlag(PanelWindow* window, unsigned int flag, bool on)
+{
+    if (window) {
+        PanelButton* const button = (PanelButton*)window->AsInterface(0x8ed27e7a);
+        if (button)
+            button->SetButtonStateFlag(flag, on);
+    }
+}
+
 // @ 0x00edef10
 void Ed::FEF10()
 {
-    int* self = (int*)this;
-    char* t = (char*)self;
-    int v = MGR()->F3e8a0(*(int*)(t + 0x20));
-    if (v == 0)
+    BehaviorPanel* const panel = (BehaviorPanel*)this;
+    s00f3de30::cX* const objects = (s00f3de30::cX*)MGR();
+    int* const key = (int*)objects->FUN_00f3e8a0(panel->mID);
+    if (!key)
         return;
-    int h = FUN_00eece20(v);
-    int val;
-    switch (h) {
-    case (int)0xe34e8a60: val = 0x79305e0; break;
-    case (int)0xb10e526f: val = 0x79306c0; break;
-    case (int)0xcf56099a: val = 0x79315e8; break;
-    case (int)0xd37c1045:
-    case 0x5b3d1d0d:      val = 0x7930648; break;
-    case 0x6031c03a:      val = 0x79306f0; break;
-    default:              val = 0x83ca530; break;
+    const unsigned int windowID = GetCategoryWindowID(ResourceKeyToIcon(key));
+    for (unsigned int i = 0; i < 6; ++i) {
+        cSPUILayout* const layout = panel->mpLayout;
+        SetWindowFlag((PanelWindow*)layout->FindWindowByID(kCategoryWindowIDs[i], true), 1, kCategoryWindowIDs[i] == windowID);
     }
-    for (unsigned u = 0; u < 0x18; u += 4) {
-        int id = *(int*)((char*)DAT_0148a708 + u);
-        bool sel = (id == val);
-        void* w = ((Win*)*(void**)(t + 0x10))->FindWindowByID(id, 1);
-        if (w != 0)
-            VC2(w, 0x7c, 1, sel);
-    }
-    void* nw = ((Win*)*(void**)(t + 0x10))->FindWindowByID(val, 1);
-    void* old = *(void**)(t + 0x18);
-    if (nw != old) {
-        if (nw != 0)
-            VC0(nw, 0);
-        *(void**)(t + 0x18) = nw;
-        if (old != 0)
-            VC0(old, 4);
-    }
-    char flag;
-    int m = FUN_00f078a0();
-    if (m == 2) {
-        flag = 1;
-    } else {
-        int n2 = FUN_00f078a0();
-        flag = 0;
-        if (n2 == 1)
-            flag = 1;
-    }
-    void* p = *(void**)(t + 0x18);
-    void* q = VCP2(p, 0xf0, 0x74656a0, 1);
-    if (q != 0) {
-        void* r = VCP1(q, 0xc, 0x8ed27e7a);
-        if (r != 0)
-            VC2(r, 0x28, 4, flag);
-    }
+    cSPUILayout* const layout = panel->mpLayout;
+    panel->mpWindow = (PanelWindow*)layout->FindWindowByID(windowID, true);
+    SetWindowButtonFlag(panel->mpWindow->GetChild(0x74656a0, true), 4, FUN_00f078a0() == 2 || FUN_00f078a0() == 1);
 }
 
 // ============================================================ 0x00edf090

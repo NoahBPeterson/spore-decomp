@@ -3338,6 +3338,14 @@ static __forceinline cTribePlanConfiguration_s00ce_2330* ConfigurationOf_s00ce3b
 inline const float& MaxRef_s00ce3b60(const float& a, const float& b) { return a < b ? b : a; }
 // (by value on purpose: retail keeps the chosen rate in a temporary)
 inline float Max_s00ce3b60(const float& a, const float& b) { return MaxRef_s00ce3b60(a, b); }
+// The tribe's order list, a base class of the tribe: the conversion tests the pointer.
+static __forceinline COrder* OrdersOf_s00ce3b60(Tribe_s00ce3b60* tribe)
+{
+    COrder* orders = 0;
+    if (tribe)
+        orders = (COrder*)tribe->mCommunity;
+    return orders;
+}
 
 // @ 0x00ce3b60
 // Every two seconds: saves food for the next preferred tool, then buys it and puts it down near the tribe.
@@ -3359,14 +3367,14 @@ bool __cdecl FUN_00ce3b60(PlannerContext_s00ce3b60* context, int, int, int, int,
     cTribePlanConfiguration_s00ce_2330* const config = ConfigurationOf_s00ce3b60(plan);
     if (config->mDesiredFood + plan->mFoodRequired >= food) {
         cTribePlanConfiguration_s00ce_2330* const rates = ConfigurationOf_s00ce3b60(plan);
-        Archetype_s00ce3b60* const archetype = (Archetype_s00ce3b60*)TribeArchetypeData(tribe->mArchetype);
+        Archetype_s00ce3b60* const archetype = (Archetype_s00ce3b60*)TribeArchetypeData(tribe->mArchetype ? tribe->mArchetype : 0);
         const float minimumRate =
-            SP::GetPropertyFloat(archetype->mpProperties, kPropFoodRate, 0.1f);
+            SP::GetPropertyFloat(archetype->mpProperties ? archetype->mpProperties : 0, kPropFoodRate, 0.1f);
         const float& rate = Max_s00ce3b60(minimumRate, rates->mFoodRate);
         plan->mFoodAccumulated += rate * context->mNumAdults * deltaTime;
         if (plan->mFoodAccumulated > 1.0f) {
-            ((COrder*)SP::BundleManager())->FUN_00ac7ab0(plan->mFoodAccumulated, (COrder*)tribe->mCommunity,
-                                                         GetTribeDiet((Tribe*)tribe));
+            const int diet = GetTribeDiet((Tribe*)tribe);
+            ((COrder*)SP::BundleManager())->FUN_00ac7ab0(plan->mFoodAccumulated, OrdersOf_s00ce3b60(tribe), diet);
             plan->mFoodAccumulated = 0.0f;
         }
     }
