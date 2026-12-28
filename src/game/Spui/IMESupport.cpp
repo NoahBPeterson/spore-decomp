@@ -847,6 +847,52 @@ static __forceinline GridWindow* NewGridWindow()
     void* const mem = AllocAligned(sizeof(GridWindow), 8, g_name_WinGrid, (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
     return (GridWindow*)new (mem) Grid_00977600;
 }
+// The candidates an IME offers for the text it is composing, and the one that is selected.
+struct IMECandidates {
+    const wchar_t* const* mpText;                                 // +0x00
+    uint32_t              mCount;                                 // +0x04
+    int                   mSelection;                             // +0x08
+};
+
+struct FontMetrics_s007f49b0 {                                    // EA::Text::FontMetrics
+    uint32_t mnSize;                                              // +0x00
+    float    mfPitch, mfEmSize, mfItalicAngle, mfAdvanceXMax, mfHAdvanceXMax, mfAscent, mfDescent;
+    float    mfLineHeight;                                        // +0x20
+    float    mData24[8];
+    FontMetrics_s007f49b0() : mnSize(0) {}
+};
+
+struct BasicString16;
+extern "C" BasicString16* __cdecl FUN_004c0530(BasicString16* self, const wchar_t* format, ...) throw(...);        // 0x004c0530
+extern "C" void AnchorWindowToWindow_00807340(EA::UTFWin::IWindow* window, EA::UTFWin::IWindow* anchor, uint32_t flags, int offset) throw(...);  // 0x00807340
+struct S_0095fba0 { void FUN_0095fba0(); };                       // 0x0095fba0 EA::UTFWin::Window::GetTypesetter
+typedef EA::Text::Typesetter* (S_0095fba0::*TypesetterGetter)();
+char* __fastcall FUN_007f30d0(char* window);                      // 0x007f30d0 the window's IWindow
+
+// eastl::fixed_string<wchar_t, 256>
+struct FixedString16 {
+    wchar_t* mpBegin;                                             // +0x00
+    wchar_t* mpEnd;                                               // +0x04
+    wchar_t* mpCapacity;                                          // +0x08
+    int      mPad;                                                // +0x0c
+    wchar_t* mpPoolBegin;                                         // +0x10
+    wchar_t  mBuffer[0x100];                                      // +0x14
+    FixedString16() : mpPoolBegin(mBuffer) { Reset(); }
+    FixedString16(const wchar_t* text) : mpPoolBegin(mBuffer)
+    {
+        Reset();
+        ((WideFixedBuf*)this)->append(text, text + WLen((const wchar16*)text));
+    }
+    ~FixedString16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void Reset() { mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 0x100; *mpBegin = 0; }
+    const wchar_t* data() const { return mpBegin; }
+    uint32_t length() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
 // The window that lists the candidates for the text an IME is composing.
 class IMECandidateList : public EA::UTFWin::Window, public EA::Messaging::IHandler {
 public:
@@ -857,6 +903,10 @@ public:
     void Destruct();                                              // 0x007f3cc0
     void ShutdownList();                                          // 0x007f4090
     bool Init(void* messageServer);                               // 0x007f3d20
+    void SetupWindow(const IMECandidates& candidates);            // 0x007f49b0
+    float GetTextWidth(const wchar_t* text, uint32_t length);
+    float ParentWidth() { const EA::RectT<float>& area = GetParent()->GetPhysicalArea(); return area.mRight - area.mLeft; }
+    float ParentHeight() { const EA::RectT<float>& area = GetParent()->GetPhysicalArea(); return area.mBottom - area.mTop; }
     const uint32_t& TextStyleId() const { return ((const uint32_t*)this)[0xc0 / 4]; }   // retail's Window::mTextStyle
 
     EA::Messaging::Server* mpMessageServer;                       // +0x210
@@ -1351,10 +1401,112 @@ IMECompositionS* IMECompositionS::Construct()
     return (IMECompositionS*)t1002;
 }
 
-// @ 0x007f49b0
-void IMECandidateListS_SetupWindow(void* self)
+// A rectangle copied component by component.
+struct WindowArea : EA::RectT<float> {
+    WindowArea(const EA::RectT<float>& area) { *this = area; }
+    WindowArea& operator=(const EA::RectT<float>& area) { mLeft = area.mLeft; mTop = area.mTop; mRight = area.mRight; mBottom = area.mBottom; return *this; }
+};
+template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+
+inline float IMECandidateList::GetTextWidth(const wchar_t* text, uint32_t length)
 {
-    (void)self;
+    EA::Text::Typesetter* const typesetter = (((S_0095fba0*)this)->*(TypesetterGetter)&S_0095fba0::FUN_0095fba0)();
+    const EA::Text::TextStyle* const style = mpTextStyle;
+    if (text && style) {
+        typesetter->LayoutLine(text, length, 0.0f, 0.0f, style);
+        return typesetter->GetLineLayout().mLineMetrics.mfSpace;
+    }
+    return 0.0f;
+}
+
+// Fills the grid with the candidates, sizes the window to them and keeps it inside its parent, next to the text.
+// @ 0x007f49b0
+void IMECandidateList::SetupWindow(const IMECandidates& candidates)
+{
+    FontMetrics_s007f49b0 metrics;
+    mpFont->GetFontMetrics((EA::Text::FontMetrics&)metrics);
+    const float lineHeight = metrics.mfLineHeight;
+
+    EA::RectT<int> used;
+    mpWinGrid->GetCellUsedRange(used);
+    const int rows = used.mBottom - used.mTop;
+    if (rows != 0)
+        mpWinGrid->DeleteRows(0, rows, 3);
+    mpWinGrid->SetDefaultRowHeight(lineHeight);
+
+    int numberWidth, textWidth;
+    textWidth = numberWidth = 12;
+    for (uint32_t i = 0; i < candidates.mCount; ++i) {
+        FixedString16 number;
+        FUN_004c0530((BasicString16*)&number, L"%d", i + 1);
+        mpWinGrid->SetCellTextValue(0, i, number.data(), number.length(), 1, false);
+        const int width = (int)GetTextWidth(number.data(), number.length()) + 2;
+        if (numberWidth < width)
+            numberWidth = width;
+
+        FixedString16 text(candidates.mpText[i]);
+        mpWinGrid->SetCellTextValue(1, i, text.data(), text.length(), 1, false);
+        const int width2 = (int)GetTextWidth(text.data(), text.length()) + 2;
+        if (textWidth < width2)
+            textWidth = width2;
+    }
+
+    numberWidth += 4;
+    textWidth += 4;
+    const float gutter = lineHeight * 0.125f;
+    const uint32_t visibleRows = Min(candidates.mCount, 9u);
+    const float gutters = gutter * 2.0f;
+    const float width = (float)(numberWidth + textWidth) + gutters;
+    const float height = (gutters + lineHeight) * (float)visibleRows;
+    mpWinGrid->SetCellGutters(gutter, gutter, gutter, gutter);
+    mpWinGrid->SetColumnWidth(0, 1, (float)numberWidth + gutters);
+    mpWinGrid->SetColumnWidth(1, 1, (float)textWidth + gutters);
+    mpWinGrid->AsIWindow()->SetPhysicalSize(width, height);
+    mpWinGrid->AsIWindow()->SetPhysicalPosition(6.0f, 6.0f);
+    mpWinGrid->SetSelection(0, candidates.mSelection);
+    mpWinGrid->MakeCellVisible(0, candidates.mSelection);
+
+    const EA::Point2DT<float> size(width + 14.0f, height + 12.0f);
+    SetPhysicalSize(size.x, size.y);
+    const EA::Point2DT<float> parentSize(ParentWidth(), ParentHeight());
+    WindowArea area = GetPhysicalArea();
+    bool moved = false;
+    if (mpFocusWindow) {
+        const uint32_t anchors[4] = { 0x14, 0x12, 0x84, 0x82 };
+        const WindowArea parentArea = GetParent()->GetPhysicalArea();
+        uint32_t i = 0;
+        EA::UTFWin::IWindow* const self = (EA::UTFWin::IWindow*)FUN_007f30d0((char*)this);
+        for (; i < 4; ++i) {
+            AnchorWindowToWindow_00807340(mpFocusWindow, self, anchors[i], 0);
+            area = GetPhysicalArea();
+            if (area.mLeft >= parentArea.mLeft && parentArea.mRight >= area.mRight && area.mTop >= parentArea.mTop && parentArea.mBottom >= area.mBottom)
+                break;
+        }
+    } else {
+        if (0.0f >= area.mLeft) {
+            area.mLeft = 1.0f;
+            moved = true;
+        }
+        if (0.0f >= area.mTop) {
+            area.mTop = 1.0f;
+            moved = true;
+        }
+        if (area.mRight >= parentSize.x) {
+            const float offset = -(area.mRight - parentSize.x + 1.0f);
+            area.mLeft += offset;
+            area.mRight += offset;
+            moved = true;
+        }
+        if (area.mBottom >= parentSize.y) {
+            const float offset = -(area.mBottom - parentSize.y + 1.0f);
+            area.mTop += offset;
+            area.mBottom += offset;
+            moved = true;
+        }
+        if (moved)
+            SetPhysicalArea(area);
+    }
+    Invalidate();
 }
 
 // @ 0x007f50f0

@@ -1560,41 +1560,78 @@ void __fastcall FUN_00e21040(SwModelPair* self, s32, s32 frame)
   FUN_00e20f10(self->p1, (float*)&DAT_016a0dd0);
 }
 
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct ShaderRow {
+  float x, y, z, w;
+  ShaderRow() {}
+  ShaderRow(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+};
+// The shader constant block vtbl_Swarm::MapDescription describes; here it holds one 4 x 4 matrix.
+struct ShaderData {
+  void** vtbl;                 // +0x00
+  u16    mnType;               // +0x04
+  u16    mnSize;               // +0x06
+  void*  mpData;               // +0x08
+};
+struct ShaderConstants : ShaderData {
+  ShaderRow mRows[16];         // +0x0c
+  ShaderConstants()
+  {
+    mnType = 0x206;
+    mnSize = 0x100;
+    vtbl = (void**)kMapDescriptionVtable;
+    mpData = mRows;
+  }
+};
+struct ShaderConstantVector {
+  const ShaderData** mpBegin;
+  const ShaderData** mpEnd;
+  const ShaderData** mpCapacity;
+  u32 mAllocator[2];
+  __forceinline void push_back(const ShaderData* const& pConstants)
+  {
+    if (mpEnd < mpCapacity) {
+      const ShaderData** p = mpEnd++;
+      if (p)
+        *p = pConstants;
+    } else {
+      ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)pConstants);
+    }
+  }
+};
+struct ShaderConstantList {          // Simulator::cCreatureAbility's constructor (0x0077d1d0) also builds this list
+  u32 mUnused[2];
+  ShaderConstantVector mConstants;   // +0x08
+};
+struct ModelRenderer {
+#define V4(a, b, c, d) virtual void a(); virtual void b(); virtual void c(); virtual void d();
+  V4(v00, v01, v02, v03) V4(v04, v05, v06, v07) V4(v08, v09, v10, v11) V4(v12, v13, v14, v15) V4(v16, v17, v18, v19)
+  V4(v20, v21, v22, v23) V4(v24, v25, v26, v27) V4(v28, v29, v30, v31) V4(v32, v33, v34, v35) V4(v36, v37, v38, v39)
+#undef V4
+  virtual void v40();
+  virtual void SetConstants(SwModel* pModel, ShaderConstantList* pConstants, int nGroup);   // +0xa4
+};
+
+// Gives a planet impostor's model its own texture transform, the identity to start with.
 // @ 0x00e210b0
 void __cdecl FUN_00e210b0(void* effect)
 {
-  if (!effect)
+  SwModel* pModel = (SwModel*)effect;
+  if (!pModel)
     return;
-  *(u32*)((char*)effect + 4) |= 0x12;
+  pModel->mRefFlags |= 0x12;
 
-  MapDescription* md = (MapDescription*)operator new[](0x10c, "Simulator", 0, 0, 0, 0);
-  if (md) {
-    md->w4 = 0x206;
-    md->w6 = 0x100;
-    md->vtbl = (void**)kMapDescriptionVtable;   // vtbl_Swarm::MapDescription
-    md->p8 = (char*)md + 0xc;
-  }
-  float* f = (float*)((char*)md + 0xc);
-  f[0] = 1.0f; f[1] = 0.0f; f[2] = 0.0f; f[3] = 0.0f;
-  f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f; f[7] = 0.0f;
-  f[8] = 0.0f; f[9] = 0.0f; f[10] = 1.0f; f[11] = 0.0f;
-  f[12] = 0.0f; f[13] = 0.0f; f[14] = 0.0f; f[15] = 1.0f;
+  ShaderConstants* pConstants = new ("Simulator", 0, 0, 0, 0) ShaderConstants;
+  pConstants->mRows[0] = ShaderRow(1.0f, 0.0f, 0.0f, 0.0f);
+  pConstants->mRows[1] = ShaderRow(0.0f, 1.0f, 0.0f, 0.0f);
+  pConstants->mRows[2] = ShaderRow(0.0f, 0.0f, 1.0f, 0.0f);
+  pConstants->mRows[3] = ShaderRow(0.0f, 0.0f, 0.0f, 1.0f);
 
-  SimAbility* ca = (SimAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
-  if (ca)
-    ca = (SimAbility*)((void*(__fastcall*)(void*))FUN_0077d1d0)(ca);
-
-  void** cur = ca->vecCur;
-  void*  mdv = md;
-  if (cur < ca->vecEnd) {
-    ca->vecCur = cur + 1;
-    if (cur)
-      *cur = mdv;
-  } else {
-    ((SpUIntVector*)((char*)ca + 8))->DoInsertValue((unsigned int*)cur, (const unsigned int&)mdv);
-  }
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());
-  ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
+  void* pMemory = operator new[](sizeof(ShaderConstantList), "Simulator", 0, 0, 0, 0);
+  ShaderConstantList* pList = pMemory ? (ShaderConstantList*)((void*(__fastcall*)(void*))FUN_0077d1d0)(pMemory) : 0;
+  pList->mConstants.push_back(pConstants);
+  ModelRenderer* pRenderer = (ModelRenderer*)((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());
+  pRenderer->SetConstants(pModel, pList, -1);
 }
 
 struct il2c_vc0_s00e21260 {

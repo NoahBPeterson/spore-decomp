@@ -2274,79 +2274,81 @@ void __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step)
 }
 
 // helpers for 0x00ed9990 (StateSync::Set)
-struct Tutorial188_s00ed9150 {
-    int   mType;    // +0x00
-    void* mA;       // +0x04
-    void* mB;       // +0x08
-    char  pad0[0x188 - 0x0c];
+struct StepList_s00ed9150 {                 // an eastl::vector of steps, 0x188 bytes each
+    struct Entry { Step95d0 mStep; char mPad[0x188 - sizeof(Step95d0)]; };
+    Entry* mpBegin;
+    Entry* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    Step95d0& operator[](unsigned int i) { return mpBegin[i].mStep; }
 };
 struct TutVec_s00ed9150 {
-    char         pad0[0x84];
-    Tutorial188_s00ed9150* mBegin;    // +0x84
-    Tutorial188_s00ed9150* mEnd;      // +0x88
+    char pad0[0x84];
+    StepList_s00ed9150 mSteps;              // +0x84
+};
+struct LevelList_s00ed9150 {                // an eastl::vector of levels, 0x4e0 bytes each
+    struct Entry { char mData[0x4e0]; };
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry& operator[](int i) { return mpBegin[i]; }
+};
+struct Definition_s00ed9150 {
+    char pad0[0x70];
+    LevelList_s00ed9150 mLevels;            // +0x70
+};
+struct Point_s00ed9150 { float x, y, z; };
+struct Placed_s00ed9150 {                   // SP::cSpatialObject
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Point_s00ed9150& GetPosition();   // +0x2c
+};
+struct Mission_s00ed9150 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned int id);     // +0x0c
 };
 struct StateSync_s00ed9150 {
     char  pad0[0x04];
-    void* m4;       // +0x04  effect slot 0
-    void* m8;       // +0x08  effect slot 1
-    void* mc;       // +0x0c  effect slot 2
-    void* m10;      // +0x10  path slot 0 A
-    void* m14;      // +0x14  path slot 1 A
-    void* m18;      // +0x18  path slot 2 A
-    void* m1c;      // +0x1c  path slot 0 B
-    void* m20;      // +0x20  path slot 1 B
-    void* m24;      // +0x24  path slot 2 B
-    void __thiscall Set(int v);     // 0x00ed9990
+    void* mEffects[3];      // +0x04
+    void* mPathStarts[3];   // +0x10
+    void* mPathEnds[3];     // +0x1c
+    void __thiscall Set(bool bShowEffects);     // 0x00ed9990
 };
-__forceinline void* FUN_00efe5a0_s00ed9150() { return (void*)FUN_00efe5a0(); }
 void* __fastcall FUN_006c0200_s00ed9150(void*, int);    // 0x6c0200
-__forceinline void* FUN_00b18530(void* p, int) { return (void*)((SP::cGameData_s00b1_81d0*)p)->GetDefinition(); }   // 0xb18530
-__forceinline int FUN_00efc520_s00ed9150() { return FUN_00efc520(); }             // 0xefc520
-__forceinline void* FUN_00f3be60_s00ed9150(void* m, int, int i) { return (void*)((cSphere*)m)->F3be60(i); } // 0xf3be60
 
+// Places the markers of the current level: its three effects, or the paths of the steps of a level that is a tutorial.
 // @ 0x00ed9990
-void StateSync_s00ed9150::Set(int v)
+void StateSync_s00ed9150::Set(bool bShowEffects)
 {
-    if (m4 == 0)
+    if (mEffects[0] == 0)
         return;
 
-    float vec[3] = { 0.0f, 0.0f, 0.0f };
-    int keys[3] = { -1, -1, -1 };
+    int first = -1, second = -1, third = -1;
+    Point_s00ed9150 position;
     Step95d0* steps[3] = { 0, 0, 0 };
-
-    void* edi = FUN_00efe5a0_s00ed9150();
-    if (edi != 0) {
-        void* esi = FUN_006c0200_s00ed9150(edi, 0);
-        if (esi != 0) {
-            void* q = (void*)((FV_ip)(*(void***)edi)[0xc / 4])(edi, 0x1186577);
-            float* vp = (float*)((FV_p_s00ed_9150)(*(void***)q)[0x2c / 4])(q);
-            vec[0] = vp[0];
-            vec[1] = vp[1];
-            vec[2] = vp[2];
-
-            int active = FUN_00efc520_s00ed9150();
-            if (*(int*)esi == -2) {
-                void* mgr = *(void**)((char*)gpGlobalUI + 0x74);
-                TutVec_s00ed9150* tv = (TutVec_s00ed9150*)FUN_00f3be60_s00ed9150(mgr, 0, active);
-                int n = (int)(tv->mEnd - tv->mBegin) / 0x188;
-                for (int i = 0; i < n && i < 3; i++)
-                    steps[i] = (Step95d0*)((char*)tv->mBegin + i * 0x188);
-            } else if (v != 0) {
-                void* obj = FUN_00b18530(edi, 0);
-                char* arr = (char*)(*(void**)((char*)obj + 0x70)) + active * 0x4e0;
-                keys[0] = (int)FUN_00ed8490((int)arr);
-                keys[1] = (int)FUN_00ed8500((int)arr);
-                keys[2] = (int)FUN_00ed8570((int)arr);
+    Mission_s00ed9150* const pMission = (Mission_s00ed9150*)FUN_00efe5a0();
+    if (pMission) {
+        const int* const pKind = ((const int* (__thiscall*)(void*))&FUN_006c0200_s00ed9150)(pMission);
+        if (pKind) {
+            position = ((Placed_s00ed9150*)pMission->AsInterface(0x1186577))->GetPosition();
+            if (*pKind == -2) {
+                cSphere* const pManager = (cSphere*)*(void**)((char*)gpGlobalUI + 0x74);
+                StepList_s00ed9150& list = ((TutVec_s00ed9150*)pManager->F3be60(FUN_00efc520()))->mSteps;
+                for (unsigned int i = 0; i < list.size(); ++i)
+                    steps[i] = &list[i];
+            } else if (bShowEffects) {
+                const int level = FUN_00efc520();
+                const int pLevel = (int)&((Definition_s00ed9150*)((SP::cGameData_s00b1_81d0*)pMission)->GetDefinition())->mLevels[level];
+                first = FUN_00ed8490(pLevel);
+                second = FUN_00ed8500(pLevel);
+                third = FUN_00ed8570(pLevel);
             }
         }
     }
 
-    FUN_00ed9560((int*)&m4, vec, keys[0]);
-    FUN_00ed9560((int*)&m8, vec, keys[1]);
-    FUN_00ed9560((int*)&mc, vec, keys[2]);
-    FUN_00ed95d0((int*)&m10, (int*)&m1c, vec, steps[0]);
-    FUN_00ed95d0((int*)&m14, (int*)&m20, vec, steps[1]);
-    FUN_00ed95d0((int*)&m18, (int*)&m24, vec, steps[2]);
+    FUN_00ed9560((int*)&mEffects[0], &position, first);
+    FUN_00ed9560((int*)&mEffects[1], &position, second);
+    FUN_00ed9560((int*)&mEffects[2], &position, third);
+    for (unsigned int i = 0; i < 3; ++i)
+        FUN_00ed95d0((int*)&mPathStarts[i], (int*)&mPathEnds[i], &position.x, steps[i]);
 }
 
 // Views of the two retail interfaces these InputStrategy methods call into (no header declares their slots).

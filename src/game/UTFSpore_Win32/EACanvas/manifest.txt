@@ -30,7 +30,7 @@
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?TrackClientRect@Canvas_s0084_8210@@QAEXXZ  008484f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnKeyDown@Canvas_s0084_8210@@QAEXPAXIIII@Z  00848540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnKeyUp@Canvas_s0084_8210@@QAEXPAXIIII@Z  00848620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnWChar@Canvas_s0084_8210@@QAEXPAXGG@Z  008486f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnWChar@Canvas_s0084_8210@@QAEXPAXGH@Z  008486f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnMouseMove@Canvas_s0084_8210@@QAEXPAXHHI@Z  00848750  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnMouseLeave@Canvas_s0084_8210@@QAEXPAX@Z  008487f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnMouseButtonChange@Canvas_s0084_8210@@QAEXHEIHHI@Z  00848960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -62,5 +62,6 @@
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?FUN_00848ed0@Canvas_s0084_8210@@QAEXHHHHH@Z  00848ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnSizing@Canvas_s0084_7200@@QAEXPAXHPAURECT@@@Z  00847cc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?Tick@Canvas_s0084_8210@@QAEDXZ  00848210  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?CanvasWindowProc@@YGJPAXIIJ@Z  00849230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?Canvas_FlushInput@@YAHXZ  00849f70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?DoInsertValue@MessageVector@@QAEXPAUtagMSG@@ABU2@@Z  00849e30  /O2 /MD /Gy /TP /GS- /Isrc/game/include

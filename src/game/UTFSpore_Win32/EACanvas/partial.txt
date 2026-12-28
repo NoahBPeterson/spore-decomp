@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00849230 2058 EA::App::Canvas::WindowProc; 2058-byte message switch, not reconstructed; Earlier, fuller draft: match/slices/s008491a0/s008491a0.cpp (left behind by the migration); start from it.  Closer version, lifted by a tool (91% of its instructions): match/slices/s00849230/s00849230.cpp
