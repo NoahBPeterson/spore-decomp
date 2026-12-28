@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 004d5020  12343  complete /Od reconstruction (call/ID sequence identical); frame slots and inline-temp copies differ (0x748 vs 0x9e8 frame), byte size 15085 vs 15337
-004dd060  7528  complete /Od reconstruction (all 49 typed property reads, 6 float ranges, 27 Vector3 ranges, origin/uint lists, ability load, template registration); frame 0x354 vs 0xca8 (original giv
 004db6e0 3120 complete source (flags /Od /Ob1 /MD /Gy /TP /arch:SSE) (all paths/calls, EASTL stubs); /Od frame slot order and inline stub codegen not reconstructed; difftest WEAK (130 valid, 6.7% coverage: inputs fault in real callees; fix: operator delete[] annotated 0x00f47380, OptionArguments mangled name mapped to 0x00838330)
