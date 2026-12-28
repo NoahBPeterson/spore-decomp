@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete source reproducing the original's behaviour, not byte-exact)
-00c14aa0  479  (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast) ReadGameData complete-but-partial: cGameData::Read override reading the int32 count then the per-entry (hash, string, byte, flag) records through ReadInt32 and the string serializer. Not byte-exact: the original is a 518-byte bitset/__allshl loop with wide-string compares; our 203-byte version only covers the scalar prologue and the first record loop. equiv UNSUPPORTED: reads ecx at entry the declaration doesn't model.

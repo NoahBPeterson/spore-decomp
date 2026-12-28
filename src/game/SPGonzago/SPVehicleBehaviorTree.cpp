@@ -238,6 +238,7 @@ struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     bool RemoveID(unsigned int);  // 0x00be3230
 };
 struct CStub {  // defined in SPGonzago/_at_00be0000.cpp
+    void FUN_00c9fb40(float a, int b, int c, float d, float e);  // 0x00c9fb40
     void FUN_00befd80(float, unsigned char);  // 0x00befd80
     void* GetChaseTarget();  // 0x00c9fee0
     float* FUN_00c9fdc0(float*);  // 0x00c9fdc0
@@ -852,7 +853,6 @@ void   FUN_00c9fb40(float x, float y, float z, float a, float b); // 0x00c9fb40
 static __forceinline int GetDamageState(void* combatant) { return ((const ::SP::cCombatant*)combatant)->GetDamageState(); }
 static __forceinline char Flag388(void* obj) { return ((::C_s00c0_bd70*)obj)->Flag388(); }                   // 0x00c0c0e0
 void*  FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude); // 0x00dcc440
-uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt); // 0x00dcc0a0
 void   FUN_00dcc610(BehaviorObj* self);                 // 0x00dcc610
 __forceinline uint8_t StandardVehicleMoveTick(BehaviorObj* self) { return MoveTick(self); }     // anonymous namespace
 namespace s00f3a1e0 { extern float g_13f1164; }                                  // 0x013f1164  move-point height constant
@@ -7701,33 +7701,79 @@ bool __cdecl UpdateWander(Creature& creature, int, int, int, int, void* pData, i
 }
 }  // namespace port_00dcbf00
 
-// @ 0x00dcc0a0
-uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt)
+bool StepIndex(int32_t* pnValue, int32_t* pnStep, bool* pbBounced, int32_t nLimit, int32_t nMode);   // 0x00d99630
+// How a vehicle follows its patrol path, waits at each stop and scatters.
+namespace vehicle_patrol {
+struct Locomotive {
+#define V(n) virtual void v##n();
+    V(00) V(04) V(08) V(0c) V(10) V(14) V(18) V(1c) V(20) V(24) V(28) virtual const cSPVector3& GetPosition();   // +0x2c
+    V(30) V(34) V(38) V(3c) V(40) V(44) V(48) V(4c) V(50) V(54) V(58) V(5c) V(60) V(64) V(68) V(6c) V(70) virtual float GetScale();   // +0x74
+    V(78) V(7c) V(80) V(84) V(88) V(8c) V(90) V(94) V(98) V(9c) V(a0) V(a4) V(a8) V(ac) V(b0) V(b4) V(b8) V(bc) V(c0) V(c4) V(c8) V(cc) V(d0) V(d4) V(d8) V(dc) V(e0)
+    virtual void MoveTo(const cSPVector3& position, float range);   // +0xe4
+};
+struct Vehicle {
+    char pad000[0x34]; Locomotive mLocomotive;   // +0x034
+    char pad038[0x2a4 - 0x38]; uint32_t mFlags;  // +0x2a4
+    char pad2a8[0xb00 - 0x2a8]; int mPatrolCount, mPathIndex, mPathStep;   // +0xb00, +0xb04, +0xb08
+    char padb0c[0xb1c - 0xb0c]; int mMode;       // +0xb1c
+};
+struct PatrolState {
+    int m00; float mTimer; const cSPVector3* mpPath; const cSPVector3* mpPathEnd; char pad10[0x1c - 0x10]; int mPathMode;   // +0x1c
+    bool mbWaiting, mbScattered;                 // +0x20, +0x21
+};
+typedef void (CStub::*SetTargetFn)(cSPVector3 position, float minRange, float maxRange);
+__forceinline void SendTo(Vehicle* vehicle, const cSPVector3& position)
 {
-  float px = 0.0f, py = 0.0f, pz = 0.0f;
+    Locomotive& locomotive = vehicle->mLocomotive;
+    locomotive.MoveTo(position, locomotive.GetScale());
+    (((CStub*)vehicle)->*reinterpret_cast<SetTargetFn>(&CStub::FUN_00c9fb40))(position, 0.0f, locomotive.GetScale());
+}
+}  // namespace vehicle_patrol
 
-  if ((self->mFlags2a4 & 8) != 0) {
-    ctx->mFlag21 = 1;
-    float* pos = CallVPos(&self->mLoco, 0x2c);
-    px = pos[0]; py = pos[1]; pz = pos[2];
-    float heading = (float)CallV(&self->mLoco, 0x74);
-    CallVArgP(&self->mLoco, 0xe4, *(int*)&heading);
-    FUN_00c9fb40(px, py, pz, 0.0f, (float)CallV(&self->mLoco, 0x74));
-    return 1;
-  }
-
-  if (ctx->mFlag20 == 0) {
-    if (!self->mLoco.IsNearGoal() && dt <= 120.0f) {
-      ctx->mFlag20 = 1;
-      return StandardVehicleMoveTick(self);
+// @ 0x00dcc0a0
+bool FUN_00dcc0a0(vehicle_patrol::Vehicle* vehicle, int, int, int, int, vehicle_patrol::PatrolState* data, int, float dt)
+{
+    using namespace vehicle_patrol;
+    vehicle_patrol::PatrolState* const state = data;
+    if (vehicle->mFlags & 8) {
+        state->mbScattered = true;
+        const cSPVector3 position = SP::PlanetModel()->MakeRandomWorldPosition(vehicle->mLocomotive.GetPosition(), 1.0f, 8.0f);
+        SendTo(vehicle, position);
+        return true;
     }
-    ctx->mFlag20 = 1;
-    if (ctx->mFlag21 != 0) {
-      ctx->mFlag21 = 0;
-      return 1;
+    if (state->mbWaiting) {
+        state->mTimer -= dt;
+        if (state->mTimer <= 0.0f || vehicle->mMode == 2) {
+            state->mbWaiting = false;
+            state->mTimer = 0.0f;
+            const cSPVector3 position = state->mpPath[vehicle->mPathIndex];
+            SendTo(vehicle, position);
+        }
+        return true;
     }
-  }
-  return 1;
+    if (!((CLocoObject*)&vehicle->mLocomotive)->IsNearGoal() && !(state->mTimer > 120.0f)) {
+        state->mTimer += dt;
+        return StandardVehicleMoveTick((CVehicle*)vehicle);
+    }
+    state->mbWaiting = true;
+    if (state->mbScattered) {
+        state->mbScattered = false;
+        return true;
+    }
+    const int count = (int)(state->mpPathEnd - state->mpPath);
+    bool reversed;
+    if (!StepIndex(&vehicle->mPathIndex, &vehicle->mPathStep, &reversed, count, state->mPathMode)) {
+        ++vehicle->mPatrolCount;
+        vehicle->mPathIndex = 0;
+        vehicle->mPathStep = 1;
+        return false;
+    }
+    if (reversed == true)
+        state->mTimer = RandomRange(0.1f, 0.3f);
+    else
+        state->mTimer = 0.0f;
+    FUN_00dc45a0(vehicle);
+    return true;
 }
 
 // @ 0x00dcc2c0
