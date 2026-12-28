@@ -1,1 +1,0 @@
-00fd52c0  903  8x8 8-tap separable pixel filter (lib_b5rw vp6.obj). Complete and semantically correct but not byte-exact: the original interleaves the two passes' tap MACs and keeps them in a fixed 8-deep register rotation, our reload from the loop-carried buf[] differs across ~900 bytes. | difftest: PASS (363/400 valid, 100.0% coverage)
