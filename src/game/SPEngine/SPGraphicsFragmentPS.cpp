@@ -10,6 +10,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
+#include "SPEngine/FragmentTableStrings.h"
 #include "rw/graphics/ActiveState.h"
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;  // 0x016f89d0
 extern "C" void* g_vertexDescriptor;                            // 0x016f65a0
@@ -484,28 +485,6 @@ FragDecl* __cdecl UninitFillN(FragDecl* dest, unsigned n, const FragDecl& v, Fra
 
 struct String8View : eastl::string8 {
 };
-
-static inline void ReadIntoStringField(EA::IO::IStream* io, eastl::string8& str, uint32_t n) {
-  uint32_t len = (uint32_t)(str.mpEnd - str.mpBegin);
-  if (n < len) {
-    char* ne = str.mpBegin + n;
-    if (ne != str.mpEnd) {
-      memmove(ne, str.mpEnd, 1);
-      str.mpEnd = ne;
-    }
-  } else if (len < n) {
-    uint32_t newCap = len + len / 2;
-    if (newCap < n) newCap = n;
-    if (newCap < 0x1f) newCap = 0x1f;
-    char* nb = (char*)operator new(newCap + 1, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
-    memcpy(nb, str.mpBegin, len);
-    memset(nb + len, 0, newCap + 1 - len);
-    str.mpBegin = nb;
-    str.mpEnd = nb + n;
-    str.mpCapacity = nb + newCap;
-  }
-  EA::IO::ReadBytes(io, str.mpBegin, n);
-}
 
 // Forward declarations for functions defined later in VA order
 void SetShaderDirty(unsigned int mask, char add);          // 0x006fa1b0
@@ -1435,88 +1414,94 @@ void ClearPSFragment(int index)
 }
 }  // namespace SP
 
+namespace s006fc780 {
+struct Texture {
+  virtual void v0();
+  int           mField4;
+  volatile long mRef;                                                   // +0x08
+
+  __forceinline int AddRef() { return _InterlockedIncrement(&mRef); }
+  __forceinline void Release()
+  {
+    _InterlockedDecrement(&mRef);
+    if (_InterlockedExchangeAdd(&mRef, 0) < 1)
+      _InterlockedIncrement(&mRef);
+    else
+      _InterlockedExchangeAdd(&mRef, 0);
+  }
+};
+struct TextureRef {
+  Texture* mpObject;
+  __forceinline TextureRef& operator=(Texture* pObject)
+  {
+    if (pObject != mpObject) {
+      Texture* const pOld = mpObject;
+      if (pObject)
+        pObject->AddRef();
+      mpObject = pObject;
+      if (pOld)
+        pOld->Release();
+    }
+    return *this;
+  }
+};
+struct TextureSource {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+  virtual Texture* GetTexture(int id, int group, int);                  // +0x20
+};
+}
+
+#pragma function(memset)
+// Reads the 256 pixel shader fragments.
 // @ 0x006fc780
 void ReadFragmentTable(EA::IO::IStream* io)
 {
-  void* mgr = SP::TextureManager();
-  cPixelFragmentInfo* rec = g_pixelFragments;
-  for (int i = 0; i < 0x100; ++i, ++rec) {
-    EA::IO::ReadInt32(io, &rec->mField38, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField3C, 1, 0);
-    EA::IO::ReadBytes(io, &rec->mField40, 1);
-    EA::IO::ReadBytes(io, &rec->mField41, 1);
-    EA::IO::ReadInt32(io, &rec->mFlags, 1, 0);
+  using FragmentTable::String;
+  s006fc780::TextureSource* const textures = (s006fc780::TextureSource*)SP::TextureManager();
+  for (int i = 0; i < 256; ++i) {
+    cPixelFragmentInfo& fragment = g_pixelFragments[i];
+    EA::IO::ReadInt32(io, &fragment.mField38, 1, 0);
+    EA::IO::ReadInt32(io, &fragment.mField3C, 1, 0);
+    EA::IO::ReadBytes(io, &fragment.mField40, 1);
+    EA::IO::ReadBytes(io, &fragment.mField41, 1);
+    EA::IO::ReadInt32(io, &fragment.mFlags, 1, 0);
+    FragmentTable::ReadString(io, (String&)fragment.mStr1);
+    FragmentTable::ReadString(io, (String&)fragment.mStr2);
 
-    int32_t n1 = 0;
-    if (EA::IO::ReadInt32(io, &n1, 1, 0) != 0)
-      ReadIntoStringField(io, rec->mStr1, n1);
-
-    int32_t n2 = 0;
-    if (EA::IO::ReadInt32(io, &n2, 1, 0) != 0)
-      ReadIntoStringField(io, rec->mStr2, n2);
-
-    int32_t cnt = 0;
-    EA::IO::ReadInt32(io, &cnt, 1, 0);
-    rec->mDecls.resize(cnt);
-    if (cnt != 0) {
-      FragDecl* elem = rec->mDecls.mpBegin;
-      for (uint32_t k = 0; k < cnt; ++k, ++elem) {
-        int32_t ln = 0;
-        if (EA::IO::ReadInt32(io, &ln, 1, 0) != 0)
-          ReadIntoStringField(io, elem->mDecl, ln);
-        EA::IO::ReadUint16(io, &elem->mDataID, 1, 0);
-        EA::IO::ReadUint16(io, &elem->mSourceID, 1, 0);
-        EA::IO::ReadUint16(io, &elem->mNumConst, 1, 0);
-        EA::IO::ReadUint16(io, &elem->mOffset, 1, 0);
-        EA::IO::ReadInt32(io, &elem->mFlags, 1, 0);
-      }
+    int32_t size;
+    EA::IO::ReadInt32(io, &size, 1, 0);
+    fragment.mDecls.resize(size);
+    const int count = size;
+    for (int j = 0; j < count; ++j) {
+      FragDecl& decl = fragment.mDecls.mpBegin[j];
+      FragmentTable::ReadString(io, (String&)decl.mDecl);
+      EA::IO::ReadUint16(io, &decl.mDataID, 1, 0);
+      EA::IO::ReadUint16(io, &decl.mSourceID, 1, 0);
+      EA::IO::ReadUint16(io, &decl.mNumConst, 1, 0);
+      EA::IO::ReadUint16(io, &decl.mOffset, 1, 0);
+      EA::IO::ReadInt32(io, &decl.mFlags, 1, 0);
     }
 
-    int32_t slotId = 0;
-    int32_t slotArg = 0;
-    EA::IO::ReadInt32(io, &slotId, 1, 0);
-    EA::IO::ReadInt32(io, &slotArg, 1, 0);
-    if (slotId != -1) {
-      void* fresh = ((void*(__thiscall*)(void*, int, int, int))
-                     (*(void***)mgr)[0x20 / 4])(mgr, slotId, slotArg, 0);
-      void* old = rec->mImage.p;
-      if (fresh != old) {
-        if (fresh != 0)
-          ++*(uint32_t*)((char*)fresh + 8);
-        rec->mImage.p = fresh;
-        if (old != 0)
-          --*(int*)((char*)old + 8);
-      }
-    }
+    int32_t textureID;
+    int32_t textureGroup;
+    EA::IO::ReadInt32(io, &textureID, 1, 0);
+    EA::IO::ReadInt32(io, &textureGroup, 1, 0);
+    if (textureID != -1)
+      (s006fc780::TextureRef&)fragment.mImage = textures->GetTexture(textureID, textureGroup, 0);
 
-    EA::IO::ReadInt32(io, &rec->mField48, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField4C, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField50, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField54, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mTail[0], 1, 0);
-    EA::IO::ReadInt32(io, &rec->mTail[1], 1, 0);
-    EA::IO::ReadInt32(io, &rec->mTail[2], 1, 0);
+    EA::IO::ReadInt32(io, &fragment.mField48, 1, 0);
+    EA::IO::ReadInt32(io, &fragment.mField4C, 1, 0);
+    EA::IO::ReadInt32(io, &fragment.mField50, 1, 0);
+    EA::IO::ReadInt32(io, &fragment.mField54, 1, 0);
+    for (int k = 0; k < 3; ++k)
+      EA::IO::ReadInt32(io, &fragment.mTail[k], 1, 0);
 
-    if ((rec->mFlags & 2) != 0) {
-      int32_t hl = 0;
-      EA::IO::ReadInt32(io, &hl, 1, 0);
-      char* dst;
-      char* dstEnd;
-      if (hl + 1 < 2) {
-        dst = (char*)gEmptyString16;
-        dstEnd = g_1667bad;
-      } else {
-        dst = (char*)operator new(hl + 1, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        dstEnd = dst + hl + 1;
-      }
-      memset(dst, 0x20, hl);
-      dst[hl] = 0;
-      EA::IO::ReadBytes(io, dst, hl);
-      if ((int)(dstEnd - dst) > 1 && dst != 0)
-        operator delete[](dst);
-    }
+    if (fragment.mFlags & 2)
+      FragmentTable::SkipString(io);
   }
 }
+#pragma intrinsic(memset)
 
 // @ 0x006fcb90
 // Picks the shader fragments the current state asks for: a record needs all its required state bits, none of its
