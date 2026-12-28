@@ -540,6 +540,7 @@ int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                          
 float g_1465968 = 32.0f;                                  // 0x1465968  20.0f
 extern "C" void* __cdecl FUN_00c93160(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10, SPGonzago/SPStarManager.cpp
 namespace mig_s00b90480 { bool FUN_00b90cb0(float* pos, float r); }
 using mig_s00b90480::FUN_00b90cb0;                                      // 0xb90cb0
 struct cSPTransformOps {
@@ -2631,50 +2632,87 @@ void Obj90480_s00b90480::F()
     }
 }
 
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memmove through its import thunk
+
+// A vector<cSpeciesProfile*> with room for 256 inside it, as retail's fixed_vector lays it out.
+struct ProfileList_s00b90480 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    int  mPoolFlag;
+    int  mPool[256];
+    __forceinline explicit ProfileList_s00b90480(unsigned n, const int& value = 0)
+    {
+        mPoolFlag = 0;
+        mpBegin = mPool;
+        mpEnd = mPool;
+        mpCapacity = mPool + 256;
+        resize(n, value);
+    }
+    ~ProfileList_s00b90480()
+    {
+        if (mpBegin != 0 && mpBegin[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __forceinline void resize(unsigned n, const int& value)
+    {
+        if (n > (unsigned)(mpEnd - mpBegin)) {
+            ((::vp_e770::VectorPtr*)this)->DoInsertValues((void**)mpEnd, n - (unsigned)(mpEnd - mpBegin), *(void* const*)&value);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+    __forceinline void erase(int* first, int* last)
+    {
+        FUN_011e0744(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+    int operator[](int i) const { return mpBegin[i]; }
+};
+struct KeyList_s00b90480 {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    __forceinline void push_back(const EA::ResourceMan::Key& key)
+    {
+        if (mpEnd < mpCapacity) {
+            EA::ResourceMan::Key* p = mpEnd++;
+            if (p)
+                *p = key;
+        } else {
+            ((::KeyVector*)this)->DoInsertValue(mpEnd, key);
+        }
+    }
+};
+
+struct SpeciesProfileKey_s00b90480 {
+    char mUnused000[0x504];
+    EA::ResourceMan::Key mKey;                                                // +0x504
+};
+
+// Appends the resource keys of up to nMax plants of one size class to a list.
 // @ 0x00b90560
-void FUN_00b90560(int param_1, int param_2, int param_3)
+void FUN_00b90560(int nEffectKind, int pKeys, int nMax)
 {
-    unsigned uVar5 = 0xffffffff;
-    if (param_1 == 0x29c388a)
-        uVar5 = 0xb8669ec9;
-    else if (param_1 == 0x3a8be428)
-        uVar5 = 0x37148141;
-    else if (param_1 == 0x6d60a1cc)
-        uVar5 = 0xbcd73e89;
-    void* pcVar3 = ::SP::GetSpeciesManagerInstance();
-    char local_400[1024];
-    void* zeroValue = 0;
-    VecInsert_s00b90480 vec;
-    vec.begin = local_400;
-    vec.end = local_400;
-    vec.cap = local_400 + sizeof(local_400);
-    if (param_3 == 0) {
-        VectorBoolDoInsert(local_400, local_400, 0);
-        vec.end = (char*)vec.end + ((int)(local_400 + -(int)local_400) >> 2) * -4;
-    } else {
-        ((::vp_e770::VectorPtr*)&vec)->DoInsertValues((void**)local_400, param_3, zeroValue);
+    unsigned plantType = 0xffffffff;
+    switch (nEffectKind) {
+    case 0x6d60a1cc:
+        plantType = 0xbcd73e89;
+        break;
+    case 0x3a8be428:
+        plantType = 0x37148141;
+        break;
+    case 0x29c388a:
+        plantType = 0xb8669ec9;
+        break;
     }
-    int iVar4 = ((SpeciesMgr_s00b90480*)pcVar3)->GetMatchingPlantProfiles(&vec, param_3, uVar5);
-    int iVar6 = 0;
-    if (0 < iVar4) {
-        do {
-            int iVar1 = *(int*)((char*)vec.begin + iVar6 * 4);
-            int* puVar2 = *(int**)(param_2 + 4);
-            if (puVar2 < *(int**)(param_2 + 8)) {
-                *(int**)(param_2 + 4) = puVar2 + 3;
-                if (puVar2 != 0) {
-                    puVar2[0] = *(int*)(iVar1 + 0x504);
-                    puVar2[1] = *(int*)(iVar1 + 0x508);
-                    puVar2[2] = *(int*)(iVar1 + 0x50c);
-                }
-            } else {
-                VectorKeyDoInsert(puVar2, (const void*)(iVar1 + 0x504));
-            }
-            iVar6 = iVar6 + 1;
-        } while (iVar6 < iVar4);
-    }
-    if ((vec.begin != 0) && (*(int*)((char*)vec.begin - 4) != 0))
-        operator delete[](vec.begin);
+    SpeciesMgr_s00b90480* pManager = (SpeciesMgr_s00b90480*)SP::GetSpeciesManagerInstance();
+    ProfileList_s00b90480 profiles(nMax);
+    const int nProfiles = pManager->GetMatchingPlantProfiles(&profiles, nMax, plantType);
+    KeyList_s00b90480& keys = *(KeyList_s00b90480*)pKeys;
+    for (int i = 0; i < nProfiles; ++i)
+        keys.push_back(((SpeciesProfileKey_s00b90480*)profiles[i])->mKey);
 }
 
 // @ 0x00b906a0
