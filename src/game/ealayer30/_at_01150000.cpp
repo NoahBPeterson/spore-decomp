@@ -2367,7 +2367,18 @@ struct BandEntry_s01156960 {
 
 class Codec_s01156960 {
 public:
-    u8   m00[0x24];
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual int  Restart(const u8* data, int arg);   // +0x08
+    virtual void Slot3();
+    virtual void SetInput(const u8* data);           // +0x10
+    virtual void Slot5();
+    virtual int  DecodeFrame();                      // +0x18: negative on a bad frame
+    u8   m04[0xc - 0x4];
+    u32  mOutputSize;        // +0x0c bytes in mpOutput
+    u8   m10[0x14 - 0x10];
+    int  mFrameBytes;        // +0x14 size of the last frame, less one
+    u8   m18[0x24 - 0x18];
     u8*  mRead;              // +0x24
     u8   m28[0x30 - 0x28];
     u32  mBits;              // +0x30
@@ -2375,9 +2386,18 @@ public:
     u8   m38[0x3b - 0x38];
     u8   mField3b;           // +0x3b
     u8   m3c[0x48 - 0x3c];
-    u8   mBands;             // +0x48
+    u8   mBands;             // +0x48 (channels)
     u8   m49[0x54 - 0x49];
     void* mpFlags;           // +0x54
+    u8   m58[0x1b8 - 0x58];
+    float* mpOutput;         // +0x1b8 0x240 samples for each channel
+    const u8* mpStream;      // +0x1bc
+    int  mBytesLeft;         // +0x1c0
+    int  mTotalSamples;      // +0x1c4 samples still to hand out; negative: no limit
+    int  mAvailable;         // +0x1c8 samples of the frame not handed out yet
+    int  mPosition;          // +0x1cc
+    int  mSkip;              // +0x1d0 decoder delay to drop
+    bool mRestart;           // +0x1d4
 
     void Refill(int n)
     {
@@ -2392,188 +2412,104 @@ public:
     void AlignBits();
     u32 ReadBits(int n);
     int  FUN_01156d70(int a, int b, int c);
-    int  FUN_01156df0(int out, int n);
+    int  FUN_01156df0(float** out, int n);
     int  FUN_01157430();
     bool FUN_01157460(int x);
     int  FUN_01163dc0();
 };
 
-struct CodecVt_s01156960 {
-    virtual void slot0();
-    virtual void slot1();
-    virtual int  slot2(int a, int b);
-    virtual void slot3();
-    virtual void slot4(int a);
-    virtual void slot5();
-    virtual int  slot6();
-};
-
-// @ 0x01156df0
-int Codec_s01156960::FUN_01156df0(int out, int n)
+// The stream stores its raw samples high byte first.
+static __forceinline void ReadBigEndian16(void* value, const u8* data)
 {
-    char* base = (char*)this;
-    int* p = (int*)this;
-    int total = p[0x1c4 / 4];
-    if (total >= 0) {
-        if (total == 0)
+    u8* bytes = (u8*)value;
+    bytes[0] = data[1];
+    bytes[1] = data[0];
+}
+
+// Decodes frames until n samples of every channel are written to out, or the stream ends. Returns the count.
+// @ 0x01156df0
+int Codec_s01156960::FUN_01156df0(float** out, int n)
+{
+    if (mTotalSamples >= 0) {
+        if (mTotalSamples == 0)
             return 0;
-        if (total < n)
-            n = total;
+        if (n > mTotalSamples)
+            n = mTotalSamples;
     }
     int done = 0;
-    int off = 0;
-    for (;;) {
-        if (n < 1)
-            return done;
-        if (p[0x1c8 / 4] == 0) {
-            if (p[0x1c0 / 4] == 0)
+    while (n > 0) {
+        if (mAvailable == 0) {
+            if (mBytesLeft == 0)
                 return done;
-            int cnt = p[0x1bc / 4] + 1;
-            if (*((u8*)base + 0x1d4) != 0) {
-                ((CodecVt_s01156960*)this)->slot2(cnt, 0);
-                p[0x1d0 / 4] = 0x451;
-                *((u8*)base + 0x1d4) = 0;
+            if (mRestart) {
+                Restart(mpStream + 1, 0);
+                mSkip = 0x451;
+                mRestart = false;
             } else {
-                ((CodecVt_s01156960*)this)->slot4(cnt);
+                SetInput(mpStream + 1);
             }
-            int r = ((CodecVt_s01156960*)this)->slot6();
-            if (r < 0 && p[0x1b8 / 4] != 0)
-                memset((void*)p[0x1b8 / 4], 0, p[3]);
-            p[0x1c0 / 4] += -1 - p[5];
-            p[0x1bc / 4] += p[5] + 1;
-            u32 frame = (u32)p[3] / ((u32)*((u8*)base + 0x48) * 4);
-            char* sp = (char*)p[0x1bc / 4];
-            p[0x1cc / 4] = 0;
-            p[0x1c8 / 4] = (int)frame;
-            if (*sp == (char)0xee) {
-                u8 c0 = sp[1];
-                u8 c1 = sp[2];
-                p[0x1bc / 4] = (int)(sp + 2);
-                int v0 = (int)(i16)(u16)((c0 << 8) | c1);
-                u8 c2 = sp[4];
-                u8 c3 = sp[3];
-                p[0x1bc / 4] = (int)(sp + 4);
-                int nsamp = (int)(i16)(u16)((c3 << 8) | c2);
-                float* dst = (float*)(p[0x1b8 / 4] + ((int)frame - v0) * 4);
-                int got = 0;
-                if (*((u8*)base + 0x48) == 2) {
-                    if (nsamp > 3) {
-                        int it = ((u32)(nsamp - 4) >> 2) + 1;
-                        got = it * 4;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x240] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            q = (char*)p[0x1bc / 4];
-                            dst[1] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x241] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            q = (char*)p[0x1bc / 4];
-                            dst[2] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x242] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            q = (char*)p[0x1bc / 4];
-                            dst[3] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x243] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            dst += 4;
-                            it -= 1;
-                        } while (it != 0);
-                    }
-                    if (got < nsamp) {
-                        int rem = nsamp - got;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x240] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            dst += 1;
-                            rem -= 1;
-                        } while (rem != 0);
+            if (DecodeFrame() < 0 && mpOutput)
+                memset(mpOutput, 0, mOutputSize);
+            mpStream += mFrameBytes + 1;
+            mBytesLeft -= mFrameBytes + 1;
+            const int sampleBytes = mBands * 4;
+            mAvailable = mOutputSize / (u32)sampleBytes;
+            mPosition = 0;
+            const u8* const start = mpStream;
+            if (*start == 0xee) {
+                // Uncompressed samples replace the end of this frame.
+                union { int all; i16 value; } offset;
+                i16 count;
+                ReadBigEndian16(&offset, mpStream + 1);
+                mpStream += 2;
+                ReadBigEndian16(&count, mpStream + 1);
+                mpStream += 2;
+                float* dst = mpOutput + (mAvailable - offset.value);
+                if (mBands == 2) {
+                    for (int i = 0; i < count; i++) {
+                        i16 sample;
+                        ReadBigEndian16(&sample, mpStream + 1);
+                        dst[0] = (float)sample;
+                        ReadBigEndian16(&sample, mpStream + 3);
+                        dst[0x240] = (float)sample;
+                        mpStream += 4;
+                        dst++;
                     }
                 } else {
-                    if (nsamp > 3) {
-                        int it = ((u32)(nsamp - 4) >> 2) + 1;
-                        got = it * 4;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            q = (char*)p[0x1bc / 4];
-                            dst[1] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            q = (char*)p[0x1bc / 4];
-                            dst[2] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            q = (char*)p[0x1bc / 4];
-                            dst[3] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            dst += 4;
-                            it -= 1;
-                        } while (it != 0);
-                    }
-                    if (got < nsamp) {
-                        int rem = nsamp - got;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            dst += 1;
-                            rem -= 1;
-                        } while (rem != 0);
+                    for (int i = 0; i < count; i++) {
+                        i16 sample;
+                        ReadBigEndian16(&sample, mpStream + 1);
+                        mpStream += 2;
+                        *dst++ = (float)sample;
                     }
                 }
-                p[0x1c0 / 4] += (int)((u32)*((u8*)base + 0x48) * nsamp * -2 - 5);
-                p[0x1bc / 4] = (int)(sp + (u32)*((u8*)base + 0x48) * nsamp * 2 + 5);
+                mpStream = start + count * mBands * 2 + 5;
+                mBytesLeft -= count * mBands * 2 + 5;
             }
         }
-        int pend = p[0x1d0 / 4];
-        if (pend > 0) {
-            int fs = p[0x1c8 / 4];
-            if (fs <= pend) {
-                p[0x1d0 / 4] = pend - fs;
-                p[0x1c8 / 4] = 0;
+        if (mSkip > 0) {
+            if (mSkip < mAvailable) {
+                mPosition += mSkip;
+                mAvailable -= mSkip;
+                mSkip = 0;
             } else {
-                p[0x1cc / 4] += pend;
-                p[0x1c8 / 4] = fs - pend;
-                p[0x1d0 / 4] = 0;
+                mSkip -= mAvailable;
+                mAvailable = 0;
             }
         }
-        int fs = p[0x1c8 / 4];
-        if (fs > 0) {
-            int cnt = fs;
-            if (cnt > n)
-                cnt = n;
-            int k = 0;
-            if (*((u8*)base + 0x48) != 0) {
-                do {
-                    void* dstv = (void*)(*(int*)(out + k * 4) + off * 4);
-                    void* srcv = (void*)(p[0x1b8 / 4] + (p[0x1cc / 4] + k * 0x240) * 4);
-                    g_pMemcpy(dstv, srcv, (u32)cnt * 4);
-                    k += 1;
-                } while (k < (int)(u32)*((u8*)base + 0x48));
-            }
-            p[0x1cc / 4] += cnt;
-            p[0x1c8 / 4] -= cnt;
-            if (p[0x1c4 / 4] >= 0)
-                p[0x1c4 / 4] -= cnt;
-            off += cnt;
-            n -= cnt;
-            done += cnt;
+        if (mAvailable > 0) {
+            const int samples = mAvailable > n ? n : mAvailable;
+            for (int channel = 0; channel < mBands; channel++)
+                g_pMemcpy(out[channel] + done, &mpOutput[channel * 0x240 + mPosition], samples * sizeof(float));
+            mPosition += samples;
+            mAvailable -= samples;
+            if (mTotalSamples >= 0)
+                mTotalSamples -= samples;
+            done += samples;
+            n -= samples;
         }
-        if (n < 1)
-            return done;
     }
+    return done;
 }
 
 int FUN_01163dc0();                                                             // 0x01163dc0
