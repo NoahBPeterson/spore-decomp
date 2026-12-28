@@ -1990,8 +1990,9 @@ virtual void s7c();
 struct ModeInfo { char pad[0x2c]; int mMode; };
 static __forceinline bool ModeIs12(ModeInfo* m) { return m->mMode == 1 || m->mMode == 2; }                   // singleton 0x00b3d4d0
 struct SimSlot { virtual void s00(); virtual void s04(); virtual void s08(); virtual void Enable(int a); };  // 0x0c
+struct SimSlotPtr { SimSlot* mpObject; };                         // a counted pointer
 struct SimSettings {                                              // singleton 0x00b3d470
-    char pad[0x30]; SimSlot* mSlot30; SimSlot* mSlot34; int mField38;
+    char pad[0x30]; SimSlotPtr mSlot30; SimSlotPtr mSlot34; int mField38;
 };
 struct StarSource {                                               // singleton 0x00b3d240
 virtual void s00();
@@ -2056,7 +2057,9 @@ struct TerrainEditor {
     TerrainSphere* GetCurrentTerrainSphere() { return (TerrainSphere*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }                      // 0x00f67d90
 };
 struct MissionMgr_s0107_43a0 { void DebugDraw() { ((::cSPMissionManager_s00fe_e3d0*)this)->DebugDraw(); } };                          // 0x00fee8d0
-struct TimeMgr { void IncPauseGate(uint id); };                   // 0x00b32220 (ret 4)
+struct TimeMgr {
+    void Pause(uint id) { ((::SP::cGameTimeManager*)this)->IncPauseGate(id); }   // 0x00b32220 (ret 4)
+};
 struct Animator {
     void UpdateAnim() { ((cSPUIAnimator*)this)->Update(); }
 };
@@ -2091,6 +2094,37 @@ UIObj1046* __cdecl GetUIObj1046();       // 0x01046fc0
 __forceinline float GetElapsedSeconds() { return ::SPUIHelpers::GetElapsedSeconds(); }    // 0x00805080
 void     __cdecl operator_delete_arr(void* p);   // 0x00f47380
 struct Posse;
+// An eastl::deque<uint32_t>, 64 entries to a node.
+struct SoundQueueIterator_010743a0 {
+    uint* mpCurrent;
+    uint* mpBegin;
+    uint* mpEnd;
+    uint** mpCurrentArrayPtr;
+    void SetSubarray(uint** pArray) { mpCurrentArrayPtr = pArray; mpBegin = *pArray; mpEnd = mpBegin + 64; }
+    int operator-(const SoundQueueIterator_010743a0& x) const
+    {
+        return ((int)64 * ((mpCurrentArrayPtr - x.mpCurrentArrayPtr) - 1)) + (mpCurrent - mpBegin) + (x.mpEnd - x.mpCurrent);
+    }
+};
+struct SoundQueue_010743a0 {
+    SoundQueueIterator_010743a0 mItBegin;
+    SoundQueueIterator_010743a0 mItEnd;
+    bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    uint size() const { return (uint)(mItEnd - mItBegin); }
+    uint& front() { return *mItBegin.mpCurrent; }
+    static void DoFreeSubarray(uint* p) { if (p) operator delete[](p); }
+    void pop_front()
+    {
+        if ((mItBegin.mpCurrent + 1) != mItBegin.mpEnd) {
+            mItBegin.mpCurrent++;
+        } else {
+            DoFreeSubarray(mItBegin.mpBegin);
+            mItBegin.SetSubarray(mItBegin.mpCurrentArrayPtr + 1);
+            _ReadWriteBarrier();  // steering: keeps the load of mpBegin after the store of mpEnd
+            mItBegin.mpCurrent = mItBegin.mpBegin;
+        }
+    }
+};
 namespace SP {
 class cSPUISpace_s0107_43a0 { public:
     char pad000[0x224];
@@ -2105,15 +2139,7 @@ class cSPUISpace_s0107_43a0 { public:
     uint8_t mFlag5d3;                    // +0x5d3
     uint8_t mFlag5d4;                    // +0x5d4
     char pad5d5[0x5f4 - 0x5d5];
-    // deque<uint32_t> of queued sound ids: start iterator then finish iterator (64 entries per node)
-    uint* mStartCur;                     // +0x5f4
-    uint* mStartFirst;                   // +0x5f8
-    uint* mStartLast;                    // +0x5fc
-    uint** mStartNode;                   // +0x600
-    uint* mFinishCur;                    // +0x604
-    uint* mFinishFirst;                  // +0x608
-    uint* mFinishLast;                   // +0x60c
-    uint** mFinishNode;                  // +0x610
+    SoundQueue_010743a0 mSounds;         // +0x5f4, ids of the sounds to play
     char pad614[0x618 - 0x614];
     int mMode618;                        // +0x618
     Obj61c* mp61c;                       // +0x61c
@@ -2134,22 +2160,6 @@ class cSPUISpace_s0107_43a0 { public:
     void FUN_01069aa0();                     // 0x01069aa0
     void FUN_010691e0();                  // 0x010691e0
     void FUN_0106b630();                     // 0x0106b630
-
-    __forceinline uint PopSound()
-    {
-        uint v = *mStartCur;
-        uint* next = mStartCur + 1;
-        if (next == mStartLast) {
-            if (mStartFirst)
-                operator delete[](mStartFirst);
-            ++mStartNode;
-            mStartFirst = *mStartNode;
-            mStartLast = mStartFirst + 0x40;
-            next = mStartFirst;
-        }
-        mStartCur = next;
-        return v;
-    }
 };  // namespace SP
 }
 __forceinline void ApplyToWindow(int value, IWindow_s0107_43a0* w) { ::FUN_00e2e6e0((uint32_t)value, w); }   // 0x00e2e6e0
@@ -2160,16 +2170,26 @@ static __forceinline IWindow_s0107_43a0* ToggleButton(GlobalUI_s0107_43a0* ui, u
 }
 static __forceinline void CopyToggle(GlobalUI_s0107_43a0* ui, uint id, int i)
 {
-    IWindow_s0107_43a0* q = ToggleButton(ui, id);
-    uint st = q->GetState();
-    GetUFOSimulator()->mFlag[i] = (uint8_t)((st >> 1) & 1);
+    const uint8_t on = (uint8_t)((ToggleButton(ui, id)->GetState() >> 1) & 1);
+    GetUFOSimulator()->mFlag[i] = on;
 }
 static __forceinline void OrToggle(GlobalUI_s0107_43a0* ui, uint id, int i)
 {
     IWindow_s0107_43a0* q = ToggleButton(ui, id);
-    UFO_s0107_43a0* ufo = GetUFOSimulator();
-    ufo->mFlag[i] |= (uint8_t)((q->GetState() >> 1) & 1);
+    uint8_t& flag = GetUFOSimulator()->mFlag[i];
+    flag |= (uint8_t)((q->GetState() >> 1) & 1);
 }
+static __forceinline void EnableSlot30()
+{
+    SimSlotPtr& slot = GetSimSettings()->mSlot30;
+    slot.mpObject->Enable(1);
+}
+static __forceinline void EnableSlot34()
+{
+    SimSlotPtr& slot = GetSimSettings()->mSlot34;
+    slot.mpObject->Enable(1);
+}
+static __forceinline void* QueryPlanet(Star* star) { return star ? star->QueryInterface(0x3275872) : 0; }
 // ---- items of slice s010743a0 end
 
 // ---- items of slice s01077470 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -13767,9 +13787,7 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     IWindow_s0107_43a0* wA = mpGlobalUI->FindWindowByID(0x61f54b8);
     IWindow_s0107_43a0* wB = mpGlobalUI->FindWindowByID(0x6b821a8);
     if (wA && wB) {
-        bool show = false;
-        if (CommManager()->IsActive() || GetInputMgr()->Query(0))
-            show = true;
+        const bool show = CommManager()->IsActive() || ((::cUIMissionCardPanel*)::SP::MissionUI())->ShouldShow(0);
         wA->SetVisible(1, show);
         wB->SetVisible(1, show);
     }
@@ -13782,10 +13800,8 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     FUN_0106cab0();
 
     IWindow_s0107_43a0* wC = mpGlobalUI->FindWindowByID(0xb2001000);
-    if (wC) {
-        bool vis = (mFlag5d3 || mFlag5d4) ? true : false;
-        wC->SetVisible(1, vis);
-    }
+    if (wC)
+        wC->SetVisible(1, mFlag5d3 || mFlag5d4);
 
     mp61c->UpdateTimer(dt);
     RefreshPosseItems();
@@ -13797,14 +13813,12 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
         if (planet) {
             PlanetMode* mode = planet->mpMode;
             IWindow_s0107_43a0* w = mpGlobalUI->FindWindowByID(0x3fea475);
-            bool show;
             if (mode->GetKind() == 5 && !planet->IsSomething()) {
                 ApplyToWindow(planet->GetHelper()->mField84, w);
-                show = true;
+                w->SetVisible(1, true);
             } else {
-                show = false;
+                w->SetVisible(1, false);
             }
-            w->SetVisible(1, show);
         }
     }
 
@@ -13818,17 +13832,20 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
         FUN_01069aa0();
     }
 
-    Star* star = 0;
-    if (GetUniverseContext() == 2) {
-        star = ::GetUFOSimulator()->GetStarRecordUnderMouse();
-    } else {
-        GetSimSettings()->mSlot30->Enable(1);
+    Star* hovered = 0;
+    if (GetUniverseContext() != 2) {
+        EnableSlot30();
         GetSimSettings()->mField38 = 0;
-        GetSimSettings()->mSlot34->Enable(1);
+        EnableSlot34();
+    } else {
+        hovered = ::GetUFOSimulator()->GetStarRecordUnderMouse();
     }
-    if (!star) {
+    Star* star;
+    if (hovered) {
+        star = hovered;
+    } else {
         star = (Star*)GetStarSource()->GetStarRecord();
-        GetSimSettings()->mSlot30->Enable(1);
+        EnableSlot30();
         GetSimSettings()->mField38 = 0;
     }
 
@@ -13845,18 +13862,15 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     switch (GetUniverseContext()) {
     case 0: {
         FUN_010691e0();
-        IWindow_s0107_43a0* w = mpGlobalUI->FindWindowByID(0x2c38ab9);
+        IWindow_s0107_43a0* w = (IWindow_s0107_43a0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x2c38ab9);
         if (w)
-            w->SetVisible(1, GetUISoundHelper()->GetFlag());
+            w->SetVisible(1, ((UISoundHelper*)::GetHud())->GetFlag());
         break;
     }
     case 1:
         GetUIObj1046()->Run();
         UpdateTravelLine(star);
-        if (star)
-            UpdatePlanetRollover(star->QueryInterface(0x3275872));
-        else
-            UpdatePlanetRollover(0);
+        UpdatePlanetRollover(QueryPlanet(star));
         break;
     case 2:
         UpdateTravelLine(star);
@@ -13872,36 +13886,39 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     if (gNextSoundTime < GetElapsedSeconds())
         gNextSoundTime = GetElapsedSeconds() + kSoundPeriod;
 
-    bool playedSpecial;
-    if (CommManager()->IsActive() || GetInputMgr()->Query(0) || ::WindowManager()->GetCapture() != 0
-        || ModeIs12(GetModeInfo()))
-        playedSpecial = true;
-    else
-        playedSpecial = false;
+    const bool busy = CommManager()->IsActive() || ((::cUIMissionCardPanel*)::SP::MissionUI())->ShouldShow(0)
+        || ::WindowManager()->GetCapture() != 0 || ModeIs12(GetModeInfo());
 
     FUN_0106b630();
 
-    if (mStartCur != mFinishCur /* queue not empty */ && !playedSpecial) {
-        SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
-        int n = ((mFinishNode - mStartNode) << 6) + (int)(mFinishCur - mFinishFirst) + (int)(mStartLast - mStartCur) - 0x41;
-        for (; n > 0; --n) {
-            uint id = PopSound();
+    if (!mSounds.empty() && !busy) {
+        bool playedSpecial = false;
+        Key3 key;
+        key.b = 0xb1b104;
+        key.c = 0x3629f036;
+        ((TimeMgr*)SP::GameTimeManager())->Pause(0x4bf38a7);
+        const int count = (int)(mSounds.size() - 1);
+        for (int i = 0; i < count; ++i) {
+            const uint id = mSounds.front();
+            mSounds.pop_front();
             if (id == 0x3826c46f || id == 0xa9c3987b)
                 playedSpecial = true;
-            Key3 k = { id, 0xb1b104, 0x3629f036 };
-            GetSoundMgr()->Play(k, 0, 0, kNegOne, kNegOne, 0.0f, (void*)::SP::SelectToolFromProperties, 0);
+            key.a = id;
+            GetSoundMgr()->Play(key, 0, 0, kNegOne, kNegOne, 0.0f, (void*)::SP::SelectToolFromProperties, 0);
         }
-        uint id = PopSound();
-        const void* p = (id == 0x3826c46f || id == 0xa9c3987b || playedSpecial) ? gSoundPtrB : gSoundPtrA;
-        Key3 k = { id, 0xb1b104, 0x3629f036 };
-        GetSoundMgr()->Play(k, p, 0, kNegOne, kNegOne, 0.0f, (void*)::SP::SelectToolFromProperties, 0);
+        const uint id = mSounds.front();
+        mSounds.pop_front();
+        const bool special = id == 0x3826c46f || id == 0xa9c3987b || playedSpecial;
+        const void* p = special ? gSoundPtrB : gSoundPtrA;
+        key.a = id;
+        GetSoundMgr()->Play(key, p, 0, kNegOne, kNegOne, 0.0f, (void*)::SP::SelectToolFromProperties, 0);
     }
 
     if (mMode618 == 4) {
-        if (GetInputMgr()->Query(0)) {
+        if (((::cUIMissionCardPanel*)::SP::MissionUI())->ShouldShow(0)) {
             TerrainSphere* t = ((TerrainEditor*)NounManager())->GetCurrentTerrainSphere();
             if (t && !t->Check(0x65e5039)) {
-                GetInputMgr()->Set(-0xc, 0);
+                ((::cPanel*)::SP::MissionUI())->FUN_00e18dd0((void*)-0xc, 0);
                 return;
             }
         } else {
@@ -13909,7 +13926,7 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
             if (!t || t->Check(0x65e5039))
                 ((::T5d20*)this)->f();
             else
-                GetInputMgr()->Set(-0xc, 0);
+                ((::cPanel*)::SP::MissionUI())->FUN_00e18dd0((void*)-0xc, 0);
         }
     }
 }

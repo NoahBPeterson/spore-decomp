@@ -194,3 +194,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?KeyDownHandler@@YG_NHH@Z  00b189c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ada0@cSPUISpace_s0106_ada0@@QAEXXZ  0106ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106dd10@cSPUISpace_s0106_da70@@QAEXII@Z  0106dd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Update@cSPUISpace_s0107_43a0@SP@@QAEXI@Z  010743a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
