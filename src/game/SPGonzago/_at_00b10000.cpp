@@ -11,6 +11,7 @@
 
 // ---- definitions elsewhere that the stand-ins below forward to ----
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "cSPTransform.h"
 #include "SP/cViewer.h"
 #include "SP/SlotMessage.h"
@@ -2729,88 +2730,128 @@ static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* l
   o->acc[2] += loc[2];
 }
 
+// The order of the squares in a length differs from one use to the next in retail, hence the four spellings.
+static __forceinline cSPVector3 ReachDifference_b17810(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float ReachLength_b17810(const cSPVector3& v)
+{
+    float fSum = v.z * v.z;
+    fSum += v.y * v.y;
+    fSum += v.x * v.x;
+    return sqrtf(fSum);
+}
+static __forceinline bool ReachHit_b17810(void* pShape, const void* a, const void* b, float* pOut) { return FUN_00b16520(pShape, (void*)a, (void*)b, g_1567e1c, pOut) != 0; }
+static __forceinline float ReachLengthOf_b17810(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float ReachLengthXYZ_b17810(const cSPVector3& v)
+{
+    float fSum = v.x * v.x;
+    fSum += v.y * v.y;
+    fSum += v.z * v.z;
+    return sqrtf(fSum);
+}
+static __forceinline float ReachLengthXZY_b17810(const cSPVector3& v)
+{
+    float fSum = v.x * v.x;
+    fSum += v.z * v.z;
+    fSum += v.y * v.y;
+    return sqrtf(fSum);
+}
+struct ReachTarget_b17810 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual const cSPVector3* GetPosition();            // +0x2c
+};
+struct ReachShape_b17810 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25();
+    virtual void Update();                              // +0x68
+    char  mPad004[0x258 - 0x34 - 4];
+    float mfInner;                                      // +0x224 (+0x258 of the city)
+    float mfOuter;                                      // +0x228
+};
+struct ReachWall_b17810 {
+    char              mPad000[0x34];
+    ReachShape_b17810 mShape;                           // +0x34
+};
+struct ReachCity_b17810 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26();
+    virtual ReachWall_b17810* GetWall();                // +0x6c
+};
+static __forceinline bool ReachInside_b17810(float fLength, float fInner, float fOuter) { return fLength < fOuter && fLength > fInner; }
+
+// Whether a tool's shape touches the wall of the city next to it, and where.
 // @ 0x00b17810
 char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
 {
-  float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
-  cPlanetModel* pm = PlanetModel();
-  float bound = pm->GetRadiusAt((const Vec3_b181d0*)t) + cfg;
+    const cSPVector3& position = *(const cSPVector3*)t;
+    const float fHeight = *(float*)((char*)FUN_00bcebc0() + 8);
+    const float fLimit = PlanetModel()->GetRadiusAt((const Vec3_b181d0*)t) + fHeight;
+    if (ReachLengthOf_b17810(position) < fLimit) {
+        if (t->vec.begin == t->vec.end)
+            t->FUN_00b172b0();
+        t->radius = ReachLengthXYZ_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[0], (const cSPVector3&)t->vec.begin[8])) * 0.5f;
+        if (t->obj1 == 0 && t->obj0 == 0)
+            FUN_00b175e0(t, (Vec3_b172b0*)t);
+        if (t->obj1 != 0) {
+            const cSPVector3& center = *((ReachTarget_b17810*)((char*)t->obj1 + 0x120))->GetPosition();
+            ReachWall_b17810* const pWall = ((ReachCity_b17810*)t->obj1)->GetWall();
+            const unsigned nFlags = *(const unsigned*)((const char*)pWall + 0x84);
+            if ((nFlags & 0x10) == 0 || (nFlags & 0x20) != 0) {
+                const float fInner = pWall->mShape.mfInner;
+                const float fOuter = pWall->mShape.mfOuter;
+                ReachShape_b17810* const pShape = &pWall->mShape;
+                pShape->Update();
 
-  double dx = (double)t->f[0];
-  double dy = (double)t->f[1];
-  double dz = (double)t->f[2];
-  if (sqrt(dx * dx + dy * dy + dz * dz) >= (double)bound)
-    return 0;
+                const float fFirst = ReachLengthXZY_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[6], center));
+                const float fSecond = ReachLength_b17810(ReachDifference_b17810((const cSPVector3&)t->vec.begin[8], center));
+                const bool bFirst = ReachInside_b17810(fFirst, fInner, fOuter);
+                const bool bSecond = ReachInside_b17810(fSecond, fInner, fOuter);
+                if (bFirst || bSecond) {
+                    Vec3_b172b0 contact;
+                    if (ReachHit_b17810(pShape, &t->vec.begin[6], &t->vec.begin[8], &contact.x)) {
+                        if (out) {
+                            out->p = contact;
+                            out->type = 1;
+                        }
+                        return 1;
+                    }
+                    if (ReachHit_b17810(pShape, &t->vec.begin[8], &t->vec.begin[6], &contact.x)) {
+                        if (out) {
+                            out->p = contact;
+                            out->type = 2;
+                        }
+                        return 1;
+                    }
+                    if (ReachHit_b17810(pShape, t, &t->vec.begin[7], &contact.x)) {
+                        if (out) {
+                            out->p = contact;
+                            out->type = 4;
+                        }
+                        return 1;
+                    }
 
-  if (t->vec.begin == t->vec.end)
-    t->FUN_00b172b0();
-
-  Vec3_b172b0* v = t->vec.begin;
-  double ax = (double)v[0].x - (double)v[8].x;
-  double az = (double)v[0].z - (double)v[8].z;
-  double ay = (double)v[0].y - (double)v[8].y;
-  t->radius = (float)(sqrt(ax * ax + az * az + ay * ay) * 0.5f);
-
-  if (t->obj1 == 0 && t->obj0 == 0)
-    FUN_00b175e0(t, (Vec3_b172b0*)t);
-
-  if (t->obj1 == 0)
-    return 0;
-
-  int obj = t->obj1;
-  Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
-  ShapeSubObj_b172b0* sub = (ShapeSubObj_b172b0*)VtP_b175e0((void*)obj, 0x6c)((void*)obj);
-
-  unsigned fl = sub->flags;
-  if ((fl & 0x10) != 0 && (fl & 0x20) == 0)
-    return 0;
-
-  float f3 = sub->f258;
-  float f2 = sub->f25c;
-  void* edi = (char*)sub + 0x34;
-  VtV_b172b0(edi, 0x68)(edi);
-
-  Vec3_b172b0* e = t->vec.begin;
-  float lax = e[6].x - o->x, lay = e[6].y - o->y, laz = e[6].z - o->z;
-  float lbx = e[8].x - o->x, lby = e[8].y - o->y, lbz = e[8].z - o->z;
-  double len1 = sqrt((double)lay * lay + ((double)laz * laz + (double)lax * lax));
-  double len2 = sqrt((double)lbx * lbx + ((double)lby * lby + (double)lbz * lbz));
-
-  bool hitA = ((double)f2 > len1) && ((float)len1 > f3);
-  bool hitB = ((double)f2 > len2) && ((float)len2 > f3);
-
-  if (hitA || hitB) {
-    float contact[3];
-    if (FUN_00b16520(edi, &e[6], &e[8], g_1567e1c, contact)) {
-      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 1; }
-      return 1;
-    }
-    if (FUN_00b16520(edi, &e[8], &e[6], g_1567e1c, contact)) {
-      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 2; }
-      return 1;
-    }
-    if (FUN_00b16520(edi, t, &e[7], g_1567e1c, contact)) {
-      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 4; }
-      return 1;
-    }
-
-    float ox = o->x - t->f[0], oy = o->y - t->f[1], oz = o->z - t->f[2];
-    double dist = sqrt((double)ox * ox + ((double)oy * oy + (double)oz * oz));
-    if (dist < (double)f2 && (double)f3 < dist) {
-      float scaled[3];
-      scaled[0] = t->f[0] * g_13ef54c;
-      scaled[1] = t->f[1] * g_13ef54c;
-      scaled[2] = t->f[2] * g_13ef54c;
-      if (FUN_00b16520(edi, scaled, t, g_1567e1c, contact)) {
-        if (FUN_00b16520(edi, o, t, g_1567e1c, contact)) {
-          if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 3; }
-          return 1;
+                    const float fDistance = ReachLength_b17810(ReachDifference_b17810(center, position));
+                    if (ReachInside_b17810(fDistance, fInner, fOuter)) {
+                        const cSPVector3 above(position.x * 1.1f, position.y * 1.1f, position.z * 1.1f);
+                        if (ReachHit_b17810(pShape, (void*)&above, t, &contact.x) && ReachHit_b17810(pShape, (void*)&center, t, &contact.x)) {
+                            if (out) {
+                                out->p = contact;
+                                out->type = 3;
+                            }
+                            return 1;
+                        }
+                    }
+                }
+            }
         }
-      }
     }
-  }
-
-  return 0;
+    return 0;
 }
 
 // @ 0x00b17c10
