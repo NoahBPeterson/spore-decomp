@@ -12,7 +12,6 @@
 0058a1e0 0 other: proven equivalent in match/slices/s00589ce0/s00589ce0.cpp (LoadModelInternal); moved here with local stand-ins renamed to _s0058a1e0
 0058a950 0 migrate: byte-exact in match/slices/s00589ce0/s00589ce0.cpp, not yet in src/game: renamed stand-ins (NameProvider_s0058_9ce0/EditorUI_s0058_9ce0/RcRelease_s0058_9ce0) and operator new[] spelling change the codegen; bytes differ
 00577e10  5045  complete (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast); x87/SSE scheduling, stack layout and rotation-matrix helper inlining differ
-00585d40 1337 complete; shared 'wait' block (FUN_0067dd50()->vfn84) is placed at the end instead of mid-function, regalloc differs
 0058e6d0 9623 complete; stack frame 0xb8 vs 0xc4, register allocation, and which AutoRefCount::operator= sites are inlined differ
 00588570 4811 complete (all modes, every manipulator path); register allocation (esi vs ebp for this), frame size and tail duplication differ. Flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0057f220  0  other: restored from match/slices/s0057e480/s0057e480.cpp; flags: /O2 /MD /Gy /TP
