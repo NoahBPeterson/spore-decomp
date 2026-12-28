@@ -77,7 +77,7 @@ namespace SP { void* GetActivePlanet(); cIApp* App(); EA::Swarm::cIEffectsManage
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up);
-rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& out, const rw::math::fpu::QuaternionTemplate<float, 0>& q);
+__declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& out, const rw::math::fpu::QuaternionTemplate<float, 0>& q);
 }
 namespace rw { namespace math { namespace fpu {
 bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);
@@ -6595,7 +6595,7 @@ int Placer::UpdateTarget()
         else
             notify->send(g_101b534, &w);
         if (cfg->sendQuat) {
-            CamOwnerFields* o = owner;
+            CamOwnerFields*& o = owner;
             o->setQuat(q);
         }
     }

@@ -28,6 +28,7 @@ extern "C" char g_140e698[];
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/NoOp.h"
+#include "sse_helpers.h"
 #include "SP/MathUtilities.h"
 #include "cSPVector3.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -711,7 +712,12 @@ struct Transform : Xform {
 struct ResKey { uint32_t a, b; };
 struct cTextureInstance { void* tex; uint32_t pad; volatile long refCount; };
 struct cAtomicRefObject;
-struct cAtomicRefPtr { cAtomicRefObject* mpObject; cAtomicRefPtr& operator=(cAtomicRefObject* object); };  // 0x00576650
+struct cAtomicRefPtr {
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr() : mpObject(0) {}
+    ~cAtomicRefPtr() throw();                                       // 0x00576620
+    cAtomicRefPtr& operator=(cAtomicRefObject* object);       // 0x00576650
+};
 struct TexPtr {
     cTextureInstance* p;
     TexPtr() : p(0) {}
@@ -754,11 +760,6 @@ struct ImgPtr {
     __forceinline void Assign(void* res) { ((cAtomicRefPtr*)this)->operator=((cAtomicRefObject*)res); }
 };
 struct ImgPtrC : ImgPtr { ImgPtrC() { p = 0; } };
-struct ImgRef {
-    void* p;
-    ImgRef() : p(0) {}
-    ~ImgRef();   // 0x576620
-};
 struct SlotEntry { uint32_t pad; CompiledState* cs; };
 struct IImageSource {
 virtual void i0();
@@ -965,11 +966,6 @@ struct cShaderPreviewB : cRefObjBase, cListenerBase {
     virtual void r0();
     virtual void l0();
 };
-static inline float Clamp01(float t) {
-    if (t <= 0.0f) t = 0.0f;
-    if (t >= 1.0f) t = 1.0f;
-    return t;
-}
 // ---- items of slice s00776730 end
 
 // ---- items of slice s007776f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2073,74 +2069,74 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
 {
     (void)unused;
     if (!g.a.has) return;
-    cViewer* viewer = g.a.viewer;
-    ((SP::cViewer*)viewer)->Copy((SP::cViewer const*)(*pViewerArg), 0, 0);
-    if (scale != 1.0f || (scaleFlags & 6)) {
+    ((SP::cViewer*)g.a.viewer)->Copy((SP::cViewer const*)(*pViewerArg), 0, 0);
+    const Xform& own = *(const Xform*)&scaleFlags;
+    if (own.one != 1.0f || (own.a & 6)) {
         Xform xf;
         xf.a = 0; xf.b = 0;
         xf.pos[0] = g_xfInit[0]; xf.pos[1] = g_xfInit[1]; xf.pos[2] = g_xfInit[2];
         xf.one = 1.0f;
         AssignMatrix(xf.m, g_identityB);
-        ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&xf);
-        xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        ((SP::cViewer*)viewer)->SetBasisPtr(&xf);
+        ((SP::cViewer*)g.a.viewer)->GetTransform((cSPTransform*)&xf);
+        xf.AccumulateScaled((const uint32_t*)&own);
+        ((SP::cViewer*)g.a.viewer)->SetBasisPtr(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;
     void* tex = 0;
     if (mode == 5) {
-        uint32_t k0 = g.a.key[0], k1 = g.a.key[1];
-        if ((k0 & k1) != 0xffffffff) {
-            if (k0 == 0x11330cf && k1 == 0) {
+        // A key of all ones means no texture.
+        const ResKey& key = *(const ResKey*)g.a.key;
+        if ((key.a & key.b) != 0xffffffff) {
+            if (key.a == 0x11330cf && key.b == 0) {
                 tex = res1b4->GetDefaultTexture();
             } else {
-                int* idx = hash.Find((ResKey*)g.a.key);
-                tex = texVec.mpBegin[*idx].p->tex;
+                const int slot = *hash.Find(&key);
+                tex = texVec.mpBegin[slot].p->tex;
                 if (!tex) return;
             }
         }
     } else if (mode == 4) {
         if (!imgRes.p) return;
         if (!(imgRes.p->flags & 1)) return;
-        cImageInfo* info = ((cImageInfo*)((SP::cTextureInstance*)imgRes.p)->GetRasterForRender());
+        tex = ((SP::cTextureInstance*)imgRes.p)->GetRasterForRender();
+        const cImageInfo* const info = (const cImageInfo*)tex;
         float w = (float)info->width;
         float h = (float)info->height;
-        float invW = DAT_01485720 / w;
-        float invH = DAT_01485720 / h;
+        float invW = 1.0f / w;
+        float invH = 1.0f / h;
         Transform tf;
         tf.Init();
         float aux = 0.0f;
         float f10 = 50.0f;
-        int m = mode1bc;
-        if (m != -1) {
-            if (m == 2) {
-                f10 = 80.0f;
-            } else {
-                ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&tf);
-                float len = VectorLength((Vector3_s0040_a9c0 const*)tf.pos);
-                aux = len;
-                if (m == 0) {
-                    float t = Clamp01((2338.0f - (len - 300.0f)) * 0.000427716f);
-                    f10 = t * -15.0f + 60.0f;
-                    aux = 0.2f;
-                } else if (m == 1) {
-                    float t = Clamp01((2190.0f - (len - 10.0f)) * 0.000456621f);
-                    aux = t;
-                    f10 = t * -10.0f + 80.0f;
-                }
+        if (mode1bc != -1 && mode1bc != 2) {
+            ((SP::cViewer*)g.a.viewer)->GetTransform((cSPTransform*)&tf);
+            aux = VectorLength((Vector3_s0040_a9c0 const*)tf.pos);
+            if (mode1bc == 0) {
+                f10 = SseClamp((2338.0f - (aux - 300.0f)) * 0.000427716f, 0.0f, 1.0f);
+                f10 *= -15.0f;
+                f10 += 60.0f;
+                aux = 0.2f;
+            } else if (mode1bc == 1) {
+                aux = SseClamp((2190.0f - (aux - 10.0f)) * 0.000456621f, 0.0f, 1.0f);
+                f10 = aux;
+                f10 *= -10.0f;
+                f10 += 80.0f;
             }
+        } else if (mode1bc == 2) {
+            f10 = 80.0f;
         }
         ((GfxConst*)&sh)->FUN_0077ca20(0, f1b8, f10, aux, 0.0f);
         ((GfxConst*)&sh)->FUN_0077ca20(2, w, h, invW, invH);
     }
-    if (((SP::cViewer*)viewer)->BeginUpdate()) {
+    if (((SP::cViewer*)g.a.viewer)->BeginUpdate()) {
         cs->Dispatch();
         if (tex) {
             rw::graphics::ActiveState::SetTexture(0, (const rw::graphics::Raster*)tex);
             g_rasterDelta |= 1;
         }
         FUN_00761f90(cs, &g.a.vec, flags);
-        ((SP::cViewer*)viewer)->EndUpdate();
+        ((SP::cViewer*)g.a.viewer)->EndUpdate();
     }
 }
 
@@ -2385,48 +2381,52 @@ bool cShaderBase::LoadTexture(ResKey key)
 bool cShaderPreviewA::SetSlot(int mode, uint32_t k0, uint32_t k1, int* pNext)
 {
     *pNext = mode + 1;
-    if (mode < 4 || mode > 5) return false;
-    g.a.mode = (uint16_t)mode;
-    g.a.has = 1;
-    if ((k0 & k1) == 0xffffffff) {
-        void* def = res1b4->GetDefaultTexture();
-        if (def && mode == 5) {
+    switch (mode) {
+    case 4:
+    case 5:
+        g.a.mode = (uint16_t)mode;
+        g.a.has = 1;
+        if ((k0 & k1) != 0xffffffff) {
+            if (mode == 4) {
+                cAtomicRefPtr image;
+                if (k0 != 0x1677f2a || k1 != 0) {
+                    if (LoadImg(k0, k1, (void**)&image.mpObject)) {
+                        imgRes.Assign(image.mpObject);
+                    } else {
+                        return false;
+                    }
+                }
+                g.a.has = 1;
+                return true;
+            }
+            if (mode != 5)
+                return false;
+            if (k0 == 0x11330cf && k1 == 0) {
+                g.a.key[0] = k0;
+                g.a.key[1] = k1;
+                if (res1b4->IsReady()) {
+                    g.a.flagB = 1;
+                    g.a.has = 0;
+                    return true;
+                }
+            } else {
+                ResKey key; key.a = k0; key.b = k1;
+                if (!LoadTexture(key))
+                    return false;
+                g.a.key[0] = k0;
+                g.a.key[1] = k1;
+            }
+        } else {
+            void* def = res1b4->GetDefaultTexture();
+            if (!def || mode != 5) {
+                g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
+                return true;
+            }
             g.a.key[0] = 0x11330cf;
             g.a.key[1] = 0;
-            g.a.has = 1;
-            return true;
-        }
-        g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
-        return true;
-    }
-    if (mode == 4) {
-        ImgRef local;
-        if (k0 != 0x1677f2a || k1 != 0) {
-            if (!LoadImg(k0, k1, &local.p)) return false;
-            imgRes.Assign(local.p);
         }
         g.a.has = 1;
         return true;
-    }
-    if (mode == 5) {
-        if (k0 == 0x11330cf && k1 == 0) {
-            g.a.key[0] = k0;
-            g.a.key[1] = k1;
-            if (res1b4->IsReady()) {
-                g.a.flagB = 1;
-                g.a.has = 0;
-                return true;
-            }
-            g.a.has = 1;
-            return true;
-        }
-        ResKey key; key.a = k0; key.b = k1;
-        if (LoadTexture(key)) {
-            g.a.key[0] = k0;
-            g.a.key[1] = k1;
-            g.a.has = 1;
-            return true;
-        }
     }
     return false;
 }

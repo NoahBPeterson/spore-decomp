@@ -181,7 +181,7 @@ struct IWindow {
     virtual void Release();                                        // 0x04
     virtual void v08();                                            // 0x08
     virtual IWindow* FindChild(uint32_t windowId);                 // 0x0c
-    virtual IWindow* CreateChild(int a, uint32_t b, int c, int d, int e);  // 0x10
+    virtual IWindow* GetParent();                                  // 0x10
     virtual void v14();                                            // 0x14
     virtual void v18();                                            // 0x18
     virtual int GetObjectId();                                     // 0x1c
@@ -382,10 +382,14 @@ public:
     bool InitCard(bool bVisible);   // 0x00e15780
     ~cUICardMissionCard();          // 0x00e15910
 
-    UI::TextZoomName* mpTextZoom;   // 0x98
-    int mMissionId;                 // 0x9c
-    float mCardHeight;              // 0xa0
-    uint8_t mPadA0[0x54];
+    float mCardHeight;                            // 0x98
+    struct Key12_00e15780 {
+        int a, b, c;
+        void Clear() { a = 0; b = 0; c = 0; }
+    } mMissionId;                                 // 0x9c
+    bool mFlagsA8[3];                             // 0xa8
+    uint8_t mPadAB[0x49];
+    AutoRefCount<UI::TextZoomName> mpTextZoom;    // 0xf4
 };
 enum eGameMode {
     eGameModeClg = 0x1654c00,
@@ -4350,52 +4354,65 @@ void SP::cUIMissionCardPanel::UpdateScenarioWindows()
     }
 }
 
+struct Key3 {                             // the by-value key of SetTargetWindow, default-constructed empty
+    unsigned int instance, type, group;
+    Key3() : instance(0), type(0), group(0) {}
+};
+namespace EA { namespace UTFWin { class IWindow; } }
+struct TextZoomName_s00834a00 {           // defined in UTFSpore_Win32/_at_00830000.cpp
+    bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
+                         Key3 key);       // 0x00834fa0
+};
+struct TextZoomNameObject {               // defined in UTFSpore_Win32/_at_00830000.cpp
+    TextZoomNameObject();                 // 0x008345c0
+    uint8_t mData[0x78];
+};
+__forceinline IWindow* AsTextWindow(IWindow* pWindow)
+{
+    return pWindow != nullptr ? pWindow->FindChild(0xf15f4bd) : nullptr;
+}
+
 // @ 0x00e15780
 bool cUICardMissionCard::InitCard(bool bVisible)
 {
-    if (!Init(bVisible))
-        return false;
+    bool result = Init(bVisible);
+    if (result) {
+        memset(mFlagsA8, 0, sizeof(mFlagsA8));
+        mMissionId.Clear();
 
-    mCardHeight = 0.0f;
-    mpTextZoom = nullptr;
+        EA::RectT_s00e1_4a30<float>* pTitleArea = mpMainWin.mpObject->FindWindowByID(0x792dcc5, 1)->GetArea();
+        mCardHeight = pTitleArea->mBottom - pTitleArea->mTop;
 
-    void* pExtent = mpMainWin.mpObject->FindWindowByID(0x792dcc5, 1)->GetExtent();
-    float* pFloats = (float*)pExtent;
-    mCardHeight = pFloats[3] - pFloats[1];
+        if (((::cGameData*)gpGlobalUI)->mModeState != 0) {
+            EA::RectT_s00e1_4a30<float>* pArea = mpMainWin.mpObject->FindWindowByID(0x796d0f0, 1)->GetArea();
+            float y = -pArea->mTop;
+            float x = -pArea->mLeft;
+            mOffsetX = x;
+            mOffsetY = y;
+            mpMainWin.mpObject->SetPosition(mOffsetX, mOffsetY);
+        }
 
-    cGameData* pGameData = (cGameData*)FindGameData();
-    if (pGameData->mModeState != 0) {
-        void* pPos = mpMainWin.mpObject->FindWindowByID(0x796d0f0, 1)->GetExtent();
-        float* pP = (float*)pPos;
-        mOffsetY = -pP[0];
-        mOffsetX = -pP[1];
-        mpMainWin.mpObject->SetPosition(mOffsetY, mOffsetX);
+        UI::TextZoomName* pNewZoom = (UI::TextZoomName*)new ("UI/cSPUITextZoom", 0, 0, 0, 0) TextZoomNameObject();
+        UI::TextZoomName* pOldZoom = mpTextZoom.mpObject;
+        if (pNewZoom != pOldZoom) {
+            if (pNewZoom != nullptr)
+                pNewZoom->AddRef();
+            mpTextZoom.mpObject = pNewZoom;
+            if (pOldZoom != nullptr)
+                pOldZoom->Release();
+        }
+
+        IWindow* pText = mpMainWin.mpObject->FindWindowByID(0x52350c8, 1);
+        result = ((TextZoomName_s00834a00*)mpTextZoom.Get())->SetTargetWindow(
+            (EA::UTFWin::IWindow*)AsTextWindow(pText), (EA::UTFWin::IWindow*)mpMainWin.Get()->GetParent(), 0, 0, Key3());
     }
-
-    UI::TextZoomName* pOldZoom = mpTextZoom;
-    UI::TextZoomName* pNewZoom = new ("UI/cSPUITextZoom", 0, 0, 0, 0) UI::TextZoomName(nullptr);
-    if (pNewZoom != pOldZoom) {
-        if (pNewZoom != nullptr)
-            pNewZoom->AddRef();
-        mpTextZoom = pNewZoom;
-        if (pOldZoom != nullptr)
-            pOldZoom->Release();
-    }
-
-    IWindow* pText = mpMainWin.mpObject->FindWindowByID(0x52350c8, 1);
-    IWindow* pTextCtrl = nullptr;
-    if (pText != nullptr)
-        pTextCtrl = pText->FindChild(0xf15f4bd);
-
-    IWindow* pChild = mpMainWin.mpObject->CreateChild(0, 0, 0, 0, 0);
-    mpTextZoom->Init(pTextCtrl, (uint32_t)(uintptr_t32)pChild, 0, 0, 0, 0, 0);
-    return true;
+    return result;
 }
 
 cUICardMissionCard::~cUICardMissionCard()
 {
-    if (mpTextZoom != nullptr)
-        mpTextZoom->Release();
+    if (mpTextZoom.mpObject != nullptr)
+        mpTextZoom.mpObject->Release();
 }
 
 struct cGonzagoPrimary_s00e1_5910 {
@@ -4545,7 +4562,7 @@ void SP::cUIMissionCardPanel::ExpandMissionCard(int missionId)
         cUICardMissionCard* pTarget = (cUICardMissionCard*)slot.mpObject->FindChild(0x334c6eec);
         if (!pTarget)
             continue;
-        if (pTarget->mMissionId == missionId) {
+        if (pTarget->mMissionId.a == missionId) {
             pTarget->ExpandCard(true);
             return;
         }

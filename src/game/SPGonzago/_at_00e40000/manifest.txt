@@ -40,3 +40,5 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47700@PL@@QAEXPAUPtrVec@@@Z  00e47700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Shutdown@C@@QAEXXZ  00e48bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Update@cMissionPanel@@QAEXM@Z  00e49f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?RefreshBig@C@@QAEXUResourceKey@@@Z  00e493c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?LayoutChildren@C@@QAEXPAXHHM@Z  00e48fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
