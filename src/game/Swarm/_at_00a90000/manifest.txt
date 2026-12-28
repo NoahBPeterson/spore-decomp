@@ -61,3 +61,4 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?ConstrainLocal@SwarmEmitter@@QAE_NPAUParticle_s00a9_bf20@@@Z  00a9c710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?SetTransforms@cFastParticlesEffect@Swarm@EA@@UAEXABUcTransform@23@0@Z  00a94940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 
+../src/game/Swarm/_at_00a90000.cpp  ?SetParameter@SwarmEmitter@@QAE_NHPAMH@Z  00a9ca50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
