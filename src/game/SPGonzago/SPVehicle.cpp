@@ -3828,8 +3828,8 @@ void cLoco::SetValue(float v, int n)
 // @ 0x00c9ed00
 int WeaponClassFromHash(uint32_t hash)
 {
-    switch (hash) {
-    case 0x9ad7d4aa: case 0xbc1041e6: case 0xc0b74287: case 0xf670aa43:
+    switch (static_cast<int>(hash)) {
+    case 0x7d433fad: case 0x9ad7d4aa: case 0xbc1041e6: case 0xc0b74287: case 0xf670aa43:
         return 0;
     case 0x8f963dcb: case 0xc15695da: case 0x1f2a25b6: case 0x2a5147a9:
         return 1;
