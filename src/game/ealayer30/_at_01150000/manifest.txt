@@ -55,3 +55,6 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?AddSegmentOffset@cRibbonEmitter@@QAEXH@Z  011511f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d730@DelayBuffer_0113cbf0@@QAEPAXPAXPAHI@Z  0115d730  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_0115d990@DelayBuffer_0113cbf0@@QAEXHHHH@Z  0115d990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FUN_01156df0@Codec_s01156960@@QAEHPAPAMH@Z  01156df0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?UpdateArcs@Smoother@@QAEXXZ  01150b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?BuildVertexBuffers@cRibbonEmitter@@QAEXPAUcVertexBuffer@@0PAMM@Z  01151720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

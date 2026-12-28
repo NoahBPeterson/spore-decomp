@@ -3527,6 +3527,7 @@ struct OutBuf_s0114ae60 {
 struct MatchResult_s0114ae60 {
     float value;                    // +0x00 correlation denominator
     int   offset;                   // +0x04 chosen ring offset
+    bool  valid;                    // +0x08 value and offset hold an earlier result
 };
 
 struct Owner_s0114ae60 { uint32_t pad[10]; float total; }; // +0x28
@@ -3534,8 +3535,8 @@ struct Owner_s0114ae60 { uint32_t pad[10]; float total; }; // +0x28
 class cCrossfader_s0114ae60 {
 public:
     float DotProduct(const float* x, const float* y, int n);                             // 0x0114a8b0
-    void UpdateCorrelation(const float* a, const float* b, int off, float* out);          // 0x0114a970
-    __declspec(noinline) int Search(float* a, float* b);                                 // 0x0114ae60
+    void UpdateCorrelation(const float* a, const float* b, int off, MatchResult_s0114ae60* m); // 0x0114a970
+    __declspec(noinline) int Search(const float* a, const float* b);                              // 0x0114ae60
 
     uint32_t pad00[2];
     Owner_s0114ae60* mpOwner;       // +0x08
@@ -3564,94 +3565,124 @@ public:
     uint16_t mChanOffset;           // +0x7e
 };
 
-// @ 0x0114ae60
-int cCrossfader_s0114ae60::Search(float* a, float* b)
+// @ 0x0114a8b0
+__declspec(noinline) float cCrossfader_s0114ae60::DotProduct(const float* a, const float* b, int n)
 {
-    int half = mPeriod / 2;
-    int step = mSearchStep;
-    int count = half / step;
-    int rem = half % step;
-    int bestIdx = 0;
+    volatile float f0=0.0f, f1=0.0f, f2=0.0f, f3=0.0f;
+    if ((((unsigned int)a | (unsigned int)b) & 0xf) == 0 && (n & 3) == 0) {
+        const float* end = a + n;
+        do {
+            f0 += a[0]*b[0]; f1 += a[1]*b[1]; f2 += a[2]*b[2]; f3 += a[3]*b[3];
+            a += 4; b += 4;
+        } while (a != end);
+        return ((f3+f2)+f1)+f0;
+    }
+    volatile float acc = 0.0f;
+    for (int i = 0; i < n; ++i) acc = a[i]*b[i] + acc;
+    return acc;
+}
+
+// @ 0x0114a970
+__declspec(noinline) void cCrossfader_s0114ae60::UpdateCorrelation(const float* a, const float* b, int ip, MatchResult_s0114ae60* m)
+{
+    int N = mPeriod;
+    float r;
+    if (!m->valid) {
+        const float* pa=a+ip; const float* pb=b;
+        float x=DotProduct(pa,pa,N-ip); float y=DotProduct(pb,pb,ip);
+        r = y + x;
+    } else {
+        int off = m->offset;
+        int count = ip - off;
+        const float* pa; const float* pb;
+        if (count < 1) { pa=b+ip; pb=a+ip; count=-count; }
+        else { pa=a+off; pb=b+off; }
+        float x=DotProduct(pa,pa,count); float y=DotProduct(pb,pb,count);
+        r = (float)((double)m->value - (double)x + (double)y);
+    }
+    m->offset = ip; m->value = r;
+}
+
+// Correlation of the period with itself moved by offset samples; the samples past its end come from b.
+// @ 0x0114ae60
+int cCrossfader_s0114ae60::Search(const float* a, const float* b)
+{
     float best = -1.0f;
-    int bestOff = half;
-    float bestDenom = 0.0f;
-    MatchResult_s0114ae60 m;
-    bool found = false;
+    int bestIndex = 0;
+    float bestValue = 0.0f;
+    int bestOffset = mPeriod / 2;
+    MatchResult_s0114ae60 match;
+    match.valid = false;
 
-    if (rem > 0)
-        count++;
-
-    for (int i = 0; i < count; i++) {
-        int off = half + i * step;
-        float dot = DotProduct(a, a + off, mPeriod - off);
-        dot += DotProduct(a + (mPeriod - off), b, off);
-        UpdateCorrelation(a, b, off, &m.value);
-        float d = m.value;
-        float corr = (d != 0.0f) ? dot / d : 0.0f;
-        if (corr > best) {
-            best = corr;
-            bestOff = off;
-            bestDenom = d;
-            bestIdx = i;
+    // Coarse pass: every mSearchStep-th offset of the second half of the period.
+    int count = (mPeriod / 2) / mSearchStep;
+    const int rest = (mPeriod / 2) % mSearchStep;
+    if (rest > 0)
+        ++count;
+    for (int i = 0; i < count; ++i) {
+        const int offset = mSearchStep * i + mPeriod / 2;
+        float dot = DotProduct(a, a + offset, mPeriod - offset);
+        dot += DotProduct(a + (mPeriod - offset), b, offset);
+        UpdateCorrelation(a, b, offset, &match);
+        const float correlation = match.value != 0.0f ? dot / match.value : 0.0f;
+        if (correlation > best) {
+            best = correlation;
+            bestOffset = offset;
+            bestValue = match.value;
+            bestIndex = i;
         }
         if (i == 0)
-            found = true;
+            match.valid = true;
     }
-    m.value = bestDenom;
-    m.offset = bestOff;
-    found = true;
+
+    // Fine pass upwards from the best coarse offset, for as long as it improves.
+    match.value = bestValue;
+    match.offset = bestOffset;
+    match.valid = true;
     bool improved = false;
-
-    int n2;
-    if (bestIdx == count - 1)
-        n2 = rem - 1;
+    int steps;
+    if (bestIndex == count - 1)
+        steps = rest - 1;
     else
-        n2 = step - 1;
+        steps = mSearchStep - 1;
+    const int coarseOffset = bestOffset;
+    for (int j = 0; j < steps; ++j) {
+        const int offset = coarseOffset + 1 + j;
+        float dot = DotProduct(a, a + offset, mPeriod - offset);
+        dot += DotProduct(a + (mPeriod - offset), b, offset);
+        UpdateCorrelation(a, b, offset, &match);
+        const float correlation = match.value != 0.0f ? dot / match.value : 0.0f;
+        if (!(correlation > best))
+            break;
+        best = correlation;
+        bestOffset = offset;
+        bestValue = match.value;
+        if (j == 0)
+            improved = true;
+    }
 
-    if (n2 > 0) {
-        int start = bestOff + 1;
-        for (int j = 0; j < n2; j++) {
-            int off = start + j;
-            float dot = DotProduct(a, a + off, mPeriod - off);
-            dot += DotProduct(a + (mPeriod - off), b, off);
-            UpdateCorrelation(a, b, off, &m.value);
-            float d = m.value;
-            float corr = (d != 0.0f) ? dot / d : 0.0f;
-            if (corr > best) {
-                best = corr;
-                bestOff = off;
-                bestDenom = d;
-                if (j == 0)
-                    improved = true;
-            }
+    // Fine pass downwards, only when the first step up was no better.
+    if (!improved) {
+        match.value = bestValue;
+        match.offset = bestOffset;
+        if (bestIndex == 0)
+            steps = 0;
+        else
+            steps = mSearchStep - 1;
+        const int startOffset = bestOffset;
+        for (int k = 0; k < steps; ++k) {
+            const int offset = startOffset - 1 - k;
+            float dot = DotProduct(a, a + offset, mPeriod - offset);
+            dot += DotProduct(a + (mPeriod - offset), b, offset);
+            UpdateCorrelation(a, b, offset, &match);
+            const float correlation = match.value != 0.0f ? dot / match.value : 0.0f;
+            if (!(correlation > best))
+                break;
+            best = correlation;
+            bestOffset = offset;
         }
     }
-    if (improved)
-        return bestOff;
-
-    m.value = bestDenom;
-    m.offset = bestOff;
-
-    int n3;
-    if (bestIdx == 0)
-        n3 = 0;
-    else
-        n3 = step - 1;
-
-    for (int k = 0; k < n3; k++) {
-        int off = bestOff - 1 - k;
-        float dot = DotProduct(a, a + off, mPeriod - off);
-        dot += DotProduct(a + (mPeriod - off), b, off);
-        UpdateCorrelation(a, b, off, &m.value);
-        float d = m.value;
-        float corr = (d != 0.0f) ? dot / d : 0.0f;
-        if (corr > best) {
-            best = corr;
-            bestOff = off;
-            bestDenom = d;
-        }
-    }
-    return bestOff;
+    return bestOffset;
 }
 
 struct SampleRate_s0114ae60 {
@@ -3777,44 +3808,6 @@ int MixSetPending_s0114ae60(MixVoice_s0114ae60* v, int a2, int a3, uint16_t n)
     v->mCount = n;
     return 0;
 }
-// @ 0x0114a8b0
-__declspec(noinline) float cCrossfader_s0114ae60::DotProduct(const float* a, const float* b, int n)
-{
-    volatile float f0=0.0f, f1=0.0f, f2=0.0f, f3=0.0f;
-    if ((((unsigned int)a | (unsigned int)b) & 0xf) == 0 && (n & 3) == 0) {
-        const float* end = a + n;
-        do {
-            f0 += a[0]*b[0]; f1 += a[1]*b[1]; f2 += a[2]*b[2]; f3 += a[3]*b[3];
-            a += 4; b += 4;
-        } while (a != end);
-        return ((f3+f2)+f1)+f0;
-    }
-    volatile float acc = 0.0f;
-    for (int i = 0; i < n; ++i) acc = a[i]*b[i] + acc;
-    return acc;
-}
-
-// @ 0x0114a970
-__declspec(noinline) void cCrossfader_s0114ae60::UpdateCorrelation(const float* a, const float* b, int ip, float* a5)
-{
-    int N = mPeriod;
-    float r;
-    if (*(unsigned char*)(a5 + 2) == 0) {
-        const float* pa=a+ip; const float* pb=b;
-        float x=DotProduct(pa,pa,N-ip); float y=DotProduct(pb,pb,ip);
-        r = y + x;
-    } else {
-        int off = *(int*)(a5 + 1);
-        int count = ip - off;
-        const float* pa; const float* pb;
-        if (count < 1) { pa=b+ip; pb=a+ip; count=-count; }
-        else { pa=a+off; pb=b+off; }
-        float x=DotProduct(pa,pa,count); float y=DotProduct(pb,pb,count);
-        r = (float)((double)a5[0] - (double)x + (double)y);
-    }
-    *(int*)(a5 + 1) = ip; a5[0] = r;
-}
-
 // ---- items of slice s0114ae60 end
 
 // ---- items of slice s0114bce0 begin

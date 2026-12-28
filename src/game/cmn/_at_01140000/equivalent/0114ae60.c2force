@@ -1,0 +1,4 @@
+# 0x0114ae60: c2's choices that make cl 15.00 build retail's bytes from _at_01140000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Search@cCrossfader_s0114ae60@@QAEHPBM0@Z local512 xmm2
+reg ?Search@cCrossfader_s0114ae60@@QAEHPBM0@Z k7_37 xmm5
