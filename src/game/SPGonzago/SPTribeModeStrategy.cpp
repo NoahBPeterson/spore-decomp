@@ -8836,7 +8836,7 @@ struct cViewKindVector_00cd9da0 {
 struct TribeViews_00cd9da0 : TribeSlots_00cd9da0<11> { virtual void SetKinds(const cViewKindVector_00cd9da0& kinds, int a); };   // +0x2c
 struct cGameTerrainCursor_s00b308f0 { void SetFour(float, float, float, float); };    // 0x00b316d0
 struct cSelf_s00fd_cd40 { bool f(int); };                                             // 0x00b5cde0
-struct cPlanetModel_s00b8_15a0 { void FUN_00b81720(struct Vec3* out); };              // 0x00b81720
+#include "SPGonzago/TribeStageCallees.h"
 class cTerrainCameraController { public: void LoadZoomProgram(void*); };              // 0x00b11870
 struct TribeCamera_00cd9da0 {
     char pad00[0x380];
@@ -8883,7 +8883,7 @@ void FUN_00cd9da0()
     camera->m380 = gTribeF0;
     camera->m384 = 1001;
     rw::math::fpu::Vector3Template<float, 0> position;
-    ((cPlanetModel_s00b8_15a0*)SP::PlanetModel())->FUN_00b81720((struct Vec3*)&position);
+    ((cPlanetModel_s00b8_15a0*)SP::PlanetModel())->FUN_00b81720((Vec3*)&position);
     char* const tribe = (char*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     if (tribe)
         position = ((TribePlaced_00cd9da0*)(tribe + 0x120))->GetPosition();
