@@ -2201,10 +2201,6 @@ extern "C" void FUN_00dc3250(Owner* o, Src* s) throw(...) {
     if (r) r->Release();
 }
 
-// @ 0x00dd91a0
-extern unsigned char g_016a0b04;
-unsigned char FUN_00dd91a0() { return g_016a0b04; }
-
 // @ 0x00ddab00
 #include "cSPTransform.h"
 typedef void (cSPTransform::*TransformThunk_t)();
@@ -2750,7 +2746,6 @@ int g_016882ec;   // 0x016882ec
 unsigned int g_0169ba4c;   // 0x0169ba4c
 unsigned int g_0169d580;   // 0x0169d580
 unsigned int g_0169dca0;   // 0x0169dca0
-unsigned char g_016a0b04;   // 0x016a0b04
 int g_0168cb48 = 0;   // 0x0168cb48
 int g_0168cb4c = 0;   // 0x0168cb4c
 int g_01694560 = 0;   // 0x01694560

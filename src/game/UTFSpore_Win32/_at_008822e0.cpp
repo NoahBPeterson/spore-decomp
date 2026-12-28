@@ -1,9 +1,12 @@
 // src/game/UTFSpore_Win32/_at_008822e0.cpp -- formats a money string. In a file of its own: beside the definition of
-// SetMoneyStringLocalHelper (a stand-in body) the compiler orders two instructions differently.
+// EA::Locale::SetMoneyStringLocal the compiler orders two instructions differently.
 #include "game/types.h"
 
 int __cdecl FtoaEnglish16(double a, uint16_t* buf, int n, int radix, int flags);                    // 0x0092d9b0
-void __cdecl SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, int c, int d, int e, int f);      // 0x00881f30
+namespace EA { namespace Locale {
+int SetMoneyStringLocal(const wchar_t* whole, const wchar_t* fraction, wchar_t* pBuffer, unsigned bufferCapacity,
+                        const wchar_t* pFormatOverride, const wchar_t* pCurrencySymbol);           // 0x00881f30
+}}
 
 extern "C" unsigned char g_013cc52c[];
 // @ 0x008822e0
@@ -28,5 +31,5 @@ extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4
         t1013 = t1002;
     }
     *(unsigned short*)t1002 = (unsigned short)(0);
-    ((void (__cdecl*)(...))&SetMoneyStringLocalHelper)((unsigned)&v_l256, t1013, p2, p3, p4, p5);
+    ((void (__cdecl*)(...))&EA::Locale::SetMoneyStringLocal)((unsigned)&v_l256, t1013, p2, p3, p4, p5);
 }

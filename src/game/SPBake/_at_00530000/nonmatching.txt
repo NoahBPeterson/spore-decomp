@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0053eda0  1109  paint-variable evaluator entry: complete (guard ctor/timer setup, SleepEx poll loop, VecAdd accumulation, the id->index map finder and the entry allocator, three EvalApplyMode calls, guard End); /Od frame/local-slot layout differs and the sweep is UNSUPPORTED because the live inputs hit the harness budget or block in SleepEx (0/250 valid). flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 00533dc0  2499  complete; /Od name-hash slot order and 16-byte aligned frame differ[equiv: WEAK 304 valid, 27.8% cov]; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc

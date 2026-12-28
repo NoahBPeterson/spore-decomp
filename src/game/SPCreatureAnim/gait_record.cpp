@@ -20,6 +20,7 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 #include <string.h>
 #include "sse_helpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "nSPCreatureAnim/dynamics_phasegroup.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include "EA/Text/AnalysisInfo.h"
@@ -505,6 +506,10 @@ struct GaitKeyEntry {
   float key;
   GaitKeyData in;
   GaitKeyEntry() {}
+  GaitKeyEntry(float speed, const GaitKeyData& gait) {
+    key = speed;
+    in = gait;
+  }
   GaitKeyEntry(const GaitKeyEntry& o);  // 0x009e4120
   GaitKeyEntry& operator=(const GaitKeyEntry& o) {
     key = o.key;
@@ -3849,100 +3854,58 @@ GaitStaticTable::GaitStaticTable()
     ResetDefault();
 }
 
-// ---- walk-table sampler (0x009e56d0) --------------------------------------------------
+// ---- default gait of a phase group (0x009e56d0) ----------------------------------------
 void RandomBytes(unsigned char* data, unsigned int size);  // 0x00936050
-int* GameData_AnimItemBegin(void* gameData);              // 0x009ce420
-int* GameData_AnimItemEnd(void* gameData);
-float GameData_AnimSampleRange(void* gameData);           // 0x00c370d0
-int* GetAnimWalkTable(void* gameData);                    // 0x00ff3ba0
+extern float g_defaultTriggerSpread;                       // 0x01551610
 
-// One frame's worth of sampled gait state: phase/duration pair plus a "started" flag.
-struct GaitState_s009e56d0 { float phase; float duration; int started; };  // 0x0c
-
-// The per-motion walk element list: three vector-of-int slots followed by padding.
-struct MtSlot_s009e56d0 { int* b; int* e; int* cap; int alloc[2]; };  // 0x14
-struct MtRecord_s009e56d0 {           // 0x38
-  MtSlot_s009e56d0 a;                 // +0x00
-  MtSlot_s009e56d0 b;                 // +0x14
-  int pad[4];                         // +0x28
+// dynamics_root with the retail size, 0x38 (the header's class is smaller).
+struct PhaseGroupRoot {
+    nSPCreatureAnim::creature_body_instance_data* mBody;                                 // +0x00
+    eastl::vector<nSPCreatureAnim::dynamics_foot*, eastl::sp_vector_allocator> mFeet;    // +0x04
+    int mPad18[8];
 };
-struct MtTable_s009e56d0 {            // begin/end/cap of 0x38-byte motion records
-  MtRecord_s009e56d0* b;
-  MtRecord_s009e56d0* e;
-  MtRecord_s009e56d0* cap;
-};
-
-// Step-length sample element (0x0c) used by GaitStaticTable::AddElem.
-struct Elem0C_s009e56d0 { float a, b; int c; };
+typedef eastl::vector<PhaseGroupRoot, eastl::sp_vector_allocator> PhaseGroupRoots;
+struct C_00ff3ba0 { char pad[0x4c]; int field; int* Get(); };  // 0x00ff3ba0, folded with dynamics_phasegroup::GetRoots
 
 // @ 0x009e56d0
-void* __stdcall GcmdstBuild(void* gameData, const void* src)
+// Makes a gait for a phase group that has no gait file: one step length and one gait at speed 0, where every foot starts
+// at a random phase close to 0 and stays down as long as the group says.
+GaitStaticTable* __stdcall CreateDefaultGait(nSPCreatureAnim::dynamics_phasegroup* pGroup, int)
 {
-    GaitKeyData in;                       // results built from the sampled walk data
-    MtTable_s009e56d0* recs;              // the per-motion walk table
-    float duration;
-    GaitStaticTable* g;
+    StepLengthTail step;  // atKey stays unset: retail copies it into the key below without ever writing it
+    step.stepLength = 0.8f;
+    GaitKeyData gait;
+    gait.f8 = pGroup->mTaxon;
+    gait.items.reserve(pGroup->GetFeetIdcs()->size());
 
-    in.f4 = 0.8f;
-    in.f8 = 0;
+    unsigned int seed;
+    EA::Random::RandomLinearCongruential random;
+    RandomBytes((unsigned char*)&seed, sizeof(seed));
+    random.SetSeed(seed);
 
-    // size the sampled list to the walk item count, then seed the RNG.
-    in.items.reserve((GameData_AnimItemEnd(gameData) - GameData_AnimItemBegin(gameData)) >> 2);
-    EA::Random::RandomLinearCongruential rng;
-    uint32 seed;
-    RandomBytes((unsigned char*)&seed, sizeof seed);
-    rng.SetSeed(seed);
-
-    recs = (MtTable_s009e56d0*)GetAnimWalkTable(gameData);
-    int nMotions = (int)((char*)recs->e - (char*)recs->b) / 0x38;
-    if (nMotions > 0) {
-        MtRecord_s009e56d0* cur = recs->b;
-        do {
-            int count = (int)((char*)cur->a.e - (char*)cur->a.b) / 4;
-            while (count > 0) {
-                float r = (float)rng.RandomDoubleUniform() - 0.5f;
-                r = r * GameData_AnimSampleRange(gameData) * 0.8f;
-                GaitState_s009e56d0 st;
-                st.started = 0;
-                st.phase = r - (float)iat_floor(r);
-                duration = GameData_AnimSampleRange(gameData);
-                st.duration = duration;
-                in.items.push_back(*(const GaitFoot*)&st);   // sampled vector grows here
-                count--;
-            }
-            cur = (MtRecord_s009e56d0*)((char*)cur + 0x38);
-        } while (--nMotions);
+    PhaseGroupRoots* const pRoots = (PhaseGroupRoots*)((C_00ff3ba0*)pGroup)->Get();
+    const int numRoots = pRoots->size();
+    for (int i = 0; i < numRoots; ++i) {
+        const int numFeet = (*pRoots)[i].mFeet.size();
+        for (int j = 0; j < numFeet; ++j) {
+            GaitFoot foot;
+            foot.trigger = ((float)random.RandomDoubleUniform() - 0.5f) * g_defaultTriggerSpread;
+            foot.index = 0;
+            foot.trigger -= (float)iat_floor(foot.trigger);
+            foot.dutyFactor = pGroup->GetDownRatio();
+            gait.items.push_back(foot);
+        }
     }
 
-    g = (GaitStaticTable*)operator new[](0x30, "Anim/grsd", 0, 0, 0, 0);
-    if (g) {
-        g->count = 0;
-        g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
-        g->arr.count = 0;
-        g->arr.v.b = g->arr.v.e = g->arr.v.cap = 0;
-        new (&g->arr.v) GaitEntryVec(0, *(const GaitKeyEntry*)0);
-        g->ResetDefault();
+    GaitStaticTable* const pTable = new ("Anim/grsd", 0, 0, 0, 0) GaitStaticTable();
+    if (pTable) {
+        StepLengthKeyBuild key;
+        key.parts.speed = 0.0f;
+        key.parts.tail = step;
+        pTable->AddElem(key.key);
+        pTable->arr.Insert(&(const GaitKeyEntry&)GaitKeyEntry(0.0f, gait));
     }
-
-    Elem0C_s009e56d0 elem;
-    elem.a = 0.0f;
-    elem.b = in.f4;
-    elem.c = in.f8;
-    g->AddElem(*(const StepLengthKey*)&elem);
-
-    GaitKeyData built;
-    built.f8 = 0;
-    built.Assign(&in);
-    built.AssignItems(&in);
-    if (g_useGaitPaths) built.AssignGaits(&in);
-
-    GaitKeyEntry e;
-    e.key = 0.0f;
-    e.in = built;
-    g->arr.Insert(&e);
-
-    (void)src;
-    return g;
+    return pTable;
 }
 
 // ---- declarations for lifted functions moved from match/slices -------------------------
@@ -5141,7 +5104,7 @@ namespace {
 struct il2c_vr_s009e5b40 { __forceinline int Bytes() { return *(int*)((char*)this + 4) - *(int*)this; } };
 struct GaitSource_s9e5070;
 struct GaitOwner_s9e5070 {
-    __forceinline void* Build(void* gameData, int src) { return ((void* (__thiscall*)(void*, void*, int))&GcmdstBuild)(this, gameData, src); }
+    __forceinline void* Build(void* gameData, int src) { return ((void* (__thiscall*)(void*, void*, int))&CreateDefaultGait)(this, gameData, src); }
 };
 
 // @ 0x009e5b40
@@ -5211,6 +5174,7 @@ float g_defaultVerticalDist;   // 0x0166c03c
 float g_defaultWalkRunShape;   // 0x0166c040
 float g_defaultRollPhaseOffset;   // 0x0166c044
 int g_useGaitPaths = 1;   // 0x015515dc
+float g_defaultTriggerSpread = 0.2f;   // 0x01551610
 RBTree* g_name_map = 0;   // 0x0166c06c
 
 namespace GaitKeywords {

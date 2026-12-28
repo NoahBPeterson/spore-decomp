@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00fd87c0  SP::cMovieSystem::PlayMovie: in-progress.  Resource lookup, type dispatch, MoviePlayer alloc/open/prepare and the fade-rect maths are stubbed; the sprintf path construction and player vtable slots are approximated. difftest: UNSUPPORTED (unresolved GetDefaultAllocator fake)

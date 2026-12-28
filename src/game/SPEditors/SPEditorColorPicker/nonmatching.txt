@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-005a5ec0  1027  cSPEditorColorPicker::Init: complete (swatch creation, custom/default swatches, colour/HSL); frame 0x30 vs 0x1c, scheduling differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005a63d0  2159  cSPColorSwatch::Update: complete (timers, glow, expansion grid, owner transfer); timer clamps use SSE maxss/minss intrinsics and /arch:IA32 keeps the non-intrinsic float math in x87 so

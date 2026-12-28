@@ -1,0 +1,5 @@
+# 0x0115ffe0: c2's choices that make cl 15.00 build retail's bytes from _at_01150000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FftButterfly@@YAXPAHPAM@Z t524 ebx
+reg ?FftButterfly@@YAXPAHPAM@Z local16 ebp
+reg ?FftButterfly@@YAXPAHPAM@Z local171 ebx
