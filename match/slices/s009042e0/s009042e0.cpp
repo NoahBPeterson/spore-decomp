@@ -216,6 +216,11 @@ void __cdecl XML_DefaultCurrent(char* param_1) {
 
 // 0x009046d0 doCdataSection: cdata_xmlparse.cpp
 
+int __cdecl FUN_00917130(void* a, void* b, char* c);
+int __cdecl FUN_00916f70(void* a, void* b, char* c);
+int handleUnknownEncoding(void* enc);
+char poolGrow();
+int* lookup(int hash, int n);
 // @ 0x009049e0 -- doIgnoreSection
 // IGNORE-section token pump; same register-argument shape as doCdataSection
 // (tokenizer state in eax, scan "next" pointer threaded through a register).
