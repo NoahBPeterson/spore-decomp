@@ -9,6 +9,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+#include "SP/cCubeMapCoord.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainSphereImpostorJob.h"
@@ -2918,12 +2919,6 @@ class cTerrainMapSet_s00f9_d080 { public:
 };
 }
 namespace SP {
-static const uint32_t kDecalTargetTemplate[17] = {
-  0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-  0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000,
-  0x00000007, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-  0x00000000, 0x00000000,
-};
 }
 namespace SP {
 static const uint32_t kFaceUVTable[6][12] = {
@@ -8910,99 +8905,6 @@ Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector
 }
 }  // namespace SP
 
-// @ 0x00f9d5c0
-namespace SP {
-void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, const RwVector2* off, bool flag, void* faceBoxes, void* a3)
-{
-    cSPTransform* xf = (cSPTransform*)xform;
-    // image resource holder (0x78 bytes): [0]=refcount/type, [4]=no-image flag, [8]=1.0f
-    char imageRes[0x78];
-    MemSet(imageRes, 0, 0x78);
-    GetImageResource_s00f9_d080(imageRes, img);
-    imageRes[4] = (img == 0) ? 1 : 0;
-    imageRes[8] = 1.0f;
-    imageRes[5] = 0;
-    imageRes[6] = 0;
-    *(uint32_t*)(imageRes + 0x3c) = 0;
-
-    float offsetX = off->x;
-    float height;
-    int face;
-
-    if (offsetX == 0.0f && off->y == 0.0f) {
-        // pick the cube face from the direction packed into the transform
-        float dx = xf->mTranslation.x;
-        float dy = xf->mTranslation.y;
-        float dz = xf->mTranslation.z;
-        int map = *(int*)((char*)mpMapSet + 8);
-        float ax = fabsf(dx), ay = fabsf(dy), az = fabsf(dz);
-        float u, v;
-        face = 3;
-        if (az < ax || az < ay) {
-            if (ay < ax) {
-                u = (dy / dx + 1.0f) * 0.5f;
-                v = (dz / ax + 1.0f) * 0.5f;
-                face = (dx < 0.0f) ? 3 : 2;
-            } else {
-                u = (dz / dy + 1.0f) * 0.5f;
-                v = (dx / ay + 1.0f) * 0.5f;
-                face = (dy < 0.0f) ? 5 : 4;
-            }
-        } else {
-            u = (dx / az + 1.0f) * 0.5f;
-            v = (dy / az + 1.0f) * 0.5f;
-            face = (dz < 0.0f) ? 1 : 0;
-        }
-        int idx[3];
-        CoordToIndex(idx, map, &u);
-        int sz = *(int*)(map + 8);
-        unsigned short* heights = *(unsigned short**)(map + 0x10);
-        int i = ((idx[2] * sz + idx[1]) * sz + idx[0]);
-        height = (float)(int)(heights[i] - 0x8000) * 3.051851e-05f;
-        if (flag) {
-            cTerrainEditor* ed = (cTerrainEditor*)TerrainEditor();
-            float r = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f + 0.03f;
-            if (r <= height)
-                r = height;
-            height = r;
-        }
-        (void)face;
-    } else {
-        face = 4;
-        float a = offsetX;
-        float b = off->y;
-        float delta = 0.0f;
-        if (flag) {
-            cTerrainEditor* ed = (cTerrainEditor*)TerrainEditor();
-            delta = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f;
-        }
-        offsetX = delta + a;
-        height = delta + b;
-        (void)face;
-    }
-
-    // decal-target descriptor (0x7c bytes)
-    char target[0x7c];
-    MemSet(target, 0, 0x7c);
-    memcpy(target + 4, kDecalTargetTemplate, sizeof(kDecalTargetTemplate));
-    target[0] = 0;
-    target[1] = 0;
-    *(uint32_t*)(target + 0x48) = 0;
-    *(uint32_t*)(target + 0x54) = 0;
-
-    float size = xf->mScale;
-
-    Quaternion q;
-    QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)&xf->mRotation, 0.0f);
-
-    cTerrainEditor* ed = (cTerrainEditor*)TerrainEditor();
-    ed->BuildDecal((const Vector3*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
-                   faceBoxes, 0);
-    (void)z;
-    (void)height;
-}
-}  // namespace SP
-
 // @ 0x00f9d9b0
 namespace SP {
 void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, const Vector3& dir, void* stats)
@@ -9600,6 +9502,102 @@ void TerrainStamper::ApplyStamp(const StampTransform& transform, float intensity
     const StampQuaternion rotation = *(const StampQuaternion*)::rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, (const ::rw_M33*)transform.mRotation, 0.0f);
     ((DecalProjector*)SP::TerrainEditor())->BuildDecal(transform.mPosition, (const rw::math::fpu::QuaternionTemplate<float, 0>*)&rotation, scale,
         (Decal*)&texInfo, (CubeTarget*)&heightInfo, layer, 0.0f, 0.0f, 0, 0);
+}
+
+// The cube face a direction points at, and the place on it.
+static __forceinline SP::cCubeMapCoord StampCubeMapCoord(const cSPVector3& v)
+{
+    float x, y, z;
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    SP::cCubeMapCoord coord;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        coord.mU = (x / z + 1.0f) * 0.5f;
+        coord.mV = (y / az + 1.0f) * 0.5f;
+        coord.mFace = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        coord.mU = (z / y + 1.0f) * 0.5f;
+        coord.mV = (x / ay + 1.0f) * 0.5f;
+        coord.mFace = (y >= 0.0f) ? 4 : 5;
+    } else {
+        coord.mU = (y / x + 1.0f) * 0.5f;
+        coord.mV = (z / ax + 1.0f) * 0.5f;
+        coord.mFace = (x >= 0.0f) ? 2 : 3;
+    }
+    return coord;
+}
+struct StampTexel { int mX, mY, mFace; };
+struct StampHeightMap {                        // the cube of heights at +8 of the map set
+    int mPad00[2];
+    int mSize;                                 // +0x08
+    int mPad0c;
+    unsigned short* mpHeights;                 // +0x10
+    __forceinline float GetHeight(const cSPVector3& direction) const
+    {
+        const SP::cCubeMapCoord coord = StampCubeMapCoord(direction);
+        const int size = mSize;
+        StampTexel texel;
+        const StampTexel& t = *(const StampTexel*)CoordToIndex(&texel.mX, size, (float*)&coord.mU);
+        return (float)(mpHeights[(t.mFace * mSize + t.mY) * mSize + t.mX] - 0x8000) * 3.051851e-05f;
+    }
+};
+static __forceinline const float& StampMax(const float& a, const float& b) { return a < b ? b : a; }
+
+// Hands the brush to the terrain editor, at the transform's place, size and rotation.
+static __forceinline void StampOnto(const StampTransform& transform, StampTextureInfo& texInfo, StampHeightInfo& heightInfo,
+                                    void* layer, void* rects)
+{
+    const float scale = transform.mScale;
+    rw::math::fpu::QuaternionTemplate<float, 0> result;
+    const StampQuaternion rotation = *(const StampQuaternion*)::rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, (const ::rw_M33*)transform.mRotation, 0.0f);
+    ((DecalProjector*)SP::TerrainEditor())->BuildDecal(transform.mPosition, (const rw::math::fpu::QuaternionTemplate<float, 0>*)&rotation, scale,
+        (Decal*)&texInfo, (CubeTarget*)&heightInfo, (uint32_t)layer, 0.0f, 0.0f, (FaceRect*)rects, 0);
+}
+
+// @ 0x00f9d5c0
+// Stamps a model's footprint onto the terrain: at the height of the ground there, or over a range of heights.
+// aboveWater keeps the heights over the water.
+void SP::cTerrainSphere_s00f9_d080::DrawFootprint(void* pTransform, float intensity, void* texture, const RwVector2* range,
+                                                  bool aboveWater, void* rects, void* layer)
+{
+    const StampTransform& transform = *(const StampTransform*)pTransform;
+    StampTextureInfo texInfo;
+    *(cAtomicRefPtr*)&texInfo.mTexture = (cAtomicRefObject*)texture;
+    texInfo.mNoTexture = texture == 0;
+    texInfo.mGaussianSlope = 1.0f;
+    texInfo.mIntensity = intensity;
+    texInfo.mFilterGlobal = false;
+    texInfo.mDoCubeMap = false;
+    if (range->x == 0.0f && range->y == 0.0f) {
+        texInfo.mDrawMode = 3;
+        const StampHeightMap* const map = *(StampHeightMap**)(*(char**)((char*)this + 0x2c) + 8);
+        texInfo.mVary = map->GetHeight(*(const cSPVector3*)transform.mPosition);
+        if (aboveWater) {
+            const float water = ((SP::cTerrainEditor*)SP::TerrainEditor())->GetRandom01() * 2.0f - 1.0f + 0.03f;
+            texInfo.mVary = StampMax(texInfo.mVary, water);
+        }
+    } else {
+        texInfo.mDrawMode = 4;
+        texInfo.mLevelRangeValue1 = range->x;
+        texInfo.mLevelRangeValue2 = range->y;
+        float water = 0.0f;
+        if (aboveWater)
+            water = ((SP::cTerrainEditor*)SP::TerrainEditor())->GetRandom01() * 2.0f - 1.0f;
+        texInfo.mLevelRangeValue1 += water;
+        texInfo.mLevelRangeValue2 += water;
+    }
+    texInfo.mReserved = 0;
+    StampHeightInfo heightInfo;
+    heightInfo.mFalloff = kDefaultStampKernel;
+    heightInfo.mDoFiltering = false;
+    heightInfo.mRibbonKernel = false;
+    heightInfo.mGradientCondOp = 0;
+    heightInfo.mGradientFallOffOp = 0;
+    StampOnto(transform, texInfo, heightInfo, layer, rects);
 }
 
 // @ 0x00fa0360
