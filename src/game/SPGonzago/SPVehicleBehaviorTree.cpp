@@ -7145,62 +7145,169 @@ bool __cdecl UpdateAttack(Creature* pCreature)
 }
 }  // namespace port_00dcb740
 
+namespace port_00dcb8e0 {
+// SP::tNavigationGoal: the constructor that sets a destination and a facing, and the inlined destructor.
+struct cFacingGoal {
+    void* mpPathBegin;
+    char  mPad04[0x70];
+    cFacingGoal(const cSPVector3& destination, const cSPVector3& facing, float stopDistance, float acceptableStopDistance); // 0x00ad2a50
+    ~cFacingGoal() { if (mpPathBegin && ((int*)mpPathBegin)[-1] != 0) operator delete[](mpPathBegin); }
+};
+struct cPoliticalObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetPoliticalID();                    // +0x4c
+};
+struct cLocomotion {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();         // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0();
+    virtual void SetSpeed(float speed);              // +0xc4
+    virtual float GetSpeed();                        // +0xc8
+    virtual float GetStandardSpeed(int kind);        // +0xcc
+    virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void SetGoal(const cFacingGoal& goal);   // +0xdc
+    virtual void ve0(); virtual void ve4(); virtual void ve8();
+    virtual void Stop();                             // +0xec
+};
+struct cAttackTarget {
+    virtual void v00(); virtual void v04();
+    virtual cLocomotion* GetSpatialObject();         // +0x08
+    virtual cPoliticalObject* GetGameData();         // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void SetAttackTarget(cAttackTarget* target);   // +0x50
+};
+struct cBehaviors { char mPad[0x1c8]; uint64_t mFlags; };
+struct cVehicle : cPoliticalObject {
+    char          mPad04[0x30];
+    cLocomotion   mLocomotion;                       // +0x034
+    char          mPad38[0x4d0];
+    cAttackTarget mCombatant;                        // +0x508
+    char          mPad50c[0x5e4];
+    cBehaviors*   mpBehaviors;                       // +0xaf0
+};
+struct cPlaceContext {                         // what Spatial::GetContext returns
+    char mPad[0x5c];
+    int  mRoad;                                      // +0x5c
+};
+struct AttackMemory {
+    cAttackTarget* mpTarget;                         // +0x00
+    cSPVector3     mDestination;                     // +0x04
+    float          mOutOfRangeTime;                  // +0x10
+};
+static inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct RawVector { float x, y, z; };
+static inline cSPVector3 RawDifference(const cSPVector3& a, const cSPVector3& b) { RawVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return cSPVector3(r.x, r.y, r.z); }
+static inline float Distance(const cSPVector3& a, const cSPVector3& b) { const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return sqrtf(x * x + y * y + z * z); }
+typedef rw::math::fpu::Vector3Template<float, 0> FpuVector3;
+static inline bool IsSame(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
 // @ 0x00dcb8e0
-uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
+// A vehicle's attack order: drives into weapon range of the target, or turns to it, and drops it when it gets away.
+bool AttackTarget_Tick(cVehicle* self, int, int, int, int, AttackMemory* memory, int, float elapsed)
 {
-  int myId = CallV(&self->mLoco, 0x4c);
-  if (myId != -1) {
-    void* target = ctx->mpTarget;
-    void* targetObj = (void*)CallV(target, 0x0c);
-    int targetId = CallV(targetObj, 0x4c);
-    int selfId = CallV(&self->mLoco, 0x4c);
-    if (targetId == selfId &&
-        (((uint32_t*)self->mpObjAf0)[0x1c8 / 4] & 0x2000) == 0)
-      return 0;
-  }
+    if (self->GetPoliticalID() != -1
+        && memory->mpTarget->GetGameData()->GetPoliticalID() == self->GetPoliticalID()
+        && !(self->mpBehaviors->mFlags & 0x2000))
+        return false;
+    if (((const SP::cCombatant*)memory->mpTarget)->GetDamageState() == 2)
+        return false;
 
-  if (GetDamageState(ctx->mpTarget) == 2)
-    return 0;
-
-  void* posObj = (void*)CallV(ctx->mpTarget, 0x08);
-  float* targetPos = CallVPos(posObj, 0x2c);
-  float tx = targetPos[0];
-  float ty = targetPos[1];
-  float tz = targetPos[2];
-  float* selfPos = CallVPos(&self->mLoco, 0x2c);
-  float dx = tx - selfPos[0];
-  float dy = ty - selfPos[1];
-  float dz = tz - selfPos[2];
-  float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-  float limit = 0.0f;
-
-  SP::eGameMode mode = SP::GetCurrentGameMode();
-  if (mode == 0x1654c10) {
-    limit = fn264b0(self);
-    if (dist <= limit) {
-      ctx->mTimer = 0.0f;
-    } else {
-      ctx->mTimer = ctx->mTimer + dt;
-      if (ctx->mTimer > 5.0f) {
-        CallV(self->mpObj508, 0x50);
-      }
+    cSPVector3 target = memory->mpTarget->GetSpatialObject()->GetPosition();
+    cLocomotion& locomotion = self->mLocomotion;
+    const float distance = Length(Difference(target, locomotion.GetPosition()));
+    float limit = 0.0f;
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        limit = fn264b0(self);
+        if (distance > limit) {
+            const float before = memory->mOutOfRangeTime;
+            memory->mOutOfRangeTime = before + elapsed;
+            if (memory->mOutOfRangeTime > 5.0f) {
+                self->mCombatant.SetAttackTarget(0);
+                locomotion.Stop();
+                return false;
+            }
+        } else {
+            memory->mOutOfRangeTime = 0.0f;
+        }
     }
-  }
 
-  float reach = ((SP::cCombatant*)self->mpObj508)->GetWeaponRange();
-  if (dist < reach) {
-    ctx->mPosX = tx;
-    ctx->mPosY = ty;
-    ctx->mPosZ = tz;
-    float a = dist - 1.0f;
-    float b = dist * 0.75f;
-    void* obj = (void*)CallV(ctx->mpTarget, 0x08);
-    FUN_00dc4ed0(&a, &b, self, obj);
-    FUN_00ca97a0(&tx, a, b);
-    FUN_00c9fb40(tx, ty, tz, a, b);
-  }
-  return 1;
+    cAttackTarget& combatant = self->mCombatant;
+    const bool inRange = distance < ((SP::cCombatant&)combatant).GetWeaponRange();
+    if (SP::GetCurrentGameMode() == 0x1654c10
+        && ((cVehicleTreeState*)((CStub_s00c9_ef20*)self)->FUN_00c9f1c0())->m4b8 == 1) {
+        if (!inRange) {
+            combatant.SetAttackTarget(0);
+            locomotion.Stop();
+            return false;
+        }
+        combatant.SetAttackTarget(memory->mpTarget);
+        const cSPVector3 direction = RawDifference(target, locomotion.GetPosition());
+        cSPVector3 facing;
+        cLocomotion* __restrict loco = &locomotion;
+        loco->SetGoal(cFacingGoal((&locomotion)->GetPosition(), *(const cSPVector3*)::SP::normalized_safe((FpuVector3*)&facing, (const FpuVector3*)&direction), 1.0f, 2.0f));
+        loco->SetSpeed((&locomotion)->GetStandardSpeed(0));
+        return true;
+    }
+
+    if (inRange) {
+        cAttackTarget* const attacked = memory->mpTarget;
+        combatant.SetAttackTarget(attacked);
+        if (limit == 0.0f || limit > distance)
+            return true;
+    }
+
+    float range = ((SP::cCombatant&)combatant).GetWeaponRange();
+    if (limit != 0.0f && range > limit)
+        range = limit;
+    float roadDistance;
+    if (((cPlaceContext*)((::Spatial&)locomotion).GetContext())->mRoad != 0)
+        roadDistance = Length(Difference(*(const cSPVector3*)GetApproachPoint((cRoad*)&locomotion), target));
+    else
+        roadDistance = -1.0f;
+    if (roadDistance > range || roadDistance < 8.0f) {
+        if (IsSame(memory->mDestination, *(const cSPVector3*)&g_169fa68)) {
+            float stopDistance = 8.0f;
+            float moveRange = range * 0.75f;
+            const float maxRange = range - 1.0f;
+            memory->mDestination = target;
+            cAttackTarget* __restrict attacked = memory->mpTarget;
+            FUN_00dc4ed0(&stopDistance, &moveRange, (Obj*)self, (Obj*)attacked->GetSpatialObject());
+            ((cVehicle_s00ca_8710*)self)->MoveWithFlag((int)&target, stopDistance, moveRange);
+            ((Vehicle_s00c9_fb40*)self)->SetTarget(target, stopDistance, maxRange);
+        } else if (Distance(target, memory->mDestination) > 16.0f) {
+            memory->mDestination = *(const cSPVector3*)&g_169fa68;
+        }
+    }
+
+    cAttackTarget* const opportunity = (cAttackTarget*)GetBestOpportunityTarget((::cVehicle*)self, 0, 0, 0, 0);
+    if (opportunity)
+        combatant.SetAttackTarget(opportunity);
+    else
+        ((VehicleExt_s00cab550*)self)->FUN_00cabe70();
+    if (locomotion.GetSpeed() > 0.0f)
+        StandardVehicleMoveTick((CVehicle*)self);
+    return true;
 }
+}  // namespace port_00dcb8e0
 
 
 // ---- items of slice s00dc9430 begin (only FUN_00dcbe50 is moved here)
