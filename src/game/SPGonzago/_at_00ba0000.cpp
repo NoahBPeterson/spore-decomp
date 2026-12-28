@@ -1,3 +1,4 @@
+#include "SPGonzago/ToolEventCallees.h"
 #include "vector_copy.h"
 #include "sse_helpers.h"
 #include "write_typed_value.h"
@@ -8859,7 +8860,7 @@ struct cToolKeys_ed60 {                                                         
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct cToolKeysVariant_ed60 : EA::Variant {
-    __forceinline cToolKeysVariant_ed60(const cToolKeys_ed60& keys) { Construct(0x20, 0x98, keys.mpBegin, sizeof(cToolKey_ed60), keys.size()); }
+    __forceinline cToolKeysVariant_ed60(const cToolKeys_ed60& keys) { ((EA::Variant_s0093_d740*)this)->Construct(0x20, 0x98, keys.mpBegin, sizeof(cToolKey_ed60), keys.size()); }
 };
 struct cToolPropertyList_ed60 {                                                                            // an SP::cPropertyList on the stack
     void*                 mpVtbl;
@@ -8883,7 +8884,6 @@ struct cToolPropertyList_ed60 {                                                 
 struct cToolMessage_ed60 { int m00, m04, m08, m0c; unsigned m10; int m14; unsigned m18; };
 struct cToolOwner_ed60 {
     void FUN_00bad7a0(int);                                                                                // 0x00bad7a0
-    __declspec(noalias) void FUN_00bad080(const cToolKey_ed60* key, cToolKeys_ed60* out);                                      // 0x00bad080
 };
 struct EventTool_ed60 {
     cToolOwner_ed60* Owner() { return (cToolOwner_ed60*)((char*)this - 0x1c); }
@@ -8926,7 +8926,7 @@ bool EventTool_ed60::HandleMessage(unsigned id, void* data)
             cToolRef_ed60<cToolWorld_ed60> world((cToolWorld_ed60*)SP::GonzagoModelWorld());
             if (world.mpObject) {
                 cToolKeys_ed60 keys;
-                Owner()->FUN_00bad080(&key, &keys);
+                ((void (__thiscall*)(cToolOwner_ed60*, const cToolKey_ed60*, cToolKeys_ed60*))::FUN_00bad080)(Owner(), &key, &keys);
                 const int count = keys.size();
                 for (int i = 0; i < count; ++i)
                     keys.mpBegin[i].mType = 0xb1b104;
