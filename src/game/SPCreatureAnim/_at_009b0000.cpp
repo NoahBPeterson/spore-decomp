@@ -138,39 +138,40 @@ struct AnimState_s009b0cb0 {
   float mScale;                  // +0x70
 };
 
-// --- stand-ins from slice s009b1d80 ---
-struct Elem_s009b1d80;
-
-struct Mgr_s009b1d80 {
-    uint8_t pad000[0x384];
-    char* base384;
-    char* end388;
+// --- the body tree of a creature, as 0x009b1d80 walks it ---
+struct creature_part_caps_holder {
+  uint8_t pad000[0x4];
+  bool HasCap(unsigned long fourcc) const;   // 0x009b30e0
 };
-
-struct Msg_s009b1d80 {
-    uint32_t code;
-    uint32_t f04;
-    int      handle;
-};
-
-struct Arr_s009b1d80 {
-    bool FUN_009b30e0(int handle);
-};
-
 struct Elem_s009b1d80 {
-    uint8_t pad000[0x150];
-    uint8_t pad150[0x04];
-    uint8_t flags154;
-    uint8_t pad155[0x1f8 - 0x155];
-    int     f1f8;
-    int     f1fc;
-    uint8_t pad200[0x204 - 0x200];
-    int     f204;
-    int     f208;
-    int     f20c;
-    int     f210;
-    Elem_s009b1d80* f214;
-    uint8_t pad218[0x468 - 0x218];
+  uint8_t pad000[0x150];
+  creature_part_caps_holder mCaps;   // +0x150
+  uint8_t mFlags;                    // +0x154
+  uint8_t pad155[0x1f8 - 0x155];
+  int mIndex;                        // +0x1f8
+  int mParentIndex;                  // +0x1fc
+  uint8_t pad200[0x4];
+  int mFirstChild;                   // +0x204
+  int mChildCount;                   // +0x208
+  int mLimbChildCount;               // +0x20c
+  int mGroup;                        // +0x210
+  Elem_s009b1d80* mpParent;          // +0x214
+  uint8_t pad218[0x468 - 0x218];
+};
+struct BodyList {
+  Elem_s009b1d80* mpBegin;
+  Elem_s009b1d80* mpEnd;
+  int size() const { return mpEnd - mpBegin; }
+  const Elem_s009b1d80& operator[](unsigned int i) const { return *(mpBegin + i); }
+};
+struct Mgr_s009b1d80 {
+  uint8_t pad000[0x384];
+  BodyList mBodies;                  // +0x384
+};
+struct Msg_s009b1d80 {
+  uint32_t mFlags;                   // +0x00
+  uint32_t pad04;
+  uint32_t mCap;                     // +0x08
 };
 
 extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
@@ -382,6 +383,156 @@ void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uin
     AddUnique((int*)out, count, BestOr_s009b05b0(best, node)->id1f8);
   } else {
     AddUnique((int*)out, count, node->id1f8);
+  }
+}
+
+// @ 0x009B1D80
+void FUN_009b1d80(int* out, uint32_t* count, Mgr_s009b1d80* data, Elem_s009b1d80* body, Msg_s009b1d80* target) {
+  const int bodyCount = data->mBodies.size();
+  const int index = body->mIndex;
+  switch (target->mFlags & 0x801c00) {
+  case 0x800: {
+    int i = body->mParentIndex;
+    if (i >= 0 && i < bodyCount) {
+      int steps = 0;
+      --*count;
+      int last = i;
+      int beforeLast = i;
+      while (i >= 0 && i < bodyCount) {
+        if (data->mBodies[i].mFlags & 8)
+          break;
+        beforeLast = last;
+        last = i;
+        i = data->mBodies[i].mParentIndex;
+        ++steps;
+      }
+      if (steps >= 3)
+        AddUnique(out, count, beforeLast);
+      else
+        AddUnique(out, count, last);
+    }
+    break;
+  }
+  case 0x400: {
+    int i = body->mIndex;
+    if (i >= 0 && i < bodyCount) {
+      int steps = 0;
+      --*count;
+      int before = i;
+      int middle = i;
+      while (i >= 0 && i < bodyCount) {
+        if (data->mBodies[i].mFlags & 8)
+          break;
+        if (steps % 2) {
+          before = middle;
+          middle = data->mBodies[middle].mParentIndex;
+        }
+        i = data->mBodies[i].mParentIndex;
+        ++steps;
+      }
+      if (steps % 2 == 0)
+        AddUnique(out, count, before);
+      else
+        AddUnique(out, count, middle);
+    }
+    break;
+  }
+  case 0xc00: {
+    int i = body->mParentIndex;
+    if (i >= 0 && i < bodyCount) {
+      --*count;
+      int last = i;
+      while (i >= 0 && i < bodyCount) {
+        if (data->mBodies[i].mFlags & 8)
+          break;
+        last = i;
+        i = data->mBodies[i].mParentIndex;
+      }
+      AddUnique(out, count, last);
+    }
+    break;
+  }
+  case 0x1000: {
+    int i = body->mParentIndex;
+    if (i >= 0 && i < bodyCount) {
+      --*count;
+      while (i >= 0 && i < bodyCount) {
+        if (data->mBodies[i].mFlags & 8)
+          break;
+        i = data->mBodies[i].mParentIndex;
+      }
+      AddUnique(out, count, i);
+    }
+    break;
+  }
+  case 0x1400: {
+    int i = body->mParentIndex;
+    while (i >= 0 && i < bodyCount) {
+      if (data->mBodies[i].mFlags & 8)
+        break;
+      AddUnique(out, count, i);
+      i = data->mBodies[i].mParentIndex;
+    }
+    break;
+  }
+  case 0x1800: {
+    --*count;
+    const Elem_s009b1d80* root = body;
+    if (body->mpParent && body->mpParent->mGroup == body->mGroup)
+      root = body->mpParent;
+    else if (body->mCaps.HasCap(target->mCap))
+      AddUnique(out, count, index);
+    int i = root->mFirstChild;
+    const int end = i + root->mLimbChildCount;
+    for (; i != end; ++i) {
+      if (data->mBodies[i].mCaps.HasCap(target->mCap))
+        AddUnique(out, count, i);
+    }
+    break;
+  }
+  case 0x800000: {
+    --*count;
+    Elem_s009b1d80* root = body;
+    if (body->mpParent && body->mpParent->mGroup == body->mGroup)
+      root = body->mpParent;
+    FUN_009b05b0((creature_bone_node_s009b05b0*)root, (uint32_t*)out, count);
+    break;
+  }
+  case 0x1c00:
+  case 0x800400: {
+    --*count;
+    if (body->mpParent && body->mpParent->mpParent) {
+      int from = body->mParentIndex;
+      int i = body->mpParent->mpParent->mIndex;
+      const bool withLimbs = (target->mFlags & 0x801c00) == 0x800400;
+      while (i != -1) {
+        const Elem_s009b1d80& node = data->mBodies[i];
+        if (node.mCaps.HasCap(target->mCap))
+          AddUnique(out, count, i);
+        int child = node.mFirstChild;
+        const int end = child + node.mChildCount;
+        for (; child != end; ++child) {
+          if (child != from) {
+            const Elem_s009b1d80& childNode = data->mBodies[child];
+            if (childNode.mCaps.HasCap(target->mCap))
+              AddUnique(out, count, child);
+            if (withLimbs) {
+              int limb = childNode.mFirstChild;
+              const int limbEnd = limb + childNode.mLimbChildCount;
+              for (; limb != limbEnd; ++limb) {
+                if (data->mBodies[limb].mCaps.HasCap(target->mCap))
+                  AddUnique(out, count, limb);
+              }
+            }
+          }
+        }
+        const int next = node.mParentIndex;
+        from = i;
+        i = next;
+      }
+    }
+    break;
+  }
   }
 }
 
