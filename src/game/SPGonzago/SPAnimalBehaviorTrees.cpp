@@ -16265,8 +16265,38 @@ void FUN_00d89c00(cSPCreatureBase_s00d8_9430* c, int, int, int, int, DropItemsBl
 }
 }  // namespace SP
 
-// @ 0x00d89c50
 namespace SP {
+static __forceinline cSPVector3 OfferOffset(const cSPVector3& to, const cSPVector3& from)
+{
+    return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+static __forceinline cSPVector3 OfferScaled(const cSPVector3& v, float f)
+{
+    return cSPVector3(v.x * f, v.y * f, v.z * f);
+}
+static __forceinline cSPVector3 OfferSum(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline float OfferSquaredLength(const cSPVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
+static __forceinline void OfferNormalize(cSPVector3& out, cSPVector3 v)
+{
+    normalized_safe(&out, &v);
+}
+static __forceinline void OfferStore(cSPVector3& out, const cSPVector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// @ 0x00d89c50
 bool OFFER_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, OfferItemBlock* st)
 {
     if (st != 0) {
@@ -16278,39 +16308,34 @@ bool OFFER_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, Offe
     if (node == 0 || node->mKind != 6)
         return false;
 
-    int idx = node->mi10;
-    cSPCreatureBase_s00d8_9430* recipient = (cSPCreatureBase_s00d8_9430*)(RefObj*)QueryStimulus((::cStimulusContext*)node, 0xd0036e08);
-    st->mpRecipient.Set(recipient);
-    st->mpObject.Assign(c->GetAt(idx));
+    const int idx = node->mi10;
+    st->mpRecipient.Set((cSPCreatureBase_s00d8_9430*)(RefObj*)QueryStimulus((::cStimulusContext*)node, 0xd0036e08));
+    ((::P_00c70110*)&st->mpObject)->assign((::O_00c70110*)c->GetAt(idx));
     st->mTargetIndex = -1;
     if (st->mpRecipient.mpObject == 0 || st->mpObject.mpObject == 0 || idx == -1)
         return false;
 
     st->mTargetIndex = c->mpE40[idx * 9];
 
-    Loco_s00d8_9430* rl = &st->mpRecipient.mpObject->mLoco;
-    Loco_s00d8_9430* ll = &c->mLoco;
-    const cSPVector3* cp = ll->GetPosition();
-    const cSPVector3* rp = rl->GetPosition();
-    cSPVector3 d(rp->x - cp->x, rp->y - cp->y, rp->z - cp->z);
-    cSPVector3 n;
-    normalized_safe(&n, &d);
+    // Walk three tenths of the way to the recipient, or stay if it is within two body lengths, and face it.
+    Loco_s00d8_9430* const recipient = &st->mpRecipient.mpObject->mLoco;
+    Loco_s00d8_9430* const self = &c->mLoco;
+    const cSPVector3& position = *self->GetPosition();
+    const cSPVector3 toRecipient(OfferOffset(*recipient->GetPosition(), position));
+    cSPVector3 facing;
+    OfferNormalize(facing, toRecipient);
 
-    float h1 = ll->GetHeight();
-    float h2 = ll->GetHeight();
-    float len2 = d.z * d.z + d.y * d.y + d.x * d.x;
-    if (len2 > h1 * h2 * g_14853e0) {
-        float len = sqrtf(len2);
-        const cSPVector3* lp = ll->GetPosition();
-        st->mDesiredPos = cSPVector3(lp->x + (n.x * len) * g_13eb8c8,
-                               lp->y + (n.y * len) * g_13eb8c8,
-                               lp->z + (n.z * len) * g_13eb8c8);
+    const float squaredDistance = OfferSquaredLength(toRecipient);
+    if (squaredDistance > self->GetHeight() * self->GetHeight() * 4.0f) {
+        const float distance = sqrtf(squaredDistance);
+        const cSPVector3 desired(OfferSum(*self->GetPosition(), OfferScaled(OfferScaled(facing, distance), 0.3f)));
+        OfferStore(st->mDesiredPos, desired);
     }
     else {
-        st->mDesiredPos = *ll->GetPosition();
+        st->mDesiredPos = *self->GetPosition();
     }
 
-    c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &n, ll->GetHeight(), g_1470f1c);
+    c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, self->GetHeight(), 2.0f);
     st->mOverallOfferTime = 0.0f;
     st->mHeldOutItemTime = 0.0f;
     st->mState = 0;

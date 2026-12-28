@@ -31,6 +31,7 @@ using SP::cString;
 #include "SP/cSPUINewProgressBar.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+#include "SPGonzago/GlobalUICivCallees.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoSubsystem;
 
@@ -127,7 +128,7 @@ public:
     void* mSetB;                // +0x228
 
     void ReadCameraConfig();    // 0x00baa930
-    struct Empire_s00c3_5310* GetWorldOwner(uint32_t id);
+    Empire_s00c3_5310* GetWorldOwner(uint32_t id);
     void ShuffleEvents();       // 0x00baac30
 };
 struct SerializerVT {

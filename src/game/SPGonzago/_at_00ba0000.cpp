@@ -39,6 +39,8 @@ namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0
 using eastl::rbtree_node_base;
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/IO/PositionType.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
@@ -1657,46 +1659,6 @@ struct ISaveStream {                                                    // save-
     virtual void v38();
     virtual void v3C(void* pArg);
 };
-struct IPackedDatabase {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void v14();
-    virtual char v18(int a, int b, int c);
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2C();
-    virtual void v30(void* pDst, int nMax);
-    virtual void v34();
-    virtual void v38();
-    virtual void v3C();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4C();
-    virtual void v50(void* pStream);
-    virtual void v54();
-};
-struct FixedMemoryStream {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28(int a, int b);
-    bool SetData(void const *pData, unsigned int nSize);                          // 0x0093b8e0
-};
-FixedMemoryStream* ConstructMemoryStream(uint32_t nSize);                    // 0x0093ba40
-IPackedDatabase* ConstructDatabasePackedFile(int a, int b);              // 0x008d9f80
 struct cStarPickVector {
     void** mpBegin;                                                     // +0x00
     void** mpEnd;                                                       // +0x04
@@ -7742,43 +7704,87 @@ bool StarManager_HasDatabaseFile()
     return true;
 }
 
-// @ 0x00ba9d60
-bool LoadDatabaseFromSave(IGameSave* pSave, uint32_t nVerbose)
-{
-    cSortTriple key;
-    key.mX = 1.0f;
-    key.mY = 1.0f;
-    key.mZ = 0x3f800000u;
+class memorystream { public: memorystream* Init(char* pData, unsigned int nSize); };   // 0x0093ba40, UTFSpore_Win32/EAStreamfixedmemory.cpp
+namespace EA { namespace IO { class FixedMemoryStream { public: bool SetData(const void* pData, unsigned int nSize); }; } }  // 0x0093b8e0
+struct Vec3Vec { void reserve(uint32_t n); };                                     // 0x0041e4d0, any 12-byte element
+int* __cdecl FUN_00ac0d80(int* first, int* last, int* key);                       // 0x00ac0d80, eastl::find for 12-byte keys
 
-    if (!pSave->v08(gEmptyString16, (void*)nVerbose)) return false;
+struct KeyList_00ba9d60 {                // eastl::vector<EA::ResourceMan::Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    uint32_t mAllocator[2];
 
-    ISaveStream* pStream = (ISaveStream*)pSave->v24();
-    uint32_t nSize = (uint32_t)pStream->v1C();
-    void* pBuffer = operator new[]((int)nSize, gSimulatorName, 0, 0, 0, 0);
-    uint32_t nRead = 0;
-    pStream->v30(&nRead, 1);
-    pStream->v30(pBuffer, pStream->v1C());
-
-    FixedMemoryStream* pMemory = ConstructMemoryStream(0x18);
-    if (pMemory) pMemory->v04();
-    pMemory->SetData(pBuffer, pStream->v1C());
-    pMemory->v28(0, 0);
-
-    IPackedDatabase* pDatabase = ConstructDatabasePackedFile(0, 0);
-    if (pDatabase) pDatabase->v04();
-    pDatabase->v50(pMemory);
-    pDatabase->v04();
-    if (!pDatabase->v18(1, 6, 0)) {
-        bool bResult = false;
-        pDatabase->v08();
-        return bResult;
+    KeyList_00ba9d60() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyList_00ba9d60()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
-    cIntVectorElement* pFound = 0;
-    pDatabase->v30(&pFound, 0);
-    pDatabase->v1C();
-    delete[] (int*)pFound;
-    pDatabase->v08();
-    return true;
+    void reserve(uint32_t n) { ((Vec3Vec*)this)->reserve(n); }
+};
+
+static __forceinline EA::IO::IStream* NewMemoryStream()
+{
+    memorystream* const storage = (memorystream*)operator new[](0x18, "App/memorystream", 0, 0, 0, 0);
+    return storage ? (EA::IO::IStream*)storage->Init(0, 0) : 0;
+}
+
+static __forceinline void ReadWholeStream(EA::IO::IStream* stream, void* const& buffer)
+{
+    stream->Read(buffer, stream->GetSize());
+}
+
+// Loads the packed database stored in the record and looks for the key {1, 1, 1} in it.
+static __forceinline bool RecordHasMainKey(EA::ResourceMan::Database* pDatabase, EA::AutoRefCount<EA::ResourceMan::Record>& record)
+{
+    EA::IO::IStream* const stream = record->GetStream();
+    char* const buffer = new ("Simulator", 0, 0, 0, 0) char[stream->GetSize()];
+    int32_t version;
+    EA::IO::ReadInt32(stream, &version, 1, 0);
+    ReadWholeStream(stream, buffer);
+
+    bool found;
+    {
+        EA::AutoRefCount<EA::IO::IStream> memory(NewMemoryStream());
+        ((EA::IO::FixedMemoryStream*)memory.mpObject)->SetData(buffer, stream->GetSize());
+        memory->SetPosition(0, EA::IO::kPositionTypeBegin);
+        EA::AutoRefCount<EA::ResourceMan::DatabasePackedFile> file(
+            (EA::ResourceMan::DatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) ::DatabasePackedFile(0, 0));
+        file->SetStream(memory.mpObject);
+        file->Init();
+        if (file->Open(1, 6, false)) {
+            found = true;
+            KeyList_00ba9d60 keys;
+            keys.reserve(0x80);
+            file->GetKeyList((eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, 0);
+            // the end is read once, before the search; the call above has filled the list behind the compiler's back
+            EA::ResourceMan::Key* const last = *(EA::ResourceMan::Key* const volatile*)&keys.mpEnd;
+            const EA::ResourceMan::Key mainKey(1, 1, 1);
+            if ((EA::ResourceMan::Key*)FUN_00ac0d80((int*)keys.mpBegin, (int*)last, (int*)&mainKey) == last)
+                found = false;
+            file->Close();
+        } else {
+            found = false;
+        }
+        file->Shutdown();
+        pDatabase->CloseRecord(record.mpObject);
+        delete[] buffer;
+    }
+    return *(const volatile bool*)&found;       // retail keeps it in memory until both objects are released
+}
+
+static __forceinline bool DatabaseHasMainKey(EA::ResourceMan::Database* pDatabase, const EA::ResourceMan::Key& key)
+{
+    EA::AutoRefCount<EA::ResourceMan::Record> record;
+    return pDatabase->OpenRecord(key, &record.mpObject, 1, 6, 1, 0) ? RecordHasMainKey(pDatabase, record) : false;
+}
+
+// Does the packed database stored under the key in pDatabase hold the record {1, 1, 1}?
+// @ 0x00ba9d60
+unsigned char __cdecl FUN_00ba9d60(void* pDatabase, void* pKey)
+{
+    return DatabaseHasMainKey((EA::ResourceMan::Database*)pDatabase, *(const EA::ResourceMan::Key*)pKey);
 }
 
 struct C_00bb9ae0_s00ba6bb0 { int FUN_00bb9ae0(); };
