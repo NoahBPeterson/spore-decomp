@@ -1,2 +1,3 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00f30cc0.cpp  ?IsStealthed@cCombatantData_s0b40@@QAE_NXZ  00bfc480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30cc0.cpp  ?PickNearestTarget@cTargetPicker_s00f30cc0@@QAEPAXPAXMM@Z  00f30cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
