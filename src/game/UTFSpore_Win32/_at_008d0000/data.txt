@@ -1,0 +1,3 @@
+013ebb38 kEastlAllocFile
+013f2150 kLibraryVectorName
+01436998 kEmbeddedPackageMarker

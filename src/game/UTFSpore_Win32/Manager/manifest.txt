@@ -32,7 +32,7 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?FindFactory@ManagerImpl@@QAEPAVFactory@ResourceMan@EA@@IH@Z  008dfb20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?GetTypeFromTypename@ManagerImpl@@QAEIPB_W@Z  008dfba0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?GetTypenameFromType@ManagerImpl@@QAEPB_WI@Z  008dfc60  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode3@HashTable@@QAEPAXPAX00@Z  008dfcd0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode3@HashTable@@QAEPAXPAX0UHashTag1_s008e0e10@@@Z  008dfcd0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValue@ChangeSet@eastl_shim@@QAEPAXPAXPBX0@Z  008dfde0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?AssignRange@AutoRefVecOwner@@QAEPAU1@RAU1@@Z  008dfed0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e0140@ManagerImpl@@QAEHPAUCNode_s008e00b0@@@Z  008e0140  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -84,3 +84,5 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValueImpl@RbTree@@QAE?AUNodeRef_s008dee90@@PADPAXD@Z  008dee90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?KeyNameOperatorIndex@HashTable@@QAEPAUWString@ResourceMan@EA@@PAVKey@34@@Z  008e0eb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?WriteResource@Manager@ResourceMan@EA@@UAE_NPAVResource@23@PAXPAVDatabase@23@PAVFactory@23@PBVKey@23@@Z  008dead0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Shutdown@ManagerImpl@@QAE_NXZ  008e1700  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e0a30@ManagerImpl@@QAEHPAUKeyVec_s008e08c0@@PAXPAUPtrVec_s008e0a30@@@Z  008e0a30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

@@ -337,7 +337,7 @@ struct CollRecv {
     void EraseKey(Atom key);                                      // 0xa586d0
     bool LookupKey(CollKey key, int* outA, int* outB);            // 0xa57b60
     bool LookupKey(uint32_t a0, uint32_t a1, uint32_t a2, int* outA, int* outB); // 0xa57b60
-    bool LookupIndex(CollKey key, int idx, void* out);            // 0xa57be0
+    __declspec(noalias) bool LookupIndex(CollKey key, int idx, void* out);  // 0xa57be0, keeps no pointer to out
 };
 
 struct CollLess {
@@ -563,56 +563,44 @@ InsResult CollTable::InsertIns(const CollEntry& entry, UniqueKeysTag)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// A key that starts as "no value".
+struct CollSortKey {
+    uint32_t type;
+    union {
+        uint32_t value;
+        float    fvalue;
+    };
+    const char* sym;
+    __forceinline CollSortKey() : type(0), fvalue(0.0f), sym(0) {}
+};
+}}}
+
+// Compares the keys of two nodes, or, for index > 0, what the collection holds at that index under the two keys.
+// Numbers and symbols compare by value, everything else by type; `swap` turns the order round.
 // @ 0x00a58570
 namespace EA { namespace Audio { namespace Eapd {
 bool CollLess::Less(CollNode* a, CollNode* b)
 {
-    CollNode* x = b;
-    CollNode* y = a;
-    if (swap != 0) {
-        x = a;
-        y = b;
-    }
-    int keyType, keyA, keyB;
-    int keyType2, keyA2, keyB2;
-    if (index < 1) {
-        keyType  = y->mKey.mType;
-        keyA     = y->mKey.mValue;
-        keyB     = y->mKey.mSym;
-        keyType2 = x->mKey.mType;
-        keyA2    = x->mKey.mValue;
-        keyB2    = x->mKey.mSym;
+    bool less = false;
+    const Atom* p = !swap ? &a->mKey : &b->mKey;
+    const Atom* q = !swap ? &b->mKey : &a->mKey;
+    CollSortKey x, y;
+    if (index > 0) {
+        recv->LookupIndex(*(const CollKey*)p, index, &x);
+        recv->LookupIndex(*(const CollKey*)q, index, &y);
     } else {
-        keyType = 0; keyA = 0; keyB = 0;
-        CollKey ky;
-        ky.type = y->mKey.mType;
-        ky.value = y->mKey.mValue;
-        ky.sym = y->mKey.mSym;
-        recv->LookupIndex(ky, index, &keyType);
-        keyType2 = 0; keyA2 = 0; keyB2 = 0;
-        CollKey kx;
-        kx.type = x->mKey.mType;
-        kx.value = x->mKey.mValue;
-        kx.sym = x->mKey.mSym;
-        recv->LookupIndex(kx, index, &keyType2);
+        x = *(const CollSortKey*)p;
+        y = *(const CollSortKey*)q;
     }
-    if (keyType != keyType2 || keyType == 0)
-        return keyType2 < keyType;
-    if (keyType == 1)
-        return *(float*)&keyA < *(float*)&keyA2;
-    if (keyType != 2)
-        return false;
-    const char* s = reinterpret_cast<const char*>(keyB);
-    const char* t = reinterpret_cast<const char*>(keyB2);
-    for (;;) {
-        unsigned char c1 = static_cast<unsigned char>(*s);
-        unsigned char c2 = static_cast<unsigned char>(*t);
-        if (c1 != c2)
-            return c1 < c2;
-        if (c1 == 0)
-            return false;
-        ++s; ++t;
-    }
+    if (x.type == y.type && x.type != 0) {
+        switch (x.type) {
+        case 1: less = x.fvalue < y.fvalue; break;
+        case 2: less = strcmp(x.sym, y.sym) < 0; break;
+        }
+    } else
+        less = (int)x.type > (int)y.type;
+    return less;
 }
 }}}  // namespace EA::Audio::Eapd
 

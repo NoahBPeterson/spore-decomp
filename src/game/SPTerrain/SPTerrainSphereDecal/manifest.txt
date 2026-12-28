@@ -7,3 +7,4 @@
 ../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?DispatchTerrainSphereStaticDecal@@YI_NPAVcTerrainSphereDecal@SP@@HHH@Z  00fad550  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?InitTerrainSphereDecal@@YIXPAVcTerrainSphereDecal@SP@@HHIPAVcTerrainSphere@2@PBUcSPTransform@@M_N@Z  00faec70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?UpdateDecal@cTerrainSphereDecal@SP@@QAEXXZ  00fae800  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?InitDecal@cTerrainSphereDecal@@QAEPAU1@XZ  00fad730  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

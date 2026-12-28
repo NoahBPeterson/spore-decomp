@@ -32,3 +32,4 @@
 ../src/game/SPMovie/movieplayer.cpp  ?ConfigureVideo@MoviePlayer@movie@rw@@QAEHPBDIIII@Z  00fcaa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?PreparePlayer@MoviePlayer_s00fc_b210@movie@rw@@QAE_NH@Z  00fcb920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?OpenFiles@MoviePlayer@movie@rw@@QAEXIH@Z  00fcab70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  ?ParseAVIHeaders@MoviePlayer_s00fc_b210@movie@rw@@QAE_NH@Z  00fcb210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

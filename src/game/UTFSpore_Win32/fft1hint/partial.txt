@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008a7e30  844  partial: per-hint-set interpolation table builder skeleton; not reconstructed; Earlier, fuller draft: match/slices/s008a7400/s008a7400.cpp (left behind by the migration); start from it.  Closer version, lifted by a tool (94% of its instructions): match/slices/s008a7e30/s008a7e30.cpp

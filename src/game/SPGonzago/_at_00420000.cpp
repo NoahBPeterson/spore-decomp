@@ -1459,7 +1459,7 @@ __forceinline bool KeyLess_s0042_90c0(const Key_s0107_1a00& a, const Key_s0107_1
 struct KeySet {
     uint32_t mCompare; Node_s0042_90c0 mAnchor;
     Iter_s0042_90c0 DoInsertValueImpl(Node_s0042_90c0* parent, const Key_s0107_1a00& v, bool forceLeft);  // 0x0042c1c0
-    PairIB_s0042_90c0 DoInsertValue(const Key_s0107_1a00& value, const true_type&);
+    PairIB_s0042_90c0 DoInsertValue(const Key_s0107_1a00& value, true_type);
 };
 
 // slice s004292a0
@@ -4387,7 +4387,7 @@ void __cdecl CallUpdaterHandler41A0C0(int arg, Updater* obj)
 }
 
 // @ 0x004290c0
-PairIB_s0042_90c0 KeySet::DoInsertValue(const Key_s0107_1a00& value, const true_type&)
+PairIB_s0042_90c0 KeySet::DoInsertValue(const Key_s0107_1a00& value, true_type)
 {
     Node_s0042_90c0* pUnused;
     Node_s0042_90c0* pCurrent = mAnchor.parent;

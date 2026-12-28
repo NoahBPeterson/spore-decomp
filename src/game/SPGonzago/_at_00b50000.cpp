@@ -3656,54 +3656,73 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientat
         ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
 }
 
+// The tables below map an object to its record; UnregisterCell copies their iterators through a real copy constructor.
+struct CellIterator {
+    HNode*  mpNode;          // +0x00
+    HNode** mpBucket;        // +0x04
+    CellIterator(const CellIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+};
+struct CellTable {
+    u32     mf0;             // +0x00
+    HNode** mpBuckets;       // +0x04
+    u32     mnBucket;        // +0x08
+    __declspec(noalias) CellIterator find(const u32& key);          // 0x00645ed0
+    __declspec(noalias) CellIterator erase(CellIterator it);        // 0x00b51640
+    HNode* endNode() const { return mpBuckets[mnBucket]; }
+};
+extern HT HT_16815f8;        // 0x016815f8
+
+static __forceinline CellTable& Cells(HT& table) { return (CellTable&)table; }
+
 // @ 0x00b530e0
 void UnregisterCell(void* key, int kind)
 {
-    HIter it;
-
-    ((cPropertyRegistry*)0x01682a48)->find(&it, (const u32*)&key);
-    if (it.mpNode != ((cPropertyRegistry*)0x01682a48)->mpBuckets[((cPropertyRegistry*)0x01682a48)->mnBucket]) {
-        void* v = (void*)it.mpNode->mValue;
-        ((u8*)v)[0x130] = 1;
-        ((cPropertyRegistry*)0x01682a48)->erase(&it, it);
-        ((hkWorld_s00ae_f610*)*(void**)((char*)v + 8))->removePhantom((HkRef*)((hkPhantom_s00b5_2690*)v));
-    }
-
-    ((cPropertyRegistry*)0x016852e8)->find(&it, (const u32*)&key);
-    if (it.mpNode != ((cPropertyRegistry*)0x016852e8)->mpBuckets[((cPropertyRegistry*)0x016852e8)->mnBucket]) {
-        void* v = (void*)it.mpNode->mValue;
-        ((cPropertyRegistry*)0x016852e8)->erase(&it, it);
-        if (v)
-            ((hkWorld_s00ae_f610*)*(void**)((char*)v + 8))->removePhantom((HkRef*)((hkPhantom_s00b5_2690*)v));
-    }
-
-    if (kind == 0) {
-        ((cPropertyRegistry*)0x016801a8)->find(&it, (const u32*)&key);
-        if (it.mpNode != ((cPropertyRegistry*)0x016801a8)->mpBuckets[((cPropertyRegistry*)0x016801a8)->mnBucket]) {
-            void* v = (void*)it.mpNode->mValue;
-            ((cPropertyRegistry*)0x016801a8)->erase(&it, it);
-            PairCleanup(key, v);
+    {
+        CellIterator it = Cells(HT_1682a48).find((const u32&)key);
+        if (it.mpNode != Cells(HT_1682a48).endNode()) {
+            hkPhantom_s00b5_2690* phantom = (hkPhantom_s00b5_2690*)it.mpNode->mValue;
+            ((u8*)phantom)[0x130] = 1;
+            Cells(HT_1682a48).erase(it);
+            ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
         }
     }
-    else {
-        ((cPropertyRegistry*)0x0167ed58)->find(&it, (const u32*)&key);
-        if (it.mpNode != ((cPropertyRegistry*)0x0167ed58)->mpBuckets[((cPropertyRegistry*)0x0167ed58)->mnBucket]) {
-            void* v = (void*)it.mpNode->mValue;
-            ((cPropertyRegistry*)0x0167ed58)->erase(&it, it);
-            if (v) {
-                ((cDebugBehavior*)v)->ReleaseOwner();
-                ((SP::cHavokLocomotiveController*)v)->FUN_00aefae0();
-                operator delete[](v);
+    {
+        CellIterator it = Cells(HT_16852e8).find((const u32&)key);
+        if (it.mpNode != Cells(HT_16852e8).endNode()) {
+            hkPhantom_s00b5_2690* phantom = (hkPhantom_s00b5_2690*)it.mpNode->mValue;
+            Cells(HT_16852e8).erase(it);
+            if (phantom)
+                ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
+        }
+    }
+    if (kind != 0) {
+        CellIterator it = Cells(HT_167ed58).find((const u32&)key);
+        if (it.mpNode != Cells(HT_167ed58).endNode()) {
+            cDebugBehavior* behavior = (cDebugBehavior*)it.mpNode->mValue;
+            Cells(HT_167ed58).erase(it);
+            if (behavior) {
+                behavior->ReleaseOwner();
+                ((SP::cHavokLocomotiveController*)behavior)->FUN_00aefae0();
+                operator delete[](behavior);
             }
         }
     }
-
-    ((cPropertyRegistry*)0x016815f8)->find(&it, (const u32*)&key);
-    if (it.mpNode != ((cPropertyRegistry*)0x016815f8)->mpBuckets[((cPropertyRegistry*)0x016815f8)->mnBucket]) {
-        void* v = (void*)it.mpNode->mValue;
-        ((cPropertyRegistry*)0x016815f8)->erase(&it, it);
-        if (v)
-            ((hkWorld_s00ae_f610*)*(void**)((char*)v + 8))->removePhantom((HkRef*)((hkPhantom_s00b5_2690*)v));
+    else {
+        CellIterator it = Cells(HT_16801a8).find((const u32&)key);
+        if (it.mpNode != Cells(HT_16801a8).endNode()) {
+            void* body = (void*)it.mpNode->mValue;
+            Cells(HT_16801a8).erase(it);
+            PairCleanup(key, body);
+        }
+    }
+    {
+        CellIterator it = Cells(HT_16815f8).find((const u32&)key);
+        if (it.mpNode != Cells(HT_16815f8).endNode()) {
+            hkPhantom_s00b5_2690* phantom = (hkPhantom_s00b5_2690*)it.mpNode->mValue;
+            Cells(HT_16815f8).erase(it);
+            if (phantom)
+                ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
+        }
     }
 }
 

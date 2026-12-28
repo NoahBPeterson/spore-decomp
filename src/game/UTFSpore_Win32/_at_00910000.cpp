@@ -509,48 +509,40 @@ void HslToRgb(float h, float l, float s, unsigned char *r, unsigned char *g, uns
     *b = HueToByte(p, q, h - 2.0f);
 }
 
-// @ 0x00918090  RGB -> HSL
-void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float *h, float *s, float *l)
-{
-    unsigned char *pm = &g;
-    if (g < r)
-        pm = &r;
-    if (*pm < b)
-        pm = &b;
-    unsigned char mx = *pm;
-    unsigned char *pn = &g;
-    if (r < g)
-        pn = &r;
-    if (b < *pn)
-        pn = &b;
-    unsigned char mn = *pn;
+// The larger / smaller of two color components, by reference like eastl::max and eastl::min.
+template <typename T> inline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+template <typename T> inline const T& SmallerOf(const T& a, const T& b) { return b < a ? b : a; }
 
-    float sum = (float)(int)((unsigned int)mx + (unsigned int)mn);
-    float dif = (float)(int)((unsigned int)mx - (unsigned int)mn);
-    *s = sum * 0.0019607844f;
-    if (dif == 0.0f) {
-        *l = 0.0f;
-        *h = 0.0f;
+// @ 0x00918090
+// RGB (0..255) to hue (0..6), lightness and saturation (0..1).
+void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float* h, float* l, float* s)
+{
+    const unsigned char highest = LargerOf(LargerOf(r, g), b);
+    const unsigned char lowest = SmallerOf(SmallerOf(r, g), b);
+    const float range = (float)(highest - lowest);
+    const float sum = (float)(lowest + highest);
+    const float lightness = (float)(sum / 510.0);
+    *l = lightness;
+    if (range == 0.0f) {
+        *h = *s = 0.0f;
         return;
     }
-    float lum = sum * 0.0019607844f;
-    if (lum < 0.5f)
-        lum = dif / lum;
+
+    float saturation;
+    if (lightness < 0.5f)
+        saturation = range / sum;
     else
-        lum = dif / (510.0f - sum);
-    *l = lum;
-    if (r == mx) {
-        dif = (float)(int)((unsigned int)g - (unsigned int)b) / dif;
-        *h = dif;
-    } else if (g == mx) {
-        dif = (float)(int)((unsigned int)b - (unsigned int)r) / dif + 2.0f;
-        *h = dif;
-    } else if (b == mx) {
-        dif = (float)(int)((unsigned int)r - (unsigned int)g) / dif + 4.0f;
-        *h = dif;
-    }
+        saturation = (float)(range / (510.0 - sum));
+    *s = saturation;
+
+    if (r == highest)
+        *h = (g - b) / range;
+    else if (g == highest)
+        *h = (b - r) / range + 2.0f;
+    else if (b == highest)
+        *h = (r - g) / range + 4.0f;
     if (*h < 0.0f)
-        *h = *h + 6.0f;
+        *h += 6.0f;
 }
 
 // @ 0x0091a1d0

@@ -43,6 +43,7 @@ using SP::cString;
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteCategory.h"
 #include "EA/UTFWin/CustomWindow.h"
+#include "EA/UTFWinControls/IWinButton.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
 #include "SPGonzago/ApproachCallees.h"
@@ -447,6 +448,8 @@ void GetPropertyAsKey(void* item, unsigned key, void* out);                     
 struct EVeh {
   void* Init(ResourceKey key, unsigned x, unsigned y, unsigned z, bool w);  // 0x59f030
 };
+struct cSPPalette_s005c_5de0;
+struct CategoryUI;
 struct Host {
   char pad00[0x04];
   void* mWnd;                    // +0x04
@@ -462,9 +465,9 @@ struct Host {
   unsigned mKeyB;                // +0x2c
   unsigned mKeyC;                // +0x30
   char pad34[0x08];
-  unsigned char mFlag3c;         // +0x3c
+  bool mFlag3c;                  // +0x3c
   char pad3d[0x03];
-  unsigned mGroup;               // +0x40
+  int mGroup;                    // +0x40
   char pad44[0x04];
   void* mHandler;                // +0x48
   int   mH0;                     // +0x4c
@@ -473,6 +476,10 @@ struct Host {
   int   mH3;                     // +0x58
 
   // The slice's functions (members of Host, i.e. __thiscall like the original).
+  // Read through these, each value counts as one more register candidate (see FUN_00f12340).
+  cSPPalette_s005c_5de0* GetPalette() const { return (cSPPalette_s005c_5de0*)mPalette; }
+  CategoryUI* GetCategoryUI() const { return (CategoryUI*)mCatUI; }
+  RefObj* GetFilterTarget() const { return mItemHost->mpWin.mpObject; }
   void FUN_00f12340();
   void* FUN_00f12690();
   void FUN_00f126d0();
@@ -4456,14 +4463,44 @@ const char* __stdcall FUN_00f122d0(int) { return "cScenarioUnlockItemUI"; }
 #define STANDIN_OWN_CREATURE_00c15310
 #define STANDIN_PALETTE_CATEGORY_UI
 #define STANDIN_SIMSCREEN_00f17b00
+#define cPaletteFilter cPaletteFilterConstructorOnly   // the header's stand-in has only the constructor; the full one follows
 #include "SPGonzago/StandInCallees.h"
+#undef cPaletteFilter
+namespace SP {
+class cFilterTarget;
+class SwatchInfo;
+class cPaletteFilter {
+public:
+    cPaletteFilter();                                                         // SPEditors/_at_005c0000.cpp, 0x005c64e0
+    bool CheckRejected(cFilterTarget* target);                                // SPEditors/SPEditorPaletteItem.cpp, 0x005c6730
+    bool CheckAccepts(SwatchInfo* target);                                    // SPEditors/_at_005c0000.cpp, 0x005c65f0
+};
+}
 namespace EA { namespace UTFWin { class IWindow_s005e_e480; class IWindow; } namespace Text { union PolygonGlyphPtr; } }
 namespace SP { class cSPPaletteItem; struct cGameData_s00b1_81d0; }
 struct cPaletteGrid;
 bool __fastcall FUN_00e0a780(cPaletteGrid*, void*, const EA::ResourceMan::Key*, unsigned int);
 namespace s00b2a8d0 { struct cEventTree_s00b2a8d0 { bool EraseKey(const unsigned int*); }; }
 namespace eastl { template <class V, bool bC, bool bCache> struct hashtable_iterator { hashtable_iterator& operator++(); }; }
-struct CategoryUI { int GetPageUI(int); };
+struct PageUIEntry { int mPageUI; int mIndex; };
+struct CategoryUI {
+    char pad00[0x88];
+    eastl::vector<PageUIEntry, eastl::sp_vector_allocator> mPages;           // +0x88
+    int GetPageUI(int);                                                      // 0x005c2e50
+};
+struct cSPPalettePage_s005c_7f00 {
+    char pad00[0x50];
+    int mNumColumns;                                                         // +0x50
+    char pad54[0x1c];
+    eastl::vector<SP::cSPPaletteItem*, eastl::sp_vector_allocator> mItems;   // +0x70
+    int GetItem(int);                                                        // 0x005c7f00
+};
+namespace port_00e09ca0 {
+struct Cell;
+struct Grid {
+    Cell* GetCell(int, unsigned int);   // 0x00e09ca0
+};
+}
 namespace SP { class cSPPalette_s005c_53c0 { public: cSPPalette_s005c_53c0(); void ShutdownChildren(); }; }
 struct Vec44_dfcb00 { Vec44_dfcb00& operator=(const Vec44_dfcb00&); };
 struct cUIMissionCard_s00e1_2f80 { void InitForCreature(bool, int); };
@@ -4501,74 +4538,81 @@ IWin* __stdcall FUN_00f122e0(u32, u32)
     return (IWin*)0;
 }
 
+// The item UI as Host::FUN_00f12340 reads it.
+struct ItemUIView {
+    char pad00[0x1c];
+    EA::UTFWin::IWindow* mWinRoot;      // +0x1c
+    char pad20[8];
+    int mGroup;                         // +0x28
+};
+
 // @ 0x00f12340
+// Refreshes every page of the palette.  An item in a row below the first one shares its layout cell with the item above it.
 void Host::FUN_00f12340()
 {
-    cSPPaletteCategory* cat = ((Palette*)this->mPalette)->GetCategory(0);
-    int nPages = (*(int*)((char*)this->mCatUI + 0x8c) - *(int*)((char*)this->mCatUI + 0x88)) >> 3;
-    char* pageBase = this->mPageBase;
-    for (int p = 0; p < nPages; ++p) {
-        cSPPalettePage* page = ((PaletteCtrl*)cat)->GetPage(p);
-        ((cSPPaletteCategoryUI_s005c_2e50*)this->mCatUI)->GetPageUI(p);
-        int nItems = (*(int*)((char*)page + 0x74) - *(int*)((char*)page + 0x70)) >> 2;
-        int cols = *(int*)((char*)page + 0x50);
-        for (int i = 0; i < nItems; ++i) {
-            int row = i / cols;
-            int col = i % cols;
-            if (row <= 0)
-                continue;
-            cSPPaletteItem* a = ((Page*)page)->GetItem(i);
-            cSPPaletteItem* b = ((Page*)page)->GetItem((row - 1) * cols + col);
-            cSPUILayout_s00f1_2340* lay = (cSPUILayout_s00f1_2340*)f_00e09ca0(pageBase, col, row - 1);
-            char selA = 0;
-            unsigned char prevDiff = 0;
-            bool isSelf = false;
-            char visB = 0;
-            if (*(int*)((char*)a + 0x24) == (int)0xa2e50993) {
-                prevDiff = *(int*)((char*)b + 0x24) != 0x4d7d9be4;
-                selA = FUN_005c6730f(mItemHost->mpWin.mpObject);
-                isSelf = (void*)a == (void*)mSub;
-                char selB = FUN_005c65f0f(mItemHost->mpWin.mpObject);
-                visB = (selB && !selA && mSub == 0) ? 1 : 0;
-                cSPPaletteCategory* sub = (cSPPaletteCategory *)(((PaletteCtrl*)cat)->GetCategoryUI(i));
-                WinObj* w = ((SubRec*)(*(void**)((char*)sub + 0x1c)))->Make(0xa2e50993, 1);
-                char showW = (selA || prevDiff) ? 1 : 0;
-                if (w) {
-                    w->SetVisible(2, showW);
-                    WinObj2v* v = w->Cast(0x8ed27e7a);
-                    if (v)
-                        v->SetIdx4(4, (int)cat);
-                    WinObj* c2 = w->Child();
-                    if (c2)
-                        c2->SetVisible(2, visB);
-                }
-            } else if (*(int*)((char*)a + 0x24) == (int)0xe03db96) {
-                prevDiff = mFlag3c;
-                selA = FUN_005c6730f(mItemHost->mpWin.mpObject);
-                isSelf = (void*)b == (void*)mSub;
-                cSPPaletteCategory* sub = (cSPPaletteCategory *)(((PaletteCtrl*)cat)->GetCategoryUI(i));
-                int subKey = *(int*)((char*)sub + 0x28);
-                int grp = mGroup;
-                WinObj* w = ((SubRec*)(*(void**)((char*)sub + 0x1c)))->Make(0xe03db96, 1);
-                if (w) {
-                    w->SetVisible(1, mFlag3c);
-                    WinObj2v* v = w->Cast(0x8ed27e7a);
-                    if (v) {
-                        char vis = (selA || isSelf || subKey == grp) ? 1 : 0;
-                        v->SetIdx4(4, vis);
+    PaletteCtrl* const category = (PaletteCtrl*)GetPalette()->GetCategoryUI(0);
+    const int numPages = (int)((CategoryUI*)mCatUI)->mPages.size();
+    for (int p = 0; p < numPages; ++p) {
+        cSPPalettePage_s005c_7f00* const page = (cSPPalettePage_s005c_7f00*)category->GetPage(p);
+        PaletteCtrl* const pageUI = (PaletteCtrl*)GetCategoryUI()->GetPageUI(p);
+        port_00e09ca0::Grid* const grid = (port_00e09ca0::Grid*)(mPageBase + p * 0x70);
+        for (int i = 0, numItems = (int)page->mItems.size(); i < numItems; ++i) {
+            int row = i / page->mNumColumns;
+            const int column = i % page->mNumColumns;
+            if (row > 0) {
+                SP::cSPPaletteItem* const item = (SP::cSPPaletteItem*)page->GetItem(i);
+                SP::cSPPaletteItem* const above = (SP::cSPPaletteItem*)page->GetItem((row - 1) * page->mNumColumns + column);
+                --row;
+                cSPUILayout* const layout = (cSPUILayout*)grid->GetCell(column, row);
+                bool visible = false;
+                bool rejected = false;
+                bool selected = false;
+                if (item->mItemType == (int)0xa2e50993) {
+                    visible = above->mItemType != 0x4d7d9be4;
+                    rejected = ((SP::cPaletteFilter*)item)->CheckRejected((SP::cFilterTarget*)GetFilterTarget());
+                    const bool itemRejected = rejected;
+                    selected = (void*)item == (void*)mSub;
+                    const bool accepted = ((SP::cPaletteFilter*)item)->CheckAccepts((SP::SwatchInfo*)GetFilterTarget()) && !rejected;
+                    const bool acceptedAlone = accepted && !mSub;
+                    ItemUIView* const itemUI = (ItemUIView*)pageUI->GetCategoryUI(i);
+                    EA::UTFWin::IWindow* const window = itemUI->mWinRoot->GetChild(0xa2e50993, true);
+                    const bool show = accepted || selected;
+                    if (window) {
+                        window->SetFlag(2, show);
+                        EA::UTFWinControls::IWinButton* const button = (EA::UTFWinControls::IWinButton*)window->AsInterface((EA::COM::InterfaceId)0x8ed27e7a);
+                        if (button)
+                            button->SetButtonStateFlag(4, itemRejected);
+                    }
+                    // Retail does not repeat the check of the window here.
+                    EA::UTFWin::IWindow* const parent = window->GetParent();
+                    if (parent)
+                        parent->SetFlag(2, acceptedAlone);
+                } else if (item->mItemType == 0xe03db96) {
+                    visible = mFlag3c;
+                    rejected = ((SP::cPaletteFilter*)above)->CheckRejected((SP::cFilterTarget*)GetFilterTarget());
+                    selected = (void*)above == (void*)mSub;
+                    ItemUIView* const itemUI = (ItemUIView*)pageUI->GetCategoryUI(i);
+                    const bool current = itemUI->mGroup == mGroup;
+                    EA::UTFWin::IWindow* const window = itemUI->mWinRoot->GetChild(0xe03db96, true);
+                    if (window)
+                        window->SetFlag(1, mFlag3c);
+                    const bool highlighted = rejected || selected || current;
+                    if (window) {
+                        EA::UTFWinControls::IWinButton* const button = (EA::UTFWinControls::IWinButton*)window->AsInterface((EA::COM::InterfaceId)0x8ed27e7a);
+                        if (button)
+                            button->SetButtonStateFlag(4, highlighted);
                     }
                 }
+                layout->SetVisibility(visible);
+                const bool showRejected = rejected && !selected;
+                EA::UTFWin::IWindow* const rejectedWindow = layout->FindWindowByID(0x7e64f60, true);
+                if (rejectedWindow)
+                    rejectedWindow->SetFlag(1, showRejected);
+                EA::UTFWin::IWindow* const selectedWindow = layout->FindWindowByID(0x7e66af0, true);
+                if (selectedWindow)
+                    selectedWindow->SetFlag(1, selected);
             }
-            ((cSPUILayout*)lay)->SetVisibility(prevDiff);
-            char vis2 = (!selA || isSelf) ? 0 : 1;
-            WinObj* w1 = ((WinObj*)((cSPUILayout*)lay)->FindWindowByID(0x7e64f60, true));
-            if (w1)
-                w1->SetVisible(1, vis2);
-            WinObj* w2 = ((WinObj*)((cSPUILayout*)lay)->FindWindowByID(0x7e66af0, true));
-            if (w2)
-                w2->SetVisible(1, isSelf);
         }
-        pageBase += 0x70;
     }
 }
 
@@ -8723,7 +8767,11 @@ __declspec(noinline) int __thiscall cScenarioPlayProgressBar_s00f1_9840::ByIndex
     return result;
 }
 
-struct Vec3_s00f1_9940 { float x, y, z; };
+struct Vec3_s00f1_9940 {
+    float x, y, z;
+    Vec3_s00f1_9940() {}
+    Vec3_s00f1_9940(const Vec3_s00f1_9940& o) { x = o.x; y = o.y; z = o.z; }
+};
 struct EffectPlayer_s00f1_9940 {
     P16 P4 P2 P1
     virtual void PlayAt(unsigned int effect, const Vec3_s00f1_9940* pos, const Vec3_s00f1_9940* dir,
@@ -9668,47 +9716,66 @@ int __cdecl FUN_00f1ad00(int param)
     return result;
 }
 
+struct GoalSpatialObject {
+    virtual void S00(); virtual void S04(); virtual void S08(); virtual void S0c();
+    virtual void S10(); virtual void S14(); virtual void S18(); virtual void S1c();
+    virtual void S20(); virtual void S24(); virtual void S28();
+    virtual const Vec3_s00f1_9940& GetPosition();           // +0x2c
+    virtual void S30(); virtual void S34(); virtual void S38(); virtual void S3c();
+    virtual void S40(); virtual void S44(); virtual void S48(); virtual void S4c();
+    virtual void S50(); virtual void S54(); virtual void S58(); virtual void S5c();
+    virtual void S60(); virtual void S64(); virtual void S68(); virtual void S6c();
+    virtual void S70();
+    virtual float GetScale();                               // +0x74
+};
+static inline GoalSpatialObject* GetAvatarSpatialObject()
+{
+    char* avatar = (char*)SP::NounManager()->GetAvatar();
+    return avatar ? (GoalSpatialObject*)(avatar + 0xc0) : 0;
+}
+
+// Counts one more step of a goal: `a` is who made it (the avatar when there is none), `b` its target.
 // @ 0x00f1ae10
 __declspec(noinline) void PB_s00f1_ae10::Add(PBEl* e, void* a, void* b)
 {
-    if (state != 3) return;
-    if (e->disabled) return;
-    if (!a) {
-        Ctr* av = ((Ctr*)(SP::NounManager())->GetAvatar());
-        a = av ? (void*)((char*)av + 0xc0) : 0;
-    }
-    Vec3 pa = *Pos(a);
-    float ta = Scalar(a);
-    Vec3 pb;
-    float tb;
-    if (b) {
-        pb = *Pos(b);
-        tb = Scalar(b);
+    if (state != 3 || e->disabled)
+        return;
+    GoalSpatialObject* source = (GoalSpatialObject*)a;
+    GoalSpatialObject* target = (GoalSpatialObject*)b;
+    if (!source)
+        source = GetAvatarSpatialObject();
+    const Vec3_s00f1_9940 sourcePos = source->GetPosition();
+    const float sourceScale = source->GetScale();
+    Vec3_s00f1_9940 targetPos;
+    float targetScale;
+    if (target) {
+        targetPos = target->GetPosition();
+        targetScale = target->GetScale();
     } else {
-        pb = gOriginPos;
-        tb = 0.0f;
+        targetPos = (const Vec3_s00f1_9940&)gOriginPos;
+        targetScale = 0.0f;
     }
+    const int needed = e->threshold;
     ++e->count;
-    int th = e->threshold;
-    if (e->type == 7 && e->flag34) {
-        void* o = SP::GameViewManager();
-        ((PFnSpawn)((void**)*(void**)o)[0x17])(o, 0x7b11813, &pa, &gOriginPos, -1, -1, ta);
-    }
-    if (e->count >= th) {
-        Setup(VP(pb.x, pb.y, pb.z, tb), VP(pa.x, pa.y, pa.z, ta), e);
+    if (e->type == 7 && e->flag34)
+        ((EffectPlayer_s00f1_9940*)SP::GameViewManager())->PlayAt(0x7b11813, &sourcePos,
+                (const Vec3_s00f1_9940*)&gOriginPos, -1, -1, sourceScale);
+    if (!(e->count < needed)) {
+        ((cScenarioPlayProgressBar_s00f1_9940*)this)->Setup((ProgressEntry_s00f1_9940*)e,
+                sourcePos, sourceScale, targetPos, targetScale);
         return;
     }
-    if (f_ec) return;
-    char* c = (char*)GlobalUIAs<GBlock>()->f6c;
-    void* card = *(void**)(c + 0x148);
-    if (card) {
-        ((cMissionPanel*)card)->FUN_00e16a70(0);
-        if (*(char*)((char*)card + 0x10) == 0)
-            FUN_00e13b50(card, 0, 0);
-        else
-            FUN_00e133b0(card, 0, 0);
+    if (!f_ec) {
+        cMissionCard_s00f1_9940* const card = ((GameGlobals_s00f1_9940*)gpGlobalUI)->mpMissionUI->mpCard;
+        if (card) {
+            card->SetHidden(false);
+            if (card->mHasCreature)
+                card->InitForCreature(false, 0);
+            else
+                card->ResizeToContent(false, 0);
+        }
+        ((GameGlobals_s00f1_9940*)gpGlobalUI)->mpMissionUI->Update();
     }
-    FUN_00f0e6c0(GlobalUIAs<GBlock>()->f6c);
 }
 
 extern "C" void __cdecl FUN_01186577(...);
@@ -12825,168 +12892,174 @@ void CardLayout::FUN_00f1f4e0(int index)
     }
 }
 
+// The collaborators of 0x00f1f600 under the names their own files give them.
+struct RBNode;
+struct EntryIter {          // SPCreatureAnimManager.cpp: a 4-byte class with a copy constructor
+    RBNode* p;
+    EntryIter(RBNode* q) : p(q) {}
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+struct EntryMap { EntryIter Find(const unsigned int& key); };                                       // 0x00e5c780
+struct T00a18440 { void* FUN_00a18440(void*, int); };                                               // 0x00a18440
+struct StrObj { bool fn278b0(); };                                                                  // 0x00f278b0
+namespace ns_f40d00 { struct NodeVec; struct C_00f40d00 { bool FUN_00f40d00(void*, NodeVec*); }; }  // 0x00f40d00
+namespace s00f3b0c0 { bool __cdecl FUN_00f3b2f0(int); }                                             // 0x00f3b2f0
+struct NounSet_00f1f600 {                          // ScenarioGoal +0x08
+    int mCompare;
+    void* mAnchor;                                  // +0x04
+    void* end() { return &mAnchor; }
+};
+struct InsertResult_00f1f600 { void* mpNode; bool mbInserted; };
+
+struct Noun_00f1f600 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void* AsInterface(unsigned int id);     // +0x0c
+    char mPad04[0x20];
+    unsigned int mID;                               // +0x24
+};
+struct Spatial_00f1f600 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va();
+    virtual const Vector3& GetPosition();           // +0x2c
+};
+struct Avatar_00f1f600 : Noun_00f1f600 {
+    char mPad28[0xc0 - 0x28];
+    Spatial_00f1f600 mSpatial;                      // +0xc0
+};
+struct NounVec_00f1f600 {
+    Noun_00f1f600** mpBegin;
+    Noun_00f1f600** mpEnd;
+    Noun_00f1f600** mpCapacity;
+    int mAllocator[2];                              // retail reserves 0x14 bytes for the vector
+    NounVec_00f1f600() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~NounVec_00f1f600() { ((cStarRecordVector_s00ae_6970*)this)->Destroy(); }
+};
+// The goal list of ScenarioPlayState (+0x64), read through its accessors: written as plain pointer reads, cl keeps the
+// two pointers in registers over the first stores, and retail reads them again.
+struct GoalList_00f1f600 {
+    ScenarioGoal* mpBegin;
+    ScenarioGoal* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+};
+static __forceinline bool Contains(NounSet_00f1f600& set, unsigned int id) { return ((EntryMap*)&set)->Find(id).p == set.end(); }
+static __forceinline cSPVector3 Difference_00f1f600(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Dot_00f1f600(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Length_00f1f600(rw::math::fpu::Vector3Template<float, 0> v) { return sqrtf(Dot_00f1f600(v, v)); }
+// Retail calls 0x00f1aa10 as a member, although its body does not use `this`.
+static __forceinline float (CardLayout::*SearchRadiusMethod())(bool, void*)
+{
+    union { float (__stdcall* mFree)(int, float); float (CardLayout::*mMember)(bool, void*); } method;
+    method.mFree = &::FUN_00f1aa10;
+    return method.mMember;
+}
 // @ 0x00f1f600
 __declspec(noinline) void CardLayout::FUN_00f1f600()
 {
-    if (mState != 3 ||
-        mpGoalsBegin == mpGoalsEnd)
+    GoalList_00f1f600& goals = *(GoalList_00f1f600*)&mpGoalsBegin;
+    if (mState != 3 || goals.empty())
         return;
     mNearestDist = kNearestDistStart;
-    mNearestPos.x = gOriginPos.x;
-    mNearestPos.y = gOriginPos.y;
-    mNearestPos.z = gOriginPos.z;
-    int count = (mpGoalsEnd - mpGoalsBegin);
-    bool flag = false;
-    if (count != 0)
-    {
-        int i = 0;
-        do
-        {
-            ScenarioGoal* rec = &mpGoalsBegin[i];
-            char used = rec->mStarted;
-            if (used == 0 || rec->mActive != 0)
-            {
-                int type = rec->mType;
-                switch (type)
-                {
-                case 1:
-                case 7:
-                    if (used == 0)
-                    {
-                        bool is7 = (type == 7);
-                        void* mgr = *(void**)((char*)gpGlobalUI + 0x74);
-                        int r = ((CardLayout*)mgr)->FUN_00f3e8a0(rec->mParamA);
-                        if (!is7 && r != 0 && ((CardLayout*)r)->fn278b0())
-                        {
-                            if (rec->mStarted == 0)
-                                flag = true;
-                            break;
+    mNearestPos = (const Vector3&)gOriginPos;
+    bool unfinished = false;
+    for (unsigned int i = 0, count = goals.size(); i < count; ++i) {
+        ScenarioGoal& goal = mpGoalsBegin[i];
+        if (goal.mStarted && !goal.mActive)
+            continue;
+        switch (goal.mType) {
+        case 1:
+        case 7:
+            if (!goal.mStarted) {
+                const bool isLink = goal.mType == 7;
+                void* const data = *(void**)((char*)gpGlobalUI + 0x74);
+                void* const target = ((s00f3de30::cX*)data)->FUN_00f3e8a0(goal.mParamA);
+                if (isLink || !target || !((StrObj*)target)->fn278b0()) {
+                    Avatar_00f1f600* const avatar = (Avatar_00f1f600*)SP::NounManager()->GetAvatar();
+                    void* const combatant = avatar ? avatar->AsInterface(0x1186577) : 0;
+                    NounVec_00f1f600 nouns;
+                    ((ns_f40d00::C_00f40d00*)data)->FUN_00f40d00((void*)goal.mParamA, (ns_f40d00::NodeVec*)&nouns);
+                    const int nounCount = (int)(nouns.mpEnd - nouns.mpBegin);
+                    for (int j = 0; j < nounCount; ++j) {
+                        Noun_00f1f600* const noun = nouns.mpBegin[j];
+                        if (!Contains(*(NounSet_00f1f600*)goal.pad08, noun->mID))
+                            continue;
+                        Spatial_00f1f600* const spatial = (Spatial_00f1f600*)noun->AsInterface(0x1186577);
+                        if (!spatial)
+                            continue;
+                        const float radius = (this->*SearchRadiusMethod())(isLink, spatial);
+                        const Vector3& from = avatar->mSpatial.GetPosition();
+                        const float distance = Length_00f1f600(Difference_00f1f600(spatial->GetPosition(), from));
+                        if (distance < mNearestDist) {
+                            mNearestDist = distance;
+                            mNearestPos = spatial->GetPosition();
                         }
-                        void* avatar = (SP::NounManager())->GetAvatar();
-                        void* av;
-                        if (avatar != 0)
-                            av = (*(void* (__thiscall**)(void*, uint8_t*))(*(char**)avatar + 0xc))(avatar, (uint8_t*)0x01186577);
-                        else
-                            av = 0;
-                        PtrVec_s00f1_ef90 vec;
-                        vec.begin = 0;
-                        vec.end = 0;
-                        vec.cap = 0;
-                        ((CardLayout*)mgr)->FUN_00f40d00(rec->mParamA, &vec);
-                        int n = (int)((int*)vec.end - (int*)vec.begin);
-                        for (int j = 0; j < n; ++j)
-                        {
-                            void* p = (void*)((int*)vec.begin)[j];
-                            int key = *(int*)((char*)p + 0x24);
-                            void* out;
-                            // Unresolved: ScenarioGoal+0x08 is an ordered set (its end sentinel is at +0x0c) whose real
-                            // type is not identified yet, so it is still reached through the stand-in by offset.
-                            void* it = ((CardLayout*)((char*)rec + 8))->FUN_00e5c780(&out, &key);
-                            if (*(void**)it == (void*)((char*)rec + 0xc))
-                            {
-                                void* q = (*(void* (__thiscall**)(void*, uint8_t*))(*(char**)p + 0xc))(p, (uint8_t*)0x01186577);
-                                if (q != 0)
-                                {
-                                    float dist = ((float (__stdcall*)(int, void*))::FUN_00f1aa10)(is7, q);
-                                    float* pf = (*(float* (__thiscall**)(void*))(*(char**)((char*)avatar + 0xc0) + 0x2c))((char*)avatar + 0xc0);
-                                    float* qf = (*(float* (__thiscall**)(void*))(*(char**)q + 0x2c))(q);
-                                    float dx = qf[0] - pf[0];
-                                    float dy = qf[1] - pf[1];
-                                    float dz = qf[2] - pf[2];
-                                    float d = sqrtf(dx * dx + dy * dy + dz * dz);
-                                    if (d < mNearestDist)
-                                    {
-                                        mNearestDist = d;
-                                        float* qq = (*(float* (__thiscall**)(void*))(*(char**)q + 0x2c))(q);
-                                        mNearestPos.x = qq[0];
-                                        mNearestPos.y = qq[1];
-                                        mNearestPos.z = qq[2];
-                                    }
-                                    if (((CardLayout*)mgr)->FUN_00f3c870(av, q, dist, 0))
-                                    {
-                                        int k2 = *(int*)((char*)p + 0x24);
-                                        ((CardLayout*)((char*)rec + 8))->FUN_00a18440(&k2, 0);
-                                        FUN_00f1ae10(rec, q, 0);
-                                        if (is7)
-                                        {
-                                            ++mStats.mType7Done;
-                                            UI::cScenarioPlayProgressBar_Link(p, q);
-                                            FUN_00f1c4b0();
-                                        }
-                                        if (rec->mStarted != 0)
-                                            break;
-                                    }
-                                }
+                        if ((((Thunk_s00f1c030*)data)->*PairMethod_s00f1c030())(combatant, spatial, radius, false)) {
+                            const unsigned int id = noun->mID;
+                            InsertResult_00f1f600 inserted;
+                            ((T00a18440*)goal.pad08)->FUN_00a18440(&inserted, (int)&id);
+                            FUN_00f1ae10(&goal, spatial, 0);
+                            if (isLink) {
+                                ++mStats.mType7Done;
+                                UI::cScenarioPlayProgressBar_Link(noun, spatial);
+                                FUN_00f1c4b0();
                             }
-                        }
-                        vec.Destroy();
-                    }
-                    if (rec->mStarted == 0)
-                        flag = true;
-                    break;
-                case 6:
-                    {
-                        void* a = 0;
-                        void* b = 0;
-                        int r = FUN_00f3b2f0(type, &a, &b);
-                        if (FUN_00f1c030(rec->mParamA, rec->mParamB, r))
-                        {
-                            if (rec->mStarted == 0)
-                                FUN_00f1ae10(rec, a, b);
-                        }
-                        else
-                        {
-                            flag = true;
-                            if (rec->mStarted != 0)
-                                FUN_00f19ac0(rec, 0);
+                            if (goal.mStarted)
+                                break;
                         }
                     }
-                    break;
-                case 10:
-                    if (mbCompletionPending != 0 && mbCompletionShown == 0)
-                        flag = true;
-                    {
-                        int r = FUN_00f3b2f0(type, 0, 0);
-                        if (FUN_00f1c030(rec->mParamA, rec->mParamB, r))
-                        {
-                            void* g = *(void**)((char*)gpGlobalUI + 0x7c);
-                            if (g != 0)
-                                *(int*)((char*)g + 0xc) = i;
-                            SP::cString text;
-                            unsigned id;
-                            if (rec->mType == 10)
-                                id = 0x796cfe1;
-                            else if (rec->mType == 0xb)
-                                id = 0x796cfe5;
-                            else
-                                id = 0x796d59a;
-                            text.Load(0x21851ebe, id, 0);
-                            const wchar_t* t = text.c_str();
-                            const wchar_t* e = t;
-                            while (*e != 0)
-                                ++e;
-                            ((WString_s00f1_ef90*)&mText)->assign(t, e);
-                            mStatusKind = 2;
-                            FUN_00f1aae0(6);
-                        }
-                    }
-                    break;
-                case 11:
-                    if (mbCompletionPending != 0 && mbCompletionShown == 0)
-                        flag = true;
-                    break;
-                default:
-                    if (used == 0)
-                        flag = true;
-                    break;
                 }
+                if (!goal.mStarted)
+                    unfinished = true;
             }
-            ++i;
-        } while (i < count);
-        if (flag)
-            return;
+            break;
+        case 6: {
+            int a = 0;
+            int b = 0;
+            if (((cSPEditorVerbTray*)this)->FindPair(goal.mParamA, goal.mParamB, s00f3b0c0::FUN_00f3b2f0(goal.mType), &a, &b)) {
+                if (!goal.mStarted)
+                    FUN_00f1ae10(&goal, (void*)a, (void*)b);
+            } else {
+                unfinished = true;
+                if (goal.mStarted)
+                    FUN_00f19ac0(&goal, 0);
+            }
+            break;
+        }
+        case 10:
+            if (mbCompletionPending && !mbCompletionShown)
+                unfinished = true;
+            if (((cSPEditorVerbTray*)this)->FindPair(goal.mParamA, goal.mParamB, s00f3b0c0::FUN_00f3b2f0(goal.mType), 0, 0)) {
+                void* const hud = *(void**)((char*)gpGlobalUI + 0x7c);
+                if (hud)
+                    *(int*)((char*)hud + 0xc) = i;
+                SP::cString text;
+                if (goal.mType == 10)
+                    text.Load(0x21851ebe, 0x796cfe1, 0);
+                else if (goal.mType == 11)
+                    text.Load(0x21851ebe, 0x796cfe5, 0);
+                else
+                    text.Load(0x21851ebe, 0x796d59a, 0);
+                const wchar_t* const begin = text.c_str();
+                const wchar_t* end = begin;
+                while (*end != 0)
+                    ++end;
+                ((WString_s00f1_ef90*)&mText)->assign(begin, begin + (end - begin));
+                mStatusKind = 2;
+                FUN_00f1aae0(6);
+            }
+            break;
+        case 11:
+            if (mbCompletionPending && !mbCompletionShown)
+                unfinished = true;
+            break;
+        default:
+            if (!goal.mStarted)
+                unfinished = true;
+            break;
+        }
     }
-    FUN_00f1f3b0();
+    if (!unfinished)
+        FUN_00f1f3b0();
 }
 
 struct R_s00f1faa0 {
@@ -13435,7 +13508,6 @@ namespace SP { struct cGameData_s00b1_81d0; }
 struct FloatVec { FloatVec& operator=(const FloatVec&); };
 struct Target_s0059_39a0 { void* GetUnlockedItems(); };
 struct cSpaceInventory_s00599040 { void ShowRolloverA(int); void ShowRolloverB(int); };
-struct cSPPalettePage_s005c_7f00 { int GetItem(int); };
 struct cVectorBase { void DtorSharedLibVec(); };
 namespace SP { class cSPPaletteItem_s005e_e480; struct cSPPaletteInfo_s005e_e480; class cSPEditorVehicleAbilities; }
 struct SpaceInv { void SetItem(SP::cSPPaletteItem_s005e_e480*, SP::cSPPaletteInfo_s005e_e480*, SP::cSPEditorVehicleAbilities*, bool); };
@@ -13475,7 +13547,6 @@ namespace s00f3c060 { bool __stdcall FUN_00f3c870(void*, void*, float, bool); st
 namespace ns_f41dc0 { struct Action; struct ScenarioObj { bool f_41dc0(Action*, int, void*); }; }
 namespace ns_f455e0 { struct Scenario9 { void f45fd0(int, int, char); void f46410(int, int, int); }; }
 
-struct T00a18440 { void* FUN_00a18440(void*, int); };
 struct D_00553be0 { void FUN_00553be0(int); };
 struct S_005507a0 { void* f(); };
 extern "C" void* GetController_00675250_x();
@@ -13495,12 +13566,6 @@ void NoOp();
 int ResourceKeyToIcon(int*);
 struct IWinProc_s00f0f8f0; void FUN_00d49b60(unsigned int);
 void* GetCameraController(VObj*);
-namespace port_00e09ca0 {
-struct Cell;
-struct Grid {
-    Cell* GetCell(int, unsigned int);   // 0x00e09ca0
-};
-}
 
 __forceinline  CString::CString() { ((SP::cString*)this)->SP::cString::cString(); }
 __forceinline  CString::CString(uint a0, uint a1, const wchar16* a2) { ((SP::cString*)this)->SP::cString::cString(a0, a1, (const wchar_t*)a2); }

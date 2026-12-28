@@ -53,6 +53,7 @@
 #include "SP/cIModelManager.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cIPropertyManager.h"
@@ -580,14 +581,12 @@ public:
     void*   mpHitSphereBegin; // +0x58
     void*   mpHitSphereEnd;   // +0x5c
     uint8_t mPad60[0x48];     // +0x60
-    void*   mpEffectA;        // +0xa8
-    void*   mpEffectB;        // +0xac
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffectA;   // +0xa8
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffectB;   // +0xac
     uint8_t mPadB0[0x08];     // +0xb0
     float   mfb8;             // +0xb8
     float   mfbc;             // +0xbc
-    float   mfc0;             // +0xc0
-    float   mfc4;             // +0xc4
-    float   mfc8;             // +0xc8
+    cSPVector3 mfc0;          // +0xc0
     uint8_t mPadCc[0x08];     // +0xcc
     EA::AutoRefCount<tUFOTarget_s00ffd710> mpD4;  // +0xd4
     EA::AutoRefCount<tUFOTarget_s00ffd710> mpD8;  // +0xd8
@@ -602,7 +601,7 @@ public:
     float __thiscall CalculateMaxEnergy();  // 0x00ffda80 (cSPSimulatorPlayerUFO::CalculateMaxEnergy)
     bool  __thiscall FUN_00ffdbb0();  // 0x00ffdbb0 (cSPSimulatorPlayerUFO::FUN_00ffdbb0)
     void  __thiscall FlyToPlanet(SP::cPlanet* pPlanet);  // 0x00ffdc20 (cSPSimulatorPlayerUFO::FlyToPlanet)
-    void  __thiscall FUN_00ffdde0(int nKind, float fX, float fY, float fZ);  // 0x00ffdde0 (cSPSimulatorPlayerUFO::FUN_00ffdde0)
+    void  __thiscall FUN_00ffdde0(int nKind, cSPVector3 position);  // 0x00ffdde0 (cSPSimulatorPlayerUFO::FUN_00ffdde0)
 };
 static void* InventoryFind(void* pInv, const uint32_t* pKey)
 {
@@ -2557,31 +2556,46 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(SP::cPlanet* pPlan
     }
 }
 
-// @ 0x00ffdde0
-void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdde0(int nKind, float fX, float fY, float fZ)
+// An effect transform that is only moved and scaled.
+struct BeamTransform_00ffdde0 : tXformMsg {
+    __forceinline BeamTransform_00ffdde0()
+    {
+        mFlags = 0;
+        mCount = 0;
+        mf04 = gUFOEffectTransform.mX;
+        mf08 = gUFOEffectTransform.mY;
+        mf0c = gUFOEffectTransform.mZ;
+        mf10 = kRealOne;
+        mMat.Assign(gUFOEffectTransform.mRotation);
+    }
+};
+static __forceinline void SetTranslation_00ffdde0(tXformMsg& transform, const cSPVector3& v)
 {
-    {
-        void* pE = mpEffectA;
-        if (pE != 0 && ((bool(__thiscall*)(void*))VFN(pE, 0x10))(pE)) {
-            void* pE2 = mpEffectA;
-            ((void(__thiscall*)(void*, int))VFN(pE2, 0x0c))(pE2, 1);
-            if (mpEffectA != 0) {
-                mpEffectA = 0;
-                ((void(__thiscall*)(void*))VFN(pE2, 0x04))(pE2);
-            }
-        }
+    transform.mOffset = (const tXformVec&)v;
+    transform.mFlags |= EA::Swarm::cTransform::kHasTranslation;
+    transform.mCount++;
+}
+static __forceinline void SetScale_00ffdde0(tXformMsg& transform, float scale)
+{
+    transform.mf10 = scale;
+    transform.mCount++;
+}
+static __forceinline cSPVector3 Sum_00ffdde0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Difference_00ffdde0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void StopBeam_00ffdde0(EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect)
+{
+    if (effect && effect->IsRunning()) {
+        effect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+        effect = 0;
     }
-    {
-        void* pE = mpEffectB;
-        if (pE != 0 && ((bool(__thiscall*)(void*))VFN(pE, 0x10))(pE)) {
-            void* pE2 = mpEffectB;
-            ((void(__thiscall*)(void*, int))VFN(pE2, 0x0c))(pE2, 1);
-            if (mpEffectB != 0) {
-                mpEffectB = 0;
-                ((void(__thiscall*)(void*))VFN(pE2, 0x04))(pE2);
-            }
-        }
-    }
+}
+
+// Shows the beams of a warp: which effects depends on the kind of jump.
+// @ 0x00ffdde0
+void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdde0(int nKind, cSPVector3 position)
+{
+    StopBeam_00ffdde0(mpEffectA);
+    StopBeam_00ffdde0(mpEffectB);
 
     uint32_t nKey1;
     uint32_t nKey2;
@@ -2590,70 +2604,33 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdde0(int nKind, float 
     case 5:  nKey1 = 0x03d6ef59; nKey2 = 0;                  break;
     case 6:  nKey1 = 0x03d6ef67; nKey2 = 0;                  break;
     case 7:  nKey1 = 0x03d6ef59; nKey2 = 0x03d6ef59;         break;
-    case 8:  nKey1 = 0x03d6ef59; nKey2 = 0x03d6ef59 - 0x0c;  break;
-    case 9:  nKey1 = 0x03d6ef59; nKey2 = 0x03d6ef59 + 0x0e;  break;
+    case 8:  nKey1 = 0x03d6ef59; nKey2 = 0x03d6ef4d;         break;
+    case 9:  nKey1 = 0x03d6ef59; nKey2 = 0x03d6ef67;         break;
     case 10: nKey1 = 0x03d6ef4d; nKey2 = 0x03d6ef4d;         break;
-    case 11: nKey1 = 0x03d6ef4d; nKey2 = 0x03d6ef4d + 0x1a;  break;
+    case 11: nKey1 = 0x03d6ef4d; nKey2 = 0x03d6ef67;         break;
     case 12: nKey1 = 0x03d6ef67; nKey2 = 0x03d6ef67;         break;
     default: return;
     }
 
-    tXformMsg msgA;
-    msgA.mf04 = gUFOEffectTransform.mX;
-    msgA.mf08 = gUFOEffectTransform.mY;
-    msgA.mf0c = gUFOEffectTransform.mZ;
-    msgA.mCount = 0;
-    msgA.mf10 = kRealOne;
-    msgA.mMat.Assign(gUFOEffectTransform.mRotation);
-    msgA.mFlags = 0;
-    msgA.mf08 = fX;
-    msgA.mFlags |= 4;
-    msgA.mCount += 2;
-    msgA.mf04 = fY;
-    msgA.mf0c = fZ;
-    msgA.mf10 = mfb8;
-
-    tHost* pEm = (tHost*)SP::EffectsManager();
-    {
-        void* pOld = mpEffectA;
-        if (pOld != 0) {
-            mpEffectA = 0;
-            ((void(__thiscall*)(void*))VFN(pOld, 0x04))(pOld);
-        }
-    }
-    if (((bool(__thiscall*)(void*, uint32_t, int, void**))VFN(pEm, 0x2c))(pEm, nKey1, 0, &mpEffectA)) {
+    BeamTransform_00ffdde0 transform;
+    SetTranslation_00ffdde0(transform, position);
+    SetScale_00ffdde0(transform, mfb8);
+    if (SP::EffectsManager()->CreateVisualEffect(nKey1, 0, mpEffectA.AsPPTypeParam())) {
         if (nKey2 != 0) {
-            tHost* pEm2 = (tHost*)SP::EffectsManager();
-            {
-                void* pOld = mpEffectB;
-                if (pOld != 0) {
-                    mpEffectB = 0;
-                    ((void(__thiscall*)(void*))VFN(pOld, 0x04))(pOld);
-                }
-            }
-            if (((bool(__thiscall*)(void*, uint32_t, int, void**))VFN(pEm2, 0x2c))(pEm2, nKey2, 0, &mpEffectB)) {
-                tXformMsg msgB;
-                ((XformMsg*)&msgB)->XformMsg::XformMsg();
-                msgB.mf04 = fY + mfc0;
-                msgB.mf08 = fX + mfc4;
-                msgB.mf0c = fZ + mfc8;
-                msgB.mf10 = mfbc;
-                msgB.mFlags |= 4;
-                msgB.mCount += 2;
-                ((void(__thiscall*)(void*, tXformMsg*))VFN(mpEffectB, 0x14))(mpEffectB, &msgB);
-                ((void(__thiscall*)(void*, int))VFN(mpEffectB, 0x08))(mpEffectB, 0);
-
-                msgA.mFlags |= 4;
-                msgA.mCount++;
-                msgA.mf04 = fY - mfc0;
-                msgA.mf08 = fX - mfc4;
-                msgA.mf0c = fZ - mfc8;
+            if (SP::EffectsManager()->CreateVisualEffect(nKey2, 0, mpEffectB.AsPPTypeParam())) {
+                XformMsg second;
+                SetTranslation_00ffdde0((tXformMsg&)second, Sum_00ffdde0(position, mfc0));
+                SetScale_00ffdde0((tXformMsg&)second, mfbc);
+                mpEffectB->SetRigidTransform((const EA::Swarm::cTransform&)second);
+                mpEffectB->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                SetTranslation_00ffdde0(transform, Difference_00ffdde0(position, mfc0));
             }
         }
-        ((void(__thiscall*)(void*, tXformMsg*))VFN(mpEffectA, 0x14))(mpEffectA, &msgA);
-        ((void(__thiscall*)(void*, int))VFN(mpEffectA, 0x08))(mpEffectA, 0);
+        mpEffectA->SetRigidTransform((const EA::Swarm::cTransform&)transform);
+        mpEffectA->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
     }
 }
+
 
 // @ 0x00ffe130
 void SP::cSPSimulatorPlayerUFO_s00ff_e130::OnContextChange(int context)

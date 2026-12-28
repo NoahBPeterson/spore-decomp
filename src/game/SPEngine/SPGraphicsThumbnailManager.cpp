@@ -1580,6 +1580,15 @@ struct ScopedRef {
     ScopedRef(T* p) : mpObject(p) { if (p) p->AddRef(); }
     ~ScopedRef() { if (mpObject) mpObject->Release(); }
     void reset() { T* t = mpObject; if (t) { mpObject = 0; t->Release(); } }
+    ScopedRef& operator=(T* p) {
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     T* operator->() const { return mpObject; }
 };
 struct DilateProperty {
@@ -1693,6 +1702,11 @@ struct DilatePostFilter {
     int mQuadrant;
     cSPColorRGBA mClearColor;                                  // +0x98
     uint32_t mTail[15];
+    void ClearBeforeDraw(cSPColorRGBA color) { mClearBeforeDraw = true; mClearColor = color; }
+    void SetParams(int index, float x, float y, float z, float w) {
+        float* values = mCustomParams + index * 4;
+        values[0] = x; values[1] = y; values[2] = z; values[3] = w;
+    }
     DilatePostFilter();                                        // 0x7b8550
     void Connect(uint32_t id, SP::cRenderTargetRectID* a, SP::cRenderTargetRectID* b, int flag) {
         reinterpret_cast<cJobPostFilter*>(this)->Init((int)id, (const int*)a, (const int*)b, flag != 0);
@@ -1733,8 +1747,9 @@ struct DilatePostMsg {
     DilateBehaviorMessage* data;
     int e, f, g, h;
     DilatePostMsg(DilateBehaviorMessage* bm) {
-        a = 0; b = 0; c = 0; d = 0;
+        a = 0; c = 0; d = 0;
         e = 0; f = 0; g = 0; h = 0;
+        b = 0;
         kind = 1;
         data = bm;
         id = 0x21d752f;
@@ -7195,8 +7210,7 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
     ((IDilateRttMgr*)::SP::GraphicsSystem())->GetRectE0(&pA, 0);
     ((IDilateRttMgr*)::SP::GraphicsSystem())->GetRectE0(&pB, 1);
     j1.mpObject->Connect(0xe7, &pB, &pA, 0);
-    j1.mpObject->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
-    j1.mpObject->mClearBeforeDraw = 1;
+    j1.mpObject->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
     j1.mpObject->mAdditionalRectIDs.push_back(pB);
     j1.mpObject->mCustomParams[0] = 1.0f;
     j1.mpObject->mCustomParams[1] = 1.0f;
@@ -7212,7 +7226,7 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
 
     ScopedRef<DilatePropertyList> propList(0);
     SP::cIPropertyManager* pm = SP::PropertyManager();
-    propList.reset();
+    propList = 0;
     if (pm->GetPropertyList(propListID, 0x40200100, (SP::cPropertyList **)&propList)) {
         one = DilatePropGetFloat(propList.mpObject->GetProperty(0x26cabbf));
         zero = DilatePropGetFloat(propList.mpObject->GetProperty(0x26dc91e));
@@ -7223,19 +7237,16 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
         j8.mpObject->Connect(0xdd, &pA, &pB, 0);
         j3.mpObject->Connect(0xd2, &pB, &pA, 0);
         j4.mpObject->Connect(0xd2, &pA, &pB, 0);
-        j4.mpObject->mClearColor = cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-        j4.mpObject->mClearBeforeDraw = 1;
+        j4.mpObject->ClearBeforeDraw(cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f));
         j10.mpObject->Connect(0x65, &pB, &pA, 0);
-        j10.mpObject->mClearColor = cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-        j10.mpObject->mClearBeforeDraw = 1;
+        j10.mpObject->ClearBeforeDraw(cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f));
         float* p10 = j10.mpObject->mCustomParams;
         p10[0] = 1.0f;
         p10[1] = half;
         p10[2] = 0.0f;
         p10[3] = 0.0f;
         j11.mpObject->Connect(0x65, &pA, &sizeId, 0);
-        j11.mpObject->mClearBeforeDraw = 1;
-        j11.mpObject->mClearColor = cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+        j11.mpObject->ClearBeforeDraw(cSPColorRGBA(1.0f, 1.0f, 1.0f, 1.0f));
         {
             SP::cRenderTargetRectID pC;
             float* p11 = j11.mpObject->mCustomParams;
@@ -7258,20 +7269,15 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
             j5.mpObject->Connect(0xd2, &pA, &pB, 0);
             j6.mpObject->Connect(0xd2, &pB, &pA, 0);
             j9.mpObject->Connect(0xcb, &sizeId, &pB, 0);
-            j9.mpObject->mClearBeforeDraw = 1;
-            j9.mpObject->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
+            j9.mpObject->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             j9.mpObject->mCustomParams[0] = one;
             j9.mpObject->mCustomParams[1] = 1.0f;
             j9.mpObject->mCustomParams[2] = 1.0f;
             j9.mpObject->mCustomParams[3] = 1.0f;
-            j9.mpObject->mCustomParams[12] = 0.0f;
-            j9.mpObject->mCustomParams[13] = 0.0f;
-            j9.mpObject->mCustomParams[14] = zero;
-            j9.mpObject->mCustomParams[15] = 0.0f;
+            j9.mpObject->SetParams(3, 0.0f, 0.0f, zero, 0.0f);
             j9.mpObject->mAdditionalRectIDs.push_back(pA);
             j7.mpObject->Connect(0x4f8e3f8e, &pB, &srcRect, 0);
-            j7.mpObject->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
-            j7.mpObject->mClearBeforeDraw = 1;
+            j7.mpObject->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             j7.mpObject->mAdditionalRectIDs.push_back(pC);
         }
         if (appProps->BoolProp(0x1a91189c)) {
@@ -7302,8 +7308,7 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
         j10.mpObject->Connect(0x65, &pB, &pA, 0);
         j11.mpObject->Connect(0x65, &pA, &srcRect, 0);
         DilatePostFilter* jf10 = j10.mpObject;
-        jf10->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
-        jf10->mClearBeforeDraw = 1;
+        jf10->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
         j10.mpObject->mCustomParams[0] = 1.0f;
         j10.mpObject->mCustomParams[1] = half;
         j10.mpObject->mCustomParams[2] = half;

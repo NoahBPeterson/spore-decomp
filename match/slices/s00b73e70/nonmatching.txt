@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast)
-00b74130  476  obstacle serialiser: complete behaviour; equiv WEAK (400 valid, 6.2% cov, no mismatch); reconstructed field-for-field; cl's argument-spill scheduling makes our body ~117 bytes shorter (445 vs 562)

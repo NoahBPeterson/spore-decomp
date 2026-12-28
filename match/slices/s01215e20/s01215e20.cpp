@@ -549,23 +549,6 @@ void Unwind_01217330_handler()
     Handler_FuncInfo(0x015050ac);
 }
 
-// @ 0x01217470  (twelve destructor thunks and one two-pointer free, FuncInfo 0x0150524c)
-void Unwind_01217470(Frame fp)
-{
-    Clean<T_530670>(fp, -0xdc);
-    Clean<T_530670>(fp, -0xcc);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_530670>(fp, -0x3c);
-    Clean<T_429480>(fp, -0x84);
-    Clean<T_530670>(fp, -0x1c);
-    Clean<T_530670>(fp, -0x4c);
-    Clean<T_5477e0>(fp, -0xb8);
-    free_two_00c2e4e0(Slot(fp, -0xe0), Slot(fp, -0xbc));
-    Clean<T_530670>(fp, -0x2c);
-    Clean<T_530670>(fp, -0x94);
-}
-
 // @ 0x01217570  (the handler record after 0x01217570: `mov eax,0x0150536c; jmp __CxxFrameHandler3`; the analysis
 // rejected it as a function start, so it has no fingerprint, but it is the per-funclet record the rest of this slice
 // models this way)

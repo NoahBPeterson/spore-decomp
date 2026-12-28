@@ -59,6 +59,7 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 #include "SP/cGameNounManager.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/cIModelWorld.h"
+#include "SP/cILayer.h"
 #include "SP/cMWModel.h"
 #include "SP/cMWPickData.h"
 #include "SP/cMWPickInfo.h"
@@ -127,13 +128,7 @@ struct HavokSystem {  // defined in SPGonzago/_at_00b50000.cpp
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     bool TraceTo(Vec3 const*, Vec3 const*, Vec3*);  // 0x00c0f2e0
 };
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool Init(bool);  // 0x007c4dd0
-    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
-    bool GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c46f0
-    bool GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c4900
-}; }
+#include "SP/cViewer.h"
 void* GetTableValue(void*);  // 0x00b532b0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -2402,68 +2397,115 @@ void cGameTerrainCursor_s00b308f0::func5Ch_(int coll)
     }
 }
 
-// @ 0x00b31030  cGameTerrainCursor::func7Ch_
-int cGameTerrainCursor_s00b308f0::func7Ch_(bool b, bool c)
+struct ObjVec_s00ad_92d0 { void Destroy(); };                       // 0x00ad92d0
+struct S_s00bf_c5e0 { void FUN_00bfc5e0(bool highlight); };        // 0x00bfc5e0
+namespace s00b31030 {
+template <typename T> __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <typename T> __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+struct Vector {
+    float x, y, z;
+    Vector() {}
+    Vector(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector(const Vector& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector operator-(const Vector& v) const { return Vector(x - v.x, y - v.y, z - v.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct Selectable {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); 
+    virtual const Vector& GetPosition();                          // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); 
+    virtual void* Cast(uint32_t type);                            // +0xb8
+};
+struct SelectableVector {
+    Selectable** mpBegin;
+    Selectable** mpEnd;
+    Selectable** mpCapacity;
+    uint32_t     mAllocator[2];
+    SelectableVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SelectableVector() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+    void push_back(Selectable* const& object) { ((cPtrVec*)this)->PushBack((void**)&object); }
+};
+struct CursorManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); 
+    virtual void GetPosition(int* x, int* y);                     // +0x34
+};
+struct Application {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); 
+    virtual SP::cViewer* MainViewer();                            // +0x58
+};
+struct ViewManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); 
+    virtual void SetEffectPosition(uint32_t id, const Vector& position, const void* key);   // +0x60
+};
+struct AudioSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); 
+    virtual unsigned GetHandle();                                 // +0x20
+};
+struct Cursor {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); 
+    virtual void ClearSelection();                                // +0x64
+    virtual void v68(); virtual void v6c();
+    virtual int  GetSelectedCount();                              // +0x70
+    virtual void OnSelectionChanged();                            // +0x74
+    virtual void v78(); virtual void v7c();
+    virtual void Select(SelectableVector& objects, bool toggle);  // +0x80
+    virtual void v84();
+    virtual const Vector& GetAnchor();                            // +0x88
+};
+}
+
+static __forceinline bool IsInRectangle(void* object, float left, float top, float right, float bottom) { return FUN_00b308f0(object, left, top, right, bottom); }
+// Finds the objects inside the rectangle between the anchor and the mouse: highlights them, or selects them.
+// @ 0x00b31030
+int cGameTerrainCursor_s00b308f0::func7Ch_(bool select, bool highlight)
 {
-    if (!mpSelectableObjectVector || !mAnchorValid) return 0;
-    Vector3_s00b2f870 anchor = *((VT88_s00b308f0*)this)->f88();
-    int camX = 0, camY = 0;
-    void* inst = FUN_0067cab0();
-    ((VT34_s00b308f0*)inst)->f34(&camX, &camY);
-    Vector3_s00b2f870 cam;
-    ((SP::cViewer*)((VT58_s00b308f0*)SP::App())->f58())->GetCameraLocationInfo((cSPVector3*)&cam, 0, 0, 0);
-    float minX = (anchor.x > (float)camX) ? (float)camX : anchor.x;
-    float maxX = ((float)camX > anchor.x) ? (float)camX : anchor.x;
-    float minY = (anchor.y > (float)camY) ? (float)camY : anchor.y;
-    float maxY = ((float)camY > anchor.y) ? (float)camY : anchor.y;
-    PtrVec_s00b308f0 local;
-    local.mpBegin = 0; local.mpEnd = 0; local.mpCapacity = 0;
-    bool any = false;
-    PtrVec_s00b308f0* v = mpSelectableObjectVector;
-    void** begin = (void**)v->mpBegin;
-    void** end   = (void**)v->mpEnd;
-    if (begin != end) {
-        for (; begin != end; ++begin) {
-            void* e = *begin;
-            bool allowKill = false;
-            Vector3_s00b2f870 p = *((VT2C_s00b308f0*)e)->f2C();
-            float dz = anchor.z - p.z;
-            float dy = anchor.y - p.y;
-            float dx = anchor.x - p.x;
-            if (dz * dz + dy * dy + dx * dx < 700000.0f
-                && FUN_00b308f0(e, minX, minY, maxX, maxY)) {
-                if (!b) {
-                    if (c) allowKill = true;
-                } else {
-                    local.PushBack(begin);
-                    any = true;
-                    void* msgr = SP::GameViewManager();
-                    void* arg = ((VT2CA_s00b308f0*)e)->f2CA(gCursorHoverMessage);
-                    ((VT60_s00b308f0*)msgr)->f60(0x903427bfu, arg);
+    using namespace s00b31030;
+    if (mpSelectableObjectVector && mAnchorValid) {
+        bool found = false;
+        const Vector anchor = ((Cursor*)this)->GetAnchor();
+        int x, y;
+        ((CursorManager*)FUN_0067cab0())->GetPosition(&x, &y);
+        Vector camera;
+        ((Application*)SP::App())->MainViewer()->GetCameraLocationInfo((cSPVector3*)&camera, 0, 0, 0);
+        const float left = Smaller(anchor.x, (float)x);
+        const float right = Larger(anchor.x, (float)x);
+        const float top = Smaller(anchor.y, (float)y);
+        const float bottom = Larger(anchor.y, (float)y);
+
+        SelectableVector selected;
+        SelectableVector& objects = *(SelectableVector*)mpSelectableObjectVector;
+        for (Selectable **it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
+            bool inside = false;
+            if ((camera - (*it)->GetPosition()).LengthSquared() < 700000.0f && IsInRectangle(*it, left, top, right, bottom)) {
+                if (select) {
+                    selected.push_back(*it);
+                    found = true;
+                    Selectable* const object = *it;
+                    ((ViewManager*)SP::GameViewManager())->SetEffectPosition(0x903427bf, object->GetPosition(), gCursorHoverMessage);
+                } else if (highlight) {
+                    inside = true;
                 }
             }
-            if (e) {
-                CursorEffect_s00b308f0* x = ((VTB8E_s00b308f0*)e)->fB8E((void*)0x013f94d4);
-                if (x) {
-                    if (allowKill && !x->FUN_00bfc5d0()) {
-                        void* sys = EA::Audio::GetSystemAT();
-                        void* arg = 0;
-                        if (sys) arg = ((VT20_s00b308f0*)sys)->f20();
-                        RecordEvent2(0x6a153fbfu, (unsigned)arg);
+            if (*it) {
+                void* const combatant = (*it)->Cast(0x13f94d4);
+                if (combatant) {
+                    if (inside && !((SP::cCombatant*)combatant)->GetIsHighlighting()) {
+                        AudioSystem* const audio = (AudioSystem*)EA::Audio::GetSystemAT();
+                        RecordEvent2(0x6a153fbf, audio ? audio->GetHandle() : 0);
                     }
-                    x->FUN_00bfc5e0(allowKill ? 1 : 0);
+                    ((S_s00bf_c5e0*)combatant)->FUN_00bfc5e0(inside);
                 }
             }
         }
-        if (any) {
-            if (mSelectionMode == 0) ((VT64_s00b308f0*)this)->f64();
-            ((VT80_s00b308f0*)this)->f80(&local, mSelectionMode == 2);
-            ((VT74_s00b308f0*)this)->f74();
+        if (found) {
+            if (mSelectionMode == 0)
+                ((Cursor*)this)->ClearSelection();
+            ((Cursor*)this)->Select(selected, mSelectionMode == 2);
+            ((Cursor*)this)->OnSelectionChanged();
         }
+        return ((Cursor*)this)->GetSelectedCount();
     }
-    int count = ((VT70_s00b308f0*)this)->f70();
-    local.Destroy();
-    return count;
+    return 0;
 }
 
 // @ 0x00b31330  cGameTerrainCursor::Assign
@@ -8281,6 +8323,134 @@ unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, 
         return (unsigned int)(size_t)out;   // 0x00b40982 `mov eax,dword ptr [esp+0xe8]`
     }
     return eaxResidue;
+}
+
+// ---- 0x00b33f50: the layer that draws the world for the game's own viewers
+extern "C" unsigned int g_16f91e0[210];       // 0x016f91e0 rw::graphics::GlobalState::m_renderState, by D3DRENDERSTATETYPE
+extern "C" unsigned int g_16fa38c[7];         // 0x016fa38c rw::graphics::GlobalState::m_renderStateDirty
+void __cdecl GlobalState_D3D9Sync();          // 0x011f21a0
+namespace rw { namespace graphics { class Raster; } }
+namespace SP { struct cRenderTargetRectID; class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }   // 0x0067dd40
+
+namespace {
+struct cDevice_00b33f50;
+struct cDeviceVtbl_00b33f50 {
+    void* mPad[0xe4 / 4];
+    long (__stdcall* SetRenderState)(cDevice_00b33f50* device, unsigned int state, unsigned int value);   // +0xe4
+};
+struct cDevice_00b33f50 { cDeviceVtbl_00b33f50* lpVtbl; };
+
+struct cRectID_00b33f50 {
+    int mTarget;
+    int mRect;
+    __forceinline cRectID_00b33f50() : mTarget(-1), mRect(-1) {}
+};
+class cGraphics_00b33f50 {
+public:
+    virtual void a00(); virtual void a01(); virtual void a02(); virtual void a03(); virtual void a04(); virtual void a05(); virtual void a06();
+    virtual void a07(); virtual void a08(); virtual void a09(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13();
+    virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19(); virtual void a20();
+    virtual void a21(); virtual void a22(); virtual void a23(); virtual void a24(); virtual void a25(); virtual void a26(); virtual void a27();
+    virtual void a28(); virtual void a29(); virtual void a30(); virtual void a31(); virtual void a32(); virtual void a33(); virtual void a34();
+    virtual void a35(); virtual void a36(); virtual void a37(); virtual void a38(); virtual void a39(); virtual void a40(); virtual void a41();
+    virtual void GetRectID(int target, cRectID_00b33f50* out, int variant);   // +0xa8
+};
+
+__forceinline void SetState_00b33f50(unsigned int state, unsigned int value)
+{
+    g_16fa38c[(state - 7) >> 5] |= 1u << ((state - 7) & 31);
+    g_16f91e0[state] = value;
+}
+}
+struct IDirect3DDevice9;
+extern IDirect3DDevice9* g_d3dDevice;   // 0x016f89d0 rw::graphics::Device::D3D9Device
+namespace {
+__forceinline void SendState_00b33f50(unsigned int state, unsigned int value)
+{
+    ((cDevice_00b33f50*)g_d3dDevice)->lpVtbl->SetRenderState((cDevice_00b33f50*)g_d3dDevice, state, value);
+}
+}
+
+class cWorldLayer_00b33f50 {
+public:
+    char mPad00[0xe8];
+    SP::cIModelWorld* mpWorld;      // +0xe8
+    SP::cViewer* mpViewerA;         // +0xec
+    SP::cViewer* mpViewerB;         // +0xf0
+    char mPadf4[4];
+    rw::graphics::Raster* mpDepth;  // +0xf8
+    char mPadfc[0x108 - 0xfc];
+    SP::cILayer* mpExtraLayer;      // +0x108
+
+    void DrawLayer(unsigned int flags, unsigned int layer, const SP::cViewer* const* viewers, SP::cRenderStats* stats);
+};
+
+// @ 0x00b33f50
+// Draws one of the three layers it stands for: the world for viewer A (and what comes after it), the world for viewer B in its own
+// render target, or the world a second time with additive blending.
+void cWorldLayer_00b33f50::DrawLayer(unsigned int flags, unsigned int layer, const SP::cViewer* const* viewers, SP::cRenderStats* stats)
+{
+    switch (layer) {
+    case 0xf: {
+        mpViewerA->Copy(viewers[0], false, false);
+        mpViewerA->SetRenderType(0xf, 0);
+        const SP::cViewer* mine[4] = { mpViewerA, viewers[1], viewers[2], viewers[3] };
+        mpWorld->AsLayer()->DrawLayer(flags, 0xf, mine, stats);
+        SP::cILayer* const extra = mpExtraLayer;
+        if (extra)
+            extra->DrawLayer(flags, 0x10, mine, stats);
+        break;
+    }
+    case 0x11: {
+        SP::cIModelWorld* const world = SP::GonzagoModelWorld();
+        if (world) {
+            world->AddRef();
+            if (mpViewerB) {
+                mpViewerB->Copy(viewers[0], false, false);
+                cRectID_00b33f50 target;
+                ((cGraphics_00b33f50*)SP::GraphicsSystem())->GetRectID(1, &target, 0);
+                mpViewerB->SetRenderTarget((const SP::cRenderTargetRectID&)target, true);
+                mpViewerB->SetDepthRaster(mpDepth);
+                mpViewerB->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+                mpViewerB->Clear(7);
+                const SP::cViewer* mine[4] = { mpViewerB, viewers[1], viewers[2], viewers[3] };
+                world->AsLayer()->DrawLayer(flags, 0x11, mine, stats);
+            }
+            world->Release();
+        }
+        break;
+    }
+    case 0x1a: {
+        SP::cIModelWorld* const world = SP::GonzagoModelWorld();
+        if (world) {
+            world->AddRef();
+            const unsigned int alphaBlend = g_16f91e0[27];
+            const unsigned int blendOp = g_16f91e0[171];
+            const unsigned int blendFactor = g_16f91e0[193];
+            const unsigned int sourceBlend = g_16f91e0[19];
+            const unsigned int destBlend = g_16f91e0[20];
+            SetState_00b33f50(27, 1);
+            SetState_00b33f50(171, 1);
+            SetState_00b33f50(193, 0x50505050);
+            SetState_00b33f50(19, 5);
+            SetState_00b33f50(20, 6);
+            GlobalState_D3D9Sync();
+            SendState_00b33f50(19, 14);
+            SendState_00b33f50(20, 15);
+            viewers[0]->Clear(6);
+            world->AsLayer()->DrawLayer((flags & ~0x800u) | 0x7700, 0x1a, viewers, stats);
+            SendState_00b33f50(19, sourceBlend);
+            SendState_00b33f50(20, destBlend);
+            SetState_00b33f50(19, sourceBlend);
+            SetState_00b33f50(20, destBlend);
+            SetState_00b33f50(27, alphaBlend);
+            SetState_00b33f50(171, blendOp);
+            SetState_00b33f50(193, blendFactor);
+            world->Release();
+        }
+        break;
+    }
+    }
 }
 
 // globals this file uses, with the values the game starts with

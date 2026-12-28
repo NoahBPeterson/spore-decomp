@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d40230 1030 Scenario::EvaluateEvent; state machine and effect creation match, but 0x11e08c2 consumes its float argument on the x87 stack, which cannot be expressed portably (1100 vs 1029 bytes). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: FAIL, 5/46 valid inputs mismatched (eax return), 7.6% coverage]

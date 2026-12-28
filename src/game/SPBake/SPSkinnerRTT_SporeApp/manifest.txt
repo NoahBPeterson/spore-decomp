@@ -10,3 +10,4 @@
 ../src/game/SPBake/SPSkinnerRTT_SporeApp.cpp  ?EndDraw@RTTBufferOps_a350@@QAEXXZ  00529bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerRTT_SporeApp.cpp  _EffectsDispatch  005291f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include
 ../src/game/SPBake/SPSkinnerRTT_SporeApp.cpp  ?EmitVertex4@cQuadWriter@@QAEXPAI00I@Z  005295b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerRTT_SporeApp.cpp  ?RenderSingleModels@cRTTBuffer_s0052_88f0@nSPSkinner@@QAE_NXZ  00528e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

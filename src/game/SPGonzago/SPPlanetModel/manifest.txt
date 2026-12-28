@@ -115,7 +115,8 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?SnapB@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@D@Z  00b82970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?ProjectOpt@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@1PAUSnapOpt_s00b82470@@@Z  00b82620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b81c80@cPlanetModel_s00b8_15a0@@QAEXPAUVec3@@PBU2@1M@Z  00b81c80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b82110@cPlanetModel_s00b8_15a0@@QAEPAUVec3@@PAU2@PBU2@1@Z  00b82110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildRibbon@Mode@@QAEXPBX0HI@Z  00b807e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Submit@Mode@@QAEXXZ  00b80b40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Stamp@StampState@@QAEXPBMMI@Z  00b81020  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b82110@cPlanetModel_s00b8_15a0@@QAEPAUVec3@@PAU2@PBU2@1@Z  00b82110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b836b0@@YAMUPackedTerrainCell@@0@Z  00b836b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

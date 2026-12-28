@@ -76,7 +76,7 @@ struct cWindowManager {                    // only the vtable slots this file ca
   void SetTimerValue(s32 a, s32 value)
       { ((void (__thiscall*)(cWindowManager*, s32, s32))mpVtbl_00[19])(this, a, value); }     // +0x4c
 };
-void __cdecl RedrawNoteDuration(cUILayout* parent, s32 flag);   // 0x00ea30b0
+void __cdecl RedrawNoteDuration(cUILayout* parent, bool flag);  // 0x00ea30b0
 u32 gNoteLayoutKeys[3] = { 0xb4d7a4c9, 0x9e5eaf7d, 0xf1839789 };    // 0x014872a4
 // ---- items of slice s00ea34f0 end
 
@@ -199,13 +199,13 @@ void cCityMusicNoteEditor::SetTempo(u32 tempo)
 struct NoteChildIter { s32* mp; };
 struct NoteLayoutVt {
     virtual void f00(); virtual void f01(); virtual void f02(); virtual void f03(); virtual void f04(); virtual void f05(); virtual void f06(); virtual void f07(); virtual void f08(); virtual void f09(); virtual void f0a(); virtual void f0b(); virtual void f0c(); virtual void f0d(); virtual void f0e(); virtual void f0f(); virtual void f10(); virtual void f11(); virtual void f12(); virtual void f13(); virtual void f14(); virtual void f15(); virtual void f16(); virtual void f17(); virtual void f18(); virtual void f19(); virtual void f1a(); virtual void f1b(); virtual void f1c(); virtual void f1d(); virtual void f1e(); 
-    virtual void SetDuration(s32 kind, s32 value);     // +0x7c
+    virtual void SetDuration(s32 kind, bool value);     // +0x7c
     virtual void g20(); virtual void g21(); virtual void g22(); virtual void g23(); virtual void g24(); virtual void g25(); virtual void g26(); virtual void g27(); virtual void g28(); virtual void g29(); virtual void g2a(); virtual void g2b(); virtual void g2c(); virtual void g2d(); virtual void g2e(); virtual void g2f(); virtual void g30(); virtual void g31(); virtual void g32(); 
     virtual void FirstChild(NoteChildIter* out);       // +0xcc
     virtual void LastChild(NoteChildIter* out);        // +0xd0
 };
 // @ 0x00ea30b0
-void __cdecl RedrawNoteDuration(cUILayout* p, s32 value)
+void __cdecl RedrawNoteDuration(cUILayout* p, bool value)
 {
     NoteChildIter first;
     NoteChildIter last;
@@ -291,9 +291,9 @@ void cCityMusicNoteEditor::SetActiveNoteId(u32 id)
 }
 
 // @ 0x00ea3420
-void cCityMusicNoteEditor::RedrawMelody(s32 flag)
+void cCityMusicNoteEditor::RedrawMelody(bool flag)
 {
-    mField_55 = (u8)flag;
+    mField_55 = flag;
     RedrawNoteDuration(Lay(mpLayout_14).FindWindowByID(0x4595798, 1), flag);
 
     u32 count = (u32)mpMusic_10->mCells_1cc.size();

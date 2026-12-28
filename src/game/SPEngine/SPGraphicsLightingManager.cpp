@@ -2111,33 +2111,6 @@ struct LightMemPool {
     void  Release(int param);                       // 0x009276c0
     static LightMemPool* Create(int, int, int, int, int, int);
 };
-// cuts `n` bytes off the front of `chunk` (`size` bytes) and gives the rest back: as the new top, or to the unsorted bin
-static __forceinline void* PoolFinishChunk(LightMemPool* self, uint32_t* chunk, unsigned n, bool isTop)
-{
-    uint32_t size = chunk[1] & 0x7ffffff8;
-    if (n < size) {
-        chunk[1] = n | 1;
-        uint32_t* rem = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + n);
-        size -= n;
-        rem[0] = n;
-        rem[1] = size;
-        *reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(rem) + size) = size;
-        if (isTop) {
-            self->mTopChunk = rem;
-            rem[3] = reinterpret_cast<uint32_t>(rem);
-            self->mTopChunk[2] = self->mTopChunk[3];
-            if (self->mTopFlag == 0)
-                self->mTopLimit = ((self->mTopChunk[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(self->mTopChunk);
-        } else {
-            uint32_t* tail = reinterpret_cast<uint32_t*>(self->mBinHeaders[3]);
-            rem[2] = reinterpret_cast<uint32_t>(self->mBinHeaders);
-            rem[3] = reinterpret_cast<uint32_t>(tail);
-            self->mBinHeaders[3] = reinterpret_cast<uint32_t>(rem);
-            tail[2] = reinterpret_cast<uint32_t>(rem);
-        }
-    }
-    return chunk;
-}
 LightMemPool* LightMemPool::Create(int a, int b, int c, int d, int e, int f)
 {
     LightMemPool* p = (LightMemPool*)operator new[](sizeof(LightMemPool), "EASTL", 0, 0, "allocator.h", 0xd1);
@@ -2222,68 +2195,64 @@ extern "C" __declspec(noinline) V32* copy_backward_705220(const V32* first, cons
     return out;
 }
 
+// Projects a direction on the cube: returns the face it hits (+z, -z, +x, -x, +y, -y) and the position on it, 0 to 1.
+static __forceinline int DirectionToCubeFace(const float* direction, float& s, float& t)
+{
+    int face;
+    const float x = direction[0], y = direction[1], z = direction[2];
+    const float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
+    if (ax <= az && ay <= az) {
+        s = (x / z + 1.0f) * 0.5f;
+        t = (y / az + 1.0f) * 0.5f;
+        face = z >= 0.0f ? 0 : 1;
+    } else if (ax <= ay) {
+        s = (z / y + 1.0f) * 0.5f;
+        t = (x / ay + 1.0f) * 0.5f;
+        face = y >= 0.0f ? 4 : 5;
+    } else {
+        s = (y / x + 1.0f) * 0.5f;
+        t = (z / ax + 1.0f) * 0.5f;
+        face = x >= 0.0f ? 2 : 3;
+    }
+    return face;
+}
+
+// The index of the texel a direction hits, for cube faces of `size` by `size` texels (`size` is 1 << `shift`).
+// A coordinate that rounds up to `size` counts as the last texel.
+static __forceinline int DirectionToCubeTexel(const float* direction, int size, int shift)
+{
+    float s, t;
+    int index;
+    index = DirectionToCubeFace(direction, s, t);
+    const int column = SseRoundToInt(s * size);
+    const int row = SseRoundToInt(t * size);
+    index = index * size + row - (row >> shift);
+    index = index * size + column - (column >> shift);
+    return index;
+}
+
+static __forceinline float DirectionLengthSquared(const float* direction)
+{
+    const float z = direction[2];
+    const float y = direction[1];
+    return direction[0] * direction[0] + y * y + z * z;
+}
+
 // @ 0x007052e0
 int FUN_007052e0(float* v, float param)
 {
     if (param < 0.5f)
         return -1;
-    float x = v[0], y = v[1], z = v[2];
-    float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
-    float r7, r8;
-    int face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            r7 = (y / x + 1.0f) * 0.5f;
-            r8 = (z / ax + 1.0f) * 0.5f;
-            face = 2;
-            if (x < 0.0f)
-                face = 3;
-        } else {
-            r7 = (z / y + 1.0f) * 0.5f;
-            r8 = (x / ay + 1.0f) * 0.5f;
-            face = (y < 0.0f) ? 5 : 4;
-        }
-    } else {
-        r7 = (x / z + 1.0f) * 0.5f;
-        r8 = (y / az + 1.0f) * 0.5f;
-        face = (z < 0.0f) ? 1 : 0;
-    }
-    int A = _mm_cvtss_si32(_mm_set_ss(r8 * 32.0f));
-    int B = _mm_cvtss_si32(_mm_set_ss(r7 * 32.0f));
-    return ((face * 32 - (A >> 5)) + A) * 32 - (B >> 5) + B;
+    return DirectionToCubeTexel(v, 32, 5);
 }
 
 // @ 0x00705470
 int FUN_00705470(float* v, float param)
 {
-    if (param == 0.0f)
+    const float zero = 0.0f;
+    if (param == zero || DirectionLengthSquared(v) < 10.0f)
         return -1;
-    float x = v[0], y = v[1], z = v[2];
-    if ((x * x + y * y) + z * z < 10.0f)
-        return -1;
-    float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
-    float r7, r8;
-    int face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            r7 = (y / x + 1.0f) * 0.5f;
-            r8 = (z / ax + 1.0f) * 0.5f;
-            face = 2;
-            if (x < 0.0f)
-                face = 3;
-        } else {
-            r7 = (z / y + 1.0f) * 0.5f;
-            r8 = (x / ay + 1.0f) * 0.5f;
-            face = (y < 0.0f) ? 5 : 4;
-        }
-    } else {
-        r7 = (x / z + 1.0f) * 0.5f;
-        r8 = (y / az + 1.0f) * 0.5f;
-        face = (z < 0.0f) ? 1 : 0;
-    }
-    int A = _mm_cvtss_si32(_mm_set_ss(r8 * 16.0f));
-    int B = _mm_cvtss_si32(_mm_set_ss(r7 * 16.0f));
-    return ((face * 16 - (A >> 4)) + A) * 16 - (B >> 4) + B;
+    return DirectionToCubeTexel(v, 16, 4);
 }
 
 // retail inlined the SSE1 ftol helper, which converts with the rounding `cvtss2si`
@@ -6048,79 +6017,115 @@ bool LightMemPool::CreateSegment(int core, unsigned size, char a4, char a5, int 
     return false;
 }
 
-// @ 0x009272c0
-void* LightMemPool::Alloc(unsigned n)
+static __forceinline EA::Allocator::FreeChunk* PoolChunkAt(void* base, int offset)
 {
-    uint32_t* seg = mSegHead;
-    uint32_t* sentinel = mSegSentinel;
-    uint32_t got = 0;
-    bool fresh = false;
-    uint32_t* chunk = 0;
+    return reinterpret_cast<EA::Allocator::FreeChunk*>(static_cast<char*>(base) + offset);
+}
 
-    if (seg != sentinel) {
-        do {
-            if (n <= seg[2] - seg[1]) {
-                got = n;
-                if (n < mMinAlloc)
-                    got = mMinAlloc;
-                uint32_t avail = seg[2] - seg[1];
-                if (avail < got)
-                    got = avail;
-                if (VirtualAlloc(reinterpret_cast<void*>(seg[1] + reinterpret_cast<uint32_t>(seg)), got, 0x1000, 4) == 0)
-                    seg[2] = seg[1];
-                break;
-            }
-            seg = reinterpret_cast<uint32_t*>(seg[6]);
-        } while (seg != sentinel);
+// @ 0x009272c0
+// Takes a chunk of `size` bytes from new memory: from the reserved rest of a segment, committed here, or from a new
+// segment. What is left of the new memory becomes the top chunk, or goes to the unsorted bin.
+void* LightMemPool::Alloc(unsigned size)
+{
+    using EA::Allocator::FreeChunk;
+    using EA::Allocator::SegNode;
+    bool isTop = false;
+    FreeChunk* chunk = 0;
+    uint32_t chunkSize = 0;
+    uint32_t added = 0;
 
-        if (seg != sentinel) {
-            uint32_t used = seg[1];
-            uint32_t size = got;
-            if (used != 0) {
-                uint32_t* prev = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0x10);
-                if ((*reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0xc) & 1) == 0) {
-                    chunk = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(prev) - *prev);
-                    *reinterpret_cast<uint32_t*>(chunk[2] + 0xc) = chunk[3];
-                    *reinterpret_cast<uint32_t*>(chunk[3] + 8) = chunk[2];
-                    size = *prev + got;
-                    chunk[1] = size | 1;
-                    fresh = (chunk == mTopChunk);
-                } else {
-                    prev[1] = got | 1;
-                    chunk = prev;
-                }
-                uint32_t* bound = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + size);
-                bound[0] = size;
-                bound[1] = 8;
-                bound[2] = 8;
-                bound[3] = 9;
+    SegNode* seg = reinterpret_cast<SegNode*>(mSegHead);
+    while (seg != reinterpret_cast<SegNode*>(mSegSentinel)) {
+        if (size <= seg->mSizeB - seg->mSizeA) {
+            added = size;
+            if (added < mMinAlloc)
+                added = mMinAlloc;
+            if (added > seg->mSizeB - seg->mSizeA)
+                added = seg->mSizeB - seg->mSizeA;
+            if (!VirtualAlloc(reinterpret_cast<char*>(seg) + seg->mSizeA, added, 0x1000, 4))
+                seg->mSizeB = seg->mSizeA;
+            break;
+        }
+        seg = seg->mpNext;
+    }
+
+    if (seg != reinterpret_cast<SegNode*>(mSegSentinel)) {
+        if (seg->mSizeA != 0) {
+            // the segment is in use: the new memory starts at its closing fence and joins a free chunk in front of that
+            FreeChunk* const fence = PoolChunkAt(seg, seg->mSizeA - 0x10);
+            chunk = PoolChunkAt(seg, seg->mSizeA - 0x10);
+            if (fence->head & 1) {
+                chunkSize = added;
+                fence->head = added | 1;
             } else {
-                chunk = reinterpret_cast<uint32_t*>((reinterpret_cast<uint32_t>(seg) + 0x27) & ~7u);
-                uint32_t tail = reinterpret_cast<uint32_t>(seg) + (got - reinterpret_cast<uint32_t>(chunk));
-                uint32_t tsz = tail & ~7u;
-                uint32_t tprev = tsz - 0x10;
-                seg[0] = reinterpret_cast<uint32_t>(chunk);
-                chunk[1] = (tail & 0x80000007u) | 1 | tprev;
-                chunk[0] = 0;
-                *reinterpret_cast<uint32_t*>(tprev + reinterpret_cast<uint32_t>(chunk)) = tprev;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
-                SetTopAndLink(chunk, 1);
-                fresh = true;
+                chunk = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(chunk) - fence->prev_size);
+                chunk->fd->bk = chunk->bk;
+                chunk->bk->fd = chunk->fd;
+                chunkSize = added;
+                chunkSize += fence->prev_size;
+                chunk->head = chunkSize | 1;
+                isTop = chunk == reinterpret_cast<FreeChunk*>(mTopChunk);
             }
-            seg[1] = seg[1] + got;
+            FreeChunk* newFence = reinterpret_cast<FreeChunk*>(reinterpret_cast<uint32_t>(chunk) + chunkSize);
+            newFence->prev_size = chunkSize;
+            newFence->head = 8;
+            newFence = PoolChunkAt(newFence, 8);
+            newFence->prev_size = 8;
+            newFence->head = 9;
+        } else {
+            seg->mAlignedBase = (reinterpret_cast<uint32_t>(seg) + 0x27) & 0xfffffff8u;
+            FreeChunk* const first = reinterpret_cast<FreeChunk*>(seg->mAlignedBase);
+            const uint32_t avail = added - (reinterpret_cast<uint32_t>(first) - reinterpret_cast<uint32_t>(seg));
+            const bool prevInUse = true;  // nothing in front of the first chunk to merge with
+            first->head = prevInUse ? avail | 1 : avail;
+            const uint32_t fenceOffset = ((first->head & 0x7ffffff8u) - 9) & 0xfffffff8u;
+            first->head = (first->head & 0x80000007u) | fenceOffset;
+            first->prev_size = 0;
+            FreeChunk* const fence = PoolChunkAt(first, fenceOffset);
+            fence->prev_size = fenceOffset;
+            fence->head = 8;
+            FreeChunk* const endFence = PoolChunkAt(first, fenceOffset + 8);
+            endFence->prev_size = 8;
+            endFence->head = 9;
+            chunk = first;
+            chunkSize = added;
+            SetTopAndLink(reinterpret_cast<uint32_t*>(first), 1);
+            isTop = true;
+        }
+        seg->mSizeA += added;
+    }
+
+    if (!chunk) {
+        chunk = reinterpret_cast<FreeChunk*>(NewSegment(size, 0));
+        if (!chunk)
+            return chunk;
+        SetTopAndLink(reinterpret_cast<uint32_t*>(chunk), 1);
+        isTop = true;
+        chunkSize = chunk->head & 0x7ffffff8;
+    }
+
+    if (chunkSize > size) {
+        chunk->head = size | 1;
+        FreeChunk* const rest = PoolChunkAt(chunk, size);
+        rest->prev_size = size;
+        rest->head = chunkSize - size;
+        PoolChunkAt(rest, rest->head)->prev_size = rest->head;
+        if (isTop) {
+            mTopChunk = reinterpret_cast<uint32_t*>(rest);
+            rest->bk = rest;
+            mTopChunk[2] = mTopChunk[3];
+            if (mTopFlag == 0)
+                mTopLimit = ((mTopChunk[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(mTopChunk);
+        } else {
+            FreeChunk* const unsorted = reinterpret_cast<FreeChunk*>(mBinHeaders);
+            FreeChunk* const next = unsorted->bk;
+            rest->fd = unsorted;
+            rest->bk = next;
+            unsorted->bk = rest;
+            next->fd = rest;
         }
     }
-
-    if (chunk == 0) {
-        chunk = NewSegment(n, 0);
-        if (chunk == 0)
-            return 0;
-        SetTopAndLink(chunk, 1);
-        fresh = true;
-    }
-    return PoolFinishChunk(this, chunk, n, fresh);
+    return chunk;
 }
 
 // @ 0x009274d0

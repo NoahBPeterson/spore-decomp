@@ -7429,68 +7429,79 @@ extern "C" void __cdecl FUN_00aee0e0(void)
 }
 // ---- items of slice s00aee0e0 end
 
+struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };
+
+struct BehaviorTextChoices : eastl::VectorBase<cBehaviorRecordSlot*, eastl::allocator> {
+    BehaviorTextChoices() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~BehaviorTextChoices() {
+        if (mpBegin && ((unsigned*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void Add(cBehaviorRecordSlot* choice) {
+        if (mpEnd < mpCapacity) {
+            cBehaviorRecordSlot** dest = mpEnd++;
+            if (dest)
+                *dest = choice;
+        } else {
+            ((S96600*)this)->fn((unsigned*)mpEnd, (unsigned*)&choice);
+        }
+    }
+};
+
+static __forceinline bool AnyBit(const BehaviorTextMask& mask)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        if (mask.mBits[i])
+            return true;
+    return false;
+}
+static __forceinline BehaviorTextMask operator&(BehaviorTextMask lhs, const uint32_t* rhs)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        lhs.mBits[i] &= rhs[i];
+    return lhs;
+}
+static __forceinline BehaviorTextMask operator^(BehaviorTextMask lhs, const uint32_t* rhs)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        lhs.mBits[i] ^= rhs[i];
+    return lhs;
+}
+
+// The behaviour category Select is called with: 6 in the civilisation game and without a context.
+static __forceinline int BehaviorCategory(const void* context)
+{
+    if (SP::GetCurrentGameMode() == SP::kCivMode || context == 0)
+        return 6;
+    return *(const int*)((const char*)context + 0x58);
+}
+
 // @ 0x00aee290
+// Picks one of the texts whose flags fit at random; with arg3 and arg4 given it selects the entry's data too.
 bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3, void* arg4, cString* outName, void* arg6)
 {
-    SubEntry* found[64];
-    SubEntry** foundEnd = found;
-
-    for (SubEntry* e = entries->mpBegin; e != entries->mpEnd; e++) {
-        uint hi[5];
-        hi[0] = mask[0] & e->mMaskHi[0];
-        hi[1] = mask[1] & e->mMaskHi[1];
-        hi[2] = mask[2] & e->mMaskHi[2];
-        hi[3] = mask[3] & e->mMaskHi[3];
-        hi[4] = mask[4] & e->mMaskHi[4];
-        bool reject = false;
-        for (int i = 0; i < 5; i++) {
-            if (hi[i] != 0) {
-                reject = true;
-                break;
-            }
-        }
-        if (reject)
-            continue;
-
-        uint lo[5];
-        lo[0] = e->mMaskLo[0] ^ (mask[0] & e->mMaskLo[0]);
-        lo[1] = e->mMaskLo[1] ^ (mask[1] & e->mMaskLo[1]);
-        lo[2] = e->mMaskLo[2] ^ (mask[2] & e->mMaskLo[2]);
-        lo[3] = e->mMaskLo[3] ^ (mask[3] & e->mMaskLo[3]);
-        lo[4] = e->mMaskLo[4] ^ (mask[4] & e->mMaskLo[4]);
-        for (int i = 0; i < 5; i++) {
-            if (lo[i] != 0) {
-                reject = true;
-                break;
-            }
-        }
-        if (reject)
-            continue;
-
-        if (foundEnd != found + 64)
-            *foundEnd++ = e;
+    const BehaviorTextMask& flags = *(const BehaviorTextMask*)mask;
+    BehaviorTextChoices found;
+    for (SubEntry* entry = entries->mpBegin; entry != entries->mpEnd; ++entry) {
+        if (!AnyBit(flags & entry->mMaskHi) && !AnyBit((flags & entry->mMaskLo) ^ entry->mMaskLo))
+            found.Add((cBehaviorRecordSlot*)entry);
     }
 
-    uint count = (foundEnd - found);
-    if (count == 0)
-        return false;
+    int count = found.mpEnd - found.mpBegin;
+    if (count > 0) {
+        const uint32_t index = SP::sMathRandom.RandomUint32Uniform(count);
+        const SubEntry* chosen = (const SubEntry*)found.mpBegin[index];
+        *outName = chosen->mName;
 
-    uint index = g_Random_s00ae_d700.RandomUint32Uniform(count);
-    SubEntry* chosen = found[index];
-    *outName = chosen->mName;
-
-    if (arg3 != 0 && arg4 != 0) {
-        int category;
-        if (SP::GetCurrentGameMode() == SP::kCivMode || arg6 == 0)
-            category = 6;
-        else
-            category = *(int*)((char*)arg6 + 0x58);
-
-        Select(chosen->mField44, category, arg3, arg4);
-        if (*(uint*)arg3 == 0)
-            Select(0x27f8b66a, category, arg3, arg4);
+        if (arg3 != 0 && arg4 != 0) {
+            const int category = BehaviorCategory(arg6);
+            Select(chosen->mField44, category, arg3, arg4);
+            if (*(uint*)arg3 == 0)
+                Select(0x27f8b66a, category, arg3, arg4);
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // The three lists 0x00aee4c0 fills: eastl vectors whose growing insert is out of line.
@@ -7541,45 +7552,6 @@ void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVe
             PushBack_00aee4c0(*(FlagList_00aee4c0*)flags, allowed);
         }
     }
-}
-
-struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };
-
-struct BehaviorTextChoices : eastl::VectorBase<cBehaviorRecordSlot*, eastl::allocator> {
-    BehaviorTextChoices() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    ~BehaviorTextChoices() {
-        if (mpBegin && ((unsigned*)mpBegin)[-1])
-            operator delete[](mpBegin);
-    }
-    void Add(cBehaviorRecordSlot* choice) {
-        if (mpEnd < mpCapacity) {
-            cBehaviorRecordSlot** dest = mpEnd++;
-            if (dest)
-                *dest = choice;
-        } else {
-            ((S96600*)this)->fn((unsigned*)mpEnd, (unsigned*)&choice);
-        }
-    }
-};
-
-static __forceinline bool AnyBit(const BehaviorTextMask& mask)
-{
-    for (unsigned i = 0; i < 5; ++i)
-        if (mask.mBits[i])
-            return true;
-    return false;
-}
-static __forceinline BehaviorTextMask operator&(BehaviorTextMask lhs, const uint32_t* rhs)
-{
-    for (unsigned i = 0; i < 5; ++i)
-        lhs.mBits[i] &= rhs[i];
-    return lhs;
-}
-static __forceinline BehaviorTextMask operator^(BehaviorTextMask lhs, const uint32_t* rhs)
-{
-    for (unsigned i = 0; i < 5; ++i)
-        lhs.mBits[i] ^= rhs[i];
-    return lhs;
 }
 
 // @ 0x00aee680
@@ -10425,32 +10397,52 @@ float HOLDING_CREATURE_Decide(void * pCreature, double a2, unsigned int a3, nSPB
 
 // @ 0x00d7db30
 namespace SP {
+static __forceinline float SquaredDistance(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
+// The same sum, added up in the order y, z, x.
+static __forceinline float SquaredDistanceYZX(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    float sum = dy * dy;
+    sum += dz * dz;
+    sum += dx * dx;
+    return sum;
+}
+
+// 1 when the avatar and this creature both stand within touching distance of the creature's nearby animal.
 float __cdecl FUN_00d7db30(int* pCreature)
 {
-    cGameNounManager_s00d7_d370* pManager = ((cGameNounManager_s00d7_d370*)::SP::NounManager());
-    void* pAvatar = pManager->GetAvatar();
-    cCreatureBase_s00d7_d370* pTarget = (cCreatureBase_s00d7_d370*)(void*)::BuildingTarget((::cSPCreatureBase*)pAvatar);
-    if (!pTarget || pTarget->mbDead)
+    cCreatureBase_s00d7_d370* const pSelf = (cCreatureBase_s00d7_d370*)pCreature;
+    cCreatureBase_s00d7_d370* pAvatar = (cCreatureBase_s00d7_d370*)(void*)::BuildingTarget((::cSPCreatureBase*)::SP::NounManager()->GetAvatar());
+    if (!pAvatar || pAvatar->mbDead)
         return 0.0f;
 
-    ::cNearNoun* pOwner = ((cCreatureBase_s00d7_d370*)pCreature)->GetOwner();
-    cAnimalNoun* pBlock = pOwner->mpAnimal;
-    if (!pBlock)
+    cAnimalNoun* const* ppAnimal = &pSelf->GetOwner()->mpAnimal;
+    cAnimalNoun* pAnimal = *ppAnimal;
+    if (!pAnimal)
         return 0.0f;
-    int32_t kind = *(int32_t*)((char*)pTarget->mpLocomotive + 0x1d8);
+    const int32_t kind = *(int32_t*)((char*)pAvatar->mpLocomotive + 0x1d8);
     if (kind != 0x2d852f0 && kind != (int32_t)0xd23fe7cau)
         return 0.0f;
 
-    float radius = pBlock->mSpatial.v74();
-    Vector3* pSelf = pTarget->mLocation.v2c();
-    Vector3* pOther = pOwner->GetPosition();
-    float dx = pSelf->x - pOther->x;
-    float dy = pSelf->y - pOther->y;
-    float dz = pSelf->z - pOther->z;
-    if (dx * dx + dy * dy + dz * dz < radius * radius)
-        return 1.0f;
-    radius = pTarget->mLocation.v74();
-    return (dx * dx + dy * dy + dz * dz < radius * radius) ? 1.0f : 0.0f;
+    ::cSpatialObject* const pSelfLocation = &pSelf->mLocation;
+    ::cSpatialObject* const pAnimalLocation = &pAnimal->mSpatial;
+    float range = pAnimalLocation->v74();
+    range += pSelfLocation->v74();
+    range *= range;
+    if (SquaredDistanceYZX(*pAvatar->mLocation.v2c(), *pAnimalLocation->v2c()) >= range)
+        return 0.0f;
+    if (SquaredDistance(*pSelfLocation->v2c(), *pAnimalLocation->v2c()) >= range)
+        return 0.0f;
+    return 1.0f;
 }
 }  // namespace SP
 
@@ -16194,8 +16186,38 @@ void FUN_00d89c00(cSPCreatureBase_s00d8_9430* c, int, int, int, int, DropItemsBl
 }
 }  // namespace SP
 
-// @ 0x00d89c50
 namespace SP {
+static __forceinline cSPVector3 OfferOffset(const cSPVector3& to, const cSPVector3& from)
+{
+    return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+static __forceinline cSPVector3 OfferScaled(const cSPVector3& v, float f)
+{
+    return cSPVector3(v.x * f, v.y * f, v.z * f);
+}
+static __forceinline cSPVector3 OfferSum(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline float OfferSquaredLength(const cSPVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
+static __forceinline void OfferNormalize(cSPVector3& out, cSPVector3 v)
+{
+    normalized_safe(&out, &v);
+}
+static __forceinline void OfferStore(cSPVector3& out, const cSPVector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// @ 0x00d89c50
 bool OFFER_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, OfferItemBlock* st)
 {
     if (st != 0) {
@@ -16207,39 +16229,34 @@ bool OFFER_ITEM_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, Offe
     if (node == 0 || node->mKind != 6)
         return false;
 
-    int idx = node->mi10;
-    cSPCreatureBase_s00d8_9430* recipient = (cSPCreatureBase_s00d8_9430*)(RefObj*)QueryStimulus((::cStimulusContext*)node, 0xd0036e08);
-    st->mpRecipient.Set(recipient);
-    st->mpObject.Assign(c->GetAt(idx));
+    const int idx = node->mi10;
+    st->mpRecipient.Set((cSPCreatureBase_s00d8_9430*)(RefObj*)QueryStimulus((::cStimulusContext*)node, 0xd0036e08));
+    ((::P_00c70110*)&st->mpObject)->assign((::O_00c70110*)c->GetAt(idx));
     st->mTargetIndex = -1;
     if (st->mpRecipient.mpObject == 0 || st->mpObject.mpObject == 0 || idx == -1)
         return false;
 
     st->mTargetIndex = c->mpE40[idx * 9];
 
-    Loco_s00d8_9430* rl = &st->mpRecipient.mpObject->mLoco;
-    Loco_s00d8_9430* ll = &c->mLoco;
-    const cSPVector3* cp = ll->GetPosition();
-    const cSPVector3* rp = rl->GetPosition();
-    cSPVector3 d(rp->x - cp->x, rp->y - cp->y, rp->z - cp->z);
-    cSPVector3 n;
-    normalized_safe(&n, &d);
+    // Walk three tenths of the way to the recipient, or stay if it is within two body lengths, and face it.
+    Loco_s00d8_9430* const recipient = &st->mpRecipient.mpObject->mLoco;
+    Loco_s00d8_9430* const self = &c->mLoco;
+    const cSPVector3& position = *self->GetPosition();
+    const cSPVector3 toRecipient(OfferOffset(*recipient->GetPosition(), position));
+    cSPVector3 facing;
+    OfferNormalize(facing, toRecipient);
 
-    float h1 = ll->GetHeight();
-    float h2 = ll->GetHeight();
-    float len2 = d.z * d.z + d.y * d.y + d.x * d.x;
-    if (len2 > h1 * h2 * g_14853e0) {
-        float len = sqrtf(len2);
-        const cSPVector3* lp = ll->GetPosition();
-        st->mDesiredPos = cSPVector3(lp->x + (n.x * len) * g_13eb8c8,
-                               lp->y + (n.y * len) * g_13eb8c8,
-                               lp->z + (n.z * len) * g_13eb8c8);
+    const float squaredDistance = OfferSquaredLength(toRecipient);
+    if (squaredDistance > self->GetHeight() * self->GetHeight() * 4.0f) {
+        const float distance = sqrtf(squaredDistance);
+        const cSPVector3 desired(OfferSum(*self->GetPosition(), OfferScaled(OfferScaled(facing, distance), 0.3f)));
+        OfferStore(st->mDesiredPos, desired);
     }
     else {
-        st->mDesiredPos = *ll->GetPosition();
+        st->mDesiredPos = *self->GetPosition();
     }
 
-    c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &n, ll->GetHeight(), g_1470f1c);
+    c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, self->GetHeight(), 2.0f);
     st->mOverallOfferTime = 0.0f;
     st->mHeldOutItemTime = 0.0f;
     st->mState = 0;

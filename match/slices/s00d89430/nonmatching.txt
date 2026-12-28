@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d89c50 440 nonmatching: OFFER_ITEM_Activate; 660 vs 723 bytes. Complete: Play(0,0x40000)/kind 6, target index +0x10, recipient via FUN_00d998d0, Assign, table index, positions via vslot 0x2c, normalized_safe, distance vs height product *4.0, scale 0.9f, MoveToPointAndFacingAtSpeed, timers, mouth flag, animation handle. Remaining diff: 63-byte size penalty and FP component/scheduling. difftest WEAK (260 valid, 11.9% coverage); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
