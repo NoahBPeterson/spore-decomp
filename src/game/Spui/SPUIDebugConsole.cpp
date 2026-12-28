@@ -495,37 +495,46 @@ void C_803140::Dtor()
 #include "EA/UTFWin/Message.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
-// The out-of-line string members the message handler calls, under the names they are recorded with.
-namespace EA { eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_t count); }   // 0x0093c440
+// The out-of-line string and vector members the message handler calls, declared as their definitions are.
 struct WideStr { void DeallocateSelf(); };                                              // 0x00933960
+struct MapStr { ~MapStr(); };                                                           // 0x00530670
+struct DefaultAllocator { const char* mpName; DefaultAllocator() {} };                  // left uninitialised, as in retail
+struct WStr {
+    const wchar_t* mBegin;
+    const wchar_t* mEnd;
+    uint32_t mCap;
+    uint32_t mAllocator;
+    WStr(const wchar_t* s, int unused = (int)&(const DefaultAllocator&)DefaultAllocator());   // 0x0041df50
+    ~WStr() { ((WideStr*)this)->DeallocateSelf(); }
+};
 namespace eastl {
-struct default_allocator_argument { const char* mpName; default_allocator_argument() {} };   // left uninitialised, as in retail
-struct string16_s00d18860 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
+template <> class basic_string<char, allocator> {
+public:
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
     allocator mAllocator;
-    string16_s00d18860(const wchar_t* text, 
-                       const allocator& alloc = (const allocator&)default_allocator_argument());   // 0x0041df50
-    ~string16_s00d18860() { ((WideStr*)this)->DeallocateSelf(); }
+    basic_string() {}
+    basic_string(const basic_string& x);                                                // 0x0057cb10
+    const char* c_str() const { return mpBegin; }
+    uint32_t length() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+template <> class vector<string16, sp_vector_allocator> : public VectorBase<string16, sp_vector_allocator> {
+public:
+    void push_back(const string16& value);                                              // 0x00553f10
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    string16& operator[](uint32_t i) { return mpBegin[i]; }
 };
 }
-struct MapStr { ~MapStr(); };                                                           // 0x00530670
-struct LocalStr { LocalStr(const eastl::string8& x); };                                 // 0x0057cb10
+namespace EA { eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_t count); }   // 0x0093c440
 extern "C" int __fastcall FUN_0068cd40(char* self, int unused, int position, int text); // 0x0068cd40, string8::insert
-struct WString;
 struct ConsoleText : eastl::string8 {
     ConsoleText() {}
-    ConsoleText(const ConsoleText& x) { ((LocalStr*)this)->LocalStr::LocalStr(x); }
+    ConsoleText(const ConsoleText& x) : eastl::string8(x) {}
     ~ConsoleText() { ((MapStr*)this)->~MapStr(); }
     void insert(uint32_t position, const char* text)
     { ((int (__thiscall*)(ConsoleText*, uint32_t, const char*))&FUN_0068cd40)(this, position, text); }
-};
-struct WStringVec : eastl::VectorBase<eastl::string16_s00d18860, eastl::sp_vector_allocator> {
-    void push_back(const WString& value);                                               // 0x00553f10
-    bool empty() const { return mpBegin == mpEnd; }
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    eastl::string16_s00d18860& operator[](uint32_t i) { return mpBegin[i]; }
 };
 struct IConsoleTextEdit {                       // the edit control's own interface, 0xcf428691
     virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
@@ -569,7 +578,7 @@ struct cSPUIDebugConsoleProc : EA::UTFWin::IWinProc {
     char mLayout[0x1c];                         // +0x08
     ConsoleWindow* mpConsole;                   // +0x24
     void* mpFrame;                              // +0x28
-    WStringVec mHistory;                        // +0x2c
+    eastl::vector<eastl::string16, eastl::sp_vector_allocator> mHistory;   // +0x2c
     uint32_t mHistoryIndex;                     // +0x40
     EA::Allocator::cStreamBuffer* mpBuffer;     // +0x44
     cSPUIDebugConsole* Console() { return (cSPUIDebugConsole*)((char*)this - 4); }
@@ -598,8 +607,8 @@ bool cSPUIDebugConsoleProc::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UT
                             Console()->Output(echo.c_str(), "Info");
                             ((ICommandRunner*)SP::CheatManager())->Execute(command.c_str());
                             {
-                                eastl::string16_s00d18860 entry(edit->GetText());
-                                mHistory.push_back((const WString&)entry);
+                                WStr entry(edit->GetText());
+                                mHistory.push_back((const eastl::string16&)entry);
                             }
                             mHistoryIndex = mHistory.size() - 1;
                         } else {
@@ -611,8 +620,8 @@ bool cSPUIDebugConsoleProc::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UT
                 }
                 if (key == 0x26) {
                     if (!mHistory.empty()) {
-                        eastl::string16_s00d18860 current(edit->GetText());
-                        if (current.mpBegin == current.mpEnd) {
+                        WStr current(edit->GetText());
+                        if (current.mBegin == current.mEnd) {
                             edit->SetText(mHistory[mHistoryIndex].mpBegin, false);
                         } else if (mHistoryIndex > 0) {
                             --mHistoryIndex;
@@ -622,8 +631,8 @@ bool cSPUIDebugConsoleProc::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UT
                     }
                 } else if (key == 0x28) {
                     if (!mHistory.empty() && mHistoryIndex <= mHistory.size() - 1) {
-                        eastl::string16_s00d18860 current(edit->GetText());
-                        if (current.mpBegin == current.mpEnd) {
+                        WStr current(edit->GetText());
+                        if (current.mBegin == current.mEnd) {
                             edit->SetText(mHistory[mHistoryIndex].mpBegin, false);
                         } else if (mHistoryIndex < mHistory.size() - 1) {
                             ++mHistoryIndex;
