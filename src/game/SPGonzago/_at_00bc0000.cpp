@@ -103,7 +103,11 @@ class cSPToolManager { public: bool CreateToolFromToolID(const Key* pToolKey, cS
 void __cdecl FUN_01021740(int* p);                                             // 0x01021740
 struct cPlanet_s00c8_30f0 { int GetTechLevel(); int FUN_00c710c0(); };         // 0x00c70e00, 0x00c710c0
 struct VPlanet { void FUN_00c711e0(int item); };                               // 0x00c711e0
-struct PlanetCls { void** FUN_00c73520(void** out); };                         // 0x00c73520
+struct PlanetCls {
+    void FUN_00c745d0(char flag, void* key);     // 0x00c745d0
+    void FUN_00c74730(void* from, void* to);     // 0x00c74730
+    void** FUN_00c73520(void** out);
+};                         // 0x00c73520
 int* FUN_00c7ea30(int* first, int* last, int* dest);                           // 0x00c7ea30
 struct CopyImpl { static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first, const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* result); };   // 0x006782c0
 float SignedAngleNormalized(const rw::math::fpu::Vector3Template<float, 0>* a, const rw::math::fpu::Vector3Template<float, 0>* b, const rw::math::fpu::Vector3Template<float, 0>* axis);   // 0x0069b760
@@ -386,7 +390,9 @@ struct PlanetModelObj {
     float* FUN_00b81630(void* out, void* p);   // 0x00b81630
 };
 inline PlanetModelObj* SP_PlanetModel() { return (PlanetModelObj*)SP::PlanetModel(); }
+struct PlanetRecord;
 struct SimSelf {
+    void FUN_00bbf2b0(PlanetRecord* planet);     // 0x00bbf2b0
     uint8_t  pad00[0x1c];
     SimHash  mHash;          // +0x1c
     uint8_t  pad2c[0x3c - 0x2c];
@@ -803,7 +809,7 @@ struct CityDisplayOwner {
     void SetSubject(void* param_2);                             // 0x00BC20E0
 };
 struct KeyVector {
-    void DoInsertValue(EA::ResourceMan::Key* pos, const EA::ResourceMan::Key& key);   // 0x004e3e10
+    __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* pos, const EA::ResourceMan::Key& key);   // 0x004e3e10
     void*    mpBegin;                                           // +0x00
     void*    mpEnd;                                             // +0x04
     void*    mpCap;                                             // +0x08
@@ -3478,97 +3484,205 @@ void FUN_00bc1a50(Record12* first, Record12* last, HeapCompare compare)
     }
 }
 
+struct tKeys_00bc1b10 {                             // eastl::vector<Key, sp_vector_allocator>
+    Record12* mpBegin;
+    Record12* mpEnd;
+    Record12* mpCapacity;
+    int mAllocator[2];
+    tKeys_00bc1b10() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~tKeys_00bc1b10()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void push_back(const Record12& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Record12(key);
+        else
+            ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, (const EA::ResourceMan::Key&)key);
+    }
+};
+struct tKeyRange_00bc1b10 { Record12* mpBegin; Record12* mpEnd; };
+struct tNode_00bc1b10 {
+    tNode_00bc1b10* mpNodeRight;
+    tNode_00bc1b10* mpNodeLeft;
+    tNode_00bc1b10* mpNodeParent;
+    char mColor;
+};
+struct tAnchor_00bc1b10 {
+    tNode_00bc1b10* mpNodeRight;
+    tNode_00bc1b10* mpNodeLeft;
+    tNode_00bc1b10* mpNodeParent;
+    int mColorWord;
+};
+struct tDiets_00bc1b10 {                            // eastl::map<Key, int>
+    char mCompare;
+    tAnchor_00bc1b10 mAnchor;
+    int mnSize;
+    int mAllocator;
+    tDiets_00bc1b10() : mAnchor()
+    {
+        mAnchor.mpNodeRight = (tNode_00bc1b10*)&mAnchor;
+        mAnchor.mpNodeLeft = (tNode_00bc1b10*)&mAnchor;
+        mAnchor.mpNodeParent = 0;
+        *(char*)&mAnchor.mColorWord = 0;
+        mnSize = 0;
+    }
+    __forceinline tDiets_00bc1b10(const tDiets_00bc1b10& other) { ((T_00af0d40*)this)->T_00af0d40::T_00af0d40((const T_00af0d40&)other); }
+    ~tDiets_00bc1b10() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    __forceinline void DoNukeSubtree(tNode_00bc1b10* node)
+    {
+        while (node) {
+            ((RBTree*)this)->nuke(node->mpNodeRight);
+            tNode_00bc1b10* const left = node->mpNodeLeft;
+            operator delete[](node);
+            node = left;
+        }
+    }
+    int& operator[](const Record12& key) { return *(int*)((RBTree*)this)->FUN_0103de50((unsigned int*)&key); }
+};
+struct tByDiet_00bc1b10 {
+    tDiets_00bc1b10 mDiets;
+    tByDiet_00bc1b10(const tDiets_00bc1b10& diets) : mDiets(diets) {}
+};
+struct tSpecies_00bc1b10 { char mPad000[0x504]; Record12 mKey; char mPad510[0x608 - 0x510]; uint32_t mCarnivore; };
+struct ThiscallStub { void* FUN_00ac10a0(void* kind); };                             // 0x00ac10a0
+int __fastcall FUN_00c7f4c0(void* planet, void*, int* key);                          // 0x00c7f4c0
+struct CS {
+    void FUN_00c7ed00(int* from, int* to);           // 0x00c7ed00
+    void FUN_00c80680(int flag, int* key);           // 0x00c80680
+};
+struct tSimPlanet_00bc1b10 {
+    __forceinline int FUN_00c7f4c0(Record12* key) { return ((int (__thiscall*)(void*, Record12*))&::FUN_00c7f4c0)(this, key); }
+    __forceinline void FUN_00c7ed00(Record12* from, Record12* to) { ((CS*)this)->FUN_00c7ed00((int*)from, (int*)to); }
+    __forceinline void FUN_00c80680(int flag, Record12* key) { ((CS*)this)->FUN_00c80680(flag, (int*)key); }
+};
+struct tPlanetRecord_00bc1b10 {
+    char mPad00[0x2c];
+    uint32_t mFlags;                                // +0x2c
+    char mPad30[0xbc - 0x30];
+    tKeyRange_00bc1b10 mPlants;                     // +0xbc
+    char mPadc4[0xd0 - 0xc4];
+    tKeyRange_00bc1b10 mAnimals;                    // +0xd0
+};
+struct tPlanet_00bc1b10 {
+    char mPad000[0x13c];
+    tPlanetRecord_00bc1b10* mpRecord;               // +0x13c
+};
+extern "C" void FUN_01043c60(void* record, void* key);   // 0x01043c60
+extern Record12 g_0168a488;                         // 0x0168a488
+static __forceinline Record12* Find_00bc1b10(const tKeyRange_00bc1b10& keys, const Record12& key)
+{
+    Record12* const end = keys.mpEnd;
+    Record12* it = keys.mpBegin;
+    for (; it != end; ++it)
+        if (it->mType == key.mType && it->mGroup == key.mGroup && it->mInstance == key.mInstance)
+            break;
+    return it;
+}
+static __forceinline tSpecies_00bc1b10* NewSpecies_00bc1b10(uint32_t kind, const tKeyRange_00bc1b10& known)
+{
+    tSpecies_00bc1b10* species = (tSpecies_00bc1b10*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)kind);
+    while (species && Find_00bc1b10(known, species->mKey) != known.mpEnd)
+        species = (tSpecies_00bc1b10*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)kind);
+    return species;
+}
+
 // @ 0x00bc1b10
+// Replaces what a planet lists but the game no longer has: drops lost plants, and gives each lost animal a new one that the
+// planet does not have yet, keeping about two plant eaters for each meat eater. Animals without a replacement are removed.
 extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) throw(...)
 {
-    void* ctx = ((SP::cSPOLDPaletteItemUIDragAndBuy*)community)->GetPaletteItem();
-    void* mgr = SP::PlantSpeciesManager();
-    void* owner = *(void**)((char*)community + 0x13c);
-
-    // --- pass 1: collect plant species keys that no longer resolve ---
-    ResourceKey* p   = (ResourceKey*)((char*)owner + 0xbc);
-    ResourceKey* end = (ResourceKey*)((char*)owner + 0xc0);
-    KeyVector missing;
-    missing.mpBegin = 0;
-    missing.mpEnd = 0;
-    missing.mpCap = 0;
-    while (p != end) {
-        if (((S*)mgr)->FUN_00b90410(p) == 0) {
-            char* slot = (char*)missing.mpEnd;
-            if (slot >= (char*)missing.mpCap) {
-                ((RcKeyVec*)&missing)->DoInsertKey(missing.mpEnd, p);
-            } else {
-                missing.mpEnd = slot + 0xc;
-                if (slot != 0) {
-                    ((ResourceKey*)slot)->mType = p->mType;
-                    ((ResourceKey*)slot)->mGroup = p->mGroup;
-                    ((ResourceKey*)slot)->mInstance = p->mInstance;
-                }
-            }
-        }
-        ++p;
-    }
-    // apply the removals to the cargo slots
-    for (ResourceKey* it = (ResourceKey*)missing.mpBegin; it != (ResourceKey*)missing.mpEnd; ++it)
+    tPlanet_00bc1b10* const planet = (tPlanet_00bc1b10*)community;
+    tSimPlanet_00bc1b10* const sim = (tSimPlanet_00bc1b10*)((SP::cSPOLDPaletteItemUIDragAndBuy*)community)->GetPaletteItem();
+    void* const plants = SP::PlantSpeciesManager();
+    tKeys_00bc1b10 lostPlants;
+    const tKeyRange_00bc1b10& plantKeys = planet->mpRecord->mPlants;
+    for (Record12* it = plantKeys.mpBegin; it != plantKeys.mpEnd; ++it)
+        if (!((S*)plants)->FUN_00b90410(it))
+            lostPlants.push_back(*it);
+    for (Record12* it = lostPlants.mpBegin; it != lostPlants.mpEnd; ++it)
         ((TerraformingManager*)thisptr)->CargoSlotsUpdate((int*)it, community);
 
-    // --- pass 2: refresh the species profiles / editor species list ---
-    void* setting = SP::GetSpeciesManagerInstance();
-    void* owner2  = *(void**)((char*)community + 0x13c);
-    ResourceKey* e = (ResourceKey*)((char*)owner2 + 0xd0);
-    ResourceKey* eend = (ResourceKey*)((char*)owner2 + 0xd4);
-    KeyVector refreshed;
-    refreshed.mpBegin = 0;
-    refreshed.mpEnd = 0;
-    refreshed.mpCap = 0;
-    int presentCount = 0;
-    int emptyCount = 0;
-    while (e != eend) {
-        void* prof = ((RcSpeciesMgr*)setting)->GetProfile(e);
-        if (prof != 0) {
-            if (*(uint32_t*)((char*)prof + 0x608) > 0)
-                ++presentCount;
+    void* const animals = SP::GetSpeciesManagerInstance();
+    int herbivores = 0;
+    int carnivores = 0;
+    tKeys_00bc1b10 lost;
+    tKeys_00bc1b10 found;
+    const tKeyRange_00bc1b10& animalKeys = planet->mpRecord->mAnimals;
+    for (Record12* it = animalKeys.mpBegin; it != animalKeys.mpEnd; ++it) {
+        tSpecies_00bc1b10* const species = (tSpecies_00bc1b10*)((RcSpeciesMgr*)animals)->GetProfile(it);
+        if (species) {
+            if (species->mCarnivore > 0)
+                ++carnivores;
             else
-                ++emptyCount;
+                ++herbivores;
         } else {
-            char* slot = (char*)refreshed.mpEnd;
-            if (slot >= (char*)refreshed.mpCap) {
-                ((RcKeyVec*)&refreshed)->DoInsertKey(refreshed.mpEnd, e);
+            lost.push_back(*it);
+        }
+    }
+
+    if (lost.mpBegin != lost.mpEnd) {
+        tDiets_00bc1b10 diets;
+        for (Record12* it = lost.mpBegin; it != lost.mpEnd; ++it)
+        {
+            if (sim) {
+                int& diet = diets[*it];
+                diet = sim->FUN_00c7f4c0(it);
             } else {
-                refreshed.mpEnd = slot + 0xc;
-                if (slot != 0) {
-                    ((ResourceKey*)slot)->mType = e->mType;
-                    ((ResourceKey*)slot)->mGroup = e->mGroup;
-                    ((ResourceKey*)slot)->mInstance = e->mInstance;
-                }
+                diets[*it] = 0;
             }
         }
-        ++e;
-    }
-    (void)presentCount;
-    (void)emptyCount;
-
-    // --- reclassify every surviving key against the two world classes ---
-    for (ResourceKey* it = (ResourceKey*)refreshed.mpBegin; it != (ResourceKey*)refreshed.mpEnd; ++it) {
-        void* found = ((RcAc10a0*)FUN_00b3d450(0x5029da65))->FUN_00ac10a0();
-        while (found != 0) {
-            ResourceKey* k = (ResourceKey*)((char*)found + 0x504);
-            if (VecHasKey(&refreshed, k))
-                break;
-            found = ((RcAc10a0*)FUN_00b3d450(0x5029da65))->FUN_00ac10a0();
+        {
+            const tByDiet_00bc1b10 byDiet(diets);
+            ((void (__cdecl*)(Record12*, Record12*, tByDiet_00bc1b10))&FUN_00bc1a50)(lost.mpBegin, lost.mpEnd, byDiet);
         }
-        if (found == 0)
-            break;
-        VecAppendKey(&refreshed, (ResourceKey*)((char*)found + 0x504));
-    }
 
-    FUN_00bbf2b0(community);
-    if (refreshed.mpBegin != 0 && *(uint32_t*)((char*)refreshed.mpBegin - 4) != 0)
-        operator delete[]((char*)refreshed.mpBegin - 4);
-    if (refreshed.mpEnd != 0 && *(uint32_t*)((char*)refreshed.mpEnd - 4) != 0)
-        operator delete[]((char*)refreshed.mpEnd - 4);
-    if (missing.mpBegin != 0 && *(uint32_t*)((char*)missing.mpBegin - 4) != 0)
-        operator delete[]((char*)missing.mpBegin - 4);
+        for (Record12* it = lost.mpBegin; it != lost.mpEnd; ++it) {
+            bool carnivore = carnivores < herbivores / 2;
+            switch (diets[*it]) {
+            case 1: carnivore = false; break;
+            case 2: carnivore = true; break;
+            }
+            if (carnivore) {
+                tSpecies_00bc1b10* const species = NewSpecies_00bc1b10(0x5029da65, animalKeys);
+                if (!species)
+                    break;
+                found.push_back(species->mKey);
+                ++carnivores;
+            } else {
+                tSpecies_00bc1b10* const species = NewSpecies_00bc1b10(0xef2601ca, animalKeys);
+                if (!species)
+                    break;
+                found.push_back(species->mKey);
+                ++herbivores;
+            }
+        }
+
+        Record12* it = lost.mpBegin;
+        int used = 0;
+        const int count = found.size();
+        Record12* next = found.mpBegin;
+        for (; it != lost.mpEnd; ++it) {
+            if (used < count) {
+                ++used;
+                Record12* const key = next++;
+                ((PlanetCls*)planet)->FUN_00c74730(it, key);
+                if (sim)
+                    sim->FUN_00c7ed00(it, key);
+            } else if (it->mType != g_0168a488.mType || it->mGroup != g_0168a488.mGroup || it->mInstance != g_0168a488.mInstance) {
+                ((PlanetCls*)planet)->FUN_00c745d0(0, it);
+                tSimPlanet_00bc1b10* const lod = (tSimPlanet_00bc1b10*)((SP::cSPOLDPaletteItemUIDragAndBuy*)community)->GetPaletteItem();
+                if (lod)
+                    lod->FUN_00c80680(0, it);
+                if (planet->mpRecord->mFlags & 0x800)
+                    FUN_01043c60(planet->mpRecord, it);
+            }
+        }
+    }
+    ((SimSelf*)thisptr)->FUN_00bbf2b0((PlanetRecord*)community);
 }
 
 // @ 0x00bc2070

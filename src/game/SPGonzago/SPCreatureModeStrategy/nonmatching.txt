@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00b8c330 2800 complete planet minimap route-overlay rebuild (land/sea/path layers); same 62-entry ordered call/vcall sequence, size 0.99x; register choice (ebx/edi zero reg) and stack slot layout differ; difftest WEAK (253 valid, 11.0% coverage, no mismatch; added @ marker and SpVector template member addresses in symbols/slices/s00b8c330.txt)
 00d425f0 1543 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast complete (sUpdateMinimap: recenter, icon rebuild every 2.5 s, queued icon per second); x87 length/regalloc and block layout differ
-00d46c30 796 1 unresolved reference (?FUN_00d67dd0); EvaluateTrigger; 808-byte diff (988 vs 1000 bytes) from missing eastl::string16 scratch teardown, x87 vs SSE clamp and stack layout flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d48010 1443 complete EvaluateEvent, same size 1754, same ordered calls (51 vs 50 only because cl tail-merges the Finish/free tails) and vtable slots 0xd8/0x58, same constants; equiv WEAK (no mismatch in 1480 valid inputs, 12% coverage, gates need avatar identity); diffs: no and esp,-8 frame, register allocation, block order; flags /O2 /MD /Gy /TP /arch:SSE
 00d43e30  4337  completeno EH); frame layout (0xec vs 0x1b0), register allocation and block order differ; flags: /O2 /MD /Gy /TP /arch:SSE
 00d40ff0 18 regalloc: complete, c2force-equivalent: retail keeps the avatar's body in edi and its vtable in ebx, cl swaps them here.
