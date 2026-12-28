@@ -1006,6 +1006,8 @@ struct VecC
     Vec3* m_data;                    // +0x00
     int   m_count;                   // +0x04
     int   m_cap;                     // +0x08
+
+    __declspec(noalias) VecC* InitValue(unsigned n, const float* value);   // 0x006a46a0
 };
 struct VehicleSnapshot
 {
@@ -5097,71 +5099,67 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
     return (void*)t1020;
 }
 
+struct Located_bf59d0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const cSPVector3& GetPosition();            // +0x2c
+};
+struct City_bf59d0 : port_00bf5050::Object {
+    char mPad04[0x120 - 4];
+    __forceinline const cSPVector3& GetPosition() { return ((Located_bf59d0*)((char*)this + 0x120))->GetPosition(); }
+};
+struct CityRef_bf59d0 {
+    City_bf59d0* mpObject;
+    CityRef_bf59d0(City_bf59d0* p) : mpObject(p) { mpObject->AddRef(); }
+    ~CityRef_bf59d0() { mpObject->Release(); }
+};
+struct Civilization_bf59d0 {
+    char mPad00[0x9c];
+    City_bf59d0** mpCitiesBegin;                        // +0x9c
+    City_bf59d0** mpCitiesEnd;                          // +0xa0
+};
+struct CivilizationVector_bf59d0 {
+    Civilization_bf59d0** mpBegin;
+    Civilization_bf59d0** mpEnd;
+};
+struct PointVector_bf59d0 : VecC {
+    int mnAllocator[2];
+    PointVector_bf59d0(unsigned n, const char& allocator) { InitValue(n, (const float*)&allocator); }
+    ~PointVector_bf59d0()
+    {
+        if (m_data && ((int*)m_data)[-1])
+            ::operator delete[](m_data);
+    }
+    cSPVector3& operator[](int i) { return ((cSPVector3*)m_data)[i]; }
+};
 // @ 0x00bf59d0
 void CityThing::UpdateDistances()
 {
-    VecC pts;
-    unsigned char flag;
-    int count = (int)((char*)m_citiesEnd - (char*)m_citiesBegin) >> 2;
+    SP::cPlanetModel* const model = (SP::cPlanetModel*)::SP::PlanetModel();
+    const int count = (int)(m_citiesEnd - m_citiesBegin);
+    char allocator;
+    PointVector_bf59d0 points(count, allocator);
+    for (int i = 0; i < count; ++i)
+        points[i] = ((City_bf59d0*)m_citiesBegin[i])->GetPosition();
 
-    ((VecC* (__thiscall*)(VecC*, unsigned, unsigned char*))FUN_006a46a0)
-        (&pts, (unsigned)count, &flag);
-
-    if (count > 0) {
-        Vec3* dst = pts.m_data;
-        for (int i = 0; i < count; ++i) {
-            void* city = m_citiesBegin[i];
-            void* sub = (char*)city + 0x120;
-            Vec3* src = (Vec3*)((void* (__thiscall*)(void*))_vt(sub, 0x2c))(sub);
-            dst->x = src->x;
-            dst->y = src->y;
-            dst->z = src->z;
-            ++dst;
-        }
-    }
-
-    void* model = ::SP::PlanetModel();
-    void* mgr = SP::NounManager();
-    void** civVec = (void**)((void* (__thiscall*)(void*))FUN_00b25ca0)(mgr);
-
-    void** civIt  = (void**)*civVec;
-    void** civEnd = (void**)civVec[1];
-
-    for (; civIt != civEnd; ++civIt) {
-        void* civ = *civIt;
-        if (civ == this)
+    const CivilizationVector_bf59d0& civilizations = *(CivilizationVector_bf59d0*)((void* (__thiscall*)(void*))FUN_00b25ca0)(SP::NounManager());
+    for (Civilization_bf59d0 **it = civilizations.mpBegin, **const end = civilizations.mpEnd; it != end; ++it) {
+        Civilization_bf59d0* const civilization = *it;
+        if (civilization == (Civilization_bf59d0*)this)
             continue;
-
-        void** cityIt  = *(void***)((char*)civ + 0x9c);
-        void** cityEnd = *(void***)((char*)civ + 0xa0);
-        for (; cityIt != cityEnd; ++cityIt) {
-            void* city = *cityIt;
-            void* sub = (char*)city + 0x120;
-            Vec3* src = (Vec3*)((void* (__thiscall*)(void*))_vt(sub, 0x2c))(sub);
-
-            Vec3 cur;
-            cur.x = src->x;
-            cur.y = src->y;
-            cur.z = src->z;
-
-            float best = 3.402823466e38f;
+        for (City_bf59d0 **ppCity = civilization->mpCitiesBegin, **const ppEnd = civilization->mpCitiesEnd; ppCity != ppEnd; ++ppCity) {
+            City_bf59d0* const city = *ppCity;
+            const cSPVector3 position = city->GetPosition();
+            float best = FLT_MAX;
             for (int i = 0; i < count; ++i) {
-                float d = ((float (__thiscall*)(void*, Vec3*, Vec3*))FUN_00b81470)
-                              (model, &cur, &pts.m_data[i]);
-                if (d < best)
-                    best = d;
+                const float distance = model->DistanceBetweenPoints(position, points[i]);
+                if (best > distance)
+                    best = distance;
             }
-
-            ((void (__thiscall*)(void*))_vt(city, 0))(city);
-            void* key = city;
-            float* slot = &(*(port_00bf5050::Map*)&m_map)[*(const port_00bf5050::ObjectPtr*)&key];
-            *slot = best;
-            ((void (__thiscall*)(void*))_vt(city, 4))(city);
+            CityRef_bf59d0 key(city);
+            (*(port_00bf5050::Map*)&m_map)[(const port_00bf5050::ObjectPtr&)key] = best;
         }
     }
-
-    if (pts.m_data != 0 && *(int*)((char*)pts.m_data - 4) != 0)
-        operator delete[](pts.m_data);
 }
 
 // @ 0x00bf5b90
