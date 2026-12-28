@@ -4340,7 +4340,7 @@ void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);  
 template <class A, class B> static __forceinline void BuildGroupIndices(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
 namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }
 static __forceinline void ResetGroupStream(void* self, int n, void* begin) { s00737b40::PartInit((s00737b40::ModelOuter*)self, n, (int*)begin); }  // 0x00738610
-extern "C" void InitStream15(void* stream);                                     // 0x007200f0
+void InitStream15(void* stream);                                     // 0x007200f0
 void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
 extern "C" void ClearStream(void* stream);                                      // 0x007200f0
 extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
@@ -4402,11 +4402,31 @@ void FUN_00731e70(uint32_t count, int selector, EltArray_s0073_30000* a, EltArra
                   EltArray_s0073_30000* g, EltArray_s0073_30000* h, uint8_t* verts);  // 0x00731e70
 
 // ScatterGroup / NormalizeGroup stand-ins (Slice s007389c0).
-struct GroupStream_s389c0 { int count; float* data; short span; unsigned short stride; void* ref; };
+struct StreamBuffer_s389c0 { virtual void AddRef(); virtual void Release(); };
+struct GroupStream_s389c0 {
+    int count;
+    char* data;
+    short span;
+    unsigned short stride;
+    StreamBuffer_s389c0* ref;
+    GroupStream_s389c0(const GroupStream_s389c0& o) : count(o.count), data(o.data), span(o.span), stride(o.stride), ref(o.ref)
+    {
+        if (ref) ref->AddRef();
+    }
+    ~GroupStream_s389c0() { if (ref) ref->Release(); }
+    float* Row(int i) const { return (float*)(data + i * stride); }
+};
 struct GroupEntry_s389c0 { int pad00, pad04, total, pad0c; GroupStream_s389c0 stream; };
 struct GroupOuter_s389c0 { char pad00[8]; GroupEntry_s389c0* entries; };
-struct IntVec_s389c0 { int* begin; int* end; int* capacity; void release(); };
-inline void IntVec_s389c0::release() { if (begin != 0 && begin[-1] != 0) EA_dealloc(begin); }
+struct IntVec_s389c0 {
+    int* begin;
+    int* end;
+    int* capacity;
+    int allocator[2];
+    IntVec_s389c0() : begin(0), end(0), capacity(0) {}
+    ~IntVec_s389c0() { if (begin && begin[-1]) EA_dealloc(begin); }
+    int size() const { return (int)(end - begin); }
+};
 struct IndexList_s38e90 { char pad00[0x14]; int* begin; int* end; };
 struct GroupIn_s38e90 {
     char pad00[8]; void* begin08; void* end0c; char pad10[0x0c];
@@ -4561,59 +4581,41 @@ void AddAnimGroupsB(ModelOuter_s7387f0* self)
     PartInitAnim(self, (int)(v.end - v.begin), v.begin);
 }
 
+// Lowers a vertex group to at most `count` weights per vertex: the weights past the last kept column are added to it.
 // @ 0x007389C0
 void ScatterGroup(GroupOuter_s389c0* self, int count)
 {
     IntVec_s389c0 idx;
-    idx.begin = 0;
-    idx.end = 0;
-    idx.capacity = 0;
-
     BuildGroupIndices(self, &idx, 10, 0, 0xe);
 
-    if (count < 2) {
-        ResetGroupStream(self, (int)(idx.end - idx.begin), idx.begin);
-        idx.release();
+    if (count <= 1) {
+        ResetGroupStream(self, idx.size(), idx.begin);
         return;
     }
 
-    const int nIdx = (int)(idx.end - idx.begin);
-    for (int gi = 0; gi < nIdx; ++gi) {
-        GroupEntry_s389c0* entry = (GroupEntry_s389c0*)((char*)self->entries + idx.begin[gi] * 0x20);
-        const int total = entry->total;
-        GroupStream_s389c0* st = &entry->stream;
-
-        if ((unsigned)(total - 1) >= 4 || count >= total)
+    for (int gi = 0, nIdx = idx.size(); gi < nIdx; ++gi) {
+        const int which = idx.begin[gi];
+        GroupEntry_s389c0& entry = self->entries[which];
+        const int total = entry.total;
+        if (total < 1 || total > 4 || total <= count)
             continue;
 
-        void* ref = st->ref;
-        if (ref != 0)
-            (*(void (__thiscall**)(void*))*(void**)ref)(ref);
+        GroupStream_s389c0& stream = entry.stream;
+        const int last = count - 1;
+        GroupStream_s389c0 old(stream);
+        stream.span = (short)((last + 1) * 4);
+        InitStream15(&stream);
 
-        st->span = (short)(count * 4);
-        InitStream15(st);
-
-        const int rows = st->count;
+        const int rows = stream.count;
         for (int r = 0; r < rows; ++r) {
-            if (count >= total)
-                continue;
-
-            const unsigned short stride = st->stride;
-            float* src = (float*)((char*)st->data + r * stride);
-            int k = count;
-            for (; k < total; ++k) {
-                float* dst = (float*)((char*)st->data + r * stride + k * 4);
-                dst[-1] += src[k - count];
+            for (int k = count; k < total; ++k)
+            {
+                const float* moved = old.Row(r) + k;
+                stream.Row(r)[count - 1] = stream.Row(r)[count - 1] + *moved;
             }
         }
-
-        entry->total = total + (count - total);
-
-        if (ref != 0)
-            (*(void (__thiscall**)(void*, int))(*(void***)ref)[1])(ref, 1);
+        self->entries[which].total += count - total;
     }
-
-    idx.release();
 }
 
 // ---- moved from match/slices/s007389c0: eastl::vector<0x8c-byte element>::operator= ----
