@@ -814,10 +814,6 @@ struct cSPBoundingBox_s0074_8800 {
 struct cModelInstanceQ {
     __forceinline bool PickLineWithHit(const void* a, const void* b, const void* xf, void* out) { return ((SP::cModelInstanceRetail*)this)->PickLineWithHit((const float*)a, (const float*)b, (::cTransformData*)xf, (float*)out); }     // 0x0073e080
 };
-static __forceinline int cModelInstance_IntersectsSphere(void* inst, const float* pos, const void* xf, bool b)
-{
-    return ((SP::cModelInstanceRetail*)inst)->IntersectsSphere((cBBoxPOD const*)pos, (cTransformData const*)xf, b);
-}
 void  translateTransform(void* out, void* a, const void* b);
 struct CullModel_s0074_8800 {
     unsigned char pad0[0x0c];
@@ -964,32 +960,6 @@ static __forceinline int cModelInstance_PickLine(void* inst, const float* pos, f
 {
     return ((SP::cModelInstanceRetail*)inst)->PickLine(pos, r, (cTransformData const*)xf, b);
 }
-struct CMWModel {
-    unsigned char pad0[0x04];
-    uint32_t mFlags;         // +0x04
-    unsigned char mXform[0x38];   // +0x08 (the node's cSPTransform; node +0x10)
-    unsigned char pad40[0x44 - 0x40];
-    uint32_t mMaskA;         // +0x44
-    uint32_t mMaskB;         // +0x48
-    unsigned char pad4c[0x5d - 0x4c];
-    unsigned char mC0;       // +0x5d
-    unsigned char pad5e[0x6c - 0x5e];
-    float mRadius;           // +0x6c
-    float mBoxMinX;          // +0x70
-    unsigned char pad74[0x7c - 0x74];
-    float mBoxMaxX;          // +0x7c
-    unsigned char pad80[0x94 - 0x80];
-    void* mInst1;            // +0x94
-    unsigned char pad98[0xa4 - 0x98];
-    void* mInst2;            // +0xa4
-    unsigned char pada8[0xdc - 0xa8];
-    unsigned char mTransform[0x38]; // +0xdc
-};
-struct FilterArg {
-    uint32_t a, b, c, d;
-    int (__cdecl* cb)(void*);
-    unsigned char e, f;
-};
 struct Matrix3_s0074_9370 {
     float m[9];
     __forceinline Matrix3_s0074_9370(const Matrix3_s0074_9370& src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&src); }                         // 0x0041cb40
@@ -6397,57 +6367,28 @@ bool SP::cModelWorld::SphereAgainstModel(const ::cSPVector3& center, float radiu
 }
 
 // @ 0x0074a070
-int FUN_0074a070(float* pos, CMWModel* model, FilterArg* arg)
+bool SP::cModelWorld::BoxAgainstModel(const ::cSPBoundingBox& box, SP::cMWModel* pModel, const SP::cMWPickInfo& info)
 {
-    if (model == 0 || (int)model == 8) return 0;
-    if (!(model->mFlags & 1)) return 0;
-    if (!((arg->a == 0 && arg->b == 0) ||
-          (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
-        return 0;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 0;
-    if (arg->cb != 0 && !arg->cb(model))
-        return 0;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_9370 local;
-    memset(&local, 0, sizeof(local));
-    local.mTranslation.x = gModelOrigin[0];
-    local.mTranslation.y = gModelOrigin[1];
-    local.mTranslation.z = gModelOrigin[2];
-    local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, gIdentity3);
-    cSPTransform_Assign(&local, model->mXform);
-    if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
-        local.mScale = g_f1485720;
+    const SP::cMWModelInternal* model = static_cast<SP::cMWModelInternal*>(pModel);
+    if (!model)
+        return false;
+    int level;
+    Xf_s0074_9370 transform;
+    if (!GetPickSetup(model, info, level, transform))
+        return false;
+    const float radius = model->mBoundingRadius * transform.mScale;
+    if (!(radius * radius >= DistanceSquared(box, transform.mTranslation)))
+        return false;
+    if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+        if (!instance->IntersectsSphere((cBBoxPOD const*)&box, (cTransformData const*)world, false))
+            return false;
+    } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        // SphereAgainstModel tests the model's box here; retail does nothing for a box, but its registers show the branch
     }
-    float reach = model->mRadius * local.mScale;
-    float dx0 = local.mTranslation.x - pos[0];
-    if (!(local.mTranslation.x < pos[0] || pos[3] < local.mTranslation.x)) dx0 = 0.0f;
-    else dx0 = local.mTranslation.x - pos[3];
-    float acc = dx0 * dx0;
-    {
-        float d = 0.0f;
-        if (local.mTranslation.y < pos[1]) d = local.mTranslation.y - pos[1];
-        else if (pos[4] < local.mTranslation.y) d = local.mTranslation.y - pos[4];
-        acc += d * d;
-    }
-    {
-        float d = 0.0f;
-        if (local.mTranslation.z < pos[2]) d = local.mTranslation.z - pos[2];
-        else if (pos[5] < local.mTranslation.z) d = local.mTranslation.z - pos[5];
-        acc += d * d;
-    }
-    if (acc <= reach * reach) {
-        if (b > 2 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
-            char tmp[56];
-            translateTransform(tmp, model->mTransform, &local);
-            if (cModelInstance_IntersectsSphere(model->mInst1, pos, tmp, false) == 0) return 0;
-        }
-        return 1;
-    }
-    return 0;
+    return true;
 }
 
 __forceinline void ConsiderNode_s0074_9370(float& bestT, CMWNode_s0074_9370*& best, int& bestOut1, int& bestOut2,

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
-00734380   494  refcounted element builder: alloc + float3 pack + descriptor install, complete behaviour; equiv WEAK (348 valid, 19.0% cov, no mismatch); SEH frame, inlined vtable refcount plumbing and the never-written frame slot the original releases differ

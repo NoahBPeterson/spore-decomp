@@ -147,3 +147,5 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbee30@SimSelf@@QAE_NPAHH_NPAUPlanetRecord@@PAE@Z  00bbee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb1660@n00bb0ca0@@YAXPAUStringListReader@1@PAUStarNameMap@1@@Z  00bb1660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbd730@@YGXPAHD@Z  00bbd730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbdff0@@YGXPAMM@Z  00bbdff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbdbf0@@YGXPAMM@Z  00bbdbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
