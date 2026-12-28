@@ -301,9 +301,120 @@ void cSPEditorModel_s004a_d550::SetDescription(const wchar_t* desc)
 }
 }  // namespace SP
 
+#include "SPBake/EditorModelSave.h"
+extern "C" void* FUN_004b0010(void* pObject);                                    // 0x004b0010, the resource as an editor model resource
+extern "C" uint32_t FUN_004bb860(uint32_t type);                                 // 0x004bb860
+
+// Writes the model to a resource: its header, then every block with its place in the tree, its mirror, its transform, its parts' values and its handles.
 // @ 0x004af260
-bool SaveResource(void* self, void* writer)
+bool SP::cSPEditorModel::SaveResource(EA::ResourceMan::Resource* pObject)
 {
-    (void)self; (void)writer;
-    return false;
+    using namespace EditorModelSave;
+    if (!((Model*)this)->mbLoaded)
+        return false;
+    Model* model = (Model*)this;
+    SavedModel* pRes = (SavedModel*)FUN_004b0010(pObject);
+    if (!pRes)
+        return false;
+    bool skipHandles = false;
+    uint32_t dataType = FUN_004bb860(((Model*)this)->mType);
+    if (dataType == 0x3d97a8e4 || dataType == 0x2b978c46 || dataType == 0x438f6347)
+        skipHandles = true;
+    int nBlocks = model->mBlocks.size();
+    EditorModelSave::Block** pBlocks = AsPointers(model->mBlocks.begin());
+    for (int i = 0; i < nBlocks; ++i)
+        pBlocks[i]->mIndex = i;
+    Header* pHeader = &pRes->mHeader;
+    ((D_004afdd0*)&pRes->mEntries)->FUN_004afdd0(0);
+    ((VecBase*)&pRes->mEntries)->Resize1d8(nBlocks);
+    ScratchSlots<121>();
+    memset(&pRes->mHeader, 0, sizeof(Header));
+    memset(pRes->mEntries.begin(), 0, pRes->mEntries.size() * sizeof(Entry));
+    pHeader->mType = model->mType;
+    for (int i = 0; i < 3; ++i)
+    {
+        pHeader->mEffects[i] = model->mEffects[i];
+        pHeader->mSeeds[i] = model->mSeeds[i];
+        pHeader->mColors[i] = model->mColors[i];
+    }
+    pHeader->m04 = model->m0dc;
+    for (int i = 0; i < nBlocks; ++i)
+    {
+        Entry* pEntry = &pRes->mEntries.mpBegin[i];
+        EditorModelSave::Block* block = pBlocks[i];
+        pEntry->m00 = block->m020;
+        pEntry->m04 = block->m01c;
+        pEntry->mParent = 0xffffffff;
+        if (block->GetParent() && block->GetParent() != block)
+        {
+            uint32_t index = block->GetParent()->mIndex;
+            if (index < nBlocks && pBlocks[index] == block->GetParent())
+                pEntry->mParent = index;
+        }
+        pEntry->mMirror = 0xffffffff;
+        if (block->GetMirror() && block->GetMirror() != block)
+        {
+            uint32_t index = block->GetMirror()->mIndex;
+            if (index < nBlocks && pBlocks[index] == block->GetMirror())
+                pEntry->mMirror = index;
+        }
+        if (block->mFlags.test(0x39))
+        {
+            pEntry->m81 = 1;
+            if (block->GetMirrorSource() && block->GetMirrorSource() != block)
+            {
+                uint32_t index = block->GetMirrorSource()->mIndex;
+                if (index < nBlocks && pBlocks[index] == block->GetMirrorSource())
+                    pEntry->mMirror = index;
+            }
+        }
+        pEntry->mScale = block->mScale;
+        pEntry->mPosition = block->mPosition;
+        if (((Model*)this)->mbSymmetric && ((SP::cSPEditorBlock*)block)->GetSymmetrySign() == 0)
+            pEntry->mPosition[0] = 0.0f;
+        pEntry->m38 = block->m0a8;
+        pEntry->m5c = block->m0f0;
+        pEntry->m20 = block->m3a0;
+        pEntry->m2c = block->m3ac;
+        pEntry->m84 = block->m1cc;
+        if (block->mFlags.test(0xb))
+            pEntry->m88 = block->m1d0;
+        if (block->mFlags.test(0x1f))
+            pEntry->m8c = block->m1d4;
+        if (block->mFlags.test(0xc))
+            pEntry->m80 = 1;
+        if (block->GetModelWorld())
+        {
+            int numParts = block->mParts.size();
+            ((AutoRefVector*)&block->mPartValues)->Resize4F(numParts);
+            ((eastl::vector_s004c_d1b0<void*>*)&block->mPartIDs)->resize(numParts);
+            ScratchSlots<14>();
+            for (int j = 0; j < numParts; ++j)
+            {
+                block->mPartValues.mpBegin[j] = block->mParts[j]->mValue;
+                block->mPartIDs.mpBegin[j] = block->mParts[j]->mID;
+            }
+        }
+        int count = Smaller(block->mPartValues.size(), 8);
+        pEntry->mNumValues = count;
+        for (int j = 0; j < count; ++j)
+        {
+            pEntry->mValues[j] = block->mPartValues.mpBegin[j];
+            pEntry->mIDs[j] = block->mPartIDs.mpBegin[j];
+        }
+        int numHandles = Smaller(block->mHandles.size(), 8);
+        if (skipHandles)
+            numHandles = 0;
+        pEntry->mNumHandles = numHandles;
+        Handle* pHandle = block->mHandles.mpBegin;
+        for (int j = 0; j < numHandles; ++j, ++pHandle)
+        {
+            pEntry->mHandles00[j] = pHandle->m00;
+            pEntry->mHandles04[j] = pHandle->m04;
+            pEntry->mHandles08[j] = pHandle->m08;
+            pEntry->mHandles14[j] = pHandle->m14;
+        }
+    }
+    pRes->mKey = model->mKey;
+    return true;
 }
