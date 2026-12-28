@@ -21,6 +21,7 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <math.h>
 #include <intrin.h>
 #include <new>
+#include "rw/graphics/CompiledState.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cFilterChain.h"
 #include <string.h>
@@ -268,7 +269,6 @@ struct cState {
     void* mp168;           // +0x168
 
     void F54a0(unsigned __int64 flags, int a3, int a4, int a5, int a6, int a7, int a8, short a9);
-    void Setup(EmbState* st, int n, Vec4f v);      // 0x006f4b90
     void W5f80(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W6060(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W60f0(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
@@ -464,6 +464,10 @@ public:
   bool Copy(cViewer_s006f_8380* src, bool a, bool b);  // va 007c50b0 0x007c50b0
   void ApplyFrustum(float a, float b);      // va 007c4ad0
 };
+struct Vec3 {  // the colour type of cFilterChain in SPGraphicsFilterChain.cpp, which calls SetupState
+  float x, y, z;
+  Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
 class cFilterChain {
 public:
   void*  vtbl0;                 // +0x000
@@ -527,6 +531,7 @@ public:
   void Op16(void* d, void* e, int a, int b, int c, int viewer, int p5);  // va 006f79a0
   void Op17(void* d, void* e, int a, int b, int c, int viewer, int p5);  // va 006f7f70
   void OpBig(int a0, int a1, int a, int b, int c, int a5, int a6, int viewer, int p5); // va 006f54a0
+  void SetupState(rw::graphics::EmbeddedState* state, int, Vec3 color, float alpha);  // va 006f4b90
   void RemoveAt(int idx);
   void ApplyFilters(FilterDesc78* d, uint16_t count, int* p4, int p5);
     public: void AddFilterChain(int, int*);  // 0x006f9250
@@ -2117,84 +2122,77 @@ void DistanceFade_s006f4a10::Update(float* point, float a8, char enabled)
     return;
 }
 
+// The full-screen quad below: position, packed colour, texture coordinates.
+struct QuadUV { float u, v; QuadUV(float a, float b) : u(a), v(b) {} };
+struct QuadVertex { cSPVector3 mPosition; unsigned mColor; QuadUV mUV; };
+
+struct QuadColor { float r, g, b, a; QuadColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
+static __forceinline unsigned PackColor(const QuadColor& c) { return ColorRGBAToU32(&c.r); }
+
+// What FUN_011f1120 returns: the current device, with the size of its render target.
+struct RenderTarget_006f4b90 { char pad00[0xc]; unsigned short mWidth, mHeight; };
+struct RenderDevice_006f4b90 { char pad00[0x40]; const RenderTarget_006f4b90* mTarget; };
+
+// Half-texel offsets for a render target of the given size.
+static __forceinline float QuadOffsetX(int width) { return (g_16077c4 * 2.0f) / (float)width; }
+static __forceinline float QuadOffsetY(int height) { return (g_16077c8 * 2.0f) / (float)height; }
+
+static __forceinline void SetDepthTest(bool on) { g_16fa38c |= 0x10000; if (on) gRS_Mode = 4; else gRS_Mode = 8; }
+static __forceinline void SetDepthWrite(unsigned v) { g_16fa38c |= 0x80; g_16f9218 = v; }
+static __forceinline void SetCullMode(unsigned v) { g_16fa38c |= 2; g_16f9200 = v; }
+static __forceinline void SetState9230(unsigned v) { g_16fa38c |= 0x2000; g_16f9230 = v; }
+static __forceinline void SetState922c(unsigned v) { g_16fa38c |= 0x1000; g_16f922c = v; }
+
 // @ 0x006f4b90
-void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float c, float d, float e)
+// Dispatches a compiled state and draws one quad over the whole render target in the given colour (0..255 a component).
+void cFilterChain::SetupState(rw::graphics::EmbeddedState* state, int, Vec3 color, float alpha)
 {
-    unsigned save16f9230 = g_16f9230;
-    unsigned save16f922c = g_16f922c;
-    unsigned save16f9218 = *(unsigned*)&g_16f9218;
-    unsigned save16f9200 = g_16f9200;
-    bool prevNotFour = (*(unsigned*)&gRS_Mode != 4);
+    const unsigned saved922c = g_16f922c;
+    const unsigned saved9230 = g_16f9230;
+    const unsigned depthTest = gRS_Mode == 4;
+    const unsigned depthWrite = g_16f9218;
+    const unsigned cullMode = g_16f9200;
 
-    g_16fa38c |= 2;
     g_16f9200 = 3;
-    ((void (__thiscall*)(void*))0x11ee580)(state);      // rw::graphics::CompiledState::Dispatch
-    g_16fa38c |= 0x10080;
-    *(unsigned*)&gRS_Mode = 8;
-    *(unsigned*)&g_16f9218 = 0;
+    g_16fa38c |= 2;
+    static_cast<rw::graphics::CompiledState*>(state)->Dispatch();
+    SetDepthTest(false);
+    SetDepthWrite(0);
 
-    void* p1 = FUN_011f1120();
-    unsigned short w = *(unsigned short*)(*(int*)((char*)p1 + 0x40) + 0xc);
-    void* p2 = FUN_011f1120();
-    unsigned short h = *(unsigned short*)(*(int*)((char*)p2 + 0x40) + 0xe);
+    const int width = ((const RenderDevice_006f4b90*)FUN_011f1120())->mTarget->mWidth;
+    const int height = ((const RenderDevice_006f4b90*)FUN_011f1120())->mTarget->mHeight;
+    int stride;
+    QuadVertex* v;
+    if (FUN_006ddcc0(2, 4, &v, &stride)) {
+        v[0].mPosition = cSPVector3(-1.0f - QuadOffsetX(width), 0.0f, -1.0f - QuadOffsetY(height));
+        v[1].mPosition = cSPVector3(1.0f - QuadOffsetX(width), 0.0f, -1.0f - QuadOffsetY(height));
+        v[2].mPosition = cSPVector3(1.0f - QuadOffsetX(width), 0.0f, 1.0f - QuadOffsetY(height));
+        v[3].mPosition = cSPVector3(-1.0f - QuadOffsetX(width), 0.0f, 1.0f - QuadOffsetY(height));
+        v[0].mUV = QuadUV(0.0f, 1.0f);
+        v[1].mUV = QuadUV(1.0f, 1.0f);
+        v[2].mUV = QuadUV(1.0f, 0.0f);
+        v[3].mUV = QuadUV(0.0f, 0.0f);
 
-    float local14[4];
-    char ok = FUN_006ddcc0(2, 4, state, local14);
-    if (ok != 0) {
-        float fi = (float)w;
-        float saved = g_16077c8;
-        float m = g_16077c4;
-        float col[4];
-        struct Mat { unsigned d[0x60 / 4]; };
-        Mat* base = (Mat*)state;
-
-        *(float*)&base->d[0x00 / 4] = -1.0f - (m * g_1470f1c) / fi;
-        *(float*)&base->d[0x04 / 4] = 0.0f;
-        *(float*)&base->d[0x08 / 4] = -1.0f - (saved * g_1470f1c) / (float)h;
-        *(float*)&base->d[0x18 / 4] = 1.0f - (g_16077c4 * g_1470f1c) / fi;
-        *(float*)&base->d[0x1c / 4] = 0.0f;
-        *(float*)&base->d[0x20 / 4] = 1.0f - (g_16077c8 * g_1470f1c) / (float)h;
-        *(float*)&base->d[0x30 / 4] = -1.0f - (g_16077c4 * g_1470f1c) / fi;
-        *(float*)&base->d[0x34 / 4] = 0.0f;
-        *(float*)&base->d[0x38 / 4] = -1.0f - (g_16077c8 * g_1470f1c) / (float)h;
-        *(float*)&base->d[0x48 / 4] = 1.0f - (g_16077c4 * g_1470f1c) / fi;
-        *(float*)&base->d[0x4c / 4] = 0.0f;
-        *(float*)&base->d[0x50 / 4] = 1.0f - (g_16077c8 * g_1470f1c) / (float)h;
-
-        *(float*)&base->d[0x0c / 4] = 1.0f;
-        *(float*)&base->d[0x10 / 4] = 0.0f;
-        *(float*)&base->d[0x14 / 4] = 1.0f;
-        *(float*)&base->d[0x24 / 4] = 1.0f;
-        *(float*)&base->d[0x28 / 4] = 1.0f;
-        *(float*)&base->d[0x2c / 4] = 1.0f;
-        *(float*)&base->d[0x3c / 4] = 1.0f;
-        *(float*)&base->d[0x40 / 4] = 1.0f;
-        *(float*)&base->d[0x44 / 4] = 1.0f;
-        *(float*)&base->d[0x54 / 4] = 0.0f;
-        *(float*)&base->d[0x58 / 4] = 1.0f;
-        *(float*)&base->d[0x5c / 4] = 1.0f;
-
-        col[0] = b * kByteToUnitFloat;
-        col[1] = c * kByteToUnitFloat;
-        col[2] = d * kByteToUnitFloat;
-        col[3] = e * kByteToUnitFloat;
-        unsigned packed = ColorRGBAToU32(col);
-        base->d[0x00 / 4] = packed;   // placeholder overwritten below by rgba store
-        // The original writes the packed colour to 0x00,0x24,0x3c,0x54 of the state block.
-        base->d[0x00 / 4] = packed;
-        base->d[0x24 / 4] = packed;
-        base->d[0x3c / 4] = packed;
-        base->d[0x54 / 4] = packed;
-        (void)local14;
-        FUN_006ddd10(3, *(void**)(self + 0x224));
+        // Added to a zeroed array, not assigned: cl folds the additions late and then loads all four components first.
+        float sum[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        sum[0] += color.x;
+        sum[1] += color.y;
+        sum[2] += color.z;
+        sum[3] += alpha;
+        const float scale = 1.0f / 255.0f;
+        const unsigned packed = PackColor(QuadColor(sum[0] * scale, sum[1] * scale, sum[2] * scale, sum[3] * scale));
+        v[0].mColor = packed;
+        v[1].mColor = packed;
+        v[2].mColor = packed;
+        v[3].mColor = packed;
+        FUN_006ddd10(3, (void*)m224);
     }
 
-    g_16f9230 = save16f9230;
-    g_16f922c = save16f922c;
-    g_16fa38c |= 0x13082;
-    *(unsigned*)&gRS_Mode = (unsigned)prevNotFour * 4 + 4;
-    *(unsigned*)&g_16f9218 = save16f9218;
-    g_16f9200 = save16f9200;
+    SetState9230(saved9230);
+    SetState922c(saved922c);
+    SetDepthTest(depthTest != 0);
+    SetDepthWrite(depthWrite);
+    SetCullMode(cullMode);
 }
 
 // The body is in UTFSpore_Win32/Animation.cpp; retail's linker folded the 12-byte instantiations, AnalysisInfo's

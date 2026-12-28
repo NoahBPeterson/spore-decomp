@@ -488,7 +488,6 @@ static __forceinline wchar_t* CutOff(wchar_t* buffer, int pos)
 
 // The same for wide characters, without dropping trailing zeros when the room runs out.
 // @ 0x0092d9b0
-namespace  {
 wchar_t * FtoaEnglish16(double value, wchar_t * buffer, int size, int precision, bool sci)
 {
     int pos = 0;
@@ -561,5 +560,4 @@ wchar_t * FtoaEnglish16(double value, wchar_t * buffer, int size, int precision,
         return CutOff(buffer, pos);
     buffer[pos] = L'\0';
     return buffer;
-}
-}  // namespace 
+} 
