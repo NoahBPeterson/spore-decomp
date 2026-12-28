@@ -2985,7 +2985,8 @@ extern "C" int* FUN_00e52910_00e52910(int slot) throw(...);   // level kind -> b
 // ---- items of slice s00e7a190 end
 
 // declared here for FUN_00e61630; defined below
-void FUN_00e7aa20(int* p, float dt);  // 0x00e7aa20 (stays in the slice: not this object's)
+struct CellAttachment_s00e7aa20;
+void UpdateCellAttachment(CellAttachment_s00e7aa20* attachment, float dt);  // 0x00e7aa20  _at_00e5e590.cpp
 
 // case callees of 0x00e7ba30: the slice's prototypes, respelled with the TU definition's return type where the
 // parameter list is identical (C2556 forbids two declarations that differ only by return type)
@@ -16204,130 +16205,6 @@ bool SP::sDamage_Start(cCell* cell, cCell* other, void* dir, int kind, int, floa
     return true;
 }
 
-// The local transform of an animated part: the constructor starts it at the world's centre.
-struct PartTransform_s00e7_aa20 {
-    uint16 mFlags;
-    uint16 mModificationCount;
-    cSPVector3 mTranslation;
-    float mScale;
-    float mRotation[9];
-    __forceinline PartTransform_s00e7_aa20() : mFlags(0), mModificationCount(0)
-    {
-        mTranslation.x = gCellWorldCenter.x;
-        mTranslation.y = gCellWorldCenter.y;
-        mTranslation.z = gCellWorldCenter.z;
-        mScale = 1.0f;
-        ((Mat3*)mRotation)->Assign(*(const Mat3*)&gMatrix_16b3dac);
-    }
-};
-static __forceinline void SetPoint(cSPVector3& v, const float& x, const float& y, const float& z) { v.z = z; v.y = y; v.x = x; }
-static __forceinline void ScalePoint(cSPVector3& v, const float& scale) { SetPoint(v, v.x * scale, v.y * scale, v.z * scale); }
-static __forceinline void AddPoint(cSPVector3& v, const cSPVector3& offset)
-{
-    CellPoint sum;
-    sum.x = v.x + offset.x;
-    sum.y = v.y + offset.y;
-    sum.z = v.z + offset.z;
-    (CellPoint&)v = sum;
-}
-static __forceinline void RotatePoint(cSPVector3& v, const cSPMatrix3& m)
-{
-    CellPoint r;
-    r.x = m.xAxis.x * v.x + (m.yAxis.x * v.y + m.zAxis.x * v.z);
-    r.y = m.xAxis.y * v.x + (m.yAxis.y * v.y + m.zAxis.y * v.z);
-    r.z = m.xAxis.z * v.x + (m.yAxis.z * v.y + m.zAxis.z * v.z);
-    (CellPoint&)v = r;
-}
-static __forceinline void TransformPartPoint(const cSPTransform& transform, cSPVector3& point)
-{
-    if (transform.mFlags & cSPTransform::kHasRotation)
-        RotatePoint(point, transform.mRotation);
-    ScalePoint(point, transform.mScale);
-    AddPoint(point, transform.mTranslation);
-}
-
-// @ 0x00e7aa20
-void FUN_00e7aa20(int* p, float dt)
-{
-    char* srcCell = gspCellGame->mCellPool.GetSafe(p[1]);
-    if (srcCell == 0) {
-        if (*(char*)((char*)p + 0x48) != 0) {
-            FUN_00e780a0(p[3], 0, 0.0f, 0);
-            return;
-        }
-        FUN_00e59200(*p);
-        return;
-    }
-    char* dstCell = gspCellGame->mCellPool.GetSafe(p[3]);
-    if (dstCell == 0) {
-        FUN_00e59200(*p);
-        return;
-    }
-
-    float mat[6];
-    memset(mat, 0, sizeof(mat));
-    mat[0] = gCellWorldCenter.x;
-    mat[1] = gCellWorldCenter.y;
-    mat[3] = gCellWorldCenter.z;
-    mat[5] = kOne;
-    (void)dt;
-
-    char m33[0x1c];
-    ((Mat3*)m33)->Assign(*(const Mat3*)&gMatrix_16b3dac);
-    FUN_00e68000((int)srcCell, p[2], (cSPTransform_s00e6_7890*)mat);
-
-    char* xf = dstCell + 0x48;
-    FUN_0040ce80(xf);
-    float saved58 = *(float*)(dstCell + 0x58);
-    *(cSPTransform*)xf = *(const cSPTransform*)mat;
-    ((PickSrc*)xf)->Accumulate(*(const PickSrc*)((char*)p + 0x10));
-    *(float*)(dstCell + 0x58) = saved58;
-    *(short*)(dstCell + 0x4a) += 1;
-    float saved4c = *(float*)(dstCell + 0x4c);
-    float saved50 = *(float*)(dstCell + 0x50);
-    *(short*)(xf) |= 4;
-    *(short*)(dstCell + 0x4a) += 1;
-    *(float*)(dstCell + 0x4c) = saved4c;
-    *(float*)(dstCell + 0x50) = saved50;
-    *(float*)(dstCell + 0x54) = 0.0f;
-
-    if (*(int*)(dstCell + 0x248) != 0 && *(int*)(dstCell + 0x250) > 1) {
-        char xf2[0x40];
-        FUN_0040ce80(xf2);   // scratch transform copy source (kept logical)
-        int* idx = (int*)(dstCell + 0x254);
-        for (int i = 0; i < *(int*)(dstCell + 0x250); ++i, ++idx) {
-            float* pt = (float*)(*(int*)(gCellGame + 0x4108) + 4 + *idx * 0xc);
-            ((cSPTransform*)xf)->BackTransformPoint(*(cSPVector3*)pt);
-            float z = pt[2], y = pt[1], x = pt[0];
-            if ((*(short*)(xf) & 2) != 0) {
-                pt[0] = *(float*)(dstCell + 0x5c) * x + *(float*)(dstCell + 0x68) * y +
-                        *(float*)(dstCell + 0x74) * z;
-                pt[1] = *(float*)(dstCell + 0x60) * x + *(float*)(dstCell + 0x6c) * y +
-                        *(float*)(dstCell + 0x78) * z;
-                pt[2] = *(float*)(dstCell + 0x64) * x + *(float*)(dstCell + 0x70) * y +
-                        *(float*)(dstCell + 0x7c) * z;
-            }
-            float s = *(float*)(dstCell + 0x58);
-            pt[0] = pt[0] * s + *(float*)(dstCell + 0x4c);
-            pt[1] = pt[1] * s + *(float*)(dstCell + 0x50);
-            pt[2] = pt[2] * s + *(float*)(dstCell + 0x54);
-        }
-    }
-
-    int anim = *(int*)(dstCell + 0x248);
-    if (anim != 0) {
-        int src = SP::sGetCellSizeForSound((cCell*)dstCell);
-        void* ag = (void*)gspCellGame->mCellPool.Next((int*)&anim);
-
-        float f = FUN_00e6d6d0((int)dstCell, (int)(dstCell + 0xc0), *(int*)(dstCell + 0x18c),
-                               *(int*)(dstCell + 0x24c), src, *(int*)(dstCell + 0x35c));
-        FUN_00e62b80(xf, *(int*)(dstCell + 0xa0), *(int*)(dstCell + 0x80), f,
-                     (int)(dstCell + 0xc0), *(int*)(dstCell + 0x18c), *(int*)(dstCell + 0x24c),
-                     src, *(int*)(dstCell + 0x35c));
-        (void)ag;
-    }
-}
-
 // @ 0x00e7ad70
 void FUN_00e7ad70(float dt)
 {
@@ -16336,7 +16213,7 @@ void FUN_00e7ad70(float dt)
         cCellPool* pool = &gspCellGame->mAttachments;
         void* e = (void*)pool->Next(&it);
         if (e == 0) break;
-        FUN_00e7aa20((int*)e, dt);
+        UpdateCellAttachment((CellAttachment_s00e7aa20*)e, dt);
     }
 }
 
