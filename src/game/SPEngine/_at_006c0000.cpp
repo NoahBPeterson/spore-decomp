@@ -1726,8 +1726,7 @@ static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x 
 // @ 0x006c2ea0
 // Projects the texture onto the sides of a box. The largest component of the normal selects the side, without a branch
 // (on a tie two sides count), and its sign mirrors the texture.
-__declspec(noalias) Vector2* MapBox(Vector2* out, const Vector3& point, const Vector3& normal, const Vector2& scale,
-                                    const TextureInfo& texture)
+Vector2* MapBox(Vector2* out, const Vector3& point, const Vector3& normal, const Vector2& scale, const TextureInfo& texture)
 {
     const Vector3 size = Abs(normal);
     const Vector3 first(Step(size.y, size.x), Step(size.z, size.y), Step(size.x, size.z));

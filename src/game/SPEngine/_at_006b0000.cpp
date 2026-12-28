@@ -273,6 +273,7 @@ struct WString {                                                  // eastl::basi
 };
 namespace SP {
 // The vector of SPStringManager.cpp, which defines the out-of-line members.
+extern "C" char const kEastlAllocFile[];   // the path of EASTL/allocator.h
 template <class T> struct SPVector {
     T* mpBegin;
     T* mpEnd;
@@ -281,7 +282,7 @@ template <class T> struct SPVector {
 
     SPVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~SPVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    __declspec(noalias) void insert(T* pos, uint32_t n, const T& value);   // 0x006b6f80 for uint16_t
+    void insert(T* pos, uint32_t n, const T& value);   // 0x006b6f80 for uint16_t
     void erase(T* first, T* last)
     {
         memcpy(first, last, (char*)mpEnd - (char*)last);
@@ -297,6 +298,48 @@ template <class T> struct SPVector {
             erase(mpBegin + n, mpEnd);
     }
 };
+// Retail calls this one (0x006b6f80, matched in SPStringManager.cpp); its body is here because the compiler saw it: it
+// shows that the vector's address is not kept, so the caller need not read the members again after later calls.
+template <class T> __declspec(noinline) void SPVector<T>::insert(T* pos, uint32_t n, const T& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const uint32_t tail = mpEnd - pos;
+            T* const end = mpEnd;
+            if (n < tail) {
+                memcpy(end, end - n, n * sizeof(T));
+                mpEnd += n;
+                memmove(pos + n, pos, (char*)(end - n) - (char*)pos);
+                for (T* p = pos; p != pos + n; ++p)
+                    *p = temp;
+            } else {
+                T* p = end;
+                for (uint32_t i = n - tail; i > 0; --i)
+                    *p++ = temp;
+                mpEnd += n - tail;
+                memcpy(mpEnd, pos, (char*)end - (char*)pos);
+                mpEnd += tail;
+                for (p = pos; p != end; ++p)
+                    *p = temp;
+            }
+        }
+    } else {
+        const uint32_t size = mpEnd - mpBegin;
+        const uint32_t grown = size > 0 ? size * 2 : 1;
+        const uint32_t capacity = grown > size + n ? grown : size + n;
+        T* const data = capacity ? (T*)operator new[](capacity * sizeof(T), "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* end = (T*)memcpy(data, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
+        for (uint32_t i = n; i > 0; --i)
+            *end++ = value;
+        end = (T*)memcpy(end, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = end;
+        mpCapacity = data + capacity;
+    }
+}
 }  // namespace SP
 static inline uint32_t CharStrlen(const wchar_t* text)
 {
