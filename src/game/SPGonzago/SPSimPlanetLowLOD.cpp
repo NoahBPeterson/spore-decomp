@@ -1495,10 +1495,10 @@ void** __fastcall FUN_00c7f560(void* self, void* dummy, void** out, u32* key)
   return out;
 }
 
-struct Vector2_c7f5b0 {
+struct ForceVector_c7f5b0 {
     float x, y;
-    __forceinline Vector2_c7f5b0() {}
-    __forceinline Vector2_c7f5b0(float ax, float ay) : x(ax), y(ay) {}
+    __forceinline ForceVector_c7f5b0() {}
+    __forceinline ForceVector_c7f5b0(float ax, float ay) : x(ax), y(ay) {}
 };
 struct ResourceKey_c7f5b0 {
     u32 mnInstance, mnType, mnGroup;
@@ -1506,7 +1506,14 @@ struct ResourceKey_c7f5b0 {
     __forceinline bool operator!=(const ResourceKey_c7f5b0& r) const { return mnInstance != r.mnInstance || mnType != r.mnType || mnGroup != r.mnGroup; }
 };
 extern const ResourceKey_c7f5b0 gNullKey_c7f5b0;             // 0x01694bb8
-struct TerraformingManager_c7f5b0 { ResourceKey_c7f5b0 GetSpecies(int nLevel, u32 nKind, void* pPlanet); };   // 0x00bbc870
+void __stdcall fn_bbc870(int* pKey, int nLevel, int nKind, void* pPlanet);   // 0x00bbc870, defined in SPGonzago/SPUISpace.cpp
+struct TerraformingManager_c7f5b0 {
+    // retail calls it as a member that returns the key
+    __forceinline ResourceKey_c7f5b0 GetSpecies(int nLevel, u32 nKind, void* pPlanet)
+    {
+        return ((ResourceKey_c7f5b0 (__thiscall*)(void*, int, u32, void*))&fn_bbc870)(this, nLevel, nKind, pPlanet);
+    }
+};
 struct PropertyValue_c7f5b0 {
     union { float mfValue; const float* mpValue; };
     u32 mPad04[3];
@@ -1535,22 +1542,22 @@ struct PlanetRecord_c7f5b0 {                                 // SP::cPlanetRecor
     char  mPad30[0x80];
     float mfTemperature;                                     // +0xb0
     __forceinline bool HasFlag(int nBit) const { return (mnFlags >> nBit) & 1; }
-    // 0 where life can be, 1 too far out (cold), 2 too close in (hot)
+    // which of the two orbit flags is set
     __forceinline int GetOrbit() const
     {
-        const bool bHot = HasFlag(12);
-        const bool bCold = HasFlag(13);
-        if (!bHot && bCold)
+        const bool bFlag12 = HasFlag(12);
+        const bool bFlag13 = HasFlag(13);
+        if (!bFlag12 && bFlag13)
             return 1;
-        if (!bHot && !bCold)
+        if (!bFlag12 && !bFlag13)
             return 0;
         return 2;
     }
 };
-struct cNoun { int GetMode(); };                             // 0x00b8dab0, defined in SPGonzago/SPLinkMissingB.cpp
+struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };  // 0x00b8dab0, defined in SPGonzago/SmallFunctions.cpp
 struct cBioElemSort { u32 SortBanners(); };                  // 0x00b8de30, defined in SPGonzago/SPSimulatorUniverse.cpp
 float FUN_00fc1fa0(int nLevel);                              // 0x00fc1fa0, the radius of a terraforming level
-static __forceinline float Normalize_c7f5b0(Vector2_c7f5b0& v)
+static __forceinline float Normalize_c7f5b0(ForceVector_c7f5b0& v)
 {
     float f = v.x * v.x + v.y * v.y;
     if (f > 1.5258789e-05f) {
@@ -1569,20 +1576,20 @@ static __forceinline float SmoothStep_c7f5b0(float fLow, float fHigh, float f)
     return (3.0f - 2.0f * t) * t * t;
 }
 static __forceinline float Quadratic_c7f5b0(float f, float fSquare, float fLinear, float fConstant) { return (f * fSquare + fLinear) * f + fConstant; }
-struct SimPlanet_c7f5b0 { Vector2_c7f5b0* CalculateTerraformForces(Vector2_c7f5b0* __restrict pResult, PlanetRecord_c7f5b0* pPlanet, const Vector2_c7f5b0& rPosition); };
+struct SimPlanet_c7f5b0 { ForceVector_c7f5b0* CalculateTerraformForces(ForceVector_c7f5b0* __restrict pResult, PlanetRecord_c7f5b0* pPlanet, const ForceVector_c7f5b0& rPosition); };
 
 // @ 0x00c7f5b0
 // The force that moves a planet's marker on the bullseye: away from the middle, held back by the species of each level.
-Vector2_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(Vector2_c7f5b0* __restrict pResult, PlanetRecord_c7f5b0* pPlanet, const Vector2_c7f5b0& rPosition)
+ForceVector_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(ForceVector_c7f5b0* __restrict pResult, PlanetRecord_c7f5b0* pPlanet, const ForceVector_c7f5b0& rPosition)
 {
     TuneC* const pTuning = (TuneC*)SP::GetTerraformTuning();
     const int nLevel = ((struct TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(pPlanet);
 
-    Vector2_c7f5b0 direction;
+    ForceVector_c7f5b0 direction;
     direction.x = rPosition.x - 0.5f;
     direction.y = rPosition.y - 0.5f;
     const float fDistance = Normalize_c7f5b0(direction);
-    Vector2_c7f5b0 rate;
+    ForceVector_c7f5b0 rate;
     rate.x = pTuning->GetWaterDivergenceRate();
     rate.y = pTuning->GetAtmosphereDivergenceRate();
     float fForce = (float)pow(fDistance, pTuning->GetBullseyeSteepnessPower())
@@ -1608,7 +1615,7 @@ Vector2_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(Vector2_c7f5b0* __res
                 fForce -= SmoothStep_c7f5b0(fInner, fInner + fFloraRadius, fDistance) * (species[i] * fFloraScalar);
         }
     }
-    const Vector2_c7f5b0 force(fForce * direction.x, fForce * direction.y);
+    const ForceVector_c7f5b0 force(fForce * direction.x, fForce * direction.y);
     pResult->x = force.x;
     pResult->y = force.y;
 
@@ -1623,7 +1630,7 @@ Vector2_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(Vector2_c7f5b0* __res
     } else if (nOrbit == 1) {
         pResult->x -= Quadratic_c7f5b0(rPosition.x, fSquare, fLinear, fConstant);
     }
-    if (((cNoun*)pPlanet)->GetMode() == 5
+    if (((SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType() == 5
         && (int)((SP::cGameNounManager*)((cBioElemSort*)pPlanet)->SortBanners())->GetAvatar() == ((Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
         if (pPlanet->mfTemperature > 0.5f)
             pResult->y += Quadratic_c7f5b0(1.0f - rPosition.y, fSquare, fLinear, fConstant);
@@ -1648,7 +1655,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(int dt)
   coords[0] = *(float*)((char*)obj + 0xb4);
   coords[1] = *(float*)((char*)obj + 0xb0);
   float fx, fy;
-  ((SimPlanet_c7f5b0*)self)->CalculateTerraformForces((Vector2_c7f5b0*)&fx, (PlanetRecord_c7f5b0*)obj, *(const Vector2_c7f5b0*)coords);
+  ((SimPlanet_c7f5b0*)self)->CalculateTerraformForces((ForceVector_c7f5b0*)&fx, (PlanetRecord_c7f5b0*)obj, *(const ForceVector_c7f5b0*)coords);
   float invMass = 1.0f / mass;
   float nvx = (fx * invMass) * t + *(float*)((char*)self + 0x1fd8);
   float nvy = (fy * invMass) * t + *(float*)((char*)self + 0x1fd4);

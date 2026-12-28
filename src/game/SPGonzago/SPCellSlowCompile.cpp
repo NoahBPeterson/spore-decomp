@@ -1331,7 +1331,7 @@ template <class T> struct Ref_e83910 {                       // EA::AutoRefCount
     }
 };
 struct RecordInfo_e83910 { u32 mnOffset; u32 mnSize; u32 mnFlags; u32 mnReserved; };
-struct Database_e83910 {
+struct RecordStore_e83910 {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
     virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
     virtual void s30();
@@ -1345,7 +1345,7 @@ struct ResourceManager_e83910 {
     virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38();
     virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50();
     virtual void s54();
-    virtual Database_e83910* FindDatabase(const ResourceKey_e83910& rKey);                                   // +0x58
+    virtual RecordStore_e83910* FindDatabase(const ResourceKey_e83910& rKey);                                   // +0x58
     virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
     virtual void Cache(void* pResource, int);                                                                // +0x6c
 };
@@ -1360,7 +1360,7 @@ struct AssetName_e83910 {                                    // an eastl wide st
     __forceinline ~AssetName_e83910() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 // Copies a record from one database into another; sets the flag when all of it was copied.
-static __forceinline void CopyRecord_e83910(Database_e83910* pFrom, const ResourceKey_e83910& rFrom, void* pTo, const ResourceKey_e83910& rTo, u8& rbCopied)
+static __forceinline void CopyRecord_e83910(RecordStore_e83910* pFrom, const ResourceKey_e83910& rFrom, void* pTo, const ResourceKey_e83910& rTo, u8& rbCopied)
 {
     RecordInfo_e83910 info;
     if (pFrom->OpenRecord(rFrom, 0, 1, 6, 0, &info) && info.mnSize != 0xffffffff) {
@@ -1417,7 +1417,7 @@ extern "C" void FUN_00e83910(const ResourceKey_e83910& rKey, u32 nKeyA, u32 nKey
 
     ResourceKey_e83910 fromKey = rKey;
     fromKey.mnType = 0x2f7d0004;
-    Database_e83910* const pFrom = ((ResourceManager_e83910*)SP::ResourceManager())->FindDatabase(fromKey);
+    RecordStore_e83910* const pFrom = ((ResourceManager_e83910*)SP::ResourceManager())->FindDatabase(fromKey);
     ResourceKey_e83910 toKey = newKey;
     toKey.mnType = 0x2f7d0004;
     void* const pArea = SP_GetSaveArea(0x11ac199);
