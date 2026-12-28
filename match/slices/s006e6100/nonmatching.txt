@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-006e6100  868  SP::cDirectShader::Write; complete, size 725 vs 996. 16-slot name-table serialization: per slot writes index byte, two length-prefixed name strings (via scratch char vector), then two 0xc-byte record vectors (4x uint16 + uint32); 0xff terminator. Original EH prolog/SEH frame and the pointer-bump vector growth are not reproduced; equiv UNSUPPORTED (0/400 valid, fake-arity).
 006e6b70  11  SetParams - register scheduling of the two int args differs (eax/edx swap)

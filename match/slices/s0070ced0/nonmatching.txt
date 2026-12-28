@@ -1,1 +1,0 @@
-0070d2c0  300   SP::cLightingWorld::cLightingWorld; all field stores/calls reproduced, scheduling/SSE differ

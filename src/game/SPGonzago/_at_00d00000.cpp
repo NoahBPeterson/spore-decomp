@@ -130,6 +130,8 @@ struct Ext {
     u32*  PropGetUInt();                           // 0x0041ea00
 };
 extern "C" void* __cdecl TribeModeStrategy(int) throw(...);                   // 0x00cd40b0  cTribeModeStrategy::Instance
+struct ToolKey_d07e40;
+struct ToolRollover_d07e40;
 struct C103 {
     void  FillCounts();                    // 0x00d07770
     void* Destroy(u8 flags);               // 0x00d07890
@@ -143,7 +145,7 @@ struct C103 {
     u8    CanAffordScalar(int desc, int amount); // 0x00d07d50
     int   GetTribeValue(int which);        // 0x00d07d70
     void  SetTribeValue(int which, int v); // 0x00d07e10
-    int   CanAffordEmpire(int* desc);      // 0x00d07e40
+    int   CanAffordEmpire(const ToolKey_d07e40* pKey, ToolRollover_d07e40* pRollover);   // 0x00d07e40
     u8    TribeHasTool(int* desc);         // 0x00d081f0
     int   CanAffordTribe(int* desc, void* rollover);       // 0x00d082a0
 };
@@ -763,125 +765,135 @@ int C103::GetValue(int which)
     }
 }
 
-// @ 0x00d07e40
-int C103::CanAffordEmpire(int* desc)
+struct PropertyValue_d07e40 {
+    char mPad00[0x10];
+    u16  mnFlags;                                            // +0x10
+    u16  mnType;                                             // +0x12
+};
+struct PropertyList_d07e40 {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20();
+    virtual bool GetProperty(u32 id, PropertyValue_d07e40** ppValue);   // +0x24
+};
+struct PropertyListRef_d07e40 {
+    PropertyList_d07e40* mpObject;
+    PropertyListRef_d07e40() : mpObject(0) {}
+    ~PropertyListRef_d07e40() { if (mpObject) mpObject->Release(); }
+    __forceinline PropertyList_d07e40** AsPPTypeParam()
+    {
+        if (mpObject) {
+            PropertyList_d07e40* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct PropertyManager_d07e40 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual bool GetPropertyList(u32 nInstance, u32 nGroup, PropertyList_d07e40** ppList);   // +0x2c
+};
+struct ToolKey_d07e40 { u32 mnInstance, mnType, mnGroup; };
+struct ToolRollover_d07e40 {                                 // what the tooltip says about a tool that cannot be used
+    char mTitle[0x14];                                       // +0x00, SP::cString
+    char mText[0x14];                                        // +0x14, SP::cString
+    u32  mnColor;                                            // +0x28
+    u32  mnIcon;                                             // +0x2c
+    bool mbShowCost;                                         // +0x30
+};
+struct CityEconomy_d07e40 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual bool CanAfford(int nResource, int nAmount);      // +0x0c
+};
+static __forceinline void SetProblem_d07e40(ToolRollover_d07e40* pRollover, int nTitle, int nText)
 {
-    char* p = (char*)this;
-    int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
-    if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
-    (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
+    if (pRollover) {
+        ((SP::cString*)pRollover->mTitle)->Load(0x496bfb26, nTitle, 0);
+        ((SP::cString*)pRollover->mText)->Load(0x496bfb26, nText, 0);
+        pRollover->mnIcon = 0xb879e6e8;
+        pRollover->mnColor = 0xff00ff00;
+    }
+}
+static __forceinline int GetIntProperty_d07e40(PropertyList_d07e40* pList, u32 id)
+{
+    int nValue = 0;
+    PropertyValue_d07e40* pValue;
+    if (pList && pList->GetProperty(id, &pValue) && pValue->mnType == 9)
+        nValue = *((Ext*)pValue)->PropGetInt();
+    return nValue;
+}
 
-    int kind;
-    u8 got = SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)((void*)s), 0x2196ad5, (u32*)&kind);
-    int outcome = 0;    // 0: run the dispatch check below, 1: return 1, 2: return 2
-    if (got != 0) {
-        u32 k = (u32)kind;
-        if (k < 0x42bf8c1d) {
-            if (k == 0x142462a) {
-                u8 ok = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 2, 1);
-                if (ok == 0) {
-                    if (desc != 0) {
-                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x10a, 0);
-                        ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x20a, 0);
-                        *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
-                        *(int*)((char*)desc + 0x28) = 0xff00ff00;
-                    }
-                    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
-                    return 4;
-                }
-            } else if (k == 0xfcafd26) {
-                outcome = 2;
-            } else if (k == 0x2b885df4) {
-                outcome = 1;
-            } else {
-                outcome = 2;
-            }
-        } else if (k == 0x42bf8c1d) {
-            outcome = 1;
-        } else if (k == 0x4d863c8b) {
-            outcome = 0;
-        } else if (k == 0x81c74dbc) {
-            if (desc[0] == 0x115fa309) {
-                if (desc != 0) {
-                    ((Ext*)desc)->StrLoad(0x496bfb26, 0x109, 0);
-                    ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x209, 0);
-                    *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
-                    *(int*)((char*)desc + 0x28) = 0xff00ff00;
-                }
-                if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+// @ 0x00d07e40
+// Whether the city can use a tool: 1 if it can, or the reason why not, which the rollover then explains.
+int C103::CanAffordEmpire(const ToolKey_d07e40* pKey, ToolRollover_d07e40* pRollover)
+{
+    CityEconomy_d07e40* const pEconomy = (CityEconomy_d07e40*)this;
+    Ext*& pCity = *(Ext**)((char*)this + 8);
+    PropertyListRef_d07e40 properties;
+    PropertyManager_d07e40* const pManager = (PropertyManager_d07e40*)SP::PropertyManager();
+    pManager->GetPropertyList(pKey->mnInstance, pKey->mnGroup, properties.AsPPTypeParam());
+
+    u32 nTool;
+    if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)properties.mpObject, 0x2196ad5, &nTool)) {
+        switch (nTool) {
+        case 0x2b885df4:
+        case 0x42bf8c1d:
+            return 1;
+        case 0x142462a:
+            if (!pEconomy->CanAfford(2, 1)) {
+                SetProblem_d07e40(pRollover, 0x10a, 0x20a);
                 return 4;
             }
-            outcome = 2;
-        } else if (k != 0x8bfac054) {
-            outcome = 2;
-        } else {
-        {
-            int v;
-            u8 g = TryGetUIntProperty((void*)s, 0x64bd903, (u32*)&v);
-            if (g != 0) {
-                u8 ok = ((Ext*)*(void**)(p + 8))->V_bdb930(((Ext*)*(void**)(p + 8))->VehicleSpecialty(), v);
-                if (ok == 0) {
-                    if (desc != 0) {
-                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x10b, 0);
-                        GetPropertyAsText((void*)s, 0x64bdb29, (char*)desc + 0x14);
-                        *(int*)((char*)desc + 0x2c) = 0x5c5418f;
+            break;
+        case 0x8bfac054: {
+            u32 nSpecialty;
+            if (TryGetUIntProperty(properties.mpObject, 0x64bd903, &nSpecialty)) {
+                if (!((CStub*)pCity)->FUN_00bdb930(((cCity_s00bd_81d0*)pCity)->GetVehicleSpecialty(), nSpecialty)) {
+                    if (pRollover) {
+                        ((SP::cString*)pRollover->mTitle)->Load(0x496bfb26, 0x10b, 0);
+                        GetPropertyAsText(properties.mpObject, 0x64bdb29, pRollover->mText);
+                        pRollover->mnIcon = 0x5c5418f;
                     }
-                    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
                     return 7;
                 }
-                u8 ok4 = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 4, 1);
-                if (ok4 == 0) {
-                    if (desc != 0) {
-                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x104, 0);
-                        ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x204, 0);
-                        *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
-                        *(int*)((char*)desc + 0x28) = 0xff00ff00;
-                    }
-                    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+                if (!pEconomy->CanAfford(4, 1)) {
+                    SetProblem_d07e40(pRollover, 0x104, 0x204);
                     return 5;
                 }
-                u8 ok5 = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 5, 1);
-                if (ok5 == 0) {
-                    if (desc != 0) {
-                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x10c, 0);
-                        ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x20c, 0);
-                        *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
-                        *(int*)((char*)desc + 0x28) = 0xff00ff00;
-                    }
-                    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+                if (!pEconomy->CanAfford(5, 1)) {
+                    SetProblem_d07e40(pRollover, 0x10c, 0x20c);
                     return 5;
                 }
             }
+            break;
         }
+        case 0x81c74dbc:
+            if (pKey->mnInstance == 0x115fa309) {
+                SetProblem_d07e40(pRollover, 0x109, 0x209);
+                return 4;
+            }
+            break;
+        case 0x4d863c8b:
+            break;
+        case 0xfcafd26:
+            return 2;
+        default:
+            return 2;
         }
     }
 
-    if (outcome == 0) {
-        int u = 0;
-        if (s != 0) {
-            int prop;
-            u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x2166464, &prop);
-            if (has != 0 && *(u16*)(prop + 0x12) == 9) {
-                int* v = ((Ext*)(prop))->PropGetInt();
-                u = *v;
-            }
-        }
-        u8 ok = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 0, u);
-        if (ok != 0) {
-            outcome = 1;
-        } else {
-            if (desc != 0) {
-                ((Ext*)desc)->StrLoad(0x496bfb26, 0x101, 0);
-                ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x201, 0);
-                *(int*)((char*)desc + 0x2c) = 0;
-                *(u8*)((char*)desc + 0x30) = 1;
-            }
-            outcome = 2;
-        }
+    if (pEconomy->CanAfford(0, GetIntProperty_d07e40(properties.mpObject, 0x2166464)))
+        return 1;
+    if (pRollover) {
+        ((SP::cString*)pRollover->mTitle)->Load(0x496bfb26, 0x101, 0);
+        ((SP::cString*)pRollover->mText)->Load(0x496bfb26, 0x201, 0);
+        pRollover->mnIcon = 0;
+        pRollover->mbShowCost = true;
     }
-    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
-    return outcome;
+    return 2;
 }
 
 // @ 0x00d084d0

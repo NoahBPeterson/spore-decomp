@@ -1318,7 +1318,7 @@ namespace SP {
 static inline cSPSpaceCombatTuning* GetSpaceCombatTuning() { return (cSPSpaceCombatTuning*)::GetSpaceCombatTuning(); } // 0x01029940
 }
 namespace SP {
-extern "C" void FUN_0102ba30(RwVector3) throw(...);                      // 0x0102ba30
+extern "C" void FUN_0102ba30(struct LootPosition_s00ff_a900, struct LootSource_0102ba30*) throw(...);                      // 0x0102ba30
 }
 namespace SP {
 }
@@ -1346,7 +1346,8 @@ namespace SP {
 void  FUN_00829110(void**, void*, void*, void*, void*); // 0x00829110
 }
 namespace SP {
-extern "C" void* FUN_00b26930(int, int, void*, int, int, int, int, int) throw(...);   // 0x00b26930
+extern "C" int __cdecl FUN_01058c90(int a4);
+extern "C" void* FUN_00b26930() throw(...);   // 0x00b26930
 }
 namespace SP {
 }
@@ -5330,42 +5331,46 @@ __declspec(noinline) void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
 }
 }  // namespace SP
 
+namespace SP {
+struct LootPosition_s00ff_a900 {
+    float x, y, z;
+    LootPosition_s00ff_a900(const LootPosition_s00ff_a900& v) : x(v.x), y(v.y), z(v.z) {}
+};
+static inline int Count_s00ff_a900(const NounVectorA7& v) { return v.mpEnd - v.mpBegin; }
+struct Holder_s00ff_a900 {
+    RefObj_s00ff_a2c0* p;
+    RefObj_s00ff_a2c0* Get() const { return p; }
+    void Reset() { RefObj_s00ff_a2c0* const old = p; if (old) { p = 0; old->Release(); } }
+};
+}  // namespace SP
+
 // @ 0x00ffa900
 namespace SP {
 __declspec(noinline) void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
 {
-    RefObj_s00ff_a2c0* c = this->m2c;
-    if (city == c && c != 0) {
-        this->m2c = 0;
-        c->Release();
-    }
-    int empId = SP::GetPlayerEmpireID();
-    PlanetRecord* pr = (PlanetRecord*)GetActivePlanetRecord();
+    if (city == ((Holder_s00ff_a900*)&m2c)->Get())
+        ((Holder_s00ff_a900*)&m2c)->Reset();
+    const int empId = SP::GetPlayerEmpireID();
+    PlanetRecord* const pr = (PlanetRecord*)GetActivePlanetRecord();
     int avatar = -1;
     if (pr != 0 && ((::cBioElemSort*)pr)->SortBanners() != 0)
         avatar = (int)((SP::cGameNounManager*)((::cBioElemSort*)pr)->SortBanners())->GetAvatar();
 
     ((CStub*)city)->FUN_00bdc050();
     if (((Entity*)city)->m74c == empId) {
-        float r = sMathRandom.RandomDoubleUniform();
-        float chance = GetSpaceCombatTuning()->GetLootCityMoneyChance();
-        if (r <= chance) {
-            RwVector3* p = ((Entity*)city)->Slot64();
-            FUN_0102ba30(*p);
-        }
+        const float r = sMathRandom.RandomDoubleUniform();
+        if (GetSpaceCombatTuning()->GetLootCityMoneyChance() >= r)
+            FUN_0102ba30(*(LootPosition_s00ff_a900*)((Entity*)city)->Slot64(), (LootSource_0102ba30*)city);
     }
-    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
-    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
-    bool four = (((char*)gv->m08 - (char*)gv->m04) & 0xfffffffc) == 4;
-    int home = ((cEmpire_s00ff_a2c0*)SP::GetPlayerEmpire())->GetHomePlanet();
-    if (pr == (PlanetRecord*)home && four) {
+    const NounVectorA7& cities = *(const NounVectorA7*)&GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, g_cityNounTypeId)->m04;
+    const bool lastCity = Count_s00ff_a900(cities) == 1;
+    if (pr == (PlanetRecord*)((cEmpire_s00ff_a2c0*)SP::GetPlayerEmpire())->GetHomePlanet() && lastCity) {
         RwVector3 v;
-        GetPlanetModelObj()->GetRandomSurfacePoint(&v);
-        void* rr = FUN_00b26930((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
-        ((AeObj*)rr)->FUN_00ae49d0((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
+        ((cPlanetModel_s00b8_4270__g8*)SP::PlanetModel())->FindSurfacePosition(&v);
+        ((AeObj*)FUN_00b26930())->FUN_00ae49d0((int)&FUN_01058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
     }
-    ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)city);
-    if (param3 == empId && avatar != empId && four)
+    ((SP::cGameNounManager*)GetNounMgrA2())->RemoveNoun((SP::cGameData*)city);
+    if (param3 == empId && avatar != empId && Count_s00ff_a900(cities) == 1)
         FUN_0102b690(avatar, param3, 1);
 }
 }  // namespace SP

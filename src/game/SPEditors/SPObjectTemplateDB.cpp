@@ -4028,6 +4028,7 @@ inline IAssetFilterMgr* FUN_0067dcd0() { return (IAssetFilterMgr*)ResourceManage
 namespace SP {
 struct TimeStamp {                           // 8-byte timestamp value
     uint64_t mValue;
+    uint64_t Get() const { return mValue; }
     __forceinline void FUN_0092e3d0(int v) { ((EA::DateTime::DateTime*)this)->Set((EA::DateTime::TimeFrame)v); }   // 0x0092e3d0
 };
 }
@@ -7675,80 +7676,83 @@ void SP::cSPObjectTemplateDB::slot_26()
 
 extern "C" char g_15e3f18[];   // 0x015e3f18: the key of the database record
 
+// Reads the database from the save area, as SaveDatabase (below) writes it: the version, the population (keys, and time stamps from
+// version 3 on), then from version 4 on the refill set (keys).  False when a read comes up short.
 // @ 0x0055ff10
 namespace SP {
 bool DBMethods::LoadDatabase()
 {
-    DBView* db = (DBView*)this;
-
-    TimeStamp defaultStamp;
-    defaultStamp.FUN_0092e3d0(1);
-
+    TimeStamp currentDateTime;
+    currentDateTime.FUN_0092e3d0(1);
     bool ok = true;
     IDBPackedFile* saveArea = FUN_006b1f90(0x11ac19c);
-    io::AutoRef<DBResource> ref;
-    IOStream* stream = 0;
+    io::AutoRef<DBResource> pRecord;
+    IOStream* stream;
     if (saveArea) {
-        if (!saveArea->GetResource(g_15e3f18, &ref, 1, 3, 1, 0))
+        if (saveArea->GetResource(g_15e3f18, &pRecord, 1, 3, 1, 0)) {
+            stream = pRecord->GetStream();
+            ok = (stream != 0);
+        } else {
             return true;
-        stream = ref->GetStream();
-        ok = (stream != 0);
+        }
     }
     if (!ok)
         return ok;
 
-    int nVersion = 0;
-    ok = (stream->ReadBlock(&nVersion, 4) == 4);
-    ok = (nVersion <= 4);
-
-    int nCount = 0;
-    ok = ok && (stream->ReadBlock(&nCount, 4) == 4);
+    uint32_t version;
+    uint32_t assetCount;
+    ok = (stream->ReadBlock(&version, 4) == 4);
+    ok = (version <= 4);
+    ok = ok && (stream->ReadBlock(&assetCount, 4) == 4);
     if (ok) {
-        ((UIntVecOut*)&db->mPopulation)->erase(db->mPopulation.mpBegin, db->mPopulation.mpEnd);
-        for (; ok && nCount != 0; --nCount) {
+        mPopulation.clear();
+        ScratchSlots<6>();
+        while (ok && assetCount != 0) {
             ResourceKey_s0055_fc10 key;
-            key.mInstanceID = 0; key.mTypeID = 0; key.mGroupID = 0;
+            key.mInstanceID = 0;
+            key.mTypeID = 0;
+            key.mGroupID = 0;
             ok = ok && (stream->ReadBlock(&key.mTypeID, 4) == 4);
             ok = ok && (stream->ReadBlock(&key.mGroupID, 4) == 4);
             ok = ok && (stream->ReadBlock(&key.mInstanceID, 4) == 4);
             if (ok) {
-                int index = db->FUN_005631e0(key);
-                if (index != -1) {
-                    void* result;
-                    db->mPopulation.FUN_00554020(&result, (uint32_t)index);
-                    ((LookupDB70*)db)->DecreasePopulation(index);
-                    if (nVersion < 3) {
-                        db->mAssetList.mpBegin[index].mnTimeStamp = defaultStamp.mValue;
-                    } else if (ok) {
-                        ok = (stream->ReadBlock(&db->mAssetList.mpBegin[index].mnTimeStamp, 8) == 8);
-                    }
+                uint32_t nIndex = ((LookupDB70*)this)->FindAssetIndex(&key);
+                if (nIndex != -1) {
+                    ((eastl_s00553_cc0::vector_set<uint32_t>*)&mPopulation)->insert(nIndex);
+                    ((LookupDB70*)this)->DecreasePopulation(nIndex);
+                    if (version >= 3)
+                        ok = ok && (stream->ReadBlock(&mAssetList[nIndex].mnTimeStamp, 8) == 8);
+                    else
+                        mAssetList[nIndex].mnTimeStamp = currentDateTime.Get();
                 }
             }
+            --assetCount;
         }
     }
-
     if (ok) {
-        ((UIntVecOut*)&db->mRefill)->erase(db->mRefill.mpBegin, db->mRefill.mpEnd);
-        if (nVersion >= 4) {
-            ok = (stream->ReadBlock(&nCount, 4) == 4);
-            for (; ok && nCount != 0; --nCount) {
+        mRefill.clear();
+        ScratchSlots<6>();
+        if (version >= 4) {
+            ok = ok && (stream->ReadBlock(&assetCount, 4) == 4);
+            while (ok && assetCount != 0) {
                 ResourceKey_s0055_fc10 key;
-                key.mInstanceID = 0; key.mTypeID = 0; key.mGroupID = 0;
+                key.mInstanceID = 0;
+                key.mTypeID = 0;
+                key.mGroupID = 0;
                 ok = ok && (stream->ReadBlock(&key.mTypeID, 4) == 4);
                 ok = ok && (stream->ReadBlock(&key.mGroupID, 4) == 4);
                 ok = ok && (stream->ReadBlock(&key.mInstanceID, 4) == 4);
                 if (ok) {
-                    int index = db->FUN_005631e0(key);
-                    if (index != -1) {
-                        void* result;
-                        db->mRefill.FUN_00554020(&result, (uint32_t)index);
+                    uint32_t nIndex = ((LookupDB70*)this)->FindAssetIndex(&key);
+                    if (nIndex != -1) {
+                        ((eastl_s00553_cc0::vector_set<uint32_t>*)&mRefill)->insert(nIndex);
                     }
                 }
+                --assetCount;
             }
         }
     }
-
-    ref->CloseStream();
+    pRecord->CloseStream();
     return ok;
 }
 }  // namespace SP

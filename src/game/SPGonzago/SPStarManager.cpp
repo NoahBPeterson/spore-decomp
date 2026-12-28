@@ -15,6 +15,7 @@
 #include "SP/StrWriter.h"
 #include "SP/EditorUtils/ExportContainers.h"
 #include "SP/cEditorModelParser.h"
+#include "sse_helpers.h"
 extern "C" char const kEastlAllocFile[];
 extern wchar_t gEmptyString16[];
 void * RelocateCommit(void *, void *, void *);
@@ -370,32 +371,50 @@ struct RenderJobSink {
     void InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color,
                        uint32_t a6, uint32_t a7);
 };
-struct RenderCfg {
+struct DecalVector {
+    float x, y, z;
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct DecalOffset {
+    float x, y;
+    DecalOffset() {}
+    DecalOffset(float ax, float ay) : x(ax), y(ay) {}
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct RenderCfg {                 // a decal's settings, by the members used here
     uint8_t pad0[0x10];
-    float f10;        // 0x10
-    float f14;        // 0x14
-    float f18;        // 0x18
+    float mWidth;                  // +0x10
+    DecalOffset mOffset;           // +0x14
     uint8_t pad1[0x40 - 0x1c];
-    float f40;        // 0x40
+    float mSize;                   // +0x40
     uint8_t pad2[0x5c - 0x44];
-    float f5c;        // 0x5c
-    float f60;        // 0x60
-    float f64;        // 0x64
-    float f68;        // 0x68
-    float f6c;        // 0x6c
+    float mOpacity;                // +0x5c
+    DecalVector mColor;            // +0x60
+    float mAlpha;                  // +0x6c
     uint8_t pad3[0x74 - 0x70];
-    float f74;        // 0x74
+    float mSecondRed;              // +0x74
     uint8_t pad4[0x7c - 0x78];
-    float f7c;        // 0x7c
-    float f80;        // 0x80
-    float f84;        // 0x84
-    uint8_t b88;      // 0x88
+    float mSecondGreen;            // +0x7c
+    float mSecondBlue;             // +0x80
+    float mSecondAlpha;            // +0x84
+    uint8_t b88;                   // +0x88
     uint8_t pad5[0x9c - 0x89];
-    uint8_t b9c;      // 0x9c
+    uint8_t b9c;                   // +0x9c
     uint8_t pad6[3];
-    uint8_t ba0;      // 0xa0
+    uint8_t ba0;                   // +0xa0
     uint8_t pad7[3];
-    uint8_t ba4;      // 0xa4
+    uint8_t ba4;                   // +0xa4
+};
+struct RenderJob {                 // one queued decal, 0x48 bytes
+    uint32_t mId;
+    DecalVector mPosition;         // +0x04
+    DecalVector mAxisU;            // +0x10
+    DecalVector mAxisV;            // +0x1c
+    DecalOffset mOffset;           // +0x28
+    uint32_t mBones[3];            // +0x30
+    uint32_t mColor;               // +0x3c
+    uint32_t mSecondColor;         // +0x40
+    uint8_t mFlags[4];             // +0x44
 };
 inline float Saturate(float x)
 {
@@ -2387,55 +2406,45 @@ void cPaintListEx_1d70::Clear()
     mC.clear();
 }
 
+inline float DecalDot(const DecalVector& a, const DecalVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// Queues a decal: its frame on the surface, where it starts, and its two colors packed to bytes.
 // @ 0x00512400
 void RenderJobSink::InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color, uint32_t a6, uint32_t a7)
 {
-    if (cfg->f10 > 0.0f && cfg->f40 > 0.0f) {
-        alloc.push_back();
-        uint32_t* job = (uint32_t*)&alloc.back();
-        job[0] = id;
-        job[1] = *(uint32_t*)&color[0];
-        job[2] = *(uint32_t*)&color[1];
-        job[3] = *(uint32_t*)&color[2];
+    if (cfg->mWidth <= 0.0f || cfg->mSize <= 0.0f)
+        return;
+    alloc.push_back();
+    RenderJob& job = (RenderJob&)alloc.back();
+    job.mId = id;
+    job.mPosition = *(const DecalVector*)color;
+    DecalVector v, u;
+    ((TransformDesc_s004fe510*)cfg)->ComputeFrame((const Vector3_s00503c50*)color, (const Vector3_s00503c50*)a6, (const Vector3_s00503c50*)a7, 2,
+                                                (Vector3_s00503c50*)&u, (Vector3_s00503c50*)&v, 0);
+    DecalOffset offset(-DecalDot(u, *(const DecalVector*)pos) + 0.5f - cfg->mOffset[0],
+                       -DecalDot(v, *(const DecalVector*)pos) + 0.5f - cfg->mOffset[1]);
+    job.mAxisU = u;
+    job.mAxisV = v;
+    job.mOffset = offset;
+    for (int i = 0; i < 3; ++i)
+        job.mBones[i] = pBones[i];
 
-        float local[6];
-        ((TransformDesc_s004fe510*)cfg)->ComputeFrame((const Vector3_s00503c50*)color, (const Vector3_s00503c50*)a6, (const Vector3_s00503c50*)a7, 2,
-                                                    (Vector3_s00503c50*)&local[0], (Vector3_s00503c50*)&local[3], 0);
+    uint8_t alpha = SseSaturate255ToByteInPlace(cfg->mOpacity * cfg->mAlpha);
+    uint8_t red = SseSaturate255ToByteInPlace(cfg->mColor[0]);
+    uint8_t green = SseSaturate255ToByteInPlace(cfg->mColor[1]);
+    uint8_t blue = SseSaturate255ToByteInPlace(cfg->mColor[2]);
+    job.mColor = (alpha << 24) | (red << 16) | (green << 8) | blue;
 
-        job[4] = *(uint32_t*)&local[0];
-        job[5] = *(uint32_t*)&local[1];
-        job[6] = *(uint32_t*)&local[2];
-        job[7] = *(uint32_t*)&local[3];
-        job[8] = *(uint32_t*)&local[4];
-        job[9] = *(uint32_t*)&local[5];
+    uint8_t secondAlpha = SseSaturate255ToByteInPlace(cfg->mSecondAlpha * cfg->mOpacity);
+    uint8_t secondRed = SseSaturate255ToByteInPlace(cfg->mSecondRed);
+    uint8_t secondGreen = SseSaturate255ToByteInPlace(cfg->mSecondGreen * cfg->mOpacity);
+    uint8_t secondBlue = SseSaturate255ToByteInPlace(cfg->mSecondBlue);
+    job.mSecondColor = (secondAlpha << 24) | (secondRed << 16) | (secondGreen << 8) | secondBlue;
 
-        const float v10 = -((local[0] * pos[0] + local[1] * pos[1]) + local[2] * pos[2]) + 0.5f - cfg->f14;
-        const float v11 = -((local[3] * pos[0] + local[4] * pos[1]) + local[5] * pos[2]) + 0.5f - cfg->f18;
-        job[10] = *(uint32_t*)&v10;
-        job[11] = *(uint32_t*)&v11;
-
-        for (int i = 0; i < 3; ++i)
-            job[12 + i] = pBones[i];
-
-        const uint32_t c0 =
-            (uint32_t)RoundInt(Saturate(cfg->f5c * cfg->f6c)) << 24 |
-            ((uint32_t)RoundInt(Saturate(cfg->f60)) & 0xff) << 16 |
-            ((uint32_t)RoundInt(Saturate(cfg->f64)) & 0xff) << 8 |
-            ((uint32_t)RoundInt(Saturate(cfg->f68)) & 0xff);
-        job[15] = c0;
-
-        const uint32_t c1 =
-            (uint32_t)RoundInt(Saturate(cfg->f84 * cfg->f5c)) << 24 |
-            ((uint32_t)RoundInt(Saturate(cfg->f74)) & 0xff) << 16 |
-            ((uint32_t)RoundInt(Saturate(cfg->f7c * cfg->f5c)) & 0xff) << 8 |
-            ((uint32_t)RoundInt(Saturate(cfg->f80)) & 0xff);
-        job[16] = c1;
-
-        ((uint8_t*)job)[0x44] = cfg->b9c;
-        ((uint8_t*)job)[0x45] = cfg->ba0;
-        ((uint8_t*)job)[0x46] = cfg->ba4;
-        ((uint8_t*)job)[0x47] = cfg->b88;
-    }
+    job.mFlags[0] = cfg->b9c;
+    job.mFlags[1] = cfg->ba0;
+    job.mFlags[2] = cfg->ba4;
+    job.mFlags[3] = cfg->b88;
 }
 
 // @ 0x00512840

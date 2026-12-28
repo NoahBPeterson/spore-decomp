@@ -3889,43 +3889,51 @@ int SP::cModelAnimData::GetBoneIDs(uint32_t* dst)
     return r->mBoneCount;
 }
 
+// The start of a vector of bindings (begin and end).
+struct cVec_007407d0 {
+    char* mpBegin;
+    char* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    char* data() { return mpBegin; }
+};
+
 // @ 0x007407d0
 bool SP::cModelInstanceRetail::CreateBinding(uint32_t a2, cIRefCount** out)
 {
-    cModelAnimData* B = AnimData();
-    cSkinBinding* c = B->mSkinBegin;
-    if (mDynamicDraw.p) {
-        void* v1 = (c == B->mSkinEnd) ? 0 : c;
-        void* v2 = (B->mBindCBegin == B->mBindCEnd) ? 0 : B->mBindCBegin;
-        cBindingObj* b = new("Graphics", 0, 0, 0, 0) cBindingT20(this, a2, v1, v2);
-        cHoldRef<cBindingObj> h(b);
-        cResOwner* o = ResOwner();
+    if (ResOwner() != 0) {
+        cModelAnimData* data = AnimData();
+        void* firstSkin = ((cVec_007407d0*)&data->mSkinBegin)->empty() ? 0 : ((cVec_007407d0*)&data->mSkinBegin)->data();
+        void* firstBone = ((cVec_007407d0*)&data->mBindCBegin)->empty() ? 0 : ((cVec_007407d0*)&data->mBindCBegin)->data();
+        cHoldRef<cBindingObj> binding(new("Graphics", 0, 0, 0, 0) cBindingT20(this, a2, firstSkin, firstBone));
+        cResOwner* owner = ResOwner();
+        cBindingObj* b = binding.p;
         cIRefCount* old = b->mTarget;
         if (old) { b->mTarget = 0; old->Release(); }
-        if (o->Validate(b->mKey, &b->mTarget)) {
+        if (owner->Validate(b->mKey, &b->mTarget)) {
             b->AddRef();
             *out = b;
             return true;
         }
         return false;
-    }
-    if (c != B->mSkinEnd) {
-        cBindingT9c* t = new("Graphics", 0, 0, 0, 0) cBindingT9c(this, a2, c);
-        cHoldRef<cBindingT9c> h(t);
-        if (ValidateB((char *)t)) {
-            t->AddRef();
-            *out = t;
+    } else {
+        cModelAnimData* data = AnimData();
+        if (!((cVec_007407d0*)&data->mSkinBegin)->empty()) {
+            void* skin = ((cVec_007407d0*)&data->mSkinBegin)->data();
+            cHoldRef<cBindingT9c> binding(new("Graphics", 0, 0, 0, 0) cBindingT9c(this, a2, skin));
+            if (ValidateB((char*)binding.p)) {
+                binding.p->AddRef();
+                *out = binding.p;
+                return true;
+            }
+        }
+        cHoldRef<cBindingT38> binding(new("Graphics", 0, 0, 0, 0) cBindingT38(this, a2));
+        if (ValidateA((char*)binding.p)) {
+            binding.p->AddRef();
+            *out = binding.p;
             return true;
         }
+        return false;
     }
-    cBindingT38* t = new("Graphics", 0, 0, 0, 0) cBindingT38(this, a2);
-    cHoldRef<cBindingT38> h(t);
-    if (ValidateA((char *)t)) {
-        t->AddRef();
-        *out = t;
-        return true;
-    }
-    return false;
 }
 
 extern "C" unsigned char g_013eb8a4[];

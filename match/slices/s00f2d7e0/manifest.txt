@@ -1,0 +1,1 @@
+slices/s00f2d7e0/s00f2d7e0.cpp  ?Read@ScenarioMarker@@QAE_NAAVcIObjectDatabaseIStream@SP@@@Z  00f2d7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

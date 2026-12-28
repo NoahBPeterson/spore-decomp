@@ -580,7 +580,7 @@ struct cSO {
     void GetCommunityName(cSPVector3_s00c8_8e30* out);
     void SetLocalExtents(float* e, float scale);
     bool func9C();
-    void func93F0(float* a, float* b);
+    void ScaleToFit(float* minSize, float* maxSize);
     cSO();
     void LocalToWorldTransform(Transform* out);
     void SetModel(int a1, void* b);
@@ -753,7 +753,7 @@ inline float* FloatMap::Insert(const u32& key)
 // ---- items of slice s00c8bb00 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays in the slice: not this object's)
+__declspec(noalias) float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays in the slice: not this object's)
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
@@ -1278,123 +1278,104 @@ float* FloatMap::Find(const u32& key)
   return &lower->mValue_14;
 }
 
-// @ 0x00c8c5d0
-extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
-{
-  PtrVec* nouns = sim->GetNouns();
-  FloatMap map;
-  map.mAnchor_04.mpParent_08 = 0;
-  map.mAnchor_04.mpLeft_04 = &map.mAnchor_04;
-  map.mAnchor_04.mpRight_00 = &map.mAnchor_04;
-  map.mAnchor_04.mColor_0c = 0;
-  map.mAnchor_04.mKey_10 = 0;
-
-  float fNounCount = (float)(s32)(nouns->mpEnd - nouns->mpBegin);
-  s32 total = 0;
-  for (s32 i = 0; i < (s32)fNounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    if (noun->mKind_28 == 1 || noun->mKind_28 == 0)
-      continue;
-    if (((cNoun_s00b8_d970*)noun)->FUN_00b8d970())
-      continue;
-    s32 districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
-    for (s32 d = 0; d < districtCount; ++d) {
-      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->getItems(d));
-      s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
-      total += buildingCount;
-      for (s32 b = 0; b < buildingCount; ++b) {
-        cBuilding* building = district->mpBegin_3c[b];
-        if ((int)((SP::cCityData*)building)->GetCaptureID() != -1) {
-          MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
-          MapNodeF* mapLower = &map.mAnchor_04;
-          u32 mapKey = (int)((SP::cCityData*)building)->GetCaptureID();
-          while (mapNode) {
-            if (mapNode->mKey_10 < mapKey)
-              mapNode = mapNode->mpRight_00;
-            else {
-              mapLower = mapNode;
-              mapNode = mapNode->mpLeft_04;
-            }
-          }
-          float* slot = 0;
-          if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
-            slot = &mapLower->mValue_14;
-          if (!slot)
-            slot = map.Find((int)((SP::cCityData*)building)->GetCaptureID());
-          *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
+// How the buildings of a city or a planet are shared between their owners.
+namespace building_share {
+struct NodeBase { NodeBase* mpNodeRight; NodeBase* mpNodeLeft; NodeBase* mpNodeParent; char mColor; };
+struct ShareNode : NodeBase { uint32_t mKey; float mValue; };
+struct ShareIterator { NodeBase* mpNode; ShareIterator(NodeBase* p) : mpNode(p) {} };
+inline bool operator!=(const ShareIterator& a, const ShareIterator& b) { return a.mpNode != b.mpNode; }
+struct ShareMap {
+    char mCompare; NodeBase mAnchor; uint32_t mnSize; int mAllocator;
+    ShareMap() : mAnchor(), mnSize(0) { reset(); }
+    ~ShareMap() { NodeBase* node = mAnchor.mpNodeParent; while (node) { DoNukeSubtree(node->mpNodeRight); NodeBase* const left = node->mpNodeLeft; operator delete[](node); node = left; } }
+    void reset() { mAnchor.mpNodeRight = &mAnchor; mAnchor.mpNodeLeft = &mAnchor; mAnchor.mpNodeParent = 0; mAnchor.mColor = 0; mnSize = 0; }
+    void DoNukeSubtree(NodeBase* node) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
+    float& operator[](const uint32_t& key) { return *((FloatMap*)this)->Find(key); }
+    ShareIterator end() { return ShareIterator(&mAnchor); }
+    ShareIterator find(const uint32_t& key)
+    {
+        NodeBase* current = mAnchor.mpNodeParent;
+        NodeBase* rangeEnd = &mAnchor;
+        while (current) {
+            if (!(((ShareNode*)current)->mKey < key)) { rangeEnd = current; current = current->mpNodeLeft; }
+            else current = current->mpNodeRight;
         }
-      }
+        if (rangeEnd != &mAnchor && !(key < ((ShareNode*)rangeEnd)->mKey)) return ShareIterator(rangeEnd);
+        return ShareIterator(&mAnchor);
     }
-  }
+};
+struct cBuilding : cBuilding_s00b7_e0a0 {   // GetValue
+    uint32_t GetOwner() { return ((SP::cCityData*)this)->GetCaptureID(); }
+};
+template <class T> struct PtrVector { T** mpBegin; T** mpEnd; T** mpCapacity; int mAllocator[2]; int size() const { return (int)(mpEnd - mpBegin); } T* operator[](int i) const { return mpBegin[i]; } };
+struct cDistrict { char pad[0x3c]; PtrVector<cBuilding> mBuildings; };
+struct cCity {
+    char pad[0x28]; int mKind; char pad2c[0x15c - 0x2c]; PtrVector<cDistrict> mDistricts;
+    bool IsRuined() { return ((cNoun_s00b8_d970*)this)->FUN_00b8d970(); }
+    cDistrict* GetDistrict(int index) { return (cDistrict*)((::cPlanetModel_s00b8_d190*)this)->getItems(index); }
+};
+}  // namespace building_share
 
-  s32 key = -1;
-  float result = FUN_00c8bee0(&map, total, &key);
-  *outKey = key;
-
-  MapNodeF* node = map.mAnchor_04.mpParent_08;
-  while (node) {
-    ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)node->mpRight_00);
-    MapNodeF* next = node->mpLeft_04;
-    operator delete[](node);
-    node = next;
-  }
-  return result;
+// The part of a planet's buildings that belongs to their largest owner, and who that is.
+// @ 0x00c8c5d0
+extern "C" float FUN_00c8c5d0(cSim* planet, s32* owner) throw(...)
+{
+    using namespace building_share;
+    PtrVector<building_share::cCity>& cities = *(PtrVector<building_share::cCity>*)planet->GetNouns();
+    ShareMap shares;
+    int total = 0;
+    const int cityCount = cities.size();
+    for (int i = 0; i < cityCount; ++i) {
+        building_share::cCity* const city = cities[i];
+        if (city->mKind != 1 && city->mKind != 0 && !city->IsRuined()) {
+            for (int j = 0, districtCount = city->mDistricts.size(); j < districtCount; ++j) {
+                building_share::cDistrict* const district = city->GetDistrict(j);
+                total += district->mBuildings.size();
+                for (int k = 0, buildingCount = district->mBuildings.size(); k < buildingCount; ++k) {
+                    building_share::cBuilding* const building = district->mBuildings[k];
+                    if (building->GetOwner() != -1) {
+                        if (shares.find(building->GetOwner()) != shares.end())
+                            shares[building->GetOwner()] += building->GetValue();
+                        else
+                            shares[building->GetOwner()] = building->GetValue();
+                    }
+                }
+            }
+        }
+    }
+    int best = -1;
+    const float share = FUN_00c8bee0((FloatMap*)&shares, total, &best);
+    *owner = best;
+    return share;
 }
 
+// The same for one city.
 // @ 0x00c8c7f0
-float FUN_00c8c7f0(cNoun* noun, s32* outKey)
+float FUN_00c8c7f0(cNoun* noun, s32* owner)
 {
-  FloatMap map;
-  map.mAnchor_04.mpParent_08 = 0;
-  map.mAnchor_04.mpLeft_04 = &map.mAnchor_04;
-  map.mAnchor_04.mpRight_00 = &map.mAnchor_04;
-  map.mAnchor_04.mColor_0c = 0;
-  map.mAnchor_04.mKey_10 = 0;
-
-  s32 total = 0;
-  if (noun->mKind_28 != 1 && noun->mKind_28 != 0 && !((cNoun_s00b8_d970*)noun)->FUN_00b8d970()) {
-    float fDistrictCount = (float)(s32)(noun->mpDistricts_160 - noun->mpDistricts_15c);
-    for (s32 d = 0; d < (s32)fDistrictCount; ++d) {
-      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->getItems(d));
-      s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
-      total += buildingCount;
-      for (s32 b = 0; b < buildingCount; ++b) {
-        cBuilding* building = district->mpBegin_3c[b];
-        if ((int)((SP::cCityData*)building)->GetCaptureID() != -1) {
-          MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
-          MapNodeF* mapLower = &map.mAnchor_04;
-          u32 mapKey = (int)((SP::cCityData*)building)->GetCaptureID();
-          while (mapNode) {
-            if (mapNode->mKey_10 < mapKey)
-              mapNode = mapNode->mpRight_00;
-            else {
-              mapLower = mapNode;
-              mapNode = mapNode->mpLeft_04;
+    using namespace building_share;
+    building_share::cCity* const city = (building_share::cCity*)noun;
+    int total = 0;
+    ShareMap shares;
+    if (city->mKind != 1 && city->mKind != 0 && !city->IsRuined()) {
+        for (int j = 0, districtCount = city->mDistricts.size(); j < districtCount; ++j) {
+            building_share::cDistrict* const district = city->GetDistrict(j);
+            total += district->mBuildings.size();
+            for (int k = 0, buildingCount = district->mBuildings.size(); k < buildingCount; ++k) {
+                building_share::cBuilding* const building = district->mBuildings[k];
+                if (building->GetOwner() != -1) {
+                    if (shares.find(building->GetOwner()) != shares.end())
+                        shares[building->GetOwner()] += building->GetValue();
+                    else
+                        shares[building->GetOwner()] = building->GetValue();
+                }
             }
-          }
-          float* slot = 0;
-          if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
-            slot = &mapLower->mValue_14;
-          if (!slot)
-            slot = map.Find((int)((SP::cCityData*)building)->GetCaptureID());
-          *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
         }
-      }
     }
-  }
-
-  s32 key = -1;
-  float result = FUN_00c8bee0(&map, total, &key);
-  *outKey = key;
-
-  MapNodeF* node = map.mAnchor_04.mpParent_08;
-  while (node) {
-    ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)node->mpRight_00);
-    MapNodeF* next = node->mpLeft_04;
-    operator delete[](node);
-    node = next;
-  }
-  return result;
+    int best = -1;
+    const float share = FUN_00c8bee0((FloatMap*)&shares, total, &best);
+    *owner = best;
+    return share;
 }
 
 // @ 0x00c8c9d0

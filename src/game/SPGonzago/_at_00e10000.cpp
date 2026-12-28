@@ -14,6 +14,9 @@ extern "C" char g_14803ac[];
 #include "SP/cSPMission.h"
 #include "SP/cIGonzagoSubsystem.h"
 #include "SP/cGameNounManager.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/UTFWinControls/IWinTextEdit.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
@@ -537,50 +540,6 @@ struct RefObj {
     virtual void AddRef();                                 // +0x04
     virtual void Release();                                // +0x08
 };
-struct IWindow_s00e1_df10 {
-    virtual void v00();                                    // +0x00
-    virtual void v01();                                    // +0x04
-    virtual void v02();                                    // +0x08
-    virtual IWindow_s00e1_df10* QueryInterface(uint32_t id);          // +0x0c
-    virtual void v04();                                    // +0x10
-    virtual void v05();                                    // +0x14
-    virtual void v06();                                    // +0x18
-    virtual uint32_t GetID();                              // +0x1c
-};
-struct IWindowFull {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-    virtual IWindowFull* QueryInterface(uint32_t id);      // +0x0c
-virtual void v04();
-virtual void v05();
-virtual void v06();
-    virtual uint32_t GetID();                              // +0x1c
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-    virtual void v20();
-    virtual void* GetValue();                              // +0x54
-virtual void v22();
-virtual void v23();
-    virtual void SetValue(uint32_t v, int flag);           // +0x60
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-    virtual void SetChecked(int a, bool b);                // +0x7c
-};
 struct MsgServer {
 virtual void v00();
 virtual void v01();
@@ -680,7 +639,7 @@ struct SearchDlg {
 
     Layout* layout() { return (Layout*)mLayout; }
 
-    bool handle(uint32_t* msg, int arg2);                 // 0x00e1df10
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);   // 0x00e1df10
     bool CheckString(WString* pString);                   // 0x00e1de60
     uint32_t getD4(int unused);                           // 0x00e1e100
     void shutdown();                                      // 0x00e1e120
@@ -1982,44 +1941,47 @@ public:
     }
     bool empty() const { return mpBegin == mpEnd; }
 };
-template <class T> static __forceinline T* QueryWindow(IWindow_s00e1_df10* window) { return window ? (T*)window->QueryInterface(0xcf428691) : 0; }
+// The text editing interface of a window, or null when there is no such window.
+static __forceinline EA::UTFWinControls::IWinTextEdit* TextEditOf(EA::UTFWin::IWindow* pWindow)
+{
+    return pWindow ? (EA::UTFWinControls::IWinTextEdit*)pWindow->AsInterface((EA::COM::InterfaceId)0xcf428691) : 0;
+}
 
 // @ 0x00e1df10
-bool SearchDlg::handle(uint32_t* msg, int arg2)
+bool SearchDlg::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
 {
-    IWindow_s00e1_df10* dialog = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1));
-    uint32_t kind = msg[2];
-    if (kind == 0x287259f6) {
-        switch ((*(IWindowFull**)msg)->GetID()) {
+    EA::UTFWin::IWindow* dialog = ((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1);
+    if (msg.mType == 0x287259f6) {
+        switch (msg.mSrc->GetId()) {
         case 0x7d4de46:
-            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)dialog, 1, 1);
+            SPUIHelpers::EndModal(dialog, 1, 1);
             break;
         case 0x5a725b4: {
             SearchText_s00e1_df10 name(0x51aa76bb);
-            IWindow_s00e1_df10* window = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
-            if (window) {
-                IWindowFull* edit = (IWindowFull*)window->QueryInterface(0xcf428691);
-                if (edit) {
-                    edit->SetValue((uint32_t)name.mpBegin, 0);
-                    IWindow_s00e1_df10* check = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
-                    if (check)
-                        ((IWindowFull*)check)->SetChecked(2, !name.empty());
-                }
+            EA::UTFWinControls::IWinTextEdit* edit = TextEditOf(((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
+            if (edit) {
+                edit->SetText(name.mpBegin, false);
+                EA::UTFWin::IWindow* check = ((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1);
+                if (check)
+                    check->SetFlag(2, !name.empty());
             }
             break;
         }
         }
-    } else if (kind == 0x9b1552d8) {
-        if ((*(IWindowFull**)msg)->GetID() == 0x7d4c4be) {
-            IWindowFull* edit = QueryWindow<IWindowFull>(((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1)));
-            EditText_s00e1_df10 text((const wchar_t*)edit->GetValue());
-            bool changed = CheckString((WString*)&text);
-            wchar_t* begin = text.mpBegin;
-            if (changed)
-                edit->SetValue((uint32_t)begin, 0);
-            IWindow_s00e1_df10* check = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
+    } else if (msg.mType == 0x9b1552d8) {
+        if (msg.mSrc->GetId() == 0x7d4c4be) {
+            EA::UTFWinControls::IWinTextEdit* edit = TextEditOf(((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
+            EditText_s00e1_df10 text(edit->GetText());
+            wchar_t* begin;
+            if (CheckString((WString*)&text)) {
+                begin = text.mpBegin;
+                edit->SetText(begin, false);
+            } else {
+                begin = text.mpBegin;
+            }
+            EA::UTFWin::IWindow* check = ((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1);
             if (check)
-                ((IWindowFull*)check)->SetChecked(2, begin != text.mpEnd);
+                check->SetFlag(2, begin != text.mpEnd);
             if (text.mpCapacity - begin > 1 && begin)
                 operator delete[](begin);
         }
@@ -2624,86 +2586,135 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         (*(void (__thiscall**)(void*))(*(char**)prop + 4))(prop);
 }
 
-// @ 0x00e1ef90
-void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
+// What a palette's rollover handling uses.
+struct cRolloverRect_s00e1ef90 { float mLeft, mTop, mRight, mBottom; };
+struct cRolloverPoint_s00e1ef90 {
+    float mX, mY;
+    cRolloverPoint_s00e1ef90(float x, float y) : mX(x), mY(y) {}
+    cRolloverPoint_s00e1ef90(const cRolloverPoint_s00e1ef90& p) : mX(p.mX), mY(p.mY) {}
+};
+struct cRolloverWindow_s00e1ef90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual int GetCommandID();                                                          // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual const cRolloverRect_s00e1ef90* GetArea();                                    // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool bSet);                                           // +0x7c
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+    virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual cRolloverPoint_s00e1ef90 ToGlobalCoordinates(cRolloverPoint_s00e1ef90 p);    // +0xc0
+    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual cRolloverWindow_s00e1ef90* FindWindowByID(u32 id, bool bRecurse);            // +0xf0
+};
+struct cRolloverAudio_s00e1ef90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c();
+    virtual uint32_t GetObject();                                                        // +0x20
+};
+struct cRolloverProperties_s00e1ef90 {
+    virtual void AddRef();
+    virtual void Release();                                                              // +0x04
+};
+struct cRolloverPropertyManager_s00e1ef90 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(u32 instance, u32 group, void* out);                    // +0x2c
+};
+struct cRolloverAbilities_s00e1ef90 {
+    virtual void Destroy();
+    virtual void AddRef();                                                               // +0x04
+    virtual void Release();                                                              // +0x08
+};
+struct cRolloverPropertiesRef_s00e1ef90 {
+    cRolloverProperties_s00e1ef90* mpObject;
+    cRolloverPropertiesRef_s00e1ef90() : mpObject(0) {}
+    ~cRolloverPropertiesRef_s00e1ef90() { if (mpObject) mpObject->Release(); }
+};
+struct cRolloverItem_s00e1ef90 { char m_pad00[0xc]; ResourceKey mKey; };                 // +0x0c
+struct cRolloverInfo_s00e1ef90 { char m_pad00[0x2c]; int mModelType; };                  // +0x2c
+struct cRolloverEntry_s00e1ef90 { int m00, m04; cRolloverItem_s00e1ef90* mpItem; };
+struct cRolloverPalette_s00e1ef90 {
+    char m_pad00[0x34];
+    cList mSeen;                                 // +0x34
+    char m_pad35[0x44 - 0x35];
+    cRolloverInfo_s00e1ef90* mpInfo;             // +0x44
+    char m_pad48[0xbc - 0x48];
+    void* mpRollover;                            // +0xbc
+    cRolloverEntry_s00e1ef90* mpBegin;           // +0xc0
+    cRolloverEntry_s00e1ef90* mpEnd;             // +0xc4
+};
+struct cRolloverMissionUI_s00e1ef90 { char m_pad00[0x5c]; VecHolder* mpNewItems; };      // +0x5c
+struct cRolloverKey_s00e1ef90 { u32 mInstance, mType, mGroup; cRolloverKey_s00e1ef90() : mInstance(0), mType(0), mGroup(0) {} };
+extern u32 g_015a5200;                           // 0x015a5200, the group of the model type configurations
+
+static __forceinline void* ConstructAbilities_s00e1ef90(void* memory, const ResourceKey& key, const cRolloverInfo_s00e1ef90* info)
 {
-    if (item == 0)
+    return new (memory) SP::cSPEditorVehicleAbilities(key, info->mModelType, 0x14880158, 0, true);
+}
+
+// @ 0x00e1ef90
+// A palette item gains or loses the mouse: shows the item's rollover with its abilities beside it, or hides it.
+void __fastcall FUN_00e1ef90(void* pThis, int, void* pWindow, bool bEnter)
+{
+    cRolloverPalette_s00e1ef90* const self = (cRolloverPalette_s00e1ef90*)pThis;
+    cRolloverWindow_s00e1ef90* const window = (cRolloverWindow_s00e1ef90*)pWindow;
+    if (!window)
         return;
-
-    int idx = (*(int (__thiscall**)(void*))(*(char**)item + 0x1c))(item);
-    int count = (*(int*)((char*)self + 0xc4) - *(int*)((char*)self + 0xc0)) / 0xc;
-    int rec = idx - 0x66652c2;
-    if ((u32)rec >= (u32)count)
+    const u32 index = window->GetCommandID() - 0x66652c2;
+    if (index >= (u32)(self->mpEnd - self->mpBegin))
         return;
+    cRolloverWindow_s00e1ef90* const highlight = window->FindWindowByID(0x60b0e48, false);
+    if (highlight)
+        highlight->SetFlag(1, bEnter);
+    if (bEnter) {
+        cRolloverAudio_s00e1ef90* const audio = (cRolloverAudio_s00e1ef90*)GetSystemAT();
+        RecordEvent2(0x8821b509, audio ? audio->GetObject() : 0);
+        cRolloverItem_s00e1ef90* const item = self->mpBegin[index].mpItem;
+        VecHolder* const newItems = ((cRolloverMissionUI_s00e1ef90*)SP::MissionUI())->mpNewItems;
+        newItems->remove_head(window->GetCommandID());
+        self->mSeen.FUN_00eada10((const int*)&item->mKey);
 
-    void* roll = (*(void* (__thiscall**)(void*, u32, int))(*(char**)item + 0xf0))(item, 0x60b0e48, 0);
-    if (roll != 0)
-        (*(void (__thiscall**)(void*, int, int))(*(char**)roll + 0x7c))(roll, 1, flag);
-
-    if (flag == 0) {
-        ((SP::cSPPaletteItemRollover_s005e_cf80*)*(void**)((char*)self + 0xbc))->ResetRollover();
-        return;
-    }
-
-    void* audio = GetSystemAT();
-    uint32_t audioObj = audio ? (*(uint32_t (__thiscall**)(void*))(*(char**)audio + 0x20))(audio) : 0;
-    RecordEvent2(0x8821b509, audioObj);
-
-    void* recPtr = (char*)*(void**)((char*)self + 0xc0) + rec * 0xc;
-    void* ref = *(void**)((char*)recPtr + 8);
-
-    void* wrapObj = SP::MissionUI();
-    void* wrap = *(void**)((char*)wrapObj + 0x5c);
-    ((VecHolder*)wrap)->remove_head(idx);
-    ((cList*)((char*)self + 0x34))->FUN_00eada10((const int*)((char*)ref + 0xc));
-
-    void* holder = *(void**)((char*)self + 0x44);
-    int key = *(int*)((char*)holder + 0x2c);
-    if (key != -1) {
-        int mt = SP::Editor::GetConfigFromModelType(key);
-        if (mt != -1) {
-            u32 loc[3] = { 0, 0, 0 };
-            void* propObj = 0;
-            void* pp = ((AutoRefCount*)&propObj)->AsPPTypeParam();
-            void* pm = SP::PropertyManager();
-            (*(void (__thiscall**)(void*, int, u32, void*))(*(char**)pm + 0x2c))(pm, mt, 0x015a5200, pp);
-            if (propObj != 0) {
-                GetPropertyAsKey_006a1250(propObj, 0x4aa3989, loc);
-                if (loc[0] != 0) {
-                    void* propObj2 = 0;
-                    void* pp2 = ((AutoRefCount*)&propObj2)->AsPPTypeParam();
-                    void* pm2 = SP::PropertyManager();
-                    (*(void (__thiscall**)(void*, u32, u32, void*))(*(char**)pm2 + 0x2c))(pm2, loc[1], loc[2], pp2);
-                    if (propObj2 != 0) {
-                        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propObj2, 0x4ab54c1, &loc[0]);
-                        (*(void (__thiscall**)(void*))(*(char**)propObj2 + 4))(propObj2);
+        u32 abilityList = 0;
+        if (self->mpInfo->mModelType != -1) {
+            cRolloverKey_s00e1ef90 key;
+            const int config = SP::Editor::GetConfigFromModelType(self->mpInfo->mModelType);
+            if (config != -1) {
+                cRolloverPropertiesRef_s00e1ef90 properties;
+                ((cRolloverPropertyManager_s00e1ef90*)SP::PropertyManager())->GetPropertyList(config, g_015a5200, ((::AutoRefCount*)&properties)->AsPPTypeParam());
+                if (properties.mpObject) {
+                    GetPropertyAsKey_006a1250(properties.mpObject, 0x4aa3989, &key);
+                    if (key.mInstance != 0) {
+                        cRolloverPropertiesRef_s00e1ef90 block;
+                        ((cRolloverPropertyManager_s00e1ef90*)SP::PropertyManager())->GetPropertyList(key.mInstance, key.mGroup, ((::AutoRefCount*)&block)->AsPPTypeParam());
+                        if (block.mpObject)
+                            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)block.mpObject, 0x4ab54c1, &abilityList);
                     }
                 }
-                (*(void (__thiscall**)(void*))(*(char**)propObj + 4))(propObj);
             }
         }
+
+        void* const memory = operator new(0x64, kAllocNameUI, 0, 0, 0, 0);
+        cRolloverAbilities_s00e1ef90* const abilities = memory
+            ? (cRolloverAbilities_s00e1ef90*)ConstructAbilities_s00e1ef90(memory, item->mKey, self->mpInfo) : 0;
+        if (abilities)
+            abilities->AddRef();
+        ((SpaceInv*)self->mpRollover)->SetItem((SP::cSPPaletteItem_s005e_e480*)item, (SP::cSPPaletteInfo_s005e_e480*)self->mpInfo,
+                                               (SP::cSPEditorVehicleAbilities*)abilities, true);
+        const cRolloverRect_s00e1ef90* const area = window->GetArea();
+        const float top = area->mTop;
+        const float bottom = area->mBottom;
+        const cRolloverPoint_s00e1ef90 corner = window->ToGlobalCoordinates(cRolloverPoint_s00e1ef90(0.0f, bottom - top));
+        ((cSPUIPropertyLayout*)self->mpRollover)->SetPositionAndOffset(corner.mX, corner.mY, -10.0f, 5.0f);
+        ((SP::cSPPaletteItemRollover_s005e_cf80*)self->mpRollover)->AddBox(2);
+        if (abilities)
+            abilities->Release();
+    } else {
+        ((SP::cSPPaletteItemRollover_s005e_cf80*)self->mpRollover)->ResetRollover();
     }
-
-    void* mem = operator new[](0x64, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
-    void* veh = 0;
-    if (mem != 0) {
-        veh = new (mem) SP::cSPEditorVehicleAbilities(*(ResourceKey*)ref, *(u32*)((char*)holder + 0x2c), 0x14880158, 0, true);
-        if (veh != 0)
-            (*(void (__thiscall**)(void*))(*(char**)veh + 4))(veh);
-    }
-    ((SpaceInv*)*(void**)((char*)self + 0xbc))->SetItem((SP::cSPPaletteItem_s005e_e480*)ref,
-        (SP::cSPPaletteInfo_s005e_e480*)*(void**)((char*)self + 0x44), (SP::cSPEditorVehicleAbilities*)veh, true);
-
-    int* pv = (int*)(*(int (__thiscall**)(void*))(*(char**)item + 0x34))(item);
-    float d = *(float*)((char*)pv + 0xc) - *(float*)((char*)pv + 4);
-    float local[2] = { 0.0f, d };
-    (*(void (__thiscall**)(void*, float*))(*(char**)item + 0xc0))(item, local);
-
-    ((cSPUIPropertyLayout*)(*(void**)((char*)self + 0xbc)))->SetPositionAndOffset(local[0], local[1], -10.0f, 5.0f);
-    ((SP::cSPPaletteItemRollover_s005e_cf80*)*(void**)((char*)self + 0xbc))->AddBox(2);
-
-    if (veh != 0)
-        (*(void (__thiscall**)(void*))(*(char**)veh + 8))(veh);
 }
 
 // @ 0x00e1f2c0

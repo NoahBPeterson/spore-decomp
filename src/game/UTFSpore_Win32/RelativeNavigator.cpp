@@ -45,36 +45,6 @@ int g_1440aec = -4;   // 0x01440AEC
 }
 namespace EA {
 namespace UTFWinControls {
-typedef void* (__thiscall *Nav_ItFn)(void*, int);       // vt[0x48]
-}
-}
-namespace EA {
-namespace UTFWinControls {
-typedef void* (__thiscall *Nav_GetFn)(void*);           // vt[0x10]
-}
-}
-namespace EA {
-namespace UTFWinControls {
-typedef void** (__thiscall *Nav_IterFn)(void*, void*);  // vt[0xcc]/vt[0xd0]
-}
-}
-namespace EA {
-namespace UTFWinControls {
-typedef void  (__thiscall *Nav_SetIterFn)(void*, void*, void*);  // vt[0xd4]
-}
-}
-namespace EA {
-namespace UTFWinControls {
-typedef int   (__thiscall *Nav_FlagFn)(void*);          // vt[0x28]
-}
-}
-namespace EA {
-namespace UTFWinControls {
-typedef void  (__thiscall *Nav_VisitFn)(void*, int, void*);      // vt[0x4c]
-}
-}
-namespace EA {
-namespace UTFWinControls {
 class Navigator { public:
     void* vt0;                                                         // +0x00
     void* vt4;                                                         // +0x04
@@ -104,132 +74,138 @@ char const* EA::UTFWinControls::BasicFactory_RelativeNavigator::GetClassNameById
     return "RelativeNavigator";
 }
 
+namespace EA { namespace UTFWinControls {
+class cNavWindow;
+struct cNavNode { cNavNode* mpNext; cNavNode* mpPrev; };             // the link of a window in its parent's list of children
+// An iterator over the children of a window.
+struct cNavIterator {
+    cNavNode* mpNode;
+    cNavIterator() {}
+    cNavIterator(const cNavIterator& x) : mpNode(x.mpNode) {}
+    __forceinline cNavWindow* operator*() const { return (cNavWindow*)((char*)mpNode + g_1440aec); }
+    __forceinline cNavIterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+    __forceinline cNavIterator& operator--() { mpNode = mpNode->mpPrev; return *this; }
+    __forceinline bool operator==(const cNavIterator& x) const { return mpNode == x.mpNode; }
+    __forceinline bool operator!=(const cNavIterator& x) const { return mpNode != x.mpNode; }
+};
+class cNavWindow {                                                   // EA::UTFWin::IWindow
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual cNavWindow* GetParent();                                 // +0x10
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int GetFlags();                                          // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8();
+    virtual cNavIterator GetChildrenBegin();                         // +0xcc
+    virtual cNavIterator GetChildrenEnd();                           // +0xd0
+    virtual cNavIterator GetChildIterator(cNavWindow* child);        // +0xd4
+    __forceinline int IsEnabled() { return GetFlags() & 2; }
+};
+class cNavManager {                                                  // EA::UTFWin::IWindowManager
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual cNavWindow* GetFocus(int kind);                          // +0x48
+    virtual void SetFocus(int kind, cNavWindow* window);             // +0x4c
+};
+} }
+
 // @ 0x00980760
+// Moves the focus from the window that has it to a sibling (modes 0 to 3: previous, next, and both again wrapping around),
+// to its first or last child (4 and 5) or to its parent (6).  Only enabled windows get the focus.
 bool EA::UTFWinControls::Navigator::Navigate(void* mgr, int cmd)
 {
-    void* it = VSLOT(EA::UTFWinControls::Nav_ItFn, mgr, 0x48)(mgr, cmd);
-    if (!it) return false;
+    cNavManager* const manager = (cNavManager*)mgr;
+    cNavWindow* const window = manager->GetFocus(cmd);
+    if (!window)
+        return false;
 
-    void* found;
+    cNavWindow* target;
     switch (mode) {
     case 0: case 1: case 2: case 3: {
-        void* list = VSLOT(EA::UTFWinControls::Nav_GetFn, it, 0x10)(it);
-        if (!list) return false;
-
-        // vt[0xcc]/vt[0xd0] are begin()/end(): they build an iterator in the
-        // caller's slot and return a pointer to it; *ret is the node.
-        void* ib0;
-        void* ib1;
-        void** pend = VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xd0)(list, &ib0);
-        void** pbeg = VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xcc)(list, &ib1);
-        if (*pend == *pbeg) return false;
-
-        void* start;
-        VSLOT(EA::UTFWinControls::Nav_SetIterFn, list, 0xd4)(list, &start, it);
-
-        void* ib2;
-        if (start == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xd0)(list, &ib2)) return false;
-
+        cNavWindow* const parent = window->GetParent();
+        if (!parent || parent->GetChildrenBegin() == parent->GetChildrenEnd())
+            return false;
+        cNavIterator it(parent->GetChildIterator(window));
+        const cNavIterator start(it);
+        if (it == parent->GetChildrenEnd())
+            return false;
         switch (mode) {
-        case 0: {
-            void* ib;
-            if (start == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xcc)(list, &ib)) return false;
+        case 0:
             for (;;) {
-                void* node = *(void**)((char*)start + 4);
-                start = node;
-                void* obj = (char*)node + EA::UTFWinControls::g_1440aec;
-                if (VSLOT(EA::UTFWinControls::Nav_FlagFn, obj, 0x28)(obj) & 2) { found = obj; break; }
-                void* ib3;
-                if (start == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xcc)(list, &ib3)) return false;
+                if (it == parent->GetChildrenBegin())
+                    return false;
+                --it;
+                if ((*it)->IsEnabled())
+                    break;
             }
             break;
-        }
-        case 1: {
-            void* cur = *(void**)start;
-            start = cur;
-            void* ib;
-            if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xd0)(list, &ib)) return false;
-            for (;;) {
-                void* obj = (char*)cur + EA::UTFWinControls::g_1440aec;
-                if (VSLOT(EA::UTFWinControls::Nav_FlagFn, obj, 0x28)(obj) & 2) { found = obj; break; }
-                cur = *(void**)cur;
-                start = cur;
-                void* ib2b;
-                if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xd0)(list, &ib2b)) return false;
+        case 1:
+            for (++it;; ++it) {
+                if (it == parent->GetChildrenEnd())
+                    return false;
+                if ((*it)->IsEnabled())
+                    break;
             }
             break;
-        }
-        case 2: {
-            void* cur = start;
-            for (;;) {
-                void* ib;
-                if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xcc)(list, &ib)) {
-                    void* ie;
-                    cur = *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xd0)(list, &ie);
-                }
-                void* node = *(void**)((char*)cur + 4);
-                cur = node;
-                if (cur == start) return false;
-                void* obj = (char*)node + EA::UTFWinControls::g_1440aec;
-                if (VSLOT(EA::UTFWinControls::Nav_FlagFn, obj, 0x28)(obj) & 2) { found = obj; break; }
-            }
+        case 2:
+            do {
+                if (it == parent->GetChildrenBegin())
+                    it = parent->GetChildrenEnd();
+                --it;
+                if (it == start)
+                    return false;
+            } while (!(*it)->IsEnabled());
+            break;
+        case 3:
+            do {
+                ++it;
+                if (it == parent->GetChildrenEnd())
+                    it = parent->GetChildrenBegin();
+                if (it == start)
+                    return false;
+            } while (!(*it)->IsEnabled());
             break;
         }
-        case 3: {
-            void* cur = start;
-            for (;;) {
-                cur = *(void**)cur;
-                void* ie;
-                if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xd0)(list, &ie)) {
-                    void* ib;
-                    cur = *VSLOT(EA::UTFWinControls::Nav_IterFn, list, 0xcc)(list, &ib);
-                }
-                if (cur == start) return false;
-                void* obj = (char*)cur + EA::UTFWinControls::g_1440aec;
-                if (VSLOT(EA::UTFWinControls::Nav_FlagFn, obj, 0x28)(obj) & 2) { found = obj; break; }
-            }
-            break;
-        }
-        }
+        target = *it;
         break;
     }
     case 4: {
-        void* cur;
-        void* ib;
-        VSLOT(EA::UTFWinControls::Nav_IterFn, it, 0xcc)(it, &cur);
-        if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, it, 0xd0)(it, &ib)) return false;
-        for (;;) {
-            void* obj = (char*)cur + EA::UTFWinControls::g_1440aec;
-            if (VSLOT(EA::UTFWinControls::Nav_FlagFn, obj, 0x28)(obj) & 2) { found = obj; break; }
-            cur = *(void**)cur;
-            void* ie;
-            if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, it, 0xd0)(it, &ie)) return false;
+        cNavIterator it(window->GetChildrenBegin());
+        for (;; ++it) {
+            if (it == window->GetChildrenEnd())
+                return false;
+            if ((*it)->IsEnabled())
+                break;
         }
+        target = *it;
         break;
     }
     case 5: {
-        void* cur;
-        void* ib;
-        VSLOT(EA::UTFWinControls::Nav_IterFn, it, 0xd0)(it, &cur);
-        if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, it, 0xcc)(it, &ib)) return false;
+        cNavIterator it(window->GetChildrenEnd());
         for (;;) {
-            void* node = *(void**)((char*)cur + 4);
-            cur = node;
-            void* obj = (char*)node + EA::UTFWinControls::g_1440aec;
-            if (VSLOT(EA::UTFWinControls::Nav_FlagFn, obj, 0x28)(obj) & 2) { found = obj; break; }
-            void* ib2;
-            if (cur == *VSLOT(EA::UTFWinControls::Nav_IterFn, it, 0xcc)(it, &ib2)) return false;
+            if (it == window->GetChildrenBegin())
+                return false;
+            --it;
+            if ((*it)->IsEnabled())
+                break;
         }
+        target = *it;
         break;
     }
-    case 6: {
-        found = VSLOT(EA::UTFWinControls::Nav_GetFn, it, 0x10)(it);
+    case 6:
+        target = window->GetParent();
         break;
-    }
     default:
         return true;
     }
-    if (found) VSLOT(EA::UTFWinControls::Nav_VisitFn, mgr, 0x4c)(mgr, cmd, found);
+    if (target)
+        manager->SetFocus(cmd, target);
     return true;
 }
 extern "C" void* kWinProcBaseVtbl[];

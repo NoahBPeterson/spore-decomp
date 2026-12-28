@@ -1579,56 +1579,70 @@ void __fastcall FUN_00f41890(void* self, int, int* node)
     }
 }
 
-// @ 0x00f41bb0
-void __fastcall FUN_00f41bb0(void* self, int dummy, int unused, void* arg) {
-    (void)dummy; (void)unused;
-    if (self) {
-        void* w = vc_p1(self, 0x0c, 0x175cdc9);
-        if (w && *(int*)((char*)w + 0x38) == 9) return;
-    }
-    int id = (int)vc_p(self, 0x20);
-    switch (id) {
-    case 0x18eb45e: {
-        void* o = FUN_00ac8960(self);
-        void* p = FUN_004df550(::SP::GetSpeciesManagerInstance(), 0, (int)arg);
-        if (!p) return;
-        FUN_00c222f0(o, 0, p);
-        if (!((*(unsigned*)((char*)o + 0xb58) >> 9) & 1)) return;
-        FUN_004df3e0(::SP::GetSpeciesManagerInstance(), 0, p);
-        return;
-    }
-    case 0x070703b3: {
-        void* o = FUN_00b67720(self);
-        void* sub = (char*)o + 0x34;
-        ((void(__fastcall*)(void*,int,int))(*(void***)sub)[0x94/4])(sub, 0, (int)arg);
-        return;
-    }
-    case 0x018c6de8: {
-        void* o = FUN_00ae6760(self);
-        void* sub = (char*)o + 0x34;
-        ((void(__fastcall*)(void*,int,int))(*(void***)sub)[0x94/4])(sub, 0, (int)arg);
-        return;
-    }
-    case 0x018ebadc: {
-        void* o = FUN_00b67740(self);
-        FUN_00c37180(o, 0, arg, 1);
-        return;
-    }
-    default: break;
-    }
-    FUN_00f41890(arg, 0, (int*)FUN_006c0200(self, 0));
-}
-
 } // namespace ns_f40d00
 
 namespace ns_f41cf0 {
 
 struct cGameNounManager_s00f42580 { void* GetAvatar(); };
-void __cdecl FUN_00f41bb0_impl(void** pSelf, void* avatar, void** pV);
+struct NounPart_00f41bb0 { char mPad00[0x38]; int mKind; };
+struct Noun_00f41bb0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual NounPart_00f41bb0* Cast(uint32_t type);         // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetNounType();                              // +0x20
+};
+struct NounModel_00f41bb0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90();
+    virtual void SetModelKey(void* key);                    // +0x94
+};
+struct ModelOwner_00f41bb0 { char mPad00[0x34]; NounModel_00f41bb0 mModel; };
+struct Creature_00f41bb0 { char mPad00[0xb58]; uint32_t mFlags; };
+static __forceinline bool GetBit_00f41bb0(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
+
+// @ 0x00f41bb0
+// Gives a noun of the scenario the asset with the given key, by the noun's type.
 static __declspec(noinline) void __cdecl FUN_00f41bb0(void* self, void* avatar, void* v)
 {
-    if (avatar)
-        FUN_00f41bb0_impl(&self, *(void**)avatar, &v);
+    Noun_00f41bb0* const noun = (Noun_00f41bb0*)avatar;
+    NounPart_00f41bb0* const part = noun ? noun->Cast(0x175cdc9) : 0;
+    if (part && part->mKind == 9)
+        return;
+    switch (noun->GetNounType()) {
+    case 0x18c6de8:
+        ((ModelOwner_00f41bb0*)::FUN_00ae6760((VObj*)noun))->mModel.SetModelKey(v);
+        break;
+    case 0x18eb45e: {
+        Creature_00f41bb0* const creature = (Creature_00f41bb0*)::FUN_00ac8960((VObj*)noun);
+        void* const profile = ((void*(__thiscall*)(void*, void*))ns_f40d00::FUN_004df550)(::SP::GetSpeciesManagerInstance(), v);
+        if (profile) {
+            ((void(__thiscall*)(void*, void*))ns_f40d00::FUN_00c222f0)(creature, profile);
+            if (GetBit_00f41bb0(creature->mFlags, 9))
+                ((void(__thiscall*)(void*, void*))ns_f40d00::FUN_004df3e0)(::SP::GetSpeciesManagerInstance(), profile);
+        }
+        break;
+    }
+    case 0x18ebadc: {
+        void* const ufo = ::FUN_00b67740((VObj*)noun);
+        ((void(__thiscall*)(void*, void*, int))ns_f40d00::FUN_00c37180)(ufo, v, 1);
+        break;
+    }
+    case 0x70703b3:
+        ((ModelOwner_00f41bb0*)::FUN_00b67720((VObj*)noun))->mModel.SetModelKey(v);
+        break;
+    case 0x18c88e4:
+    case 0x2a8fb3f:
+    case 0x3a2511e:
+    case 0x403df5c:
+    case 0x74e0069:
+    case 0x7b38ba7:
+        ((void(__thiscall*)(void*, void*))ns_f40d00::FUN_00f41890)(self, ((void*(__thiscall*)(void*))ns_f40d00::FUN_006c0200)(noun));
+        break;
+    }
 }
 struct V3 { int a, b, c; };
 
@@ -4305,8 +4319,10 @@ void* IObj20::FUN_00f46b50() {
 
 } // namespace ns_f46560
 
+struct LocalInputState { void OnMouseWheel(float, float, float); };   // 0x00697b20, SPEngine/SmallFunctions.cpp
 namespace ns_f4ef20 {
 namespace SP {
+typedef void (::LocalInputState::*MouseMoveFn)(float x, float y, int button);
 
 float fabs_f(float v);      // 0x011e08c8
 struct cCtx { void Key(int code, int value); void Pointer(int code, float a, float b, int pressed); void Move(int pressed, float x, float y); };
@@ -4372,7 +4388,7 @@ struct cGameCameraController {
     void DragUpdate(float dt);
 };
 extern float g_brushVec[3];
-extern char g_latchB0, g_latchB1;
+static bool g_latchB0, g_latchB1;   // 0x016c91b0, 0x016c91b1
 extern int g_frameWord;
 extern "C" char g_1102b20[];
 extern "C" char g_1102b2f[];
@@ -4407,8 +4423,9 @@ float cGameCameraController::SampleCurveValue()
     return mParam374 + (mParam378 - mParam374) * x;
 }
 
+// inline: retail's callers do not rely on which registers it leaves alone.
 // @ 0x00f4f530
-void cChannel::Advance(float dt)
+inline void cChannel::Advance(float dt)
 {
     float d = mStart - mCur;
     if (d > 0.0f) {
@@ -4479,30 +4496,31 @@ char cGameCameraController::SetParams(int op, float a, float b, float c)
 // @ 0x00f4f7a0
 char cGameCameraController::OnPointer(float x, float y, int pressed)
 {
-    mDragFlag318 = 1;
-    mCtx31c.Move(pressed, x, y);
-    if (mPressed319 == 0 && *((char*)mpPtr380 + (int)this - 0xa8) != 0) {
-        float dx = mBrushY34c - y;
-        float dy = mBrushX348 - x;
-        dx = dx < -20.0f ? -20.0f : (dx > 20.0f ? 20.0f : dx);
-        float ax = -mParam298 * dx;
-        dy = dy < -20.0f ? -20.0f : (dy > 20.0f ? 20.0f : dy);
-        float ay = fabs_f(ax) > 0.0f ? (mChanB.mParamA + ax) : 0.0f;
-        (void)ay;
-        if (fabs_f(ax) > 0.0f) {
-            mTween28c = mChanB.mParamA + ax; g_latchB1 = 0;
-            if (mTween28c != mChanB.mTween) { mChanB.mPrev = mChanB.mParamA; mChanB.mTween = mTween28c; mChanB.mFlag = 1; }
-        } else if (g_latchB1 == 0) { g_latchB1 = 1; mChanB.Advance(0.3f); }
-        ax = -mParam29c * dy;
-        if (fabs_f(ax) > 0.0f) {
-            float v = mChanA.mParamA + ax;
-            ax = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
-            mTween290 = ax; g_latchB0 = 0;
-            if (ax != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA; mChanA.mFlag = 1; mChanA.mTween = mTween290;
-                return pressed != 0;
-            }
-        } else if (g_latchB0 == 0 && fabs_f(ax) <= 0.0f) { g_latchB0 = 1; mChanA.Advance(0.3f); }
+    mDragFlag318 = true;
+    const float lastX = mBrushX348;
+    const float lastY = mBrushY34c;
+    (((::LocalInputState*)&mCtx31c)->*reinterpret_cast<MouseMoveFn>(&::LocalInputState::OnMouseWheel))(x, y, pressed);
+    if (!mPressed319 && *((char*)this + (int)mpPtr380 - 0xa8)) {
+        const float dx = mBrushX348 - lastX;
+        const float dy = mBrushY34c - lastY;
+        const float yaw = -(mParam298 * SseClamp(dx, -20.0f, 20.0f));
+        const float pitch = mParam29c * SseClamp(dy, -20.0f, 20.0f);
+        if (fabs(yaw) > 0.0f) {
+            mTween28c = mChanB.mParamA + yaw;
+            g_latchB1 = false;
+            mChanB.SetTween(mTween28c);
+        } else if (!g_latchB1) {
+            g_latchB1 = true;
+            mChanB.Advance(K_03f);
+        }
+        if (fabs(pitch) > 0.0f) {
+            g_latchB0 = false;
+            mTween290 = SseClamp(mChanA.mParamA + pitch, mParam2ac, mParam2b0);
+            mChanA.SetTween(mTween290);
+        } else if (!g_latchB0) {
+            g_latchB0 = true;
+            mChanA.Advance(K_03f);
+        }
     }
     return pressed != 0;
 }

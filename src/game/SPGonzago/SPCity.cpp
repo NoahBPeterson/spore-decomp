@@ -1248,7 +1248,6 @@ struct cCity_s00bd_91e0 {
     void ShowTransitionWarning();                           // 0x00bd91e0
     bool HasTradePartner(uint32_t nEmpireID);               // 0x00bd9260
     cCity_s00bd_91e0* FindNearestCity(int32_t nReason);                // 0x00bd92d0
-    float PrintBuildingCount(float fValue);                 // 0x00bd9440
     float GetCityRadius();                                  // 0x00bd9470
     Vector3* GetWallsCenter(Vector3* pOut);                 // 0x00bd9480
     void UpdateTurretLayout(void* pOwner);                  // 0x00bd94a0
@@ -8443,9 +8442,13 @@ cCity_s00bd_91e0* cCity_s00bd_91e0::FindNearestCity(int32_t nReason)
 struct cScoreTable_s00bd9440 { __forceinline float Score(int32_t nBuildings, int32_t nPopulation, float fValue) { return ((float (__thiscall*)(void*, int32_t, int32_t, float))&::FUN_00ceeb20)(this, nBuildings, nPopulation, fValue); } }; // 0x00ceeb20
 struct cScoreTable; extern cScoreTable g_ScoreTable;              // 0x0169c254
 
+struct cCityTradeValue_s00bd9440 : cCity_s00bd_91e0 {
+    float ScaleTradeValue(float fValue);                    // 0x00bd9440
+};
+
 // @ 0x00bd9440
 // returns the score table's value for this city's size (at least 1.0)
-float cCity_s00bd_91e0::PrintBuildingCount(float fValue)
+float cCityTradeValue_s00bd9440::ScaleTradeValue(float fValue)
 {
     return ((cScoreTable_s00bd9440&)g_ScoreTable).Score(mBuildings.mpEnd - mBuildings.mpBegin, mRoboPopulation, fValue);
 }
@@ -14669,55 +14672,6 @@ cRefList* cAgentAction::ClearRefs()
     return &mRefs0e4;
 }
 
-// @ 0x00be41b0
-void S::FUN_00be41b0()
-{
-  char* self = (char*)this;
-  int u = ((int (__thiscall*)(void*))VFn(this, 0x4c))(this);
-  void* nm = SP::NounManager();
-  int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
-      nm, 0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, 0x18c43e8);
-  int n = (*(int*)((char*)v + 8) - *(int*)((char*)v + 4)) >> 2;
-  int* tool = (int*)(void*)((CivStub_s00bf_1780*)mp590)->FUN_00bf1780(2);
-  int count = 0;
-  for (int i = 0; i < n; ++i) {
-    int* elem = ((int**)((char*)v + 4))[i];
-    if (((int (__thiscall*)(void*))VFn(elem, 0x4c))(elem) != u) {
-      char* sub = (char*)elem + 0x120;
-      float* p = (float*)((void* (__thiscall*)(void*))VFn(sub, 0x2c))(sub);
-      float x = p[0], y = p[1], z = p[2];
-      float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-08f);
-      float* q = (float*)((void* (__thiscall*)(void*))VFn(sub, 0x2c))(sub);
-      float vec[3];
-      vec[0] = q[0] + x * inv * 10.0f;
-      vec[1] = q[1] + y * inv * 10.0f;
-      vec[2] = q[2] + z * inv * 10.0f;
-      char* t = mp320;
-      if (t) t += 0x34;
-      ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
-      ++count;
-      ((char*)elem)[0x762] = 1;
-    }
-  }
-  void* nm2 = SP::NounManager();
-  int* civs = (int*)((int* (__thiscall*)(void*))FUN_00b25ca0)(nm2);
-  int m = (civs[1] - civs[0]) >> 2;
-  for (int i = 0; i < m; ++i) {
-    int* civ = ((int**)civs[0])[i];
-    int* me = (int*)mp590;
-    if (civ != me) {
-      int a = ((int (__thiscall*)(void*))VFn(me, 0x4c))(me);
-      int b = ((int (__thiscall*)(void*))VFn(civ, 0x4c))(civ);
-      ((RelMgrStub*)SP::RelationshipManager())->FUN_00d06240(b, a, 0x5776d99, 1.0f);
-    }
-  }
-  char c = ((char (__thiscall*)(void*))VFn((char*)self + 0x120, 0x58))((char*)self + 0x120);
-  if (c != 0 && count > 0) {
-    void* ctrl = ((void* (__cdecl*)())GetController_00675250)();
-    ((SP::cAchievementsController*)ctrl)->AwardAchievement(0x1696afcf);
-  }
-}
-
 namespace port_00be4400_fix {
 struct V3 {
     float x, y, z;
@@ -14741,6 +14695,43 @@ struct CrVec {
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     int* const& operator[](unsigned i) const { return mpBegin[i]; }
 };
+}
+
+// @ 0x00be41b0
+void S::FUN_00be41b0()
+{
+  using namespace port_00be4400_fix;
+  const int nKind = ((const SP::cGameData*)this)->GetPoliticalID();
+  int* const v = (int*)((GameData*)SP::NounManager())->GetData(
+      (void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+      (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, (void*)0x18c43e8);
+  const CrVec& cities = *(CrVec*)((char*)v + 4);
+  const int n = (int)cities.size();
+  int* const tool = (int*)(void*)((CivStub_s00bf_1780*)mp590)->FUN_00bf1780(2);
+  int count = 0;
+  for (int i = 0; i < n; ++i) {
+    int* const elem = cities[i];
+    if (((const SP::cGameData*)elem)->GetPoliticalID() != nKind) {
+      const SP::cSpatialObject* const sub = (const SP::cSpatialObject*)((char*)elem + 0x120);
+      const V3& pos = *(const V3*)&sub->GetPosition();
+      const V3 sum =  Normalize(pos) * 10.0f + *(const V3*)&sub->GetPosition();
+      const V3 target(sum.x, sum.y, sum.z);
+      char* const t = mp320 ? mp320 + 0x34 : 0;
+      ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, t, (float*)&target, -1, 0, 0, 1);
+      ++count;
+      ((char*)elem)[0x762] = 1;
+    }
+  }
+  const CivilizationList& civilizations = ((CivilizationListView*)SP::NounManager())->GetCivilizations();
+  for (int i = 0; i < (int)civilizations.size(); ++i) {
+    const SP::cGameData* const other = civilizations[i];
+    const SP::cGameData* const own = (const SP::cGameData*)mp590;
+    if (other != own)
+      SP::RelationshipManager()->RecordEvent(other->GetPoliticalID(), own->GetPoliticalID(), (SP::eRelationshipEvents)0x5776d99, 1.0f);
+  }
+  char* const spatial = (char*)this + 0x120;
+  if (((char (__thiscall*)(void*))VFn(spatial, 0x58))(spatial) && count > 0)
+    ((SP::cAchievementsController*)((void* (__cdecl*)())GetController_00675250)())->AwardAchievement(0x1696afcf);
 }
 
 // @ 0x00be4400

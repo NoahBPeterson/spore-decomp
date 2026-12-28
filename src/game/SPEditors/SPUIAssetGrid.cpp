@@ -675,9 +675,9 @@ struct AssetView {                               // UI::AssetDiscovery_View (0x1
 struct IMsg;
 struct IMsgServer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void MessageSend(unsigned int id, void* message, void* target);   // 0x14
+    virtual void v18(); virtual void v1c(); virtual void v20();
     virtual void AddHandler(void* handler, unsigned int id);            // 0x24
-    virtual void PostMessage(unsigned id, IMsg* msg);      // 0x14
 };
 struct IAppSystem {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
@@ -1250,6 +1250,12 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     bool        mNeedsFocus;                      // +0x1e7
     bool        m1e8;                             // +0x1e8
 
+    __forceinline bool HasExtraEntry() const
+    {
+        if (!mpViewState)
+            return m1b8;
+        return m1b8 && mpViewState->f16;
+    }
     void RefreshAssetStates();                                   // 0x006553b0
     bool SelectKey(const Key* key, bool a, bool b, const Rect_s0065_53b0* rc);   // 0x00655840
     void AddEntries(KeyVec* keys);                               // 0x00655b00
@@ -5597,6 +5603,16 @@ __declspec(noinline) void AssetGrid::OnSelectCommit(void* item, void* filter)
     }
 }
 
+// The entry's place in the browser's container, or the container's end.
+static __forceinline void* FindInContainer(AssetContainer* container, const GridEntry_s0065_53b0& entry)
+{
+    AssetContainer::IterPair range;
+    ((::MapFindSelf*)container)->Find((OutPair*)&range, (OutPair const*)&entry);
+    return range.first != range.second ? range.first : container->mpEnd;
+}
+static __forceinline void SetCaption(IWindow_s0065_53b0* window, SP::cString& text) { window->SetText(text.c_str()); }
+
+// Works out which entries pass the filters and the search, tells their views, and shows the message card behind them.
 // @ 0x006553b0
 __declspec(noinline) void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
 {
@@ -5610,114 +5626,83 @@ __declspec(noinline) void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
     mNumTotal = 0;
     mNumShown = 0;
     mNumEnabled = 0;
+
     if (mFeedFilter && mSearchBox) {
-        int count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
+        const int count = mGridEntries.size();
         for (int i = 0; i < count; ++i) {
-            GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
-            if (e->mData.mpObject && e->mView.mpObject) {
-                bool notFiltered = !mFeedFilter->Check(e->mData.mpObject, 1);
-                bool tryMatch;
-                if (mFeedFilter->mF14 == mFeedFilter->mF18)
-                    tryMatch = notFiltered;
-                else
-                    tryMatch = notFiltered && !mFeedFilter->Check(mGridEntries.mpBegin[i].mData.mpObject, 0);
-                bool enabled = tryMatch && mSearchBox->Match(mGridEntries.mpBegin[i].mData.mpObject);
-                if (m1bb && !mGridEntries.mpBegin[i].mData.mpObject->PassesFilterA()) {
-                    enabled = false;
-                    notFiltered = false;
-                }
-                if (m1b9 && !mGridEntries.mpBegin[i].mData.mpObject->PassesFilterB()) {
-                    enabled = false;
-                    notFiltered = false;
-                }
-                if (m1ba && !mGridEntries.mpBegin[i].mData.mpObject->PassesFilterC()) {
-                    enabled = false;
-                    notFiltered = false;
-                }
-                if (mGridEntries.mpBegin[i].mData.mpObject->IsHidden()) {
-                    notFiltered = false;
+            if (mGridEntries[i].mData && mGridEntries[i].mView) {
+                bool shown = !mFeedFilter->Check(mGridEntries[i].mData, 1);
+                bool enabled = (mFeedFilter->mF14 == mFeedFilter->mF18)
+                                   ? (shown && mSearchBox->Match(mGridEntries[i].mData))
+                                   : (shown && !mFeedFilter->Check(mGridEntries[i].mData, 0) &&
+                                      mSearchBox->Match(mGridEntries[i].mData));
+                if (m1bb && !mGridEntries[i].mData->PassesFilterA()) {
+                    shown = false;
                     enabled = false;
                 }
-                mNumTotal++;
-                if (notFiltered)
-                    mNumShown++;
-                if (enabled)
-                    mNumEnabled++;
-                bool enabledArg = enabled;
-                mGridEntries.mpBegin[i].mView.mpObject->SetEnabled(enabledArg);
+                if (m1b9 && !mGridEntries[i].mData->PassesFilterB()) {
+                    shown = false;
+                    enabled = false;
+                }
+                if (m1ba && !mGridEntries[i].mData->PassesFilterC()) {
+                    shown = false;
+                    enabled = false;
+                }
+                if (mGridEntries[i].mData->IsHidden()) {
+                    shown = false;
+                    enabled = false;
+                }
+
+                ++mNumTotal;
+                mNumShown = shown ? mNumShown + 1 : mNumShown;
+                mNumEnabled = enabled ? mNumEnabled + 1 : mNumEnabled;
+                mGridEntries[i].mView->SetEnabled(enabled);
+
                 if (!enabled) {
-                    AssetContainer* cont = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->GetContainer();
-                    AssetContainer::IterPair r;
-                    ((::MapFindSelf*)cont)->Find((OutPair*)&r, (OutPair const*)(mGridEntries.mpBegin + i));
-                    void* it = r.first;
-                    if (it == r.second)
-                        it = cont->mpEnd;
-                    if (it != cont->mpEnd) {
-                        void* mem = operator new[](0x1c, g_allocName_13f6b3c, 0, 0, 0, 0);
-                        IMsg* msg;
-                        if (mem) {
-                            msg = (IMsg*)new (mem) C_e740(mGridEntries.mpBegin[i].mView.mpObject, false, 0, true, false);
-                            if (msg)
-                                msg->AddRef();
-                        } else
-                            msg = 0;
-                        ((IMsgServer*)SP::MessageServer())->PostMessage(0x94174b89, msg);
-                        if (msg)
-                            msg->Release();
+                    AssetContainer* const container = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->GetContainer();
+                    if (FindInContainer(container, mGridEntries[i]) != container->mpEnd) {
+                        const AutoRefCount_s0065_53b0<IMsg> message(
+                            (IMsg*)new (g_allocName_13f6b3c, 0, 0, 0, 0) C_e740(mGridEntries[i].mView, false, 0, true, false));
+                        ((IMsgServer*)SP::MessageServer())->MessageSend(0x94174b89, message, 0);
                     }
                 }
             }
         }
     }
+
     UpdateAll();
     FUN_654d00();
     UpdateStatsText();
     UpdateScrollRegion();
-    int shown = mNumShown;
-    int enabledCount = mNumEnabled;
-    IWindow_s0065_53b0* w = 0;
-    bool flag = false;
-    if (shown == enabledCount) {
-        w = mWinMessagePrimary.mpObject;
-    } else {
-        int idx = enabledCount;
-        if (mpViewState == 0) {
-            if (m1b8)
-                idx = enabledCount + 1;
-        } else if (m1b8 && mpViewState->f16) {
-            idx = enabledCount + 1;
-        }
-        if (idx < (int)(mGridEntries.mpEnd - mGridEntries.mpBegin)
-            && mGridEntries.mpBegin[idx].mHasData
-            && mWinMessagePrimary.mpObject) {
-            if (mWinMessageSecondary.mpObject) {
-                g_pStats->mFilteredOut = shown - enabledCount;
-                SP::cString s;
-                s.Load(0x21671745, 0x30007, L"*Filtered out items*");
-                IWindow_s0065_53b0* w2 = mWinMessageSecondary.mpObject;
-                w2->SetText(s.c_str());
+
+    if (mNumShown != mNumEnabled) {
+        const int index = HasExtraEntry() ? mNumEnabled + 1 : mNumEnabled;
+        if (index < mGridEntries.size() && mGridEntries[index].mHasData && mWinMessagePrimary) {
+            if (mWinMessageSecondary) {
+                g_pStats->mFilteredOut = mNumShown - mNumEnabled;
+                SP::cString text;
+                text.Load(0x21671745, 0x30007, L"*Filtered out items*");
+                SetCaption(mWinMessageSecondary, text);
             }
-            int price = 5;
-            if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool)
-                price = GetTutorialToolPrice(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool, 0x86cf5fc5, 5);
-            GridEntry_s0065_53b0* e = mGridEntries.mpBegin + idx;
-            mWinMessagePrimary.mpObject->SetPos(e->mPos.x + (float)price, e->mPos.y + (float)price);
-            mWinMessagePrimary.mpObject->SetSize(mCardWidth - (float)(price * 2), mCardHeight - (float)(price * 2));
-            w = mWinMessagePrimary.mpObject;
-            flag = true;
+            int margin = 5;
+            if (((AssetBrowser_s0065_53b0*)SP::AssetBrowser()) && ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool) {
+                void* const tool = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->mpTool;
+                margin = GetTutorialToolPrice(tool, 0x86cf5fc5, margin);
+            }
+            mWinMessagePrimary->SetPos(mGridEntries[index].mPos.x + margin, mGridEntries[index].mPos.y + margin);
+            mWinMessagePrimary->SetSize(mCardWidth - margin * 2, mCardHeight - margin * 2);
+            mWinMessagePrimary->SetVisible(true, true);
         }
+    } else if (mWinMessagePrimary) {
+        mWinMessagePrimary->SetVisible(true, false);
     }
-    if (w)
-        w->SetVisible(true, flag);
+
     if (mNeedsFocus) {
-        int first = FindFirstVisibleEntry();
+        const int first = FindFirstVisibleEntry();
         if (first >= 0) {
-            AssetView_s0065_53b0* v = mGridEntries.mpBegin[first].mView.mpObject;
-            if (v) {
-                v->AddRef();
-                ((cSPUIAssetGrid_s0065_4730*)this)->ScrollTo(v);
-                v->Release();
-            }
+            const AutoRefCount_s0065_53b0<AssetView_s0065_53b0> view(mGridEntries[first].mView);
+            if (view)
+                ((cSPUIAssetGrid_s0065_4730*)this)->ScrollTo(view);
         }
         mNeedsFocus = false;
     }

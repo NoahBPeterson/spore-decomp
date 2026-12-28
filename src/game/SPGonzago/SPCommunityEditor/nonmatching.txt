@@ -1,4 +1,3 @@
-00d091c0 335 SP::cCommunityEditor::FUN_00d091c0 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (3.7% coverage). Not exact: large switch/jump-table control flow, frame and register allocation differ (389 vs 915 bytes)
 00d0a040 254 SP::cCommunityEditor::ComputeMouseOffset complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (15.1% coverage). Not exact: float temp scheduling and frame size (322 vs 285 bytes)
 00d0ba80 116 equiv FAIL (fake-call: EffectsManager/PlanetModel stubs); orientation-transform staging not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
 00d0bbd0 111 equiv FAIL (faults in BuildSurfaceOrientation stub); same transform staging as 00d0ba80. flags /O2 /MD /Gy /TP /arch:SSE
