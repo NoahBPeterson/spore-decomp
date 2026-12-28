@@ -10646,10 +10646,18 @@ struct HT_Id {                                 // hashtable<uint, pair<uint, T*>
         if (mnBuckets > 1) operator delete[](mpBuckets);
     }
 };
+struct ModelKey {                              // a creation's resource key
+    uint32_t mInstance, mType, mGroup;
+    ModelKey() {}
+    ModelKey& operator=(ModelKey other) { mInstance = other.mInstance; mType = other.mType; mGroup = other.mGroup; return *this; }
+};
+struct NoDuplicates {};                        // eastl::false_type
+struct InsertResult { void* mpNode; void** mpBucket; bool mbInserted; };
 struct HT3 {                                   // set of resource keys (0x20 bytes)
     uint32_t pad0; void** mpBuckets; uint32_t mnBuckets; uint32_t mnElements; uint32_t pad1[4];
     void DoFreeNodes(void** b, uint32_t n);    // 0x93dc70
-    void Insert(char* out, const float* key, bool v);   // 0x8dfcd0
+    void DoInsertValue(InsertResult* out, const ModelKey& key, NoDuplicates);   // 0x8dfcd0
+    void Insert(const ModelKey& key) { InsertResult result; DoInsertValue(&result, key, NoDuplicates()); }
     void Clear() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; }
     ~HT3() {
         Clear();
@@ -11097,6 +11105,23 @@ void* cX::FUN_00f3e900(int* p) {
     return FUN_00f3e8a0(*(int*)((char*)p + 0x1c));
 }
 
+struct ObjectIterator {
+    HNode* mpNode;
+    HNode** mpBucket;
+    ObjectIterator(HNode* node, HNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    void Advance() { mpNode = mpNode->next; while (mpNode == 0) mpNode = *++mpBucket; }
+};
+inline ObjectIterator FirstObject(HT_Id& table) {
+    HNode** bucket = table.mpBuckets;
+    HNode* node = *bucket;
+    if (!node) {
+        ++bucket;
+        while (*bucket == 0) ++bucket;
+        node = *bucket;
+    }
+    return ObjectIterator(node, bucket);
+}
+
 // ---------------------------------------------------------------------------
 // The fill of the adventure creator's build mode complexity meter, 0 to 1: counts the placed objects of each kind, and the
 // different creations (resource keys) among them. (Function name descriptive; the weights' names are the game's own.)
@@ -11111,68 +11136,45 @@ float cX::GetComplexity() {
     h1bc.Clear();
     h1dc.Clear();
     memset_thunk(g_stats, 0, 0x30);
-    HNode** b = hb0.mpBuckets;
-    HNode** bp = b;
-    HNode* node = *bp;
-    if (!node) {
-        ++bp;
-        while (*bp == 0) ++bp;
-        node = *bp;
-    }
-    HNode* endNode = b[hb0.mnBuckets];
-    while (node != endNode) {
-        cGameData_s00b1_81d0* o = node->value;
-        if (o) {
-            float key[3];      // resource key of the creation: instance, type, group
-            const float* src = SpatialObjectCast(o)->GetModelKey();
-            key[0] = src[0]; key[1] = src[1]; key[2] = src[2];
-            uint32_t type = o->GetType();
-            char tmp[12];
-            HT3* tbl;
-            bool isOther = false;
-            if (type == 0x70703b3) {
-                ++g_stats[0];
-                tbl = &h13c;
-            } else if (type > 0x70703b3) {
-                if (type == 0x74e0069) {
-                    ++g_stats[4];
-                    const float* r = o->QueryInterface(0x74e0069)->FUN_00f0d3e0();
-                    key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
-                    tbl = &h1bc;
-                } else if (type == 0x7b38ba7) {
-                    ++g_stats[5];
-                    const float* r = o->QueryInterface(0x7b38ba7)->FUN_00f0d3e0();
-                    key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
-                    tbl = &h1dc;
-                } else {
-                    isOther = true;
-                }
-            } else if (type == 0x18c6de8 || type == 0x18ebadc) {
+    for (ObjectIterator it = FirstObject(hb0), last(hb0.mpBuckets[hb0.mnBuckets], hb0.mpBuckets + hb0.mnBuckets); it.mpNode != last.mpNode; it.Advance()) {
+        cGameData_s00b1_81d0* const object = it.mpNode->value;
+        if (object) {
+            ModelKey key;
+            key = *(const ModelKey*)SpatialObjectCast(object)->GetModelKey();
+            switch ((int)object->GetType()) {
+            case 0x18c6de8:
+            case 0x18ebadc: {
                 ++g_stats[1];
-                cGameData_s00b1_81d0* q = o->QueryInterface(0xb033b403);
-                if (q) {
-                    const float* r = (const float*)((char*)q + 0x780);
-                    key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
-                }
-                tbl = &h15c;
-            } else if (type == 0x18eb45e) {
+                cGameData_s00b1_81d0* const q = object->QueryInterface(0xb033b403);
+                if (q)
+                    key = *(const ModelKey*)((char*)q + 0x780);
+                h15c.Insert(key);
+                break;
+            }
+            case 0x18eb45e:
                 ++g_stats[2];
-                const float* r = o->QueryInterface(0xce9f6639)->FUN_00c0bc00();
-                key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
-                tbl = &h17c;
-            } else {
-                isOther = true;
-            }
-            if (isOther) {
+                key = *(const ModelKey*)object->QueryInterface(0xce9f6639)->FUN_00c0bc00();
+                h17c.Insert(key);
+                break;
+            case 0x70703b3:
+                ++g_stats[0];
+                h13c.Insert(key);
+                break;
+            default:
                 ++g_stats[3];
-                tbl = &h19c;
+                h19c.Insert(key);
+                break;
+            case 0x7b38ba7:
+                ++g_stats[5];
+                key = *(const ModelKey*)object->QueryInterface(0x7b38ba7)->FUN_00f0d3e0();
+                h1dc.Insert(key);
+                break;
+            case 0x74e0069:
+                ++g_stats[4];
+                key = *(const ModelKey*)object->QueryInterface(0x74e0069)->FUN_00f0d3e0();
+                h1bc.Insert(key);
+                break;
             }
-            tbl->Insert(tmp, key, false);
-        }
-        node = node->next;
-        while (node == 0) {
-            ++bp;
-            node = *bp;
         }
     }
     g_stats[6]  = h13c.mnElements;
