@@ -2215,14 +2215,17 @@ void fnt_FDEF(TTExecCtx* c)
 extern TTInstrFn g_1432300[];                                              // 0x01432300
 extern float FntAnglePoint[];                                              // 0x01432238
 extern unsigned short FntAngleDistance[];                                  // 0x014322d8
-void fnt_SetRoundValues(TTExecCtx* ctx, unsigned int period, int flag);    // 0x008ad190 (link /LTCG: ctx in eax, period in edx)
 struct fnt_GlobalGraphicStateType;                                         // t2ktt.cpp's name for TTGraphicsState
 
 // The round state: the part of TTGraphicsState from +0x58 (mParBlock) on, which these address through its own pointer.
 struct RoundState_s008af560 {
   char pad00[0x18];
   void* mRoundFunc;                                                        // +0x18 (GS+0x70)
-  char pad1c[0x0e];
+  int mPeriodMask;                                                         // +0x1c (GS+0x74)
+  int mPeriod45;                                                           // +0x20 (GS+0x78)
+  short mPeriod;                                                           // +0x24 (GS+0x7c)
+  short mPhase;                                                            // +0x26 (GS+0x7e)
+  short mThreshold;                                                        // +0x28 (GS+0x80)
   unsigned short mDeltaBase;                                               // +0x2a (GS+0x82)
   unsigned short mDeltaShift;                                              // +0x2c (GS+0x84)
 };
@@ -2252,6 +2255,48 @@ void fnt_Init(fnt_GlobalGraphicStateType* gs)
   state->mInstrTable = g_1432300;
   state->mAaVec = reinterpret_cast<short*>(FntAnglePoint);
   state->mAaDist = reinterpret_cast<short*>(FntAngleDistance);
+}
+
+// Sets period, phase and threshold of the super rounding from the instruction's operand. With `grid` the period is a
+// power of two in 26.6 pixels, else it is a multiple of sqrt(2) / 2.
+// @ 0x008ad190
+static void fnt_SetRoundValues(TTExecCtx* ctx, int selector, int grid)
+{
+  RoundState_s008af560* block = reinterpret_cast<RoundState_s008af560*>(&ctx->mGS->mParBlock);
+  int part = selector & 0xc0;
+
+  if (grid) {
+    switch (part) {
+    case 0x00: block->mPeriod = 0x20; break;
+    case 0x40: block->mPeriod = 0x40; break;
+    case 0x80: block->mPeriod = 0x80; break;
+    default:   block->mPeriod = 999; break;
+    }
+    block->mPeriodMask = ~(block->mPeriod - 1);
+  } else {
+    block->mPeriod45 = 0x2d413ccd;
+    switch (part) {
+    case 0x00: block->mPeriod45 = 0x16a09e66; break;
+    case 0x40: break;
+    case 0x80: block->mPeriod45 = 0x5a82799a; break;
+    default:   block->mPeriod45 = 999; break;
+    }
+    block->mPeriod = (short)((block->mPeriod45 + 0x800000) >> 24);
+  }
+
+  part = selector & 0x30;
+  switch (part) {
+  case 0x00: block->mPhase = 0; break;
+  case 0x10: block->mPhase = (short)((block->mPeriod + 2) >> 2); break;
+  case 0x20: block->mPhase = (short)((block->mPeriod + 1) >> 1); break;
+  case 0x30: block->mPhase = (short)((block->mPeriod * 3 + 2) >> 2); break;
+  }
+
+  part = selector & 0x0f;
+  if (part == 0)
+    block->mThreshold = (short)(block->mPeriod - 1);
+  else
+    block->mThreshold = (short)(((part - 4) * block->mPeriod + 4) >> 3);
 }
 
 // @ 0x008af610

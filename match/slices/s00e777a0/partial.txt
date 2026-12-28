@@ -1,1 +1,0 @@
-00e777a0  212  PARTIAL: structure reproduced but difftest FAILs (allocator-pool counter 8 vs 9) - the reused-arg-slot iterator temp and the leak-attachment argument/stack shape are not right yet.

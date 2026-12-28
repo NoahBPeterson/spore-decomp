@@ -496,18 +496,56 @@ hkMotorAction* hkMotorAction::clone(const void* newEntities, const void* newPhan
 // @ 0x01129850
 hkBool hkGroupCollisionFilter::isCollisionEnabled_core(uint32_t groupA, uint32_t groupB) const
 {
-    if (groupA == 0 || groupB == 0) {
+    if (groupA == 0 || groupB == 0)
         return m_default();
-    }
 
-    // The 256-bit table is stored at +0x1c.
-    const uint32_t* bits = (const uint32_t*)((const char*)this + 0x1c);
-    uint32_t acc = 0;
-    for (unsigned bit = 0; bit < 0x20; ++bit) {
-        if (groupA & (1u << bit))
-            acc |= bits[bit];
+    const uint32_t* groups = (const uint32_t*)((const char*)this + 0x1c);
+    uint32_t mask = 0;
+    if (groupA & 0x000000ff)
+    {
+        mask |= (groupA & 0x00000001) ? groups[0] : 0;
+        mask |= (groupA & 0x00000002) ? groups[1] : 0;
+        mask |= (groupA & 0x00000004) ? groups[2] : 0;
+        mask |= (groupA & 0x00000008) ? groups[3] : 0;
+        mask |= (groupA & 0x00000010) ? groups[4] : 0;
+        mask |= (groupA & 0x00000020) ? groups[5] : 0;
+        mask |= (groupA & 0x00000040) ? groups[6] : 0;
+        mask |= (groupA & 0x00000080) ? groups[7] : 0;
     }
-    return hkBool((groupB & acc) != 0);
+    if (groupA & 0x0000ff00)
+    {
+        mask |= (groupA & 0x00000100) ? groups[8] : 0;
+        mask |= (groupA & 0x00000200) ? groups[9] : 0;
+        mask |= (groupA & 0x00000400) ? groups[10] : 0;
+        mask |= (groupA & 0x00000800) ? groups[11] : 0;
+        mask |= (groupA & 0x00001000) ? groups[12] : 0;
+        mask |= (groupA & 0x00002000) ? groups[13] : 0;
+        mask |= (groupA & 0x00004000) ? groups[14] : 0;
+        mask |= (groupA & 0x00008000) ? groups[15] : 0;
+    }
+    if (groupA & 0x00ff0000)
+    {
+        mask |= (groupA & 0x00010000) ? groups[16] : 0;
+        mask |= (groupA & 0x00020000) ? groups[17] : 0;
+        mask |= (groupA & 0x00040000) ? groups[18] : 0;
+        mask |= (groupA & 0x00080000) ? groups[19] : 0;
+        mask |= (groupA & 0x00100000) ? groups[20] : 0;
+        mask |= (groupA & 0x00200000) ? groups[21] : 0;
+        mask |= (groupA & 0x00400000) ? groups[22] : 0;
+        mask |= (groupA & 0x00800000) ? groups[23] : 0;
+    }
+    if (groupA & 0xff000000)
+    {
+        mask |= (groupA & 0x01000000) ? groups[24] : 0;
+        mask |= (groupA & 0x02000000) ? groups[25] : 0;
+        mask |= (groupA & 0x04000000) ? groups[26] : 0;
+        mask |= (groupA & 0x08000000) ? groups[27] : 0;
+        mask |= (groupA & 0x10000000) ? groups[28] : 0;
+        mask |= (groupA & 0x20000000) ? groups[29] : 0;
+        mask |= (groupA & 0x40000000) ? groups[30] : 0;
+        mask |= (groupA & 0x80000000) ? groups[31] : 0;
+    }
+    return hkBool((mask & groupB) != 0);
 }
 
 // ---------------------------------------------------------------- 01129c70 / 01129cc0 / 01129d20

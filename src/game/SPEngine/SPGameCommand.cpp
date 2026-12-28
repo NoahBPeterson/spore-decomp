@@ -1822,46 +1822,60 @@ CommandParamSet::CommandParamSet()
     *(volatile u16*)&mDefaultVariant.mTypeId = 0;
 }
 
-// @ 0x0068ad90
-bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
+extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b) throw();   // 0x0087d9a0  are two strings equal?
+#define STANDIN_ONLY
+#define STANDIN_STRING_LOWER
+#include "SPGonzago/StandInCallees.h"
+static __forceinline void MakeLower(WString_s00849f70& s)
 {
-    if (cmd == -2) {
-        for (VMapNode* p = mParameterMap.aLeft; p != mParameterMap.endNode();
-             p = RBTreeIncrement(p)) {
-            if (((bool(__thiscall*)(CommandParamSet*, u32, void*, void*))VFN(this, 0x30))(
-                    this, p->mKey, a, b))
+    ((eastl::basic_string_s005e_8e80<wchar_t>&)s).make_lower();
+}
+static __forceinline bool IsEqual(const WString_s00849f70& a, const WString_s00849f70& b)
+{
+    return Locale_MakeLocaleAvailable(&a, &b);
+}
+// A copy of a parameter that is read as a string.
+struct ParameterValue : VariantView {
+    explicit ParameterValue(const EA::Variant* pSource) { CtorFromValue((unsigned)pSource); }
+    ~ParameterValue() { if (mFlags & 4) Destruct(0); }
+    void* GetPointer()
+    {
+        if (mFlags & 0x30)
+            return (void*)raw0;
+        return mTypeId ? (void*)this : 0;
+    }
+    WString_s00849f70& GetString()
+    {
+        if (mTypeId == 0x13 || mTypeId == 0x10)
+            return *(WString_s00849f70*)GetPointer();
+        return *FUN_0068a2e0();
+    }
+};
+
+// @ 0x0068ad90
+bool SP::cCommandParameterSet::CompareParameterString(unsigned int id, eastl::basic_string<wchar_t, eastl::allocator> const* pString, bool bCaseSensitive)
+{
+    if (id == (unsigned int)kParameterIDTypeAny) {
+        VMapNode* const pEnd = (VMapNode*)&mParameterMap.mAnchor;
+        for (VMapNode* p = (VMapNode*)mParameterMap.mAnchor.mpNodeLeft; p != pEnd; p = RBTreeIncrement(p)) {
+            const unsigned int parameterID = p->mKey;
+            if (CompareParameterString(parameterID, pString, bCaseSensitive))
                 return true;
         }
-        return false;
-    }
-    void* v = ((void*(__thiscall*)(CommandParamSet*, int))VFN(this, 0x1c))(this, cmd);
-    if (!v)
-        return false;
-    VariantView var;
-    ((VariantView*(__thiscall*)(VariantView*, void*))Sub689e80)(&var, v);
-    void* chosen;
-    if (var.mTypeId == 0x13 || var.mTypeId == 0x10) {
-        if (var.mFlags & 0x30)
-            chosen = (void*)(size_t)var.raw0;
-        else
-            chosen = (var.mTypeId != 0) ? (void*)&var : 0;
     } else {
-        chosen = FUN_0068a2e0();
+        const EA::Variant* pParameter = GetParameter(id);
+        if (pParameter) {
+            ParameterValue value(pParameter);
+            WString_s00849f70& s = value.GetString();
+            if (bCaseSensitive)
+                return IsEqual(s, *(const WString_s00849f70*)pString);
+            MakeLower(s);
+            WString_s00849f70 lower((const wchar_t*)pString);
+            MakeLower(lower);
+            return IsEqual(s, lower);
+        }
     }
-    int r;
-    if (((char)(size_t)b) == 0) {
-        WString_s00849f70 tmp;
-        ((WString_s00849f70*)chosen)->MakeLower();
-        tmp.RangeInit(((WString_s00849f70*)a)->mpBegin, ((WString_s00849f70*)a)->mpEnd);
-        tmp.MakeLower();
-        r = MakeLocaleAvailable(chosen, &tmp);
-        tmp.~WString_s00849f70();
-    } else {
-        r = MakeLocaleAvailable(chosen, a);
-    }
-    if (var.mFlags & 4)
-        var.Destruct(0);
-    return r != 0;
+    return false;
 }
 
 struct RefCountBase_0068af10 {

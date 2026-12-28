@@ -980,6 +980,8 @@ struct MixCtx_s00a158e0 {
         if (phase >= 0x10000000) phase -= 0x10000000; \
     }
 
+struct Sample { float v; Sample(float f) : v(f) {} Sample(const Sample& o) : v(o.v) {} };
+
 // @ 0x00a158e0
 int ApplyGainRamp(char* node, MixCtx_s00a158e0* ctx)
 {
@@ -990,50 +992,49 @@ int ApplyGainRamp(char* node, MixCtx_s00a158e0* ctx)
         do {
             if (i >= 14) break;
             nz = (*p != 0.0f);
-            p += 4;
             i += 2;
+            p += 4;
         } while (!nz);
     }
-    if (fld<float>(node, 0x70) != 0.0f) {
-        ChanBuf* out = ctx->bufB;
-        int channels = fld<uint8_t>(node, 0x21);
-        float blend = fld<float>(node, 0x78);
-        ChanBuf* in = ctx->bufA;
-        int n = ctx->count;
-        float inv = 1.0f - blend;
-        uint32_t step = (uint32_t)(((ctx->tempo / ctx->cfg->rate) * fld<float>(node, 0x70)) * 4096.0f * 65536.0f);
-        uint32_t phase;   // uninitialized in the original: with no channels it stores whatever shares its slot
-        int ch = 0;
-        if (channels > 0) {
-            do {
-                float* src = in->data + in->stride * ch;
-                float* dst = out->data + out->stride * ch;
-                phase = fld<uint32_t>(node, 0xe0);
-                int i = 0;
-                if (n >= 4) {
-                    int g = ((n - 4) >> 2) + 1;
-                    i = g * 4;
-                    do {
-                        RAMP_STEP(0) RAMP_STEP(1) RAMP_STEP(2) RAMP_STEP(3)
-                        src += 4;
-                        dst += 4;
-                    } while (--g != 0);
+    const float rate = fld<float>(node, 0x70);
+    if (rate != 0.0f) {
+        const float blend = fld<float>(node, 0x78);
+        const float inv = 1.0f - blend;
+        const int channels = fld<uint8_t>(node, 0x21);
+        ChanBuf* const in = ctx->bufA;
+        ChanBuf* const out = ctx->bufB;
+        const float ticks = ctx->tempo / ctx->cfg->rate * rate * 4096.0f;
+        const uint32_t step = (uint32_t)(ticks * 65536.0f);
+        const int n = ctx->count;
+        uint32_t phase;   // retail leaves it unset, so without channels it stores what the slot held
+        for (int ch = 0; ch < channels; ++ch) {
+            const float* src = in->data + in->stride * ch;
+            float* dst = out->data + out->stride * ch;
+            phase = fld<uint32_t>(node, 0xe0);
+            for (int i = 0; i < n; ++i) {
+                Sample dry(*src);
+                const float gain = g_GainTable[phase >> 16];
+                if (blend == 0.0f) {
+                    *dst = dry.v;
+                } else {
+                    Sample wet(dry);
+                    wet.v *= gain;
+                    if (blend == 1.0f)
+                        *dst = wet.v;
+                    else
+                        *dst = dry.v * inv + wet.v * blend;
                 }
-                if (i < n) {
-                    int r = n - i;
-                    do {
-                        RAMP_STEP(0)
-                        src++;
-                        dst++;
-                    } while (--r != 0);
-                }
-                ch++;
-            } while (ch < channels);
+                ++src;
+                ++dst;
+                phase += step;
+                if (phase >= 0x10000000)
+                    phase -= 0x10000000;
+            }
         }
         fld<uint32_t>(node, 0xe0) = phase;
-        ChanBuf* t = ctx->bufB;
+        ChanBuf* const swap = ctx->bufB;
         ctx->bufB = ctx->bufA;
-        ctx->bufA = t;
+        ctx->bufA = swap;
     }
     return 1;
 }

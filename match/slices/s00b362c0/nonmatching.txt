@@ -1,3 +1,2 @@
 00b36610 115 Swap two RefPairs; original allocates a stack frame for the saved float and schedules calls differently (mine 115 vs 124).
 00b36820 875 Planet placement distance; complex float/quaternion math with custom register convention (mine 128 vs 909).
-00b36c40 720 Push orientation (matrix from two points); RegisterAlloc + rw::math inline expansions not reproducible from source (mine 131 vs 741).

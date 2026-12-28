@@ -963,7 +963,7 @@ int VoiceStream::Read(int* ppOut, int nSamples)
     while (nSamples > 0) {
         if (nSamples < buffered)
             buffered = nSamples;
-        _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered * 4);
+        _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered << 2);
         mBuffered -= buffered;
         mpOut += buffered * 4;
         nSamples -= buffered;

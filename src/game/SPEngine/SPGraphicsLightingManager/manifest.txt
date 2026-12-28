@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?FUN_00705740@@YAHHPAMMH@Z  00705740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?FUN_00705050@@YAHHPAUE5@@@Z  00705050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?set_7050e0@Big@@QAEXHPAH@Z  007050e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4cShaderDataLightingInfo@SP@@QAEAAU01@ABU01@@Z  00705120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

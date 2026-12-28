@@ -1,3 +1,2 @@
 # nonmatching: compiles but is not byte-exact.
 # fields: <va> <diff-bytes> <reason>; flags /O2 /MD /Gy /TP /vc71
-010f0830  628  complete 010f0830 (hkContinuousSimulation::handleAllToisTill: repeatedly pick the earliest ToI event, snapshot it, swap the last event over its slot, publish world step info (m_0c / +0x170..0x17c / *(m_78)+0x10) and invDelta, fire toiEvent and the contact-point-removed callbacks, and bail out when the ToI counter drains or hkMemory::s_instance[1] == 1); the event move, the step-info writes and the whole selection loop use different registers and stack slots than the original, so most downstream [esp+NN] views shift (size 710 vs 715); equiv WEAK (179 valid inputs, 20.5% coverage); flags /O2 /MD /Gy /TP /vc71

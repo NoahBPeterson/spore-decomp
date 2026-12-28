@@ -10,6 +10,9 @@
 #include "SP/cMarker.h"
 #include "SP/cCellGlobals.h"
 #include "SP/cCellInteraction.h"
+#include "SP/cSPFluidParticles.h"
+#include "SP/FluidIndex.h"
+#include "rw/math/fpu/VectorTemplates.h"
 using SP::cMarker;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -122,7 +125,6 @@ struct cGridBlock {                               // pool element at cCellGame+0
 void  FUN_01042570(float* out, void* p, float a, float b, float c, float d);   // 0x01042570
 void  FUN_01042500(void* p, float a, float b, float c);                        // 0x01042500
 void  FUN_00e780a0(int id, int a, float b, int c);                             // 0x00e780a0
-void  FUN_00e553a0(int n, void* array, void* out);                             // 0x00e553a0
 void  FluidParticlesSampleVelocity(void* out, void* world, void* pos);         // 0x00e4e3c0
 void  FUN_00e6d790(void* out);                                                 // 0x00e6d790
 void  FUN_00e87040(int a, int b, void* c, float d);                            // 0x00e87040
@@ -165,6 +167,41 @@ namespace EA { namespace Hash { uint32 FNV1_String8(const char* s, uint32 hash, 
 struct cListA { int pad0[2]; int count; void* base; };   // +8 count, +0xc base, stride 0x4c
 struct cListB { int count; void* base; };                // +0 count, +4 base, stride 0xc
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+extern Vector3 gCellWorldCenter;                                               // 0x016b3c28
+
+static inline void sAccumulate(Vector3& sum, const Vector3& v)
+{
+    float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+    sum.x = x;
+    sum.y = y;
+    sum.z = z;
+}
+
+static inline void sDivide(Vector3& v, float divisor)
+{
+    float scale = 1.0f / divisor;
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+
+// The average position and velocity of a soft cell's fluid particles ("nodes").
+// @ 0x00e553a0
+static __declspec(noinline) void sAverageNodes(Vector3& position, Vector3& velocity, int numNodes, const SP::FluidIndex* nodes)
+{
+    position = gCellWorldCenter;
+    velocity = gCellWorldCenter;
+    for (int i = 0; i < numNodes; ++i) {
+        const SP::FluidIndex node = nodes[i];
+        sAccumulate(position, (*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->position[node]);
+        sAccumulate(velocity, (*(SP::cSPFluidParticles**)(gspCellGame + 0x4108))->velocity[node]);
+    }
+    const float count = (float)numNodes;
+    sDivide(position, count);
+    sDivide(velocity, count);
+}
+
 // ---------------------------------------------------------------- 0x00e7c080
 // Move a cell by its integrated velocity / fluid-advected drift, refresh its previous position, then
 // push the collision proxy to the physics world and kill out-of-range non-avatar cells.
@@ -184,9 +221,12 @@ void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
             float* dst = (float*)(table + 0x4654 + p->indices[i] * 12);
             dst[0] += vx; dst[1] += vy; dst[2] += vz;
         }
-        FUN_00e553a0(p->f250, p->indices, &p->velocity);
+        Vector3 position;
+        const cSPCell* cell = (const cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id);
+        sAverageNodes(position, *(Vector3*)&p->velocity, cell->f250, (const SP::FluidIndex*)p->indices);
         p->velocity.z = 0.0f;
-        p->pos.z = 0.0f;
+        position.z = 0.0f;
+        *(Vector3*)&p->pos = position;
         p->flags48 |= 4;
         p->count4a++;
     } else if (def[0xb4] != 0) {

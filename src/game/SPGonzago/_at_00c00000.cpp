@@ -1177,58 +1177,81 @@ bool CreatureBase::func37C0(void* p, int unused, int flag)
     return (((int)(*(int*)(rp_self + 2848)) != 0));
 }
 
-// @ 0x00c03950
-bool CreatureBase::funcC0h(void* other, float fA, float fB)
+#include "cSPVector3.h"
+#include "SP/cSpatialObject.h"
+typedef rw::math::fpu::Vector3Template<float,0> SightVector;
+namespace SP { extern const float kHalfDegree; }  // 0x0145cff0
+static __forceinline SightVector SightOffset(const SightVector& to, const SightVector& from)
 {
-  char* oth = (char*)other;
-  if (((CreatureBase*)other)->FUN_00c0c130())
+    SightVector offset;
+    offset.x = to.x - from.x;
+    offset.y = to.y - from.y;
+    offset.z = to.z - from.z;
+    return offset;
+}
+static __forceinline float SightLength(const SightVector& v)
+{
+    return sqrtf((v.y * v.y + v.z * v.z) + v.x * v.x + 1e-08f);
+}
+static __forceinline SightVector SightScaled(const SightVector& v, float s)
+{
+    SightVector scaled;
+    scaled.x = v.x * s;
+    scaled.y = v.y * s;
+    scaled.z = v.z * s;
+    return scaled;
+}
+static __forceinline void DivideSight(SightVector& v, float length)
+{
+    const float inverse = 1.0f / length;
+    const SightVector scaled = SightScaled(v, inverse);
+    v.x = scaled.x;
+    v.y = scaled.y;
+    v.z = scaled.z;
+}
+static __forceinline void NormalizeSight(SightVector& v)
+{
+    const cSPVector3 unit = SightScaled(v, 1.0f / SightLength(v));
+    v = unit;
+}
+static __forceinline float SightDot(const SightVector& a, const SightVector& b) { float dot = a.y * b.y; dot += a.z * b.z; dot += a.x * b.x; return dot; }
+// The target is not hidden, is within range and stands inside the cone around the facing direction.
+static __forceinline bool IsSighted(CreatureBase* target, const SightVector& facing, const SightVector& direction, float cosine, float reach, float distance)
+{
+    if (!target->FUN_00c0c130() && reach >= distance && SightDot(facing, direction) >= cosine)
+        return true;
     return false;
+}
 
-  char* ts = (char*)this + 0xc0;
-  char* os = oth + 0xc0;
-  float* posOther = (float*)(*(FnPtr_s)(*(char**)os + 0x2c))(os);
-  float* posThis = (float*)(*(FnPtr_s)(*(char**)ts + 0x2c))(ts);
+// @ 0x00c03950
+bool CreatureBase::funcC0h(void* other, float angle, float range)
+{
+    CreatureBase* const target = (CreatureBase*)other;
+    if (target->FUN_00c0c130())
+        return false;
 
-  float dy = posOther[1] - posThis[1];
-  float dz = posOther[2] - posThis[2];
-  float dx = posOther[0] - posThis[0];
-  float len = (float)sqrt((double)dy * dy + (double)dz * dz + (double)dx * dx + 1e-8f);
+    SP::cSpatialObject* const object = (SP::cSpatialObject*)((char*)target + 0xc0);
+    const cSPVector3& there = object->GetPosition();
+    SP::cSpatialObject* const self = (SP::cSpatialObject*)((char*)this + 0xc0);
+    cSPVector3 direction(SightOffset(there, self->GetPosition()));
+    if (fabsf(range) < 1.5258789e-05f) {
+        range = SightLength(direction);
+        DivideSight(direction, range);
+        const float reach = self->SpatialSlot29();
+        range -= reach + object->SpatialSlot29();
+    } else {
+        NormalizeSight(direction);
+    }
 
-  float inv = 1.0f / len;
-  float ny = dy * inv;
-  float nz = dz * inv;
-  float nx = dx * inv;
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        if (((unsigned char)(((CB*)this)->mGeneralFlags >> 8)) & 1)
+            return true;
+        return *(float*)((char*)this + 0x32c) > range;
+    }
 
-  float c10;
-  float dist;
-  if (1.5258789e-05f <= (float)fabs((double)fB)) {
-    c10 = inv;
-    dist = fB;
-  } else {
-    float footThis = (*(FnFloat_s)(*(char**)ts + 0x74))(ts);
-    float footOther = (*(FnFloat_s)(*(char**)os + 0x74))(os);
-    c10 = footThis;
-    dist = len - (footThis + footOther);
-  }
-
-  if (SP::GetCurrentGameMode() == 0x1654c10) {
-    if (((*(unsigned*)((char*)this + 0xb58) >> 8) & 1) != 0)
-      return true;
-    if (*(float*)((char*)this + 0x32c) > dist)
-      return true;
-    return false;
-  }
-
-  float t = FUN_00c0e4f0() * fA;
-  float cosine = (float)cos((double)FUN_00c0c010() * 0.008726646f);
-  Vector3_s dbuf;
-  Vector3_s* dir = (Vector3_s*)(*(FnPtrP_s)(*(char**)ts + 0x5c))(ts, &dbuf);
-  if (((CreatureBase*)other)->FUN_00c0c130())
-    return false;
-  if (t < dist)
-    return false;
-  float dot = dir->y * ny + dir->z * nz + dir->x * cosine;
-  return dot >= c10;
+    angle *= FUN_00c0e4f0();
+    const float cosine = (float)cos((double)(FUN_00c0c010() * SP::kHalfDegree));
+    return IsSighted(target, self->GetFacing(), direction, cosine, angle, range);
 }
 
 // @ 0x00c03b70

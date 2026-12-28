@@ -120,3 +120,4 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fba40@@YAXPAMM@Z  011fba40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?TransformPoint@@YAXPAUVec4@@PBU1@@Z  011fb950  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fc200@@YAXIIH@Z  011fc200  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?BlendSlerpLerp@oldanimation@rw@@YAXPAMPBM1UBlendCounts@12@M@Z  011fed20  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

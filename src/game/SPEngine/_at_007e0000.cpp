@@ -292,7 +292,7 @@ struct VolState_s007e_fd10 {
   char pad14[0x6c - 0x14];
   SliceVertex mCorners[8];     // +0x6c
 
-  void BuildSlices(float dx, float dy, float dz, SliceVertexVector& verts, UIntVector& counts);
+  void BuildSlices(cSPVector3 direction, SliceVertexVector& verts, UIntVector& counts);
 };
 __forceinline void InitEdge(VolState_s007e_fd10* self, Edge* e, int from, int to, float dFrom, float dTo, float sliceD) {
   e->done = false;
@@ -1536,8 +1536,11 @@ void PQ::Push(const HeapNode& v)
   SiftUp(first, 0, (int)(last - first) - 1, *(last - 1), cmp);}
 
 // @ 0x007efd10
-void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexVector& verts, UIntVector& counts)
+void VolState_s007e_fd10::BuildSlices(cSPVector3 direction, SliceVertexVector& verts, UIntVector& counts)
 {
+  const float dx = direction.x;
+  const float dy = direction.y;
+  const float dz = direction.z;
   // The three neighbours of each box corner.
   int neighbours[8][3] = {
     { 1, 2, 4 }, { 0, 5, 3 }, { 0, 3, 6 }, { 1, 7, 2 },

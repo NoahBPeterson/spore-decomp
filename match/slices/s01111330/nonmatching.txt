@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011120a0  354 hkGsk_ContactDistance; 398-byte x87 contact-offset solver: segment lerp (body+0x40/+0x4c/+0x50/+0x5c), cross with the frame basis (+0x00/+0x10) dotted with the separating axis, the _HK_REAL_ZERO sign test and the 0x013eb1c0/0x01488694 scale factors, run once per body and subtracted; the retail routine reads its two point arguments out of ebx/edi (no x86 calling convention) and aligns the frame with and esp,-0x10, so the reconstruction passes them explicitly and cannot reproduce the code; equiv UNSUPPORTED (fake scale externals)

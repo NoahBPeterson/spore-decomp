@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/cmn/_at_01130000.cpp  ?SndStream_parseHeader@core@audio@rw@@YAHPAEIHPAUSndStreamState@123@PAI@Z  01131b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?Mp3Player_findSync@core@audio@rw@@YAIPAEH@Z  01130d90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  _FUN_01132f90  01132f90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  _FUN_01132fb0  01132fb0  /O2 /MD /Gy /TP /Isrc/game/include

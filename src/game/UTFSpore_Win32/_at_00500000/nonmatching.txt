@@ -22,4 +22,3 @@
 0050a730  0  migrate: byte-exact in match/slices/s00509f50/s00509f50.cpp, not yet in src/game: stand-in FaceHelper
 0050bc80  0  migrate: byte-exact in match/slices/s0050bc80/s0050bc80_lifted.cpp, not yet in src/game: stand-in swap object
 0050bd10  0  migrate: byte-exact in match/slices/s0050bd10/s0050bd10.cpp, not yet in src/game: stand-in SpanTracker
-0050bff0  570  complete, written from retail; the frame differs (retail inlines the tree query with its own vector copies); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
