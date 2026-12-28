@@ -117,7 +117,6 @@ TempWinMsg::TempWinMsg(int type, int flags) {
   *(int*)((char*)this + 8) = type;
 }
 
-__declspec(noinline) void FindChar(const wchar_t* p1, const wchar_t* p2, const wchar_t* c);
 
 struct AssetInfo {
   void* a; void* b; void* c; void* d;
