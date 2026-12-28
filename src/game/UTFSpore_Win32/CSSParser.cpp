@@ -104,6 +104,9 @@ inline void* operator new(unsigned int nSize, EA::Allocator::cStackAllocator* a)
     nSize = (nSize + 7) & ~7u;
     return a->AllocateBytes(nSize);
 }
+// The same operator where retail calls it instead of expanding it.
+struct SA;
+void* operator new(unsigned int nSize, SA* pAllocator);   // 0x008e2540
 
 namespace EA {
 namespace XHTML {
@@ -275,16 +278,7 @@ class AttrExistsSelector : public Selector {
 
 class ClassSelector : public Selector {
  public:
-    __forceinline ClassSelector(const wchar_t* name) : mName(name)
-    {
-        const wchar_t* p = name;
-        if (p) {
-            while (*p++) {}
-            mLength = static_cast<int>(p - (name + 1));
-        } else {
-            mLength = -1;
-        }
-    }
+    __forceinline ClassSelector(const wchar_t* name) : mName(name), mLength(name ? (int)wcslen(name) : -1) {}
     virtual void Matches() {}
     const wchar_t* mName;       // +0x8
     int mLength;                // +0xc
@@ -334,13 +328,11 @@ class SelectorList {
     void Append(Selector* p);                                                 // 0x008f24f0
     void AppendInline(Selector* p)
     {
-        if (mpLast) {
+        if (mpLast)
             mpLast->mpNext = p;
-            mpLast = p;
-        } else {
+        else
             mpFirst = p;
-            mpLast = p;
-        }
+        mpLast = p;
     }
 };
 
@@ -654,7 +646,7 @@ class CSSParser {
     __forceinline bool ParseDirection(PropertyList* pList);                             // 0x008f4fc0
     __forceinline bool ParseTextOverflow(PropertyList* pList);                          // 0x008f5080
     void     MatchSymbolUnits(const void* pTable, Units* pOut);               // 0x008f5140
-    bool     MatchSymbolPseudo(const void* pTable, int* pValue);              // 0x008f5200
+    __declspec(noalias) bool MatchSymbolPseudo(const void* pTable, int* pValue);   // 0x008f5200 (keeps no pointer to the value)
     __declspec(noinline) bool     MatchSymbolBackgroundRepeat(const SymbolEntry* pTable, float* pValue); // 0x008f53e0
     bool     MatchSymbolProp(const void* pDef, int* pOut);                    // 0x008f5500
     __declspec(noinline) bool     MatchLength(Length* p);                                          // 0x008f5560
@@ -2182,13 +2174,14 @@ bool CSSParser::MatchLength(Length* p)
     return false;
 }
 
+static __forceinline size_t SizeOf(const cWideString& s) { return (size_t)(s.mpEnd - s.mpBegin); }
 // @ 0x008f5960
+// simple_selector: an element name or '*', then any number of #id, .class, :pseudo and [attribute] parts.
 bool CSSParser::ParseSimpleSelector(SelectorList* pList)
 {
     bool bStar = false;
     if (mToken == TokenIdent) {
-        mTokenValue.swap(mReader.mMatchText);
-        Advance();
+        Consume();
         pList->AppendInline(new (mAllocator) TypeSelector(TokenValue()));
     } else if (mToken == TokenStar) {
         Consume();
@@ -2197,19 +2190,13 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
 
     for (;;) {
         if (mToken == TokenPound) {
-            NameScanStatics();
+            static Once nonAscii;
+            static IdentStart_008f3c40 start;
+            static IdentBody_008f3c40 body;
             mReader.mMatchText.Empty();
-            do {
-                while (mReader.mpScanPos < mReader.mpScanEnd) {
-                    unsigned int c = static_cast<unsigned short>(*mReader.mpScanPos);
-                    if (!(c - 0x61 < 0x1a || c - 0x41 < 0x1a || c == 0x5f || c - 0x30 < 10 || c - 0xa1 < 0x5f ||
-                          c == 0x2d))
-                        break;
-                    ((wstring*)&mReader.mMatchText)->push_back(static_cast<wchar_t>(c));
-                    mReader.mpScanPos += 1;
-                }
-            } while (mReader.MatchEscape());
-            if ((mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin) != 0) {
+            while (MatchPush_008f3c40(&mReader, body) || mReader.MatchEscape())
+                ;
+            if (SizeOf(mReader.mMatchText) > 0) {
                 mTokenValue.swap(mReader.mMatchText);
                 pList->AppendInline(new (mAllocator) IdSelector(TokenValue()));
                 Advance();
@@ -2236,32 +2223,29 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
             Consume();
             SkipSpace();
             if (MatchToken(TokenIdent)) {
-                wchar_t* name = TokenValue();
+                const wchar_t* const name = TokenValue();
                 SkipSpace();
-                Selector* node = 0;
                 if (MatchToken(TokenEquals)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
-                        ErrorCode(0x23b0008);
+                    if (MatchToken(TokenIdent) || MatchToken(TokenString))
+                        pList->Append(new ((SA*)mAllocator) AttrEqualsSelector(name, TokenValue()));
                     else
-                        node = new (mAllocator) AttrEqualsSelector(name, TokenValue());
+                        ErrorCode(0x23b0008);
                 } else if (MatchToken(TokenIncludes)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
-                        ErrorCode(0x23b0008);
+                    if (MatchToken(TokenIdent) || MatchToken(TokenString))
+                        pList->Append(new ((SA*)mAllocator) AttrIncludesSelector(name, TokenValue()));
                     else
-                        node = new (mAllocator) AttrIncludesSelector(name, TokenValue());
+                        ErrorCode(0x23b0008);
                 } else if (MatchToken(TokenDashMatch)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
-                        ErrorCode(0x23b0008);
+                    if (MatchToken(TokenIdent) || MatchToken(TokenString))
+                        pList->Append(new ((SA*)mAllocator) AttrDashSelector(name, TokenValue()));
                     else
-                        node = new (mAllocator) AttrDashSelector(name, TokenValue());
+                        ErrorCode(0x23b0008);
                 } else {
-                    node = new (mAllocator) AttrExistsSelector(name);
+                    pList->Append(new ((SA*)mAllocator) AttrExistsSelector(name));
                 }
-                if (node)
-                    pList->Append(node);
             }
             SkipSpace();
             if (!MatchToken(TokenCloseBracket))
@@ -2270,7 +2254,7 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
             break;
         }
     }
-    if (!bStar && pList->mpFirst == 0)
+    if (!bStar && !pList->mpFirst)
         return false;
     return true;
 }
