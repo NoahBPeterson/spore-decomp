@@ -213,9 +213,7 @@ struct cTribePlanConfiguration_s00cd_fea0 {
     int32_t  mDesiredFood;             // +0x38
     uint8_t  mbExcludeChieftain;       // +0x3c
     uint8_t  mPad3d[3];                // +0x3d
-    uint32_t mModificationCount;       // +0x40
-    uint32_t mDebugName[4];            // +0x44  eastl::basic_string<wchar_t> (4 words)
-    void*    mpPropertyList;           // +0x54
+    cPropertyList* mpPropertyList;     // +0x40
 };
 struct WorkerList {
     void*    mpBegin;          // +0x00
@@ -327,8 +325,11 @@ struct Vec3 {
     float z;    // +0x08
 };
 extern void AssignVariantUInt(EA::Variant* pVariant, uint32_t uValue);               // Variant::operator=
-extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
-                                     uint32_t** ppArray, int* piCount);          // property helper
+namespace SP { bool GetPropertyAsUint32Array(const SP::cPropertyList* list, unsigned int id, unsigned int& count, unsigned int*& data); }   // 0x006a0840
+extern float gDefaultFloatValue;   // 0x015d9c6c
+extern "C" int g_defaultInt;       // 0x015d9c68
+extern unsigned int g_164dc58;     // 0x0164dc58
+extern const bool kAnimDefaultBoolValue;   // 0x015d9c70
 extern void Start3dSoundByName(uint32_t uName, int iHandle, float x, float y, float z);
 struct PlanConfigTable;                                                                  // eastl::hash_map of tribe plan configurations
 struct PlanConfigPair;
@@ -337,48 +338,6 @@ PlanTableEntry* __fastcall GetPlanData(PlanTable* pTable, int iUnused, uint32_t 
 extern void __fastcall FUN_00ce0bf0(PlanConfigTable* pTable, int iUnused, uint32_t** ppResult, const uint32_t* pKey);   // 0x00ce0bf0
 extern void __fastcall FUN_00ce0c50(PlanConfigTable* pTable, int iUnused, uint32_t** ppResult, PlanConfigPair* pValue, uint32_t uFlags);   // 0x00ce0c50
 PlanTableEntry* __cdecl FUN_00612db0(PlanTableEntry* pFirst, PlanTableEntry* pLast, const uint32_t* pKey, uint32_t uFlag);   // 0x00612db0 (lower_bound)
-static bool ReadVariant(cPropertyList* pList, uint32_t uPropertyId, EA::Variant const** ppValue)
-{
-    if (!pList)
-        return false;
-    return pList->GetProperty(uPropertyId, ppValue);
-}
-static float VariantFloat(const EA::Variant* pValue)
-{
-    if (pValue->mTypeId == kVariantTypeFloat || pValue->mTypeId == kVariantTypeNull) {
-        if (VariantIsInline(*pValue))
-            return pValue->mFloat;
-        return *(const float*)pValue->mPointer.mpData;
-    }
-    return 0.0f;
-}
-static uint32_t VariantUInt(const EA::Variant* pValue)
-{
-    if (pValue->mTypeId == kVariantTypeUInt || pValue->mTypeId == kVariantTypeNull) {
-        if (VariantIsInline(*pValue))
-            return pValue->mUint32;
-        return *(const uint32_t*)pValue->mPointer.mpData;
-    }
-    return 0;
-}
-static int32_t VariantInt(const EA::Variant* pValue)
-{
-    if (pValue->mTypeId == kVariantTypeInt || pValue->mTypeId == kVariantTypeNull) {
-        if (VariantIsInline(*pValue))
-            return pValue->mInt32;
-        return *(const int32_t*)pValue->mPointer.mpData;
-    }
-    return 0;
-}
-static bool VariantBool(const EA::Variant* pValue)
-{
-    if (pValue->mTypeId == kVariantTypeBool || pValue->mTypeId == kVariantTypeNull) {
-        if (VariantIsInline(*pValue))
-            return pValue->mInt32 != 0;
-        return *(const uint8_t*)pValue->mPointer.mpData != 0;
-    }
-    return false;
-}
 // ---- items of slice s00cdfea0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -1203,52 +1162,79 @@ PlanEntry* PlanEntry::Assign(const PlanEntry* pSrc)
     return this;
 }
 
+// The value of a property of the given type: the shared default when the type does not match.
+template <class T, int kTypeId>
+static __forceinline const T* GetVariantValue_00ce0150(const EA::Variant* property, const T* defaultValue)
+{
+    if (property->mTypeId != kTypeId && property->mTypeId != EA::Variant::kTypeVoid)
+        return defaultValue;
+    if (property->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return (const T*)property->mPointer.mpData;
+    return property->mTypeId ? (const T*)property : 0;
+}
+// The property of a tuning list, or defaultValue when the list is null or lacks it.
+static __forceinline float GetTuning_00ce0150(const cPropertyList* list, uint32_t propertyID, float defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue_00ce0150<float, EA::Variant::kTypeFloat>(property, &gDefaultFloatValue);
+    return defaultValue;
+}
+static __forceinline int GetTuning_00ce0150(const cPropertyList* list, uint32_t propertyID, int defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue_00ce0150<int, EA::Variant::kTypeInt32>(property, &g_defaultInt);
+    return defaultValue;
+}
+static __forceinline uint32_t GetTuning_00ce0150(const cPropertyList* list, uint32_t propertyID, uint32_t defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue_00ce0150<uint32_t, EA::Variant::kTypeUint32>(property, &g_164dc58);
+    return defaultValue;
+}
+static __forceinline bool GetTuning_00ce0150(const cPropertyList* list, uint32_t propertyID, bool defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue_00ce0150<bool, EA::Variant::kTypeBool>(property, &kAnimDefaultBoolValue);
+    return defaultValue;
+}
+// The array of tool IDs of a property.
+static __forceinline bool GetTools_00ce0150(const cPropertyList* list, uint32_t propertyID, int& count, uint32_t*& tools)
+{
+    return SP::GetPropertyAsUint32Array(list, propertyID, (unsigned int&)count, tools);
+}
 // @ 0x00ce0150
 void __fastcall LoadTuning(cTribePlanConfiguration_s00cd_fea0* pThis)
 {
-    EA::Variant const* pValue = 0;
-    cPropertyList* pList = (cPropertyList*)pThis->mpPropertyList;
-
-    pThis->mInitialCheckTimeDelay = ReadVariant(pList, kPropInitialCheckTimeDelay, &pValue)
-                                    ? VariantFloat(pValue) : 0.0f;
-    pThis->mCheckTime = ReadVariant(pList, kPropCheckTime, &pValue) ? VariantFloat(pValue) : 30.0f;
-    pThis->mTimeBetweenExecution = ReadVariant(pList, kPropTimeBetweenExecution, &pValue)
-                                   ? VariantFloat(pValue) : 0.0f;
-    pThis->mFrequency = ReadVariant(pList, kPropFrequency, &pValue) ? VariantUInt(pValue) : 0xffffffffu;
-    pThis->mMinTargetPopulation = ReadVariant(pList, kPropMinTargetPopulation, &pValue)
-                                  ? VariantUInt(pValue) : 0;
-    pThis->mMaxTargetPopulation = ReadVariant(pList, kPropMaxTargetPopulation, &pValue)
-                                  ? VariantUInt(pValue) : 100;
-    pThis->mMinRelationshipToTarget = ReadVariant(pList, kPropMinRelationship, &pValue)
-                                      ? VariantInt(pValue) : -1;
-    pThis->mMaxRelationshipToTarget = ReadVariant(pList, kPropMaxRelationship, &pValue)
-                                      ? VariantInt(pValue) : -1;
-    pThis->mFoodRate = ReadVariant(pList, kPropFoodRate, &pValue) ? VariantFloat(pValue) : 0.1f;
-    pThis->mRequiredFood = ReadVariant(pList, kPropRequiredFood, &pValue) ? VariantInt(pValue) : 0;
-    pThis->mDesiredFood = ReadVariant(pList, kPropDesiredFood, &pValue) ? VariantInt(pValue) : 0;
-    pThis->mbExcludeChieftain = ReadVariant(pList, kPropExcludeChieftain, &pValue)
-                                ? VariantBool(pValue) : false;
-
+    pThis->mInitialCheckTimeDelay = GetTuning_00ce0150(pThis->mpPropertyList, kPropInitialCheckTimeDelay, 0.0f);
+    pThis->mCheckTime = GetTuning_00ce0150(pThis->mpPropertyList, kPropCheckTime, 30.0f);
+    pThis->mTimeBetweenExecution = GetTuning_00ce0150(pThis->mpPropertyList, kPropTimeBetweenExecution, 0.0f);
+    pThis->mFrequency = GetTuning_00ce0150(pThis->mpPropertyList, kPropFrequency, 0xffffffffu);
+    pThis->mMinTargetPopulation = GetTuning_00ce0150(pThis->mpPropertyList, kPropMinTargetPopulation, 0u);
+    pThis->mMaxTargetPopulation = GetTuning_00ce0150(pThis->mpPropertyList, kPropMaxTargetPopulation, 100u);
+    pThis->mMinRelationshipToTarget = GetTuning_00ce0150(pThis->mpPropertyList, kPropMinRelationship, -1);
+    pThis->mMaxRelationshipToTarget = GetTuning_00ce0150(pThis->mpPropertyList, kPropMaxRelationship, -1);
+    pThis->mFoodRate = GetTuning_00ce0150(pThis->mpPropertyList, kPropFoodRate, 0.1f);
+    pThis->mRequiredFood = GetTuning_00ce0150(pThis->mpPropertyList, kPropRequiredFood, 0);
+    pThis->mDesiredFood = GetTuning_00ce0150(pThis->mpPropertyList, kPropDesiredFood, 0);
+    pThis->mbExcludeChieftain = GetTuning_00ce0150(pThis->mpPropertyList, kPropExcludeChieftain, false);
+    int count;
+    uint32_t* tools;
     pThis->mRequiredTools = 0;
-    uint32_t* pArray = 0;
-    int iCount = 0;
-    if (GetPropertyAsUint32Array(pList, kPropRequiredTools, &pArray, &iCount) && iCount > 0) {
-        for (int i = 0; i < iCount; ++i)
-            pThis->mRequiredTools |= 1u << (pArray[i] & 0x1f);
+    if (GetTools_00ce0150(pThis->mpPropertyList, kPropRequiredTools, count, tools) && count > 0) {
+        for (int i = 0; i < count; ++i)
+            pThis->mRequiredTools |= 1u << tools[i];
     }
-
     pThis->mDesiredTools = 0;
-    pArray = 0;
-    iCount = 0;
-    if (GetPropertyAsUint32Array(pList, kPropDesiredTools, &pArray, &iCount) && iCount > 0) {
-        for (int i = 0; i < iCount; ++i)
-            pThis->mDesiredTools |= 1u << (pArray[i] & 0x1f);
+    if (GetTools_00ce0150(pThis->mpPropertyList, kPropDesiredTools, count, tools) && count > 0) {
+        for (int i = 0; i < count; ++i)
+            pThis->mDesiredTools |= 1u << tools[i];
     }
-
-    pThis->mNumRequiredAdults = ReadVariant(pList, kPropNumRequiredAdults, &pValue)
-                                ? VariantUInt(pValue) : 1;
-    pThis->mNumDesiredAdults = ReadVariant(pList, kPropNumDesiredAdults, &pValue)
-                               ? VariantUInt(pValue) : 1;
+    pThis->mNumRequiredAdults = GetTuning_00ce0150(pThis->mpPropertyList, kPropNumRequiredAdults, 1u);
+    pThis->mNumDesiredAdults = GetTuning_00ce0150(pThis->mpPropertyList, kPropNumDesiredAdults, 1u);
 }
 
 // @ 0x00ce09b0
