@@ -2361,7 +2361,7 @@ struct Scenario {
     void FUN_00d3fcf0();                                 // 0x00d3fcf0 (level-up cinematic; ignores this)
     bool EvaluateEvent(uint32_t eventID, ScenarioEvent* ev);   // 0x00d400e0
     int  __thiscall EvaluateEvent(float dt);             // 0x00d40230
-    int  __thiscall Finish();                            // 0x00d40640
+    bool Finish();                                       // 0x00d40640
 };
 // ---- items of slice s00d3f9e0 end
 
@@ -8282,81 +8282,79 @@ int Scenario::EvaluateEvent(float dt)
     return 1;
 }
 
+extern const rw::math::fpu::Matrix33Template<float, 0> g_169e3c0;                  // 0x0169e3c0, the identity
+struct NounObj3_s00c6_a020 { bool Func_c6a020(); };                                // 0x00c6a020, cHerd::GetIsEnabled
+struct cCastingManager { int* FUN_00ac84d0(int); };                                // 0x00ac84d0
+struct Owner; struct Src;
+void __cdecl FUN_00accc30(Owner*, Src*);                                           // 0x00accc30
+struct cFinishEffect { virtual int AddRef(); virtual int Release(); virtual void f2(); virtual void Stop(int hard); };
+// A cSPTransform with its default constructor in sight, as retail inlines it here.
+struct cIdentityTransform {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    float mTranslationX, mTranslationY, mTranslationZ;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    cIdentityTransform()
+        : mFlags(0), mModificationCount(0), mTranslationX(g_fUnlockX), mTranslationY(g_fUnlockY), mTranslationZ(g_fUnlockZ), mScale(1.0f)
+    { mRotation.Assign(g_169e3c0); }
+    operator cSPTransform&() { return *(cSPTransform*)this; }
+};
+struct cFinishQuaternion {
+    float x, y, z, w;
+    cFinishQuaternion() {}
+    cFinishQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct cFinishCasting { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void Place(void* a, void* b, void* c); };
+struct cFinishModel { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7(); virtual void f8(); virtual void f9(); virtual void f10(); virtual void Enable(int on); };
+struct cFinishLocomotion { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7(); virtual void f8(); virtual void f9(); virtual void f10(); virtual void f11(); virtual void f12(); virtual void f13(); virtual void f14(); virtual void f15(); virtual void f16(); virtual void SetPlacement(const float* position, const cFinishQuaternion& orientation); };
+struct cFinishCreature { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7(); virtual void f8(); virtual void f9(); virtual void f10(); virtual void f11(); virtual void f12(); virtual void f13(); virtual void f14(); virtual void f15(); virtual void f16(); virtual void f17(); virtual void f18(); virtual void f19(); virtual void f20(); virtual void f21(); virtual void f22(); virtual void f23(); virtual void f24(); virtual void f25(); virtual void f26(); virtual void f27(); virtual void f28(); virtual void f29(); virtual void f30(); virtual void f31(); virtual void f32(); virtual void f33(); virtual void f34(); virtual void f35(); virtual void f36(); virtual void f37(); virtual void f38(); virtual void f39(); virtual void f40(); virtual void f41(); virtual void f42(); virtual void f43(); virtual void f44(); virtual void f45(); virtual void f46(); virtual void f47(); virtual void f48(); virtual void f49(); virtual void f50(); virtual void f51(); virtual bool IsDead(); char m04[0xc0 - 4]; cFinishLocomotion mLocomotion; char mc4[0x5a8 - 0xc4]; cFinishModel mModel; };
+struct cFinishMembers { cFinishCreature** mpBegin; cFinishCreature** mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+struct cFinishHerd { char m00[0x40]; cFinishMembers mMembers; char m48[0x15c - 0x48]; int m15c; };
+// eastl::vector<cHerd*>, behind the result's first word
+struct cFinishHerds { cFinishHerd** mpBegin; cFinishHerd** mpEnd; };
+struct cFinishNounResult { void* m00; cFinishHerds mHerds; };
+
+// Ends the scenario: stops its effect and, after a cinematic, puts every herd's creatures back at their nest.
 // @ 0x00d40640
-int Scenario::Finish()
+bool Scenario::Finish()
 {
-    if (this->mpEffect != 0) {
-        void* oldFx = this->mpEffect;
-        ((TFnVI)VT(oldFx, 0xc))(oldFx, 1);
-        if (this->mpEffect != 0) {
-            this->mpEffect = 0;
-            ((TFnV)VT(oldFx, 4))(oldFx);
-        }
+    if (mpEffect) {
+        ((cFinishEffect*)mpEffect)->Stop(1);
+        ((EA::AutoRefCount<cFinishEffect>&)mpEffect).Reset();
     }
-
-    if (this->miState == 3) {
-        void* editor = ((TC_P)0x00ac84d0)(FUN_00b3d480(1));
-        void* planet = SP::PlanetModel();
-        NounVec_s00d3_f9e0* vec = SP_NounManager()->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00accc30,
-                                                           0x00b1e500, 0x01be418e);
-        void** it = vec->mpBegin;
-        void** end = vec->mpEnd;
-        while (it != end) {
-            char* n = (char*)*it;
-            if (((TC_I)0x00c6a020)(n) != 0 && *(int*)(n + 0x15c) != 9) {
-                TransformMsg msg;
-                msg.mFlags0 = 0;
-                msg.mCount0 = 0;
-                msg.mTranslation.x = *(float*)0x0169e298;
-                msg.mTranslation.y = *(float*)0x0169e29c;
-                msg.mTranslation.z = *(float*)0x0169e2a0;
-                msg.mFlags1 = 0;
-                msg.mCount1 = 0;
-                ((TC_VP)0x0041cb40)(&msg.mRotation, (void*)0x0169e3c0);
-
-                cSPTransform_s00d3_f9e0 xf;
-                xf.mT.mFlags0 = 0;
-                xf.mT.mCount0 = 0;
-                xf.mT.mTranslation.x = *(float*)0x0169e298;
-                xf.mT.mTranslation.y = *(float*)0x0169e29c;
-                xf.mT.mTranslation.z = *(float*)0x0169e2a0;
-                xf.mT.mFlags1 = 0;
-                xf.mT.mCount1 = 0;
-                xf.mT.mRotation = msg.mRotation;
-                xf.mScale = *(float*)0x01485720;           // 1.0f
-
-                V3* pos = (V3*)((TC_P)0x00c6acc0)(n);
-                msg.mTranslation = *pos;
-                msg.mFlags0 |= 4;
-                msg.mCount0 += 1;
-
-                void* ori = ((TC_PPP)0x00b7f190)(planet, &xf.mT.mRotation, ((TC_P)0x00c6acc0)(n));
-                void* q = &::SP::QuaternionToMatrix(*(rw::math::fpu::Matrix33Template<float, 0>*)&xf.mT.mRotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)ori);
-                msg.mFlags1 |= 2;
-                msg.mCount1 += 1;
-                xf.Assign(&msg);
-
-                int num = (int)((*(char**)(n + 0x44) - *(char**)(n + 0x40)) / 4);
-                for (int i = 0; i < num; ++i) {
-                    char* sub = *(char**)(*(char**)(n + 0x40) + i * 4);
-                    ((TFnVI)VT(sub + 0x5a8, 0x2c))(sub + 0x5a8, 1);
-                    if (((TFnI)VT(sub, 0xd0))(sub) != 0)
-                        continue;
-                    ((TFnVPPP)VT(editor, 0x10))(editor, &msg, &xf, &msg);
-                    void* qq = rw::math::fpu::QuaternionFromMatrix33((rw::math::fpu::QuaternionTemplate<float, 0>*)&xf.mT.mRotation, (const rw::math::fpu::Matrix33Template<float, 0>*)&xf.mT.mTranslation, 0.0f);
-                    M33 m;
-                    for (int k = 0; k < 9; ++k)
-                        m.m[k] = ((float*)qq)[k];
-                    ((TFnVP)VT(sub + 0xc0, 0x44))(sub + 0xc0, &m);
+    if (miState == 3) {
+        cFinishCasting* const casting = (cFinishCasting*)((cCastingManager*)SP::CastingManager())->FUN_00ac84d0(1);
+        cPlanetModel_s00b7_ea80* const planet = (cPlanetModel_s00b7_ea80*)SP::PlanetModel();
+        NounMgr* const nouns = SP_NounManager();
+        cFinishHerds& herds = ((cFinishNounResult*)nouns->GetGameDataVector((int)&::CreateGameDataVector, (int)&::Fn_00d3d420, (int)&::FUN_00accc30, (int)&::FUN_00b1e500, 0x01be418e))->mHerds;
+        for (cFinishHerd** it = herds.mpBegin, **end = herds.mpEnd; it != end; ++it) {
+            cFinishHerd* const herd = *it;
+            if (((NounObj3_s00c6_a020*)herd)->Func_c6a020() && herd->m15c != 9) {
+                cIdentityTransform source;
+                cIdentityTransform target;
+                ((cSPTransform&)source).SetTranslation(*(const cSPVector3*)((SP::cNearNoun*)herd)->GetPosition());
+                {
+                    rw::math::fpu::Matrix33Template<float, 0> rotation;
+                    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                    ((cSPTransform&)source).SetRotation((cSPMatrix3&)SP::QuaternionToMatrix(rotation, *planet->BuildSurfaceOrientation(&orientation, (const Vec3*)((SP::cNearNoun*)herd)->GetPosition())));
+                }
+                (cSPTransform&)target = source;
+                const int count = herd->mMembers.size();
+                for (int i = 0; i < count; ++i) {
+                    cFinishCreature* const creature = herd->mMembers.mpBegin[i];
+                    creature->mModel.Enable(1);
+                    if (!creature->IsDead()) {
+                        casting->Place(&source, &target, &source);
+                        creature->mLocomotion.SetPlacement(&target.mTranslationX, cFinishQuaternion(*rw::math::fpu::QuaternionFromMatrix33((rw::math::fpu::QuaternionTemplate<float, 0>*)&(const cFinishQuaternion&)cFinishQuaternion(), &target.mRotation, 0.0f)));
+                    }
                 }
             }
-            ++it;
         }
     }
-
-    this->miState = 0;
-    this->mfTimer = 0.0f;
-    return 1;
+    miState = 0;
+    mfTimer = 0.0f;
+    return true;
 }
 
 // ---- items for 0x00d40930 (slice s00d40930) ----
