@@ -4123,60 +4123,84 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     return hit;
 }
 
+// Pushing what stands in a building's bounds away from it.
+namespace BoundsPush {
+struct Vector {
+    float x, y, z;
+    Vector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vector(const Vector& other) : x(other.x), y(other.y), z(other.z) {}
+    Vector& operator*=(float scale) { x *= scale; y *= scale; z *= scale; return *this; }
+    Vector operator*(float scale) const { return Vector(x * scale, y * scale, z * scale); }
+};
+__forceinline Vector Scaled(Vector v, float scale) { v *= scale; return v; }
+__forceinline float Length(const Vector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct Spatial {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual Spatial* Cast(uint type);                            // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector& GetPosition();                         // +0x2c
+    virtual void v30(); virtual void v34();
+    virtual void SetPosition(const Vector& position);            // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual float GetRadius();                                   // +0x70
+    char mUnknown04[0x77 - 4];
+    char mbMovable;                                              // +0x77
+};
+union PropertyValue {                                            // hkPropertyValue
+    unsigned __int64 mData;
+    int              mInt;
+    Spatial*         mpObject;
+};
+struct Collidable { char mUnknown00[0x10]; int mOwnerOffset; };
+struct AabbPhantom {                                             // hkAabbPhantom
+    void*   mVtable;                                             // +0x00
+    int     mReferences;                                         // +0x04
+    void*   mpWorld;                                             // +0x08
+    char    mUnknown0c[0x90 - 0x0c];
+    HkArray mOverlaps;                                           // +0x90, of Collidable*
+};
+}
+
 // @ 0x00b54000
+// Has a phantom find what stands in the bounds of a building, and moves the creatures among it out of the way.
 extern "C" void FUN_00b54000(CObj* p, int a2)
 {
-    if (a2 == 0) {
-        uint k = (uint)p;
-        EIt it = HT_16852e8.find(k);
-        if (it.node == HT_16852e8.buckets[HT_16852e8.bucketCount])
-            return;
-        a2 = *(int*)((char*)it.node + 4);
-        if (a2 == 0)
+    using namespace BoundsPush;
+    Spatial* const building = (Spatial*)p;
+    int bounds = a2;
+    if (!bounds) {
+        const uint key = (uint)p;
+        const EIt found = HT_16852e8.find(key);
+        if (found.node != HT_16852e8.buckets[HT_16852e8.bucketCount])
+            bounds = ((int*)found.node)[1];
+        if (!bounds)
             return;
     }
-
-    HkPhantom* mem = (HkPhantom*)((HkMemory*)hkMemory::s_instance)->alloc(0xa0, 0x2e);
-    mem->mMemSize = 0xa0;
-    HkAabbPhantom* ph = (HkAabbPhantom*)mem->construct((void*)(a2 + 0x70), 8);
-    ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->addPhantom(ph);
-    mem->removeReference();
-
-    int buf[6];
-    int key = 0;
-    for (int i = 0; i < ph->mOverlaps.mSize; ++i) {
-        int child = ph->mOverlaps.mData[i];
-        child = *(int*)((char*)child + 0x10) + child;
-        if (child == 0)
-            continue;
-        int* f = FUN_00496140(buf, 0);
-        if (*f != 3)
-            continue;
-        int* o = FUN_00496140(buf + 2, 1);
-        HkCdBody* body = (HkCdBody*)*o;
-        if (body == 0)
-            continue;
-        HkCdBody* res = (HkCdBody*)body->lookup(&key);
-        if (res == 0 || res->mFlag77 == 0)
-            continue;
-
-        float* bb = (float*)p->m11();                    // body bounding box
-        float x = bb[0], y = bb[1], z = bb[2];
-        float extra = p->m28();                          // +0x70
-        float* rb = (float*)res->v11();
-        float s = (float)(double)(extra + sqrtf(x * x + y * y + z * z))
-                  / sqrtf(rb[0] * rb[0] + rb[1] * rb[1] + rb[2] * rb[2]);
-        float* rb2 = (float*)res->v11();
-        float v[3];
-        v[0] = rb2[0] * s;
-        v[1] = rb2[1] * s;
-        v[2] = rb2[2] * s;
-        res->v14(v);
-        FUN_00b539e0(res);
-        FUN_00b55680((Actor_s00b5_5680*)res, (hkRigidBody_s00b5_5680*)child, 1);
+    HkPhantom* const memory = (HkPhantom*)((HkMemory*)hkMemory::s_instance)->alloc(0xa0, 0x2e);
+    memory->mMemSize = 0xa0;
+    AabbPhantom* const phantom = (AabbPhantom*)memory->construct((void*)(bounds + 0x70), 8);
+    ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->addPhantom(phantom);
+    ((HkPhantom*)phantom)->removeReference();
+    const HkArray& overlaps = phantom->mOverlaps;
+    for (int i = 0; i < overlaps.mSize; ++i) {
+        Collidable* const collidable = (Collidable*)overlaps.mData[i];
+        char* const body = (char*)collidable + collidable->mOwnerOffset;
+        PropertyValue type, owner;
+        if (body && *((D961*)body)->Find((int*)&type, 0) == 3) {
+            Spatial* const object = (Spatial*)*((D961*)body)->Find((int*)&owner, 1);
+            Spatial* const creature = object ? object->Cast(0x1186577) : 0;
+            if (creature && creature->mbMovable) {
+                const float distance = Length(building->GetPosition()) + building->GetRadius();
+                const float scale = distance / Length(creature->GetPosition());
+                creature->SetPosition(Scaled(creature->GetPosition(), scale));
+                FUN_00b539e0(creature);
+                FUN_00b55680((Actor_s00b5_5680*)creature, (hkRigidBody_s00b5_5680*)body, 1);
+            }
+        }
     }
-    if (ph != 0)
-        ((hkWorld_s00ae_f610*)HKWORLD_S_INSTANCE)->removePhantom((HkRef*)ph);
+    if (phantom)
+        ((hkWorld_s00ae_f610*)phantom->mpWorld)->removePhantom((HkRef*)phantom);
 }
 
 // @ 0x00b54200

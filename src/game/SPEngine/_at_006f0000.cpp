@@ -1,3 +1,4 @@
+#include "SPEngine/FragmentTableStrings.h"
 #include "assign_vector.h"
 #include "vector_copy.h"
 // src/game/SPEngine/_at_006f0000.cpp -- migrated from slice(s) s006ff170, s006fd520, s006fc540, s006f9250, s006f8380, s006f7430, s006f6430, s006f54a0, s006f43e0, s006f3410 by tools/migrate/rewrite.py
@@ -829,32 +830,6 @@ struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
     unsigned char mPad43;           // +0x43
 };
 extern VsTableRec g_fragTable[0x100];   // 0x1624710
-static void* AllocGraphics_s006f_f170(unsigned n) {
-    return operator new[](n, "Graphics", 0, 0, "allocator.h", 0xd1);
-}
-struct TempString {
-    char* mpBegin;                  // +0x00
-    char* mpEnd;                    // +0x04
-    void assignFill(unsigned n) {
-        if (n + 1 <= 1) {
-            mpBegin = (char*)(char*)gEmptyString16;
-            mpEnd   = (char*)g_1667bad;
-        } else {
-            mpBegin = (char*)AllocGraphics_s006f_f170(n + 1);
-            mpEnd   = mpBegin + n + 1;
-        }
-        memset(mpBegin, 0x20, n);
-        mpBegin[n] = 0;
-    }
-    ~TempString() {
-        if (mpEnd - mpBegin > 1 && mpBegin != 0)
-            ::operator delete[](mpBegin);
-    }
-};
-static void ReadIntoEStr(EA::IO::IStream* io, EStr& s, unsigned n) {
-    s.resize(n);
-    EA::IO::ReadBytes(io, s.mpBegin, n);
-}
 struct VertexCtx {
     void SubClip(float d);
     int  TestClip1(const float* a, const float* b);
@@ -2714,53 +2689,42 @@ void __cdecl FUN_006fd990(void* self)
     *(void**)((char*)self + 0x14) = (void*)&CommitGraphicsState;
 }
 
+#pragma function(memset)
+// Reads the 255 vertex shader fragments after the empty first one.
 // @ 0x006ff750
 void __cdecl FUN_006ff750(EA::IO::IStream* io)
 {
-    VsTableRec* rec = &g_fragTable[1];
-    for (; rec < &g_fragTable[0x100]; ++rec) {
-        EA::IO::ReadInt32(io, &rec->mField38, 1, 0);
-        EA::IO::ReadInt32(io, &rec->mField3C, 1, 0);
-        EA::IO::ReadBytes(io, &rec->mField41, 1);
-        EA::IO::ReadBytes(io, &rec->mField42, 1);
-        EA::IO::ReadBytes(io, &rec->mField40, 1);
-        EA::IO::ReadInt32(io, &rec->mField00, 1, 0);
+    using FragmentTable::String;
+    for (int i = 1; i < 256; ++i) {
+        VsTableRec& fragment = g_fragTable[i];
+        EA::IO::ReadInt32(io, &fragment.mField38, 1, 0);
+        EA::IO::ReadInt32(io, &fragment.mField3C, 1, 0);
+        EA::IO::ReadBytes(io, &fragment.mField41, 1);
+        EA::IO::ReadBytes(io, &fragment.mField42, 1);
+        EA::IO::ReadBytes(io, &fragment.mField40, 1);
+        EA::IO::ReadInt32(io, &fragment.mField00, 1, 0);
+        FragmentTable::ReadString(io, (String&)fragment.mName);
+        FragmentTable::ReadString(io, (String&)fragment.mUniform);
 
-        int32_t n1;
-        if (EA::IO::ReadInt32(io, &n1, 1, 0) != 0)
-            ReadIntoEStr(io, rec->mName, n1);
-        int32_t n2;
-        if (EA::IO::ReadInt32(io, &n2, 1, 0) != 0)
-            ReadIntoEStr(io, rec->mUniform, n2);
-
-        int32_t cnt;
-        EA::IO::ReadInt32(io, &cnt, 1, 0);
-        ((FragDeclVector*)&rec->mRegions)->resize(cnt);
-        if ((int)cnt > 0) {
-            unsigned k = cnt;
-            CFragDeclBase* e = rec->mRegions.mpBegin;
-            do {
-                int32_t ln;
-                if (EA::IO::ReadInt32(io, &ln, 1, 0) != 0)
-                    ReadIntoEStr(io, e->mName, ln);
-                EA::IO::ReadUint16(io, &e->mField10, 1, 0);
-                EA::IO::ReadUint16(io, &e->mField12, 1, 0);
-                EA::IO::ReadUint16(io, &e->mField14, 1, 0);
-                EA::IO::ReadUint16(io, &e->mField16, 1, 0);
-                EA::IO::ReadInt32(io, &e->mField18, 1, 0);
-                ++e;
-            } while (--k != 0);
+        int32_t size;
+        EA::IO::ReadInt32(io, &size, 1, 0);
+        ((FragDeclVector&)fragment.mRegions).resize(size);
+        const int count = size;
+        for (int j = 0; j < count; ++j) {
+            CFragDeclBase& region = fragment.mRegions.mpBegin[j];
+            FragmentTable::ReadString(io, (String&)region.mName);
+            EA::IO::ReadUint16(io, &region.mField10, 1, 0);
+            EA::IO::ReadUint16(io, &region.mField12, 1, 0);
+            EA::IO::ReadUint16(io, &region.mField14, 1, 0);
+            EA::IO::ReadUint16(io, &region.mField16, 1, 0);
+            EA::IO::ReadInt32(io, &region.mField18, 1, 0);
         }
 
-        if ((rec->mField00 & 2) != 0) {
-            int32_t hl;
-            EA::IO::ReadInt32(io, &hl, 1, 0);
-            TempString s;
-            s.assignFill(hl);
-            EA::IO::ReadBytes(io, s.mpBegin, (int)hl);
-        }
+        if (fragment.mField00 & 2)
+            FragmentTable::SkipString(io);
     }
 }
+#pragma intrinsic(memset)
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
