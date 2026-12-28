@@ -5936,84 +5936,134 @@ int FUN_00aca2f0(uchar* p, uchar* end, int out)
     return out;
 }
 
+// What gathers around a city or a tribe: the creatures that come near and the ones that go.
+struct cCityVisualizer {                     // SPGonzago/SPCityVisualizer.cpp
+    void AddNearbySentient(CCitizen* creature);                  // 0x00d5ccf0
+    void AddAnimal(CCitizen* creature);                          // 0x00d5f780
+};
+namespace CreatureGathering {
+struct Vector {
+    float x, y, z;
+    Vector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vector operator-(const Vector& other) const { return Vector(x - other.x, y - other.y, z - other.z); }
+};
+struct Spatial {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const Vector& GetPosition();                         // +0x2c
+};
+struct Hull { uint8_t mUnknown000[0x25c]; float mRadius; };
+struct Place {                               // a city or a tribe
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                                  // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual float GetRadius();                                   // +0x60
+    virtual void v64(); virtual void v68();
+    virtual Hull* GetHull();                                     // +0x6c
+    uint8_t mUnknown004[0x120 - 4];
+    Spatial mSpatial;                                            // +0x120
+};
+struct Visualizer { uint8_t mUnknown000[0xaf0]; Place* mpCity; };
+struct Creature {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c();
+    virtual int GetNounID();                                     // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8();
+    virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4();
+    virtual void SetHome(int, Place* tribe, int, const Vector& position);   // +0xe8
+    uint8_t mUnknown004[0x24 - 4];
+    int     mID;                                                 // +0x24
+    uint8_t mUnknown028[0xc0 - 0x28];
+    Spatial mSpatial;                                            // +0xc0
+};
+struct Node { int mID; int mCount; };
+struct Iterator { Node* mpNode; Node** mpBucket; Iterator() {} Iterator(const Iterator& i) : mpNode(i.mpNode), mpBucket(i.mpBucket) {} };
+struct CountMap {                            // how many creatures there are of an id
+    uint32_t mUnknown00;
+    Node**   mpBuckets;                      // +0x04
+    uint32_t mBucketCount;                   // +0x08
+    __declspec(noalias) Iterator eraseNode(Iterator i);                       // 0x01068380
+    __declspec(noalias) void FUN_00645ed0(Iterator* found, const int* id);   // 0x00645ed0, find
+    __forceinline Node* end() { return mpBuckets[mBucketCount]; }
+};
+struct TribeEntry { Place* mpTribe; uint32_t mUnknown04[5]; };
+struct Gathering {
+    uint8_t          mUnknown000[0xa4];
+    cCityVisualizer* mpVisualizer;           // +0xa4
+    TribeEntry*      mpTribesBegin;          // +0xa8
+    TribeEntry*      mpTribesEnd;            // +0xac
+    uint8_t          mUnknown0b0[0xe0 - 0xb0];
+    CountMap         mCounts;                // +0xe0
+};
+// Both by value, so that the tribe is asked first.
+__forceinline bool SameSpecies(unsigned creature, unsigned tribe) { return creature == tribe; }
+__forceinline float Length(const Vector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+}
+
 // @ 0x00aca360
+// A creature came into the simulation: hands it to its city or tribe, or counts it out.
 void GameCreature::FUN_00aca360(void* other)
 {
-    uchar* self = (uchar*)this;
-    unsigned tag = ((unsigned (__thiscall*)(void*))vc(other, 0x20))(other);
-
-    if (tag == 0x18eb45e) {
-        // ---- path A (0xaca52e): release other's handle from the list at this+0xe0 ----
-        uchar* list = self + 0xe0;
-        int handle = *(int*)((uchar*)other + 0x24);
-        void* at = 0;
-        FUN_00645ed0(list, 0, &at, &handle);
-        if (at) {
-            void** begin = *(void***)(list + 4);
-            int size = *(int*)(list + 8);
-            if (at != begin[size]) {
-                if (--*(int*)((uchar*)at + 4) <= 0)
-                    FUN_01068380(list, 0, at, at);
-            }
-        }
-    } else if (tag == 0x18eb4b7) {
-        if (SP::GetCurrentGameMode() == SP::kTribeMode) return;
-
-        uchar* mgr = *(uchar**)(self + 0xa4);
-        uchar* c = mgr ? *(uchar**)(mgr + 0xaf0) : 0;
-        if (c) {
-            float* p1 = (float*)((void* (__thiscall*)(void*))vc(c + 0x120, 0x2c))(c + 0x120);
-            float* p2 = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
-            float dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
-            float d = FSQRT(dx * dx + dy * dy + dz * dz);
-            uchar* rf = (uchar*)((void* (__thiscall*)(void*))vc(c, 0x6c))(c);
-            if (d > *(float*)(rf + 0x25c) + DAT_0140f334) {
-                FUN_00d5ccf0(mgr, 0, other);
+    using namespace CreatureGathering;
+    Gathering* const gathering = (Gathering*)this;
+    Creature* const creature = (Creature*)other;
+    switch (creature->GetNounID()) {
+    case 0x18eb4b7: {
+        if (SP::GetCurrentGameMode() == SP::kTribeMode)
+            return;
+        Place* city;
+        if (gathering->mpVisualizer && (city = ((Visualizer*)gathering->mpVisualizer)->mpCity) != 0) {
+            const Vector offset = creature->mSpatial.GetPosition() - city->mSpatial.GetPosition();
+            const Hull* const hull = city->GetHull();
+            if (Length(offset) < hull->mRadius + DAT_0140f334) {
+                gathering->mpVisualizer->AddNearbySentient((CCitizen*)other);
                 return;
             }
         }
-
-        uchar* it  = *(uchar**)(self + 0xa8);
-        uchar* end = *(uchar**)(self + 0xac);
-        while (it != end) {
-            void* o = *(void**)it;
-            if (o) {
-                void* a = (void*)((const S_00c8e820*)o)->get(0);
-                void* b = (void*)((const SP::cSPCreatureBase*)other)->GetSpeciesProfile();
-                if (a == b) {
-                    float* p1 = (float*)((void* (__thiscall*)(void*))vc((uchar*)o + 0x120, 0x2c))((uchar*)o + 0x120);
-                    float* p2 = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
-                    float dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
-                    float d = FSQRT(dx * dx + dy * dy + dz * dz);
-                    float r = ((float (__thiscall*)(void*))vc(o, 0x60))(o);
-                    if (2.0f * r >= d) {
-                        float* p = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
-                        ((void (__thiscall*)(void*, int, void*, int, void*))*(void**)((uchar*)other + 0xe8))(other, 0, o, 1, p);
-                        ((CRes*)o)->FUN_00c96e80((unsigned int)other);
-                        return;
-                    }
+        for (TribeEntry* entry = gathering->mpTribesBegin; entry != gathering->mpTribesEnd; ++entry) {
+            Place* const tribe = entry->mpTribe;
+            if (tribe && SameSpecies((unsigned)((const SP::cSPCreatureBase*)other)->GetSpeciesProfile(), ((const S_00c8e820*)tribe)->get(0))) {
+                const Vector& home = tribe->mSpatial.GetPosition();
+                const Vector& position = creature->mSpatial.GetPosition();
+                const Vector offset = position - home;
+                const float distance = (float)sqrt((double)(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z));
+                if (distance <= tribe->GetRadius() * 2.0f) {
+                    creature->SetHome(0, tribe, 1, creature->mSpatial.GetPosition());
+                    ((CRes*)tribe)->FUN_00c96e80((unsigned int)other);
+                    return;
                 }
             }
-            it += 0x18;
         }
         SeedCitizenTool((CCitizen*)other);
         return;
-    } else {
-        return;
     }
-
-    // ---- common range check reached from path A (0xaca57e) ----
-    uchar* mgr = *(uchar**)(self + 0xa4);
-    uchar* c = mgr ? *(uchar**)(mgr + 0xaf0) : 0;
-    if (!c) return;
-    if (((char (__thiscall*)(void*))vc(c, 0x2c))(c)) return;
-    float* p1 = (float*)((void* (__thiscall*)(void*))vc(c + 0x120, 0x2c))(c + 0x120);
-    float* p2 = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
-    float dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
-    float d = FSQRT(dx * dx + dy * dy + dz * dz);
-    uchar* rf = (uchar*)((void* (__thiscall*)(void*))vc(c, 0x6c))(c);
-    if (d > *(float*)(rf + 0x25c))
-        FUN_00d5f780(mgr, 0, other);
+    case 0x18eb45e: {
+        const int id = creature->mID;
+        Iterator found;
+        gathering->mCounts.FUN_00645ed0(&found, &id);
+        if (found.mpNode != gathering->mCounts.end()) {
+            --found.mpNode->mCount;
+            if (found.mpNode->mCount <= 0)
+                gathering->mCounts.eraseNode(found);
+        }
+        Place* const city = ((Visualizer*)gathering->mpVisualizer)->mpCity;
+        if (city && !city->IsDestroyed()) {
+            const Vector offset = creature->mSpatial.GetPosition() - city->mSpatial.GetPosition();
+            const Hull* const hull = city->GetHull();
+            if (Length(offset) < hull->mRadius)
+                gathering->mpVisualizer->AddAnimal((CCitizen*)other);
+        }
+        break;
+    }
+    }
 }
 
 // helpers for 0x00aca620: the slice's shapes at namespace scope (a local class cannot declare a member function)
