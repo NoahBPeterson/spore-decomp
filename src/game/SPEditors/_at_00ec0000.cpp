@@ -5483,52 +5483,104 @@ int* __cdecl FUN_00eca4b0(int* param_1, unsigned int param_2, int* param_3)
     return p;
 }
 
+extern "C" void* GetWindowIconImage(void*, int, int);      // 0x00806880 (it takes two arguments; the callers below pass three)
+struct UIWindowInterface;
+char SetWindowIconImage(UIWindowInterface* window, int image, void* material);        // 0x00806aa0
+struct PaletteItem_00eca670 { char mPad[0x8ac]; int mnIndex; int mnIndex2; };
+struct IPaletteWindow_00eca670 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual PaletteItem_00eca670* Cast(uint32_t type);   // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual uint32_t GetFlags();                     // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual const wchar_t* GetCaption();             // +0x3c
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);      // +0x7c
+    virtual void SetCaption(const wchar_t* text);    // +0x80
+    virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual IPaletteWindow_00eca670* FindWindowByID(uint32_t id, bool recursive);   // +0xf0
+};
+struct FixedText_00eca670 {                          // eastl::fixed_string of 128 characters
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mPool;
+    wchar_t* mpPoolBegin;
+    wchar_t  mBuffer[0x80];
+    __forceinline FixedText_00eca670()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 0x80;
+        *mpBegin = 0;
+    }
+    __forceinline ~FixedText_00eca670()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x00eca670
-void __cdecl FUN_00eca670(void* param_1, unsigned int param_2, int* param_3, int param_4)
+void __cdecl FUN_00eca670(void* param_1, unsigned int id, int* indices, int)
 {
-    (void)param_4;
-    int* piVar1 = (int*)((TFui_9e20)((*(void***)param_1)[0xf0 / 4]))(param_1, param_2, 1);
-    int* piVar2 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1001, 1);
-    ((TFii_9e20)((*(void***)piVar2)[0x7c / 4]))(piVar2, 1, 0);
-    int iVar3 = (int)FUN_00eca4b0(piVar2, param_2, param_3);
-    if (iVar3 == -1) {
-        ((TFii_9e20)((*(void***)piVar1)[0x7c / 4]))(piVar1, 1, 0);
+    IPaletteWindow_00eca670* const panel = ((IPaletteWindow_00eca670*)param_1)->FindWindowByID(id, true);
+    IPaletteWindow_00eca670* const item = panel->FindWindowByID(0xcdfb1001, true);
+    item->SetFlag(1, false);
+    const int index = (int)FUN_00eca4b0((int*)item, id, indices);
+    if (index == -1) {
+        panel->SetFlag(1, false);
         return;
     }
-    ((TFii_9e20)((*(void***)piVar1)[0x7c / 4]))(piVar1, 1, 1);
-    int iVar4 = ((TFu_9e20)((*(void***)piVar2)[0xc / 4]))(piVar2, 0x4c058d5);
-    *(int*)(iVar4 + 0x8b0) = iVar3;
-    *(int*)(iVar4 + 0x8ac) = iVar3;
-    int* ebx = (int*)FUN_00ec79f0(iVar4, iVar3);
-    int* piVar12 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1014, 1);
-    int* piVar5 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1012, 1);
-    int* piVar6 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1013, 1);
-    if (piVar5 != 0 && piVar6 != 0 && piVar12 != 0) {
-        ((TFii_9e20)((*(void***)piVar12)[0x7c / 4]))(piVar12, 1, 0);
-        ((TFii_9e20)((*(void***)piVar6)[0x7c / 4]))(piVar6, 1, 0);
-        ((TFii_9e20)((*(void***)piVar5)[0x7c / 4]))(piVar5, 1, 0);
-        int* piVar7 = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1002, 1);
-        if (piVar7 != 0 && (((TF0_9e20)((*(void***)piVar7)[0x28 / 4]))(piVar7) & 1) != 0) {
-            FUN_00ec6ee0((int*)piVar5, (int*)piVar7, 1);
-            ((TFii_9e20)((*(void***)piVar5)[0x7c / 4]))(piVar5, 1, 1);
+
+    panel->SetFlag(1, true);
+    PaletteItem_00eca670* const paletteItem = item->Cast(0x4c058d5);
+    paletteItem->mnIndex2 = index;
+    paletteItem->mnIndex = index;
+    IPaletteWindow_00eca670* const source = (IPaletteWindow_00eca670*)FUN_00ec79f0((int)paletteItem, index);
+
+    IPaletteWindow_00eca670* const overlay = panel->FindWindowByID(0xcdfb1014, true);
+    IPaletteWindow_00eca670* const image = panel->FindWindowByID(0xcdfb1012, true);
+    IPaletteWindow_00eca670* const icon = panel->FindWindowByID(0xcdfb1013, true);
+    if (image && icon && overlay) {
+        overlay->SetFlag(1, false);
+        icon->SetFlag(1, false);
+        image->SetFlag(1, false);
+        IPaletteWindow_00eca670* const sourceImage = source->FindWindowByID(0xcdfb1002, true);
+        if (sourceImage && (sourceImage->GetFlags() & 1)) {
+            FUN_00ec6ee0((int*)image, (int*)sourceImage, 1);
+            image->SetFlag(1, true);
         }
-        int* piVar5b = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1004, 1);
-        if (piVar5b != 0 && (((TF0_9e20)((*(void***)piVar5b)[0x28 / 4]))(piVar5b) & 1) != 0) {
-            void* uVar9 = FUN_00806880(piVar5b, 0, 0);
-            FUN_00806aa0(piVar6, uVar9);
-            ((TFii_9e20)((*(void***)piVar6)[0x7c / 4]))(piVar6, 1, 1);
+        IPaletteWindow_00eca670* const sourceIcon = source->FindWindowByID(0xcdfb1004, true);
+        if (sourceIcon && (sourceIcon->GetFlags() & 1)) {
+            SetWindowIconImage((UIWindowInterface*)icon, (int)((void* (__cdecl*)(void*, int))GetWindowIconImage)(sourceIcon, 0), 0);
+            icon->SetFlag(1, true);
         }
-        int* piVar5c = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1005, 1);
-        if (piVar5c != 0 && (((TF0_9e20)((*(void***)piVar5c)[0x28 / 4]))(piVar5c) & 1) != 0) {
-            FUN_00ec6ee0((int*)piVar12, (int*)piVar5c, 0);
-            ((TFii_9e20)((*(void***)piVar12)[0x7c / 4]))(piVar12, 1, 1);
+        IPaletteWindow_00eca670* const sourceOverlay = source->FindWindowByID(0xcdfb1005, true);
+        if (sourceOverlay && (sourceOverlay->GetFlags() & 1)) {
+            FUN_00ec6ee0((int*)overlay, (int*)sourceOverlay, 0);
+            overlay->SetFlag(1, true);
         }
     }
-    int* piVar1b = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1011, 1);
-    if (piVar1b != 0) {
-        int* w3 = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1003, 1);
-        void* text = (w3 == 0) ? (void*)0x013ec468 : (void*)((TF0_9e20)((*(void***)w3)[0x3c / 4]))(w3);
-        ((TFp_9e20)((*(void***)piVar1b)[0x80 / 4]))(piVar1b, text);
+
+    IPaletteWindow_00eca670* const title = panel->FindWindowByID(0xcdfb1011, true);
+    if (title) {
+        FixedText_00eca670 text;
+        IPaletteWindow_00eca670* const sourceTitle = source->FindWindowByID(0xcdfb1003, true);
+        if (sourceTitle)
+            title->SetCaption(sourceTitle->GetCaption());
+        else
+            title->SetCaption(L"");
     }
 }
 
