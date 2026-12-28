@@ -1,551 +1,203 @@
-// 0x00d4f2e0: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; complete, not byte-exact.
-// Machine-shaped: temporaries, casts and FUN_/g_ names by address. A starting point for hand-written source.
-struct il2c_fr0 {
-    float v_l248;
-    float v_l244;
-    float v_l240;
-    int v_l236;
-    int v_l232[2];
-    int v_l224[3];
-    int v_l212[3];
-    int v_l200[5];
-    int v_l180[9];
-    int v_l144[3];
-    int v_l132[3];
-    int v_l120[4];
-    int v_l104;
-    int v_l100[4];
-    int v_l84[9];
-    int v_l48[3];
-    int v_l36[9];
-};
-#include <string.h>
+// Slice s00d4f2e0_lift -- SPGonzago/SPDramaManager.obj: the drama event that brings a pack of predators to the avatar at night.
+// Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 #include <math.h>
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual int s20();
+#include "types.h"
+#include "../../../src/game/include/cSPVector3.h"
+#include "../../../src/game/include/cSPMatrix3.h"
+#include "../../../src/game/include/cSPQuaternion.h"
+#include "../../../src/game/include/cSPTransform.h"
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+
+const uint32_t kHerdNounID = 0x1be418e;
+const uint32_t kPredatorHerdDefinition = 0xc21f9669;
+const uint32_t kPropertyTypeFloat = 0xd;
+
+extern const cSPVector3 kForwardAxis;          // 0x0169e4a4
+extern const cSPVector3 kZeroVector;           // 0x0169e440
+extern const cSPMatrix3 kIdentityMatrix;       // 0x0169e4b0
+
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(kZeroVector), mScale(1.0f)
+{
+    mRotation.Assign(kIdentityMatrix);
+}
+
+struct Property {
+    char     mData[0x12];
+    uint16_t mType;                            // +0x12
+    const float* GetFloat();                   // 0x0041ea70
 };
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual int s14();
+struct cPropertyList {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(uint32_t id, Property*& property);   // +0x24
 };
-struct il2c_vc2 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual int s3(int);
+struct SpatialObject {                         // SP::cSpatialObject, the part of a creature or nest that has a place in the world
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();   // +0x2c
+    virtual const Quaternion& GetOrientation();   // +0x30
 };
-struct il2c_vc3 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual int s8();
+struct NestVisual { char pad_000[0x34]; SpatialObject mSpatial; };
+struct cSpeciesProfile;
+struct cSPCreatureAnimal {
+    char pad_000[0xb4c];
+    struct Behavior { char pad_000[0x5fc]; uint32_t mFlags; }* mpBehavior;   // +0xb4c
 };
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
+struct cNearNoun { const cSPVector3& GetPosition(); };                       // 0x00c6acc0
+struct cNest : cNearNoun {
+    char        pad_000[0x160];
+    NestVisual* mpVisual;                      // +0x160
 };
-struct il2c_vc5 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual int s12();
+struct cHerd : cNearNoun {
+    char                pad_000[0x40];
+    cSPCreatureAnimal** mpBegin;               // +0x040
+    cSPCreatureAnimal** mpEnd;                 // +0x044
+    char                pad_048[0xa4 - 0x48];
+    cSpeciesProfile*    mpOwnerSpecies;        // +0x0a4
+    char                pad_0a8[0xf4 - 0xa8];
+    uint32_t            mTargetHerdSize;       // +0x0f4
+    char                pad_0f8[0x124 - 0xf8];
+    int                 mDeactivateBrainLevel; // +0x124
+    void SetPosition(const cSPVector3& position);   // 0x00c6ba20
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
-struct il2c_vc6 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual int s11();
+struct cNoun {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual uint32_t GetNounID();              // +0x20
 };
-struct il2c_vc7 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual int s11();
+struct cAvatar {
+    char          pad_000[0xc0];
+    SpatialObject mSpatial;                    // +0x0c0
+    cNest* GetNest();                          // 0x00c04590
 };
-struct il2c_gm8 { int m(); };
-typedef int (il2c_gm8::*il2c_gp8)();
-struct il2c_vc9 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4(int, int, int);
+struct cGameNounManager {
+    cAvatar* GetAvatar();                      // 0x00b1fdb0
+    cNoun* CreateAndInitNoun(uint32_t nounID, uint32_t definition, uint32_t politicalID, const cSPVector3* position, int flags);   // 0x00b23650
+};
+struct cPlanetModel {
+    bool FindClosestWater(const cSPVector3& position, float maxDistance, cSPVector3& water);   // 0x00b8bb70
+    cSPVector3 DirectionToSurfacePosition(const cSPVector3& direction);                         // 0x00b815a0
+    Quaternion BuildSurfaceOrientation(const cSPVector3& position);                             // 0x00b7f190
+    cSPVector3 SnapToSurface(const cSPVector3& position, bool inWater);                         // 0x00b82970
+};
+struct PlacementRules {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool FindPlace(const cSPTransform& wanted, cSPTransform& found, const cSPTransform& start);   // +0x10
+};
+struct cCastingManager { PlacementRules* GetRules(int kind); };             // 0x00ac84d0
+struct cCamera { const cSPVector3& GetDirection(); };                        // 0x0108db30
+struct cCameraController {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual cCamera* AsInterface(uint32_t id);                               // +0x0c
+};
+struct cCameraManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual cCameraController* GetActiveCamera();                            // +0x38
+};
+struct cApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual cCameraManager* CameraManager();                                 // +0x50
 };
 
-extern "C" unsigned char g_0169e440[];
-extern "C" unsigned char g_0169e444[];
-extern "C" unsigned char g_0169e448[];
-extern "C" unsigned char g_0169e4a4[];
-extern "C" unsigned char g_0169e4b0[];
-struct C_0041cb40 { void FUN_0041cb40(unsigned int); };
-struct C_0041ea70 { int FUN_0041ea70(); };
-extern "C" int __cdecl FUN_00449c20(...);
-extern "C" int __cdecl FUN_004a9b40(...);
-struct C_00537dc0 { void FUN_00537dc0(unsigned int); };
-extern "C" int __cdecl FUN_0059aed0(...);
-extern "C" int __cdecl FUN_0067dd10(...);
-struct C_00ac84d0 { int FUN_00ac84d0(unsigned int); };
-struct C_00b1fdb0 { int FUN_00b1fdb0(); };
-struct C_00b23650 { int FUN_00b23650(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
-extern "C" int __cdecl FUN_00b3d350(...);
-extern "C" int __cdecl FUN_00b3d480(...);
-struct C_00b7f190 { int FUN_00b7f190(unsigned int, unsigned int); };
-struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
-struct C_00b82970 { int FUN_00b82970(unsigned int, unsigned int, unsigned int); };
-struct C_00b8bb70 { int FUN_00b8bb70(unsigned int, float, unsigned int); };
-struct C_00c04590 { int FUN_00c04590(); };
-extern "C" int __cdecl FUN_00c099e0(...);
-struct C_00c6acc0 { int FUN_00c6acc0(); };
-struct C_00c6ba20 { void FUN_00c6ba20(unsigned int); };
-struct C_00d4cf10 { int FUN_00d4cf10(unsigned int, unsigned int); };
-struct C_00d4edd0 { void FUN_00d4edd0(unsigned int, unsigned int); };
-struct C_0108db30 { int FUN_0108db30(); };
+namespace SP {
+cApp* App();                                   // 0x0067dd10
+cGameNounManager* NounManager();               // 0x00b3d300
+cPlanetModel* PlanetModel();                   // 0x00b3d350
+cCastingManager* CastingManager();             // 0x00b3d480
+cSPVector3 normalized_safe(const cSPVector3& v);              // 0x00449c20
+Matrix33& QuaternionToMatrix(Matrix33& matrix, const Quaternion& quaternion);   // 0x004a9b40
+}
+cSPVector3 Rotate(const cSPVector3& v, const Quaternion& q);  // 0x0059aed0
+extern "C" cSPCreatureAnimal* FUN_00c099e0(const cSPVector3* position, cSpeciesProfile* profile, int age, cHerd* herd, bool isAvatar, bool useVignette);   // 0x00c099e0
+
+inline Vector3 operator*(const Vector3& v, const float& s) { const float x = v.x * s, y = v.y * s, z = v.z * s; Vector3 r = { x, y, z }; return r; }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Vector3 Add(const Vector3& a, const Vector3& b) { const float x = a.x + b.x, y = a.y + b.y, z = a.z + b.z; Vector3 r = { x, y, z }; return r; }
+inline Vector3 Subtract(const Vector3& a, const Vector3& b) { const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; Vector3 r = { x, y, z }; return r; }
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return cSPVector3(x, y, z); }
+inline cSPVector3 Normalize(const cSPVector3& v) { const float s = 1.0f / (float)sqrt(LengthSquared(v) + 1e-8f); cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline cSPVector3 NormalizeTemp(const cSPVector3& v) { return v * (1.0f / (float)sqrt(LengthSquared(v) + 1e-8f)); }
+inline void Assign(cSPVector3& d, const cSPVector3& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+
+struct cNightPredatorEvent {                   // SP::cNightPredatorEvent, a cDramaEventInstanceData
+    char           pad_00[0x40];
+    cPropertyList* mpPropertyList;             // +0x40
+    void* GetGameData(uint32_t index, uint32_t interfaceID);                  // 0x00d4cf10
+    void SetGameData(uint32_t index, void* data);                             // 0x00d4edd0
+    float GetFloatProperty(uint32_t id, float defaultValue)
+    {
+        float value = defaultValue;
+        cPropertyList* const list = mpPropertyList;
+        if (list) {
+            Property* property;
+            if (list->GetProperty(id, property) && property->mType == kPropertyTypeFloat)
+                value = *property->GetFloat();
+        }
+        return value;
+    }
+    void TriggerEvent();
+};
 
 // @ 0x00d4f2e0
-extern "C" void __fastcall FUN_00d4f2e0(char* self, int edx_unused)
+void cNightPredatorEvent::TriggerEvent()
 {
-    int t1003;
-    int t1005;
-    int t1009;
-    int t1012;
-    int t1014;
-    int t1017;
-    int t1018;
-    int t1024;
-    int t1030;
-    int t1036;
-    int t1041;
-    int t1044;
-    int t1046;
-    float t1049;
-    int t1050;
-    float t1051;
-    float t1052;
-    int t1057;
-    int t1060;
-    int t1064;
-    int t1067;
-    int t1068;
-    int t1069;
-    int t1071;
-    int t1072;
-    int t1076;
-    float t1077;
-    int t1082;
-    int t1085;
-    int t1086;
-    float t1089;
-    int t1090;
-    int t1094;
-    int t1098;
-    float t1101;
-    int t1102;
-    float t1103;
-    float t1104;
-    int t1106;
-    int t1113;
-    int t1117;
-    float t1120;
-    float t1121;
-    float t1122;
-    float t1123;
-    float t1124;
-    float t1125;
-    int t1126;
-    int t1127;
-    int t1128;
-    int t1131;
-    int t1132;
-    int t1133;
-    float t1134;
-    float t1135;
-    float t1136;
-    float t1137;
-    float t1139;
-    float t1140;
-    int t1142;
-    float t1145;
-    float t1147;
-    float t1148;
-    float t1149;
-    float t1150;
-    float t1151;
-    int t1152;
-    int t1153;
-    int t1170;
-    int t1174;
-    int t1175;
-    int t1178;
-    float t1181;
-    int t1182;
-    float t60;
-    float t1183;
-    float t1184;
-    float t1186;
-    float t1188;
-    int t1190;
-    float t1193;
-    float t1194;
-    float t1195;
-    float t1196;
-    float t1197;
-    float t1198;
-    float t1199;
-    float t1203;
-    float t1204;
-    float t1206;
-    float t1208;
-    float t1209;
-    float t63;
-    float t1210;
-    float t64;
-    float t1212;
-    int t1213;
-    float t69;
-    float t1216;
-    float t1217;
-    float t1218;
-    float t1219;
-    float t1223;
-    float t1224;
-    int t1225;
-    float t1228;
-    float t1229;
-    float t1230;
-    float t1232;
-    float t1233;
-    float t1234;
-    float t1235;
-    int t1236;
-    float t1237;
-    int t1238;
-    float t1239;
-    int t1240;
-    float t1244;
-    float t1245;
-    int t1246;
-    float t1247;
-    int t1248;
-    float t1249;
-    int t1260;
-    int t1264;
-    int t1268;
-    int t1274;
-    int t1275;
-    int t1280;
-    int t1283;
-    int t1284;
-    int t1285;
-    int t1286;
-    int t1287;
-    int t1291;
-    int t1292;
-    int t1293;
-    int t1294;
-    int t1297;
-    int t1304;
-    int t1307;
-    il2c_fr0 fr0;
-    t1003 = (int)((int)(self));
-    fr0.v_l236 = (int)(t1003);
-    t1005 = (int)FUN_00b3d300();
-    t1009 = (int)((C_00b1fdb0*)(((int)(t1005))))->FUN_00b1fdb0();
-    t1012 = (int)(t1009);
-    t1014 = (int)((C_00c04590*)(((int)(t1012))))->FUN_00c04590();
-    t1017 = (int)(t1014);
-    t1018 = (int)FUN_0067dd10();
-    t1024 = (int)((il2c_vc0*)(((int)(t1018))))->s20();
-    t1030 = (int)((il2c_vc1*)(((int)(t1024))))->s14();
-    if (t1030 != (int)0) {
-        t1036 = (int)((il2c_vc2*)(((int)(t1030))))->s3((int)((int)44559570));
-        (*(int*)&fr0.v_l232[1]) = (int)(t1036);
-        if (t1036 != (int)0) {
-            t1041 = (int)((C_00d4cf10*)(((int)(t1003))))->FUN_00d4cf10((unsigned int)((int)0), (unsigned int)((int)1386897687));
-            t1044 = (int)(t1041);
-            if (t1044 == (int)0) {
-                t1046 = (int)((C_00c6acc0*)(((int)(t1017))))->FUN_00c6acc0();
-                t1049 = *(float*)((char*)(t1046));
-                t1050 = (int)((int)&fr0.v_l132);
-                *(float*)&fr0.v_l132[0] = t1049;
-                t1051 = *(float*)((char*)(t1046) + 4);
-                (*(float*)&fr0.v_l132[1]) = t1051;
-                t1052 = *(float*)((char*)(t1046) + 8);
-                (*(float*)&fr0.v_l132[2]) = t1052;
-                t1057 = (int)((C_00b23650*)((int)FUN_00b3d300()))->FUN_00b23650((unsigned int)((int)29245838), (unsigned int)((int)(-1038117271)), (unsigned int)(t1044), (unsigned int)(t1050), (unsigned int)(t1044));
-                t1060 = (int)(t1057);
-                if (t1060 == (int)0) {
-                    return;
-                }
-                t1064 = (int)((il2c_vc3*)(((int)(t1060))))->s8();
-                t1067 = (int)(fr0.v_l236);
-                t1068 = (int)(t1064);
-                t1069 = (int)(t1068 - (int)29245838);
-                t1071 = (int)(-(int)((int)(t1069) != (int)((int)0)));
-                t1072 = (int)(~t1071);
-                t1044 = (int)(t1072 & t1060);
-                *(int*)((char*)(t1044) + 292) = (int)((int)(-1));
-                ((C_00d4edd0*)(t1067))->FUN_00d4edd0((unsigned int)((int)0), (unsigned int)(t1044));
-                t1003 = (int)(fr0.v_l236);
-            }
-            t1076 = (int)(*(int*)((char*)(t1003) + 64));
-            t1077 = 50.0f;
-            *(float*)&(fr0.v_l236) = t1077;
-            if (t1076 != (int)0) {
-                t1082 = (int)((il2c_vc4*)(((int)(t1076))))->s9((int)((int)894554858), (int)(((int)((int)&fr0.v_l232))));
-                if ((unsigned char)(t1082) != (unsigned char)0) {
-                    t1085 = (int)((*(int*)&fr0.v_l232[0]));
-                    if ((unsigned short)*(unsigned short*)((char*)(t1085) + 18) == (unsigned short)13) {
-                        t1086 = (int)((C_0041ea70*)(t1085))->FUN_0041ea70();
-                        t1089 = *(float*)((char*)(t1086));
-                        *(float*)&(fr0.v_l236) = t1089;
-                    }
-                }
-            }
-            t1090 = (int)(*(int*)((char*)(t1017) + 352));
-            t1098 = (int)FUN_0059aed0((unsigned int)(((int)((int)&fr0.v_l224))), (unsigned int)((int)g_0169e4a4), (unsigned int)(((il2c_vc5*)(((int)(t1090 + (int)52))))->s12()));
-            t1101 = *(float*)((char*)(t1098));
-            t1102 = (int)((int)&fr0.v_l144);
-            fr0.v_l248 = t1101;
-            t1103 = *(float*)((char*)(t1098) + 4);
-            fr0.v_l244 = t1103;
-            t1104 = *(float*)((char*)(t1098) + 8);
-            fr0.v_l240 = t1104;
-            t1113 = (int)((C_00b8bb70*)((int)FUN_00b3d350()))->FUN_00b8bb70((unsigned int)(((C_00c6acc0*)(((int)(t1017))))->FUN_00c6acc0()), (float)((*(float*)&fr0.v_l236)), (unsigned int)(t1102));
-            if ((unsigned char)(t1113) != (unsigned char)0) {
-                t1117 = (int)((C_00c6acc0*)(((int)(t1017))))->FUN_00c6acc0();
-                t1120 = *(float*)((char*)(t1117));
-                t1121 = *(float*)((char*)(t1117) + 4);
-                t1122 = *(float*)((char*)(t1117) + 8);
-                t1123 = (float)(t1120 - (*(float*)&fr0.v_l144));
-                t1124 = (float)(t1121 - (*(float*)&fr0.v_l144[1]));
-                t1125 = (float)(t1122 - (*(float*)&fr0.v_l144[2]));
-                t1126 = (int)((int)&fr0.v_l224);
-                t1127 = (int)((int)&fr0.v_l120);
-                *(float*)&fr0.v_l224[0] = t1123;
-                (*(float*)&fr0.v_l224[1]) = t1124;
-                (*(float*)&fr0.v_l224[2]) = t1125;
-                t1128 = (int)FUN_00449c20((unsigned int)(t1127), (unsigned int)(t1126));
-                t1131 = (int)(*(int*)((char*)(t1128)));
-                t1132 = (int)(*(int*)((char*)(t1128) + 4));
-                t1133 = (int)(*(int*)((char*)(t1128) + 8));
-                *(int*)&(fr0.v_l248) = (int)(t1131);
-                *(int*)&(fr0.v_l244) = (int)(t1132);
-                *(int*)&(fr0.v_l240) = (int)(t1133);
-            }
-            t1134 = (float)((*(float*)&fr0.v_l236));
-            t1135 = (float)(fr0.v_l248);
-            t1136 = (float)(fr0.v_l244);
-            t1137 = (float)(fr0.v_l240);
-            t1139 = t1136 * t1134;
-            t1140 = t1137 * t1134;
-            fr0.v_l248 = (t1135 * t1134);
-            fr0.v_l244 = t1139;
-            fr0.v_l240 = t1140;
-            t1142 = (int)((C_00c6acc0*)(((int)(t1017))))->FUN_00c6acc0();
-            t1145 = (float)(fr0.v_l248);
-            t1147 = *(float*)((char*)(t1142) + 8);
-            t1148 = (float)(t1147 + fr0.v_l240);
-            t1149 = ((float)(t1145 + (float)*(float*)((char*)(t1142))));
-            t1150 = *(float*)((char*)(t1142) + 4);
-            t1151 = (float)(t1150 + fr0.v_l244);
-            t1152 = (int)((int)&fr0.v_l224);
-            t1153 = (int)((int)&fr0.v_l48);
-            *(float*)&fr0.v_l224[0] = t1149;
-            (*(float*)&fr0.v_l224[1]) = t1151;
-            (*(float*)&fr0.v_l224[2]) = t1148;
-            ((C_00b815a0*)((int)FUN_00b3d350()))->FUN_00b815a0((unsigned int)(t1153), (unsigned int)(t1152));
-            ((C_00c6ba20*)(((int)(t1044))))->FUN_00c6ba20((unsigned int)(((int)((int)&fr0.v_l48))));
-            t1170 = (int)((C_00ac84d0*)((int)FUN_00b3d480()))->FUN_00ac84d0((unsigned int)((int)1));
-            t1174 = (int)(t1012 + (int)192);
-            t1175 = (int)(t1170);
-            t1178 = (int)((il2c_vc6*)(((int)(t1174))))->s11();
-            t1181 = *(float*)((char*)(t1178));
-            *(float*)&fr0.v_l232[0] = t1181;
-            t1182 = (int)((*(int*)&fr0.v_l232[1]));
-            t60 = (float)sqrt((double)(((((float)*(float*)((char*)(t1178) + 8) * (float)*(float*)((char*)(t1178) + 8)) + (((float)*(float*)((char*)(t1178) + 4) * (float)*(float*)((char*)(t1178) + 4)) + ((*(float*)&fr0.v_l232) * (*(float*)&fr0.v_l232)))) + (float)(1.0e-8f))));
-            *(float*)&fr0.v_l232[0] = (float)1 / t60;
-            t1183 = (float)((*(float*)&fr0.v_l232));
-            t1184 = t1183;
-            fr0.v_l248 = (t1184 * t1181);
-            t1186 = *(float*)((char*)(t1178) + 4);
-            fr0.v_l244 = (t1186 * t1183);
-            t1188 = *(float*)((char*)(t1178) + 8);
-            fr0.v_l240 = (t1188 * t1183);
-            t1190 = (int)((C_0108db30*)(t1182))->FUN_0108db30();
-            t1193 = (float)(fr0.v_l244);
-            t1194 = (float)(fr0.v_l240);
-            t1195 = *(float*)((char*)(t1190) + 8);
-            t1196 = *(float*)((char*)(t1190) + 4);
-            t1197 = *(float*)((char*)(t1190));
-            t1198 = t1193;
-            t1199 = t1194;
-            t1203 = (float)(fr0.v_l248);
-            t1204 = t1203;
-            t1206 = ((t1198 * t1196) + (t1199 * t1195)) + (t1204 * t1197);
-            t1208 = t1197 - (t1203 * t1206);
-            t1209 = t1194 * t1206;
-            fr0.v_l248 = t1208;
-            t63 = (float)(fr0.v_l248 * fr0.v_l248);
-            t1210 = t1195 - t1209;
-            fr0.v_l240 = t1210;
-            t64 = (float)(fr0.v_l240 * fr0.v_l240);
-            t1212 = t1196 - (t1193 * t1206);
-            fr0.v_l244 = t1212;
-            t1213 = (int)(*(int*)((char*)(t1174)));
-            t69 = (float)sqrt((double)(((t63 + t64 + (fr0.v_l244 * fr0.v_l244)) + (float)(1.0e-8f))));
-            *(float*)&fr0.v_l232[1] = (float)1 / t69;
-            t1216 = (float)((*(float*)&fr0.v_l232[1]));
-            t1217 = t1216;
-            t1218 = t1217 * t1208;
-            t1219 = (float)((*(float*)&fr0.v_l236));
-            t1223 = (t1212 * t1216) * t1219;
-            t1224 = (t1210 * t1216) * t1219;
-            fr0.v_l248 = (t1218 * t1219);
-            fr0.v_l244 = t1223;
-            fr0.v_l240 = t1224;
-            t1225 = (int)(((il2c_gm8*)(((int)(t1174))))->*(*(il2c_gp8*)&(*(int*)((char*)(t1213) + 44))))();
-            t1228 = *(float*)((char*)(t1225));
-            t1229 = *(float*)((char*)(t1225) + 4);
-            t1230 = *(float*)((char*)(t1225) + 8);
-            t1232 = (float)(t1229 - fr0.v_l244);
-            t1233 = (float)(t1230 - fr0.v_l240);
-            (*(float*)&fr0.v_l212[0]) = ((float)(t1228 - fr0.v_l248));
-            t1234 = *(float*)g_0169e440;
-            (*(float*)&fr0.v_l200[1]) = t1234;
-            t1235 = *(float*)g_0169e444;
-            t1236 = (int)((int)0);
-            (*(float*)&fr0.v_l200[2]) = t1235;
-            t1237 = *(float*)g_0169e448;
-            *(unsigned short*)&fr0.v_l200[0] = (unsigned short)((unsigned short)(t1236));
-            t1238 = (int)((int)0);
-            (*(float*)&fr0.v_l200[3]) = t1237;
-            t1239 = 1.0f;
-            t1240 = (int)((int)&fr0.v_l180);
-            (*(float*)&fr0.v_l212[1]) = t1232;
-            (*(float*)&fr0.v_l212[2]) = t1233;
-            *(unsigned short*)((char*)&fr0.v_l200 + 2) = (unsigned short)((unsigned short)(t1238));
-            (*(float*)&fr0.v_l200[4]) = t1239;
-            ((C_0041cb40*)(t1240))->FUN_0041cb40((unsigned int)((int)g_0169e4b0));
-            t1244 = *(float*)g_0169e440;
-            (*(float*)&fr0.v_l100[0]) = t1244;
-            t1245 = *(float*)g_0169e444;
-            t1246 = (int)((int)0);
-            (*(float*)&fr0.v_l100[1]) = t1245;
-            t1247 = *(float*)g_0169e448;
-            t1248 = (int)((int)0);
-            (*(float*)&fr0.v_l100[2]) = t1247;
-            t1249 = 1.0f;
-            *(unsigned short*)((char*)&fr0.v_l104 + 2) = (unsigned short)((unsigned short)(t1248));
-            *(unsigned short*)&(fr0.v_l104) = (unsigned short)((unsigned short)(t1246));
-            (*(float*)&fr0.v_l100[3]) = t1249;
-            ((C_0041cb40*)(((int)((int)&fr0.v_l84))))->FUN_0041cb40((unsigned int)((int)g_0169e4b0));
-            t1260 = (int)((C_00b7f190*)((int)FUN_00b3d350()))->FUN_00b7f190((unsigned int)(((int)((int)&fr0.v_l120))), (unsigned int)(((int)((int)&fr0.v_l212))));
-            t1264 = (int)FUN_004a9b40((unsigned int)(((int)((int)&fr0.v_l36))), (unsigned int)(t1260));
-            t1268 = (int)((int)&fr0.v_l212);
-            memcpy((void*)(((int)((int)&fr0.v_l180))), (const void*)(((int)(t1264))), (unsigned int)((int)36));
-            *(unsigned short*)&fr0.v_l200[0] = (unsigned short)((unsigned short)((*(int*)&fr0.v_l200[0])) | (unsigned short)2);
-            t1274 = (int)((int)&fr0.v_l120);
-            t1275 = (int)((int)1);
-            *(unsigned short*)((char*)&fr0.v_l200 + 2) = (unsigned short)((*(unsigned short*)((char*)&fr0.v_l200 + 2)) + (unsigned short)(t1275));
-            t1280 = (int)((C_00b82970*)((int)FUN_00b3d350()))->FUN_00b82970((unsigned int)(t1274), (unsigned int)(t1268), (unsigned int)((int)0));
-            t1283 = (int)(*(int*)((char*)(t1280)));
-            *(int*)&fr0.v_l200[1] = (int)(t1283);
-            t1284 = (int)(*(int*)((char*)(t1280) + 4));
-            t1285 = (int)((int)&fr0.v_l200);
-            *(int*)&fr0.v_l200[2] = (int)(t1284);
-            t1286 = (int)(*(int*)((char*)(t1280) + 8));
-            *(unsigned short*)&fr0.v_l200[0] = (unsigned short)((unsigned short)((*(int*)&fr0.v_l200[0])) | (unsigned short)4);
-            *(unsigned short*)((char*)&fr0.v_l200 + 2) = (unsigned short)((*(unsigned short*)((char*)&fr0.v_l200 + 2)) + (unsigned short)(t1275));
-            t1287 = (int)((int)&fr0.v_l104);
-            *(int*)&fr0.v_l200[3] = (int)(t1286);
-            ((C_00537dc0*)(t1287))->FUN_00537dc0((unsigned int)(t1285));
-            t1291 = (int)(*(int*)((char*)(t1044) + 68));
-            t1292 = (int)(t1291 - (int)*(int*)((char*)(t1044) + 64));
-            t1293 = (int)(*(int*)((char*)(t1044) + 164));
-            t1294 = (int)(t1292 >> (int)2);
-            if ((unsigned int)(t1294) < (unsigned int)*(int*)((char*)(t1044) + 244)) {
-                do {
-                    t1297 = (int)((int)&fr0.v_l200);
-                    ((il2c_vc9*)(((int)(t1175))))->s4((int)(t1297), (int)(((int)((int)&fr0.v_l104))), (int)(t1297));
-                    t1304 = (int)FUN_00c099e0((unsigned int)(((int)((int)&fr0.v_l100))), (unsigned int)(t1293), (unsigned int)((int)1), (unsigned int)(t1044), (unsigned int)((int)0), (unsigned int)((int)1));
-                    t1307 = (int)(*(int*)((char*)(t1304) + 2892));
-                    *(int*)((char*)(t1307) + 1532) |= (int)65536;
-                    t1294 = (int)(t1294 + (int)1);
-                } while ((unsigned int)(t1294) < (unsigned int)*(int*)((char*)(t1044) + 244));
-            }
-        }
+    cAvatar* const avatar = SP::NounManager()->GetAvatar();
+    cNest* const nest = avatar->GetNest();
+    cCameraController* const controller = SP::App()->CameraManager()->GetActiveCamera();
+    cCamera* const camera = controller ? controller->AsInterface(0x2a7ecd2) : 0;
+    if (!camera)
+        return;
+
+    cHerd* herd = (cHerd*)GetGameData(0, 0x52aa6117);
+    if (!herd) {
+        const cSPVector3 position = nest->GetPosition();
+        cNoun* const noun = SP::NounManager()->CreateAndInitNoun(kHerdNounID, kPredatorHerdDefinition, 0, &position, 0);
+        if (!noun)
+            return;
+        herd = noun->GetNounID() == kHerdNounID ? (cHerd*)noun : 0;
+        herd->mDeactivateBrainLevel = -1;
+        SetGameData(0, herd);
     }
-    return;
+
+    // Start the herd away from the nest: from the nearest water, or else the way the nest faces.
+    float distance = 50.0f;
+    if (cPropertyList* const list = mpPropertyList) {
+        Property* property;
+        if (list->GetProperty(0x3551d2ea, property) && property->mType == kPropertyTypeFloat)
+            distance = *property->GetFloat();
+    }
+    cSPVector3 offset;
+    Assign(offset, Rotate(kForwardAxis, nest->mpVisual->mSpatial.GetOrientation()));
+    cSPVector3 water;
+    if (SP::PlanetModel()->FindClosestWater(nest->GetPosition(), distance, water))
+        offset = SP::normalized_safe(Subtract(nest->GetPosition(), water));
+    Assign(offset, offset * distance);
+    const cSPVector3 start = SP::PlanetModel()->DirectionToSurfacePosition(Add(nest->GetPosition(), offset));
+    herd->SetPosition(start);
+
+    // The predators themselves appear behind the avatar, out of the camera's sight.
+    PlacementRules* const rules = SP::CastingManager()->GetRules(1);
+    const cSPVector3 up = Normalize(avatar->mSpatial.GetPosition());
+    const cSPVector3& view = camera->GetDirection();
+    const cSPVector3 back = NormalizeTemp(Subtract(view, up * Dot(up, view))) * distance;
+    cSPVector3 spawn;
+    Assign(spawn, Difference(avatar->mSpatial.GetPosition(), back));
+
+    cSPTransform transform;
+    cSPTransform place;
+    Matrix33 rotation;
+    transform.SetRotation((cSPMatrix3&)SP::QuaternionToMatrix(rotation, SP::PlanetModel()->BuildSurfaceOrientation(spawn)));
+    transform.SetTranslation(SP::PlanetModel()->SnapToSurface(spawn, false));
+    place = transform;
+
+    cSpeciesProfile* const species = herd->mpOwnerSpecies;
+    for (uint32_t i = herd->size(); i < herd->mTargetHerdSize; ++i) {
+        rules->FindPlace(transform, place, transform);
+        cSPCreatureAnimal* const predator = FUN_00c099e0(&place.mTranslation, species, 1, herd, false, true);
+        predator->mpBehavior->mFlags |= 0x10000;
+    }
 }
