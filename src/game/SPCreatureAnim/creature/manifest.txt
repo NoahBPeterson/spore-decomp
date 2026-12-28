@@ -145,3 +145,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?MarkPartRegions@CA@@YAXPAUCreature@1@@Z  009b5ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?AddGoalExtra@BoneInst@nSPCreatureAnim@@QAEXMABVvector_3@checkerlib@@ABVvector_4@4@@Z  009b5ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?InitWiggleSpatialInfo@nSPCreatureAnim@@YAXPAUcreature_anim@1@PAUwiggle_data@1@@Z  009ba590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b83b0@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

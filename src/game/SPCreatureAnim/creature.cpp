@@ -5448,9 +5448,8 @@ struct HeldGoal {                        // pose goal of a body, 0x24 bytes
 };
 struct HeldBody {                        // body instance, stride 0x2bc
     uint32_t pad_000[0x48/4];
-    float    f48;                        // 0x048
-    float    f4c;                        // 0x04c
-    uint32_t pad_050[0x2c/4];
+    float    goal_owner_weights[5];      // 0x048  [0] the animation's, [1] the gait's
+    uint32_t pad_05c[0x20/4];
     HeldGoal goal;                       // 0x07c
     uint32_t pad_0a0[0x21c/4];
 };
@@ -5479,37 +5478,43 @@ template <class T> struct HeldRange {
     T& operator[](unsigned i) { return begin[i]; }
 };
 
-// Takes the held share of the step from a body and weakens its goal.
-__forceinline void SlowHeldBody(HeldBody* body, float dt, float held)
+// Takes the gait's share of the weight from the animation of a body and weakens its goal.
+__forceinline void SlowHeldBody(HeldBody* body, const float& weight, const float& held)
 {
     const float w = gGoalBlendWeight;
-    const float t = dt > 1e-6f ? held / dt : 0.0f;
+    const float t = weight > CA::kWorkspaceDirEps ? held / weight : 0.0f;
     const float f = (1.0f - t) * w + (1.0f - w);
-    body->f48 *= f;
-    body->f4c = dt - body->f48;
+    body->goal_owner_weights[0] *= f;
+    body->goal_owner_weights[1] = weight - body->goal_owner_weights[0];
     body->goal.Scale(f);
 }
 }
 
 // @ 0x009b83b0
-void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b83b0(float dt)
+void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b83b0(float weight)
 {
+    typedef eastl::vector<HeldBody, eastl::sp_vector_allocator> BodyVector;
+    typedef eastl::vector<HeldGroup, eastl::sp_vector_allocator> FootVector;
+    typedef eastl::vector<HeldPair, eastl::sp_vector_allocator> VertebraVector;
+    typedef eastl::vector<HeldPhase, eastl::sp_vector_allocator> GroupVector;
+
     float held = 0.0f;
-    HeldRange<HeldGroup>& groups = *(HeldRange<HeldGroup>*)((SP::cTerrainSphere*)&anim_15b8)->GetConfigPtr();
-    const unsigned count = groups.size();
-    for (unsigned i = 0; i < count; ++i)
-        held += ((HeldBody*)mpBone_2e4)[groups[i].body].f4c;
-    if (count != 0)
-        held /= count;
-    if (held > 1e-6f) {
-        SlowHeldBody((HeldBody*)mpBone_2e4, dt, held);
-        HeldRange<HeldPair>& pairs = *(HeldRange<HeldPair>*)anim_15b8.FUN_00ad2800();
-        const unsigned num_phases = (*(HeldRange<HeldPhase>*)anim_15b8.GetPoliticalID()).size();
-        for (unsigned i = 0; i < num_phases; ++i) {
-            const HeldPhase& phase = (*(HeldRange<HeldPhase>*)anim_15b8.GetPoliticalID())[i];
-            const unsigned mid = (phase.first + phase.last) >> 1;
-            if (mid != phase.root)
-                SlowHeldBody(pairs[mid].body, dt, held);
+    BodyVector& bodies = *(BodyVector*)&mpBone_2e4;
+    FootVector* feet = (FootVector*)((SP::cTerrainSphere*)&anim_15b8)->GetConfigPtr();
+    const unsigned num_feet = feet->size();
+    for (unsigned i = 0; i < num_feet; ++i)
+        held += bodies[(*feet)[i].body].goal_owner_weights[1];
+    if (num_feet != 0)
+        held /= num_feet;
+    if (held > CA::kWorkspaceDirEps) {
+        SlowHeldBody(&bodies[0], weight, held);
+        VertebraVector* vertebrae = (VertebraVector*)anim_15b8.FUN_00ad2800();
+        const unsigned num_groups = ((GroupVector*)anim_15b8.GetPoliticalID())->size();
+        for (unsigned i = 0; i < num_groups; ++i) {
+            HeldPhase& group = (*(GroupVector*)anim_15b8.GetPoliticalID())[i];
+            const unsigned mid = (group.first + group.last) >> 1;
+            if (mid != group.root)
+                SlowHeldBody((*vertebrae)[mid].body, weight, held);
         }
     }
 }
