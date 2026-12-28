@@ -34,26 +34,36 @@ struct RefCounted
     virtual int Release();  // vtable[1]
 };
 
-// 0x24-byte index vector; data lives at +0x0c/+0x10.
-struct IntVecObj
+// Layout of the index vector allocated by CreateClustersAndEdges.
+struct IntArray_00723680 : RefCounted
 {
-    uint8_t   pad00[0x0c];
-    uint32_t* mData;             // +0x0c
-    uint32_t* mDataEnd;          // +0x10
+    void* mpRefTable;
+    int mRefCount;
+    uint32_t* mData;
+    uint32_t* mEnd;
+    uint32_t* mCapacity;
+    unsigned mAllocator[2];
+    int mReserved;
 
-    IntVecObj* ctor(int count);  // 0x723680 (thiscall: ecx = this)
+    explicit IntArray_00723680(int count);
 };
 
-// Builds a 0x10-byte EltArray descriptor over src+0x0c..src+0x10 and AddRefs src.
+struct EltArrayRet : EltArray
+{
+    ~EltArrayRet()
+    {
+        if (mRC) static_cast<RefCounted*>(mRC)->Release();
+    }
+};
+
 struct ContV
 {
-    EltArray* Make4(EltArray* out); // 0x732ff0 (thiscall: ecx = this)
+    EltArrayRet Make4();
 };
 
 int   FUN_007330d0(int, int, int*, int);
 int   FUN_0072ac10(int*);
 void  FUN_007348a0(int*);
-void* FUN_00723680(int);
 void  FUN_0072a1a0(uint32_t, int*);
 void* EAAlloc(int, const char*, int, int, const char*, int);
 void* EAAllocate(unsigned size, const char* area, int a, int b, void* alloc, int d); // 0x00F473A0
@@ -73,6 +83,12 @@ struct Rec
     uint8_t  pad14[0x44 - 0x14];
     EltSrc*  mChildBegin; // +0x44
     EltSrc*  mChildEnd;   // +0x48
+    // The fixed vector in SP::cMDSection includes space for three index arrays.
+    EltSrc*  mChildCapacity;
+    uint32_t mOverflowAllocator;
+    void*    mpPoolBegin;
+    uint32_t mReserved;
+    EltArray mInlineIndices[3];
 };
 
 // 0x14-byte description span in the vector at container+0x30.
@@ -316,22 +332,38 @@ void Vec::FUN_007353c0(Vec* other)
         EAFree(tmp.mBegin);
 }
 
+void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void operator delete(void*, const char*, int, unsigned int, const char*, int);
+
+struct IndexOwner
+{
+    IntArray_00723680* mpObject;
+
+    explicit IndexOwner(IntArray_00723680* value) : mpObject(value)
+    {
+        if (mpObject) mpObject->AddRef();
+    }
+
+    ~IndexOwner()
+    {
+        if (mpObject) mpObject->Release();
+    }
+};
+
 // @ 0x00735470
 bool FUN_00735470(void* param_1, bool param_2)
 {
     BuildCtx* ctx = (BuildCtx*)param_1;
-    int nrec = (int)(((uint8_t*)ctx->mRecEnd - (uint8_t*)ctx->mRecBegin) / 0x8c);
+    int nrec = (int)(ctx->mRecEnd - ctx->mRecBegin);
     bool changed = false;
     bool result = false;
     if (nrec <= 0)
         return false;
 
-    int recTotal = nrec;
-    uint32_t recOff = 0;
-    for (int ri = 0; ri < recTotal; ++ri)
+    Rec* r = ctx->mRecBegin;
+    for (int ri = 0; ri < nrec; ++ri)
     {
-        Rec* r = (Rec*)((uint8_t*)ctx->mRecBegin + recOff);
-        int nspan = (int)(((uint8_t*)ctx->mSpans.mEnd - (uint8_t*)ctx->mSpans.mBegin) / 0x14);
+        int nspan = (int)(ctx->mSpans.mEnd - ctx->mSpans.mBegin);
         int total = 0;
         bool expand = false;
 
@@ -380,12 +412,8 @@ bool FUN_00735470(void* param_1, bool param_2)
         // record (no source data yet) is being initialised.
         if (expand || (param_2 && r->mSrcBase == 0))
         {
-            IntVecObj* tmp = (IntVecObj*)EAAllocate(0x24, "Graphics", 0, 0, 0, 0);
-            IntVecObj* obj = 0;
-            if (tmp != 0)
-                obj = tmp->ctor(total);
-            if (obj != 0)
-                ((int(__thiscall*)(void*))(*(void***)obj)[0])(obj); // AddRef
+            IndexOwner storage(new ("Graphics", 0, 0, 0, 0) IntArray_00723680(total));
+            IntArray_00723680* obj = storage.mpObject;
 
             // Pass 2: expand each span into the object's index array.
             int w = 0;
@@ -479,8 +507,7 @@ bool FUN_00735470(void* param_1, bool param_2)
                 }
             }
 
-            EltArray local;
-            ((ContV*)obj)->Make4(&local);
+            EltArrayRet local = reinterpret_cast<ContV*>(obj)->Make4();
 
             r->mNumElts = local.mNumElts;
             r->mSrcBase = local.mData;
@@ -498,20 +525,16 @@ bool FUN_00735470(void* param_1, bool param_2)
                     ((int(__thiscall*)(void*))(*(void***)old)[1])(old); // Release
             }
 
-            if (local.mRC != 0)
-                ((int(__thiscall*)(void*))(*(void***)local.mRC)[1])(local.mRC);
             result = true;
-            if (obj != 0)
-                ((int(__thiscall*)(void*))(*(void***)obj)[1])(obj);
         }
 
-        recOff += 0x8c;
+        ++r;
     }
 
     // Drop the spans that the passes marked empty.
     if (changed)
     {
-        int nspan = (int)(((uint8_t*)ctx->mSpans.mEnd - (uint8_t*)ctx->mSpans.mBegin) / 0x14);
+        int nspan = (int)(ctx->mSpans.mEnd - ctx->mSpans.mBegin);
         int w = 0;
         if (nspan > 0)
         {
@@ -747,3 +770,6 @@ void __cdecl CompactStream(const IntVector& indices, Stream* pStream)
     *pStream = pBlock->GetStream();
 }
 }  // namespace port_00735960
+
+// @ 0x01211500 __unwindfunclet$?FUN_00735470@@YA_NPAX_N@Z$0
+// Unwind cleanup for CreateClustersAndEdges (0x00735470).

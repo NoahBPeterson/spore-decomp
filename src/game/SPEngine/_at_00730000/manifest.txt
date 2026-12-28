@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_00730000.cpp  __unwindfunclet$?FUN_00734380@@YAXHHM@Z$0  01211470  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include /EHsc

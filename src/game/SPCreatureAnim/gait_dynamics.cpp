@@ -643,6 +643,20 @@ static __forceinline float Sin(float x) { return static_cast<float>(sin(static_c
 static __forceinline float Cos(float x) { return static_cast<float>(cos(static_cast<double>(x))); }
 static __forceinline float Atan2(float y, float x) { return static_cast<float>(atan2(static_cast<double>(y), static_cast<double>(x))); }
 
+// Component access by value; with it a 3-D distance keeps x on the x87 stack and passes y and z through SSE.
+inline float GetX(const rw::math::fpu::Vector3Template<float, 0>& v) { return v.x; }
+inline float GetY(const rw::math::fpu::Vector3Template<float, 0>& v) { return v.y; }
+inline float GetZ(const rw::math::fpu::Vector3Template<float, 0>& v) { return v.z; }
+inline float DotXYZ(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
+{
+    return GetX(a) * GetX(b) + GetY(a) * GetY(b) + GetZ(a) * GetZ(b);
+}
+inline float LengthXYZ(const rw::math::fpu::Vector3Template<float, 0>& v) { return Sqrt(DotXYZ(v, v)); }
+inline float DistanceXYZ(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
+{
+    return LengthXYZ(a - b);
+}
+
 static __declspec(noinline) float Sign(float x)  // 0x009cddc0
 {
     if (1e-6f > x) return -1.0f;
@@ -3307,41 +3321,45 @@ struct PathSection {
     void GetSlotDirection(float* outLen, float* outDir);                  // 0x9d2f50
 };
 
+// The rest position of the body a foot node refers to.
+static __forceinline const cSPVector3& RestPosition_s009d0280(const BN* node)
+{
+    const int body = *(int*)((char*)node->fC8 + 0x2e4) + node->f58 * 0x2bc;
+    return *(const cSPVector3*)&(*(BP**)*(int*)(body + 8))->f350;
+}
+inline cSPVector3 Subtract_s009d0280(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+inline void StoreLength_s009d0280(float* out, const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    if (out)
+        *out = Sqrt(v.x * v.x + v.y * v.y + GetZ(v) * GetZ(v));
+}
+
 // @ 0x009d0280
 void HostR::FUN_009d0280()
 {
     BN** v = f4;
     BN*  a = v[0];
     BN*  b = v[1];
-    int  offA = *(int*)((char*)a->fC8 + 0x2e4) + a->f58 * 0x2bc;
-    int  offB = *(int*)((char*)b->fC8 + 0x2e4) + b->f58 * 0x2bc;
-    BP*  X = (BP*)*(int*)(*(int*)(offA + 8));
-    BP*  Y = (BP*)*(int*)(*(int*)(offB + 8));
-    float xlen = sqrtf(X->f350 * X->f350 + X->f354 * X->f354 + X->f358 * X->f358);
-    float ylen = sqrtf(Y->f350 * Y->f350 + Y->f354 * Y->f354 + Y->f358 * Y->f358);
-    float dx = Y->f350 - X->f350;
-    float dy = Y->f354 - X->f354;
-    float dz = Y->f358 - X->f358;
-    float d = sqrtf((dx * dx + dz * dz) + dy * dy);
-    f28 = d;
-    if (d > g_eps) {
-        float f = (xlen * xlen - ylen * ylen + d * d) / ((d * xlen) * g_2);
-        if (f > g_m1) {
-            if (f > 1.0f)
-                f = 1.0f;
-        } else {
-            f = g_m1;
-        }
-        float t = 1.0f - f * f;
-        float z = 0.0f;
-        float* pv = &z;
-        if (0.0f <= t)
-            pv = &t;
-        f2c = (f / d) * xlen;
-        f30 = sqrtf(*pv) * xlen;
+    const cSPVector3 from = RestPosition_s009d0280(a);
+    const cSPVector3 to = RestPosition_s009d0280(b);
+    const float fromLength = LengthXYZ(from);
+    const float toLength = LengthXYZ(to);
+    StoreLength_s009d0280(&f28, Subtract_s009d0280(to, from));
+    if (f28 > g_eps) {
+        float cosine = (fromLength * fromLength - toLength * toLength + f28 * f28) / (f28 * fromLength * 2.0f);
+        if (!(cosine > g_m1))
+            cosine = g_m1;
+        else if (cosine > 1.0f)
+            cosine = 1.0f;
+        const float sine = Sqrt(Max(1.0f - cosine * cosine, 0.0f));
+        f2c = cosine / f28 * fromLength;
+        f30 = sine * fromLength;
     } else {
         f28 = 0.0f;
-        f2c = g_half;
+        f2c = 0.5f;
         f30 = 0.0f;
     }
 }
@@ -4639,6 +4657,28 @@ void PathSection::Setup(WaypointList* v, Waypoint* a, Waypoint* b)
     AssignWeights(v, a, b);
 }
 
+// The first two components of a foot record, as a 2-D offset.
+struct Offset2_s009d2f50 { float x, y; };
+inline Offset2_s009d2f50 operator-(const Offset2_s009d2f50& a, const Offset2_s009d2f50& b)
+{
+    Offset2_s009d2f50 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    return r;
+}
+inline void SetXYZ_s009d2f50(cSPVector3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+inline void Divide_s009d2f50(cSPVector3& v, float s)
+{
+    v.x /= s;
+    v.y /= s;
+    v.z /= s;
+}
+
 // @ 0x009d2f50
 void PathSection::GetSlotDirection(float* outLen, float* outDir)
 {
@@ -4650,25 +4690,16 @@ void PathSection::GetSlotDirection(float* outLen, float* outDir)
         uint8_t* operator[](unsigned i) { return b + i * 0x108; }
     };
     SlotVec& items = *(SlotVec*)&mOwner->mItems;
-    uint8_t* item0 = items[mSlots->a];
-    uint8_t* item1 = items[mSlots->b];
-    float dy = *(float*)item0 - *(float*)item1;
-    float t;
-    if ((uintptr_t)item0 & 0x100)
-        t = *(float*)(item0 + 4) - *(float*)(item1 + 4);
-    else
-        t = *(float*)(item0 + 4) - *(float*)(item1 + 4);
-    float* __restrict dir = outDir;
-    dir[2] = 0.0f;
-    float dx = -t;
-    dir[1] = dy;
-    dir[0] = dx;
-    float len = Sqrt(dx * dx + dy * dy);
+    const Offset2_s009d2f50& p0 = *(const Offset2_s009d2f50*)items[mSlots->a];
+    const Offset2_s009d2f50& p1 = *(const Offset2_s009d2f50*)items[mSlots->b];
+    const Offset2_s009d2f50 offset = p0 - p1;
+    const cSPVector3 normal(-offset.y, offset.x, 0.0f);
+    SetXYZ_s009d2f50(*(cSPVector3*)outDir, normal.x, normal.y, normal.z);
+    const float len = LengthXYZ(*(const cSPVector3*)outDir);
     if (outLen)
         *outLen = len;
     if (len != 0.0f) {
-        for (int i = 0; i < 3; ++i)
-            outDir[i] /= len;
+        Divide_s009d2f50(*(cSPVector3*)outDir, len);
     }
 }
 
@@ -5756,6 +5787,27 @@ struct Anim {
     void  m6700(float dt);                        // 0x009d6700
 };
 
+// The part of `value` past the last whole number.
+inline float Fraction_s009d5f10(float value)
+{
+    return value - (float)floor((double)value);
+}
+inline float Saturate_s009d5f10(float value)
+{
+    const float positive = value > 0.0f ? value : 0.0f;
+    return positive > 1.0f ? 1.0f : positive;
+}
+inline cSPVector3 Scale_s009d5f10(const float& scale, const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    return cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+inline void Copy_s009d5f10(rw::math::fpu::Vector3Template<float, 0>& to, const rw::math::fpu::Vector3Template<float, 0>& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
 // @ 0x009d5f10
 void __thiscall Ent::Fn5f10(Ent* p, float q3, nSPCreatureAnim::Vec3Copy_009cfa90 velocity)
 {
@@ -5836,75 +5888,79 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, nSPCreatureAnim::Vec3Copy_009cfa90
     }
 }
 
+// A bone of the skeleton: only its position is known here.
+struct SkeletonBone_s009d62a0 { uint8_t pad[0x10c]; rw::math::fpu::Vector3Template<float, 0> mPosition; uint8_t pad2[0x468 - 0x118]; };
+
 // @ 0x009d62a0
 float __thiscall Ent::Fn62a0(float d)
 {
-    Obj48* o = o48;
-    float local = fabsf(o->f0c) * g_15514e4;
-    const float& mv = (local > o->f08) ? local : o->f08;
+    Obj48* const& o = o48;
+    const float local = fabsf(o->f0c) * g_15514e4;
+    char* items = (char*)o->o24;
+    char** bone = *(char***)(items + 0xc8);
+    char* item0 = items + o_bc[0] * 0x108;
+    char* item1 = items + o_bc[1] * 0x108;
+    const float& extent = eastl_max(o->f08, local);
 
-    char* base = (char*)o->o24;
-    char* e1 = *(char**)(base + 0xc8);
-    char* tbl = *(char**)(e1 + 0x384);
-    char* x0 = tbl + *(int*)(base + o_bc[0] * 0x108 + 0x58) * 0x468;
-    char* x1 = tbl + *(int*)(base + o_bc[1] * 0x108 + 0x58) * 0x468;
+    const SkeletonBone_s009d62a0* bones = *(const SkeletonBone_s009d62a0**)(*bone + 0x384);
+    const float dist = DistanceXYZ(bones[*(int*)(item0 + 0x58)].mPosition, bones[*(int*)(item1 + 0x58)].mPosition);
 
-    float dx = *(float*)(x0 + 0x10c) - *(float*)(x1 + 0x10c);
-    float dy = *(float*)(x0 + 0x110) - *(float*)(x1 + 0x110);
-    float dz = *(float*)(x0 + 0x114) - *(float*)(x1 + 0x114);
+    const float ratio = extent / fa4;
+    const float reach = dist + ratio * o48->f80 * g_1471064;
+    const float squared = reach * reach - d * d;
+    return Sqrt(eastl_max(0.0f, squared)) * g_1551524;
+}
 
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-    float R = dist + (mv / fa4) * o->f80 * g_1471064;
-    float diff = R * R - d * d;
-    float zero = g_1485378;
-    const float& q = (diff > g_1485378) ? diff : zero;
-    return sqrtf(q) * g_1551524;
+// A foot record (0x108 bytes), a foot pair (0x30 bytes) and their owner, as far as they are known here.
+struct FootRecord_s009d63e0 { char pad00[0xc8]; char* creature; char padcc[0x108 - 0xcc]; };
+struct PairSlot_s009d63e0 { char pad00[0x30]; };
+struct GaitLayout_s009d63e0 { char pad00[0x24]; FootRecord_s009d63e0* feet; char pad28[0x10]; PairSlot_s009d63e0* pairs; };
+namespace nSPCreatureAnim {
+struct creature_body_ref;
+struct creature_instance_data_s009b_fc20 { void UpdateGoalGround(creature_body_ref* pRef); };  // 0x009c0860
 }
 
 // @ 0x009d63e0
 void Anim::m63e0(float dt)
 {
-    if (!(fa4 >= g_14479b0))
+    if (g_14479b0 > fa4)
         return;
-    if ((unsigned)(e8 - b4) < 2)
+    const unsigned end = (unsigned)e8;
+    if (end - (unsigned)b4 < 2)
         return;
 
-    u32 i0 = pbc[0];
-    u32 i1 = pbc[1];
-    char* arr = *(char**)((char*)ctx48 + 0x24);
-    char* a0 = arr + i0 * 0x108;
-    char* a1 = arr + i1 * 0x108;
-    char* obj = *(char**)(a0 + 0xc8);
-    unsigned mid = (unsigned)((char*)e8) + (unsigned)((char*)b4);
+    GaitLayout_s009d63e0* layout = (GaitLayout_s009d63e0*)ctx48;
+    FootRecord_s009d63e0* a0 = &layout->feet[pbc[0]];
+    FootRecord_s009d63e0* a1 = &layout->feet[pbc[1]];
+    char* obj = a0->creature;
 
-    float f0 = 0.0f;
-    float dir[3] = { 0.0f, 0.0f, 0.0f };
+    float f0;
+    float dir[3];
+    dir[0] = dir[1] = dir[2] = 0.0f;
     ((PathSection*)this)->GetSlotDirection(&f0, dir);
-    float dist = ((Ent*)this)->Fn62a0(f0);
-    mid >>= 1;
+    const float dist = ((Ent*)this)->Fn62a0(f0);
+    const unsigned mid = (end + (unsigned)b4) >> 1;
 
     if (obj[0x260] != 0) {
-        float pos[3] = { 0.0f, 0.0f, 0.0f };
-        float quat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
-        if (b4 < (char*)i0c && (char*)i0c < e8) {
-            Host40_s009d_63e0* h = (Host40_s009d_63e0*)(p38 + (unsigned)i0c * 0x30);
-            ((nSPCreatureAnim::FootPair*)h)->BlendFeet(pos, quat, (nSPCreatureAnim::RetailDynamicsFoot*)a0, (nSPCreatureAnim::RetailDynamicsFoot*)a1, dist, f0, dir);
-            ((nSPCreatureAnim::Host40*)h)->ApplyVelocity(pos, quat, dt);
+        float pos[3];
+        pos[0] = pos[1] = pos[2] = 0.0f;
+        float quat[4];
+        quat[0] = quat[1] = quat[2] = 0.0f;
+        quat[3] = 1.0f;
+        if ((unsigned)b4 < (unsigned)i0c && (unsigned)i0c < (unsigned)e8) {
+            ((nSPCreatureAnim::FootPair*)&layout->pairs[i0c])->BlendFeet(pos, quat, (nSPCreatureAnim::RetailDynamicsFoot*)a0, (nSPCreatureAnim::RetailDynamicsFoot*)a1, dist, f0, dir);
+            ((nSPCreatureAnim::Host40*)&layout->pairs[i0c])->ApplyVelocity(pos, quat, dt);
         }
         if (mid != (unsigned)i0c) {
-            Host40_s009d_63e0* h = (Host40_s009d_63e0*)(p38 + mid * 0x30);
-            ((nSPCreatureAnim::FootPair*)h)->BlendFeet(pos, quat, (nSPCreatureAnim::RetailDynamicsFoot*)a0, (nSPCreatureAnim::RetailDynamicsFoot*)a1, dist, f0, dir);
-            ((nSPCreatureAnim::Host40*)h)->ApplyVelocity(pos, quat, dt);
+            ((nSPCreatureAnim::FootPair*)&layout->pairs[mid])->BlendFeet(pos, quat, (nSPCreatureAnim::RetailDynamicsFoot*)a0, (nSPCreatureAnim::RetailDynamicsFoot*)a1, dist, f0, dir);
+            ((nSPCreatureAnim::Host40*)&layout->pairs[mid])->ApplyVelocity(pos, quat, dt);
         }
     }
     if (g_15509f0 != 0 && obj[0x168c] != 0) {
-        char* t = (char*)i0c;
-        if (b4 < t && t < e8)
-            FUN_009c0860(p38 + (unsigned)t * 0x30);
-        if (mid != (unsigned)i0c) {
-            FUN_009c0860(p38 + mid * 0x30);
-            return;
-        }
+        if ((unsigned)b4 < (unsigned)i0c && (unsigned)i0c < (unsigned)e8)
+            ((nSPCreatureAnim::creature_instance_data_s009b_fc20*)obj)->UpdateGoalGround((nSPCreatureAnim::creature_body_ref*)&layout->pairs[i0c]);
+        if (mid != (unsigned)i0c)
+            ((nSPCreatureAnim::creature_instance_data_s009b_fc20*)obj)->UpdateGoalGround((nSPCreatureAnim::creature_body_ref*)&layout->pairs[mid]);
     }
 }
 

@@ -655,7 +655,7 @@ extern "C" char g_148b76c[] = "Simulator/ScearioMode/UI";   // 0x0148b76c  "Simu
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)
 struct Plane4 { float x, y, z, w; void build(); };  // 0x00efd8e0 (plane ctor)
 struct RectT  { void assign(const void*); };        // 0x00572600 ret 4
-struct PM     { Vector3* f_b82110(Plane4*, Vector3*, Vector3*); };  // 0x00b82110 ret 0xc
+struct PM     { Vector3 f_b82110(const Vector3* from, const Vector3* dir); };  // 0x00b82110 ret 0xc
 struct SW {                       // EA::Stopwatch at +0xb0
     void ctor(int, int);          // 0x93a560
 };
@@ -2227,47 +2227,87 @@ void PL::f02670()
     if (tmp.p0) ((Ref*)tmp.p0)->v4();
 }
 
+struct Placed {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3* GetPos();
+    virtual const Quaternion* GetRot();
+    virtual void v34();
+    virtual void SetPos(const Vector3* pos);
+    virtual void SetRot(const Quaternion* rot);
+};
+
 // @ 0x00f02700
 void PL::f02700()
 {
+    struct V3 {
+        float x, y, z;
+        __forceinline V3() {}
+        __forceinline V3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    };
+    struct Q4 {
+        float x, y, z, w;
+        __forceinline Q4() {}
+        __forceinline Q4(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    };
+    struct Math {
+        static __forceinline void Offset(V3& a, const V3& b) { a.x = b.x + a.x; a.y += b.y; a.z += b.z; }
+        static __forceinline V3 Add(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline V3 MulL(const float& s, const V3& a) { return V3(s * a.x, s * a.y, s * a.z); }
+        static __forceinline V3 Cross(const V3& a, const V3& b) {
+            return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        }
+        static __forceinline float Dot(const V3& a, const V3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        static __forceinline Q4 QMul(const Q4& a, const Q4& b) {
+            V3 av(a.x, a.y, a.z);
+            V3 bv(b.x, b.y, b.z);
+            V3 v = Add(Add(MulL(a.w, bv), MulL(b.w, av)), Cross(av, bv));
+            Q4 r;
+            r.x = v.x;
+            r.y = v.y;
+            r.z = v.z;
+            r.w = a.w * b.w - Dot(av, bv);
+            return r;
+        }
+        static __forceinline Q4 Normalize(const Q4& q) {
+            float inv = 1.0f / sqrtf(((q.w * q.w + q.x * q.x) + q.y * q.y) + q.z * q.z);
+            float scale = inv;
+            V3 v(scale * q.x, scale * q.y, scale * q.z);
+            return Q4(v.x, v.y, v.z, q.w * scale);
+        }
+    };
+
     void* fC = MGR->fC;
-    void* it = FUN_00b18e00((VObj*)fC);
+    Placed* it = (Placed*)FUN_00b18e00((VObj*)fC);
     f_00eebf80((XGet*)fC);
 
-    Plane4 plane;
-    plane.build();                       // 0x00efd8e0
-
-    void* app = SP::App();
-    Vector3 a, b;
-    cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
-    ((SP::cViewer*)viewer)->GetWorldRayFromCursor((cSPVector3*)((cSPVector3*)&a), (cSPVector3*)((cSPVector3*)&b));
-    a.x += plane.x; a.y += plane.y; a.z += plane.z;
-
-    void* pm = (cPlanetModel_s00b82470*)SP::PlanetModel();
-    Vector3* res = ((PM*)pm)->f_b82110(&plane, &a, &b);
-    if (res->x == g_f16c7b98 && res->y == g_f16c7b9c && res->z == g_f16c7ba0)
+    Vector3 target;
+    {
+        V3 a, b;
+        {
+            Vec3_s00b82470 plane;
+            ObjPlaneVec_00efd8e0(fC, &plane);
+            ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&a, (cSPVector3*)&b);
+            Math::Offset(a, *(const V3*)&plane);
+        }
+        PM* pm = (PM*)SP::PlanetModel();
+        target = pm->f_b82110((const Vector3*)&a, (const Vector3*)&b);
+    }
+    if (target.x == g_f16c7b98 && target.y == g_f16c7b9c && target.z == g_f16c7ba0)
         return;
 
-    Vector3 target = *res;
-    Vector3* pFrom = (Vector3*)((void*(__thiscall*)(void*))((void**)it)[0x2c / 4])(it);   // slot 0x2c
-    Vector3 from = *pFrom;
-    Quaternion* pw = (Quaternion*)((void*(__thiscall*)(void*))((void**)it)[0x30 / 4])(it); // slot 0x30
-    Quaternion q;
-    SP::QuaternionFromDirections(&q, from, target);
-
-    float t0 = pw->z * q.y - pw->y * q.z;
-    float t1 = q.z * pw->x - pw->z * q.x;
-    float t2 = pw->y * q.x - q.y * pw->x;
-    float nx = (q.w * pw->x + pw->w * q.x) + t0;
-    float ny = (q.w * pw->y + pw->w * q.y) + t1;
-    float nz = (q.w * pw->z + pw->w * q.z) + t2;
-    float nw = pw->w * q.w - ((pw->z * q.z + pw->y * q.y) + pw->x * q.x);
-    float inv = 1.0f / sqrtf(ny * ny + (nz * nz + (nx * nx + nw * nw)));
-    Quaternion norm;
-    norm.x = inv * nx; norm.y = inv * ny; norm.z = inv * nz; norm.w = inv * nw;
-
-    ((void(__thiscall*)(void*, Vector3*))((void**)it)[0x38 / 4])(it, &target);     // slot 0x38
-    ((void(__thiscall*)(void*, Quaternion*))((void**)it)[0x3c / 4])(it, &norm);    // slot 0x3c
+    Vector3 pos = *it->GetPos();
+    Quaternion rot = *it->GetRot();
+    {
+        Quaternion q;
+        SP::QuaternionFromDirections(&q, pos, target);
+        Q4 n = Math::QMul(*(const Q4*)&q, *(const Q4*)&rot);
+        *(Q4*)&rot = Math::Normalize(n);
+        pos = target;
+        it->SetPos(&pos);
+        it->SetRot(&rot);
+    }
 }
 
 // @ 0x00f02a10

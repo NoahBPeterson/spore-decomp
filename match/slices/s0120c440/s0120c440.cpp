@@ -297,17 +297,6 @@ void FUN_0120cf90(Frame fp)
     CleanPtrAdd<T_7a9610>(fp, -0x10, 8);
 }
 
-// @ 0x0120d0e0  (FuncInfo 0x014fa980)
-void FUN_0120d0e0(Frame fp)
-{
-    Del(fp, -0x110, g_tag_140816c);
-    Clean<T_933960>(fp, -0x154);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-    Clean<T_57cb80>(fp, -0x144);
-}
-
 // @ 0x0120d190  (FuncInfo 0x014faa3c)
 void FUN_0120d190(Frame fp)
 {

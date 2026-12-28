@@ -2,4 +2,3 @@
 # Reconstructed in full from work/SporeApp.analysis.bin; not byte-exact.
 # One VA per row: va  diff-bytes  reason (difftest verdict; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-).
 #
-00bac150 416  star-grid teardown pass (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): clears every +0xc8 grid row's +0x84/+0x88 and +0x98/+0x9c smart-pointer vectors, fires the message-server event 0x13eb428/0x5220cb8, then drains the +0x224 collector (vtable+0x30 collect, vtable+0x40 per 0xc-byte entry, vtable+0x24 finish, EAFree with the [-4] header).  not byte-exact: the grid-row stride/count arithmetic and the inlined vector-clear release loop are registered/scheduled differently (same size, 578 == 578, but the release pass and the pending loop's compare shape differ).  equiv WEAK (216/400 valid, 33.7% coverage) — the approximated grid/list traversal faults on most soup inputs.

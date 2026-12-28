@@ -559,15 +559,16 @@ __declspec(noinline) void ObjList::DoInsert(eastl::ListNodeBase* where, const_it
 struct BucketIterBase_00701110 {
     CellNode* mpNode;
     CellNode** mpBucket;
-    BucketIterBase_00701110(CellNode* n, CellNode** b) { mpBucket = b; mpNode = n; }
+    BucketIterBase_00701110(CellNode* n, CellNode** b) : mpNode(n), mpBucket(b) {}
 };
 struct BucketIter_00701110 : public BucketIterBase_00701110 {
     BucketIter_00701110(CellNode* n, CellNode** b) : BucketIterBase_00701110(n, b) {}
     explicit BucketIter_00701110(CellNode** b) : BucketIterBase_00701110(*b, b) {}
 };
 static inline BucketIter_00701110 FindBucket_00701110(CellNode** buckets, unsigned bucketCount, unsigned bucket) {
-    CellNode* head = buckets[bucket];
-    return head ? BucketIter_00701110(head, buckets + bucket) : BucketIter_00701110(buckets + bucketCount);
+    CellNode** pos = buckets + bucket;
+    CellNode* head = *pos;
+    return head ? BucketIter_00701110(head, pos) : BucketIter_00701110(buckets + bucketCount);
 }
 
 // @ 0x00701110

@@ -2709,8 +2709,11 @@ struct LookupTable {
 
 
 
+struct SkinChart;
+void __fastcall DestroyVectors(SkinChart* self);  // 0x00507b30
+// One element of the list at +0xe4; its destructor frees the chart's vectors.
 struct Element {
-    void Cleanup();                            // 0x00507b30 (pointer in ecx)
+    ~Element() { DestroyVectors((SkinChart*)this); }
 };
 
 // Declarations the functions below use (from s00508fd0.cpp).
@@ -2727,15 +2730,19 @@ struct TVecU32 {
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
+    template <int kSlots> unsigned size() const { ScratchSlots<kSlots>(); return mEnd - mBegin; }
+    template <int kSlots> void clear() { ScratchSlots<kSlots>(); ((UIntVecOut*)this)->erase(mBegin, mEnd); }
 };
 
 template <class T, int A> struct vector_s0047_3e40 { void resize(uint32_t n, const T& value); };   // 0x004746c0
 
 // Intrusive pointer vector (the +0xe4 element list).
 struct TVecPtr {
-    int* mBegin;        // +0x00
-    int* mEnd;          // +0x04
-    int* mCap;          // +0x08
+    Element** mBegin;   // +0x00
+    Element** mEnd;     // +0x04
+    Element** mCap;     // +0x08
+    template <int kSlots> unsigned size() const { ScratchSlots<kSlots>(); return mEnd - mBegin; }
+    template <int kSlots> void clear() { ScratchSlots<kSlots>(); ((UIntVecOut*)this)->erase((unsigned int*)mBegin, (unsigned int*)mEnd); }
 };
 
 // The teardown target; only the touched members are named.
@@ -2753,23 +2760,17 @@ struct TableCtx {
 // @ 0x00509b20
 void __fastcall TableTeardown(TableCtx* self)
 {
-    uint32_t n = (uint32_t)(self->mIds.mEnd - self->mIds.mBegin);
-    uint32_t third = n / 3;
-    uint32_t a = 0xffffffffu;
-    ((vector_s0047_3e40<uint32_t, 4>*)&self->mSlots)->resize(n, a);
+    uint32_t nIds = self->mIds.size<0>();
+    uint32_t nThirds = nIds / 3;
+    ((vector_s0047_3e40<uint32_t, 4>*)&self->mSlots)->resize(nIds, 0xffffffffu);
+    ScratchSlots<6>();
 
-    uint32_t end = (uint32_t)(self->mElems.mEnd - self->mElems.mBegin);
-    for (uint32_t i = 0; i < end; ++i) {
-        int p = self->mElems.mBegin[i];
-        if (p != 0) {
-            ((Element*)p)->Cleanup();
-            operator delete[]((void*)p);
-        }
-    }
-    ((UIntVecOut*)&self->mElems)->erase((unsigned int*)self->mElems.mBegin, (unsigned int*)self->mElems.mEnd);
-    ((UIntVecOut*)&self->mThirds)->erase(self->mThirds.mBegin, self->mThirds.mEnd);
-    uint32_t b = 0;
-    ((vector_s0047_3e40<uint32_t, 4>*)&self->mThirds)->resize(third, b);
+    for (uint32_t i = 0, n = self->mElems.size<0>(); i < n; ++i)
+        delete self->mElems.mBegin[i];
+    self->mElems.clear<6>();
+    self->mThirds.clear<4>();
+    ((vector_s0047_3e40<uint32_t, 4>*)&self->mThirds)->resize(nThirds, 0);
+    ScratchSlots<6>();
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).

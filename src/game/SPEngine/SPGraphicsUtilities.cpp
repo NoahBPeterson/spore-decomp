@@ -567,3 +567,6 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
     }
     return false;
 }
+
+// @ 0x012152a0 __unwindfunclet$?WriteAnimatedCSAGIF@@YA_NPAUBitmapSrc@@IPBDPBIIM_N3@Z$0
+// Unwind cleanup generated for WriteAnimatedCSAGIF (0x007c3410).

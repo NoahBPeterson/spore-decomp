@@ -5,3 +5,4 @@
 ../src/game/SPEngine/SPGraphicsUtilities.cpp  ?ConvertDXT3ToARGB8888@@YAXPAEHPBEHHH@Z  007c2ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsUtilities.cpp  ?FUN_007c2540@@YAXPAEHHHHHPBM@Z  007c2540  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsUtilities.cpp  ?ConvertDXT5ToARGB8888@@YAXPAEHPBEHHH@Z  007c2ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsUtilities.cpp  __unwindfunclet$?WriteAnimatedCSAGIF@@YA_NPAUBitmapSrc@@IPBDPBIIM_N3@Z$0  012152a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include /GS-

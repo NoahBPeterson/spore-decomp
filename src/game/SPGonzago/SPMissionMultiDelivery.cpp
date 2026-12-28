@@ -15,6 +15,7 @@ extern "C" char g_146f198[];
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPMission.h"
 #include "SP/cStarManager.h"
@@ -482,7 +483,7 @@ virtual void slot1c();
 virtual void slot20();
 virtual void slot24();
 virtual void slot28();
-    virtual bool GetProperty(const void* itemDefinition, uint32_t key, cProperty_s00c5_62b0** out);   // +0x2c
+    virtual bool GetProperty(uint32_t itemDefinition, uint32_t key, cProperty_s00c5_62b0** out);   // +0x2c
 };
 }
 namespace SP {
@@ -728,9 +729,7 @@ public:
     tPickupInfo* mpBuyerItemsEnd;                      // +0x20c
     tPickupInfo* mpBuyerItemsCapacity;                 // +0x210
     uint8_t      pad214[0x1c];
-    void*        mpItemDefinition;                     // +0x230
-    int32_t      mItemCount;                           // +0x234
-    int32_t      mItemsDelivered;                      // +0x238
+    EA::ResourceMan::Key mItemDefinition;              // +0x230
     WString      mItemName;                            // +0x23c
 
     int32_t GetNumRunnerItems() { return (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12; }
@@ -1375,7 +1374,7 @@ namespace SP {
 void cSPMissionMultiDelivery_s00c5_62b0::UpdateItemName()
 {
     cProperty_s00c5_62b0* pProperty = 0;
-    ((cPropertyManager_s00c5_62b0*)SP::PropertyManager())->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
+    ((cPropertyManager_s00c5_62b0*)SP::PropertyManager())->GetProperty(mItemDefinition.mInstance, 0x37d494e, &pProperty);
     GetPropertyAsText(pProperty, 0x3068d95d, &mItemName);
 }
 }  // namespace SP
@@ -1428,33 +1427,26 @@ extern "C" void _ReadWriteBarrier(void);
 namespace SP {
 bool cSPMissionMultiDelivery_s00c5_62b0::PickFetchItem()
 {
-    if (!mpMissionPropList)
-        return false;
+    if (mpMissionPropList) {
+        const cProperty_s00c5_62b0* property = mpMissionPropList->GetPropertyRef(0x781900a6);
+        int count = 0;
+        if (property->mFlags & 0x30)
+            count = property->mCount;
+        else if (property->mType != 0)
+            count = 1;
 
-    cProperty_s00c5_62b0* pProperty = mpMissionPropList->GetPropertyRef(0x781900a6);
-    int32_t kind = pProperty->mFlags & 0x30;
-
-    int32_t count;
-    if (kind) {
-        count = pProperty->mCount;
-        if (count <= 0)
-            return false;
-    } else {
-        if (pProperty->mType == 0)
-            return false;
-        count = 1;
+        if (count > 0) {
+            typedef EA::ResourceMan::Key Key;
+            const Key* items = (property->mFlags & 0x30)
+                ? static_cast<const Key*>(property->mpData)
+                : (property->mType ? reinterpret_cast<const Key*>(property) : 0);
+            uint32_t index = SP::sMathRandom.RandomUint32Uniform(count);
+            mItemDefinition = Key(items[index].mInstance, 0, 0);
+            UpdateItemName();
+            return true;
+        }
     }
-
-    _ReadWriteBarrier();
-    tItemInfo* pItems = kind ? (tItemInfo*)pProperty->mpData
-                             : (pProperty->mType ? (tItemInfo*)pProperty : 0);
-
-    uint32_t index = SP::sMathRandom.RandomUint32Uniform((uint32_t)count);
-    mpItemDefinition = pItems[index].mpPlanet.mpObject;
-    mItemCount = 0;
-    mItemsDelivered = 0;
-    UpdateItemName();
-    return true;
+    return false;
 }
 }  // namespace SP
 
@@ -1683,7 +1675,7 @@ void cSPMissionMultiDelivery_s00c5_62b0::SetItemPropertyList()
 {
     ((::cSPMission_s00c4_5860*)this)->PostLoad();
     cProperty_s00c5_62b0* pProperty = 0;
-    ((cPropertyManager_s00c5_62b0*)SP::PropertyManager())->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
+    ((cPropertyManager_s00c5_62b0*)SP::PropertyManager())->GetProperty(mItemDefinition.mInstance, 0x37d494e, &pProperty);
     GetPropertyAsText(pProperty, 0x3068d95d, &mItemName);
 }
 }  // namespace SP
@@ -2130,7 +2122,7 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::GetDynamicResponseID(int 
         }
 
         if (self->IsInBuyerPlanetList(pFound)) {
-            int32_t id = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->FUN_64(5, &self->mpItemDefinition);
+            int32_t id = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->FUN_64(5, &self->mItemDefinition);
             if (id != -1) {
                 if (pFound)
                     pFound->ReleaseFound();
@@ -2194,7 +2186,7 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::OnDelivery(int arg1, void
         return -1;
 
     int32_t result = (int32_t)0x147a1bb6;
-    int32_t id = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->FUN_64(5, &self->mpItemDefinition);
+    int32_t id = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->FUN_64(5, &self->mItemDefinition);
     if (id != -1) {
         void* pObj = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->FUN_60(id);
         if (pObj) {
@@ -2249,8 +2241,8 @@ bool __cdecl FUN_00c580b0(void* pContext, cItemRange* pRange)
 }
 }  // namespace SP
 
-// default item definition, count and delivered count a new multi-delivery mission copies in
-struct sDefaultDelivery { void* mpItemDefinition; int32_t mItemCount; int32_t mItemsDelivered; };
+// Default resource key copied by a new multi-delivery mission.
+struct sDefaultDelivery { uint32_t mInstance, mType, mGroup; };
 sDefaultDelivery gDefaultDelivery;
 
 // @ 0x00c58170
@@ -2273,9 +2265,9 @@ cSPMissionMultiDelivery_s00c5_62b0* __fastcall cMissionMultiDeliveryCtor(cSPMiss
     *(void**)((char*)this_ + 0x21c) = 0;
     *(void**)((char*)this_ + 0x220) = 0;
     *(void**)((char*)this_ + 0x224) = 0;
-    this_->mpItemDefinition = gDefaultDelivery.mpItemDefinition;
-    this_->mItemCount = gDefaultDelivery.mItemCount;
-    this_->mItemsDelivered = gDefaultDelivery.mItemsDelivered;
+    this_->mItemDefinition.mInstance = gDefaultDelivery.mInstance;
+    this_->mItemDefinition.mType = gDefaultDelivery.mType;
+    this_->mItemDefinition.mGroup = gDefaultDelivery.mGroup;
     ((SP::cString*)&this_->mItemName)->SP::cString::cString();
     (void)unused;
     return this_;
