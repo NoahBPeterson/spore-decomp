@@ -6508,9 +6508,9 @@ struct KeyPair_s2b3d0 {
 };
 struct KeyMap_s2b3d0 {
     KeyPair_s2b3d0* b; KeyPair_s2b3d0* e; KeyPair_s2b3d0* c; char alloc[8]; bool flag;
-    KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
-    void Reserve(unsigned int n);                                         // @ 0xf28140
-    T12* Lookup(const T12& k);
+    __declspec(noalias) KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
+    __declspec(noalias) void Reserve(unsigned int n);                     // @ 0xf28140
+    __declspec(noalias) T12* Lookup(const T12& k);
 };
 struct IAssetBrowser_s2b3d0 { bool Resolve(T12 key, T12* out, int mode, bool flag); }; // @ 0x646370
 struct NamespaceHolder_s2b3d0 { char pad[0x44]; unsigned int f44; };
@@ -6638,6 +6638,21 @@ bool PropBaseA22::FUN_00f2bd50(void* a, unsigned int b)
     return result;
 }
 
+struct KeyRange_s2b3d0 {                                   // eastl::pair of iterators
+    KeyPair_s2b3d0* first;
+    KeyPair_s2b3d0* second;
+    KeyRange_s2b3d0(KeyPair_s2b3d0* a, KeyPair_s2b3d0* b) : first(a), second(b) {}
+};
+// eastl::vector_map::equal_range: the element with the key, or an empty range.
+static __forceinline KeyRange_s2b3d0 EqualRange_s2b3d0(KeyMap_s2b3d0& map, const T12& key)
+{
+    KeyPair_s2b3d0* const lower = LowerBound_s2b3d0(map.b, map.e, &key, map.flag);
+    if (lower == map.e || KeyLess_s2b3d0(key, lower->first))
+        return KeyRange_s2b3d0(lower, lower);
+    KeyPair_s2b3d0* upper = lower;
+    return KeyRange_s2b3d0(lower, ++upper);
+}
+
 // @ 0x00f2c070
 bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
 {
@@ -6662,11 +6677,11 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
         Collect(&refs, 0x30f0f, 0);
         for (unsigned int i = 0, count = refs.size(); i < count; i++) {
             Ref_s2b3d0* const ref = refs.b[i];
-            unsigned int remapID = ref->f0c;
             T12 key = ref->key;
+            unsigned int remapID = ref->f0c;
             const unsigned __int64 id = ref->id;
             if (remapID != 0)
-                fn25a40((AssetKey3*)&key, &remapID);
+                ResolveInPlace_s2b3d0((Ref_s2b3d0*)&key, &remapID);
             if (id != (unsigned __int64)-1) {
                 T12 resolved = { 0, 0, 0 };
                 if (!ResolveId_s2b3d0(id, &resolved))
@@ -6674,10 +6689,9 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
                 key = resolved;
             }
             if (key.a != 0) {
-                KeyPair_s2b3d0* const end = map.e;
-                KeyPair_s2b3d0* it = LowerBound_s2b3d0(map.b, end, &key, map.flag);
-                if (it != end && !KeyLess_s2b3d0(key, it->first) && it != it + 1) {
-                    ref->key = it->second;
+                const KeyRange_s2b3d0 found = EqualRange_s2b3d0(map, key);
+                if (found.first != found.second) {
+                    ref->key = found.first->second;
                     ref->f0c = GetNamespace_s2b3d0()->f44;
                     ref->id = (unsigned __int64)-1;
                 }

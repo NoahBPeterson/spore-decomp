@@ -2336,121 +2336,143 @@ bool cFeedManager::Pump(void* pA)
     return false;
 }
 
+namespace EA { namespace IO {
+class FileStream { public: FileStream(const wchar_t* path); private: char mData[0x22c]; };        // 0x00931e10
+class IStream_s0060_9790;
+} }
+namespace SP { namespace Pollen {
+class cEncryptedStream { public: cEncryptedStream(EA::IO::IStream_s0060_9790* stream); private: char mData[0xb0]; };   // 0x00609790
+} }
+struct FeedStream {                                        // EA::IO::IStream, with the encrypted stream's SetKey
+    virtual void Slot00();
+    virtual int AddRef();                                  // +0x04
+    virtual int Release();                                 // +0x08
+    virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual bool Close();                                  // +0x18
+    virtual void Slot1c();
+    virtual bool SetSize(uint32_t size);                   // +0x20
+    virtual void Slot24();
+    virtual bool SetPosition(int position, int origin);    // +0x28
+    virtual void Slot2c();
+    virtual uint32_t Read(void* buffer, uint32_t size);    // +0x30
+    virtual void Slot34(); virtual void Slot38();
+    virtual bool SetKey(const void* key);                  // +0x3c
+    virtual void Slot40(); virtual void Slot44(); virtual void Slot48();
+    virtual bool Open(int access, int creation, int share, int usage);   // +0x4c
+};
+struct FeedStreamRef {                                     // EA::AutoRefCount
+    FeedStream* mpObject;
+    FeedStreamRef& operator=(FeedStream* pNew)
+    {
+        FeedStream* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    void Reset()
+    {
+        if (mpObject) {
+            FeedStream* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+    }
+    FeedStream* operator->() const { return mpObject; }
+};
+struct FeedString : SP::Pollen::String8 {                  // eastl::string with its constructor inline
+    static __forceinline char* CopyChars(const char* first, const char* last, char* dest)
+    {
+        memcpy(dest, first, (size_t)(last - first));
+        return dest + (last - first);
+    }
+    __forceinline void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "Editor", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = CopyChars(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline FeedString(const char* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p, p + strlen(p)); }
+    ~FeedString()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
+// Opens the newest stored feed.  A file cut off in the middle of an event is shortened to its last whole event first.
 // @ 0x0061f670
 bool cFeedManager::Load(void* arg)
 {
-  char path[0x214];   // wide-path scratch (local_608 + guards)
-  if (!((SP::Pollen::PaintSystem*)this)->F_61e040((wchar_t*)path, 0)) return true;
+    wchar_t path[260];
+    if (((SP::Pollen::PaintSystem*)this)->F_61e040(path, 0)) {
+        FeedStreamRef& file = (FeedStreamRef&)mpStream;
+        FeedStreamRef& decoded = (FeedStreamRef&)mpOut;
+        file = (FeedStream*)new ("Pollinator", 0, 0, 0, 0) EA::IO::FileStream(path);
+        decoded = (FeedStream*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::cEncryptedStream((EA::IO::IStream_s0060_9790*)file.mpObject);
 
-  void* fs = operator new[](0x22c, "Pollinator", 0, 0, 0, 0);
-  if (fs) fs = ((FileStreamCtor*)fs)->Ctor(path);
-  void* old = mpStream;
-  if (fs != old) {
-    if (fs) ((FRef_V)Vt(fs)[1])(fs);
-    mpStream = fs;
-    if (old) RefRelease(old);
-  }
+        char key[16];
+        uint32_t end = 0;                                  // just past the last whole event
+        SP::Pollen::ConvertToString8(key, path);
+        if (decoded->SetKey(key) && file->Open(3, 3, 1, 0)) {
+            uint32_t offset = 0;
+            uint16_t matched = 0;
+            FeedString marker(g_pEventClose);
+            marker.TrimLeft();
+            marker.TrimRight();
 
-  void* es = operator new[](0xb0, "Pollinator", 0, 0, 0, 0);
-  if (es) es = ((EncryptedStreamCtor*)es)->Ctor(mpStream);
-  old = mpOut;
-  if (es != old) {
-    if (es) ((FRef_V)Vt(es)[1])(es);
-    mpOut = es;
-    if (old) RefRelease(old);
-  }
-
-  // Decoded stream name: wide-path -> char buffer.
-  char name[0x1c];
-  SP::Pollen::ConvertToString8(name, (const wchar_t*)path);
-  bool ok = (*(bool(__thiscall*)(void*, void*))Vt(mpOut)[15])(mpOut, name);  // +0x3c
-  if (ok)
-    ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);              // +0x4c
-
-  if (ok) {
-    // Build the "</event>" marker string as an eastl string (global, else heap).
-    const char* pat = g_pEventClose;   // "<event>" pattern (masked global 0x152070c)
-    uint32_t patLen = 0;
-    { const char* p = pat; while (*p) ++p; patLen = (uint32_t)(p - pat); }
-
-    char* strBeg = (char*)0x1667bac;   // eastl::gEmptyString16 (masked)
-    char* strCap;
-    uint32_t allocLen = patLen + 1;
-    if (allocLen > 1) {
-      strBeg = (char*)operator new[](allocLen, "Editor", 0, 0,
-                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                  0xd1);
-      strCap = strBeg + allocLen;
-    } else {
-      strCap = strBeg + 1;
-    }
-    for (uint32_t i = 0; i < patLen; ++i) strBeg[i] = pat[i];
-    strBeg[patLen] = 0;
-    SP::Pollen::String8 marker;
-    marker.mpBegin = strBeg; marker.mpEnd = strBeg + patLen; marker.mpCapacity = strCap; marker.mAllocator = 0;
-    marker.TrimLeft();
-    marker.TrimRight();
-    strBeg = marker.mpBegin;
-
-    // Scan the stream for the marker.  `match` is the running match offset into
-    // the marker; `lastMatch` records the byte offset one past the match.
-    char readbuf[0x400];
-    int found = 0;
-    uint32_t match = 0;
-    int consumed = 0;
-    bool failed = false;
-    uint32_t got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);   // +0x30
-    if (got != 0) {
-      do {
-        uint32_t i = 0;
-        do {
-          uint16_t m = (uint16_t)match;
-          ++match;
-          if (strBeg[m] == readbuf[i]) {
-            if ((uint16_t)match == (uint16_t)(marker.mpEnd - strBeg)) {  // == the trimmed marker length
-              found = (int)(i + 1) + consumed;
-              match = 0;
+            char buffer[0x400];
+            uint32_t n;
+            while ((n = decoded->Read(buffer, sizeof(buffer))) > 0) {
+                for (uint16_t i = 0; i < n; ++i) {
+                    if (marker.mpBegin[matched++] != buffer[i]) {
+                        matched = 0;
+                    } else if (matched == marker.size()) {
+                        end = offset + i + 1;
+                        matched = 0;
+                    }
+                }
+                offset += n;
             }
-          } else {
-            match = 0;
-          }
-          ++i;
-        } while (i < got);
-        consumed += got;
-        got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);
-      } while (got != 0);
-
-      if (found != 0) {
-        ok = ((FBool_VI)Vt(mpStream)[8])(mpStream, found);     // +0x20
-        if (ok) {
-          ok = ((FBool_VII)Vt(mpOut)[10])(mpOut, 0, 0);         // +0x28
-          if (ok) {
-            for (;;) {
-              if (((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400) == 0) break;
+            if (end == 0) {
+                decoded->Close();
+                EA::IO::File::Remove(path);
+                file.Reset();
+                decoded.Reset();
+                return true;
             }
-            ((FInt_V)Vt(mpStream)[6])(mpStream);                // +0x18
-            operator delete[](strBeg);                                    // (eastl string dtor)
-            return true;
-          }
+            if (file->SetSize(end) && decoded->SetPosition(0, 0)) {
+                while ((n = decoded->Read(buffer, sizeof(buffer))) > 0) {
+                }
+                if (n == 0) {
+                    file->Close();
+                    return true;
+                }
+            }
+            decoded->Close();
+            EA::IO::File::Remove(path);
         }
-        ((FInt_V)Vt(mpOut)[6])(mpOut);                          // +0x18
-        EA::IO::File::Remove((wchar_t const*)name);
-        if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
-        failed = true;
-      }
+        file.Reset();
+        decoded.Reset();
+        return false;
     }
-    if (!failed) {
-      ((FInt_V)Vt(mpOut)[6])(mpOut);                            // +0x18
-      EA::IO::File::Remove((wchar_t const*)name);
-      if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
-      if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-      if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
-      return true;
-    }
-  }
-  if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
-  if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-  return false;
+    return true;
 }
 
 // @ 0x0061f9f0
