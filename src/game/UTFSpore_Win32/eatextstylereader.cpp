@@ -870,6 +870,28 @@ bool TextStyleReader_s00895630::MatchString(char quote)
     }
 }
 
+struct TextStyleReaderCommandState_s00895630 : MatchExpression_s00895770
+{
+    int mState[4];
+    TextStyleReaderCommandState_s00895630() {}
+};
+
+// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
+bool TextStyleReader_s00895630::SkipCommand()
+{
+    static TextStyleReaderCommandState_s00895630 sCommandState;
+
+    if (mToken != TokenSemicolon)
+    {
+        TokenReader_s00895770::SkipUntil<CommandEndExpr_s00895630>(sCommandState);
+
+        if (StreamMore() && StreamCurrent() == ';')
+            StreamAdvance();
+    }
+
+    return Advance();
+}
+
 // The lexer's own members this function calls (EAText's Lexer::TokenReader), and its expression objects: empty classes
 // with constructors, so the function-local statics below cost one guard bit each.
 namespace EA { namespace Text { namespace Lexer {
@@ -1019,28 +1041,6 @@ bool TextStyleReader_s00895630::MatchSymbol(const char* symbol)
         }
     }
     return false;
-}
-
-struct TextStyleReaderCommandState_s00895630 : MatchExpression_s00895770
-{
-    int mState[4];
-    TextStyleReaderCommandState_s00895630() {}
-};
-
-// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
-bool TextStyleReader_s00895630::SkipCommand()
-{
-    static TextStyleReaderCommandState_s00895630 sCommandState;
-
-    if (mToken != TokenSemicolon)
-    {
-        TokenReader_s00895770::SkipUntil<CommandEndExpr_s00895630>(sCommandState);
-
-        if (StreamMore() && StreamCurrent() == ';')
-            StreamAdvance();
-    }
-
-    return Advance();
 }
 
 // @ 0x00895d00  EA::Text::TextStyleReader::MatchToken
