@@ -32,7 +32,9 @@ inline void* operator new(unsigned int, void* p, int) { return p; }
 extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
 namespace SP {
 namespace Audio {
+struct NewNote { unsigned int mPitch; float mDuration; unsigned int mState; };
 struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    NewNote AddNote();  // 0x00eaf510
     void PlayMelody(unsigned int);  // 0x00eaceb0
     void PlayNote(unsigned int);  // 0x00eacf10
     bool SelectRhythm(unsigned int);  // 0x00eacdb0
@@ -60,9 +62,6 @@ struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
 // The retail callers pass their already-0/1 visibility flag straight through as a bool
 // argument; reusing the dword's storage avoids the uint->bool normalization codegen.
 union BoolUInt { unsigned int u; bool b; };
-struct PlayerMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void AddNote(unsigned int*);  // 0x00eaf510
-};
 struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void ResetUndoBuffer();  // 0x00eb10d0
     void AddUndoState();  // 0x00eb1170
@@ -389,7 +388,6 @@ struct cPlayerCityMusic_s00ea_0910 {
     void AddUndoState();                                            // 0x00eb1170
     void RemoveNote(int index);                                     // 0x00eac?? 0x00eae610
     void PlayNote(int index);                                       // 0x00eac?? 0x00eacf10
-    void AddNote(uint32_t* pNote);                                  // 0x00eaf510
     void Undo();                                                    // 0x00eb0c30
     void Redo();                                                    // 0x00eb0c70
     bool SelectInstrument(int index) { return ((SP::Audio::cPlayerCityMusic*)this)->SelectInstrument(index); }
@@ -1166,8 +1164,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     return 1;
                 }
                 if (id == 0x4191529) {
-                    u8 local[12];
-                    ((PlayerMusic*)mpPlayer)->AddNote((uint32_t*)local);
+                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->AddNote();
                     ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
                     ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayNote(mpPlayer->NoteCount() - 1);
                     ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();

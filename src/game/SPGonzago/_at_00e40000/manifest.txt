@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  _FUN_00e45e90  00e45e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?RefreshBig@C@@QAEXUResourceKey@@@Z  00e493c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?LayoutChildren@C@@QAEXPAXHHM@Z  00e48fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?DoMessage@cSPUIPropertyLayout_s00e4_5760@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00e463d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

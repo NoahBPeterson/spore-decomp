@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cConfigManager.h"
+#include "SP/cSPEditorVerbIcon.h"
 #include "SP/cTelemetryItem.h"
 #include "SP/cSPPaletteItem.h"
 #include "cSPUILayout.h"
@@ -33,6 +34,8 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/Point2DT.h"
 #include "EA/ResourceMan/Manager.h"
 #include "Spui/F4.h"
 #include "SP/cSPIdentity.h"
@@ -320,7 +323,7 @@ extern "C" void __cdecl CollectUpgradeHead(ConstraintVector* pSlots);      // 0x
 extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
-struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); };  // 0x00e3b0b0, 0x00e3afb0
+struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); void HandleMessage(int arg1, int arg2, int arg3); };  // 0x00e3b0b0, 0x00e3afb0, 0x00e3b390
 struct EditorValidity {
     cUITimedTooltip* Tooltip() { return (cUITimedTooltip*)this; }
     cSPUITimeline_s00e3_a990* PlayItems() { return (cSPUITimeline_s00e3_a990*)this; }
@@ -376,14 +379,11 @@ bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, boo
 static __forceinline bool BoolProperty(void* list, uint32_t id, void* result) {
     return GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)list, id, *(bool*)result);
 }
-extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
-namespace SPUIHelpers { void   __cdecl AnchorTooltipToWindow(void* a, void* b, char c); }                   // 0x00808b20
+struct UIWindowInterface;
+void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);  // 0x00808b20
 struct PopupCalls {                                                                 // the popup object (thiscall)
-    void  FUN_005e4560(void* pWin);                                                 // 0x005e4560 UpdateRollover (ret 4)
-    void* FUN_005e2cb0();                                                           // 0x005e2cb0 getter
     void  RefreshLevel();                                                           // 0x005e2ca0
 };
-struct UIMgrCalls { bool FUN_00e3b390(int kind, int a, int b); };                   // 0x00e3b390 HandleMessage (thiscall, ret 12)
 uint8_t DAT_015a5a85 = 1;                                // 0x015a5a85 (used in a goto function)
 struct TimelineItemColor { float r, g, b; };
 TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
@@ -418,7 +418,7 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
     char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
-    uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);   // 0x00e463d0
 };
 struct RenderCtx {
     Batch2D *Begin2D(IRenderMode *mode);                              // 0x0095bc10
@@ -2585,75 +2585,65 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
     return c;
 }
 
+// The part of the timeline screen that the message handler below reaches through SP::Adjectives().
+struct cTimelineScreenView {
+    void*                 mpVftable;                        // +0x00
+    EA::UTFWin::IWinProc  mWinProc;                         // +0x04
+    uint8_t               pad08[0x34];                      // +0x08
+    EA::UTFWin::IWindow*  mpWindow;                         // +0x3c
+    __forceinline EA::UTFWin::IWindow* GetWindow() const { return mpWindow; }
+};
+
 // @ 0x00e463d0
-uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
+bool cSPUIPropertyLayout_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
 {
-    uint32_t result = 0;
-    switch (*(uint32_t*)((char*)msg + 8)) {
-    case 6: case 7: case 8: case 9: {
-        int v = (int)f_b3d410(0);
-        if (*(int*)(v + 0x3c) == 0)
-            break;
-        int uVar2 = *(int*)((char*)msg + 0xc);
-        int* piVar3 = (int*)mpWin20;
-        int uVar1 = *(int*)((char*)msg + 0x10);
-        int iVar7 = (int)f_b3d410(0);
-        int* piVar4 = *(int**)(iVar7 + 0x3c);
-        uint32_t loc[8];
-        ((void(__thiscall*)(int*, uint32_t*, int, int))*(void**)(*piVar3 + 0xc0))(piVar3, loc, uVar2, uVar1);
-        uint32_t loc2[8];
-        ((void(__thiscall*)(int*, uint32_t*))*(void**)(*piVar4 + 0xc4))(piVar4, loc2);
-        for (int i = 0; i < 7; ++i)
-            loc2[i] = *(uint32_t*)((char*)msg + i * 4);
-        int iVar8 = (int)f_b3d410(0);
-        result = ((uint32_t(__thiscall*)(int*, int, uint32_t*))*(void**)(*(int*)(iVar8 + 4) + 0x18))(*(int**)(iVar8 + 4), *(int*)(iVar8 + 0x3c), loc2);
-        break;
-    }
-    case 0x1b: {
-        uint8_t flag = 0;
-        result = (uint32_t)BoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup == 0) {
-                int* p1 = *(int**)((char*)msg + 4);
-                int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-                if (v == 0x94e2c6d2) {
-                    ((UIMgrCalls*)::SP::Adjectives())->FUN_00e3b390(1, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+    switch (msg.mType) {
+    case 0x1b: {   // the pointer enters a window
+        bool bShowRollover = false;
+        if (BoolProperty(mpProps, 0x95503503, &bShowRollover) && bShowRollover) {
+            if (mpPopup) {
+                ((SP::cSPEditorVerbIcon*)mpPopup)->UpdateRollover((EA::UTFWin::IWindow*)mpWin20);
+                if (cSPUIPropertyLayout_s00e4_5760* const pLayout = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0()) {
+                    EA::UTFWin::IWindow* const pAnchor = mpWin20;
+                    PositionPopupWindow((UIWindowInterface*)pAnchor, (UIWindowInterface*)pLayout->GetRootWindow(), true);
+                    return false;
                 }
-            } else {
-                ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0();
-                if (pcVar6 != 0) {
-                    void* root = pcVar6->GetRootWindow();
-                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
-                }
+            } else if (msg.mDst->GetId() == 0x94e2c6d2) {
+                ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->HandleMessage(1, (int)this, (int)msg.mDst);
+                return false;
             }
         }
-        result &= 0xffffff00u;
         break;
     }
-    case 0x1c: {
-        uint8_t flag = 0;
-        result = (uint32_t)BoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup != 0) {
+    case 0x1c: {   // the pointer leaves it
+        bool bShowRollover = false;
+        if (BoolProperty(mpProps, 0x95503503, &bShowRollover) && bShowRollover) {
+            if (mpPopup) {
                 ((PopupCalls*)mpPopup)->RefreshLevel();
-                result &= 0xffffff00u;
-                break;
-            }
-            int* p1 = *(int**)((char*)msg + 4);
-            int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-            if (v == 0x94e2c6d2) {
-                ((UIMgrCalls*)::SP::Adjectives())->FUN_00e3b390(0, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+                return false;
+            } else if (msg.mDst->GetId() == 0x94e2c6d2) {
+                ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->HandleMessage(0, (int)this, (int)msg.mDst);
+                return false;
             }
         }
-        result &= 0xffffff00u;
         break;
     }
-    default:
-        result &= 0xffffff00u;
+    case EA::UTFWin::Message::kTypeMouseDown:
+    case EA::UTFWin::Message::kTypeMouseUp:
+    case EA::UTFWin::Message::kTypeMouseMove:
+    case EA::UTFWin::Message::kTypeMouseWheel:
+        // The timeline window handles the mouse itself, in its own coordinates.
+        if (((cTimelineScreenView*)SP::Adjectives())->mpWindow) {
+            EA::Point2DT<float> point = *(const EA::Point2DT<float>*)msg.mArgs;
+            EA::UTFWin::IWindow* const pSource = mpWin20;
+            point = ((cTimelineScreenView*)SP::Adjectives())->GetWindow()->ScreenToWindow(pSource->WindowToScreen(point));
+            EA::UTFWin::Message copy = msg;
+            *(EA::Point2DT<float>*)copy.mArgs = point;
+            ((cTimelineScreenView*)SP::Adjectives())->mWinProc.DoMessage(((cTimelineScreenView*)SP::Adjectives())->GetWindow(), copy);
+        }
         break;
     }
-    return result & 0xffffff00u;
+    return false;
 }
 
 struct il2c_vc0_s00e46600 {

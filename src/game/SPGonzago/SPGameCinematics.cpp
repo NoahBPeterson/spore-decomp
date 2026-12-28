@@ -129,7 +129,6 @@ class cGameCinematicsAppMode { public:
     cGameCinematicsAppMode* CtorBody();                 // 0x00eb28e0
     bool Activate();                                    // 0x00eb2990
     void Deactivate();                                  // 0x00eb2c70
-    bool ReadResource(void* a1, void* a2, int a3, int a4); // 0x00eb20d0
 };
 }
 typedef void*  (__thiscall *FP0)(void*);

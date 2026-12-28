@@ -14,6 +14,9 @@ extern "C" char g_14803ac[];
 #include "SP/cSPMission.h"
 #include "SP/cIGonzagoSubsystem.h"
 #include "SP/cGameNounManager.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/UTFWinControls/IWinTextEdit.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
@@ -537,50 +540,6 @@ struct RefObj {
     virtual void AddRef();                                 // +0x04
     virtual void Release();                                // +0x08
 };
-struct IWindow_s00e1_df10 {
-    virtual void v00();                                    // +0x00
-    virtual void v01();                                    // +0x04
-    virtual void v02();                                    // +0x08
-    virtual IWindow_s00e1_df10* QueryInterface(uint32_t id);          // +0x0c
-    virtual void v04();                                    // +0x10
-    virtual void v05();                                    // +0x14
-    virtual void v06();                                    // +0x18
-    virtual uint32_t GetID();                              // +0x1c
-};
-struct IWindowFull {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-    virtual IWindowFull* QueryInterface(uint32_t id);      // +0x0c
-virtual void v04();
-virtual void v05();
-virtual void v06();
-    virtual uint32_t GetID();                              // +0x1c
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-    virtual void v20();
-    virtual void* GetValue();                              // +0x54
-virtual void v22();
-virtual void v23();
-    virtual void SetValue(uint32_t v, int flag);           // +0x60
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-    virtual void SetChecked(int a, bool b);                // +0x7c
-};
 struct MsgServer {
 virtual void v00();
 virtual void v01();
@@ -680,7 +639,7 @@ struct SearchDlg {
 
     Layout* layout() { return (Layout*)mLayout; }
 
-    bool handle(uint32_t* msg, int arg2);                 // 0x00e1df10
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);   // 0x00e1df10
     bool CheckString(WString* pString);                   // 0x00e1de60
     uint32_t getD4(int unused);                           // 0x00e1e100
     void shutdown();                                      // 0x00e1e120
@@ -1982,44 +1941,47 @@ public:
     }
     bool empty() const { return mpBegin == mpEnd; }
 };
-template <class T> static __forceinline T* QueryWindow(IWindow_s00e1_df10* window) { return window ? (T*)window->QueryInterface(0xcf428691) : 0; }
+// The text editing interface of a window, or null when there is no such window.
+static __forceinline EA::UTFWinControls::IWinTextEdit* TextEditOf(EA::UTFWin::IWindow* pWindow)
+{
+    return pWindow ? (EA::UTFWinControls::IWinTextEdit*)pWindow->AsInterface((EA::COM::InterfaceId)0xcf428691) : 0;
+}
 
 // @ 0x00e1df10
-bool SearchDlg::handle(uint32_t* msg, int arg2)
+bool SearchDlg::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
 {
-    IWindow_s00e1_df10* dialog = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1));
-    uint32_t kind = msg[2];
-    if (kind == 0x287259f6) {
-        switch ((*(IWindowFull**)msg)->GetID()) {
+    EA::UTFWin::IWindow* dialog = ((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1);
+    if (msg.mType == 0x287259f6) {
+        switch (msg.mSrc->GetId()) {
         case 0x7d4de46:
-            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)dialog, 1, 1);
+            SPUIHelpers::EndModal(dialog, 1, 1);
             break;
         case 0x5a725b4: {
             SearchText_s00e1_df10 name(0x51aa76bb);
-            IWindow_s00e1_df10* window = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
-            if (window) {
-                IWindowFull* edit = (IWindowFull*)window->QueryInterface(0xcf428691);
-                if (edit) {
-                    edit->SetValue((uint32_t)name.mpBegin, 0);
-                    IWindow_s00e1_df10* check = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
-                    if (check)
-                        ((IWindowFull*)check)->SetChecked(2, !name.empty());
-                }
+            EA::UTFWinControls::IWinTextEdit* edit = TextEditOf(((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
+            if (edit) {
+                edit->SetText(name.mpBegin, false);
+                EA::UTFWin::IWindow* check = ((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1);
+                if (check)
+                    check->SetFlag(2, !name.empty());
             }
             break;
         }
         }
-    } else if (kind == 0x9b1552d8) {
-        if ((*(IWindowFull**)msg)->GetID() == 0x7d4c4be) {
-            IWindowFull* edit = QueryWindow<IWindowFull>(((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1)));
-            EditText_s00e1_df10 text((const wchar_t*)edit->GetValue());
-            bool changed = CheckString((WString*)&text);
-            wchar_t* begin = text.mpBegin;
-            if (changed)
-                edit->SetValue((uint32_t)begin, 0);
-            IWindow_s00e1_df10* check = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
+    } else if (msg.mType == 0x9b1552d8) {
+        if (msg.mSrc->GetId() == 0x7d4c4be) {
+            EA::UTFWinControls::IWinTextEdit* edit = TextEditOf(((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
+            EditText_s00e1_df10 text(edit->GetText());
+            wchar_t* begin;
+            if (CheckString((WString*)&text)) {
+                begin = text.mpBegin;
+                edit->SetText(begin, false);
+            } else {
+                begin = text.mpBegin;
+            }
+            EA::UTFWin::IWindow* check = ((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1);
             if (check)
-                ((IWindowFull*)check)->SetChecked(2, begin != text.mpEnd);
+                check->SetFlag(2, begin != text.mpEnd);
             if (text.mpCapacity - begin > 1 && begin)
                 operator delete[](begin);
         }
