@@ -1507,13 +1507,7 @@ struct ResourceKey_c7f5b0 {
 };
 extern const ResourceKey_c7f5b0 gNullKey_c7f5b0;             // 0x01694bb8
 void __stdcall fn_bbc870(int* pKey, int nLevel, int nKind, void* pPlanet);   // 0x00bbc870, defined in SPGonzago/SPUISpace.cpp
-struct TerraformingManager_c7f5b0 {
-    // retail calls it as a member that returns the key
-    __forceinline ResourceKey_c7f5b0 GetSpecies(int nLevel, u32 nKind, void* pPlanet)
-    {
-        return ((ResourceKey_c7f5b0 (__thiscall*)(void*, int, u32, void*))&fn_bbc870)(this, nLevel, nKind, pPlanet);
-    }
-};
+typedef ResourceKey_c7f5b0* (__thiscall* GetSpeciesFn_c7f5b0)(void* pManager, ResourceKey_c7f5b0* pKey, int nLevel, u32 nKind, void* pPlanet);   // as retail calls it
 struct PropertyValue_c7f5b0 {
     union { float mfValue; const float* mpValue; };
     u32 mPad04[3];
@@ -1598,13 +1592,13 @@ ForceVector_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(ForceVector_c7f5b
     const float fFloraScalar = pTuning->GetFloraBullseyeForceScalar();
 
     int species[3] = { 0, 0, 0 };
-    if (TerraformingManager_c7f5b0* const pManager = (TerraformingManager_c7f5b0*)SP::TerraformingManager()) {
+    if (void* const pManager = SP::TerraformingManager()) {
         for (int i = 1; i <= 3; ++i) {
-            if (pManager->GetSpecies(i, 0x6d60a1cc, pPlanet) != gNullKey_c7f5b0)
+            if (*((GetSpeciesFn_c7f5b0)&fn_bbc870)(pManager, &ResourceKey_c7f5b0(), i, 0x6d60a1cc, pPlanet) != gNullKey_c7f5b0)
                 ++species[i - 1];
-            if (pManager->GetSpecies(i, 0x29c388a, pPlanet) != gNullKey_c7f5b0)
+            if (*((GetSpeciesFn_c7f5b0)&fn_bbc870)(pManager, &ResourceKey_c7f5b0(), i, 0x29c388a, pPlanet) != gNullKey_c7f5b0)
                 ++species[i - 1];
-            if (pManager->GetSpecies(i, 0x3a8be428, pPlanet) != gNullKey_c7f5b0)
+            if (*((GetSpeciesFn_c7f5b0)&fn_bbc870)(pManager, &ResourceKey_c7f5b0(), i, 0x3a8be428, pPlanet) != gNullKey_c7f5b0)
                 ++species[i - 1];
         }
     }
