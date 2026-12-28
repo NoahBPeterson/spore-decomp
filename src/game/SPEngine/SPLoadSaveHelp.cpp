@@ -835,64 +835,91 @@ extern "C" __declspec(noinline) void SortHeapPop(Elem* first, Elem* last, int cm
   SortHeapSift(first, 0, n, 0, value, cmp);
 }
 
+// The writers of the single values. Most of them are the same code for several types, and the linker kept one copy.
+bool WriteValue_693390(EA::IO::IStream* pStream, bool value);                                 // 0x00571f10
+bool WriteValue_693390(EA::IO::IStream* pStream, char value);                                 // 0x00692780
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned char value);                        // 0x00692780
+bool WriteValue_693390(EA::IO::IStream* pStream, short value, int nEndian);                   // 0x006927a0
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned short value, int nEndian);          // 0x006927a0
+bool WriteValue_693390(EA::IO::IStream* pStream, int value, int nEndian);                     // 0x006927c0
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned int value, int nEndian);            // 0x006927c0
+bool WriteValue_693390(EA::IO::IStream* pStream, float value, int nEndian);                   // 0x006927c0
+bool WriteValue_693390(EA::IO::IStream* pStream, __int64 value, int nEndian);                 // 0x006927e0
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned __int64 value, int nEndian);        // 0x006927e0
+bool WriteValue_693390(EA::IO::IStream* pStream, double value, int nEndian);                  // 0x006927e0
+
 // @ 0x00693390
+// Writes a variant: its type and flags, then its value, or the elements of the array it points to.
 bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
 {
   bool ok = WriteU16(io, info->mTypeId, param) && WriteU16(io, info->mFlags, param);
 
-  if ((info->mFlags & 0x30) == 0) {
-    unsigned char* p = (unsigned char*)info;
+  if (!(info->mFlags & 0x30)) {
+    const void* const p = info;
     switch (info->mTypeId) {
-    case 1: if (ok && WriteBool8(io, *p)) return true; break;
-    case 2: case 6: if (ok && WriteUint8(io, *p)) return true; break;
-    case 3: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
-    case 5: if (ok && WriteUint8(io, *p)) return true; break;
-    case 7: if (ok && WriteUint16_7(io, *(unsigned short*)p, param)) return true; break;
-    case 8: if (ok && WriteUint16_8(io, *(unsigned short*)p, param)) return true; break;
-    case 9: if (ok && WriteUint32Value(io, *(unsigned int*)p, param)) return true; break;
-    case 10: if (ok && WriteUint32Value(io, *(unsigned int*)p, param)) return true; break;
-    case 11: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
-    case 12: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
-    case 13: if (ok && WriteFloat32(io, *(float*)p, param)) return true; break;
-    case 14: if (ok && WriteFloat64(io, *(double*)p, param)) return true; break;
+    case 1:  if (ok && WriteValue_693390(io, *(const bool*)p)) return true; break;
+    case 2:  if (ok && WriteValue_693390(io, *(const char*)p)) return true; break;
+    case 3:  if (ok && WriteValue_693390(io, *(const unsigned short*)p, param)) return true; break;
+    case 5:  if (ok && WriteValue_693390(io, *(const unsigned char*)p)) return true; break;
+    case 6:  if (ok && WriteValue_693390(io, *(const char*)p)) return true; break;
+    case 7:  if (ok && WriteValue_693390(io, *(const short*)p, param)) return true; break;
+    case 8:  if (ok && WriteValue_693390(io, *(const unsigned short*)p, param)) return true; break;
+    case 9:  if (ok && WriteValue_693390(io, *(const int*)p, param)) return true; break;
+    case 10: if (ok && WriteValue_693390(io, *(const unsigned int*)p, param)) return true; break;
+    case 11: if (ok && WriteValue_693390(io, *(const __int64*)p, param)) return true; break;
+    case 12: if (ok && WriteValue_693390(io, *(const unsigned __int64*)p, param)) return true; break;
+    case 13: if (ok && WriteValue_693390(io, *(const float*)p, param)) return true; break;
+    case 14: if (ok && WriteValue_693390(io, *(const double*)p, param)) return true; break;
     case 18: if (ok && WriteBlob32(io, *(const eastl::string8*)p)) return true; break;
     case 19: if (ok && WriteBlob16(io, *(const eastl::string16*)p)) return true; break;
     case 17: break;
     default: if (ok && io->Write(p, 0x10)) return true; break;
     }
-    return false;
   }
-
-  if ((info->mFlags & 0x40) != 0)
-    return false;
-  unsigned char* data = (unsigned char*)info->mPointer.mpData;
-  int stride = (int)info->mPointer.mElementCount;
-  int count = (int)info->mPointer.mElementSize;
-  ok = ok && WriteU32Val(io, stride, param) && WriteU32Val(io, count, param);
-  unsigned char* end = data + count * stride;
-  for (unsigned char* p = data; p < end; p += stride) {
+  else if (!(info->mFlags & 0x40)) {
+  const char* p = (const char*)info->mPointer.mpData;
+  const unsigned int count = info->mPointer.mElementCount;
+  const unsigned int size = info->mPointer.mElementSize;
+  ok = ok && WriteU32Val(io, count, param) && WriteU32Val(io, size, param);
+  for (const char* const end = p + count * size; p < end; p += size) {
     switch (info->mTypeId) {
-    case 1: ok = ok && WriteBool8(io, *p); break;
-    case 2: case 6: ok = ok && WriteUint8(io, *p); break;
-    case 3: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
-    case 5: ok = ok && WriteUint8(io, *p); break;
-    case 7: ok = ok && WriteUint16_7(io, *(unsigned short*)p, param); break;
-    case 8: ok = ok && WriteUint16_8(io, *(unsigned short*)p, param); break;
-    case 9: ok = ok && WriteUint32Value(io, *(unsigned int*)p, param); break;
-    case 10: ok = ok && WriteUint32Value(io, *(unsigned int*)p, param); break;
-    case 11: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
-    case 12: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
-    case 13: ok = ok && WriteFloat32(io, *(float*)p, param); break;
-    case 14: ok = ok && WriteFloat64(io, *(double*)p, param); break;
+    case 1:  ok = ok && WriteValue_693390(io, *(const bool*)p); break;
+    case 2:  ok = ok && WriteValue_693390(io, *(const char*)p); break;
+    case 3:  ok = ok && WriteValue_693390(io, *(const unsigned short*)p, param); break;
+    case 5:  ok = ok && WriteValue_693390(io, *(const unsigned char*)p); break;
+    case 6:  ok = ok && WriteValue_693390(io, *(const char*)p); break;
+    case 7:  ok = ok && WriteValue_693390(io, *(const short*)p, param); break;
+    case 8:  ok = ok && WriteValue_693390(io, *(const unsigned short*)p, param); break;
+    case 9:  ok = ok && WriteValue_693390(io, *(const int*)p, param); break;
+    case 10: ok = ok && WriteValue_693390(io, *(const unsigned int*)p, param); break;
+    case 11: ok = ok && WriteValue_693390(io, *(const __int64*)p, param); break;
+    case 12: ok = ok && WriteValue_693390(io, *(const unsigned __int64*)p, param); break;
+    case 13: ok = ok && WriteValue_693390(io, *(const float*)p, param); break;
+    case 14: ok = ok && WriteValue_693390(io, *(const double*)p, param); break;
     case 18: ok = ok && WriteBlob32(io, *(const eastl::string8*)p); break;
     case 19: ok = ok && WriteBlob16(io, *(const eastl::string16*)p); break;
-    case 16: ok = ok && io->Write(p, stride); break;
+    case 16: ok = ok && io->Write(p, size); break;
     case 17: ok = false; break;
-    default: ok = ok && io->Write(p, stride); break;
+    default: ok = ok && io->Write(p, size); break;
     }
   }
   return ok;
+  }
+  return false;
 }
+
+// One per type; retail's linker merged those with the same code.
+bool WriteValue_693390(EA::IO::IStream* pStream, bool value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, char value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned char value) { return EA::IO::StreamWrite(pStream, &value, 1); }
+bool WriteValue_693390(EA::IO::IStream* pStream, short value, int nEndian) { return EA::IO::WriteUint16(pStream, (const unsigned short*)&value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned short value, int nEndian) { return EA::IO::WriteUint16(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, int value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned int value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, float value, int nEndian) { return EA_IO_WriteUint32(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, __int64 value, int nEndian) { return EA::IO::WriteUint64(pStream, (const unsigned __int64*)&value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, unsigned __int64 value, int nEndian) { return EA::IO::WriteUint64(pStream, &value, 1, nEndian); }
+bool WriteValue_693390(EA::IO::IStream* pStream, double value, int nEndian) { return EA::IO::WriteUint64(pStream, (const unsigned __int64*)&value, 1, nEndian); }
 
 struct Stream_00693900 {
     virtual int AddRef();

@@ -1170,76 +1170,62 @@ void WinText::EmbeddedCalcSize(uint32_t fitWidth)
     }
 }
 
+// Every side goes through a value of its own before the rectangle is written.
+struct RectValue_00988cd0 {
+    float mLeft, mTop, mRight, mBottom;
+    __forceinline RectValue_00988cd0(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+};
+static __forceinline void SetRect(EA::RectT<float>* rect, float left, float top, float right, float bottom)
+{
+    const RectValue_00988cd0 value(left, top, right, bottom);
+    rect->mLeft = value.mLeft;
+    rect->mTop = value.mTop;
+    rect->mRight = value.mRight;
+    rect->mBottom = value.mBottom;
+}
+
 // @ 0x00988cd0
 uint8_t WinText::GetCalcSize(EA::RectT<float>* out, uint8_t fitWidth, uint8_t rightAlign)
 {
-    if (mText.mpBegin == mText.mpEnd) {
-        if (fitWidth != 0) {
-            float top = mArea.mTop;
-            float right = mArea.mRight;
-            out->mLeft = mArea.mLeft;
-            out->mTop = top;
-            out->mRight = right;
-            out->mBottom = top;
-            return 1;
-        }
+    if (mText.mpBegin != mText.mpEnd) {
         TextStyleManager* styleMgr = GetTextStyleManager(1);
-        if (styleMgr != 0) {
+        if (styleMgr) {
             EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
-            float top = mArea.mTop;
-            float x = (style->mHAlignment == EA::Text::kHARight) ? mArea.mRight : mArea.mLeft;
-            out->mLeft = x;
-            out->mTop = top;
-            out->mRight = x;
-            out->mBottom = top;
+            if (style) {
+                if (fitWidth) {
+                    mLineLayout.Clear(true);
+                    mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), mTextBorder.mLeft, mTextBorder.mTop,
+                                                mArea.mRight - mArea.mLeft - mTextBorder.mRight, g_calcSizeMaxBound, style, mLineLayout, 0);
+                    SetRect(out, mArea.mLeft, mArea.mTop, mArea.mRight,
+                            mArea.mTop + ((mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) * (float)(uint32_t)mLineLayout.mLineCount + mTextBorder.mBottom + mTextBorder.mTop));
+                } else {
+                    mLineLayout.Clear(true);
+                    mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), mTextBorder.mLeft, mTextBorder.mTop,
+                                                g_calcSizeMaxBound, g_calcSizeMaxBound, style, mLineLayout, 0);
+                    if (rightAlign && style->mHAlignment == EA::Text::kHARight)
+                        SetRect(out, mArea.mRight - (mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight + mTextBorder.mLeft), mArea.mTop, mArea.mRight, mArea.mBottom);
+                    else
+                        SetRect(out, mArea.mLeft, mArea.mTop, mArea.mLeft + (mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight + mTextBorder.mLeft), mArea.mBottom);
+                }
+                return 1;
+            }
+        }
+    } else if (fitWidth) {
+        SetRect(out, mArea.mLeft, mArea.mTop, mArea.mRight, mArea.mTop);
+        return 1;
+    } else {
+        TextStyleManager* styleMgr = GetTextStyleManager(1);
+        if (styleMgr) {
+            EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
+            if (style->mHAlignment == EA::Text::kHARight) {
+                SetRect(out, mArea.mRight, mArea.mTop, mArea.mRight, mArea.mTop);
+                return 1;
+            }
+            SetRect(out, mArea.mLeft, mArea.mTop, mArea.mLeft, mArea.mTop);
             return 1;
         }
-        return 0;
     }
-    TextStyleManager* styleMgr = GetTextStyleManager(1);
-    if (styleMgr == 0) return 0;
-    EA::Text::TextStyle* style = styleMgr->GetStyle(mTextStyle, 0);
-    if (style == 0) return 0;
-    mLineLayout.Clear(true);
-    int charCount = mText.mpEnd - mText.mpBegin;
-    if (fitWidth != 0) {
-        mTypesetter.LayoutParagraph(
-            mText.mpBegin, charCount, mTextBorder.mLeft, mTextBorder.mTop,
-            (mArea.mRight - mArea.mLeft) - mTextBorder.mRight,
-            g_calcSizeMaxBound, style, mLineLayout, 0);
-        float baseline = mLineLayout.mLineMetrics.mfBaseline;
-        float descent = mLineLayout.mLineMetrics.mfDescent;
-        float top = mArea.mTop;
-        float right = mArea.mRight;
-        float lineCount = static_cast<float>(static_cast<int>(mLineLayout.mLineCount));
-        if (static_cast<int>(mLineLayout.mLineCount) < 0) {
-            lineCount += DAT_013f4fd0;
-        }
-        out->mLeft = mArea.mLeft;
-        out->mTop = top;
-        out->mRight = right;
-        out->mBottom = ((lineCount * (baseline - descent) + mTextBorder.mBottom) + mTextBorder.mTop) + top;
-        return 1;
-    }
-    mTypesetter.LayoutParagraph(
-        mText.mpBegin, charCount, mTextBorder.mLeft, mTextBorder.mTop,
-        g_calcSizeMaxBound, g_calcSizeMaxBound, style, mLineLayout, 0);
-    if (rightAlign != 0 && style->mHAlignment == EA::Text::kHARight) {
-        float right = mArea.mRight;
-        float top = mArea.mTop;
-        out->mLeft = right - ((mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight) + mTextBorder.mLeft);
-        out->mRight = right;
-        out->mBottom = mArea.mBottom;
-        out->mTop = top;
-        return 1;
-    }
-    float top = mArea.mTop;
-    float left = mArea.mLeft;
-    out->mLeft = left;
-    out->mRight = ((mLineLayout.mLineMetrics.mfSpace + mTextBorder.mRight) + mTextBorder.mLeft) + left;
-    out->mBottom = mArea.mBottom;
-    out->mTop = top;
-    return 1;
+    return 0;
 }
 
 // @ 0x00988f60

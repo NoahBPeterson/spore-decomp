@@ -174,7 +174,13 @@ class cRelationshipManager;
 cRelationshipManager* RelationshipManager();                                        // 0x00b3d2c0
 void* __cdecl GetPropertyListForPersonality(uint32_t personalityId);                // 0x00d03b80
 }
-struct RelData { float value; union { uint32_t flags; struct { uint8_t bit0 : 1; uint8_t bit1 : 1; }; }; uint32_t pad[4]; };      // 0x18
+struct RecordedEventMap;
+struct RelData {   // 0x18
+    float value;
+    union { uint32_t flags; struct { uint8_t bit0 : 1; uint8_t bit1 : 1; }; };
+    uint32_t pad[4];
+    RecordedEventMap& Events() { return *(RecordedEventMap*)pad; }
+};
 struct RelValue { uint32_t k0, k1; RelData data; };                    // 0x20
 struct Iter {
     RBNode* node;
@@ -321,7 +327,7 @@ struct RelBook : public RelSubsystem, public EA::Messaging::IHandlerRC /* +0x08 
     bool GetFlag8(uint32_t a, uint32_t b);
     void ClearEvents(uint32_t a, uint32_t b);
     RelData* InsertRel(RelTree* tree, uint32_t a, uint32_t b); // 0x00d05730
-    float RecordEventInTree(RelTree*, uint32_t, uint32_t, uint32_t, float); // 0x00d05d90
+    float RecordEventInTree(RelTree*, uint32_t, uint32_t, SP::eRelationshipEvents, float); // 0x00d05d90
     __declspec(noinline) int GetRelLevel(uint32_t a, uint32_t b, int flag);  // 0x00d00a70
     float CalculateAbsolute(uint32_t a, uint32_t b, int flag); // 0x00d05a20
     __declspec(noinline) float GetRel(uint32_t a, uint32_t b, int flag);   // 0x00d00a10
@@ -581,7 +587,6 @@ struct RefCountHeader { int mCount; };                   // mCount at -4 from th
 namespace SP {
 class cRelationshipManager_s00d0_58a0 {
 public:
-    int  RecordEvent(int event);                                       // 0x00d05d90 (plain sink)
     float RecordEvent(uint32_t event, uint32_t a1, uint32_t a2, uint32_t a3, float a4); // 0x00d05d90
     void RecordEvent(int a1, int a2, int a3, float weight);            // 0x00d06240
     void FUN_00d06400();
@@ -3522,14 +3527,111 @@ float RelBook::CalculateAbsolute(uint32_t a, uint32_t b, int flag)
     return total;
 }
 
+struct EntryIter { RBNode* mpNode; };
+struct EntryMap { EntryIter Find(const uint32_t& key); };                       // 0x00e5c780
+struct FloatMap { float* Find(const uint32_t& key); };                          // 0x00c8c550
+struct HoleSet_s008d_a140 { void Erase(void** next, void* node); };             // 0x008dae70
+struct RecordedEventNode { RBNode mNode; uint32_t mEvent; float mValue; };
+struct RecordedEventIterator {
+    RecordedEventNode* mpNode;
+    RecordedEventIterator() {}
+    explicit RecordedEventIterator(RecordedEventNode* node) : mpNode(node) {}
+    RecordedEventIterator(const RecordedEventIterator& x) : mpNode(x.mpNode) {}
+};
+// The events two parties remember, an eastl::map<uint32_t, float>. The linker folded its members with other maps'.
+struct RecordedEventMap {
+    uint32_t mCompare;
+    RBNode mAnchor;
+
+    RecordedEventNode* end() { return (RecordedEventNode*)&mAnchor; }
+    __forceinline void find(RecordedEventIterator* found, const uint32_t& event)
+    {
+        typedef void (RecordedEventMap::*Fn)(RecordedEventIterator*, const uint32_t&);
+        (this->*(Fn)&EntryMap::Find)(found, event);
+    }
+    __forceinline float& operator[](const uint32_t& event) { return *((FloatMap*)this)->Find(event); }
+    __forceinline void erase(RecordedEventIterator position)
+    {
+        typedef RecordedEventIterator (RecordedEventMap::*Fn)(RecordedEventIterator);
+        (this->*(Fn)&HoleSet_s008d_a140::Erase)(position);
+    }
+};
+struct cSpaceTuning { float FUN_01040820(float relationship); };                // 0x01040820
+namespace SP { extern "C" void* TribeMissionManager(); }                        // 0x00cd3440
+struct TribeMissionManagerView {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void OnRelationshipChanged(uint32_t tribe);                         // +0x28
+};
+
 // @ 0x00d05d90
-namespace SP {
-int __thiscall cRelationshipManager_s00d0_58a0::RecordEvent(int event)
+// Remembers what `event` did to how `a` and `b` get on, and returns by how much it changed.
+float RelBook::RecordEventInTree(RelTree* tree, uint32_t a, uint32_t b, SP::eRelationshipEvents event, float value)
 {
-    (void)event;
-    return 0;
+    if (value == 0.0f)
+        return 0.0f;
+    RelData* relationship = FindRel(tree, a, b);
+    if (!relationship)
+        relationship = ((RelData* (__thiscall*)(RelBook*, RelTree*, uint32_t, uint32_t))&FUN_00d05730)(this, tree, a, b);
+
+    uint32_t species = 0x4e5855b9;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        cEmpire* const empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        if (empire)
+            species = cEmpireFUN_00c30e80(empire);
+    }
+    RelTuningKey key = { species, event };
+    Tuning* const tuning = &mTuning[key];
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+        relationship->value = kFloatMax_01478d8c;
+        ((TribeMissionManagerView*)SP::TribeMissionManager())->OnRelationshipChanged(a);
+    }
+
+    const float before = FindRelScaled(tree, a, b, event, tuning);
+    RecordedEventNode* node;
+    {
+        RecordedEventIterator found;
+        relationship->Events().find(&found, event);
+        node = found.mpNode;
+        _ReadWriteBarrier();   // retail keeps the found node in one register from here on
+    }
+    if (node == relationship->Events().end()) {
+        relationship->Events()[event] = value;
+    } else {
+        float& stored = node->mValue;
+        const float remembered = stored + value;
+        stored = remembered;
+        if (fabsf(remembered) < 0.01f)
+            relationship->Events().erase(RecordedEventIterator(node));
+    }
+    const float after = FindRelScaled(tree, a, b, event, tuning);
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && a != b && b == SP::GetPlayerEmpireID()
+        && ((FeedbackMgr*)SP::NounManager())->ClassifyById(a) == 5
+        && ((cSpaceTuning*)SP::GetSpaceRelationshipTuning())->FUN_01040820(after) >= 1.0f)
+        ((IMessageServer*)SP::MessageServer())->Post(0x5fa2448, 0, 0);
+
+    switch (event) {
+    case SP::kRECompliment:
+    case SP::kREGift:
+    case SP::kREBuyCityOver:
+    case SP::kREJoinedAlliance:
+    case SP::kREInsult:
+    case SP::kREBuyCityUnder:
+    case SP::kREDemandRejected:
+    case SP::kREDeclaredWar:
+    case SP::kREBrokeDeal: {
+        void* const first = ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(a);
+        void* const second = ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(b);
+        if (first && second)
+            CalculateAbsolute(a, b, false);
+        break;
+    }
+    }
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
+        CalculateAbsolute(a, b, false);
+    return after - before;
 }
-}  // namespace SP
 
 // @ 0x00d06240
 float SP::cRelationshipManager::RecordEvent(unsigned int event, unsigned int a2, SP::eRelationshipEvents a3, float a4)
@@ -3609,14 +3711,14 @@ void RelBook::DecayRelationship(RelTree* tree, uint32_t a, uint32_t b)
             if (decay != 0.0f) {
                 if (value > 0.0f) {
                     if (value > -decay)
-                        RecordEventInTree(tree, a, b, event, decay);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, decay);
                     else
-                        RecordEventInTree(tree, a, b, event, -value);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, -value);
                 } else if (value < 0.0f) {
                     if (value < decay)
-                        RecordEventInTree(tree, a, b, event, -decay);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, -decay);
                     else
-                        RecordEventInTree(tree, a, b, event, -value);
+                        RecordEventInTree(tree, a, b, (SP::eRelationshipEvents)event, -value);
                 }
             }
         }

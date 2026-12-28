@@ -84,13 +84,14 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ??0Ed8_s00502ee0@@QAE@ABU0@@Z  00502f60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ??4Ed8@@QAEAAU0@ABU0@@Z  00503a50  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  @AbilityDataCtor_s00507380@4  00507380  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Equals@Key_s00509850@@QAE_NHH@Z  00509850  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Equals@Key_s00509850@@QAE_NUEdgePair@@@Z  00509850  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Clear@BigContainer@@QAEXXZ  00508400  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Rebuild@LookupTable@@QAEXXZ  005098a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?BBoxInterp@MeshBVH@@QAEPAMPAMH0PAIPAH@Z  0050c230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?InterpA@MeshBVH@@QAEPAMPAMHMM@Z  0050c490  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?InterpB@MeshBVH@@QAEPAMPAMHMM@Z  0050c5a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?TableTeardown@@YIXPAUTableCtx@@@Z  00509b20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Prepare@MeshEdges@@QAEXXZ  00509450  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Expand@Range@@QAEXPAM@Z  00509da0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FindSlot@HashTable@@QAEIII@Z  0050e850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Cast@MeshRaycast@@QAE_NPBX0_NPAIPAMPAX44@Z  0050bd90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
