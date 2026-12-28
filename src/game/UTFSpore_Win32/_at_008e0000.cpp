@@ -1635,6 +1635,128 @@ class AnonymousBox_s008e_8080 : public ContainerItem_s008e_8080 { public:
 }}}
 // ---- items of slice s008e8080 end
 
+// The resource manager's list of factories that serve every type, sorted by priority. The vector's own functions
+// (0x008defe0, 0x008e12c0, 0x008e1690) are in Manager.cpp.
+struct AutoRefObj;
+struct AutoRefVec {
+    __declspec(noalias) void insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc);          // 0x008e12c0
+    __declspec(noalias) AutoRefObj* pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc);   // 0x008e1690
+};
+AutoRefObj* Fn8defe0(AutoRefObj* pFirst, AutoRefObj* pLast, AutoRefObj* pResult);          // 0x008defe0
+struct CountedFactory {
+    virtual ~CountedFactory();
+    virtual void OnAdded();
+    virtual void OnRemoved();
+    volatile long mRef;                    // +0x04
+
+    void AddRef() { _InterlockedIncrement(&mRef); }
+    void Release()
+    {
+        const long count = _InterlockedDecrement(&mRef);
+        if (count == 0) {
+            _InterlockedExchange(&mRef, 1);
+            delete this;
+        }
+    }
+};
+struct CountedFactoryRef {
+    CountedFactory* mpObject;
+    CountedFactoryRef(CountedFactory* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~CountedFactoryRef() { if (mpObject) mpObject->Release(); }
+};
+struct PrioritizedFactory {
+    CountedFactory* mpFactory;
+    int             mPriority;
+
+    PrioritizedFactory(const CountedFactoryRef& factory, int priority) : mpFactory(factory.mpObject)
+    {
+        if (mpFactory)
+            mpFactory->AddRef();
+        mPriority = priority;
+    }
+    PrioritizedFactory(const PrioritizedFactory& other) : mpFactory(other.mpFactory)
+    {
+        if (mpFactory)
+            mpFactory->AddRef();
+        mPriority = other.mPriority;
+    }
+    ~PrioritizedFactory()
+    {
+        if (mpFactory)
+            mpFactory->Release();
+    }
+};
+struct PrioritizedFactories {
+    PrioritizedFactory* mpBegin;           // +0x00
+    PrioritizedFactory* mpEnd;             // +0x04
+    PrioritizedFactory* mpCapacity;        // +0x08
+
+    __forceinline void insert(PrioritizedFactory* position, const PrioritizedFactory& value)
+    {
+        ((AutoRefVec*)this)->pushBack((AutoRefObj*)position, (const AutoRefObj*)&value);
+    }
+    __forceinline void push_back(const PrioritizedFactory& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) PrioritizedFactory(value);
+        else
+            ((AutoRefVec*)this)->insertAt((AutoRefObj*)mpEnd, (const AutoRefObj*)&value);
+    }
+    __forceinline void erase(PrioritizedFactory* position)
+    {
+        if (position + 1 < mpEnd)
+            Fn8defe0((AutoRefObj*)(position + 1), (AutoRefObj*)mpEnd, (AutoRefObj*)position);
+        --mpEnd;
+        mpEnd->~PrioritizedFactory();
+    }
+};
+struct ManagerFactoryLists {               // the resource manager
+    uint8_t              mUnknown00[0x9c];
+    PrioritizedFactories mFactories;       // +0x9c
+    bool RegisterFactory(bool add, CountedFactory* factory, int priority);
+};
+
+// @ 0x008e1d50
+// Adds a factory to the list, before the first one of lower priority, or takes it out. False if it was there already
+// (or, taking it out, if it was not).
+bool ManagerFactoryLists::RegisterFactory(bool add, CountedFactory* factory, int priority)
+{
+    bool result;
+    if (add) {
+        PrioritizedFactory entry(CountedFactoryRef(factory), priority);
+        result = true;
+        bool inserted = false;
+        for (PrioritizedFactory *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
+            if (it->mpFactory == factory) {
+                result = false;
+                break;
+            }
+            if (priority > it->mPriority) {
+                mFactories.insert(it, entry);
+                inserted = true;
+                break;
+            }
+        }
+        if (result && !inserted)
+            mFactories.push_back(entry);
+        if (result)
+            factory->OnAdded();
+    } else {
+        result = false;
+        for (PrioritizedFactory *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
+            CountedFactory* const current = it->mpFactory;
+            if (current == factory) {
+                if (_InterlockedExchangeAdd(&current->mRef, 0) == 1)
+                    current->OnRemoved();
+                mFactories.erase(it);
+                result = true;
+                break;
+            }
+        }
+    }
+    return result;
+}
+
 // @ 0x008e22e0
 bool Ref::Test()
 {

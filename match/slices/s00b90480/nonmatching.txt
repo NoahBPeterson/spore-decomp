@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00b90560   254  FUN_00b90560: complete; mission plant-profile list build; inlined stack-string and vector growth differ
 00b90ea0   930  FUN_00b90ea0: complete; three-radius cube march marking flags 0x10/0x20/0x40; CellRange struct forces 3-int range, iterator starts at out+1, EA CeilToInt for count; equiv: PASS (233 valid, 100% cov)

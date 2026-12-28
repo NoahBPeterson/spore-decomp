@@ -1,1 +1,2 @@
 # byte-exact functions for slice s00ac4ff0
+slices/s00ac4ff0/s00ac4ff0.cpp  ?FUN_00ac4ff0@@YIXPAUcPathFinder@@@Z  00ac4ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

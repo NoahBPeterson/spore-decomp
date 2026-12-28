@@ -771,31 +771,70 @@ bool cMissionMultiStep::Init()
     return true;
 }
 
+namespace EA { namespace Trace { class ILogReporter; } }
+#include "SPGonzago/MissionShutdownCallees.h"
+namespace MultiStepParts {
+template <typename T>
+__forceinline T* CopyDown(T* first, T* last, T* result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+__forceinline uint32_t* CopyDown(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    return (uint32_t*)memcpy(result, first, (char*)last - (char*)first) + (last - first);
+}
+template <typename T>
+struct Vector {
+    T* mpBegin;                           // +0x00
+    T* mpEnd;                             // +0x04
+    T* mpCapacity;                        // +0x08
+    uint32_t mAllocator[2];               // +0x0c
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const position = CopyDown(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    static __forceinline void DestroyRange(T* first, T* last)
+    {
+        for (; first != last; ++first)
+            first->~T();
+    }
+};
+struct ScheduleEntry { uint32_t mWords[3]; };
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> StepVector;
+struct Fields {
+    uint8_t mUnknown000[0x1f0];
+    Vector<cSPMission_s00fe_d430*> mSteps;        // +0x1f0 (counted references)
+    int mCurrentStep;                             // +0x204
+    Vector<uint32_t> mRewards;                    // +0x208
+    Vector<ScheduleEntry> mSchedule;              // +0x21c
+};
+}
+
 // @ 0x00c5ab80
+// Takes the steps out of the mission manager and forgets them, their rewards and the schedule.
 void cMissionMultiStep_s00c5_a580::Shutdown()
 {
-    int nCount = (int)(mpStepsEnd - mpStepsBegin);
-    for (int i = 0; i < nCount; ++i) {
-        uint32_t id = 0;
-        GetMissionManagerForMission(id);
-        MissionManagerRelease(mpStepsBegin[i]);
+    using namespace MultiStepParts;
+    Fields* const fields = (Fields*)this;
+    Vector<cSPMission_s00fe_d430*>& steps = fields->mSteps;
+    int numSteps = (int)(steps.mpEnd - steps.mpBegin);
+    for (int i = 0; i < numSteps; ++i) {
+        cSPMission_s00fe_d430* const step = steps.mpBegin[i];
+        ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->RemoveMission(step);
     }
 
-    IRefCounted** pSrc = mpRewardBegin;
-    IRefCounted** pDst = mpRewardEnd;
-    int nRewards = (int)(pSrc - pDst);
-    while (pDst != pSrc) {
-        if (*pDst != nullptr)
-            (*pDst)->Release();
-        ++pDst;
-    }
-    mpRewardEnd = mpRewardBegin;
-
-    mpScheduleEnd = mpScheduleBegin;
-    MissionVectorErase(mpStepsBegin, mpStepsEnd);
-    mCurrentStepIndex = -1;
-    ShutdownMissionStepState();
-    (void)nRewards;
+    fields->mRewards.clear();
+    Vector<ScheduleEntry>& schedule = fields->mSchedule;
+    schedule.clear();
+    ((StepVector*)&steps)->erase((StepVector::iterator)steps.mpBegin, (StepVector::iterator)steps.mpEnd);
+    fields->mCurrentStep = -1;
+    ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
 struct il2c_vc0_s00c5ac60 {
