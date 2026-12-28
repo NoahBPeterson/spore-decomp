@@ -2416,9 +2416,8 @@ u8 __fastcall Write(Ufo* self, void* dummy, void* stream)
 }
 
 // @ 0x00c37040
-bool __fastcall CanWarp(Ufo* self, void* dummy)
+bool __fastcall CanWarp(Ufo* self)
 {
-  (void)dummy;
   switch (self->state714) {
   case 8:
   case 9:
@@ -6130,94 +6129,115 @@ __declspec(noinline) void* __fastcall FUN_0105d1d0(cSummarizerD1D0* s)
     return s;
 }
 
+// How fast a UFO moves in one state of a galaxy warp.
+static __forceinline float GetWarpVelocity_0105d200(cSteerConfig* config, int state, int mode)
+{
+    const float maxPlumpDistance = config->mGalaxyMaxPlumpDistance;
+    return ((cUFOKinestheticsTuning_s00c3_ae70*)config)->GetGalaxyWarpMultiplier(state, mode) * maxPlumpDistance;
+}
+// The two differ only in the order of the terms.
+static __forceinline float Distance_0105d200(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 d(a.x - b.x, a.y - b.y, a.z - b.z);
+    double sum = (double)d.x * d.x;
+    sum += (double)d.z * d.z;
+    sum += (double)d.y * d.y;
+    return (float)sqrt(sum);
+}
+static __forceinline float DistanceTo_0105d200(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 d(a.x - b.x, a.y - b.y, a.z - b.z);
+    double sum = (double)d.z * d.z;
+    sum += (double)d.y * d.y;
+    sum += (double)d.x * d.x;
+    return (float)sqrt(sum);
+}
+static __forceinline void SetUFOSpeed_0105d200(cSPGameDataUFO_s0105_c8d0* ufo, float speed)
+{
+    const float length = Length_s0105_c8d0(ufo->mVel);
+    _ReadWriteBarrier();
+    if (length > kMinWarpExtent) {
+        ufo->mVel.x *= speed / length;
+        ufo->mVel.y *= speed / length;
+        ufo->mVel.z *= speed / length;
+    }
+}
+
 // @ 0x0105d200
 void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const cSPVector3* dest)
 {
     cSteerConfig* cfg = SteerConfig();
 
     if (!cfg->mbGalaxyWarpEnabled) {
-        if (ufo->mWarpState == 0) {
-            ufo->mWarpState = CanWarp((Ufo*)ufo, 0) ? 3 : 1;
-            return;
-        }
-        if (ufo->mMode == 0 && ufo->mWarpSpeed <= 0.0f)
+        if (ufo->mWarpState == 0)
+            ufo->mWarpState = CanWarp((Ufo*)ufo) ? 3 : 1;
+        else if (ufo->mMode == 0 && ufo->mWarpSpeed <= 0.0f)
             ufo->mWarpState = 1;
         return;
     }
 
-    cSPPlayerInventory* inv = GetUFOSimulator_s0105_c8d0()->GetPlayerInventory();
-    if (ufo->mMode == 3 && inv->mWarpMode != 1 &&
-        (ufo->mWarpState == 1 || ufo->mWarpState == 4))
+    cSPPlayerInventory* inventory = GetUFOSimulator_s0105_c8d0()->GetPlayerInventory();
+    if (ufo->mMode == 3 && inventory->mWarpMode != 1 && (ufo->mWarpState == 1 || ufo->mWarpState == 4))
         ufo->mWarpState = 0;
 
     if (ufo->mWarpState == 4) {
-        float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-        float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
-        float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
-        if (ms > warpTime * 2.0f)
+        const float speed = GetWarpVelocity_0105d200(cfg, 4, ufo->mMode);
+        const float seconds = (Distance_0105d200(ufo->mPos, *dest) / speed) * kMsToSeconds;
+        if (seconds > cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f) * 2.0f)
             ufo->mWarpState = 0;
     }
 
     if (ufo->mWarpState == 0) {
         ufo->mWarpState = 1;
-        if (CanWarp((Ufo*)ufo, 0)) {
+        if (CanWarp((Ufo*)ufo)) {
             ufo->mWarpDaemon.StartWarp();
-            float dist = Distance(ufo->mPos, *dest);
-            float plump = cfg->mGalaxyMaxPlumpDistance;
-            float m1 = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(1, ufo->mMode) * plump;
-            float m3 = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(3, ufo->mMode) * plump;
-            float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
-            float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
-            if ((dist / m3) * kMsToSeconds + warpTime < (dist / m1) * kMsToSeconds) {
+            const float distance = Distance_0105d200(ufo->mPos, *dest);
+            const int mode = ufo->mMode;
+            const float slowPlump = cfg->mGalaxyMaxPlumpDistance;
+            const float slowSeconds = (distance / (((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(1, mode) * slowPlump)) * kMsToSeconds;
+            const float warpSpeed = GetWarpVelocity_0105d200(cfg, 3, ufo->mMode);
+            const float chargeSeconds = cfg->GetGalaxyWarpTime(2, ufo->mMode, distance / GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance());
+            if (slowSeconds > chargeSeconds + (distance / warpSpeed) * kMsToSeconds) {
                 ufo->mWarpState = 2;
                 ((SP::cSPTimer*)&ufo->mWarpClock)->Restart();
             }
         }
     }
 
-    if (ufo->mWarpState == 2) {
-        if (!((SP::cSPTimer*)&ufo->mWarpClock)->IsRunning())
-            ((SP::cSPTimer*)&ufo->mWarpClock)->Restart();
-        float elapsed = (float)((SP::cSPTimer*)&ufo->mWarpClock)->GetElapsedTime() * kMsToSeconds;
-        float dist = Distance(ufo->mPos, *dest);
-        float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
-        float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
-        if (elapsed > warpTime) {
-            cSPVector3 axisTmp;
-            const cSPVector3* axis = RotateByQuat(&axisTmp, &g_warpAxisKey, &ufo->mMaterial);
-            cSPVector3 toDest(dest->x - ufo->mPos.x, dest->y - ufo->mPos.y, dest->z - ufo->mPos.z);
-            cSPVector3 dir;
-            SP::normalized_safe(&dir, &toDest);
-            if (kWarpFacingThreshold < dir.x * axis->x + dir.y * axis->y + dir.z * axis->z) {
+    switch (ufo->mWarpState) {
+    case 3: {
+        const float speed = GetWarpVelocity_0105d200(cfg, 4, ufo->mMode);
+        const float seconds = (DistanceTo_0105d200(ufo->mPos, *dest) / speed) * kMsToSeconds;
+        if (cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f) > seconds) {
+            ufo->mWarpState = 4;
+            SetUFOSpeed_0105d200(ufo, speed);
+            ((SP::cSPTimer*)&ufo->mWarpClock)->Reset();
+        }
+        break;
+    }
+    case 2: {
+        SP::cSPTimer* const clock = (SP::cSPTimer*)&ufo->mWarpClock;
+        if (!clock->IsRunning())
+            clock->Restart();
+        const float elapsed = (float)clock->GetElapsedTime() * kMsToSeconds;
+        const float distance = Distance_0105d200(ufo->mPos, *dest);
+        if (elapsed > cfg->GetGalaxyWarpTime(2, ufo->mMode, distance / GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance())) {
+            // The warp starts once the UFO faces where it goes.
+            cSPVector3 rotated;
+            const cSPVector3 facing(*RotateByQuat(&rotated, &g_warpAxisKey, &ufo->mMaterial));
+            cSPVector3 toDest(*dest);
+            toDest.x -= ufo->mPos.x;
+            toDest.y -= ufo->mPos.y;
+            toDest.z -= ufo->mPos.z;
+            cSPVector3 direction;
+            SP::normalized_safe(&direction, &toDest);
+            if (facing.y * direction.y + facing.z * direction.z + facing.x * direction.x > kWarpFacingThreshold) {
                 ufo->mWarpState = 3;
-                float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(3, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-                float len = Length_s0105_c8d0(ufo->mVel);
-                if (len > kMinWarpExtent) {
-                    float s = reach / len;
-                    ufo->mVel.x = ufo->mVel.x * s;
-                    ufo->mVel.y = ufo->mVel.y * s;
-                    ufo->mVel.z = ufo->mVel.z * s;
-                }
+                SetUFOSpeed_0105d200(ufo, GetWarpVelocity_0105d200(cfg, 3, ufo->mMode));
             }
         }
-        return;
+        break;
     }
-
-    if (ufo->mWarpState == 3) {
-        float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-        float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
-        float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
-        if (!(ms < warpTime))
-            return;
-        ufo->mWarpState = 4;
-        float len = Length_s0105_c8d0(ufo->mVel);
-        if (len > kMinWarpExtent) {
-            float s = reach / len;
-            ufo->mVel.x = ufo->mVel.x * s;
-            ufo->mVel.y = ufo->mVel.y * s;
-            ufo->mVel.z = ufo->mVel.z * s;
-        }
-        ((SP::cSPTimer*)&ufo->mWarpClock)->Reset();
     }
 }
 
