@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b2dac0.cpp  ?DrawLayer@cCityDisplayStrategy_s00b2dac0@s00b2dac0@@QAEXXZ  00b2dac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
