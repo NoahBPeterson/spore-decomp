@@ -265,7 +265,7 @@ struct Vec8 {
 // ---- items of slice s00716110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // real 8-byte aligned pair vector and its element type (defined in UTFSpore_Win32/instantiate.cpp)
 struct E8 { float a, b; E8(const E8& o) : a(o.a), b(o.b) {} E8& operator=(const E8& o) { a = o.a; b = o.b; return *this; } };
-void* EASTL_Allocate(void* alloc, unsigned bytes, unsigned align, unsigned flags);   // 0x0042dee0
+__declspec(noalias) void* EASTL_Allocate(void* alloc, unsigned bytes, unsigned align, unsigned flags);   // 0x0042dee0: keeps no address it gets
 extern "C" {
 extern "C" E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);  // 0x004763a0
 }
@@ -364,7 +364,7 @@ template <class V, class T> static __forceinline void InsertVectorValue(V* self,
     } else {
         const unsigned size = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned capacity = size ? size * 2 : 1;
-        T* const data = (T*)operator new[](capacity * sizeof(T), "Graphics", 0, 0, "allocator.h", 0xd1);
+        T* const data = (T*)EASTL_Allocate(&self->mAllocator, capacity * sizeof(T), 4, 0);
         T* end = data;
         for (T* p = self->mpBegin; p != position; ++p, ++end)
             *end = *p;

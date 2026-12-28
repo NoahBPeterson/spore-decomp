@@ -160,6 +160,10 @@ extern const float g_13f1cac;                     // 0x013f1cac
 extern "C" const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
 extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
+extern "C" char g_140c760[];                      // 0x0140c760 cLightingWorld vtable
+extern "C" char g_140c74c[];                      // 0x0140c74c cLightingWorld RefCount vtable
+// cl need not expect an exception from it: its body, in SPGonzago/SPBlobShadow.cpp, calls nothing.
+template <> __declspec(nothrow) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);   // 0x0041cb40
 extern const float g_13f11c8;                              // 0x013f11c8 1e-6f, defined in SPGonzago/SPClassGetters.cpp
 extern const char s_0140c6ec[];               // 0x0140c6ec "effects-point"
 extern const float g_14853e0;                     // 0x014853e0 4.0f
@@ -1736,9 +1740,7 @@ struct LWGlobalLights {   // retail SP::cLocalLightList: the world has one, and 
     unsigned mModCount;
     LWGlobalLights() : mModCount(0) {}
 };
-struct LWMatrix {
-    float m[9];
-    void Assign(const rw::math::fpu::Matrix33Template<float, 0>& m) throw();
+struct LWMatrix : rw::math::fpu::Matrix33Template<float, 0> {
     LWMatrix(const rw::math::fpu::Matrix33Template<float, 0>& m) { Assign(m); }
 };
 struct LWTransform {
@@ -1798,7 +1800,7 @@ inline SP::cEnvLightingCacheEntry::cEnvLightingCacheEntry() {}
 inline SP::cLocalLightingCacheEntry::cLocalLightingCacheEntry() {}
 bool IsNAN(const float* v);                      // 0x00481f00
 bool FUN_0059ab70(const cSPVector3* position);   // 0x0059ab70 position is finite
-struct cRetailLightingWorld : LWLightingWorldInterface, LWRefCountBase {
+struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWRefCountBase {
     const char* mDebugName;                     // +0x00c
     LightCfg* mLightingState;                   // +0x010
     unsigned mLightingStateID;                  // +0x014
@@ -1868,6 +1870,14 @@ struct cRetailLightingWorld : LWLightingWorldInterface, LWRefCountBase {
     virtual void SetLightDecalManager(EA::Swarm::cIDecalManager* manager);
     virtual const char* DebugName();
     explicit cRetailLightingWorld(const char* debugName);   // 0x0070d2c0
+    ~cRetailLightingWorld();
+    // The class is declared without a vtable of its own, so the constructor stores retail's.
+    __forceinline const char* SetVtables(const char* debugName)
+    {
+        *(void**)static_cast<LWLightingWorldInterface*>(this) = g_140c760;
+        *(void**)static_cast<LWRefCountBase*>(this) = g_140c74c;
+        return debugName;
+    }
 };
 typedef cRetailLightingWorld LWDtorView;
 typedef char LWVectorSizeCheck[sizeof(LWVectorView<int>) == 0x14 ? 1 : -1];
@@ -4885,7 +4895,7 @@ void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLig
 
 // @ 0x0070d2c0
 cRetailLightingWorld::cRetailLightingWorld(const char* debugName)
-    : mDebugName(debugName),
+    : mDebugName(SetVtables(debugName)),
       mLightingState(0),
       mLightingStateID(0),
       mMode(0),
@@ -4914,8 +4924,9 @@ cRetailLightingWorld::cRetailLightingWorld(const char* debugName)
 }
 
 // @ 0x0070d6d0
-// cRetailLightingWorld's destructor. The class declares none: the compiler's own does not store the
-// vtables again, as in retail.
+cRetailLightingWorld::~cRetailLightingWorld()
+{
+}
 
 // The cell vector starts in its own pool.
 inline SP::cLocalLightInfo::cLocalLightInfo()
