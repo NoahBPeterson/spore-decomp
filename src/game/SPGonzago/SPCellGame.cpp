@@ -13447,27 +13447,37 @@ static __declspec(noinline) void FUN_00e72530(int* cell, int* other, int part, i
     FUN_00e59640(cell[0], other[0], part, kind, (int*)dir);
 }
 
-// @ 0x00e725c0
-int FUN_00e725c0(int* self, int* edi_obj, int kind)
-{
-    if (*(char*)((char*)self + 0x179) != 0) return 1;
-    if (*(char*)((char*)self + 0x17b) != 0) return 0;
-    if (*(char*)((char*)edi_obj + 0x178) != 0) return 0;
-    if (FUN_00e57460_s00e7_2430((int)edi_obj, (int)self)) return 0;
+static __forceinline const float& LargerTime(const float& a, const float& b) { return a < b ? b : a; }
+typedef bool (__cdecl* AttachedAttackFn)(int id, int targetId, int part, float delay, float duration, float startTime);
 
-    void* e = gspCellGame_s00e7_2430->mCells.Get(*edi_obj);
+// Attaches the cell that was hit to the attacker's part and starts the attack.
+// @ 0x00e725c0
+static __declspec(noinline) bool FUN_00e725c0(int* self, int* other, int kind)
+{
+    if (*(char*)((char*)self + 0x179) != 0) return true;
+    if (*(char*)((char*)self + 0x17b) != 0) return false;
+    if (*(char*)((char*)other + 0x178) != 0) return false;
+    if (FUN_00e57460_s00e7_2430((int)other, (int)self)) return false;
+
+    void* e = gspCellGame_s00e7_2430->mCells.Get(*other);
     float f = FUN_00e6d200((cCell*)e, 0, 0xd, *(int*)((char*)e + 0x1b0));
+    const float attackTime = f;
+    f = LargerTime(f, attackTime);
+
+    int otherId = *other;
+    int selfId = *self;
+    int resource = self[0x42];
     int h = gspCellGame_s00e7_2430->mEffects.Alloc();
     EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.Get(h);
-    r->f2c = *self;
-    r->f28 = *edi_obj;
     r->f1c = f;
     r->f20 = f;
-    r->f3c = self[0x42];
+    r->f28 = otherId;
     r->f24 = 0x14;
+    r->f2c = selfId;
     r->f30 = kind;
     r->f34 = 0;
     r->f38 = 4;
+    r->f3c = resource;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
     r->v48 = gCellWorldCenter;
@@ -13480,18 +13490,18 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     r->f08 = 0;
 
     void* r2 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r2 + 0x10) = f;
+    *(float*)((char*)r2 + 0x10) = attackTime;
+    const float delay = f * 0.125f;
     void* r3 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r3 + 0xc) = f * g_1486d94;
+    *(float*)((char*)r3 + 0xc) = delay;
 
     cSPTransform_s00e7_2430 local;
     local.copyFrom((int)((char*)self + 0x48));
     InvertTransform(local);
-    ComposeTransform(local, *(cSPTransform_s00e7_2430*)((char*)edi_obj + 0x48));
-    int att = SP::sAttach(*self, -1, *edi_obj, *(const cSPTransform*)&local, false);
-    *(int*)((char*)self + 0x168) = att;
-    FUN_00e59710(*edi_obj, *self, kind, f * g_1486d94, f, 0);
-    return 1;
+    ComposeTransform(local, *(cSPTransform_s00e7_2430*)((char*)other + 0x48));
+    self[0x168 / 4] = SP::sAttach(*self, -1, *other, *(const cSPTransform*)&local, false);
+    ((AttachedAttackFn)(bool (__cdecl*)(int, int, int, int, float))&FUN_00e59710)(*other, *self, kind, delay, f, 0.0f);
+    return true;
 }
 
 // @ 0x00e727e0
