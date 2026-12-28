@@ -8606,19 +8606,10 @@ __forceinline MineCivilization* GetPlayer() { return (MineCivilization*)((SP::cG
 typedef rw::math::fpu::Vector3Template<float, 0> EventKey;
 }
 
-#include "SP/cPollinator.h"
-#include "SP/cTelemetryItem.h"
-namespace SP {
-struct cSpeciesProfile_s004d_f2d0;
-class cSPEditorSpeciesManager;
-struct cSPEditorSpeciesManager_s004d_f2d0 { cSpeciesProfile_s004d_f2d0* GetProfile(const EA::ResourceMan::Key& key); };   // 0x004df550
-cSPEditorSpeciesManager* GetSpeciesManagerInstance();                 // 0x00401090
-cPollinator* Pollinator_0067cb30();                                   // 0x0067cb30
-}
+#include "SPGonzago/SuperweaponCallees.h"
 // stand-ins for 0x00bf8a70 (slice s00bf8710: cCivilization::UseSuperweapon)
 struct cSPTimer_s00bf8a70 { __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); } };
 extern char g_bd6c;                       // 0x0168bd6c "superweapons disabled" flag
-struct cCity_s00bda080 { bool CanUseSuperweapon(bool bValue); };         // 0x00bda080
 struct cWeaponCity_00bf8a70 {
     u8 mPad000[0x120];
     MineOwner::MineSpatial mSpatial;                                  // +0x120
