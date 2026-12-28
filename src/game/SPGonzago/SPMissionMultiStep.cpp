@@ -772,7 +772,7 @@ bool cMissionMultiStep::Init()
 }
 
 namespace EA { namespace Trace { class ILogReporter; } }
-#include "SPGonzago/MissionCallees.h"
+#include "SPGonzago/MissionShutdownCallees.h"
 namespace MultiStepParts {
 template <typename T>
 __forceinline T* CopyDown(T* first, T* last, T* result)
