@@ -470,25 +470,91 @@ void __fastcall FUN_011f39b0(int par)
 }
 
 // ---- 0x011f3ab0 .. 0x011f3d40: camera / viewport helpers -------------------------------------------
+struct Camera_s011f3f20 {
+    float  m_transform[16];   // +0x00
+    void*  m_raster[4];       // +0x40
+    void*  m_zbuffer;         // +0x50
+    float  m_viewOffset[2];   // +0x54
+    float  m_viewWindow[2];   // +0x5c
+    float  m_recipViewWindow[2]; // +0x64
+    i32    m_projectionType;  // +0x6c
+    float  m_nearPlane;       // +0x70
+    float  m_farPlane;        // +0x74
+    D3DVIEWPORT9 m_viewport;  // +0x78
+    void*  m_window;          // +0x90
+    u32    m_stencilClear;    // +0x94
 
-// ===================================================================================
-//  FUN_011f3ab0 @ 0x011f3ab0 -- 3x3 transpose + negated translation (dst in EAX, src in ECX)
-// @ 0x011f3ab0
-// ===================================================================================
-void FUN_011f3ab0(float* dst, float* src)
+    void GetViewMatrix(float* view) const;      // 0x011f3ab0
+    int Clear(const float* color, u32 what);   // 0x011f3d40
+    int Check();
+};
+
+
+#include <xmmintrin.h>
+struct __declspec(align(16)) Row_s011f3ab0
 {
-  dst[0]  = src[0];
-  dst[4]  = src[1];
-  dst[8]  = src[2];
-  dst[1]  = src[4];
-  dst[5]  = src[5];
-  dst[9]  = src[6];
-  dst[2]  = src[8];
-  dst[6]  = src[9];
-  dst[10] = src[10];
-  dst[0xc] = 0.0f - (src[0xc] * src[0] + (src[0xd] * src[1] + src[0xe] * src[2]));
-  dst[0xd] = 0.0f - (src[0xc] * src[4] + (src[0xd] * src[5] + src[0xe] * src[6]));
-  dst[0xe] = 0.0f - (src[0xc] * src[8] + (src[0xd] * src[9] + src[0xe] * src[10]));
+    __m128 m;
+    Row_s011f3ab0() {}
+    explicit Row_s011f3ab0(const __m128& v) : m(v) {}
+};
+template <int Lanes>
+static __forceinline Row_s011f3ab0 Shuffle_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    Row_s011f3ab0 result;
+    result.m = _mm_shuffle_ps(a.m, b.m, Lanes);
+    return result;
+}
+// Writes one lane of a row from lane From of another row; the other three stay.
+template <int From>
+static __forceinline void SetX_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 1, 1)>(row, from), row);
+}
+template <int From>
+static __forceinline void SetY_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 0, 0)>(row, from), row);
+}
+template <int From>
+static __forceinline void SetZ_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(0, 2, 1, 0)>(row, Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 3, 3)>(row, from));
+}
+// The dot product of the first three lanes, in every lane.
+static __forceinline Row_s011f3ab0 Dot3_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    const __m128 product = _mm_mul_ps(a.m, b.m);
+    const __m128 yz = _mm_add_ps(_mm_shuffle_ps(product, product, 1), _mm_shuffle_ps(product, product, 2));
+    const __m128 sum = _mm_add_ps(product, yz);
+    return Row_s011f3ab0(_mm_shuffle_ps(sum, sum, 0));
+}
+static __forceinline Row_s011f3ab0 Negate_s011f3ab0(const Row_s011f3ab0& a)
+{
+    return Row_s011f3ab0(_mm_sub_ps(_mm_setzero_ps(), a.m));
+}
+static __forceinline Row_s011f3ab0 NegatedDot_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Negate_s011f3ab0(Dot3_s011f3ab0(a, b));
+}
+
+// The inverse of the camera's rigid transform: the axes transposed, and the position turned into them and negated.
+// @ 0x011f3ab0
+__declspec(noinline) void Camera_s011f3f20::GetViewMatrix(float* view) const
+{
+    const Row_s011f3ab0* const camera = (const Row_s011f3ab0*)m_transform;
+    Row_s011f3ab0* const out = (Row_s011f3ab0*)view;
+    SetX_s011f3ab0<0>(out[0], camera[0]);
+    SetX_s011f3ab0<1>(out[1], camera[0]);
+    SetX_s011f3ab0<2>(out[2], camera[0]);
+    SetY_s011f3ab0<0>(out[0], camera[1]);
+    SetY_s011f3ab0<1>(out[1], camera[1]);
+    SetY_s011f3ab0<2>(out[2], camera[1]);
+    SetZ_s011f3ab0<0>(out[0], camera[2]);
+    SetZ_s011f3ab0<1>(out[1], camera[2]);
+    SetZ_s011f3ab0<2>(out[2], camera[2]);
+    SetX_s011f3ab0<0>(out[3], NegatedDot_s011f3ab0(camera[3], camera[0]));
+    SetY_s011f3ab0<1>(out[3], NegatedDot_s011f3ab0(camera[3], camera[1]));
+    SetZ_s011f3ab0<2>(out[3], NegatedDot_s011f3ab0(camera[3], camera[2]));
 }
 
 // ===================================================================================
@@ -544,23 +610,6 @@ void FUN_011f3c40(u32* param_1)
   p[0x25] = 0;
 }
 
-struct Camera_s011f3f20 {
-    float  m_transform[16];   // +0x00
-    void*  m_raster[4];       // +0x40
-    void*  m_zbuffer;         // +0x50
-    float  m_viewOffset[2];   // +0x54
-    float  m_viewWindow[2];   // +0x5c
-    float  m_recipViewWindow[2]; // +0x64
-    i32    m_projectionType;  // +0x6c
-    float  m_nearPlane;       // +0x70
-    float  m_farPlane;        // +0x74
-    D3DVIEWPORT9 m_viewport;  // +0x78
-    void*  m_window;          // +0x90
-    u32    m_stencilClear;    // +0x94
-
-    int Clear(const float* color, u32 what);   // 0x011f3d40
-    int Check();
-};
 extern float g_epsilon;               // 0x14f7514
 
 static __forceinline float Abs_s011f3f20(float x)
@@ -610,91 +659,81 @@ int Camera_s011f3f20::Clear(const float* color, u32 what)
 }
 
 // ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
-void FUN_011f3ab0(float* dst, float* src);   // 0x011f3ab0: retail takes dst in eax, src (the camera) in ecx
 extern "C" void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
 extern "C" void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
 extern "C" void __cdecl FUN_011fd4d0();
 void __cdecl FUN_012057f0();
 
 // ===========================================================================
-// @ 0x011f3f20
 
 typedef void (__stdcall* PFN_SetTransform)(void* self, u32 state, const void* m);
+static __forceinline void SetTransform_s011f3f20(u32 state, const float* matrix)
+{
+    void* const device = g_d3dDevice;
+    (*(void(__stdcall**)(void*, u32, const void*))(*(char**)device + 0xb0))(device, state, matrix);
+}
 typedef int  (__stdcall* PFN_SetViewport)(void* self, const void* vp);
 
+// @ 0x011f3f20
 int Camera_s011f3f20::Check()
 {
-    FUN_011f3ab0(g_view, (float*)this);
-    g_view[0] = -g_view[0];
-    g_view[4] = -g_view[4];
+    GetViewMatrix(g_view);
+    g_view[0] = 0.0f - g_view[0];
+    g_view[4] = 0.0f - g_view[4];
     g_view[3] = 0.0f;
     g_view[7] = 0.0f;
-    g_view[8] = -g_view[8];
+    g_view[8] = 0.0f - g_view[8];
     g_view[11] = 0.0f;
-    g_view[12] = -g_view[12];
+    g_view[12] = 0.0f - g_view[12];
     g_view[15] = 1.0f;
-
-    void* dev = g_d3dDevice;
-    void** vt = *(void***)dev;
-    ((PFN_SetTransform)vt[0xb0 / 4])(dev, 2, g_view);
+    SetTransform_s011f3f20(2, g_view);
 
     g_proj[0] = m_recipViewWindow[0];
     g_proj[5] = m_recipViewWindow[1];
     g_proj[8] = m_viewOffset[0] * m_recipViewWindow[0];
     g_proj[9] = m_viewOffset[1] * m_recipViewWindow[1];
-    g_proj[12] = -g_proj[8];
-    g_proj[13] = -g_proj[9];
+    g_proj[12] = 0.0f - g_proj[8];
+    g_proj[13] = 0.0f - g_proj[9];
 
     float zscale;
     if (m_projectionType == 2) {
         zscale = 1.0f / (m_farPlane - m_nearPlane);
         g_proj[11] = 0.0f;
         g_proj[15] = 1.0f;
+    } else if (m_projectionType == 3) {
+        zscale = 1.0f;
+        g_proj[11] = 1.0f;
+        g_proj[15] = 0.0f;
     } else {
-        if (m_projectionType == 3)
-            zscale = 1.0f;
-        else
-            zscale = m_farPlane / (m_farPlane - m_nearPlane);
+        zscale = m_farPlane / (m_farPlane - m_nearPlane);
         g_proj[11] = 1.0f;
         g_proj[15] = 0.0f;
     }
     g_proj[10] = zscale;
-    g_proj[14] = -m_nearPlane * zscale;
-    ((PFN_SetTransform)vt[0xb0 / 4])(dev, 3, g_proj);
+    g_proj[14] = 0.0f - m_nearPlane * zscale;
+    SetTransform_s011f3f20(3, g_proj);
 
     D3DXMatrixMultiply(g_spClipMatrixB, g_view, g_proj);
     D3DXMatrixTranspose(g_worldT, g_spClipMatrixB);
     g_softStateUpdated |= 0x4000;
-    FUN_011f39b0((int)this);
+    ((void (__fastcall*)(void*))&FUN_011f39b0)(this);
 
-    if (g_savedViewport.X == m_viewport.X &&
-        g_savedViewport.Y == m_viewport.Y &&
-        g_savedViewport.Width == m_viewport.Width &&
-        g_savedViewport.Height == m_viewport.Height) {
-        float dz = g_savedViewport.MinZ - m_viewport.MinZ;
-        *(int*)&dz &= 0x7fffffff;
-        if (dz <= g_epsilon) {
-            float dw = g_savedViewport.MaxZ - m_viewport.MaxZ;
-            *(int*)&dw &= 0x7fffffff;
-            if (dw <= g_epsilon) {
-                gpActiveCamera = this;
-                return 1;
-            }
-        }
+    if (g_savedViewport.X != m_viewport.X || g_savedViewport.Y != m_viewport.Y ||
+        g_savedViewport.Width != m_viewport.Width || g_savedViewport.Height != m_viewport.Height ||
+        Abs_s011f3f20(g_savedViewport.MinZ - m_viewport.MinZ) > g_epsilon ||
+        Abs_s011f3f20(g_savedViewport.MaxZ - m_viewport.MaxZ) > g_epsilon) {
+        g_savedViewport.X = m_viewport.X;
+        g_savedViewport.Y = m_viewport.Y;
+        g_savedViewport.Width = m_viewport.Width;
+        g_savedViewport.Height = m_viewport.Height;
+        g_savedViewport.MinZ = m_viewport.MinZ;
+        g_savedViewport.MaxZ = m_viewport.MaxZ;
+        void* const device = g_d3dDevice;
+        if ((*(int(__stdcall**)(void*, const void*))(*(char**)device + 0xbc))(device, &m_viewport) < 0)
+            return 0;
     }
-
-    g_savedViewport.X = m_viewport.X;
-    g_savedViewport.Y = m_viewport.Y;
-    g_savedViewport.Width = m_viewport.Width;
-    g_savedViewport.Height = m_viewport.Height;
-    g_savedViewport.MinZ = m_viewport.MinZ;
-    g_savedViewport.MaxZ = m_viewport.MaxZ;
-
-    if (((PFN_SetViewport)vt[0xbc / 4])(dev, &m_viewport) >= 0) {
-        gpActiveCamera = this;
-        return 1;
-    }
-    return 0;
+    gpActiveCamera = this;
+    return 1;
 }
 
 // ---- 0x011f4200 / 0x011f4220: Shader::Release --------------------------------------------------
