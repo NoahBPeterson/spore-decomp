@@ -23,7 +23,7 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2a380@s00b29820@@YGPBDH@Z  00b2a380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ??_GSgElement24@s00b29820@@UAEPAXI@Z  00b2a4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?IsCloser@SgVec3@s00b29820@@QBEHABUSgTarget@2@0@Z  00b2a540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b20000.cpp  ??0SgEntry@s00b29820@@QAE@IIIPAUSgRefObj@1@@Z  00b2a620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ??0SgEntry@s00b29820@@QAE@I_KPAUSgRefObj@1@@Z  00b2a620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ??1SgEntry@s00b29820@@QAE@XZ  00b2a650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2a6f0@s00b29820@@YGXPAUSgEntry@1@@Z  00b2a6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?Apply@StageManagerCe0@s00b29820@@QAEXI@Z  00b2a750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

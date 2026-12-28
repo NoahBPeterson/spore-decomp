@@ -217,6 +217,7 @@ using SP::sMathRandom;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#define GAME_STANDIN_TRIBE
 #include "SPGonzago/StandInCallees.h"
 #include "EA/Stopwatch.h"
 #include <float.h>
@@ -1959,7 +1960,6 @@ struct NounManagerSpawn {
 // ---- items of slice s00ad0510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  __fastcall CreateNoun(void*, int, void*);                 // 0x00b20c60
 static __forceinline void RemoveNoun(void* mgr, int, void* noun) { ((SP::cGameNounManager*)mgr)->RemoveNoun((SP::cGameData*)noun); }   // 0x00b225d0
-extern "C" void   __fastcall FUN_00c8fc50(void*, int, int);                 // 0x00c8fc50
 
 extern "C" void   __fastcall FUN_00d5bb30(void*, int);                      // 0x00d5bb30
 extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
@@ -5070,61 +5070,102 @@ void __cdecl FUN_00ad0710(void* stream, TribeVec* vec)
     reader->Finish();
 }
 
+struct StagedNoun_ad08f0 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(unsigned type);                  // +0x0c
+};
+struct Creature_ad08f0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40();
+    virtual void s44();                                 // +0x44
+};
+struct StagedNounRef_ad08f0 { StagedNoun_ad08f0* mpObject; };
+template <class T> static __forceinline T* CastRef_ad08f0(const StagedNounRef_ad08f0& ref, unsigned type) { return ref.mpObject ? (T*)ref.mpObject->Cast(type) : 0; }
+struct StagedRecord_ad08f0 {                            // 0x0c bytes
+    virtual ~StagedRecord_ad08f0();
+    bool mbOnStage;                                     // +0x04
+    StagedNounRef_ad08f0 mNoun;                         // +0x08
+};
+struct StagedRecordVector_ad08f0 {
+    StagedRecord_ad08f0* mpBegin;
+    StagedRecord_ad08f0* mpEnd;
+    StagedRecord_ad08f0* mpCapacity;
+    int mnAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    StagedRecord_ad08f0& operator[](unsigned i) { return mpBegin[i]; }
+    static void DestroyRange(StagedRecord_ad08f0* first, StagedRecord_ad08f0* last)
+    {
+        for (; first < last; ++first)
+            first->~StagedRecord_ad08f0();
+    }
+    void Erase(StagedRecord_ad08f0* first, StagedRecord_ad08f0* last)
+    {
+        StagedRecord_ad08f0* const position = (StagedRecord_ad08f0*)FUN_00ac9740(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void Clear() { Erase(mpBegin, mpEnd); }
+};
+struct StageRecord_ad08f0 {                             // 0x20 bytes
+    int mKey;                                           // +0x00
+    void* mpVtbl;                                       // +0x04
+    bool mField08;                                      // +0x08
+    bool mField09;                                      // +0x09
+    StagedRecordVector_ad08f0 mStaged;                  // +0x0c
+};
+struct StageVector_ad08f0 {
+    StageRecord_ad08f0* mpBegin;
+    StageRecord_ad08f0* mpEnd;
+    StageRecord_ad08f0* mpCapacity;
+    __forceinline void DestroyRange(StageRecord_ad08f0* first, StageRecord_ad08f0* last) { ((ThisCall*)this)->FUN_00aca7b0((int*)first, (int*)last); }   // 0x00aca7b0
+    void Erase(StageRecord_ad08f0* first, StageRecord_ad08f0* last)
+    {
+        StageRecord_ad08f0* const position = (StageRecord_ad08f0*)FUN_00accec0((uchar*)last, (uchar*)mpEnd, (uchar*)first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void Clear() { Erase(mpBegin, mpEnd); }
+};
+struct CellTable_ad08f0 : CellMap {
+    __forceinline void Clear() { ((ThisCall*)this)->FUN_00accd70((int*)mpBucketArray, (int*)mnBucketCount); mUnused0c = 0; }
+};
+struct WideTable_ad08f0 : CellMap {
+    __forceinline void Clear() { ((WideHashtable*)this)->DoFreeNodes((void**)mpBucketArray, mnBucketCount); mUnused0c = 0; }
+};
 // @ 0x00ad08f0
 __declspec(noinline) void cCastingManager::Reset()
 {
-    cCastingManager* const self = this;
-    void* nouns = SP::NounManager();
+    SP::cGameNounManager* const nouns = (SP::cGameNounManager*)::SP::NounManager();
     g_1565cfc = 0;
     g_167a378 = 0;
-    ((COwner*)self)->FUN_00acd4a0();
-    ((ThisCall*)&self->mCells)->FUN_00accd70((int*)self->mCells.mpBucketArray, (int*)self->mCells.mnBucketCount);
-    self->mCells.mUnused0c = 0;
+    ((COwner*)this)->FUN_00acd4a0();
+    ((CellTable_ad08f0&)mCells).Clear();
 
-    int tribeCount = (int)(self->mTribes.end - self->mTribes.begin);
-    for (int i = 0; i < tribeCount; ++i)
-        FUN_00c8fc50(&self->mTribes.begin[i], 0, 0);
+    TribeRecordVector_ad0710& tribes = (TribeRecordVector_ad0710&)mTribes;
+    const unsigned tribeCount = (unsigned)(tribes.mpEnd - tribes.mpBegin);
+    for (unsigned i = 0; i < tribeCount; ++i)
+        ((SP::cTribe_s00c8_fbb0*)tribes.mpBegin[i].mTribe.mpObject)->FUN_00c8fc50(false);
+    tribes.Clear();
 
-    TribeEntry* tb = self->mTribes.begin;
-    TribeEntry* te = self->mTribes.end;
-    void* cleared = FUN_00acc2d0(te, te, tb);
-    ((ThisCall*)&self->mTribes)->FUN_00aca820((int*)cleared, (int*)self->mTribes.end);
-    self->mTribes.end = (TribeEntry*)((char*)self->mTribes.end - tribeCount * 0x18);
-
-    for (Elem20* rec = self->mRegistry.begin; rec != self->mRegistry.end; ++rec) {
-        int n = (int)(rec->list.vec.end - rec->list.vec.begin);
-        for (int i = 0; i < n; ++i) {
-            RegElem* r = &rec->list.vec.begin[i];
-            if (r->flag4)
-                ((VO*)self)->FUN_00accf80(r->ptr8);
-            if (r->ptr8) {
-                void* v = VTC(r->ptr8, 0x0c, TC_p1)(r->ptr8, (void*)0xce9f6639);
-                if (v)
-                    VTC(v, 0x44, TC_v0)(v);
-            }
+    StageVector_ad08f0& stages = (StageVector_ad08f0&)mRegistry;
+    for (StageRecord_ad08f0 *it = stages.mpBegin, *const end = stages.mpEnd; it != end; ++it) {
+        StagedRecordVector_ad08f0& staged = it->mStaged;
+        for (unsigned i = 0; i < staged.size(); ++i) {
+            if (staged[i].mbOnStage)
+                ((VO*)this)->FUN_00accf80(staged[i].mNoun.mpObject);
+            if (Creature_ad08f0* const creature = CastRef_ad08f0<Creature_ad08f0>(staged[i].mNoun, 0xce9f6639))
+                creature->s44();
             if (nouns)
-                RemoveNoun(nouns, 0, r->ptr8);
+                nouns->RemoveNoun((SP::cGameData*)staged[i].mNoun.mpObject);
         }
-        RegElem* rb = rec->list.vec.begin;
-        RegElem* re = rec->list.vec.end;
-        RegElem* ri = (RegElem*)FUN_00ac9740(re, re, rb);
-        while (ri < re) {
-            VTC(ri, 0x00, TC_v1)(ri, 0);
-            ++ri;
-        }
-        rec->list.vec.end = (RegElem*)((char*)rec->list.vec.end - (int)(re - rb) * 0x0c);
+        staged.Clear();
     }
+    stages.Clear();
 
-    Elem20* eb = self->mRegistry.begin;
-    Elem20* ee = self->mRegistry.end;
-    void* ec = FUN_00accec0((uchar*)ee, (uchar*)ee, (uchar*)eb);
-    ((ThisCall*)&self->mRegistry)->FUN_00aca7b0((int*)ec, (int*)self->mRegistry.end);
-    self->mRegistry.end = (Elem20*)((char*)self->mRegistry.end - (int)(ee - eb) * 0x20);
-
-    ((WideHashtable*)&self->mCells2)->DoFreeNodes((void**)self->mCells2.mpBucketArray, self->mCells2.mnBucketCount);
-    self->mCells2.mUnused0c = 0;
-    ((VO_s00ac_c140*)self)->FUN_00acc770();
-    self->mField100 = 0;
+    ((WideTable_ad08f0&)mCells2).Clear();
+    ((VO_s00ac_c140*)this)->FUN_00acc770();
+    mField100 = 0;
 }
 
 // @ 0x00ad0b30

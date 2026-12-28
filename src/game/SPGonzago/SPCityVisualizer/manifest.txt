@@ -131,3 +131,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?SpaceOnlyTick@cCityVisualizer@SP@@QAEIXZ  00d5e0c0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5ef80@Viz@@QAEXXZ  00d5ef80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd4a0@COwner@@QAEXXZ  00acd4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?Reset@cCastingManager@@QAEXXZ  00ad08f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
