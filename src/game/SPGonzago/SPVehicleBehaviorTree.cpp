@@ -7164,12 +7164,13 @@ bool __cdecl UpdateAttack(Creature* pCreature)
 }
 }  // namespace port_00dcb740
 
+struct cNavigationGoal { cNavigationGoal* InitToward(float* p, float* q, float a, float b); };   // 0x00ad2a50 (SPGonzago/SPCinematicActions.cpp)
 namespace port_00dcb8e0 {
-// SP::tNavigationGoal: the constructor that sets a destination and a facing, and the inlined destructor.
+// SP::tNavigationGoal, set to a destination and a facing, with its inlined destructor.
 struct cFacingGoal {
     void* mpPathBegin;
     char  mPad04[0x70];
-    cFacingGoal(const cSPVector3& destination, const cSPVector3& facing, float stopDistance, float acceptableStopDistance); // 0x00ad2a50
+    __forceinline cFacingGoal() {}
     ~cFacingGoal() { if (mpPathBegin && ((int*)mpPathBegin)[-1] != 0) operator delete[](mpPathBegin); }
 };
 struct cPoliticalObject {
@@ -7282,8 +7283,11 @@ bool AttackTarget_Tick(cVehicle* self, int, int, int, int, AttackMemory* memory,
         const cSPVector3 direction = RawDifference(target, locomotion.GetPosition());
         cSPVector3 facing;
         cLocomotion* __restrict loco = &locomotion;
-        loco->SetGoal(cFacingGoal((&locomotion)->GetPosition(), *(const cSPVector3*)::SP::normalized_safe((FpuVector3*)&facing, (const FpuVector3*)&direction), 1.0f, 2.0f));
-        loco->SetSpeed((&locomotion)->GetStandardSpeed(0));
+        {
+            cFacingGoal goal;
+            loco->SetGoal(*(const cFacingGoal*)((::cNavigationGoal*)&goal)->InitToward((float*)&locomotion.GetPosition(), (float*)::SP::normalized_safe((FpuVector3*)&facing, (const FpuVector3*)&direction), 1.0f, 2.0f));
+        }
+        loco->SetSpeed(locomotion.GetStandardSpeed(0));
         return true;
     }
 
