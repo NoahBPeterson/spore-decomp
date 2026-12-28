@@ -15,7 +15,6 @@
 00df6980 335 missing Matrix33 ctor call + inlined 9-dword matrix copy and the duplicated GfxPoint field stores; frame 0x30 vs 0x48 (512 vs 691) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00dfc6f0 817 complete cSPUILayout::Init for "GGENewScenariov3": wstring assign, 0x812160 layout bind, stopwatch init, client-rect centering + 4 unrolled panel-entry appends (size 919/849); difftest UNSUPPORTED (0/400 inputs valid: original faults without a live UI/App/window environment) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00dfe220 443 SP::cSPUIMissions::UpdateMissionFieldsSpace; complete; slot/panel window wiring, panel-id table, mission-field query init. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. difftest UNSUPPORTED (0/400 inputs valid: the original faults on every generated object).
-00dffda0 655 mode dispatch: MSVC register allocation differs (equiv UNSUPPORTED) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00e002b0 596 message handler: MSVC register allocation differs (equiv WEAK) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00df8730  1833  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; complete; same 62 calls/vslots in order, x87 clamp shape + stack-slot/xmm scheduling differ; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00dfc500  0  other: restored from match/slices/s00dfb5b0/s00dfb5b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
