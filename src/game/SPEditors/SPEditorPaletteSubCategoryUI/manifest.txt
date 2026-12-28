@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorPaletteSubCategoryUI.cpp  ?Init@cSPPaletteSubCategoryUI@@QAEXPAVIWindow_s005c_a070@UTFWin@EA@@PAVcSPPaletteCategory@@I@Z  005ca070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
