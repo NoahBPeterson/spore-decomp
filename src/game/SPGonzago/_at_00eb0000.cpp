@@ -3968,52 +3968,51 @@ static __forceinline bool IsBusyState_s00ebb4c0()
 }
 struct TerraformState_s00ebb4c0 { int IsActive(int a); };
 
-// @ 0x00ebb4c0
-void FUN_00ebb4c0(unsigned* p, int a2, int a3)
+static __forceinline float SquaredLengthOf(const Vec3_s00b82470& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+typedef rw::math::fpu::Vector3Template<float, 0> TrackedVector;
+static __forceinline TrackedVector Times(const TrackedVector& v, float f)
 {
-    int mode = (*p & 0x1000) ? 1 : a2;
+    TrackedVector r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+static __forceinline float InverseLengthOf(const TrackedVector& v) { return 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+static __forceinline TrackedVector UnitOf(const TrackedVector& v) { return Times(v, InverseLengthOf(v)); }
+static __forceinline void SetTo(TrackedVector& out, const TrackedVector& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+// Moves a tracked object one step: steers it, keeps it above the ground and the water, and notes whether it moved.
+// @ 0x00ebb4c0
+void FUN_00ebb4c0(unsigned* p, int mode, int owner)
+{
+    Tracked* const self = (Tracked*)p;
+    if (self->mode & 0x1000)
+        mode = 1;
     switch (mode) {
-    case 1: follow_steering((Tracked*)p); break;
-    case 2: advance_to_surface((Tracked*)p); break;
-    case 3: track_camera_ray((Tracked*)p); break;
+    case 1: follow_steering(self); break;
+    case 2: advance_to_surface(self); break;
+    case 3: track_camera_ray(self); break;
     }
 
-    Vector3_s00ebb4c0 saved;
-    saved.x = *(float*)(p + 0x11);
-    saved.y = *(float*)(p + 0x12);
-    saved.z = *(float*)(p + 0x13);
-
-    float* v = (float*)(p + 0x11);
-    float nx = *(float*)(p + 1);
-    float ny = *(float*)(p + 2);
-    float nz = *(float*)(p + 3);
-    v[0] = nx; v[1] = ny; v[2] = nz;
-
-    if ((*p & 1) != 0) {
-        float sum = nx * nx + ny * ny + nz * nz;
-        float r = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->radiusAt(v);
-        if (sum < r * r) {
-            float s = (float)(1.0 / sqrt((double)((nx * nx + ny * ny) + nz * nz) + 1e-08));
-            v[0] = (v[0] * s) * r;
-            v[1] = (v[1] * s) * r;
-            v[2] = (v[2] * s) * r;
-        }
+    cSPVector3& position = *(cSPVector3*)&self->dir3;
+    const cSPVector3 previous(position);
+    self->dir3 = self->dir;
+    if (self->mode & 1) {
+        const float distance = SquaredLengthOf(self->dir);
+        const float radius = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&self->dir3);
+        if (distance < radius * radius)
+            SetTo(*(TrackedVector*)&self->dir3, Times(UnitOf(*(TrackedVector*)&self->dir3), radius));
     }
-    if ((*p & 2) != 0) {
-        float sum = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-        float r = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->waterHeight();
-        if (sum < r * r) {
-            float s = (float)(1.0 / sqrt((double)((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]) + 1e-08));
-            v[0] = (v[0] * s) * r;
-            v[1] = (v[1] * s) * r;
-            v[2] = (v[2] * s) * r;
-        }
+    if (self->mode & 2) {
+        const float distance = SquaredLengthOf(self->dir3);
+        const float radius = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->waterHeight();
+        if (distance < radius * radius)
+            SetTo(*(TrackedVector*)&self->dir3, Times(UnitOf(*(TrackedVector*)&self->dir3), radius));
     }
-    if ((*p & 4) != 0) {
-        SetVector(*(cSPVector3*)v, advance_radial(&saved, *(const cSPVector3*)v, *(float*)(p + 0xb)));
-    }
-    *(unsigned char*)(p + 0x10) =
-        FUN_00eba7f0(a3, &saved, (int*)v, *p, *(unsigned char*)(p + 0x10));
+    if (self->mode & 4)
+        self->dir3 = *(const Vec3_s00b82470*)&advance_radial((void*)&previous, position, self->radius);
+    self->flag = advance_dispatch(owner, (const Vec3_s00b82470*)&previous, &self->dir3, self->mode, self->flag);
 }
 
 // @ 0x00ebb720
