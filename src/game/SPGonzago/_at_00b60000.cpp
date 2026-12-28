@@ -7325,39 +7325,42 @@ void FUN_00b69b30(int handle, IV_s00b6_94a0* widget, int sel)
 }
 
 // @ 0x00b69bd0
-static Vec2* FUN_00b69bd0(Vec2* result, const Vec2* pt, const Vec2* a)
+static Vec2* FUN_00b69bd0(Vec2* result, const Vec2* a, const Vec2* pt)
 {
-    result->x = a->x;
-    result->y = a->y;
-    float px = pt->x;
-    float py = pt->y;
+    Vec2* __restrict r = result;
+    r->x = a->x;
+    r->y = a->y;
+    Vec2 p;
+    p.x = pt->x;
+    p.y = pt->y;
     Vector4 area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&area));
-    if (result->y > py) {
-        float ox = result->x, oy = result->y;
-        result->x = px; result->y = py;
-        px = ox; py = oy;
+    if (r->y > p.y) {
+        Vec2 tmp;
+        tmp.x = r->x;
+        tmp.y = r->y;
+        *r = p;
+        p = tmp;
     }
-    float dx = result->x - px;
-    if (fabsf(dx) >= g_eps) {
-        float dy = result->y - py;
+    float dx = r->x - p.x;
+    if (fabsf(dx) < g_eps) {
+        r->y = 0.0f;
+    } else {
+        float dy = r->y - p.y;
         if (fabsf(dy) > g_eps) {
             float slope = dy / dx;
-            float nx = -result->y / slope + result->x;
-            result->x = nx;
-            result->y = 0.0f;
-            if (nx < 0.0f) {
-                result->y = -nx * slope;
-                result->x = 0.0f;
-            } else if (nx > area.z) {
-                result->y = (area.z - nx) * slope;
-                result->x = area.z;
+            r->x = (0.0f - r->y) / slope + r->x;
+            r->y = 0.0f;
+            if (r->x < 0.0f) {
+                r->y = (0.0f - r->x) * slope;
+                r->x = 0.0f;
+            } else if (r->x > area.z) {
+                r->y = (area.z - r->x) * slope;
+                r->x = area.z;
             }
         }
-    } else {
-        result->y = 0.0f;
     }
-    return result;
+    return r;
 }
 
 // @ 0x00b69cf0
@@ -7407,9 +7410,9 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* pOut, Vec2* pOut2)
                     Vector4 a2;
                     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&a2));
                     Vec2 t;
-                    t.x = ((out->x + gkOne) * a2.z) * g_half;
-                    t.y = ((gkOne - out->y) * a2.w) * g_half;
-                    Vec2* q = FUN_00b69bd0(&t, &cur, (Vec2*)out);
+                    t.x = ((cur.x + gkOne) * a2.z) * g_half;
+                    t.y = ((gkOne - cur.y) * a2.w) * g_half;
+                    Vec2* q = FUN_00b69bd0(&cur, (Vec2*)out, &t);
                     out->x = q->x;
                     out->y = q->y;
                 }

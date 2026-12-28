@@ -100,3 +100,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cWarRaid@@QAEHHPAX@Z  01012450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cGrobWarRaid@@QAEHHH@Z  01012540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??0cSimulatorUniverse_s0101_54f0@@QAE@XZ  010154f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@HappinessDisasterEvent_s0100_f3e0@SP@@QAEN_K@Z  0100fbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

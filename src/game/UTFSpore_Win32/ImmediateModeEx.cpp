@@ -148,28 +148,40 @@ int __cdecl FUN_00963060(int p1, int p2, int p3, int p4, int p5, int p6)
 // @ 0x009630e0
 bool BlobObj::InitWithTag(void* p2, int p3)
 {
+    struct Local {
+        static __forceinline void SetSampler(BuildState* state, unsigned sampler, unsigned type, unsigned value)
+        {
+            state->m_samplerStateDirty[sampler] |= 1u << (type - 1);
+            state->m_samplerStateDynamic[sampler] &= ~(1u << (type - 1));
+            state->m_samplerState[sampler][type] = value;
+        }
+    };
+
     char* self = (char*)this;
     int localIb[3];
-    int localDesc[8];
-    int stateAlloc[4];
+    int resource[4];
+    int compiledResource[4];
+    int stateDesc[8];
+    int compiledDesc[8];
 
-    VertexDescription* vd = (VertexDescription*)((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x48, 4);
-    if (vd == 0) {
-        vd = 0;
+    void* memory = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x48, 4);
+    VertexDescription* vd;
+    if (memory != 0) {
+        resource[1] = 0;
+        resource[2] = 0;
+        resource[3] = 0;
+        resource[0] = (int)memory;
+        vd = (VertexDescription*)FUN_011f34a0((unsigned int*)resource, 4, 0);
     } else {
-        stateAlloc[0] = (int)vd;
-        stateAlloc[1] = 0;
-        stateAlloc[2] = 0;
-        stateAlloc[3] = 0;
-        vd = (VertexDescription*)FUN_011f34a0((unsigned int*)stateAlloc, 4, 0);
+        vd = 0;
     }
     *(VertexDescription**)(self + 8) = vd;
     vd->lockFlags |= 2;
-    VertexElement* e = vd->elements;
+    VertexElement* e = (*(VertexDescription**)(self + 8))->elements;
     e->rwDecl = 0;
     e->type = 1;
-    e[1].type = 4;
     ++e;
+    e->type = 4;
     e->rwDecl = 3;
     ++e;
     e->rwDecl = 5;
@@ -177,7 +189,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
     ++e;
     e->rwDecl = 6;
     e->type = 1;
-    vd->Finalize();
+    (*(VertexDescription**)(self + 8))->Finalize();
 
     *(void**)(self + 0x18) = (void*)FUN_00962ff0((int)&g_166b1b6, *(int*)(self + 8), 0x1000, 1);
     *(unsigned*)(self + 0x10) = 0;
@@ -185,66 +197,55 @@ bool BlobObj::InitWithTag(void* p2, int p3)
 
     IBuf* ib = *(IBuf**)(self + 0x1c);
     if (ib->Lock(2, localIb) != 0) {
-        short* p = (short*)(localIb[0] + 4);
-        short s = 2;
-        do {
-            p[-2] = s - 2;
-            p[1] = s - 2;
-            p[0] = s;
-            p[2] = s;
-            p[-1] = s - 1;
-            p[3] = s + 1;
-            unsigned short next = s + 2;
+        unsigned short* p = (unsigned short*)localIb[0];
+        for (unsigned short i = 0; i < 0x1000; i += 4) {
+            p[0] = i;
+            p[1] = i + 1;
+            p[2] = i + 2;
+            p[3] = i;
+            p[4] = i + 2;
+            p[5] = i + 3;
             p += 6;
-            s += 4;
-            if (next >= 0x1000)
-                break;
-        } while (1);
+        }
         (*(IBuf**)(self + 0x1c))->Unlock((void**)localIb);
     }
 
-    void* sampler = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x28, 4);
-    if (sampler == 0) {
-        sampler = 0;
+    memory = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x28, 4);
+    void* sampler;
+    if (memory != 0) {
+        resource[1] = 0;
+        resource[2] = 0;
+        resource[3] = 0;
+        resource[0] = (int)memory;
+        sampler = f011f9a90((unsigned int *)resource, 1);
     } else {
-        stateAlloc[0] = (int)sampler;
-        stateAlloc[1] = 0;
-        stateAlloc[2] = 0;
-        stateAlloc[3] = 0;
-        sampler = f011f9a90((unsigned int *)stateAlloc, 1);
+        sampler = 0;
     }
     *(void**)(self + 0x20) = sampler;
 
-    ((void (__cdecl*)(void*, unsigned, int))BuildStateGetResourceDescriptor)(localDesc, (unsigned)p2, 1);
-    void* bsMem = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
+    ((void (__cdecl*)(void*, unsigned, int))BuildStateGetResourceDescriptor)(stateDesc, (unsigned)p2, 1);
+    memory = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(stateDesc[0], stateDesc[1]);
     BuildState* bs;
-    if (bsMem == 0) {
-        bs = 0;
+    if (memory != 0) {
+        resource[1] = 0;
+        resource[2] = 0;
+        resource[3] = 0;
+        resource[0] = (int)memory;
+        bs = (BuildState *)(BuildStateInitialize((ResourceMem *)resource, (unsigned)p2, 1));
     } else {
-        stateAlloc[0] = (int)bsMem;
-        stateAlloc[1] = 0;
-        stateAlloc[2] = 0;
-        stateAlloc[3] = 0;
-        bs = (BuildState *)(BuildStateInitialize((ResourceMem *)stateAlloc, (unsigned)p2, 1));
+        bs = 0;
     }
 
-    for (int i = 0; i < 2; ++i) {
-        bs->m_samplerStateDirty[i] |= 0x10;
-        bs->m_samplerStateDynamic[i] &= ~0x10u;
-        bs->m_samplerState[i][5] = 2;
-        bs->m_samplerStateDirty[i] |= 0x20;
-        bs->m_samplerStateDynamic[i] &= ~0x20u;
-        bs->m_samplerState[i][6] = 2;
-        bs->m_samplerStateDirty[i] |= 0x40;
-        bs->m_samplerStateDynamic[i] &= ~0x40u;
-        bs->m_samplerState[i][7] = 0;
-        bs->m_samplerStateDirty[i] |= 1;
-        bs->m_samplerStateDynamic[i] &= ~1u;
-        bs->m_samplerState[i][1] = 3;
-        bs->m_samplerStateDirty[i] |= 2;
-        bs->m_samplerStateDynamic[i] &= ~2u;
-        bs->m_samplerState[i][2] = 3;
-    }
+    Local::SetSampler(bs, 0, 5, 2);
+    Local::SetSampler(bs, 0, 6, 2);
+    Local::SetSampler(bs, 1, 5, 2);
+    Local::SetSampler(bs, 1, 6, 2);
+    Local::SetSampler(bs, 0, 7, 0);
+    Local::SetSampler(bs, 1, 7, 0);
+    Local::SetSampler(bs, 0, 1, 3);
+    Local::SetSampler(bs, 0, 2, 3);
+    Local::SetSampler(bs, 1, 1, 3);
+    Local::SetSampler(bs, 1, 2, 3);
 
     bs->D3D9SetRenderState(0x13, 5, 0);
     bs->D3D9SetRenderState(0x14, 6, 0);
@@ -265,21 +266,22 @@ bool BlobObj::InitWithTag(void* p2, int p3)
 
     bs->D3D9SetVertexDescriptor(*(void**)(self + 8), 0);
     if (p3 != 0) {
-        p2 = (void*)((unsigned)p2 & 0xffffff00u);
-        bs->D3D9SetShaderData(p3, &p2, 1, 1, 4, 3);
+        bool enabled = false;
+        bs->D3D9SetShaderData(p3, &enabled, 1, 1, 4, 3);
     }
     bs->FUN_011f9c10(4, 1);
-    CompiledState_D3D9GetResourceDescriptor(localDesc, (const State_s011eec00 *)bs, (const State_s011eec00 *)bs);
+    CompiledState_D3D9GetResourceDescriptor(compiledDesc, (const State_s011eec00 *)bs, (const State_s011eec00 *)bs);
 
-    void* compiled = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
-    if (compiled == 0) {
-        compiled = 0;
+    memory = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(compiledDesc[0], compiledDesc[1]);
+    void* compiled;
+    if (memory != 0) {
+        compiledResource[1] = 0;
+        compiledResource[2] = 0;
+        compiledResource[3] = 0;
+        compiledResource[0] = (int)memory;
+        compiled = ((void* (__cdecl*)(int*, BuildState*))CompiledState_D3D9InitializePair)(compiledResource, bs);
     } else {
-        stateAlloc[0] = (int)compiled;
-        stateAlloc[1] = 0;
-        stateAlloc[2] = 0;
-        stateAlloc[3] = 0;
-        compiled = ((void* (__cdecl*)(int*, BuildState*))CompiledState_D3D9InitializePair)(stateAlloc, bs);
+        compiled = 0;
     }
     *(void**)(self + 4) = compiled;
     bs->Release();

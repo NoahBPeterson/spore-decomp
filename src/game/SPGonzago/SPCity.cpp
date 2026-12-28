@@ -4216,7 +4216,8 @@ struct cSPTimer_s00be_10d0 {
 };
 struct HolderObj { char pad[0x18]; void* mpOwner; };
 struct Ceeder { __forceinline void ceed50(void* a, u32* out) { ((void (__thiscall*)(void*, void*, u32*))&::FUN_00ceed50)(this, a, out); } }; // 0xceed50
-#define kCeeder ((Ceeder*)0x169c255)
+extern Ceeder g_169c255;                                            // 0x0169c255
+#define kCeeder (&g_169c255)
 __forceinline void FUN_00e3c7c0(u32 nKey, const void* pA, const void* pB, const Vector3* pZero, int nKeyA, int nKeyB, int nZero) { ((void (__cdecl*)(u32, const void*, const void*, const Vector3*, int, int, int))(Rec_s00e3_c7c0* (__cdecl*)(unsigned int, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, int, int, int))&::FUN_00e3c7c0)(nKey, pA, pB, pZero, nKeyA, nKeyB, nZero); } // 0xe3c7c0
 void  FUN_00bd2310(void* noun, void* self);                         // 0xbd2310
 namespace rw { namespace math { namespace fpu {
@@ -7096,47 +7097,44 @@ void __cdecl FUN_00bd7640(int object, int command)
 // @ 0x00bd7760
 bool Sim_s00bd70b0::FUN_00bd7760(int param_2, int* param_3)
 {
-    void* self = this;
     if (param_2 == 0x1a0219e) {
-        int kind = param_3[2];
-        if (kind != 3 && kind != 4) return false;
+        if (param_3[2] != 3 && param_3[2] != 4)
+            return false;
         int* h = (int*)param_3[4];
-        if (h == 0) return true;
-        int r = ((Fn_i_vi_s00bd70b0)(*(void***)h)[0xc / 4])(h, 0x1186577);
-        if (r == 0) return true;
-        if (kind == 3)
-            ((Fn_i_vi_s00bd70b0)(*(void***)self)[0x2c / 4])(self, r);
-        if (kind == 4)
-            ((Fn_i_vi_s00bd70b0)(*(void***)self)[0x2c / 4])(self, r);
+        if (h != 0) {
+            int r = ((Fn_i_vi_s00bd70b0)(*(void***)h)[0xc / 4])(h, 0x1186577);
+            if (r != 0) {
+                if (param_3[2] == 3)
+                    ((Fn_i_vi_s00bd70b0)(*(void***)this)[0x2c / 4])(this, r);
+                if (param_3[2] == 4)
+                    ((Fn_i_vi_s00bd70b0)(*(void***)this)[0x2c / 4])(this, r);
+            }
+        }
         return true;
     }
     void* s = ((Fn_p_v_s00bd70b0)(*(void***)param_3)[0x10 / 4])(param_3);
     int* node = (int*)((Fn_i_vi_s00bd70b0)(*(void***)s)[0x1c / 4])(s, 0);
-    int* found = 0;
-    if (node != 0 && (*(unsigned char*)((char*)node + 0x10) & 0x30) != 0)
+    int* found;
+    if ((*(unsigned char*)((char*)node + 0x10) & 0x30) != 0)
         found = (int*)*node;
-    else if (node != 0 && *(short*)((char*)node + 0x12) != 0)
+    else if (*(short*)((char*)node + 0x12) != 0)
         found = node;
-    int* ab = 0;
-    if (found != 0) {
-        ab = (int*)((Fn_i_vi_s00bd70b0)(*(void***)found)[0xc / 4])(found, 0x17f243b);
+    else
+        found = 0;
+    int* ab = found ? (int*)((Fn_i_vi_s00bd70b0)(*(void***)found)[0xc / 4])(found, 0x17f243b) : 0;
+    if (found != 0)
         ((Fn_i_vi_s00bd70b0)(*(void***)found)[0xc / 4])(found, 0x1186577);
-    }
-    int* p = (int*)((Fn_i_vi_s00bd70b0)(*(void***)s)[0x1c / 4])(s, 1);
-    int payload = *p;
+    int payload = *(int*)((Fn_i_vi_s00bd70b0)(*(void***)s)[0x1c / 4])(s, 1);
     ((Fn_i_vi_s00bd70b0)(*(void***)s)[0x1c / 4])(s, 2);
-    if (ab != 0) {
-        int v = ((Fn_i_vi_s00bd70b0)(*(void***)ab)[0xc / 4])(ab, 0x2a37e34);
-        if (v != 0)
-            DAT_0168bd68 = ((Fn_i_vi_s00bd70b0)(*(void***)ab)[0xc / 4])(ab, 0x2a37e34);
-    }
-    if (param_2 == 0x2a650a0) {
-        if (ab != 0)
-            FUN_00bd6e00((cCheatObject*)((Fn_i_vi_s00bd70b0)(*(void***)ab)[0xc / 4])(ab, 0x2a37e34));
-        else
-            FUN_00bd6e00(0);
-    } else if (param_2 == 0x2a650a1) {
+    if (ab != 0 && ((Fn_i_vi_s00bd70b0)(*(void***)ab)[0xc / 4])(ab, 0x2a37e34) != 0)
+        DAT_0168bd68 = ((Fn_i_vi_s00bd70b0)(*(void***)ab)[0xc / 4])(ab, 0x2a37e34);
+    switch (param_2) {
+    case 0x2a650a0:
+        FUN_00bd6e00(ab ? (cCheatObject*)((Fn_i_vi_s00bd70b0)(*(void***)ab)[0xc / 4])(ab, 0x2a37e34) : 0);
+        break;
+    case 0x2a650a1:
         FUN_00bd7640(DAT_0168bd68, payload);
+        break;
     }
     return true;
 }
@@ -9578,47 +9576,49 @@ cCulturalTarget_s00bd_a190::~cCulturalTarget_s00bd_a190()
 // @ 0x00bdad60
 bool cCulturalTarget_s00bd_a190::RemoveAttacker(cGameData_s00bd_a190* pTarget)
 {
-    uint32_t nKey = pTarget ? (uint32_t)pTarget->Cast(kCultureTargetCastType) : 0;
-    int32_t nCount = (int32_t)(((char*)mAttackers.mpEnd - (char*)mAttackers.mpBegin) >> 2);
+    typedef EA::AutoRefCount<OwnerObj> AttackerRef;
+    struct AttackerVec {                                 // eastl::vector<EA::AutoRefCount<...>>
+        AttackerRef* mpBegin;
+        AttackerRef* mpEnd;
+        AttackerRef* mpCapacity;
+        uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        bool empty() const { return mpBegin == mpEnd; }
+        AttackerRef& operator[](uint32_t n) { return *(mpBegin + n); }
+        AttackerRef& front() { return *mpBegin; }
+        void pop_back() { --mpEnd; mpEnd->~AttackerRef(); }
+    };
+    struct Target {
+        char        pad000[0x1d8];
+        int32_t     mAttackState;                        // +0x1d8
+        uint32_t    mAttackerPoliticalID;                // +0x1dc
+        char        pad1e0[0x14];
+        AttackerVec mAttackers;                          // +0x1f4
+    };
+    Target* self = (Target*)this;
+    bool bResult = false;
+    OwnerObj* pKey = pTarget ? (OwnerObj*)pTarget->Cast(kCultureTargetCastType) : 0;
+    int32_t i = 0;
+    int32_t nCount = self->mAttackers.size();
     int32_t nIndex = -1;
-    uint8_t bResult = 0;
-    if (nCount > 0) {
-        for (int32_t i = 0; i < nCount; ++i) {
-            if (nIndex >= 0)
-                break;
-            if (((uint32_t*)mAttackers.mpBegin)[i] == nKey)
-                nIndex = i;
-        }
-        if (nIndex >= 0) {
-            for (; nIndex < nCount - 1; ++nIndex) {
-                cGameData_s00bd_a190** pSlot = &((cGameData_s00bd_a190**)mAttackers.mpBegin)[nIndex];
-                cGameData_s00bd_a190* pNew = pSlot[1];
-                cGameData_s00bd_a190* pOld = pSlot[0];
-                if (pNew != pOld) {
-                    if (pNew)
-                        pNew->AddRef();
-                    pSlot[0] = pNew;
-                    if (pOld)
-                        pOld->Release();
-                }
-            }
-            mAttackers.mpEnd = (char*)mAttackers.mpEnd - 4;
-            cGameData_s00bd_a190* pLast = *(cGameData_s00bd_a190**)mAttackers.mpEnd;
-            if (pLast)
-                pLast->Release();
-            bResult = 1;
-        }
+    for (; i < nCount && nIndex < 0; ++i) {
+        if (self->mAttackers[i] == pKey)
+            nIndex = i;
     }
-    if (mAttackState != 0) {
-        if (mAttackers.mpBegin == mAttackers.mpEnd) {
-            mAttackState = 1;
-            mAttackerPoliticalID = 0xffffffff;
+    if (nIndex >= 0) {
+        --nCount;
+        for (int32_t j = nIndex; j < nCount; ++j)
+            self->mAttackers[j] = self->mAttackers[j + 1];
+        self->mAttackers.pop_back();
+        bResult = true;
+    }
+    if (self->mAttackState != 0) {
+        if (self->mAttackers.empty()) {
+            self->mAttackState = 1;
+            self->mAttackerPoliticalID = 0xffffffff;
             return bResult;
         }
-        mAttackState = 2;
-        cGameData_s00bd_a190* pFirst = *(cGameData_s00bd_a190**)mAttackers.mpBegin;
-        cCityCiv* pCiv = (cCityCiv*)((char*)pFirst + 0x508);
-        mAttackerPoliticalID = (uint32_t)pCiv->GetPoliticalID();
+        self->mAttackState = 2;
+        self->mAttackerPoliticalID = (uint32_t)self->mAttackers.front()->mSub508.GetID();
     }
     return bResult;
 }
@@ -13221,24 +13221,22 @@ void cSPPlanetNoun::Tick1()
     for (IntMapNode* node = (IntMapNode*)map1.mAnchor.mpNodeLeft; node != anchor;
          node = (IntMapNode*)RBTreeIncrement(node)) {
         int key = node->mKey;
-        int* val = &node->mValue;
-        if (key != base && *val >= 1) {
-            void* nobj = SP::NounManager()->GetCivilizationById(key);
-            if (nobj == 0) {
+        if (key != base && node->mValue >= 1) {
+            int* val = &node->mValue;
+            if (SP::NounManager()->GetCivilizationById(key) != 0) {
+                int out;
+                kCeeder->ceed50(this, (u32*)&out);
+                if (out > 0) {
+                    const int& least = (*val < out) ? *val : out;
+                    out = least;
+                    map1[base] += out;
+                    map3[key] += out;
+                    *val -= out;
+                    ((cCastingManager*)SP::CastingManager())->FUN_00ac8cd0((int)this, 0);
+                }
+            } else {
                 map1[base] += *val;
                 *val = 0;
-            } else {
-                u32 out = 0;
-                kCeeder->ceed50(this, &out);
-                if ((int)out > 0) {
-                    int take = (int)out;
-                    if (take > *val)
-                        take = *val;
-                    map1[base] += take;
-                    map3[key] += take;
-                    *val -= take;
-                    ((PendingObj*)SP::CastingManager())->ac8cd0(this, 0);
-                }
             }
         }
     }

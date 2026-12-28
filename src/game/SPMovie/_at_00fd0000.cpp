@@ -2761,30 +2761,25 @@ __declspec(noinline) void FUN_00fd5e90(Vp6Ctx_s00fd52c0** pp)
 // @ 0x00fd5ee0
 __declspec(noinline) Vp6Ctx_s00fd52c0* FUN_00fd5ee0(void)
 {
+    struct Config { int width, height, f08, f0c, f10; };     // the five words at +0x150
+    struct Block { u16 words[11]; };                         // +0x39a2..+0x39b7
+    const Config init = { 0, 0, 0, 0, 0 };
     Vp6Ctx_s00fd52c0* p = (Vp6Ctx_s00fd52c0*)FUN_00fd47a0(0x3b64, 0);
-    if (p != 0) {
-        memset(p, 0, 0x3b64);
-        p->width = 0;
-        p->height = 0;
-        p->f158 = 0;
-        p->f15c = 0;
-        p->f160 = 0;
-        if (FUN_00fd5e00(p) != 0) {
-            p->f16c = 0;
-            p->f164 = 0;
-            p->filterTab = p_vp6_filter_;
-            p->f39a2 = 0;
-            p->f39a6 = 0;
-            p->f39aa = 0;
-            p->f39ae = 0;
-            p->f39b2 = 0;
-            p->f39b6 = 0;
-            memset(p->f39b8, 0, 0x18c);
-            return p;
-        }
+    if (p == 0)
+        return 0;
+    memset(p, 0, 0x3b64);
+    *(Config*)&p->width = init;
+    if (FUN_00fd5e00(p) == 0) {
         FUN_00fd47b0(p);
+        return 0;
     }
-    return 0;
+    p->f16c = 0;
+    p->f164 = 0;
+    p->filterTab = p_vp6_filter_;
+    _ReadWriteBarrier();
+    *(Block*)&p->f39a2 = Block();
+    memset(p->f39b8, 0, 0x18c);
+    return p;
 }
 
 // @ 0x00fd5fa0

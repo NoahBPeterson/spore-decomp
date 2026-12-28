@@ -1197,22 +1197,18 @@ int cHeightCodec::Decode(unsigned desc)
     if ((desc & 0xffe00000) != 0xffe00000)
         return -1;
 
-    unsigned char dim = (unsigned char)(4 - ((desc >> 0x11) & 3));
-    unsigned char bit9 = (unsigned char)((desc >> 9) & 1);
-    mBit42 = bit9;
-    unsigned char type43 = (unsigned char)((desc >> 6) & 3);
-    mType43 = type43;
-    mCellDim = dim;
-    mType44 = (unsigned char)((desc >> 4) & 3);
-    mBit3f = (unsigned char)((desc >> 0x10) & 1);
-    mBit45 = (unsigned char)((desc >> 3) & 1);
-    unsigned char nibble40 = (unsigned char)((desc >> 0xc) & 0xf);
     mBit3e = (unsigned char)((desc >> 0x13) & 1);
-    mNibble40 = nibble40;
+    mCellDim = (unsigned char)(4 - ((desc >> 0x11) & 3));
+    mBit3f = (unsigned char)((desc >> 0x10) & 1);
+    mNibble40 = (unsigned char)((desc >> 0xc) & 0xf);
+    mBit42 = (unsigned char)((desc >> 9) & 1);
+    mType43 = (unsigned char)((desc >> 6) & 3);
+    mType44 = (unsigned char)((desc >> 4) & 3);
+    mBit45 = (unsigned char)((desc >> 3) & 1);
     mBit46 = (unsigned char)((desc >> 2) & 1);
 
     if ((desc & 0x100000) != 0) {
-        mMode3b = (unsigned char)(((desc >> 0x13) & 1) == 0);
+        mMode3b = (unsigned char)(mBit3e == 0);
         mMode3a = 0;
     } else {
         mMode3b = 1;
@@ -1220,40 +1216,33 @@ int cHeightCodec::Decode(unsigned desc)
     }
 
     int type10 = (desc >> 0xa) & 3;
-    unsigned char mode3c;
     if (mMode3a != 0) {
-        mode3c = (unsigned char)(type10 + 6);
-        mIndex41 = mode3c;
+        mIndex41 = (unsigned char)(type10 + 6);
+        mMode3c = (unsigned char)(type10 + 6);
     } else {
         mIndex41 = (unsigned char)(mMode3b * 3 + type10);
-        mode3c = (unsigned char)((mMode3b ? 3 : 0) + type10);
+        mMode3c = (unsigned char)((mMode3b ? 3 : 0) + type10);
     }
-    mMode3c = mode3c;
 
-    mBlockCount = (unsigned char)((type43 != 3) + 1);
-    unsigned size = g_sizeTable[mIndex41];
-    mSize08 = size;
-    mSize04 = size;
+    mBlockCount = (unsigned char)((mType43 != 3) + 1);
+    mSize04 = mSize08 = g_sizeTable[mIndex41];
 
-    if (nibble40 == 0)
+    if (mNibble40 == 0)
         return -1;
 
-    unsigned char mode3b = mMode3b;
-    int blockSize = g_spanTable[((mode3b * 3 + dim) << 4) + nibble40];
-    mBlockSize = blockSize;
+    mBlockSize = g_spanTable[((mMode3b * 3 + mCellDim) << 4) + mNibble40];
 
-    if (dim == 1) {
-        mComputedSize = (blockSize * 0x2ee0 / (int)mSize04 + bit9) * 4 - 4;
+    if (mCellDim == 1) {
+        mComputedSize = (mBlockSize * 0x2ee0 / (int)mSize04 + mBit42) * 4 - 4;
         return 0;
     }
 
-    int computed = blockSize * 0x23280 / (int)mSize04;
-    mComputedSize = computed;
-    if (dim == 3 && mode3b != 0)
-        mComputedSize = computed >> 1;
-    if (bit9 != 0)
+    mComputedSize = mBlockSize * 0x23280 / (int)mSize04;
+    if (mCellDim == 3 && mMode3b != 0)
+        mComputedSize >>= 1;
+    if (mBit42 != 0)
         ++mComputedSize;
-    mComputedSize += -4;
+    mComputedSize -= 4;
     return 0;
 }
 

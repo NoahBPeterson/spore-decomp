@@ -1843,39 +1843,49 @@ float SP::BiosphereCollapseEvent::GetEventFrequency(uint64_t deltaMs)
 // @ 0x0100fbc0
 double SP::HappinessDisasterEvent_s0100_f3e0::GetEventFrequency(uint64_t deltaMs)
 {
-    float fDelta = (float)deltaMs;
-    mTimeSinceLastEvent = mTimeSinceLastEvent + fDelta;
-    SpaceGameData_s0100_f3e0* pData = ((SpaceGame_s0100_f3e0*)SpaceGameGet())->mpData;
-    IntVector* pPlanets = &pData->mPlanets;
-    int nPlanets = pPlanets->mpEnd - pPlanets->mpBegin;
-    if (nPlanets <= 0)
-        return 0.0f;
-    void* pPlanet = (void*)pPlanets->mpBegin[SP::sMathRandom.RandomUint32Uniform(nPlanets)];
-    if (!((cGameNounOwner_s0100_f3e0*)pPlanet)->FUN_00b8d9a0())
-        return 0.0f;
-    void* pRef = 0;
-    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pPlanet, (n00bb59b0::cPlanet**)&pRef);
-    if (((PlanetRecord_s0100_f3e0*)pRef)->mUncolonized != 0) {
-        ResetPlanet_s0100_f3e0(&pRef);
-        return 0.0f;
+    struct Tuning {
+        static __forceinline float GetTimeToHalf(const SP::cPropertyList* pTuning, void* pPlanet)
+        {
+            float fRate = 0.0f;
+            SP::GetFloatProperty(pTuning, 0x4f3b63f, fRate);
+            if (((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8e040(g_placeHappinessBooster))
+                fRate *= 2.0f;
+            if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPleasingPerformance))
+                fRate *= 3.0f;
+            fRate = ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * fRate;
+            return fRate;
+        }
+        static __forceinline float Get(const SP::cPropertyList* pTuning, uint32_t id)
+        {
+            float value = 0.0f;
+            SP::GetFloatProperty(pTuning, id, value);
+            return value;
+        }
+    };
+    const float fDelta = (float)deltaMs;
+    mTimeSinceLastEvent += fDelta;
+    const IntVector& planets = ((SpaceGame_s0100_f3e0*)SpaceGameGet())->mpData->mPlanets;
+    const int nPlanets = planets.mpEnd - planets.mpBegin;
+    if (nPlanets > 0) {
+        void* const pPlanet = (void*)planets.mpBegin[SP::sMathRandom.RandomUint32Uniform(nPlanets)];
+        if (((cGameNounOwner_s0100_f3e0*)pPlanet)->FUN_00b8d9a0()) {
+            void* pRef = 0;
+            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pPlanet, (n00bb59b0::cPlanet**)&pRef);
+            if (((PlanetRecord_s0100_f3e0*)pRef)->mUncolonized == 0) {
+                if (mTimeSinceLastEvent > Tuning::Get((const SP::cPropertyList*)g_16dc798->mTuning.mpObject, 0x4f3b63e) * kfThousand) {
+                    float fRate = Tuning::GetTimeToHalf((const SP::cPropertyList*)g_16dc798->mTuning.mpObject, pPlanet);
+                    m08 = ((cStarRecordRef_s0100_f3e0*)pPlanet)->GetCommContext();
+                    fRate = (float)sProbabilityFromElapsedTime(fDelta * 0.001f, fRate);
+                    if (pRef)
+                        PlanetRelease_s0100_f3e0(pRef);
+                    return fRate;
+                }
+            }
+            if (pRef)
+                PlanetRelease_s0100_f3e0(pRef);
+        }
     }
-    float fRate = 0.0f;
-    SP::GetFloatProperty((const SP::cPropertyList*)g_16dc798->mTuning.mpObject, 0x4f3b63e, fRate);
-    if (mTimeSinceLastEvent <= fRate * kfThousand) {
-        ResetPlanet_s0100_f3e0(&pRef);
-        return 0.0f;
-    }
-    SP::GetFloatProperty((const SP::cPropertyList*)g_16dc798->mTuning.mpObject, 0x4f3b63f, fRate);
-    if (((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8e040(g_placeHappinessBooster))
-        fRate = fRate * 2.0f;
-    if (HasTraitBonus(SP::cSPSimulatorSpaceGame::kTraitPleasingPerformance))
-        fRate = fRate * 3.0f;
-    fRate = ((cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * fRate;
-    m08 = ((cStarRecordRef_s0100_f3e0*)pPlanet)->GetCommContext();
-    fRate = (float)sProbabilityFromElapsedTime(fDelta * 0.001f, fRate);
-    if (pRef)
-        PlanetRelease_s0100_f3e0(pRef);
-    return fRate;
+    return 0.0f;
 }
 
 // @ 0x0100fdb0

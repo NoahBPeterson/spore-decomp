@@ -5379,63 +5379,60 @@ Simulator_cFruitGroup::~Simulator_cFruitGroup()
 // @ 0x00b01b50
 void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
 {
-    u8* self = (u8*)this;
-    if (*((u32*)self + 0x1cc / 4) == mode && force == 0) {
+    struct Effect {
+        virtual void AddRef() = 0;
+        virtual void Release() = 0;
+        virtual void Start(int transition) = 0;
+        virtual void Stop(int hard) = 0;
+        virtual void v10() = 0;
+        virtual void v14() = 0;
+        virtual void SetTransform(const XformMsg& transform) = 0;
+    };
+    struct Effects {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0;
+        virtual bool CreateVisualEffect(u32 instanceId, u32 groupId, Effect** out) = 0;
+    };
+    struct EffectRef {
+        Effect* p;
+        __forceinline void Clear() { Effect* old = p; if (old) { p = 0; old->Release(); } }
+        __forceinline Effect** AsPPTypeParam() { Clear(); return &p; }
+    };
+    struct Group {
+        char pad00[0x5c];
+        Vector3 mPosition;
+        f32 mScale;
+        Simulator::Matrix3 mOrientation;
+        char pad90[0x1cc - 0x90];
+        u32 mMode;
+        EffectRef mEffect;
+    };
+    Group* self = (Group*)this;
+    if (self->mMode == mode && force == 0)
         return;
-    }
-    if (mode > 2) {
+    if (mode > 2)
         return;
+    self->mMode = mode;
+    if (self->mEffect.p) {
+        self->mEffect.p->Stop(1);
+        self->mEffect.Clear();
     }
-    u32* slot = (u32*)(self + 0x1d0);
-    *(u32*)(self + 0x1cc) = mode;
-    if (*slot != 0) {
-        void* cur = (void*)*slot;
-        (*(void(__thiscall**)(void*, int))((char*)vtbl(cur) + 0xc))(cur, 1);
-        void* c2 = (void*)*slot;
-        if (c2 != 0) {
-            *slot = 0;
-            (*(void(__thiscall**)(void*))((char*)vtbl(c2) + 4))(c2);
-        }
+    switch (self->mMode) {
+    case 1:
+        ((Effects*)::SP::EffectsManager())->CreateVisualEffect(gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, self->mEffect.AsPPTypeParam());
+        break;
+    case 2:
+        ((Effects*)::SP::EffectsManager())->CreateVisualEffect(gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, self->mEffect.AsPPTypeParam());
+        break;
     }
-    if (*(u32*)(self + 0x1cc) == 1) {
-        void* em = (void*)::SP::EffectsManager();
-        void* cur = (void*)*slot;
-        if (cur != 0) {
-            *slot = 0;
-            (*(void(__thiscall**)(void*))((char*)vtbl(cur) + 4))(cur);
-        }
-        (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, slot);
-    } else if (*(u32*)(self + 0x1cc) == 2) {
-        void* em = (void*)::SP::EffectsManager();
-        void* cur = (void*)*slot;
-        if (cur != 0) {
-            *slot = 0;
-            (*(void(__thiscall**)(void*))((char*)vtbl(cur) + 4))(cur);
-        }
-        (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, slot);
-    }
-    if (*slot != 0) {
-        u8 msg[0x38];
-        ((XformMsg*)msg)->XformMsg::XformMsg();
-        *(u32*)(msg + 4) = *(u32*)(self + 0x5c);
-        *(u32*)(msg + 8) = *(u32*)(self + 0x60);
-        *(u32*)(msg + 0xc) = *(u32*)(self + 0x64);
-        *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
-        *(u16*)(msg + 0) |= 4;
-        f32 scale = *(f32*)(self + 0x68) * 1.5f;
-        for (int i = 0; i < 9; i++) {
-            *(u32*)(msg + 0x14 + i * 4) = *(u32*)(self + 0x6c + i * 4);
-        }
-        u16 w = *(u16*)(msg + 2);
-        *(u16*)(msg + 0) |= 2;
-        w = (u16)(w + 1);
-        w = (u16)(w + 1);
-        *(u16*)(msg + 2) = w;
-        *(f32*)(msg + 0x10) = scale;
-        void* target = (void*)*slot;
-        (*(void(__thiscall**)(void*, u8*))((char*)vtbl(target) + 0x18))(target, msg);
-        void* t2 = (void*)*slot;
-        (*(void(__thiscall**)(void*, int))((char*)vtbl(t2) + 8))(t2, 0);
+    if (self->mEffect.p) {
+        XformMsg transform;
+        ((::cSPTransform&)transform).SetTranslation((const cSPVector3&)self->mPosition);
+        ((::cSPTransform&)transform).SetRotation((const cSPMatrix3&)self->mOrientation);
+        ((::cSPTransform&)transform).SetScale(self->mScale * 1.5f);
+        self->mEffect.p->SetTransform(transform);
+        self->mEffect.p->Start(0);
     }
 }
 
@@ -10032,39 +10029,55 @@ void cCreatureHitBoxes::FUN_00b091d0()
 // @ 0x00b09340
 void cBigList::FUN_00b09340(rw::math::fpu::Vector3Template<float, 0>* p, float radius, SPVec* out, bool full, rw::math::fpu::Vector3Template<float, 0>* filter)
 {
+    struct Key {
+        uint32_t mInstanceId;
+        uint32_t mTypeId;
+        uint32_t mGroupId;
+        bool operator==(const Key& other) const
+        {
+            return mInstanceId == other.mInstanceId && mTypeId == other.mTypeId && mGroupId == other.mGroupId;
+        }
+    };
+    struct PointList : SPVec {
+        __forceinline void push_back(const cSortPoint* const& value)
+        {
+            if (mpEnd < mpCapacity)
+                ::new ((void*)mpEnd++) const cSortPoint*(value);
+            else
+                DoInsertKey(mpEnd, (const uint32_t&)value);
+        }
+    };
+    struct PointSorter {
+        static __forceinline void Sort(cSortPoint** first, cSortPoint** last, cNearestPointFirst compare)
+        {
+            eastl::sort(first, last, compare);
+        }
+    };
+
     const int n = (int)(mpEnd - mpBegin);
     if (n == 0)
     {
-        out->erase(out->mpBegin, out->mpEnd);
+        ((QueryResultVec*)out)->clear();
         return;
     }
 
     out->FUN_00d01790(Min(n, 0x20));
 
-    for (BigElem_s00b0_8670* e = mpBegin; e != mpEnd; ++e)
+    const Key* key = (const Key*)filter;
+    for (BigElem_s00b0_8670 *e = mpBegin, *end = mpEnd; e != end; ++e)
     {
-        if (filter != 0 &&
-            memcmp(filter, &e->mCmp0, sizeof(Vector3)) != 0 &&
-            memcmp(filter, &e->mCmp1, sizeof(Vector3)) != 0 &&
-            memcmp(filter, &e->mCmp2, sizeof(Vector3)) != 0)
-            continue;
-
-        const float dy = e->mPos.y - p->y;
-        const float dz = e->mPos.z - p->z;
-        const float dx = e->mPos.x - p->x;
-        const float rr = e->mRadius + radius;
-        const float d = dy * dy + dz * dz + dx * dx;
-        if (rr * rr > d)
+        if (key == 0 || *key == (const Key&)e->mCmp0 || *key == (const Key&)e->mCmp1 || *key == (const Key&)e->mCmp2)
         {
-            if (out->mpEnd < out->mpCapacity)
-                *out->mpEnd++ = (uint32_t)&e->mPos;
-            else
-                out->DoInsertKey(out->mpEnd, (const uint32_t&)e->mPos);
+            const cSortPoint& point = (const cSortPoint&)e->mPos;
+            const float reach = e->mRadius + radius;
+            const cSortPoint delta = SortSubtract(point, *p);
+            if (SortPointLengthSquared(delta) < reach * reach)
+                ((PointList*)out)->push_back(&point);
         }
     }
 
     if (full)
-        eastl::sort((cSortPoint**)out->mpBegin, (cSortPoint**)out->mpEnd, cNearestPointFirst(p->x, p->y, p->z));
+        PointSorter::Sort((cSortPoint**)out->mpBegin, (cSortPoint**)out->mpEnd, cNearestPointFirst(p->x, p->y, p->z));
 }
 
 // @ 0x00b09510

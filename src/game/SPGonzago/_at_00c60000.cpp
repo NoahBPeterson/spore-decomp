@@ -1120,6 +1120,11 @@ extern "C" double __cdecl fabs(double);
 #define P4(n) virtual void p##n##a(); virtual void p##n##b(); virtual void p##n##c(); virtual void p##n##d();
 struct V3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
+// A by-value copy of a V3: Ctrl_s00c6_7560__g7::Attach (0x00c67730) reads its target's position through one.
+struct V3c {
+    float x, y, z;
+    V3c(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+};
 static inline float fabsf_(float v) { return (float)fabs((double)v); }
 struct AppObj_s00c6_7560 {
     P4(0) P4(1) P4(2) P4(3) P4(4)
@@ -3861,24 +3866,34 @@ void Vec12Vector::Insert(Vec3f_s00c6* pos, unsigned n, const Vec3f_s00c6& value)
 void Ctrl_s00c6_7560__g7::Attach(CtrlTarget* target)
 {
     if (mpTargetRef != 0) {
-        if (target == 0) {
+        if (target != 0) {
+            mpTargetRef->mFlags |= 1u;
+        } else {
             mpTargetRef->mFlags &= ~1u;
             return;
         }
-        mpTargetRef->mFlags |= 1u;
     }
     if (target == 0)
         return;
 
     bool changed = false;
 
-    V3 pos = *target->GetPosition();
+    V3c pos(*target->GetPosition());
     if (mPos.x != pos.x || mPos.y != pos.y || mPos.z != pos.z) {
-        mPos = pos;
+        mPos = (const V3&)pos;
         changed = true;
     }
 
-    Quat q = *target->GetOrientation();
+    const Quat* orientation = target->GetOrientation();
+    float qx = orientation->x;
+    float qy = orientation->y;
+    float qz = orientation->z;
+    float qw = orientation->w;
+    Quat q;
+    q.x = qx;
+    q.y = qy;
+    q.z = qz;
+    q.w = qw;
     if (mOut.x != q.x || mOut.y != q.y || mOut.z != q.z || mOut.w != q.w) {
         mOut = q;
         changed = true;
@@ -5427,28 +5442,76 @@ void SimOrnament::Destroy()
 // @ 0x00c6fb80
 bool SimSpatial::LoadModelOrnament(void* pModel)
 {
+    struct FlagTag { bool value; };
+    struct SpatialView {
+        virtual void v00() = 0;
+        virtual void v01() = 0;
+        virtual void v02() = 0;
+        virtual void v03() = 0;
+        virtual void v04() = 0;
+        virtual void v05() = 0;
+        virtual void v06() = 0;
+        virtual void v07() = 0;
+        virtual void v08() = 0;
+        virtual void v09() = 0;
+        virtual void v0a() = 0;
+        virtual void* GetPosition() = 0;                     // +0x2c
+        virtual void v0c() = 0;
+        virtual void v0d() = 0;
+        virtual void v0e() = 0;
+        virtual void v0f() = 0;
+        virtual void v10() = 0;
+        virtual void v11() = 0;
+        virtual void v12() = 0;
+        virtual void v13() = 0;
+        virtual void v14() = 0;
+        virtual void v15() = 0;
+        virtual void v16() = 0;
+        virtual void v17() = 0;
+        virtual void v18() = 0;
+        virtual void v19() = 0;
+        virtual float* GetBounds() = 0;                      // +0x68
+        virtual void v1b() = 0;
+        virtual void v1c() = 0;
+        virtual void v1d() = 0;
+        virtual void v1e() = 0;
+        virtual void v1f() = 0;
+        virtual void v20() = 0;
+        virtual void v21() = 0;
+        virtual void v22() = 0;
+        virtual void v23() = 0;
+        virtual void v24() = 0;
+        virtual void v25() = 0;
+        virtual void v26() = 0;
+        virtual void v27() = 0;
+        virtual void v28() = 0;
+        virtual void v29() = 0;
+        virtual void v2a() = 0;
+        virtual int GetModel() = 0;                          // +0xac
+    };
+    SpatialView* view = (SpatialView*)this;
     bool ok = ((bool (__thiscall*)(void*, void*))FUN_00c8a550)(this, pModel);
     if (ok) {
         if (mStyle_1b8 == 0x65658d2) {
-            SimOrnament* pOrn = (SimOrnament*)((uchar*)this - 0x70);
-            void* pv = ((void* (__thiscall*)(void*))vc(this, 0x68))(this);
-            float a = *(float*)((uchar*)pv + 0x10);
-            if (a < 0) a = -a;
-            void* pv2 = ((void* (__thiscall*)(void*))vc(this, 0x68))(this);
-            float b = *(float*)((uchar*)pv2 + 4);
-            if (b < 0) b = -b;
-            float m = a > b ? a : b;
-            void* pPlanetModel = ((void* (__thiscall*)(void*, float, int, int))vc(this, 0x2c))(this, m, 0x10000000, 0);
-            FUN_00b83c40(((void* (__cdecl*)(void*))SP::PlanetModel)(pPlanetModel), m, 0x10000000, 0);
-            void* pVec = FUN_00b21340(SP::NounManager(), (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
-            void* pk = ((void* (__thiscall*)(void*))vc(this, 0x2c))(this);
-            void* found = FUN_00ac9310((uchar*)pVec + 4, pk, 0);
-            if (found) FUN_00bd9710(found);
+            float a = fabsf_(view->GetBounds()[4]);
+            float b = fabsf_(view->GetBounds()[1]);
+            const float& radius = a > b ? a : b;
+            ((void (__thiscall*)(void*, void*, float, int, int))FUN_00b83c40)(
+                SP::PlanetModel(), view->GetPosition(), radius, 0x10000000, 0);
+            SP::cGameNounManager* nouns = SP::NounManager();
+            void* cities = ((void* (__thiscall*)(void*, void*, void*, void*, void*, void*))FUN_00b21340)(
+                nouns, (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
+                (void*)FUN_00b1e500, (void*)0x018c43e8);
+            void* position = view->GetPosition();
+            FlagTag tag = { false };
+            void* city = ((void* (__cdecl*)(void*, void*, FlagTag))FUN_00ac9310)((uchar*)cities + 4, position, tag);
+            if (city != 0)
+                ((void (__thiscall*)(void*))FUN_00bd9710)(city);
         } else if (mStyle_1b8 == 1) {
             int tg = *(int*)((uchar*)this - 0x38);
             if (tg == 0xb || (tg == 0xe && *(int*)((uchar*)gpGlobalUI + 0xcc) == 1)) {
-                void* pGd = FUN_00b18530((uchar*)this - 0x70);
-                int r = ((int (__thiscall*)(void*))vc(this, 0xac))(this);
+                void* pGd = ((void* (__thiscall*)(void*))FUN_00b18530)((uchar*)this - 0x70);
+                int r = view->GetModel();
                 if (r != 0 && (pGd == 0 || *(int*)((uchar*)pGd + 0x24) != 2)) {
                     *(unsigned*)((uchar*)r + 4) |= 0x100;
                     *(uchar*)((uchar*)r + 0x5d) = 1;

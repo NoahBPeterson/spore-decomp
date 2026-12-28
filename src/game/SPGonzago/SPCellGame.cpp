@@ -6605,10 +6605,17 @@ bool FUN_00e58c90(char* p)
   float dPn = (c->bias - vn) * c->massNormal;
   float newImp = MaxF(old + dPn, 0.0f);
   c->accumulatedNormalImpulse = newImp;
+  _ReadWriteBarrier();
+  Vector3 t;
+  t.x = c->normal.x; t.y = c->normal.y;
   dPn = newImp - old;
-  cSPVector3 impulse(ContactScale(c->normal, dPn));
+  t.z = c->normal.z;
+  t.x *= dPn; t.y *= dPn; t.z *= dPn;
+  const float zero = 0.0f;
+  cSPVector3 impulse(t.x + zero, t.y + zero, t.z + zero);
   if (!(ContactDot(c->normal, impulse) < 0.0f)) {
-    cSPVector3 negP(ContactNeg(impulse));
+    cSPVector3 negP;
+    negP.x = -impulse.x; negP.y = -impulse.y; negP.z = -impulse.z;
     FUN_00e560d0((int)c1, &negP.x);
     FUN_00e560d0((int)c2, &impulse.x);
   }

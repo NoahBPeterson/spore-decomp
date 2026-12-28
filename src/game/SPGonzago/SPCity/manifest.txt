@@ -239,3 +239,6 @@
 ../src/game/SPGonzago/SPCity.cpp  _FUN_00be9b20  00be9b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?sub_beaa30@Sim_s00be_a930@@QAEXXZ  00beaa30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbf10@CStub@@QAEXXZ  00bdbf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7760@Sim_s00bd70b0@@QAE_NHPAH@Z  00bd7760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?RemoveAttacker@cCulturalTarget_s00bd_a190@@QAE_NPAUcGameData_s00bd_a190@@@Z  00bdad60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?Tick1@cSPPlanetNoun@@QAEXXZ  00be11f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

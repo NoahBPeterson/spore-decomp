@@ -1146,14 +1146,14 @@ void hkStackTracer_s0107::dumpStackTrace(const hkUint32_s0107* addresses, int nu
 	for (int i = 0; i < numAddresses; ++i)
 	{
 		hkUint32_s0107 addr = addresses[i];
-		HK_IMAGEHLP_SYMBOL_s0107 sym;
-		hkUint32_s0107 displacement = 0;
-		sym.Address = 0;
-		sym.Size = 0;
-		sym.Flags = 0;
-		sym.Name[0] = 0; sym.Name[1] = 0; sym.Name[2] = 0; sym.Name[3] = 0;
+		// The symbol header (0x18 bytes with its padding) is followed by room for the name.
+		const int maxNameLength = 0x7e8;
+		char symbolBuffer[0x18 + maxNameLength];
+		HK_IMAGEHLP_SYMBOL_s0107& sym = *(HK_IMAGEHLP_SYMBOL_s0107*)symbolBuffer;
+		memset(symbolBuffer, 0, 0x18);
 		sym.SizeOfStruct = 0x18;
-		sym.MaxNameLength = 0x7e8;
+		sym.MaxNameLength = maxNameLength;
+		hkUint32_s0107 displacement = 0;
 		if (g_SymGetSymFromAddr_s0107(process, addr, &displacement, &sym) == 0)
 		{
 			if (!g_stackTracerReportedMissingSymbols_s0107)
@@ -1168,25 +1168,19 @@ void hkStackTracer_s0107::dumpStackTrace(const hkUint32_s0107* addresses, int nu
 				       outputObject);
 				g_stackTracerReportedMissingSymbols_s0107 = true;
 			}
-			const char* unknown = "(unknown)";
-			int k = 0;
-			do { sym.Name[k] = unknown[k]; } while (unknown[k++] != 0);
+			strcpy(sym.Name, "(unknown)");
 		}
 		else
 		{
-			// Stop at WinMain (compares 8 bytes including the terminator).
-			if (memcmp(sym.Name, "WinMain", 8) == 0)
+			// Nothing above WinMain is of interest.
+			if (strcmp(sym.Name, "WinMain") == 0)
 				break;
 		}
 
 		HK_IMAGEHLP_LINE64_s0107 line;
-		hkUint32_s0107 lineDisplacement = 0;
-		line.Key = 0;
-		line.LineNumber = 0;
-		line.FileName = 0;
-		line.Address = 0;
+		memset(&line, 0, sizeof(line));
 		line.SizeOfStruct = 0x18;
-		g_SymGetLineFromAddr64_s0107(process, (hkUint64_s0107)addr, &lineDisplacement, &line);
+		g_SymGetLineFromAddr64_s0107(process, (hkUint64_s0107)addr, &displacement, &line);
 
 		char text[2048];
 		_snprintf(text, 0x800, "%s(%i):'%s'\n", line.FileName, (int)line.LineNumber, sym.Name);

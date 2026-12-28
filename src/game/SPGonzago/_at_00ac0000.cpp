@@ -2112,34 +2112,6 @@ float __cdecl SurfaceDistanceByPos(const Vec3Plain_s2310* v, uint code)
     return d;
 }
 
-// @ 0x00ac28c0
-float __cdecl DistanceUnderWater(uint a, uint b)
-{
-    ModelHolder_s2310* holder = PlanetModel_s2310();
-    int* cells = holder->mCells;
-    cPlanetModel_s2310* model = GetModel_s2310(holder);
-    int cb = cells[CellIndex_s2310(b)];
-    if ((cb & 0x58000000) == 0) {
-        float hi = model->mHeightScale;
-        float lo = model->mHalf;
-        float w = holder->GetWaterHeight()
-                - ((float)((short)cb - 0x8000) * hi * TE::kHeightUnit + lo);
-        if (w > 0.0f) {
-            float scale = 1.0f;
-            if (w < 6.0f) scale = 2.0f;
-            float na[4], nb[4];
-            SampleSurfaceNormal(CodeFace_s2310(a), CodeU_s2310(a), CodeV_s2310(a), na);
-            SampleSurfaceNormal(CodeFace_s2310(b), CodeU_s2310(b), CodeV_s2310(b), nb);
-            float dx = nb[0] - na[0];
-            float dy = nb[1] - na[1];
-            float dz = nb[2] - na[2];
-            float d = sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight();
-            return d * scale;
-        }
-    }
-    return g_FltMax;
-}
-
 // Packed planet cell, passed by value: column in bits 0-7, row in bits 8-15, cube face from bit 17.
 struct PlanetCellCode {
     uint mCode;
@@ -2148,6 +2120,31 @@ struct PlanetCellCode {
     __forceinline int Row() const    { return (int)((mCode >> 8) & 0xff); }
     __forceinline uint Index() const { return ((Row() + Face() * 128) << 7) + Column(); }
 };
+
+// @ 0x00ac28c0
+float __cdecl DistanceUnderWater(PlanetCellCode a, PlanetCellCode b)
+{
+    ModelHolder_s2310* holder = PlanetModel_s2310();
+    int* cells = holder->mCells;
+    cPlanetModel_s2310* model = GetModel_s2310(holder);
+    int cb = cells[b.Index()];
+    if ((cb & 0x58000000) != 0)
+        return g_FltMax;
+    float ground = (float)((unsigned short)cb - 0x8000) * model->mHeightScale * TE::kHeightUnit + model->mHalf;
+    float depth = holder->GetWaterHeight() - ground;
+    if (0.0f >= depth)
+        return g_FltMax;
+    float scale = 1.0f;
+    if (depth < 6.0f) scale = 2.0f;
+    Vec3Plain_s2310 na, nb;
+    SampleSurfaceNormal(a.Face(), a.Column(), a.Row(), &na.x);
+    SampleSurfaceNormal(b.Face(), b.Column(), b.Row(), &nb.x);
+    Vec3Plain_s2310 gap;
+    gap.x = nb.x - na.x;
+    gap.y = nb.y - na.y;
+    gap.z = nb.z - na.z;
+    return sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x) * holder->GetWaterHeight() * scale;
+}
 
 // @ 0x00ac2a20
 float __cdecl SurfaceGapByPos(const Vec3Plain_s2310* v, PlanetCellCode cell)

@@ -5950,78 +5950,87 @@ void HkContainerOwner::Destroy()
 // @ 0x00b57840
 void HkSelectOwner::Select(HkPtrPair* pair)
 {
-    HkRelativePtr* firstNode = pair->m_first;
-    HkRelativePtr* firstRoot = firstNode;
-    for (HkRelativePtr* n = firstNode->m_next; n != 0; n = n->m_next)
-        firstRoot = n;
-    HkBody* a = (HkBody*)ResolveHkPtr(firstRoot);
+    HkRelativePtr* firstRoot = pair->m_first;
+    while (firstRoot->m_next != 0)
+        firstRoot = firstRoot->m_next;
+    HkBody* first = (HkBody*)ResolveHkPtr(firstRoot);
+    HkBody* a = first;
 
-    HkRelativePtr* secondNode = pair->m_second;
-    HkRelativePtr* secondRoot = secondNode;
-    for (HkRelativePtr* n = secondNode->m_next; n != 0; n = n->m_next)
-        secondRoot = n;
+    HkRelativePtr* secondRoot = pair->m_second;
+    while (secondRoot->m_next != 0)
+        secondRoot = secondRoot->m_next;
     HkBody* b = (HkBody*)ResolveHkPtr(secondRoot);
 
-    if ((uint32_t)b < (uint32_t)a) {
-        HkBody* t = a;
+    if ((uint32_t)b < (uint32_t)first) {
         a = b;
-        b = t;
+        b = first;
     }
 
-    HkValueRange key;
-    key.m_lo = (uint32_t)a;
-    key.m_hi = (uint32_t)b;
+    struct HashTable : HkHashTable {
+        bool Contains(HkValueRange* key)
+        {
+            void* endNode = m_buckets[m_bucketCount];
+            HkHashIter it;
+            return Find(&it, key)->m_node != endNode;
+        }
+    };
+    bool found;
+    {
+        HkValueRange key;
+        key.m_lo = (uint32_t)a;
+        key.m_hi = (uint32_t)b;
+        ++*m_refs.FindRef(&key);
 
-    uint32_t* ref = m_refs.FindRef(&key);
-    ++*ref;
+        found = ((HashTable&)m_table).Contains(&key);
+    }
+    if (!found) {
+        HkBody* handleA = (HkBody*)a->m_handle;
+        if (handleA != 0) {
+            HkBody* handleB = (HkBody*)b->m_handle;
+            if (handleB != 0) {
+                int typeA;
+                {
+                    PropPair prop;
+                    typeA = ((PropPair*)((D961*)a)->Find((int*)&prop, 0))->v;
+                }
+                int typeB;
+                {
+                    PropPair prop;
+                    typeB = ((PropPair*)((D961*)b)->Find((int*)&prop, 0))->v;
+                }
 
-    void* endNode = m_table.m_buckets[m_table.m_bucketCount];
-    HkHashIter it;
-    m_table.Find(&it, &key);
-    if (it.m_node != endNode) {
+                HkBody* a3 = 0;
+                HkBody* b3 = 0;
+                HkBody* a2 = 0;
+                HkBody* b2 = 0;
+                if (typeA == 3)
+                    a3 = handleA;
+                else if (typeA == 2)
+                    a2 = handleA;
+                if (typeB == 3)
+                    b3 = handleB;
+                else if (typeB == 2)
+                    b2 = handleB;
+
+                // 0x18c6de8 is cVehicle's noun type: test the other body when one of the pair is a vehicle.
+                HkBody* chosen = 0;
+                if (a3 != 0 && a3->v20() == (void*)0x18c6de8)
+                    chosen = b2;
+                else if (b3 != 0 && b3->v20() == (void*)0x18c6de8)
+                    chosen = a2;
+                if (chosen != 0) {
+                    switch (chosen->m_field88) {
+                    case 1:
+                    case 2:
+                        found = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (found)
         pair->m_flag = 1;
-        return;
-    }
-
-    void* handleA = a->m_handle;
-    if (handleA == 0)
-        return;
-    void* handleB = b->m_handle;
-    if (handleB == 0)
-        return;
-
-    PropPair pa;
-    PropPair pb;
-    int typeA = ((PropPair*)((D961*)a)->Find((int*)(&pa), 0))->v;
-    int typeB = ((PropPair*)((D961*)b)->Find((int*)(&pb), 0))->v;
-
-    HkBody* a3 = 0;
-    HkBody* a2 = 0;
-    HkBody* b3 = 0;
-    HkBody* b2 = 0;
-    if (typeA == 3)
-        a3 = a;
-    else if (typeA == 2)
-        a2 = a;
-    if (typeB == 3)
-        b3 = b;
-    else if (typeB == 2)
-        b2 = b;
-
-    HkBody* chosen;
-    if (a3 != 0 && a3->v20() == &g_18c6de8) {
-        chosen = b2;
-    } else if (b3 != 0 && b3->v20() == &g_18c6de8) {
-        chosen = a2;
-    } else {
-        return;
-    }
-
-    if (chosen == 0)
-        return;
-    if (chosen->m_field88 - 1 > 1)
-        return;
-    pair->m_flag = 1;
 }
 
 // @ 0x00b579b0
@@ -6058,46 +6067,65 @@ void __cdecl FUN_00b57a50()
     if (sys->m_field20 != 0 || DAT_0167ecd0 == 0)
         return;
 
-    HkHashIter it;
-    g_1683e98.Begin(&it);
-    HkStyleNode* endNode =
-        (HkStyleNode*)g_1683e98.m_buckets[g_1683e98.m_bucketCount];
-    HkStyleNode* node = (HkStyleNode*)it.m_node;
-    uint8_t temp;
-    while (node != endNode) {
-        if (node->m_value != 0)
-            ((HkEntityRef*)node->m_value)->m_world->FUN_01083110(&temp, node->m_value);
-        node->m_value = 0;
-        node = node->m_next;
-        while (node == 0) {
-            it.m_bucket = (char*)it.m_bucket + 4;
-            node = *(HkStyleNode**)it.m_bucket;
-        }
-    }
+    // The dead SSE scratch makes cl keep retail's 16-byte-aligned frame (and esp,-16); it emits no code.
+    __m128 sseScratch = _mm_setzero_ps();
+    (void)sseScratch;
 
+    uint8_t temp;
+    struct Iterator {
+        HkStyleNode* mpNode;
+        HkStyleNode** mpBucket;
+        void increment()
+        {
+            mpNode = mpNode->m_next;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+        }
+    };
+    Iterator begin;
+    g_1683e98.Begin((HkHashIter*)&begin);
+    Iterator itEnd;
+    itEnd.mpBucket = (HkStyleNode**)g_1683e98.m_buckets + g_1683e98.m_bucketCount;
+    itEnd.mpNode = *itEnd.mpBucket;
+    if (begin.mpNode != itEnd.mpNode) {
+        Iterator it = begin;
+        do {
+            HkStyleNode* node = it.mpNode;
+            if (node->m_value != 0)
+                ((HkEntityRef*)node->m_value)->m_world->FUN_01083110(&temp, node->m_value);
+            node->m_value = 0;
+            it.increment();
+        } while (it.mpNode != itEnd.mpNode);
+    }
     g_1683e98.DoFreeNodes(g_1683e98.m_buckets, g_1683e98.m_bucketCount);
     g_1683e98.m_size = 0;
 
-    for (void** p = g_1569b68.m_begin; p != g_1569b68.m_end; ++p) {
+    for (void **p = g_1569b68.m_begin, **pEnd = g_1569b68.m_end; p != pEnd; ++p) {
         if (*p != 0)
             ((HkEntityRef*)*p)->m_world->FUN_01083110(&temp, *p);
     }
-    g_1569b68.m_end = g_1569b68.m_begin;
+    ((EastlIntVector&)g_1569b68).clear();
 
+    // eastl::rbtree clear: the anchor's right, left and parent links, its byte colour, then the size
     g_1686738.DoNukeSubtree((RbtNode *)g_1686738.m_root);
     g_1686738.m_sentinel = &g_1686738.m_sentinel;
     g_1686738.m_sentinel2 = &g_1686738.m_sentinel;
     g_1686738.m_root = 0;
-    g_1686738.m_size = 0;
+    *(uint8_t*)&g_1686738.m_size = 0;
     g_1686738.m_flag = 0;
-    g_1686738.m_field18 = 0;
 
-    for (void** p = g_1569c00.m_begin; p != g_1569c00.m_end; ++p) {
-        HkPhantom_s00b57a50* phantom = (HkPhantom_s00b57a50*)*p;
-        if (phantom != 0)
-            phantom->m_world->removePhantom(phantom);
-    }
-    g_1569c00.m_end = g_1569c00.m_begin;
+    // eastl::for_each shape: taking the range as arguments keeps the begin load apart from the cursor
+    struct Remove {
+        static void All(void** first, void** last)
+        {
+            for (; first != last; ++first) {
+                if (*first != 0)
+                    ((HkPhantom_s00b57a50*)*first)->m_world->removePhantom(*first);
+            }
+        }
+    };
+    Remove::All(g_1569c00.m_begin, g_1569c00.m_end);
+    ((EastlIntVector&)g_1569c00).clear();
     g_167ecdb = 0;
 }
 

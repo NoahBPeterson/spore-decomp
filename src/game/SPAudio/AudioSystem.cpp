@@ -10902,7 +10902,7 @@ struct ResourceManager {
 struct VoiceTemplateRef {
     Template* mpObject;
     VoiceTemplateRef() : mpObject(0) {}
-    ~VoiceTemplateRef() { ((TemplateRef_af30_s007a_9610*)this)->Rel(); }                             // 0x007a9610
+    ~VoiceTemplateRef() { if (mpObject) mpObject->Release(); }                             // 0x007a9610
     Template** AsPPTypeParam() { if (mpObject) { Template* const old = mpObject; mpObject = 0; old->Release(); } return &mpObject; }
     Template* operator->() const { return mpObject; }
 };
@@ -10951,7 +10951,9 @@ bool Submix_s00a2_af30::Init(void* param)
         return false;
     SubmixData* const self = (SubmixData*)this;
     Properties* const properties = &((Configuration*)param)->mProperties;
-    if (!properties->Has(0x544e850b) || !properties->Has(0x2f8b3bf4))
+    if (!properties->Has(0x544e850b))
+        return false;
+    if (!properties->Has(0x2f8b3bf4))
         return false;
 
     int voiceType = system->GetDefaultVoiceType();
@@ -10974,35 +10976,48 @@ bool Submix_s00a2_af30::Init(void* param)
     }
 
     VoiceKey key;
+    _ReadWriteBarrier();
     properties->GetKey(0x544e850b, &key);
     key.type = 0x29e333b;
     key.group = 0x21407ee;
     VoiceTemplateRef voice;
     if (!((ResourceManager*)EA::ResourceMan::GetManager())->GetResource(key, voice.AsPPTypeParam(), 0, 0, 0, 0))
         return false;
-    if (!voice->ConstructVoice(voiceType, *(EA::Audio::VoiceContainer*)&self->mnState))
+
+    // from here on the voice template is released by calls to its destructor
+#pragma inline_depth(0)
+    Voices& voices = *(Voices*)&self->mnState;
+    if (!voice.mpObject->ConstructVoice(voiceType, *(EA::Audio::VoiceContainer*)&self->mnState))
         return false;
     if (self->mpSendsBegin == self->mpSendsEnd)
         return false;
 
+    const char* const label = self->mName.mpBegin;
     Send* const slot = &self->mSendSlot;
-    slot->mpName = self->mName.c_str();
+    slot->mpName = label;
     self->mpSendsBegin[0] = slot;
-    self->voices().SetSendId(self->mSendId);
+    voices.SetSendId(self->mSendId);
     if (properties->Has(0x8a69beee))
         properties->GetUint32(0x8a69beee, &self->mMode);
-    self->voices().Create((u8)self->mMode);
+    voices.Create((u8)self->mMode);
     if (self->mnState == 0)
         return false;
 
     void* first = 0;
     void* second = 0;
-    system->GetPlugins(0, &first, &second);
-    self->voices().MaskPluginBindings(first, (int)second);
-    self->voices().CommitBoundProperties();
-    system->AddTickable(self->mTickable);
+    struct SystemTable {
+        void* slots[0x184 / 4];
+        void (__thiscall* GetPlugins)(SubmixSystem*, int, void**, void**);   // +0x184
+    };
+    SubmixSystem* const& audio = system;
+    (*(SystemTable**)audio)->GetPlugins(audio, 0, &first, &second);
+    voices.MaskPluginBindings(first, (int)second);
+    voices.CommitBoundProperties();
+    void* const tickable = self->mTickable;
+    system->AddTickable(tickable);
     self->mbInitialized = true;
     return true;
+#pragma inline_depth()
 }
 
 // A submix as Shutdown takes it apart: its voices, the primitives it owns and the registers (eastl's fixed hash maps).

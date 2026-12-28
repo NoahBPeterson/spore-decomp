@@ -138,3 +138,4 @@
 ../src/game/SPAudio/_at_00a50000.cpp  ?Output@Eapd@Audio@EA@@YAXPAX@Z  00a57f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?pdint_float@Eapd@Audio@EA@@YAXPAUt_pdfloat@@M@Z  00a599a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?EraseNode@CollTable@Eapd@Audio@EA@@QAEPAUPair@234@PAU5234@PAUCollNode@234@PAPAU6234@@Z  00a583e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?makenote_float@@YAXPAXM@Z  00a5dbd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

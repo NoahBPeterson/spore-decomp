@@ -1102,34 +1102,38 @@ static __declspec(noinline) bool SerWalk(SerItem* item, uint32_t* value, int* st
 // @ 0x0095dbd0
 bool PropInfo::Build(SerItem* out, SerItem* base, uint32_t count, int* st, int flag)
 {
-    if (count != this->count && !(this->flags & 0x8000))
+    struct TypeBits {
+        uint16_t type : 12;        // SerPropertyType
+        uint16_t unused : 3;
+        uint16_t variable : 1;
+    };
+    const TypeBits& bits = *(const TypeBits*)&this->flags;
+    if (count != this->count && !this->IsVariable())
         return false;
-    int* m = this->meta;
-    if (m == 0 || m[2] == 0) {
-        out->desc = (SerDesc_s0095_d000*)kSerTypeTable[this->flags & 0xfff];
-    } else {
-        bool r = ((bool(__cdecl*)(SerItem*, SerItem*, PropInfo*, int*))m[2])(out, base, this, st);
-        if (!r)
+    typedef bool(__cdecl* ReadFn)(SerItem*, SerItem*, PropInfo*, int*);
+    ReadFn read;
+    if (this->meta != 0 && (read = (ReadFn)this->meta[2]) != 0) {
+        if (!read(out, base, this, st))
             return false;
+    } else {
+        out->desc = (SerDesc_s0095_d000*)kSerTypeTable[bits.type];
     }
     out->b = count;
-    if (count != 0) {
-        uint32_t t = this->flags & 0xfff;
-        if (flag == 0 && t != 0x13 && t != 0x12 && (this->meta == 0 || this->meta[0] == 0)) {
-            out->a = base->a + this->offset;
-            return out->a != 0;
-        }
-        uint32_t size = out->desc->elemSize * count;
-        void* d = ((struct StAlloc*)st)->Alloc(size, 4);
+    if (count == 0) {
+        out->a = 0;
+        return true;
+    }
+    if ((char)flag == 0 && bits.type != 0x13 && bits.type != 0x12 && (this->meta == 0 || this->meta[0] == 0)) {
+        out->a = base->a + this->offset;
+    } else {
+        void* d = ((struct StAlloc*)st)->Alloc(out->desc->elemSize * count, 4);
         out->a = (uint32_t)d;
         if (d == 0)
             return false;
-        if (t == 0x13 || t == 0x12 || t == 0x14)
+        if (bits.type == 0x13 || bits.type == 0x12 || bits.type == 0x14)
             memset(d, 0, out->desc->elemSize * count);
-        return out->a != 0;
     }
-    out->a = 0;
-    return true;
+    return out->a != 0;
 }
 
 // @ 0x0095dd00

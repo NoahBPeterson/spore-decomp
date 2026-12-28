@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?FUN_00ab26a0@RibbonView_s00ab22f0@SP@@QAEXPAUIRibbonHost_s00ab22f0@2@PAUIRibbonContext_s00ab22f0@2@H@Z  00ab26a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?FUN_00ab3100@RibbonQuadWriter_s00ab22f0@SP@@QAEPADPADHHMUcSPVector3@@111IIII@Z  00ab3100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?FUN_00abd6f0@Eff@s00abd170_ns@@QAEXMHH@Z  00abd6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?Func_abca30@s00abc1a0_ns@@YAHPAX0PAIH@Z  00abca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

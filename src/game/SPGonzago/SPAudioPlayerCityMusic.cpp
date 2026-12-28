@@ -3262,17 +3262,30 @@ void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
 // @ 0x00eb0390
 u8 cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
 {
+    struct VectorOps {
+        static __forceinline void Assign(Vec4f& v, const void* first, const void* last)
+        {
+            ForwardIteratorTag tag;
+            v.DoAssignFromIterator(first, last, *(const void**)&tag);
+        }
+        static __forceinline void Range(VecP& v, int* position, ListConstIterator first, ListConstIterator last)
+        {
+            ForwardIteratorTag tag;
+            v.InsertRange(position, first, last, tag);
+        }
+    };
     CityMusic* self = (CityMusic*)this;
-    char*      out  = (char*)out_;
-    *(u32*)(out + 0x14) = self->mRandomA;
-    *(u32*)(out + 0x18) = self->mRandomB;
-    ((Vec4f*)(out + 0x1c))->DoAssignFromIterator(self->mVecD.mpBegin, self->mVecD.mpEnd, out);
-    ((Vec4f*)(out + 0x30))->DoAssignFromIterator(self->mVecE.mpBegin, self->mVecE.mpEnd, out);
-    ClearBoolVec((void**)(out + 0x44), (void**)(out + 0x48));
-    char* head  = (char*)self + 0x1b8;
-    void* head0 = *(void**)head;
-    ((VecP*)(out + 0x44))->InsertRange((int*)(out + 0x44), ListConstIterator((ListNode*)head0), ListConstIterator((ListNode*)head), ForwardIteratorTag());
-    ((Vec4f*)(out + 0x58))->DoAssignFromIterator(self->mVecCBegin, self->mVecCEnd, out);
+    ResMusic*  out  = (ResMusic*)out_;
+    out->mField14 = self->mRandomA;
+    out->mField18 = self->mRandomB;
+    VectorOps::Assign(out->mVec1c, self->mVecD.mpBegin, self->mVecD.mpEnd);
+    VectorOps::Assign(out->mVec30, self->mVecE.mpBegin, self->mVecE.mpEnd);
+    NoteVector& layers = (NoteVector&)out->mVec44;
+    layers.clear();
+    _ReadWriteBarrier();
+    ListNode* head = (ListNode*)&self->mLayers;
+    VectorOps::Range((VecP&)layers, (int*)layers.mpBegin, ListConstIterator(head->mpNext), ListConstIterator(head));
+    VectorOps::Assign(out->mVec58, self->mVecCBegin, self->mVecCEnd);
     return 1;
 }
 

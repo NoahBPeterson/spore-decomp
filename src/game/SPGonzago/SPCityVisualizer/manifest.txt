@@ -125,3 +125,6 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d595d0@VigVec@@QAEXPAUVigInfo@@0@Z  00d595d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?removeE@cCastingManager@@QAEXPAURegList@@H@Z  00ac8a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad2320@cCastingManager@@QAEPAXPAX@Z  00ad2320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd210@VO@@QAEXXZ  00acd210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d57e20@cCityVisualizer@@QAEXD@Z  00d57e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d58330@@YIXPAX0HI@Z  00d58330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

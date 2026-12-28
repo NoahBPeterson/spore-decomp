@@ -282,3 +282,5 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ??0cScatter@@QAE@XZ  00b04270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b04e00@@YAXPAVcIObjectDatabaseIStream@SP@@PAH@Z  00b04e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b06cd0@ModelList@@QAEXXZ  00b06cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SetEffect@cFruitGroupOps_s00b0_1690@@QAEXIE@Z  00b01b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b09340@cBigList@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@MPAUSPVec@@_N0@Z  00b09340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

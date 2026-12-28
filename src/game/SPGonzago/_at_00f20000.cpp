@@ -6446,22 +6446,27 @@ void PropBaseA22::GetBufs(IdVector* out, unsigned int flags)
 // @ 0x00f2b790
 void PropBaseA22::FUN_00f2b790()
 {
+    struct Directory : Directory_s2b3d0 {
+        __forceinline bool IsPending(const unsigned __int64& id) { return ((SP::Pollen::PollinatorAssetDirectory*)this)->IsPending(id); }
+        __forceinline bool GetKey(const unsigned __int64& id, T12* out) { return ((SP::Pollen::PollinatorAssetDirectory*)this)->GetLocalKey(id, (EA::ResourceMan::Key*)out); }
+        __forceinline void Purge(const unsigned __int64& id, bool flag) { ((SP::Pollen::PollinatorAssetDirectory*)this)->PurgeAssetById(id, flag); }
+    };
     PtrVec_s2b3d0 v;
     Collect(&v, 0x20004, 0);
-    if (v.b != v.e) {
-        unsigned int n = (unsigned int)(v.e - v.b);
-        for (unsigned int i = 0; i < n; i++) {
-            Ref_s2b3d0* r = v.b[i];
-            if ((r->idLo & r->idHi) != 0xffffffff) {
-                T12 k; k.a = 0; k.b = 0; k.c = 0;
-                if (!GetDirHolder_s2b3d0()->dir->HasLocal(r->idLo, r->idHi)) {
-                    if (GetDirHolder_s2b3d0()->dir->GetLocalKey(r->idLo, r->idHi, &k)) {
-                        T12 k2; k2.a = k.a; k2.b = 0x30bdee3; k2.c = k.c;
-                        if (SP::ResourceManager()->GetResource(*(const EA::ResourceMan::Key*)&k, 0, 0, 0, 0, 0)) {
-                            if (!SP::ResourceManager()->GetResource(*(const EA::ResourceMan::Key*)&k2, 0, 0, 0, 0, 0)) {
-                                GetDirHolder_s2b3d0()->dir->Mark(r->idLo, r->idHi, true);
-                            }
-                        }
+    if (!v.empty()) {
+        for (unsigned int i = 0, n = v.size(); i < n; i++) {
+            const Ref_s2b3d0* const r = v.b[i];
+            if (r->id != (unsigned __int64)-1) {
+                T12 key = { 0, 0, 0 };
+                if (!((Directory*)GetDirHolder_s2b3d0()->dir)->IsPending(r->id)) {
+                    if (((Directory*)GetDirHolder_s2b3d0()->dir)->GetKey(r->id, &key)) {
+                        T12 other;
+                        other.a = key.a;
+                        other.b = 0x30bdee3;
+                        other.c = key.c;
+                        if (SP::ResourceManager()->GetResource(*(const EA::ResourceMan::Key*)&key, 0, 0, 0, 0, 0)
+                            && !SP::ResourceManager()->GetResource(*(const EA::ResourceMan::Key*)&other, 0, 0, 0, 0, 0))
+                            ((Directory*)GetDirHolder_s2b3d0()->dir)->Purge(r->id, true);
                     }
                 }
             }

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a599a0  15  migrate: unverified in slice s00a59690 (no row there); size 90 vs retail 105, loop/outlet-count handling differs
-00a5dbd0 166 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same flow, the two outlet loops and the tick allocation block are scheduled differently (size 253 vs 278); outlet_float/getbytes/clock_new/clock_delay unresolved

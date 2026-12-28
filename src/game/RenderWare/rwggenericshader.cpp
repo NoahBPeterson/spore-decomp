@@ -4,6 +4,7 @@
 #include "eastl/string.h"
 #include "SP/EditorBaseHelpers.h"
 #include <intrin.h>
+void operator delete[](void*) throw();   // 0x00f47380
 extern wchar_t gEmptyString16[];
 bool LanguageEquals(void const *, wchar_t const *);
 
@@ -18,6 +19,7 @@ struct WStr6 {
     void*    mAllocator; // +0xc
 
     WStr6() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    WStr6(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; range_initialize(p); }
     ~WStr6()
     {
         int n = (int)((char*)mpCapacity - (char*)mpBegin);
@@ -28,9 +30,10 @@ struct WStr6 {
     void assign(const wchar_t* first, const wchar_t* last) { ((EString*)this)->assign(first, last); }
     void assign(const wchar_t* p, unsigned n);                 // 0x006ab7e0
     void range_initialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
-    int rfind(wchar_t c, unsigned int pos);                 // 0x0041dfc0
-    WStr6 &Erase(unsigned int pos, unsigned int count);                  // 0x004228e0
-    WStr6(const WStr6& src, unsigned pos, unsigned count); // 0x0065bce0
+    unsigned length() const { return (unsigned)(mpEnd - mpBegin); }
+    __declspec(noalias) int rfind(wchar_t c, unsigned int pos);                 // 0x0041dfc0
+    __declspec(noalias) WStr6 &Erase(unsigned int pos, unsigned int count);                  // 0x004228e0
+    __declspec(noalias) WStr6(const WStr6& src, unsigned pos, unsigned count); // 0x0065bce0
 };
 
 
@@ -88,13 +91,12 @@ bool FUN_006ab840(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, 
 // @ 0x006ab950
 bool FUN_006ab950(void* hRoot, const wchar_t* path, WStr6* out)
 {
-    WStr6 s;
-    s.range_initialize(path);
-    int idx = s.rfind(L'\\', 0xffffffffu);
+    WStr6 s(path);
+    unsigned idx = (unsigned)s.rfind(L'\\', 0xffffffffu);
     unsigned size = (unsigned)(s.mpEnd - s.mpBegin);
-    if ((unsigned)idx < size) {
-        WStr6 tail(s, (unsigned)idx + 1, size - (unsigned)idx - 1);
-        s.Erase((unsigned)idx, size - (unsigned)idx);
+    if (idx < size) {
+        WStr6 tail(s, idx + 1, s.length() - (idx + 1));
+        s.Erase(idx, size - idx);
         return FUN_006ab840(hRoot, s.mpBegin, tail.mpBegin, out);
     }
     return false;

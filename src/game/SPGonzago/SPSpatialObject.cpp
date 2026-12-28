@@ -417,41 +417,51 @@ bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
 // @ 0x00c88e30
 bool SpatialObjS_s00b308f0::funcE30()
 {
+    struct Local {
+        static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        // The body of SegmentIntersectsSphere (0x00700c80), which retail inlines here.
+        static __forceinline bool SegmentHitsSphere(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& center, float radius)
+        {
+            cSPVector3 offset;
+            offset.x = p0.x - center.x;
+            offset.y = p0.y - center.y;
+            offset.z = p0.z - center.z;
+            cSPVector3 direction;
+            direction.x = p1.x - p0.x;
+            direction.y = p1.y - p0.y;
+            direction.z = p1.z - p0.z;
+            const float a = Dot(direction, direction);
+            float b = direction.x * offset.x;
+            b += direction.z * offset.z;
+            b += direction.y * offset.y;
+            float c = offset.x * offset.x;
+            c += offset.z * offset.z;
+            c += offset.y * offset.y;
+            c -= radius * radius;
+            const float discriminant = b * b - c * a;
+            if (!(discriminant < 0.0f)) {
+                const float root = sqrtf(discriminant);
+                if (!(root - b < 0.0f) && !(-b - root > a))
+                    return true;
+            }
+            return false;
+        }
+    };
     void* app = SP::App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
-    Vector3 camLoc;
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
-    Vector3* pos = (Vector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this);
-    float px = pos->x;
-    float py = pos->y;
-    float pz = pos->z;
+    cSPVector3 camera;
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo(&camera, 0, 0, 0);
+    const cSPVector3 position(*(const cSPVector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this));
     if ((g_init1695310 & 1) == 0) {
         g_init1695310 |= 1;
-        g_vec1695304 = g_vec1695248;
+        g_vec1695304.x = g_vec1695248.x;
+        g_vec1695304.y = g_vec1695248.y;
+        g_vec1695304.z = g_vec1695248.z;
     }
-    float fVar5 = sqrtf(px * px + (py * py + pz * pz)) - 10.0f;
-    float fVar6 = sqrtf(camLoc.x * camLoc.x + (camLoc.z * camLoc.z + camLoc.y * camLoc.y)) - 10.0f;
-    if (fVar5 < fVar6)
-        fVar6 = fVar5;
-    float dz = pz - camLoc.z;
-    float dy = py - camLoc.y;
-    float c2z = camLoc.z - g_vec1695304.z;
-    float c2y = camLoc.y - g_vec1695304.y;
-    float dx = px - camLoc.x;
-    float c2x = camLoc.x - g_vec1695304.x;
-    float dp = (dx * c2x + dz * c2z) + dy * c2y;
-    float dd = (dz * dz + dy * dy) + dx * dx;
-    float disc = dp * dp - (((c2x * c2x + c2z * c2z) + c2y * c2y) - fVar6 * fVar6) * dd;
-    if (0.0f > disc)
-        return false;
-    {
-        float root = sqrtf(disc);
-        if (0.0f > root - dp)
-            return false;
-        if (-dp - root > dd)
-            return false;
-        return true;
-    }
+    float objectRadius = sqrtf(Local::Dot(position, position)) - 10.0f;
+    float cameraRadius = sqrtf(Local::Dot(camera, camera)) - 10.0f;
+    float radius = objectRadius < cameraRadius ? objectRadius : cameraRadius;
+    return Local::SegmentHitsSphere(camera, position, *(const cSPVector3*)&g_vec1695304, radius);
 }
 
 // declarations used by func78h / GetCommunityName below (copied from slice s00c88e30)

@@ -1716,46 +1716,33 @@ bool FUN_00dc3720(void* owner, double, unsigned int, unsigned int, SocialPlace_s
 // @ 0x00dc3940
 char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
 {
-    void* self = owner;
+    int i = 0;
     out[4] = kRingWeightA;
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+    IntVec* const vec = NounManager_s00dc_3940()->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                                     (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
-    int** end = v.mpEnd;
-    int i = 0;
+    int** const end = v.mpEnd;
     for (; p != end; ++p) {
-        void* o = (void*)*p;
-        if (D(o, 0x68c) != D(self, 0x68c) || D(o, 0x714) != D(self, 0x714))
+        void* const o = (void*)*p;
+        if (D(o, 0x68c) != D(owner, 0x68c) || D(o, 0x714) != D(owner, 0x714))
             continue;
-        D(o, 0x6b0) = i;
-        unsigned u = (unsigned)D(o, 0x6b0) % 5u;
-        ++i;
-        float a = g_ang_0[u] * 0.5f;
-        float s = (float)sin((double)a);
-        float c = (float)cos((double)a);
+        D(o, 0x6b0) = i++;
+        const unsigned u = *(unsigned*)((char*)o + 0x6b0) % 5u;
+        const float a = g_ang_0[u] * 0.5f;
+        const float s = (float)sin((double)a);
         float q[4];
-        q[0] = g_ring_0[u * 3 + 0] * s;
-        q[1] = g_ring_0[u * 3 + 1] * s;
-        q[2] = g_ring_0[u * 3 + 2] * s;
-        q[3] = c;
+        const Offset_s00dc3720& ring = *(const Offset_s00dc3720*)&g_ring_0[u * 3];
+        *(Offset_s00dc3720*)q = ring * s;
+        q[3] = (float)cos((double)a);
         Vec3f tmp;
         float* r = RotateVector(&tmp.x, k3940_basis, q);
         F(o, 0x694) = r[0];
         F(o, 0x698) = r[1];
         F(o, 0x69c) = r[2];
     }
-    out[0] = g_originThread.x;
-    out[1] = g_originThread.y;
-    out[2] = g_originThread.z;
-    double r = SP::sMathRandom.RandomDoubleUniform() * k3940_randmul;
-    r -= k3940_randhi;
-    if (k3940_randhi <= r)
-        r = k3940_randhi;
-    else if (r < k3940_randlo)
-        r = k3940_randlo;
-    out[3] = (float)r;
+    *(RwVector3*)out = g_originThread;
+    out[3] = RandomBetween_s00dc3720(-0.6f, 0.6f);
     F(owner, 0x6b4) = k3940_6b4;
     F(owner, 0x6b8) = k3940_6b8;
     B(owner, 0x690) = 1;
@@ -1831,56 +1818,52 @@ char __cdecl FUN_00dc3af0(void* object, int, int, int, int, float* pTimers, int,
 }
 
 // @ 0x00dc3c20
-char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
+char __cdecl FUN_00dc3c20(void* self, int, int, int, int, int, void* src)
 {
-    if (src == 0)
-        return 1;
+    if (src != 0) {
+    void* const source = (void*)D(src, 8);
     void* t;
-    if (D(src, 8) != 0)
-        t = (void*)VC1((void*)D(src, 8), 0xc, 0xee9b2232);
+    if (source != 0)
+        t = (void*)VC1(source, 0xc, 0xee9b2232);
     else
         t = 0;
     UfoData(self)->ClearAttackBehaviorTarget((IRefObject_s00c3_ae70*)t);
-    void* target = (void*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
-    int count;
-    void* anchor;
-    if (target == 0) {
+    void* anchor = (void*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
+    if (anchor != 0)
+        anchor = (void*)VC1(anchor, 0xc, 0xee9b2232);
+    else
         anchor = 0;
-    } else {
-        anchor = (void*)VC1(target, 0xc, 0xee9b2232);
-    }
-    count = D(anchor, 0x224);
-    float* pos = (float*)VC0((char*)anchor + 0x120, 0x2c);
-    float inv = 1.0f / (float)sqrt((double)(pos[2] * pos[2] + (pos[1] * pos[1] + pos[0] * pos[0])));
-    float nx = pos[0] * inv;
-    float ny = pos[1] * inv;
-    float nz = pos[2] * inv;
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+    const int count = D(anchor, 0x224);
+    int i = 0;
+    const ShipVector3* pos = (const ShipVector3*)VC0((char*)anchor + 0x120, 0x2c);
+    const float length = (float)sqrt((double)(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z));
+    const float inv = 1.0f / length;
+    ShipVector3 axis;
+    axis.x = pos->x * inv;
+    axis.y = pos->y * inv;
+    float& axisZ = axis.z;
+    axisZ = pos->z * inv;
+    IntVec* const vec = NounManager_s00dc_3940()->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                                     (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
-    int** end = v.mpEnd;
-    int i = 0;
+    int** const end = v.mpEnd;
     for (; p != end; ++p) {
-        void* o = (void*)*p;
+        void* const o = (void*)*p;
         if (((Behaviour_s00c3_8b00*)o)->GetTargetComponent() != ((Behaviour_s00c3_8b00*)self)->GetTargetComponent())
             continue;
         D(o, 0x6b0) = i++;
-        float a = ((float)D(o, 0x6b0) / (float)count) * k3c20_scale;
-        a *= 0.5f;
-        float s = (float)sin((double)a);
-        float c = (float)cos((double)a);
+        const float angle = (float)D(o, 0x6b0) / (float)count * k3c20_scale;
+        const float a = angle * 0.5f;
+        const float s = (float)sin((double)a);
         float q[4];
-        q[0] = nx * s;
-        q[1] = ny * s;
-        q[2] = nz * s;
+        *(ShipVector3*)q = axis * s;
+        const float c = (float)cos((double)a);
         q[3] = c;
         Vec3f tmp;
-        float* r = RotateVector(&tmp.x, k3c20_basis, q);
-        F(o, 0x6a0) = k3c20_n * r[0];
-        F(o, 0x6a4) = k3c20_n * r[1];
-        F(o, 0x6a8) = k3c20_n * r[2];
+        const ShipVector3* offset = (const ShipVector3*)RotateVector(&tmp.x, k3c20_basis, q);
+        *(ShipVector3*)&F(o, 0x6a0) = *offset * k3c20_n;
+    }
     }
     return 1;
 }

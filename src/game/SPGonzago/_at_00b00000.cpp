@@ -809,15 +809,15 @@ struct SlotVector {
     u8 mData[0x3c];
 };
 
-struct IsAgentActive {
+struct IsAgentActive_s00ab_e110 {
     Agent* mpAgent;
     bool   mFlag;
 };
 
 struct AgentFilterRange {
     int v0, v1, v2, v3, v4, v5;
-    AgentFilterRange(SlotVector* slots, IsAgentActive* predicate);   // 0x00abf010
-    void advance();                                                  // 0x00abeb20
+    AgentFilterRange(SlotVector* slots, IsAgentActive_s00ab_e110* predicate);   // 0x00abf010
+    AgentFilterRange& advance();                                     // 0x00abeb20
 };
 
 struct BlockList {                              // blocks of 0x80 KeySlots
@@ -1200,27 +1200,64 @@ void* cSkinner::CreateAgentLinkFlag(Agent* profile, Agent* source, u32 flags, u3
 // @ 0x00b0dc60
 void cSkinner::ResetSlots()
 {
-    u32 last = *(u32*)((char*)this + 0x74); KeySlot* p;
-    if (last < 0x3fffffffu) p = *(KeySlot**)((char*)this + 0x60) + last; else p = *(KeySlot**)((char*)this + 0x64);
-    KeySlot* endp = *(KeySlot**)((char*)this + 0x64);
-    while (p != endp) {
-        void* agent = p->mpObj;
-        if (agent != 0) ((void(__fastcall*)(void*))(*(void***)agent)[0])(agent);
-        ((void(__fastcall*)(void*))(*(void***)agent)[0x24 / 4])(agent);
-        u8 tag = 0; FilterRange range; range.Init((char*)agent + 0x2c, &tag);
-        while (range.v0 + range.v1 != range.v2 + range.v3) {
-            ((void(__fastcall*)(void*, int, int, int, int, int, int))(*(void***)agent)[0x44 / 4])(agent, range.v0, range.v1, range.v2, range.v3, range.v4, range.v5);
-            range.Advance();
+    struct SlotIter
+    {
+        void* mpOwner; u32 mIndex;
+        SlotIter() {}
+        SlotIter(void* owner, u32 index) : mpOwner(owner), mIndex(index) {}
+        __forceinline bool operator!=(const SlotIter& o) const { return (u32)mpOwner + mIndex != (u32)o.mpOwner + o.mIndex; }
+    };
+    struct SourceSlots : BlockList
+    {
+        __forceinline SlotIter end() { return SlotIter(this, (u32)((mpEnd - mpBegin) * 0x80) + mnTail - 0x7f); }
+        __forceinline SlotIter begin() { if (mnActive < 0x3fffffffu) return SlotIter(this, mnActive); return end(); }
+    };
+    struct AgentView : Agent
+    {
+        __forceinline void* Front()
+        {
+            if (mBlocks.mnActive != 0x3fffffffu)
+            {
+                BlockList& blocks = mBlocks;
+                return blocks.mpBegin[blocks.mnActive >> 7][blocks.mnActive & 0x7f].mpObj;
+            }
+            return 0;
         }
-        while (*(u32*)((char*)agent + 0x24) != 0x3fffffffu) {
-            u32 cur = *(u32*)((char*)agent + 0x24);
-            void* block = *(void**)((char*)(*(void**)((char*)agent + 0x0c)) + (cur >> 7) * 4);
-            if (*(u32*)((char*)block + 4 + (cur & 0x7f) * 8) == 0) break;
-            if (cur > 0x3ffffffe) cur = (u32)(((*(u32*)((char*)agent + 0x10) - *(u32*)((char*)agent + 0x0c)) >> 2) * 0x80) + 0xffffff81u + *(u32*)((char*)agent + 0x20);
-            ((void(__fastcall*)(void*, FilterRange*, u32))(*(void***)agent)[0x50 / 4])(agent, &range, cur);
+    };
+    struct SourceHost   // Agent's interface; slot +0x50 takes and returns an iterator
+    {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+        virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0;
+        virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0; virtual void v4c() = 0;
+        virtual SlotIter RemoveSource(SlotIter position) = 0;
+    };
+    KeySlot* first = mnSlotsBFree < 0x3fffffffu ? mSlotsB.mpBegin + mnSlotsBFree : mSlotsB.mpEnd;
+    for (KeySlot* p = first; mSlotsB.mpEnd != p; )
+    {
+        Agent* agent = (Agent*)p->mpObj;
+        if (agent != 0) agent->AddRef();
+        agent->v24();
+        IsAgentActive_s00ab_e110 filter;
+        filter.mpAgent = agent;
+        filter.mFlag = false;
+        AgentFilterRange range(&agent->mSlotVec, &filter);
+        while (((SlotIter*)&range)[0] != ((SlotIter*)&range)[1])
+        {
+            agent->StepRange(range);
+            range.advance();
         }
-        ((void(__fastcall*)(void*))(*(void***)agent)[4 / 4])(agent);
-        do { u32 bits = p->mBits; p = p + 1; if (((bits >> 30) & 1) != 0) break; } while ((int)p->mBits < 0);
+        while (((AgentView*)agent)->Front() != 0)
+            ((SourceHost*)agent)->RemoveSource(((SourceSlots&)agent->mBlocks).begin());
+        agent->Release();
+        do
+        {
+            KeySlot* cur = p;
+            ++p;
+            if ((bool)((cur->mBits >> 30) & 1))
+                break;
+        } while ((bool)((p->mBits >> 31) & 1));
     }
 }
 // @ 0x00b0dec0

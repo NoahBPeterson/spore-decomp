@@ -2789,43 +2789,55 @@ void __cdecl ns00b318d0::RegisterSetTimeCommand()
 // @ 0x00b31cc0
 void ns00b318d0::cSetTimeCommand_s00b318d0::ParseLine(cArguments_s00b318d0* args)
 {
+    struct Vec2 {
+        float x, y;
+        Vec2() {}
+        Vec2(const Vec2& v) : x(v.x), y(v.y) {}
+    };
+    struct Vec3 { float x, y, z; };
     int n;
     const char* const* main = ((EA::ArgScript::cArguments*)args)->MainArguments(&n, 0, 1);
     TimeOfDay_Instance();
     if (n > 0) {
-        const char* str = *main;
-        float tv[3];
-        float* pt = VFN(mpOwner, 0xa4, float*(__thiscall*)(void*, float*, const char*))(mpOwner, tv, str);
-        float t = pt[1] * 0.00069444446f + pt[0] * 0.041666668f;
-        if (t <= 0.0f) t = 0.0f;
-        if (1.0f <= t) t = 1.0f;
-        float pos[3];
+        float t;
+        {
+            Vec2 result;
+            const Vec2 time(*VFN(mpOwner, 0xa4, const Vec2*(__thiscall*)(void*, Vec2*, const char*))(mpOwner, &result, *main));
+            t = time.x * 0.041666668f + time.y * 0.00069444446f;
+        }
+        t = SseClamp(t, 0.0f, 1.0f);
+        Vec3 pos;
         void* avatar = ((GameNounManager_s00b318d0*)SP_NounManager())->GetAvatar();
         if (avatar) {
             void* sub = (char*)avatar + 0xc0;
-            float* p = VFN(sub, 0x2c, float*(__thiscall*)(void*))(sub);
-            pos[0] = p[0]; pos[1] = p[1]; pos[2] = p[2];
+            pos = *VFN(sub, 0x2c, const Vec3*(__thiscall*)(void*))(sub);
         } else {
-            Xform_s00b318d0 xf;
+            struct Transform {
+                unsigned short mFlags, mModCount;
+                float x, y, z, mScale;
+                float mRot[9];
+                __forceinline Transform()
+                {
+                    mFlags = 0; mModCount = 0;
+                    x = g_167e8b0; y = g_167e8b4; z = g_167e8b8;
+                    mScale = 1.0f;
+                    ((rw::math::fpu::Matrix33Template<float, 0>*)mRot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)gDefaultViewRotation);
+                }
+            } xf;
             void* app = SP::App();
-            Obj7c40f0_s00b318d0* r = VFN(app, 0x58, Obj7c40f0_s00b318d0*(__thiscall*)(void*))(app);
-            r->Apply(&xf);
-            pos[0] = xf.pos[0]; pos[1] = xf.pos[1]; pos[2] = xf.pos[2];
+            VFN(app, 0x58, Obj7c40f0_s00b318d0*(__thiscall*)(void*))(app)->Apply((Xform_s00b318d0*)&xf);
+            pos = *(const Vec3*)&xf.x;
         }
         if (!GetActivePlanet())
             return;
-        float f = t * TimeOfDay_Instance()->mfDayLength;
-        TimeOfDay_Instance()->SetTime(f, pos);
+        const float dayLength = TimeOfDay_Instance()->mfDayLength;
+        ((::cTimeOfDay*)TimeOfDay_Instance())->FUN_00bc2f00(t * dayLength, &pos);
     }
     const char** opt = args->OptionArguments_00838330("speed", 1);
     if (opt) {
+        static const float kMinSpeed = 1.52587890625e-05f;
         float v = VFN(mpOwner, 0x98, float(__thiscall*)(void*, const char*))(mpOwner, *opt);
-        const float lo = 1.52587890625e-05f;
-        const float* pf = &v;
-        if (!(v > lo))
-            pf = &lo;
-        float s = *pf;
-        TimeOfDay_Instance()->SetSpeed(s);
+        ((::cTimeOfDay*)TimeOfDay_Instance())->FUN_00bc28c0(*(v > kMinSpeed ? &v : &kMinSpeed));
     }
 }
 
@@ -3146,47 +3158,54 @@ F3R __stdcall FUN_00b34790(int flag, Float3 delta)
 }
 
 // @ 0x00b349b0
-Float3* __stdcall FUN_00b349b0(Float3* out, int flag)
+F3R __stdcall FUN_00b349b0(int flag)
 {
+     struct Vec {
+         float x, y, z;
+         __forceinline Vec(float a, float b, float c) : x(a), y(b), z(c) {}
+         __forceinline Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
+         __forceinline Vec& operator=(const Vec& v) { x = v.x; y = v.y; z = v.z; return *this; }
+         __forceinline Vec operator-(const Vec& v) const { return Vec(x - v.x, y - v.y, z - v.z); }
+         __forceinline Vec operator+(const Vec& v) const { return Vec(x + v.x, y + v.y, z + v.z); }
+         __forceinline Vec operator*(float s) const { return Vec(x * s, y * s, z * s); }
+         __forceinline bool operator==(const Vec& v) const { return x == v.x && y == v.y && z == v.z; }
+         static __forceinline float DistanceSquared(const Vec& a, const Vec& b)
+         {
+             float dx = a.x - b.x;
+             float dy = a.y - b.y;
+             float dz = a.z - b.z;
+             return dx * dx + dy * dy + dz * dz;
+         }
+     };
      Float3 pos, dir;
-     if (SP::App() != 0 &&
-         ((SP::cViewer*)((IUnk*)((IUnk*)SP::App())->v50())->v1C())->GetWorldRayFromCursor((cSPVector3*)&pos, (cSPVector3*)&dir)) {
-         cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
-         Float3 tmp;
-         pm->FUN_00b82060(&tmp, &pos, &dir);
-         if (flag == 1 && tmp.x == g_kvec.x && tmp.y == g_kvec.y && tmp.z == g_kvec.z) {
-             double d2 = (double)pos.x * (double)pos.x +
-                         ((double)pos.y * (double)pos.y + (double)pos.z * (double)pos.z);
-             float dist = (float)sqrt(d2) * 0.99f;
-             float w = ((cPlanetModel*)SP::PlanetModel())->FUN_00b7e4d0() * 0.8f;
-             const float& m = (dist < w) ? dist : w;
-             Float3 hit;
-             tmp = *(Float3*)SP::TangentToSphere((Vector3*)&hit, *(const Vector3*)&g_kvec, m, *(const Vector3*)&pos, *(const Vector3*)&dir);
-             if (rw::math::fpu::operator!=(*(const Vector3*)&tmp, *(const Vector3*)&g_kvec)) {
-                 tmp = *pm->SnapB(&hit, &tmp, 0);
+     if (SP::App() != 0) {
+         SP::cViewer* viewer = (SP::cViewer*)((IUnk*)((IUnk*)SP::App())->v50())->v1C();
+         if (viewer->GetWorldRayFromCursor((cSPVector3*)&pos, (cSPVector3*)&dir)) {
+             cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
+             Float3 tmp;
+             pm->FUN_00b82060(&tmp, &pos, &dir);
+             if (flag == 1 && tmp.x == g_kvec.x && tmp.y == g_kvec.y && tmp.z == g_kvec.z) {
+                 float dist = (float)sqrt((double)pos.x * pos.x + ((double)pos.z * pos.z + (double)pos.y * pos.y)) * 0.99f;
+                 float w = ((cPlanetModel*)SP::PlanetModel())->FUN_00b7e4d0() * 0.8f;
+                 const float& m = (dist < w) ? dist : w;
+                 float mv = m;
+                 Float3 hit;
+                 tmp = *(Float3*)SP::TangentToSphere((Vector3*)&hit, *(const Vector3*)&g_kvec, mv, *(const Vector3*)&pos, *(const Vector3*)&dir);
+                 if (rw::math::fpu::operator!=(*(const Vector3*)&tmp, *(const Vector3*)&g_kvec))
+                     tmp = *pm->SnapB(&hit, &tmp, 0);
              }
-         }
-         float h = pm->GetWaterHeight();
-         float t;
-         if (IntersectRaySphere(&pos, &dir, &g_kvec, h, &t)) {
-             float dz = tmp.z - pos.z;
-             float dy = tmp.y - pos.y;
-             float dx = tmp.x - pos.x;
-             float d2 = dz * dz + dy * dy + dx * dx;
-             if ((tmp.x == g_kvec.x && tmp.y == g_kvec.y && tmp.z == g_kvec.z) || d2 > h * h) {
-                 tmp.x = dir.x * h + pos.x;
-                 tmp.y = dir.y * h + pos.y;
-                 tmp.z = dir.z * h + pos.z;
+             {
+                 float t;
+                 if (IntersectRaySphere(&pos, &dir, &g_kvec, pm->GetWaterHeight(), &t)) {
+                     if ((const Vec&)tmp == (const Vec&)g_kvec || t * t < Vec::DistanceSquared((const Vec&)tmp, (const Vec&)pos)) {
+                         (Vec&)tmp = (const Vec&)dir * t + (const Vec&)pos;
+                     }
+                 }
              }
+             return F3R(tmp);
          }
-         *out = tmp;
-         return out;
-     } else {
-         out->x = g_kvec.x;
-         out->y = g_kvec.y;
-         out->z = g_kvec.z;
-         return out;
      }
+     return F3R(g_kvec);
 }
 
 // @ 0x00b34c60
@@ -5592,21 +5611,20 @@ void FUN_00b388a0(RefPair_s00b3_8190* first_, RefPair_s00b3_8190* last_, SortCmp
 // @ 0x00b389f0
 void FUN_00b389f0(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, SortCmp cmp)
 {
-    if (first == last) return;
-    RefPair_s00b3_8190 key;
-    for (RefPair_s00b3_8190* cur = first; cur != last; ++cur) {
-        key.mpHandle = cur->mpHandle;
-        if (key.mpHandle) ++key.mpHandle->mRefCount;
-        key.mValue = cur->mValue;
-        RefPair_s00b3_8190* h = cur;
-        while (h != first) {
-            RefPair_s00b3_8190* prev = h - 1;
-            if (!cmp.FUN_00b385d0(&key, prev)) break;
-            h->Assign(*prev);
-            --h;
-        }
-        h->Assign(key);
-        if (key.mpHandle) key.mpHandle->Decrement();
+    typedef SortEntry_00b388a0 T;
+    T* begin = (T*)first;
+    T* stop = (T*)last;
+    for (T* current = begin; current != stop; ++current) {
+        T* end = current;
+        T* prev = current;
+        RefPair_s00b3_8190 value;
+        value.mpHandle = current->mpHandle.mpObject;
+        if (value.mpHandle) ++value.mpHandle->mRefCount;
+        value.mValue = current->mValue;
+        for (--prev; cmp.FUN_00b385d0(&value, (RefPair_s00b3_8190*)prev); --end, --prev)
+            *end = *prev;
+        *end = *(const T*)&value;
+        if (value.mpHandle) value.mpHandle->Decrement();
     }
 }
 

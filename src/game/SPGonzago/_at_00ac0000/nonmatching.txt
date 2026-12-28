@@ -2,7 +2,6 @@
 00ac1b30 623 other: moved from match/slices/s00ac12f0/s00ac12f0.cpp; complete cost-between-directions via coarse-grid cell + entity checks; built at /Od so the original's untouched xmm4 stays unwritten; equiv PASS on frozen replay in slice
 00ac2310 461 frame: moved from match/slices/s00ac2310/s00ac2310.cpp; complete SurfaceSampleDistance; frame 0x24 vs retail 0x28 and spill differences
 00ac2520 752 schedule: moved from match/slices/s00ac2310/s00ac2310.cpp; complete SurfaceDistanceByPos; frame/register colouring and fabs face selection differ
-00ac28c0 293 frame: moved from match/slices/s00ac2310/s00ac2310.cpp; complete DistanceUnderWater; our allocator spills cells across the vcall, 358 vs 345 bytes
 00ac2e20 627 schedule: moved from match/slices/s00ac2310/s00ac2310.cpp; complete SurfaceSampleDistance2; two-code bubble distance with projected term; frame/scheduling differ
 00ac3110 857 frame: moved from match/slices/s00ac3110/s00ac3110.cpp; complete terrain-height lookup with water correction; frame and SSE/x87 scheduling differ
 00ac3540 741 schedule: moved from match/slices/s00ac3110/s00ac3110.cpp; complete height difference between two cells; one tail FUN_00ac1510 arg differs on a narrow input class

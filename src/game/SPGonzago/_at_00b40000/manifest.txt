@@ -101,3 +101,6 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4b590@@YIXPAXH0@Z  00b4b590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b43bc0@@YAXPAX00M@Z  00b43bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?F_b47730@@YAPAUObj_s00b4_7600@@IPAUPart25c@@IHPAUPropHolder@@H@Z  00b47730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?CastFanTriangle@RaycastFanCaster@@QAEHPBMPAX11PAUVector3@@PBU2@@Z  00b41900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?ProjectDirection@CollisionShape@@QAEXABUVector3@@PAM1@Z  00b425b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?Fn_00b48770@cSim_s00b4_8110@@QAEXPAUcGameObject@@_N@Z  00b48770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

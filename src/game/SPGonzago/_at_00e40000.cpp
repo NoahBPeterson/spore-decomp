@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cConfigManager.h"
+#include "SP/cTelemetryItem.h"
 #include "SP/cSPPaletteItem.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
@@ -2319,41 +2320,44 @@ void* QueryObject::QueryInterface(uint32_t id)
 extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj) throw(...)
 {
     uint8_t* self = (uint8_t*)a1;
-    bool bVar2 = (key == 0x1e4cfa6d) || (key == 0x94995d55u);
-    uint32_t uVar1 = *(uint32_t*)(*(int*)(self + 0xc) + 0x2c + (uint32_t)(bVar2 ? 0 : 1) * 4);
-    uint32_t uVar4 = 0;
-    uint32_t param_3 = 0;
-    KeyInstance((void*)obj, 0x91ad064, &param_3);
+    bool special;
+    if (key == 0x1e4cfa6du || key == 0x94995d55u)
+        special = true;
+    else
+        special = false;
+    uint32_t value = (*(uint32_t**)(self + 0xc))[special ? 0xb : 0xc];
+    uint32_t kind = 0;
+    uint32_t instance = 0;
+    KeyInstance((void*)obj, 0x91ad064, &instance);
 
-    int param_1 = (int)uVar1;
-    if (param_3 < 0xad56080du) {
-        if (param_3 == 0xad56080cu) {
-            uVar4 = 1;
-        } else if (param_3 == 0x2db6dad3u) {
-            uVar4 = 5;
+    if (instance <= 0xad56080cu) {
+        if (instance == 0xad56080cu)
+            kind = 1;
+        else if (instance == 0x2db6dad3u)
+            kind = 5;
+    } else if (instance != 0xbeb528cbu) {
+        if (instance == 0xf71fa311u) {
+            kind = 2;
+            if (**(uint32_t**)(self + 0xc) == 0x7ae0330du) {
+                value = 2;
+                kind = 1;
+            }
         }
-    } else if (param_3 == 0xbeb528cbu) {
-        uVar4 = 4;
-    } else if (param_3 == 0xf71fa311u) {
-        uVar4 = 2;
-        if (**(int**)(self + 0xc) == 0x7ae0330d) {
-            param_1 = 2;
-            uVar4 = 1;
-        }
+    } else {
+        kind = 4;
     }
 
-    out->resize(0xc);
-    int step = (-(uint32_t)bVar2 & 0xfffffffd);
-    *(uint32_t*)((char*)out->begin + 0x00) = *(uint32_t*)(*(int*)(self + 0xc) + 8);
-    *(uint32_t*)((char*)out->begin + 0x04) = *(uint32_t*)(*(int*)(self + 0xc) + (step + 6) * 4);
-    *(uint32_t*)((char*)out->begin + 0x08) = *(uint32_t*)(*(int*)(self + 0xc) + (step + 7) * 4);
-    *(uint32_t*)((char*)out->begin + 0x0c) = *(uint32_t*)(*(int*)(self + 0xc) + (step + 8) * 4);
-    *(uint32_t*)((char*)out->begin + 0x10) = 0;
-    *(uint32_t*)((char*)out->begin + 0x14) = *(uint32_t*)(*(int*)(self + 0xc) + 100);
-    *(uint32_t*)((char*)out->begin + 0x18) = uVar4;
-    *(uint32_t*)((char*)out->begin + 0x1c) = (uint32_t)param_1;
-    *(uint32_t*)((char*)out->begin + 0x20) = 0xffffffffu;
-    *(uint32_t*)((char*)out->begin + 0x24) = *(uint32_t*)(*(int*)(self + 0xc) + ((bVar2 ? 0 : 1) + 9) * 4);
+    ((SP::cTelemetryItem*)out)->SetDataSize(0xc);
+    out->begin[0] = (*(int**)(self + 0xc))[2];
+    out->begin[1] = (*(int**)(self + 0xc))[special ? 3 : 6];
+    out->begin[2] = (*(int**)(self + 0xc))[special ? 4 : 7];
+    out->begin[3] = (*(int**)(self + 0xc))[special ? 5 : 8];
+    out->begin[4] = 0;
+    out->begin[5] = (*(int**)(self + 0xc))[0x19];
+    out->begin[6] = (int)kind;
+    out->begin[7] = (int)value;
+    out->begin[8] = -1;
+    out->begin[9] = (*(int**)(self + 0xc))[special ? 9 : 10];
 }
 
 // @ 0x00e45fe0

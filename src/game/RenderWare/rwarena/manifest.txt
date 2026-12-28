@@ -49,3 +49,4 @@
 ../src/game/RenderWare/rwarena.cpp  ?AddAlignOffset@ArenaStream@arena@core@rw@@QAEXI@Z  011e24b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?EraseAt@RwHashMap@@QAEXURwHashIterator@@@Z  011e2b90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?rw_arena_Arena_Initialize@@YAPAIPAIIHIIPAH1@Z  011e3f20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?rwArenaOpen@@YAXIII@Z  011e4130  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

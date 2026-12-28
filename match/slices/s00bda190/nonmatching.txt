@@ -1,2 +1,1 @@
-00bdad60  263  cCulturalTarget::RemoveAttacker; complete, but the search and compaction loops differ in register allocation and the tail exception path
 00bdaf50  297  frame: 2026-12-22: the stack order is right with 20-byte point lists, but the closest version still differs in 67 lines: retail keeps the byte offset of the point on the stack and the interface pointer in ebp. Earlier: cSimObject::FillCulturalTargetPoints; complete, but the unrolled 4-iteration point loop is scheduled differently

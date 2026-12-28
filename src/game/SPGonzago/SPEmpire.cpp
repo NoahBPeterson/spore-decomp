@@ -431,6 +431,8 @@ extern "C" void*  __cdecl AppModeSpace(void) throw(...);                     // 
 // ---- items of slice s00c33ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* g_16dda8c = 0;   // 0x016dda8c
 extern "C" void* g_16e0d08 = 0;   // 0x016e0d08
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];   // 0x013eb844
 extern "C" char     kEastlAllocFile[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
@@ -2733,72 +2735,70 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
 // @ 0x00c34320
 void SP::cEmpire_s00c3_3ab0::Destroy()
 {
-    if (((void*)((::Obj_s0088_5c90*)SP::StarManager())->m_885c90()) == (void*)mPoliticalID) {
-        void* a = SpaceGameGet();
-        void* b = ((SP::cGameNounManager*)a)->GetPlayerTribe();
-        ((SP::cSPBadgeManager*)b)->FUN_00fe5430(0xf, 1);
-    }
+    struct Message : RefMsg {
+        static __forceinline Message* Construct(void* pMemory)
+        {
+            Message* const p = (Message*)pMemory;
+            p->mId = 0;
+            p->mpVtbl = vtbl_UI_BehaviorMessage;
+            _InterlockedExchange((volatile long*)&p->mRefCount, 0);
+            p->mpVtbl = vtbl_SlotMessage;
+            p->mField38 = 0;
+            return p;
+        }
+        __forceinline void AddRef() { ((void(__thiscall*)(void*))VF(this, 4))(this); }
+        __forceinline void Release() { ((void(__thiscall*)(void*))VF(this, 8))(this); }
+    };
 
-    RefMsg* p = (RefMsg*)operator new[](0x40, "App", 0, 0, 0, 0);
-    if (p != 0) {
-        p->mId = 0;
-        p->mpVtbl = (void*)0x13eb90c;
-        _InterlockedExchange((volatile long*)&p->mRefCount, 0);
-        p->mpVtbl = (void*)0x13eb844;
-        p->mField38 = 0;
-        ((void(__thiscall*)(void*))VF(p, 4))(p);
-    }
-    p->mId = 0x4b33711;
-    p->mEmpire = this;
-    {
-        void* srv = SP::MessageServer();
-        ((void(__thiscall*)(void*, uint32_t, void*, uint32_t, uint32_t))VF(srv, 0x18))
-            (srv, p->mId, p, 0, 0);
-    }
+    if ((uint32_t)((::Obj_s0088_5c90*)SP::StarManager())->m_885c90() == mPoliticalID)
+        ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0xf, 1);
 
-    int ne = (int)(((char*)mEnemies.mEnd - (char*)mEnemies.mBegin) >> 2);
-    for (int i = 0; i < ne; ++i) {
-        void* e = ((void**)mEnemies.mBegin)[i];
-        ((void(__thiscall*)(void*, void*))FUN_00c327a0)(e, this);
-    }
-    int na = (int)(((char*)mAllies.mEnd - (char*)mAllies.mBegin) >> 2);
-    for (int i = 0; i < na; ++i) {
-        void* a = ((void**)mAllies.mBegin)[i];
-        ((void(__thiscall*)(void*, void*))FUN_00c32830)(a, this);
-    }
+    void* const pMemory = operator new[](0x40, "App", 0, 0, 0, 0);
+    Message* const pMessage = pMemory ? Message::Construct(pMemory) : 0;
+    if (pMessage)
+        pMessage->AddRef();
+    pMessage->mId = 0x4b33711;
+    pMessage->mEmpire = this;
+    SP::MessageServer()->MessagePost(pMessage->mId, (EA::Messaging::IMessageRC*)pMessage, 0, 0);
 
-    void* player = SP::GetPlayerEmpire();
-    if (this != player) {
-        void* rm = SP::RelationshipManager();
-        if (((unsigned char(__thiscall*)(void*, void*, void*))FUN_00d01f50)(rm, this, player)) {
-            void* nm = SP::NounManager();
-            void* te = ((SP::cTerrainEditor*)nm)->GetCurrentTerrainSphere();
-            ((MC*)te)->f_00c78450(this);
+    const int enemyCount = (int)mEnemies.Size();
+    for (int i = 0; i < enemyCount; ++i)
+        ((void(__thiscall*)(void*, void*))FUN_00c327a0)(((void**)mEnemies.mBegin)[i], this);
+    const int allyCount = (int)mAllies.Size();
+    for (int i = 0; i < allyCount; ++i)
+        ((void(__thiscall*)(void*, void*))FUN_00c32830)(((void**)mAllies.mBegin)[i], this);
+
+    void* const pPlayer = SP::GetPlayerEmpire();
+    if (this != pPlayer) {
+        if (((unsigned char(__thiscall*)(void*, void*, void*))FUN_00d01f50)(SP::RelationshipManager(), this, pPlayer))
+        {
+            MC* const pSpaceData = (MC*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+            pSpaceData->f_00c78450(this);
         }
     }
 
-    if (g_16e0d08 != 0) *(void**)((char*)g_16e0d08 + 0x1c) = this;
+    if (g_16e0d08 != 0)
+        *(void**)((char*)g_16e0d08 + 0x1c) = this;
 
-    {
-        void* log = SP::EventLog();
-        ((MC*)log)->f_00dd8640(0x88426556, 0x131a9f54, 0, 0, 1, 0);
-    }
+    ((MC*)SP::EventLog())->f_00dd8640(0x88426556, 0x131a9f54, 0, 0, 1, 0);
 
-    int ns = (int)(((char*)mStars.mEnd - (char*)mStars.mBegin) >> 2);
-    for (int i = 0; i < ns; ++i) {
+    const int starCount = (int)mStars.Size();
+    for (int i = 0; i < starCount; ++i)
         FUN_00c8c2a0(((void**)mStars.mBegin)[i]);
-    }
+
     {
-        char* beg = (char*)mStars.mBegin;
-        void** it = (void**)((void*(*)(void*, void*, void*))CopyImpl::do_copy)(mStars.mEnd, mStars.mEnd, beg);
-        void** e = (void**)mStars.mEnd;
-        for (; it < e; ++it) {
-            if (*it) RELEASE(*it);
+        void** const first = (void**)mStars.mBegin;
+        void** const last = (void**)mStars.mEnd;
+        void** const position = (void**)((void*(*)(void*, void*, void*))CopyImpl::do_copy)(last, last, first);
+        void** const end = (void**)mStars.mEnd;
+        for (void** it = position; it < end; ++it) {
+            if (*it)
+                RELEASE(*it);
         }
-        mStars.mEnd = beg;
+        mStars.mEnd = (void**)mStars.mEnd - (last - first);
     }
 
-    ((void(__thiscall*)(void*))VF(p, 8))(p);
+    pMessage->Release();
 }
 
 // @ 0x00c344f0

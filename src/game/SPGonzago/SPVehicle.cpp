@@ -10525,38 +10525,44 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const RwVector3* target, SimSp
 // @ 0x00cadd50
 extern "C" __declspec(noinline) void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt) throw(...)
 {
-    if (dt < b->mTimer && !(a->mFlags & 0xb))
+    typedef Vector3_s00cb_02f0 Vec;
+    const bool update = dt >= b->mTimer || (a->mFlags & 0xb);
+    if (update)
+    {
+        b->mTimer2 += step->mStep;
+        if (b->mTimer2 > 0.25f)
+        {
+            // The function returns the vector through its first argument.
+            b->mDir = ((RwVector3 (__cdecl*)(const RwVector3&, NormCtx*))ScaleNormalizedVec)(b->mDir, a);
+            if (b->mTimer2 > 8.0f)
+            {
+                if (armed && b->mMode == 3)
+                {
+                    const float k = a->mSub.GetPathScale();
+                    Vec toGoal = (Vec&)b->mVel * k + (Vec&)b->mDir;
+                    const RwVector3* pos = a->mSub.GetPos();
+                    const float x = toGoal.x - pos->x;
+                    const float y = toGoal.y - pos->y;
+                    const float z = toGoal.z - pos->z;
+                    _ReadWriteBarrier();
+                    toGoal.x = x;
+                    toGoal.y = y;
+                    toGoal.z = z;
+                    RwVector3 out;
+                    b->mVel = *SP::normalized_safe(&out, (const RwVector3*)&toGoal);
+                    a->mFlags &= ~0xbu;
+                }
+                else
+                {
+                    a->mFlags |= 1;
+                }
+            }
+        }
+    }
+    else
     {
         b->mTimer2 = 0.0f;
-        return;
     }
-    b->mTimer2 += step->mStep;
-    if (b->mTimer2 <= DAT_013eb8a0)
-        return;
-
-    RwVector3 dir;
-    ScaleNormalizedVec(&dir, &b->mDir, a);
-    b->mDir = dir;
-    if (b->mTimer2 <= kPathTwo)
-        return;
-
-    if (!armed || b->mMode != 3)
-    {
-        a->mFlags |= 1;
-        return;
-    }
-
-    float k = a->mSub.GetPathScale();
-    RwVector3 tmp;
-    tmp.x = b->mVel.x * k + b->mDir.x;
-    tmp.y = b->mVel.y * k + b->mDir.y;
-    tmp.z = b->mVel.z * k + b->mDir.z;
-    const RwVector3* pos = a->mSub.GetPos();
-    tmp.x -= pos->x;
-    tmp.y -= pos->y;
-    tmp.z -= pos->z;
-    b->mVel = NormSafe(tmp);
-    a->mFlags &= ~0xbu;
 }
 
 // @ 0x00caded0

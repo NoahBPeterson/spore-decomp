@@ -108,3 +108,5 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?CellFromDirection@cCellGrid@@QAEHPAM@Z  00b894a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Reset@cGraphEditor_s00b87bb0@@QAEXXZ  00b87bb0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?IndexLookup@TileMapIndex@@QAEPAXPAX@Z  00b85ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FindSurfacePosition@cPlanetModel_s00b8_4270__g8@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00b84730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?RemoveEdge@cGraphEditor_s00b86500@@QAEXII@Z  00b86790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ede110 353  behavior-UI slot selection (0x19d): full body restored (volatile changed flag, index bounds via kBehaviorSlotIDs, list/entry arms with BeginEdit 0xf45970 + update-all + EndEdit 0xf45a80, manager from [0x16c7aa4+0x74]); equiv: WEAK 47.7% coverage, 381 valid inputs, no mismatch. Byte gap (413 vs 374 bytes) = cl folds the shared EndEdit tail and reloads the manager per arm instead of keeping it live.

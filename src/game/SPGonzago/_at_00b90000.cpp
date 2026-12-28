@@ -3558,46 +3558,51 @@ int FUN_00b93550(void* arg0, char* self)
 // @ 0x00b935e0
 void* FUN_00b935e0(void* out, int param_2, int param_3)
 {
-    int* o = (int*)out;
-    o[0] = 0;
-    o[1] = 0;
-    *(float*)((char*)o + 8) = DAT_01465984;
+    struct ChildVector {
+        IPos** mpBegin;
+        IPos** mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        IPos* operator[](int i) const { return mpBegin[i]; }
+    };
+    struct City {
+        char mPad00[0x3c];
+        ChildVector mChildren;   // +0x3c
+    };
+    struct Closest {
+        IPos* mpChild;
+        City* mpOwner;
+        float mDistance;
+    };
+    ElemArray* cities = (ElemArray*)(void*)param_2;
+    City* target = (City*)(void*)param_3;
+    Closest* closest = (Closest*)out;
+    closest->mpChild = 0;
+    closest->mpOwner = 0;
+    closest->mDistance = 3.402823466e+38f;   // FLT_MAX
 
-    if (param_2 == 0 || param_3 == 0)
+    if (cities == 0 || target == 0)
         return out;
-
-    int* arr = ((ElemArray*)(void*)param_2)->FUN_00c71000();
-    if ((u32)((arr[1] - arr[0]) >> 2) <= 1)
-        return out;
-
-    int nOuter = (*(int*)(param_3 + 0x40) - *(int*)(param_3 + 0x3c)) >> 2;
-    if (nOuter <= 0)
-        return out;
-
-    for (int i = 0; i < nOuter; ++i) {
-        int el = *(int*)(*(int*)(param_3 + 0x3c) + i * 4);
-        int n = ((ElemArray*)(void*)param_2)->FUN_00c710c0();
-        if (n <= 0)
-            continue;
-        for (int j = 0; j < n; ++j) {
-            int obj = ((ElemArray*)(void*)param_2)->FUN_00c71030(j);
-            if (obj == param_3)
-                continue;
-            int nElem = (*(int*)(obj + 0x40) - *(int*)(obj + 0x3c)) >> 2;
-            if (nElem <= 0)
-                continue;
-            for (int k = 0; k < nElem; ++k) {
-                int u = *(int*)(*(int*)(obj + 0x3c) + k * 4);
-                float* pa = ((IPos*)(void*)u)->FUN_00572590();
-                float* pb = ((IPos*)(void*)el)->FUN_00572590();
-                float dy = pb[1] - pa[1];
-                float dx = pb[0] - pa[0];
-                float dz = pb[2] - pa[2];
-                float dist = (dx * dx + dy * dy) + dz * dz;
-                if (dist < *(float*)((char*)o + 8)) {
-                    *(float*)((char*)o + 8) = dist;
-                    o[0] = u;
-                    o[1] = obj;
+    int* items = cities->FUN_00c71000();
+    if ((u32)((items[1] - items[0]) >> 2) > 1) {
+        for (int i = 0, targetCount = target->mChildren.size(); i < targetCount; ++i) {
+            IPos* child = target->mChildren[i];
+            for (int j = 0, cityCount = cities->FUN_00c710c0(); j < cityCount; ++j) {
+                City* city = (City*)(void*)cities->FUN_00c71030(j);
+                if (city != target) {
+                    for (int k = 0, count = city->mChildren.size(); k < count; ++k) {
+                        IPos* other = city->mChildren[k];
+                        float* pa = other->FUN_00572590();
+                        float* pb = child->FUN_00572590();
+                        float dy = pb[1] - pa[1];
+                        float dx = pb[0] - pa[0];
+                        float dz = pb[2] - pa[2];
+                        float distance = (dx * dx + dy * dy) + dz * dz;
+                        if (distance < closest->mDistance) {
+                            closest->mDistance = distance;
+                            closest->mpChild = other;
+                            closest->mpOwner = city;
+                        }
+                    }
                 }
             }
         }
@@ -5326,83 +5331,71 @@ void FUN_00b96b80(int param_1)
     }
 }
 
+struct cBioElemSort { unsigned int SortBanners(); };                                    // 0x00b8de30, the planet record's star
+struct Obj_s0088_5c90 { int m_885c90(); };                                              // 0x00885c90, the player's empire id
+struct Obj_s00ba_9370 { int GetEmpireByID(unsigned int id); };                          // 0x00ba9370, the star manager
+struct Obj_s00c3_52f0 { void* FUN_00c352f0(void* out); };                               // 0x00c352f0, copies the empire's model key map
+extern "C" void __fastcall FUN_00ff3190(void* self, void* edx, void* pMap) throw(...);  // 0x00ff3190
+struct CivView_s00b96d40 {
+    void FUN_0097d160(unsigned int politicalID);                                        // 0x0097d160, sets +0x14
+    __forceinline void SetModelKeys(void* map) { ((void (__thiscall*)(void*, void*))(void (__fastcall*)(void*, void*, void*))&FUN_00ff3190)(this, map); }   // 0x00ff3190
+};
+
 // @ 0x00b96d40
 void FUN_00b96d40(undefined4 param_1)
 {
-    char local_94[0x94];
-    char local_b0[12];
-    undefined4 local_a4;
-    new (local_94) ::cArithmeticaProgram;
-    LoadArithmeticaFile(0x9dd95c4, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    char cVar1 = Func6fe50((WorldObject *)param_1);
-    float fVar8;
-    if (cVar1 == '\0')
-        fVar8 = ((::VarMap_s00b2f870*)local_94)->GetVar("num_cities_in_colony");
+    struct Star {
+        // One body with every other getter of +0x54.
+        __forceinline unsigned int GetEmpireID() { return (unsigned int)((SP::cGameNounManager*)this)->GetAvatar(); }
+    };
+    struct Planet {
+        __forceinline Star* GetStar() { return (Star*)((cBioElemSort*)this)->SortBanners(); }
+        // Whether the star has flag 0x100.
+        __forceinline bool HasStarFlag() { return ((cStarRecord_s00bb_9af0*)((StarManagerStub*)SP::StarManager())->FUN_00ba6d80(((cPlanetModel_s00b8_d190*)this)->FUN_00b8d8f0()))->TestFlag(0x100); }
+    };
+    struct ModelKeyMap : WorldMapStorage {
+        unsigned int mAllocator;   // +0x18
+    };
+    Planet* planet = (Planet*)param_1;
+    ArithmeticaProgram_s00b96aa0 program;
+    LoadArithmeticaFile(0x9dd95c4, 0x24a4f5a, &program);
+    program.FUN_007f2500();
+    VarMap_s00b2f870* vars = (VarMap_s00b2f870*)&program;
+    int count;
+    if (Func6fe50((WorldObject*)planet))
+        count = SseTruncToInt(vars->GetVar("num_cities_in_home_planet"));
     else
-        fVar8 = ((::VarMap_s00b2f870*)local_94)->GetVar("num_cities_in_home_planet");
-    int local_b4 = (int)fVar8;
-    undefined4 uVar9 = 0x100;
-    undefined4 uVar2 = (undefined4)FUN_00b8d8f0(0x100);
-    FUN_00b3d2a0(uVar2);
-    FUN_00ba6d80(uVar2);
-    cVar1 = FUN_00bb9af0(uVar9);
-    if (cVar1 != '\0')
-        local_b4 = 1;
-    int iVar3 = (int)operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
-    void* pSVar4;
-    if (iVar3 == 0)
-        pSVar4 = 0;
-    else
-        pSVar4 = (void*)FUN_00ff3440();
-    void* pcVar5 = BioProtectorSort_op();
-    uVar2 = (undefined4)cGameNounManager_GetAvatar(pcVar5);
-    rw_SList_SetElementSize(pSVar4, uVar2);
-    pcVar5 = BioProtectorSort_op();
-    if (pcVar5 != 0) {
-        uVar2 = (undefined4)cGameNounManager_GetAvatar(pcVar5);
-        FUN_00b3d2a0(uVar2);
-        iVar3 = FUN_00ba9370(uVar2);
-        if (iVar3 != 0) {
-            FUN_00c352f0(local_b0);
-            FUN_00ff3190(local_b0);
-            DoNukeSubtree((void*)local_a4);
+        count = SseTruncToInt(vars->GetVar("num_cities_in_colony"));
+    if (planet->HasStarFlag())
+        count = 1;
+
+    SP::cCivData* civ = new ("Simulator/cCivData", 0, 0, 0, 0) SP::cCivData;
+    ((CivView_s00b96d40*)civ)->FUN_0097d160(planet->GetStar()->GetEmpireID());
+    Star* star = planet->GetStar();
+    if (star) {
+        Obj_s00c3_52f0* empire = (Obj_s00c3_52f0*)((Obj_s00ba_9370*)SP::StarManager())->GetEmpireByID(star->GetEmpireID());
+        if (empire) {
+            ModelKeyMap modelKeys;
+            empire->FUN_00c352f0(&modelKeys);
+            ((CivView_s00b96d40*)civ)->SetModelKeys(&modelKeys);
         }
     }
-    if (0 < local_b4) {
-        do {
-            iVar3 = (int)operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
-            void* pVVar6;
-            if (iVar3 == 0)
-                pVVar6 = 0;
-            else
-                pVVar6 = (void*)FUN_00ff1cb0();
-            uVar9 = 0x100;
-            uVar2 = (undefined4)FUN_00b8d8f0(0x100);
-            FUN_00b3d2a0(uVar2);
-            FUN_00ba6d80(uVar2);
-            cVar1 = FUN_00bb9af0(uVar9);
-            if (cVar1 == '\0') {
-                VideoEncoder_Jpeg_SetWidth(pVVar6, 4);
-                ((VideoEncoder_Jpeg*)pVVar6)->mFramesPerSecond = 2.10195e-43f;
-            } else {
-                VideoEncoder_Jpeg_SetWidth(pVVar6, 2);
-            }
-            pcVar5 = BioProtectorSort_op();
-            iVar3 = cGameNounManager_GetAvatar(pcVar5);
-            FUN_00b3d2a0(iVar3);
-            int iVar7 = FUN_00885c90();
-            if (iVar3 == iVar7)
-                uVar2 = 0x280852f1;
-            else
-                uVar2 = 0xfd701f6f;
-            FUN_00ff0380(uVar2);
-            FUN_00ff2c70(pVVar6);
-            local_b4 = local_b4 + -1;
-        } while (local_b4 != 0);
+
+    for (int i = 0; i < count; ++i) {
+        SP::cCityData* city = new ("Simulator/cCityData", 0, 0, 0, 0) SP::cCityData;
+        if (planet->HasStarFlag()) {
+            city->SetSize(2);
+        } else {
+            city->SetSize(4);
+            city->mFinalIncome = 150;
+        }
+        if ((unsigned int)((SP::cGameNounManager*)((cBioElemSort*)planet)->SortBanners())->GetAvatar() == (unsigned int)((Obj_s0088_5c90*)SP::StarManager())->m_885c90())
+            city->SetWallStyle(0x280852f1);
+        else
+            city->SetWallStyle(0xfd701f6f);
+        ((cCitySummary*)civ)->AddRecord((cCityData_s00ff_21d0*)city);
     }
-    FUN_00b8eec0(pSVar4);
-    FUN_007f1d90();
+    ((O_00b8eec0*)planet)->push((unsigned)civ);
 }
 
 // @ 0x00b96f40

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 008daff0 479 complete: PFIndexModifiable::Write (record/stream writer); full body reconstructed; buffer-building path differs
 008db9b0 266 complete: PFIndexModifiable::Read (index-record parser); stream/alloc flow reconstructed; buffer handling differs
-008dbf20 152 complete: HoleSet::AllocAt (rbtree insert + split); register allocation/insert path differs
 008dbdb0  0  other: restored from match/slices/s008daff0/s008daff0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

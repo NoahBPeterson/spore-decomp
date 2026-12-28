@@ -601,27 +601,25 @@ void Canvas_s0084_7200::OnSizing(HWND hwnd, int edge, RECT* rc)
     int dr = rc->right - wr.right;
     int db = rc->bottom - wr.bottom;
     switch (edge) {
-    case 1:
-        rc->top = wr.top + dl;
+    case 6:
+    case 8:
+        rc->right = wr.right + db;
+        break;
+    case 7:
+        rc->left = wr.left - db;
         break;
     case 2:
         rc->bottom = wr.bottom + dr;
         break;
-    case 3:
-        rc->left = dt + wr.left;
+    case 1:
+        rc->top = wr.top + dl;
         break;
+    case 3:
     case 4:
-        rc->right = wr.right - dt;
+        rc->left = wr.left + dt;
         break;
     case 5:
-        rc->right = wr.right + db;
-        break;
-    case 6:
-        rc->left = wr.left - db;
-        break;
-    case 7:
-    case 8:
-        rc->right = wr.right + db;
+        rc->right = wr.right - dt;
         break;
     }
 }
@@ -800,14 +798,16 @@ char Canvas_s0084_8210::Tick()
             if (msg.message == 0x12)
                 return 0;
             // Subscribers get the message wrapped in a payload; one that handles it sets mbHandled.
-            MessagePayload payload;
+            // The payload is 8-aligned in retail, as a type with a 64-bit member is.
+            union {
+                MessagePayload payload;
+                __int64 payloadAlign;
+            };
             payload.mpMsg = &msg;
             payload.mbHandled = 0;
-            CanvasEvent_s0084_8210 ev;
-            ev.mType = 0x1ee100b;
-            ev.mpSender = this;
+            CanvasEvent_s0084_8210 ev = { 0x1ee100b, this };
             ev.mpData = &payload;
-            ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
+            ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)&ev);
             if (!payload.mbHandled) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);

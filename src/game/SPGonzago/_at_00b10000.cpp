@@ -1240,56 +1240,44 @@ cTerrainCameraCtor_b12890::cTerrainCameraCtor_b12890(IRefCounted_b12890* config)
 // @ 0x00b12dd0
 void cTerrainCameraController_b12890::FUN_00b12dd0(float* pos, int p3, bool b4)
 {
+    struct Helpers
+    {
+        static __forceinline const float& Max(const float& a, const float& b) { return a > b ? a : b; }
+        static __forceinline F3_b12890 Scaled(const float* v, float scale)
+        {
+            return F3_b12890(v[0] * scale, v[1] * scale, v[2] * scale);
+        }
+    };
+
     cTerrainSphere_b12890* sph = GetActiveTerrainSphere();
     if (!sph)
         return;
 
     float radius = sph->GetRadius();
-    cTerrainMapSet_b12890* map = sph->GetTerrainMap();
-    float height = map->GetHeightAt(pos);
+    float height = ((const SP::cTerrainMapSet*)sph->GetTerrainMap())->GetHeightAt(*(const cSPVector3*)pos);
+    float dist = f2b4 + Helpers::Max(radius, height);
+    float len = sqrtf(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]);
+    float picked = Helpers::Max(len, dist);
 
-    float* chosen = (radius > height) ? &radius : &height;
-    float dist = f2b4 + *chosen;
-
-    Vector3_b12890 dir = { pos[0], pos[1], pos[2] };
-    float len = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-    float* pickedPtr = (len > dist) ? &len : &dist;
-    float picked = *pickedPtr;
-
-    Vector3_b12890 n;
-    if (picked > 1.52587890625e-05f)
-    {
-        float inv = 1.0f / picked;
-        n.x = dir.x * inv;
-        n.y = dir.y * inv;
-        n.z = dir.z * inv;
-    }
-    else
-    {
-        n.x = G_167bbf8;
-        n.y = G_167bbfc;
-        n.z = G_167bc00;
-    }
+    F3_b12890 n = picked > 1.52587890625e-05f ? Helpers::Scaled(pos, 1.0f / picked)
+                                              : F3_b12890(gZeroVector_167bbf8);
 
     if (b4)
     {
-        mCameraAnchorRadius.current = picked;
-        mCameraAnchorRadius.end = picked;
-        mCameraAnchorRadius.target = picked;
-        mCameraAnchorRadius.start = picked;
-        mCameraAnchorRadius.velocity = picked * 0.0f;
-        mCameraAnchorRadius.targetVelocity = picked * 0.0f;
+        mCameraAnchorRadius.start = mCameraAnchorRadius.current = mCameraAnchorRadius.end =
+            mCameraAnchorRadius.target = picked;
+        mCameraAnchorRadius.targetVelocity = mCameraAnchorRadius.velocity = picked * 0.0f;
         mCameraAnchorRadius.targetChanged = false;
         mCameraAnchorRadius.targetMoving = false;
     }
     else if (picked != mCameraAnchorRadius.target)
     {
+        mCameraAnchorRadius.start = mCameraAnchorRadius.current;
         mCameraAnchorRadius.target = picked;
-        mCameraAnchorRadius.end = mCameraAnchorRadius.start;
         mCameraAnchorRadius.targetChanged = true;
     }
 
-    ((cSpring3f_b12890*)&mCameraAnchorDirection)->Set(&n, b4);
+    ((cSpring3f_b12890*)&mCameraAnchorDirection)->Set((const Vector3_b12890*)&n, b4);
     mCameraAnchorOrientation.Reset2(p3, b4);
     if (b4)
     {

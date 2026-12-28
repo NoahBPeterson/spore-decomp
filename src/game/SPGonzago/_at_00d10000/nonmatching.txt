@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   [flags + difftest verdict]
-00d1d5c0 269 cRotationBall::GetWorldPos: build the world position from the model axis, a projected up-vector and the collision radius. Ours reproduces the three model virtual calls, the up-vector transform via 0x0059aed0 and the radius-scaled extension, but the x87 matrix multiply (slot 0x34 via ST0 times the +0x84 scale) and the SSE argument staging differ throughout; equiv WEAK 256 valid inputs (need 200), 17.8% coverage (need 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

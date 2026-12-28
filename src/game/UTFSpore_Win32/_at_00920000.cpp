@@ -4321,54 +4321,60 @@ static int is_space_s0092d3e0(int c)
 // @ 0x0092dc50
 long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr)
 {
-    const char* s = nptr;
+    struct Local {
+        // same shape as the C runtime's _Pow_int<double>
+        static __forceinline double PowInt(double x, int y)
+        {
+            unsigned int n;
+            if (y >= 0) n = (unsigned int)y;
+            else n = (unsigned int)(-y);
+            for (double z = 1.0; ; x *= x) {
+                if ((n & 1) != 0) z *= x;
+                if ((n >>= 1) == 0) return (y < 0 ? 1.0 / z : z);
+            }
+        }
+    };
     char sign = '+';
-    int c = isspace((int)(unsigned char)*s);
-    while (c != 0) { ++s; c = isspace((int)(unsigned char)*s); }
-    int d = (int)(signed char)*s;
-    ++s;
-    if (d == '-' || d == '+') { sign = (char)d; d = (int)(signed char)*s; ++s; }
-    long double value = 0.0;
+    double value = 0.0;
+    const char* s = nptr;
+    const char* last;
+    while (isspace((unsigned char)*s)) ++s;
+    last = s;
+    int d = *s++;
+    if (d == '-' || d == '+') { sign = (char)d; last = s; d = *s++; }
     while ((unsigned int)(d - 0x30) < 10) {
-        value = value * 10.0 + (long double)(d - 0x30);
-        d = (int)(signed char)*s; ++s;
+        value = value * 10.0 + (d - 0x30);
+        last = s;
+        d = *s++;
     }
-    long double scale = 1.0;
     if (d == '.') {
-        d = (int)(signed char)*s; ++s;
-        if ((unsigned int)(d - 0x30) < 10) {
-            long double frac = scale;
-            do {
-                frac = frac * 0.1;
-                value = (long double)(d - 0x30) * frac + value;
-                d = (int)(signed char)*s; ++s;
-            } while ((unsigned int)(d - 0x30) < 10);
+        double frac = 1.0;
+        last = s;
+        d = *s++;
+        while ((unsigned int)(d - 0x30) < 10) {
+            frac *= 0.1;
+            value += (d - 0x30) * frac;
+            last = s;
+            d = *s++;
         }
     }
     if (d == 'e' || d == 'E') {
-        int ec = (int)(signed char)*s;
-        unsigned int exp = 0;
-        int esign = '+';
-        ++s;
-        if (ec == '-' || ec == '+') { esign = (char)ec; ec = (int)(signed char)*s; ++s; }
-        while ((unsigned int)(ec - 0x30) < 10) {
-            exp = (unsigned int)(ec - 0x30) + exp * 10;
-            ec = (int)(signed char)*s; ++s;
+        int exp = 0;
+        char esign = '+';
+        last = s;
+        d = *s++;
+        if (d == '-' || d == '+') { esign = (char)d; last = s; d = *s++; }
+        while ((unsigned int)(d - 0x30) < 10) {
+            exp = exp * 10 + (d - 0x30);
+            last = s;
+            d = *s++;
         }
-        unsigned int e = exp;
-        long double factor = 1.0, base = 10.0;
-        if ((int)exp < 0) e = (unsigned int)-(int)exp;
-        for (;;) {
-            if ((e & 1) != 0) factor = factor * base;
-            if ((e >> 1) == 0) break;
-            base = base * base;
-            e = e >> 1;
-        }
-        if ((int)exp < 0) factor = 1.0 / factor;
-        if (esign == '-') value = value * (1.0 / factor);
-        else value = value * factor;
+        double power = Local::PowInt(10.0, exp);
+        double scale = power;
+        if (esign == '-') scale = 1.0 / power;
+        value *= scale;
     }
-    if (endptr) *endptr = s - 1;
+    if (endptr) *endptr = last;
     if (sign == '-') value = -value;
     return value;
 }
@@ -4376,57 +4382,60 @@ long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr
 // @ 0x0092ddc0
 long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** endptr)
 {
+    struct Local {
+        // same shape as the C runtime's _Pow_int<double>
+        static __forceinline double PowInt(double x, int y)
+        {
+            unsigned int n;
+            if (y >= 0) n = (unsigned int)y;
+            else n = (unsigned int)(-y);
+            for (double z = 1.0; ; x *= x) {
+                if ((n & 1) != 0) z *= x;
+                if ((n >>= 1) == 0) return (y < 0 ? 1.0 / z : z);
+            }
+        }
+    };
+    double value = 0.0;
     const wchar_t* s = nptr;
+    const wchar_t* last;
     unsigned short sign = L'+';
-    int c = iswctype(*s, 8);
-    while (c != 0) { ++s; c = iswctype(*s, 8); }
-    unsigned int d = (unsigned int)*s;
-    ++s;
-    if (d == L'-' || d == L'+') { sign = (unsigned short)d; d = (unsigned int)*s; ++s; }
-    long double value = 0.0;
+    while (iswctype(*s, 8)) ++s;
+    last = s;
+    unsigned int d = *s++;
+    if (d == L'-' || d == L'+') { sign = (unsigned short)d; last = s; d = *s++; }
     while (d - 0x30 < 10) {
-        value = value * 10.0 + (long double)(int)(d - 0x30);
-        d = (unsigned int)*s; ++s;
+        value = value * 10.0 + (int)(d - 0x30);
+        last = s;
+        d = *s++;
     }
-    long double scale = 1.0;
     if (d == L'.') {
-        d = (unsigned int)*s;
-        ++s;
-        if (d - 0x30 < 10) {
-            long double frac = scale;
-            do {
-                frac = frac * 0.1;
-                d = (unsigned int)*s;
-                ++s;
-                value = (long double)(int)(d - 0x30) * frac + value;
-                d = (unsigned int)*s;
-            } while (d - 0x30 < 10);
+        double frac = 1.0;
+        last = s;
+        d = *s++;
+        while (d - 0x30 < 10) {
+            frac *= 0.1;
+            value += (int)(d - 0x30) * frac;
+            last = s;
+            d = *s++;
         }
     }
     if (d == L'e' || d == L'E') {
-        unsigned int ec = (unsigned int)*s;
-        unsigned int exp = 0;
+        int exp = 0;
         unsigned short esign = L'+';
-        ++s;
-        if (ec == L'-' || ec == L'+') { esign = (unsigned short)ec; ec = (unsigned int)*s; ++s; }
-        while (ec - 0x30 < 10) {
-            exp = (ec - 0x30) + exp * 10;
-            ec = (unsigned int)*s; ++s;
+        last = s;
+        d = *s++;
+        if (d == L'-' || d == L'+') { esign = (unsigned short)d; last = s; d = *s++; }
+        while (d - 0x30 < 10) {
+            exp = exp * 10 + (d - 0x30);
+            last = s;
+            d = *s++;
         }
-        unsigned int e = exp;
-        long double factor = 1.0, base = 10.0;
-        if ((int)exp < 0) e = (unsigned int)-(int)exp;
-        for (;;) {
-            if ((e & 1) != 0) factor = factor * base;
-            if ((e >> 1) == 0) break;
-            base = base * base;
-            e = e >> 1;
-        }
-        if ((int)exp < 0) factor = 1.0 / factor;
-        if (esign == L'-') value = value * (1.0 / factor);
-        else value = value * factor;
+        double power = Local::PowInt(10.0, exp);
+        double scale = power;
+        if (esign == L'-') scale = 1.0 / power;
+        value *= scale;
     }
-    if (endptr) *endptr = s - 1;
+    if (endptr) *endptr = last;
     if (sign == L'-') value = -value;
     return value;
 }

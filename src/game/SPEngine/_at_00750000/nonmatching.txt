@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007571a0  331  regalloc: EnsureFront: both factory paths (inline 0x58 init and FUN_0040d160 ctor), empty-vector insert, RefPtr assign, release and front hooks complete; SEH frame layout (ebp vs edi for self, two coalesced AutoRef slots) and the RefPtr assign/release register schedule differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; equivalence WEAK (400 inputs, 175 valid, 51.5% coverage, no mismatched inputs)

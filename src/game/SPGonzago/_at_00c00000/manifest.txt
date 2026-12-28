@@ -74,3 +74,4 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c035f0@@YAXPAX@Z  00c035f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func5a8h@CB@@QAEXH@Z  00c05a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?UpdateMotiveState@cCreatureBase_s00c02df0@@QAEXXZ  00c02df0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?GetAbility@CreatureBase_s00c0_45a0@@QAEHI@Z  00c04670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

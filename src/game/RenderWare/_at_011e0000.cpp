@@ -1101,48 +1101,51 @@ void ThreadStarter::threadCleanup(char force)
 void ThreadStarter::threadAdd(void* handle, char add)
 {
     if (!handle) return;
-    EnterCriticalSection((void*)((char*)this + 0x80));
-    if (add)
+    // The table update has early returns, but the lock is released at one place after it.
+    struct ThreadTable
     {
-        unsigned int i;
-        for (i = 0; i < 0x20; i++)
+        static __forceinline void Update(void** threads, void* handle, char add)
         {
-            if (((void**)this)[i] == 0)
+            unsigned int i;
+            if (add)
             {
-                ((void**)this)[i] = handle;
-                LeaveCriticalSection((void*)((char*)this + 0x80));
+                for (i = 0; i < 0x20; i++)
+                {
+                    if (threads[i] == 0)
+                    {
+                        threads[i] = handle;
+                        return;
+                    }
+                }
+                for (i = 0; i < 0x20; i++)
+                {
+                    void* thread = threads[i];
+                    unsigned long code = 0;
+                    if (!GetExitCodeThread(thread, &code) || code != 0x103)
+                    {
+                        CloseHandle(threads[i]);
+                        threads[i] = handle;
+                        return;
+                    }
+                }
+                CloseHandle(handle);
                 return;
             }
-        }
-        for (i = 0; ; )
-        {
-            unsigned long code = 0;
-            if (!GetExitCodeThread(((void**)this)[i], &code) || code != 0x103)
+            for (i = 0; i < 0x20; i++)
             {
-                CloseHandle(((void**)this)[i]);
-                ((void**)this)[i] = handle;
-                LeaveCriticalSection((void*)((char*)this + 0x80));
-                return;
+                if (threads[i] == handle)
+                {
+                    CloseHandle(handle);
+                    threads[i] = 0;
+                    return;
+                }
             }
-            if (++i >= 0x20) break;
         }
-        CloseHandle(handle);
-        LeaveCriticalSection((void*)((char*)this + 0x80));
-        return;
-    }
-    unsigned int i = 0;
-    for (;;)
-    {
-        if (((void**)this)[i] == handle) break;
-        if (++i >= 0x20)
-        {
-            LeaveCriticalSection((void*)((char*)this + 0x80));
-            return;
-        }
-    }
-    CloseHandle(handle);
-    ((void**)this)[i] = 0;
-    LeaveCriticalSection((void*)((char*)this + 0x80));
+    };
+    void* cs = (char*)this + 0x80;
+    EnterCriticalSection(cs);
+    ThreadTable::Update((void**)this, handle, add);
+    LeaveCriticalSection(cs);
 }
 
 // @ 0x011ec750

@@ -1,1 +1,0 @@
-00b0dc60 353 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast difftest WEAK (311 valid inputs, 21.1% coverage; needs live agent vtables); slot drain loop and per-agent step pump complete, but the filter-range field layout and agent call shapes are approximations (size 328 vs 353)

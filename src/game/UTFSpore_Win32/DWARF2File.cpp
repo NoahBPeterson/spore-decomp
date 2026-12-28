@@ -512,34 +512,36 @@ bool Parser::ReadTyped(uint64_t id, int64_t* out)
         if (Read(&b, 1) != 1)
             return false;
         *out = b;
-        return true;
+        break;
     case 5:
         if (Read(&s, 2) != 2)
             return false;
         *out = s;
-        return true;
+        break;
     case 6:
         if (Read(&i, 4) != 4)
             return false;
         *out = i;
-        return true;
+        break;
     case 7:
         if (Read(&q, 8) != 8)
             return false;
         *out = q;
-        return true;
+        break;
     case 13:
         if (!ReadVarS64(&sq))
             return false;
         *out = sq;
-        return true;
+        break;
     case 15:
         if (!ReadVarU64(&q))
             return false;
         *out = q;
-        return true;
+        break;
+    default:
+        return false;
     }
-    return false;
+    return true;
 }
 
 // @ 0x00918830
@@ -549,40 +551,42 @@ bool Parser::ReadTypedAdd(uint64_t id, int64_t* out)
     unsigned short s;
     unsigned int   i;
     uint64_t       q;
+    int64_t        offset;
 
-    if (id == 0x10) {
-        unsigned int n = ((unsigned char*)&mDoc->mData.f2dc)[2];
-        return Read(out, n) == n;
-    }
+    if (id == 0x10)
+        return Read(out, ((unsigned char*)&mDoc->mData.f2dc)[2]) == ((unsigned char*)&mDoc->mData.f2dc)[2];
     *out = mDoc->mData.f2e0;
     switch (id) {
     case 0x11:
         if (Read(&b, 1) != 1)
             return false;
-        *out += b;
-        return true;
+        offset = b;
+        break;
     case 0x12:
         if (Read(&s, 2) != 2)
             return false;
-        *out += s;
-        return true;
+        offset = s;
+        break;
     case 0x13:
         if (Read(&i, 4) != 4)
             return false;
-        *out += i;
-        return true;
+        offset = i;
+        break;
     case 0x14:
         if (Read(&q, 8) != 8)
             return false;
-        *out += q;
-        return true;
+        offset = q;
+        break;
     case 0x15:
         if (!ReadVarU64(&q))
             return false;
-        *out += q;
-        return true;
+        offset = q;
+        break;
+    default:
+        return false;
     }
-    return false;
+    *out += offset;
+    return true;
 }
 
 // @ 0x00918990
@@ -1249,32 +1253,48 @@ bool Parser_s0091_9620::F919ca0(void* a1, Ctx* ctx)
 // @ 0x0091a010
 uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair_s00919b70* out, uint32_t* arg4)
 {
+    // The info record zeroes every field but the padding word at +4.
+    struct ZeroedInfo : Info_s0091_9620 {
+        ZeroedInfo()
+        {
+            flags = 0;
+            f8 = 0;
+            fc = 0;
+            f10 = 0;
+            f14 = 0;
+            f18 = 0;
+            f1c = 0;
+            size = 0;
+            f28 = 0;
+            f2c = 0;
+            f30 = 0;
+            f34 = 0;
+        }
+    };
+
+    uint32_t found = 0;
     if (f280 == 0)
         return 0;
-    Info_s0091_9620 info;
-    memset(&info, 0, sizeof(info));
+    ZeroedInfo info;
     if (!F919620(a2, &info) || info.size == 0)
         return 0;
-    uint32_t r;
     if (flags & 1) {
         Parser_s0091_9620 p;
         if (!p.LoadSection(this, &info))
             return 0;
         Ctx c;
-        if (!p.F919ca0(a2, &c)) {
+        if (!p.F919ca0(a2, &c))
             return 0;
-        }
         out->a.clear();
         arg4[0] = (uint32_t)c.f238;
-        r = F919bc0(&c, &out->a) ? 1 : 0;
-    } else {
-        r = 0;
+        if (F919bc0(&c, &out->a))
+            found |= 1;
     }
     if (flags & 2) {
         out->b.clear();
         arg4[1] = 0;
         if (F919c30(&info, &out->b))
-            r |= 2;
+            found |= 2;
     }
-    return r;
+    return found;
 }

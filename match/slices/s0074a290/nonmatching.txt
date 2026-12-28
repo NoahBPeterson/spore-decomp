@@ -1,1 +1,0 @@
-0074a490  404  SP::cModelWorld::SubA490 - complete; original has an SEH prolog (`push -1; fs:[0]` + frame 0x3c) that we do not emit [equiv: UNSUPPORTED original faults on all inputs]

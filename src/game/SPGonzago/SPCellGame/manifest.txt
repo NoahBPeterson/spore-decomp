@@ -500,3 +500,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e794f0@@YAXHHMD@Z  00e794f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e727e0@@YA_NPAUcCell@@0H@Z  00e727e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7d880@@YAXPAH0H@Z  00e7d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e58c90@@YA_NPAD@Z  00e58c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

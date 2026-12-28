@@ -6225,7 +6225,13 @@ bool cTribe_s00c9_7220::Frame(uint32_t key, cSPVector3* origin, cSPVector3* dire
         *origin = *((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, origin);
 
         SP::GetPropertyAsVector3((const SP::cPropertyList*)(cRefObj*)mpPropList, 0xe6d4db6e, direction);
-        *direction = Normalized(cSPVector3(
+        struct Math {
+            static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+            {
+                return cSPVector3(v / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+            }
+        };
+        *direction = Math::Normalized(cSPVector3(
             *(RwVector3*)FUN_0059aed0(&rotatedDirection, direction, (const Quaternion*)&GetFoodMat()->AsSpatial()->GetOrientation())));
         return true;
     }

@@ -201,16 +201,7 @@ __forceinline cCell* PoolGet(int handle)
     return (cCell*)((const ObjectPool*)((char*)gspCellGame + 0x1c))->Get(handle);
 }
 
-// moved to src/game (kept here: 0x00e69000 below calls it)
-bool FUN_00e68cd0(cCell* c)
-{
-    if (c->mKeyA == 0)
-        return false;
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&c->mKeyA);
-    if (info->mF1260 == -1.0f)
-        return false;
-    return true;
-}
+bool FUN_00e68cd0(cCell* c);                              // 0x00e68cd0
 
 // @ 0x00e68d20
 #pragma float_control(precise, off)
@@ -267,33 +258,35 @@ bool FUN_00e68d20(cCell* c, const float* pt, float extra, int* outIdx, float* ou
     }
     return false;
 }
-#pragma float_control(precise, on)
 
 // @ 0x00e69000
 void FUN_00e69000(cCell* ref, const void* pt, float extra, int* outHandle, int* outIdx,
                   float* outDist, int* exclude, int excludeCount)
 {
     int buf[0x200];
-    int n = FUN_00e87260(ref->mEffectGroup, (char*)ref + 0x4c, ref->mRadius + extra, buf, 0x200, 0);
+    int n = FUN_00e87260(ref->mEffectGroup, pt, ref->mRadius + extra, buf, 0x200, 0);
     *outDist = extra;
     *outHandle = 0;
     for (int i = 0; i < n; i++) {
         int h = buf[i];
         if (h == ref->mHandle)
             continue;
-        int j = 0;
-        for (; j < excludeCount; j++) {
-            if (exclude[j] == h)
+        bool excluded = false;
+        for (int j = 0; j < excludeCount; j++) {
+            if (exclude[j] == h) {
+                excluded = true;
                 break;
+            }
         }
-        if (j < excludeCount)
+        if (excluded)
             continue;
-        cCell* obj = PoolGet(h);
+        ObjectPool* cells = &gspCellGame->mCells;
+        cCell* obj = (cCell*)cells->Get(h);
         if (!FUN_00e52960())
             continue;
         if (obj->mFlag17c == 1)
             continue;
-        if (FUN_00e573e0(ref, obj) == 4 && obj->mType == FUN_00e4cce0(0x16))
+        if (FUN_00e573e0(ref, obj) == 4 && obj->mType != FUN_00e4cce0(0x16))
             continue;
         if (FUN_00e68cd0(obj))
             continue;
@@ -301,13 +294,15 @@ void FUN_00e69000(cCell* ref, const void* pt, float extra, int* outHandle, int* 
         float od;
         if (!FUN_00e68d20(obj, (const float*)pt, extra, &oi, &od))
             continue;
-        if (od < *outDist) {
+        if (*outDist > od) {
             *outHandle = buf[i];
             *outIdx = oi;
             *outDist = od;
         }
     }
 }
+
+#pragma float_control(precise, on)
 
 // @ 0x00e69190
 void FUN_00e69190(cCell* cell, float param_2, int* outA, int* outB, int* outC,

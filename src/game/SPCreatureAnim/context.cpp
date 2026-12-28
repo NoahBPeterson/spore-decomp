@@ -47,50 +47,29 @@ extern const float g_one;     // 0x01485720  1.0f
 
 // @ 0x009AC690
 __declspec(noinline) void nSPCreatureAnim::baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
-    float t = time / mpData->mScale;
-    if (t > 0.0f) {
-        if (t > g_one)
-            t = g_one;
-    } else {
-        t = 0.0f;
-    }
-    int last = (int)mpData->mFrames - 1;
-    float f = (float)(uint32_t)last * t;
-    int lo = (int)f;
+    float v = time / mpData->mScale;
+    float low = v > 0.0f ? v : 0.0f;
+    float t = low > 1.0f ? 1.0f : low;
+    float f = (float)(uint32_t)(mpData->mFrames - 1) * t;
+    int lo = SseTruncToInt(f);
     int hi = lo;
     if ((float)lo != f)
         hi = lo + 1;
 
-    int start = lo;
-    if (lo > 0) {
-        int stride = (int)(mpData->mChannels * 8 + 0x54);
-        uint8_t* p = (uint8_t*)mpData + 0x38 + stride * lo;
-        do {
-            if (*p & 1)
-                break;
-            --start;
-            p -= stride;
-        } while (start > 0);
-    }
+    const baked_animation_data_s009ac530* d = mpData;
+    int frames = (int)d->mFrames;
+    while (lo > 0 && !(*((const uint8_t*)d + 0x38 + (int)(d->mChannels * 8 + 0x54) * lo) & 1))
+        --lo;
+    int last = frames - 1;
+    while (hi < last && !(*((const uint8_t*)d + 0x38 + (int)(d->mChannels * 8 + 0x54) * hi) & 1))
+        ++hi;
 
-    int end = hi;
-    if (hi < last) {
-        int stride = (int)(mpData->mChannels * 8 + 0x54);
-        uint8_t* p = (uint8_t*)mpData + 0x38 + stride * hi;
-        do {
-            if (*p & 1)
-                break;
-            ++end;
-            p += stride;
-        } while (end < last);
-    }
-
-    if (end < (int)mpData->mFrames) {
-        *outStart = start;
-        *outEnd = end;
-    } else {
-        *outStart = start;
+    if (hi >= frames) {
+        *outStart = lo;
         *outEnd = last;
+    } else {
+        *outStart = lo;
+        *outEnd = hi;
     }
 }
 

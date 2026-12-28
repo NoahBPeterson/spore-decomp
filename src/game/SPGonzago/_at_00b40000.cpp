@@ -3244,20 +3244,26 @@ int RaycastFanCaster::CastFanTriangle(const float* fan, void* a2, void* a3, void
     if (!CastFan(fan, a2, a3, a4, contacts, &nContacts))
         return 0;
 
+    // retail passes the third corner through a member-wise copy constructor (cSPVector3)
+    typedef void (__cdecl* NormalFn)(Vector3*, const Vector3*, const Vector3*, cSPVector3);
     Vector3 normal;
-    TriangleNormal(&normal, (const Vector3*)fan, (const Vector3*)(fan + 3),
-                   *(const Vector3*)(fan + 6));
+    ((NormalFn)TriangleNormal)(&normal, (const Vector3*)fan, (const Vector3*)(fan + 3),
+                               *(const cSPVector3*)(fan + 6));
 
-    float d0 = fan[1] * normal.y + fan[2] * normal.z;
-    d0 += fan[0] * normal.x;
+    float d0 = fan[0] * normal.x + (fan[2] * normal.z + fan[1] * normal.y);
 
-    const Vector3* in = contacts;
+    Vector3* in = (Vector3*)contacts;
     for (int i = 0; i < nContacts; i++) {
-        Vector3 p = in[i];
-        float d = (p.z * normal.z + p.y * normal.y) + p.x * normal.x - d0;
-        out[i].x = p.x - d * normal.x;
-        out[i].y = p.y - d * normal.y;
-        out[i].z = p.z - d * normal.z;
+        Vector3* o = &out[i];
+        Vector3* c = &in[i];
+        float d = c->z * normal.z + c->y * normal.y;
+        d += c->x * normal.x;
+        d -= d0;
+        *c = contacts[i];
+        Vector3 r = *c - normal * d;
+        o->x = r.x;
+        o->y = r.y;
+        o->z = r.z;
     }
     return nContacts;
 }
@@ -3552,30 +3558,19 @@ void CollisionShape::ProjectDirection(const Vector3& dir, float* centerDot, floa
     GetCenter(&center);
 
     BoundingBox_s00b4_1900 box;
-    box.lower.x = FLT_MAX;
-    box.lower.y = FLT_MAX;
-    box.lower.z = FLT_MAX;
-    box.upper.x = -FLT_MAX;
-    box.upper.y = -FLT_MAX;
-    box.upper.z = -FLT_MAX;
+    box.lower = Vector3(FLT_MAX, FLT_MAX, FLT_MAX);
+    box.upper = Vector3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
     AddToBoundingBox(&box);
 
-    float fx = (box.upper.x - box.lower.x) * kHalf * 0.5f;
-    float fy = (box.upper.y - box.lower.y) * kHalf * 0.5f;
-    float fz = (box.upper.z - box.lower.z) * kHalf * 0.5f;
-    if (mShapeType != 2) {
-        float r = GetRadius();
-        fx = r;
-        fy = r;
-        fz = r;
-    }
-    Vector3 ext(fx, fy, fz);
+    Vector3 ext = (box.upper - box.lower) * kHalf;
+    if (mShapeType != 2)
+        ext.z = ext.y = ext.x = GetRadius();
 
     *centerDot = Dot(dir, center);
-    float ex = fabs(Dot(mAxes[2], dir)) * ext.x;
-    float ey = fabs(Dot(mAxes[0], dir)) * ext.y;
-    float ez = fabs(Dot(mAxes[1], dir)) * ext.z;
-    *extent = (float)((ex + ey) + ez);
+    float ex = fabs(Dot(dir, mAxes[0])) * ext.x;
+    float ey = fabs(Dot(mAxes[1], dir)) * ext.y;
+    float ez = fabs(Dot(mAxes[2], dir)) * ext.z;
+    *extent = (ey + ez) + ex;
 }
 
 // @ 0x00b42760
@@ -5440,62 +5435,66 @@ void Steering::Update(cSteerState* pState)
 // @ 0x00b48770
 void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
 {
-    cGameObject* pRec;
-
-    if (pObj) {
-        pRec = vtGetSubTag(pObj, 0x0116dd1b);
-        if (pRec) {
-            cGameObject** pEnd = mpObjEnd;
-            cGameObject** p = mpObjBegin;
-            while (p != pEnd && *p != pRec)
-                ++p;
-            if (p == pEnd)
-                return;
-        }
-    } else {
-        pRec = 0;
+    cRegistrarObject* pReg = (cRegistrarObject*)pObj;
+    cGameObject* pRec = pObj ? (cGameObject*)pReg->GetByTag(0x0116dd1b) : 0;
+    if (pRec) {
+        cGameObject** pEnd = mpObjEnd;
+        cGameObject** p = mpObjBegin;
+        while (p != pEnd && *p != pRec)
+            ++p;
+        if (p == mpObjEnd)
+            return;
     }
 
     if ((sPhantomKeyGuard & 1) == 0) {
         sPhantomKeyGuard |= 1;
-        sPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+        if (pRec)
+            sPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+        else
+            sPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
     }
 
-    uint  id    = vtGetId(pObj);
-    void* key   = GetMsgSource(id);
-    void* pNode = FUN_00b41ee0(pObj, key);
+    void* pNode = FUN_00b41ee0(pObj, GetMsgSource(pReg->GetId()));
     if (!pNode)
         return;
     if (!FUN_0064f350(pNode, 0xcf3b981du, 1) &&
         !FUN_0064f350(pNode, sPhantomKey, 0))
         return;
 
-    cGameObject* pStored = vtGetSubTag(pObj, 0x01186577);
+    cGameObject* pStored = (cGameObject*)pReg->GetByTag(0x01186577);
     if (!pStored)
         return;
 
     if (!pRec) {
-        vtAddRef(pStored);
-        cIter_s00b4_8110 it;
-        bool  bInserted = false;
-        mRecords.Insert(&it, (void**)&pStored, bInserted);
-        if (pStored)
-            vtRelease(pStored);
+        struct UniqueKeys { bool b; };
+        typedef void (__thiscall* InsertFn)(void*, cIter_s00b4_8110*, void**, int);
+        union { cIter_s00b4_8110 it; UniqueKeys u; } r;
+        cGameObject* ref = pStored;
+        ((V46*)pStored)->AddRef();
+        r.u.b = false;
+        ((InsertFn)(int (__fastcall*)(char*, int, int, int, int))FUN_00b45b50)(&mRecords, &r.it, (void**)&ref, *(int*)&r.u);
+        if (ref)
+            ((V47*)ref)->Release();
     }
 
-    if (mMode == 0) {
+    switch (mMode) {
+    case 0:
         if (bFlag)
             FUN_00b5a260(pStored, pRec);
         else
             FUN_00b539e0(pStored);
-    } else if (mMode == 1) {
+        break;
+    case 1: {
+        cRecordMap& map = g_167eb70_s00b4_8110->mMap58;
         cIter_s00b4_8110 it;
-        uint  mapKey = (uint)pStored;
-        g_167eb70_s00b4_8110->mMap58.find(&it, &mapKey);
-        if (it.mpNode != g_167eb70_s00b4_8110->mMap58.mpBuckets[g_167eb70_s00b4_8110->mMap58.mCount]) {
+        uint mapKey = (uint)pStored;
+        map.find(&it, &mapKey);
+        if (it.mpNode != map.mpBuckets[map.mCount]) {
             FUN_00b43710((u32)pStored);
             F_b47ee0((cObj*)pStored);
         }
+        break;
+    }
     }
 }
 

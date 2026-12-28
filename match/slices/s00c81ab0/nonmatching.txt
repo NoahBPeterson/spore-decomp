@@ -2,4 +2,3 @@
 # Format: <va> <difftest-verdict> <reason>
 00c81ab0 FAIL 5/5 valid inputs mismatched (first: eax return value); SetSimPlantAt; face-index/x87 ABS math + cell density re-roll reconstruction diverges (1139 vs 921 bytes)
 00c82400 FAIL 5/5 valid inputs mismatched (first: eax return value); SetSimAnimalAt; large reconstruction, thiscall arg ordering + vector copy path differ (1125 vs 1032 bytes)
-00c82900 WEAK 351 valid inputs but only 47.9% coverage; SeedCellAnimals; thiscall RandomUint32Uniform OK but loop counter/register layout differs (217 vs 195 bytes)

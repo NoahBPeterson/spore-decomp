@@ -3045,50 +3045,26 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c82870()
 // @ 0x00c82900
 void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
 {
-  char* p = (char*)self;
-  int* arr;
-  int* begin;
-  int* end;
-  int count;
-  int off;
-  int cA;
-  int cB;
-  u32 r6;
-  u32 r3;
-
   SP::AnimalSpeciesManager();
-  r6 = SP::sMathRandom.RandomUint32Uniform(6);
-  r3 = SP::sMathRandom.RandomUint32Uniform(3);
+  u32 r6 = SP::sMathRandom.RandomUint32Uniform(6);
+  u32 r3 = SP::sMathRandom.RandomUint32Uniform(3);
 
-  arr = *(int**)(*(int*)(p + 0x4c) + 0x13c);
-  begin = *(int**)((char*)arr + 0xd0);
-  end = *(int**)((char*)arr + 0xd4);
-  count = (int)((char*)end - (char*)begin) / 12;
-
-  off = 0;
-  cA = 0;
-  cB = 0;
-  if (count > 0) {
-    do {
-      char* key = (char*)((char*)begin + off);
-      int kk = (int)SP::GetSpeciesManagerInstance();
-      void* prof = FUN_004df550((void*)kk);
-      if (prof != 0) {
-        int hit;
-        if (*(int*)((char*)prof + 0x608) != 0) {
-          hit = (cA == (int)r3);
-          ++cA;
-        } else {
-          hit = (cB == (int)r6);
-          ++cB;
-        }
-        if (hit) {
-          FUN_00c821b0(p, 0, key, arg, 1, 0);
-        }
+  char* arr = *(char**)(*(char**)((char*)self + 0x4c) + 0x13c);
+  int cB = 0;
+  int cA = 0;
+  int count = (*(int*)(arr + 0xd4) - *(int*)(arr + 0xd0)) / 12;
+  for (int i = 0; i < count; ++i) {
+    char* key = *(char**)(arr + 0xd0) + i * 12;
+    char* prof = (char*)((SpMgrT_s00c82400*)SP::GetSpeciesManagerInstance())->FUN_004df550(key);
+    if (prof != 0) {
+      if (*(u32*)(prof + 0x608) > 0) {
+        if (cA++ == (int)r3)
+          FUN_00c821b0(self, 0, arg, key, 1, 0);
+      } else {
+        if (cB++ == (int)r6)
+          FUN_00c821b0(self, 0, arg, key, 1, 0);
       }
-      off += 0xc;
-      --count;
-    } while (count != 0);
+    }
   }
 }
 

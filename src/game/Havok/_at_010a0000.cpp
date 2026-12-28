@@ -4375,24 +4375,34 @@ void hkSimpleContactConstraintData::freeContactPoint(hkUint16 id)
 	}
 
 	// remove the properties entry (the contact point array is only shortened, exactly as in the binary)
-	m_contactPointProperties.m_size = oldProps - 1;
-	for (int i = idx; i < m_contactPointProperties.m_size; ++i)
-		m_contactPointProperties.m_data[i] = m_contactPointProperties.m_data[i + 1];
-	m_contactPointProperties.m_data[idx].m_flags &= 0xfd;
-	m_contactPoints.m_size = m_contactPoints.m_size - 1;
+	struct ArrayOps
+	{
+		static __forceinline void removeAtAndCopy(hkArray_s010a_3ed0<hkContactPointProperties>& a, int index)
+		{
+			--a.m_size;
+			for (; index < a.m_size; ++index)
+				a.m_data[index] = a.m_data[index + 1];
+		}
+	};
+	hkArray_s010a_3ed0<hkContactPointProperties>& props = m_contactPointProperties;
+	ArrayOps::removeAtAndCopy(props, idx);
+	hkArray_s010a_3ed0<hkContactPoint_s010a_3ed0>& points = m_contactPoints;
+	props.m_data[idx].m_flags &= 0xfd;
+	--points.m_size;
 
-	// hkArray::optimizeCapacity-style shrink checks
-	if (m_contactPointProperties.m_size * 2 + 2 <= (m_contactPointProperties.m_capacityAndFlags & hkArray_s010a_3ed0<int>::CAPACITY_MASK))
-		hkArrayUtil_s0107::_reduce(&m_contactPointProperties, (int)sizeof(hkContactPointProperties), 0, 0);
-	if (m_contactPoints.m_size * 2 + 2 <= (m_contactPoints.m_capacityAndFlags & hkArray_s010a_3ed0<int>::CAPACITY_MASK))
-		hkArrayUtil_s0107::_reduce(&m_contactPoints, (int)sizeof(hkContactPoint_s010a_3ed0), 0, 0);
+	// hkArray::optimizeCapacity-style shrink checks (the volatile read keeps the size load ahead of the capacity load)
+	if ((const volatile int&)props.m_size * 2 + 2 <= (props.m_capacityAndFlags & hkArray_s010a_3ed0<int>::CAPACITY_MASK))
+		hkArrayUtil_s0107::_reduce(&props, (int)sizeof(hkContactPointProperties), 0, 0);
+	if ((const volatile int&)points.m_size * 2 + 2 <= (points.m_capacityAndFlags & hkArray_s010a_3ed0<int>::CAPACITY_MASK))
+		hkArrayUtil_s0107::_reduce(&points, (int)sizeof(hkContactPoint_s010a_3ed0), 0, 0);
 
 	// ids that pointed behind the removed entry move down by one
 	for (int j = m_idMgrA.m_size - 1; j >= 0; --j)
 	{
-		hkUint8* p = &m_idMgrA.m_data[j];
-		if (*p != 0xff && (int)*p > idx)
-			--*p;
+		hkArray_s010a_3ed0<hkUint8>& ids = m_idMgrA;
+		hkUint8& value = ids.m_data[j];
+		if (value != 0xff && value > idx)
+			--ids.m_data[j];
 	}
 
 	info.m_sizeOfSchemas += 4;
@@ -4406,11 +4416,11 @@ void hkSimpleContactConstraintData::freeContactPoint(hkUint16 id)
 		cs->enter();
 		m_constraint->m_owner->subConstraintInfo(m_constraint, info);
 		cs->leave();
-		m_flags |= 5;
+		*(hkUint16*)&m_flags |= 5;   // m_flags and m_flags2 as one halfword
 		return;
 	}
 	owner->subConstraintInfo(m_constraint, info);
-	m_flags |= 5;
+	*(hkUint16*)&m_flags |= 5;   // m_flags and m_flags2 as one halfword
 }
 
 // @ 0x010a45b0

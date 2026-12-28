@@ -16,6 +16,7 @@
 #include <math.h>
 #include <float.h>
 #include <xmmintrin.h>
+#include <intrin.h>
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
@@ -1070,61 +1071,74 @@ bool InitMeterNode(char* p)
 // @ 0x00a15d40
 int WriteInt16Output(char* node, MixCtx_s00a158e0* ctx)
 {
-    uint32_t pos;
-    if (fld<char>(node, 0x24)) {
-        void* parent = fld<void*>(node, 8);
-        fld<float>(parent, 0x28) = (FLT_MAX - fld<float>(node, 0x18)) + fld<float>(parent, 0x28);
-        fld<float>(node, 0x18) = FLT_MAX;
-        if (fld<char**>(node, 0x28) != fld<char**>(node, 0x2c)) {
-            uint32_t channels = fld<uint8_t>(node, 0x20);
-            ChanBuf* out = ctx->bufB;
-            float* inPtr[6];
-            float* outPtr[6];
-            int i = 0;
-            if ((int)channels > 0) {
-                do {
-                    ChanBuf* a = ctx->bufA;
-                    inPtr[i] = a->data + a->stride * i;
-                    i++;
-                } while (i < (int)channels);
+    struct SampleList {                 // vector of sample buffers at node + 0x28
+        char** mpBegin;
+        char** mpEnd;
+        __forceinline bool empty() const { return mpBegin == mpEnd; }
+        __forceinline char*& front() { return *mpBegin; }
+        __forceinline char*& back() { return *(mpEnd - 1); }
+        __forceinline void pop_back() { --mpEnd; }
+    };
+    struct WriteCursor {                // buffer size and write position in bytes, at node + 0x1d0
+        int mSize;
+        int mOffset;
+        __forceinline uint32_t FramesLeft() const { return (uint32_t)(mSize - mOffset) >> 2; }
+        __forceinline bool IsFull() const { return mOffset == mSize; }
+    };
+
+    SampleList* list = (SampleList*)(node + 0x28);
+    WriteCursor* cursor = (WriteCursor*)(node + 0x1d0);
+    if (!fld<char>(node, 0x24)) return 1;
+
+    void* parent = fld<void*>(node, 8);
+    fld<float>(parent, 0x28) = (FLT_MAX - fld<float>(node, 0x18)) + fld<float>(parent, 0x28);
+    fld<float>(node, 0x18) = FLT_MAX;
+    if (list->empty()) return 1;
+
+    uint32_t channels = fld<uint8_t>(node, 0x20);
+    ChanBuf* out = ctx->bufB;
+    float* inPtr[6];
+    float* outPtr[6];
+    for (int i = 0; i < (int)channels; i++) {
+        ChanBuf* in = ctx->bufA;
+        inPtr[i] = in->data + in->stride * i;
+    }
+    outPtr[0] = out->data;
+    outPtr[1] = out->data + out->stride;
+    rw::audio::core::ReChannelGainWrite(outPtr, inPtr, 1.0f, 2, channels, 0x100);
+
+    int step = (int)(ctx->cfg->rate / (float)fld<uint32_t>(node, 0x1d8));
+    uint32_t remaining = ctx->count / step;
+    uint32_t pos = 0;
+    while (remaining != 0 && !list->empty()) {
+        uint32_t chunk = cursor->FramesLeft();
+        if (remaining < chunk) {
+            _ReadWriteBarrier();        // keeps the branch and the reloads below
+            chunk = remaining;
+        }
+        int16_t* dst = (int16_t*)(list->front() + cursor->mOffset);
+        for (int ch = 0; ch < 2; ch++) {
+            int16_t* d = dst + ch;
+            float* src = outPtr[ch] + pos;
+            for (uint32_t k = 0; k < chunk; k++) {
+                float f = *src;
+                src += step;
+                if (f > 1.0f) f = 1.0f;
+                else if (-1.0f > f) f = -1.0f;
+                *d = (int16_t)(int)(f * 32767.0f);
+                d += 2;
             }
-            outPtr[0] = out->data;
-            outPtr[1] = out->data + out->stride;
-            rw::audio::core::ReChannelGainWrite(outPtr, inPtr, 1.0f, 2, channels, 0x100);
-            int step = (int)(ctx->cfg->rate / (float)fld<uint32_t>(node, 0x1d8));
-            uint32_t remaining = ctx->count / step;
-            pos = 0;
-            while (remaining != 0 && fld<char**>(node, 0x28) != fld<char**>(node, 0x2c)) {
-                uint32_t chunk = (uint32_t)(fld<int>(node, 0x1d0) - fld<int>(node, 0x1d4)) >> 2;
-                if (remaining < chunk) chunk = remaining;
-                int16_t* dst = (int16_t*)(**fld<char***>(node, 0x28) + fld<int>(node, 0x1d4));
-                int ch = 0;
-                do {
-                    float* src = outPtr[ch] + pos;
-                    int16_t* d = dst;
-                    for (uint32_t k = chunk; k != 0; k--) {
-                        float f = *src;
-                        src += step;
-                        if (f > 1.0f) f = 1.0f;
-                        else if (-1.0f > f) f = -1.0f;
-                        *d = (int16_t)(int)(f * 32767.0f);
-                        d += 2;
-                    }
-                    ch++;
-                    dst++;
-                } while (ch < 2);
-                pos += chunk;
-                fld<int>(node, 0x1d4) += chunk * 4;
-                remaining -= chunk;
-                if (fld<int>(node, 0x1d4) == fld<int>(node, 0x1d0)) {
-                    typedef void (*Cb)(void*, void*);
-                    Cb cb = fld<Cb>(node, 0x1dc);
-                    if (cb) cb(**fld<char***>(node, 0x28), fld<void*>(node, 0x1e0));
-                    **fld<char***>(node, 0x28) = *(fld<char**>(node, 0x2c) - 1);
-                    fld<char**>(node, 0x2c) -= 1;
-                    fld<int>(node, 0x1d4) = 0;
-                }
-            }
+        }
+        pos += chunk;
+        cursor->mOffset += chunk * 4;
+        remaining -= chunk;
+        if (cursor->IsFull()) {
+            typedef void (*Cb)(void*, void*);
+            Cb cb = fld<Cb>(node, 0x1dc);
+            if (cb) cb(list->front(), fld<void*>(node, 0x1e0));
+            list->front() = list->back();
+            list->pop_back();
+            cursor->mOffset = 0;
         }
     }
     return 1;

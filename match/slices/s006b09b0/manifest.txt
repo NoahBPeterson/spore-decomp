@@ -3,3 +3,4 @@ slices/s006b09b0/s006b09b0.cpp  ?B@Cache@@QAEXPAUKey12@@@Z  006b0d20  /O2 /MD /G
 slices/s006b09b0/s006b09b0.cpp  ?C@Cache@@QAEXPAUKey12@@@Z  006b0d60  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006b09b0/s006b09b0.cpp  ?Shutdown@Cache@@QAEXXZ  006b1860  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006b09b0/s006b09b0.cpp  ?Flush@CacheArea@port_006b1000@@QAE_JPAUSink@2@@Z  006b1000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+slices/s006b09b0/s006b09b0.cpp  ?Read@CacheList@@QAE_NPAUStream@@PAIPA_K@Z  006b1200  /O2 /MD /Gy /EHsc /TP

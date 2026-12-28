@@ -5710,41 +5710,59 @@ static __declspec(noinline) void FUN_00ebed50(void* owner, bool enable)
 // @ 0x00ebee10
 __declspec(noinline) float* FUN_00ebee10(float* out, int* list)
 {
-    float lo[2];
+    struct P2
+    {
+        float x, y;
+        __forceinline P2() {}
+        __forceinline P2(float a, float b) : x(a), y(b) {}
+        __forceinline void operator+=(const P2& o) { x += o.x; y += o.y; }
+        __forceinline void operator*=(float s) { x *= s; y *= s; }
+    };
+    struct Vec
+    {
+        int* b;
+        int* e;
+        __forceinline int& front() const { return *b; }
+    };
     if (DAT_016c7494 == 0)
     {
-        float* p = out;
-        FUN_00ebecc0(lo, *(int*)*list);
-        lo[0] = p[0];
-        out[0] = lo[0] - 25.0f;
+        // FUN_00ebecc0 returns its output pointer in eax
+        float screen[2];
+        P2* p = ((P2* (__cdecl*)(float*, int))FUN_00ebecc0)(screen, ((Vec*)list)->front());
+        float x = p->x;
+        out[0] = x - 25.0f;
+        float y = p->y;
+        out[1] = y - 25.0f;
+        out[2] = x + 25.0f;
+        out[3] = y + 25.0f;
     }
     else
     {
-        lo[0] = 0.0f;
-        lo[1] = 0.0f;
+        P2 sum(0.0f, 0.0f);
         int* end = (int*)list[1];
         for (int* it = (int*)*list; it != end; ++it)
         {
-            void* res = f_00eeca30(*it);
-            void* app = SP_App();
-            int id = (*(int (__thiscall*)(void*))(*(void***)res)[0xb])(res);
-            float local[2];
-            void* xf = (*(void* (__thiscall*)(void*, float*, int))(*(void***)app)[0x16])(app, local, id);
-            ((Transform_s00ebebc0*)xf)->xform(local, (float*)id);
+            int id = *it;
+            void* res = f_00eeca30(id);
+            ProjectionApp_eb* app = reinterpret_cast<ProjectionApp_eb*>(SP_App());
+            float* position = (*(float* (__thiscall*)(void*))(*(void***)res)[0xb])(res);
+            float local[3];
+            app->GetViewer()->xform(local, position);
             float area[4];
             SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)area);
-            lo[0] += (local[0] + 1.0f) * area[2] * 0.5f;
-            lo[1] += (1.0f - local[1]) * area[3] * 0.5f;
+            P2 pt;
+            pt.x = (local[0] + 1.0f) * area[2] * 0.5f;
+            pt.y = (1.0f - local[1]) * area[3] * 0.5f;
+            sum += pt;
         }
-        int n = (int)(((char*)list[1] - (char*)*list) >> 2);
-        float inv = 1.0f / (float)n;
-        lo[0] *= inv;
-        lo[1] *= inv;
-        out[0] = lo[0] - 25.0f;
+        sum *= 1.0f / (float)(unsigned)((int*)list[1] - (int*)list[0]);
+        float x = sum.x;
+        float y = sum.y;
+        out[0] = x - 25.0f;
+        out[1] = y - 25.0f;
+        out[2] = x + 25.0f;
+        out[3] = y + 25.0f;
     }
-    out[3] = lo[1] + 25.0f;
-    out[2] = lo[0] + 25.0f;
-    out[1] = lo[1] - 25.0f;
     return out;
 }
 

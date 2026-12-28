@@ -3381,42 +3381,76 @@ void* HoleTreeDoInsertThunk::DoInsert(void** ppOut, void* pAfter, const int* pRa
 // @ 0x008dbf20
 HoleNode* HoleSet_s008d_aff0::AllocAt(int size)
 {
-    HoleNode* anchor = (HoleNode*)((char*)this + 8);
-    HoleNode* p = mRoot;
-    HoleNode* best = anchor;
+    // The hole tree as eastl::rbtree uses it: iterators are node wrappers, and erase returns the following one.
+    struct Tag { bool b; };
+    struct Hole {
+        long mnPosition;
+        unsigned mnSize;
+        Hole(long p, unsigned s) : mnPosition(p), mnSize(s) {}
+    };
+    struct Iter {
+        HoleNode* mpNode;
+        Iter() {}
+        explicit Iter(HoleNode* p) : mpNode(p) {}
+        Iter& operator++() { mpNode = (HoleNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+        Iter operator++(int) { Iter t(*this); mpNode = (HoleNode*)RBTreeIncrement((RBNode*)mpNode); return t; }
+        bool operator!=(const Iter& o) const { return mpNode != o.mpNode; }
+        HoleNode* operator->() const { return mpNode; }
+    };
+    struct Tree {
+        char mCompare;
+        HoleNode* mpRight;
+        HoleNode* mpLeft;
+        HoleNode* mpParent;
+        char mColor;
+        int mnSize;
+        Iter begin() { return Iter(mpLeft); }
+        Iter end() { return Iter((HoleNode*)&mpRight); }
+        Iter erase(Iter it) {
+            --mnSize;
+            Iter i(it);
+            ++i;
+            RBTreeErase(it.mpNode, &mpRight);
+            operator delete[](it.mpNode);
+            return i;
+        }
+    };
+    struct Table {
+        long mExtent;
+        Tree mHoles;
+    };
+    typedef void* (__thiscall* InsertFn)(void*, void*, HoleNode*, const Hole*, Tag);
+
+    // Best fit: the smallest hole that holds `size`, stopping at an exact fit.
+    Iter best = ((Table*)this)->mHoles.end();
     unsigned bestSize = 0xffffffff;
-    if (p != anchor) {
+    Iter it = ((Table*)this)->mHoles.begin();
+    if (it != ((Table*)this)->mHoles.end()) {
         do {
-            unsigned holeSize = p->mnSize;
-            if (holeSize >= (unsigned)size && holeSize < bestSize) {
-                best = p;
-                bestSize = holeSize;
-                if (holeSize == (unsigned)size)
+            if (it->mnSize >= (unsigned)size && it->mnSize < bestSize) {
+                bestSize = it->mnSize;
+                best = it;
+                if (bestSize == (unsigned)size)
                     break;
             }
-            p = (HoleNode*)RBTreeIncrement((RBNode*)p);
-        } while (p != anchor);
-        if (best != anchor) {
-            unsigned pos = best->mnPos;
-            unsigned holeSize = best->mnSize;
-            HoleNode* next = (HoleNode*)RBTreeIncrement((RBNode*)best);
-            --mnSize;
-            RBTreeIncrement((RBNode*)best);
-            RBTreeErase(best, (char*)this + 8);
-            operator delete[](best);
-            unsigned rest = holeSize - (unsigned)size;
-            if (rest != 0) {
-                unsigned newPos = pos + (unsigned)size;
-                unsigned pair[2];
-                pair[0] = newPos;
-                pair[1] = rest;
-                unsigned aligned = newPos & 0xffffff00u;
-                FUN_008dbc20((char*)this + 4, 0, &aligned, next, &pair[0], aligned);
+            ++it;
+        } while (it != ((Table*)this)->mHoles.end());
+        if (best != ((Table*)this)->mHoles.end()) {
+            const long pos = best->mnPos;
+            const long restPos = best->mnPos + size;
+            const unsigned restSize = best->mnSize - size;
+            ((Table*)this)->mHoles.erase(best++);
+            if (restSize != 0) {
+                const Hole rest(restPos, restSize);
+                Tag tag;
+                tag.b = false;
+                Iter inserted;
+                ((InsertFn)FUN_008dbc20)(&((Table*)this)->mHoles, &inserted, best.mpNode, &rest, tag);
             }
             return (HoleNode*)pos;
         }
     }
-    int old = mExtent;
+    const int old = mExtent;
     mExtent = old + size;
     return (HoleNode*)old;
 }

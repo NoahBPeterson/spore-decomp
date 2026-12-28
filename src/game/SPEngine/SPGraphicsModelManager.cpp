@@ -1670,7 +1670,8 @@ struct cFixedAlloc {          // EA::Allocator fixed pool at 0x0162ed08
 extern cFixedAlloc gModelNodeAlloc;
 struct PtrVec {
   void** mpBegin; void** mpEnd; void** mpCapacity;
-  void DoInsertValue(void** pos, void* const& v);       // 0x006c1570
+  // 0x006c1570, under the name SPGraphicsAnimationBaker.cpp defines it by (PtrVec::DoInsertValue is 0x00820bb0 in SPUIPropertyEditor.cpp)
+  __forceinline void DoInsertValue(void** pos, void* const& v) { ((FixedVec4*)this)->DoInsertValue((unsigned int*)pos, *(const unsigned int*)&v); }
   void push_back(void* const& v) {
     if (mpEnd < mpCapacity) {
       void** e = mpEnd;
@@ -2928,6 +2929,8 @@ struct EffRec {
 };
 typedef void (__cdecl *Sub9510Fn)(void*, unsigned, void*, unsigned);   // 0x6b9510
 typedef void (__cdecl *VecCopyFn)(void*, const void*, unsigned);       // 0x11e0744
+struct XformKernel;
+void __cdecl FUN_006b9510(const XformKernel* xf, int count, float* p, int stride);  // 0x006b9510
 struct PropKey { uint32_t id; uint32_t id2; int idx; };             // 0xc bytes
 __forceinline bool GetPropertyAsKey(void* list, unsigned key, PropKey* out) { return GetPropertyAsKey_006a1250(list, key, out); }   // 0x6a1250
 struct cSPBoundingBox_s0074_a290 {
@@ -4731,56 +4734,78 @@ ModelBase::~ModelBase()
 // @ 0x007460b0
 bool FilterModelFrustum(CullModel* model, void* culler, FrustumFilterArg* arg)
 {
+    // The type masks are eastl::bitset<64>: two 32-bit words, tested through a masked copy.
+    struct TypeBits {
+        uint32_t mWord[2];
+        TypeBits& operator&=(const TypeBits& x) { mWord[0] &= x.mWord[0]; mWord[1] &= x.mWord[1]; return *this; }
+        bool any() const { return (mWord[0] | mWord[1]) != 0; }
+        bool none() const { return !any(); }
+    };
+    // The internal node: list links first, the public model object as a second base at +8.
+    struct ListLinks {
+        void* mpNext;
+        void* mpPrev;
+    };
+    struct Model {
+        void* mpWorld;              // +0x00
+        uint32_t mFlags;            // +0x04
+        char mTransform[0x38];      // +0x08
+        uint32_t mRefCount;         // +0x40
+        TypeBits mTypes;            // +0x44
+        bool TestFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
+    };
+    struct ModelInternal : ListLinks, Model {};
+    struct Filter {
+        TypeBits mInclude;                   // +0x00
+        TypeBits mExclude;                   // +0x08
+        bool (__cdecl* mPredicate)(Model*);  // +0x10
+        uint8_t mDefaultLod;                 // +0x14
+        uint8_t mOptions;                    // +0x15 (1: use the model's level, 2: ignore its scale)
+    };
+
     cSPTransform_s0074_5ac0 local;
+    local.mFlags = 0;
+    local.mModificationCount = 0;
     local.mTranslation.x = gModelOrigin[0];
     local.mTranslation.y = gModelOrigin[1];
-    local.mModificationCount = 0;
     local.mTranslation.z = gModelOrigin[2];
-    local.mFlags = 0;
     local.mScale = g_f1485720;
     ((Matrix33*)local.mRotation)->Assign(gIdentity3);
 
-    if (!(model->mFlags & 1))
-        return 1;
-    if (!((arg->mA == 0 && arg->mB == 0) ||
-          (model->mMaskA & arg->mA) != 0 || (model->mMaskB & arg->mB) != 0))
-        return 1;
-    if ((model->mMaskA & arg->mC) != 0 || (model->mMaskB & arg->mD) != 0)
-        return 1;
-    if (arg->mCallback != 0) {
-        void* ctx = (char*)model + 8;
-        if (!arg->mCallback(ctx, ctx))
-            return 1;
+    ModelInternal* node = (ModelInternal*)model;
+    const Filter* filter = (const Filter*)arg;
+    if (node->TestFlag(0) &&
+        (filter->mInclude.none() || (TypeBits(node->mTypes) &= filter->mInclude).any()) &&
+        !(TypeBits(node->mTypes) &= filter->mExclude).any() &&
+        (!filter->mPredicate || filter->mPredicate(node))) {
+        int lod;
+        if ((filter->mOptions & 1) && node->TestFlag(8))
+            lod = model->mC0;
+        else
+            lod = filter->mDefaultLod;
+
+        local.AssignFrom(&model->mTransform);
+        if (node->TestFlag(7) || (filter->mOptions & 2)) {
+            local.mModificationCount++;
+            local.mScale = g_f1485720;
+        }
+
+        Vector3 pos;
+        pos.x = local.mTranslation.x;
+        pos.y = local.mTranslation.y;
+        pos.z = local.mTranslation.z;
+        float radius = model->mRadius * local.mScale;
+        if (!(((VertexCtx*)culler)->TestClip2(&pos.x, radius) & 0x40)) {
+            if (lod < 1 || model->mBox.mMin.x > model->mBox.mMax.x)
+                return false;
+            cSPBoundingBox_s0074_5ac0 box;
+            box.CopyFrom(&model->mBox);
+            box.Transform(local);
+            if (!(((FrustumCull*)culler)->TestSphere(&box, &box.mMax, 0x200) & 0x40))
+                return false;
+        }
     }
-
-    unsigned char b;
-    if ((arg->mF & 1) && ((model->mFlags >> 8) & 1))
-        b = model->mC0;
-    else
-        b = arg->mE;
-
-    local.AssignFrom(&model->mTransform);
-    if (((model->mFlags >> 7) & 1) || (arg->mF & 2)) {
-        local.mModificationCount = local.mModificationCount + 1;
-        local.mScale = g_f1485720;
-    }
-
-    float pos[3];
-    pos[0] = local.mTranslation.x;
-    pos[1] = local.mTranslation.y;
-    pos[2] = local.mTranslation.z;
-    int r = ((VertexCtx*)culler)->TestClip2(pos, model->mRadius * local.mScale);
-    if (r & 0x40)
-        return 1;
-
-    if (b != 0 && model->mBox.mMin.x <= model->mBox.mMax.x) {
-        cSPBoundingBox_s0074_5ac0 box;
-        box.CopyFrom(&model->mBox);
-        ((::BoundingBox*)&box)->TransformBy(*(const ::Transform*)&local);
-        if (((FrustumCull*)culler)->TestSphere(&box, &box.mMax, 0x200) & 0x40)
-            return 1;
-    }
-    return 0;
+    return true;
 }
 
 // @ 0x00746250
@@ -6582,54 +6607,55 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
 // @ 0x0074a490
 void SP::cModelWorld_s0074_a290_s0074_a290::SubA490(void* model, void* outp)
 {
-    ((void(__thiscall*)(void*, void*))VT(this)[0x58 / 4])(this, model);
+    struct Float3 {
+        uint32_t x, y, z;
+    };
+    struct Hull {
+        int mStride;            // +0x00
+        uint32_t mPad4;         // +0x04
+        int mCount;             // +0x08
+        uint32_t mPadC;         // +0x0c
+        Float3* mpData;         // +0x10
+        uint32_t mPad14;        // +0x14
+        OwnerRef mpOwner;       // +0x18 (an AutoRefCount)
+        int mSourceCount;       // +0x1c
+        int mSourceStride;      // +0x20
+        const Float3* mpSource; // +0x24
+        Hull() : mStride(0), mPad4(0), mCount(0), mPadC(0), mpData(0), mPad14(0), mSourceCount(0), mSourceStride(0), mpSource(0) {}
+    };
+    (*(void(__thiscall***)(void*, void*))this)[0x58 / 4](this, model);
     char* base = model ? (char*)model - 8 : 0;
-    uint32_t* p = *(uint32_t**)outp;
-    if (p == 0) {
-        p = (uint32_t*)GfxAlloc(0x28, "Graphics", 0, 0, 0, 0);
-        if (p) {
-            p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0; p[4] = 0;
-            p[5] = 0; p[6] = 0; p[7] = 0; p[8] = 0; p[9] = 0;
-        }
+    Hull* hull = *(Hull**)outp;
+    if (hull == 0) {
+        hull = new ("Graphics", 0, 0, 0, 0) Hull;
         void* arg = base ? base + 8 : 0;
-        ((void(__thiscall*)(void*, void*, void*))VT(this)[0xd8 / 4])(this, arg, p);
-        p[8] = p[0];
-        p[9] = p[4];
-        p[7] = p[2];
-        uint32_t n = p[2];
-        p[0] = 0xc;
-        p[4] = (uint32_t)GfxAlloc(n * 0xc, "Graphics", 0, 0, 0, 0);
-        *(uint32_t**)outp = p;
+        ((void(__thiscall*)(void*, void*, void*))VT(this)[0xd8 / 4])(this, arg, hull);
+        hull->mSourceStride = hull->mStride;
+        hull->mpSource = hull->mpData;
+        hull->mSourceCount = hull->mCount;
+        hull->mStride = sizeof(Float3);
+        hull->mpData = new ("Graphics", 0, 0u, (const char*)0, 0) Float3[hull->mCount];
+        *(Hull**)outp = hull;
     } else {
-        ((void(__thiscall*)(void*, void*, void*))VT(this)[0x17c / 4])(this, model, p);
+        ((void(__thiscall*)(void*, void*, void*))VT(this)[0x17c / 4])(this, model, hull);
     }
 
-    cSPTransform_s0074_a290_s0074_a290 t;
-    t.f0 = *(uint16_t*)(base + 0x10);
-    t.f2 = *(uint16_t*)(base + 0x12);
-    t.f4 = *(float*)(base + 0x14);
-    t.f8 = *(float*)(base + 0x18);
-    t.fc = *(float*)(base + 0x1c);
-    t.f10 = *(float*)(base + 0x20);
-    ((Matrix3_s0074_a290*)&t.m[0])->Assign(base + 0x24);
-    t.Compose((cSPTransform_s0074_a290_s0074_a290*)(base + 0xe4));
+    PickSrc t(*(const PickSrc*)(base + 0x10));
+    t.Accumulate(*(const PickSrc*)(base + 0xe4));
 
-    void* src = (void*)p[9];
-    void* dst = (void*)p[4];
-    if (p[8] == p[0]) {
-        ((VecCopyFn)0x11e0744)(dst, src, p[2] * p[0]);
+    const Float3* src = hull->mpSource;
+    Float3* dst = hull->mpData;
+    if (hull->mSourceStride == hull->mStride) {
+        memcpy(dst, src, hull->mCount * hull->mStride);
     } else {
-        uint32_t* s = (uint32_t*)src;
-        uint32_t* d = (uint32_t*)dst;
-        for (uint32_t k = p[2]; k > 0; k--) {
-            d[0] = s[0];
-            d[1] = s[1];
-            d[2] = s[2];
-            s = (uint32_t*)((char*)s + p[8]);
-            d += 3;
+        const int count = hull->mCount;
+        for (int i = 0; i < count; ++i) {
+            *dst = *src;
+            src = (const Float3*)((const char*)src + hull->mSourceStride);
+            ++dst;
         }
     }
-    ((Sub9510Fn)0x6b9510)(&t, p[2], (void*)p[4], 0xc);
+    FUN_006b9510((const XformKernel*)&t, hull->mCount, (float*)hull->mpData, sizeof(Float3));
 }
 
 // @ 0x0074a650
@@ -7844,21 +7870,30 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
 // @ 0x0074d870
 bool cModelWorld_s0074_d4b0::CollectModels(PtrVec* out, const cModelFilter* f)
 {
-  cModelNode* end = ListAEnd();
-  if (f->pred == 0 && f->incl == 0 && f->excl == 0) {
-    for (cModelNode* n = mListA_next; n != end; n = n->mpNext) {
-      if (n->mFlags & 1) {
+  // The type masks are eastl::bitset<64>: two 32-bit words, tested through a masked temporary.
+  struct TypeBits {
+    uint32_t mWord[2];
+    TypeBits& operator&=(const TypeBits& x) { mWord[0] &= x.mWord[0]; mWord[1] &= x.mWord[1]; return *this; }
+    TypeBits operator&(const TypeBits& x) const { return TypeBits(*this).operator&=(x); }
+    bool any() const { return (mWord[0] | mWord[1]) != 0; }
+    bool Overlaps(const TypeBits& x) const { return ((*this) & x).any(); }
+    bool none() const { return !any(); }
+  };
+  const TypeBits& incl = (const TypeBits&)f->incl;
+  const TypeBits& excl = (const TypeBits&)f->excl;
+
+  if (!f->pred && incl.none() && excl.none()) {
+    for (cModelNode* n = mListA_next; n != ListAEnd(); n = n->mpNext) {
+      if (n->mFlags & 1)
         out->PushObj(n->Obj());
-      }
     }
-    return out->mpBegin != out->mpEnd;
-  }
-  for (cModelNode* n = mListA_next; n != end; n = n->mpNext) {
-    if (n->mFlags & 1) {
-      if ((f->incl == 0 || (n->mMask & f->incl) != 0) &&
-          (n->mMask & f->excl) == 0 &&
-          (f->pred == 0 || f->pred(n->Obj()))) {
-        out->PushObj(n->Obj());
+  } else {
+    for (cModelNode* n = mListA_next; n != ListAEnd(); n = n->mpNext) {
+      if (n->mFlags & 1) {
+        const TypeBits& mask = (const TypeBits&)n->mMask;
+        if ((incl.none() || mask.Overlaps(incl)) && !mask.Overlaps(excl) &&
+            (!f->pred || f->pred(n->Obj())))
+          out->PushObj(n->Obj());
       }
     }
   }
