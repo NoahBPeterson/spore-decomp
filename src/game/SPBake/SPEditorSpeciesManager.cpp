@@ -5005,36 +5005,41 @@ struct Vector2 {
     float& operator[](int i) { return (&x)[i]; }
 };
 
+struct ProfileVectorResult {
+    float x, y, z;
+    ProfileVectorResult() {}
+    ProfileVectorResult(float a, float b, float c) : x(a), y(b), z(c) {}
+    ProfileVectorResult(const ProfileVectorResult& o);
+};
 struct Vector3_s004d5020 {
     float x, y, z;
     Vector3() {}
+    Vector3(const ProfileVectorResult& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3(const Vector3& o);
+    Vector3& operator=(const ProfileVectorResult& o) { x = o.x; y = o.y; z = o.z; return *this; }
     Vector3(float a, float b, float c) { x = a; y = b; z = c; }
+    explicit Vector3(float f) { *this = ProfileVectorResult(f, f, f); }
     float& operator[](int i) { return (&x)[i]; }
 };
 
 struct Matrix3 { float m[9]; };
 
-// cdecl Vector3 helpers (sret first).
-Vector3 V3MulScalar(const Vector3& v, const float& s);             // 0x0041DCA0  v * s
-Vector3 V3Sub(const Vector3& a, const Vector3& b);                  // 0x0041DB10  a - b
-Vector3 V3Add(const Vector3& a, const Vector3& b);                  // 0x0041DC10  a + b
-Vector3 V3ScalarMul(const float& s, const Vector3& v);              // 0x0041DE40  s * v
+Vector3 V3Diff(const Vector3& a, const Vector3& b);
+Vector3 V3Sum(const Vector3& a, const Vector3& b);
+Vector3 V3Scaled(const float& s, const Vector3& v);
+ProfileVectorResult V3MulScalar(const Vector3& v, const float& s);             // 0x0041DCA0  v * s
+ProfileVectorResult V3Sub(const Vector3& a, const Vector3& b);                  // 0x0041DB10  a - b
+ProfileVectorResult V3Add(const Vector3& a, const Vector3& b);                  // 0x0041DC10  a + b
+ProfileVectorResult V3ScalarMul(const float& s, const Vector3& v);              // 0x0041DE40  s * v
 Vector3 V3MulMatrix(const Vector3& v, const Matrix3& m);            // 0x0041DAF0  m * v
-Vector3 V3Negate(const Vector3& v);                                 // 0x00422020  -v
+ProfileVectorResult V3Negate(const Vector3& v);                                 // 0x00422020  -v
 Vector3 V3Min(const Vector3& a, const Vector3& b);                  // 0x0041C0C0
 Vector3 V3Max(const Vector3& a, const Vector3& b);                  // 0x0041BFB0
-
 
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 
-inline float ClampF(float v, float lo, float hi)
-{
-    v = (v > lo) ? v : lo;
-    v = (v < hi) ? v : hi;
-    return v;
-}
-
+inline float FloatMax() { return 3.402823466e+38F; }
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
@@ -5074,7 +5079,6 @@ struct IResourceManager {
     virtual bool GetResource(const ResourceKey& key, ResourceObject** ppOut,
                              int a, int b, int c, int d);              // slot 3
 };
-__forceinline IResourceManager* GetManager() { return (IResourceManager*)::SP::ResourceManager(); }
 cAssetMetadata* GetAssetMetadata(ResourceObjectPtr* p);                  // 0x00421F60
 
 struct PropertyList {
@@ -5093,17 +5097,6 @@ struct PropertyListSource_s004d5020 {
     virtual PropertyList* GetPropertyList(uint32_t instanceID, uint32_t groupID);  // slot 22
 };
 PropertyListSource* GetPropertyListSource();                           // 0x00401010
-__forceinline void* PropertyManager() { return ::SP::PropertyManager(); }
-
-namespace SP { namespace cTribeTool {
-
-} }
-
-
-
-__forceinline bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
-__forceinline bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData) { return ::SP::GetPropertyAsVector2Array_006a0920((::SP::cPropertyList const*)p, id, pCount, (void**)ppData); }
-__forceinline bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut) { return ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)p, id, (RwVector2*)pOut); }
 
 struct cCreatureAbility_s004d5020 {
     uint32_t pad0[2];
@@ -5122,6 +5115,15 @@ template<class T> struct AutoRefCount {
 // eastl::vector stubs (out-of-line members are the shared instances).
 struct UIntVector : ::UIntVecOut {
     UIntVector& operator=(const UIntVector& x);                         // 0x0050D4E0
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<4>(); }
+};
+
+struct IndexVector : UIntVector {
+    IndexVector& operator=(const IndexVector& x) { UIntVector::operator=(x); return *this; }
+};
+
+struct GrasperVector : IndexVector {
+    GrasperVector& operator=(const GrasperVector& x) { UIntVector::operator=(x); return *this; }
     void clear() { erase(mpBegin, mpEnd); }
 };
 
@@ -5142,7 +5144,7 @@ struct TransformVector {
     cSPTransform* mpCapacity;
     void push_back(const cSPTransform& v);                              // 0x0041E460
     cSPTransform* erase(cSPTransform* first, cSPTransform* last);       // 0x004238C0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<4>(); }
 };
 
 struct AbilityVector {
@@ -5152,7 +5154,7 @@ struct AbilityVector {
     uint32_t mAllocator;
     AutoRefCount<cCreatureAbility>* erase(AutoRefCount<cCreatureAbility>* first,
                                           AutoRefCount<cCreatureAbility>* last);   // 0x004247F0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<5>(); }
     uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
     AutoRefCount<cCreatureAbility>& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -5187,15 +5189,15 @@ struct CapsMap {
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
 };
 
+inline int StringLength(const wchar_t* p)
+{
+    const wchar_t* pEnd = p;
+    while (*pEnd) ++pEnd;
+    return (int)(pEnd - p);
+}
+
 struct WString {
     void assign(const wchar_t* first, const wchar_t* last);              // 0x00423650
-    WString& operator=(const wchar_t* p)
-    {
-        const wchar_t* pEnd = p;
-        while (*pEnd) ++pEnd;
-        assign(p, p + (pEnd - p));
-        return *this;
-    }
     uint32_t pad[4];
 };
 
@@ -5223,18 +5225,23 @@ struct RigBlock {
 
 struct ColorSet { uint32_t v[9]; };
 
+template <class T> struct RigVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T* data() const { T* p = mpBegin; return p; }
+};
 struct EditorRig {
     uint32_t pad0[6];
     uint32_t mModelFlags;     // +0x18
     uint32_t pad1c[(0x38 - 0x1c) / 4];
     ColorSet mColors;         // +0x38
     uint32_t pad5c[(0x98 - 0x5c) / 4];
-    RigBlock* mBlocksBegin;   // +0x98
-    RigBlock* mBlocksEnd;     // +0x9C
-    uint32_t padA0[3];
-    uint32_t* mCaps;          // +0xAC
-    uint32_t padB0[4];
-    uint8_t* mCapLevels;      // +0xC0
+    RigVector<RigBlock> mBlocks;     // +0x98
+    RigVector<uint32_t> mCaps;       // +0xAC
+    RigVector<uint8_t> mCapLevels;   // +0xC0
 };
 
 namespace SP {
@@ -5320,15 +5327,15 @@ public:
     bool b80c;                            // 0x80C
     bool b80d;                            // 0x80D
     uint8_t pad80e[2];
-    UIntVector mFruitIdxs;                // 0x810
+    IndexVector mFruitIdxs;                // 0x810
     uint32_t pad81c[(0x878 - 0x81c) / 4];
-    UIntVector mMouthIdxs;                // 0x878
+    IndexVector mMouthIdxs;                // 0x878
     uint32_t pad884[(0x8e0 - 0x884) / 4];
-    UIntVector mGrasperIdxs;              // 0x8E0
+    GrasperVector mGrasperIdxs;              // 0x8E0
     uint32_t pad8ec[(0x948 - 0x8ec) / 4];
-    UIntVector mMouthIdxsCopy;            // 0x948
+    IndexVector mMouthIdxsCopy;            // 0x948
     uint32_t pad954[(0x9b0 - 0x954) / 4];
-    UIntVector mGrasperIdxsCopy;          // 0x9B0
+    GrasperVector mGrasperIdxsCopy;          // 0x9B0
 };
 }
 
@@ -5385,128 +5392,128 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         ResourceKey key = animatedCreatureKey;
         key.typeID = 0x030BDEE3;
         ResourceObjectPtr pResource;
-        if (GetManager()->GetResource(key, pResource.AsParam(), 0, 0, 0, 0)) {
+        if (((IResourceManager*)::SP::ResourceManager())->GetResource(key, pResource.AsParam(), 0, 0, 0, 0)) {
             cAssetMetadata* pMetadata = GetAssetMetadata(&pResource);
             if (pMetadata) {
                 const wchar_t* pName = pMetadata->GetName();
                 const wchar_t* pDesc = pMetadata->GetDescription();
                 if (wcscmp(pName, L"") != 0)
-                    animatedCreatureName = pName;
-                animatedCreatureDesc = pDesc;
+                    animatedCreatureName.assign(pName, pName + StringLength(pName));
+                animatedCreatureDesc.assign(pDesc, pDesc + StringLength(pDesc));
                 mAssetKey = pMetadata->GetAssetKey();
             }
         }
     }
 
     // ---- per-block pass ----
-    const uint32_t kToolPriceProperty = 0x02166464;
-    const uint32_t kStealthProperty = 0x03A289AC;
-    const uint32_t kScaleProperty = 0x06838638;
-    float stealthCount = 0.0f;
+    const uint32_t kToolCostProperty = 0x02166464;
+    const uint32_t kStealthValuePropID = 0x03A289AC;
+    const uint32_t kBlockScale = 0x06838638;
+    float stealthScale = 0.0f;
     float stealthSum = 0.0f;
-    float totalVolume = 0.0f;
-    Vector3 boundsMin = Vector3(3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F);
-    Vector3 boundsMax = V3Negate(boundsMin);
+    float totalVolumeWeight = 0.0f;
+    Vector3 minBounds(FloatMax());
+    Vector3 boundsMaxVec = V3Negate(minBounds);
 
-    int numBlocks = (int)(pRig->mBlocksEnd - pRig->mBlocksBegin);
-    int blockCount = numBlocks;
-    for (int blockIdx = 0; blockIdx < blockCount; blockIdx++) {
-        RigBlock* pBlock = pRig->mBlocksBegin + blockIdx;
-        PropertyList* pProp = GetPropertyListSource()->GetPropertyList(pBlock->mInstanceID,
-                                                                       pBlock->mGroupID);
-        float blockScale = 1.0f;
-        if (pProp) {
-            if (pBlock->mSymmetryIndex == -1 || pBlock->mSymmetryIndex > blockIdx) {
-                int price = ::GetTutorialToolPrice((PropertyHolder*)pProp, kToolPriceProperty, 0);
+    {
+    int numBlocks = pRig->mBlocks.size();
+    for (int blockIdx = 0, blockCount = numBlocks; blockIdx < blockCount; blockIdx++) {
+        RigBlock* block = pRig->mBlocks.mpBegin + blockIdx;
+        PropertyList* pBlockProps = GetPropertyListSource()->GetPropertyList(block->mInstanceID,
+                                                                       block->mGroupID);
+        float propScale = 1.0f;
+        if (pBlockProps) {
+            if (block->mSymmetryIndex == -1 || block->mSymmetryIndex > blockIdx) {
+                int price = ::GetTutorialToolPrice((PropertyHolder*)pBlockProps, kToolCostProperty, 0);
                 costToMakeCreature = costToMakeCreature + price;
             }
-            bool bIgnore = false;
-            if (GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProp, 0x040FB917, bIgnore) && bIgnore)
+            bool bSkip = false;
+            if (GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pBlockProps, 0x040FB917, bSkip) && bSkip)
                 continue;
             if (!mHasMass) {
+            ScratchSlots<12>();   // property reads above, not inlined
                 const uint32_t kMassProperty = 0x0D8800EB;
-                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProp, kMassProperty, mHasMass);
+                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pBlockProps, kMassProperty, mHasMass);
             }
             int stealth = 0;
-            if (TryGetUIntProperty((cPropertyList_s00dd_85c0*)pProp, kStealthProperty, *(uint32_t*)&stealth)) {
-                float fStealth = (float)stealth;
-                stealth_time = Max(stealth_time, fStealth);
-                stealthCount += (stealth > 0) ? 1.0f : 0.0f;
+            if (TryGetUIntProperty((cPropertyList_s00dd_85c0*)pBlockProps, kStealthValuePropID, *(uint32_t*)&stealth)) {
+                stealth_time = Max(stealth_time, (float)stealth);
+                stealthScale += (stealth > 0) ? 1.0f : 0.0f;
                 stealthSum = (float)stealth + stealthSum;
             }
-            blockScale = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)pProp, kScaleProperty, 1.0f);
+            propScale = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)pBlockProps, kBlockScale, 1.0f);
+            ScratchSlots<3>();   // GetPropertyFloat, not inlined
         }
 
-        Vector3* pPosition = &pBlock->mPosition;
-        float minScale = pBlock->mScale * blockScale;
-        Vector3 scaledMin = V3MulScalar(pBlock->mBoundsMin, minScale);
-        float maxScale = pBlock->mScale * blockScale;
-        Vector3 scaledMax = V3MulScalar(pBlock->mBoundsMax, maxScale);
-        Matrix3* pRotation = &pBlock->mRotation;
-        float halfA = 0.5f;
-        Vector3 halfExtents = V3ScalarMul(halfA, V3Sub(scaledMax, scaledMin));
-        float halfB = 0.5f;
-        Vector3 center = V3Add(*pPosition,
-                               V3MulMatrix(V3ScalarMul(halfB, V3Add(scaledMax, scaledMin)),
+        Vector3* origin = &block->mPosition;
+        Vector3 blockMin = V3MulScalar(block->mBoundsMin, block->mScale * propScale);
+        Vector3 boxMax = V3MulScalar(block->mBoundsMax, block->mScale * propScale);
+        Matrix3* pRotation = &block->mRotation;
+        Vector3 halfExtents = V3ScalarMul(0.5f, V3Diff(boxMax, blockMin));
+        Vector3 middle = V3Add(*origin,
+                               V3MulMatrix(V3Scaled(0.5f, V3Sum(boxMax, blockMin)),
                                            *pRotation));
-        float radius = ::VectorLength(&halfExtents);
-        Vector3 radiusVec(radius, radius, radius);
-        Vector3 lo = V3Sub(center, radiusVec);
-        boundsMin = V3Min(boundsMin, lo);
-        Vector3 hi = V3Add(center, radiusVec);
-        boundsMax = V3Max(boundsMax, hi);
+        float sphereRadius = ::VectorLength(&halfExtents);
+        ScratchSlots<1>();   // V3Length, not inlined
+        Vector3 radius3(sphereRadius, sphereRadius, sphereRadius);
+        minBounds = V3Min(minBounds, Vector3(V3Sub(middle, radius3)));
+        ScratchSlots<12>();   // V3Min, not inlined
+        boundsMaxVec = V3Max(boundsMaxVec, Vector3(V3Add(middle, radius3)));
+        ScratchSlots<12>();   // V3Max, not inlined
         float volume = 8.0f * halfExtents[0] * halfExtents[1] * halfExtents[2];
-        totalVolume += volume;
+        totalVolumeWeight += volume;
 
-        int capCount = pBlock->mCapCount;
-        uint32_t* pCaps = pRig->mCaps + pBlock->mCapStart;
-        uint8_t* pLevels = pRig->mCapLevels + pBlock->mCapStart;
-        for (int capIdx = 0; capIdx < capCount; capIdx++) {
+        int nCaps = block->mCapCount;
+        uint32_t* pCaps = pRig->mCaps.data() + block->mCapStart;
+        uint8_t* pLevelsInfo = pRig->mCapLevels.data() + block->mCapStart;
+        for (int capIdx = 0; capIdx < nCaps; capIdx++) {
             uint32_t cap = pCaps[capIdx];
-            uint32_t level = pLevels[capIdx];
-            if (level == 0)
+            uint32_t capLevel = pLevelsInfo[capIdx];
+            if (capLevel == 0)
                 continue;
             PartLayout* pInfo = &capsInfos[cap];
+            ScratchSlots<21>();   // operator[], not inlined
             pInfo->mCount++;
-            pInfo->mSum += level;
-            pInfo->mMax = Max(pInfo->mMax, level);
-            pInfo->mScale += pBlock->mMass;
+            pInfo->mSum += capLevel;
+            pInfo->mMax = Max(pInfo->mMax, capLevel);
+            pInfo->mScale += block->mMass;
             pInfo->mWeight += volume;
             switch (cap) {
             case 0x74757266: {   // fruit
-                uint32_t idx = blockIdx;
-                mFruitIdxs.push_back(idx);
+                mFruitIdxs.push_back(blockIdx);
+                ScratchSlots<2>();   // push_back, not inlined
                 cSPTransform transform;
-                transform.SetOffset(center);
+                transform.SetOffset(middle);
                 transform.SetRotation(*pRotation);
                 mFruitTransforms.push_back(transform);
+                ScratchSlots<4>();   // push_back, not inlined
                 break;
             }
             case 0x74756f6d: {   // mouth
-                uint32_t idx = blockIdx;
-                mMouthIdxs.push_back(idx);
+                mMouthIdxs.push_back(blockIdx);
+                ScratchSlots<2>();   // push_back, not inlined
                 break;
             }
             case 0x70737267: {   // grasper
-                uint32_t idx = blockIdx;
-                mGrasperIdxs.push_back(idx);
+                mGrasperIdxs.push_back(blockIdx);
+                ScratchSlots<2>();   // push_back, not inlined
                 break;
             }
             case 0x746f6f66:     // foot
                 if (mFootType == 0)
-                    mFootType = pBlock->mFootType;
+                    mFootType = block->mFootType;
                 break;
             }
         }
     }
+    }
 
     mMouthIdxsCopy = mMouthIdxs;
     mGrasperIdxsCopy = mGrasperIdxs;
-    mExtents = V3Sub(boundsMax, boundsMin);
-    mBoundsMin = boundsMin;
-    float one = 1.0f;
-    sprint_time = stealthSum / Max(stealthCount, one);
-    food_value = gFoodPerVolume * totalVolume;
+    mExtents = V3Sub(boundsMaxVec, minBounds);
+    mBoundsMin = minBounds;
+    sprint_time = stealthSum / Max(stealthScale, 1.0f);
+    food_value = gFoodPerVolume * totalVolumeWeight;
 
     // ---- capability counts and levels ----
     num_graspers = (float)CountCap(this, 0x746f6f66);
@@ -5527,8 +5534,8 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
     u5fc = GetCapLevel(this, 0x6c6c6163);
     u608 = GetCapLevel(this, 0x6e726163);
     u60c = GetCapLevel(this, 0x62726568);
-    uint32_t meanCap = 0x6e61656d;
-    averagePartLevel = (float)capsInfos[meanCap].mSum;
+    averagePartLevel = (float)capsInfos[0x6e61656d].mSum;
+    ScratchSlots<21>();   // operator[], not inlined
     u5d4 = GetCapLevel(this, 0x65746962);
     u5dc = GetCapLevel(this, 0x74697073);
     u5d8 = GetCapLevel(this, 0x65677263);
@@ -5595,83 +5602,57 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         u5f0 = 0;
 
     // ---- ability weights from the global ability table ----
-    float w1e = 1.0f, w20 = 1.0f, w1f = 1.0f, w21 = 1.0f, w3d = 1.0f, w3e = 1.0f;
-    float w41 = 1.0f, w42 = 1.0f, w48 = 1.0f, w49 = 1.0f, w4a = 1.0f, w4b = 1.0f;
-    float w25 = 1.0f, w22 = 1.0f, w24 = 1.0f, w23 = 1.0f, w40 = 1.0f, w4c = 1.0f;
-    float w4d = 1.0f, w4e = 1.0f, w4f = 1.0f, w54 = 1.0f, w55 = 1.0f, w56 = 1.0f;
+    float biteWeight = 1.0f, wSpit = 1.0f, chargeDamage = 1.0f, strikeFactor = 1.0f, amslTuning = 1.0f, abldCoeff = 1.0f;
+    float alswScore = 1.0f, apgnStrength = 1.0f, asmsValue = 1.0f, ammlRating = 1.0f, apblWeight = 1.0f, afrzQuality = 1.0f;
+    float vocaCoeff = 1.0f, danceWeight = 1.0f, wCharm = 1.0f, postScale = 1.0f, ahchWeight = 1.0f, agwzWeight = 1.0f;
+    float ahsnScale = 1.0f, archFactor = 1.0f, arpsValue = 1.0f, ainsScore = 1.0f, asdnAmount = 1.0f, acpsScore = 1.0f;
     for (cCreatureAbility** it = gCreatureAbilities.begin(); it != gCreatureAbilities.end(); ++it) {
         cCreatureAbility* pAbility = *it;
         switch (pAbility->mType) {
-        case 0x1e: w1e = pAbility->mWeight; break;
-        case 0x1f: w1f = pAbility->mWeight; break;
-        case 0x20: w20 = pAbility->mWeight; break;
-        case 0x21: w21 = pAbility->mWeight; break;
-        case 0x3d: w3d = pAbility->mWeight; break;
-        case 0x3e: w3e = pAbility->mWeight; break;
-        case 0x41: w41 = pAbility->mWeight; break;
-        case 0x42: w42 = pAbility->mWeight; break;
-        case 0x48: w48 = pAbility->mWeight; break;
-        case 0x49: w49 = pAbility->mWeight; break;
-        case 0x4a: w4a = pAbility->mWeight; break;
-        case 0x4b: w4b = pAbility->mWeight; break;
-        case 0x22: w22 = pAbility->mWeight; break;
-        case 0x23: w23 = pAbility->mWeight; break;
-        case 0x24: w24 = pAbility->mWeight; break;
-        case 0x25: w25 = pAbility->mWeight; break;
-        case 0x40: w40 = pAbility->mWeight; break;
-        case 0x4c: w4c = pAbility->mWeight; break;
-        case 0x4d: w4d = pAbility->mWeight; break;
-        case 0x4e: w4e = pAbility->mWeight; break;
-        case 0x4f: w4f = pAbility->mWeight; break;
-        case 0x54: w54 = pAbility->mWeight; break;
-        case 0x55: w55 = pAbility->mWeight; break;
-        case 0x56: w56 = pAbility->mWeight; break;
+        case 0x1e: biteWeight = pAbility->mWeight; break;
+        case 0x1f: chargeDamage = pAbility->mWeight; break;
+        case 0x20: wSpit = pAbility->mWeight; break;
+        case 0x21: strikeFactor = pAbility->mWeight; break;
+        case 0x3d: amslTuning = pAbility->mWeight; break;
+        case 0x3e: abldCoeff = pAbility->mWeight; break;
+        case 0x41: alswScore = pAbility->mWeight; break;
+        case 0x42: apgnStrength = pAbility->mWeight; break;
+        case 0x48: asmsValue = pAbility->mWeight; break;
+        case 0x49: ammlRating = pAbility->mWeight; break;
+        case 0x4a: apblWeight = pAbility->mWeight; break;
+        case 0x4b: afrzQuality = pAbility->mWeight; break;
+        case 0x22: danceWeight = pAbility->mWeight; break;
+        case 0x23: postScale = pAbility->mWeight; break;
+        case 0x24: wCharm = pAbility->mWeight; break;
+        case 0x25: vocaCoeff = pAbility->mWeight; break;
+        case 0x40: ahchWeight = pAbility->mWeight; break;
+        case 0x4c: agwzWeight = pAbility->mWeight; break;
+        case 0x4d: ahsnScale = pAbility->mWeight; break;
+        case 0x4e: archFactor = pAbility->mWeight; break;
+        case 0x4f: arpsValue = pAbility->mWeight; break;
+        case 0x54: ainsScore = pAbility->mWeight; break;
+        case 0x55: asdnAmount = pAbility->mWeight; break;
+        case 0x56: acpsScore = pAbility->mWeight; break;
         }
     }
 
     // ---- social score: weighted sum and strongest single term ----
-    strongest_social_score = (float)u5d4 * w1e + (float)u5dc * w20 + (float)u5d8 * w1f
-                           + (float)u5e0 * w21 + (float)u64c * w3d + (float)u650 * w3e
-                           + (float)u658 * w41 + (float)u65c * w42 + (float)u674 * w48
-                           + (float)u678 * w49 + (float)u67c * w4a + (float)u680 * w4b;
-    float social[12];
-    social[11] = (float)u680 * w4b;
-    social[10] = (float)u67c * w4a;
-    social[9] = (float)u678 * w49;
-    social[8] = (float)u674 * w48;
-    social[7] = (float)u65c * w42;
-    social[6] = (float)u658 * w41;
-    social[5] = (float)u650 * w3e;
-    social[4] = (float)u64c * w3d;
-    social[3] = (float)u5e0 * w21;
-    social[2] = (float)u5d8 * w1f;
-    social[1] = (float)u5dc * w20;
-    social[0] = (float)u5d4 * w1e;
-    meanLookingScore = Max(social[0], Max(social[1], Max(social[2], Max(social[3],
-                       Max(social[4], Max(social[5], Max(social[6], Max(social[7],
-                       Max(social[8], Max(social[9], Max(social[10], social[11])))))))))));
+    strongest_social_score = (float)u5d4 * biteWeight + (float)u5dc * wSpit + (float)u5d8 * chargeDamage
+                           + (float)u5e0 * strikeFactor + (float)u64c * amslTuning + (float)u650 * abldCoeff
+                           + (float)u658 * alswScore + (float)u65c * apgnStrength + (float)u674 * asmsValue
+                           + (float)u678 * ammlRating + (float)u67c * apblWeight + (float)u680 * afrzQuality;
+    meanLookingScore = Max((float)u5d4 * biteWeight, Max((float)u5dc * wSpit, Max((float)u5d8 * chargeDamage, Max((float)u5e0 * strikeFactor,
+                       Max((float)u64c * amslTuning, Max((float)u650 * abldCoeff, Max((float)u658 * alswScore, Max((float)u65c * apgnStrength,
+                       Max((float)u674 * asmsValue, Max((float)u678 * ammlRating, Max((float)u67c * apblWeight, (float)u680 * afrzQuality)))))))))));
 
     // ---- attack score ----
-    strongest_attack_score = (float)u5e4 * w25 + (float)u5e8 * w22 + (float)u5ec * w24
-                           + (float)u5f0 * w23 + (float)u654 * w40 + (float)u684 * w4c
-                           + (float)u688 * w4d + (float)u68c * w4e + (float)u690 * w4f
-                           + (float)u6a4 * w54 + (float)u6a8 * w55 + (float)u6ac * w56;
-    float attack[12];
-    attack[11] = (float)u6ac * w56;
-    attack[10] = (float)u6a8 * w55;
-    attack[9] = (float)u6a4 * w54;
-    attack[8] = (float)u690 * w4f;
-    attack[7] = (float)u68c * w4e;
-    attack[6] = (float)u688 * w4d;
-    attack[5] = (float)u684 * w4c;
-    attack[4] = (float)u654 * w40;
-    attack[3] = (float)u5f0 * w23;
-    attack[2] = (float)u5ec * w24;
-    attack[1] = (float)u5e8 * w22;
-    attack[0] = (float)u5e4 * w25;
-    maxPartLevel = Max(attack[0], Max(attack[1], Max(attack[2], Max(attack[3],
-                   Max(attack[4], Max(attack[5], Max(attack[6], Max(attack[7],
-                   Max(attack[8], Max(attack[9], Max(attack[10], attack[11])))))))))));
+    strongest_attack_score = (float)u5e4 * vocaCoeff + (float)u5e8 * danceWeight + (float)u5ec * wCharm
+                           + (float)u5f0 * postScale + (float)u654 * ahchWeight + (float)u684 * agwzWeight
+                           + (float)u688 * ahsnScale + (float)u68c * archFactor + (float)u690 * arpsValue
+                           + (float)u6a4 * ainsScore + (float)u6a8 * asdnAmount + (float)u6ac * acpsScore;
+    maxPartLevel = Max((float)u5e4 * vocaCoeff, Max((float)u5e8 * danceWeight, Max((float)u5ec * wCharm, Max((float)u5f0 * postScale,
+                   Max((float)u654 * ahchWeight, Max((float)u684 * agwzWeight, Max((float)u688 * ahsnScale, Max((float)u68c * archFactor,
+                   Max((float)u690 * arpsValue, Max((float)u6a4 * ainsScore, Max((float)u6a8 * asdnAmount, (float)u6ac * acpsScore)))))))))));
 
     // ---- remaining levels and bonuses ----
     u660 = GetCapLevel(this, 0x61746261);
@@ -5695,109 +5676,107 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
     if (u6a0 > 0)
         u610 = u6a0;
     u604 = GetCapLevel(this, 0x6c616568);
-    float healthBonus = (float)u604 * gHealthPerLevel;
-    f56c = Min(healthBonus, gMaxHealthBonus);
+    f56c = Min((float)u604 * gHealthPerLevel, gMaxHealthBonus);
     f56c = (float)u630 * gHealthPerLevel + f56c;
     f56c = (float)u670 + f56c;
 
-    PartLayout* pEye = GetCapInfo(this, 0x00657965);
-    PartLayout* pFoot = GetCapInfo(this, 0x746f6f66);
-    PartLayout* pCute = GetCapInfo(this, 0x65747563);
-    PartLayout* pGrasper = GetCapInfo(this, 0x70737267);
-    num_cuteness_parts = (float)pEye->mCount;
-    cuteness_stat_score = (float)pCute->mSum;
-    social_stat_score = (float)pCute->mCount;
-    float oneA = 1.0f;
-    float eyeAvg = pEye->mScale / Max(num_cuteness_parts, oneA);
-    float oneB = 1.0f;
-    float footAvg = pFoot->mScale / Max(num_graspers, oneB);
-    float oneC = 1.0f;
-    float grasperAvg = pGrasper->mScale / Max(num_mouths, oneC);
-    float attackScore = BlendAttackScore(food_value, social_stat_score, cuteness_stat_score,
-                                         num_cuteness_parts, eyeAvg, footAvg, grasperAvg);
-    attack_stat_score = ClampF(attackScore, 0.0f, 100.0f);
+    PartLayout* eyePtr = GetCapInfo(this, 0x00657965);
+    PartLayout* pFootCaps = GetCapInfo(this, 0x746f6f66);
+    PartLayout* cuteStats = GetCapInfo(this, 0x65747563);
+    PartLayout* grasperData = GetCapInfo(this, 0x70737267);
+    num_cuteness_parts = (float)eyePtr->mCount;
+    cuteness_stat_score = (float)cuteStats->mSum;
+    social_stat_score = (float)cuteStats->mCount;
+    float avgEyeWeight = eyePtr->mScale / Max(num_cuteness_parts, 1.0f);
+    float fAvgFoot = pFootCaps->mScale / Max(num_graspers, 1.0f);
+    float graspAvgWeight = grasperData->mScale / Max(num_mouths, 1.0f);
+    attack_stat_score = SseClamp(BlendAttackScore(food_value, social_stat_score, cuteness_stat_score,
+                                         num_cuteness_parts, avgEyeWeight, fAvgFoot, graspAvgWeight), 0.0f, 100.0f);
 
     // ---- rebuild the ability lists ----
     mAbilities.clear();
     mPassiveAbilities.clear();
-    void* pPropManager = PropertyManager();
-    (void)pPropManager;
+    {
+    void* pPropManager = ::SP::PropertyManager();
     for (cCreatureAbility** it = gCreatureAbilities.begin(); it != gCreatureAbilities.end(); ++it) {
         cCreatureAbility* pAbility = *it;
-        PropertyList* pProp = pAbility->mpPropList;
-        if (pProp->HasProperty(0x90F4B6B5)) {
-            if (((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
+        PropertyList* props = pAbility->mpPropList;
+        if (props->HasProperty(0x90F4B6B5)) {
+            if (((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)props))
                 AddAbility(pAbility);
-            continue;
-        }
+        } else {
 
-        bool bAllowed = true;
-        int numExcluded = 0;
+        bool bUsable = true;
+        int excluded = 0;
         uint32_t* pExcluded = 0;
-        if (GetPropertyAsUint32Array(pProp, 0x07352141, &numExcluded, &pExcluded) && numExcluded > 0) {
-            for (int i = 0; bAllowed && i < numExcluded; i++) {
+        if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)props, 0x07352141, (unsigned int&)excluded, pExcluded) && excluded > 0) {
+            for (int i = 0; bUsable && i < excluded; i++) {
                 if (GetCapLevel(this, pExcluded[i]) != 0) {
-                    bAllowed = false;
+                    bUsable = false;
                     break;
                 }
             }
         }
-        if (!bAllowed)
-            continue;
+        if (bUsable) {
 
-        int numRequired = 0;
+        int requiredCaps = 0;
         uint32_t* pRequired = 0;
-        if (!GetPropertyAsUint32Array(pProp, 0x04052A6B, &numRequired, &pRequired) || numRequired <= 0)
-            continue;
+        if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)props, 0x04052A6B, (unsigned int&)requiredCaps, pRequired) && requiredCaps > 0) {
 
-        int numMaxRanges = 0;
-        Vector2* pMaxRanges = 0;
-        GetPropertyAsVector2Array(pProp, 0x04052A86, &numMaxRanges, &pMaxRanges);
-        int numSumRanges = 0;
-        Vector2* pSumRanges = 0;
-        GetPropertyAsVector2Array(pProp, 0x04052B30, &numSumRanges, &pSumRanges);
+        int numMaxLimits = 0;
+        Vector2* pLevelLimits = 0;
+        ::SP::GetPropertyAsVector2Array_006a0920((const ::SP::cPropertyList*)props, 0x04052A86, &numMaxLimits, (void**)&pLevelLimits);
+        int nSumRanges = 0;
+        Vector2* sumRangeInfo = 0;
+        ::SP::GetPropertyAsVector2Array_006a0920((const ::SP::cPropertyList*)props, 0x04052B30, &nSumRanges, (void**)&sumRangeInfo);
 
-        Vector2 socialRange;
-        if (GetPropertyAsVector2(pProp, 0x04AC8D53, &socialRange))
-            bAllowed &= (strongest_social_score >= socialRange[0]
-                         && socialRange[1] >= strongest_social_score) ? 1 : 0;
-        Vector2 attackRange;
-        if (GetPropertyAsVector2(pProp, 0x04AC8D56, &attackRange))
-            bAllowed &= (strongest_attack_score >= attackRange[0]
-                         && attackRange[1] >= strongest_attack_score) ? 1 : 0;
+        Vector2 socialRangeVec;
+        if (::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)props, 0x04AC8D53, (RwVector2*)&socialRangeVec))
+            bUsable &= (strongest_social_score >= socialRangeVec[0]
+                         && socialRangeVec[1] >= strongest_social_score) ? 1 : 0;
+        Vector2 attackBounds;
+        if (::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)props, 0x04AC8D56, (RwVector2*)&attackBounds))
+            bUsable &= (strongest_attack_score >= attackBounds[0]
+                         && attackBounds[1] >= strongest_attack_score) ? 1 : 0;
 
-        for (int i = 0; bAllowed && i < numRequired; i++) {
+        for (int i = 0; bUsable && i < requiredCaps; i++) {
             PartLayout& info = capsInfos[pRequired[i]];
-            if (i < numMaxRanges) {
-                uint32_t lo = SseRoundToInt(pMaxRanges[i][0]);
-                uint32_t hi = SseRoundToInt(pMaxRanges[i][1]);
-                bAllowed &= (info.mMax >= lo && info.mMax <= hi) ? 1 : 0;
+            ScratchSlots<34>();   // operator[], not inlined, and the calls above
+            if (i < numMaxLimits) {
+                uint32_t low = SseRoundToInt(pLevelLimits[i][0]);
+                uint32_t hi = SseRoundToInt(pLevelLimits[i][1]);
+                bUsable &= (info.mMax >= low && info.mMax <= hi) ? 1 : 0;
             }
-            if (i < numSumRanges) {
-                uint32_t lo = SseRoundToInt(pSumRanges[i][0]);
-                uint32_t hi = SseRoundToInt(pSumRanges[i][1]);
-                uint32_t sum = info.mSum;
-                bAllowed &= (sum >= lo && sum <= hi) ? 1 : 0;
+            if (i < nSumRanges) {
+                uint32_t lo = SseRoundToInt(sumRangeInfo[i][0]);
+                uint32_t hi = SseRoundToInt(sumRangeInfo[i][1]);
+                uint32_t level = info.mSum;
+                bUsable &= (level >= lo && level <= hi) ? 1 : 0;
             }
         }
-        if (bAllowed && ((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
+        if (bUsable && ((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)props))
             AddAbility(pAbility);
+        continue;
+        }
+        }
+        }
     }
 
+    }
     FinishUpdate();
 
     // ---- indices of the combat abilities ----
     mCombatAbilityIdxs.clear();
-    uint32_t numAbilities = mAbilities.size();
-    for (uint32_t i = 0; i < numAbilities; i++) {
+    uint32_t numAbility = mAbilities.size();
+    for (uint32_t i = 0; i < numAbility; i++) {
         if (mAbilities[i]->mType == 0x25 || mAbilities[i]->mType == 0x22
             || mAbilities[i]->mType == 0x24 || mAbilities[i]->mType == 0x23
             || mAbilities[i]->mType == 0x40 || mAbilities[i]->mType == 0x4c
             || mAbilities[i]->mType == 0x4d || mAbilities[i]->mType == 0x4e
             || mAbilities[i]->mType == 0x4f || mAbilities[i]->mType == 0x54
             || mAbilities[i]->mType == 0x55 || mAbilities[i]->mType == 0x56) {
-            uint32_t idx = i;
-            mCombatAbilityIdxs.push_back(idx);
+            mCombatAbilityIdxs.push_back((int)i);
+            ScratchSlots<2>();   // push_back, not inlined
         }
     }
     return true;
