@@ -34,7 +34,7 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
-void FUN_006b8f40(void*);  // 0x006b8f40
+void LocaleStringToLower(void*);  // 0x006b8f40
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -1419,7 +1419,7 @@ bool SP::Pollen::PollinatorAssetMetadata::ParseTagString(const wchar_t* tagText)
                     PollenString16 tag(cursor, comma);
                     tag.TrimLeadingWhitespace();
                     tag.TrimTrailingWhitespace();
-                    FUN_006b8f40(&tag);
+                    LocaleStringToLower(&tag);
                     if (!tag.empty())
                         mTagList.push_back(tag);
                     ScratchSlots<10>();
@@ -1533,6 +1533,10 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromEntry(
     return result;
 }
 
+static inline uint32_t AtMost(uint32_t value, uint32_t limit) { if (value < limit) return value; return limit; }
+static inline SP::Pollen::PollinatorAssetDirectory* DirectoryOf(const SP::cPollinator* pollinator) { return (SP::Pollen::PollinatorAssetDirectory*)pollinator->mpAsssetDirectory; }
+static inline uint64_t NextAssetIDOf(const SP::cPollinator* pollinator) { return pollinator->mnNextAssetID; }
+
 // @ 0x00551240
 bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
     const Key& localKey,
@@ -1543,51 +1547,44 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
     bool assignNextId)
 {
     mLocalKey = localKey;
-    mKey.mInstance = localKey.mInstance;
-    mKey.mType = TYPE;
-    mKey.mGroup = localKey.mGroup;
-    EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
-    mnTimeStamp = now.mnSeconds;
-    mLastModified = now.mnSeconds;
+    Key modelKey = localKey;
+    modelKey.mType = TYPE;
+    mKey = modelKey;
+    EA::DateTime::DateTime currentTime(EA::DateTime::kTimeFrameUTC);
+    mnTimeStamp = currentTime.mnSeconds;
+    mLastModified = mnTimeStamp;
 
-    IAuthManager* authMgr = AuthManager();
-    const PollenString8& screenName = authMgr->GetScreenName();
+    IAuthManager* authorization = AuthManager();
+    const PollenString8& screenName = authorization->GetScreenName();
     ((eastl::string16&)mAuthorStr).sprintf(gMetadataAuthorFormat, screenName.c_str());
-    mnServerAuthorID = authMgr->GetUserEAId();
+    mnServerAuthorID = authorization->GetUserEAId();
     mnLocalAuthorID = -1;
     mbIsShareable = true;
 
-    uint32_t nameLen = PollenString16::CharStrlen(name);
-    if (nameLen > 0xff)
-        nameLen = 0x100;
-    ((eastl::string16&)mNameStr).assign(name, name + nameLen);
-
-    uint32_t summaryLen = PollenString16::CharStrlen(summary);
-    if (summaryLen > 0xfff)
-        summaryLen = 0x1000;
-    ((eastl::string16&)mSummaryStr).assign(summary, summary + summaryLen);
+    uint32_t len = wcslen(name);
+    ((eastl::string16&)mNameStr).assign(name, name + AtMost(len, 0x100));
+    len = wcslen(summary);
+    ((eastl::string16&)mSummaryStr).assign(summary, summary + AtMost(len, 0x1000));
 
     mParentKey = parentKey;
     mnParentAssetID = static_cast<uint64_t>(-1);
     mnOriginalParentAssetID = static_cast<uint64_t>(-1);
     if (mParentKey.mInstance != 0
         && !GetParentServerID(this, &mnParentAssetID, &mnOriginalParentAssetID)
-        && mnParentAssetID == static_cast<uint64_t>(-1)) {
-        SP::cPollinator* pollinator = Pollinator_0067cb30();
-        if (pollinator && pollinator->mpAsssetDirectory) {
-            mnOriginalParentAssetID = mnParentAssetID;
-        }
-    }
+        && mnParentAssetID == static_cast<uint64_t>(-1)
+        && DirectoryOf(Pollinator_0067cb30())->GetServerId(mParentKey, &mnParentAssetID, false))
+        mnOriginalParentAssetID = mnParentAssetID;
 
-    if (!assignNextId) {
+    if (assignNextId)
+        mnAssetID = NextAssetIDOf(Pollinator_0067cb30());
+    else
         mnAssetID = static_cast<uint64_t>(-1);
-    } else {
-        mnAssetID = Pollinator_0067cb30()->mnNextAssetID;
-    }
 
+    ScratchSlots<5>();
     mFeedURITable.clear();
     mFeedURITable.push_back(screenName);
-    if (tags != 0) {
+    if (tags) {
+        ScratchSlots<5>();
         mTagList.clear();
         ParseTagString(tags);
     }

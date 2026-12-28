@@ -5464,52 +5464,104 @@ int* __cdecl FUN_00eca4b0(int* param_1, unsigned int param_2, int* param_3)
     return p;
 }
 
+extern "C" void* GetWindowIconImage(void*, int, int);      // 0x00806880 (it takes two arguments; the callers below pass three)
+struct UIWindowInterface;
+char SetWindowIconImage(UIWindowInterface* window, int image, void* material);        // 0x00806aa0
+struct PaletteItem_00eca670 { char mPad[0x8ac]; int mnIndex; int mnIndex2; };
+struct IPaletteWindow_00eca670 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual PaletteItem_00eca670* Cast(uint32_t type);   // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual uint32_t GetFlags();                     // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual const wchar_t* GetCaption();             // +0x3c
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);      // +0x7c
+    virtual void SetCaption(const wchar_t* text);    // +0x80
+    virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual IPaletteWindow_00eca670* FindWindowByID(uint32_t id, bool recursive);   // +0xf0
+};
+struct FixedText_00eca670 {                          // eastl::fixed_string of 128 characters
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mPool;
+    wchar_t* mpPoolBegin;
+    wchar_t  mBuffer[0x80];
+    __forceinline FixedText_00eca670()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 0x80;
+        *mpBegin = 0;
+    }
+    __forceinline ~FixedText_00eca670()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x00eca670
-void __cdecl FUN_00eca670(void* param_1, unsigned int param_2, int* param_3, int param_4)
+void __cdecl FUN_00eca670(void* param_1, unsigned int id, int* indices, int)
 {
-    (void)param_4;
-    int* piVar1 = (int*)((TFui_9e20)((*(void***)param_1)[0xf0 / 4]))(param_1, param_2, 1);
-    int* piVar2 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1001, 1);
-    ((TFii_9e20)((*(void***)piVar2)[0x7c / 4]))(piVar2, 1, 0);
-    int iVar3 = (int)FUN_00eca4b0(piVar2, param_2, param_3);
-    if (iVar3 == -1) {
-        ((TFii_9e20)((*(void***)piVar1)[0x7c / 4]))(piVar1, 1, 0);
+    IPaletteWindow_00eca670* const panel = ((IPaletteWindow_00eca670*)param_1)->FindWindowByID(id, true);
+    IPaletteWindow_00eca670* const item = panel->FindWindowByID(0xcdfb1001, true);
+    item->SetFlag(1, false);
+    const int index = (int)FUN_00eca4b0((int*)item, id, indices);
+    if (index == -1) {
+        panel->SetFlag(1, false);
         return;
     }
-    ((TFii_9e20)((*(void***)piVar1)[0x7c / 4]))(piVar1, 1, 1);
-    int iVar4 = ((TFu_9e20)((*(void***)piVar2)[0xc / 4]))(piVar2, 0x4c058d5);
-    *(int*)(iVar4 + 0x8b0) = iVar3;
-    *(int*)(iVar4 + 0x8ac) = iVar3;
-    int* ebx = (int*)FUN_00ec79f0(iVar4, iVar3);
-    int* piVar12 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1014, 1);
-    int* piVar5 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1012, 1);
-    int* piVar6 = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1013, 1);
-    if (piVar5 != 0 && piVar6 != 0 && piVar12 != 0) {
-        ((TFii_9e20)((*(void***)piVar12)[0x7c / 4]))(piVar12, 1, 0);
-        ((TFii_9e20)((*(void***)piVar6)[0x7c / 4]))(piVar6, 1, 0);
-        ((TFii_9e20)((*(void***)piVar5)[0x7c / 4]))(piVar5, 1, 0);
-        int* piVar7 = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1002, 1);
-        if (piVar7 != 0 && (((TF0_9e20)((*(void***)piVar7)[0x28 / 4]))(piVar7) & 1) != 0) {
-            FUN_00ec6ee0((int*)piVar5, (int*)piVar7, 1);
-            ((TFii_9e20)((*(void***)piVar5)[0x7c / 4]))(piVar5, 1, 1);
+
+    panel->SetFlag(1, true);
+    PaletteItem_00eca670* const paletteItem = item->Cast(0x4c058d5);
+    paletteItem->mnIndex2 = index;
+    paletteItem->mnIndex = index;
+    IPaletteWindow_00eca670* const source = (IPaletteWindow_00eca670*)FUN_00ec79f0((int)paletteItem, index);
+
+    IPaletteWindow_00eca670* const overlay = panel->FindWindowByID(0xcdfb1014, true);
+    IPaletteWindow_00eca670* const image = panel->FindWindowByID(0xcdfb1012, true);
+    IPaletteWindow_00eca670* const icon = panel->FindWindowByID(0xcdfb1013, true);
+    if (image && icon && overlay) {
+        overlay->SetFlag(1, false);
+        icon->SetFlag(1, false);
+        image->SetFlag(1, false);
+        IPaletteWindow_00eca670* const sourceImage = source->FindWindowByID(0xcdfb1002, true);
+        if (sourceImage && (sourceImage->GetFlags() & 1)) {
+            FUN_00ec6ee0((int*)image, (int*)sourceImage, 1);
+            image->SetFlag(1, true);
         }
-        int* piVar5b = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1004, 1);
-        if (piVar5b != 0 && (((TF0_9e20)((*(void***)piVar5b)[0x28 / 4]))(piVar5b) & 1) != 0) {
-            void* uVar9 = FUN_00806880(piVar5b, 0, 0);
-            FUN_00806aa0(piVar6, uVar9);
-            ((TFii_9e20)((*(void***)piVar6)[0x7c / 4]))(piVar6, 1, 1);
+        IPaletteWindow_00eca670* const sourceIcon = source->FindWindowByID(0xcdfb1004, true);
+        if (sourceIcon && (sourceIcon->GetFlags() & 1)) {
+            SetWindowIconImage((UIWindowInterface*)icon, (int)((void* (__cdecl*)(void*, int))GetWindowIconImage)(sourceIcon, 0), 0);
+            icon->SetFlag(1, true);
         }
-        int* piVar5c = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1005, 1);
-        if (piVar5c != 0 && (((TF0_9e20)((*(void***)piVar5c)[0x28 / 4]))(piVar5c) & 1) != 0) {
-            FUN_00ec6ee0((int*)piVar12, (int*)piVar5c, 0);
-            ((TFii_9e20)((*(void***)piVar12)[0x7c / 4]))(piVar12, 1, 1);
+        IPaletteWindow_00eca670* const sourceOverlay = source->FindWindowByID(0xcdfb1005, true);
+        if (sourceOverlay && (sourceOverlay->GetFlags() & 1)) {
+            FUN_00ec6ee0((int*)overlay, (int*)sourceOverlay, 0);
+            overlay->SetFlag(1, true);
         }
     }
-    int* piVar1b = (int*)((TFui_9e20)((*(void***)piVar1)[0xf0 / 4]))(piVar1, 0xcdfb1011, 1);
-    if (piVar1b != 0) {
-        int* w3 = (int*)((TFui_9e20)((*(void***)ebx)[0xf0 / 4]))(ebx, 0xcdfb1003, 1);
-        void* text = (w3 == 0) ? (void*)0x013ec468 : (void*)((TF0_9e20)((*(void***)w3)[0x3c / 4]))(w3);
-        ((TFp_9e20)((*(void***)piVar1b)[0x80 / 4]))(piVar1b, text);
+
+    IPaletteWindow_00eca670* const title = panel->FindWindowByID(0xcdfb1011, true);
+    if (title) {
+        FixedText_00eca670 text;
+        IPaletteWindow_00eca670* const sourceTitle = source->FindWindowByID(0xcdfb1003, true);
+        if (sourceTitle)
+            title->SetCaption(sourceTitle->GetCaption());
+        else
+            title->SetCaption(L"");
     }
 }
 
@@ -5560,10 +5612,13 @@ struct RegionWindow_s00ec_a9c0 {
     int mArgs[5];                    // +0x0c
 };
 struct PaletteRegions_s00ec_a9c0 {
-    char mPad_00[0x144];
+    int m00;
+    RegionWindow_s00ec_a9c0 mRegions[10]; // +0x04
     int mnCount;                          // +0x144
-    int mPad_148;
+    RegionWindow_s00ec_a9c0* mpDragged;   // +0x148
     RegionWindow_s00ec_a9c0* mpCurrent;   // +0x14c
+    int m150, m154;
+    bool mbCancelled;                     // +0x158
 };
 #define PALETTE ((PaletteRegions_s00ec_a9c0*)g_16c7584)
 struct Size_s00ec_a9c0 { float mWidth, mHeight; };
@@ -5654,7 +5709,6 @@ extern "C" char g_1489350[];
 #pragma intrinsic(fabs)
 #pragma intrinsic(_ReadWriteBarrier)
 
-inline float AbsF_s00ecad70(float v) { return (float)fabs(v); }
 extern const float g_1471064;    // 0x01471064, 0.5f
 extern unsigned int  g_15abd00;
 extern unsigned int  g_15abcfc;
@@ -5668,12 +5722,12 @@ void  __cdecl FUN_00ec70d0(void*);
 void  __cdecl FUN_00ec7320(int*);
 bool  __cdecl FUN_00ec73c0(int, void*);
 bool  __cdecl FUN_00ec74e0(void);
-__forceinline unsigned int __cdecl FUN_0067cad0(void);
-__forceinline void  __stdcall FUN_0080d710(void*, void*, unsigned char);
+extern "C" void* Canvas_0067cad0() throw(...);                                 // 0x0067cad0
+extern "C" void __stdcall SetHighlight(void*, int, unsigned char) throw(...);  // 0x0080d710
 void __cdecl FUN_00ecaab0(Region_s00ec9e20 *);
 __forceinline void  __cdecl FUN_00ecabc0(void*);
 bool __cdecl IsKeyDown(unsigned int, unsigned int);
-__forceinline char  __cdecl FUN_008d2fb0(int);
+extern "C" bool IsMouseButtonDown(unsigned code) throw(...);                    // 0x008d2fb0
 namespace EA { namespace Audio { class SystemAT; SystemAT* GetSystemAT(); } }
 __forceinline void  __fastcall FUN_00f2a6a0(void*);
 void __cdecl FUN_00ecb520(void*, char);
@@ -5685,8 +5739,6 @@ typedef void* (__thiscall *FV_i_ecad70)(void*, int);
 typedef int   (__thiscall *FV_ii_ecad70)(void*, int, int);
 typedef bool  (__thiscall *FB_1_ecad70)(void*);
 typedef int   (__thiscall *FI_1_ecad70)(void*);
-typedef void* (__thiscall *FBanObj_ecad70)(void*);
-typedef void  (__thiscall *FSetBan_ecad70)(void*, float, float);
 typedef void  (__thiscall *FSetInt_ecad70)(void*, int, int);
 typedef unsigned char (__thiscall *FBArg_ecad70)(void*, void*);
 typedef void* (__thiscall *FWinGet_ecad70)(void*, unsigned int, int);
@@ -5702,7 +5754,6 @@ struct CellStageState_s00ecad70 {
     unsigned char pad0[4]; BanRow_s00ecad70 rows[10]; int field144;
     void* p148; void* p14c; unsigned char pad150[8]; unsigned char b158;
 };
-struct BanTarget_s00ecad70 { float f00; float f04; unsigned char pad08[4]; float f0c; };
 struct RowData5_ecb010 { int f0c; int f10; int f14; int f18; int f1c; };
 static inline BanRow_s00ecad70* FindRow_ecb010(int param_1)
 {
@@ -5727,65 +5778,56 @@ static inline char* FindRow_ecb0XX(int param_1)
 struct Row20_ecb520 { int d[8]; };
 struct VecRow20_ecb520 { Row20_ecb520* mpBegin; Row20_ecb520* mpEnd; };
 
-// @ 0x00ecad70
+// Moves a value a fifth of the way to its target, but by at least 4.
+__forceinline float Approach_ecad70(float from, float to)
+{
+    if (fabsf(from - to) < 4.0f)
+        return to;
+    const float distance = to - from;
+    const float next = distance * 0.2f + from;
+    if (fabsf(from - next) >= 4.0f)
+        return next;
+    return fabsf(distance) / distance * 4.0f + from;
+}
+
+// @ 0x00ecad70  follows the dragged region and slides the others into their places.
 void FUN_00ecad70(float)
 {
-    if (FUN_008d2fb0(1000) == 0) {
-        if (((CellStageState_s00ecad70*)PAL_G7584)->p148 != 0) {
-            void* a = *(void**)((char*)((CellStageState_s00ecad70*)PAL_G7584)->p148 + 4);
-            FUN_0067cad0();
-            FUN_0080d710(a, 0, 1);
-            if (*(int*)((char*)((CellStageState_s00ecad70*)PAL_G7584)->p148 + 8) == -1)
-                FUN_00ecaab0((Region_s00ec9e20 *)(((CellStageState_s00ecad70*)PAL_G7584)->p148));
-            ((CellStageState_s00ecad70*)PAL_G7584)->p148 = 0;
-            if (((CellStageState_s00ecad70*)PAL_G7584)->p14c != 0) {
-                void* o = *(void**)((char*)((CellStageState_s00ecad70*)PAL_G7584)->p14c + 4);
-                ((FSetInt_ecad70)(*(void***)o)[0x7c / 4])(o, 1, 1);
-            }
+    if (!IsMouseButtonDown(1000)) {
+        if (PALETTE->mpDragged) {
+            ((void (__thiscall*)(void*, void*, int, unsigned char))&SetHighlight)(Canvas_0067cad0(), PALETTE->mpDragged->mpWindow, 0, 1);
+            if (PALETTE->mpDragged->mnIndex == -1)
+                FUN_00ecaab0((Region_s00ec9e20*)PALETTE->mpDragged);
+            PALETTE->mpDragged = 0;
+            if (PALETTE->mpCurrent)
+                PALETTE->mpCurrent->mpWindow->SetFlag(1, 1);
             FUN_00eca1d0();
         }
-    } else {
-        if (((CellStageState_s00ecad70*)PAL_G7584)->p148 != 0)
-            FUN_00ec70d0(((CellStageState_s00ecad70*)PAL_G7584)->p148);
+    } else if (PALETTE->mpDragged) {
+        FUN_00ec70d0(PALETTE->mpDragged);
     }
-    for (int off = 0; off < 0x140; off += 0x20) {
-        char* p = PAL_G7584 + off + 4;
-        if (*p == 0 || p == (char*)((CellStageState_s00ecad70*)PAL_G7584)->p148)
-            continue;
-        void* obj = *(void**)(p + 4);
-        BanTarget_s00ecad70* t = (BanTarget_s00ecad70*)((FBanObj_ecad70)(*(void***)obj)[0x34 / 4])(obj);
-        float d = (t->f0c - t->f04 - 1.0f) * (float)*(int*)(p + 8);
-        BanTarget_s00ecad70* q = (BanTarget_s00ecad70*)((FBanObj_ecad70)(*(void***)obj)[0x34 / 4])(obj);
-        float x = q->f00;
-        float y = q->f04;
-        float nx;
-        if (4.0f <= AbsF_s00ecad70(x)) {
-            float negx = -x;
-            nx = negx * 0.2f + x;
-            if (AbsF_s00ecad70(x - nx) < 4.0f)
-                nx = (AbsF_s00ecad70(negx) / negx) * 4.0f + x;
-        } else {
-            nx = 0.0f;
+    for (int i = 0; i < 10; ++i) {
+        RegionWindow_s00ec_a9c0* const region = &PALETTE->mRegions[i];
+        if (region->mbEnabled && region != PALETTE->mpDragged) {
+            const EA::RectT<float>& area = region->mpWindow->GetArea();
+            const EA::Point2DT<float> to(0.0f, (area.mBottom - area.mTop - 1.0f) * region->mnIndex);
+            const EA::RectT<float>& position = region->mpWindow->GetArea();
+            const EA::Point2DT<float> from(position.mLeft, position.mTop);
+            const float x = Approach_ecad70(from.x, to.x);
+            const float y = Approach_ecad70(from.y, to.y);
+            region->mpWindow->SetPosition(x, y);
         }
-        if (4.0f <= AbsF_s00ecad70(y - d)) {
-            float dy = d - y;
-            d = dy * 0.2f + y;
-            if (AbsF_s00ecad70(y - d) < 4.0f)
-                d = (AbsF_s00ecad70(dy) / dy) * 4.0f + y;
-        }
-        ((FSetBan_ecad70)(*(void***)obj)[0x64 / 4])(obj, nx, d);
     }
-    if (((CellStageState_s00ecad70*)PAL_G7584)->b158 == 0) {
-        if (IsKeyDown(0x12, 0x3ff) && ((CellStageState_s00ecad70*)PAL_G7584)->p148 != 0) {
-            FUN_00ecabc0(((CellStageState_s00ecad70*)PAL_G7584)->p148);
-            ((CellStageState_s00ecad70*)PAL_G7584)->b158 = 1;
+    if (!PALETTE->mbCancelled) {
+        const bool down = IsKeyDown(0x12, 0x3ff);
+        if (down && PALETTE->mpDragged) {
+            FUN_00ecabc0((Region_s00ec9e20*)PALETTE->mpDragged);
+            PALETTE->mbCancelled = true;
             return;
         }
-    } else {
-        if (IsKeyDown(0x12, 0x3ff))
-            return;
-    }
-    ((CellStageState_s00ecad70*)PAL_G7584)->b158 = 0;
+        PALETTE->mbCancelled = false;
+    } else if (!IsKeyDown(0x12, 0x3ff))
+        PALETTE->mbCancelled = false;
 }
 
 // @ 0x00ecb090
@@ -10197,7 +10239,6 @@ char SetWindowIconImage(UIWindowInterface*, int, void*);
 int HasActiveModalWindow();
 int ResourceKeyToIcon(int*);
 extern "C" void* GetController_00675250();
-extern "C" void* Canvas_0067cad0();
 extern "C" void* Pollinator_0067cb30();
 extern "C" unsigned char GetPropertyAsVector2(void*, unsigned, void*);
 extern "C" unsigned char GetPropertyAsKey_006a1250(void*, unsigned, void*);
@@ -10207,8 +10248,6 @@ extern "C" void* CreateImageFromResource2(void*, void*, int, int, int);
 extern "C" void* GetWindowIconImage(void*, int, int);
 extern "C" void SetWindowAreaToParent_00806bf0(void*);
 extern "C" void* AutoSizeWindowForText_00806e40(void*, int, int);
-extern "C" void __stdcall SetHighlight(void*, void*, unsigned char);
-extern "C" char IsMouseButtonDown(int);
 
 __forceinline T12* KeyVec_s00ec5e80::erase(T12* first, T12* last)
 { return (T12*)((Vec12*)this)->erase((::T12*)first, (::T12*)last); }
@@ -10264,8 +10303,6 @@ __forceinline void  __fastcall FUN_00642190(void* self)
 { ((cTimelineSporepediaCardData*)self)->cTimelineSporepediaCardData::~cTimelineSporepediaCardData(); }
 __forceinline void CExt_s00ec30e0::Dispatch(Msg_s00ec30e0* a0)
 { HandleMessage((unsigned int const*)a0); }
-__forceinline unsigned int __cdecl FUN_0067cad0()
-{ return (unsigned int)Canvas_0067cad0(); }
 __forceinline void* __cdecl FUN_0067cb30()
 { return Pollinator_0067cb30(); }
 __forceinline Pollinator_s00ec51a0* FUN_0067cb30_s00ec51a0()
@@ -10298,8 +10335,6 @@ __forceinline void cSPUIInfoLineTray::Show(void* window, float a, float b, uint3
 { Method(window, a, b, (void*)args); }
 __forceinline void cSPUIInfoLineTray::Clear()
 { dtor(); }
-__forceinline void  __stdcall FUN_0080d710(void* a0, void* a1, unsigned char a2)
-{ SetHighlight(a0, a1, a2); }
 __forceinline void MenuOwner_00ec7770::FUN_0081b650(void* item, int flag)
 { ((cSPUIPopupMenuWin*)this)->AddMenuItem2((cSPUIPopupMenuItemWin*)item, flag != 0); }
 __forceinline QueueItem_ec8f40* __thiscall cSPUIPopupMenuWin::Pop(int flag)
@@ -10312,8 +10347,6 @@ __forceinline void CPLBase::Dtor()
 { ((CPL*)this)->CPL::~CPL(); }
 __forceinline void SPUIStdDrawable::SetImageIcon(int idx, int image)
 { SetImageIcon((unsigned int)idx, (EA::UTFWin::Image*)image); }
-__forceinline char  __cdecl FUN_008d2fb0(int a0)
-{ return IsMouseButtonDown(a0); }
 extern "C" __forceinline void __cdecl EA_MultiHeapDelete_s00ecfb40(void* a0)
 { EA::UTFWin::MultiHeapObject::operator delete(a0); }
 __forceinline unsigned int cGameData_s00b1_81d0::GetDefinition()

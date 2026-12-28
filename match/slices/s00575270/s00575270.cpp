@@ -264,53 +264,73 @@ struct cSpineHelper {
     void SetEnabled(int on);                      // 0x5ce210
 };
 
+// The parts of the editor that color its vertebrae.
+namespace spine_look {
+struct Vector3 { float x, y, z; Vector3() {} Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {} Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
+struct ColorAlpha { Vector3 mColor; float mAlpha; };
+struct Tuning { char pad00[0x20]; ColorAlpha mPainted, mBuilding, mSelected, mNormal; char pad60[0xb4 - 0x60]; float mFadeTime; };   // +0x20, +0x30, +0x40, +0x50, +0xb4
+struct Object { virtual void v00(); virtual void v04(); virtual void v08(); virtual void* AsInterface(uint32_t id); };
+struct Model { char pad[0x58]; float mAlpha; };
+struct Block {
+    char pad[0x10]; Model* mpModel;
+    void SetAlpha(float alpha) { ((cSPEditorBlock*)this)->SetValue(alpha); }
+    void SetColor(const Vector3& color) { ((cSPEditorBlock*)this)->SetVec((const EV3*)&color); }
+};
+inline Block* FindNextVertebra(Block* block) { return (Block*)NextBlock((cSPEditorBlock*)block); }
+struct SpineHelper { char pad[0xe8]; Block* mpFirst; void SetEnabled(bool enabled) { ((cSpineHelper*)this)->SetEnabled(enabled); } };
+struct Editor {
+    char pad000[0xcc]; Block* mpActive;          // +0xcc
+    char pad0d0[0xe8 - 0xd0]; bool mbPainted, mbBuilding;   // +0xe8, +0xe9
+    char pad0ea[0x148 - 0xea]; Object* mpTool; SpineHelper* mpSpine;   // +0x148, +0x14c
+    char pad150[0x320 - 0x150]; uint32_t* mpModesBegin; uint32_t* mpModesEnd;   // +0x320
+};
+inline uint32_t* Find(uint32_t* first, uint32_t* last, uint32_t value) { while (first != last && *first != value) ++first; return first; }
+inline bool Has(Object* object, uint32_t id) { return object && object->AsInterface(id); }
+}  // namespace spine_look
+
 // @ 0x00575520
-void cAppModeEditorBase::UpdateSpineVertebra(uint32_t ms)
+void cAppModeEditorBase::UpdateSpineVertebra(uint32_t milliseconds)
 {
-    ISkinMgr* sm = Field<ISkinMgr>(this, 0x148);
-    bool a = sm && sm->Query(0x5fde642e) != 0;
-    sm = Field<ISkinMgr>(this, 0x148);
-    bool b = sm && sm->Query(0xbb46d99a) != 0;
-    int* it = Field<int>(this, 0x320);
-    int* end = Field<int>(this, 0x324);
-    while (it != end && *it != (int)0xbb46d99a)
-        ++it;
-    bool found = it != end;
-    cEditorTuning7* t = GetEditorTuning7();
-    EV4* pv = &t->v50;
-    if (ByteRef(this, 0xe9) || a || b)
-        pv = &t->v30;
-    else if (ByteRef(this, 0xe8))
-        pv = &t->v20;
-    float tw = pv->w;
-    EV3 base;
-    base.x = pv->x; base.y = pv->y; base.z = pv->z;
-    float scale;
-    if (t->mTimeScale == 0.0f)
-        scale = 1.0f;
+    using namespace spine_look;
+    Editor* const editor = (Editor*)this;
+    const bool a = Has(editor->mpTool, 0x5fde642e);
+    const bool b = Has(editor->mpTool, 0xbb46d99a);
+    uint32_t* const last = editor->mpModesEnd;
+    const bool hasMode = Find(editor->mpModesBegin, last, 0xbb46d99a) != last;
+    Tuning* const tuning = (Tuning*)GetEditorTuning7();
+    const ColorAlpha* look = &tuning->mNormal;
+    if (editor->mbBuilding || a || b)
+        look = &tuning->mBuilding;
+    else if (editor->mbPainted)
+        look = &tuning->mPainted;
+    const float alpha = look->mAlpha;
+    const Vector3 color = look->mColor;
+    float step;
+    if (tuning->mFadeTime == 0.0f)
+        step = 1.0f;
     else
-        scale = (float)ms * 0.001f / t->mTimeScale;
-    for (cSPEditorBlock* blk = Field<cSpineHelper>(this, 0x14c)->mFirstBlock; blk; blk = NextBlock(blk)) {
-        float target = tw;
-        EV3 v = base;
-        if (blk == Field<cSPEditorBlock>(this, 0xcc)) {
-            v.x = t->v40.x; v.y = t->v40.y; v.z = t->v40.z;
-            target = t->v40.w;
+        step = (milliseconds * 0.001f) / tuning->mFadeTime;
+    for (Block* block = editor->mpSpine->mpFirst; block; block = FindNextVertebra(block)) {
+        float goal = alpha;
+        Vector3 goalColor = color;
+        if (block == editor->mpActive) {
+            goal = tuning->mSelected.mAlpha;
+            const Vector3 selected = tuning->mSelected.mColor;
+            goalColor = selected;
         }
-        float cur = blk->mModel->mValue;
-        if (scale <= fabsf(target - cur)) {
-            if (target > cur)
-                target = cur + scale;
-            else
-                target = cur - scale;
-        }
-        blk->SetValue(target);
-        blk->SetVec(&v);
+        const float now = block->mpModel->mAlpha;
+        if (step > fabsf(goal - now))
+            block->SetAlpha(goal);
+        else if (goal > now)
+            block->SetAlpha(now + step);
+        else
+            block->SetAlpha(now - step);
+        block->SetColor(goalColor);
     }
-    if (found && (b || ByteRef(this, 0xe9)))
-        Field<cSpineHelper>(this, 0x14c)->SetEnabled(1);
+    if (hasMode && (b || editor->mbBuilding))
+        editor->mpSpine->SetEnabled(true);
     else
-        Field<cSpineHelper>(this, 0x14c)->SetEnabled(0);
+        editor->mpSpine->SetEnabled(false);
 }
 
 // @ 0x00575810

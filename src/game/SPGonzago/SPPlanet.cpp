@@ -1505,7 +1505,7 @@ struct Mgr {
     Scatter *Place(u32 index, int *pOut);                          // 0x00b09830
     void  RemoveAllNouns();                                        // 0x00b09b00
     Scatter *PlaceIndexed(Scatter *pTree, u32 index, u32 pExtra);  // 0x00b09b80
-    void  UpdateFruit(int period);                                 // 0x00b09bf0
+    void  UpdateFruit(u32 elapsedMS);                               // 0x00b09bf0
     char  SerializeMgr(u32 pStream);                               // 0x00b0a040
     void  QueryTrees(float *pPos, void **ppVec, u32 mask, float radius,
                      int sort, float *pSortPos, int needFruit);    // 0x00b0a0c0
@@ -10533,146 +10533,176 @@ Scatter *Mgr::PlaceIndexed(Scatter *pTreeRaw, u32 index, u32 pExtra)
     return (Scatter *)(t1022);
 }
 
-// @ 0x00b09bf0
-void Mgr::UpdateFruit(int period)
-{
-    float dt = (float)period * 0.001f;
-    if ((*(u32 *)0x0167bbe4 & 1) == 0) {
-        *(u32 *)0x0167bbe4 |= 1;
-        RAND_LCG->SetSeed(0xffffffff);
+// ---- the fruit trees near the camera, for 0x00b09bf0
+extern float g_floatEpsilon;                        // 0x01471064 = 0.5f
+namespace s00b09bf0 {
+struct CellTree {                                     // a cTreeData
+    char mPad00[0x48];
+    union {
+        u64 mFruitBits;                             // +0x48
+        struct { u32 mPlaced; u32 mCapacity; };     // one bit a spot: those with a fruit, those there are
+    };
+    u32 mGroupB;                                    // +0x50
+    u32 mGroupC;                                    // +0x54
+    u32 mGroupA;                                    // +0x58
+};
+struct TreeList {
+    CellTree** mpBegin;
+    CellTree** mpEnd;
+    CellTree** mpCapacity;
+    int mAllocator[2];
+    u32 size() const { return mpEnd - mpBegin; }
+    CellTree** end() const { return mpEnd; }
+    bool empty() const { return mpBegin == end(); }
+    CellTree*& operator[](u32 i) { return mpBegin[i]; }
+};
+struct TreeCell {
+    char mPad00[0x9c];
+    TreeList mTreesA;                               // +0x9c
+    char mPadB0[0xf4 - 0xb0];
+    TreeList mTreesB;                               // +0xf4
+    char mPad108[0x14c - 0x108];
+    float mFallTime;                                // +0x14c
+    float mGrowTime;                                // +0x150
+};
+struct TreeCells {                                  // eastl::fixed_vector<TreeCell*, 64>
+    TreeCell** mpBegin;
+    TreeCell** mpEnd;
+    TreeCell** mpCapacity;
+    int mAllocator[2];
+    u32 mHeader;
+    TreeCell* mBuffer[64];
+    TreeCells()
+    {
+        mHeader = 0;
+        mpEnd = mpBegin = mBuffer;
+        mpCapacity = mpBegin + 64;
     }
-    char buf[0x100];
-    int *pAnchors[3] = { (int *)buf, (int *)buf, (int *)buf + 0x40 };
-    int *pBegin = (int *)buf;
-    int *pEnd = pBegin;
-    (void)pAnchors;
-    if ((mFlagsB >> 3 & 1) != 0 || (mFlagsB >> 5 & 1) != 0) {
-        int *pApp = (int *)::SP::App();
-        int *pV = (int *)vc_p_s00b0_9570(pApp, 0x50);
-        void *pViewer = vc_p_s00b0_9570(pV, 0x1c);
-        float loc[3] = { *(float *)0x0167af5c, *(float *)0x0167af60, *(float *)0x0167af64 };
-        float dir[3] = { *(float *)0x0167af5c, *(float *)0x0167af60, *(float *)0x0167af64 };
-        if (pViewer != 0) {
-            SP__cViewer__GetCameraLocationInfo(pViewer, loc, dir, 0, 0);
-            ((struct PlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition((struct Vector3*)dir, (const struct Vector3*)loc);
-            SPVec vec;
-            vec.mpBegin = (uint32_t *)buf;
-            vec.mpEnd = (uint32_t *)buf;
-            vec.mpCapacity = (uint32_t *)buf + 0x40;
-            ((cBigList *)this)->FUN_00b09340((rw::math::fpu::Vector3Template<float, 0>*)loc, 200.0f, &vec, false, 0);
-            pBegin = (int *)vec.mpBegin;
-            pEnd = (int *)vec.mpEnd;
+    ~TreeCells() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return mpEnd - mpBegin; }
+    TreeCell*& operator[](int i) { return mpBegin[i]; }
+};
+struct TreeGroup {
+    char mPad00[0x19c];
+    u32* mpSpots;                                   // +0x19c
+    char mPad1a0[0x1c8 - 0x1a0];
+    void* mpModel;                                  // +0x1c8
+};
+struct SelfSeededRandom : EA::Random::RandomLinearCongruential {
+    SelfSeededRandom() { SetSeed(0xffffffff); }
+};
+struct FruitFlags {
+    char mPad00[0x1ba18c];
+    u32 mFlags;                                     // +0x1ba18c
+};
+struct GameViewer {                                 // the application's object at slot 20
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05(); virtual void s06();
+    virtual SP::cViewer* GetViewer();               // +0x1c
+};
+struct Application {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05(); virtual void s06();
+    virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual GameViewer* GetGameViewer();            // +0x50
+};
+__forceinline bool TestFlag(u32 flags, u32 bit) { return (flags >> bit) & 1; }
+__forceinline u32 GetFirstBit(u32 x)                // eastl::GetFirstBit
+{
+    if (x) {
+        u32 n = 1;
+        if ((x & 0x0000ffff) == 0) { n += 16; x >>= 16; }
+        if ((x & 0x000000ff) == 0) { n += 8; x >>= 8; }
+        if ((x & 0x0000000f) == 0) { n += 4; x >>= 4; }
+        if ((x & 0x00000003) == 0) { n += 2; x >>= 2; }
+        return n - (x & 1);
+    }
+    return 32;
+}
+__forceinline double ClampToUnit(double x)
+{
+    if (x >= 1.0)
+        x = 1.0;
+    else if (x < -1.0)
+        x = -1.0;
+    return x;
+}
+}  // namespace s00b09bf0
+
+// Grows a fruit on a random tree near the camera, and lets one fall, each at its own random intervals.
+// @ 0x00b09bf0
+void Mgr::UpdateFruit(u32 elapsedMS)
+{
+    using namespace s00b09bf0;
+    enum { kFruitFalls = 3, kFruitGrows = 5 };
+    const float dt = elapsedMS * 0.001f;
+    static SelfSeededRandom random;                 // 0x0167bbe0
+    TreeCells cells;
+    if (TestFlag(((FruitFlags*)this)->mFlags, kFruitFalls) || TestFlag(((FruitFlags*)this)->mFlags, kFruitGrows)) {
+        SP::cViewer* viewer = ((Application*)::SP::App())->GetGameViewer()->GetViewer();
+        FVec3 cameraPosition(ZeroFVec3()), cameraDirection(ZeroFVec3());
+        if (viewer) {
+            viewer->GetCameraLocationInfo((cSPVector3*)&cameraPosition, (cSPVector3*)&cameraDirection, 0, 0);
+            Vector3 position;
+            ((struct PlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(&position, (const Vector3*)&cameraPosition);
+            ((cBigList*)this)->FUN_00b09340((rw::math::fpu::Vector3Template<float, 0>*)&position, 200.0f, (SPVec*)&cells, false, 0);
         }
     }
-    int n = (int)((char *)pEnd - (char *)pBegin) >> 2;
-    if ((mFlagsB >> 5 & 1) != 0 && n > 0) {
-        for (int i = 0; i < n; i++) {
-            int e = pBegin[i];
-            float v = *(float *)(e + 0x150) - dt;
-            *(float *)(e + 0x150) = v;
-            if (v < 0.0f) {
-                RAND_LCG->SetSeed(0xffffffff);
-                float f = (float)(::SP::sMathRandom.RandomDoubleUniform() * 2.0 - 1.0);
-                if (f > 1.0f) f = 1.0f;
-                if (f < -1.0f) f = -1.0f;
-                *(float *)(e + 0x150) = f + gElementTimerBase;
-                int *pVec = (RAND_LCG->RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
-                                                           : (int *)(e + 0x9c);
-                if (*pVec != pVec[1]) {
-                    int cnt = (pVec[1] - *pVec) >> 2;
-                    int left = cnt;
-                    int t;
-                    u32 lo = 0;
-                    u32 hi = 0;
-                    bool found = false;
-                    while (left != 0) {
-                        left--;
-                        u32 r = RAND_LCG->RandomUint32Uniform((u32)cnt);
-                        t = *(int *)(*pVec + r * 4);
-                        lo = *(u32 *)(t + 0x48);
-                        hi = *(u32 *)(t + 0x4c);
-                        if (hi > lo) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (found) {
-                        u32 x = (lo + 1) & ~lo;
-                        int b;
-                        if (x == 0) {
-                            b = 0x20;
-                        } else {
-                            b = 1;
-                            u32 u = x;
-                            if ((u & 0xffff) == 0) { b = 0x11; u >>= 16; }
-                            if ((unsigned char)u == 0) { b += 8; u >>= 8; }
-                            if ((u & 0xf) == 0) { b += 4; u >>= 4; }
-                            if ((u & 3) == 0) { b += 2; u >>= 2; }
-                            b -= (int)(u & 1);
-                        }
-                        u64 m = 1ULL << b;
-                        *(u32 *)(t + 0x48) = (u32)m | lo;
-                        *(u32 *)(t + 0x4c) = (u32)(m >> 32) | hi;
-                        Mgr *pSub;
-                        do {
-                            pSub = (Mgr *)FUN_00b03320_tc(this, *(u32 *)(t + 0x58),
-                                                          *(u32 *)(t + 0x50),
-                                                          *(u32 *)(t + 0x54));
-                        } while (pSub == 0);
-                        {
-                            u32 spot = pSub->mpIndexA[b];
-                            Mgr *pM2 = FUN_00b3d440_s00b0_9570();
-                            ((TreeApplyOps *)pM2)->Apply((void *)pSub->mpIndexB, spot, 0x3f800000);
+
+    if (TestFlag(((FruitFlags*)this)->mFlags, kFruitGrows)) {
+        for (int i = 0, n = cells.size(); i < n; ++i) {
+            TreeCell* cell = cells[i];
+            cell->mGrowTime -= dt;
+            if (cell->mGrowTime < 0.0f) {
+                random.SetSeed(0xffffffff);
+                cell->mGrowTime = (float)(ClampToUnit(::SP::sMathRandom.RandomDoubleUniform() * 2.0 - 1.0) + gElementTimerBase);
+                TreeList& trees = random.RandomDoubleUniform() < g_floatEpsilon ? cell->mTreesA : cell->mTreesB;
+                if (!trees.empty()) {
+                    const u32 count = trees.size();
+                    for (u32 left = count; left; ) {
+                        --left;
+                        CellTree* tree = trees[random.RandomUint32Uniform(count)];
+                        const u32 placed = tree->mPlaced;
+                        const u64 bits = tree->mFruitBits;
+                        if (placed < (u32)(bits >> 32)) {
+                            const u32 spot = GetFirstBit((placed + 1) & ~placed);
+                            tree->mFruitBits = bits | (u64)1 << spot;
+                            TreeGroup* group = (TreeGroup*)((cFruitGroupOps*)this)->FindNth(tree->mGroupA, tree->mGroupB, tree->mGroupC);
+                            if (group) {
+                                const u32& fruit = group->mpSpots[spot];
+                                (((TreeApplyOps*)SP::FruitManager())->*(ApplyScale_s00b0_9830)&TreeApplyOps::Apply)(group->mpModel, fruit, 1.0f);
+                                break;
+                            }
                         }
                     }
                 }
             }
         }
     }
-    if ((mFlagsB >> 3 & 1) != 0 && n > 0) {
-        for (int i = 0; i < n; i++) {
-            int e = pBegin[i];
-            float v = *(float *)(e + 0x14c) - dt;
-            *(float *)(e + 0x14c) = v;
-            if (v < 0.0f) {
-                RAND_LCG->SetSeed(0xffffffff);
-                *(float *)(e + 0x14c) = FUN_00b00000f();
-                int *pVec = (RAND_LCG->RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
-                                                           : (int *)(e + 0x9c);
-                int cnt = (pVec[1] - *pVec) >> 2;
-                int left = cnt;
-                int t;
-                bool found = false;
-                while (left != 0) {
-                    left--;
-                    u32 r = RAND_LCG->RandomUint32Uniform((u32)cnt);
-                    t = *(int *)(*pVec + r * 4);
-                    if (*(u32 *)(t + 0x48) != 0) {
-                        found = true;
+
+    if (TestFlag(((FruitFlags*)this)->mFlags, kFruitFalls)) {
+        for (int i = 0, n = cells.size(); i < n; ++i) {
+            TreeCell* cell = cells[i];
+            cell->mFallTime -= dt;
+            if (cell->mFallTime < 0.0f) {
+                random.SetSeed(0xffffffff);
+                cell->mFallTime = RandomRange();
+                const double which = random.RandomDoubleUniform();
+                TreeList* pTrees = &cell->mTreesA;
+                if (!(which < g_floatEpsilon))
+                    pTrees = &cell->mTreesB;
+                TreeList& trees = *pTrees;
+                const u32 count = trees.size();
+                for (u32 left = count; left; ) {
+                    --left;
+                    CellTree* tree = trees[random.RandomUint32Uniform(count)];
+                    if (tree->mPlaced) {
+                        PlaceIndexed((Scatter*)tree, GetFirstBit(tree->mPlaced), 1);
                         break;
                     }
                 }
-                if (found) {
-                    u32 lo = *(u32 *)(t + 0x48);
-                    int b;
-                    if (lo == 0) {
-                        b = 0x20;
-                    } else {
-                        b = 1;
-                        u32 u = lo;
-                        if ((u & 0xffff) == 0) { b = 0x11; u >>= 16; }
-                        if ((unsigned char)u == 0) { b += 8; u >>= 8; }
-                        if ((u & 0xf) == 0) { b += 4; u >>= 4; }
-                        if ((u & 3) == 0) { b += 2; u >>= 2; }
-                        b -= (int)(u & 1);
-                    }
-                    PlaceIndexed((Scatter *)t, (u32)b, 1);
-                }
             }
         }
     }
-    if (pBegin != 0 && pBegin[-1] != 0)
-        operator delete[](pBegin);
 }
 
 extern "C" unsigned char g_01567a80[];
@@ -13837,9 +13867,9 @@ void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
                 ((cCivilization_s00be_f8f0*)civilization)->SetColor((const V3_&)((SP::cEmpire_s00c3_2980*)empire)->GetColor());
                 ((ICivilization_s00be_bdd0*)civilization)->Fn_00bebdd0(*(const V3_*)((char*)cEmpireFUN_00c30c80((::cEmpire*)empire) + 0x504));
                 ((cCivilization_s00bf_1ba0*)civilization)->FUN_00bf1f40(((Empire_s00bc_e4c0*)empire)->FUN_00bce4c0());
+                ((CT*)SP::CastingManager())->FUN_00ac8e90();
             }
         }
-        ((CT*)SP::CastingManager())->FUN_00ac8e90();
 
         const OwnedNouns& cities = GetNouns(&FUN_00acdff0, 0x18c43e8);
         int j = 0;

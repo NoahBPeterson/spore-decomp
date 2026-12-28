@@ -412,7 +412,7 @@ struct HashOps {
     void* buckets;   // +0x04
     int   mask;      // +0x08
 
-    void* Find(void* resultOut, const void* key);   // 0x5538f0 (thiscall)
+    __declspec(noalias) void* Find(void* resultOut, const void* key);   // 0x5538f0 (thiscall)
 };
 struct HashHolder {
     char pad0[0x8c];
@@ -3080,6 +3080,7 @@ extern "C" float __cdecl FUN_00b34280(int a4, int a8, int a12, int a16, int a20,
 }
 
 struct cPlanetModel {
+    Vec3* GetNormalAt(Vec3* out, const Vec3* position);   // 0x00b7e3b0
     void   ProjectRay(Float3* out, Float3* pos, Float3* dir, u32);              // 0x00b82470
     void   FUN_00b82060(Float3* out, const Float3* pos, const Float3* dir);     // 0x00b82060
     Float3* SnapB(Float3* out, const Float3* in, u32);                          // 0x00b82970
@@ -3958,26 +3959,91 @@ void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
     if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
 
+#include "SPGonzago/StandInCallees.h"
+namespace SP {
+rw::math::fpu::Vector3Template<float, 0>* FindOrthoVector(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& v);   // 0x006985b0
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up);   // 0x0069b440
+}
+struct tPos_00b36f30 { float x, y, z; };
+struct tVec_00b36f30 {
+    float x, y, z;
+    tVec_00b36f30() {}
+    tVec_00b36f30(const tVec_00b36f30& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct tMat_00b36f30 {
+    float m[9];
+    tMat_00b36f30() {}
+    tMat_00b36f30(const tMat_00b36f30& x) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)x); }
+};
+extern const tVec_00b36f30 g_ZeroOffset_167e9f8;     // 0x0167e9f8
+extern const tMat_00b36f30 g_Identity_167ea08;       // 0x0167ea08
+struct tTransform_00b36f30 {                          // SP::cSPTransform
+    uint16_t      mFlags, mCount;
+    tVec_00b36f30 mOffset;
+    float         mScale;
+    tMat_00b36f30 mRotation;
+    tTransform_00b36f30() : mFlags(0), mCount(0), mOffset(g_ZeroOffset_167e9f8), mScale(1.0f), mRotation(g_Identity_167ea08) {}
+    __forceinline void SetOffset(const tPos_00b36f30& p) { (tPos_00b36f30&)mOffset = p; mFlags |= 4; ++mCount; }
+    __forceinline void SetRotation(const tMat_00b36f30& r) { mRotation = r; mFlags |= 2; ++mCount; }
+};
+struct tEffect_00b36f30 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Start(int);                          // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetTransform(const tTransform_00b36f30& transform);   // +0x18
+};
+struct tEffects_00b36f30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool Create(uint32_t instance, uint32_t group, tEffect_00b36f30** effect);   // +0x2c
+};
+struct tNode_00b36f30 { uint32_t mKey, mPad04, mInstance, mGroup; };
+struct tIterator_00b36f30 { tNode_00b36f30* mpNode; tNode_00b36f30** mpBucket; };
+struct tTable_00b36f30 {
+    uint32_t mPad00;
+    tNode_00b36f30** mpBuckets;
+    uint32_t mnBucketCount;
+    __forceinline tNode_00b36f30* find(const uint32_t& key) { tIterator_00b36f30 it; ((HashOps*)this)->Find(&it, &key); return it.mpNode; }
+    __forceinline tNode_00b36f30* end() const { return mpBuckets[mnBucketCount]; }
+};
+typedef tVec_00b36f30 (__cdecl* UnitFn_00b36f30)(const tPos_00b36f30& v);
+struct tPlanet_00b36f30 {
+    __forceinline bool IsAtSea(const tPos_00b36f30& p) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)&p); }
+    typedef tVec_00b36f30 (tPlanet_00b36f30::*NormalFn)(const tPos_00b36f30& p);
+    __forceinline NormalFn NormalAt() const { return (NormalFn)(Vec3* (cPlanetModel::*)(Vec3*, const Vec3*))&cPlanetModel::GetNormalAt; }
+};
+struct tEffectOwner_00b36f30 {
+    char mPad00[0x8c];
+    tTable_00b36f30 mEffects;                         // +0x8c
+    void PlaceEffect(uint32_t id, const tPos_00b36f30& position);   // 0x00b36f30
+};
+
 // @ 0x00b36f30
-void HashHolder_PushOrientation2(HashHolder* self, void* p)
+// Starts the effect kept for an id at a place on the planet, upright there.
+void tEffectOwner_00b36f30::PlaceEffect(uint32_t id, const tPos_00b36f30& position)
 {
-    void* node;
-    HashOps* h = (HashOps*)((char*)self + 0x8c);
-    h->Find(&node, &p);
-    if (node == (void*)((char*)h->buckets + h->mask * 4)) return;
-
-    void* obj = 0;
-    EffectsManager2* mgr = (EffectsManager2*)SP::EffectsManager();
-    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
-    bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
-    if (!ok) {
-        if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+    tNode_00b36f30* const node = mEffects.find(id);
+    if (node == mEffects.end())
         return;
+    {
+        EA::AutoRefCount<tEffect_00b36f30> effect;
+        if (((tEffects_00b36f30*)SP::EffectsManager())->Create(node->mInstance, node->mGroup, effect.AsPPTypeParam())) {
+            tPlanet_00b36f30* const planet = (tPlanet_00b36f30*)SP::PlanetModel();
+            tTransform_00b36f30 transform;
+            transform.SetOffset(position);
+            const tVec_00b36f30 up = planet->IsAtSea(position)
+                ? ((UnitFn_00b36f30)(rw::math::fpu::Vector3Template<float, 0>* (*)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*))SP::normalized_safe)(position)
+                : (planet->*planet->NormalAt())(position);
+            tVec_00b36f30 facing;
+            SP::FindOrthoVector((rw::math::fpu::Vector3Template<float, 0>*)&facing, (const rw::math::fpu::Vector3Template<float, 0>&)up);
+            tMat_00b36f30 rotation;
+            SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, (const rw::math::fpu::Vector3Template<float, 0>&)facing, (const rw::math::fpu::Vector3Template<float, 0>&)up);
+            transform.SetRotation(rotation);
+            effect->SetTransform(transform);
+            effect->Start(0);
+        }
     }
-
-    void* pm = SP::PlanetModel();
-    (void)pm;
-    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
 
 struct SortKeyArg_s00b370f0 { int x; };
@@ -7464,85 +7530,54 @@ void S_s00b3e980::FUN_00b3e980(const cSPVector3& p1, const cSPVector3& p2, const
     FUN_00b3e860(Add_00b3e980(p1, Scale_00b3e980(d1, t)), p3, p4, out1, out2);
 }
 
-// @ 0x00b3eb90
-int __stdcall FUN_00b3eb90(const Vector3_s00b3dfa0* pts, int n, Vector3_s00b3dfa0* out, int* outCount,
-                           const Vector3_s00b3dfa0* plane, float offset)
+struct ClipVec_00b3eb90 : Vector3_s00b3dfa0 { ClipVec_00b3eb90(float ax, float ay, float az) { x = ax; y = ay; z = az; } };
+static inline ClipVec_00b3eb90 Subtract_00b3eb90(const Vector3_s00b3dfa0& a, const Vector3_s00b3dfa0& b) { return ClipVec_00b3eb90(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline ClipVec_00b3eb90 Add_00b3eb90(const Vector3_s00b3dfa0& a, const Vector3_s00b3dfa0& b) { return ClipVec_00b3eb90(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline ClipVec_00b3eb90 Scale_00b3eb90(const Vector3_s00b3dfa0& v, float s) { return ClipVec_00b3eb90(v.x * s, v.y * s, v.z * s); }
+static inline float Dot_00b3eb90(const Vector3_s00b3dfa0& a, const Vector3_s00b3dfa0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline void Set_00b3eb90(Vector3_s00b3dfa0& out, const Vector3_s00b3dfa0& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+// @ 0x00b3eb90  keeps the part of a polygon (at most 32 corners) that is below a plane; false when nothing is left.
+bool __stdcall FUN_00b3eb90(const Vector3_s00b3dfa0* points, int count, Vector3_s00b3dfa0* clipped, int* clippedCount, const Vector3_s00b3dfa0* plane, float offset)
 {
-    char sign[32];
-    bool anyIn = false;
-    bool anyOut = false;
-    int i = 0;
-
-    if (n > 3) {
-        float nx = plane->x, ny = plane->y, nz = plane->z;
-        do {
-            bool b0 = (pts[i].x * nx + pts[i].y * ny + pts[i].z * nz) - offset < 0.0f;
-            bool b1 = (pts[i + 1].x * nx + pts[i + 1].y * ny + pts[i + 1].z * nz) - offset < 0.0f;
-            bool b2 = (pts[i + 2].x * nx + pts[i + 2].y * ny + pts[i + 2].z * nz) - offset < 0.0f;
-            bool b3 = (pts[i + 3].x * nx + pts[i + 3].y * ny + pts[i + 3].z * nz) - offset < 0.0f;
-            sign[i] = b0;
-            sign[i + 1] = b1;
-            sign[i + 2] = b2;
-            sign[i + 3] = b3;
-            anyIn = anyIn | b0 | b1 | b2 | b3;
-            anyOut = anyOut | !b0 | !b1 | !b2 | !b3;
-            i += 4;
-        } while (i < n - 3);
+    const Vector3_s00b3dfa0& normal = *plane;
+    bool inside[32];
+    bool anyInside = false, anyOutside = false;
+    for (int i = 0; i < count; ++i) {
+        const bool below = Dot_00b3eb90(points[i], normal) - offset < 0.0f;
+        inside[i] = below;
+        anyInside |= below;
+        anyOutside |= !below;
     }
-
-    if (i < n) {
-        float nx = plane->x, ny = plane->y, nz = plane->z;
-        do {
-            bool b = (pts[i].x * nx + pts[i].y * ny + pts[i].z * nz) - offset < 0.0f;
-            sign[i] = b;
-            anyIn = anyIn | b;
-            anyOut = anyOut | !b;
-            i++;
-        } while (i < n);
+    if (!anyInside) {
+        *clippedCount = 0;
+        return false;
     }
-
-    if (!anyIn) {
-        *outCount = 0;
-        return 0;
+    if (!anyOutside) {
+        *clippedCount = count;
+        for (int i = 0; i < count; ++i)
+            clipped[i] = points[i];
+        return true;
     }
-
-    if (!anyOut) {
-        *outCount = n;
-        for (int k = 0; k < n; k++)
-            out[k] = pts[k];
-        return 1;
-    }
-
-    *outCount = 0;
-    int limit = (n > 2) ? n : 1;
-    int prev = n - 1;
-    char prevSign = sign[prev];
-    for (int j = 0; j < limit; j++) {
-        if (prevSign) {
-            if (*outCount >= 0x20)
-                return 1;
-            out[*outCount] = pts[prev];
-            (*outCount)++;
+    *clippedCount = 0;
+    int previous = count - 1;
+    const int edges = count > 2 ? count : 1;
+    for (int i = 0; i < edges; previous = i++) {
+        if (inside[previous]) {
+            if (*clippedCount >= 32)
+                return true;
+            clipped[*clippedCount] = points[previous];
+            ++*clippedCount;
         }
-        if (sign[j] != prevSign) {
-            if (*outCount >= 0x20)
-                return 1;
-            float nx = plane->x, ny = plane->y, nz = plane->z;
-            float e0 = pts[j].x - pts[prev].x;
-            float e1 = pts[j].y - pts[prev].y;
-            float e2 = pts[j].z - pts[prev].z;
-            float t = (offset - ((pts[prev].y * ny + pts[prev].z * nz) + pts[prev].x * nx))
-                    / ((ny * e1 + nz * e2) + nx * e0);
-            Vector3_s00b3dfa0* dst = &out[*outCount];
-            dst->x = e0 * t + pts[prev].x;
-            dst->y = pts[prev].y + e1 * t;
-            dst->z = pts[prev].z + e2 * t;
-            (*outCount)++;
+        if (inside[i] ^ inside[previous]) {
+            if (*clippedCount >= 32)
+                return true;
+            const ClipVec_00b3eb90 edge = Subtract_00b3eb90(points[i], points[previous]);
+            const float t = (offset - Dot_00b3eb90(points[previous], normal)) / Dot_00b3eb90(edge, normal);
+            Set_00b3eb90(clipped[(*clippedCount)++], Add_00b3eb90(Scale_00b3eb90(edge, t), points[previous]));
         }
-        prev = j;
-        prevSign = sign[j];
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00b3d9c0
@@ -7986,42 +8021,53 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
     }
 }
 
+// An empty box: its corners are turned inside out, so that the first point added sets both.
+static inline void MakeEmpty_00b3f730(cSPBoundingBox_s00b3_ef30* box)
+{
+    (cSPVector3&)box->mMin = cSPVector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    (cSPVector3&)box->mMax = cSPVector3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+}
+
 // @ 0x00b3f730
 cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s00b3_ef30* out)
 {
-    out->mMin.x = kEmptyBoundsMin;
-    out->mMin.y = kEmptyBoundsMin;
-    out->mMin.z = kEmptyBoundsMin;
-    out->mMax.x = DAT_013f51ac;
-    out->mMax.y = DAT_013f51ac;
-    out->mMax.z = DAT_013f51ac;
+    MakeEmpty_00b3f730(out);
+    float fromFixed[6];
+    float fromMoving[6];
 
-    int state = mState;
-    if (state == 0 || state == 1)
+    switch (mState)
     {
-        Obj40* obj = mpBody;
-        // Retail calls slot 27 (+0x6c) with no out argument and gets the box's two corners back; the
-        // declared Obj40::GetScaledBoundingBox(float*) takes a buffer, so the raw call keeps the retail signature.
-        cSPBoundingBox_s00b3_ef30* b = (*(cSPBoundingBox_s00b3_ef30* (__thiscall**)(void*))(*(char**)obj + 0x6c))(obj);
-        out->mMax = b->mMax;
-        out->mMin = b->mMin;
+    case 0:
+    {
+        const cSPBoundingBox_s00b3_ef30* box = (const cSPBoundingBox_s00b3_ef30*)mpBody->GetScaledBoundingBox(fromFixed);
+        out->mMax = box->mMax;
+        out->mMin = box->mMin;
+        break;
     }
-    else if (state == 2)
+    case 1:
+    {
+        const cSPBoundingBox_s00b3_ef30* box = (const cSPBoundingBox_s00b3_ef30*)mpBody->GetScaledBoundingBox(fromMoving);
+        out->mMax = box->mMax;
+        out->mMin = box->mMin;
+        break;
+    }
+    case 2:
     {
         GetBoundingBox(out);
-        cSPTransform_s00b3_ef30 local;
-        local.mFlags = 0;
-        local.mModCount = 0;
-        local.mPos.x = DAT_0167eb8c;
-        local.mPos.y = DAT_0167eb90;
-        local.mPos.z = DAT_0167eb94;
-        local.mScale = DAT_01485720;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*(Matrix33*)&DAT_0167ec08)));
-        GetTransform(&local);
-        ((::BoundingBox*)out)->TransformBy((*(Transform const*)(&local)));
+        cSPTransform_s00b3_ef30 transform;
+        transform.mFlags = 0;
+        transform.mModCount = 0;
+        transform.mPos.x = DAT_0167eb8c;
+        transform.mPos.y = DAT_0167eb90;
+        transform.mPos.z = DAT_0167eb94;
+        transform.mScale = DAT_01485720;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*(Matrix33*)&DAT_0167ec08)));
+        GetTransform(&transform);
+        ((::BoundingBox*)out)->TransformBy(*(Transform const*)&transform);
         return out;
     }
-    ScaleBox(out, mBoundsScale);
+    }
+    ScaleBox_00b3f420(out, mBoundsScale);
     return out;
 }
 

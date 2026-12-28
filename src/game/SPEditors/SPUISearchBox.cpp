@@ -58,7 +58,7 @@ struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
   void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
 };
-void FUN_006b8f40(void* s);
+void LocaleStringToLower(void* s);
 unsigned g_1528cf0;
 
 // Local view of SP::cSPUISearchBox for the functions the canonical header does not declare
@@ -416,7 +416,7 @@ void cSPUISearchBox::Update_(int unused)
       EString* es = (EString*)((char*)this + 0x58);
       unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
       es->Assign(s);
-      FUN_006b8f40((char*)es);
+      LocaleStringToLower((char*)es);
     }
     void* ms = SP::MessageServer();
     typedef void (__thiscall *FnV3iii)(void*, int, int, int);

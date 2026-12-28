@@ -908,6 +908,7 @@ struct PtrVec {
     u32 alloc;
     u32* AllocateAndCopy(u32 n, u32* first, u32* last); // 0x009d7560
     __declspec(noalias) void DoAllocateN(u32 n, void* a); // 0x9d69b0
+    u32& operator[](int i) { return b[i]; }
     PtrVec& Assign(const PtrVec& o);                    // 0x9d7bb0 operator= (named so the checker finds it)
 };
 struct Item {
@@ -3073,9 +3074,7 @@ struct AnimBone
     float m_field70;        // +0x70
     float m_field74;        // +0x74
     float m_field78;        // +0x78
-    float m_field7C;        // +0x7C
-    float m_field80;        // +0x80
-    float m_field84;        // +0x84
+    vector_3 m_position;    // +0x7C
     float m_field88;        // +0x88
     char pad8C[0x98 - 0x8C];
     float m_field98;        // +0x98
@@ -3085,6 +3084,13 @@ struct AnimBone
     float m_fieldD4;        // +0xD4
     float m_fieldD8;        // +0xD8
     char padDC[0x108 - 0xDC];
+};
+// The bone array of a skeleton (a vector whose begin pointer is all that is read here).
+struct AnimBoneList
+{
+    AnimBone* mpBegin;
+
+    const AnimBone& operator[](int i) const { return mpBegin[i]; }
 };
 struct AnimSkeleton
 {
@@ -3144,6 +3150,15 @@ struct Vec4
 {
     float x, y, z, w;
 };
+// The indices of the bones in use (the first two pointers of a vector<int>).
+struct BoneIndexList
+{
+    int* mpBegin;
+    int* mpEnd;
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const int& operator[](int i) const { return mpBegin[i]; }
+};
 class nSPCreatureAnimDynamics
 {
 public:
@@ -3167,21 +3182,20 @@ public:
     char pad8C[0x98 - 0x8C];
     float m_field98;                // +0x98
     char pad9C[0xBC - 0x9C];
-    int* m_activeBones;             // +0xBC
-    int* m_activeBonesEnd;          // +0xC0
+    BoneIndexList m_activeBones;    // +0xBC
     char padC4[0xD4 - 0xC4];
     float m_fieldD4;                // +0xD4
     float m_fieldD8;                // +0xD8
     char padDC[0xE0 - 0xDC];
-    float m_boundMin[3];            // +0xE0
-    float m_boundMax[3];            // +0xEC
-    float m_sum[3];                 // +0xF8
+    vector_3 m_boundMin;            // +0xE0
+    vector_3 m_boundMax;            // +0xEC
+    vector_3 m_sum;                 // +0xF8
 
     float getMaxBoneValue() const;                                  // 0x009D0C90
     float getMinBoneValue() const;                                  // 0x009D0DB0
     int findSteepestBone() const;                                   // 0x009D0EE0
     void destroyLayers();                                           // 0x009D1050
-    void computeBounds(AnimBone** bones);                           // 0x009D1090
+    void computeBounds(const AnimBoneList& bones);                  // 0x009D1090
     void getExtentAndCentre(Vec4& extent, Vec4& centre) const;      // 0x009D12C0
     void resetBoneFields(const AnimPhaseData* data);                // 0x009D13A0
     void accumulate(float dt, const AnimPhaseData* data);           // 0x009D15E0
@@ -3198,9 +3212,6 @@ static __inline const float& hkMax2(const float& a, const float& b)
 extern int32_t  gAtlasLayoutMode;   // 0x01550b6c
 extern uint32_t gAtlasOffsetsEnabled;   // 0x015515dc
 extern uint8_t  gShearCorrectionEnabled;   // 0x01551256
-extern float    sMaxShearAngle;   // 0x0166c680
-extern float    sMinAngleScale;   // 0x0166c684
-extern uint32_t sAngleScaleInitFlags;   // 0x0166c688
 extern float g_big;       // 0x014479b4
 extern float g_tiny;      // 0x01551258
 struct Group_s009d_1b40                                        // 0x38 bytes
@@ -3256,8 +3267,7 @@ struct Layout
     uint8_t     pad8c[0x0c];
     float       f98;                                // +0x98
     uint8_t     pad9c[0x20];
-    int32_t*    ib;                                 // +0xbc
-    int32_t*    ie;                                 // +0xc0
+    BoneIndexList boneIndices;                      // +0xbc
     uint8_t     padc4[0x10];
     float       fd4, fd8;                           // +0xd4
     uint8_t     paddc[0x1c];
@@ -3303,6 +3313,26 @@ struct Waypoint {                  // 0x30 bytes
 };
 struct WaypointList { Waypoint* mBegin; Waypoint* mEnd; };
 struct SlotPair { int a, b; };
+// The section's list of item indices.
+struct SlotList
+{
+    const int* mpBegin;
+    const int* mpEnd;
+
+    static void Check(bool) {}                      // an assertion that is empty in this build
+
+    int Of(bool first) const
+    {
+        const SlotPair* pair = (const SlotPair*)mpBegin;
+        return *(first ? &pair->a : &pair->b);
+    }
+    int operator[](int i) const
+    {
+        const int* p = mpBegin;
+        Check(p != 0 && i < mpEnd - p);
+        return p[i];
+    }
+};
 struct SlotOwner { uint32_t pad[9]; uint8_t* mItems; };     // items (0x108 stride) at +0x24
 struct PathSection {
     uint32_t pad0;
@@ -3312,7 +3342,7 @@ struct PathSection {
     uint32_t pad10[(0x48 - 0x10) / 4];
     SlotOwner* mOwner;             // +0x48
     uint32_t pad4c[(0xbc - 0x4c) / 4];
-    SlotPair* mSlots;              // +0xbc
+    SlotList mSlots;               // +0xbc
 
     float ComputeLength(WaypointList* v, Waypoint* a, Waypoint* b);       // 0x9d2b90
     float DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale); // 0x9d29b0
@@ -3437,13 +3467,12 @@ int nSPCreatureAnimDynamics::findSteepestBone() const
 {
     float bestDelta = 0.0f;
     int best = -1;
-    const int n = (int)(m_activeBonesEnd - m_activeBones);
-    int* const& active = m_activeBones;    // through a reference: retail loads the start of the list a second time
-    const AnimBone* cur = &m_skeleton->m_bones[active[0]];
+    const int n = m_activeBones.size();
+    const AnimBone* cur = &m_skeleton->m_bones[m_activeBones[0]];
     for (int i = 1; i < n; i++)
     {
-        const AnimBone* next = &m_skeleton->m_bones[active[i]];
-        float d = cur->m_fieldAC - next->m_fieldAC;
+        const AnimBone* next = &m_skeleton->m_bones[m_activeBones[i]];
+        const float d = cur->m_fieldAC - next->m_fieldAC;
         if (d > bestDelta)
         {
             bestDelta = d;
@@ -3462,48 +3491,45 @@ void nSPCreatureAnimDynamics::destroyLayers()
         ((HostH*)&m_layers[i])->FUN_009d0b80();
 }
 
+namespace checkerlib {
+inline float vector_3::GetX() const { return x; }
+inline float vector_3::GetY() const { return y; }
+inline float vector_3::GetZ() const { return z; }
+inline vector_3& vector_3::operator+=(const vector_3& v) { x += v.GetX(); y += v.GetY(); z += v.GetZ(); return *this; }
+}
+static inline void ScaleInPlace(vector_3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+
 // @ 0x009d1090
-void nSPCreatureAnimDynamics::computeBounds(AnimBone** bones)
+void nSPCreatureAnimDynamics::computeBounds(const AnimBoneList& bones)
 {
-    int n = (int)(m_activeBonesEnd - m_activeBones);
+    m_boundMin = vector_3(1.0e6f, 1.0e6f, 1.0e6f);
+    m_boundMax = vector_3(-1.0e6f, -1.0e6f, -1.0e6f);
+    m_sum = vector_3(0.0f, 0.0f, 0.0f);
 
-    m_boundMin[0] = g_animSentinel_014479b4;
-    m_boundMin[1] = g_animSentinel_014479b4;
-    m_boundMin[2] = g_animSentinel_014479b4;
-    m_boundMax[0] = g_negSentinel_013ef654;
-    m_boundMax[1] = g_negSentinel_013ef654;
-    m_boundMax[2] = g_negSentinel_013ef654;
-    m_sum[0] = 0.0f;
-    m_sum[1] = 0.0f;
-    m_sum[2] = 0.0f;
-
-    for (int i = 0; i < n; i++)
+    const uint32_t n = m_activeBones.size();
+    for (uint32_t i = 0; i < n; ++i)
     {
-        const AnimBone* b = &(*bones)[m_activeBones[i]];
-        m_sum[0] += b->m_field7C;
-        m_sum[1] += b->m_field80;
-        m_sum[2] += b->m_field84;
-        m_boundMin[0] = hkMin2(m_boundMin[0], b->m_field7C);
-        m_boundMax[0] = hkMax2(b->m_field7C, m_boundMax[0]);
-        m_boundMin[1] = hkMin2(m_boundMin[1], b->m_field80);
-        m_boundMax[1] = hkMax2(b->m_field80, m_boundMax[1]);
-        m_boundMin[2] = hkMin2(m_boundMin[2], b->m_field84);
-        m_boundMax[2] = hkMax2(b->m_field84, m_boundMax[2]);
+        const AnimBone& bone = bones[m_activeBones[i]];
+        m_sum += bone.m_position;
+        m_boundMin.x = hkMin2(m_boundMin.x, bone.m_position.x);
+        m_boundMax.x = hkMax2(bone.m_position.x, m_boundMax.x);
+        m_boundMin.y = hkMin2(m_boundMin.y, bone.m_position.y);
+        m_boundMax.y = hkMax2(bone.m_position.y, m_boundMax.y);
+        m_boundMin.z = hkMin2(m_boundMin.z, bone.m_position.z);
+        m_boundMax.z = hkMax2(bone.m_position.z, m_boundMax.z);
     }
 
     if (n > 1)
     {
-        float inv = 1.0f / (float)n;
-        m_sum[0] *= inv;
-        m_sum[1] *= inv;
-        m_sum[2] *= inv;
+        const float inv = 1.0f / (float)n;
+        ScaleInPlace(m_sum, inv);
     }
-    if (fabsf(m_sum[0]) < g_animEpsilon_014479b0)
-        m_sum[0] = 0.0f;
-    if (fabsf(m_sum[1]) < g_animEpsilon_014479b0)
-        m_sum[1] = 0.0f;
-    if (fabsf(m_sum[2]) < g_animEpsilon_014479b0)
-        m_sum[2] = 0.0f;
+    if (fabsf(m_sum.x) < g_animEpsilon_014479b0)
+        m_sum.x = 0.0f;
+    if (fabsf(m_sum.y) < g_animEpsilon_014479b0)
+        m_sum.y = 0.0f;
+    if (fabsf(m_sum.z) < g_animEpsilon_014479b0)
+        m_sum.z = 0.0f;
 }
 
 extern "C" void _ReadWriteBarrier(void);
@@ -3529,7 +3555,7 @@ void nSPCreatureAnimDynamics::getExtentAndCentre(Vec4& extent, Vec4& centre) con
     float t1020 = (float)(0.01f);
     *(float*)((char*)((int)((int)&extent))) = (float)t1017;
     *(float*)((char*)((int)((int)&extent)) + 4) = (float)t1019;
-    int t1023 = ((*(int*)&m_activeBonesEnd) - (int)m_activeBones) >> 2;
+    int t1023 = ((*(int*)&m_activeBones.mpEnd) - (int)m_activeBones.mpBegin) >> 2;
     if (t1020 > t1017 || !(t1023 != 2 || !(t1019 > t1017))) {
         *(float*)((char*)((int)((int)&extent))) = (float)(float)0;
     }
@@ -3784,7 +3810,7 @@ void nSPCreatureAnimDynamics::accumulate(float dt, const AnimPhaseData* data)
 
     if (data->m_count != -1)
     {
-        const unsigned int limit = MinCount_009d19b0(m_activeBonesEnd - m_activeBones, data->m_end - data->m_begin);
+        const unsigned int limit = MinCount_009d19b0(m_activeBones.mpEnd - m_activeBones.mpBegin, data->m_end - data->m_begin);
         if (limit != 0)
         {
             int nLayers = (int)(m_layersEnd - m_layers);
@@ -3851,7 +3877,7 @@ void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
 
     if (data->m_count != -1)
     {
-        if (MinCount_009d19b0(m_activeBonesEnd - m_activeBones, data->m_end - data->m_begin) != 0)
+        if (MinCount_009d19b0(m_activeBones.mpEnd - m_activeBones.mpBegin, data->m_end - data->m_begin) != 0)
         {
             int nLayers = (int)(m_layersEnd - m_layers);
             int used = 0;
@@ -3904,7 +3930,7 @@ void Layout::Apply(::Src* s)
 {
     AtlasSrc_9d1b40* src = (AtlasSrc_9d1b40*)s;
     uint32_t n = (uint32_t)(src->last - src->first);
-    uint32_t cap = (uint32_t)(ie - ib);
+    uint32_t cap = (uint32_t)(boneIndices.mpEnd - boneIndices.mpBegin);
     uint32_t limit = AtlasMin_9d1b40(cap, n);
     if (limit == 0)
         return;
@@ -3944,7 +3970,7 @@ void Layout::AlignLines()
     Box b;
     ((const nSPCreatureAnimDynamics*)this)->getExtentAndCentre(*(Vec4*)&b.ex, *(Vec4*)&b.cx);
 
-    int   count = (int)(ie - ib);
+    int   count = boneIndices.size();
     float fn    = (float)count;
     if (count < 0)
         fn += 4294967296.0f;
@@ -4140,7 +4166,7 @@ void Layout::SetupFrom(::Src* s)
     if (s->mode != -1)
     {
         uint32_t n   = (uint32_t)((int)(s->last - s->first) / 0xc);
-        uint32_t cap = (uint32_t)(ie - ib);
+        uint32_t cap = (uint32_t)(boneIndices.mpEnd - boneIndices.mpBegin);
         const uint32_t& limit = (cap < n) ? cap : n;
         if (limit != 0)
         {
@@ -4216,13 +4242,13 @@ float Layout::MinThickness(Vec3 v)
         dy = inv * dy;
     }
 
-    int n = (int)(ie - ib);
+    int n = boneIndices.size();
     _ReadWriteBarrier();
     if (n > 0)
     {
         Atlas*   a    = f48;
         uint8_t* base = a->base;
-        int32_t* p    = ib;
+        int32_t* p    = boneIndices.mpBegin;
         float    lens = (dy * 1.0f) * (dy * 1.0f) + dx * dx;
         int      cnt  = n;
         do
@@ -4247,73 +4273,90 @@ float Layout::MinThickness(Vec3 v)
     return *((n > 0 && g_eps > best) ? &g_eps : &best);
 }
 
+extern const float kThicknessPerShear;  // 0x015514c8  2.5
+extern const float kThicknessBias;      // 0x015514c4  1.5
+
+// The fields of a body bone that AngleScale reads.
+struct ShapedBone
+{
+    uint8_t pad00[0x7c];
+    float   x, y, z;                                // +0x7c
+    uint8_t pad88[0x20];
+    float   ra, rb;                                 // +0xa8  half axes of the cross-section
+    uint8_t padb0[0x10];
+    float   weight;                                 // +0xc0
+    uint8_t padc4[0x108 - 0xc4];
+};
+struct SectionVec2
+{
+    float x, y;
+};
+static inline float MinOf(float a, float b) { return a > b ? b : a; }
+static inline float MaxOf(float a, float b) { return a > b ? a : b; }
+static inline const float& LargerOf(const float& a, const float& b) { return a > b ? a : b; }
+
+// Squared length. The factors of 1 keep cl from sharing the squares with SectionLength.
+static inline float SectionLengthSq(const SectionVec2& v)
+{
+    return v.x * (v.x * 1.0f) + (v.y * 1.0f) * (v.y * 1.0f);
+}
+static inline float SectionLength(const SectionVec2& v) { return sqrtf(v.y * v.y + v.x * v.x); }
+
+// Radius of the bone's elliptic cross-section along the direction (dx, dy).
+static inline float SectionRadius(const ShapedBone& bone, float dx, float dy)
+{
+    if (dx * dx + dy * dy > g_tiny)
+    {
+        const float rb = bone.rb;
+        const float u  = rb * dy;
+        const float ra = bone.ra;
+        const float w  = ra * dx;
+        return ra / sqrtf(w * w + u * u) * rb;
+    }
+    return 1.0e-6f;
+}
+
+// Largest angle scale that every active bone allows: the thicker the sheared section, the smaller the scale.
 // @ 0x009d2700
 float Layout::AngleScale(float angle)
 {
-    int n = (int)(ie - ib);
-
-    if ((sAngleScaleInitFlags & 1) == 0)
-    {
-        sAngleScaleInitFlags |= 1;
-        sMinAngleScale = (n < 7) ? 1.30899692f : 0.52359879f;
-    }
-
+    const int n = boneIndices.size();
+    static float sMinAngleScale = n > 6 ? 0.52359879f : 1.30899692f;   // 0x0166c684  30 or 75 degrees
     float best = sMinAngleScale;
-    if (n > 0)
+    for (int i = 0; i < n; ++i)
     {
-        float    base = f84;
-        float    f98v = ff8;
-        Atlas*   a    = f48;
-        int32_t* p    = ib;
-        int      cnt  = n;
-        do
+        const ShapedBone& bone = *(const ShapedBone*)EntryOf(f48, boneIndices[i]);
+        float limit = sMinAngleScale;
+        float scale = f84;
+        if (gShearCorrectionEnabled)
         {
-            uint8_t* e     = EntryOf(a, *p);
-            float    scale = base;
-            if (gShearCorrectionEnabled != 0)
+            static float sMaxShearAngle = kHalfPiFloat;                     // 0x0166c680
+            const float t = MinOf(MaxOf(fabsf(angle) / sMaxShearAngle, 0.0f), 1.0f);
+            scale = scale - bone.weight * t * t * t;
+        }
+
+        SectionVec2 v;
+        v.y = bone.y;
+        v.x = fabsf(bone.x) + fabsf(bone.x - ff8) * (scale - 1.0f) * kThicknessPerShear;
+        if (SectionLengthSq(v) > g_tiny)
+        {
+            const float length = SectionLength(v);
+            SectionVec2 dir;
+            dir.y = v.y;
+            dir.x = v.x;
+            if (length != 0.0f)
             {
-                if ((sAngleScaleInitFlags & 2) == 0)
-                {
-                    sAngleScaleInitFlags |= 2;
-                    sMaxShearAngle = 1.57079637f;
-                }
-                float t = fabsf(angle) / sMaxShearAngle;
-                if (t > 1.0f)
-                    t = 1.0f;
-                scale = base - ((*(float*)(e + 0xc0) * t) * t) * t;
+                const float inv = 1.0f / length;
+                dir.y = inv * v.y;
+                dir.x = inv * v.x;
             }
-            float h  = *(float*)(e + 0x80);
-            float th = fabsf(*(float*)(e + 0x7c)) +
-                       ((scale - 1.0f) * fabsf(*(float*)(e + 0x7c) - f98v)) * 2.5f;
-            float r = best;
-            if (1e-12f < h * h + th * th)
-            {
-                float norm = sqrtf(h * h + th * th);
-                float nx = h, ny = th;
-                if (norm != 0.0f)
-                {
-                    nx = (1.0f / norm) * h;
-                    ny = (1.0f / norm) * th;
-                }
-                float cur;
-                if (ny * ny + nx * nx <= 1e-12f)
-                    cur = 1e-6f;
-                else
-                {
-                    float ac = *(float*)(e + 0xac);
-                    float a8 = *(float*)(e + 0xa8);
-                    float u  = ac * nx;
-                    float v  = a8 * ny;
-                    cur = (a8 / sqrtf(u * u + v * v)) * ac;
-                }
-                r = (1.75f - *(float*)(e + 0xc0) * 1.5f) * (cur / norm);
-            }
-            if (r < best)
-                best = r;
-            ++p;
-        } while (--cnt != 0);
+            const float radius = SectionRadius(bone, dir.x, dir.y);
+            limit = (1.75f - kThicknessBias * bone.weight) * (radius / length);
+        }
+        if (best > limit)
+            best = limit;
     }
-    return (1e-6f > best) ? 1e-6f : best;
+    return LargerOf(g_eps, best);
 }
 
 // @ 0x009d29b0
@@ -4430,8 +4473,8 @@ typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 typedef unsigned char uint8;
 typedef unsigned int uint32;
 extern "C" __declspec(dllimport) double __cdecl ceil(double);
-extern const float kLenToTime0;        // 0x15514d8  0.25
-extern const float kLenToTime1;        // 0x15514d4  0.4
+static float kLenToTime0 = 0.25f;       // 0x15514d8  0.25
+static float kLenToTime1 = 0.4f;        // 0x15514d4  0.4
 extern const float kSmooth;            // 0x15514dc  0.75
 extern const float kTiny;              // 0x14479b0  1e-6
 extern const float kSpeedBlend;        // 0x15514e0  1.0
@@ -4610,51 +4653,73 @@ struct AnimDyn {
     void   FUN_009d42b0(Obj2* p);                   // 0x009d42b0
 };
 
-struct SlotTimes_s009d2dd0 {
+struct SlotTimes_s009d2dd0
+{
     float time0, time1;
     __forceinline SlotTimes_s009d2dd0(float a, float b) : time0(a), time1(b) {}
-    __forceinline SlotTimes_s009d2dd0& operator=(const SlotTimes_s009d2dd0& o) { time0 = o.time0; time1 = o.time1; return *this; }
+    __forceinline SlotTimes_s009d2dd0& operator=(const SlotTimes_s009d2dd0& o)
+    {
+        time0 = o.time0;
+        time1 = o.time1;
+        return *this;
+    }
 };
-// The slot array of the owner: its first member is the start of the items (0x108 bytes each).
-struct SlotItems_s009d2dd0 {
-    uint8_t* mpBegin;
-    __forceinline uint8_t* operator[](int i) const { return mpBegin + i * 0x108; }
+// One item of the owner, 0x108 bytes.
+struct SlotItem_s009d2dd0
+{
+    uint8_t               pad00[0xa8];
+    SlotTimes_s009d2dd0   times;                    // +0xa8
+    uint8_t               padb0[0xc8 - 0xb0];
+    Bone**                bone;                     // +0xc8
+    uint8_t               padcc[0x108 - 0xcc];
+
+    // The byte +0x3f5 of the item's bone; false without an item or a bone.
+    static bool UsesScale(const SlotItem_s009d2dd0* item)
+    {
+        Bone** bone;
+        Bone*  data;
+        if (item && (bone = item->bone) != 0 && (data = *bone) != 0)
+            return *(const bool*)((const uint8_t*)data + 0x3f5);
+        return false;
+    }
+};
+struct SlotItems_s009d2dd0
+{
+    SlotItem_s009d2dd0* mpBegin;
+    SlotItem_s009d2dd0& operator[](int i) const { return mpBegin[i]; }
 };
 // @ 0x009d2dd0
 void PathSection::Setup(WaypointList* v, Waypoint* a, Waypoint* b)
 {
-    const uint32_t count = (uint32_t)(v->mEnd - v->mBegin);
+    const uint32_t  count = (uint32_t)(v->mEnd - v->mBegin);
     Waypoint* const begin = v->mBegin;
-    for (uint32_t i = 0; i < count; ++i) {
+    for (uint32_t i = 0; i < count; ++i)
+    {
         Waypoint* cur = begin + i;
-        if ((*cur->bone)->mChildCount == 0) {
+        if ((*cur->bone)->mChildCount == 0)
+        {
             mFirstFree = (uint32_t)(cur - begin);
             break;
         }
     }
     mStart = (uint32_t)(a - begin);
     mEnd = (uint32_t)(b - begin);
-    const SlotItems_s009d2dd0& slots = *(const SlotItems_s009d2dd0*)&mOwner->mItems;
-    uint8_t* item0 = slots[mSlots->a];
-    uint8_t* const items = slots.mpBegin;
-    if (a == b) {
-        bool flag;
-        uint8_t** p;
-        uint8_t* q;
-        if (item0 && (p = *(uint8_t***)(item0 + 200)) != 0 && (q = *p) != 0)
-            flag = *(bool*)(q + 0x3f5);
-        else
-            flag = false;
-        float r = DistanceBetween(v, a, flag);
-        *(float*)(item0 + 0xa8) = r;
-        *(float*)(item0 + 0xac) = r;
-        return;
+
+    const SlotItems_s009d2dd0& items = *(const SlotItems_s009d2dd0*)&mOwner->mItems;
+    SlotItem_s009d2dd0* const  item0 = &items[mSlots.Of(true)];
+    SlotItem_s009d2dd0* const  firstItem = items.mpBegin;
+    if (a == b)
+    {
+        const float distance = DistanceBetween(v, a, SlotItem_s009d2dd0::UsesScale(item0));
+        item0->times.time1 = item0->times.time0 = distance;
     }
-    const float len = ComputeLength(v, a, b);
-    SlotTimes_s009d2dd0& times = *(SlotTimes_s009d2dd0*)(items + mSlots->b * 0x108 + 0xa8);
-    times = SlotTimes_s009d2dd0(kLenToTime0 * len, kLenToTime1 * len);
-    *(SlotTimes_s009d2dd0*)(item0 + 0xa8) = times;
-    AssignWeights(v, a, b);
+    else
+    {
+        const float         len = ComputeLength(v, a, b);
+        SlotItem_s009d2dd0& item1 = firstItem[mSlots[1]];
+        item0->times = item1.times = SlotTimes_s009d2dd0(kLenToTime0 * len, kLenToTime1 * len);
+        AssignWeights(v, a, b);
+    }
 }
 
 // The first two components of a foot record, as a 2-D offset.
@@ -4690,8 +4755,8 @@ void PathSection::GetSlotDirection(float* outLen, float* outDir)
         uint8_t* operator[](unsigned i) { return b + i * 0x108; }
     };
     SlotVec& items = *(SlotVec*)&mOwner->mItems;
-    const Offset2_s009d2f50& p0 = *(const Offset2_s009d2f50*)items[mSlots->a];
-    const Offset2_s009d2f50& p1 = *(const Offset2_s009d2f50*)items[mSlots->b];
+    const Offset2_s009d2f50& p0 = *(const Offset2_s009d2f50*)items[mSlots.mpBegin[0]];
+    const Offset2_s009d2f50& p1 = *(const Offset2_s009d2f50*)items[mSlots.mpBegin[1]];
     const Offset2_s009d2f50 offset = p0 - p1;
     const cSPVector3 normal(-offset.y, offset.x, 0.0f);
     SetXYZ_s009d2f50(*(cSPVector3*)outDir, normal.x, normal.y, normal.z);
@@ -6937,78 +7002,52 @@ struct S_s009d_9620 {
 };
 struct LessIdx_s009d_9620 { bool operator()(S_s009d_9620 a, S_s009d_9620 b); };    // 0x9d7840
 
+static inline void SwapFeet(u32& left, u32& right)
+{
+    u32 temp = left;
+    left = right;
+    right = temp;
+}
+
 // @ 0x009d8020
 void GaitSorter::Sort3(PtrVec* vec, float a, float b)
 {
-    if (a < 1e-06f || 100.0f < b / a) {
-        SortRangeA(vec->b, vec->e, MakePred(EmptyPred()));
-    } else if (b < 1e-06f || 100.0f < a / b) {
-        u32* p = vec->b;
-        u32 t = p[0];
-        if (PX(p[1]) > PX(t)) {
-            p[0] = p[1];
-            p[1] = t;
-        }
-        p = vec->b;
-        t = p[0];
-        if (PX(p[2]) > PX(t)) {
-            p[0] = p[2];
-            p[2] = t;
-        }
-        p = vec->b;
-        t = p[1];
-        if (PX(t) > PX(p[2])) {
-            p[1] = p[2];
-            p[2] = t;
-        }
+    PtrVec& feet = *vec;
+    if (a < 1e-06f || b / a > 100.0f) {
+        SortA(feet.b, feet.e, EmptyPred());
+    } else if (b < 1e-06f || a / b > 100.0f) {
+        if (PX(feet[1]) > PX(feet[0]))
+            SwapFeet(feet[0], feet[1]);
+        if (PX(feet[2]) > PX(feet[0]))
+            SwapFeet(feet[0], feet[2]);
+        if (PX(feet[1]) > PX(feet[2]))
+            SwapFeet(feet[1], feet[2]);
     } else {
-        u32* p = vec->b;
-        float mean = ((PZ(p[0]) + PZ(p[1])) + PZ(p[2])) * 0.33333334f;
+        const float mean = (PZ(feet[0]) + PZ(feet[1]) + PZ(feet[2])) / 3.0f;
         int below = 0;
-        if (PZ(p[0]) < mean)
-            ++below;
-        if (PZ(p[1]) < mean)
-            ++below;
-        if (PZ(p[2]) < mean)
-            ++below;
+        for (int i = 0; i < 3; ++i) {
+            if (PZ(feet[i]) < mean)
+                ++below;
+        }
+        // The foot that is alone on its side of the mean goes last, the other two are ordered by x.
         if (below > 1) {
-            int i = 0;
-            u32* q = p;
-            do {
-                if (PZ(*q) > mean) {
-                    u32 t = p[2];
-                    p[2] = p[i];
-                    p[i] = t;
+            for (int i = 0; i < 2; i++) {
+                if (PZ(feet[i]) > mean) {
+                    SwapFeet(feet[2], feet[i]);
                     break;
                 }
-                ++i;
-                ++q;
-            } while (i < 2);
-            p = vec->b;
-            u32 t = p[0];
-            if (PX(t) > PX(p[1])) {
-                p[0] = p[1];
-                p[1] = t;
             }
+            if (PX(feet[0]) > PX(feet[1]))
+                SwapFeet(feet[0], feet[1]);
         } else {
-            int i = 0;
-            u32* q = p;
-            do {
-                if (mean > PZ(*q)) {
-                    u32 t = p[2];
-                    p[2] = p[i];
-                    p[i] = t;
+            for (int i = 0; i < 2; i++) {
+                if (mean > PZ(feet[i])) {
+                    SwapFeet(feet[2], feet[i]);
                     break;
                 }
-                ++i;
-                ++q;
-            } while (i < 2);
-            p = vec->b;
-            u32 t = p[0];
-            if (PX(t) > PX(p[1])) {
-                p[0] = p[1];
-                p[1] = t;
             }
+            if (PX(feet[0]) > PX(feet[1]))
+                SwapFeet(feet[0], feet[1]);
         }
     }
 }
@@ -7026,13 +7065,6 @@ struct FootCorner {
         return delta.x * delta.x + delta.z * delta.z;
     }
 };
-
-static inline void SwapFeet(u32& left, u32& right)
-{
-    u32 temp = left;
-    left = right;
-    right = temp;
-}
 
 static inline void SelectCloserFoot(PtrVec* feet, int first, int other, const FootCorner& corner)
 {
@@ -7816,7 +7848,7 @@ void Anim_s009d_a640::A640(void* ctx)
             ((S_s009d_9620*)p)->FillGroups(ctx);
             ((S_s009d_9620*)p)->SortGroups((u32)ctx);
             GaitSorter_SortAll((GaitSorter*)p);
-            ((nSPCreatureAnimDynamics*)p)->computeBounds((AnimBone**)((char*)this + 0x24));
+            ((nSPCreatureAnimDynamics*)p)->computeBounds(*(const AnimBoneList*)((char*)this + 0x24));
             off += 0x104;
             --count;
         } while (count != 0);

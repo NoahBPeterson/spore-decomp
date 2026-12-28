@@ -1,0 +1,10 @@
+# 0x00e133b0: c2's choices that make cl 15.00 build retail's bytes from SPUIMissions.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z _y$ -216
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z tv1313 -216
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z _height$ -212
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z _big$ -212
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z tv1087 -212
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z tv1117 -212
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z _y2$ -212
+slot ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z tv1329 -212

@@ -268,14 +268,119 @@ struct WString {                                                  // eastl::basi
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    const wchar_t* data() const { return mpBegin; }
+    int length() const { return (int)(mpEnd - mpBegin); }
 };
-namespace SP { template <class T> struct SPVector { void insert(T* pos, uint32_t n, const T& value); }; }
-struct WVector {                                                  // eastl::vector<wchar_t>
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void insert(wchar_t* pos, uint32_t n, const wchar_t& value) { ((SP::SPVector<uint16_t>*)this)->insert((uint16_t*)pos, n, (const uint16_t&)value); }   // 0x006b6f80
+namespace SP {
+// The vector of SPStringManager.cpp, which defines the out-of-line members.
+extern "C" char const kEastlAllocFile[];   // the path of EASTL/allocator.h
+template <class T> struct SPVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+
+    SPVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SPVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    static void Free(T* p) { operator delete[](p); }
+    void insert(T* pos, uint32_t n, const T& value);   // 0x006b6f80 for uint16_t
+    void erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+    __forceinline void resize(uint32_t n)
+    {
+        const uint32_t size = mpEnd - mpBegin;
+        const T zero = 0;
+        if (n > size)
+            insert(mpEnd, n - size, zero);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
+// 0x006b6f80, the body of SPStringManager.cpp. It is here as well because the compiler saw it when it built
+// LocaleStringToLower: it shows that the vector's address is not kept, so the members need not be read again after later calls.
+namespace port_6f80 {
+template <class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template <class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template <class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template <class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template <class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+template <class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[]((int)(nNewSize * sizeof(T)), "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            Vec::Free(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_6f80
+template <class T> __declspec(noinline) void SPVector<T>::insert(T* pos, uint32_t n, const T& value)
+{
+    port_6f80::InsertWords(this, pos, n, value);
+}
+}  // namespace SP
+static inline uint32_t CharStrlen(const wchar_t* text)
+{
+    const wchar_t* end = text;
+    while (*end)
+        ++end;
+    return (uint32_t)(end - text);
+}
 struct MatX {
     uint16_t flags;
     uint16_t count;
@@ -488,17 +593,61 @@ int   __cdecl Sprintf8(char* buf, const char* fmt, ...);                        
 namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_t count); }   // 0x0093c5a0
 namespace eastl {
 template <class It1, class It2> It1 search(It1 first1, It1 last1, It2 first2, It2 last2);   // 0x005e8ff0
-template <class T> class basic_string_s005f_7da0 { public: basic_string_s005f_7da0& replace(T* f1, T* l1, const T* f2, const T* l2); };   // 0x005f8400
+template <class T> class basic_string_s005f_7da0 { public: __declspec(noalias) basic_string_s005f_7da0& replace(T* f1, T* l1, const T* f2, const T* l2); };   // 0x005f8400
 }
+// eastl::basic_string<wchar_t> as FUN_006bb1c0 uses it.
 struct CWStr {
-    wchar16_s006b_b1c0* mpBegin;
-    wchar16_s006b_b1c0* mpEnd;
-    wchar16_s006b_b1c0* mpCapacity;
-    void replace(wchar16_s006b_b1c0* f1, wchar16_s006b_b1c0* l1, const wchar16_s006b_b1c0* f2, const wchar16_s006b_b1c0* l2) { ((eastl::basic_string_s005f_7da0<wchar_t>*)this)->replace(f1, l1, f2, l2); }
-    ~CWStr()
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+
+    __forceinline explicit CWStr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & -2) > 2 && mpBegin) operator delete[](mpBegin);
+        ((cWString*)this)->RangeInitialize(text);
     }
+    __forceinline ~CWStr()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline uint32_t find(const wchar_t* text, uint32_t position, uint32_t n) const
+    {
+        if (((uint32_t)-1 - n) >= position && (position + n) <= (uint32_t)(mpEnd - mpBegin)) {
+            wchar_t* const found = eastl::search<wchar_t*, const wchar_t*>(mpBegin + position, mpEnd, text, text + n);
+            if (found != mpEnd || n == 0)
+                return (uint32_t)(found - mpBegin);
+        }
+        return (uint32_t)-1;
+    }
+    __forceinline uint32_t find(const wchar_t* text, uint32_t position = 0) const
+    {
+        return find(text, position, Length(text));
+    }
+    __forceinline CWStr& replace(uint32_t position, uint32_t n, const wchar_t* text)
+    {
+        const uint32_t length = Smaller(n, (uint32_t)(mpEnd - mpBegin) - position);
+        return (CWStr&)((eastl::basic_string_s005f_7da0<wchar_t>*)this)
+            ->replace(mpBegin + position, mpBegin + position + length, text, text + Length(text));
+    }
+    __forceinline void ReplaceAll(const wchar_t* text, uint32_t n, const wchar_t* replacement)
+    {
+        uint32_t position;
+        while ((position = find(text)) != (uint32_t)-1)
+            replace(position, n, replacement);
+    }
+    static __forceinline uint32_t Length(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return (uint32_t)(end - text);
+    }
+    static __forceinline const uint32_t& Smaller(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+};
+struct ResourceKeyWords {
+    unsigned mInstance, mType, mGroup;
+    __forceinline ResourceKeyWords() : mInstance(0), mType(0), mGroup(0) {}
 };
 namespace SP {
 struct string16 { wchar16_s006b_b1c0* mpBegin; wchar16_s006b_b1c0* mpEnd; wchar16_s006b_b1c0* mpCapacity; int mAllocator; };
@@ -758,35 +907,19 @@ int __cdecl FUN_006b8f00(const char* src, int* dst)
 }
 
 // @ 0x006b8f40
-void __cdecl FUN_006b8f40(void* str)
+// Lower-cases the string in place, by the rules of the user's locale.
+void __cdecl LocaleStringToLower(void* str)
 {
     WString& dst = *(WString*)str;
-    __try {
-        LCID locale = 0x400;
-        LCID local[2];
-        if (FindLocale_s0087da90(local, &DAT_015311fc)) locale = local[0];
+    SP::SPVector<uint16_t> buffer;
+    LCID locale = 0x400;                                          // LOCALE_USER_DEFAULT
+    LCID found[2];                                                // unset when the lookup fails; retail passes it on below all the same
+    if (FindLocale_s0087da90(found, &DAT_015311fc)) locale = found[0];
 
-        const wchar_t* src = dst.mpBegin;
-        int cchSrc = (int)(dst.mpEnd - dst.mpBegin);
-        int cchDest = LCMapStringW(locale, 0x100, src, cchSrc, 0, 0);
-
-        // A zero-length result still allocates one element: LCMapStringW reports
-        // failure as 0 and never as -1, so the original's cchDest + 1 == 0 guard
-        // branch (a degenerate copy) is unreachable.
-        WVector tmp = {0, 0, 0};
-        wchar_t zero = 0;
-        tmp.insert(tmp.mpBegin, (uint32_t)(cchDest + 1), zero);
-
-        LCMapStringW(locale, 0x100, src, cchSrc, tmp.mpBegin, cchDest);
-
-        wchar_t* end = tmp.mpBegin;
-        while (*end) ++end;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign(tmp.mpBegin, end);
-
-        if (tmp.mpBegin != 0 && *(int*)((char*)tmp.mpBegin - 4) != 0)
-            operator delete[](tmp.mpBegin);
-    } __except (1) {
-    }
+    const int length = LCMapStringW(locale, 0x100, dst.data(), dst.length(), 0, 0);
+    buffer.resize(length + 1);
+    LCMapStringW(found[0], 0x100, dst.data(), dst.length(), (wchar_t*)buffer.mpBegin, length);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign((wchar_t*)buffer.mpBegin, (wchar_t*)buffer.mpBegin + CharStrlen((wchar_t*)buffer.mpBegin));
 }
 
 // A cSPVector3 by value, with the operators the original inlines into the row rotations.
@@ -1280,60 +1413,31 @@ void __cdecl FUN_006bb0b0(const wchar_t* msg, int line, int type)
     }
 }
 
+// Shows an application message: the localized text of its name, or the text it came with. The line breaks of that
+// text are written as ~br~ while it serves as the placeholder of the localized string.
 // @ 0x006bb1c0
-extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2, const char* name) throw(...)
+extern "C" void __cdecl FUN_006bb1c0(const char* text, unsigned line, unsigned type, const char* name) throw(...)
 {
-    char buf[128];
-    const char* pName = name;
-    if (name == 0) {
-        Sprintf8(buf, "AppConfig!0x%08x", id);
-        pName = buf;
-    } else if (strstr(name, "!") == 0) {
-        Sprintf8(buf, "AppConfig!%hs", name);
-        pName = buf;
+    char buffer[128];
+    if (!name) {
+        Sprintf8(buffer, "AppConfig!0x%08x", line);
+        name = buffer;
+    } else if (!strstr(name, "!")) {
+        Sprintf8(buffer, "AppConfig!%hs", name);
+        name = buffer;
     }
+    ResourceKeyWords key;
+    SPKeyFromName((ResKey*)&key, name, 0, 0);
 
-    unsigned key[3] = { 0, 0, 0 };
-    SPKeyFromName((ResKey *)key, pName, 0, 0);
+    CWStr message(((CWStr(__cdecl*)(const char*, size_t))EA::ConvertToString16)(text, (size_t)-1).mpBegin);
+    message.ReplaceAll(L"\\n", 2, L"~br~");
 
-    char conv[12];
-    void* r = EA::ConvertToString16((eastl::string16*)conv, src, 0xffffffff);
-    CWStr wstr;
-    ((cWString*)&wstr)->RangeInitialize(*(const wchar16_s006b_b1c0**)r);
-
-    // replace every L"\n" with L"~br~".
-    while (true) {
-        unsigned hayLen = (unsigned)(wstr.mpEnd - wstr.mpBegin);
-        unsigned nLen = 1;
-        if (hayLen < nLen) break;
-        wchar16_s006b_b1c0* m = eastl::search<wchar16_s006b_b1c0*, const wchar16_s006b_b1c0*>(wstr.mpBegin, wstr.mpEnd, L"\n", L"\n" + nLen);
-        if (m == wstr.mpEnd && nLen != 0) break;
-        long pos = (long)(m - wstr.mpBegin);
-        if (pos == -1) break;
-        unsigned remaining = hayLen - (unsigned)pos;
-        unsigned take = remaining < nLen ? remaining : nLen;
-        wstr.replace(wstr.mpBegin + pos, wstr.mpBegin + pos + take, L"~br~", L"~br~" + 4);
-    }
-
-    SP::cString str;
-    bool ok = str.Load(key[2], key[0], 0);
-    if (!ok) {
-        // fallback: replace every L"~br~" with L"\n".
-        while (true) {
-            unsigned hayLen = (unsigned)(wstr.mpEnd - wstr.mpBegin);
-            unsigned nLen = 4;
-            if (hayLen < nLen) break;
-            wchar16_s006b_b1c0* m = eastl::search<wchar16_s006b_b1c0*, const wchar16_s006b_b1c0*>(wstr.mpBegin, wstr.mpEnd, L"~br~", L"~br~" + nLen);
-            if (m == wstr.mpEnd && nLen != 0) break;
-            long pos = (long)(m - wstr.mpBegin);
-            if (pos == -1) break;
-            unsigned remaining = hayLen - (unsigned)pos;
-            unsigned take = remaining < nLen ? remaining : nLen;
-            wstr.replace(wstr.mpBegin + pos, wstr.mpBegin + pos + take, L"\n", L"\n" + 1);
-        }
-        FUN_006bb0b0(wstr.mpBegin, id, arg2);
+    SP::cString localized;
+    if (localized.Load(key.mGroup, key.mInstance, message.mpBegin)) {
+        FUN_006bb0b0(localized.c_str(), line, type);
     } else {
-        FUN_006bb0b0(str.c_str(), id, arg2);
+        message.ReplaceAll(L"~br~", 4, L"\\n");
+        FUN_006bb0b0(message.mpBegin, line, type);
     }
 }
 

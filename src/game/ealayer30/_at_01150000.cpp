@@ -4815,7 +4815,8 @@ __declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
 
     int k = 0;
     int i = 0;
-    if (i <= n >> 1) {
+    int half = n >> 1;
+    if (half >= 0) {
         do {
             float s0 = data[i] + data[n - i];
             float d0 = data[i] - data[n - i];
@@ -4832,7 +4833,7 @@ __declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
             data[n - i + 1] = (-d1 - r0 - r3) * 0.5f;
             i += 2;
             ++k;
-        } while (i <= n >> 1);
+        } while (i <= half);
     }
 }
 

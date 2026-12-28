@@ -10,6 +10,7 @@ extern "C" char kMapDescriptionVtable[];
 #include <intrin.h>
 #include "game/types.h"
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
 #include <math.h>
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/Eapd/t_symbol.h"
@@ -1359,7 +1360,6 @@ struct StrHashTable_s00a3_af80 {
     StrIter_s00a3_af80 end() { return StrIter_s00a3_af80(mpBucketArray + mnBucketCount); }
     eastl::pair<StrIter_s00a3_af80, bool> DoInsertValue(const StrPair_s00a3_af80& value, true_type_s00a3_af80); // 0x00a3b580
     eastl::pair<StrIter_s00a3_af80, bool> insert(const StrPair_s00a3_af80& value) { return DoInsertValue(value, true_type_s00a3_af80()); }
-    String8_s00a3_af80& OperatorIndex(const uint32& key);
 };
 
 struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0
@@ -1451,7 +1451,7 @@ struct Map {
         return DoInsertValue(value, InsertTag(false));
     }
     void DoRehash(unsigned nNewCount);
-    String& operator[](const unsigned& key);
+    __declspec(noalias) String& operator[](const unsigned& key);
 };
 __declspec(noinline) Iterator Map::find(const unsigned& key)
 {
@@ -1533,20 +1533,57 @@ struct RBKeyNode_s00a3_af80 {
 };
 struct RBNode;
 extern RBNode* RBTreeIncrement(RBNode* pNode);   // 0x00921580
-struct KeyTree_s00a3_af80 {
+// eastl::set<uint32>; its nodes are freed one subtree at a time by 0x009a9600.
+struct KeyTreeAnchor_s00a3_af80 {
     RBKeyNode_s00a3_af80* mpRight;
     RBKeyNode_s00a3_af80* mpLeft;
     RBKeyNode_s00a3_af80* mpParent;
-    unsigned char mColor;
-    unsigned mSize;
-    KeyTree_s00a3_af80() {
-        mpRight = (RBKeyNode_s00a3_af80*)this;
-        mpLeft = (RBKeyNode_s00a3_af80*)this;
-        mpParent = 0;
-        mColor = 0;
+    char                  mColor;
+};
+struct KeyTree_s00a3_af80 {
+    int                      mCompare;               // +0x00
+    KeyTreeAnchor_s00a3_af80 mAnchor;                // +0x04
+    unsigned                 mSize;                  // +0x14
+    int                      mAllocator;             // +0x18
+
+    __forceinline KeyTree_s00a3_af80() : mAnchor()
+    {
+        mAnchor.mpRight = end();
+        mAnchor.mpLeft = end();
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
         mSize = 0;
     }
-    void DoNukeSubtree(RBKeyNode_s00a3_af80* pNode);   // 0x009a9600
+    __forceinline ~KeyTree_s00a3_af80()
+    {
+        for (RBKeyNode_s00a3_af80* pNode = mAnchor.mpParent; pNode; ) {
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)pNode->mpRight);
+            RBKeyNode_s00a3_af80* const pLeft = pNode->mpLeft;
+            operator delete[](pNode);
+            pNode = pLeft;
+        }
+    }
+    __forceinline RBKeyNode_s00a3_af80* begin() { return mAnchor.mpLeft; }
+    __forceinline RBKeyNode_s00a3_af80* end() { return (RBKeyNode_s00a3_af80*)&mAnchor; }
+};
+struct ConfigurationRef_s00a3_af80 {
+    EA::Audio::IConfiguration_s00a3_af80* mpObject;
+
+    __forceinline ConfigurationRef_s00a3_af80() : mpObject(0) {}
+    __forceinline ~ConfigurationRef_s00a3_af80()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    __forceinline EA::Audio::IConfiguration_s00a3_af80** Receive()
+    {
+        if (mpObject) {
+            EA::Audio::IConfiguration_s00a3_af80* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
 };
 
 namespace SP { namespace Audio {
@@ -1584,7 +1621,7 @@ struct RebuildParam_s00a3_af80 : RebuildParamBase_s00a3_af80 {
 // ---- end items of slice s00a3af80 stand-ins
 
 // @ 0x00a3b640
-port_00a3b640::String& port_00a3b640::Map::operator[](const unsigned& key)
+__declspec(noalias) port_00a3b640::String& port_00a3b640::Map::operator[](const unsigned& key)
 {
     const Iterator it = find(key);
     if (it.mpNode != end().mpNode)
@@ -1592,34 +1629,30 @@ port_00a3b640::String& port_00a3b640::Map::operator[](const unsigned& key)
     return insert(Pair(key, String())).first->second;
 }
 
+static __forceinline void AssignText(port_00a3b640::String& target, const char* pText)
+{
+    ((BasicString*)&target)->assign(pText, pText + strlen(pText));
+}
+
+// Reads the names of a configuration's mouth types into the table.
 // @ 0x00a3b720
 namespace SP { namespace Audio {
-void cEventModifierPrimitiveMouthType_s00a3_af80::Rebuild(uint32 nInstance, int nMode) {
-    (void)nMode;
-    EA::Audio::IConfiguration_s00a3_af80* pConfiguration = 0;
-    EA::Audio::AudioSystem_s00a3_af80* pSystem = (EA::Audio::AudioSystem_s00a3_af80*)EA::Audio::GetSystemAT();
-    pSystem->GetConfiguration(nInstance, &pConfiguration, g_layoutManager);
-    if (pConfiguration) {
+void cEventModifierPrimitiveMouthType_s00a3_af80::Rebuild(uint32 nInstance, int /*nMode*/)
+{
+    ConfigurationRef_s00a3_af80 configuration;
+    ((EA::Audio::AudioSystem_s00a3_af80*)EA::Audio::GetSystemAT())
+        ->GetConfiguration(nInstance, configuration.Receive(), g_layoutManager);
+    if (configuration.mpObject) {
         KeyTree_s00a3_af80 keys;
-        pConfiguration->GetKeys(&keys, 1);
-        RBKeyNode_s00a3_af80* const pEnd = (RBKeyNode_s00a3_af80*)&keys;
-        for (RBKeyNode_s00a3_af80* pNode = keys.mpLeft; pNode != pEnd; pNode = (RBKeyNode_s00a3_af80*)RBTreeIncrement((RBNode*)pNode)) {
-            uint32 nKey = pNode->mKey;
-            char* pName = pConfiguration->GetDisplayName(nKey);
-            if (pName) {
-                char* pNameEnd = pName;
-                while (*pNameEnd) ++pNameEnd;
-                ((BasicString*)&mTable.OperatorIndex(nKey))->assign(pName, pNameEnd);
-            }
-        }
-        for (RBKeyNode_s00a3_af80* pNode = keys.mpParent; pNode; ) {
-            keys.DoNukeSubtree(pNode->mpRight);
-            RBKeyNode_s00a3_af80* pNext = pNode->mpLeft;
-            operator delete(pNode);
-            pNode = pNext;
+        configuration.mpObject->GetKeys(&keys, 1);
+        for (RBKeyNode_s00a3_af80* pNode = keys.begin(); pNode != keys.end();
+             pNode = (RBKeyNode_s00a3_af80*)RBTreeIncrement((RBNode*)pNode)) {
+            const uint32 nKey = pNode->mKey;
+            const char* const pName = configuration.mpObject->GetDisplayName(nKey);
+            if (pName)
+                AssignText(((port_00a3b640::Map&)mTable)[nKey], pName);
         }
     }
-    if (pConfiguration) pConfiguration->Release();
 }
 }}
 

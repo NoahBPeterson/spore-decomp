@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0084e0d0 645 PNG_read complete; equiv PASS (226 valid, 66.8% cov). Switch/jump-table prologue, grayscale ramp and BGRA palette loops differ in register allocation only.

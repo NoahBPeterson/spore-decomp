@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006964c0  1069  skeleton only; the full CommandLine/locale-info/registry bootstrap (dozens of GetLocaleInfoInt calls) not reconstructed; Earlier, fuller draft: match/slices/s006960f0/s006960f0.cpp (left behind by the migration); start from it.
