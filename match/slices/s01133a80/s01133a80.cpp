@@ -715,7 +715,6 @@ bool __cdecl FUN_01134700(int p)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01134740  big-endian 16-bit samples -> float
 // ---------------------------------------------------------------------------
 static inline int16_t SwapSample(int v)
 {
@@ -725,6 +724,7 @@ static inline int16_t SwapSample(int v)
 	return swapped.value;
 }
 
+// @ 0x01134740  big-endian 16-bit samples -> float
 void __cdecl FUN_01134740(int a, int b, uint16_t* s, float* out, int stride)
 {
 	for (int i = a; i < b; i++, s += stride)

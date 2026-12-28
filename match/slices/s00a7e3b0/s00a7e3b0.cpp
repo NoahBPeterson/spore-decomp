@@ -75,7 +75,6 @@ extern void  __cdecl FUN_0093ab10(void* p, void* val, int n, int z); // 0x0093ab
 extern void  __cdecl FUN_007ec580(void* p, void* v);              // 0x007ec580
 
 // ---------------------------------------------------------------------------
-// @ 0x00a7e760
 // Transform `pos` into the shell's frame, clamp it onto the shell of `radius` (ClampToShell), then
 // write the clamped point back through `pos` and its direction to `outDir`.
 // ---------------------------------------------------------------------------
@@ -103,6 +102,7 @@ static inline ShellVector Entered(const cAnimXformA& tf, ShellVector v)
     return Placed(tf, v);
 }
 
+// @ 0x00a7e760
 bool Camera::FUN_00a7e760(float radius, int unused2, float* pos, float* outDir, cAnimXformA* tf, int unused6)
 {
     ShellVector point(pos[0], pos[1], pos[2]);
