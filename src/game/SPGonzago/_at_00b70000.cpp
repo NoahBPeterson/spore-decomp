@@ -746,7 +746,7 @@ struct Hashtable3 {
     int*         mpBuckets;               // +0x04
     unsigned int mBucketCount;            // +0x08
     int* Find(int* out, unsigned int* key);   // 0xb74740
-    void* FindNode(void* node, int* key, unsigned int hash);  // 0xb72f10
+    LNode* FindNode(LNode* node, const uint* key, uint hash);  // 0xb72f10
 };
 struct Wrapper {                          // what +0x70 / +0x78 of an EffectRec point at
     PooledValue*   impl;                        // +0x00
@@ -919,11 +919,22 @@ struct C76530 {
     El18* mCap;                                                    // +0x08
     void __thiscall Push(const El18& v);
 };
+struct ModelValue;
+struct NonUniqueTag {};                                  // eastl::false_type: insert of a multimap
 struct HTN70 { char pad[0xc70]; HTN70* mpNext; };
 struct HT70 {
-    struct iterator { HTN70* mpNode; HTN70** mpBucket; };
+    struct iterator {
+        HTN70* mpNode; HTN70** mpBucket;
+        iterator() {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}   // as eastl::hashtable_iterator
+        iterator& operator++() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    struct range { iterator first, second; range() {} };
     int pad0[3];                                         // +0x00..0x08
     unsigned mnElementCount;                             // +0x0c
+    iterator DoInsertValue(const ModelValue& value, NonUniqueTag tag);
+    iterator insert(const ModelValue& value) { return DoInsertValue(value, NonUniqueTag()); }
     iterator erase(iterator i);
 };
 struct HTN68 { unsigned key; char pad[0xc68 - 4]; HTN68* mpNext; };
@@ -1961,37 +1972,27 @@ static inline float VRetF(void* p, int slot) {
 static inline void* VRet1(void* p, int slot, void* a) {
     return ((void*(__thiscall*)(void*, void*))(*(void***)p)[slot / 4])(p, a);
 }
-static inline void* VRet3(void* p, int slot, void* a, void* b, void* c) {
-    return ((void*(__thiscall*)(void*, void*, void*, void*))(*(void***)p)[slot / 4])(p, a, b, c);
-}
 struct S7c4180 { void sub_7c4180(float* dest, const float* center); };  // 0x007c4180
 static inline float SqrtF(float x) {
     return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x)));
-}
-static inline float AbsF(float x) {
-    Vec3_s00b7_bd50 v;
-    v.f[0] = x;
-    v.u[0] &= 0x7fffffffu;
-    return v.f[0];
 }
 struct RefObject {
     void* mpIface;              // +0x00
     u32_s00b7_bd50   mFlags;               // +0x04
     char  pad_08[0x40 - 0x08];
     int   mnRefCount;           // +0x40
+    void AddRef() { ++mnRefCount; }
+    __forceinline void Release();
 };
-static inline void RefIfaceCall(RefObject* o, int slot, int arg) {
-    void*  iface = o->mpIface;
-    void** vt = *(void***)iface;
-    ((void(__thiscall*)(void*, RefObject*, int))vt[slot / 4])(iface, o, arg);
-}
+static inline bool IsBitSet_00b7c360(unsigned int nBits, int nBit) { return ((nBits >> nBit) & 1) != 0; }
 static inline void RefRelease(RefObject* o) {
     if (o->mnRefCount > 1) {
         o->mnRefCount -= 1;
     } else {
-        RefIfaceCall(o, 0x170, (int)(o->mFlags >> 31));
+        ((SP::cIModelWorld*)o->mpIface)->FinalRelease((SP::cMWObject*)o, IsBitSet_00b7c360(o->mFlags, 31));
     }
 }
+inline void RefObject::Release() { RefRelease(this); }
 struct MenuItemValue {          // 0xc64 bytes
     SpTransform mXf;            // +0x00 (cached transform of the source object)
     char  pad_20[0x38 - 0x20];
@@ -2001,17 +2002,21 @@ struct MenuItemValue {          // 0xc64 bytes
     void* mpVecEnd;             // +0x50
     void* mpVecCap;             // +0x54
     char  pad_58[0xc64 - 0x58];
-    void sub_b778b0(const MenuItemValue* src);      // 0x00b778b0 copy ctor
 };
 static inline MenuItemValue* NodeValue(void* node) { return (MenuItemValue*)((char*)node + 4); }
 struct ScreenValue {            // the value_type inserted into the map
     u32_s00b7_bd50          mKey;          // +0x00
     MenuItemValue mValue;       // +0x04
 };
-struct ModelKey { u32_s00b7_bd50 k0, k1, k2; };
+struct ModelKey {
+    u32_s00b7_bd50 k0, k1, k2;
+    ModelKey(u32_s00b7_bd50 a, u32_s00b7_bd50 b, u32_s00b7_bd50 c) : k0(a), k1(b), k2(c) {}
+};
 struct ModelValue {
     ModelKey     mKey;          // +0x00
-    MenuItemValue mValue;       // +0x0c
+    SwarmRecord  mValue;        // +0x0c (a MenuItemValue)
+    ModelValue(const ModelKey& key, const SwarmRecord& value) : mKey(key), mValue(value) {}
+    ~ModelValue();
 };
 struct CTransformAssign { void Assign(const void* src); };            // 0x00537dc0
 extern "C" u32_s00b7_bd50 g_0156b430;      // 0x0156b430 = 0x40842000
@@ -2021,6 +2026,7 @@ static inline void FreeValueBuffer(MenuItemValue* v) {
         if (((int*)p)[-1] != 0) operator delete[](p);
     }
 }
+inline ModelValue::~ModelValue() { FreeValueBuffer((MenuItemValue*)&mValue); }
 struct PieItem;
 struct PieMgr;
 struct PieRoot;
@@ -3478,7 +3484,7 @@ K12* FUN_00b72dc0(K12* first, K12* last, Pred12 pred)
 }
 
 // @ 0x00b72f10
-LNode* __stdcall FindNode(LNode* p, const uint* key, uint)
+__declspec(noinline) LNode* Hashtable3::FindNode(LNode* p, const uint* key, uint)
 {
     if (p) {
         do {
@@ -4325,7 +4331,7 @@ int* Hashtable3::Find(int* out, unsigned int* key)
     unsigned int h = rk[0] ^ rk[2];
     unsigned int bi = h % mBucketCount;
     int* bucket = mpBuckets + bi;
-    void* node = FindNode((void*)*bucket, (int*)key, h);
+    void* node = FindNode((LNode*)*bucket, key, h);
     if (node != 0) {
         unsigned int* p = *(unsigned int**)((char*)node + 0xc70);
         while (p != 0 && rk[0] == p[0] && rk[1] == p[1] && rk[2] == p[2])
@@ -6860,32 +6866,33 @@ void* ObstacleMultimap::Init(int* a, int* b)
 }
 
 // @ 0x00b795c0
-ObstacleMultimap::InsertResult ObstacleMultimap::Insert(int* key, int unused)
+HT70::iterator HT70::DoInsertValue(const ModelValue& value, NonUniqueTag)
 {
+    ObstacleMultimap* const table = (ObstacleMultimap*)this;
+    int* const key = (int*)&value;
     FindRes fr;
-    ((PoolRehashPolicy*)&mRehashPolicy)->GetRehashRequired((unsigned char*)&fr, mnBucketCount, mnElementCount, 1);
+    ((PoolRehashPolicy*)&table->mRehashPolicy)->GetRehashRequired((unsigned char*)&fr, table->mnBucketCount, mnElementCount, 1);
     if (fr.found)
-        FreeNode(fr.value);
+        table->FreeNode(fr.value);
 
     unsigned h = (unsigned)(key[2] ^ key[0]);
-    unsigned idx = h % mnBucketCount;
-    ObstacleMapNode* node = (ObstacleMapNode*)NewNode((int*)key);
-    ObstacleMapNode* bucket = mpBucketArray[idx];
-    ObstacleMapNode* e = FindNode(bucket, key, h);
+    unsigned idx = h % table->mnBucketCount;
+    ObstacleMapNode* node = (ObstacleMapNode*)table->NewNode((int*)key);
+    ObstacleMapNode* bucket = table->mpBucketArray[idx];
+    ObstacleMapNode* e = (ObstacleMapNode*)((Hashtable3*)this)->FindNode((LNode*)bucket, (const uint*)key, h);
 
     if (e == 0) {
         node->mpNext = bucket;
-        mpBucketArray[idx] = node;
+        table->mpBucketArray[idx] = node;
     } else {
         node->mpNext = e->mpNext;
         e->mpNext = node;
     }
 
     ++mnElementCount;
-    InsertResult r;
-    r.node = node;
-    r.bucket = &mpBucketArray[idx];
-    (void)unused;
+    iterator r;
+    r.mpNode = (HTN70*)node;
+    r.mpBucket = (HTN70**)&table->mpBucketArray[idx];
     return r;
 }
 
@@ -8298,8 +8305,6 @@ int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
     return result;
 }
 
-static inline bool IsBitSet_00b7c360(unsigned int nBits, int nBit) { return ((nBits >> nBit) & 1) != 0; }
-
 // The menu's picture of an object, made again when the object has moved, turned or changed its size since.
 // @ 0x00b7c360
 void* cSPPieMenu::sub_b7c360(cSpatialObject* key, void* res)
@@ -8332,67 +8337,53 @@ void* cSPPieMenu::sub_b7c360(cSpatialObject* key, void* res)
     return value;
 }
 
+struct NewMenuItemValue : MenuItemValue {
+    ~NewMenuItemValue() { FreeValueBuffer(this); }
+    const SwarmRecord& Init() { return *(const SwarmRecord*)((TransformRecord*)this)->Init(); }
+};
+static inline MenuItemValue* ModelNodeValue(const HT70::iterator& i) { return (MenuItemValue*)((char*)i.mpNode + 0xc); }
+static inline bool SameRadius_00b7c480(float a, float b) { return fabsf(a - b) <= 1.52587890625e-05f; }
+// The menu's picture of a model at the model's own scale: the one made before, or a new one from a passing instance of the model.
 // @ 0x00b7c480
 void* cSPPieMenu::sub_b7c480(void* model_)
 {
-    PieObject* model = (PieObject*)model_;
-    if (!model) return 0;
-    if (model->mKind88 == 4) {
-        void* mm = SP::ModelManager();
-        void* resource = VRet1(mm, 0x1c, (void*)0x3fbae24);
-        return (void*)sub_b7c290((cSpatialObject*)model->mpTarget70, resource);
-    }
-    float height = *(float*)((char*)GetTransform((int)model) + 0x10);
-    if (model->mFlags34 & 4) height = 1.0f;
-    ModelKey key;
-    key.k0 = model->mKey6c;
-    key.k1 = 0;
-    key.k2 = g_0156b430;
-    HashTable_s00b7_bd50* map = &mMap54a8;
-    HashIter4 it;
-    map->sub_b74740(&it, &key);
-    void* node = it.node;
-    char** bucket = (char**)it.bucket;
-    void* last = it.last;
-    while (node != last) {
-        if (AbsF(((MenuItemValue*)((char*)node + 4))->mRadius - height)
-            <= 1.52587890625e-05f) {
-            return (char*)node + 0xc;
+    PieObject* const model = (PieObject*)model_;
+    if (model) {
+        if (model->mKind88 == 4) {
+            SP::cIModelWorld* const world = SP::ModelManager()->GetModelWorld(0x3fbae24);
+            cSpatialObject* const target = (cSpatialObject*)model->mpTarget70;
+            return (void*)sub_b7c290(target, world);
         }
-        node = *(void**)((char*)node + 0xc70);
-        while (!node) {
-            node = *++bucket;
+        float scale = *(float*)((char*)GetTransform((int)model) + 0x10);
+        if (IsBitSet_00b7c360(model->mFlags34, 2))
+            scale = 1.0f;
+        const u32_s00b7_bd50 id = model->mKey6c;
+        ModelKey key(id, 0, g_0156b430);
+        HT70& map = (HT70&)mMap54a8;
+        HT70::range found;
+        ((Hashtable3&)map).Find((int*)&found, &key.k0);
+        MenuItemValue* value = 0;
+        for (HT70::iterator i = found.first; i != found.second; ++i) {
+            value = ModelNodeValue(i);
+            if (SameRadius_00b7c480(value->mRadius, scale))
+                return value;
         }
-    }
-    void* mm = SP::ModelManager();
-    void* factory = VRet1(mm, 0x1c, (void*)0xeb9968);
-    if (factory) Vv0(factory, 0);
-    RefObject* m2 = (RefObject*)VRet3(factory, 0xc, (void*)(size_t)key.k0,
-                                      (void*)(size_t)key.k2, 0);
-    MenuItemValue* val = 0;
-    if (m2) {
-        m2->mnRefCount += 1;
-        MenuItemValue tmp;
-        ModelValue pv;
-        ((TransformRecord*)&tmp)->Init();
-        pv.mKey = key;
-        pv.mValue.sub_b778b0(&tmp);
-        PieMenuHashIter ins;
-        map->sub_b795c0(&ins, &pv, 0);
-        FreeValueBuffer(&pv.mValue);
-        FreeValueBuffer(&tmp);
-        val = (MenuItemValue*)((char*)ins.node + 0xc);
-        val->mRadius = height;
-        if (!sub_b78880(val, m2, factory, 0)) {
-            PieMenuHashIter dummy;
-            map->sub_b76580(&dummy, ins);
-            val = 0;
+        EA::AutoRefCount<SP::cIModelWorld> world(SP::ModelManager()->GetModelWorld(0xeb9968));
+        EA::AutoRefCount<RefObject> object((RefObject*)world->CreateModel(id, key.k2, 0));
+        if (object) {
+            HT70::iterator i = map.insert(ModelValue(key, NewMenuItemValue().Init()));
+            value = ModelNodeValue(i);
+            value->mRadius = scale;
+            if (!sub_b78880(value, object, world, 0)) {
+                map.erase(i);
+                value = 0;
+            }
+            ((SP::cIModelWorld*)object->mpIface)->SetInWorld((SP::cMWModel*)object.get(), false);
         }
-        RefIfaceCall(m2, 0x16c, 0);
-        RefRelease(m2);
+        object = 0;
+        return value;
     }
-    Vv0(factory, 4);
-    return val;
+    return 0;
 }
 
 // @ 0x00b7c750
