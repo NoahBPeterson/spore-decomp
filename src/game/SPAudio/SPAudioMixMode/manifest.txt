@@ -77,3 +77,4 @@
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Start@cMixMode@Audio@SP@@QAE_NXZ  00ea8f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?VectorInsert@SoundVector@Audio@SP@@QAEXPAIPBI@Z  00ea9440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?ConfigurePrimitive@cMixMode@Audio@SP@@QAEXXZ  00ea9550  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ?GetSurfaceTypeAt@@YGIABUcSPVector3@@@Z  00ea5000  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
