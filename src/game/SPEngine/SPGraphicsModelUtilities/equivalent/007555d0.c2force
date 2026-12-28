@@ -1,5 +1,5 @@
 # 0x007555d0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelUtilities.cpp (tools/c2force/c2force.py)
 # c2force-format 1
 slot ?CollectAndCache@ModelTextureBatch@@QAE_NPAVcJob@SP@@@Z _model$ -112
-slot ?CollectAndCache@ModelTextureBatch@@QAE_NPAVcJob@SP@@@Z _n$31448 -108
+slot ?CollectAndCache@ModelTextureBatch@@QAE_NPAVcJob@SP@@@Z _n$31493 -108
 order ?CollectAndCache@ModelTextureBatch@@QAE_NPAVcJob@SP@@@Z 20 2 < 3 < 1
