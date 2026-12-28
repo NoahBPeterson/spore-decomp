@@ -1,3 +1,1 @@
-00dcb8e0 1240 combat steering loop abbreviated (target/mode/position logic); 537 vs 1305 bytes
 00dcc0a0 2 regalloc: patrol tick with eight arguments, size exact, c2force-equivalent (one register directive): retail keeps the vehicle in esi and the state in edi, ours the reverse
-00dcc350 218 feedback-event set/vector logic abbreviated; 113 vs 225 bytes

@@ -1,0 +1,6 @@
+# 0x006b15b0: c2's choices that make cl 15.00 build retail's bytes from SPResourceCache.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Refresh@ResourceCache@@QAEXXZ position ebp
+reg ?Refresh@ResourceCache@@QAEXXZ node ecx
+scratch ?Refresh@ResourceCache@@QAEXXZ t310 eax
+scratch ?Refresh@ResourceCache@@QAEXXZ t603 edx

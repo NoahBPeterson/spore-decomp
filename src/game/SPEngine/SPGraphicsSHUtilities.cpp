@@ -7,10 +7,6 @@
 #include "rw/math/vpu/Vector4.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float kSH_Y_00, kSH_Y_1;
-extern float kSH_Y_2_2, kSH_Y_2_1, kSH_Y_20, kSH_Y_21, kSH_Y_22;
-extern float kSH_Y_3_3, kSH_Y_3_2, kSH_Y_3_1, kSH_Y_30, kSH_Y_31, kSH_Y_32, kSH_Y_33;
-extern float kSH_Y_4_4, kSH_Y_4_3, kSH_Y_4_2, kSH_Y_4_1, kSH_Y_40, kSH_Y_41, kSH_Y_42, kSH_Y_43, kSH_Y_44;
 static float kPi = 3.1415927f; // 0x0153ae10
 #include <math.h>
 #include <string.h>
@@ -126,6 +122,7 @@ __forceinline Vector4 operator*(const Vector4& a, float f)
 __forceinline Vector4 operator*(const Vector4& a, const Vector4& b) { Vector4 r; r.mV = _mm_mul_ps(a.mV, b.mV); return r; }
 __forceinline Vector4& operator*=(Vector4& a, const Vector4& b) { a.mV = _mm_mul_ps(a.mV, b.mV); return a; }
 __forceinline Vector4 Scaled(const Vector4& a, float f) { Vector4 s; s.mV = _mm_set_ps1(f); return a * s; }
+__forceinline Vector4 ScaledBy(const Vector4& a, float f) { Vector4 r; r.mV = _mm_mul_ps(a.mV, _mm_set_ps1(f)); return r; }
 __forceinline Vector4 operator+(const Vector4& a, const Vector4& b) { Vector4 r; r.mV = _mm_add_ps(a.mV, b.mV); return r; }
 __forceinline Vector4& operator+=(Vector4& a, const Vector4& b) { a.mV = _mm_add_ps(b.mV, a.mV); return a; }
 }
@@ -160,7 +157,7 @@ template <class T> inline T dp(int n, const T* a, const float* b)
 // ---- items of slice s007864c0 end
 
 
-struct CubeFaceDesc { int xOff, yOff; int uSignX, uSignY; int vSignX, vSignY; };
+struct CubeFaceDesc { int xOff, yOff; float uSignX, uSignY; float vSignX, vSignY; };
 struct CubeAxisMap { unsigned char uAxis, vAxis, wAxis, pad; };
 
 // Zonal harmonic normalisation of bands 0..3, dynamically initialised at 0x012e45d0 and 0x012e4930..0x012e49aa.
@@ -180,29 +177,30 @@ extern const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
 const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst);
 const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst);
 
-float kSH_Y_00 = 0.0f;        // 0x01634100
-float kSH_Y_1 = 0.0f;         // 0x0163414c  (shared by the three l=1 terms)
-float kSH_Y_2_2 = 0.0f;       // 0x016340a4
-float kSH_Y_2_1 = 0.0f;       // 0x01634088
-float kSH_Y_20 = 0.0f;        // 0x01634058
-float kSH_Y_21 = 0.0f;        // 0x01634138
-float kSH_Y_22 = 0.0f;        // 0x0163406c
-float kSH_Y_3_3 = 0.0f;       // 0x01634050
-float kSH_Y_3_2 = 0.0f;       // 0x016340c4
-float kSH_Y_3_1 = 0.0f;       // 0x016340f4
-float kSH_Y_30 = 0.0f;        // 0x01634118
-float kSH_Y_31 = 0.0f;        // 0x01634060
-float kSH_Y_32 = 0.0f;        // 0x0163416c
-float kSH_Y_33 = 0.0f;        // 0x016340f0
-float kSH_Y_4_4 = 0.0f;       // 0x0163408c
-float kSH_Y_4_3 = 0.0f;       // 0x01634128
-float kSH_Y_4_2 = 0.0f;       // 0x016341e4
-float kSH_Y_4_1 = 0.0f;       // 0x01634070
-float kSH_Y_40 = 0.0f;        // 0x0163400c
-float kSH_Y_41 = 0.0f;        // 0x016340b8
-float kSH_Y_42 = 0.0f;        // 0x016341f0
-float kSH_Y_43 = 0.0f;        // 0x0163412c
-float kSH_Y_44 = 0.0f;        // 0x01634110
+// Normalisation of the real spherical harmonics Y(l, m), dynamically initialised at 0x012e45f0..0x012e4920.
+static const float kSH_Y_00  = sqrt(  1.0f / (kPi *   4.0f));  // 0x01634100
+static const float kSH_Y_1   = sqrt(  3.0f / (kPi *   4.0f));  // 0x0163414c  (shared by the three l=1 terms)
+static const float kSH_Y_2_2 = sqrt( 15.0f / (kPi *   4.0f));  // 0x016340a4
+static const float kSH_Y_2_1 = sqrt( 15.0f / (kPi *   4.0f));  // 0x01634088
+static const float kSH_Y_20  = sqrt(  5.0f / (kPi *  16.0f));  // 0x01634058
+static const float kSH_Y_21  = sqrt( 15.0f / (kPi *   4.0f));  // 0x01634138
+static const float kSH_Y_22  = sqrt( 15.0f / (kPi *  16.0f));  // 0x0163406c
+static const float kSH_Y_3_3 = sqrt( 35.0f / (kPi *  32.0f));  // 0x01634050
+static const float kSH_Y_3_2 = sqrt(105.0f / (kPi *   4.0f));  // 0x016340c4
+static const float kSH_Y_3_1 = sqrt( 21.0f / (kPi *  32.0f));  // 0x016340f4
+static const float kSH_Y_30  = sqrt(  7.0f / (kPi *  16.0f));  // 0x01634118
+static const float kSH_Y_31  = sqrt( 21.0f / (kPi *  32.0f));  // 0x01634060
+static const float kSH_Y_32  = sqrt(105.0f / (kPi *  16.0f));  // 0x0163416c
+static const float kSH_Y_33  = sqrt( 35.0f / (kPi *  32.0f));  // 0x016340f0
+static const float kSH_Y_4_4 = sqrt(315.0f / (kPi *  16.0f));  // 0x0163408c
+static const float kSH_Y_4_3 = sqrt(315.0f / (kPi *  32.0f));  // 0x01634128
+static const float kSH_Y_4_2 = sqrt( 45.0f / (kPi *  16.0f));  // 0x016341e4
+static const float kSH_Y_4_1 = sqrt( 45.0f / (kPi *  32.0f));  // 0x01634070
+static const float kSH_Y_40  = sqrt(  9.0f / (kPi * 256.0f));  // 0x0163400c
+static const float kSH_Y_41  = sqrt( 45.0f / (kPi *  32.0f));  // 0x016340b8
+static const float kSH_Y_42  = sqrt( 45.0f / (kPi *  64.0f));  // 0x016341f0
+static const float kSH_Y_43  = sqrt(315.0f / (kPi *  32.0f));  // 0x0163412c
+static const float kSH_Y_44  = sqrt(315.0f / (kPi * 256.0f));  // 0x01634110
 static inline const float* zhVec(const __m128* base, int idx)
 {
     return reinterpret_cast<const float*>(base + idx);
@@ -1864,65 +1862,65 @@ void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const SH
 // @ 0x007948d0
 void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
 {
-    const __m128 c = _mm_load_ps(colour);
-    const float x = dir[0];
-    const float y = dir[1];
-    const float z = dir[2];
-
+    using rw::math::vpu::Vector4;
+    const Vector4& c = *(const Vector4*)colour;
+    Vector4* sh = (Vector4*)dst;
     // l = 0
-    _mm_store_ps(dst, _mm_add_ps(_mm_mul_ps(_mm_set1_ps(kSH_Y_00), c),
-                                 _mm_load_ps(dst)));
+    sh[0] += ScaledBy(c, kSH_Y_00);
 
-    // l = 1: y, z, x
-    shAcc(c, dst + 4,  kSH_Y_1, _mm_set1_ps(y));
-    shAcc(c, dst + 8,  kSH_Y_1, _mm_set1_ps(z));
-    shAcc(c, dst + 12, kSH_Y_1, _mm_set1_ps(x));
-
+    // l = 1: y, z, x.  dir is read again for each term: the compiler cannot tell that sh does not overlap it.
+    const float x = dir[0], y = dir[1], z = dir[2];
     const float xx = x * x;
     const float yy = y * y;
     const float zz = z * z;
+    const float band1 = kSH_Y_1;
+    sh[1] += ScaledBy(ScaledBy(c, band1), dir[1]);
+    sh[2] += ScaledBy(ScaledBy(c, band1), dir[2]);
+    sh[3] += ScaledBy(ScaledBy(c, band1), dir[0]);
 
     if (n < 3)
         return;
 
-    const float xy = x * y;
-    const float yz = y * z;
+    const float y2 = dir[1], z2 = dir[2], x2 = dir[0];
+    const float xy = x2 * y2;
+    const float yz = y2 * z2;
+    const float xz = x2 * z2;
 
     // l = 2: xy, yz, 3z^2-1, xz, x^2-y^2
-    shAcc(c, dst + 16, kSH_Y_2_2, _mm_set1_ps(xy));
-    shAcc(c, dst + 20, kSH_Y_2_1, _mm_set1_ps(yz));
-    shAcc(c, dst + 24, kSH_Y_20,  _mm_set1_ps(zz * 3.0f - 1.0f));
-    const float xz = x * z;
-    shAcc(c, dst + 28, kSH_Y_21,  _mm_set1_ps(xz));
-    shAcc(c, dst + 32, kSH_Y_22,  _mm_set1_ps(xx - yy));
+    sh[4] += ScaledBy(ScaledBy(c, kSH_Y_2_2), xy);
+    sh[5] += ScaledBy(ScaledBy(c, kSH_Y_2_1), yz);
+    sh[6] += ScaledBy(ScaledBy(c, kSH_Y_20), zz * 3.0f - 1.0f);
+    sh[7] += ScaledBy(ScaledBy(c, kSH_Y_21), xz);
+    sh[8] += ScaledBy(ScaledBy(c, kSH_Y_22), xx - yy);
 
     if (n < 4)
         return;
 
     // l = 3: y(3x^2-y^2), xyz, y(5z^2-1), z(5z^2-3), x(5z^2-1),
     //        z(x^2-y^2), x(x^2-3y^2)
-    shAcc2(c, dst + 36, kSH_Y_3_3, _mm_set1_ps(xx * 3.0f - yy), _mm_set1_ps(y));
-    shAcc2(c, dst + 40, kSH_Y_3_2, _mm_set1_ps(xy), _mm_set1_ps(z));
-    shAcc2(c, dst + 44, kSH_Y_3_1, _mm_set1_ps(zz * 5.0f - 1.0f), _mm_set1_ps(y));
-    shAcc2(c, dst + 48, kSH_Y_30,  _mm_set1_ps(zz * 5.0f - 3.0f), _mm_set1_ps(z));
-    shAcc2(c, dst + 52, kSH_Y_31,  _mm_set1_ps(zz * 5.0f - 1.0f), _mm_set1_ps(x));
-    shAcc2(c, dst + 56, kSH_Y_32,  _mm_set1_ps(xx - yy),         _mm_set1_ps(z));
-    shAcc2(c, dst + 60, kSH_Y_33,  _mm_set1_ps(xx - 3.0f * yy),  _mm_set1_ps(x));
+    sh[9] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_3_3), xx * 3.0f - yy), dir[1]);
+    sh[10] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_3_2), xy), dir[2]);
+    sh[11] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_3_1), zz * 5.0f - 1.0f), dir[1]);
+    sh[12] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_30), zz * 5.0f - 3.0f), dir[2]);
+    sh[13] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_31), zz * 5.0f - 1.0f), dir[0]);
+    sh[14] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_32), xx - yy), dir[2]);
+    sh[15] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_33), xx - yy * 3.0f), dir[0]);
 
     if (n < 5)
         return;
 
     // l = 4
-    shAcc2(c, dst + 64, kSH_Y_4_4, _mm_set1_ps(xx - yy),             _mm_set1_ps(xy));
-    shAcc2(c, dst + 68, kSH_Y_4_3, _mm_set1_ps(xx * 3.0f - yy),      _mm_set1_ps(yz));
-    shAcc2(c, dst + 72, kSH_Y_4_2, _mm_set1_ps(zz * 7.0f - 1.0f),    _mm_set1_ps(xy));
-    shAcc2(c, dst + 76, kSH_Y_4_1, _mm_set1_ps(zz * 7.0f - 3.0f),    _mm_set1_ps(yz));
-    shAcc(c,  dst + 80, kSH_Y_40,  _mm_set1_ps(3.0f - zz * 30.0f + zz * zz * 35.0f));
-    shAcc2(c, dst + 84, kSH_Y_41, _mm_set1_ps(zz * 7.0f - 3.0f),     _mm_set1_ps(xz));
-    shAcc2(c, dst + 88, kSH_Y_42, _mm_set1_ps(zz * 7.0f - 1.0f),     _mm_set1_ps(xx - yy));
-    shAcc2(c, dst + 92, kSH_Y_43, _mm_set1_ps(xx - 3.0f * yy),       _mm_set1_ps(xz));
-    shAcc(c,  dst + 96, kSH_Y_44, _mm_set1_ps(xx * xx - 6.0f * xx * yy + yy * yy));
+    sh[16] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_4), xx - yy), xy);
+    sh[17] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_3), xx * 3.0f - yy), yz);
+    sh[18] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_2), zz * 7.0f - 1.0f), xy);
+    sh[19] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_4_1), zz * 7.0f - 3.0f), yz);
+    sh[20] += ScaledBy(ScaledBy(c, kSH_Y_40), 3.0f - zz * 30.0f + zz * zz * 35.0f);
+    sh[21] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_41), zz * 7.0f - 3.0f), xz);
+    sh[22] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_42), zz * 7.0f - 1.0f), xx - yy);
+    sh[23] += ScaledBy(ScaledBy(ScaledBy(c, kSH_Y_43), xx - yy * 3.0f), xz);
+    sh[24] += ScaledBy(ScaledBy(c, kSH_Y_44), xx * xx - yy * xx * 6.0f + yy * yy);
 }
+
 
 // Declarations the functions below use (from s00794e80.cpp).
 // for the ambient-lighting pipeline. 4138 bytes of hand-vectorized (SSE + x87)
@@ -2238,43 +2236,49 @@ float *RotateZHToSHAdd(float *param_1, int param_2, float *param_3, float *param
 }
 
 namespace SP {
+__forceinline __m128 SplatLanes(float f) { return _mm_set_ps(f, f, f, f); }
+__forceinline __m128 WithLane(__m128 v, __m128 source, int lane) { ((float*)&v)[lane] = ((float*)&source)[0]; return v; }
+
 // @ 0x00795ec0
 extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* shOut) throw(...)
 {
-    int width = image->mWidth;
-    unsigned int faceSize = (unsigned int)(width + ((width >> 31) & 3)) >> 2;
-    if (((faceSize & (faceSize - 1)) == 0) && ((int)faceSize * 4 == width) &&
-        ((int)faceSize * 3 == image->mHeight)) {
-        const unsigned short* pixels = reinterpret_cast<const unsigned short*>(image->mData);
+    const int width = image->mWidth;
+    const int size = width / 4;
+    // A 4 x 3 cross of square power-of-two faces, 16-bit RGB.
+    if ((size & (size - 1)) == 0 && size * 4 == width && size * 3 == image->mHeight) {
+        rw::math::vpu::Vector4 colour;
+        colour.mV = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
+        const int stride = width * 3;
+        const unsigned short* pixels = (const unsigned short*)image->mData;
+        const float scale = 6.10360876e-05f / ((float)size * (float)size);  // 4 / 65535, per texel
         for (int face = 0; face < 6; ++face) {
-            const CubeFaceDesc& desc = kCubeFaces[face];
-            const CubeAxisMap& axes = kCubeAxes[face >> 1];
-            const unsigned short* row = pixels + (desc.yOff * width * 3 + desc.xOff * 3) * (int)faceSize;
-            for (int y = 0; y < (int)faceSize; ++y) {
-                float ny = (float)(1.0 - (((double)y + 0.5) * 2.0) / (double)(int)faceSize);
-                const unsigned short* tex = row;
-                for (int x = 0; x < (int)faceSize; ++x) {
-                    double nx = (((double)x + 0.5) * 2.0) / (double)(int)faceSize - 1.0;
-                    double u = (double)(float)desc.uSignX * nx + (double)(float)desc.uSignY * (double)ny;
-                    float weight = (float)((6.103609e-05 / ((float)(int)faceSize * (float)(int)faceSize)) /
-                                           (((float)nx * (float)nx + ny * ny) + 1.0f));
-                    double v = (double)(float)desc.vSignY * (double)ny + (double)(float)desc.vSignX * nx;
-                    float sampleColor[4] = {
-                        (float)tex[0] * weight,
-                        (float)tex[1] * weight,
-                        (float)tex[2] * weight,
-                        0.0f
-                    };
-                    float invLen = (float)(1.0 / sqrt((v * v + u * u) + 1.0));
-                    float signedInvLen = ((face & 1) != 0) ? -invLen : invLen;
+            const int* offset = &kCubeFaces[face].xOff;
+            const unsigned short* faceStart = pixels + (offset[1] * stride + offset[0] * 3) * size;
+            for (int y = 0; y < size; ++y) {
+                const CubeFaceDesc& desc = kCubeFaces[face];
+                const double nyd = 1.0 - (y + 0.5) * 2.0 / (float)size;
+                const float ny = (float)nyd;
+                const unsigned short* texel = faceStart + y * stride;
+                for (int x = 0; x < size; ++x) {
+                    const CubeAxisMap& axes = kCubeAxes[face >> 1];
+                    const double nxd = (x + 0.5) * 2.0 / (float)size - 1.0;
+                    const float nx = (float)nxd;
+                    const float weight = scale / (nx * nx + ny * ny + 1.0f);
+                    const float u = desc.uSignX * nxd + desc.uSignY * nyd;
+                    const float v = desc.vSignX * nxd + desc.vSignY * nyd;
+                    __m128 c = WithLane(colour.mV, SplatLanes(texel[0] * weight), 0);
+                    c = WithLane(c, SplatLanes(texel[1] * weight), 1);
+                    c = WithLane(c, SplatLanes(texel[2] * weight), 2);
+                    colour.mV = c;
+                    const float inverse = 1.0f / (float)sqrt(u * u + v * v + 1.0);
+                    const float w = (face & 1) ? -inverse : inverse;
                     float dir[3];
-                    dir[axes.uAxis] = signedInvLen * (float)u;
-                    dir[axes.vAxis] = invLen * (float)v;
-                    dir[axes.wAxis] = signedInvLen;
-                    SP_AddColourSample(sampleColor, bands, dir, shOut);
-                    tex += 3;
+                    dir[axes.uAxis] = w * u;
+                    dir[axes.vAxis] = inverse * v;
+                    dir[axes.wAxis] = w;
+                    SP_AddColourSample((float*)&colour, bands, dir, shOut);
+                    texel += 3;
                 }
-                row += width * 3;
             }
         }
     }

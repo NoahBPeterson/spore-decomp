@@ -1110,6 +1110,17 @@ static __forceinline void LinkBefore(ListNode* node, ListNode* next)
     next->mpPrev->mpNext = node;
     next->mpPrev = node;
 }
+struct AttackerIterator {
+    ListNode* mpNode;
+    AttackerIterator(ListNode* node) : mpNode(node) {}
+    AttackerIterator(const AttackerIterator& x) : mpNode(x.mpNode) {}
+};
+static __forceinline AttackerIterator InsertBefore(IntrusiveList& list, AttackerIterator position, IRef* const& value)
+{
+    ListNode* const node = list.DoCreateNode(value);
+    LinkBefore(node, position.mpNode);
+    return AttackerIterator(node);
+}
 struct AttackerManager {
     char         reserved00[0x164];
     Attacker*    mpTarget;                                         // +0x164
@@ -1139,12 +1150,12 @@ bool FUN_00d65330(Attacker* attacker, int, int, unsigned int flags, int, Attacke
     if (attackers.mHead.mpNext != &attackers.mHead) {
         const float distance = (goal - *creature->mBody.GetPosition()).LengthSquared();
         if (creature->mbMelee && (flags & 0x180000)) {
-            for (ListNode* node = attackers.mHead.mpNext; node != &attackers.mHead; node = node->mpNext) {
-                Attacker* const other = (Attacker*)node->mpObject;
+            for (AttackerIterator it(attackers.mHead.mpNext); it.mpNode != &attackers.mHead; it.mpNode = it.mpNode->mpNext) {
+                Attacker* const other = (Attacker*)it.mpNode->mpObject;
                 if ((goal - *other->mBody.GetPosition()).LengthSquared() > distance) {
                     IRef* ref = creature;
                     creature->AddRef();
-                    LinkBefore(attackers.DoCreateNode(ref), node);
+                    InsertBefore(attackers, it, ref);
                     creature->Release();
                     return true;
                 }
@@ -1153,7 +1164,7 @@ bool FUN_00d65330(Attacker* attacker, int, int, unsigned int flags, int, Attacke
     }
     IRef* ref = creature;
     creature->AddRef();
-    LinkBefore(attackers.DoCreateNode(ref), &attackers.mHead);
+    InsertBefore(attackers, AttackerIterator(&attackers.mHead), ref);
     creature->Release();
     return true;
 }

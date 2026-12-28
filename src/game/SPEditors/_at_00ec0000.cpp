@@ -352,77 +352,134 @@ extern "C" bool __cdecl FUN_00ec0c90(void* a4, void* a8)
 }
 
 // ---------------------------------------------------------------- s00ec0a40 continued
+// ---- items for FUN_00ec0d00: a condition on a creature
+#define SLOTS4(a, b, c, d) virtual void a(); virtual void b(); virtual void c(); virtual void d();
+struct ConditionNoun {
+    SLOTS4(v00, v04, v08, v0c) SLOTS4(v10, v14, v18, v1c) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsUnavailable();                         // +0x2c
+};
+struct ConditionTarget {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual ConditionNoun* GetNoun();                     // +0x0c
+};
+struct ConditionObject {
+    SLOTS4(v00, v04, v08, v0c) SLOTS4(v10, v14, v18, v1c) SLOTS4(v20, v24, v28, v2c) SLOTS4(v30, v34, v38, v3c)
+    SLOTS4(v40, v44, v48, v4c) SLOTS4(v50, v54, v58, v5c) SLOTS4(v60, v64, v68, v6c) SLOTS4(v70, v74, v78, v7c)
+    SLOTS4(v80, v84, v88, v8c) SLOTS4(v90, v94, v98, v9c) SLOTS4(va0, va4, va8, vac)
+    virtual void vb0(); virtual void vb4();
+    virtual ConditionNoun* QueryInterface(uint32_t nID);  // +0xb8
+};
+struct ConditionCombatant {
+    SLOTS4(v00, v04, v08, v0c) SLOTS4(v10, v14, v18, v1c) SLOTS4(v20, v24, v28, v2c) SLOTS4(v30, v34, v38, v3c)
+    SLOTS4(v40, v44, v48, v4c) virtual void v50(); virtual void v54();
+    virtual float GetMaxHealthPoints() const;             // +0x58
+    char  mUnused04[0x34];
+    float mHealthPoints;                                  // +0x38
+};
+#undef SLOTS4
+struct ConditionObjectList { ConditionObject** mpBegin; ConditionObject** mpEnd; };
+struct ConditionBehavior {
+    char     mUnused000[0x1c8];
+    uint64_t mActiveStimuli;                              // +0x1c8
+};
+struct ConditionCreature {
+    char               mUnused000[0x5a8];
+    ConditionCombatant mCombatant;                        // +0x5a8
+    char               mUnused5e4[0x670 - 0x5e4];
+    int                mNearbyObjects;                    // +0x670, two lists read through 0x00c7d070 and 0x00c7d080
+    char               mUnused674[0xb4c - 0x674];
+    ConditionBehavior* mpBehavior;                        // +0xb4c
+    char               mUnusedb50[0xe58 - 0xb50];
+    float              mHunger;                           // +0xe58
+    float              mMaxHunger;                        // +0xe5c
+    char               mUnusede60[0xe8c - 0xe60];
+    int                mnCarrierID;                       // +0xe8c
+
+    // Health in percent, full health exactly.
+    __forceinline int GetHealthPercent() const
+    {
+        const float fHealth = mCombatant.mHealthPoints;
+        if (fHealth == mCombatant.GetMaxHealthPoints())
+            return 100;
+        const float fPoints = mCombatant.mHealthPoints;
+        return SseRoundToInt(fPoints / mCombatant.GetMaxHealthPoints() * 100.0f);
+    }
+    __forceinline int GetHungerPercent() const
+    {
+        if (mHunger == mMaxHunger)
+            return 100;
+        return SseRoundToInt(mHunger / mMaxHunger * 100.0f);
+    }
+};
+struct CreatureCondition {
+    int mnType;                                           // +0x00
+    int mnOperator;                                       // +0x04, or the start of the noun a condition describes
+    int mnValue;                                          // +0x08
+
+    int* GetNoun() { return &mnOperator; }
+};
+// Whether one of the listed objects is an available noun of the described kind.
+static __forceinline bool HasMatchingNoun(const ConditionObjectList* pList, CreatureCondition* pCondition)
+{
+    for (ConditionObject **it = pList->mpBegin, **end = pList->mpEnd; it != end; ++it) {
+        ConditionObject* pObject = *it;
+        if (pObject) {
+            ConditionNoun* pNoun = pObject->QueryInterface(0x17f243b);
+            if (pNoun && !pNoun->IsUnavailable() && FUN_00c7d090(pNoun, pCondition->GetNoun()))
+                return true;
+        }
+    }
+    return false;
+}
+
 // @ 0x00ec0d00
-u8 __cdecl FUN_00ec0d00(void* self_, void* entry_) {
-    char* s = (char*)self_;
-    uint* e = (uint*)entry_;
-    switch (*e) {
+bool __cdecl FUN_00ec0d00(ConditionCreature* pCreature, void* pDescription)
+{
+    CreatureCondition* pCondition = (CreatureCondition*)pDescription;
+    int nPercent;
+    switch (pCondition->mnType) {
     case 0:
     case 4:
     case 6:
-        return 1;
-    case 1: {
-        void* v = ((H_00c7d070*)(s + 0x670))->Beg();
-        char** it = *(char***)v;
-        char** end = *(char***)((char*)v + 4);
-        for (; it != end; ++it) {
-            char* p = *it;
-            if (p == 0) continue;
-            void* g = (*(void*(__thiscall**)(char*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
-            if (g == 0) continue;
-            if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (FUN_00c7d090(e + 1, (int*)g)) return 1;
+        return true;
+    case 1:
+        if (HasMatchingNoun((const ConditionObjectList*)((H_00c7d070*)&pCreature->mNearbyObjects)->Beg(), pCondition))
+            return true;
+        return false;
+    case 2:
+        if (pCreature->mpBehavior->mActiveStimuli & 0x400) {
+            ConditionTarget* pTarget = (ConditionTarget*)FUN_00ec0110(pCreature);
+            if (pTarget && FUN_00c7d090(pTarget->GetNoun(), pCondition->GetNoun()))
+                return true;
+            return false;
         }
-        return 0;
-    }
-    case 2: {
-        if ((*(uint*)(*(char**)(s + 0xb4c) + 0x1c8) & 0x400) == 0) return 0;
-        void* p = FUN_00ec0110(s);
-        if (p == 0) return 0;
-        void* g = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)p + 0xc))(p, e + 1);
-        if (FUN_00c7d090(e + 1, (int*)g)) return 1;
-        return 0;
-    }
+        break;
     case 3:
-        return FUN_00ec0c90(s, e + 1);
-    case 5: {
-        void* v = ((H_00c7d080*)(s + 0x670))->Beg();
-        char** it = *(char***)v;
-        char** end = *(char***)((char*)v + 4);
-        for (; it != end; ++it) {
-            char* p = *it;
-            if (p == 0) continue;
-            void* g = (*(void*(__thiscall**)(char*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
-            if (g == 0) continue;
-            if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (FUN_00c7d090(e + 1, (int*)g)) return 1;
+        return FUN_00ec0c90(pCreature, pCondition->GetNoun());
+    case 7:
+        nPercent = pCreature->GetHealthPercent();
+        if (pCondition->mnOperator == 5)
+            return nPercent > pCondition->mnValue;
+        if (pCondition->mnOperator == 6)
+            return nPercent < pCondition->mnValue;
+        break;
+    case 8:
+        if (pCreature->mnCarrierID == -1) {
+            nPercent = pCreature->GetHungerPercent();
+            if (pCondition->mnOperator == 5)
+                return nPercent > pCondition->mnValue;
+            if (pCondition->mnOperator == 6)
+                return nPercent < pCondition->mnValue;
         }
-        return 0;
-    }
-    case 7: {
-        float a = *(float*)(s + 0x5e0);
-        float b = (*(float(__thiscall**)(char*))((char*)*(void**)(s + 0x5a8) + 0x58))(s + 0x5a8);
-        int pct;
-        if (a == b) pct = 100;
-        else pct = (int)((a / b) * 100.0f);
-        if (e[1] == 5) return (u8)(pct > (int)e[2]);
-        if (e[1] != 6) return 0;
-        return (u8)(pct < (int)e[2]);
-    }
-    case 8: {
-        if (*(int*)(s + 0xe8c) != -1) return 0;
-        float a = *(float*)(s + 0xe58);
-        float b = *(float*)(s + 0xe5c);
-        int pct;
-        if (a == b) pct = 100;
-        else pct = (int)((a / b) * 100.0f);
-        if (e[1] == 5) return (u8)(pct > (int)e[2]);
-        if (e[1] != 6) return 0;
-        return (u8)(pct < (int)e[2]);
-    }
+        break;
+    case 5:
+        if (HasMatchingNoun((const ConditionObjectList*)((H_00c7d080*)&pCreature->mNearbyObjects)->Beg(), pCondition))
+            return true;
+        return false;
     default:
-        return 1;
+        return true;
     }
+    return false;
 }
 
 // @ 0x00ec0f50
@@ -760,7 +817,7 @@ double __cdecl FUN_00ec1320(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec14c0(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     double res = 1.0;
     *(Rec*)(s + 0x688) = *(Rec*)p;
     return res;
@@ -770,7 +827,7 @@ double __cdecl FUN_00ec14c0(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec1500(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     Key2 lk; lk.a = p[1]; lk.b = p[2];
     if (p[0] == 2) {
         char* o = (char*)FUN_00ec0110(s);
@@ -792,7 +849,7 @@ double __cdecl FUN_00ec1500(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec15b0(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     void* r = ((Stimuli*)((char*)*(void**)(s + 0xb4c) + 8))->Find(0, 0x40000);
     if (r == 0 || *(int*)((char*)r + 0xc) != 7) return 0.0;
     double res = 1.0;
@@ -804,7 +861,7 @@ double __cdecl FUN_00ec15b0(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec1610(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (FUN_00ec0d00(s, p)) {
+    if (FUN_00ec0d00((ConditionCreature*)s, p)) {
         void* mgr = g_16c7aa4;
         int limit = *(int*)(*(char**)((char*)mgr + 0x78) + 0xb8);
         int v = *(int*)(s + 0x1648);
@@ -835,7 +892,7 @@ extern char g_tag_17f243b[];
 double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     uint* key = p + 1;
     uint kind = *key;
     if (kind != 0 && kind != 1 && kind != 2 && kind != 8) {
@@ -868,7 +925,7 @@ double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec17a0(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     if (!FUN_00ec0c90(s, p + 4)) return 0.0;
     double res = 1.0;
     *(Rec*)(s + 0x688) = *(Rec*)p;
@@ -881,7 +938,7 @@ double __cdecl FUN_00ec17f0(void* self) {
     int* p = (int*)(s + 0x688);
     int v = *p;
     if (v == 1 || (uint)(v - 7) <= 1) {
-        if (!FUN_00ec0d00(s, p)) {
+        if (!FUN_00ec0d00((ConditionCreature*)s, p)) {
             double r = 1.0;
             *p = 0;
             return r;
@@ -1891,7 +1948,7 @@ void __cdecl FUN_00ec3580(int, int, int, int, int, void** pp) {
 // @ 0x00EC37F0
 float __cdecl FUN_00ec37f0(CCreature_s00ec30e0* c, int, int, int, int, int, void* desc) {
     char* entry = c->entries + *(unsigned short*)((char*)desc + 0x12) * 0x20;
-    if (!FUN_00ec0d00(c, entry))
+    if (!FUN_00ec0d00((ConditionCreature*)c, entry))
         return 0.0f;
     Vec8_s00ec30e0 saved = *(Vec8_s00ec30e0*)c->state688;
     *(Vec8_s00ec30e0*)c->state688 = *(Vec8_s00ec30e0*)entry;
@@ -2646,7 +2703,7 @@ static inline bool equal_rec_s00ec40b0(const Rec_s00ec40b0& a, const Rec_s00ec40
 }
 
 // @ 0x00ec4430
-Rec_s00ec40b0* FUN_00ec4430(Rec_s00ec40b0* first, Rec_s00ec40b0* last, const Rec_s00ec40b0* val)
+__declspec(noinline) Rec_s00ec40b0* FUN_00ec4430(Rec_s00ec40b0* first, Rec_s00ec40b0* last, const Rec_s00ec40b0* val)
 {
     if (first != last)
     {
@@ -3270,7 +3327,7 @@ struct Vec_s00ec4e50 {
     char* mpEnd;
     void* FUN(char* pos);
 };
-void* Vec_s00ec4e50::FUN(char* pos)
+__declspec(noinline) void* Vec_s00ec4e50::FUN(char* pos)
 {
     char* end = mpEnd;
     char* src = pos + 8;
@@ -3653,7 +3710,7 @@ struct cTestScript_s00ec51a0 : CScriptOps_s00ec51a0
     void HandlerTeardown();
     void Tick();
     char HandleMessage(char replay);
-    char ProcessMessage(int* msg, void* payload);
+    char ProcessMessage(unsigned int messageID, void* message);
     char Start(void* instance, char a, char b);
     char RequestAsset(void* key, void* a, void* b);
     void DebugDraw();
@@ -3936,168 +3993,149 @@ char cTestScript_s00ec51a0::HandleMessage(char replay)
     }
 }
 
+// A finished request of the online asset server, by kind.
+struct TestRequestItem_s00ec56b0 { char m_pad00[0x10]; unsigned __int64 mId; char m_pad18[0x118 - 0x18]; };
+struct TestRequestList_s00ec56b0 {
+    char m_pad00[0x60];
+    struct Items {
+        TestRequestItem_s00ec56b0* mpBegin;
+        TestRequestItem_s00ec56b0* mpEnd;
+        __forceinline bool empty() const { return mpBegin == mpEnd; }
+        __forceinline TestRequestItem_s00ec56b0& operator[](int i) { return mpBegin[i]; }
+    } mItems;                                    // +0x60
+};
+struct TestRequest_s00ec56b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual unsigned int GetType();              // +0x10
+};
+struct TestDeleteRequest_s00ec56b0 : TestRequest_s00ec56b0 {
+    int m_pad04;
+    TestRequestList_s00ec56b0* mpList;           // +0x08
+    int mKind;                                   // +0x0c
+    int m_pad10[3];
+    const char* mpArgument;                      // +0x1c
+};
+struct TestUploadRequest_s00ec56b0 : TestRequest_s00ec56b0 {
+    int m_pad04;
+    TestRequestList_s00ec56b0* mpList;           // +0x08
+    int mIndex;                                  // +0x0c
+};
+struct TestUpdateRequest_s00ec56b0 : TestRequest_s00ec56b0 {
+    int m_pad04[2];
+    TestRequestList_s00ec56b0* mpList;           // +0x0c
+    int mIndex;                                  // +0x10
+};
+struct TestRequestResult_s00ec56b0 {
+    int mStatus;                                 // +0x00, 1 when it worked
+    TestRequest_s00ec56b0* mpRequest;            // +0x04
+};
+
+// The last step: assets that arrive leave the list of pending ones, and a failed request ends the script.
+struct TestRequests_s00ec56b0 : cTestScript_s00ec51a0 {
+    __forceinline void OnRequestDone(unsigned int messageID, void* message)
+    {
+        switch (messageID) {
+        case 0x9421c619: {
+            TestIdVector_s00ec51a0& ids = (TestIdVector_s00ec51a0&)mVec34begin;
+            if (!ids.empty()) {
+                const TestTextKey_s00ec51a0 key = *(const TestTextKey_s00ec51a0*)message;
+                unsigned __int64 id;
+                if (TestDirectory_s00ec51a0()->FUN_0054e530(&key, &id, false)) {
+                    unsigned __int64* const end = (unsigned __int64*)mVec34end;
+                    unsigned __int64* const position = (unsigned __int64*)FUN_00ec4430((Rec_s00ec40b0*)ids.mpBegin, (Rec_s00ec40b0*)end, (const Rec_s00ec40b0*)&id);
+                    if (position != end) {
+                        ((Vec_s00ec4e50&)ids).FUN((char*)position);
+                        if (ids.empty())
+                            Op5100();
+                        else
+                            mTimer.Restart();
+                    }
+                }
+            }
+            break;
+        }
+        case 0x1dd7bda9: {
+            TestRequestResult_s00ec56b0* const result = (TestRequestResult_s00ec56b0*)message;
+            const bool worked = result->mStatus == 1;
+            TestRequest_s00ec56b0* const first = result->mpRequest;
+            if (!first)
+                return;
+            unsigned __int64 id;
+            if (first->GetType() == 0x3053c62) {
+                TestDeleteRequest_s00ec56b0* const request = (TestDeleteRequest_s00ec56b0*)result->mpRequest;
+                if (request->mKind != 3)
+                    return;
+                unsigned __int64 number;
+                const char* const argument = request->mpArgument;
+                if (sscanf(argument, "%I64u", &number) == 0)
+                    return;
+                if (!worked) {
+                    id = number;
+                } else {
+                    if (!request->mpList->mItems.empty())
+                        return;
+                    id = number;
+                }
+            } else if (result->mpRequest->GetType() == 0x30d6f6b) {
+                if (worked)
+                    return;
+                TestUploadRequest_s00ec56b0* const request = (TestUploadRequest_s00ec56b0*)result->mpRequest;
+                id = request->mpList->mItems[request->mIndex].mId;
+            } else if (result->mpRequest->GetType() == 0x30d7c0b) {
+                if (worked)
+                    return;
+                TestUpdateRequest_s00ec56b0* const request = (TestUpdateRequest_s00ec56b0*)result->mpRequest;
+                id = request->mpList->mItems[request->mIndex].mId;
+            } else {
+                return;
+            }
+            void* const end = mVec34end;
+            if (FUN_00ec4430((Rec_s00ec40b0*)mVec34begin, (Rec_s00ec40b0*)end, (const Rec_s00ec40b0*)&id) != end) {
+                if (mFlag30) {
+                    Op4c80();
+                    ((TestScriptMessages_s00ec51a0*)this)->Show(7, DAT_015abc10);
+                } else {
+                    Op4c80();
+                    ((TestScriptMessages_s00ec51a0*)this)->Show(8, DAT_015abc04);
+                }
+            }
+            break;
+        }
+        }
+    }
+};
 // @ 0x00ec56b0
-char cTestScript_s00ec51a0::ProcessMessage(int* msg, void* payload)
+char cTestScript_s00ec51a0::ProcessMessage(unsigned int messageID, void* message)
 {
-    int mstate = mMsgState;
-    if (mstate == 7 || mstate == 8)
+    if (mMsgState == 7 || mMsgState == 8)
         return 0;
 
-    char* pl = (char*)payload;
-    unsigned int k0 = 0, k1 = 0;
-    int step = mStep;
-    if (step == 1)
-    {
-        unsigned int id = (unsigned int)msg;
-        if (id < 0x5b98f53)
-        {
-            if (id == 0x5b98f52) { OpReset(1, 0); return 0; }
-            if (id == 0x44db12e)
-            {
-                if (payload == NULL)
-                    return 0;
+    if (mStep == 1) {
+        switch (messageID) {
+        case 0x44db12e:
+            if (message) {
                 mStep = 2;
-                (void)HandleMessage(0);
-                return 0;
+                HandleMessage(0);
             }
-            if (id != 0x5b96086)
-                return 0;
+            break;
+        case 0x5b96086:
+        case 0x5b98f52:
+        case 0x5c5594a:
+        case 0x5dd52c7:
+            OpReset(1, 0);
+            break;
         }
-        else
-        {
-            if (id != 0x5c5594a && id != 0x5dd52c7)
-                return 0;
-        }
-        OpReset(1, 0);
-        return 0;
-    }
-    else if (step == 4)
-    {
-        if ((unsigned int)msg == 0x1dd7bda9 && payload != NULL)
-        {
-            char* p1 = *(char**)(pl + 4);
-            if (p1 != NULL)
-            {
-                int type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                if (type == 0x226182d1)
-                {
-                    mStep++;
-                    (void)HandleMessage(0);
-                    mTimer.Restart();
-                    return 0;
-                }
+    } else if (mStep == 4) {
+        if (messageID == 0x1dd7bda9 && message) {
+            TestRequest_s00ec56b0* const request = ((TestRequestResult_s00ec56b0*)message)->mpRequest;
+            if (request && request->GetType() == 0x226182d1) {
+                ++mStep;
+                HandleMessage(0);
+                mTimer.Restart();
             }
         }
-        return 0;
-    }
-    else if (step == 5)
-    {
-        if ((unsigned int)msg == 0x1dd7bda9)
-        {
-            int isOne = *pl == 1;
-            char* p1 = *(char**)(pl + 4);
-            if (p1 != NULL)
-            {
-                int type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                if (type == 0x3053c62)
-                {
-                    if (isOne)
-                        return 0;
-                    int obj = *(int*)(pl + 4);
-                    if (*(int*)(obj + 0xc) != 3)
-                        return 0;
-                    unsigned long long number = 0;
-                    if (sscanf(*(const char**)(obj + 0x1c), "%I64u", &number) == 0)
-                        return 0;
-                    k0 = (unsigned int)number;
-                    k1 = (unsigned int)(number >> 32);
-                    void* found = FUN_00ec4430_s00ec5340(mVec34begin, mVec34end, &k0);
-                    if (found != mVec34end)
-                    {
-                        if (mFlag30 == 0)
-                        {
-                            Op4c80();
-                            mMsgState = 8;
-                            UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc04);
-                        }
-                        else
-                        {
-                            Op4c80();
-                            mMsgState = 7;
-                            UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc10);
-                        }
-                    }
-                    return 0;
-                }
-                type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                if (type == 0x30d6f6b)
-                {
-                    if (isOne)
-                        return 0;
-                    int a = *(int*)(p1 + 0xc);
-                    int b = *(int*)(p1 + 8);
-                    int base = *(int*)(a + 0x60);
-                    k0 = *(unsigned int*)(b * 0x118 + base + 0x10);
-                    k1 = *(unsigned int*)(b * 0x118 + base + 0x14);
-                }
-                else
-                {
-                    type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                    if (type != 0x30d7c0b || isOne)
-                        return 0;
-                    int a = *(int*)(p1 + 0x10);
-                    int b = *(int*)(p1 + 0xc);
-                    int base = *(int*)(b + 0x60);
-                    k0 = *(unsigned int*)(a * 0x118 + base + 0x10);
-                    k1 = *(unsigned int*)(a * 0x118 + base + 0x14);
-                }
-                void* found = FUN_00ec4430_s00ec5340(mVec34begin, mVec34end, &k0);
-                if (found != mVec34end)
-                {
-                    if (mFlag30 == 0)
-                    {
-                        Op4c80();
-                        mMsgState = 8;
-                        UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc04);
-                    }
-                    else
-                    {
-                        Op4c80();
-                        mMsgState = 7;
-                        UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc10);
-                    }
-                }
-            }
-            return 0;
-        }
-        else if ((unsigned int)msg == 0x9421c619)
-        {
-            if (mVec34begin != mVec34end)
-            {
-                unsigned int key[3];
-                key[0] = (unsigned int)((int*)pl)[0];
-                key[1] = (unsigned int)((int*)pl)[1];
-                key[2] = (unsigned int)((int*)pl)[2];
-                Pollinator_s00ec51a0* poll = FUN_0067cb30_s00ec51a0();
-                char ok = FUN_0054e530(POLL_ASSETDIR_51a0(poll), key, 0, false);
-                if (ok != 0)
-                {
-                    void* found = FUN_00ec4430_s00ec5340(mVec34begin, mVec34end, 0);
-                    if (found != mVec34end)
-                    {
-                        Op4e50(found);
-                        if (mVec34begin != mVec34end)
-                        {
-                            mTimer.Restart();
-                            return 0;
-                        }
-                        Op5100();
-                        return 0;
-                    }
-                }
-            }
-            return 0;
-        }
+    } else if (mStep == 5) {
+        ((TestRequests_s00ec56b0*)this)->OnRequestDone(messageID, message);
     }
     return 0;
 }
@@ -10338,7 +10376,7 @@ __forceinline void cTestScript::OnReset()
 __forceinline char cTestScript::StepMessage(char replay)
 { return ((cTestScript_s00ec51a0*)this)->HandleMessage(replay); }
 __forceinline void cTestScript::OnTick(int msg, void* args)
-{ ((cTestScript_s00ec51a0*)this)->ProcessMessage((int*)msg, args); }
+{ ((cTestScript_s00ec51a0*)this)->ProcessMessage(msg, args); }
 __forceinline void cTestScript::M_00ec5b10()
 { ((cTestScript_s00ec51a0*)this)->DebugDraw(); }
 __forceinline void cTestScript::M_00ec5c70()

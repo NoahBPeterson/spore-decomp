@@ -18,6 +18,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cViewer.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cHerd.h"
+#include "SP/cSpeciesProfile.h"
 #include "SP/cSPCreatureAnimal.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cNest.h"
@@ -456,9 +457,9 @@ class cHerd_s00c6_a550 : public RefObj
     unsigned char pad0fd[0x108 - 0xfd];
     float mNumBabies;                           // 0x108
     unsigned char pad10c[0x15c - 0x10c];
-    int mLocationState;                         // 0x15c
+    int mCreaturePersonality;                   // 0x15c
     void* mpNest;                               // 0x160
-    RefObj* mCreaturePersonality;               // 0x164
+    RefObj* mpHerdMom;                          // 0x164
     unsigned char pad168[0x190 - 0x168];
     u8 mbEnabled;                               // 0x190
     u8 mb191;                                   // 0x191
@@ -2451,24 +2452,22 @@ void SP::cNearNoun::SetEnabled()
 }  // namespace SP
 
 // @ 0x00c6ad60
-namespace SP {
-void __fastcall FUN_00c6ad60(void* ecx_this, void* edx)
+// A herd with a nest counts as monkeys while its species has graspers.
+void SP::cHerd::CheckForMonkeyPersonality()
 {
-    cHerd_s00c6_a550* self = (cHerd_s00c6_a550*)ecx_this;
-    void* h = (void*)self->mSpeciesKey;
-    if (!h)
+    const SP::cSpeciesProfile* const species = mpOwnerSpecies;
+    if (!species)
         return;
-    if (self->mLocationState == 0 && *(float*)((char*)h + 0x590) > gZeroF && self->mpNest != 0) {
-        self->mLocationState = 4;
+    if (mCreaturePersonality == kNone && species->num_graspers > gZeroF && mpNest != 0) {
+        mCreaturePersonality = kMonkey;
         return;
     }
-    if (self->mLocationState == 4) {
-        float f = *(float*)((char*)h + 0x590);
-        if (gEpsilon > f)
-            self->mLocationState = 0;
+    if (mCreaturePersonality == kMonkey) {
+        float graspers = species->num_graspers;
+        if (gEpsilon > graspers)
+            mCreaturePersonality = kNone;
     }
 }
-}  // namespace SP
 
 // @ 0x00c6adc0
 namespace SP {
@@ -2700,27 +2699,27 @@ bool __fastcall LoadModel(void* spatialThis, void* edx, SP::cIModelWorld * model
 namespace SP {
 void SP::cHerd_s00c6_a550::OnAnimalRemoved(void* animal)
 {
-    if (mCreaturePersonality == animal) {
-        if (mCreaturePersonality)
-            *(u32*)((char*)(*(void**)((char*)mCreaturePersonality + 0xb4c)) + 0x5fc) &= 0xffbfffff;
-        if (mCreaturePersonality) {
-            RefObj* o = mCreaturePersonality;
-            mCreaturePersonality = 0;
+    if (mpHerdMom == animal) {
+        if (mpHerdMom)
+            *(u32*)((char*)(*(void**)((char*)mpHerdMom + 0xb4c)) + 0x5fc) &= 0xffbfffff;
+        if (mpHerdMom) {
+            RefObj* o = mpHerdMom;
+            mpHerdMom = 0;
             o->Release();
         }
         for (int i = 0; i < mpHerdEnd - mpHerdBegin; ++i) {
             void* elem = mpHerdBegin[i];
             void* a = BuildingTarget((SP::cSPCreatureBase*)elem);
             if (a != animal && ((char(__cdecl*)(AnimalNoun*, void*))FUN_00c6af40)((AnimalNoun*)a, this)) {
-                RefObj* cur = mCreaturePersonality;
+                RefObj* cur = mpHerdMom;
                 if ((RefObj*)a != cur) {
                     if (a)
                         (*(void(__thiscall**)(void*))(*(char**)a))(a);
-                    mCreaturePersonality = (RefObj*)a;
+                    mpHerdMom = (RefObj*)a;
                     if (cur)
                         (*(void(__thiscall**)(void*))(*(char**)cur + 4))(cur);
                 }
-                *(u32*)((char*)(*(void**)((char*)mCreaturePersonality + 0xb4c)) + 0x5fc) |= 0x400000;
+                *(u32*)((char*)(*(void**)((char*)mpHerdMom + 0xb4c)) + 0x5fc) |= 0x400000;
                 break;
             }
         }
@@ -2954,10 +2953,10 @@ bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
             previous->Release();
         }
     }
-    if (mCreaturePersonality != 0 && mCreaturePersonality->IsValid()) {
-        RefObj* previous = mCreaturePersonality;
+    if (mpHerdMom != 0 && mpHerdMom->IsValid()) {
+        RefObj* previous = mpHerdMom;
         if (previous != 0) {
-            mCreaturePersonality = 0;
+            mpHerdMom = 0;
             previous->Release();
         }
     }
@@ -3964,7 +3963,7 @@ struct cHerdArchetype_s00c6e200 {
     float mScaleA;             // +0x374
     float mScaleB;             // +0x378
     char pad37c[0x38c - 0x37c];
-    int   mPersonality;        // +0x38c
+    int   defaultPersonality;  // +0x38c
     char pad390[0x3d8 - 0x390];
     int   mRespawnSpecies;     // +0x3d8
     int   mMinCount;           // +0x3dc
@@ -4012,8 +4011,8 @@ void SP::cHerd::UpdateFromArchetype(const SP::cSpeciesArchetype* pArchetype, boo
     }
 
     if (bForce || mCreaturePersonality == 0) {
-        mCreaturePersonality = (eCreaturePersonality)arch->mPersonality;
-        ((void (__fastcall*)(void*))&SP::FUN_00c6ad60)(this);
+        mCreaturePersonality = (eCreaturePersonality)arch->defaultPersonality;
+        CheckForMonkeyPersonality();
     }
 
     {

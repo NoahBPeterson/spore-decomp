@@ -1786,17 +1786,12 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 // @ 0x00668c80
 void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 {
-    struct KeyL {
-        unsigned int mInstance, mType, mGroup;
-        __forceinline KeyL(unsigned __int64 id, unsigned int type)
-            : mInstance((unsigned int)id), mType(type), mGroup((unsigned int)(id >> 32)) {}
-    };
     struct AssetData {
-        unsigned int a, b, c;
-        SP::cTelemetryItem* d;
+        EA::ResourceMan::Key key;
+        SP::cTelemetryItem* item;
     };
     struct H {
-        static __forceinline bool HasRes(EA::ResourceMan::Key* key) {
+        static inline bool HasRes(EA::ResourceMan::Key* key) {
             void* mgr = SP::ResourceManager();
             return ((bool(__thiscall*)(void*, EA::ResourceMan::Key*, int, int, int, int, int))VT(mgr)[3])
                 (mgr, key, 0, 0, 0, 0, 0);
@@ -1814,8 +1809,8 @@ void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
         SP::cTelemetryItem& item = static_cast<eastl::ListNode<SP::cTelemetryItem>*>(node)->mValue;
         EA::ResourceMan::Key key(item.mData.mpBegin[2].mUint, item.mData.mpBegin[1].mUint, item.mData.mpBegin[3].mUint);
         if (key.mInstance == 0 || H::HasRes(&key)) {
-            KeyL k2(idx++, item.mData.mpBegin[10].mUint);
-            AssetData tmp = { k2.mInstance, k2.mType, k2.mGroup, &item };
+            EA::ResourceMan::Key assetKey(idx++, item.mData.mpBegin[10].mUint, 0);
+            AssetData tmp = { assetKey, &item };
             AssetData* end = (AssetData*)self->end;
             if (end < (AssetData*)self->cap) {
                 self->end = end + 1;

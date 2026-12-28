@@ -46,7 +46,7 @@ extern int        gCell516c;        // 0x016b3c10  pool-0x54 handle used by the 
 
 // ---- engine helpers referenced by this TU ------------------------------------------------
 namespace SP {
-void  __cdecl sCellSetPosition(cCell* cell, const Vector3* pos);             // 0x00e5e590
+__declspec(noalias) void  __cdecl sCellSetPosition(cCell* cell, const Vector3* pos);             // 0x00e5e590
 void  __cdecl sCellSetOrientation(cCell* cell, const Quaternion* orient);    // 0x00e5e850
 float __cdecl sGetBoxSizeMultiplier2(int level, unsigned flags);             // 0x00e51ff0
 void  __cdecl sCellGetFacing(float* out, const cCell* cell);                 // 0x00e5eb20 (own TU)
@@ -213,26 +213,38 @@ struct cCellSpawnParams {
 
 namespace SP {
 
+// A Vector3 with the inline operators of the module's math library.
+struct PullVector : Vector3 {
+  PullVector() {}
+  PullVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+  PullVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+  PullVector(const PullVector& v) { x = v.x; y = v.y; z = v.z; }
+};
+static inline PullVector operator-(const PullVector& a, const PullVector& b) { return PullVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline PullVector operator+(const PullVector& a, const PullVector& b) { return PullVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline PullVector operator*(const PullVector& a, float f) { return PullVector(a.x * f, a.y * f, a.z * f); }
+static inline float Length(const PullVector& v) { float s = v.x * v.x; s += v.z * v.z; s += v.y * v.y; return (float)sqrt(s); }
+static inline PullVector Normalized(PullVector v) { PullVector out; normalized_safe(&out, &v); return out; }
+
+static __forceinline cObjectPool& CellPool() { return gspCellGame->mCells; }
+static __forceinline cCell* GetCell(int handle) { return (cCell*)CellPool().GetSafe(handle); }
+
 // @ 0x00e5f010
-void __cdecl sCellPullToward(int handleA, int handleB, float dist, char skipDistCheck) {
-  cObjectPool& cells = gspCellGame->mCells;
-  cCell* a = (cCell*)cells.GetSafe(handleA);
-  cCell* b = (cCell*)cells.GetSafe(handleB);
-  if (!b || !a)
-    return;
-  Vector3 delta;
-  delta.x = a->mPosition.x - b->mPosition.x;
-  delta.y = a->mPosition.y - b->mPosition.y;
-  delta.z = a->mPosition.z - b->mPosition.z;
-  if (skipDistCheck == 0 &&
-      dist < (float)sqrt((double)(delta.z * delta.z + delta.x * delta.x + delta.y * delta.y))) {
-    Vector3 dir;
-    normalized_safe(&dir, &delta);
-    Vector3 pos;
-    pos.x = b->mPosition.x + dir.x * dist;
-    pos.y = b->mPosition.y + dir.y * dist;
-    pos.z = b->mPosition.z + dir.z * dist;
-    sCellSetPosition(a, &pos);
+void __cdecl sCellPullToward(int handleA, int handleB, float dist, bool skipDistCheck) {
+  cCell* const a = GetCell(handleA);
+  cCell* const b = GetCell(handleB);
+  if (b && a) {
+    const PullVector origin(b->mPosition);
+    const PullVector delta = (const PullVector&)a->mPosition - origin;
+    if (!skipDistCheck && Length(delta) > dist) {
+      const PullVector move = Normalized(delta) * dist;
+      PullVector sum = origin;
+      sum.x += move.x;
+      sum.y += move.y;
+      sum.z += move.z;
+      const PullVector position(sum);
+      sCellSetPosition(a, &position);
+    }
   }
 }
 

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-010225d0 165 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) background tick; the original is an 842 byte sequence of per planet terraforming and star charge updates, the reconstruction covers the elapsed time accumulation, the 0x3e8 ms star step and the planet pass through the modelled services only; equiv UNSUPPORTED (unresolved UpdateTerraforming/GetPlanet/Tick/SimulateBackgroundTick) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

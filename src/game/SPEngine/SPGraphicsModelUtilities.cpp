@@ -847,6 +847,8 @@ struct ModelTextureBatch {
     uint32_t* mpEnd;    // +0x10
     char mOpaque14[0x64 - 0x14];
     void* mTarget;      // +0x64
+    struct CachedModel_007555d0* mModel;   // +0x68
+    bool CollectAndCache(cJob* job);
     bool ProcessSlot(cJob* job);
 };
 
@@ -5861,10 +5863,105 @@ void RefPtrVector::Resize(unsigned int newSize, int fillValue)
     mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
 }
 
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+void** CopyRefPtrRange(void** first, void** last, void** dest);         // 0x006f43e0
+void CollectTextures(void* model, void* textures, bool (*filter)(void*));   // 0x007140e0
+struct CountedTexture_007555d0 {                // SP::cTextureInstance: the count is at +8
+    void* mWords[2];
+    volatile long mnRefCount;
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+            _InterlockedIncrement(&mnRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct TextureRefPtr {                          // EA::AutoRefCount<SP::cTextureInstance>
+    CountedTexture_007555d0* mp;
+    TextureRefPtr(CountedTexture_007555d0* p) : mp(p) { if (mp) mp->AddRef(); }
+    TextureRefPtr(const TextureRefPtr& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    ~TextureRefPtr() { if (mp) mp->Release(); }
+};
+struct RefPtrVec {                              // eastl::vector of them
+    TextureRefPtr* mpBegin;
+    TextureRefPtr* mpEnd;
+    TextureRefPtr* mpCapacity;
+    __declspec(noalias) void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
+    void push_back(const TextureRefPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TextureRefPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    TextureRefPtr* FindBefore(TextureRefPtr* last, void* texture) const
+    {
+        TextureRefPtr* const end = last;
+        TextureRefPtr* it = mpBegin;
+        while (it != end && it->mp != texture)
+            ++it;
+        return it;
+    }
+};
+struct FixedTextureVec {                        // eastl::fixed_vector of 16
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocator[2];
+    int    mOwned;                              // the word before the elements: set when they are on the heap
+    void*  mBuffer[16];
+    FixedTextureVec() : mOwned(0) { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    ~FixedTextureVec()
+    {
+        ((VecBase*)this)->DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(void** first, void** last)
+    {
+        void** const newEnd = CopyRefPtrRange(last, mpEnd, first);
+        ((VecBase*)this)->DestroyRange(newEnd, mpEnd);
+        mpEnd -= last - first;
+    }
+};
+struct CachedModel_007555d0 {                   // cGameModelResource
+    char   pad000[0xf4];
+    void** mpMeshes;                            // +0xf4
+    void** mpMeshesEnd;                         // +0xf8
+    char   pad0fc[0x13c - 0xfc];
+    void*  mpCollision;                         // +0x13c
+};
+
 // @ 0x007555d0
-void ModelNoop(void* self)
+// Writes the model's collision tree, then gathers every texture its meshes use so ProcessSlot can cache them.
+bool ModelTextureBatch::CollectAndCache(cJob* job)
 {
-    (void)self;
+    CachedModel_007555d0* const model = mModel;
+    if (model->mpCollision) {
+        void* const target = mTarget;
+        if (!FUN_006b4b60(model->mpCollision, target, 0, 0))
+            return false;
+    }
+    FixedTextureVec textures;
+    for (int i = 0, n = (int)(model->mpMeshesEnd - model->mpMeshes); i < n; ++i) {
+        void* const mesh = model->mpMeshes[i];
+        if (mesh) {
+            textures.clear();
+            CollectTextures(mesh, &textures, 0);
+            for (void** it = textures.mpBegin; it != textures.mpEnd; ++it) {
+                CountedTexture_007555d0* const texture = (CountedTexture_007555d0*)*it;
+                if (((RefPtrVec&)mpBegin).FindBefore((TextureRefPtr*)mpEnd, texture) == (TextureRefPtr*)mpEnd)
+                    ((RefPtrVec&)mpBegin).push_back(TextureRefPtr(texture));
+            }
+        }
+    }
+    job->mSlot = 0;
+    return job->Continuation(FUN_00753fa0, this);
 }
 
 struct MeshRefVecOps {

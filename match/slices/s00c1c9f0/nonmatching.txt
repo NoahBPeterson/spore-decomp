@@ -24,4 +24,4 @@
 
 
 
-00c1cf20  467 cSPCreatureBase::FUN_00c1cf20(void): hash-table + rbtree teardown, with the tail jmp to +0xc151b0.  We reproduce the +0xc19940(0) call, both PHTable walks (release the +0x04 object at +0xc slot, addref the +0x08 chain object, FreeBuckets(buckets,count)) and the +0x0d68 table, the +0x0e08 rbtree clear and the two +0xbfcae0 sub-object resets.  The original is 511 bytes; ours 405.  The bucket-array first-entry scan, the rbtree successor walk and the per-node refcount scheduling differ, and our clear uses the plain begin=end form rather than the original memcpy(end,end,0).  equiv UNSUPPORTED only 0/400 inputs valid (discards: fault(read)=356, fake-arity=20)
+00c1cf20 3 regalloc: size exact but for one byte of alignment, c2force-equivalent (two register directives): retail keeps each hash iterator bucket in ebx and the map in edi, ours the reverse

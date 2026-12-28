@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c998c0 627 cTribe::ReserveToolsSlots; the action-circle clear, the tool slot reservation and the per-object slot loop are modelled, but the SSE compare guards and the transform argument staging differ (904 vs 874 bytes). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast  equiv: WEAK 121/400 valid, 20.1% coverage (need 200 valid / 60%)

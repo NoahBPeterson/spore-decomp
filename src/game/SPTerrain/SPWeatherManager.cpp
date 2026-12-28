@@ -1219,6 +1219,62 @@ static __forceinline MapUV_s00fc_4cd0 DirToMapUV_s00fc_4cd0(const Vec3_s00fc_4cd
     return r;
 }
 
+template <class T>
+static __forceinline void StoreMapUV(MapUV_s00fc_4cd0& r, const Vec3_s00fc_4cd0& dir,
+                                     const cTerrainMap_s00fc_4cd0<T>* map)
+{
+    int size = map->mFaceSize;
+    float ax = fabsf(dir.x);
+    float ay = fabsf(dir.y);
+    float az = fabsf(dir.z);
+    float half = (float)size * 0.5f;
+    if (az >= ax && az >= ay) {
+        r.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        r.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+        r.face = (dir.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        r.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        r.face = (dir.y >= 0.0f) ? 4 : 5;
+    } else {
+        r.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        r.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        r.face = (dir.x >= 0.0f) ? 2 : 3;
+    }
+    if (r.x == size) r.x--;
+    if (r.y == size) r.y--;
+}
+
+// The effect's cTransform: scale, then rotation, then translation.
+struct WeatherRotation { Vec3_s00fc_4cd0 x, y, z; };
+__forceinline Vec3_s00fc_4cd0 RotateVector(const Vec3_s00fc_4cd0& v, const WeatherRotation& m)
+{
+    Vec3_s00fc_4cd0 r;
+    r.x = v.y * m.y.x;
+    r.x += v.z * m.z.x;
+    r.x += v.x * m.x.x;
+    r.y = (v.x * m.x.y + v.y * m.y.y) + v.z * m.z.y;
+    r.z = (v.x * m.x.z + v.y * m.y.z) + v.z * m.z.z;
+    return r;
+}
+struct WeatherTransform {
+    unsigned short mFlags, mModificationCount;
+    Vec3_s00fc_4cd0 mTranslation;
+    float mScale;
+    WeatherRotation mRotation;
+    __forceinline void TransformPoint(Vec3_s00fc_4cd0& p) const
+    {
+        if (mFlags & 2)
+            p = RotateVector(p, mRotation);
+        Vec3_s00fc_4cd0 scaled;
+        scaled.x = mScale * p.x;
+        scaled.y = mScale * p.y;
+        scaled.z = mScale * p.z;
+        p.x = mTranslation.x + scaled.x;
+        p.y = mTranslation.y + scaled.y;
+        p.z = mTranslation.z + scaled.z;
+    }
+};
 struct cWeatherCell_s00fc_4cd0 {
     uint32_t pad00[2];
     float    mElapsed;
@@ -1227,9 +1283,7 @@ struct cWeatherCell_s00fc_4cd0 {
 };
 struct cWeatherSim_s00fc_4cd0 {
     uint32_t pad00[0x42];
-    uint8_t  mFlags108;
-    uint8_t  pad109[3];
-    float    m10C, m110, m114, m118, m11C, m120, m124, m128, m12C, m130, m134, m138, m13C;
+    WeatherTransform mTransform;
 };
 
 // Any polymorphic object stored by pointer in the manager: only its vtable shape matters here.
@@ -1812,54 +1866,16 @@ bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint
     if (cell->mDuration <= elapsed)
         return false;
 
-    float x = cell->mX;
-    float y = cell->mY;
-    float z = cell->mZ;
-
-    int face = 2;
+    Vec3_s00fc_4cd0 pos;
+    pos.x = cell->mX;
+    pos.y = cell->mY;
+    pos.z = cell->mZ;
     float ratio = elapsed / cell->mDuration;
-
-    float px = x, py = y, pz = z;
-    if (sim->mFlags108 & 2) {
-        px = (sim->m128 * y + sim->m134 * z) + x * sim->m11C;
-        py = (sim->m12C * y + sim->m120 * x) + sim->m138 * z;
-        pz = (sim->m130 * y + sim->m124 * x) + sim->m13C * z;
-    }
-
-    float scale = sim->m118;
-    float sx = sim->m10C + scale * px;
-    float sy = sim->m110 + scale * py;
-    float sz = sim->m114 + scale * pz;
-
-    float ax = fabsf(sx), ay = fabsf(sy), az = fabsf(sz);
-
-    cTerrainMap_s00fc_4cd0<float>* map =
-        reinterpret_cast<cTerrainMap_s00fc_4cd0<float>*>(gGlobalCloudMap);
-    int size = map->mFaceSize;
-    float half = (float)size * 0.5f;
-
+    sim->mTransform.TransformPoint(pos);
     MapUV_s00fc_4cd0 uv;
-    int ix, iy;
-    if (az >= ax && az >= ay) {
-        ix = SseTruncToInt((sx / sz + 1.0f) * half);
-        iy = SseTruncToInt((sy / az + 1.0f) * half);
-        face = (sz >= 0.0f) ? 0 : 1;
-    } else if (ay >= ax) {
-        ix = SseTruncToInt((sz / sy + 1.0f) * half);
-        iy = SseTruncToInt((sx / ay + 1.0f) * half);
-        face = (sy >= 0.0f) ? 4 : 5;
-    } else {
-        ix = SseTruncToInt((sy / sx + 1.0f) * half);
-        iy = SseTruncToInt((sz / ax + 1.0f) * half);
-        face = (sx >= 0.0f) ? 2 : 3;
-    }
-    if (ix == size) ix--;
-    if (iy == size) iy--;
-    uv.x = ix;
-    uv.y = iy;
-    uv.face = face;
-
-    if (map != 0 && gWeatherFloatA < ratio) {
+    StoreMapUV(uv, pos, reinterpret_cast<cTerrainMap_s00fc_4cd0<float>*>(gGlobalCloudMap));
+    cTerrainMap_s00fc_4cd0<float>* map = reinterpret_cast<cTerrainMap_s00fc_4cd0<float>*>(gGlobalCloudMap);
+    if (map != 0 && ratio > gWeatherFloatA) {
         float value = map->GetCubeValue(uv) - gWeatherFloatB;
         if (value < 0.0f)
             value = 0.0f;

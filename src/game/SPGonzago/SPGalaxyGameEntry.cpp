@@ -2913,7 +2913,7 @@ extern "C" const char kAppZoneName[];   // 0x013ebc58 "App"
 extern "C" int  DAT_013ebc58;      // 0x013ebc58  "App"
 extern "C" int  g_simulatorName_13f09b4;      // 0x013f09b4  "Simulator"
 
-extern "C" int iswctype(int ch, int type);                   // import
+extern "C" __declspec(dllimport) int __cdecl iswctype(int ch, int type);
 typedef unsigned char  byte;
 typedef unsigned short wchar16;
 void  operator delete[](void* p) throw();                                   // 0x00f47380
@@ -3115,7 +3115,7 @@ public:
     void      FUN_00dee9a0(float a, float b);
     void      FUN_00dee770(uint32_t id, void* refObj);
     void      FUN_00dee800(uint32_t id, uint32_t imageId);
-    char      FUN_00def050(void* nameObj);
+    bool      CheckFileName(eastl::basic_string<wchar_t>& fileName);   // 0x00def050
 };
 }
 namespace SP {
@@ -4284,7 +4284,7 @@ struct Buf178 {
     Buf178& operator=(const Buf178& o) { sub_dfb720(&o); return *this; }
 };
 struct Blob23c {
-    u8 raw[0x19b8];
+    u8 raw[0x29b8];
     __forceinline int* sub_dff650(const Blob23c* src);
     Blob23c& operator=(const Blob23c& o) { sub_dff650(&o); return *this; }
 };
@@ -11287,80 +11287,79 @@ void SG::FUN_00de20e0(int nSelectedId)
     }
 }
 
+#include "EA/Point2DT.h"
+struct WindowIDs_00de2180 {                                                 // a group's vector of window ids
+    int* mpBegin;
+    int* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return mpBegin[i]; }
+};
+struct GroupIterator_00de2180 {                                             // eastl::hashtable_iterator
+    SGGroup* mpNode;
+    SGGroup** mpBucket;
+    GroupIterator_00de2180(SGGroup* pNode, SGGroup** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    explicit GroupIterator_00de2180(SGGroup** ppBucket) : mpNode(*ppBucket), mpBucket(ppBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    SGGroup* operator->() const { return mpNode; }
+    WindowIDs_00de2180& WindowIDs() const { return (WindowIDs_00de2180&)mpNode->mpWindowIDsBegin; }
+};
+static inline GroupIterator_00de2180 Begin_00de2180(const HT& groups)
+{
+    GroupIterator_00de2180 it(groups.mpBuckets);
+    if (!it.mpNode)
+        it.IncrementBucket();
+    return it;
+}
+static inline GroupIterator_00de2180 End_00de2180(const HT& groups) { return GroupIterator_00de2180(groups.mpBuckets + groups.mnBuckets); }
+
+// Refreshes the galaxy screen's buttons for the cursor's place: the windows of a group show only while the cursor is
+// in the group's own window.
 // @ 0x00de2180
 void SG::FUN_00de2180(float fScreenX, float fScreenY, int nActiveKey)
 {
-    EA::UTFWin::IWindow* pWindow;
-    unsigned nIndex;
-    int nHoverKey;
-    unsigned nCount;
-    SGGroup** ppBucketCur;
-    SGGroup* pNode;
-    SGGroup** ppBucket;
-    float ptLocal[2];
-
     FUN_00de1e50(fScreenX, fScreenY, nActiveKey);
     FUN_00de20e0(nActiveKey);
-    nActiveKey = 0;
-    if (mpLayout != 0) {
-        SGGroup** ppBuckets = mHoverGroups.mpBuckets;
-        pNode = *ppBuckets;
-        ppBucket = ppBuckets;
-        if (pNode == 0) {
-            ppBucket = ppBuckets + 1;
-            nHoverKey = (int)*ppBucket;
-            while (nHoverKey == 0) {
-                ppBucket = ppBucket + 1;
-                nHoverKey = (int)*ppBucket;
-            }
-            pNode = *ppBucket;
-        }
-        nHoverKey = 0;
-        ppBucketCur = ppBucket;
-        if (pNode != ppBuckets[mHoverGroups.mnBuckets]) {
-            do {
-                pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
-                if (pWindow != 0) {
-                    ((void(__thiscall*)(void*, float, float, float*))(
-                        (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
-                    bool bInside = ((char(__thiscall*)(void*, float, float))(
-                        (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
-                    if (!bInside) {
-                        nIndex = 0;
-                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
-                        ppBucketCur = ppBucket;
-                        if (nCount != 0) {
-                            do {
-                                pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
-                                if (pWindow != 0) {
-                                    pWindow->SetFlag(1, false);
-                                }
-                                nIndex = nIndex + 1;
-                            } while (nIndex < nCount);
-                        }
-                    } else if ((((int)pNode->mpWindowIDsEnd - (int)pNode->mpWindowIDsBegin) >> 2) != 0) {
-                        pWindow = mpLayout->FindWindowByID((int)(size_t)pNode->mpWindowIDsBegin, true);
-                        nIndex = pWindow->GetFlags();
-                        if ((nIndex & 1) != 0) {
-                            nActiveKey = (int)(size_t)pNode->mpWindowIDsBegin;
-                            mnActiveKey = nActiveKey;
-                        }
+    int nShown = 0;
+    if (mpLayout) {
+        for (GroupIterator_00de2180 it = Begin_00de2180(mHoverGroups); it.mpNode != End_00de2180(mHoverGroups).mpNode; it.Increment()) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(it->mKey, true);
+            if (pWindow) {
+                EA::Point2DT<float> local;
+                pWindow->ScreenToWindow(EA::Point2DT<float>(fScreenX, fScreenY), local);
+                if (!pWindow->IsPointInWindow(local)) {
+                    for (unsigned i = 0, nCount = it.WindowIDs().size(); i < nCount; ++i) {
+                        EA::UTFWin::IWindow* const pShown = mpLayout->FindWindowByID(it.WindowIDs()[i], true);
+                        if (pShown)
+                            pShown->SetFlag(1, false);
+                    }
+                } else if (it.WindowIDs().size() > 0) {
+                    if (mpLayout->FindWindowByID(it.WindowIDs()[0], true)->GetFlags() & 1) {
+                        mnActiveKey = it.WindowIDs()[0];
+                        nShown = mnActiveKey;
                     }
                 }
-                pNode = pNode->mpNext;
-                while (pNode == 0) {
-                    SGGroup** ppNext = ppBucketCur + 1;
-                    ppBucketCur = ppBucketCur + 1;
-                    ppBucket = ppBucketCur;
-                    pNode = *ppNext;
-                }
-                nHoverKey = nActiveKey;
-            } while (pNode != mHoverGroups.mpBuckets[mHoverGroups.mnBuckets]);
+            }
         }
-        if (mnHoverWindowId != 0 &&
-            (pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true),
-             pWindow != 0)) {
-            pWindow->SetFlag(1, nHoverKey == 0 || nHoverKey == mnHoverWindowId);
+        if (mnHoverWindowId) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true);
+            if (pWindow) {
+                if (nShown == 0 || nShown == mnHoverWindowId)
+                    pWindow->SetFlag(1, true);
+                else
+                    pWindow->SetFlag(1, false);
+            }
         }
     }
 }
@@ -15618,62 +15617,52 @@ void cGalaxyGameEntryUIStateMachine::StartNewGameZoom()
 void cGalaxyGameEntryUIStateMachine::Update(int arg)
 {
     (void)arg;
-    if (!mpGameInfo || gpGGE->mb1f0)
-        return;
-
-    if (mCountdown > 0) {
-        if (mpGameInfo->mbAC) {
-            if (mCountdown == 2) {
-                StopZoomTransition();
-                --mCountdown;
-                return;
+    if (mpGameInfo && !gpGGE->mb1f0) {
+        if (mCountdown > 0) {
+            if (mpGameInfo->mbAC) {
+                if (mCountdown == 2) {
+                    StopZoomTransition();
+                    --mCountdown;
+                    return;
+                }
+            } else {
+                if (mCountdown == 2) {
+                    FUN_00de3be0(mpGameInfo);
+                    --mCountdown;
+                    return;
+                }
             }
-        } else {
-            if (mCountdown == 2) {
-                FUN_00de3be0(mpGameInfo);
-                --mCountdown;
-                return;
+            if (mCountdown == 1 && !gpGGE->mb140 && mpGameInfo->mA8 != 0) {
+                if (!((cSelf_s00e3_6e00*)GetAux410())->FUN_00e36e00())
+                    mCountdown = 2;
             }
-        }
-        if (mCountdown == 1 && !gpGGE->mb140 && mpGameInfo->mA8 != 0) {
-            if (!((cSelf_s00e3_6e00*)GetAux410())->FUN_00e36e00())
-                mCountdown = 2;
-        }
-        --mCountdown;
-        return;
-    }
-
-    if (gpGGE->mb140) {
-        gpGGE->NotifyStateChange(2, false);
-        ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
-        return;
-    }
-
-    if (mpGameInfo->mbAC) {
-        SpawnBehaviorMessage(mpGameInfo);
-        bool bOk;
-        WString path(mpGameInfo->mPath.mpBegin, &bOk);
-        path = PathJoin(path, gpSporePathBegin);
-        const wchar_t* text = path.mpBegin;
-        uint32_t a;
-        uint32_t b;
-        cGameMode* const mode = (cGameMode*)::SP::GamePersistenceManager();
-        if (!mode->QualifyName(text, &a, &b) && a == 0 && b == 0)
-            mpGameInfo->m8C = 3;
-        if (mpGameInfo->m8C == 3) {
-            ((cLocale*)LocaleManager())->GetCalloutText()->SetText(text, 0);
-            CalloutMessageBox(0, &kNotFoundText);
+            --mCountdown;
+        } else if (gpGGE->mb140) {
             gpGGE->NotifyStateChange(2, false);
-            return;
+            ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
+        } else if (mpGameInfo->mbAC) {
+            SpawnBehaviorMessage(mpGameInfo);
+            bool bOk;
+            WString path(mpGameInfo->mPath.mpBegin, &bOk);
+            path = PathJoin(path, gpSporePathBegin);
+            const wchar_t* text = path.mpBegin;
+            uint32_t a;
+            uint32_t b;
+            if (!((cGameMode*)::SP::GamePersistenceManager())->QualifyName(text, &a, &b) && a == 0 && b == 0)
+                mpGameInfo->m8C = 3;
+            if (mpGameInfo->m8C == 3) {
+                ((cLocale*)LocaleManager())->GetCalloutText()->SetText(text, 0);
+                CalloutMessageBox(0, &kNotFoundText);
+                gpGGE->NotifyStateChange(2, false);
+            } else {
+                EnterPlanet(mpGameInfo->mPath);
+            }
+        } else if (mpGameInfo->mA8 != 0) {
+            StartGame();
+        } else {
+            StartNewGameZoom();
         }
-        EnterPlanet(mpGameInfo->mPath);
-        return;
     }
-
-    if (mpGameInfo->mA8 != 0)
-        StartGame();
-    else
-        StartNewGameZoom();
 }
 
 // @ 0x00dec360
@@ -17770,43 +17759,107 @@ void SP::Wrapper::FUN_00def020()
     }
 }
 
-// @ 0x00def050
-char SP::GalaxyUI::FUN_00def050(void* nameObj)
-{
-    // NOTE: approximate reimplementation of the retail in-place wstring sanitation
-    // (strip leading characters that are not alpha-numeric, then runs of separators).
-    wchar16** s     = (wchar16**)nameObj;
-    wchar16*  begin = s[0];
-    wchar16*  end   = s[1];
-    char      changed = 0;
-    while (begin != end && !iswctype(*begin, 0x107)) {
-        for (wchar16* p = begin; p + 1 != end; ++p)
-            *p = p[1];
-        if (end != begin) --end;
-        changed = 1;
+// The rest of eastl::basic_string<wchar_t> that CheckFileName uses in line, on the "Simulator" allocator.
+struct NameString : eastl::basic_string<wchar_t> {
+    enum { npos = 0xffffffff };
+    explicit NameString(const wchar_t* text)
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(text); }
+    NameString(const wchar_t* first, const wchar_t* last)
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(first, last); }
+    explicit NameString(uint32_t n)                                             // empty, with room for n
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; AllocateSelf(n + 1); *mpEnd = 0; }
+    ~NameString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    if (begin != end) {
-        static const wchar16 kBad[] = { '.', ',', '/', '?', ']', '$', '[', '{',
-                                        '\\', '|', ';', ':', '*', '\'', '"', 0 };
-        wchar16* w = begin;
-        while (w != end) {
-            char bad = 0;
-            for (int i = 0; kBad[i] != 0; ++i)
-                if (*w == kBad[i]) { bad = 1; break; }
-            if (bad) {
-                changed = 1;
-                wchar16* q = w;
-                while (q != end && *q == *w) ++q;
-                for (wchar16* p = q; p != end; ++p)
-                    *(w + (p - q)) = *p;
-                end -= (q - w);
-            } else {
-                ++w;
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            ((eastl::wide_string*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    static const uint32_t& Min(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+    NameString substr(uint32_t position, uint32_t n) const
+    { return NameString(mpBegin + position, mpBegin + position + Min(n, size() - position)); }
+    uint32_t find_first_of(const NameString& x, uint32_t position = 0) const
+    { return find_first_of(x.mpBegin, position, (uint32_t)(x.mpEnd - x.mpBegin)); }
+    uint32_t find_first_of(const wchar_t* set, uint32_t position, uint32_t n) const
+    {
+        if (position < (uint32_t)(mpEnd - mpBegin)) {
+            const wchar_t* const first = mpBegin + position;
+            const wchar_t* const found = FindFirstOf(first, mpEnd, set, set + n);
+            if (found != mpEnd)
+                return (uint32_t)(found - mpBegin);
+        }
+        return npos;
+    }
+private:
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        const uint32_t n = (uint32_t)(last - first);
+        AllocateSelf(n + 1);
+        mpEnd = Copy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    static wchar_t* Copy(const wchar_t* first, const wchar_t* last, wchar_t* to)
+    {
+        const size_t bytes = (size_t)(last - first) * sizeof(wchar_t);
+        memcpy(to, first, bytes);
+        return (wchar_t*)((char*)to + bytes);
+    }
+    static const wchar_t* FindFirstOf(const wchar_t* p, const wchar_t* pEnd, const wchar_t* set, const wchar_t* setEnd)
+    {
+        for (; p != pEnd; ++p) {
+            for (const wchar_t* s = set; s != setEnd; ++s) {
+                if (*p == *s)
+                    return p;
             }
         }
+        return pEnd;
     }
-    s[0] = begin;
-    s[1] = end;
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            const uint32_t bytes = n * sizeof(wchar_t);
+            mpBegin = (wchar_t*)operator new[](bytes, gSimulatorName, 0, 0, (const char*)g_013ebb38, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = (wchar_t*)((char*)mpBegin + bytes);
+        } else {
+            mpBegin = gEmptyString16;
+            mpEnd = gEmptyString16;
+            mpCapacity = gEmptyString16 + 1;
+        }
+    }
+};
+inline NameString operator+(const NameString& a, const NameString& b)
+{
+    NameString result(a.size() + b.size());
+    ((eastl::wide_string&)result).append(a.mpBegin, a.mpEnd);
+    ((eastl::wide_string&)result).append(b.mpBegin, b.mpEnd);
+    return result;
+}
+
+// Drops leading characters that are not letters or digits, then every character a file name may not have.
+// Returns whether the name changed.
+// @ 0x00def050
+bool SP::GalaxyUI::CheckFileName(eastl::basic_string<wchar_t>& fileName)
+{
+    NameString& name = (NameString&)fileName;
+    bool changed = false;
+    while (name.size() > 0 && !iswctype(name.mpBegin[0], 0x107)) {
+        changed = true;
+        name = name.substr(1, name.size() - 1);
+    }
+    const NameString invalid(L".,/?]$[{}\\|;:*'\"");
+    for (;;) {
+        const uint32_t position = name.find_first_of(invalid);
+        if (position == NameString::npos)
+            break;
+        changed = true;
+        name = name.substr(0, position) + name.substr(position + 1, name.size());
+    }
     return changed;
 }
 
@@ -17967,7 +18020,7 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::FUN_00def7c0(WStr* str)
         }
     }
     t1013 = (int)(t1006);
-    t1006 = (int)((SP::GalaxyUI*)((t1013)))->FUN_00def050((void*)((unsigned int)((int)(a4))));
+    t1006 = (int)((SP::GalaxyUI*)((t1013)))->CheckFileName(*(eastl::basic_string<wchar_t>*)a4);
     if ((unsigned char)(t1006) != (unsigned char)0 || t1009 != (unsigned char)0) {
         t1009 = true;
     }
@@ -20798,37 +20851,49 @@ void cDownloadDialog::FUN_00df6040()
         DAT_016a16a4 = b;
 }
 
+struct LabelRect_df6140 {
+    float l, t, r, b;
+    LabelRect_df6140() {}
+    LabelRect_df6140(const LabelRect_df6140& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+};
+struct LabelWindow_df6140 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual const LabelRect_df6140& GetLocation();                        // +0x34
+    virtual const LabelRect_df6140& GetArea();                            // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void SetLocation(float x, float y);                           // +0x64
+};
+struct LabelEntry_df6140 { char mPad00[0xac]; bool mKeepOnScreen; char mPadAd[0xb8 - 0xad]; cSPUILayout* mpLayout; };
+template <class T> static __forceinline const T& MinOf_df6140(const T& a, const T& b) { return a < b ? a : b; }
+template <class T> static __forceinline const T& MaxOf_df6140(const T& a, const T& b) { return a < b ? b : a; }
+
+// Centres an entry's label on a point, inside the screen's margins, and moves it only when it is off by more than four pixels.
 // @ 0x00df6140
-bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
+bool cDownloadDialog::FUN_00df6140(Obj* object, float x, float y)
 {
-    if (*(void**)((char*)a + 0xb8) == 0)
-        return false;
-    cSPUILayout_s00df_5670* lay = *(cSPUILayout_s00df_5670**)((char*)a + 0xb8);
-    IWinNode* w = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x2e5a4a8, 0);
-    if (w) {
-        Vector4 area;
-        SPUIHelpers_GetMainWindowArea_s00df_5670(&area);
-        Vector4* r1 = w->v38();
-        float a0 = r1->x, a1 = r1->y, a2 = r1->z, a3 = r1->w;
-        Vector4* r2 = w->v34();
-        float p0 = r2->x, p1 = r2->y;
-        x = x - (a2 - a0) * DAT_01471064;
-        y = y - (a3 - a1) * DAT_01471064;
-        if (*(char*)((char*)a + 0xac) != 0) {
-            float ty = (area.z - area.x) - gSavedGameBottomMargin;
-            float tx = (area.w - area.y) - gSavedGameRightMargin;
-            float limx = gSavedGameLeftMargin;
-            float limy = gSavedGameTopMargin;
-            if (y <= ty) { /* keep y */ } else y = ty;
-            if (limy <= y) y = limy;
-            if (x <= tx) { /* keep x */ } else x = tx;
-            if (limx <= x) x = limx;
+    const LabelEntry_df6140* const entry = (const LabelEntry_df6140*)object;
+    LabelWindow_df6140* const window = entry->mpLayout ? (LabelWindow_df6140*)entry->mpLayout->FindWindowByID(0x2e5a4a8, false) : 0;
+    if (window) {
+        LabelRect_df6140 area;
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+        const LabelRect_df6140 rect = window->GetArea();
+        const LabelRect_df6140 position = window->GetLocation();
+        float left = x - (rect.r - rect.l) * 0.5f;
+        float top = y - (rect.b - rect.t) * 0.5f;
+        if (entry->mKeepOnScreen) {
+            const float minX = gSavedGameLeftMargin;
+            const float maxX = area.r - area.l - gSavedGameRightMargin;
+            const float minY = gSavedGameTopMargin;
+            const float maxY = area.b - area.t - gSavedGameBottomMargin;
+            top = MaxOf_df6140(MinOf_df6140(maxY, top), minY);
+            left = MaxOf_df6140(MinOf_df6140(maxX, left), minX);
         }
-        if (fabsf(p0 - x) > DAT_014853e0 || fabsf(p1 - y) > DAT_014853e0) {
-            w->v64(x, y);
-        }
+        if (fabsf(position.l - left) > 4.0f || fabsf(position.t - top) > 4.0f)
+            window->SetLocation(left, top);
     }
-    return w != 0;
+    return window != 0;
 }
 
 struct DD_df6330 {
@@ -26562,81 +26627,122 @@ PropBaseA22& PropBaseA22::sub_dffa30(const PropBaseA22& x)
     return *this;
 }
 
+struct EditedResource {                                     // EA::ResourceMan::IResource
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual void* AsInterface(u32 id);                      // +0x0c
+};
+struct EditedResourceRef {                                  // EA::AutoRefCount
+    EditedResource* mpObject;
+    EditedResourceRef() : mpObject(0) {}
+    ~EditedResourceRef() { if (mpObject) mpObject->Release(); }
+    EditedResource** AsPPTypeParam()
+    {
+        if (mpObject) {
+            EditedResource* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    EditedResource* operator->() const { return mpObject; }
+    operator EditedResource*() const { return mpObject; }
+};
+struct EditedResourceManager {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, EditedResource** ppResource, u32, u32, u32, u32);   // +0x0c
+};
+struct EditedNameRef {                                      // EA::AutoRefCount of the resource's name object
+    EditedResource* mpObject;
+    EditedNameRef(EditedResource* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~EditedNameRef() { if (mpObject) mpObject->Release(); }
+    operator EditedResource*() const { return mpObject; }
+    ::EditorObject* operator->() const { return (::EditorObject*)mpObject; }
+};
+struct __declspec(align(8)) EditedAsset : PropBaseA22 {
+    EditedAsset() { sub_f2e7d0(); }
+    ~EditedAsset() { ((cUISpaceRes*)this)->Destroy(); }
+};
+struct EditedAssetEntry { u32 mWords[14]; };                // EditorEntry, copied as words
+struct EditedName {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    __forceinline void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+struct EditorWindow {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c();
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44();
+    virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5c();
+    virtual void Slot60(); virtual void Slot64(); virtual void Slot68(); virtual void Slot6c(); virtual void Slot70(); virtual void Slot74();
+    virtual void Slot78();
+    virtual void SetFlag(int flag, u8 on);                  // +0x7c
+    virtual void SetCaption(int text);                      // +0x80
+};
+
+// Reloads the edited asset: its name, its entries, its picture and its caption.
 // @ 0x00dffda0
 void cEditorModeUI_s00df_f790::sub_dffda0()
 {
-    void* local = 0;
-    void* rm = SP::ResourceManager();
-    if (local) { void* t = local; local = 0; releaseHandle(t); }
-    char ok = ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
-               (*(void***)rm)[3])(rm, (int*)&keyA, &local, 0, 0, 0, 0);
-    if (ok) {
-        PropBaseA22 tmp;
-        tmp.sub_f2e7d0();
-        tmp.sub_dffa30(*(const PropBaseA22*)local);
-        tmp.sub_f2b3d0();
-        ((cRecordMap*)(*(int*)0x16a1344 + 0x3c))->FUN_00de9dc0((int*)&keyA);
-        if (tmp.f175 == 0) {
-            keyC.mInstance = 0; keyC.mType = 0; keyC.mGroup = 0;
-            b7c = 1;
-            if (wstr.b != wstr.e) { *(u16*)wstr.b = 0; wstr.e = wstr.b; }
-            b7f = 1;
-        } else {
-            b7c = 0;
-            b7f = 0;
-            if (wstr.b != wstr.e) { *(u16*)wstr.b = 0; wstr.e = wstr.b; }
-            keyC.mInstance = tmp.blk130[0];
-            keyC.mType = tmp.blk130[1];
-            keyC.mGroup = tmp.blk130[2];
+    EditedResourceRef resource;
+    if (((EditedResourceManager*)SP::ResourceManager())->GetResource(keyA, resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        EditedAsset asset;
+        asset.sub_dffa30(*(const PropBaseA22*)(EditedResource*)resource);
+        asset.sub_f2b3d0();
+        ((cRecordMap*)&kGUI_PanelIDs_s00df_9650->mMap3C)->FUN_00de9dc0(&keyA);
+        if (asset.f175) {
+            b7c = false;
+            b7f = false;
+            ((EditedName&)wstr).clear();
+            keyC = *(const EA::ResourceMan::Key*)asset.blk130;
             if (!f00eed920((int)&keyC, (int)&wstr)) {
-                void* prof = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(keyC);
-                if (prof) ((Species*)prof)->sub_4da330(&wstr);
+                Species* profile = (Species*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(keyC);
+                if (profile)
+                    profile->sub_4da330(&wstr);
             }
+        } else {
+            b7c = true;
+            keyC = EA::ResourceMan::Key(0, 0, 0);
+            ((EditedName&)wstr).clear();
+            b7f = true;
         }
         ((GGUI*)this)->FUN_00df98f0();
-        int n = (int)(((char*)tmp.b178.end - (char*)tmp.b178.begin) / 0x38);
-        b7d = (n != 0);
-        count = n;
-        if (n > 0) {
-            u32* dst = (u32*)entries;
-            u32* src = (u32*)tmp.b178.begin;
-            for (int i = 0; i < n; i++)
-                for (int w = 0; w < 14; w++)
-                    dst[i * 14 + w] = src[i * 14 + w];
+        const u32 entryCount = (u32)((EditedAssetEntry*)asset.b178.end - (EditedAssetEntry*)asset.b178.begin);
+        b7d = entryCount != 0;
+        count = entryCount;
+        for (u32 i = 0; i < (u32)count; ++i)
+            ((EditedAssetEntry*)entries)[i] = ((EditedAssetEntry*)asset.b178.begin)[i];
+
+        EA::ResourceMan::Key image;
+        image = keyA;
+        image.mType = 0x2f7d0004;
+        EditorWindow* picture = (EditorWindow*)((cSPUILayout*)&layout)->FindWindowByID(0x7ca3288, 1);
+        if (picture) {
+            picture->SetFlag(1, true);
+            sub_de3f00(picture, &image, 0);
         }
-        void* w1 = ((cSPUILayout*)&layout)->FindWindowByID(0x7ca3288, 1);
-        if (w1) {
-            ((void (__thiscall*)(void*, int, int))(*(void***)w1)[0x7c / 4])(w1, 1, 1);
-            int k4[4];
-            k4[0] = keyA.mInstance; k4[1] = 0x2f7d0004; k4[2] = keyA.mGroup; k4[3] = 0;
-            sub_de3f00(w1, k4, 0);
-        }
-        void* w2 = ((cSPUILayout*)&layout)->FindWindowByID(0x7ccdc3b, 1);
-        if (w2) {
-            int k2[3];
-            k2[0] = keyA.mInstance; k2[1] = 0x30bdee3; k2[2] = keyA.mGroup;
-            void* h = 0;
-            void* rm2 = SP::ResourceManager();
-            ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
-             (*(void***)rm2)[3])(rm2, k2, &h, 0, 0, 0, 0);
-            if (h) {
-                void* item = ((void* (__thiscall*)(void*, int))(*(void***)h)[3])(h, 0x30bdee3);
-                if (item) {
-                    ((void (__thiscall*)(void*))(*(void***)item)[0])(item);
-                    void* nm = ((void*)((::EditorObject*)item)->GetField78());
-                    ((void (__thiscall*)(void*, void*))(*(void***)w2)[0x80 / 4])(w2, nm);
-                    ((void (__thiscall*)(void*))(*(void***)item)[1])(item);
-                }
-                releaseHandle(h);
+        EditorWindow* text = (EditorWindow*)((cSPUILayout*)&layout)->FindWindowByID(0x7ccdc3b, 1);
+        if (text) {
+            EA::ResourceMan::Key nameKey(keyA.mInstance, 0x30bdee3, keyA.mGroup);
+            EditedResourceRef nameResource;
+            ((EditedResourceManager*)SP::ResourceManager())->GetResource(nameKey, nameResource.AsPPTypeParam(), 0, 0, 0, 0);
+            if (nameResource) {
+                EditedNameRef caption((EditedResource*)nameResource->AsInterface(0x30bdee3));
+                if (caption)
+                    text->SetCaption(caption->GetField78());
             }
         }
-        void* w3 = ((cSPUILayout*)&layout)->FindWindowByID(0x7e0bb68, 1);
-        if (w3) {
-            ((void (__thiscall*)(void*, int, int))(*(void***)w3)[0x7c / 4])(w3, 1, b7f);
-        }
-        ((cUISpaceRes*)&tmp)->Destroy();
+        EditorWindow* named = (EditorWindow*)((cSPUILayout*)&layout)->FindWindowByID(0x7e0bb68, 1);
+        if (named)
+            named->SetFlag(1, b7f);
     }
-    if (local) { void* t = local; local = 0; releaseHandle(t); }
 }
 
 // ---- byte-exact lifted version of 0x00dffa30 (from match/slices/s00dffa30) ----

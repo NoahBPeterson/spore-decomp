@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00c360f0  171  other: FF360F0::Push; 309 vs 312 bytes, 171 differ. Body recovered (append through the vector: bounds/capacity grow then store, calling Base/Test on the element) but the grow path goes through dummy-struct member callees and the x87/SSE conversion and register allocation differ.
-00c36ae0 727 nonmatching: FUN_00c36ae0; 727/918 bytes differ: attractor scan loop body rebuilt from partial decompile; difftest UNSUPPORTED (1 unresolved reference: NounMgr::GetGameDataVector is declaration-only); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
