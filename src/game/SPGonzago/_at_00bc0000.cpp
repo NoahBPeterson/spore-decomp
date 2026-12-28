@@ -63,6 +63,7 @@ extern "C" float g_kEpsilon;   // 0x014666c0
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPQuaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
@@ -2241,6 +2242,7 @@ struct Stimuli
 	void SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, IRefCounted* obj);
 	void ClearStimulus(Stimulus* s);
 	void ResetStimuli();
+	Stimulus* Add(uint32_t a, uint32_t b, float c, struct StimulusTarget* obj);   // 0x00bc97f0
 	void ClearAll(uint32_t a, uint32_t b);
 	uint32_t* UpdateStimuli(float dt);
 
@@ -3985,46 +3987,69 @@ bool __stdcall FUN_00bc2c00(void* out)
     return false;
 }
 
+// The quaternion and vector types of 0x00bc2c50. cl's choice between float and integer copies follows from which of
+// them has a user-written copy constructor.
+typedef rw::math::fpu::QuaternionTemplate<float, 0> QuatBase_00bc2c50;
+struct QuatValue_00bc2c50 : QuatBase_00bc2c50 {      // results of the operators
+    QuatValue_00bc2c50(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+};
+__forceinline cSPQuaternion::cSPQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+typedef rw::math::fpu::Vector3Template<float, 0> VecBase_00bc2c50;
+struct VecValue_00bc2c50 : VecBase_00bc2c50 {
+    VecValue_00bc2c50(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct Plane_00bc2c50 {
+    float x, y;
+    Plane_00bc2c50(float ax, float ay) { x = ax; y = ay; }
+};
+struct OrientedPlanet_00bc2c50 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va(); virtual void vb();
+    virtual const QuatBase_00bc2c50* GetOrientation();              // +0x30
+    virtual void vd(); virtual void ve();
+    virtual void SetOrientation(const QuatBase_00bc2c50& q);        // +0x3c
+};
+static __forceinline float LengthSquared(const Plane_00bc2c50& v) { return v.x * v.x + v.y * v.y; }
+static __forceinline VecValue_00bc2c50 Scale(const VecBase_00bc2c50& v, float s) { return VecValue_00bc2c50(v.x * s, v.y * s, v.z * s); }
+static __forceinline QuatValue_00bc2c50 MakeQuaternion(const VecBase_00bc2c50& v, float w) { return QuatValue_00bc2c50(v.x, v.y, v.z, w); }
+// The rotation by twice `angle` around an axis.
+static __forceinline QuatValue_00bc2c50 HalfAngleRotation(const VecBase_00bc2c50& axis, float angle)
+{
+    return MakeQuaternion(Scale(axis, sinf(angle)), cosf(angle));
+}
+static __forceinline float Length(const QuatBase_00bc2c50& q) { return sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); }
+static __forceinline QuatValue_00bc2c50 Scale(const QuatBase_00bc2c50& q, float s)
+{
+    return MakeQuaternion(VecValue_00bc2c50(q.x * s, q.y * s, q.z * s), q.w * s);
+}
+static __forceinline QuatValue_00bc2c50 Normalized(const QuatBase_00bc2c50& q) { return Scale(q, 1.0f / Length(q)); }
 // @ 0x00bc2c50 — apply a day fraction to the active planet's rotation.
 extern "C" int __cdecl FUN_00bc2c50(float frac, float* dir, void* planet)
 {
-    SimPlanet* p = (SimPlanet*)planet;
-    if (dir[0] * dir[0] + dir[1] * dir[1] < 1.5258789e-05f)
+    SimPlanet* const p = (SimPlanet*)planet;
+    if (LengthSquared(Plane_00bc2c50(dir[0], dir[1])) < 1.5258789e-05f)
         return 1;
     if (FUN_00bc2520(p))
         return 2;
 
-    float* axis = p->IsRotationNull() ? g_dir : (float*)p->GetRotationAxis();
-    bool neg = axis[1] * g_dir[1] + axis[0] * g_dir[0] + axis[2] * g_dir[2] < 0.0f;
-    if (p->IsRotationNull() || neg ||
-        p->GetRotationPeriod() > *(float*)((char*)p->GetOrbit() + 0x20))
-        frac = 1.0f - frac;
+    float* const axis = p->IsRotationNull() ? g_dir : (float*)p->GetRotationAxis();
+    const bool neg = g_dir[2] * axis[2] + (axis[0] * g_dir[0] + axis[1] * g_dir[1]) < 0.0f;
+    const bool flip = p->IsRotationNull() || neg || p->GetRotationPeriod() > *(float*)((char*)p->GetOrbit() + 0x20);
+    const float fraction = flip ? 1.0f - frac : frac;
+    const float target = (fraction - 0.5f) * g_fullCircle;
+    float angle;
+    {
+        float local[3];
+        FUN_00bc2900(local, p);
+        angle = (target - FUN_00bc2570(local, dir, axis)) * 0.5f;
+    }
 
-    float t = (frac - 0.5f) * g_fullCircle;
-
-    float local[3];
-    FUN_00bc2900(local, p);
-    float proj = FUN_00bc2570(local, dir, axis);
-    float ang = (t - proj) * 0.5f;
-
-    Quat_s00bc2570 delta;
-    float sn = sinf(ang);
-    float cs = cosf(ang);
-    delta.x = axis[0] * sn;
-    delta.y = axis[1] * sn;
-    delta.z = axis[2] * sn;
-    delta.w = cs;
-
-    void* cur = (*(void* (__thiscall**)(void*))((char*)*(void**)p + 0x30))(p);
-    Quat_s00bc2570 res;
-    FUN_007dcb00(&res, cur, &delta);
-    float inv = 1.0f / (float)sqrt(res.x * res.x + res.y * res.y + res.z * res.z + res.w * res.w);
-    Quat_s00bc2570 out;
-    out.x = res.x * inv;
-    out.y = res.y * inv;
-    out.z = res.z * inv;
-    out.w = res.w * inv;
-    (*(void (__thiscall**)(void*, void*))((char*)*(void**)p + 0x3c))(p, &out);
+    QuatBase_00bc2c50 product;
+    cSPQuaternion orientation(*(const QuatBase_00bc2c50*)FUN_007dcb00(
+        &product, (void*)((OrientedPlanet_00bc2c50*)p)->GetOrientation(),
+        (void*)&(const QuatBase_00bc2c50&)HalfAngleRotation(*(const VecBase_00bc2c50*)axis, angle)));
+    *(QuatBase_00bc2c50*)&orientation = Normalized(orientation);
+    ((OrientedPlanet_00bc2c50*)p)->SetOrientation(orientation);
     FUN_01021740((int*)p);
     return 0;
 }
@@ -9178,70 +9203,103 @@ void cAnimalTrap::Update()
         m110 = 0;
 }
 
+extern "C" int g_defaultInt;                                // 0x015d9c68
+extern const float kAnimDefaultFloatValue;                  // 0x015d9c6c
+// The inlined readers of one tuning value (SP::GetPropertyInt / GetPropertyFloat).
+static __forceinline const void* VariantStorage_bcc010(const EA::Variant* value)
+{
+    if (value->mFlags & 0x30)
+        return value->mPointer.mpData;
+    else if (value->mTypeId)
+        return value;
+    return 0;
+}
+static __forceinline const int& VariantInt_bcc010(const EA::Variant* value)
+{
+    if (value->mTypeId == EA::Variant::kTypeInt32 || value->mTypeId == EA::Variant::kTypeVoid)
+        return *(const int*)VariantStorage_bcc010(value);
+    return g_defaultInt;
+}
+static __forceinline const float& VariantFloat_bcc010(const EA::Variant* value)
+{
+    if (value->mTypeId == EA::Variant::kTypeFloat || value->mTypeId == EA::Variant::kTypeVoid)
+        return *(const float*)VariantStorage_bcc010(value);
+    return kAnimDefaultFloatValue;
+}
+static __forceinline int PropertyInt_bcc010(const SP::cPropertyList* list, uint32_t id, int defaultValue)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value))
+        return VariantInt_bcc010(value);
+    return defaultValue;
+}
+static __forceinline float PropertyFloat_bcc010(const SP::cPropertyList* list, uint32_t id, float defaultValue)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value))
+        return VariantFloat_bcc010(value);
+    return defaultValue;
+}
+struct Located_bcc010 {                                      // the spatial part of a noun
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                 // +0x2c
+};
+struct BehaviorTree_bcc010 {
+    uint32_t m00[2];
+    Stimuli  mStimuli;                                       // +0x08
+};
+struct WildCreature_bcc010 {
+    char                 m000[0xc0];
+    Located_bcc010       mLocation;                          // +0xc0
+    char                 m0c4[0x135 - 0xc4];
+    bool                 mb135;                              // +0x135
+    char                 m136[0xb4c - 0x136];
+    BehaviorTree_bcc010* mpBehavior;                         // +0xb4c
+    char                 mb50[0xb5e - 0xb50];
+    bool                 mb5e;                               // +0xb5e
+};
+struct WildCreatures_bcc010 {
+    WildCreature_bcc010** mpBegin;
+    WildCreature_bcc010** mpEnd;
+};
+static __forceinline float SquaredDistance_bcc010(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    float sum = dx * dx;
+    sum += dy * dy;
+    sum += dz * dz;
+    return sum;
+}
+
 // @ 0x00bcc010
+// Lets the creatures in range of the tool notice it, up to the number the tuning allows.
 void __thiscall cTribeTool::bcc010()
 {
-    TribeMgr* mgr = (TribeMgr*)SpeciesArchetypes();
-    void* svc = mgr->mpNoun->mpProps;
-    int selA;
-    if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0x1070c664, &selA)) {
-        selA = 5;
-    } else {
-        short t = *(short*)(selA + 0x12);
-        if (t == 9 || t == 0x10) {
-            if ((*(unsigned char*)(selA + 0x10) & 0x30) == 0)
-                selA = selA & -(int)(t != 0);
-            else
-                selA = *(int*)(*(int*)selA);
-        } else {
-            selA = *(int*)0x15d9c68;
-        }
-    }
+    TribeMgrNoun* const* const holder = &((TribeMgr*)SpeciesArchetypes())->mpNoun;
+    TribeMgrNoun* const noun = *holder;
+    const uint32_t most = PropertyInt_bcc010((const SP::cPropertyList*)noun->mpProps, 0x1070c664, 5);
+    float range = PropertyFloat_bcc010((const SP::cPropertyList*)noun->mpProps, 0xe17636cf, 50.0f);
+    range *= range;
 
-    int   selB;
-    float f;
-    if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0xe17636cf, &selB)) {
-        f = *(float*)0x13f1cac;
-    } else {
-        short t = *(short*)(selB + 0x12);
-        if (t == 0xd || t == 0x10) {
-            if ((*(unsigned char*)(selB + 0x10) & 0x30) == 0)
-                f = *(float*)(selB & -(int)(t != 0));
-            else
-                f = *(float*)*(int*)selB;
-        } else {
-            f = *(float*)0x15d9c6c;
-        }
-    }
-    float dist2 = f * f;
-
-    int    count = 0;
-    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
-    int*   vec = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                       (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
-    int*   p   = (int*)vec[1];
-    while (p != (int*)vec[2]) {
-        if ((unsigned)count >= (unsigned)selA) break;
-        char* obj = (char*)*p;
-        if (*(char*)(obj + 0xb5e) == 0 && *(char*)(obj + 0x135) != 0) {
-            float* a = (float*)((int(__thiscall*)(void*))VF(&mAnchor, 11))(&mAnchor);
-            float* b = (float*)((int(__thiscall*)(void*))VF(obj + 0xc0, 11))(obj + 0xc0);
-            float dx = b[0] - a[0];
-            float dy = b[1] - a[1];
-            float dz = b[2] - a[2];
-            float d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 < dist2) {
-                count++;
-                char* r = (char*)((void*(__thiscall*)(void*, int, int, float, void*))
-                                  VF(*(char**)(obj + 0xb4c) + 8, 0))(*(char**)(obj + 0xb4c) + 8,
-                                                                    0, 0x100, *(float*)0x1466a3c, this);
-                if (r != 0) {
-                    *(float*)(r + 0xc)  = *(float*)0x1485720;
-                    *(float*)(r + 0x10) = *(float*)0x1485720;
+    uint32_t count = 0;
+    cGameNounManager_s00bc_c010* const manager = (cGameNounManager_s00bc_c010*)SP::NounManager();
+    const WildCreatures_bcc010& creatures = *(const WildCreatures_bcc010*)(manager->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e) + 1);
+    for (WildCreature_bcc010** it = creatures.mpBegin; it != creatures.mpEnd && count < most; ++it) {
+        WildCreature_bcc010* const creature = *it;
+        if (!creature->mb5e && creature->mb135) {
+            const cSPVector3& position = ((Located_bcc010*)&mAnchor)->GetPosition();
+            const cSPVector3& creaturePosition = creature->mLocation.GetPosition();
+            if (SquaredDistance_bcc010(creaturePosition, position) < range) {
+                ++count;
+                Stimulus* const stimulus = creature->mpBehavior->mStimuli.Add(0, 0x100, 3.402823466e+38f, (StimulusTarget*)this);
+                if (stimulus) {
+                    ((float*)stimulus->pad0c)[0] = 1.0f;
+                    ((float*)stimulus->pad0c)[1] = 1.0f;
                 }
             }
         }
-        p++;
     }
     m10c = 0;
 }

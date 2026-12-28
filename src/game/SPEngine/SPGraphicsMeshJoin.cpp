@@ -1528,110 +1528,96 @@ __declspec(noinline) void __cdecl SP::RemoveDuplicatePoints(eastl::vector<cSPVec
     qsort(&(*v)[1], v->size() - 1, sizeof(cSPVector2), (int (__cdecl*)(const void*, const void*))FUN_007211e0);
 }
 
+// One side of the box around a chart: the outline's edge that side is resting on.
+struct BoxEdge : cSPVector2 {
+    BoxEdge() {}
+    BoxEdge& operator=(const cSPVector2& o) { x = o.x; y = o.y; return *this; }
+    BoxEdge& operator/=(float f) { f = 1.0f / f; x *= f; y *= f; return *this; }
+    float Length() const { return (float)sqrt((double)(x * x + y * y)); }
+};
+struct NegatedVec2 { float x, y; NegatedVec2(float a, float b) : x(a), y(b) {} };
+static inline NegatedVec2 Negated(const cSPVector2& a) { return NegatedVec2(-a.x, -a.y); }
+static inline void Assign(cSPVector2& r, const NegatedVec2& a) { r.x = a.x; r.y = a.y; }
+static inline cSPVector2 Perpendicular(const cSPVector2& a) { cSPVector2 r; r.x = -a.y; r.y = a.x; return r; }
+static inline cSPVector2 Difference(const cSPVector2& a, const cSPVector2& b) { const float x = a.x - b.x, y = a.y - b.y; return cSPVector2(x, y); }
+static inline float DotProduct(const cSPVector2& a, const cSPVector2& b) { float r = a.x * b.x; r += a.y * b.y; return r; }
+static inline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
+
+// Finds the direction of the smallest rectangle around a convex outline by turning a box around it, one outline edge at a
+// time.  lo and hi hold the indices of the leftmost and lowest, and of the rightmost and highest, points.
 // @ 0x00721340
 __declspec(noinline) void __cdecl SP::FindBestRectAxis(const cSPVector2* pts, int n, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis)
 {
-    const float* v = &pts->x;
-    const int* a = (const int*)bmin;
-    const int* b = (const int*)bmax;
-    float* out = &axis->x;
-    out[0] = 1.0f;
-    out[1] = 0.0f;
-    int idx[4];
-    float d[8];
-    idx[0] = a[0];
-    idx[1] = b[0];
-    idx[2] = a[1];
-    idx[3] = b[1];
-    for (int k = 0; k < 4; k++) {
-        int j = (idx[k] + 1) % n;
-        d[k * 2]     = v[j * 2]     - v[idx[k] * 2];
-        d[k * 2 + 1] = v[j * 2 + 1] - v[idx[k] * 2 + 1];
-    }
-    float ax = 0.0f, ay = 1.0f;
-    float bx = 1.0f, by = 0.0f;
-    float best = 3.4028234663852886e+38f;
-    float dy23 = v[idx[3] * 2 + 1] - v[idx[2] * 2 + 1];
-    float dx01 = v[idx[1] * 2]     - v[idx[0] * 2];
-    float maxd = dy23 > dx01 ? dy23 : dx01;
-    for (;;) {
-        if (!(ay > 0.0f)) {
-            int* volatile keep = &idx[0];
-            (void)keep;
-            return;
-        }
+    const int* lo = (const int*)bmin;
+    const int* hi = (const int*)bmax;
+    *axis = cSPVector2(1.0f, 0.0f);
+    cSPVector2 across(1.0f, 0.0f);
+    cSPVector2 up(0.0f, 1.0f);
+    int idx[4] = { lo[0], hi[0], lo[1], hi[1] };
+    BoxEdge d[4];
+    d[0] = pts[(idx[0] + 1) % n] - pts[idx[0]];
+    d[1] = pts[(idx[1] + 1) % n] - pts[idx[1]];
+    d[2] = pts[(idx[2] + 1) % n] - pts[idx[2]];
+    d[3] = pts[(idx[3] + 1) % n] - pts[idx[3]];
+    const float size = Larger(pts[idx[1]].x - pts[idx[0]].x, pts[idx[3]].y - pts[idx[2]].y);
+    float best = FLT_MAX;
+    while (across.x > 0.0f && up.y > 0.0f) {
         int i;
-        for (i = 0; i < 4; i++) {
-            double len = sqrt((double)d[i * 2] * d[i * 2] + (double)d[i * 2 + 1] * d[i * 2 + 1]);
-            if (len <= maxd * 0.0001)
+        for (i = 0; i < 4; ++i) {
+            const float len = d[i].Length();
+            if (!(len > size * 0.0001))
                 break;
-            volatile float flen = (float)len;
-            float finv;
-            _mm_store_ss(&finv, _mm_div_ss(_mm_set_ss(1.0f), _mm_load_ss((const float*)&flen)));
-            float inv = finv;
-            d[i * 2]     *= inv;
-            d[i * 2 + 1] *= inv;
+            d[i] /= len;
         }
         if (i == 4) {
-            float v0 = -(d[0] * ax + d[1] * ay);
-            float v1 =   d[2] * ax + d[3] * ay;
-            float v2 =   d[4] * bx + d[5] * by;
-            float v3 = -(d[6] * bx + d[7] * by);
-            int m;
+            // turn the box to the side whose edge needs the smallest turn
+            const float v0 = -DotProduct(up, d[0]);
+            const float v1 = DotProduct(up, d[1]);
+            const float v2 = DotProduct(d[2], across);
+            const float v3 = -DotProduct(d[3], across);
             if (v0 > v1) {
                 if (v0 > v2)
-                    m = (v0 > v3) ? 0 : 3;
+                    i = v0 > v3 ? 0 : 3;
                 else
-                    m = (v2 > v3) ? 2 : 3;
+                    i = v2 > v3 ? 2 : 3;
             } else {
                 if (v1 > v2)
-                    m = (v1 > v3) ? 1 : 3;
+                    i = v1 > v3 ? 1 : 3;
                 else
-                    m = (v2 > v3) ? 2 : 3;
+                    i = v2 > v3 ? 2 : 3;
             }
-            switch (m) {
+            switch (i) {
             case 0:
-                ax = -d[0]; ay = -d[1];
-                bx = -d[1]; by =  d[0];
+                Assign(up, Negated(d[0]));
+                Assign(across, Negated(Perpendicular(up)));
                 break;
             case 1:
-                ax =  d[2]; ay =  d[3];
-                bx =  d[3]; by = -d[2];
+                up = d[1];
+                Assign(across, Negated(Perpendicular(up)));
                 break;
             case 2:
-                ax = -d[5]; ay =  d[4];
-                bx =  d[4]; by =  d[5];
+                across = d[2];
+                up = Perpendicular(across);
                 break;
-            default:
-                ax =  d[7]; ay = -d[6];
-                bx = -d[6]; by = -d[7];
+            case 3:
+                Assign(across, Negated(d[3]));
+                up = Perpendicular(across);
                 break;
             }
-            float p1 = (v[idx[1] * 2] - v[idx[0] * 2]) * bx
-                     + (v[idx[1] * 2 + 1] - v[idx[0] * 2 + 1]) * by;
-            float p2 = (v[idx[3] * 2] - v[idx[2] * 2]) * ax
-                     + (v[idx[3] * 2 + 1] - v[idx[2] * 2 + 1]) * ay;
-            float prod = p1 * p2;
-            if (prod < best) {
-                best = prod;
-                if (p1 < p2) {
-                    out[0] = bx; out[1] = by;
-                } else {
-                    out[0] = ax; out[1] = ay;
-                }
+            const cSPVector2 span = Difference(pts[idx[1]], pts[idx[0]]);
+            const float width = DotProduct(span, across);
+            const float height = DotProduct(up, pts[idx[3]] - pts[idx[2]]);
+            const float area = height * width;
+            if (area < best) {
+                best = area;
+                if (width >= height)
+                    *axis = up;
+                else
+                    *axis = across;
             }
-            i = m;
         }
-        int j = (idx[i] + 1) % n;
-        int j2 = (j + 1) % n;
-        d[i * 2]     = v[j2 * 2]     - v[j * 2];
-        d[i * 2 + 1] = v[j2 * 2 + 1] - v[j * 2 + 1];
-        idx[i] = j;
-        if (!(bx > 0.0f)) {
-            int* volatile keep = &idx[i];
-            (void)keep;
-            return;
-        }
+        idx[i] = (idx[i] + 1) % n;
+        d[i] = pts[(idx[i] + 1) % n] - pts[idx[i]];
     }
 }
 
@@ -7301,6 +7287,97 @@ void SP::FinishEdges(cMeshData* meshData)
     primitives.resize(numPrimitives);
 }
 
+struct Vec32 { void resize(unsigned int n); };         // 0x00475260
+struct EltArrayBuffer { virtual void AddRef(); virtual void Release(); };
+struct EltArrayBufferRef {                                                                   // EA::AutoRefCount
+    EltArrayBuffer* mpObject;
+    EltArrayBufferRef& operator=(const EltArrayBufferRef& x)
+    {
+        if (x.mpObject != mpObject) {
+            EltArrayBuffer* const pNew = x.mpObject;
+            EltArrayBuffer* const pOld = mpObject;
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct EltArrayData {
+    unsigned int mData, mNumElts;
+    unsigned short mEltSize, mEltStride;
+    EltArrayBufferRef mBuffer;                                                                // +0x0c
+};
+struct EltArray {                                                                             // 0x20 bytes
+    unsigned int m00, m04, m08;
+    int mUsage;                                                                               // +0x0c
+    EltArrayData mData;                                                                       // +0x10
+    EltArray& operator=(const EltArray& x)
+    {
+        m00 = x.m00;
+        m04 = x.m04;
+        m08 = x.m08;
+        mUsage = x.mUsage;
+        const EltArrayData& data = x.mData;
+        mData.mData = data.mData;
+        mData.mNumElts = data.mNumElts;
+        mData.mEltSize = data.mEltSize;
+        mData.mEltStride = data.mEltStride;
+        mData.mBuffer = data.mBuffer;
+        return *this;
+    }
+};
+template <class T> struct EltVector {                                                         // eastl::vector
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+};
+struct EltIndex { short mIndex; short mOffset; };
+struct EltSection {                                                                           // 0x8c bytes
+    char pad00[0x14];
+    EltVector<EltIndex> mEltIndices;                                                          // +0x14
+    char pad28[0x8c - 0x28];
+};
+struct EltMesh {
+    char pad00[8];
+    EltVector<EltArray> mEltArrays;                                                           // +0x08
+    EltVector<EltSection> mSections;                                                          // +0x1c
+};
+
+// Keeps the element arrays that a section uses or whose usage is 4 or more (except 14), and renumbers the sections' indices.
+// @ 0x007383a0
+__declspec(noinline) void RemoveUnusedEltArrays(EltMesh* mesh)
+{
+    InlineBuf newIndices(mesh->mEltArrays.size(), 0);
+    const int numArrays = mesh->mEltArrays.size();
+    for (int i = 0; i < numArrays; ++i) {
+        const int usage = mesh->mEltArrays[i].mUsage;
+        if (usage >= 4 && usage != 14)
+            newIndices.begin[i] = 1;
+    }
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i)
+        for (int j = 0, count = mesh->mSections[i].mEltIndices.size(); j < count; ++j)
+            newIndices.begin[mesh->mSections[i].mEltIndices[j].mIndex] = 1;
+
+    int numUsed = 0;
+    for (int i = 0, count = newIndices.end - newIndices.begin; i < count; ++i) {
+        if (newIndices.begin[i]) {
+            newIndices.begin[i] = numUsed;
+            mesh->mEltArrays[numUsed] = mesh->mEltArrays[i];
+            ++numUsed;
+        }
+    }
+    ((Vec32&)mesh->mEltArrays).resize(numUsed);
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i)
+        for (int j = 0, count = mesh->mSections[i].mEltIndices.size(); j < count; ++j)
+            mesh->mSections[i].mEltIndices[j].mIndex = (short)newIndices.begin[mesh->mSections[i].mEltIndices[j].mIndex];
+}
+
 // eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
 // @ 0x0071f300
 __declspec(noinline) void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
@@ -7412,7 +7489,6 @@ void SectionVec::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
 }
 
-struct Vec32 { void resize(unsigned int n); };         // 0x00475260
 char Obj13_e290(void* stream, void* self);             // 0x0071e290
 char Obj13_e320(void* stream, void* self);             // 0x0071e320
 namespace EA { namespace IO {
@@ -7805,128 +7881,6 @@ struct CtorObj : GmeEditorResBase, GmeRefCount
     EltArray* GetHandle(EltArray* tmp);      // 0x006C32F0
 };
 
-// @ 0x00733a50  (reformat an element stream: index remap into a chartref handle, or unpack packed
-//                colour into float4/float2; each path re-tags the entry's mFormat.)
-void FUN_00733a50(void* p)
-{
-    StreamEntry* e = (StreamEntry*)p;
-    switch (e->mFormat)
-    {
-    case 7:
-    case 10:
-    {
-        if ((uint32_t)(e->mIndexFmt - 2) <= 2)
-        {
-            // index path: 3-dword elements, remap each index through FUN_006c2690 into a handle array.
-            CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                res->ctor_c0(e->mSrc.mNumElts);
-            else
-                res = 0;
-            for (int i = 0; i < e->mSrc.mNumElts; ++i)
-            {
-                uint32_t h = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                UnpackColor((int)h, (float*)((int)res->mVec.begin + 0xc * i));
-            }
-            e->mFormat = 3;
-            EltArray tmp;
-            EltArray* h = res->MakeChartRef(&tmp);
-            e->mSrc.Assign(h);
-            if (tmp.mRC)
-                RefRelease(tmp.mRC);
-        }
-        else
-        {
-            // byte colour path: expand each packed byte4 into float4.
-            float scale = 1.0f;
-            if (e->mFormat == 10)
-                scale = 0.003921569f;    // 1/255
-            CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                res->ctor_640(e->mSrc.mNumElts);
-            else
-                res = 0;
-            float* dst = (float*)res->mVec.begin;
-            for (int i = 0; i < e->mSrc.mNumElts; ++i)
-            {
-                uint32_t v = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                dst[0] = (float)(v & 0xff) * scale;
-                dst[1] = (float)((v >> 8) & 0xff) * scale;
-                dst[2] = (float)((v >> 16) & 0xff) * scale;
-                dst[3] = (float)(v >> 24) * scale;
-                dst += 4;
-            }
-            e->mFormat = 4;
-            EltArray tmp;
-            EltArray* h = res->Make16(&tmp);
-            e->mSrc.Assign(h);
-            if (tmp.mRC)
-                RefRelease(tmp.mRC);
-        }
-        break;
-    }
-    case 8:
-    case 11:
-    {
-        // int16 pair -> float2
-        CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-        if (res)
-            res->ctor_6e0(e->mSrc.mNumElts);
-        else
-            res = 0;
-        float scale = 1.0f;
-        if (e->mFormat == 11)
-            scale = 3.051851e-05f;       // 1/32768
-        float* dst = (float*)res->mVec.begin;
-        for (int i = 0; i < e->mSrc.mNumElts; ++i)
-        {
-            uint32_t v = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-            dst[0] = (float)(int)(short)v * scale;
-            dst[1] = (float)(int)(short)(v >> 16) * scale;
-            dst += 2;
-        }
-        EltArray tmp;
-        EltArray* h = res->GetHandle(&tmp);
-        e->mSrc.Assign(h);
-        if (tmp.mRC)
-            RefRelease(tmp.mRC);
-        e->mFormat = 2;
-        return;
-    }
-    case 9:
-    case 12:
-    {
-        // two int16 pairs -> float4
-        CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-        if (res)
-            res->ctor_640(e->mSrc.mNumElts);
-        else
-            res = 0;
-        float scale = 1.0f;
-        if (e->mFormat == 12)
-            scale = 3.051851e-05f;
-        float* dst = (float*)res->mVec.begin;
-        for (int i = 0; i < e->mSrc.mNumElts; ++i)
-        {
-            int off = e->mSrc.mEltStride * i;
-            uint32_t a = *(uint32_t*)((char*)e->mSrc.mData + off);
-            uint32_t b = *(uint32_t*)((char*)e->mSrc.mData + off + 4);
-            dst[0] = (float)(int)(short)a * scale;
-            dst[1] = (float)(int)(short)(a >> 16) * scale;
-            dst[2] = (float)(int)(short)b * scale;
-            dst[3] = (float)(int)(short)(b >> 16) * scale;
-            dst += 4;
-        }
-        EltArray tmp;
-        EltArray* h = res->Make16(&tmp);
-        e->mSrc.Assign(h);
-        if (tmp.mRC)
-            RefRelease(tmp.mRC);
-        e->mFormat = 4;
-        break;
-    }
-    }
-}
 
 }  // namespace s00733a50
 
@@ -9535,9 +9489,6 @@ struct KeyVec {
 struct MatVecOps {
     __forceinline void Resize(int n) { ((::Vec16*)this)->resize(n); }   // 0x004751A0
 };
-struct PartVecOps {
-    __forceinline void Resize(int n) { ((::Vec32*)this)->resize(n); }   // 0x00475260
-};
 
 // Out-of-line constructor for the inline-buffered int vector (size `count`, every element `value`).
 struct IntMapCtor {
@@ -9813,77 +9764,6 @@ void GroupRemapB(ModelOuter* self)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007383A0 — build/compact the Part vector using the Group_s00737b40 data.
-//
-// Parts referenced by any group index (or that carry a non-default class) survive; the rest are
-// dropped, surviving parts keep their relative order, and group indices are renumbered to match.
-// ---------------------------------------------------------------------------
-void PartRebuild(ModelOuter* self)
-{
-    int nPart = (int)(self->partEnd - self->partBegin);
-    if (nPart < 0)
-        nPart = 0;
-
-    IntMap map;
-    ((::InlineBuf*)&map)->InlineBuf::InlineBuf((unsigned)nPart, 0);
-    map.Resize((unsigned)nPart);
-
-    for (int i = 0; i < nPart; ++i) {
-        Part* p = self->partBegin + i;
-        if (p->fC > 3 && p->fC != 0xe)
-            map[(unsigned)i] = 1;
-    }
-
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i)
-            map[(unsigned)(unsigned short)g->idxBegin[i].a] = 1;
-    }
-
-    unsigned w = 0;
-    for (int j = 0; j < nPart; ++j) {
-        if (map[(unsigned)j] == 0)
-            continue;
-
-        map[(unsigned)j] = (int)w;
-        Part* dst = self->partBegin + w;
-        Part* src = self->partBegin + j;
-        dst->f0  = src->f0;
-        dst->f4  = src->f4;
-        dst->f8  = src->f8;
-        dst->fC  = src->fC;
-        dst->f10 = src->f10;
-        dst->f14 = src->f14;
-        dst->f18 = src->f18;
-        dst->f1A = src->f1A;
-        RefCounted_s00737b40* nw  = src->pC;
-        RefCounted_s00737b40* old = dst->pC;
-        if (nw != old) {
-            if (nw) nw->AddRef();
-            dst->pC = nw;
-            if (old) old->Release();
-        }
-        ++w;
-    }
-
-    PartVecOps* pops = (PartVecOps*)&self->partBegin;
-    pops->Resize((int)w);
-
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i) {
-            unsigned short slot = (unsigned short)g->idxBegin[i].a;
-            g->idxBegin[i].a = (int16_t)map[slot];
-        }
-    }
-
-    map.Destroy();
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
 __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
@@ -9916,7 +9796,7 @@ __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
             changed = true;
         }
     }
-    PartRebuild(self);
+    ::RemoveUnusedEltArrays((::EltMesh*)self);
     if (changed)
         GroupRemapA(self);
 }
@@ -11137,7 +11017,7 @@ struct S1_s00733640 { char pad[4]; __forceinline S1_s00733640(char* self, int a4
         t1006 = (int)((int)(self) + (int)8);
         _InterlockedExchange((long volatile*)(t1006), (long)((int)(0)));
     } ~S1_s00733640(); };
-struct CtorObj_s00733640 { S0_s00733640 m0; S1_s00733640 m1; CtorObj_s00733640(int a4); };
+struct CtorObj_s00733640 { S0_s00733640 m0; S1_s00733640 m1; char mArray[0x24 - 8]; CtorObj_s00733640(int a4); };
 
 // @ 0x00733640
 CtorObj_s00733640::CtorObj_s00733640(int a4) : m0((char*)this, a4), m1((char*)this, a4)
@@ -11173,6 +11053,113 @@ CtorObj_s00733640::CtorObj_s00733640(int a4) : m0((char*)this, a4), m1((char*)th
     *(int*)((char*)((int)(self)) + 32) = (int)((int)0);
     return;
 }
+
+struct Descriptor;
+struct UVBuffer { Descriptor MakeDescriptor(); };    // 0x006c32f0 (SPEngine/_at_006c0000.cpp)
+namespace s00733a50 {
+// A view of an array whose owner is counted: SP::cEltArrayRef.
+struct ArrayRef {
+    int mCount;
+    char* mpData;
+    uint16_t mSize, mStride;
+    ContV* mpOwner;
+    ~ArrayRef() { if (mpOwner) mpOwner->Release(); }
+    void operator=(const ArrayRef& o) { ((Handle*)this)->Assign((const Handle*)&o); }
+    int size() const { return mCount; }
+    template <class T> const T& Get(int i) const { return *(const T*)(mStride * i + mpData); }
+};
+struct Vec2 { float x, y; };
+struct Vec3 { float x, y, z; };
+struct Vec4 { float x, y, z, w; };
+struct Pair { uint32_t a, b; };
+struct Element {                                     // one vertex element of a mesh
+    int mUsage;
+    int m04;
+    int mFormat;
+    int m0c;
+    ArrayRef mData;
+};
+inline bool IsVector(int usage) { return usage >= 2 && usage <= 4; }
+template <class T> struct Array { void* m00; void* m04; int m08; T* mpBegin; };
+#define Data3(a) (((Array<Vec3>*)(a))->mpBegin)
+#define Data4(a) (((Array<Vec4>*)(a))->mpBegin)
+#define Data2(a) (((Array<Vec2>*)(a))->mpBegin)
+// The arrays' AsRef(), one for each element type.
+#define AsRef3(array) (((SP::cEltArrayT<cSPVector3>*)(array))->*(ArrayRef (SP::cEltArrayT<cSPVector3>::*)())&SP::cEltArrayT<cSPVector3>::AsRef)()
+#define AsRef4(array) (((ContV*)(array))->*(ArrayRef (ContV::*)())&ContV::Make16)()
+#define AsRef2(array) (((UVBuffer*)(array))->*(ArrayRef (UVBuffer::*)())&UVBuffer::MakeDescriptor)()
+
+// @ 0x00733a50  turns a packed vertex element into floats: normals to three, colors and shorts to two or four.
+void FUN_00733a50(void* p)
+{
+    Element* const element = (Element*)p;
+    switch (element->mFormat) {
+    case 7:
+    case 10: {
+        ArrayRef& data = element->mData;
+        if (IsVector(element->mUsage)) {
+            ::CtorObj* const out = new ("Graphics", 0, 0, 0, 0) ::CtorObj(data.size());
+            for (int i = 0; i < data.size(); ++i)
+                UnpackColor(data.Get<uint32_t>(i), &Data3(out)[i].x);
+            element->mFormat = 3;
+            data = AsRef3(out);
+        } else {
+            float scale = 1.0f;
+            if (element->mFormat == 10)
+                scale = 1.0f / 255.0f;
+            CtorObj_s00733640* const out = new ("Graphics", 0, 0, 0, 0) CtorObj_s00733640(data.size());
+            for (int i = 0; i < data.mCount; ++i) {
+                const uint32_t packed = data.Get<uint32_t>(i);
+                const float x = (float)(int)(uint8_t)packed * scale, y = (float)(int)(uint8_t)(packed >> 8) * scale, z = (float)(int)(uint8_t)(packed >> 16) * scale, w = (float)(int)(packed >> 24) * scale;
+                Vec4& v = Data4(out)[i];
+                v.x = x; v.y = y; v.z = z; v.w = w;
+            }
+            element->mFormat = 4;
+            data = AsRef4(out);
+        }
+        break;
+    }
+    case 8:
+    case 11: {
+        ArrayRef& data = element->mData;
+        ResObj6e0* const out = new ("Graphics", 0, 0, 0, 0) ResObj6e0(data.size());
+        float scale = 1.0f;
+        if (element->mFormat == 11)
+            scale = 3.051851e-05f;
+        for (int i = 0; i < data.mCount; ++i) {
+            const uint32_t packed = data.Get<uint32_t>(i);
+            const float x = (float)(int)(short)packed * scale, y = (float)(int)(short)(packed >> 16) * scale;
+            Vec2& v = Data2(out)[i];
+            v.x = x; v.y = y;
+        }
+        data = AsRef2(out);
+        element->mFormat = 2;
+        break;
+    }
+    case 9:
+    case 12: {
+        ArrayRef& data = element->mData;
+        CtorObj_s00733640* const out = new ("Graphics", 0, 0, 0, 0) CtorObj_s00733640(data.size());
+        float scale = 1.0f;
+        if (element->mFormat == 12)
+            scale = 3.051851e-05f;
+        for (int i = 0; i < data.mCount; ++i) {
+            const Pair packed = data.Get<Pair>(i);
+            const uint32_t a = packed.a, b = packed.b;
+            const float x = (float)(int)(short)a * scale, y = (float)(int)(short)(a >> 16) * scale, z = (float)(int)(short)b * scale, w = (float)(int)(short)(b >> 16) * scale;
+            Vec4& v = Data4(out)[i];
+            v.x = x; v.y = y; v.z = z; v.w = w;
+        }
+        data = AsRef4(out);
+        element->mFormat = 4;
+        break;
+    }
+    }
+}
+#undef AsRef2
+#undef AsRef3
+#undef AsRef4
+}  // namespace s00733a50
 
 template<class T> __forceinline void il2c_swap_s007353c0(T& a, T& b) { T x = a; a = b; b = x; }
 struct G0_s007353c0 {

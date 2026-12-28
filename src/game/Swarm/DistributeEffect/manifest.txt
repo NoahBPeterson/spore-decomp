@@ -2,7 +2,7 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?MulVec3@@YAXPAV?$Vector3Template@M$0A@@fpu@math@rw@@PBV1234@@Z  00705290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?GetResourceID@cDistributeEffect@Swarm@EA@@QAE_JXZ  00a88220  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?UninitCopySurfaceRecs@Swarm@EA@@YAPAUcSurfaceRec@12@PAU312@00@Z  00a88250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/DistributeEffect.cpp  ?IsEmitMapDirty@cDistributeEffect@Swarm@EA@@QAEHXZ  00a88350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?IsEmitMapDirty@cDistributeEffect@Swarm@EA@@QAE_NXZ  00a88350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?GetBuffer@cSharedParticleRenderer@Swarm@EA@@UAEHHPAPAEPAH@Z  00a88390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?ReleaseRenderSet@cDistributeEffect@Swarm@EA@@QAEXXZ  00a89490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ??0cDistributeSample@Swarm@EA@@QAE@ABUcTransform@12@H@Z  00a89980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -60,3 +60,5 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?Shutdown@cDistributeEffect_s00a91860@migrated_00a91860@@QAEXXZ  00a921c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?PostTransformBy@cTransform@Swarm@EA@@QAEXABU123@@Z  00a8a140  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateRenderSet@cDistributeEffect@Swarm@EA@@QAEXXZ  00a91bc0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?ApplyEffect@cDistributeEffect@Swarm@EA@@UAEXMMPAUcComponentStats@23@@Z  00a934e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?StreamModelParticles@cDistributeEffect@Swarm@EA@@UAEXPAVcIModelParticleRenderer@23@@Z  00a8c0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

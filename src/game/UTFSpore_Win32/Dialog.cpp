@@ -474,7 +474,7 @@ public:
 
     void SetRefreshFlag(unsigned v);                              // 0x0096b6a0
     bool OnMouseUp(int, int, int, unsigned flags);                // 0x0096b600
-    int  OnMouseDown(int, float px, float py, unsigned eventType); // 0x0096b460
+    bool OnMouseDown(float x, float y, unsigned nModifiers, unsigned nButton); // 0x0096b460
     bool OnMouseMove(float a, float b, float c);                  // 0x0096bdd0
     bool DoMessage(void* msg);                                    // 0x0096c430
     int  HitTestComponent(float x, float y);                      // 0x0096c4c0
@@ -529,41 +529,67 @@ void IWinDialog::SetFlags(int f)
     }
 }
 
+// The left button picks the part of the frame to move or size the dialog by; from then on the mouse is captured.
 // @ 0x0096b460
-int WinDialog::OnMouseDown(int, float px, float py, unsigned eventType)
+bool WinDialog::OnMouseDown(float x, float y, unsigned nModifiers, unsigned nButton)
 {
-    if (eventType != 8)
-        return 0;
-
-    int comp = this->GetComponentAt(py, px);
-    mnSelectedComponent = comp;
-    if (comp != -1) {
-        if (comp <= 9) {
-            switch (comp) {
-            case 0:
-            case 1:
-                if ((mnDialogFlags & 1) == 0 && (mnDialogFlags & 2) == 0)
+    enum { kFlagMovable = 1, kFlagSizable = 2 };
+    if (nButton == EA::UTFWin::Message::kModifierLMB) {
+        mnSelectedComponent = GetComponentAt(x, y);
+        if (mnSelectedComponent != -1) {
+            switch (mnSelectedComponent) {
+            case kComponentClient:
+            case kComponentTitle:
+                if (!(mnDialogFlags & kFlagMovable))
                     mnSelectedComponent = -1;
                 break;
-            default:
-                if ((mnDialogFlags & 2) == 0)
+            case kComponentLeft:
+            case kComponentRight:
+            case kComponentTop:
+            case kComponentBottom:
+            case kComponentTopLeft:
+            case kComponentTopRight:
+            case kComponentBottomLeft:
+            case kComponentBottomRight:
+                if (!(mnDialogFlags & kFlagSizable))
                     mnSelectedComponent = -1;
                 break;
             }
+            if (mnSelectedComponent != -1) {
+                EA::Point2F pt = mpWinParent->mIWindow.ScreenToWindowPt(
+                    reinterpret_cast<UTFWin::IDialogWindowMgrCursor*>(mpWinMgr)->GetCursorLocation());
+                switch (mnSelectedComponent) {
+                case kComponentRight:
+                case kComponentBottom:
+                case kComponentBottomRight:
+                    mnCursorOffsetX = mArea.x2 - pt.x;
+                    mnCursorOffsetY = mArea.y2 - pt.y;
+                    break;
+                case kComponentClient:
+                case kComponentTitle:
+                case kComponentLeft:
+                case kComponentTop:
+                case kComponentTopLeft:
+                    mnCursorOffsetX = pt.x - mArea.x1;
+                    mnCursorOffsetY = pt.y - mArea.y1;
+                    break;
+                case kComponentBottomLeft:
+                    mnCursorOffsetX = pt.x - mArea.x1;
+                    mnCursorOffsetY = mArea.y2 - pt.y;
+                    break;
+                case kComponentTopRight:
+                    mnCursorOffsetX = mArea.x2 - pt.x;
+                    mnCursorOffsetY = pt.y - mArea.y1;
+                    break;
+                }
+                if (mpWinMgr->GetCapture2(1) != static_cast<IDialogWindow*>(this))
+                    mpWinMgr->SetCapture(1, static_cast<IDialogWindow*>(this));
+            }
         }
-        if (mnSelectedComponent != -1) {
-            IDialogWindowMgr* pMgr = mpWinMgr;
-            if (pMgr)
-                pMgr->GetCapture((void*)1);
-            pMgr->GetCapture((void*)0);
-            IDialogWindow* pIWin = static_cast<IDialogWindow*>(this);
-            if (pMgr->GetCapture2(1) != pIWin)
-                pMgr->SetCapture2(1, pIWin);
-        }
+        static_cast<IDialogWindow*>(this)->Invalidate();
+        return true;
     }
-
-    static_cast<IDialogWindow*>(this)->Invalidate();
-    return 1;
+    return false;
 }
 
 // @ 0x0096b600

@@ -2,4 +2,3 @@
 # SP::cSPUISpace posse / minimap / verb-tray UI handlers plus an eastl rbtree
 # insert, built with /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast (VS2008-era cl 15).
 # Equivalence verdicts are at the end of each line.
-00f0ea20  1210  complete; cCreatureDisplayStrategy::DoMessage (UI message dispatcher: message codes 6/7/0x1b/0xd, 0x7e1a521, 0x287259f6 with the time-flow, verb-icon and recorder branches); codegen diverges (1444 vs 1304 bytes - the original keeps the message word in eax across the vtable calls and shares one epilogue for the switch default); equiv UNSUPPORTED (1 unresolved reference ?IsMaxValue@@YAPAXPAXHH@Z)

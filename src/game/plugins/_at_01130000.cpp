@@ -3064,54 +3064,61 @@ void Ctx::FUN_0113cf70()
     *(int*)((char*)t1003 + 152) = (int)((int (__cdecl*)(...))(*(int*)g_013cc718))();
 }
 
+// Fills the sound card's next 256 frames: up- or downmixes to six channels, interleaves, clamps and fades the first block in.
 // @ 0x0113cff0
-void Ctx::FUN_0113cff0(void* param_2, int param_3)
+void Ctx::FUN_0113cff0(void* pOut, int active)
 {
-    if (param_3 == 0) {
-        memset(param_2, 0, (uint32_t)B(this, 0x89) << 8);
+    if (active == 0) {
+        memset(pOut, 0, B(this, 0x89) << 8);
         return;
     }
     if (g_16e6305 != 6) {
-        uint8_t* srcA = (uint8_t*)W((uint8_t*)W(this, 0x24), 0x30010);
-        uint8_t* srcB = (uint8_t*)W((uint8_t*)W(this, 0x24), 0x3000c);
-        if (srcA == 0) {
-            memset(param_2, 0, (uint32_t)B(this, 0x89) << 8);
+        uint8_t* in = (uint8_t*)W((uint8_t*)W(this, 0x24), 0x30010);
+        uint8_t* out = (uint8_t*)W((uint8_t*)W(this, 0x24), 0x3000c);
+        if (in == 0) {
+            memset(pOut, 0, B(this, 0x89) << 8);
             return;
         }
-        float* local_30[6];
-        float* local_18[6];
-        for (uint32_t i = 0; i < 6; i++)
-            local_30[i] = (float*)(W(srcB, 4) + (uint32_t)W16(srcB, 0xe) * i * 4);
-        uint32_t n = g_16e6305;
-        for (uint32_t i = 0; i < n; i++)
-            local_18[i] = (float*)(W(srcA, 4) + (uint32_t)W16(srcA, 0xe) * i * 4);
-        rw::audio::core::ReChannelGainWrite(local_18, local_30, 1.0f, n, 6, 0x100);
-        uint8_t* o = (uint8_t*)W(this, 0x24);
-        uint32_t t = W(o, 0x30010);
-        W(o, 0x30010) = W(o, 0x3000c);
-        W(o, 0x3000c) = t;
+        float* outs[6];
+        float* ins[6];
+        uint32_t k = 0;
+        do {
+            outs[k] = *(float**)(out + 4) + W16(out, 0xe) * k;
+            ++k;
+        } while (k < 6);
+        const uint32_t n = g_16e6305;
+        for (uint32_t i = 0; i < n; ++i)
+            ins[i] = *(float**)(in + 4) + W16(in, 0xe) * i;
+        rw::audio::core::ReChannelGainWrite(ins, outs, 1.0f, n, 6, 0x100);
+        uint8_t* port = (uint8_t*)W(this, 0x24);
+        const uint32_t t = W(port, 0x30010);
+        W(port, 0x30010) = W(port, 0x3000c);
+        W(port, 0x3000c) = t;
     }
     FUN_01155330(g_16e6380, (SampleBuffer*)W((uint8_t*)W(this, 0x24), 0x3000c), g_16e6305, 0x100);
-    FUN_011552a0(g_16e6380, -1.0f, 1.0f, (uint32_t)g_16e6305 << 8);
-    uint8_t b = g_16e6305;
-    if (g_16e6304 != 0) {
+    FUN_011552a0(g_16e6380, -1.0f, 1.0f, g_16e6305 << 8);
+    if (g_16e6304) {
         float ramp = 0.0f;
-        uint32_t stride = g_16e6305;
-        uint8_t* end = (uint8_t*)g_16e6380 + stride * 0x200;
-        for (uint8_t* q = (uint8_t*)g_16e6380; q < end; q += stride * 4) {
-            for (uint32_t i = 0; i < stride; i++) {
-                *(float*)(q + i * 4) = (ramp * 0.0078125f) * *(float*)(q + i * 4);
-                b = g_16e6305;
+        float* p = g_16e6380;
+        float* const end = p + (g_16e6305 << 7);
+        while (p < end) {
+            int i = 0;
+            if (i < g_16e6305) {
+                const float gain = ramp * 0.0078125f;
+                do {
+                    p[i] = gain * p[i];
+                    ++i;
+                } while (i < g_16e6305);
             }
-            stride = b;
+            p += g_16e6305;
             ramp += 1.0f;
         }
         g_16e6304 = 0;
     }
-    if (B(this, 0x44) != 0)
-        FUN_011551d0((int*)param_2, g_16e6380, (uint32_t)b << 8);
+    if (B(this, 0x44))
+        FUN_011551d0((int*)pOut, g_16e6380, g_16e6305 << 8);
     else
-        FUN_01155110((short*)param_2, g_16e6380, (uint32_t)b << 8);
+        FUN_01155110((short*)pOut, g_16e6380, g_16e6305 << 8);
 }
 
 struct DsPosVtbl_0113d200 {

@@ -3614,7 +3614,7 @@ struct AuthManager_s00ec51a0
     virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
     virtual char v22();
 };
-AuthManager_s00ec51a0* SP_AuthManager_s00ec51a0();
+static __forceinline AuthManager_s00ec51a0* SP_AuthManager_s00ec51a0() { return (AuthManager_s00ec51a0*)SP::Pollen::AuthManager(); }
 struct IdDispatcher_s00ec51a0
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -3674,6 +3674,7 @@ struct Stopwatch_s00ec51a0
     unsigned long long GetElapsedTime() const;
 };
 
+struct TestIdVector_s00ec51a0;
 struct cTestScript_s00ec51a0 : CScriptOps_s00ec51a0
 {
     char         _pad00[0x10];
@@ -3706,6 +3707,7 @@ struct cTestScript_s00ec51a0 : CScriptOps_s00ec51a0
     void*        mHandlerArg3;
     void*        mHandlerArg4;
 
+    TestIdVector_s00ec51a0& Ids() { return (TestIdVector_s00ec51a0&)mVec34begin; }   // the vector of asset ids
     void HandlerTeardown();
     void Tick();
     char HandleMessage(char replay);
@@ -3830,6 +3832,7 @@ struct TestIdVector_s00ec51a0
     unsigned __int64* mpEnd;
     __forceinline bool empty() const { return mpBegin == mpEnd; }
     __forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    __forceinline unsigned __int64& operator[](unsigned int i) { return mpBegin[i]; }
     void FUN_005962b0();
     void FUN_00ec4e50(unsigned __int64* position);
 };
@@ -3840,156 +3843,147 @@ char cTestScriptSlotC_s00ec51a0::Filter(void* unused, int* msg)
     return 0;
 }
 
+namespace EA { namespace ResourceMan { class Manager; } }
+struct MatchObj_s2a490 { bool any(void* key); };                               // 0x00f2b270, SPGonzago/_at_00f20000.cpp
+namespace mig_0066f9f0 { namespace port_006707a0 { struct IdVector; } }
+struct PropBaseA22;
+struct LocalAssetKey_00ec5340 {                                                // a resource key whose group holds a file index in its low byte
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mFile : 8;
+    unsigned int mGroup : 24;
+};
+struct TestAsset_00ec5340 {
+    char                   m_pad00[8];
+    LocalAssetKey_00ec5340 mKey;                                               // +0x08
+    char                   m_pad14[0x54];
+    int                    mFileState[4];                                      // +0x68
+    __forceinline bool HasFlag(unsigned int flag) { return ((MatchObj_s2a490*)this)->any((void*)flag); }
+};
+struct TestResources_00ec5340 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const LocalAssetKey_00ec5340& key, void* pOut, void* a, void* b, void* c, void* d);   // +0x0c
+};
+extern "C" char g_15abc28[];
+extern "C" char g_15abc34[];
+extern "C" char g_15abc88[];
+static __forceinline void CollectIds_00ec5340(void* asset, TestIdVector_s00ec51a0* ids, unsigned int flags);
+static __forceinline void RequestFeed_00ec5340(unsigned __int64 id);
+static __forceinline void DownloadAsset_00ec5340(unsigned __int64 id);
+
+// Runs the steps of the asset test from mStep on. A step that has to wait for the player or the server returns.
 // @ 0x00ec5340
 char cTestScript_s00ec51a0::HandleMessage(char replay)
 {
-    if (mStep > 6)
-        return 1;
-
-    for (;;)
+    TestAsset_00ec5340*& asset = (TestAsset_00ec5340*&)mpInstance;
+    TestScriptMessages_s00ec51a0* const messages = (TestScriptMessages_s00ec51a0*)this;
+    for (; mStep <= 6; ++mStep)
     {
-        int step = mStep;
-        if (step != 0)
+        if (mStep == 0)
         {
-            if (step == 1)
+        }
+        else if (mStep == 1)
+        {
+            AuthManager_s00ec51a0* const auth = SP_AuthManager_s00ec51a0();
+            if (mVec34begin != mVec34end && (!auth->v22() || auth->v9()))
             {
-                AuthManager_s00ec51a0* auth = SP_AuthManager_s00ec51a0();
-                if (mVec34begin != mVec34end &&
-                    (auth->v22() == 0 || auth->v9() != 0))
-                {
-                    if (replay != 0)
-                        return 1;
-                    mMsgState = 9;
-                    if (mFlag30 != 0)
-                    {
-                        FUN_00809db0(&mTestName0, (const void*)0x015abc34);
-                        return 1;
-                    }
-                    FUN_00809db0(&mTestName0, (const void*)0x015abc28);
-                    return 1;
-                }
-            }
-            else if (step == 2)
-            {
-                char a = ((TestInstance_s00ec51a0*)mpInstance)->IsFlag(0x800);
-                char b = ((TestInstance_s00ec51a0*)mpInstance)->IsFlag(0x20000);
-                if (a != 0 || b != 0)
-                {
-                    if (replay != 0)
-                        return 0;
-                    return Op4380(a, b, mFlag30);
-                }
-            }
-            else if (step == 3)
-            {
-                char a = ((TestInstance_s00ec51a0*)mpInstance)->IsFlag(0x400);
-                if (a != 0 && replay == 0)
-                {
-                    mMsgState = 4;
-                    FUN_00809db0(&mTestName0, (const void*)0x015abc88);
-                    return 1;
-                }
-            }
-            else if (step == 4)
-            {
-                AuthManager_s00ec51a0* auth = SP_AuthManager_s00ec51a0();
-                if (auth->v9() == 0)
-                {
-                    char* inst = (char*)mpInstance;
-                    unsigned int k0 = 0xffffffffu;
-                    unsigned int k1 = 0xffffffffu;
-                    Pollinator_s00ec51a0* poll = FUN_0067cb30_s00ec51a0();
-                    FUN_0054e530(POLL_ASSETDIR_51a0(poll), inst + 8, (unsigned long long*)&k0, false);
-                    if ((k0 & k1) != 0xffffffffu)
-                    {
-                        unsigned int i = 0;
-                        unsigned int off = 0x68;
-                        do
-                        {
-                            int tag = *(int*)(inst + off);
-                            if (tag == 1 || tag == 0)
-                            {
-                                unsigned int v0 = *(unsigned int*)(inst + 8);
-                                unsigned int v1 = *(unsigned int*)(inst + 0xc);
-                                unsigned int v2 = *(unsigned int*)(inst + 0x10);
-                                unsigned int key = (i + 1) ^ v2;
-                                key &= 0xff;
-                                key ^= v2;
-                                unsigned int loc[3];
-                                loc[0] = v0;
-                                loc[1] = 0x2f7d0004;
-                                loc[2] = key;
-                                Manager_s00ec5340* mgr = (Manager_s00ec5340*)SP::ResourceManager();
-                                char got = mgr->v3();
-                                if (got == 0)
-                                {
-                                    Pollinator_s00ec51a0* poll2 = FUN_0067cb30_s00ec51a0();
-                                    FUN_00610c20(poll2, (void*)k0, (void*)k1);
-                                    if (replay == 0)
-                                    {
-                                        Op4750();
-                                        mTimer.Restart();
-                                        return 1;
-                                    }
-                                    break;
-                                }
-                            }
-                            off += 4;
-                            i++;
-                        } while (off < 0x78);
-                    }
-                }
-            }
-            else if (step == 5)
-            {
-                void* vec = &mVec34begin;
-                FUN_005962b0((Vec34_s00ec51a0*)vec);
-                int mask = 0x600;
-                if (replay != 0)
-                    mask = 0x200;
-                ((TestInstance_s00ec51a0*)mpInstance)->Collect(mask, vec);
-                if (mVec34begin != mVec34end)
-                {
-                    unsigned int n = (unsigned int)(((int)mVec34end - (int)mVec34begin) >> 3);
-                    if (n != 0)
-                    {
-                        unsigned int i = 0;
-                        do
-                        {
-                            unsigned int v0 = *(unsigned int*)((int)mVec34begin + i * 8);
-                            unsigned int v1 = *(unsigned int*)((int)mVec34begin + i * 8 + 4);
-                            Pollinator_s00ec51a0* poll = FUN_0067cb30_s00ec51a0();
-                            AssetDirectory_s00ec51a0* dir = POLL_ASSETDIR_51a0(poll);
-                            unsigned int loc[3];
-                            FUN_0054e460(dir, v0, v1, loc);
-                            if (FUN_0054e740(dir, v0, v1) == 0)
-                                FUN_0054ed50(dir, v0, v1, 1);
-                            Pollinator_s00ec51a0* poll2 = FUN_0067cb30_s00ec51a0();
-                            FUN_006108a0(poll2, (void*)v0, (void*)v1);
-                            i++;
-                        } while (i < n);
-                    }
-                    if (replay == 0)
-                    {
-                        if (mpWindow == NULL)
-                            Op4750();
-                        mTimer.Restart();
-                        return 1;
-                    }
-                }
-            }
-            else if (step == 6)
-            {
-                if (replay == 0)
-                    Op5100();
+                if (replay)
+                    return true;
+                if (mFlag30)
+                    messages->Show(9, (const TestTextKey_s00ec51a0&)g_15abc34);
                 else
-                    OpReset(0, 0);
+                    messages->Show(9, (const TestTextKey_s00ec51a0&)g_15abc28);
+                return true;
             }
         }
-        mStep++;
-        if (mStep > 6)
-            return 1;
+        else if (mStep == 2)
+        {
+            const bool first = asset->HasFlag(0x800);
+            const bool second = asset->HasFlag(0x20000);
+            if (first || second)
+            {
+                if (replay)
+                    return false;
+                ((void (__thiscall*)(void*, bool, bool, unsigned char))FUN_00ec4380)(this, first, second, (unsigned char&)mFlag30);
+                return true;
+            }
+        }
+        else if (mStep == 3)
+        {
+            if (asset->HasFlag(0x400) && !replay)
+            {
+                messages->Show(4, (const TestTextKey_s00ec51a0&)g_15abc88);
+                return true;
+            }
+        }
+        else if (mStep == 4)
+        {
+            if (!SP_AuthManager_s00ec51a0()->v9())
+            {
+                TestAsset_00ec5340* const source = asset;
+                unsigned __int64 id = (unsigned __int64)-1;
+                ((const SP::Pollen::PollinatorAssetDirectory*)((TestPollinator_s00ec51a0*)FUN_0067cb30_s00ec51a0())->mpDirectory)->GetServerId((const EA::ResourceMan::Key&)source->mKey, &id, false);
+                if (id != (unsigned __int64)-1)
+                {
+                    for (unsigned int i = 0; i < 4; ++i)
+                    {
+                        if (asset->mFileState[i] == 1 || asset->mFileState[i] == 0)
+                        {
+                            LocalAssetKey_00ec5340 key = asset->mKey;
+                            key.mType = 0x2f7d0004;
+                            key.mFile = i + 1;
+                            if (!((TestResources_00ec5340*)SP::ResourceManager())->GetResource(key, 0, 0, 0, 0, 0))
+                            {
+                                RequestFeed_00ec5340(id);
+                                if (!replay)
+                                {
+                                    Op4750();
+                                    mTimer.Restart();
+                                    return true;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        else if (mStep == 5)
+        {
+            FUN_005962b0((Vec34_s00ec51a0*)&mVec34begin);
+            unsigned int flags = 0x600;
+            if (replay)
+                flags = 0x200;
+            CollectIds_00ec5340(asset, &Ids(), flags);
+            if (!Ids().empty())
+            {
+                for (unsigned int i = 0; i < Ids().size(); ++i)
+                {
+                    const unsigned __int64 id = Ids()[i];
+                    TestPollinator_s00ec51a0* const pollinator = (TestPollinator_s00ec51a0*)FUN_0067cb30_s00ec51a0();
+                    TestAssetDirectory_s00ec51a0* const directory = pollinator->mpDirectory;
+                    if (directory->FUN_0054e460(id, 0) && !directory->FUN_0054e740(id))
+                        directory->FUN_0054ed50(id, true);
+                    DownloadAsset_00ec5340(id);
+                }
+                if (!replay)
+                {
+                    if (!mpWindow)
+                        Op4750();
+                    mTimer.Restart();
+                    return true;
+                }
+            }
+        }
+        else if (mStep == 6)
+        {
+            if (replay)
+                OpReset(0, 0);
+            else
+                Op5100();
+        }
     }
+    return true;
 }
 
 // A finished request of the online asset server, by kind.
@@ -10268,6 +10262,12 @@ __forceinline bool TestAssetDirectory_s00ec51a0::FUN_0054e740(unsigned __int64 i
 { return ((SP::Pollen::PollinatorAssetDirectory const*)this)->IsPending(id); }
 __forceinline void TestAssetDirectory_s00ec51a0::FUN_0054ed50(unsigned __int64 id, bool now)
 { ((SP::Pollen::PollinatorAssetDirectory*)this)->PurgeAssetById(id, now); }
+static __forceinline void CollectIds_00ec5340(void* asset, TestIdVector_s00ec51a0* ids, unsigned int flags)
+{ ((PropBaseA22*)asset)->GetBufs((mig_0066f9f0::port_006707a0::IdVector*)ids, flags); }
+static __forceinline void RequestFeed_00ec5340(unsigned __int64 id)
+{ ((SP::cPollinator_s0061_08a0*)Pollinator_0067cb30())->PostGetAssetFeedEx((void*)(unsigned)id, (void*)(unsigned)(id >> 32)); }
+static __forceinline void DownloadAsset_00ec5340(unsigned __int64 id)
+{ ((SP::cPollinator*)Pollinator_0067cb30())->DownloadAsset(id); }
 __forceinline char FUN_005962b0(Vec34_s00ec51a0* self)
 { ((eastl::fixed_vector_base<uint64_t>*)self)->clear(); return 0; }
 __forceinline void cEconomyValues_s00ecfb40::SendChangedMessage()

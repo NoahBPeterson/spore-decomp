@@ -2879,7 +2879,6 @@ struct cSocialData {
 };
 class cSocialActionHost {
 public:
-    bool CheckSocialTarget(cSocialTarget* pTarget);
     void ReleaseTarget(cActionState* pState);
     int Update(cActionState* pState);
     static float TryTribeTool(cSocialActionHost* self, uint32_t nA, uint32_t nB, uint32_t nFlags,
@@ -5791,9 +5790,10 @@ struct AnimRecord {
     char pad4[0x4c - 4];
 };
 struct MoveState {
-    char pad0[0x190];
-    char mObjPtr[4];               // +0x190 (cGameObjectPtr)
-    float mDestX, mDestY, mDestZ;  // +0x194..
+    char pad0[0x18c];
+    Object_s00db_86a0* mpLeader;   // +0x18c (cGameObjectPtr)
+    SpatialObj* mpTarget;          // +0x190 (cGameObjectPtr)
+    cSPVector3 mDest;              // +0x194
     char pad1a0[0x1a4 - 0x1a0];
     int mMoveHandle;               // +0x1a4
     char pad1a8[0x1b4 - 0x1a8];
@@ -5830,7 +5830,8 @@ struct MoveFinder {
 struct Tribe_s00db_e140 { char pad[0x268]; float mField268; };
 struct Locomotion {
     SLOT(0) SLOT(1) SLOT(2) SLOT(3) SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10)
-    SLOT(11) SLOT(12) SLOT(13) SLOT(14) SLOT(15) SLOT(16) SLOT(17) SLOT(18) SLOT(19) SLOT(20) SLOT(21)
+    virtual const cSPVector3* GetPosition();                    // +0x2c
+    SLOT(12) SLOT(13) SLOT(14) SLOT(15) SLOT(16) SLOT(17) SLOT(18) SLOT(19) SLOT(20) SLOT(21)
     virtual bool IsActive();                                    // +0x58
     SLOT(23) SLOT(24) SLOT(25) SLOT(26) SLOT(27) SLOT(28)
     virtual float GetRadius();                                  // +0x74
@@ -5864,7 +5865,8 @@ virtual void s5();
 virtual void s6();
 virtual void s7();
     virtual uint32_t GetNounID();                               // +0x20
-    SLOT(9) SLOT(10) SLOT(11) SLOT(12) SLOT(13) SLOT(14) SLOT(15) SLOT(16) SLOT(17) SLOT(18) SLOT(19)
+    SLOT(9) SLOT(10) SLOT(11) SLOT(12) SLOT(13) SLOT(14) SLOT(15) SLOT(16) SLOT(17) SLOT(18)
+    virtual uint32_t GetPoliticalID();                          // +0x4c
     SLOT(20) SLOT(21) SLOT(22) SLOT(23) SLOT(24) SLOT(25) SLOT(26) SLOT(27) SLOT(28) SLOT(29) SLOT(30)
     SLOT(31) SLOT(32)
     virtual void SetTarget(void* o, int a, int b);              // +0x84
@@ -6566,7 +6568,6 @@ inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
 inline void* VCall0(void* o, int off) { return ((void* (*)(void*))VFn(o, off))(o); }
 struct S {
   void  FUN_00d9d100(void* creature, int target);    // 0x00d9d100
-  static char FUN_00d9d1e0(void* creature, int a2, int a3, int a4, int a5, unsigned* st);  // 0x00d9d1e0
   int   FUN_00d9d840(int idx);                       // 0x00d9d840
   void  FUN_00d9d890(int* first, int* last);         // 0x00d9d890
 };
@@ -6638,7 +6639,9 @@ struct cSPCreatureBase_s00d9_bee0 : ICreatureMisc {
     cCreatureCombatPart mCombatPart_34;                  // +0x34
     u8                  pad35[0xc0 - 0x35];
     cLocomotiveObject_s00d9_bee0   mLoco_c0;             // +0xc0
-    u8                  padc4[0xb4c - 0xc4];
+    u8                  padc4[0x330 - 0xc4];
+    u32                 mMoveFlags_330;                  // +0x330, bit 0: at the goal
+    u8                  pad334[0xb4c - 0x334];
     cBehaviorTree*      mpTree_b4c;                      // +0xb4c
     u32                 padb50[0x02];
     u32                 mFlags_b58;                      // +0xb58
@@ -6764,54 +6767,56 @@ void S::FUN_00d9d100(void* creature, int target)
   *(unsigned*)((char*)r + 0x70) |= 2;
 }
 
-// @ 0x00d9d1e0
-char S::FUN_00d9d1e0(void* creature, int a2, int a3, int a4, int a5, unsigned* st)
+// The state record of the SWARM behaviour.
+struct SwarmMemory {
+    enum { kStart = 0, kApproach = 1, kInterrupt = 2, kAnimate = 3 };
+    u32         mAnimation;                              // +0x00
+    int         mRepeatCount;                            // +0x04
+    cSPVector3  mPosition;                               // +0x08
+    int         mState;                                  // +0x14
+};
+extern const cSPVector3 kTribeBehaviorZeroVector;        // 0x0169f32c
+__forceinline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+__forceinline cSPVector3 VectorBetween(const cSPVector3& a, const cSPVector3& b)
 {
-  char* self = (char*)st;
-  unsigned state = st[5];
-  if (state > 3) return 1;
-  switch (state) {
-    case 0: {
-      if (*(float*)(self + 8) != *(float*)0x0169f32c ||
-          *(float*)(self + 0xc) != *(float*)0x0169f330 ||
-          *(float*)(self + 0x10) != *(float*)0x0169f334) {
-        char* cb = (char*)creature + 0xc0;
-        float* p = (float*)VCall0(cb, 0x2c);
-        Vector3f d;
-        d.x = *(float*)(self + 8) - p[0];
-        d.y = *(float*)(self + 0xc) - p[1];
-        d.z = *(float*)(self + 0x10) - p[2];
-        Vector3f nbuf;
-        Vector3f* n = SP::normalized_safe(&nbuf, &d);
-        float* q = (float*)VCall0(cb, 0x2c);
-        ((cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)(q), (::Vec3f*)(n), 1.0f, 2.0f);
-        st[5] = 1;
-        return 1;
-      }
-      break;
+    const Vector3f difference = cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+    return cSPVector3(difference);
+}
+typedef rwVec3* NormalizedSafe_t(rwVec3*, const rwVec3*);  // SP::normalized_safe with its returned vector written out
+typedef cSPVector3 NormalizedSafeByValue_t(const cSPVector3&);
+
+// @ 0x00d9d1e0
+// SWARM: walk to the place, facing the way walked, then play the animation the given number of times
+bool SWARM_Tick(cSPCreatureBase_s00d9_bee0* self, int, int, int, int, SwarmMemory* memory)
+{
+    switch (memory->mState) {
+    case SwarmMemory::kStart:
+        if (memory->mPosition != kTribeBehaviorZeroVector) {
+            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)self->mLoco_c0.GetPosition(),
+                (::Vec3f*)&((NormalizedSafeByValue_t*)(NormalizedSafe_t*)SP::normalized_safe)(
+                    VectorBetween(memory->mPosition, *(const cSPVector3*)self->mLoco_c0.GetPosition())), 1.0f, 2.0f);
+            memory->mState = SwarmMemory::kApproach;
+        } else {
+            memory->mState = SwarmMemory::kInterrupt;
+        }
+        break;
+    case SwarmMemory::kApproach:
+        if (((CLocoObject*)&self->mLoco_c0)->IsNearGoal() || (self->mMoveFlags_330 & 1))
+            memory->mState = SwarmMemory::kInterrupt;
+        break;
+    case SwarmMemory::kInterrupt:
+        ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(memory->mAnimation, -1, 0);
+        memory->mState = SwarmMemory::kAnimate;
+        break;
+    case SwarmMemory::kAnimate:
+        if (((bool (__thiscall*)(void*, int))FUN_00c123f0)(self, 0)) {
+            if (--memory->mRepeatCount == 0)
+                return false;
+            memory->mState = SwarmMemory::kInterrupt;
+        }
+        break;
     }
-    case 1: {
-      char near = (char)((CLocoObject*)((char*)creature + 0xc0))->IsNearGoal();
-      if (near == 0 && (*(unsigned char*)((char*)creature + 0x330) & 1) == 0) return 1;
-      break;
-    }
-    case 2: {
-      ((cSPCreatureBase_s00c1_2310*)creature)->InterruptAnimation(*st, -1, 0);
-      st[5] = 3;
-      return 1;
-    }
-    case 3: {
-      char fin = ((char (__thiscall*)(void*, int))FUN_00c123f0)(creature, 0);
-      if (fin == 0) return 1;
-      unsigned* ctr = st + 1;
-      *ctr = *ctr - 1;
-      if (*ctr == 0) return 0;
-      break;
-    }
-    default: return 1;
-  }
-  st[5] = 2;
-  return 1;
+    return true;
 }
 
 // @ 0x00d9d340
@@ -12222,38 +12227,35 @@ struct HTable2_s00dae980 {
     void FUN_00daee00(uint32_t n);               // 0x00daee00 (thiscall, rehash)
 };
 
+// Gives a bucket array back: to the table's own pool when it came from there.
+static __forceinline void FreeBuckets_00daee00(HTable2_s00dae980* self, HNode_s00dae980** old, uint32_t count)
+{
+    if (count > 1 && old != self->mp30) {
+        if (old >= self->mp24 && old < self->mp28) {
+            *(void**)old = self->mp1c;
+            self->mp1c = old;
+            return;
+        }
+        operator delete[](old);
+    }
+}
 
 // @ 0x00daee00
 void HTable2_s00dae980::FUN_00daee00(uint32_t n)
 {
     HNode_s00dae980** newbuckets = FUN_00daed90(n);
-    uint32_t i = 0;
-    if (mnBuckets != 0) {
-        do {
-            HNode_s00dae980* node = mpBuckets[i];
-            while (node != 0) {
-                uint32_t h = node->mKey % n;
-                mpBuckets[i] = node->mpNext;
-                node->mpNext = newbuckets[h];
-                newbuckets[h] = node;
-                node = mpBuckets[i];
-            }
-            ++i;
-        } while (i < mnBuckets);
-    }
-    HNode_s00dae980** old = mpBuckets;
-    if (mnBuckets > 1 && old != mp30) {
-        if (old >= mp24 && old < mp28) {
-            *(void**)old = mp1c;
-            mp1c = old;
-            mpBuckets = newbuckets;
-            mnBuckets = n;
-            return;
+    for (uint32_t i = 0; i < mnBuckets; ++i) {
+        HNode_s00dae980* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const uint32_t h = node->mKey % n;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newbuckets[h];
+            newbuckets[h] = node;
         }
-        operator delete[](old);
     }
-    mpBuckets = newbuckets;
+    FreeBuckets_00daee00(this, mpBuckets, mnBuckets);
     mnBuckets = n;
+    mpBuckets = newbuckets;
 }
 __forceinline void HT_00db7fc0::Sub_00daee00(unsigned int n) { ((HTable2_s00dae980*)this)->FUN_00daee00(n); }
 
@@ -15343,44 +15345,62 @@ void cResizableObjectPoolT::AllocNode(cPoolNode* src)
     node->mpNext_10 = 0;
 }
 
-// @ 0x00db3e90
-bool cSocialActionHost::CheckSocialTarget(cSocialTarget* pTarget)
+// The order record handed to the find callback below.
+struct MoveOrder {
+    char pad0[0xc];
+    uint32_t mType;                // +0xc
+    char pad10[0x1a4 - 0x10];
+    int mMoveHandle;               // +0x1a4
+};
+// The creature behind a followed object, when it is one.
+__forceinline Creature_s00db_e140* AsCreature(Object_s00db_86a0* const& object)
 {
-    if (IsSocialQueryActive() != 0)
-        return false;
+    return object ? (Creature_s00db_e140*)object->Cast(0xce9f6639) : 0;
+}
+__forceinline float SquaredDistance(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+// The same sum, added up in the order y, z, x.
+__forceinline float SquaredDistanceYZX(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    float sum = dy * dy;
+    sum += dz * dz;
+    sum += dx * dx;
+    return sum;
+}
 
-    cObject* pObject = pTarget->mpObject;
-    float fValue = pTarget->mfValue;
-    cGroupMovement_s00db_3e90* pGroup = (cGroupMovement_s00db_3e90*)ResizablePoolGet(mnGroupHandle);
+// @ 0x00db3e90
+// Order search callback: can the creature of the request join the group movement of this order?
+bool __cdecl MatchesMoveOrder(MoveOrder* order, const MoveBlock* request)
+{
+    if (!((IteratorB9*)order)->FUN_00bc9b50()) {
+        Creature_s00db_e140* const creature = request->mpCreature;
+        SpatialObj* const target = request->mpTarget;
+        const MoveState* const group = gMovePool.GetObject(order->mMoveHandle);
 
-    cObject* pOther = nullptr;
-    if (pGroup->mfCooldown == 0.0f) {
-        if (mpSocialQuery != nullptr && mpSocialQuery != gSocialQueryManager)
+        Creature_s00db_e140* other;
+        if (group->mpLeader)
+            other = AsCreature(group->mpLeader);
+        else if (order->mType == 0x18eb4b7 || order->mType == 0x18eb45e)
+            other = (Creature_s00db_e140*)((::EntryState*)order)->CurrentId();
+        else
             return false;
-        pOther = GetSocialQueryObject();
-    } else {
-        if (pGroup->mpOwner == nullptr)
-            return false;
-        pOther = (cObject*)LookupToolByKey(0xce9f6639);
-    }
 
-    if (pOther != nullptr) {
-        if (pObject->Call(0x20) == pOther->Call(0x20)) {
-            if (pObject->Call(0x4c) == pOther->Call(0x4c)) {
-                Vec3_s00db_3e90* pMine = (Vec3_s00db_3e90*)pObject->Call(0x2c);
-                Vec3_s00db_3e90* pTheirs = (Vec3_s00db_3e90*)pOther->Call(0x2c);
-                float fDx = pTheirs->mX - pMine->mX;
-                float fDy = pTheirs->mY - pMine->mY;
-                float fDz = pTheirs->mZ - pMine->mZ;
-                if (fDz * fDz + (fDx * fDx + fDy * fDy) < 5625.0f) {
-                    if (fValue != 0.0f)
-                        return pGroup->mfValue2 == fValue;
-                    float gx = pGroup->mfX - pTarget->mfX;
-                    float gy = pGroup->mfY - pTarget->mfY;
-                    float gz = pGroup->mfZ - pTarget->mfZ;
-                    if (gz * gz + (gx * gx + gy * gy) < pGroup->mfRangeSq)
-                        return true;
-                    return false;
+        if (other) {
+            const uint32_t nounID = creature->GetNounID();
+            if (other->GetNounID() == nounID) {
+                const uint32_t politicalID = creature->GetPoliticalID();
+                if (other->GetPoliticalID() == politicalID) {
+                    const cSPVector3* const position = creature->mLoco.GetPosition();
+                    const cSPVector3* const otherPosition = other->mLoco.GetPosition();
+                    if (SquaredDistanceYZX(*otherPosition, *position) < 5625.0f) {
+                        if (target)
+                            return group->mpTarget == target;
+                        return SquaredDistance(group->mDest, request->mDest) < group->mF1c0;
+                    }
                 }
             }
         }
@@ -18511,9 +18531,7 @@ static __forceinline void* PlaceTargetsCallback_00dbe520()
 }
 static __forceinline void* CheckTargetCallback_00dbe520()
 {
-    union { bool (cSocialActionHost::*mpMethod)(cSocialTarget*); void* mpAddress; } u;
-    u.mpMethod = &cSocialActionHost::CheckSocialTarget;
-    return u.mpAddress;
+    return (void*)&MatchesMoveOrder;
 }
 
 // Starts a creature moving: to its order's target, to the place it was sent, or on with what it was doing.
@@ -18616,8 +18634,8 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                     spd = self->mLoco.GetRadius() * 1.6f;
                 gm->mF1b4 = spd + 1.0f;
                 gm->mpFunc = PlaceTargetsCallback_00dbe520();
-                ((P_00c70110*)gm->mObjPtr)->assign((O_00c70110*)tgt);
-                *(cSPVector3*)&gm->mDestX = dest;
+                ((P_00c70110*)&gm->mpTarget)->assign((O_00c70110*)tgt);
+                gm->mDest = dest;
                 gm->mF1b8 = f14 + f18;
                 gm->mF1bc = (f14 + f10) + f18;
                 gm->mF1c0 = f1c;
@@ -18633,7 +18651,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             blk.mpCreature = self;
             blk.mDest = dest;
             blk.mpTarget = tgt;
-            MoveState* st = (MoveState*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4eb9c78, (bool (*)(void*, void*))CheckTargetCallback_00dbe520(), &blk);
+            MoveState* st = (MoveState*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4eb9c78, (bool (*)(void*, void*))(void*)&MatchesMoveOrder, &blk);
             if (!st) {
                 st = (MoveState*)((::VignetteList*)::GetOrderManager())->Insert((const char*)0x4eb9c78, 0x20, (int)self->GetNounID(), (int)kMoveName);
                 st->mpFunc224 = (void*)&CancelSocialAction;
@@ -18647,8 +18665,8 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                     spd = self->mLoco.GetRadius();
                 gm->mF1b4 = spd + 1.0f;
                 gm->mpFunc = PlaceTargetsCallback_00dbe520();
-                ((P_00c70110*)gm->mObjPtr)->assign((O_00c70110*)tgt);
-                *(cSPVector3*)&gm->mDestX = dest;
+                ((P_00c70110*)&gm->mpTarget)->assign((O_00c70110*)tgt);
+                gm->mDest = dest;
                 gm->mF1b8 = f14 + f18;
                 gm->mF1bc = (f14 + f10) + f18;
                 gm->mF1c0 = f1c;
@@ -18657,7 +18675,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 gm->mI248 = 0;
             }
             resOut = res;
-            ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, CheckTargetCallback_00dbe520());
+            ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, (void*)&MatchesMoveOrder);
             MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(st->mMoveHandle);
             movement->FUN_00db6ef0(self ? &self->mLoco : 0);
         }

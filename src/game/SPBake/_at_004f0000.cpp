@@ -11,6 +11,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "eastl/string.h"
 #include "SPGonzago/VectorOperators.h"
+#include "vector_trunc_helpers.h"
 #include "cSPTransform.h"
 extern "C" void* const kRefCountBaseVtbl[];
 extern float const kOne;
@@ -992,16 +993,35 @@ float SphereFields::Distance(const float* point)
     return sum;
 }
 
+struct GridCell { int x, y, z; };
+static __forceinline void CopyFields(rw::math::fpu::Vector3Value& out, const rw::math::fpu::Vector3Value& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+// MulComponents as its callers see it: the product comes back as a value.
+typedef rw::math::fpu::Vector3Value (__cdecl* MulComponentsFn)(const Vector3& a, const Vector3* b);
+static __forceinline void ScaleTo(rw::math::fpu::Vector3Value& out, const rw::math::fpu::Vector3Value& v, const Vector3* scale)
+{
+    CopyFields(out, ((MulComponentsFn)&MulComponents)(v, scale));
+}
+
 // @ 0x004f8f70
 SphereFields* ForceGrid::GetField(const float* point)
 {
-    Vector3 off = *(const Vector3*)point - *mpGridOrigin;
-    Vector3 grid;
-    Vector3 g = *MulComponents(&grid, &off, mpGridScale);
-    uint32_t idx = (uint32_t)((int)g.x * 64 + (int)g.y * 8 + (int)g.z);
-    if (idx < 0x200)
-        return mppBuckets[idx];
-    return 0;
+    uint32_t bucket;
+    GridCell icell;
+    rw::math::fpu::Vector3Value grid;
+    rw::math::fpu::Vector3Value rel;
+    CopyFields(rel, *(const Vector3*)point - *mpGridOrigin);
+    ScaleTo(grid, rel, mpGridScale);
+    TruncVector3ToInts(&grid.x, &icell.x);
+    bucket = (uint32_t)((icell.x * 8) * 8 + icell.y * 8 + icell.z);
+    if (bucket < 0x200)
+        return mppBuckets[bucket];
+    else
+        return 0;
 }
 
 #pragma optimize("y", off)

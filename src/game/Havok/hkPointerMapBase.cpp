@@ -15,7 +15,6 @@ extern "C" char g_149c894[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
-extern "C" __int64 __stdcall _allmul(int lo, int hi, int mlo, int mhi); // lib_crt::allmul
 extern "C" void __cdecl __debugbreak(void);
 extern unsigned long g_tlsThreadMemory;           // 0x016e4174
 extern void* g_hkStreambufFactorySingleton;   // 0x016e42b4
@@ -30,7 +29,6 @@ enum hkResult { HK_SUCCESS = 0, HK_FAILURE = 1 };
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 class hkString { public: static void memSet(void* dst, int c, int n); };  // 0x0107f470
-extern "C" __int64 __stdcall _allmul(int lo, int hi, int mlo, int mhi); // lib_crt::allmul
 extern "C" void __cdecl __debugbreak(void);
 extern unsigned long g_tlsThreadMemory;           // 0x016e4174
 class hkMemory;
@@ -218,23 +216,24 @@ template<> void hkPointerMapBase<unsigned __int64>::remove(Dummy* d)
     unsigned __int64 i = (unsigned __int64)(int)d;
     --mCount;
     mTable[i] = 0;
-    unsigned __int64 mask = (unsigned __int64)mMask;
-    unsigned __int64 p = (mask + i) & mask;
-    while (mTable[p] != 0)
-        p = (p + mask) & mask;
-    unsigned __int64 s = (p + 1) & mask;
-    for (unsigned __int64 j = (i + 1) & mask; mTable[j] != 0; j = (j + 1) & mask) {
-        unsigned __int64 v = mTable[j];
-        unsigned __int64 sh = v >> 4;
-        __int64 prod = _allmul((int)sh, (int)(sh >> 32), (int)0x9e3779b1u, 0);
-        unsigned __int64 k = (unsigned __int64)prod & mask;
-        if (((j < s) || (k <= i)) &&
-            ((i <= j) || (k <= i && j < k)) &&
-            ((k <= i) || (s <= k))) {
-            mTable[i] = v;
-            mTable[mask + 1 + i] = mTable[mask + 1 + j];
-            mTable[j] = 0;
-            i = j;
+    unsigned __int64 clusterStart = (mMask + i) & mMask;
+    while (mTable[clusterStart] != 0)
+        clusterStart = (clusterStart + mMask) & mMask;
+    clusterStart = (clusterStart + 1) & mMask;
+
+    // Move a key back only if probing from its home slot crosses the hole,
+    // including when the cluster wraps around the end of the table.
+    unsigned __int64 hole = i;
+    for (i = (i + 1) & mMask; mTable[i] != 0; i = (i + 1) & mMask) {
+        unsigned __int64 key = mTable[i];
+        unsigned __int64 home = ((key >> 4) * 0x9e3779b1u) & mMask;
+        if (((i < clusterStart) || (home <= hole)) &&
+            ((i >= hole) || (home <= hole && home > i)) &&
+            ((home <= hole) || (home >= clusterStart))) {
+            mTable[hole] = key;
+            mTable[mMask + hole + 1] = mTable[mMask + i + 1];
+            mTable[i] = 0;
+            hole = i;
         }
     }
 }

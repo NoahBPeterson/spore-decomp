@@ -64,3 +64,4 @@
 ../src/game/Spui/_at_00800000.cpp  ?Zero0x28@Sec@@QAE_NXZ  008046a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080b170@Big3@@QAE_NPAXDMMM@Z  0080b170  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080b6b0@Big3@@QAEXXZ  0080b6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?FUN_0080bd50@Big3@@QAEXM@Z  0080bd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

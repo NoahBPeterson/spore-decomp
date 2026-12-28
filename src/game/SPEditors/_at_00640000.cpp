@@ -1509,6 +1509,7 @@ bool cBrowserConfig::Create(uint32_t type, RCObj** out) {
 // a counted pointer to a resource object
 struct ResourceRef : RCRef {
     ResourceRef(RCObj* p) { mp = p; if (p) p->AddRef(); }
+    ResourceRef(const ResourceRef& x) { mp = x.mp; if (mp) mp->AddRef(); }
     ~ResourceRef() { if (mp) mp->Release(); }
     ResourceRef& operator=(RCObj* p)
     {
@@ -1583,65 +1584,101 @@ static inline void ListPush(PoolList& l, const Key3& k, RCObj* o) {
     l.prev = n;
 }
 
+// the resources that are not ready yet: an EASTL fixed list of (key, counted resource) at +0x8c
+struct PendingResource {
+    Key3        first;                                            // +0x00
+    ResourceRef second;                                           // +0x0c
+    PendingResource(const Key3& key, const ResourceRef& resource) : first(key), second(resource) {}
+    PendingResource(const PendingResource& x) : first(x.first), second(x.second) {}
+};
+struct PendingNode {
+    PendingNode*    mpNext;                                       // +0x00
+    PendingNode*    mpPrev;                                       // +0x04
+    PendingResource mValue;                                       // +0x08
+};
+struct PendingPool {
+    PendingNode* mpHead;
+    __forceinline PendingNode* allocate() { PendingNode* const node = mpHead; if (node) { mpHead = node->mpNext; return node; } return 0; }
+    __forceinline void deallocate(PendingNode* node) { node->mpNext = mpHead; mpHead = node; }
+};
+struct PendingIterator {
+    PendingNode* mpNode;
+    explicit PendingIterator(PendingNode* node) : mpNode(node) {}
+    PendingIterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+    PendingResource* operator->() const { return &mpNode->mValue; }
+    bool operator!=(const PendingIterator& x) const { return mpNode != x.mpNode; }
+};
+struct PendingList {
+    PendingNode* mpNext;                                          // +0x00
+    PendingNode* mpPrev;                                          // +0x04
+    PendingPool mPool;
+    __forceinline PendingIterator begin() { return PendingIterator(mpNext); }
+    __forceinline PendingIterator end() { return PendingIterator((PendingNode*)this); }
+    __forceinline PendingNode* Allocate()
+    {
+        return mPool.allocate();
+    }
+    __forceinline void push_back(const PendingResource& value)
+    {
+        PendingNode* const node = Allocate();
+        ::new ((void*)&node->mValue) PendingResource(value);
+        node->mpNext = (PendingNode*)this;
+        node->mpPrev = mpPrev;
+        mpPrev->mpNext = node;
+        mpPrev = node;
+    }
+    __forceinline PendingIterator erase(PendingIterator position)
+    {
+        ++position;
+        PendingNode* const node = position.mpNode->mpPrev;
+        node->mpPrev->mpNext = node->mpNext;
+        node->mpNext->mpPrev = node->mpPrev;
+        node->mValue.~PendingResource();
+        mPool.deallocate(node);
+        return position;
+    }
+};
+
+// Moves the pending resources that have become ready to the loaded ones, then starts loading more, within a budget.
 // @ 0x00644040
 void cBrowserConfig::Update(VecT<Key3>* out) {
-    int skipped = 0;
-    PoolList& l = AT(PoolList, 0x8c);
-    LNode* p = l.next;
-    if (p != (LNode*)&l) {
-        do {
-            RCObj* o = p->val.mp;
-            Key3* k = &p->key;
-            if (!o) {
-                p = p->next;
-                ++skipped;
-            } else {
-                o->AddRef();
-                if (!o->v18()) {
-                    p = p->next;
-                    ++skipped;
-                } else {
-                    Iter it = AT(KTree, 0x48).find(*k);
-                    if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-                        AddResource(k, o);
-                        if (out) out->push_back(*k);
-                    }
-                    LNode* next = p->next;
-                    LNode* e = next->prev;
-                    e->prev->next = e->next;
-                    e->next->prev = e->prev;
-                    if (e->val.mp) e->val.mp->Release();
-                    e->next = (LNode*)l.pool.mpHead;
-                    l.pool.mpHead = e;
-                    p = next;
-                }
+    int budget = 0;
+    for (PendingIterator it = AT(PendingList, 0x8c).begin(); it != AT(PendingList, 0x8c).end(); ) {
+        const Key3& key = it->first;
+        ResourceRef resource(it->second.mp);
+        if (resource.mp && resource.mp->v18()) {
+            if (AT(KTree, 0x48).find(key).n == &AT(eastl::rbtree_node_base, 0x4c)) {
+                AddResource(&key, resource.mp);
+                if (out)
+                    out->push_back(key);
             }
-            if (o) o->Release();
-        } while (p != (LNode*)&l);
+            it = AT(PendingList, 0x8c).erase(it);
+        } else {
+            ++it;
+            ++budget;
+        }
     }
-    int budget = ((-(int)(AT(uint8_t, 0xa10) != 0) & 0xffffffab) + 100) - skipped;
+    budget = (AT(uint8_t, 0xa10) ? 15 : 100) - budget;
+
     GetProfiler()->Begin();
-    VecE& v = AT(VecE, 0x78);
-    while (v.mpBegin != v.mpEnd && budget > 0) {
-        QueryKey* e = v.mpEnd - 1;
-        RCObj* o = 0;
-        Create(e->b, &o);
-        if (o) {
-            o->v17(e);
-            if (o->v18()) {
-                Iter it = AT(KTree, 0x48).find(*(Key3*)e);
-                if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-                    AddResource((Key3*)e, o);
-                    if (out) out->push_back(*(Key3*)e);
+    VecE& queue = AT(VecE, 0x78);
+    while (queue.mpBegin != queue.mpEnd && budget > 0) {
+        const QueryKey& query = queue.mpEnd[-1];
+        ResourceRef resource(0);
+        Create(query.b, &resource.mp);
+        if (resource.mp) {
+            resource.mp->v17(&query);
+            if (resource.mp->v18()) {
+                if (AT(KTree, 0x48).find((const Key3&)query).n == &AT(eastl::rbtree_node_base, 0x4c)) {
+                    AddResource((const Key3*)&query, resource.mp);
+                    if (out)
+                        out->push_back((const Key3&)query);
                 }
             } else {
-                Key3 kk;
-                kk.a = e->a; kk.b = e->b; kk.c = e->c;
-                ListPush(l, kk, o);
+                AT(PendingList, 0x8c).push_back(PendingResource((const Key3&)query, resource));
                 --budget;
             }
-            v.mpEnd -= 1;
-            o->Release();
+            --queue.mpEnd;
         }
     }
     GetProfiler()->End();

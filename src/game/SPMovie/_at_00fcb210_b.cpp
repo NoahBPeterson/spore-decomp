@@ -309,7 +309,7 @@ char FUN_00fc8150(int* cursor, int* remaining, void* out);
 char FUN_00fc8180(int* cursor, int* remaining, void* out);
 char FUN_00fc81b0(int* cursor, int* remaining, void* out);
 
-extern uint32_t g_fcc_hdrl;   // 0x015b17c0
+extern uint32_t g_fcc_movi;   // 0x015b17c0
 extern uint32_t g_fcc_RIFF;   // 0x015b179c
 extern uint32_t g_fcc_LIST;   // 0x015b17a4
 extern uint32_t g_fcc_avih;   // 0x015b17ac
