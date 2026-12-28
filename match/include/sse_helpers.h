@@ -137,6 +137,18 @@ __forceinline __int64 X87RoundToInt64(float f)
     return r;
 }
 
+// round to nearest into 32 bits on the x87 stack (fld; fistp dword), what retail does where a C cast of a float to
+// int would call _ftol2 (truncating)
+__forceinline int X87RoundToInt(float f)
+{
+    int r;
+    __asm {
+        fld   dword ptr [f]
+        fistp dword ptr [r]
+    }
+    return r;
+}
+
 #pragma warning(push)
 #pragma warning(disable : 4035)  // no return value: the result is left in eax
 

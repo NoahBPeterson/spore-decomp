@@ -8953,7 +8953,7 @@ float hkFpuRoundingProbe()
     float x = 0.0f;
     do {
         // rounds under the current FPU rounding mode, which is the point of the probe (retail: fld; fistp dword)
-        if ((int)X87RoundToInt64(x) != 0)
+        if (X87RoundToInt(x) != 0)
             return x;
         x += 0.01f;
     } while (x < 1.1f);
