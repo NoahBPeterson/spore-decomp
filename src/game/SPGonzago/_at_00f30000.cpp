@@ -3733,7 +3733,7 @@ struct PropertyValue {
         const uint32_t* p = (mnFlags & 0x30) ? (const uint32_t*)mpData : &mValueUInt32;
         return *p;
     }
-    void SetValueUInt32(uint32_t v) { mValueUInt32 = v; mnFlags = 0; mnType = 10; }
+    void SetValueUInt32(uint32_t v) { mValueUInt32 = v; mnType = 10; mnFlags = 0; }
 };
 
 struct PropertyList {
@@ -3807,7 +3807,7 @@ template <class T> struct PodVector {
     }
     void clear() { erase(mpBegin, mpEnd); }
     void DoInsertValue(T* pos, const T& value);                    // 0x00455660
-    void DoInsertValues(T* pos, unsigned n, const T& value);       // 0x004b0a10
+    __declspec(noalias) void DoInsertValues(T* pos, unsigned n, const T& value);       // 0x004b0a10
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -3834,7 +3834,7 @@ struct InlineKeyVector {
     ResourceKey* mpBegin; ResourceKey* mpEnd; ResourceKey* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
     __forceinline ResourceKey* erase(ResourceKey* first, ResourceKey* last)
     {
-        CopyRange(last, mpEnd, first);
+        for (ResourceKey* p = CopyRange(last, mpEnd, first); p < mpEnd; ++p) {}
         mpEnd -= (last - first);
         return first;
     }
@@ -3848,7 +3848,15 @@ struct Vector3Vector {
     void push_back(const Vector3_s00f36450& value)
     {
         if (mpEnd < mpCapacity)
-            ::new(mpEnd++) Vector3_s00f36450(value);
+            ::new(mpEnd++) Vector3_s00f36450(&value.x);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back(float x, float y, float z)
+    {
+        const Vector3_s00f36450 value(x, y, z);
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) Vector3_s00f36450(value.x, value.y, value.z);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -3886,7 +3894,7 @@ struct InlineTransformVector {
     cSPTransform2* mpBegin; cSPTransform2* mpEnd; cSPTransform2* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
     cSPTransform2* erase(cSPTransform2* first, cSPTransform2* last)
     {
-        CopyRange(last, mpEnd, first);
+        for (cSPTransform2* p = CopyRange(last, mpEnd, first); p < mpEnd; ++p) {}
         mpEnd -= (last - first);
         return first;
     }
@@ -4081,7 +4089,7 @@ void cTemplateF368B0::ReadParameters()
             mVec3s.push_back(vecs[i]);
     }
     else {
-        mVec3s.push_back(Vector3_s00f36450(0.4f, 0.4f, 0.4f));
+        mVec3s.push_back(0.4f, 0.4f, 0.4f);
     }
 
     int floatCount = 0;
@@ -4117,8 +4125,13 @@ void cTemplateF368B0::ReadParameters()
         mFloats3C.resize(mKeys.size(), 1.0f);
 
     ReadFloatArray(mpPropList, 0x7a6aa70b, 0xd, &mFloats8C);
-    if (mFloats8C.empty() || mFloats8C.size() != (unsigned)mKeys.size())
+    if (!mFloats8C.empty()) {
+        if (mFloats8C.size() != (unsigned)mKeys.size())
+            mFloats8C.resize(mKeys.size(), mVecC8.x);
+    }
+    else {
         mFloats8C.resize(mKeys.size(), mVecC8.x);
+    }
 
     mKeys2.clear();
     mTransforms2.clear();
@@ -4131,17 +4144,18 @@ void cTemplateF368B0::ReadParameters()
         uint32_t* values = 0;
         GetPropertyAsUInt32Array(mpPropList, 0x40cf84f, n, values);
         if (n > 0) {
-            mUInt160 = values[0];
+            uint32_t value = *values;
+            mUInt160 = value;
+            const uint32_t& storedValue = mUInt160;
             PropertyValue prop;
-            prop.SetValueUInt32(values[0]);
+            prop.SetValueUInt32(storedValue);
             mpPropList->SetProperty(0x56b14f05, &prop);
         }
     }
     ReadUIntInline(mpPropList, 0x56b14f05, mUInt160);
 
-    mKeyF4.instanceID = 0;
-    mKeyF4.typeID = 0;
-    mKeyF4.groupID = 0;
+    const ResourceKey noKey = { 0, 0, 0 };
+    mKeyF4 = noKey;
     GetPropertyAsKey(mpPropList, 0x48c74c5c, mKeyF4);
 }
 
