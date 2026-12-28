@@ -4,7 +4,6 @@
 008f3640 115 CharStream::skip-until; codegen differs (equiv FAIL: execution)
 008f3710 115 CharStream::skip-until; codegen differs (equiv FAIL: execution)
 008f43f0 360 reconstruction (CSSParser::MatchURL); flags /O2 /MD /Gy /TP /GS- /arch:SSE; difftest UNSUPPORTED (1 unresolved reference: __imp_?iswctype@@YAHII@Z) -- not proven equivalent
-008f5960 1161 complete ParseSimpleSelector (55 calls in the same order); token-swap scheduling and this/list register allocation differ, shifting later jumps
 008f8cb0 4 CSSParser::ParsePropertyByID -- all 152 bytes match except the two tail argument loads before `call 0x8f85e0`: the original hoists pList -> edx / propID -> eax, cl picks pList -> ecx / propID -> edx (everything up to `call Advance` is byte-identical; only the final two `mov reg,[esp+..]` + two `push` register choices differ).  Whole-function virtual-register rotation, not reachable from source: hoisting the two args into named locals, pre-declaring `bool result`, and swapping init order did not flip the pool.  difftest PASS (272 valid inputs, 100% coverage). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 
 008f6420 16  complete ParseFontWeight (wcstod number path, keyword table); only scheduler placement of the mAllocator load/xor pair inside the Setter block differs

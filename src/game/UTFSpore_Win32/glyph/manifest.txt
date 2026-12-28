@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/glyph.cpp  ?glyph_StartLine@@YAXPAUGlyphClass@@HH@Z  008b0440  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/glyph.cpp  _New_EmptyGlyph  008b0480  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/glyph.cpp  ?glyph_AddPoint@@YAXPAUGlyphClass@@HHE@Z  008b0320  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/glyph.cpp  _New_GlyphClassT2K  008b0560  /O2 /MD /Gy /TP /Isrc/game/include

@@ -1983,7 +1983,7 @@ struct SgEntry {
     uint32_t m0, m4, m8, mC;
     SgSmartPtr mObj;
     uint32_t m14;
-    SgEntry(uint32_t, uint32_t, uint32_t, SgRefObj*);
+    SgEntry(uint32_t, unsigned __int64 key, SgRefObj*);
     ~SgEntry();
 };
 struct SgElement24 {
@@ -2172,8 +2172,8 @@ int SgVec3::IsCloser(const SgTarget& a, const SgTarget& b) const
 }
 
 // @ 0x00b2a620
-SgEntry::SgEntry(uint32_t a, uint32_t b, uint32_t c, SgRefObj* o)
-    : m0(a), m8(b), mC(c), mObj(o)
+SgEntry::SgEntry(uint32_t a, unsigned __int64 key, SgRefObj* o)
+    : m0(a), m8((uint32_t)key), mC((uint32_t)(key >> 32)), mObj(o)
 {
 }
 
@@ -2557,6 +2557,7 @@ void SwapRefs(AutoRef_s00b2a8d0* pA, AutoRef_s00b2a8d0* pB)
 }
 
 // @ 0x00b2af80
+__declspec(noinline)
 ObjectIterator_s00b2a8d0 FindObject(ObjectMap_s00b2a8d0* objects, uint32_t idLow, uint32_t idHigh)
 {
     return FindMatchingObject(ObjectIterator_s00b2a8d0(objects->mAnchor.mpNodeLeft), ObjectIterator_s00b2a8d0(&objects->mAnchor), idLow, idHigh);
@@ -2721,6 +2722,7 @@ struct cGamePlantManager {
                                         int nSample, const EA::ResourceMan::Key& modelKey);
     cGamePlant* CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile, const EA::ResourceMan::Key& speciesKey,
                             const EA::Swarm::cTransform* pTransform);
+    void UpdatePlantsNearby();                              // 0x00b2dac0, SPGonzago/_at_00b2dac0.cpp
 };
 
 namespace port_00b2b090 {
@@ -4496,24 +4498,9 @@ struct CursorEntry {
   u32 mId08;                     // +0x08
   u8  mPad0c[0x20 - 0x0c];
   u32 mFlags20;                  // +0x20  bit1 = candidate
+  __forceinline bool HasFlag(int n) const { return ((mFlags20 >> n) & 1) != 0; }
 };
 
-
-struct CursorMap_s00b2e940 {
-  u8   mPad00[0x0c];             // +0x00
-  void* mpAnchorPrev;            // +0x04
-  void* mpAnchor;                // +0x08
-  void* mpBegin;                 // +0x0c
-  u32  mFlag10;                  // +0x10
-  u32  mCount14;                 // +0x14
-  void* End() { return &mpAnchorPrev; }
-  void* Begin() { return mpBegin; }
-  void  Clear() { mpBegin = End(); mpAnchor = End(); mFlag10 = 0; mCount14 = 0; }
-  void  Find(void* out, void* key);                    // 0x00e5c780
-  __forceinline void  EraseKey(void* key);                           // 0x00b2b5b0
-  void  Insert(void* out, u32* key, u32 extra);        // 0x00ba8420
-  void  nukeSubtree(void* node);                      // 0x009a9600
-};
 
 template <typename T, int N>
 struct FixedVec {
@@ -4534,30 +4521,6 @@ struct FixedVec {
   void Release();                // 0x007a41a0
 };
 
-struct CursorSlotList {
-  u32   mField00;                // +0x00
-  u32   mField04;                // +0x04
-  u32   mCount08;                // +0x08
-  void** mpSlots0c;              // +0x0c
-  void*  mpSlotsEnd10;           // +0x10
-  void*  mpSlotsCap14;           // +0x14
-  u8    mPad18[0x120 - 0x18];
-  u64   mKey120;                 // +0x120
-};
-
-struct CursorHitInfo {
-  u32 mCellId;                   // +0x00
-  u32 mTypeId;                   // +0x04
-  u32 mPropertyId;               // +0x08
-};
-
-struct CursorMapInsert {
-  void* mpNode;                  // +0x00
-  u32   mInserted;               // +0x04
-  u32   mKey;                    // +0x08
-  void* mpExtra;                 // +0x0c
-};
-
 // ---- thiscall helpers (addresses in comments) ------------------------------
 struct PropertyValue {
   void* func8Ch();                               // 0x00ad2800
@@ -4574,7 +4537,6 @@ struct PropertyValue {
   void* b03320(int,int,int);                     // 0x00b03320
   void  b2b600(int*, int*);                      // 0x00b2b600
   int   b2b6a0(int,int,int,int);                 // 0x00b2b6a0
-  void* b2b2d0(int,int,int,int*);                // 0x00b2b2d0
   void  spawn(int,int,int,int,int,int,float);    // 0x00b2e010  SpawnMgr::Spawn
   __forceinline void  FUN_00b2c2a0(int,int);                   // 0x00b2c2a0
   void  FUN_00b2c830(int,int);                   // 0x00b2c830
@@ -4596,8 +4558,6 @@ struct PropertyValue {
 
 // ---- cdecl / stdcall runtime helpers ---------------------------------------
 extern "C" __forceinline void  __cdecl operator_delete__(void*);                  // 0x00f47380
-extern "C" __forceinline void* __cdecl operator_new(int, void*, int, int, int, int); // 0x00f473a0
-extern "C" void* __cdecl FUN_00b2af80(void*, void*, u32, u32);      // 0x00b2af80
 __forceinline void* __cdecl RBTreeIncrement(void*);                    // 0x00921580
 extern "C" __forceinline void* __cdecl FUN_01021260(void);                        // 0x01021260
 extern "C" void  __cdecl FUN_010210e0(void*);                       // 0x010210e0
@@ -4620,12 +4580,56 @@ struct Xdac0  { void FUN_00b2dac0(); };            // 0x00b2dac0
 struct Xd09660{ bool FUN_00d09660(); };            // 0x00d09660
 } namespace SP { struct cCivModeStrategy_s00cf_8d70{ int HasActiveTrack(); }; } namespace s00b2e940 { using ::SP::cCivModeStrategy_s00cf_8d70;            // 0x00cf94b0
 
+struct DistributeMessage;
+struct PlantEntryVector {                                  // eastl::vector<CursorEntry>, its pointers
+  CursorEntry* mpBegin;
+  CursorEntry* mpEnd;
+  int size() const { return (int)(mpEnd - mpBegin); }
+  CursorEntry& operator[](u32 i) { return mpBegin[i]; }
+};
+struct EffectPlantList {                                   // 0x128 bytes
+  u32    mReserved00[2];
+  u32    mnCount;                                          // +0x08
+  void** mpPlants;                                         // +0x0c
+  u8     mReserved10[0x120 - 0x10];
+  u64    mPosition;                                        // +0x120
+};
+struct EffectPlantNode {
+  u8               mBase[0x10];
+  u32              mKey;                                   // +0x10
+  EffectPlantList* mpList;                                 // +0x14
+};
+struct EffectPlantIterator {
+  EffectPlantNode* mpNode;
+  EffectPlantIterator() {}
+  EffectPlantIterator(EffectPlantNode* node) : mpNode(node) {}
+  EffectPlantIterator(const EffectPlantIterator& x) : mpNode(x.mpNode) {}
+  bool operator!=(const EffectPlantIterator& x) const { return mpNode != x.mpNode; }
+};
+struct EffectPlantValue {
+  u32              mKey;
+  EffectPlantList* mpList;
+  EffectPlantValue(u32 key, EffectPlantList* list) : mKey(key), mpList(list) {}
+};
+struct EffectPlantInsertResult {
+  EffectPlantIterator mPosition;
+  bool                mbInserted;
+};
+struct EffectPlantUnique {};                               // EASTL's true_type
+struct EffectPlantMap {                                    // eastl::map<u32, EffectPlantList*>
+  u32             mCompare;
+  EffectPlantNode mAnchor;                                 // +0x04
+  EffectPlantIterator end() { return EffectPlantIterator(&mAnchor); }
+  EffectPlantInsertResult DoInsertValue(const EffectPlantValue& value, EffectPlantUnique);   // 0x00ba8420
+  EffectPlantInsertResult insert(const EffectPlantValue& value) { return DoInsertValue(value, EffectPlantUnique()); }
+};
 struct SpaceTool {
   void  FUN_00b2e940(float dt);
   void  FUN_00b2ec10(int param_2, int param_3);
   void  FUN_00b2ec80(char param_2);
   void  FUN_00b2ed10();
-  char  FUN_00b2ede0(void* msg, int* data);
+  bool  FUN_00b2ede0(u32 msg, const DistributeMessage* data);
+  __forceinline bool HasFlag(int n) const { return ((*(const u32*)&mActive20 >> n) & 1) != 0; }
   void  FUN_00b2f140();
   void  FUN_00b2f210();
   void  FUN_00b2f340();
@@ -4656,10 +4660,9 @@ struct SpaceTool {
   u8    mPad154[0x158 - 0x154];
   int   mMode158;
   u8    mPad15c[0x17c - 0x15c];
-  CursorEntry* mpEntries17c;
-  CursorEntry* mpEntries180;
+  PlantEntryVector mEntries;                               // +0x17c
   u8    mPad184[0x190 - 0x184];
-  CursorMap_s00b2e940 mMap190;
+  EffectPlantMap mEffectPlants;                            // +0x190
 };
 
 // @ 0x00b2e940
@@ -4818,93 +4821,113 @@ void SpaceTool::FUN_00b2ed10() {
     }
 }
 
+// A distribute effect's samples have come into view (message 0x31018b9).
+struct DistributeMessage {
+  u32 mCount;                                              // +0x00
+  u32 mReserved04;
+  const EA::Swarm::cDistributeSample* mpSamples;           // +0x08, none when the samples go away
+  u32 mReserved0c;
+  u32 mEffect;                                             // +0x10
+  u32 mReserved14;
+  u32 mModel;                                              // +0x18
+};
+static __forceinline __int64 RoundCoordinate(float x)
+{
+  const float value = x;
+  return X87RoundToInt64(value);
+}
+// A sample's position as a key: the three coordinates rounded, 16 bits apart.
+static __forceinline u64 PositionKey(const float* v)
+{
+  const float p[3] = { v[0], v[1], v[2] };
+  return (((u64)RoundCoordinate(p[0]) << 16 | RoundCoordinate(p[1])) << 16) | RoundCoordinate(p[2]);
+}
+
+// The plant manager's messages: makes and removes the interactable plants that stand in for a distribute effect's samples.
 // @ 0x00b2ede0
-char SpaceTool::FUN_00b2ede0(void* msg, int* data) {
-  switch ((unsigned)msg) {
-    case 0xf62def:
-      if (data[4] != g_1568d3c && data[4] != 0x314f28a) return 0;
+bool SpaceTool::FUN_00b2ede0(u32 msg, const DistributeMessage* data) {
+  bool handled = false;
+  switch (msg) {
+  case 0x182c582:
+    s00b29820::g167e09c = 3;
+    break;
+  case 0xf62def:
+    if (data->mEffect == (u32)g_1568d3c || data->mEffect == 0x314f28a)
       ((PropertyValue*)this)->FUN_00b2cd90();
-      return 0;
-    case 0x182c582:
-      s00b29820::g167e09c = 3;
-      return 0;
-    case 0x1a0219e:
-      if (data[2] == 1) ((PropertyValue*)this)->e830();
-      return 1;
-    case 0x32f76e7:
-      return 1;
-    case 0x31018b9:
-      break;
-    default:
-      return 0;
-  }
-
-  if (((mActive20 >> 1) & 1) == 0) return 0;
-
-  int* pos = (int*)data[2];
-  u32 cellId = (u32)data[4];
-  if (pos == 0) {
-    void* it;
-    mMap190.Find(&it, &cellId);
-    if (it != mMap190.End())
-      ((PropertyValue*)(*(void**)((char*)it + 0x14)))->b090(1);
-    return 1;
-  }
-
-  u32 count = (u32)(mpEntries180 - mpEntries17c);
-  u32 i = 0;
-  while (i < count) {
-    if (mpEntries17c[i].mId04 == (u32)data[6] ||
-        mpEntries17c[i].mId08 == (u32)data[6])
-      break;
-    count = (u32)(mpEntries180 - mpEntries17c);
-    ++i;
-  }
-  if (i >= count) return 1;
-
-  CursorEntry* entry = &mpEntries17c[i];
-  if (((entry->mFlags20 >> 1) & 1) == 0) return 1;
-  if (data[0] == 0) return 1;
-
-  CursorHitInfo hit;
-  hit.mCellId = entry->mId04;
-  hit.mTypeId = 0x00b1b104;
-  hit.mPropertyId = (u32)g_1568d3c;
-
-  const float* fpos = (const float*)pos;
-  u64 key = ((u64)X87RoundToInt64(fpos[1]) << 32) | ((u64)X87RoundToInt64(fpos[2]) << 16) |
-            (u64)X87RoundToInt64(fpos[3]);
-
-  CursorSlotList* list;
-  void* node;
-  FUN_00b2af80(&node, &mMap190, (u32)key, (u32)(key >> 32));
-  if (node != mMap190.End()) {
-    list = (CursorSlotList*)(*(void**)((char*)node + 0x14));
-    mMap190.EraseKey((char*)node + 0x10);
-  } else {
-    void* mem = operator_new(0x128, (void*)0x145fe50, 0, 0, 0, 0);
-    list = mem != 0 ? (CursorSlotList*)((PropertyValue*)mem)->c230() : 0;
-    list->mCount08 = (u32)data[0];
-    ((PropertyValue*)((char*)list + 0x0c))->ca30(data[0]);
-    list->mKey120 = key;
-  }
-
-  bool spawned = false;
-  for (u32 s = 0; s < list->mCount08; ++s) {
-    if (list->mpSlots0c[s] != 0) continue;
-    void* slot = ((PropertyValue*)this)->b2b2d0((int)cellId, (int)pos, (int)s, (int*)&hit);
-    if (slot != 0) {
-      ((PropertyValue*)&list->mpSlots0c[s])->b5f950(slot);
-      spawned = true;
+    break;
+  case 0x1a0219e:
+    if ((u32)data->mpSamples == 1)
+      ((PropertyValue*)this)->e830();
+    handled = true;
+    break;
+  case 0x32f76e7:
+    handled = true;
+    break;
+  case 0x31018b9:
+    if (HasFlag(1)) {
+      u32 effect = data->mEffect;
+      const EA::Swarm::cDistributeSample* samples = data->mpSamples;
+      if (samples) {
+        u32 count = data->mCount;
+        u32 model = data->mModel;
+        int index = -1;
+        for (u32 i = 0; i < mEntries.size(); ++i) {
+          if (mEntries[i].mId04 == model || mEntries[i].mId08 == model) {
+            if (mEntries[i].HasFlag(1))
+              index = i;
+            break;
+          }
+        }
+        if (index != -1) {
+          EA::ResourceMan::Key modelKey(mEntries[index].mId04, 0xb1b104, g_1568d3c);
+          if (count > 0) {
+            u64 position = PositionKey(&samples->mTransform.mTranslation.x);
+            EffectPlantList* list;
+            {
+              const ::s00b2a8d0::ObjectIterator_s00b2a8d0 it = ::s00b2a8d0::FindObject(
+                  (::s00b2a8d0::ObjectMap_s00b2a8d0*)&mEffectPlants, (u32)position, (u32)(position >> 32));
+              if (EffectPlantIterator((EffectPlantNode*)it.mpNode) != mEffectPlants.end()) {
+                EffectPlantNode* const node = (EffectPlantNode*)it.mpNode;
+                list = node->mpList;
+                ((::s00b2a8d0::cEventTree_s00b2a8d0*)&mEffectPlants)->EraseKey(&node->mKey);
+              } else {
+                void* const memory = ::operator new(sizeof(EffectPlantList), "Simulator/cRockDistributeData", 0, 0u, (const char*)0, 0);
+                list = memory ? (EffectPlantList*)((PropertyValue*)memory)->c230() : 0;
+                list->mnCount = count;
+                ((PropertyValue*)&list->mpPlants)->ca30(count);
+                list->mPosition = position;
+              }
+            }
+            bool made = false;
+            for (u32 i = 0; i < list->mnCount; ++i) {
+              if (!list->mpPlants[i]) {
+                void* plant = ((::s00b2a8d0::cGamePlantManager*)this)->CreatePlantFromSample(
+                    (EA::Swarm::cDistributeEffect*)effect, samples, i, modelKey);
+                if (plant) {
+                  made = true;
+                  ((PropertyValue*)&list->mpPlants[i])->b5f950(plant);
+                }
+              }
+            }
+            {
+              EffectPlantValue value(effect, list);
+              EffectPlantInsertResult result = mEffectPlants.insert(value);
+            }
+            if (made)
+              ((PropertyValue*)SP::NounManager())->ProcessPending();
+          }
+        }
+      } else {
+        const u32 key = effect;
+        const ::EntryIter it = ((::EntryMap*)&mEffectPlants)->Find(key);
+        if (EffectPlantIterator((EffectPlantNode*)it.p) != mEffectPlants.end())
+          ((::s00b2a8d0::port_00b2b090::NounList*)((EffectPlantNode*)it.p)->mpList)->RemoveNouns(true);
+      }
+      handled = true;
     }
+    break;
   }
-
-  CursorMapInsert res;
-  res.mKey = cellId;
-  res.mpExtra = list;
-  mMap190.Insert(&res, &res.mKey, 0);
-  if (spawned) ((PropertyValue*)SP::NounManager())->ProcessPending();
-  return 1;
+  return handled;
 }
 
 struct il2c_vc0_s00b2f140 {
@@ -5724,7 +5747,6 @@ struct cSPTransform_s00e7_2430 {
 
 class cCityDisplayStrategy_s00b2dac0 {
 public:
-    void DrawLayer(); // 0x00b2dac0
     void FUN_00b2e830(); // 0x00b2e830
     __forceinline ObstacleMgr* GetObstacleMgr(); // 0x00b3d3c0
     cSPVector3* FUN_00b2a790(cSPVector3* out); // 0x00b2a790
@@ -5740,121 +5762,7 @@ public:
     CityMap_s00b2dac0 mMap;
 };
 
-// @ 0x00b2dac0
-void cCityDisplayStrategy_s00b2dac0::DrawLayer() {
-    if ((mState20 & 1) == 0) return;
-    float height = g_layerScale_s00b2dac0;
-    EA::Variant* desc;
-    Props_s00b2dac0* props = ((Props_s00b2dac0*)SP::sAppProperties);
-    if (props != 0 && props->GetProperty(0x2979cd6, &desc) && desc->mTypeId == 0xd)
-        height = *desc->GetFloat();
-    float x = g_167e0a0.x;
-    float y = g_167e0a0.y;
-    float z = g_167e0a0.z;
-    cSPVector3 scratch, dir;
-    if (((void*)::SP::GetCurrentGameMode()) == (void*)0x1654c05) {
-        const cSPVector3* p = FUN_00b2a790(&scratch);
-        x = p->x; y = p->y; z = p->z;
-        height = 21.0f;
-    } else if ((::SP::GetCurrentGameMode()) == 0x1654c01) {
-        void* avatar = (::SP::NounManager()->GetAvatar());
-        if (avatar == 0) {
-            SP::cViewer* viewer = (SP::cViewer*)GetViewer_s00b2dac0();
-            if (viewer != 0) {
-                cSPVector3 cam;
-                viewer->GetCameraLocationInfo(&cam, &scratch, 0, 0);
-                x = cam.x; y = cam.y; z = cam.z;
-            }
-        } else {
-            avatar = (::SP::NounManager()->GetAvatar());
-            const cSPVector3* planet = (const cSPVector3*)VCall0_s00b2dac0((char*)avatar + 0xc0, 0x2c);
-            const cSPVector3* p = ((s00b2dac0::PlanetModelT_s00b2dac0*)::SP::PlanetModel())->DirectionToSurfacePosition(&scratch, planet);
-            x = p->x; y = p->y; z = p->z;
-        }
-    } else {
-        SP::cViewer* viewer = (SP::cViewer*)GetViewer_s00b2dac0();
-        if (viewer != 0) {
-            cSPVector3 cam;
-            viewer->GetCameraLocationInfo(&cam, &scratch, 0, 0);
-            const cSPVector3* d = Vector3_Normalize(&dir, &scratch);
-            x = cam.x + d->x * 24.0f;
-            y = cam.y + d->y * 24.0f;
-            z = cam.z + d->z * 24.0f;
-            height = 15.0f;
-        }
-    }
-    if (x == g_167e0a0.x && y == g_167e0a0.y && z == g_167e0a0.z)
-        return;
-    if (((Props_s00b2dac0*)SP::sAppProperties) != 0)
-        TryGetUIntProperty((::IPropertyMap*)SP::sAppProperties, 0x28bd2fd, &mMax154);
-
-    int ids[262];
-    PointerVec vec;
-    vec.begin = ids + 1;
-    vec.end = vec.begin;
-    vec.cap = ids + 262;
-    ids[0] = 0;
-    float pos[3];
-    pos[0] = x; pos[1] = y; pos[2] = z;
-    GetObstacleMgr()->Query(pos, &vec, 7, height, 1, 0);
-    int n = (int)(vec.end - vec.begin);
-    int* cut = vec.begin + ((n <= (int)mMax154) ? n : (int)mMax154);
-    memcpy(cut, vec.end, 0);
-    vec.end = cut;
-
-    CityRec_s00b2dac0* rec = mEntries.mBegin;
-    while (rec != mEntries.mEnd) {
-        CityMapNode_s00b2dac0* stop = (CityMapNode_s00b2dac0*)&mMap;
-        CityMapNode_s00b2dac0* node = mMap.mHead;
-        while (node != stop && node->mNoun != (cGameModeManager*)rec->mNoun)
-            node = node->mNext;
-        if (node == stop || rec->mNoun == 0) {
-            int id = (int)GetObstacleMgr()->FindById(rec->m8, rec->mC, rec->m0);
-            int* p = vec.begin;
-            while (p != vec.end && *p != id) ++p;
-            if (p != vec.end) {
-                memcpy(p, p + 1, (char*)vec.end - (char*)(p + 1));
-                --vec.end;
-                rec = (CityRec_s00b2dac0*)((char*)rec + 0x18);
-                continue;
-            }
-            FUN_00b2a6f0(rec);
-            rec = mEntries.erase(rec);
-        } else {
-            rec = (CityRec_s00b2dac0*)((char*)rec + 0x18);
-        }
-    }
-
-    unsigned i = 0;
-    while (i < (unsigned)(vec.end - vec.begin)) {
-        if ((int)mMax154 <= (int)(((char*)mEntries.mEnd - (char*)mEntries.mBegin) / 0x18)) break;
-        cGameModeManager* noun = (cGameModeManager*)vec.begin[i];
-        if (noun != 0 && noun->mState88 < 3) {
-            cSPTransform_s00e7_2430 layer;
-            layer.Init((int)noun->FUN_00b73e70());
-            if ((noun->mFlags34 & 4) != 0) { ++layer.bump; layer.bumpFlag = 1.0f; }
-            const void* prof = SP::GetSpeciesManagerInstance()->GetPlantProfile((const EA::ResourceMan::Key &)noun->mKey7C);
-            if (prof != 0) {
-                cSPVector3 npos;
-                npos.x = noun->m38; npos.y = noun->m3C; npos.z = noun->m40;
-                void* hit = FUN_00b2b430(npos, 8, prof, noun->mKey7C, &layer.hit);
-                if (hit != 0) {
-                    unsigned script = noun->GetScriptId();
-                    unsigned __int64 key = GetObstacleMgr()->Fn_00b72410(script, (unsigned)noun->m50);
-                    CityRec_s00b2dac0 entry;
-                    entry.Construct((unsigned)noun->m5C, (unsigned)key, (unsigned)(key >> 32), hit);
-                    mEntries.push(entry);
-                    noun->SetFlag(true);
-                    noun->FUN_00b73f30(noun->m68, &entry);
-                    entry.Destroy();
-                }
-            }
-        }
-        ++i;
-    }
-    if (vec.begin != 0 && vec.begin[-1] != 0)
-        op_del_arr_s00b2dac0(vec.begin);
-}
+// 0x00b2dac0 s00b2a8d0::cGamePlantManager::UpdatePlantsNearby: SPGonzago/_at_00b2dac0.cpp
 
 namespace port_00b2e830 {
 struct Object { virtual int AddRef(); virtual int Release(); };
@@ -6018,7 +5926,6 @@ namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b
 namespace s00b2c980 { __forceinline void NounOwner::ResetNouns() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2d0f0(); } }
 namespace s00b2f870 { __forceinline void* SpaceTool::FUN_00b18460(void* a) { return reinterpret_cast<cGameData_s00b1_8460*>(this)->AsInterface(reinterpret_cast<unsigned int>(a)); } }
 namespace s00b2f870 { __forceinline void SpaceTool::FUN_00b184c0() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); } }
-namespace s00b2e940 { __forceinline void CursorMap_s00b2e940::EraseKey(void* a) { reinterpret_cast<::s00b2a8d0::cEventTree_s00b2a8d0*>(this)->EraseKey(reinterpret_cast<unsigned int*>(a)); } }
 namespace s00b2e940 { __forceinline void PropertyValue::e830() { reinterpret_cast<::s00b2dac0::cCityDisplayStrategy_s00b2dac0*>(this)->FUN_00b2e830(); } }
 namespace s00b2e940 { __forceinline void PropertyValue::bb90() { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bb90(); } }
 namespace s00b2e940 { __forceinline void PropertyValue::bbe0() { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bbe0(); } }
@@ -6100,7 +6007,7 @@ namespace s00b2dac0 { __forceinline cNoun_s00b2_30b0* cGameNounManager_s00b2_30b
 __forceinline void PairTreeOps::EqualRange(s00b2dac0::NodeRange_s00b2dac0* out, const unsigned __int64* key) { Find(out, reinterpret_cast<const unsigned int*>(key)); }
 namespace s00b2a8d0 { __forceinline int RBTreeHead::FindRaw(unsigned int node, unsigned int key) { return reinterpret_cast<int>(reinterpret_cast< ::RBTreeHead*>(this)->FindRaw(reinterpret_cast<void**>(node), reinterpret_cast<unsigned int*>(key))); } }
 namespace s00b2e940 { __forceinline void SpaceTool::FUN_00b2d7c0(unsigned a, unsigned b, void* param) { ::s00b2c980::NounKey key = { a, b }; reinterpret_cast< ::s00b2c980::NounOwner*>(this)->EraseNouns(key, param); } }
-namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2dac0::cCityDisplayStrategy_s00b2dac0*>(this)->DrawLayer(); } }
+namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2a8d0::cGamePlantManager*>(this)->UpdatePlantsNearby(); } }
 namespace s00b2dac0 { __forceinline void cCityDisplayStrategy_s00b2dac0::FUN_00b2e830() { reinterpret_cast<port_00b2e830::CityDisplay*>(this)->Clear(); } }
 namespace s00b2a8d0 { __forceinline void* __cdecl FUN_00b2a3b0(void* a, void* b, void* c) { typedef ::s00b29820::SgElement24 Element; return ::s00b29820::FUN_00b2a3b0(static_cast<Element*>(a), static_cast<Element*>(b), static_cast<Element*>(c)); } }
 struct il2c_R;
@@ -6144,7 +6051,6 @@ extern "C" __forceinline void __cdecl op_del_arr_s00b2dac0(void* p) { ::operator
 extern "C" __forceinline void __cdecl operator_delete(void* p) { ::operator delete[](p); }
 extern "C" __forceinline void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line) { return ::operator new[](size, name, flags, static_cast<unsigned int>(align), file, line); }
 extern "C" __forceinline void* __cdecl op_new_s00b2dac0(unsigned int size, const char* name, int flags, int align, const char* file, int line) { return ::operator new[](size, name, flags, static_cast<unsigned int>(align), file, line); }
-extern "C" __forceinline void* __cdecl operator_new(int size, void* name, int flags, int align, int file, int line) { return ::operator new[](size, static_cast<const char*>(name), flags, static_cast<unsigned int>(align), reinterpret_cast<const char*>(file), line); }
 namespace s00b28da0 { __forceinline void* __cdecl FUN_00f473a0(uint32_t size, const char* name, uint32_t flags, uint32_t align, uint32_t file, uint32_t line) { return ::operator new[](size, name, flags, align, reinterpret_cast<const char*>(file), line); } }
 namespace s00b28da0 { __forceinline void* __cdecl FUN_010212f0() { return reinterpret_cast<void*>(::FUN_010212f0()); } }
 namespace s00b28da0 { __forceinline void PlanetsSelT::FUN_00bb9ad0(uint32_t a) { reinterpret_cast< ::cSim_s00bb_9ad0*>(this)->FUN_00bb9ad0(a); } }

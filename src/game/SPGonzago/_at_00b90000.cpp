@@ -540,6 +540,7 @@ int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                          
 float g_1465968 = 32.0f;                                  // 0x1465968  20.0f
 extern "C" void* __cdecl FUN_00c93160(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10, SPGonzago/SPStarManager.cpp
 namespace mig_s00b90480 { bool FUN_00b90cb0(float* pos, float r); }
 using mig_s00b90480::FUN_00b90cb0;                                      // 0xb90cb0
 struct cSPTransformOps {
@@ -2211,147 +2212,6 @@ struct CleanupHolder {
 
     void FUN_00b9a630();                          // 0x00b9a630
 };
-struct SpeciesArch {
-    char pad0[0x14];
-    int m_field14;                                // +0x14
-};
-__declspec(noinline) int* FUN_00401090_s00b9_9ed0(int a, int b);                  // 0x00401090
-__declspec(noinline) SpeciesArch* FUN_004e0050(int* key);              // 0x004e0050
-__declspec(noinline) int* FUN_00401090_s00b9_9ed0(int* out, int* arch, int a, int b, int c);
-__declspec(noinline) int FUN_004dfff0(int* out, int* arch, int a, int b, int c); // 0x004dfff0
-__declspec(noinline) int FUN_00b96220_s00b9_9ed0(int* out, int a, int b, int* key, unsigned char c); // 0x00b96220
-__declspec(noinline) void FUN_00b98230(int* out, int* key);            // 0x00b98230
-__declspec(noinline) void FUN_004cd3c0(int value);                     // 0x004cd3c0
-struct cObjectTemplateDB2
-{
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v0a();
-virtual void v0b();
-virtual void v0c();
-virtual void v0d();
-virtual void v0e();
-virtual void v0f();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v1a();
-virtual void v1b();
-virtual void v1c();
-virtual void v1d();
-virtual void v1e();
-virtual void v1f();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v2a();
-virtual void v2b();
-virtual void v2c();
-virtual void v2d();
-virtual void v2e();
-virtual void v2f();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v3a();
-virtual void v3b();
-virtual void v3c();
-virtual void v3d();
-virtual void v3e();
-virtual void v3f();
-virtual void v40();
-virtual void v41();
-virtual void v42();
-virtual void v43();
-virtual void v44();
-virtual void v45();
-virtual void v46();
-virtual void v47();
-virtual void v48();
-virtual void v49();
-virtual void v4a();
-virtual void v4b();
-virtual void v4c();
-virtual void v4d();
-virtual void v4e();
-virtual void v4f();
-virtual void v50();
-virtual void v51();
-virtual void v52();
-virtual void v53();
-virtual void v54();
-virtual void v55();
-virtual void v56();
-virtual void v57();
-    virtual void Notify(void* value, int count);  // +0x58
-};
-__forceinline cObjectTemplateDB2* ObjectTemplateDB2() { return (cObjectTemplateDB2*)::ObjectTemplateDB_0067cb40(); }   // 0x0067cb40
-int* FUN_00401090_s00b9_9ed0(int a, int b)
-{
-    static int key[2];
-    key[0] = a;
-    key[1] = b;
-    return key;
-}
-SpeciesArch* FUN_004e0050(int* key)
-{
-    static SpeciesArch arch;
-    arch.m_field14 = key ? key[0] : 0;
-    return &arch;
-}
-int* FUN_00401090_s00b9_9ed0(int* out, int* arch, int a, int b, int c)
-{
-    (void)arch; (void)a; (void)b; (void)c;
-    return out;
-}
-int FUN_004dfff0(int* out, int* arch, int a, int b, int c)
-{
-    (void)out; (void)arch; (void)a; (void)b; (void)c;
-    return 0;
-}
-int FUN_00b96220_s00b9_9ed0(int* out, int a, int b, int* key, unsigned char c)
-{
-    (void)a; (void)b; (void)key; (void)c;
-    out[0] = 0;
-    return 0;
-}
-void FUN_00b98230(int* out, int* key)
-{
-    (void)out; (void)key;
-}
-void FUN_004cd3c0(int value)
-{
-    (void)value;
-}
 void IntVec8::FUN_00b98ea0(int value)
 {
     (void)value;
@@ -2631,50 +2491,85 @@ void Obj90480_s00b90480::F()
     }
 }
 
+// A vector<cSpeciesProfile*> with room for 256 inside it, as retail's fixed_vector lays it out.
+struct ProfileList_s00b90480 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    int  mPoolFlag;
+    int  mPool[256];
+    __forceinline explicit ProfileList_s00b90480(unsigned n, const int& value = 0)
+    {
+        mPoolFlag = 0;
+        mpBegin = mPool;
+        mpEnd = mPool;
+        mpCapacity = mPool + 256;
+        resize(n, value);
+    }
+    ~ProfileList_s00b90480()
+    {
+        if (mpBegin != 0 && mpBegin[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __forceinline void resize(unsigned n, const int& value)
+    {
+        if (n > (unsigned)(mpEnd - mpBegin)) {
+            ((::vp_e770::VectorPtr*)this)->DoInsertValues((void**)mpEnd, n - (unsigned)(mpEnd - mpBegin), *(void* const*)&value);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+    __forceinline void erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+    int operator[](int i) const { return mpBegin[i]; }
+};
+struct KeyList_s00b90480 {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    __forceinline void push_back(const EA::ResourceMan::Key& key)
+    {
+        if (mpEnd < mpCapacity) {
+            EA::ResourceMan::Key* p = mpEnd++;
+            if (p)
+                *p = key;
+        } else {
+            ((::KeyVector*)this)->DoInsertValue(mpEnd, key);
+        }
+    }
+};
+
+struct SpeciesProfileKey_s00b90480 {
+    char mUnused000[0x504];
+    EA::ResourceMan::Key mKey;                                                // +0x504
+};
+
+// Appends the resource keys of up to nMax plants of one size class to a list.
 // @ 0x00b90560
-void FUN_00b90560(int param_1, int param_2, int param_3)
+void FUN_00b90560(int nEffectKind, int pKeys, int nMax)
 {
-    unsigned uVar5 = 0xffffffff;
-    if (param_1 == 0x29c388a)
-        uVar5 = 0xb8669ec9;
-    else if (param_1 == 0x3a8be428)
-        uVar5 = 0x37148141;
-    else if (param_1 == 0x6d60a1cc)
-        uVar5 = 0xbcd73e89;
-    void* pcVar3 = ::SP::GetSpeciesManagerInstance();
-    char local_400[1024];
-    void* zeroValue = 0;
-    VecInsert_s00b90480 vec;
-    vec.begin = local_400;
-    vec.end = local_400;
-    vec.cap = local_400 + sizeof(local_400);
-    if (param_3 == 0) {
-        VectorBoolDoInsert(local_400, local_400, 0);
-        vec.end = (char*)vec.end + ((int)(local_400 + -(int)local_400) >> 2) * -4;
-    } else {
-        ((::vp_e770::VectorPtr*)&vec)->DoInsertValues((void**)local_400, param_3, zeroValue);
+    unsigned plantType = 0xffffffff;
+    switch (nEffectKind) {
+    case 0x6d60a1cc:
+        plantType = 0xbcd73e89;
+        break;
+    case 0x3a8be428:
+        plantType = 0x37148141;
+        break;
+    case 0x29c388a:
+        plantType = 0xb8669ec9;
+        break;
     }
-    int iVar4 = ((SpeciesMgr_s00b90480*)pcVar3)->GetMatchingPlantProfiles(&vec, param_3, uVar5);
-    int iVar6 = 0;
-    if (0 < iVar4) {
-        do {
-            int iVar1 = *(int*)((char*)vec.begin + iVar6 * 4);
-            int* puVar2 = *(int**)(param_2 + 4);
-            if (puVar2 < *(int**)(param_2 + 8)) {
-                *(int**)(param_2 + 4) = puVar2 + 3;
-                if (puVar2 != 0) {
-                    puVar2[0] = *(int*)(iVar1 + 0x504);
-                    puVar2[1] = *(int*)(iVar1 + 0x508);
-                    puVar2[2] = *(int*)(iVar1 + 0x50c);
-                }
-            } else {
-                VectorKeyDoInsert(puVar2, (const void*)(iVar1 + 0x504));
-            }
-            iVar6 = iVar6 + 1;
-        } while (iVar6 < iVar4);
-    }
-    if ((vec.begin != 0) && (*(int*)((char*)vec.begin - 4) != 0))
-        operator delete[](vec.begin);
+    SpeciesMgr_s00b90480* pManager = (SpeciesMgr_s00b90480*)SP::GetSpeciesManagerInstance();
+    ProfileList_s00b90480 profiles(nMax);
+    const int nProfiles = pManager->GetMatchingPlantProfiles(&profiles, nMax, plantType);
+    KeyList_s00b90480& keys = *(KeyList_s00b90480*)pKeys;
+    for (int i = 0; i < nProfiles; ++i)
+        keys.push_back(((SpeciesProfileKey_s00b90480*)profiles[i])->mKey);
 }
 
 // @ 0x00b906a0
@@ -6579,11 +6474,58 @@ struct CityDesc_s00b99070 {
     void Func_ae42f0(int arg);  // 0x00ae42f0
 };
 
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // the local thunk, 0x011e0744
+// eastl::fixed_vector<cCity*, 32>
+struct CityVector {
+    NounData** mpBegin;       // +0x00
+    NounData** mpEnd;         // +0x04
+    NounData** mpEndCap;      // +0x08
+    u32        mField0c;      // +0x0c
+    u32        mField10;      // +0x10
+    u32        mBufferSize;   // +0x14, zero in front of the inline buffer: not from the heap
+    NounData*  mBuffer[32];   // +0x18
+
+    CityVector()
+    {
+        mBufferSize = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpEndCap = mBuffer + 32;
+    }
+    ~CityVector() { FreeBuffer((u32*)mpBegin); }
+    void DoInsertValue(NounData** pos, NounData* const& value) { ((::S96600*)this)->fn((undefined4*)pos, (undefined4*)&value); }   // 0x00b96600
+    void push_back(NounData* const& value)
+    {
+        if (mpEnd < mpEndCap) {
+            NounData** slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    void erase(NounData** first, NounData** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+};
+
+// eastl::remove_if with the "not on this continent" test
+inline NounData** RemoveOffContinent(NounData** first, NounData** last, u32 continent)
+{
+    first = (NounData**)FUN_00b90960((u32*)first, (u32*)last, continent);
+    if (first != last) {
+        NounData** next = first;
+        return (NounData**)FUN_00b909a0((u32*)++next, (u32*)last, (u32*)first, continent);
+    }
+    return first;
+}
+
 // @ 0x00b99070
 __declspec(noinline) bool FUN_00b99070(Vec3* pOut, u8* pFlag)
 {
-    cGameNounManager_s00b99070* pMgr = GetNounManager();
-    cNearNoun* pNear = (cNearNoun*)pMgr->FUN_00989360();
+    cNearNoun* pNear = (cNearNoun*)GetNounManager()->FUN_00989360();
     if (pNear) {
         *pOut = *pNear->GetPosition();
         if (pFlag)
@@ -6592,59 +6534,34 @@ __declspec(noinline) bool FUN_00b99070(Vec3* pOut, u8* pFlag)
     }
 
     cPlanetModel* pPlanet = GetPlanetModel();
-    SPVectorU v;
-    v.mpBegin = v.mBuffer;
-    v.mpEnd = v.mBuffer;
-    v.mpEndCap = v.mBuffer + 32;
     u32 continent = 0xffffffff;
+    CityVector cities;
 
-    GameDataVec* pData = pMgr->GetGameDataVector((GameDataFilter)&::CreateGameDataVector, &Fn_00d3d420,
-                                                 &FUN_00ace070, &FUN_00b1e500, 0x36be27e);
-    GameDataVectorCore* pVec = &pData->mVec;
-    void** p = pVec->mpBegin;
-    void** pEnd = pVec->mpEnd;
-    for (; p != pEnd; ++p) {
-        NounData* pObj = (NounData*)*p;
-        u32 value = (u32)pObj;
-        if (pObj->mType108 == 0x91fe517b) {
-            if (pObj->mSubtype110 == 0xd8c67022) {
-                continent = pPlanet->GetContinent(pObj->mSub34.GetPosition());
-                if (v.mpEnd < v.mpEndCap) {
-                    *v.mpEnd = value;
-                    ++v.mpEnd;
-                } else {
-                    v.DoInsertKey4(v.mpEnd, &value);
-                }
-            } else if (pObj->mSubtype110 == 0xaed08dd4) {
-                if (v.mpEnd < v.mpEndCap) {
-                    *v.mpEnd = value;
-                    ++v.mpEnd;
-                } else {
-                    v.DoInsertKey4(v.mpEnd, &value);
-                }
+    GameDataVectorCore& nouns = GetNounManager()->GetGameDataVector((GameDataFilter)&::CreateGameDataVector, &Fn_00d3d420,
+                                                                    &FUN_00ace070, &FUN_00b1e500, 0x36be27e)->mVec;
+    for (void **it = nouns.mpBegin, **end = nouns.mpEnd; it != end; ++it) {
+        NounData* pCity = (NounData*)*it;
+        if (pCity->mType108 == 0x91fe517b) {
+            if (pCity->mSubtype110 == 0xd8c67022) {
+                continent = pPlanet->GetContinent(pCity->mSub34.GetPosition());
+                cities.push_back(pCity);
+            } else if (pCity->mSubtype110 == 0xaed08dd4) {
+                cities.push_back(pCity);
             }
         }
     }
 
-    u32* pMatch = FUN_00b90960(v.mpBegin, v.mpEnd, continent);
-    if (pMatch != v.mpEnd)
-        pMatch = FUN_00b909a0(pMatch + 1, v.mpEnd, pMatch, continent);
-    v.mpEnd = pMatch;
+    cities.erase(RemoveOffContinent(cities.mpBegin, cities.mpEnd, continent), cities.mpEnd);
 
-    if (v.mpBegin == v.mpEnd) {
-        FreeBuffer(v.mpBegin);
-        return false;
+    if (cities.mpBegin != cities.mpEnd) {
+        int index = SP::sAppProperties->GetIntProperty(0x508662a);
+        if (index < 0 || index >= cities.mpEnd - cities.mpBegin)
+            index = (int)(*(Random*)&gCityRandom).RandomUint32Uniform((u32)(cities.mpEnd - cities.mpBegin));
+        FUN_00d1bef0(index);
+        *pOut = *cities.mpBegin[index]->mSub34.GetPosition();
+        return true;
     }
-
-    int index = SP::sAppProperties->GetIntProperty(0x508662a);
-    int count = (int)(v.mpEnd - v.mpBegin);
-    if (index < 0 || count <= index)
-        index = (int)(*(Random*)&gCityRandom).RandomUint32Uniform((u32)count);
-    FUN_00d1bef0(index);
-    NounData* pCity = (NounData*)v.mpBegin[index];
-    *pOut = *pCity->mSub34.GetPosition();
-    FreeBuffer(v.mpBegin);
-    return true;
+    return false;
 }
 
 // eastl::vector<AutoRefCount<cCommunityPlaceholder>, sp_vector_allocator>, copied out of the noun manager's list
@@ -7282,65 +7199,74 @@ void CleanupHolder::FUN_00b9a630()
     m_flag4 = (unsigned char)((unsigned char)t1022);
 }
 
+// ---- the species a city uses, cached in the table at 0x0168890c by city and archetype ----
+struct CitySpecies_b9a750 {
+    SP::cSpeciesProfile_s004d_f2d0* mpProfile;
+    bool mbSecondChoice;    // found by the second query
+    CitySpecies_b9a750(SP::cSpeciesProfile_s004d_f2d0* profile, bool secondChoice) : mpProfile(profile), mbSecondChoice(secondChoice) {}
+};
+struct CitySpeciesRecord_b9a750 {
+    Global16Key_s00b97280 mKey;
+    CitySpecies_b9a750 mSpecies;
+    CitySpeciesRecord_b9a750(const Global16Key_s00b97280& key, const CitySpecies_b9a750& species) : mKey(key), mSpecies(species) {}
+};
+// SP::ProfileVector (eastl::fixed_vector<cSpeciesProfile*, 5>) with its constructor and destructor inline, as at /O2.
+struct MatchingProfiles_b9a750 {
+    SP::cSpeciesProfile_s004d_f2d0** mpBegin;
+    SP::cSpeciesProfile_s004d_f2d0** mpEnd;
+    SP::cSpeciesProfile_s004d_f2d0** mpCapacity;
+    unsigned int mAllocator[2];
+    unsigned int mHeader;                          // the word before the buffer: 0, so not from the heap
+    SP::cSpeciesProfile_s004d_f2d0* mBuffer[5];
+    MatchingProfiles_b9a750() { mHeader = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mBuffer + 5; }
+    ~MatchingProfiles_b9a750() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    operator SP::ProfileVector&() { return *(SP::ProfileVector*)this; }
+};
+
 // @ 0x00b9a750
-extern "C" int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag) throw(...)
+SP::cSpeciesProfile_s004d_f2d0* FUN_00b9a750(unsigned int city, unsigned int archetypeId, unsigned int level, int like, bool* outSecondChoice)
 {
-    int chosen = 0;
-    unsigned char flag = 0;
-
-    int* key = FUN_00401090_s00b9_9ed0(arg2, arg3);
-    SpeciesArch* arch = FUN_004e0050(key);
-    int archField = arch->m_field14;
-
-    if (arg1 != 0) {
-        int node[4];
-        int lookupKey = arg1;
-        if (FUN_00b96220_s00b9_9ed0(node, (int)g_SpawnTable.mpBegin, (int)g_SpawnTable.mpEnd, &lookupKey, g_1688920) &&
-            node[0] != 0) {
-            chosen = *(int*)((char*)node[0] + 8);
-            flag = *(unsigned char*)((char*)node[0] + 0xc);
+    SP::cSpeciesProfile_s004d_f2d0* profile = 0;
+    bool secondChoice = false;
+    // __restrict: retail reads mArchetype before it stores the key's first word.
+    const SP::cSpeciesArchetype_s004d_f2d0* __restrict cityArchetype = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(archetypeId, level);
+    Global16Key_s00b97280 key;
+    key.m0 = city;
+    key.m4 = cityArchetype->mArchetype;
+    if (city) {
+        mig_s00b97280::Global16Table& records = *(mig_s00b97280::Global16Table*)&g_SpawnTable;
+        const CitySpeciesRecord_b9a750* record = (const CitySpeciesRecord_b9a750*)records.Find(key);
+        if (record != (const CitySpeciesRecord_b9a750*)records.mpEnd) {
+            profile = record->mSpecies.mpProfile;
+            secondChoice = record->mSpecies.mbSecondChoice;
         }
     }
-
-    if (chosen == 0) {
-        int storage = 0;
-        int* vec = 0;
-        int key2[2];
-        key2[0] = 0;
-        key2[1] = 0;
-        FUN_004cd3c0(1);
-        int* archKey = FUN_00401090_s00b9_9ed0(arg2, arg3);
-        SpeciesArch* arch2 = FUN_004e0050(archKey);
-        if (arch2 != 0) {
-            int* begin = (int*)&storage;
-            int* end = begin;
-            if (FUN_00401090_s00b9_9ed0(begin, (int*)arch2, 1, arg4, 0) &&
-                FUN_004dfff0(begin, (int*)arch2, 1, arg4, 0) > 0) {
-                chosen = *begin;
-            } else {
-                if (FUN_00401090_s00b9_9ed0(begin, (int*)arch2, 1, arg4, 1) &&
-                    FUN_004dfff0(begin, (int*)arch2, 1, arg4, 1) > 0) {
-                    flag = 1;
-                    chosen = *begin;
+    if (!profile) {
+        MatchingProfiles_b9a750 profiles;
+        ((eastl::vector_s004c_d1b0<void*>&)profiles).resize(1);
+        SP::cSpeciesArchetype_s004d_f2d0* archetype = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(archetypeId, level);
+        if (archetype) {
+            int found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(profiles, archetype, 1, like, false);
+            if (found <= 0) {
+                found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(profiles, archetype, 1, like, true);
+                if (found > 0)
+                    secondChoice = true;
+            }
+            if (found > 0) {
+                profile = profiles.mpBegin[0];
+                if (profile) {
+                    InsertResult inserted;
+                    const CitySpeciesRecord_b9a750 newRecord(key, CitySpecies_b9a750(profile, secondChoice));
+                    g_SpawnTable.Insert(&inserted, (const Entry*)&newRecord);
                 }
             }
-            if (chosen != 0) {
-                key2[0] = arg1;
-                key2[1] = archField;
-                int out[2];
-                out[0] = chosen;
-                out[1] = flag;
-                FUN_00b98230(out, key2);
-            }
         }
-        (void)vec;
     }
-
-    if (outFlag != 0)
-        *outFlag = flag;
-    if (chosen != 0)
-        ObjectTemplateDB2()->Notify((void*)(chosen + 0x504), 1);
-    return chosen;
+    if (outSecondChoice)
+        *outSecondChoice = secondChoice;
+    if (profile)
+        ((SP::IObjectTemplateDB_s004d_f2d0*)::ObjectTemplateDB_0067cb40())->Prefetch(profile->mSpeciesKey, true);
+    return profile;
 }
 
 struct il2c_gm0_s00b9a8d0 { int m(); };

@@ -12,3 +12,4 @@
 ../src/game/SPGonzago/_at_00d70000.cpp	?DropBehaviorTarget@@YAXPAVcTargetingCreature_s00d71dd0@@HHHHPAUBehaviorContext_s00d71dd0@@@Z	00d71dd0	/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d70000.cpp	?FUN_00d77320@@YA_NPAUcCreature_s00d77320@@HHHHPAH@Z	00d77320	/O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d70000.cpp	?ExitState@port_00d78960@@YAXPAUCreature@1@HHHHPAUStateInfo@1@@Z	00d78960	/O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d70000.cpp  ?TRIBE_IN_HEAT_Tick@SP@@YA_NPAUCreature_s00d7_8ad0@@HHHHPAI@Z  00d78ad0  /nologo /c /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

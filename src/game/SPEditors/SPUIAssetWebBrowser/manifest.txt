@@ -17,3 +17,4 @@
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  @FUN_0065bc20@12  0065bc20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?FUN_0065b6b0@cSPUIAssetWebBrowser@@QAEXHH@Z  0065b6b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  _ExtractFeedPath  0065be20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?DoMessage@cSPUIAssetWebBrowser@@QAE_NPAVIWindow@UTFWin@EA@@PBX@Z  0065bf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

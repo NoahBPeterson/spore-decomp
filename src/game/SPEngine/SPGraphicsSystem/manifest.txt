@@ -62,3 +62,4 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?CtorBody@cTextRenderer_s007a7d50@@QAEPAU1@XZ  007a8390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$?CtorBody@cTextRenderer_s007a7d50@@QAEPAU1@XZ$0  012133a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?RecycleBakingRTTs@cGraphicsSystemView@@QAEXXZ  007a5020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?Init@cGraphicsSystemStartupView@@QAE_NXZ  007a7d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

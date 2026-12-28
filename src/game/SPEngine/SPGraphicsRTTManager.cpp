@@ -237,17 +237,6 @@ struct PageInfo {
     int AllocRect(void* a, void* b);  // 0x007b1e70
 };
 
-struct RTTRec3c {
-    void* f00;
-    int f04, f08, f0c, f10;
-    void* f14;
-    int f18, f1c, f20, f24, f28, f2c, f30, f34;
-    void* f38;
-    void Init();  // 0x007b00d0
-    RTTRec3c() { Init(); }
-    ~RTTRec3c();  // 0x0076e2c0
-};
-
 struct Rec3c {
     void* m00;
     int m04, m08, m0c, m10;
@@ -292,6 +281,7 @@ struct PageVec {
     PageInfo* mCap;
     int size() const { return (int)(mEnd - mBegin); }
     PageInfo& operator[](int i) { return mBegin[i]; }
+    __forceinline bool empty() const { return mBegin == mEnd; }
     PageInfo* erase(PageInfo* first, PageInfo* last);              // 0x0076ed90
     void AppendPage(void* rec);                                    // 0x0076efd0
 };
@@ -356,6 +346,7 @@ struct RectClearHolder {
 
 struct RTTBase0_s0076f210 { virtual void b0(); };                     // +0x00 vptr
 struct RTTListener_s0076f210 { virtual void l0(); char mField08[8]; }; // +0x04 vptr, mField08 +0x08
+struct RTTRect { int mPage; int mSlot; };
 struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool mInitialized;            // +0x10
     int32_t mDefaultResolution;   // +0x14
@@ -381,7 +372,7 @@ struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool AllocateNewPage(int pageId, int w, int h, int depth, void* page);   // 0x0076e110
     bool RTTCheatInit();                                                     // 0x0076f050
     bool Shutdown();                                                         // 0x0076f210
-    void RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, int a7, int a8);  // 0x0076f280
+    RTTRect RTTBigJob(int width, int height, int format, uint32_t flags, int pageId, int border);  // 0x0076f280
 };
 
 struct E28 {
@@ -1310,6 +1301,18 @@ struct RTTPageRecord : C00d0 {            // a texture page as AppendPage copies
     }
 };
 
+struct ScreenSize { int mWidth, mHeight; };
+struct ScreenSizeSource {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual const ScreenSize& GetScreenSize();   // +0x1c
+};
+struct RTTRec3c : C00d0 {            // a texture page before it is in the list (0x3c bytes)
+    int f28, f2c, f30, mRefCount;
+    RefObj8* mTexture;                    // +0x38
+    RTTRec3c() : mTexture(0) {}
+    ~RTTRec3c() throw();                  // 0x0076e2c0
+};
+
 // @ 0x0076f050
 bool cRTTManager::RTTCheatInit()
 {
@@ -1356,71 +1359,74 @@ bool cRTTManager::Shutdown()
 }
 
 // @ 0x0076f280
-void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, int a7, int a8)
+// Gives a rectangle of a shared render target: on a page that has room (flags 2: pages of the screen's size, 4: 0x400
+// square ones), else on a page of just this size, else on a new page. Flag 1 has it cleared, 8 asks for a new page.
+RTTRect cRTTManager::RTTBigJob(int width, int height, int format, uint32_t flags, int pageId, int border)
 {
-    uint32_t f2 = flags & 2;
-    uint32_t f4 = flags & 4;
-    bool b1 = (flags & 1) != 0;
-    int idx = 0;
-    int slot = -1;
-    int cnt = (mTexturePages.mBegin == mTexturePages.mEnd) ? 0 : (int)(mTexturePages.mEnd - mTexturePages.mBegin);
-    int w = a4;
-    PageInfo* rec = 0;
-    if ((f4 != 0 || f2 != 0) && cnt > 0) {
-        for (;;) {
-            rec = &mTexturePages.mBegin[idx];
-            w = rec->mC;
-            bool ok = (w < 0) || (w == a5) || (a5 == 0x16 && w == 0x15);
-            int* pi = (int*)((CursorObj*)Renderer_0067dd50())->v7();
-            w = a4;
-            int matched;
-            if ((short)f2 == 0)
-                matched = ok && ((short)f4 == 0 || (rec->mA == 0x400 && rec->mB == 0x400));
+    bool share = false;
+    bool clear = false;
+    const uint32_t screenPage = flags & 2;
+    if (screenPage)
+        share = true;
+    const uint32_t squarePage = flags & 4;
+    if (squarePage)
+        share = true;
+    if (flags & 1)
+        clear = true;
+    PageVec& pages = mTexturePages;
+    RTTRect rect;
+    rect.mPage = 0;
+    rect.mSlot = -1;
+    const int numPages = !mTexturePages.empty() ? mTexturePages.size() : 0;
+    if (share) {
+        for (; rect.mPage < numPages; ++rect.mPage) {
+            PageInfo& page = pages[rect.mPage];
+            bool fits;
+            if (page.mC < 0 || page.mC == format || (format == 0x16 && page.mC == 0x15))
+                fits = true;
             else
-                matched = ok && (rec->mA == pi[0] && rec->mB == pi[1]);
-            if (matched) {
-                slot = rec->AllocRect((void*)(a3 + a8 * 2), (void*)(a4 + a8 * 2));
-                if (slot != -1) {
-                    rec->mRefCount += 1;
+                fits = false;
+            const ScreenSize& screen = ((ScreenSizeSource*)Renderer_0067dd50())->GetScreenSize();
+            if ((uint16_t)screenPage)
+                fits = fits && page.mA == screen.mWidth && page.mB == screen.mHeight;
+            else if ((uint16_t)squarePage)
+                fits = fits && page.mA == 0x400 && page.mB == 0x400;
+            if (fits) {
+                rect.mSlot = page.AllocRect((void*)(width + border * 2), (void*)(height + border * 2));
+                if (rect.mSlot != -1) {
+                    ++page.mRefCount;
                     break;
                 }
             }
-            if (++idx >= cnt)
-                break;
-        }
-        if (slot != -1) {
-            *out = idx;
-            out[1] = slot;
-            return;
         }
     }
-    int idx2 = -1;
-    int capPage = -1;
-    if ((flags & 8) == 0 && FindPage(a3, w, a5, &w)) {
-        int pageIdx = w;
-        rec = &mTexturePages.mBegin[pageIdx];
-        int r = rec->AllocRect((void*)a3, (void*)a4);
-        capPage = pageIdx;
-        rec->mRefCount = 1;
-        if (b1)
-            CaptureJob(&capPage);
-        *out = pageIdx;
-        out[1] = r;
-        return;
-    }
-    RTTRec3c rec2;
-    if (AllocateNewPage(a7, a3, w, a5, &rec2)) {
-        slot = ((PageInfo*)&rec2)->AllocRect((void*)a3, (void*)w);
-        if (slot != -1) {
-            idx2 = (int)(mTexturePages.mEnd - mTexturePages.mBegin);
-            capPage = idx2;
+    if (rect.mSlot == -1) {
+        rect.mPage = -1;
+        int index;
+        if (!(flags & 8) && FindPage(width, height, format, &index)) {
+            PageInfo& page = pages[index];
+            rect.mSlot = page.AllocRect((void*)width, (void*)height);
+            rect.mPage = index;
+            page.mRefCount = 1;
+            if (clear)
+                CaptureJob(&rect.mPage);
+            return rect;
         }
-        mTexturePages.AppendPage(&rec2);
-        if (b1)
-            CaptureJob(&capPage);
+        {
+            RTTRec3c page;
+            if (AllocateNewPage(pageId, width, height, format, &page)) {
+                rect.mSlot = ((PageInfo&)page).AllocRect((void*)width, (void*)height);
+                if (rect.mSlot != -1) {
+                    rect.mPage = (int)(pages.mEnd - pages.mBegin);
+                    ++page.mRefCount;
+                }
+                pages.AppendPage(&page);
+                if (clear)
+                    CaptureJob(&rect.mPage);
+            }
+        }
     }
-    *out = idx2;
-    out[1] = slot;
+    return rect;
 }
 
 // Globals this file owns

@@ -16,6 +16,7 @@ extern "C" char const kEastlAllocFile[];
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -81,9 +82,6 @@ void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
 
-// unnamed retail callees and globals (address in the comment)
-extern const float gRotationAngle;
-
 // ---- items of slice s00e2f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 typedef int intptr_t;
@@ -140,96 +138,159 @@ public:
     virtual void v04();
 };
 namespace SP { class cTelemetryItem; }
+struct AssetView {                                      // the retail functions of SP::cSPUIAssetView
+    char IsReady();                                     // 0x00657dd0
+    void UpdateVerbIcon();                              // 0x00657e60
+};
+struct AssetViewSlots {                                 // its vtable, as in SPUIShared.cpp
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void SetFirstUpdate(bool firstUpdate);      // +0x28
+};
+struct AssetDataSlots {                                 // the vtable of the card's asset data
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0();
+    virtual void Update();                              // +0xc4
+};
 class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
     void Init(const SP::cTelemetryItem* pItem);   // 0x00e2f6e0
     void ApplyFrame(struct CardFrame_e2fcb0* pFrame);
     cSPUIAssetDiscoveryCard* Clone();
+    __forceinline void Update()
+    {
+        if (AssetDataSlots* const pData = mpAssetData)
+            pData->Update();
+        if (mpAssetView)
+            ((AssetView*)mpAssetView)->UpdateVerbIcon();
+    }
 
-    cSPUILayout_s00e2_f6e0* mpLayout;              // 0x00
-    IWindow* mpParentWin;               // 0x04
-    uint8_t mPad08[0x08];               // 0x08
-    IWindow* mpTextWindow;              // 0x10
-    cSPAssetData* mpAssetData;          // 0x14
-    cSPUIAssetView* mpAssetView;        // 0x18
+    int mnRefCount;                     // 0x04
+    cSPUILayout* mpLayout;              // 0x08
+    AssetDataSlots* mpAssetData;        // 0x0c
+    cSPUIAssetView* mpAssetView;        // 0x10
+    EA::UTFWin::IWindow* mpParentWin;   // 0x14
+    EA::UTFWin::IWindow* mpTextWindow;  // 0x18
 };
 struct RefPtrAssignCalls { };   // 0x00ac9480 RefPtr::assign (thiscall, ret 4)
+struct CardDequeIterator_00e30c60 {
+    cSPUIAssetDiscoveryCard**  mpCurrent;
+    cSPUIAssetDiscoveryCard**  mpBegin;
+    cSPUIAssetDiscoveryCard**  mpEnd;
+    cSPUIAssetDiscoveryCard*** mpCurrentArrayPtr;
+    CardDequeIterator_00e30c60() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct CardDeque_00e30c60 {                       // eastl::deque of cards, 64 per block
+    cSPUIAssetDiscoveryCard*** mpPtrArray;
+    uint32_t                   mnPtrArraySize;
+    CardDequeIterator_00e30c60 mItBegin;
+    CardDequeIterator_00e30c60 mItEnd;
+    uint32_t                   mAllocator;
+    CardDeque_00e30c60() : mpPtrArray(0), mnPtrArraySize(0) { DoInit(0); }
+    __forceinline bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    __forceinline cSPUIAssetDiscoveryCard*& front() { return *mItBegin.mpCurrent; }
+    void DoInit(uint32_t n);   // 0x00ca09f0
+};
+enum eCardAnimationState {
+    kCardWaiting,
+    kCardAppearing,
+    kCardScalingBack,
+    kCardRotating,
+    kCardShown,
+    kCardLeaving
+};
 class cSPUIAssetDiscoveryManager : public cMessageTarget {
 public:
     void Init();
     void ReloadTuning();
     void Shutdown();
     void Reset();
-    void Update(uint nMilliseconds);
+    void Update(uint nTime, uint nMilliseconds);
     int HandleCardMessage(int nMessage, int nData, int nFlags);
     int HandleAssetMessage(int nMessage, int nData);
     void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard);
-    uint8_t mPad14[0x0c];               // 0x14
-    void* mpMessageTarget;              // 0x20
-    uint8_t mPad24[0x08];               // 0x24
-    cSPUIAssetDiscoveryCard** mpCardsBegin;   // 0x2c
-    cSPUIAssetDiscoveryCard** mpCardsCur;     // 0x30
-    cSPUIAssetDiscoveryCard** mpCardsEnd;     // 0x34
-    cSPUIAssetDiscoveryCard** mpCardsCap;     // 0x38
-    cSPUIAssetDiscoveryCard* mpCurrentCard;   // 0x3c
-    cSPUIAssetDiscoveryCard* mpSelectedCard;  // 0x50
-    int mnPaused;                       // 0x54
-    int mnAnimationState;               // 0x58
-    cSPUIAnimator_s00e2_f6e0* mpAnimator;          // 0x5c
-    uint64_t mnElapsed;                 // 0x60
-    int mnSlideInStart;                 // 0x68
-    int mnSlideOutStart;                // 0x6c
-    int mnRotateStart;                  // 0x70
-    int mnZoomStart;                    // 0x74
-    int mnStopLow;                      // 0x78
-    int mnStopHigh;                     // 0x7c
-    int mnScaleLow;                     // 0x80
-    int mnScaleHigh;                    // 0x84
-    int mnRotateLow;                    // 0x88
-    int mnRotateHigh;                   // 0x8c
-    int mnZoomLow;                      // 0x90
-    int mnZoomHigh;                     // 0x94
-    int mnFinalLow;                     // 0x98
-    int mnFinalHigh;                    // 0x9c
-    float mFinalScale;                  // 0xa0
-    float mTimeStart;                   // 0xa4
-    float mTimeScaleBack;               // 0xa8
-    float mTimeRotate;                  // 0xac
-    float mTimeStop;                    // 0xb0
-    float mTime;                        // 0xb4
-    int mCount;                         // 0xb8
-    int64_t mTimeStopMS;                // 0xbc
-    int64_t mTimeStartMS;               // 0xc4
-    int64_t mTimeScaleBackMS;           // 0xcc
-    int64_t mTimeRotateMS;              // 0xd4
-    int64_t mTimeMS;                    // 0xdc
-};
-float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
-void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
-void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c, float fAngle,
-                             float fDuration);
-void* CreateTimerInterpolation(void* pBuffer, float fDuration);
-void* CreateScaleAnimationFloat(void* pBuffer, void* pTarget, uint32_t fScale, void* pTimer);
-extern "C" void SetWindowScale_00808210(void* pWindow, int a) throw(...);
-void SetWindowPosition(void* pWindow, float fX, float fY);
-void UpdateWindowState(void* pWindow);
-void* GetTutorialArea(WindowAreaVec4* pOut);
-void GetTribeArea(WindowAreaVec4* pOut);
-void ResetCardState();
-void FlushCardAnimations();
-void ResetAnimationState();
-void ResetDiscoveryAnimation();
-bool IsCardVisible(void* pCard);
-void* GetCardTarget(void* pCard);
-extern uint8_t gGameModeSpace;
-extern uint8_t gGameModeTribe;
-extern const float gRotationAngle;
-// ---- items of slice s00e2f6e0 end
+    __forceinline void SetState(eCardAnimationState eState)
+    {
+        mnElapsed = 0;
+        mnAnimationState = eState;
+    }
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern uint8_t gGameModeSpace;
-extern uint8_t gGameModeTribe;
+    uint8_t mPad04[0x1c];                     // 0x04
+    float mSpaceScale;                        // 0x20
+    CardDeque_00e30c60 mCards;                // 0x24
+    cSPUIAssetDiscoveryCard* mpCurrentCard;   // 0x50
+    int mnPaused;                             // 0x54
+    int mnAnimationState;                     // 0x58
+    cSPUIAnimator* mpAnimator;                // 0x5c
+    uint64_t mnElapsed;                       // 0x60
+    float mTimeStart;                         // 0x68 seconds, as are the next three
+    float mTimeScaleBack;                     // 0x6c
+    float mTimeRotate;                        // 0x70
+    float mTimeStop;                          // 0x74
+    uint64_t mTimeStartMS;                    // 0x78
+    uint64_t mTimeScaleBackMS;                // 0x80
+    uint64_t mTimeRotateMS;                   // 0x88
+    uint64_t mTimeMS;                         // 0x90
+    uint64_t mTimeStopMS;                     // 0x98
+    float mFinalScale;                        // 0xa0
+};
+struct AxisAngle {
+    float x, y, z, angle;
+    AxisAngle(const AxisAngle& other);
+    AxisAngle(const float& ax, const float& ay, const float& az, const float& rotation)
+    {
+        x = ax;
+        z = az;
+        const float turn = rotation;
+        y = ay;
+        angle = turn;
+    }
+};
+// The animation factories of Spui/SPUIAnimation.cpp, declared as they are defined there.  They return the animation by
+// value, so the calls below go through a type that says so; the caller releases it.
+template <class DataT> struct AnimationInstance;
+struct WindowScaleAnimData;
+struct WindowRotationAnimData;
+struct AnimationTimerStorage;
+class IWindowMethods;
+extern "C" cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerInterpolation(float start, float duration, int type);   // 0x007f7eb0
+AnimationInstance<WindowScaleAnimData>* SPUICreateWindowAnimationTargetScale(
+    AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* target, float scale, AnimationTimerStorage* timer);       // 0x007f7340
+AnimationInstance<WindowScaleAnimData>* SPUICreateWindowAnimationTargetScale(
+    AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* win, float scale, float duration, float base, int type);  // 0x007f81d0
+AnimationInstance<WindowRotationAnimData>* SPUICreateWindowAnimationRotation(
+    AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* win,
+    float vx, float vy, float vz, float vw, float duration, float from, int type);                                        // 0x007f8140
+typedef cSPUIAnimator::cAnimation (*CreateScaleWithTimer)(EA::UTFWin::IWindow* window, float scale,
+                                                          const cSPUIAnimator::cAnimationTimer& timer);
+typedef cSPUIAnimator::cAnimation (*CreateScale)(EA::UTFWin::IWindow* window, float scale, float start, float duration, int type);
+typedef cSPUIAnimator::cAnimation (*CreateRotation)(EA::UTFWin::IWindow* window, AxisAngle rotation, float start,
+                                                    float duration, int type);
+typedef AnimationInstance<WindowScaleAnimData>* (*ScaleWithTimerFactory)(AnimationInstance<WindowScaleAnimData>*, IWindowMethods*,
+                                                                         float, AnimationTimerStorage*);
+typedef AnimationInstance<WindowScaleAnimData>* (*ScaleFactory)(AnimationInstance<WindowScaleAnimData>*, IWindowMethods*,
+                                                                float, float, float, int);
+namespace SPUIHelpers { float GetElapsedSeconds(); }                                  // 0x00805080
+extern "C" void SetWindowScale_00808210(EA::UTFWin::IWindow* window, float scale) throw(...);   // 0x00808210
+struct CSpuiLayout;
+struct LayoutStreamRefOps { LayoutStreamRefOps& assign(CSpuiLayout* p); };            // 0x00572620 AutoRefCount::operator=
+extern "C" void* CivModeStrategy() throw(...);                                        // 0x00cf74c0
+namespace SP { void* TribeModeStrategy(); }                                           // 0x00cd40b0
+struct CityModeStrategy_00cf74c0 { void FUN_00cf8d50(UIRectangleF* pOut); };          // 0x00cf8d50
+struct TM { void F_cd43c0(void* pOut); };                                             // 0x00cd43c0
+extern float gCardRotationAngle;                                                      // 0x016ac5c4
+// ---- items of slice s00e2f6e0 end
 
 // ---- items of slice s00e30790 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SPGonzago/cGonzagoSubsystem.h"
@@ -355,22 +416,6 @@ struct Subsystem_00e30c60 : SubsystemA_00e30c60, SubsystemB_00e30c60 {   // cGon
     Subsystem_00e30c60();   // 0x00b5b960
 };
 struct CardHandler_00e30c60 { virtual void h0(); };   // vtable 0x013eb384
-struct CardDequeIterator_00e30c60 {
-    cSPUIAssetDiscoveryCard**  mpCurrent;
-    cSPUIAssetDiscoveryCard**  mpBegin;
-    cSPUIAssetDiscoveryCard**  mpEnd;
-    cSPUIAssetDiscoveryCard*** mpCurrentArrayPtr;
-    CardDequeIterator_00e30c60() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
-};
-struct CardDeque_00e30c60 {                       // eastl::deque of cards, 64 per block
-    cSPUIAssetDiscoveryCard*** mpPtrArray;
-    uint32_t                   mnPtrArraySize;
-    CardDequeIterator_00e30c60 mItBegin;
-    CardDequeIterator_00e30c60 mItEnd;
-    uint32_t                   mAllocator;
-    CardDeque_00e30c60() : mpPtrArray(0), mnPtrArraySize(0) { DoInit(0); }
-    void DoInit(uint32_t n);   // 0x00ca09f0
-};
 struct MgrA : Subsystem_00e30c60, CardHandler_00e30c60 {   // the asset discovery manager
     uint32_t                 mPad20;            // +0x20
     CardDeque_00e30c60       mCards;            // +0x24
@@ -383,11 +428,11 @@ struct MgrA : Subsystem_00e30c60, CardHandler_00e30c60 {   // the asset discover
     float                    mTimeScaleBack;    // +0x6c
     float                    mTimeRotate;       // +0x70
     float                    mTimeStop;         // +0x74
-    uint64_t                 mTimeStopMS;       // +0x78
-    uint64_t                 mTimeStartMS;      // +0x80
-    uint64_t                 mTimeScaleBackMS;  // +0x88
-    uint64_t                 mTimeRotateMS;     // +0x90
-    uint64_t                 mTimeMS;           // +0x98
+    uint64_t                 mTimeStartMS;       // +0x78
+    uint64_t                 mTimeScaleBackMS;      // +0x80
+    uint64_t                 mTimeRotateMS;  // +0x88
+    uint64_t                 mTimeMS;     // +0x90
+    uint64_t                 mTimeStopMS;           // +0x98
     float                    mFinalScale;       // +0xa0
     MgrA();                                     // 0x00e30c60
     MgrA* scalar_dtor(int flag);
@@ -1101,8 +1146,8 @@ class WindowLayout : public TooltipWindowPrimary, public TooltipWindow {  // def
 public:
     WindowLayout();  // 0x00962a10
 };
-Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
-                                  bool bFilter);  // 0x00e36670
+UIRectangleF* __cdecl AccumulateBounds(UIRectangleF* pOut, EA::UTFWin::IWindow* pWindow, bool bDeep,
+                                       bool bVisibleOnly);  // 0x00e36670
 template <class T> struct TooltipRef {     // a window or object whose AddRef is slot 0
     T* mpObject;
     __forceinline TooltipRef(T* p = 0) : mpObject(p) {}
@@ -1277,7 +1322,7 @@ void * __fastcall FUN_0066bd40(void *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
-struct cRelationshipPanel { void FUN_00e2f1c0(); };
+struct cRelationshipPanel { void FUN_00e2f1c0(); void FUN_00e2f250(); };
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1341,23 +1386,23 @@ void cSPUIAssetDiscoveryManager::Shutdown()
         t1024 = 0;
     }
     ((il2c_vc2_s00e300f0*)FUN_0067dcc0())->s11(t1024, 1396402852, -9999);
-    if (mnRotateStart != 0) {
-        ((il2c_vc3_s00e300f0*)*(int*)((char*)mnRotateStart + 16))->s10(0);
-        ((cRelationshipPanel*)((cRelationshipPanel*)mnRotateStart))->FUN_00e2f1c0();
-        int t1046 = mnRotateStart;
+    if (*(int*)&mpCurrentCard != 0) {
+        ((il2c_vc3_s00e300f0*)*(int*)((char*)*(int*)&mpCurrentCard + 16))->s10(0);
+        ((cRelationshipPanel*)((cRelationshipPanel*)*(int*)&mpCurrentCard))->FUN_00e2f1c0();
+        int t1046 = *(int*)&mpCurrentCard;
         if (t1046 != 0) {
-            mnRotateStart = 0;
+            *(int*)&mpCurrentCard = 0;
             _ReadWriteBarrier();
             ((il2c_vc4_s00e300f0*)t1046)->s2();
         }
     }
     if (*(int*)((char*)this + 44) != *(int*)((char*)this + 60)) {
         do {
-            ((cRelationshipPanel*)((cRelationshipPanel*)(((int)(*(int*)((char*)(((int)(*(volatile int*)&mpCurrentCard)))))))))->FUN_00e2f1c0();
-            int t1058 = *(int*)&mpCurrentCard;
+            ((cRelationshipPanel*)((cRelationshipPanel*)(((int)(*(int*)((char*)(((int)(*(volatile int*)&mCards.mItBegin.mpCurrent)))))))))->FUN_00e2f1c0();
+            int t1058 = *(int*)&mCards.mItBegin.mpCurrent;
             int t1059 = t1058 + 4;
-            if (t1059 != mnPaused) {
-                *(int*)&mpCurrentCard = t1059;
+            if (t1059 != *(int*)&mCards.mItBegin.mpEnd) {
+                *(int*)&mCards.mItBegin.mpCurrent = t1059;
                 _ReadWriteBarrier();
                 if (*(int*)(char*)t1058 != 0) {
                     ((il2c_vc5_s00e300f0*)*(int*)(char*)t1058)->s2();
@@ -1366,159 +1411,133 @@ void cSPUIAssetDiscoveryManager::Shutdown()
                 if (*(int*)(char*)t1058 != 0) {
                     ((il2c_vc6_s00e300f0*)*(int*)(char*)t1058)->s2();
                 }
-                if (mpSelectedCard != 0) {
-                    operator delete[]((void *)mpSelectedCard);
+                if (mCards.mItBegin.mpBegin != 0) {
+                    operator delete[]((void *)mCards.mItBegin.mpBegin);
                 }
-                int t1079 = mnAnimationState + 4;
-                mnAnimationState = t1079;
+                int t1079 = *(int*)&mCards.mItBegin.mpCurrentArrayPtr + 4;
+                *(int*)&mCards.mItBegin.mpCurrentArrayPtr = t1079;
                 _ReadWriteBarrier();
                 int t1080 = *(int*)(char*)t1079;
-                *(int*)&mpSelectedCard = t1080;
-                mnPaused = t1080 + 256;
+                *(int*)&mCards.mItBegin.mpBegin = t1080;
+                *(int*)&mCards.mItBegin.mpEnd = t1080 + 256;
                 _ReadWriteBarrier();
-                *(int*)&mpCurrentCard = (int)(((int)(*(volatile int*)&mpSelectedCard)));
+                *(int*)&mCards.mItBegin.mpCurrent = (int)(((int)(*(volatile int*)&mCards.mItBegin.mpBegin)));
             }
-        } while ((*(int*)&mpCurrentCard) != *(int*)((char*)this + 60));
+        } while ((*(int*)&mCards.mItBegin.mpCurrent) != *(int*)((char*)this + 60));
     }
-    if (mnStopHigh != 0) {
-        delete (il2c_vc7_s00e300f0*)mnStopHigh;
-        mnStopHigh = 0;
+    if (*(int*)&mpAnimator != 0) {
+        delete (il2c_vc7_s00e300f0*)*(int*)&mpAnimator;
+        *(int*)&mpAnimator = 0;
     }
 }
 
 // @ 0x00e30230
-void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
+// Shows the discovered assets one after another: each card grows, scales back, turns round, stays and shrinks away.
+void cSPUIAssetDiscoveryManager::Update(uint nTime, uint nMilliseconds)
 {
-    if (mnPaused >= 1)
+    if (mnPaused > 0)
         return;
 
     mnElapsed += nMilliseconds;
     switch (mnAnimationState) {
-    case 0:
-        if (mpCardsBegin != mpCardsEnd) {
-            cSPUIAssetDiscoveryCard* pCard = *mpCardsBegin;
-            if (IsCardVisible(pCard)) {
-                ResetDiscoveryAnimation();
-                SetGlobalProperty(0xb6225e24u, 0x3f800000u);
-                void* pTarget = GetCardTarget(mpSelectedCard);
-                SetWindowScale_00808210(pTarget, 0);
+    case kCardWaiting:
+        if (!mCards.empty()) {
+            cSPUIAssetDiscoveryCard* const pCard = mCards.front();
+            if (((AssetView*)pCard->mpAssetView)->IsReady()) {
+                ((cRelationshipPanel*)pCard)->FUN_00e2f250();
+                SetGlobalProperty(0xb6225e24, 1.0f);
+                ((LayoutStreamRefOps*)&mpCurrentCard)->assign((CSpuiLayout*)pCard);
+                EA::UTFWin::IWindow* const pWindow = mpCurrentCard->mpAssetView->mWinShine;
+                SetWindowScale_00808210(pWindow, 0.0f);
 
-                cSPUIAssetDiscoveryCard* pView = *(cSPUIAssetDiscoveryCard**)(mpSelectedCard + 1);
-                if (pView != nullptr) {
-                    WindowAreaVec4 bounds;
-                    bounds.x = 0.0f;
-                    bounds.y = 0.0f;
-                    bounds.z = 0.0f;
-                    bounds.w = 0.0f;
-                    uint32_t nMode = SP::GetCurrentGameMode();
-                    if (nMode == (uint32_t)(intptr_t)&gGameModeSpace)
-                        GetTutorialArea(&bounds);
-                    else if (nMode == (uint32_t)(intptr_t)&gGameModeTribe)
-                        GetTribeArea(&bounds);
+                EA::UTFWin::IWindow* const pTextWindow = mpCurrentCard->mpTextWindow;
+                if (pTextWindow) {
+                    UIRectangleF area(0.0f, 0.0f, 0.0f, 0.0f);
+                    const SP::eGameMode eMode = SP::GetCurrentGameMode();
+                    if (eMode == SP::kCivMode)
+                        ((CityModeStrategy_00cf74c0*)CivModeStrategy())->FUN_00cf8d50(&area);
+                    else if (eMode == SP::kTribeMode)
+                        ((TM*)SP::TribeModeStrategy())->F_cd43c0(&area);
 
-                    WindowAreaVec4* pArea = ((IWindow*)pView)->GetArea();
-                    float fOffset = pArea->z < bounds.y ? 0.0f : bounds.z - bounds.x;
-                    SetWindowPosition(pTarget, pArea->x - fOffset, pArea->y);
+                    const EA::RectT<float>& text = pTextWindow->GetPhysicalArea();
+                    const float fOffset = text.mBottom >= area.t ? area.r - area.l : 0.0f;
+                    pWindow->SetPhysicalPosition(text.mLeft - fOffset, text.mTop);
                 }
 
-                float fDuration = GetElapsedSeconds(mnSlideInStart, 1, pTarget, 0);
-                void* pAnimation = nullptr;
-                pAnimation = CreateScaleAnimation(nullptr, pTarget, mnScaleLow, fDuration);
-                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
-                UpdateWindowState(pTarget);
-                ((IRefCounted*)pTarget)->AddRef();
-                ((TransactionDeque_e2fd40*)this)->pop_front();
-                mnElapsed = 0;
-                mnAnimationState = 1;
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                    (AnimationStorage const*)&((CreateScale)(ScaleFactory)::SPUICreateWindowAnimationTargetScale)(
+                        pWindow, mFinalScale, SPUIHelpers::GetElapsedSeconds(), mTimeStart, 1),
+                    (EA::COM::IRefCount*)pWindow, 0);
+                ((AssetViewSlots*)mpCurrentCard->mpAssetView)->SetFirstUpdate(true);
+                ((TransactionDeque_e2fd40*)&mCards)->pop_front();
+                SetState(kCardAppearing);
             }
         }
         break;
 
-    case 1:
-        if (mnElapsed >= (uint64_t)mnStopHigh) {
-            if (mnElapsed != (uint64_t)mnStopHigh || (uint64_t)mnStopLow < mnElapsed) {
-                void* pTarget = GetCardTarget(mpSelectedCard);
-                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)pTarget, -1);
-                float fDuration = GetElapsedSeconds(mnSlideOutStart, 1, pTarget, 0);
-                void* pAnimation = CreateScaleAnimation(nullptr, pTarget, 0x3f800000, fDuration);
-                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
-                UpdateWindowState(pTarget);
-                mnElapsed = 0;
-                mnAnimationState = 2;
-            }
+    case kCardAppearing:
+        if (mnElapsed > mTimeStartMS) {
+            EA::UTFWin::IWindow* const pWindow = mpCurrentCard->mpAssetView->mWinShine;
+            mpAnimator->RemoveAnimation((EA::COM::IRefCount*)pWindow, -1);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)&((CreateScale)(ScaleFactory)::SPUICreateWindowAnimationTargetScale)(
+                    pWindow, 1.0f, SPUIHelpers::GetElapsedSeconds(), mTimeScaleBack, 1),
+                (EA::COM::IRefCount*)pWindow, 0);
+            SetState(kCardScalingBack);
         }
         break;
 
-    case 2:
-        if (mnElapsed >= (uint64_t)mnScaleHigh) {
-            if (mnElapsed != (uint64_t)mnScaleHigh || (uint64_t)mnScaleLow < mnElapsed) {
-                void* pTarget = GetCardTarget(mpSelectedCard);
-                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)pTarget, -1);
-                float fDuration = GetElapsedSeconds(mnRotateStart, 1, pTarget, 2);
-                void* pAnimation = CreateRotationAnimation(nullptr, pTarget, 0, 0x3f800000, 0,
-                                                           gRotationAngle, fDuration);
-                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 2);
-                UpdateWindowState(pTarget);
-                mnElapsed = 0;
-                mnAnimationState = 3;
-            }
+    case kCardScalingBack:
+        if (mnElapsed > mTimeScaleBackMS) {
+            cSPUIAssetDiscoveryCard* const pCard = mpCurrentCard;
+            cSPUIAssetView* const pView = pCard->mpAssetView;
+            EA::UTFWin::IWindow* const pWindow = pView->mWinShine;
+            mpAnimator->RemoveAnimation((EA::COM::IRefCount*)pWindow, -1);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)&((CreateRotation)::SPUICreateWindowAnimationRotation)(
+                    pWindow, AxisAngle(0.0f, 1.0f, 0.0f, gCardRotationAngle), SPUIHelpers::GetElapsedSeconds(), mTimeRotate, 1),
+                (EA::COM::IRefCount*)pWindow, 2);
+            SetState(kCardRotating);
         }
         break;
 
-    case 3:
-        if (mnElapsed >= (uint64_t)mnRotateHigh) {
-            if (mnElapsed != (uint64_t)mnRotateHigh || (uint64_t)mnRotateLow < mnElapsed) {
-                mnElapsed = 0;
-                mnAnimationState = 4;
-            }
+    case kCardRotating:
+        if (mnElapsed > mTimeRotateMS)
+            SetState(kCardShown);
+        break;
+
+    case kCardShown:
+        if (mnElapsed > mTimeMS) {
+            EA::UTFWin::IWindow* const pWindow = mpCurrentCard->mpAssetView->mWinShine;
+            mpAnimator->RemoveAnimation((EA::COM::IRefCount*)pWindow, -1);
+            WindowAreaVec4 mainArea;
+            SPUIHelpers_GetMainWindowArea(&mainArea);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)&((CreateScaleWithTimer)(ScaleWithTimerFactory)::SPUICreateWindowAnimationTargetScale)(
+                    pWindow, 0.05f, SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), mTimeStop, 1)),
+                (EA::COM::IRefCount*)pWindow, 0);
+            SetState(kCardLeaving);
         }
         break;
 
-    case 4:
-        if (mnElapsed >= (uint64_t)mnZoomHigh) {
-            if (mnElapsed != (uint64_t)mnZoomHigh || (uint64_t)mnZoomLow < mnElapsed) {
-                void* pTarget = GetCardTarget(mpSelectedCard);
-                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)pTarget, -1);
-                WindowAreaVec4 area;
-                SPUIHelpers_GetMainWindowArea(&area);
-                float fDuration = GetElapsedSeconds(mnZoomStart, 1, pTarget, 0);
-                void* pTimer = CreateTimerInterpolation(nullptr, fDuration);
-                void* pAnimation = CreateScaleAnimationFloat(nullptr, pTarget, 0x3d4ccccd, pTimer);
-                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
-                UpdateWindowState(pTarget);
-                ResetAnimationState();
-                mnElapsed = 0;
-                mnAnimationState = 5;
+    case kCardLeaving:
+        if (mnElapsed > mTimeStopMS) {
+            mnElapsed = 0;
+            ((AssetViewSlots*)mpCurrentCard->mpAssetView)->SetFirstUpdate(false);
+            ((cRelationshipPanel*)mpCurrentCard)->FUN_00e2f1c0();
+            cSPUIAssetDiscoveryCard* const pOldCard = mpCurrentCard;
+            if (pOldCard) {
+                mpCurrentCard = 0;
+                pOldCard->v08();
             }
-        }
-        break;
-
-    case 5:
-        if (mnElapsed >= (uint64_t)mnFinalHigh) {
-            if (mnElapsed != (uint64_t)mnFinalHigh || (uint64_t)mnFinalLow < mnElapsed) {
-                mnElapsed = 0;
-                void* pCard = mpSelectedCard;
-                ((IRefCounted*)pCard)->Release();
-                ResetCardState();
-                cSPUIAssetDiscoveryCard* pOldCard = mpSelectedCard;
-                if (pOldCard != nullptr) {
-                    mpSelectedCard = nullptr;
-                    ((IRefCounted*)pOldCard)->Release();
-                }
-                mnAnimationState = 0;
-            }
+            mnAnimationState = kCardWaiting;
         }
         break;
     }
 
-    if (mpSelectedCard != nullptr) {
-        cSPUIAssetDiscoveryCard* pCard = mpSelectedCard;
-        if (pCard->mpTextWindow != nullptr)
-            pCard->mpTextWindow->v2c();
-        if (pCard->mpParentWin != nullptr)
-            FlushCardAnimations();
-    }
-    ((cSPUIAnimator*)mpAnimator)->Update();
+    if (mpCurrentCard)
+        mpCurrentCard->Update();
+    mpAnimator->Update();
 }
 
 extern "C" void _ReadWriteBarrier(void);
@@ -1541,23 +1560,23 @@ extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00e30680
 void cSPUIAssetDiscoveryManager::Reset()
 {
-    if (mnRotateStart != 0) {
-        ((il2c_vc0_s00e30680*)*(int*)((char*)mnRotateStart + 16))->s10(0);
-        ((cRelationshipPanel*)((cRelationshipPanel*)mnRotateStart))->FUN_00e2f1c0();
-        int t1014 = mnRotateStart;
+    if (*(int*)&mpCurrentCard != 0) {
+        ((il2c_vc0_s00e30680*)*(int*)((char*)*(int*)&mpCurrentCard + 16))->s10(0);
+        ((cRelationshipPanel*)((cRelationshipPanel*)*(int*)&mpCurrentCard))->FUN_00e2f1c0();
+        int t1014 = *(int*)&mpCurrentCard;
         if (t1014 != 0) {
-            mnRotateStart = 0;
+            *(int*)&mpCurrentCard = 0;
             _ReadWriteBarrier();
             ((il2c_vc1_s00e30680*)t1014)->s2();
         }
     }
     if (*(int*)((char*)this + 44) != *(int*)((char*)this + 60)) {
         do {
-            ((cRelationshipPanel*)((cRelationshipPanel*)(((int)(*(int*)((char*)(((int)(*(volatile int*)&mpCurrentCard)))))))))->FUN_00e2f1c0();
-            int t1026 = *(int*)&mpCurrentCard;
+            ((cRelationshipPanel*)((cRelationshipPanel*)(((int)(*(int*)((char*)(((int)(*(volatile int*)&mCards.mItBegin.mpCurrent)))))))))->FUN_00e2f1c0();
+            int t1026 = *(int*)&mCards.mItBegin.mpCurrent;
             int t1027 = t1026 + 4;
-            if (t1027 != mnPaused) {
-                *(int*)&mpCurrentCard = t1027;
+            if (t1027 != *(int*)&mCards.mItBegin.mpEnd) {
+                *(int*)&mCards.mItBegin.mpCurrent = t1027;
                 _ReadWriteBarrier();
                 if (*(int*)(char*)t1026 != 0) {
                     ((il2c_vc2_s00e30680*)*(int*)(char*)t1026)->s2();
@@ -1566,21 +1585,21 @@ void cSPUIAssetDiscoveryManager::Reset()
                 if (*(int*)(char*)t1026 != 0) {
                     ((il2c_vc3_s00e30680*)*(int*)(char*)t1026)->s2();
                 }
-                if (mpSelectedCard != 0) {
-                    operator delete[]((void *)mpSelectedCard);
+                if (mCards.mItBegin.mpBegin != 0) {
+                    operator delete[]((void *)mCards.mItBegin.mpBegin);
                 }
-                int t1047 = mnAnimationState + 4;
-                mnAnimationState = t1047;
+                int t1047 = *(int*)&mCards.mItBegin.mpCurrentArrayPtr + 4;
+                *(int*)&mCards.mItBegin.mpCurrentArrayPtr = t1047;
                 _ReadWriteBarrier();
                 int t1048 = *(int*)(char*)t1047;
-                *(int*)&mpSelectedCard = t1048;
-                mnPaused = t1048 + 256;
+                *(int*)&mCards.mItBegin.mpBegin = t1048;
+                *(int*)&mCards.mItBegin.mpEnd = t1048 + 256;
                 _ReadWriteBarrier();
-                *(int*)&mpCurrentCard = (int)(((int)(*(volatile int*)&mpSelectedCard)));
+                *(int*)&mCards.mItBegin.mpCurrent = (int)(((int)(*(volatile int*)&mCards.mItBegin.mpBegin)));
             }
-        } while ((*(int*)&mpCurrentCard) != *(int*)((char*)this + 60));
+        } while ((*(int*)&mCards.mItBegin.mpCurrent) != *(int*)((char*)this + 60));
     }
-    mnStopLow = 0;
+    mnAnimationState = 0;
 }
 
 // @ 0x00e30790
@@ -1793,11 +1812,11 @@ MgrA::MgrA()
       mTimeScaleBack(0.0f),
       mTimeRotate(0.0f),
       mTimeStop(0.0f),
-      mTimeStopMS(0),
       mTimeStartMS(0),
       mTimeScaleBackMS(0),
       mTimeRotateMS(0),
       mTimeMS(0),
+      mTimeStopMS(0),
       mFinalScale(0.0f)
 {
 }
@@ -3124,73 +3143,54 @@ void* cUITimedTooltip::FindWindow(uint32_t nId, bool bFlag)
     return result;
 }
 
-// @ 0x00e36670
-Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bool bFilter)
+static __forceinline bool IsEmpty(const UIRectangleF& rect)
 {
-    pOut->x = 0.0f;
-    pOut->y = 0.0f;
-    pOut->z = 0.0f;
-    pOut->w = 0.0f;
+    return rect.l == rect.r || rect.t == rect.b;
+}
+struct MovableRectangle : public UIRectangleF {
+    __forceinline void SetPositionAndSize(float x, float y, float width, float height)
+    {
+        l = x;
+        t = y;
+        r = x + width;
+        b = y + height;
+    }
+};
+// The smallest rectangle that holds both. An empty one does not count.
+static __forceinline UIRectangleF Union(const UIRectangleF& a, const UIRectangleF& b)
+{
+    if (IsEmpty(a))
+        return b;
+    if (IsEmpty(b))
+        return a;
+    UIRectangleF both;
+    both.l = a.l < b.l ? a.l : b.l;
+    both.t = a.t < b.t ? a.t : b.t;
+    both.r = a.r > b.r ? a.r : b.r;
+    both.b = a.b > b.b ? a.b : b.b;
+    return both;
+}
 
-    uint32_t* pIter;
-    uint32_t* pEnd;
-    pNode->Scc(&pIter);
-    pNode->Sd0(&pEnd);
+// @ 0x00e36670
+// The rectangle that holds all child windows, with bDeep also their children.
+UIRectangleF* __cdecl AccumulateBounds(UIRectangleF* pOut, EA::UTFWin::IWindow* pWindow, bool bDeep, bool bVisibleOnly)
+{
+    *pOut = UIRectangleF(0.0f, 0.0f, 0.0f, 0.0f);
 
-    while (pIter != pEnd) {
-        IWinNode* pChild = (IWinNode*)(g_listNodeOffset + *pIter);
-        if (!bFilter || (pChild->S28() & 1) != 0) {
-            UIRectangleF childRect = *pChild->S38();
-            UIRectangleF grown = childRect;
-
+    EA::UTFWin::WindowIterator it = pWindow->ChildBegin();
+    EA::UTFWin::WindowIterator end = pWindow->ChildEnd();
+    for (; it.mpNode != end.mpNode; it.mpNode = it.mpNode->mpNext) {
+        EA::UTFWin::IWindow* const pChild = (EA::UTFWin::IWindow*)(g_listNodeOffset + (uint32_t)it.mpNode);
+        if (!bVisibleOnly || (pChild->GetFlags() & 1)) {
+            UIRectangleF area = *(const UIRectangleF*)&pChild->GetPhysicalArea();
             if (bDeep) {
-                Vector4 inner;
-                AccumulateBounds(&inner, pChild, bDeep, bFilter);
-                grown.l = inner.x + childRect.l;
-                grown.t = inner.y + childRect.t;
-                grown.r = grown.l + (childRect.r - childRect.l);
-                grown.b = grown.t + (childRect.b - childRect.t);
-
-                if (childRect.l != childRect.r
-                    && childRect.t != childRect.b) {
-                    grown = childRect;
-                    if (inner.x != inner.z && inner.y != inner.w) {
-                        if (grown.l < inner.x)
-                            grown.l = inner.x;
-                        if (grown.t < inner.y)
-                            grown.t = inner.y;
-                        if (grown.r < inner.z)
-                            grown.r = inner.z;
-                        if (grown.b < inner.w)
-                            grown.b = inner.w;
-                    }
-                }
+                MovableRectangle inner;
+                AccumulateBounds(&inner, pChild, bDeep, bVisibleOnly);
+                inner.SetPositionAndSize(inner.l + area.l, inner.t + area.t, inner.r - inner.l, inner.b - inner.t);
+                area = Union(area, inner);
             }
-
-            if (pOut->x != pOut->z && pOut->y != pOut->w) {
-                if (grown.l == grown.r || grown.t == grown.b) {
-                    grown.l = pOut->x;
-                    grown.t = pOut->y;
-                    grown.r = pOut->z;
-                    grown.b = pOut->w;
-                } else {
-                    if (grown.l > pOut->x)
-                        grown.l = pOut->x;
-                    if (grown.t > pOut->y)
-                        grown.t = pOut->y;
-                    if (grown.r < pOut->z)
-                        grown.r = pOut->z;
-                    if (grown.b < pOut->w)
-                        grown.b = pOut->w;
-                }
-            }
-
-            pOut->x = grown.l;
-            pOut->y = grown.t;
-            pOut->z = grown.r;
-            pOut->w = grown.b;
+            *pOut = Union(*pOut, area);
         }
-        pIter = (uint32_t*)*pIter;
     }
     return pOut;
 }
@@ -3254,14 +3254,14 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout* pLayout, bool bDisplay)
     pTooltip->m_pWindow->SetFlag(true, false);
     pTooltip->m_pLayout->SetParentWin(nullptr, true, 0x5b598f6);
 
-    Vector4 bounds;
-    AccumulateBounds(&bounds, (IWinNode*)pTooltip->m_pWindow.get(), true, true);
+    UIRectangleF bounds;
+    AccumulateBounds(&bounds, (EA::UTFWin::IWindow*)pTooltip->m_pWindow.get(), true, true);
 
     const UIRectangleF rect = *((IWinNode*)pTooltip->m_pWindow.get())->S38();
-    pTooltip->m_f50 = bounds.x;
-    pTooltip->m_f54 = bounds.y;
-    pTooltip->m_f58 = (rect.r - rect.l) - bounds.z;
-    pTooltip->m_f5c = (rect.b - rect.t) - bounds.w;
+    pTooltip->m_f50 = bounds.l;
+    pTooltip->m_f54 = bounds.t;
+    pTooltip->m_f58 = (rect.r - rect.l) - bounds.r;
+    pTooltip->m_f5c = (rect.b - rect.t) - bounds.b;
 }
 
 // @ 0x00e369f0
@@ -3271,11 +3271,11 @@ void cUITimedTooltip::UpdateLayout()
     if (m_pLayout == nullptr)
         return;
 
-    Vector4 bounds;
-    AccumulateBounds(&bounds, (IWinNode*)m_pWindow.get(), true, true);
+    UIRectangleF bounds;
+    AccumulateBounds(&bounds, (EA::UTFWin::IWindow*)m_pWindow.get(), true, true);
 
-    float fDX = m_f50 - bounds.x;
-    float fDY = m_f54 - bounds.y;
+    float fDX = m_f50 - bounds.l;
+    float fDY = m_f54 - bounds.t;
     if (fDX != 0.0f || fDY != 0.0f) {
         uint32_t* pIter;
         uint32_t* pEnd;
@@ -3289,9 +3289,9 @@ void cUITimedTooltip::UpdateLayout()
         }
     }
 
-    bounds.z = m_f50 + (bounds.z - bounds.x);
-    bounds.w = m_f54 + (bounds.w - bounds.y);
-    ((IWinNode*)m_pWindow.get())->S74(bounds.z + m_f58, bounds.w + m_f5c);
+    bounds.r = m_f50 + (bounds.r - bounds.l);
+    bounds.b = m_f54 + (bounds.b - bounds.t);
+    ((IWinNode*)m_pWindow.get())->S74(bounds.r + m_f58, bounds.b + m_f5c);
 }
 
 // @ 0x00e36b30

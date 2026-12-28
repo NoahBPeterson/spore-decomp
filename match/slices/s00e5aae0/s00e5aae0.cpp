@@ -35,7 +35,7 @@ extern "C" unsigned char g_016b3c30[];
 extern "C" int __cdecl FUN_0067dd10(...);
 struct C_007c4900 { void FUN_007c4900(unsigned int, unsigned int); };
 
-// @ 0x00e5aae0
+// @ 0x00e5aae0  (source in match/slices/s00e5fa80/s00e5fa80.cpp)
 static bool FUN_00e5aae0(int t1062)
 {
     int t1001;

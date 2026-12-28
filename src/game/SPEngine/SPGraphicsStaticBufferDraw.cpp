@@ -355,9 +355,8 @@ void __fastcall FreeArrayBlock(void** pp)
 
 // The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0).
 // @ 0x007a41c0
-void __cdecl FUN_007a41c0(void* param_1)
+void __cdecl FUN_007a41c0()
 {
-  (void)param_1;
   new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDraw();
 }
 

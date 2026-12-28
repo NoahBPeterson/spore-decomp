@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPStarManager.cpp  ?GetPartitionCmp@@YAPAPAUKeyed@@PAPAU1@0PAU1@E@Z  005114f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?MedianCmp@@YAPAPAUKeyed@@PAPAU1@00E@Z  005111b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  _QuickSortCmp  0050f950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?InitRenderJob@RenderJobSink@@QAEXPAURenderCfg@@PAIIPAM2II@Z  00512400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include

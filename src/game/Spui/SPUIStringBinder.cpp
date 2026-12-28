@@ -264,13 +264,6 @@ C_803020* C_803020::Ctor()
     return (C_803020*)t1002;
 }
 
-// @ 0x00803220
-int cSPUIDebugConsole_DoMessage(void* self, void* msg, void* data)
-{
-  (void)self; (void)msg; (void)data;
-  return 0;
-}
-
 // ---- items of slice s00803710 begin
 // ---- items of slice s00803710 end
 

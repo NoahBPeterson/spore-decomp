@@ -4822,7 +4822,7 @@ struct cRelationshipManager {
     int GetRelationship(const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* avatar, cCreatureBase_s00c0_7480* creature);   // 0x00ba3f90
     void ApplyEvent(int type, const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* creature);                   // 0x00ba48b0
 };
-struct cPosseSimulator { void OnEvent(int type, int arg); };   // 0x00d52e90
+struct cPosseSimulator { void OnEvent(uint64_t nStimulus); };   // 0x00d52e90
 struct cCreatureStat { uint32_t pad[0x2c / 4]; int field_2C; int field_30; int field_34; };
 struct cCreatureStatRecord { uint32_t pad[0xc / 4]; cCreatureStat* mpStat; };
 struct cKillInfo { cCreatureBase_s00c0_7480* mpVictim; int field_4; int mDamageType; };
@@ -5581,6 +5581,7 @@ struct cGameData_s00c1_4350 {
     virtual void* GetStream();                       // +0x20  (returns object whose +0x18 is the reader)
     PV8 PV8 PV2 PV2 PV2 PV2 PV4
     virtual uint32_t GetID();                        // +0x3c
+    bool ReadGameData(void* source);                 // 0x00c14aa0
 };
 struct cContentValidationSummarizer {
     PV2
@@ -7195,7 +7196,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pEvent) {
             pEvent->field_0C = damageType;
             if (bIsAvatar)
-                ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x400, 0);
+                ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x400);
         }
     }
 
@@ -12954,38 +12955,67 @@ void* GetGlobalNameList()
     return sList;
 }
 
+struct GO_00bc9ac0 { void Serialize_00bc9ac0(void* stream); };                              // 0x00bc9ac0
+#include "SPGonzago/NameGenerator.h"
+struct INameGenerator;
+extern "C" INameGenerator* NameGenerator() throw(...);                                      // 0x004010a0
+extern const wchar_t* gpDefaultTribeName;                                                   // 0x0151ac94
+// A creature as it is read from a saved game.
+namespace creature_read {
+struct RecordStream { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual EA::IO::IStream* GetStream(); };   // +0x18
+struct DatabaseStream { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual RecordStream* GetRecord(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual uint32_t GetVersion(); };   // +0x20, +0x3c
+struct WString {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    ~WString() { if (((char*)mpCapacity - (char*)mpBegin & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
+    WString& operator=(const WString& s) { if (&s != this) ((eastl::basic_string<wchar_t>*)this)->assign(s.mpBegin, s.mpEnd); return *this; }
+    int compare(const wchar_t* p) const { return wcscmp(mpBegin, p); }
+};
+typedef WString (cSPNameGenerator_s005e_cf80::*GetNameFn)(unsigned int key);
+template <int N> struct BitSet {
+    uint32_t mWords[(N + 31) / 32];
+    BitSet& set(uint32_t i, bool value = true) { if (i < N) { if (value) mWords[i >> 5] |= 1u << (i & 31); else mWords[i >> 5] &= ~(1u << (i & 31)); } return *this; }
+};
+struct cCreature {
+    char pad000[0xbd]; bool mbFlag;              // +0xbd
+    char pad0be[0xb38 - 0xbe]; WString mName;    // +0xb38
+    char padb48[0xb4c - 0xb48]; GO_00bc9ac0* mpMemory;   // +0xb4c
+    char padb50[0xbec - 0xb50];
+    BitSet<88> mUnlocked, mSeen;                 // +0xbec, +0xbf8
+    char padc04[0xc10 - 0xc04];
+    uint64_t mOldUnlocked, mOldSeen;             // +0xc10, +0xc18
+};
+}  // namespace creature_read
+
 // @ 0x00c14aa0
-bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
+bool cGameData_s00c1_4350::ReadGameData(void* source)
 {
-    // stream->vt[0x20]() then result->vt[0x18]() -> reader; read one int32.
-    void* a = (*(void*(**)(void*))stream)(stream);
-    EA::IO::IStream* reader = (*(EA::IO::IStream*(**)(void*))a)(a);
-    int32_t v0 = 0;
-    EA::IO::ReadInt32(reader, &v0, 1, 0);
-
-    bool ok;
-    if (!((M*)self)->FUN_00b18600(stream))
-        ok = false;
-    else if (!((M*)((char*)self + 0x34))->FUN_00cee440(stream))
-        ok = false;
-    else if (!((SP::cLocomotiveObject_s00c4_3c10*)((char*)self + 0xc0))->Read(*(SP::cIObjectDatabaseIStream*)stream))
-        ok = false;
-    else if (!((SP::cCombatant*)((char*)self + 0x5a8))->Read(*(SP::cIObjectDatabaseIStream*)stream))
-        ok = false;
-    else
-        ok = true;
-
-    void* b = (*(void*(**)(void*))stream)(stream);
-    EA::IO::IStream* reader2 = (*(EA::IO::IStream*(**)(void*))b)(b);
-    int32_t v1 = 0;
-    EA::IO::ReadInt32(reader2, &v1, 1, 0);
-    *(uint8_t*)((char*)self + 0xbd) = v1 != 0;
-
-    ((M*)*(void**)((char*)self + 0xb4c))->FUN_00bc9ac0(stream);
-    SP::cVarListSerializer ser(self, (SP::cDataSerializerGeneric*)g_1571798, 0x1a80d26);
-    ok &= ((M*)&ser)->FUN_00693e10(stream);
-    uint32_t ver = self->GetID();
-    (void)ver;
+    using namespace creature_read;
+    creature_read::cCreature& creature = *(creature_read::cCreature*)this;
+    DatabaseStream* const stream = (DatabaseStream*)source;
+    int value;
+    EA::IO::IStream* const first = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(first, &value, 1, 0);
+    bool ok = ((M*)this)->FUN_00b18600(source) && ((M*)((char*)this + 0x34))->FUN_00cee440(source)
+        && ((SP::cLocomotiveObject_s00c4_3c10*)((char*)this + 0xc0))->Read(*(SP::cIObjectDatabaseIStream*)source)
+        && ((SP::cCombatant*)((char*)this + 0x5a8))->Read(*(SP::cIObjectDatabaseIStream*)source);
+    int flag;
+    EA::IO::IStream* const second = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(second, &flag, 1, 0);
+    creature.mbFlag = flag != 0;
+    creature.mpMemory->Serialize_00bc9ac0(source);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)g_1571798, 0x1a80d26);
+    ok &= serializer.Serialize(*(SP::cIObjectDatabaseIStream*)source);
+    if (stream->GetVersion() < 0x250001) {
+        for (int i = 0; i < 64; ++i) {
+            const uint64_t bit = (uint64_t)1 << i;
+            if (creature.mOldUnlocked & bit)
+                creature.mUnlocked.set(i);
+            if (creature.mOldSeen & bit)
+                creature.mSeen.set(i);
+        }
+    }
+    if (creature.mName.compare(gpDefaultTribeName) == 0)
+        creature.mName = (((cSPNameGenerator_s005e_cf80*)NameGenerator())->*reinterpret_cast<GetNameFn>(&cSPNameGenerator_s005e_cf80::GetName))(0x51aa76bb);
     return ok;
 }
 
@@ -16406,101 +16436,90 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cdd0(i32 a)
     }
 }
 
+// The effects, sounds and listeners of a creature, as its shutdown lets go of them.
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);   // 0x00921580
+namespace creature_shutdown {
+struct IEffect { virtual void v00(); virtual void v04(); virtual void v08(); virtual void Stop(int hard); };   // +0x0c
+struct HashNode { uint32_t mKey; IEffect* mpEffect; HashNode* mpNext; };
+struct HashIterator {
+    HashNode* mpNode; HashNode** mpBucket;
+    HashIterator(HashNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    HashIterator(HashNode* node, HashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    HashIterator& operator++() { increment(); return *this; }
+};
+struct EffectMap {
+    char mFunctors[4]; HashNode** mpBuckets; uint32_t mnBucketCount; uint32_t mnElementCount;
+    void FreeNodes(HashNode** buckets, uint32_t count) { ((PHTable*)this)->FreeBuckets((PHNode**)buckets, count); }
+    HashIterator begin() { HashIterator i(mpBuckets); if (!i.mpNode) i.increment_bucket(); return i; }
+    HashNode* end() { return mpBuckets[mnBucketCount]; }
+    void clear() { FreeNodes(mpBuckets, mnBucketCount); mnElementCount = 0; }
+};
+struct TreeNode { TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; uint32_t mKey; uint32_t mSound; };
+inline TreeNode* TreeIncrement(TreeNode* node) { return (TreeNode*)::RBTreeIncrement((::RBNode*)node); }
+struct SoundMap {
+    int mCompare; TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; uint32_t mnSize; int mAllocator;
+    TreeNode* begin() { return mpLeft; } TreeNode* end() { return (TreeNode*)&mpRight; }
+    void DoNukeSubtree(TreeNode* node) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
+    void clear() {
+        TreeNode* node = mpParent;
+        while (node) { DoNukeSubtree(node->mpRight); TreeNode* const left = node->mpLeft; operator delete[](node); node = left; }
+        reset();
+    }
+    void reset() { mpRight = end(); mpLeft = end(); mpParent = 0; mColor = 0; mnSize = 0; }
+};
+struct IAudio {
+#define V(n) virtual void v##n();
+    V(00) V(04) V(08) V(0c) V(10) V(14) V(18) V(1c) V(20) V(24) V(28) virtual void Release(uint32_t sound);   // +0x2c
+    V(30) V(34) virtual void Begin(uint32_t command); V(3c) virtual void Add(uint32_t name, uint32_t value);   // +0x38, +0x40
+    V(44) V(48) V(4c) V(50) V(54) virtual void Send();   // +0x58
+};
+inline IAudio* GetAudio() { return (IAudio*)GetSystemAT(); }
+inline void StopSound(uint32_t sound)
+{
+    if (IAudio* const audio = GetAudio()) {
+        audio->Begin(0x347536b);
+        audio->Add(0x3475385, sound);
+        audio->Add(0x34753a0, 1);
+        audio->Send();
+    }
+}
+inline void ReleaseSound(uint32_t sound) { if (IAudio* const audio = GetAudio()) audio->Release(sound); }
+struct PtrVector { void** mpBegin; void** mpEnd; void** mpCapacity; int mAllocator[2];
+    void** erase(void** first, void** last) { memmove(first, last, (char*)mpEnd - (char*)last); mpEnd -= last - first; return first; }
+    void clear() { erase(mpBegin, mpEnd); } };
+struct Creature {
+    V(00) V(04) V(08) V(0c) V(10) V(14) V(18) V(1c) V(20) V(24) V(28) V(2c) V(30) V(34) V(38) V(3c) V(40) V(44) V(48) V(4c) V(50) V(54) V(58) V(5c) V(60) V(64) V(68) V(6c) V(70) V(74) V(78) V(7c) V(80) V(84) V(88) V(8c) V(90) V(94) V(98)
+    virtual void SetTarget(void* target);        // +0x9c
+    char pad004[0x5a8 - 4]; char mCombatant[0xcc8 - 0x5a8];
+    EffectMap mEffects; char padcd8[0xd68 - 0xcd8]; EffectMap mGraspedEffects; char padd78[0xe08 - 0xd78];
+    SoundMap mSounds; PtrVector mListeners;      // +0xe08, +0xe24
+};
+#undef V
+}  // namespace creature_shutdown
+
 // @ 0x00c1cf20
 void cSPCreatureBase_s00c1_c9f0::FUN_00c1cf20()
 {
+    using namespace creature_shutdown;
+    creature_shutdown::Creature& creature = *(creature_shutdown::Creature*)this;
     ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c19940(0);
-
-    // release every live node held in the +0xcc8 table
-    {
-        cPHNode* p = (cPHNode*)mTable_cc8.mppBuckets[0];
-        if (p == 0) {
-            u32* pBuckets = (u32*)mTable_cc8.mppBuckets;
-            while (pBuckets[1] == 0) {
-                ++pBuckets;
-                if (pBuckets[1] != 0)
-                    break;
-                ++pBuckets;
-                if (pBuckets[1] == 0)
-                    ++pBuckets;
-            }
-        }
+    for (HashIterator i = creature.mEffects.begin(); i.mpNode != creature.mEffects.end(); ++i)
+        i.mpNode->mpEffect->Stop(0);
+    creature.mEffects.clear();
+    for (HashIterator i = creature.mGraspedEffects.begin(); i.mpNode != creature.mGraspedEffects.end(); ++i)
+        i.mpNode->mpEffect->Stop(0);
+    creature.mGraspedEffects.clear();
+    for (TreeNode* i = creature.mSounds.begin(); i != creature.mSounds.end(); i = TreeIncrement(i)) {
+        StopSound(i->mSound);
+        ReleaseSound(i->mSound);
     }
-
-    for (u32 i = 0; i < mTable_cc8.mnBucketCount; ++i) {
-        cPHNode* p = (cPHNode*)mTable_cc8.mppBuckets[i];
-        while (p != 0) {
-            cPHNode* pNext = p->mpChain;
-            cVObj* pObj = p->mpObject;
-            cVObj* pNew = 0;
-            if (pObj != 0)
-                pNew = pObj;
-            else
-                pNew = 0;
-            (void)pNew;
-            if (p != 0) {
-                if (p->mpObject != 0)
-                    p->mpObject->v0c(0);
-            }
-            if (pNext != 0)
-                pNext->mpObject->v04();
-            p = pNext;
-        }
-    }
-
-    ((PHTable*)&mTable_cc8)->FreeBuckets((PHNode**)mTable_cc8.mppBuckets, mTable_cc8.mnBucketCount);
-    mTable_cc8.mppBuckets = 0;
-    mTable_cc8.mnBucketCount = 0;
-    mTable_cc8.mnSize = 0;
-    mTable_cc8.mnElementCount = 0;
-
-    // second table at +0xd68
-    for (u32 i = 0; i < mTable_d68.mnBucketCount; ++i) {
-        cPHNode* p = (cPHNode*)mTable_d68.mppBuckets[i];
-        while (p != 0) {
-            cPHNode* pNext = p->mpChain;
-            if (p->mpObject != 0)
-                p->mpObject->v0c(0);
-            if (pNext != 0)
-                pNext->mpObject->v04();
-            p = pNext;
-        }
-    }
-    ((PHTable*)&mTable_d68)->FreeBuckets((PHNode**)mTable_d68.mppBuckets, mTable_d68.mnBucketCount);
-    mTable_d68.mppBuckets = 0;
-    mTable_d68.mnBucketCount = 0;
-    mTable_d68.mnSize = 0;
-    mTable_d68.mnElementCount = 0;
-
-    // tear down the +0xe08 rbtree
-    {
-        cRBTree* pTree = &mTree_e08;
-        cRBNode* pNode = pTree->mAnchor.mpParent;
-        pTree->mAnchor.mpParent = (cRBNode*)&pTree->mAnchor;
-        if (pNode != (cRBNode*)&pTree->mAnchor) {
-            for (;;) {
-                cRBNode* pNext = pNode->mpRight;
-                if (pNode->mpRight == 0) {
-                    cRBNode* pParent = pNode->mpParent;
-                    if ((cRBNode*)pNode == pParent->mpParent)
-                        break;
-                    pNode->mpRight = 0;
-                    pNode = pParent;
-                    pNode = (cRBNode*)&pTree->mAnchor;
-                    if (pNode != pTree->mAnchor.mpParent)
-                        ;
-                } else {
-                    pNode = pNext;
-                }
-            }
-        }
-    }
-
-    mVec_e24.clear();
-
-    ((SP::cCombatant*)&mSub_0c0)->StopSelectionEffect();
-    ((SP::cCombatant*)&mSub_5a8)->StopSelectionEffect();
-
+    creature.mSounds.clear();
+    creature.mListeners.clear();
+    ((SP::cCombatant*)creature.mCombatant)->StopSelectionEffect();
+    creature.SetTarget(0);
     ((CreatureBase_s00c1_4350*)this)->DetachAllBodyEffects();
 }
 

@@ -51,6 +51,10 @@ extern wchar_t gEmptyString16[];
 #include "SP/PropertyHelpers.h"
 #include "SP/cIPropertyManager.h"
 #include "cSPBoundingBox.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/MathUtilities.h"
 #include "cSPVector3.h"
 #include "SP/cGonzagoPhysics.h"
 #include "EA/ResourceMan/Manager.h"
@@ -781,7 +785,7 @@ static inline int call_getfilecount(void* p) {
     return (int)((SP::cCombatant*)p)->GetDamageState();
 }
 extern "C" unsigned int FUN_00f21e60(int* a);                  // 0x00f21e60
-extern "C" unsigned int FUN_00f22070(int* a);                  // 0x00f22070
+extern "C" bool FUN_00f22070(int* a);                          // 0x00f22070
 static inline void* call_rbtreeincrement(void* n) {
     typedef void* (__cdecl *P)(void*);
     return ((P)&RBTreeIncrement)(n);
@@ -2483,58 +2487,141 @@ unsigned int FUN_00f21e60(int* param_1)
     return (unsigned int)t1140;
 }
 
-// @ 0x00f22070
-unsigned int FUN_00f22070(int* param_1)
+extern unsigned DAT_016c83e0;                                         // 0x016c83e0 identity rotation
+static __forceinline void Copy_s00f22070(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline cSPVector3 Rotated_s00f22070(const cSPVector3& v, const Mat3_f21d& m)
 {
-    HeldObj_s00f21850* hobj = (HeldObj_s00f21850*)((DB*)(*(unsigned int*)((char*)gpGlobalUI + 0x74)))->FUN_00f3e8a0((unsigned int)param_1[0xb]);
-    unsigned int f0 = (unsigned int)hobj;
-    void* civ = ((void*(__thiscall*)(void*))VFN(param_1, 4))(param_1);
-    int iVar5 = (int)((SP::cCivData*)civ)->GetColorID();
-    unsigned int held = 0;
-    unsigned int outVec[3];
-    hobj->FUN_00f25110(outVec, (char*)&held + 3);
-    if (((unsigned char*)&held)[3] != 0)
-        return 0;
+    return cSPVector3(v.x * m.xAxis.x + v.z * m.zAxis.x + v.y * m.yAxis.x,
+                      v.x * m.xAxis.y + v.z * m.zAxis.y + v.y * m.yAxis.y,
+                      v.x * m.xAxis.z + v.z * m.zAxis.z + v.y * m.yAxis.z);
+}
+struct ObjectTransform_s00f22070 : TransformData_f21d {
+    ObjectTransform_s00f22070()
+    {
+        flags = 0;
+        count = 0;
+        Copy_s00f22070((cSPVector3&)pos, (const cSPVector3&)DAT_016c8328);
+        scale = kCtlOne;
+        rot.Assign(*(Mat3_f21d const*)&DAT_016c83e0);
+    }
+    void SetOffset(Vec3_f21d const& v) { pos = v; flags |= 4; count++; }
+    void SetRotation(Quat_f21d const& q)
+    {
+        Mat3_f21d tmp;
+        rot = *SP::Matrix3FromQuaternion(&tmp, (rw::math::fpu::QuaternionTemplate<float,0> const&)q);
+        flags |= 2;
+        count++;
+    }
+    void SetScale(float s) { scale = s; count++; }
+    void TransformPoint(cSPVector3& p) const
+    {
+        if (flags & 2)
+            Copy_s00f22070(p, Rotated_s00f22070(p, rot));
+        p.x *= scale; p.y *= scale; p.z *= scale;
+        p.x += pos.x; p.y += pos.y; p.z += pos.z;
+    }
+};
+struct NearbyObjects_s00f22070 {
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    int mAllocator[2];
+    NearbyObjects_s00f22070() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~NearbyObjects_s00f22070() { ((VecObj*)this)->VecObj::~VecObj(); }
+};
+static __forceinline float LengthOf_s00f22070(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct GameView_s00f22070 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void FindObjects(const cSPVector3& center, float radius, NearbyObjects_s00f22070* objects, int, int, int);   // +0x48
+};
+struct Placement_s00f22070 {
+    int mPad0;
+    Vec3_f21d mPosition;                       // +0x04
+    Quat_f21d mOrientation;                    // +0x10
+    float mScale;                              // +0x20
+};
+struct HeldItem_s00f22070 {                    // what the held component is made of
+    virtual void v00();
+    virtual SP::cCivData* GetOwner();          // +0x04
+    char pad04[0x2c - 0x04];
+    int mKind;                                 // +0x2c
+};
+struct ModelKey_s00f22070 { unsigned int mInstance, mType, mGroup; };
+struct PlacedBuilding_s00f22070 {              // interface 0xd0036e08
+    char pad000[0xc0];
+    int mSpatial;                              // +0x0c0  SP::cSpatialObject
+    char pad0c4[0xb5e - 0xc4];
+    bool mIgnored;                             // +0xb5e
+};
+struct PlacedVehicle_s00f22070 {               // interface 0x0137e8e0
+    char pad000[0x34];
+    int mSpatial;                              // +0x034  SP::cSpatialObject
+    char pad038[0xbcd - 0x38];
+    bool mIgnored;                             // +0xbcd
+};
+extern "C" bool __cdecl FUN_0069b910(const cSPBoundingBox* boxA, const ObjectTransform_s00f22070* transformA,
+                                     const cSPBoundingBox* boxB, const ObjectTransform_s00f22070* transformB);   // 0x0069b910
+template <class T> static __forceinline bool Collides_s00f22070(const cSPBoundingBox& box, const ObjectTransform_s00f22070& transform, SP::cSpatialObject* object, const T* placed)
+{
+    ObjectTransform_s00f22070 other;
+    other.SetOffset((const Vec3_f21d&)object->GetPosition());
+    other.SetRotation((const Quat_f21d&)object->GetOrientation());
+    other.SetScale(object->GetScale());
+    const cSPBoundingBox& extents = ((const SP::cSpatialObject*)&placed->mSpatial)->GetLocalExtents();
+    return FUN_0069b910(&box, &transform, &extents, &other);
+}
 
-    int* piVar6 = (int*)SP_GonzagoModelWorld();
-    int* obj = (int*)((int(__thiscall*)(void*))VFN(piVar6, 0xc))(piVar6);
-    if (obj == 0)
-        return 0;
+// Does the held object, where it is about to be put, touch a building or a vehicle?
+// @ 0x00f22070
+extern "C" bool FUN_00f22070(int* param_1)
+{
+    HeldItem_s00f22070* item = (HeldItem_s00f22070*)param_1;
+    DB* database = (DB*)(*(unsigned int*)((char*)gpGlobalUI + 0x74));
+    Obj* held = (Obj*)database->FUN_00f3e8a0(item->mKind);
+    const Placement_s00f22070* placement = (const Placement_s00f22070*)item->GetOwner()->GetColorID();
+    bool unavailable;
+    Vec3i key = held->fn25110(&unavailable);
+    if (unavailable)
+        return false;
 
-    float cx = (float)obj[0x1c];
-    float cy = (float)obj[0x1d];
-    float cz = (float)obj[0x1e];
-    float ex = (float)obj[0x1f];
-    float ey = (float)obj[0x20];
-    float ez = (float)obj[0x21];
-    ((void(__thiscall*)(void*))VFN(obj, 0x16c))(obj);
+    SP::cMWModel* model = SP::GonzagoModelWorld()->CreateModel(key.x, key.z, 0x10);
+    if (!model)
+        return false;
+    const cSPBoundingBox& bounds = model->mBoundingBox;
+    cSPBoundingBox box;
+    box.mMin.x = bounds.mMin.x;
+    box.mMin.y = bounds.mMin.y;
+    box.mMin.z = bounds.mMin.z;
+    box.mMax.x = bounds.mMax.x;
+    box.mMax.y = bounds.mMax.y;
+    box.mMax.z = bounds.mMax.z;
+    model->mWorld->SetInWorld(model, false);
 
-    unsigned char q[0x44];
-    *(float*)(q + 0x00) = *(float*)&DAT_016c8328;
-    *(float*)(q + 0x04) = *(float*)&DAT_016c832c;
-    *(float*)(q + 0x08) = *(float*)&DAT_016c8330;
-    *(float*)(q + 0x14) = 1.0f;
-    *(float*)(q + 0x00) = *(float*)(iVar5 + 4);
-    *(float*)(q + 0x04) = *(float*)(iVar5 + 8);
-    *(float*)(q + 0x08) = *(float*)(iVar5 + 0xc);
-    *(unsigned short*)(q + 0x10) = 0;
-    *(unsigned short*)(q + 0x10) = *(unsigned short*)(q + 0x10) | 4;
-    *(float*)(q + 0x14) = *(float*)(iVar5 + 0x20);
+    ObjectTransform_s00f22070 transform;
+    transform.SetOffset(placement->mPosition);
+    transform.SetRotation(placement->mOrientation);
+    transform.SetScale(placement->mScale);
 
-    float midz = (cz + cx) * 0.5f;
-    float midx = (ex + cy) * 0.5f;
-    float midy = (cy + ex) * 0.5f;
-    (void)midz;
+    cSPVector3 center((box.mMax.x + box.mMin.x) * kCtlHalf, (box.mMax.y + box.mMin.y) * kCtlHalf, (box.mMax.z + box.mMin.z) * kCtlHalf);
+    cSPVector3 worldCenter(center);
+    transform.TransformPoint(worldCenter);
 
-    int* world = (int*)SP::GameViewManager();
-    float dx = ex - cx;
-    float dy = ey - cy;
-    float dz = ez - cz;
-    float len = sqrtf(dx * dx + dy * dy + dz * dz);
-    ((void(__thiscall*)(void*, void*, float, void*, int, int))VFN(world, 0x48))
-        (world, q, len, 0, 0, 0);
-    (void)midx; (void)midy; (void)f0; (void)piVar6; (void)held; (void)outVec;
-    return 0;
+    NearbyObjects_s00f22070 objects;
+    ((GameView_s00f22070*)SP::GameViewManager())->FindObjects(worldCenter, LengthOf_s00f22070(cSPVector3(box.mMax.x - box.mMin.x, box.mMax.y - box.mMin.y, box.mMax.z - box.mMin.z)), &objects, 0, 0, 0);
+    for (SP::cSpatialObject** it = objects.mpBegin; it != objects.mpEnd; ++it) {
+        SP::cSpatialObject* object = *it;
+        if (!object)
+            continue;
+        PlacedBuilding_s00f22070* building = (PlacedBuilding_s00f22070*)object->AsInterface((EA::COM::InterfaceId)0xd0036e08);
+        if (building && !building->mIgnored && Collides_s00f22070(box, transform, object, building))
+            return true;
+        PlacedVehicle_s00f22070* vehicle = (PlacedVehicle_s00f22070*)object->AsInterface((EA::COM::InterfaceId)0x137e8e0);
+        if (vehicle && !vehicle->mIgnored && Collides_s00f22070(box, transform, object, vehicle))
+            return true;
+    }
+    return false;
 }
 
 // @ 0x00f22630
@@ -3946,7 +4033,7 @@ int Obj::fn25080(Obj* o)
 }
 
 // @ 0x00f25110
-Vec3i Obj::fn25110(bool* flag)
+__declspec(noinline) Vec3i Obj::fn25110(bool* flag)
 {
   *flag = (f24 == 1);
   Vec3i out;
@@ -6299,7 +6386,7 @@ inline void DestroyIds_s2b3d0(Id* first, Id* last)
 }
 namespace mig_0066f9f0 { namespace port_006707a0 { struct IdVector {
     Id* b; Id* e; Id* c;
-    void DoInsertValue(Id* pos, const Id* v);  // @ 0x4786e0
+    __declspec(noalias) void DoInsertValue(Id* pos, const Id* v);  // @ 0x4786e0
     __forceinline Id* erase(Id* first, Id* last)
     {
         Id* const position = CopyIds_s2b3d0(last, e, first);
@@ -6348,7 +6435,7 @@ struct PropBaseA22 {
     void FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags);
     void GetBufs(IdVector* out, unsigned int flags);
     void FUN_00f2b790();
-    bool FUN_00f2bd50(void* stream, unsigned int b);
+    bool FUN_00f2bd50(void* stream, bool bPretty);
     bool FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out);
     bool FUN_00f2c330(bool stopOnFirst, KeyVec_s2b3d0* out);
     char pad[0x78];
@@ -6508,9 +6595,9 @@ struct KeyPair_s2b3d0 {
 };
 struct KeyMap_s2b3d0 {
     KeyPair_s2b3d0* b; KeyPair_s2b3d0* e; KeyPair_s2b3d0* c; char alloc[8]; bool flag;
-    KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
-    void Reserve(unsigned int n);                                         // @ 0xf28140
-    T12* Lookup(const T12& k);
+    __declspec(noalias) KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
+    __declspec(noalias) void Reserve(unsigned int n);                     // @ 0xf28140
+    __declspec(noalias) T12* Lookup(const T12& k);
 };
 struct IAssetBrowser_s2b3d0 { bool Resolve(T12 key, T12* out, int mode, bool flag); }; // @ 0x646370
 struct NamespaceHolder_s2b3d0 { char pad[0x44]; unsigned int f44; };
@@ -6580,7 +6667,7 @@ char* FUN_00f2bcb0(Big188_s2b3d0* first, Big188_s2b3d0* last, char* out) {
 }
 
 // ---- moved from match/slices/s00f2b3d0/s00f2b3d0.cpp (0x00f2bd50 .. 0x00f2c330)
-struct WAlloc_s2b3d0 { char c; WAlloc_s2b3d0() { c = 0; } };
+struct WAlloc_s2b3d0 { char c; };
 struct WString_s2b3d0 {
     wchar_t* b; wchar_t* e; wchar_t* c; WAlloc_s2b3d0 a;
     WString_s2b3d0(WAlloc_s2b3d0 al, const wchar_t* fmt, ...);           // @ 0x473020
@@ -6592,50 +6679,80 @@ struct XmlTextWriter_s2b3d0 {
     virtual bool EndElement(const wchar_t* name);                        // +0x0c
     virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
     virtual bool WriteText(const wchar_t* text);                         // +0x20
-    XmlTextWriter_s2b3d0(unsigned int stream, int zero);                 // @ 0x901a10
-    ~XmlTextWriter_s2b3d0();                                             // @ 0x901a50
-    bool WriteXmlHeader();                                               // @ 0x901960
 };
 extern const void* PTR_FUN_0148c67c_s2b3d0;
 
-// @ 0x00f2bd50
-bool PropBaseA22::FUN_00f2bd50(void* a, unsigned int b)
-{
-    struct Sink_s2bd50 {
-        const void* vtbl; XmlTextWriter_s2b3d0 w;
-        Sink_s2bd50(unsigned int s) : vtbl(&PTR_FUN_0148c67c_s2b3d0), w(s, 0) {}
-    } sink(b);
-    ((EA::XML::XmlTextWriter*)&sink.w)->SetOutputStream((EA::IO::IStream*)a, b);
-    bool hdr = sink.w.WriteXmlHeader();
-    WString_s2b3d0 typeStr(WAlloc_s2b3d0(), L"0x%08x", mModelType);
-    WString_s2b3d0 verStr(WAlloc_s2b3d0(), L"0x%08x", 0x11);
-    bool ok;
-    if (!hdr) ok = false;
-    else ok = sink.w.StartElement(L"sporemodel")
-           && sink.w.StartElement(L"properties")
-           && sink.w.StartElement(L"modeltype")
-           && sink.w.WriteText(typeStr.b)
-           && sink.w.EndElement(L"modeltype")
-           && sink.w.StartElement(L"version")
-           && sink.w.WriteText(verStr.b)
-           && sink.w.EndElement(L"version")
-           && sink.w.EndElement(L"properties")
-           && sink.w.StartElement(L"assets");
-    IdVector ids; ids.b = 0; ids.e = 0; ids.c = 0;
-    GetBufs(&ids, 0xf00);
-    unsigned int n = (unsigned int)(ids.e - ids.b);
-    for (unsigned int i = 0; i < n; i++) {
-        if (ok) ok = sink.w.StartElement(L"asset"); else ok = false;
-        WString_s2b3d0 idStr(WAlloc_s2b3d0(), L"%I64d", ids.b[i].lo, ids.b[i].hi);
-        if (ok) ok = sink.w.WriteText(idStr.b) && sink.w.EndElement(L"asset"); else ok = false;
+struct ModelXmlSink_00f2bd50 {
+    const void* mpVtbl;
+    EA::XML::XmlTextWriter mWriter;                                     // +0x04
+    ModelXmlSink_00f2bd50(bool bPretty) : mpVtbl(&PTR_FUN_0148c67c_s2b3d0), mWriter(bPretty, EA::XML::XmlTextWriter::kOutputEncodingUTF8) {}
+    ~ModelXmlSink_00f2bd50() { mpVtbl = &PTR_FUN_0148c67c_s2b3d0; }
+};
+struct AssetIdVector_00f2bd50 {
+    Id* mpBegin;
+    Id* mpEnd;
+    Id* mpCapacity;
+    int mnAllocator[2];
+    AssetIdVector_00f2bd50() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AssetIdVector_00f2bd50()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            ::operator delete[](mpBegin);
     }
-    if (ids.b && ((int*)ids.b)[-1] != 0) ::operator delete[](ids.b);
-    bool result = false;
-    if (ok && sink.w.EndElement(L"assets") && Simulator::ToXmlScenarioResource(&sink, 0, this) && sink.w.EndElement(L"sporemodel"))
-        result = true;
-    sink.vtbl = &PTR_FUN_0148c67c_s2b3d0;
-    sink.w.~XmlTextWriter_s2b3d0();
-    return result;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const Id& operator[](unsigned int i) const { return mpBegin[i]; }
+};
+
+// @ 0x00f2bd50
+bool PropBaseA22::FUN_00f2bd50(void* pStream, bool bPretty)
+{
+    ModelXmlSink_00f2bd50 sink(bPretty);
+    sink.mWriter.SetOutputStream((EA::IO::IStream*)pStream, bPretty);
+    bool ok = true;
+    ok = ok && sink.mWriter.WriteXmlHeader();
+    XmlTextWriter_s2b3d0& writer = (XmlTextWriter_s2b3d0&)sink.mWriter;
+    WString_s2b3d0 typeText(WAlloc_s2b3d0(), L"0x%08x", mModelType);
+    WString_s2b3d0 versionText(WAlloc_s2b3d0(), L"0x%08x", 0x11);
+    ok = ok
+        && writer.StartElement(L"sporemodel")
+        && writer.StartElement(L"properties")
+        && writer.StartElement(L"modeltype")
+        && writer.WriteText(typeText.b)
+        && writer.EndElement(L"modeltype")
+        && writer.StartElement(L"version")
+        && writer.WriteText(versionText.b)
+        && writer.EndElement(L"version")
+        && writer.EndElement(L"properties")
+        && writer.StartElement(L"assets");
+    {
+        AssetIdVector_00f2bd50 ids;
+        GetBufs((IdVector*)&ids, 0xf00);
+        for (unsigned int i = 0, n = ids.size(); i < n; ++i) {
+            ok = ok && writer.StartElement(L"asset");
+            WString_s2b3d0 idText(WAlloc_s2b3d0(), L"%I64d", ids[i].lo, ids[i].hi);
+            ok = ok && writer.WriteText(idText.b) && writer.EndElement(L"asset");
+        }
+    }
+    ok = ok
+        && writer.EndElement(L"assets")
+        && Simulator::ToXmlScenarioResource(&sink, 0, this)
+        && writer.EndElement(L"sporemodel");
+    return ok;
+}
+
+struct KeyRange_s2b3d0 {                                   // eastl::pair of iterators
+    KeyPair_s2b3d0* first;
+    KeyPair_s2b3d0* second;
+    KeyRange_s2b3d0(KeyPair_s2b3d0* a, KeyPair_s2b3d0* b) : first(a), second(b) {}
+};
+// eastl::vector_map::equal_range: the element with the key, or an empty range.
+static __forceinline KeyRange_s2b3d0 EqualRange_s2b3d0(KeyMap_s2b3d0& map, const T12& key)
+{
+    KeyPair_s2b3d0* const lower = LowerBound_s2b3d0(map.b, map.e, &key, map.flag);
+    if (lower == map.e || KeyLess_s2b3d0(key, lower->first))
+        return KeyRange_s2b3d0(lower, lower);
+    KeyPair_s2b3d0* upper = lower;
+    return KeyRange_s2b3d0(lower, ++upper);
 }
 
 // @ 0x00f2c070
@@ -6662,11 +6779,11 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
         Collect(&refs, 0x30f0f, 0);
         for (unsigned int i = 0, count = refs.size(); i < count; i++) {
             Ref_s2b3d0* const ref = refs.b[i];
-            unsigned int remapID = ref->f0c;
             T12 key = ref->key;
+            unsigned int remapID = ref->f0c;
             const unsigned __int64 id = ref->id;
             if (remapID != 0)
-                fn25a40((AssetKey3*)&key, &remapID);
+                ResolveInPlace_s2b3d0((Ref_s2b3d0*)&key, &remapID);
             if (id != (unsigned __int64)-1) {
                 T12 resolved = { 0, 0, 0 };
                 if (!ResolveId_s2b3d0(id, &resolved))
@@ -6674,10 +6791,9 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
                 key = resolved;
             }
             if (key.a != 0) {
-                KeyPair_s2b3d0* const end = map.e;
-                KeyPair_s2b3d0* it = LowerBound_s2b3d0(map.b, end, &key, map.flag);
-                if (it != end && !KeyLess_s2b3d0(key, it->first) && it != it + 1) {
-                    ref->key = it->second;
+                const KeyRange_s2b3d0 found = EqualRange_s2b3d0(map, key);
+                if (found.first != found.second) {
+                    ref->key = found.first->second;
                     ref->f0c = GetNamespace_s2b3d0()->f44;
                     ref->id = (unsigned __int64)-1;
                 }
@@ -6769,7 +6885,7 @@ struct TypeD_s00df_a5c0 { TypeD_s00df_a5c0& Assign(const TypeD_s00df_a5c0&); };
 static __forceinline void FUN_00dfb3c0_s2c470(void* self, void* src) throw() { ((TypeD_s00df_a5c0*)self)->Assign(*(const TypeD_s00df_a5c0*)src); }
 struct Vec44_dfcb00 { Vec44_dfcb00& operator=(const Vec44_dfcb00&); };
 static __forceinline void FUN_00dfcb00_s2c470(void* self, void* src) throw() { *(Vec44_dfcb00*)self = *(const Vec44_dfcb00*)src; }
-static __forceinline char FUN_00f2bd50_s2c470(void* self, void* stream, int b) throw() { return ((PropBaseA22*)self)->FUN_00f2bd50(stream, b); }
+static __forceinline char FUN_00f2bd50_s2c470(void* self, void* stream, int b) throw() { return ((PropBaseA22*)self)->FUN_00f2bd50(stream, b != 0); }
 struct CStr { CStr* AssignFrom(CStr*); };
 static __forceinline void FUN_00dfae00_s2c470(void* self, void* src) throw() { ((CStr*)self)->AssignFrom((CStr*)src); }
 struct E44_s2d680 { char pad[0x44]; };
@@ -7936,12 +8052,7 @@ void Vec238_s2d680::Insert(E238_s2d680* position, const E238_s2d680& value)
     return;
 }
 
-// @ 0x00f2d7e0 -- serialize this 0x4e0 element from a cVarListSerializer / reader
-int SerializeE4e0_s2d680(void* self, void* reader)
-{
-    (void)self; (void)reader;
-    return 0;
-}
+// @ 0x00f2d7e0  (source in match/slices/s00f2d7e0/s00f2d7e0.cpp)
 
 struct Constraint_s2d680;
 namespace SP { namespace FunctionalMatch { struct CVec {

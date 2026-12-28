@@ -2,4 +2,3 @@
 # Three functions in this slice compiled byte-exact (see manifest.txt); every remaining
 # function is a completed, behaviourally-equivalent reconstruction.
 # cl flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast   (default /GS on)
-00eb20d0  657  completed reconstruction; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid inputs, fault(read)=294 fault(write)=105) -- cGameCinematicsAppMode::ReadResource(stream,resource,arg3,arg4): PMCP chunk walk (header 0x20434d50, version<=1, fields +0x14/+0x18/+0x1c/+0x30/+0x44/+0x58), the SSE-free float vectors via FUN_00eb0230/resize, and the three version-0 4-byte strings grown by FUN_00478930; input generator faults before coverage [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]

@@ -21,3 +21,5 @@
 ../src/game/SPMovie/SPMovieSystem.cpp  ??0cMovieSystem@@QAE@XZ  00fd7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?DrawLayer@MovieLayer_00fd7260@@QAEXHHPAPAVcViewer@SP@@PAX@Z  00fd7260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?Init@MovieSys@@QAE_NXZ  00fd90c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPMovie/SPMovieSystem.cpp  ?RecordMovie@cMovieSystem@@QAE_NPB_WABUMovieSettings@@@Z  00fd8190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPMovie/SPMovieSystem.cpp  ?PlayMovie@cMovieSystem_s00fd_8190@@QAE_NHPAH@Z  00fd87c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

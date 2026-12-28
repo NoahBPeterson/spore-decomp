@@ -1,1 +1,0 @@
-00bf2f00 363 /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (_DAT_018ea2cc annotation implausible): ours 385 vs 432 bytes, the mode dispatch is a switch tree in the original (limit staged in a stack slot, esi/edi loop registers) but an if/else chain here, and the EASTL vector teardown in the mode-0 arm is laid out differently

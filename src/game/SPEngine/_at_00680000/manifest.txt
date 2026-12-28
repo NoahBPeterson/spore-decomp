@@ -134,3 +134,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?ReadData@Coder_s0068_e670@@QAEDPAX@Z  0068e9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?WriteVecA@SerCtx@@QAEXPAUVV12@@PAUIWrt@@@Z  006823f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Init@Citizen@@QAEXPAX0I@Z  0068dd10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?Serialize@Coder@@QAEDPAXH@Z  0068e1a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

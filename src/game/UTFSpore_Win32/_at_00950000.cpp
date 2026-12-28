@@ -390,18 +390,26 @@ extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* kSerTypeTable[];                                                          // 0x154eea0
 struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAllocator;
     void clear();                                  // 0x005726c0
     void append(const wchar_t* s);                 // 0x005c3d90
 };
 struct SerItem;
+struct PropAccessors;
 struct StAlloc {
     virtual void* Alloc(uint32_t size, uint32_t align);              // vtable[0]
 };
 struct PropInfo {
     char      pad0[4];
-    int*      meta;                    // +0x04  { fn(void*) at +0, fn2 at +8 }
+    union {
+        int*  meta;                    // +0x04  { fn(void*) at +0, fn2 at +8 }
+        const PropAccessors* mpAccessors;
+    };
     uint32_t  id;                      // +0x08
-    uint16_t  flags;                   // +0x0c  low 12 bits = type, bit 15 = variable
+    union {
+        uint16_t flags;                // +0x0c  low 12 bits = type, bit 15 = variable
+        struct { uint16_t type : 12; uint16_t unused : 3; uint16_t variable : 1; };
+    };
     uint16_t  pad_e;
     uint32_t  offset;                  // +0x10
     uint32_t  count;                   // +0x14
@@ -1161,71 +1169,59 @@ PropInfo* SerItem::FindProp(SerItem* out, uint32_t id, int* st)
     return 0;
 }
 
-// @ 0x0095dda0
-bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
-{
-    int* m = this->meta;
-    if (m != 0 && m[0] != 0) {
-        return ((bool(__cdecl*)(SerItem*, uint32_t*, PropInfo*, int*))m[0])(base, value, this, st);
-    }
-    if ((int16_t)this->flags < 0)
-        return false;
-    if (value[2] != this->count)
-        return false;
+// How a property with its own accessors is read and written.
+struct PropAccessors {
+    bool (__cdecl* mpWrite)(SerItem* object, const SerItem& value, const PropInfo* info, int* context);
+    void* mpUnused;
+    bool (__cdecl* mpRead)(SerItem& value, SerItem* object, const PropInfo* info, int* context);
+};
 
-    uint32_t* valPtr;
-    int type;
-    uint32_t cnt;
-    if (m == 0 || m[2] == 0) {
-        valPtr = (uint32_t*)(base->a + this->offset);
-        type = (int)(uint32_t)kSerTypeTable[this->flags & 0xfff];
-        cnt = value[2];
+// @ 0x0095dda0
+bool PropInfo::Commit(SerItem* object, uint32_t* pValue, int* context)
+{
+    const SerItem& value = *(const SerItem*)pValue;
+    if (mpAccessors && mpAccessors->mpWrite)
+        return mpAccessors->mpWrite(object, value, this, context);
+    if (IsVariable())
+        return false;
+    if (value.b != count)
+        return false;
+    SerItem target;
+    if (mpAccessors && mpAccessors->mpRead) {
+        mpAccessors->mpRead(target, object, this, context);
     } else {
-        uint32_t buf[3];
-        ((void(__cdecl*)(uint32_t*, SerItem*, PropInfo*, int*))m[2])(buf, base, this, st);
-        type = (int)buf[0];
-        valPtr = (uint32_t*)buf[1];
-        cnt = buf[2];
+        target.a = object->a + offset;
+        target.b = value.b;
+        target.desc = (SerDesc_s0095_d000*)kSerTypeTable[type];
     }
-    uint32_t existing = value[1];
-    if (valPtr != (uint32_t*)existing) {
-        uint32_t elemSize = *(uint32_t*)(type + 8);
-        uint32_t t = this->flags & 0xfff;
-        if (t >= 2 && t <= 0x11) {
-            memcpy(valPtr, (void*)existing, elemSize * cnt);
-        } else if (t == 0x13) {
-            memcpy(valPtr, (void*)existing, elemSize * cnt);
-        } else if (t == 0x12) {
-            uint32_t i = 0;
-            uint32_t* src = valPtr;
-            uint32_t* dst = (uint32_t*)existing;
-            if (cnt == 0)
-                return true;
-            do {
-                uint32_t s = *dst;
-                if (s == 0) ((WString16*)src)->clear();
-                else if (s != *src) ((WString16*)src)->append((const wchar_t*)s);
-                i++;
-                dst++;
-                src += 4;
-            } while (i < cnt);
-            return true;
-        } else if (t == 0x14) {
-            uint32_t us[3];
-            us[0] = value[0];
-            us[1] = value[1];
-            us[2] = value[2];
-            uint32_t i = 0;
-            if (cnt == 0)
-                return true;
-            do {
-                if (!SerWalk((SerItem*)valPtr, us, st))
+    if (target.a != value.a) {
+        const uint32_t size = target.desc->elemSize;
+        switch (type) {
+        case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 19:
+            memcpy((void*)target.a, (const void*)value.a, target.b * size);
+            break;
+        case 18: {
+            WString16* to = (WString16*)target.a;
+            const wchar_t** from = (const wchar_t**)value.a;
+            for (uint32_t i = 0; i < target.b; ++i, ++from, ++to) {
+                if (!*from)
+                    to->clear();
+                else if (*from != to->mpBegin)
+                    to->append(*from);
+            }
+            break;
+        }
+        case 20: {
+            SerItem source = value;
+            for (uint32_t i = 0; i < target.b; ++i) {
+                if (!SerWalk(&target, (uint32_t*)&source, context))
                     return false;
-                valPtr = (uint32_t*)((char*)valPtr + elemSize);
-                i++;
-            } while (i < cnt);
-            return true;
-        } else {
+                source.a += size;
+                target.a += size;
+            }
+            break;
+        }
+        default:
             return false;
         }
     }
