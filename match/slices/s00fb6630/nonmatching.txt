@@ -1,1 +1,0 @@
-00fb6850  535 cTerrainSphereQuad::DispatchB: complete; 11-case raster switch over a jump table (0xfb6ca0); per-case Assign block layout and dispatch block differ; flags /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (GetTerrainManager/GetRaster/Dispatch unresolved)

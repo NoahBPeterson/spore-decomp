@@ -7,6 +7,7 @@
 #include "SP/cTerrainMapSet.h"
 #include "SP/cImageData32.h"
 #include "SP/cTerrainSphereDecal.h"
+#include "SP/cTextureInstance.h"
 #include "eastl/memory.h"
 #include "EA/Variant.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -1673,8 +1674,8 @@ void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
 } // namespace s00fb43b0
 
 // ---- migrated from match/slices/s00fb6630/s00fb6630.cpp ----
-struct cTerrainSphere_s00f9_77c0 { unsigned int GetQuadKeyA(int); unsigned int GetQuadKeyB(int); };   // SPTerrain/SPTerrainSphere.cpp
-struct cTerrainSphere { int GetKeyD(int); };                                                           // SPTerrain/_at_00f96840_b.cpp
+struct cTerrainSphere_s00f9_77c0 { unsigned int GetQuadKeyA(int); unsigned int GetQuadKeyB(int); unsigned int GetQuadKeyC(int); };   // SPTerrain/SPTerrainSphere.cpp
+struct cTerrainSphere { int GetKeyD(int); int GetKeyE(); };                                                           // SPTerrain/_at_00f96840_b.cpp
 struct Bone;
 struct BoneVector { void* mBegin; void* mEnd; Bone* erase(Bone* first, Bone* last); };                 // SPCreatureAnim/creature_mesh_spore.cpp
 namespace SP { struct cTerrainSphereQuad_s00fa_a5c0 { bool BuildAtmosphereVertices(); }; }   // SPTerrain/_at_00fa0000.cpp
@@ -1717,7 +1718,6 @@ public:
     ~RasterState() { Clear(); }
 }; namespace s00fb6630 { using ::RasterState;
 
-class cTextureInstance_s00fb6630 { public: void* GetRaster(); };                 // 0x46f260
 
 struct DispatchStats
 {
@@ -1954,6 +1954,110 @@ int cTerrainSphereQuad_s00fb6630::DispatchA(int viewer, DispatchStats* stats, in
     stats->mField24 += mNumA;
     stats->mField28++;
     return 0;}
+
+// ===========================================================================
+// @ 0x00fb6850
+int cTerrainSphereQuad_s00fb6630::DispatchB(int viewer, DispatchStats* stats, int idx, int)
+{
+    if (mDirtyVertices)
+        RebuildVertices();
+    if (mDirtyIndices)
+        RebuildIndices();
+    if (mNumB <= 0)
+        return 0;
+
+    SetupShaderData(viewer);
+    GetTerrainManager();
+    RasterState rasters[8];
+
+    if (sCachedIndex != idx || mFace != sCachedFace)
+    {
+        sCachedIndex = idx;
+        sCachedFace = mFace;
+        void* mgr = GetTerrainManager();
+        void* slot = *(void**)((char*)mgr + 0x5c + idx * 4);
+        if (slot)
+        {
+            void* st = *(void**)((char*)slot + 4);
+            if (st)
+            {
+                char* vr = (char*)mSphere->GetInfo() + 0x2f4;
+                // The cases are in retail's order.
+                switch (idx)
+                {
+                case 0:
+                    rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+                    rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0xc));
+                    rasters[2].Assign(st, 2, ((::cTerrainSphere*)mSphere)->GetKeyD(mFace));
+                    rasters[3].Assign(st, 3, *(uint32_t*)g_pTextureInstance);
+                    break;
+                case 2:
+                    rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+                    rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 4));
+                    rasters[2].Assign(st, 2, *(uint32_t*)*(void**)(vr + 0));
+                    rasters[3].Assign(st, 3, *(uint32_t*)*(void**)(vr + 8));
+                    rasters[4].Assign(st, 4, *(uint32_t*)g_pTextureInstance);
+                    rasters[5].Assign(st, 5, ((::cTerrainSphere*)mSphere)->GetKeyE());
+                    break;
+                case 4:
+                    rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+                    rasters[1].Assign(st, 1, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+                    rasters[2].Assign(st, 2, *(uint32_t*)*(void**)(vr + 0x10));
+                    rasters[3].Assign(st, 3, *(uint32_t*)*(void**)(vr + 0x1c));
+                    rasters[4].Assign(st, 4, *(uint32_t*)*(void**)(vr + 0x24));
+                    rasters[5].Assign(st, 5, *(uint32_t*)*(void**)(vr + 0x20));
+                    rasters[6].Assign(st, 6, *(uint32_t*)g_pTextureInstance);
+                    break;
+                case 3:
+                    rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+                    rasters[1].Assign(st, 1, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+                    rasters[2].Assign(st, 2, *(uint32_t*)*(void**)(vr + 0x18));
+                    rasters[3].Assign(st, 3, *(uint32_t*)*(void**)(vr + 0x10));
+                    rasters[4].Assign(st, 4, *(uint32_t*)*(void**)(vr + 4));
+                    rasters[5].Assign(st, 5, *(uint32_t*)*(void**)(vr + 0x14));
+                    rasters[6].Assign(st, 6, *(uint32_t*)*(void**)(vr + 8));
+                    rasters[7].Assign(st, 7, *(uint32_t*)g_pTextureInstance);
+                    break;
+                case 1:
+                    rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+                    rasters[1].Assign(st, 1, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+                    rasters[2].Assign(st, 2, ((::cTerrainSphere*)mSphere)->GetKeyD(mFace));
+                    break;
+                case 5:
+                    rasters[0].Assign(st, 0, *(uint32_t*)g_pTextureInstance);
+                    rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0x30));
+                    break;
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                    rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+                    rasters[1].Assign(st, 1, 0);
+                    rasters[2].Assign(st, 2, (uint32_t)((::SP::cTextureInstance*)g_pTextureInstance)->GetRasterForRender());
+                    break;
+                case 10:
+                {
+                    uint32_t keys[5];
+                    keys[0] = 0;
+                    keys[1] = ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace);
+                    keys[2] = ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace);
+                    keys[3] = ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyC(mFace);
+                    keys[4] = ((::cTerrainSphere*)mSphere)->GetKeyD(mFace);
+                    rasters[0].Assign(st, 0, keys[*(int*)((char*)GetTerrainManager() + 8)]);
+                    break;
+                }
+                }
+                ((rw::graphics::CompiledState*)st)->Dispatch();
+            }
+        }
+    }
+
+    DispatchMesh(*(void**)mVertexBuffer, *(void**)((char*)mVertexBuffer + 4), mNumC - mNumB, mNumB);
+    stats->mField20 += *(int*)((char*)*(void**)mVertexBuffer + 0xc);
+    stats->mField24 += mNumB;
+    stats->mField28++;
+    return 0;
+}
 
 // ===========================================================================
 // @ 0x00fb6cd0
