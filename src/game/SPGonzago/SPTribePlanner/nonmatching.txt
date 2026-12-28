@@ -3,4 +3,3 @@
 00ce3eb0 644 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) nearby citizen ordering; the tribe plan lookup, the citizen list walk and the order variant construction are unresolved so the two distance passes collapse; equiv UNSUPPORTED (unresolved tribe and citizen services)
 00ce48f0 409 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) gonzago simulator update; the game time, context and plan lookups are unresolved so the timer accumulation and the step decrement loop are simplified; equiv UNSUPPORTED (unresolved simulator services)
 0135e000 292 property-descriptor dynamic initializer; complete, cl hoists a different constant set into ebp/ebx (immediate layout diff only) flags /O2 /MD /Gy /EHsc /TP difftest PASS 100%
-00ce3b60 8  complete, same size and instruction order as retail; three scratch registers in the food rate block are one step on in the rotation; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
