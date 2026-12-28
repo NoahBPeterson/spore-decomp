@@ -27,7 +27,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd84e0@@YIIPAUIObj@@PAX@Z  00bd84e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8500@@YIXPAUcCity@@PAXD1@Z  00bd8500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8590@@YIXPAUcCommunity@@PAX1@Z  00bd8590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd85c0@@YIXPAUcCity@@PAXPAMPAH@Z  00bd85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?GetAmount@cCity@@QAEXPAMPAH@Z  00bd85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8630@@YIHPAUcCity@@PAX@Z  00bd8630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8960@@YIHPAUcCity@@PAX@Z  00bd8960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd89c0@@YIHPAUcCity@@PAX@Z  00bd89c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -242,7 +242,6 @@ struct cCity; struct IObj; struct cAutoRef12; struct Vec3; struct SVector3; stru
 void __fastcall FUN_00bd7d90(char*);
 void __fastcall FUN_00bd8000(int);
 void* FUN_00bd8480(void*, void*, void*);
-void __fastcall FUN_00bd85c0(cCity*, void*, float*, int*);
 IObj* __fastcall FUN_00bd8660(cCity*, void*);
 int __fastcall FUN_00bd8960(cCity*, void*);
 int __fastcall FUN_00bd8a00(cCity*, void*);
@@ -5519,7 +5518,6 @@ public:
     char  pad2[0x762 - 0x218];
     char  f762;                                 // +0x762
 
-    __forceinline unsigned int FUN_00bd85c0(float* a0, int* a1) { return ((unsigned int (__thiscall*)(void*, float*, int*))&::FUN_00bd85c0)(this, a0, a1); }    // 0x00bd85c0
 };
 struct Elem { int type; int _4; unsigned __int64 time; float f; int _14; int v; int _1c; };
 struct Slot80 {
@@ -7726,13 +7724,13 @@ void __fastcall FUN_00bd8590(cCommunity* ecx_this, void* edx, void* a)
 }
 
 // @ 0x00bd85c0
-void __fastcall FUN_00bd85c0(cCity* ecx_this, void* edx, float* out, int* count)
+void cCity::GetAmount(float* out, int* count)
 {
-    int n = (int)(ecx_this->mEnd1f8 - ecx_this->mBeg1f4);
+    int n = (int)(mEnd1f8 - mBeg1f4);
     int i = 0;
     *count = n;
     if (n > 0) {
-        cElem1f4** p = ecx_this->mBeg1f4;
+        cElem1f4** p = mBeg1f4;
         do {
             *out += ((*p++)->f0c50 + 0.5f) * 0.6666667f;
             ++i;
@@ -17933,7 +17931,6 @@ struct tCrowd_00beb1c0 {
     tCrowdUnit_00beb1c0* mpUnit;                    // +0x70
     char mPad74[0x80 - 0x74];
 };
-class cCrowdOwner_00beb1c0 { public: void GetAmount(float* out, int* count); };        // 0x00bd85c0
 
 // @ 0x00beb1c0
 // One step of the angry crowd at entry idx: how many people join, leave and come back, how the crowd is split, and, when a
@@ -17960,7 +17957,7 @@ void Sim_s00be_a930::sub_beb1c0(int idx, int p)
         int count = 0;
         float score = 0.0f;
         appeal = 0.0f;
-        ((cCrowdOwner_00beb1c0*)vehicle)->GetAmount(&score, &count);
+        ((cCity*)vehicle)->GetAmount(&score, &count);
         rules->FUN_00cee8e0(score, count, &appeal);
     }
     float mood = 0.0f;

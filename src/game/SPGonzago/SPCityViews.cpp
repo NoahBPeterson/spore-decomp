@@ -162,7 +162,6 @@ void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
 struct cCity;
 int __fastcall FUN_00bd8240(cCity* self, void* edx);                              // 0x00bd8240
 char __fastcall FUN_00bd8f30(cCity* self, void* edx);                             // 0x00bd8f30
-void __fastcall FUN_00bd85c0(cCity* self, void* edx, float* out, int* count);     // 0x00bd85c0
 struct cCommunity_s00fe_2ec0; struct cCreatureLike_s00bc_e5c0 { cCommunity_s00fe_2ec0* GetCommunity(); };  // 0x00bce5c0
 void* FUN_010666a0();                                             // 0x010666a0 (cdecl, no args)
 struct MinimapHost { void* GetPanel(); };                         // 0x01067e60 (this=host, +0x31c)
@@ -296,6 +295,7 @@ struct cCity {
 
     cCityHall* GetCityHall();                 // 0x00bd9b40
     SP::cCity::tCultureTargetInfo* GetCultureTarget(int);  // 0x00bd9e80
+    void GetAmount(float* out, int* n);             // 0x00bd85c0
 };
 struct cCityFeedbackView {
     void*    mField00;
@@ -588,7 +588,7 @@ public:
     void* Get(u32 id);                              // 0x00c888e0
     void  Create(u32 a, u32 b, u32 c);              // 0x00c8b130
     void  Remove(u32 a, u32 b);                     // 0x00c8ad30
-    __forceinline void Measure(float* outF, int* outN) { FUN_00bd85c0((::cCity*)this, 0, outF, outN); }   // 0x00bd85c0
+    __forceinline void Measure(float* outF, int* outN) { ((::cCity*)this)->GetAmount(outF, outN); }   // 0x00bd85c0
 };
 class CCrowdMaker {
 public:
