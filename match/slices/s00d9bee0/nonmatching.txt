@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-00d9c1a0  1124  SOCIAL_RESPOND_Tick: complete (equivalence-only).  Byte-exactry impossible: chk's span for 0xd9c1a0 runs to the next recorded symbol and includes the *separate* function at 0xd9c5a0 plus its 4-entry jump table at 0xd9c584 and the mid-span 0xCC padding (0xd9c594..0xd9c59f); our legitimate 972-byte symbol can never equal that 1357-byte span.  equiv WEAK: 394 valid, 6.7% coverage, no mismatch.
