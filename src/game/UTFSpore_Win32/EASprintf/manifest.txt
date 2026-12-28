@@ -17,3 +17,4 @@
 ../src/game/UTFSpore_Win32/EASprintf.cpp  ?WriteDouble16@@YAPAFPAUFormatData8@@NPAF@Z  00938e60  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EASprintf.cpp  ?VprintfCore16@@YAHPB_WP6AH0HPAX@Z1PAD@Z  00939320  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EASprintf.cpp  ?Vsscanf16@?A0x7c76c4cc@@YAHPB_W0PAD@Z  00939a60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EASprintf.cpp  ?WriteDouble8@@YAPADPAUFormatData8@@NPAD@Z  00937970  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

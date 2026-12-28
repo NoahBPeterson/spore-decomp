@@ -82,57 +82,97 @@ extern "C" float __cdecl FUN_00e511e0(int a, int b);
 extern "C" void  __cdecl SP_GetRandomDirection3(float* out);   // 0xb7e560
 extern "C" int   __cdecl FUN_00e4dbc0(void* fluid, float* position, float* velocity, float density, int cell);
 
+#include "SPEngine/RefPtr.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }               // 0x01601760
+namespace SP { namespace FunctionalMatch { struct ConstraintNode; } }
+using SP::FunctionalMatch::ConstraintNode;
+extern "C" void* FUN_00e4cc40(int id, void* out);                                      // 0x00e4cc40
+void __fastcall FUN_00e82130(int* ref);                                                // 0x00e82130
+int __cdecl GetPollinatedCell(int out, int a1, ConstraintNode* a2, int a3, ConstraintNode* a4);   // 0x00e84f30
+extern EA::ResourceMan::Key g_15a83a4;                                                 // 0x015a83a4 the default key
+extern "C" uint32_t g_15a7d0c;                                                         // 0x015a7d0c the group of creature keys
+
+// Holds a catalog entry for as long as it is in use.
+struct CatalogRef : EngineRefPtr {
+    ~CatalogRef() { FUN_00e82130((int*)this); }
+};
+// One weighted choice: a fixed creature, or the arguments of a Sporepedia query.
+struct CreatureChoice {
+    int      mKind;          // 0: fixed, 1: from the Sporepedia
+    uint32_t mInstance;      // +0x04
+    float    mWeight;        // +0x08
+    int      mArgC;          // +0x0c
+    int      mMinLevel;      // +0x10
+    int      mArg14;         // +0x14
+    int      mMaxLevel;      // +0x18
+};
+struct CreatureChoiceList {
+    int             mCount;
+    CreatureChoice* mpChoices;
+};
+// The cell game's editor members; levels count from mEditorParam in the editor, up to 10.
+struct CellGameEditor {
+    char pad0000[0x410c];
+    bool mbEditor;           // +0x410c
+    int  mEditorParam;       // +0x4110
+};
+static inline const CellGameEditor* EditorGame() { return (const CellGameEditor*)gCellGame_16b3c04; }
+static inline int EditorLevel(int level)
+{
+    if (level >= 0 && EditorGame()->mEditorParam < 10)
+        return EditorGame()->mEditorParam + level;
+    return 10;
+}
+// EA::Random::RandomLinearCongruential::RandomDoubleUniform(double), inlined: the scaled value is clamped to both ends.
+static __forceinline double RandomDoubleUniform(double limit)
+{
+    const double value = SP::sMathRandom.RandomDoubleUniform() * limit;
+    if (value >= limit)
+        return limit;
+    if (value < 0.0)
+        return 0.0;
+    return value;
+}
+
 // @ 0x00e5c250
-float* FUN_00e5c250(float* out, int a) {
-  ListHandle local;
-  local.FUN_00743B50();
-  int* list = (int*)thunk_FUN_00e4cc40(a, &local);
-  int idx = -1;
-  float total = 0.0f;
-  if (*list > 0) {
-    int off = 0;
-    for (int i = 0; i < *list; ++i) {
-      char* e = (char*)list[1] + off;
-      total += *(float*)(e + 8);
-      double r = gRng_1601760.FUN_009360D0() * total;
-      if (r > total) r = total;
-      if (r < 0.0) r = 0.0;
-      if (r < *(float*)(e + 8)) idx = i;
-      off += 0x1c;
+// SP::sGetRandomCreatureKey: one of the list's choices, picked by weight in one pass.
+void* FUN_00e5c250(void* out, int listId)
+{
+    using EA::ResourceMan::Key;
+    Key& key = *(Key*)out;
+    CatalogRef ref;
+    const CreatureChoiceList* list = (const CreatureChoiceList*)FUN_00e4cc40(listId, &ref);
+    float total = 0.0f;
+    int chosen = -1;
+    for (int i = 0; i < list->mCount; ++i) {
+        const CreatureChoice& choice = list->mpChoices[i];
+        total += choice.mWeight;
+        if (RandomDoubleUniform(total) < choice.mWeight)
+            chosen = i;
     }
-    if (idx != -1) {
-      char* e = (char*)list[1] + idx * 0x1c;
-      int kind = *(int*)e;
-      if (kind == 0) {
-        out[0] = *(float*)(e + 4);
-        out[1] = 0.0740526f;   // the original stores the dword 0x3d97a8e4 as a float constant
-        out[2] = gPollinatedKey_15a7d0c;
-        local.FUN_00E82130();
+    if (chosen == -1) {
+        key = g_15a83a4;
         return out;
-      } else if (kind == 1) {
-        int f18 = *(int*)(e + 0x18);
-        int f10 = *(int*)(e + 0x10);
-        if (*(char*)((char*)gCellGame_16b3c04 + 0x410c) != 0) {
-          int base = *(int*)((char*)gCellGame_16b3c04 + 0x4110);
-          f18 = (*(int*)(e + 0x18) >= 0 && base < 10) ? base + *(int*)(e + 0x18) : 10;
-          f10 = (*(int*)(e + 0x10) >= 0 && base < 10) ? base + *(int*)(e + 0x10) : 10;
+    }
+    const CreatureChoice& choice = list->mpChoices[chosen];
+    switch (choice.mKind) {
+    case 0:
+        key = Key(choice.mInstance, 0x3d97a8e4, g_15a7d0c);
+        return out;
+    case 1:
+        if (EditorGame()->mbEditor) {
+            const int maxLevel = EditorLevel(choice.mMaxLevel);
+            const int minLevel = EditorLevel(choice.mMinLevel);
+            GetPollinatedCell((int)out, choice.mArg14, (ConstraintNode*)maxLevel, choice.mArgC, (ConstraintNode*)minLevel);
+            return out;
         }
-        SP_GetPollinatedCell(out, *(float*)(e + 0x14), (float)f18, *(float*)(e + 0xc), (float)f10);
-        local.FUN_00E82130();
+        GetPollinatedCell((int)out, choice.mArg14, (ConstraintNode*)choice.mMaxLevel, choice.mArgC, (ConstraintNode*)choice.mMinLevel);
         return out;
-      }
-      out[0] = gInvalidKey_15a83a4[0];
-      out[1] = gInvalidKey_15a83a4[1];
-      out[2] = gInvalidKey_15a83a4[2];
-      local.FUN_00E82130();
-      return out;
     }
-  }
-  out[0] = gInvalidKey_15a83a4[0];
-  out[1] = gInvalidKey_15a83a4[1];
-  out[2] = gInvalidKey_15a83a4[2];
-  local.FUN_00E82130();
-  return out;
+    key = g_15a83a4;
+    return out;
 }
 
 // @ 0x00e5c660

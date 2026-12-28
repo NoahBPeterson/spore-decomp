@@ -542,11 +542,11 @@ extern "C" char      FUN_0102adf0(void* planet) throw(...);                 // 0
 
 __forceinline void* FUN_01002bd0() { return (void*)::SpaceGameGet(); }                             // 0x01002bd0  SpaceGameGet
 void*     FUN_008414c0();                             // 0x008414c0
-extern "C" void*     FUN_00b187f0(void* p) throw(...);                      // 0x00b187f0
-extern "C" void*     FUN_00b18810(void* p) throw(...);                      // 0x00b18810
-extern "C" void*     FUN_00b187d0(void* p) throw(...);                      // 0x00b187d0
-extern "C" void*     FUN_00b18890(void* p) throw(...);                      // 0x00b18890
-extern "C" void*     FUN_00b18870(void* p) throw(...);                      // 0x00b18870
+extern "C" bool      FUN_00b187f0(void* p) throw(...);                      // 0x00b187f0
+extern "C" bool      FUN_00b18810(void* p) throw(...);                      // 0x00b18810
+extern "C" bool      FUN_00b187d0(void* p) throw(...);                      // 0x00b187d0
+extern "C" bool      FUN_00b18890(void* p) throw(...);                      // 0x00b18890
+extern "C" bool      FUN_00b18870(void* p) throw(...);                      // 0x00b18870
 extern "C" void      FUN_00b69930(void* p, float f, int a) throw(...);      // 0x00b69930
 extern "C" void      FUN_00b69990(void* p) throw(...);                      // 0x00b69990
 void      FUN_00b5f950_Assign(void* a, void* b);      // 0x00b5f950 (assignment helper)
@@ -7878,120 +7878,110 @@ void T6a10::hide()
     if (mWin) ((LayoutWindow*)mWin)->SetVisibility(0);
 }
 
+// The spatial interface of the selected object, at +0x34.
+struct ISpatial_s0106_6a40 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54();
+    virtual bool IsVisible();                              // +0x58
+    virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78();
+    virtual bool GetScreenPosition(int a, float* out);     // +0x7c
+};
+struct SelectedObject_s0106_6a40 {
+    char                pad00[0x34];
+    ISpatial_s0106_6a40 mSpatial;                          // +0x34
+    char                pad38[0x120 - 0x38];
+    char                mCombatant[4];                     // +0x120
+};
+struct SpaceGame_s0106_6a40 { char pad00[0x28]; IObj* mpSelected; };   // +0x28
+struct IWidget_s0106_6a40 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60();
+    virtual void SetLocation(float x, float y);            // +0x64
+};
+__forceinline void SetCursor_s0106_6a40(uint32_t id)
+{
+    ::cSPUICursorManager* cursor = (::cSPUICursorManager*)::SP::CursorManager();
+    if (cursor != 0)
+        cursor->SetLocalCursor(id);
+}
+
 // @ 0x01066a40
 char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
 {
     mTimer8 += (uint32_t)param;
-    void* m = SP::GonzagoSystem();
-    char  c = FUN_00b5ca60();
-    int   iVar4;
-    void* piVar3;
-    int   iVar5;
-    (void)m;
-    enum { kMain, kHideLayout, kSendOnly } next = kMain;
-    if (c != 0) {
-        if (mpLayout == 0 || mpLayout->IsVisible() == 0) {
-            next = kSendOnly;
-        } else {
-            void* wm = SP::WindowManager();
-            int   wi = ((VFI)(*(void***)wm)[0x48 / 4])(wm, 1);
-            void* w  = mpLayout->FindWindowByID(0x37ab944, true);
-            if (w != (void*)(size_t)wi) {
-                next = kHideLayout;
-            } else {
-                iVar4 = (int)(size_t)::SP::CursorManager();
-                if (iVar4 != 0)
-                    ((::cSPUICursorManager*)(size_t)iVar4)->SetLocalCursor(0x64e9c00);
-            }
+    if (::FUN_00b5ca60((int*)SP::GonzagoSystem())) {
+        if (mpLayout == 0 || !mpLayout->IsVisible()) {
+            SetCursor_s0106_6a40(0x1002);
+            return 0;
         }
-    } else {
-        int tm = (int)(size_t)SP::TribeRelationshipManager();
-        if (*(int*)((char*)(size_t)tm + 0x2c) == 1 || *(int*)((char*)(size_t)tm + 0x2c) == 2 ||
-            FUN_01021080() != 0)
-            next = (mpLayout == 0 || mpLayout->IsVisible() == 0) ? kSendOnly : kHideLayout;
-    }
-    if (next == kMain) {
-        void* pi = SP::GameViewManager();
-        piVar3 = (void*)((VFP)(*(void***)pi)[0x30 / 4])(pi);
-        if (piVar3 == 0) {
-            param  = 0;
-            iVar4  = 0;
-        } else {
-            IObj* kindObj = ((IObj* (__thiscall*)(void*, int))(*(void***)piVar3)[0x0c / 4])(piVar3, 0x17f243b);
-            if (kindObj != 0 && KindIsActive(kindObj) != 0)
-                return 0;
-            iVar4 = (int)(size_t)((VFP1)(*(void***)piVar3)[0x0c / 4])(piVar3, 0xb033b403);
-            if (iVar4 != 0 && *(int*)((char*)(size_t)iVar4 + 0x714) == 0)
-                return 0;
-            iVar4 = (int)(size_t)((VFP1)(*(void***)piVar3)[0x0c / 4])(piVar3, 0x1007ae63);
-            if (iVar4 != 0 && mpLayout != 0) {
-                char cv = ((VFC0)(*(void***)(size_t)(iVar4 + 0x34))[0x58 / 4])((void*)(size_t)(iVar4 + 0x34));
-                bool vis = false;
-                if (cv != 0) {
-                    void* plt = FUN_01021260();
-                    if (FUN_0102adf0(plt) == 0) {
-                        vis = true;
-                        if (mpLayout->IsVisible() == 0) {
-                            RecordEvent2(0xa47319c2, GetRecorderState());
-                        }
-                        void* sg = FUN_01002bd0();
-                        FUN_00b5f950_Assign((void*)((char*)sg + 0x28), (void*)(size_t)iVar4);
-                        mTimer8 = 0;
-                    }
-                }
-                mpLayout->SetVisibility(vis);
-            }
-        }
-        piVar3 = mpLayout->FindWindowByID(0x68afc98, true);
-        {
-            void* sg    = FUN_01002bd0();
-            void* inner = *(void**)((char*)sg + 0x28);
-            if (inner == 0)
-                iVar5 = 0;
-            else
-                iVar5 = (int)(size_t)((VFP1)(*(void***)inner)[0x0c / 4])(inner, 0x1007ae63);
-        }
-        if (piVar3 != 0 && iVar5 != 0) {
-            float out[2];
-            char  cv = ((VFCVP)(*(void***)(size_t)(iVar5 + 0x34))[0x7c / 4])((void*)(size_t)(iVar5 + 0x34), out);
-            if (cv == 0)
-                mpLayout->SetVisibility(false);
-            else
-                ((VFMP2)(*(void***)piVar3)[0x64 / 4])(piVar3, out[0], out[1]);
-        }
-        if (iVar4 == 0 && mpLayout != 0 && mpLayout->IsVisible() != 0 && mTimer8 > 0xbb8)
+        void* wm = SP::WindowManager();
+        void* focus = (void*)((VFI)(*(void***)wm)[0x48 / 4])(wm, 1);
+        if (mpLayout->FindWindowByID(0x37ab944, true) != focus) {
             mpLayout->SetVisibility(false);
-        {
-            char bl;
-            if (FUN_01021080() == 0) {
-                void* sg = FUN_01002bd0();
-                void* av = ((::SP::cGameNounManager*)sg)->GetAvatar();
-                bl = (*(char*)((char*)av + 0x14) != 0) ? 1 : 0;
-            } else {
-                bl = 0;
-            }
-            if (FUN_00b187f0((void*)(size_t)iVar4) == 0 &&
-                FUN_00b18810((void*)(size_t)param) == 0 &&
-                FUN_00b187d0((void*)(size_t)param) == 0 &&
-                FUN_00b18890((void*)(size_t)param) == 0) {
-                if (FUN_00b18870((void*)(size_t)param) == 0)
-                    return 1;
-            } else if (bl != 0) {
-                FUN_00b69930((void*)(size_t)param, gF_13eb1bc, 0);
-                return 1;
-            }
-            FUN_00b69990((void*)(size_t)param);
+            SetCursor_s0106_6a40(0x1002);
+            return 0;
+        }
+        SetCursor_s0106_6a40(0x64e9c00);
+    } else {
+        const int mode = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
+        if (mode == 1 || mode == 2 || FUN_01021080() != 0) {
+            if (mpLayout != 0 && mpLayout->IsVisible())
+                mpLayout->SetVisibility(false);
+            SetCursor_s0106_6a40(0x1002);
+            return 0;
+        }
+    }
+    void* views = SP::GameViewManager();
+    IObj* hover = (IObj*)((VFP)(*(void***)views)[0x30 / 4])(views);
+    IObj* kind;
+    SelectedObject_s0106_6a40* city;
+    if (hover != 0) {
+        kind = (IObj*)hover->Query(0x17f243b);
+        if (kind != 0 && KindIsActive(kind))
+            return 0;
+        void* vehicle = hover->Query(0xb033b403);
+        if (vehicle != 0 && *(int*)((char*)vehicle + 0x714) == 0)
+            return 0;
+    } else {
+        kind = 0;
+    }
+    city = hover != 0 ? (SelectedObject_s0106_6a40*)hover->Query(0x1007ae63) : 0;
+    if (city != 0 && mpLayout != 0) {
+        const bool show = city->mSpatial.IsVisible() && ((::SP::cCombatant*)city->mCombatant)->GetDamageState() != 2 && !FUN_0102adf0(FUN_01021260());
+        if (show) {
+            if (!mpLayout->IsVisible())
+                RecordEvent2(0xa47319c2, GetRecorderState());
+            *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&((SpaceGame_s0106_6a40*)::SpaceGameGet())->mpSelected = (EA::UTFWinControls::IWinText*)city;
+            mTimer8 = 0;
+        }
+        mpLayout->SetVisibility(show);
+    }
+    IWidget_s0106_6a40* marker = (IWidget_s0106_6a40*)mpLayout->FindWindowByID(0x68afc98, true);
+    IObj*& slot = ((SpaceGame_s0106_6a40*)::SpaceGameGet())->mpSelected;
+    SelectedObject_s0106_6a40* selected = slot != 0 ? (SelectedObject_s0106_6a40*)slot->Query(0x1007ae63) : 0;
+    if (marker != 0 && selected != 0) {
+        float position[2];
+        if (selected->mSpatial.GetScreenPosition(0, position))
+            marker->SetLocation(position[0], position[1]);
+        else
+            mpLayout->SetVisibility(false);
+    }
+    if (city == 0 && mpLayout != 0 && mpLayout->IsVisible() && mTimer8 > 0xbb8)
+        mpLayout->SetVisibility(false);
+    const bool friendly = FUN_01021080() == 0 && *((char*)((::SP::cGameNounManager*)::SpaceGameGet())->GetAvatar() + 0x14) != 0;
+    if (FUN_00b187f0(city) || FUN_00b18810(kind) || FUN_00b187d0(kind) || FUN_00b18890(kind)) {
+        if (friendly) {
+            FUN_00b69930(kind, gF_13eb1bc, 0);
             return 1;
         }
+        FUN_00b69990(kind);
+    } else if (FUN_00b18870(kind)) {
+        FUN_00b69990(kind);
     }
-    if (next == kHideLayout)
-        mpLayout->SetVisibility(false);
-    {
-        int x = (int)(size_t)::SP::CursorManager();
-        if (x != 0)
-            ((::cSPUICursorManager*)(size_t)x)->SetLocalCursor(0x1002);
-    }
-    return 0;
+    return 1;
 }
 
 // @ 0x01066d60
@@ -14761,20 +14751,20 @@ bool PropPanelAnim::FUN_01078820(RefObj_s0107_8820* layout, uint32_t instanceID,
 }
 // ---- items of slice s01078820 end
 
-// ---- items of slice s010788d0 begin (nonmatching: codegen schedule differs from retail)
-extern "C" long long __fastcall FUN_0093a3a0_s0107_88d0(void* timer);
+// ---- items of slice s010788d0 begin
 __forceinline void* FUN_01077ae0_s0107_88d0(void* self, int, unsigned id) { return ((void* (__thiscall*)(void*, unsigned))(u32 (__stdcall*)(cSPUILayout_s0107_7470*))&::FUN_01077ae0)(self, id); }
-__forceinline void* FUN_01002bd0_s0107_88d0(void*) { return (void*)::SpaceGameGet(); }
-__forceinline void* FUN_00a1ad60_s0107_88d0(void* p) { return ((::SP::cSPSimulatorSpaceGame*)p)->GetPlayerInventory(); }
 
 __forceinline float FUN_01050a60_s0107_88d0(void* p) { return ::FUN_01050a60((::cSPToolManager_s0105_0070*)p); }   // 0x01050a60
 
 struct Anim_s0107_88d0;
+// A window area read by value.
+struct Area_s0107_88d0 { float x1, y1, x2, y2; Area_s0107_88d0(const Area_s0107_88d0& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {} };
+struct Point_s0107_88d0 { float x, y; };
 struct IPos_s0107_88d0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual float* GetPos(); virtual void s15();
+    virtual void s12(); virtual void s13(); virtual const Area_s0107_88d0* GetArea(); virtual void s15();
     virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
     virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
@@ -14797,7 +14787,7 @@ struct ISet_s0107_88d0 {
     virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
     virtual void SetValue(unsigned v);
     virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void SetFlag(int a, int b);
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void SetFlag(int a, bool b);
 };
 struct IQuery_s0107_88d0 {
     virtual void s0(); virtual void s1(); virtual void s2();
@@ -14813,7 +14803,7 @@ struct IWidget_s0107_88d0 {
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
     virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
     virtual void s28(); virtual void s29(); virtual void s30();
-    virtual void SetFlag(int a, int b);
+    virtual void SetFlag(int a, bool b);
     virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
     virtual void Refresh();
     virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40();
@@ -14831,16 +14821,10 @@ struct IWidget_s0107_88d0 {
 
 struct Entry_s0107_88d0 { unsigned id; float value; char skip; };
 
-struct Timer_s0107_88d0 {
-    unsigned t[4];
-    unsigned pad;
-    float rate;
-    float Fraction(float dur);
-};
-inline float Timer_s0107_88d0::Fraction(float dur) {
-    long long n = FUN_0093a3a0_s0107_88d0(this);
-    return (float)n * rate / dur;
-}
+// EA::Stopwatch's inline members (the header only declares them)
+inline bool IsRunning_s0107_88d0(const EA::Stopwatch& watch) { return watch.mnStartTime != 0; }
+inline void Reset_s0107_88d0(EA::Stopwatch& watch) { watch.mnStartTime = 0; watch.mnTotalElapsedTime = 0; }
+inline float GetElapsedTimeFloat_s0107_88d0(const EA::Stopwatch& watch) { return (float)watch.GetElapsedTimeCycles() * watch.mfStopwatchCyclesToUnitsCoefficient; }
 
 struct Anim_s0107_88d0 {
     char pad0[0x2c];
@@ -14853,10 +14837,7 @@ struct Anim_s0107_88d0 {
     unsigned mOnA;
     unsigned mOnB;
     char pad3[0xc8 - 0xac];
-    unsigned mTimer[4];
-    unsigned pad4;
-    float mRate;
-    char pad5[0xe0 - 0xdc];
+    EA::Stopwatch mTimer;
     float mTargetX;
     float mTargetY;
     void Update();
@@ -14865,28 +14846,19 @@ struct Anim_s0107_88d0 {
 // @ 0x010788d0
 void Anim_s0107_88d0::Update()
 {
-    if ((mTimer[0] | mTimer[1]) != 0) {
-        float* pos = mpPos->GetPos();
-        float px = pos[0];
-        float py = pos[1];
-        float one = DAT_01485720;
-        float f = one;
-        bool done = true;
-        if (mDuration > gF_1485378) {
-            f = ((Timer_s0107_88d0*)mTimer)->Fraction(mDuration);
-            done = !(f < one);
+    if (IsRunning_s0107_88d0(mTimer)) {
+        const Area_s0107_88d0 area = *mpPos->GetArea();
+        float f = mDuration > 0.0f ? GetElapsedTimeFloat_s0107_88d0(mTimer) / mDuration : 1.0f;
+        if (f >= 1.0f) {
+            Reset_s0107_88d0(mTimer);
+            f = 1.0f;
         }
-        if (done) {
-            mTimer[0] = 0; mTimer[1] = 0; mTimer[2] = 0; mTimer[3] = 0;
-            f = one;
-        }
-        float rest = one - f;
-        float nx = mTargetX * f + rest * px;
-        float ny = mTargetY * f + rest * py;
-        mpPos->SetPos(nx, ny);
+        Point_s0107_88d0 p;
+        p.x = mTargetX * f + (1.0f - f) * area.x1;
+        p.y = mTargetY * f + (1.0f - f) * area.y1;
+        mpPos->SetPos(p.x, p.y);
     }
-    Entry_s0107_88d0* end = mpEnd;
-    for (Entry_s0107_88d0* e = mpBegin; e != end; ++e) {
+    for (Entry_s0107_88d0 *e = mpBegin, *end = mpEnd; e != end; ++e) {
         if (e->skip) continue;
         IWidget_s0107_88d0* w = (IWidget_s0107_88d0*)FUN_01077ae0_s0107_88d0(this, 0, e->id);
         IQuery_s0107_88d0* q = w->GetQuery(0x600db9c);
@@ -14901,7 +14873,7 @@ void Anim_s0107_88d0::Update()
         if (t) ((ISet_s0107_88d0*)t)->SetByte(4, ((unsigned char*)part)[0x28]);
         ISet_s0107_88d0* u = w->Find(0x5f792ed, 0);
         if (u) u->SetFlag(1, part->GetFlag2());
-        void* r = ((void* (__fastcall*)(void*))&::FUN_00ff3fb0)(FUN_00a1ad60_s0107_88d0(FUN_01002bd0_s0107_88d0(part)));
+        void* r = ((void* (__thiscall*)(void*, void*))&::FUN_00ff3fb0)(((::SP::cSPSimulatorSpaceGame*)::SpaceGameGet())->GetPlayerInventory(), part);
         if (r) {
             float old = e->value;
             float nw = FUN_01050a60_s0107_88d0(r);
@@ -14962,7 +14934,7 @@ void __cdecl FUN_01078d30(UICell* first, UICell* last, const UICell* value)
 // @ 0x01078ec0
 void UISpace::F1078ec0()
 {
-    AreaCopy_s01078ec0 area(((IPos_s0107_88d0*)mp2c)->GetPos());
+    AreaCopy_s01078ec0 area(&((IPos_s0107_88d0*)mp2c)->GetArea()->x1);
     if (mFlags80 == 0x120ad1fb) {
         float height = area.Height();
         float cellEdge = mScaleC0 - height;

@@ -116,6 +116,7 @@ struct CActTarget_s00ad_7ad0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Dtor();  // 0x00ad7ad0
 };
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
     ::rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(::rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
 struct CColonyEntry_s00bd_9e30 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -4874,116 +4875,103 @@ bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf,
     return bResult;
 }
 
+#include "sse_helpers.h"
+// The flak shell as this file sees it; its members are defined in SPGonzago/SPWeapons.cpp.
+class cFlakProjectile : public SP::cGameData, public SP::cSpatialObject {
+public:
+    virtual void Initialize(void* pTool);                                // slot 21
+};
+struct FlakProjectile { void SetVerticalRocket(const uint32_t* pVelocity, float height); };   // 0x00cb7ba0
+class C_00e21850 { public: float Get(); };                              // 0x00e21850, lowest shell height above ground
+struct C_00c41f20 { float Get(); };                                     // 0x00c41f20, highest shell height above ground
+struct cUfo { uint8_t mPad000[0x74c]; bool mbHasAimPoint; cSPVector3 mAimPoint; };
+
+static __forceinline Vector3 Difference_s0105_7460(const Vector3& a, const Vector3& b)
+{
+    Vector3 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+static __forceinline Vector3 Velocity_s0105_7460(const Vector3& direction, float speed)
+{
+    Vector3 velocity;
+    velocity.x = direction.x * speed;
+    velocity.y = direction.y * speed;
+    velocity.z = direction.z * speed;
+    return velocity;
+}
+static __forceinline void Assign_s0105_7460(Vector3& to, const Vector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static __forceinline float LengthSquared_s0105_7460(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Length_s0105_7460(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float Dot_s0105_7460(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The distance of a point from the plane through the origin with this normal.
+static __forceinline float PlaneDistance_s0105_7460(const Vector3& point, const Vector3& normal)
+{
+    float distance = point.z * normal.z;
+    distance += point.y * normal.y;
+    distance += point.x * normal.x;
+    return distance;
+}
+
 // @ 0x01057460
 bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vector3* pTarget, void* pParam)
 {
-    if (!StartTool(pSelf, pTarget, pParam))
-        return false;
-    if (pTarget->x == gZeroVector.x && pTarget->y == gZeroVector.y
-        && pTarget->z == gZeroVector.z)
-        return false;
+    bool bResult = false;
+    if (StartTool(pSelf, pTarget, pParam)
+        && (pTarget->x != gZeroVector.x || pTarget->y != gZeroVector.y || pTarget->z != gZeroVector.z)) {
+        cSPAimObject* pOwner = pSelf->mpAimer;
+        SP::cCombatant* pSource = pOwner != 0 ? (SP::cCombatant*)pOwner->Slotb8(&DAT_013f94d4) : 0;
+        cSPAimObject* pAimedAt = pSelf->mpTarget;
+        SP::cCombatant* pTargetObject = pAimedAt != 0 ? (SP::cCombatant*)pAimedAt->Slotb8(&DAT_013f94d4) : 0;
+        cUfo* pUfo = pTargetObject != 0 ? (cUfo*)pTargetObject->AsInterface((EA::COM::InterfaceId)0xb033b403) : 0;
 
-    cSPAimObject* pAimer = pSelf->mpAimer;
-    if (pAimer != nullptr)
-        pAimer->Slotb8(&DAT_013f94d4);
+        // The shell starts just below the top of the turret, along the planet's normal.
+        const float fOffset = pOwner->Slot70() * 0.9f;
+        Vector3 offset = Scaled_s0105_7210(Normalized_s0105_7210(*pOwner->GetPosition()), fOffset);
+        const cSPVector3 origin = Sum_s0105_7210(*pOwner->GetPosition(), offset);
+        cSPVector3 direction = Difference_s0105_7460(*pTarget, origin);
+        direction = Normalized_s0105_7210(direction);
 
-    cSPNoun* pTargetBase = nullptr;
-    void* pConfig = nullptr;
-    if (pSelf->mpTarget != nullptr) {
-        pTargetBase = (cSPNoun*)pSelf->mpTarget->Slotb8(&DAT_013f94d4);
-        if (pTargetBase != nullptr)
-            pConfig = pTargetBase->Slot5c(0xb033b403);
+        cSPVector3 point = pTargetObject->AsSpatialObject()->GetPosition();
+        if (pUfo != 0 && pUfo->mbHasAimPoint)
+            point = pUfo->mAimPoint;
+
+        // It bursts where its path meets the horizontal plane at the target's height, kept inside the flak's limits.
+        const cSPVector3 up = Normalized_s0105_7210(point);
+        const float fLengthSquared = LengthSquared_s0105_7460(point);
+        const float fRadius = ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&point);
+        const float fHeight = SseClamp((float)sqrt((double)fLengthSquared),
+            fRadius + ((C_00e21850*)pSelf)->Get(), fRadius + ((C_00c41f20*)pSelf)->Get());
+        Assign_s0105_7460(point, Scaled_s0105_7210(up, fHeight));
+        const cSPVector3 toPoint = Difference_s0105_7460(point, origin);
+        const float t = PlaneDistance_s0105_7460(toPoint, up) / Dot_s0105_7460(direction, up);
+        const cSPVector3 travel = Scaled_s0105_7210(direction, t);
+        const cSPVector3 hit = Sum_s0105_7210(travel, origin);
+
+        // Its speed makes it arrive when a shell flying straight to the target would.
+        const float fTravel = Length_s0105_7460(travel);
+        const float fDistance = Length_s0105_7460(toPoint);
+        const float fSpeed = fTravel / (fDistance / ((Ctx_s0104_be50*)pSelf)->GetSpeed());
+        const cSPVector3 velocity = Velocity_s0105_7460(direction, fSpeed);
+        const float fHitHeight = Length_s0105_7460(hit);
+
+        SP::cGameNounManager* pNounManager = SP::NounManager();
+        SP::cGameData* pNoun = pNounManager->CreateNoun((EA::COM::ClassId)0x240e3bf);
+        cFlakProjectile* pShell = pNoun != 0 ? (cFlakProjectile*)pNoun->AsInterface((EA::COM::InterfaceId)0x240e3b7) : 0;
+        pShell->Initialize(pSelf);
+        pShell->SetPosition(origin);
+        pShell->SetPoliticalID(pSource->GetOwner());
+        ((FlakProjectile*)pShell)->SetVerticalRocket((const uint32_t*)&velocity, fHitHeight);
+        bResult = true;
     }
-
-    float fLifetime = pAimer->Slot70() * 0.9f;
-    Vector3 forward = *pAimer->GetPosition();
-    float fInvLength = 1.0f / sqrtf(forward.x * forward.x
-                                    + forward.y * forward.y
-                                    + forward.z * forward.z);
-    Vector3 velocity;
-    velocity.x = forward.x * fInvLength * fLifetime;
-    velocity.y = forward.y * fInvLength * fLifetime;
-    velocity.z = forward.z * fInvLength * fLifetime;
-
-    Vector3 muzzle = *pAimer->GetPosition();
-    muzzle.x += velocity.x;
-    muzzle.y += velocity.y;
-    muzzle.z += velocity.z;
-
-    Vector3 aim;
-    aim.x = pTarget->x - muzzle.x;
-    aim.y = pTarget->y - muzzle.y;
-    aim.z = pTarget->z - muzzle.z;
-    float fInvAim = 1.0f / sqrtf(aim.x * aim.x + aim.y * aim.y + aim.z * aim.z);
-    aim.x *= fInvAim;
-    aim.y *= fInvAim;
-    aim.z *= fInvAim;
-
-    cSPNoun* pOriginNoun = (cSPNoun*)pTargetBase->Slot08();
-    Vector3 center = *pOriginNoun->GetPosition();
-    if (pConfig != nullptr && *(bool*)((uint8_t*)pConfig + 0x74c))
-        center = *(Vector3*)((uint8_t*)pConfig + 0x750);
-
-    float fCenterLength2 = center.x * center.x + center.y * center.y
-                           + center.z * center.z;
-    float fInvCenter = 1.0f / sqrtf(fCenterLength2);
-    Vector3 centerDir;
-    centerDir.x = center.x * fInvCenter;
-    centerDir.y = center.y * fInvCenter;
-    centerDir.z = center.z * fInvCenter;
-
-    cPlanetModel* pPlanet = PlanetModel(&centerDir);
-    float fRadius = GetRadiusAt(pPlanet, nullptr, &centerDir);
-    float fCenterLength = sqrtf(fCenterLength2);
-    float fHigh = fRadius + FUN_00e21850();
-    float fLow = fRadius + FUN_00c41f20();
-    float fDistance = fCenterLength;
-    if (fDistance <= fHigh)
-        fDistance = fHigh;
-    if (fLow <= fDistance)
-        fDistance = fLow;
-
-    Vector3 impact;
-    impact.x = centerDir.x * fDistance;
-    impact.y = centerDir.y * fDistance;
-    impact.z = centerDir.z * fDistance;
-
-    Vector3 offset;
-    offset.x = impact.x - muzzle.x;
-    offset.y = impact.y - muzzle.y;
-    offset.z = impact.z - muzzle.z;
-
-    float fDenominator = centerDir.x * aim.x + centerDir.y * aim.y
-                         + centerDir.z * aim.z;
-    float fT = (offset.x * centerDir.x + offset.y * centerDir.y
-                + offset.z * centerDir.z) / fDenominator;
-
-    Vector3 hit;
-    hit.x = muzzle.x + aim.x * fT;
-    hit.y = muzzle.y + aim.y * fT;
-    hit.z = muzzle.z + aim.z * fT;
-
-    float fDistanceA = hit.x * hit.x + hit.y * hit.y + hit.z * hit.z;
-    float fDistanceB = offset.x * offset.x + offset.y * offset.y
-                       + offset.z * offset.z;
-    float fSpeed = FUN_0104be50();
-    float fRatio = sqrtf(fDistanceA) / (sqrtf(fDistanceB) / fSpeed);
-
-    Vector3 shot;
-    shot.x = aim.x * fRatio;
-    shot.y = aim.y * fRatio;
-    shot.z = aim.z * fRatio;
-
-    cSPNoun* pShell = ((cGameNounManager*)::SP::NounManager())->CreateNoun(0x240e3bf);
-    cSPNoun* pObject = (pShell != nullptr) ? (cSPNoun*)pShell->Slot0c(0x240e3b7)
-                                           : nullptr;
-
-    pObject->Slot54(pSelf);
-    Vector3 launch;
-    pObject->Slot38(&launch);
-    pObject->Slot48(pShell->Slot10());
-    FUN_00cb7ba0(&shot, fRatio);
-    return true;
+    return bResult;
 }
 
 static inline cSPVector3 Cross_01057990(const Vector3& a, const Vector3& b)

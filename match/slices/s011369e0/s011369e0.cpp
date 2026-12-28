@@ -190,95 +190,162 @@ int __cdecl FUN_01137150(int param_1)
 }
 
 // ---------------------------------------------------------------------------
+#include <new>
+#include "rw/audio/core/System.h"
+extern "C" char g_14a8150[];                        // 0x014a8150 TimeStretch vtable
+extern "C" const float g_14a8148;                   // 0x014a8148 the default window length, 9 ms
+extern "C" const float g_14a814c;                   // 0x014a814c 1.0f
+
+// The settings a TimeStretch is created with, all as floats.
+struct TimeStretchConfig {
+	float mWindowMs;                            // +0x00
+	float mMode;                                // +0x04
+	float mSearchSteps;                         // +0x08
+};
+struct TimeStretchChannel {                         // 0x1c bytes
+	float  mPhase;                              // +0x00
+	float* mpHistory[2];                        // +0x04
+	float* mpOutput;                            // +0x0c
+	int    mField10;                            // +0x10
+	int    mReadIndex;                          // +0x14
+	int    mWriteIndex;                         // +0x18
+};
+union TimeStretchAttribute { double mDouble; float mFloat; };
+struct TimeStretch {
+	TimeStretch() { mpVtable = g_14a8150; }
+	void*  mpVtable;                            // +0x00
+	rw::audio::core::System* mpSystem;          // +0x04
+	void*  mpVoice;                             // +0x08
+	void*  mpAttributes;                        // +0x0c
+	char   mPad10[0x21 - 0x10];
+	unsigned char mOutputChannels;              // +0x21
+	char   mPad22[2];
+	int    mField24;                            // +0x24
+	float* mpWindow[2];                         // +0x28
+	void*  mpSampleBuffers;                     // +0x30
+	int    mPad34;
+	TimeStretchAttribute mAttributes[1];        // +0x38
+	int    mMode;                               // +0x40
+	float  mStretch;                            // +0x44
+	float  mWindowMs;                           // +0x48
+	int    mWindowFrames;                       // +0x4c
+	int    mOutputFrames;                       // +0x50
+	int    mSearchSteps;                        // +0x54
+	int    mChannels;                           // +0x58
+	int    mField5c;                            // +0x5c
+	char   mPad60[0xc];
+	int    mField6c;                            // +0x6c
+	int    mField70;                            // +0x70
+	int    mOutputBytes;                        // +0x74
+	int    mWindowBytes;                        // +0x78
+	bool   mStarted;                            // +0x7c
+	unsigned short mChannelsOffset;             // +0x7e
+	TimeStretchChannel* Channels() { return (TimeStretchChannel*)((char*)this + mChannelsOffset); }
+};
+static inline int AlignSize(int size) { return (size + 0xf) & ~0xf; }
+// A channel has three buffers: two of a window's size and one for the output.
+static inline int BufferBytes(int buffer, int windowBytes, int outputBytes)
+{
+	return buffer < 2 ? windowBytes : outputBytes;
+}
+static inline void TakeBuffer(float** ppBuffer, char** ppCursor, int size)
+{
+	*ppBuffer = (float*)(((uint32_t)*ppCursor + 0xf) & ~0xf);
+	*ppCursor = (char*)*ppBuffer + size;
+}
+
 // @ 0x01137170  rw::audio::core::TimeStretch::CreateInstance
 // ---------------------------------------------------------------------------
-bool __cdecl FUN_01137170(int* param_1, float* param_2)
+bool __cdecl FUN_01137170(int* instance, float* settings)
 {
-	if (param_1 != 0)
-		*param_1 = 0x014a8150;
-	param_1[3] = (int)(param_1 + 0xe);
-	float scale;
-	int mode;
-	int count;
-	if (param_2 == 0)
+	TimeStretch* const self = (TimeStretch*)instance;
+	if (instance != 0)
+		self->mpVtable = g_14a8150;
+	rw::audio::core::System* const system = self->mpSystem;
+	self->mpAttributes = self->mAttributes;
+
+	const TimeStretchConfig* const config = (const TimeStretchConfig*)settings;
+	float windowMs;
+	int& mode = (int&)settings;                 // kept in the parameter's place
+	int searchSteps;
+	if (config != 0)
 	{
-		scale = 9.0f;
-		mode = 0;
-		count = 0x10;
+		windowMs = config->mWindowMs;
+		mode = (int)config->mMode;
+		searchSteps = (int)config->mSearchSteps;
 	}
 	else
 	{
-		scale = param_2[0];
-		mode = (int)param_2[1];
-		count = (int)param_2[2];
+		windowMs = g_14a8148;
+		mode = 0;
+		searchSteps = 0x10;
 	}
-	int rate = (int)((*(float*)(param_1[1] + 0xc0) * scale) * 0.001f);
-	int rounded = rate & ~7;
-	if ((rate & 7) > 4)
-		rounded += 8;
-	uint32_t strideFloats = rounded * 4;
-	uint32_t strideBytes = (strideFloats + 0xf) & ~0xf;
-	uint32_t stride2 = (rounded * 0xc + 0xf) & ~0xf;
-	uint16_t tail = (uint16_t)(((uint16_t)((int)param_1 + 0x87) & 0xfff8) - (uint16_t)(int)param_1);
-	*(uint16_t*)((char*)param_1 + 0x7e) = tail;
-	param_1[0x1e] = strideBytes;
-	param_1[0x14] = rounded * 3;
-	param_1[0x1d] = stride2;
-	uint32_t nch = *(uint8_t*)((char*)param_1 + 0x21);
+
+	// The window in frames, rounded to a multiple of 8.
+	int frames = (int)(system->mSampleRate * windowMs * 0.001f);
+	if (frames % 8 != 0)
+	{
+		int whole = frames & ~7;
+		if (frames - whole > 4)
+			whole += 8;
+		frames = whole;
+	}
+
+	const int channels = self->mOutputChannels;
+	self->mChannelsOffset = (unsigned short)((((unsigned int)self + 0x87) & ~7) - (unsigned int)self);
+	const int windowBytes = AlignSize(frames * (int)sizeof(float));
+	const int outputFrames = frames * 3;
+	const int outputBytes = AlignSize(outputFrames * (int)sizeof(float));
+	self->mWindowBytes = windowBytes;
+	self->mOutputFrames = outputFrames;
+	self->mOutputBytes = outputBytes;
+	TimeStretchChannel* const channel = self->Channels();
+
+	// One allocation holds the buffers of all channels and the two windows.
 	int total = 0;
-	for (uint32_t i = nch; i != 0; i--)
-		total += strideBytes * 2 + stride2;
-	if (mode == 1)
-		total += strideBytes * 2;
-	int base = (int)sys_of((int)param_1)->Alloc(total, "rw::audio::core::TimeStretch - Samples Buffers", 0x10, 0);
-	param_1[0xc] = base;
-	if (nch != 0)
+	for (int i = 0; i < channels; i++)
 	{
-		int* pi5 = (int*)((int)param_1 + tail + 8);
-		int* pi7 = (int*)((int)param_1 + tail + 0xc);
-		for (uint32_t i = 0; i < nch; i++)
-		{
-			uint32_t a = (base + 0xf) & ~0xf;
-			pi5[-1] = a;
-			base = a + strideBytes;
-			*pi5 = base;
-			base += strideBytes;
-			*pi7 = base;
-			base += stride2;
-			pi5 += 7;
-			pi7 += 7;
-		}
+		for (int j = 0; j < 3; j++)
+			total = AlignSize(total) + BufferBytes(j, windowBytes, outputBytes);
 	}
 	if (mode == 1)
 	{
-		uint32_t a = (base + 0xf) & ~0xf;
-		param_1[10] = a;
-		param_1[0xb] = a + strideBytes;
+		for (int j = 0; j < 2; j++)
+			total = AlignSize(total) + BufferBytes(j, windowBytes, outputBytes);
 	}
-	param_1[0xe] = 0x3f800000;
-	param_1[0x13] = rounded;
-	param_1[0x11] = 0x3f800000;
-	param_1[0x16] = nch;
-	*(float*)(param_1 + 0x12) = scale;
-	param_1[0x15] = count;
-	param_1[0x10] = mode;
-	param_1[9] = 0;
-	param_1[0x17] = 0;
-	*(uint8_t*)((char*)param_1 + 0x7c) = 0;
-	param_1[0x1c] = 0;
-	param_1[0x1b] = 0;
-	if (nch != 0)
+	char* cursor = (char*)system->Alloc((unsigned int)total, "rw::audio::core::TimeStretch - Samples Buffers", 0x10, 0);
+	self->mpSampleBuffers = cursor;
+	for (int i = 0; i < channels; i++)
 	{
-		char* p = (char*)param_1 + tail + 0x18;
-		for (uint32_t i = nch; i != 0; i--)
-		{
-			*(float*)(p - 0x18) = 0.0f;
-			*(int*)(p - 4) = 0;
-			*(int*)p = 0;
-			p += 0x1c;
-		}
+		for (int j = 0; j < 2; j++)
+			TakeBuffer(&channel[i].mpHistory[j], &cursor, windowBytes);
+		TakeBuffer(&channel[i].mpOutput, &cursor, outputBytes);
 	}
-	return 1;
+	if (mode == 1)
+	{
+		for (int j = 0; j < 2; j++)
+			TakeBuffer(&self->mpWindow[j], &cursor, windowBytes);
+	}
+
+	self->mAttributes[0].mFloat = g_14a814c;
+	self->mStretch = g_14a814c;
+	self->mWindowFrames = frames;
+	self->mChannels = channels;
+	self->mWindowMs = windowMs;
+	self->mSearchSteps = searchSteps;
+	self->mMode = mode;
+	self->mField24 = 0;
+	self->mField5c = 0;
+	self->mStarted = false;
+	self->mField70 = 0;
+	self->mField6c = 0;
+	for (int i = 0; i < channels; i++)
+	{
+		channel[i].mPhase = 0.0f;
+		channel[i].mReadIndex = 0;
+		channel[i].mWriteIndex = 0;
+	}
+	return true;
 }
 
 // ---------------------------------------------------------------------------
