@@ -5997,12 +5997,10 @@ static __declspec(noinline) void sOnGetHitAI(char* cell, int source)
   const cAIData* selectedAI;
   switch (*(int*)(*(int*)(gCellGame + 0x5190) + 0x7c)) {
     case 0:
-      selectedAI = &def->ai_easy;
-      if (selectedAI->type == -1) selectedAI = &def->ai;
+      selectedAI = def->ai_easy.type == -1 ? &def->ai : &def->ai_easy;
       break;
     case 2:
-      selectedAI = &def->ai_hard;
-      if (selectedAI->type == -1) selectedAI = &def->ai;
+      selectedAI = def->ai_hard.type == -1 ? &def->ai : &def->ai_hard;
       break;
     case 1:
       selectedAI = &def->ai;

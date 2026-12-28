@@ -879,7 +879,8 @@ extern "C" void  __fastcall AutoRefAssign(void** dst, void* val);
 // @ 0x00b0ceb0
 int cKeySlotList::NextRun(u32 i) const
 {
-    if ((bool)((mpSlots[i].mBits >> 30) & 1))
+    bool last = ((mpSlots[i].mBits >> 30) & 1) != 0;
+    if (last)
         return 0x3fffffff;
     const KeySlot* p = mpSlots + i;
     u32 value;
@@ -887,9 +888,11 @@ int cKeySlotList::NextRun(u32 i) const
         ++p;
         value = p->mBits;
         ++i;
-        if (!(bool)((value >> 31) & 1))
+        bool empty = ((value >> 31) & 1) != 0;
+        if (!empty)
             return i;
-    } while (!(bool)((value >> 30) & 1));
+        last = ((value >> 30) & 1) != 0;
+    } while (!last);
     return 0x3fffffff;
 }
 
