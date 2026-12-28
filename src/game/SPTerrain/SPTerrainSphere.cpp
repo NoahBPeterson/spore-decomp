@@ -2211,7 +2211,6 @@ extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64* out);  // IAT 0x013cc2b8
 #undef V
 double __fastcall FUN_00fb9aa0(int self);                               // 0x00fb9aa0
-float  __fastcall FUN_00fb8a00_fastcall(void* self);  // 0x00fb8a00 (alias: this function calls it with the thiscall-style getter spelling)
 namespace SP { unsigned int GetTerraformPlanetType(float r); }
 using SP::GetTerraformPlanetType;    // 0x00fc1fd0
 __forceinline void   FUN_00777ae0(uint32_t shader, const void* data, int zero) { FUN_00777ae0((unsigned short)shader, (void*)data, (char)zero); }   // 0x00777ae0
@@ -2675,8 +2674,6 @@ struct RasterRes {
     uint8_t  pad00[0x0c];
     uint16_t mWidth;       // +0x0c
     uint16_t mHeight;      // +0x0e
-    bool Lock(int a, int b, void** out);   // 0x011ef750 (ret 0xc)
-    void Unlock(void** out);               // 0x011ef880 (ret 4)
 };
 struct RasterObj {
     RasterRes* mpRes;      // +0x00
@@ -8497,60 +8494,60 @@ void cTS142::FUN_00f9c010(int idx)
     ((ImgSlot*)((uint8_t*)this + 0x178 + idx * 4))->GetImageResource(c);
 }
 
+struct ColorMapVertex {
+    cSPVector3 position;
+    uint32_t color;
+    cSPVector3 texCoord;
+};
+// The texture's raster, loaded first when it is not there yet.
+static __forceinline rw::graphics::Raster* LoadedRaster(RasterObj* texture)
+{
+    EnsureRaster(texture);
+    return (rw::graphics::Raster*)texture->mpRes;
+}
+
 // @ 0x00f9c0d0
+// Renders one face of the terrain colour map, copies it back into the map and samples two pixels of the view frame's texture 13.
 void cTS142::FUN_00f9c0d0(int face, void* renderStats)
 {
-    void* mm = SP_MaterialManager();
-    void* mat = ((Tp1)VTO(mm, 0x28))(mm, 0x78a45ffb);
+    ColorMapVertex* vertices;
+    uint32_t stride;
+    void* materials = SP_MaterialManager();
+    void* material = ((Tp1)VTO(materials, 0x28))(materials, 0x78a45ffb);
     g_renderViewer.SetTexture(g_dat016c9e40);
     if (g_renderViewer.Update()) {
-        void* buf = 0;
-        void* extra = 0;
-        if (FUN_006ddcc0(3, 4, &buf, &extra)) {
-            memset(buf, 0, 0x70);
-            float* m = (float*)buf;
-            m[4] = 0.0f; m[5] = 0.0f; m[6] = 0.0f;
-            m[0xb] = 1.0f; m[0xc] = 0.0f; m[0xd] = 0.0f;
-            m[0x12] = 1.0f; m[0x13] = 1.0f; m[0x14] = 0.0f;
-            m[0x19] = 0.0f; m[0x1a] = 1.0f; m[0x1b] = 0.0f;
-            m[0] = -1.0f; m[1] = 1.0f; m[2] = 0.0f;
-            m[7] = 1.0f; m[8] = 1.0f; m[9] = 0.0f;
-            m[0xe] = 1.0f; m[0xf] = -1.0f; m[0x10] = 0.0f;
-            m[0x15] = -1.0f; m[0x16] = -1.0f; m[0x17] = 0.0f;
-            FUN_006ddd80(3, mat, g_dat016c9e44[face], renderStats);
+        if (FUN_006ddcc0(3, 4, &vertices, &stride)) {
+            memset(vertices, 0, 4 * sizeof(ColorMapVertex));
+            vertices[0].texCoord = cSPVector3(0.0f, 0.0f, 0.0f);
+            vertices[1].texCoord = cSPVector3(1.0f, 0.0f, 0.0f);
+            vertices[2].texCoord = cSPVector3(1.0f, 1.0f, 0.0f);
+            vertices[3].texCoord = cSPVector3(0.0f, 1.0f, 0.0f);
+            vertices[0].position = cSPVector3(-1.0f, 1.0f, 0.0f);
+            vertices[1].position = cSPVector3(1.0f, 1.0f, 0.0f);
+            vertices[2].position = cSPVector3(1.0f, -1.0f, 0.0f);
+            vertices[3].position = cSPVector3(-1.0f, -1.0f, 0.0f);
+            FUN_006ddd80(3, material, g_dat016c9e44[face], renderStats);
         }
         g_renderViewer.Reset();
     }
-    TerrainEditor* ed = (TerrainEditor*)SP_TerrainEditor();
-    if (ed->IsEditing())
+    if (((TerrainEditor*)SP_TerrainEditor())->IsEditing())
         return;
 
-    ColorMap* colorMap = (ColorMap*)mpMapSet->mMaps[3];
-    uint32_t faceSize = colorMap->mFaceSize;
-    uint32_t* faceData = colorMap->mpData + (uint32_t)face * faceSize * faceSize;
-    void* rtt = FUN_0067dda0();
-    ((Tv3)VTO(rtt, 0x30))(rtt, g_colorMap[0], g_colorMap[1], faceData);
+    ColorMap* colorMap = mpMapSet->mMaps[3];
+    uint32_t* faceData = colorMap->mpData + colorMap->mFaceSize * colorMap->mFaceSize * face;
+    void* graphics = FUN_0067dda0();
+    ((Tv3)VTO(graphics, 0x30))(graphics, g_colorMap[0], g_colorMap[1], faceData);
     colorMap->mModCount++;
 
-    ViewFrame_s00f9_b620* frame = (ViewFrame_s00f9_b620*)((Tvp)VTO(this, 0x10))(this);
-    RasterObj** streams = frame->mStreams;
-    RasterObj* r = streams[13];
-    EnsureRaster(r);
-    int w = r->mpRes->mWidth;
-    r = streams[13];
-    EnsureRaster(r);
-    int h = r->mpRes->mHeight;
-    r = streams[13];
-    EnsureRaster(r);
-    void* locked = 0;
-    if (r->mpRes->Lock(1, 0, &locked)) {
-        FUN_00f96920((const uint8_t*)locked, w, h, FUN_00fb8a00_fastcall(mp20c), 0.0f,
-                     &mF1EC[0], &mF1EC[1], &mF1EC[2], &mF1EC[3]);
-        FUN_00f96920((const uint8_t*)locked, w, h, FUN_00fb8a00_fastcall(mp20c), 1.0f,
-                     &mF1EC[4], &mF1EC[5], &mF1EC[6], &mF1EC[7]);
-        r = streams[13];
-        EnsureRaster(r);
-        r->mpRes->Unlock(&locked);
+    RasterObj** textures = ((ViewFrame_s00f9_b620*)((Tvp)VTO(this, 0x10))(this))->mStreams;
+    const int width = LoadedRaster(textures[13])->GetWidth();
+    const int height = LoadedRaster(textures[13])->GetHeight();
+    rw::graphics::Raster::Locked locked;
+    if (LoadedRaster(textures[13])->Lock(1, 0, locked)) {
+        const uint8_t* pixels = (const uint8_t*)locked.pixelData;
+        FUN_00f96920(pixels, width, height, ((StateObj_s00fb_8a00*)mp20c)->GetF(), 0.0f, &mF1EC[0], &mF1EC[1], &mF1EC[2], &mF1EC[3]);
+        FUN_00f96920(pixels, width, height, ((StateObj_s00fb_8a00*)mp20c)->GetF(), 1.0f, &mF1EC[4], &mF1EC[5], &mF1EC[6], &mF1EC[7]);
+        LoadedRaster(textures[13])->Unlock(locked);
     }
 }
 

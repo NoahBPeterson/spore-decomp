@@ -2953,8 +2953,7 @@ float S898390::get(int idx)
             v = mVec444.size();
         if ((unsigned)v > 0)
             v--;
-        Rec_s00898390* p = mp46C;
-        return p[v].f[3] + p[v].f[1];
+        return mp46C[v].f[3] + mp46C[v].f[1];
     }
     return 0.0f;
 }
@@ -4964,5 +4963,113 @@ void EA::Text::Typesetter::SubstituteEllipsis()
                 break;
             mLineLayout.mGlyphIndexArray[i] = index;
         }
+    }
+}
+
+// ---- Typesetter::UpdateLineState
+struct TextRun_s00898820 {
+    const wchar_t* mpText;
+    uint32_t       mnTextSize;
+};
+namespace EA { namespace Text {
+class CharacterBreakIterator {
+public:
+    uint32_t GetNextCharBreak();                // 0x00888240
+};
+}}  // namespace EA::Text
+class BreakIterator_s00898820 {
+public:
+    __forceinline BreakIterator_s00898820(const TextRun_s00898820* pTextRunArray, uint32_t nTextRunArraySize)
+    {
+        SetTextRunArray(pTextRunArray, nTextRunArraySize, 0, 0, 0xffffffff);
+        mpLayoutContext = 0;
+    }
+    void SetTextRunArray(const TextRun_s00898820* pArray, uint32_t nArraySize, uint32_t a, uint32_t b, uint32_t c);  // 0x0088f790
+    uint32_t SetPosition(uint32_t position);                                                                         // 0x00888220
+
+    uint32_t    mIterator[7];                   // +0x00  TextRunIterator
+    const void* mpLayoutContext;                // +0x1c
+};
+enum { kLineBreakAllowable_s00898820 = 2 | 4 | 8, kLineBreakHard_s00898820 = 8 };
+class LineBreakIterator_s00898820 : public BreakIterator_s00898820 {
+public:
+    __forceinline LineBreakIterator_s00898820(const TextRun_s00898820* pTextRunArray, uint32_t nTextRunArraySize)
+        : BreakIterator_s00898820(pTextRunArray, nTextRunArraySize), mLineBreakType(0) {}
+    uint32_t GetNextLineBreak(int lineBreakFlags);                                                                   // 0x00888ef0
+
+    int mLineBreakType;                         // +0x20
+};
+
+// Decides whether the characters laid out so far fill the line, and where it breaks: at the last line break that fits,
+// or inside a word when the wrap mode asks for it.
+// @ 0x00898820
+void EA::Text::Typesetter::UpdateLineState()
+{
+    uint32_t prevBreak = 0;
+    const uint32_t count = mLineLayout.mCharArray.length();
+    if (count) {
+        const TextRun_s00898820 textRun = { mLineLayout.mCharArray.mpBegin, count };
+        LineBreakIterator_s00898820 lineBreaks(&textRun, 1);
+        const float space = mfLayoutSpace;
+        float prevWidth = 0.0f;
+
+        TextWrap wrap;
+        if (mbEllipsize)
+            wrap = kTWNone;
+        else if (mLayoutSettings.mTextStyleDefault.mTextWrap == kTWWrap)
+            wrap = kTWEmergency;
+        else
+            wrap = mLayoutSettings.mTextStyleDefault.mTextWrap;
+
+        uint32_t lineBreak;
+        float width;
+        do {
+            lineBreak = lineBreaks.GetNextLineBreak(kLineBreakAllowable_s00898820);
+            width = ((ns00898390::S898390*)this)->get(lineBreak);
+            if (width > space && wrap != kTWNone) {
+                if (wrap == kTWHard) {
+                    mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+                    mLineLayout.mLineMetrics.mfSpace = width;
+                } else if (wrap == kTWSoft || (wrap == kTWEmergency && prevBreak == 0)) {
+                    uint32_t lineLength = lineBreak;
+                    float lineWidth = width;
+                    BreakIterator_s00898820 charBreaks(&textRun, 1);
+                    charBreaks.SetPosition(prevBreak);
+                    while (prevBreak < count) {
+                        const uint32_t charBreak = ((CharacterBreakIterator&)charBreaks).GetNextCharBreak();
+                        const float charWidth = ((ns00898390::S898390*)this)->get(charBreak);
+                        if (charWidth > space) {
+                            mLineLayout.mLineMetrics.mnLineLength = lineLength;
+                            mLineLayout.mLineMetrics.mfSpace = lineWidth;
+                            break;
+                        }
+                        lineLength = charBreak;
+                        lineWidth = charWidth;
+                    }
+                } else if (prevBreak > 0) {
+                    mLineLayout.mLineMetrics.mnLineLength = prevBreak;
+                    mLineLayout.mLineMetrics.mfSpace = prevWidth;
+                } else {
+                    mLineLayout.mLineMetrics.mnLineLength = 0;
+                    mLineLayout.mLineMetrics.mfSpace = 0.0f;
+                    mLineState = kLineStatePartial;
+                    return;
+                }
+                mLineState = kLineStateFull;
+                return;
+            }
+            if (lineBreak != count && lineBreaks.mLineBreakType == kLineBreakHard_s00898820) {
+                mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+                mLineState = kLineStateFull;
+                mLineLayout.mLineMetrics.mfSpace = width;
+                return;
+            }
+            prevBreak = lineBreak;
+            prevWidth = width;
+        } while (lineBreak < count);
+
+        mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+        mLineState = kLineStatePartial;
+        mLineLayout.mLineMetrics.mfSpace = width;
     }
 }

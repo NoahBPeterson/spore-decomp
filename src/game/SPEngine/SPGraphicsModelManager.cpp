@@ -1807,7 +1807,7 @@ struct HierGrid {
 };
 bool __cdecl FilterModelSphere(Node* item, const void* sphere, void* ctx);    // 0x00748800 (anonymous ns)
 bool __cdecl FilterModelFrustum(Node* item, const void* frustum, void* ctx);  // 0x007460b0 (anonymous ns)
-bool __cdecl FilterModelShape(Node* item, const void* p, float f, void* ctx); // 0x00748530
+bool __cdecl FilterModelShape(const SP::cMWModelInternal* model, const ::cSPVector3& center, float radius, const SP::cMWPickInfo& info);  // 0x00748530
 struct cModelWorld_s0074_e2b0 {
     char pad0[0x118];
     HierGrid mHierGrid;        // +0x118
@@ -6146,57 +6146,6 @@ __declspec(noinline) extern "C" RCElemV_748470* FUN_00748470(RCElemV_748470* fir
     return dst;
 }
 
-// @ 0x00748530
-int FilterModelSphere(CullModel_s0074_7920* model, float* pos, float radius, SphereArg* arg)
-{
-    cSPTransform_s0074_7920 local;
-    memset(&local, 0, sizeof(local));
-    local.mTranslation.x = gModelOrigin[0];
-    local.mTranslation.y = gModelOrigin[1];
-    local.mTranslation.z = gModelOrigin[2];
-    local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, gIdentity3);
-    if (!(model->mFlags & 1)) return 1;
-    if (!((arg->a == 0 && arg->b == 0) ||
-          (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
-        return 1;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 1;
-    if (arg->cb != 0 && !arg->cb((char*)model + 8))
-        return 1;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-    cSPTransform_Assign(&local, model->mXform);
-    if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
-        local.mScale = g_f1485720;
-    }
-    float dx = pos[0] - local.mTranslation.x;
-    float dy = pos[1] - local.mTranslation.y;
-    float dz = pos[2] - local.mTranslation.z;
-    float reach = model->mRadius * local.mScale + radius;
-    if (reach * reach <= dx * dx + dy * dy + dz * dz)
-        return 1;
-    if (b >= 3 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
-        char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        return cModelInstance_PickLine(model->mInst1, pos, radius, tmp, b == 3) == 0;
-    }
-    if (b >= 2 && model->mInst2 != 0 && *(int*)((char*)model->mInst2 + 0xcc) != 0) {
-        char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        return cModelInstance_PickLine(model->mInst2, pos, radius, tmp, true) == 0;
-    }
-    if (b >= 1 && model->mBoxMinX <= model->mBoxMaxX) {
-        Vector3 p = { pos[0], pos[1], pos[2] };
-        float r = radius;
-        local.FUN_004ff6d0(&p);
-        if (local.mScale != g_f1485720)
-            r = radius / local.mScale;
-        return BoxDistSq(&p.x, r, &model->mBoxMinX) == 0;
-    }
-    return 0;
-}
-
 // eastl::bitset<64> as the pick queries use it.
 struct PickGroups {
     uint32_t mWord[2];
@@ -6249,6 +6198,51 @@ static __forceinline float DistanceSquared(const cSPBoundingBox& box, const Vect
     AddAxisDistance(result, p.y, box.mMin.y, box.mMax.y);
     AddAxisDistance(result, p.z, box.mMin.z, box.mMax.z);
     return result;
+}
+
+typedef bool (__cdecl* SphereHitsBoxFn)(const cSPVector3& center, float radius, const cSPBoundingBox& box);
+
+static __forceinline float DistanceSquared(const ::cSPVector3& a, const Vector3& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return x * x + y * y + z * z;
+}
+
+// @ 0x00748530
+// Kd-tree filter of a sphere query: true means "leave this model out".
+bool FilterModelShape(const SP::cMWModelInternal* model, const ::cSPVector3& center, float radius, const SP::cMWPickInfo& info)
+{
+    int level;
+    Xf_s0074_9370 transform;
+    if (!GetPickSetup(model, info, level, transform))
+        return true;
+    const float reach = model->mBoundingRadius * transform.mScale + radius;
+    if (!(DistanceSquared(center, transform.mTranslation) < reach * reach))
+        return true;
+    if (level >= 3 && model->mModelInstance[0].mpObject && *(int*)((char*)model->mModelInstance[0].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[0].mpObject;
+        return !instance->PickLine(&center.x, radius, (cTransformData const*)world, level == 3);
+    }
+    if (level >= 2 && model->mModelInstance[4].mpObject && *(int*)((char*)model->mModelInstance[4].mpObject + 0xcc)) {
+        char world[sizeof(::cSPTransform)];
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        SP::cModelInstanceRetail* const instance = (SP::cModelInstanceRetail*)model->mModelInstance[4].mpObject;
+        return !instance->PickLine(&center.x, radius, (cTransformData const*)world, true);
+    }
+    if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        ::cSPVector3 localCenter;
+        localCenter.x = center.x;
+        localCenter.y = center.y;
+        localCenter.z = center.z;
+        float localRadius = radius;
+        ((const ::cSPTransform&)transform).BackTransformPoint(localCenter);
+        if (transform.mScale != 1.0f)
+            localRadius = radius / transform.mScale;
+        return !((SphereHitsBoxFn)BoxDistSq)(localCenter, localRadius, model->mBoundingBox);
+    }
+    return false;
 }
 
 // @ 0x00748800
@@ -6360,14 +6354,6 @@ bool SP::cModelWorld::PickAgainstModel(const ::cSPVector3& start, const ::cSPVec
             return false;
     }
     return true;
-}
-
-typedef bool (__cdecl* SphereHitsBoxFn)(const cSPVector3& center, float radius, const cSPBoundingBox& box);
-
-static __forceinline float DistanceSquared(const ::cSPVector3& a, const Vector3& b)
-{
-    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
-    return x * x + y * y + z * z;
 }
 
 // @ 0x00749e50
@@ -8127,14 +8113,14 @@ bool cModelWorld_s0074_e2b0::FindModelsInShape(const void* p, float f, ModelVec*
         int n = mHierGrid.QueryShape(f, p, 0x400, items);
         for (int i = 0; i < n; ++i) {
             Node* item = items[i];
-            if (!FilterModelShape(item, p, f, ctx)) {
+            if (!FilterModelShape((const SP::cMWModelInternal*)item, *(const ::cSPVector3*)p, f, *(const SP::cMWPickInfo*)ctx)) {
                 void* model = item ? (void*)(item + 1) : 0;
                 out->push_back(model);
             }
         }
     } else {
         for (Node* it = mGroupList.next; it != &mGroupList; it = it->next) {
-            if (!FilterModelShape(it, p, f, ctx)) {
+            if (!FilterModelShape((const SP::cMWModelInternal*)it, *(const ::cSPVector3*)p, f, *(const SP::cMWPickInfo*)ctx)) {
                 void* model = it ? (void*)(it + 1) : 0;
                 out->push_back(model);
             }

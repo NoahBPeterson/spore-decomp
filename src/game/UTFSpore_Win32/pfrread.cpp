@@ -180,76 +180,6 @@ struct PFRClass { // 0x1f0
     int32                glyphExists;        // +0x1ec .. +0x1ef
 };
 
-struct tsiStrikeMap {
-    uint8  reserved_00[0x68];
-    uint8* metricsHdr; // +0x68 (+0x10 -> int16* metric table)
-};
-
-struct tsiExtractCtx_t {
-    tsiMemObject* mem;            // +0x000
-    void*         in;             // +0x004
-    uint8         reserved_08[0x18];
-    void*         allocOwner;     // +0x020
-    void*         allocFn;        // +0x024
-    int32         hasAllocHook;   // +0x028
-    uint8         reserved_2c[4];
-    int32         ownBuffer;      // +0x030
-    uint8         reserved_34[0x118];
-    int32         mlScale1;       // +0x14c
-    uint8         reserved_150[0x10];
-    int32         mlScale2;       // +0x160
-    uint8         reserved_164[0x20];
-    tsiStrikeMap* mpStrikeMap;    // +0x184
-    uint8         reserved_188[0x68];
-};
-
-struct tsiBmapCharCtx_t {
-    uint8 reserved_00[0x1c];
-    uint8 mbVertical; // +0x1c
-    uint8 reserved_1d[0x19];
-    uint8 mbFlags;    // +0x36
-};
-
-struct tsiBitMapGlyph_t {
-    uint16 mwGlyphIndex;  // +0x00
-    uint8  mbGreyScale;   // +0x02
-    uint8  mbInvert;      // +0x03
-    uint16 mwPPemX;       // +0x04
-    uint16 mwPPemY;       // +0x06
-    uint16 mwWidth;       // +0x08
-    uint16 mwHeight;      // +0x0a
-    int32  mlBearingX;    // +0x0c
-    int32  mlBearingY;    // +0x10
-    uint32 mlAdvance;     // +0x14
-    uint8* mpGpsPtr;      // +0x18
-    uint32 mlBytesPerRow; // +0x1c
-    uint32 mlGpsSize;     // +0x20
-    uint32 mlGpsOffset;   // +0x24
-    uint32 mlGpsOffset2;  // +0x28
-    uint8  mbInvertBitmap;// +0x2c
-    uint8  reserved_2d[3];
-    uint8* mpBaseAddr;    // +0x30
-    uint8  reserved_34[0x8];
-    uint8* mpTempBuffer;  // +0x3c
-    uint8* mpDst;         // +0x40
-};
-
-struct tsiRunCtx_t {
-    uint8  mbKind;     // +0x00
-    uint8  mbInvert;   // +0x01
-    uint8  reserved_02[2];
-    int16  mwPPemX;    // +0x04
-    int16  mwPPemY;    // +0x06
-    int32  mlStrike;   // +0x08
-    uint8* mpSavedCur; // +0x0c
-    uint8  reserved_10[4];
-    uint8* mpCur;      // +0x14
-    uint8  reserved_18[0xc];
-    int16  mwRowCount; // +0x24
-    uint8  reserved_26[2];
-    uint32 mlStride;   // +0x28
-};
-
 struct PFROutline {
     tsiMemObject* mem;           // +0x000
     uint8         reserved_04[0xf8];
@@ -306,15 +236,29 @@ struct PFROutline {
     int16*        edgeYExtra;    // +0x374
 };
 
+struct T2KSbitsHmtx {
+    uint8     reserved_00[0x10];
+    uint16*   advanceWidths; // +0x10
+};
+
 struct T2KSbitsFontHolder {
     uint8     reserved_00[0x28];
     PFRClass* pfr; // +0x28
+    uint8     reserved_2c[0x3c];
+    T2KSbitsHmtx* hmtx; // +0x68
 };
 
 struct T2KSbitsCtx {
-    uint8               reserved_00[0x1c];
+    uint8               reserved_00[4];
+    tsiMemObject*       mem;            // +0x04
+    uint8               reserved_08[0x14];
     int                 hasSbits;       // +0x1c
-    uint8               reserved_20[0xac];
+    void*               allocatorOwner; // +0x20
+    void*             (*allocate)(void* owner, uint32 size); // +0x24
+    int                 hasAllocator;   // +0x28
+    uint8               reserved_2c[4];
+    int                 ownsBitmap;     // +0x30
+    uint8               reserved_34[0x98];
     int                 hasHoriMetrics; // +0xcc
     int                 horiBearingX;   // +0xd0
     int                 horiBearingY;   // +0xd4
@@ -334,7 +278,14 @@ struct T2KSbitsCtx {
     int                 height;         // +0x110
     int                 bytesPerRow;    // +0x114
     void*               bitmapData;     // +0x118
-    uint8               reserved_11c[0x68];
+    uint8               reserved_11c[0xc];
+    int                 xPixelsPerEm;   // +0x128
+    int                 yPixelsPerEm;   // +0x12c
+    uint8               reserved_130[0x1c];
+    int                 xScale;         // +0x14c
+    uint8               reserved_150[0x10];
+    int                 yScale;         // +0x160
+    uint8               reserved_164[0x20];
     T2KSbitsFontHolder* fontHolder;     // +0x184
 };
 
@@ -416,7 +367,6 @@ static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* 
     *oy = p->tcb[5] + b;
 }
 static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, int16* out);
-extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 f);      // 0x008b20b0
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
 static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type);     // 0x008b3680
 struct DecState_s008b1ed0;
@@ -427,7 +377,7 @@ static int16 g_foundKey = 0;
 
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
-void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
+static void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T2KSbitsCtx* ctx, PFRClass* pfr, char metricsOnly, int bufferMode); // 0x008b2250
 extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
 // FUN_008b2630 placeholder folded into PFR_ExtractStrokes (0x008b2630)
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
@@ -1212,8 +1162,8 @@ struct DecState_s008b1ed0 {
     uint16 f1a;
     uint16 f1c;
     uint16 f1e;
-    uint16 f20;
-    uint16 f22;
+    int16  f20;
+    int16  f22;
 };
 
 // @ 0x008b1ed0
@@ -1369,76 +1319,52 @@ void FUN_008b2050(DecState_s008b1ed0* p)
     } while (v1 == 0 || next[0] == 0);
 }
 
-struct KernItem_s008b20b0 {
-    uint16 w0;
-    uint16 w1;
-    int    count;
-    void*  data;
-};
-
-struct KernSub_s008b20b0 {
-    uint16 w0;
-    uint16 w1;
-    uint16 w2;
-    uint16 w3;
-    int    rest;
-};
-
-struct KernOut_s008b20b0 {
-    uint16 w0;
-    uint8  b2;
-    char   pad3;
-    uint16 w4;
-    uint16 w6;
-    char   pad8[0x30 - 0x08];
-    int    f30;
-    uint16 f34;
-    char   pad36[0x38 - 0x36];
-    int    f38;
+struct bmapChar_s008b20b0 {     // an entry of bmapStrike_tag::bmapDir
+    uint16 charCode;            // +0x00
+    uint16 pad02;
+    uint16 gpsSize;             // +0x04
+    uint16 pad06;
+    uint32 gpsOffset;           // +0x08
 };
 
 // @ 0x008b20b0
-// Two-pass kerning-list search; the output record arrives in ecx in the original.
-static int KernMatch(KernOut_s008b20b0* out, PFRClass* p, int16 key, char flag, int16 a, int16 b)
+// Finds the bitmap of a character in the strike of the given size and notes where it is stored. File-static in retail: cl
+// passes the first parameter in ecx.
+static __declspec(noinline) int FindBitmapChar(pfrGlyphInfoData_tag* info, PFRClass* p, uint16 key, uint8 greyScaleLevel, int16 xppm, int16 yppm)
 {
     int found = 0;
-    if (flag != 0)
-        return 0;
+    bmapStrike_tag* strike = 0;
+    uint8 hit = 0;
+    int i;
+    const uint xSize = (uint16)xppm;
+    const uint ySize = (uint16)yppm;
 
-    KernItem_s008b20b0* match = 0;
-    int idx = 0;
-    int i = 0;
-    int ok;
-    do {
-        if (i >= (int)(uint16)p->nBmapStrikes) {
-            if (!found)
-                return 0;
-            break;
-        }
-        KernItem_s008b20b0* e = (KernItem_s008b20b0*)p->bmapStrikes + idx;
-        ok = 0;
-        if (e->w0 == (uint16)a && e->w1 == (uint16)b) {
-            ok = 1;
-            match = e;
-        }
-        i++;
-        idx++;
-    } while (!ok);
+    if (greyScaleLevel != 0)
+        return found;
 
-    KernSub_s008b20b0* sub = (KernSub_s008b20b0*)match->data;
-    for (int j = 0;; j++) {
-        if (j >= match->count)
-            return found;
-        if (sub[j].w0 == (uint16)key) {
-            out->w4 = a;
-            out->w0 = key;
-            out->b2 = 0;
-            out->w6 = b;
-            out->f34 = sub[j].w2;
-            out->f38 = sub[j].rest;
-            out->f30 = 0;
-            found = 1;
-            break;
+    i = 0;
+    const int nStrikes = p->nBmapStrikes;
+    for (; !hit && i < nStrikes; i++) {
+        hit = 0;
+        if (p->bmapStrikes[i].xppm == xSize && p->bmapStrikes[i].yppm == ySize) {
+            hit = 1;
+            strike = p->bmapStrikes + i;
+        }
+    }
+    if (hit) {
+        for (i = 0, hit = 0; !hit && i < strike->nBmapChars; i++) {
+            hit = 0;
+            if (((bmapChar_s008b20b0*)strike->bmapDir)[i].charCode == key) {
+                hit = 1;
+                info->glyphIndex = key;
+                info->greyScaleLevel = 0;
+                info->ppemX = xppm;
+                info->ppemY = yppm;
+                info->gpsSize = ((bmapChar_s008b20b0*)strike->bmapDir)[i].gpsSize;
+                info->gpsOffset = ((bmapChar_s008b20b0*)strike->bmapDir)[i].gpsOffset;
+                info->gpsPtr = 0;
+                found = 1;
+            }
         }
     }
     return found;
@@ -1475,145 +1401,166 @@ static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, pfrGl
     }
 }
 
-// @ 0x008b2250
-void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode)
+void FUN_008b1f50(DecState_s008b1ed0* p);   // 0x008b1f50
+void FUN_008b1ff0(DecState_s008b1ed0* p);   // 0x008b1ff0
+void FUN_008b2050(DecState_s008b1ed0* p);   // 0x008b2050
+
+// The run readers of the three bitmap formats, indexed by the top two bits of the format byte.
+typedef void (*BitmapRunReader)(DecState_s008b1ed0*);
+static BitmapRunReader g_bitmapRunReaders[3] = { FUN_008b1f50, FUN_008b1ff0, FUN_008b2050 };   // 0x01432700
+
+static __forceinline int16 ReadInt16_s008b2250(uint8*& p)
 {
-    uint8* p = glyph->mpGpsPtr;
-    uint8  hdr = *p++;
+    const uint16 v = (uint16)((uint16)p[0] * (uint16)0x100 + (uint16)p[1]);
+    p += 2;
+    return (int16)v;
+}
 
-    int32  x0 = 0, y0 = 0;
-    uint32 w = 0, h = 0;
-    int32  adv = 0;
-    int32  advLo = 0, advHi = 0;
+static __forceinline int32 ReadInt24_s008b2250(uint8*& p)
+{
+    const int32 v = (((p[0] << 8) + p[1]) << 8) + p[2];
+    p += 3;
+    return v;
+}
 
-    switch (hdr & 3) {
+// @ 0x008b2250
+static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T2KSbitsCtx* ctx, PFRClass* pfr, char metricsOnly, int bufferMode)
+{
+    int32  y, x;
+    y = x = 0;
+    uint32 width = 0;
+    uint32 height = 0;
+    int32  advanceY;
+    int32  advanceX;
+    int32  advance;
+    uint8* p = info->gpsPtr;
+    const uint32 format = *p;
+    p++;
+
+    switch (format & 3) {
     case 0:
-        y0 = (int32)((int8)(p[0] & 0xf0)) << 12;
-        x0 = (int32)((int8)(uint8)(p[0] << 4)) << 12;
-        p += 1;
+        x = ((int32)(int8)*p >> 4) << 16;
+        y = (int32)(int8)(*p << 4) << 12;
+        p++;
         break;
     case 1:
-        y0 = (int32)(int8)p[0] << 16;
-        x0 = (int32)(int8)p[1] << 16;
-        p += 2;
+        x = (int32)(int8)*p++ << 16;
+        y = (int32)(int8)*p++ << 16;
         break;
     case 2:
-        y0 = (int32)(int16)((uint16)p[0] * 0x100 + (uint16)p[1]) << 8;
-        x0 = (int32)(int16)((uint16)p[2] * 0x100 + (uint16)p[3]) << 8;
-        p += 4;
+        x = ReadInt16_s008b2250(p);
+        x <<= 8;
+        y = (int32)ReadInt16_s008b2250(p) << 8;
         break;
-    default:
-        y0 = (int32)((uint32)(((uint16)p[0] << 8) + p[1]) << 16);
-        x0 = (int32)((uint32)(((uint16)p[2] << 8) + p[3]) << 16);
-        p += 4;
+    case 3:
+        x = ReadInt24_s008b2250(p) << 16;
+        y = ReadInt24_s008b2250(p) << 16;
         break;
     }
 
-    switch ((hdr >> 2) & 3) {
+    switch ((format >> 2) & 3) {
     case 0:
-        w = 0;
-        h = 0;
+        width = height = 0;
         break;
     case 1:
-        w = (uint32)(p[0] >> 4);
-        h = (uint32)(p[0] & 0xf);
-        p += 1;
+        width = (uint16)(uint8)(*p >> 4);
+        height = (uint16)(uint8)(*p & 0xf);
+        p++;
         break;
     case 2:
-        w = p[0];
-        h = p[1];
-        p += 2;
+        width = *p++;
+        height = *p++;
         break;
-    default:
-        w = (uint16)((uint16)p[0] * 0x100 + (uint16)p[1]);
-        h = (uint16)((uint16)p[2] * 0x100 + (uint16)p[3]);
-        p += 4;
+    case 3:
+        width = (uint16)ReadInt16_s008b2250(p);
+        height = (uint16)ReadInt16_s008b2250(p);
         break;
     }
 
-    switch ((hdr >> 4) & 3) {
-    case 0:
-    {
-        int32 scale = *reinterpret_cast<int8*>(&charCtx->mbVertical) ? ctx->mlScale2 : ctx->mlScale1;
-        (void)scale;
-        int32 metric = (int32)*reinterpret_cast<int16*>(
-            *reinterpret_cast<uint8**>(ctx->mpStrikeMap->metricsHdr + 0x10)
-            + (uint32)glyph->mwGlyphIndex * 2);
-        adv = util_FixMul(scale, metric) << 10;
-        if (scaleMode != 0)
-            adv = util_FixMul(adv, 0x40000);
+    advance = 0;
+    advanceX = 0;
+    advanceY = 0;
+    switch ((format >> 4) & 3) {
+    case 0: {
+        const int16 units = (int16)ctx->fontHolder->hmtx->advanceWidths[info->glyphIndex];
+        if (pfr->verticalEscapement)
+            advance = util_FixMul(ctx->yScale, units) << 10;
+        else
+            advance = util_FixMul(ctx->xScale, units) << 10;
+        if (bufferMode != 0)
+            advance = util_FixMul(advance, 0x40000);
         break;
     }
     case 1:
-        adv = (int32)(int8)*p << 16;
-        p += 1;
+        advance = (int32)(int8)*p++ << 16;
         break;
     case 2:
-        adv = (int32)(int16)((uint16)p[0] * 0x100 + (uint16)p[1]) << 8;
-        p += 2;
+        advance = (int32)ReadInt16_s008b2250(p) << 8;
         break;
-    default:
-        adv = (((uint32)p[0] << 8) + p[1]) << 8;
-        p += 3;
+    case 3:
+        advance = ReadInt24_s008b2250(p) << 8;
         break;
     }
+    if (pfr->verticalEscapement)
+        advanceY = advance;
+    else
+        advanceX = advance;
 
-    advLo = adv;
-    if (charCtx->mbVertical != 0) {
-        advHi = adv;
-        advLo = 0;
-    }
-
-    glyph->mwWidth  = (uint16)w;
-    glyph->mwHeight = (uint16)h;
-
-    if (raw != 0)
+    info->width = (uint16)width;
+    info->height = (uint16)height;
+    if (metricsOnly)
         return;
 
-    int32  stride = (int32)(w + 7) >> 3;
-    y0 = (int32)h * 0x10000 + y0;
-    (void)y0;
-    (void)x0;
+    const int32 left = x;
+    const int32 top = y + (info->height << 16);
+    info->greyScaleLevel = 0;
+    info->bytesPerRow = (uint16)((info->width + 7) / 8);
+    const uint32 nBytes = (uint16)info->height * info->bytesPerRow;
+    info->horiAdvance = advanceX;
+    info->vertAdvance = advanceY;
+    info->horiBearingX = info->vertBearingX = left;
+    info->horiBearingY = info->vertBearingY = top;
 
-    glyph->mlBearingX    = advLo;
-    uint32 nBytes        = (uint32)glyph->mwHeight * (uint32)stride;
-    glyph->mlBytesPerRow = (uint32)stride;
-    glyph->mbGreyScale   = 0;
-    glyph->mlBearingY    = advHi;
-    glyph->mlGpsOffset   = 0;
-    glyph->mlGpsOffset2  = 0;
-
-    if (scaleMode == 1) {
-        glyph->mpDst = glyph->mpBaseAddr;
+    if (bufferMode == 1) {
+        info->dst = info->tempBuffer;
     } else {
-        glyph->mpBaseAddr = 0;
-        ctx->ownBuffer = 0;
-        if (ctx->hasAllocHook != 0) {
-            typedef void* (__cdecl* alloc_fn)(void*, uint32);
-            glyph->mpBaseAddr = static_cast<uint8*>(reinterpret_cast<alloc_fn>(ctx->allocFn)(ctx->allocOwner, nBytes));
+        info->baseAddr = 0;
+        ctx->ownsBitmap = 0;
+        if (ctx->hasAllocator)
+            info->baseAddr = (uint8*)ctx->allocate(ctx->allocatorOwner, nBytes);
+        if (info->baseAddr == 0) {
+            info->baseAddr = (uint8*)tsi_AllocMem(ctx->mem, nBytes);
+            ctx->ownsBitmap = 1;
         }
-        if (glyph->mpBaseAddr == 0) {
-            glyph->mpBaseAddr = static_cast<uint8*>(tsi_AllocMem(static_cast<tsiMemObject*>(ctx->in), (int32)nBytes));
-            ctx->ownBuffer = 1;
-        }
-        glyph->mpDst = glyph->mpBaseAddr;
+        info->dst = info->baseAddr;
     }
-    memset(glyph->mpDst, 0, nBytes);
+    memset(info->dst, 0, nBytes);
 
-    if ((int16)glyph->mwHeight * (int16)glyph->mwWidth <= 0)
+    DecState_s008b1ed0 run;
+    run.f18 = (uint16)info->width;
+    run.f1a = (uint16)info->height;
+    run.remaining = (int16)run.f18 * (int16)run.f1a;
+    if (run.remaining <= 0)
         return;
-
-    tsiRunCtx_t run;
-    run.mbKind     = 0x80;
-    run.mbInvert   = (charCtx->mbFlags & 2) != 0 ? 1 : 0;
-    run.mwPPemX    = 0;
-    run.mwPPemY    = (int16)((charCtx->mbFlags & 1) ? 0 : 1);
-    run.mpCur = p;
-    memmove(&run.mpSavedCur, &p, sizeof(void*));
-    DecState_s008b1ed0* runs = reinterpret_cast<DecState_s008b1ed0*>(&run);
-    while (DecodeBitmapRuns(runs))
-        FUN_008b21a0((int16)runs->f1c, (int16)runs->f1e, (int16)runs->f20,
-                     reinterpret_cast<pfrGlyphInfoData_tag*>(glyph));
+    run.cur = p;
+    run.mask = 0x80;
+    run.f0c = 0;
+    run.f10 = 0;
+    run.cb = g_bitmapRunReaders[format >> 6];
+    run.f1c = 0;
+    run.f1e = 0;
+    if (pfr->bmapFlags & 2) {
+        info->invertBitmap = 1;
+        run.f20 = run.f1a - 1;
+        run.f22 = -1;
+    } else {
+        info->invertBitmap = 0;
+        run.f20 = 0;
+        run.f22 = 1;
+    }
+    run.xorFlag = (pfr->bmapFlags & 1) ? 0xff : 0;
+    while (DecodeBitmapRuns(&run))
+        FUN_008b21a0((int16)run.f1c, (int16)run.f1e, (int16)run.f20, info);
 }
 
 // @ 0x008b2630
@@ -1942,76 +1889,70 @@ extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key)
 }
 
 // @ 0x008b3440
-extern "C" uint PFR_GetSbits(T2KSbitsCtx* ctx, uint key, char noLoad, uint8 flags)
+extern "C" int PFR_GetSbits(T2KSbitsCtx* ctx, uint key, uint8 greyScaleLevel, uint8 flags)
 {
     uint result = 0;
-    if (noLoad != 0)
+    if (greyScaleLevel != 0)
         return 0;
 
     if (ctx->hasSbits != 0) {
-        PFRClass* pfr = ctx->fontHolder->pfr;
-        uint16 sx = pfr->gInfo.glyphIndex;
-        uint16 sy = pfr->gInfo.ppemX;
-        uint16 sz = pfr->gInfo.ppemY;
-        (void)sx;
+        const uint16 xppm = (uint16)ctx->xPixelsPerEm;
+        const uint16 yppm = (uint16)ctx->yPixelsPerEm;
+        pfrGlyphInfoData_tag* info = &ctx->fontHolder->pfr->gInfo;
+        uint16 glyphIndex;
 
-        if ((flags & 8) == 0)
-            key = tsi_PFRGetGlyphIndex(pfr, (int16)key);
+        if (flags & 8)
+            glyphIndex = (uint16)key;
+        else
+            glyphIndex = tsi_PFRGetGlyphIndex(ctx->fontHolder->pfr, key);
 
-        if ((pfr->gInfo.glyphIndex != (uint16)key || sy != pfr->gInfo.ppemX || sz != pfr->gInfo.ppemY) &&
-            (AddPointRange(pfr, (int16)key, 0, (int16)sy, (int16)sz),
-             pfr->gInfo.glyphIndex != (uint16)key || sy != pfr->gInfo.ppemX || sz != pfr->gInfo.ppemY)) {
-            return 0;
+        result = info->glyphIndex == glyphIndex && xppm == info->ppemX && yppm == info->ppemY;
+        if (!result) {
+            FindBitmapChar(info, ctx->fontHolder->pfr, glyphIndex, 0, xppm, yppm);
+            result = info->glyphIndex == glyphIndex && xppm == info->ppemX && yppm == info->ppemY;
         }
+        if (result) {
+            info->gpsPtr = (uint8*)tsi_AllocMem(ctx->fontHolder->pfr->mem, info->gpsSize);
+            if (info->gpsPtr == 0)
+                return 0;
 
-        result = 1;
-        void* buf = tsi_AllocMem(pfr->mem, pfr->gInfo.gpsSize);
-        pfr->gInfo.gpsPtr = static_cast<uint8*>(buf);
-        if (buf == 0)
-            return 0;
+            Seek_InputStream(ctx->fontHolder->pfr->in, ctx->fontHolder->pfr->firstGpsOffset + info->gpsOffset);
+            PeekInt16(ctx->fontHolder->pfr->in, info->gpsPtr, info->gpsSize);
+            PFR_ExtractBitMap(info, ctx, ctx->fontHolder->pfr, 0, 0);
+            tsi_DeAllocMem(ctx->fontHolder->pfr->mem, info->gpsPtr);
+            info->gpsPtr = 0;
+            if (flags & 0x20) {
+                tsi_DeAllocMem(ctx->fontHolder->pfr->mem, info->baseAddr);
+                info->baseAddr = 0;
+            }
 
-        Seek_InputStream(pfr->in, pfr->firstGpsOffset + pfr->gInfo.gpsOffset);
-        PeekInt16(pfr->in, pfr->gInfo.gpsPtr, pfr->gInfo.gpsSize);
-        PFR_ExtractBitMap(reinterpret_cast<tsiBitMapGlyph_t*>(pfr), 0, 0, 0, 0);
-        tsi_DeAllocMem(pfr->mem, pfr->gInfo.gpsPtr);
-        pfr->gInfo.gpsPtr = 0;
-        if (flags & 0x20) {
-            tsi_DeAllocMem(pfr->mem, pfr->gInfo.baseAddr);
-            pfr->gInfo.baseAddr = 0;
+            ctx->bitmapData = info->baseAddr;
+            info->baseAddr = 0;
+            ctx->horiBearingX = info->horiAdvance;
+            ctx->horiBearingY = 0;
+            ctx->bytesPerRow = info->bytesPerRow;
+            info->bytesPerRow = 0;
+            ctx->width = info->width;
+            ctx->height = info->height;
+
+            const int valid = 1;
+            ctx->hasHoriMetrics = valid;
+            ctx->horiAdvanceX = info->horiBearingX >> 10;
+            ctx->horiAdvanceY = info->horiBearingY >> 10;
+            ctx->horiBearingX2 = ctx->horiBearingX = info->horiAdvance;
+            ctx->horiBearingY2 = ctx->horiBearingY = info->vertAdvance;
+
+            ctx->hasVertMetrics = valid;
+            ctx->vertAdvanceX = info->vertBearingX >> 10;
+            ctx->vertAdvanceY = info->vertBearingY >> 10;
+            ctx->vertBearingY2 = ctx->vertBearingY = info->vertAdvance;
+            ctx->vertBearingX2 = ctx->vertBearingX = info->horiAdvance;
+
+            if (ctx->fontHolder->pfr->verticalEscapement)
+                ctx->hasHoriMetrics = 0;
+            else
+                ctx->hasVertMetrics = 0;
         }
-
-        ctx->bitmapData = pfr->gInfo.baseAddr;
-        pfr->gInfo.baseAddr = 0;
-        ctx->horiBearingX   = pfr->gInfo.horiAdvance;
-        ctx->horiBearingY   = 0;
-        ctx->bytesPerRow    = pfr->gInfo.bytesPerRow;
-        pfr->gInfo.bytesPerRow = 0;
-        ctx->width          = pfr->gInfo.width;
-        ctx->height         = pfr->gInfo.height;
-        ctx->hasHoriMetrics = 1;
-        ctx->horiAdvanceX   = pfr->gInfo.horiBearingX >> 10;
-        ctx->horiAdvanceY   = pfr->gInfo.horiBearingY >> 10;
-        int v = pfr->gInfo.horiAdvance;
-        ctx->horiBearingX   = v;
-        ctx->horiBearingX2  = v;
-        v = pfr->gInfo.vertBearingX;
-        ctx->horiBearingY   = v;
-        ctx->horiBearingY2  = v;
-        ctx->hasVertMetrics = 1;
-        ctx->vertAdvanceX   = pfr->gInfo.vertBearingX >> 10;
-        ctx->vertAdvanceY   = pfr->gInfo.vertBearingY >> 10;
-        v = pfr->gInfo.vertAdvance;
-        ctx->vertBearingY   = v;
-        ctx->vertBearingY2  = v;
-        v = pfr->gInfo.horiAdvance;
-        ctx->vertBearingX   = v;
-        ctx->vertBearingX2  = v;
-
-        if (pfr->verticalEscapement != 0) {
-            ctx->hasHoriMetrics = 0;
-            return 1;
-        }
-        ctx->hasVertMetrics = 0;
     }
     return result;
 }

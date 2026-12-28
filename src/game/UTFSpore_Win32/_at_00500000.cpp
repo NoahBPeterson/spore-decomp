@@ -3,6 +3,7 @@
 #include <string.h>
 #include <math.h>
 #include "SP/StrWriter.h"
+#include "SP/cITextureManager.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "SPGonzago/VectorOperators.h"
@@ -1949,32 +1950,7 @@ void __fastcall cCreatureAbility_Cleanup(cCreatureAbility_s00505850* self)
     }
 }
 
-struct TextureRegistry_s00506760 { void Find(unsigned int, unsigned int, int*, unsigned int, unsigned int, unsigned int); };
-struct TextureSink_s00506760 { void Add(const void*, const void*, int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" void* __cdecl GetTextureRegistry_s00506760();
-extern "C" void* __cdecl ResourceManager_s00506760();
 namespace EA { namespace Hash { uint32_t FNV1_String8(const char* str, uint32_t hash, int mode); } }
-extern "C" const char* const gSuffixes_s00506760[3];
-extern "C" void* __cdecl MapInsert_s00506760(void*, void*);
-extern "C" void __fastcall HasResource_s00506760(void*, unsigned int, unsigned int);
-
-// @ 0x00506760
-extern "C" void __fastcall AddTextures_s00506760(char* self, const unsigned int* key, unsigned int name,
-                                                 unsigned int a, unsigned int b, unsigned int c, int index)
-{
-    TextureRegistry_s00506760* registry = (TextureRegistry_s00506760*)GetTextureRegistry_s00506760();
-    if (index == -1)
-        registry->Find(name, 0, &index, 0, 0, 0);
-    char* node = (char*)MapInsert_s00506760(self + 0x3c, (void*)key[0]);
-    char* textures = node + 4;
-    void* rm = ResourceManager_s00506760();
-    for (int i = 0; i < 3; ++i) {
-        unsigned int tid = EA::Hash::FNV1_String8(gSuffixes_s00506760[i], key[0], 0);
-        unsigned int typeID = (0x21u << 8) | (0x6au << 16) | 1u;
-        HasResource_s00506760(rm, tid, typeID);
-    }
-    ((TextureSink_s00506760*)*(void**)(self + 8))->Add(key, textures, index, name, a, b, c);
-}
 
 // @ 0x00506a40
 extern "C" void __fastcall TextureSetData_dtor_s00506a40(void* self)
@@ -3273,7 +3249,11 @@ struct pair {
     T1 first;
     T2 second;
     pair(const T1& x, const T2& y) : first(x), second(y) {}
+    template <typename U, typename V>
+    pair(const pair<U, V>& p) : first(p.first), second(p.second) {}
 };
+template <typename T1, typename T2>
+inline pair<T1, T2> make_pair(T1 a, T2 b) { return pair<T1, T2>(a, b); }
 
 struct prime_rehash_policy_s00506760 {
     float mfMaxLoadFactor;
@@ -3527,6 +3507,69 @@ fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_t
     set_max_load_factor(10000.f);
 }
 } // namespace eastl
+
+// ---- the owner of the texture set map ----
+int GetSetting8();                                               // 0x00401080
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }              // 0x0067dd60
+extern "C" const char* const kTextureSuffixes[3];                // 0x013f1870
+struct TextureRegistry {
+    void Find(uint32_t name, uint32_t a, int* pIndex, uint32_t b, uint32_t c, uint32_t d);   // 0x0050bff0
+};
+struct TextureRegistryOwner { uint32_t pad[4]; TextureRegistry* mpRegistry; };   // +0x10
+inline TextureRegistry* GetTextureRegistry()
+{
+    TextureRegistryOwner* pOwner = (TextureRegistryOwner*)GetSetting8();
+    TextureRegistry* pRegistry = pOwner->mpRegistry;
+    return pRegistry;
+}
+// type ID of a texture resource: flags 1, type and group byte
+inline uint32_t MakeResourceTypeID(uint32_t type, uint32_t group)
+{
+    struct { uint32_t mLow : 8; uint32_t mGroup : 8; uint32_t mType : 8; uint32_t mPad : 6; uint32_t mFlags : 2; } id;
+    *(uint32_t*)&id = 0;
+    id.mFlags = 1;
+    id.mType = type;
+    id.mGroup = group;
+    return *(uint32_t*)&id;
+}
+struct TextureSink {
+    void Add(const uint32_t* pKey, TextureSetData* pTextures, int index, uint32_t name, uint32_t a, uint32_t b, uint32_t c);   // 0x00512400
+};
+typedef eastl::pair<const uint32_t, TextureSetData> TextureSetPair;
+struct TextureSetMap : eastl::fixed_hash_map {
+    eastl::insert_return_type insert(const TextureSetPair& value) { return DoInsertValue(*(const eastl::value_type*)&value, eastl::true_type()); }
+};
+struct TextureSetOwner {
+    uint32_t pad0[2];
+    TextureSink* mpSink;                    // +8
+    uint32_t pad1[(0x3c - 0xc) / 4];
+    TextureSetMap mTextureSets;             // +0x3c
+
+    void AddTextures(const uint32_t* pKey, uint32_t name, uint32_t a, uint32_t b, uint32_t c, int index);
+};
+
+// Adds a material's textures (one per suffix), loading them the first time its key is seen.
+// @ 0x00506760
+void TextureSetOwner::AddTextures(const uint32_t* pKey, uint32_t name, uint32_t a, uint32_t b, uint32_t c, int index)
+{
+    TextureRegistry* const pRegistry = GetTextureRegistry();
+    if (index == -1)
+        pRegistry->Find(name, 0, &index, 0, 0, 0);
+    const uint32_t textureSetID = pKey[0];
+    eastl::insert_return_type inserted;
+    inserted = mTextureSets.insert(eastl::make_pair(textureSetID, TextureSetData()));
+    TextureSetData* const pTextures = &inserted.mpNode->mValue.second;
+    if (inserted.second == true) {
+        SP::cITextureManager* const pResourceManager = (SP::cITextureManager*)SP::TextureManager();
+        for (int i = 0; i < 3; i++) {
+            const uint32_t textureID = EA::Hash::FNV1_String8(kTextureSuffixes[i], textureSetID, 0);
+            const uint32_t nType = MakeResourceTypeID(0x6a, 0x21);
+            if (pResourceManager->HasTexture(textureID, nType))
+                pTextures->mTextures[i] = (AtomicRefCounted*)pResourceManager->GetTexture(textureID, nType, (SP::cITextureManager::tUseFlags)4);
+        }
+    }
+    mpSink->Add(pKey, pTextures, index, name, a, b, c);
+}
 
 #pragma optimize("y", off)
 extern "C" unsigned char g_013ef094[];

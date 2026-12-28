@@ -24,3 +24,5 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ReadPacked@cNibbleReader@@QAEGXZ  008b2b30  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  _tsi_PFRGetGlyphByIndex  008b4cc0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?DecodeBitmapRuns@@YA_NPAUDecState_s008b1ed0@@@Z  008b1ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?FindBitmapChar@@YAHPAUpfrGlyphInfoData_tag@@PAUPFRClass@@GEFF@Z  008b20b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  _PFR_GetSbits  008b3440  /O2 /MD /Gy /TP /GS- /Isrc/game/include

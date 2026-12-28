@@ -1721,15 +1721,6 @@ struct NodePool_s00a2_e650 {
 void __cdecl FUN_011e0744(void*, void*, int);              // eastl::vector<bool>::DoInsertValue
 template<class R> static inline R vc0(void* o, int off)
 { return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
-template<class R, class A1> static inline R vc_s00a3_0460(void* o, int off, A1 a1)
-{ return ((R (__thiscall*)(void*, A1))(*(void***)o)[off / 4])(o, a1); }
-struct MapNode { u32 key; float val; u32 next; };
-struct SysMap {
-    void* f0;
-    MapNode** buckets;   // +4
-    u32       count;     // +8
-    void insert(u32 key, float val);
-};
 struct NodeMap {
     void* f0;
     int*  mpBuckets;       // +4
@@ -11293,14 +11284,15 @@ struct SoundVirtuals_00a2be10 {
     virtual void Release();
     virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void Stop(int reason, bool immediate);   // +0x18
-    int mHeader[3];
 };
+struct SoundMixable_00a2be10 : EA::Audio::IMixable { int mHeader[2]; };   // the sound's properties, at +0x04
 struct SoundNode_00a2be10 { SoundNode_00a2be10* mpNext; SoundNode_00a2be10* mpPrev; };
-struct Sound_00a2be10 : SoundVirtuals_00a2be10, SoundNode_00a2be10 {};
+struct Sound_00a2be10 : SoundVirtuals_00a2be10, SoundMixable_00a2be10, SoundNode_00a2be10 {};
 struct SoundRef_00a2be10 {
     Sound_00a2be10* mpObject;
-    SoundRef_00a2be10(Sound_00a2be10* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~SoundRef_00a2be10() { if (mpObject) mpObject->Release(); }
+    SoundVirtuals_00a2be10* Object() const { return mpObject; }
+    SoundRef_00a2be10(Sound_00a2be10* p) : mpObject(p) { if (mpObject) Object()->AddRef(); }
+    ~SoundRef_00a2be10() { if (mpObject) Object()->Release(); }
     Sound_00a2be10* operator->() const { return mpObject; }
 };
 struct SoundList_00a2be10 {
@@ -14378,66 +14370,134 @@ MixerTeardown_s00a30280::~MixerTeardown_s00a30280()
     ((il2c_m3_00a30280*)((int)((int)(self) + (int)2460)))->f();
 }
 
+// The system's property values: a hash table of floats by property id (eastl's hash_map).
+struct PropertyNode_s00a3_0460 { u32 first; float second; PropertyNode_s00a3_0460* next; };
+struct PropertyIterator_s00a3_0460 {
+    PropertyNode_s00a3_0460* mpNode;
+    PropertyNode_s00a3_0460** mpBucket;
+    PropertyIterator_s00a3_0460(PropertyNode_s00a3_0460* node, PropertyNode_s00a3_0460** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit PropertyIterator_s00a3_0460(PropertyNode_s00a3_0460** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    PropertyIterator_s00a3_0460(const PropertyIterator_s00a3_0460& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    bool operator==(const PropertyIterator_s00a3_0460& other) const { return mpNode == other.mpNode; }
+    PropertyNode_s00a3_0460* operator->() const { return mpNode; }
+};
+struct PropertyValue_s00a3_0460 {
+    u32 first;
+    float second;
+    PropertyValue_s00a3_0460(const u32& key, const float& value) : first(key), second(value) {}
+};
+struct PropertyInsertResult_s00a3_0460 {
+    PropertyIterator_s00a3_0460 first;
+    bool second;
+    PropertyInsertResult_s00a3_0460(const PropertyInsertResult_s00a3_0460& other) : first(other.first), second(other.second) {}
+};
+struct PropertyNotUnique_s00a3_0460 {
+    uint8_t mValue;
+    PropertyNotUnique_s00a3_0460() : mValue(0) {}
+};
+struct PropertyMap_s00a3_0460 {
+    int mFunctors;
+    PropertyNode_s00a3_0460** mpBuckets;   // +0x04
+    u32 mnBucketCount;                     // +0x08
+    u32 mnElementCount;                    // +0x0c
+    PropertyNode_s00a3_0460* DoFindNode(PropertyNode_s00a3_0460* node, const u32& key) const
+    {
+        for (; node; node = node->next)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    PropertyIterator_s00a3_0460 end() { return PropertyIterator_s00a3_0460(mpBuckets + mnBucketCount); }
+    PropertyIterator_s00a3_0460 find(const u32& key)
+    {
+        const u32 bucket = key % mnBucketCount;
+        PropertyNode_s00a3_0460* const node = DoFindNode(mpBuckets[bucket], key);
+        return node ? PropertyIterator_s00a3_0460(node, mpBuckets + bucket) : PropertyIterator_s00a3_0460(mpBuckets + mnBucketCount);
+    }
+    PropertyInsertResult_s00a3_0460 DoInsertValue(const PropertyValue_s00a3_0460& value, PropertyNotUnique_s00a3_0460);   // 0x00a26ce0
+    PropertyInsertResult_s00a3_0460 insert(const PropertyValue_s00a3_0460& value) { return DoInsertValue(value, PropertyNotUnique_s00a3_0460()); }
+};
+// The ids of the effect plug-ins that are switched off at the current performance level (eastl's vector).
+struct PluginMask_s00a3_0460 {
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32* begin() { return mpBegin; }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    u32* erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void resize(u32 count) { ((FixedVec11Obj*)this)->resize(count); }
+};
+// The members of the system that its properties reach, at their retail offsets.
+struct SystemState_s00a3_0460 {
+    char mHeader[0x1f8];
+    EA::Audio::IConfiguration* mpConfiguration;                // +0x1f8
+    char m1fc[0x119ba4 - 0x1fc];
+    EA::Audio::Submix** mpSubmixesBegin;               // +0x119ba4
+    EA::Audio::Submix** mpSubmixesEnd;                 // +0x119ba8
+    char m119bac[0x13777c - 0x119bac];
+    PropertyMap_s00a3_0460 mProperties;                        // +0x13777c
+    char m13778c[0x157438 - 0x13778c];
+    SoundList_00a2be10 mSounds;                                // +0x157438
+    char m157440[0x15bb7c - 0x157440];
+    PluginMask_s00a3_0460 mPerformanceLevelDspPluginMask;      // +0x15bb7c
+};
+
 // @ 0x00a30460
 void EA::Audio::System::SetProperty(unsigned int key, float value)
 {
-    char* s = (char*)this;
-    if (key < 0x194f967d) {
-        if (key == 0x194f967c) {
-            s[0x97] = (value == 0.0f);
-        } else if (key == 0x435b383) {
-            mDacOutputMode = value;
-            switch ((int)value) {
-            case 0: mNumOutputChannels = 1; break;
-            case 2: mNumOutputChannels = 4; break;
-            case 3: mNumOutputChannels = 6; break;
-            default:
-                mDacOutputMode = 1.0f;
-            case 1: mNumOutputChannels = 2; break;
-            }
-        } else if (key == 0x6a371e0) {
-            mDacOutputSampleRate = value;
-        } else if (key == 0x9cd802a) {
-            s[0x98] = (value == 0.0f);
+    SystemState_s00a3_0460* const state = (SystemState_s00a3_0460*)this;
+    switch (key) {
+    case 0x9cd802a:
+        mbMutedByProperty = value != 0.0f ? false : true;
+        break;
+    case 0x6a371e0:
+        mDacOutputSampleRate = value;
+        break;
+    case 0x435b383:
+        mDacOutputMode = value;
+        switch ((int)value) {
+        case 0: mNumOutputChannels = 1; break;
+        case 2: mNumOutputChannels = 4; break;
+        case 3: mNumOutputChannels = 6; break;
+        default: mDacOutputMode = 1.0f;   // stereo
+        case 1: mNumOutputChannels = 2; break;
         }
-    } else if (key == 0x6df5822d) {
+        break;
+    case 0x194f967c:
+        mbMutedForFocus = value != 0.0f ? false : true;
+        break;
+    case 0x899eb157:
+        mbMuted = value != 0.0f ? true : false;
+        break;
+    case 0x6df5822d: {
         mPerformanceLevel = (int)value;
-        void* dst = *(void**)(s + 0x15bb80);
-        void* src = *(void**)(s + 0x15bb7c);
-        FUN_011e0744(dst, src, 0);
-        *(int*)(s + 0x15bb80) += ((int)src - (int)dst >> 2) * -4;
-        int unusedA = 0;
-        void* unusedB = 0;
-        if (mPerformanceLevel == 1)
-            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xdf59188d);
-        else if (mPerformanceLevel == 2)
-            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xb5760a90);
-        (void)unusedA; (void)unusedB;
-        // default 2-ch allocation path: FUN_0089cb60(unusedA) then vector<bool>
-        // DoInsertValue(unusedB, unusedA*4).
-        void** subs = *(void***)(s + 0x119ba4);
-        void** sube = *(void***)(s + 0x119ba8);
-        int begin = *(int*)(s + 0x15bb7c);
-        int count = (*(int*)(s + 0x15bb80) - begin) >> 2;
-        for (; subs != sube; ++subs) {
-            void* p = *subs;
-            vc_s00a3_0460<void>(p, 0x20, mPerformanceLevel);
-            (void)begin; (void)count;
+        state->mPerformanceLevelDspPluginMask.clear();
+        unsigned int* pluginIds = 0;
+        unsigned int count = 0;
+        switch (mPerformanceLevel) {
+        case 1: state->mpConfiguration->GetPropertyAsUint32Array(0xdf59188d, &count, &pluginIds); break;
+        case 2: state->mpConfiguration->GetPropertyAsUint32Array(0xb5760a90, &count, &pluginIds); break;
         }
-    } else if (key == 0x899eb157) {
-        s[0x99] = (value != 0.0f);
+        state->mPerformanceLevelDspPluginMask.resize(count);
+        memcpy(state->mPerformanceLevelDspPluginMask.begin(), pluginIds, count * sizeof(unsigned int));
+        for (EA::Audio::Submix **submix = state->mpSubmixesBegin, **end = state->mpSubmixesEnd; submix != end; ++submix)
+            (*submix)->SetPerformanceData(mPerformanceLevel, state->mPerformanceLevelDspPluginMask.begin(), state->mPerformanceLevelDspPluginMask.size());
+        for (SoundList_00a2be10::iterator sound = state->mSounds.begin(), end = state->mSounds.end(); sound != end; ++sound)
+            (*sound)->SetProperty(0x6df5822d, (float)mPerformanceLevel, true);
+        break;
     }
-
-    SysMap* m = (SysMap*)(s + 0x13777c);
-    MapNode** buckets = m->buckets;
-    u32 n = m->count;
-    MapNode* node = buckets[key % n];
-    while (node != 0 && node->key != key)
-        node = (MapNode*)node->next;
-    if (node == 0)
-        m->insert(key, value);
+    }
+    const PropertyIterator_s00a3_0460 property = state->mProperties.find(key);
+    if (property == state->mProperties.end())
+        state->mProperties.insert(PropertyValue_s00a3_0460(key, value));
     else
-        node->val = value;
+        property->second = value;
 }
 
 namespace AudioResources {

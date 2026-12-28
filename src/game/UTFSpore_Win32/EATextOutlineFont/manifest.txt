@@ -19,3 +19,4 @@
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?GetGlyphMetrics@OutlineFont_s00891e10@@QAE_NGAAUGlyphMetrics@Text@EA@@@Z  00891e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?SetTransform@OutlineFont_s008915c0@@QAE_NMMMM@Z  008915c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?OpenInternal@Panel_s00891b10@@QAE_NH@Z  00891b10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?RenderGlyphBitmap@OutlineFont_s008921c0@@QAE_NPAPBUGlyphBitmap@Font@Text@EA@@GIMM@Z  008921c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

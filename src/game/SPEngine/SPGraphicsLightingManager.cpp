@@ -6017,78 +6017,105 @@ bool LightMemPool::CreateSegment(int core, unsigned size, char a4, char a5, int 
 }
 
 // @ 0x009272c0
-void* LightMemPool::Alloc(unsigned n)
+// Takes `size` bytes from new memory: the reserved rest of a segment, committed here, or a new segment.
+void* LightMemPool::Alloc(unsigned size)
 {
-    uint32_t* seg = mSegHead;
-    uint32_t* sentinel = mSegSentinel;
-    uint32_t got = 0;
-    bool fresh = false;
-    uint32_t* chunk = 0;
+    using EA::Allocator::FreeChunk;
+    using EA::Allocator::SegNode;
+    FreeChunk* chunk = 0;
+    uint32_t chunkSize = 0;
+    uint32_t added = 0;
+    bool isTop = false;
 
-    if (seg != sentinel) {
-        do {
-            if (n <= seg[2] - seg[1]) {
-                got = n;
-                if (n < mMinAlloc)
-                    got = mMinAlloc;
-                uint32_t avail = seg[2] - seg[1];
-                if (avail < got)
-                    got = avail;
-                if (VirtualAlloc(reinterpret_cast<void*>(seg[1] + reinterpret_cast<uint32_t>(seg)), got, 0x1000, 4) == 0)
-                    seg[2] = seg[1];
-                break;
-            }
-            seg = reinterpret_cast<uint32_t*>(seg[6]);
-        } while (seg != sentinel);
-
-        if (seg != sentinel) {
-            uint32_t used = seg[1];
-            uint32_t size = got;
-            if (used != 0) {
-                uint32_t* prev = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0x10);
-                if ((*reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0xc) & 1) == 0) {
-                    chunk = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(prev) - *prev);
-                    *reinterpret_cast<uint32_t*>(chunk[2] + 0xc) = chunk[3];
-                    *reinterpret_cast<uint32_t*>(chunk[3] + 8) = chunk[2];
-                    size = *prev + got;
-                    chunk[1] = size | 1;
-                    fresh = (chunk == mTopChunk);
-                } else {
-                    prev[1] = got | 1;
-                    chunk = prev;
-                }
-                uint32_t* bound = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + size);
-                bound[0] = size;
-                bound[1] = 8;
-                bound[2] = 8;
-                bound[3] = 9;
+    SegNode* const end = reinterpret_cast<SegNode*>(mSegSentinel);
+    SegNode* seg = reinterpret_cast<SegNode*>(mSegHead);
+    while (seg != end) {
+        if (size <= seg->mSizeB - seg->mSizeA) {
+            added = size < mMinAlloc ? mMinAlloc : size;
+            const uint32_t reserved = seg->mSizeB - seg->mSizeA;
+            if (added > reserved)
+                added = reserved;
+            if (!VirtualAlloc(reinterpret_cast<char*>(seg) + seg->mSizeA, added, 0x1000, 4))
+                seg->mSizeB = seg->mSizeA;
+            break;
+        }
+        seg = seg->mpNext;
+    }
+    if (seg != end) {
+        if (seg->mSizeA != 0) {
+            FreeChunk* const fence = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(seg) + seg->mSizeA - 0x10);
+            chunk = fence;
+            if (fence->head & 1) {
+                chunkSize = added;
+                fence->head = added | 1;
             } else {
-                chunk = reinterpret_cast<uint32_t*>((reinterpret_cast<uint32_t>(seg) + 0x27) & ~7u);
-                uint32_t tail = reinterpret_cast<uint32_t>(seg) + (got - reinterpret_cast<uint32_t>(chunk));
-                uint32_t tsz = tail & ~7u;
-                uint32_t tprev = tsz - 0x10;
-                seg[0] = reinterpret_cast<uint32_t>(chunk);
-                chunk[1] = (tail & 0x80000007u) | 1 | tprev;
-                chunk[0] = 0;
-                *reinterpret_cast<uint32_t*>(tprev + reinterpret_cast<uint32_t>(chunk)) = tprev;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
-                SetTopAndLink(chunk, 1);
-                fresh = true;
+                chunk = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(chunk) - fence->prev_size);
+                chunk->fd->bk = chunk->bk;
+                chunk->bk->fd = chunk->fd;
+                chunkSize = fence->prev_size + added;
+                chunk->head = chunkSize | 1;
+                isTop = chunk == reinterpret_cast<FreeChunk*>(mTopChunk);
             }
-            seg[1] = seg[1] + got;
+            FreeChunk* newFence = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(chunk) + chunkSize);
+            newFence->prev_size = chunkSize;
+            newFence->head = 8;
+            newFence = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(newFence) + 8);
+            newFence->prev_size = 8;
+            newFence->head = 9;
+        } else {
+            seg->mAlignedBase = (reinterpret_cast<uint32_t>(seg) + 0x27) & 0xfffffff8u;
+            FreeChunk* const first = reinterpret_cast<FreeChunk*>(seg->mAlignedBase);
+            const uint32_t avail = reinterpret_cast<uint32_t>(seg) - reinterpret_cast<uint32_t>(first) + added;
+            const bool prevInUse = true;  // nothing in front of the first chunk to merge with
+            first->head = prevInUse ? avail | 1 : avail;
+            const uint32_t fenceOffset = ((first->head & 0x7ffffff8u) - 9) & 0xfffffff8u;
+            first->head = (first->head & 0x80000007u) | fenceOffset;
+            first->prev_size = 0;
+            FreeChunk* const fence = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(first) + fenceOffset);
+            fence->head = 8;
+            fence->prev_size = fenceOffset;
+            FreeChunk* const endFence = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(first) + fenceOffset + 8);
+            endFence->prev_size = 8;
+            endFence->head = 9;
+            chunk = first;
+            chunkSize = added;
+            SetTopAndLink(reinterpret_cast<uint32_t*>(chunk), 1);
+            isTop = true;
+        }
+        seg->mSizeA += added;
+    }
+
+    if (!chunk) {
+        chunk = reinterpret_cast<FreeChunk*>(NewSegment(size, 0));
+        if (!chunk)
+            return chunk;
+        SetTopAndLink(reinterpret_cast<uint32_t*>(chunk), 1);
+        isTop = true;
+        chunkSize = chunk->head & 0x7ffffff8;
+    }
+    if (chunkSize > size) {
+        chunk->head = size | 1;
+        FreeChunk* const rest = reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(chunk) + size);
+        chunkSize -= size;
+        rest->prev_size = size;
+        rest->head = chunkSize;
+        reinterpret_cast<FreeChunk*>(reinterpret_cast<char*>(rest) + chunkSize)->prev_size = chunkSize;
+        if (isTop) {
+            mTopChunk = reinterpret_cast<uint32_t*>(rest);
+            rest->bk = rest;
+            mTopChunk[2] = mTopChunk[3];
+            if (mTopFlag == 0)
+                mTopLimit = ((mTopChunk[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(mTopChunk);
+        } else {
+            FreeChunk* const unsorted = reinterpret_cast<FreeChunk*>(mBinHeaders);
+            FreeChunk* const next = unsorted->bk;
+            rest->fd = unsorted;
+            rest->bk = next;
+            unsorted->bk = rest;
+            next->fd = rest;
         }
     }
-
-    if (chunk == 0) {
-        chunk = NewSegment(n, 0);
-        if (chunk == 0)
-            return 0;
-        SetTopAndLink(chunk, 1);
-        fresh = true;
-    }
-    return PoolFinishChunk(this, chunk, n, fresh);
+    return chunk;
 }
 
 // @ 0x009274d0
