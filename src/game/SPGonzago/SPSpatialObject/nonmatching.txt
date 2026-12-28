@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00c893f0 376 func93F0: complete; scale-to-fit loop. difftest UNSUPPORTED (0/400 valid: original faults on generated `this`). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 00c89630 222 cSO ctor: complete; store order / register-constant reuse of the member-init list differs (vtable now via g_vtable1473758). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

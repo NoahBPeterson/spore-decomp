@@ -837,10 +837,13 @@ void __stdcall FUN_00ceec10(u32 a1, float a2, float a3, float a4, u32 a5, u32 a6
             (a1, a2, a3, a4, a5, a6, a7);
 }
 
+// The pacing formulas of the civilization stage; an empty class with one static object (0x0169c252).
+struct cCityPacing { int GetSecondsToNextCity(int cityCount); };
+cCityPacing g_CityPacing;   // 0x0169c252
+
 // @ 0x00ceec50
-int __stdcall FUN_00ceec50(void *unused)
+int cCityPacing::GetSecondsToNextCity(int)
 {
-    (void)unused;
     return SseRoundToInt(g_169cc58);
 }
 

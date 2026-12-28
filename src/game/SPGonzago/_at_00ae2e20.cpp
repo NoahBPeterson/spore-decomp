@@ -49,7 +49,7 @@ struct Sim {
     uint8  mFlagb4;     // +0xb4
     char   padb5[0x13];
 
-    bool   Gating();              // 0x00ae2f70
+    bool   IsNextCityDue();       // 0x00ae2f70
     void   SetTimer(char on);     // 0x00ae3230
     void   StopTimer();           // 0x00ae32e0
     void   ReseedTimers(float* pos); // 0x00ae34b0

@@ -61,3 +61,4 @@
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1f5c0@@YAXPAUHeapElem@@00UHeapKeyLess@@@Z  00e1f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e19850@cPanel@@QAE_NH@Z  00e19850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1ef90@@YIXPAXH0_N@Z  00e1ef90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  ?DoMessage@SearchDlg@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00e1df10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

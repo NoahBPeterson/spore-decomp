@@ -617,7 +617,6 @@ public:
 };
 }
 namespace SP { SP::cSPSpaceGfx* SpaceGfx(); }                          // 0x00b3d470 SP::SpaceGfx
-H00b3d360* FUN_00b3d360();                                // 0x00b3d360
 H00b3d2a0* __stdcall FUN_00b3d2a0(void* planet, int flag);         // 0x00b3d2a0
 H00b3d430* __stdcall TerraformingManager(void* planet, int flag);    // 0x00b3d430
 H00b3d300* __stdcall NounManager(unsigned id);                     // 0x00b3d300
@@ -658,7 +657,6 @@ void* __cdecl FUN_00ffbe50();                        // SP::GetUFOSimulator
 void* __cdecl FUN_00b3d2a0();                        // StarManager
 namespace SP { void* __cdecl AnimalSpeciesManager(); } // 0x00b3d450
 void* __cdecl FUN_00ba70a0();                        // 0x00ba70a0
-void  __cdecl FUN_00fde3e0(void*);                   // TransitionFromPlanetToSolar
 void* __cdecl FUN_004df550(void*);                   // GetProfile
 void* __cdecl FUN_00ac10a0(void*);                   // 0x00ac10a0
 void* __cdecl FUN_008414c0(void);                    // 0x008414c0
@@ -717,9 +715,6 @@ static void* TC_b5b6c0(void* s){ return ((void*(__thiscall*)(void*))FUN_00b5b6c0
 __forceinline void TC_b63890(void* s){ ((::SP::cGonzagoTimer*)s)->SP::cGonzagoTimer::cGonzagoTimer(); }  // 0x00b63890
 static void  TC_bc30f0(void* s){ ((SP::cSPTimer*)s)->Start(); }
 static void* TC_fe68a0(void* s){ return ((void*(__thiscall*)(void*))FUN_00fe68a0)(s); }
-void* __cdecl FUN_00760c00(void* self);        // 0x00760c00 (sub-object ctor)
-void  __cdecl FUN_0061df40(void*);             // 0x0061df40 AutoRefCount ctor
-void* __cdecl FUN_00572660(void* dst, void* src); // 0x00572660 AutoRefCount ctor
 static void StrAssign(void* self, void* begin, void* end) {
   ((BasicString*)self)->assign((const char*)begin, (const char*)end);
 }
@@ -730,12 +725,8 @@ typedef void* (__cdecl* PFNGetController)(u32);            // 0x00675250 Achieve
 bool  __cdecl FUN_00675e80(void* self, u32 id);// 0x00675e80 Achievement has-check
 void  __cdecl FUN_00c75cc0(u32, void*);        // 0x00c75cc0
 unsigned char FUN_00685520(int);               // 0x00685520 IsWorldLayoutFlagSet
-void  __cdecl FUN_00fde3e0(void* self);        // 0x00fde3e0 TransitionFromPlanetToSolar
 void  __cdecl FUN_00b7daf0(void* self);        // 0x00b7daf0
-void* __cdecl FUN_00b3d360(void* p);           // 0x00b3d360
-void* __cdecl FUN_00c707e0(void* self);        // 0x00c707e0 cPlanet::GetName
 void* __cdecl FUN_00b3d390(void* a, void* b);  // 0x00b3d390 vector::erase
-void  __cdecl FUN_00760fd0(void* self, u32 a, u32 b, u32 c); // 0x00760fd0 listener add
 struct cAtomicRefObject; struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject*); };  // 0x00576650, defined in SPEditors/SPAppModeEditorBase.cpp
 u32 gToolIdKeys[27];  // tool id keys, copied into gToolSlotKeys on first use
 u32 gToolSlotKeysInitGuard;      // init guard bit for gToolSlotKeys
@@ -2763,10 +2754,10 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     if (((cPlanet_s00c8_30f0*)planet)->GetTechLevel() < 4)                          // 0x00c70e00
         ((cPlanet_s00c8_30f0*)planet)->FUN_00c70bc0(0);                             // 0x00c70bc0
 
-    mFlag4d = 0;
-    mFlag4c = 0;
-    mFlag4f = 0;
-    mFlag4e = 0;
+    mImpostorCaptured = 0;
+    mIsCapturingImpostor = 0;
+    mImpostorSaved = 0;
+    mImpostorOrdered = 0;
 
     void* o = SP::EffectsRenderer();                                // 0x0067de00
     (*(PFNvi*)((char*)*(void**)o + 0xe0))(o, 0);
@@ -4174,90 +4165,126 @@ SpaceStringEntry* __cdecl FUN_01006320(SpaceStringEntry* first, SpaceStringEntry
     return dst;
 }
 
+// The order for a picture of the planet that is left behind (its impostor): size 0x2c, built by 0x00b60070.
+struct cPlanetCaptureRequest {
+    virtual int vf00();
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t mRefCount;                        // +0x04
+    float mRadius;                             // +0x08
+    int mSize;                                 // +0x0c
+    EA::AutoRefCount<struct Poly2_s760c00> mLayers;   // +0x10
+    cAtomicRefObject* mTexture;                // +0x14
+    eastl::string8 mName;                      // +0x18
+    uint32_t mMessageID;                       // +0x28
+};
+struct CaptureName : public eastl::string8 {                              // eastl::string8 with its inlined destructor
+    __forceinline ~CaptureName() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct RefCountedAt8_s760ea0;
+struct Poly2_s760c00 {                                                    // the list of layers in the picture
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t mData[7];
+    Poly2_s760c00();                                                      // 0x00760c00, defined in SPEngine/_at_00760000.cpp
+};
+struct BObjFns {                                                          // the same object, by its list of layers
+    void SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags);   // 0x00760fd0
+};
+struct sRenderLayerInfo { RefCountedAt8_s760ea0* mpLayer; uint32_t mLayerNumber; uint32_t mFlags; };
+struct IRenderLayers {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64();
+    virtual int GetLayerCount();                                          // +0x68
+    virtual void v6c();
+    virtual const sRenderLayerInfo* GetLayerInfo(int index);              // +0x70
+};
+struct ICaptureTextures {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual cAtomicRefObject* CreateTexture(uint32_t instanceID, uint32_t groupID, int width, int height, int levels, uint32_t usage,
+                                            uint32_t format, uint32_t flags);   // +0x3c
+};
+namespace SP { void* ThumbnailManager(); }                                // 0x0067ddb0
+struct IPlanetCapture {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual void CapturePlanet(cPlanetCaptureRequest* request, int size); // +0x34
+};
+struct IPlanetSphere {
+    virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual bool IsReady();                                               // +0x50
+};
+struct cPlanetModelView { uint8_t pad00[0x24]; EA::AutoRefCount<IPlanetSphere> mpSphere; };
+struct IPlanet_s00b7daf0;
+struct cPlanetRegistry_s00b7daf0 { void FUN_00b7daf0(IPlanet_s00b7daf0* planet); };   // 0x00b7daf0, defined in _at_00b70000.cpp
+
+// While the UFO is close to the planet: orders the planet's impostor picture, hands it on when it is there and leaves for
+// the solar system after that.  Also keeps the cursor shown during it.
 // @ 0x01006370
-void __fastcall FUN_01006370(void* self, void* /*edx*/)
+void SP::cSPSimulatorSpaceGame::OnPreTick()
 {
-  cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
-  char* p = (char*)self;
-  // True when the tool UI should be shown (flag 0x77 set), false when it should be cleared.
-  bool showToolUI = false;
-  bool gameActive = false;
-  if (SP::FUN_01044920()) {
-    void* ufo = SP_GetUFOSimulator();
-    if (((bool (__thiscall*)(void*))&FUN_00ffc5b0)(ufo)) {
-      gameActive = true;
+    bool showCursor = false;
+    if (SP::FUN_01044920() && ((bool (__thiscall*)(void*))&FUN_00ffc5b0)(SP_GetUFOSimulator())) {
+        showCursor = true;
+        cPlanetModelView* const model = (cPlanetModelView*)SP::PlanetModel();
+        if (model->mpSphere->IsReady()) {
+            if (!mImpostorOrdered && !mIsCapturingImpostor && !mImpostorSaved) {
+                void* const pMemory = operator new[](0x2c, "Simulator", 0, 0, 0, 0);
+                EA::AutoRefCount<cPlanetCaptureRequest> request(pMemory ? (cPlanetCaptureRequest*)FUN_00b60070((int*)pMemory) : 0);
+                EA::AutoRefCount<Poly2_s760c00> layers(new (operator new[](0x20, "Simulator", 0, 0, 0, 0)) Poly2_s760c00);
+                const int count = ((IRenderLayers*)SP::Renderer_0067dd50())->GetLayerCount();
+                for (int i = 0; i < count; ++i) {
+                    const sRenderLayerInfo* const info = ((IRenderLayers*)SP::Renderer_0067dd50())->GetLayerInfo(i);
+                    if (info->mLayerNumber == 7 || info->mLayerNumber == 8 || info->mLayerNumber == 10)
+                        ((BObjFns*)layers.mpObject)->SetLayer(info->mpLayer, info->mLayerNumber, info->mFlags);
+                }
+                SP::cPlanet* const planet = (SP::cPlanet*)SP::GetActivePlanet();
+                *(cAtomicRefPtr*)&mpPlanetImpostor = ((ICaptureTextures*)SP::TextureManager())->CreateTexture(0x05fe9b92, 0x05fe9b97, 0x80, 0x80, 1, 0x208, 0x15, 8);
+                {
+                    CaptureName name;
+                    const eastl::string8& converted = *EA::ConvertToString8((eastl::string8*)&name, planet->GetName());
+                    if (&converted != &request->mName)
+                        ((BasicString*)&request->mName)->assign(converted.mpBegin, converted.mpEnd);
+                }
+                request->mRadius = SP::PlanetModel()->GetMinAltitude();
+                request->mSize = 0;
+                request->mMessageID = 0x05fe8ea0;
+                *(cAtomicRefPtr*)&request->mTexture = (cAtomicRefObject*)mpPlanetImpostor;
+                request->mLayers = layers;
+                ((IPlanetCapture*)SP::ThumbnailManager())->CapturePlanet(request, 0x80);
+                mImpostorOrdered = true;
+            } else if (!mIsCapturingImpostor && mImpostorSaved) {
+                ((cPlanetRegistry_s00b7daf0*)SP::PlanetImpostorManager())->FUN_00b7daf0((IPlanet_s00b7daf0*)SP::GetActivePlanet());
+                mImpostorSaved = false;
+                mImpostorOrdered = false;
+                mIsCapturingImpostor = true;
+                mImpostorCaptured = false;
+            } else if (mImpostorCaptured) {
+                mImpostorCaptured = false;
+                mIsCapturingImpostor = false;
+                ((cAppModeSpace_s00fd_dba0*)AppModeSpace())->TransitionFromPlanetToSolar(false);
+                showCursor = false;
+            }
+        }
     }
-  }
-  if (gameActive) {
-    void* pm = SP::PlanetModel();
-    void* obj = *(void**)((char*)pm + 0x24);
-    if (!((bool(__thiscall*)(void*))(*(void***)obj)[0x50 / 4])(obj)) {
-      showToolUI = true;
-    } else {
-      if (!game->mFlag4e && !game->mFlag4c && !game->mFlag4f) {
-        // Create the space tool tray and its listener UI.
-        {
-          void* a = operator new[](0x2c, "Simulator", 0, 0, 0, 0);
-          if (a) a = FUN_00b60070((int*)a);
-          FUN_0061df40(a);
+    if (showCursor) {
+        if (!mCursorShown) {
+            mCursorShown = true;
+            ((cSPUICursorManager*)FUN_0067cab0())->Show();
         }
-        void* listener;
-        {
-          void* b = operator new[](0x20, "Simulator", 0, 0, 0, 0);
-          if (b) listener = FUN_00760c00(b);
-          else   listener = 0;
-        }
-        void* refHolder;
-        FUN_00572660(&refHolder, listener);
-        void* reg = Renderer_0067dd50();
-        s32 cnt = ((s32(__thiscall*)(void*))(*(void***)reg)[0x68 / 4])(reg);
-        for (s32 i = 0; i < cnt; i++) {
-          void* r = Renderer_0067dd50();
-          u32* rec = (u32*)((u32(__thiscall*)(void*, s32))(*(void***)r)[0x70 / 4])(r, i);
-          u32 kind = rec[1];
-          if (kind == 7 || kind == 8 || kind == 0xa) {
-            FUN_00760fd0((void*)refHolder, rec[0], kind, rec[2]);
-          }
-        }
-        void* planet = (void*)SP::GetActivePlanet();  // active planet
-        void* reg2 = SP::TextureManager();
-        u32 res = ((u32(__thiscall*)(void*, const char*, const char*, int, int, int, int, int))
-                       (*(void***)reg2)[0x3c / 4])(reg2, (const char*)0x5fe9b92,
-                        (const char*)0x5fe9b97, 0x80, 0x80, 1, 0x208, 0x15);
-        u32 img = (u32)&(*(cAtomicRefPtr*)(p + 0x48) = (cAtomicRefObject*)res);
-        void* name = FUN_00c707e0(planet);
-        void* str = EA::ConvertToString8((eastl::string8*)&name, *(const eastl::string16*)name);
-        (void)str;
-        (void)img;
-      } else if (!game->mFlag4c && game->mFlag4f) {
-        void* planet = (void*)SP::GetActivePlanet();
-        void* e = (void*)((void* (__cdecl*)(void*))&SP::PlanetImpostorManager)(planet);
-        FUN_00b7daf0(e);
-        game->mFlag4f = false;
-        game->mFlag4e = false;
-        game->mFlag4c = true;
-        game->mFlag4d = false;
-        showToolUI = true;
-      }
-      if (!showToolUI && game->mFlag4d) {
-        game->mFlag4d = false;
-        game->mFlag4c = false;
-        void* am = AppModeSpace();
-        FUN_00fde3e0(am);
-      }
+    } else if (mCursorShown) {
+        mCursorShown = false;
+        ((cSPUICursorManager*)FUN_0067cab0())->Hide();
     }
-  }
-  if (showToolUI) {
-    if (game->mFlag77) return;
-    game->mFlag77 = true;
-    void* s = FUN_0067cab0();
-    ((cSPUICursorManager*)s)->Show();
-  } else {
-    if (!game->mFlag77) return;
-    game->mFlag77 = false;
-    void* s = FUN_0067cab0();
-    ((cSPUICursorManager*)s)->Hide();
-  }
 }
 
 // @ 0x01006600
@@ -4499,7 +4526,7 @@ void __fastcall FUN_01006880(cSPSimulatorSpaceGame* self, void* /*edx*/)
     if (j != 0) (*(void(__thiscall**)(void*))(*(void***)j + 2))(j);
   }
   {
-    char* k = self->mpShared48;
+    char* k = self->mpPlanetImpostor;
     if (k != 0) {
       volatile long* count = (volatile long*)(k + 8);
       _InterlockedDecrement(count);
@@ -8237,7 +8264,7 @@ struct cSPSimulatorSpaceGame_s0100_d0d0 {
     void GameUpdate(uint32_t arg);              // 0x0100d230
     void OnTick(uint64_t time);                 // 0x0100d2a0
     __forceinline void AdvanceTimer(float seconds) { ((cSPSimulatorSpaceGame_s0100_8910*)this)->SpawnNPC_UFOs(seconds); }  // 0x01008e60
-    __forceinline void OnPreTick() { ((void (__thiscall*)(void*))&::FUN_01006370)(this); }  // 0x01006370
+    __forceinline void OnPreTick() { ((::SP::cSPSimulatorSpaceGame*)this)->OnPreTick(); }  // 0x01006370
     bool IsZoomedOut();                         // 0x00b18e40
     __forceinline void SolarSystemUpdate(uint32_t arg) { ((::SP::cSPSimulatorSpaceGame_s0100_9df0*)this)->UpdateUFOEvents(arg); }  // 0x01009df0
     __forceinline void UpdateUFOStatusEffects() { ((void (__thiscall*)(void*))&::UpdateUFOStatusEffects)(this); }  // 0x0100a080

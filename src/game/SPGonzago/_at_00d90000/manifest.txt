@@ -19,3 +19,5 @@
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d90950@SP@@YAMPAVcSPCreatureCitizen_s00d9_0640@@PAX1I1PAD@Z  00d90950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9c6f0@@YA_NPAUSimulator_cCreatureBase@@HHHHPAUCONJURE_FOOD_out@@@Z  00d9c6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d90640@SP@@YAMPAVcSPCreatureCitizen_s00d9_0640@@PAX1I1PAD@Z  00d90640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?AddBandScore@cScaleHelper@@QAEXXZ  00d9cd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?ScoreInsideForeignTribe@SP@@YAMPAVcSPCreatureCitizen_s00d9_0640@@PAX1I1PAD@Z  00d90320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
