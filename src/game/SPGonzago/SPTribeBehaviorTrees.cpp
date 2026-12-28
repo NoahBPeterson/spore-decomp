@@ -18532,6 +18532,10 @@ static __forceinline void* PlaceTargetsCallback_00dbe520()
     u.mpMethod = &cSocialActionHost::PlaceTargets;
     return u.mpAddress;
 }
+static __forceinline void* CheckTargetCallback_00dbe520()
+{
+    return (void*)&MatchesMoveOrder;
+}
 
 // Starts a creature moving: to its order's target, to the place it was sent, or on with what it was doing.
 // @ 0x00dbe520
