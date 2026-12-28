@@ -9248,11 +9248,11 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
 }
 
 // @ 0x00b6e4b0
-cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
+cSPColorRGB AdjustColor(cSPColorRGB color, float minS, float minL)
 {
-  out->x = r;
-  out->y = g;
-  out->z = b;
+  float r = color.x;
+  float g = color.y;
+  float b = color.z;
   if (fabs(r - g) < 0.1f && fabs(r - b) < 0.1f && fabs(g - b) < 0.1f) {
     if (r > g && r > b) {
       r = (1.0f - r) * 0.1f + r;
@@ -9280,10 +9280,10 @@ cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS
   if (1.0f <= l) l = 1.0f;
   Vec3 tmp;
   const Vec3* hsl = HSLToRGB(&tmp, h, s, l);
-  out->x = hsl->x;
-  out->y = hsl->y;
-  out->z = hsl->z;
-  return out;
+  color.x = hsl->x;
+  color.y = hsl->y;
+  color.z = hsl->z;
+  return color;
 }
 
 // @ 0x00b6e6d0

@@ -2228,7 +2228,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
                 if (((bool(*)(void*, void*))(unsigned char(*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))rw::math::fpu::operator==)(&mIdentity.mColor, &g_168de78)) {
                     MC* sph = (MC*)((void*(__thiscall*)(void*))cEmpireFUN_00c30c80)(this);
                     float* src = (float*)((char*)sph + 0x4ec);
-                    float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
+                    float* res = (float*)((cSPColorRGB* (__cdecl*)(cSPColorRGB*, float, float, float, float, float))&AdjustColor)((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
                     mIdentity.mColor.r = res[0];
                     mIdentity.mColor.g = res[1];
                     mIdentity.mColor.b = res[2];
@@ -2315,7 +2315,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             if (b) spec = (MC*)((n00bb9950::cStarRecord*)b)->GetCitizenSpecies();
         }
         float* src = (float*)((char*)spec + 0x4ec);
-        float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
+        float* res = (float*)((cSPColorRGB* (__cdecl*)(cSPColorRGB*, float, float, float, float, float))&AdjustColor)((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
         SetBaseColor(*(cSPColorRGB*)res);
         MarkNearestColors();
         mIdentity.mColor.r = res[0];
