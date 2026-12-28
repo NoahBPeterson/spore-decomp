@@ -2508,125 +2508,122 @@ cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
     return self;
 }
 
+template <class T> struct EffectPtr_00fc6950 {       // an intrusive pointer
+    T* mpObject;
+    __forceinline ~EffectPtr_00fc6950() { if (mpObject) mpObject->vf04(); }
+    __forceinline void Reset() { T* const old = mpObject; if (old) { mpObject = 0; old->vf04(); } }
+    __forceinline T** AsPPTypeParam() { Reset(); return &mpObject; }
+};
+typedef EffectPtr_00fc6950<cRefObj_s00fc6640> EffectRef_00fc6950;
+struct EffectList_00fc6950 {                         // eastl::vector of them
+    EffectRef_00fc6950* mpBegin;
+    EffectRef_00fc6950* mpEnd;
+    EffectRef_00fc6950* mpCapacity;
+    __forceinline EffectRef_00fc6950* erase(EffectRef_00fc6950* position)
+    {
+        if (position + 1 < mpEnd)
+            CopyPtrs_0042f530((IRefCounted**)(position + 1), (IRefCounted**)mpEnd, (IRefCounted**)position);
+        --mpEnd;
+        mpEnd->~EffectRef_00fc6950();
+        return position;
+    }
+};
+struct ModelGroups_00fc6950 {                        // the model groups a search accepts
+    uint32_t mWords[2];
+    uint32_t mPad08[3];
+    uint8_t  mFlag14;
+    uint8_t  mFlag15;
+    __forceinline ModelGroups_00fc6950() { mWords[0] = 0; mWords[1] = 0; mPad08[0] = 0; mPad08[1] = 0; mPad08[2] = 0; mFlag14 = 0; mFlag15 = 0; }
+    __forceinline void Add(uint32_t group) { if (group < 64) mWords[group >> 5] |= 1u << (group & 31); }
+};
+struct FoundModels_00fc6950 {                        // eastl::fixed_vector of sixteen pointers
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mPool;
+    void** mpPoolBegin;
+    int    mPad14;
+    void*  mBuffer[16];
+    __forceinline FoundModels_00fc6950() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 16; }
+    __forceinline ~FoundModels_00fc6950() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct StormMessage_00fc6950 {
+    char     mPad00[8];
+    float    mStrength;                              // +0x08
+    char     mPad0c[0x24];
+    uint32_t mID;                                    // +0x30
+    char     mPad34[0xc];
+    __forceinline StormMessage_00fc6950(uint32_t id, float strength) { ((SlotMessage*)this)->Construct(0); mID = id; mStrength = strength; }
+    __forceinline ~StormMessage_00fc6950() { ((SlotMessage*)this)->Destruct(); }
+    __forceinline void Send() { ((cMsgServer_s00fc6640*)SP::MessageServer())->vf14(mID, this, 0); }
+};
+
+#define storm ((EffectRef_00fc6950&)mp2C)
 // @ 0x00fc6950
 void cWeatherManager_s00fc6640::UpdateStormPhase(int32_t dt)
 {
-    if (mAD == 0)
+    if (!mAD)
         return;
+    EffectList_00fc6950& effects = (EffectList_00fc6950&)mEffects;
     if (mEffects.mpBegin == mEffects.mpEnd)
         return;
 
-    cRefObj_s00fc6640** it = mEffects.mpBegin;
-    while (it != mEffects.mpEnd) {
-        cRefObj_s00fc6640** next = it + 1;
-        cRefObj_s00fc6640* effect = *it;
-        if (effect == 0 || !effect->vf10()) {
-            if (next < mEffects.mpEnd)
-                CopyPtrs_0042f530((IRefCounted**)next, (IRefCounted**)mEffects.mpEnd, (IRefCounted**)it);
-            --mEffects.mpEnd;
-            cRefObj_s00fc6640* tail = *mEffects.mpEnd;
-            if (tail != 0)
-                tail->vf04();
-        }
-        else {
-            it = next;
-        }
+    for (EffectRef_00fc6950* it = effects.mpBegin; it != effects.mpEnd;) {
+        if (it->mpObject && it->mpObject->vf10())
+            ++it;
+        else
+            it = effects.erase(it);
     }
 
-    uint32_t model = SP::ModelManager()->GetModelGroup(0x60dfad7, 0);
+    const uint32_t group = SP::ModelManager()->GetModelGroup(0x60dfad7, 0);
+    cSPVector3 position;
+    mDC->GetCameraLocationInfo(&position, 0, 0, 0);
+    ModelGroups_00fc6950 groups;
+    groups.Add(group);
+    FoundModels_00fc6950 found;
+    mD4->vf38(&position, 1.0f, &found, &groups);
 
-    cCameraInfo_s00fc6640 camInfo;
-    mDC->GetCameraLocationInfo((cSPVector3 *)&camInfo, 0, 0, 0);
-
-    cModelMask_s00fc6640 mask;
-    mask.mWords[0] = 0;
-    mask.mWords[1] = 0;
-    mask.mWords[2] = 0;
-    mask.mWords[3] = 0;
-    mask.mWords[4] = 0;
-    mask.mFlags[0] = 0;
-    mask.mFlags[1] = 0;
-    if (model < 64)
-        mask.mWords[model >> 5] |= 1u << (model & 31);
-
-    cVisibleVec_s00fc6640 visible;
-    visible.mpBegin = visible.mStorage;
-    visible.mpEnd = visible.mStorage;
-    visible.mpCapacity = visible.mStorage + 16;
-    mD4->vf38(&camInfo, 1.0f, &visible, &mask);
-
-    cMsgStack_s00fc6640 msg;
-    bool doAddDt = false;
-    bool doSend = false;
-
-    bool visibleEmpty = (visible.mpEnd - visible.mpBegin == 0);
-    if (!visibleEmpty && !(mp2C != 0 && mp2C->vf10())) {
-        if (mp2C != 0) {
-            cRefObj_s00fc6640* old = mp2C;
-            mp2C = 0;
-            old->vf04();
-        }
-        if (mp0C->vf08((uint32_t)mID50, 0, &mp2C)) {
+    if (found.size() > 0 && !(storm.mpObject && storm.mpObject->vf10())) {
+        cEffectFactory_s00fc6640* const factory = mp0C;
+        if (factory->vf08(mID50, 0, storm.AsPPTypeParam())) {
             m15C = 1;
             mStormTimer = 0;
-            mp2C->vf08(0);
+            storm.mpObject->vf08(0);
             mD8->vf98(0x16, 1);
-            msg.Construct(0);
-            msg.mType = 0x553fe73;
-            msg.mF08 = 1.0f;
-            doSend = true;
+            StormMessage_00fc6950 message(0x553fe73, 1.0f);
+            message.Send();
         }
-    }
-    else if (m15C == 1) {
-        if (mStormTimer > mStormDuration) {
+    } else if (m15C == 1) {
+        if (mStormTimer <= mStormDuration)
+        {
+            const float change = (float)mStormTimer / (float)mStormDuration * (mFreezeID - 1.0f);
+            EffectsRenderer()->vfCC(0, change + 1.0f);
+        }
+        else
             m15C = 0;
-        }
-        else {
-            float ratio = (float)mStormTimer / (float)mStormDuration;
-            EffectsRenderer()->vfCC(0, (mFreezeID - 1.0f) * ratio + 1.0f);
-        }
-        doAddDt = true;
-    }
-    else {
-        if (visibleEmpty && mp2C != 0) {
-            m15C = 2;
-            mStormTimer = 0;
-            mp2C->vf0c(0);
-            if (mp2C != 0) {
-                cRefObj_s00fc6640* old = mp2C;
-                mp2C = 0;
-                old->vf04();
-            }
-            mD8->vf98(0x16, 0);
-            msg.Construct(0);
-            msg.mType = 0x553fe73;
-            msg.mF08 = 0.0f;
-            doSend = true;
-        }
-        else if (m15C == 2) {
-            if (mStormTimer > mStormDuration) {
-                EffectsRenderer()->vfD0();
-                m15C = 3;
-            }
-            else {
-                float ratio = (float)mStormTimer / (float)mStormDuration;
-                EffectsRenderer()->vfCC(0, (1.0f - mFreezeID) * ratio + mFreezeID);
-            }
-            doAddDt = true;
-        }
-    }
-
-    if (doAddDt)
         mStormTimer += dt;
-
-    if (doSend) {
-        ((cMsgServer_s00fc6640*)SP::MessageServer())->vf14(msg.mType, &msg, 0);
-        msg.Destroy();
+    } else if (found.size() == 0 && storm.mpObject) {
+        m15C = 2;
+        mStormTimer = 0;
+        storm.mpObject->vf0c(0);
+        storm.Reset();
+        mD8->vf98(0x16, 0);
+        StormMessage_00fc6950 message(0x553fe73, 0.0f);
+        message.Send();
+    } else if (m15C == 2) {
+        if (mStormTimer <= mStormDuration) {
+            const float start = mFreezeID;
+            const float change = (float)mStormTimer / (float)mStormDuration * (1.0f - start);
+            EffectsRenderer()->vfCC(0, change + start);
+        } else {
+            EffectsRenderer()->vfD0();
+            m15C = 3;
+        }
+        mStormTimer += dt;
     }
-
-    if (visible.mpBegin != 0 && visible.mpBegin != visible.mStorage)
-        EASTL_allocator_deallocate(visible.mpBegin);
 }
+#undef storm
 
 // @ 0x00fc6d10
 void cWeatherManager_s00fc6640::KillEffects()
