@@ -30,6 +30,19 @@ int FUN_0112e380(rw::audio::core::PoolCommand* cmd);                            
 namespace rw { namespace audio { namespace core {
 
 class ListDNode { public: ListDNode* pnext; ListDNode* pprev; };
+} } }
+#include "rw/audio/core/ListDStack.h"
+#include "rw/audio/core/VoiceListNode.h"
+namespace rw { namespace audio { namespace core {
+inline void PushFront(ListDStack& stack, ListDNode* node)
+{
+    node->pnext = stack.phead;
+    node->pprev = 0;
+    if (stack.phead)
+        stack.phead->pprev = node;
+    stack.phead = node;
+}
+struct VoiceCommand { void* mpHandler; Voice* mpVoice; };   // queued in the system's command buffer
 
 class System;
 class StreamPool;
@@ -110,7 +123,7 @@ class System
     void*  mpStackAllocator;     // +0x0
     void*  mpAssertImplementation;// +0x4
     double mSystemTime;          // +0x8
-    void*  mExpelledVoiceList;   // +0x10
+    ListDStack mExpelledVoiceList;// +0x10
     void*  mpAllocator;          // +0x14
     void*  mpPhysicalAlloc;      // +0x18
     void*  mpPhysicalFree;       // +0x1c
@@ -128,7 +141,7 @@ class System
     void*  mpMutex;              // +0x4c
     void*  mpLockThreadId;       // +0x50
     void*  mpRwAudioCoreThreadId;// +0x54
-    void*  mpVoiceListNodes;     // +0x58
+    VoiceListNode* mpVoiceListNodes; // +0x58
     u8     mTimerList[4];        // +0x5c
     u8     mTimerManager[0x48];  // +0x60
     void*  mpAssertHandler;      // +0xa8
@@ -150,7 +163,7 @@ class System
     u16    mNumActiveVoices;     // +0xf0
     u16    mMaxActiveVoices;     // +0xf2
 
-    void* Alloc(int size, const char* name, int align, int a5); // 0x0112c820
+    void* Alloc(unsigned int size, const char* name, unsigned int align, EA::Allocator::ICoreAllocator* allocator); // 0x0112c820
     void  Free(void* p, EA::Allocator::ICoreAllocator* allocator); // 0x0112c850
     void  FUN_0112c590();                                       // 0x0112c590
 };
@@ -281,7 +294,36 @@ void __fastcall Voice_StartDecay(int p)
 }
 
 // @ 0x0112e470 -- System::AddActiveVoice (insert voice sorted by processing stage).
-int FUN_0112e470(int param_1);
+int FUN_0112e470(int param_1)
+{
+    Voice* const voice = ((VoiceCommand*)param_1)->mpVoice;
+    if (voice->mpSystem->mNumActiveVoices >= voice->mpSystem->mMaxActiveVoices) {
+        const int grown = voice->mpSystem->mMaxActiveVoices + 0x20;
+        const int bytes = voice->mpSystem->mMaxActiveVoices * sizeof(VoiceListNode);
+        VoiceListNode* const nodes = (VoiceListNode*)voice->mpSystem->Alloc(grown * sizeof(VoiceListNode), "rw::audio::core::System::mpVoiceListNodes", 0x10, 0);
+        if (nodes) {
+            memcpy(nodes, voice->mpSystem->mpVoiceListNodes, bytes);
+            voice->mpSystem->Free(voice->mpSystem->mpVoiceListNodes, 0);
+            voice->mpSystem->mpVoiceListNodes = nodes;
+            voice->mpSystem->mMaxActiveVoices = (uint16_t)grown;
+        } else {
+            voice->mState = 2;
+            voice->mExpelReason = 1;
+            PushFront(voice->mpSystem->mExpelledVoiceList, &voice->mExpelNode);
+            return sizeof(VoiceCommand);
+        }
+    }
+    int i;
+    for (i = 0; i < voice->mpSystem->mNumActiveVoices; ++i) {
+        if (voice->mProcessingStage <= voice->mpSystem->mpVoiceListNodes[i].pVoice->mProcessingStage)
+            break;
+    }
+    memmove(&voice->mpSystem->mpVoiceListNodes[i + 1], &voice->mpSystem->mpVoiceListNodes[i], (voice->mpSystem->mNumActiveVoices - i) * sizeof(VoiceListNode));
+    voice->mpSystem->mpVoiceListNodes[i].pVoice = voice;
+    voice->mpSystem->mpVoiceListNodes[i].size = voice->mSize;
+    ++voice->mpSystem->mNumActiveVoices;
+    return sizeof(VoiceCommand);
+}
 
 // 0x0112e5a0 
 

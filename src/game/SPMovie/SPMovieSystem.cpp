@@ -448,7 +448,7 @@ struct cCommandBase {
     cCommandBase();                                             // 0x0083c800
 };
 inline void* operator new(unsigned int, void* p) { return p; }
-void  ArgScript_Output(void* parser, const char* filler, ...);  // 0x00820f10
+extern "C" void Output_00841000(EA::ArgScript::cIParser* parser, const char* format, ...);  // 0x00841000
 bool  PropList_Lookup(void* list, const void* name, void** out); // 0x0041e8d0
 // recording settings; the same struct sits at cMovieSystem+0xb8. Defaults are literals (15 fps, quality 0.8):
 // compiler constants can't alias the stores, which lets cl hoist the fps load like retail.
@@ -484,20 +484,44 @@ struct MovieRecordState {
         mFieldF5 = true;
     }
 };
+// Commands of the movie system, by vtable slot.
+struct MovieKey { uint32_t mInstance, mType, mGroup; MovieKey() : mInstance(0), mType(0), mGroup(0) {} };
+struct MovieCommands {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool Play(const MovieKey& key, const MovieRecordState& state);           // +0x10
+    virtual bool IsPlaying(); virtual void Pause(); virtual void Resume(); virtual void Stop();   // +0x14..+0x20
+    virtual void v24(); virtual void v28();
+    virtual void Record(const wchar_t* name, const MovieSettings& settings);         // +0x2c
+    virtual bool IsRecording(); virtual const wchar_t* GetRecordName(); virtual void StopRecording();   // +0x30..+0x38
+};
+// The wide copy of a movie's name.
+struct MovieName {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    ~MovieName() { if (((char*)mpCapacity - (char*)mpBegin & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct MovieProperties {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(uint32_t id, EA::Variant** property);                   // +0x24
+};
+inline bool GetMovieProperty(MovieProperties& list, uint32_t id, float& value) { EA::Variant* p; if (list.GetProperty(id, &p) && p->mTypeId == 13) { value = *p->GetFloat(); return true; } return false; }
+inline bool GetMovieProperty(MovieProperties& list, uint32_t id, int& value) { EA::Variant* p; if (list.GetProperty(id, &p) && p->mTypeId == 10) { value = *p->GetUint32(); return true; } return false; }
+inline bool GetMovieProperty(MovieProperties& list, uint32_t id, bool& value) { EA::Variant* p; if (list.GetProperty(id, &p) && p->mTypeId == 1) { value = *p->GetBool(); return true; } return false; }
+inline bool IsOptionOn(const cArgumentSpec& spec, int option) { return ((spec.mFlags >> option) & 1) != 0; }
 extern "C" char g_1493c24[];   // cMovieCheat vtable
 struct cMovieCheatBase : cCommandBase {
     cMovieCheatBase() { vtbl = (void**)g_1493c24; }
 };
 class cMovieCheat : public cMovieCheatBase {
 public:
-    void* mpOwner;              // +0x10
+    MovieCommands* mpOwner;     // +0x10
     cArgumentSpec mSpec;        // +0x14
     const char* mpRecordName;   // +0xdc
     MovieRecordState mState;    // +0xe0
     MovieSettings mSettings;    // +0xf8
 
     cMovieCheat(void* pOwner);                                  // 0x00fd8c40
-    void Execute(int argc);                                     // 0x00fd8d80
+    void Execute(EA::ArgScript::cArguments* arguments);         // 0x00fd8d80
 };
 // ---- items of slice s00fd8190 end
 
@@ -1323,7 +1347,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
 
 // @ 0x00fd8c40
 cMovieCheat::cMovieCheat(void* pOwner)
-    : mpOwner(pOwner), mSpec(1)
+    : mpOwner((MovieCommands*)pOwner), mSpec(1)
 {
 
     mSpec.ConstructSpec(
@@ -1344,74 +1368,49 @@ cMovieCheat::cMovieCheat(void* pOwner)
 }
 
 // @ 0x00fd8d80
-void cMovieCheat::Execute(int argc)
+void cMovieCheat::Execute(EA::ArgScript::cArguments* arguments)
 {
-    char* p = (char*)this;
-    *(void**)(p + 0xdc) = 0;
-    *(float*)(p + 0xe4) = 0.0f;
-    *(float*)(p + 0xf0) = 0.0f;
-
-    if (g_appProperties != 0) {
-        void* prop = 0;
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f974, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x104) = *((EA::Variant*)prop)->GetFloat();
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f975, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 0xa)
-            *(int*)(p + 0xf8) = *((EA::Variant*)prop)->GetUint32();
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f976, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 0xa)
-            *(int*)(p + 0xfc) = *((EA::Variant*)prop)->GetUint32();
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f977, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x100) = *((EA::Variant*)prop)->GetFloat();
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f978, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x108) = *((EA::Variant*)prop)->GetFloat();
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f979, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 1)
-            *(bool*)(p + 0x10c) = *((EA::Variant*)prop)->GetBool();
-        if (PropList_Lookup(g_appProperties, (const void*)0x0456f97a, &prop)
-            && *(unsigned short*)((char*)prop + 0x12) == 1)
-            *(bool*)(p + 0x10d) = *((EA::Variant*)prop)->GetBool();
+    mpRecordName = 0;
+    mState.mFieldE4 = 0.0f;
+    mState.mFieldF0 = 0.0f;
+    if (MovieProperties* const properties = (MovieProperties*)g_appProperties) {
+        GetMovieProperty(*properties, 0x456f974, mSettings.mTime);
+        GetMovieProperty(*properties, 0x456f975, mSettings.mWidth);
+        GetMovieProperty(*properties, 0x456f976, mSettings.mHeight);
+        GetMovieProperty(*properties, 0x456f977, mSettings.mFps);
+        GetMovieProperty(*properties, 0x456f978, mSettings.mQuality);
+        GetMovieProperty(*properties, 0x456f979, mSettings.mField14);
+        GetMovieProperty(*properties, 0x456f97a, mSettings.mField15);
     }
-
-    ((EA::ArgScript::cArgumentSpec*)(p + 0x14))->Parse((EA::ArgScript::cArguments*)argc, (EA::ArgScript::cIParser*)(*(const char***)(p + 4)));
-
-    unsigned int flags = *(unsigned int*)(p + 0x84);
-    *(float*)(p + 0xec) = *(float*)(p + 0xe8);
-
-    void* owner = *(void**)(p + 0x10);
-    if ((flags & 1) == 0) {
-        if ((flags >> 1) & 1) { ((F0)Vt(owner)[0x18 / 4])(owner); return; }
-        if ((flags >> 2) & 1) { ((F0)Vt(owner)[0x1c / 4])(owner); return; }
-        if (((Fi0)Vt(owner)[0x30 / 4])(owner)) {
-            ((F0)Vt(owner)[0x34 / 4])(owner);
-            ArgScript_Output(*(void**)(p + 4), (const char*)0x01493c6c);
-            ((F0)Vt(owner)[0x38 / 4])(owner);
-        }
-        if (((Fi0)Vt(owner)[0x14 / 4])(owner)) {
-            ((F0)Vt(owner)[0x20 / 4])(owner);
-            ArgScript_Output(*(void**)(p + 4), (const char*)0x01493c54);
-        }
-        if (*(void**)(p + 0xdc) != 0) {
-            *(bool*)(p + 0xf4) = ((flags >> 7) & 1) != 0;
-            *(bool*)(p + 0xf5) = ((flags >> 5) & 1) != 0;
-            int key[3] = {0, 0, 0};
-            SPKeyFromName((ResKey*)key, *(const char**)(p + 0xdc), 0, 0);
-            if (!((Fi2)Vt(owner)[0x10 / 4])(owner, (int)key, (int)(p + 0xe0)))
-                ArgScript_Output(*(void**)(p + 4), (const char*)0x01493c3c);
-        }
+    mSpec.Parse(arguments, (EA::ArgScript::cIParser*)mParser);
+    mState.mFieldEc = mState.mFieldE8;
+    if (IsOptionOn(mSpec, 0)) {
+        mSettings.mField14 = !IsOptionOn(mSpec, 3);
+        mSettings.mField15 = IsOptionOn(mSpec, 4);
+        mSettings.mField16 = !IsOptionOn(mSpec, 6);
+        MovieName name;
+        mpOwner->Record(EA::ConvertToString16((eastl::string16*)&name, mpRecordName, (size_t)-1)->c_str(), mSettings);
+    } else if (IsOptionOn(mSpec, 1)) {
+        mpOwner->Pause();
+    } else if (IsOptionOn(mSpec, 2)) {
+        mpOwner->Resume();
     } else {
-        *(bool*)(p + 0x10e) = (((flags >> 6) & 1) == 0);
-        *(bool*)(p + 0x10c) = (((flags >> 3) & 1) == 0);
-        *(bool*)(p + 0x10d) = ((flags >> 4) & 1) != 0;
-
-        struct EString { void* b; void* e; void* c; void* a; } str;
-        EA::ConvertToString16((eastl::string16*)&str, (const char*)*(void**)(p + 0xdc), (size_t)-1);
-        ((F2)Vt(owner)[0x2c / 4])(owner, (int)str.b, (int)(p + 0xf8));
-        if ((((char*)str.e - (char*)str.b) & 0xfffffffe) > 2 && str.b)
-            operator delete[](str.b);
+        if (mpOwner->IsRecording()) {
+            Output_00841000((EA::ArgScript::cIParser*)mParser, "Stopped recording %ls", mpOwner->GetRecordName());
+            mpOwner->StopRecording();
+        }
+        if (mpOwner->IsPlaying()) {
+            mpOwner->Stop();
+            Output_00841000((EA::ArgScript::cIParser*)mParser, "Stopped playing movie");
+        }
+        if (mpRecordName) {
+            mState.mFieldF5 = IsOptionOn(mSpec, 5);
+            mState.mFieldF4 = IsOptionOn(mSpec, 7);
+            MovieKey key;
+            SPKeyFromName((ResKey*)&key, mpRecordName, 0, 0);
+            if (!mpOwner->Play(key, mState))
+                Output_00841000((EA::ArgScript::cIParser*)mParser, "couldn't start movie");
+        }
     }
 }
 namespace SP { class cIMaterialManager; }

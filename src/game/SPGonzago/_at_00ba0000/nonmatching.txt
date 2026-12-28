@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00bae130  670  (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) star-manager cheat handler; the flush/history option pairs, the sub-command string build with the hashtable probes for the current/stars/empires keywords, the integrity-test script build with its concatenation and the cheat-manager command post are reconstructed, but the option-result handling, the string temporaries and the three-way hashtable lookup are only approximated, so 381 bytes replace 862; equiv UNSUPPORTED (unresolved reference ?DoFindNode@@YA_NPBD0@Z, annotation implausible at 0x01436318)
 00bae6f0 599 star-record rebuild; abbreviated sequence for the large cStarRecord/vtable setup; equiv UNSUPPORTED (gate timeout on game-global path)
-00bae9b0 722 moon-body creation; three body blocks collapsed to a loop over the same helpers; equiv UNSUPPORTED (gate timeout on game-global path)
 00ba3860 219 callback-driven scenegoal sync loop transcribed structurally; scheduler/register allocation diverges heavily flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba3f90 708 goal-state resolver; large multi-branch fn, register pressure and branch layout diverge flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ba5e10 0 migrate: byte-exact in slices/s00ba5650/s00ba5650.cpp, not yet in src/game: source moved verbatim into namespace ba5650 but no longer reproduces retail's bytes in the combined file (vtable/stack layout context differ). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
