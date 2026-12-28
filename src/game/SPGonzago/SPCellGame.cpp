@@ -22062,6 +22062,110 @@ extern "C" void __cdecl FUN_00e70bc0(int a4, int a8)
     return;
 }
 
+// What a cell is after, as the function below reads it.
+struct CellGoals_00e70f20 {
+    char  mPad000[0x18c];
+    int   mBehavior;          // +0x18c
+    char  mPad190[0x208 - 0x190];
+    int   mCurrentCell;       // +0x208
+    int   mFleeCell;          // +0x20c
+    int   mAttackCell;        // +0x210
+    int   mFollowCell;        // +0x214
+    float mSearchTimer;       // +0x218
+    float mFleeTimer;         // +0x21c
+    char  mPad220[0x230 - 0x220];
+    float mAlertTimer;        // +0x230
+};
+struct CellSpeeds_00e70f20 { float mUnknown, mAttack, mFollow, mFlee, mPad; };
+static __forceinline double SearchDelay_00e70f20()
+{
+    const double fDelay = SP::sMathRandom.RandomDoubleUniform() * 0.0625;
+    return fDelay >= 0.0625 ? 0.0625 : fDelay < 0.0 ? 0.0 : fDelay;
+}
+
+// Picks the cell that a cell runs from, attacks or follows, and moves it accordingly.
+// @ 0x00e70f20
+void FUN_00e70f20(cCell* pCell, float* pSenses, float fTurn, uint32_t nHash, int bLast, float fSeconds)
+{
+    CellGoals_00e70f20* const pGoals = (CellGoals_00e70f20*)pCell;
+    pGoals->mSearchTimer -= fSeconds;
+    if (pGoals->mSearchTimer < 0.0f) {
+        FUN_00e68990(pCell, pSenses, &pGoals->mFleeCell, &pGoals->mFollowCell, 0);
+        pGoals->mSearchTimer = (float)SearchDelay_00e70f20() + 0.25f;
+    } else if ((pGoals->mFleeCell && !CellsPool().GetSafe(pGoals->mFleeCell)) || (pGoals->mFollowCell && !CellsPool().GetSafe(pGoals->mFollowCell))
+               || (pGoals->mAttackCell && !CellsPool().GetSafe(pGoals->mAttackCell))) {
+        int nFound;
+        pGoals->mFleeCell = 0;
+        pGoals->mFollowCell = 0;
+        pGoals->mAttackCell = 0;
+        FUN_00e68990(pCell, pSenses, &pGoals->mFleeCell, &nFound, 0);
+        if (CellObject_00e52960* const pFound = (CellObject_00e52960*)CellsPool().GetSafe(nFound)) {
+            if (WantsCellStage(pFound))
+                pGoals->mAttackCell = nFound;
+            else
+                pGoals->mFollowCell = nFound;
+        }
+    }
+
+    CellSpeeds_00e70f20 speeds;
+    FUN_00e67cb0((int)pCell, &speeds.mUnknown);
+
+    if (pGoals->mFleeCell) {
+        if (pGoals->mFleeCell != pGoals->mCurrentCell) {
+            pGoals->mCurrentCell = pGoals->mFleeCell;
+            FUN_00e70950(pCell, pGoals->mFleeCell);
+            pGoals->mAlertTimer = 5.0f;
+            return;
+        }
+        if (pGoals->mBehavior == 0)
+            pGoals->mBehavior = 0x13;
+        if (CellsPool().GetSafe(pGoals->mFleeCell)) {
+            FUN_00e6f940((Cell_s00e6f850*)pCell, pGoals->mFleeCell, speeds.mFlee, fTurn, nHash, bLast, fSeconds);
+            pGoals->mFleeTimer -= fSeconds;
+            if (pGoals->mFleeTimer < 0.0f)
+                pGoals->mFleeCell = 0;
+            return;
+        }
+        pGoals->mFleeCell = 0;
+        pGoals->mFleeTimer = 0.0f;
+    }
+
+    if (pGoals->mAttackCell) {
+        void* const pCurrent = gspCellGame->mCellPool.GetSafe(pGoals->mCurrentCell);
+        int nMode = 0;
+        if (pCurrent && FUN_00e57ce0((int)pCell, pCurrent)) {
+            if (pGoals->mAttackCell != pGoals->mCurrentCell) {
+                pGoals->mCurrentCell = pGoals->mAttackCell;
+                FUN_00e70bc0((int)pCell, pGoals->mAttackCell);
+                return;
+            }
+            if (pGoals->mBehavior == 0)
+                pGoals->mBehavior = 0x14;
+            nMode = 1;
+        }
+        if (gspCellGame->mCellPool.GetSafe(pGoals->mAttackCell)) {
+            FUN_00e6f800((int)pCell, pGoals->mAttackCell, fSeconds, speeds.mAttack, fTurn, nHash, nMode, (unsigned char&)bLast);
+            return;
+        }
+        pGoals->mAttackCell = 0;
+    }
+
+    if (pGoals->mFollowCell) {
+        if (pGoals->mFollowCell != pGoals->mCurrentCell) {
+            pGoals->mCurrentCell = pGoals->mFollowCell;
+            FUN_00e6f800((int)pCell, pGoals->mFollowCell, fSeconds, speeds.mFollow, fTurn, nHash, 0, (unsigned char&)bLast);
+            return;
+        }
+        if (CellsPool().GetSafe(pGoals->mFollowCell)) {
+            FUN_00e6f800((int)pCell, pGoals->mFollowCell, fSeconds, speeds.mFollow, fTurn, nHash, 0, (unsigned char&)bLast);
+            return;
+        }
+        pGoals->mFollowCell = 0;
+    }
+
+    FUN_00e6ff60((Cell_s00e6f850*)pCell, speeds.mFollow, fTurn, nHash, ((const unsigned char*)pSenses)[13], fSeconds);
+}
+
 // 0x00e76480: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00e75900/s00e75900.cpp.
 #include "SP/cObjectPool.h"
