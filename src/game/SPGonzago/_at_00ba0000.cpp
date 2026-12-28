@@ -67,6 +67,7 @@ using eastl::rbtree_node_base;
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPlayerViews.h"
 #define STANDIN_PLAYER_INNER_00bb9bb0
+#define STANDIN_GAMEDATA
 #include "SPGonzago/StandInCallees.h"
 #include "SPGonzago/CityDataCallees.h"
 #include "SP/cPropertyList.h"
@@ -3800,7 +3801,6 @@ void* __fastcall FUN_00ba3ef0(void* self_)
 namespace EA { namespace UTFWinControls { class IWinText; } }
 template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);   // 0x00b5f950, shared by every AutoRefCount
 namespace s00f3c060 { int GetThing(); }                     // 0x00f3c0e0
-namespace SP { struct cGameData_s00b1_81d0 { unsigned int GetDefinition(); }; }   // 0x00b18530
 // The vtable slots of a creature that the relationship lookup calls.
 struct RelationCreature {
     virtual int AddRef(); virtual int Release();
