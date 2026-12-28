@@ -1728,8 +1728,8 @@ class ByteRange { public: void make_lower(); };                                 
 struct C_00b1f9b0 { int* Get(); };
 struct cNoun_s00b8_d970 { bool FUN_00b8d970(); };
 struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };
-class Key;
-struct cPlanetEco_s00b8_dad0 { Key* GetCommodityKey(); };
+struct Key;
+struct cPlanetEco { Key* GetCommodityKey(); };
 struct cBioElemSort { unsigned int SortBanners(); };
 struct S { void* FUN_00b90410(void* key); };
 struct cStarManagerList;
@@ -1821,7 +1821,7 @@ __forceinline SP::cCivilization_s0102_5840* SP::cGameNounManager_s0102_5840::Get
 { return (SP::cCivilization_s0102_5840*)((SP::cGameNounManager*)this)->GetPlayerCivilization(); }
 __forceinline bool SP::cPlanetRecordView::IsDestroyed() { return ((::cNoun_s00b8_d970*)this)->FUN_00b8d970(); }
 __forceinline const ResourceKey& SP::cPlanetRecordView::GetSpiceKey()
-{ return *(const ResourceKey*)((::cPlanetEco_s00b8_dad0*)this)->GetCommodityKey(); }
+{ return *(const ResourceKey*)((::cPlanetEco*)this)->GetCommodityKey(); }
 __forceinline u32 cPlanetRecT::FUN_00b8dab0() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); }
 __forceinline cSpaceGameT* cPlanetRecT::SortBanners() { return (cSpaceGameT*)((cBioElemSort*)this)->SortBanners(); }
 __forceinline SP::cPlantSpecies* SP::cPlantSpeciesManager::GetSpeciesFromID(const ResourceKey& key)
@@ -2360,7 +2360,7 @@ struct cInvItem {                                                    // SP::cSPS
 };
 namespace EA { namespace Hash { unsigned int FNV1_String8(const char*, unsigned int, int); } }   // 0x00932e80
 struct ToolInst_s0104_cbc0 { bool HasFlag(); };                      // 0x0104cbc0 (does it use ammunition?)
-struct Key; class cSPSpaceToolData_s0104_e060;
+class cSPSpaceToolData_s0104_e060;
 struct cSPToolManager { bool CreateToolFromToolID(const Key* key, cSPSpaceToolData_s0104_e060** tool); };   // 0x0104e340
 namespace SP { class cSPToolManager; cSPToolManager* ToolManager(); }    // 0x00b3d390
 struct cMissionMgr_s00fe_ba80 { void FUN_00feba80(bool); };          // 0x00feba80

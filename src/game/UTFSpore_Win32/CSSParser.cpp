@@ -105,8 +105,10 @@ inline void* operator new(unsigned int nSize, EA::Allocator::cStackAllocator* a)
     return a->AllocateBytes(nSize);
 }
 // The same operator where retail calls it instead of expanding it.
-struct SA;
-void* operator new(unsigned int nSize, SA* pAllocator);   // 0x008e2540
+namespace EA { namespace Allocator { class StackAllocator; } }
+void* AllocBlock(unsigned int nSize, EA::Allocator::StackAllocator* pAllocator);   // 0x008e2540
+struct SelectorMemory;                                                        // what AllocBlock returns, to construct in
+inline void* operator new(unsigned int, SelectorMemory* memory) { return memory; }
 
 namespace EA {
 namespace XHTML {
@@ -2228,23 +2230,23 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
                 if (MatchToken(TokenEquals)) {
                     SkipSpace();
                     if (MatchToken(TokenIdent) || MatchToken(TokenString))
-                        pList->Append(new ((SA*)mAllocator) AttrEqualsSelector(name, TokenValue()));
+                        pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrEqualsSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrEqualsSelector(name, TokenValue()));
                     else
                         ErrorCode(0x23b0008);
                 } else if (MatchToken(TokenIncludes)) {
                     SkipSpace();
                     if (MatchToken(TokenIdent) || MatchToken(TokenString))
-                        pList->Append(new ((SA*)mAllocator) AttrIncludesSelector(name, TokenValue()));
+                        pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrIncludesSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrIncludesSelector(name, TokenValue()));
                     else
                         ErrorCode(0x23b0008);
                 } else if (MatchToken(TokenDashMatch)) {
                     SkipSpace();
                     if (MatchToken(TokenIdent) || MatchToken(TokenString))
-                        pList->Append(new ((SA*)mAllocator) AttrDashSelector(name, TokenValue()));
+                        pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrDashSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrDashSelector(name, TokenValue()));
                     else
                         ErrorCode(0x23b0008);
                 } else {
-                    pList->Append(new ((SA*)mAllocator) AttrExistsSelector(name));
+                    pList->Append(new ((SelectorMemory*)AllocBlock(sizeof(AttrExistsSelector), (EA::Allocator::StackAllocator*)mAllocator)) AttrExistsSelector(name));
                 }
             }
             SkipSpace();
