@@ -10033,7 +10033,7 @@ struct CreatureVector_00cdcb10 {
     }
 };
 struct GameDataVector_00cdcb10 { int mnType; CreatureVector_00cdcb10 mItems; };
-struct Species_00cdcb10 { char mPad000[0x53c]; int mnValue; };
+struct TribeProfile_00cdcb10 { char mPad000[0x53c]; int mnValue; };
 struct Tribe_00cdcb10 {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
     virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
@@ -10122,7 +10122,7 @@ void cSelf::FUN_00cdcb10()
         pMode->mnPlannerID = -1;
         if (pMode->mRequest) {
             Tribe_00cdcb10* const pTribe = (Tribe_00cdcb10*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-            Species_00cdcb10* const pSpecies = (Species_00cdcb10*)((S_00c8e820*)pTribe)->get(0);
+            TribeProfile_00cdcb10* const pSpecies = (TribeProfile_00cdcb10*)((S_00c8e820*)pTribe)->get(0);
             ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->UpdateProfile((SP::cSpeciesProfile_s004d_f2d0*)pSpecies, pMode->mRequest->mKey);
             ((C_00c99550*)pTribe)->FUN_00c99550(pTribe->mSpatial.GetPosition().Length());
             cTerrainSphere_s00cd8070* const pTerrain = (cTerrainSphere_s00cd8070*)((::SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
