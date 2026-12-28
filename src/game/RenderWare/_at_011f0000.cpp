@@ -470,26 +470,91 @@ void __fastcall FUN_011f39b0(int par)
 }
 
 // ---- 0x011f3ab0 .. 0x011f3d40: camera / viewport helpers -------------------------------------------
-struct VPi { bool FUN_011f3d40(u32, u32); };
+struct Camera_s011f3f20 {
+    float  m_transform[16];   // +0x00
+    void*  m_raster[4];       // +0x40
+    void*  m_zbuffer;         // +0x50
+    float  m_viewOffset[2];   // +0x54
+    float  m_viewWindow[2];   // +0x5c
+    float  m_recipViewWindow[2]; // +0x64
+    i32    m_projectionType;  // +0x6c
+    float  m_nearPlane;       // +0x70
+    float  m_farPlane;        // +0x74
+    D3DVIEWPORT9 m_viewport;  // +0x78
+    void*  m_window;          // +0x90
+    u32    m_stencilClear;    // +0x94
 
-// ===================================================================================
-//  FUN_011f3ab0 @ 0x011f3ab0 -- 3x3 transpose + negated translation (dst in EAX, src in ECX)
-// @ 0x011f3ab0
-// ===================================================================================
-void FUN_011f3ab0(float* dst, float* src)
+    void GetViewMatrix(float* view) const;      // 0x011f3ab0
+    int Clear(const float* color, u32 what);   // 0x011f3d40
+    int Check();
+};
+
+
+#include <xmmintrin.h>
+struct __declspec(align(16)) Row_s011f3ab0
 {
-  dst[0]  = src[0];
-  dst[4]  = src[1];
-  dst[8]  = src[2];
-  dst[1]  = src[4];
-  dst[5]  = src[5];
-  dst[9]  = src[6];
-  dst[2]  = src[8];
-  dst[6]  = src[9];
-  dst[10] = src[10];
-  dst[0xc] = 0.0f - (src[0xc] * src[0] + (src[0xd] * src[1] + src[0xe] * src[2]));
-  dst[0xd] = 0.0f - (src[0xc] * src[4] + (src[0xd] * src[5] + src[0xe] * src[6]));
-  dst[0xe] = 0.0f - (src[0xc] * src[8] + (src[0xd] * src[9] + src[0xe] * src[10]));
+    __m128 m;
+    Row_s011f3ab0() {}
+    explicit Row_s011f3ab0(const __m128& v) : m(v) {}
+};
+template <int Lanes>
+static __forceinline Row_s011f3ab0 Shuffle_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    Row_s011f3ab0 result;
+    result.m = _mm_shuffle_ps(a.m, b.m, Lanes);
+    return result;
+}
+// Writes one lane of a row from lane From of another row; the other three stay.
+template <int From>
+static __forceinline void SetX_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(3, 2, 0, 2)>(Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 1, 1)>(row, from), row);
+}
+template <int From>
+static __forceinline void SetY_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(3, 2, 2, 0)>(Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 0, 0)>(row, from), row);
+}
+template <int From>
+static __forceinline void SetZ_s011f3ab0(Row_s011f3ab0& row, const Row_s011f3ab0& from)
+{
+    row = Shuffle_s011f3ab0<_MM_SHUFFLE(0, 2, 1, 0)>(row, Shuffle_s011f3ab0<_MM_SHUFFLE(From, From, 3, 3)>(row, from));
+}
+// The dot product of the first three lanes, in every lane.
+static __forceinline Row_s011f3ab0 Dot3_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    const __m128 product = _mm_mul_ps(a.m, b.m);
+    const __m128 yz = _mm_add_ps(_mm_shuffle_ps(product, product, 1), _mm_shuffle_ps(product, product, 2));
+    const __m128 sum = _mm_add_ps(product, yz);
+    return Row_s011f3ab0(_mm_shuffle_ps(sum, sum, 0));
+}
+static __forceinline Row_s011f3ab0 Negate_s011f3ab0(const Row_s011f3ab0& a)
+{
+    return Row_s011f3ab0(_mm_sub_ps(_mm_setzero_ps(), a.m));
+}
+static __forceinline Row_s011f3ab0 NegatedDot_s011f3ab0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Negate_s011f3ab0(Dot3_s011f3ab0(a, b));
+}
+
+// The inverse of the camera's rigid transform: the axes transposed, and the position turned into them and negated.
+// @ 0x011f3ab0
+__declspec(noinline) void Camera_s011f3f20::GetViewMatrix(float* view) const
+{
+    const Row_s011f3ab0* const camera = (const Row_s011f3ab0*)m_transform;
+    Row_s011f3ab0* const out = (Row_s011f3ab0*)view;
+    SetX_s011f3ab0<0>(out[0], camera[0]);
+    SetX_s011f3ab0<1>(out[1], camera[0]);
+    SetX_s011f3ab0<2>(out[2], camera[0]);
+    SetY_s011f3ab0<0>(out[0], camera[1]);
+    SetY_s011f3ab0<1>(out[1], camera[1]);
+    SetY_s011f3ab0<2>(out[2], camera[1]);
+    SetZ_s011f3ab0<0>(out[0], camera[2]);
+    SetZ_s011f3ab0<1>(out[1], camera[2]);
+    SetZ_s011f3ab0<2>(out[2], camera[2]);
+    SetX_s011f3ab0<0>(out[3], NegatedDot_s011f3ab0(camera[3], camera[0]));
+    SetY_s011f3ab0<1>(out[3], NegatedDot_s011f3ab0(camera[3], camera[1]));
+    SetZ_s011f3ab0<2>(out[3], NegatedDot_s011f3ab0(camera[3], camera[2]));
 }
 
 // ===================================================================================
@@ -545,168 +610,130 @@ void FUN_011f3c40(u32* param_1)
   p[0x25] = 0;
 }
 
-// ===================================================================================
-//  FUN_011f3d40 @ 0x011f3d40 -- push viewport + clear (ECX = device wrapper)
-// @ 0x011f3d40
-// ===================================================================================
-bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
+extern float g_epsilon;               // 0x14f7514
+
+static __forceinline float Abs_s011f3f20(float x)
 {
-  u8* p = (u8*)this;
-
-  u8 flags = (param_3 & 1) ? 1 : 0;
-  u32 packed = 0;
-
-  if (param_3 & 1) {
-    const float* col = (const float*)colorPtr;
-    u32 a = (u32)(col[3] * kColourScale) & 0xff;
-    u32 r = (u32)(col[0] * kColourScale) & 0xff;
-    u32 g = (u32)(col[1] * kColourScale) & 0xff;
-    u32 b = (u32)(col[2] * kColourScale) & 0xff;
-    packed = ((a << 8 | r) << 8 | g) << 8 | b;
-  }
-
-  if (*(int*)(p + 0x50) != 0) {
-    if (param_3 & 2)
-      flags |= 2;
-    if ((param_3 & 4) &&
-        ((u8)g_D3D9DepthStencilFormat == 0x4b || (u8)g_D3D9DepthStencilFormat == 0x4f ||
-         (u8)g_D3D9DepthStencilFormat == 0x53 || (u8)g_D3D9DepthStencilFormat == 0x49))
-      flags |= 4;
-  }
-
-  FUN_011f39b0((int)this);
-
-  bool same =
-      g_savedViewport.X == *(i32*)(p + 0x78) &&
-      g_savedViewport.Y == *(i32*)(p + 0x7c) &&
-      g_savedViewport.Width == *(i32*)(p + 0x80) &&
-      g_savedViewport.Height == *(i32*)(p + 0x84) &&
-      ((g_savedViewport.MinZ - *(float*)(p + 0x88)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x88) - g_savedViewport.MinZ) <= 1.1920929e-07f) &&
-      ((g_savedViewport.MaxZ - *(float*)(p + 0x8c)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x8c) - g_savedViewport.MaxZ) <= 1.1920929e-07f);
-
-  void* dev = g_d3dDevice;
-  if (!same) {
-    g_savedViewport.X = *(i32*)(p + 0x78);
-    g_savedViewport.Y = *(i32*)(p + 0x7c);
-    g_savedViewport.Width = *(i32*)(p + 0x80);
-    g_savedViewport.Height = *(i32*)(p + 0x84);
-    g_savedViewport.MinZ = *(float*)(p + 0x88);
-    g_savedViewport.MaxZ = *(float*)(p + 0x8c);
-    int hr = (*(int(__stdcall**)(void*, void*))(*(u32*)dev + 0xbc))(dev, (void*)(p + 0x78));
-    if (hr < 0)
-      return false;
-  }
-
-  int hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, u32, void*))(*(u32*)dev + 0xac))
-               (dev, 0, 0, flags, packed, 0x3f800000, *(void**)(p + 0x94));
-  return hr > -1;
+    *(int*)&x &= 0x7fffffff;
+    return x;
+}
+// Clears the camera's raster (1), depth buffer (2) and stencil (4, when the format has one) inside its viewport.
+// @ 0x011f3d40
+int Camera_s011f3f20::Clear(const float* color, u32 what)
+{
+    u32 packed = 0;
+    u32 clear = 0;
+    if (what & 1) {
+        clear = 1;
+        packed = (u32)(int)(color[3] * 255.0f);
+        packed = (packed << 8) | ((int)(color[0] * 255.0f) & 0xff);
+        packed = (packed << 8) | ((int)(color[1] * 255.0f) & 0xff);
+        packed = (packed << 8) | ((int)(color[2] * 255.0f) & 0xff);
+    }
+    if (m_zbuffer != 0) {
+        if (what & 2)
+            clear |= 2;
+        if (what & 4) {
+            const u32 format = g_D3D9DepthStencilFormat;
+            if (format == 0x4b || format == 0x4f || format == 0x53 || format == 0x49)
+                clear |= 4;
+        }
+    }
+    ((void (__fastcall*)(void*))&FUN_011f39b0)(this);
+    if (g_savedViewport.X != m_viewport.X || g_savedViewport.Y != m_viewport.Y ||
+        g_savedViewport.Width != m_viewport.Width || g_savedViewport.Height != m_viewport.Height ||
+        Abs_s011f3f20(g_savedViewport.MinZ - m_viewport.MinZ) > g_epsilon ||
+        Abs_s011f3f20(g_savedViewport.MaxZ - m_viewport.MaxZ) > g_epsilon) {
+        g_savedViewport.X = m_viewport.X;
+        g_savedViewport.Y = m_viewport.Y;
+        g_savedViewport.Width = m_viewport.Width;
+        g_savedViewport.Height = m_viewport.Height;
+        g_savedViewport.MinZ = m_viewport.MinZ;
+        g_savedViewport.MaxZ = m_viewport.MaxZ;
+        void* const device = g_d3dDevice;
+        if ((*(int(__stdcall**)(void*, const void*))(*(char**)device + 0xbc))(device, &m_viewport) < 0)
+            return 0;
+    }
+    void* const device = g_d3dDevice;
+    return (*(int(__stdcall**)(void*, u32, const void*, u32, u32, float, u32))(*(char**)device + 0xac))(device, 0, 0, clear, packed, 1.0f, m_stencilClear) >= 0;
 }
 
 // ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
-struct Camera_s011f3f20 {
-    float  m_transform[16];   // +0x00
-    void*  m_raster[4];       // +0x40
-    void*  m_zbuffer;         // +0x50
-    float  m_viewOffset[2];   // +0x54
-    float  m_viewWindow[2];   // +0x5c
-    float  m_recipViewWindow[2]; // +0x64
-    i32    m_projectionType;  // +0x6c
-    float  m_nearPlane;       // +0x70
-    float  m_farPlane;        // +0x74
-    D3DVIEWPORT9 m_viewport;  // +0x78
-    void*  m_window;          // +0x90
-    u32    m_stencilClear;    // +0x94
-
-    int Check();
-};
-void FUN_011f3ab0(float* dst, float* src);   // 0x011f3ab0: retail takes dst in eax, src (the camera) in ecx
 extern "C" void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
 extern "C" void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
 extern "C" void __cdecl FUN_011fd4d0();
 void __cdecl FUN_012057f0();
 
 // ===========================================================================
-// @ 0x011f3f20
-extern float g_epsilon;               // 0x14f7514
 
 typedef void (__stdcall* PFN_SetTransform)(void* self, u32 state, const void* m);
+static __forceinline void SetTransform_s011f3f20(u32 state, const float* matrix)
+{
+    void* const device = g_d3dDevice;
+    (*(void(__stdcall**)(void*, u32, const void*))(*(char**)device + 0xb0))(device, state, matrix);
+}
 typedef int  (__stdcall* PFN_SetViewport)(void* self, const void* vp);
 
+// @ 0x011f3f20
 int Camera_s011f3f20::Check()
 {
-    FUN_011f3ab0(g_view, (float*)this);
-    g_view[0] = -g_view[0];
-    g_view[4] = -g_view[4];
+    GetViewMatrix(g_view);
+    g_view[0] = 0.0f - g_view[0];
+    g_view[4] = 0.0f - g_view[4];
     g_view[3] = 0.0f;
     g_view[7] = 0.0f;
-    g_view[8] = -g_view[8];
+    g_view[8] = 0.0f - g_view[8];
     g_view[11] = 0.0f;
-    g_view[12] = -g_view[12];
+    g_view[12] = 0.0f - g_view[12];
     g_view[15] = 1.0f;
-
-    void* dev = g_d3dDevice;
-    void** vt = *(void***)dev;
-    ((PFN_SetTransform)vt[0xb0 / 4])(dev, 2, g_view);
+    SetTransform_s011f3f20(2, g_view);
 
     g_proj[0] = m_recipViewWindow[0];
     g_proj[5] = m_recipViewWindow[1];
     g_proj[8] = m_viewOffset[0] * m_recipViewWindow[0];
     g_proj[9] = m_viewOffset[1] * m_recipViewWindow[1];
-    g_proj[12] = -g_proj[8];
-    g_proj[13] = -g_proj[9];
+    g_proj[12] = 0.0f - g_proj[8];
+    g_proj[13] = 0.0f - g_proj[9];
 
     float zscale;
     if (m_projectionType == 2) {
         zscale = 1.0f / (m_farPlane - m_nearPlane);
         g_proj[11] = 0.0f;
         g_proj[15] = 1.0f;
+    } else if (m_projectionType == 3) {
+        zscale = 1.0f;
+        g_proj[11] = 1.0f;
+        g_proj[15] = 0.0f;
     } else {
-        if (m_projectionType == 3)
-            zscale = 1.0f;
-        else
-            zscale = m_farPlane / (m_farPlane - m_nearPlane);
+        zscale = m_farPlane / (m_farPlane - m_nearPlane);
         g_proj[11] = 1.0f;
         g_proj[15] = 0.0f;
     }
     g_proj[10] = zscale;
-    g_proj[14] = -m_nearPlane * zscale;
-    ((PFN_SetTransform)vt[0xb0 / 4])(dev, 3, g_proj);
+    g_proj[14] = 0.0f - m_nearPlane * zscale;
+    SetTransform_s011f3f20(3, g_proj);
 
     D3DXMatrixMultiply(g_spClipMatrixB, g_view, g_proj);
     D3DXMatrixTranspose(g_worldT, g_spClipMatrixB);
     g_softStateUpdated |= 0x4000;
-    FUN_011f39b0((int)this);
+    ((void (__fastcall*)(void*))&FUN_011f39b0)(this);
 
-    if (g_savedViewport.X == m_viewport.X &&
-        g_savedViewport.Y == m_viewport.Y &&
-        g_savedViewport.Width == m_viewport.Width &&
-        g_savedViewport.Height == m_viewport.Height) {
-        float dz = g_savedViewport.MinZ - m_viewport.MinZ;
-        *(int*)&dz &= 0x7fffffff;
-        if (dz <= g_epsilon) {
-            float dw = g_savedViewport.MaxZ - m_viewport.MaxZ;
-            *(int*)&dw &= 0x7fffffff;
-            if (dw <= g_epsilon) {
-                gpActiveCamera = this;
-                return 1;
-            }
-        }
+    if (g_savedViewport.X != m_viewport.X || g_savedViewport.Y != m_viewport.Y ||
+        g_savedViewport.Width != m_viewport.Width || g_savedViewport.Height != m_viewport.Height ||
+        Abs_s011f3f20(g_savedViewport.MinZ - m_viewport.MinZ) > g_epsilon ||
+        Abs_s011f3f20(g_savedViewport.MaxZ - m_viewport.MaxZ) > g_epsilon) {
+        g_savedViewport.X = m_viewport.X;
+        g_savedViewport.Y = m_viewport.Y;
+        g_savedViewport.Width = m_viewport.Width;
+        g_savedViewport.Height = m_viewport.Height;
+        g_savedViewport.MinZ = m_viewport.MinZ;
+        g_savedViewport.MaxZ = m_viewport.MaxZ;
+        void* const device = g_d3dDevice;
+        if ((*(int(__stdcall**)(void*, const void*))(*(char**)device + 0xbc))(device, &m_viewport) < 0)
+            return 0;
     }
-
-    g_savedViewport.X = m_viewport.X;
-    g_savedViewport.Y = m_viewport.Y;
-    g_savedViewport.Width = m_viewport.Width;
-    g_savedViewport.Height = m_viewport.Height;
-    g_savedViewport.MinZ = m_viewport.MinZ;
-    g_savedViewport.MaxZ = m_viewport.MaxZ;
-
-    if (((PFN_SetViewport)vt[0xbc / 4])(dev, &m_viewport) >= 0) {
-        gpActiveCamera = this;
-        return 1;
-    }
-    return 0;
+    gpActiveCamera = this;
+    return 1;
 }
 
 // ---- 0x011f4200 / 0x011f4220: Shader::Release --------------------------------------------------
@@ -1408,108 +1435,6 @@ void rw::graphics::Mesh::SetIndexBuffer(Mesh_IndexBuffer* ib)
     m_primCount = PrimCount(m_primTypeCache);
 }
 
-// ---- 0x011f9710: flush the cached stream / vertex-shader state to the device -------------------------
-extern uint32_t g_1718614;      // 0x01718614 cached vertex-shader handle
-uint32_t g_1718618;             // 0x01718618 cached FVF
-uint32_t g_1718610;             // 0x01718610 cached primitive count
-extern uint32_t g_1719b14;      // 0x01719b14
-extern uint32_t g_1719b18;      // 0x01719b18
-extern uint32_t g_15d0934;      // 0x015d0934 number of D3D9 streams in use
-#if _MSC_VER < 1400
-#define __thiscall
-#endif
-
-// @ 0x011f9710
-void f011f9710(int param_1)
-{
-    FUN_011f9560();
-    int rc = (*(int(__cdecl**)(int))(*(uint32_t*)g_16f6568 + 0x14))(param_1);
-    if (rc == 0) return;
-    g_1719b14 = 0;
-    if (*(int*)(param_1 + 0x10) == 1) {
-        g_1718614 = *(uint32_t*)(*(int*)(param_1 + 0x24) + 8);
-        g_1718618 = g_1718614;
-    }
-    uint32_t stream = 0;
-    if (*(int*)(param_1 + 0x10) != 0) {
-        int* p = (int*)(param_1 + 0x24);
-        uint8_t* cache = (uint8_t*)(g_16f9138 + 4);
-        do {
-            int* src = (int*)*p;
-            int span = 0;
-            uint32_t stride = 0;
-            int spanBytes = 0;
-            if (src != 0) {
-                int caps;
-                span = src[1];
-                stride = *(uint8_t*)(*src + 0xf);
-                caps = (*(int(__thiscall**)(int))(*(uint32_t*)g_16f6568 + 0x18))((int)param_1);
-                if ((*(uint8_t*)(caps + 0xd4) & 1) == 0) {
-                    spanBytes = 0;
-                } else {
-                    spanBytes = src[2] * (int)stride;
-                    g_1718614 = 0;
-                    g_1718618 = 0;
-                }
-            }
-            if (((*(uint32_t*)(cache - 4) != (uint32_t)span) ||
-                 (*(uint32_t*)(cache) != (uint32_t)spanBytes)) ||
-                (*(uint32_t*)(cache + 4) != stride)) {
-                int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, uint32_t))(*(uint32_t*)g_d3dDevice + 0x190))
-                             (g_d3dDevice, stream, span, spanBytes, stride);
-                if (hr < 0) return;
-                *(uint32_t*)(cache - 4) = (uint32_t)span;
-                *(uint32_t*)(cache) = (uint32_t)spanBytes;
-                *(uint32_t*)(cache + 4) = stride;
-            }
-            stream++;
-            p++;
-            cache += 0xc;
-        } while (stream < *(uint32_t*)(param_1 + 0x10));
-    }
-    if (stream < g_15d0934) {
-        uint8_t* p = (uint8_t*)(g_16f9138 + 4 + stream * 0xc);
-        uint32_t n = g_15d0934;
-        do {
-            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_d3dDevice + 0x190))
-                         (g_d3dDevice, stream, 0, 0, 0);
-            n = g_15d0934;
-            if (hr < 0) return;
-            *(uint32_t*)(p - 4) = 0;
-            *(uint32_t*)(p) = 0;
-            *(uint32_t*)(p + 4) = 0;
-            stream++;
-            p += 0xc;
-        } while (stream < n);
-        g_15d0934 = *(uint32_t*)(param_1 + 0x10);
-    }
-    uint32_t prim = g_1719b18;
-    if (*(int*)(param_1 + 4) == g_1719b18) {
-        g_1718610 = *(uint32_t*)(param_1 + 0xc);
-    } else {
-        g_1718610 = (*(int(__cdecl**)(uint32_t))(*(uint32_t*)g_16f6568))(g_1719b18);
-    }
-    int* tbl = *(int**)(param_1 + 8);
-    if (tbl == 0) {
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_d3dDevice + 0x144))
-            (g_d3dDevice, prim, g_1718618, g_1718610);
-    } else {
-        int id = *tbl;
-        uint32_t cached = gCurIndexBuffer;
-        if (id != gCurIndexBuffer) {
-            int hr = (*(int(__thiscall**)(void*, int))(*(uint32_t*)g_d3dDevice + 0x1a0))(g_d3dDevice, id);
-            cached = id;
-            if (hr < 0) return;
-        }
-        gCurIndexBuffer = cached;
-        (*(int(__thiscall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))
-             (*(uint32_t*)g_d3dDevice + 0x148))
-            (g_d3dDevice, prim, g_1718614, *(uint32_t*)(param_1 + 0x1c),
-             *(uint32_t*)(param_1 + 0x20), tbl[1] + *(int*)(param_1 + 0x14), g_1718610);
-    }
-}
-#undef __thiscall
-
 // rw::ResourceDescriptor: one size/alignment pair per memory type (0x20 bytes).
 struct BaseDesc_011f9a90 {
     unsigned size;
@@ -1714,15 +1639,8 @@ struct ResourceDesc8 : RwResourceDescriptor
         : RwResourceDescriptor(size, alignment) {}
 };
 
-struct ResourceMem
-{
-    void* mem;         // +0x00 (rw::Resource's first memory-resource pointer)
-    u32   rest[3];
-};
-
 void* __cdecl BuildStateLookupShader(u32 key);
 ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderData);
-BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData);
 
 // 011f9b10 -- drop every raster reference and free the cached shader-data buffers that this
 // BuildState_s011f9b10 owns (external/reference buffers belong to the caller).
@@ -1790,54 +1708,6 @@ ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderD
     if (maxShaderData != 0)
         size += (maxShaderData - 1) * 20;
     return ResourceDesc8(size, 0x10);
-}
-
-// 011f9eb0 -- initialize a BuildState_s011f9b10 inside freshly allocated resource memory.
-// @ 0x011f9eb0
-BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData)
-{
-    BuildState_s011f9b10* bs = (BuildState_s011f9b10*)res->mem;
-    ResourceDesc8 d = BuildStateGetResourceDescriptor(shader, maxShaderData);
-    memset(bs, 0, d.m_base[0].size);
-
-    bs->m_uvMapping[0] = 0;
-    bs->m_uvMapping[1] = 0;
-    bs->m_uvMapping[2] = 0;
-    bs->m_uvMapping[3] = 0;
-    bs->m_uvMapping[4] = 0;
-    bs->m_uvMapping[5] = 0;
-    bs->m_uvMapping[6] = 0;
-    bs->m_uvMapping[7] = 0;
-    bs->m_uvMapping[8] = 0;
-    bs->m_uvMapping[9] = 0;
-    bs->m_uvMapping[10] = 0;
-    bs->m_uvMapping[11] = 0;
-    bs->m_uvMapping[12] = 0;
-    bs->m_uvMapping[13] = 0;
-    bs->m_uvMapping[14] = 0;
-    bs->m_uvMapping[15] = 0;
-    bs->m_uvMapping[16] = 0;
-    bs->m_primType = -1;
-    bs->m_vdesc = 0;
-
-    if (shader != 0)
-        bs->m_shader = BuildStateLookupShader(shader);
-    else
-        bs->m_shader = 0;
-
-    bs->m_maxShaderData = maxShaderData;
-    if (shader != 0)
-        bs->m_softStateDirty |= 4;
-
-    bs->m_color[0] = 1.0f;
-    bs->m_color[1] = 1.0f;
-    bs->m_color[2] = 1.0f;
-    bs->m_color[3] = 1.0f;
-    bs->m_fogEnd = 1.0f;
-    bs->m_fogColor[0] = 1.0f;
-    bs->m_fogColor[1] = 1.0f;
-    bs->m_fogColor[2] = 1.0f;
-    return bs;
 }
 
 // 011f9f90 -- reset the global shader hash table.
@@ -4594,7 +4464,6 @@ long long g_timeSinceStart;   // 0x016f9128
 D3DVIEWPORT9 g_savedViewport;   // 0x016f9198
 u32 g_viewportWidth;   // 0x016f91a4
 unsigned g_constantPool[1];   // 0x016fa5ec
-uint32_t g_1718614;   // 0x01718614
 u32 g_shaderCount;   // 0x017186d0
 void* g_shaderLast;   // 0x017186d4
 void* g_shaderHash[128];   // 0x017186d8

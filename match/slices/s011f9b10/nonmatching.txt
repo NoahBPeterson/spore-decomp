@@ -12,7 +12,6 @@
                LTCG-inlined/scheduled).  Equiv FAIL only on ecx: our build clobbers ecx, the
                original leaves it untouched (LTCG caller may keep a live value there).  Memory
                effects, the free/realloc/static paths and the returned void are identical.
-011f9eb0  n/a  BuildStateInitialize: complete (ours 299 B vs 210 B; LTCG inlining of the
                zero-fill/descriptor stores).  Equiv PASS (348 valid inputs, 100% coverage).
                rarely produces a hash chain that walks), no behavioural mismatch.
                are reachable with generated inputs), no behavioural mismatch.
