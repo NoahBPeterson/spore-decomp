@@ -440,7 +440,6 @@ class cSPUILayout_s00f1_2340 { public:
   char Init(const EAKey* key, bool a, int b);            // 0x8120d0
   char SetParentWin(void* parent, bool a, int b);        // 0x8121b0
 };
-void* f_00e09ca0(void* layout, int col, int row);                                  // 0xe09ca0
 void SPUIHelpers_AnchorWindowToWindow(void* a, void* b, int c, int d);             // 0x807340
 extern "C" void FUN_00ed1350(void* win, int a);                                                 // 0xed1350
 void GetPropertyAsKey(void* item, unsigned key, void* out);                        // 0x6a1250
@@ -516,16 +515,11 @@ struct cStringObj {                                     // SP::cString (0x14 byt
   ~cStringObj();                                        // 0x6b5240
 };
 extern "C" void* SetWindowAreaToParent_00806bf0(void* win);            // 0x806bf0
-char FUN_005c6730f(void* p);                            // 0x5c6730
-char FUN_005c65f0f(void* p);                            // 0x5c65f0
 struct cSPPaletteCategoryUI_s005c_2e50 {                                   // cSPPaletteCategoryUI
   void Shutdown();                               // 0x5c4e40
   void Init(void* cat, void* win, void* info);   // 0x5c53c0
   void SetVisibility(bool v);                    // 0x5c2960
   int GetPageUI(int index);        // 0x5c2e50
-};
-struct Palette {                                 // cSPPalette
-  cSPPaletteCategory* GetCategory(int index);    // 0x5c5de0
 };
 struct PaletteCtrl {                                     // cSPPaletteCategory
   cSPPalettePage* GetPage(int index);            // 0x5c1ce0
@@ -546,13 +540,6 @@ struct GObjX {                       // objects with AddRef(0)/Release(4) and +0
   virtual void Release();            // +0x04
   PV16 PV16 PV16 PV8 PV4 PV2 PV
   virtual void SetHandler(void* p);  // +0x104
-};
-struct SubRec {                      // the object at (subcategory + 0x1c)
-  PV16 PV16 PV16 PV8 PV4
-  virtual WinObj* Make(unsigned id, int a);   // +0xf0
-};
-struct Page {                        // cSPPalettePage
-  cSPPaletteItem* GetItem(int index);         // 0x5c7f00
 };
 struct PropVal {                     // a property value object
   PV8 PV2
@@ -13544,7 +13531,6 @@ __forceinline void PLayout::SetItem(void* a0, void* a1, void* a2, int a3) { ((::
 __forceinline int cSPPaletteCategoryUI_s005c_2e50::GetPageUI(int a0) { return ((::CategoryUI*)this)->GetPageUI(a0); }
 __forceinline void cSPPaletteCategoryUI_s00f1_6580::Shutdown() { ((::SP::cSPPaletteCategoryUI_s005c_4500*)this)->Shutdown(); }
 __forceinline void cSPPalette_s00f1_6580::Shutdown() { ((::SP::cSPPalette_s005c_53c0*)this)->ShutdownChildren(); }
-__forceinline cSPPaletteItem* Page::GetItem(int a0) { return (cSPPaletteItem*)((::cSPPalettePage_s005c_7f00*)this)->GetItem(a0); }
 __forceinline void SP::Achievements::Controller::AwardAchievement(uint32_t a0) { ((::SP::cAchievementsController*)this)->AwardAchievement(a0); }
 __forceinline void cAchievementsController::Trigger(uint a0, int a1) { ((::SP::cAchievementsController*)this)->AutoTest(a0, a1); }
 __forceinline void TextZoomName::Shutdown() { ((::TextZoomName_s00834a00*)this)->Shutdown(); }
@@ -13698,7 +13684,6 @@ __forceinline cScenarioModel* GetClassModel(VObj* ref) { return (cScenarioModel*
 __forceinline tCamCtrl* GetCameraController(void* view) { return (tCamCtrl*)GetCameraController((VObj*)view); }
 __forceinline cPosseSimulator* PosseSimulator() { return (cPosseSimulator*)PosseSim_Instance(); }
 __forceinline void FUN_00dd1c50(unsigned int a, unsigned int b) { SP::FUN_00dd1c50(a, b); }
-__forceinline void* f_00e09ca0(void* layout, int col, int row) { return ((port_00e09ca0::Grid*)layout)->GetCell(col, (unsigned int)row); }
 extern "C" __forceinline void* __fastcall eastl_vector_dtor(void* p) { return (((cVectorBase*)p)->DtorSharedLibVec(), p); }
 extern "C" __forceinline int FUN_00eece20(int* key) { return ResourceKeyToIcon(key); }
 extern "C" __forceinline void VerbTray_RegisterButtons(s00f0f8f0::IWinProc_s00f0f8f0* p) { FUN_00d49b60((unsigned int)p); }
