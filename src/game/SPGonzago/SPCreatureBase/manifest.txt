@@ -289,3 +289,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10050@@YAXIHHHD@Z  00c10050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0bb20@@YIMPAUcCreatureBase@Simulator@@@Z  00c0bb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ReadGameData@cGameData_s00c1_4350@@QAE_NPAX@Z  00c14aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateGlideMotion@Simulator_cCreatureBase@@QAEXI_N@Z  00c0eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2068,7 +2068,7 @@ public:
     void SetCreatureTarget(cCombatant* pTarget, bool bFlag, int nIntention);  // 0x00c0ed60
     void* GetTargetAsCreature();                                // 0x00c0ee70
     void* ApplyCombatTarget();                                  // 0x00c0ee90
-    void UpdateSteering(int nDelta, float fAmount);              // 0x00c0eec0
+    void UpdateGlideMotion(uint32_t nDelta, bool bGliding);      // 0x00c0eec0
     void Hide();                                                // 0x00c0f280
     void Show();                                                // 0x00c0f2b0
     bool TraceTo(const Vec3* pFrom, const Vec3* pTo, Vec3* pOut);  // 0x00c0f2e0
@@ -10238,62 +10238,106 @@ void* Simulator_cCreatureBase::ApplyCombatTarget()
     return nullptr;
 }
 
-// @ 0x00c0eec0
-void Simulator_cCreatureBase::UpdateSteering(int nDelta, float fAmount)
+struct tVec_00c0eec0 {
+    float x, y, z;
+    __forceinline tVec_00c0eec0() {}
+    __forceinline tVec_00c0eec0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline tVec_00c0eec0(const tVec_00c0eec0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline tVec_00c0eec0& operator=(const tVec_00c0eec0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline tVec_00c0eec0 operator*(float s) const { return tVec_00c0eec0(x * s, y * s, z * s); }
+    __forceinline void operator+=(const tVec_00c0eec0& v) { x = v.x + x; y = v.y + y; z = v.z + z; }
+};
+extern uint32_t const kMaxGlideTime;    // 0x01571738
+extern float const kGlideScale;         // 0x01571734
+struct tGlideTarget_00c0eec0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54();
+    virtual void GetCurrentAnimation(uint32_t* out, int a, int b, int c);   // +0x58
+};
+struct tGlideBody_00c0eec0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const tVec_00c0eec0& GetPosition();                                 // +0x2c
+    __forceinline const tVec_00c0eec0& GetVelocity() { return *(const tVec_00c0eec0*)((Loco_s00d2_0610*)this)->GetVelocity(); }
+    __forceinline void OffsetPosition(const tVec_00c0eec0& offset, bool now) { ((cMarkerOwner*)this)->AddMarker((const float*)&offset, now); }
+};
+struct tGlideSpecies_00c0eec0 { char mPad000[0x548]; float mGlideSpeed; };
+struct tGlider_00c0eec0 {
+    char mPad000[0xc0];
+    tGlideBody_00c0eec0 mBody;              // +0xc0
+    char mPad0c4[0x137 - 0xc4];
+    bool mbLeaping;                         // +0x137
+    char mPad138[0xb20 - 0x138];
+    tGlideSpecies_00c0eec0* mpSpecies;      // +0xb20
+    char mPadb24[0xb54 - 0xb24];
+    tGlideTarget_00c0eec0* mpAnimated;      // +0xb54
+    uint32_t mFlags;                        // +0xb58
+    char mPadb5c[0xe63 - 0xb5c];
+    bool mbGliding;                         // +0xe63
+    uint32_t mnGlideTime;                   // +0xe64
+};
+static __forceinline float LengthSquared_00c0eec0(const tVec_00c0eec0& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+// The same products summed x, z, y: the order the compiler was given for these.
+static __forceinline float DotXZY_00c0eec0(const tVec_00c0eec0& a, const tVec_00c0eec0& b)
 {
-    mSteeringTimer += nDelta;
+    float sum = a.x * b.x;
+    sum += a.z * b.z;
+    sum += a.y * b.y;
+    return sum;
+}
+static __forceinline float LengthSquaredXZY_00c0eec0(const tVec_00c0eec0& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline tVec_00c0eec0 SafeUnit_00c0eec0(const tVec_00c0eec0& v) { return v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
 
-    if (fAmount == 0.0f) {
-        mSteeringTimer = 0;
-        mPathValid = 0;
-        return;
-    }
-
-    if (mSteeringTimer > 1000u) {
-        mSteeringTimer = 0;
-        mPathValid = 0;
-    }
-
-    Vec3 offset;
-    offset.mX = 0.0f;
-    offset.mY = 0.0f;
-    offset.mZ = 0.0f;
-
-    float fScale = 1.0f;
-    if ((mSteeringFlags >> 9 & 1) != 0 && mpSteeringModel != nullptr && mOrientationValid != 0) {
-        Vec3* pDirection = GetDirection();
-        if (pDirection->mX * pDirection->mX + pDirection->mY * pDirection->mY +
-                pDirection->mZ * pDirection->mZ == 0.0f) {
-            offset.mX = 0.0f;
-            offset.mY = 1.0f;
+// @ 0x00c0eec0
+// Pushes a gliding creature away from the planet for this frame, and ends the glide after its longest time.
+void Simulator_cCreatureBase::UpdateGlideMotion(uint32_t nDelta, bool bGliding)
+{
+    tGlider_00c0eec0* const self = (tGlider_00c0eec0*)this;
+    self->mnGlideTime += nDelta;
+    if (bGliding) {
+        if (self->mnGlideTime > kMaxGlideTime) {
+            self->mnGlideTime = 0;
+            self->mbGliding = false;
         }
+        tVec_00c0eec0 offset = *(const tVec_00c0eec0*)&gCreatureZeroVector;
+        const uint32_t flags = self->mFlags;
+        const bool bLeaping = self->mbLeaping;
+        if (GetBit(flags, 9) && SP::g_KeyboardGoalActive) {
+            const tVec_00c0eec0& velocity = self->mBody.GetVelocity();
+            if (LengthSquared_00c0eec0(velocity) == 0.0f)
+                offset = *(const tVec_00c0eec0*)&gGravityDirection * gGravityScale;
+        }
+        float speed = self->mpSpecies->mGlideSpeed;
+        if (!bLeaping) {
+            const tVec_00c0eec0 velocity = self->mBody.GetVelocity();
+            const tVec_00c0eec0 up = SafeUnit_00c0eec0(self->mBody.GetPosition());
+            if (LengthSquaredXZY_00c0eec0(velocity) > 0.0f) {
+                const tVec_00c0eec0 climb = up * DotXZY_00c0eec0(up, velocity);
+                if (DotXZY_00c0eec0(climb, up) < 0.0f)
+                    speed += sqrtf(LengthSquaredXZY_00c0eec0(climb));
+            }
+        }
+        const float delta = (float)nDelta;
+        offset += SafeUnit_00c0eec0(self->mBody.GetPosition()) * speed * delta * 0.001f * kGlideScale;
+        self->mBody.OffsetPosition(offset, false);
+    } else {
+        uint32_t animation = 0;
+        if (self->mpAnimated) {
+            self->mpAnimated->GetCurrentAnimation(&animation, 0, 0, 0);
+            if (animation == 0x77300f2 || animation == 0x25b3bc0 || animation == 0x5261d56)
+                return;
+        }
+        self->mnGlideTime = 0;
+        self->mbGliding = false;
     }
-
-    float fSpeed = *(float*)((uint8_t*)mpSteeringModel + 0x548);
-    if (mOrientationValid == 0) {
-        Vec3 velocity;
-        Vec3* pDirection = GetDirection();
-        float fLen = pDirection->mX * pDirection->mX + pDirection->mY * pDirection->mY +
-                     pDirection->mZ * pDirection->mZ;
-        float fInv = 1.0f / (float)__builtin_sqrtf(fLen + 1e-08f);
-        velocity.mX = pDirection->mX * fInv;
-        velocity.mY = pDirection->mY * fInv;
-        velocity.mZ = pDirection->mZ * fInv;
-        float fDot = velocity.mX * offset.mX + velocity.mY * offset.mY + velocity.mZ * offset.mZ;
-        if (fDot < 0.0f)
-            fSpeed += fDot;
-    }
-
-    Vec3* pForward = GetDirection();
-    float fLen = pForward->mX * pForward->mX + pForward->mY * pForward->mY +
-                 pForward->mZ * pForward->mZ;
-    float fInv = 1.0f / (float)__builtin_sqrtf(fLen + 1e-08f);
-    float fAmountScaled = (float)mSteeringTimer;
-    offset.mX += pForward->mX * fInv * fSpeed * fAmountScaled * 0.001f * fScale;
-    offset.mY += pForward->mY * fInv * fSpeed * fAmountScaled * 0.001f * fScale;
-    offset.mZ += pForward->mZ * fInv * fSpeed * fAmountScaled * 0.001f * fScale;
-
-    CreatureMoveStep(&offset, 0);
 }
 
 // @ 0x00c0f280
