@@ -2,26 +2,20 @@
 // neighbour, SPGonzago/SPPlanet.obj).  It has its own file because several open pull requests edit SPPlanet.cpp.
 
 #include "game/types.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cViewer.h"
 #include "SPGonzago/SpawnerCallees.h"
 
-struct cSPVector3;
 struct cVec3;
 struct cQuat;
 namespace SP {
 class cIApp;
-class cGameNounManager;
 class cGamePlantManager;
 class cObstacleManager;
-class cSPCreatureAnimal;
-class cViewer { public: void GetCameraLocationInfo(cSPVector3* w, cSPVector3* y, cSPVector3* z, cSPVector3* x) const; };   // 0x007c3d30
-class cGameNounManager { public: cSPCreatureAnimal* GetAvatar(); };   // 0x00b1fdb0
 cIApp* App();                                                         // 0x0067dd10
 cGameNounManager* NounManager();                                      // 0x00b3d300
 cGamePlantManager* GamePlantManager();                                // 0x00b3d3b0
 cObstacleManager* ObstacleManager();                                  // 0x00b3d3c0
-}
-namespace RetailInteractableObject {
-class cInteractableObject { public: void SetModelState(int nState, bool bForce); };   // 0x00c3f8b0
 }
 namespace mig59acb0 { namespace port59aed0 { cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
 namespace port_00799320 { float* __cdecl FUN_00799320(float* out, float* in); }                        // 0x00799320
