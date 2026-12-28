@@ -493,49 +493,7 @@ void C_803140::Dtor()
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/Message.h"
-#include "eastl/string.h"
-#include "eastl/vector.h"
-// The out-of-line string and vector members the message handler calls, declared as their definitions are.
-struct WideStr { void DeallocateSelf(); };                                              // 0x00933960
-struct MapStr { ~MapStr(); };                                                           // 0x00530670
-struct DefaultAllocator { const char* mpName; DefaultAllocator() {} };                  // left uninitialised, as in retail
-struct WStr {
-    const wchar_t* mBegin;
-    const wchar_t* mEnd;
-    uint32_t mCap;
-    uint32_t mAllocator;
-    WStr(const wchar_t* s, int unused = (int)&(const DefaultAllocator&)DefaultAllocator());   // 0x0041df50
-    ~WStr() { ((WideStr*)this)->DeallocateSelf(); }
-};
-namespace eastl {
-template <> class basic_string<char, allocator> {
-public:
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    allocator mAllocator;
-    basic_string() {}
-    basic_string(const basic_string& x);                                                // 0x0057cb10
-    const char* c_str() const { return mpBegin; }
-    uint32_t length() const { return (uint32_t)(mpEnd - mpBegin); }
-};
-template <> class vector<string16, sp_vector_allocator> : public VectorBase<string16, sp_vector_allocator> {
-public:
-    void push_back(const string16& value);                                              // 0x00553f10
-    bool empty() const { return mpBegin == mpEnd; }
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    string16& operator[](uint32_t i) { return mpBegin[i]; }
-};
-}
-namespace EA { eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_t count); }   // 0x0093c440
-extern "C" int __fastcall FUN_0068cd40(char* self, int unused, int position, int text); // 0x0068cd40, string8::insert
-struct ConsoleText : eastl::string8 {
-    ConsoleText() {}
-    ConsoleText(const ConsoleText& x) : eastl::string8(x) {}
-    ~ConsoleText() { ((MapStr*)this)->~MapStr(); }
-    void insert(uint32_t position, const char* text)
-    { ((int (__thiscall*)(ConsoleText*, uint32_t, const char*))&FUN_0068cd40)(this, position, text); }
-};
+#include "Spui/DebugConsoleCallees.h"
 struct IConsoleTextEdit {                       // the edit control's own interface, 0xcf428691
     virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
