@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/pngread.cpp  ?PNG_rclose@@YGHH@Z  0084e4e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngread.cpp  ?PNG_read_gimex@@YAHPAUGimexInfo@@PAUpng_info_def@@PAUpng_struct_def@@PAEH@Z  0084dcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngread.cpp  ?PNG_ropen@@YGHPAPAHHHH@Z  0084dfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngread.cpp  ?PNG_read@@YGPAUGimexInfo@@PAUPngHandle@@H@Z  0084e0d0  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include
