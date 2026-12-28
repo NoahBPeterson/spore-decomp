@@ -124,7 +124,6 @@ typedef void*  (__thiscall *TFp)(void*);
 typedef void*  (__thiscall *TFpu)(void*, u32);
 namespace SP { void*  __cdecl FruitManager(void); }   // 0x00b3d440
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };  // 0x00b7e3e0
-void*  __cdecl FUN_00fc1fa0(int a);  // 0x00fc1fa0 SP::GetTerraformRadius
 float  __cdecl FUN_011e08f0(float base, float exp); // 0x011e08f0 _CIpow (x87 st0/st1)
 s32    __cdecl FUN_00b8dab0(void* self); // 0x00b8dab0
 void*  __cdecl FUN_00b8de30(void* self); // 0x00b8de30 BioProtectorSort::operator()
@@ -1491,128 +1490,142 @@ void** __fastcall FUN_00c7f560(void* self, void* dummy, void** out, u32* key)
   return out;
 }
 
-// @ 0x00c7f5b0
-void* __fastcall FUN_00c7f5b0(void* self, void* dummy, void* out, void* planet, float* coords)
+struct Vector2_c7f5b0 {
+    float x, y;
+    __forceinline Vector2_c7f5b0() {}
+    __forceinline Vector2_c7f5b0(float ax, float ay) : x(ax), y(ay) {}
+};
+struct ResourceKey_c7f5b0 {
+    u32 mnInstance, mnType, mnGroup;
+    __forceinline ResourceKey_c7f5b0() {}
+    __forceinline bool operator!=(const ResourceKey_c7f5b0& r) const { return mnInstance != r.mnInstance || mnType != r.mnType || mnGroup != r.mnGroup; }
+};
+extern const ResourceKey_c7f5b0 gNullKey_c7f5b0;             // 0x01694bb8
+struct TerraformingManager_c7f5b0 { ResourceKey_c7f5b0 GetSpecies(int nLevel, u32 nKind, void* pPlanet); };   // 0x00bbc870
+struct PropertyValue_c7f5b0 {
+    union { float mfValue; const float* mpValue; };
+    u32 mPad04[3];
+    u16 mnFlags;                                             // +0x10
+    u16 mnType;                                              // +0x12
+};
+struct PropertyList_c7f5b0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual bool GetProperty(u32 id, PropertyValue_c7f5b0** ppValue);   // +0x24
+};
+struct TerraformTuning_c7f5b0 {
+    PropertyList_c7f5b0* mpProperties;                       // +0x00
+    __forceinline float GetFloat(u32 id) const
+    {
+        float fValue = 0.0f;
+        PropertyValue_c7f5b0* pValue;
+        if (mpProperties && mpProperties->GetProperty(id, &pValue) && pValue->mnType == 13)
+            fValue = *((pValue->mnFlags & 0x30) ? pValue->mpValue : &pValue->mfValue);
+        return fValue;
+    }
+};
+struct PlanetRecord_c7f5b0 {                                 // SP::cPlanetRecord
+    char  mPad00[0x2c];
+    u32   mnFlags;                                           // +0x2c
+    char  mPad30[0x80];
+    float mfTemperature;                                     // +0xb0
+    __forceinline bool HasFlag(int nBit) const { return (mnFlags >> nBit) & 1; }
+    __forceinline int GetOrbit() const
+    {
+        const bool bHot = HasFlag(12);
+        const bool bCold = HasFlag(13);
+        if (!bHot && bCold)
+            return 1;
+        if (!bHot && !bCold)
+            return 0;
+        return 2;
+    }
+};
+struct cNoun { int GetMode(); };                             // 0x00b8dab0, defined in SPGonzago/SPLinkMissingB.cpp
+struct cBioElemSort { u32 SortBanners(); };                  // 0x00b8de30, defined in SPGonzago/SPSimulatorUniverse.cpp
+float FUN_00fc1fa0(int nLevel);                              // 0x00fc1fa0, the radius of a terraforming level
+static __forceinline float Normalize_c7f5b0(Vector2_c7f5b0& v)
 {
-  float* pf = (float*)out;
-  void* pm = SP::GetTerraformTuning();
-  void* tm = SP::TerraformingManager();
-  s32 r = ((struct TerraformingManager*)tm)->PlanetTerraformDist(planet);
-  float dx = coords[0] - *(float*)0x1471064;
-  float dy = coords[1] - *(float*)0x1471064;
-  float len2 = dx * dx + dy * dy;
-  float len;
-  if (len2 <= 1.5258789e-05f) {
-    len = 0.0f;
-    dx = 0.0f;
-    dy = 0.0f;
-  } else {
-    len = sqrtf(len2);
-    dx = (1.0f / len) * dx;
-    dy = (1.0f / len) * dy;
-  }
-  float wdr = ((TuneC*)pm)->GetWaterDivergenceRate();
-  float adr = ((TuneC*)pm)->GetAtmosphereDivergenceRate();
-  float steep = (float)pow((double)len, (double)((TuneC*)pm)->GetBullseyeSteepnessPower());
-  float force = (dx * (wdr * dx) + dy * (adr * dy)) * steep;
-  float flRadius = ((TuneC*)pm)->GetFloraBullseyeRadius();
-  float flScalar = ((TuneC*)pm)->GetFloraBullseyeForceScalar();
-  s32 counts[3];
-  counts[0] = 0; counts[1] = 0; counts[2] = 0;
-  {
-    void* mgr = SP::TerraformingManager();
-    if (mgr != 0) {
-      s32 i = 1;
-      s32* c = counts;
-      do {
-        s32* p;
-        p = (s32*)((TerraMgrC*)mgr)->F870(&len, i, 0x6d60a1cc, planet);
-        if (p[0] != *(s32*)0x1694bb8 || p[1] != *(s32*)0x1694bbc || p[2] != *(s32*)0x1694bc0)
-          (*c)++;
-        p = (s32*)((TerraMgrC*)mgr)->F870(&len, i, 0x29c388a, planet);
-        if (p[0] != *(s32*)0x1694bb8 || p[1] != *(s32*)0x1694bbc || p[2] != *(s32*)0x1694bc0)
-          (*c)++;
-        p = (s32*)((TerraMgrC*)mgr)->F870(&len, i, 0x3a8be428, planet);
-        if (p[0] != *(s32*)0x1694bb8 || p[1] != *(s32*)0x1694bbc || p[2] != *(s32*)0x1694bc0)
-          (*c)++;
-        i++;
-        c++;
-      } while (i < 4);
+    float f = v.x * v.x + v.y * v.y;
+    if (f > 1.5258789e-05f) {
+        f = sqrtf(f);
+        const float fInverse = 1.0f / f;
+        v.x *= fInverse;
+        v.y *= fInverse;
+    } else {
+        f = 0.0f;
     }
-  }
-  if (r > 0) {
-    s32 i = 0;
-    do {
-      s32 cnt = counts[i];
-      if (cnt > 0) {
-        float radius = *(float*)FUN_00fc1fa0(i + 1) - flRadius;
-        if (radius < len) {
-          float hi = radius + flRadius;
-          float mid = len;
-          if (mid <= radius) mid = radius;
-          if (hi <= mid) mid = hi;
-          float t = (mid - radius) / (hi - radius);
-          force = force - (((3.0f - t * 2.0f) * t) * t) * ((float)cnt * flScalar);
+    return f;
+}
+static __forceinline float SmoothStep_c7f5b0(float fLow, float fHigh, float f)
+{
+    const float t = (SseClamp(f, fLow, fHigh) - fLow) / (fHigh - fLow);
+    return (3.0f - 2.0f * t) * t * t;
+}
+static __forceinline float Quadratic_c7f5b0(float f, float fSquare, float fLinear, float fConstant) { return (f * fSquare + fLinear) * f + fConstant; }
+struct SimPlanet_c7f5b0 { Vector2_c7f5b0* CalculateTerraformForces(Vector2_c7f5b0* __restrict pResult, PlanetRecord_c7f5b0* pPlanet, const Vector2_c7f5b0& rPosition); };
+
+// @ 0x00c7f5b0
+// The force that moves a planet's marker on the bullseye: away from the middle, held back by the species of each level.
+Vector2_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(Vector2_c7f5b0* __restrict pResult, PlanetRecord_c7f5b0* pPlanet, const Vector2_c7f5b0& rPosition)
+{
+    TuneC* const pTuning = (TuneC*)SP::GetTerraformTuning();
+    const int nLevel = ((struct TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(pPlanet);
+
+    Vector2_c7f5b0 direction;
+    direction.x = rPosition.x - 0.5f;
+    direction.y = rPosition.y - 0.5f;
+    const float fDistance = Normalize_c7f5b0(direction);
+    Vector2_c7f5b0 rate;
+    rate.x = pTuning->GetWaterDivergenceRate();
+    rate.y = pTuning->GetAtmosphereDivergenceRate();
+    float fForce = (float)pow(fDistance, pTuning->GetBullseyeSteepnessPower())
+        * (direction.x * (rate.x * direction.x) + direction.y * (rate.y * direction.y));
+    const float fFloraRadius = pTuning->GetFloraBullseyeRadius();
+    const float fFloraScalar = pTuning->GetFloraBullseyeForceScalar();
+
+    int species[3] = { 0, 0, 0 };
+    if (TerraformingManager_c7f5b0* const pManager = (TerraformingManager_c7f5b0*)SP::TerraformingManager()) {
+        for (int i = 1; i <= 3; ++i) {
+            if (pManager->GetSpecies(i, 0x6d60a1cc, pPlanet) != gNullKey_c7f5b0)
+                ++species[i - 1];
+            if (pManager->GetSpecies(i, 0x29c388a, pPlanet) != gNullKey_c7f5b0)
+                ++species[i - 1];
+            if (pManager->GetSpecies(i, 0x3a8be428, pPlanet) != gNullKey_c7f5b0)
+                ++species[i - 1];
         }
-      }
-      i++;
-    } while (i < r);
-  }
-  pf[0] = force * dx;
-  pf[1] = force * dy;
-  float lc = 0.0f;
-  {
-    u32 sel;
-    void* p = pm ? *(void**)((char*)pm + 0x24) : 0;
-    if (p != 0 && ((AMdC*)p)->F24(0x5a72fa9, &sel)) {
-      if (*(u16*)((char*)sel + 0x12) == 0xd) {
-        if ((*(u32*)((char*)sel + 0x10) & 0x30) != 0) sel = *(u32*)sel;
-        lc = *(float*)sel;
-      }
     }
-  }
-  float py = 0.0f;
-  {
-    u32 sel;
-    void* p = pm ? *(void**)((char*)pm + 0x24) : 0;
-    if (p != 0 && ((AMdC*)p)->F24(0x5a72fad, &sel)) {
-      if (*(u16*)((char*)sel + 0x12) == 0xd) {
-        if ((*(u32*)((char*)sel + 0x10) & 0x30) != 0) sel = *(u32*)sel;
-        py = *(float*)sel;
-      }
+    for (int i = 0; i < nLevel; ++i) {
+        if (species[i] > 0) {
+            const float fInner = FUN_00fc1fa0(i + 1) - fFloraRadius;
+            if (fDistance > fInner)
+                fForce -= SmoothStep_c7f5b0(fInner, fInner + fFloraRadius, fDistance) * (species[i] * fFloraScalar);
+        }
     }
-  }
-  float pz = 0.0f;
-  {
-    u32 sel;
-    void* p = pm ? *(void**)((char*)pm + 0x24) : 0;
-    if (p != 0 && ((AMdC*)p)->F24(0x5a72fb0, &sel)) {
-      if (*(u16*)((char*)sel + 0x12) == 0xd) {
-        if ((*(u32*)((char*)sel + 0x10) & 0x30) != 0) sel = *(u32*)sel;
-        pz = *(float*)sel;
-      }
+    const Vector2_c7f5b0 force(fForce * direction.x, fForce * direction.y);
+    pResult->x = force.x;
+    pResult->y = force.y;
+
+    const TerraformTuning_c7f5b0* const pProperties = (const TerraformTuning_c7f5b0*)pTuning;
+    const float fConstant = pProperties->GetFloat(0x5a72fa9);
+    const float fLinear = pProperties->GetFloat(0x5a72fad);
+    const float fSquare = pProperties->GetFloat(0x5a72fb0);
+    const int nOrbit = pPlanet->GetOrbit();
+    if (nOrbit == 2)
+        {
+            const float fPull = Quadratic_c7f5b0(1.0f - rPosition.x, fSquare, fLinear, fConstant);
+            pResult->x += fPull;
+        }
+    else if (nOrbit == 1)
+        pResult->x -= Quadratic_c7f5b0(rPosition.x, fSquare, fLinear, fConstant);
+    if (((cNoun*)pPlanet)->GetMode() == 5
+        && (int)((SP::cGameNounManager*)((cBioElemSort*)pPlanet)->SortBanners())->GetAvatar() == ((Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
+        if (pPlanet->mfTemperature > 0.5f)
+            pResult->y += Quadratic_c7f5b0(1.0f - rPosition.y, fSquare, fLinear, fConstant);
+        else
+            pResult->y -= Quadratic_c7f5b0(rPosition.y, fSquare, fLinear, fConstant);
     }
-  }
-  u32 flags = *(u32*)((char*)planet + 0x2c);
-  if (((flags >> 0xc) & 1) == 0) {
-    if (((flags >> 0xd) & 1) != 0) {
-      pf[0] = pf[0] - ((coords[0] * pz + py) * coords[0] + lc);
-    }
-  } else {
-    pf[0] = ((1.0f - coords[0]) * pz + py) * (1.0f - coords[0]) + lc + pf[0];
-  }
-  if (FUN_00b8dab0(planet) == 5) {
-    void* av = ((SP::cGameNounManager*)FUN_00b8de30(planet))->GetAvatar();
-    void* sm = SP::StarManager();
-    if (av == (void*)((Obj_s0088_5c90*)sm)->m_885c90()) {
-      if (*(float*)((char*)planet + 0xb0) > *(float*)0x1471064) {
-        pf[1] = ((1.0f - coords[1]) * pz + py) * (1.0f - coords[1]) + lc + pf[1];
-        return out;
-      }
-      pf[1] = pf[1] - (coords[1] * pz + py) * coords[1] - lc;
-    }
-  }
-  return out;
+    return pResult;
 }
 
 // @ 0x00c7fab0
@@ -1630,7 +1643,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(int dt)
   coords[0] = *(float*)((char*)obj + 0xb4);
   coords[1] = *(float*)((char*)obj + 0xb0);
   float fx, fy;
-  FUN_00c7f5b0(self, 0, &fx, obj, coords);
+  ((SimPlanet_c7f5b0*)self)->CalculateTerraformForces((Vector2_c7f5b0*)&fx, (PlanetRecord_c7f5b0*)obj, *(const Vector2_c7f5b0*)coords);
   float invMass = 1.0f / mass;
   float nvx = (fx * invMass) * t + *(float*)((char*)self + 0x1fd8);
   float nvy = (fy * invMass) * t + *(float*)((char*)self + 0x1fd4);
