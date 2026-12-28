@@ -54,6 +54,7 @@ extern "C" char g_13ebb38[];
 #include "cSPVector3.h"
 #include <EASTL/string.h>
 #include "cSPTransform.h"
+#include "SP/cIModelManager.h"
 #include "SP/Accessor.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -4183,77 +4184,60 @@ void* __fastcall FUN_00b74370(int self)
     return (void*)t1006;
 }
 
+struct cModelGroupBits {                  // 64-bit set of model groups
+    unsigned mWord[2];
+    __forceinline void Clear() { mWord[0] = 0; mWord[1] = 0; }
+    __forceinline void Set(unsigned n) { if (n < 64) mWord[n >> 5] |= 1u << (n & 0x1f); }
+};
+struct SpawnedEffectObj {                 // the model the model world creates
+    char            mPad00[4];
+    unsigned        mFlags;               // +0x04
+    cSPTransform    mTransform;           // +0x08
+    char            mPad40[4];
+    cModelGroupBits mGroups;              // +0x44
+    char            mPad4c[0x58 - 0x4c];
+    float           mAlpha;               // +0x58
+};
 // @ 0x00b74400
-struct SpawnedEffectObj {                 // the effect object the model world creates
-    char     mPad00[4];
-    unsigned mFlags;                      // +0x04
-    char     mPad08[2];
-    short    mUseCount;                   // +0x0a
-    char     mPad0c[0x18 - 0x0c];
-    int      mScale;                      // +0x18  float bits
-    char     mPad1c[0x44 - 0x1c];
-    unsigned mTypeBits[2];                // +0x44  64-bit set of model types
-    char     mPad4c[0x58 - 0x4c];
-    float    mAlpha;                      // +0x58
-};
-struct EffectDesc {                       // what GetTransform hands back
-    char mPad00[4];
-    char mSub04[0x10 - 0x04];             // +0x04
-    int  mScale;                          // +0x10
-    char mSub14[1];                       // +0x14
-};
+// Makes the see-through model of an obstacle and hides the solid one; true if it was made.
 unsigned char Mgr::SpawnEffectModel(int self)
 {
-    EffectRec* rec = (EffectRec*)self;
-    int* world = (int*)SP::GonzagoModelWorld();
-    if (world == 0) return 0;
-    (*(void(__thiscall**)(int*))*world)(world);
-    int id = rec->mIdA;
-    if (id == 0 || id == 0x2ebcd6a6) id = rec->mIdB;
-    unsigned char result = 0;
-    if (world != 0) {
-        if (id != 0 && id != 0x2ebcd6a6 && rec->mPad58 != 0 &&
-            rec->mType != 3 && rec->mType != 4 &&
-            rec->mpInstance == 0) {
-            void* a = gForceAmbience == 0 ? (void*)g_156b424 : (void*)g_156b470;
-            SpawnedEffectObj* obj = (SpawnedEffectObj*)(*(int*(__thiscall**)(int*, int, void*, int))(*(int*)world + 0xc))(world, id, a, 0);
-            if (obj != 0) {
-                obj->mAlpha = rec->mAlpha;
-                obj->mFlags |= 2;
-                obj->mTypeBits[0] = 0;
-                obj->mTypeBits[1] = 0;
-                int* mm = (int*)SP::ModelManager();
-                unsigned int bit = (*(unsigned int(__thiscall**)(int*, int, int))(*(int*)mm + 0x28))(mm, 0x420b420, 0);
-                if (bit < 0x40) {
-                    obj->mTypeBits[bit >> 5] |= 1u << (bit & 0x1f);
-                }
-                EffectDesc* d = (EffectDesc*)GetTransform(self);
-                FUN_00571d40(d->mSub04);
-                FUN_00571d20(d->mSub14);
-                result = 1;
-                obj->mScale = d->mScale;
-                obj->mUseCount += 1;
-                if ((*(unsigned char*)&rec->mFlags & 4) != 0) {
-                    obj->mUseCount += 1;
-                    obj->mScale = 0x3f800000;
-                }
-                FUN_00478db0(obj);
-                rec->mFlags |= 1;
-                if (rec->mpModel == 0) {
-                    if (rec->mpWrapper != 0) {
-                        rec->mpWrapper->mFlags &= 0xfffffffe;
-                        Wrapper* w2 = rec->mpWrapper;
-                        PooledValue* in = w2->impl;
-                        ((Fn16c)in->vptr[0x16c / 4])(in, w2, 0);
-                    }
-                } else {
+    EffectRec* const rec = (EffectRec*)self;
+    bool made = false;
+    EA::AutoRefCount<SP::cIModelWorld> world((SP::cIModelWorld*)SP::GonzagoModelWorld());
+    unsigned id = rec->mIdA;
+    if (id == 0 || id == 0x2ebcd6a6)
+        id = rec->mIdB;
+    if (world) {
+        if (id != 0 && id != 0x2ebcd6a6 && rec->mPad58 != 0 && rec->mType != 3 && rec->mType != 4 && rec->mpInstance == 0) {
+            SpawnedEffectObj* const model = (SpawnedEffectObj*)world->CreateModel(id, gForceAmbience ? g_156b470 : g_156b424, 0);
+            if (model) {
+                float& alpha = model->mAlpha;
+                alpha = rec->mAlpha;
+                model->mFlags |= 2;
+                model->mGroups.Clear();
+                model->mGroups.Set(((SP::cIModelManager*)SP::ModelManager())->GetModelGroup(0x420b420, 0));
+                const cSPTransform* const source = (const cSPTransform*)GetTransform(self);
+                model->mTransform.SetTranslation(source->mTranslation);
+                model->mTransform.SetRotation(source->mRotation);
+                model->mTransform.SetScale(source->mScale);
+                if (rec->mFlags & 4)
+                    model->mTransform.SetScale(1.0f);
+                *(RefPtr*)&rec->mpInstance = (Counted_s0047_8930*)model;
+                unsigned& flags = rec->mFlags;
+                flags |= 1;
+                made = true;
+                if (rec->mpModel) {
                     ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 0.0f);
+                } else if (Wrapper* const shown = rec->mpWrapper) {
+                    shown->mFlags &= ~1u;
+                    Wrapper* const solid = rec->mpWrapper;
+                    ((Fn16c)solid->impl->vptr[0x16c / 4])(solid->impl, solid, 0);
                 }
             }
         }
-        (*(void(__thiscall**)(int*))(*(int*)world + 4))(world);
     }
-    return result;
+    return made;
 }
 
 // @ 0x00b74590
