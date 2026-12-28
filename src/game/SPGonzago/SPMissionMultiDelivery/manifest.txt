@@ -48,3 +48,4 @@
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?CreateStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAEHPAVcStarRecord@@0I@Z  00c58b70  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?PickItemPlanets@cSPMissionMultiDelivery_s00c5_8920@@QAE_NII@Z  00c59240  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z  00c59980  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?PickFetchItem@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NXZ  00c56fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

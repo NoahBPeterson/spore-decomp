@@ -184,13 +184,6 @@ void* __cdecl s01211400_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211470
-void* __cdecl s01211470_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x4c), g_013eb8a4);
-    return 0;
-}
-
 // @ 0x012114d0
 struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } }; // 0x004e1bf0
 struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0() { ((NodeDtor_s00a2_1bf0*)this)->D(); } }; // 0x00a21bf0
@@ -204,13 +197,6 @@ void* __cdecl s012114d0_cleanup(Frame fp)
     useB_012114d0(D_00a21bf0());
     useB_012114d0(D_00a21bf0());
     return fp;
-}
-
-// @ 0x01211500
-void* __cdecl s01211500_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x28), g_013eb8a4);
-    return 0;
 }
 
 // @ 0x01211540
@@ -600,15 +586,6 @@ void Unwind_01215150(Frame fp)
 }
 
 // @ 0x01215230 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
-
-// @ 0x012152a0
-void Unwind_012152a0(Frame fp)
-{
-    ((T_530670*)((char*)fp - 0x2ae0))->d();
-    cleanup_delete(Slot(fp, -0x2af0), "Graphics/GIFUtils");
-    ((T_87d260*)((char*)fp - 0x2ad0))->d();
-    ((T_421cf0*)((char*)fp - 0x2abc))->d();
-}
 
 // ---- remaining funclets of s01214320, plus s0121577b / s01215e20 ----------------------------------------------
 // Compiler-emitted EH cleanup funclets moved from match/slices.  The see the row files for why they are not
