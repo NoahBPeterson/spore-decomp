@@ -1415,7 +1415,7 @@ void ClearPSFragment(int index)
 }  // namespace SP
 
 namespace s006fc780 {
-struct Texture {
+struct FragmentTexture {
   virtual void v0();
   int           mField4;
   volatile long mRef;                                                   // +0x08
@@ -1430,12 +1430,12 @@ struct Texture {
       _InterlockedExchangeAdd(&mRef, 0);
   }
 };
-struct TextureRef {
-  Texture* mpObject;
-  __forceinline TextureRef& operator=(Texture* pObject)
+struct FragmentTextureRef {
+  FragmentTexture* mpObject;
+  __forceinline FragmentTextureRef& operator=(FragmentTexture* pObject)
   {
     if (pObject != mpObject) {
-      Texture* const pOld = mpObject;
+      FragmentTexture* const pOld = mpObject;
       if (pObject)
         pObject->AddRef();
       mpObject = pObject;
@@ -1448,7 +1448,7 @@ struct TextureRef {
 struct TextureSource {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
   virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-  virtual Texture* GetTexture(int id, int group, int);                  // +0x20
+  virtual FragmentTexture* GetTexture(int id, int group, int);                  // +0x20
 };
 }
 
@@ -1488,7 +1488,7 @@ void ReadFragmentTable(EA::IO::IStream* io)
     EA::IO::ReadInt32(io, &textureID, 1, 0);
     EA::IO::ReadInt32(io, &textureGroup, 1, 0);
     if (textureID != -1)
-      (s006fc780::TextureRef&)fragment.mImage = textures->GetTexture(textureID, textureGroup, 0);
+      (s006fc780::FragmentTextureRef&)fragment.mImage = textures->GetTexture(textureID, textureGroup, 0);
 
     EA::IO::ReadInt32(io, &fragment.mField48, 1, 0);
     EA::IO::ReadInt32(io, &fragment.mField4C, 1, 0);
