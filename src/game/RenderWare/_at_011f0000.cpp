@@ -1408,108 +1408,6 @@ void rw::graphics::Mesh::SetIndexBuffer(Mesh_IndexBuffer* ib)
     m_primCount = PrimCount(m_primTypeCache);
 }
 
-// ---- 0x011f9710: flush the cached stream / vertex-shader state to the device -------------------------
-extern uint32_t g_1718614;      // 0x01718614 cached vertex-shader handle
-uint32_t g_1718618;             // 0x01718618 cached FVF
-uint32_t g_1718610;             // 0x01718610 cached primitive count
-extern uint32_t g_1719b14;      // 0x01719b14
-extern uint32_t g_1719b18;      // 0x01719b18
-extern uint32_t g_15d0934;      // 0x015d0934 number of D3D9 streams in use
-#if _MSC_VER < 1400
-#define __thiscall
-#endif
-
-// @ 0x011f9710
-void f011f9710(int param_1)
-{
-    FUN_011f9560();
-    int rc = (*(int(__cdecl**)(int))(*(uint32_t*)g_16f6568 + 0x14))(param_1);
-    if (rc == 0) return;
-    g_1719b14 = 0;
-    if (*(int*)(param_1 + 0x10) == 1) {
-        g_1718614 = *(uint32_t*)(*(int*)(param_1 + 0x24) + 8);
-        g_1718618 = g_1718614;
-    }
-    uint32_t stream = 0;
-    if (*(int*)(param_1 + 0x10) != 0) {
-        int* p = (int*)(param_1 + 0x24);
-        uint8_t* cache = (uint8_t*)(g_16f9138 + 4);
-        do {
-            int* src = (int*)*p;
-            int span = 0;
-            uint32_t stride = 0;
-            int spanBytes = 0;
-            if (src != 0) {
-                int caps;
-                span = src[1];
-                stride = *(uint8_t*)(*src + 0xf);
-                caps = (*(int(__thiscall**)(int))(*(uint32_t*)g_16f6568 + 0x18))((int)param_1);
-                if ((*(uint8_t*)(caps + 0xd4) & 1) == 0) {
-                    spanBytes = 0;
-                } else {
-                    spanBytes = src[2] * (int)stride;
-                    g_1718614 = 0;
-                    g_1718618 = 0;
-                }
-            }
-            if (((*(uint32_t*)(cache - 4) != (uint32_t)span) ||
-                 (*(uint32_t*)(cache) != (uint32_t)spanBytes)) ||
-                (*(uint32_t*)(cache + 4) != stride)) {
-                int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, uint32_t))(*(uint32_t*)g_d3dDevice + 0x190))
-                             (g_d3dDevice, stream, span, spanBytes, stride);
-                if (hr < 0) return;
-                *(uint32_t*)(cache - 4) = (uint32_t)span;
-                *(uint32_t*)(cache) = (uint32_t)spanBytes;
-                *(uint32_t*)(cache + 4) = stride;
-            }
-            stream++;
-            p++;
-            cache += 0xc;
-        } while (stream < *(uint32_t*)(param_1 + 0x10));
-    }
-    if (stream < g_15d0934) {
-        uint8_t* p = (uint8_t*)(g_16f9138 + 4 + stream * 0xc);
-        uint32_t n = g_15d0934;
-        do {
-            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_d3dDevice + 0x190))
-                         (g_d3dDevice, stream, 0, 0, 0);
-            n = g_15d0934;
-            if (hr < 0) return;
-            *(uint32_t*)(p - 4) = 0;
-            *(uint32_t*)(p) = 0;
-            *(uint32_t*)(p + 4) = 0;
-            stream++;
-            p += 0xc;
-        } while (stream < n);
-        g_15d0934 = *(uint32_t*)(param_1 + 0x10);
-    }
-    uint32_t prim = g_1719b18;
-    if (*(int*)(param_1 + 4) == g_1719b18) {
-        g_1718610 = *(uint32_t*)(param_1 + 0xc);
-    } else {
-        g_1718610 = (*(int(__cdecl**)(uint32_t))(*(uint32_t*)g_16f6568))(g_1719b18);
-    }
-    int* tbl = *(int**)(param_1 + 8);
-    if (tbl == 0) {
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_d3dDevice + 0x144))
-            (g_d3dDevice, prim, g_1718618, g_1718610);
-    } else {
-        int id = *tbl;
-        uint32_t cached = gCurIndexBuffer;
-        if (id != gCurIndexBuffer) {
-            int hr = (*(int(__thiscall**)(void*, int))(*(uint32_t*)g_d3dDevice + 0x1a0))(g_d3dDevice, id);
-            cached = id;
-            if (hr < 0) return;
-        }
-        gCurIndexBuffer = cached;
-        (*(int(__thiscall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))
-             (*(uint32_t*)g_d3dDevice + 0x148))
-            (g_d3dDevice, prim, g_1718614, *(uint32_t*)(param_1 + 0x1c),
-             *(uint32_t*)(param_1 + 0x20), tbl[1] + *(int*)(param_1 + 0x14), g_1718610);
-    }
-}
-#undef __thiscall
-
 // rw::ResourceDescriptor: one size/alignment pair per memory type (0x20 bytes).
 struct BaseDesc_011f9a90 {
     unsigned size;
@@ -4594,7 +4492,6 @@ long long g_timeSinceStart;   // 0x016f9128
 D3DVIEWPORT9 g_savedViewport;   // 0x016f9198
 u32 g_viewportWidth;   // 0x016f91a4
 unsigned g_constantPool[1];   // 0x016fa5ec
-uint32_t g_1718614;   // 0x01718614
 u32 g_shaderCount;   // 0x017186d0
 void* g_shaderLast;   // 0x017186d4
 void* g_shaderHash[128];   // 0x017186d8
