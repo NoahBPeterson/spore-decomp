@@ -3333,11 +3333,11 @@ struct Vector_00779c10 {
     __forceinline Vector_00779c10() {}
     __forceinline Vector_00779c10(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 };
-struct Camera_00779c10 {
+struct cLightView_00779c10 {
     __m128 mRow0, mRow1, mRow2, mPosition;
-    __forceinline Camera_00779c10(const Camera_00779c10& c) : mRow0(c.mRow0), mRow1(c.mRow1), mRow2(c.mRow2), mPosition(c.mPosition) {}
+    __forceinline cLightView_00779c10(const cLightView_00779c10& c) : mRow0(c.mRow0), mRow1(c.mRow1), mRow2(c.mRow2), mPosition(c.mPosition) {}
 };
-struct Transform_00779c10 { float mRows[3][4]; Vector_00779c10 mPosition; };
+struct cFocusBlock_00779c10 { float mRows[3][4]; Vector_00779c10 mPosition; };
 static __forceinline Vector_00779c10 Minus_00779c10(const Vector_00779c10& a, const Vector_00779c10& b) { Vector_00779c10 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 static __forceinline float Dot_00779c10(const Vector_00779c10& a, const Vector_00779c10& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static __forceinline float Length_00779c10(const Vector_00779c10& v) { return (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z); }
@@ -3353,10 +3353,10 @@ static __forceinline Vector_00779c10 Unit_00779c10(const Vector_00779c10& v)
 }
 static __forceinline const float& Larger_00779c10(const float& a, const float& b) { return a < b ? b : a; }
 static __forceinline const float& Smaller_00779c10(const float& a, const float& b) { return b < a ? b : a; }
-struct Vector4_00779c10 {
+struct cLightConstant_00779c10 {
     float x, y, z, w;
-    __forceinline Vector4_00779c10() {}
-    __forceinline Vector4_00779c10(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    __forceinline cLightConstant_00779c10() {}
+    __forceinline cLightConstant_00779c10(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
     __forceinline void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
 };
 static __forceinline void Upload_00779c10(unsigned reg, const float* values, int isVS)
@@ -3378,12 +3378,12 @@ void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, in
     float out[4];
     const LightParams* const __restrict light = (const LightParams*)gpCameraLightParams;
     if (light) {
-        const Camera_00779c10 view(*(const Camera_00779c10*)gpActiveCamera);
+        const cLightView_00779c10 view(*(const cLightView_00779c10*)gpActiveCamera);
         Vector_00779c10 focus;
         if (g_16f6e40)
             focus = *(const Vector_00779c10*)g_16f6e40;
         else
-            focus = ((const Transform_00779c10*)g_transform)->mPosition;
+            focus = ((const cFocusBlock_00779c10*)g_transform)->mPosition;
 
         const Vector_00779c10 offset = Minus_00779c10(focus, *(const Vector_00779c10*)&view.mPosition);
         const float length = Length_00779c10(offset);
@@ -3412,7 +3412,7 @@ void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, in
         if (!(facing > light->m12))
             ratio = Larger_00779c10(0.001f, light->m12 + facing) / (light->m12 * g_1470f1c);
 
-        ((Vector4_00779c10*)out)->Set(length - reach + light->m0, light->m1, ratio, falloff);
+        ((cLightConstant_00779c10*)out)->Set(length - reach + light->m0, light->m1, ratio, falloff);
         Upload_00779c10(reg, out, isVS);
     } else {
         out[0] = gFallbackShaderVec4[0];
