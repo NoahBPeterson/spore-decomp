@@ -15,6 +15,10 @@ extern "C" char g_13f5b98[];
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "EA/Audio/Eapd/t_symbol.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cVisualEffectDescription.h"
+#include "eastl/hash_map.h"
+#include "eastl/string.h"
+#include "eastl/vector.h"
 namespace EA { namespace Audio { namespace Eapd { class _outlet; }}}
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet *, float); }}}
 class RefObj;
@@ -2247,11 +2251,51 @@ struct VtWrap {
     virtual void v09(); virtual void v0a();
     virtual int  v0b(void* a, void* out, int n);
 };
+// The node iterator of the effect tables (eastl::hashtable's, over begin/end of the bucket array)
+template <typename Value> struct BucketEntry { Value mValue; BucketEntry* mpNext; };
+template <typename Value> struct BucketEntryIterator {
+    BucketEntry<Value>* mpNode;
+    BucketEntry<Value>** mpBucket;
+    BucketEntryIterator(BucketEntry<Value>* node, BucketEntry<Value>** bucket) : mpNode(node), mpBucket(bucket) {}
+    void increment_bucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; }
+    Value* operator->() const { return &mpNode->mValue; }
+    BucketEntryIterator& operator++() { increment(); return *this; }
+    bool operator!=(const BucketEntryIterator& other) const { return mpNode != other.mpNode; }
+};
+template <typename Value> struct EffectTable {        // 0x20 bytes
+    typedef BucketEntryIterator<Value> iterator;
+    uint32_t mFunctors;
+    BucketEntry<Value>** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    eastl::prime_rehash_policy mRehashPolicy;
+    uint32_t mAllocator;
+    iterator begin() { iterator i(mpBucketArray[0], mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    iterator end() { return iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+
 struct Ctx {
+    typedef eastl::pair<const uint64_t, int> IdEntry;
+    typedef eastl::pair<const eastl::string8, int> NameEntry;
+    typedef EffectTable<IdEntry> IdMap;
+    typedef EffectTable<NameEntry> NameMap;
+    typedef eastl::vector<RefObject_s00a6_91c0*> DescriptionVector;
+    typedef eastl::vector<EA::Swarm::cVisualEffectDescription> EffectVector;
+
     int  DispatchLookup(uint32_t key, uint32_t* out, int count);   // 0x00a691c0
     void ForEachRegA(uint32_t arg);                                // 0x00a69310
     void ForEachRegB(uint32_t arg);                                // 0x00a69380
-    bool Serialize(void* stream);                                  // 0x00a69630
+    bool Serialize(EA::IO::IStream* stream);                       // 0x00a69630
+
+    void* mpVtables[2];                          // +0x00
+    int mnRefCount;                              // +0x08
+    eastl::vector<DescriptionVector> mComponents; // +0x0c, one vector per component type
+    eastl::vector<DescriptionVector> mMaps;      // +0x20, one vector per map type
+    EffectVector mEffects;                       // +0x34
+    NameMap mEffectNames;                        // +0x48
+    IdMap mEffectIds;                            // +0x68
+    eastl::vector<uint64_t> mExports;            // +0x88
 };
 
 struct LookupPair { uint32_t mLow, mHigh; };
@@ -2365,185 +2409,123 @@ void __cdecl FillRef(RefObject_s00a6_91c0** dest, unsigned n, RefObject_s00a6_91
     }
 }
 
-struct ISink {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
-    virtual void s0c(); virtual void s0d();
-    virtual void Write(const void* p, int n);
+// One entry of the effect component and map type tables: the callbacks that read, write and look into a description.
+typedef RefObject_s00a6_91c0* (__cdecl* ReadDescriptionFn)(EA::IO::IStream* stream, int version);
+typedef void (__cdecl* WriteDescriptionFn)(RefObject_s00a6_91c0* description, EA::IO::IStream* stream);
+struct ComponentType {             // 0x20 bytes
+    void* mpHandlers[3];           // +0x00
+    ReadDescriptionFn  mpRead;     // +0x0c
+    WriteDescriptionFn mpWrite;    // +0x10
+    void* mpLookup;                // +0x14
+    int   mMinVersion;             // +0x18
+    int   mVersion;                // +0x1c
+    void Write(RefObject_s00a6_91c0* description, EA::IO::IStream* stream) const { mpWrite(description, stream); }
 };
-static __forceinline void WriteU16(void* stream, const void* p, unsigned n, int endian)
+struct MapType {                   // 0x24 bytes
+    void* mpHandlers[4];           // +0x00
+    ReadDescriptionFn  mpRead;     // +0x10
+    WriteDescriptionFn mpWrite;    // +0x14
+    void* mpLookup;                // +0x18
+    int   mMinVersion;             // +0x1c
+    int   mVersion;                // +0x20
+    void Write(RefObject_s00a6_91c0* description, EA::IO::IStream* stream) const { mpWrite(description, stream); }
+};
+extern "C" ComponentType g_1675eb0[64];   // 0x01675eb0
+extern "C" MapType g_16759f8[32];         // 0x016759f8
+
+// A stream that only counts the bytes written to it: the slots of EA::IO::IStream (vtable 0x01455910)
+class SizeStream {
+public:
+    __forceinline SizeStream() : mSize(0) {}
+    virtual ~SizeStream() {}
+    virtual int AddRef();
+    virtual int Release();
+    virtual unsigned int GetType() const;
+    virtual int GetAccessFlags() const;
+    virtual int GetState() const;
+    virtual bool Close();
+    virtual unsigned int GetSize() const;
+    virtual bool SetSize(unsigned int size);
+    virtual long GetPosition(EA::IO::PositionType type) const;
+    virtual bool SetPosition(long position, EA::IO::PositionType type);
+    virtual unsigned int GetAvailable() const;
+    virtual unsigned int Read(void* data, unsigned int size);
+    virtual bool Flush();
+    virtual bool Write(void const* data, unsigned int size);
+    operator EA::IO::IStream*() { return (EA::IO::IStream*)this; }
+    uint32_t mSize;                // +0x04
+};
+
+static inline void WriteUint16(EA::IO::IStream* stream, uint16_t value) { EA::IO::WriteUint16(stream, &value, 1, 0); }
+static inline void WriteUint32(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+static inline void WriteCString(EA::IO::IStream* stream, const eastl::string8& value)
 {
-    EA::IO::WriteUint16((EA::IO::IStream*)stream, (const uint16_t*)p, n, endian);
+    stream->Write(value.mpBegin, value.mpEnd - value.mpBegin);
+    const char terminator = 0;
+    stream->Write(&terminator, 1);
 }
-static __forceinline void WriteU32(void* stream, const void* p, unsigned n, int endian)
-{
-    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)p, n, endian);
-}
+static inline void WriteUint64(EA::IO::IStream* stream, uint64_t value) { EA::IO::WriteUint64(stream, &value, 1, 0); }
 
 // @ 0x00a69630
-bool Ctx::Serialize(void* stream)
+bool Ctx::Serialize(EA::IO::IStream* stream)
 {
-    char* self = (char*)this;
-    uint32_t tmp;
-    struct { void* pf; uint32_t v; } blob;
-    uint32_t acc = 0;
+    WriteUint16(stream, 4);
 
-    tmp = 4;
-    WriteU16(stream, &tmp, 1, 0);
-    blob.pf = (void*)0x01455910;
-    blob.v = 0;
-    tmp = 0;
-    uint32_t off = 0;
-    RegRec20* rec = g_RegB;
-    do {
-        if (*(int*)(*(char**)(self + 0x0c) + off) != *(int*)(*(char**)(self + 0x0c) + off + 4) && rec->pf0 != 0) {
-            uint32_t a = tmp & 0xffff;
-            WriteU16(stream, &a, 1, 0);
-            a = rec->w0c;
-            WriteU16(stream, &a, 1, 0);
-            int n = (*(int*)(*(char**)(self + 0x0c) + off + 4) - *(int*)(*(char**)(self + 0x0c) + off)) / 4;
-            acc = 0;
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))rec->pf0)((char*)(*(void**)(*(char**)(self + 0x0c) + off)) + (a & 0xffff), &blob);
-                    ++a;
-                } while ((int)a < n);
-            }
-            a = acc + 4;
-            WriteU32(stream, &a, 1, 0);
-            a = n;
-            WriteU32(stream, &a, 1, 0);
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))rec->pf0)((char*)(*(void**)(*(char**)(self + 0x0c) + off)) + (a & 0xffff), stream);
-                    ++a;
-                } while ((int)a < n);
-            }
-        }
-        ++tmp;
-        off += 0x14;
-        ++rec;
-    } while (rec < (RegRec20*)0x016766c0);
-
-    void* p = (void*)0xffff;
-    WriteU16(stream, &p, 1, 0);
-    uint32_t c2 = 0;
-    off = 0;
-    RegRec24* r2 = g_RegA;
-    do {
-        if (*(int*)(*(char**)(self + 0x20) + off) != *(int*)(*(char**)(self + 0x20) + off + 4) && r2->pf0 != 0) {
-            uint32_t a = c2 & 0xffff;
-            WriteU16(stream, &a, 1, 0);
-            a = r2->w0c;
-            WriteU16(stream, &a, 1, 0);
-            int n = (*(int*)(*(char**)(self + 0x20) + off + 4) - *(int*)(*(char**)(self + 0x20) + off)) / 4;
-            acc = 0;
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))r2->pf0)((char*)(*(void**)(*(char**)(self + 0x20) + off)) + (a & 0xffff), &blob);
-                    ++a;
-                } while ((int)a < n);
-            }
-            a = acc + 4;
-            WriteU32(stream, &a, 1, 0);
-            a = n;
-            WriteU32(stream, &a, 1, 0);
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))r2->pf0)((char*)(*(void**)(*(char**)(self + 0x20) + off)) + (a & 0xffff), stream);
-                    ++a;
-                } while ((int)a < n);
-            }
-        }
-        ++c2;
-        off += 0x14;
-        r2 = (RegRec24*)((char*)r2 + 0x24);
-    } while (r2 < (RegRec24*)0x01675e8c);
-
-    void* q = (void*)0xffff;
-    WriteU16(stream, &q, 1, 0);
-    q = (void*)1;
-    WriteU16(stream, &q, 1, 0);
-    int nrec = (*(int*)(self + 0x38) - *(int*)(self + 0x34)) / 0x58;
-    WriteU32(stream, &nrec, 1, 0);
-    if (nrec > 0) {
-        int o = 0;
-        int left = nrec;
-        do {
-            WriteDescRec((IOStream *)stream, *(char**)(self + 0x34) + o);
-            o += 0x58;
-            --left;
-        } while (left != 0);
-    }
-
-    {
-        char* base = *(char**)(self + 0x6c);
-        uint32_t* cur = *(uint32_t**)base;
-        if (cur == 0) {
-            base += 4;
-            while (*(uint32_t*)base == 0)
-                base += 4;
-            cur = *(uint32_t**)base;
-        }
-        if (cur != *(uint32_t**)(*(char**)(self + 0x6c) + *(int*)(self + 0x70) * 4)) {
-            do {
-                void* a = (void*)cur[2];
-                WriteU32(stream, &a, 1, 0);
-                struct { uint32_t lo, hi; } pr = { cur[0], cur[1] };
-                EA::IO::WriteUint64((EA::IO::IStream *)stream, (const uint64_t *)&pr, 1, 0);
-                cur = (uint32_t*)cur[4];
-                while (cur == 0) {
-                    base += 4;
-                    cur = *(uint32_t**)base;
-                }
-            } while (cur != *(uint32_t**)(*(char**)(self + 0x6c) + *(int*)(self + 0x70) * 4));
+    SizeStream sizer;
+    for (int i = 0; i < 64; ++i) {
+        if (!mComponents[i].empty() && g_1675eb0[i].mpWrite) {
+            WriteUint16(stream, (uint16_t)i);
+            WriteUint16(stream, (uint16_t)g_1675eb0[i].mVersion);
+            const int count = mComponents[i].size();
+            sizer.mSize = 0;
+            for (int j = 0; j < count; ++j)
+                g_1675eb0[i].Write(mComponents[i][j], sizer);
+            WriteUint32(stream, sizer.mSize + 4);
+            WriteUint32(stream, count);
+            for (int j = 0; j < count; ++j)
+                g_1675eb0[i].Write(mComponents[i][j], stream);
         }
     }
+    WriteUint16(stream, 0xffff);
 
-    void* r = (void*)0xffffffff;
-    WriteU32(stream, &r, 1, 0);
-    {
-        char* base = *(char**)(self + 0x4c);
-        int* cur = *(int**)base;
-        if (cur == 0) {
-            base += 4;
-            while (*(int*)base == 0)
-                base += 4;
-            cur = *(int**)base;
-        }
-        if (cur != *(int**)(*(char**)(self + 0x4c) + *(int*)(self + 0x50) * 4)) {
-            do {
-                uint32_t a = cur[4];
-                WriteU32(stream, &a, 1, 0);
-                ((ISink*)stream)->Write((void*)cur[0], cur[1] - cur[0]);
-                acc &= 0xffffff00;
-                ((ISink*)stream)->Write(&acc, 1);
-                cur = (int*)cur[5];
-                while (cur == 0) {
-                    base += 4;
-                    cur = *(int**)base;
-                }
-            } while (cur != *(int**)(*(char**)(self + 0x4c) + *(int*)(self + 0x50) * 4));
+    for (int i = 0; i < 32; ++i) {
+        if (!mMaps[i].empty() && g_16759f8[i].mpWrite) {
+            WriteUint16(stream, (uint16_t)i);
+            WriteUint16(stream, (uint16_t)g_16759f8[i].mVersion);
+            const int count = mMaps[i].size();
+            sizer.mSize = 0;
+            for (int j = 0; j < count; ++j)
+                g_16759f8[i].Write(mMaps[i][j], sizer);
+            WriteUint32(stream, sizer.mSize + 4);
+            WriteUint32(stream, count);
+            for (int j = 0; j < count; ++j)
+                g_16759f8[i].Write(mMaps[i][j], stream);
         }
     }
+    WriteUint16(stream, 0xffff);
 
-    void* s = (void*)0xffffffff;
-    WriteU32(stream, &s, 1, 0);
-    uint32_t cnt = (*(int*)(self + 0x8c) - *(int*)(self + 0x88)) >> 3;
-    WriteU32(stream, &cnt, 1, 0);
-    uint32_t i = 0;
-    if (cnt != 0) {
-        do {
-            uint32_t* p32 = (uint32_t*)(*(char**)(self + 0x88) + i * 8);
-            struct { uint32_t lo, hi; } vv = { p32[0], p32[1] };
-            EA::IO::WriteUint64((EA::IO::IStream *)stream, (const uint64_t *)&vv, 1, 0);
-            ++i;
-        } while (i < cnt);
+    WriteUint16(stream, 1);
+    WriteUint32(stream, mEffects.size());
+    for (int i = 0, count = mEffects.size(); i < count; ++i)
+        WriteDescRec((IOStream*)stream, &mEffects[i]);
+
+    for (IdMap::iterator it = mEffectIds.begin(); it != mEffectIds.end(); ++it) {
+        WriteUint32(stream, it->second);
+        WriteUint64(stream, it->first);
+    }
+    WriteUint32(stream, 0xffffffff);
+
+    for (NameMap::iterator it = mEffectNames.begin(); it != mEffectNames.end(); ++it) {
+        WriteUint32(stream, it->second);
+        WriteCString(stream, it->first);
+    }
+    WriteUint32(stream, 0xffffffff);
+
+    const uint32_t exportCount = mExports.size();
+    WriteUint32(stream, exportCount);
+    for (uint32_t i = 0; i < exportCount; ++i) {
+        const uint64_t id = mExports[i];
+        WriteUint64(stream, id);
     }
     return true;
 }

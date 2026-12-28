@@ -1989,6 +1989,108 @@ void Stream_Quad_V4F_N4F_C4B_T2F(cDistributeEffect* effect, cITextureParticleRen
 }
 }}  // namespace EA::Swarm
 
+// A corner of the quad: base +- axis, written component by component.
+struct QuadPoint : Vec3f {
+    QuadPoint(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+
+static __forceinline QuadPoint PointPlus(const Vec3f& a, const Vec3f& b)
+{
+    return QuadPoint(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+static __forceinline QuadPoint PointMinus(const Vec3f& a, const Vec3f& b)
+{
+    return QuadPoint(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline void CopyRow(Vec3f& d, const Vec3f& s)
+{
+    const Vec3f r = QuadPoint(s.x, s.y, s.z);
+    d = r;
+}
+
+static __forceinline void CopyXfRows(XfCopy_00a8aec0& d, const EA::Swarm::cTransform& s)
+{
+    d.mFlags = s.mFlags;
+    d.mModificationCount = s.mModificationCount;
+    d.mTranslation.x = s.mTranslation.x;
+    d.mTranslation.y = s.mTranslation.y;
+    d.mTranslation.z = s.mTranslation.z;
+    d.mScale = s.mScale;
+    CopyRow(d.mRotation.xAxis, s.mRotation.xAxis);
+    CopyRow(d.mRotation.yAxis, s.mRotation.yAxis);
+    CopyRow(d.mRotation.zAxis, s.mRotation.zAxis);
+}
+
+static __forceinline void WriteCorner(uint8_t*& pPos, uint8_t*& pCol, uint8_t*& pTex, const int& stride,
+                                      const Vec3f& pos, uint32_t color, const T2F& uv)
+{
+    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = pos;
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+    *static_cast<T2F*>(static_cast<void*>(pTex)) = uv;
+    pPos += stride;
+    pCol += stride;
+    pTex += stride;
+}
+
+// @ 0x00a8a8b0
+namespace EA { namespace Swarm {
+void StreamQuads_V3F_C4B_T2F(cDistributeEffect* effect, cITextureParticleRenderer* stream, uint8_t* offsets)
+{
+    int remaining = static_cast<int>(effect->mRenderSamples.size());
+    int sampleIndex = 0;
+
+    if (remaining > 0) {
+        T2F uv0; uv0.u = 0.0f; uv0.v = 0.0f;
+        T2F uv1; uv1.u = 1.0f; uv1.v = 0.0f;
+        T2F uv2; uv2.u = 1.0f; uv2.v = 1.0f;
+        T2F uv3; uv3.u = 0.0f; uv3.v = 1.0f;
+
+        do {
+            uint8_t* buffer;
+            int stride;
+            int n = stream->GetBuffer(remaining, &buffer, &stride);
+
+            uint8_t* pPos = buffer + offsets[0];
+            uint8_t* pCol = buffer + offsets[1];
+            uint8_t* pTex = buffer + offsets[2];
+
+            for (int k = 0; k < n; ++k) {
+                cDistributeSample* sample = &effect->mRenderSamples.mpBegin[sampleIndex];
+                XfCopy_00a8aec0 xfRaw;
+                CopyXfRows(xfRaw, sample->mTransform);
+                cTransform& xf = reinterpret_cast<cTransform&>(xfRaw);
+                // Read again for every sample: retail does not keep the address of the parent transform.
+                xf.PostTransformBy((*(cDistributeEffect* volatile*)&effect)->mRigidTransform);
+
+                // The quad's half axes: rows 0 and 1 of the rotation, scaled by the sample's own size.
+                const float scale = sample->mTransform.mScale;
+                const Vec3f& center = xf.mTranslation;
+                const QuadPoint right(xf.mRotation.xAxis.x * scale, xf.mRotation.xAxis.y * scale, xf.mRotation.xAxis.z * scale);
+                const QuadPoint up(xf.mRotation.yAxis.x * scale, xf.mRotation.yAxis.y * scale, xf.mRotation.yAxis.z * scale);
+                Vec4f c = sample->mColorAlpha;
+                ++sampleIndex;
+
+                uint8_t r = SseSaturate255ToByte(c.x);
+                uint8_t g = SseSaturate255ToByte(c.y);
+                uint8_t b = SseSaturate255ToByte(c.z);
+                uint8_t a = SseSaturate255ToByte(c.w);
+                uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
+
+                WriteCorner(pPos, pCol, pTex, stride, PointMinus(QuadPoint(center.x - right.x, center.y - right.y, center.z - right.z), up), color, uv0);
+                WriteCorner(pPos, pCol, pTex, stride, PointMinus(QuadPoint(center.x + right.x, center.y + right.y, center.z + right.z), up), color, uv1);
+                WriteCorner(pPos, pCol, pTex, stride, PointPlus(QuadPoint(center.x + right.x, center.y + right.y, center.z + right.z), up), color, uv2);
+                WriteCorner(pPos, pCol, pTex, stride, PointPlus(QuadPoint(center.x - right.x, center.y - right.y, center.z - right.z), up), color, uv3);
+            }
+
+            stream->ReleaseAndDrawBuffer();
+            remaining -= n;
+        } while (remaining > 0);
+    }
+}
+}}  // namespace EA::Swarm
+
 // Stream_Quad_* local: copy a cTransform field by field (retail inlines this; cTransform's copy constructor
 // above reaches the outlined cSPMatrix3::operator=).
 struct XfCopy {
@@ -5755,13 +5857,12 @@ class cDistributeEffect_s00a8b940 { public:
 }  // namespace migrated_00a8b940
 
 namespace EA { namespace Swarm {
-void FUN_00a8a8b0();                                                               // 0x00a8a8b0
 // @ 0x00a8bf10
 void RegisterMeshStreamers(bool install)
 {
   if (install) {
     memset(gRenderFns, 0, 32 * sizeof(RenderFn));
-    gRenderFns[0] = (RenderFn)&FUN_00a8a8b0;
+    gRenderFns[0] = (RenderFn)&StreamQuads_V3F_C4B_T2F;
     gRenderFns[2] = (RenderFn)&Stream_Quad_V4F_N4F_C4B_T2F;
     gRenderFns[3] = (RenderFn)&Stream_Quad_V4F_N4F_C4B_T4B;
     gRenderFns[4] = (RenderFn)&Stream_Quad_V4F_N4F_G3F_C4B_T4B;

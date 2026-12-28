@@ -4,4 +4,3 @@
 # Pre-existing rows (migrated from the earlier partial pass):
 #
 # Batch rows (dec2 slice 19), all re-implemented to completeness this pass:
-0096a0a0 692 COMPLETE ConsoleWindow selection/scrollbar painter; full colour-table selection switch, the kind==3/4/1/6 rect cases, and the highlighted polygon variants are reproduced. Large residual diff is x87-vs-SSE float scheduling plus vectorised fill emission. (equiv FAIL: harness execution fault in the simulated RT UI primitives).
