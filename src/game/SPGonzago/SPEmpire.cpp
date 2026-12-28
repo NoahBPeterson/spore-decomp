@@ -1906,69 +1906,73 @@ extern "C" u8 __fastcall FUN_00c322c0(void* self, void* dummy, u32 bit) throw(..
   return (bool)(*bs)[bit] ? 1 : 0;
 }
 
+struct cMetEmpire_00c322f0 {
+    char pad00[0x58];
+    int  mArchetype;                                            // +0x58
+    char pad5c[0x84 - 0x5c];
+    uint mID;                                                   // +0x84
+};
+__forceinline float GetRelation_00c322f0(SP::cRelationshipManager* relations, uint a, uint b, uint event) { return ((RelBook*)relations)->A1b80(a, b, event); }
+struct cMetProperty_00c322f0 {                                  // a property: its value, or a pointer to an array of them
+    const float* mpValues;
+    char pad04[0xc];
+    u8   mFlags;                                                // +0x10
+    char pad11;
+    unsigned short mType;                                       // +0x12
+    __forceinline const float* GetFloats() const { return mFlags & 0x30 ? mpValues : mType ? (const float*)this : 0; }
+};
 // @ 0x00c322f0
-void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
+// The player's first contact with this empire: marks it as met, and records how its nature and the player's history
+// change what it thinks of the player.
+void __fastcall FUN_00c322f0(void* empire, void*, s32 reason)
 {
-  (void)dummy;
-  uint id = *(u32*)((char*)self + 0x84);
-  if (((SP::cPlayer_s00c7_b120*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetWarFlag20(id)) return;
-  ((SP::cPlayer_s00c7_b120*)((cRewardTierOwner*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->SetWarFlag20(id, 1);
-  s32 player = SP::GetPlayerEmpireID();
-  if ((s32)id == player) return;
-  cRewardTierOwner* rel = ((cRewardTierOwner*)::SP::RelationshipManager());
-  float a = ((RelBook*)rel)->A1b80(id, player, 0x5b6fcc9);
-  float b = ((RelBook*)rel)->A1b80(id, player, 0x5b6fcd4);
-  if (a > 0.0f) return;
-  if (b > 0.0f) return;
-  ((SP::cRelationshipManager*)rel)->RecordEvent((unsigned int)id, (unsigned int)player, (SP::eRelationshipEvents)0x5b6fcc9, 1.0f);
-  ((SP::cRelationshipManager*)rel)->RecordEvent(id, player, (SP::eRelationshipEvents)0x5b6fcd4, 1.0f);
-  cRewardTierOwner* emp = ((cRewardTierOwner*)((::cStarManager_s00ba_8830*)((cRewardTierOwner*)SP::StarManager()))->GetEmpireByID(id));
-  cRewardTierOwner* rec = ((cRewardTierOwner*)SP::StarManager())->m_baf700(emp);
-  void* props = (*(void*(__thiscall**)(void*, u32))VT(rec, 0x28))(rec, 0x5ff85b4);
-  float* fp;
-  if ((*(u8*)((char*)props + 0x10) & 0x30) == 0) {
-    fp = (float*)(-(u32)(*(s16*)((char*)props + 0x12) != 0) & (u32)props);
-  } else {
-    fp = (float*)*(void**)props;
-  }
-  s32 mode = *(s32*)((char*)SP::GetPlayerEmpire() + 0x58);
-  float fv = 0.0f;
-  bool haveValue = true;
-  switch (mode) {
-    case 9:  fv = fp[0]; break;
-    case 10: fv = fp[1]; break;
-    case 11: fv = fp[2]; break;
-    case 12: fv = fp[3]; break;
-    case 13: fv = fp[4]; break;
-    case 14: fv = fp[5]; break;
-    case 15: fv = fp[6]; break;
-    case 16: fv = fp[7]; break;
-    default: haveValue = false; break;
-  }
-  if (haveValue) {
-    if (fv > 0.0f && ((RelBook*)rel)->A1b80(id, player, 0x5ff85b2) == 0.0f) {
-      ((SP::cRelationshipManager*)rel)->RecordEvent(id, player, (SP::eRelationshipEvents)0x5ff85b2, fv);
+    const cMetEmpire_00c322f0* const self = (const cMetEmpire_00c322f0*)empire;
+    if (((SP::cPlayer_s00c7_b120*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetWarFlag20(self->mID))
+        return;
+    const uint id = self->mID;
+    ((SP::cPlayer_s00c7_b120*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->SetWarFlag20(id, 1);
+    const uint player = SP::GetPlayerEmpireID();
+    if (self->mID == player)
+        return;
+    SP::cRelationshipManager* const relations = (SP::cRelationshipManager*)::SP::RelationshipManager();
+    float unused;                                               // keeps the last two archetypes in the jump table
+    const float met = GetRelation_00c322f0(relations, self->mID, player, 0x5b6fcc9);
+    const float known = ((RelBook*)relations)->A1b80(self->mID, player, 0x5b6fcd4);
+    if (met > 0.0f || known > 0.0f)
+        return;
+    relations->RecordEvent(self->mID, player, (SP::eRelationshipEvents)0x5b6fcc9, 1.0f);
+    relations->RecordEvent(self->mID, player, (SP::eRelationshipEvents)0x5b6fcd4, 1.0f);
+
+    void* const tuning = ((cRewardTierOwner*)SP::StarManager())->m_baf700((cRewardTierOwner*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(self->mID));
+    const float* const opinions = ((const cMetProperty_00c322f0*)((void* (__thiscall*)(void*, u32))VT(tuning, 0x28))(tuning, 0x5ff85b4))->GetFloats();
+    float opinion = 0.0f;
+    switch (((const cMetEmpire_00c322f0*)SP::GetPlayerEmpire())->mArchetype) {
+    case 9: opinion = opinions[0]; break;
+    case 10: opinion = opinions[1]; break;
+    case 11: opinion = opinions[2]; break;
+    case 12: opinion = opinions[3]; break;
+    case 13: opinion = opinions[4]; break;
+    case 14: opinion = opinions[5]; break;
+    case 15: opinion = opinions[6]; break;
+    case 16: opinion = opinions[7]; break;
+    case 17:
+    case 18: unused = 0.0f; break;
     }
-    if (0.0f > fv && ((RelBook*)rel)->A1b80(id, player, 0x5ff85b3) == 0.0f) {
-      ((SP::cRelationshipManager*)rel)->RecordEvent(id, player, (SP::eRelationshipEvents)0x5ff85b3, -fv);
+    if (opinion > 0.0f && ((RelBook*)relations)->A1b80(self->mID, player, 0x5ff85b2) == 0.0f)
+        relations->RecordEvent(self->mID, player, (SP::eRelationshipEvents)0x5ff85b2, opinion);
+    if (opinion < 0.0f && ((RelBook*)relations)->A1b80(self->mID, player, 0x5ff85b3) == 0.0f)
+        relations->RecordEvent(self->mID, player, (SP::eRelationshipEvents)0x5ff85b3, -opinion);
+
+    if (SpaceGameGet() && ((TFBU)FUN_00c322c0)(SpaceGameGet(), 7) && ((RelBook*)relations)->A1b80(self->mID, player, 0x601df2a) == 0.0f)
+        relations->RecordEvent(self->mID, player, (SP::eRelationshipEvents)0x601df2a, 1.0f);
+
+    if (reason != 1 && SP::StarManager()) {
+        const uint other = ((C_00885c90*)SP::StarManager())->Get();
+        if (self->mID != other && ((RelBook*)relations)->A1b50(other, player) && ((bool (__thiscall*)(void*, int, int))FUN_00d01fb0)(relations, other, player)) {
+            ((RelBook*)relations)->A1b80(self->mID, player, 0x601df2a);
+            relations->RecordEvent(self->mID, player, (SP::eRelationshipEvents)0x68b2938, 1.0f);
+        }
     }
-  }
-  if (SpaceGameGet() != 0) {
-    void* sg = SpaceGameGet();
-    if (((TFBU)FUN_00c322c0)(sg, 7) != 0 &&
-        ((RelBook*)rel)->A1b80(id, player, 0x601df2a) == 0.0f) {
-      ((SP::cRelationshipManager*)rel)->RecordEvent(id, player, (SP::eRelationshipEvents)0x601df2a, 1.0f);
-    }
-  }
-  if (arg != 1 && ((cRewardTierOwner*)SP::StarManager()) != 0) {
-    int other = ((C_00885c90*)((cRewardTierOwner*)SP::StarManager()))->Get();
-    if ((s32)id != other &&
-        ((RelBook*)rel)->A1b50(other, player) &&
-        ((bool(__thiscall*)(void*, int, int))FUN_00d01fb0)(rel, other, player)) {
-      ((RelBook*)rel)->A1b80(id, player, 0x601df2a);
-      ((SP::cRelationshipManager*)rel)->RecordEvent(id, player, (SP::eRelationshipEvents)0x68b2938, 1.0f);
-    }
-  }
 }
 
 extern "C" int __cdecl FUN_00b3d2a0(...);
