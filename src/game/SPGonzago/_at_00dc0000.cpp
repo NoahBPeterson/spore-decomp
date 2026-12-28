@@ -124,7 +124,7 @@ namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPT
     double GetMaxRange();  // 0x0104be30
 }; }
 struct V_00b93c60 {  // defined in SPGonzago/SPLinkMissingB.cpp
-    V_00b93c60* init(unsigned int n, int src);  // 0x00b93c60
+    __declspec(noalias) V_00b93c60* init(unsigned int n, int src);  // 0x00b93c60
 };
 struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
     void FUN_00c38b10();  // 0x00c38b10
@@ -1936,71 +1936,123 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
     return 0.0;
 }
 
+// The cities (0x18c43e8), copied so that they can be sorted by distance.
+namespace CityTargets {
+struct City {
+    virtual void AddRef();                                        // +0x00
+    virtual void Release();                                       // +0x04
+    uint32_t         mUnknown004[(0x120 - 4) / 4];
+    Spatial_00dc3f10 mTarget;                                     // +0x120
+    uint32_t         mUnknown124[(0x228 - 0x124) / 4];
+    int              mState;                                      // +0x228
+    uint32_t         mUnknown22c[(0x748 - 0x22c) / 4];
+    float            mCapture;                                    // +0x748
+    int              mCapturingEmpire;                            // +0x74c
+};
+struct CityRef { City* mpObject; ~CityRef() { if (mpObject) mpObject->Release(); } };
+struct CopyTag { CopyTag() {} };
+struct Iterator {
+    CityRef* mpRef;
+    explicit Iterator(CityRef* ref) : mpRef(ref) {}
+    CityRef* base() const { return mpRef; }
+};
+extern "C" __declspec(noalias) Iterator __cdecl UninitCopyRefs_00829110(Iterator first, Iterator last, Iterator dest, CopyTag tag) throw(...);   // 0x00829110
+struct ListBase {
+    CityRef* mpBegin;
+    CityRef* mpEnd;
+    CityRef* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct ListStorage : ListBase {
+    ListStorage(uint32_t count, const uint32_t* allocator) { ((V_00b93c60*)this)->init(count, (int)allocator); }
+    ~ListStorage() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct List : ListStorage {
+    List(const ListBase& other) : ListStorage((uint32_t)other.size(), other.mAllocator)
+    {
+        const Iterator end(UninitCopyRefs_00829110(Iterator(other.mpBegin), Iterator(other.mpEnd), Iterator(mpBegin), CopyTag()));
+        mpEnd = end.base();
+    }
+    ~List() { for (CityRef* ref = mpBegin; ref < mpEnd; ++ref) ref->~CityRef(); }
+};
+struct Seeker {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetEmpireID();                                    // +0x4c
+    uint32_t         mUnknown04[(0x34 - 4) / 4];
+    Spatial_00dc3f10 mSpatial;                                    // +0x34
+};
+struct Building {
+    uint32_t         mUnknown00[0x34 / 4];
+    Spatial_00dc3f10 mSpatial;                                    // +0x34
+    uint32_t         mUnknown38[(0x638 - 0x38) / 4];
+    int              mState;                                      // +0x638
+};
+}
+
+// The same distance, with the squares added from x on.
+inline float CityDistance(Spatial_00dc3f10& a, Spatial_00dc3f10& b)
+{
+    const Vec3_00dc3f10 offset = a.GetPosition() - b.GetPosition();
+    return (float)sqrt((double)(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z));
+}
+struct CityPosition {
+    float x, y, z;
+    CityPosition(const Vec3_00dc3f10& p) : x(p.x), y(p.y), z(p.z) {}
+    CityPosition(const CityPosition& p) : x(p.x), y(p.y), z(p.z) {}
+};
+void SortCitiesByDistance(CityTargets::CityRef* first, CityTargets::CityRef* last, CityPosition position);   // 0x00dc3170
+
 // @ 0x00dc40a0
+// The nearest thing the city still needs: the first city of the list that can be taken, or a nearer building.
 double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
 {
-    if (((Behaviour_s00c3_8b80*)self)->GetService() != 0)
+    CityTargets::Seeker* const seeker = (CityTargets::Seeker*)self;
+    if (((Behaviour_s00c3_8b80*)self)->GetService())
         return 0.0;
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* list = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                         (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
-    int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
-    void* buf[1];
-    ((V_00b93c60*)buf)->init(n, (int)((char*)list + 0x10));
-    float* a = (float*)VC0((char*)self + 0x34, 0x2c);
-    FUN_00dc3170((int)buf, 0, a[0], a[1], a[2]);
-    void* pick = 0;
-    void* active = SP::GetActivePlanetRecord();
-    char hostile = FUN_01029a10((void*)VC1(self, 0x4c, (int)active), 0);
-    int** p = list->mData.mpBegin;
-    int** end = list->mData.mpEnd;
-    for (; p != end; ++p) {
-        void* o = (void*)*p;
-        if (hostile != 0) {
-            float f = F(o, 0x74c);
-            if (f == (float)VC0(self, 0x4c) && 100.0f <= F(o, 0x748))
+    CityTargets::List cities((const CityTargets::ListBase&)NounManager_s00dc_3940()->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+                                                                             (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8)->mData);
+    SortCitiesByDistance(cities.mpBegin, cities.mpEnd, (const CityPosition&)seeker->mSpatial.GetPosition());
+    Spatial_00dc3f10* nearest = 0;
+    const char hostile = FUN_01029a10((void*)seeker->GetEmpireID(), (int)SP::GetActivePlanetRecord());
+    for (CityTargets::CityRef* ref = cities.mpBegin; ref != cities.mpEnd; ++ref) {
+        CityTargets::City* const city = ref->mpObject;
+        if (hostile) {
+            const int empire = city->mCapturingEmpire;
+            if (empire == seeker->GetEmpireID() && city->mCapture >= 100.0f)
                 break;
         }
-        if (D(o, 0x228) < k3eb0_lim_c) {
-            pick = (char*)o + 0x120;
+        if (city->mState < k3eb0_lim_c) {
+            nearest = &city->mTarget;
             break;
         }
     }
-    float bestd = k40a0_max;
-    if (pick != 0) {
-        float* q = (float*)VC0(pick, 0x2c);
-        float* b = (float*)VC0((char*)self + 0x34, 0x2c);
-        float dx = b[0] - q[0];
-        float dy = b[1] - q[1];
-        float dz = b[2] - q[2];
-        bestd = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-    }
-    IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                       (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5);
-    void* nearest = pick;
-    p = v2->mData.mpBegin;
-    end = v2->mData.mpEnd;
-    for (; p != end; ++p) {
-        void* o = (void*)*p;
-        if (D(o, 0x638) >= k43a0_lim_d)
-            continue;
-        char* sub = (char*)o + 0x34;
-        float* q = (float*)VC0(sub, 0x2c);
-        float* b = (float*)VC0((char*)self + 0x34, 0x2c);
-        float dx = b[0] - q[0];
-        float dy = b[1] - q[1];
-        float dz = b[2] - q[2];
-        float d = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-        if (d < bestd) {
-            nearest = sub;
-            bestd = d;
+    float nearestDistance = k40a0_max;
+    if (nearest)
+        nearestDistance = CityDistance(seeker->mSpatial, *nearest);
+    struct BuildingList { CityTargets::Building** mpBegin; CityTargets::Building** mpEnd; };
+    const BuildingList& buildings = (const BuildingList&)NounManager_s00dc_3940()->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+                                                                             (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5)->mData;
+    CityTargets::Building** it = buildings.mpBegin;
+    CityTargets::Building** const last = buildings.mpEnd;
+    for (; it != last; ++it) {
+        CityTargets::Building* const building = *it;
+        if (building->mState < k43a0_lim_d) {
+            const float distance = CityDistance(seeker->mSpatial, building->mSpatial);
+            if (nearestDistance > distance) {
+                nearest = &building->mSpatial;
+                nearestDistance = distance;
+            }
         }
     }
-    if (nearest != 0) {
-        if (stim != 0)
+    if (nearest) {
+        if (stim)
             ((behavior_stimuli*)stim)->GetAny();
         stim->p8 = (void*)VC1(nearest, 0xb8, 0x17f243b);
         *out = 1;
+        return 1.0;
     }
     return 0.0;
 }
