@@ -302,3 +302,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetBestBlockPointBasedOnDistance@cSPEditorModel_s004a_b690@SP@@QAE?AUcSPVector3_s004a_b690@@U3@PAVcSPEditorBlock_s004a_b690@2@0_N222@Z  004abc50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetLookAtRotation@EditorUtils@SP@@YAPAUM3_s004a_89e0@@PAU3@PBUV3_s004a_89e0b@@1@Z  004a89e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49c210@EditorUtils@SP@@YAPAUcSPMatrix3_s0049_c210@@PAU3@PAUcSPEditorBlock_s0049_c210@@UcSPVector3_s0049_c210@@@Z  0049c210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetUpVector@cSPEditorLimbJoint_s0048_7850@SP@@QAE?AULimbVector3@@_N@Z  00488100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
