@@ -325,6 +325,8 @@ struct MatchString_s00895770 {
     char*  mpEnd;
     char*  mpCapacity;
     void*  mAllocator;
+    const char* data() const { return mpBegin; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void push_back(char c);   // eastl::basic_string<char,eastl::allocator>::push_back, 0x005306c0
 };
 struct TokenReader_s00895770 {
@@ -722,6 +724,9 @@ bool LexerMatchIdentStart_s00895630(void* pReader);
 bool LexerMatchOneChar_s00895630(void* pReader, char c);
 
 
+typedef void (*TokenCallback)(const void* pToken, int line, void* pContext);
+typedef void (*FontCallback)(int count, wchar_t** ppFonts, void* pContext);
+
 class TextStyleReader_s00895630 : public TokenReader_s00895770   // scan window 0x00..0x0f, matched text 0x10
 {
 public:
@@ -743,6 +748,7 @@ public:
     int32_t     mWarningCount;        // 0x394
 
     // retail methods
+    void Report(const void* pToken);
     void BeginToken(const void* pToken);   // 0x00894c50
     void EndToken(const void* pToken);     // 0x00894ca0
     bool MatchString(char quote);
@@ -763,8 +769,7 @@ public:
     bool SkipCommand();
     bool ParseFontEffect(EA::Text::TextStyle* pStyle);
     bool ParseProperty(EA::Text::TextStyle* pStyle);
-    uint32_t LookupStyleId();
-    bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle);
+        bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle);
     TextStyleReader_s00895630(uint32_t pManager, const char* pBegin, const char* pEnd);   // 0x00897530
 
     // lexer helpers (the EALexer predicates inlined at each call site)
@@ -791,35 +796,25 @@ public:
     size_t MatchLengthInChars() const { return (size_t)(mMatchText.mpEnd - mMatchText.mpBegin); }
 };
 
+// Reports a code to the error callback and keeps it as the reader's result.
+__forceinline void TextStyleReader_s00895630::Report(const void* pToken)
+{
+    if (mpErrorCallback != 0)
+        ((TokenCallback)mpErrorCallback)(pToken, mTokenLine, mpErrorContext);
+    mResult = (int32_t)pToken;
+}
+
 // @ 0x00894c50  EA::Text::TextStyleReader token-callback wrapper (increments a counter).
 __declspec(noinline) void TextStyleReader_s00895630::BeginToken(const void* pToken)
 {
-    char* self = (char*)this;
-    int callback = *(int*)(self + 904);
-    *(int*)(self + 916) += 1;
-    if (callback != 0) {
-        int context = *(int*)(self + 908);
-        int line = *(int*)(self + 40);
-        ((void (__cdecl*)(int, int, int))callback)((int)pToken, line, context);
-        *(int*)(self + 912) = (int)pToken;
-        return;
-    }
-    *(int*)(self + 912) = (int)pToken;
+    ++mWarningCount;
+    Report(pToken);
 }
 
 // @ 0x00894ca0  EA::Text::TextStyleReader token-callback wrapper.
 __declspec(noinline) void TextStyleReader_s00895630::EndToken(const void* pToken)
 {
-    char* self = (char*)this;
-    int callback = *(int*)(self + 904);
-    if (callback != 0) {
-        int context = *(int*)(self + 908);
-        int line = *(int*)(self + 40);
-        ((void (__cdecl*)(int, int, int))callback)((int)pToken, line, context);
-        *(int*)(self + 912) = (int)pToken;
-        return;
-    }
-    *(int*)(self + 912) = (int)pToken;
+    Report(pToken);
 }
 
 inline void ClearText(MatchString_s00895770& text)
@@ -1188,7 +1183,7 @@ bool TextStyleReader_s00895630::ParseFontFamilies(intptr_t pDest)
 
         if (i < 8)
         {
-            GetCharacterAsUTF16((wchar_t*)pCur, 0x20, mTokenValue.mpBegin, -1);
+            GetCharacterAsUTF16((wchar_t*)pCur, 0x20, mTokenValue.data(), -1);
             ++i;
             pCur += 0x40;
         }
@@ -1425,207 +1420,10 @@ bool TextStyleReader_s00895630::ParseProperty(EA::Text::TextStyle* pStyle)
     return false;
 }
 
-// ReadStyle (0x00896d60) inlined block -- build the fixed_string key from mTokenValue and look its
-// id up in the reader's name map.
-uint32_t TextStyleReader_s00895630::LookupStyleId()
-{
-    NameKey_s00896800 key;
-    key.mpBegin    = mTokenValue.mpBegin;
-    key.mpEnd      = mTokenValue.mpBegin + (mTokenValue.mpEnd - mTokenValue.mpBegin);
-    key.mpCapacity = (void*)key.mpBegin;
-
-    void** pSlot = NameStringMapFind(&mStyleNames, &key);
-    return *(uint32_t*)((uint8_t*)*pSlot + 0x20);
-}
-
-// @ 0x00896d60  EA::Text::TextStyleReader::ReadStyle
-bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle)
-{
-    uint16_t familyNames[kMaxFontFamilies][kMaxFamilyChars];
-
-    while (mToken == TokenAt)
-    {
-        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-        Advance();
-
-        int i = 0;
-        uint8_t* pCur   = (uint8_t*)familyNames;
-        uint8_t* pLimit = (uint8_t*)&familyNames[kMaxFontFamilies][0];
-
-        while (mToken != TokenSemicolon)
-        {
-            if (mToken == TokenIdent || mToken == TokenString)
-            {
-                SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-                Advance();
-
-                uint8_t* pNext = pCur + ((mTokenValue.mpEnd - mTokenValue.mpBegin) + 1) * 2;
-                if (pNext < pLimit && i < kMaxFontFamilies)
-                {
-                    GetCharacterAsUTF16((wchar_t*)pCur, (int)((pLimit - pCur) >> 1),
-                                                  mTokenValue.mpBegin, -1);
-                    pCur = pNext;
-                    ++i;
-                }
-                continue;
-            }
-
-            if (mpErrorCallback != 0)
-                ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600007, mTokenLine, mpErrorContext);
-            mResult = 0x02600002;
-            return false;
-        }
-
-        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-        Advance();
-
-        if (mpCallback != 0)
-            ((void(__cdecl*)(int, void*, void*))mpCallback)(i, familyNames, mpCallbackContext);
-    }
-
-    pName[0] = 0;
-
-    if (mToken == TokenIdent)
-    {
-        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-        Advance();
-
-        AppendNarrow(pName, mTokenValue.mpBegin, nNameCapacity);
-
-        if (mToken == TokenOpenParen)
-        {
-            SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-            Advance();
-
-            if (!MatchInteger(pId))
-            {
-                EndToken((const void*)0x02600005);
-                return false;
-            }
-            if (!MatchToken(TokenCloseParen))
-            {
-                EndToken((const void*)0x02600005);
-                return false;
-            }
-        }
-    }
-    else if (mToken == TokenString)
-    {
-        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-        Advance();
-
-        AppendNarrow(pName, mTokenValue.mpBegin, nNameCapacity);
-    }
-
-    if (mToken == TokenColon)
-    {
-        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-        Advance();
-
-        uint32_t id = 0;
-        bool     haveId = false;
-
-        if (mToken == TokenIdent)
-        {
-            SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-            Advance();
-            id = LookupStyleId();
-            haveId = true;
-        }
-        else if (MatchToken(TokenString))
-        {
-            id = LookupStyleId();
-            haveId = true;
-        }
-        else if (MatchInteger(&id))
-        {
-            haveId = true;
-        }
-
-        if (haveId)
-        {
-            if (StyleManagerGetStyle(mpManager, id, pStyle) == 0)
-            {
-                EndToken((const void*)0x02600006);
-                return false;
-            }
-        }
-        else
-        {
-            *pStyle = EA::Text::TextStyle();
-        }
-    }
-    else
-    {
-        *pStyle = EA::Text::TextStyle();
-    }
-
-    if (mToken == TokenOpenBrace)
-    {
-        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-        Advance();
-
-        if (mScanPos < mScanEnd)
-        {
-            do
-            {
-                if (mToken == TokenCloseBrace)
-                {
-                    SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-                    Advance();
-
-                    if (pName[0] != 0)
-                    {
-                        NameKey_s00896800 key;
-                        key.mpBegin    = pName;
-                        key.mpEnd      = pName + strlen(pName);
-                        key.mpCapacity = (void*)pName;
-
-                        uint32_t* pSlot = NameStringMapSubscript(&mStyleNames, &key);
-                        *pSlot = *pId;
-
-                        FixedStringSet(pName, pName, pName + strlen(pName));
-                    }
-                    return true;
-                }
-
-                if (!ParseProperty(pStyle))
-                {
-                    ++mWarningCount;
-                    if (mpErrorCallback != 0)
-                        ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600009, mTokenLine, mpErrorContext);
-                    mResult = 0x02600009;
-
-                    SkipCommand();
-
-                    ++mWarningCount;
-                    if (mpErrorCallback != 0)
-                        ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600009, mTokenLine, mpErrorContext);
-                    mResult = 0x02600009;
-                }
-                else if (mToken == TokenSemicolon)
-                {
-                    SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
-                    Advance();
-                }
-                else if (mToken != TokenCloseBrace)
-                {
-                    BeginToken((const void*)0x02600009);
-                    SkipCommand();
-                }
-            } while (mScanPos < mScanEnd);
-        }
-
-        return false;
-    }
-
-    return true;
-}
-
-// ---- items of the style-reader loop at 0x00897350 --------------------------------------------
 namespace EA { namespace Text {
 class TextStyleManager {
  public:
+    const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;   // 0x00894670
     uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);      // 0x00894970
 };
 }}  // namespace EA::Text
@@ -1656,6 +1454,13 @@ struct Name_00897350 : NameBase_00897350 {
         *mpBegin = 0;
         ((String8*)this)->assignRange(p, p + strlen(p));                // 0x00942e50
     }
+    Name_00897350(const char* p, uint32_t n) : NameBase_00897350(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+        ((String8*)this)->assignRange(p, p + n);
+    }
     Name_00897350(const Name_00897350& x) : NameBase_00897350(mBuffer)
     {
         mpBegin = mpEnd = mBuffer;
@@ -1678,6 +1483,7 @@ struct NameIterator_00896210 {
     NameNode_00896210** mpBucket;
     NameIterator_00896210(NameNode_00896210* pNode, NameNode_00896210** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
     NameIterator_00896210(const NameIterator_00896210& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator==(const NameIterator_00896210& x) const { return mpNode == x.mpNode; }
     bool operator!=(const NameIterator_00896210& x) const { return mpNode != x.mpNode; }
 };
 struct NameMap_00897350 {
@@ -1692,6 +1498,16 @@ struct NameMap_00897350 {
         return ((NameStringMap_s00894440*)this)->DoInsertValue(value, UniqueKeys_00896210());
     }
     uint32_t& operator[](const Name_00897350& name);                    // 0x00896210
+};
+
+struct LocalNameAllocator { LocalNameAllocator() {} };
+struct LocalName : MatchString_s00895770 {                              // eastl::string
+    __declspec(noalias) LocalName(const char* p, uint32_t n, const LocalNameAllocator& allocator = LocalNameAllocator());   // 0x005e96a0
+    ~LocalName()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
 };
 
 // @ 0x00896210
@@ -1709,6 +1525,101 @@ struct TextStyleReader_s00896800 : TextStyleReader_s00895630 {
     bool ReadStyles();
 };
 
+// @ 0x00896d60  EA::Text::TextStyleReader::ReadStyle
+// Reads one style: "@" font lists for the callback first, then name(id) : parent { property; property; }.
+bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle)
+{
+    while (MatchToken(TokenAt)) {
+        wchar_t* fonts[16];
+        wchar_t text[256];
+        wchar_t* pText = text;
+        int fontCount = 0;
+
+        while (!MatchToken(TokenSemicolon)) {
+            if (MatchToken(TokenIdent) || MatchToken(TokenString)) {
+                const uint32_t& length = mTokenValue.size() + 1;   // with the terminator
+                wchar_t* const pNext = pText + length;
+                if (pNext < text + 256 && fontCount < 16) {
+                    GetCharacterAsUTF16(pText, text + 256 - pText, mTokenValue.data(), -1);
+                    fonts[fontCount++] = pText;
+                    pText = pNext;
+                }
+            } else {
+                Report((const void*)0x02600007);
+                return false;
+            }
+        }
+        if (mpCallback != 0)
+            ((FontCallback)mpCallback)(fontCount, fonts, mpCallbackContext);
+    }
+
+    *pName = 0;
+    if (MatchToken(TokenIdent) || MatchToken(TokenString)) {
+        AppendNarrow(pName, mTokenValue.data(), nNameCapacity);
+        if (MatchToken(TokenOpenParen)) {
+            if (!MatchInteger(pId)) {
+                EndToken((const void*)0x02600005);
+                return false;
+            }
+            if (!MatchToken(TokenCloseParen)) {
+                EndToken((const void*)0x02600005);
+                return false;
+            }
+        }
+    }
+
+    bool bInherits = false;
+    if (MatchToken(TokenColon)) {
+        uint32_t id = 0;
+        if (MatchToken(TokenIdent) || MatchToken(TokenString)) {
+            const NameNode_00896210* const pNode = ((NameMap_00897350&)mStyleNames).find(Name_00897350(mTokenValue.data(), mTokenValue.size())).mpNode;
+            if (pNode == ((NameMap_00897350&)mStyleNames).end().mpNode || !((const EA::Text::TextStyleManager*)mpManager)->GetStyle(pNode->mValue.second, pStyle)) {
+                EndToken((const void*)0x02600006);
+                return false;
+            }
+            bInherits = true;
+        } else if (MatchInteger(&id)) {
+            if (!((const EA::Text::TextStyleManager*)mpManager)->GetStyle(id, pStyle)) {
+                EndToken((const void*)0x02600006);
+                return false;
+            }
+            bInherits = true;
+        }
+    }
+    if (!bInherits)
+        *pStyle = EA::Text::TextStyle();
+
+    if (MatchToken(TokenOpenBrace)) {
+        while (mScanPos < mScanEnd) {
+            if (MatchToken(TokenCloseBrace)) {
+                const uint32_t length = strlen(pName);
+                if (length != 0) {
+                    const LocalName name(pName, length);
+                    ((NameMap_00897350&)mStyleNames)[name.mpBegin] = *pId;
+                }
+                return true;
+            }
+            if (!ParseProperty(pStyle)) {
+                ++mWarningCount;
+                Report((const void*)0x02600009);
+                SkipCommand();
+                ++mWarningCount;
+                Report((const void*)0x02600009);
+            } else if (MatchToken(TokenSemicolon)) {
+            } else if (mToken != TokenCloseBrace) {
+                BeginToken((const void*)0x02600009);
+                SkipCommand();
+            }
+        }
+        EndToken((const void*)0x02600009);
+        return false;
+    }
+    if (mToken != TokenNone)
+        EndToken((const void*)0x02600002);
+    return false;
+}
+
+// ---- items of the style-reader loop at 0x00897350 --------------------------------------------
 // @ 0x00897350
 // Reads every style, adds each to the manager, and remembers the ids of the named ones.
 bool TextStyleReader_s00896800::ReadStyles()
