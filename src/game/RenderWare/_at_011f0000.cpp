@@ -141,7 +141,7 @@ public:
   static const void* m_unk16f9118;            // 0x016f9118
   static const void* m_unk16f911c;            // 0x016f911c
   static const void* m_paletteShadow;         // 0x016f9130
-  static u32  m_unk16f9138[12];               // 0x016f9138
+  static u32  m_unk16f9138[6][2];               // 0x016f9138
   static float m_ones16f8c20[4];              // 0x016f8c20
   static float m_zeros16f8c30[12];            // 0x016f8c30
 
@@ -200,8 +200,10 @@ float ActiveState_s011f0840::m_zeros16f8c30[12];   // 0x016f8c30
 __declspec(align(16)) float g_view[16];     // 0x016f8b10
 __declspec(align(16)) float g_worldT[16];   // 0x016f8c70
 
-static __forceinline void SetIdentity(float* f) {
-  for (u32 i = 0; i < 16; ++i) f[i] = ((i & 3) == (i >> 2)) ? 1.0f : 0.0f;
+static __forceinline void SetIdentity(float* m)
+{
+  m[1] = m[2] = m[3] = m[4] = m[6] = m[7] = m[8] = m[9] = m[11] = m[12] = m[13] = m[14] = 0.0f;
+  m[0] = m[5] = m[10] = m[15] = 1.0f;
 }
 
 // ===================================================================================
@@ -217,75 +219,91 @@ int ActiveState_s011f0840::Initialize(void) {
   m_windowHandle = 0;
   memset(&m_presentParams, 0, sizeof(m_presentParams));
   g_d3dDevice = 0;
-  gBoundVertexShader = 0;
-  g_16f6568 = 0;
-  m_pixelShader = 0;
-  m_paletteShadow = 0;
   m_unk16f9118 = 0;
   m_unk16f911c = 0;
-
-  g_transform = 0;
-  m_paletteDelta = 0;
+  gCurIndexBuffer = 0;
+  for (u32 i = 0; i < 6; i++)
+  {
+    m_unk16f9138[i][0] = 0;
+    m_unk16f9138[i][1] = 0;
+  }
   g_transformType = 0;
+  g_transform = 0;
   g_transposedTransform = 0;
   g_cachedInverse = 0;
   m_inverseNormalizedTransform = 0;
-  m_unk16f8cf8 = 0;
-  m_shaderFlags = 0;
-
   SetIdentity(g_view);
+  SetIdentity(g_proj);
   SetIdentity(g_spClipMatrixB);
   SetIdentity(g_worldT);
-  SetIdentity(g_proj);
-  for (u32 i = 0; i < 4; ++i) m_ones16f8c20[i] = 1.0f;
-  for (u32 i = 0; i < 12; ++i) m_zeros16f8c30[i] = 0.0f;
-  for (u32 i = 0; i < 12; ++i) m_unk16f9138[i] = 0;
-  for (u32 i = 0; i < 4; ++i) { g_16f9174[i].flags = 0; g_16f9174[i].raster = 0; }
+  for (u32 i = 0; i < 4; i++)
+  {
+    g_16f9174[i].flags = 0;
+    g_16f9174[i].raster = 0;
+  }
   g_16f9194 = 0;
-  g_savedViewport.X = 0;
-  g_savedViewport.Y = 0;
-  g_savedViewport.Width = 0;
-  g_savedViewport.Height = 0;
-  g_savedViewport.MinZ = 0.0f;
-  g_savedViewport.MaxZ = 0.0f;
-
+  g_savedViewport.X = g_savedViewport.Y = g_savedViewport.Width = g_savedViewport.Height = 0;
+  g_savedViewport.MinZ = g_savedViewport.MaxZ = 0.0f;
+  gBoundVertexShader = g_16f6568 = 0;
+  m_pixelShader = 0;
+  m_shaderFlags = 0;
+  g_colorActive[0] = g_colorActive[1] = g_colorActive[2] = g_colorActive[3] = 1.0f;
+  m_colorIsWhite = 1;
+  m_ambient.red = m_ambient.green = m_ambient.blue = 0.0f;
+  m_ambient.alpha = 1.0f;
+  m_ambientIsBlack = 1;
   g_softStateUpdated = 0;
   g_softStateDelta = 0;
-  gCurIndexBuffer = 0;
-  g_rasterDelta = 0;
-  for (u32 i = 0; i < 17; ++i) m_textureStageStateDelta[i] = 0;
-  for (u32 i = 0; i < 17; ++i) g_samplerDelta[i] = 0;
-  for (u32 i = 0; i < 7; ++i) m_renderStateDelta[i] = 0;
+  for (u32 i = 0; i < 7; i++)
+  {
+    m_renderStateDelta[i] = 0;
+  }
   memset(g_shaderDirty, 0, 0x40 * sizeof(u32));
   memset(g_stateTable, 0, 0x800 * sizeof(void*));
-
-  m_colorIsWhite = 1;
-  g_colorActive[0] = 1.0f; g_colorActive[1] = 1.0f; g_colorActive[2] = 1.0f; g_colorActive[3] = 1.0f;
-  m_ambientIsBlack = 1;
-  m_ambient.red = 0.0f; m_ambient.green = 0.0f; m_ambient.blue = 0.0f; m_ambient.alpha = 1.0f;
-
-  m_numLights = 0;
-  for (u32 i = 0; i < 8; ++i) g_activeLights[i] = 0;
-  for (u32 i = 0; i < 9; ++i) g_lightsArray[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray1[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray2[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray3[i] = 0;
-  for (u32 i = 0; i < 9; ++i) m_lightsArray4[i] = 0;
-
+  m_paletteDelta = 0;
+  g_rasterDelta = 0;
+  for (u32 i = 0; i < 17; i++)
+  {
+    g_samplerDelta[i] = 0;
+  }
+  for (u32 i = 0; i < 17; i++)
+  {
+    m_textureStageStateDelta[i] = 0;
+  }
   memset(m_renderStateShadow, 0, sizeof(m_renderStateShadow));
-  m_UVUsed = 0;
-  for (u32 i = 0; i < 17; ++i) g_uvMapping[i] = 0;
-  m_numUsedUV = 0;
-
-  for (u32 i = 0; i < 17; ++i) g_rasterShadow[i] = 0;
-  memset(m_textureStageStateShadow, 0, sizeof(m_textureStageStateShadow));
+  m_paletteShadow = 0;
+  for (u32 i = 0; i < 17; i++)
+  {
+    g_rasterShadow[i] = 0;
+  }
   memset(g_samplerShadow, 0, 17 * 14 * sizeof(int));
-
+  memset(m_textureStageStateShadow, 0, sizeof(m_textureStageStateShadow));
+  m_numLights = 0;
+  g_lightsArray[0] = m_lightsArray1[0] = m_lightsArray2[0] = m_lightsArray3[0] = m_lightsArray4[0] = 0;
+  for (u32 i = 0; i < 8; i++)
+  {
+    g_activeLights[i] = 0;
+    g_lightsArray[i + 1] = 0;
+    m_lightsArray1[i + 1] = 0;
+    m_lightsArray2[i + 1] = 0;
+    m_lightsArray3[i + 1] = 0;
+    m_lightsArray4[i + 1] = 0;
+  }
+  m_unk16f8cf8 = 0;
+  m_numUsedUV = 0;
+  m_UVUsed = 0;
+  for (u32 i = 0; i < 17; i++)
+  {
+    g_uvMapping[i] = 0;
+  }
   m_fogType = 0;
-  m_fogColor.red = 1.0f; m_fogColor.green = 1.0f; m_fogColor.blue = 1.0f;
+  m_fogColor.red = m_fogColor.green = m_fogColor.blue = 1.0f;
   m_fogStartDensity = 0.0f;
   m_fogEnd = 1.0f;
-
+  m_ones16f8c20[0] = m_ones16f8c20[1] = m_ones16f8c20[2] = m_ones16f8c20[3] = 1.0f;
+  m_zeros16f8c30[0] = m_zeros16f8c30[1] = m_zeros16f8c30[2] = m_zeros16f8c30[3] = 0.0f;
+  m_zeros16f8c30[4] = m_zeros16f8c30[5] = m_zeros16f8c30[6] = m_zeros16f8c30[7] = 0.0f;
+  m_zeros16f8c30[8] = m_zeros16f8c30[9] = m_zeros16f8c30[10] = m_zeros16f8c30[11] = 0.0f;
   m_primitiveType = 0xffffffff;
   g_vertexDescriptor = 0;
   return 1;
